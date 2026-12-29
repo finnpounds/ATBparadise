@@ -192,6 +192,7 @@ import * as bigSky from './bigsky.js';
 import { bringUp, pairSays, pairSpot, slept } from './skytalk.js';
 import { stage, loaded } from './loading.js';
 import { createHowto, MENUS } from './howto.js';
+import { DARK, lampOn, lampInBag, switchLamp } from './lamplight.js';
 import { seen as padKindSeen, padKind, promptly } from './pad.js';
 import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
@@ -507,7 +508,7 @@ scene.add(wornLamp, wornLamp.target);
 window.wornLamp = wornLamp;
 const lookDir = new THREE.Vector3(), lampPos = new THREE.Vector3();
 window.sky = skyThings;   // sky.wonder('aurora' | 'bow' | 'strike' | 'meteor') from the console   // for poking at from the browser console
-let darkSaid = false, stormFar = 0;
+let stormFar = 0;
 const farStorm = [0, 1, 0], venusDir = new THREE.Vector3(0, -1, 0);
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How light it is now, 0 (night) to 1 (day), and the sun's height (elev, about 0.94 of a radian to 1): the island's own sun for
@@ -735,7 +736,7 @@ function skyNow(dt, going) {
   }
   if (walker?.userData.lampMesh) walker.userData.lampMesh.visible = !footFirst(state.settings);
   const from = eye ? camera : walker ? walker.userData.lampMesh : offBike ? null : bikeMesh.parent ? bikeMesh.userData.headBeam : null;
-  const wornOn = !!from && worn.lumens > 0 && night > 0.35 && (!walker || walker.visible);
+  const wornOn = !!from && lampOn(state) && night > 0.35 && (!walker || walker.visible);
   wornLamp.visible = wornOn;
   if (wornOn) {
     spot(wornLamp, worn.lumens, worn);
@@ -764,11 +765,6 @@ function skyNow(dt, going) {
   for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
-  if (night > 0.6 && !darkSaid && state.settings.daynight) {
-    darkSaid = true;
-    if (light.lumens === 0 && worn.lumens === 0) toast('Night has fallen. A bike light helps: shops that sell cockpit parts have them, and a few are lost in the woods (Parts › Cockpit › Light).', 7);
-  }
-  if (night < 0.2) darkSaid = false;
 }
 
 // Seasons (seasons.js): the time of year turns while you ride or play, a month a day, at night (clock.js), unless the
@@ -2751,7 +2747,7 @@ const bells = createBells();
 window.bells = bells;
 function ringBell(say = true) {
   const b = PARTS.bell.find(p => p.id === state.build.bell), t = performance.now() / 1000, at = here();
-  if (!b || b.id === 'none') { if (railbiking?.on()) railbiking.ring(); else if (say) toast('No bell on this bike: Parts › Cockpit › Bell.', 3); return; }
+  if (!b || b.id === 'none') { if (railbiking?.on()) railbiking.ring(); else if (say) toast('No bell on this bike: Parts › Bike › Accessories.', 3); return; }
   sound.ring(b.id, b.pitch); railbiking?.rang(b.pitch); trials?.bell(at.x, at.z);
   bells.ring(t, at.x, at.z, b.pitch, !(sprint || alleycat || activities.racing() || meetups.racing() || dares.run() || atParty() || shower > 0.6 || Math.hypot(bike.vx, bike.vz) > 7));
 }
@@ -5508,8 +5504,9 @@ function readPad() {
     if (busyScreen()) return null;
     if (activities.paraMount() && hit(11)) mounted.toggle(true);      // under the paraglider: something to shoot with, up or away (mounted.js)
     const o = hit(1), away = activities.game() === 'kendama' ? kenAway(B(1) > 0.5) : o;
+    const lamp14 = hit(14), lamps = B(14) > 0.5 && lampTime() && !busyScreen(); if (lamps && lamp14) lampPress();
     if (away || hit(9)) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting)
-    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, jump: B(0) > 0.5, act: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, l1: B(4) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), dpy: (B(12) > 0.5) - (B(13) > 0.5), sy: -curve(pad.axes[1] || 0), r3: B(11) > 0.5, l3: B(10) > 0.5, o: B(1) > 0.5 }, pad };
+    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5 && !lamps), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, jump: B(0) > 0.5, act: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, l1: B(4) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5 && !lamps), dpy: (B(12) > 0.5) - (B(13) > 0.5), sy: -curve(pad.axes[1] || 0), r3: B(11) > 0.5, l3: B(10) > 0.5, o: B(1) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
     if (busy || settings.isOpen()) { if (workshop.isOpen()) workshop.back(); bigmap.close(); settings.close(); }
@@ -5547,6 +5544,7 @@ function readPad() {
   if (nav.square && !busy && !settings.isOpen() && atCounter()) { nav.square = false; openParts('shop'); }   // Square at a counter: the shop
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
   triWas = tri;
+  if (left && !busy && !settings.isOpen() && lampTime()) { lampPress(); left = nav.left = false; padRepeat.left = Infinity; }   // after dark its left is the headlamp's; the right still does the action
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
     doAction();
     nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,
@@ -5561,6 +5559,12 @@ function readPad() {
 }
 const rumble = createRumble(() => state.settings);
 
+// The headlamp after dark (lamplight.js): d-pad left, L, or a tap on the line that says so, on the bike and walking about. Not in a told story, whose scenes have lights of their own.
+const lampTime = () => nightNow > DARK && !JUST_KEN && (!second || BARE && !second.holds) && !crash && !mounted.up() && !skating.on() && (activities.strolling() || !activities.busy());
+function lampPress() {
+  looked('lamp'); sound.tick?.();
+  if (switchLamp(state) && !activities.busy()) refit(); else save();
+}
 const promptEl = document.getElementById('prompt'), shopBtn = Object.assign(document.createElement('button'), { onclick: () => atCounter() && openParts('shop') });
 // The prompt's words, and at a counter the shop beside them, on a button of its own (which can be tapped or clicked too).
 let promptWas = '';
@@ -5577,11 +5581,12 @@ const hud = document.getElementById('hud'), info = document.getElementById('info
 let toastUntil = 0;
 // Getting about the menus (howto.js). Not for somebody who has ridden Explore for ten miles: they know.
 const old = !SECOND && (state.odo ?? 0) > 16000, howto = createHowto({ state, using: () => padSeen ? 'pad' : touch.active ? 'touch' : 'keys', words: MENUS,
-  can: id => !old && !JUST_KEN && (id === 'map' ? !learning(state) && Math.hypot((followed()?.target?.x ?? here().x) - here().x, (followed()?.target?.z ?? here().z) - here().z) > 60 : id === 'jobs' ? (BARE || !learning(state)) && missions().length > 2 : BARE && !!bag) });
+  can: id => id === 'lamp' ? nightNow > 0.6 && lampTime() && !lampOn(state) : !old && !JUST_KEN && (id === 'map' ? !learning(state) && Math.hypot((followed()?.target?.x ?? here().x) - here().x, (followed()?.target?.z ?? here().z) - here().z) > 60 : id === 'jobs' ? (BARE || !learning(state)) && missions().length > 2 : BARE && !!bag) });
 // The card that says what was just picked up: its full name, big, with what it is underneath.
 const foundEl = document.getElementById('found'), goalEl = document.getElementById('goal');
 goalEl.innerHTML = '<i class="arrow">➤</i><i class="star">★</i><b></b><span></span>';
 const goalArrow = goalEl.querySelector('.arrow'), goalText = goalEl.querySelector('b'), goalFar = goalEl.querySelector('span');
+howto.el.addEventListener('click', () => { if (howto.now === 'lamp' && lampTime()) lampPress(); });
 const camAhead = new THREE.Vector3();
 // The objective line: what you're doing now, how far and which way, and an arrow that points at it from the camera's view
 // (up is straight ahead on screen). The arrow fades out once you're within 25 m.
@@ -6403,6 +6408,7 @@ addEventListener('keydown', e => {
   }
   if (activities.busy() && e.code === 'Tab') e.preventDefault();   // on foot, Tab opens the bag, not the next link
   const screen = workshop.isOpen() || bigmap.isOpen() || settings.isOpen();
+  if (e.code === 'KeyL' && !e.repeat && !screen && lampTime()) return lampPress();
   if (e.code === 'KeyO' && !e.repeat && !workshop.isOpen() && !settings.isOpen() && (!activities.busy() || activities.onFoot())) { bigmap.close(); return jobs.open(); }   // the mission book, from the bike, on foot or the map
   if (activities.onFoot() && !screen && e.code === 'KeyG') { if (e.repeat) return; return activities.cell.up ? activities.cell.hide() : phone(); }   // on foot and sat down, your phone, out and away
   if (activities.onFoot() && !screen && e.code === 'KeyM' && !e.repeat) return bigmap.open(here());   // walking about, the map opens as it does riding
@@ -7702,8 +7708,9 @@ renderer.setAnimationLoop(now => {
   moments?.tick(dt, sceneFree() && !cutscene.on() && !cutscene.due());
   if (cutscene.on()) return sceneFrame(dt, now);
   subtitleFrame(performance.now());
+  if (nightNow > DARK) { if (lampOn(state)) looked('lamp'); else if (lampTime() && lampInBag(state)) save(); }      // the first dark: there is one in your bag
   howto.frame(dt, !second?.teaching && (!second || BARE && !second.holds && !(+second.S.el.say.style.opacity) && !document.getElementById('tonight')) && !covered() && !speech && !crash && !sprint && !alleycat
-    && !foundEl.classList.contains('show') && !toastEl.classList.contains('show') && (!activities.busy() || BARE && activities.onFoot() && !activities.playing()));
+    && !foundEl.classList.contains('show') && !toastEl.classList.contains('show') && (!activities.busy() || (BARE || nightNow > DARK) && activities.onFoot() && !activities.playing()));
   { const b = backHeld(); if (b && !backWas && !undoing) takeBackNow(); backWas = b; }      // on the press, not as it is let go like the rest of what △ does
   if (undoing) return undoFrame(dt);
   if (crash) return crashFrame(dt, pad);

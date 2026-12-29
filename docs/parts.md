@@ -128,7 +128,7 @@ Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding
   colours. More slots: `tail` (rear lights on the post or a stay, glowing after dark, some blinking), `bell` (T rings it, `sound.bell`),
   `collar` (seatpost clamps), `skewers`, `ferrules` (brass, alloy colours with cable-end crimps) and `nipples` (spoke nipple colours); the last
   four are small hardware shared between garage bikes (`SHARED`). The bike shop has a brake counter (`brakeRack`, economy.js): two hydraulic disc
-  brakes a restock, each with its maker's levers. Headlamps (Petzl Tikka, Exposure Joystick, Black Diamond Spot) are worn, a slot of their own (`headlamp`, Cockpit tab, "Headlamp (worn)"; Finn,
+  brakes a restock, each with its maker's levers. Headlamps (Petzl Tikka, Exposure Joystick, Black Diamond Spot) are worn, a slot of their own (`headlamp`, under Accessories, "Headlamp (worn)"; Finn,
   2026-12-20: "wear the headlamp on your guy ... point in the direction your camera is facing. And then the bike light goes on the bike"):
   drawn on the hat (hidden in first person, on foot too; on foot it rides on the head itself, `me.userData.head`, so it stays put when you sit or crouch), lit by a second spot, `wornLamp` in main.js, with no shadow, from the head along the
   camera's look, riding or walking; the bike light stays on the bike. Old saves move a headlamp worn as the light over (game.js, `normalise`);

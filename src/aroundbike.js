@@ -3,8 +3,6 @@
 
 // Hardware too small to be worth a push of the d-pad: the cursor finds it once zoomed in, and it is on the list (Triangle).
 export const SMALL = ['nipples', 'ferrules', 'ringBolts', 'crankCaps', 'skewers', 'collar', 'adapter'];
-// Worn by the rider, or not on the bike at all.
-export const NOT_ON = ['headlamp'];
 
 const round = (c, r, deg, s) => [0, c[1] + Math.sin(deg * Math.PI / 180) * r, c[2] + Math.cos(deg * Math.PI / 180) * r * s];
 const mid = (a, b, t = 0.5) => a.map((q, i) => q + (b[i] - q) * t);
@@ -22,7 +20,7 @@ export function spotAt(of, front, L, box) {
   if (on) return on;
   if (box) return box.min.map((q, i) => (q + box.max[i]) / 2);
   return { fork: by(mid(L.headBot, L.front), 0, 0.02, 0.03), post: by(L.cluster, 0, 0.05, -0.015), fenders: by(L.rear, 0, L.R + 0.02, -0.02), trailer: by(L.rear, 0, -0.12, -0.45), bottle: by(mid(L.headBot, L.bb), 0, 0.05, 0.02), pump: by(mid(L.cluster, L.headTop), 0, -0.05, 0), cargo: by(L.front, 0, L.Rf + 0.09, 0.02), rack: by(L.rear, 0, L.R + 0.09, -0.04), seatbag: by(L.saddle, 0, -0.1, -0.09), framebag: mid(mid(L.headBot, L.bb), L.cluster), stembag: by(L.headTop, 0, 0.05, -0.12),
-    kickstand: by(L.bb, 0, -0.08, -0.13), light: by(L.headTop, 0, 0, 0.14), tail: by(L.cluster, 0, 0.02, -0.1), bell: by(L.clamp, 0.08, 0.03, 0), frontMech: by(L.bb, 0, 0.13, -0.05), frontShifter: by(L.clamp, 0.2, 0, 0) }[of] ?? null;
+    kickstand: by(L.bb, 0, -0.08, -0.13), light: by(L.headTop, 0, 0, 0.14), headlamp: by(L.clamp, -0.1, 0.03, 0.02), tail: by(L.cluster, 0, 0.02, -0.1), bell: by(L.clamp, 0.08, 0.03, 0), frontMech: by(L.bb, 0, 0.13, -0.05), frontShifter: by(L.clamp, 0.2, 0, 0) }[of] ?? null;
 }
 
 // Points on the screen, { x, y }, pushed apart until none is nearer another than gap pixels: the cockpit's stand on top of each other from the side.

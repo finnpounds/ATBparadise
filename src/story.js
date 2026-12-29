@@ -174,9 +174,9 @@ const ISLAND_STORY = !isle ? [] : [
   ...TOWN_STORY.slice(0, 3),
   { ...BACK1, pay: 8 },        // enough for the light and the coffee after it
   { id: 'light', who: 'Hal', chapter: 'Before dark', goal: `Buy a light at ${coop.name} and fit it`, where: () => keeper(coop), pay: 3,
-    hint: s => ['light', 'headlamp'].some(k => Object.keys(s.owned[k] ?? {}).some(id => id !== 'none')) ? 'Put your light on: Parts, then Bike, Lights' : null,
+    hint: s => ['light', 'headlamp'].some(k => Object.keys(s.owned[k] ?? {}).some(id => id !== 'none')) ? 'Put your light on: Parts, then Bike, Accessories' : null,
     done: s => s.free || ['light', 'headlamp'].some(k => (s.build[k] ?? 'none') !== 'none'),
-    say: (pad, touch) => `First thing, get yourself a light: there's two on my Shop tab, for the bars or for your head. Buy one, then under Bike, Lights, ${B(pad, touch, 'Cross', 'tap', 'click')} it to put it on. Everything you find or buy goes on the bike like that.` },
+    say: (pad, touch) => `First thing, get yourself a light: there's two on my Shop tab, for the bars or for your head. Buy one, then under Bike, Accessories, ${B(pad, touch, 'Cross', 'tap', 'click')} it to put it on. Everything you find or buy goes on the bike like that.` },
   { id: 'coffee', who: 'Hal', chapter: 'Off the bike', goal: 'Get a coffee from the corner store and drink it', where: () => world.STORE, count: act('coffee'), pay: 2,
     say: (pad, touch) => `That's you set for later. Night will come round, it always does. You can take a room at the Harbour Inn, which washes the mud off you too, or sleep on the couch in your garage yard, or camp out, or stay up and ride: it's lovely out there with a light. Now, coffee. The corner store's just past the café. Stop at its door and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')} to shop: a coffee to go is cheap. Then, stopped, ${B(pad, touch, 'tap Triangle', 'Act', 'Enter')} again hops you off, and the bag (${B(pad, touch, 'Square', 'Bag', 'Tab')}) has it. Hold the sip to drink. Coffee puts a bit of go in your legs.` },
   { id: 'cat', who: 'Hal', goal: 'Say hello to a cat', where: () => CATS[0] && { x: CATS[0].x, z: CATS[0].z }, count: act('cat'),

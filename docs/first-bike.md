@@ -12,3 +12,4 @@
 - The rider out of the puddle is on `BIKE` (water/kit.js), and never on yours: don't join the two. Pim's is still the first bike you mend for somebody else.
 - Afterwards Dana is outside the shop whenever the island is yours (`danaOut`, put there by lenders.js), in the place of the shop's own keeper, whom main.js leaves undrawn meanwhile (`D.keeper`): how it went, once, and on to Hobday if Hobday's errand is in the game.
 - Claude's: Dana being the one, all the words, which four bars and which 1x, the hour (17:36), how fast the lever goes, what the ride asks and when. Not played or heard by Finn. The rattle was never heard by anybody.
+- **A headlamp** (Finn, 2026-12-29: "Needs to be way easier to find headlamps"): before you ask what you owe her, Dana says there is one in your bag, and there is (`lampInBag`, lamplight.js; docs/weather-seasons.md). It is the last line of `W.more`, so that Wren's bike stays the last thing she says.

@@ -162,7 +162,7 @@ export const buildBike = (build, how = {}) => fine(!how.lite, () => { const g = 
 export function* bikeInSteps(build, how = {}) {
   for (const g = drawBike(build, how); ;) { const s = fine(!how.lite, () => g.next()); if (s.done) return s.value; yield; }
 }
-function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
+function* drawBike(build, { rider = true, who = null, lite = false, hang = false } = {}) {
   const rk = riderScale(who?.look?.height), parts = resolve(build), L = layout(parts, rk);
   const { frame: f, tyres, bars, drivetrain: dt, brakes, saddle } = parts;
   const mats = {};
@@ -1481,6 +1481,9 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // hoodie"): folded on the front rack or in the basket, else on the rear rack (packLoad), else rolled up and strapped to the bars.
   const layer = who?.kit?.layer === 'bike' && CLOTH[who.kit.over] ? { slot: 'cloth', id: who.kit.over, at: decks.cargo ? 'cargo' : decks.rack ? 'rack' : 'bars' } : null;
   if (layer?.at === 'bars') rolledUp(steer, CLOTH[layer.id], clamp.clone().add(v(0, -0.05, typeOf('barroll') ? 0.21 : 0.1)));
+
+  // Nobody on it: in the parts screen (hang) the headlamp you would wear hangs on the bars, across from the bike light, so it can be found there and picked (Finn, 2026-12-29).
+  if (hang && !rider && parts.headlamp?.lumens > 0) fit('headlamp', steer, lamp(parts.headlamp, mat), clamp.clone().add(v(-0.1, 0.035, 0.03))).rotation.x = -1.25;      // its strap hanging down behind
 
   // Rider (riderMesh.js): torso, head and hat move as one when standing; arms and legs are re-aimed every frame.
   yield;

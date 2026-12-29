@@ -5,6 +5,7 @@
 // raises and lowers the aim, and holding Space or Cross draws up the power, which rises to full and
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import { HOBBIES, createWhisper, createTips } from './whisper.js';
+import { lampOn, switchLamp } from './lamplight.js';
 import { ROUND, clean, seeded, judgeLine } from './friendgames.js';
 import { tallPhone } from './upright.js';
 import * as THREE from 'three';
@@ -2276,11 +2277,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     cross.style.display = 'block';
     bar.style.display = 'block';
     mouseDX = mouseDY = 0;
-    if (inTheDark() > 1.2) toast('Dark out: hard to hold on a can you can barely see. A headlamp lights them up (Parts › Cockpit › Headlamp).', 5);
+    lampForIt();
   }
   // Shooting after dark (Finn, 2026-12-21: "the headlamp should factor into that somewhat"): with no headlamp the aim wanders
   // more, up to 1.6x at full night; a worn headlamp lights the cans (main.js shines it along the aim) and takes that away.
-  const inTheDark = () => (PARTS.headlamp.find(p => p.id === state.build.headlamp)?.lumens ?? 0) > 0 ? 1 : 1 + 0.6 * nightNow();
+  const inTheDark = () => lampOn(state) ? 1 : 1 + 0.6 * nightNow();
+  // Starting something you aim at in the dark, the headlamp goes on by itself: there the d-pad is the aim, not its switch (lamplight.js).
+  const lampForIt = () => { if (inTheDark() <= 1.2) return; switchLamp(state, true); toast('Dark out. Headlamp on.', 2.5); };
   // Whatever is in hand: its holdover marks (each sights in differently), its model, and a fresh start: a lever gun
   // comes up uncocked, a pistol ready.
   function raised() {
@@ -4220,7 +4223,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (off < REACH && footPitch > -0.3 && to[1] - world.height(to[0], to[2]) < 0.05) { pitch = Math.max(pitch, footPitch); yaw = footCam; }
     getOff('club', {});
     gunClub.startField(kind, { x, z, yaw, pitch: Math.max(-1.1, Math.min(1, pitch)) });
-    if (inTheDark() > 1.2) toast('Dark out: hard to hold on what you can barely see. A headlamp helps (Parts › Cockpit › Headlamp).', 5);
+    lampForIt();
   }
   // Put away, walking on with the view where the sights were.
   function lowerGun() { const g = gunClub.field() && gunClub.now(), look = g && [g.yaw, g.pitch]; getOn(); if (look) { footCam = look[0]; footPitch = Math.max(-0.6, Math.min(0.6, look[1])); } }
@@ -6686,7 +6689,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     else if (!near([x, z], 12, me.position)) { parkPose(null); parkAt(x, z); parkBike(); }   // off to another course: the bike comes along
     getOff('paint', {});
     paint.start(F, kind, riders, riders.map(riderLook));   // in the clothes they ride in
-    if (inTheDark() > 1.2) toast('Dark out: a headlamp helps you see who is painting you (Parts › Cockpit › Headlamp).', 5);
+    lampForIt();
   }
   // The other courses on this map, from any of their signs: straight there, bike and all.
   const elsewhere = F => FIELDS.filter(o => o !== F).map(o => ({ label: `Play ${o.c.name}`, note: `${o.c.n} players: ${o.c.say}`, go: () => paintCard(o, F) }));
@@ -6701,7 +6704,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (!world.blocked(x, z)) park(x, z); else park(...at);
     getOff('club', {});
     gunClub.start(kind, round);
-    if (inTheDark() > 1.2) toast('Dark out: hard to hold on what you can barely see. A headlamp helps (Parts › Cockpit › Headlamp).', 5);
+    lampForIt();
   }
   const bestOf = (v, unit = '') => v ? ` · best ${v}${unit}` : '';
   const clubOption = {
@@ -7044,6 +7047,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     playCourse() { if (fg || !(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return false; startRound(0); return true; },   // the whole of the disc course, from hole 1's tee
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
+    strolling: () => mode?.kind === 'foot' && !mode.bag && !mode.seat && !mode.pitch && !mode.play && !mode.hang && !cellUI.up,   // walking about with nothing else on the d-pad: its left is the headlamp's after dark (main.js)
     camYaw: () => footCam,                         // the way the view looks on foot, for the maps and the camera on the bike
     // A screen over the game has just closed: whatever is still held down closed it, and does nothing here until let go.
     hush() {

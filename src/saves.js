@@ -28,6 +28,7 @@ export const RIDER = ['build', 'owned', 'boxed', 'true', 'kits', 'free', 'caps',
   'skills',   // the skill tree (skills.js)
   'things',   // the small trees of the things you use: which skills you have been told are lit (thingtrees.js)
   'roll', 'wants', 'eaten', 'wheelKnown', 'tonight',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
+  'lampOff',   // the headlamp switched off by you (lamplight.js)
   'bounty', // the jobs off the towns' boards: on, done, boards read (bounties.js)
   'made',   // what was made for you in a maker's shed (making.js)
   'known',  // how often the collector has seen you (economy.js `visit`)

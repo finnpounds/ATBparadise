@@ -155,7 +155,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
       <small>Little tunes now and then: somebody you meet, rain coming in, something mended. All the way down is off.</small></label>
     <h3>Time and seasons</h3>
     <label><input type="checkbox" data-opt="daynight"> Day and night
-      <small>The sun goes down and comes up again: a day takes 30 minutes, the nights the quickest part of it. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
+      <small>The sun goes down and comes up again: a day takes 30 minutes, the nights the quickest part of it. After dark you ride by moonlight and your lights (Parts › Bike › Accessories).</small></label>
     <label>Time of day <input type="range" min="0" max="23.5" step="0.5" data-opt="clock"> <b class="clockNow"></b>
       <small>Sets the clock and turns Day and night on. Left and right on the controller move it half an hour.</small></label>
     <label>Day length <input type="range" min="0" max="${DAY_MINUTES.length - 1}" step="1" data-opt="dayMinutes"> <b class="dayNow"></b>

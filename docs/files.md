@@ -173,6 +173,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/dog.js` | The shop dog, one a map by the town's bike shop: says hello, runs along your line for up to 1.8 km, goes home. Looks and sound only. |
 | `src/chickens.js` | Hens by the houses that keep them (a building's `hens`): they peck, wander and run from the bike. Looks only. |
 | `src/whisper.js` | The words while a hobby is played: tips one at a time, each told twice, and the line at the top that comes and goes (`createTips`, `createFact`, no page needed); `createWhisper` shows them, with their look. |
+| `src/lamplight.js` | Your headlamp after dark: that you have one (`lampInBag`), and the switch (`switchLamp`, `lampOn`). No page needed. |
 | `src/howto.js` | The lines that teach the map, the missions and the tools: when one comes and when it is gone for good (`createLessons`, no page needed), the words (`MENUS`), and `createHowto`, which shows them. |
 | `src/subtitles.js` | What people say, as subtitles: telling speech from the rest of a line or a toast (`parts`, `heard`), cutting it into pieces of about two lines (`pieces`), how long each stays. No rendering; main.js (`nextLine`, `sayPiece`) shows them. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. Off the bike (games, on foot, lifts, flights, boats, a crash) `frame(dt, at)` keeps them falling round the camera. |
