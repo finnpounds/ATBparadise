@@ -123,6 +123,22 @@ export function carryOn(w, tracked, list, was, at) {
   return { waypoint: name === w.for && m.at.x === w.x && m.at.z === w.z ? w : { x: m.at.x, z: m.at.z, for: name }, tracked };
 }
 
+// In Story mode it doesn't move on, it goes (Finn, 2026-12-28: "Waypoints and purple columns should go away after you complete the mission"): a mission's waypoint and the star both, once
+// the mission is off the list. A mission can drop off for a moment between two of its steps, and is only heard of a little while after a load, so it has to be gone for GONE seconds,
+// or UNHEARD for one not seen since the load. `seen` is kept from call to call: { id: { t, on } }. t: seconds. A waypoint of your own has no `for`, and stays.
+const GONE = 1, UNHEARD = 12;
+export function overWith(w, tracked, list, seen, t) {
+  const on = list.find(m => m.id === tracked);
+  if (w && !w.for && !w.mine && on?.at && Math.hypot(w.x - on.at.x, w.z - on.at.z) < 1) w.for = on.id;
+  const over = id => { const S = seen[id] ??= { t, on: false }; if (list.some(m => m.id === id)) { S.t = t; S.on = true; return false; } return t - S.t >= (S.on ? GONE : UNHEARD); };
+  if (tracked && over(tracked)) tracked = null;
+  if (!w?.for) return { waypoint: w, tracked };
+  const m = list.find(q => q.id === w.for);
+  if (!m) return { waypoint: over(w.for) ? null : w, tracked };
+  over(w.for);
+  return { waypoint: !m.at ? null : m.at.x === w.x && m.at.z === w.z ? w : { x: m.at.x, z: m.at.z, for: m.id }, tracked };
+}
+
 // What is done on this map, newest kinds first: [{ id, group, title, note }].
 export function finished(s, orders = []) {
   const out = [], add = (group, id, title, note = '') => out.push({ id: `done:${id}`, tab: 'done', group, title, note, at: null, steps: [], done: true });

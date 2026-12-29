@@ -7917,6 +7917,20 @@ if (world.TOWERS.length) {
     T.flick(S, 'bike', 'bloom'); expect(!T.uses(S, 'bike', 'bloom'), 'switched off, it is on'); T.flick(S, 'bike', 'bloom'); expect(T.uses(S, 'bike', 'bloom'), 'switched on again, it is off');
     T.story.told = true; expect(!T.uses(S, 'bike', 'bloom') && !T.openTrees(S).length, 'a told story has a small tree'); Object.assign(T.story, was);
   }
+  // What you carry in Story mode (yours.js): nothing of the starters every save holds, then each thing from the moment it is handed over, in a game begun before the rule too; Explore as ever.
+  {
+    const Y = await import('./src/yours.js'), { things } = await import('./src/packing.js'), G = await import('./src/gear.js'), { videosOf, VIDEO: VID } = await import('./src/filming.js'), { freshFishing } = await import('./src/fishing.js'), was = Y.rule.given;
+    const fresh = () => { const s = { gear: G.freshGear(), fishing: freshFishing(), kits: 1, lube: 0 }; G.camerasOf(s); G.glassesOf(s); videosOf(s); return s; }, keys = s => things(s).map(t => t.key).join(' ');
+    Y.rule.given = false; const all = keys(fresh()), KIT = 'lube rod discs slings camera video glass kendama';
+    expect(all === KIT && ['disc', 'range', 'kendama', 'golf'].every(g => Y.canPlay(fresh(), g)), `Explore starts with something else: ${all}`);
+    Y.rule.given = true; const S = fresh();
+    expect(keys(S) === 'lube' && !['disc', 'range', 'kendama'].some(g => Y.canPlay(S, g)) && Y.canPlay(S, 'golf'), `Story mode starts you with: ${keys(S)}`);
+    const give = [['discs', s => s.gear.discs.push('buzzz')], ['rod', s => s.fishing.rods.push('featherlight')], ['slings', s => s.gear.slings.push('b52')], ['camera', s => G.camerasOf(s).push('epic')], ['video', s => videosOf(s).push(Object.keys(VID).find(id => id !== 'hi8'))], ['glass', s => G.glassesOf(s).push('monarch')], ['kendama', s => { s.gear.kens = ['x']; }]];
+    for (const [key, hand] of give) { const s = fresh(); hand(s); expect(things(s).filter(t => t.key !== 'lube').map(t => t.key).join() === key, `given a ${key} in Story mode you carry: ${keys(s)}`); hand(S); }
+    expect(keys(S) === KIT && things(S).find(t => t.key === 'discs').name === '1 disc', `given everything in Story mode you carry: ${keys(S)}`);
+    const T2 = fresh(); T2.things = { open: ['disc'] }; expect(Y.yours(T2, 'discs').join() === 'aviar', 'taught to throw, you have no disc');
+    Y.rule.given = was;
+  }
   // The bike's abilities (bikemagic.js), ridden on flat ground with a lake 40 m ahead: the same as ever with none of them, the second hop higher, the
   // light level for its three seconds, and the lake crossed fast and not slow.
   {
@@ -8911,6 +8925,17 @@ if (!process.env.MAP) {
   goes('the last repair done', P(40), 'story', [S1, A], [M('story', 500), A], 500, 'story');
   goes('a meet on meanwhile', P(50, 'tip:1'), 'meet', [A, B, M('meet', 5)], [B, M('meet', 5)], 5, 'meet');
   expect(J.carryOn(P(50, 'tip:1'), 'tip:1', [B], [], at).waypoint.x === 50, 'the waypoint goes before its mission has been heard of');
+  // Story mode's: the waypoint and the star go with the mission, never on to another. By the second: [t, the list then].
+  const ends = (why, w, tracked, times, to, star) => {
+    const seen = {}; let v = { waypoint: w, tracked }; for (const [t, list] of times) v = J.overWith(v.waypoint, v.tracked, list, seen, t);
+    expect((v.waypoint?.x ?? null) === to && v.tracked === star, `Story mode's waypoint, ${why}: at ${v.waypoint?.x ?? 'nowhere'}, following ${v.tracked}`);
+  };
+  ends('its mission done', P(50), 'tip:1', [[0, [A, B]], [1, [B]], [2, [B]]], null, null);
+  ends('its mission off the list between two steps', P(50), 'tip:1', [[0, [A]], [0.5, []], [1, [M('tip:1', 70)]]], 70, 'tip:1');
+  ends('a step with nowhere to go', P(50), 'tip:1', [[0, [A]], [1, [M('tip:1', null)]]], null, 'tip:1');
+  ends('just after a load', P(50, 'tip:1'), null, [[0, []], [5, []]], 50, null);
+  ends('its mission done before the load', P(50, 'tip:1'), null, [[0, []], [13, []]], null, null);
+  ends('put down by hand', { x: 50, z: 0, mine: true }, 'tip:1', [[0, [A]], [2, []], [20, []]], 50, null);
   console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
 }
 

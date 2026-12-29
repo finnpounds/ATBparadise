@@ -15,6 +15,7 @@ import { camp, kitRoom, SHELTERS, CHAIRS } from './camp.js';
 import { unlimited } from './unlimited.js';
 import { CLOTH } from './apparel.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS } from './gear.js';
+import { yours, hasKendama, rule } from './yours.js';
 import { hasSkis, onNow } from './skishop.js';
 import * as US from './units.js';
 
@@ -55,27 +56,29 @@ export function things(state) {
   if (state.beers > 0) add({ key: 'beer', name: `Beer, ${n(state.beers)} can${state.beers === 1 ? '' : 's'}`, kind: 'beer', size: state.beers > 6 && !free ? 1 : 0.5, kg: 0.37 * n(state.beers) });
   if (state.smokes > 0) add({ key: 'smokes', name: 'Smokes', kind: 'small', size: 0.1, kg: 0.02 });
   if (state.beans > 0 || state.stove) add({ key: 'coffee', name: state.stove ? 'Coffee and the stove' : 'Coffee beans', kind: 'small', size: state.stove ? 0.5 : 0.25, kg: (state.stove ? 0.6 : 0.25) + 0.3 * (!!state.pantry?.aeropress + !!state.pantry?.pourover) });
-  if (state.lube > 0 || state.kits > 0) add({ key: 'lube', name: 'Lube and tune-up kits', kind: 'small', size: 0.25, kg: 0.15 + 0.1 * Math.min(n(state.kits), 6) });
+  if (state.lube > 0 || state.kits > 0) add({ key: 'lube', name: rule.given && !state.lube ? `Tune-up kit${state.kits > 1 ? 's' : ''}` : 'Lube and tune-up kits', kind: 'small', size: 0.25, kg: 0.15 + 0.1 * Math.min(n(state.kits), 6) });
   const c = camp(state);
   if (kitRoom(state)) add({ key: 'camp', name: [SHELTERS[c.shelter]?.name, c.bag && 'sleeping bag and pad'].filter(Boolean).join(', '), kind: 'camp', size: kitRoom(state), kg: (c.shelter ? 1.2 : 0) + (c.bag ? 1.1 : 0), must: true });
   if (CHAIRS[c.chair]) add({ key: 'chair', name: CHAIRS[c.chair].name, kind: 'small', size: c.chair === 'hex' ? 0.5 : 0.25, kg: CHAIRS[c.chair].kg });
   for (const q of state.parcels ?? []) add({ key: `parcel:${q.key}`, name: 'Parcel', kind: 'parcel', size: q.size, kg: 1.2 * q.size, must: true });
   if (state.boats?.oru && !state.boats.afloat) add({ key: 'oru', name: 'Oru Inlet kayak, folded', kind: 'oru', size: 1, kg: 9.1, big: true });   // boats.js
-  const fs = state.fishing;
-  if (fs?.rods?.length) add({ key: 'rod', name: fs.rods.length > 1 ? `${fs.rods.length} rods and tackle` : 'Rod and tackle', kind: 'rod', size: 0.5, kg: 0.5 + 0.15 * fs.rods.length });
-  const g = state.gear ?? {};
+  // Hobby gear: in Story mode only what you were given or bought there (yours.js).
+  const rods = yours(state, 'rods');
+  if (rods.length) add({ key: 'rod', name: rods.length > 1 ? `${rods.length} rods and tackle` : 'Rod and tackle', kind: 'rod', size: 0.5, kg: 0.5 + 0.15 * rods.length });
+  const g = { ...state.gear, discs: yours(state, 'discs'), slings: yours(state, 'slings') };
   if (g.discs?.length) add({ key: 'discs', name: `${g.discs.length} disc${g.discs.length > 1 ? 's' : ''}`, kind: 'discs', size: g.discs.length > 2 ? 0.5 : 0.25, kg: 0.17 * g.discs.length });
   if (g.slings?.length) add({ key: 'slings', name: g.slings.map(id => SLINGS[id]?.name).filter(Boolean).slice(0, 2).join(', ') + (g.slings.length > 2 ? ` and ${g.slings.length - 2} more` : ''),
     kind: 'small', size: g.slings.some(id => SLINGS[id]?.type && SLINGS[id].type !== 'sling') ? 1 : 0.25, kg: g.slings.reduce((s, id) => s + (SLINGS[id]?.type === 'sling' || !SLINGS[id]?.type ? 0.2 : SLINGS[id].type === 'crossbow' ? 2.9 : SLINGS[id].type === 'auto' ? 3.5 : SLINGS[id].type === 'blow' ? 0.4 : 1.1), 0), big: g.slings.some(id => ['lever', 'pump', 'auto', 'crossbow', 'blow'].includes(SLINGS[id]?.type)) });
   const long = [...(g.locker?.rifles ?? []).map(id => RIFLES[id]), ...(g.locker?.shotguns ?? []).map(id => SHOTGUNS[id])].filter(Boolean);
   if (long.length) add({ key: 'longguns', name: long.map(q => q.name).slice(0, 2).join(', ') + (long.length > 2 ? ` and ${long.length - 2} more` : ''), kind: 'small', size: 1, kg: long.reduce((s, q) => s + q.kg, 0), big: true });
-  const cams = g.cams ?? ['funsaver'];   // everyone starts with the disposable (gear.js camerasOf)
-  add({ key: 'camera', name: cams.length > 1 ? `${cams.length} cameras` : 'Camera', kind: 'small', size: cams.length > 1 ? 0.5 : 0.25, kg: 0.4 * cams.length });
-  const vids = g.vids ?? ['hi8'];        // and with the camcorder (filming.js videosOf)
-  add({ key: 'video', name: vids.length > 1 ? `${vids.length} video cameras` : 'Camcorder', kind: 'small', size: vids.length > 1 ? 0.5 : 0.25, kg: 0.7 * vids.length });
+  const cams = yours(state, 'cams');     // everyone starts with the disposable (gear.js camerasOf)
+  if (cams.length) add({ key: 'camera', name: cams.length > 1 ? `${cams.length} cameras` : 'Camera', kind: 'small', size: cams.length > 1 ? 0.5 : 0.25, kg: 0.4 * cams.length });
+  const vids = yours(state, 'vids');     // and with the camcorder (filming.js videosOf)
+  if (vids.length) add({ key: 'video', name: vids.length > 1 ? `${vids.length} video cameras` : 'Camcorder', kind: 'small', size: vids.length > 1 ? 0.5 : 0.25, kg: 0.7 * vids.length });
   // Binoculars and the kendama everyone has (gear.js, activities.js); trail tools once bought (trailwork.js). Light, but they have a place too.
-  add({ key: 'glass', name: (g.glass?.length ?? 1) > 1 ? `${g.glass.length} pairs of binoculars` : 'Binoculars', kind: 'small', size: 0.25, kg: 0.6 * (g.glass?.length ?? 1) });
-  add({ key: 'kendama', name: 'Kendama', kind: 'small', size: 0.25, kg: 0.15 });
+  const glass = yours(state, 'glass').length;
+  if (glass) add({ key: 'glass', name: glass > 1 ? `${glass} pairs of binoculars` : 'Binoculars', kind: 'small', size: 0.25, kg: 0.6 * glass });
+  if (hasKendama(state)) add({ key: 'kendama', name: 'Kendama', kind: 'small', size: 0.25, kg: 0.15 });
   const tools = Object.entries({ saw: 'Saw', mcleod: 'McLeod', hammer: 'Hammer', wrench: 'Wrench', axe: 'Axe' }).filter(([id]) => state.tools?.[id]);
   if (tools.length) add({ key: 'trailtools', name: tools.map(([, n]) => n).join(', '), kind: 'small',
     size: state.tools.mcleod ? 1 : 0.5, kg: (state.tools.saw ? 0.3 : 0) + (state.tools.axe ? 0.9 : 0) + (state.tools.hammer ? 0.7 : 0) + (state.tools.wrench ? 0.6 : 0) + (state.tools.mcleod ? 2.3 : 0), big: !!state.tools.mcleod });
