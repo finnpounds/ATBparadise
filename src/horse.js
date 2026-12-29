@@ -28,7 +28,7 @@ export const RAIL = { reach: 1.9, lift: 0.7, off: 0.3, side: 3.4 };      // m to
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), H = 1 / 120, LEDGE = 0.45;
 
 export const newHorse = (x, z, heading, world, y = world.height(x, z)) => ({ x, z, y, vx: 0, vy: 0, vz: 0, heading, speed: 0, grounded: true, off: 0, asked: 9, jumps: 0, held: false,
-  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, drift: false, slip: 0, charge: 0, tier: 0, drifted: 0, boost: 0, rear: 0, reared: 0, rearFar: 0, did: false, spinT: 0, spin: 0, spinWay: 1, spins: 0, sit: 0, able: null, skim: false, glide: false, floated: 0, more: false, stomp: false, bounce: 0, water: false, top: 1, events: [] });
+  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, drift: false, slip: 0, charge: 0, tier: 0, drifted: 0, boost: 0, rear: 0, reared: 0, rearFar: 0, did: false, spinT: 0, spin: 0, spinWay: 1, spins: 0, sit: 0, ran: 0, swing: 0, hopped: false, moved: false, dived: false, diving: false, able: null, skim: false, glide: false, floated: 0, more: false, stomp: false, bounce: 0, water: false, top: 1, events: [] });
 
 export const gaitOf = v => v < 0.25 ? 'stand' : v < 2.7 ? 'walk' : v < 5.3 ? 'trot' : v < 9.2 ? 'canter' : 'gallop';
 export const STRIDE = { stand: 1.7, walk: 1.7, trot: 2.7, canter: 3.7, gallop: 5.8 };   // m a whole stride covers
