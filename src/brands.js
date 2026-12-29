@@ -110,5 +110,6 @@ const BIKES = {
   'wide-beach-29-': ['Beach 29+', 'Three-inch Gnocchis on big wheels. Rolls the flats all day.'], 'wide-snow-pugsley': ['Winter Snowplow', 'Petes and a big front rack. The old hand on the glacier.'], 'wide-glacier-mukluk': ['Glacier Long Johns', 'Light and quick for a fat bike, on Bandits.'], 'wide-ice-cream-truck': ['Popsicle Van'],
 };
 export const rebadge = bikes => { for (const c of BRANDS ? bikes : []) { const [name, blurb] = BIKES[c.id] ?? []; if (name) c.name = name; if (blurb) c.blurb = blurb; } };
-// The line under a part's name that says how good it is, coloured, and '' while the makers are off.
-export const gradeWord = id => { if (!BRANDS || !GRADE_OF.has(id)) return ''; const g = GRADES[gradeOf(id)]; return `<span style="color:${g.colour}">${g.name}</span>`; };
+// How good a part is in words, '' while the makers are off: plain for a card, a toast or speech (they show what they are given as it is), and coloured, as HTML, for the workshop's rows.
+export const gradeName = id => BRANDS && GRADE_OF.has(id) ? GRADES[gradeOf(id)].name : '';
+export const gradeWord = id => { const name = gradeName(id); return name && `<span style="color:${GRADES[gradeOf(id)].colour}">${name}</span>`; };

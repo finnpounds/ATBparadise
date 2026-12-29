@@ -6404,6 +6404,22 @@ if (MAP_ID === 'homespoke') {
   }
   expect(!dark.length, `a shader without the island's light, so no mist on it: ${dark.join(', ')}`);
 }
+// Cards, toasts and speech show the words they are given as they are, so a tag among them is read out as code (seen on a find, 2026-12-29: `<span style="color:#5fb4ff">Good stuff</span>`).
+// Every call that puts words up, in every file, and every line a story keeps as text, is looked through for tags, for marks such as &nbsp;, and for the helpers that make HTML.
+{
+  const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), html = /<\/?(?:br|b|i|u|em|span|small|strong|p|div|img|a)\b[^<>]*>|&(?:nbsp|amp|middot|lt|gt|quot|#\d+);|\b(?:esc|gradeWord)\(/, bad = []; let calls = 0;
+  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js'))) {
+    const s = fs.readFileSync(new URL(f, src), 'utf8'), at = n => `${f}:${s.slice(0, n).split('\n').length}`;
+    for (const m of s.matchAll(/(?<!function )\b(found|toast|answer|lineOf|lesson|nextStep|mission|speak|say|earn|tell)\(/g)) {
+      let i = m.index + m[0].length, deep = 1; while (i < s.length && deep) { deep += s[i] === '(' ? 1 : s[i] === ')' ? -1 : 0; i++; }
+      const words = s.slice(m.index, i); if (words.length > 9000) continue; calls++;      // longer is a whole function, or a bracket in a string: its own calls are looked at anyway
+      const h = words.match(html); if (h) bad.push(`${at(m.index)} ${m[1]}(${h[0]}`);
+    }
+    for (const m of s.matchAll(/\b(text|goal|heading|says|blurb):\s*(['`"])((?:\\.|(?!\2)[^\\])*)\2/g)) if (html.test(m[3])) bad.push(`${at(m.index)} ${m[1]}: ${m[3].match(html)[0]}`);
+  }
+  expect(calls > 1000 && !bad.length, `HTML in words that are shown as they are (${calls} calls read): ${bad.slice(0, 6).join('; ')}`);
+}
+
 // An emoji is written once and then copied (drawIcon in minimap.js): Safari unpacks its picture each time, and the minimap doing that every frame made the page, and its sound, late (Finn, 2026-12-25).
 {
   const fs = await import('node:fs'), wrote = ['minimap.js', 'bigmap.js'].flatMap(f => fs.readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8').match(/fillText\(\w*\.?icon\b/g) ?? []);
