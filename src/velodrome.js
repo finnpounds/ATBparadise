@@ -83,9 +83,13 @@ walls.push({ x: C[0], z: C[1], a: 0, w: 6, d: 6 });
 
 const loop = (q, n = 16) => { const p = []; for (let i = 0; i <= 4; i++) p.push(at(q, L - i * L / 2)); for (let i = 1; i < n; i++) p.push(at(Math.cos(i * PI / n) * q, -L - Math.sin(i * PI / n) * q)); for (let i = 0; i <= 4; i++) p.push(at(-q, -L + i * L / 2)); for (let i = 1; i <= n; i++) p.push(at(-Math.cos(i * PI / n) * q, L + Math.sin(i * PI / n) * q)); return p; };
 const stand = (end, side, th, q) => { const [x, z] = round(end, side, th, q); return { x, z, a: faces(end, side, th) }; };
+// Not the village's: trails of this island that stopped in the grass a few metres short of the next one, and the harbor's two roads short of the quay and the kendama town's lane short of Station Road, are trodden or paved the rest of the way (2026-12-29). Laid here because a center's ways are laid last, where nothing else moves.
+const ENDS = [[-627.2, 88.6, -635.9, 87.1], [354.4, -450.5, 350.8, -438.5], [186, -222, 195.7, -211.8], [-170.7, 364.3, -173.5, 374.6], [-313.5, -62, -327, -66.4], [-620.4, 5.2, -608, 9.2], [-390.9, -98.5, -383.4, -99.3], [-666.6, 166.4, -659, 172.1]].map(pts => ({ surface: 'dirt', half: 1, pts }))
+  .concat([[2, 479, 2, 488, 3.8], [-20, 477, -20, 488, 2.8], [-34.5, 26, -32.7, 31.5, 1.5]].map(([a, b, c, d, half]) => ({ surface: half < 2 ? 'gravel' : 'road', half, pts: [a, b, c, d] })));
+
 export const INFIELD = {
   id: 'infield', map: 'highflange', name: 'Infield', mid: C, r: 74, icon: '🏁', color: '#c2653a', mark: round(-1, 1, 1.45, 23),
-  ground: GROUND, start: { b: TER - 0.6 }, floors, rails, solids: walls, houses, treads: [{ surface: 'road', half: 2.2, pts: [...at(0, OUT - 1), ...at(0, OUT + 5)] }],
+  ground: GROUND, start: { b: TER - 0.6 }, floors, rails, solids: walls, houses, treads: [{ surface: 'road', half: 2.2, pts: [...at(0, OUT - 1), ...at(0, OUT + 5)] }, ...ENDS],
   clear: [[...at(-8, 0), ...at(8, 0), 36], [...at(0, -L), ...at(0, L), 38], [...at(-46, TER - 5), ...at(46, TER - 5), 8], [...at(0, -46), ...at(0, NORTH - 6), 20], [...at(0, 40), ...at(0, OUT + 8), 9]],
   lamps: [...[-1, 1].flatMap(e => [-1, 1].flatMap(s => [0.45, 1.05].map(t => round(e, s, t, 24.9)))), ...[-1, 1].map(s => at(s * 4.2, TER - 1.2))],
   seats: [-1, 1].map(s => { const p = stand(-1, s, 0.3, 27); return [p.x, p.z, p.a]; }),
