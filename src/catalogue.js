@@ -1783,7 +1783,7 @@ export const SPACER_COLOURS = [['Black', 0x1c1c1e], ['Silver', 0xc4c8cf], ['As t
 // suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
 // 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.
 export const psiFor = (width, setting = 0) => Math.round(Math.max(22, Math.min(85, 120 - 1.6 * width)) * (1 + 0.035 * setting));
-export const fitOf = build => Object.fromEntries(Object.entries(FIT).map(([k, [lo, hi]]) => [k, Math.max(lo, Math.min(hi, +(build?.fit?.[k] ?? (k === 'post' ? setPost(PARTS.frame.find(f => f.id === build?.frame)) : 0)) || 0))]));   // a seatpost nobody has set is where the frame wants it
+export const fitOf = build => Object.fromEntries(Object.entries(FIT).map(([k, [lo, hi]]) => [k, Math.max(lo, Math.min(hi, +(build?.fit?.[k] ?? (k === 'post' ? setPost(PARTS.frame.find(f => f.id === build?.frame) ?? PARTS.frame.find(f => f.id === STOCK.frame)) : 0)) || 0))]));   // a seatpost nobody has set is where the frame wants it
 
 // How the spokes are laced, front and rear. Crossing spokes over each other (3-cross) makes the
 // toughest wheel; radial spokes run straight out from the hub, look light and are weaker, and can't
