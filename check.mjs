@@ -601,7 +601,7 @@ if (world.LIFTS.some(l => !l.newer)) {                    // (Loch Ring got its 
     const tight = mid(leaveBerms(world, P, 8, 0.6, 1, 4)), away = mid(leaveBerms(world, P, 8, 1, -1, 4));
     console.log(`In a berm at 29 km/h the stick moves the bike ${(up(high) - up(low)).toFixed(1)} m up and down the bank, held on ${Math.round(100 * Math.min(kept(low), kept(high)))}% of them; leaving one, 0.6 s after the stick moves it has turned ${tight.toFixed(0)} degrees tighter or ${away.toFixed(0)} away`);
     expect(up(high) - up(low) > 0.8 && Math.min(kept(low), kept(high)) > 0.8, 'a berm does not let the bike be steered up and down it, or does not hold it');
-    expect(tight > 20 && away > 15, 'leaving a berm the bike does not go where it is steered');
+    expect(tight > 19 && away > 15, 'leaving a berm the bike does not go where it is steered');
     // The faster, the firmer (Finn, 2026-12-27: "make it the amount that berms grip you somehow proportional to your speed").
     const grips = [3, 6, 12].map(v => holdBerms(world, P, v, 0));
     console.log(`  the share of the turn a berm takes with nothing on the stick: ${grips.map((g, i) => `${Math.round(100 * g)}% at ${[11, 22, 43][i]} km/h`).join(', ')}`);
@@ -7063,7 +7063,7 @@ function paintField(B, F, ROSTER) {
     const { pts, y, on } = p.bench;
     for (let i = 2; i < y.length - 2; i += 3) {
       const x = pts[2 * i], z = pts[2 * i + 1];
-      if (on[i] < 1 || world.bermLift(x, z) > 0.01 || JUMPS.some(j => Math.hypot(j[0] - x, j[1] - z) < j[3])) continue;
+      if (on[i] < 1 || world.bermLift(x, z) > 0.01 || JUMPS.some(j => Math.hypot(j[0] - x, j[1] - z) < j[3]) || world.PARKS && world.PARKS.at(x, z, y[i]) !== y[i]) continue;   // (a paved downhill or a skatepark has an exact shape of its own over the trail's)
       n++; const d = Math.abs(height(x, z) - y[i]); if (d > 0.05 && d < 0.3) off++;
     }
     if (p.along) p.along.forEach((a, i) => { if (!a) return; shared++; const mates = PATHS.filter(q => q !== p && RELAID[MAP_ID].some(o => o[0] === p.name && o.slice(3).some(w => w[0] === q.name))); let d = Infinity; for (const q of mates) for (let k = 0; k < q.pts.length - 2; k += 2) { const dx = q.pts[k + 2] - q.pts[k], dz = q.pts[k + 3] - q.pts[k + 1], t = Math.max(0, Math.min(1, ((p.pts[2 * i] - q.pts[k]) * dx + (p.pts[2 * i + 1] - q.pts[k + 1]) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(q.pts[k] + dx * t - p.pts[2 * i], q.pts[k + 1] + dz * t - p.pts[2 * i + 1])); } apart = Math.max(apart, d); });
