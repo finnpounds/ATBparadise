@@ -203,6 +203,7 @@ import { createBoating } from './boating.js';
 import { createFlying } from './flying.js';
 import { settle as settlePilot } from './helicall.js';
 import { createSkyPlay } from './skyplay.js';
+import { createPlanes } from './planes.js';
 import { heliMesh } from './heliMesh.js';
 import { callable as heliCallable, flownElsewhere } from './helicall.js';
 import { createSwimHoles } from './swimMesh.js';
@@ -3520,6 +3521,10 @@ const skyplay = createSkyPlay({ scene, state, flying, activities, sound, menu: (
   chart: () => openChart(), changed: () => { missionsAt = -1; }, track: id => { missionsAt = -1; const m = missions().find(q => q.id === id); if (m && state.tracked !== id) pickMission(m); },
 nearest: ids => ids.filter(id => id !== MAP_ID && OPEN.includes(id) && LAY[id]).sort((a, b) => apart(MAP_ID, a) - apart(MAP_ID, b))[0] });
 window.skyplay = skyplay;
+// The planes (planes.js), flown in the same frame. In Story mode only the ones the story parks (planes.park).
+const planes = createPlanes({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), who: () => who(), save: () => save(), putBike: (...a) => putBike(...a),
+  afoot: () => activities.standing(), landed: () => { firstFrame = true; }, leap: from => flying.jump(from), day: () => daylight().day, light: activities.smoke.mesh.material.uniforms.light, snow: () => year.snow ?? 0, moored: () => !SECOND && !inStory(state) });
+flying.craft(planes); window.planes = planes;
 let deskSnow = false;      // snow of their own under skis got out where none lies: only on Finn's computer (myGear)
 // Skis, once snow lies (skiing.js): picked up at a lift, a shop or your shed; the lift crew minds the bike. On them, a frame of its own (skiFrame).
 const skiing = createSkiing({ scene, world, bike, bikeMesh: () => bikeMesh, state, sound, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), year: () => year, save: () => save(), did, can: () => ({ snow: uses(state, 'ski', 'snow') || deskSnow, float: uses(state, 'ski', 'float'), ...fallCan() }), took: k => took(k) });
@@ -4859,6 +4864,8 @@ function placeOnFoot(x, z) {
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && flying.grounded()) return put(pad.name, flying.padSay(), flying.lookOver);
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && skyplay.on()) return put('Bunty', skyplay.asks(), () => skyplay.meet(() => flying.heliCard(() => activities.bring())));
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
+  const plane = planes.near(x, z);
+  if (plane) return carried('The plane', 'flies it, bike and all', () => planes.start(plane));
   const parked = flying.parked();
   if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return put('The helicopter', 'flies it, or sends it away', () => flying.parkedCard(() => activities.bring()));
   if (railbiking?.byBell(x, z)) return put('The quarry bell', 'rings it', railbiking.strike);
@@ -6143,7 +6150,9 @@ function mapMarks(full) {
   if (full) for (const w of SHORT) if (shortCuts.has(w)) { const [x, z] = w.pts[w.pts.length >> 1]; marks.push({ x, z, color: '#8a6a45', kind: 'places', label: `${w.n}: a short cut, ${US.feet(w.len)}` }); }
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const M of MARINAS) if (full || Math.hypot(M.end[0] - H.x, M.end[1] - H.z) < 250) marks.push({ x: M.end[0], z: M.end[1], color: '#2f6f94', icon: '🚤', kind: 'places', label: full && `${M.n[0].toUpperCase()}${M.n.slice(1)}: ${[...new Set(motoring.boats.filter(b => b.marina === M).map(b => b.kind === 'lobster' ? 'lobster boat' : { skiff: 'skiff', airboat: 'bayou boat', jetski: 'jet ski' }[b.kind]))].join(', ')}` });
+  for (const b of motoring.boats) if (b.home.on === 'bank' && b !== motoring.boat?.() && (full || Math.hypot(b.x - H.x, b.z - H.z) < 250)) marks.push({ x: b.x, z: b.z, color: '#2f6f94', icon: '🚤', kind: 'places', label: full && `A bayou boat, by ${b.marina.n}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
+  marks.push(...planes.marks(full, H.x, H.z));
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.homing()) marks.push({ x: flying.homing().x, z: flying.homing().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && (flying.homing().to === 'you' ? 'The helicopter, on its way to you' : 'The helicopter, flying itself home') });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : skyplay.on() ? skyplay.padSays() : 'the helicopter up to any glider launch'}` });
@@ -6800,11 +6809,14 @@ const canoeHere = () => Math.hypot(bike.vx, bike.vz) < 1.5 && !bike.walking ? bo
 // goes on round you as when riding (the ground near the boat, the sky, the weather, the map).
 // In the air under a hang glider (flying.js): the stick or A D banks it, forward or W is faster, back or S slower, and Circle or Space folds it and opens it again. In the
 // helicopter the same stick and keys fly it, and R2 or Space climbs, L2 or Shift comes down.
+let swapHeld = false;
 function flyFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   flying.show();
-  const pitch = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
+  // ✕ lets a plane's stick free, so there it can't be the pedals too: the pad's stick (or d-pad) alone.
+  const g = planes.on() && pad?.pad, stick = g ? hands.curve(-(g.axes[1] || 0)) || (g.buttons[12]?.value || 0) - (g.buttons[13]?.value || 0) : 0;
+  const pitch = g ? stick + held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') : Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
   const roll = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
   if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, flying.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite in the air
@@ -6813,7 +6825,10 @@ function flyFrame(dt, pad, now) {
   weatherNow(dt);
   const up = Math.max(held('Space'), pad?.rear || 0) - Math.max(held('ShiftLeft', 'ShiftRight'), pad?.front || 0) + (mounted.up() && pad ? (pad.pad.buttons[5]?.value || 0) - (pad.pad.buttons[4]?.value || 0) : 0);   // (R1 and L1 with something to shoot up) the helicopter's climb and descent
   const seeds = !mounted.up() && (held('KeyF') || (pad?.pad?.buttons[2]?.value ?? 0) > 0.5);   // held, in the helicopter (skyplay.js)
-  flying.frame(dt, { pitch, roll, up, fold, seeds, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
+  // The planes' own (planes.js): the stick let free while held, hovering or on the wing, and sideways or the nose swung.
+  const x = !!held('KeyX'), swap = !!pad?.hop || x && !swapHeld, B = i => pad?.pad?.buttons[i]?.value || 0; swapHeld = x;
+  const free = !!held('KeyF') || B(0) > 0.5, side = held('KeyE') - held('KeyQ') + B(5) - B(4);
+  flying.frame(dt, { pitch, roll, up, fold, seeds, free, swap, side, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
@@ -7021,7 +7036,7 @@ function takeMotor(b) {
   endRace(); photo.cut(); hands.letGo(); if (!motoring.set(b)) return;
   const [go, slow, steer, off, hop] = touch.active ? ['Stick up goes', 'down backs up', 'sideways steers', 'Act', 'Hop'] : padSeen ? ['R2 goes', 'L2 backs up', 'left stick steers', '△', '◯'] : ['W goes', 'S backs up', 'A and D steer', 'E', 'Space'];
   const T = state.boats, seen = (T.told ??= {}); if ((seen[b.kind] ?? 0) >= 2) return; seen[b.kind] = (seen[b.kind] ?? 0) + 1;
-  toast(`${motoring.name()}. ${go}, ${slow}, ${steer}. ${{ skiff: 'It wants throttle to turn.', airboat: 'It slides, and it goes over mud, flats and ice.', jetski: `${hop} hops it, and so does a wake.`, lobster: 'Slow up by an orange float to haul its trap.' }[b.kind]} Slow down and ${off} gets you off.`, 8);
+  toast(`${motoring.name()}. ${go}, ${slow}, ${steer}. ${{ skiff: 'It wants throttle to turn.', airboat: 'It slides, and it goes over mud, reeds and low banks.', jetski: `${hop} hops it, and so does a wake.`, lobster: 'Slow up by an orange float to haul its trap.' }[b.kind]} Slow down and ${off} gets you off.`, 8);
 }
 function motorFrame(dt, pad, now) {
   legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
@@ -7802,7 +7817,7 @@ renderer.setAnimationLoop(now => {
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); watch.drop(); }   // off the bike a run timed as you ride is over
   document.body.classList.toggle('can-aim', touch.active && !!mountNow() && mountNow().kind !== 'bike');
-  touch.layout(mounted.up() ? 'aim' : offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : horseback.on() ? 'horse' : motoring.on() ? 'motor' : skiing.on() && !liftRide.on() ? 'ski' : skating.on() ? 'skate' : flying.gliding() ? 'glide' : flying.heli() ? 'heli' : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(mounted.up() ? 'aim' : offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : horseback.on() ? 'horse' : motoring.on() ? 'motor' : skiing.on() && !liftRide.on() ? 'ski' : skating.on() ? 'skate' : flying.gliding() ? 'glide' : flying.heli() ? 'heli' : planes.on() ? 'plane' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());

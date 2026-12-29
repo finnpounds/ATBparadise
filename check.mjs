@@ -10909,7 +10909,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   }
   for (const b of Ma.MOORED) {
     const m = Mo.newMotor(b.kind, b.x, b.z, b.heading, b.y), K = MOTORS[b.kind], say = s => bad.push(`the ${b.name ?? K.n ?? b.kind} at ${b.marina.n}: ${s}`), others = hulls(b);
-    if (!Mo.fits(b.kind, b.x, b.z, b.heading, b.y, others)) { say('does not fit its berth'); continue; }
+    if (b.wl !== undefined) Object.assign(m, { wl: b.wl, on: b.on }); if (!Mo.fits(b.kind, b.x, b.z, b.heading, b.y, others, b.wl)) { say('does not fit its berth'); continue; }
     const off = (b.x - b.marina.x) * Math.cos(b.marina.h) - (b.z - b.marina.z) * Math.sin(b.marina.h), out = b.tied ? -Math.sign(off) : 0;       // steered off the dock, as there may be another moored ahead
     let top = 0; for (let i = 0; i < 60 * 14; i++) { Mo.stepMotor(m, { throttle: i < 90 ? 0.6 : 1, steer: i < 90 ? out : i < 150 ? -out * 0.6 : 0 }, 1 / 60, { others }); top = Math.max(top, Math.hypot(m.vx, m.vz)); }
     const far = Math.hypot(m.x - b.x, m.z - b.z); if (far < 25) say(`only got ${far.toFixed(0)} m out`); if (!Number.isFinite(m.x + m.z + m.heading)) say('came to nothing');
@@ -11545,6 +11545,11 @@ if (!process.env.MAP) {
   {                           // the downhill longboard (board.js), which has a hill of its own and no map
     const { checkBoard } = await import('./tools/boardcheck.mjs'), bad = checkBoard();
     console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');
+    failed ||= bad.length > 0;
+  }
+  {                           // the planes (plane.js), over flat ground, and the drone up a hill
+    const { checkPlanes } = await import('./tools/planecheck.mjs'), bad = checkPlanes();
+    console.log(bad.length ? `\nFAILED, the planes:\n  ${bad.join('\n  ')}` : '\nEvery plane goes up, over and comes down (node tools/planecheck.mjs)');
     failed ||= bad.length > 0;
   }
   {                           // feet that stay where they are stood: on the boards, and skating on skis
