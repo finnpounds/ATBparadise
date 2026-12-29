@@ -12,7 +12,7 @@ export const DANA = {
   bars: { 'nitto-b352-albatross': 'Dana: The Pelican. You sit up and see things.', 'nitto-b353-bosco': 'Dana: The Grove. Higher still. It’s an armchair.', 'nitto-randonneur': 'Dana: The Long Way. You get down low, for when there’s more road than day.', 'crust-towel-rack': 'Dana: The Coat Hanger. Low as well, but wide, so it steers in the dirt.' },
   keep: { bars: 'Those ones', rings: 'That one', lever: 'Those ones' }, sat: ['Dana: Good. You looked at them the longest.'],
   gears: ['Dana: It came with three rings. You can have one, if you’d rather.'],
-  rings: { '3x': 'Dana: Three rings. The little one’s for a hill you haven’t met yet.', '1x': 'Dana: One ring. Not so many gears, not so much to think about.' },
+  rings: { '3x': 'Dana: Three rings. The little one’s for a hill you haven’t met yet.', '1x': 'Dana: One ring, and a back one like a dinner plate. That’s your hills.' },
   levers: ['Dana: Last thing. Do you want it to click?'],
   lever: { friction: 'Dana: These don’t click. You feel for the gear.', index: 'Dana: These click. One click, one gear.' },
   try: { friction: ['Dana: Push it till it goes quiet.'], index: ['Dana: Go on. Click it.'] },
