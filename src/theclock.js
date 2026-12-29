@@ -49,8 +49,8 @@ const runs = name => (s, p, ev) => { p.runs = [name]; ev.push({ kind: 'clunk' })
 // The clock tower's door, in the side with room before it: you work right up to it.
 const HALL = [62, -38, 2.5], TOWER = once('door', () => { const q = spot(HALL[0], HALL[1], 3, 16)(), dx = q.x - HALL[0], dz = q.z - HALL[1], n = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)], k = HALL[2] + 0.8;
   return { ...q, stand: [HALL[0] + n[0] * k, HALL[1] + n[1] * k, Math.atan2(-n[0], -n[1])] }; });
-const FOUNDER = spot(15, 13, 2, 12), YARD = spot(188, 920, 9, 34), WHARF = spot(-1030, 552, 3, 18), OASIS = spot(-520, 1160, 6, 60);
-const RIM = spot(400, 737, 4, 22), PIER = spot(229, 744, 2, 12), CHERRY = spot(1047, -305, 0, 26), TAP = spot(-49, 38, 4, 14);
+const FOUNDER = spot(15, 13, 2, 12), YARD = spot(188, 920, 9, 34), WHARF = spot(-1030, 552, 3, 18), OASIS = spot(-560, 1082, 6, 60);
+const RIM = spot(400, 737, 4, 22), PIER = spot(132, 469, 2, 12), CHERRY = spot(1047, -305, 0, 26), TAP = spot(-49, 38, 4, 14);
 const STATION_AT = near('station', () => STATION, 2, 14), MIDDLE = near('middle', () => ({ x: lift('Hollis Gondola').mid[0], z: lift('Hollis Gondola').mid[1] }), 0, 20, offDeck);
 const DEPOT = { cheese: 'Cheese Depot', noodle: 'Noodle Depot', rock: 'Rock Depot', fog: 'Fog Depot', gnome: 'Gnome Depot' };
 const BIG = MAPS.fourwinds.name, FIRST = MAPS.tutorial.name;

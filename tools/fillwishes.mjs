@@ -27,7 +27,7 @@ export const WISHES = [
   { t: 'Juniper Flow', m: 1050, w: 'berm' },
   // Olive groves and the Headlands
   { t: 'Olive Road', m: 220, w: 'sight', k: 'stand', gives: 'peach', n: 'The Peach Stand', say: 'Crates of peaches under a striped awning and an honesty box with a bell on it. Eat over the handlebars, they run.' },
-  { t: 'Coast Road', m: 900, w: 'sprint', len: 400 },
+  { t: 'Coast Road', m: 500, w: 'sprint', len: 400 },
   { t: 'Cove Trail', m: 110, w: 'rolls' },
   { t: 'Headlands Road', m: 1010, w: 'sight', k: 'stand', c: 1, gives: 'oysters', n: 'The Oyster Shack', say: 'A blue shack on the bluff, oysters on ice, lemons in a bucket, a knife on a chain. Whoever runs it is always out in the boat.' },
   { t: 'Fog Ridge Fire Road', m: 530, w: 'sight', k: 'van', room: 2.6, n: 'The Fog Ridge Van', say: 'A camper van the colour of a sunset, parked since 1979. There is a cat asleep on the dashboard and a surfboard growing moss.' },

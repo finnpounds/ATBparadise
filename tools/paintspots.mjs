@@ -8,17 +8,18 @@ const { findHerds, herdsKeepOff } = await import('../src/herds.js'), { biomeAt }
 await layLand(CAMPSITES);
 const herds = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));
 venues.layGolf(golfKeep()); openViews(golfKeep());
-const near = CLUB.shop ?? world.SPAWN, tell = (f, what) => f && console.error(MAP_ID, `${what}: ${Math.round(f.r)} m away, falls ${f.fall.toFixed(1)} m across, ${f.trees} trees, ${Math.round(f.d)} m from a path`), line = f => `[${f.x}, ${f.z}, ${+f.a.toFixed(4)}]`;
+const at = process.env.NEAR?.split(',').map(Number), near = at ? { x: at[0], z: at[1] } : CLUB.shop ?? world.SPAWN,          // NEAR=x,z looks out from there, not from the shooting shop
+  tell = (f, what) => f && console.error(MAP_ID, `${what}: ${Math.round(f.r)} m away, falls ${f.fall.toFixed(1)} m across, ${f.trees} trees, ${Math.round(f.d)} m from a path`), line = f => `[${f.x}, ${f.z}, ${+f.a.toFixed(4)}]`;
 if (!process.argv.includes('big')) {
   const f = B.findField(paintKeep(herds), near.x, near.z);
   console.log(f ? `  ${MAP_ID}: ${line(f)},` : `  // ${MAP_ID}: no room`); tell(f, 'the Yard, from the shooting shop');
 }
-const Y = B.layField(paintKeep(herds));
+const Y = B.layField(paintKeep(herds)), from = at ? near : Y;
 if (Y) {
   const lairs = layLegends(world, biomeAt, [...golfKeep(), ...herds.map(h => [h.x, h.z, 40]), [Y.x, Y.z, 40]]);
   layFills();
   const keep = bigKeep(herds, lairs), clear = (F, c) => [F.x, F.z, Math.hypot(c.hx, c.hz) + 6], found = [];
   keep.push(clear(Y, Y.c));
-  for (const id of ['town', 'fort']) { const c = B.COURSES[id], f = B.findField(keep, Y.x, Y.z, c, 3000); tell(f, `${c.name}, from the Yard`); if (f) { found.push(`${id}: ${line(f)}`); keep.push(clear(f, c)); } else console.error(MAP_ID, `${c.name}: no room`); }
+  for (const id of ['town', 'fort']) { const c = B.COURSES[id], f = B.findField(keep, from.x, from.z, c, 3000); tell(f, `${c.name}, from the Yard`); if (f) { found.push(`${id}: ${line(f)}`); keep.push(clear(f, c)); } else console.error(MAP_ID, `${c.name}: no room`); }
   console.log(`  ${MAP_ID}: { ${found.join(', ')} },`);
 }

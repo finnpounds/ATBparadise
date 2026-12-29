@@ -278,7 +278,7 @@ export const BOARDS = {
         go('sight:Rainbow Bridge', 'Find somebody who knows, at Rainbow Bridge', '“Everything comes in green,” says a person painting a bridge red.'),
         go('sight:The Hot Spring Tub', 'Take the answer to the Hot Spring Tub', 'They read it, underwater. They write back at once: “Thanks! And the bags?” That one will take a month. You get the lantern rack off their bike, still warm.', { clock: 1 })),
     ] },
-    { id: 'driftwood', name: 'Driftwood', at: [-1008, 725, 1.54], jobs: [
+    { id: 'driftwood', name: 'Driftwood', at: [-958, 250, 1.27], jobs: [
       job('washed', 'Washed up', 'A crate, by the Driftwood Queen. It says THIS WAY UP. It isn’t.', ['cargo', 'pass-and-stow'], 4,
         find('sight:The Driftwood Queen', 'crate', 'Find the crate by the Driftwood Queen', 'A Paperboy rack, packed in newspapers. The news is from a good day.')),
       job('chowder', 'Chowder', 'Could somebody run this to whoever’s painting the Queen’s Anchor? They won’t ask.', ['cargo', 'revelate-viscacha'], 4,

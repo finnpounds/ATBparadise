@@ -16,11 +16,11 @@ import { falls } from './falls.js';
 
 export const SPOTS = {
   fourwinds: [
-    { name: 'Grünbach Rope Bridge', style: 'rope', a: [-102.8, -655.8], b: [-85.4, -651.2], to: [[-118.5, -663.6, 12], [-38.5, -669, 8]] },
-    { name: 'Kitsune Bridge', style: 'bow', a: [827.7, -371.7], b: [818.5, -362.5], to: [[832.5, -382.9, 12], [806, -370.1, 8]] },
-    { name: 'Bald Knob Hanging Bridge', style: 'cable', a: [-819.0, 392.4], b: [-833.5, 417.5], to: [[-822.2, 388.1, 2.7], [-836.5, 416.9, 3]], broken: true },
-    { name: 'Gooseneck Rope Bridge', style: 'rope', a: [953.2, 916.7], b: [942.3, 957.3], to: [[950.2, 914.4, 1.5], [940, 957.8, 1.5]], broken: true },
-    { name: 'Riverwalk Trestle', style: 'trestle', a: [438.5, 326.5], b: [453.0, 351.6], to: [[442.1, 286.1, 12], [458, 356.6, 5]], broken: true },
+    { name: 'Grünbach Rope Bridge', style: 'rope', a: [-106, -646], b: [-84, -646], to: [[-112, -643.9, 1.5], [-16, -633, 12]] },
+    { name: 'Alm Trestle', style: 'trestle', a: [12.2, -789.4], b: [48.6, -810], to: [[11, -789.9, 1], [48.1, -814.5, 1.5]] },
+    { name: 'Grünsee Hanging Bridge', style: 'cable', a: [-245, -985], b: [-245, -939], to: [[-216, -989.3, 1.5], [-236.8, -936.8, 1.5]], broken: true },
+    { name: 'Red Ledge Rope Bridge', style: 'rope', a: [-180, 1060], b: [-168, 1039.2], to: [[-151.6, 1075.5, 1.5], [-131.8, 1018.8, 1.5]], broken: true },
+    { name: 'Keyway Trestle', style: 'trestle', a: [315, -980], b: [339.2, -994], to: [[313.3, -973.8, 1.5], [347.3, -999.9, 1.5]], broken: true },
   ],
   paradise: [
     { name: 'Rattlesnake Rope Bridge', style: 'rope', a: [-429.0, -174.0], b: [-394.0, -174.0], to: [[-432.5, -176.2, 5], [-392.5, -176.5, 5]], broken: true },

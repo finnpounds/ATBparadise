@@ -494,6 +494,17 @@ const TOWN = [0, 0];
 const HAMLETS = [['Obergrat', -430, -800, 46], ['Momiji Corners', 860, 80, 44], ['Redrock', 130, 860, 42], ['Driftwood', -960, 250, 40], ['Mango Cay', -1345, -335, 26], ['Alm', 60, -925, 26], ['Shiosai', 1300, 250, 30]];
 plot(...TOWN, 130);
 for (const [, x, z, r] of HAMLETS) plot(x, z, r + 6);
+plot(-78, -1250, 40);                                             // a level top to the Nordspitz, for the chair's station and to run a glider off
+// Round it, ribs of rock down the south and east (the road and the chair come up the ridge in the west), so it is a mountain with a flat place on it and not a stump.
+for (let j = Math.floor((-1400 + HALF) / CELL); j < (-1090 + HALF) / CELL; j++) for (let i = Math.floor((-230 + HALF) / CELL); i < (90 + HALF) / CELL; i++) {
+  const x = i * CELL - HALF, z = j * CELL - HALF, k = j * COLS + i, d = Math.hypot(x + 78, z + 1250), a = Math.atan2(x + 78, z + 1250);
+  if (WET[k] || d < 38) continue;
+  const top = hAt(-78, -1250), rib = Math.abs(Math.sin(a * 3.5 + 0.6 + 0.004 * d)) ** 0.7, west = Math.max(sstep((0.75 - Math.abs(a + Math.PI / 2)) / 0.3), sstep((Math.abs(a) - 2.3) / 0.3));   // (nor to the north, where the glider runs off)
+  const u = d - 38, side = top - 12 * sstep(u / 8) - (u * 1.1 + u * u * 0.024) * (1 + 0.9 * (1 - rib)) - (5 * Math.sin(d * 0.19 + a * 5) + 4 * Math.sin(x * 0.17 + z * 0.09) + 3 * Math.sin(z * 0.23 - x * 0.11)) * sstep((d - 45) / 20);
+  if (west < 1) H[k] = Math.max(H[k], side * (1 - west) + H[k] * west);
+}
+
+plot(-560, -1238, 9);
 // Obergrat stands on both sides of a gorge, 17 m across and 26 deep, that opens on the slope below it. The trails go round it; the bridges over it are the village's.
 {
   const G = curve([[-468, -858], [-458, -820], [-464, -785], [-454, -745], [-448, -700], [-430, -655]], 6);
@@ -601,7 +612,7 @@ const ringAround = (poly, c, out) => resample(chaikin([...poly, poly[0]].map(([x
 // The lifts. The Hollis Gondola goes from the north edge of town up to the Alm; from the Alm the Nordspitz Chair goes
 // on up to the top of the range, and the Ostgrat Chair climbs from the Alm Road to the ridge over Blausee.
 const GOND_BOTTOM = [70, -255], GOND_TOP = [62, -880];
-const NORD_BOTTOM = [24, -908], NORD_TOP = [-70, -1246];
+const NORD_BOTTOM = [-560, -1238], NORD_TOP = [-70, -1246];
 const OST_BOTTOM = [640, -720], OST_TOP = [560, -1012];
 // More lifts (Finn, 2026-12-20: "add more like lifts and things, ski lifts with mid-load stations ... going up any big climb with
 // switchbacks. Because like just climbing the switchbacks is not super fun gameplay"): a chair beside each long road or fire road
@@ -659,13 +670,32 @@ const KEYWAY_ROAD = (() => {
 })();
 // Bridges high over the canyon: from rim to rim through `c`, square to the canyon there.
 const SPANS = [];
-function spanOver(n, c, line, path, w = 7.6) {
-  const near = polyDist(...c, line), [p, q] = [line[near.i], line[near.i + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (q[1] - p[1]) / L, nz = -(q[0] - p[0]) / L, m = [p[0] + (q[0] - p[0]) * near.u, p[1] + (q[1] - p[1]) * near.u];
-  const rim = way => { const at = t => hAt(m[0] + nx * t * way, m[1] + nz * t * way); let top = 0; for (let t = 20; t <= 66; t += 2) top = Math.max(top, at(t)); let t = 20; while (t < 66 && at(t) < top - 5) t += 1; t += 4; return [m[0] + nx * t * way, m[1] + nz * t * way]; };
-  let a = rim(1), b = rim(-1); if (Math.hypot(...a.map((v, i) => v - path[i])) > Math.hypot(...b.map((v, i) => v - path[i]))) [a, b] = [b, a];
-  const s = { n, a, b, w }; SPANS.push(s); console.log(`${n}: ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(0)} m long, ${(Math.min(hAt(...a), hAt(...b)) - hAt(...m)).toFixed(0)} m up, ends ${hAt(...a).toFixed(0)} and ${hAt(...b).toFixed(0)}`); return s;
+// Of every span within `reach` metres along the canyon and 40 degrees either way of square, the one whose ends are most nearly level and stand on the flattest ground:
+// a deck that slopes, or a rim that drops away behind its end, throws a bike.
+function spanOver(n, c, line, path, w = 7.6, reach = 70) {
+  const near = polyDist(...c, line).i; let best = null, went = 0;
+  for (let k = Math.max(0, near - 14); k <= Math.min(line.length - 2, near + 14); k++) {
+    const m = line[k], q = line[k + 1], along = Math.hypot(m[0] - c[0], m[1] - c[1]); if (along > reach) continue;
+    const square = Math.atan2(q[1] - m[1], q[0] - m[0]) + Math.PI / 2, deep = hAt(...m);
+    for (let turn = -40; turn <= 40; turn += 5) {
+      const r = square + turn * Math.PI / 180, dx = Math.cos(r), dz = Math.sin(r), side = way => { const out = []; for (let t = 18; t <= 62; t += 2) {
+        const at = (u, v = 0) => hAt(m[0] + dx * way * u - dz * v, m[1] + dz * way * u + dx * v), y = at(t); if (y < deep + 22) continue;
+        let rough = 0; for (const u of [0, 5, 10, 16, 22]) for (const v of [-3, 0, 3]) rough = Math.max(rough, Math.abs(at(t + u, v) - y) - u * 0.12);
+        if (rough < 5) out.push([t, y, rough]); } return out; };
+      for (const [t1, y1, r1] of side(1)) for (const [t2, y2, r2] of side(-1)) {
+        const len = t1 + t2, over = u => hAt(m[0] + dx * u, m[1] + dz * u) - (y1 + (y2 - y1) * (t1 - u) / len); let hump = 0; for (let u = 4 - t2; u <= t1 - 4; u += 3) hump = Math.max(hump, over(u)); if (hump > -0.8 && hump > 0) continue;
+        const cost = Math.abs(y1 - y2) * 3 + (r1 + r2) * 4 + len * 0.15 + along * 0.05 + Math.abs(turn) * 0.05; went++;
+        if (!best || cost < best.cost) best = { cost, m, deep, a: [m[0] + dx * t1, m[1] + dz * t1], b: [m[0] - dx * t2, m[1] - dz * t2], y1, y2, r1, r2 };
+      }
+    }
+  }
+  if (!best) throw new Error(`${n}: nowhere to span`);
+  let { a, b } = best; if (Math.hypot(a[0] - path[0], a[1] - path[1]) > Math.hypot(b[0] - path[0], b[1] - path[1])) [a, b] = [b, a];
+  const s = { n, a, b, w }; SPANS.push(s); console.log(`${n}: ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(0)} m long, ${(Math.min(best.y1, best.y2) - best.deep).toFixed(0)} m up, ends ${hAt(...a).toFixed(1)} and ${hAt(...b).toFixed(1)}, rough ${best.r1.toFixed(1)} ${best.r2.toFixed(1)}, ${a.map(v => v | 0)} to ${b.map(v => v | 0)}, of ${went}`); return s;
 }
-const REDROCK_SPAN = spanOver('Redrock Bridge', [92, 702], CANYON, [50, 600]), RIM_SPAN = spanOver('Rimrock Bridge', [-216, 980], CANYON, [-70, 945], 5.2), SLOT_SPAN = spanOver('Slot Bridge', [-440, 958], SLOT, [-330, 985], 5.2);
+// The other two stand where the rims are level: the goosenecks leave only a few places wide enough.
+const across = (n, a, b, w = 5.2) => { const s = { n, a, b, w }; SPANS.push(s); console.log(`${n}: ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(0)} m long, ends ${hAt(...a).toFixed(1)} and ${hAt(...b).toFixed(1)}`); return s; };
+const REDROCK_SPAN = spanOver('Redrock Bridge', [92, 702], CANYON, [50, 600]), RIM_SPAN = across('Rimrock Bridge', [-157, 983], [-326, 989]), SLOT_SPAN = across('Slot Bridge', [-428, 991], [-503, 989]);
 // The ring road: round the foot of the cliffs a little above the sea, and out along the cays in the west; where there is water it is a bridge.
 const RING_ROAD = [];
 {
@@ -696,7 +726,7 @@ const PATHS_SPEC = [
   { n: 'East Road', k: 'road', w: 3.0, g: 0.08, drawn: [[240,0], [340,18], [450,8], [550,40], [660,66], [760,58], [860,80], [980,96], [1090,60], [1200,60], [1300,92], [1405,84]] },
   { n: 'Coast Road', k: 'road', w: 3.0, g: 0.11, drawn: [[-240,0], [-300,62], [-372,100], [-432,72], [-470,20], [-530,18], [-552,72], [-520,120], [-565,165], [-640,150], [-690,185], [-740,168], [-772,205], [-830,190], [-880,232], [-960,250]] },
   { n: 'Harbour Road', k: 'road', w: 2.8, g: 0.1, drawn: [[-960,250], [-958,320], [-942,380], [-962,440], [-985,490], [-1000,535], [-1030,552]] },
-  { n: 'Headlands Road', k: 'road', w: 3.0, g: 0.13, drawn: [[-767,-277], [-820,-318], [-885,-300], [-900,-245], [-850,-205], [-862,-160], [-930,-150], [-955,-190], [-945,-240], [-985,-262], [-1010,-225], [-1040,-250], [-1025,-305], [-1070,-322], [-1110,-336], [-1140,-336]] },
+  { n: 'Headlands Road', k: 'road', w: 3.0, g: 0.13, drawn: [[-741,-291], [-778,-306], [-820,-322], [-885,-300], [-900,-245], [-850,-205], [-862,-160], [-930,-150], [-955,-190], [-945,-240], [-985,-262], [-1010,-225], [-1040,-250], [-1025,-305], [-1070,-322], [-1110,-336], [-1140,-336]] },
   { n: 'Fog Ridge Fire Road', k: 'gravel', w: 2.0, g: 0.13, drawn: [[-549,62], [-600,10], [-640,-40], [-615,-95], [-680,-130], [-760,-150], [-800,-210], [-767,-277], [-820,-380], [-790,-450], [-840,-520], [-800,-600], [-720,-570], [-660,-610], [-590,-600], [-540,-540], [-480,-520], [-400,-522]], pace: 7 },
   { n: 'Sunflower Road', k: 'gravel', w: 2.2, g: 0.09, drawn: [[-549,62], [-480,-60], [-400,-90], [-340,-60], [-310,-140], [-330,-240], [-300,-330], [-260,-380]], pace: 9 },
   { n: 'Knob Road', k: 'road', w: 2.8, g: 0.13, drawn: [[-790,650], [-850,640], [-880,590], [-835,560], [-765,575], [-715,545], [-740,500], [-800,512], [-842,490], [-900,512], [-935,475], [-975,500], [-1000,535]] },
@@ -709,9 +739,9 @@ const PATHS_SPEC = [
   { n: 'Quarry Road', k: 'gravel', w: 2.0, g: 0.1, via: [[760, -612], [765, -680], [QUARRY[0] - 8, QUARRY[1] - 62]] },
   { n: 'Canyon Road', k: 'road', w: 3.0, g: 0.1, drawn: [[0, 190], [8, 260], [-4, 330], [10, 430], [70, 470], [122, 520], [90, 572], [20, 566], [-50, 588], [-72, 632], [-22, 660], [30, 650], REDROCK_SPAN.a] },
   { n: 'Canyon Road', k: 'road', w: 3.0, g: 0.09, via: [REDROCK_SPAN.b, [130, 850]], cut: 1.3 },
-  { n: 'Rimrock Road', k: 'gravel', w: 2.2, g: 0.1, via: [[130, 850], [40, 900], [-70, 945], RIM_SPAN.a], cut: 1.3, pace: 9 },
-  { n: 'Rimrock Road', k: 'gravel', w: 2.2, g: 0.1, drawn: [RIM_SPAN.b, [-300, 990], [-355, 970], SLOT_SPAN.a], pace: 9 },
-  { n: 'Rimrock Road', k: 'gravel', w: 2.2, g: 0.1, via: [SLOT_SPAN.b, [-560, 975], [-660, 1020], [-740, 1160], [-800, 1225]], cut: 1.3, pace: 9 },
+  { n: 'Rimrock Road', k: 'gravel', w: 2.2, g: 0.1, via: [[130, 850], [40, 900], [-70, 945], [-135, 981], RIM_SPAN.a], cut: 1.3, pace: 9 },
+  { n: 'Rimrock Road', k: 'gravel', w: 2.2, g: 0.1, raw: true, drawn: [RIM_SPAN.b, [-345, 989], [-372, 974], [-400, 982], SLOT_SPAN.a], pace: 9 },
+  { n: 'Rimrock Road', k: 'gravel', w: 2.2, g: 0.1, via: [SLOT_SPAN.b, [-524, 987], [-560, 975], [-660, 1020], [-740, 1160], [-800, 1225]], cut: 1.3, pace: 9 },
   ...RING_ROAD.map(line => ({ n: 'The Big Ring', k: 'road', w: 3.2, g: 0.07, line, cut: 7, sea: true, pace: 11 })),
   { n: 'Shiosai Lane', k: 'gravel', w: 2.0, g: 0.08, via: [[1262, 200], [1300, 250]] },
   // Hollis Square: College Avenue east-west, Church Street north-south, two lanes off at angles.
@@ -723,7 +753,7 @@ const PATHS_SPEC = [
   // East: Momiji.
   { n: 'Kasumi Lake Road', k: 'gravel', w: 2.2, g: 0.08, via: [[860, 80], [790, -150], [700, -330]] },
   { n: 'Kasumi Lake Loop', k: 'dirt', w: 1.0, g: 0.16, line: ringAround(KASUMI.poly, KASUMI.c, 26), pace: 8 },
-  { n: 'Momiji Lane', k: 'gravel', w: 2.2, g: 0.08, via: [[860, 80], [1000, 300], [1110, 600], [1215, 850]] },
+  { n: 'Momiji Lane', k: 'gravel', w: 2.2, g: 0.08, via: [[1042, 74], [1062, 150], [1000, 300], [1110, 600], [1215, 850]] },
   { n: 'Lily Pond Loop', k: 'dirt', w: 1.0, g: 0.18, line: ringAround(LILY.poly, LILY.c, 20) },
   // South: the Slickrock.
   { n: 'Petrified Dunes', k: 'rock', w: 1.4, g: 0.16, via: [[60, 650], [350, 620], [600, 620], [800, 720], [850, 1160]], wiggle: 3, pace: 9, rollers: true },
@@ -756,6 +786,7 @@ const PATHS_SPEC = [
   // South: the Slickrock.
   { n: 'Gooseneck', k: 'rock', w: 1.4, g: 0.16, via: [[850, 1160], [1000, 975], [1000, 930], [990, 885], [800, 720]], wiggle: 3, pace: 9, rollers: true, flow: true },
   // West: the Headlands.
+  { n: 'Fog Cove', k: 'dirt', w: 1.1, g: 0.2, via: [[-945, 321], [-962, 402]] },              // down to the shingle, where the fishing boat lands
   { n: 'Castaway', k: 'dirt', w: 1.1, g: 0.25, via: [[-1355, 540], [-1335, 610], [-1360, 680]], wiggle: 1.5 },
   // More bike park: two lines under the Ostgrat Chair, and one each off Fog Ridge and Bald Knob (no lift: you earn those).
   { n: 'Fog Chute', k: 'dirt', w: 1.5, g: 0.15, groomed: true, via: zigzag([-745, -255], [-570, 35], 90, 6), wiggle: 1, pace: 9, park: 'flow' },
@@ -790,19 +821,19 @@ const PATHS_SPEC = [
   { n: 'Murmelsee Loop', k: 'dirt', w: 1.0, g: 0.2, line: ringAround(MURMEL.poly, MURMEL.c, 18), cut: 1.5 },
   { n: 'Paddy Walls', k: 'dirt', w: 1.1, g: 0.13, drawn: [[1140,-715], [1225,-690], [1300,-700], [1340,-660], [1290,-630], [1195,-645], [1090,-630], [1075,-580], [1170,-560], [1290,-572], [1350,-545], [1345,-495], [1260,-500], [1150,-490], [1075,-500], [1065,-440], [1160,-425], [1280,-430], [1355,-410], [1365,-340], [1385,-200], [1340,-60], [1250,20], [1160,62]], pace: 8.5, rollers: true },
   { n: 'Fox Shrine Trail', k: 'dirt', w: 1.0, g: 0.18, via: [[1200, 60], [1330, -20], [1370, -190], [1330, -400], [1230, -500]], wiggle: 2.5, pace: 8, gardens: true },
-  { n: 'Bamboo Loop', k: 'dirt', w: 1.0, g: 0.15, via: [[550, 40], [620, -140], [900, -200], [1250, -120], [1350, 200], [1200, 380], [1000, 300]], wiggle: 2.5, ford: true, pace: 8, rollers: true },
+  { n: 'Bamboo Loop', k: 'dirt', w: 1.0, g: 0.15, via: [[550, 40], [620, -140], [900, -200], [1250, -120], [1350, 200], [1303, 242], [1296, 256], [1276, 268], [1200, 380], [1000, 300]], wiggle: 2.5, ford: true, pace: 8, rollers: true },
   { n: 'Sakura Riverwalk', k: 'dirt', w: 1.2, g: 0.12, via: [[1050, -320], [1100, -60], [1040, 180], [820, 250], [520, 285], [240, 278], [0, 280]], wiggle: 2, ford: true, pace: 8.5, rollers: true },
   { n: 'Tea Garden Trail', k: 'dirt', w: 1.0, g: 0.16, via: [[1110, 600], [1300, 800], [1210, 1010], [1000, 1040], [890, 760], [1000, 300]], wiggle: 2.5, ford: true, pace: 7.5 },
   { n: 'Beach Steps', k: 'dirt', w: 1.0, g: 0.16, via: [[1290, 500], BEACH_PATH[Math.round(BEACH_PATH.length / 2)]] },
-  { n: 'Firefly Lane', k: 'gravel', w: 1.8, g: 0.09, via: [[820, 250], [720, 420], [640, 540], [600, 620]] },
+  { n: 'Firefly Lane', k: 'gravel', w: 1.8, g: 0.09, via: [[820, 250], [816, 312], [720, 420], [640, 540], [600, 620]] },
   { n: 'Mill Race', k: 'dirt', w: 1.1, g: 0.12, via: [[0, 280], [-150, 292], [-420, 285], [-650, 308], [-800, 330], [-958, 320]], wiggle: 2.5, ford: true, pace: 8.5, rollers: true },
-  { n: 'Lavender Lane', k: 'gravel', w: 2.2, g: 0.07, via: [[550, 40], [545, 200], [640, 285], [700, 400], [560, 440], [400, 430], [220, 470], [10, 430]], pace: 9 },
+  { n: 'Lavender Lane', k: 'gravel', w: 2.2, g: 0.07, via: [[550, 40], [545, 200], [640, 285], [774, 268], [797, 304], [700, 400], [560, 440], [400, 430], [220, 470], [10, 430]], pace: 9 },
   // The Slickrock and the canyon's rims.
   { n: 'Whaleback', k: 'rock', w: 1.4, g: 0.16, via: [[130, 850], [350, 960], [600, 1060], [850, 1160], [1040, 1160]], wiggle: 3, pace: 9, rollers: true },
   { n: 'Sunset Rim', k: 'rock', w: 1.3, g: 0.18, drawn: [[462, 1338], [520, 1326], [590,1280], [660,1310], [740,1285], [800,1300], [880,1260], [940,1270], [1000,1230], [1040,1160]], rollers: true },
   { n: 'Hoodoo Alley', k: 'rock', w: 1.3, g: 0.18, drawn: [[600, 1060], [560, 1120], [585, 1180], [543, 1250], [501, 1299], [462, 1338], [410, 1322], [372, 1270], [340, 1190], [270, 1130], [210, 1060]], pace: 8.5, gardens: true },
   { n: 'Red Ledge', k: 'rock', w: 1.3, g: 0.2, via: [[130, 850], [190, 1000], [130, 1130], [20, 1170], [-90, 1150], [-160, 1090], [-110, 990]], wiggle: 3, pace: 8, gardens: true },
-  { n: 'Slickrock Loop', k: 'rock', w: 1.4, g: 0.18, via: [[50, 600], [-60, 650], [-190, 640], [-270, 710], [-400, 780], [-440, 880], SLOT_SPAN.b], wiggle: 3, pace: 8.5, rollers: true },
+  { n: 'Slickrock Loop', k: 'rock', w: 1.4, g: 0.18, via: [[50, 600], [-60, 650], [-190, 640], [-270, 710], [-400, 780], [-450, 870], [-520, 940], SLOT_SPAN.b], wiggle: 3, pace: 8.5, rollers: true },
   { n: 'Dry Wash', k: 'dirt', w: 1.0, g: 0.15, via: [[-40, 290], [-110, 440], [-100, 580], [-190, 640]], wiggle: 3, ford: true, pace: 8, gardens: true },
   { n: 'Juniper Flow', k: 'dirt', w: 1.3, g: 0.15, groomed: true, via: [[10, 430], [-250, 480], [-500, 560], [-620, 760], [-600, 900], [-560, 975]], wiggle: 2, pace: 9, jumps: true },
   { n: 'Tumbleweed', k: 'dirt', w: 1.3, g: 0.14, groomed: true, via: [[-440, 880], [-540, 900], [-600, 900]], wiggle: 2, pace: 9, jumps: true },
@@ -826,7 +857,7 @@ function nearestLaid(x, z) { let best = [Infinity, null]; for (const p of PATHS)
 const LAID = new Uint8Array(COLS * COLS), cutLog = [];
 function cutIn(spec, line) {
   const kept = (x, z) => LAID[Math.round((z + HALF) / CELL) * COLS + Math.round((x + HALF) / CELL)];
-  const c = level(line, { g: spec.sea ? spec.g : Math.max(spec.g * 1.3 + 0.02, 0.1), half: spec.w + 1.2, wall: spec.cut ?? 1.5, H, COLS, CELL, HALF, hAt, kept, wet: k => WET[k] || LAID[k], over: (x, z, h) => spec.sea ? clamp(h, SEA + 6, SEA + 9 + 9 * noise(x, z, 260, 153)) : wetAt(x, z) === 2 ? Math.max(h, SEA + 2) : h });
+  const c = level(line, { g: spec.sea ? spec.g : Math.max(spec.g * 1.3 + 0.02, 0.1), half: spec.w + (spec.sea ? 2.8 : 2.4), wall: spec.cut ?? 1.5, H, COLS, CELL, HALF, hAt, kept, wet: k => WET[k] || LAID[k], over: (x, z, h) => spec.sea ? clamp(h, SEA + 6, SEA + 9 + 9 * noise(x, z, 260, 153)) : wetAt(x, z) === 2 ? Math.max(h, SEA + 2) : h });
   for (const [x, z] of resample(c.line, 2)) for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { const a = Math.round((x + HALF) / CELL) + di, b = Math.round((z + HALF) / CELL) + dj; if (a >= 0 && b >= 0 && a < COLS && b < COLS && Math.hypot(di, dj) * CELL <= spec.w + 1.6) LAID[b * COLS + a] = 1; }
   cutLog.push(`${spec.n} ${c.long} m, ${c.y[0].toFixed(0)} to ${c.y[c.y.length - 1].toFixed(0)}, cut ${c.deep.toFixed(0)} fill ${c.high.toFixed(0)}`);
 }
@@ -875,7 +906,7 @@ for (const spec of PATHS_SPEC) {
   let line;
   if (spec.line) line = spec.line;
   else if (spec.drawn) {
-    const v = curve(spec.drawn.map(warp), 8);
+    const v = curve(spec.drawn.map(p => spec.raw || SPANS.some(q => q.a === p || q.b === p) ? p : warp(p)), 8);
     for (const end of [0, v.length - 1]) { const [d, q] = nearestLaid(...v[end]); if (d < 45) v[end] = [...q]; }
     line = resample(chaikin(fit(v, spec.g * 0.85, hAt, 26), 2), 3);
   }
@@ -1190,7 +1221,7 @@ const TOWN_BUILDINGS = [
 const COOP = { name: 'Hollis Bike Co-op', x: -60, z: -10, door: [-60, -12], face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'hubs'], coffee: true, maps: true };
 const SHEDS = [
   ['Obergrat Alpine Hut', -400, -820, false, ['frame', 'tyres', 'brakes'], true, true],
-  ['Grünsee Hut', -150, -965, true, ['hubs', 'drivetrain']],
+  ['Grünsee Hut', -172, -950, true, ['hubs', 'drivetrain']],
   ['Alm Bike Station', 80, -900, false, ['tyres', 'bars', 'grips', 'pedals'], true, false],
   ['Momiji Corners Store', 870, 60, false, ['frame', 'cargo', 'drivetrain'], true, false],
   ['Kasumi Tea House', 700, -330, true, ['saddle', 'grips', 'cargo'], true, false],
@@ -1410,7 +1441,7 @@ const PLACES = {
   town: TOWN, townFlat: 110,
   // Houses and shops (not halls, towers or sheds) get a porch on the side toward their street (main.js; looks only), and
   // some houses out of town keep hens (`hens`, chickens.js).
-  buildings: BUILT.map(b => ({ ...b, x: +(+b.x).toFixed(1), z: +(+b.z).toFixed(1), ...(b.w >= 7 && b.d >= 6 && b.h >= 3.3 && b.h <= 8 && { porch: 1 }) })),
+  buildings: BUILT.filter(b => !(b.x < -1360 && Math.abs(b.z - 667) < 6)).map(b => ({ ...b, x: +(+b.x).toFixed(1), z: +(+b.z).toFixed(1), ...(b.w >= 7 && b.d >= 6 && b.h >= 3.3 && b.h <= 8 && { porch: 1 }) })),   // (less one shed that came up in a palm)
   coop: COOP,
   sheds: SHEDS,
   shopName: 'Hollis Square Cycles',
@@ -1422,17 +1453,17 @@ const PLACES = {
     { name: 'Alm Halt', area: 'the Nordkette', x: 80, z: -868 },
     { name: 'Shiosai Halt', area: 'Momiji', x: 1300, z: 272 },
     { name: 'Hoodoo Halt', area: 'the Slickrock', x: 440, z: 1335 },
-    { name: 'Driftwood Halt', area: 'the Headlands', x: -1000, z: 590 },
+    { name: 'Driftwood Halt', area: 'the Headlands', x: -960, z: 250 },
   ],
   // Hang glider launches on the tops (the helicopter in town drops you at any of them), and the helipad.
   gliders: [
-    { name: 'Nordspitz Launch', x: NORD_TOP[0] + 12, z: NORD_TOP[1] + 14 },
-    { name: 'Ostgrat Launch', x: 578, z: -1002 },
+    { name: 'Nordspitz Launch', x: -38, z: -1242 },
+    { name: 'Ostgrat Launch', x: 700, z: -950 },
     { name: 'Alm Launch', x: 98, z: -888 },
-    { name: 'Murmelsee Launch', x: 1100, z: -872 },
+    { name: 'Murmelsee Launch', x: 1170, z: -820 },
     { name: 'Fog Ridge Launch', x: -742, z: -246 },
     { name: 'Bald Knob Launch', x: -722, z: 562 },
-    { name: 'Mesa Launch', x: 420, z: 1235 },
+    { name: 'Mesa Launch', x: -560, z: 900 },
   ],
   helipad: { name: 'Hollis Heliport', x: 70, z: 100 },
   tours: [
@@ -1535,7 +1566,7 @@ const PLACES = {
     off('bench', 'Sea Lion Bench', 'Sea Lion Point', 0.5, 1, 3, 'A bench above the rocks where the sea lions haul out and argue.'),
     // Map pass two (Finn, 2026-12-21: "almost just a little bit too much like empty space ... variety should be kind of key"): the emptiest
     // stretches of named trail (190 to 280 m from anything to see) each get something of their country's, in eleven new kinds.
-    put("hives", "The Larch Honey Hives", 818.8, -941.5, 0.449, "Six painted hives under the larches. The honey is dark and tastes of resin. A note says: take a jar, leave a tube."),
+    put("hives", "The Larch Honey Hives", 994.6, -764.8, 0.449, "Six painted hives under the larches. The honey is dark and tastes of resin. A note says: take a jar, leave a tube."),
     put("skull", "Longhorn Post", -600.0, 1000.0, -2.851, "A steer's skull wired to a fence post with nothing left of the fence. Someone has hung a derailleur from one horn."),
     put("signpost", "The Five-Way Fingerpost", -584.5, -567.3, 1.099, "Five arms, five places, five distances in a unit nobody uses any more. One arm just says ONWARD."),
     put("tub", "The Hot Spring Tub", -322.0, 1006.0, 0.329, "A stock tank plumbed to a warm seep in the rock. The water is the colour of tea and exactly right."),
@@ -1561,14 +1592,15 @@ const PLACES = {
     put("wagon", "The Ore Cart", 832.1, 1146.1, -0.671, "A mine cart on six feet of rail going nowhere, on the back of the Whaleback. It rolls if you push it. It rolls back."),
     put("scarecrow", "The Orchard Scarecrow", 573.1, -31.8, 1.419, "A scarecrow among the apple trees in a helmet that failed inspection. It keeps the birds off better than it kept the rider."),
     put("hoodoo", "The Mushroom", 473.2, 614.0, -0.031, "One fat hoodoo with a cap twice its width. People eat lunch in its shade and move round it with the sun."),
-    put("signpost", "The Far Corner Post", 1196.0, 1070.0, -0.961, "The post at the far corner of everything. One board: YOU ARE HERE. NOTHING ELSE IS."),
+    put("signpost", "The Far Corner Post", 1133.1, 1011.0, -0.961, "The post at the far corner of everything. One board: YOU ARE HERE. NOTHING ELSE IS."),
     put("hives", "Cottonwood Hives", -18.6, 437.0, -3.071, "White hives in the shade of the cottonwoods, the only cool place for a mile. The bees know it too."),
   ];
 }
 
 // ---------- write ----------
-let lo = Infinity;
-for (const v of H) lo = Math.min(lo, v);
+// Heights are kept above this, 39 m under the sea, as they were on the first draft: Hollis then stands at the height everything laid by hand there was measured at.
+const lo = -39.2;
+if (H.some(v => v < lo)) throw new Error('something is dug below the lowest ground');
 const dm = new Int16Array(H.length);
 H.forEach((v, k) => { dm[k] = Math.round((v - lo) * 10); });
 const shift = lo;
@@ -1576,10 +1608,10 @@ const shift = lo;
 // countries inside them. Heights (lo, hi) are above the lowest ground. Big ones first: where two overlap the stronger wins, the later on a tie.
 const BIOMES = [
   // North. Dark spruce on the lower slopes, a belt of larch above it (gold in autumn, bare in winter), then stunted pines and tundra.
-  { n: 'Fichtenwald', x: 0, z: -620, rx: 1700, rz: 330, edge: 0.25, hi: 200, needles: [0x1f4f33, 0x24573a, 0x1b4a30], tall: 1.25, wide: 1.05, floor: 0x5b4a33, summer: [0x3f6e35, 0x467538], bush: 0x3f6a3a },
-  { n: 'Lärchenwald', x: 0, z: -1000, rx: 1700, rz: 560, edge: 0.2, lo: 200, hi: 285, larch: true, needles: [0x5f9a48, 0x6aa550, 0x57903f], tall: 1.1, wide: 0.85, floor: 0x8a7a45, grass: 0x7fa850, autumn: [0xe0b040, 0xd9772b, 0xe8c050] },
-  { n: 'Krummholz', x: 0, z: -1150, rx: 1700, rz: 520, edge: 0.2, lo: 255, hi: 315, evergreen: true, needles: [0x2f5a35, 0x35603a, 0x29522f], summer: [0x4a6a3a, 0x55703c], tall: 0.22, wide: 0.9, floor: 0x7f8658, grass: 0x8f9f60, bush: 0x355f38 },
-  { n: 'Hochalm', x: 0, z: -1150, rx: 1700, rz: 520, edge: 0.2, lo: 315, needles: [0x3a5f3a, 0x44663c], tall: 0.5, wide: 0.75, floor: 0x8f9366, grass: 0x9aa565, summer: [0x6f8a45], autumn: [0xb5622a, 0xc98a2e], bush: 0x8a5a35 },
+  { n: 'Fichtenwald', x: 0, z: -620, rx: 1700, rz: 330, edge: 0.25, hi: 235, needles: [0x1f4f33, 0x24573a, 0x1b4a30], tall: 1.25, wide: 1.05, floor: 0x5b4a33, summer: [0x3f6e35, 0x467538], bush: 0x3f6a3a },
+  { n: 'Lärchenwald', rock: 0x8f9290, x: 0, z: -1000, rx: 1700, rz: 560, edge: 0.2, lo: 235, hi: 370, larch: true, needles: [0x5f9a48, 0x6aa550, 0x57903f], tall: 1.1, wide: 0.85, floor: 0x8a7a45, grass: 0x7fa850, autumn: [0xe0b040, 0xd9772b, 0xe8c050] },
+  { n: 'Krummholz', rock: 0x8f9290, x: 0, z: -1150, rx: 1700, rz: 520, edge: 0.2, lo: 340, hi: 430, evergreen: true, needles: [0x2f5a35, 0x35603a, 0x29522f], summer: [0x4a6a3a, 0x55703c], tall: 0.22, wide: 0.9, floor: 0x7f8658, grass: 0x8f9f60, bush: 0x355f38 },
+  { n: 'Hochalm', rock: 0x8f9290, x: 0, z: -1150, rx: 1700, rz: 520, edge: 0.2, lo: 430, needles: [0x3a5f3a, 0x44663c], tall: 0.5, wide: 0.75, floor: 0x8f9366, grass: 0x9aa565, summer: [0x6f8a45], autumn: [0xb5622a, 0xc98a2e], bush: 0x8a5a35 },
   // East. Maple hills in scarlet, birches along the upper Sakura, tea-green terraces, and tall dark cedars round the Fox Shrine.
   { n: 'Momiji hills', x: 1000, z: 150, rx: 520, rz: 520, edge: 0.35, summer: [0x4f8a3a, 0x5a9440, 0x6a9a3a], autumn: [0xc8322a, 0xd9482b, 0xb5282e, 0xe0672b, 0xd8a03a, 0xc8322a], floor: 0x8a4a32, grass: 0x6fa548, bush: 0x9a3a2e },
   { n: 'Birch flats', x: 1120, z: -420, rx: 300, rz: 260, edge: 0.35, summer: [0x7fae4a, 0x8ab852], autumn: [0xf0cf45, 0xe8c23a, 0xf5d95a], tall: 1.2, wide: 0.7, floor: 0xb39a52, grass: 0x8ab04c },
@@ -1615,7 +1647,7 @@ const out = {
   jumps: JUMPS.map(([x, z, a, len, h, kind]) => [+(+x).toFixed(1), +(+z).toFixed(1), +a.toFixed(3), len, +h.toFixed(2), kind]),
   berms: BERMS,
   rocks: ROCKS.map(r => r.map(v => +(+v).toFixed(2))),
-  trees: TREES,
+  trees: TREES.filter(t => !BUILT.some(b => Math.hypot((b.x ?? b[0]) - t[0], (b.z ?? b[1]) - t[1]) < 5) && !wetAt(t[0], t[1]) && !inWater(t[0], t[1])),
   biomes: BIOMES,
   places: PLACES,
   credit: 'Four Winds: made up.',

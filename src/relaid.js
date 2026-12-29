@@ -5,21 +5,7 @@
 // Each piece of the way is [another trail, [x, z] where it joins it, [x, z] where it leaves it] or points of its own, x, z, x, z. The trail keeps as many
 // points as it had, in order: riders and sprints know them by number.
 export const RELAID = {
-  fourwinds: [
-    ['Obergrat Trail', [-430, -790], [-336, -949], ['Hut Road', [-430, -790], [-332, -923]]],
-    ['Grünbach Trail', [-318, -933], [-333, -836], ['Hut Road', [-331, -926], [-350, -836]]],
-    ['Nordspitz Spur', [62, -880], [44, -911], ['Hut Road', [62, -880], [36, -880]], ['Stationsweg', [30, -883], [42, -914]]],
-    ['Quarry Road', [899, -686], [816, -640], ['Alm Road', [893, -682], [826, -643]]],
-    ['Quarry Road', [846, -620], [933, -480], ['Alm Road', [853, -625], [910, -475]]],
-    ['Murmelweg', [1079, -802], [1282, -929], ['East Ridge Trail', [1080, -802], [1286, -925]]],
-    ['Apfelstrudel', [586, -875], [781, -844], ['Kaiserschmarrn', [620, -875], [783, -838]]],
-    ['Apfelstrudel', [541, -798], [658, -733], [549, -798, 558, -792, 565, -784, 572, -775], ['Kaiserschmarrn', [587, -770], [612, -734]], ['Alm Road', [622, -738], [655, -734]]],
-    ['Edelweiss', [32, -543], [126, -498], ['Schnitzel', [8, -527], [112, -503]]],
-    ['Seeblick', [-1005, -981], [-1036, -812], ['Coastal Trail', [-1014, -964], [-1025, -800]]],
-    ['Westgratweg', [-569, -1191], [-584, -1208], ['Grat Trail', [-582, -1177], [-587, -1207]]],
-    ['Knob Trail', [-659, 505], [-830, 471], ['Bald Knob Fire Road', [-676, 499], [-831, 471]]],
-    ['Bluff Trail', [-1061, 751], [-951, 557], ['Seaward', [-1060, 743], [-951, 546]]],
-  ],
+  fourwinds: [],
 };
 
 const SWING = 5;                                       // points either side of a joint that it swings over in

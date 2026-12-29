@@ -36,6 +36,7 @@ function seep() {
 function seeped(o = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
   m.onBeforeCompile = s => {
+    THREE.Material.prototype.onBeforeCompile.call(m, s);     // the island's light and mist, where there are any (sky.js)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow; varying vec3 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse = diffuseColor.rgb * vGlow * RECIPROCAL_PI;');
   };
@@ -133,7 +134,7 @@ function water(light, t) {
   const m = mesh([pos, col, glow], { transparent: true }, 4); m.castShadow = false;
   // Glints and a slow swell in the colour, and the sky or the dark roof in it at a shallow look.
   const seepIn = m.material.onBeforeCompile;
-  m.material.onBeforeCompile = s => { seepIn(s); s.uniforms.t = t;
+  m.material.onBeforeCompile = s => { /* the island's LIGHT comes with it */ seepIn(s); s.uniforms.t = t;
     s.vertexShader = s.vertexShader.replace('varying vec3 vGlow;', 'varying vec3 vGlow; varying vec3 vAt;').replace('vGlow = glow;', 'vGlow = glow; vAt = position;');
     s.fragmentShader = s.fragmentShader.replace('varying vec3 vGlow;', 'varying vec3 vGlow; varying vec3 vAt; uniform float t;')
       .replace('#include <opaque_fragment>', 'vec3 toEye = normalize(cameraPosition - vAt); float glance = pow(1.0 - clamp(toEye.y, 0.0, 1.0), 4.0); vec2 q = vAt.xz; float w = sin(q.x * 0.9 + t * 1.1 + sin(q.y * 0.31)) * sin(q.y * 1.3 - t * 0.9 + sin(q.x * 0.23) * 1.7) + sin(q.x * 2.3 - q.y * 3.1 + t * 1.7) * 0.6; float near = 1.0 / (1.0 + length(cameraPosition - vAt) * 0.03); outgoingLight *= 1.0 + 0.16 * w * near; outgoingLight += vGlow * vec3(0.10, 0.12, 0.13) * glance; outgoingLight += step(1.42, w) * vGlow * 0.07 * near; diffuseColor.a = max(diffuseColor.a, glance);\n#include <opaque_fragment>'); };
