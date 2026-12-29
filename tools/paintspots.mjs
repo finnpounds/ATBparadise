@@ -17,7 +17,15 @@ const Y = B.layField(paintKeep(herds));
 if (Y) {
   const lairs = layLegends(world, biomeAt, [...golfKeep(), ...herds.map(h => [h.x, h.z, 40]), [Y.x, Y.z, 40]]);
   layFills();
-  const keep = bigKeep(herds, lairs), clear = (F, c) => [F.x, F.z, Math.hypot(c.hx, c.hz) + 6], found = [];
+  // The small trails, short cuts and footpaths are laid after the fields: kept off here (a field stood across one, 2026-12-29).
+  const { WAYS } = await import('../src/ways.js'), { HIKE_SPOTS } = await import('../src/hikespots.js').then(m => ({ HIKE_SPOTS: Object.values(m)[0] })), ways = [];
+  for (const l of WAYS?.lines ?? []) for (let i = 0; i < l.at.length; i += 2) ways.push([l.at[i] / 10, l.at[i + 1] / 10, 3]);
+  const thread = p => { for (let i = 2; i < p.length; i += 2) for (let k = 0, n = Math.ceil(Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]) / 4); k <= n; k++) ways.push([p[i - 2] + (p[i] - p[i - 2]) * k / n, p[i - 1] + (p[i + 1] - p[i - 1]) * k / n, 2.5]); };
+  for (const c of WAYS?.cuts ?? []) thread(c.p); for (const h of Object.values(HIKE_SPOTS[MAP_ID] ?? {}).flat()) if (h?.p) thread(h.p);
+  if (MAP_ID === 'highflange') ways.push([-70, 260, 66]);      // the velodrome's
+  for (const g of world.STAGES) { const a = Math.atan2(g.look[1] - g.z, g.look[0] - g.x); for (let d = 0; d < g.far; d += 8) ways.push([g.x + d * Math.cos(a), g.z + d * Math.sin(a), Math.max(d ? 0 : g.r, d * Math.tan(g.half * Math.PI / 180))]); }   // and off what a cutscene looks at
+  const { viaductFloors } = await import('../src/viaduct.js');
+  const keep = [...bigKeep(herds, lairs), ...(world.VIADUCT ? viaductFloors() : []).map(f => [f.x, f.z, 6]), ...ways], clear = (F, c) => [F.x, F.z, Math.hypot(c.hx, c.hz) + 6], found = [];
   keep.push(clear(Y, Y.c));
   for (const id of ['town', 'fort']) { const c = B.COURSES[id], f = B.findField(keep, Y.x, Y.z, c, 3000); tell(f, `${c.name}, from the Yard`); if (f) { found.push(`${id}: ${line(f)}`); keep.push(clear(f, c)); } else console.error(MAP_ID, `${c.name}: no room`); }
   console.log(`  ${MAP_ID}: { ${found.join(', ')} },`);
