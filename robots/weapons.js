@@ -27,10 +27,10 @@ export function createWeapons({ fx, sound, pave, scene }) {
   function hive(x, y, z) { const n = [8, 11, 15][level(4) - 1]; sound.play('hive', { x, y, z }); fx.puff(x, y, z, 5, 0.4, 0xf6dfa4, 4); fx.scrap(x, y, z, 6, 6, [0xb8874a, 0xd9ab63]); for (let i = 0; i < n && bees.length < 40; i++) bees.push({ i, x, y: y + 0.3, z, vx: rnd(-9, 9), vy: rnd(3, 11), vz: rnd(-9, 9), t: rnd(4, 5.2), w: rnd(0, 6), off: 0, look: 0, to: null }); }
   function henned(x, y, z, hit) {                                  // the one it hit, and with practice the ones beside it
     const wide = [0, 4.5, 8][level(5) - 1]; fx.ring(x, y, z, Math.max(1.5, wide), 0xfff1d6, 0.4); fx.petals(x, y, z, 14, 6); if (!hit) fx.puff(x, y, z, 4, 0.3);
-    for (const b of [...robots.list]) { const [mx, my, mz] = robots.middle(b); if (b !== hit && Math.hypot(mx - x, my - y, mz - z) - b.r > wide) continue; if (b.site) strike(b, 5, GUN[5].dmg, null); else { learn(5, b.full); robots.hen(b); } }
+    for (const b of [...robots.list]) { const [mx, my, mz] = robots.middle(b); if (b !== hit && Math.hypot(mx - x, my - y, mz - z) - b.r > wide) continue; if (b.site || b.big) strike(b, 5, GUN[5].dmg, null); else { learn(5, b.full); robots.hen(b); } }
   }
   return {
-    GUN, state, level, toNext, rockets, held, mine, theirs, jars, discs, bees,
+    GUN, state, level, learn, toNext, rockets, held, mine, theirs, jars, discs, bees,
     link(r, h, u) { robots = r; hurt = h; up = u; rockets.link(r, (b, dmg, away) => strike(b, 6, dmg, away)); }, ready: n => clamp(1 - state.ready[n] / GUN[n].gap, 0, 1),
     pick(n) { state.at = (n + GUN.length) % GUN.length; }, enemy(s) { s.t = 7; theirs.push(s); },
     // The robots the rack holds: those well before you and in sight, the nearest to the ring first. seen(r): is it in the open?
@@ -87,7 +87,7 @@ export function createWeapons({ fx, sound, pave, scene }) {
       for (let i = jars.length; i--;) {                            // a well: round and up they go, and out they are thrown
         const w = jars[i]; w.t += dt; const over = w.t >= w.life; if (Math.random() < 40 * dt) { const a = rnd(0, 6.28), r = w.r * rnd(0.3, 0.7); fx.glow(w.x + Math.cos(a) * r, w.y + rnd(-3, 2), w.z + Math.sin(a) * r, 0.25, 0x9f8bff, 0.4); }
         const p = 1 + 0.15 * Math.sin(w.t * 14); looks(w.x, w.y, w.z, 0, 0, 1, 1.5 * p, 1.5 * p, 0x7a63f0); looks(w.x, w.y, w.z, 0, 1, 0, 0.9, 0.9 * p, 0xe8e2ff);
-        for (const b of [...robots.list]) { if (b.site || !b.alive) continue; const [mx, my, mz] = robots.middle(b), dx = w.x - mx, dy = w.y - my, dz = w.z - mz, l = Math.hypot(dx, dy, dz) || 1; if (l > w.r + 1) continue;
+        for (const b of [...robots.list]) { if (b.site || b.big || !b.alive) continue; const [mx, my, mz] = robots.middle(b), dx = w.x - mx, dy = w.y - my, dz = w.z - mz, l = Math.hypot(dx, dy, dz) || 1; if (l > w.r + 1) continue;
           if (over) { strike(b, 2, 26, [-dx / l * 16, 10, -dz / l * 16], true); continue; } b.stun = Math.max(b.stun, 0.5); b.toss = true; b.held = true; b.spin = 5; const k = 1 - Math.exp(-5 * dt), pull = Math.min(15, l * 4); b.vx += (dx / l * pull - dz / l * 7 - b.vx) * k; b.vy += (dy / l * pull - b.vy) * k; b.vz += (dz / l * pull + dx / l * 7 - b.vz) * k; strike(b, 2, GUN[2].dmg * dt, null); b.flash = Math.min(b.flash, 0.25); }
         if (over) { fx.ring(w.x, w.y, w.z, w.r, 0xcabfff, 0.4); fx.glow(w.x, w.y, w.z, 4, 0x9f8bff, 0.3); sound.play('boom', w, 0.8); jars.splice(i, 1); }
       }

@@ -46,7 +46,7 @@ function legs(p, w, dt, draft) {
   p.held = w.jump ? p.held + dt : 0;
   const was = p.jet; p.jet = !p.grounded && w.jump && p.jumps >= 2 && p.fuel > 0 && (p.held > JET.wait || was); if (p.jet && !was) say(p, 'jet');
   if (p.jet) { p.fuel = Math.max(0, p.fuel - dt / JET.secs); p.vy = Math.min(Math.max(p.vy, JET.most), p.vy + (JET.push - RUN.rise) * dt); if (!p.fuel) say(p, 'empty'); }
-  else if (!p.grounded) { if (!w.jump && p.jumps === 1 && p.vy > RUN.jump * 0.45) p.vy -= 40 * dt; p.vy -= (p.vy > 0 ? RUN.rise : RUN.fall) * dt; if (draft) p.vy += (6 - p.vy) * 3 * dt; p.vy = Math.max(p.vy, -45); }
+  else if (!p.grounded) { if (!w.jump && !p.sprung && p.jumps === 1 && p.vy > RUN.jump * 0.45) p.vy -= 40 * dt; p.vy -= (p.vy > 0 ? RUN.rise : RUN.fall) * dt; if (draft) p.vy += (6 - p.vy) * 3 * dt; p.vy = Math.max(p.vy, -45); }
   if (p.grounded) { p.fuel = Math.min(1, p.fuel + dt / JET.back); const [sx, sz] = steep(p); p.vx -= sx * 45 * dt; p.vz -= sz * 45 * dt; }
 }
 // The way uphill where it is too steep to stand, or nothing.

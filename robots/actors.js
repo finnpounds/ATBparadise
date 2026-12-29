@@ -141,6 +141,23 @@ export const SHAPES = {
     const rotors = [-1, 1].map(s => { const f = new THREE.Mesh(tube(0.62, 0.62, 0.02, 12), basic(0xe8eef2, { transparent: true, opacity: 0.35, depthWrite: false })); f.position.set(s * 1.05, 0.45, 0); f.add(merged([P(box(1.2, 0.04, 0.1), 0x3a3f49)], mat)); root.add(f); return f; });
     return { root, mat, body, rotors, eyes: [eyeOf(root, 0, 0.06, 0.48, 0.24)], tall: 1, r: 0.8, mid: 0 };
   },
+  // A jackhammer that goes about on its own bit.
+  hopper() {
+    const root = new THREE.Group(), mat = robotPaint(), body = merged([P(tube(0.42, 0.34, 0.85, 8), 0xf6c04a, 0, 1.55), P(tube(0.46, 0.46, 0.14, 8), 0x3a3f49, 0, 1.2), P(tube(0.5, 0.44, 0.2, 8), 0xd8512f, 0, 2.02), P(ball(0.4).scale(1, 0.6, 1), 0xd8512f, 0, 2.12), P(box(1.5, 0.13, 0.13), 0x3a3f49, 0, 1.78, -0.1), P(tube(0.09, 0.09, 0.32, 6), 0xf2952b, 0.76, 1.78, -0.1), P(tube(0.09, 0.09, 0.32, 6), 0xf2952b, -0.76, 1.78, -0.1)], mat); root.add(body);
+    const bit = merged([P(tube(0.13, 0.13, 0.9, 6), 0x8d949e, 0, 0.8), P(tube(0.24, 0.24, 0.1, 8), 0x3a3f49, 0, 0.62), P(tube(0.24, 0.24, 0.1, 8), 0x3a3f49, 0, 0.84), P(new THREE.ConeGeometry(0.2, 0.5, 6), 0x565d68, 0, 0.25, 0, 0, Math.PI)], mat); root.add(bit);
+    return { root, mat, body, bit, eyes: [-1, 1].map(s => eyeOf(body, s * 0.17, 1.62, 0.4, 0.14)), tall: 2.4, r: 0.85, mid: 1.3 };
+  },
+  // Small, sure of itself, and behind a very big sign.
+  flagger() {
+    const root = new THREE.Group(), mat = robotPaint(), body = merged([P(box(0.85, 0.75, 0.7), 0xf2952b, 0, 0.95), P(box(0.9, 0.12, 0.74), 0xfff1d6, 0, 0.92), P(ball(0.42).scale(1, 0.85, 1), 0xf6c04a, 0, 1.6), P(tube(0.46, 0.46, 0.08, 10), 0xfff1d6, 0, 1.72), P(ball(0.4).scale(1, 0.6, 1), 0xfff1d6, 0, 1.76), P(box(0.3, 0.42, 1.0), 0x3a3f49, 0.42, 0.24, 0), P(box(0.3, 0.42, 1.0), 0x3a3f49, -0.42, 0.24, 0)], mat); root.add(body);
+    const sign = new THREE.Group(); sign.add(merged([P(tube(0.95, 0.95, 0.1, 8).rotateY(Math.PI / 8), 0xfff1d6, 0, 1.5, 0, 0, Math.PI / 2), P(tube(0.84, 0.84, 0.13, 8).rotateY(Math.PI / 8), 0xd8412f, 0, 1.5, 0.01, 0, Math.PI / 2), P(box(1.1, 0.26, 0.05), 0xfff6e2, 0, 1.5, 0.075), P(tube(0.05, 0.05, 1.5, 6), 0x8d949e, 0, 0.75)], mat)); sign.position.set(0, 0, 0.78); root.add(sign);
+    return { root, mat, body, sign, eyes: [-1, 1].map(s => eyeOf(body, s * 0.17, 1.55, 0.4, 0.13)), tall: 2, r: 1, mid: 1.1 };
+  },
+  // A cement tank that floats, seeing to the bits the pavers can't reach.
+  blimp() {
+    const root = new THREE.Group(), mat = robotPaint(), body = merged([P(ball(2.3, 2).scale(1, 0.92, 1.7), 0xe9e4da), P(tube(2.38, 2.38, 0.6, 14).scale(1, 1, 0.93), 0xf2952b, 0, 0, 0, 0, Math.PI / 2), P(tube(1.98, 1.98, 0.4, 14).scale(1, 1, 0.93), 0xd8512f, 0, 0, 2.3, 0, Math.PI / 2), P(tube(1.98, 1.98, 0.4, 14).scale(1, 1, 0.93), 0xd8512f, 0, 0, -2.3, 0, Math.PI / 2), P(box(0.18, 2.6, 1.3), 0xf2952b, 0, 1.1, -3.4), P(box(4.2, 0.18, 1.3), 0xf2952b, 0, 0, -3.5), P(box(1.4, 0.9, 2.2), 0x3a3f49, 0, -2.4, 0.2), P(tube(0.4, 0.6, 0.7, 8), 0x565d68, 0, -3.1, 0.2)], mat); root.add(body);
+    return { root, mat, body, eyes: [eyeOf(root, 0, 0.1, 3.85, 0.7)], tall: 2.4, r: 3, mid: 0 };
+  },
   mixer() {
     const root = new THREE.Group(), mat = robotPaint(), L = [P(tube(2.2, 2.7, 1.0, 10), 0x3a3f49, 0, 0.3), P(tube(1.5, 1.9, 1.4, 10), 0xf2952b, 0, 1.4)]; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78; L.push(P(box(0.5, 0.7, 2.4), 0xf6c04a, Math.sin(a) * 2.3, 0.6, Math.cos(a) * 2.3, a, 0.35)); } const body = merged(L, mat); root.add(body);
     const drum = new THREE.Group(), dm = merged([P(tube(1.0, 2.0, 2.0, 9), 0xe9e4da, 0, 1.4), P(tube(2.0, 1.2, 1.5, 9), 0xe9e4da, 0, -0.35), P(tube(2.05, 2.05, 0.4, 9), 0xd8512f, 0, 0.42), P(tube(1.15, 1.15, 0.35, 9), 0x3a3f49, 0, 2.5), P(box(0.3, 1.9, 0.3), 0xd8512f, 1.5, 1.35, 0, 0, 0, 0.45), P(box(0.3, 1.9, 0.3), 0xd8512f, -1.5, 1.35, 0, 0, 0, -0.45)], mat); drum.add(dm); const tip = new THREE.Group(); tip.position.y = 3.4; tip.rotation.x = 0.42; tip.add(drum); root.add(tip);
