@@ -5,8 +5,10 @@ import { clearances, CROWN, TYRE_GAP, RIM } from './geometry.js';
 const rad = d => d * Math.PI / 180, SILVER = 0xc9cdd2, BLACK = 0x1f2022;
 export const LONGER = 0.026, SHORTER = 0.022;   // how far from the frame's own length a fork may be (m): past that the bike sits wrong and the maker says no
 
+// How good each is (makers.js GRADES: price and wear); 2 where it isn't named. Guesses.
+const GRADE = { unicorn: 1, 'cut-corner': 1, 'milk-round': 1, errand: 1, 'trail-twin': 3, 'long-way': 3, 'four-bolts': 3, burr: 3, 'both-hands': 3, 'second-breakfast': 3, 'gravel-hymn': 3, porteur: 3, campanile: 4, 'old-hundred': 4 };
 // length: axle to crown race, mm; rake, mm; kg: against a plain steel one; give: how springy its blades are (1 plain).
-const F = (id, by, name, year, wheel, steerer, threaded, mounts, length, rake, color, look, says, more = {}) => ({ id: 'fk-' + id, by, name, year, wheel, steerer, threaded, mounts, length, rake, color, kg: 0, give: 1, look, says, late: true, world: true, ...more });
+const F = (id, by, name, year, wheel, steerer, threaded, mounts, length, rake, color, look, says, more = {}) => ({ id: 'fk-' + id, by, name, year, wheel, steerer, threaded, mounts, length, rake, color, kg: 0, give: 1, grade: GRADE[id] ?? 2, look, says, late: true, world: true, ...more });
 export const FORKS = [
   { id: 'none', name: 'The frame’s own fork' },
   F('trail-twin', 'marblehill', 'Two Plates', 1979, '26', 1.125, true, 'rim', 402, 50, 0x7a2f34, { fork: 'twin', sweptFork: true }, 'Two plates, two blades and some daylight.'),
