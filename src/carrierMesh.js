@@ -92,7 +92,7 @@ export function createCarriers({ scene, camera, bike, toast, bikeMesh, poseBike,
     cue.textContent = `${c.n}\n${input.pad ? 'Right stick: look round · hold ✕ to hurry' : 'Drag or J L I K: look round · hold Space to hurry'}`;
   }
   return {
-    on: () => !!r, start, frame, abandon: () => finish(true),
+    on: () => !!r, riding: () => r, start, frame, abandon: () => finish(true),
     // Every frame: what floats bobs, what is far off isn't drawn.
     idle(dt) { t += dt; for (const c of CARRIERS) { const p = c.at(c.s), near = Math.hypot(camera.position.x - p.x, camera.position.z - p.z) < 420 + c.len; c.g.visible = c.m.visible = near; if (near && r?.c !== c) put(c, c.s, 0, 0.5); } },
   };

@@ -205,6 +205,7 @@ import { createBoating } from './boating.js';
 import { createFlying } from './flying.js';
 import { settle as settlePilot } from './helicall.js';
 import { createSkyPlay } from './skyplay.js';
+import { createNewFolk } from './newfolkPlay.js';
 import { createPlanes } from './planes.js';
 import { heliMesh } from './heliMesh.js';
 import { callable as heliCallable, flownElsewhere } from './helicall.js';
@@ -2869,7 +2870,7 @@ const moveChairs = now => {
   if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike, hobbies.lamps(state).length);
   if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
-  wetlands?.frame(now, nightNow);
+  wetlands?.frame(now, Math.max(nightNow, newfolk?.light() ?? 0));
   skytown?.frame(now / 1000, true);
   airfield?.frame(now / 1000, nightNow, state.wind && Math.atan2(...blowing(state.wind)));
   carriers?.idle(Math.min(0.1, (now - movedAt) / 1000));
@@ -3038,7 +3039,7 @@ function missions(now = performance.now()) {
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
   if (horseJobs && !learning(state)) out.push(...horseJobs.missions(here(), horseback.on()));
-  if (!learning(state)) out.push(...skyplay.missions());
+  if (!learning(state)) out.push(...skyplay.missions(), ...newfolk.missions());
   // The moves to learn (moves.js). Only the one you picked has a place, so its jump is on the map and nobody else's waypoint goes there.
   for (const m of moves(state, padSeen, touch.active)) {
     const id = `move:${m.id}`, on = state.tracked === id;    // one just done stays till moveOn() has gone on from it
@@ -3549,6 +3550,7 @@ const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) =
   sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
 // Bunty the pilot, the jobs in the air and the paraglider's windsock (skyplay.js).
+let newfolk = null;
 const skyplay = createSkyPlay({ scene, state, flying, activities, sound, menu: (...a) => activities.menu(...a), toast: (...a) => toast(...a), save: () => save(), standing: (...a) => standing(...a), putBike: (...a) => putBike(...a),
   chart: () => openChart(), changed: () => { missionsAt = -1; }, track: id => { missionsAt = -1; const m = missions().find(q => q.id === id); if (m && state.tracked !== id) pickMission(m); },
 nearest: ids => ids.filter(id => id !== MAP_ID && OPEN.includes(id) && LAY[id]).sort((a, b) => apart(MAP_ID, a) - apart(MAP_ID, b))[0] });
@@ -3583,6 +3585,9 @@ if (carriers) {
   const { on, frame, aboard, abandon } = liftRide;
   Object.assign(liftRide, { on: () => carriers.on() || on(), aboard: () => !carriers.on() && aboard(), frame: (...a) => carriers.on() ? carriers.frame(...a) : frame(...a), abandon: () => carriers.on() ? carriers.abandon() : abandon() });
 }
+// The people behind the newest things, and the one quick job each has (newfolk.js).
+newfolk = window.newfolk = createNewFolk({ scene, state, sound, toast: (...a) => toast(...a), pay: (...a) => earn(...a), save: () => save(), planes, carriers, touch: () => touch.active, by: id => goingAbout.routines.by(id), changed: () => { missionsAt = -1; },
+  you: () => planes.plane() ?? activities.standing() ?? bike, track: id => { missionsAt = -1; const m = missions().find(q => q.id === id); if (m && state.tracked !== id) pickMission(m); } });
 const carrierHere = (x, z) => carriers ? carrierAt(x, z) : null, takeCarrier = ({ c, end }) => { activities.cancelRun(); carriers.start(c, end); };
 const busHere = (x, z) => theBus && !SECOND ? busLine.stopAt(state, x, z) : null;
 const takeBus = from => activities.menu(`The ${busLine.NAME}, from ${from.name}`, busLine.stops().filter(q => q !== from).map(q => ({ label: q.name[0].toUpperCase() + q.name.slice(1), note: `${US.far(Math.hypot(q.x - from.x, q.z - from.z))} · ${q.at}`,
@@ -6793,6 +6798,8 @@ function talk(p) {
   }
   const back = p.likes && goingAbout.recall(p);         // what you gave them last time
   if (back) { if (back.got) toast(`${p.name} kept you something: ${plain(back.got)}. It’s in the bag.`, 5); save(); return say(p.name, `“${back.say}”`); }
+  const job = p.likes && newfolk.talk(p.likes);          // the mail, the pumpkins, toast (newfolk.js)
+  if (job) { const w = goingAbout.all.find(q => q.id === p.id); if (w) w.hold = 8; return say(p.name, `“${job}”`); }
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
   const ask = p.moved?.ask, asked = ['visitor', 'angler'].includes(p.role) && ask && state.side?.on?.[ask.id] && !state.side.done?.includes(ask.id);
@@ -6878,6 +6885,7 @@ function flyFrame(dt, pad, now) {
   const x = !!held('KeyX'), swap = !!pad?.hop || x && !swapHeld, B = i => pad?.pad?.buttons[i]?.value || 0; swapHeld = x;
   const free = !!held('KeyF') || B(0) > 0.5, side = held('KeyE') - held('KeyQ') + B(5) - B(4);
   flying.frame(dt, { pitch, roll, up, fold, seeds, free, swap, side, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
+  { const q = planes.plane(); newfolk.drop(q && ((pad?.pad?.buttons[2]?.value ?? 0) > 0.5 || !!held('KeyG')), q ?? bike); }
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
@@ -7841,7 +7849,7 @@ renderer.setAnimationLoop(now => {
   window.winterPlay.world(bike.x, bike.z);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
-  skyplay.frame(dt);
+  skyplay.frame(dt); newfolk.frame(dt);
   cozy?.world(dt, now);
   gardens?.world(dt);
   if (HORSE_PLACES.length) horseback.world(dt, now, here());

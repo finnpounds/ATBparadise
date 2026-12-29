@@ -101,7 +101,7 @@ export function createGoingAbout(from) {
       for (const p of byArea.values()) { p.area.x = p.x; p.area.z = p.z; }
       made = false;
       for (const p of R.regulars()) {
-        const far = Math.hypot(p.x - you.x, p.z - you.z), here = p.ready && !p.gone && far < 170 && !from.hidden();
+        const far = Math.hypot(p.x - you.x, p.z - you.z), here = p.ready && !p.gone && !p.aboard && far < 170 && !from.hidden();
         if (here && !p.me && !made) { made = true; p.me = person({ look: p.look, kit: p.kit }); p.who = { me: p.me, name: p.name, x: p.x, z: p.z, facing: p.face }; scene.add(p.me); }
         if (!p.me) continue;
         p.me.visible = here;

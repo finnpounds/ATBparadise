@@ -4983,6 +4983,11 @@ if (OPEN.includes(MAP_ID)) {
     for (const b of bad) expect(false, b);
     if (said) console.log(`Jobs in the air, flown by a bot: ${said}`);
   }
+  {                           // The people behind the newest things (newfolk.js) and the job each has
+    const { checkFolk } = await import('./tools/folkcheck.mjs'), { bad, said } = checkFolk();
+    for (const b of bad) expect(false, b);
+    if (said) console.log(`New people here: ${said}`);
+  }
   // Hang gliders and the helicopter: every launch asked for stands on dry, clear ground on a brink; flown hands off in still
   // air from each, the glider comes down a fair way off at about 11 to 1; the helipad is on dry, clear ground.
   if (world.GLIDERS_ASKED) {
@@ -5312,12 +5317,12 @@ if (OPEN.includes(MAP_ID)) {
 // is a real one with somewhere dry to stand and a way there on foot, a whole day goes by with nobody jumping, stood in water or stuck, whoever is asked to stay in is at home, and the
 // seven riders get to where they are said to be.
 {
-  const { createRoutines, ON, WALK, during } = await import('./src/routines.js'), { DAYS, REGULARS, RIDER_DAYS } = await import('./src/routinebook.js'), { createRounds } = await import('./src/rounds.js'), L = await import('./src/locals.js');
+  const { createRoutines, ON, WALK, during } = await import('./src/routines.js'), { DAYS, REGULARS, RIDER_DAYS } = await import('./src/routinebook.js'), { folkHere } = await import('./src/newfolk.js'), { createRounds } = await import('./src/rounds.js'), L = await import('./src/locals.js');
   const { MAP_ID } = await import('./src/maps.js'), { createRiders, ROSTER } = await import('./src/riders.js'), { LOCALS } = await import('./src/localbook.js'), { PEOPLE } = await import('./src/people.js'), fs = await import('fs');
   const acts = eval(fs.readFileSync('./src/routineMesh.js', 'utf8').match(/export const ACTS = (\[[^\]]*\])/)[1]), extra = ['kendama'], bad = [], wet = (x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z));
   const you = { x: 1e6, z: 1e6 }; let stay = false;
   const R = createRoutines({ still: () => stay }); while (R.work(1000));
-  expect(ON && R.all.length === L.locals().filter(a => DAYS[MAP_ID]?.[a.id]).length + REGULARS.length && L.locals().every(a => DAYS[MAP_ID]?.[a.id]), 'somebody local has no day of their own in routinebook.js');
+  expect(ON && R.all.length === L.locals().filter(a => DAYS[MAP_ID]?.[a.id]).length + REGULARS.length + folkHere().length && L.locals().every(a => DAYS[MAP_ID]?.[a.id]), 'somebody local has no day of their own in routinebook.js');
   const said = new Set();
   for (const p of R.all) {
     if (p.role === 'local' && p.lost.length) bad.push(`${p.name} can’t find ${p.lost}`);
@@ -6497,8 +6502,8 @@ if (OPEN.includes(MAP_ID)) {
 // What each person likes (likes.js; Finn, 2026-12-28: "npc's sometimes having preferences ... more personality like that"): everybody has a line, all of it real things, no two people like the same
 // three, no two say the same thing, nothing says a brand; giving somebody a thing moves it, the one they never have stays yours, and the next day they say so and have one for you, once.
 {
-  const K = await import('./src/likes.js'), S = await import('./src/sesh.js'), SN = await import('./src/snacks.js'), { LOCALS } = await import('./src/localbook.js'), { ROSTER } = await import('./src/riders.js'), { REGULARS } = await import('./src/routinebook.js');
-  const bad = [], said = new Map(), sets = new Map(), keys = [...ROSTER.map(r => r.id), ...REGULARS.map(r => r.id), ...Object.entries(LOCALS).flatMap(([m, l]) => l.map(a => `${m}:${a.id}`))];
+  const K = await import('./src/likes.js'), S = await import('./src/sesh.js'), SN = await import('./src/snacks.js'), { LOCALS } = await import('./src/localbook.js'), { ROSTER } = await import('./src/riders.js'), { REGULARS } = await import('./src/routinebook.js'), { EVERYONE } = await import('./src/newfolk.js');
+  const bad = [], said = new Map(), sets = new Map(), keys = [...ROSTER.map(r => r.id), ...[...REGULARS, ...EVERYONE].map(r => r.id), ...Object.entries(LOCALS).flatMap(([m, l]) => l.map(a => `${m}:${a.id}`))];
   for (const k of keys) if (!K.LIKES[k]) bad.push(`${k} has none`);
   for (const [k, p] of Object.entries(K.LIKES)) {
     if (!keys.includes(k)) bad.push(`${k} is nobody`);

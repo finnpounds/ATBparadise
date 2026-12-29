@@ -481,6 +481,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/likes.js` | What each rider, local and walker likes, never has, says about it and remembers of what you gave them (`state.gifts`): data, and the rules for remembering. |
 | `src/comealong.js` | Somebody is off to something and asks you along: who asks, to what, in what words, and the one mark. No drawing. people.md |
 | `src/routinebook.js` | Everybody's day as data: the locals' stops by the hour, the six regulars, the riders' hours, and what each says there. |
+| `src/newfolk.js`, `src/newfolkPlay.js` | The people behind the newest things (planes, airboats, the Kettle, the drone lift, the drowned village): their looks, days, words and jobs with no drawing; then what runs and draws the jobs. `tools/folkcheck.mjs` checks them (docs/routines.md). |
 | `src/routines.js` | Their rounds, no rendering: finds the places and the ways on foot a bit at a time, and walks them by the hour (docs/routines.md). |
 | `src/routineMesh.js` | What they do when they get there: 22 poses and the things in their hands. Looks only. |
 | `src/goingabout.js` | Draws them on their rounds (Osgood's dog too), and what comes of meeting them: waves, lines, going along, days seen; the small habits of people who stay put. |
