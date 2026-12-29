@@ -17,7 +17,8 @@ const Y = B.layField(paintKeep(herds));
 if (Y) {
   const lairs = layLegends(world, biomeAt, [...golfKeep(), ...herds.map(h => [h.x, h.z, 40]), [Y.x, Y.z, 40]]);
   layFills();
-  const keep = bigKeep(herds, lairs), clear = (F, c) => [F.x, F.z, Math.hypot(c.hx, c.hz) + 6], found = [];
+  const { viaductFloors } = await import('../src/viaduct.js');
+  const keep = [...bigKeep(herds, lairs), ...(world.VIADUCT ? viaductFloors() : []).map(f => [f.x, f.z, 6])], clear = (F, c) => [F.x, F.z, Math.hypot(c.hx, c.hz) + 6], found = [];
   keep.push(clear(Y, Y.c));
   for (const id of ['town', 'fort']) { const c = B.COURSES[id], f = B.findField(keep, Y.x, Y.z, c, 3000); tell(f, `${c.name}, from the Yard`); if (f) { found.push(`${id}: ${line(f)}`); keep.push(clear(f, c)); } else console.error(MAP_ID, `${c.name}: no room`); }
   console.log(`  ${MAP_ID}: { ${found.join(', ')} },`);
