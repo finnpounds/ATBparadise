@@ -74,9 +74,10 @@ const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too de
 const lipOf = (now, long) => { const sudden = now - long; return sudden < 0.15 ? now : long + 0.15 * Math.max(0, 1 - (sudden - 0.15) / 0.35); };
 // Legs that take up a lip at speed (Finn, 2026-12-29: "you shouldn't fly quite as high off jumps", "you just often are cooking down a trail and get air
 // into the next jump"). A throw goes with the speed and its length with the square of it, so past 20 mph a jump built for 15 was flown clean past its landing.
-// As the wheels leave, part of what the lip is steeper than the trail round it is taken out: none at `from`, `most` of it at `to` (m/s). Legs
-// pushing (a pump) take out half as much, so a jump you want big can be. Never for a hop's own part. The maps' own rider has none of it. Guesses.
-const SOAK = { from: 6, to: 12, most: 0.6, pump: 0.5, small: 0.12, steep: 0.3, reach: 12 };   // small: a lip this much steeper than the trail throws as ever, so a little jump keeps its air; steep: the most slope it takes from; reach: m each way the trail's own slope is read over
+// As the wheels leave, how fast the lip throws the bike up off the trail's own slope (read `reach` m each way) counts whole up to `free` m/s, and past
+// that only by `keep`; pushed off (a pump), by `pump`; never more than `most` taken. So little jumps and slow riding are as they were, and faster is
+// always at least as much air. A hop's own part is never touched, and the maps' own rider has none of it. Guesses.
+const SOAK = { free: 2.4, keep: 0.4, pump: 0.7, most: 2, reach: 12 };
 const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
 const SWEEP = { wait: 0.32, each: 0.13 };   // s: how long a friction lever is held before it runs on, and then for each cog (guesses)
 const COASTER = 3.4;    // m/s²: the most a cold coaster brake slows you on the flat, about what a back hand brake does (a guess)
@@ -1148,10 +1149,10 @@ export function stepBike(b, input, dt, world) {
   const contact = b.y <= ground;
   b.grounded = contact || (!wasAir && !b.hopping && b.y - ground < HUG + b.liftWas);   // off the back of a rock or root the wheel follows it down rather than flying
   if (F.play && !b.grounded && !wasAir && b.lipUp !== null) {
-    const v = Math.hypot(b.vx, b.vz), soak = SOAK.most * Math.max(0, Math.min(1, (v - SOAK.from) / (SOAK.to - SOAK.from))) * (b.pump > 0 ? SOAK.pump : 1);
-    if (soak > 0) {
+    const v = Math.hypot(b.vx, b.vz);
+    if (v > 3) {
       const dx = b.vx / v * SOAK.reach, dz = b.vz / v * SOAK.reach, trail = (world.height(b.x + dx, b.z + dz) - world.height(b.x - dx, b.z - dz)) / (2 * SOAK.reach);
-      b.vy -= soak * v * Math.max(0, Math.min(SOAK.steep, b.lipUp / v - trail - SOAK.small));
+      b.vy -= Math.min(SOAK.most, Math.max(0, b.lipUp - trail * v - SOAK.free) * (1 - (b.pump > 0 ? SOAK.pump : SOAK.keep)));
     }
     b.lipUp = null;
   }

@@ -124,7 +124,7 @@ export const DARES = {
     ['Machair Picnic Table', 'W', 'Table for one', 'air', { m: 18 * FT }, 'You were not asked to clear it. You cleared it.'],
     ["The Angels' Share", 'W', 'Two per cent', 'dash', { to: 'The Bus Shelter', par: 160 }, 'Nothing evaporated on the way.'],
     // The south: Balnain, the corrie, Sgùrr Mòr.
-    ['The Top Shelf', 'S', 'Never mind the road', 'dash', { to: 'The Last Biscuit', par: 50 }, 'It was shortbread. It was worth it.'],
+    ['The Top Shelf', 'S', 'Never mind the road', 'dash', { to: 'The Last Biscuit', par: 40 }, 'It was shortbread. It was worth it.'],
     ['The Halfway Seat', 'S', 'Not sitting down', 'pace', { kmh: 27 * MPH }, 'You did look, though.'],
     ['The Balnain Library', 'S', 'Overdue', 'air', { m: 18 * FT }, 'The fine is waived.'],
     ['The Passing Place', 'S', 'After you', 'air', { m: 18 * FT }, 'That is one way to let somebody by.'],
