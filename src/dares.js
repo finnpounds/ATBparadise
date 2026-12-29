@@ -84,7 +84,7 @@ export const DARES = {
     ['Der Grosse Stuhl', 'N', 'No time to sit', 'pace', { kmh: 20 * MPH }, 'Nobody has sat still that fast.'],
     ["The Climbers' Flags", 'N', 'Make the flags fly', 'pace', { kmh: 21 * MPH }, 'Every one of them out straight.'],
     ['Nordspitz Gipfelkreuz', 'N', 'Off the top', 'trick', { tricks: ['skid'] }, 'Stopped just short of a very long way down. Sign the book.'],
-    ['The Alm Cheese Fridge', 'N', 'Holey moly', 'air', { m: 11 * FT }, 'The cheese did not feel a thing.'],
+    ['The Alm Cheese Fridge', 'N', 'Holey moly', 'air', { m: 10 * FT }, 'The cheese did not feel a thing.'],
     ['The Larch Honey Hives', 'N', 'Like a bee', 'trick', { tricks: ['180', '360', 'halfcab'] }, 'Turned on the spot, like a bee with news.'],
     ['Stadtblick', 'N', 'Over the rooftops', 'trick', { tricks: ['180', '360', 'halfcab'] }, 'For a moment the whole town was under you.'],
     ['The Big Bell', 'N', 'Ring the big bell', 'hit', { at: [0, 1.8, 0], r: 0.85, from: 80 * FT }, 'It will be going a while yet.'],
@@ -94,7 +94,7 @@ export const DARES = {
     ['Spiegelsee Cairn', 'N', 'Supper in the mirror', 'act', { act: 'fishing', r: 130 }, 'The lake gave one up.'],
     ['The Brotzeit Table', 'N', 'Drop in for lunch', 'land', { r: 150 * FT }, 'Straight down onto the bread and cheese.'],
     ['The Pump at Kehre Zwölf', 'N', 'Twelve down to nine', 'dash', { to: 'Kehre Neun', par: 170 }, 'Three bends, or none, by the look of your knees.'],
-    ['Kehre Neun', 'N', 'The last bus', 'dash', { to: 'The Last Bus', par: 150 }, 'It left in 1974, but you would have made it.'],
+    ['Kehre Neun', 'N', 'The last bus', 'dash', { to: 'The Last Bus', par: 175 }, 'It left in 1974, but you would have made it.'],
     // East: Momiji and the bay, and the town in the middle.
     ["The Stonecutters' Winch", 'E', 'Let the brake off', 'pace', { kmh: 21 * MPH }, 'As fast as a block of granite with nobody on the winch.'],
     ['The Tea Terrace Stand', 'E', 'Before it steeps', 'pace', { kmh: 21 * MPH }, 'Three minutes, they said. You took three seconds.'],

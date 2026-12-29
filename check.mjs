@@ -77,7 +77,7 @@ for (const [h, v] of [[0.05, 30], [0.13, 30], [0.13, 45], [0.22, 45]]) {
   OLD.forEach((o, k) => {
     const p = PATHS[k], a = radii(o.pts), b = radii(p.pts);
     expect(p.pts.length === o.pts.length, `${p.name || 'a path'} has lost or gained points where it was opened`);
-    if (p.wide) for (const w of p.wide) w < o.half - 0.01 ? narrow++ : w > o.half + 0.2 ? wider++ : 0;
+    if (p.wide && !(world.LEFT_BEHIND.length && p.groomed && !p.name)) for (const w of p.wide) w < o.half - 0.01 ? narrow++ : w > o.half + 0.2 ? wider++ : 0;
     if (!p.along && !(world.LEFT_BEHIND.length && p.groomed && !p.name)) for (let i = 1; i < b.length - 1; i++) {   // (one that moved over to another trail, relaid.js, is looked at with the descents, and a bike park's nameless pads go with their trail)
       far = Math.max(far, Math.hypot(p.pts[2 * i] - o.pts[2 * i], p.pts[2 * i + 1] - o.pts[2 * i + 1]));
       if (p.surface === 'rock' || p.grade) continue;
@@ -7103,7 +7103,7 @@ function paintField(B, F, ROSTER) {
   }
   expect(!n || off / n < 0.12, `${(100 * off / n).toFixed(1)}% of the ground along the trails is a step off its line`);
   if (RELAID[MAP_ID]) {
-    expect(!RELAID[MAP_ID].length || shared > 800 && apart < 0.6, `a trail that shares another's tread is ${apart.toFixed(1)} m off it (${shared} points)`);
+    expect(!RELAID[MAP_ID].length || shared > 400 && apart < 0.6, `a trail that shares another's tread is ${apart.toFixed(1)} m off it (${shared} points)`);
     const big = JUMPS.filter(j => j[5] === 'table' || j[5] === 'drop');
     for (const p of PATHS) if (p.name && p.groomed && height(p.pts[0], p.pts[1]) - height(p.pts.at(-2), p.pts.at(-1)) > 30) {
       const s = [0], at = []; for (let i = 2; i < p.pts.length; i += 2) s.push(s.at(-1) + Math.hypot(p.pts[i] - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]));

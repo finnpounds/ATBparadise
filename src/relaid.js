@@ -6,7 +6,7 @@
 // points as it had, in order: riders and sprints know them by number.
 export const RELAID = {
   fourwinds: [
-    ['Quarry Road', [841, -611], [745, -629], [837.5, -614.5, 832, -619.5, 825, -623.5, 812, -625, 798, -623, 785, -620, 772, -616.5, 758, -614, 746, -614, 739, -616.5, 735.5, -621.5, 737, -627]],
+    ['Quarry Road', [841, -611], [745, -629], [837.5, -614.5, 832, -619.5, 825, -623.5, 812, -624, 798, -622, 785, -619.5, 772, -618.5, 760, -619, 751, -619.8, 744.5, -621.8, 742, -625.3]],
     ['Shiosai Lane', [1261.9, 200.1], [1256.9, 311.9], ['The Big Ring', [1261.9, 200.1], [1251.1, 312.7]]],
     ['Shiosai Lane', [1267, 291], [1277, 281], [1269.5, 287, 1273, 283.8]],
     ['Bamboo Loop', [1393, 73], [1402, 80], [1394.5, 75.8, 1397.5, 78.5]],
@@ -135,3 +135,34 @@ export function follow(relaid) {
     p.pts = P;
   }
 }
+
+// The Big Ring's coast road came down walls to bridges at the water (2026-12-29: 80 ft in 65 ft of road), so its bridges leave from the clifftops now (`raiseSpans` in world.js, before the corners are opened).
+//   [where the bridge began, where it ended, where it begins now, where it ends now], [x, z] each; the new ends lie on the road.
+export const HIGHER = {
+  fourwinds: [
+    [[-715.6, 1281.9], [-668.8, 1302], [-744.7, 1266.3], [-611.2, 1317.8]],
+    [[1301.8, -746.5], [1284.9, -791.3], [1316, -713.4], [1267.3, -815.5]],
+    [[687.5, -1332.8], [663.9, -1345.3], [770.3, -1297.7], [611.9, -1380.8]],
+    [[399.4, -1426.7], [236.1, -1436.4], [447.2, -1422.8], [158.6, -1444.1]],
+    [[-24.6, -1465.8], [-51.4, -1462.8], [2.2, -1468.7], [-87.1, -1458.4]],
+    [[-842.4, -1193.4], [-862.8, -1175.6], [-813.9, -1215.3], [-918.5, -1126]],
+    [[-1044.1, -946.3], [-1256.7, -932.4], [-1035.4, -947.2], [-1262.7, -932]],
+    [[-1217.1, 1140.4], [-896.2, 1148.8], [-1217.1, 1140.4], [-882, 1149]],
+  ],
+};
+// Stretches of road cut to one even grade through what stood in their way: [road, [x, z] it begins, [x, z] it ends]. The first is a rock 280 ft high across the coast road: it goes through in a cutting.
+export const LEVELED = {
+  fourwinds: [
+    ['The Big Ring', [1155, -966], [1099, -1014]],
+    ['The Big Ring', [-1012.3, -977.9], [-1035.4, -947.2]],
+    ['The Big Ring', [1042.7, -1067.7], [1000.5, -1128.3]],
+    ['The Big Ring', [990.2, -1139.2], [947.4, -1176]],
+    ['The Big Ring', [69.5, -1455.2], [38.4, -1463.6]],
+    ['Keyway Road', [343.4, -974.7], [340.4, -986]],
+    ['Keyway Road', [324.4, -997.5], [308, -1006]],
+    ['Keyway Road', [253.1, -1023.4], [244.5, -1051.8]],
+    ['Bald Knob Fire Road', [-963.6, 515.1], [-943.6, 587.6]],
+    ['Rimrock Road', [-881.6, 1130.5], [-825.1, 1186.1]],
+    ['Hut Road', [-155.2, -932.7], [-201.5, -952.8]],
+  ],
+};

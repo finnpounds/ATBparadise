@@ -15,7 +15,7 @@ import { side as grindSide } from './grind.js';
 import { createCity, LAWN } from './city.js';
 import { createParks } from './parks.js';
 import { ease as easeLine, radii, crossing, graded, planed, lifted, spaced } from './trailshape.js';
-import { RELAID, relay, follow, SPARED, SPANS, TOWERS_STAY } from './relaid.js';
+import { RELAID, relay, follow, SPARED, SPANS, TOWERS_STAY, HIGHER, LEVELED } from './relaid.js';
 import { BRANDS, GRADES } from './makers.js';
 import { gradeOf } from './brands.js';
 await stage(0.02, 'Fetching the map');
@@ -1790,6 +1790,7 @@ for (const entry of PLACES.sprints) {
     }
     if (length >= 200 && (!best || length > best.length)) best = { name: `${name} sprint`, pts, length, par: 0 };
   }
+  if (MAP_ID === 'fourwinds' && best && SEGMENTS.some(s => s.name === best.name && s.pts[0] === best.pts[0] && s.pts[1] === best.pts[1])) continue;   // a road in many pieces is listed once for each: one sprint (the other maps keep theirs, by number in the saves)
   if (best && !blocked(best.pts[0], best.pts[1])) SEGMENTS.push({ ...best, par: parFor(best.pts) });
 }
 // A pump track (a ring of rollers on a made-up map) is a lap: from the first roller all the way round
@@ -3216,7 +3217,7 @@ const LIFT_MOVES = {
     'Spiegelsee Chair': { from: [-208, -964], to: [-388, -1078] },
     'Westgrat Chair': { from: [-473.7,-1038.7], to: [-588,-1222] },
     'Sakura Chair': { from: [1279.9,-447.6], to: [1024,-905.1] },
-    'Coast Gondola': { from: [-923, -623], to: [-650, -990], mid: null },
+    'Coast Gondola': { from: [-923, -623], to: [-633, -989], mid: null },
     'Mesa Chair': { from: [-478.1,451.5], to: [-465.4,903.4] },
     'Juniper T-bar': { from: [-285.8,511.8], to: [-723.8,701.4] },
   },
@@ -3896,6 +3897,14 @@ const LATE_TRAILS = {
     { name: 'Moonwalk', newer: true, surface: 'rock', half: 1.1, pts: [593.9, 815.4, 596.8, 814.7, 599.7, 814.0, 602.6, 813.4, 605.6, 812.9, 608.5, 812.2, 611.3, 811.2, 613.7, 809.4, 615.9, 807.4, 617.9, 805.2, 620.1, 803.1, 622.4, 801.3, 625.1, 800.0, 628.0, 799.4, 631.0, 799.4, 633.9, 800.0, 636.7, 801.0, 639.5, 802.2, 642.2, 803.4, 645.0, 804.5, 647.9, 805.0, 650.9, 805.0, 653.8, 804.3, 656.6, 803.2, 659.3, 802.0, 662.0, 800.8, 664.8, 799.8, 667.8, 799.2, 670.7, 799.2, 673.7, 799.8, 676.5, 800.8, 679.2, 802.0, 682.0, 803.2, 684.8, 804.1, 687.7, 804.6, 690.7, 804.5, 693.6, 803.8, 696.4, 802.6, 698.9, 801.1, 701.4, 799.4, 703.8, 797.7, 706.2, 795.9, 708.7, 794.3, 711.3, 792.8, 714.0, 791.5, 716.8, 790.5, 719.7, 789.8, 722.7, 789.4, 725.7, 789.4, 728.7, 789.7, 731.6, 790.3, 734.5, 791.0, 737.4, 791.8, 740.2, 792.6, 743.1, 793.4, 746.0, 794.1, 748.9, 794.8, 751.8, 795.6, 754.6, 796.7, 757.2, 798.2, 759.6, 799.9, 762.0, 801.7, 764.3, 803.7, 766.5, 805.6, 768.7, 807.6, 770.9, 809.6, 773.1, 811.7, 775.2, 813.9, 777.1, 816.1, 779.0, 818.4, 780.9, 820.7, 782.7, 823.1, 784.4, 825.6, 786.1, 828.0, 788.0, 830.4, 790.0, 832.6, 792.1, 834.6, 794.4, 836.6, 796.8, 838.4, 799.2, 840.1, 801.8, 841.7, 804.4, 843.0, 807.2, 844.1, 810.1, 844.8, 813.1, 845.2, 816.1, 845.3, 819.1, 845.2, 822.0, 845.4, 825.0, 846.0, 827.6, 847.5, 829.8, 849.4, 831.8, 851.7, 833.7, 854.0, 835.6, 856.3, 837.6, 858.5, 839.7, 860.6, 841.7, 862.8, 843.6, 865.1, 845.4, 867.5, 847.1, 870.0, 848.7, 872.5, 850.3, 875.0, 851.8, 877.6, 853.2, 880.2, 854.5, 882.9, 856.0, 885.5, 857.7, 888.0, 859.7, 890.2, 861.9, 892.2] },
     { name: 'Sidewinder', newer: true, surface: 'rock', half: 1.1, pts: [624.4, 1001.9, 625.6, 1004.7, 626.6, 1007.4, 627.7, 1010.3, 628.6, 1013.1, 629.1, 1016.0, 629.5, 1019.0, 629.6, 1022.0, 629.8, 1025.0, 630.6, 1027.9, 632.0, 1030.5, 634.0, 1032.7, 636.4, 1034.5, 638.9, 1036.1, 641.4, 1037.7, 643.9, 1039.4, 646.3, 1041.2, 648.2, 1043.5, 649.7, 1046.1, 650.6, 1048.9, 651.0, 1051.9, 650.9, 1054.9, 650.4, 1057.8, 649.7, 1060.7, 649.0, 1063.6, 648.4, 1066.6, 647.9, 1069.5, 647.2, 1072.4, 646.3, 1075.2, 644.9, 1077.9, 643.0, 1080.2, 640.8, 1082.2, 638.2, 1083.8, 635.6, 1085.2, 633.0, 1086.6, 630.5, 1088.3, 628.3, 1090.3, 626.4, 1092.6, 624.9, 1095.2, 623.8, 1098.0, 623.1, 1100.9, 622.4, 1103.8, 621.7, 1106.7, 620.9, 1109.6, 620.0, 1112.4, 619.1, 1115.3, 618.1, 1118.1, 616.8, 1120.8, 615.4, 1123.4, 614.0, 1126.1, 612.6, 1128.7, 611.0, 1131.3, 609.2, 1133.6, 607.1, 1135.7, 604.7, 1137.5, 602.0, 1138.8, 599.2, 1139.9, 596.3, 1140.7, 593.4, 1141.3, 590.4, 1141.8, 587.5, 1142.1, 584.5, 1142.6, 581.6, 1143.3, 578.9, 1144.5, 576.3, 1146.0, 574.0, 1147.9, 572.1, 1150.2, 570.6, 1152.8, 569.5, 1155.6, 568.6, 1158.4, 567.7, 1161.3, 566.6, 1164.1, 565.2, 1166.7, 563.3, 1169.0, 561.1, 1171.0, 558.6, 1172.7, 556.0, 1174.2, 553.3, 1175.5, 550.6, 1176.8, 547.9, 1178.1, 545.4, 1179.6, 542.9, 1181.3, 540.6, 1183.3, 538.6, 1185.5, 536.9, 1187.9, 535.6, 1190.6, 534.5, 1193.4, 533.7, 1196.3, 532.8, 1199.2, 532.0, 1202.0, 531.2, 1204.9, 530.2, 1207.7, 529.2, 1210.5, 528.3, 1213.4, 527.4, 1216.2, 526.8, 1219.2, 526.5, 1222.1, 526.5, 1225.1, 526.8, 1228.1, 527.3, 1231.0, 528.2, 1233.9, 529.5, 1236.6, 531.0, 1239.2, 532.7, 1241.6, 534.6, 1244.0, 536.5, 1246.2, 538.4, 1248.6, 540.2, 1250.9, 541.9, 1253.4] },
     { name: 'Fossil Alley', newer: true, surface: 'rock', half: 1.1, pts: [210.0, 1056.1, 209.8, 1059.1, 209.7, 1062.1, 209.8, 1065.1, 210.4, 1068.1, 211.0, 1071.0, 211.3, 1074.0, 211.3, 1077.0, 210.8, 1079.9, 210.0, 1082.8, 209.1, 1085.7, 208.5, 1088.6, 208.1, 1091.6, 208.3, 1094.6, 209.2, 1097.5, 210.7, 1100.0, 212.7, 1102.3, 215.1, 1104.1, 217.6, 1105.7, 220.2, 1107.2, 222.9, 1108.6, 225.4, 1110.2, 227.9, 1112.0, 230.2, 1113.9, 232.4, 1115.9, 234.6, 1118.0, 236.5, 1120.3, 238.3, 1122.7, 239.8, 1125.3, 241.1, 1128.0, 242.0, 1130.9, 242.6, 1133.8, 242.7, 1136.8, 242.4, 1139.8, 241.6, 1142.7, 240.4, 1145.4, 239.1, 1148.1, 237.7, 1150.8, 236.6, 1153.5, 235.8, 1156.4, 235.6, 1159.4, 236.1, 1162.4, 237.1, 1165.2, 238.6, 1167.8, 240.5, 1170.2, 242.5, 1172.3, 244.8, 1174.3, 247.1, 1176.2, 249.4, 1178.1, 251.8, 1180.0, 254.1, 1181.9, 256.3, 1183.9, 258.5, 1186.0, 260.6, 1188.2, 262.6, 1190.4, 264.5, 1192.7, 266.4, 1195.0, 268.4, 1197.3, 270.6, 1199.3, 273.1, 1201.0, 275.8, 1202.3, 278.6, 1203.5, 281.3, 1204.8, 283.8, 1206.4, 286.1, 1208.3, 288.1, 1210.5, 289.7, 1213.1, 291.0, 1215.8, 291.7, 1218.7, 292.1, 1221.7, 292.3, 1224.7, 292.4, 1227.7, 292.7, 1230.7, 293.0, 1233.6, 293.3, 1236.6, 293.7, 1239.6, 294.0, 1242.6, 294.4, 1245.6, 294.7, 1248.6, 295.2, 1251.5, 295.8, 1254.5, 296.4, 1257.4, 297.0, 1260.4, 297.4, 1263.4, 297.7, 1266.3, 297.9, 1269.3, 297.8, 1272.3, 297.6, 1275.3, 297.0, 1278.3, 296.1, 1281.1, 294.7, 1283.8, 293.0, 1286.3, 291.0, 1288.5, 289.0, 1290.7, 287.3, 1293.2, 285.8, 1295.8, 284.7, 1298.6, 284.1, 1301.6, 284.2, 1304.5, 285.0, 1307.4, 286.6, 1309.9, 288.7, 1312.1, 291.1, 1313.9, 293.7, 1315.4, 296.5, 1316.6, 299.4, 1317.3, 302.3, 1318.0, 305.2, 1318.8, 308.1, 1319.5, 311.1, 1320.2, 314.0, 1320.8, 316.9, 1321.5, 319.9, 1322.1, 322.8, 1322.6, 325.8, 1323.0, 328.8, 1323.2, 331.8, 1323.2, 334.8, 1323.0, 337.7, 1322.4, 340.6, 1321.6, 343.4, 1320.5, 346.2, 1319.3, 348.8, 1317.9, 351.5, 1316.6, 354.4, 1315.6, 357.3, 1314.7, 360.2, 1314.2, 363.2, 1314.2, 366.1, 1314.8, 368.8, 1316.2, 371.0, 1318.2, 372.9, 1320.6, 374.4, 1323.2, 375.9, 1325.8, 377.3, 1328.4, 379.0, 1330.9, 381.3, 1332.8, 384.0, 1334.1, 386.9, 1334.9, 389.8, 1335.5, 392.8, 1336.1, 395.7, 1336.7, 398.5, 1337.9, 400.9, 1339.6, 403.0, 1341.8, 404.8, 1344.2, 406.5, 1346.7, 408.1, 1349.2, 409.7, 1351.7, 411.5, 1354.2, 413.4, 1356.5, 415.4, 1358.7, 417.7, 1360.6, 420.1, 1362.4, 422.7, 1363.9, 425.4, 1365.2, 428.3, 1366.2, 431.1, 1367.0, 434.1, 1367.6, 437.1, 1367.9, 440.1, 1368.0, 443.1, 1367.8, 446.0, 1367.3, 448.9, 1366.4, 451.6, 1365.2, 454.1, 1363.5, 456.2, 1361.3, 457.8, 1358.8, 459.1, 1356.1, 460.2, 1353.3, 461.3, 1350.5, 462.4, 1347.7, 463.5, 1344.9, 464.5, 1342.1, 465.4, 1339.2, 465.9, 1336.3, 466.1, 1333.3, 466.2, 1330.3, 466.4, 1327.3, 466.9, 1324.3, 467.7, 1321.4, 469.0, 1318.7, 470.9, 1316.4, 473.3, 1314.7, 476.1, 1313.5, 479.0, 1312.8, 482.0, 1312.5, 485.0, 1312.6, 487.9, 1313.1, 490.7, 1314.2, 493.5, 1315.3, 496.3, 1316.4, 499.2, 1317.3, 502.1, 1318.0, 505.1, 1318.5, 508.1, 1318.6, 511.0, 1318.2, 513.8, 1317.2, 516.3, 1315.5, 518.3, 1313.2, 519.9, 1310.7, 521.3, 1308.0, 522.6, 1305.3, 523.9, 1302.6, 525.7, 1300.2, 528.0, 1298.3, 530.6, 1296.8, 533.4, 1295.7, 536.3, 1295.0, 539.2, 1294.4, 542.2, 1293.7, 545.0, 1292.8, 547.7, 1291.5, 550.0, 1289.6, 552.0, 1287.4, 553.8, 1284.9, 555.1, 1282.2, 555.9, 1279.4, 556.2, 1276.4, 555.7, 1273.4, 554.6, 1270.7, 552.9, 1268.2, 550.8, 1266.0, 548.4, 1264.2, 545.9, 1262.6, 543.1, 1261.5, 540.3, 1260.4, 537.6, 1259.0, 535.3, 1257.1, 533.3, 1254.9, 531.5, 1252.4, 530.0, 1249.9, 528.5, 1247.3, 527.1, 1244.6, 525.7, 1241.9, 524.3, 1239.3, 522.8, 1236.7, 521.1, 1234.2, 519.3, 1231.8, 517.5, 1229.4, 515.9, 1226.9, 514.4, 1224.2, 513.0, 1221.6, 511.7, 1218.9, 510.4, 1216.1, 509.2, 1213.4] },
+    // Roads and trails that stopped just short of the next one on the redrawn land (2026-12-29): the last few metres of each, by hand.
+    { name: 'Mesa Road', after: true, surface: 'gravel', half: 2.2, pts: [-682.0, 1069.0, -681.2, 1066.5, -680.1, 1062.9, -679.0, 1059.0, -678.2, 1056.1, -677.3, 1053.1, -676.4, 1050.0, -675.5, 1047.0, -674.7, 1044.1, -673.8, 1041.3, -673.0, 1038.6, -672.0, 1036.0, -670.5, 1032.8, -668.9, 1029.8, -667.0, 1027.5, -664.9, 1025.9, -662.6, 1024.9, -660.0, 1024.5, -656.8, 1024.9, -653.4, 1025.8, -651, 1026.5] },
+    { name: 'Headlands Road', after: true, surface: 'road', half: 3, pts: [-1122.6, -331.0, -1124.5, -332.2, -1127.0, -333.6, -1129.3, -334.6, -1132.0, -335.4, -1134.7, -335.7, -1137.8, -335.9, -1140, -336] },
+    { name: 'Creekside', after: true, surface: 'dirt', half: 1, pts: [-255.0, 290.0, -256.6, 292.6, -259.4, 295.6, -260, 299.6, -259, 303.4, -257.2, 306.8, -256.0, 310.0, -256.3, 313.7, -256.7, 317.4, -257, 320] },
+    { name: 'Oak Hollow', after: true, surface: 'dirt', half: 1, pts: [-800.0, 170.0, -802.1, 171.2, -805.0, 172.9, -808.0, 175.0, -810.0, 176.8, -812.1, 178.9, -814.1, 181.0, -816.0, 183.0, -818.2, 185.5, -820.2, 187.9, -822.0, 190.0, -824.4, 192.9, -826, 195] },
+    { name: 'Tea Garden Trail', after: true, surface: 'dirt', half: 1, pts: [1110.0, 600.0, 1111.9, 601.4, 1114.6, 603.5, 1117.0, 606.0, 1118.4, 608.2, 1119.7, 610.6, 1120.9, 613.3, 1122.0, 616.0, 1123.1, 618.9, 1124.1, 621.9, 1125.1, 625.0, 1126.0, 628.0, 1126.9, 631.0, 1127.7, 634.0, 1128.4, 637.0, 1129.0, 640.0, 1129.4, 643.3, 1129.7, 646.8, 1129.9, 649.8, 1130, 652] },
+    { name: 'Maple Run', after: true, surface: 'dirt', half: 1, pts: [1329.0, 795.0, 1326.4, 796.1, 1323.0, 797.0, 1319.5, 796.9, 1316.0, 796.0, 1313.8, 794.6, 1311.7, 792.7, 1310.0, 791.0, 1307, 788] },
+    { name: 'Sakura Riverwalk', after: true, surface: 'dirt', half: 1.2, pts: [1050.0, -320.0, 1051.4, -322.3, 1053.5, -325.5, 1056.0, -328.0, 1059.0, -329.4, 1062.4, -330.1, 1066.0, -330.0, 1068.6, -329.2, 1071.3, -327.9, 1074.1, -326.2, 1077.0, -324.0, 1079.1, -322.2, 1081.3, -320.0, 1083.6, -317.6, 1085.9, -315.2, 1088.0, -313.0, 1090.0, -311.0, 1092.6, -308.6, 1094.8, -306.6, 1096.9, -304.7, 1099.0, -303.0, 1102.0, -300.6, 1105.0, -298.5, 1107, -297] },
   ],
 };
 // Station yards (Finn, 2026-12-21, off the train at Alm Halt: "a little cluttered ... a little flat plateau there or something. Just
@@ -3981,7 +3990,55 @@ export function layLateTrails() {
   }
   clearLines(lines);
   layYards();
+  raiseSpans();
+  if (MAP_ID === 'fourwinds') Object.assign(SIGHTS.find(s => s.n === 'The Hot Spring Tub'), { x: -252, z: 1101 });   // it stood under a cliff no trail goes down: now at the end of its own footpath (hikespots.js)
   return LATE;
+}
+// The bridges that leave from higher up their road than they did, and the stretches of road cut level (HIGHER, LEVELED in relaid.js). A road keeps as many points as it had, in order:
+// what it lost off its end is spread back over the last REACH_BACK of them.
+const REACH_BACK = 40;
+function raiseSpans() {
+  const road = NAMES.indexOf('road'), lines = [], box = p => { const xs = p.pts.filter((_, i) => !(i % 2)), zs = p.pts.filter((_, i) => i % 2); BOXES.set(p, [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]); };
+  const by = (p, [x, z]) => { let best = Infinity, k = 0; for (let i = 0; i < p.pts.length; i += 2) { const d = Math.hypot(p.pts[i] - x, p.pts[i + 1] - z); if (d < best) { best = d; k = i / 2; } } return [k, best]; };
+  const ends = (p, [x, z]) => [0, p.pts.length - 2].some(i => Math.hypot(p.pts[i] - x, p.pts[i + 1] - z) < 5), moved = HIGHER[MAP_ID] || [];
+  for (const [a, b, A, B] of moved) {
+    const br = BRIDGES.find(o => Math.hypot(o.a[0] - a[0], o.a[1] - a[1]) < 1 && Math.hypot(o.b[0] - b[0], o.b[1] - b[1]) < 1), deck = PATHS.find(p => p.surface === 'road' && ends(p, a) && ends(p, b));
+    const to = [[a, A], [b, B]].map(([was, now]) => {
+      const p = PATHS.filter(q => q !== deck && q.surface === 'road' && ends(q, was)).sort((q, r) => by(q, now)[1] - by(r, now)[1])[0], n = p.pts.length / 2, [k] = by(p, now), last = Math.hypot(p.pts[2 * n - 2] - was[0], p.pts[2 * n - 1] - was[1]) < 5;
+      const at = [p.pts[2 * k], p.pts[2 * k + 1]], gone = last ? n - 1 - k : k, m = Math.min(n - 1, gone + REACH_BACK), i0 = last ? n - 1 - m : m, old = p.pts.slice();
+      if (!gone) return at;
+      for (let i = last ? k : 0; i < (last ? n - 1 : k); i++) { const [x, z, u, v] = old.slice(2 * i, 2 * i + 4), l = Math.hypot(u - x, v - z); for (let s = 0; s <= l; s += 0.5) { const X = x + (u - x) * s / l, Z = z + (v - z) * s / l; if (Math.hypot(X - at[0], Z - at[1]) > p.half + 1) stamp(grid, X, Z, p.half + 0.3, 0, false, WATER0); } }
+      p.pts = old.slice();
+      for (let i = 0; i <= m; i++) {                                         // from the point where nothing changes to the new end
+        const t = Math.abs(k - i0) * i / m, f = Math.floor(t), g = Math.min(f + 1, Math.abs(k - i0)), dir = last ? 1 : -1, j = i0 + dir * i, q = i0 + dir * f, r = i0 + dir * g;
+        for (const c of [0, 1]) p.pts[2 * j + c] = +(old[2 * q + c] + (old[2 * r + c] - old[2 * q + c]) * (t - f)).toFixed(2);
+      }
+      box(p); indexPath(p);
+      return at;
+    });
+    const [p0, p1] = to, len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), n = deck.pts.length / 2, flip = Math.hypot(deck.pts[0] - a[0], deck.pts[1] - a[1]) > 5;
+    Object.assign(br, { a: p0, b: p1, len, heading: Math.atan2(p1[0] - p0[0], p1[1] - p0[1]), ya: height(...p0, false), yb: height(...p1, false), under: true });
+    deck.pts = Array.from({ length: n }, (_, i) => { const t = flip ? 1 - i / (n - 1) : i / (n - 1); return [0, 1].map(c => +(p0[c] + (p1[c] - p0[c]) * t).toFixed(2)); }).flat();
+    for (let s = 0; s <= len; s += 0.5) stamp(grid, p0[0] + (p1[0] - p0[0]) * s / len, p0[1] + (p1[1] - p0[1]) * s / len, deck.half, road);
+    box(deck); indexPath(deck); lines.push([...p0, ...p1, br.w / 2 + 1.6]);
+    for (const s of SEGMENTS) {                                              // a sprint that began on what is a bridge now begins past it
+      const on = i => { const dx = s.pts[i] - p0[0], dz = s.pts[i + 1] - p0[1], sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz; return u > -6 && u < len + 6 && Math.abs(dx * cz - dz * sx) < 30; };
+      if (!/^The Big Ring/.test(s.name) || !on(0)) continue;
+      let i = 0; while (i < s.pts.length - 100 && on(i)) i += 2;
+      s.pts.splice(0, i); s.length = 0; for (let k = 2; k < s.pts.length; k += 2) s.length += Math.hypot(s.pts[k] - s.pts[k - 2], s.pts[k + 1] - s.pts[k - 1]);
+    }
+  }
+  for (const [name, a, b] of LEVELED[MAP_ID] || []) {
+    const p = PATHS.filter(q => q.name === name).sort((q, r) => by(q, a)[1] + by(q, b)[1] - by(r, a)[1] - by(r, b)[1])[0], [i0] = by(p, a), [i1] = by(p, b), pts = p.pts.slice(2 * Math.min(i0, i1), 2 * Math.max(i0, i1) + 2);
+    const lip = moved.some(m => [m[2], m[3]].some(e => Math.hypot(e[0] - b[0], e[1] - b[1]) < 1)), run = [0];
+    if (lip && Math.hypot(pts[0] - b[0], pts[1] - b[1]) > 5) for (let i = 0, j = pts.length - 2; i < j; i += 2, j -= 2) [pts[i], pts[i + 1], pts[j], pts[j + 1]] = [pts[j], pts[j + 1], pts[i], pts[i + 1]];   // a way with a lip begins at it (wayGround)
+    for (let i = 2; i < pts.length; i += 2) { run.push(run.at(-1) + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1])); lines.push([pts[i - 2], pts[i - 1], pts[i], pts[i + 1], p.half + 5]); }
+    const y0 = height(pts[0], pts[1], false), y1 = height(pts.at(-2), pts.at(-1), false);
+    const way = latePath(name, pts, { surface: p.surface, half: p.half, late: true, lip, grade: run.map(r => (lip ? y1 : y0) + (lip ? 0 : y1 - y0) * r / run.at(-1)) });   // (level from a lip)
+    YARD_WAYS.push(way);
+  }
+  clearLines(lines);
+  for (const [, , a, b] of moved) for (const br of BRIDGES) if (Math.hypot(br.a[0] - a[0], br.a[1] - a[1]) < 3) { br.ya = height(...br.a, false); br.yb = height(...br.b, false); }
 }
 
 // ---- Wider treads, opener corners (Finn, 2026-12-22: "The trails are like, honestly, somehow kind of small. Like they're all sort of
@@ -4192,6 +4249,9 @@ export function openTrails(keep = [], still = []) {
   for (const pd of PUDDLES) {
     const by = shiftAt(pd.x, pd.z);
     if (by && Math.hypot(...by) <= SHIFT + 2) { pd.x += by[0]; pd.z += by[1]; }
+  }
+  if (MAP_ID === 'fourwinds') for (let i = PUDDLES.length; i--;) if (surfaceAt(PUDDLES[i].x, PUDDLES[i].z) === 'road') PUDDLES.splice(i, 1);   // a trail joined to a road late, over its puddle
+  for (const pd of PUDDLES) {
     const k = bucket(pd.x, pd.z);
     puddleBuckets.has(k) ? puddleBuckets.get(k).push(pd) : puddleBuckets.set(k, [pd]);
   }

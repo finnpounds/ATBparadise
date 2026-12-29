@@ -86,7 +86,7 @@ export const FILLS = {
       { k: "koi", n: "The Climbers' Flags", x: -295.3, z: -1127, a: 3.061, r: 10, hold: 1.5, c: 1, say: "Old race numbers and jerseys strung up a pole by the sunflowers, one for everybody who said they would never ride this road again." },
       { k: "bigchair", n: "Der Grosse Stuhl", x: -438.3, z: -1127.6, a: 0.2, r: 10, hold: 2.6, say: "A chair ten feet tall, looking at the view. Built by a carpenter who was told to make a bench and had a point to make." },
       { k: "fixit", n: "The Pump at Kehre Zwölf", x: -205.8, z: -957.8, a: 0.206, r: 10, fix: 1, say: "A steel post with a pump and every tool on a cable. The tourist board put it in after counting the people walking down." },
-      { k: "shelter", n: "The Postbus Stop", x: 582.1, z: -644, a: 1.375, r: 10, hold: 2.6, say: "A shingled shelter with a timetable. The yellow bus comes Tuesdays, or did. Somebody waters the geraniums." },
+      { k: "shelter", n: "The Postbus Stop", x: 576, z: -667, a: -2.38, r: 10, hold: 2.6, say: "A shingled shelter with a timetable. The yellow bus comes Tuesdays, or did. Somebody waters the geraniums." },
       { k: "skifence", n: "The Ski Fence", x: -351.9, z: -555, a: 3.054, r: 10, hold: 2.4, say: "A fence made of every pair of skis the Alm ever broke, tips up, in order of who did it." },
       { k: "bell", n: "The Big Bell", x: 505.2, z: -700.6, a: 1.455, r: 10, say: "A cowbell the size of a cow, hung in a frame. You are not supposed to ring it. The rope is worn smooth." },
       { k: "library", n: "The Birch Library", x: -798.6, z: 1183.3, a: 2.606, r: 10, hold: 1.5, say: "A book box in the birches, painted like a little house. It is all cookbooks and one repair manual for a tandem." },
