@@ -518,6 +518,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/airsound.js` | The wind round a wing you hang from (hang glider, paraglider, the second story's glide), all made from noise. `sound.air`. |
 | `src/skisound.js` | Edges, skids, soft snow, a rail, wind, landings and poles, all made from noise. |
 | `src/powder.js` | Deep snow to ski: the powder lines (`LINES` in skiruns.js), the pillows on them, and `snowWorld`, the world with that snow on it, which only skis are given. |
+| `src/groom.js` | The snow the ski runs are filled with so that they roll; there for skis only, under the parks |
 | `src/snowpark.js` | What is built of snow on the ski runs: the parks' jumps and rails, the side hits; there for skis only |
 | `src/glades.js` | Tree runs: where the woods beside the ski runs are thinned to ski through |
 | `src/pistes.js`, `src/skiruns.js` | The ski runs: skiruns.js is the list (written by `tools/skiruns.mjs`, never by hand), pistes.js measures them, marks them green, blue or black, and fells the trees on them (`cutRuns`). |
@@ -619,6 +620,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/make_rolls.py` | Makes those files from the downloads (`python3 tools/make_rolls.py FOLDER`; names after it make only those). |
 | `tools/make_drive.py` | Makes the chain (`sounds/chain_*.mp3`) and the freehub's single clicks (`sounds/hub_*.wav`) from the folder of generated sounds. |
 | `tools/soundstop.mjs` | Plays each sound that goes on (skid, brakes, tyres, hull, burner, party, records...) and then leaves it alone, offline in headless Chromium: says which are still heard 1.5 s later, and fails if any is. |
+| `tools/soundlevels.mjs` | How loud every sound in the game is beside every other, A-weighted, at one volume setting: riding, places, weather, one-shots, birds, tunes. About a minute and a half. Run it after adding a sound (docs/sound.md, "One loudness"). |
 | `tools/soundride.mjs` | Renders a scripted ride of about 3.5 minutes (`tools/soundride.js`: dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow, each songbird, paddling, then twelve places to stand and listen) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
 | `sounds/` | Tyre recordings from the web, all CC0 (`SOURCES.md`: whose, where, licence; add a line for any new one), and clicks cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs`, `build_ridgegap.mjs` and `build_bridges.mjs` (the made-up maps; the later ones copy the first's noise, shapes and path router), `cut_sounds.py`. |

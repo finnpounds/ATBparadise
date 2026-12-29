@@ -8,6 +8,9 @@
 import { newBoard } from './board.js';
 import { railUnder, railStep } from './railslide.js';
 
+const SPAN = 0.8;       // m each way: the wider look at how the ground curves. The curve was read over 3 cm alone: where two pieces of a road met at a slightly
+                        // different grade (every 10 ft on High Flange's roads, 6% at some) the wheels' load went to nothing or to four times for a frame.
+                        // What pulls the board along the ground still uses the sharp reading: the sums at the top need it to keep the speed right in a bowl.
 const G = 9.81, D = 0.03, NEAR = 0.04, IRON = 0.6, ROUND = [[2, 0], [-2, 0], [0, 2], [0, -2], [1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]];    // IRON: m round it that a hoverboard feels the ground over
 const ROLLS = new Set(['road']);                       // what small hard wheels roll on: tarmac and concrete (a park's concrete is 'road' to the land)
 
@@ -32,15 +35,17 @@ export function makeGround(world) {
       if (b === undefined) return P;
       const d = ground.lift > 0 ? 0.35 : D, near = Math.max(NEAR, d);       // hovering, it feels the lie of the land and not each edge in it
       const h0 = height(x, z), fx = (height(x + d, z) - height(x - d, z)) / (2 * d), fz = (height(x, z + d) - height(x, z - d)) / (2 * d), s2 = fx * fx + fz * fz;
-      const v = Math.hypot(b.vx, b.vz); let c = 0, ahead = 0, climb = fx * b.vx + fz * b.vz;
+      const v = Math.hypot(b.vx, b.vz); let c = 0, soft = 0, ahead = 0, climb = fx * b.vx + fz * b.vz;
       if (v > 0.3) {
-        const ux = b.vx / v, uz = b.vz / v, fwd = height(x + ux * d, z + uz * d), back = height(x - ux * d, z - uz * d);
-        c = (fwd - 2 * h0 + back) / (d * d) * v * v;
+        const ux = b.vx / v, uz = b.vz / v, fwd = height(x + ux * d, z + uz * d), back = height(x - ux * d, z - uz * d), w = Math.max(d, SPAN);
+        const sharp = (fwd - 2 * h0 + back) / (d * d), wide = (height(x + ux * w, z + uz * w) - 2 * h0 + height(x - ux * w, z - uz * w)) / (w * w);
+        c = sharp * v * v;
+        soft = (sharp * wide <= 0 ? 0 : Math.abs(wide) < Math.abs(sharp) ? wide : sharp) * v * v;      // for the wheels' load: a curve only as far as the ground under them and the ground a stride away agree on it
         climb = (h0 - back) / d * v;                                  // how fast you are being carried up, from the ground you have just been over: at a lip, the ramp's own slope
         ahead = (height(x + ux * near, z + uz * near) - h0) / near;
       }
       const press = Math.max(0, Math.min(4, 1 + c / G));
-      P.x = x; P.z = z; P.g = -fz; P.bank = -fx; P.pull = press / (1 + s2); P.load = press / Math.sqrt(1 + s2);
+      P.x = x; P.z = z; P.g = -fz; P.bank = -fx; P.pull = press / (1 + s2); P.load = Math.max(0, Math.min(4, 1 + soft / G)) / Math.sqrt(1 + s2);
       P.steep = Math.sqrt(s2); P.climb = climb; P.ahead = ahead; P.c = Math.max(-3 * G, Math.min(3 * G, c)); P.fx = fx; P.fz = fz; P.smooth = ground.lift > 0 || smooth(x, z);
       return P;
     },
