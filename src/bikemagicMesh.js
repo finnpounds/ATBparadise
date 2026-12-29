@@ -2,7 +2,7 @@
 // The hoverboard's line of light is here too. Three instanced meshes at most, each off while there is nothing of its kind to see.
 import * as THREE from 'three';
 import { createSteedFire } from './steedfire.js';
-const FLOWERS = 420, RINGS = 14, PLANKS = 260, APART = 0.55, STAY = 26;       // STAY: s a flower stands
+const FLOWERS = 420, RINGS = 14, PLANKS = 260, APART = 0.55, STAY = 17, TRAIL = 280;       // STAY: s a flower stands; TRAIL: how many stand at once (77 m of them), the oldest closing first. Both a third less since Finn, 2026-12-29: "should go away a little sooner"
 const PETALS = [0xf2a7c3, 0xf6d860, 0xffffff, 0xb79cf0, 0xf08a5d, 0x8fc7f2];
 
 const LINES = [0xff5d5d, 0xffb03a, 0xffe85a, 0x5fe39a, 0x5cc4ff];       // the line's colors, in the order they come
@@ -69,6 +69,7 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
           beds[nf] = { t: -Math.random() * 0.25, x, y: world.height(x, z), z, size: (0.75 + Math.random() * 0.7) * (thick ? 1.45 : 1), turn: Math.random() * 6.3, tip: (Math.random() - 0.5) * 0.5 };
           flowers.setColorAt(nf, col.setHex(PETALS[Math.floor(Math.random() * PETALS.length)])); flowers.instanceColor.needsUpdate = true;
           nf = (nf + 1) % FLOWERS; alive = STAY + 1;
+          if (!thick) { const old = beds[(nf - TRAIL - 1 + FLOWERS) % FLOWERS]; if (old.t < STAY) old.t = STAY; }      // it closes over a second, and its place isn't needed for 140 more
         }
       }
       flowers.visible = (alive -= dt) > 0;

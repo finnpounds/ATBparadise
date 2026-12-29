@@ -63,10 +63,10 @@ const WAY = { n: [0, 0], L: [-1, 0], R: [1, 0], F: [0, 1], B: [0, -1], RF: [0.71
 export const TRIES = [
   ['Spike', 'ken', 't B', 0], ['Around Japan', 'ken', 't n|t L|t B', 0.1], ['Around the World', 'ken', 't n|t L|t F|t B', 0.2], ['Earth turn', 'ken', 't B|t B', 0.2],
   ['Lighthouse', 'tama', 't F', 0.2], ['Airplane', 'tama', 't B', 0.25], ['Bird, in', 'ken', 't R|t B', 0.35], ['Around Europe', 'ken', 't n|t B|t L|t B|t F|t B', 0.35],
-  ['Kenflip spike', 'ken', 'f B', 0.4], ['Lunar', 'tama', 't n', 0.4], ['Fall in', 'tama', 't F|t n', 0.4], ['Whirlwind', 'ken', 't B|f B', 0.5], ['Lunar, in', 'tama', 't n|t n', 0.5],
+  ['Kenflip spike', 'ken', 'f B', 0.4], ['Lunar', 'tama', 't n', 0.4], ['Fall in', 'tama', 't F|t B', 0.4], ['Whirlwind', 'ken', 't B|f B', 0.5], ['Lunar, in', 'tama', 't n|t B', 0.5],
   ['Jumping stick', 'tama', 't B|f n', 0.6], ['Juggle spike', 'ken', 'tgg B', 0.6], ['Lunar flip', 'tama', 't n|f n', 0.7], ['Swap lighthouse', 'ken', 'tg F', 0.75], ['Around Bird', 'ken', 't n|t R|t L|t R|t F|t R', 0.8],
   ['Nightingale', 'ken', 't L|s n', 0.4], ['Stilt', 'tama', 't n|s n', 0.5], ['Inward kenflip spike', 'ken', 'If B', 0.6], ['Juggle bird', 'ken', 'tggs n', 0.7],
-  ['Double tap jumping stick', 'tama', 't B|ftt n', 0.8], ['Inward juggle spike', 'ken', 'tIgg B', 0.85], ['Juggle lunar', 'tama', 'tgg n', 0.85],
+  ['Double tap jumping stick', 'tama', 't B|fpp n', 0.8], ['Inward juggle spike', 'ken', 'tIgg B', 0.85], ['Juggle lunar', 'tama', 'tgg n', 0.85],
 ];
 const STEP = 1 / 60;
 // They pick something, miss it a few times and get it. player.step(dt) gives kendama.js's events and their own: { type: 'try', name, n },
@@ -95,7 +95,7 @@ export function createPlayer({ seed = 1, skill = 0.5, wait = false } = {}) {
     tell = { type: 'try', name, n: P.n };
     const miss = P.misses >= P.n ? Math.floor(steps.length * Math.pow(rand(), 0.6)) : -1;    // mostly on a later move
     for (let i = 0; i < steps.length; i++) {
-      const [keys, way] = steps[i], what = keys.replace('I', ''), [x, y] = WAY[way], inward = keys.includes('I'), press = { t: { toss: true, inward }, f: { flip: true, inward }, g: { alt: true, inward }, s: { stall: true } };
+      const [keys, way] = steps[i], what = keys.replace('I', ''), [x, y] = WAY[way], inward = keys.includes('I'), press = { t: { toss: true, inward }, f: { flip: true, inward }, g: { alt: true, inward }, s: { stall: true }, p: { press: true } };
       spoil = i === miss;
       yield { x, y, ...press[what[0]] }; yield { x, y };
       for (const b of what.slice(1)) { for (let j = 0; j < (b === 'f' ? 2 : 7); j++) yield { x, y }; yield { x, y, ...press[b] }; yield { x, y }; }

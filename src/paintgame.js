@@ -219,14 +219,14 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
   }
 
   // ---- Over the view: the cross, a hit mark, paint on your mask, the score, who got whom ----
-  const el = (style, parent = document.body) => { const e = document.createElement('div'); Object.assign(e.style, { position: 'fixed', pointerEvents: 'none', color: '#fff', font: '700 14px system-ui, sans-serif', textShadow: '0 0 4px #000', ...style }); parent.append(e); return e; };
+  const el = (style, parent = document.body) => { const e = document.createElement('div'); Object.assign(e.style, { position: 'fixed', pointerEvents: 'none', color: '#fff', font: '600 17px/1.3 var(--print)', textShadow: '0 1px 2px rgba(24, 15, 9, .95), 0 0 10px rgba(24, 15, 9, .75)', ...style }); parent.append(e); return e; };
   const hud = el({ inset: 0, display: 'none', zIndex: 4 });
   const mask = document.createElement('canvas'); Object.assign(mask.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); hud.append(mask);
   const cross = el({ position: 'absolute', left: '50%', top: '50%', width: '0', height: '0' }, hud), ticks = [0, 1, 2, 3].map(i => el({ position: 'absolute', background: '#fff', boxShadow: '0 0 2px #000', width: i % 2 ? '2px' : '8px', height: i % 2 ? '8px' : '2px' }, cross));
   const dot = el({ position: 'absolute', left: '-1.5px', top: '-1.5px', width: '3px', height: '3px', borderRadius: '2px', background: '#fff' }, cross), hitEl = el({ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%) rotate(45deg)', font: '400 46px system-ui', opacity: 0 }, hud);
   hitEl.textContent = '＋';
-  const who = el({ position: 'absolute', left: '50%', top: 'calc(50% + 24px)', transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontSize: '13px' }, hud), big = el({ position: 'absolute', left: '50%', top: '33%', transform: 'translate(-50%,-50%)', fontSize: '40px', fontWeight: 900, textAlign: 'center', whiteSpace: 'pre-line' }, hud);
-  const feed = el({ position: 'absolute', right: '16px', top: '16px', textAlign: 'right', lineHeight: '1.55', whiteSpace: 'pre-line' }, hud), table = el({ position: 'absolute', left: '16px', top: '16px', lineHeight: '1.5', background: 'rgba(30,30,32,.6)', borderRadius: '10px', padding: '8px 12px' }, hud);
+  const who = el({ position: 'absolute', left: '50%', top: 'calc(50% + 24px)', transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontSize: '13px' }, hud), big = el({ position: 'absolute', left: '50%', top: '33%', transform: 'translate(-50%,-50%)', font: '900 italic 46px/1.1 var(--decal)', textTransform: 'uppercase', textAlign: 'center', whiteSpace: 'pre-line' }, hud);
+  const feed = el({ position: 'absolute', right: '16px', top: '16px', textAlign: 'right', lineHeight: '1.55', whiteSpace: 'pre-line' }, hud), table = el({ position: 'absolute', left: '16px', top: '16px', lineHeight: '1.35' }, hud);
   const low = el({ position: 'absolute', left: '50%', bottom: '14px', transform: 'translateX(-50%)', textAlign: 'center', whiteSpace: 'nowrap' }, hud), ammo = el({ position: 'static' }, low), track = el({ position: 'static', width: '190px', height: '7px', margin: '6px auto', borderRadius: '4px', background: 'rgba(30,30,32,.7)', overflow: 'hidden' }, low), legs = el({ position: 'static', height: '100%', background: '#4ade80' }, track), fxEl = el({ position: 'static', minHeight: '18px' }, low);
   const put = (e, text) => { if (e.textContent !== text) e.textContent = text; };
   let paint = [];                                      // the paint on your mask: [x, y, size, colour, age, drip]
@@ -440,7 +440,7 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     note: (m, F) => { const r = rec()[recKey(m, F.c)]; return r?.played ? ` · won ${r.won} of ${r.played}, best ${r.best} tags` : ''; },
     // Leaving takes a second press, so an Esc meant for the mouse doesn't throw the match away.
     quit() { if (!G || G.done || G.t - G.quitAt < 2.5) return true; G.quitAt = G.t; toast('Press ◯ or Esc again to leave the match.', 2.5); return false; },
-    help: (pad, touch) => touch && !pad ? 'Drag to look · stick to run · Fire · Hop · Duck (running: slide) · Gun to change · Load' : pad ? 'R2 fire · ✕ hop · L2 or R3 duck, running: slide · △ change gun · □ reload' : 'Click to lock the mouse · click fire · Space hop · Shift duck, running: slide · F change gun · R reload · Q scope',
+    help: (pad, touch) => touch && !pad ? 'Drag to look · stick to run · Fire · Hop · Duck (running: slide) · Gun to change · Load' : pad ? 'R2 fires · ✕ hops · L2 or R3 ducks, running it slides · □ reloads · △ changes gun · ◯ leaves' : 'Click fires · Space hops · Shift ducks, running it slides · R reloads · F changes gun · Q scopes · Esc leaves',
     marks: full => FIELDS.map(F => ({ x: sign(F).x, z: sign(F).z, color: '#db2777', icon: '🎨', kind: 'games', label: full && `${F.name}: paintball against the riders${best(F) ? ` (best ${best(F)} tags)` : ''}` })),
     spots: () => FIELDS.map(spotOf),
   };

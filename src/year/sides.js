@@ -2,10 +2,10 @@
 // the story is in (kit.js yours()), and are there again in the next one, as far on as you left them. Each is one plain thing to do, and what you did is seen to have worked.
 import { sprout } from './sprout.js';
 import { keepers } from './keepers.js';
-import { hold } from '../thingtrees.js';
+import { hold, isOpen } from '../thingtrees.js';
 import * as THREE from 'three';
 import { solid, B, C } from '../second/solid.js';
-import { paper, table } from '../owners/things.js';
+import { paper } from '../owners/things.js';
 import { snowman, snowHat } from '../water/things.js';
 import { buildBike } from '../bikeMesh.js';
 import { normalise } from '../catalogue.js';
@@ -18,8 +18,8 @@ import { quest } from '../pay.js';
 import { load, noted } from '../second/save.js';
 import { people, PEOPLE } from './kit.js';
 import { has } from './tools.js';
-import { SIDES, wordsOf, NINE, hung, THREE_OF, sends } from './sidelist.js';
-import { sketch } from './sketch.js';
+import { SIDES, wordsOf, NINE, hung, THREE_OF, sends, spoken } from './sidelist.js';
+import { pinned, heldUp } from './sketch.js';
 import { shelf } from './shelf.js';
 import { teaching } from './learn.js';
 import { finn } from './finn.js';
@@ -27,9 +27,14 @@ import { lamp, cans, fish, cocoa, sledding } from './snowjobs.js';
 import { posters, lost, cones, pig, maypole, express, rolls } from './fairjobs.js';
 import * as JULY from './lowjobs.js';
 import * as SEPT from './septjobs.js';
+import { hobday, rae, al, bertil, osamu } from './makerjobs.js';
+import { MAKERS5 } from './hands.js';
 import { HARVESTERS } from './septfolk.js';
+import { bones } from './bones.js';
 import { LOCALS } from './locals.js';
-import { SIDE, TREE } from './words.js';
+import { SIDE, TREE, DAY, GROW } from './words.js';
+import { mapped, growsOf } from './growing.js';
+import { reach, up } from './pace.js';
 
 const PI = Math.PI, WOOD = 0x8a6640, PALE = 0xb98a52, IRON = 0x3a3f44, PAY = quest(4);
 const bikeFor = () => normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
@@ -69,11 +74,10 @@ export function besides(D) {
   const RUN = {
     // ---- Wren's drawings, each pinned to a post where she stood. In any order you find them, they are told in hers. ----
     *sketches(q, W) {
-      const s = all[q.id], put = i => { const [x, z, a] = q.spots[i], sx = x + Math.sin(a) * 1.1 + Math.cos(a) * 0.9, sz = z + Math.cos(a) * 1.1 - Math.sin(a) * 0.9, g = new THREE.Group(), p = paper(0.3, 0.24, { px: 200, basic: false }); p.draw([], k => { k.strokeStyle = '#3a3f4a'; k.lineWidth = 3; k.beginPath(); k.moveTo(16, 96); k.lineTo(70, 50); k.lineTo(110, 88); k.lineTo(150, 62); k.lineTo(186, 98); k.moveTo(16, 116); k.lineTo(186, 116); k.stroke(); }); p.material.side = THREE.DoubleSide; p.position.set(0, 1.34, -0.052); p.rotation.y = PI; g.add(post(1.5), p); return stand(g, sx, sz, a); };
+      const s = all[q.id], put = i => pinned(D, q.spots[i]);
       const show = function* (i, n) {
-        const el = sketch({ renderer: S.renderer, scene: D.scene, height }, q.spots[i], W[MAP_ID][n - 1]), m0 = D.me(), wrap = document.createElement('div'); Object.assign(wrap.style, { position: 'fixed', left: '50%', top: '46%', transform: 'translate(-50%,-44%) rotate(-1.4deg)', opacity: 0, transition: 'opacity .3s, transform .3s', zIndex: 61, pointerEvents: 'none', boxShadow: '0 12px 40px #0008' });
-        Object.assign(el.style, { display: 'block', height: 'min(56vh, 62vw)' }); wrap.append(el); document.body.append(wrap); S.later(() => wrap.remove()); sound.page(); yield; wrap.style.opacity = 1; wrap.style.transform = 'translate(-50%,-50%) rotate(-1.4deg)';
-        let off = false; const un = D.offer(() => D.me(), W.keep, () => { off = true; }, 9); for (let t = 0; !off && t < 14 && Math.hypot(D.me().x - m0.x, D.me().z - m0.z) < 5;) t += yield; un(); sound.page(); wrap.style.opacity = 0; yield* S.wait(0.35); wrap.remove(); if (n === 1 && q.id === 'sketches') S.say(W.first, 3);
+        const m0 = D.me(), away = heldUp(D, q.spots[i], W[MAP_ID][n - 1]);
+        let off = false; const un = D.offer(() => D.me(), W.keep, () => { off = true; }, 9); for (let t = 0; !off && t < 14 && Math.hypot(D.me().x - m0.x, D.me().z - m0.z) < 5;) t += yield; un(); yield* away(); if (n === 1 && q.id === 'sketches') S.say(W.first, 3);
       };
       yield* round(q, n => n ? `${W.name} · ${W.count(n)}` : W.name, W.take, 3.4, put, show); yield* S.line(W.done[0]); yield* finish(q, W);
     },
@@ -95,8 +99,7 @@ export function besides(D) {
 
     // ---- Three signs the wind has turned. A push goes a sixth of the way round. ----
     *signs(q, W) {
-      const [x, z, f] = q.at, s = all[q.id], G = s.got ??= [], T = stand(table(), x, z, f), side = (d, up = 0) => [x + Math.cos(f) * d, z - Math.sin(f) * d]; for (const d of [-0.98, 0.98]) stand(solid([[B(0.42, 0.42, 0.42), WOOD, 0, 0.21, 0], [B(0.44, 0.04, 0.44), PALE, 0, 0.42, 0]]), ...side(d), f); void T;
-      const lamp = new THREE.PointLight(0xffc27a, 6, 9, 1.1); if (c.part === 'dusk') stand(lamp, x, z, 0, 2.6);
+      const [x, z, f] = q.at, s = all[q.id], G = s.got ??= [], side = d => [x + Math.cos(f) * d, z - Math.sin(f) * d];      // (the table itself: bones.js)
       const dot = who('Dot', [...side(0.98), f - PI / 2], { sit: 1, seat: 0.44, feet: [0, 0.42] }); dot.high = 0.72;
       const made = q.spots.map(([u, v, tu, tv], i) => {
         const g = post(2.3), arm = new THREE.Group(), words = [0, 1].map(k => { const p = paper(0.94, 0.2, { px: 420, bg: '#f3ead0', ink: '#2f4a3c', font: 'Georgia,serif', basic: false }); p.draw([[W.places[i], 34, 66, 56, { weight: 700 }]]); p.position.set(0.62, 0, k ? -0.024 : 0.024); p.rotation.y = k ? PI : 0; return p; });
@@ -222,7 +225,7 @@ export function besides(D) {
   RUN.sketches2 = RUN.sketches3 = RUN.sketches4 = RUN.sketches; RUN.road = RUN.record;
   // ---- Wrenchberg's other five (snowjobs.js). ----
   const more = q => ({ s: all[q.id], aim: (_, ...a) => aim(q, ...a), finish, meet, chat, far, stand, keep, who, linger, spot, tween, chime, tally, murmur: kit.murmur, people: PEOPLE, iced: c.part === 'slope', done: c.done, open: id => !!list.find(o => o.id === id)?.open(c) });
-  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans, ...JULY, ...SEPT })) RUN[id] = (q, W) => f(D, q, W, more(q));
+  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans, ...JULY, ...SEPT, hobday, rae, al, bertil, osamu })) RUN[id] = (q, W) => f(D, q, W, more(q));
 
   // Whoever has begun to teach you since you were last told, said once.
   const news = function* () { const known = state.teachers ??= teaching(noted); for (;;) { if (window.school?.shows?.()) for (const n of teaching(noted)) if (!known.includes(n)) { known.push(n); yield* S.wait(6); yield* hush(); S.say(TREE.opened(n), 4.5); keep(); yield* S.wait(5); } yield* S.wait(2); } };
@@ -230,8 +233,17 @@ export function besides(D) {
   const strung = function* () { const seen = new Set(hung(MAP_ID, state, noted)); for (;;) { const l = hung(MAP_ID, state, noted), id = l.find(k => !seen.has(k)); if (id) { seen.add(id); const n = l.length; yield* S.wait(0.6); yield* hush(); S.say(SIDE.strung(SIDE[id]?.thing ?? SIDE.lent[id], n, n < THREE_OF && sends(MAP_ID) ? THREE_OF : NINE[MAP_ID].length), 5); keep(); yield* S.wait(2); } yield* S.wait(0.5); } };
   const going = new Set();
   S.par((function* () {
-    while (!S.quiet) yield; if (MAP_ID === 'tutorial') shelf(D, all); S.par(news()); S.par(sprout(D, { hush, keep, part: c.part })); S.par(keepers(D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween, bike: bikeFor })); if (NINE[MAP_ID]) S.par(strung());
+    while (!S.quiet) yield; if (MAP_ID === 'tutorial') { shelf(D, all); bones(D, { at: list.find(q => q.id === 'signs').at, signs: () => all.signs, folk: kit.folk, murmur: kit.murmur, stand, keep, part: c.part }); if (c.part === 'dusk' && !state.dominoes) now.bones = { title: SIDE.bones.name, note: SIDE.bones.note, at: (([x, z]) => ({ x, z }))(list.find(q => q.id === 'signs').at) }; window.yearEvening = c.part === 'dusk'; } S.par(news()); if (spoken('sprout', c)) S.par(sprout(D, { hush, keep })); S.par(keepers(D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween, bike: bikeFor })); reach(state, c.part); S.par(mapped(D, { c, hush, keep })); S.par(lending()); if (NINE[MAP_ID]) S.par(strung());
     for (;;) { for (const q of list) if (!going.has(q.id) && (all[q.id]?.done ? q.open(c) && wordsOf(q) !== 'sketches' : q.open(c))) { going.add(q.id); all[q.id] ??= {}; S.par(RUN[q.id](q, SIDE[wordsOf(q)])); } yield* S.wait(1); }
   })());
-  D.sideJobs = () => Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at }));
+  // Trees come up as the story goes on (pace.js), all that do at once said once; and a new step that opens more in the ones you have.
+  function* lending() {
+    for (;;) {
+      yield* S.wait(3); const T = state.things, more = up(state), on = isOpen(state, 'bike') && T.step > (T.told ?? 0); if (!more.length && !on) continue;
+      if (isOpen(state, 'bike')) T.told = T.step; keep(); yield* hush(); sound.page(); if (more.length) { S.say(GROW.up(more.map(t => t.name)), 5); yield* S.wait(5.5); } if (on) { S.say(GROW.more, 5); yield* S.wait(5); }
+    }
+  }
+  // What you have done on this island, for the missions' Done tab (jobs.js).
+  window.yearDone = () => { const W = q => SIDE[wordsOf(q)]; return [...hung(MAP_ID, state, noted).map(id => ({ id: `done:${id}`, group: SIDE.tree, title: SIDE[id]?.name ?? DAY[id]?.title, note: '' })), ...list.filter(q => all[q.id]?.done && !NINE[MAP_ID]?.includes(q.id)).map(q => ({ id: `done:${q.id}`, group: SIDE.group, title: W(q).name, note: '' }))]; };
+  D.sideJobs = () => [...Object.entries(now).filter(([id]) => MAP_ID !== 'tutorial' || spoken(id, c)).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : MAKERS5.includes(id) ? SIDE.makers : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at, grow: growsOf(id) })), ...D.grown?.() ?? []];
 }

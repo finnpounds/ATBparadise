@@ -245,13 +245,13 @@ const orders = list => list.length < 2 ? [list] : list.flatMap((x, i) => orders(
 // The race planned: { stops: [{ name, x, z }], got: [indices], t, length, air, field: [{ r, pts, marks, wkg, time }] }, or null if the paths
 // join no three places to the co-op. places: [{ name, x, z }] to pick from (meetups.js); ways(places) is riders.js's.
 export const ROUND = 2400, CHECK = 14;
-// What can be a checkpoint: sheds you've found, fires and campsites, summits, the games, the sprints' gates.
+// What can be a checkpoint: sheds you've found, fires and campsites, summits, the games, where the sprints start.
 const GAME = { disc: 'the first tee', golf: 'the mini golf', range: 'the range', kendama: 'the kendama bench' };
 export const places = state => [
   ...world.WORKSHOPS.filter((w, i) => !w.kind && state.known.includes(i)), ...WOODS, ...HUBS.filter(h => h.kind === 'camp' || h.kind === 'porch'),
   ...world.SUMMITS.map(s => ({ name: `the ${US.feet(s.asl)} summit`, x: s.x, z: s.z })),
   ...Object.keys(GAME).filter(v => VENUES[v]).map(v => ({ name: GAME[v], x: VENUES[v].spots[0][0], z: VENUES[v].spots[0][1] })),
-  ...world.SEGMENTS.map(s => ({ name: `the ${s.name} gate`, x: s.pts[0], z: s.pts[1] }))];
+  ...world.SEGMENTS.map(s => ({ name: `the start of the ${s.name.replace(/^The /, '')}`, x: s.pts[0], z: s.pts[1] }))];
 export function planField(racers, ways, places, roll = Math.random, won = 0) {
   const coop = world.WORKSHOPS[0], pool = places.filter(p => { const d = Math.hypot(p.x - coop.x, p.z - coop.z); return d > 150 && d < 700; }), at = [coop];
   while (at.length < 12 && pool.length) { const p = pool.splice(Math.floor(roll() * pool.length), 1)[0]; if (at.every(q => Math.hypot(q.x - p.x, q.z - p.z) > 150)) at.push(p); }
