@@ -18,7 +18,7 @@ export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', found: ['There w
 export const RULES = { turn: 'Turn to the back', head: 'HOW THE WATER WORKS', now: ['Today', ''], half: ['Half a year', 'ago'], year: ['A year', 'ago'], ride: 'Ride in', left: ['if you left', 'something'], home: ['Home the', 'same way,'], dries: ['before it', 'dries up'], further: 'Further back', two: ['There are two of you in there.', 'Never catch your own eye.'], cross: 'Things can cross.', twice: 'Twice in is a whole year. Twice home.', out: 'People can be got out.' };
 // The passenger across from you on the first train, who knits, and is only a passenger (Finn, 2026-12-27: "a little too on the nose. And the fact that he's on every train ride is a little weird"). You say
 // here, once and outright, what the book does.
-export const CHRIS = { leak: ['Chris: You’re soaked.', 'I was reading. Then I was in the book.', 'Chris: In it?', 'I was Wren. I was riding down a hill.', 'Chris: I’ll stick to knitting.', 'Chris: Have an orange.'], orange: 'Take the orange' };
+export const CHRIS = { leak: ['Chris: You’re soaked.', 'I was reading. Then I was in the book.', 'Chris: In it?', 'I was Wren. Somebody called Joan was missing.', 'Chris: I’ll stick to knitting.', 'Chris: Have an orange.'], orange: 'Take the orange' };
 export const STOP = [`Conductor: ${TOWN}. Last stop.`, 'Conductor: Mind the gap.'];
 // Hal, on the platform. The list is all there is to the job, so far as anybody has said.
 export const HAL = {
@@ -108,7 +108,7 @@ export const LEAVE = { goal: 'Take the train to ' + MAPS.wheelhouse.name, take: 
 
 // ---- What you think has happened, said to Hal before each train: who it was, what it means, what to do about it (Finn, 2026-12-27: "conversations that just confirm through the story like what is kind of going on"). ----
 export const ASK = {
-  think: ['In Wren’s book, the last fix-it person goes missing.', 'Hal: Like Wren did.', 'I saw somebody ride out of a puddle. I think Wren rode into one.', 'Hal: She did always come back wet.'],
+  think: ['In Wren’s book, Joan has the job, and she goes missing.', 'Hal: Like Wren did.', 'I saw somebody ride out of a puddle. I think Wren rode into one.', 'Hal: She did always come back wet.'],
   give: ['Hal: Take a timetable. My number’s on it.', 'Hal: If you see any sign of her, ring me.'],
   card: ['TIMETABLE', TOWN.toUpperCase(), 'Hal, 4-1-0'],
 };
@@ -291,7 +291,7 @@ export const TWO = ['Emil, from May', 'Emil, from November'];       // over each
 export const PLAIN = {
   book: {
     'Gail: You found the shed.': 'Gail: It’s Gail, on the radio. You found the shed.',
-    'Gail: She went out in January. Didn’t come in.': ['Gail: She had the job before you. She’s missing.'],
+    'Gail: She went out in January. Didn’t come in.': 'Gail: Joan had this job before you, Wren. She’s missing.',
     'I asked for these?': 'Eight potholes in the road.', 'Gail: Clerical.': 'Gail: Fill them in. That’s the job.',
     'Somebody in a yellow jacket.': 'Somebody just rode out of that puddle.', 'Gail: You’ve got the yellow jacket.': 'Gail: They do that.', 'I know.': null,
     'I have to fill that.': 'I have to fill that pothole.', 'Emil: Gravel floats.': 'Emil: Not this one.', 'Who’s that?': 'Who’s that in it?', 'Emil: My wife. Last fall.': 'Emil: My wife. Last fall.', 'Gail: That’s Emil. Do three.': 'Gail: Leave him that one. Do three.',
