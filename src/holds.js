@@ -117,6 +117,8 @@ export const SADDLES = {
   homestead: { ...LEATHER, deep: 1.15, on: k => { crease(k, k.deepen, 0.84); vine(k); k.badge(BRASS); } },
   chestnut: { ...LEATHER, rivets: 'big', nose: 0.96, deep: 1.1, on: k => { k.strip(k.M(k.deepen), line(0, 0, -0.1, 0.12, 18), 0.0008); crease(k, k.deepen, 0.76); k.badge(COPPER); } },
   persimmon: { ...LEATHER, cut: 0.01, on: k => { for (const s of [-1, 1]) for (let i = 0; i < 26; i++) k.strip(k.M(CREAM), line(s * 0.74, s * 0.74, -0.098 + i * 0.0083, -0.0932 + i * 0.0083, 1), 0.0009); k.badge(BRASS); } },
+  // Many Hands (handparts.js): blue thread, and four brass pins down each side.
+  hands: { ...LEATHER, deep: 1.12, cut: 0.008, on: k => { crease(k, 0x1f3767, 0.76, 0.81); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.tack(k.M(BRASS), s * 0.6, -0.084 + i * 0.021, 0.0026, 0.4); k.badge(BRASS); } },
   galosh: { shape: 'cambium', on: k => { for (let i = -4; i <= 4; i++) k.strip(k.M(k.dark), line(i * 0.17, i * 0.17, -0.112, 0.118, 18), 0.0007); } },
   // Nonna sews hers in diamonds, more of them the slower you mean to go.
   piuma: { ...PAD, thin: true, kick: 0.22, on: k => quilt(k, k.dark, -0.115, -0.045) },

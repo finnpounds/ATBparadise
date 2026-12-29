@@ -390,6 +390,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/makerparts.js` | The parts that only the made-up makers make: Mostly Air's, Kitewright's, Swann & Spooner's, Kitewright's colors, and the new kinds (hub gears, coasters, droppers, sprung posts and stems, fenders, cages, pumps, friction shifters, trailers). Data only. |
 | `src/setparts.js`, `src/setlooks.js` | The six groupsets of our own (Rowlock, Lace, Rainshadow, Kamoshika, Landslide, Towpath): the parts, boxes and colors; how each is drawn. docs/makers.md. |
 | `src/yearparts.js`, `src/yearlooks.js` | The same companies' groupsets from other years: the parts and boxes; how each is drawn. docs/makers.md. |
+| `src/handparts.js`, `src/handslooks.js` | Many Hands, the groupset earned from the makers' quests: the parts; how each is drawn. docs/makers.md. |
 | `src/smallparts.js`, `src/smalllooks.js` | Three small makers (enamel, titanium, brass): the parts and colors; how each is drawn. docs/makers.md. |
 | `src/moreparts.js`, `src/morelooks.js` | Six more groupsets, 1958 to 2021: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/cages.js` | The outline of each made-up rear derailleur's cage. docs/bike-looks.md. |

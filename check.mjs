@@ -3463,6 +3463,21 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.postFor(178) === 60 && leans[0] > leans[1] && leans[1] > leans[2] && JSON.stringify(layout(p)) === JSON.stringify(layout(p, 1)), 'rider height does not set the seatpost and lean as it should');
 }
 
+// Many Hands (Finn, 2026-12-29: "like a special one, a special group set"): earned from the makers' quests and nowhere else, all of it, and it goes together on a bike with either brake.
+{
+  const { HAND_PARTS } = await import('./src/handparts.js'), E = await import('./src/economy.js'), wrong = [], mine = Object.entries(HAND_PARTS).flatMap(([slot, l]) => l.map(p => [slot, p.id])), ids = new Set(mine.map(q => q[1]));
+  for (const [slot, id] of mine) { const p = PARTS[slot].find(q => q.id === id); if (!p?.bling || !p.late) wrong.push(`${id} could be sold or hidden`); }
+  const st = r => ({ odo: r * 4000 + 1, bought: [], caps: 9999, owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])) }), had = (l, at) => { for (const o of l ?? []) if (ids.has(o.id)) wrong.push(`${at} has ${o.id}`); };
+  for (let r = 0; r < 8; r++) for (const w of WORKSHOPS.keys()) { had(E.shelf(w, st(r)), WORKSHOPS[w].name); had(E.bins(w, st(r)), WORKSHOPS[w].name); }
+  had(STASHES, 'a stash');
+  const set = { ...Object.values(PRESETS)[0], ...Object.fromEntries(mine.filter(([, id]) => !/disc/.test(id))) }, on = normalise({ ...set });
+  for (const [slot, id] of mine) if (!/disc/.test(id) && on[slot] !== id) wrong.push(`${id} doesn't stay on a bike with the rest`);
+  const flat = PARTS.frame.find(q => q.mounts === 'disc' && !q.custom && !q.base && PARTS.brakes.some(b => b.id === 'manyhands-disc' && !why('brakes', b, normalise({ ...set, frame: q.id, hubs: 'manyhands-hub-disc' }))));
+  if (!flat) wrong.push('the disc brake goes on no frame');
+  expect(!wrong.length, `Many Hands: ${[...new Set(wrong)].join('; ')}`);
+  console.log(`\nMany Hands: ${mine.length} parts from ${new Set(Object.values(HAND_PARTS).flat().map(p => p.by)).size} makers, sold and hidden nowhere.`);
+}
+
 // Iced out (Finn, 2026-12-19: "rare challenge items ... straight diamonds and gold"): the frame, the grill, the Rolex and the
 // diamond socks, each hidden once on every map, on open dry ground, far from each other, last of all the stashes; never on a
 // rack, a shelf, another rider or an ordinary stash; the frame takes a full build like any other; the challenge counts them.

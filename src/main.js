@@ -5187,7 +5187,7 @@ function helpMenu(r) {
     if (extra === 'beer') thanks += ' And have a beer on me.';
     if (extra === 'part') {                              // something from their saddlebag they've been meaning to get rid of
       const slots = ['grips', 'pedals', 'saddle', 'tyres', 'chain', 'brakeHousing', 'ringBolts', 'crankCaps'], slot = slots[Math.floor(Math.random() * slots.length)];
-      const list = PARTS[slot].filter(q => q.id !== 'none'), part = list[Math.floor(Math.random() * list.length)], c = Math.round((0.5 + Math.random() * 0.3) * 100) / 100;
+      const list = PARTS[slot].filter(q => q.id !== 'none' && !q.bling), part = list[Math.floor(Math.random() * list.length)], c = Math.round((0.5 + Math.random() * 0.3) * 100) / 100;
       take(slot, part.id, c);
       carryHome(state, slot, part.id);
       withSet(slot, part.id, c);
