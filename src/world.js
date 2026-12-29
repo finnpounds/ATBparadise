@@ -174,7 +174,8 @@ export function untread(under, own) {
     if (!bare(x, z)) continue;
     const alone = nearestPath(x, z, p => !own.has(p))[0] > r + 5;   // no other way anywhere near
     for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) {
-      if (Math.hypot(cx - x, cz - z) > r || !inside(cx, cz) || UNTROD.has(cell(cx, cz)) || !kinds.includes(grid[cell(cx, cz)]) || !bare(cx, cz)) continue;
+      const had = UNTROD.get(cell(cx, cz)); if (had) { had[0] = Math.min(had[0], y); continue; }   // (the lowest the deck is near there: some climb steeply)
+      if (Math.hypot(cx - x, cz - z) > r || !inside(cx, cz) || !kinds.includes(grid[cell(cx, cz)]) || !bare(cx, cz)) continue;
       if (!alone) { const [d, p] = nearestPath(cx, cz, p => !own.has(p)); if (p && d < p.half + 0.4) continue; }
       const g = grid[cell(cx, cz)]; UNTROD.set(cell(cx, cz), [y, g ? NAMES[g] : 'dirt']); grid[cell(cx, cz)] = 0;
     }
