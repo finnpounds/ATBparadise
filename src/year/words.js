@@ -42,11 +42,13 @@ export const NOTE = ['Make it go', 'where I point it.', '', 'Pim'];
 export const PIM = { tight: 'Too tight.', keys: ['Three keys. One of them fits.'], wrong: ['Too small.', 'Too big.'], done: ['Pim: Does it go where I point it?', 'Point it.'], back: ['Pim: It DOES.', 'Pim: I’ve only got a marble.', 'That’ll do.'], read: ['Pim: What’s next?'] };
 // What can't be fixed yet says what it needs and who has it in tools.js; this is what goes after that.
 export const LOCKED = { bridge: { when: 'Till then, nobody gets across the harbor.', look: 'look at the drawbridge' } };
-export const BRIDGE = { told: ['Walt: It’s been stuck since August.', 'Walt: Wren rode over it, and it’s never moved since.', 'Does nobody fix anything here?', 'Walt: I fixed my rod on Monday.'], walk: ['So I need a welder.', `Walt: There’s one on ${MAPS.wheelhouse.name}.`, 'How do I get there?', 'Walt: By train, once somebody fixes the signal.'], orange: ['Walt: Oh, lovely.'] };
+export const BRIDGE = { told: ['Walt: It’s been stuck since August.', 'Walt: Wren rode over it, and it’s never moved since.', 'Does nobody fix anything here?', 'Walt: I fixed my rod on Monday.'], walk: ['So I need a welder.', `Walt: There’s one on ${MAPS.wheelhouse.name}.`, 'How do I get there?', 'Walt: By train, once somebody fixes the signal.'], orange: ['Walt: Oh, lovely.'],
+  rain: ['Walt: Rain. That’s the square under water, then.', 'Does it always do that?', 'Walt: Since Wren left. Nobody’s cleared the drain.', 'Walt: Dot’s gone down in her boots. She could use a hand.'] };
 // What is in your pockets, and what is still to do, for the bag and the mission book. What can be eaten has a name for the save (state.eaten).
 export const POCKETS = [['📖', 'Standing Water', 'So far: a puddle shows half a year ago. The next chapter is for the next train'], ['📋', 'The list', `Lamps, done. A bike, done. The harbor drawbridge, not yet: it wants a welder, and there’s one on ${MAPS.wheelhouse.name}`], ['🔵', 'A marble', 'From Pim. Paid in full'], ['🍊', 'Half an orange', 'Walt had the other half', 'orange']];
 // The street under water (street.js), on the way home from the drawbridge.
-export const STREET = { over: 'Dot: Over here, dear!', dot: ['It’s October. That’s April in there.', 'Dot: It’s been April all week. I had tulips.', 'Dot: You get them where something’s broken. There’s always been the odd one.', 'Dot: They’d last a day or two, till somebody fixed it.', 'Dot: That drain’s been blocked since Wren left.'], pull: ['Pull out the leaves', 'And some more', 'And the last of it'],
+export const STREET = { drain: { look: 'look at the drain', says: ['Blocked solid.', 'It’s not on the list.'] }, name: 'Give Dot a hand in the square', first: 'That wasn’t there before.', more: 'They’re getting bigger.',
+  over: 'Dot: Over here, dear!', dot: ['Walt sent me. Why is it still light in there?', 'Dot: It’s April in there. The evenings are longer. I had tulips.', 'Dot: You get them where something’s broken. There’s always been the odd one.', 'Dot: They’d last a day or two, till somebody fixed it.'], pull: ['Pull out the leaves', 'And some more', 'And the last of it'],
   gone: ['Dot: Oh, good. I can get to the shops.', 'Dot: It’s a shame about the tulips.'] };
 export const HOME = { bridge: 'See about the drawbridge', loose: 'The drawbridge isn’t going anywhere. That’s what’s wrong with it.', goal: 'Bed, whenever you like', bed: 'go to bed' };
 // The card that goes with the first evening's bed (kit.js `tonight`): what there is to do besides, and where that is kept.
@@ -60,7 +62,7 @@ export const MORNING = {
   hal: ['Hal: I could see your lamps from my bed. I’ve had to put up a curtain.'],
   bag: ['Hal: Your bag’s still packed.', 'I’m only here till the list’s done.'],
   tools: ['Hal: Here. These came with the job.'],
-  list: ['Hal: Now turn your list over.'], after: ['This pothole says “not yet”.', 'Hal: Wren said that every time I asked.', 'Hal: Fix the signal and you can take a train to that welder.', 'Hal: But do the lift first. Dee’s stuck on it.'],
+  list: ['Hal: Now turn your list over.'], after: ['This pothole says “not yet”.', 'Hal: Wren said that every time I asked.', 'Hal: Fix the signal and you can take a train to that welder.', 'Hal: But do the lift first. It finally stopped this morning, with Dee on it.'],
 };
 export const PIM2 = ['Pim: Race you to the corner!', 'Pim: Which corner?'];
 export const DEE = {
