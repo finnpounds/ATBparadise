@@ -76,7 +76,7 @@ The board itself is in [longboard](longboard.md).
   youtube.com/watch?v=IBlSIqnep7w, 128 to 152 s; looked at for form, nothing kept). The front foot points ahead; the pushing foot lands beside it; the front knee bends and the chest goes
   down over it; the foot stays on the road and goes back at the road's own speed; the leg ends long behind with the foot up about hip high; it swings through under a body stood up again.
   The arms go against the legs.
-- That needs time, so a push is 0.9 s (`PUSH` in board.js; it was 0.62) and gives 2.18 m/s (it was 1.5). Held down, it gains speed as before, 18 mph at most. **One tap alone now gives
+- That needs time, so a push is 0.9 s (`PUSH` in board.js; it was 0.62) and gives 2.18 m/s (it was 1.5; 3.0 since 2026-12-29, controls.md "Harder pushes"). Held down, it gained speed as before, 18 mph at most (28 now). **One tap alone now gives
   about 45% more**, and the shove comes about a tenth of a second after the press. Both are Claude's choice and unfelt.
 
 ## Arms that swing

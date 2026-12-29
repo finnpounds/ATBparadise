@@ -50,7 +50,7 @@ export function began(was, is) {
   return null;
 }
 
-const LOUD = 0.8;                 // at the usual settings a tune comes to about -43 dBFS: under the radio on a crate (-41), over the tyres (-55). Not heard by ear.
+const LOUD = 0.6;                 // at the usual settings a tune comes to about -45 dBFS: under the radio on a crate (-41), over the tyres (-55). Not heard by ear.
 const LATE = 3;                   // seconds: one that took longer than this to fetch has missed its moment (a long one has no moment to miss, or not so soon)
 export function createMusic() {
   let settings = {}, clear = () => true, on = null, ended = -Infinity, asking = false, was = null, since = 0;

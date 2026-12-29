@@ -166,6 +166,8 @@ export function* onTheNetwork(x, z) {
 export const cutOff = r => !!BIGGEST && !BIGGEST.has(key(r.p, r.k));
 // The way to each venue: worked out at load for the games, and the first time anyone heads for a hub (hangouts.js).
 // All of it at once, or a bit at a time for somebody who has the time (finding: yield* it).
+// How far it is there from (x, z), m along the trails; Infinity if none go.
+export function wayLong(id, { x, z }) { const next = NEXT[id], to = VENUES[id]?.from; let [n] = nearestNode(x, z), long = 0; while (n !== to) { const m = next?.get(n); if (m == null) return Infinity; const a = xz(n), b = xz(m); long += Math.hypot(a[0] - b[0], a[1] - b[1]); n = m; } return long; }
 function routeTo(id) { const g = finding(id); for (;;) { const n = g.next(); if (n.done) return n.value; } }
 function* finding(id) {
   {
@@ -253,7 +255,7 @@ export const raceSpeed = (wkg, grade, surface) => {
   wkg *= RACE_LEGS * heavyLegs(Math.max(0, G * grade) + roll, AS_IT_CAME.climb);              // as strong as your legs got (physics.js), and digging in as they do, so a race is as close as it was
   let lo = 0, hi = 30;
   for (let i = 0; i < 30; i++) { const v = (lo + hi) / 2; if (v * (a + k * v * v) < wkg) lo = v; else hi = v; }   // power = force × speed
-  return Math.min(grade < 0.05 ? lo * LIVELIER : lo, grade < -0.02 ? 12.5 : 11.7);
+  return Math.min(grade < 0.05 ? lo * LIVELIER : lo, grade < -0.02 ? 12.8 : 12.3);   // the flat cap goes with the standard rider's own pace there (28 mph)
 };
 const SPEEDS = { road: 1.15, gravel: 1.05, dirt: 1, rock: 0.85 };
 const BREAK_EVERY = [240, 540];   // seconds of riding between one rider breaking down and the next (only one at a time)
@@ -778,6 +780,11 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
   }
   // At one of the games at once, for somebody late for it whom nobody can see (comealong.js).
   function toGame(r, id) { const [x, z] = VENUES[id].spots[0], on = onto(x, z); if (on) Object.assign(r, { p: on.p, k: on.k, dir: on.dir, t: on.t, v: 0, broken: null }); place(r, 0); r.goal = id; arrive(r); r.at.roll = false; [r.x, r.z] = r.at.bike; r.y = height(r.x, r.z); r.at.off = 1; r.at.walk = [r.x + Math.cos(r.heading) * 0.5, r.z - Math.sin(r.heading) * 0.5]; }
+  // Riding on another part of the island, m or more from at, with nobody by to see it: whoever is on a horse in the paint match (comealong.js) isn't on the trail as well.
+  function elsewhere(r, at, you, m = 450) {
+    const ends = PATHS.flatMap(p => [0, p.pts.length - 2].map(k => [p.pts[k], p.pts[k + 1]])).filter(([x, z]) => Math.hypot(x - at.x, z - at.z) > m && Math.hypot(x - you.x, z - you.z) > 260), on = ends.length && onto(...ends[Math.floor(rand() * ends.length)]);
+    r.goal = null; r.outing = 240; if (on) { r.at = null; Object.assign(r, { p: on.p, k: on.k, dir: on.dir, t: on.t, v: 0 }); place(r, 0); }
+  }
   function leave(r, next) { if (!r.at) return; r.at.leaving = true; r.at.next = next ? { id: next.id, at: [next.x, next.z] } : null; }
   // A big night (bigsky.js): riders near you pull over, get off and stand looking up, three at most and never two together, till it is over (on: false)
   // or you have gone on well past them. face: the way the best of it is. Ask every second or so.
@@ -791,7 +798,7 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
     r.at = { venue: 'hang', gaze: true, spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: parking(r, ...off(1.7), r.heading, { keep: [off(2.8)] }), roll: true, heading: r.heading, facing: face, face, stand: off(2.8), joined: false, snap: true, off: 0 };
     r.gazed = r.metres;
   }
-  return { riders, step, mend, join, hang, gaze, settle, leave, toGame, headFor, race, go: r => { if (r.race) r.race.going = true; },
+  return { riders, step, mend, join, hang, gaze, settle, leave, toGame, elsewhere, headFor, race, go: r => { if (r.race) r.race.going = true; },
     stopRace: r => { r.race = null; snap(r, [r.x, r.z]); place(r, 0); }, onHub: f => { onHub.push(f); }, about: f => { about = f; },
     // At a hub, not leaving: one you can walk or ride up to and hang out with.
     chilling: (x, z, d) => riders.find(r => r.at?.hub && !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d),

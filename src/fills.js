@@ -5,7 +5,7 @@
 // so nothing that was there moved. The west got a second helping (Finn, 2026-12-22: "Put more in it"). No rendering: sightMesh.js draws the sights.
 // A stop is a sight you can use: `gives` something to eat or drink (snacks.js; one each restock, free), `fix` a pump and tools on
 // cables: any breakdown put right and the chain lubed, free.
-import { addFills, SIGHTS } from './world.js';
+import { addFills, calmJumps, SIGHTS } from './world.js';
 import { SNACKS, COFFEES, BEERS, addTo, addBeer } from './snacks.js';
 import { restock, LUBE_LASTS } from './economy.js';
 import { mended } from './breakdowns.js';
@@ -223,7 +223,7 @@ export const FILLS = {
     ],
   },
 };
-export const layFills = () => addFills(FILLS[MAP_ID] ?? {});
+export const layFills = () => { addFills(FILLS[MAP_ID] ?? {}); calmJumps(); };   // and then the jumps down every trail are given room
 
 const REACH = 5.5;
 export const stopAt = (x, z, r = REACH) => SIGHTS.find(s => (s.gives || s.fix) && Math.hypot(s.x - x, s.z - z) < r) ?? null;

@@ -12,6 +12,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/horsejobs.js`, `src/horsepost.js` | The horse missions and the horse finder three of them earn. horsejobs.js is the rules, no rendering: where the lost horse and the letterboxes are, what is done; horsepost.js draws the letterbox. main.js lists them and marks the horses on the maps. |
 | `tools/liftspots.mjs` | Searches the finished map for level spots beside a trail for each lift's stations, within 130 m of where they are (`MAP=fourwinds node tools/liftspots.mjs`, a few minutes; `LIFT='Kasumi' REACH=80` for one), and prints the `LIFT_MOVES` lines for world.js. |
 | `tools/squeeze.mjs` | Draws a made-up map's 2 km plan in to a smaller square: a smooth, one-way map from the plan to the ground (`at`) and back (`plan`), by a few knots on each axis. Paradise Valley and Ridge and Gap use it. |
+| `src/relaid.js` | Which stretches of The Big Ring's trails go along on another trail's tread, and how a line is moved over (`relay`, `follow`); docs/descents.md. No rendering. |
+| `tools/descents.mjs` | Rides every trail that drops and prints how often the bike left the ground, and where. |
 | `src/trailshape.js`, `src/trailkeep.js`, `src/trailstill.js` | Opening the trails (`openTrails` in world.js): how a line's sharp bends are eased onto wider arcs and its ground graded; what holds a line where it is (`trailKeep`); where neither line nor width changes (`trailStill`). No rendering. |
 | `tools/bermride.mjs`, `tools/slam.mjs` | Rides every berm and a sample of plain corners on a map with the stick slammed over, as a player does, and says how many are got round (`MAP=fourwinds node tools/bermride.mjs`, about a minute; name an older physics file in `src/` to compare). check.mjs uses slam.mjs too. |
 | `tools/flowline.mjs` | Rides whole lines of linked banks from end to end as four kinds of rider at three speeds (`MAP=homespoke node tools/flowline.mjs "Halfpipe"`; `-t` prints the ride, `-j` its jerks). |
@@ -40,6 +42,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/strength.js` | The Rider strength settings: the dials (`DIALS`), what they come to (`strengthOf`), and what they do to the bike you ride, measured (`measure`). No rendering. |
 | `src/riding.js`, `src/ridehands.js` | Riding, one frame of it, the same in Explore and in every story (docs/riding.md, "One riding"): the step, its sounds and knocks, the camera; and what the keys, the controller and the glass ask of the bike. No rendering. |
 | `src/feel.js`, `src/feelcard.js` | The feel card: the dials for corners, berms and the speed camera, what they come to and the line that says them (no rendering); and the card itself, worked with the d-pad while riding. |
+| `src/kenfeel.js` | The same card for the kendama (feelcard.js draws both): its dials, how far each goes, and the line that says how they are set. No rendering. |
 | `src/tyrespring.js` | The bike as drawn, bouncing on its tyres: each wheel a spring that rolls over what is under it (`stepTyres`, called by riding.js after `stepBike`). Leaves `b.bob`, `b.nod`, `b.perch` for bikeMesh.js and the camera. Looks only, no rendering. |
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
 | `src/framebuild.js` | Frame building at the framebuilder: the widest tyre it takes (`TIRES`, eight sizes), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
@@ -516,6 +519,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/airsound.js` | The wind round a wing you hang from (hang glider, paraglider, the second story's glide), all made from noise. `sound.air`. |
 | `src/skisound.js` | Edges, skids, soft snow, a rail, wind, landings and poles, all made from noise. |
 | `src/powder.js` | Deep snow to ski: the powder lines (`LINES` in skiruns.js), the pillows on them, and `snowWorld`, the world with that snow on it, which only skis are given. |
+| `src/groom.js` | The snow the ski runs are filled with so that they roll; there for skis only, under the parks |
 | `src/snowpark.js` | What is built of snow on the ski runs: the parks' jumps and rails, the side hits; there for skis only |
 | `src/glades.js` | Tree runs: where the woods beside the ski runs are thinned to ski through |
 | `src/pistes.js`, `src/skiruns.js` | The ski runs: skiruns.js is the list (written by `tools/skiruns.mjs`, never by hand), pistes.js measures them, marks them green, blue or black, and fells the trees on them (`cutRuns`). |
@@ -617,6 +621,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/make_rolls.py` | Makes those files from the downloads (`python3 tools/make_rolls.py FOLDER`; names after it make only those). |
 | `tools/make_drive.py` | Makes the chain (`sounds/chain_*.mp3`) and the freehub's single clicks (`sounds/hub_*.wav`) from the folder of generated sounds. |
 | `tools/soundstop.mjs` | Plays each sound that goes on (skid, brakes, tyres, hull, burner, party, records...) and then leaves it alone, offline in headless Chromium: says which are still heard 1.5 s later, and fails if any is. |
+| `tools/soundlevels.mjs` | How loud every sound in the game is beside every other, A-weighted, at one volume setting: riding, places, weather, one-shots, birds, tunes. About a minute and a half. Run it after adding a sound (docs/sound.md, "One loudness"). |
 | `tools/soundride.mjs` | Renders a scripted ride of about 3.5 minutes (`tools/soundride.js`: dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow, each songbird, paddling, then twelve places to stand and listen) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
 | `sounds/` | Tyre recordings from the web, all CC0 (`SOURCES.md`: whose, where, licence; add a line for any new one), and clicks cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs`, `build_ridgegap.mjs` and `build_bridges.mjs` (the made-up maps; the later ones copy the first's noise, shapes and path router), `cut_sounds.py`. |
