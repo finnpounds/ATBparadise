@@ -13,7 +13,7 @@ export function checkSky() {
   if (J.hasPad) {
     const B = J.buntyAt(), H = J.hatSpots();
     dry(B, 'Bunty'); ok(B && Math.hypot(B.x - world.HELIPAD.x, B.z - world.HELIPAD.z) < 30, 'Bunty should be by the pad');
-    for (const k of ['post', 'scarecrow', 'sheep']) dry(H?.[k], `the hat's ${k}`);
+    for (const k of ['post', 'scarecrow', 'sheep']) dry(H?.[k], `the hat's ${k}`, k === 'sheep' ? 0.4 : 0.5);
     const c = chaseSheep(); ok(c.ok, `the sheep in the hat can not be got to (${c.t} s, ${c.far} m off)`);
     ok(J.jobsHere().length === J.JOBS.length, `only ${J.jobsHere().map(j => j.id).join(', ')} of the helicopter's jobs are here`);
     for (const j of J.jobsHere()) { const r = flyJob(j); times.push(`${j.id} ${r.t} s`); ok(r.ok && r.t < 420, `the helicopter's job "${j.id}" could not be done (${r.t} s)`); }
