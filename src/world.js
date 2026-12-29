@@ -4750,6 +4750,7 @@ if (MAP_ID === 'bridges') (() => {
     if (faced(to)) { Object.assign(p, to); break; }
   }
   const meadow = (x, z) => ((x + 606) / 58) ** 2 + ((z + 16) / 27) ** 2 < 1 || ((x + 634) / 29) ** 2 + ((z - 8) / 14) ** 2 < 1;   // by the Wild Branch, where Seven Owners' apple tree stands
-  dropTrees(meadow); for (let x = -666; x < -546; x += CELL / 2) for (let z = -44; z < 24; z += CELL / 2) if (meadow(x, z)) keepClear[cell(x, z)] = 1;
+  dropTrees(meadow); for (let x = -666; x < -546; x += CELL / 2) for (let z = -44; z < 24; z += CELL / 2) if (meadow(x, z)) keepClear[cell(x, z)] = 3;
+  for (let i = BUSHES.length; i--;) if (meadow(BUSHES[i][0], BUSHES[i][1])) BUSHES.splice(i, 1);
   for (const b of BUILDINGS) if (b.x === 551 && b.z === -201.2) b.z += 1.4;   // a hut, a step back from Lantern Lane
 })();
