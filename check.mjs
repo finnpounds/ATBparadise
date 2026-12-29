@@ -8042,7 +8042,7 @@ if (world.TOWERS.length) {
   {
     const S = { odo: 50 }, was = { ...T.story }; T.story.told = false; T.story.shut = true;
     expect(!T.openTrees(S).length && !T.uses(S, 'bike', 'bloom') && !T.news(S).length, 'Story mode has a tree nobody opened');
-    expect(T.openTree(S, 'bike', 'bloom') && !T.openTree(S, 'bike', 'bloom') && T.uses(S, 'bike', 'bloom') && T.lit(S, 'bike', 'ride') && T.litCount(S, T.treeOf('bike')) === 2 && !T.news(S).length && T.openTrees(S).length === 1, `opening the bike's tree: ${JSON.stringify(S)}`);
+    expect(T.openTree(S, 'bike', 'bloom') && !T.openTree(S, 'bike', 'bloom') && T.uses(S, 'bike', 'bloom') && T.lit(S, 'bike', 'ride') && T.litCount(S, T.treeOf('bike')) === 3 && !T.news(S).length && T.openTrees(S).length === 1, `opening the bike's tree: ${JSON.stringify(S)}`);
     T.openTree(S, 'bike', 'skim'); T.hold('skips'); expect(!T.uses(S, 'bike', 'skim') && T.uses(S, 'bike', 'bloom'), 'holding what skips distance holds the wrong things');
     let put = 0; T.onHold(() => put++); T.hold(true); expect(!T.uses(S, 'bike', 'bloom') && put === 1, 'a scene does not hold everything'); T.hold(false); expect(T.uses(S, 'bike', 'skim'), 'let go of, it stays off');
     T.flick(S, 'bike', 'bloom'); expect(!T.uses(S, 'bike', 'bloom'), 'switched off, it is on'); T.flick(S, 'bike', 'bloom'); expect(T.uses(S, 'bike', 'bloom'), 'switched on again, it is off');
@@ -8061,6 +8061,36 @@ if (world.TOWERS.length) {
     expect(keys(S) === KIT && things(S).find(t => t.key === 'discs').name === '1 disc', `given everything in Story mode you carry: ${keys(S)}`);
     const T2 = fresh(); T2.things = { open: ['disc'] }; expect(Y.yours(T2, 'discs').join() === 'aviar', 'taught to throw, you have no disc');
     Y.rule.given = was;
+  }
+  // Story mode's four steps (year/pace.js): every ability opens at one of them and none before what is under it, every tree comes up, nobody teaches one before its step, a game from before keeps what it had, and at the last step
+  // nothing waits. And on the hill (orchard.js) the stick gets to every tree.
+  {
+    const { STEPS, opensAt, stepOf, reach, up, firstMoves, shutMoves } = await import('./src/year/pace.js'), { KEEPERS } = await import('./src/year/sidelist.js'), { YEAR } = await import('./src/year/story.js'), was = { ...T.story }; firstMoves();
+    const all = T.TREES.flatMap(t => t.skills.filter(q => q.gives).map(q => `${t.id}.${q.id}`)), said = STEPS.flatMap(p => p.opens), miss = [...all.filter(k => !said.includes(k)), ...said.filter((k, i) => !all.includes(k) || said.indexOf(k) !== i)];
+    expect(!miss.length && T.TREES.every(t => STEPS.some(p => p.trees.includes(t.id))), `Story mode's steps: missing, or there twice: ${miss}`);
+    const under = (t, id) => t.skills.find(q => q.id === id).needs.flatMap(n => [n, ...under(t, n)]); for (const t of T.TREES) for (const q of t.skills) if (q.gives) for (const n of under(t, q.id)) expect(opensAt(`${t.id}.${n}`) <= opensAt(`${t.id}.${q.id}`), `Story mode: ${t.id}.${q.id} opens before ${n}, which it needs`);
+    const ON = { wheelhouse: ['wren', 'slope', 'thaw'], highflange: ['fair'], bridges: ['low'], tutorial: ['dusk', 'day', 'hole', 'april', 'carry', 'before', 'homeward'] }; let taught = 0;      // which parts are played on which island
+    for (const [map, list] of Object.entries(KEEPERS)) for (const k of list) { const at = YEAR.filter(p => ON[map].includes(p.id) && ['rest', 'after'].some(step => k.open({ map, part: p.id, step, done: () => true, noted: () => true, lit: () => true, tree: () => true }))).map(p => p.id); taught += !!at.length; expect(at.length && at.every(p => stepOf(p) >= opensAt(`${k.tree}.${k.skill}`)), `Story mode: ${k.id} teaches ${k.tree}.${k.skill} in ${at.join(', ') || 'no part at all'}, before its step`); }
+    Object.assign(T.story, { told: false, shut: true, pick: false, ahead: null }); const full = { odo: 9e5, records: { air: 2, speed: 90, wheelie: 100, manual: 60 }, trickList: { backflip: 1 }, trickLine: 9 }, old = { ...full, things: { said: [], open: ['bike'], up: 3000 } }, now = { ...full, things: { said: [], open: ['bike'], up: 3000, paced: 1 } }, has = id => T.uses(now, 'bike', id);
+    reach(old, 'day'); expect(T.uses(old, 'bike', 'hop2') && T.uses(old, 'bike', 'bloom'), 'Story mode: an older game loses an ability it had');
+    reach(now, 'day'); expect(has('start') && has('climber') && !has('sprint') && !has('hop2') && !up(now).length, 'Story mode: October has more than October'); reach(now, 'asked'); expect(has('sprint') && !has('hop2') && up(now).length === 7, 'Story mode: New Year opens the wrong things');
+    reach(now, 'may'); expect(has('hop2') && !has('bloom') && up(now).length === 2 && T.openTrees(now).length === T.TREES.length, 'Story mode: not every tree is up at High Flange'); reach(now, 'day'); expect(has('hop2'), 'Story mode: a scene watched again takes something away');
+    reach(now, 'sept'); expect(has('bloom') && T.TREES.every(t => t.skills.every(q => !T.aheadOf(now, t, q))), 'Story mode: something still waits on The Big Ring');
+    for (const S of [now, { things: { step: 0, open: ['bike', 'you', 'disc'] } }]) { const P = T.placesOf(S), ids = ['apple', ...T.openTrees(S).map(t => t.id)], got = new Set(['apple']); for (const id of got) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = T.beside(P, ids, id, x, y); if (n) got.add(n); } expect(got.size === ids.length, `the hill: no way with the stick to ${ids.filter(i => !got.has(i))}`); }
+    // A new game rides, shifts, stands and hops, and the first moves come early: a manual, a barspin and a tailwhip do nothing till the bike's tree gives them, and the bumpers are gears. A game under way keeps them, Dot's lesson has its manual, and switched off is off.
+    {
+      const shut = S => Object.entries(shutMoves(S)).filter(([, no]) => no).map(([id]) => id).join(), fresh = { odo: 0, records: {} }, going = { odo: 500, records: {} };
+      reach(fresh, 'out'); reach(going, 'out'); fresh.odo = 2000; reach(fresh, 'dusk'); expect(shut(fresh) === 'man,bar,tail,spin,over' && shut(going) === '', `the first moves: a new game lacks ${shut(fresh)}, one under way ${shut(going)}`);
+      expect(shut({ ...fresh, skills: { on: { id: 'manual' } } }) === 'bar,tail,spin,over' && shut({ ...fresh, skills: { on: { id: 'r180' } } }) === 'man,bar,tail,over' && shut({ ...fresh, skills: { on: { id: 'backflip' } } }) === 'man,bar,tail,spin', 'a lesson teaches a move that can’t be done');
+      fresh.records = { air: 0.65, wheelie: 7 }; T.openTree(fresh, 'bike', 'start'); expect(shut(fresh) === 'tail,spin,over' && T.news(fresh).map(n => n.skill?.id).join() === 'man,bar', 'the first moves come up without a word'); fresh.trickList = { barspin: 1 }; expect(shut(fresh) === 'spin,over' && T.news(fresh).map(n => n.skill?.id).join() === 'tail', 'no tailwhip after a barspin');
+      fresh.records.air = 0.85; expect(shut(fresh) === 'over', 'no spins after a bigger jump'); fresh.trickList['180'] = 1; expect(shut(fresh) === '', 'no flips after a 180');
+      T.flick(fresh, 'bike', 'bar'); expect(shut(fresh) === 'bar', 'a barspin switched off is not off');
+      const go = no => { const w = flat('dirt'), b = createBike(0, 0, 0, w), c = createBike(0, 0, 0, w); let up = 0, air = 0; b.vz = 5; c.vz = 8; b.shut = c.shut = no; for (let t = 0; t < 1.5; t += DT) { stepBike(b, { pedal: 0, steer: 0, lean: 0, hop: t < DT ? 1 : 0, hopHeld: 1, shift: Math.abs(t - 0.1) < DT / 2 ? 1 : 0 }, DT, w); stepBike(c, { pedal: 0, steer: 0, lean: 1 }, DT, w); up = Math.max(up, c.wheelie); air += b.grounded ? 0 : DT; } return { spun: /Barspin/.test(b.trick), up, air }; };
+      const all5 = { man: true, bar: true, tail: true, spin: true, over: true }, air = (no, input) => { const w = flat('dirt'), b = createBike(0, 0, 0, w); let most = 0, turned = 0; b.vz = 7; b.shut = no; b.y = 6; b.grounded = false; b.vy = 4; b.hopped = true; b.aloft = 0.3; for (let t = 0; t < 1; t += DT) { stepBike(b, { pedal: 0, steer: 0, lean: 0, hopHeld: 1, ...input }, DT, w); most = Math.max(most, Math.abs(b.flipOver || 0)); turned = Math.max(turned, Math.abs(b.heading)); } return [most, turned]; };
+      const f = [null, all5].map(no => [air(no, { lean: 1 })[0], air(no, { steer: 1 })[1]]); expect(f[0][0] > 3 && f[0][1] > 3 && f[1][0] === 0 && f[1][1] < 1.6, `flips and spins, had and not: ${JSON.stringify(f)}`);
+      const has = go(null), not = go(all5); expect(has.spun && has.up > 0.3 && has.air > 0.6 && !not.spun && not.up === 0 && not.air === has.air, `the first moves, ridden: ${JSON.stringify([has, not])}`);
+    }
+    firstMoves(false); Object.assign(T.story, was); console.log(`Story mode's small trees: ${STEPS.map(p => p.opens.length).join(', ')} abilities open at its four steps, ${all.length} in all, and ${taught} are taught by somebody or somewhere`);
   }
   // The bike's abilities (bikemagic.js), ridden on flat ground with a lake 40 m ahead: the same as ever with none of them, the second hop higher, the
   // light level for its three seconds, and the lake crossed fast and not slow.
@@ -8082,16 +8112,16 @@ if (world.TOWERS.length) {
   // The super sprint and the stronger legs, through riding's own hands: one press of Square is what it always was, two quick ones are the sprint; and with every
   // step of the legs switched off the bike rides exactly as it does in a save with no tree, to the last digit.
   {
-    const { createBikeMagic, legsOf, SPRINT } = await import('./src/bikemagic.js'), { strengthOf, withLegs } = await import('./src/strength.js'), { createRideHands } = await import('./src/ridehands.js'), was = performance.now;
+    const { createBikeMagic, legsOf, LEGS, SPRINT } = await import('./src/bikemagic.js'), { strengthOf, withLegs } = await import('./src/strength.js'), { createRideHands } = await import('./src/ridehands.js'), was = performance.now;
     let clock = 5000; Object.defineProperty(performance, 'now', { value: () => clock, configurable: true, writable: true });
-    const LEG = ['climber', 'engine', 'tireless'], old = { things: { up: 2000 }, odo: 9000 }, none = { things: { up: 0 }, odo: 9000 }, off = { things: { up: 2000, off: LEG.map(id => `bike.${id}`) }, odo: 9000 };
+    const LEG = Object.keys(LEGS), old = { things: { up: 2000 }, odo: 9000 }, none = { things: { up: 0 }, odo: 0 }, off = { things: { up: 2000, off: LEG.map(id => `bike.${id}`) }, odo: 9000 };
     expect(!legsOf(id => T.uses(off, 'bike', id)) && !legsOf(id => T.uses(none, 'bike', id)) && legsOf(id => T.uses(old, 'bike', id)).climb > 1.3, 'the legs do not follow their switches');
     const go = (S, taps, slope, secs, keys = {}) => {
       const w = { ...flat('dirt'), height: (x, z) => z * slope }, b = createBike(0, 0, 0, w), M = createBikeMagic(b, w), H = createRideHands(() => ({})), can = id => T.uses(S, 'bike', id); b.vz = 4; let top = 0, began = 0, first = null;
       for (let t = 0; t < secs; t += DT, clock += DT * 1000) {
         const sq = taps.some((p, k) => t >= p && t < p + (k === 1 && keys.hold || 0.08)), i = H.ride(b, DT, { held: (...c) => c.includes('KeyW') && !keys.coast || sq && c.includes('ShiftLeft') ? 1 : 0 });
         if (sq && first === null) first = i.stand;
-        M.before(i, DT, { sprint: can('sprint') }); began += M.began ? 1 : 0; const legs = legsOf(can); b.strength = strengthOf({}); if (legs) b.strength = withLegs(b.strength, legs); stepBike(b, i, DT, w); M.after(); top = Math.max(top, Math.hypot(b.vx, b.vz));
+        M.before(i, DT, { sprint: can('sprint') }); began += M.began ? 1 : 0; const legs = legsOf(can, Math.hypot(b.vx, b.vz)); b.strength = strengthOf({}); if (legs) b.strength = withLegs(b.strength, legs); stepBike(b, i, DT, w); M.after(); top = Math.max(top, Math.hypot(b.vx, b.vz));
       }
       return { z: b.z, y: b.y, top, began, first, r: b.reserve };
     };
@@ -9900,6 +9930,16 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     }
     const lost = none.filter(id => id.endsWith('!'));
     expect(!lost.length, `on the island, but nowhere to be taught: ${lost.join(' ')}`);
+    // Where there is still something to grow, on Story mode's map (year/growing.js): each of its lines is on dry land at a place you can stand, says what is to be done, and is gone once it is.
+    {
+      const M = await import('./src/year/growing.js'), T = await import('./src/thingtrees.js'), me = save(), lines = (st, why = () => '') => M.growing(st, { from: [TREE.x, TREE.z], why }), L = lines(me), wrong = [];
+      for (const [id, at] of Object.entries(M.WHERE)) for (const k in at) if (!T.treeOf(id)?.skills.some(q => q.id === k)) wrong.push(`${id} has no ${k}`);
+      for (const m of L) { if (world.surfaceAt(m.at.x, m.at.z) === 'water' || world.blocked(m.at.x, m.at.z, 0, height(m.at.x, m.at.z), 0.3)) wrong.push(`${m.id} is in the water or a wall`); if (/undefined|null|NaN/.test(m.title + m.note) || !M.mark(m)) wrong.push(`${m.id} reads "${m.title}, ${m.note}"`); if (m.lesson && !M.lessonOf(m)) wrong.push(`${m.id} teaches nothing`); }
+      if (lines(me, () => 'no').some(m => m.lesson)) wrong.push('a lesson the story has not opened is on the map');
+      const tidy = M.tidy([...L, { id: 'mo', grow: 'disc' }]); if (tidy.some(m => m.id === 'grow:tree-disc') || !tidy.at(-1).mark) wrong.push('a quest for the disc does not stand in for its line');
+      const done = { ...save(), skills: s.skills }; if (lines(done).some(m => m.lesson)) wrong.push('a branch all learned still has a line');
+      expect(!wrong.length, `where your trees grow: ${wrong.join('; ')}`); console.log(`\nWhere your trees grow: ${L.length} places with everything open (${L.map(m => m.grow).join(' ')})`);
+    }
     console.log(`\nSkill tree: ${Math.round(Math.hypot(TREE.x - G.x, TREE.z - G.z))} m from the door, ${64 - none.filter(id => !id.endsWith('!')).length} of 64 taught here, ${shown} of them shown on a bike${none.length ? ` (not here: ${none.join(' ')})` : ''}`);
   }
 }
@@ -10290,6 +10330,12 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     const SAID = await import('./src/year/words.js'), book = { book: 'holes', nights: 'night', soup: 'soup', real: 'real', twice: 'twice', flat: 'flat' }, LOWER = await import('./src/year/lowwords.js'), FALL = await import('./src/year/fallwords.js');
     for (const p in SAID.PLAIN) { const src = readFileSync(`src/water/${book[p]}.js`, 'utf8') + (p === 'book' ? readFileSync('src/year/book.js', 'utf8') : ''); for (const l in SAID.PLAIN[p]) if (!src.includes(l.replace(/^Gail: /, ''))) bad.push(`PLAIN.${p}: nobody says "${l}"`); }
     for (const [name, scene] of Object.entries({ ...SAID, ...LOWER, ...FALL })) if (!['BOOK', 'BOOK7', 'DRAWINGS', 'JULY_SIDE', 'BOOK2', 'BOOK3', 'PLAIN', 'LETTER', 'CHRIS', 'POCKETS'].includes(name) && !Array.isArray(scene)) for (const k in scene) if (Array.isArray(scene[k]) && k !== 'count' && k !== 'note' && k !== 'unpack' && k !== 'more' && scene[k].length > 4) bad.push(`${name}.${k} goes on for ${scene[k].length} lines`);
+    // Your first bike (docs/first-bike.md): each part is from the island Dana says, and whatever you pick, every part goes with the rest and there is nothing the parts screen would warn you of.
+    { const { DANA, LEARN } = await import('./src/year/bikewords.js'), { bikeOf, PICKS, PLAIN } = await import('./src/year/bikepicks.js'), C = await import('./src/catalogue.js'), { makerOf } = await import('./src/makers.js'), { MAPS } = await import('./src/maps.js'), r = C.resolve(PLAIN);
+      ['frame', 'tyres', 'saddle'].forEach((k, i) => { const isle = MAPS[makerOf(r[k])?.isle]?.name; if (!isle || !DANA.parts[i].includes(isle)) bad.push(`Dana has the ${k} from somewhere else than ${isle}`); });
+      for (const bars of PICKS.bars) for (const rings of PICKS.rings) for (const lever of PICKS.lever) { const n = bikeOf({ bars, rings, lever }), q = C.resolve(n), g = C.gearing(q), name = `your first bike, ${bars}, ${rings}, ${lever}`, wrong = Object.keys(C.PARTS).filter(k => k in n && C.PARTS[k].some(p => p.id === n[k] && C.why(k, p, n))), notes = g.notes.filter(w => !w.startsWith('Friction shifting'));
+        if (n.bars !== bars || wrong.length || notes.length || q.tyres.size !== r.tyres.size || g.rings.length !== (rings === '1x' ? 1 : 3) || (g.notes.length > 0) !== (lever === 'friction') || g.rings[0] / g.cogs[0] > 1) bad.push(`${name}: ${wrong.join()} ${notes.join('; ')}`);
+        if (!DANA.bars[bars] || !LEARN.feel[bars] || !DANA.rings[rings] || !DANA.lever[lever]) bad.push(`Dana says nothing of ${name}`); } }
     // The tool roll: every tool but the first says who hands it over and where, every job that turns you away names a tool there is, and being given it opens that job.
     const T = await import('./src/year/tools.js'), { MAPS } = await import('./src/maps.js'), { RIDER } = await import('./src/saves.js'), st = {};
     for (const t of T.TOOLS.slice(1)) if (!t.a || !t.by || !t.does || !MAPS[t.map]?.name) bad.push(`nobody says where the ${t.id} comes from`);

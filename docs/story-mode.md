@@ -9,7 +9,7 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - `out`: the carriage in the rain. The letter, the book, and somebody knitting across from you.
 - `book`: chapter one of Standing Water, cut down and made to teach riding: pedal and steer, brake, an easier gear, a hop, then all the way down. Its places are Standing Water's own (`WATER_PLACES`), so a change there changes this.
 - `in`: the last stop, and the one person who isn't surprised.
-- `dusk`: Little Ringham. `platform` (Hal and the list), `lamps` (they come on as you pass), `table` (dominoes under the fifth), `stand` (a kid's bike with its bars crooked), `yours` (the drawbridge; it starts to rain), `wet` (back to the square, and the puddles growing), `street` (under water), `after` (free, for good).
+- `dusk`: Little Ringham. `platform` (Hal and the list), `bike` (Dana gives you yours: [first-bike.md](first-bike.md)), `lamps` (they come on as you pass), `table` (dominoes under the fifth), `stand` (a kid's bike with its bars crooked), `yours` (the drawbridge; it starts to rain), `wet` (back to the square, and the puddles growing), `street` (under water), `after` (free, for good).
 
 **What must not be broken**
 - Explore, the Stories menu and games under way are as they were. The save is the told stories' kind, under the id `year`; ids of parts and steps are in people's saves, so add and never rename.
@@ -135,7 +135,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - The words are Claude's.
 
 **A very small tree** (Finn, 2026-12-28, 12:27 am ET: "and have skill tree well introduced in the story"; 12:49 am: "when will skill trees in story be playable"; not yet played by Finn)
-- `sprout.js`, in any free stretch once the big tree is yours, so games already under way get it as well. Something is caught in your back wheel; you stop on grass and look; a sapling comes up beside it; the bike's page opens with Flowers lit; you ride on and they come up behind you. The first person you pass says your bike's leaking flowers, and Wren's did that.
+- `sprout.js`, in any free stretch once the big tree is yours, so games already under way get it as well. Something is caught in your back wheel; you stop on grass and look; a sapling comes up beside it; the bike's page opens with A good start lit; you set off again, quicker than you did. The first person you pass says you're quick off the mark, and Wren was. (Flowers till 2026-12-29, when Finn wanted those "way later": skill-tree.md, "Four steps".)
 - The others grow at places of their own, each with somebody who looks after it (docs/skill-tree.md, "Places and people", since 2026-12-28).
 - Scenes hold them (`hold`, in `D.free` and `D.aside`), and so do Pim's race and Dee's time. Rod and skis have no tree yet.
 - The words are Claude's. Not felt on a controller, nor heard.

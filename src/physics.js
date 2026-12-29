@@ -415,7 +415,8 @@ export function stepBike(b, input, dt, world) {
   // is wound on but nothing happens; the shift comes with the next turn of the cranks, as on a real bike.
   // (On a controller the front shifts are on the d-pad, under the thumb that pedals with the stick.)
   // Off the ground there is no gear to change: the bumpers turn the bike instead, the right one a barspin, the left one a tailwhip, where there is the air for it.
-  if (F.play && input.shift && !b.grounded && (b.hopped || b.aloft > 0.25) && !b.looped) {
+  // One not learned yet (b.shut) leaves the bumper what it is on the ground, a gear.
+  if (F.play && input.shift && !b.shut?.[input.shift > 0 ? 'bar' : 'tail'] && !b.grounded && (b.hopped || b.aloft > 0.25) && !b.looped) {
     const kind = input.shift > 0 ? 'bar' : 'tail', time = kind === 'bar' ? BAR_TIME : TAIL_TIME;
     if (b.twirl) b.twirlNext = kind;
     else if (!(T.tow && kind === 'tail') && airFor(b, time, world)) { b.twirl = kind; b.twirlAt = 0; b.twirlWay = Math.sign(input.steer || 0) || 1; }
@@ -508,9 +509,10 @@ export function stepBike(b, input, dt, world) {
   // A manual: coasting, the rider shoves the bike forward and hangs the hips back, and the front comes
   // up with no pedalling. Its balance point is lower (about 25 degrees, held by how far back the rider
   // leans), bumps knock it about, and it dies as the speed bleeds away.
-  b.manual = b.grounded && !input.pedal && (b.wheelie > 0 || (lean > 0.5 && vf > 2.5 && !b.nose));
+  // (Not learned yet, in Story mode: b.shut, year/pace.js. The front then stays down, and one still up when the pedals stop comes down.)
+  b.manual = b.grounded && !input.pedal && (b.wheelie > 0 || (lean > 0.5 && vf > 2.5 && !b.nose && !b.shut?.man));
   if (b.manual) {
-    const target = 0.45 * Math.max(0, lean) * T.lift * Math.max(0, Math.min(1, (vf - 1.5) / 2));
+    const target = (b.shut?.man ? 0 : 0.45) * Math.max(0, lean) * T.lift * Math.max(0, Math.min(1, (vf - 1.5) / 2));
     const push = 30 * (target - b.wheelie) - 7 * b.wheelieRate - rear * 14;
     b.wheelieRate += push * dt;
     b.wheelie = Math.max(0, b.wheelie + b.wheelieRate * dt);
@@ -970,7 +972,7 @@ export function stepBike(b, input, dt, world) {
     // A flip (see FLIP_RATE): the hop held with the stick right back or forward, given the air for it.
     const tuck = T.tow || !input.hopHeld || input.stand || posing || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : (b.airArmed || b.fwdFresh) && (weight < -0.7 || input.over) ? -1 : 0;
     b.flipAsk = tuck ? b.flipAsk + dt : 0;
-    if (!b.flipDir && b.flipAsk > FLIP_ASK && airFor(b, (TURN - FLIP_NEAR) / FLIP_RATE + 0.2, world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
+    if (!b.flipDir && b.flipAsk > FLIP_ASK && !b.shut?.over && airFor(b, (TURN - FLIP_NEAR) / FLIP_RATE + 0.2, world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
     if (b.flipDir) {
       const held = tuck === b.flipDir, turned = Math.abs(b.flipOver), left = TURN - turned;
       if (!held && turned < 1.2) {                     // thought better of it: back to level
@@ -1007,7 +1009,7 @@ export function stepBike(b, input, dt, world) {
     // A spin: with the hop still held and the stick hard over, the bike keeps turning instead (a 180 in a held hop, a 360
     // off a real lip). Let go and it settles to whichever way is nearer, straight or backwards, for the landing.
     const vh = Math.hypot(b.vx, b.vz), st = b.flipDir || posing ? 0 : input.steer || 0;
-    let spinning = !!input.hopHeld && Math.abs(st) > 0.8 && !input.stand && !b.spinDone, rate = SPIN_RATE;
+    let spinning = !!input.hopHeld && Math.abs(st) > 0.8 && !input.stand && !b.spinDone && !b.shut?.spin, rate = SPIN_RATE;
     if (spinning) {
       // Round to a half turn with no time for the next, the spin stops there by itself and is landed, instead of being carried on past it.
       const halves = Math.floor((b.spun + SPIN_RATE * dt) / Math.PI);
