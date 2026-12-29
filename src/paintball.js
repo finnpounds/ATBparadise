@@ -107,7 +107,7 @@ export const BIG_SPOTS = {
   dropout: { town: [-505, 32, 2.0944], fort: [-445, -48, 2.618] },
   highflange: { town: [372, 149, 0], fort: [479, 28, 1.5708] },
   harvard: { town: [225, -788, 1.0472], fort: [43, -781, 2.0944] }, homespoke: { town: [593, 216, 2.0944], fort: [659, 189, 0] },
-  wheelhouse: { town: [-311, 112, 2.618], fort: [-385, -63, 2.618] },
+  wheelhouse: { town: [-325, -20, 0], fort: [-409, 108, 2.0944] },
 };
 export let PAINT = null;
 export const FIELDS = [];

@@ -74,14 +74,14 @@ export const NEW_LIFTS = [
   { n: 'Beaver Chair', from: [545,-345], to: [432,-575], top: 'the fern woods' }, { n: 'Sundown Chair', from: [-372,-350], to: [-252,-596], top: 'the Warm Side' },
   { n: 'Fog Chair', from: [40,-775], to: [120,-640], top: 'the Summit' }, { n: 'Red Leaf Chair', from: [437,336], to: [306,604], top: 'Maple Top' },
   { n: 'South Shore Chair', from: [40,790], to: [80,655], top: 'the south skyline' }, { n: 'Skidder Chair', from: [-420,440], to: [-225,598], top: 'Lantern Top' },
-  { n: 'Steeple Gondola', kind: 'gondola', from: [452,240], to: [722,112], top: 'the lighthouse' },
+  { n: 'Steeple Gondola', kind: 'gondola', from: [440,297], to: [722,112], top: 'the lighthouse' },
 ];
 // `dips`: [how far along, metres deep, metres long].
 // The two roads, exact ribbons that src/toproads.js lays: over whatever they meet, on piers where they are high. [x, z, how high it is to be there at least]
 export const ROADS = [
   // no two corners alike (Finn, the same day: "hairpins are all too regular, I want some chicanes and dips and sweepers", "back to back hairpins that just chain into eachother"): from the top
   // two hairpins run together, a chicane, a wide sweeper, a tight one with a dip after it, then long bends down past the river to the lake
-  { n: 'Last Chair Road', half: 3, g: 0.22, dips: [[120, 0.8, 44], [262, 0.9, 40]], v: [[-151,-35],[-141,-72],[-112,-104],[-92,-142],[-86,-172],[-52,-196],[-14,-206],[14,-228],[46,-262],[84,-258],[116,-266],[130,-288],[118,-308],[96,-312],[78,-322],[54,-324],[34,-336],[34,-356],[54,-362],[76,-350],[96,-350],[107,-362],[98,-375],[80,-378],[72,-390]] },
+  { n: 'Last Chair Road', half: 3, g: 0.22, dips: [[120, 0.8, 44], [262, 0.9, 40]], v: [[-151,-35],[-141,-72],[-112,-104,5.6],[-102,-123,5.6],[-92,-142,5.6],[-86,-172],[-52,-196],[-14,-206],[14,-228],[46,-262],[84,-258],[116,-266],[130,-288],[118,-308],[96,-312],[78,-322],[54,-324],[34,-336],[34,-356],[54,-362],[76,-350],[96,-350],[107,-362],[98,-375],[80,-378],[72,-390]] },
   { n: 'Causeway Road', half: 3, g: 0.12, dips: [[90, 0.5, 40], [290, 0.8, 55], [640, 0.7, 48]], v: [[-235,178],[-190,168],[-128,158],[-70,168],[0,188],[80,198],[150,190],[230,172],[310,148,12],[372,140,19],[415,172,23.5],[452,212],[500,228,27],[546,222],[588,188],[622,190],[652,166],[668,128],[704,118],[722,88],[744,62]] },
 ];
 // Ways of today that go: gravel round the junctions and the summit, and three gravel roads the two new ones stand in for.

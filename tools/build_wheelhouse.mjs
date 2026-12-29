@@ -1891,7 +1891,7 @@ const places = {
   airboats: AIRBOATS,
   carriers: CARRY,
   boards: BOARDS.map(b => ({ ...b, p: b.p.map((v, i) => (i % 3 === 2 ? +(v - lo).toFixed(2) : v)) })),
-  topways: TOPWAYS.map(({ n, half, high, y, lean, line }) => ({ n, half, high, pts: line.flatMap((q, i) => [+q[0].toFixed(1), +q[1].toFixed(1), +(y[i] - lo).toFixed(2), +lean[i].toFixed(3)]) })),
+  topways: TOPWAYS.map(({ n, half, high, y, lean, line }) => ({ n, half, high, shore: 1, pts: line.flatMap((q, i) => [+q[0].toFixed(1), +q[1].toFixed(1), +(y[i] - lo).toFixed(2), +lean[i].toFixed(3)]) })),
   gliders: [
     { name: 'Summit Launch', x: 150, z: -525 },
     { name: 'Lantern Top Launch', x: -190, z: 612 },

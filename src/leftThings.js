@@ -8,7 +8,7 @@ import { MAP_ID } from './maps.js';
 export const AT = {
   tutorial: { bench: [-338.8, 1.9, 4.32, 62, 'W'], boot: [75.5, 71.4, 1.54, 1, 'oxblood'] },      // (the W is Story mode's: docs/old-line.md)
   bridges: { bench: [226.8, -605.4, 1.96, 63], boot: [270.4, -697.6, -1.70, 1, 'olive'] },
-  wheelhouse: { bench: [-271.6, -569, 0, 64] },
+  wheelhouse: { bench: [-176, -562, 0, 64] },
   highflange: { bench: [-683.6, 33, 5.11, 65] },
   paradise: { bench: [-229.4, -429, 0.79, 66] },
   fellsisland: { bench: [47.9, 442.1, 3.14, 67] },
