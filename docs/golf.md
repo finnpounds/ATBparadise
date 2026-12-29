@@ -39,8 +39,8 @@ How discs fly and land, throwing, the mini golf ball and courses, the dominoes t
   the first 10 m (two fifths of a putt), red with a dot on the trunk if it hits one, and the pad says how far out. The crosshair is now on the disc's own
   line as far off as the basket (it was up to a metre beside it), and a disc has its own width (`DISC_R`): it used to be given a
   bike's 0.55 m either side, so it hit trees it had cleared. Stones and BBs still are, since the shooting stands were placed with that. Seen headless; not felt by Finn.
-  `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
-  shows after each hole and at the end; `state.discHoles` keeps each hole's best.
+  `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. The scorecard, on paper,
+  shows at the end of a round (after each hole too with friends; screens.md, "Words in a hobby"); `state.discHoles` keeps each hole's best.
   It goes however the game is left (`hideCard`, from `getOn` and `getOff`); a round's last card stays seven seconds. Left in the pause after the last hole, disc or mini golf, the round counts (Finn, 2026-12-22: scores "don't vanish after you finish").
 - Discs that bounce, slide and roll (Finn, 2026-12-23: "the disk should like bounce, and you know, sometimes like struggle to come to a stop on steep things. Not too crazy though"; `touch` and `along` in throws.js). Where older entries say a disc stops or skids where it lands, this
   wins. It bounces off the slope it lands on, lower each time, skips towards its low side, then skids; a slope pulls it on. Landed well tipped over on ground falling away, about one in three stands up and rolls, curving. It always stops: the ground holds it harder the longer it is down (`TIRED`, `SPENT`). On every hole of every

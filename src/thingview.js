@@ -2,15 +2,11 @@
 // A sapling with a round for each skill: a bud till it is lit, the thing's own color after, and at the top or on the way the ones that give
 // you something, bigger, with a ring of light. The stick goes from one to the next, L1 and R1 from thing to thing. All of it is one SVG, drawn
 // again only when something changes, so it costs a frame nothing.
-import { TREES, openTrees, treeOf, lit, litCount, nextIn, soFar, placed, unlocked, isOn, flick, price, cantBuy, buy, grown, aheadOf, freshIn, lookedAt, story } from './thingtrees.js';
+import { TREES, openTrees, treeOf, lit, litCount, nextIn, soFar, placed, unlocked, isOn, flick, price, cantBuy, buy, grown, aheadOf, freshIn, lookedAt, high, story } from './thingtrees.js';
 import { legend, caps } from './pad.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const W = 1000, TOP = 74, SPREAD = 300, RISE = 125;
-export const high = t => Math.max(560, 184 + RISE * (placed(t).rows - 1));      // a tall tree is drawn on a taller sheet
-
-// How high it stands, from its foot to over the topmost of what has grown.
-export const tallOf = (state, t) => { const { at, rows } = placed(t), H = high(t); return 90 + Math.max(...grown(state, t).map(q => at[q.id][1])) * (H - 184) / Math.max(1, rows - 1) + 50; };
+const W = 1000, TOP = 74, SPREAD = 300;
 
 // One tree as SVG. at: the skill picked out, or null. Also what a picture of all of them side by side is made with.
 // fresh: the ids that have come since you last looked, which grow in as you do; age: s since then (it is drawn afresh whenever you move).
@@ -37,7 +33,7 @@ export function drawTree(state, t, at = null, fresh = [], age = 0) {
       <circle cx="${x}" cy="${y}" r="${r}" fill="${rest ? '#3b403d' : live ? t.color : '#232826'}" stroke="${live ? '#fff' : open ? t.color : '#7c7f78'}" stroke-width="${open ? 4 : 3}"${soon ? ' stroke-dasharray="5 7"' : ''}/>
       <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${rest || cost ? 23 : big ? 33 : 21}"${rest || cost ? ' font-weight="800"' : ''} fill="${live || cost ? '#fff' : open ? '#f3efe4' : '#8d9089'}">${rest ? 'off' : cost ? cost : big ? '✦' : live ? '✓' : '•'}</text>
       ${at === q.id ? `<circle cx="${x}" cy="${y}" r="${r + 9}" fill="none" stroke="var(--gold, #f2c531)" stroke-width="4"/>` : ''}
-      <text x="${x}" y="${y + r + (big ? 33 : 27)}" text-anchor="middle" class="nm" font-size="${big ? 24 : 20}" font-weight="${big ? 800 : 650}" fill="${big ? '#fff' : '#eceade'}">${esc(q.name)}</text></g>`;
+      <text x="${x}" y="${y + r + (big ? 33 : 27)}" text-anchor="middle" class="nm" font-size="${big ? 24 : 20}" font-weight="${big ? 800 : 650}" fill="${big ? '#fff' : '#fdf3da'}">${esc(q.name)}</text></g>`;
   }
   return `<svg viewBox="0 ${cut} ${W} ${H - cut}" preserveAspectRatio="xMidYMid meet" style="overflow:visible"><ellipse cx="${W / 2}" cy="${FOOT + 8}" rx="120" ry="15" fill="#4a3a2a"/>${limbs}${leaves}${rounds}</svg>`;
 }
@@ -45,18 +41,18 @@ export function drawTree(state, t, at = null, fresh = [], age = 0) {
 // into: the screen it is a page of. back(): out to all the trees (orchard.js); shut(): back to where you came from.
 export function createThingView({ state, into, back, shut, save = () => {}, bought = () => {} }) {
   document.head.appendChild(document.createElement('style')).textContent = `
-    #things { position: absolute; inset: 0; cursor: default; background: rgba(16, 21, 19, .5); }
+    #things { position: absolute; inset: 0; cursor: default; background: rgba(24, 15, 9, .5); }
     #things[hidden] { display: none; }
     #things .tabs { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
-    #things .tabs button { font: inherit; font-size: 15px; font-weight: 700; color: #e8e6dc; background: rgba(19, 22, 21, .82); border: 2px solid transparent; border-radius: 10px; padding: 6px 14px; cursor: pointer; }
-    #things .tabs button.on { border-color: var(--gold); color: #fff; }
-    #things .tabs small { color: #b3b6ae; font-weight: 600; margin-left: 6px; }
-    #things .tabs button.at { box-shadow: 0 0 0 3px var(--gold, #f2c531); }
+    #things .tabs button { font: 900 italic 19px/1.1 var(--decal, sans-serif); color: var(--faint, #e8e6dc); background: var(--bar, #131615); border: 0; padding: 7px 16px; cursor: pointer; }
+    #things .tabs button.on { background: var(--red, #c2412a); color: #fff; clip-path: var(--ribbon); }
+    #things .tabs small { font: 700 13px/1 var(--print, sans-serif); margin-left: 7px; opacity: .8; }
+    #things .tabs button.at { background: var(--page, #fdf3da); color: var(--ink, #2b1d14); }
     #things .tabs i { width: 30px; height: 30px; box-sizing: border-box; align-self: center; border: 2px dashed #8d9089; border-radius: 50%; opacity: .6; }
     #things .tabs .way { align-self: center; }
     #things .caps { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: calc(18px + env(safe-area-inset-right)); font-weight: 800; font-size: 17px; color: var(--gold, #f2c531); background: rgba(19, 22, 21, .82); border-radius: 10px; padding: 5px 12px; z-index: 1; }
     #things .caps[hidden] { display: none; }
-    #things .plot { position: absolute; top: 114px; left: 0; right: 0; bottom: calc(var(--foot) + 142px); }
+    #things .plot { position: absolute; top: 114px; left: 0; right: 0; bottom: calc(var(--foot) + 164px); }
     #things svg { width: 100%; height: 100%; display: block; }
     #things .pop { animation: thing-pop .7s cubic-bezier(.3, 1.4, .5, 1) backwards; transform-box: fill-box; transform-origin: 50% 40%; }
     #things .limb { stroke-dasharray: 1; animation: thing-limb .8s ease-out backwards; }
@@ -67,12 +63,13 @@ export function createThingView({ state, into, back, shut, save = () => {}, boug
     @media (prefers-reduced-motion: reduce) { #things :is(.pop, .limb, .late) { animation: none; } }
     #things .nm { paint-order: stroke; stroke: rgba(10, 14, 12, .8); stroke-width: 5px; stroke-linejoin: round; }
     #things .card { width: min(680px, calc(100vw - 32px)); display: block; }
-    #things .gives { color: #fff; font-weight: 650; margin-top: 6px; }
-    #things .bar { height: 8px; border-radius: 4px; background: #3a403d; margin-top: 10px; overflow: hidden; }
+    #things .gives { color: var(--ink, #2b1d14); font-weight: 700; margin-top: 6px; }
+    #things .bar { height: 8px; background: var(--rule, #3a403d); margin-top: 10px; overflow: hidden; }
+    #things .far { display: flex; align-items: center; gap: 14px; margin-top: 8px; } #things .far .bar { flex: 1; margin: 0; } #things .far p { flex: none; }
     #things .bar i { display: block; height: 100%; }
     #tree.things > :not(#things, .ways) { visibility: hidden; }
     @media (max-width: 640px) { #things .tabs i, #things .tabs .way { display: none; } #things .plot { top: 190px; } }
-    @media (max-height: 480px) and (orientation: landscape) { #things .plot { top: 72px; bottom: calc(var(--foot) + 104px); } #things .tabs { top: 40px; } #things .caps { top: 5px; font-size: 14px; } #things .tabs button { padding: 3px 10px; font-size: 13px; } #things .tabs i { width: 22px; height: 22px; } }`;
+    @media (max-height: 480px) and (orientation: landscape) { #things .plot { top: 78px; bottom: calc(var(--foot) + 112px); } #things .tabs { top: 45px; } #things .caps { top: 5px; font-size: 14px; } #things .tabs button { padding: 3px 10px; font-size: 13px; } #things .tabs i { width: 22px; height: 22px; } }`;
   const el = into.appendChild(document.createElement('div'));
   el.id = 'things'; el.hidden = true;
   el.innerHTML = '<div class="tabs"></div><div class="plot"></div><div class="card"></div><nav class="legend"></nav><div class="caps"></div>';
@@ -88,12 +85,12 @@ export function createThingView({ state, into, back, shut, save = () => {}, boug
     tabs.innerHTML = way('L1', 'Q') + (story.ahead ? all : TREES).map(t => all.includes(t) ? `<button data-t="${t.id}" title="${esc(t.name)}" class="${t === T ? `on${up ? ' at' : ''}` : ''}">${t.icon}${all.length < 7 || t === T ? ` ${esc(t.name)}` : ''}<small>${litCount(state, t)}${story.ahead ? '' : `/${t.skills.length}`}</small></button>` : '<i></i>').join('') + (story.ahead && all.length < TREES.length ? '<i></i>' : '') + way('R1', 'E');
     plot.innerHTML = drawTree(state, T, up ? null : at, fresh, (performance.now() - since) / 1000);
     const under = q.needs.filter(n => !lit(state, T, n)).map(n => T.skills.find(o => o.id === n).name);
-    card.innerHTML = `<div class="over">${esc(T.name)} · ${live ? q.gives ? can && !going ? 'switched off' : 'unlocked' : 'done' : open ? 'next' : soon ? 'soon' : 'later'}</div><h2>${esc(q.name)}</h2><p>${esc(q.say)}${!live && !open && under.length ? `. First: ${esc(under.join(', '))}` : ''}</p>`
-      + (q.gives ? `<p class="gives">✦ ${esc(q.gives)}${live && q.how ? `. ${esc(q.how(pad, touch()))}` : ''}</p>` : '') + (soon ? `<p>${have >= need ? 'You’ve done your part. It opens' : 'It opens'} a little further along.</p>` : '') + (!live && far ? `<div class="bar"><i style="width:${Math.min(100, have / need * 100)}%;background:${T.color}"></i></div><p>${esc(far)}</p>` : '')
-      + (cost ? `<p class="gives" style="color:var(--gold, #f2c531)">Or buy it for ${cost} caps${no ? `. ${esc(no)}` : ''}</p>` : '');
+    card.innerHTML = `<div class="over">${esc(T.name)} · ${live ? q.gives ? can && !going ? 'switched off' : 'unlocked' : 'done' : open ? 'next' : soon ? 'soon' : 'later'}</div><h2>${esc(q.name)}</h2><p>${esc(q.say)}${!live && !open && under.length ? `. First: ${esc(under.join(', '))}` : soon ? `. ${have >= need ? 'You’ve done your part, and it opens' : 'It opens'} a little further along` : ''}</p>`
+      + (q.gives ? `<p class="gives">✦ ${esc(q.gives)}${live && q.how ? `. ${esc(q.how(pad, touch()))}` : ''}</p>` : '') + (!live && far ? `<div class="far"><div class="bar"><i style="width:${Math.min(100, have / need * 100)}%;background:${T.color}"></i></div><p>${esc(far)}</p></div>` : '')
+      + (cost ? `<p class="gives" style="color:var(--red, #c2412a)">Or buy it for ${cost} caps${no ? `. ${esc(no)}` : ''}</p>` : '');
     const G = (p, k) => touch() ? '' : pad ? p : k;
-    foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: up ? 'Another tree' : 'Look round it' }, all.length > 1 && !touch() && { k: G('L1 R1', 'Q E'), what: 'Another tree' }, '|',
-      { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, back && { k: G('△', 'T'), what: 'All the trees', act: 'apple', main: !can && !(cost && !no) }, can && { k: G('✕', 'Enter'), what: going ? 'Switch it off' : 'Switch it on', act: 'flick', main: true }, cost && !no && { k: G('✕', 'Enter'), what: sure ? `Yes, buy it for ${cost} caps` : `Buy it for ${cost} caps`, act: 'flick', main: true }]);
+    foot.innerHTML = legend([can && { k: G('✕', 'Enter'), what: going ? 'Switch it off' : 'Switch it on', act: 'flick', main: true }, cost && !no && { k: G('✕', 'Enter'), what: sure ? `Yes, buy it for ${cost} caps` : `Buy it for ${cost} caps`, act: 'flick', main: true },
+      !touch() && { k: G('L stick', '← →'), what: up ? 'Another tree' : 'Look round it' }, many && !touch() && { k: G('L1 R1', 'Q E'), what: 'Another tree' }, back && { k: G('△', 'T'), what: 'All the trees', act: 'apple' }, '|', { k: G('◯', 'Esc'), what: 'Back', act: 'close', go: true }]);
   }
   // What has come up in it since you last looked (Story mode), kept with the save: the first look at a tree is all of it.
   function look() {

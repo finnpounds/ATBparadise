@@ -60,6 +60,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/aroundbike.js` | Going round the bike to pick a part (workshop.js "Around the bike"): where on the bike each part is pointed at (`spotAt`), dots kept apart on the screen (`apart`), which part a push of the stick goes to (`toward`). No drawing. |
 | `src/partglow.js` | The cream outline round the part you are on there. |
 | `src/workshop.css` | How the parts screen looks (docs/screens.md, "The parts screen as a catalog"). Its letters are in `vendor/fonts` (Barlow, SIL Open Font License, the licence beside them). |
+| `src/screens.css` | The same look for every other screen and for the words over the ride (docs/screens.md, "One look for every screen"). Loaded after workshop.css. |
 | `src/partsrun.js` | Parts runs: a shop's aisles (`AISLES`, every slot sold is in one), a plain sentence for each kind of part (`PLAIN`), the town's common items (`staples`), what the bike in your stand still needs and which shop has it (`plan`), whether a part goes on it (`misfit`), and buying for it (`buyFor`), the sizes and kinds a frame takes (`standards`) and what you lack for one not in the stand (`frameNeeds`). No rendering; workshop.js shows it, main.js makes it a mission. |
 | `src/completes.js` | Complete bikes for sale: the list (28 named builds), which shop can have which, how many and for how much, and buying one. A new bike is a line in `COMPLETES`; check.mjs puts each together. No rendering; workshop.js shows them, main.js stands two in the shop's yard. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
@@ -129,6 +130,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/ragdoll.js` | Ragdoll crashes (a setting, on by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/tumble.js` | Falling, for the small tree called You: every number, bouncing off a tree, taking a fall back. No rendering. (`falls.js` is waterfalls.) |
 | `src/switches.js` | Which of the small trees' abilities are on: chosen one by one in Explore, on unless switched off in Story mode. No rendering. |
+| `src/yours.js` | What is really yours: in Story mode only what you were given, bought or found, not the starter of each thing a new save holds. No rendering. |
 | `src/slingline.js` | The slingshot's line you hang on in the air: what it can catch, how it pulls. No rendering. |
 | `src/slinglineMesh.js` | The line drawn, and the ring round what it would catch. |
 | `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
@@ -170,6 +172,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/shore.js`, `src/pondlife.js` | The banks and the turtles' logs (searched for, no dice, no rendering); and frogs, painted turtles, a box turtle on the trail now and then, and fireflies, drawn and moved (five draw calls). Looks and sound only. |
 | `src/dog.js` | The shop dog, one a map by the town's bike shop: says hello, runs along your line for up to 1.8 km, goes home. Looks and sound only. |
 | `src/chickens.js` | Hens by the houses that keep them (a building's `hens`): they peck, wander and run from the bike. Looks only. |
+| `src/whisper.js` | The words while a hobby is played: tips one at a time, each told twice, and the line at the top that comes and goes (`createTips`, `createFact`, no page needed); `createWhisper` shows them, with their look. |
+| `src/howto.js` | The lines that teach the map, the missions and the tools: when one comes and when it is gone for good (`createLessons`, no page needed), the words (`MENUS`), and `createHowto`, which shows them. |
 | `src/subtitles.js` | What people say, as subtitles: telling speech from the rest of a line or a toast (`parts`, `heard`), cutting it into pieces of about two lines (`pieces`), how long each stays. No rendering; main.js (`nextLine`, `sayPiece`) shows them. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. Off the bike (games, on foot, lifts, flights, boats, a crash) `frame(dt, at)` keeps them falling round the camera. |
 | `src/petting.js` | Petting a cat on foot, as plain numbers: where the hand goes, what the cat makes of it, how long before it has had enough. No rendering; `petNow` and `petFrame` in activities.js have your body, animals.js and catwalk.js the cats. |
@@ -270,6 +274,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/keepclear.js` | Where nobody on a round of their own stops in Story mode (docs/routines.md). |
 | `src/year/sides.js` | The same thirteen as they are played, the counter for them, and the news that somebody will teach you. |
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil. |
+| `src/year/bones.js` | The dominoes table under the sixth lamp on Lamp Lane: sit down with Dot and Walt for as many games as you like, in any free stretch on Little Ringham. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
 | `src/year/snowjobs.js` | Five of Wrenchberg's side jobs in Story mode: the lamp that went out in June, the sled race, snowballs at cans, a fish with Otto, the cocoa. |
 | `src/year/roti.js` | Roti, the horse Finn's cat: on his back, down by his nose, petted. |
@@ -298,6 +303,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
 | `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
 | `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
+| `src/year/pace.js` | The four steps the small trees' abilities open in along Story mode. Rules only. |
 | `src/year/growing.js` | Where there is still something to grow, on Story mode's maps: a line and a small tree for each teacher and each open small tree. Rules only. |
 | `src/year/lamps.js` | The lamps of a dark town that burn in the water: bulbs along the eaves, found from the roofs as drawn, and lanterns across the way. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
@@ -441,7 +447,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
 | `src/bikemagicMesh.js` | Those drawn: the flowers behind the wheels, the super sprint's fire and flowers, the light of the line. |
 | `src/flowline.js` | The line: a color for each swap from one way of moving to another without stopping. |
-| `src/thingview.js` | Those trees drawn, as a second page of the skill tree screen. |
+| `src/thingview.js` | Those trees drawn, one to a page of the skill tree screen. |
+| `src/orchard.js` | All of them on one hill round the apple tree: what Skill tree opens on. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |

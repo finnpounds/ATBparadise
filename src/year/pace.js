@@ -6,6 +6,9 @@
 import { YEAR } from './story.js';
 import { story } from '../switches.js';
 import { openTrees, openTree, isOpen, treeOf, lit } from '../thingtrees.js';
+import { yours } from '../yours.js';
+import { firstSkis } from '../skishop.js';
+import { firstBoards } from '../gearout.js';
 import { load } from '../second/save.js';
 
 // Each step: the part of the story it begins with, the trees that come up with it, and the abilities that can open from there on.
@@ -25,13 +28,19 @@ export const stepOf = part => part === 'end' ? STEPS.length - 1 : Math.max(0, FR
 export const opensAt = key => AT[key] ?? 0;
 
 // The furthest you have been, kept with the rider (state.things.step), so a scene watched again takes nothing away.
-export function reach(state) {
+export function reach(state, part = load().part) {
   const T = state.things ??= { said: [] };
   if (!T.paced) {                                          // a game from before 2026-12-29 keeps every ability it had by then
     for (const t of openTrees(state)) for (const q of t.skills) if (q.gives && lit(state, t, q.id) && !T.given?.includes(`${t.id}.${q.id}`)) (T.given ??= []).push(`${t.id}.${q.id}`);
-    T.paced = 1; T.told = stepOf(load().part);
+    T.paced = 1; T.told = stepOf(part);
   }
-  T.step = Math.max(T.step ?? 0, stepOf(load().part)); story.ahead = (s, key) => Math.max(0, opensAt(key) - (s.things?.step ?? 0));
+  T.step = Math.max(T.step ?? 0, stepOf(part)); story.ahead = (s, key) => Math.max(0, opensAt(key) - (s.things?.step ?? 0));
 }
-// The trees that have come up since last asked: this step's and those before it, and the disc's and the rod's as soon as you have one; but the bike's first, which has a scene of its own (sprout.js).
-export const up = state => !isOpen(state, 'bike') ? [] : [...STEPS.slice(0, (state.things.step ?? 0) + 1).flatMap(p => p.trees), ...(state.gear?.discs?.length ? ['disc'] : []), ...(state.fishing?.rods?.length ? ['rod'] : [])].filter(id => openTree(state, id)).map(treeOf);
+// The trees that have come up since last asked: this step's and those before it, and the disc's and the rod's as soon as you have one of your own; but the bike's first, which has a scene of its own (sprout.js). With a tree up you have
+// what it is about: a disc, a rod, a slingshot and a kendama are yours by it (yours.js), and skis and boards are put in your bag here, so whichever you want to go for, you can.
+export function up(state) {
+  if (!isOpen(state, 'bike')) return [];
+  const all = [...STEPS.slice(0, (state.things.step ?? 0) + 1).flatMap(p => p.trees), ...(yours(state, 'discs').length ? ['disc'] : []), ...(yours(state, 'rods').length ? ['rod'] : [])].filter(id => openTree(state, id));
+  if (all.includes('ski')) firstSkis(state); if (all.includes('board') && firstBoards(state)) delete state.skate.fresh;
+  return all.map(treeOf);
+}

@@ -52,7 +52,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     @media (max-width: 900px) { #tree .card { gap: 18px; padding: 12px 16px; } #tree h2 { font-size: 21px; } #tree blockquote, #tree p { font-size: 14px; } #tree .b b { font-size: 13px; } #tree .b span { font-size: 11px; } }
     @media (max-width: 640px) { #tree .card { flex-direction: column; gap: 10px; } #tree .b { display: none; } #tree .b.on { display: block; left: 50% !important; top: 66px !important; transform: translate(-50%, 0); text-align: center; } }
     @media (max-height: 480px) and (orientation: landscape) { #tree { --foot: 38px; } #tree .card { bottom: calc(var(--foot) + 5px); padding: 7px 14px 8px; gap: 16px; } #tree h2 { font-size: 17px; margin: 1px 0; } #tree .over { font-size: 11px; }
-      #tree p, #tree p.how, #tree blockquote { font-size: 12.5px; line-height: 1.3; margin-top: 2px; } #tree p.state { display: none; } #tree .facts { font-size: 12px; margin-top: 4px; } #tree cite { display: none; } #tree .ways { top: 5px; padding: 2px; } #tree .ways button { font-size: 13px; padding: 4px 11px; } }`;
+      #tree p, #tree p.how, #tree blockquote { font-size: 12.5px; line-height: 1.3; margin-top: 2px; } #tree p.state { display: none; } #tree .facts { font-size: 12px; margin-top: 4px; } #tree cite { display: none; } #tree .ways { top: 5px; padding: 2px; } #tree .ways button { font-size: 13px; padding: 4px 11px; } body #tree .b b { font-size: 15px; } body #tree .b span { font-size: 11px; line-height: 1; } }`;
   const el = document.body.appendChild(document.createElement('div'));
   el.id = 'tree'; el.hidden = true;
   el.innerHTML = `${BOUGHS.map((b, k) => `<div class="b ${side(k) < 0 ? 'l' : 'r'}" data-k="${k}"></div>`).join('')}<i class="now" style="font-style:normal">★</i><div class="ring"></div><div class="tag"></div><div class="card"><div></div><div></div></div><nav class="legend"></nav>`;
@@ -115,8 +115,8 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     names.forEach((e, k) => { const c = count(state, BOUGHS[k]), r = count(state, BOUGHS[k], 2); e.classList.toggle('on', k === K); e.innerHTML = `<b>${esc(BOUGHS[k].name)}</b><span>${go.told?.why(BOUGHS[k].skills[0]) ? `${TEACHER[BOUGHS[k].who]} · not yet` : `${TEACHER[BOUGHS[k].who]} · ${r === 8 ? go.things ? 'all 8' : 'all 8 red' : `${c} of 8`}`}</span>`; });
     tag.textContent = go.things && at ? `${q.name}: ${thingName(q.id)}` : q.name;
     const G = (p, k) => touch() ? '' : pad ? p : k, near = beside;
-    foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round the tree' }, at === 2 && near && !go.things && { k: G('□', 'E'), what: eaten(state, q.id) ? 'Picked. Back tomorrow' : 'Pick it and eat it', act: 'eat', off: eaten(state, q.id) }, '|',
-      pages && openTrees(state).length > 0 && { k: G('△', 'T'), what: 'All the trees', act: 'all' }, { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
+    foot.innerHTML = legend([mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, off: !!why }, !touch() && { k: G('L stick', '← →'), what: 'Look round the tree' },
+      at === 2 && near && !go.things && { k: G('□', 'E'), what: eaten(state, q.id) ? 'Picked. Back tomorrow' : 'Pick it and eat it', act: 'eat', off: eaten(state, q.id) }, pages && openTrees(state).length > 0 && { k: G('△', 'T'), what: 'All the trees', act: 'all' }, '|', { k: G('◯', 'Esc'), what: 'Back', act: 'close', go: true }]);
     moved = true;
   }
   function marks() {

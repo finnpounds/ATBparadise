@@ -31,7 +31,7 @@ const path = color => { const l = new THREE.Line(new THREE.BufferGeometry(), new
 const tamaPath = path(0xc8281f), tipPath = path(0x17191d);
 
 // ---- A trick, played once ----
-const WAS = { t: '✕', f: '□', g: '△', H: '△', K: '△', s: 'R1', d: 'L2', b: 'R ◀', r: 'R ▶' };
+const WAS = { t: '✕', f: '□', g: '△', H: '△', K: '△', s: 'R1', d: 'L2', p: '◯', b: 'R ◀', r: 'R ▶' };
 const kept = new Map();
 function film(t) {
   if (kept.has(t.id)) return kept.get(t.id);

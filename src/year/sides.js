@@ -5,7 +5,7 @@ import { keepers } from './keepers.js';
 import { hold, isOpen } from '../thingtrees.js';
 import * as THREE from 'three';
 import { solid, B, C } from '../second/solid.js';
-import { paper, table } from '../owners/things.js';
+import { paper } from '../owners/things.js';
 import { snowman, snowHat } from '../water/things.js';
 import { buildBike } from '../bikeMesh.js';
 import { normalise } from '../catalogue.js';
@@ -28,6 +28,7 @@ import { posters, lost, cones, pig, maypole, express, rolls } from './fairjobs.j
 import * as JULY from './lowjobs.js';
 import * as SEPT from './septjobs.js';
 import { HARVESTERS } from './septfolk.js';
+import { bones } from './bones.js';
 import { LOCALS } from './locals.js';
 import { SIDE, TREE, GROW } from './words.js';
 import { mapped, growsOf } from './growing.js';
@@ -97,8 +98,7 @@ export function besides(D) {
 
     // ---- Three signs the wind has turned. A push goes a sixth of the way round. ----
     *signs(q, W) {
-      const [x, z, f] = q.at, s = all[q.id], G = s.got ??= [], T = stand(table(), x, z, f), side = (d, up = 0) => [x + Math.cos(f) * d, z - Math.sin(f) * d]; for (const d of [-0.98, 0.98]) stand(solid([[B(0.42, 0.42, 0.42), WOOD, 0, 0.21, 0], [B(0.44, 0.04, 0.44), PALE, 0, 0.42, 0]]), ...side(d), f); void T;
-      const lamp = new THREE.PointLight(0xffc27a, 6, 9, 1.1); if (c.part === 'dusk') stand(lamp, x, z, 0, 2.6);
+      const [x, z, f] = q.at, s = all[q.id], G = s.got ??= [], side = d => [x + Math.cos(f) * d, z - Math.sin(f) * d];      // (the table itself: bones.js)
       const dot = who('Dot', [...side(0.98), f - PI / 2], { sit: 1, seat: 0.44, feet: [0, 0.42] }); dot.high = 0.72;
       const made = q.spots.map(([u, v, tu, tv], i) => {
         const g = post(2.3), arm = new THREE.Group(), words = [0, 1].map(k => { const p = paper(0.94, 0.2, { px: 420, bg: '#f3ead0', ink: '#2f4a3c', font: 'Georgia,serif', basic: false }); p.draw([[W.places[i], 34, 66, 56, { weight: 700 }]]); p.position.set(0.62, 0, k ? -0.024 : 0.024); p.rotation.y = k ? PI : 0; return p; });
@@ -232,7 +232,7 @@ export function besides(D) {
   const strung = function* () { const seen = new Set(hung(MAP_ID, state, noted)); for (;;) { const l = hung(MAP_ID, state, noted), id = l.find(k => !seen.has(k)); if (id) { seen.add(id); const n = l.length; yield* S.wait(0.6); yield* hush(); S.say(SIDE.strung(SIDE[id]?.thing ?? SIDE.lent[id], n, n < THREE_OF && sends(MAP_ID) ? THREE_OF : NINE[MAP_ID].length), 5); keep(); yield* S.wait(2); } yield* S.wait(0.5); } };
   const going = new Set();
   S.par((function* () {
-    while (!S.quiet) yield; if (MAP_ID === 'tutorial') shelf(D, all); S.par(news()); S.par(sprout(D, { hush, keep, part: c.part })); S.par(keepers(D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween, bike: bikeFor })); reach(state); S.par(mapped(D, { c, hush, keep })); S.par(lending()); if (NINE[MAP_ID]) S.par(strung());
+    while (!S.quiet) yield; if (MAP_ID === 'tutorial') { shelf(D, all); bones(D, { at: list.find(q => q.id === 'signs').at, signs: () => all.signs, folk: kit.folk, murmur: kit.murmur, stand, keep, part: c.part }); } S.par(news()); S.par(sprout(D, { hush, keep, part: c.part })); S.par(keepers(D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween, bike: bikeFor })); reach(state); S.par(mapped(D, { c, hush, keep })); S.par(lending()); if (NINE[MAP_ID]) S.par(strung());
     for (;;) { for (const q of list) if (!going.has(q.id) && (all[q.id]?.done ? q.open(c) && wordsOf(q) !== 'sketches' : q.open(c))) { going.add(q.id); all[q.id] ??= {}; S.par(RUN[q.id](q, SIDE[wordsOf(q)])); } yield* S.wait(1); }
   })());
   // Trees come up as the story goes on (pace.js), all that do at once said once; and a new step that opens more in the ones you have.
@@ -242,5 +242,7 @@ export function besides(D) {
       if (isOpen(state, 'bike')) T.told = T.step; keep(); yield* hush(); sound.page(); if (more.length) { S.say(GROW.up(more.map(t => t.name)), 5); yield* S.wait(5.5); } if (on) { S.say(GROW.more, 5); yield* S.wait(5); }
     }
   }
+  // What you have done on this island, for the missions' Done tab (jobs.js).
+  window.yearDone = () => { const W = q => SIDE[wordsOf(q)]; return [...hung(MAP_ID, state, noted).map(id => ({ id: `done:${id}`, group: SIDE.tree, title: SIDE[id]?.name ?? DAY[id]?.title, note: '' })), ...list.filter(q => all[q.id]?.done && !NINE[MAP_ID]?.includes(q.id)).map(q => ({ id: `done:${q.id}`, group: SIDE.group, title: W(q).name, note: '' }))]; };
   D.sideJobs = () => [...Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at, grow: growsOf(id) })), ...D.grown?.() ?? []];
 }

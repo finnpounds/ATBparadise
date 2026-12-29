@@ -2,6 +2,30 @@
 
 Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units.
 
+- One look for every screen (Finn, 2026-12-28: "just do more passes on the overall menu navigation and UIs and prompts and things, just to make it all together feel very
+  polished", then "a polished, gradual, chill expansion ... Menu that comes together in the right ways"). `src/screens.css` puts the parts screen's paper, ink, red ribbon and two
+  letters (Decal, Print) on the pause menu, settings, map, mission book, Story's tool roll and the bar round the skill tree; its colors are variables at the top, for any new screen. It loads
+  after workshop.css and wins by `body #id`, so a screen's own file still sets where things are. At the foot of each is one bar (`.legend`): what the main button does at the left,
+  the smaller things after it, the way out at the right in red (the skill tree has it the other way round still). Riding and on foot there are no boxes: the goal, the prompt, the lessons,
+  a story's hints and toasts are plain words with the button drawn (`promptly`, `capped` in pad.js); what you got comes on a slip of paper. With any screen open `body.covered` hides
+  the words of the ride under it. On foot the controls come one at a time through `createTips` (whisper.js), twice each and then never; they were one long line in a dark box.
+- Learning the map and the menus (Finn, 2026-12-28: "make sure that there's something that lets you learn how to use your map and navigate the menu"): `src/howto.js`. One line low
+  down, after 3 calm seconds, for a screen you have not opened yet and have a use for: the map, the missions, the tools. It lasts 12 s, comes back once and then lets it be; opening the
+  screen any way at all is learning it (`state.knows`: map, jobs, roll). `can` in main.js says when there is a use for each. The evening card names Missions itself, so that line is then not said again.
+- The map and the mission book: groups come once each with one heading; "Follow" and "Stop following" are the only words for the star; R3 is the list of missions on the map. In Story the
+  star's own step is first, under Story, a tab or a row of the pause menu is there only when it has something in it, and the map marks only what you have uncovered.
+  All the wording, times and the look on these screens are Claude's, seen headless with a pretend DualSense and at a phone's size, not felt by Finn. Not tried: a real controller, a phone in the hand, Safari.
+- Words in a hobby (Finn, 2026-12-29: "any little mini menu, like even in disc golf or anything that looks vibe coded, just like get rid of it", then "I just mean the
+  little, like, hole 5 of 6, par 3, then the controls and stuff. Yeah, pop-up menus"). Disc golf, mini golf, shooting, the club, kendama, fishing, dominoes, filming and
+  paintball had a dark box at the top (score, disc, wind, records) and another along the bottom with every button, both up the whole time. Both are gone. `whisper.js`
+  shows plain words in the parts screen's letters: a line at the top that comes up for 4.5 s when it has something new, and how to play, one thing at a time, along the
+  bottom. A tip is told by itself twice ever (`state.settings.told`), four a go at most; after 12 s of nothing pressed the line and the tips come back, the first tip, then how to
+  stop, then the rest. It stays only where it counts something live: a biathlon's clock, pop-ups, pumps, tipping in a kendama balance, proving a line.
+  A game says its line with `tell(words, beat, stay)` in activities.js, the first line large; clubgames.js and angling.js set `panel` and its `data-beat`. Its controls go in `CONTROLS` (or
+  its `help()`) as `one · two · three`: what matters most first, how to stop last, each able to stand alone. `mode.taught` keeps both quiet while somebody teaches you.
+  Also: no scorecard between holes ("Birdie! two under after 4" instead), the last one drawn as paper with under par ringed and over it boxed; the throw pad and the
+  swing meter are up only while you pull or swing; toasts in a hobby have no box, nor has paintball's score; a news card goes under the line. The dominoes table keeps its panel: it is the game. Camp, brewing, trail work, boats and gliders are as they were. All the times and every word are guesses;
+  seen headless with a pretend DualSense, not felt by Finn.
 - Objectives (Finn, 2026-12-20: "kind of hard to see what your objective is ... a little star on the map or a special symbol for your story
   objective, different symbols for the secondary objectives. Like make it not cluttered"): marks can have a `shape` (`drawShape` in
   minimap.js, shared with bigmap.js). A gold ★ is what you're on now (`followed()`: the tracked mission, else the story's step): it pulses,

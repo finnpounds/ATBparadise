@@ -257,3 +257,18 @@ export function placed(t) {
   });
   return { at, rows: rows.length, most: Math.max(...rows.map(l => l.length)) };
 }
+
+// ---- The hill they all stand on (orchard.js draws it), and how big each is drawn: px of its page. ----
+const RISE = 125;
+export const SMALL = 0.68, high = t => Math.max(560, 184 + RISE * (placed(t).rows - 1));      // how big a tree on the hill is beside its own page (a guess); a tall tree is drawn on a taller sheet
+// How high it stands, from its foot to over the topmost of what has grown.
+const tallOf = (state, t) => { const { at, rows } = placed(t), H = high(t); return 90 + Math.max(...grown(state, t).map(q => at[q.id][1])) * (H - 184) / Math.max(1, rows - 1) + 50; };
+// Where each stands: its foot. The first ones you get are the nearest to the apple tree. The front row (ROW 1) comes forward as what is in it grows, so none of it is ever over the names behind.
+const SPOT = { apple: [0, 0, 0], bike: [-860, 30, 0], you: [860, 30, 0], horse: [-1390, -10, 0], sling: [1390, -10, 0], disc: [-270, 0, 1], rod: [270, 0, 1], ski: [-810, 20, 1], ken: [810, 20, 1], board: [-1350, -5, 1], wing: [1350, -5, 1] };
+export function placesOf(state) { const front = 190 + SMALL * Math.max(120, ...openTrees(state).filter(t => SPOT[t.id][2]).map(t => tallOf(state, t))); return Object.fromEntries(Object.entries(SPOT).map(([id, [x, y, row]]) => [id, [x, y + row * front]])); }
+// The nearest one that way from here, or null. Straight along counts for much more than near.
+export function beside(PLACE, ids, at, dx, dy) {
+  let best = null, d = Infinity; const [x, y] = PLACE[at];
+  for (const id of ids) { const ux = PLACE[id][0] - x, uy = PLACE[id][1] - y, on = ux * dx + uy * dy, off = Math.abs(ux * dy) + Math.abs(uy * dx); if (id !== at && on > 90 && off < on * 2.2 && on + 4 * off < d) { d = on + 4 * off; best = id; } }
+  return best;
+}
