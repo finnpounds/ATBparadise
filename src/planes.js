@@ -5,7 +5,7 @@ import * as world from './world.js';
 import { CRAFT, createPlane, stepPlane, flyAway, carry } from './plane.js';
 import { over, MOORINGS, ashore, RUNS, clearing } from './planeland.js';
 import { sky } from './planesky.js';
-import { planeMesh, LIVERIES } from './planeMesh.js';
+import { planeMesh, LIVERIES, PAINT } from './planeMesh.js';
 import { createWake } from './motorMesh.js';
 import { createWash } from './heliMesh.js';
 import { person, live } from './peopleMesh.js';
@@ -13,7 +13,7 @@ import { shown, shownBody } from './showing.js';
 import * as US from './units.js';
 
 export const NAMES = Object.fromEntries(Object.entries(CRAFT).map(([k, c]) => [k, c.name.replace(/^T/, 't')]));       // Claude's names
-const WHAT = { sea: 'a seaplane', land: 'a plane on fat tires', quill: 'a little glider that goes straight up', brevet: 'a fast two-seater that goes straight up', dropper: 'a seaplane that goes straight up', whip: 'a swallow of a stunt plane that points its engines', adjuster: 'a flying barrel that points its engines', flatpedal: 'a flying platform' };
+const WHAT = { sea: 'a seaplane', land: 'a plane on fat tires', quill: 'a little glider that goes straight up', brevet: 'a fast two-seater that goes straight up', dropper: 'a seaplane that goes straight up', whip: 'a swallow of a stunt plane that points its engines', adjuster: 'a gull-winged two-ended thing that points its engines', flatpedal: 'a flying platform' };
 // What you flew with the stick free (plane.js): where it is counted, its name, and what is said the first time.
 const TRICKS = { loop: ['loops', 'Loop', 'Right over the top. Your first loop.'], under: ['unders', 'Outside loop', 'Over the front and round. An outside loop.'], barrel: ['rolls', 'Barrel roll', 'Once round. The bike held on.'], cobra: ['cobras', 'Cobra', 'A cobra: nose up, still going the way you were.'], spin: ['spins', 'Flat spin', 'Spun it flat, and flew out of it.'], flip: ['flips', 'Flip', 'Over and back on your feet.'] };
 const SEEN = 480, REACH = 8, DRAFT = 0.36, HIGH = 45;                    // m drawn to, boarded from, how deep the hull sits, and the least height to jump from
@@ -26,10 +26,10 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
   // Every plane there is: { home, p, kind, livery, m (its mesh, once seen), spin, away }. away: flying itself home, nobody aboard.
   const fleet = [], wake = createWake(scene);
   const park = (kind, at, livery) => { const p = fresh0(kind, at), c = { kind, livery, home: { ...at }, p, m: null, spin: 0, a: 0, wet: 0, away: false }; fleet.push(c); return c; };
-  if (moored()) MOORINGS.forEach((q, i) => park(q.kind, q, LIVERIES[(i + world.WORKSHOPS.length) % LIVERIES.length]));
+  if (moored()) MOORINGS.forEach((q, i) => park(q.kind, q, PAINT[q.kind] ?? LIVERIES[(i + world.WORKSHOPS.length) % LIVERIES.length]));
   // The drone lift: one drone, which flies in when you come to rest at the foot of a run, takes you up it by itself or is flown, and goes when you ride off. taking: where it is taking you, while it has the stick.
   let lifter = null, wait = 0, taking = null;
-  const comes = (run, spot) => { const heading = Math.atan2(run.top[0] - spot.x, run.top[1] - spot.z), at = { ...spot, heading }; lifter ??= { kind: 'flatpedal', livery: LIVERIES[1], home: at, m: null, spin: 0, a: 0, wet: 0, away: false, lift: true };
+  const comes = (run, spot) => { const heading = Math.atan2(run.top[0] - spot.x, run.top[1] - spot.z), at = { ...spot, heading }; lifter ??= { kind: 'flatpedal', livery: PAINT.flatpedal, home: at, m: null, spin: 0, a: 0, wet: 0, away: false, lift: true };
     Object.assign(lifter, { home: at, run, p: fresh0('flatpedal', at), t: 0, going: false, spin: 1 }); lifter.at = [lifter.p.x, lifter.p.y, lifter.p.z]; fleet.push(lifter); };
   const goes = () => { if (!lifter.going) Object.assign(lifter, { going: true, t: 0, at: [lifter.p.x, lifter.p.y, lifter.p.z] }); }, coming = c => c.lift && (c.going || c.t < 3.5);
   function lifts(dt) {

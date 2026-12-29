@@ -8,6 +8,8 @@ export const DARK = 0x2b2f35, METAL = 0xa9afb5, WOOD = 0x9a6a3e, COPPER = 0xb873
 export const LIVERIES = [                                  // hull, wings, stripe
   [0xf1e8d2, 0x2f7f86, 0xe8743b], [0xe9b949, 0xf4efe0, 0x2f4858], [0xc7d9c9, 0xb5493a, 0xf4efe0], [0xf4efe0, 0xd98b9a, 0x35524a], [0x3f6b8c, 0xf1e8d2, 0xe9b949], [0xe37b4a, 0xf4efe0, 0x274b52],
 ];
+// What each of the others is painted, wherever it waits: the colours Finn saw it in.
+export const PAINT = { quill: LIVERIES[0], brevet: LIVERIES[1], dropper: LIVERIES[2], whip: [0xb8322a, 0xf4ecd8, 0x274b52], adjuster: [0x2f5146, 0xf1e6cd, 0xb8733f], flatpedal: [0x2f7f86, 0xf1e8d2, 0xe8743b] };
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), flat = c => new THREE.MeshLambertMaterial({ color: c });
 export const put = (g, geo, c, at = [0, 0, 0], turn = [0, 0, 0]) => { const o = new THREE.Mesh(geo, flat(c)); o.position.set(...at); o.rotation.set(...turn); g.add(o); return o; };
 export const box = (g, w, h, d, c, at, turn) => put(g, new THREE.BoxGeometry(w, h, d), c, at, turn);
@@ -22,16 +24,26 @@ export function skin(g, rings, colours, paint) {
   for (const [ring, back] of [[rings[0], false], [rings.at(-1), true]]) for (let k = 1; k + 1 < n; k++) add(paint(back ? rings.length - 2 : 0, k), ring[0], ...(back ? [ring[k + 1], ring[k]] : [ring[k], ring[k + 1]]));
   for (const k in heaps) tris(g, heaps[k], colours[k]);
 }
-// A wing half: an aerofoil out to a rounded tip. tip: how it is painted out past `band` of the way.
-export function wing(g, { half, chord, y, z, rise = 0.04, thick = 0.1, main, tip, band = 0.8, root = 0 }) {
-  const FOIL = [[0.5, 0], [0.42, 0.55], [0.2, 1], [-0.12, 0.8], [-0.5, 0.05], [-0.12, -0.12], [0.3, -0.22]], us = [0, 0.3, 0.6, band, band + 0.001, 0.92, 0.975, 1];
+// A pair of wings, cloth over ribs: drawn tight over each rib, slack between, so the back edge is scalloped. Out to a rounded tip; tip: how it is painted past `band` of the way.
+// cut(u): { x, y, z, chord } at u of the way out, for a wing that isn't straight (y over `y`, all in metres). A cord runs over every other rib, sewn down.
+const FOIL = [[0.5, 0], [0.42, 0.55], [0.2, 1], [-0.12, 0.8], [-0.5, 0.05], [-0.12, -0.12], [0.3, -0.22]];
+export function wing(g, { half, chord, y, z, rise = 0.04, thick = 0.1, main, tip, band = 0.8, root = 0, ribs = Math.max(3, Math.round(half * 1.7)), cut = null }) {
+  const at = cut ?? (u => { const x = root + (half - root) * u; return { x, y: x * rise, z: 0, chord: chord * (u > 0.8 ? Math.sqrt(Math.max(0.03, 1 - ((u - 0.8) / 0.2) ** 2 * 0.97)) : 1) }; });
+  const edge = Math.round(band * ribs) * 2, us = []; for (let k = 0; k <= ribs * 2; k++) { us.push([k / ribs / 2, k % 2]); if (k === edge) us.push([k / ribs / 2 + 0.0005, 0]); } us.splice(-1, 0, [1 - 0.16 / ribs, 0]);
   for (const s of [-1, 1]) {
-    const rings = us.map(u => { const x = s * (root + (half - root) * u), c = chord * (u > 0.8 ? Math.sqrt(Math.max(0.03, 1 - ((u - 0.8) / 0.2) ** 2 * 0.97)) : 1); return FOIL.map(([f, h]) => [x, y + Math.abs(x) * rise + h * thick * Math.min(1, c / chord + 0.2), z + f * c]); });
-    skin(g, s < 0 ? rings.map(r => r) : rings.map(r => [...r].reverse()), { main, tip }, r => us[r] >= band ? 'tip' : 'main');
+    const rings = us.map(([u, slack]) => { const c = at(u), deep = thick * Math.min(1, c.chord / chord + 0.2) * (slack ? 0.9 : 1); return FOIL.map(([f, h], i) => [s * c.x, y + c.y + h * deep, z + c.z + (i === 4 && slack ? f + 0.05 : f) * c.chord]); });
+    skin(g, s < 0 ? rings : rings.map(r => [...r].reverse()), { main, tip }, r => us[r][0] >= edge / ribs / 2 ? 'tip' : 'main');
+    if (thick > 0.06) for (let k = 2; k < ribs; k += 2) { const c = at(k / ribs), P = i => [s * c.x, y + c.y + FOIL[i][1] * thick * Math.min(1, c.chord / chord + 0.2) + 0.004, z + c.z + FOIL[i][0] * c.chord], dark = new THREE.Color(k * 2 >= edge ? tip : main).multiplyScalar(0.8).getHex(); for (const [a, b] of [[1, 2], [2, 3], [3, 4]]) tube(g, P(a), P(b), 0.011, dark, 0.011, 3); }
   }
 }
 // A tail surface in the y-z plane, points [z, y] round it.
 export const plate = (g, pts, t, c, x = 0) => put(g, new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y))), { depth: t, bevelEnabled: false }), c, [x - t / 2, 0, 0], [0, Math.PI / 2, 0]);
+// A fin, its corners rounded off, the part behind z = `from` painted as the rudder.
+export function fin(g, pts, t, main, tip, from, x = 0) {
+  let P = pts; for (let n = 0; n < 2; n++) P = P.flatMap((a, i) => { const b = P[(i + 1) % P.length], low = q => q[1] <= Math.min(...pts.map(r => r[1])) + 0.15; return low(a) && low(b) && n === 0 ? [a, b] : [0.2, 0.8].map(k => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); });
+  const cut = side => P.flatMap((a, i) => { const b = P[(i + 1) % P.length], ina = side * (a[0] - from) >= 0, inb = side * (b[0] - from) >= 0, k = (from - a[0]) / (b[0] - a[0]); return [...(ina ? [a] : []), ...(ina !== inb ? [[from, a[1] + (b[1] - a[1]) * k]] : [])]; });
+  return [plate(g, cut(1), t, main, x), plate(g, cut(-1), t + 0.006, tip, x)];
+}
 export function prop(at, blade, c) {
   const g = new THREE.Group(), b = new THREE.Group(); g.position.set(...at); g.add(b);
   ball(b, 0.11, c, [0, 0, 0], [1, 1, 1.3]);
@@ -41,7 +53,13 @@ export function prop(at, blade, c) {
   disc.visible = false; g.add(disc);
   return { g, turn(a, spin) { b.rotation.z = a; disc.visible = spin > 0.35; disc.material.opacity = 0.17 * Math.min(1, (spin - 0.35) / 0.3); b.visible = spin < 0.8; } };
 }
-export const wheel = (g, x, y, z, r, w) => { put(g, new THREE.CylinderGeometry(r, r, w, 14), DARK, [x, y, z], [0, 0, Math.PI / 2]); put(g, new THREE.CylinderGeometry(r * 0.52, r * 0.52, w + 0.02, 10), 0xe9e2d0, [x, y, z], [0, 0, Math.PI / 2]); };
+// A wheel off the same bench as the bikes: a tan-sided tire, a silver rim, spokes laced to a brass hub.
+export const wheel = (g, x, y, z, r, w) => {
+  const at = [x, y, z], turn = [0, Math.PI / 2, 0], tire = Math.min(w * 0.5, r * 0.24);
+  put(g, new THREE.TorusGeometry(r - tire, tire, 7, 18), 0xb08a5a, at, turn); put(g, new THREE.CylinderGeometry(r + 0.004, r + 0.004, tire * 1.15, 18, 1, true), DARK, at, [0, 0, Math.PI / 2]);
+  put(g, new THREE.TorusGeometry(r - tire * 2.05, tire * 0.3, 4, 18), 0xc9ced2, at, turn).scale.z = 2; put(g, new THREE.CylinderGeometry(r * 0.1, r * 0.1, w * 1.15, 8), 0xc9983e, at, [0, 0, Math.PI / 2]);
+  if (r > 0.15) for (let k = 0; k < 8; k++) box(g, 0.007, (r - tire * 2) * 0.98, 0.007, 0xc9ced2, [x + (k % 2 ? 1 : -1) * w * 0.12, y + Math.cos(k * Math.PI / 4 + 0.3) * (r - tire * 2) / 2, z + Math.sin(k * Math.PI / 4 + 0.3) * (r - tire * 2) / 2], [k * Math.PI / 4 + 0.3, 0, 0]);
+};
 
 // { body, prop, gear, seat, bike, half, turn(angle, spin), wheels(k) }. seat: where the pilot's feet would be, standing (peopleMesh.js); bike: its middle and lowest point; wheels: 0 up, 1 down.
 export function planeMesh(kind = 'sea', livery = LIVERIES[0]) {
@@ -77,7 +95,7 @@ function mudguard(hull, wings, stripe) {
   for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7, x = Math.sin(a), y = Math.cos(a); tube(g, [x * 0.16, 2.05 + y * 0.16, 0.27], [x * 0.4, 2.05 + y * 0.4, 0.27], 0.075, k % 2 ? COPPER : METAL, 0.085, 7); }
   for (const s of [-1, 1]) tube(g, [s * 0.27, 1.95, 0.1], [s * 0.3, 1.9, -0.75], 0.045, COPPER);
   // The tail, high out of the spray.
-  plate(g, [[-3.2, 1.3], [-4.0, 2.55], [-4.5, 2.6], [-4.6, 1.42]], 0.08, wings); plate(g, [[-4.24, 1.45], [-4.3, 2.58], [-4.5, 2.6], [-4.75, 2.2], [-4.72, 1.45]], 0.085, stripe);
+  fin(g, [[-3.0, 1.28], [-3.95, 2.7], [-4.6, 2.75], [-4.85, 2.1], [-4.6, 1.38]], 0.08, wings, stripe, -4.25);
   wing(g, { half: 1.75, chord: 0.85, y: 2.0, z: -4.05, rise: 0, thick: 0.05, main: wings, tip: stripe, band: 0.75 });
   for (const s of [-1, 1]) tube(g, [s * 0.1, 1.35, -4.0], [s * 0.95, 1.99, -4.05], 0.02, WOOD);
   // The bike's cradle, along the right side of the hull: two hooks and a strap post.
@@ -104,7 +122,7 @@ function tailwind(hull, wings, stripe) {
     for (const z of [1.15, 0.35]) { tube(g, [s * 0.42, 1.7, z], [s * 0.5, 2.95, z], 0.03, WOOD); tube(g, [s * 0.46, 1.0, z - 0.1], [s * 2.7, 3.0, z], 0.035, WOOD); }
     tube(g, [s * 0.35, 0.95, 1.35], [s * 1.0, 0.42, 1.3], 0.05, METAL); tube(g, [s * 0.35, 0.95, 0.75], [s * 1.0, 0.42, 1.3], 0.03, METAL); wheel(g, s * 1.08, 0.42, 1.3, 0.42, 0.3);
   }
-  plate(g, [[-3.1, 1.4], [-3.9, 2.35], [-4.4, 2.4], [-4.5, 1.25]], 0.07, wings); plate(g, [[-4.15, 1.25], [-4.2, 2.38], [-4.4, 2.4], [-4.65, 2.0], [-4.6, 1.2]], 0.076, stripe);
+  fin(g, [[-2.9, 1.42], [-3.8, 2.5], [-4.5, 2.6], [-4.75, 1.9], [-4.5, 1.2]], 0.07, wings, stripe, -4.12);
   wing(g, { half: 1.6, chord: 0.85, y: 1.38, z: -4.0, rise: 0, thick: 0.05, main: wings, tip: stripe, band: 0.75 });
   tube(g, [0, 1.12, -3.9], [0, 0.72, -4.15], 0.03, METAL); wheel(g, 0, 0.66, -4.18, 0.12, 0.07);
   for (const z of [-0.85, -2.05]) { tube(g, [-0.2, 1.05, z], [-0.72, 0.98, z], 0.025, METAL); tube(g, [-0.72, 0.98, z], [-0.74, 1.12, z], 0.022, METAL); }
