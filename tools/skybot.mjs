@@ -47,7 +47,7 @@ export function chaseSheep() {
   return { ok: t < 120 && world.surfaceAt(sheep.q.x, sheep.q.z) !== 'water', t: Math.round(t), far: Math.round(hyp(sheep.q.x - S.sheep.x, sheep.q.z - S.sheep.z)) };
 }
 // Off the top under the paraglider: at the teapot; low down the hill; and with the ribbon (the moves themselves are acro.js's, checked there: here they are called as they'd be done).
-export function flyWing(id) { let r; for (const go of { rug: [6.5, 5, 3.5, 0], seeds: [0, 0.5, -0.5] }[id] ?? [0]) if ((r = flyOff(id, go)).ok) break; return r; }   // a few goes at it, as anybody has
+export function flyWing(id) { let r; for (const go of { rug: [6.5, 5, 3.5, 0], seeds: [0, 0.5, -0.5, 0.75, -0.75, 1] }[id] ?? [0]) if ((r = flyOff(id, go)).ok) break; return r; }   // a few goes at it, as anybody has
 function flyOff(id, go) {
   const W = J.wingSite(), S = J.createSeeds(), G = J.createWingGame(id), g = createGlide(W.x, W.z, W.y, W.out, PARA); g.v = PARA.trim; g.vy = paraKick([0, 0], W.out);
   for (let t = 0; t < 240 && !g.landed; t += DT) {
