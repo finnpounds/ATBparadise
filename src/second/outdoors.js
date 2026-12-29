@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { tuneFor } from '../tune.js';
 import { normalise } from '../catalogue.js';
 import { buildBike, poseBike, fuse } from '../bikeMesh.js';
-import { hold } from '../thingtrees.js';
+import { hold, cross } from '../thingtrees.js';
 import { fine } from '../partMesh.js';
 import { person, live, act } from '../peopleMesh.js';
 import { MAP_ID, STORY_ID, mapOfPart } from '../maps.js';
@@ -373,17 +373,18 @@ export async function playWorld(host, guest = null) {
   // and only what a free stretch asks for on in it: extras: { weather: true, movie: true, radio: true, rounds: true, domino: true, cozy: ['sauna', ...] } (rounds: the cat's). 'all' is everything, for after the end.
   const COZY = ['sauna', 'balloon', 'market', 'bar', 'phone', 'leaves'];
   D.extras = (on = {}) => { const all = on === 'all'; window.homeWeather?.hold?.(!(all || on.weather)); window.movie?.on?.(all || !!on.movie); window.radio?.on?.(all || !!on.radio); window.rounds?.on?.(all || !!on.rounds); window.dominoStreet?.show(all || !!on.domino); for (const k of COZY) window.cozy?.open?.(k, all || !!on.cozy?.includes(k)); };
-  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {}, bench = STORY_ID === 'second' && past('nobody', load().part), begin = null } = {}) {
+  D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {}, bench = STORY_ID === 'second' && past('nobody', load().part), begin = null, puddle = false } = {}) {
     if (hour !== undefined) clock(hour); if (month !== undefined) host.month(month);
     D.hush(); D.show('none'); D.cat.on = 'away'; D.buttons(null); S.hint(); S.top(); S.wide(false); near(false);
     const words = document.getElementById('touch'); words?.style.removeProperty('display');
+    cross(puddle);                                          // (puddle: the free stretch is on the other side of the water, in Story mode)
     state.settings.daynight = daynight; free = S.quiet = true; document.body.classList.remove('second'); hold(false); host.game(true, bike); input.done();
     if (glove !== false && STORY_ID === 'second') D.glove(glove);
     D.extras(extras);
     if (bench) S.par(sameBench(D));
     begin?.();                                              // how he is set down in it, before anything is seen: on his feet, in the air
     try { if (S.dark) yield* S.fade(0, 0.8); yield* run(); yield* S.fade(1, 0.6); }
-    finally { hold(!guest); free = S.quiet = false; goal = D.last = null; D.extras(); state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
+    finally { cross(false); hold(!guest); free = S.quiet = false; goal = D.last = null; D.extras(); state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
   };
   // A small scene in the middle of a free stretch: run has the frames, and then the game is yours again where the bike was put (D.place).
   D.aside = function* (run) {
