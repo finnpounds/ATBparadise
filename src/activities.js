@@ -1021,9 +1021,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     disc: ['A D aim · W S aim up, down · Z X step left, right · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick aims, up and down · d-pad ◀ ▶ steps left, right · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
       'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Step ◀ ▶ moves you over · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
-    kendama: ['Space tosses · A D W S tip the ken · J (or F) swaps hands in the air, again juggles · K (or R) flips, and in a swap adds a turn · Space in a swap taps · L (or E) stalls · Shift (or Q) then a flip or swap: inward · X changes your grip, and with the spike in the hole is fast hands · hold J puts it down · Esc puts it away',
-      'Right stick back, then flick up: toss, and again in the air to juggle (right flips, left inward, held up swaps) · left stick tips the ken · R1 stalls · △ swaps, □ flips, ✕ taps · L2 changes your grip, and with the spike in the hole is fast hands · hold △ puts it down · ◯ away',
-      'Toss tosses, and in a swap taps · the stick tips the ken · Grip swaps hands in the air, again juggles; else the next grip, held puts it down · Kenflip flips, and in a swap adds a turn · Inward, then a flip or swap: inward · Stall stalls · Menu puts it away'],
+    kendama: ['Space throws, A D W S pick where it lands · J (or F) swaps, again juggles · K (or R) flips · I pressure: it all turns over, or a tap in the air · X changes grip · Shift inward · L (or E) stalls · hold J puts it down · Esc puts it away',
+      '✕ or R2 throws, the left stick picks where it lands · △ swaps, again juggles · □ flips · ◯ pressure: it all turns over, or a tap in the air · L2 changes grip · L1 inward · R1 stalls · hold △ puts it down, then hold ◯: away · or the right stick: back, then flick up',
+      'Toss throws, the stick picks where it lands · Grip swaps, again juggles; held puts it down · Kenflip flips · Turn over: it all turns over, or a tap in the air · Regrip changes grip · Inward, then a flip or swap · Stall stalls · Menu puts it away'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand as you go (hold to throw or draw), right click or Q aims, X or 1 to 9 change it · Tab the bag · C sits · B the bike',
       'Left stick moves, L1 runs · ✕ jumps · △ does what is here · R2 uses what is in hand as you go (hold to throw or draw), L2 aims, R1 changes it (held, pick from all of it) · □ the bag · R3 sits · ◯ the bike',
@@ -3681,7 +3681,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         if (['spike', 'sspike', 'airplane'].includes(spot)) sound.ken('spike'); else sound.ken('cup', (glowcap && !mode.friends ? 0.45 + 0.55 * glowcap.trip.slow : 1) * ({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1));   // lower, slowed down
         mode.pause = 0.06; puff = true;
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
-        else if (e.flips || e.juggles || e.swap || e.taps || /fast|regrip|downspike|flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
+        else if (e.flips || e.juggles || e.swap || e.taps || /fast|regrip|pressure|downspike|flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
         else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
         if (k.line.length > 1 && !mode.watch) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
         kSay(e.name);
@@ -3790,21 +3790,21 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.saidT -= dt;
     const done = kendamaDone(state), next = KD.GOALS.find(g => !done.includes(g[0]));
     const lineNames = k.names;
-    const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R', reKey = aim.pad ? 'L2' : tch ? 'Regrip' : 'X', stallKey = aim.pad ? 'R1' : tch ? 'Stall' : 'E', inKey = aim.pad ? 'L1' : tch ? 'Inward' : 'Q';
+    const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R', reKey = aim.pad ? 'L2' : tch ? 'Regrip' : 'X', stallKey = aim.pad ? 'R1' : tch ? 'Stall' : 'E', inKey = aim.pad ? 'L1' : tch ? 'Inward' : 'Q', prKey = aim.pad ? '◯' : tch ? 'Turn over' : 'I';
     const stallOf = s => { const to = KD.STALLED[s] ?? KD.UNSTALLED[s]; return to ? ` · ${stallKey} ${(KD.STATES[to] ?? KD.POSES[to]).name.toLowerCase()}` : ''; };   // where the stall button goes from here
     const ways = [['lh_st', '▲', 'W', 'lighthouse'], ['inward_st', '◀', 'A', 'inward lunar'], ['planed', '▼', 'S', 'airplane'], ['stilt_st', '▶', 'D', 'stilt']].filter(w => w[0] !== k.state).map(w => `${stick(w[1], w[2])} ${w[3]}`).join(' · ');
     const GRIPS = { forward: ['▲', 'W', 'ken'], back: ['▼', 'S', 'sara'], right: ['▶', 'D', 'tama'], left: ['◀', 'A', 'stuntplane'] };
     const next1 = `${reKey} next grip, or with ${Object.entries(GRIPS).filter(([w]) => KD.GRIP_WAY[w] !== st.grip).map(([, [p, key, name]]) => `${stick(p, key)} ${name}`).join(', ')}`;   // hanging: where the grip button goes
-    const re = KD.REGRIPS.filter(m => m.from === k.state).map((m, i) => `${reKey}${i ? ` and ${stick(...GRIPS[m.way])}` : ''} ${m.name.toLowerCase()}`).join(' · '), re1 = re ? ` · ${re}` : '';          // and from here
-    const map = k.state === 'stunted' ? `${re} · hold ${gripKey} puts it down` : st.grip === 'stunt' ? `${btn} stuntplane · ${next1}`
-      : st.spot ? `${btn} ${k.state === 'planed' ? 'lunar' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('right stick ◀ ▶', 'Z, C')} barrel, tre flip${stallOf(k.state)} · tap ${gripKey} trades${re1}`
+    const re = KD.REGRIPS.filter(m => m.from === k.state).map((m, i) => `${reKey}${i ? ` and ${stick(...GRIPS[m.way])}` : ''} ${m.name.toLowerCase()}`).join(' · '), pr = KD.PRESSURES.filter(m => m.from === k.state).map((m, i) => `${i ? `${stick(...GRIPS[m.way])} ` : `${prKey} pressure: `}${KD.STATES[m.to].name.toLowerCase()}`).join(', or '), re1 = `${re ? ` · ${re}` : ''}${pr ? ` · ${pr}` : ''}`;          // and from here
+    const map = k.state === 'stunted' ? `${re} · ${pr} · hold ${gripKey} puts it down` : st.grip === 'stunt' ? `${btn} stuntplane · ${next1}`
+      : st.spot ? `${btn} centred lunar${k.state === 'lunar_st' ? ' again' : ''}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('right stick ◀ ▶', 'Z, C')} barrel, tre flip${stallOf(k.state)} · tap ${gripKey} trades${re1}`
       : st.grip === 'tama' ? `centred lunar · ${ways} · ${flipKey} adds a turn${stallOf('lunar_st')}\n${next1}`
       : st.grip === 'sara' ? `centred big cup · ${stick('▲', 'W')} base cup · ${stick('◀', 'A')} small cup · ${stick('▼', 'S')} downspike${k.state === 'sara_grip' ? `\n${next1}` : `\ntap ${gripKey} swaps, hold puts it down${re1}`}`
       : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${stallOf(st.pose ?? 'big')}${k.state === 'ken_grip' ? `\n${next1}` : `\ntap ${gripKey} swaps, hold puts it down${re1}`}`;
     const doing = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3 ? `Tipping: ${stick('stick', 'A D')} toward the way it leans`
-      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${btn} taps` : ''} · ${reKey} catches the other end`}…` : `${st.name} · ${map}`;
+      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${prKey} taps` : ''} · ${reKey} catches the other end`}…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
-    const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, regrip: reKey, stall: stallKey, in: inKey, barrel: aim.pad ? 'right stick ◀' : 'Z', tre: aim.pad ? 'right stick ▶' : 'C', L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
+    const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, press: prKey, flip: flipKey, grip: gripKey, regrip: reKey, stall: stallKey, in: inKey, barrel: aim.pad ? 'right stick ◀' : 'Z', tre: aim.pad ? 'right stick ▶' : 'C', L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
       k.call ? `Try: ${k.call.name} (${how(k.call.how)}) +3` : '',
       lineNames.length ? `Line: ${lineNames.slice(-4).join(' › ')}${lineNames.length > 4 ? ` (${lineNames.length})` : ''}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (hold ${gripKey}: bank them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
@@ -6904,14 +6904,14 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       while (q.length && fg.play >= q[0][0] / 1e4) {
         const [ms, on, x, y] = q.shift();
         fg.play -= ms / 1e4;
-        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
+        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), press: !!(on & 512), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
       }
       return ev;
     }
     if (fg.sent === S.seq) return k.step(fg.dropped ? stepDt : 0, { x: 0, y: 0, toss: false, flip: false, alt: false });   // done: only a drop finishes falling
-    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(i.x * 20), y = Math.round(i.y * 20), on = i.toss | i.flip << 1 | i.alt << 2 | (stepDt === 0) << 3 | i.inward << 4 | i.stall << 5 | i.down << 6 | (i.trick === 'barrel') << 7 | (i.trick === 'tre') << 8;
+    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(i.x * 20), y = Math.round(i.y * 20), on = i.toss | i.flip << 1 | i.alt << 2 | (stepDt === 0) << 3 | i.inward << 4 | i.stall << 5 | i.down << 6 | (i.trick === 'barrel') << 7 | (i.trick === 'tre') << 8 | i.press << 9;
     fg.out.push([ms, on, x, y]);
-    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
+    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), press: !!(on & 512), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
     if ((fg.outT += dt) >= DAMA_BATCH) flushDama();
     const say = judgeLine(S, k.names, ev);
     if (say.busy) club.send({ a: 'busy', id: S.id, seq: S.seq });
@@ -6982,6 +6982,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     openShop: sign => { const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js)
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
+    kenHangs: () => mode?.kind === 'kendama' && (!!mode.watch || (kdm.phase === 'rest' && !kdm.line.length && !KD.STATES[kdm.state].pose && !KD.STATES[kdm.state].spot)),   // nothing going on: ◯ held puts it away (main.js)
     game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.pitch ? 'pitch' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console
     seat: b => { BENCHES.push(b); return () => { const i = BENCHES.indexOf(b); if (i >= 0) BENCHES.splice(i, 1); }; },   // one more bench to sit on, { x, z, a, n }, for as long as it is there (second/samebench.js); returns what takes it away
@@ -7160,7 +7161,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (mode.para) { if (call) paraBike(true); return call; }   // ◯ in the air: land on the bike (Esc is the pause menu)
       if (mode.kind === 'brew') addBeans(state, mode.pot.roast, 1);     // the beans were not used
       if (mode.friends) {                          // others are playing: only on a second press
-        if (performance.now() - (mode.giveUpAt ?? -1e9) > 2500) { mode.giveUpAt = performance.now(); toast('Press ◯ or Esc again to leave the game.', 2.5); return true; }
+        if (performance.now() - (mode.giveUpAt ?? -1e9) > 2500) { mode.giveUpAt = performance.now(); toast(`${mode.kind === 'kendama' ? 'Hold ◯ or press Esc' : 'Press ◯ or Esc'} again to leave the game.`, 2.5); return true; }
         if (performance.now() - mode.giveUpAt < 250) return true;
         toast('Left the game.'); getOn(); return true;
       }
