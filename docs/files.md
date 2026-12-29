@@ -395,6 +395,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/swapparts.js`, `src/swaplooks.js` | What you dress a plain 1x bike with: chainrings, direct mount and bolted, and chainring bolts; how each is drawn. docs/parts.md, "Dressing up a 1x". |
 | `src/springparts.js`, `src/springlooks.js` | Pellow's Milk Round, the groupset made of leaf springs; how it is drawn. docs/makers.md. |
 | `src/propparts.js`, `src/proplooks.js` | Tarbell's Headway, the groupset made of propeller blades; how it is drawn. docs/makers.md. |
+| `src/lineparts.js`, `src/linelooks.js` | Loomis Wire's Longhand, the groupset bent out of wire; how it is drawn. docs/makers.md. |
 | `src/smallparts.js`, `src/smalllooks.js` | Three small makers (enamel, titanium, brass): the parts and colors; how each is drawn. docs/makers.md. |
 | `src/moreparts.js`, `src/morelooks.js` | Six more groupsets, 1958 to 2021: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/cages.js` | The outline of each made-up rear derailleur's cage. docs/bike-looks.md. |

@@ -1252,6 +1252,7 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
     : side ? [soft([[-0.016, arc(-0.016) + 0.0005], [0.021, arc(0.021) + 0.0015], [0.021, arc(0.021) + 0.008], [0.004, 0.0065]].reverse(), 0.002, 2)] : [];
   cast(cage, shine, crescent(-0.054, 0.036, 0.008, side ? 0.03 : 0.027), -0.0095, -0.0072, 0.0008, holes);           // the outer plate: tall in front, a long tail behind
   cast(cage, back, crescent(-0.052, 0.034, 0.008, road ? 0.02 : 0.03, road ? 0 : 0.003), 0.0088, 0.0108, 0.0008);      // the inner one: deeper, to push the chain up
+  houseOf(part)?.fd?.(cage, { M, part, edge: crescent(-0.054, 0.036, 0.008, 0.027) });
   if (!part.drilled) {
     cast(cage, back, along(-0.045, 0.03, 0.0012, 0.0016, 0.01), -0.0102, -0.009, 0.0004);                             // the lip pressed along the bottom
     if (!side && !road) for (const q of st.press ?? [[-0.03, 0.028, 0.0095, 0.0022, 0.16]]) cast(cage, shine, along(...q), -0.0105, -0.009, 0.0005);        // and the shoulder over it
@@ -1535,7 +1536,7 @@ export function roadLever(part, M) {
     put(g, geo, c);
   } else side([...fwd, ...back.reverse()], 0.0075, 0.0018, c);
   const [ez, ey] = at(1);
-  houseOf(part)?.hoods?.(g, { M, part, c });
+  houseOf(part)?.hoods?.(g, { M, part, c, at });
   ball(g, c, 0.0044, [0, ey, ez], 8).scale.set(0.85, 1, 1);                                     // the rounded tip
   return bake(g);
 }
