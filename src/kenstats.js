@@ -9,7 +9,7 @@ export function statsOf(state) {
   for (const k in base.ken) s.ken[k] ??= 0;
   return s;
 }
-const MANY = 160;                                             // names kept: more than there are tricks called, and never without end
+const MANY = 220;                                             // names kept: more than there are tricks called, and never without end
 // One event of the game's (kendama.js). stall: the state it landed in is a stall.
 export function count(s, e, stall = false) {
   if (e.type === 'land') {

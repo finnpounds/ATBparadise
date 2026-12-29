@@ -5478,14 +5478,14 @@ function pickPad() {
   return pad;
 }
 let r3Since = 0;
-// ◯ is a trick on the kendama (kendama.js, "Pressure"), so there it puts it away only held, and only pressed while it hangs: a line played with it never ends in the bag.
+// ◯ is a trick on the kendama (kendama.js, "Pressure"), so there it puts it away only held (a tap swings it out), and only pressed while it hangs with no line going: a line played with it never ends in the bag. Held through a swing it adds turns (0.8 s for three), so it takes 1.2 s.
 let kenHeld = null;
 function kenAway(down) {
   const now = performance.now();
   if (!down) { kenHeld = activities.kenHangs() ? Infinity : null; return false; }
-  if (kenHeld === null || !activities.kenHangs()) { kenHeld = null; return false; }
+  if (kenHeld === null) return false;
   if (kenHeld === Infinity) kenHeld = now;
-  if (now - kenHeld < 400) return false;
+  if (now - kenHeld < 1200) return false;
   kenHeld = null; return true;
 }
 function readPad() {
@@ -6525,7 +6525,7 @@ resize();
 // What the sound needs of the bike's surroundings: how much lake is near, and whether it is in the open.
 function surroundings() {
   const eye = camera.position;   // the birds singing out of sight: the kinds about here, now (birds.js)
-  return { open: world.openAt(eye.x, eye.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
+  return { open: world.openAt(eye.x, eye.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0, litter: heard.woods * (1 - heard.pine) * (1 - lookHere.leaves), needles: heard.woods * heard.pine,   // how much fallen leaf the tyres are in, and pine needle
     birds: kindsAt(eye.x, eye.z, monthOf(year.life), 1 - daylight().day) };
 }
 // What is within earshot of the camera (ambience.js mixes it): how much wood and how much of it pine, and the water by kind,

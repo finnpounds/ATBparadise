@@ -15,6 +15,9 @@ LOOPS = {'lift_ride', 'lift_station', 'train_ride', 'market_night', 'room_bar', 
          'rain_roof', 'rain_tent', 'tub', 'falls_near', 'park_skate', 'cat_purr', 'board_roll', 'reel',
          'skid_dirt', 'skid_dirt_soft', 'skid_dirt_hard', 'skid_gravel', 'skid_loam', 'skid_mud', 'skid_sand', 'skid_rock', 'skid_pavement', 'skid_wet_pavement', 'skid_wood', 'skid_snow',
          'brake_rim', 'brake_rim_hard', 'brake_rim_wet', 'brake_disc', 'brake_disc_hard', 'brake_disc_wet', 'brake_coaster'}
+# Tyres rolling: a slow and a fast one of each ground, nothing in them over 6 kHz (recorded.js GROUNDS).
+TYRES = {f'{k}_{v}' for k in ('dirt_packed', 'gravel_loose', 'pavement', 'pine_needles', 'grass', 'mud', 'sand', 'snow_fresh', 'snow_packed', 'boardwalk', 'leaves') for v in ('slow', 'fast')}
+LOOPS |= TYRES
 STEREO = {'train_pass', 'thunder_near', 'thunder_far'}          # once, but wide
 # Below this (Hz) is a boom on small speakers and nothing else; and the tops of the hissy ones.
 LOW = {'lift_ride': 80, 'train_ride': 70, 'train_pass': 60, 'street_square': 80, 'street_day': 70, 'tub': 70, 'cat_purr': 40, 'thunder_far': 35, 'thunder_near': 35, 'ice_groan': 40,
@@ -45,9 +48,10 @@ def make(path, name):
     if kind in TOP:
         x = sosfilt(butter(1, TOP[kind], 'low', fs=sr, output='sos'), x, axis=0)
     if name in LOOPS:
+        loud = -32 if name in TYRES else -23                     # tyres.js holds down what is over -18 dB: these are even already, and should keep their grains
         for _ in range(4):                                       # loudness up, peaks held: a few rounds settle it
-            x = held(x * db(-23) / np.sqrt((x ** 2).mean()), sr, db(-12))
-        rate, chans = ('80k', 2) if x.shape[1] == 2 else ('56k', 1)
+            x = held(x * db(loud) / np.sqrt((x ** 2).mean()), sr, db(-12))
+        rate, chans = ('80k', 2) if x.shape[1] == 2 else ('48k' if name in TYRES else '56k', 1)
     else:
         if kind not in STEREO:
             x = x.mean(axis=1, keepdims=True)
