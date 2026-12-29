@@ -601,8 +601,13 @@ const biomes = [
   { n: 'Orchards', x: 190, z: 262, rx: 170, rz: 130, edge: 0.25, gravel: 0xe6dfca, summer: [0x6f9c44, 0x7fa84c], autumn: [0xd9a23c, 0xc8602e, 0xb8b048], wide: 1.2, grass: 0x8fb052, floor: 0x9a7a44, bush: 0x8a8a44 },
   { n: 'East shore', flora: 'bluff', x: 620, z: 220, rx: 220, rz: 330, edge: 0.35, gravel: 0xe6dfca, needles: [0x44684a, 0x4f7250], summer: [0x6f8f58], tall: 0.75, wide: 1.2, grass: 0xb8b468, floor: 0xa08a58, bush: 0x7a8a52 },
 ];
+// The whole island this much taller than all of the above draws it (Finn, 2026-12-29: "maybe make high flange steeper? and scale it all to that?"): the land and the water by `steeper`, and here
+// whatever has its height written down. toproads.py and plateaus.js hold the same number.
+const TALL = 1.5, up = v => +(v * TALL).toFixed(3);
+places.parks.jibs?.forEach(j => { j.a[1] = up(j.a[1]); j.b[1] = up(j.b[1]); }); places.parks.parks?.forEach(p => { p.y = up(p.y); });
+places.parks.ways?.forEach(w => { for (let i = 2; i < w.pts.length; i += 4) w.pts[i] = up(w.pts[i]); }); places.viaduct.line = places.viaduct.line.map(([x, z, y]) => [x, z, up(y)]);
 const out = {
-  ledge: { hex: 0x8a8578, from: 0.85, to: 1.8 }, verge: 0.22, name: NAME, size: SIZE, cell: FINE, base: r2(lo), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
+  ledge: { hex: 0x8a8578, from: 0.85, to: 1.8 }, verge: 0.22, name: NAME, size: SIZE, cell: FINE, base: r2(lo), steeper: TALL, height: Buffer.from(dm.buffer).toString('base64'),
   paths: PATHS.map(p => ({ k: p.k, w: p.w, n: p.n, p: f(p.line), ...((p.park || p.k === 'gravel') && { c: 1 }) })),
   water: [...LAKES.map(l => ({ n: l.n, y: r2(l.y - lo), p: f(lakePoly(l)) })), { n: 'the Sound', y: r2(-lo), p: f(sea), deep: true }],
   open: open.map(o => ({ ...o, p: f(o.p) })), jumps, berms, biomes, rocks: [], trees, places, credit: 'High Flange is made up.',

@@ -209,7 +209,7 @@ export const firewood = (x, z) => [...Array(12).keys()].filter(a => woodsAt(x + 
 export const CAMPSITES = [];
 // Where a map's camps are kept as the game has them. Browsers and node round Math.sin differently in its last digit, and on High Flange that one digit sent the search elsewhere: check.mjs, in node, checked two camps
 // that were not the game's (found 2026-12-28; the other story islands agree). These are Chromium's.
-const KEPT = { highflange: [{ x: -26.7, z: -502.1, top: true, trail: 'Three Cross' }, { x: 548.8, z: 34.7, top: true, trail: 'Off Center' }, { x: -429.7, z: 95.4, top: true, trail: 'The Ramp' }] };
+const KEPT = { highflange: [{ x: -22.7, z: -494.1, top: true, trail: 'Three Cross' }, { x: 548.8, z: 34.7, top: true, trail: 'Off Center' }, { x: -417.7, z: 83.4, top: true, trail: 'The Ramp' }] };
 // The story's islands' camps by name, by the trail each is off (campspots.js has what stands at them). Claude's names. The key a night there is kept by is not the name.
 const NAMED = {
   tutorial: { 'Signpost Trail': 'Heron Camp', 'Lift Lane': 'Starling Camp' },

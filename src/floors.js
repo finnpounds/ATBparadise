@@ -7,6 +7,7 @@
 // Something new to stand on, more than 3 cm over the ground, needs its line here, with the size and top it is drawn at. What draws it has to
 // ask `height(x, z, false)`, the ground without floors, or it will be stood on top of itself. tools/sunk.mjs looks over all a map draws and
 // says what has none. No rendering.
+import { ARCHES } from './plateaus.js';
 import * as world from './world.js';
 import { STATION, PLATFORM, COURSES, RANGE, WILD_RANGES } from './venues.js';
 import { WOODS } from './hangouts.js';
@@ -40,7 +41,7 @@ const SIGHTS = {
   kegs: [[0, -0.2, 4.2, 2, 0.325]],
 };
 
-const STONE = new Set(['viaduct', 'station', 'halt', 'helipad', 'motel', 'tee', 'flats', 'hall', 'church', 'shingle', 'tramshed', 'boules']);   // the ones a foot doesn't sound like boards on
+const STONE = new Set(['viaduct', 'arch', 'station', 'halt', 'helipad', 'motel', 'tee', 'flats', 'hall', 'church', 'shingle', 'tramshed', 'boules']);   // the ones a foot doesn't sound like boards on
 
 export function layFloors() {
   if (world.FLOORS.length) return world.FLOORS;
@@ -106,6 +107,8 @@ export function layFloors() {
     const y = under(l.x, l.z), tilt = Math.atan2(y - under(...off(l.x, l.z, l.out, 0, 6)) + 0.3, 6), c = Math.cos(tilt), t = Math.sin(tilt);
     add('ramp', ...off(l.x, l.z, l.out, 0, 2 + 3.02 * c), l.out, 3, 5.97 * c, y + 0.35 + 0.03 / c - 3.02 * t, { fall: t / c });
   }
+
+  for (const q of ARCHES) add('arch', q.x, q.z, q.a, 22, q.l, q.y + q.h, { over: true });   // the rock left standing over the road on High Flange's sea plateau (plateaus.js)
 
   // A lift's stations.
   for (const l of world.LIFTS) {
