@@ -7,7 +7,8 @@ import { lending } from './lend.js';
 import { discLesson } from './disclesson.js';
 import { people, note, noted } from './kit.js';
 import { MO, WALT, DAY, SIDE } from './words.js';
-import { NINE } from './sidelist.js';
+import { NINE, SIDES } from './sidelist.js';
+import { danaOut } from './firstbike.js';
 
 export const BOTH = ['mo', 'walt'];
 export function lenders(D, K) {
@@ -52,7 +53,7 @@ export function lenders(D, K) {
       if (k === 'mo' && !line && !noted('discTaught')) return [{ id: k, group: 'People', title: W.lesson, note: W.lessonNote, at: at[k], grow }];      // (one in already, and never shown how)
       return line ? [{ id: k, grow, group: NINE.tutorial.includes(k) ? SIDE.nine : 'People', title: line === 'then' ? W.then : !noted('lift') && W.early || W.title, note: line === 'then' ? W.how : W.note, at: at[k] }] : []; }),
     put(who = BOTH) {
-      const st = D.state;
+      const st = D.state; S.par(danaOut(D, { folk, chat, hobday: () => SIDES.tutorial.some(s => s.id === 'hobday') }));
       if (who.includes('mo')) {
         const m = at.mo, mo = folk('Mo', m.x, m.z, toBasket + 0.5); mo.name = 'Mo'; const { busy, then } = lesson(mo);
         S.par(lender({ key: 'mo', F: mo, at: m, W: MO, had: () => st.gear.discs.length > 1, lend: () => { st.gear.discs.push('buzzz'); st.gear.disc = 'buzzz'; }, won: () => holes() || st.things?.chains || noted('discTaught') === 'in', keep: () => give(st, 'pump'), busy, then }));

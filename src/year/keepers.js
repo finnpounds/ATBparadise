@@ -82,7 +82,7 @@ export function* keepers(D, H) {
       }
       // Into the leaves again whenever you like, once she has taught you.
       S.par((function* () { for (;;) { yield; if (!riding() || speed() < 3 || Math.hypot(b.x - hx, b.z - hz) > 1.6) continue; pile.burst(b.vx, b.vz); while (Math.hypot(b.x - hx, b.z - hz) < 4) yield; } })());
-      if (list.some(q => q.id === 'hop' && !has(q.tree, q.skill))) return; yield* after(k, dot, W);
+      if (list.some(q => q.id === 'hop' && !has(q.tree, q.skill) && q.open(more))) return; yield* after(k, dot, W);
     },
     // ---- And hops again off nothing at all. ----
     *hop(k, W, P) {

@@ -296,6 +296,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/soup.js` | The same for chapter three (`src/water/soup.js`), whole. |
 | `src/year/retold.js` | Has a scene of Standing Water's say some of its lines more plainly in Story mode, or not at all (`PLAIN` in words.js), while it runs. |
 | `src/year/flood.js` | A sheet of still water over a street or a town, with the other half of the year in it: the first evening's street and the thaw. |
+| `src/year/lessons.js` | One thing about riding after another, on a story's ride, each up till it is done: the book's rides and the first on your own bike. |
+| `src/year/firstbike.js`, `src/year/bikepicks.js`, `src/year/bikewords.js` | Your bike on Story mode's first evening: Dana outside the bike shop, the sheet, your three picks and the bike each lot makes, a gear, the first ride's lessons, and what you ride from then on (`yourBike`); and every word of it (docs/first-bike.md). |
 | `src/year/street.js` | The street under water on Story mode's first evening, and the drain you clear (docs/story-water.md). |
 | `src/year/rules.js` | The last page of the book: how the water works, drawn a piece more after each chapter (docs/story-mode.md). |
 | `src/year/harbor.js` | Last summer's fireworks in the water on the bridge at New Year, and Wren watching them, in the water's reflection only (docs/story-mode.md). |
@@ -312,6 +314,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
 | `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
 | `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
+| `src/year/pace.js` | The four steps the small trees' abilities open in along Story mode. Rules only. |
+| `src/year/growing.js` | Where there is still something to grow, on Story mode's maps: a line and a small tree for each teacher and each open small tree. Rules only. |
 | `src/year/lamps.js` | The lamps of a dark town that burn in the water: bulbs along the eaves, found from the roofs as drawn, and lanterns across the way. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
@@ -460,7 +464,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
 | `src/bikemagicMesh.js` | Those drawn: the flowers behind the wheels, the super sprint's fire and flowers, the light of the line. |
 | `src/flowline.js` | The line: a color for each swap from one way of moving to another without stopping. |
-| `src/thingview.js` | Those trees drawn, as a second page of the skill tree screen. |
+| `src/thingview.js` | Those trees drawn, one to a page of the skill tree screen. |
+| `src/orchard.js` | All of them on one hill round the apple tree: what Skill tree opens on. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside where sprints start: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |

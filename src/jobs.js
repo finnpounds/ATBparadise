@@ -15,7 +15,7 @@ import * as US from './units.js';
 
 // The book's tabs, and which groups of missions go under each, in the order they are listed.
 export const TABS = [
-  ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests', 'For your tree', 'If you like']],
+  ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests', 'For your tree', 'Where your trees grow', 'If you like']],
   ['people', 'People', ['Errands', 'From the boards', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
   ['places', 'Places', ['Deliveries', 'Tips', 'Round the map', 'Dares near you', 'Legends', HORSE_GROUP]],
   ['challenges', 'Challenges', ['Skills to learn', 'Challenges', MOVES_GROUP]],

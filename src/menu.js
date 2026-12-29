@@ -89,7 +89,7 @@ async function stories() {
 // quick: with nothing begun it starts at once, no card between.
 async function tale(about, quick = false) {
   const S = await import('./second/save.js'), { chapters } = await import('./second/seen.js'), title = (await import('./second/story.js')).title();
-  const said = n => S.begun(n) ? S.reached(n) ?? (S.load(n).part === 'over' ? 'Finished' : 'Just begun') : 'Empty';
+  const said = n => S.begun(n) ? S.reached(n) ?? (S.load(n).part === S.DONE ? 'Finished' : 'Just begun') : 'Empty';
   // Which save a new start goes in: an empty one, or the one you say. null for none.
   const room = async what => {
     if (S.empty()) return S.empty();
@@ -114,7 +114,7 @@ async function tale(about, quick = false) {
     return;
   }
   for (;;) {
-    const rows = [['go', S.load(n).part === 'over' && !S.more(n) ? null : 'Carry on', SLOTS.filter(S.begun).length > 1 ? `${S.nameOf(n)}: ${said(n)}` : said(n)],
+    const rows = [['go', S.load(n).part === S.DONE && !S.more(n) ? null : 'Carry on', SLOTS.filter(S.begun).length > 1 ? `${S.nameOf(n)}: ${said(n)}` : said(n)],
       ['new', 'Start again', S.empty() ? 'In a save of its own: this one stays where it is' : 'In the place of one of your three saves'],
       ['back', chapters(S.load(n)).length ? 'Go back to a chapter' : null, 'Any you have reached'],
       ['watch', S.seen().length ? 'Watch a scene again' : null, 'Any you have seen. Nothing in it changes your story'],

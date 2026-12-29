@@ -423,7 +423,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
     events(list) {
       for (const e of list) {
         const q = e.skill, c = q && cast.get(q.bough.who), who = q && TEACHER[q.bough.who];
-        if (e.kind === 'green') toast(things ? `On your tree: ${thingName(q.id)}, for ${q.name.toLowerCase()}.` : `On your tree: ${q.name}, a small green apple.`, 3.5);
+        if (e.kind === 'green') toast(things ? `On your tree: ${thingName(q.id)}, for “${q.name}”.` : `On your tree: ${q.name}, a small green apple.`, 3.5);
         if (e.kind === 'red') { toast(things ? `On your tree: ${thingName(q.id)}, painted now. You’ve got ${q.name.toLowerCase()} down.` : `On your tree: ${q.name} has gone red. You’ve got that down.`, 4.5); sound.pickup(); }
         if (e.kind === 'step') { toast(`${q.name}: ${e.got} of ${e.of}`, 2.5); if (c) act(c.me, 'nod'); if (q.quiz) quiz(); }
         if (e.kind === 'learnt') {
