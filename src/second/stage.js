@@ -32,7 +32,8 @@ body.second #shift{z-index:61;visibility:visible!important}body.second #shift:no
 @media (max-height:480px){#second .hint{bottom:3vh}#second .say{bottom:14vh}}
 @media (max-width:600px) and (orientation:portrait){#second .hint,#second .top{width:max-content;max-width:92vw;box-sizing:border-box;white-space:normal}#second .title{left:5vw;right:5vw;font-size:clamp(34px,11vw,48px)}
 body:has(#touch.on:not([style*="display: none"])) #second .say{bottom:258px}body:has(#touch.on:not([style*="display: none"])) #second .hint{bottom:208px}}
-body:not(.second) #second .say{bottom:max(29vh,205px)}`;   // out in the game: clear of its prompt
+body:not(.second) #second .say{bottom:max(29vh,205px)}
+body.coached:not(.second) #second .say{top:max(12vh,64px);bottom:auto}`;   // out in the game: clear of its prompt; coached: over what you are aiming at, not on it (year/lenders.js, Mo's lesson)
 
 export const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 const vec = p => p?.isVector3 ? p : new THREE.Vector3(...p);

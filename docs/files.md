@@ -265,6 +265,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
 | `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
+| `src/year/disclesson.js` | Mo's four throws at the first tee: what each asks, and when it is over. Rules only. |
+| `src/baskets.js` | Every disc golf basket, for discs thrown outside a round: what is caught, and how it lies in the tray. Rules only. |
 | `src/year/lenders.js` | Mo and Walt on Little Ringham, from the first evening: a first disc and a first rod for whoever stops. |
 | `src/year/sidelist.js` | What there is to do besides on Story mode's islands: where each begins, its spots, and when. Rules only. |
 | `src/year/keepclear.js` | Where nobody on a round of their own stops in Story mode (docs/routines.md). |

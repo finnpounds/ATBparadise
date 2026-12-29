@@ -176,6 +176,13 @@ const HOW = {
   }, 400) ?? HOW.camp(x, z),
   tree: (x, z, s) => first(near(world.DEADFALL.filter((d, i) => !s?.trail?.cleared?.includes(i)), x, z), d => { const at = beside(d.x, d.z, d.x, d.z, [2.6, 3.5, 5, 7]); return at && { ...at, spot: [d.x, d.z] }; }),
   disc: () => { const t = venues.COURSES[0]?.holes[0]?.tee; return t ? venue({ x: t[0] ?? t.x, z: t[1] ?? t.z }) : null; },
+  // For a 30 ft putt: a step farther than that from the first basket, on the tee's side of it, where the ground is open.
+  putt: () => {
+    const h = venues.COURSES[0]?.holes[0]; if (!h) return null;
+    const back = Math.atan2(h.tee[0] - h.basket[0], h.tee[1] - h.basket[1]);
+    for (const a of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]) { const x = h.basket[0] + Math.sin(back + a) * 10, z = h.basket[1] + Math.cos(back + a) * 10; if (free(x, z, 0.8) && world.surfaceAt(x, z) !== 'water') return venue({ x, z }); }
+    return HOW.disc();
+  },
   mini: () => venue(venues.MINIGOLF),
   range: () => venues.RANGE && venue({ x: venues.RANGE.mat[0], z: venues.RANGE.mat[1], facing: venues.RANGE.facing + Math.PI }),
   long: () => CLUB.long && venue({ x: CLUB.long.mat[0], z: CLUB.long.mat[1], facing: CLUB.long.facing + Math.PI }),
@@ -200,7 +207,7 @@ export function placeFor(q, x, z, s) {
 const HAS = {
   roll: () => world.JUMPS.some(j => ['roll', 'pump', 'wave'].includes(j[5])),
   log: () => world.LOGS.length, berm: () => world.BERMS.some(b => b.p.length > 14), skinny: () => world.SKINNIES.length, sprint: () => world.SEGMENTS.length, jump: () => tables(world.JUMPS).length,
-  kendama: () => venues.KENDAMA, tree: s => world.DEADFALL.some((d, i) => !s?.trail?.cleared?.includes(i)), disc: () => venues.COURSES[0]?.holes.length, mini: () => venues.MINIGOLF, range: () => venues.RANGE,
+  kendama: () => venues.KENDAMA, tree: s => world.DEADFALL.some((d, i) => !s?.trail?.cleared?.includes(i)), disc: () => venues.COURSES[0]?.holes.length, putt: () => venues.COURSES[0]?.holes.length, mini: () => venues.MINIGOLF, range: () => venues.RANGE,
   long: () => CLUB.long, bow: () => CLUB.near, skeet: () => CLUB.skeet, cafe: () => venues.CAFE, table: () => venues.TABLES.length, swim: () => holes().length, boat: () => launches().length,
   water: () => launches().length + holes().length, sail: () => fleet().length, launch: () => world.GLIDERS.length, heli: () => world.HELIPAD,
 };
