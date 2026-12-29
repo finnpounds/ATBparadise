@@ -3171,6 +3171,9 @@ const fog = createFog(world, state);
 settleShops(state, world.WORKSHOPS, fog.seen);
 settleHeli(state);
 flownElsewhere(state, () => OPEN.map(id => JSON.parse(localStorage.getItem(keyFor(id, SAVE_TAG)) || 'null')));
+// A map made over can have fewer boxes than a save was told of (High Flange, 119 finds to 117, 2026-12-29): what is no longer there is not marked.
+if (state.revealed?.some(i => !world.STASHES[i])) state.revealed = state.revealed.filter(i => world.STASHES[i]);
+if (state.tips?.some(t => !world.STASHES[t.i])) state.tips = state.tips.filter(t => world.STASHES[t.i]);
 if (!state.seen) {
   fog.reveal(world.SPAWN.x, world.SPAWN.z, 260);
   for (const i of state.known) fog.reveal(world.WORKSHOPS[i].x, world.WORKSHOPS[i].z);
