@@ -218,6 +218,17 @@ export const JULY = {
   so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: August comes up in February. Go and see if she’s all right.'],
 };
 export const BED = { goal: 'Go to bed', at: 'go to bed', say: 'Edie lent me a cabin by the fire. It’s getting warm out.', note: 'The cabin by the fire is yours. It’s getting warm out' };
+// ---- The night before it, in the cabin: a page of your own (sheet.js, sheetart.js). Your months over the water, Wren's under it, half a year behind. mine, hers: a month and what there is to say of it. ----
+export const SHEET = {
+  title: 'Where am I?', me: 'ME', wren: 'WREN', rule: 'Same place. Half a year under me.',
+  mine: [['October', 'my first day'], ['November', 'on the train'], ['December', 'by the station'], ['January', 'her glove'], ['February', '']],
+  hers: [['April', 'her first day'], ['May', 'soup'], ['June', 'by the station'], ['July', 'her glove'], ['August', 'she left']],
+  mine2: [['March', 'not yet'], ['April', 'me again'], ['May', 'the fair'], ['July', 'a dinner plate'], ['September', 'wind']], hers2: [['September', 'dry'], ['October', 'me'], ['November', 'the ball'], ['January', 'snow'], ['March', 'blossom']],
+  wake: ['It’s dripping.', 'Hold on. Where am I?'], open: 'Unfold the timetable', draw: 'Draw a line', mine0: ['That’s me.'], hers0: ['Then where’s Wren?'],
+  put: ['April. Her first day. It rained.', null, 'Summer, in the puddle by the station.', 'Her glove.', 'The night she left.'], here: 'Put it here', no: ['No. October’s puddle had April in it.', null, 'No. That puddle was in December.', 'No. I dropped her glove in January.', null],
+  all: ['It’s the same all the way along.'], write: 'Write it down', fold: 'Fold it along the water', lamp: 'Hold it up to the lamp', see: ['She’s right under me.', 'And that’s tomorrow.'], away: 'Put it in the book',
+  pocket: ['🗒️', 'Your page', 'Your months, and Wren’s half a year under them'], look: 'Look at it', shut: 'Close', over: 'Turn it over',
+};
 // ---- February (thaw.js). Nobody speaks till the water is only water again. ----
 export const THAW = {
   title: 'February', hold: 'Hold up her glove',

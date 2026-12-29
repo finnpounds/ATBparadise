@@ -13,6 +13,7 @@ import { GAP } from '../lifts.js';
 import { spotOn } from '../pistes.js';
 import { give } from './tools.js';
 import { splice, TUCKS } from './splice.js';
+import { sheet } from './sheet.js';
 import { runOf, downRun, skier } from './skiers.js';
 import { people, yours as island, PEOPLE, COAT, HAND, note, noted } from './kit.js';
 import { SLOPE, GLOVE, JULY, CALL, BED } from './words.js';
@@ -170,5 +171,5 @@ export function steps(D) {
   function* rest() { const g = SPOTS.gloves; D.place(g.x - Math.sin(g.a), g.z - Math.cos(g.a), g.a + PI / 2); yield* roam(function* () { D.goal(GLOVE.goal, P.phone); S.par((function* () { yield* S.wait(1); S.say(GLOVE.say, 5); })()); yield* D.taken(P.phone, GLOVE.at, 6); }, { hour: 10.5 }, jobs); yield* S.fade(1, 0.5); }
   function* ring() { held(15.8, 'fair'); D.sunset('rose'); const { ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(JULY.hello); yield* S.wait(0.6); yield* ear(JULY.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
   function* after() { D.place(P.phone.x, P.phone.z, P.phone.face + PI); const [x, z] = put(PLACES.cabin2, 0, 3.4), bed = { x, z }; yield* roam(function* () { D.goal(BED.goal, bed); S.par((function* () { yield* S.wait(1); S.say(BED.say, 6); })()); yield* D.taken(bed, BED.at, 4); }, { hour: 16 }, () => [{ id: 'bed', group: 'Story', title: BED.goal, note: BED.note, at: bed }]); yield* S.fade(1, 0.8); }
-  return [{ id: 'van', run: arrive }, { id: 'rope', run: rope }, { id: 'lifts', run: lifts }, { id: 'up', run: up }, { id: 'down', run: down }, { id: 'fire', run: fire }, { id: 'glove', run: glove }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }];
+  return [{ id: 'van', run: arrive }, { id: 'rope', run: rope }, { id: 'lifts', run: lifts }, { id: 'up', run: up }, { id: 'down', run: down }, { id: 'fire', run: fire }, { id: 'glove', run: glove }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }, { id: 'sheet', run: () => sheet(D) }];
 }

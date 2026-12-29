@@ -11,6 +11,7 @@ import { besides } from './sides.js';
 import { hung, THREE_OF } from './sidelist.js';
 import { MAP_ID } from '../maps.js';
 import { label } from '../pad.js';
+import { sheetPocket } from './sheet.js';
 import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET, TONIGHT } from './words.js';
 
 const PI = Math.PI;
@@ -96,7 +97,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   let said = 0;
   give(st, 'hex'); if (bridge) turnedAway(st, 'bridge');      // (bridge: false before you have been to look at it. Said here as well, for a game that was past them before there was a roll)
   const eat = id => { (st.eaten ??= []).push(id); D.sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
-  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(window.yearFinn?.() ?? []);
+  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(sheetPocket(), window.yearFinn?.() ?? []);
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
   window.yearMissions = () => [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
