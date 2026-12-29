@@ -3,6 +3,7 @@
 // The land itself is shaped, so it is there on a bike as well. Called by layPlateaus, so everything that lays the land gets it. Metres.
 //   PITCH: the steepest (39 degrees); EASY: the slope between; ROLL, LONG: a roller's height either way and from one to the next. From the skiing thread's numbers: a crest into
 //   a pitch rounder than 30 m, 45 m or more to run out, rollers 36 m or more apart. How they ski is a guess until Finn has.
+import { ready } from './grind.js';
 const PITCH = 0.8, EASY = 0.13, LEAST = 26, ROLL = 0.85, LONG = 42, SIDE = 13, CREST = 10;
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = t => (t = cl(t), t * t * (3 - 2 * t));
 
@@ -42,4 +43,24 @@ export function shapeRuns(world, ways) {
     const out = 1 - sm((d - SIDE) / Math.max(9, 2.4 * Math.abs(up)));   // its banks no steeper than the hill
     return out <= 0 ? was : was + up * out * sm(off(x, z) / 5);
   });
+  seatRails(world, done, off);
+}
+// The rails and boxes on the runs were set on the even slopes, their heights stored: each is moved along its run, 130 m at most, to where the new ground is straightest under it and no road or trail is
+// near, and set on that. (They hung 16 ft up or lay 24 ft under, and one stood in The Threads, 2026-12-29.)
+function seatRails(world, runs, off) {
+  const put = [];
+  for (const j of world.PARKS?.jibs ?? []) {
+    const L = Math.hypot(j.b[0] - j.a[0], j.b[2] - j.a[2]), x = (j.a[0] + j.b[0]) / 2, z = (j.a[2] + j.b[2]) / 2; let run = null, k = 0, d = 30;
+    for (const r of runs) r.at.forEach((q, i) => { const e = Math.hypot(q[0] - x, q[1] - z); if (e < d) { d = e; k = i; run = r; } }); if (!run) continue;
+    const dir = i => { const a = run.at[Math.max(0, i - 6)], b = run.at[Math.min(run.at.length - 1, i + 6)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    const [u, v] = dir(k), side = (x - run.at[k][0]) * v - (z - run.at[k][1]) * u; let best = null, least = Infinity;
+    for (let i = Math.max(12, k - 130); i < Math.min(run.at.length - 12, k + 131); i += 2) {
+      const [u, v] = dir(i), cx = run.at[i][0] + v * side, cz = run.at[i][1] - u * side, P = [0, 0.25, 0.5, 0.75, 1].map(t => [cx + u * L * (t - 0.5), cz + v * L * (t - 0.5)]); if (P.some(p => off(...p) < 10) || put.some(p => Math.hypot(p[0] - cx, p[1] - cz) < 16)) continue;
+      const y = P.map(p => world.height(...p, false)), bow = Math.max(...y.map((h, n) => Math.abs(h - y[0] - (y[4] - y[0]) * n / 4))), g = (y[0] - y[4]) / L, bad = bow * 3 + Math.abs(i - k) * 0.004 + (g < 0.06 || g > 0.45 ? 2 : 0);
+      if (bad < least) { least = bad; best = { cx, cz, u, v, a: [P[0][0], y[0] + j.h, P[0][1]], b: [P[4][0], y[4] + j.h, P[4][1]] }; }
+    }
+    if (!best) continue;
+    const g = world.PARKS.grinds.find(g => g.park === j.n && g.pts[0][0] === j.a[0] && g.pts[0][2] === j.a[2]), s = j.k === 'ledge' && world.solidsBy(x, z, 0.05).find(o => Math.hypot(o.x - x, o.z - z) < 0.01);
+    j.a = best.a; j.b = best.b; if (g) { g.pts = [[...best.a], [...best.b]]; ready(g); } if (s) Object.assign(s, { x: best.cx, z: best.cz, ux: best.u, uz: best.v }); put.push([best.cx, best.cz]);
+  }
 }

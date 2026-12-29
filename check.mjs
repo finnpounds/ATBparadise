@@ -7900,6 +7900,8 @@ if (world.PARKS) {
     return { n, long, drop: height(...P[0]) - height(...P.at(-1)), steep, trees, road, up };
   });
   console.log(`\nSkateparks: ${PARKS.parks.length}, ${PARKS.grinds.length} edges and rails to grind; the worst step at an edge ${(kerb * 100).toFixed(0)} cm in 20 (${where}); ${rides} rides across, ${fastest.toFixed(0)} m/s at most, stopped: ${stuck.join(', ') || 'none'}`);
+  const hung = PARKS.jibs.map(j => { const o = [0, 0.25, 0.5, 0.75, 1].map(t => j.a[1] + (j.b[1] - j.a[1]) * t - height(j.a[0] + (j.b[0] - j.a[0]) * t, j.a[2] + (j.b[2] - j.a[2]) * t, false)); return Math.max(...o) > 1.4 || Math.min(...o) < 0 ? `the ${j.k} on ${j.n} at ${j.a[0].toFixed(0)}, ${j.a[2].toFixed(0)} is ${Math.min(...o).toFixed(1)} to ${Math.max(...o).toFixed(1)} m up` : null; }).filter(Boolean);
+  expect(!hung.length, `rails and boxes on the ski runs hang in the air or lie under the ground: ${hung.join('; ')}`);
   for (const r of roads) console.log(`  ${r.n}: ${r.long.toFixed(0)} m at ${(r.mean * 100).toFixed(0)}%, ${(r.top * 100).toFixed(0)}% at the steepest; the ground is within ${(r.lie * 100).toFixed(0)} cm of the road as drawn`);
   for (const r of runs) console.log(`  ski run ${r.n}: ${r.long.toFixed(0)} m, down ${r.drop.toFixed(0)} m, ${(r.steep * 100).toFixed(0)}% at the steepest, climbs ${(r.up * 100).toFixed(0)}% at most, ${r.trees} trees or rocks in it, ${r.road} points on a road`);
   expect(kerb < 0.16, `a skatepark has a step ${(kerb * 100).toFixed(0)} cm high at its edge: ${where}`);
