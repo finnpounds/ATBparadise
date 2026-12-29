@@ -97,6 +97,7 @@ export const TEMPO = {
   quick: 0.11,                                    // seconds a turn of a kenflip pressed late takes at the least: the tama is already on its way down
   swingTurn: 0.19,                                // and for each turn of the ken on top (0.23 a turn in Finn's triple jumping stick; that slow, three go out of sight)
   swingTap: 0.32,                                 // from the swing to its first tap (the same clip)
+  pullTap: 0.5,                                   // from a pull up to its first tap (a guess, by the swing's)
   swing: 0.46,                                    // a swing: seconds from the tug to the catch, with no turns on top (a guess)
 };
 const BUFFER = 0.15;                              // seconds: a toss pressed this early is kept for the landing
@@ -180,7 +181,9 @@ const AIM_LATE = 0.12;                            // seconds before the catch in
 // A tap (GROUND_TRUTH: the tama hits the base cup, turning the ken back the way it came, "close, far, close, far"): the tip of the ken, in turns, as it is met, by the way it is turning. The base cup is on its way down, on your side
 // of the tama when the spike comes toward you, on the far side when it goes away. From one to the other is six tenths of a turn. TAP_Y: how high the ken's origin is then, turning about its middle (COM).
 export const TAP_AT = { 1: 0.8, '-1': 0.2 }, COM = 0.028;   // COM: how far up from the bottom of the grip the ken turns about, its middle by weight (a guess)
-const TAP_Y = -SEATS.base[1] * Math.cos(2 * Math.PI * 0.2) - COM * (1 - Math.cos(2 * Math.PI * 0.2));
+// It is a touch past flat, and comes down with the edge of the base cup on the top of the tama, not end on into the front of it, where your fingers are (Finn, 2026-12-29: "just wait until the Ken is a touch past flat and tap it"; IMG_0897). TAP_ON: how much nearer and how much higher than end on, m.
+export const TAP_ON = [0.008, 0.025];
+const TAP_Y = -SEATS.base[1] * Math.cos(2 * Math.PI * 0.2) - COM * (1 - Math.cos(2 * Math.PI * 0.2)) + TAP_ON[1];
 const TURN_TIME = 0.15;                           // seconds a turn of the ken over the held tama needs at the least
 
 // The stick, as a wrist: which cup it brings up, in ken grip and in sara grip.
@@ -992,6 +995,8 @@ export function createKendama({ rand = Math.random } = {}) {
     k.spinTo = nextTap(k.spun, k.tapped ? k.way : 1, 0.12);
     // Straight out of a swing it comes up into the first tap, and not up over the hand and down on it (Finn's swing 6 tap, IMG_0897: a third of a second from the swing to the tap).
     if (k.swung && !k.tapped && !k.hands.length && k.t < 0.06) { const T = Math.max(TEMPO.swingTap, Math.abs(k.spinTo - k.spun) * TEMPO.swingTurn * 1.6); k.vy = (k.contact() - k.y) / T + G * T / 2; k.up = k.vy / G; }
+    // Pulled up from hanging, the same: round in one arc and into it.
+    else if (!k.tapped && !k.hands.length && !k.turns && k.vy > 0 && k.from === 'tama_grip') { const T = Math.max(TEMPO.pullTap - k.t, Math.abs(k.spinTo - k.spun) * TEMPO.swingTurn * 1.6, 0.24), vy = (k.contact() - k.y) / T + G * T / 2; if (vy < k.vy) { k.vy = vy; k.up = k.t + k.vy / G; } }
     else if (k.vy > 0) roomFor(Math.abs(k.spinTo - k.spun) * TURN_TIME + 0.06, 0);
   }
   // The ken comes down on a tap: knocked up again, spinning the other way (GROUND_TRUTH), to the next one on the other side, or on round to where it lands.

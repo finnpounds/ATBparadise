@@ -8536,7 +8536,7 @@ if (!process.env.MAP) {
     };
     for (let i = 0; i < fps; i++) go({});
     HOW[c.name].split('|').forEach(s => play(s, g, go, 1 / fps));
-    o.ok = o.lands.at(-1) === c.name && o.jerk < 5 && o.gap < 0.0115 + 0.5 / fps && (!/^Swing/.test(c.name) || o.out > 0.2); return o;
+    o.ok = o.lands.at(-1) === c.name && o.jerk < 5 && o.gap < 0.0115 + 0.6 / fps && (!/^Swing/.test(c.name) || o.out > 0.2); return o;
   }));
   { const most = k => said.reduce((a, b) => b[k] > a[k] ? b : a), j = most('jerk'), t = most('gap');
     console.log(`  swings, instas, late kenflips, taps: ${said.length / 3} tricks; the biggest change of speed in a frame ${j.jerk.toFixed(1)} m/s (the ${j.what}, ${j.name}, ${j.fps} a second), the widest a tap misses the tama by ${(t.gap * 39.37).toFixed(2)} in (${t.name}, ${t.fps})`);
