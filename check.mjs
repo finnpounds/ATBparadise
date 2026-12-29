@@ -8429,6 +8429,27 @@ if (world.TOWERS.length) {
   console.log(`Story loot: ${seen.join(' | ')}; ${Object.values(O).slice(0, 3).reduce((n, o) => n * Object.keys(o).length, 1)} shapes of home-bent bars go on.`);
 }
 
+if (!process.env.MAP) { // The bag and the sign (Finn, 2026-12-29: "Better animations and menu interface for choosing disks"): flicking through a row, what the corner says of a disc, a face for every one.
+  await drawn(); const F = await import('./src/flick.js'), S = await import('./src/discsign.js'), M = await import('./src/discModel.js'), { DISCS } = await import('./src/gear.js'), { pointed } = await import('./src/satchel.js');
+  const row = Object.keys(DISCS).sort((a, b) => S.speedOf(DISCS[a]) - S.speedOf(DISCS[b])), f = F.createFlick(row, row[2]), wrong = [];
+  if (f.on !== row[2] || !f.push(1 / 60, 1) || f.on !== row[3]) wrong.push('a press does not go one on');
+  for (let t = 0; t < F.FIRST - 0.05; t += 1 / 60) f.push(1 / 60, 1);
+  if (f.on !== row[3]) wrong.push('a short press goes on by itself');
+  let past = 0; for (let t = 0; t < 4; t += 1 / 60) { f.push(1 / 60, 1); f.step(1 / 60); past = Math.max(past, f.at.x); }
+  if (f.i !== row.length - 1 || past > row.length - 1 + 0.01 || Math.abs(f.at.x - f.i) > 0.01 || f.up[f.i].x < 0.98 || f.up.some((u, i) => i !== f.i && u.x > 0.02)) wrong.push('held, the row does not come to rest on its last');
+  f.push(1 / 60, 0); for (let i = 0; i < 40; i++) { f.push(1 / 60, -1); f.push(1 / 60, 0); } if (f.i !== 0) wrong.push('presses do not go back to the first');
+  if (F.after(row, row.at(-1)) !== row[0] || F.after(row, row[0], -1) !== row.at(-1) || F.back(row, row[1], row[5]) !== row[5] || F.back(row, row[1], 'none') !== row[2] || F.back(row, row[1], row[1]) !== row[2] || F.after([], 'x') !== 'x') wrong.push('the swap button takes the wrong one');
+  if (pointed(6, 0, 0) !== -1) wrong.push('a stick at rest points at something');
+  for (const [id, g] of Object.entries(DISCS)) {
+    const line = S.flightOf(g), r = S.plainly(g), l = S.plainly(g, -1), far = Math.max(...line.map(p => p[1]));
+    if (line.flat().some(v => !Number.isFinite(v)) || far < 25 || far > S.LONG) wrong.push(`${id} flies off the drawing: ${far.toFixed(0)} m`);
+    if (!/^[A-Z][a-z, ]+$/.test(r) || r.length > 40 || r.replace(/right|left/g, w => w === 'left' ? 'right' : 'left') !== l) wrong.push(`${id} is said wrongly: ${r} / ${l}`);
+    if (!M.pictured(id)) wrong.push(`${id} has no picture on it`);
+  }
+  expect(!wrong.length, `the bag: ${wrong.slice(0, 6).join('; ')}`);
+  console.log(`The bag: ${row.length} discs in a row by speed, each with a picture, a flight and a few words for either hand.`);
+}
+
 if (!process.env.MAP) { // A horse given a sugar cube (Finn, 2026-12-26: "then they're like your friend", "at least for a little bit"): it comes along beside the bike, stands when you do, and has had enough in the end.
   await drawn(); const T = await import('./vendor/three.module.js'), { createLivestock } = await import('./src/livestock.js'), { PAL, SUGAR } = await import('./src/snacks.js');
   const flat = { height: () => 0, onFloor: () => null, feetAt: () => null, surfaceAt: () => 'grass', blocked: () => null, HALF: 1e5, inTowerSolid: () => false, SOLIDS: [], LOGS: [] }, b = { x: 0, z: 0, vx: 0, vz: 0 }, gone = [];
@@ -8478,8 +8499,7 @@ if (!process.env.MAP) {
     shot++; if (!(near < TARGETS.can.hit)) wide.push(`${id} from the ${from} at ${far} m: ${near.toFixed(2)} m off`);
   }
   expect(!wide.length, `quick hands: ${wide.length} of ${shot} shots miss what the crosshair is on: ${wide.slice(0, 5).join('; ')}`);
-  for (let n = 3; n <= 16; n++) for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; expect(H.slotAt(n, Math.sin(a), -Math.cos(a)) === i, `quick hands: slot ${i} of ${n} on the wheel is picked wrong`); }
-  expect(H.slotAt(8, 0.1, 0.1) === -1 && H.powerAt(0) === H.TAP && H.powerAt(H.FULL) === 1 && H.powerAt(9) === 1 && H.powerAt(0.3) < H.powerAt(0.5), 'quick hands: the throw or the wheel at rest is wrong');
+  expect(H.powerAt(0) === H.TAP && H.powerAt(H.FULL) === 1 && H.powerAt(9) === 1 && H.powerAt(0.3) < H.powerAt(0.5), 'quick hands: the throw is wrong');
   {                                                // R1 tapped goes round all you play with once and back to empty hands; from anything else, empty hands
     const all = ['', 'para', 'disc', 'sling', 'rifle', 'shotgun', 'kendama', 'axe', 'camera', 'glass', 'rod', 'phone', 'beer', 'can'].map(id => ({ id })), went = [''];
     do went.push(all[H.nextInHand(all, went.at(-1))].id); while (went.at(-1) && went.length < 20);

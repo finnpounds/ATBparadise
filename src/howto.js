@@ -34,7 +34,7 @@ export function createHowto({ state, words, can, using }) {
   return {
     el,
     frame(dt, quiet) {
-      const id = next(dt, quiet); el.classList.toggle('up', !!id); if (!id) return;
+      const id = state.settings.hints === false ? null : next(dt, quiet); el.classList.toggle('up', !!id); if (!id) return;
       const w = words[id], q = typeof w === 'function' ? w() : w, html = capped(q[using()] ?? q.keys); if (html !== was) el.innerHTML = was = html;
     },
   };

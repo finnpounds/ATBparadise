@@ -7,11 +7,12 @@ export const FACT = 4.5, TIP = 5, GAP = 2.5, STUCK = 12, KNOWN = 2, A_GO = 4;   
 
 // How to play. told: { 'disc:L1 R1 tilt the disc': times }, kept in the save. words: 'one · two · three', the first the one that matters
 // most and the last how to stop; ask: what to say instead to somebody stuck. Gives the tip up now, or ''.
-export function createTips(told) {
+// off(): the setting "Button hints" says no.
+export function createTips(told, off = () => false) {
   let kind = null, now = null, gap = 0, given = 0, turn = 0, had = new Set();
   return (dt, k, words, idle, ask = words) => {
     if (k !== kind) { kind = k; now = null; gap = 0.8; given = turn = 0; had = new Set(); }
-    if (!k) return '';
+    if (!k || off()) return '';
     const cut = s => s.split(/ · |\n/).filter(Boolean), list = cut(words), more = cut(ask);
     if (now) {
       if (!list.includes(now.text) && !more.includes(now.text)) { now = null; gap = 0.3; }      // it no longer holds: another moment of the game
@@ -47,7 +48,7 @@ const CSS = `
   body.hobby #offpanel, body.hobby #offhelp { transition: opacity .35s; opacity: 0; }
   body.hobby #offpanel { top: 26px; font-variant-numeric: tabular-nums; }
   body.in-game.hobby:not(.touching) #found { top: 100px; }   /* news goes under the line, not on it */
-  body.hobby #offpanel::first-line, .plainwords::first-line { font: 900 italic 38px/1.1 var(--decal); text-transform: uppercase; }
+  body.hobby #offpanel::first-line, .plainwords:not(#satchel)::first-line { font: 900 italic 38px/1.1 var(--decal); text-transform: uppercase; }
   body.hobby #offhelp { bottom: 54px !important; font-size: 21px !important; }
   body.hobby :is(#offpanel, #offhelp).up { opacity: 1; }
   body.hobby #offcue, .hobbyword { font: 900 italic 38px/1.1 var(--decal) !important; text-transform: uppercase; }
@@ -60,7 +61,7 @@ const CSS = `
 // panel, help: the elements the games write to. bar, fill: the bar of how far a shot is drawn, which goes while nothing is.
 export function createWhisper({ panel, help, bar, fill, state }) {
   const css = document.createElement('style'); css.textContent = CSS; document.head.append(css);
-  const tips = createTips(state.settings.told ??= {}), fact = createFact();
+  const tips = createTips(state.settings.told ??= {}, () => state.settings.hints === false), fact = createFact();
   let idle = 0, on = null;
   return {
     get idle() { return idle; },
