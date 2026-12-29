@@ -53,6 +53,7 @@ Each gives a town one strong idea of its own, because six islands had the same m
 
 - Big Lake's straight edge is the top of a dam: 98 m of street level with the water, eight houses on the outer side hung over a cliff 165 ft above the sea, two jetties, and a platform to look down from. The lake runs out under the middle of it over a water wheel and down the cliff (`src/damStreet.js`). Big Lake Loop is the street here.
 - The wheel turns and the water slides through `frame` in `src/centersExtra.js`; `still()` on a center's mesh stops both, for when the lake has run dry in Story mode. Nothing calls it yet: the July scenes should.
+- The hung houses stand on stone feet built up off the rock (Finn, 2026-12-29, of the white one on two thin poles, with the lake trail then painted down the cliff beside it: "I'm detecting a little bit of slop here. Why does that trail do that?").
 - `hung` on a house: no back door, back windows lit at night, and its walls count only for whoever is up at its height.
 - Three shops: Best Dam Coffee, Sluice Juice (cold drinks), High Waters (trousers).
 - Not felt by Finn: how close the lake is to the wheels (there is no rail on that side), the platform.
