@@ -5,6 +5,7 @@ import * as T from '../water/things.js';
 import { water, YOU, NOT_YET, WALT, BEA, DEE, BIKE } from '../water/kit.js';
 import * as HOLES from '../water/holes.js';
 import { solid, B } from '../second/solid.js';
+import { lessons } from './lessons.js';
 import { retold } from './retold.js';
 import { PLAIN, MEET } from './words.js';
 
@@ -14,16 +15,6 @@ export const start = D => D.P.gate;
 
 // Boards across the road, about 3 in up: ridden over they knock and take a little speed.
 const boards = n => solid([0, 1, 2].map(i => [B(3.6 - 0.2 * ((i + n) % 3), 0.04, 0.26), [0xb08a57, 0xa07b4c, 0xbd9763][(i + n) % 3], 0.12 * Math.sin(i * 2 + n), 0.03 + (i === 1 ? 0.04 : 0), (i - 1) * 0.24, 0, 0.05 * Math.sin(i * 3 + n), 0]));
-// One thing about riding after another, for a ride: each { when(way still to go, in meters, how fast), words(), done(input, dt) }, up till it has been done or `most` seconds are gone.
-export function lessons(D, list) {
-  const { S, b } = D; let n = 0, t = 0, up = false, was = '';
-  return (i, dt, left) => {
-    const o = list[n]; if (!o || !i) return; const v = Math.hypot(b.vx, b.vz);
-    if (!up) { if (o.when(left, v)) { up = true; t = 0; was = ''; o.start?.(); } else return; }
-    t += dt; if (o.done(i, dt, v) || t > (o.most ?? 9)) { up = false; n++; S.hint(); return; }
-    const words = o.words(); if (words !== was) S.hint(was = words);
-  };
-}
 // The same story, but its rides teach: D with a rideTo that has these lessons in it.
 function teaching(D, list) {
   const L = Object.create(D), left = way => { let k = 0; return () => { let best = Infinity; way.forEach((q, i) => { const d = Math.hypot(q[0] - D.b.x, q[1] - D.b.z); if (d < best) { best = d; k = i; } }); return (way.length - 1 - k) * 2; }; };

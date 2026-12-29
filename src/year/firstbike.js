@@ -3,21 +3,20 @@
 import * as THREE from 'three';
 import { set } from '../momentStage.js';
 import { solid, B, C } from '../second/solid.js';
-import { normalise, resolve, frontOf } from '../catalogue.js';
-import { buildFor } from '../completes.js';
+import { resolve } from '../catalogue.js';
 import { buildBike } from '../bikeMesh.js';
 import { chainLoop, cogX, cageTo } from '../partMesh.js';
 import { TOOTH } from '../geometry.js';
 import { buildStand, CLAMP } from '../itemMesh.js';
 import { snug, note, noted } from './kit.js';
-import { DANA as W } from './bikewords.js';
+import { lessons } from './lessons.js';
+import { bikeOf, PICKS, PLAIN } from './bikepicks.js';
+import { DANA as W, LEARN } from './bikewords.js';
 
-const PI = Math.PI, PLAIN = normalise({ ...buildFor('antelope') }), LEVERS = 'suntour-power-ratchet';
-export const BARS = Object.keys(W.bars);
+const PI = Math.PI;
 export const SHOP = { x: -194.3, z: 161.1, yaw: 0, from: 6 };      // where the bike stands, before the shop's right-hand window; and where on the way to the lamps (places.js) the shop is
-// The bike you were given: with the bars you picked and shifters that don't click. A game that was past this evening before there was a Dana in it keeps the bike it had.
-const made = {}, withBars = bars => made[bars] ??= normalise({ ...PLAIN, bars, shifters: LEVERS, frontShifter: frontOf(LEVERS) });
-export const yourBike = () => { const bars = noted('bars'); return BARS.includes(bars) ? withBars(bars) : PLAIN; };
+// The bike you were given, as you picked it. A game that was past this evening before there was a Dana in it keeps the bike it had.
+const made = {}; export const yourBike = () => { const p = { bars: noted('bars'), rings: noted('rings'), lever: noted('lever') }; return PICKS.bars.includes(p.bars) ? made[Object.values(p).join()] ??= bikeOf(p) : PLAIN; };
 
 // A dust sheet over a bike that points along x: a ridge as high as what is under it, and folds down both sides.
 function dustSheet() {
@@ -46,9 +45,12 @@ export function* firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) {
   const { S, V, lerp, clamp, ease, sound, input } = D;
   set0(17.6); D.show('none'); S.dark = 1;
   const q = set(D, K, SHOP, { exact: true, yaw: SHOP.yaw }), all = new THREE.Group(); q.put(all, 0, 0, 0, PI / 2);       // it points to your right as you face it, the chain on your side
-  const bikes = Object.fromEntries(BARS.map((id, i) => { const g = buildBike(withBars(id), { rider: false }); g.visible = !i; all.add(g); return [id, g]; })); S.later(() => all.traverse(o => o.geometry?.dispose()));
-  let bike = bikes[BARS[0]]; const stand = buildStand(); stand.visible = false; all.add(stand);
-  const up = on => { stand.visible = on; for (const g of Object.values(bikes)) { g.position.y = on ? CLAMP.y : 0; g.rotation.z = on ? 0 : 0.05; for (const k of g.userData.kick ?? []) k.rotation.set(on ? -1.4 : 0.08, 0, on ? 0 : 0.3); } all.updateMatrixWorld(true); }; up(false);
+  const picked = { bars: PICKS.bars[0], rings: '3x', lever: 'index' }, bikes = {}, key = p => Object.values(p).join();
+  const bikeWith = more => { const p = { ...picked, ...more }, k = key(p); if (!bikes[k]) { const g = bikes[k] = buildBike(bikeOf(p), { rider: false }); g.visible = false; all.add(g); hang(g); } return bikes[k]; }; S.later(() => all.traverse(o => o.geometry?.dispose()));
+  const stand = buildStand(); stand.visible = false; all.add(stand); let held = false;
+  const hang = g => { g.position.y = held ? CLAMP.y : 0; g.rotation.z = held ? 0 : 0.05; for (const k of g.userData.kick ?? []) k.rotation.set(held ? -1.4 : 0.08, 0, held ? 0 : 0.3); }; for (const bars of PICKS.bars) bikeWith({ bars });
+  let bike = bikeWith({}); bike.visible = true;
+  const up = on => { held = stand.visible = on; Object.values(bikes).forEach(hang); all.updateMatrixWorld(true); }; up(false);
   const L = bike.userData.L, at = (x, y, z) => bike.localToWorld(V(x, y, z)), part = slot => { const b = new THREE.Box3(); for (const g of bike.userData.slots[slot] ?? []) b.expandByObject(g); return b.getCenter(V(0, 0, 0)); };
   const dw = q.at(-1.5, -0.55), dana = folk('Dana', dw.x, dw.z, q.yaw + 0.55), cast = { Dana: dana }, you = folk('You', q.at(1.9, 2.3).x, q.at(1.9, 2.3).z, q.yaw + PI + 0.7); dana.see(face(you)); you.see(face(dana));
   const sheet = S.add(dustSheet()); q.put(sheet, 0, 0, 0, 0); { const l = q.v(-0.3, 2.5, 2.2); warmAt(l.x, l.y, l.z, 9); }
@@ -79,34 +81,54 @@ export function* firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) {
 
   // Up in the stand, and the bars: left and right goes from one to the next, and what is on the screen is the bike with them on.
   pump.visible = hose.visible = sheet.visible = false; up(true); const bars = q.v(0.36, CLAMP.y + 0.9, 0); yield* step(1.3, 1.3, 1.9, bars, 0.02, 40); { const g = q.at(-1.25, -0.1); dana.want.x = g.x; dana.want.z = g.z; dana.g.userData.life.placed = false; } yield* S.fade(0, 0.4);
-  yield* talk(E, cast, W.sit); yield* K.turn(E, bars, 0.6, 40);
-  { let i = 0, move = 1, hinted = '', slid = 0, t = 1; D.drag.x = 0; E.still = true; S.say(W.bars[BARS[0]], 60);
-    for (;;) { t += yield; const x = Math.abs(input.stick.x) > 0.5 ? input.stick.x : input.look.x, go = Math.abs(x) > 0.5 ? Math.sign(x) : 0; slid += input.using === 'touch' ? D.drag.x : 0; D.drag.x = 0; const step = Math.abs(slid) > 46 ? -Math.sign(slid) : go !== move ? go : 0; move = go;
-      if (step) { slid = 0; t = 0; i = (i + step + BARS.length) % BARS.length; bike.visible = false; bike = bikes[BARS[i]]; bike.visible = true; sound.fitted('bars'); input.rumble(0.2, 0.4, 70); S.say(W.bars[BARS[i]], 60); }
-      all.scale.setScalar(1 + 0.012 * Math.exp(-t * 9)); const words = `<b>${input.using === 'touch' ? 'Swipe' : input.word('stick')}</b>Try others &nbsp; ${S.btn('go', W.keep)}`; if (words !== hinted) S.hint(hinted = words);
+  // One of a few: left and right goes from one to the next, and what is on the screen is the bike with it on. slot: the sound of it going on.
+  const pick = function* (what, slot, start = 0) {
+    const list = PICKS[what]; let i = start, move = 1, hinted = '', slid = 0, t = 1; const show = () => { bike.visible = false; bike = bikeWith({ [what]: list[i] }); bike.visible = true; bike.updateMatrixWorld(true); S.say(W[what][list[i]], 60); };
+    D.drag.x = 0; E.still = true; show();
+    for (;;) { t += yield; const x = Math.abs(input.stick.x) > 0.5 ? input.stick.x : input.look.x, go = Math.abs(x) > 0.5 ? Math.sign(x) : 0; slid += input.using === 'touch' ? D.drag.x : 0; D.drag.x = 0; const by = Math.abs(slid) > 46 ? -Math.sign(slid) : go !== move ? go : 0; move = go;
+      if (by) { slid = 0; t = 0; i = (i + by + list.length) % list.length; show(); sound.fitted(slot); input.rumble(0.2, 0.4, 70); }
+      all.scale.setScalar(1 + 0.012 * Math.exp(-t * 9)); const words = `<b>${input.using === 'touch' ? 'Swipe' : input.word('stick')}</b>${list.length > 2 ? 'Try others' : 'Try the other'} &nbsp; ${S.btn('go', W.keep[what])}`; if (words !== hinted) S.hint(hinted = words);
       if (input.press && t > 0.2 && Math.abs(slid) < 14) break; }
-    all.scale.setScalar(1); S.hint(); S.say(''); sound.click(); note('bars', BARS[i]); E.still = false; }
-  yield* talk(E, cast, W.inch);
+    all.scale.setScalar(1); S.hint(); S.say(''); sound.click(); picked[what] = list[i]; E.still = false;
+  };
+  yield* talk(E, cast, W.sit); yield* K.turn(E, bars, 0.6, 40); yield* pick('bars', 'bars'); yield* talk(E, cast, W.sat);
+  yield* step(0.05, 0.95, 1.2, q.v(-0.12, CLAMP.y + 0.3, 0), 0.9, 54); yield* talk(E, cast, W.gears, { stay: true }); yield* pick('rings', 'cranks');
+  { const l = part('shifters'), g = all.worldToLocal(l.clone()); yield* step(g.z + 0.1, 0.62, l.y - q.v(0, 0, 0).y + 0.24, l, 0.9, 40); } yield* talk(E, cast, W.levers, { stay: true }); yield* pick('lever', 'shifters');
 
-  // The lever, and the gear. Your left hand turns the pedal and your right is on the lever; nothing says which gear it is but the noise.
-  const u = bike.userData, spec = resolve(withBars(BARS[0])), cogs = [...spec.cassette.cogs].sort((a, b) => a - b).slice(0, 6), k0 = cogX(spec.cassette, cogs[0]), mech = u.slots.rearMech[0], m0 = mech.position.clone(), oldChain = u.slots.chain[0], cog = V(...L.rear), chainM = (() => { let m = null; oldChain.traverse(o => { m ??= o.material; }); return m; })();
+  // The lever, and the gear. Your left hand turns the pedal and your right is on the lever; nothing says which gear it is but the noise. On levers that click, each push is one gear.
+  const u = bike.userData, clicks = picked.lever === 'index', spec = resolve(bikeOf(picked)), cogs = [...spec.cassette.cogs].sort((a, b) => a - b).slice(0, 6), k0 = cogX(spec.cassette, cogs[0]), mech = u.slots.rearMech[0], m0 = mech.position.clone(), oldChain = u.slots.chain[0], cog = V(...L.rear), chainM = (() => { let m = null; oldChain.traverse(o => { m ??= o.material; }); return m; })();
   const drop = c => Math.max(0, c * TOOTH + 0.0205 + 0.004 - 0.065);
   const R = Math.max(...(spec.rings?.teeth ?? spec.cranks.rings ?? [42])) * TOOTH; let ringX = m0.x - 0.004; { const c = new THREE.Box3(), v = V(0, 0, 0); c.makeEmpty(); oldChain.traverse(o => { const p = o.geometry?.attributes.position; if (p) for (let i = 0; i < p.count; i += 5) { v.fromBufferAttribute(p, i); if (v.z > L.bb[2] + 0.02) c.expandByPoint(v); } }); if (!c.isEmpty()) ringX = (c.min.x + c.max.x) / 2; }
   const runs = cogs.map(c => { const x = m0.x + cogX(spec.cassette, c) - k0, g = new THREE.Group(), hi = V(x, m0.y - drop(c), m0.z); chainLoop(g, chainM, [{ at: V(ringX, L.bb[1], L.bb[2]), r: R, turn: 1 }, { at: V(x, cog.y, cog.z), r: c * TOOTH, turn: 1 }, { at: hi, r: 0.0205, turn: -1 }, { at: hi.clone().add(cageTo(spec.rearMech)), r: 0.0205, turn: 1 }], true); g.visible = false; bike.add(g); return g; });
-  oldChain.visible = false; let pull = 2.46, spin = 0, turning = 0, still = 0, rough = 0, tick = 0, on = true;
+  oldChain.visible = false; let pull = clicks ? 1 : 2.46, spin = 0, turning = 0, still = 0, rough = 0, tick = 0, on = true;
   const place = off => { const i = Math.round(pull), s = pull - i; runs.forEach((g, j) => { g.visible = j === i; }); const x = lerp(cogX(spec.cassette, cogs[Math.floor(pull)]), cogX(spec.cassette, cogs[Math.ceil(pull)]), pull % 1) - k0; mech.position.set(m0.x + x, m0.y - lerp(drop(cogs[Math.floor(pull)]), drop(cogs[Math.ceil(pull)]), pull % 1), m0.z); runs[i].position.set(s * -0.0035 + off * 0.0012 * Math.sin(spin * 61), off * 0.0028 * Math.sin(spin * 47), 0); }; place(0);
-  const lev = part('shifters'); yield* K.turn(E, lev, 0.6, 38); yield* talk(E, cast, W.lever.slice(0, 2), { stay: true });
+  yield* talk(E, cast, W.try[picked.lever], { stay: true });
   const look = at(0, L.rear[1] - 0.03, lerp(L.rear[2], L.bb[2], 0.3)), crankHand = K.hand({ ...SKIN, s: 1, stay: true }); yield* step(-1.0, 0.72, 1.16, look, 1, 50);
   const pedal = V(0, 0, 0); E.still = true; S.par((function* () { while (on) { const dt = yield; turning += (1 - turning) * Math.min(1, dt * 3); spin += dt * turning; const a = spin * 4.4; u.crank.rotation.x = a; u.rearWheel.rotation.x = a * 2; bike.updateMatrixWorld(true); u.pedals[0].getWorldPosition(pedal); crankHand.grip(pedal, el2(), V(0, 0, 1), 0.022, 0.75);
     tick -= dt; if (tick <= 0) { const n = rough; tick = lerp(0.11, 0.05, n) * (0.8 + 0.4 * D.rand()); if (n > 0.02) { sound.tone({ noise: true, freq: 1900 + 1500 * D.rand(), len: 0.03, vol: 0.02 + 0.09 * n }); input.rumble(0.12 * n, 0.35 * n, 45); } else sound.tone({ noise: true, freq: 900, len: 0.04, vol: 0.008 }); } } })());
-  { let hint = '', t = 0, said = false, moved = false; rough = 0.9; D.drag.x = 0;
-    for (;;) { const dt = yield; t += dt; const x = input.using === 'touch' ? clamp(D.drag.x * 0.05 / Math.max(dt, 0.01) * 0.02, -1, 1) : clamp(input.stick.x + input.look.x, -1, 1); D.drag.x = 0; const w = S.btn('stick', W.push); if (w !== hint) S.hint(hint = w);
-      const c0 = Math.round(pull); if (Math.abs(x) > 0.12) { moved = true; pull = clamp(pull + x * dt * 0.85, 0.02, cogs.length - 1.02); } else if (Math.abs(pull - c0) < 0.17) pull = lerp(pull, c0, 1 - Math.exp(-dt * 7)); if (Math.round(pull) !== c0) { sound.tock(0.55); input.rumble(0.3, 0.5, 60); }
-      const s = Math.abs(pull - Math.round(pull)); rough = clamp((s - 0.1) / 0.34, 0, 1); place(rough); still = moved && rough === 0 && Math.abs(x) < 0.12 ? still + dt : 0; if (still > 0.75) break; if (!said && t > 7 && rough > 0) { said = true; S.say(W.near, 2.4); } }
+  if (clicks) { let n = 0, was = 1, t = 9, to = pull, hint = ''; D.drag.x = 0;
+    for (;;) { const dt = yield; t += dt; const x = input.using === 'touch' ? (Math.abs(D.drag.x) > 6 ? Math.sign(D.drag.x) : 0) : Math.abs(input.stick.x + input.stick.y + input.look.x) > 0.5 ? Math.sign(input.stick.x + input.stick.y + input.look.x) : 0, press = x && x !== was ? x : 0; was = x; D.drag.x = 0; const w = S.btn('stick', W.push.index); if (w !== hint) S.hint(hint = w);
+      if (press && t > 0.25) { t = 0; n++; to = clamp(to + press, 0, cogs.length - 1); if (to === pull) to = clamp(to - press, 0, cogs.length - 1); sound.click(); sound.tock(0.6); input.rumble(0.4, 0.7, 45); } pull = to + (pull - to) * Math.exp(-dt * 22); if (Math.abs(pull - to) < 0.01) pull = to; place(0); if (n >= 3 && t > 0.6) break; }
     S.hint(); }
-  pull = Math.round(pull); rough = 0; place(0); yield* S.wait(0.5); yield* talk(E, cast, W.lever.slice(2), { stay: true }); yield* talk(E, cast, W.quiet, { stay: true }); yield* S.wait(0.3); yield* talk(E, cast, W.more.slice(0, 1), { stay: true }); on = false; crankHand.hide(); crankHand.root.removeFromParent(); arm.hide(); dana.see(E.at); yield* step(0.35, 2.2, 1.55, face(dana), 0.9, 48); dana.see(E.at); yield* talk(E, cast, W.more.slice(1)); yield* talk(E, cast, W.owe); yield* S.fade(1, 0.5);
+  else { let hint = '', t = 0, said = false, moved = false; rough = 0.9; D.drag.x = 0;
+    for (;;) { const dt = yield; t += dt; const x = input.using === 'touch' ? clamp(D.drag.x * 0.05 / Math.max(dt, 0.01) * 0.02, -1, 1) : clamp(input.stick.x + input.stick.y + input.look.x, -1, 1); D.drag.x = 0; const w = S.btn('stick', W.push.friction); if (w !== hint) S.hint(hint = w);
+      const c0 = Math.round(pull), p0 = pull; if (t < 15 && Math.abs(x) > 0.12) { moved = true; pull = clamp(pull + x * dt * 0.85, 0, cogs.length - 1); } else if (t >= 15 || Math.abs(pull - c0) < 0.17) pull = lerp(pull, c0, 1 - Math.exp(-dt * 7)); if (Math.round(pull) !== c0) { sound.tock(0.55); input.rumble(0.3, 0.5, 60); }
+      const s = Math.abs(pull - Math.round(pull)); rough = clamp((s - 0.1) / 0.34, 0, 1); place(rough); still = (moved || t >= 15) && rough === 0 && Math.abs(pull - p0) < 0.12 * dt ? still + dt : 0; if (still > 0.75) break;      // (whoever is still looking for it after a while is helped onto the nearest one)
+      if (!said && t > 7 && rough > 0) { said = true; S.say(W.near, 2.4); } }
+    S.hint(); }
+  pull = Math.round(pull); rough = 0; place(0); yield* S.wait(0.5); yield* talk(E, cast, W.which[picked.lever], { stay: true }); yield* talk(E, cast, W.quiet[picked.lever], { stay: true }); yield* S.wait(0.3); yield* talk(E, cast, W.more.slice(0, 1), { stay: true }); on = false; crankHand.hide(); crankHand.root.removeFromParent(); arm.hide(); dana.see(E.at); yield* step(0.35, 2.2, 1.55, face(dana), 0.9, 48); dana.see(E.at); yield* talk(E, cast, W.more.slice(1)); yield* talk(E, cast, W.owe); for (const k in picked) note(k, picked[k]); yield* S.fade(1, 0.5);
 }
 
+// The first ride on it, down to the lamps: what is different about yours, by doing it (Finn, 2026-12-29: "You learn some basics in the story, which is good"). Pedalling, steering, braking and that there are easier gears are chapter one of the book's (book.js).
+// With a finger there are no levers to press and the bike changes by itself, so only standing up is asked.
+// S.teaching: true while it lasts, for anything else that would like a word on the way (the map's own lines). over(): at the end the bike changes by itself again if that is how it is set, as after the book's rides.
+export function onTheWay(D) {
+  const { S, b, input } = D; if (!noted('bars')) return { frame() {}, over() {} }; const soft = noted('lever') === 'friction' ? 'friction' : 'index'; let was = 0, stood = 0, rest = 1; const ready = v => v > 2.5 && rest <= 0, did = yes => { if (yes) rest = 1.2; return yes; };      // a breath between one and the next
+  const shift = (way, words) => ({ when: (left, v) => ready(v), start() { was = b.cog; }, words: () => S.btn(way > 0 ? 'up' : 'down', words), done: () => did(!b.auto && (b.cog - was) * way > 0) });
+  const front = { when: (left, v) => ready(v), start() { was = b.ring; }, words: () => S.btn('rings', LEARN.rings), done: () => did(!b.auto && b.ring !== was) }, stand = { when: (left, v) => ready(v), words: () => S.btn('stand', LEARN.stand), done: (i, dt) => (stood += i.stand ? dt : 0) > 0.8 };
+  const teach = lessons(D, [shift(1, LEARN[soft].up), shift(-1, LEARN[soft].down), ...noted('rings') === '3x' ? [front] : [], stand].slice(input.using === 'touch' ? -1 : 0)); S.teaching = true;
+  return { frame(i, dt) { rest -= dt; teach(i, dt, 0); }, over() { S.teaching = false; b.auto = D.state.settings.auto !== false; } };
+}
 // Afterwards, outside the shop whenever the island is yours: go back and say how it went, once, and a word after that. chat(name, F, lines): lenders.js.
 export function* danaOut(D, { folk, chat, hobday }) {
   if (!noted('bars')) return; const at = { x: -197.9, z: 159.4 }, F = folk('Dana', at.x, at.z, 0.2); F.name = 'Dana';

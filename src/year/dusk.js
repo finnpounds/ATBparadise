@@ -20,7 +20,7 @@ import { label } from '../pad.js';
 import { turnedAway } from './tools.js';
 import { lenders } from './lenders.js';
 import { street, drain, EVENING, AIR } from './street.js';
-import { firstBike, yourBike, SHOP } from './firstbike.js';
+import { firstBike, yourBike, onTheWay, SHOP } from './firstbike.js';
 import { TREE as YARD } from '../treespot.js';
 import { treeMesh, dressFor } from '../skilltree.js';
 import { BOUGHS } from '../skills.js';
@@ -60,16 +60,16 @@ export function steps(D) {
 
   // ---- Down to the lane, and a lamp for every one you pass. Somebody comes out of a puddle. ----
   function* lamps() {
-    set0(17.85); S.dark = 1; S.par(S.fade(0, 0.9)); const light = bikeLight(), Q = water(D), p = P.puddle, H = Q.hole(p); drain(D); let n = 0, out = false, who = null;
+    set0(17.85); S.dark = 1; S.par(S.fade(0, 0.9)); const light = bikeLight(), Q = water(D), p = P.puddle, H = Q.hole(p); drain(D); const teach = onTheWay(D); let n = 0, out = false, who = null;
     yield* D.rideTo({ way: D.spread(noted('bars') ? P.lamps.route.slice(SHOP.from) : P.lamps.route), name: 'Lamp Lane', within: 4.5, during: (dt, i, k) => {
-      light(); if (n < 4 && Math.hypot(R[n].x - b.x, R[n].z - b.z) < 9) lampOn(++n);
+      light(); teach.frame(i, dt); if (n < 4 && Math.hypot(R[n].x - b.x, R[n].z - b.z) < 9) lampOn(++n);
       if (!out && Math.hypot(p.x - b.x, p.z - b.z) < 14) {
         out = true; const y = height(p.x, p.z); who = D.cyclist(SOMEBODY, BIKE); const to = [[p.x, p.z], [p.x + 1.1, p.z + 9], [-124.2, 128], [-121.2, 143], [-125, 158]]; who.go(to, { v: 9.5 }); who.v = 9.5; const g = who.g; Q.sheet(V(p.x, y, p.z), { x: 0.05, z: 1 }, 260, 6); sound.dip(0, 1, 1); sound.footstep('water'); S.say('Somebody: Evening!', 1.6);
         S.par((function* () { for (let t = 0; t < 3.6;) { t += yield; g.position.y += t < 0.45 ? -1.5 * (1 - t / 0.45) ** 2 + 0.55 * Math.sin(t / 0.45 * PI) : 0; } S.drop(g); g.visible = false; })());
         S.par((function* () { yield* S.wait(0.85); Q.wash(0.6); input.rumble(0.5, 0.7, 160); H.kind = 0; yield* S.wait(1.6); S.say(TABLE.jacket, 2.6); })());
       }
     } });
-    while (n < 4) { lampOn(++n); yield* S.wait(0.3); } D.hush(); yield* S.fade(1, 0.5);
+    teach.over(); while (n < 4) { lampOn(++n); yield* S.wait(0.3); } D.hush(); yield* S.fade(1, 0.5);
   }
 
   // ---- The table under the fifth. ----
