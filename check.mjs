@@ -10137,6 +10137,16 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
     if (lost.length) fail.push(`Stories in the account: ${lost.join('; ')}`);
   }
   if (bad.length) fail.push(`The second story's saves: ${bad.slice(0, 6).join('; ')}`);
+  // Earlier copies (backups.js): played every few minutes for a week, a save has one from just now, one from each stretch of time gone by and the last four from before something was written over; never a pile.
+  {
+    const { thin, grab } = await import('./src/backups.js'), wrong = [], MIN = 60e3; let list = [], now = 0;
+    for (; now < 7 * 1440 * MIN; now += 4 * MIN) { list = [...list, { at: now, why: now % (600 * MIN) ? null : 'replaced' }]; const keep = thin(list, now); list = list.filter(b => keep.has(b)); }
+    const ages = list.filter(b => !b.why).map(b => (now - b.at) / MIN).sort((a, b) => a - b);
+    if (ages[0] > 5 || !ages.some(a => a >= 15 && a <= 60) || !ages.some(a => a >= 720 && a <= 4320) || list.length > 12 || list.filter(b => b.why).length !== 4) wrong.push(`the ones kept after a week: ${ages.map(Math.round)}`);
+    const s = o => ({ getItem: k => o[k] ?? null });
+    if (grab(s({ 'altbike.rider': '{"settings":{}}' }), 'explore', 1) || grab(s({}), 'year', 1) || !grab(s({ 'altbike.year': '{"part":"da' }), 'year', 1) || Object.keys(grab(s({ 'altbike.year~2': '{"part":"day"}', 'altbike.rider~year~2': '{}', 'altbike.rider': '{}' }), 'year', 2)).join() !== 'altbike.year~2,altbike.rider~year~2') wrong.push('what is in a save');
+    if (wrong.length) fail.push(`Earlier copies of saves: ${wrong.join('; ')}`);
+  }
   // Carrying on (Finn, 2026-12-28: "story is now fully restarted me"). In every told story, for every step there is: a save that stopped there says so on the menu, by that chapter's name, and is
   // not taken for the end; and a save from before that day, whose end was written 'over', is still at its end and not on Story mode's second train.
   {
@@ -10948,6 +10958,8 @@ if (!process.env.MAP) {
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }
+  // Saves made by older versions of the game, loaded by this one (tools/oldsaves.mjs)
+  console.log(''); failed = spawnSync(process.execPath, ['tools/oldsaves.mjs'], { cwd: new URL('.', import.meta.url).pathname, stdio: 'inherit' }).status !== 0 || failed;
   {                           // the small sounds of things (foley.js), made whole
     const { PROPS, make } = await import('./src/foley.js'), bad = [];
     for (const k in PROPS) { const x = make(k, 44100, 7); if (x.some(v => !Number.isFinite(v)) || !x.some(v => Math.abs(v) > 0.9) || Math.abs(x.at(-1)) > 0.01) bad.push(`${k} is broken, silent or cut off`); }
