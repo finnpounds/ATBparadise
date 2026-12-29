@@ -3164,7 +3164,7 @@ const NEW_LIFTS = {
   // High Flange's (Finn, 2026-12-27: "probably a few more chairlifts too"): one back up from the foot of The Threads, one on the north side over the sea, one in the west.
   highflange: [
     { name: 'Threads Chair', from: [176, -234], to: [360, -420], after: true },
-    { name: 'Freehub Chair', from: [309, -773], to: [95, -630], after: true },
+    { name: 'Freehub Chair', from: [309, -773], to: [110, -626], after: true },
     { name: 'Chainline Chair', from: [-385, -140], to: [-396, -466], after: true },
     { name: 'Derailleur Chair', from: [-653.9, -664.7], to: [-494.9, -772.6], after: true },   // from the cove up to the lake on the sea plateau (plateaus.js)
     { name: 'Crank Chair', from: [622, -476], to: [366, -497], after: true },                    // and from the foot of Crank Puller

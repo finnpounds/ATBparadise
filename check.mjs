@@ -11035,9 +11035,9 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   const T = await import('./src/hobbyTowns.js'), { treeIn } = await import('./src/clearance.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = placed(), trees = world.TREES.length, H = T.layHobbyTowns(world);
   if (placed() !== had) bad.push('laying them moved something');
   if (MAP_ID === 'highflange' ? !H.cup || !H.top || !H.chains : Object.keys(H).join() !== (MAP_ID === 'earthturn' ? 'cup' : '')) bad.push('they are on the wrong island');
-  // The roads are ridden above before the towns stand: a redrawn Downtube once ran through Topmount's café (2026-12-29).
+  // (In a road's mouth the other road's guard rail ends.) The roads are ridden above before the towns stand: a redrawn Downtube once ran through Topmount's café (2026-12-29).
   for (const w of (await import('./src/toproads.js')).TOP.ways) w.P.forEach(([x, z, y], i) => { for (const f of world.FLOORS) { if (!f.x) continue; const s = f.s ?? 0, c = f.c ?? 1, dx = x - f.x, dz = z - f.z, u = Math.abs(dx * c - dz * s), v = Math.abs(dx * s + dz * c), out = f.r ? Math.hypot(dx, dz) - f.r : Math.hypot(Math.max(0, u - f.hw), Math.max(0, v - f.hd)); if (out < w.half - 0.1 && f.y - y > 0.3 && f.y - y < 3.2) bad.push(`a floor stands over ${w.n} at ${w.S[i].toFixed(0)} m`); }
-    for (const k of [-0.9, -0.45, 0, 0.45, 0.9]) { const a = x - w.T[i][1] * k * w.half, b = z + w.T[i][0] * k * w.half; world.feetAt(y + 0.3, a, b); if (world.blocked(a, b, 0.1, undefined, 0.22)) bad.push(`something stands in ${w.n} at ${w.S[i].toFixed(0)} m`); } }); world.feetAt(null);
+    for (const k of [-0.9, -0.45, 0, 0.45, 0.9]) { const a = x - w.T[i][1] * k * w.half, b = z + w.T[i][0] * k * w.half; world.feetAt(y + 0.3, a, b); if (i > 1 && i < w.P.length - 2 && world.blocked(a, b, 0.1, undefined, 0.22)) bad.push(`something stands in ${w.n} at ${w.S[i].toFixed(0)} m`); } }); world.feetAt(null);
   if (H.cup) {
     const was = world.feetAt(null), { cup, top, chains } = H;
     // Along a way at the height of whoever is on it: no step over 4 in, nothing in the way. foot: narrower than a bike is.
