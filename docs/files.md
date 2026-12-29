@@ -423,6 +423,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/trimshapes.js` | How those pedals and lamps are drawn. |
 | `src/oldlooks.js` | How each groupset and crank that used to be a real one is drawn under its made-up name, and which id has which look. docs/bike-looks.md. |
 | `src/oldbits.js` | The same for hubs, disc calipers, linear-pull arms, small cantilevers, stems and headsets. |
+| `src/cellparts.js`, `src/celllooks.js` | Apiary's small parts and the colors all its parts share; how they are drawn. docs/makers.md. |
 | `src/rotorparts.js` | Disc rotors by maker and year, in their sizes, and the dyed middles. |
 | `src/rotorlooks.js` | How each rotor is cut: its edge, the cuts in its track, its arms, a riveted alloy middle, cooling wings. Points only. |
 | `src/perches.js` | The bodies of brake levers and trigger shifters, a list of what each is made of and the two that build them. docs/bike-looks.md. |

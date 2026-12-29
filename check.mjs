@@ -851,6 +851,13 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
 }
 expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
 
+// Apiary dyes all it makes in one set of colors, so a bike can match (Finn, 2026-12-29: "a few more colors of hubs and headsets and things like that"), and its shed has some of each delivery's and makes any of them.
+{
+  const W = await import('./src/making.js'), { coloursOf } = await import('./src/catalogue.js'), all = [...W.dyesOf('apiary').keys()], ways = Object.entries(PARTS).flatMap(([slot, list]) => list.filter(p => p.by === 'apiary' && p.finish && !p.base).map(p => [slot, p])), names = new Set(ways.flatMap(([slot, p]) => coloursOf(slot, p).map(q => q.finish)));
+  expect(names.size >= 26 && ways.length >= 14 && all.length === names.size, `Apiary has ${ways.length} dyed parts in ${names.size} colors, its shed knows ${all.length}`);
+  for (const [slot, p] of ways) { const has = coloursOf(slot, p).map(q => q.finish), miss = [...names].filter(n => !has.includes(n)); expect(!miss.length, `${title(p)} doesn't come in ${miss.join(', ')}`); }
+}
+
 // Drillium: parts drilled out for lightness. Each stays out of the old stashes, says what it saves, borrows its looks only
 // from a part there is, and makes the bike lighter by just that much.
 {

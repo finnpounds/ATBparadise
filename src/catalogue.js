@@ -145,6 +145,7 @@ import { TRIM_PARTS, TRIM_COLOURS } from './trimparts.js';
 import { SPRING_PARTS, SPRING_BOXES } from './springparts.js';
 import { PROP_PARTS, PROP_BOXES } from './propparts.js';
 import { LINE_PARTS, LINE_BOXES } from './lineparts.js';
+import { CELL_PARTS, CELL_MORE, cellColours } from './cellparts.js';
 import { SWAP_PARTS, SWAP_COLOURS, SPLINES, SPLINE_OF, HEAD_OF } from './swapparts.js';
 import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
 import { FORKS, forked, whyFork, forkRoom } from './forks.js';
@@ -1440,7 +1441,7 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
 // Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
 Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }],
   fork: (BRANDS ? FORKS : FORKS.slice(0, 1)).map(k => ({ ...k, brand: k.by ? short(k.by) : '' })) });   // forks.js; none: the frame's own
-for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS, HOLD_PARTS, { cargo: LUGGAGE }, TRIM_PARTS, ROTOR_PARTS, HAND_PARTS, SWAP_PARTS, SPRING_PARTS, PROP_PARTS, LINE_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
+for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS, HOLD_PARTS, { cargo: LUGGAGE }, TRIM_PARTS, ROTOR_PARTS, HAND_PARTS, SWAP_PARTS, SPRING_PARTS, PROP_PARTS, LINE_PARTS, CELL_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
 PARTS.drivetrain.push(...[...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES, ...SPRING_BOXES, ...PROP_BOXES, ...LINE_BOXES].map(g => ({ brand: short(g.by), late: true, ...g })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
@@ -1519,7 +1520,7 @@ const ANO = { Silver: 0xc4c8cf, Black: 0x1e1e21, Red: 0xc0282e, Blue: 0x2457c0, 
   Orange: 0xee7a26, Pink: 0xe27aa8, Pewter: 0x7d8086, Turquoise: 0x2fa3a2 };
 // Brooks leathers (the British Racing Green limited edition, Clever Cycles and The Radavist; the others are Brooks's standing colours).
 const BROOKS = { Honey: 0xa8672c, Brown: 0x5a3b22, 'Racing Green': 0x1f3d2b, 'Apple Green': 0x6f9a3a, 'Royal Blue': 0x2a3f7a };
-const KING_MORE = { Navy: 0x22305a, Emerald: 0x1f7a4d, Bourbon: 0x8a4a22, Brass: 0xb9984a };
+const KING_MORE = { Navy: 0x22305a, Emerald: 0x1f7a4d, Bourbon: 0x8a4a22, Brass: 0xb9984a, ...CELL_MORE };
 const HOPE_MORE = { Bronze: 0x9c6b3a };
 const WI_MORE = { Red: 0xc0282e, Turquoise: 0x2fa3a2, Green: 0x3f8a4a, Orange: 0xee7a26, Pink: 0xe27aa8 };
 const HOPE6 = pick(HOPE, 'Silver', 'Black', 'Red', 'Blue', 'Purple', 'Orange');
@@ -1546,7 +1547,8 @@ const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
-  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS, ...MORE_COLOURS, ...HOLD_COLOURS, ...LUGGAGE_COLOURS, ...TRIM_COLOURS, ...ROTOR_COLOURS, ...SWAP_COLOURS,
+  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS, ...MORE_COLOURS, ...HOLD_COLOURS, ...LUGGAGE_COLOURS, ...TRIM_COLOURS, ...ROTOR_COLOURS, ...SWAP_COLOURS, ...cellColours({ ...KING, ...KING_MORE }),
+  ...Object.fromEntries([160, 180].map(n => [`apiary-honeycomb-${n}`, [ROTOR_COLOURS[`apiary-honeycomb-${n}`][0], ROTOR_COLOURS[`apiary-honeycomb-${n}`][1], rest({ ...KING, ...KING_MORE }, 'Black', 'Pewter', 'Red', 'Navy')]])),
   'chris-king-classic': ['Purple', KING, KING_MORE], 'chris-king-iso-disc': ['Red', KING, KING_MORE],
   'chris-king-gripnut': ['Silver', KING, KING_MORE], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }, KING_MORE],   // the purple one, from the 90s, was a part of its own before
   'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Gold', 'Green')],
