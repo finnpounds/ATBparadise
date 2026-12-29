@@ -151,6 +151,7 @@ import { housingSet, hello } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
+import { yours, canPlay } from './yours.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -4128,7 +4129,7 @@ function rideOptions(r) {
   if (!h || h.kind === 'party' || h.kind === 'meet') return out;
   const gap = o => Math.hypot(o.at.walk[0] - r.at.walk[0], o.at.walk[1] - r.at.walk[1]);
   const who = [r, ...hangouts.members(h).filter(o => o !== r && !o.at.leaving).sort((a, b) => gap(a) - gap(b)).slice(0, 1)], names = sayNames(who.map(o => o.name));
-  const games = Object.keys(OUTING_GAMES).filter(g => VENUES[g]).map(g => ({ g, d: Math.hypot(VENUES[g].spots[0][0] - h.x, VENUES[g].spots[0][1] - h.z) })).sort((a, b) => a.d - b.d);
+  const games = Object.keys(OUTING_GAMES).filter(g => VENUES[g] && canPlay(state, g)).map(g => ({ g, d: Math.hypot(VENUES[g].spots[0][0] - h.x, VENUES[g].spots[0][1] - h.z) })).sort((a, b) => a.d - b.d);
   for (const { g, d } of games) out.push({ label: `Ride to ${OUTING_GAMES[g]}`, short: OUTING_GAMES[g], note: `With ${names} · ${US.far(d)} · play them when you get there`, go() { rideWith = { g, who }; } });
   return out;
 }
@@ -4738,7 +4739,7 @@ function placeOnFoot(x, z) {
   const down = riders.near(x, z, TALK + 1);
   if (down) return put(`${down.name}, broken down`, `helps ${down.name}`, () => helpMenu(down));
   const playing = riders.playing(x, z, 6);
-  if (playing) return put(playing.name, `${PLAY[playing.at.venue]} them`, () => joinRider(playing));
+  if (playing && canPlay(state, playing.at.venue)) return put(playing.name, `${PLAY[playing.at.venue]} them`, () => joinRider(playing));
   const qh = questHere(x, z);
   if (qh && qh.ride) return carried("Kai's hill climb", qh.label, qh.go);
   if (qh) return put('A favour', qh.label, qh.go);
@@ -6901,7 +6902,7 @@ function motorFrame(dt, pad, now) {
     lookX: (g ? C(g.axes[2] || 0) : 0) + held('KeyL') - held('KeyJ'), lookY: (g ? -C(g.axes[3] || 0) : 0) + held('KeyI') - held('KeyK') });
   if (got.tricks.length) tricks(got.tricks);
   const rod = B(2) > 0.5 && !activities.dragging() || !!held('ShiftLeft', 'ShiftRight'), cast = rod && !motorFish; motorFish = rod;
-  if (motoring.on() && cast) { const spot = motoring.fishSpot(); if (!spot) toast('Slow right down first, out on the water, to fish.', 2.5); else if (!state.fishing?.rods?.length) toast('No rod: the tackle shops sell them.', 3); else if (spot.body) { sound.quiet(); activities.fishFrom(spot); } }
+  if (motoring.on() && cast) { const spot = motoring.fishSpot(); if (!spot) toast('Slow right down first, out on the water, to fish.', 2.5); else if (!yours(state, 'rods').length) toast('No rod: the tackle shops sell them.', 3); else if (spot.body) { sound.quiet(); activities.fishFrom(spot); } }
   const { marks, speed } = roundYou(dt, pad, now), eyes = firstPerson(); sound.quiet();
   if (motoring.on()) { motoring.draw(dt, eyes); motoring.view(dt, eyes); firstFrame = false; hud.textContent = `${US.mph(speed)} mph · ${motoring.name().replace(/^The/, 'the')} · ${motoring.doing()}`; }
   afterYou(dt, now, marks, speed);
@@ -6945,7 +6946,7 @@ function boatFrame(dt, pad, now) {
   weatherNow(dt);
   if (boating.frame(dt, { fwd, steer, fish, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand, keeps: !!pad?.cruise, easy: state.settings.easyPedal !== false }, now) === 'fish') {
     const spot = boating.fishSpot();
-    if (!state.fishing?.rods?.length) toast('No rod: the tackle shops sell them.', 3);
+    if (!yours(state, 'rods').length) toast('No rod: the tackle shops sell them.', 3);
     else if (spot?.body) { boating.hide(); activities.fishFrom(spot); }
   }
   sound.quiet();
@@ -7282,7 +7283,7 @@ function offersHere() {
   const folk = nearFolk(), down = riders.near(bike.x, bike.z, TALK + 1), pal = out && riders.playing(bike.x, bike.z, 6), by = callable(), qh = questHere(), crew = crewHere();
   if (folk) add(`talk to ${folk.name}`, () => talk(folk));
   if (down) add(`help ${down.name}`, () => helpMenu(down), { note: 'Broken down' });
-  if (pal) add(`${PLAY[pal.at.venue]} ${pal.name}`, () => joinRider(pal), { card: true });
+  if (pal && canPlay(state, pal.at.venue)) add(`${PLAY[pal.at.venue]} ${pal.name}`, () => joinRider(pal), { card: true });
   if (qh) add(qh.label, qh.go);
   const domino = slow && dominoStreet?.offer(bike.x, bike.z);
   if (domino) add(domino.label, domino.go, { direct: true });
