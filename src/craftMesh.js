@@ -124,7 +124,7 @@ function whip(hull, wings, stripe) {
   ball(g, 0.09, 0xfff3cf, [0, 1.07, 4.0]);
   tube(g, [0, 0.95, -2.7], [0, 0.32, -2.95], 0.04, METAL); wheel(g, 0, 0.17, -2.98, 0.17, 0.1);
   cradle(g, -0.62, 1.42, [0.35, -0.6], -0.3);
-  const fans = [-1, 1].map(s => ({ ...fan(body, [s * 1.35, 1.42, -1.35], 0.64, { cowl: hull, blades: 4, long: 0.5 }), front: 1, side: s }));
+  const fans = [-1, 1].map(s => ({ ...fan(body, [s * 1.35, 1.42, -1.35], 0.64, { cowl: hull, blades: 4, long: 0.5, hoop: hull }), front: 1, side: s }));
   return steers(made(body, g, fans, { seat: [0, 0.73, 0.0], bike: [-0.62, 1.44, -0.1], half: 4.7 }), fans);
 }
 // The Barrel Adjuster: one long line from its nose to its tail, on gull wings. The airscrew at each end is on a knuckle of knurled brass, which is what it is named for, and points where you push;

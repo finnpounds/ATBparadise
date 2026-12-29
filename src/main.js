@@ -6134,6 +6134,7 @@ function mapMarks(full) {
   if (full) for (const w of SHORT) if (shortCuts.has(w)) { const [x, z] = w.pts[w.pts.length >> 1]; marks.push({ x, z, color: '#8a6a45', kind: 'places', label: `${w.n}: a short cut, ${US.feet(w.len)}` }); }
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const M of MARINAS) if (full || Math.hypot(M.end[0] - H.x, M.end[1] - H.z) < 250) marks.push({ x: M.end[0], z: M.end[1], color: '#2f6f94', icon: '🚤', kind: 'places', label: full && `${M.n[0].toUpperCase()}${M.n.slice(1)}: ${[...new Set(motoring.boats.filter(b => b.marina === M).map(b => b.kind === 'lobster' ? 'lobster boat' : { skiff: 'skiff', airboat: 'bayou boat', jetski: 'jet ski' }[b.kind]))].join(', ')}` });
+  for (const b of motoring.boats) if (b.home.on === 'bank' && b !== motoring.boat?.() && (full || Math.hypot(b.x - H.x, b.z - H.z) < 250)) marks.push({ x: b.x, z: b.z, color: '#2f6f94', icon: '🚤', kind: 'places', label: full && `A bayou boat, by ${b.marina.n}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   marks.push(...planes.marks(full, H.x, H.z));
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
@@ -7017,7 +7018,7 @@ function takeMotor(b) {
   endRace(); photo.cut(); hands.letGo(); if (!motoring.set(b)) return;
   const [go, slow, steer, off, hop] = touch.active ? ['Stick up goes', 'down backs up', 'sideways steers', 'Act', 'Hop'] : padSeen ? ['R2 goes', 'L2 backs up', 'left stick steers', '△', '◯'] : ['W goes', 'S backs up', 'A and D steer', 'E', 'Space'];
   const T = state.boats, seen = (T.told ??= {}); if ((seen[b.kind] ?? 0) >= 2) return; seen[b.kind] = (seen[b.kind] ?? 0) + 1;
-  toast(`${motoring.name()}. ${go}, ${slow}, ${steer}. ${{ skiff: 'It wants throttle to turn.', airboat: 'It slides, and it goes over mud, flats and ice.', jetski: `${hop} hops it, and so does a wake.`, lobster: 'Slow up by an orange float to haul its trap.' }[b.kind]} Slow down and ${off} gets you off.`, 8);
+  toast(`${motoring.name()}. ${go}, ${slow}, ${steer}. ${{ skiff: 'It wants throttle to turn.', airboat: 'It slides, and it goes over mud, reeds and low banks.', jetski: `${hop} hops it, and so does a wake.`, lobster: 'Slow up by an orange float to haul its trap.' }[b.kind]} Slow down and ${off} gets you off.`, 8);
 }
 function motorFrame(dt, pad, now) {
   legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';

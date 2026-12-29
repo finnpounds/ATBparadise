@@ -178,10 +178,10 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
     if (!b.g) { b.g = motorMesh(b); scene.add(b.g); b.roll$ = b.pitch$ = 0; }
     const drives = b === cur, still = drives ? 0 : 1, calm = b.kind === 'lobster' ? 0.35 : 1, r = drives ? b.rough ?? 0 : 0.25;
     // Nobody's feet go through a deck: with you on it, it lies quite still.
-    const deck = b.kind === 'lobster' && !drives && standing === b ? 0 : 1; b.ease = (b.ease ?? 1) + (deck - (b.ease ?? 1)) * Math.min(1, dt * 3); const k = calm * b.ease;
+    const deck = b.kind === 'lobster' && !drives && standing === b ? 0 : 1; b.ease = (b.ease ?? 1) + (deck - (b.ease ?? 1)) * Math.min(1, dt * 3); const k = calm * b.ease * (b.on === 'water' ? 1 : 0.15);
     b.lift = (drives ? Math.max(0, b.up) : 0) + k * (0.018 * Math.sin(t * 1.4 + b.i * 2) * (0.6 + still) + 0.035 * r * Math.sin(t * (5 + b.u * 0.25) + b.i));
     b.g.position.set(b.x, b.y + b.lift, b.z);
-    b.g.rotation.set(-b.pitch * (drives ? 1 : 0) + k * (0.014 * Math.sin(t * 1.1 + b.i) + 0.03 * r * Math.sin(t * (4.1 + b.u * 0.2))), b.heading, b.roll * (drives ? 1 : 0) + k * 0.02 * Math.sin(t * 0.9 + b.i * 1.7), 'YXZ');
+    b.g.rotation.set(-b.pitch * (drives || b.on !== 'water' ? 1 : 0) + k * (0.014 * Math.sin(t * 1.1 + b.i) + 0.03 * r * Math.sin(t * (4.1 + b.u * 0.2))), b.heading, b.roll * (drives ? 1 : 0) + k * 0.02 * Math.sin(t * 0.9 + b.i * 1.7), 'YXZ');
     if (!near$) return;
     const D = b.g.userData, go = drives ? b.throttle : 0, turn = drives ? b.steer$ ?? 0 : 0;
     if (D.turns) D.turns.rotation.y = 0.5 * turn;
@@ -263,7 +263,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
     action() { const c = choices()[0]; if (c) c.go(); else if (cur && !job) toast('Ease off and let it slow down first.', 2); return !!c; },
     // Taken somewhere else (fast travel, back to a path): everything as it was, the boat back at its dock.
     abandon() { if (cur) { const { b } = off(); bikeOn = null; activities.fromHorse(left, null); home(b); } else if (bikeOn) { bikeOn = null; Object.assign(bike, { lean: 0, onStand: false }); } wake.clear(); },
-    doing: () => { const b = cur; if (!b) return ''; if (job) return 'hauling'; if (b.up > 0.05) return 'air'; if (nearEdge(b)) return 'the current sets you back in'; return b.on !== 'water' ? { ice: 'over the ice', wetsand: 'over the flats', mud: 'over the mud' }[b.on] : b.u < -0.5 ? 'going astern' : Math.abs(b.u) < 0.5 ? 'idling' : (b.plane ?? 0) > 0.6 ? 'up on the plane' : 'under way'; },
+    doing: () => { const b = cur; if (!b) return ''; if (job) return 'hauling'; if (b.up > 0.05) return 'air'; if (nearEdge(b)) return 'the current sets you back in'; return b.on !== 'water' ? { ice: 'over the ice', wetsand: 'over the flats', mud: 'over the mud', bank: 'over the bank' }[b.on] : b.u < -0.5 ? 'going astern' : Math.abs(b.u) < 0.5 ? 'idling' : (b.plane ?? 0) > 0.6 ? 'up on the plane' : 'under way'; },
     fishSpot: () => cur && canLeave(cur) && cur.on === 'water' && cur.kind !== 'lobster' ? { x: cur.x, z: cur.z, yaw: cur.heading, piece: cur.piece ?? pieceAt(cur.x, cur.z), body: (cur.piece ?? pieceAt(cur.x, cur.z))?.body, boat: true, seat: cur.y + (cur.kind === 'airboat' ? 1.95 : 1.15) } : null,
 
     // One frame at the tiller. input: { throttle, steer (right positive), hop, lookX, lookY, hand }. Returns { tricks }.
@@ -343,7 +343,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
       for (const d of docks) { const far = Math.hypot(d.M.x - p.x, d.M.z - p.z); if (!d.g && far < SEEN) { d.g = dockMesh(d.M, null, dark); scene.add(d.g); } if (d.g) { d.g.visible = far < SEEN; const G = d.g.userData.glow; if (G) G.visible = dark > 0.4; } }
       for (const b of boats) {
         if (b === cur) continue;
-        if ((b.slowly = (b.slowly ?? Math.random()) - dt) <= 0) { b.slowly = 1; const q = pieceAt(b.x, b.z) ?? b.piece; b.piece = q; b.hide = !!aground?.(b.home) || !!q && b.kind !== 'airboat' && frozen(q); if (q) { const y = q.y; if (Math.abs(y - b.y) > 0.001 && standing !== b) { b.y += clamp(y - b.y, -0.05, 0.05); if (b.seats) place(b); } } }
+        if ((b.slowly = (b.slowly ?? Math.random()) - dt) <= 0) { b.slowly = 1; const q = pieceAt(b.x, b.z) ?? b.piece; b.piece = q; b.hide = !!aground?.(b.home) || !!q && b.kind !== 'airboat' && frozen(q); if (q || b.on !== 'water') { const y = b.on === 'water' ? q.y : Math.max(q?.y ?? -1e9, world.height(b.x, b.z) + 0.08); if (Math.abs(y - b.y) > 0.001 && standing !== b) { b.y += clamp(y - b.y, -0.05, 0.05); if (b.seats) place(b); } } }
         const far = Math.hypot(b.x - p.x, b.z - p.z);
         if (b.moved && far > HOME) home(b);
         if (b.g) b.g.visible = far < SEEN && !b.hide; if (far > SEEN || b.hide) continue;
@@ -363,7 +363,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
   };
   const E = new THREE.Euler(), bikeOn$home = () => { const M = MARINAS[0]; return { x: M.start[0], z: M.start[1] }; };
   function spray(b, n, k) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, [x, z] = outOf(b, Math.cos(a) * b.beam * 0.5, Math.sin(a) * b.len * 0.4); wake.drop(x, b.y + 0.08, z, Math.sin(a + b.heading) * 1.4 * k + b.vx * 0.4, (1 + 1.4 * Math.random()) * k, Math.cos(a + b.heading) * 1.4 * k + b.vz * 0.4); } }
-  function home(b) { const h = b.home; Object.assign(b, { x: h.x, z: h.z, heading: h.heading, vx: 0, vz: 0, u: 0, slip: 0, up: 0, vy: 0, pitch: 0, roll: 0, moved: false, piece: null, step: h.tied && b.kind === 'lobster' ? b.step0 : 0, on: 'water' }); b.y = pieceAt(h.x, h.z)?.y ?? h.y; if (b.seats) place(b); }
+  function home(b) { const h = b.home; Object.assign(b, { x: h.x, z: h.z, heading: h.heading, vx: 0, vz: 0, u: 0, slip: 0, up: 0, vy: 0, pitch: 0, roll: 0, moved: false, piece: null, step: h.tied && b.kind === 'lobster' ? b.step0 : 0, on: h.on ?? 'water' }); b.y = h.on ? h.y : pieceAt(h.x, h.z)?.y ?? h.y; if (b.seats) place(b); }
   for (const b of boats) b.step0 = b.step;
   return B;
 }

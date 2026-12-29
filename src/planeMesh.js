@@ -8,8 +8,10 @@ export const DARK = 0x2b2f35, METAL = 0xa9afb5, WOOD = 0x9a6a3e, COPPER = 0xb873
 export const LIVERIES = [                                  // hull, wings, stripe
   [0xf1e8d2, 0x2f7f86, 0xe8743b], [0xe9b949, 0xf4efe0, 0x2f4858], [0xc7d9c9, 0xb5493a, 0xf4efe0], [0xf4efe0, 0xd98b9a, 0x35524a], [0x3f6b8c, 0xf1e8d2, 0xe9b949], [0xe37b4a, 0xf4efe0, 0x274b52],
 ];
-// What each of the others is painted, wherever it waits: the colours Finn saw it in.
-export const PAINT = { quill: LIVERIES[0], brevet: LIVERIES[1], dropper: LIVERIES[2], whip: [0xb8322a, 0xf4ecd8, 0x274b52], adjuster: [0x2f5146, 0xf1e6cd, 0xb8733f], flatpedal: [0x2f7f86, 0xf1e8d2, 0xe8743b] };
+// What each kind is painted, wherever it waits. Finn, 2026-12-29: "cleaner prettier plane colors", "all white for the whip", "make the little drone red like the helicopter": one colour
+// each and white for the little there is besides, the wood, brass and leather left as they are. Which colour the other six are is Claude's.
+const WHITE = 0xf6f3ea;
+export const PAINT = { sea: [0xf0c45c, 0xf0c45c, WHITE], land: [0x8fb59a, 0x8fb59a, WHITE], quill: [0xa6cfdd, 0xa6cfdd, WHITE], brevet: [0x4f7fb0, 0x4f7fb0, WHITE], dropper: [0xe99a8c, 0xe99a8c, WHITE], whip: [WHITE, WHITE, WHITE], adjuster: [0x2f5d4a, 0x2f5d4a, WHITE], flatpedal: [0xc92a36, 0xf2ead8, 0xc92a36] };
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), flat = c => new THREE.MeshLambertMaterial({ color: c });
 export const put = (g, geo, c, at = [0, 0, 0], turn = [0, 0, 0]) => { const o = new THREE.Mesh(geo, flat(c)); o.position.set(...at); o.rotation.set(...turn); g.add(o); return o; };
 export const box = (g, w, h, d, c, at, turn) => put(g, new THREE.BoxGeometry(w, h, d), c, at, turn);
