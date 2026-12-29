@@ -77,6 +77,7 @@ function airboat(color) {
   put(g, skin(H.map(h => { const [x, y, z] = at(h, 0); return [[x, y, z], [-x, y, z]]; })), color);
   const end = (h, back) => put(g, lid([at(h, 1), at(h, 0), ...[0, 1].map(u => { const [x, y, z] = at(h, u); return [-x, y, z]; })], back), color); end(H[0], false); end(H.at(-1), true);
   for (const s of [-1, 1]) for (let i = 0; i + 1 < H.length; i++) rod(g, [s * (H[i][3] + 0.01), H[i][2], H[i][0]], [s * (H[i + 1][3] + 0.01), H[i + 1][2], H[i + 1][0]], 0.035, WOOD, 6); for (const h of [H[0], H.at(-1)]) rod(g, [-h[3], h[2], h[0]], [h[3], h[2], h[0]], 0.035, WOOD, 6);
+  put(g, skin(H.map(h => { const [x, y, z] = at(h, 0.45); return [[x - 0.025, y, z * 0.99], [0.025 - x, y, z * 0.99]]; }), true), PLANK);
   // The deck, plank by plank, running up the bow.
   for (let k = 0; k < 7; k++) { const x = (k - 3) * 0.285; box(g, 0.27, 0.04, L * 0.76, k % 3 === 1 ? 0x9a6a3e : PLANK, x, 0.25, -0.38); if (Math.abs(k - 3) < 3) box(g, 0.27, 0.04, 0.88, k % 3 === 1 ? 0x9a6a3e : PLANK, x * 0.93, 0.355, L * 0.385, -0.25); }
   // The seats, buttoned leather on bent tube, yours up behind and one lower ahead of it.
