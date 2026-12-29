@@ -74,7 +74,7 @@ import { choose } from './cloud.js';
 import { seen as storySeen, load as storySave } from './second/save.js';
 import { pickScene } from './second/pick.js';
 import { remember as rememberSettings } from './second/prefs.js';
-import { keyFor } from './saves.js';
+import { keyFor, settleShops } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { found as keysFound, supper } from './keys.js';
 import { flight } from './chart.js';
@@ -3147,6 +3147,7 @@ updateTiles(bike.x, bike.z);
 // The full map's fog of war (fog.js). A save from before it starts with what it has plainly been near: the town, the workshops on
 // the map, the stashes found and the summits reached.
 const fog = createFog(world, state);
+settleShops(state, world.WORKSHOPS, fog.seen);
 settleHeli(state);
 flownElsewhere(state, () => OPEN.map(id => JSON.parse(localStorage.getItem(keyFor(id, SAVE_TAG)) || 'null')));
 if (!state.seen) {

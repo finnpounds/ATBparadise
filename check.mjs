@@ -4692,6 +4692,26 @@ if (OPEN.includes(MAP_ID)) {
     const here = loadSaves(s, id), there = loadSaves(s, 'bridges');
     expect(!here.found && !here.plates && here.caps === 12 && here.owned.frame.a === 1 && here.garage.length === 1 && String(there.found) === '3', `an old save of ${MAPS[id].name} keeps finds that have moved, or loses the rider's things, or touches another map`);
   }
+  // The shops you have found are each island's own, and a number with no shop to it never stops an island from starting (Finn, 2026-12-29: The Big Ring's
+  // shops went along to smaller islands, and the game did not start).
+  {
+    const { settleShops, RIDER, keyFor } = await import('./src/saves.js'), E = await import('./src/economy.js'), W = world.WORKSHOPS, own = W.map((w, i) => i), many = [...own, W.length, W.length + 30], all = () => true, none = () => false, bad = [];
+    if (RIDER.includes('known')) bad.push('they go with the rider');
+    // A save of those two days: the list is the rider's, this island was saved without one, and the next has never been seen.
+    const next = MAP_ID === 'bridges' ? 'dropout' : 'bridges', land = { land: MAPS[MAP_ID].land ?? 1 }, s = store({ 'altbike.rider': JSON.stringify({ build: {}, owned: {}, caps: 5, known: many }), [keyFor(MAP_ID, '')]: JSON.stringify({ ...land, seen: 'ff' }) });
+    const start = () => ({ known: [0], ...loadSaves(s, MAP_ID) }), here = start(), far = start();
+    settleShops(here, W, all); settleShops(far, W, none);
+    if (here.known.join() !== own.join()) bad.push(`a broken save keeps ${here.known}`);
+    if (far.known.join() !== '0') bad.push('it finds shops where you have not been');
+    writeSaves(s, MAP_ID, here);
+    if (loadSaves(s, next).known || loadSaves(s, next).caps !== 5) bad.push('the next island still gets them, or the caps are lost');
+    const again = start(); settleShops(again, W, none);
+    if (again.known.join() !== own.join()) bad.push('they are not kept');
+    const wrong = { known: [0, 999] }; settleShops(wrong, W, all); if (wrong.known.join() !== '0') bad.push('a number with no shop stays');
+    const c = W.findIndex(w => w.kind === 'collector');
+    if (c >= 0) { const v = { odo: 0, known: [0] }; E.visit(c, v); writeSaves(s, MAP_ID, v); if (E.known(c, loadSaves(s, MAP_ID)) !== 1) bad.push('the collector forgets you'); }
+    expect(!bad.length, `the shops you have found: ${bad.join('; ')}`);
+  }
   const { STATION } = await import('./src/venues.js');
   const back = STATION?.arrive;
   const far = STATION ? Math.hypot(STATION.x - SPAWN.x, STATION.z - SPAWN.z) : Infinity, path = STATION ? world.nearestPath(STATION.x, STATION.z)[0] : Infinity;
