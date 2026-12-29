@@ -7523,6 +7523,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     teach: c => { coach = c; },   // whoever has a lesson to give at hole 1's tee, or null (year/lenders.js)
     discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
+    kenFriends: () => !!mode?.friends,
     kenHangs: () => mode?.kind === 'kendama' && (!!mode.watch || (kdm.phase === 'rest' && !kdm.line.length && !KD.STATES[kdm.state].pose && !KD.STATES[kdm.state].spot)),   // nothing going on: ◯ held puts it away (main.js)
     game: () => mode?.para ? 'para' : mode?.kind === 'foot' && (mode.seat || mode.play?.views) ? 'seat' : mode?.pitch === true ? 'pitch' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console

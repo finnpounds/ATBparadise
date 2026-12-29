@@ -52,6 +52,8 @@ import { answers } from './lessons.js';
 import { picture, want as wantPictures, drawSome } from './thumbs.js';
 import { strengthOf } from './strength.js';
 import { createFeelCard } from './feelcard.js';
+import { KEN_CARD } from './kenfeel.js';
+import { tune as tuneKen } from './kendama.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -3299,7 +3301,8 @@ const kept = () => { if (SECOND) rememberSettings(state.settings); };   // what 
 const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: () => padSeen });   // tuning the feel as you ride
 sayAt(state.settings);
 let kenMode = null;                  // the start menu's Kendama (kenmode.js), made at the end of this file
-const settings = createSettings({ bike, sound, triggers, feelCard, actions: { kept,
+const kenCard = createFeelCard({ state, save: () => save(), pad: () => padSeen, of: KEN_CARD });      // and the kendama's, as you play
+const settings = createSettings({ bike, sound, triggers, feelCard, kenCard, actions: { kept,
   map: () => bigmap.open(here()), parts: () => { if (!bag) return openParts(); looked('roll'); bag.open(); }, round: () => openParts('round'), canRound: () => !bag || atBench(), hasMissions: () => missions().length > 0, unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); }, ...(JUST_KEN && { ken: () => kenMode?.open() }),
@@ -5567,9 +5570,11 @@ function readPad() {
     if (busyScreen()) return null;
     if (activities.paraMount() && hit(11)) mounted.toggle(true);      // under the paraglider: something to shoot with, up or away (mounted.js)
     const o = hit(1), away = activities.game() === 'kendama' ? kenAway(B(1) > 0.5) : o;
+    if (activities.game() === 'kendama' && hit(8)) kenCard.open(!kenCard.on());
+    const tuning = kenCard.live(); if (tuning) kenCard.press({ up: repeat('feelUp', B(12) > 0.5), down: repeat('feelDown', B(13) > 0.5), left: repeat('feelLeft', B(14) > 0.5), right: repeat('feelRight', B(15) > 0.5) });
     const lamp14 = hit(14), lamps = B(14) > 0.5 && lampTime() && !busyScreen(); if (lamps && lamp14) lampPress();
     if (away || hit(9)) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting)
-    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5 && !lamps), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, jump: B(0) > 0.5, act: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, l1: B(4) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5 && !lamps), dpy: (B(12) > 0.5) - (B(13) > 0.5), sy: -curve(pad.axes[1] || 0), r3: B(11) > 0.5, l3: B(10) > 0.5, o: B(1) > 0.5 }, pad };
+    return { aim: { x: curve(pad.axes[0] || 0) || (tuning ? 0 : (B(15) > 0.5) - (B(14) > 0.5 && !lamps)), y: -curve(pad.axes[1] || 0) || (tuning ? 0 : (B(12) > 0.5) - (B(13) > 0.5)), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, jump: B(0) > 0.5, act: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, l1: B(4) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5 && !lamps), dpy: (B(12) > 0.5) - (B(13) > 0.5), sy: -curve(pad.axes[1] || 0), r3: B(11) > 0.5, l3: B(10) > 0.5, o: B(1) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
     if (busy || settings.isOpen()) { if (workshop.isOpen()) workshop.back(); bigmap.close(); settings.close(); }
@@ -6496,6 +6501,8 @@ addEventListener('keydown', e => {
   if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
   if (bigmap.isOpen() && e.code === 'KeyE' && !e.repeat) bigmap.chart();   // every island, and back
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(here());
+  if (e.code === 'Escape' && kenCard.live()) return kenCard.open(false);
+  if (e.code === 'Backslash' && !e.repeat && activities.game() === 'kendama') return kenCard.open(!kenCard.on());
   if (e.code === 'Escape' && !screen && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
     if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { if (workshop.isOpen()) workshop.back(); bigmap.close(); settings.close(); }
@@ -7696,7 +7703,8 @@ renderer.setAnimationLoop(now => {
   if (drawn < 3 && ++drawn === 3) loaded();
   const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   seeing.took(now - last);
-  feelCard.tick(); music.notice(dt, goingOn);
+  feelCard.tick(); kenCard.tick(); music.notice(dt, goingOn);
+  if (activities.game() === 'kendama') { const own = !activities.kenFriends(); tuneKen(own ? kenCard.feel() : {}); if (own) kenCard.riding(); }      // a game with friends is as it came: both have to have the same
   if (trailWork.own.tick(dt, bike.x, bike.z, Math.hypot(bike.vx, bike.vz) > 1.5 && !activities.standing())) sound.rustle?.();
   last = now;
   inTheSaddle = false;

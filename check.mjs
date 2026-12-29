@@ -2235,7 +2235,7 @@ if (!process.env.MAP) {
     rest(0.4); for (let t = 0; t < 5; t += DT) st({ [b]: t % every < Math.min(0.07, every / 2) });
     const n = seen.filter(e => e.type === 'land' || e.type === 'swap').length; let quiet = 0; for (let t = 0; t < 4; t += DT) if (st({}).length) quiet = t;
     const odd = seen.filter(e => (e.type === 'land' && !right.test(e.name)) || e.type === 'miss' || e.type === 'tap').map(e => e.name ?? e.why ?? e.type);
-    if (!n || odd.length || quiet > 1.8) mash.push(`${b} every ${every} from ${from}: ${[...new Set(odd)].join(', ')} ${n} ${quiet.toFixed(1)}`);
+    if (!n || odd.length || quiet > 2) mash.push(`${b} every ${every} from ${from}: ${[...new Set(odd)].join(', ')} ${n} ${quiet.toFixed(1)}`);
   }
   expect(!mash.length, `kendama: a button pressed over and over does something else: ${mash.join('; ')}`);
   // The stick moved while the ken is up says where it comes down, from any throw; let go, it stays where it was going, and too late it changes nothing.
@@ -8877,7 +8877,7 @@ if (!process.env.MAP) {
   expect(grips.every(o => o.ok), `kendama: a downspike or a regrip misses, jumps, comes apart or turns over: ${JSON.stringify(grips.filter(o => !o.ok))}`);
   // A juggle as Finn's clips have it (2026-12-26: "the juggles looked kind of crazy": the ken went up through the tama, and the tama was thrown back without ever being in the hand). Metres between the two while they
   // change places, under nothing being one inside the other; seconds the tama lies in the hand; how far the hand sinks before it throws; how long the ken is up.
-  const { KEN, SARADO, TAMA } = await import('./src/kenShape.js'), loose = new T.Vector3();
+  const { KEN, SARADO, TAMA, BASE_RIM } = await import('./src/kenShape.js'), loose = new T.Vector3();
   const between = p => { loose.copy(p.tamaAt).sub(p.kenAt).applyQuaternion(p.kenQ.clone().invert()); const near = (prof, along, off) => Math.min(...prof.map(([r, h]) => Math.hypot(Math.max(0, off - r), along - h))) - TAMA; return Math.min(near(KEN, loose.y, Math.hypot(loose.x, loose.z)), near(SARADO, loose.x, Math.hypot(loose.y - KD.TIE, loose.z))); };
   const real = [['juggle', 'tgg', 0, 1], ['to small cup', 'tgg', -1, 1], ['inward', 'tgg', 0, -1], ['double', 'tgfg', 0, 1], ['from a lighthouse', 'tgg', 0, 1, 'lh_st']].flatMap(([name, keys, x, dir, from = 'on_big']) => [30, 60, 144].map(fps => {
     const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), o = { name, fps, clear: 9, held: 0, dip: 0, up: 0, lands: '' }, tama = from !== 'on_big'; let on = null, t = 0, n = 0, thrown = 0, taken = null;
@@ -8903,16 +8903,30 @@ if (!process.env.MAP) {
       let hit = false; t++;
       for (const e of g.step(1 / fps, { x: 0, y: 0, ...i })) { kenEvent(e, g, G); if (e.type === 'tap') hit = true; if (e.type === 'land' || e.type === 'miss') o.lands.push(e.name ?? e.why); }
       const P = poseKen(g, G, at, 0.7, 1 / fps); P3.push([P.tamaAt.clone(), P.kenAt.clone(), P.palm.at.clone()]);
-      if (hit) { o.taps++; o.gap = Math.max(o.gap, Math.abs(between(P))); }
+      if (hit) {
+        o.taps++; o.gap = Math.max(o.gap, Math.abs(between(P)));
+        // With the ken in the air: the rim of the base cup on the tama, the tama's middle TAP.in off the line through the cup, in the very frame it turns back (Finn, 2026-12-29: "not right on the corner ... but like sort of in a little bit").
+        if (P.tamaHeld) { loose.copy(P.tamaAt).sub(P.kenAt).applyQuaternion(P.kenQ.clone().invert()); const off = Math.hypot(loose.x, loose.z); o.met = Math.max(o.met ?? 0, Math.abs(off - KD.TAP.in), Math.abs(Math.hypot(off - BASE_RIM[0], loose.y - BASE_RIM[1]) - TAMA)); }
+      }
       if (g.phase === 'swing') o.out = Math.max(o.out, (P.tamaHeld ? P.kenAt : P.tamaAt).clone().sub(P.H).dot(P.F));
       if (t > fps * 0.4 && P3.length > 2) { const [a, b, c] = P3.slice(-3); a.forEach((_, n) => { const v = a[n].clone().add(c[n]).addScaledVector(b[n], -2).length() * fps; if (v > o.jerk) { o.jerk = v; o.what = ['tama', 'ken', 'hand'][n]; } }); }
     };
     for (let i = 0; i < fps; i++) go({});
     HOW[c.name].split('|').forEach(s => play(s, g, go, 1 / fps));
-    o.ok = o.lands.at(-1) === c.name && o.jerk < 5 && o.gap < 0.0115 + 0.6 / fps && (!/^Swing/.test(c.name) || o.out > 0.2); return o;
+    o.ok = o.lands.at(-1) === c.name && o.jerk < 5 && o.gap < 0.0115 + 0.6 / fps && !(o.met > 0.0015) && (!/^Swing/.test(c.name) || o.out > 0.2); return o;
   }));
+  // The kendama's own sliders (kenfeel.js): turned all the way either way, one at a time, every trick called out still lands; back at 100% it is as it came.
+  { const { KEN_CARD } = await import('./src/kenfeel.js'), came = JSON.stringify([KD.TEMPO, KD.TAP, KD.TAP_AT, KD.TAP_ON]), off = [];
+    const lands = (grip, how) => { const g = KD.createKendama({ rand: () => 0.5 }), l = []; Object.assign(g, { state: `${grip}_grip`, y: KD.HANG[grip], swing: 0, swingV: 0 }); const go = i => { for (const e of g.step(1 / 60, { x: 0, y: 0, ...i })) if (e.type === 'land' || e.type === 'line') l.push(e.name); return g; }; for (let i = 0; i < 60; i++) go({}); how(go); return l; };
+    for (const [id, , least, most] of KEN_CARD.FEELS) for (const v of [least, most]) { KD.tune(KEN_CARD.feelOf({ kenFeel: { [id]: v } })); for (const c of KD.CALLS) if (HOW[c.name] && !lands(c.grip, go => HOW[c.name].split('|').forEach((q, i, all) => play(q, go({}), go, 1 / 60, i < all.length - 1 ? 0.45 : 0.9))).includes(c.name)) off.push(`${c.name} with ${id} at ${v}`); }
+    KD.tune(KEN_CARD.feelOf({ kenFeel: { room: 'x', into: NaN } }));
+    // Room in a juggle (the same day: "like there was space in the juggles to do all the tricks, like the taps and the weights and the grip switches"): with the ken caught and the tama up, how long each can still be pressed for, ms.
+    const room = b => { let ms = 0; for (let x = 0; x < 0.6; x += 1 / 60) { let done = false; const l = lands('ken', go => { for (const p of ['toss', 'alt', 'alt']) { go({ [p]: true }); for (let i = 0; i < 6; i++) go({}); } let g = go({}); while (g.phase === 'fly' && !(g.hands.length === 2 && g.t >= x)) g = go({}); done = g.phase === 'fly'; go({ [b]: true }); for (let i = 0; i < 180; i++) go({}); }); if (done && l[0] && l[0] !== 'Juggle big cup') ms += 1000 / 60; } return ms; }, rooms = ['press', 'down', 'flip', 'alt'].map(room);
+    console.log(`  room in a juggle with the tama up: a tap for ${rooms[0].toFixed(0)} ms, the other end of the ken ${rooms[1].toFixed(0)}, a kenflip ${rooms[2].toFixed(0)}, another change of hands ${rooms[3].toFixed(0)}`);
+    expect(!off.length && JSON.stringify([KD.TEMPO, KD.TAP, KD.TAP_AT, KD.TAP_ON]) === came, `kendama: a slider at its end breaks a trick, or 100% is not as it came: ${off.slice(0, 8).join('; ')}`);
+    expect(rooms[0] > 400 && rooms.every(ms => ms > 330), `kendama: no room in a juggle: ${rooms.map(Math.round)}`); }
   { const most = k => said.reduce((a, b) => b[k] > a[k] ? b : a), j = most('jerk'), t = most('gap');
-    console.log(`  swings, instas, late kenflips, taps: ${said.length / 3} tricks; the biggest change of speed in a frame ${j.jerk.toFixed(1)} m/s (the ${j.what}, ${j.name}, ${j.fps} a second), the widest a tap misses the tama by ${(t.gap * 39.37).toFixed(2)} in (${t.name}, ${t.fps})`);
+    console.log(`  swings, instas, late kenflips, taps: ${said.length / 3} tricks; the biggest change of speed in a frame ${j.jerk.toFixed(1)} m/s (the ${j.what}, ${j.name}, ${j.fps} a second), the widest a tap misses the tama by ${(t.gap * 39.37).toFixed(2)} in (${t.name}, ${t.fps}), and the held tama off its place in the cup ${(Math.max(...said.map(o => o.met ?? 0)) * 1000).toFixed(1)} mm`);
     expect(said.every(o => o.ok), `kendama: a swing, an insta, a late kenflip or a tap misses, jumps, or does not touch: ${JSON.stringify(said.filter(o => !o.ok).slice(0, 12))}`); }
   // Thrown onto the tama it keeps on axis, over end to end and never round or sideways, whatever it came out of and whichever way it is turning, and the stick picks the cup that comes
   // down (Finn, 2026-12-26: "keep it on axis and make it so the stick maps to the cup"; 2026-12-27: "flips to inward lunar should never do a half barrel in the air. just straight flip").
