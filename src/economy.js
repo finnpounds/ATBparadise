@@ -119,7 +119,7 @@ export const restock = state => Math.floor(state.odo / RESTOCK);   // how many r
 // What a workshop sells: its specialties, with Drivetrain and Brakes meaning all of their parts.
 export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn).filter(s => !BAGS.slice(1).includes(s));   // racks and bags are all one list, sold as cargo
 // (racks and bags in the other places cost as cargo does)
-// id: the part, for its grade (brands.js), which counts only with ?brands in the address.
+// id: the part, for its grade (brands.js).
 export const price = (slot, condition, id) => Math.max(1, Math.round((BASE[slot] ?? BASE[TWIN[slot]]) * dearer(id) * (0.4 + 0.6 * condition)));
 export const tradeIn = (slot, condition, id) => Math.max(1, Math.round(price(slot, condition, id) * 0.4));
 
@@ -218,8 +218,9 @@ export function shelf(shop, state) {
   if (FLOOR[W.kind]) {
     // A house bike's frame must take some rim and tyre this shop stocks (a track frame clears 33 mm, and the shop may have no tyre that slim).
     const wheels = ['rims', 'tyres'].map(slot => cut(state, shop, slot, stock(shop, slot)).filter(p => !(p.id in state.owned[slot])));
+    const disc = WIDE_SHOPS && { brakes: PARTS.brakes.find(p => p.type === 'disc').id };   // the wide rims there are disc only, and the house bike still has its rim brakes when the frame is picked
     const shod = (r, b) => wheels[1].some(t => !why('tyres', t, { ...b, rims: r.id }));   // and its rim some tyre here
-    const rolls = (f, build) => { const b = { ...build, frame: f.id }; return wheels[0].some(r => !why('rims', r, b) && shod(r, b)); };
+    const rolls = (f, build) => { const b = { ...build, frame: f.id, ...disc }; return wheels[0].some(r => !why('rims', r, b) && shod(r, b)); };
     const groups = cutBoxes(state, PARTS.drivetrain.filter(g => K.fits(g))), houses = [0, 1].map(() => ({ build: { ...STOCK }, group: groups.length ? from(groups, roll).parts : {} }));
     for (const [slot, n] of FLOOR[W.kind]) {
       const pool = cut(state, shop, slot, stock(shop, slot)).filter(p => !(p.id in state.owned[slot]));
@@ -290,7 +291,7 @@ export function groupsets(shop, state) {
   const most = MORE[WORKSHOPS[shop].kind]?.boxes ?? (WORKSHOPS[shop].kind === 'shop' ? 2 : 0);
   if (!most) return [];
   const roll = dice(shop * 211 + restock(state) * 7717 + 3), out = [];
-  const boxes = cutBoxes(state, PARTS.drivetrain.filter(g => g.year >= (most > 2 ? 2014 : NEW_FROM) && !Object.entries(g.parts).every(([slot, id]) => id in state.owned[slot])));
+  const boxes = cutBoxes(state, PARTS.drivetrain.filter(g => g.year >= (MORE[WORKSHOPS[shop].kind]?.since ?? (most > 2 ? 2014 : NEW_FROM)) && !Object.entries(g.parts).every(([slot, id]) => id in state.owned[slot])));
   for (let tries = 0; out.length < most && tries < most * 10 && boxes.length; tries++) {
     const g = from(boxes, roll), key = `${restock(state)}-${shop}-drivetrain-${g.id}`;
     if (state.bought.includes(key) || out.some(o => o.key === key)) continue;

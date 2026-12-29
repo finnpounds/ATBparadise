@@ -43,7 +43,7 @@ export function jet(n = 90) {
 }
 export function poster() {
   const p = paper(0.3, 0.39, { px: 600, bg: '#f4f0e2', ink: '#1d1d22' });
-  p.draw([['STOLEN', 300, 110, 118, { align: 'center', weight: 700, font: 'Georgia, serif' }], ['Green Raleigh ten-speed.', 300, 500, 44, { align: 'center' }], ['Knobby tires. Scratch on top.', 300, 556, 40, { align: 'center' }], ['Letters under the pedals:', 300, 612, 40, { align: 'center' }], ['J  D  L  T', 300, 668, 50, { align: 'center' }], ['You all know it.', 300, 736, 44, { align: 'center' }]], x => {
+  p.draw([['STOLEN', 300, 110, 118, { align: 'center', weight: 700, font: 'Georgia, serif' }], ['Green Pemberton ten-speed.', 300, 500, 44, { align: 'center' }], ['Knobby tires. Scratch on top.', 300, 556, 40, { align: 'center' }], ['Letters under the pedals:', 300, 612, 40, { align: 'center' }], ['J  D  L  T', 300, 668, 50, { align: 'center' }], ['You all know it.', 300, 736, 44, { align: 'center' }]], x => {
     x.strokeStyle = '#1d1d22'; x.lineWidth = 7; for (const cx of [190, 410]) { x.beginPath(); x.arc(cx, 350, 74, 0, 7); x.stroke(); } x.beginPath(); x.moveTo(190, 350); x.lineTo(250, 240); x.lineTo(372, 236); x.lineTo(290, 350); x.lineTo(190, 350); x.moveTo(290, 350); x.lineTo(238, 214); x.moveTo(214, 212); x.lineTo(262, 212); x.moveTo(410, 350); x.lineTo(368, 214); x.lineTo(338, 204); x.stroke(); });
   return p;
 }

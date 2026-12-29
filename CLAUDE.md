@@ -74,7 +74,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, market, rain bar, leaf piles, movie, Domino Street. |
 | [gardens](docs/gardens.md) | Gardens. |
 | [parts](docs/parts.md) | Frames and all parts, colours, framebuilding, paint: the rules and the catalogue. |
-| [makers](docs/makers.md), [frames](docs/world-frames.md) | `?brands`. |
+| [makers](docs/makers.md), [frames](docs/world-frames.md) | Bike makers. |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
 | [trade](docs/trade.md) | Special shops, makers' sheds. |

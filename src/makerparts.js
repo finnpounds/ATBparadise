@@ -1,6 +1,6 @@
 // Parts that were never sold by anybody: the made-up makers' own (Finn, 2026-12-28: "more is better I love loot", "maybe even add some cool new parts",
 // "one bike brand that's all drillium parts would be crazy"). Unlike the parts brands.js renames, these have a made-up maker from the start, `by` (makers.js), so
-// they are in the game with or without ?brands, and wear and cost by their grade either way. Data only; catalogue.js puts them at the end of each slot, so
+// they wear and cost by their grade either way. Data only; catalogue.js puts them at the end of each slot, so
 // nothing that was there moves. house: whose hand draws it (houses.js). says: what is known about it, shown when you find it and on its card in the parts screen.
 // No part here is a copy of a real one. Every number is a guess, set beside the nearest real part's.
 const AIR = { by: 'mostlyair', house: 'air', drilled: true, color: 0xd8dbe0, grade: 2 };

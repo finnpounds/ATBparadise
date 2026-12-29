@@ -1,4 +1,4 @@
-// Gives every part its made-up maker, name and grade (makers.js, partnames.js), when the address has ?brands. catalogue.js calls relabel() once, last of all.
+// Gives every part its made-up maker, name and grade (makers.js, partnames.js). catalogue.js calls relabel() once, last of all.
 // A part keeps its id, its numbers and its looks: only `brand` and `name` change, `real` keeps the maker it had (madeBy() reads it, for the rules that go by the
 // maker), and `by` and `grade` are new. No imports of the catalogue: it imports this.
 import { BRANDS, MAKERS, GRADES } from './makers.js';
@@ -53,6 +53,17 @@ export function turnsUp(list, roll) {
   for (const k of order) { const some = at(k); if (some.length) return some[Math.floor(roll() * some.length)]; }
 }
 
+// A save, a saved build or a shared link from before the made-up names has the old ones written in it (a kept bike, a photo, a set of wheels): the same thing by its new name, however deep.
+// What somebody typed themselves stays, unless it is a whole old name, maker and all. Finn, 2026-12-28: "No more real frame names in the game."
+const WAS = new Map();
+let old = null;
+export function renamed(v) {
+  if (typeof v === 'string') return v.length > 300 || !/[A-Z0-9].* /.test(v) || !WAS.size ? v
+    : v.replace(old ??= new RegExp(`(?<![\\w-])(${[...WAS.keys()].sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w])`, 'g'), s => WAS.get(s));
+  if (v && typeof v === 'object') for (const k in v) { const n = v[k]; if (typeof n === 'string') { const m = renamed(n); if (m !== n) v[k] = m; } else if (n && typeof n === 'object') renamed(n); }
+  return v;
+}
+
 export function relabel(PARTS, ...words) {
   const done = new Set();
   for (const slot in PARTS) for (const p of PARTS[slot]) {
@@ -65,11 +76,13 @@ export function relabel(PARTS, ...words) {
     GRADE_OF.set(p.id, p.grade);
     if (p.by) { p.real = p.brand = short(p.by); GRADE_OF.set(p.id, p.grade); continue; }      // it came with a made-up maker (worldframes.js, makerparts.js)
     if (!line) continue;
+    const was = `${p.brand} ${p.name}`;
     p.by = line.by;
     if (slot === 'frame') redraw(p);
     if (p.finish) p.finish = p.finish.replace('JFF', 'Soft').replace('Rozzo', 'Grezzo').replace('Robusto', 'Tosto');       // casings, by a maker's own words
     p.brand = short(line.by);
     p.name = line.name ? p.pair ? `${line.name.replace(/, rear$/, '')}, front` : line.name : regroup(p.name);
+    WAS.set(was, `${p.brand} ${p.name}`);
   }
   for (const [slot, like, id, by, name, look, grade = 3] of COLLABS) {
     const p = PARTS[slot].find(q => q.id === like), { base, finish, ...rest } = p;
@@ -94,7 +107,7 @@ const BIKES = {
   'boom-boat': ['Dinghy mini velo'], neutrino: ['Pip mini velo', 'Dicke Birnes, a basket and swept bars on 20-inch wheels. The best thing to park in a kitchen.'], romanceur: ['Flirtateür randonneur', 'Mitten Pass tires, Dottie Rae brakes, Whetstone cranks and hubs, a Mirabelle saddle.'],
   appaloosa: ['Palomino, the works', 'Nickel shifters, Pelican bars, Dottie Rae brakes, a leather saddle and racks at both ends. A bike to keep.'], chunk: ['Crouton Lump, dream build', 'Apiary hubs, Dragonflies, Clampdowns, a Caboose stem. The one in the window.'],
   loglady: ['Lumber Queen, turquoise and Apiary', 'Apiary hubs, Dragonflies, Nobbut brakes. Climbs quietly, comes down fast.'],
-  'wide-beach-29-': ['Beach 29+', 'Three-inch Gnocchis on big wheels. Rolls the flats all day.'], 'wide-snow-pugsley': ['Snow Snowplow', 'Petes and a big front rack. The old hand on the glacier.'], 'wide-glacier-mukluk': ['Glacier Long Johns', 'Light and quick for a fat bike, on Bandits.'], 'wide-ice-cream-truck': ['Popsicle Van'],
+  'wide-beach-29-': ['Beach 29+', 'Three-inch Gnocchis on big wheels. Rolls the flats all day.'], 'wide-snow-pugsley': ['Winter Snowplow', 'Petes and a big front rack. The old hand on the glacier.'], 'wide-glacier-mukluk': ['Glacier Long Johns', 'Light and quick for a fat bike, on Bandits.'], 'wide-ice-cream-truck': ['Popsicle Van'],
 };
 export const rebadge = bikes => { for (const c of BRANDS ? bikes : []) { const [name, blurb] = BIKES[c.id] ?? []; if (name) c.name = name; if (blurb) c.blurb = blurb; } };
 // The line under a part's name that says how good it is, coloured, and '' while the makers are off.

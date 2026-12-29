@@ -19,11 +19,13 @@ import { WORLD_FRAMES } from './worldframes.js';
 const WIDE_BLURB = {
   'Beach 29+': 'Three-inch Knards on big wheels. Rolls the flats all day.',
   'Dune 27.5+': 'Plus tyres and loop bars, with a bag in the frame.',
-  'Snow Pugsley': 'Nates and a big front rack. The old hand on the glacier.',
+  'Winter Snowplow': 'Nates and a big front rack. The old hand on the glacier.',
   'Loop bar 29+': 'Long, steady and comfortable, whatever is underneath.',
-  'Glacier Mukluk': 'Light and quick for a fat bike, on Dillingers.',
-  'Ice Cream Truck': 'The fattest tyres that fit. Floats on anything.',
+  'Glacier Long Johns': 'Light and quick for a fat bike, on Dillingers.',
+  'Popsicle Van': 'The fattest tyres that fit. Floats on anything.',
 };
+// What three of them were called when their ids were made: an id stays, so what a shop sold you stays sold.
+const WIDE_WAS = { 'Winter Snowplow': 'snow-pugsley', 'Glacier Long Johns': 'glacier-mukluk', 'Popsicle Van': 'ice-cream-truck' };
 export const COMPLETES = [
   // Used, before 2000.
   { id: 'rockhopper', name: 'Weekday Rockhopper', blurb: 'The one everybody had, with the parts it came with.',
@@ -93,7 +95,7 @@ export const COMPLETES = [
   { id: 'loglady', name: 'Log Lady, turquoise and King', full: true, blurb: 'King hubs, eeWings, Hope brakes. Climbs quietly, comes down fast.',
     parts: { frame: 'all-city-log-lady', tyres: 'maxxis-ardent', rims: 'stans-flow-mk3', hubs: 'chris-king-iso-disc-matte-turquoise', drivetrain: 'shimano-deore-m6100', cranks: 'cane-creek-eewings', bars: 'ritchey-kyote', stem: 'paul-boxcar-black', brakes: 'hope-tech-4-v4', levers: 'hope-tech-4-levers', rotors: 'hope-floating-183', headset: 'cane-creek-110', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', grips: 'esi-chunky-orange' } },
   // Plus and fat bikes (catalogue.js WIDE): what every shop on Fat Tire Island sells, and nobody else.
-  ...Object.entries(WIDE).map(([name, parts]) => ({ id: `wide-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, wide: true, blurb: WIDE_BLURB[name], parts })),
+  ...Object.entries(WIDE).map(([name, parts]) => ({ id: `wide-${WIDE_WAS[name] ?? name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, wide: true, blurb: WIDE_BLURB[name], parts })),
 ];
 
 rebadge(COMPLETES);

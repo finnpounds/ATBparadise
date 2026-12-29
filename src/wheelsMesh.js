@@ -90,7 +90,7 @@ function kit(ctx) {
     part(slot, id, size, x = 0, y = 0, z = 0) {
       const p = PARTS[slot].find(q => q.id === id) ?? PARTS[slot].find(q => q.id !== 'none'), hold = new THREE.Group();
       let o;
-      if (slot === 'frame') { o = buildBike({ ...PRESETS['My Hardrock'], frame: p.id, paint: 'factory' }, { rider: false }); for (const [s, gs] of Object.entries(o.userData.slots)) if (s !== 'frame') for (const g of gs) g.visible = false; own.push(o); }
+      if (slot === 'frame') { o = buildBike({ ...PRESETS['My Bedrock'], frame: p.id, paint: 'factory' }, { rider: false }); for (const [s, gs] of Object.entries(o.userData.slots)) if (s !== 'frame') for (const g of gs) g.visible = false; own.push(o); }
       else o = partModel(slot, p, true);
       const b = new THREE.Box3(); o.updateMatrixWorld(true);
       o.traverseVisible(q => { if (q.geometry) { q.geometry.computeBoundingBox(); b.union(q.geometry.boundingBox.clone().applyMatrix4(q.matrixWorld)); } });
@@ -218,7 +218,7 @@ export const SCENES = {
   },
   cowtv(k) {
     k.land('mint', 0x7aa757, 8, 3);
-    const c = k.cow(-0.75, 1.7, 1.95), rs = [5, 21].map((n, i) => k.bike(PRESETS[['Drop-bar tourer', 'My Crust Romanceür'][i]], someone(n), 0, 0, PI));
+    const c = k.cow(-0.75, 1.7, 1.95), rs = [5, 21].map((n, i) => k.bike(PRESETS[['Drop-bar tourer', 'My Flirtateür'][i]], someone(n), 0, 0, PI));
     for (let i = -4; i < 5; i++) k.add(box(0.1, 0.9, 0.1, 0x8f7a5c), i * 1.6, 0.45, 0.4); k.add(box(16, 0.07, 0.04, 0x8f7a5c), 0, 0.75, 0.4); k.add(box(16, 0.07, 0.04, 0x8f7a5c), 0, 0.42, 0.4);
     return (t, dt) => {
       rs.forEach((r, i) => { const u = (t * 1.5 + i * 2.6) % 18; r.go(dt, { x: 9 - u, z: -1.6 - i * 0.35, heading: -PI / 2 }, true); });
@@ -318,7 +318,7 @@ export const SCENES = {
   },
   lean(k) {
     k.land('pink', 0xb9a98a, 0); k.add(box(12, 3.4, 0.2, 0xd8a48a), 0, 1.7, -1.4); k.add(box(1.1, 1.9, 0.1, 0x7fa3a0), 2.2, 0.95, -1.27);
-    const a = k.bike(PRESETS['My Fuji Sundance'], null, 0.05, 0.28, PI / 2), b = k.bike(PRESETS['Basket bike'], null, -0.05, -0.28, PI / 2), hearts = k.bits(10, 0xff5d73, 0.03);
+    const a = k.bike(PRESETS['My Moondance'], null, 0.05, 0.28, PI / 2), b = k.bike(PRESETS['Basket bike'], null, -0.05, -0.28, PI / 2), hearts = k.bits(10, 0xff5d73, 0.03);
     return (t, dt) => {
       const f = clamp((t - 7) / 0.8) ** 2;
       a.go(0, { lean: mix(-0.16, 1.45, f), z: 0.28 }); b.go(0, { lean: mix(0.16, -1.42, f), z: -0.28 });
@@ -367,7 +367,7 @@ export const SCENES = {
   },
   rabbit(k) {
     k.land('day', 0x7fa35a, 0, 2.4); for (let i = 0; i < 26; i++) k.tree((i % 2 ? 1 : -1) * (2.6 + i * 0.73 % 2), 4 - i * 2.4, 0.8 + i * 0.31 % 0.5);
-    const b = k.bike(PRESETS['XTR race bike'], someone(88), 0.25, 0, PI), r = k.rabbit(0.95, 0, PI), sweat = k.bits(12, 0xbfe3f5, 0.018);
+    const b = k.bike(PRESETS['Summit race bike'], someone(88), 0.25, 0, PI), r = k.rabbit(0.95, 0, PI), sweat = k.bits(12, 0xbfe3f5, 0.018);
     return (t, dt) => {
       const z = -min(t, 10.5) * 1.5 - max(0, t - 10.5) * 0.3, on = ramp(t, 8, 10.4), rz = max(-10.5 * 1.5 - 1.5, z + mix(4.2, -1.5, on)), hop = t > 8 && t < 10.5, ph = t * 15;
       b.go(dt, { z, stand: 1, lean: sin(t * 7) * 0.05, y: 0 }, true);
@@ -405,7 +405,7 @@ export const SCENES = {
   },
   tiny(k) {
     k.land('day', 0x8bb064, 7, 2.6);
-    const b = k.bike(PRESETS['Neutrino mini velo'], null), p = k.folk({ kit: { head: 'none', top: 'tee-rust', bottoms: 'carhartt-shorts', socks: 'crew-white', shoes: 'vans-old-skool' }, look: { skin: 2, hair: 'shaggy', hairColor: 'red', beard: 'full', height: 195 } });
+    const b = k.bike(PRESETS['Pip mini velo'], null), p = k.folk({ kit: { head: 'none', top: 'tee-rust', bottoms: 'carhartt-shorts', socks: 'crew-white', shoes: 'vans-old-skool' }, look: { skin: 2, hair: 'shaggy', hairColor: 'red', beard: 'full', height: 195 } });
     b.b.scale.setScalar(0.42); p.me.scale.setScalar(1.12);
     return (t, dt) => {
       const z = -5 + t * 0.55, x = sin(t * 2.1) * 0.28, knee = sin(t * 13);
@@ -417,12 +417,12 @@ export const SCENES = {
   },
   framebag(k) {
     k.room(0xb8d0d8, 0x8c6a48);
-    const b = k.bike(PRESETS['My Crust Romanceür'], null, 0, -0.5, PI / 2), p = k.folk(77, -1.05, -0.35, 0.9), bag = k.add(box(0.36, 0.22, 0.08, 0x46553c), 0.03, 0.68, -0.5), out = [];
+    const b = k.bike(PRESETS['My Flirtateür'], null, 0, -0.5, PI / 2), p = k.folk(77, -1.05, -0.35, 0.9), bag = k.add(box(0.36, 0.22, 0.08, 0x46553c), 0.03, 0.68, -0.5), out = [];
     const ban = new THREE.Group(); for (let i = 0; i < 5; i++) { const s = box(0.05, 0.035, 0.035, 0xf2cf3a, (i - 2) * 0.045, abs(i - 2) ** 2 * 0.012); s.rotation.z = (i - 2) * 0.22; ban.add(s); } out.push([2, ban, -0.35, 0.05, 0.45]);
     const lampG = new THREE.Group(); lampG.add(stick(0.08, 0.1, 0.03, 0x54483c, 0, 0, 0), stick(0.012, 0.012, 0.5, 0xc9a23a, 0, 0.02, 0), stick(0.09, 0.15, 0.2, 0xf6e2b0, 0, 0.45, 0)); out.push([4, lampG, 0.75, 0, 0.2]);
     const cool = new THREE.Group(); cool.add(box(0.5, 0.3, 0.32, 0xd6473a, 0, 0.15), box(0.52, 0.07, 0.34, 0xf4f1ea, 0, 0.33)); out.push([6, cool, 0.45, 0, 0.75]);
     const chair = new THREE.Group(); chair.add(box(0.5, 0.05, 0.45, 0x3d78a8, 0, 0.32), box(0.5, 0.5, 0.05, 0x3d78a8, 0, 0.58, -0.22)); for (const x of [-1, 1]) for (const z of [-1, 1]) chair.add(box(0.03, 0.32, 0.03, 0xc9ccd0, x * 0.22, 0.16, z * 0.18)); out.push([8, chair, -0.45, 0, 0.95]);
-    const b2 = k.bike(PRESETS['Singlespeed 1x1'], null, 0.35, 0.15, PI / 2 + 0.3);
+    const b2 = k.bike(PRESETS['Singlespeed One Thing'], null, 0.35, 0.15, PI / 2 + 0.3);
     for (const q of out) k.scene.add(q[1]);
     return (t, dt) => {
       b.go(0, { lean: 0.03 }); const spare = clamp((t - 10) * 2.5); b2.b.visible = t > 10; b2.go(0, { onStand: true, y: (1 - spare) * 0.6 }); b2.b.scale.setScalar(max(0.05, spare));
@@ -447,7 +447,7 @@ export const SCENES = {
   },
   wheelie(k) {
     k.land('day', 0x8a9a6a, 8, 3);
-    const b = k.bike(PRESETS['Stock \'92 Karakoram'], someone(4));
+    const b = k.bike(PRESETS['Stock \'92 Cordillera'], someone(4));
     // The same 0.4 of a second, slower every time.
     const run = (dt, s) => b.go(dt, { z: s * 2.4, wheelie: max(0, sin(clamp(s / 0.4) * PI)) * 0.09, stand: 0.6 });
     return (t, dt) => {

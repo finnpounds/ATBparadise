@@ -4,7 +4,7 @@
 //
 // story: which told story it belongs to. Without one, the 4:10 does not go there yet, and it says so. Things are in the save by id: add, never rename.
 export const THINGS = [
-  { id: 'badge', name: 'A badge off a green Raleigh', tag: 'The Bike Barn, Old Chainstay', story: 'owners' },
+  { id: 'badge', name: 'A badge off a green Pemberton', tag: 'The Bike Barn, Old Chainstay', story: 'owners' },
   { id: 'whistle', name: 'A guard’s whistle', tag: 'Platform 1, Hollis. Early', story: 'train' },
   { id: 'jacket', name: 'A yellow jacket', tag: 'The corner, Homespoke', story: 'second' },
   { id: 'card', name: 'An index card. It says “Make it go.”', tag: 'The Yard, Square Taper', story: 'study' },

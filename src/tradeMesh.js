@@ -5,6 +5,7 @@ import { pools, halos } from './homeCountry.js';
 import { DYES } from './making.js';
 import { CREAM, IRON, STEEL, WOOD, PALE, DARK, BRASS, TILE, post, within, counter, mug, plus, arm, spun } from './tradeKit.js';
 import { DRAWS, SHOWS, MOVING } from './tradeLooks.js';
+import { TOWN_DRAWS, TOWN_MOVES, TOWN_SHOWS } from './townLooks.js';
 
 const { sin, cos, PI, abs, sign } = Math, GOLD = [1, 0.4, 0.085];   // what lamplight is on the ground (windowlight.js)
 
@@ -108,7 +109,7 @@ function boatshed(k, ground) {
 
 // ---- What moves in one: [{ g, tick(t, on) }], in its frame. on: 0 to 1, how much of the work is going.
 const MOVES = {
-  ...MOVING,
+  ...MOVING, ...TOWN_MOVES,
   boatshed() {
     const shaft = spun(3, k => { k.tub(0.035, 0.035, 9, 6, STEEL, 0, 0, 0, { lie: true }); for (const v of [2.3, -0.5, -3]) { k.tub(0.2, 0.2, 0.12, 10, WOOD, 0, 0, v, { lie: true, end: DARK }); k.box(0.3, 0.04, 0.14, CREAM, 0, 0, v); } }); shaft.position.set(-3.0, 3.0, 0);
     const chuck = spun(4, k => { k.tub(0.15, 0.15, 0.14, 6, STEEL, 0, 0, 0, { lie: true, end: IRON }); for (let i = 0; i < 3; i++) k.put(0, 0, 0.08, [0, 0, i * 2.094], () => k.box(0.05, 0.09, 0.06, IRON, 0, 0.08, 0)); k.tub(0.045, 0.045, 0.5, 7, 0xd5dade, 0, 0, 0.3, { lie: true }); }); chuck.position.set(-3.55, 1.08, 1.94);
@@ -120,10 +121,10 @@ const MOVES = {
     ];
   },
 };
-const DRAW = { boat, boatshed, ...DRAWS };
+const DRAW = { boat, boatshed, ...DRAWS, ...TOWN_DRAWS };
 // Where a shop's stock is shown, in its frame. pegs: [u, y, v, yaw]; bikes: [u, v, yaw].
 export const SHOWN = {
-  ...SHOWS,
+  ...SHOWS, ...TOWN_SHOWS,
   boat: { pegs: [2.3, 1.84, 1.38, 0.68].flatMap((y, r) => Array.from({ length: r === 3 ? 12 : 15 }, (_, i) => [(i - (r === 3 ? 5.5 : 7)) * (r === 3 ? 0.63 : 0.52), y, r === 3 ? -2.56 : -2.55, 0])), frames: [[-3.5, -0.9], [-2.7, -0.9], [-1.9, -0.9], [-1.1, -0.9]], bikes: [[-3.8, 0.7, 0.35], [-2.9, 0.7, 0.35], [-2, 0.7, 0.35]] },
   boatshed: { pegs: [], bikes: [], steps: [[-3.2, 1.15, 2.4], [-3.2, 1.1, -0.5], [-3.2, 1.25, -2.6], [3.3, 1.05, -2.72], [3.9, 1.75, 0.6], [2.5, 1.35, 2.3]] },
 };

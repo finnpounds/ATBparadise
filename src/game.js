@@ -11,6 +11,7 @@ import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
 import { loadBars } from './ownbars.js';
 import { gain } from './spares.js';
+import { renamed } from './brands.js';
 import { bring as bringWith, settle } from './goeson.js';
 
 const START = normalise(STOCK);   // the stock bike, with its front shifter named
@@ -159,6 +160,11 @@ export function take(slot, id, condition, remember = true, how) {
 // doesn't know gets its stock part, and if the old build can't go together under the new rules, the
 // part it is missing is given (worn), so nobody loses their bike.
 {
+  renamed(state);
+  try {   // the saved builds are kept by name
+    const rigs = JSON.parse(localStorage.getItem('altbike.rigs') || '{}'), now = Object.fromEntries(Object.entries(rigs).map(([n, b]) => [renamed(n), b]));
+    if (Object.keys(now).join() !== Object.keys(rigs).join() && Object.keys(now).length === Object.keys(rigs).length) localStorage.setItem('altbike.rigs', JSON.stringify(now));
+  } catch {}
   // Shifters came as a pair until 2026-12-23: with each rear one you have comes the front one that was its other half.
   if (!state.owned.frontShifter && state.owned.shifters) {
     const halves = o => Object.fromEntries(Object.entries(o).filter(([id]) => frontOf(id) !== 'none').map(([id, c]) => [frontOf(id), c])), more = [];
