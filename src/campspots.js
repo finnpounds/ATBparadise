@@ -10,7 +10,7 @@ import { HERE, SOLID, boxesOf, FENCES } from './lastchair.js';
 
 const HAS = {                                                               // by the camp's name (camp.js NAMED)
   'Heron Camp': 'leanto', 'Starling Camp': 'swing', 'Tarn Camp': 'boat', 'Maple Lake Camp': 'leanto', 'Upper Lake Camp': 'swing', 'Three Cross Camp': 'thrones', 'Off Center Camp': 'wall', 'Ramp Camp': 'swing',
-  'Big Lake Camp': 'leanto', 'Palisades Camp': 'boat', 'Barn Burner Camp': 'table', 'Wild Branch Camp': 'wall', 'Seeblick Camp': 'thrones', 'Wasserfall Camp': 'leanto', 'Grat Camp': 'wall', 'Larch Camp': 'swing',
+  'Big Lake Camp': 'leanto', 'Palisades Camp': 'boat', 'Barn Burner Camp': 'table', 'Wild Branch Camp': 'wall', 'Seeblick Camp': 'thrones', 'Riverwalk Camp': 'leanto', 'Bald Knob Camp': 'wall', 'Larch Camp': 'swing',
   'Kettle Tarn Camp': 'boat', 'Peepers Camp': 'leanto', 'Kite Hill Camp': 'thrones',
 };
 // [half width, half depth, where it looks: 'fire' or 'view', seats [u, v, height]]

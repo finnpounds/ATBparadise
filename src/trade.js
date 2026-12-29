@@ -68,11 +68,11 @@ export const SPOTS = {
       keep: { name: 'Tobiah', kit: kit({ top: 'wool-sweater', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 4, hair: 'short', hairColor: 'grey', beard: 'full', height: 169 }) } },
     { id: 'fatskinny', next: true, look: 'tires', kind: 'tires', name: 'Fat & Skinny', x: 13, z: -88, a: -1.57,
       keep: { name: 'Bram', kit: kit({ top: 'pocket-tee-navy', bottoms: 'work-pants', shoes: 'work-boots', head: 'beanie' }), look: look({ skin: 5, hair: 'short', hairColor: 'black', beard: 'moustache', height: 180 }) } },
-    { id: 'redferrule', look: 'ferrule', kind: 'colours', by: 'redferrule', name: 'Red Ferrule', x: 824, z: 63, a: 2.5,
+    { id: 'redferrule', look: 'ferrule', kind: 'colours', by: 'redferrule', name: 'Red Ferrule', x: 828, z: 61, a: -0.27,
       keep: { name: 'Sumi', kit: kit({ top: 'ringer-red', bottoms: 'jeans-rolled', shoes: 'samba' }), look: look({ skin: 2, hair: 'long', hairColor: 'black', height: 164 }) } },
     { id: 'kitamori', story: 'Osamu', look: 'kitamori', kind: 'maker', by: 'kitamori', name: 'Kitamori Works', x: 852, z: 124, a: 2.26,
       keep: { name: 'Osamu', kit: kit({ top: 'depot-shirt', bottoms: 'work-pants', shoes: 'work-boots', head: 'mill-cap' }), look: look({ skin: 2, hair: 'short', hairColor: 'grey', height: 170 }) } },
-    { id: 'littletemple', look: 'belfry', kind: 'maker', by: 'littletemple', name: 'Little Temple', x: 1158, z: 68, a: 2.72,
+    { id: 'littletemple', look: 'belfry', kind: 'maker', by: 'littletemple', name: 'Little Temple', x: 1173, z: 44, a: -0.13,
       keep: { name: 'Kiku', kit: kit({ top: 'thermal', bottoms: 'cords' }), look: look({ skin: 2, hair: 'bun', hairColor: 'grey', height: 158 }) } },
   ],
   highland: [

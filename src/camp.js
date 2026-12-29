@@ -216,7 +216,7 @@ const NAMED = {
   wheelhouse: { 'Home Run': 'Tarn Camp', Tailwind: 'Maple Lake Camp', Headwind: 'Upper Lake Camp' },
   highflange: { 'Three Cross': 'Three Cross Camp', 'Off Center': 'Off Center Camp', 'The Ramp': 'Ramp Camp' },
   bridges: { 'Big Lake Loop': 'Big Lake Camp', 'Palisades Trail': 'Palisades Camp', 'Barn Burner': 'Barn Burner Camp', 'Gap Road': 'Wild Branch Camp' },
-  fourwinds: { Seeblick: 'Seeblick Camp', Wasserfall: 'Wasserfall Camp', 'Grat Trail': 'Grat Camp', 'Larch Trail': 'Larch Camp' },
+  fourwinds: { 'Quarry Road': 'Larch Camp', 'Fog Ridge Fire Road': 'Seeblick Camp', 'Bald Knob Fire Road': 'Bald Knob Camp', 'Sakura Riverwalk': 'Riverwalk Camp' },
   homespoke: { 'Best Day': 'Kettle Tarn Camp', 'Coast Path': 'Peepers Camp', 'Kite Hill Road': 'Kite Hill Camp' },
 };
 {
