@@ -26,6 +26,7 @@ import { oneMesh } from './onemesh.js';
 import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
+import { WEBS, boltHead } from './swaplooks.js';
 import { gripLook, touchGrip, saddleLook, touchSaddle } from './holds.js';
 import { PEDALS, LAMPS } from './trimshapes.js';
 import { leverSpec, bladeAt, perch, ownBlade, dimples, triggerSpec, drawTrigger } from './perches.js';
@@ -586,6 +587,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   // White Industries bolt both arms onto the spindle, an extractor cap over each bolt (whiteind.com); so does any crank given extractor caps.
   const own = houseOf(part);                      // a maker with a look of its own draws the arms and the ring's windows
   const wi = pid(part).startsWith('white-industries-'), bolted = wi || caps?.style === 'extractor';
+  const swapped = direct && part.ringColor != null;        // another maker's direct mount ring on it: not its own web
   const rings = [...(part.rings ?? [40])].sort((a, b) => b - a), n = rings.length, arms = part.arms ?? 5;
   const ringX = i => -RING_X - (n - 1 - i) * RING_STEP;
   // Bolt circles: 110/74 on the early triples, 94/58 once the granny went to 22 or less, 104/64 on 4-arm cranks.
@@ -609,13 +611,14 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   };
   rings.forEach((teeth, i) => {
     const granny = low && i === n - 1, pitch = teeth * TOOTH;
-    const hole = direct && own?.star ? pitch - 0.0185 : direct ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (i === 0 ? 0.022 : 0.015));
+    const web = WEBS[part.ringWeb];            // a ring with a look of its own (swaplooks.js): its windows go from the bolts, or the axle, out to the teeth
+    const hole = web ? direct ? 0.024 : outer - 0.007 : direct && own?.star && !swapped ? pitch - 0.0185 : direct ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (i === 0 ? 0.022 : 0.015));
     // The big ring is alloy with a bright machined chamfer round its inside edge; the steel middle and small
     // rings are a darker grey, so the three read apart.
     const steelRing = part.color === 0x26262a ? 0x3a3a3e : n > 1 ? 0x666a71 : STEEL;
     // Swapped rings (the rings slot) are all in their own colour; a machined direct-mount ring has windows cut in its web.
     const ringM = part.ringColor != null ? M(part.ringColor) : i === 0 && (n > 1 || own) ? alloy : M(steelRing);
-    put(g, gearGeometry(teeth, hole, 0.0028, (part.ringColor != null ? part.ringDrilled : part.drilled) ? 'drilled' : direct && own?.star ? 0 : direct ? 'arms' : part.ringColor != null && n === 1 ? 4 : 0, true), ringM, [ringX(i), 0, 0]);
+    put(g, gearGeometry(teeth, hole, 0.0028, web ?? ((part.ringColor != null ? part.ringDrilled : part.drilled) ? 'drilled' : direct && own?.star && !swapped ? 0 : direct ? 'arms' : part.ringColor != null && n === 1 ? 4 : 0), true), ringM, [ringX(i), 0, 0]);
     if (i === 0 && part.guard) {               // a guard ring outside the big ring, to keep trousers off the teeth
       const ga = new THREE.RingGeometry(pitch - 0.012, pitch + 0.008, 56, 1);
       put(g, ga, alloy, [ringX(0) - 0.0045, 0, 0], [0, Math.PI / 2, 0]);
@@ -641,10 +644,12 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
     }
   });
   const sx = n > 1 ? ringX(1) : ringX(0) - 0.003;
-  if (direct && own?.star) { const o = new THREE.Group(); own.star(o, { part, M, x: ringX(0) - 0.0014, r: rings[0] * TOOTH - 0.0185, from: -armX + 0.006, arms }); g.add(o); }
+  if (direct && own?.star && !swapped) { const o = new THREE.Group(); own.star(o, { part, M, x: ringX(0) - 0.0014, r: rings[0] * TOOTH - 0.0185, from: -armX + 0.006, arms }); g.add(o); }
   else if (direct) discX(g, cnc ? M(STEEL) : alloy, 0.026, 0.008, sx + 0.004, 0, 0, 16);   // direct mount: the ring bolts to a lockring, no spider
   else {
-    if (own?.spider) own.spider(g, { part, M, alloy, arms, outer, x: n > 1 ? (ringX(0) + ringX(1)) / 2 : ringX(0) - 0.0006 });     // deeper than the plain one below, so a lone ring sits in the middle of it: farther in and it meets a fat chain stay
+    let front = 9;                               // how far out the spider comes at its tips: the bolts' heads are on top of that
+    if (own?.spider) { const o = new THREE.Group(); own.spider(o, { part, M, alloy, arms, outer, x: n > 1 ? (ringX(0) + ringX(1)) / 2 : ringX(0) - 0.0006 });     // deeper than the plain one below, so a lone ring sits in the middle of it: farther in and it meets a fat chain stay
+      const c = Math.cos(0.3) * outer, s = Math.sin(0.3) * outer; o.updateMatrixWorld(true); o.traverse(m => { const p = m.geometry?.attributes.position, q = new THREE.Vector3(); if (p) for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (Math.hypot(q.y - c, q.z - s) < 0.014) front = Math.min(front, q.x); } }); g.add(o); }
     else if (st.arm !== 'cook') {                // the spider, cast in one with the right arm: broad arms tapering out
       const broad = st.arm === 'xtr' || st.arm === 'hollow4', wr = broad ? 0.011 : 0.0095, wt = broad ? 0.0075 : 0.0068, r0 = Math.min(0.021, outer * 0.62);
       const sp = new THREE.Shape(), P = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
@@ -667,8 +672,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
     // Chainring bolts: a sleeve nut through the rings, a domed head with a hex socket outside, a slotted nut behind.
     const last = low ? n - 2 : n - 1;
     discX(g, bolt, 0.0042, (ringX(last) - ringX(0)) + 0.006, (ringX(0) + ringX(last)) / 2, c * outer, s * outer, 6);
-    discX(g, hardware, 0.0054, 0.0022, ringX(0) - 0.0027, c * outer, s * outer, 10);
-    discX(g, dark, 0.002, 0.0012, ringX(0) - 0.0039, c * outer, s * outer, 6);
+    boltHead(g, M, bolts ?? { color: STEEL }, Math.min(ringX(0) - 0.0016, front), c * outer, s * outer, k, arms);
     discX(g, hardware, 0.0048, 0.0022, Math.max(sx, ringX(last)) + 0.0042, c * outer, s * outer, 6);
     if (low) {                                   // the small ring's bolts go in from behind
       discX(g, bolt, 0.0035, 0.008, ringX(n - 1), c * inner, s * inner, 6);
@@ -970,7 +974,7 @@ export function cassette(part, M) {
   const width = Math.min(0.04, n * 0.0045), c = M(part.color ?? SILVER);
   const grey = M(STEEL), carrier = part.color === 0x26262a ? grey : M(0x4a4c52), own = houseOf(part);
   cogs.forEach((t, i) => {
-    const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled, tint = part.big != null && i < 3 ? part.big : part.color;       // `big`: the three biggest in a color of their own
+    const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled, tops = part.big ?? own?.big, top = Array.isArray(tops) ? tops[i] : tops, tint = top != null && i < 3 ? top : part.color;       // `big`: the three biggest in a color of their own
     put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), (own?.cog ? !big && own.small != null || i % 2 && n > 6 : i % 2 && n > 6) ? own?.cog ? M(big || own.small == null ? shade(tint) : own.small) : grey : tint === part.color ? c : M(tint), [x, 0, 0]);
     if (big && own?.cog && FINE) own.cog(g, { M, color: i % 2 && n > 6 ? shade(tint) : tint, teeth: t, x, TOOTH });                       // a maker's own web
     else if (big) for (let k = 0; k < 5; k++) {       // the big cogs are riveted to the arms of a dark spider
@@ -1581,7 +1585,7 @@ export function shifter(part, M) {
       const a = k / 8 * Math.PI * 2;
       box(g, M(own?.ribs?.[k % own.ribs.length] ?? part.accent ?? 0x3a3a3e), [0.045, 0.004, 0.004], [0.037, Math.cos(a) * 0.02, Math.sin(a) * 0.02], [a, 0, 0]);
     }
-  } else if (triggerSpec(part)) drawTrigger(g, triggerSpec(part), { M, part, c });
+  } else if (triggerSpec(part)) drawTrigger(g, triggerSpec(part), { M, part, c: own?.shell != null ? M(own.shell) : c, seal: own?.seal });
   else {
     hoopX(g, c, 0.0125, 0.0035);
     if (type === 'thumb' && own?.thumb) own.thumb(g, { M, part, c });

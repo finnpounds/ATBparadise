@@ -142,6 +142,7 @@ import { ROTOR_PARTS, ROTOR_COLOURS } from './rotorparts.js';
 import { HOLD_PARTS, HOLD_COLOURS } from './holdparts.js';
 import { LUGGAGE, LUGGAGE_COLOURS } from './luggage.js';
 import { TRIM_PARTS, TRIM_COLOURS } from './trimparts.js';
+import { SWAP_PARTS, SWAP_COLOURS, SPLINES, SPLINE_OF, HEAD_OF } from './swapparts.js';
 import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
@@ -1434,7 +1435,7 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
 // The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
 // Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
 Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }] });
-for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS, HOLD_PARTS, { cargo: LUGGAGE }, TRIM_PARTS, ROTOR_PARTS, HAND_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
+for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS, HOLD_PARTS, { cargo: LUGGAGE }, TRIM_PARTS, ROTOR_PARTS, HAND_PARTS, SWAP_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
 PARTS.drivetrain.push(...[...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES].map(g => ({ brand: short(g.by), late: true, ...g })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
@@ -1458,11 +1459,14 @@ const BCD = { 'shimano-xt-m737-cranks': [94, 58], 'shimano-xt-m739-cranks': [94,
 const X_TYPE = ['middleburn-rs8-xtype', 'shimano-xt-m8100-cranks', 'sram-gx-eagle-cranks', 'race-face-turbine-cinch', 'hope-evo-cranks', 'cane-creek-eewings', 'white-industries-m30'];
 for (const c of PARTS.cranks) {
   if (X_TYPE.includes(c.id)) { c.spindle = 'external'; c.direct = true; }
+  if (SPLINE_OF[c.id]) c.spline = SPLINE_OF[c.id];           // which direct mount rings it takes besides its own (swapparts.js)
   if (c.direct) continue;
   const [bcd, inner] = BCD[c.id] ?? (c.bcd ? [c.bcd] : c.arms === 4 ? [104, 64] : [110, 74]);
   c.bcd = BCD[c.id] ? bcd : c.bcd ?? bcd;
   if (c.rings.length > 1) c.inner ??= c.rings.length > 2 || BCD[c.id] ? inner ?? c.bcd : c.bcd;
 }
+
+for (const p of PARTS.ringBolts) p.head ??= HEAD_OF[p.id];
 
 // Colourways (Finn, 2026-12-19: "Chris King hubs come in all sorts of anodization colors. Same with the Paul ones,
 // and ... Simworks cable housing"). A part listed here comes in each of its maker's colours. The first name is the
@@ -1537,7 +1541,7 @@ const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
-  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS, ...MORE_COLOURS, ...HOLD_COLOURS, ...LUGGAGE_COLOURS, ...TRIM_COLOURS, ...ROTOR_COLOURS,
+  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS, ...MORE_COLOURS, ...HOLD_COLOURS, ...LUGGAGE_COLOURS, ...TRIM_COLOURS, ...ROTOR_COLOURS, ...SWAP_COLOURS,
   'chris-king-classic': ['Purple', KING, KING_MORE], 'chris-king-iso-disc': ['Red', KING, KING_MORE],
   'chris-king-gripnut': ['Silver', KING, KING_MORE], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }, KING_MORE],   // the purple one, from the 90s, was a part of its own before
   'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Gold', 'Green')],
@@ -1917,7 +1921,10 @@ export function why(slot, part, build) {
     : part.spindle === 'square' ? 'for a square-taper crank bolt: this crankset has an external-bearing spindle' : 'for an external-bearing crank: this one bolts onto a square taper';
   if (slot === 'rings' && part.id !== 'none') {   // a ring set goes on a spider with its bolt circle and its number of bolts
     const crank = on('cranks'), bc = n => n === 'vbc' ? BRANDS ? "Whetstone's two-ring spider" : "White Industries' VBC spider" : `a ${n} mm bolt circle`;
-    if (crank.direct || !crank.bcd) return `the ${crank.brand} ${crank.name.replace(/,.*/, '')} takes only its own direct-mount ring`;
+    const own = `the ${crank.brand} ${crank.name.replace(/,.*/, '')}`;
+    if (crank.direct && !crank.spline || !crank.direct && !crank.bcd) return `${own} takes only its own direct-mount ring`;
+    if (part.spline) return !crank.direct ? `a direct mount ring: ${own} has a spider, and takes one that bolts on` : part.spline !== crank.spline ? `made for a ${SPLINES[part.spline]} crank: ${own} has a ${SPLINES[crank.spline]} mount` : null;
+    if (crank.direct) return `a bolted ring: ${own} takes a direct mount one (${SPLINES[crank.spline]})`;
     if (part.bcd !== crank.bcd) return `made for ${bc(part.bcd)}: the crankset has ${bc(crank.bcd)}`;
     if ((part.arms ?? 5) !== crank.arms) return `${part.arms ?? 5}-bolt: the crankset's spider has ${crank.arms} arms`;
     if (part.teeth.length > 2 && !crank.inner) return 'a triple: the crankset has no inner bolt circle for the small ring';
@@ -2048,7 +2055,7 @@ export function resolve(build) {
   p.stem = { ...p.stem, rise: riseOf(p.stem, b.fit) };
   p.holes = holesOf(p.rims, p.hubs);
   // Swapped chainrings take the place of the crankset's own (drawn in their own colour).
-  if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, nw: p.rings.nw, guard: false, swapped: true };
+  if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, ringWeb: p.rings.web, nw: p.rings.nw, guard: false, swapped: true };
   const cogs = p.cassette.cogs;
   p.drivetrain = { rings: p.cranks.rings, cogs: [cogs[0], cogs[cogs.length - 1]], color: p.cranks.color, speeds: p.hubs.gears ? `${p.hubs.gears.length}-speed hub` : `${p.cranks.rings.length} × ${cogs.length}` };
   return p;
@@ -2226,7 +2233,7 @@ export function detail(slot, p, build) {
     light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
     headlamp: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, 'worn: shines where you look'],
     kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], US.ounces(p.weight)],
-    rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), p.bcd === 'vbc' ? BRANDS ? 'Whetstone two-ring' : 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`, p.nw ? 'narrow-wide' : null],
+    rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), ...p.spline ? ['direct mount', SPLINES[p.spline]] : [p.bcd === 'vbc' ? BRANDS ? 'Whetstone two-ring' : 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`], p.nw ? 'narrow-wide' : null],
     tail: () => p.id === 'none' ? [] : [p.year, { post: 'on the seatpost', stay: 'on the seat stay', rack: 'on the rack (or the post)' }[p.mount], p.blink ? 'flashes' : 'steady'],
     bell: () => p.id === 'none' ? [] : [p.year, 'T or R3 rings it'],
     post: () => p.id === 'none' ? [] : [p.year, { dropper: `goes down ${Math.round((p.drop ?? 0) * 1000)} mm when you get off the saddle`, sprung: 'sprung', linkage: 'sprung, on a linkage' }[p.kind] ?? (p.perch ? 'gives a little' : null)],

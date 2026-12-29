@@ -1307,6 +1307,15 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(why('rings', nw, { ...STOCK, cranks: 'sugino-ox601d' }), 'a 104 ring should not go on a 110 crank');
   expect(resolve(normalise({ ...rs7, rings: nw.id })).cranks.rings.join() === '32', 'a swapped ring does not change the gearing');
   expect(normalise({ ...rs7, rings: nw.id, cranks: 'sugino-ox601d' }).rings === 'none', 'a ring that no longer fits should come off with a new crank');
+  // Direct mount rings (Finn, 2026-12-29: "I don't know, direct mount, whatever"): each goes on its own kind of crank and on no other, and never where bolts are wanted.
+  {
+    const fits = (r, c) => !why('rings', part('rings', r), { ...STOCK, cranks: c }), pairs = [['kitamori-long-grass-32', 'shimano-deore-m6100-cranks', true], ['kitamori-long-grass-32', 'sram-gx-eagle-cranks', false], ['violet-moons-threebolt-34', 'sram-gx-eagle-cranks', true],
+      ['violet-moons-threebolt-34', 'race-face-turbine-cinch', false], ['bigtimber-growth-30', 'race-face-turbine-cinch', true], ['kitamori-long-grass-32', 'middleburn-rs7', false], ['kitamori-long-grass-104-36', 'middleburn-rs7', true], ['kitamori-long-grass-104-36', 'shimano-deore-m6100-cranks', false], ['kitamori-long-grass-32', 'hope-evo-cranks', false]];
+    for (const [r, c, yes] of pairs) expect(fits(r, c) === yes, `${r} ${yes ? 'should go' : 'should not go'} on ${c}`);
+    let on = 0; for (const c of PARTS.cranks) for (const r of PARTS.rings) if (r.id !== 'none' && !why('rings', r, { ...STOCK, cranks: c.id })) { on++; expect(!!r.spline === !!c.direct && (!r.spline || r.spline === c.spline), `${title(r)} goes on ${title(c)}, which is the other kind`); }
+    const bare = resolve(normalise({ ...STOCK, cranks: 'shimano-deore-m6100-cranks', rings: 'kitamori-long-grass-34' })); expect(bare.cranks.rings.join() === '34', 'a swapped direct mount ring does not change the gearing');
+    console.log(`  ${on} pairs of crankset and chainring go together, the direct mount ones each on their own kind only`);
+  }
   for (const r of PARTS.rings) if (r.id !== 'none' && !r.base) expect(PARTS.cranks.some(c => !why('rings', r, { ...STOCK, cranks: c.id })), `no crank takes the ${title(r)}`);
 }
 
@@ -8530,7 +8539,7 @@ if (!process.env.MAP) {
   const air = (near, far, by = 0) => { let least = 9; for (const s of [0, 1]) for (let b = 16; b < BINS; b++) least = Math.min(least, near[s][b] + by - far[s][b]); return least; };   // from 32 mm out: nearer in, the arms' bosses are over the shell
   const cranksets = new Map(), turning = (c, set) => {
     const key = `${c.base ?? c.id} ${set?.id ?? ''}`;
-    if (!cranksets.has(key)) cranksets.set(key, inward(crankset(set ? { ...c, rings: set.teeth, ringColor: set.color, ringDrilled: !!set.drilled, guard: false } : c, () => bare), 0, 0));
+    if (!cranksets.has(key)) cranksets.set(key, inward(crankset(set ? { ...c, rings: set.teeth, ringColor: set.color, ringDrilled: !!set.drilled, ringWeb: set.web, guard: false } : c, () => bare), 0, 0));
     return cranksets.get(key);
   };
   let cranked = 0, rub = [Infinity];
