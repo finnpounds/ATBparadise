@@ -7,10 +7,11 @@ import { lending } from './lend.js';
 import { discLesson } from './disclesson.js';
 import { people, note, noted } from './kit.js';
 import { MO, WALT, DAY, SIDE } from './words.js';
-import { NINE, SIDES } from './sidelist.js';
+import { NINE, spoken } from './sidelist.js';
+import { load } from '../second/save.js';
 import { danaOut } from './firstbike.js';
 
-export const BOTH = ['mo', 'walt'];
+export const BOTH = ['mo', 'walt'], now = id => spoken(id, { part: load().part, step: load().step, told: k => noted(k + 'Told') });      // now(id): whether anybody sends you there yet
 export function lenders(D, K) {
   const { S, P, V, sound } = D, { murmur, folk, fishing } = people(D, K);
   const T = HOLES[0].tee, toBasket = Math.atan2(HOLES[0].basket[0] - T[0], HOLES[0].basket[1] - T[1]), moAt = () => ({ x: T[0] + Math.cos(toBasket) * 3.4 - Math.sin(toBasket) * 1, z: T[1] - Math.sin(toBasket) * 3.4 - Math.cos(toBasket) * 1 });
@@ -51,9 +52,9 @@ export function lenders(D, K) {
   return {
     jobs: (who = BOTH) => who.flatMap(k => { const { line } = lending({ told: noted(k + 'Told'), done: noted(k) }), W = DAY[k], grow = k === 'mo' ? 'disc' : 'rod';
       if (k === 'mo' && !line && !noted('discTaught')) return [{ id: k, group: 'People', title: W.lesson, note: W.lessonNote, at: at[k], grow }];      // (one in already, and never shown how)
-      return line ? [{ id: k, grow, group: NINE.tutorial.includes(k) ? SIDE.nine : 'People', title: line === 'then' ? W.then : !noted('lift') && W.early || W.title, note: line === 'then' ? W.how : W.note, at: at[k] }] : []; }),
+      return line && now(k) ? [{ id: k, grow, group: NINE.tutorial.includes(k) ? SIDE.nine : 'People', title: line === 'then' ? W.then : !noted('lift') && W.early || W.title, note: line === 'then' ? W.how : W.note, at: at[k] }] : []; }),
     put(who = BOTH) {
-      const st = D.state; S.par(danaOut(D, { folk, chat, hobday: () => SIDES.tutorial.some(s => s.id === 'hobday') }));
+      const st = D.state; S.par(danaOut(D, { folk, chat, hobday: () => now('hobday') }));
       if (who.includes('mo')) {
         const m = at.mo, mo = folk('Mo', m.x, m.z, toBasket + 0.5); mo.name = 'Mo'; const { busy, then } = lesson(mo);
         S.par(lender({ key: 'mo', F: mo, at: m, W: MO, had: () => st.gear.discs.length > 1, lend: () => { st.gear.discs.push('buzzz'); st.gear.disc = 'buzzz'; }, won: () => holes() || st.things?.chains || noted('discTaught') === 'in', keep: () => give(st, 'pump'), busy, then }));

@@ -5589,7 +5589,7 @@ const hud = document.getElementById('hud'), info = document.getElementById('info
 let toastUntil = 0;
 // Getting about the menus (howto.js). Not for somebody who has ridden Explore for ten miles: they know.
 const old = !SECOND && (state.odo ?? 0) > 16000, howto = createHowto({ state, using: () => padSeen ? 'pad' : touch.active ? 'touch' : 'keys', words: MENUS,
-  can: id => !old && !JUST_KEN && (id === 'map' ? !learning(state) && Math.hypot((followed()?.target?.x ?? here().x) - here().x, (followed()?.target?.z ?? here().z) - here().z) > 60 : id === 'jobs' ? (BARE || !learning(state)) && missions().length > 2 : BARE && !!bag) });
+  can: id => !old && !JUST_KEN && (id === 'map' || !window.yearEvening) && (id === 'map' ? !learning(state) && Math.hypot((followed()?.target?.x ?? here().x) - here().x, (followed()?.target?.z ?? here().z) - here().z) > 60 : id === 'jobs' ? (BARE || !learning(state)) && missions().length > 2 : BARE && !!bag) });
 // The card that says what was just picked up: its full name, big, with what it is underneath.
 const foundEl = document.getElementById('found'), goalEl = document.getElementById('goal');
 goalEl.innerHTML = '<i class="arrow">➤</i><i class="star">★</i><b></b><span></span>';
