@@ -55,11 +55,11 @@ export const PLAIN = {
 // ---- Aisles ----
 // The part of the shop each slot is sold in, and what its shelf is called there.
 export const AISLES = [
+  ['extras', 'Accessories', ['light', 'headlamp', 'tail', 'bell', 'bottle', 'pump', 'fenders', 'kickstand', 'cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'trailer']],
   ['frame', 'Frames and forks', ['frame', 'fork']], ['wheels', 'Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
   ['gears', 'Gears and chain', ['drivetrain', 'cranks', 'rings', 'cassette', 'chain', 'rearMech', 'frontMech', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
-  ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell']],
-  ['seat', 'Saddles and pedals', ['saddle', 'post', 'pedals', 'collar']], ['lights', 'Lights', ['light', 'headlamp', 'tail']],
-  ['bags', 'Racks and bags', ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'trailer', 'fenders', 'bottle', 'pump', 'kickstand']],
+  ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'adapter', 'headset', 'grips']],
+  ['seat', 'Saddles and pedals', ['saddle', 'post', 'pedals', 'collar']],
 ];
 export const SHELF = { frame: 'Frames', fork: 'Forks', bars: 'Handlebars', stem: 'Stems', adapter: 'Stem adapters', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', shifters: 'Rear shifters', frontShifter: 'Front shifters', saddle: 'Saddles',
   light: 'Bike lights', headlamp: 'Headlamps', tail: 'Rear lights', bell: 'Bells', drivetrain: 'Whole groupsets', cargo: 'Front racks and bags', rack: 'Rear racks', kickstand: 'Kickstands', collar: 'Seatpost clamps', post: 'Seatposts', fenders: 'Fenders', bottle: 'Bottles and cages', pump: 'Frame pumps', trailer: 'Trailers' };

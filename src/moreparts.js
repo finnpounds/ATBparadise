@@ -71,6 +71,7 @@ export const MORE_PARTS = {
     { ...VOL, id: 'rondella-volata-downtube', name: 'Volata down tube shifters', type: 'downtube', speeds: 0, front: 2, friction: true, bar: 'any', shift: 0.88, says: 'Reach down, listen, and stop when it goes quiet.' },
     { ...BLEU, id: 'mirabelle-bleuet-downtube', name: 'Bleuet down tube shifters', type: 'downtube', speeds: 0, front: 2, friction: true, bar: 'any', band: true, shift: 0.74, says: 'A wing nut and a spring. It is all anybody needed.' },
     { ...PLENTY, id: 'goodenough-plenty-trigger', name: 'Plenty trigger, 10-speed', type: 'trigger', speeds: 10, front: 0, pull: 'advent', bar: 'flat', shift: 0.86, says: 'Works with gloves on, or with a sandwich.' },
+    { ...PLENTY, id: 'goodenough-plenty-barend', name: 'Plenty bar-end shifter, 10-speed', type: 'barend', speeds: 10, front: 0, pull: 'advent', friction: true, bar: 'any', shift: 0.86, says: 'For people who wanted ten gears and curly bars, and were told to pick.' },
   ],
   brakes: [
     { ...DUSK, id: 'violet-dusk-cantis', name: 'Dusk cantilevers', type: 'canti', power: 6.6, says: 'Slowing down, but make it purple.' },

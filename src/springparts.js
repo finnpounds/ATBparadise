@@ -1,0 +1,14 @@
+// Pellow's Milk Round: a groupset by a cart spring maker (Finn, 2026-12-29, of the sets before it: "not nearly as good as that old one, cheap variations mostly but some are good"). One ring and nine cogs, so that the crankset's five springs show.
+// Looks: springlooks.js. Same words as setparts.js, which these come after. Shimano's old pull, so each piece mixes with the plain parts. No part is a copy of a real one; every number is a guess.
+const LEAF = { by: 'pellow', house: 'leaf', color: 0xd9dde2, accent: 0xa23a2c, grade: 3, year: 1987 };
+export const SPRING_PARTS = {
+  cranks: [{ ...LEAF, id: 'pellow-milk-round-cranks', name: 'Milk Round crankset, 36', rings: [36], arms: 5, bcd: 110, saves: -40, says: 'Five springs in the middle and nothing to see from outside but a red mark. That was always the way with carts.' }],
+  rearMech: [{ ...LEAF, id: 'pellow-milk-round-rd', name: 'Milk Round rear derailleur, 9-speed', pull: 'shimano', maxCog: 36, capacity: 43, cage: 'long', shift: 0.86, saves: 0, says: 'Press it and let go. That is how a cart sounds with nothing in it.' }],
+  cassette: [{ ...LEAF, id: 'pellow-milk-round-11-36', name: 'Milk Round 9-speed 11–36', kind: 'cassette', cogs: [11, 13, 15, 17, 20, 24, 28, 32, 36], fits: ['hg'], color: 0xb4b8bf, saves: 20, says: 'The big ones ride on springs. You would never know, and that is the idea.' }],
+  shifters: [{ ...LEAF, id: 'pellow-milk-round-thumb', name: 'Milk Round thumb shifter, 9-speed', type: 'thumb', speeds: 9, front: 0, pull: 'shimano', bar: 'flat', shift: 0.88, says: 'One leaf, two feet long before it was wound. It has wanted to straighten out ever since.' }],
+  brakes: [{ ...LEAF, id: 'pellow-milk-round-cantis', name: 'Milk Round cantilevers', type: 'canti', power: 6.6, says: 'They let go of the rim as if they had been waiting to.' }],
+  levers: [{ ...LEAF, id: 'pellow-milk-round-levers', name: 'Milk Round brake levers', type: 'mtb', bar: 'flat', pull: 'short', says: 'Soft, and then not soft.' }],
+  hubs: [{ ...LEAF, id: 'pellow-milk-round-hub', name: 'Milk Round hub', points: 24, pitch: 2500, loud: 0.8, body: ['hg'], holes: [28, 32, 36], width: 135, flange: 0.033, saves: -20, says: 'The band is the same red as the cart. It is the same tin of paint.' }],
+  pedals: [{ ...LEAF, id: 'pellow-milk-round-pedals', name: 'Milk Round pedals', size: [0.104, 0.086], look: { pedal: 'springs' }, saves: -30, says: 'Four springs a foot. A cart had four for forty gallons.' }],
+};
+export const SPRING_BOXES = [{ by: 'pellow', id: 'pellow-milk-round', name: 'Milk Round 1×9', year: 1987, color: LEAF.color, parts: { cranks: 'pellow-milk-round-cranks', frontMech: 'none', rearMech: 'pellow-milk-round-rd', cassette: 'pellow-milk-round-11-36', chain: 'kitamori-rainshadow-03-chain', shifters: 'pellow-milk-round-thumb' } }];

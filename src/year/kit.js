@@ -11,6 +11,7 @@ import { besides } from './sides.js';
 import { hung, THREE_OF } from './sidelist.js';
 import { MAP_ID } from '../maps.js';
 import { label } from '../pad.js';
+import { sheetPocket } from './sheet.js';
 import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET, TONIGHT } from './words.js';
 
 const PI = Math.PI;
@@ -55,14 +56,11 @@ export const PEOPLE = {
 };
 const VOICE = { Bertil: 102, Hobday: 116, Rae: 188, Al: 90, Osamu: 96, Fenno: 100, Ghislaine: 194, Wilf: 106, Nobu: 110, Sverre: 86, Burgi: 186, Moira: 206, Kiyo: 232, Aki: 128, Hal: 105, Dana: 200, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100, Wim: 112, Lotte: 220, Roz: 195, Ansel: 96, Tilda: 235, Gil: 160, Casper: 94, Tunde: 118, Enid: 210, Edda: 188, Zelda: 320, Wilma: 176, Solange: 182, Vesna: 205, Cosmo: 124, Dorrit: 228, Plumb: 236, Ferro: 88, Lottie: 216, Perrin: 126, Olive: 208, Augusta: 198, Leopold: 114, Urs: 90, Hanae: 226, Maybelle: 178, Purdy: 102 };
 
-// Hal's timetable: the front of it, and on the back, in your own pencil, which month a puddle shows. write(n): so many rows of it, and at the last the one that matters ringed.
-export function timetable(n) {
-  const c = paper(0.15, 0.2, { px: 600, bg: '#efe6cf', ink: '#2f5d46', basic: true }), f = { font: HAND, ink: '#3a3f44' }; c.material.side = THREE.DoubleSide;
-  c.write = k => c.draw(k ? [[CALL.head, 60, 120, 54, { ...f, weight: 700 }], ...CALL.rows.slice(0, k).flatMap(([a, b], i) => [[a, 50, 280 + i * 140, 52, f], [b, 390, 280 + i * 140, 52, { ...f, weight: 700 }]])] : [[ASK.card[0], 60, 130, 66, { weight: 700 }], [ASK.card[1], 60, 200, 36, {}], [ASK.card[2], 110, 640, 60, f]], x => {
-    x.lineCap = 'round'; x.lineWidth = 6; if (!k) { x.strokeStyle = '#2f5d4677'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(60, 290 + i * 56); x.lineTo(540, 290 + i * 56); x.stroke(); } return; }
-    x.strokeStyle = '#3a3f44'; for (let i = 0; i < Math.min(k, CALL.rows.length); i++) { const y = 262 + i * 140; x.beginPath(); x.moveTo(296, y); x.lineTo(340, y); x.moveTo(327, y - 13); x.lineTo(342, y); x.lineTo(327, y + 13); x.stroke(); }
-    if (k > CALL.rows.length) { x.strokeStyle = '#c8402f'; x.lineWidth = 9; x.beginPath(); x.ellipse(472, 542, 112, 54, -0.06, 0.4, 6.9); x.stroke(); } });
-  c.write(n); return c;
+// Hal's timetable: the front of it. On the back is the page you fill in (sheet.js).
+export function timetable() {
+  const c = paper(0.15, 0.2, { px: 600, bg: '#efe6cf', ink: '#2f5d46', basic: true }); c.material.side = THREE.DoubleSide;
+  c.draw([[ASK.card[0], 60, 130, 66, { weight: 700 }], [ASK.card[1], 60, 200, 36, {}], [ASK.card[2], 110, 640, 60, { font: HAND, ink: '#3a3f44' }]], x => { x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = '#2f5d4677'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(60, 290 + i * 56); x.lineTo(540, 290 + i * 56); x.stroke(); } });
+  return c;
 }
 // as: what somebody has on for this part of the story, by name, where it isn't what they always wear.
 export function people(D, K, as = {}) {
@@ -96,7 +94,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   let said = 0;
   give(st, 'hex'); if (bridge) turnedAway(st, 'bridge');      // (bridge: false before you have been to look at it. Said here as well, for a game that was past them before there was a roll)
   const eat = id => { (st.eaten ??= []).push(id); D.sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
-  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(window.yearFinn?.() ?? []);
+  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(sheetPocket(), window.yearFinn?.() ?? []);
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
   window.yearMissions = () => [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });

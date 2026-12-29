@@ -97,7 +97,7 @@ function dropper(hull, wings, stripe) {
 }
 // Both that point their engines: the hoops swing with the stick as well as over for the hover. swing(k, roll) is how far each leans, by which side it is on.
 const steers = (m, fans) => {
-  let up = 0, at = [0, 0, 0]; const lay = () => fans.forEach(f => f.g.rotation.set(UP * up - at[0] * f.front - at[2] * f.side, at[1] * f.front, 0, 'YXZ'));
+  let up = 0, at = [0, 0, 0]; const lay = () => fans.forEach(f => f.g.rotation.set(UP * up * f.front - at[0] * f.front - at[2] * f.side, at[1] * f.front, 0, 'YXZ'));
   m.tilt = k => { up = 1 - k; lay(); };
   m.stick = (...to) => { at = at.map((a, i) => a + (Math.max(-0.55, Math.min(0.55, to[i] * 0.28)) - a) * 0.25); lay(); };
   return m;
@@ -110,10 +110,11 @@ function whip(hull, wings, stripe) {
   ball(g, 0.3, hull, [0, 1.44, -0.75], [0.75, 0.9, 2.4]);                                                          // the fairing behind your head
   wing(g, { half: 4.7, chord: 1.75, y: 1.12, z: 0, thick: 0.13, main: wings, tip: stripe, band: 0.72, ribs: 12, cut: u => ({ x: 4.7 * u, z: 0.45 + 0.75 * Math.sin(Math.min(1, u * 2.6) * Math.PI / 2) * (1 - u) - 2.9 * u ** 2.1, chord: 1.75 * (1 - 0.86 * u ** 1.5), y: 0.42 * Math.sin(Math.min(1, u * 1.9) * Math.PI / 2) - 0.12 * u * u }) });
   for (const s of [-1, 1]) {
-    // The fork of the tail, and a little fin stood on each side of it.
+    // The fork of the tail: each half one long feather, and out of the top of each, along its own line, a fin swept back as the wings are, leaning out a little, its back edge the rudder.
     const t = (x, z) => [s * x, 1.24 + x * 0.12, z];
-    skin(g, [[t(0.03, -2.1), t(0.03, -3.1)], [t(0.5, -2.9), t(0.42, -3.7)], [t(1.05, -4.0), t(0.9, -4.55)], [t(1.35, -5.3), t(1.3, -5.4)]].map(([a, b]) => { const r = [a, [a[0], a[1] - 0.05, a[2]], [b[0], b[1] - 0.04, b[2]], b]; return s < 0 ? r : r.reverse(); }), { a: wings, b: stripe }, r => r > 1 ? 'b' : 'a');
-    for (const o of fin(g, [[0.1, 0], [-0.5, 0.95], [-1.0, 1.05], [-1.05, 0.5], [-0.75, 0]], 0.05, hull, hull, -0.6)) { o.position.set(s * 0.62, 1.28, -2.95); o.rotation.set(0, Math.PI / 2, 0); o.rotateX(s * 0.25); }
+    skin(g, [[t(0.03, -2.1), t(0.03, -3.1)], [t(0.5, -2.75), t(0.42, -3.75)], [t(1.05, -4.0), t(0.9, -4.6)], [t(1.35, -5.3), t(1.3, -5.4)]].map(([a, b]) => { const r = [a, [a[0], a[1] - 0.07, a[2]], [b[0], b[1] - 0.05, b[2]], b]; return s < 0 ? r : r.reverse(); }), { a: wings, b: stripe }, r => r > 1 ? 'b' : 'a');
+    const F = [[0, 0.98, 0.09], [0.22, 0.8, 0.075], [0.5, 0.66, 0.06], [0.78, 0.5, 0.045], [0.98, 0.32, 0.03], [1.1, 0.12, 0.02]].map(([h, c, w]) => { const f = -2.85 - 0.62 * h ** 1.35 - 0.12 * h, x = 0.52 + 0.24 * h, y = 1.27 + h; return [[x, y, f], [x + w, y, f - c * 0.35], [x + w * 0.7, y, f - c * 0.68], [x, y, f - c], [x - w * 0.7, y, f - c * 0.68], [x - w, y, f - c * 0.35]].map(([a, b, d]) => [s * a, b, d]); });
+    skin(g, s < 0 ? F.map(r => [...r].reverse()) : F, { hull, stripe }, (r, k) => { const m = s < 0 ? 4 - k : k; return m === 2 || m === 3 ? 'stripe' : 'hull'; });
     // Six short copper pipes a side, out of the long nose.
     for (let k = 0; k < 6; k++) tube(g, [s * 0.27, 1.16, 2.95 - k * 0.2], [s * 0.42, 1.24, 2.84 - k * 0.2], 0.042, COPPER, 0.05);
     tube(g, [s * 0.3, 0.75, 0.75], [s * 0.85, 0.3, 0.8], 0.045, METAL); wheel(g, s * 0.92, 0.28, 0.8, 0.28, 0.14); ball(g, 0.33, stripe, [s * 0.92, 0.4, 0.74], [0.42, 0.72, 1.35]);
@@ -138,7 +139,7 @@ function adjuster(hull, wings, stripe) {
   wing(g, { half: 5.1, chord: 1.7, y: 1.26, z: 0.2, thick: 0.15, main: wings, tip: hull, band: 0.8, ribs: 11, cut: gull });
   wing(g, { half: 1.75, chord: 0.8, y: 1.62, z: -3.65, thick: 0.05, main: wings, tip: hull, band: 0.7, ribs: 5, cut: u => ({ x: 1.75 * u, y: 0.1 * u, z: -0.22 * u * u, chord: 0.85 * Math.sqrt(Math.max(0.02, 1 - (u * 0.99) ** 2.4)) }) });
   // One tall round-topped fin.
-  fin(g, [[-2.5, 1.68], [-3.35, 2.75], [-4.05, 2.95], [-4.45, 2.2], [-4.2, 1.68]], 0.05, wings, stripe, -3.86);
+  fin(g, [[-1.6, 1.62], [-2.55, 2.7], [-3.25, 2.95], [-3.62, 2.2], [-3.4, 1.66]], 0.05, wings, stripe, -3.05);
   for (const s of [-1, 1]) {
     const knee = [s * 1.55, 1.78, 0.42], foot = [s * 1.62, 0.36, 0.72];
     for (const o of [-0.09, 0.09]) { tube(g, [knee[0] + o, knee[1], knee[2]], [foot[0] + o, 0.95, 0.5], 0.034, stripe, 0.03, 7); tube(g, [foot[0] + o, 0.95, 0.5], [foot[0] + o, foot[1], foot[2]], 0.03, stripe, 0.02, 7); }      // blades, raked at the foot
@@ -160,7 +161,7 @@ function adjuster(hull, wings, stripe) {
     bakeFlat(n); for (const o of f.g.children) if (o !== n) o.position.z += 0.42;
     return { ...f, front: back ? -1 : 1, side: 0 };
   };
-  const fans = [screw(2.82, 1.4, 1.2, false), screw(-4.38, 1.63, 0.85, true)];
+  const fans = [screw(2.82, 1.4, 1.2, false), screw(-4.42, 1.63, 0.78, true)];
   return steers(made(body, g, fans, { seat: [0, 1.17, 0.1], bike: [-0.72, 1.0, -1.28], half: 5.1 }), fans);
 }
 // The Flat Pedal: a bicycle's flat pedal grown big enough to stand on, pins and all: a wooden deck turned up at both ends, a fan on a curved arm at each corner, a windscreen and a basket.

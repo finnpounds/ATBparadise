@@ -38,7 +38,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
     if (!here) {
       const run = open() && moored() && !afoot() && v < 4 && RUNS.find(r => Math.hypot(r.foot[0] - bike.x, r.foot[1] - bike.z) < 28);
       wait = run ? wait + dt : 0; if (wait < 0.8) return;
-      wait = -4; const spot = clearing(bike.x, bike.z, 6) ?? clearing(...run.foot); if (spot) comes(run, spot);
+      wait = -4; const spot = clearing(bike.x, bike.z, 5, 14) ?? clearing(...run.foot); if (spot) comes(run, spot);
       return;
     }
     c.t += dt; const h = c.p.heading, k = c.going ? Math.min(1, c.t / 5) : 1 - Math.min(1, c.t / 3.5), far = 55 * k * k, y = 42 * k * k;       // down out of the sky from up the hill, and off back there
@@ -235,7 +235,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
       else if (c.m) c.m.body.visible = false;
     }
   }
-  const near = (x, z, reach = REACH) => open() && fleet.find(c => c !== cur && !c.away && !coming(c) && Math.hypot(c.p.x - x, c.p.z - z) < reach) || null;
+  const near = (x, z, reach = REACH) => open() && fleet.find(c => c !== cur && !c.away && !coming(c) && Math.hypot(c.p.x - x, c.p.z - z) < (c.lift ? reach + 7 : reach)) || null;
   const label = c => c.lift && Math.hypot(c.run.top[0] - c.p.x, c.run.top[1] - c.p.z) > 60 ? `ride the drone back up ${c.run.n}` : `fly ${NAMES[c.kind]}`;
   return {
     on: () => !!cur, frame, action, world: step, start, near, label, fleet, park, home,

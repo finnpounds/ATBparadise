@@ -21,17 +21,20 @@ export const RIDER = ['build', 'owned', 'boxed', 'true', 'kits', 'free', 'caps',
   'learn', 'learnOn', 'learnBase', 'learnSaid', 'knows', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'kenStats', 'tools',
   'wheelsets', 'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested', 'wood',   // camp: the overnighters' kit and nights (campsite keys carry their map)
   'guide', 'photoLook', 'photos', 'fishing', 'boats', 'birds',   // photo.js: the field guide, the film look last used, pictures taken; fishing; boats (boats.js: the Oru, metres paddled and sailed); the birds' life list (birds.js)
-  'kit', 'closet', 'look', 'dirt', 'outfits', 'bespoke',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js), and what Matt is making you (bespoke.js)
+  'kit', 'closet', 'look', 'saddlesUp', 'dirt', 'outfits', 'bespoke',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js), and what Matt is making you (bespoke.js)
   'art',   // the sculptures' plates you have read, and which of their makers you have met (artFolk.js)
   'sides', 'teachers', 'hands',   // Story mode's things to do besides: which you have been told of, and how far each is (year/sidelist.js), and who has said they'll teach you
   'smokeTricks',   // smoke tricks done and the one last picked (smoketricks.js)
   'skills',   // the skill tree (skills.js)
   'things',   // the small trees of the things you use: which skills you have been told are lit (thingtrees.js)
   'roll', 'wants', 'eaten', 'wheelKnown', 'tonight',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
+  'lampOff',   // the headlamp switched off by you (lamplight.js)
   'bounty', // the jobs off the towns' boards: on, done, boards read (bounties.js)
   'made',   // what was made for you in a maker's shed (making.js)
+  'along',  // where people have asked you along to, and you went (comealong.js)
   'regular',  // how often the collector has seen you (economy.js `visit`)
   'knownWas',  // shops found, as numbers, from the day every island shared one list by mistake (ownShops)
+  'gifts',  // what you gave whom, and what you know they like (likes.js)
   'days',   // whose days you have seen, and the ways walked together (goingabout.js)
   'crews',   // who you are in with on High Flange (crews.js)
   'gardens',   // the year ridden round, and the rain at eleven (gardensMesh.js)
@@ -59,6 +62,7 @@ export const RIDER = ['build', 'owned', 'boxed', 'true', 'kits', 'free', 'caps',
   'club',   // best rounds at the shooting clubs (clubgames.js)
   'week', 'ribbons', 'swaps', 'digs',   // weekend.js: which weekend it is, bike show ribbons, parts swapped, crew digs
   'page', 'daybook',   // daybook.js: today's page as it is gathered, and the pages of days gone
+  'savedAt',   // when it was last saved, ms: the menu's Continue (menu.js)
   'saveName',   // what the player calls this save on the main menu (menu.js)
   'day', 'trophies', 'done', 'passport',   // awards.js: today's sheet, the trophy case, and everything done by map (the passport reads it)   // sesh.js: how well you know each rider, and what they've handed over this restock   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
   'wheels', 'mailorder',   // the phone: videos watched and liked (wheels.js), parts on their way by post (mailorder.js)

@@ -3,14 +3,14 @@
 // computer or phone. No drawing here; the settings screen has the buttons (Map and save).
 //
 // What is kept, and nothing else: one row per player in AltBike's own Supabase project (altbike, kept apart from the
-// friends relay's; table altbike_saves, tools/cloud_saves.sql), holding all three saves as Export save writes them (saves.js exportAll). Google checks the
+// friends relay's; table altbike_saves, tools/cloud_saves.sql), holding all three saves as Export save writes them (saves.js exportAll) and the stories' (storysaves.js). Google checks the
 // password, so none is kept here or there. Row level security lets a signed-in player read and write only their
 // own row; Delete my account (altbike_delete_me) removes the sign-in and the save with it. Only the real save
 // syncs: a test tab (anything after a ? in the address) never touches the cloud.
 //
 // When it syncs: on load, before the game reads the save (cloudboot.js), a cloud save written since this browser
-// last synced came from another device and is loaded (newest wins; this browser's progress is kept in
-// altbike.cloud.backup, and its own settings stay). While playing, every minute and when the page is hidden, the
+// last synced came from another device and is loaded (newest wins; this browser's progress is kept as an
+// earlier save, backups.js, and its own settings stay). While playing, every minute and when the page is hidden, the
 // save goes up if it has changed, unless another device has saved since this one last did: then nothing goes up and a card
 // asks which save to keep (load that one, or keep this one and replace it). The first time you sign in on a browser that has progress of its own while the
 // cloud has some too, you are asked which to keep; with an empty account, whether to bring this browser's progress or start
@@ -20,7 +20,9 @@
 // or picked Play as guest, the game opens on a card with both (welcome()). Start a new game (settings, and that card's
 // choices) downloads this browser's progress as a file first, then clears it (newGame()).
 import { exportSaves, exportAll, readAll, importAll, played, clearSave, clearVisits, riderKey } from './saves.js';
-import { SAVE_TAG, TEST, SLOTS, slotTag, mapKey } from './maps.js';
+import { SAVE_TAG, TEST, SLOTS, slotTag, mapKey, SECOND, STORY_ID, STORY_NOW } from './maps.js';
+import { packAll, join } from './storysaves.js';
+import { copy, EXPLORE } from './backups.js';
 
 const API = 'https://icmfbewyruajaujpacqy.supabase.co';
 const KEY = 'sb_publishable_G89TWblrVccmwrJebTU0Qg_4DF_I54P';   // public by design: the rules on the table keep each save to its owner
@@ -29,7 +31,7 @@ export const PRIVACY = './privacy.html', TERMS = './terms.html';
 // Cloud saves only for the real save.
 export const usable = () => !TEST;
 
-let session = null;   // { access, refresh, expires (ms), email, synced (the cloud row's updated_at last matched), sent (what was last sent) }
+let session = null;   // { access, refresh, expires (ms), email, synced (the cloud row's updated_at last matched), sent (a mark of what was last sent), explore (a mark of the Explore saves last matched), behind (push) }
 let last = '';        // the last problem, in words, for the settings screen
 const read = () => { try { session = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { session = null; } };
 const keep = () => session ? localStorage.setItem(STORE, JSON.stringify(session)) : localStorage.removeItem(STORE);
@@ -74,30 +76,51 @@ const pull = async () => (await rest('altbike_saves?select=save,updated_at'))[0]
 // not quietly write over each other). While it is set nothing goes up, until the player picks which save to keep.
 let clash = null, onClash = null;
 
+// Everything that goes up: the three saves of Explore as Export writes them, and every story's (storysaves.js).
+const whole = () => ({ ...exportAll(localStorage), stories: packAll(localStorage) });
+// Told apart by a short mark, not kept whole (that filled a second copy's room in the browser). The account's database puts keys in an order of its own, so they are sorted first.
+function mark(it) {
+  const flat = v => Array.isArray(v) ? `[${v.map(flat)}]` : v && typeof v === 'object' ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => k + ':' + flat(v[k]))}}` : JSON.stringify(v) ?? 'null', s = flat(it);
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  return `${s.length}.${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
+}
+const marks = save => { const { exported, stories, ...explore } = save; return { explore: mark(explore), all: mark({ explore, stories }) }; };
+// The account's stories joined with the ones here: none is lost, so nobody is asked.
+const takeStories = save => { try { return join(localStorage, save?.stories, { playing: SECOND && typeof STORY_NOW === 'number' ? STORY_ID + slotTag(STORY_NOW) : null, before: (id, n) => copy(id, n, 'account') }); } catch (e) { console.warn('stories from the cloud', e); return 0; } };
+
 // Sends the save up if it has changed since it was last sent (force: even if not). keepalive lets it finish as the page goes.
-// First it asks the account when it was last saved: if that isn't the save this browser last saw, another device has
-// played since, and nothing is sent (overwrite: send all the same, once the player has said so).
+// First it asks the account when it was last saved: if that isn't the save this browser last saw, another device has played since. Its stories are joined with
+// the ones here. If it is Explore that has moved on there, nothing is sent and the player is asked (overwrite: send all the same, once the player has said so);
+// but in the middle of a story nobody is asked: the story goes up beside that device's Explore, and this browser takes that Explore the next time the menu opens (session.behind).
 export async function push(force = false, keepalive = false, overwrite = false) {
   if (!usable()) return false;
   read();   // another tab, playing another of the saves, may have saved since
   if (!session) return false;
   if (clash && !overwrite) return false;
-  const save = exportAll(localStorage);
-  const { exported, ...same } = save;
-  const sig = JSON.stringify(same);
-  if (!force && sig === session.sent) return false;
-  if (!overwrite) {
-    const now = (await rest('altbike_saves?select=updated_at', { keepalive }))[0];
-    if (now && now.updated_at !== session.synced) {
-      clash = now;
-      last = 'Another device has saved to your account since: pick which save to keep.';
-      onClash?.();
-      return false;
+  let save = whole(), is = marks(save), behind = false;
+  if (!force && is.all === session.sent) return false;
+  const now = (await rest('altbike_saves?select=updated_at', { keepalive }))[0];
+  if (now && (now.updated_at !== session.synced || session.behind)) {
+    const row = await pull();
+    takeStories(row.save); save = whole(); is = marks(save);
+    const theirs = marks(row.save).explore;
+    if (!overwrite && theirs !== session.explore && theirs !== is.explore) {
+      if (!SECOND) {
+        clash = now;
+        last = 'Another device has saved to your account since: pick which save to keep.';
+        onClash?.();
+        return false;
+      }
+      save = { ...row.save, stories: save.stories }; behind = true;
     }
   }
-  const rows = await rest('altbike_saves?on_conflict=user_id', { method: 'POST', keepalive, headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify({ user_id: me(), save }) });
+  const body = JSON.stringify({ user_id: me(), save });   // (a browser refuses keepalive over 64 KB, and the whole save with it)
+  const rows = await rest('altbike_saves?on_conflict=user_id&select=updated_at', { method: 'POST', keepalive: keepalive && body.length < 6e4, headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body });
   session.synced = rows?.[0]?.updated_at ?? session.synced;
-  session.sent = sig;
+  session.sent = is.all;
+  session.behind = behind;
+  if (!behind) session.explore = is.explore;
   session.at = Date.now();
   keep();
   last = '';
@@ -114,18 +137,18 @@ export const hasLocal = () => SLOTS.some(n => played(localStorage, slotTag(n)));
 // (view distance, sharpness and the rest suit a device, not a player).
 function land(row) {
   const got = readAll(row.save);
-  localStorage.removeItem(BACKUP);
-  try {
-    // A backup too big to leave the game room to save in (a browser gives a page about 5 MB) is not kept.
-    const here = hasLocal() ? JSON.stringify(exportAll(localStorage)) : '';
-    if (here && here.length + JSON.stringify(row.save).length < 3.5e6) localStorage.setItem(BACKUP, here);
-  } catch { /* no room to keep it twice: the cloud copy wins all the same */ }
+  localStorage.removeItem(BACKUP);                   // where the one copy was kept before backups.js
+  for (const n of SLOTS) copy(EXPLORE, n, 'account');
   importAll(localStorage, got);
-  const { exported, ...same } = exportAll(localStorage);
-  session.synced = row.updated_at;
-  session.sent = JSON.stringify(same);
+  seen(row);
   session.at = Date.now();
   keep();
+}
+// This browser now has what the account has, and maybe a story more, which then goes up.
+function seen(row) {
+  const mine = whole(), is = marks(mine);
+  session.synced = row.updated_at; session.behind = false; session.explore = marks(row.save).explore;
+  session.sent = mark(mine.stories.games) === mark(row.save.stories?.games ?? {}) ? is.all : '';
 }
 const wordsOf = save => { try { return readAll(save).summary.join('\n') || 'a new game'; } catch { return 'a save'; } };
 
@@ -159,11 +182,12 @@ export async function boot() {
     }
     return void up();
   }
+  takeStories(row.save);
   if (first) {
     if (!hasLocal()) return land(row);
     const words = wordsOf(row.save);
     const pick = await choose('Your Google account already has a save', words, [
-      ['Play my account\'s save', 'This browser\'s progress is kept here as a backup.'],
+      ['Play my account\'s save', 'This browser\'s progress is kept among its earlier saves.'],
       ['Keep this browser\'s progress', 'It replaces the save on your account.'],
       ['Start a new game', 'Both saves are downloaded to you as files first; the new game replaces the one on your account.']]);
     if (pick === 0) land(row);
@@ -171,7 +195,18 @@ export async function boot() {
     else { downloadRow(row); newGame(); session.synced = row.updated_at; keep(); }   // seen, and to be replaced: not another device's
     return;
   }
-  if (row.updated_at !== session.synced) land(row);   // another device saved since this one last did: newest wins
+  // Another device saved since this one last did: newest wins. If only stories moved on there, Explore here is as new as it gets and stays.
+  if (session.explore ? marks(row.save).explore !== session.explore : row.updated_at !== session.synced) land(row);
+  else { session.synced = row.updated_at; session.behind = false; keep(); }
+  push().catch(() => {});                          // what was saved here with nobody to send it: a story left by closing the page
+}
+
+// The same while a story is told (second/boot.js), where there is no game to ask to save first.
+export function during() {
+  if (!usable()) return;
+  const up = keepalive => push(false, keepalive).catch(e => { last = `Couldn't save to the cloud: ${e.message}`; });
+  setInterval(() => up(false), 60e3);
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') up(true); });
 }
 
 // Starts saving to the cloud while playing. save() writes the game to this browser first.
@@ -187,7 +222,7 @@ export function start(save, freeze) {
       if (!row) { clash = null; return; }
       const words = wordsOf(row.save);
       const pick = await choose('You\'ve played on another device since', `Your account now has:\n${words}\n\nThis browser has:\n${summaryHere()}`, [
-        ['Load that save', 'Picks up where the other device left off. This browser\'s progress is kept here as a backup.'],
+        ['Load that save', 'Picks up where the other device left off. This browser\'s progress is kept among its earlier saves.'],
         ['Keep playing this one', 'This browser\'s progress replaces the save on your account.']]);
       if (pick === 0) { freeze(); land(row); clash = null; location.reload(); return; }
       clash = null; save();
@@ -251,6 +286,7 @@ function downloadRow(row) {
 export function newGame(suffix = SAVE_TAG) {
   if (played(localStorage, suffix)) download(suffix);
   const mine = JSON.parse(localStorage.getItem(riderKey(suffix)) || localStorage.getItem(riderKey(SAVE_TAG)) || 'null');
+  const n = SLOTS.find(k => slotTag(k) === suffix); if (n) copy(EXPLORE, n, 'replaced');
   clearSave(localStorage, suffix); clearVisits(localStorage, suffix);
   if (mine?.settings) localStorage.setItem(riderKey(suffix), JSON.stringify({ settings: mine.settings, ...(mine.saveName && suffix === SAVE_TAG ? { saveName: mine.saveName } : {}) }));
   if (TEST) return;

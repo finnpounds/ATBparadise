@@ -2,7 +2,7 @@
 // A sapling with a round for each skill: a bud till it is lit, the thing's own color after, and at the top or on the way the ones that give
 // you something, bigger, with a ring of light. The stick goes from one to the next, L1 and R1 from thing to thing. All of it is one SVG, drawn
 // again only when something changes, so it costs a frame nothing.
-import { TREES, openTrees, treeOf, lit, litCount, nextIn, soFar, placed, unlocked, isOn, flick, price, cantBuy, buy, grown, aheadOf, freshIn, lookedAt, high, story } from './thingtrees.js';
+import { TREES, openTrees, treeOf, lit, litCount, nextIn, soFar, placed, unlocked, isOn, flick, price, cantBuy, buy, grown, aheadOf, freshIn, lookedAt, high, story, isAcross } from './thingtrees.js';
 import { legend, caps } from './pad.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -85,7 +85,7 @@ export function createThingView({ state, into, back, shut, save = () => {}, boug
     tabs.innerHTML = way('L1', 'Q') + (story.ahead ? all : TREES).map(t => all.includes(t) ? `<button data-t="${t.id}" title="${esc(t.name)}" class="${t === T ? `on${up ? ' at' : ''}` : ''}">${t.icon}${all.length < 7 || t === T ? ` ${esc(t.name)}` : ''}<small>${litCount(state, t)}${story.ahead ? '' : `/${t.skills.length}`}</small></button>` : '<i></i>').join('') + (story.ahead && all.length < TREES.length ? '<i></i>' : '') + way('R1', 'E');
     plot.innerHTML = drawTree(state, T, up ? null : at, fresh, (performance.now() - since) / 1000);
     const under = q.needs.filter(n => !lit(state, T, n)).map(n => T.skills.find(o => o.id === n).name);
-    card.innerHTML = `<div class="over">${esc(T.name)} · ${live ? q.gives ? can && !going ? 'switched off' : 'unlocked' : 'done' : open ? 'next' : soon ? 'soon' : 'later'}</div><h2>${esc(q.name)}</h2><p>${esc(q.say)}${!live && !open && under.length ? `. First: ${esc(under.join(', '))}` : soon ? `. ${have >= need ? 'You’ve done your part, and it opens' : 'It opens'} a little further along` : ''}</p>`
+    card.innerHTML = `<div class="over">${esc(T.name)} · ${live ? q.gives ? isAcross() ? 'on the other side of the water' : can && !going ? 'switched off' : 'unlocked' : 'done' : open ? 'next' : soon ? 'soon' : 'later'}</div><h2>${esc(q.name)}</h2><p>${esc(q.say)}${!live && !open && under.length ? `. First: ${esc(under.join(', '))}` : soon ? `. ${have >= need ? 'You’ve done your part, and it opens' : 'It opens'} a little further along` : ''}</p>`
       + (q.gives ? `<p class="gives">✦ ${esc(q.gives)}${live && q.how ? `. ${esc(q.how(pad, touch()))}` : ''}</p>` : '') + (!live && far ? `<div class="far"><div class="bar"><i style="width:${Math.min(100, have / need * 100)}%;background:${T.color}"></i></div><p>${esc(far)}</p></div>` : '')
       + (cost ? `<p class="gives" style="color:var(--red, #c2412a)">Or buy it for ${cost} caps${no ? `. ${esc(no)}` : ''}</p>` : '');
     const G = (p, k) => touch() ? '' : pad ? p : k;

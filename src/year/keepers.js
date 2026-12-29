@@ -149,7 +149,7 @@ export function* keepers(D, H) {
       }
       S.par((function* () { for (;;) { yield; if (busy || !lowEnd()) continue; yield* S.wait(0.35); if (lowEnd()) yield* fling(); } })()); for (;;) { yield* D.taken(() => busy || lowEnd() ? null : at(), W.take, 4.2); yield* chat(junie, W.after); }
     },
-    // ---- Frank, on the grass, in all his ski things. He is not discouraged. ----
+    // ---- Frank, by the station, in all his ski things. ----
     *snow(k, W, P) {
       const frank = keeper(k), f = frank.want, own = stand(solid([-1, 1].flatMap(i => [[new THREE.BoxGeometry(0.09, 0.02, 1.7), 0x3f6b8a, i * 0.13, 0.03, 0.12], [new THREE.BoxGeometry(0.085, 0.02, 0.2), 0xe9dfc6, i * 0.13, 0.07, 1.04, -0.4], [new THREE.CylinderGeometry(0.01, 0.01, 1.15, 5), 0x3a3f44, i * 0.42, 0.57, 0.24, 0.12]])), f.x, f.z, f.face); own.position.y += 0.1; S.par((function* () { for (;;) { own.visible = frank.g.visible; yield; } })());
       if (!has(k.tree, k.skill)) {

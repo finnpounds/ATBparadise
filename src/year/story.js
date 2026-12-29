@@ -62,7 +62,7 @@ export const YEAR_STEPS = {
   again: [['ontime', 'On time']],
   asked: [['first', 'Since Christmas'], ['both', 'Whichever is open'], ['lunch', 'Shift meeting']],
   white: [['mitten', 'One mitten']],
-  slope: [['van', 'The bread van'], ['rope', 'It takes two'], ['lifts', 'All seven'], ['up', 'Wren’s skis'], ['down', 'Follow Frank'], ['fire', 'Last chair'], ['glove', 'Lost gloves'], ['rest'], ['ring', 'In July'], ['after']],
+  slope: [['van', 'The bread van'], ['rope', 'It takes two'], ['lifts', 'All seven'], ['up', 'Wren’s skis'], ['down', 'Follow Frank'], ['fire', 'Last chair'], ['glove', 'Lost gloves'], ['rest'], ['ring', 'In July'], ['after'], ['sheet', 'Where am I?']],
   thaw: [['rain', 'Rain in the night'], ['out', 'Wheel to wheel'], ['two', 'The other glove'], ['lights', 'Nothing but water'], ['dry', 'They all saw'], ['rest'], ['ring', 'Nearly spring'], ['after']],
   mild: [['snow', 'The last of the snow']],
   real: [['heat', 'Ninety-six'], ['up', 'Snow, coming up'], ['cones', 'Her cones'], ['found', 'Sitting down for a minute'], ['ice', 'Over the ice'], ['july', 'Late']],
@@ -86,4 +86,4 @@ export const YEAR_STEPS = {
   first: [['papers', 'Two newspapers']],
   homeward: [['grass', 'From the grass'], ['through', 'Two on a bike'], ['two', 'You’re late'], ['pothole', 'One pothole'], ['ticket', 'Good any day'], ['after']],
 };
-export const YEAR_WRITES = { bars: [['dusk', 'bike']], rings: [['dusk', 'bike']], lever: [['dusk', 'bike']], danaTold: [['dusk', 'loose'], ['dusk', 'after'], ['day', 'round'], ['day', 'rest']], tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };
+export const YEAR_WRITES = { page2: [['wren', 'call']], page3: [['bridge', 'over']], page4: [['slope', 'ring']], bars: [['dusk', 'bike']], rings: [['dusk', 'bike']], lever: [['dusk', 'bike']], danaTold: [['dusk', 'loose'], ['dusk', 'after'], ['day', 'round'], ['day', 'rest']], tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };

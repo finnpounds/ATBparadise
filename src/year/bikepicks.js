@@ -7,8 +7,10 @@ export const PLAIN = normalise({ ...buildFor('antelope') });
 export const PICKS = { bars: ['nitto-b352-albatross', 'nitto-b353-bosco', 'nitto-randonneur', 'crust-towel-rack'], rings: ['3x', '1x'], lever: ['friction', 'index'] };
 const DROPS = { 'nitto-randonneur': 'kalloy-quill', 'crust-towel-rack': 'nitto-dirt-drop' };      // and the stem each is held by
 const NINE = { hubs: 'shimano-fh-m525', cassette: 'shimano-hg-9-11-34', chain: 'shimano-hg-9-chain', rearMech: 'shimano-xt-m750-rd' };
-// One ring wants a big cog behind it, and the only levers that click on drops here are for nine: both of those come with nine cogs, 11 to 34. The rest keep the seven it had.
+// The one ring (Finn, the same night: "it should be a bigger range cassette. Like a 38, and then, yeah ... 11 to 42, or 11 to 46. Maybe 11 to 44"): an old silver crank with a 38 on it, and Goodenough's ten cogs, 11 to 46, the nearest there is, with the derailleur that reaches them.
+const ONE = { hubs: 'shimano-fh-m525', cranks: 'single-ring-36', rings: 'wolf-tooth-dropstop-110-38', cassette: 'goodenough-plenty-11-46', chain: 'kmc-x10', rearMech: 'goodenough-plenty-rd', frontMech: 'none', frontShifter: 'none' };
+// The only levers that click on drops with three rings are for nine, so those come with nine cogs, 11 to 34. The rest of the threes keep the seven it had.
 export function bikeOf({ bars = PICKS.bars[0], rings = '3x', lever = 'index' } = {}) {
-  const drop = DROPS[bars], one = rings === '1x', nine = one || !!drop && lever === 'index', shifters = drop ? lever === 'index' ? 'shimano-dura-ace-bs77' : 'rivendell-silver2-barend' : lever !== 'index' ? 'suntour-power-ratchet' : nine ? 'shimano-xt-m750-shifters' : 'shimano-stx-rc-shifters';
-  return normalise({ ...PLAIN, bars, shifters, frontShifter: one ? 'none' : frontOf(shifters), ...drop && { stem: drop, levers: 'tektro-rl340', grips: 'cork' }, ...nine && NINE, ...one && { cranks: 'surly-od-crankset', frontMech: 'none' } });
+  const drop = DROPS[bars], one = rings === '1x', clicks = lever === 'index', shifters = !clicks ? drop ? 'rivendell-silver2-barend' : 'suntour-power-ratchet' : one ? drop ? 'goodenough-plenty-barend' : 'goodenough-plenty-trigger' : drop ? 'shimano-dura-ace-bs77' : 'shimano-stx-rc-shifters';
+  return normalise({ ...PLAIN, bars, shifters, frontShifter: frontOf(shifters), ...drop && { stem: drop, levers: 'tektro-rl340', grips: 'cork' }, ...one ? ONE : drop && clicks && NINE });
 }
