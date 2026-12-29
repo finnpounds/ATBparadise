@@ -3312,7 +3312,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const old = { build: { ...STOCK, drivetrain: 'shimano-xtr-m950', cranks: undefined, frontMech: undefined, rearMech: undefined, cassette: undefined, chain: undefined, shifters: undefined, levers: undefined },
     owned: { frame: { [STOCK.frame]: 1 }, drivetrain: { 'shimano-deore-lx-m550': 0.55, 'shimano-xtr-m950': 0.4 }, hubs: { [STOCK.hubs]: 1 } } };
   globalThis.location = { search: '?check' };
-  globalThis.localStorage = { getItem: () => JSON.stringify(old), setItem() {} };
+  globalThis.localStorage = { getItem: () => JSON.stringify(old), setItem() {}, removeItem() {} };
   const { state } = await import('./src/game.js');
   const b = state.build;
   console.log(`\nAn old save: XTR M950 group unpacked into ${Object.keys(state.owned).filter(s => Object.keys(state.owned[s]).some(id => id.startsWith('shimano-xtr-m950'))).join(', ')}; its bike now runs the ${b.cassette} cassette on the ${b.hubs} hub.`);
@@ -3323,7 +3323,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (const o of [pairs.owned, pairs.build, kept]) delete o.frontShifter;
   Object.assign(pairs, { off: undefined, dupes: [['shifters', 'shimano-xt-m735-shifters', 0.3]], bin: { shifters: { 'sram-esp-9-shifters': 0.6 } },
     garage: [{ name: 'kept', build: kept, parts: Object.entries(kept).filter(([s, id]) => SLOTS[s] && id !== 'none' && !['paint', ...G.SHARED].includes(s)).map(([s, id]) => [s, id, 0.8]) }] });
-  globalThis.localStorage = { getItem: () => JSON.stringify(pairs), setItem() {} };
+  globalThis.localStorage = { getItem: () => JSON.stringify(pairs), setItem() {}, removeItem() {} };
   const { state: now } = await import('./src/game.js?pairs');
   expect(now.build.frontShifter === `${now.build.shifters}-front` && now.owned.frontShifter[now.build.frontShifter] === now.owned.shifters[now.build.shifters] && G.whole(now.garage[0]) && now.garage[0].build.frontShifter === 'shimano-xt-m735-shifters-front'
     && now.owned.frontShifter['shimano-xt-m735-shifters-front'] && now.bin.frontShifter?.['sram-esp-9-shifters-front'] === 0.6, 'an old save\'s shifters lose their front ones');
