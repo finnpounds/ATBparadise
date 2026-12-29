@@ -4124,6 +4124,15 @@ export function openTrails(keep = [], still = []) {
     for (let i = 0; i < pts.length; i += 2) { const by = shiftAt(pts[i], pts[i + 1]); if (by && !on(pts[i] + by[0], pts[i + 1] + by[1])) { pts[i] = Math.round((pts[i] + by[0]) * 100) / 100; pts[i + 1] = Math.round((pts[i + 1] + by[1]) * 100) / 100; } }
     if (pts.some((v, i) => v !== p.pts[i])) { padWas.set(p, p.pts); p.pts = pts; }
   }
+  // A bike park's pad that is left beside the way a trail took before goes under the trail where that now runs, a pace long and no wider than it.
+  if (relaid.length) for (const p of PATHS) if (p.groomed && !p.name && p.pts.length < 80) {
+    const m = 2 * Math.floor(p.pts.length / 4), x = p.pts[m], z = p.pts[m + 1];
+    if (!relaid.some(({ old, from, to }) => lineGap({ pts: old.slice(2 * Math.max(0, from - 5), 2 * to + 12) }, x, z) < 4) || PATHS.some(q => q.name && lineGap(q, x, z) < 3)) continue;
+    let best = Infinity, by = null;
+    for (const q of first.keys()) for (let i = 0; i < q.pts.length - 2; i += 2) { const d = Math.hypot(q.pts[i] - x, q.pts[i + 1] - z); if (d < best) { best = d; by = [q, i]; } }
+    if (!padWas.has(p)) padWas.set(p, p.pts);
+    p.pts = by[0].pts.slice(by[1], by[1] + 4); p.half = by[0].half;
+  }
   for (const [p, old] of padWas) was.set(p, old);
   // The widths: more round a bend, eased in along the trail, never into the next tread, a stash, a drop, a sight, a building, a race plate's tree or round the end of a fallen trunk.
   index();
