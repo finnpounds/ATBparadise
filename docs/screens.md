@@ -7,9 +7,22 @@ Objective line, cards, subtitles, minimap and full map, mission book, pause menu
   letters (Decal, Print) on the main menu, pause menu, settings, map, mission book, Story's tool roll and the bar round the skill tree; its colors are variables at the top, for any new screen. It loads
   after workshop.css and wins by `body #id`, so a screen's own file still sets where things are. At the foot of each is one bar (`.legend`): what the main button does at the left,
   the smaller things after it, the way out at the right in red (the skill tree has it the other way round still). Riding and on foot there are no boxes: the goal, the prompt, the lessons,
-  a story's hints and toasts are plain words with the button drawn (`promptly`, `capped` in pad.js); what you got comes on a slip of paper. The card that asks or offers (`openMenu` in activities.js: talk, shops, the phone, friends) is a slip of paper with real button pictures. In Story the phone calls the helicopter only with fast travel switched on.
+  a story's hints and toasts are plain words with the button drawn (`promptly`, `capped` in pad.js); what you got comes on a slip of paper. The card that asks or offers (`openMenu` in activities.js: talk, shops, the phone, friends) is a slip of paper with real button pictures (a shop's counter: next entry). In Story the phone calls the helicopter only with fast travel switched on.
   With any screen open `body.covered` hides
   the words of the ride under it. On foot the controls come one at a time through `createTips` (whisper.js), twice each and then never; they were one long line in a dark box. Sitting down is the same, with nothing at the top unless you are cooking, holding something or being talked to.
+- Every menu, round two (Finn, 2026-12-28 late: "just take a look at menus throughout and just try to make them all together better, more polished, better functionality, better
+  looks, all that good stuff"). The rules a screen keeps: a list is a sheet of paper down the left with the game beside it; one bar along the foot (`legend()`), main button first, the way out last and red;
+  Circle goes one step back, to the row you came from; what you were on is picked again next time.
+  - **Shop counters** (`openMenu` with `shop: { say, tabs, at, turn }` in activities.js): no list of aisles first. A shop opens on the shelf you were at last, L1 R1 or a tap turns to the next, prices are a column,
+    and what you can't pay for is fainter, with how many caps are missing on the button. `activities.openShop()` with no sign opens the corner store, for tests.
+  - **The bag on foot** is the same sheet; it remembers the thing you were on, page by page (`bagLeft`). The hobbies' own pickers inside it are another piece of work.
+  - **Settings**: name left, control right, and what a setting does on a slip beside the sheet for the one you are on (`leftAt` remembers it). Under 961 px wide or 481 px high the words are under each setting, as before.
+    There is no Back button in the list any more: the bar has it. The told stories' card (second/options.js) has the same rows and starts on the first setting.
+  - **Passport**: the arrows, or L1 R1, turn the page; Cross goes to that island and does nothing where you can't (it used to close the page). Seven stamps or more are drawn smaller, so a page always fits.
+  - **Camera, photo mode, replay, binoculars, album, day book** (photo.js, daypage.js): their key lists in dark boxes are the bar now. In the album Circle and Close go back from the big picture first, and Delete asks on its own button.
+  - The row of things on foot in Explore has no tiles: the one in hand is bigger, with a red line under it, and only it is named. The feel sliders and the longboard page's pause card are paper too.
+  - News that comes in waits off the settings, map, album and day book, and stands beside a counter or the bag. The film camera's frame is a little smaller on a wide screen, so that the bar is clear of it.
+  All of it is Claude's design, seen headless with a pretend DualSense, by keyboard and at a phone's size, not felt by Finn. Not tried: a real controller, touch by hand, Safari.
 - Learning the map and the menus (Finn, 2026-12-28: "make sure that there's something that lets you learn how to use your map and navigate the menu"): `src/howto.js`. One line low
   down, after 3 calm seconds, for a screen you have not opened yet and have a use for: the map, the missions, the tools. It lasts 12 s, comes back once and then lets it be; opening the
   screen any way at all is learning it (`state.knows`: map, jobs, roll). `can` in main.js says when there is a use for each. The evening card names Missions itself, so that line is then not said again.
