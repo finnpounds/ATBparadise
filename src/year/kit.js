@@ -128,6 +128,6 @@ export function* tonight(D, bed) {
   let shown = ''; const draw = () => { const l = jobs(), most = jobs().length > 7 ? 6 : 7, html = row(TONIGHT.head, 'font-size:clamp(18px,3.3vh,31px);font-weight:700') + row(TONIGHT.open, 'font-size:clamp(14px,2.2vh,21px);margin-top:1.1vh;opacity:.8') + l.slice(0, most).map(q => row(`☐ ${q.title}`, 'font-size:clamp(15px,2.5vh,24px);margin-top:.5vh')).join('') + (l.length > most ? row(TONIGHT.more(l.length - most), 'font-size:clamp(14px,2.2vh,21px);margin-top:.5vh;opacity:.8') : '')
     + row(label(TONIGHT.where[input.using] ?? TONIGHT.where.keys), 'font-size:clamp(15px,2.5vh,24px);margin-top:1.3vh;color:#b8442f;font-weight:700') + row(TONIGHT.safe, 'font-size:clamp(14px,2.2vh,21px);margin-top:.5vh'); if (html !== shown) card.innerHTML = shown = html; };
   draw(); document.body.append(card); S.later(() => card.remove()); yield; card.style.opacity = 1; card.style.transform = 'translate(0,0) rotate(-0.8deg)'; D.sound.page();
-  for (let t = 0; t < 15 || t < 60 && Math.hypot(D.me().x - bed.x, D.me().z - bed.z) < 9;) { t += yield; if (Math.floor(t * 2) !== Math.floor((t - 0.02) * 2)) draw(); }
+  for (let t = 0; t < 15 || t < 60 && Math.hypot(D.me().x - bed.x, D.me().z - bed.z) < 9;) { t += yield; card.style.visibility = S.quiet ? '' : 'hidden'; if (Math.floor(t * 2) !== Math.floor((t - 0.02) * 2)) draw(); }
   st.tonight = true; card.style.opacity = 0; yield* S.wait(0.4); card.remove();
 }
