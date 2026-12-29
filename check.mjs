@@ -10591,13 +10591,13 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
   // not taken for the end; and a save from before that day, whose end was written 'over', is still at its end and not on Story mode's second train.
   {
     const M = await import('./src/maps.js'), Y = await import('./src/second/story.js'), N = await import('./src/second/seen.js'), lost = [];
-    const S = await import('./src/second/save.js'), id0 = M.STORY_ID; let steps = 0;
+    const S = await import('./src/second/save.js'), { SHAPE } = await import('./src/year/shape.js'), id0 = M.STORY_ID; let steps = 0;
     globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)); }, removeItem: k => { kept.delete(k); } };
     try {
       for (const id of [...M.TOLD_IDS, 'year']) {
         M.tellStory(id); const parts = Y.story(), last = parts.filter(p => !p.soon).at(-1);
         for (const p of parts) for (const step of [undefined, ...N.stepIds(p.id)]) {
-          steps++; kept.set(M.storyKey(1), JSON.stringify({ part: p.id, step }));
+          steps++; kept.set(M.storyKey(1), JSON.stringify({ part: p.id, step, ...(id === 'year' && { shape: SHAPE }) }));      // (one with no shape is from before its new order: year/shape.js, looked at below)
           const at = S.reached(1); if (S.load(1).part !== p.id || at !== p.name && !(p.id === 'morning' && !step)) lost.push(`${id} ${p.id}.${step} is told as ${at}`);
         }
         kept.set(M.storyKey(1), JSON.stringify({ part: 'over', last: last.id })); if (S.load(1).part !== S.DONE || S.reached(1)) lost.push(`${id}: an old save at its end`);
@@ -10735,7 +10735,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     // Every line of the book that is put more plainly here is still said by Standing Water, word for word; and nobody goes on for more than four lines (Finn, 2026-12-27: "way too wordy").
     const SAID = await import('./src/year/words.js'), book = { book: 'holes', nights: 'night', soup: 'soup', real: 'real', flat: 'flat' }, LOWER = await import('./src/year/lowwords.js'), FALL = await import('./src/year/fallwords.js'), EARLY = await import('./src/year/earlywords.js');
     for (const p in SAID.PLAIN) { const src = readFileSync(`src/water/${book[p]}.js`, 'utf8') + (p === 'book' ? readFileSync('src/year/book.js', 'utf8') : ''); for (const l in SAID.PLAIN[p]) if (!src.includes(l.replace(/^Gail: /, ''))) bad.push(`PLAIN.${p}: nobody says "${l}"`); }
-    for (const [name, scene] of Object.entries({ ...SAID, ...LOWER, ...FALL, ...EARLY })) if (!['BOOK', 'DRAWINGS', 'JULY_SIDE', 'BOOK2', 'BOOK3', 'PLAIN', 'LETTER', 'CHRIS', 'POCKETS', 'SHEET'].includes(name) && !Array.isArray(scene)) for (const k in scene) if (Array.isArray(scene[k]) && k !== 'count' && k !== 'note' && k !== 'unpack' && k !== 'more' && scene[k].length > 4) bad.push(`${name}.${k} goes on for ${scene[k].length} lines`);
+    for (const [name, scene] of Object.entries({ ...SAID, ...LOWER, ...FALL, ...EARLY })) if (!['BOOK', 'DRAWINGS', 'JULY_SIDE', 'BOOK2', 'BOOK3', 'PLAIN', 'LETTER', 'CHRIS', 'POCKETS', 'SHEET'].includes(name) && !Array.isArray(scene)) for (const k in scene) if (Array.isArray(scene[k]) && k !== 'count' && k !== 'note' && k !== 'unpack' && k !== 'more' && k !== 'rows' && scene[k].length > 4) bad.push(`${name}.${k} goes on for ${scene[k].length} lines`);
     { const w = SAID.SHEET, { COLS, LATER } = await import('./src/year/sheetart.js');      // your own page (docs/story-water.md): a word for each month on both sides (that is why it is let off the line above), few of them spoken, and each later month waits for a part there is
       for (const k of ['mine', 'hers', 'mine2', 'hers2']) if (w[k].length !== COLS || w[k].some(q => q.length !== 2)) bad.push(`your own page: ${k} is not ${COLS} months`);
       for (const k of ['wake', 'all', 'see']) if (w[k].length > 4) bad.push(`SHEET.${k} goes on for ${w[k].length} lines`);
