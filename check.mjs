@@ -9699,9 +9699,9 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   }
 }
 {   // Any basket catches any disc (baskets.js); Mo's lesson (year/disclesson.js) from end to end, badly and well, and nobody kept at it; what a teacher says to a throw that didn't do it (skills.js threwSay)
-  const B = await import('./src/baskets.js'), T = await import('./src/throws.js'), { DISCS } = await import('./src/gear.js'), { discLesson, CLOSER } = await import('./src/year/disclesson.js'), { MO } = await import('./src/year/words.js'), S = await import('./src/skills.js');
+  const B = await import('./src/baskets.js'), T = await import('./src/throws.js'), { DISCS } = await import('./src/gear.js'), { discLesson, CLOSER } = await import('./src/year/disclesson.js'), { MO } = await import('./src/year/words.js'), S = await import('./src/skills.js'), { COURSES } = await import('./src/venues.js');
   let caught = 0, all = 0; const missed = [];
-  for (const c of venues.COURSES) for (const h of c.holes) {
+  for (const c of COURSES) for (const h of c.holes) {
     const [bx, bz] = h.basket, by = height(bx, bz); all++;
     expect(B.basketBy(bx + 0.5, bz) === h.basket || c.holes.some(o => o !== h && B.basketBy(bx + 0.5, bz) === o.basket), `the basket at ${bx.toFixed()}, ${bz.toFixed()} is not known`);
     let got = false;
@@ -9714,7 +9714,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   expect(caught === all, `baskets that take no putt: ${missed.join('; ')}`);
   // The gold line goes in: from 13 to 40 ft of every basket, thrown straight at it from the tee's side, wherever any power does.
   let gold = 0, out = 0, none = 0;
-  for (const c of venues.COURSES) for (const h of c.holes) for (const d of [4, 6, 9, 12]) {
+  for (const c of COURSES) for (const h of c.holes) for (const d of [4, 6, 9, 12]) {
     const back = Math.atan2(h.tee[0] - h.basket[0], h.tee[1] - h.basket[1]), x = h.basket[0] + Math.sin(back) * d, z = h.basket[1] + Math.cos(back) * d, yaw = back + Math.PI, by = height(...h.basket), y = height(x, z) + 1.25;
     const go = p => T.launch('disc', x, y, z, yaw, Math.atan2(by + 1.05 - y, d) + 0.1, p * 0.85, DISCS.aviar), need = B.reaches(go, h.basket, d); if (need == null) { none++; continue; }
     const p = go(need); let got = null; for (let i = 0; i < 900 && !p.done && !got; i++) { const was = [p.x, p.y, p.z]; T.step(p, 1 / 120, world); got = B.strikes(p, was)?.hit; }
