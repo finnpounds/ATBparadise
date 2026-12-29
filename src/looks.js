@@ -47,14 +47,24 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     const box = sh.geometry.boundingBox.clone(), p = sh.geometry.attributes.position;
     return { sh, box, size: Math.min(150, Math.max(box.max.x - box.min.x, box.max.z - box.min.z)), pts: Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getZ(i)]) };
   });
-  // How far (x, z) is from a piece of water: 0 over it, else to its shoreline.
-  const gap = ({ pts }, x, z) => {
-    let inside = false, d2 = Infinity;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const [ax, az] = pts[j], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az;
-      if ((az > z) !== (bz > z) && x < ax + dx * (z - az) / dz) inside = !inside;
-      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-      d2 = Math.min(d2, (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2);
+  // How far (x, z) is from a piece of water: 0 over it, else to its shoreline. The shoreline is kept in runs of RUN sides, each with a box round it: one that is farther off than what has been
+  // found, and can't change whether you are inside, is passed over (the Seven Eyelets have 2,251 corners, and this is asked every frame).
+  const RUN = 32, runsOf = pts => Array.from({ length: Math.ceil(pts.length / RUN) }, (_, k) => {
+    const from = k * RUN, to = Math.min(pts.length, from + RUN), a = pts[(from || pts.length) - 1], r = { from, to, z0: a[1], z1: pts[to - 1][1], ax: a[0], bx: a[0], az: a[1], bz: a[1] };
+    for (let i = from; i < to; i++) { const [x, z] = pts[i]; r.ax = Math.min(r.ax, x); r.bx = Math.max(r.bx, x); r.az = Math.min(r.az, z); r.bz = Math.max(r.bz, z); }
+    return r;
+  });
+  const gap = (w, x, z) => {
+    const { pts } = w; let inside = false, d2 = Infinity;
+    for (const r of w.runs ??= runsOf(pts)) {
+      const ox = Math.max(r.ax - x, 0, x - r.bx), oz = Math.max(r.az - z, 0, z - r.bz);
+      if (ox * ox + oz * oz >= d2 && (oz > 0 || ox > 0)) { if (x < r.ax && (r.z0 > z) !== (r.z1 > z)) inside = !inside; continue; }      // wholly to one side: a ray toward +x crosses it an odd number of times or not
+      for (let i = r.from, j = (i || pts.length) - 1; i < r.to; j = i++) {
+        const [ax, az] = pts[j], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az;
+        if ((az > z) !== (bz > z) && x < ax + dx * (z - az) / dz) inside = !inside;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        d2 = Math.min(d2, (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2);
+      }
     }
     return inside ? 0 : Math.sqrt(d2);
   };

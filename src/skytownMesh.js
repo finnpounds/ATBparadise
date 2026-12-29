@@ -89,19 +89,24 @@ export function buildSkytown({ water }) {
   cloud.frustumCulled = false; cloud.userData.far = true; cloud.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(cloud);
   const own = Array.from({ length: RING }, (_, i) => { const up = hash(i, 3), y = STORM.low + 22 + (STORM.high - STORM.low - 44) * up ** 1.15; return { a: (i + hash(i, 1)) / RING * 6.283185 * 3, r: STORM.r + (hash(i, 2) - 0.5) * STORM.wide * (0.62 + 0.3 * Math.sin(up * 3)), y, big: 20 + 16 * hash(i, 4) * (1.15 - up * 0.5), sp: 0.85 + 0.3 * hash(i, 5), dark: up }; });
   own.forEach((o, i) => cloud.setColorAt(i, tint.setHSL(0.6, 0.16, 0.78 + 0.22 * o.dark))); for (let i = RING; i < n; i++) cloud.setColorAt(i, tint.setHSL(0.6, 0.14, 0.82));
+  // From well outside it the ring creeps by two feet at most in eight frames, so an eighth of the puffs are placed each frame and sent to the card together, once all are. Near it, all of them, every frame.
+  const LATE = 8, CLOSE = STORM.r + STORM.wide / 2 + 250; let away = 0, turn = 0, placed = false;
+  cloud.onBeforeRender = (r, s, cam) => { away = Math.hypot(cam.position.x - SKY.x, cam.position.z - SKY.z); };
   let flash = 0, next = 6, then = -1;
   return { group, frame(t, near) {
     const dt = then < 0 ? 0 : Math.min(0.1, Math.max(0, t - then)); then = t; stepGates(dt);
     if (!near) return;
     fall?.userData.slide(t);
-    for (let i = 0; i < RING; i++) {
+    const by = placed && away > CLOSE ? LATE : 1; turn = (turn + 1) % LATE;
+    for (let i = by > 1 ? turn : 0; i < RING; i += by) {
       const o = own[i], a = o.a + t * 0.011 * o.sp; let r = o.r, y = o.y + 3 * Math.sin(t * 0.3 + i), k = o.big;
       for (const g of GATES) { let d = Math.atan2(Math.sin(a - g.a * D), Math.cos(a - g.a * D)) * o.r; const h = y - GATE_Y, off = Math.hypot(d, h), want = RIM + 5 + k; if (off < want + 12) { const w = Math.min(1, (want + 12 - off) / 24); k *= 1 - 0.55 * w; const need = RIM + 5 + k - off; if (need > 0) y += (h < 0 ? -1 : 1) * need * 1.1; } }
       v.set(SKY.x + Math.cos(a) * r, y, SKY.z + Math.sin(a) * r); E.set(0, a * 3 + i, 0); cloud.setMatrixAt(i, M.compose(v, q.setFromEuler(E), s.set(k, k * 0.8, k)));
     }
-    GATES.forEach((g, j) => { for (let i = 0; i < FILL; i++) { const w = i ? (i - 1) / 8 * 6.283 : 0, d = i ? 13 : 0, shut = 1 - g.open, k = Math.max(0.001, shut * 13), c = Math.cos(g.a * D), sn = Math.sin(g.a * D), u = Math.cos(w + t * 0.05) * d * (1 + g.open * 1.6), up = Math.sin(w + t * 0.05) * d * (1 + g.open * 1.6);
+    if (by === 1 || turn === LATE - 1) GATES.forEach((g, j) => { for (let i = 0; i < FILL; i++) { const w = i ? (i - 1) / 8 * 6.283 : 0, d = i ? 13 : 0, shut = 1 - g.open, k = Math.max(0.001, shut * 13), c = Math.cos(g.a * D), sn = Math.sin(g.a * D), u = Math.cos(w + t * 0.05) * d * (1 + g.open * 1.6), up = Math.sin(w + t * 0.05) * d * (1 + g.open * 1.6);
       v.set(g.x - sn * u, GATE_Y + up, g.z + c * u); cloud.setMatrixAt(RING + j * FILL + i, M.compose(v, q.identity(), s.set(k, k * 0.85, k))); } });
-    cloud.instanceMatrix.needsUpdate = true;
+    if (by === 1 || turn === LATE - 1) cloud.instanceMatrix.needsUpdate = true;
+    placed = true;
     if (t > next) { flash = 1; next = t + 9 + 14 * hash(Math.floor(t), 1); } flash = Math.max(0, flash - dt * 1.6); mat.emissiveIntensity = 0.08 + 0.3 * flash * flash;   // sheet lightning, soft, seldom
   } };
 }
