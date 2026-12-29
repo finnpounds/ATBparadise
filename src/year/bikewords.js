@@ -1,4 +1,4 @@
-// Every word of the first bike (firstbike.js, docs/story-mode.md "Your bike"): Dana, who keeps the bike shop on Harbour Street. The words are Claude's. No browser in here.
+// Every word of the first bike (firstbike.js, docs/first-bike.md): Dana, who keeps the bike shop on Harbour Street. The words are Claude's. No browser in here.
 // Who made what and where is makers.js and partnames.js: check.mjs holds these lines to them.
 export const RIDE = ['Ride what?', 'Hal: Dana’s been hoping somebody would ask.'];                       // said to Hal, on the platform, and then to Dana
 export const DANA = {
@@ -12,8 +12,9 @@ export const DANA = {
   bars: { 'nitto-b352-albatross': 'Dana: Tsuru’s Pelican. You sit up and see things.', 'answer-hyperlite': 'Dana: The Feathertube. You get there first. Nobody’s there.', 'velo-orange-klunker': 'Dana: The Clunk Bar. For going down hills on purpose.' }, keep: 'Those ones',
   inch: ['Dana: One inch across, all of them. It’s the only thing anybody ever agreed on.'],
   lever: ['Dana: And that’s a Harukaze. They made the best ones, and went under.', 'Dana: Push it till it goes quiet.', 'What gear is that?', 'Dana: It doesn’t know. You do.'], push: 'Push the lever till it goes quiet', near: 'Dana: Hear it rattle? A bit more.',
-  quiet: ['I don’t hear anything.', 'Dana: That’s it. That’s the sound.'], again: ['Can I do it again?', 'Dana: All the way to the lamps, if you like.'],
+  quiet: ['I don’t hear anything.', 'Dana: That’s it. That’s the sound.'], more: ['Can I do it again?', 'Dana: All the way to the lamps, if you like.'],
   owe: ['What do I owe you?', 'Dana: Come back and tell me how it went.', 'Dana: Wren had one just like it. It always came back wet.'],
   // Afterwards, by the shop, on the evening that is yours and the day after.
-  told: ['It’s very quiet.', 'Dana: ISN’T it?'], after: ['Dana: Go on, then. It doesn’t like standing about.'], take: 'tell Dana how it went', tell: { title: 'Tell Dana how it went', note: 'Dana is outside the bike shop, on Harbour Street' },
+told: ['It’s very quiet.', 'Dana: ISN’T it?'], after: ['Dana: Go on, then. It doesn’t like standing about.'], take: 'tell Dana how it went', again: 'talk to Dana',
+  hobday: ['Dana: You want to meet Hobday. Harbour Street, with a clock in pieces.'],      // only where Hobday is about (sidelist.js)
 };

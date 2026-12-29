@@ -108,9 +108,9 @@ This file is loaded into every session, so it holds only what every change needs
 | [owners](docs/owners.md) | Seven Owners, one bike from 1974 to now: its chapters, what they must agree on, its scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: chapters, rules for its words. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: how a puddle is made. |
-| [story-mode](docs/story-mode.md), [arc](docs/story-arc.md) | Story on the main menu: chapters, side quests, talk. |
-| [story-islands](docs/story-islands.md) | Story mode past April. |
-| [story-water](docs/story-water.md) | Story mode's puddles. Read before any scene with water. |
+| [story-mode](docs/story-mode.md), [arc](docs/story-arc.md), [first bike](docs/first-bike.md) | Story mode: chapters, side quests, talk. |
+| [story-islands](docs/story-islands.md) | Past April. |
+| [story-water](docs/story-water.md) | Its puddles. Read before any water scene. |
 | [train](docs/train.md) | The 8:15, where the morning train is a horse: rules, chapters, riding the rails. |
 | [night-train](docs/night-train.md) | A train to live aboard, Explore. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |

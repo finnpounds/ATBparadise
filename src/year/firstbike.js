@@ -1,4 +1,4 @@
-// Your bike, on the first evening of Story mode (docs/story-mode.md, "Your bike"): Dana has kept one by at Harbour Street Cycles, and you get it ready yourself. Air, the bars, and a gear found by ear.
+// Your bike, on the first evening of Story mode (docs/first-bike.md): Dana has kept one by at Harbour Street Cycles, and you get it ready yourself. Air, the bars, and a gear found by ear.
 // Finn, 2026-12-29: "Someone who's just like a big enthusiast about the bikes, and then you get your bike and you have to do a few things to it." All the words are in bikewords.js.
 import * as THREE from 'three';
 import { set } from '../momentStage.js';
@@ -104,5 +104,12 @@ export function* firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) {
       const c0 = Math.round(pull); if (Math.abs(x) > 0.12) { moved = true; pull = clamp(pull + x * dt * 0.85, 0.02, cogs.length - 1.02); } else if (Math.abs(pull - c0) < 0.17) pull = lerp(pull, c0, 1 - Math.exp(-dt * 7)); if (Math.round(pull) !== c0) { sound.tock(0.55); input.rumble(0.3, 0.5, 60); }
       const s = Math.abs(pull - Math.round(pull)); rough = clamp((s - 0.1) / 0.34, 0, 1); place(rough); still = moved && rough === 0 && Math.abs(x) < 0.12 ? still + dt : 0; if (still > 0.75) break; if (!said && t > 7 && rough > 0) { said = true; S.say(W.near, 2.4); } }
     S.hint(); }
-  pull = Math.round(pull); rough = 0; place(0); yield* S.wait(0.5); yield* talk(E, cast, W.lever.slice(2), { stay: true }); yield* talk(E, cast, W.quiet, { stay: true }); yield* S.wait(0.3); yield* talk(E, cast, W.again.slice(0, 1), { stay: true }); on = false; crankHand.hide(); crankHand.root.removeFromParent(); arm.hide(); dana.see(E.at); yield* step(0.35, 2.2, 1.55, face(dana), 0.9, 48); dana.see(E.at); yield* talk(E, cast, W.again.slice(1)); yield* talk(E, cast, W.owe); yield* S.fade(1, 0.5);
+  pull = Math.round(pull); rough = 0; place(0); yield* S.wait(0.5); yield* talk(E, cast, W.lever.slice(2), { stay: true }); yield* talk(E, cast, W.quiet, { stay: true }); yield* S.wait(0.3); yield* talk(E, cast, W.more.slice(0, 1), { stay: true }); on = false; crankHand.hide(); crankHand.root.removeFromParent(); arm.hide(); dana.see(E.at); yield* step(0.35, 2.2, 1.55, face(dana), 0.9, 48); dana.see(E.at); yield* talk(E, cast, W.more.slice(1)); yield* talk(E, cast, W.owe); yield* S.fade(1, 0.5);
+}
+
+// Afterwards, outside the shop whenever the island is yours: go back and say how it went, once, and a word after that. chat(name, F, lines): lenders.js.
+export function* danaOut(D, { folk, chat, hobday }) {
+  if (!noted('bars')) return; const at = { x: -197.9, z: 159.4 }, F = folk('Dana', at.x, at.z, 0.2); F.name = 'Dana';
+  if (!noted('danaTold')) { yield* D.taken(at, W.take, 4.5); note('danaTold'); yield* chat('Dana', F, [...W.told, ...hobday() ? W.hobday : []]); D.host.save?.(); }
+  for (;;) { yield* D.taken(at, W.again, 4.5); yield* chat('Dana', F, W.after); }
 }

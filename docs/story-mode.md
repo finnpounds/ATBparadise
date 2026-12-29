@@ -9,7 +9,7 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - `out`: the carriage in the rain. The letter, the book, and somebody knitting across from you.
 - `book`: chapter one of Standing Water, cut down and made to teach riding: pedal and steer, brake, an easier gear, a hop, then all the way down. Its places are Standing Water's own (`WATER_PLACES`), so a change there changes this.
 - `in`: the last stop, and the one person who isn't surprised.
-- `dusk`: Little Ringham. `platform` (Hal and the list), `lamps` (they come on as you pass), `table` (dominoes under the fifth), `stand` (a kid's bike with its bars crooked), `yours` (the drawbridge), `after` (free, for good).
+- `dusk`: Little Ringham. `platform` (Hal and the list), `bike` (Dana gives you yours: [first-bike.md](first-bike.md)), `lamps` (they come on as you pass), `table` (dominoes under the fifth), `stand` (a kid's bike with its bars crooked), `yours` (the drawbridge), `after` (free, for good).
 
 **What must not be broken**
 - Explore, the Stories menu and games under way are as they were. The save is the told stories' kind, under the id `year`; ids of parts and steps are in people's saves, so add and never rename.
