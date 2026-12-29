@@ -86,6 +86,7 @@ const SIP = ['Sip', 'KeyV', 'v'], DRAG = ['Drag', 'KeyN', 'n'];
 const GAMES = {
   foot: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Sit', 'KeyC', 'c'], ['Swap', 'KeyX', 'x'], ['Act', 'Enter', 'Enter'], ['Use', 'KeyF', 'f'], ['Run', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']],   // walking about: the top row stays
   glide: [SIP, DRAG, ['Bite', 'KeyY', 'y'], null, null, null, null, null, ['Fold / open', 'Space', ' ']],   // under the hang glider, or falling with it folded
+  heli: [SIP, DRAG, ['Bite', 'KeyY', 'y'], null, null, ['Act', 'Enter', 'Enter'], ['Seeds', 'KeyF', 'f'], ['Down', 'ShiftLeft', 'Shift'], ['Up', 'Space', ' ']],   // at the helicopter's stick; Seeds is held
   para: [SIP, DRAG, null, null, null, ['Roll', 'Space', ' '], null, ['On foot', 'KeyE', 'e'], ['On bike', 'KeyB', 'b']],   // under the paraglider: Roll with the stick over or back (acro.js), and which way to land
   seat: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['View', 'KeyC', 'c'], null, ['Act', 'Enter', 'Enter'], ['Wait', 'KeyF', 'f'], null, ['Get up', 'Space', ' ']],   // sat down: Wait lets the evening go by, on the couch
   horse: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Rear / 360', 'KeyF', 'f'], ['Drift', 'KeyQ', 'q'], ['Act', 'Enter', 'Enter'], ['Stomp', 'KeyC', 'c'], ['Gallop', 'ShiftLeft', 'Shift'], ['Jump', 'Space', ' ']],   // on a horse; Jump again in the air flips

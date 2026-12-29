@@ -3164,7 +3164,7 @@ const quiet = freshQuiet();                            // the minimap's, while y
 const looked = what => { (state.knows ??= {})[what] = 1; };      // a screen looked at once is a screen you know (howto.js)
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open(), opened: () => looked('map') }, () => fog.canvas(),
   name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''),
-  { on: () => !SECOND && !inStory(state), go: flyTo });
+  { on: () => !SECOND && !inStory(state) && !MAPS[MAP_ID].alone, go: flyTo });
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -7731,7 +7731,7 @@ renderer.setAnimationLoop(now => {
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); watch.drop(); }   // off the bike a run timed as you ride is over
   document.body.classList.toggle('can-aim', touch.active && !!mountNow() && mountNow().kind !== 'bike');
-  touch.layout(mounted.up() ? 'aim' : offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : horseback.on() ? 'horse' : motoring.on() ? 'motor' : skiing.on() && !liftRide.on() ? 'ski' : skating.on() ? 'skate' : flying.gliding() ? 'glide' : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(mounted.up() ? 'aim' : offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : horseback.on() ? 'horse' : motoring.on() ? 'motor' : skiing.on() && !liftRide.on() ? 'ski' : skating.on() ? 'skate' : flying.gliding() ? 'glide' : flying.heli() ? 'heli' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());
