@@ -42,6 +42,18 @@ export const BELLS = { 'crane-suzu-riten': 'bell_brass', 'crane-karen': 'bell_co
 export const FITTING = { tyres: 'tire_on', rims: 'wheel_true', spokes: 'wheel_true', nipples: 'wheel_true', hubs: 'skewer_close', skewers: 'skewer_close', cassette: 'cassette_on', chain: 'quick_link', cranks: 'crank_on', pedals: 'pedal_thread',
   stem: 'stem_set', adapter: 'stem_set', grips: 'grip_slide', headset: 'headset_press', post: 'seatpost_slide', rearMech: 'cable_clamp', frontMech: 'cable_clamp', brakes: 'cable_clamp', shiftHousing: 'housing_cut', brakeHousing: 'housing_cut',
   ferrules: 'cable_cut', frame: 'stand_clamp' };
+// Small moments of riding (Finn's fourth lot, 2026-12-29).
+Object.assign(ONCE, { push_off: [6, 0.032], roll_stop: [6, 0.032], pebble_pop: [6, 0.07], twig_snap: [6, 0.07], puddle_through: [6, 0.08], stream_cross: [6, 0.08], berm_load: [6, 0.055], drift_gravel: [6, 0.09], grip_back: [6, 0.063] });
+// Tyres rolling on ground that had borrowed the dirt's or the gravel's recording till then: how loud. Each is two files, slow and fast, which tyres.js plays in pieces.
+// Dirt, gravel and road keep the field recordings Finn likes.
+export const GROUNDS = { grass: 0.85, mud: 0.9, sand: 0.88, snow_fresh: 1.05, snow_packed: 1.15, boardwalk: 1.6, leaves: 1.3 };
+const rolling = new Map();
+// A ground's two buffers, or null until they are here.
+export function ground(ctx, name) {
+  let g = rolling.get(name);
+  if (!g) { rolling.set(name, g = {}); for (const v of ['slow', 'fast']) get(ctx, `${name}_${v}`).then(b => { g[v] = b; }).catch(e => console.warn('No sound', name, e.message)); }
+  return g.slow && g.fast ? g : null;
+}
 // Those of any ride, and those of a hand on this bike, fetched before they are wanted.
 const RIDING = ['land_soft', 'land_mid', 'hop_up', 'root_bump', 'chain_slap', 'climb_ramped', 'drop_ramped', 'front_climb', 'front_drop', 'hub_catch', 'rear_wait_pull', 'rear_wait_release', 'front_wait_pull', 'front_wait_release', 'pedal_after_one', 'pedal_after_both',
   'brake_lever_pull', 'brake_lever_release', 'brake_stop', 'skid_dirt_start', 'skid_gravel_start', 'skid_pavement_start', 'skid_dirt_end'];
