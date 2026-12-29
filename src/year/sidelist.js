@@ -36,14 +36,14 @@ export const SIDES = {
   ],
   highflange: [
     { id: 'sketches3', words: 'sketches', open: () => true, spots: [[62, 8, 5.2], [38, -592, 2.6], [-70, -300, 0.4], [330, 150, 4.6], [612, -62, 4]] },
-    { id: 'posters', at: [30, -12, 0.4], open: () => true, spots: [[-52, 8, 2.4], [72, 22, 4.4], [4, -44, 0.2], [30, 150, 3.6], [-300, 90, 1.7]] },
+    { id: 'posters', at: [30, -12, 0.4], open: () => true, spots: [[-52, 8, 2.4], [64, 20, 4.4], [4, -44, 0.2], [30, 150, 3.6], [-300, 90, 1.7]] },
     { id: 'lost', at: [600, -96, 5.2], open: () => true, spots: [[575, -62], [545, -75], [565, -120], [612, -52], [628, -108]] },
     { id: 'road', words: 'road', at: [38, -592, 0.6], end: [335, -271], secs: 115, open: () => true },
     { id: 'cones', at: [5, -6, 0.4], first: [-3, -14], step: [0.2, -8.5], n: 9, open: () => true },
     { id: 'pig', at: [66, 34, 3.8], pen: [74, 24, 1.83], loose: [122, 11], open: () => true },
     { id: 'maypole', at: [15, 68, 3.9], pole: [4, 60], open: () => true },
     { id: 'express', at: [-486, 162, 2], open: () => true },
-    { id: 'throws', at: [600, -192, 0.6], disc: true, open: () => true, spots: [[608.3, -167.9], [624.5, -156.6], [633.6, -140.8], [626.9, -123.6], [642, -120], [651.8, -99.6]] },
+    { id: 'throws', at: [603, -192.5, 0.6], disc: true, open: () => true, spots: [[608.3, -167.9], [624.5, -156.6], [633.6, -140.8], [626.9, -123.6], [642, -120], [651.8, -99.6]] },
     { id: 'rolls', at: [40, -62, 0], open: () => true },
   ],
   // (dry: out on the bed of the lake, which is only there in the story's July)

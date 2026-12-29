@@ -86,7 +86,7 @@ const platform = (a, b, up = 0) => { const f = STATION.facing, s = Math.sin(f), 
 
 // ---- Little Ringham: First Day ----
 // The ferry's way in and where it lies with its ramp on the shingle, and yours from there to where the game begins.
-const FERRY = way([[-168, 334], [-150, 322], [-130, 302], [-115.5, 296.5]]), SEA = world.WATERS.at(-1)?.y ?? 0;
+const FERRY = way([[-168, 334], [-150, 322], [-130, 302], [-115.5, 296.5]]), SEA = world.WATERS.findLast(w => !w.late)?.y ?? 0;
 const ASHORE = way([[-115.5, 296.5], [-108, 296], [-100.5, 292], [-95.5, 282], [world.SPAWN.x, world.SPAWN.z + 6], [world.SPAWN.x, world.SPAWN.z]]);
 export const LANDING = { ferry: FERRY, ashore: ASHORE, sea: SEA };
 

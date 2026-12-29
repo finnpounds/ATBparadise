@@ -5,7 +5,7 @@ import { CENTERS } from './centers.js';
 import { centerMesh } from './centersMesh.js';
 import { EXTRA } from './centersExtra.js';
 import { buildHarbour } from './harbourMesh.js';
-import { person, live, act } from './peopleMesh.js';
+import { person, liveFar, act } from './peopleMesh.js';
 import { DOORS, CENTER_SHOPS } from './mainstreet.js';
 
 const NEAR = 70, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), kit = o => ({ head: 'none', socks: 'crew-white', shoes: 'docs', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 172, ...o });
@@ -31,11 +31,11 @@ function create(d, T) {
       if (!want) { if (f > NEAR + 15 || !open || gone.has(id)) leave(w); else if (w.me) w.me.visible = false; continue; }
       if (!w.me) { if (made++) continue; w.me = person({ kit: w.F.kit, look: w.F.look }); scene.add(w.me); } w.me.visible = true; w.talk = Math.max(0, w.talk - dt);
       if (f < 5 && !w.met) { w.met = true; act(w.me, 'wave'); } if (f > 25) w.met = false;
-      live(w.me, dt, { x, y: world.height(x, z), z, face: a, look: f < 5 ? eye : null, talk: w.talk > 0 });
+      liveFar(w.me, dt, { x, y: world.height(x, z), z, face: a, look: f < 5 ? eye : null, talk: w.talk > 0 }, f);
     }
     for (const w of strolls) {
       let j = 1; while (j < w.L.length - 1 && w.L[j] < w.s) j++; const k = (w.s - w.L[j - 1]) / (w.L[j] - w.L[j - 1]), [ax, az] = w.P[j - 1], [bx, bz] = w.P[j], x = ax + (bx - ax) * k, z = az + (bz - az) * k, f = Math.hypot(x - p.x, z - p.z);
-      if (f > NEAR || !open) { if (f > NEAR + 15 || !open) leave(w); else if (w.me) w.me.visible = false; } else { if (!w.me) { if (made++) continue; w.me = person({ kit: w.w[0], look: w.w[1] }); scene.add(w.me); } w.me.visible = true; live(w.me, dt, { x, y: world.height(x, z), z, face: Math.atan2((bx - ax) * w.dir, (bz - az) * w.dir), look: f < 4 ? eye : null }); }
+      if (f > NEAR || !open) { if (f > NEAR + 15 || !open) leave(w); else if (w.me) w.me.visible = false; } else { if (!w.me) { if (made++) continue; w.me = person({ kit: w.w[0], look: w.w[1] }); scene.add(w.me); } w.me.visible = true; liveFar(w.me, dt, { x, y: world.height(x, z), z, face: Math.atan2((bx - ax) * w.dir, (bz - az) * w.dir), look: f < 4 ? eye : null }, f); }
       w.wait -= dt; if (f > 1.7 && w.wait <= 0) { w.s += w.dir * 1.15 * dt; if (w.s <= 0 || w.s >= w.L.at(-1)) { w.s = clamp(w.s, 0, w.L.at(-1)); w.dir = -w.dir; w.wait = 3 + Math.random() * 6; } }
     }
   }

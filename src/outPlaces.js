@@ -16,7 +16,7 @@ export const OUT = {
   // Out on the headland; and by Kasumi Lake.
   fourwinds: [['bigSwing', -946, -22, 5.6, {}], ['kiteRack', -1024, 8, 4.7, {}], ['hotSpring', 674, -526, 0, {}], ['bellFence', 0, 0, 0, { along: 'Kasumi Lake Loop', from: 395, side: -1, at: [541, -485] }]],
   // The shore under Skip Tooth, which had nothing for over a mile: a pool, kites and paper boats, and a trail along to them.
-  highflange: [['hotSpring', 510, -654, 2.4, {}], ['kiteRack', 532, -626, 0, {}], ['boatStep', 443, -706.2, 3.6, {}]],
+  highflange: [['hotSpring', 510, -654, 2.4, {}], ['kiteRack', 531.5, -623.5, 0, {}], ['boatStep', 443, -706.2, 3.6, {}]],
   wheelhouse: [['bigSwing', 44, -286, 0, {}], ['hotSpring', 122, -226, 0, {}], ['kiteRack', 140, -640, 0, {}], ['boatStep', -56.4, 187, 1.6, {}], ['bellFence', 0, 0, 0, { along: 'Lake Loop', from: 305, side: -1, at: [33, -248] }]],
 };
 let done = false;

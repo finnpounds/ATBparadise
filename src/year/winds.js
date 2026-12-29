@@ -31,7 +31,7 @@ export function steps(D, wet = false) {
   const fill = (sky, ground, k) => S.add(new THREE.HemisphereLight(sky, ground, k)), wait = function* (secs, each) { for (let t = 0; t < secs;) { t += yield; each?.(Math.min(1, t / secs), t); } };
   const gust = (v = 0.06) => { sound.tone({ noise: true, freq: 300, to: 900, len: 1.6, vol: v }); sound.tone({ noise: true, freq: 700, to: 260, len: 2.6, vol: v * 0.8, at: 1.1 }); };
   // The vane, over everybody's heads: still, till there is something to turn it.
-  let turning = 0; const V0 = S.add(vane()); V0.position.set(SPIRE.x, SPIRE.y - 0.1, SPIRE.z); V0.scale.setScalar(1.7); V0.top.rotation.y = 2.2;
+  let turning = 0; const V0 = vane(); V0.position.set(SPIRE.x, SPIRE.y - 0.1, SPIRE.z); V0.scale.setScalar(1.7); V0.top.rotation.y = 2.2;
   const spin = () => S.par((function* () { for (let t = 0; ;) { t += yield; const g = got(); if (turning) V0.top.rotation.y += turning * (1 / 60); else if (g.length) { const to = FROM[g.at(-1)] + PI + 0.12 * Math.sin(t * 0.9); V0.top.rotation.y += D.wrap(to - V0.top.rotation.y) * 0.004; } } })());
 
   // ---- Nothing moves. Two people under the clock tower who have been having the same argument since April. ----
@@ -195,5 +195,6 @@ export function steps(D, wet = false) {
     const E = D.eyes({ x: booth.x + 1.6, z: booth.z - 1.5, face: PI / 2 + 0.2, h: 1.6, pitch: -0.05, turn: [1.4, 0.6], fov: 60 }); K.eyes(E, 0.5); yield* S.fade(0, 0.5); yield* S.press(W.ring); sound.clank(); for (const l of W.hal) { if (/^Hal/.test(l)) murmur('Hal', l); yield* S.line(l); } yield* S.wait(0.6); murmur('Hal', W.tonight[0]); yield* S.line(W.tonight[0]); yield* S.wait(1.2); yield* S.fade(1, 1);
   }
   function* after() { D.place(-90, 2, PI / 2); note('vane'); yield* roam(function* () { D.sky('drizzle', { wind: 6 }); yield* S.wait(1); S.say(W.end, 6); yield* board(D, W.last); D.goal(null); }, 18.2); yield* S.fade(1, 1); }
-  return [{ id: 'still', run: still }, { id: 'four', run: four }, { id: 'tower', run: tower }, { id: 'out', run: out }, { id: 'drop', run: drop }, { id: 'rain', run: rain }, { id: 'after', run: after }].filter(q => WET.includes(q.id) === wet);
+  // (what a step adds goes with it, so the vane is put up again for each)
+  return [{ id: 'still', run: still }, { id: 'four', run: four }, { id: 'tower', run: tower }, { id: 'out', run: out }, { id: 'drop', run: drop }, { id: 'rain', run: rain }, { id: 'after', run: after }].filter(q => WET.includes(q.id) === wet).map(q => ({ ...q, run: function* () { S.add(V0); yield* q.run(); } }));
 }

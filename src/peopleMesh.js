@@ -173,6 +173,12 @@ export const doing = me => me?.userData.life?.gest?.name ?? null;
 // An offer over with (taken, or not): the hand goes back.
 export const letGo = me => { const S = me?.userData.life; if (S?.gest?.name === 'offer') S.gest.lasts = Math.min(S.gest.lasts, S.gest.t + 0.25); };
 
+// Somebody f metres off, one of a town's many: past 25 m they move every other frame, past 45 every third, by all the time since.
+export function liveFar(me, dt, want, f) {
+  const S = me.userData.life; S.owed = (S.owed ?? 0) + dt; S.nth = (S.nth ?? 0) + 1;
+  if (S.placed && S.nth < (f > 45 ? 3 : f > 25 ? 2 : 1)) return;
+  const all = Math.min(0.15, S.owed); S.owed = S.nth = 0; live(me, all, want);
+}
 export function live(me, dt, want) {
   const S = me.userData.life, h = 1 / Math.max(1e-3, dt);
   let { x, y, z } = want;

@@ -68,3 +68,18 @@ Twenty-two in `routineMesh.js` (`ACTS`), each a pose over time and what is in th
   anywhere; those with hours are now brought over when nobody is near.
 - Guesses: all the paces and distances, how often they wave (75 s), how long a pause on the way is (3.5 to 7.5 s about every 200 ft).
 - Not done: sitting on benches (they sit beside them), two people meeting on purpose, anything of theirs in rain or snow.
+
+## The people behind the newest things (`newfolk.js`)
+
+- Finn, 2026-12-29: "definitely add people for the new things", to an offer of people for the planes, airboats, drone lift and Kettle, and of locals who remember the drowned village. Explore only.
+  Seven, each with a look, a day (`day`, walked by `routines.js` like the regulars), a line for each stop and one short job:
+  - **Linnet** flies the mail, on every island with a plane at a mooring and three or more mailboxes: three bags to three boxes. □ or G lets a bag go from any plane. It lands about 60 ft on, and within 80 ft of a box counts. Walked or
+    ridden to the box works too. Linnet is the same person in Story mode, so keep the look here and there the same.
+  - **Mudge** by Peeper Swamp's airboats: bump five floating pumpkins. **Cornelia**, captain of the Kettle: hold ✕ or Space to stoke; the green makes golden toast, too much burns it, none leaves it pale, and all three count.
+    Stay aboard and the captain does too. **Fitch**, who built the drone lift: two flips on it.
+  - **Euphemia, Abner, Gwendolyn**, by Steeple Water: a pub sign off a chimney, a knock on a red door, a pull on the bell, by canoe or swimming. When you have done one, the village's lamps come on for a while.
+- **Why the village is under water:** the beavers built a very good dam and it would have been rude to say anything. Everybody moved uphill and took the good doors. Nobody is missing or sad, and it has nothing to do with
+  the puddles or anybody's repairs. Keep it so.
+- Nothing is placed by hand: each stands by the thing itself (`MOORINGS`, `AIRBOATS`, `PLACES_CARRIERS`, `RUNS`, `WET`), so an island drawn again takes them along. No dice, nothing laid on the land.
+- `state.newfolk` (the rider's) keeps who has been helped. Talking starts the job and puts it on the map; nothing is timed. It pays `quest(5)` the first time; four of them ask again now and then for `quest(1)`.
+- Every name, line and number is Claude's, not felt by Finn. Played headless only: no real controller, no touch, nothing heard.

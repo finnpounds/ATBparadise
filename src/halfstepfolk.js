@@ -5,7 +5,7 @@ import { HALF, FOLK, BUSKERS, STROLLS, SHOPS, KIOSK, BENCHES, TOWER, FIRSTS, SEC
 import { halfStepMesh } from './halfstepMesh.js';
 import { put, box, tube, rod, group } from './slacklineMesh.js';
 import { bakeFlat } from './partMesh.js';
-import { person, live, act } from './peopleMesh.js';
+import { person, liveFar, act } from './peopleMesh.js';
 import { DOORS, HALFSTEPS } from './mainstreet.js';
 import { MAPS } from './maps.js';
 import { quest } from './pay.js';
@@ -133,13 +133,13 @@ export function createHalfStep(d) {
       const near = f < 5, busk = stage[w.id], pair = w.id === 'black' ? 0 : w.id === 'white' ? 1 : -1, mine = pair >= 0 && Math.floor(t / 7) % 2 === pair, r = mine ? clamp(Math.sin((t % 7 - 4.6) / 1.6 * PI)) * (t % 7 > 4.6 && t % 7 < 6.2 ? 1 : 0) : 0;
       if (near && !w.met && !w.sit && !busk) { w.met = true; act(w.me, 'wave'); } if (f > 25) w.met = false;
       const face = [x + Math.sin(a), Y + 0.8, z + Math.cos(a)];
-      live(w.me, dt, { x, y: Y, z, face: a, look: near && pair < 0 ? eye : pair >= 0 || w.id === 'ottoline' ? face : null, talk: w.talk > 0, ...(w.sit ? { sit: 1, seat: 0.46 } : null), ...(busk ? { hands: hands(w) } : pair >= 0 ? { hands: [r > 0 ? [-0.05, 0.86 + 0.12 * Math.sin(r * PI), 0.35 + 0.35 * r] : [-0.14, 0.72, 0.3], [0.16, 0.98, 0.3]] } : null) });
+      liveFar(w.me, dt, { x, y: Y, z, face: a, look: near && pair < 0 ? eye : pair >= 0 || w.id === 'ottoline' ? face : null, talk: w.talk > 0, ...(w.sit ? { sit: 1, seat: 0.46 } : null), ...(busk ? { hands: hands(w) } : pair >= 0 ? { hands: [r > 0 ? [-0.05, 0.86 + 0.12 * Math.sin(r * PI), 0.35 + 0.35 * r] : [-0.14, 0.72, 0.3], [0.16, 0.98, 0.3]] } : null) }, f);
     }
     for (const w of strolls) {
       let j = 1; while (j < w.L.length - 1 && w.L[j] < w.s) j++; const k = (w.s - w.L[j - 1]) / (w.L[j] - w.L[j - 1]), [ax, az] = w.P[j - 1], [bx, bz] = w.P[j], x = ax + (bx - ax) * k, z = az + (bz - az) * k, f = Math.hypot(x - p.x, z - p.z), listen = all() && far(...MID, { x, z }) < 15, stop = listen || f < 1.7 || w.wait > 0;
       if (f > NEAR || !open) { if (f > NEAR + 15 || !open) leave(w); else if (w.me) w.me.visible = false; } else { if (!w.me) { if (made++) continue; w.me = person({ kit: w.k, look: w.l }); scene.add(w.me); } w.me.visible = true;
         if (listen && Math.random() < dt * 0.25) act(w.me, Math.random() < 0.5 ? 'cheer' : 'nod');
-        live(w.me, dt, { x, y: Y, z, face: listen ? Math.atan2(MID[0] - x, MID[1] - z) : Math.atan2((bx - ax) * w.dir, (bz - az) * w.dir), look: f < 4 ? eye : null }); }
+        liveFar(w.me, dt, { x, y: Y, z, face: listen ? Math.atan2(MID[0] - x, MID[1] - z) : Math.atan2((bx - ax) * w.dir, (bz - az) * w.dir), look: f < 4 ? eye : null }, f); }
       w.wait -= dt; if (!stop) { w.s += w.dir * 1.15 * dt; if (w.s <= 0 || w.s >= w.L.at(-1)) { w.s = clamp(w.s, 0, w.L.at(-1)); w.dir = -w.dir; w.wait = 3 + Math.random() * 6; } }
     }
   }
