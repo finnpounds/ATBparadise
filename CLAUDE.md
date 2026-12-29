@@ -11,7 +11,7 @@ This file is loaded into every session, so it holds only what every change needs
 - **Run:** the preview server `altbike` (in `Code Projects/.claude/launch.json`, port 5183). It must
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
-- **Online:** `https://finnpounds.github.io/ATBparadise/` (the path is case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
+- **Online:** `https://finnpounds.github.io/ATBparadise/` (case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
   `main`, after `node check.mjs` passes. Only `index.html`, `privacy.html`, `terms.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
   the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
@@ -54,7 +54,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [high-flange](docs/high-flange.md) | The hub island: its hill, the railway on arches, the nine drawn holes, ground for cutscenes. |
 | [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
 | [hobby-towns](docs/hobby-towns.md) | Kendama, board, disc towns. |
-| [old-chainstay](docs/old-chainstay.md) | The archipelago. Its [port](docs/slack-line.md), [square](docs/half-step.md). |
+| [old-chainstay](docs/old-chainstay.md) | Its [port](docs/slack-line.md). |
+| [half-step](docs/half-step.md), [centers](docs/centers.md) | Towns. |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: linked banks, dry lake, mesa, rain hollows. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md), [descents](docs/descents.md) | Benching, width, bike parks, pump tracks, flow zones, sprints, trail work, bridges; The Big Ring's ways down. |
@@ -79,7 +80,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
 | [trade](docs/trade.md), [bounties](docs/bounties.md) | Shops, jobs. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
-| [awards-passport](docs/awards-passport.md) | What keeps count of what you do, and what it pays. |
+| [awards-passport](docs/awards-passport.md) | What counts what you do, and pays. |
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, the first off-the-bike games. |
 | [shooting](docs/shooting.md) | Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone holes and stands in the woods, gear. |
 | [golf](docs/golf.md) | How discs fly and land, throwing, the mini golf ball and courses, the dominoes table. |
