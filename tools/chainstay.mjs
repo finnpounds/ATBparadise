@@ -44,9 +44,11 @@ export function remake(out, { H: WAS, COLS, OLDHALF, lo, RIVER }) {
   const lock = (l, w) => { for (const [x, z] of l) cells(x - w, z - w, x + w, z + w, (k, a, b) => { if (Math.hypot(a - x, b - z) <= w) LOCK[k] = 1; }); };
   // The trails of today, wherever there is still land under them.
   let kept = 0, lost = 0; const onOld = q => out.places.bridges.some(b => b.a[0] < 100 && seg(...q, [b.a[0] * 1.6 - b.b[0] * .6, b.a[1] * 1.6 - b.b[1] * .6], [b.b[0] * 1.6 - b.a[0] * .6, b.b[1] * 1.6 - b.a[1] * .6]) < 3);
+  // Where one ran on toward what is sea now it ends at the top of the new shore, not on its way down the cliff: its last CLIFF metres hold nothing steeper than STEEPEST.
+  const CLIFF = 24, STEEPEST = 0.42, ended = run => { for (let t = 0; t < 2; t++) { run.reverse(); for (let i = 0, s = 0, cut = 0; ; i++) { if (i + 2 >= run.length || s > CLIFF) { run.splice(0, cut); break; } const d = Math.hypot(run[i + 2][0] - run[i][0], run[i + 2][1] - run[i][1]) || 1; if (Math.abs(h(...run[i + 2]) - h(...run[i])) / d > STEEPEST) { cut = i + 2; s = 0; } s += d / 2; } } return run; };
   for (const p of out.paths) {
     const l = pts(p.p); if (P.GONE.test(p.n)) { lost += long(l); continue; }
-    let run = []; for (const q of [...l, null]) { if (q && !(q[0] > 600 && q[1] < 380 && q[1] > -140 || q[0] < -770 && q[1] < -300) && (at(IN, ...q) > (/road|gravel/.test(p.k) ? 5 : 9) || onOld(q))) { run.push(q); continue; } if (run.length > (p.n ? 14 : 1) && (p.n || run.length === l.length)) { PATHS.push({ ...p, p: flat(run) }); kept += long(run); lock(run, p.w + 1.5); mark(run); } else if (run.length) lost += long(run); run = []; }
+    let run = []; for (const q of [...l, null]) { if (q && !(q[0] > 600 && q[1] < 380 && q[1] > -140 || q[0] < -770 && q[1] < -300) && (at(IN, ...q) > (/road|gravel/.test(p.k) ? 5 : 9) || onOld(q))) { run.push(q); continue; } if (run.length !== l.length) run = ended(run); if (run.length > (p.n ? 14 : 1) && (p.n || run.length === l.length)) { PATHS.push({ ...p, p: flat(run) }); kept += long(run); lock(run, p.w + 1.5); mark(run); } else if (run.length) lost += long(run); run = []; }
   }
   // A way from place to place: on a 4 m grid, dearer the steeper it is past its grade, over water, or beside a trail already there; turning costs too.
   const DIRS = []; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if ((a || b) && (Math.abs(a) < 2 && Math.abs(b) < 2 || Math.abs(a) + Math.abs(b) === 3)) DIRS.push([a, b, Math.hypot(a, b) * 4, Math.atan2(b, a)]);
@@ -150,12 +152,25 @@ export function remake(out, { H: WAS, COLS, OLDHALF, lo, RIVER }) {
   const ROADS4 = JSON.parse(readFileSync(new URL('./crownroads.json', import.meta.url)));
   const STEEP = { 'Press Fit': .4, 'Stack Height': .4, 'Pigtail': .42, 'Long Slide': .4, 'Ball and Cup': .44, 'Crush Washer': .52, 'Spiral Relief': .4, 'Knurled': .4 };
   const SHORE = (() => { const v = []; for (let a = 0; a <= 360; a += 4) { let r = .97, q; for (; r > .4; r -= .01) { const e = P.crR(a) * r; q = [C.x + Math.cos(a / P.D) * e, C.z + Math.sin(a / P.D) * e]; if (h(...q) > SEA + 7 || Math.hypot(q[0] - P.COVE.x, q[1] - P.COVE.z) < P.COVE.r + 5) break; } v.push(q); }return even(smooth(v, 4), 3); })();
-  say.push(`Crown Race settles to ${settle([...Object.keys(STEEP).map(n => [ROADS4[n], STEEP[n]]), [curve(P.CROWN[0][2]), .22], [SHORE, .1]], C.x - 440, C.z - 440, C.x + 440, C.z + 440).toFixed(1)} m of its ways`);
+  // Every way down leaves the ring at the top, and the four roads end where they meet the shore's.
+  const started = (n, l) => { const v = P.STARTS[n], e = v.at(-1); let b = [1e9]; l.slice(0, l.length >> 1).forEach((q, i) => { const d = Math.hypot(q[0] - e[0], q[1] - e[1]); if (d < b[0]) b = [d, i]; }); return smooth(even([...curve(v), ...l.slice(b[1] + 2)], 3), 3); };
+  for (const n of Object.keys(P.STARTS)) if (ROADS4[n]) ROADS4[n] = started(n, ROADS4[n]);
+  for (const [n, v] of Object.entries(P.ENDS)) { const l = ROADS4[n]; let b = [1e9]; l.forEach((q, i) => { const d = i < l.length / 4 ? 1e9 : Math.hypot(q[0] - v[0][0], q[1] - v[0][1]); if (d < b[0]) b = [d, i]; }); ROADS4[n] = smooth(even([...l.slice(0, b[1] - 1), ...curve(v)], 3), 3); }
+  for (const n of ['Press Fit', 'Stack Height', 'Pigtail', 'Long Slide']) { const l = ROADS4[n], i = l.findIndex((q, k) => k > l.length - 25 && SHORE.some(e => Math.hypot(e[0] - q[0], e[1] - q[1]) < 4.2)); if (i > 0) ROADS4[n] = l.slice(0, i + 1); }
+  for (const [at, run] of [[432, 84], [534, 80]]) { const l = ROADS4['Press Fit'], s = cum(l); ROADS4['Press Fit'] = l.map((q, i) => { const u = (s[i] - at) / run; if (u <= 0 || u >= 1) return q; const a = l[i - 1], b = l[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]), o = 4.5 * Math.sin(u * 4 * Math.PI) * Math.sin(u * Math.PI); return [q[0] + (b[1] - a[1]) / d * o, q[1] - (b[0] - a[0]) / d * o]; }); }   // chicanes where it ran straight
+  for (const [n, t] of [['Press Fit', 28], ['Long Slide', 16]]) ROADS4[n] = even(smooth(ROADS4[n], t), 3);          // rounder where they were too tight to hold
+  const LONGWAY = started('The Long Way Down', curve(P.CROWN[0][2])), RING = Array.from({ length: 49 }, (_, i) => [P.RING.x + Math.sin(i / 24 * Math.PI) * P.RING.r, P.RING.z + Math.cos(i / 24 * Math.PI) * P.RING.r]);
+  { const { x, z, r } = P.RING, y = RING.reduce((s, q) => s + h(...q), 0) / RING.length; cells(x - 60, z - 60, x + 60, z + 60, (k, a, b) => { const d = Math.hypot(a - x, b - z); if (IN[k] > 0) H[k] = mix(y, H[k], ss((d - r - 5) / 22)); }); }
+  say.push(`Crown Race settles to ${settle([...Object.keys(STEEP).map(n => [ROADS4[n], STEEP[n]]), [LONGWAY, .22], [RING, .001], [SHORE, .1]], C.x - 440, C.z - 440, C.x + 440, C.z + 440).toFixed(1)} m of its ways`);
   say.push(`Grommet to ${settle(P.TOWNWAYS.map(([, k, v]) => [curve(v), GRADE[k]]), 640, -200, 1400, 380).toFixed(1)} m`);
+  // Level ground for each of the lifts' stations, eased into the hill; the ways then lie to it.
+  const TOPY = RING.reduce((s, q) => s + h(...q), 0) / RING.length;
+  for (const l of P.LIFTS) for (const [x, z] of [l.a, l.b]) { const y = Math.hypot(x - P.RING.x, z - P.RING.z) < 62 ? TOPY : h(x, z); cells(x - 30, z - 30, x + 30, z + 30, (k, a, b) => { const d = Math.hypot(a - x, b - z); if (IN[k] > 0 && !LOCK[k] && d < 30) H[k] = mix(y, H[k], ss((d - 10) / 20)); }); }
+  { const { x, z, r } = P.RING, y = TOPY; cells(x - 54, z - 54, x + 54, z + 54, (k, a, b) => { const d = Math.hypot(a - x, b - z); if (IN[k] > 0) H[k] = mix(y, H[k], ss((d - r - 7) / 16)); }); }
   // Crown Race: the road round its shore, then its trails, each on the line that was found for it.
-  cross('Shore Road', 'gravel', SHORE, 'planks', { exact: true });
+  cross('Shore Road', 'gravel', SHORE, 'planks', { exact: true }); lay('Crown Circle', 'road', RING, { exact: true });
   for (const n of ['Ball and Cup', 'Crush Washer', 'Spiral Relief', 'Knurled']) lay(n, 'dirt', ROADS4[n], { g: STEEP[n] + .02, exact: true });
-  for (const [n, k, v] of P.CROWN) lay(n, k, curve(v), { g: .25, exact: true });
+  for (const [n, k, v] of P.CROWN) lay(n, k, n === 'The Long Way Down' ? LONGWAY : curve(v), { g: .25, exact: true });
   for (const [n, k, v] of P.TOWNWAYS) cross(n, k, v, 'arched');
   for (const [n, a, b, w] of P.RUNWAYS) lay(n, 'road', [a, b], { w, exact: true });
   for (const [n, k, v] of P.SKYWAYS) lay(n, k, v, { exact: k === 'road' });
@@ -172,18 +187,20 @@ export function remake(out, { H: WAS, COLS, OLDHALF, lo, RIVER }) {
   // Exact ribbons (src/toproads.js), steep as Finn asked ("it isn't steep enough", of High Flange's): along the land, with dips, and well over any trail they cross.
   const DIPS = { 'Press Fit': [[150, 1, 40], [420, 1.2, 46]], 'Stack Height': [[210, 1.1, 42], [470, 1, 38]], 'Pigtail': [[120, .9, 36], [390, 1.2, 44]], 'Long Slide': [[260, 1.3, 50], [520, 1, 40]] };
   const TOPWAYS = ['Press Fit', 'Stack Height', 'Pigtail', 'Long Slide'].map(n => {
-    const l = even(ROADS4[n], 3), s = cum(l), m = l.length, gmax = 0.42, ground = l.map(q => h(...q)), low = l.map(() => -99); let y;
+    const l = even(ROADS4[n], 3), s = cum(l), m = l.length, gmax = n === 'Stack Height' ? 0.45 : 0.41, ground = l.map(q => h(...q)), low = l.map(() => -99); let y;
     for (let round = 0; round < 6; round++) {
       y = ground.map((v, i) => Math.max(v, low[i])); for (let t = 0; t < 24; t++) y = y.map((v, i) => i && i < m - 1 ? Math.max(low[i], (y[i - 1] + 2 * v + y[i + 1]) / 4) : v);
       for (let i = 1; i < m; i++) y[i] = Math.max(y[i], y[i - 1] - gmax * (s[i] - s[i - 1])); for (let i = m - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - gmax * (s[i + 1] - s[i]));
-      for (const [a, deep, w] of DIPS[n]) y = y.map((v, i) => Math.max(low[i], v - deep * Math.max(0, Math.cos(Math.PI * cl((s[i] - a) / w, -.5, .5))) ** 2)); for (let t = 0; t < 8; t++) y = y.map((v, i) => i && i < m - 1 ? (y[i - 1] + 2 * v + y[i + 1]) / 4 : v);
-      let more = 0; for (const p of PATHS) if (Math.hypot(p.p[0] - C.x, p.p[1] - C.z) < 420) for (let q = 0; q < p.p.length; q += 2) for (let i = 14; i < m - 5; i++) if (Math.abs(l[i][0] - p.p[q]) < 4 && Math.abs(l[i][1] - p.p[q + 1]) < 4) { const u = h(p.p[q], p.p[q + 1]); if (low[i] < u + 3.9) { low[i] = u + 3.9; more++; } }
+      for (const [a, deep, w] of DIPS[n]) y = y.map((v, i) => Math.max(low[i], v - deep * Math.max(0, Math.cos(Math.PI * cl((s[i] - a) / w, -.5, .5))) ** 2)); for (let t = 0; t < 14; t++) y = y.map((v, i) => i && i < m - 1 ? (y[i - 1] + 2 * v + y[i + 1]) / 4 : v);
+      let more = 0; for (const p of PATHS) if (Math.hypot(p.p[0] - C.x, p.p[1] - C.z) < 420) for (let q = 0; q < p.p.length; q += 2) for (let i = 14; i < m - 24; i++) if (Math.hypot(l[i][0] - p.p[q], l[i][1] - p.p[q + 1]) < p.w + 5) { const u = h(p.p[q], p.p[q + 1]); if (low[i] < u + 5.3) { low[i] = u + 5.3; more++; } }
       if (!more) break;
     }
-    const lean = l.map((q, i) => { const a = l[Math.max(0, i - 3)], b = l[Math.min(m - 1, i + 3)], u = [q[0] - a[0], q[1] - a[1]], w = [b[0] - q[0], b[1] - q[1]]; return cl(-(u[0] * w[1] - u[1] * w[0]) / 81 * .16, -.09, .09); }); for (let t = 0; t < 8; t++) for (let i = 1; i < m - 1; i++) lean[i] = (lean[i - 1] + 2 * lean[i] + lean[i + 1]) / 4; lean[0] = lean[m - 1] = 0;
+    let cap = y[0], grade = 0.03; for (let i = 1; i < 70 && i < m; i++) { grade = s[i] < 4 ? 0.03 : Math.min(gmax, 0.03 + (s[i] - 4) / 18 * gmax); cap -= grade * (s[i] - s[i - 1]); y[i] = Math.max(low[i], cap, Math.min(y[i], y[0] - 0.03 * s[i])); }   // almost level off the ring, then over the edge no quicker than a wheel follows
+    for (let t = 0; t < 6; t++) y = y.map((v, i) => i > 2 && i < m - 1 ? (y[i - 1] + 2 * v + y[i + 1]) / 4 : v);
+    const lean = l.map((q, i) => { const a = l[Math.max(0, i - 3)], b = l[Math.min(m - 1, i + 3)], u = [q[0] - a[0], q[1] - a[1]], w = [b[0] - q[0], b[1] - q[1]]; return cl(-(u[0] * w[1] - u[1] * w[0]) / 81 * .36, -.2, .2); }); for (let t = 0; t < 8; t++) for (let i = 1; i < m - 1; i++) lean[i] = (lean[i - 1] + 2 * lean[i] + lean[i + 1]) / 4; lean[0] = lean[m - 1] = 0;
     const gr = y.slice(4).map((v, i) => (y[i] - v) / (s[i + 4] - s[i]));
     say.push(`${n}: ${s.at(-1).toFixed(0)} m, ${((y[0] - y.at(-1)) / s.at(-1) * 100).toFixed(0)}% on average, ${(100 * Math.max(...gr)).toFixed(0)}% at most, up to ${Math.max(...y.map((v, i) => v - ground[i])).toFixed(1)} m over the land at ${l[y.reduce((b, v, i) => v - ground[i] > y[b] - ground[b] ? i : b, 0)].map(Math.round)} (${s[y.reduce((b, v, i) => v - ground[i] > y[b] - ground[b] ? i : b, 0)] | 0} m down)`);
-    return { n, half: 3, high: 1.4, pts: l.flatMap(([x, z], i) => [+x.toFixed(2), +z.toFixed(2), +y[i].toFixed(2), +lean[i].toFixed(4)]) };
+    return { n, half: 4.1, high: 1.4, pts: l.flatMap(([x, z], i) => [+x.toFixed(2), +z.toFixed(2), +y[i].toFixed(2), +lean[i].toFixed(4)]) };
   });
   // The top itself, level, where the lifts, the roads and the trails meet.
   // ---------- the sea ----------
@@ -230,7 +247,7 @@ export function remake(out, { H: WAS, COLS, OLDHALF, lo, RIVER }) {
   }
   pl.buildings = homes.filter(b => !b.not); say.push('moved ' + moved.join('; ')); pl.sheds = pl.sheds.filter(s => stands(s[1], s[2]) || at(IN, s[1], s[2]) > 8);
   pl.dominoes = pl.dominoes.filter(d => stands(d.x, d.z) || at(IN, d.x, d.z) > 8); pl.courses = pl.courses.map(c => c.name === 'Hemlock Hollow' ? { ...c, at: [-330, -690] } : c); pl.bridges = pl.bridges.filter(b => b.n === 'Strait Bridge' || b.a[0] < 100);
-  pl.lifts = [...pl.lifts.filter(l => stands(...l.from) && stands(...l.to)), ...P.LIFTS.map(l => ({ name: l.n, from: l.a.map(v => +v.toFixed(1)), to: l.b.map(v => +v.toFixed(1)), ...(l.kind && { kind: l.kind }), top: 'Crown Race' }))];
+  pl.lifts = [...pl.lifts.filter(l => stands(...l.from) && stands(...l.to)), ...P.LIFTS.map(l => ({ name: l.n, from: l.a.map(v => +v.toFixed(1)), to: l.b.map(v => +v.toFixed(1)), ...(l.kind && { kind: l.kind }), ...(l.look && { look: l.look }), ...('mid' in l && { mid: null }), ...(l.span && { span: l.span }), top: 'Crown Race' }))];
   pl.sprints = pl.sprints.filter(([n]) => PATHS.some(p => p.n === n));
   out.rocks = out.rocks.filter(r => stands(r[0], r[1]) && clear(r[0], r[1], 2.6)); out.trees = out.trees.filter(t => stands(t[0], t[1]) && !lakeAt(t[0], t[1], 1.5) && clear(t[0], t[1], 3));
   out.trees.push(...P.PLANTED);

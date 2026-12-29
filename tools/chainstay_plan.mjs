@@ -66,7 +66,7 @@ export const GONE = /Ledge Loop|Gap Road|Corners|East Woods|Bench Quarry Road|Ea
 export const CROWN = [
   ['The Long Way Down','dirt',pol(spiral(215, -120, .12, .93, 24))],
 ];
-export const TOWNWAYS = ['Quay Street', 'Brass Avenue', 'Ferrule Street', 'Bow Street', 'Arrow Street'].map(n => [n, 'road', n === 'Ferrule Street' ? [[1015, 90], [980, 90], [938, 90], [905, 96], ...at(n, G).slice(2)] : at(n, G)]).concat([['Wicket Hill', 'gravel', at('Wicket Hill', G)], ['Quick Link', 'dirt', at('Quick Link', G)], ['Backing Plate', 'dirt', at('Backing Plate', G)]]);
+export const TOWNWAYS = ['Quay Street', 'Brass Avenue', 'Ferrule Street', 'Bow Street', 'Arrow Street'].map(n => [n, 'road', n === 'Ferrule Street' ? [[1015, 90], [980, 90], [938, 90], [905, 96], [875, 102], [815, 80], [790, 72], [772, 76]] : at(n, G)]).concat([['Wicket Hill', 'gravel', at('Wicket Hill', G)], ['Quick Link', 'dirt', at('Quick Link', G)], ['Backing Plate', 'dirt', [...at('Backing Plate', G).slice(0, -1), [770, 90], [772, 76]]]]);
 // Ground made level before anything is laid on it: [x0, z0, x1, z1, how high (null: as high as the middle is), how far it eases out]. Grommet's town; the two runways, each with a verge.
 export const LEVELS = [[930, 3, 1088, 130, 4.8, 24], [945, -53, 975, 8, 4.8, 14], [1055, -53, 1085, 8, 4.8, 14], [1064, 478, 1096, 1082, 10.6, 26], [1108, 652, 1148, 738, 10.6, 16], [885, -1112, 1175, -1054, T.y, 20], [915, -1012, 1165, -964, T.y, 14]];
 export const RUNWAYS = [['Long Reach Runway', [1080, 495], [1080, 1065], 9], ['Topcap Runway', [900, -1069], [1160, -1097], 9]];
@@ -100,7 +100,7 @@ export const FILL = [
   ['Lantern Lane','gravel',[[565,-100],[575,-150],[560,-195],[530,-230],[540,-280],[590,-340],[610,-390]]],
   ['Seven Falls','dirt',[[500,-520],[490,-470],[475,-420],[480,-370],[462,-330],[474,-280],[465,-230],[478,-180],[468,-130],[482,-85],[500,-50]]],
   ['Fern Stairs','dirt',[[610,-390],[570,-400],[540,-365],[560,-320],[515,-290],[530,-250],[490,-220],[510,-170],[545,-160],[520,-115],[545,-70]]],
-  ['Heron Boards','plank',[[575,-150],[595,-170],[590,-205],[605,-225],[585,-250],[560,-245],[540,-262]]],
+  ['Heron Boards','plank',[[575,-150],[595,-170],[592,-200],[598,-216],[581,-228],[562,-240],[548,-252],[540,-262]]],
   ['Bay Loop','dirt',[[610,-390],[650,-420],[690,-470],[660,-510],[600,-500],[560,-470],[520,-480],[490,-470]]],
   // the Palisades' top
   ['The Gallery','dirt',[[-585,-425],[-520,-408],[-455,-402],[-380,-412],[-300,-404],[-220,-395],[-150,-405],[-90,-392],[-30,-398]]],
@@ -154,8 +154,11 @@ export const MOVES = [
   { box: [840, -60, 900, 30], by: [105, 50], dominoes: true }, { by: [125, 32], sheds: ['Corners Store'] }, { box: [-840, -245, -800, -210], by: [130, 60] }, { by: [100, 175], sheds: ['West Branch Barn'] }, { by: [25, 0], sheds: ['Sugarhouse'] }, { by: [45, 45], sheds: ['Bench Quarry Shack'] },
 ];
 export const LIFTS = [
-  { n: 'Headset Chair', a: pol([[178, .88]])[0], b: 178 }, { n: 'Star Nut Chair', a: pol([[52, .86]])[0], b: 58 }, { n: 'Compression Chair', a: pol([[232, .86]])[0], b: 232 }, { n: 'North Chair', a: pol([[288, .88]])[0], b: 292 },
-].map(l => ({ ...l, b: [C.x + Math.cos(l.b / D) * 33, C.z + Math.sin(l.b / D) * 33] })).concat([{ n: 'Sunrise T-bar', a: pol([[8, .9]])[0], b: pol([[4, .45]])[0], kind: 'tbar' }]);
+  { n: 'Headset Chair', a: [-1337, -745], b: [-1075.4, -750] }, { n: 'Compression Chair', a: [-1219.3, -1016.9], b: [-1074.2, -791.5] }, { n: 'North Chair', a: pol([[288, .88]])[0], b: [-1028.1, -796.2] },
+].map(l => Array.isArray(l.b) ? l : ({ ...l, b: [C.x + Math.cos(l.b / D) * 33, C.z + Math.sin(l.b / D) * 33] })).concat([{ n: 'Sunrise T-bar', a: pol([[8, .9]])[0], b: pol([[4, .45]])[0], kind: 'tbar' },
+  // from the strait's bridge, from the head of the cove, over the strait from the Palisades, and the cog train back up from the end of Long Slide (Finn: "hella lifts on crown race", "maybe a little train")
+  { n: 'Star Nut Chair', a: [-907, -468], b: [-981.5, -744] }, { n: 'Cove Chair', a: [-1028.6, -424.7], b: [-1067.2, -686.3] },
+  { n: 'Strait Gondola', a: [-615, -450], b: [-1003.8, -770.8], kind: 'gondola', mid: null, span: 340 }, { n: 'Crown Railway', a: [-844, -1048], b: [-1008.8, -788], kind: 'gondola', look: 'rail' }]);
 export const SEANAME = 'the Seven Eyelets';
 export const PONDS = [['Ledge Tarn', -440, -500, 38, 25, 1.6], ['Dipper Pond', 118, -245, 32, 20, 1.4], ['Upper Millpond', -333, 178, 15, 19, 1.1], ['Middle Millpond', -334, 312, 13, 20, 1.1], ['Lower Millpond', -342, 440, 14, 22, 1.1], ['Cloud Tarn', 1058, -921, 104, 32, 2.6]];
 const round = (x, z, rx, rz) => Array.from({ length: 40 }, (_, i) => { const a = i / 20 * Math.PI, r = 1 + .12 * noise(Math.cos(a) * 1.3 + x, Math.sin(a) * 1.3 + z); return [x + Math.cos(a) * rx * r, z + Math.sin(a) * rz * r]; });
@@ -169,3 +172,23 @@ export const GROUND = [
   ['meadow', 'Topcap', rim(null, 0, 355, 71).map(([x, z]) => [T.x + (x - T.x) * 1.15, T.z + (z - T.z) * 1.15])], ['meadow', 'Long Reach', round(1080, 800, 70, 250)], ['meadow', 'Long Reach strip', box(1056, 446, 1104, 1092)], ['meadow', 'Long Reach apron', box(1095, 636, 1156, 762)], ['meadow', 'Grommet', round(1015, 60, 150, 90)], ['slickrock', 'Crown Race', round(C.x, C.z, 62, 58)],
   ['slickrock', 'Bald Hill', round(-775, 750, 70, 52)], ['meadow', 'Hay fields', round(-420, 370, 110, 60)], ['meadow', 'The sheep farm', round(-190, -650, 90, 50)],
 ];
+
+// The top of Crown Race: a level ring road that every way down leaves from, each its own side, so none crosses another up there and the chairs all set down outside it. What each road's found line
+// (crownroads.json) starts with is swapped for these points, up to the point nearest the last of them.
+export const RING = { x: -1050, z: -764, r: 22 };
+const top = (...v) => v.map(([a, b]) => [+(-1200 + a / 4.3333).toFixed(1), +(-900 + b / 4.3333).toFixed(1)]);
+export const STARTS = {
+  'Press Fit': top([723, 651], [745, 672], [759, 700], [757, 740]),
+  'Stack Height': top([615, 678], [592, 722], [560, 752], [520, 757], [482, 738], [450, 723]),
+  'Pigtail': top([625, 498], [592, 448], [566, 398], [590, 345], [548, 292], [510, 232], [512, 168], [545, 125]),
+  'Long Slide': top([743, 608], [778, 650], [815, 667], [850, 668]),
+  'Ball and Cup': top([668, 684], [655, 725], [620, 775], [598, 815]),
+  'Crush Washer': top([583, 657], [520, 690], [440, 682], [370, 694], [305, 700]),
+  'Spiral Relief': top([570, 540], [505, 522], [452, 490], [437, 440]),
+  'Knurled': top([690, 503], [708, 452], [712, 405]),
+  'The Long Way Down': top([555, 592], [480, 602], [420, 596], [370, 620], [330, 665], [296, 700], [272, 750]),
+};
+// And how two of them end, long enough to come down to the shore road, not out over it: Long Slide's last bends, and Pigtail's big sweepers across the empty north slope.
+const foot = (...v) => v.map(([a, b]) => [+(-1040 + a / 4.643).toFixed(1), +(-1160 + b / 4.643).toFixed(1)]);
+export const ENDS = { 'Long Slide': foot([1003, 940], [990, 890], [968, 840], [956, 788], [972, 742], [1018, 726], [1062, 716], [1095, 700]),
+  'Pigtail': [[895, 660], [830, 625], [780, 575], [700, 560], [640, 520], [650, 455], [730, 440], [830, 455], [910, 420], [905, 350], [830, 325], [730, 335], [640, 310], [630, 255], [690, 228], [760, 180], [820, 130], [850, 95]].map(([a, b]) => [+(-1360 + a / 2.9545).toFixed(1), +(-1140 + b / 2.9545).toFixed(1)]) };

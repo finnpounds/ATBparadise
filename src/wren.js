@@ -9,7 +9,7 @@ import { quest } from './pay.js';
 import { prize } from './loot.js';
 
 // Where the bank meets the water, and the way out over it, on each: dry, level, open water in front, not far from a path.
-const SPOTS = { highland: [-590, 85.6, 0], bridges: [87.7, 76.6, 2.55], strade: [259.3, -814, 0], redwood: [-849.2, -255.5, 4.32] };
+const SPOTS = { highland: [-590, 85.6, 0], bridges: [87.7, 121.6, 1.18], strade: [259.3, -814, 0], redwood: [-849.2, -255.5, 4.32] };
 const at = SPOTS[MAP_ID] && { x: SPOTS[MAP_ID][0], z: SPOTS[MAP_ID][1], yaw: SPOTS[MAP_ID][2] };
 // A point `right` and `ahead` of there, facing the water.
 export const off = (right, ahead) => [at.x - Math.cos(at.yaw) * right + Math.sin(at.yaw) * ahead, at.z + Math.sin(at.yaw) * right + Math.cos(at.yaw) * ahead];

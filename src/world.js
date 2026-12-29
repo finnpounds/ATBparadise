@@ -316,6 +316,7 @@ export function treadWays(ways) {
       const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; stamp(grid, x, z, w.half, NAMES.indexOf(w.surface), true);
       // A road laid over a footpath is paved across it: a strip of dirt two feet wide stops a board dead.
       if (footNames && w.surface === 'road') for (let cx = x - w.half; cx <= x + w.half; cx += 0.5) for (let cz = z - w.half; cz <= z + w.half; cz += 0.5) if (Math.hypot(cx - x, cz - z) <= w.half && inside(cx, cz) && footNames.has(cell(cx, cz)) && NAMES[grid[cell(cx, cz)]] === 'dirt') grid[cell(cx, cz)] = NAMES.indexOf('road');
+      if (TOPWAYS && w.surface === 'road') for (let cx = x - w.half; cx <= x + w.half; cx += 0.5) for (let cz = z - w.half; cz <= z + w.half; cz += 0.5) if (Math.hypot(cx - x, cz - z) <= w.half && inside(cx, cz) && ['rock', 'dirt'].includes(NAMES[grid[cell(cx, cz)]])) grid[cell(cx, cz)] = NAMES.indexOf('road');   // Crown Race is rock, and a trail's own strip is paved across
     }
   }
 }
@@ -3371,7 +3372,7 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
     const along = t => [ax + (bx - ax) * t, az + (bz - az) * t], frame = (x, z, u, v) => [x + ux * u + uz * v, z + uz * u - ux * v];
     Object.assign(l, { len, heading: Math.atan2(ux, uz), ux, uz });
     if (l.was) { if (!l.was.mid) l.was.mid = crossing(l.was) ?? undefined; }
-    else if (!l.mid) { const best = crossing(l); if (best) { l.mid = best; l.autoMid = true; } }
+    else if (l.mid === undefined) { const best = crossing(l); if (best) { l.mid = best; l.autoMid = true; } }
     // An end station stands wholly on dry ground: one whose deck would reach into a pond or stream moves up the line (the
     // bottom) or down it (the top) until it doesn't, by up to 14 m.
     const deck = look.pad ? [look.pad[0], look.pad[1] - 1] : [1, 1];
@@ -4283,6 +4284,7 @@ export function layFootbridges() {
       if (inside(...back[0])) ends.push({ p, back, x: back[0][0], z: back[0][1], done: false });
     }
   }
+  const onBoards = ([x, z]) => BOARDWALKS.some(b => { for (let i = 0; i < b.p.length; i += 3) if (Math.hypot(b.p[i] - x, b.p[i + 1] - z) < 5) return true; return false; });   // a bridge of boardwalks.js sets off there: its walls would shut that one
   for (const e of ends) {
     if (e.done) continue;
     let best = null;
@@ -4299,7 +4301,7 @@ export function layFootbridges() {
         best = { d, back: [land], on: land === far ? null : far };
       }
     }
-    if (!best) continue;
+    if (!best || onBoards(best.back[0])) continue;
     const mid = [(e.x + best.back[0][0]) / 2, (e.z + best.back[0][1]) / 2];
     if (BRIDGES.some(b => Math.hypot(mid[0] - (b.a[0] + b.b[0]) / 2, mid[1] - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 12)) continue;   // a bridge is here already
     // Which pair of points to span: the least steep deck that clears the ground and stands on nothing but water, grass and trail.

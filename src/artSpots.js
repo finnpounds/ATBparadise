@@ -54,10 +54,10 @@ export const ARTSPOTS = {
   bridges: [
     {k: "yard", n: "Ndidi’s yard", x: 1160, z: -1081, a: -2.92, v: 0, by: "Ndidi"},
     {k: "dew", n: "Up Before You", x: 620, z: 449, a: 4.68, v: 0, b: [610.01, 448.68, 7.82], p: [610.05, 447.18, 7.82]},
-    {k: "seeds", n: "Next Year’s Woods", x: 413, z: -10, a: 4.08, v: 1, b: [404.1,-16.47, 7.23], p: [404.98,-17.68, 7.23]},
+    {k: "seeds", n: "Next Year’s Woods", x: 1151, z: -874, a: 3.14, v: 1, b: [1151,-885, 6.28], p: [1152.5,-885, 6.28]},
     {k: "swell", n: "Lie Down, It’s Fine", x: 1052, z: -1072, a: 0.52, v: 0, p: [1053.86,-1071.05, 0.52]},
-    {k: "native", n: "Snow That Stayed", x: -406, z: -829, a: 5.65, v: 4, b: [-411.29,-821.72, 8.8], p: [-412.5,-822.6, 8.8]},
-    {k: "bells", n: "Excuse Me, Excuse Me", x: 1124, z: 818, a: 4.65, v: 1, p: [1123.28, 821.66, 4.65]},
+    {k: "native", n: "Snow That Stayed", x: 1079, z: 1079, a: 2.2, v: 4, b: [1086.28, 1073.71, 5.34], p: [1087.16, 1074.92, 5.34]},
+    {k: "bells", n: "Excuse Me, Excuse Me", x: 1124, z: 719, a: -1.54, v: 1, p: [1123.61, 722.71,-1.54]},
     {k: "bather", n: "Day Off", x: 926, z: -883, a: 1.57, v: 0, b: [931,-883, 4.71], p: [931,-881.5, 4.71]},
   ],
   driftless: [
