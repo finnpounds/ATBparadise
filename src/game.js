@@ -3,7 +3,8 @@
 import { freshGear } from './gear.js';
 import { freshFishing } from './fishing.js';
 import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack, frontOf } from './catalogue.js';
-import { MAP_ID, SAVE_TAG, JUST_KEN, KEN_HOME } from './maps.js';
+import { MAP_ID, SAVE_TAG, JUST_KEN, KEN_HOME, SECOND } from './maps.js';
+import { touch as saved } from './second/save.js';
 import { bring, send } from './justken.js';
 import { loadSaves, writeSaves, riderKey, settleLegs, settleVolume, LEGS } from './saves.js';
 import { kitOf } from './apparel.js';
@@ -136,7 +137,7 @@ loadFrames(state);   // frames built for you at a framebuilder join the catalogu
 // the page reloads.
 let frozen = false;
 export const freeze = () => { frozen = true; };
-export const save = () => { if (frozen) return; writeSaves(localStorage, MAP_ID, state, SAVE_TAG); if (JUST_KEN) send(localStorage, state, KEN_HOME); };
+export const save = () => { if (frozen) return; writeSaves(localStorage, MAP_ID, state, SAVE_TAG); if (SECOND) saved(); if (JUST_KEN) send(localStorage, state, KEN_HOME); };
 
 export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none' || id in state.owned[slot];
 

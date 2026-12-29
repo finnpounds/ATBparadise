@@ -583,6 +583,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/workfeel.js` | What a stroke of a story repair is worth: the gold for a hammer, the pull and let go for a wrench. No drawing; activities.js draws the bar. |
 | `tools/ordertime.mjs` | How long a story chapter takes along the objective line, a leg at a time, with the rides back marked. `MAP=wheelhouse node tools/ordertime.mjs`. |
 | `src/groupride.js` | Group rides: when one gathers at the co-op and what it pays. No rendering; riders.js finds the route and rides it, main.js runs it. |
+| `src/storysaves.js` | the told stories' saves as one thing to carry, and joining the account's with the ones here (no drawing) |
 | `src/saves.js` | The save's two parts (`RIDER` lists the fields that travel with the rider; the rest is each map's own), and saves written to and read from a file. No rendering. |
 | `src/share.js` | A build as a link (`#bike=`) and as a picture card. |
 | `src/sightMesh.js` | How each kind of sight (landmark) looks, one mesh each. Looks only. |
