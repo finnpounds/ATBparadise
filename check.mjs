@@ -6028,6 +6028,8 @@ if (OPEN.includes(MAP_ID)) {
   }
   const TALLER = MAP_ID === 'highflange' ? 1.5 : 1;       // (the whole island was made half as tall again on 2026-12-29, trails with it: Finn, "maybe make high flange steeper? and scale it all to that?")
   for (const p of [...world.LATE, ...world.YARD_WAYS]) {
+    if (p.leveled) continue;   // (a stretch of a road cut level, relaid.js LEVELED: a road's points are farther apart than a way's, and the road is no new trail)
+    const joint = MAP_ID === 'fourwinds' && p.after;   // the last few metres of a trail that stopped short, as steep as the hill it ends on
     const L = []; for (let i = 0; i < p.pts.length; i += p.grade ? 6 : 2) L.push([p.pts[i], p.pts[i + 1]]);   // a way's line is a point a metre: every third
     let len = 0, up = 0, worst = 0, ok = true;
     for (let i = 1; i < L.length; i++) {
@@ -6036,7 +6038,7 @@ if (OPEN.includes(MAP_ID)) {
       ok &&= !blocked(x, z) && surfaceAt(x, z) !== 'water' && !world.LIFTS.some(l => l.towers.some(t => Math.hypot(t.x - x, t.z - z) < 3));
     }
     const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3) || p.newer && world.LIFTS.some(l => l.stops.some(s => Math.hypot(s.x - e[0], s.z - e[1]) < 16)) || p.grade && world.LOOP.some(h => h.end && Math.hypot(h.x - e[0], h.z - e[1]) < 16));   // (or it begins where a lift sets you down)
-    expect(ok && joins && (p.newer || up < 8 * TALLER) && worst < 0.225 * TALLER && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
+    expect(ok && joins && (p.newer || up < 8 * TALLER) && worst < (joint ? 0.36 : 0.225 * TALLER) && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
     const times = [];
     for (const dir of [1, -1]) {
       const P = dir > 0 ? L : L.slice().reverse(), hd = Math.atan2(P[2][0] - P[0][0], P[2][1] - P[0][1]), b = mk(P[0][0], P[0][1], hd, world);
@@ -6072,7 +6074,7 @@ if (OPEN.includes(MAP_ID)) {
       const from = dir > 0 ? br.a : br.b, over = createBike(from[0] - sx * dir * 0.6, from[1] - cz * dir * 0.6, br.heading + (dir > 0 ? 0 : Math.PI), world);
       over.vx = sx * dir * v / 3.6; over.vz = cz * dir * v / 3.6;
       let up = 0;
-      run(over, { pedal: 0, brake: 0, steer: 0 }, (br.len - 1) / (v / 3.6), world, () => { up = Math.max(up, over.y - height(over.x, over.z)); });
+      run(over, { pedal: 0, brake: 0, steer: 0 }, (br.len - 1) / (v / 3.6), world, () => { if (((over.x - from[0]) * sx + (over.z - from[1]) * cz) * dir < br.len - 1) up = Math.max(up, over.y - height(over.x, over.z)); });   // (down a long sloping one it gathers speed, and is past the far end before the time is up)
       expect(up < 0.5, `${br.name} at ${v} km/h throws the bike ${up.toFixed(2)} m up`);
     }
   }

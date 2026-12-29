@@ -3954,9 +3954,9 @@ const LATE_TRAILS = {
     { name: 'Headlands Road', after: true, surface: 'road', half: 3, pts: [-1122.6, -331.0, -1124.5, -332.2, -1127.0, -333.6, -1129.3, -334.6, -1132.0, -335.4, -1134.7, -335.7, -1137.8, -335.9, -1140, -336] },
     { name: 'Creekside', after: true, surface: 'dirt', half: 1, pts: [-255.0, 290.0, -256.6, 292.6, -259.4, 295.6, -260, 299.6, -259, 303.4, -257.2, 306.8, -256.0, 310.0, -256.3, 313.7, -256.7, 317.4, -257, 320] },
     { name: 'Oak Hollow', after: true, surface: 'dirt', half: 1, pts: [-800.0, 170.0, -802.1, 171.2, -805.0, 172.9, -808.0, 175.0, -810.0, 176.8, -812.1, 178.9, -814.1, 181.0, -816.0, 183.0, -818.2, 185.5, -820.2, 187.9, -822.0, 190.0, -824.4, 192.9, -826, 195] },
-    { name: 'Tea Garden Trail', after: true, surface: 'dirt', half: 1, pts: [1110.0, 600.0, 1111.9, 601.4, 1114.6, 603.5, 1117.0, 606.0, 1118.4, 608.2, 1119.7, 610.6, 1120.9, 613.3, 1122.0, 616.0, 1123.1, 618.9, 1124.1, 621.9, 1125.1, 625.0, 1126.0, 628.0, 1126.9, 631.0, 1127.7, 634.0, 1128.4, 637.0, 1129.0, 640.0, 1129.4, 643.3, 1129.7, 646.8, 1129.9, 649.8, 1130, 652] },
-    { name: 'Maple Run', after: true, surface: 'dirt', half: 1, pts: [1329.0, 795.0, 1326.4, 796.1, 1323.0, 797.0, 1319.5, 796.9, 1316.0, 796.0, 1313.8, 794.6, 1311.7, 792.7, 1310.0, 791.0, 1307, 788] },
-    { name: 'Sakura Riverwalk', after: true, surface: 'dirt', half: 1.2, pts: [1050.0, -320.0, 1051.4, -322.3, 1053.5, -325.5, 1056.0, -328.0, 1059.0, -329.4, 1062.4, -330.1, 1066.0, -330.0, 1068.6, -329.2, 1071.3, -327.9, 1074.1, -326.2, 1077.0, -324.0, 1079.1, -322.2, 1081.3, -320.0, 1083.6, -317.6, 1085.9, -315.2, 1088.0, -313.0, 1090.0, -311.0, 1092.6, -308.6, 1094.8, -306.6, 1096.9, -304.7, 1099.0, -303.0, 1102.0, -300.6, 1105.0, -298.5, 1107, -297] },
+    { name: 'Tea Garden Trail', after: true, surface: 'dirt', half: 1, pts: [1130, 652, 1129.9, 649.8, 1129.7, 646.8, 1129.4, 643.3, 1129.0, 640.0, 1128.4, 637.0, 1127.7, 634.0, 1126.9, 631.0, 1126.0, 628.0, 1125.1, 625.0, 1124.1, 621.9, 1123.1, 618.9, 1122.0, 616.0, 1120.9, 613.3, 1119.7, 610.6, 1118.4, 608.2, 1117.0, 606.0, 1114.6, 603.5, 1111.9, 601.4, 1110.0, 600.0] },
+    { name: 'Maple Run', after: true, surface: 'dirt', half: 1, pts: [1307, 788, 1310, 787.7, 1312.8, 788.3, 1315.2, 789.9, 1318.1, 790.5, 1320.3, 792.4, 1322.4, 794.6, 1325.1, 795.5, 1329, 795] },
+    { name: 'Sakura Riverwalk', after: true, surface: 'dirt', half: 1.2, pts: [1050.0, -320.0, 1051.4, -322.3, 1053.5, -325.5, 1056.0, -328.0, 1059.0, -329.4, 1062.4, -330.1, 1066.0, -330.0, 1068.6, -329.2, 1071.3, -327.9, 1074.1, -326.2, 1077.0, -324.0, 1079.1, -322.2, 1081.3, -320.0, 1083.6, -317.6, 1085.9, -315.2, 1088.0, -313.0, 1090.0, -311.0, 1092.6, -308.6, 1094.8, -306.6, 1096.9, -304.7, 1099.0, -303.0, 1102.0, -300.6, 1105.0, -297.6, 1107.8, -294.7] },
   ],
 };
 // Station yards (Finn, 2026-12-21, off the train at Alm Halt: "a little cluttered ... a little flat plateau there or something. Just
@@ -4043,7 +4043,7 @@ export function layLateTrails() {
   clearLines(lines);
   layYards();
   raiseSpans();
-  if (MAP_ID === 'fourwinds') Object.assign(SIGHTS.find(s => s.n === 'The Hot Spring Tub'), { x: -252, z: 1101 });   // it stood under a cliff no trail goes down: now at the end of its own footpath (hikespots.js)
+  if (MAP_ID === 'fourwinds') Object.assign(SIGHTS.find(s => s.n === 'The Hot Spring Tub'), { x: -207, z: 1091 });   // it stood under a cliff no trail goes down: now on the rim, by its own footpath (hikespots.js)
   return LATE;
 }
 // The bridges that leave from higher up their road than they did, and the stretches of road cut level (HIGHER, LEVELED in relaid.js). A road keeps as many points as it had, in order:
@@ -4086,7 +4086,7 @@ function raiseSpans() {
     if (lip && Math.hypot(pts[0] - b[0], pts[1] - b[1]) > 5) for (let i = 0, j = pts.length - 2; i < j; i += 2, j -= 2) [pts[i], pts[i + 1], pts[j], pts[j + 1]] = [pts[j], pts[j + 1], pts[i], pts[i + 1]];   // a way with a lip begins at it (wayGround)
     for (let i = 2; i < pts.length; i += 2) { run.push(run.at(-1) + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1])); lines.push([pts[i - 2], pts[i - 1], pts[i], pts[i + 1], p.half + 5]); }
     const y0 = height(pts[0], pts[1], false), y1 = height(pts.at(-2), pts.at(-1), false);
-    const way = latePath(name, pts, { surface: p.surface, half: p.half, late: true, lip, grade: run.map(r => (lip ? y1 : y0) + (lip ? 0 : y1 - y0) * r / run.at(-1)) });   // (level from a lip)
+    const way = latePath(name, pts, { surface: p.surface, half: p.half, late: true, leveled: true, lip, grade: run.map(r => (lip ? y1 : y0) + (lip ? 0 : y1 - y0) * r / run.at(-1)) });   // (level from a lip)
     YARD_WAYS.push(way);
   }
   clearLines(lines);

@@ -16,7 +16,7 @@ import { TIDEWALK } from './stairStreet.js';
 import { BOTHSIDES } from './gorgeStreet.js';
 
 // NOT_YET: a center drawn for land that is not in the game yet waits here, and moves up into ALL_CENTERS with it.
-export const NOT_YET = [], ALL_CENTERS = [CABLE, CINDER, KEEL, OUTCROP, TUMBLE, STRAIT, SPILL, UNDERHANG, TIDEWALK, BOTHSIDES, INFIELD, RING], CENTERS = [];      // all there are, and the ones on this island once they are laid
+export const NOT_YET = [], ALL_CENTERS = [CABLE, CINDER, KEEL, OUTCROP, TUMBLE, STRAIT, SPILL, INFIELD, RING, UNDERHANG, TIDEWALK, BOTHSIDES], CENTERS = [];      // all there are, and the ones on this island once they are laid
 
 export function layCenters(world) {
   if (CENTERS.length) return CENTERS;
