@@ -21,7 +21,9 @@ export function createLessons(ids, { knows, told, can }) {
 
 // What they say, in every story and in Explore.
 export const MENUS = {
+  lamp: { pad: '[D-pad ◀] for your headlamp', keys: '[L] for your headlamp', touch: 'Tap here for your headlamp' },
   map: { pad: 'Hold [Create] for the map', keys: '[M] for the map', touch: '[Map] is along the top' },
+  isles: { pad: 'Off this island: [L3] on the map', keys: 'Off this island: [E] on the map', touch: 'Off this island: every island is in the corner of the map' },
   jobs: { pad: '[Options] then Missions: what there is to do', keys: '[O] for what there is to do', touch: '[Menu] then Missions: what there is to do' },
   roll: { pad: '[Create] for your tools', keys: '[I] for your tools', touch: '[Bag] has your tools in it' },
 };
@@ -32,9 +34,9 @@ export function createHowto({ state, words, can, using }) {
   el.id = 'howto'; el.className = 'plainwords'; document.body.append(el);
   let was = '';
   return {
-    el,
+    el, now: null,      // now: the one that is up
     frame(dt, quiet) {
-      const id = next(dt, quiet); el.classList.toggle('up', !!id); if (!id) return;
+      const id = this.now = state.settings.hints === false ? null : next(dt, quiet); el.classList.toggle('up', !!id); el.style.pointerEvents = id === 'lamp' ? 'auto' : ''; if (!id) return;
       const w = words[id], q = typeof w === 'function' ? w() : w, html = capped(q[using()] ?? q.keys); if (html !== was) el.innerHTML = was = html;
     },
   };

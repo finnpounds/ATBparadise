@@ -302,3 +302,4 @@ turn." The board already does it; nothing in board.js changed. Measured, downhil
 turns 43 degrees; 0.3 in, 55 (deck 25 degrees off); 0.6 in, 41 (deck 48); right in, 12 (deck 85). So a light squeeze tightens the turn, half holds it, and
 square across is the speed dump that goes straight (a wheel square to the road has no force left across it). The deck goes the way you lean, with no wait.
 `tools/boardcheck.mjs` holds this. The body for it (starting from the crouch of the carve) is the motion thread's, in boardmoves.js. Unfelt by Finn.
+- **In R1's bag too (Finn, 2026-12-29: "have skis and longboard equippable from r1 menu").** On foot, once you have boards: docs/skiing.md, "Skis and boards in R1's bag".

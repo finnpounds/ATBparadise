@@ -224,7 +224,7 @@ export function createRoutines({ still = () => false, hidden = () => false, keep
     if (!ways.has(k)) { ways.set(k, undefined); jobs.push((function* () { ways.set(k, (yield* wayTo(p.stops[i], p.stops[j])) ?? null); })()); }
     return ways.get(k);
   }
-  const due = (p, h) => { let i = p.stops.length - 1; for (let k = 0; k < p.stops.length; k++) if (h >= p.stops[k].h) i = k; return i; };
+  const due = (p, h) => { let i = p.stops.length - (p.stops.at(-1)?.trip ? 2 : 1); for (let k = 0; k < p.stops.length; k++) if (h >= p.stops[k].h) i = k; return i; };
   const abed = (p, h) => p.role === 'regular' && (h < p.stops[0].h || h > 23.2);
   const stand = (p, i) => { const s = p.stops[i]; Object.assign(p, { i, to: null, way: null, s: 0, k: 0, t: 0, rest: 0, with: 0, x: s.x, z: s.z, face: s.face }); };
   let was = null;
@@ -234,12 +234,13 @@ export function createRoutines({ still = () => false, hidden = () => false, keep
     was = h;
     for (const p of all) {
       if (!p.ready || p.held) continue;
-      const near = far(p, you), late = due(p, h), want = p.begun && !p.stilled && !jump && !p.gone && p.role === 'regular' ? Math.min(late, p.i + 1) : late;     // a walker misses nothing out: they are late for the rest of it instead
+      const near = far(p, you), late = due(p, h), want = p.trip != null ? p.trip : p.begun && !p.stilled && !jump && !p.gone && p.role === 'regular' ? Math.min(late, p.i + 1) : late;     // a walker misses nothing out: they are late for the rest of it instead
       // Kept in (`still`): home, or gone, once nobody can see it happen. They come out again the same way.
       if (still(p) && (p.stilled || !p.begun || near > 60 || hidden())) { if (!p.stilled && p.home) { stand(p, Math.max(0, p.stops.findIndex(s => s.home))); Object.assign(p, p.home); } if (!p.home) p.gone = true; p.stilled = true; continue; }
       if (p.stilled && near < 60 && p.home && !hidden()) continue;
       // Come to while you are looking on: a local is at home and sets off from there, and a walker waits till you have gone by.
       if (!p.begun && !hidden() && (p.home ? near : far(p.stops[want], you)) < 60) { const i = p.stops.findIndex(s => s.home); if (i >= 0) { p.begun = true; stand(p, i); p.t = STAY; } continue; }
+      if (p.trip == null && p.stops.at(-1)?.trip) untrip(p);
       if (p.stilled || !p.begun || (jump && near > 60 && far(p.stops[want], you) > 60)) { p.stilled = false; p.begun = true; stand(p, want); p.gone = abed(p, h); p.t = STAY; continue; }
       if (p.gone) { if (!abed(p, h) && far(p.stops[want], you) > 45) { p.gone = false; stand(p, want); } continue; }
       if (p.hold > 0) { p.hold -= dt; p.t += dt; if (p.way) continue; }
@@ -266,10 +267,13 @@ export function createRoutines({ still = () => false, hidden = () => false, keep
     }
     return out;
   }
+  // Off somewhere else because they asked you along (comealong.js): one more stop, last in the list, with no hour, there till they are let go (home) and back at their own round. s.way: how they get there.
+  const untrip = p => { const n = p.stops.findIndex(s => s.trip); if (n >= 0 && p.i !== n && p.to !== n && p.trip == null) { p.stops.splice(n, 1); for (const k of [...ways.keys()]) if (k.startsWith(`${p.id}:`) && k.split(':').slice(-2).includes(String(n))) ways.delete(k); } };
+  function trip(p, s) { untrip(p); const n = p.stops.length; if (p.stops[n - 1].trip) return false; p.stops.push({ ...s, h: NaN }); ways.set(`${p.id}:${p.i}:${n}`, s.way); p.trip = n; p.t = Math.max(p.t, STAY); return true; }
   const by = id => all.find(p => p.id === id) ?? null;
   // What they are at just now, said to somebody who asks: at a stop its own line, on the way where they are off to.
   const says = p => p.way ? null : p.stops[p.i]?.say || null;
-  return { all, step, work, by, says, way, due, regulars: () => all.filter(p => p.role === 'regular'), near: (x, z, d) => all.find(p => p.role === 'regular' && p.ready && !p.gone && Math.hypot(p.x - x, p.z - z) < d) ?? null,
+  return { all, step, work, wayTo, trip, there: p => p.trip != null && p.i === p.trip && !p.way, arrive: p => stand(p, p.trip), home: p => { p.trip = null; p.t = Math.max(p.t, STAY); }, by, says, way, due, regulars: () => all.filter(p => p.role === 'regular'), near: (x, z, d) => all.find(p => p.role === 'regular' && p.ready && !p.gone && Math.hypot(p.x - x, p.z - z) < d) ?? null,
     // One more of them, for anybody who wants a walker of their own: { id, name, pace?, ... , stops: [{ h, x, z, face, act, say, name }] } on ground that is already good.
     add(q) { const p = being(q.id, q.name, 'regular', { pace: WALK, gone: true, ...q, ready: q.stops.length > 1 }); if (ON) all.push(p); return p; } };
 }

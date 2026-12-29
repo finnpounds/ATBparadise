@@ -94,6 +94,16 @@ const SHAPES = {
     for (let i = 1; i < 3; i++) for (const w of [0, 1]) for (let j = 0; j < 6; j++) { const u = i / 3, a = (j + 0.2) / 6, b = (j + 0.7) / 6, s = 0.008, P = (p, q) => { const z = w ? at(p, q) : at(q, p); return [z[0], z[1], z[2] + 0.012]; }; out.push([0xfaf5e6, P(a, u - s), P(b, u - s), P(b, u + s), P(a, u + s)]); }           // big stitches, white thread
     return { out, back: [0, -1.15], tail: [C[0], C[1], C[2], C[3], C[4]] };
   },
+  // Your own, out of the bag (pocketPlay.js): a delta, a sun coming up on it.
+  own() {
+    const N = 0x274c5e, S = 0xf2b544, O = 0xe0703a, C = 0xf3e7cd, out = [];
+    for (const e of [-1, 1]) {
+      const n = [0, 0.86, 0], tip = [e * 1.18, -0.34, -0.14], k = [0, -0.5, 0.1], m = t => [e * 1.18 * t, 0.86 - 1.2 * t, -0.14 * t], b = t => [e * 1.18 * t, -0.5 + 0.16 * t, 0.1 - 0.24 * t];
+      [[0, 0.34, C], [0.34, 0.62, O], [0.62, 0.84, S], [0.84, 1, N]].forEach(([p, q, c]) => out.push(p ? [c, m(p), m(q), b(q), b(p)] : [c, n, m(q), b(q), k]));
+      out.push([S, [0, 0.12, 0.13], [e * 0.2, 0.05, 0.1], [e * 0.29, -0.13, 0.07], [e * 0.29, -0.4, 0.06], [0, -0.44, 0.115]], [N, [0, -0.5, 0.1], [e * 0.3, -0.46, 0.04], [0, -0.78, 0]]);
+    }
+    return { out, back: [0, -0.78], tail: [O, C] };
+  },
 };
 function clothOf(id) {
   const S = SHAPES[id](), pos = [], col = []; for (const [c, ...p] of S.out) { const q = rgb(c); for (let i = 2; i < p.length; i++) for (const v of [p[0], p[i - 1], p[i]]) { pos.push(...v); col.push(...q); } }

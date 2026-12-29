@@ -1,4 +1,4 @@
-// The bike's abilities, drawn (bikemagic.js): flowers coming up behind the wheels, the ribbon of light under them, and rings on the water and in the air.
+// The bike's abilities, drawn (bikemagic.js): flowers coming up behind the wheels, the fire sprint's flames, and rings on the water and in the air.
 // The hoverboard's line of light is here too. Three instanced meshes at most, each off while there is nothing of its kind to see.
 import * as THREE from 'three';
 import { createSteedFire } from './steedfire.js';
@@ -59,7 +59,7 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
       // Flowers, a few every APART metres, beside the line and not on it, coming up as you go away.
       if (!from) from = [bike.x, bike.z];
       const gone = Math.hypot(bike.x - from[0], bike.z - from[1]);
-      const thick = magic.sprint > 0;                                          // a sprint grows them twice as thick, whether or not you have them the rest of the time
+      const burning = magic.sprint > 0 && magic.fire, thick = burning;                                          // a sprint grows them twice as thick, whether or not you have them the rest of the time
       if (gone > 6 || !bloom && !thick) from = [bike.x, bike.z];
       else if (gone > (thick ? 0.45 : APART)) {
         from = [bike.x, bike.z];
@@ -89,20 +89,16 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
       if (y != null && (wet -= v * dt) <= 0) { wet = 1.6; ring(bike.x - fx * 0.5, y + 0.03, bike.z - fz * 0.5, 1.5, 0xe8f6ff); }
       if (magic.hopped > hopWas) ring(bike.x, bike.y + 0.02, bike.z, 1.1, 0xd9c8ff);
       hopWas = magic.hopped;
-      // The ribbon: planks of light laid under the wheels, going through the colors.
-      // A super sprint leaves fire (Finn, 2026-12-28: "have fire instead of the colored lines, fire and flowers"): the flaming steed's own flames, down the line of the wheels.
-      if (magic.sprint) {
+      // The fire sprint leaves fire (Finn, 2026-12-28: "have fire instead of the colored lines, fire and flowers"): the flaming steed's own flames, down the line of the wheels.
+      if (burning) {
         fire ??= createSteedFire(scene, 'bikefire');
         if (sprung <= 0) fire.ring(bike, 18, 5);
         if (bike.grounded && !(magic.skimming && y != null)) for (blaze += v * dt; blaze > 0.34; blaze -= 0.34) fire.put({ x: bike.x - fx * (0.55 + blaze) + fz * (Math.random() - 0.5) * 0.22, y: bike.y + 0.01, z: bike.z - fz * (0.55 + blaze) - fx * (Math.random() - 0.5) * 0.22 });
         if (Math.random() < dt * 16) fire.put({ spark: true, x: bike.x - fx * 0.5, y: bike.y + 0.3 + 0.4 * Math.random(), z: bike.z - fz * 0.5, vx: (Math.random() - 0.5) * 1.2 + bike.vx * 0.3, vy: 1 + Math.random(), vz: (Math.random() - 0.5) * 1.2 + bike.vz * 0.3, big: 0.14 + 0.1 * Math.random() });
         fire.light(bike.x - fx * 0.8, bike.y - 0.7, bike.z - fz * 0.8);
       }
+      else if (magic.sprint && sprung <= 0 && bike.grounded) ring(bike.x - fx * 0.5, bike.y + 0.04, bike.z - fz * 0.5, 1.3, 0xffffff);      // the plain one: a ring where you kicked off
       sprung = magic.sprint;
-      if (magic.riding && (plank -= v * dt) <= 0) {
-        plank = 0.42; hue = (hue + 0.03) % 1;
-        lay(bike.x, bike.y - 0.02, bike.z, Math.atan2(bike.vx, bike.vz), col.setHSL(hue, 0.9, 0.62));
-      }
       drawn(dt);
     },
   };

@@ -22,7 +22,8 @@ body #swapsay { background: var(--paper) !important; color: var(--ink) !importan
 body #offchip .cap, body #offhelp .cap { margin-right: 6px; text-shadow: none; }
 body #toast { padding: 0; background: none; color: var(--page); font: 600 18px/1.3 var(--print); text-shadow: var(--shade); }
 body #toast { max-width: 520px; text-align: center; } body:has(#tonight) #toast { left: 68%; }   /* beside the evening's card, not over it */
-body:not(.hobby) #offpanel { font-family: var(--print) !important; }
+body:not(.hobby) #offpanel { padding: 0 !important; background: none !important; color: var(--page) !important; font: 600 20px/1.35 var(--print) !important; text-shadow: var(--shade) !important; }
+body:not(.in-workshop) #sipmeter { color: var(--page) !important; font: 600 15px/1.3 var(--print) !important; text-shadow: var(--shade) !important; }
 body #trailsign { padding: 0; background: none; color: var(--page); font: 600 18px/1.3 var(--print); text-shadow: var(--shade); } body #trailsign b { font: 900 italic 26px/1 var(--decal); text-transform: uppercase; }
 /* What you just got, on a slip of paper. */
 body #found:not(.paper), body .findcard { padding: 9px 20px 10px; border: 0; border-radius: 3px; background: var(--paper); color: var(--ink); font-family: var(--print); box-shadow: 0 8px 26px rgba(24, 15, 9, .4); }
@@ -73,8 +74,28 @@ body #settings input { accent-color: var(--red); }
 body #settings select { background: var(--lit); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 3px; }
 body #settings a { color: var(--red); }
 body #settings .wearfaq { color: var(--soft); } body #settings .wearfaq dt { color: var(--ink); }
-body #settings .full .saysample { color: #fff; }
-body #settings .passport .focus { border-color: var(--red); }
+body #settings .full .saysample { color: #fff; background: rgba(43, 29, 20, .88); padding: .3em .7em; border-radius: 3px; }
+/* Down the left like the pause menu it came from. A setting is a name and its control in a column; what it does is said beside the sheet, for the one you are on. */
+body #settings:has(.full:not([hidden])) { justify-content: flex-start; align-items: stretch; background: linear-gradient(90deg, rgba(24, 15, 9, .6), rgba(24, 15, 9, .3)); }
+body #settings .full { width: min(620px, 100vw); box-sizing: border-box; max-height: none; height: 100%; border-radius: 0; padding: 4vh 30px 40px; animation: slip .2s cubic-bezier(.2, .8, .3, 1); scrollbar-width: none; }
+body #settings .full h2 { font-size: min(54px, 7vh); }
+body #settings .full label:not([hidden]) { display: grid; grid-template-columns: 1fr 178px 104px; align-items: center; gap: 0 14px; width: auto; margin: 0 -11px; font-size: 17px; }
+body #settings .full label > :is(select, input[type=range]) { grid-column: 2; width: 100%; box-sizing: border-box; margin: 0; } body #settings .full label:not([hidden]):has(select) > select { grid-column: 2 / 4; padding: 5px 8px; }
+body #settings .full label:has(input[type=checkbox]) { grid-template-columns: 1fr 26px; } body #settings .full label > input[type=checkbox] { grid-column: 2; grid-row: 1; width: 22px; height: 22px; margin: 0; justify-self: end; }
+body #settings .full label > b { font: 700 14px/1.15 var(--print); color: var(--soft); }
+body #settings .full label > :is(div, small) { grid-column: 1 / -1; }
+body #settings .full .focus { box-shadow: inset 5px 0 0 var(--red); } body #settings .full button.focus { box-shadow: none; }
+body #settings .full .cols table { font-size: 14px; } body #settings .full table { width: 100%; } body #settings .full th { vertical-align: top; } body #settings .full td { padding: 3px 0; }
+@media (min-width: 961px) and (min-height: 481px) {
+  body #settings .full label > small { display: none; }
+  body #settings .full label.focus > small:not(:empty) { display: block; position: fixed; left: 652px; top: 34vh; width: min(400px, calc(100vw - 690px)); max-width: none; box-sizing: border-box; margin: 0; padding: 18px 22px 20px; background: var(--paper); color: var(--ink); font: 600 17px/1.42 var(--print); box-shadow: 0 10px 30px rgba(24, 15, 9, .45); transform: rotate(-.5deg); }
+}
+/* The passport: a page that always fits, however many stamps. */
+body #settings .passport { width: min(720px, 94vw); box-sizing: border-box; max-height: calc(100vh - var(--foot) - 24px); padding: 24px 34px 20px; border-radius: 3px; scrollbar-width: none; }
+body #settings .passport h2 { font-size: 46px; } body #settings .passport .about { margin: 8px auto 0; max-width: 34em; color: var(--soft); font: 600 16px/1.35 var(--print); }
+body #settings .passport .turn button { background: none; color: var(--ink); font: 900 italic 40px/1 var(--decal); padding: 4px 14px; } body #settings .passport .turn button.focus { border-color: transparent; }
+body #settings .passport svg { width: 30%; max-width: 190px; font-family: var(--print); } body #settings .passport.many svg { width: 22.5%; min-width: 0; }
+body #settings .passport small { font: 600 14.5px/1.35 var(--print); } body #settings .passport > button { display: none; }
 
 /* ---- The map. ---- */
 body #bigmap { font-family: var(--print); background: rgba(24, 15, 9, .78); color: var(--page); }
@@ -145,6 +166,36 @@ body #startcard .sel { background: var(--red); color: #fff; } body #startcard .s
 body #startcard :is([style*="#fa"], [style*="#fd"], [style*="#fe"], [style*="250,204,21"]) { color: var(--red) !important; }
 body #startcard .out { margin-top: 4px; color: var(--soft); }
 
+/* A counter (openMenu's `shop`): a sheet down the left, the shelf's things with what they cost at the end of the line, and whoever serves you beside it. */
+body #startcard.shop { left: 0 !important; top: 0 !important; bottom: var(--foot, 54px) !important; transform: none !important; width: min(520px, 100vw) !important; max-width: none !important; max-height: none !important; box-sizing: border-box !important; padding: 26px 24px 0 30px !important; overflow: hidden !important; border-radius: 0 !important; }
+body #startcard.shop[style*="display: block"] { display: flex !important; flex-direction: column; animation: slip .2s cubic-bezier(.2, .8, .3, 1); }
+body #startcard.shop h3 { display: flex; align-items: baseline; gap: 14px; margin: 0 0 6px; padding-bottom: 10px; font: 900 italic 36px/.95 var(--decal); text-transform: uppercase; } body #startcard.shop h3 em { margin-left: auto; flex: none; color: var(--red); font: 800 18px/1 var(--print); text-transform: none; }
+body #startcard.shop p { margin: 0 0 8px; color: var(--soft); font: 600 15px/1.35 var(--print); }
+body #startcard.shop nav { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 2px 0 6px -8px; } body #startcard.shop nav button { padding: 6px 12px 5px; border: 0; background: none; color: var(--soft); font: 900 italic 18px/1 var(--decal); text-transform: uppercase; cursor: pointer; }
+body #startcard.shop nav button.on { background: var(--red); color: #fff; clip-path: var(--ribbon); }
+body #startcard.shop .rows { flex: 1; min-height: 0; margin: 0 -10px; overflow-y: auto; scrollbar-width: none; } body #startcard.shop .row { align-items: baseline; padding: 9px 12px; border-radius: 0; border-bottom: 1px solid var(--rule); font-size: 18px; }
+body #startcard.shop .row span { flex: 1; } body #startcard.shop .row em { flex: none; min-width: 34px; text-align: right; font: 800 19px/1 var(--print); } body #startcard.shop .row.dear:not(.sel) { opacity: .7; } body #startcard.shop .row.dear:not(.sel) em { color: var(--soft); font-weight: 600; }
+body #startcard.shop .legend { position: fixed; left: 0; right: 0; bottom: 0; height: var(--foot, 54px); box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 0 14px; } body #startcard.shop .legend .gap { flex: 1; } body #startcard.shop .legend button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 8px; background: none; cursor: pointer; } body #startcard.shop .legend button.go { padding: 9px 20px 9px 14px; background: var(--red); } body #startcard.shop .legend .off { opacity: .6; }
+body:has(#startcard.shop[style*="display: block"]) :is(#goal, #prompt, #hud, #info, #legs, #power, #shift, #minimap, #howto) { visibility: hidden; }
+
+/* News that comes while a sheet is up stands beside it. */
+body:has(:is(#settings, #daypage, #album, #bigmap, #jobs):not([hidden])) #found { visibility: hidden; }   /* news waits off the screens */
+body:has(:is(#startcard.shop[style*="display: block"], #bag[style*="flex"])) :is(#toast, #found) { left: 70% !important; }
+/* The row of what your hands can hold: the things themselves, no tiles. */
+body #holdbar { background: none !important; border: 0 !important; box-shadow: none !important; font-family: var(--print) !important; text-shadow: var(--shade); }
+body #holdbar > div { font-family: var(--print) !important; }
+
+/* The bag on foot: the same sheet down the left, what is in it drawn big, and what the lit one is for along its foot. */
+body #bag { left: 0; top: 0; bottom: var(--foot, 54px); transform: none; width: min(560px, 100vw); max-height: none; gap: 8px; padding: 22px 26px 18px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font-family: var(--print); box-shadow: 0 0 40px rgba(24, 15, 9, .45); }
+body #bag nav { justify-content: flex-start; flex-wrap: wrap; } body #bag nav.pages { padding-bottom: 9px; border-bottom: 2px solid var(--ink); }
+body #bag nav button { padding: 7px 11px 6px; border: 0; color: var(--soft); font: 900 italic 19px/1 var(--decal); letter-spacing: .01em; } body #bag nav button.on { background: var(--red); color: #fff; clip-path: var(--ribbon); }
+body #bag nav.subs { margin-top: 0; } body #bag nav.subs button { padding: 5px 9px; border-radius: 0; font: 700 16px/1 var(--print); } body #bag nav.subs button.on { background: none; color: var(--ink); clip-path: none; box-shadow: inset 0 -3px 0 var(--red); }
+body #bag .grid { flex: 1; height: auto; gap: 4px; margin: 0 -8px; } body #bag .grid div { padding: 12px 6px 10px; border-radius: 3px; background: none; color: var(--ink); font: 700 15px/1.15 var(--print); } body #bag .grid i { font-size: 42px; line-height: 1.2; margin-bottom: 4px; }
+body #bag .grid [data-sel] { background: var(--lit); box-shadow: 0 2px 10px rgba(43, 29, 20, .22), inset 0 -4px 0 var(--red); } body #bag .grid .on { background: none; } body #bag .grid .on[data-sel] { background: var(--lit); } body #bag .grid .none { opacity: .4; }
+body #bag .grid .on::after { content: 'In hand'; top: 6px; border-radius: 0; background: var(--red); font: 800 12px/1.2 var(--print); }
+body #bag .about { min-height: 84px; box-sizing: border-box; padding: 12px 0 0; border: 0; border-top: 2px solid var(--ink); border-radius: 0; background: none; } body #bag .about b { font: 900 italic 25px/1 var(--decal); text-transform: uppercase; } body #bag .about small { display: block; margin-top: 4px; color: var(--soft); font: 600 15.5px/1.35 var(--print); }
+body #baglegend { justify-content: flex-start; background: var(--bar); } body #baglegend .gap { flex: 1; }
+
 /* The main menu and every card of choices off the ride (choose() in cloud.js): rows, not a stack of boxes. */
 body #choose .card { border-radius: 3px; background: var(--paper); color: var(--ink); font-family: var(--print); }
 body #choose h2 { color: var(--ink); font: 900 italic 38px/.95 var(--decal); text-transform: uppercase; } body #choose p { color: var(--soft); font: 600 15px/1.4 var(--print); }
@@ -158,8 +209,42 @@ body #choose button.small { color: var(--soft); font: 700 15px/1.2 var(--print);
 @media (max-height: 480px) {
   body #goal, body #prompt, body #howto { font-size: 15px; }
   body #settings { --foot: 38px; } body #settings .paused { width: min(500px, 86vw); padding: 10px 18px; } body #settings .paused h2 { font-size: 28px; } body #settings .paused .now { margin: 3px 0 5px; padding-bottom: 5px; font-size: 13px; }
-  body #settings .paused .menu button { font-size: 18px; padding: 5px 10px; } body #settings .paused .menu button.apart { margin-top: 0; } body #settings .paused .tally { margin-top: 4px; padding-top: 4px; font-size: 12px; } body #settings .full { padding: 14px 18px; max-height: calc(100vh - var(--foot) - 12px); }
+  body #settings .paused .menu button { font-size: 18px; padding: 5px 10px; } body #settings .paused .menu button.apart { margin-top: 0; } body #settings .paused .tally { margin-top: 4px; padding-top: 4px; font-size: 12px; } body #settings .full { padding: 14px 18px; } body #settings .passport { padding: 10px 18px; } body #settings .passport h2 { font-size: 26px; } body #settings .passport svg, body #settings .passport.many svg { width: 15%; }
   body #jobs .page h2 { font-size: 25px; } body #jobs .tabs button { height: 26px; font-size: 17px; padding: 0 13px; } body #jobs .list .job b { font-size: 14px; } body #jobs .page .facts { font-size: 14px; }
   body #tree h2 { font-size: 21px; } body #tree .ways button { font-size: 16px; padding: 5px 13px; }
   body .legend button.go { font-size: 14px; padding: 6px 14px 6px 10px; } body .legend button.main { font-size: 14px; } }
 @media (max-width: 640px) { body #settings .paused { width: min(360px, 100vw); } body #jobs .page h2 { font-size: 30px; } body #goal { font-size: 16px; } body #prompt, body #howto { font-size: 17px; } }
+
+/* Looking down into the bag (satchel.js): nothing else is said. */
+body.inbag :is(#footdot, #goal, #howto, #minimap, #found, #holdbar, #offchip, #swapsay, #offhelp, #offpanel, #prompt, #info) { opacity: 0 !important; transition: opacity .15s; }
+/* On foot, what the buttons do has no box either: it is said as you pick a thing up, and goes (settings: Button hints). */
+#offhelp, #swapsay, #holdbar.bare { background: none !important; padding: 0 !important; border: 0 !important; color: #fdf3da !important; font: 600 18px/1.3 var(--print) !important; text-shadow: 0 1px 2px rgba(24, 15, 9, .95), 0 0 10px rgba(24, 15, 9, .75), 0 0 22px rgba(24, 15, 9, .45); }
+/* The told stories' settings (second/options.js): the same rows. */
+body #choose.options h3 { margin: 22px 0 6px; padding-bottom: 5px; border-bottom: 2px solid var(--ink); color: var(--ink); font: 900 italic 23px/1 var(--decal); letter-spacing: 0; }
+body #choose.options label { margin: 0; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; font: 700 17px/1.25 var(--print); }
+body #choose.options label.lit { background: var(--lit); box-shadow: inset 5px 0 0 var(--red); } body #choose.options label small { color: var(--soft); font: 600 14.5px/1.35 var(--print); }
+body #choose.options label:not(.lit) small { display: none; }
+body #choose.options button[data-back] { border: 0; background: none; } body #choose.options button[data-back].lit { background: var(--red); color: #fff; }
+body #choose.options input { accent-color: var(--red); } body #choose.options select { background: var(--lit); border: 1.5px solid var(--ink); border-radius: 3px; }
+body #choose.options .sample { border-radius: 3px; font-family: var(--print); } body #choose.options table { font-size: 14.5px; }
+
+/* The sliders beside you while you ride (feelcard.js): a slip of the same paper. */
+body #feelcard { padding: 10px 12px 12px; border-radius: 3px; background: var(--paper); color: var(--ink); font: 700 14px/1.2 var(--print); box-shadow: 0 6px 20px rgba(24, 15, 9, .4); }
+body #feelcard h4 { margin: 9px 0 3px; color: var(--ink); font: 900 italic 16px/1 var(--decal); letter-spacing: 0; } body #feelcard [data-row] { border-radius: 0; }
+body #feelcard [data-row].on { background: var(--lit); box-shadow: inset 4px 0 0 var(--red); }
+body #feelcard .set input { accent-color: var(--red); } body #feelcard .set b { color: var(--red); } body #feelcard p { font: 600 13.5px/1.3 var(--print); } body #feelcard small { color: var(--soft); font-size: 12.5px; }
+
+/* The longboard page's pause card (boarding.js). */
+body #lb-menu .card { border-radius: 3px; background: var(--paper); color: var(--ink); font-family: var(--print); padding: 24px 28px 20px; }
+body #lb-menu h2 { font: 900 italic 40px/.95 var(--decal); text-transform: uppercase; } body #lb-menu h3 { margin: 18px 0 4px; padding-bottom: 5px; border-bottom: 2px solid var(--ink); color: var(--ink); font: 900 italic 20px/1 var(--decal); letter-spacing: 0; }
+body #lb-menu p, body #lb-menu .says { color: var(--soft); font: 600 15px/1.4 var(--print); } body #lb-menu .row { padding: 8px 12px; border-radius: 0; font: 700 17px/1.2 var(--print); }
+body #lb-menu .row.on { background: var(--red); color: #fff; } body #lb-menu .row.on b { color: #fff; } body #lb-menu .row.set b { color: var(--red); } body #lb-menu .row.on.set b { color: #fff; }
+
+body:has(#bag[style*="flex"]) #minimap { visibility: hidden; }
+
+/* A short screen: the bar is lower, and every sheet reaches down to it. */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root { --foot: 38px; }
+  body #startcard.shop { padding: 12px 18px 0 22px !important; } body #bag { padding: 12px 18px 10px; } body #album { padding: 14px 20px 0; }
+  body:has(:is(#startcard.shop[style*="display: block"], #bag[style*="flex"])) #found { visibility: hidden; }
+}

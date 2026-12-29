@@ -28,6 +28,7 @@ const SHAPE = {
   iced:   { grip: 'wrap', r: 0.036, top: 0.165, lip: 0.002, lead: 0.075, tip: [0.12, 0.3], pov: [0.35, 0.5] },
   mug:    { grip: 'wrap', r: 0.04, top: 0.046, lip: 0.036, tip: [0.4, 1.35], pov: [0.8, 1.35] },
   bar:    { grip: 'wrap', r: 0.012, top: 0.07, lip: 0, up: 0.026, lead: 0.07, tip: [0.9, 0.9], pov: [0.75, 0.75] },
+  cob:    { grip: 'wrap', r: 0.012, top: 0.09, lip: 0, up: 0.026, lead: 0.07, tip: [1.3, 1.3], pov: [1.0, 1.0] },
   bag:    { grip: 'wrap', r: 0.02, top: 0.075, lip: 0, lead: 0.05, tip: [1.5, 1.9], pov: [1.2, 1.5] },
   round:  { grip: 'nip', r: 0.02, top: 0.036, lip: 0, lead: 0.08, tip: [0.9, 0.9], pov: [0.5, 0.5] },
   handful: { grip: 'nip', r: 0.016, top: 0.03, lip: 0, lead: 0.08, tip: [0.9, 0.9], pov: [0.5, 0.5] },
@@ -103,6 +104,8 @@ const MAKE = {
   mug: ({ color = 0xe8e2d4, rim }, left) => [...(rim ? [[new THREE.TorusGeometry(0.039, 0.0022, 6, 22).rotateX(Math.PI / 2), rim, 0, 0.045]] : []), [turned([[0.0001, -0.045], [0.035, -0.045], [0.038, -0.04], [0.041, 0.045], [0.037, 0.045], [0.034, -0.036], [0.0001, -0.036]], 18), color], [cyl(0.0372, 0.0372, 0.001, 16), 0x3b2414, 0, -0.03 + 0.062 * left],
     [new THREE.TorusGeometry(0.023, 0.006, 6, 12, Math.PI).rotateZ(Math.PI / 2), color, -0.038, 0, 0]],
   // The wrapper peeled down as it goes, the top always a fresh bite.
+  // An ear of corn on a short stick: eaten down from the top, the bare cob left.
+  cob: ({ wrap, color }, left) => { const h = 0.105 * left; return [[cyl(0.004, 0.005, 0.07, 6), 0x9a7142, 0, -0.05], [cyl(0.01, 0.016, 0.02, 8), wrap, 0, -0.02], [cyl(0.0095, 0.0115, 0.105, 8), 0xe6d6a6, 0, 0.0375], ...(h > 0.004 ? [[cyl(0.0125 + 0.004 * left, 0.0185, h, 10), color, 0, -0.012 + h / 2]] : []), ...(left > 0.95 ? [[new THREE.SphereGeometry(0.0165, 9, 5).scale(1, 0.7, 1), color, 0, 0.092]] : [])]; },
   bar: ({ wrap, color }, left) => { const top = -0.045 + 0.115 * left, w = Math.min(top - 0.012, 0.036); return [[box(0.034, w + 0.06, 0.015), wrap, 0, (w - 0.06) / 2], [box(0.03, 0.014, 0.018), shade(wrap, 1.5), 0, w - 0.006],
     [bitten([[-0.0145, w - 0.01], [-0.0145, top - 0.004], ...[...Array(9)].map((_, i) => [-0.0145 + 0.029 * i / 8, top - 0.004 * Math.abs(Math.sin(i * 1.6))]), [0.0145, w - 0.01]], 0, 0.012), color]]; },
   bag: ({ wrap, color }) => [[new THREE.SphereGeometry(1, 12, 8).scale(0.05, 0.068, 0.021), wrap, 0, -0.008], [box(0.092, 0.03, 0.005), wrap, 0, 0.05, 0.009], [box(0.092, 0.03, 0.005), shade(wrap, 0.8), 0, 0.05, -0.009], [box(0.084, 0.006, 0.014), color, 0, 0.052], [box(0.096, 0.007, 0.012), shade(wrap, 0.7), 0, -0.07], [new THREE.SphereGeometry(1, 10, 6).scale(0.03, 0.026, 0.004), 0xf5efe0, 0, -0.004, 0.0195]],
@@ -125,7 +128,8 @@ const MAKE = {
   banana: ({ color }, left) => { const arc = (r, t, from, to, c) => [new THREE.TorusGeometry(r, t, 8, 12, to - from).rotateZ(from), c, -0.11, 0]; const end = -0.12 + 0.88 * left; return [arc(0.11, 0.0155, -0.75, -0.1, color), ...(end > -0.06 ? [arc(0.11, 0.0125, -0.12, end, 0xf6ecc4)] : []), ...[-1, 0, 1].map(i => [box(0.012, 0.05, 0.003).rotateZ(-0.7 * (i || 0.2)).rotateY(i * 1.4), shade(color, 0.95), 0.012 * i, -0.03, 0.014 - 0.006 * Math.abs(i)])]; },
   pot: ({ color, wrap }, left) => [[turned([[0.0001, -0.036], [0.05, -0.036], [0.054, -0.03], [0.055, 0.036], [0.0565, 0.037], [0.053, 0.037], [0.051, -0.03]], 18), wrap ?? 0x9aa0a6], [cyl(0.0515, 0.05, 0.002, 16), color, 0, -0.026 + 0.05 * left], [box(0.0075, 0.1, 0.003).rotateZ(-0.35), 0xf97316, 0.03, 0.05, 0.016], [box(0.022, 0.026, 0.004), 0xf97316, 0.01, Math.max(-0.004, 0.05 * left - 0.02), 0.016]],
   // The paper is as long as what is left; ash on the end.
-  cig: ({ filter, paper }, left) => { const L = 0.008 + 0.054 * left; return [[along(cyl(0.0042, 0.0042, 0.024, 9)), filter, 0, 0, 0.012], [along(cyl(0.00435, 0.00435, 0.0014, 9)), shade(filter, 0.7), 0, 0, 0.0235], [along(cyl(0.0041, 0.0041, L, 9)), paper, 0, 0, 0.024 + L / 2], [along(cyl(0.0034, 0.0039, 0.006, 8)), 0x8f9094, 0, 0, 0.0275 + L]]; },
+  // band: a ring in a brand's own color where the tip ends. bare: no filter, so paper all the way down, a little tobacco showing.
+  cig: ({ filter, paper, long = 1, band, bare }, left) => { const L = 0.008 + 0.054 * long * left; return [[along(cyl(0.0042, 0.0042, 0.024, 9)), filter, 0, 0, 0.012], ...(bare ? [[along(cyl(0.0034, 0.0034, 0.0006, 8)), 0x8a5a2c, 0, 0, 0]] : [[along(cyl(0.00435, 0.00435, band ? 0.0028 : 0.0014, 9)), band ?? shade(filter, 0.7), 0, 0, 0.0235]]), [along(cyl(0.0041, 0.0041, L, 9)), paper, 0, 0, 0.024 + L / 2], [along(cyl(0.0034, 0.0039, 0.006, 8)), 0x8f9094, 0, 0, 0.0275 + L]]; },
   rolled: ({ filter, paper, weed, long = 1, thick }, left) => { if (thick) { const L = 0.008 + 0.068 * long * left, R = 0.0043 * thick; return [[along(cyl(R, R * 0.6, 0.016, 12)), filter, 0, 0, 0.008], [along(cyl(R, R, L, 12)), paper, 0, 0, 0.016 + L / 2], ...(left > 0.35 ? [[along(cyl(R * 1.04, R * 1.04, 0.009, 12)), 0xb3261e, 0, 0, 0.03], [along(cyl(R * 1.05, R * 1.05, 0.002, 12)), 0xe2b13c, 0, 0, 0.03]] : []), [along(cyl(R * 0.8, R * 0.98, 0.007, 12)), 0x9a9a96, 0, 0, 0.019 + L]]; }
      const L = 0.008 + 0.068 * long * left, r1 = weed ? 0.0062 : 0.0046, R = 0.0034 + (r1 - 0.0034) * left; return [[along(cyl(0.0036, 0.0034, 0.016, 8)), filter, 0, 0, 0.008], [along(cyl(R, 0.0036, L, 8)), paper, 0, 0, 0.016 + L / 2], [along(cyl(R * 0.75, R * 0.97, 0.006, 8)), 0x7f7f7d, 0, 0, 0.0185 + L]]; },
   pipe: ({ bowl, stem }) => bowl ? [[along(cyl(0.0052, 0.0034, 0.05, 10)), stem, 0, 0, 0.025], [along(cyl(0.0062, 0.0055, 0.022, 10)), bowl, 0, -0.001, 0.058], [along(cyl(0.0064, 0.0064, 0.003, 10)), 0xc9a24a, 0, 0, 0.0485], [turned([[0.0001, -0.018], [0.009, -0.0165], [0.0135, -0.008], [0.0145, 0.004], [0.0128, 0.016], [0.0098, 0.0165], [0.0095, 0.012]], 18), bowl, 0, 0, 0.08], [cyl(0.0098, 0.0098, 0.002, 12), 0x3a2414, 0, 0.0128, 0.08]] : [[along(cyl(0.0105, 0.0068, 0.075, 10)), 0x2aa198, 0, 0, 0.0375], [new THREE.SphereGeometry(0.0165, 12, 9), 0x2aa198, 0, 0.001, 0.08], [along(new THREE.TorusGeometry(0.0125, 0.0035, 6, 14)), 0x1f7f8c, 0, 0.0145, 0.08], [new THREE.SphereGeometry(0.0055, 7, 5), 0xf2c14e, 0.0085, 0.001, 0.045], [new THREE.SphereGeometry(0.0045, 7, 5), 0xd9466f, -0.0085, 0.002, 0.03], [cyl(0.0105, 0.0105, 0.002, 10), 0x39421d, 0, 0.0152, 0.08]],
@@ -134,16 +138,16 @@ const MAKE = {
   stick: ({ paper, filter }) => [[box(0.0125, 0.082, 0.0085), paper, 0, -0.01], [box(0.0105, 0.021, 0.0072), filter, 0, 0.0405], [cyl(0.0026, 0.0026, 0.001, 8).rotateX(Math.PI / 2), 0xe8eef5, 0, -0.004, 0.0044]],
 };
 // How finely each is worn down as it goes: sips, drags and bites all look different, and each look is made once.
-const STEPS = { smore: 6, mushroom: 6, iced: 6, mug: 6, bar: 8, round: 6, handful: 6, ring: 8, slice: 8, sandwich: 8, banana: 6, pot: 6, cig: 14, rolled: 14 };
+const STEPS = { smore: 6, cob: 5, mushroom: 6, iced: 6, mug: 6, bar: 8, round: 6, handful: 6, ring: 8, slice: 8, sandwich: 8, banana: 6, pot: 6, cig: 14, rolled: 14 };
 const looks = new Map(), PAINT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 function look(shape, K, id, left) {
-  const n = STEPS[shape] ?? 0, step = n ? Math.ceil(clamp(left) * n - 1e-6) : 0, key = `${shape}|${id}|${step}`;
+  const n = STEPS[shape] ?? 0, step = n ? Math.ceil(clamp(left) * n - 1e-6) : 0, key = `${shape}|${id}|${step}${id === 'mine' ? K.color + K.inside?.join() : ''}`;
   let g = looks.get(key);
   if (!g) looks.set(key, g = merge(MAKE[shape](K, n ? step / n : 1)));
   return g;
 }
 // Where a smoke burns, along it from the lips, by what is left of it.
-const lit = (shape, left, long = 1) => { const s = STEPS[shape] ? Math.ceil(clamp(left) * STEPS[shape] - 1e-6) / STEPS[shape] : 1; return shape === 'cig' ? 0.029 + 0.054 * s : shape === 'rolled' ? 0.02 + 0.068 * long * s + 0.004 : 0.08; };
+const lit = (shape, left, long = 1) => { const s = STEPS[shape] ? Math.ceil(clamp(left) * STEPS[shape] - 1e-6) / STEPS[shape] : 1; return shape === 'cig' ? 0.029 + 0.054 * long * s : shape === 'rolled' ? 0.02 + 0.068 * long * s + 0.004 : 0.08; };
 // The thing alone, for a drink set down in a stem bag: swap(mesh, what, id, left) dresses it.
 export function propMesh() { const m = new THREE.Mesh(new THREE.BufferGeometry(), PAINT); m.castShadow = true; return m; }
 export function dressProp(m, what, id, left = 1) { const { K, shape } = kindOf(what, id); m.geometry = look(shape, K, id, left); return m; }
@@ -158,6 +162,7 @@ const EMBER = new THREE.CylinderGeometry(0.0036, 0.0043, 0.0045, 8).rotateX(Math
 const DULL = new THREE.Color(0xc2410c), HOT = new THREE.Color(0xffb45a), u$ = V(0, 0, 0), x$ = V(0, 0, 0), y$ = V(0, 0, 0), z$ = V(0, 0, 0), f$ = V(0, 0, 0), c$ = V(0, 0, 0), a$ = V(0, 0, 0), b$ = V(0, 0, 0), M$ = new THREE.Matrix4();
 const SWAP = 0.24;                                          // seconds from the hand to a pocket, and out again
 
+const ACROSS = new THREE.Vector3(1, 0, 0);
 export function makeHeld(parent) {
   const mesh = propMesh(), ember = new THREE.Mesh(EMBER, new THREE.MeshBasicMaterial({ color: 0xff5a1f }));
   mesh.matrixAutoUpdate = false; mesh.visible = false;
@@ -188,7 +193,7 @@ export function makeHeld(parent) {
       // Swallowing: the drink rocks a little with each one.
       const gulp = sip > 0 && cur.what !== 'smoke' ? 0.07 * Math.sin(Math.min(1, sip * 4) * sip * 8.4) : 0;
       const drink = !SMOKING[cur.shape], lips = b$.copy(mouth), rest = a$.copy(o.rest);
-      if (eyes) { lips.z += (S.lead ?? 0.075) * size; lips.y += (S.lead ? 0.012 : -0.035) * size; }
+      if (eyes) { lips.z += (S.lead ?? 0.075) * size; lips.y += (S.lead ? 0.012 : -0.035) * size; if (o.tip) lips.sub(o.eye).applyAxisAngle(ACROSS, -o.tip).add(o.eye); }      // tip: how far up you are looking; your lips go with your eyes
       if (o.pocket) rest.lerp(o.pocket, 1 - out$);
       out.back = lift * (cur.what === 'beer' || cur.what === 'coffee' ? (cur.shape === 'iced' ? -0.1 : 0.1 + 0.3 * (1 - left)) : cur.what === 'smoke' ? 0.03 : -0.03);
       if (drink) { const [a, b] = eyes ? S.pov : S.tip, t = (a + (b - a) * (1 - left)) * turn + gulp; u$.set(s * 0.1 * (1 - turn), Math.cos(t), -Math.sin(t)).normalize(); }
@@ -197,6 +202,7 @@ export function makeHeld(parent) {
         u$.set(eyes ? -s * 0.12 : s * 0.04, eyes ? 0.3 : cur.shape === 'pipe' ? 0 : 0.05, 1).normalize();
         u$.lerp(c$, 1 - turn).normalize();
       }
+      if (eyes && o.tip) u$.applyAxisAngle(ACROSS, -o.tip);
       // The arm and the hand settle on each other: the hand's fingers go on from the forearm, square to what it holds.
       out.at.copy(rest);
       for (let i = 0; i < 3; i++) {

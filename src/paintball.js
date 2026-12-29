@@ -215,6 +215,8 @@ export function paintGun(id) {
   if (B?.kind === 'semi-auto') return { id, name: B.name, kind: 'semi', look: 'shotgun', v: 55, gap: 0.34, scatter: 0.05, balls: 5, mag: 6, reload: 2.1, note: 'five balls at once, six times over' };
   if (B) { const pump = B.kind === 'pump'; return { id, name: B.name, kind: 'semi', look: 'shotgun', double: !pump, v: 55, gap: pump ? 0.75 : 0.2, scatter: 0.055, balls: 7, mag: pump ? 5 : 2, reload: pump ? 2 : 1.3, note: 'seven balls at once: get close' }; }
   if (!S) return null;
+  if (id === 'pumpmarker') return { id, name: S.name, kind: 'semi', look: 'marker', v: 74, gap: 0.62, scatter: 0.0025, mag: 12, reload: 1.3, note: 'a ball a pump, straight where you point it' };
+  if (id === 'target') return { id, name: S.name, kind: 'semi', look: 'pistol', v: 84, gap: 0.9, scatter: 0.001, mag: 1, reload: 0.9, note: 'one ball, then load again: make it count' };
   if (S.look === 'soaker') return { id, name: S.name, kind: 'auto', look: 'soaker', v: 30, gap: 0.1, scatter: 0.016, mag: 40, reload: 2.2, note: 'a tank of paint: hold it down, up close' };
   if (S.look === 'dart') return { id, name: S.name, kind: 'semi', look: 'dart', v: 46, gap: 0.12, scatter: 0.009, mag: 6, reload: 1.1, quiet: true, note: 'six painty darts, and hardly a sound' };
   if (S.look === 'snow') return { id, name: S.name, kind: 'semi', look: 'snow', v: 36, gap: 0.8, scatter: 0.004, mag: 3, reload: 1.8, splash: 1.7, note: 'three painty snowballs that go everywhere' };

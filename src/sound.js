@@ -827,7 +827,7 @@ export function createSound() {
     },
     // A place, or something that goes on, from recorded.js's PLACES: asked every frame it can be heard, k 0 to 1 how much of it there is. It fades
     // out by itself. True once it is there. rate: how fast it is played.
-    place(name, k, rate = 1) { return !!ctx && places.ask(name, k, { rate, soft: (places.draws(name) ? hushNow : 1) * (pausedNow && name !== 'room_shop' && name !== 'rain_roof' ? 0.3 : 1), ease: name === 'reel' ? 0.04 : 0.4 }); },
+    place(name, k, rate = 1) { return !!ctx && places.ask(name, k, { rate, soft: (places.draws(name) ? hushNow : 1) * (pausedNow ? 0.3 : 1), ease: name === 'reel' ? 0.04 : 0.4 }); },
     // An animal somewhere about (earshot.js): 'cow', 'sheep', 'hen', 'horse_breath', 'horse_whinny'. True if it was heard.
     beast(kind, pan = 0, dist = 10, rate = 1) { return !!ctx && !!made(kind, (0.4 + 0.6 * hushNow) * (pausedNow ? 0.3 : 1), { pan, dist, rate }); },
     // A train going by: started once as it comes near, and then its loudness asked for every frame, 0 to 1, for as long as it is about.
@@ -1080,9 +1080,9 @@ export function createSound() {
     },
     vario(climb) { const f = 520 + 90 * Math.min(4, climb); blip({ type: 'sine', freq: f, to: f * 1.06, len: 0.26, vol: 0.04, soft: 0.03, wet: 0.2 }); },   // a flight vario's note, soft, higher the faster the air lifts you
     firework() { blip({ type: 'sine', freq: 150, to: 45, len: 0.35, vol: 0.13, wet: 0.7 }); blip({ type: 'triangle', at: 0.05, freq: 1500 + Math.random() * 900, to: 700, len: 0.4, vol: 0.02, wet: 0.7 }); },   // far off and soft (kendamaMagic.js)
-    surge(back = false) {                                // the bike's super sprint (bikemagic.js): a rush of air climbing under a rising note; back: two small notes, it is there again
+    surge(back = false, much = 1) {                                // the bike's super sprint (bikemagic.js): a rush of air climbing under a rising note; back: two small notes, it is there again
       if (back) return [[0, 990], [0.09, 1320]].forEach(([at, freq]) => blip({ type: 'sine', at, freq, len: 0.16, vol: 0.045, wet: 0.3 }));
-      blip({ noise: true, freq: 380, to: 2600, len: 0.9, vol: 0.16 }); blip({ type: 'triangle', freq: 165, to: 660, len: 0.55, vol: 0.07, wet: 0.3 });
+      blip({ noise: true, freq: 380, to: 2600, len: 0.9 * much, vol: 0.16 * much }); if (much === 1) blip({ type: 'triangle', freq: 165, to: 660, len: 0.55, vol: 0.07, wet: 0.3 });
     },
     lineUp(n) { [0, 0.07].forEach((at, i) => blip({ type: 'triangle', at, freq: 392 * 2 ** ([0, 2, 4, 7, 9][n - 1] / 12) * (i ? 2 : 1), len: 0.3, vol: 0.06, wet: 0.4 })); },   // another color in the line, each a step higher (flowline.js)
     whistleUp() { [[0, 880, 1320, 0.22], [0.26, 1320, 1760, 0.34]].forEach(([at, freq, to, len]) => blip({ type: 'sine', at, freq, to, len, vol: 0.09, wet: 0.45 })); },   // two notes, up (paraglide.js)
@@ -1111,6 +1111,14 @@ export function createSound() {
     furl() { if (prop('furl', 0.18)) return void prop('snap', 0.08, { at: 0.42 }); blip({ noise: true, freq: 1500, len: 0.16, vol: 0.09 }); blip({ noise: true, at: 0.12, freq: 2400, len: 0.12, vol: 0.06 }); blip({ type: 'triangle', at: 0.3, freq: 620, to: 420, len: 0.05, vol: 0.1 }); },   // the hang glider folded: the cloth rolling up, and the strap
     unfurl() { blip({ noise: true, freq: 900, len: 0.14, vol: 0.12 }); blip({ type: 'sine', at: 0.2, freq: 130, to: 52, len: 0.2, vol: 0.34 }); blip({ noise: true, at: 0.2, freq: 1700, len: 0.09, vol: 0.2 }); blip({ noise: true, at: 0.28, freq: 500, len: 0.4, vol: 0.08 }); },   // and opened: it runs out, and the cloth fills with a thump
     whoosh() { if (prop('whoosh', 0.1)) return; blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
+    // Pocket things (pocketPlay.js): the footbag on a shoe, a boomerang clapped between two hands, cards.
+    sackHit(v = 0.5) { blip({ noise: true, freq: rnd(520, 640), len: 0.05, vol: 0.1 + 0.14 * v }); blip({ type: 'sine', freq: 150, to: 95, len: 0.05, vol: 0.1 + 0.12 * v }); },
+    skateCut(v = 0.5) { blip({ noise: true, hard: true, freq: 3400, len: 0.16, vol: 0.05 + 0.06 * v }); blip({ noise: true, freq: 1100, len: 0.12, vol: 0.03 + 0.04 * v }); },
+    clap() { blip({ noise: true, hard: true, freq: 1500, len: 0.04, vol: 0.16 }); blip({ type: 'triangle', at: 0.005, freq: 430, to: 300, len: 0.06, vol: 0.16 }); },
+    rustle() { blip({ noise: true, freq: 1300, len: 0.12, vol: 0.08 }); blip({ noise: true, at: 0.06, freq: 900, len: 0.14, vol: 0.06 }); },
+    boomBeat(v = 1) { blip({ noise: true, freq: 520 + 260 * v, len: 0.09, vol: 0.13 * v }); },
+    cardFlip() { blip({ noise: true, hard: true, freq: rnd(2600, 3200), len: 0.025, vol: 0.09 }); blip({ noise: true, at: 0.02, freq: 1500, len: 0.03, vol: 0.05 }); },
+    cardShuffle() { for (let i = 0; i < 14; i++) blip({ noise: true, hard: true, at: i * 0.028, freq: rnd(2300, 3300), len: 0.02, vol: 0.05 }); },
     skip(hard = 1, stony = false) { blip({ type: 'sine', freq: stony ? 330 : 190, to: stony ? 170 : 90, len: 0.06, vol: 0.2 * hard }); blip({ noise: true, freq: stony ? 1900 : 800, len: 0.05, vol: 0.1 * hard }); },   // a disc bouncing on the ground (hard: 0 to 1), or on rock or tarmac
     chains() { if (prop('chains', 0.11)) return; for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
     gong(at = 0) { if (prop('gong', 0.36, { at, wet: 0.2 })) return; blip({ type: 'sine', at, freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', at, freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate

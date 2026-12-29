@@ -216,6 +216,7 @@ export function live(me, dt, want) {
   S.talk += ((want.talk ? 1 : 0) - S.talk) * ease(dt, 6);
   if (want.talk && (S.beatT -= dt) < 0) { S.beatT = 0.7 + Math.random() * 1.1; S.side = Math.random() < 0.3 ? 0 : Math.random() < 0.5 ? 1 : 2; }   // neither, the left, both
   S.squat += ((want.squat ?? 0) - S.squat) * ease(dt, 4);
+  S.kick = want.kick ?? null;                                // a foot of theirs somewhere: { s: which (-1, 1), at: [across, up, ahead], w } (pocketPlay.js, the footbag)
   if (want.sit) S.sits = sitting(want, S.k);
   const down = typeof want.sit === 'number' ? want.sit : want.sit ? 1 : 0; S.sit = S.sit === null ? down : S.sit + (down - S.sit) * ease(dt, 3.4);   // whoever is first seen sitting was sitting already
   S.dance += ((want.beat != null ? 1 : 0) - S.dance) * ease(dt, 5);
@@ -317,6 +318,7 @@ function solve(me, dt, want) {
       if (i) a2.x += 0.1 * (1 - e); else { a2.x += (-0.12 - 0.35 * arc) * (1 - e * 0.6); a2.y += 0.78 * arc * k; a2.z -= 0.5 * arc * k; toe += 0.9 * arc; }
     }
     let kx = s * (0.12 + 0.35 * sq + 0.1 * free), ky = 0.05, kz = 1;
+    if (S.kick?.s === s) { const f = S.kick; a2.lerp(a4.set(f.at[0] * k, f.at[1] * k, f.at[2] * k), f.w); kx += s * 0.9 * f.w; ky += 0.4 * f.w; out += s * 0.7 * f.w; }
     if (sit) { const f = SIT.foot[i], q = SIT.knee; const hang = SIT === SITS.edge ? 0.05 * Math.sin(t * 0.8 + i * 2.6 + S.seed) : 0; a2.lerp(a4.set(s * f[0] * k, f[1] * k, (f[2] + hang) * k), sit); kx += (s * q[0] - kx) * sit; ky += (q[1] - ky) * sit; kz += (q[2] - kz) * sit; toe += (SIT.toe - toe) * sit; out += (s * SIT.out - out) * sit; }
     bend(a1, a2, THIGH * k, SHIN * k, kx, ky, kz); knee.copy(mid);
     segment(b + THIGH_B, a1, mid); segment(b + SHIN_B, mid, a2);

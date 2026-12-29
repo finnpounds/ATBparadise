@@ -1,6 +1,7 @@
 // The day book, drawn (daybook.js has the rules): each day's page as one picture, 1600 x 1000, the map of where you rode on the
 // left with the line on it, the day's name, words, numbers and photos on the right. The same picture is what the screen shows and
 // what is saved or shared, so there is only one to get right. Opened by itself in the morning, and from the pause menu.
+import { legend } from './pad.js';
 import { nameOf, words, deeds, medals, read } from './daybook.js';
 import * as US from './units.js';
 
@@ -148,34 +149,29 @@ async function draw(page, { here, mapName, partName, creditOf, picture }) {
 export function createDayPage({ pages, here, mapName, partName, creditOf, picture, toast }) {
   const css = document.createElement('style');
   css.textContent = `
-    #daypage { position: fixed; inset: 0; z-index: 7; background: rgba(24,22,18,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; box-sizing: border-box; }
+    #daypage { position: fixed; inset: 0; z-index: 7; background: rgba(31, 20, 13, .95); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 14px calc(var(--foot, 54px) + 14px); box-sizing: border-box; }
     #daypage[hidden] { display: none; }
     #daypage .sheet { flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; }
-    #daypage canvas { max-width: min(96vw, 1400px); max-height: calc(100vh - 82px); max-height: calc(100dvh - 82px); border-radius: 4px; box-shadow: 0 10px 50px rgba(0,0,0,.6); }
-    #daypage p { color: #fff; font: 600 17px system-ui, sans-serif; }
-    #daypage .bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; color: #fff; font: 600 14px system-ui, sans-serif; }
-    #daypage button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: #3f3c36; color: #fff; cursor: pointer; }
-    #daypage button:disabled { opacity: .35; cursor: default; }
-    #daypage button b { color: #facc15; font-weight: 700; }
+    #daypage canvas { max-width: min(96vw, 1400px); max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px); box-shadow: 0 10px 50px rgba(0,0,0,.6); }
+    #daypage p { max-width: 22em; padding: 34px 40px; background: var(--paper); color: var(--ink); font: 600 21px/1.4 var(--print); text-align: center; transform: rotate(-.6deg); }
+    #daypage p b { display: block; margin-bottom: 8px; font: 900 italic 40px/1 var(--decal); text-transform: uppercase; }
     body:has(#daypage:not([hidden])) #touch { visibility: hidden; }`;
   document.head.append(css);
   const el = document.createElement('div');
   el.id = 'daypage'; el.hidden = true;
-  el.innerHTML = '<div class="sheet"></div><div class="bar"><button data-a="back"></button><span></span><button data-a="on"></button><button data-a="save"></button><button data-a="close"></button></div>';
+  el.innerHTML = '<div class="sheet"></div><div class="legend"></div>';
   document.body.append(el);
-  const sheet = el.querySelector('.sheet'), count = el.querySelector('span'), btn = a => el.querySelector(`[data-a="${a}"]`);
+  const sheet = el.querySelector('.sheet'), bar = el.querySelector('.legend');
   let list = [], at = 0, canvas = null, turn = 0, padOn = false, closed = 0;
   const label = () => {
-    const k = padOn ? ['◀', '▶', '□', '◯'] : ['←', '→', 'S', 'Esc'];
-    btn('back').innerHTML = `<b>${k[0]}</b> Day before`; btn('on').innerHTML = `Day after <b>${k[1]}</b>`;
-    btn('save').innerHTML = `<b>${k[2]}</b> Save as a picture`; btn('close').innerHTML = `<b>${k[3]}</b> Close`;
-    btn('back').disabled = at <= 0; btn('on').disabled = at >= list.length - 1; btn('save').disabled = !list.length;
-    count.textContent = list.length ? `${list[at].soFar ? 'Today so far' : `Day ${list[at].k}`} · page ${at + 1} of ${list.length}` : '';
+    const k = padOn ? ['◀', '▶', '□', '◯'] : ['←', '→', 'S', 'Esc'], some = list.length > 1;
+    bar.innerHTML = legend([some && { k: k[0], what: 'Day before', act: 'back', main: true, off: at <= 0 }, some && { k: k[1], what: 'Day after', act: 'on', main: true, off: at >= list.length - 1 }, list.length && { k: k[2], what: 'Save as a picture', act: 'save' },
+      { what: list.length ? `${list[at].soFar ? 'Today so far' : `Day ${list[at].k}`}${some ? ` · page ${at + 1} of ${list.length}` : ''}` : '' }, '|', { k: k[3], what: 'Close', act: 'close', go: true }]);
   };
   async function show() {
     const mine = ++turn;                  // a page still being drawn when the next is asked for is dropped
     canvas = null; label();
-    if (!list.length) { sheet.innerHTML = '<p>No pages yet. Each day you ride gets one when you go to sleep.</p>'; return; }
+    if (!list.length) { sheet.innerHTML = '<p><b>Day book</b>Every day you ride gets a page here when you go to sleep.</p>'; return; }
     try {
       const c = await draw(list[at], { here, mapName, partName, creditOf, picture });
       if (mine !== turn) return;
@@ -225,7 +221,7 @@ export function createDayPage({ pages, here, mapName, partName, creditOf, pictur
     keepChart: () => keepChart(here.id, here.map).catch(() => {}),
   };
   el.addEventListener('click', e => {
-    const a = e.target.closest('[data-a]')?.dataset.a;
+    const a = e.target.closest('[data-do]')?.dataset.do;
     if (a === 'back') go(-1); if (a === 'on') go(1); if (a === 'save') savePicture(); if (a === 'close') api.close();
   });
   return api;

@@ -15,6 +15,7 @@ import { pin, BONE } from '../second/statues.js';
 import { nameTag } from '../study/things.js';
 import { lantern } from '../second/ch7kit.js';
 import * as T from './things.js';
+import { through } from '../year/when.js';
 
 const { THREE } = T, PI = Math.PI;
 const BRISK = 0.7, upFor = words => 1.35 + words.length * 0.05;   // seconds a line stays up
@@ -90,7 +91,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     // Which month this is, large for a moment: how far a hole goes is never left to be guessed.
     wet(on) { wet = on; if (on) drops ??= drip(); },
     month(words = SIDE[Q.at].name, top = '19vh') {
-      if (!words) return; said?.remove(); const o = said = document.createElement('div'); o.textContent = words; o.style.cssText = `position:absolute;left:0;right:0;top:${top};text-align:center;font-size:clamp(26px,6vh,64px);font-weight:700;text-shadow:0 2px 18px #000a;opacity:0;pointer-events:none`; S.root.append(o);
+      if (!words) return; said?.remove(); const o = said = document.createElement('div'); o.textContent = words; through(o, words, SIDE[Q.at].hour ?? Q.hour, D.state.year); o.style.cssText = `position:absolute;left:0;right:0;top:${top};text-align:center;font-size:clamp(26px,6vh,64px);font-weight:700;text-shadow:0 2px 18px #000a;opacity:0;pointer-events:none`; S.root.append(o);
       S.par((function* () { for (let t = 0; t < 2;) { t += yield; o.style.opacity = Math.min(1, t * 6) * clamp((2 - t) / 0.6); } o.remove(); })()); S.later(() => o.remove());
     },
     // A ride that ends in one: along the way and into H, where the way shown stops too. Ridden round, and it is ridden once more from a little way back; that time

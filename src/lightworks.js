@@ -19,6 +19,7 @@
 // No rendering: lightworksMesh.js draws them, and says what there is to do there.
 import { MAP_ID } from './maps.js';
 import { LIGHTS } from './lightspots.js';
+import { layRoofs, roomFor, topAt, roofTop, banksOf, isUnder } from './lightroofs.js';
 
 const box = (w, d) => [[-w, d], [w, d], [w, -d], [-w, -d]], round = (r, n = 16) => Array.from({ length: n }, (_, i) => { const a = (i + 0.5) / n * Math.PI * 2; return [Math.sin(a) * r, Math.cos(a) * r]; });
 // later: added to an island after its first ones. loop: the inside of the walls, clockwise from above; T how thick they are; H how high inside. front, back: the opening on that side: half its width, how high its head is, how high its sill (you
@@ -37,6 +38,8 @@ export const KINDS = {
 };
 export const LAMPS = { W: -0.32, half: 1.25, deck: 2.6 };      // m, of that one: how high its water is, half its boardwalk, and how far out the round of it in the middle goes
 export const CHEEK = 0.9;                      // m: how much wider than its door the cut in a hill is
+export const wingOf = K => K.front.gap + CHEEK, frontOf = o => Math.sqrt(o.D ** 2 - wingOf(KINDS[o.k]) ** 2);      // half that cut, and where the stone front round the door stands, out from the middle
+export const STEPPED = { in: 1.02, down: 0.71 };      // m: how far a nest draws in and comes down outside, from its door to its window
 // How high the turf is over a hill's floor, r out from its middle; g: how high the ground is where it runs out.
 export const turfAt = (K, r, g) => { const t = Math.min(1, r / K.hill.r), s = (t * t * (3 - 2 * t)) ** 1.6; return K.hill.top + (g - K.hill.top) * s; };
 export const roofAt = (K, r) => { const R = K.loop.round[0], q = Math.hypot(...R); return K.dome + (K.H - K.dome) * Math.sqrt(Math.max(0, 1 - (r / q) ** 2)); };
@@ -80,7 +83,7 @@ export const WORKS = [];                       // { k, n, id, x, z, a, plan, hol
 const SEATS = { room: o => [0, -(Math.max(...planOf(o).map(p => p[1])) - 0.3), 0], well: () => [0, -2.25, 0], ring: () => [0, 0, 0], court: () => [0, 0.8, Math.PI], lookout: () => [0, 0.9, 0], shore: () => [0, 0.7, 0], nest: () => [0, -1.5, 0], sieve: () => [0, -3.2, 0], lamps: () => [2.05, 0, Math.PI / 2] };
 export const VIEWS = { court: [3.7, 1.5], lookout: [-1, 1.45], shore: [-1.5, 1.4], nest: [-3.9, 1.5] };
 // Which one you are in, if any: under its roof or inside its walls, a doorway's depth and all (a ride is a trail, and no room). more: how far beyond the inside of its walls still counts.
-export const roomAt = (x, z, y = null, more = null) => WORKS.find(o => o.k !== 'ride' && Math.abs(o.x - x) < 10 && Math.abs(o.z - z) < 10 && insideOf(o, ...o.F.in(x, z), more ?? KINDS[o.k].T) && (y === null || Math.abs(y - o.y) < 3)) ?? null;
+export const roomAt = (x, z, y = null, more = null) => WORKS.find(o => o.k !== 'ride' && Math.abs(o.x - x) < 10 && Math.abs(o.z - z) < 10 && insideOf(o, ...o.F.in(x, z), more ?? KINDS[o.k].T) && (y === null || Math.abs(y - o.y) < 3 && isUnder(o, x, z, y))) ?? null;
 // Where a bike waits for whoever is in there: out by the door nearest to (x, z), beside its path and pointing away down it. { x, z, heading }. (Finn, 2026-12-28: "you're maybe trapped inside the room on the bike".)
 export function doorstep(world, o, x, z) {
   const s = KINDS[o.k].through && o.F.in(x, z)[1] < 0 ? -1 : KINDS[o.k].through ? 1 : KINDS[o.k].in, far = Math.max(o.D, KINDS[o.k].hill?.r ?? 0), clear = q => !world.bikeBlocked(...q, 0, world.height(...q)) && world.surfaceAt(...q) !== 'water';
@@ -128,7 +131,7 @@ export function layLights(world, list = LIGHTS[MAP_ID] ?? []) {
     if (S.bad) { console.warn(`${o.id}: ${S.bad}`); continue; }
     floors.push(planOf(o).length > 4 ? { k: 'light', x: o.x, z: o.z, s, c, r: W - 0.02, y: o.y, fall: 0, stone: true } : { k: 'light', x: o.x, z: o.z, s, c, hw: W, hd: D, y: o.y, fall: 0, stone: true });
     for (const r of o.ramps) { const [x, z] = F.out(0, r.s * (D + r.L / 2)); floors.push({ k: 'light', x, z, s: s * r.s, c: c * r.s, hw: rampHalf(K), hd: r.L / 2, y: r.y - r.fall * r.L / 2, fall: r.fall, stone: true }); }
-    lanes.push([o.x, o.z, o.x, o.z, K.hill ? K.hill.r + 0.6 : Math.hypot(W, planOf(o).length > 4 ? 0 : D) + 0.8]);
+    lanes.push(...roomFor(o)); lanes.push([o.x, o.z, o.x, o.z, K.hill ? K.hill.r + 0.6 : Math.hypot(W, planOf(o).length > 4 ? 0 : D) + 0.8]);
     if (K.hill) for (const s of K.through ? [1, -1] : [1]) lanes.push([o.x, o.z, ...F.out(0, s * (K.hill.r + 4)), 2.4]);
     if (VIEWS[o.k]) for (const n of o.k === 'court' ? [4, 7] : [3, 7, 11]) lanes.push([...F.out(0, D), ...F.out(0, D + n), o.k === 'court' ? 3.5 : 1.5 + n * 0.3]);      // to be seen from, or out of
     paths.push(...(o.p ?? []).map(p => { const pts = []; for (let i = 0; i < p.length; i += 2) pts.push([p[i], p[i + 1]]); return { n: o.n, pts, parts: [{ k: 'path', a: 0, b: pts.length - 1 }] }; }));
@@ -136,20 +139,23 @@ export function layLights(world, list = LIGHTS[MAP_ID] ?? []) {
   }
   world.clearLanes(lanes); world.treadHikes(paths); PATHS.push(...paths); world.setFloors(floors);
   for (const o of WORKS) {
-    if (o.k === 'ride') { for (const [k, e] of [[0, -1], [1, 1]]) for (let i = 0; i + 2 < o.S.length; i += 2) { const A = o.S[i], B = o.S[i + 2], a = beside(A, e * (A.w[k] + VAULT.T / 2)), b = beside(B, e * (B.w[k] + VAULT.T / 2)), l = Math.hypot(b[0] - a[0], b[1] - a[1]); world.addSolid((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / l, (b[1] - a[1]) / l, VAULT.T / 2, l / 2, Infinity, Math.max(A.y, B.y) + VAULT.H); { const c = beside(A, e * (A.w[k] + VAULT.T + 0.9)), d = beside(B, e * (B.w[k] + VAULT.T + 0.9)), m = Math.hypot(d[0] - c[0], d[1] - c[1]) || 1; world.addSolid((c[0] + d[0]) / 2, (c[1] + d[1]) / 2, (d[0] - c[0]) / m, (d[1] - c[1]) / m, 0.9, m / 2, Infinity, Math.max(A.y, B.y) + 2); } }      // (and the steep of the earth against it)
+    const over = (x, z) => (topAt(o, x, z) ?? Infinity) - 0.35, solid = (x, z, a, b, c, d, top) => world.addSolid(x, z, a, b, c, d, Infinity, top, undefined, over);      // what is under its earth lets by whoever is up on that
+    if (o.k === 'ride') { for (const [k, e] of [[0, -1], [1, 1]]) for (let i = 0; i + 2 < o.S.length; i += 2) { const A = o.S[i], B = o.S[i + 2], a = beside(A, e * (A.w[k] + VAULT.T / 2)), b = beside(B, e * (B.w[k] + VAULT.T / 2)), l = Math.hypot(b[0] - a[0], b[1] - a[1]); solid((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / l, (b[1] - a[1]) / l, VAULT.T / 2, l / 2, Math.max(A.y, B.y) + VAULT.H); { const c = beside(A, e * (A.w[k] + VAULT.T + 0.9)), d = beside(B, e * (B.w[k] + VAULT.T + 0.9)), m = Math.hypot(d[0] - c[0], d[1] - c[1]) || 1; solid((c[0] + d[0]) / 2, (c[1] + d[1]) / 2, (d[0] - c[0]) / m, (d[1] - c[1]) / m, 0.9, m / 2); } }      // (and the steep of the earth against it)
       continue; }
-    const K = KINDS[o.k], top = o.y + K.H + 0.4;
+    const rim = (x, z) => { const [u, v] = o.F.in(x, z); return o.y + Math.max(0.2, KINDS[o.k].top(v / Math.hypot(u, v) * (o.W - 0.4)) - 0.5); };      // (a court's wall is as high as it is just there)
+    const K = KINDS[o.k], top = o.k === 'well' ? Infinity : o.y + (K.bare ? K.H : roofTop(o, o.D)) - 0.35;
     if (K.hill) {                                          // the turf of its hill, but for the cut to each door, and the walls of that cut
-      const wing = K.front.gap + CHEEK, r0 = o.D, r1 = K.hill.r - 1.2, m = (r0 + r1) / 2, n = 18, half = Math.PI / n; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, u = Math.sin(a) * m, v = Math.cos(a) * m; if (Math.abs(u) - m * half < wing && (v > 0 || K.through)) continue; const [x, z] = o.F.out(u, v), t = o.a + a; world.addSolid(x, z, Math.sin(t), Math.cos(t), m * half + 0.15, (r1 - r0) / 2, Infinity, o.y + 2); }
-      for (const s of K.through ? [1, -1] : [1]) for (const e of [-1, 1]) { const far = Math.sqrt(r1 * r1 - wing * wing); world.addSolid(...o.F.out(e * (wing + 0.7), s * (r0 + far) / 2), Math.sin(o.a), Math.cos(o.a), 0.7, (far - r0) / 2, Infinity, o.y + 2); }
+      const wing = K.front.gap + CHEEK, r0 = o.D, r1 = K.hill.r - 1.2, m = (r0 + r1) / 2, n = 18, half = Math.PI / n; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, u = Math.sin(a) * m, v = Math.cos(a) * m; if (Math.abs(u) - m * half < wing && (v > 0 || K.through)) continue; const [x, z] = o.F.out(u, v), t = o.a + a; solid(x, z, Math.sin(t), Math.cos(t), m * half + 0.15, (r1 - r0) / 2); }
+      for (const s of K.through ? [1, -1] : [1]) for (const e of [-1, 1]) { const far = Math.sqrt(r1 * r1 - wing * wing); solid(...o.F.out(e * (wing + 0.7), s * (r0 + far) / 2), Math.sin(o.a), Math.cos(o.a), 0.7, (far - r0) / 2); }
     }
     if (o.k === 'lamps') { const { half, deck } = LAMPS, wide = 0.25, add = (u, v, a, hw, hd) => world.addSolid(...o.F.out(u, v), Math.sin(o.a + a), Math.cos(o.a + a), hw, hd, Infinity, o.y + 1.2), q = Math.sqrt(deck * deck - half * half), R = planOf(o)[0].reduce((a, b) => Math.hypot(a, b));      // nobody rides off its boards
       for (const s of [1, -1]) for (const e of [-1, 1]) add(e * (half + wide), s * (q + R) / 2, 0, wide, (R - q) / 2); for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * Math.PI * 2; if (Math.abs(Math.sin(a) * deck) > half + 0.1) add(Math.sin(a) * (deck + wide), Math.cos(a) * (deck + wide), a, 0.4, wide); } }
-    if (o.k === 'lookout' || o.k === 'nest') for (const e of [-1, 1]) world.addSolid(...o.F.out(e * (o.W + BANKED / 4), -0.3), Math.sin(o.a), Math.cos(o.a), BANKED / 4, o.D - 0.3, Infinity, o.y + 1.2);      // the earth banked against its sides
-    for (const w of wallsOf(o)) if (!w.door || w.door.sill) { const m = [0, 1].map(i => (w.a[i] + w.b[i] + w.A[i] + w.B[i]) / 4), l = Math.max(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), Math.hypot(w.B[0] - w.A[0], w.B[1] - w.A[1])), p = o.F.out(...w.a), q = o.F.out(...w.b), n = Math.hypot(q[0] - p[0], q[1] - p[1]); if (n > 0.02) world.addSolid(...o.F.out(...m), (q[0] - p[0]) / n, (q[1] - p[1]) / n, K.T / 2 + (o.k === 'ring' ? 0.5 : K.cove ? 0.35 : 0), l / 2, Infinity, top); }
+    for (const b of banksOf(o)) { const s = Math.sin(b.a), c = Math.cos(b.a), E = Math.abs(s) > 0.5 && planOf(o).length < 5 ? o.W : o.D - 0.2, n = E + b.L * 0.25; solid(...o.F.out(s * n, c * n), Math.sin(o.a + b.a), Math.cos(o.a + b.a), b.w, b.L * 0.25); }      // the earth banked against it
+    for (const w of wallsOf(o)) if (!w.door || w.door.sill) { const m = [0, 1].map(i => (w.a[i] + w.b[i] + w.A[i] + w.B[i]) / 4), l = Math.max(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), Math.hypot(w.B[0] - w.A[0], w.B[1] - w.A[1])), p = o.F.out(...w.a), q = o.F.out(...w.b), n = Math.hypot(q[0] - p[0], q[1] - p[1]); if (n > 0.02) world.addSolid(...o.F.out(...m.map(c => K.cove ? c * (1 - 0.18 / (o.W - K.T / 2)) : c)), (q[0] - p[0]) / n, (q[1] - p[1]) / n, K.T / 2 + (o.k === 'ring' ? 0.5 : K.cove ? 0.17 : 0), l / 2, Infinity, K.hill ? Infinity : K.top ? Infinity : top, undefined, K.top ? rim : o.k !== 'well' && over); }
     if (o.k === 'nest') for (const [w, v0, v1] of [[2.32, -1.7, 0.4], [1.94, 0.4, 2.4], [1.58, 2.4, 4.3]]) for (const e of [-1, 1]) world.addSolid(...o.F.out(e * (w + 2.75) / 2, (v0 + v1) / 2), Math.sin(o.a), Math.cos(o.a), (2.75 - w) / 2, (v1 - v0) / 2, Infinity, top);      // its steps
-    if (VIEWS[o.k]) world.addSolid(...o.F.out(o.seat[0], o.seat[1]), Math.sin(o.a), Math.cos(o.a), 0.9, 0.2, 0.45);      // its bench
+    if (VIEWS[o.k]) world.addSolid(...o.F.out(o.seat[0], o.seat[1]), Math.sin(o.a), Math.cos(o.a), 0.9, 0.2, 0.45, o.y + 1.4);      // its bench
   }
+  layRoofs(world);
   world.feetAt(was);
   return WORKS;
 }
