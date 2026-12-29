@@ -60,7 +60,7 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
 - On you or on the bike (Finn, 2026-12-21: "an option for just like on the person versus the bike. Like I should be able to look at my,
   camera and fishing rods and stuff like that"): the parts screen's Carried tab (after Kit; `carriedRows` in workshop.js) lists all that
   `packed()` carries, On you (pockets, backpack) and On the bike (each rack and bag, with its room), and lists under each thing what it holds (a plain list, Finn, 2026-12-21: "just go for like list format ... keep some emojis, keep some stats for the disks"; only two headings, each row saying which bag or pocket):
-  (In Story mode only what you were given or bought there: `src/yours.js`, docs/story-mode.md.)
+  (In Story mode only what you were given or bought there: `src/yours.js`, "What Story mode has you carrying", below.)
   every rod and every lure or fly with its count, every disc with its flight numbers, slingshots and BB guns, cameras, binoculars, the
   kendama, trail tools, found parts. A thing's button (or Cross) swaps it between you and the bike (`otherSide` in packing.js: onto you a
   pocket if it is small and there is room, else the backpack; onto the bike the bag with room, little bags first); picking a rod, lure,
@@ -84,3 +84,10 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   `settings.stockWas`; off puts it back.
 - Hobby gear in the fresh drops (2026-12-28, from the drawn review of the hobby gear; Finn: "Continue just like cooking"): one box in four (one in three since film and ammo were added the same day, in boxes that had nothing: `LATE`) has something small tucked in beside what it always held (`src/tucked.js`): two of a lure,
   a bag of another island's coffee, a beer, a matchbook from another island, a cigar, or a disc in glow plastic. It is named at the end of the drop's card. Its own dice, so what each drop holds is as it was. How often, and the mix, are guesses.
+
+## What Story mode has you carrying
+
+- Finn, 2026-12-28, 8:47 pm: "I go to the carried menu, and I see a bunch of stuff that I don't have yet in the game. The kendama, the backpack, all sorts of stuff. The fork and stick and band, the fun saver. Why is that in there if it gets given to you by the NPCs who start the missions over time?" Every new save holds Explore's starter of each thing (an Aviar, the forked stick, a FunSaver, a Hi8, a Tasco pair, a Zebco, a kendama). The tool roll left them out; the parts screen's Carried page, the weight on the bike and the backpack on your back did not know to. Now all ask `yours(state, what)` and `hasKendama(state)`: a starter counts for nothing until the thing's own tree has been opened, and everything else counts from when it was pushed on the save, so a game under way loses nothing it was given. The save is not touched. Explore and the told stories are as they were.
+- Shut with it, since a starter worked there: fishing from a boat, the slingshot range and the stands in the woods, "Shoot cans" and "Film some kendama" with a rider, and a rider's disc golf, biathlon or kendama game (`canPlay`). Photo mode (P on foot) is not a thing you carry and stays.
+- A bought camera, pair of binoculars or kendama is now on the wheel and R1's round in Story mode; before, there was no way to hold one there. The one tune-up kit you start with stays: Claude's pick, it is the job's. None of this is judged by Finn.
+- Finn, 2026-12-28, 8:59 pm: "If you have a parcel for a shed, it should appear in missions, and you should be able to deliver it." The sheds' notice boards give parcels in Story mode as in Explore, and handing one over at the shed always worked, but Story mode's `missions()` is a list of its own and left them out, so nothing said where one went. Now `parcelMissions` in main.js is in both, after the Story group, and at the shed the prompt is "hand the parcel to ...".
