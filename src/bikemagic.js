@@ -21,10 +21,11 @@ export function legsOf(can, v = 0) {
   for (const id in LEGS) if ((id !== 'start' || v < OFF_THE_LINE) && can(id)) for (const k in LEGS[id]) (legs ??= {})[k] = (legs[k] ?? 1) * LEGS[id][k];
   return legs;
 }
+const EARLY = 0.35, FALLING = 2.5;                        // s, m/s: coming down off a jump this fast (a hop off flat ground hardly does), a press this near the ground is for the next jump or log, not a second hop. It goes as the wheels touch (a guess)
 const SOON = 0.15, G = 9.8;                               // s from touching down when a press is the next hop, kept for the landing (riding.js KEEP), and not a second one
 
 export function createBikeMagic(bike, world) {
-  const M = { can: {}, used: false, skimming: false, wet: false, hopped: 0, sprint: 0, rest: 0, fire: false, kind: DASH, began: false, ready: false, topOut: 0, legs: 0 };   // used: this flight has a second hop in it; wet: on water now
+  const M = { can: {}, used: false, skimming: false, wet: false, hopped: 0, sprint: 0, rest: 0, fire: false, kind: DASH, began: false, ready: false, topOut: 0, legs: 0, early: 0 };   // used: this flight has a second hop in it; wet: on water now
   // The height of the water at (x, z), or null off it. A tide, a frozen lake and the like say 'ice' or 'wetsand' themselves.
   const water = (x, z) => { const w = world.surfaceAt(x, z) === 'water' && world.WATERS?.[world.waterAt(x, z)]; return w ? w.y : null; };
   M.water = water;
@@ -52,10 +53,12 @@ export function createBikeMagic(bike, world) {
     }
     M.skimming = !!can.skim && !bike.walking && !bike.carry && v > (was ? SKIM - 1 : SKIM);
     const up = bike.y - M.world.height(bike.x, bike.z);
-    if (bike.grounded) { M.used = false; return; }
+    M.early = Math.max(0, M.early - dt);
+    if (bike.grounded) { M.used = false; if (M.early) { input.hop = 1; M.early = 0; } return; }
     if (bike.grind || bike.stall || bike.looped || bike.crashed) return;
     if (input.hop && !M.used && up > 0.12 && up + bike.vy * SOON > 0.1) {
       const lean = input.lean || 0, way = !can.flip || bike.flipDir || bike.fakie || bike.pose || input.stand || Math.abs(input.steer || 0) > 0.8 ? 0 : lean > 0.5 ? 1 : (bike.airArmed || bike.fwdFresh) && (lean < -0.5 || input.over) ? -1 : 0;      // forward only if the stick has been let off forward since the lip, as ever: a rider pedaling over it wants the hop
+      if (!way && can.hop2 && bike.vy < -FALLING && !airFor(bike, EARLY, M.world)) { M.early = EARLY + 0.05; input.hop = 0; return; }
       const was = bike.vy; let go = false;
       if (can.hop2) bike.vy = Math.max(bike.vy, 0) + HOP2;
       if (way) { const need = flipTime(true); while (!(go = airFor(bike, need, M.world)) && bike.vy < Math.max(was, 0) + FLIP_LIFT) bike.vy += 0.1; if (!go && !can.hop2) bike.vy = was; }
@@ -67,6 +70,6 @@ export function createBikeMagic(bike, world) {
   // corners (the manual's skill): what a pump gives (bike.pumping, m/s²) or a berm railed brings the sprint back up to four times as fast.
   M.after = (dt = 0) => { if (M.rest && M.can.corners && bike.grounded) M.rest = Math.max(dt * 0.5, M.rest - dt * Math.min(3, Math.max(0, bike.pumping || 0) + (bike.rail > 0.4 && Math.hypot(bike.vx, bike.vz) > 4 ? 2 : 0)));
     if (M.sprint) bike.reserve = Math.max(bike.reserve, M.legs); M.wet = M.skimming && bike.grounded && water(bike.x, bike.z) != null; if (M.wet) bike.surface = 'water'; };
-  M.off = () => { M.can = {}; M.skimming = M.wet = false; M.hopped = M.sprint = 0; };
+  M.off = () => { M.can = {}; M.skimming = M.wet = false; M.hopped = M.sprint = M.early = 0; };
   return M;
 }
