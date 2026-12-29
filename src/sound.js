@@ -1080,9 +1080,9 @@ export function createSound() {
     },
     vario(climb) { const f = 520 + 90 * Math.min(4, climb); blip({ type: 'sine', freq: f, to: f * 1.06, len: 0.26, vol: 0.04, soft: 0.03, wet: 0.2 }); },   // a flight vario's note, soft, higher the faster the air lifts you
     firework() { blip({ type: 'sine', freq: 150, to: 45, len: 0.35, vol: 0.13, wet: 0.7 }); blip({ type: 'triangle', at: 0.05, freq: 1500 + Math.random() * 900, to: 700, len: 0.4, vol: 0.02, wet: 0.7 }); },   // far off and soft (kendamaMagic.js)
-    surge(back = false) {                                // the bike's super sprint (bikemagic.js): a rush of air climbing under a rising note; back: two small notes, it is there again
+    surge(back = false, much = 1) {                                // the bike's super sprint (bikemagic.js): a rush of air climbing under a rising note; back: two small notes, it is there again
       if (back) return [[0, 990], [0.09, 1320]].forEach(([at, freq]) => blip({ type: 'sine', at, freq, len: 0.16, vol: 0.045, wet: 0.3 }));
-      blip({ noise: true, freq: 380, to: 2600, len: 0.9, vol: 0.16 }); blip({ type: 'triangle', freq: 165, to: 660, len: 0.55, vol: 0.07, wet: 0.3 });
+      blip({ noise: true, freq: 380, to: 2600, len: 0.9 * much, vol: 0.16 * much }); if (much === 1) blip({ type: 'triangle', freq: 165, to: 660, len: 0.55, vol: 0.07, wet: 0.3 });
     },
     lineUp(n) { [0, 0.07].forEach((at, i) => blip({ type: 'triangle', at, freq: 392 * 2 ** ([0, 2, 4, 7, 9][n - 1] / 12) * (i ? 2 : 1), len: 0.3, vol: 0.06, wet: 0.4 })); },   // another color in the line, each a step higher (flowline.js)
     whistleUp() { [[0, 880, 1320, 0.22], [0.26, 1320, 1760, 0.34]].forEach(([at, freq, to, len]) => blip({ type: 'sine', at, freq, to, len, vol: 0.09, wet: 0.45 })); },   // two notes, up (paraglide.js)

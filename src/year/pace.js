@@ -14,9 +14,9 @@ import { firstBoards } from '../gearout.js';
 // Each step: the part of the story it begins with, the trees that come up with it, and the abilities that can open from there on.
 export const STEPS = [
   // October. What a good rider can do. (The disc's tree and the rod's come up once you have one: Mo's, Walt's.)
-  { part: 'dusk', trees: ['bike'], opens: ['bike.start', 'bike.man', 'bike.bar', 'bike.tail', 'bike.spin', 'bike.over', 'bike.climber', 'you.up', 'disc.arm1', 'disc.arm2', 'rod.lamp', 'horse.trick'] },
+  { part: 'dusk', trees: ['bike'], opens: ['bike.start', 'bike.man', 'bike.bar', 'bike.tail', 'bike.spin', 'bike.over', 'bike.sprint', 'bike.climber', 'you.up', 'disc.arm1', 'disc.arm2', 'rod.lamp', 'horse.trick'] },
   // New Year. A little more than anybody can.
-  { part: 'asked', trees: ['you', 'disc', 'rod', 'horse', 'ski', 'ken', 'sling'], opens: ['bike.sprint', 'bike.manual', 'bike.engine', 'you.bones', 'you.bounce', 'ski.snow', 'sling.row', 'sling.farther', 'ken.spike', 'ken.comet', 'ken.line'] },
+  { part: 'asked', trees: ['you', 'disc', 'rod', 'horse', 'ski', 'ken', 'sling'], opens: ['bike.manual', 'bike.engine', 'you.bones', 'you.bounce', 'ski.snow', 'sling.row', 'sling.farther', 'ken.spike', 'ken.comet', 'ken.line'] },
   // May, High Flange. Better ways to get around, and every tree is up.
   { part: 'may', trees: ['board', 'wing'], opens: ['bike.hop2', 'bike.skim', 'bike.tireless', 'board.hover', 'board.grind', 'disc.warp', 'disc.fore', 'horse.float', 'horse.cloud', 'sling.warp', 'sling.eight', 'wing.wind', 'you.run', 'rod.star', 'ken.bird', 'ken.moons'] },
   // September, The Big Ring. Everything.
@@ -35,7 +35,6 @@ export const FIRST_MOVES = [
   { id: 'bar', name: 'Barspin', say: 'Get 0.6 seconds of air', needs: ['start'], got: s => [best(s, 'air') >= 0.6 ? 1 : 0, 1], flick: 1, tell: 1, gives: 'The bars go right round in the air', how: (p, t) => `Hop, then ${p ? 'R1' : t ? 'the harder gear' : 'E'}` },
   { id: 'tail', name: 'Tailwhip', say: 'Land a barspin', needs: ['bar'], got: s => [s.trickList?.barspin || s.trickList?.doublebar ? 1 : 0, 1], flick: 1, tell: 1, gives: 'The bike goes right round under you', how: (p, t) => `Hop, then ${p ? 'L1' : t ? 'the easier gear' : 'Q'}. Off a jump there’s more time` },
   { id: 'spin', name: 'Spins', say: 'Get 0.8 seconds of air', needs: ['bar'], got: s => [best(s, 'air') >= 0.8 ? 1 : 0, 1], flick: 1, tell: 1, gives: 'You and the bike go round in the air: a 180, and more off something big', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held, and ${p || t ? 'push the stick right over to one side' : 'hold A or D'}` },
-  { id: 'over', name: 'Flips', say: 'Land a 180', needs: ['spin'], got: s => [['180', '360', '540'].some(id => s.trickList?.[id]) ? 1 : 0, 1], flick: 1, tell: 1, gives: 'Right over, backward or forward, off a big jump', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held, and ${p ? 'pull the stick right back' : t ? 'hold Lean' : 'hold Z'}` },
 ];
 const LESSON = { man: 'manual', spin: 'r180', over: 'backflip' };      // the lessons (skills.js) that are about one of them
 export function firstMoves(on = true) {                    // (off again: check.mjs)
@@ -44,7 +43,8 @@ export function firstMoves(on = true) {                    // (off again: check.
   if (!on && has) { B.skills.splice(-FIRST_MOVES.length); old.needs = ['wheelie']; old.name = 'Manual'; }
 }
 // Which of them you can't do now. A lesson in one has it (skills.js), and what was given, a game from before keeping its own, needs no tree up.
-export const shutMoves = state => Object.fromEntries(FIRST_MOVES.map(({ id }) => {
+const SHUT = [...FIRST_MOVES.map(q => q.id), 'over'];      // flips are on everybody's tree
+export const shutMoves = state => Object.fromEntries(SHUT.map(id => {
   const key = `bike.${id}`, open = state.things?.given?.includes(key) || unlocked(state, 'bike', id);
   return [id, !(open && notOff(state, key)) && !(LESSON[id] && state.skills?.on?.id === LESSON[id])];
 }));
@@ -52,7 +52,8 @@ export const shutMoves = state => Object.fromEntries(FIRST_MOVES.map(({ id }) =>
 // The furthest you have been, kept with the rider (state.things.step), so a scene watched again takes nothing away.
 export function reach(state, part) {
   const T = state.things ??= { said: [] }; firstMoves(); story.shutMoves = () => shutMoves(state);
-  if (!T.moves) { T.moves = 1; if (state.odo > 0) for (const q of FIRST_MOVES) { (T.given ??= []).push(`bike.${q.id}`); T.said.push(`bike.${q.id}`); } }      // a game under way keeps them
+  if (!T.moves) { T.moves = 1; if (state.odo > 0) for (const id of SHUT) { (T.given ??= []).push(`bike.${id}`); T.said.push(`bike.${id}`); } }      // a game under way keeps them
+  if (T.said.includes('bike.over') && !T.given?.includes('bike.over')) (T.given ??= []).push('bike.over');      // flips came with a 180 for a few hours
   if (!T.paced) {                                          // a game from before 2026-12-29 keeps every ability it had by then
     for (const t of openTrees(state)) for (const q of t.skills) if (q.gives && lit(state, t, q.id) && !T.given?.includes(`${t.id}.${q.id}`)) (T.given ??= []).push(`${t.id}.${q.id}`);
     T.paced = 1; T.told = stepOf(part);
