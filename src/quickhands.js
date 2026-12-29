@@ -31,6 +31,11 @@ export function crosshairOn(cam, dir, from, free, marks = []) {
   }
   return [cam[0] + dir[0] * far, cam[1] + dir[1] * far, cam[2] + dir[2] * far];
 }
+// Somebody moving under the crosshair ({ x, y, z, r, vx, vy, vz }, horsering.js) is shot at where they will be when it gets there: you hold it on them, and that is enough. Or null.
+export function leadOn(marks, cam, dir, eye, g) {
+  let best = null, near = 1; for (const o of marks ?? []) { if (o.vx === undefined) continue; const v = [o.x - cam[0], o.y - cam[1], o.z - cam[2]], d = v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2]; if (d < 2 || d > 60) continue; const off = Math.hypot(v[0] - dir[0] * d, v[1] - dir[1] * d, v[2] - dir[2] * d) / (o.r * 1.15 + 0.012 * d); if (off < near) { near = off; best = o; } }
+  if (!best) return null; const t = Math.hypot(best.x - eye[0], best.y - eye[1], best.z - eye[2]) / g.muzzle; return [best.x + best.vx * t, best.y + best.vy * t, best.z + best.vz * t];
+}
 // The way to shoot g from the eye so a full-power shot goes through that point: { yaw, pitch }. The drop is allowed for.
 export function shotAt(eye, to, g) {
   const dx = to[0] - eye[0], dz = to[2] - eye[2], far = Math.max(1, Math.hypot(dx, dz));

@@ -8,6 +8,7 @@
 // What lies where is a pure function of the map, the drop's number and its generation (from the distance ridden), so
 // anyone with the same numbers sees the same drops: a shared world only needs the generation and the keys taken.
 import { PARTS, colourway, why } from './catalogue.js';
+import { kept } from './resting.js';
 import { DROP_SPOTS, GRAILS } from './world.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { CLOTHES } from './apparel.js';
@@ -34,7 +35,7 @@ const from = (list, roll) => list[Math.floor(roll() * list.length)], any = BRAND
 // winter parts (those stay where they were hidden).
 const SLOTS = ['tyres', 'bars', 'cranks', 'saddle', 'hubs', 'rearMech', 'pedals', 'rims', 'stem', 'brakes', 'grips', 'shifters', 'cassette',
   'levers', 'cargo', 'headset', 'rotors', 'frontMech', 'chain', 'spokes', 'light', 'kickstand', 'headlamp', 'post', 'fenders', 'bottle', 'pump', 'fork'];
-const ok = q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom;
+const ok = q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom && kept(q);
 const POOL = Object.fromEntries(SLOTS.map(s => [s, (PARTS[s] ?? []).filter(ok)]).filter(([, l]) => l.length));
 // The kind of part goes by how many there are of it (Finn, 2026-12-28, of "fewer pumps and kickstands in the woods": "I like all your ideas"): picked evenly, four pumps turned up as often as eighty tyres.
 // By the square root of the count, so that chains and grips don't vanish among the tyres.

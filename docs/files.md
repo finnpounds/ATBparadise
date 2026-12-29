@@ -219,13 +219,17 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
 | `src/freefall.js` | The hang glider folded in the air, no rendering: falling (`stepFall`), folding and opening (`foldWing`, `openWing`, `stepOpen`), when it has to open by itself (`mustOpen`), whether there is room to fold it (`mayFold`). flying.js runs and draws it. |
 | `src/plane.js`, `src/planeland.js`, `src/planesky.js`, `src/planespots.js` | The planes' rules, no rendering: how one flies, takes off, lands and does its loops; what is under it; towns in the sky; where they wait (written by `tools/planespots.mjs`). |
-| `src/planes.js`, `src/planeMesh.js` | The planes in the game, flown in flying.js's frame, and how they look. |
-| `tools/planespots.mjs` | Finds a bank with clear water or a level field for a plane on every island and writes `src/planespots.js`. |
+| `src/planes.js`, `src/planeMesh.js`, `src/craftMesh.js` | The planes in the game, flown in flying.js's frame, and how they look. |
+| `tools/planecheck.mjs` | Flies every plane without the game, and the drone up a hill by itself; check.mjs runs it. |
+| `tools/planespots.mjs` | Finds a bank with clear water or a level field or a clearing for each plane on every island and writes `src/planespots.js`. |
 | `tools/eyelets_plan.mjs` | The plan of the seaplane archipelago as data, before it is built. |
 | `src/pilotpose.js`, `src/gliderMesh.js` | The hang glider's pilot. pilotpose.js, no rendering: the run off the ramp planned step by step on the ground there (`planRun`), swinging back to lie flat (`takeOff`), weight thrown about under the wing (`prone`), coming in (`stepFlare`), the wing let go (`letGo`), falling with it folded (`falling`, `leaping`, `caught`). gliderMesh.js draws the wing, folds it (`foldMesh`), and the pilot, in your own clothes. |
 | `src/helicat.js` | Very rarely the cat is already in the passenger seat of the helicopter you called. Looks only. |
 | `src/helicall.js`, `src/heliMesh.js` | The helicopter called on the phone. helicall.js, no rendering: whether it comes, where it lands near you, the flight in and away; check.mjs calls it 50 times on every map. heliMesh.js draws the helicopter, its pilot and the dust under it. |
 | `src/helifix.js` | The helicopter in a story game: grounded till enough of the island is seen (`NEED`, by island), then mended at its pad. No rendering; flying.js asks it and draws it broken, main.js has the mission. |
+| `src/skyjobs.js`, `src/skyjobsMesh.js`, `src/skyplay.js` | Bunty the pilot, the hat hunt, the helicopter's six jobs, the drop seeds button and the paraglider's three games. The rules (no rendering), the looks, and what runs it in the game. docs/earning.md. |
+| `src/skyspots.js` | Where all of that goes, a line a map. Written by `tools/skyspots.mjs`: change the tool, never the file. |
+| `tools/skyspots.mjs`, `tools/skybot.mjs`, `tools/skycheck.mjs` | Finds those places on the finished land; flies every job and game, chases the sheep; what check.mjs asks of it all. |
 | `src/paraglide.js` | The paraglider carried on foot: opens the wing, flies it on flight.js's rules (`PARA`, `tryPara`) and draws it. activities.js (`paraFrame`, `mode.para`) has you under it, the buttons, the view and the landing. |
 | `src/acro.js` | The paraglider's barrel rolls, loops and wingovers, no drawing (`stepAcro`, on top of flight.js's `stepGlide`): what is asked for, the dive for speed, going round, whether there is the height. |
 | `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
@@ -448,6 +452,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
 | `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
 | `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, has the frames drawn again (ownframes.js), and says what a grade does to price, wear and drops. |
+| `src/resting.js` | The frames nobody hands out any more, the twin of each, and `kept` and `instead` for whatever picks a frame. docs/world-frames.md. |
 | `src/worldframes.js` | The world's own frames: each one's numbers, shape, the line under its name and two lines of lore; and tires for them. docs/world-frames.md. |
 | `src/ownframes.js`, `src/frametales.js` | The frames that came from real bikes, drawn again as their made-up makers' own: each maker's style, each frame's color and differences; and what is said of each. docs/world-frames.md. |
 | `src/forks.js` | Forks to swap: the list, what fits, how a frame stands with another one in it. docs/world-frames.md. |
@@ -478,6 +483,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/mountarms.js`, `src/gunshapes.js` | Both arms round it on a body with joints out in the world (`armsRound`: skier, horse rider, skater), and the shapes of the slingshots, bows and guns as others see them (`gunShape`, paintball's too). |
 | `src/mountruns.js`, `src/mountgames.js` | The target runs ridden with something up. mountruns.js, no drawing: finding a course on any map (`courses`), medals (`result`), the finish (`over`), what each gives (`PRIZE`). mountgames.js: the flags, targets, count, clock, records, and the race through all five mounts. |
 | `src/mountmatch.js`, `src/mountpaint.js`, `src/mountbots.js` | Paintball from the saddle, the boat, skis or a wing: the rules and the riders, no drawing (`createMountMatch`); the balls, splats, score and mask; the other riders' bodies and mounts. |
+| `src/horsering.js`, `src/horsewits.js` | Horse paintball in the open: the match always going on, joining it by riding in, its rounds, words and pay; and how its riders think, no drawing. |
+| `src/horsegrounds.js`, `tools/horsegrounds.mjs` | Where it is on each island, written by the tool, never by hand. |
+| `src/gallops.js`, `src/galloping.js` | Horse speed courses: the courses, drawn by hand, and their rules; balloons, hedges and the clock. |
 | `src/towers.js` | The lookout towers you climb on foot: each kind's stairs, landings, top and rails as floors and stops, in its own metres (`KINDS`; `BUILT` for one that is a building). No rendering; world.js puts them on the ground (`layTowers`, `TOWERS`), sightMesh.js draws the same ones, check.mjs climbs them. |
 | `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`: a 150 ft throw in Explore, always in the stories), bending it in the air (`steer`), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
 | `src/thingtrees.js` | The small skill trees of the things you use, as data: what each skill asks, what it unlocks, whether it is lit. |

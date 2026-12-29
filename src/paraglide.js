@@ -27,7 +27,7 @@ function goOver(T, heading, bank, body, sail) {
 }
 
 // The canopy: an arched, tapering aerofoil in cells of colour, nose along +z, hung LINES over the origin (the shoulders).
-// cloth: the middle, a thin stripe, the body, the band inside the tip, the tip (planes.js has a parachute of it in colours of its own).
+// cloth: its colours from the middle out to the tip (planes.js has a parachute of it in colours of its own).
 export function wingMesh(cloth) {
   const N = 30, FOIL = [[0.36, 0], [0.3, 0.1], [0.12, 0.16], [-0.2, 0.12], [-0.64, 0], [-0.2, -0.015], [0.2, -0.03]];   // [along the chord, thickness], round from the nose
   const pos = [], col = [], c = new THREE.Color(), at = (t, [z, h]) => {
