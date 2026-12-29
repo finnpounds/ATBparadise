@@ -15,6 +15,8 @@ import { X as TX, Y as TY, TREE, WALK } from './dirtStreet.js';
 import { dirtGround } from './dirtMesh.js';
 import { POOL, TREE as RTREE, FLOOR } from './cliffStreet.js';
 import { cliffGround } from './cliffMesh.js';
+import { A as TA, at as tat, terrace, N as TN, U0 as TU, PITCH as TP, GATE as TG, JETTY as TJ, BELVEDERE } from './stairStreet.js';
+import { stairGround } from './stairMesh.js';
 import { velodromeGround } from './velodromeMesh.js';
 
 const PI = Math.PI, IRON = 0x2f3437, DARK = 0x4a3526, CREAM = 0xf1e6cf, FLOWERS = [0xd9604c, 0xe8b64a, 0xb36aa8, 0xf2efe6];
@@ -35,6 +37,22 @@ function cottonwood(g, root, [x, z], Y) {
 }
 
 export const EXTRA = {
+  tidewalk(T, g, { bulbs, pools, height, root }) {
+    root.add(stairGround(height)); for (const s of T.seats) bench(g, s, height(s[0], s[1])); const WOOD = 0x6b2f26, TILE = 0x3a4650, pt = (u, v, y) => { const [x, z] = tat(u, v); return [x, y, z]; }, across = TA + PI / 2;
+    // The gate at the top: two posts, two beams and a little roof.
+    { const y = terrace(0), q = group(g, ...pt(TG, 0, y), TA); for (const s of [-1, 1]) { tube(q, 0.17, 0.2, 4.4, WOOD, s * 5.2, 2.2, 0, 8); box(q, 0.7, 0.4, 0.7, 0x8b877d, s * 5.2, 0.1, 0); } box(q, 11.6, 0.3, 0.3, WOOD, 0, 3.75, 0); box(q, 12.4, 0.34, 0.4, WOOD, 0, 4.5, 0); for (const s of [-1, 1]) box(q, 13, 0.12, 0.95, TILE, 0, 4.95, s * 0.4, s * 0.42); box(q, 13.1, 0.22, 0.24, shade(TILE, 0.8), 0, 5.16, 0); }
+    // Paper lanterns on lines over the street, one line to a terrace; and one by one down the jetty.
+    const lantern = ([x, y, z], r = 0.3) => { bulbs.push(new THREE.IcosahedronGeometry(r * 0.9, 1).scale(1, 1.2, 1).translate(x, y, z)); for (const e of [-1, 1]) tube(g, r * 0.5, r * 0.5, 0.09, 0x2a2622, x, y + e * r * 1.06, z, 6); for (const e of [-0.45, 0.45]) tube(g, r * 0.88, r * 0.88, 0.05, 0xc9502f, x, y + e * r, z, 8); };
+    for (let i = 1; i <= TN; i++) { const u = TU + (i - 1) * TP + 5.6, y = terrace(i) + 5.1, e = i === TN ? 5.4 : 7, line = Array.from({ length: 9 }, (_, k) => { const v = -e + k * (e + 7) / 8, t = (k - 4) / 4; return pt(u, v, y - 0.8 * (1 - t * t)); }); for (let k = 1; k < 9; k++) rod(g, line[k - 1], line[k], 0.02, 0x23211e, 4); for (let k = 1; k < 8; k++) { const [x, q, z] = line[k]; lantern([x, q - 0.45, z]); } if (i === TN) tube(g, 0.08, 0.11, 5.3, WOOD, ...pt(u, -e, y - 2.6), 6); pools.push([...pt(u, 0, terrace(i) + 0.6), 3.4]); }
+    // The jetty: its posts, its lanterns, a rowing boat each side and a sailing one at the end.
+    for (let u = TJ[0] + 3; u < TJ[1] + 5; u += 4.6) for (const s of [-1, 1]) { const w = u > TJ[1] ? 4 : 1.8; tube(g, 0.13, 0.13, 6, WOOD, ...pt(u, s * w, TJ[2] - 2.2), 6); if ((Math.round((u - TJ[0] - 3) / 4.6) + (s > 0)) % 2) { tube(g, 0.05, 0.05, 1.5, WOOD, ...pt(u, s * w, TJ[2] + 1.4), 5); lantern(pt(u, s * w, TJ[2] + 2.35), 0.24); } }
+    [[82, -3.4, 0xf4efe4, 0.06], [91, 3.5, 0x3f5a78, -0.05], [97, -6.8, 0xb84a38, 0.1]].forEach(([u, v, c, t], i) => { const q = group(g, ...pt(u, v, 39.14), TA + t), k = i === 2 ? 1.35 : 1; put(q, new THREE.SphereGeometry(1, 8, 5, 0, PI * 2, PI / 2, PI / 2).scale(0.72 * k, 0.5 * k, 2.4 * k), c, 0, 0.34 * k, 0); put(q, new THREE.CylinderGeometry(1, 1, 0.02, 10).scale(0.62 * k, 1, 2.2 * k), 0x8a6a48, 0, 0.22 * k, 0); for (const w of [-0.9, 0.7]) box(q, 1.2 * k, 0.06, 0.26, 0xb08a5a, 0, 0.32 * k, w * k); if (i === 2) { tube(q, 0.05, 0.07, 5, 0x8a6a48, 0, 2.6, 0.6, 6); rod(q, [0, 1, 0.6], [0, 1.1, -2.2], 0.09, 0xe9e2d0, 6); } });
+    // Maples: trunks here, their crowns one mesh, green in summer and as red as they get in the fall.
+    const M = [[...BELVEDERE, terrace(TN), 1], [...tat(-3.2, -8.6), terrace(0), 1.15], [...tat(-2.4, 8.4), terrace(0), 0.9], [...tat(56, 6), 0, 1.1], [...tat(54.5, -6.4), 0, 0.95]].map(([x, z, y, k]) => [x, y || height(x, z), z, k]), crowns = [];
+    for (const [x, y, z, k] of M) { rod(g, [x, y - 0.3, z], [x + 0.25, y + 1.7 * k, z - 0.1], 0.2 * k, 0x4f3d33, 6); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + k * 3; rod(g, [x + 0.25, y + 1.6 * k, z - 0.1], [x + Math.cos(a) * 1.4 * k, y + (3 + 0.3 * (i % 2)) * k, z + Math.sin(a) * 1.4 * k], 0.09 * k, 0x4f3d33, 5); crowns.push(new THREE.IcosahedronGeometry(1.25 * k, 1).scale(1.15, 0.62, 1.15).translate(x + Math.cos(a) * 1.35 * k, y + (3.2 + 0.4 * (i % 2)) * k, z + Math.sin(a) * 1.35 * k)); } crowns.push(new THREE.IcosahedronGeometry(1.4 * k, 1).scale(1.1, 0.62, 1.1).translate(x, y + 4.1 * k, z)); }
+    const crown = new THREE.Mesh(merge(crowns), new THREE.MeshLambertMaterial({ color: 0x7fa050, flatShading: true })), RED = new THREE.Color(0xc23a26), GREEN = new THREE.Color(0x7fa050), NEW = new THREE.Color(0xc98a5a); crown.castShadow = crown.receiveShadow = true; root.add(crown);
+    return { year(L) { crown.visible = L.leaves > 0.12; crown.material.color.copy(GREEN).lerp(NEW, L.fresh).lerp(RED, L.turn); } };
+  },
   underhang(T, g, { bulbs, pools, height, root }) {
     root.add(cliffGround(height)); for (const s of T.seats) bench(g, s, height(s[0], s[1]));
     // The spring: a ring of stones with water in it, and two canoes pulled up by the river.

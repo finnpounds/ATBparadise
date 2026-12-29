@@ -19,6 +19,9 @@ export function cliffGround(height) {
   for (let i = 0; i <= N; i++) top.push(lip(ENDS[0] + (OPEN + 1.4 - ENDS[0]) * i / N));
   for (let i = 1; i <= N; i++) for (let j = 0; j < 8; j++) { const a = top[i - 1], b = top[i], c = j < 2 ? ROAD[(i * 7 + j) % 3] : BANDS[[0, 0, 3, 5, 1, 4, 1, 1][j]], k = 0.95 + 0.1 * hash(i, j + 40); tri(a[j], a[j + 1], b[j + 1], c, k); tri(a[j], b[j + 1], b[j], c, k); }
   for (let j = 1; j < 8; j++) tri(top[0][0], top[0][j], top[0][j + 1], BANDS[4]);
-  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; m.name = 'the Underhang'; return m;
+  const mesh = (p, c) => { const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); if (c) { geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.computeVertexNormals(); } return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: !!c, side: THREE.DoubleSide })); };
+  const m = mesh(pos, col); m.receiveShadow = true; m.name = 'the Underhang';
+  // What throws the brow's shadow: its underside alone, for a surface that throws one on itself comes out in stripes.
+  const under = []; for (let i = 1; i <= N; i++) for (const j of [5, 6]) { const a = top[i - 1], b = top[i]; under.push(...a[j], ...a[j + 1], ...b[j + 1], ...a[j], ...b[j + 1], ...b[j]); }
+  const shade = mesh(under); shade.castShadow = true; shade.material.colorWrite = shade.material.depthWrite = false; m.add(shade); return m;
 }
