@@ -15,7 +15,7 @@ const here = fileURLToPath(import.meta.url);
 // The number at the end is which of its best places to have.
 export const WISH = {
   paradise: [['street', [['atrium', 1], ['butterfly', 0]], 0], ['works', 3], ['home', 'pots', 0, 0]], ridgegap: [['works', 0], ['home', 'wool', 1, 0]], bridges: [['home', 'boat', 0, 0], ['stop', 0]],
-  fourwinds: [['street', [['atrium', 0], ['butterfly', 1], ['atrium', 2]], 0], ['books', 0], ['stop', 0], ['home', 'bees', 0, 0], ['works', 0]], driftless: [['home', 'bees', 1, 0]],
+  fourwinds: [['street', [['atrium', 0], ['butterfly', 1], ['atrium', 2]], 0], ['books', 0], ['stop', 1], ['home', 'bees', 0, 0], ['works', 0]], driftless: [['home', 'bees', 1, 0]],
   fellsisland: [['works', 0], ['home', 'pots', 1, 0]], highland: [['home', 'wool', 1, 0], ['works', 0]], redwood: [['street', [['atrium', 0], ['atrium', 1]], 0], ['home', 'pots', 2, 0]], volcano: [['street', [['butterfly', 0], ['butterfly', 2]], 0], ['stop', 0]],
   strade: [['stop', 0], ['home', 'pots', 0, 0]], fattire: [['stop', 0]], wheelhouse: [['books', 0], ['stop', 0], ['home', 'boat', 2, 0]], homespoke: [['home', 'wool', 2, 0]],
   harvard: [['stop', 0]], dropout: [['street', [['atrium', 1], ['butterfly', 0], ['atrium', 2]], 0], ['stop', 0]], highflange: [['street', [['butterfly', 1], ['atrium', 2]], 0], ['home', 'bees', 0, 0]],

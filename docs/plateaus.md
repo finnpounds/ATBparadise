@@ -22,7 +22,7 @@
   - A guard rail is open where a trail crosses its road on the level (`layGaps` in `src/toproads.js`; drawing and rail ask `gapped`). Three Cross, Back of the Hub and Skip Tooth ran into a rail with no way through.
   - Eight trails that stopped 4 to 10 m short of the next one, and the harbor's two roads short of the quay, go the rest of the way (`ENDS` in `src/velodrome.js`; four on Little Ringham in `src/ringhamRing.js`).
   - The Quill stood on the kendama town's lane: 47 ft west now, and `tools/planespots.mjs` keeps off those lanes.
-  - Left: a glider ramp stands across the last 2 m of Cross Thread; the gondola's station stands over The Rim, with a post in the way at (15, -178).
+  - Two ways are bent round what stood in them (`BENT` in `src/toproads.js`): The Rim ran through the Town Gondola's hall and into a post, and now goes by its front; Cross Thread ended under the East Shoulder Launch's ramp, and now goes round its foot and joins Radial. Both keep as many points as they had.
 
 - **Plateaus, lakes and pools (Finn, 2026-12-29)**
   Finn: "make things steeper with plateau formations maybe where needed"; aircraft "on high flange too, with some cool plateau style"; "lakes and poole" (read as pools); of the wall road, "carve through the rock for some fun turns. like a roller coaster almost. and easy access back to the top", "and guard rails lol"; "lake above the tarn needs some better road infrastructure". Picked "Build all four" from drawings.

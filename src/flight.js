@@ -152,7 +152,7 @@ export function stepHeli(h, dt, input, height, half = Infinity) {
   const along = h.v * (1 - (1 - Math.cos(H.swoop)) * swoop), vx = Math.sin(h.heading) * along, vz = Math.cos(h.heading) * along;
   h.x = Math.max(-half + 5, Math.min(half - 5, h.x + vx * dt)); h.z = Math.max(-half + 5, Math.min(half - 5, h.z + vz * dt));
   const floor = height(h.x, h.z);
-  h.y = Math.min(h.y + h.vy * dt, floor + H.ceiling);
+  h.y = Math.min(h.y + h.vy * dt, input.calm ? Infinity : floor + H.ceiling);     // flying itself home it goes over whatever stands in the way: The Big Ring's north face is 700 m
   if (h.y <= floor) { h.y = floor; h.vy = Math.max(0, h.vy); h.onGround = true; }
   else if (h.y > floor + 0.05) h.onGround = false;
   h.pitch += (-0.22 * Math.min(1, h.v / H.fast) - 0.4 * plunge + 0.75 * swoop - h.pitch) * Math.min(1, dt * 2);

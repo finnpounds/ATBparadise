@@ -27,7 +27,7 @@ export const WISHES = [
   { t: 'Juniper Flow', m: 1050, w: 'berm' },
   // Olive groves and the Headlands
   { t: 'Olive Road', m: 220, w: 'sight', k: 'stand', gives: 'peach', n: 'The Peach Stand', say: 'Crates of peaches under a striped awning and an honesty box with a bell on it. Eat over the handlebars, they run.' },
-  { t: 'Coast Road', m: 900, w: 'sprint', len: 400 },
+  { t: 'Coast Road', m: 500, w: 'sprint', len: 400 },
   { t: 'Cove Trail', m: 110, w: 'rolls' },
   { t: 'Headlands Road', m: 1010, w: 'sight', k: 'stand', c: 1, gives: 'oysters', n: 'The Oyster Shack', say: 'A blue shack on the bluff, oysters on ice, lemons in a bucket, a knife on a chain. Whoever runs it is always out in the boat.' },
   { t: 'Fog Ridge Fire Road', m: 530, w: 'sight', k: 'van', room: 2.6, n: 'The Fog Ridge Van', say: 'A camper van the colour of a sunset, parked since 1979. There is a cat asleep on the dashboard and a surfboard growing moss.' },
@@ -47,7 +47,7 @@ export const WISHES = [
   { t: 'Juniper Flow', m: 455, w: 'sight', k: 'tyrefence', c: 1, room: 2, n: 'The Hubcap Fence', say: 'Hubcaps and chainrings wired to a fence at the end of the cottonwoods. At noon you can see it from the mesa.' },
   { t: 'Bluff Trail', m: 175, w: 'sight', k: 'spyglass', room: 1.1, n: 'The Coin Viewer', say: 'A coin-operated viewer pointed at the islands. It takes bottle caps, if you hit it.' },
   { t: 'Fog Ridge Fire Road', m: 205, w: 'sight', k: 'bell', c: 1, room: 1.1, n: 'The Fog Bell', say: 'A ship\'s bell in a frame at the bottom of the ridge. Ring it on the way up on a grey day and somebody at the top rings back.' },
-  { t: 'Bald Knob Fire Road', m: 140, w: 'sight', k: 'library', c: 1, room: 1.1, n: 'The Tide Table Box', say: 'A book box with this year\'s tide tables, last year\'s tide tables, and every one of the others back to 1961.' },
+  { t: 'Bald Knob Fire Road', m: 290, w: 'sight', k: 'library', c: 1, room: 1.1, n: 'The Tide Table Box', say: 'A book box with this year\'s tide tables, last year\'s tide tables, and every one of the others back to 1961.' },
   { t: 'Coastal Trail', m: 1250, w: 'skinny', kind: 'log' },
 ];
 
@@ -137,7 +137,7 @@ export const MORE = { west: [
   { t: 'Fossil Alley', m: 160, w: 'over', k: 'ribs', wide: 2.4, n: 'The Late Gerald', say: 'Ribs taller than a house door, standing where he lay down. The trail goes straight through. He would probably have liked the company.' },
   { t: 'Fossil Alley', m: 60, w: 'bars', n: 2, reach: 90 },
   { t: 'Fossil Alley', m: 230, w: 'berm' },
-  { t: 'Fossil Alley', m: 280, w: 'sight', k: 'tracks', room: 1.6, n: 'The Turnaround', say: 'Big tracks going out along the slab, and the same big tracks coming back. It forgot something.' },
+  { t: 'Fossil Alley', m: 288, w: 'sight', k: 'tracks', room: 1.6, n: 'The Turnaround', say: 'Big tracks going out along the slab, and the same big tracks coming back. It forgot something.' },
   // The long gaps on the older trails
   { t: 'Juniper Flow', m: 770, w: 'sight', k: 'signpost', room: 1.1, n: 'Three Ways to Nowhere', say: 'Three boards, three names, one of them spelled four different ways by four different people with four different knives.' },
   { t: 'Juniper Flow', m: 940, w: 'waves', n: 3 },

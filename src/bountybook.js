@@ -240,7 +240,7 @@ export const BOARDS = {
         find('sight:The Reading Bench', 'crate', 'Look by the Reading Bench', 'In a crate marked HAT. Somebody had second thoughts.'),
         go('sight:The Founder on his High Wheel', 'Take the hat back to the Founder', 'Clang. He looks better. A window opens, somebody says “aww”, and the window closes. In the crate, under the hat: a tail light as sharp as a paper plane.')),
     ] },
-    { id: 'momiji', name: 'Momiji', at: [845, 74, 2.5], jobs: [
+    { id: 'momiji', name: 'Momiji', at: [843, 72, -0.27], jobs: [
       job('forty', 'Forty seconds', 'Go to Little Temple. Ring it. Stay for the end.', ['bell', 'crane-karen'], 3,
         go('shop:Little Temple', 'Stand in Little Temple till the bell stops', 'There. That was the end of it. Kiku nods, and rolls you an acorn that rings.', { stay: 20 })),
       job('noodles', 'Noodles for Osamu', 'At the Riverwalk Lantern. The machines don’t stop for lunch, so neither does he.', ['pedals', 'suntour-xc-ii'], 4,
@@ -254,7 +254,7 @@ export const BOARDS = {
         go('shop:Kitamori Works', 'Take the tour to Kitamori Works', '“Big things, making small things.” Osamu applauds, quietly, so the machines don’t get ideas.'),
         go('shop:Little Temple', 'End the tour at Little Temple', '“Listen,” you say, and for once it’s the whole speech. They tip you in gold: a pair of Big Steps. Sumi’s idea.', { stay: 12 })),
     ] },
-    { id: 'alm', name: 'The Alm', at: [33, -856, -3.01], jobs: [
+    { id: 'alm', name: 'The Alm', at: [28, -868, -0.03], jobs: [
       job('lake', 'We tested it in the lake', 'The lake lost. The bag got as far as the Wayside Shrine.', ['cargo', 'ortlieb-seat-pack'], 4,
         find('sight:The Alm Wayside Shrine', 'bag', 'Find the bag by the Wayside Shrine', 'Bone dry inside. There is a sandwich in it, also dry. Trockensack’s. Keep both.')),
       job('cocoa', 'Cocoa, to the hut', 'Obergrat. It’s cold up there, and it’s getting colder in the pot.', ['kickstand', 'pletscher-multi'], 4,
@@ -278,7 +278,7 @@ export const BOARDS = {
         go('sight:Rainbow Bridge', 'Find somebody who knows, at Rainbow Bridge', '“Everything comes in green,” says a person painting a bridge red.'),
         go('sight:The Hot Spring Tub', 'Take the answer to the Hot Spring Tub', 'They read it, underwater. They write back at once: “Thanks! And the bags?” That one will take a month. You get the lantern rack off their bike, still warm.', { clock: 1 })),
     ] },
-    { id: 'driftwood', name: 'Driftwood', at: [-1008, 725, 1.54], jobs: [
+    { id: 'driftwood', name: 'Driftwood', at: [-958, 250, 1.27], jobs: [
       job('washed', 'Washed up', 'A crate, by the Driftwood Queen. It says THIS WAY UP. It isn’t.', ['cargo', 'pass-and-stow'], 4,
         find('sight:The Driftwood Queen', 'crate', 'Find the crate by the Driftwood Queen', 'A Paperboy rack, packed in newspapers. The news is from a good day.')),
       job('chowder', 'Chowder', 'Could somebody run this to whoever’s painting the Queen’s Anchor? They won’t ask.', ['cargo', 'revelate-viscacha'], 4,

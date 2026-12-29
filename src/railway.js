@@ -64,7 +64,8 @@ export function layRail(station, clear = false) {
     end = h.deck ?? Math.round((end + OVER) * 10) / 10;    // a yard's deck is level with its square
     const fixed = pts.map(p => p.s <= PLATFORM ? RAIL.hub.y : L - p.s <= PLATFORM ? end : null);
     // The ruling grade: a train's 8% where that gets there, else a rack railway at what it needs and a quarter more.
-    const need = Math.abs(end - RAIL.hub.y) / Math.max(1, L - 2 * PLATFORM), rack = need * 1.25 > ADHESION, grade = rack ? Math.min(0.48, Math.max(0.25, need * 2)) : ADHESION;
+    const need = Math.abs(end - RAIL.hub.y) / Math.max(1, L - 2 * PLATFORM), rack = need * 1.25 > ADHESION || h.area === 'the Headlands',   // (that one was a rack railway before the land was redrawn, and what is repaired is kept by its name)
+      grade = rack ? Math.min(0.48, Math.max(0.25, need * 2)) : ADHESION;
     const cost = (k, y) => {
       const p = pts[k], c = y - p.g;
       if (y < p.roof) return Infinity;                     // over every roof

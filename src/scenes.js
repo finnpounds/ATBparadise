@@ -412,7 +412,7 @@ const BIG_RING = {
   trestle(S) {
     const l = RAIL.lines.find(q => q.name === 'Hoodoo Line');
     if (!l) return null;
-    const s0 = Array.from({ length: Math.floor(l.len / 4) }, (_, i) => i * 4).reduce((a, s) => { const d = q => { const p = railAt(l, q); return Math.hypot(p.x - 229, p.z - 744); }; return d(s) < d(a) ? s : a; }), p = railAt(l, s0), a = p.heading + Math.PI / 2;
+    const s0 = Array.from({ length: Math.floor(l.len / 4) }, (_, i) => i * 4).reduce((a, s) => { const d = q => { const p = railAt(l, q); return Math.hypot(p.x - 252, p.z - 808); }; return d(s) < d(a) ? s : a; }), p = railAt(l, s0), a = p.heading + Math.PI / 2;
     const at = (d, side, up) => { const q = railAt(l, s0 + d); return [q.x + Math.sin(a) * side, q.y + up, q.z + Math.cos(a) * side]; }, run = t => S.rail({ name: l.name, s: s0 - 62 + t * 13, dir: 1 }), low = seat([p.x, ground(p.x, p.z) + 2, p.z], 17, 1.6, a + 0.35, 7);
     return { shots: [
       { s: 5, from: low, look: at(-14, 0, 1), lookTo: at(8, 0, 1), near: 8, fov: 58, start: () => S.sound('bell', 620), frame: run },

@@ -247,7 +247,7 @@ export function createWatch({ mark = () => {} } = {}) {
           if (Math.hypot(bike.x - x, bike.z - z) > INSET + 10) { near.delete(key); continue; }
           const [s, d] = way === 'a' ? along(c, bike.x, bike.z, 0, 30) : along(c, bike.x, bike.z, c.length - 30, c.length), u = way === 'a' ? s : c.length - s;
           // not where the trail comes back past its own end, part way through a run of it (Bluff Trail), or going the other way there
-          const on = trails.get(c), busy = on && !on.off && Math.abs(on.s - s) > 40;
+          const on = trails.get(c), busy = on && !on.off && Math.abs(on.s - s) > 12;
           if (near.get(key) < INSET && u >= INSET && d < WIDE && v > 1 && !busy && goes(c, s, bike.vx, bike.vz) === way) begin(c, way, s);
           near.set(key, d < INSET * 2 ? u : Infinity);
         }

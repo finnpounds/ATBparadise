@@ -404,7 +404,8 @@ dress(state);            // and what lies in them is what a story has by now (lo
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
 if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
 layLogGrinds();          // and every log bridge can be ground along: the logs beside the trails, the timber bridges' rails (grindspots.js)
-tidyLand();              // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
+const TROD = [...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays()];   // the lines drawn as trodden that are no paths of the map's
+tidyLand(TROD);          // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
@@ -909,7 +910,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsTo = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays()]), GAPS = {}, NO_GAP = { road: 9, gravel: 9, trail: 9, rock: 9 };
+const gapsTo = createGaps([...world.PATHS, ...TROD]), GAPS = {}, NO_GAP = { road: 9, gravel: 9, trail: 9, rock: 9 };
 const gapsAt = (x, z, out) => world.untrod(x, z) ? Object.assign(out ?? {}, NO_GAP) : gapsTo(x, z, out);   // no tread on the ground under a bridge
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
@@ -930,11 +931,13 @@ function slickrock(bio, much, x, y, z, out) {
 // The far land's ground at (x, z) (farland.js), as tileSteps colours it but by what lies round about, so a trail or a road is not a
 // dot of its own there.
 const farTint = new THREE.Color(), NARROW = new Set(['dirt', 'mud', 'gravel', 'road']);
-function landTint(x, z, y, out) {
+function landTint(x, z, y, out, steep = 0) {
   let name = world.surfaceAt(x, z);
   if (NARROW.has(name) && !(world.surfaceAt(x + 9, z + 4) === name && world.surfaceAt(x - 9, z - 4) === name && world.surfaceAt(x - 4, z + 9) === name)) name = 'grass';
   const [bio, much] = groundAt(x, z, y), L = look.at(x, z), m = much * (0.9 - 0.25 * (1 - L.leaves));
-  if (name === 'grass') {
+  const wall = steep > 0.6 && much > 0.5 && !!bio?.strata;
+  if (wall) out.copy(strataTone(bio, x, y, z, 9));
+  else if (name === 'grass') {
     const open = !world.woodsAt(x, z);
     out.copy(open ? L.grass : L.litter);
     const own = open ? bio?.grass : bio?.floor;
@@ -947,6 +950,7 @@ function landTint(x, z, y, out) {
   }
   const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
   if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
+  return wall;
 }
 const PAVING = 0xb9b2a0;               // a square's stone (world.js PLAZAS)
 // A step at a time (a row of its corners, its plants, its flowers), so a tile can be made over a few frames (workOn, below).
@@ -2241,8 +2245,11 @@ for (const br of world.BRIDGES) {
     }
     const TOWER = 24, towers = [L * 0.22, L * 0.78];
     for (const u of towers) {
-      const fx = br.a[0] + Math.sin(br.heading) * u, fz = br.a[1] + Math.cos(br.heading) * u, down = br.ya + (br.yb - br.ya) * u / L - world.height(fx, fz, false) + 1;   // to the sea bed
-      for (const sd of [-1, 1]) part(1.1, TOWER + down, 1.4, RED, sd * (W / 2 + 0.9), (TOWER - down) / 2, u);
+      for (const sd of [-1, 1]) {   // each leg to the sea bed or the rock under it: the lowest there is a few metres about, as a cliff falls away and a long deck leans
+        const v = sd * (W / 2 + 0.9), sx = Math.sin(br.heading), cz = Math.cos(br.heading), under = Math.min(...[-6, -3, 0, 3, 6].map(d => world.height(br.a[0] + sx * (u + d) + cz * v, br.a[1] + cz * (u + d) - sx * v, false)));
+        const down = br.ya + (br.yb - br.ya) * u / L - under + 1;
+        part(1.1, TOWER + down, 1.4, RED, v, (TOWER - down) / 2, u);
+      }
       for (const y of [TOWER - 1, TOWER * 0.55]) part(W + 3, 1.2, 1.2, RED, 0, y, u);
     }
     // Main cables: towers to the deck's middle and out to the ends, with hangers every 6 m.

@@ -40,10 +40,10 @@ const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // to the Redwood Coast) or 'launch' (an open island launch with an awning off a pier at Pine Beach, out to Volcano Isle and Fat Tire Island). FAR_PADS: far stations that are not Loop Line halts, found by world.js like the
 // helipad (clear, fairly level ground by a path near `near`, no dice, after everything else).
 export const FAR_PADS = { fourwinds: [
-  { name: 'Murmelsee Helipad', area: 'the high hollow over Momiji', x: 1225, z: -1000 },
-  { name: 'Steamboat Landing', area: 'the north shore of Mango Cay', x: -1330, z: -425, kind: 'dock' },
-  { name: 'Pine Beach Pier', area: 'the south end of Pine Beach on Shiosai Bay', x: 1390, z: 570, kind: 'dock', boat: 'launch' },
-  { name: 'Fog Cove Landing', area: 'the Headlands shore by Harbour Road', x: -1010, z: 460, kind: 'dock', boat: 'trawler' },
+  { name: 'Murmelsee Helipad', area: 'the high hollow over Momiji', x: 1160, z: -900 },
+  { name: 'Steamboat Landing', area: 'the north shore of Mango Cay', x: -1365, z: -400, kind: 'dock' },
+  { name: 'Pine Beach Pier', area: 'the south end of Pine Beach on Shiosai Bay', x: 1385, z: 545, kind: 'dock', boat: 'launch' },
+  { name: 'Fog Cove Landing', area: 'the Headlands shore by Harbour Road', x: -965, z: 402, kind: 'dock', boat: 'trawler' },
   { name: 'Long Wharf', area: 'the far shore of Driftwood Cay', x: -1385, z: 545, kind: 'dock', boat: 'ferry' },
 ] };
 const VIA = { tunnel: 'The mountain railway', heli: 'The helicopter', steamer: 'The sternwheeler', harbour: 'The harbour ferry', trawler: 'The fishing boat', launch: 'The island launch' };

@@ -400,7 +400,7 @@ export function createFight(fish, rod, out, rnd, { drag = 0.7, sure = false } = 
       dd = Math.max(dd, speed * 0.5);
     }
     if (s.d + dd * dt > max) { dd = 0; T += fishPull * (1 - 0.6 * R.soft); }             // tenkara: all the line is out
-    if (sure && dd > 0) dd *= 0.4;
+    if (sure && dd > 0) dd *= s.stamina > 0 ? 0.4 : 0;         // and worn out it takes none: however little you reel, it comes in (one in ten took over two minutes)
     s.d = Math.max(0, s.d + dd * dt);
     if (sure) s.d = Math.min(s.d, out + 5);
     s.tension = T / R.line;

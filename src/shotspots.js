@@ -32,7 +32,7 @@ const SCENES = {
 // or on Wrenchberg shot straight over a campfire with people round it.
 const AT = {
   tutorial: ['fence', 'washday', 'boats'], wheelhouse: ['truck', ['fence', -240, 636, 5.5], ['churns', 279, -257, 1.05], 'wall'], highflange: [['boats', -71, 363, 4.97], 'stumps', 'wall', 'kitchen'],
-  bridges: ['kitchen', 'fence', 'bales', 'truck', ['stumps', -230, 859, 1.6]], fourwinds: ['churns', ['washday', 855, 228, 2.09], ['kitchen', 513, -978, 4.45], 'fence', 'stumps'], homespoke: ['stumps', ['washday', 18, 382, 6.02], 'churns', 'truck'],
+  bridges: ['kitchen', 'fence', 'bales', 'truck', ['stumps', -230, 859, 1.6]], fourwinds: [['churns', 825, 851, 0.52], ['washday', 855, 228, 2.09], ['kitchen', 513, -978, 4.45], ['fence', 1311, 244, 1.57], 'stumps'], homespoke: ['stumps', ['washday', 18, 382, 6.02], 'churns', 'truck'],
 };
 export const SHOTS = { stands: [], range: null };
 
