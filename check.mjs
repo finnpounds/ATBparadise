@@ -3538,6 +3538,21 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.postFor(178) === 60 && leans[0] > leans[1] && leans[1] > leans[2] && JSON.stringify(layout(p)) === JSON.stringify(layout(p, 1)), 'rider height does not set the seatpost and lean as it should');
 }
 
+// Many Hands (Finn, 2026-12-29: "like a special one, a special group set"): earned from the makers' quests and nowhere else, all of it, and it goes together on a bike with either brake.
+{
+  const { HAND_PARTS } = await import('./src/handparts.js'), E = await import('./src/economy.js'), wrong = [], mine = Object.entries(HAND_PARTS).flatMap(([slot, l]) => l.map(p => [slot, p.id])), ids = new Set(mine.map(q => q[1]));
+  for (const [slot, id] of mine) { const p = PARTS[slot].find(q => q.id === id); if (!p?.bling || !p.late) wrong.push(`${id} could be sold or hidden`); }
+  const st = r => ({ odo: r * 4000 + 1, bought: [], caps: 9999, owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])) }), had = (l, at) => { for (const o of l ?? []) if (ids.has(o.id)) wrong.push(`${at} has ${o.id}`); };
+  for (let r = 0; r < 8; r++) for (const w of WORKSHOPS.keys()) { had(E.shelf(w, st(r)), WORKSHOPS[w].name); had(E.bins(w, st(r)), WORKSHOPS[w].name); }
+  had(STASHES, 'a stash');
+  const set = { ...Object.values(PRESETS)[0], ...Object.fromEntries(mine.filter(([, id]) => !/disc/.test(id))) }, on = normalise({ ...set });
+  for (const [slot, id] of mine) if (!/disc/.test(id) && on[slot] !== id) wrong.push(`${id} doesn't stay on a bike with the rest`);
+  const flat = PARTS.frame.find(q => q.mounts === 'disc' && !q.custom && !q.base && PARTS.brakes.some(b => b.id === 'manyhands-disc' && !why('brakes', b, normalise({ ...set, frame: q.id, hubs: 'manyhands-hub-disc' }))));
+  if (!flat) wrong.push('the disc brake goes on no frame');
+  expect(!wrong.length, `Many Hands: ${[...new Set(wrong)].join('; ')}`);
+  console.log(`\nMany Hands: ${mine.length} parts from ${new Set(Object.values(HAND_PARTS).flat().map(p => p.by)).size} makers, sold and hidden nowhere.`);
+}
+
 // Iced out (Finn, 2026-12-19: "rare challenge items ... straight diamonds and gold"): the frame, the grill, the Rolex and the
 // diamond socks, each hidden once on every map, on open dry ground, far from each other, last of all the stashes; never on a
 // rack, a shelf, another rider or an ordinary stash; the frame takes a full build like any other; the challenge counts them.
@@ -6464,6 +6479,22 @@ if (MAP_ID === 'homespoke') {
   }
   expect(!dark.length, `a shader without the island's light, so no mist on it: ${dark.join(', ')}`);
 }
+// Cards, toasts and speech show the words they are given as they are, so a tag among them is read out as code (seen on a find, 2026-12-29: `<span style="color:#5fb4ff">Good stuff</span>`).
+// Every call that puts words up, in every file, and every line a story keeps as text, is looked through for tags, for marks such as &nbsp;, and for the helpers that make HTML.
+{
+  const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), html = /<\/?(?:br|b|i|u|em|span|small|strong|p|div|img|a)\b[^<>]*>|&(?:nbsp|amp|middot|lt|gt|quot|#\d+);|\b(?:esc|gradeWord)\(/, bad = []; let calls = 0;
+  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js'))) {
+    const s = fs.readFileSync(new URL(f, src), 'utf8'), at = n => `${f}:${s.slice(0, n).split('\n').length}`;
+    for (const m of s.matchAll(/(?<!function )\b(found|toast|answer|lineOf|lesson|nextStep|mission|speak|say|earn|tell)\(/g)) {
+      let i = m.index + m[0].length, deep = 1; while (i < s.length && deep) { deep += s[i] === '(' ? 1 : s[i] === ')' ? -1 : 0; i++; }
+      const words = s.slice(m.index, i); if (words.length > 9000) continue; calls++;      // longer is a whole function, or a bracket in a string: its own calls are looked at anyway
+      const h = words.match(html); if (h) bad.push(`${at(m.index)} ${m[1]}(${h[0]}`);
+    }
+    for (const m of s.matchAll(/\b(text|goal|heading|says|blurb):\s*(['`"])((?:\\.|(?!\2)[^\\])*)\2/g)) if (html.test(m[3])) bad.push(`${at(m.index)} ${m[1]}: ${m[3].match(html)[0]}`);
+  }
+  expect(calls > 1000 && !bad.length, `HTML in words that are shown as they are (${calls} calls read): ${bad.slice(0, 6).join('; ')}`);
+}
+
 // An emoji is written once and then copied (drawIcon in minimap.js): Safari unpacks its picture each time, and the minimap doing that every frame made the page, and its sound, late (Finn, 2026-12-25).
 {
   const fs = await import('node:fs'), wrote = ['minimap.js', 'bigmap.js'].flatMap(f => fs.readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8').match(/fillText\(\w*\.?icon\b/g) ?? []);
