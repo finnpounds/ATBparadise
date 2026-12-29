@@ -1,6 +1,6 @@
 // Far views (Finn, 2026-12-21: "increase natural beauty and compelling landscape"). The haze used to go solid at about 390 m
 // and nothing past it was drawn, so from a summit nine tenths of the land in view was missing. Now the whole map is also one
-// coarse mesh (20 m cells, one draw call), seen past where the near ground tiles and trees stop, fading into blue with distance;
+// coarse mesh (20 m cells, 5 m where there are cliffs, one draw call), seen past where the near ground tiles and trees stop, fading into blue with distance;
 // the sea goes on to the horizon and the other islands stand on it. Looks only: nothing here is asked by the world.
 //
 // How it fits together: the camera's far end is FAR, but three only draws what is within CULL.reach (what the far end used to
@@ -63,7 +63,7 @@ const WAS = {
 const OFF = [7.2, 3.4];                       // where an island that is on no chart lies (Earth Turn, the kendama mode's): out east, so that the rest are where its sun goes down
 const place = id => (SECOND ? WAS : LAY)[id] ?? OFF;
 // sets: main.js's trees ({ kind, list, crowns }: a list of trees and the instanced mesh whose colours they wear), landTint(x, z,
-// y, out): the ground's colour now. palette: the ice's colour. water: the pond's material.
+// y, out, steep): the ground's colour now, true where it is a wall of layered rock. palette: the ice's colour. water: the pond's material.
 export function createFarLand(scene, { sets, landTint, water, ice }) {
   const H = world.HALF, wet = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' || s === 'ice'; };
   // The sea's level: the big water that reaches the map's edge, or just under the lowest edge of a map with none.
@@ -93,13 +93,14 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   }
   const within = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
   const at = (i, j) => j * N + i, mirrored = i => i < O ? 2 * O - i : i > N - 1 - O ? 2 * (N - 1 - O) - i : i;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = L[i], z = L[j], mx = fold(x), mz = fold(z), v = at(i, j), out = Math.max(0, Math.abs(x) - H, Math.abs(z) - H);
-    let y = world.height(mx, mz, false), up = 0;
+  // One corner of it: x, z, the corner it takes its trees from, how much they stand up (or worked out here).
+  const real = [];                                     // the land there itself, before what lies under water is put well down
+  const put = (x, z, from, v, rise) => {
+    const mx = fold(x), mz = fold(z), out = Math.max(0, Math.abs(x) - H, Math.abs(z) - H);
+    let y = world.height(mx, mz, false), up = rise ?? 0;
     const pool = wet(mx, mz) && big.find(w => within(mx, mz, w.p));
-    // Past the edge the trees are the mirrored cell's as well.
-    const from = out ? at(Math.max(O, Math.min(N - 1 - O, mirrored(i))), Math.max(O, Math.min(N - 1 - O, mirrored(j)))) : v;
-    if (trees[from] && !pool) up = Math.min(1, trees[from] / 2.5) * (3 + 6.5 * hash(x, z)) * size[from] / trees[from];
+    real.push(y);
+    if (pool) up = 0; else if (rise === undefined && trees[from]) up = Math.min(1, trees[from] / 2.5) * (3 + 6.5 * hash(x, z)) * size[from] / trees[from];
     if (!out && inRock(x, z)) { y -= 30; up = 0; }
     if (world.CITY && !out && world.CITY.edge(x, z) > 0) { y -= 1.5; up = 0; }   // a real city's houses stand here from afar too (squareMesh.js)
     if (pool) { if (!out) bed.push([v, y, pool.y, world.WATERS.indexOf(pool)]); y = Math.min(y, pool.y) - 25; }
@@ -109,10 +110,35 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
       if (y < sea) up = 0;
     }
     pos.push(x, y, z); raise.push(up); inn.push(out ? 0 : 1); src.push([mx, mz, one[from], pool || y < sea ? 0 : Math.min(1, trees[from] / 3) ** 1.5]);
+  };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = L[i], z = L[j], out = Math.max(0, Math.abs(x) - H, Math.abs(z) - H), v = at(i, j);
+    put(x, z, out ? at(Math.max(O, Math.min(N - 1 - O, mirrored(i))), Math.max(O, Math.min(N - 1 - O, mirrored(j)))) : v, v);      // past the edge the trees are the mirrored cell's as well
+  }
+  // Where the land is cliffs (The Big Ring's canyon and sea inlet), 20 m from corner to corner turned the walls into cones that stood in the river: those cells are drawn by 5 m ones.
+  const grid = N * N, SUB = 4, CLIFF = 6, split = new Uint8Array(grid), cells = new Map(), lean = [];
+  for (let j = O; j < N - 1 - O; j++) for (let i = O; i < N - 1 - O; i++) {
+    const v = at(i, j), c = [v, v + 1, v + N, v + N + 1], h = c.map(q => real[q]), tall = Math.max(...h) - Math.min(...h); if (tall < 14) continue;
+    if (tall > 34 || c.some(q => pos[q * 3 + 1] < real[q] - 20) && tall > 20) { split[v] = 1; continue; }      // (a wall right down into water)
+    for (const [a, b] of [[0.5, 0.5], [0.25, 0.75], [0.75, 0.25], [0.25, 0.25], [0.75, 0.75]]) if (Math.abs(world.height(L[i] + 20 * a, L[j] + 20 * b, false) - (h[0] * (1 - a) + h[1] * a) * (1 - b) - (h[2] * (1 - a) + h[3] * a) * b) > CLIFF) { split[v] = 1; break; }
+  }
+  for (let v = 0; v < grid; v++) if (split[v]) {
+    const i = v % N, j = (v - i) / N, c = [v, v + 1, v + N, v + N + 1], own = [];
+    for (let q = 0; q <= SUB; q++) for (let p = 0; p <= SUB; p++) {
+      const a = p / SUB, b = q / SUB, mix = f => (f(c[0]) * (1 - a) + f(c[1]) * a) * (1 - b) + (f(c[2]) * (1 - a) + f(c[3]) * a) * b;
+      if (p % SUB === 0 && q % SUB === 0) { own.push(c[(q ? 2 : 0) + (p ? 1 : 0)]); continue; }
+      const w = pos.length / 3, by = c[(b >= 0.5 ? 2 : 0) + (a >= 0.5 ? 1 : 0)];
+      put(L[i] + 20 * a, L[j] + 20 * b, by, w, mix(o => raise[o])); own.push(w);
+      // Beside a cell drawn whole its edge is that cell's edge, or there would be a crack.
+      if (p === 0 && !split[v - 1] || p === SUB && !split[v + 1] || q === 0 && !split[v - N] || q === SUB && !split[v + N]) { pos[w * 3 + 1] = mix(o => pos[o * 3 + 1]); if (bed.at(-1)?.[0] === w) bed.pop(); }
+    }
+    for (let q = 0; q <= SUB; q++) for (let p = 0; p <= SUB; p++) { const w = own[q * (SUB + 1) + p]; lean[w] = Math.max(lean[w] ?? 0, Math.abs(pos[own[q * (SUB + 1) + (p < SUB ? p + 1 : p - 1)] * 3 + 1] - pos[w * 3 + 1]), Math.abs(pos[own[(q < SUB ? q + 1 : q - 1) * (SUB + 1) + p] * 3 + 1] - pos[w * 3 + 1])) / (20 / SUB); }
+    cells.set(v, own);
   }
   const index = [];
   for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
-    const a = at(i, j), b = a + 1, c = a + N, d = c + 1;
+    const a = at(i, j), b = a + 1, c = a + N, d = c + 1, own = cells.get(a);
+    if (own) { for (let q = 0; q < SUB; q++) for (let p = 0; p < SUB; p++) { const a = own[q * (SUB + 1) + p], b = own[q * (SUB + 1) + p + 1], c = own[(q + 1) * (SUB + 1) + p], d = own[(q + 1) * (SUB + 1) + p + 1]; (p + q) % 2 ? index.push(a, c, b, b, c, d) : index.push(a, c, d, a, d, b); } continue; }
     if (!inn[a] && !inn[b] && !inn[c] && !inn[d] && [a, b, c, d].every(v => pos[v * 3 + 1] < sea - 1)) continue;   // sea floor off the map
     (i + j) % 2 ? index.push(a, c, b, b, c, d) : index.push(a, c, d, a, d, b);
   }
@@ -174,10 +200,9 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     for (let v = 0; v < land; v++) {
       if (v % 1500 === 1499) yield;
       const [x, z, tree, wood] = src[v], y = pos[v * 3 + 1];
-      landTint(x, z, y, c);
-      const i = v % N, down = v + N < land ? Math.abs(pos[(v + N) * 3 + 1] - y) : 0, side = i < N - 1 ? Math.abs(pos[v * 3 + 4] - y) : 0;
-      const steep = Math.max(down, side) / 20;
-      if (inn[v] && steep > 0.5 && steep < 1.6) c.lerp(ROCK, Math.min(0.8, (steep - 0.5) * 3));
+      const i = v % N, down = v + N < grid ? Math.abs(pos[(v + N) * 3 + 1] - y) : 0, side = i < N - 1 ? Math.abs(pos[v * 3 + 4] - y) : 0;
+      const steep = lean[v] ?? Math.max(down, side) / 20, layered = landTint(x, z, y, c, steep);
+      if (inn[v] && !layered && steep > 0.5 && (steep < 1.6 || lean[v])) c.lerp(ROCK, Math.min(0.8, (steep - 0.5) * 3));
       if (wood && tree) {
         const [set, k] = tree;
         t.fromArray(set.crowns.instanceColor.array, k * 3); t.r %= 2;   // the rest of its red is its snow (main.js `dress`)

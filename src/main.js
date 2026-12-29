@@ -919,11 +919,13 @@ function slickrock(bio, much, x, y, z, out) {
 // The far land's ground at (x, z) (farland.js), as tileSteps colours it but by what lies round about, so a trail or a road is not a
 // dot of its own there.
 const farTint = new THREE.Color(), NARROW = new Set(['dirt', 'mud', 'gravel', 'road']);
-function landTint(x, z, y, out) {
+function landTint(x, z, y, out, steep = 0) {
   let name = world.surfaceAt(x, z);
   if (NARROW.has(name) && !(world.surfaceAt(x + 9, z + 4) === name && world.surfaceAt(x - 9, z - 4) === name && world.surfaceAt(x - 4, z + 9) === name)) name = 'grass';
   const [bio, much] = groundAt(x, z, y), L = look.at(x, z), m = much * (0.9 - 0.25 * (1 - L.leaves));
-  if (name === 'grass') {
+  const wall = steep > 0.6 && much > 0.5 && !!bio?.strata;
+  if (wall) out.copy(strataTone(bio, x, y, z, 9));
+  else if (name === 'grass') {
     const open = !world.woodsAt(x, z);
     out.copy(open ? L.grass : L.litter);
     const own = open ? bio?.grass : bio?.floor;
@@ -936,6 +938,7 @@ function landTint(x, z, y, out) {
   }
   const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
   if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
+  return wall;
 }
 const PAVING = 0xb9b2a0;               // a square's stone (world.js PLAZAS)
 // A step at a time (a row of its corners, its plants, its flowers), so a tile can be made over a few frames (workOn, below).
