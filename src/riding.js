@@ -53,7 +53,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       bike.feel = feel();                                 // how it corners, tuned on the feel card
       bike.strength = strengthOf(settings());             // the Rider strength settings: your own legs, nobody else's
       if (bike.legs) bike.strength = withLegs(bike.strength, bike.legs);   // and what the bike's small tree has earned them (bikemagic.js)
-      bike.shut = story.shutMoves?.() ?? null;            // the manual, the barspin and the tailwhip, till Story mode has given you them (year/pace.js)
+      bike.shut = story.shutMoves?.() ?? null;            // the manual, the barspin, the tailwhip, spins and flips, till Story mode has given you them (year/pace.js)
       // A hop asked for in the last 0.12 s of a flight is kept and goes as the wheels touch down (it used to be lost, so
       // hopping again off a landing took a press timed to the frame).
       if (i.hop && !bike.grounded) hopKept = clock;
