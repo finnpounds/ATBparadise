@@ -15,7 +15,7 @@ import { side as grindSide } from './grind.js';
 import { createCity, LAWN } from './city.js';
 import { createParks } from './parks.js';
 import { ease as easeLine, radii, crossing, graded, planed, lifted, spaced } from './trailshape.js';
-import { RELAID, relay, follow, SPARED } from './relaid.js';
+import { RELAID, relay, follow, SPARED, SPANS, TOWERS_STAY } from './relaid.js';
 import { BRANDS, GRADES } from './makers.js';
 import { gradeOf } from './brands.js';
 await stage(0.02, 'Fetching the map');
@@ -3452,6 +3452,7 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
           const tt = t + o / len, x = ax + (bx - ax) * tt, z = az + (bz - az) * tt;
           if (gap(x, z) > 1.5 && inside(x, z) && grid[cell(x, z)] < WATER0 && !STASHES.some(q => Math.hypot(q.x - x, q.z - z) < 2.5)) { t = tt; break; }
         }
+        for (const o of TOWERS_STAY[MAP_ID] ?? []) { const tt = ((o[0] - ax) * (bx - ax) + (o[1] - az) * (bz - az)) / len / len; if (Math.abs(tt - t) * len < 6 && Math.hypot(ax + (bx - ax) * tt - o[0], az + (bz - az) * tt - o[1]) < 0.1 && gap(...o) > 1.5) t = tt; }
         const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
         l.towers.push({ t, x, z, y: height(x, z), tall: look.tall });
         solid(x, z, ux, uz, 0.25, 0.25);
@@ -4265,6 +4266,7 @@ export function layFootbridges() {
     BOXES.set(p, [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]);
     return p;
   };
+  const same = (p, x, z) => Math.hypot(p[0] - x, p[1] - z) < 0.1, stays = (a, b) => SPANS[MAP_ID]?.some(([x, z, u, v]) => same(a, x, z) && same(b, u, v) || same(b, x, z) && same(a, u, v));   // where a bridge was before
   // The ends of the named trails, each with the points a few metres back along its trail.
   const ends = [];
   for (const p of PATHS) if (p.name && !p.flow && (p.surface === 'dirt' || p.surface === 'rock') && p.pts.length >= 8) {
@@ -4307,7 +4309,7 @@ export function layFootbridges() {
           : (sf === 0 || path(sf)) && height(x, z, false) < ya + (yb - ya) * u / len + 0.35 && !built(x, z)
             && !(['road', 'gravel'].includes(NAMES[sf]) && Math.abs(height(x, z, false) - ya - (yb - ya) * u / len) > 0.25);   // nor over a road, where its deck would be a wall across it
       }
-        const cost = grade + len / 400 + Math.max(0, 0.5 - low) * 0.3;
+        const cost = grade + len / 400 + Math.max(0, 0.5 - low) * 0.3 - (stays(a, b) ? 9 : 0);
       if (ok && (!span || cost < span.cost)) span = { a, b, len, ya, yb, grade, cost };
     }
     if (!span || span.grade > 0.3) continue;
