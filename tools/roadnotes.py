@@ -27,15 +27,15 @@ def lay(start,pieces,q,step=1.,ease=3.5,N=None):
     A=start[2]+soft(np.interp(u,np.r_[0,S],np.r_[0,np.cumsum(np.concatenate([k for k,_ in ks])*s)]),ease/h,mode='nearest');K=np.gradient(A,h);m=(A[1:]+A[:-1])/2
     xz=np.c_[start[0]+np.r_[0,np.cumsum(np.sin(m)*h)],start[1]-np.r_[0,np.cumsum(np.cos(m)*h)]]     # compass: 0 is up the map (less z), to the right is more
     return xz,A,soft(np.interp(u,S-s/2,np.concatenate(gs)),6/h,mode='nearest'),K,u,ends
-def line(start,notes,end=None,through=(),stiff=1.):
-    P=read(notes);q0=np.zeros(2*len(P));N=len(lay(start,P,q0)[0])-1
+def line(start,notes,end=None,through=(),stiff=1.,step=1.):
+    P=read(notes);q0=np.zeros(2*len(P));N=len(lay(start,P,q0,step)[0])-1
     def off(q):
         xz,A,_,_,u,ends=lay(start,P,q,N=N);e=list(q*stiff*6)
         if end is not None: e+=[(xz[-1,0]-end[0])*3,(xz[-1,1]-end[1])*3,np.sin(A[-1]-end[2])*60]
         for x,z,i in through: e+=[(np.interp(ends[i],u,xz[:,0])-x)*1.2,(np.interp(ends[i],u,xz[:,1])-z)*1.2]
         return e
     q=least_squares(off,q0).x if (end is not None or through) else q0
-    xz,A,g,K,u,ends=lay(start,P,q);return dict(xz=xz,A=A,g=g,K=K,S=u,ends=ends,miss=float(np.hypot(*(xz[-1]-np.array(end[:2])))) if end is not None else 0.,stretch=float(np.abs(q).max()))
+    xz,A,g,K,u,ends=lay(start,P,q,step);return dict(xz=xz,A=A,g=g,K=K,S=u,ends=ends,miss=float(np.hypot(*(xz[-1]-np.array(end[:2])))) if end is not None else 0.,stretch=float(np.abs(q).max()))
 def rise(g,S,y0,y1):
     # How high it runs: the grades as asked for, all steeper or gentler by the same share until it comes down from y0 to y1.
     d=np.r_[0,np.cumsum((g[1:]+g[:-1])/200*np.diff(S))];return y0-d*(y0-y1)/d[-1],(y0-y1)/d[-1]

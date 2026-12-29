@@ -12,7 +12,7 @@
 #   plane  it leaves the other road in a bend: with that road's lean as well as its height
 #   high   on the ground it may be this far over the land (else 2.2) before it is a deck, with no rails and no line down the middle (dash: rails, and a broken line)
 #   cap    [(x, z, within, y)]: no higher than that there; selfover: how far apart its own turns are, one over the other
-# A road can instead be written corner by corner: `notes`, `start`, `end`, `through` (roadnotes.py says how); then its height comes from its notes, not from the land.
+# A road can instead be written corner by corner: `notes`, `start`, `end`, `through` (roadnotes.py says how); then its height comes from its notes, not from the land (`land`: the line from the notes, the height worked out over the land all the same).
 # The land (all metres) comes from the running game, ?test&map=highflange, with this in the console, its answer saved as that file:
 #   (() => { const w = __world, o = {}; w.setRoads(null); w.feetAt(null);
 #     for (const p of w.PATHS) if (['Long Spoke Road', 'Station Road'].includes(p.name)) { const P = []; for (let i = 0; i + 3 < p.pts.length; i += 2) {
@@ -80,8 +80,10 @@ def spoken(r,done):
     print('   over the land:',' '.join(f'{int(S[i])}:{df[i]:.0f}' for i in range(0,n,10)))
     return dict(n=r['n'],c=r['c'],P=np.c_[xy,Y].tolist(),S=S.tolist(),K=K.tolist(),land=land.tolist(),pin=sorted(pin),tilt={i:v for i,v in tilt.items() if i<n/2})
 def solve(r,done):
-    if 'notes' in r: return spoken(r,done)
-    xy,S=curve(r['pts']);n=len(xy);h=S[-1]/(n-1);land=H(xy[:,0],xy[:,1]);lo=np.full(n,-1e3);pin={};tilt={}
+    if 'notes' in r and not r.get('land'): return spoken(r,done)
+    if 'notes' in r: a,b=r['start'],r['end'];q=notes.line((a[0],a[1],np.radians(a[2])),r['notes'],(b[0],b[1],np.radians(b[2])),r.get('through',()),r.get('stiff',1.),2.5);xy,S=q['xz'],q['S'];print(f"   its notes miss by {q['miss']:.2f}, stretched {q['stretch']:.2f}")
+    else: xy,S=curve(r['pts'])
+    n=len(xy);h=S[-1]/(n-1);land=H(xy[:,0],xy[:,1]);lo=np.full(n,-1e3);pin={};tilt={}
     side=np.array([min(H(*(xy[i]+o)) for o in [(0,0)]) for i in range(n)])
     def near(P):
         D=np.hypot(xy[:,0,None]-P[None,:,0],xy[:,1,None]-P[None,:,1]);k=D.argmin(1);return D.min(1),P[k,2]
@@ -140,6 +142,7 @@ def solve(r,done):
     y=R.x[:n];sl=R.x[3*n:4*n];K=curv(xy,S);g=-np.diff(y)/h;df=y-land
     G5=[-(y[min(n-1,i+4)]-y[i])/((min(n-1,i+4)-i)*h)*100 for i in range(0,n-1,4)];print('   ',' '.join(f'{v:.0f}' for v in G5))
     print(f"== {r['n']}: {S[-1]:.0f} m, {y[0]:.1f}->{y[-1]:.1f}, avg {100*(y[0]-y[-1])/S[-1]:.1f}% max {100*g.max():.1f}% min {100*g.min():.1f}%, minR {1/abs(K).max():.0f}, deck {100*(df>2.2).mean():.0f}%, highest {df.max():.1f} deepest {df.min():.1f}, short of clearance {sl.max():.1f}, pinned {len(pin)}")
+    print('   over the land:',' '.join(f'{int(S[i])}:{df[i]:.0f}' for i in range(0,n,4)))
     return dict(n=r['n'],c=r['c'],P=np.c_[xy,y].tolist(),S=S.tolist(),K=K.tolist(),land=land.tolist(),pin=sorted(pin),tilt=tilt)
 LS='Long Spoke Road'
 # Long Spoke Road's own long straights, bent: between the road's points `a` and `b` (3 m apart, as src/highflange.js has them) it swings off its old line by each of `by` in turn, metres to the
@@ -165,20 +168,22 @@ ROUTES=[
   over=[(-205,-586,14,3.6),(-179,-341,10,5),(-216,-349,12,7)]),
  dict(n='Drive Side',c='magenta',gmax=.18,join=[(LS,'a')],pin={-1:99.6},pts=[(96,-587),(125,-592),(149,-602),(167,-620),(192,-633),(228,-636),(264,-622),(298,-598),(318,-568),(320.5,-538),(319,-508),(328,-482)]),
  dict(n='Quarter Turn',c='orange',gmax=.195,bend=.007,join=[(LS,'a'),('Drive Side','b')],pts=[(176,-569),(199,-567),(223,-572),(246,-566),(265,-551),(285,-541),(303,-526),(314,-506),(328,-482)]),
- dict(n='The Threads',c='red',gmax=.195,gbend=.155,cut=4,join=[('Drive Side','a'),(LS,'b')],pts=[(328,-482),(346,-468),(368,-455),(386,-438),(393,-420),(395,-404),(384,-387),(360,-378),(334,-382),(310,-393),(284,-398),(262,-395),(242,-398.5),(226,-396),(219,-383),(224,-371),(236,-366),(256,-363),(281,-354),(304,-336),(318,-319),(329,-302)],
-  over=[(392,-422,9,4.4),(362,-458,8,4.4)],cap=[(324,-382,7,77.6)]),
- dict(n='Short Spoke',c='purple',gmax=.195,gbend=.11,cut=4,join=[(LS,'a'),(LS,'b')],pts=[(140,-579),(165,-566),(172,-543),(155,-520),(128,-501),(104,-478),(84,-452),(57,-439),(30,-427),(10,-411),(4,-392),(16,-375),(41,-363),(72,-357),(95,-353.5),(118,-356.5),(140,-361.3),(161,-361),(180,-359)],
-  above=[(LS,12,5.1,100,250)],cap=[(72,-358,9,73.9)]),
- dict(n='Bottom Bracket',c='orange',gmax=.18,join=[(LS,'a'),('Station Road','b')],pts=[(-122,-328),(-108,-308),(-88,-297),(-64,-286),(-54,-268),(-62,-250),(-86,-239),(-111,-240),(-135,-246.5),(-160,-254),(-185,-255),(-208,-251),(-223.4,-245.4),(-229,-232),(-223.4,-218.6),(-210,-211.5),(-187,-205),(-162,-208),(-136,-208),(-108,-197),(-84,-172),(-76,-140),(-84,-112)],
-  over=[(-122,-206,10,5)]),
+ dict(n='The Threads',c='red',high=2.6,dash=1,land=1,gmax=.38,gbend=.27,gmin=.0,before=9,cut=6,bend=.011,join=[('Drive Side','a'),(LS,'b')],start=(328,-482,128),end=(329,-302,147),over=[(392,-422,9,4.8),(364,-457,9,4.8)],
+  notes='36 | R12 r60 | R25 r60 | R15 r50 | 10 | R95 r17 | 56 | L165 r14 | 62 | R170 r13 | 40 | L135 r15>26 | L14 r60 R16 r60 | 14',through=[(393,-420,4)]),
+ dict(n='Short Spoke',c='purple',high=4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,join=[(LS,'a'),(LS,'b')],start=(140,-579,103),end=(180,-359,90),above=[(LS,12,5.1,90,220)],
+  notes='14 | R100 r30 | L35 r28 R60 r22 L40 r30 | 10 | R20 r60 L25 r50 | 14 | 12 | L105 r18 | 54 | R165 r13 | 34 | L15 r60 R20 r50 | L178 r15>22 | R20 r80 | 20',through=[(103,-458,7)]),
+ dict(n='Bottom Bracket',c='orange',high=4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,join=[(LS,'a'),('Station Road','b')],start=(-62,-290.5,93),end=(-84,-112,196),over=[(-73,-203,10,5)],
+  notes='16 | R17 r40 | 44 | R155 r13 | 44 | L125 r18 | 8 | R70 r26 L50 r30 R36 r50 | 14'),
  dict(n='Fishmouth Road',c='red',half=2.9,high=5,gmax=.2,gbend=.145,before=12,plane=1,cut=5,bend=.008,join=[('Non-Drive Side','a')],pin={-1:10.6},pts=[(-213,-579),(-217.5,-571),(-222.5,-563.5),(-229.5,-555),(-239,-548),(-250,-549),(-257,-558),(-255,-570),(-245,-578),(-234,-584),(-227,-594),(-232,-605),(-244,-610),(-252,-618),(-251,-630),(-241,-640),(-235,-652),(-239,-665),(-245,-678),(-243,-692),(-234,-703),(-221,-710)]+
   cliff([(-206,80.5),(-160,73),(-120,66),(-60,57.5),(0,49),(60,41),(110,33),(160,25),(205,16.8),(240,12.6),(268,11.2),(292,10.6)],[(-206,0),(-190,-1),(-168,3),(-140,-4),(-115,3.5),(-88,-4),(-50,1),(-28,-3),(0,3.5),(18,-4),(36,3.5),(75,-2),(112,3),(136,-4),(156,3.5),(174,-4),(205,2),(230,-2),(255,0),(292,0)])),
- dict(n='The Steerer',c='orange',half=3.1,gmax=.19,gbend=.15,before=8,plane=1,cut=3.5,bend=.007,join=[('The Threads','a')],pin={-1:22.6},pts=[(365,-457),(379,-448.5),(391,-448.5),(400,-456),(410,-461),(419,-456),(422,-444),(421,-430),(424,-418),(433,-411.5),(441.5,-418),(443,-431),(441,-446),(445,-460),(455,-466),(464,-458),(465,-442),(460,-425),(463,-407),(455,-389),(463,-363),(457,-337),(461,-313),(466,-296),(477,-291),(486,-303),(491,-332),(508,-358),(532,-374),(552,-380),(565,-371),(558,-355),(536,-346),(517,-328),(506,-305),(502,-284),(511,-270),(526,-272),(537,-290),(546,-303),(559,-308),(571,-301),(573,-287),(564,-272),(545,-262),(534,-240),(530,-215),(540,-196),(560,-185),(580,-177.5),(593,-173.8),(603.5,-170.5)]),
+ dict(n='The Steerer',c='orange',half=3.4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,plane=1,join=[('The Threads','a')],pin={-1:33.9},start=(365,-457,121),end=(603.5,-170.5,73),
+  notes='16 | L30 r30 | 8 | R80 r26 | 20 | L150 r14 | 20 | R160 r14 | 14 | L95 r30>20 | R20 r60 | 30 | R90 r20 L140 r15 R100 r17 | L25 r50 R20 r40 | 16 | L78 r26>50 | 14'),
  # The first road read out corner by corner (roadnotes.py): off Topmount, a chicane, two hairpins straight into each other, a dip, the long sweeper round onto the cliff, a dip, fast bends to the sea.
- dict(n='Downtube',c='red',half=3.8,high=4,dash=1,join=[(LS,'a'),('Fishmouth Road','b')],start=(78,-588.5,-90),end=(291,-768,97),
-  notes='14@8 R92 r15@22 | 4@30 | R56 r22 L56 r18@30 | R30 r24 | L122 r19@26 | 5@22 | R178 r12@22 L170 r16@24 | R20 r40@24 L26 r45@12 | 8@10 | R60 r17@22 | R111 r19>36@34 | 14@36 | L30 r60@38 | R48 r24@30 | 8@22 | L52 r22@34 R44 r30@38 | 14@38 L30 r24@38 R36 r24@36 L26 r24@38 | 10@38 | R46 r80@38 | L27 r60@30 | 14@14',
+ dict(n='Downtube',c='red',half=3.8,high=4,dash=1,join=[(LS,'a'),('Fishmouth Road','b')],start=(46,-587.4,84),end=(291,-768,97),
+  notes='12@14 L82 r17@24 | 4@30 | R56 r22 L56 r18@30 | R30 r24 | L122 r19@26 | 5@22 | R178 r12@22 L170 r16@24 | R20 r40@24 L26 r45@12 | 8@10 | R60 r17@22 | R111 r19>36@34 | 14@36 | L30 r60@38 | R48 r24@30 | 8@22 | L52 r22@34 R44 r30@38 | 14@38 L30 r24@38 R36 r24@36 L26 r24@38 | 10@38 | R46 r80@38 | L27 r60@30 | 14@14',
   through=[(88,-644,6),(74,-675,8),(20,-701,12),(24,-756,15),(140,-763,19),(238,-769,25)]),
- dict(n='Toe Clip',c='red',half=3.6,high=4,dash=1,gmax=.25,gbend=.215,gmin=.08,before=8,cut=6,bend=.008,plane=1,join=[('Non-Drive Side','a')],pin={-1:25.7},pts=[(-338,-450),(-343.3,-436),(-344.5,-423),(-348,-411),(-358,-402),(-374.5,-394),(-383.5,-376.5),(-377,-358),(-361,-349.5),(-346,-343.5),(-336.5,-333),(-334,-319),(-339.5,-306),(-351,-298),(-364,-289),(-370,-274),(-366,-258),(-358,-243),(-354,-227),(-357,-211),(-367,-197),(-376,-182),(-376,-160)]),
+ dict(n='Toe Clip',c='red',half=3.6,high=4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,plane=1,join=[('Non-Drive Side','a')],pin={-1:38.5},start=(-338,-450,200),end=(-376,-160,180),
+  notes='26 | R45 r30 L120 r17 | 26 | R170 r14 | 26 | L155 r14 | 12 | R70 r60 | L30 r30 R30 r26 L35 r30 | 12 | R40 r70 | L75 r26>44 | R40 r60 | 14',through=[]),
 ]
 
 # The island was made half as tall again after these were drawn (tools/build_highflange.mjs, TALL): the heights and grades of a road drawn over the land are as they were, and go up with it here.
