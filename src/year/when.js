@@ -7,7 +7,7 @@ import { load } from '../second/save.js';
 
 const HERS = 'Wren’s year', MINE = 'Your year', CAME = 7;      // CAME: October, as the game counts its months (0 is March)
 // Trains have no clock of their own: the month, and the time of day that is out of the window. (Not the last ones, which say it themselves: nor are they here, so nothing is said over them.)
-const TRAINS = { out: ['October', 'afternoon'], in: ['October', 'evening'], over: ['October', 'afternoon'], arrive: ['December', 'night'], home: ['December', 'morning'], eve: ['December 31', 'afternoon'], again: ['January', 'morning'], white: ['January', 'afternoon'],
+const TRAINS = { out: ['October', 'afternoon'], in: ['October', 'evening'], over: ['November', 'evening'], arrive: ['December', 'night'], home: ['December', 'morning'], eve: ['December 31', 'afternoon'], again: ['January', 'morning'], white: ['January', 'afternoon'],
   mild: ['February', 'morning'], dry: ['March', 'morning'], may: ['May', 'morning'], hub: ['May', 'morning'], july: ['July', 'morning'], halt: ['July', 'afternoon'], tank: ['July', 'night'], sept: ['September', 'afternoon'] };
 const NAMED = { bridge: 'December 31', thaw: 'February' };      // where the snow or the light wanted another month than the day it is
 export const BOOK_PARTS = ['book', 'nights', 'soup', 'asked', 'real', 'twice', 'flat'], ITSELF = ['last', 'before', 'first', 'homeward'];

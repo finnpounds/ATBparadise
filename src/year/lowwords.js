@@ -4,7 +4,7 @@ import { MAPS } from '../maps.js';
 export const LOW = {
   title: 'July',
   luck: ['Any luck?', 'Casper: Any minute.'], look: 'Look down the hole', big: ['That’s a very big fish.', 'Zelda: It’s RIGHT THERE.', 'Casper: Don’t stare at him.'],
-  rain: ['Where’s the lake?', 'Edda: It went out in April.', 'Edda: You should see the stars from down there.'], jar: ['Zelda: There’s a jar down there. On a brick.', 'I’ll go.'],
+  rain: ['Where’s the lake?', 'Edda: It went out in April.', 'Edda: You should see the stars from down there.', `Edda: No wind off ${MAPS.fourwinds?.name ?? 'The Big Ring'}, no rain.`], jar: ['Zelda: There’s a jar down there. On a brick.', 'I’ll go.'],
   down: 'Down the ramp, and under the town', open: 'Open the jar', keep: 'Keep it', year: ['She’s right up there. Last July.'],
   goals: { leg: 'Mrs. Plumb’s house, from underneath', pump: 'The pump by the station' }, notes: { leg: 'It has leaned for years. The bottom of it was always under the lake', pump: 'The only water in Half Step comes out of it, and it doesn’t' }, take: { leg: 'look at the leg', pump: 'look at the pump' },
   short: ['Mrs. Plumb: That leg’s always been short.', 'Are those plates?', 'Mrs. Plumb: Good plates.'], pull: 'Shout “Pull!”', up: ['Casper: Is it straight?', 'Mrs. Plumb: How would I know?'], plates: 'Take the plates out', foot: 'Slide the foot in', drop: 'Shout “Let go!”', stands: ['Mrs. Plumb: Well, look at that.', 'Mrs. Plumb: Supper’s at eight. I’ve got my plates back.'], keep2: ['Casper: Hang on to that winch.', 'Casper: Everybody else does.'],

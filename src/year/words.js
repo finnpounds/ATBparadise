@@ -4,6 +4,7 @@ import { JULY_SIDE, DRAWINGS } from './lowwords.js';
 import { SEPT_SIDE } from './septwords.js';
 import { MAKER_SIDE, HANDS_SAID } from './makerwords.js';
 import { MAPS } from '../maps.js';
+import { STOPS } from './earlywords.js';
 
 export const TOWN = MAPS.tutorial.name.replace(/ Island$/, '');
 export const LETTER = {
@@ -24,11 +25,11 @@ export const STOP = [`Conductor: ${TOWN}. Last stop.`, 'Conductor: Mind the gap.
 // Hal, on the platform. The list is all there is to the job, so far as anybody has said.
 export const HAL = {
   hello: ['Hal: You’re the new fix-it person.', 'That’s me. Where did Wren go?', 'Hal: Nobody knows. She rode off one night in August.'],
-  list: ['Hal: This was her list. Now it’s yours.'],
+  list: ['Hal: This was her list. Now it’s yours.', 'Hal: Five islands. That’s as far as the train goes.'],
   lamps: ['Nobody’s fixed the lamps since August?', 'Hal: We go to bed earlier. It’s been lovely.', 'Hal: Start with those. Ride past one with your light on.'],
 };
 HAL.shop = ['You did the lamps. I could see it from here.', 'No train yet. It’s on the timetable, though.', 'If you’re after a welder, everybody’s after a welder.'];      // over the co-op's counter, afterwards
-export const LIST = { head: 'WREN’S LIST', rows: ['Lamps, Lamp Lane', 'A bike, at your shed', 'Harbor drawbridge'], foot: 'turn over' };
+export const LIST = { head: 'WREN’S LIST', rows: STOPS, first: ['Lamps, Lamp Lane', 'A bike, at your shed', 'Harbor drawbridge'], foot: 'turn over' };      // a line an island; the later ones have nothing under them yet
 // Dot and Walt, at dominoes in the dark under the sixth lamp.
 export const TABLE = {
   jacket: 'That’s the yellow jacket from the book!',
@@ -146,7 +147,7 @@ export const RAIN = {
 };
 export const LIST3 = { head: 'LIFTS', rows: ['The gondola', 'All the other ones'], foot: 'sorry. Edie' };
 export const SNOW = {
-  edie: ['Edie: It snowed.', 'So I see.', 'Edie: Frank wanted to be the one to tell you.'],
+  edie: ['Edie: It snowed.', 'So I see.', 'Edie: Frank wanted to be the one to tell you.', `Edie: It blew in off ${MAPS.fourwinds?.name ?? 'The Big Ring'}. All the weather does.`],
   list: ['I’m here to borrow a welder.', 'Edie: Oh. We were hoping you’d fix the lifts.'], after: ['And nobody’s fixed them?', 'Edie: We fixed the sleds.', 'Edie: Get the gondola going, and we’ll find you that welder.'],
 };
 export const HUM = {
@@ -292,12 +293,12 @@ export const APRIL = {
 export const LEAVE3 = { goal: `Take the train to ${MAPS.highflange?.name ?? 'High Flange'}`, take: 'take the train', say: 'It’s May tomorrow. There’s a train to High Flange.' };
 // ---- High Flange in May (fair.js) ----
 export const FAIR = {
-  title: 'High Flange', where: ['Where’s the fair?', 'Wim: You’re looking at it.'], ball: ['Wim: That goes on top.', 'Wim: No ball, no fair.'],
+  title: 'High Flange', where: ['Where’s the fair?', 'Wim: You’re looking at it.'], ball: ['Wim: That goes on top.', 'Wim: No ball, no fair.'], upthere: ['It was up there when I left.', 'Wim: It waited an hour.'],
   look: 'Look in the puddle', there: ['It’s still up, in there.', 'Wim: That’s November. The night it fell.'], who: ['Did Wren come here?', 'Wim: Every May. She never missed one.'],
   more: ['Dee: What else is broken?', 'Wim: The wheel up the hill. The lift in the trees.', 'Dee: I’ll have the wheel.', 'Mo: I’ll have the trees.'],
   goals: { top: 'Help Dee with the wheel', chains: 'Help Mo with the lift', ball: 'Back to the ball' }, take: { top: 'help Dee', chains: 'help Mo', ball: 'help with the ball' },
   notes: { top: 'At the top of the hill, in Topmount', chains: 'In the east woods, up in the trees at Chains', ball: 'Everybody’s in Big Cup, and there’s a rope' },
-  wheel: ['Dee: Listen to that.', 'Dee: One bad ball. It’s the brown one.'], knock: 'Knock it out', press: 'Push a new one in', spin: 'Give it a push', hear: ['Dee: Hear that?', 'No.', 'Dee: Nor me.'], keep: ['Dee: Roz says keep the bearing press.'],
+  wheel: ['Dee: Listen to that.', 'Dee: One bad ball. It’s the brown one.'], heard: ['Dee: Listen to that.', 'That’s the one I heard.', 'Dee: It’s the brown one.'], knock: 'Knock it out', press: 'Push a new one in', spin: 'Give it a push', hear: ['Dee: Hear that?', 'No.', 'Dee: Nor me.'], keep: ['Dee: Roz says keep the bearing press.'],
   lift: ['Mo: It stopped.', 'Can you get down?', 'Mo: I haven’t looked.'], chain: 'Pick up the chain', pin: 'Push the pin in', going: ['Mo: It’s going!', 'Mo: It’s going UP.'],
   pull: ['Dee: Everybody got some rope?', 'Wim: Pull.'], heave: 'Pull', dry: ['Mo: The puddle’s going.', 'Put it down!'], first: ['I’ve got to go in first.', 'Dee: Is she in there?', 'She never missed one.', 'Dee: Go on. We’ll hold it.'],
   into: 'Into November', month: 'November', creak: ['What’s that noise?', 'It’s the ball.'], back: 'Get back from it', dent: ['There’s a new one.', 'It’s May in there.'], again: 'Into that one', last: 'May, last year',
@@ -311,7 +312,7 @@ export const FAIR = {
 };
 export const LEAVE4 = { goal: `Take the train to ${MAPS.bridges?.name ?? 'Old Chainstay'}`, take: 'take the train', say: `Wren said ${MAPS.bridges?.name ?? 'Old Chainstay'}. When it rains.` };
 // July is done, and it still hasn't rained: to the island with the winds on it.
-export const LEAVE5 = { goal: `Take the train to ${MAPS.fourwinds?.name ?? 'The Big Ring'}`, take: 'take the train', say: `Rain wants wind. All the wind there is comes from ${MAPS.fourwinds?.name ?? 'The Big Ring'}.` };
+export const LEAVE5 = { goal: `Take the train to ${MAPS.fourwinds?.name ?? 'The Big Ring'}`, take: 'take the train', say: 'Rain wants wind.' };
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 export const TWO = ['Emil, from May', 'Emil, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")

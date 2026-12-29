@@ -125,7 +125,7 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     const L = {}; for (const n in SEASONS[a]) { const p = SEASONS[a][n], q = SEASONS[z][n]; L[n] = p > 255 ? new THREE.Color(p).lerp(new THREE.Color(q), k) : lerp(p, q, k); }
     scene.background = L.sky; scene.fog.color.copy(L.sky); air.color.copy(L.sky).lerp(new THREE.Color(0xffffff), 0.35); air.intensity = L.air; day.color.copy(L.sun); day.intensity = L.day; glow = L.lamp; pane.material.uniforms.wet.value = L.rain; out.paint(L);
   };
-  season({ out: 'october', in: 'dusk', over: 'october', arrive: 'night', home: 'winter', eve: 'eve', again: 'winter', white: 'winter', mild: 'winter', dry: 'april', may: 'may', hub: 'may', july: 'may', halt: 'parched', tank: 'moon', sept: 'parched', last: 'night', first: 'dusk' }[which]);
+  season({ out: 'october', in: 'dusk', over: 'november', arrive: 'night', home: 'winter', eve: 'eve', again: 'winter', white: 'winter', mild: 'winter', dry: 'april', may: 'may', hub: 'may', july: 'may', halt: 'parched', tank: 'moon', sept: 'parched', last: 'night', first: 'dusk' }[which]);
   const ride = ({ seat, who, asleep, knits }) => { const g = person(who), want = { x: SEATS[seat], y: 0, z: -1.52, face: 0, rest: 0, sit: 1, seat: SEAT + 0.02, feet: [0, 0.46], ...(knits && { hands: [[-0.09, 0.78, 0.3], [0.09, 0.78, 0.3]], look: [SEATS[seat], 0.7, -1.1] }), ...(asleep && { look: [SEATS[seat] + 0.25, 0.1, -1.1] }) }; g.traverse(o => { o.frustumCulled = false; }); scene.add(g); live(g, 0.016, want); const me = { g, want, busy: false }; X.ticks.push(dt => { if (knits && !me.busy) { const q = Math.sin(t * 7); want.hands[0][1] = 0.78 + 0.012 * q; want.hands[1][1] = 0.78 - 0.012 * q; want.hands[1][2] = 0.3 + 0.01 * Math.cos(t * 7); } live(g, dt, want); }); if (knits) g.add(knitting()); return me; };
   const chris = second ? null : ride(CHRIS); if (which !== 'last') ride(heat ? COOL : second ? ASLEEP2 : ASLEEP);
   const cup = mug(0xe9e2d0); cup.position.set(WIN.x - 0.12, 0.803, WIN.z - 0.19); scene.add(cup); const sack = bag(); sack.position.set(-0.32, SEAT, 0.06); sack.rotation.y = PI + 0.35; scene.add(sack);
@@ -154,8 +154,8 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
   // ---- The second train: it is a little behind, and the window catches up. ----
   function* late() {
     const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }); book = S.add(theBook(BOOK2)); book.position.set(-0.34, SEAT + 0.3, 0.03); book.rotation.set(-0.12, PI + 0.35, 0.05); S.par(rain()); E.yaw = PI - 0.75; E.pitch = 0; E.still = true; K.eyes(E, 0.7);
-    S.dark = 1; S.title('October'); yield* S.fade(0, 1.4); yield* S.wait(1.6); S.title(''); yield* S.wait(0.5); yield* S.line(OVER.late[0]); yield* S.line(OVER.late[1]); yield* S.line(OVER.late[2]);
-    S.par((function* () { for (let q = 0; q < 6;) { q += yield; season('october', 'november', ease(q / 6)); } })()); S.title('November'); yield* toward(glass, 0.7); yield* S.wait(3.4); S.title(''); yield* S.wait(0.4); E.still = false;
+    S.dark = 1; S.title('November'); yield* S.fade(0, 1.4); yield* S.wait(1.6); S.title(''); yield* S.wait(0.5); yield* S.line(OVER.late[0]); yield* S.line(OVER.late[1]); yield* S.line(OVER.late[2]);
+    S.par((function* () { for (let q = 0; q < 6;) { q += yield; season('november', 'winter', ease(q / 6)); } })()); S.title('December'); yield* toward(glass, 0.7); yield* S.wait(3.4); S.title(''); yield* S.wait(0.4); E.still = false;
     yield* takeOut(arm, left);
   }
   function* takeOut(arm, left) {

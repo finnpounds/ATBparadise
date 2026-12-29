@@ -12,6 +12,7 @@ import { hung, THREE_OF } from './sidelist.js';
 import { MAP_ID } from '../maps.js';
 import { label } from '../pad.js';
 import { sheetPocket } from './sheet.js';
+import { STOPS } from './earlywords.js';
 import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET, TONIGHT } from './words.js';
 
 const PI = Math.PI;
@@ -59,7 +60,7 @@ const VOICE = { Bertil: 102, Hobday: 116, Rae: 188, Al: 90, Osamu: 96, Fenno: 10
 // Hal's timetable: the front of it. On the back is the page you fill in (sheet.js).
 export function timetable() {
   const c = paper(0.15, 0.2, { px: 600, bg: '#efe6cf', ink: '#2f5d46', basic: true }); c.material.side = THREE.DoubleSide;
-  c.draw([[ASK.card[0], 60, 130, 66, { weight: 700 }], [ASK.card[1], 60, 200, 36, {}], [ASK.card[2], 110, 640, 60, { font: HAND, ink: '#3a3f44' }]], x => { x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = '#2f5d4677'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(60, 290 + i * 56); x.lineTo(540, 290 + i * 56); x.stroke(); } });
+  c.draw([[ASK.card[0], 60, 130, 66, { weight: 700 }], ...STOPS.map((n, i) => [n, 60, 302 + i * 62, 36, { weight: 600 }]), [ASK.card[1], 60, 200, 36, {}], [ASK.card[2], 110, 640, 60, { font: HAND, ink: '#3a3f44' }]], x => { x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = '#2f5d4677'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(350, 290 + i * 62); x.lineTo(540, 290 + i * 62); x.stroke(); } });
   return c;
 }
 // as: what somebody has on for this part of the story, by name, where it isn't what they always wear.
@@ -76,7 +77,10 @@ export function people(D, K, as = {}) {
     }
   };
   const folk = (name, x, z, face, more) => { const F = D.folk(as[name] ?? PEOPLE[name], x, z, face, { rest: 0, ...more }); F.high = (as[name] ?? PEOPLE[name]).look.height / 174; F.name = name; (D.about ??= {})[name] = F; return F; };
-  const listPaper = (done = 0, LIST = FIRST) => { const c = paper(0.17, 0.2, { px: 680, bg: '#f3ecd8', ink: '#24355e', lined: 0, basic: true }); c.material.side = THREE.DoubleSide; const f = { font: HAND }; c.draw([[LIST.head, 60, 110, 64, { ...f, weight: 700 }], ...LIST.rows.map((r, i) => [`${i + 1}  ${r}`, 60, 250 + i * 118, 56, f]), [LIST.foot, 130, 250 + LIST.rows.length * 118 + 30, 46, { ...f, ink: '#24355eaa' }]], x => { x.strokeStyle = '#b8442f'; x.lineWidth = 9; x.lineCap = 'round'; for (let i = 0; i < done; i++) { x.beginPath(); x.moveTo(52, 236 + i * 118); x.quadraticCurveTo(330, 222 + i * 118, 610, 240 + i * 118); x.stroke(); } }); return c; };
+  const listPaper = (done = 0, LIST = FIRST) => { if (LIST === FIRST) return frontPage(done); const c = paper(0.17, 0.2, { px: 680, bg: '#f3ecd8', ink: '#24355e', lined: 0, basic: true }); c.material.side = THREE.DoubleSide; const f = { font: HAND }; c.draw([[LIST.head, 60, 110, 64, { ...f, weight: 700 }], ...LIST.rows.map((r, i) => [`${i + 1}  ${r}`, 60, 250 + i * 118, 56, f]), [LIST.foot, 130, 250 + LIST.rows.length * 118 + 30, 46, { ...f, ink: '#24355eaa' }]], x => { x.strokeStyle = '#b8442f'; x.lineWidth = 9; x.lineCap = 'round'; for (let i = 0; i < done; i++) { x.beginPath(); x.moveTo(52, 236 + i * 118); x.quadraticCurveTo(330, 222 + i * 118, 610, 240 + i * 118); x.stroke(); } }); return c; };
+  // The front of Wren's list: a line an island, in the order the train comes to them, and what there is to do under the first. The rest have a line to write it on. `done`: how many jobs under the first are crossed off.
+  const frontPage = (done = 0) => { const c = paper(0.17, 0.2, { px: 680, bg: '#f3ecd8', ink: '#24355e', lined: 0, basic: true }), f = { font: HAND }, y = i => i ? 372 + i * 78 : 206, job = i => 262 + i * 52; c.material.side = THREE.DoubleSide;
+    c.draw([[FIRST.head, 60, 110, 64, { ...f, weight: 700 }], ...FIRST.rows.map((r, i) => [`${i + 1}  ${r}`, 60, y(i), 46, { ...f, weight: 700 }]), ...FIRST.first.map((r, i) => [r, 112, job(i), 40, f]), [FIRST.foot, 60, 772, 38, { ...f, ink: '#24355eaa' }]], x => { x.lineCap = 'round'; x.strokeStyle = '#24355e44'; x.lineWidth = 4; for (let i = 1; i < 5; i++) { x.beginPath(); x.moveTo(420, y(i) + 2); x.lineTo(620, y(i) + 2); x.stroke(); } x.strokeStyle = '#b8442f'; x.lineWidth = 8; for (let i = 0; i < done; i++) { x.beginPath(); x.moveTo(104, job(i) - 12); x.quadraticCurveTo(300, job(i) - 20, 520, job(i) - 9); x.stroke(); } }); return c; };
   // Something written, held up in front of you till a button puts it away.
   const read = function* (E, arm, c, words = 'Fold it up') {
     S.add(c); let up = 0, down = false, held = true;
