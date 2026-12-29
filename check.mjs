@@ -8663,7 +8663,7 @@ if (!process.env.MAP) {
 // open ground, on the water or in clear air, ahead of you one after another and in reach; ridden at a good pace with every one hit it is a gold, and with none it
 // is nothing; and a match with nobody aiming for you stays on its ground, moves nobody faster than their mount goes, and comes to an end.
 {
-  const R = await import('./src/mountruns.js'), { createMountMatch, MATCH, TIME } = await import('./src/mountmatch.js'), { pistes, spotOn } = await import('./src/pistes.js'), { afloat } = await import('./src/boats.js'), { SLINGS } = await import('./src/gear.js');
+  const R = await import('./src/mountruns.js'), { createMountMatch, MATCH, TIME } = await import('./src/mountmatch.js'), { pistes, spotOn } = await import('./src/pistes.js'), { afloat } = await import('./src/boats.js'), { SLINGS } = await import('./src/gear.js'), { PACE, DRIFT } = await import('./src/horse.js');      // a horse out of a drift goes faster than its gallop for a moment
   let seed = 7; const { findHerds } = await import('./src/herds.js'), herds = paintHerds ?? findHerds(world), t0 = performance.now(), list = R.courses(herds, pistes(world)), ms = performance.now() - t0, bad = [], said = [], air = c => c.kind === 'air';
   for (const c of list) {
     const K = R.KIND[c.kind], say = w => bad.push(`${K.name} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}: ${w}`);
@@ -8676,7 +8676,7 @@ if (!process.env.MAP) {
     if (R.over(c, c, c, 0)) say('over before it starts');
     if (!(c.kind in MATCH)) continue;
     world.feetAt(null);
-    const M = createMountMatch({ course: c, rand: () => (seed = seed * 16807 % 2147483647) / 2147483647 }), at = { x: c.x, y: air(c) ? c.y + 2 : world.height(c.x, c.z) + 1.5, z: c.z }, top = { horse: 20, boat: 4, ski: 24, air: 26 }[c.kind]; let s = 0, fast = 0, lost = 0;
+    const M = createMountMatch({ course: c, rand: () => (seed = seed * 16807 % 2147483647) / 2147483647 }), at = { x: c.x, y: air(c) ? c.y + 2 : world.height(c.x, c.z) + 1.5, z: c.z }, top = { horse: PACE.gallop * 1.05 * DRIFT.fast, boat: 4, ski: 24, air: 26 }[c.kind]; let s = 0, fast = 0, lost = 0;
     for (let i = 0; i < (TIME + 1) * 30 && !M.over; i++) {
       if (c.kind === 'ski') { const o = spotOn(c.piste, s = Math.min(s + 0.3, c.piste.len)); Object.assign(at, { x: o.x, z: o.z, y: world.height(o.x, o.z) + 1.5 }); }
       if (air(c)) Object.assign(at, { x: at.x + Math.sin(c.heading + i / 200) * 0.36, z: at.z + Math.cos(c.heading + i / 200) * 0.36, y: Math.max(at.y - 0.03, world.height(at.x, at.z) + 20) });
@@ -8689,6 +8689,44 @@ if (!process.env.MAP) {
   for (const k of Object.keys(R.KIND)) { const n = list.filter(c => c.kind === k).length; if (n) said.push(`${n} ${k}`); if (!SLINGS[R.PRIZE[k]]?.shop) bad.push(`the ${k} run gives nothing there is`); }
   expect(!bad.length, `target runs: ${bad.slice(0, 6).join('; ')}`);
   console.log(`Target runs from the saddle, the boat and the air: ${said.join(', ') || 'none'} (found in ${ms.toFixed(0)} ms).`);
+}
+// Horse paintball in the open (horsering.js, horsewits.js): its ground is still open, dry and not too steep; four riders and somebody galloping round among them play two minutes of it: they keep up a
+// gallop, none is caught on a tree for long, none leaves or stands in water, a round ends inside its time; and your own horse with the reins let go keeps its line and goes round a trunk.
+{
+  const { GROUNDS } = await import('./src/horsegrounds.js'), H = await import('./src/horsewits.js'), { createMountMatch } = await import('./src/mountmatch.js'), { newHorse, stepHorse, reins, mindful } = await import('./src/horse.js'), g = GROUNDS[MAP_ID];
+  if (g) {
+    const o = H.openness(world, g.x, g.z), bad = []; if (!(o.open >= H.OPEN_AT_LEAST)) bad.push(`only ${(o.open * 100).toFixed(0)}% open`); if (o.wet > 0.02) bad.push('wet');
+    world.feetAt(null); let seed = 11, slow = 0, all = 0, lost = 0, ends = 0, stuck = 0, run = 0, outs = 0; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, M = createMountMatch({ course: { kind: 'horse', ring: true, ...g, heading: 0, end: [g.x, g.z] }, skill: 0.3, rand }), h = newHorse(g.x + 30, g.z, 0, world); M.me.in = true;
+    const still = new Map(); let a = 0;
+    for (let i = 0; i < 60 * 120; i++) {
+      a += 0.006; const tx = g.x + 35 * Math.sin(a), tz = g.z + 35 * Math.cos(a), d = Math.hypot(tx - h.x, tz - h.z) || 1; world.feetAt(h.y); stepHorse(h, { dx: (tx - h.x) / d, dz: (tz - h.z) / d, m: 1, run: true }, 1 / 60, world); world.feetAt(null); M.step(1 / 60, { x: h.x, y: h.y + 2.35, z: h.z });
+      for (const e of M.events) if (e.k === 'out') outs++; M.events.length = 0;
+      for (const p of M.players) if (!p.me) { all++; if (!Number.isFinite(p.x + p.y + p.z) || Math.hypot(p.x - g.x, p.z - g.z) > H.R + 40) lost++; const s = p.h.speed < 3 ? (still.get(p) ?? 0) + 1 : 0; still.set(p, s); if (s) slow++; stuck = Math.max(stuck, s / 60); }
+      if (M.over) { ends++; if (M.t > 121) bad.push('a round goes on too long'); M.again(); }
+    }
+    if (world.feetAt(null) !== null) bad.push('it leaves the land as somebody else stands on it');
+    if (lost) bad.push('a rider is lost'); if (!ends) bad.push('no round ended in two minutes'); if (!outs) bad.push('nobody hit anybody'); if (slow / all > 0.15) bad.push(`the riders stand about ${(100 * slow / all).toFixed(0)}% of the time`); if (stuck > 12) bad.push(`a rider was caught for ${stuck.toFixed(0)} s`);
+    // The reins: let go at a gallop it goes on as it was; a trunk in front is gone round without a hand on it.
+    const flat = { ...world, height: () => 0, surfaceAt: () => 'grass', onFloor: () => false, feetAt: () => null, blocked: (x, z, lo, hi, r = 0) => Math.hypot(x, z - 40) < 0.4 + r }, q = newHorse(0, 0, 0, flat), r = { m: 0 }; let near = 9, least = 99;
+    for (let i = 0; i < 60 * 6; i++) { const w = reins(q, r, 0, i < 120 ? 1 : 0, 1 / 60); const b = w ? mindful(q, w.a, flat, r, 1 / 60) : 0; stepHorse(q, { dx: Math.sin(b), dz: Math.cos(b), m: w?.m ?? 0, run: true }, 1 / 60, flat); near = Math.min(near, Math.hypot(q.x, q.z - 40)); if (i > 150) least = Math.min(least, q.speed); }
+    if (!(q.z > 60 && least > 10 && near > 0.85)) bad.push(`a horse with its reins let go does not get round a tree (${q.z.toFixed(0)} m on, ${least.toFixed(0)} m/s, ${near.toFixed(1)} m from it)`);
+    expect(!bad.length, `horse paintball: ${bad.join('; ')}`); run = 1 - slow / all;
+    console.log(`Horse paintball: ground ${(o.open * 100).toFixed(0)}% open, ${ends} rounds and ${outs} hits in two minutes, on the move ${(run * 100).toFixed(0)}% of the time.`);
+  } else expect(TINY || MAP_ID === 'tutorial' || MAP_ID === 'driftless', 'horse paintball: no ground on this map (tools/horsegrounds.mjs)');
+}
+// The horse speed courses (gallops.js): the way is clear of trunks and water for a horse and a little more, the hedges stand level on it, every balloon hangs clear of the trees and in reach; ridden at a
+// gallop, jumping, no hedge is touched and the time to beat can be had with a few balloons left up; not jumping, every hedge goes down.
+{
+  const { GALLOPS, layGallop, createGallop } = await import('./src/gallops.js'), { newHorse, stepHorse } = await import('./src/horse.js');
+  if (GALLOPS[MAP_ID]) {
+    const C = layGallop(GALLOPS[MAP_ID], world), bad = []; world.feetAt(null);
+    for (let s = 0; s <= C.len; s++) for (const r of [-1.8, -0.9, 0, 0.9, 1.8]) { const o = C.at(s, r); if (world.blocked(o.x, o.z, 0, undefined, 0.6) || world.surfaceAt(o.x, o.z) === 'water') { bad.push(`something in the way at ${o.x.toFixed(0)}, ${o.z.toFixed(0)}`); break; } }
+    for (const g of C.hedges) if ([-3, 3].some(r => Math.abs(C.at(g.s, r).y - g.y) > 1)) bad.push(`the hedge at ${g.s} m is not level`);
+    for (const [i, m] of C.marks.entries()) { if (m.up < 4 || m.up > 10) bad.push(`balloon ${i + 1} is ${m.up} m up`); if (i && !(m.s > C.marks[i - 1].s + 12)) bad.push(`balloon ${i + 1} is too close on the last`); }
+    const ride = jump => { const a = C.at(0), h = newHorse(a.x, a.z, a.a, world), M = createGallop(C), n = { over: 0, knock: 0, round: 0, end: 0 }; for (let i = 0; i < 60 * 150 && !M.ended; i++) { const o = C.at(M.s + 9), d = Math.hypot(o.x - h.x, o.z - h.z) || 1, g = C.hedges[M.hedge], to = g ? Math.hypot(g.x - h.x, g.z - h.z) : 99; world.feetAt(h.y); stepHorse(h, { dx: (o.x - h.x) / d, dz: (o.z - h.z) / d, m: 1, run: true, jump: jump && to < 6.5 }, 1 / 60, world); world.feetAt(null); M.step(1 / 60, h); for (const e of M.events) n[e.k]++; M.events.length = 0; } return { ...n, t: M.t }; };
+    const good = ride(true), poor = ride(false); if (good.over !== C.hedges.length || !good.end) bad.push(`jumped at a gallop, ${good.over} of ${C.hedges.length} hedges are cleared`); if (poor.knock !== C.hedges.length) bad.push('a hedge can be ridden through'); if (!(good.t < C.beat && good.t + 12 > C.beat)) bad.push(`${good.t.toFixed(0)} s to ride, ${C.beat} to beat`);
+    expect(!bad.length, `${C.name}: ${bad.join('; ')}`); console.log(`${C.name}: ${C.len} m, ${C.hedges.length} hedges, ${C.marks.length} balloons, ${good.t.toFixed(0)} s at a gallop.`);
+  }
 }
 // His hands in the scenes of Second Best Day Ever (src/second/props.js createArm): the back of a hand turned outward is on its own side whichever way he faces,
 // a thumb is never on the wrong side of a left hand, no hold bends the wrist further than a wrist goes, and the forearm ends at the heel of the hand.
