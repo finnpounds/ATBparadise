@@ -3,9 +3,11 @@
 // Their kitchen is built for this and stands against the side of their house while it lasts; so do the peas.
 import * as THREE from 'three';
 import { solid, B, C } from '../second/solid.js';
-import { WALT, BEA } from '../water/kit.js';
+import { WALT, BEA, wear } from '../water/kit.js';
 import * as T from '../water/things.js';
 
+// The one at the stove, dressed for June: the coat and the scarf came in with the other, so whose face is in the glass can be told at a glance.
+const HOME = wear({ top: 'tee-cream', bottoms: 'jeans-rolled', shoes: 'boots' }, BEA.look);
 const PI = Math.PI, JUNE = 3.5, WALL = 0x4f8784, WHITE = 0xf4f1e8, WOOD = 0x9a7448;
 // The kitchen, its window at 0, looking out along +z: 1.5 m wide, from 0.95 to 1.95 m up, with the stove right under it.
 function kitchen() {
@@ -31,11 +33,11 @@ export function* seen(D, back) {
   const put = (o, f, s, turn = 0, h = 0) => { o.position.copy(at(f, s, h)); o.rotation.y = p.face + turn; S.add(o); all.push(o); return o; };
   D.host.month(JUNE); D.clock(10.6); D.sky('fair', { wind: 3 }); canvas.style.transform = 'scaleX(-1)'; D.host.freshSky?.();
   put(kitchen(), 0, 0); put(peas(), 3.0, -1.5); const step = (f, s) => { const v = at(f, s); return [v.x, v.z]; };
-  const out = D.folk(BEA, ...step(5.6, 0.3), p.face + PI, { rest: 0 }), inn = D.folk(BEA, ...step(-0.78, 0), p.face, { rest: 0, hands: [[-0.1, 1.06, 0.42], [0.2, 0.98, 0.3]] }), emil = D.folk(WALT, ...step(6.6, 0.9), p.face + PI, { rest: 0, hands: [[-0.3, 1.16, 0.26], [0.3, 1.16, 0.26]] }), folk = [out, inn, emil];
+  const out = D.folk(BEA, ...step(5.6, 0.3), p.face + PI, { rest: 0 }), inn = D.folk(HOME, ...step(-0.78, 0), p.face, { rest: 0, hands: [[-0.1, 1.06, 0.42], [0.2, 0.98, 0.3]] }), emil = D.folk(WALT, ...step(6.6, 0.9), p.face + PI, { rest: 0, hands: [[-0.3, 1.16, 0.26], [0.3, 1.16, 0.26]] }), folk = [out, inn, emil];
   const pan = at(-0.27, 0.06, 1.0), eyeIn = at(-0.7, 0, 1.47), eyeOut = at(0.62, 0, 1.47), u = [0, 1].map(i => { const o = S.add(T.umbrella(i ? 0x8c3b34 : 0x27303c)); all.push(o); return o; }), bas = put(basket(), 5, 0), h = V(0, 0, 0); let on = true, held = true;
   S.par((function* () { while (on) { u.forEach((o, i) => { emil.hand(i, h); o.position.copy(h).y -= 0.06; o.rotation.set(0.05, emil.want.face, i ? -0.16 : 0.16); }); if (held) { out.hand(0, h); bas.position.copy(h).y -= 0.3; bas.rotation.y = out.want.face; } yield; } })());
   // Her own face in the glass: the one inside, drawn again as far out as she is in, and mostly not there.
-  const ghost = D.folk(BEA, ...step(0.78, 0), p.face + PI, { rest: 0, hands: [[-0.2, 0.98, 0.3], [0.1, 1.06, 0.42]] }); folk.push(ghost); const parts = []; ghost.g.traverse(m => { if (m.isMesh) parts.push(m); }); for (const m of parts) { const thin = q => { const c = q.clone(); c.transparent = true; c.opacity = 0.55; return c; }; m.material = Array.isArray(m.material) ? m.material.map(thin) : thin(m.material); m.castShadow = false; const near = m.clone(false); near.material = Object.assign((Array.isArray(m.material) ? m.material[0] : m.material).clone(), { colorWrite: false, opacity: 1 }); near.renderOrder = 5; m.renderOrder = 6; m.parent.add(near); } ghost.g.visible = false;
+  const ghost = D.folk(HOME, ...step(0.78, 0), p.face + PI, { rest: 0, hands: [[-0.2, 0.98, 0.3], [0.1, 1.06, 0.42]] }); folk.push(ghost); const parts = []; ghost.g.traverse(m => { if (m.isMesh) parts.push(m); }); for (const m of parts) { const thin = q => { const c = q.clone(); c.transparent = true; c.opacity = 0.55; return c; }; m.material = Array.isArray(m.material) ? m.material.map(thin) : thin(m.material); m.castShadow = false; const near = m.clone(false); near.material = Object.assign((Array.isArray(m.material) ? m.material[0] : m.material).clone(), { colorWrite: false, opacity: 1 }); near.renderOrder = 5; m.renderOrder = 6; m.parent.add(near); } ghost.g.visible = false;
   inn.see(pan); out.see(eyeIn); emil.see(eyeIn);
   const cut = function* (from, to, fov, secs, near = 0.06) { yield* S.shot([from, to, fov], [from.clone().lerp(to, near), to, fov], secs); };
 
