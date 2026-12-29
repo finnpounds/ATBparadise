@@ -101,7 +101,8 @@ export const springs = () => ({
       const p = t => { const q = at(t); return [q.x, q.z]; }, end = at(1), o = new THREE.Group(), line = rolled([0, 0.2, 0.45, 0.7, 0.9].map(p), [end.x, end.z + 0.0052], 0.0048, 1, 5.2), x0 = at(0).x, len = end.x - x0;
       stack(o, M, line, [[0, 0.62], [0, 0.44], [0, 0.27]], { w: 0.0034, t: 0.0086, plane: 'xz', side: -1 });
       const k = p(0.17), k2 = p(0.22); band(o, M, paint(part), [k[0] + 0.001, k[1] - 0.0052], Math.atan2(k2[1] - k[1], k2[0] - k[0]), 0.0085, 0.0168, 0.0108, 'xz');
-      o.updateMatrixWorld(true); o.traverse(m => { const q = m.geometry?.attributes.position; if (!q) return; const tmp = v(0, 0, 0), inv = m.matrix.clone().invert(); for (let i = 0; i < q.count; i++) { tmp.fromBufferAttribute(q, i).applyMatrix4(m.matrix); const t = Math.min(1, Math.max(0, (tmp.x - x0) / len)); tmp.y += -0.004 - 0.02 * t * t; tmp.applyMatrix4(inv); q.setXYZ(i, tmp.x, tmp.y, tmp.z); } m.geometry.computeVertexNormals(); });
+      o.updateMatrixWorld(true); o.traverse(m => { const q = m.geometry?.attributes.position; if (!q) return; const tmp = v(0, 0, 0), inv = m.matrix.clone().invert(); for (let i = 0; i < q.count; i++) { tmp.fromBufferAttribute(q, i).applyMatrix4(m.matrix); const t = Math.min(1, Math.max(0, (tmp.x - x0) / len)); tmp.y += -0.004 - 0.02 * t * t; tmp.applyMatrix4(inv); q.setXYZ(i, tmp.x, tmp.y, tmp.z); }
+        m.geometry.computeVertexNormals(); });
       g.add(o);
     },
     // The thumb lever is one long leaf, wound up round the drum like a clock's, and rolled at the end for your thumb.
