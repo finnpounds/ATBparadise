@@ -1547,6 +1547,21 @@ if (!process.env.MAP) {
   expect(chain(oiled) > chain(dry) && chain(dry) > chain(muddy) && dry.odo === 10000, 'wear and lube do not behave');
 }
 
+// Air (Finn, 2026-12-29: "you shouldn't fly quite as high off jumps"; "but you should be able to bunny hop logs well"). A tabletop at speed throws less than it does for the
+// rider the maps were laid with, at a jog about the same, and a pump gets some of it back; a hop off flat ground is untouched. A log hopped clean costs nothing, a hop pressed a little late a little.
+{
+  const { LAID_WITH } = await import('./src/physics.js');
+  const table = { ...flat('dirt'), height: (x, z) => z < 0 || z > 14 ? 0 : z < 4 ? 1.1 * (z / 4) ** 1.5 : z < 9 ? 1.1 : 1.1 * (14 - z) / 5 };
+  const off = (v, o = {}) => { const b = createBike(0, -8, 0, table); if (o.laid) b.strength = LAID_WITH; b.vz = v; let up = 0; for (let t = 0; t < 5 && b.z < 45; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, stand: o.pump && b.z > 2 && b.z < 4 ? 1 : 0 }, DT, table); if (b.z > 3 && !b.grounded) up += DT; else if (up > 0.2) break; } return up; };
+  const [jog, jogWas, fast, fastWas, pushed] = [off(7), off(7, { laid: 1 }), off(12), off(12, { laid: 1 }), off(12, { pump: 1 })];
+  const log = { ...flat('dirt'), rockUnder: (x, z) => { const d = Math.abs(z - 20) / 0.18; return d < 1 ? [0.34, 0.34 * Math.sqrt(1 - d * d)] : [0, 0]; } };
+  const over = (v, early) => { const b = createBike(0, 5, 0, log); b.vz = v; let least = v, done = false; for (let t = 0; t < 5 && b.z < 23; t += DT) { const hop = !done && early !== null && 20 - b.z <= v * early; done ||= hop; stepBike(b, { pedal: Math.hypot(b.vx, b.vz) < v ? 1 : 0, brake: 0, steer: 0, hop: hop ? 1 : 0, hopHeld: done ? 1 : 0 }, DT, log); if (b.z > 19) least = Math.min(least, b.vz); } return least / v; };
+  const rows = [5, 7, 9].map(v => [over(v, null), ...[0.1, 0.2, 0.3, 0.4, 0.5].map(e => over(v, e))]);
+  console.log(`\nOff a 1.1 m table: ${jog.toFixed(2)} s in the air at 16 mph (${jogWas.toFixed(2)} for the maps' rider), ${fast.toFixed(2)} at 27 mph (${fastWas.toFixed(2)}), ${pushed.toFixed(2)} pushing off it. Speed kept over a log at 11, 16, 20 mph, ridden into, then hopped 0.1 to 0.5 s before it: ${rows.map(r => r.map(k => Math.round(k * 100)).join(' ')).join('; ')}%`);
+  expect(jog > 0.2 && jog > jogWas - 0.1 && fast < fastWas * 0.9 && fast > fastWas * 0.5 && pushed >= fast, `air off a table is wrong: ${[jog, jogWas, fast, fastWas, pushed]}`);
+  expect(rows.every(r => r[1] > 0.75 && r.slice(2).every(k => k > 0.9) && r[0] < 0.85), 'a log should be hopped without losing speed, pressed 0.1 to 0.5 s before it');
+}
+
 // Riding moves, on flat pavement with the neutral bike.
 console.log('\nRiding moves on flat pavement:');
 {
@@ -8382,6 +8397,10 @@ if (world.TOWERS.length) {
     };
     const press = [0.5, 0.86], hops = held => t => ({ hop: press.some(p => t >= p && t < p + DT) ? 1 : 0, hopHeld: t >= press[0] && t < press[0] + 0.3 || t >= press[1] && t < press[1] + (held ? 9 : 0.1) ? 1 : 0 });
     const one = ride({}, 4, 3, hops(false)), two = ride({ hop2: 1 }, 4, 3, hops(false)), fast = ride({ skim: 1 }, 9, 14, () => ({})), sunk = ride({}, 9, 14, () => ({})), slow = ride({ skim: 1 }, 4, 9, () => ({ pedal: 0.1 }));
+    // Pressed coming down off a jump, a quarter of a second from the ground, it is the next hop and not a second one: down first, then up off the ground.
+    const fall = at => { const b = createBike(0, 0, 0, flat('dirt')), M = createBikeMagic(b, flat('dirt')); Object.assign(b, { y: 3, vz: 9, grounded: false, aloft: 0.5 }); let up = 9, off = 0; for (let t = 0; t < 1.6; t += DT) { const i = { pedal: 0, steer: 0, brake: 0, hop: t >= at && t < at + DT ? 1 : 0, hopHeld: t >= at ? 1 : 0 }, was = b.vy, air = !b.grounded; M.before(i, DT, { hop2: 1 }); stepBike(b, i, DT, M.world); if (b.vy > was + 1 && b.vy > 2) { up = Math.min(up, t); if (!air) off++; } } return [up, off]; };
+    const [soon, kept] = fall(0.53), [mid, second] = fall(0.2);
+    expect(soon > 0.72 && kept && mid < 0.25 && !second, `a press just before landing should be the next hop, and one high up a second hop: ${[soon, kept, mid, second]}`);
     expect(two.top > one.top + 0.3 && two.up > one.up + 0.3, `the second hop is no higher: ${JSON.stringify([one, two])}`);
 // The second press with the stick over: a flip that way and landed, early in a flat hop or late, with the second hop or without; no more lift than it needs; and with the stick in the middle, or forward since before the lip, no flip.
     const tip = (can, at, lean, more = {}) => ride(can, 6, 3, t => ({ pedal: 0, hop: [0.5, at].some(p => t >= p && t < p + DT) ? 1 : 0, hopHeld: t >= 0.5 && t < at - 0.03 ? 1 : 0, lean: t > at - 0.05 && t < at + 0.6 ? lean : 0, ...more }));
