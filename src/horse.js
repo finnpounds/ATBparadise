@@ -45,8 +45,9 @@ export function reins(h, r, x, z, dt) {
 }
 
 // The way nearest to a that a horse standing still can walk off in; the longest one if none is quite open.
+// Asked with a height, as the horse itself is stopped: without one, the side of a block that only a horse gets up on (horsecourse.js) is no wall.
 export function openWay(h, a, world) {
-  const free = (x, z) => !world.blocked(x, z, 0, undefined, BODY + 0.12) && (world.surfaceAt(x, z) !== 'water' || !!h.able?.water); let best = a, far = -1;
+  const free = (x, z) => !world.blocked(x, z, 0, ground(h, world, x, z) + LEDGE, BODY + 0.12) && (world.surfaceAt(x, z) !== 'water' || !!h.able?.water); let best = a, far = -1;
   for (let i = 0; i < 16; i++) { const b = a + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.4; let r = 0.5; while (r < 6 && free(h.x + Math.sin(b) * r, h.z + Math.cos(b) * r)) r += 0.5; if (r > far + 0.1) { far = r; best = b; } if (far >= 6) break; }
   return best;
 }
