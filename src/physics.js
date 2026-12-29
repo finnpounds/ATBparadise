@@ -121,10 +121,10 @@ const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses t
 // (a front shift takes longer); eff is how much of the rider's effort a worn drivetrain passes on;
 // aero scales air drag; brake is m/s². snapped (a broken chain, breakdowns.js) drives nothing.
 // The standard rider, the one place his strength is set: each a share of the numbers above. These are what Finn settled on with the
-// Rider strength settings ("this is feeling much better", 2026-12-23) and then made everybody's. Every bike has him (createBike), so pars, dares,
+// Rider strength settings ("this is feeling much better", 2026-12-23) and then made everybody's; hop was 0.9 until he asked for it "just a touch" higher (2026-12-29). Every bike has him (createBike), so pars, dares,
 // the parts' numbers and races follow. The settings' 100% is this rider: strength.js multiplies it, and the game sets b.strength on the bike
 // you ride and on no other.
-export const AS_IT_CAME = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 };
+export const AS_IT_CAME = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 1, pump: 1 };
 // How the standard bike feels in corners and on berms, each a share of the numbers in this file: exit of LIVELY's burst, grip of what the tyres hold
 // sideways (and CORNER), tip of LEAN and ROLL, hold of HELD, roam of LOW and HIGH, leave of LEAVE. The feel card (feel.js) multiplies it on the bike
 // you ride (b.feel) and on no other. To make somebody's settings everybody's, put them here; LAID_FEEL is the maps' own rider, as LAID_WITH, and stays.
