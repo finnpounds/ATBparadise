@@ -8,7 +8,7 @@ import { MAP_ID } from './maps.js';
 const { SUMMITS, HALF, height, blocked, surfaceAt, woodsAt } = world;
 const RAYS = 24, FAN = 0.45, SEAT = 1.3;               // bearings tried; half the width of the opened view (radians); a sat rider's eyes
 const REACH = 200, CROWN = 9, WORTH = 120;             // metres trees are thinned out to; how high the woods past that stand; the least a view must show
-const KEPT = { highland: [[480, -454]] };                  // a seat that stays put, though what was laid since leaves another a hair better
+const KEPT = { highland: [[480, -454]], paradise: [[-575, 481.34]] };                  // a seat that stays put, though what was laid since leaves another a hair better
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 // How much there is to see from a seat at (x, z) along one bearing (0 = +z): land and water past REACH that nothing nearer hides,
