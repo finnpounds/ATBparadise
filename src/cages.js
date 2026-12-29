@@ -16,6 +16,9 @@ const slot = (...pts) => strap(pts);
 const all = (c, r1) => ring(c, 6.6, r1, -1.9, 1.9);                            // a wide window below a bolt
 
 export const CAGES = {
+  // Many Hands: a harp. A straight back, a front that bows out, and four strings' worth of daylight between.
+  harp: S => { const bow = t => -8.5 + 31 * Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.94 + 0.03))) ** 0.75, n = 12, front = Array.from({ length: n + 1 }, (_, i) => { const t = 0.12 + i / n * 0.7; return [S * t, bow(t)]; });
+    return [{ pts: round([[-13, -8], [-12, 7], ...front, [S + 4, 12.5], [S + 13, 6], [S + 13, -7], [S + 2, -11.5], [S * 0.8, -9.4], [S * 0.2, -9.4], [-4, -12.5]], 4), holes: [...[[-3.8, 0.25, 0.74], [1.9, 0.22, 0.75], [7.6, 0.23, 0.72], [13.3, 0.28, 0.63]].map(([o, a, b]) => slot([S * a, o, 2.1], [S * b, o, 2.1])), all([S, 0], 9.6)] }]; },
   // Kamoshika: a serow's horn. It leans back and thins to a tip at the lower bolt, and the wheel stands clear all round.
   horn: S => [{ pts: strap([[-1, 1, 14.5], [15, -2, 11.6], [S * 0.46, -7, 8], [S * 0.76, -5.6, 5.8], [S, 0, 6.4]]), holes: [ring([0, 0], 6.4, 10.6, UP - 1.2, UP + 1.2), slot([S * 0.3, -5.4, 2.7], [S * 0.5, -7, 2.3], [S * 0.7, -5.8, 1.5])] }],
   // and in 1986 the same horn, with a hook at the end of it that goes round behind the lower wheel
