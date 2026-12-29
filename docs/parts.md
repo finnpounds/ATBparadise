@@ -4,6 +4,11 @@ Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding
 
 - A build carries a fit: seatpost (-80 to +200 mm, and no lower than the frame's seat tube allows: `lowestPost` in geometry.js), stem height (-20 to +60 mm), bar roll (±30°), saddle tilt (±15°, nose up positive, turning the post's cradle with it) and brake lever angle
   (-20 to +50° from as built, down positive; on drop bars it rolls the hoods), set on the Fit tab; those are looks only.
+  **Where the seatpost starts** (Finn, 2026-12-29: "a lot of them, the seat post is just slammed straight to the frame"; then, of frames drawn smaller with sloping tubes, "too much seatpost, not flat enough toptube", and "Maybe just put the
+  seats up a little higher on the originals for the most part. And make the rider a little taller. mostly the same with a little more seat post is fine"): `setPost` (geometry.js), by frame and height. About 3" shows on tall frames (under 1" before), 5" on small
+  old mountain bikes (4"), never above road height (`postFor`). It holds until you move the saddle, and a new frame is set up afresh (`reframed`). Other people's bikes are set for their own height. No frame was changed for it: don't redraw them smaller.
+  The rider is 183 cm, 6'0" (`TALL`; it was 178). Old saves are changed once (`saddlesUp`, game.js): a rider at 178, saddles at exactly 0. The bigger rider is only drawn: ride numbers stay those of a 178 cm one. A higher saddle does lean the rider forward
+  a little, 1 to 4% less air drag. Guesses by eye, unfelt.
   The fit also holds tyre pressure (`psi`, -10 soft to +10 firm around a middle pressure for the tyre's width, `psiFor`), which does change
   the ride: firm is quicker on pavement, soft grips and rolls better off-road and shakes less, but bottoms the rim out on hard landings.
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
