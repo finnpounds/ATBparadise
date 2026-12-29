@@ -137,13 +137,15 @@ export function layTowns({ clock = true } = {}) {
   TOWNS.length = 0;
   if (MAP_ID !== 'fourwinds') return;
   const at = (x, z) => world.BUILDINGS.find(b => b.x === x && b.z === z);
+  const level = ([x, z, w, d]) => { const h = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => world.height(x + a * w / 2, z + b * d / 2)); return Math.max(...h) - Math.min(...h) < 2.5; };   // the island was redrawn under some of the small towns (docs/four-winds.md, "The second draft"): what has no ground left is not built
   for (const [x, z, now] of HOLLIS_WAS(clock)) Object.assign(at(x, z), now);
   const laid = HOLLIS_NEW.map(([x, z, w, d, h, color, face, front]) => ({ x, z, w, d, h, color, face, roof: 'flat', front }));
   const small = TOWNSHIPS.map(t => {
-    for (const [x, z, now] of t.was) Object.assign(at(x, z), house(t, now));
-    const added = t.now.map(([x, z, w, d, h, color, face, front]) => house(t, { x, z, w, d, h, color, face, front }));
+    const was = t.was.filter(([x, z]) => at(x, z));
+    for (const [x, z, now] of was) Object.assign(at(x, z), house(t, now));
+    const added = t.now.filter(level).map(([x, z, w, d, h, color, face, front]) => house(t, { x, z, w, d, h, color, face, front }));
     laid.push(...added);
-    return { name: t.name, buildings: [...t.was.map(([x, z]) => at(x, z)), ...added], street: t.street };
+    return { name: t.name, buildings: [...was.map(([x, z]) => at(x, z)), ...added], street: t.street };
   });
   world.BUILDINGS.push(...laid);
   TOWNS.push({ name: 'Hollis', buildings: world.BUILDINGS.filter(b => !small.some(t => t.buildings.includes(b))), street: HOLLIS }, ...small);
