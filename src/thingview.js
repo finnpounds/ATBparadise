@@ -17,7 +17,7 @@ export function drawTree(state, t, at = null, fresh = [], age = 0) {
   const px = id => [W / 2 + spots[id][0] * SPREAD * (most > 3 ? 1.2 : 1), FOOT - 70 - spots[id][1] * rise], on = id => lit(state, t, id);
   const bark = '#7a5a3c', dead = '#6d6a60', wait = id => `${(fresh.indexOf(id) * 0.35 - age).toFixed(2)}s`, limb = (a, b, w, live, id) => {
     const [x0, y0] = a, [x1, y1] = b, m = (y0 + y1) / 2;
-    return `<path d="M${x0} ${y0} C${x0} ${m} ${x1} ${m} ${x1} ${y1}" fill="none" stroke="${live ? bark : dead}" stroke-width="${w}" stroke-linecap="round" opacity="${live ? 1 : 0.55}"${live ? '' : ' stroke-dasharray="2 13"'}${fresh.includes(id) ? ` class="${live ? 'limb' : 'late'}" pathLength="${live ? 1 : ''}" style="animation-delay:${wait(id)}"` : ''}/>`;
+    return `<path d="M${x0} ${y0} C${x0} ${m} ${x1} ${m} ${x1} ${y1}" fill="none" stroke="${live ? bark : dead}" stroke-width="${w}" stroke-linecap="round" opacity="${live ? 1 : 0.55}"${live ? '' : ' stroke-dasharray="2 13"'}${fresh.includes(id) ? ` class="${live ? 'limb' : 'late'}"${live ? ' pathLength="1"' : ''} style="animation-delay:${wait(id)}"` : ''}/>`;
   };
   const leaf = (x, y, a, s) => `<path d="M0 0 C${s * 0.5} ${-s * 0.5} ${s} ${-s * 0.35} ${s * 1.25} 0 C${s} ${s * 0.35} ${s * 0.5} ${s * 0.5} 0 0Z" transform="translate(${x} ${y}) rotate(${a})" fill="${a % 2 ? '#7fae5a' : '#5f9150'}"/>`;
   let limbs = '', leaves = '', rounds = '';

@@ -4,8 +4,9 @@
 // double jump like way too early", "I don't want there to be cheat codes for the game", "Flower's ability should be way later". Doing the thing counts from the start; the ability waits for its step. Explore has none of this.
 // To move one, move it here (and, if somebody teaches it, see that the `open` of its line in KEEPERS, sidelist.js, is no earlier). Rules only.
 import { YEAR } from './story.js';
-import { story } from '../switches.js';
-import { openTrees, openTree, isOpen, treeOf, lit } from '../thingtrees.js';
+import { story, notOff } from '../switches.js';
+import { FT } from '../units.js';
+import { openTrees, openTree, isOpen, treeOf, lit, unlocked } from '../thingtrees.js';
 import { yours } from '../yours.js';
 import { firstSkis } from '../skishop.js';
 import { firstBoards } from '../gearout.js';
@@ -13,7 +14,7 @@ import { firstBoards } from '../gearout.js';
 // Each step: the part of the story it begins with, the trees that come up with it, and the abilities that can open from there on.
 export const STEPS = [
   // October. What a good rider can do. (The disc's tree and the rod's come up once you have one: Mo's, Walt's.)
-  { part: 'dusk', trees: ['bike'], opens: ['bike.start', 'bike.climber', 'you.up', 'disc.arm1', 'disc.arm2', 'rod.lamp', 'horse.trick'] },
+  { part: 'dusk', trees: ['bike'], opens: ['bike.start', 'bike.man', 'bike.bar', 'bike.tail', 'bike.climber', 'you.up', 'disc.arm1', 'disc.arm2', 'rod.lamp', 'horse.trick'] },
   // New Year. A little more than anybody can.
   { part: 'asked', trees: ['you', 'disc', 'rod', 'horse', 'ski', 'ken', 'sling'], opens: ['bike.sprint', 'bike.manual', 'bike.engine', 'you.bones', 'you.bounce', 'ski.snow', 'sling.row', 'sling.farther', 'ken.spike', 'ken.comet', 'ken.line'] },
   // May, High Flange. Better ways to get around, and every tree is up.
@@ -26,9 +27,29 @@ const ORDER = YEAR.map(p => p.id), FROM = STEPS.map(p => ORDER.indexOf(p.part)),
 export const stepOf = part => part === 'end' ? STEPS.length - 1 : Math.max(0, FROM.filter(n => n <= ORDER.indexOf(part)).length - 1);      // which step a part of the story is at
 export const opensAt = key => AT[key] ?? 0;
 
+// The first moves (Finn, 2026-12-29: "unlock barspin, tailwhip, early on but off from the start. maybe same with manual, just basic ride controls for the intro scene"). A new game rides, shifts, stands and hops; these three are
+// the first things the bike's tree gives. Only Story mode's tree has them, so they are put on it here. tell: each gets its own card, also when the tree comes up with it lit. How much each asks for is a guess.
+const best = (s, k) => s.records?.[k] ?? 0;
+export const FIRST_MOVES = [
+  { id: 'man', name: 'Manual', say: 'Hold a wheelie for 20 ft', needs: ['ride'], got: s => [s.skills?.n?.manual ? 20 : Math.floor(best(s, 'wheelie') * FT + 0.5), 20], unit: 'ft', flick: 1, tell: 1, gives: 'The front wheel up, with no pedaling', how: (p, t) => `Rolling, ${p ? 'pull the stick back' : t ? 'hold Lean' : 'hold Z'}` },
+  { id: 'bar', name: 'Barspin', say: 'Get 0.6 seconds of air', needs: ['start'], got: s => [best(s, 'air') >= 0.6 ? 1 : 0, 1], flick: 1, tell: 1, gives: 'The bars go right round in the air', how: (p, t) => `Hop, then ${p ? 'R1' : t ? 'the harder gear' : 'E'}` },
+  { id: 'tail', name: 'Tailwhip', say: 'Land a barspin', needs: ['bar'], got: s => [s.trickList?.barspin || s.trickList?.doublebar ? 1 : 0, 1], flick: 1, tell: 1, gives: 'The bike goes right round under you', how: (p, t) => `Hop, then ${p ? 'L1' : t ? 'the easier gear' : 'Q'}. Off a jump there’s more time` },
+];
+export function firstMoves(on = true) {                    // (off again: check.mjs)
+  const B = treeOf('bike'), old = B.skills.find(q => q.id === 'manual'), has = B.skills.some(q => q.id === 'man');
+  if (on && !has) { B.skills.push(...FIRST_MOVES); old.needs = ['wheelie', 'man']; old.name = 'Long manual'; }
+  if (!on && has) { B.skills.splice(-FIRST_MOVES.length); old.needs = ['wheelie']; old.name = 'Manual'; }
+}
+// Which of them you can't do now. A lesson in the manual is a manual to be had (skills.js), and what was given, a game from before keeping its own, needs no tree up.
+export const shutMoves = state => Object.fromEntries(FIRST_MOVES.map(({ id }) => {
+  const key = `bike.${id}`, open = state.things?.given?.includes(key) || unlocked(state, 'bike', id);
+  return [id, !(open && notOff(state, key)) && !(id === 'man' && state.skills?.on?.id === 'manual')];
+}));
+
 // The furthest you have been, kept with the rider (state.things.step), so a scene watched again takes nothing away.
 export function reach(state, part) {
-  const T = state.things ??= { said: [] };
+  const T = state.things ??= { said: [] }; firstMoves(); story.shutMoves = () => shutMoves(state);
+  if (!T.moves) { T.moves = 1; if (state.odo > 0) for (const q of FIRST_MOVES) { (T.given ??= []).push(`bike.${q.id}`); T.said.push(`bike.${q.id}`); } }      // a game under way keeps them
   if (!T.paced) {                                          // a game from before 2026-12-29 keeps every ability it had by then
     for (const t of openTrees(state)) for (const q of t.skills) if (q.gives && lit(state, t, q.id) && !T.given?.includes(`${t.id}.${q.id}`)) (T.given ??= []).push(`${t.id}.${q.id}`);
     T.paced = 1; T.told = stepOf(part);

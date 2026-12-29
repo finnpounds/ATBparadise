@@ -2,7 +2,7 @@
 // unlock like a flaming steed"; "disc you should unlock teleport (maybe not after a ton of play)"). Rules only: thingview.js draws them, as a
 // second page of the skill tree screen. The apple tree (skills.js) teaches and locks nothing; these are where something magic is unlocked.
 //
-// A tree is plain data, twelve skills at most: { id, name, icon, color, magic, skills: [{ id, name, say, needs, got, gives, unit }] }.
+// A tree is plain data, nineteen skills at most: { id, name, icon, color, magic, skills: [{ id, name, say, needs, got, gives, unit }] }.
 //   needs: the skills under it, which must be lit first. got(state): [have, need], read off the save, so what you have done already counts.
 //   gives: what it unlocks, in a few words; most only lead on. magic: the id of the one at the top. unit: said after the numbers.
 //   cost: what it costs in Explore, where the row it is in is not what it is worth. with: the ability it does nothing without.
@@ -173,7 +173,7 @@ export function openTree(state, id, skill = null) {
   if (first) { (T.open ??= []).push(id); if (!T.seen?.includes(id)) (T.seen ??= []).push(id); }
   const give = n => { const key = `${id}.${n}`, q = skillOf(t, n); if (!q || lit(state, t, n)) return; (T.given ??= []).push(key); q.needs.forEach(give); };
   if (skill) give(skill);
-  if (first || skill) for (const q of t.skills) { const key = `${id}.${q.id}`; if ((first || q.id === skill) && lit(state, t, q.id) && !T.said.includes(key)) T.said.push(key); }     // the scene shows these itself
+  if (first || skill) for (const q of t.skills) { const key = `${id}.${q.id}`; if ((first || q.id === skill) && (!q.tell || T.given?.includes(key)) && lit(state, t, q.id) && !T.said.includes(key)) T.said.push(key); }     // the scene shows these itself
   return first;
 }
 // Unlocked, whatever else is going on.

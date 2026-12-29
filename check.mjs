@@ -7961,7 +7961,7 @@ if (world.TOWERS.length) {
   // Story mode's four steps (year/pace.js): every ability opens at one of them and none before what is under it, every tree comes up, nobody teaches one before its step, a game from before keeps what it had, and at the last step
   // nothing waits. And on the hill (orchard.js) the stick gets to every tree.
   {
-    const { STEPS, opensAt, stepOf, reach, up } = await import('./src/year/pace.js'), { KEEPERS } = await import('./src/year/sidelist.js'), { YEAR } = await import('./src/year/story.js'), was = { ...T.story };
+    const { STEPS, opensAt, stepOf, reach, up, firstMoves, shutMoves } = await import('./src/year/pace.js'), { KEEPERS } = await import('./src/year/sidelist.js'), { YEAR } = await import('./src/year/story.js'), was = { ...T.story }; firstMoves();
     const all = T.TREES.flatMap(t => t.skills.filter(q => q.gives).map(q => `${t.id}.${q.id}`)), said = STEPS.flatMap(p => p.opens), miss = [...all.filter(k => !said.includes(k)), ...said.filter((k, i) => !all.includes(k) || said.indexOf(k) !== i)];
     expect(!miss.length && T.TREES.every(t => STEPS.some(p => p.trees.includes(t.id))), `Story mode's steps: missing, or there twice: ${miss}`);
     const under = (t, id) => t.skills.find(q => q.id === id).needs.flatMap(n => [n, ...under(t, n)]); for (const t of T.TREES) for (const q of t.skills) if (q.gives) for (const n of under(t, q.id)) expect(opensAt(`${t.id}.${n}`) <= opensAt(`${t.id}.${q.id}`), `Story mode: ${t.id}.${q.id} opens before ${n}, which it needs`);
@@ -7973,7 +7973,17 @@ if (world.TOWERS.length) {
     reach(now, 'may'); expect(has('hop2') && !has('bloom') && up(now).length === 2 && T.openTrees(now).length === T.TREES.length, 'Story mode: not every tree is up at High Flange'); reach(now, 'day'); expect(has('hop2'), 'Story mode: a scene watched again takes something away');
     reach(now, 'sept'); expect(has('bloom') && T.TREES.every(t => t.skills.every(q => !T.aheadOf(now, t, q))), 'Story mode: something still waits on The Big Ring');
     for (const S of [now, { things: { step: 0, open: ['bike', 'you', 'disc'] } }]) { const P = T.placesOf(S), ids = ['apple', ...T.openTrees(S).map(t => t.id)], got = new Set(['apple']); for (const id of got) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = T.beside(P, ids, id, x, y); if (n) got.add(n); } expect(got.size === ids.length, `the hill: no way with the stick to ${ids.filter(i => !got.has(i))}`); }
-    Object.assign(T.story, was); console.log(`Story mode's small trees: ${STEPS.map(p => p.opens.length).join(', ')} abilities open at its four steps, ${all.length} in all, and ${taught} are taught by somebody or somewhere`);
+    // A new game rides, shifts, stands and hops, and the first moves come early: a manual, a barspin and a tailwhip do nothing till the bike's tree gives them, and the bumpers are gears. A game under way keeps them, Dot's lesson has its manual, and switched off is off.
+    {
+      const shut = S => Object.entries(shutMoves(S)).filter(([, no]) => no).map(([id]) => id).join(), fresh = { odo: 0, records: {} }, going = { odo: 500, records: {} };
+      reach(fresh, 'out'); reach(going, 'out'); fresh.odo = 2000; reach(fresh, 'dusk'); expect(shut(fresh) === 'man,bar,tail' && shut(going) === '', `the first moves: a new game lacks ${shut(fresh)}, one under way ${shut(going)}`);
+      expect(shut({ ...fresh, skills: { on: { id: 'manual' } } }) === 'bar,tail', 'Dot teaches a manual that can’t be done');
+      fresh.records = { air: 0.65, wheelie: 7 }; T.openTree(fresh, 'bike', 'start'); expect(shut(fresh) === 'tail' && T.news(fresh).map(n => n.skill?.id).join() === 'man,bar', 'the first moves come up without a word'); fresh.trickList = { barspin: 1 }; expect(shut(fresh) === '' && T.news(fresh).map(n => n.skill?.id).join() === 'tail', 'no tailwhip after a barspin');
+      T.flick(fresh, 'bike', 'bar'); expect(shut(fresh) === 'bar', 'a barspin switched off is not off');
+      const go = no => { const w = flat('dirt'), b = createBike(0, 0, 0, w), c = createBike(0, 0, 0, w); let up = 0, air = 0; b.vz = 5; c.vz = 8; b.shut = c.shut = no; for (let t = 0; t < 1.5; t += DT) { stepBike(b, { pedal: 0, steer: 0, lean: 0, hop: t < DT ? 1 : 0, hopHeld: 1, shift: Math.abs(t - 0.1) < DT / 2 ? 1 : 0 }, DT, w); stepBike(c, { pedal: 0, steer: 0, lean: 1 }, DT, w); up = Math.max(up, c.wheelie); air += b.grounded ? 0 : DT; } return { spun: /Barspin/.test(b.trick), up, air }; };
+      const has = go(null), not = go({ man: true, bar: true, tail: true }); expect(has.spun && has.up > 0.3 && has.air > 0.6 && !not.spun && not.up === 0 && not.air === has.air, `the first moves, ridden: ${JSON.stringify([has, not])}`);
+    }
+    firstMoves(false); Object.assign(T.story, was); console.log(`Story mode's small trees: ${STEPS.map(p => p.opens.length).join(', ')} abilities open at its four steps, ${all.length} in all, and ${taught} are taught by somebody or somewhere`);
   }
   // The bike's abilities (bikemagic.js), ridden on flat ground with a lake 40 m ahead: the same as ever with none of them, the second hop higher, the
   // light level for its three seconds, and the lake crossed fast and not slow.
