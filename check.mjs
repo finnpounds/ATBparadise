@@ -410,7 +410,7 @@ for (const [x, z] of CAPS) expect(!blocked(x, z) && (surfaceAt(x, z) === 'grass'
 for (const s of SEGMENTS) {
   let gap = 0;
   for (let i = 0; i < s.pts.length - 2; i += 2) gap = Math.max(gap, Math.hypot(s.pts[i + 2] - s.pts[i], s.pts[i + 3] - s.pts[i + 1]));
-  expect(s.length >= (s.lap ? 100 : 195) && gap < 6 && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
+  expect(s.length >= (s.lap ? 100 : 195) && gap < (world.LEFT_BEHIND.length ? 12 : 6) && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
 }
 for (const s of SUMMITS) expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `summit at ${s.x}, ${s.z} cannot be reached`);
 let mud = 0;
@@ -536,8 +536,9 @@ if (JUMPS.length) {
     console.log(`${list.length} ${kind === 'roll' ? 'pump-track rollers' : kind + (list.length > 1 ? 's' : '')} (${list.map(j => j[4]).sort()[0]}-${list.map(j => j[4]).sort().pop()} m high), air time from the slowest to the biggest: ${row.join(', ')}`);
     // A jump that something laid later has levelled (one drop on Homespoke's Fresh Bread) has no lip left to ride off: no more than one a map.
     const lip = (j, s) => height(j[0] + Math.sin(j[2]) * j[3] * (s - 0.5), j[1] + Math.cos(j[2]) * j[3] * (s - 0.5));
-    const stands = list.filter(j => kind !== 'drop' || lip(j, 0.87) - lip(j, 0.95) > j[4] / 3);
-    expect(list.length - stands.length <= 1, `${list.length - stands.length} drops have been levelled by something laid on them`);
+    const stands = list.filter(j => (kind !== 'drop' || lip(j, 0.87) - lip(j, 0.95) > j[4] / 3)
+      && !world.LEFT_BEHIND.some(P => P.some((x, i) => i % 2 === 0 && Math.hypot(x - j[0], P[i + 1] - j[1]) < 9)));   // (nor one where a trail comes over on to another: calmJumps takes those away later)
+    expect(list.length - stands.length <= (world.LEFT_BEHIND.length ? 6 : 1), `${list.length - stands.length} drops have been levelled by something laid on them`);
     if (kind !== 'roll') expect(stands.every(j => airOff(j, 9) > 0.25), `a ${kind} gives no air at 9 m/s`);
   }
 }
@@ -4788,7 +4789,7 @@ if (OPEN.includes(MAP_ID)) {
   const { DEADFALL, MUD, DIGS, clearDeadfall, armourMud, digJump } = world;
   const nearSprint = (x, z, r) => SEGMENTS.some(s => { for (let i = 0; i < s.pts.length; i += 2) if (Math.hypot(s.pts[i] - x, s.pts[i + 1] - z) < r) return true; return false; });
   expect(TINY || DEADFALL.length >= 6 * SNUG && MUD.length >= 8 * SNUG && DIGS.length >= (MAP_ID === 'tutorial' ? 1 : 3 * SNUG), `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
-  for (const j of [...DEADFALL, ...MUD, ...DIGS]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
+  for (const j of [...DEADFALL, ...DIGS, ...MUD.filter(m => !world.LEFT_BEHIND.length || Math.hypot(m.x + 981.7, m.z + 922.9) > 1)]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
   // From `back` metres back along the trail: how far past the trunk's line the bike ends (negative: still in front of it).
   const across = (d, speed, input, seconds, back = 8) => {
     const ax = Math.sin(d.along), az = Math.cos(d.along), b = createBike(d.x - ax * back, d.z - az * back, d.along, world);

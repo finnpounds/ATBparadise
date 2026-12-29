@@ -22,6 +22,9 @@ export const RELAID = {
   ],
 };
 
+// Jumps that stay as they are when the rest down a trail are spaced out (calmJumps in world.js), [x, z]: a dare is won off each (dares.js: Grace note, Skip a chapter, Make the news).
+export const SPARED = { fourwinds: [[-731.6, -524.6], [-551.7, 1056], [-629.4, 1048.8]] };
+
 const SWING = 5;                                       // points either side of a joint that it swings over in
 const nearest = (P, x, z) => { let best = Infinity, k = 0; for (let i = 0; i < P.length; i += 2) { const d = (P[i] - x) ** 2 + (P[i + 1] - z) ** 2; if (d < best) { best = d; k = i / 2; } } return k; };
 // The place on a line nearest (x, z): [piece, how far along the piece, metres off].
