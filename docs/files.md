@@ -444,6 +444,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
 | `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
 | `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, has the frames drawn again (ownframes.js), and says what a grade does to price, wear and drops. |
+| `src/resting.js` | The frames nobody hands out any more, the twin of each, and `kept` and `instead` for whatever picks a frame. docs/world-frames.md. |
 | `src/worldframes.js` | The world's own frames: each one's numbers, shape, the line under its name and two lines of lore; and tires for them. docs/world-frames.md. |
 | `src/ownframes.js`, `src/frametales.js` | The frames that came from real bikes, drawn again as their made-up makers' own: each maker's style, each frame's color and differences; and what is said of each. docs/world-frames.md. |
 | `src/forks.js` | Forks to swap: the list, what fits, how a frame stands with another one in it. docs/world-frames.md. |

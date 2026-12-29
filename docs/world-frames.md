@@ -81,3 +81,9 @@ Frames of our own, in the game for everybody like the makers who sell them (docs
     under 3) for anybody from 5'7" up. Below that, 30 of the 104 leave the saddle high; before the redraw it was from 5'5" down.
   - **A guess, unfelt**: the lengths. Longer stays climb and turn a little differently.
   - Cargo bikes, 20" bikes and the iced-out one keep their old geometry, with new paint. The two-maker frames (`COLLABS` in brands.js) are copies of the new ones.
+- **Resting frames** (Finn, 2026-12-29, of an overview that put near twins side by side: "I agree - stop handing out the suggested 26ers. keep the high plains. stop handing out the suggested modern trail bikepacking bikes. same with gravel and all
+  road ones."): 18 frames are in no shop, stash, drop, locked box, mail order, swap meet, bounty or prize any more: Vertex, Alpenglow Pro, Otter Valley, Switchback Grade, Smolder, Ash Cloud, Heat Lightning, Trail Two, Trail Three, Alloy, Composure,
+  Tapioca, Troglodyte, Gremlin, Headlock, Thunderclap, Nightcap and Riptide. The list and each one's twin are in `src/resting.js`.
+  - **What must not break**: they stay in `PARTS` for good. A bike somebody owns, a rider's bike (the Troglodyte is still ridden about) and every old save load as before, and free build has them all. The parts screen lists one only if it is yours.
+  - A stash or prize that held one holds its twin, in the same place; if the twin is a grail or is hidden on that island already, the next frame that is neither. `was` on the stash is what the dice put there, so nothing else moved (compared on all 18 maps).
+  - **A new way to hand out frames** has to ask `kept`. check.mjs looks through sixty deliveries on every map.

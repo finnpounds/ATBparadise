@@ -7,6 +7,7 @@ import { CLOTHES, START as START_KIT } from './apparel.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { FAR_PADS } from './isles.js';
 import { PARTS, STOCK, colourway, baseOf } from './catalogue.js';
+import { instead } from './resting.js';
 import { createBike, stepBike, LAID_WITH } from './physics.js';
 import { stage } from './loading.js';
 import { KINDS, BUILT, floorsAt, stopAt, solidAt } from './towers.js';
@@ -2581,6 +2582,12 @@ export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair o
     }
   }
 })();
+// A frame nobody hands out any more (resting.js) makes way for another, in the same place; `was` is what the dice put there, which venues.js goes by.
+for (const s of STASHES) if (s.slot === 'frame') {
+  const here = new Set([...STASHES.filter(q => q.slot === 'frame').map(q => baseOf('frame', q.id)), STOCK.frame]), was = baseOf('frame', s.id);
+  const id = instead(was, PARTS.frame, f => !f.late && !f.base && !f.custom && !f.bling && !f.winter && !here.has(f.id) && !GRAILS.includes(f.id));
+  if (id !== was) Object.assign(s, { was: s.id, id });
+}
 // Nothing to pick up lies where a map's story happens.
 for (const [x, z, r] of QUIET) for (const [list, at] of [[STASHES, o => [o.x, o.z]], [CAPS, o => o]]) for (let i = list.length; i--;) if (Math.hypot(at(list[i])[0] - x, at(list[i])[1] - z) < r) list.splice(i, 1);
 
