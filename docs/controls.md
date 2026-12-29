@@ -223,7 +223,9 @@ should feel chill"; "big upgrades otherwise though"; "you should also be able to
   are the presses and are wanted for bluntslides, so this is my choice and his to overrule.)
 - **Bluntslide:** L1 (tail) or R1 (nose) held through a slide. It is drawn with the other end up and named ("bluntslide", "noseblunt"; `blunt` on the
   `hooked` event). It slides exactly as the same slide without the press: the rules do not yet know two wheels from four.
-- **Stances** `heelHand` and `toeHand` in `boardlook.js`: the two carves with a hand reached to the road. Drawn by eye, no clip of one yet.
+- **Stances** `heelHand` and `toeHand` in `boardlook.js`: the two carves with a hand reached to the road, on the inside of the turn, changing
+  with the turn. Heelside it is the front hand; toeside the back one (Finn, 2026-12-29, having ridden the first try, which had the front hand down
+  on both: "for toeside carves with a glove down, you put your back hand down, not your front"). Measured regular and goofy. Drawn by eye, no clip yet.
 - **Must not break:** `boardcheck.mjs`: a road of 10 ft pieces keeps the load between 0.3 and 1.8 (it fails on the old reading, 0.00 to 3.98); the
   glove carve over 1.25 times the plain one and holding at 40 and 55 mph; the kick-out under 30 degrees and hooked up; ✕ at 10 mph stood up still
   pushes; a pressed slide is a bluntslide.

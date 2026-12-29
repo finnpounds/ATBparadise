@@ -574,7 +574,8 @@ function frame(dt, pad, i, ui) {
   record(dt);
   const v = speed(b), out = poseAll(rider, board, b, hill, dt), F = out.frame;
   sip.frame(dt, i.sip ?? null, rider, b, out);
-  window.boarding.feet = out.feet.map(p => { const d = p.clone().sub(F.o); return [d.dot(F.f), d.dot(F.l), d.dot(F.u)]; });   // for tests: each foot along, across and over the deck
+  window.boarding.feet = out.feet.map(p => { const d = p.clone().sub(F.o); return [d.dot(F.f), d.dot(F.l), d.dot(F.u)]; });
+  window.boarding.hands = out.hands.map(p => { const d = p.clone().sub(F.o); return [d.dot(F.f), d.dot(F.l), d.dot(F.u)]; });   // and each hand, the leading one first   // for tests: each foot along, across and over the deck
   // What the wheels leave on the road, and how hard they are being dragged.
   const { marks, drag, slip } = marksOf(b, F);
   lines.lay(marks, lineColor.setHex(thaneOf(b)).lerp(WHITE, 0.35));
