@@ -5,6 +5,7 @@
 //                                                        Returns { facing: the way to turn, or null; pop: words to show, or '' }
 //   circle.dress(r, want, me)     what a rider in it does with their body, laid over what main.js had for them
 //   circle.stand(who, want, dt)   the same for someone who stands about (a local, somebody who wants a bike): true if they are in it
+//   ... with game: something else than the kendama, played in the same ring (pocketPlay.js, the footbag): { own: how much of it you have done, says, body(m, want, k, dt) }
 //   circle.end()                  you put yours away: so do they, and each goes back to what they were at
 //
 // People come from the hangout you are at first, then whoever stands or rides by. Where there is a fire they stay in the ring round it.
@@ -115,7 +116,7 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
   }
   function say(m, what) {
     if (!m || (what !== 'call' && what !== 'all' && now() < (G?.hush ?? 0))) return;
-    const text = pick(SAYS[what]);
+    const text = pick(G?.game?.says[what] ?? SAYS[what]);
     if (G) G.hush = now() + 5;
     toast(`${m.name}: “${text}”`, 3); talked(m.name, `“${text}”`);
   }
@@ -125,6 +126,7 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
   function arrive(m) {
     m.here = true; m.t = 0;
     const seed = (m.r?.i ?? m.name.length * 7) + 11;
+    if (G.game) { m.J = { skill: dice(seed)() }; gest(m, 'nod'); m.look = 1.2; if (!m.passing) say(m, 'join'); G.top = Math.max(G.top, playing().length); return; }
     m.J = G.C.add(m.id, 0.15 + 0.75 * dice(seed)());
     m.S = kenPose(); m.M = model(m.n); m.M.of = m; if (!m.M.g.parent) scene.add(m.M.g);
     gest(m, 'nod'); m.look = 1.2;
@@ -134,11 +136,11 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
 
   // ---- A frame of your game ----
   const hearing = p => Math.max(0, Math.min(1, 1.3 / Math.max(1, p.distanceTo(camera.position)) - 0.1)) * 0.8;
-  function frame(dt, { at, facing, k, input, events }) {
-    G ??= { C: createCircle(), in: new Map(), at: at.clone(), ring: null, t: 0, wait: FIRST, own: 0, n: 0, top: 0, hush: 0 };
+  function frame(dt, { at, facing, k, input, events = [], game = null }) {
+    G ??= { C: createCircle(), in: new Map(), at: at.clone(), ring: null, t: 0, wait: FIRST, own: 0, n: 0, top: 0, hush: 0, game };
     G.t += dt;
-    G.C.you(dt, input, events, k);
-    const mine = events.filter(e => e.type === 'land').length;
+    if (!game) G.C.you(dt, input, events, k);
+    const mine = game ? Math.max(0, game.own - G.own) : events.filter(e => e.type === 'land').length;
     G.own += mine;
     // Somebody comes once you have a couple of catches in, or have just stood there with it a while; sooner the more you land.
     if ((G.own >= 2 || G.t > 8) && G.in.size < MOST && (G.wait -= dt + 0.3 * mine) <= 0) {
@@ -146,6 +148,7 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
       G.wait = G.ring && bring() ? NEXT[0] + Math.random() * (NEXT[1] - NEXT[0]) : 1.5;
     }
     let pop = '';
+    if (game) return { facing: G.in.size ? G.ring.f : null, pop };
     for (const o of G.C.step(dt, about().music(at.x, at.z))) {
       const m = o.id != null && G.in.get(o.id);
       if (m) {
@@ -166,6 +169,7 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
 
   // ---- Their bodies ----
   function play(m, want, k) {
+    if (G.game) { m.t += step; m.look -= step; want.face = m.face; want.sesh = null; want.lift = 0; want.beat = null; m.at = [want.x, want.y, want.z]; G.game.body(m, want, k, step); return want; }
     const { M, J, S } = m, at = new THREE.Vector3(want.x, want.y, want.z);
     m.t += step; m.look -= step; m.up -= step;
     want.face = m.face; want.sesh = null; want.lift = 0; want.beat = null;
@@ -227,5 +231,5 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
     return { top: was.top, most: was.C.most, played };
   }
   return { frame, dress, stand, fresh, end, has: r => !!G?.in.has(r.id),
-    names: () => G ? playing().map(m => m.name) : [], together: () => G?.C.together ?? 0, poking: () => G };
+    names: () => G ? playing().map(m => m.name) : [], members: () => G ? playing() : [], together: () => G?.C.together ?? 0, poking: () => G };
 }

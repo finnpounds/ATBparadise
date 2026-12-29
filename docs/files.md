@@ -106,6 +106,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/tucked.js` | The hobby gear tucked in with one fresh drop in three: what it is and handing it over. Its own dice. Rules only. |
 | `src/roasts.js` | What a pot of coffee is made with: kinds of beans and what each does, the hand mills, the mugs you own. Rules only. |
 | `src/fireside.js`, `src/firesideMesh.js` | An evening by the fire: kinds of stove, the skillet and stew pot, marshmallows, carving, harmonica and ukulele, the camp's lights: rules, then what is held in both hands. |
+| `src/makings.js` | Food you do something with: corn, a sandwich you build and name, a whole pie. Rules only. |
+| `src/tapes.js` | The tape player's tapes: whose, which tunes, who gives them. |
+| `src/pockets.js`, `src/pocketPlay.js` | Pocket things: the footbag, the boomerang, your own kite, the deck of cards. pockets.js, no rendering: how each goes, what is for sale, your bests. pocketPlay.js: you playing them, out of the bag, as the small places are played. |
+| `src/winterKit.js`, `src/winterPlay.js` | For the water and the snow: what is for sale (raft, inner tube, snowshoes, sled, skates), how a sled and skates move, no rendering; winterPlay.js draws them, the marks they leave and you with them. |
 | `src/fieldkit.js` | What goes with the cameras and glasses: when the tripod takes its picture, the field notebook and its drawings of the birds. Rules only; photo.js shows them. |
 | `src/film.js` | Rolls of film for the cameras: what each does to the colours, how many pictures are left, which is loaded. Rules only; photo.js shows them. |
 | `src/pouch.js`, `src/stakeMesh.js` | What goes in the slingshot's pouch, and the three things to stake out and shoot at: rules, then the drawing of the targets. |
@@ -473,6 +477,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/dominoStreet.js`, `src/dominoStreetMesh.js` | Domino Street: 562 waist-high dominoes down Homespoke's main street to the town hall's bell. dominoStreet.js, no rendering: where each map's line runs (`RUNS`), how they fall, what is missing, when they stand again. dominoStreetMesh.js draws them (one instanced mesh), sounds them and knocks them over. |
 | `src/drawbridges.js`, `src/drawbridgeMesh.js` | Bridges that raise and lower. drawbridges.js, no rendering: which bridges and what kind (`DRAWBRIDGES`; a map's own `places.drawbridges` too), their boats, a frame of them all (`stepDraws`), a story's hold on its own (`ask`, `STORY_DRAWS`). drawbridgeMesh.js draws bridge, barriers, lamps and boats. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
+| `src/ownTrail.js`, `src/ownTrailMesh.js` | A trail of your own: kickers dug with a spade, painted signs, branches for the loppers. Rules, and how they look. |
 | `src/plants.js` | Looks only: every low plant drawn (ferns, shrubs, canes, cactuses, mushrooms), some two dozen builders with numbers from flora.js, in one mesh per near ground tile; `plantsBy` finds the ones near a spot, `strip` takes one's fruit off. |
 | `src/flora.js` | What grows where: the trees, the low plants, the countries, and the undergrowth laid beside what stands (`layUndergrowth`). No rendering. |
 | `src/treeshapes.js` | Looks only: the 28 forms the trees near the camera are made of, and the flat crowns drawn far off. |

@@ -1737,9 +1737,9 @@ console.log('\nRiding moves on flat pavement:');
   }
   const flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e4 };
   // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
-  // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
+  // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder (a shepherd's sling is not one: it throws far, and is hard to aim).
   const far = Object.values(DISCS).filter(g => !g.found && !g.shop).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return Math.hypot(p.x, p.z); });
-  const drop = Object.values(SLINGS).filter(g => g.type === 'sling').map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
+  const drop = Object.values(SLINGS).filter(g => g.type === 'sling' && !g.whirl).map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
   const side = Object.values(DISCS).filter(g => g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return `${g.name} ${Math.hypot(p.x, p.z).toFixed(0)}`; });
   console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m (found ones: ${side.join(', ')} m); slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
   expect(far.every((d, i) => !i || d > far[i - 1]) && drop.every((d, i) => !i || d < drop[i - 1]), 'better gear does not do better');
@@ -2566,6 +2566,7 @@ console.log('\nHandling:');
     expect(cooked && brewed && noStove && outOf && !SN.pantry(camper).meal.ramen && again && mealLegs > legs && mugSips === SN.COFFEES.stove.sips && camper.boost > 0 && sold && chairPacked
       && Object.values(CA.CHAIRS).every(c => c.seat > 0 && c.seat < 0.5), 'sitting: chairs, cooking and brewing on the stove should work');
     // Coffee by hand (Finn, 2026-12-24): an AeroPress and a pour over, each bought once, a pot of beans into a mug of its own.
+    SN.setSand(() => '');                             // as if sat out on the hot sand, for the copper pot
     const brews = Object.entries(SN.BREWERS).map(([id, B]) => {
       const st = { stove: true, beans: 1, pantry: {} }, offer = SN.STORE.find(o => o.key === `brewer.${id}`), without = SN.canCook(st, id);
       offer?.give(st);
@@ -5359,6 +5360,141 @@ if (OPEN.includes(MAP_ID)) {
   if (stops.length > 4 && came < stops.length * 0.25) bad.push(`the squeaker brings nobody: ${came} of ${tried}`);
   expect(!bad.length, `the field kit: ${bad.join('; ')}`);
 }
+
+// ---- Pocket things (pockets.js, pocketPlay.js): the boomerang comes back in any wind thrown the way the words say, the footbag comes down to a foot, the cards are all there and can be won. ----
+{
+  const K = await import('./src/pockets.js');
+  let worst = 0, wide = 360;
+  for (const blows of [0, 1.5, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 8, 14]) for (const from of [0, 2.1]) {
+    const w = K.boomWind([Math.sin(from) * blows, Math.cos(from) * blows]), { a, d, hard } = K.boomBest(w); worst = Math.max(worst, d);
+    let ok = 0; for (let i = -90; i < 90; i++) if (Math.hypot(...K.boomEnds(a + i * Math.PI / 180, hard, w)) < 6) ok++; wide = Math.min(wide, ok);
+  }
+  expect(worst < 3, `a boomerang thrown the way the words say comes down ${worst.toFixed(1)} m off`);
+  expect(wide >= 30, `only ${wide} degrees of throws bring the boomerang within a short run`);
+  const B = K.newSack(); let kept = 0;
+  for (; kept < 40; kept++) { K.send(B, Math.sin(kept) * 0.4, Math.cos(kept * 2) * 0.4, K.SACK.each); const t = K.due(B); for (let k = 0; k < Math.round(t * 60); k++) K.sackFall(B, 1 / 60); if (!K.touch(B, 0, 0)) break; }
+  expect(kept === 40, `the footbag was not at a foot after ${kept} kicks`);
+  const dice = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(9); let won = 0;
+  for (let n = 0; n < 1000; n++) {
+    const g = K.deal(dice), all = [...g.piles.flat(), g.top, ...g.stock]; if (new Set(all).size !== 52) expect(false, 'a card is missing from the deck');
+    for (;;) { const i = g.piles.findIndex(p => p.length && K.goes(p.at(-1), g.top)); if (i >= 0 ? !K.playPile(g, i) : !K.turnUp(g)) break; }
+    if (!K.cardsLeft(g)) won++; else expect(K.stuck(g), 'the cards stop with a card still to play');
+  }
+  expect(won > 250 && won < 750, `playing the first card that goes wins ${won} of 1000 deals`);
+  const bag = {}; for (const id of Object.keys(K.FUN)) { K.giveFun(bag, id); K.giveFun(bag, id); } expect(K.funOf(bag).length === 4 && K.funScore(bag, 'boom', 3) && !K.funScore(bag, 'boom', 3) && K.funBest(bag, 'boom') === 3, 'the bag of pocket things does not keep them');
+  console.log(`Pocket things: the boomerang comes down ${worst.toFixed(1)} m off at worst, ${wide} degrees of throws within a run of it; cards won ${won} of 1000 by the first that goes`);
+}
+
+// ---- For the water and the snow (winterKit.js, winterPlay.js, boats.js): the sled goes down and stops, the skates glide, turn and cut an eight, the raft and the tube go in where the kayak does. ----
+{
+  const K = await import('./src/winterKit.js'), Bo = await import('./src/boats.js'), F = await import('./src/fishing.js');
+  const slope = g => ({ height: (x, z) => z < 120 ? -g * z : -g * 120, blocked: () => false }), go = (g, steer = 0) => { const b = K.newSled(0, 0, 0); b.v = K.SLED.push; let t = 0; for (; t < 90 && (b.v > 0 || t < 1); t += 1 / 60) K.stepSled(b, { steer }, 1 / 60, slope(g)); return { b, t }; };
+  const soft = go(0.1), steep = go(0.35), round = go(0.15, 1);
+  expect(soft.b.z > 100 && soft.t < 90, `a sled on an easy hill goes ${soft.b.z.toFixed(0)} m and is ${soft.t < 90 ? 'still' : 'moving'}`);
+  expect(steep.b.top > 9 && steep.b.top < 17, `a sled on a steep hill goes ${steep.b.top.toFixed(1)} m/s`);
+  expect(round.b.h < -0.8, 'the stick to the right does not turn the sled right');
+  { const b = K.newSled(0, 0, 0); b.v = 8; const e = []; for (let i = 0; i < 60; i++) e.push(K.stepSled(b, {}, 1 / 60, { height: () => 0, blocked: (x, z) => z > 3 })); expect(e.includes('bump') && b.z <= 3, 'a sled goes through what is in its way'); }
+  const k = K.newSkate(0, 0, 0), said = []; let top = 0;
+  for (let i = 0; i < 60 * 40; i++) { const t = i / 60, w = t < 4 ? 0 : t < 14 ? 0.9 : -0.9, e = K.stepSkate(k, { x: Math.sin(k.f + w), z: Math.cos(k.f + w) }, 1 / 60, () => true); if (e) said.push(e); top = Math.max(top, k.v); }
+  expect(top > 5 && top < 10 && said.includes('eight'), `skating tops out at ${top.toFixed(1)} m/s and a loop each way ${said.includes('eight') ? 'is' : 'is not'} an eight`);
+  { const b = K.newSkate(0, 0, 0); for (let i = 0; i < 600; i++) K.stepSkate(b, { x: 0, z: 1 }, 1 / 60, (x, z) => z < 6); expect(b.z < 6, 'the skates run off the ice'); }
+  let put = 0, of = 0; for (const body of F.BODIES.slice(0, 40)) for (const p of body.pieces.slice(0, 2)) { const bank = F.bankNear(p.p[0], p.p[1], 14); if (!bank || !Bo.putIn(bank, 'oru')) continue; of++; if (Bo.putIn(bank, 'raft') && Bo.putIn(bank, 'tube')) put++; }
+  expect(put >= of * 0.95, `the raft and the tube go in at ${put} of ${of} places the kayak does`);
+  console.log(`Water and snow: a sled does ${(soft.b.top * 2.237).toFixed(0)} mph on an easy hill, ${(steep.b.top * 2.237).toFixed(0)} on a steep one; skating ${(top * 2.237).toFixed(0)}; the raft and the tube go in at ${put} of ${of} places the kayak does`);
+}
+
+// ---- The three wings to carry (flight.js WINGS): each its own way of flying, and all of them come down softly. And the two guns and the marker of 2026-12-28. ----
+{
+  const { WINGS, createGlide, stepGlide } = await import('./src/flight.js'), G = await import('./src/gear.js'), { paintGun } = await import('./src/paintball.js');
+  const fly = (spec, ask, secs = 1e3) => { const g = createGlide(0, 0, 200, 0, spec); let t = 0; for (; t < secs && !g.landed; t += 1 / 60) stepGlide(g, 1 / 60, ask, [0, 0], () => 0); return { g, t, far: Math.hypot(g.x, g.z) }; };
+  const W = Object.fromEntries(Object.entries(WINGS).map(([id, w]) => { const f = fly(w.spec, {}), q = fly(w.spec, { roll: 1 }, 4); return [id, { up: f.t, v: f.far / f.t, turn: Math.abs(q.g.heading) }]; }));
+  expect(W.float.up > W.own.up * 1.2 && W.quick.up < W.own.up * 0.9, `the wings stay up ${Object.values(W).map(w => w.up.toFixed(0))} s from 200 m`);
+  expect(W.quick.v > W.own.v * 1.15 && W.float.v < W.own.v * 0.9 && W.quick.turn > W.own.turn, 'the quick wing is not the quick one');
+  expect(G.SLINGS.target.scatter < G.SLINGS.xt15.scatter && G.RIFLES.ski.bolt < G.RIFLES.cz457.bolt, 'the target pistol or the ski rifle is no better at its own job');
+  for (const id of ['pumpmarker', 'target', 'ski']) expect(paintGun(id)?.v > 0, `${id} shoots no paint`);
+  console.log(`Wings: from 650 ft up they last ${Object.entries(W).map(([id, w]) => `${id} ${w.up.toFixed(0)} s at ${(w.v * 2.237).toFixed(0)} mph`).join(', ')}`);
+}
+
+// ---- Food you do something with (makings.js) and the tape player (tapes.js), 2026-12-28. ----
+{
+  const K = await import('./src/makings.js'), T = await import('./src/tapes.js'), N = await import('./src/snacks.js'), { CUES } = await import('./src/music.js'), { existsSync } = await import('node:fs');
+  // Corn turned as each side comes good is gold; never turned, or left on, it isn't.
+  const corn = f => { const c = K.freshCorn(); for (let t = 0; t < 60 && !K.cornReady(c); t += 0.05) { K.cornCook(c, 0.05); if (f(c)) K.cornTurn(c); } return c; };
+  expect(K.cornAs(corn(c => c.sides[c.down] >= K.CORN.gold)) === 'corn' && K.cornAs(corn(() => false)) === 'cornpale' && K.cornAs(corn(c => c.sides[c.down] >= K.CORN.black + 1)) === 'cornblack', 'corn does not cook as it says');
+  // Every sandwich there is: made, named, in the hand, and never more to pick from than there are keys (8).
+  const s = { bite: 0, pantry: {}, now: {} }, names = new Set(); let made = 0;
+  for (const bread in K.BREADS) for (const fill in K.FILLS) for (const top of [null, ...Object.keys(K.TOPS)]) {
+    s.pantry.makings = 1; s.bite = 0; const b = K.freshBuild(); let over = false;
+    for (const id of [bread, fill, ...(top ? [top] : []), 'done']) { const c = K.choices(b); expect(c.length <= 8 && c.some(q => q[0] === id), `a sandwich can't have ${id}`); over = K.put(b, id); }
+    expect(over && K.makeIt(s, b) && s.now.snack === 'mine' && s.bite === 1 && !s.pantry.makings, 'a sandwich does not get made'); names.add(K.called(b)); made++;
+  }
+  expect(names.size === made, 'two sandwiches read the same');
+  K.nameIt(s, '  <b>The   Long One</b> and then some more '); K.dressMine(s, N.SNACKS.mine); expect(N.SNACKS.mine.name === s.pantry.usual.name && !/[<>]/.test(s.pantry.usual.name) && s.pantry.usual.name.length <= 28, `named ${s.pantry.usual.name}`);
+  const p = { bite: 0, pantry: { pie: { squashed: false } }, now: {} }; expect(K.squash(p) && !K.squash(p) && K.cutPie(p, 3) === 3 && p.pantry.snack.pie === 4 && !p.pantry.pie && K.cutPie(p) === -1, 'a pie does not come to eight slices');
+  // Hot food goes further in the cold.
+  const eat = cold => { N.setCold(() => cold); const e = { fed: 0, bite: 1, now: { snack: 'soup' }, pantry: {} }; N.bite(e, 99); return e.fed; }; expect(eat(true) > eat(false) * 1.4, 'soup is no better in the cold'); N.setCold(() => false);
+  // Tapes: every tune is there, each person has one tape, and it is given once and only with the player.
+  const tunes = Object.values(T.TAPES).flatMap(t => t.side); expect(tunes.every(id => CUES[id] && existsSync(`sounds/music/${id}.mp3`)), `a tape has a tune that isn't there: ${tunes.filter(id => !CUES[id])}`);
+  const h = {}; expect(T.tapeFrom(h, 'Hal') === null, 'a tape with nothing to play it on'); T.TAPES_STORE[0].give(h); expect(T.tapeFrom(h, 'Hal') === 'hal' && T.tapeFrom(h, 'Hal') === null && T.tapesOf(h).length === 2 && T.tapeIn(h) === 'left', 'tapes are not given as they should be');
+  console.log(`Food to make: ${made} sandwiches with one thing on top or none; ${Object.keys(T.TAPES).length} tapes`);
+}
+
+// ---- A trail of your own (ownTrail.js, 2026-12-28): the spade's kickers throw a bike and let it down, and filled in leave nothing; the branches lie where nobody is stopped; the signs. ----
+{
+  const O = await import('./src/ownTrail.js'), { createBike, stepBike } = await import('./src/physics.js'), s = {}, air = {}, got = {}, SPEED = { pop: 6, kick: 7.5, send: 9 };
+  O.layLimbs();   // (and once more after the last thing is laid, as main.js does it)
+  let n = 0; const dice = () => { n = (n * 16807 + 11) % 2147483647; return n / 2147483647; }; n = 4242;
+  for (const k in O.KICKERS) { air[k] = []; for (let i = 0; i < 6000 && air[k].length < 5; i++) {
+    const x = (dice() - 0.5) * 1.7 * HALF, z = (dice() - 0.5) * 1.7 * HALF, a = dice() * 6.283, fx = Math.sin(a), fz = Math.cos(a), was = world.height(x, z);
+    if (O.noKicker(s, k, x, z, a)) continue;
+    let clear = true; for (let u = -20; u < 22 && clear; u++) for (const v of [-1, 0, 1]) { const px = x + fx * u + fz * v, pz = z + fz * u - fx * v; clear = clear && !world.blocked(px, pz) && !world.rockUnder(px, pz)[1] && world.surfaceAt(px, pz) !== "water" && Math.abs(world.height(px + fx, pz + fz) - world.height(px, pz)) < 0.25; }
+    if (!clear) continue;
+    const o = O.digOne(s, k, x, z, a), b = createBike(x - fx * 13, z - fz * 13, a, world); b.vx = fx * SPEED[k]; b.vz = fz * SPEED[k];
+    let up = 0, most = 0, hard = 0; for (let t = 0; t < 4; t += DT) { stepBike(b, { pedal: 0.6, brake: 0, steer: 0 }, DT, world); up = b.grounded ? 0 : up + DT; most = Math.max(most, up); hard = Math.max(hard, b.crash && b.looped > 0 ? 1 : 0); }
+    expect(world.height(x, z) > was + O.KICKERS[k].h * 0.9, `a ${k} kicker is not there`); air[k].push(most); got[k] = (got[k] || 0) + hard;
+    expect(O.fillIn(s, o) && Math.abs(world.height(x, z) - was) < 1e-9 && !world.OWN_JUMPS.length, 'a filled in kicker is still there');
+  } }
+  const mid = l => [...l].sort((a, b) => a - b)[l.length >> 1];
+  expect(Object.values(air).every(l => l.length > 1) && mid(air.pop) > 0.15 && mid(air.send) > mid(air.pop), `your own kickers throw a bike for ${Object.entries(air).map(([k, l]) => `${k} ${l.map(t => t.toFixed(2))}`).join(', ')} s`);
+  // Saved and put back; never more than there may be.
+  { const t = { trail: { mine: [{ k: 'pop', x: 0, z: 0, a: 0 }, { k: 'pop', x: 40, z: 0, a: 0 }, { k: 'pop', x: 80, z: 0, a: 0 }] } }; O.applyOwn(t); expect(world.OWN_JUMPS.length === 3 && /already/.test(O.noKicker(t, 'pop', 200, 200, 0)), 'kickers are not put back from the save'); O.applyOwn({}); }
+  const g = { pantry: { boards: 1 } }, sign = O.putSign(g, ' <b>Slow,   cats</b> and also some dogs ', 1, 2, 0); expect(sign && sign.t.length <= O.SIGN.long && !/[<>]/.test(sign.t) && !g.pantry.boards && !O.putSign(g, 'x', 9, 9, 0) && O.takeSign(g, O.signBy(g, 1, 2)) && g.pantry.boards === 1, 'a sign is not as it should be');
+  expect(O.LIMBS.every(l => !world.blocked(l.x, l.z) && l.trail) && O.LIMBS.length <= 14, 'a branch hangs where nothing should');
+  const TW = await import('./src/trailwork.js'), L = O.LIMBS[0]; if (L) { const q = { tools: {} }; expect(TW.jobHere(q, L.x, L.z)?.kind !== 'limb', 'a branch is offered with no loppers'); q.tools.loppers = true; const jb = TW.jobHere(q, L.x, L.z); expect(jb?.kind === 'limb' && TW.finishJob(q, jb) > 0 && TW.jobHere(q, L.x, L.z)?.kind !== 'limb', 'a branch is not cut back for good'); }
+  console.log(`Your own trail: kickers in the air ${Object.entries(air).map(([k, l]) => `${k} ${mid(l)?.toFixed(2)} s at ${(SPEED[k] * 2.237).toFixed(0)} mph`).join(', ')}${Object.values(got).some(Boolean) ? `, looped out ${JSON.stringify(got)}` : ''}; ${O.LIMBS.length} branches over ${new Set(O.LIMBS.map(l => l.trail)).size} trails`);
+  const G = await import('./src/gear.js'), looks = new Set(); for (let i = 1; i < 400; i++) { const I = G.inksOf(i * 2501); expect(new Set(I.inks).size === 4, 'a dyed disc is short of a color'); looks.add(JSON.stringify(I)); } expect(looks.size > 200, `only ${looks.size} dyes`);
+}
+
+// ---- The last things off the drawn pages (2026-12-28): the shepherd's sling, the hot tent, the copper pot, the wheelbarrow, the hatchet, the cooler, the tour stamp. ----
+{
+  const G = await import('./src/gear.js'), C = await import('./src/camp.js'), SN = await import('./src/snacks.js'), T = await import('./src/throws.js'), PI = await import('./src/pitch.js'), PK = await import('./src/packing.js'), g = G.SLINGS.shepherd;
+  // Whirled: let go as it comes round it flies true, a quarter turn off it goes wide, and it throws farther than any other stone.
+  const loose = secs => { const m = { draw: 0, full: 0, cocked: true, cockT: 0 }; G.trigger(g, m, { pull: true, press: true, ready: true }, 0, {}); for (let t = 0; t < secs - 1e-9; t += DT) G.trigger(g, m, { pull: true, ready: true }, DT, {}); const r = G.trigger(g, m, { loose: true, ready: true }, 0, {}); return { ...r, slip: m.slip }; };
+  const true4 = loose(g.whirl * 4), late = loose(g.whirl * 4.25), early = loose(g.whirl * 3.75), far = k => { const s = T.launch('stone', 0, 1.6, 0, 0, 0.6, 1, k); for (let i = 0; i < 2400 && !s.done && s.y > 0; i++) T.step(s, DT, { height: () => 0, blocked: () => null, surfaceAt: () => 'grass', HALF: 900 }); return s.z; };
+  const slings = Object.entries(G.SLINGS).filter(([, q]) => q.type === 'sling'), best = Math.max(...slings.filter(([k]) => k !== 'shepherd').map(([, q]) => far(q)));
+  expect(true4.fire === 1 && true4.slip === 0 && late.slip > 0.15 && early.slip < -0.15 && far(g) > best * 1.2, `the shepherd's sling: slips ${[early, true4, late].map(o => o.slip.toFixed(2))}, throws ${far(g).toFixed(0)} m to the next best ${best.toFixed(0)}`);
+  // Nothing else slips.
+  { const m = { draw: 0.7, full: 0.3, armed: true }; G.trigger(G.SLINGS.fork, m, { loose: true, ready: true }, 0, {}); expect(m.slip === 0, 'a slingshot slips'); }
+  // The hot tent: no night is cold in it, frost makes for a better one, and with a hatchet a fire is worth more. Cold still only ever costs a little.
+  const st = (shelter, more = {}) => ({ camp: { shelter, bag: true, left: false, nights: 1, sites: [], wild: 0 }, parcels: [], pantry: {}, tools: {}, rested: 0, ...more }), months = [...Array(12).keys()].map(i => i + 0.5), night = (sh, t, s = st(sh)) => C.sleep(s, { shelter: sh, fire: true, rain: false, t }).rest;
+  const cold = months.reduce((a, b) => C.nightLow(a) < C.nightLow(b) ? a : b);
+  expect(months.every(t => C.coldNight(st('hot'), { shelter: 'hot', fire: false, t }).off === 0) && (C.nightLow(cold) >= 0 ? night('hot', cold) === 1 : night('hot', cold) > 1 && night('hot', cold) > night('tent', cold)), `the hot tent on the coldest night rests ${night('hot', cold).toFixed(2)}, a tent ${night('tent', cold).toFixed(2)}`);
+  const axe = st('tent', { tools: { hatchet: true } }); expect(C.coldNight(axe, { shelter: 'tent', fire: true, t: cold }).off <= C.coldNight(st('tent'), { shelter: 'tent', fire: true, t: cold }).off && C.burnOf(axe) > C.burnOf(st('tent')) && C.gathered(axe) === C.GATHER.wood + 1, 'a hatchet does nothing for a fire');
+  expect(PI.stepsOf('hot').length === 7 && PI.bedOf(st('hot')) === 'hot' && PI.nameOf('bed', st('hot')) === 'Hot tent', 'the hot tent does not go up by hand');
+  // The wheelbarrow takes the camp whatever the bags hold.
+  const small = st('hot'); expect(/room/.test(C.packed(small, 1)), 'a hot tent fits in a small bag'); small.pantry.pushing = true; expect(C.packed(small, 1) === '' && C.kitRoom(small) === 0 && C.woodMax(small) === 36 && !PK.things({ ...small, owned: {}, build: {} }).some(o => o.key === 'camp'), 'the wheelbarrow does not carry the camp');
+  // The copper pot wants hot sand, and no stove. The cooler: a cold drink lasts longer on a warm day only.
+  const pot = { beans: 1, pantry: { copper: true } }; SN.setSand(() => 'cold'); expect(SN.canCook(pot, 'copper') === 'cold', 'the copper pot works anywhere'); SN.setSand(() => ''); expect(SN.cook(pot, 'copper') && pot.now.coffee === 'sandpot', 'the copper pot wants a stove');
+  const iced = Object.keys(SN.COFFEES).find(k => SN.COFFEES[k].cup === 'iced'), drink = (cooler, warm) => { const s = { pantry: { cooler } }; SN.pantry(s); s.now = { coffee: iced }; s.cup = 1; SN.setWarm(() => warm); SN.sipCoffee(s, 100, 1); return s.boost; };
+  expect(drink(true, true) > drink(false, true) * 1.4 && drink(true, false) === drink(false, false), 'the cooler does not keep a drink cold'); SN.setWarm(() => false);
+  const own = { gear: { disc: 'buzzz' }, year: 19 }; expect(G.giveStamp(own) === 1 && G.stampOf(own) === 1 && G.giveStamp(own) === null && (own.year = 31, own.gear.disc = 'aviar', G.giveStamp(own)) === 2, 'the tour stamp is not one a year');
+  console.log(`Off the last drawn page: the sling throws ${(far(g) * 3.281).toFixed(0)} ft to the best slingshot's ${(best * 3.281).toFixed(0)}; the coldest night rests ${night('hot', cold).toFixed(2)} in the hot tent and ${night('tent', cold).toFixed(2)} in a tent`);
+}
+
+
+
+
+
 
 // Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or
 // in the water), fly off from a bike coming at them, and the life list pays once a kind.
@@ -9534,6 +9670,24 @@ if (world.REPAIRS || acted.length) {
   expect(JSON.parse(readFileSync('src/manifest.webmanifest')).orientation === 'any' && !/lock\?*\.?\(/.test(readFileSync('src/screen.js', 'utf8')), 'the screen is held one way');
 }
 // Everything the game says is imperial (Finn, 2026-12-22: "All units imperial"), through units.js; bike parts keep the sizes they are sold in (mm, a frame's cm). Lines a player could read are looked at, comments left out.
+// Brands of our own (snacks.js, 2026-12-28): at the counter with a price and a word, each unlike the others to look at and to smoke, burnt down in the hand without a hole in it.
+{
+  await drawn(); const { SMOKES, STORE } = await import('./src/snacks.js'), { dressProp, propMesh } = await import('./src/handheld.js'), bad = [], seen = new Set();
+  for (const id of ['loons', 'quarry', 'tuesdays', 'geese', 'lanterns', 'herons', 'postmarks']) {
+    const K = SMOKES[id], T = STORE.find(t => t.key === `smoke.${id}`); if (!K || !T || T.price !== K.price || T.note !== K.say) { bad.push(`${id} is not sold as it says`); continue; }
+    seen.add([K.filter, K.paper, K.band, K.long].join()); seen.add([K.drags, K.steady, K.lungs, K.burn].join('/'));
+    const s = { caps: 50 }; T.give(s); if (s.pantry?.smoke?.[id] !== 10) bad.push(`a pack of ${id} holds ${s.pantry?.smoke?.[id]}`);
+    const tip = left => { const g = dressProp(propMesh(), 'smoke', id, left).geometry; g.computeBoundingBox(); return g.boundingBox.max.z; }; if (!(tip(1) > tip(0.5) && tip(0.5) > tip(0.05)) || [...dressProp(propMesh(), 'smoke', id, 0.05).geometry.attributes.position.array].some(Number.isNaN)) bad.push(`${id} does not burn down`);
+  }
+  { const { OPEN } = await import('./src/maps.js'), homes = Object.values(SMOKES).map(k => k.home).filter(Boolean); if (homes.length !== 7 || new Set(homes).size !== 7 || homes.some(h => !OPEN.includes(h)) || STORE.filter(t => t.home).some(t => SMOKES[t.key.slice(6)].home !== t.home)) bad.push(`their homes: ${homes}`); }
+  expect(!bad.length && seen.size === 14, `the brands of smokes: ${bad.join('; ') || 'two are alike'}`);
+}
+// A friend's page is told a drink, a smoke or a bite by its number, so the kinds there were on 2026-12-28 keep theirs and new ones go on the end (snacks.js LATER).
+{
+  const { kindAt } = await import('./src/snacks.js'), all = []; for (let i = 1; kindAt(i); i++) all.push(`${kindAt(i).what}.${kindAt(i).id}`);
+  let h = 0; for (const c of all.slice(0, 137).join(' ')) h = (h * 31 + c.charCodeAt(0)) | 0;
+  expect(h === 385600499 && new Set(all).size === all.length, 'the kinds of drinks, smokes and food are numbered another way than friends on an older page have them: new ones go at the end of LATER in snacks.js');
+}
 // Two functions of one name inside another is no error in JavaScript: the later one quietly wins (2026-12-28: the hands' work by the fire took over the trail work's). Looked for in the big ones.
 {
   const { readFileSync } = await import('node:fs');
@@ -10723,6 +10877,10 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     console.log(`\n${S0.name}: ${Math.round(R.len * 3.28)} ft of line ${R.end === 'sea' ? 'out over the sea' : `to a tunnel at ${Math.round(R.portal.s * 3.28)} ft`}, up to ${Math.round(Math.max(...R.pts.filter(p => p.s <= R.open).map(p => p.fall)) * 3.28)} ft high on ${R.piers.length} piers`);
   }
   world.feetAt(was); if (bad.length) fail.push(`the station: ${[...new Set(bad)].slice(0, 6).join('; ')}`);
+}
+{ // The branches over the trails, where the trails and everything else lie in the end (main.js lays them last too).
+  const { layLimbs } = await import('./src/ownTrail.js'), l = layLimbs(), was = JSON.stringify(l);
+  expect(l.every(b => !world.blocked(b.x, b.z) && surfaceAt(b.x, b.z) === 'dirt') && JSON.stringify(layLimbs()) === was, 'a branch hangs where nothing should, or somewhere else each time');
 }
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }

@@ -20,6 +20,16 @@ export const rollOn = g => Math.max(0, (g.gx ?? 0) * Math.sin(g.heading) + (g.gz
 // Finn, 2026-12-27: "a little more up-down control". `quick` and `grip`: how much sooner and harder it noses down or up the further the stick is pushed (hands off it flies
 // as it did); `float`: the share more of any rising air it takes with the stick right back. acro.js has the rolls and loops.
 export const PARA = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.05, best: 9, k: 0.05, bank: 0.68, clear: 0, roll: 3, flare: 0.85, dive: 28, steep: 1.05, zoom: 1.05, pull: 3.2, quick: 4, grip: 0.5, float: 0.5 };
+// Two more wings to carry (Finn, 2026-12-28, of the drawn page they come from: "keep going, your ideas here are all the right ones"), the same rules with other numbers, all guesses. quick: small, faster, leans further and comes round
+// sooner, and sinks more. float: big, slow, and stays up. `cloth` is what they are made of, from the middle out; `size` how they are drawn [across, along].
+export const WINGS = {
+  own: { name: 'Paraglider', spec: PARA, cloth: [0xe4572e, 0xf4efe0, 0xf08a24, 0x1f4e5f, 0xf4efe0], size: [1, 1] },
+  quick: { name: 'Small quick wing', price: 24, note: 'Dives, turns hard, lands fast', spec: { ...PARA, slow: 8.2, trim: 12.6, fast: 17.5, sink: 1.45, best: 11.2, bank: 0.92, roll: 4.6, quick: 5.5, dive: 32, flare: 1.05 }, cloth: [0x23282c, 0xe9e24a, 0x23282c, 0xe9e24a, 0x23282c], size: [0.76, 0.82] },
+  float: { name: 'Big floaty wing', price: 26, note: 'Slow and high. Stays up all evening', spec: { ...PARA, slow: 5.2, trim: 8.5, fast: 11, sink: 0.76, best: 7.4, bank: 0.54, roll: 2.2, quick: 3, float: 0.7 }, cloth: [0xf3d9a4, 0xc65d3b, 0x7fa7a3, 0xf3d9a4, 0xc65d3b], size: [1.22, 1.12] },
+};
+export const wingsOf = s => ['own', ...['quick', 'float'].filter(id => s.pantry?.wings?.includes(id))];
+export const wingOf = s => wingsOf(s).includes(s.pantry?.wing) ? s.pantry.wing : 'own';
+export const WING_STORE = ['quick', 'float'].map(id => ({ key: `wing.${id}`, group: 'In the air', name: WINGS[id].name, note: WINGS[id].note, price: WINGS[id].price, icon: '🪂', give: s => { const p = s.pantry ??= {}; (p.wings ??= []).includes(id) || p.wings.push(id); p.wing = id; }, once: s => wingsOf(s).includes(id) }));
 // How fast the air is going up at a place: the wind's push up (or down) the slope under it, fading out by 90 m over the
 // ground. A hill facing a 5 m/s wind at 20% gives 1 m/s: enough to hold a slow glider up along it.
 export function ridgeLift(wind, x, z, y, height) {
@@ -91,11 +101,11 @@ export function varioDue(b, g, dt) {
 // away ahead, an edge, or a gentler slope with the wind in your face (it covers less ground a second, and the hill lifts it).
 export const FLIES = 5;
 // The speed it opens at: yours, or, slower than that, what the wing takes up as it surges forward and catches.
-export const opens = v => Math.max(PARA.best, Math.min(PARA.dive, v));
-export function tryPara(x, z, y, heading, wind, height, { up = 0, v = PARA.trim, half = Infinity } = {}) {
+export const opens = (v, spec = PARA) => Math.max(spec.best, Math.min(spec.dive, v));
+export function tryPara(x, z, y, heading, wind, height, { up = 0, spec = PARA, v = spec.trim, half = Infinity } = {}) {
   let best = { heading, t: 0 };
   for (const off of [0, 0.25, -0.25, 0.5, -0.5]) {
-    const g = Object.assign(createGlide(x, z, y, heading + off, PARA), { v: opens(v), vy: up });
+    const g = Object.assign(createGlide(x, z, y, heading + off, spec), { v: opens(v, spec), vy: up });
     while (!g.landed && g.t < FLIES + 2) stepGlide(g, 0.2, {}, wind, height, half);
     if (g.t > best.t + 0.5) best = { heading: heading + off, t: g.t };
     if (best.t >= FLIES + 1.5) break;

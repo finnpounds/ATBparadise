@@ -6,7 +6,7 @@
 import { shown } from './showing.js';
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putIn, putNow, afloat, hasOru } from './boats.js';
+import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putIn, putNow, afloat } from './boats.js';
 import { pieceAt, bankNear, WATER } from './fishing.js';
 import { windAt } from './wind.js';
 import { CLOTH } from './apparel.js';
@@ -75,6 +75,28 @@ function oruMesh() {
   add(g, new THREE.BoxGeometry(0.42, 0.06, 0.3), 0x2b2f33, [0, 0.08, -0.25]);        // the seat
   return g;
 }
+// Your legs, for the two boats you can see them in: from the hips at (0, y, z) over a knee to the feet. [legs, skin, shoe] colors.
+function legsIn(g, z, knee, foot, [cloth, skin, shoe]) {
+  for (const s of [-1, 1]) {
+    const pts = [[s * 0.1, 0.12, z], [s * knee[0], knee[1], knee[2]], [s * foot[0], foot[1], foot[2]]].map(p => new THREE.Vector3(...p));
+    for (const [i, r, c] of [[0, 0.075, cloth], [1, 0.05, skin]]) { const d = pts[i + 1].clone().sub(pts[i]), o = add(g, new THREE.CylinderGeometry(r * 0.8, r, d.length(), 7), c, pts[i].clone().add(pts[i + 1]).multiplyScalar(0.5).toArray()); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
+    add(g, new THREE.BoxGeometry(0.09, 0.22, 0.08), shoe, [s * foot[0], foot[1] + 0.05, foot[2] + 0.05], [0.35, 0, 0]);
+  }
+}
+const ringGeo = (R, r, sx = 1, sz = 1, rise = 0) => { const g = new THREE.TorusGeometry(R, r, 8, 22).rotateX(Math.PI / 2).scale(sx, 1, sz), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getZ(i) / (R * sz); p.setY(i, p.getY(i) + rise * u * u); } g.computeVertexNormals(); return g; };
+// The packraft: one fat tube round, up a little at the ends, a floor, a back to lean on.
+function raftMesh(legs) {
+  const g = new THREE.Group(), K = BOATS.raft, hull = add(g, hullGeo(K.len * 0.82, K.beam * 0.78, 0.3, 0.05), 0x2f3a40, [0, 0.06, 0], [0, 0, 0], true); keepDry(g, hull);
+  add(g, ringGeo(0.35, 0.14, 1, 2.75, 0.09), 0xd9772b, [0, 0.12, 0]); add(g, new THREE.BoxGeometry(0.44, 0.3, 0.12), 0x2f6f73, [0, 0.26, -0.66], [-0.2, 0, 0]);
+  for (const s of [-1, 1]) add(g, new THREE.BoxGeometry(0.02, 0.012, 1.2), 0x26302f, [s * 0.35, 0.262, 0]);
+  legsIn(g, -0.3, [0.17, 0.34, 0.12], [0.14, 0.1, 0.42], legs); return bakeFlat(g, o => o !== hull && o.material.colorWrite !== false);
+}
+// The tube, off a truck: black, a patch on it. legs: whose are over the edge, or null for the bike's.
+function tubeMesh(legs) {
+  const g = new THREE.Group(); add(g, ringGeo(0.4, 0.17), 0x24272b, [0, 0.12, 0]); add(g, new THREE.BoxGeometry(0.13, 0.012, 0.09), 0xb0452f, [0.38, 0.288, 0.1]); add(g, new THREE.CylinderGeometry(0.012, 0.012, 0.07, 6), 0xb59a5a, [-0.27, 0.17, 0.05], [0, 0, 0.9]);
+  if (legs) legsIn(g, -0.05, [0.17, 0.43, 0.34], [0.2, 0.12, 0.68], legs); return bakeFlat(g);
+}
+const TOW = -2.25;                                       // the bike's tube, behind yours on a bit of line
 // A daysailer: a white hull with a coloured stripe, mast, boom, a cream main and jib, and its skipper at the tiller.
 function sailMesh(S) {
   const g = new THREE.Group(), K = BOATS.sail;
@@ -200,17 +222,19 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   function start(kind, at, from = null) {
     const K = BOATS[kind], piece = pieceAt(at.x, at.z);
     b = { kind, x: at.x, z: at.z, y: piece?.y ?? at.y ?? world.height(at.x, at.z), heading: at.heading, u: 0, yawRate: 0, piece, sail: null, from };
-    b.g = kind === 'oru' ? oruMesh() : canoeMesh(true);
+    const L = look(), legs = [L[1], L[2], 0x2a2a2c];
+    b.g = kind === 'oru' ? oruMesh() : kind === 'raft' ? raftMesh(legs) : kind === 'tube' ? tubeMesh(legs) : canoeMesh(true);
+    if (kind === 'tube') { const t = tubeMesh(null); t.position.z = TOW; b.g.add(t); add(b.g, new THREE.CylinderGeometry(0.008, 0.008, -TOW - 1.1, 4), 0xe6dcc0, [0, 0.16, TOW / 2], [Math.PI / 2, 0, 0]); }
     scene.add(shown(b.g));
     if (kind === 'oru') boats$().afloat = true;
     dress(); scene.add(shown(paddler, { when: () => !fishing() })); paddler.userData.arms.forEach(a => shown(a, { when: () => !fishing() })); shown(sipArm.held.mesh);
     for (const o of [paddler.userData.head, ...paddler.userData.body]) o.userData.mine = true;                 // hidden from your own eyes, not from your friends'
-    paddle?.removeFromParent(); paddle = paddleMesh(kind === 'oru'); scene.add(shown(paddle, { when: () => !fishing() }));
+    paddle?.removeFromParent(); paddle = paddleMesh(kind !== 'canoe'); paddle.visible = kind !== 'tube'; scene.add(shown(paddle, { when: () => !fishing() }));
     setRider(false);
     camYaw = b.heading; bikeOff = null;
     cue.style.display = 'block';
     sound.plop?.(0.8);
-    toast(kind === 'oru' ? `Unfolded the Oru (a minute's work), lashed the bike on the bow and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.` : `Slid the canoe in, laid the bike across the thwarts and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.`, 5);
+    toast(kind === 'raft' ? `Blew up the raft, strapped the bike on the bow and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.` : kind === 'tube' ? `In you sit. It’s cold, then it isn’t. The bike has a tube of its own.` : kind === 'oru' ? `Unfolded the Oru (a minute's work), lashed the bike on the bow and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.` : `Slid the canoe in, laid the bike across the thwarts and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.`, 5);
     if (state.weather?.raining && kind !== 'sail') toast('Raining: it\'s a wet paddle.', 3);
     save();
   }
@@ -231,7 +255,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     Object.assign(bike, { x: spot.x, z: spot.z, y: world.height(spot.x, spot.z), heading: spot.heading, lean: 0, vx: 0, vz: 0, vy: 0, pitch: 0 });
     setRider(true);
     landed();
-    toast(was.kind === 'oru' ? 'Landed. Folded the Oru back into its box and strapped it on the bike.' : 'Landed. Pulled the canoe up the bank: the livery comes for it.', 4);
+    toast(was.kind === 'raft' ? 'Landed. Rolled the raft up and strapped it to the bars.' : was.kind === 'tube' ? 'Out you climb. The tubes let down flat.' : was.kind === 'oru' ? 'Landed. Folded the Oru back into its box and strapped it on the bike.' : 'Landed. Pulled the canoe up the bank: the livery comes for it.', 4);
     save();
   }
   // Taken off the water some other way (fast travel, the train, back to a path): the boat is put away where it is.
@@ -260,7 +284,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     let best = 0, far = Infinity;                      // back to its round: the nearest mark
     n.S.marks.forEach(([x, z], k) => { const d = Math.hypot(x - n.x, z - n.z); if (d < far) { far = d; best = k; } });
     n.k = best;
-    b.sail = null; paddle.visible = true; b.u = 0;
+    b.sail = null; paddle.visible = b.kind !== 'tube'; b.u = 0;
     sound.plop?.(0.5);
   }
 
@@ -323,7 +347,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     sound.hull?.(b.sail ? b.sail.u : b.u);
     if (Math.floor(was / Math.PI) !== Math.floor(phase / Math.PI) && stroke > 0.5 && !b.sail) {
       if (b.kind === 'canoe' && ++strokes % 8 === 0) stern = -stern;        // switch sides now and then
-      else if (b.kind === 'oru') stern = -stern;
+      else if (b.kind !== 'canoe') stern = -stern;
     }
     hand = input.hand ?? null;
     draw(dt, now, wind);
@@ -338,12 +362,12 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
       if (shore && Math.hypot(shore.edge[0] - b.x, shore.edge[1] - b.z) > 5) shore = null;
     }
     if (input.fish && !b.sail) return 'fish';
-    const W = Math.hypot(wind[0], wind[1]), pace = `${US.mph(Math.abs(b.sail?.u ?? b.u), 1)} mph`;
+    const W = Math.hypot(wind[0], wind[1]), pace = `${US.mph(b.kind === 'tube' && !b.sail ? Math.hypot(b.vx ?? 0, b.vz ?? 0) : Math.abs(b.sail?.u ?? b.u), 1)} mph`;
     const flow = !b.sail && b.piece?.flow ? WATER[b.piece.body.kind].flow : 0;
     const pad = input.pad, act = pad ? '△' : 'Enter', sip = `\n${pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
     cue.textContent = b.sail
       ? `The ${b.sail.S.name}: ${b.sail.point}${b.sail.point === 'in irons' ? ' (head to wind: steer off it)' : ''} · ${pace} · wind ${US.mph(W)} mph\n${pad ? 'Left stick' : 'A D'} steers · ${act}: back into your ${BOATS[b.kind].name}${sip}`
-      : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${pace}${flow ? ' · with the current' : ''}\n${pad ? input.keeps ? 'Paddling on: ✕ stops' : `Stick or ✕ paddles${b.kind === 'oru' && input.easy ? ', ✕ twice keeps going' : ''}` : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}${sip}`;
+      : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${pace}${flow ? ' · with the current' : ''}\n${pad ? input.keeps ? 'Paddling on: ✕ stops' : `Stick or ✕ paddles${['oru', 'raft'].includes(b.kind) && input.easy ? ', ✕ twice keeps going' : ''}` : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}${sip}`;
     if (document.body.classList.contains('aiming')) cue.textContent = cue.textContent.split('\n')[0];   // something to shoot with up: its buttons are the ones that count
     return null;
   }
@@ -355,10 +379,12 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     b.g.rotation.set(0, b.heading, roll, 'YXZ');
     // The bike: in a canoe laid across the thwarts ahead of you; on the Oru across the front deck.
     if (b.kind === 'canoe') layBike(b, 0.55, b.y + 0.05 + bob);
+    else if (b.kind === 'raft') layBike(b, 0.62, b.y + 0.3 + bob);
+    else if (b.kind === 'tube') layBike(b, TOW, b.y + 0.27 + bob);
     else layBike(b, 0.95, b.y + 0.2 + bob);
     // You: at the stern seat of the canoe, in the Oru's cockpit, or at the sailboat's tiller.
     const carrier = b.sail ?? b, cg = b.sail ? b.sail.g : b.g;
-    const seatZ = b.sail ? -1.35 : b.kind === 'canoe' ? -1.75 : -0.25, seatY = b.sail ? 0.18 : b.kind === 'canoe' ? 0.14 : 0.06;
+    const seatZ = b.sail ? -1.35 : b.kind === 'canoe' ? -1.75 : b.kind === 'raft' ? -0.38 : b.kind === 'tube' ? -0.14 : -0.25, seatY = b.sail ? 0.18 : b.kind === 'canoe' ? 0.14 : b.kind === 'raft' ? 0.12 : b.kind === 'tube' ? 0.08 : 0.06;
     cg.updateMatrixWorld(true);
     paddler.position.set(b.sail ? -0.35 : 0, seatY, seatZ).applyMatrix4(cg.matrixWorld);
     paddler.quaternion.setFromRotationMatrix(M.extractRotation(cg.matrixWorld));
@@ -376,6 +402,10 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     const sweep = 0.55 - 1.0 * t;                     // blade from 0.55 m ahead to 0.45 m behind the hips
     const dip = inWater ? Math.sin(t * Math.PI) * 0.12 + 0.05 : -0.18 - 0.1 * Math.sin(t * Math.PI);
     const rest = 1 - stroke;
+    if (b.kind === 'tube') {                           // no paddle: your hands, over the sides, one and then the other
+      for (const k of [0, 1]) { const e = k ? -1 : 1, mine = stern === e && stroke > 0.05, w = stroke; reach(u.arms[k], u.shoulder[k], Q.set(e * (0.44 + 0.14 * w), 0.27 - (mine ? 0.12 + dip : 0.04) * w, 0.12 + (mine ? sweep * 0.7 : 0.1) * w)); }
+      return;
+    }
     if (b.kind === 'canoe') {
       const side = stern, blade = P.set(side * 0.55, -0.1 - dip * stroke + rest * 0.35, (sweep * stroke + rest * 0.1)), grip = Q.set(side * 0.05, 0.85 - 0.1 * rest, 0.25 + 0.15 * sweep * stroke);
       blade.applyMatrix4(paddler.matrixWorld); grip.applyMatrix4(paddler.matrixWorld);
@@ -420,7 +450,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
       camera.lookAt(camera.position.x + cx * Math.cos(pitch), camera.position.y + Math.sin(pitch), camera.position.z + cz * Math.cos(pitch));
       return;
     }
-    const back = b.sail ? 11 : 7.5, up = b.sail ? 4.2 : 3;
+    const back = b.sail ? 11 : b.kind === 'tube' ? 5.6 : b.kind === 'raft' ? 6 : 7.5, up = b.sail ? 4.2 : b.kind === 'tube' ? 2.6 : 3;
     const gx = carrier.x - cx * back, gz = carrier.z - cz * back;
     camera.position.lerp(Q.set(gx, carrier.y + up - tilt * 2, gz), 1 - Math.exp(-4 * dt));
     camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z, false) + 1, carrier.y + 0.8);
@@ -451,12 +481,13 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   // The hop-off card's option, stopped by water with the Oru on the bike: { label, note, go } or null.
   let seen = { x: NaN, z: NaN, spot: null };
   function offer(x, z) {
-    if (!hasOru(state) || b) return null;
+    const mine = ['oru', 'raft', 'tube'].filter(k => state.boats?.[k]); if (!mine.length || b) return null;
     if (!(Math.hypot(seen.x - x, seen.z - z) <= 0.4)) seen = { x, z, spot: bankNear(x, z, 14) };
-    const spot = seen.spot, at = spot && !world.iced(spot.piece.i) && putIn(spot, 'oru');
-    if (!at) return null;
-    const name = spot.body.name || `the ${WATER[spot.body.kind].name}`;
-    return { where: name, label: 'Launch the Oru', note: `Unfold the kayak, lash the bike on the bow and paddle out on ${name}`, go: () => start('oru', at) };
+    const spot = seen.spot; if (!spot || world.iced(spot.piece.i)) return null;
+    const name = spot.body.name || `the ${WATER[spot.body.kind].name}`, WORDS = { oru: ['Launch the Oru', `Unfold the kayak, lash the bike on the bow and paddle out on ${name}`], raft: ['Launch the raft', `Blow it up, strap the bike on the bow and paddle out on ${name}`], tube: ['Float in the inner tube', spot.piece.flow ? `Sit in it and let ${name} take you` : `Sit in it and drift about on ${name}`] };
+    // On moving water the raft and the tube come first, on a lake the kayak.
+    const out = (spot.piece.flow ? ['raft', 'tube', 'oru'] : ['oru', 'raft', 'tube']).filter(k => mine.includes(k)).map(k => { const at = putIn(spot, k); return at && { where: name, label: WORDS[k][0], note: WORDS[k][1], go: () => start(k, at) }; }).filter(Boolean);
+    return out.length ? { ...out[0], more: out.slice(1) } : null;
   }
 
   return {
