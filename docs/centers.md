@@ -33,7 +33,7 @@ Each gives a town one strong idea of its own, because six islands had the same m
 ## Infield, High Flange
 
 - Finn, of its first drawing: "For the velodrome on high flange, make some of the shops like start at sort of the top of the ramp, like play with the verticality well, like consider everything." A village round a banked track let down into the plain between Harbor Street and Big Cup, on four levels: the green (26 ft under the street) with a café tower; the track, whose banking comes 15 ft up to the street on both turns; the street, level with the plain, which on the straights runs over the roofs of the shops that open beside the track; and a terrace 16 ft over the street, with a gate and a ramp from it across the street and into the banking (`src/velodrome.js`).
-- **Exact ground, laid late**: `world.setGround` takes one shape over a box: `at` (the ground), `deck` (what goes over the tunnel, unless you are in it), `surface`, and `sunk` (how far the land's own mesh is drawn under it). `src/velodromeMesh.js` draws the same shape. There is one a map; `T.ground` in a center's data asks for it.
+- **Exact ground, laid late**: `world.setGround` takes a shape over a box, and may be called for several on one island if their boxes don't touch: `at` (the ground), `deck` (what goes over the tunnel, unless you are in it), `surface`, and `sunk` (how far the land's own mesh is drawn under it). `src/velodromeMesh.js` draws the same shape. There is one a map; `T.ground` in a center's data asks for it.
 - A lane goes down from the south, under the street and the track, to the green. A rail with a fifth value is one that a way goes under. `rideLine` takes `feet: true` where one way crosses over another, and the reach in check.mjs counts levels.
 - Three shops: Skid Patch (coffee), Tubulars (jerseys, beside the track), Bell Lap (bread).
 - Ridden by a bot: the track, the street with its four slopes, and the tunnel, both ways at 8 and 11 mph; from the gate and from Skid Patch's door into the track without falling. From the gate at speed it flies the banking and lands on the green (1.2 s of air).
@@ -89,3 +89,28 @@ Each gives a town one strong idea of its own, because six islands had the same m
 - The cottonwood is drawn here, not one of the island's trees: they are too thin at that size. `year(look)` on a center's mesh is called once a game minute with the island's season (`d.look`), and turns, thins and bares its crown.
 - Three shops: Tubes & Tacos, Hat Trick (hats), The Long Roots (cold drinks).
 - Not felt by Finn: whether the rollers can be pumped, the bank, whether the boardwalk is wide enough to ride past people.
+
+## The Underhang, Redrock
+
+- Seven mud houses on the canyon's floor, 184 ft below the rim and the town, four of them under a brow of rock (`src/cliffStreet.js`; its shape is `GROUND` there, drawn by `src/cliffMesh.js`; house style 'adobe'). The way down is a road cut into the wall round a bend of the canyon in three legs, about 1 in 7; the lowest leg is the top of the brow, so you ride down over the roofs, land by the river and turn back to find the houses under you.
+- The railway's viaduct crosses the canyon here: one of its piers (261.9, 835) stands just past the foot of the road, which lands short of it. Move neither.
+- A surface that throws a shadow on itself comes out striped, so only the brow's underside throws one.
+- Three shops: Rock Bottom (coffee), Sedimental Value (old clothes), Chile Reception. A spring and a cottonwood by the river.
+- Not felt by Finn: the two turns, the drop beside the road, how dark it is under the brow.
+
+## The Tidewalk, Shiosai
+
+- A street of stairs from the end of Shiosai Lane down to Pine Beach: five terraces, 33 ft in all, nine tiled houses stepping down both sides (house style 'machiya'), paper lanterns on lines over it, across Maple Run and out on a jetty (`src/stairStreet.js`; its shape is `TERRACES` there, drawn by `src/stairMesh.js`).
+- **A paved line runs smooth down the middle**, 12 ft wide and about 1 in 4, never more than 2 ft above or below the stairs beside it. The stairs ride too, downhill.
+- The north side has no fifth house: Maple Run comes by there. The two old houses at the top and the stashes have not moved.
+- Three shops: Flight of Tea, Rice to Sea You, Tread Lightly (shoes). The maples turn red with the year.
+- Not felt by Finn: riding back up the middle, whether the edge of the paved line trips you.
+
+## Bothsides, Obergrat
+
+- The gorge at the end of the village street was a ditch nobody crossed. Its walls are now stone and stand up straight, 49 to 79 ft down to a stream; seven chalets face each other over it, and three bridges tie the sides together: stone, rope, stone (`src/gorgeStreet.js`; its shape is `GORGE` there, drawn by `src/gorgeMesh.js`). The stream goes over the edge into a pool in the valley below.
+- Each bridge widens where it lands (`LAND`, `NECK`): with square ends the bot caught the rail on every turn.
+- The hay cart of towns.js was at the bottom of the ditch and is still there, so the south bridge stands at z -779, clear of it.
+- The rope bridge does not sway or sag: its boards are a flat floor.
+- Three shops: High Strung (rope, knitwear), Gorge Yourself (dumplings), Gap Year (coffee).
+- Not felt by Finn: the turns on and off the bridges, the height of the rails.
