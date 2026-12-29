@@ -105,6 +105,8 @@ export function step(p, dt, world) {
     p.vy = Math.min(p.vy, 0);
   }
   if (Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 2 || !p.landed && p.t > (p.last ?? 12)) return p.done = 'gone';
+  // Down in a slot between rock walls a disc could bounce from one to the other for good (one gully on Tallstem): 6 s past its time it drops where it is.
+  if (p.landed && p.t > (p.last ?? 12) + 6) { p.y = ground; p.vx = p.vy = p.vz = 0; return p.done = world.surfaceAt(p.x, p.z) === 'water' ? 'water' : 'ground'; }
   if (p.y <= ground) {
     p.y = ground;
     const surf = world.surfaceAt(p.x, p.z);

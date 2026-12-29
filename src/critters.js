@@ -32,7 +32,8 @@ export function createCritters({ scene, world, bike, state, earn, sound }) {
     return g;
   };
   // Each flock: its home, its geese (each with a spot it grazes round), and whether it is up and away.
-  const flocks = GEESE.map(([x, z], f) => {
+  const flocks = GEESE.map(([gx, gz], f) => {
+    let x = gx, z = gz; for (let k = 1; k < 60 && [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, b]) => world.blocked(x + a, z + b)); k++) { x = gx + Math.cos(k * 2.4) * k * 0.7; z = gz + Math.sin(k * 2.4) * k * 0.7; }      // aside, where a house was built on their grass (centers.js)
     const birds = [...Array(FLOCK)].map((_, i) => {
       const a = i * 2.4 + f, r = 1 + (i % 3) * 1.1, g = goose(), hx = x + Math.cos(a) * r, hz = z + Math.sin(a) * r;
       g.position.set(hx, world.height(hx, hz), hz);

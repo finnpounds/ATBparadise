@@ -27,6 +27,7 @@ export const SKI = {
   square: 0.8, thump: 6,                        // a tree clipped less squarely than this, or met slower (m/s), does not put you down (the first as the bike's, physics.js)
   pop: [2.5, 4.3],                              // m/s up: a flick of the hop button, and held down long enough (G)
   lip: [0.5, 0.55], off: [1.6, 3.4],            // on a butter: what counts as an edge (the ground bending away, g and m/s), and how hard it throws you off it, m/s (G)
+  legs: [1.9, 1.7],                             // what the legs swallow of a roll before it throws you: the ground bending away, in g, and by how much, m/s (G: at 1.25 and 0.9 every small roll threw you)
   load: 0.45,                                   // s to load it
   spin: 8.4, flip: 6.4,                         // rad/s in the air (G): a 360 fits in a full hop on the flat
   plane: [2.5, 10], plough: [0.15, 0.022],      // deep snow: the speeds between which skis come up and run on top of it, and what it costs down in it and up on it, in g (G)
@@ -250,7 +251,7 @@ function one(s, input, dt, world) {
   const deep = s.deep * (0.13 - 0.09 * s.float + 0.16 * Math.min(1.2, Math.abs(hold) / g) * smooth(2, 8, v) + 0.05 * s.crouch + 0.05 * Math.max(0, s.fore)), rose = s.sinkRate;
   // Legs pushed long down in it push you up out of it, and on: the bounce from turn to turn is yours to keep going. Bounced up hard enough, you leave the snow.
   const kick = s.deep * clamp(extend, 0, 3) * smooth(0.06, 0.2, s.sink) * smooth(3, 7, v);
-  s.sinkRate += ((deep - s.sink) * 60 - 4 * s.sinkRate - 26 * kick) * dt; vf += 4.5 * kick * dt; s.sink = clamp(s.sink + s.sinkRate * dt, 0, 0.4);
+  s.sinkRate += ((deep - s.sink) * 60 - 9 * s.sinkRate - 26 * kick) * dt; vf += 4.5 * kick * dt; s.sink = clamp(s.sink + s.sinkRate * dt, 0, 0.4);
   const up2 = s.sink <= 0.01 && s.sinkRate < -0.7 ? Math.min(2.2, -1.5 * s.sinkRate) : 0; if (s.sink === 0) s.sinkRate = Math.max(0, s.sinkRate);
   if (rose > 0.1 && s.sinkRate <= 0.1 && s.sink > 0.1) say(s, 'bottom', { hard: Math.min(1, s.sink * 5) });
   s.soak += (clamp(bendUp * v * v / g, -0.6, 1) - s.soak) * Math.min(1, 14 * dt);
@@ -271,11 +272,11 @@ function over(s, input, dt, world, pop, f2x, f2z) {
   const ux = sp > 0.3 ? s.vx / sp : f2x, uz = sp > 0.3 ? s.vz / sp : f2z, look = Math.max(0.8, sp * 0.09);
   const here = Math.min(0.55, (ground - world.height(s.x - ux * look, s.z - uz * look)) / look) * sp, next = (world.height(s.x + ux * look, s.z + uz * look) - ground) / look * sp;   // the way it climbs behind you and ahead, m/s
   const falls = (here - next) / Math.max(0.05, look / Math.max(1, sp));         // how hard it bends away, m/s²
-  const legs = g * (1.25 + 1.3 * (s.crouch > 0.5 ? s.crouch : 0));              // what the legs swallow: down in the knees they follow a roll that would throw you
+  const legs = g * (SKI.legs[0] + 1.3 * (s.crouch > 0.5 ? s.crouch : 0));              // what the legs swallow: down in the knees they follow a roll that would throw you
   // Up on the nose or the tail nothing swallows it: over any edge the bent ski lets go and throws you off, the more the longer it was bent.
   if (s.press?.end && !pop && sp > 2.5 && falls > SKI.lip[0] * g && here - next > SKI.lip[1]) { s.y = ground; launch(s, Math.max(mix(...SKI.off, s.press.spring), input.hop ? mix(...SKI.pop, smooth(0, 1, s.load)) + 0.9 * s.press.spring : 0), world, input, here); return; }
   if (pop) { s.y = ground; launch(s, pop, world, input, here); return; }
-  if (sp > 3.5 && falls > legs && here - next > 0.9) { s.y = ground; launch(s, 0, world, input, here); return; }
+  if (sp > 3.5 && falls > legs && here - next > SKI.legs[1]) { s.y = ground; launch(s, 0, world, input, here); return; }
   s.vy = clamp(vy, -30, 30); s.y = ground;
   if (s.run) track(s, sp, dt);
 }
@@ -486,6 +487,12 @@ function sliding(s, input, dt, world, pop) {
 }
 
 // ---- Getting about, and what gets in the way ----
+// The line the body takes over lumps: how far the ground, evened out over this long before and after you (s), lies above the ground under you. The legs, and the camera, take up the difference.
+export function evened(s, world, secs) {
+  const v = Math.hypot(s.vx, s.vz); if (v < 1) return 0;
+  let sum = 0; for (const k of [-1, -0.5, 0.5, 1]) sum += world.height(s.x + s.vx * secs * k, s.z + s.vz * secs * k);
+  return (sum + world.height(s.x, s.z)) / 5 - world.height(s.x, s.z);
+}
 function move(s, dt, world) {
   s.x += s.vx * dt; s.z += s.vz * dt;
   if (s.pastFor > 0) s.pastFor -= dt;

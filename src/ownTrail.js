@@ -30,7 +30,11 @@ export function noKicker(s, k, x, z, a) {
     if (Math.abs(H(px + 0.8, pz) - H(px - 0.8, pz)) > 0.72 || Math.abs(H(px, pz + 0.8) - H(px, pz - 0.8)) > 0.72) return 'Too steep or too rough here';
   }
   const g = (H(x + fx * 6, z + fz * 6) - H(x - fx * 6, z - fz * 6)) / 12;
-  return g > 0.12 ? 'That faces uphill. Turn round' : g < -0.3 ? 'Too steep to land on' : '';
+  if (g > 0.12) return 'That faces uphill. Turn round';
+  if (g < -0.3) return 'Too steep to land on';
+  // Ground kept level (a station's yard) flattens whatever is dug on it: heaped up for a moment, does it stand?
+  const was = H(x, z); lay({ k, x, z, a }); const up = H(x, z) - was; world.OWN_JUMPS.pop();
+  return up < K.h * 0.95 ? 'The ground here is kept level' : '';
 }
 export function digOne(s, k, x, z, a) { if (noKicker(s, k, x, z, a)) return null; const o = { k, x: +x.toFixed(2), z: +z.toFixed(2), a: +a.toFixed(3) }; kickers(s).push(o); lay(o); return o; }
 export const kickerBy = (s, x, z, r = 7) => kickers(s).find(o => Math.hypot(o.x - x, o.z - z) < r) ?? null;
