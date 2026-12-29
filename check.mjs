@@ -10122,6 +10122,26 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
     S.finish(); if (S.reached(1) || !scenes(S.load(1)).some(q => q.part === 'best' && q.step === 'end')) bad.push('once it is over every scene is there');
   } finally { globalThis.localStorage = was; }
   if (bad.length) fail.push(`The second story's saves: ${bad.slice(0, 6).join('; ')}`);
+  // Carrying on (Finn, 2026-12-28: "story is now fully restarted me"). In every told story, for every step there is: a save that stopped there says so on the menu, by that chapter's name, and is
+  // not taken for the end; and a save from before that day, whose end was written 'over', is still at its end and not on Story mode's second train.
+  {
+    const M = await import('./src/maps.js'), Y = await import('./src/second/story.js'), N = await import('./src/second/seen.js'), lost = [];
+    const S = await import('./src/second/save.js'), id0 = M.STORY_ID; let steps = 0;
+    globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)); }, removeItem: k => { kept.delete(k); } };
+    try {
+      for (const id of [...M.TOLD_IDS, 'year']) {
+        M.tellStory(id); const parts = Y.story(), last = parts.filter(p => !p.soon).at(-1);
+        for (const p of parts) for (const step of [undefined, ...N.stepIds(p.id)]) {
+          steps++; kept.set(M.storyKey(1), JSON.stringify({ part: p.id, step }));
+          const at = S.reached(1); if (S.load(1).part !== p.id || at !== p.name && !(p.id === 'morning' && !step)) lost.push(`${id} ${p.id}.${step} is told as ${at}`);
+        }
+        kept.set(M.storyKey(1), JSON.stringify({ part: 'over', last: last.id })); if (S.load(1).part !== S.DONE || S.reached(1)) lost.push(`${id}: an old save at its end`);
+        if (parts.some(p => p.id === S.DONE || p.id === 'end')) lost.push(`${id} has a part with the end's own name`);
+      }
+    } finally { M.tellStory(id0); globalThis.localStorage = was; }
+    if (lost.length) fail.push(`Story saves: ${lost.length} lose their place: ${lost.slice(0, 6).join('; ')}`);
+    console.log(`\nStory saves: ${steps} places to stop at, each still there from the menu`);
+  }
   console.log(`\nThe second story: ${Object.values(STEPS).flat().filter(q => q[1]).length} scenes to watch again, of ${Object.values(STEPS).flat().length} steps`);
 }
 if (!process.env.MAP) { // The suitcase (docs/four-ten.md): every thing with a story takes you through its chapters in order and says when it is back; one without stays shut; and what there is to hold up has a model.
