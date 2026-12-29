@@ -4566,7 +4566,7 @@ function buildNear(px, pz) {
     const far = Math.hypot(w.x - px, w.z - pz);
     if (far < 160) yards[i] ??= { job: buildYard(i) };
     if (yards[i]?.job) { const step = yards[i].job.next(); if (step.done) yards[i] = step.value; }
-    if (far < 160 && yards[i]?.who) standing(yards[i].who, px, pz);
+    if (far < 160 && yards[i]?.who) { standing(yards[i].who, px, pz); if (second?.keeper !== undefined) yards[i].keeper.visible = second.keeper !== i; }      // (a story's own Dana may be stood there: year/firstbike.js)
   });
   // People by the trails turn to watch a bike come close. Pete's saddlebag is picked up by riding over it.
   walkedOff(px, pz);

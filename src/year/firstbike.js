@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { set } from '../momentStage.js';
 import { solid, B, C } from '../second/solid.js';
+import { WORKSHOPS } from '../world.js';
 import { resolve } from '../catalogue.js';
 import { buildBike } from '../bikeMesh.js';
 import { chainLoop, cogX, cageTo } from '../partMesh.js';
@@ -121,17 +122,17 @@ export function* firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) {
 
 // The first ride on it, down to the lamps: what is different about yours, by doing it (Finn, 2026-12-29: "You learn some basics in the story, which is good"). Pedalling, steering, braking and that there are easier gears are chapter one of the book's (book.js).
 // With a finger there are no levers to press and the bike changes by itself, so only standing up is asked.
-// S.teaching: true while it lasts, for anything else that would like a word on the way (the map's own lines). over(): at the end the bike changes by itself again if that is how it is set, as after the book's rides.
+// D.teaching: true while it lasts, for anything else that would like a word on the way (the map's own lines). over(): at the end the bike changes by itself again if that is how it is set, as after the book's rides.
 export function onTheWay(D) {
   const { S, b, input } = D; if (!noted('bars')) return { frame() {}, over() {} }; const soft = noted('lever') === 'friction' ? 'friction' : 'index'; let was = 0, stood = 0, rest = 1; const ready = v => v > 2.5 && rest <= 0, did = yes => { if (yes) rest = 1.2; return yes; };      // a breath between one and the next
   const shift = (way, words) => ({ when: (left, v) => ready(v), start() { was = b.cog; }, words: () => S.btn(way > 0 ? 'up' : 'down', words), done: () => did(!b.auto && (b.cog - was) * way > 0) });
   const front = { when: (left, v) => ready(v), start() { was = b.ring; }, words: () => S.btn('rings', LEARN.rings), done: () => did(!b.auto && b.ring !== was) }, stand = { when: (left, v) => ready(v), words: () => S.btn('stand', LEARN.stand), done: (i, dt) => (stood += i.stand ? dt : 0) > 0.8 };
-  const teach = lessons(D, [shift(1, LEARN[soft].up), shift(-1, LEARN[soft].down), ...noted('rings') === '3x' ? [front] : [], stand].map(o => ({ ...o, most: 6 })).slice(input.using === 'touch' ? -1 : 0)); S.teaching = true;
-  return { frame(i, dt) { rest -= dt; teach(i, dt, 0); }, over() { S.teaching = false; b.auto = D.state.settings.auto !== false; } };
+  const teach = lessons(D, [shift(1, LEARN[soft].up), shift(-1, LEARN[soft].down), ...noted('rings') === '3x' ? [front] : [], stand].map(o => ({ ...o, most: 6 })).slice(input.using === 'touch' ? -1 : 0)); D.teaching = true;
+  return { frame(i, dt) { rest -= dt; teach(i, dt, 0); }, over() { D.teaching = false; b.auto = D.state.settings.auto !== false; } };
 }
 // Afterwards, outside the shop whenever the island is yours: go back and say how it went, once, and a word after that. chat(name, F, lines): lenders.js.
 export function* danaOut(D, { folk, chat, hobday }) {
-  if (!noted('bars')) return; const at = { x: -197.9, z: 159.4 }, F = folk('Dana', at.x, at.z, 0.2); F.name = 'Dana';
+  if (!noted('bars')) return; const shop = WORKSHOPS.findIndex(w => w.kind === 'shop'), w = WORKSHOPS[shop], at = { x: w.keeper[0], z: w.keeper[1] }, F = folk('Dana', at.x, at.z, Math.atan2(w.face[0], w.face[1])); F.name = 'Dana'; D.keeper = shop; D.S.later(() => { D.keeper = -1; });      // in the place of the shop's own keeper, who is her (main.js leaves that one undrawn)
   if (!noted('danaTold')) { yield* D.taken(at, W.take, 4.5); note('danaTold'); yield* chat('Dana', F, [...W.told, ...hobday() ? W.hobday : []]); D.host.save?.(); }
   for (;;) { yield* D.taken(at, W.again, 4.5); yield* chat('Dana', F, W.after); }
 }
