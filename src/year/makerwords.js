@@ -20,4 +20,4 @@ export const MAKER_SIDE = {
 };
 // When there has been one from each of them; n: whoever was the last.
 export const LAST = n => [`${n}: And this came in the post, for you.`, `${n}: Birchall’s daughters sewed it. All five of us signed underneath.`];
-export const HANDS_SAID = { group: 'The makers', got: (n, of) => `Many Hands · ${n} of ${of} makers`, all: 'Many Hands, all of it. Nobody else has one.', yours: 'It’s with your parts.', fit: 'have it put on' };
+export const HANDS_SAID = { group: 'The makers', all: 'Many Hands, all of it. Nobody else has one.', yours: 'It’s with your parts.', fit: 'have it put on' };

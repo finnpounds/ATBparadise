@@ -25,7 +25,9 @@ import { TREE as YARD } from '../treespot.js';
 import { treeMesh, dressFor } from '../skilltree.js';
 import { BOUGHS } from '../skills.js';
 import { jacket } from '../water/things.js';
-import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, HOME, TREE, STREET } from './words.js';
+import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, HOME, TREE, STREET, SIDE } from './words.js';
+import { SIDES } from './sidelist.js';
+import { pinned, heldUp } from './sketch.js';
 import { RIDE } from './bikewords.js';
 
 const PI = Math.PI;
@@ -61,8 +63,12 @@ export function steps(D) {
   // ---- Down to the lane, and a lamp for every one you pass. Somebody comes out of a puddle. ----
   function* lamps() {
     set0(17.85); S.dark = 1; S.par(S.fade(0, 0.9)); const light = bikeLight(), Q = water(D), p = P.puddle, H = Q.hole(p); drain(D); const teach = onTheWay(D); let n = 0, out = false, who = null;
+    // The first of Wren's drawings, pinned up on Harbour Street where everybody passes (Finn, 2026-12-28, of "the best writing is easy to miss"): it is held up as you ride by, and you don't have to stop. The other four are where they were (sides.js).
+    const D1 = SIDES.tutorial.find(q => q.id === 'sketches').spots[0], post = pinned(D, D1).position; let seen = false;
+    const drawing = function* () { const away = heldUp(D, D1, SIDE.sketches.tutorial[0], true), s = (D.state.sides ??= {}).sketches ??= {}; if (!(s.got ??= []).includes(0)) s.got.unshift(0); yield* S.wait(4.5); yield* away(); S.say(SIDE.sketches.first, 2.6); };
     yield* D.rideTo({ way: D.spread(noted('bars') ? P.lamps.route.slice(SHOP.from) : P.lamps.route), name: 'Lamp Lane', within: 4.5, during: (dt, i, k) => {
-      light(); if (!out) teach.frame(i, dt); if (n < 4 && Math.hypot(R[n].x - b.x, R[n].z - b.z) < 9) lampOn(++n);
+      light(); if (!seen && Math.hypot(post.x - b.x, post.z - b.z) < 9) { seen = true; S.par(drawing()); }
+      if (!out) teach.frame(i, dt); if (n < 4 && Math.hypot(R[n].x - b.x, R[n].z - b.z) < 9) lampOn(++n);
       if (!out && Math.hypot(p.x - b.x, p.z - b.z) < 14) {
         out = true; S.hint(); const y = height(p.x, p.z); who = D.cyclist(SOMEBODY, BIKE); const to = [[p.x, p.z], [p.x + 1.1, p.z + 9], [-124.2, 128], [-121.2, 143], [-125, 158]]; who.go(to, { v: 9.5 }); who.v = 9.5; const g = who.g; Q.sheet(V(p.x, y, p.z), { x: 0.05, z: 1 }, 260, 6); sound.dip(0, 1, 1); sound.footstep('water'); S.say('Somebody: Evening!', 1.6);
         S.par((function* () { for (let t = 0; t < 3.6;) { t += yield; g.position.y += t < 0.45 ? -1.5 * (1 - t / 0.45) ** 2 + 0.55 * Math.sin(t / 0.45 * PI) : 0; } S.drop(g); g.visible = false; })());
