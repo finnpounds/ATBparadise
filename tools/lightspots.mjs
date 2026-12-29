@@ -26,7 +26,14 @@ const NAMES = {
   highflange: { n: 4, rides: ['Arch Light', 'Night Train'], nest: 'Light at the End', sieve: 'Punched Ticket', well: 'Water Tower', lookout: 'Signal Box', room: 'The Four O’Clock', shore: 'Waiting Room', ring: 'Turntable', court: 'Steam' },
 };
 const LOOK = { tutorial: 'white', fourwinds: 'concrete', paradise: 'earth', ridgegap: 'brick', bridges: 'timber', driftless: 'stone', fellsisland: 'stone', highland: 'stone', redwood: 'timber', volcano: 'black', strade: 'earth', fattire: 'white', wheelhouse: 'concrete', homespoke: 'timber', harvard: 'brick', dropout: 'concrete', highflange: 'rust' };
-const row = q => '{ ' + Object.entries(q).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ') + ' }';
+const BANKS = new URL('../src/lightbanks.js', import.meta.url), row = q => '{ ' + Object.entries(q).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ') + ' }';
+// BANKS=1: where there is room for a bank of earth up to each one's roof, to ride up it (lightroofs.js), on the land as it is with the rooms where they are; writes src/lightbanks.js instead.
+if (!id && process.env.BANKS) {
+  const got = { ...(await import(BANKS)).BANKS }, ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(NAMES), queue = [...ids]; for (const k of Object.keys(got)) if (ids.includes(k.split(':')[0])) delete got[k];
+  await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) { const m = queue.shift(); await new Promise(done => { let s = ''; const p = spawn(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: m } }); p.stdout.on('data', d => { s += d; }); p.stderr.pipe(process.stderr); p.on('close', () => { try { Object.assign(got, JSON.parse(s.trim().split('\n').at(-1))); } catch { console.error(`${m}: failed`); } done(); }); }); } }));
+  writeFileSync(BANKS, `// Where there is ground for a bank of earth up to a light room's roof (lightroofs.js), written by tools/lightspots.mjs with BANKS=1: change the tool, not this.\n// a: which way it goes out, in the room's own frame; w: half its width; s: its shoulders; L: how far it runs out, metres, but for a court, whose L is a share of the most it could.\nexport const BANKS = {\n${Object.keys(NAMES).flatMap(m => Object.keys(got).filter(k => k.split(':')[0] === m)).map(k => `  ${JSON.stringify(k)}: ${row(got[k])},`).join('\n')}\n};\n`);
+  process.exit(0);
+}
 if (!id) {
   const was = (await import(OUT)).LIGHTS, ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(NAMES), queue = [...ids], got = { ...was };
   await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) { const m = queue.shift(); await new Promise(done => { let s = ''; const p = spawn(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: m } }); p.stdout.on('data', d => { s += d; }); p.stderr.pipe(process.stderr); p.on('close', () => { try { got[m] = JSON.parse(s.trim().split('\n').at(-1)); } catch { console.error(`${m}: failed`); } done(); }); }); } }));
@@ -60,6 +67,20 @@ const T = new Map(), key = (x, z) => Math.floor(x / 10) * 9973 + Math.floor(z / 
 const trees = (x, z, r) => { let n = 0; const m = Math.ceil(r / 10); for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (const t of T.get(key(x + i * 10, z + j * 10)) ?? []) if (hyp(t[0] - x, t[1] - z) < r) n++; return n; };
 const houses = (x, z) => { let d = 120; for (const b of world.BUILDINGS) d = Math.min(d, hyp(b.x - x, b.z - z) - hyp(b.w, b.d) / 2); return d; };
 const taken = [];
+if (process.env.BANKS) {
+  const out = {}, R = await from('lightroofs');
+  for (const q of now) { if (q.k === 'ride' || L.KINDS[q.k].hill) continue; const o = { ...q }, S = L.stood(world, o), K = L.KINDS[q.k], F = L.frameOf(o), [W, D] = L.sizeOf(o), own = q.p.flatMap(p => { const l = []; for (let i = 0; i < p.length; i += 2) l.push([p[i], p[i + 1]]); return l; }), up = K.H + 0.34, round = L.planOf(o).length > 4;
+    const bare = (x, z, gap = 0.9) => H.free(x, z) && !wet(x, z) && off(x, z) > gap && !H.solid(x, z) && !own.some(p => hyp(p[0] - x, p[1] - z) < 1.9) && !o0.some(p => hyp(p[0] - x, p[1] - z) < 2.2), o0 = S.ramps?.flatMap(r => [0, 1, 2, 3].map(i => F.out(0, r.s * (D + r.L * i / 3)))) ?? [];
+    if (o.k === 'ring' || o.k === 'well' || o.k === 'court') { let best = 0; for (const l of o.k === 'ring' ? [4.6, 4, 3.4, 2.8, 2.2] : o.k === 'well' ? [5, 4.5, 4, 3.5, 3] : [1, 0.85, 0.7, 0.55]) { let ok = true; for (let i = 0; i < 40 && ok; i++) { const a = i / 40 * Math.PI * 2 - Math.PI, s = Math.sin(a), c = Math.cos(a), b = Math.abs(a); if (b < (o.k === 'court' ? 1.05 : 0.6)) continue; const far = o.k === 'ring' ? l : o.k === 'well' ? l + 0.6 : R.COURT.shelf + R.courtBank(c * W) * R.COURT.run * l; for (let n = 0.6; n < far + 0.4; n += 0.8) if (!bare(...F.out(s * (W + n), c * (W + n)))) { ok = false; break; } } if (ok) { best = l; break; } } if (best) out[`${id}:${o.n}`] = { L: best }; else say(`${o.n} (${o.k}): no room for its bank`); continue; }
+    const w = { room: 1.5, lookout: 1.7, shore: 1.5, nest: 2.3 }[o.k], s = o.k === 'nest' ? 1.9 : 1.6, list = []; for (let i = 0; i < (round ? 16 : 4); i++) { const a = i / (round ? 16 : 4) * Math.PI * 2, t = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.cos(a) * K.in > (round ? 0.3 : 0.5) || L.VIEWS[o.k] && Math.abs(Math.cos(a)) > 0.5) continue;
+      const E = round ? W : Math.abs(Math.sin(a)) > 0.5 ? W : D, at = (n, p) => F.out(Math.sin(a) * n + Math.cos(a) * p, Math.cos(a) * n - Math.sin(a) * p), g = y(...at(E + 0.3, 0)) - S.y, rise = up - g;
+      for (let l = Math.min(9, Math.max(4.4, rise * 2.1)); l > Math.max(2.9, rise * 1.25); l -= 0.4) { let ok = true, wood = 0; for (let n = 0.3; n < l + 0.6 && ok; n += 0.8) for (let p = -(w + s); p <= w + s + 0.01; p += (w + s) / 4) { const X = at(E + n, p); if (!bare(...X)) { ok = false; break; } if (T.get(key(...X))?.some(t => hyp(t[0] - X[0], t[1] - X[1]) < 0.5)) wood++; }
+        for (let n = l; n < l + 4.5 && ok; n += 0.8) { const X = at(E + n, 0); if (wet(...X) || H.solid(...X) || world.blocked(...X, 0.2, undefined, 0.5) && !H.byTree(...X, 2.6) || Math.abs(y(...at(E + n + 0.8, 0)) - y(...X)) > 0.45) ok = false; }
+        if (ok) { list.push({ q: Math.min(1.9, l / rise) * 3 - rise * 0.4 - wood * 0.12, b: { a: r2(t), w, s, L: r1(l) }, rise }); break; } } }
+    list.sort((a, b) => b.q - a.q); if (list[0]) { out[`${id}:${o.n}`] = list[0].b; } else say(`${o.n} (${o.k}): no room for its bank`);
+  }
+  process.stdout.write('\n' + JSON.stringify(out) + '\n'); process.exit(0);
+}
 // Is all of its ground its own? And the room before a field or a niche.
 const clear = (o, more = 1) => {
   const F = L.frameOf(o), K = L.KINDS[o.k], [w, d] = K.hill ? [K.hill.r, K.hill.r] : L.sizeOf(o);
