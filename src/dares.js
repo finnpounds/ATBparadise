@@ -48,9 +48,9 @@ export const DARES = {
     ["The Queen's Anchor", 'W', 'Drop anchor', 'land', { r: 150 * FT }, 'Down from the sky, right on the anchorage.'],
     ['The Headlands Mill', 'W', 'Mill to balloon', 'dash', { to: 'The Marmalade', par: 95 }, 'The Marmalade was still on its ropes.'],
     ['The Marmalade', 'W', 'Balloon to wheel', 'dash', { to: 'The Big Wheel', par: 45 }, 'One wheel to another.'],
-    ['The Big Wheel', 'W', 'Wheel to the stars', 'dash', { to: 'Fog Ridge Observatory', par: 160 }, 'All the way up, and before dark.'],
-    ['Fog Ridge Observatory', 'W', 'Stars to the sea', 'dash', { to: 'The Oyster Shack', par: 40 }, 'Oysters are best eaten out of breath.'],
-    ['The Harbour Phone', 'W', "It's for you", 'dash', { to: 'The Sun Gate', par: 180 }, '"Be at the ring before the light goes." You were.'],
+    ['The Big Wheel', 'W', 'Wheel to the stars', 'dash', { to: 'Fog Ridge Observatory', par: 140 }, 'All the way up, and before dark.'],
+    ['Fog Ridge Observatory', 'W', 'Stars to the sea', 'dash', { to: 'The Oyster Shack', par: 45 }, 'Oysters are best eaten out of breath.'],
+    ['The Harbour Phone', 'W', "It's for you", 'dash', { to: 'The Sun Gate', par: 170 }, '"Be at the ring before the light goes." You were.'],
     // South: the Slickrock.
     ['Delicate Arch', 'S', 'Hold your breath', 'pace', { kmh: 24 * MPH }, 'It is still standing.'],
     ['Longhorn Post', 'S', 'Run with it', 'pace', { kmh: 23 * MPH }, 'The longhorn never moved. You win.'],
@@ -74,8 +74,8 @@ export const DARES = {
     ['Rainbow Bridge', 'S', 'Colours in the air', 'trick', { tricks: ['whip', 'table'], r: 70 }, 'Out over the edge of the pipe and back in.'],
     ["The Lifeguard's Mistake", 'S', 'No running by the pool', 'trick', { tricks: ['wheelie', 'manual'] }, 'Nothing in the rules about one wheel.'],
     ['The Committee', 'S', 'Put it to the committee', 'line', { n: 4 }, 'Carried, five stones to none.'],
-    ['The Collect Call', 'S', 'Will you accept the charges?', 'dash', { to: 'Brenda', par: 60 }, '"There is a pink dinosaur. Hurry." There was.'],
-    ['The Undecided Rock', 'S', 'Rock to saucer', 'dash', { to: 'The Weather Balloon', par: 65 }, 'It never took off.'],
+    ['The Collect Call', 'S', 'Will you accept the charges?', 'dash', { to: 'Brenda', par: 55 }, '"There is a pink dinosaur. Hurry." There was.'],
+    ['The Undecided Rock', 'S', 'Rock to saucer', 'dash', { to: 'The Weather Balloon', par: 60 }, 'It never took off.'],
     ["Coyote's Window", 'S', 'Late for the film', 'dash', { to: 'The Red Rock Drive-In', par: 50 }, 'They were still on the trailers.'],
     ['The Hoodoo Tank', 'S', 'Ring the tank', 'hit', { at: [0, 8.85, 2.1], r: 1.4, from: 60 * FT }, 'You could hear how full it is. It is not very full.'],
     ['The Express', 'S', 'The Express, calling at Gerald', 'dash', { to: 'The Late Gerald', par: 40 }, 'Arrived. Mind the ribs.'],
@@ -94,7 +94,7 @@ export const DARES = {
     ['Spiegelsee Cairn', 'N', 'Supper in the mirror', 'act', { act: 'fishing', r: 130 }, 'The lake gave one up.'],
     ['The Brotzeit Table', 'N', 'Drop in for lunch', 'land', { r: 150 * FT }, 'Straight down onto the bread and cheese.'],
     ['The Pump at Kehre Zwölf', 'N', 'Twelve down to nine', 'dash', { to: 'Kehre Neun', par: 25 }, 'Three bends, or none, by the look of your knees.'],
-    ['Kehre Neun', 'N', 'The last bus', 'dash', { to: 'The Last Bus', par: 90 }, 'It left in 1974, but you would have made it.'],
+    ['Kehre Neun', 'N', 'The last bus', 'dash', { to: 'The Last Bus', par: 80 }, 'It left in 1974, but you would have made it.'],
     // East: Momiji and the bay, and the town in the middle.
     ["The Stonecutters' Winch", 'E', 'Let the brake off', 'pace', { kmh: 21 * MPH }, 'As fast as a block of granite with nobody on the winch.'],
     ['The Tea Terrace Stand', 'E', 'Before it steeps', 'pace', { kmh: 21 * MPH }, 'Three minutes, they said. You took three seconds.'],
@@ -107,8 +107,8 @@ export const DARES = {
     ['The Riverwalk Lantern', 'E', 'By lantern light', 'trick', { tricks: ['manual', 'wheelie'] }, 'The flame did not so much as flicker.'],
     ['Moon-viewing Bench', 'E', 'Ball and cup', 'act', { act: 'kendama' }, 'The moon is a big one of those.'],
     ['The Birch Library', 'E', 'Read a bird', 'act', { act: 'birds', r: 45 }, 'It was in the bird book on the second shelf.'],
-    ['The Fox Shrine', 'E', 'The fox runs to the sea', 'dash', { to: 'The Beach Lantern', par: 120 }, 'Outfoxed.'],
-    ['The Founder on his High Wheel', 'E', 'Beat the Founder', 'dash', { to: 'The Common Fountain', par: 50 }, 'He did it in 1887 with no brakes and no chain.'],
+    ['The Fox Shrine', 'E', 'The fox runs to the sea', 'dash', { to: 'The Beach Lantern', par: 115 }, 'Outfoxed.'],
+    ['The Founder on his High Wheel', 'E', 'Beat the Founder', 'dash', { to: 'The Common Fountain', par: 45 }, 'He did it in 1887 with no brakes and no chain.'],
   ],
   // Loch Ring (2026-12-27, Finn: "There's not enough going on"): the lifts drop you at the top of most of them.
   highland: [
