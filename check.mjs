@@ -5817,6 +5817,21 @@ if (OPEN.includes(MAP_ID)) {
   expect(MAP_ID !== 'fourwinds' || (bridges.length >= 10 && world.LINKS.some(l => l.trail === 'Lily Pond Loop')), `Four Winds: ${bridges.length} footbridges, Lily Pond Loop ${world.LINKS.some(l => l.trail === 'Lily Pond Loop') ? 'joined' : 'still joins nothing'}`);
   console.log(`\nFootbridges: ${rows.join('; ') || 'none'}. Links: ${world.LINKS.map(l => `${l.trail} to ${l.to || 'a path'} (${l.len.toFixed(0)} m)`).join('; ') || 'none'}`);
 }
+// Named ways that something built used to stand across (docs/trails.md, "Ways with something built across them"): the bike rides straight on through each, both ways.
+{
+  const OPENED = { redwood: [['Bald Hills Road', 403, 20], ['Prairie Creek Trail', 403, 22]], homespoke: [['Birch Way', 279, -31]], driftless: [['Coon Prairie Road', -662, 361], ['Oxbow Trail', -860, 226]],
+    harvard: [['Holyoke St', 5, 238], ['Plympton St', 121, 324], ['South St', -17, 284], ['Head of the Charles', 108, 522], ['Soldiers Field Road', -365, 566]] }[MAP_ID] ?? [], shut = [];
+  for (const [name, x, z] of OPENED) for (const way of [1, -1]) {
+    let D = 1e9, ux, uz;
+    for (const q of world.PATHS) if (q.name === name) for (let i = 2; i < q.pts.length; i += 2) { const d = Math.hypot((q.pts[i] + q.pts[i - 2]) / 2 - x, (q.pts[i + 1] + q.pts[i - 1]) / 2 - z); if (d < D) { D = d; ux = q.pts[i] - q.pts[i - 2]; uz = q.pts[i + 1] - q.pts[i - 1]; } }
+    const L = Math.hypot(ux, uz) * way; ux /= L; uz /= L;
+    const b = createBike(x - ux * 5, z - uz * 5, Math.atan2(ux, uz), world); b.vx = ux * 4; b.vz = uz * 4;
+    for (let t = 0; t < 4; t += 1 / 60) stepBike(b, { pedal: 1, brake: 0, steer: 0 }, 1 / 60, world);
+    if ((b.x - x) * ux + (b.z - z) * uz < 2.5) shut.push(`${name}${way < 0 ? ', the other way' : ''}`);
+  }
+  if (OPENED.length) console.log(`  ways that were blocked: ${OPENED.length - new Set(shut.map(s => s.split(',')[0])).size} of ${OPENED.length} ride through both ways`);
+  expect(!shut.length, `something stands across ${shut.join('; ')}`);
+}
 
 // Level ground under things (Finn, 2026-12-21: "some things are just not in, you know, flat places"): a lift station's easing
 // leaves the buildings, halts and launches near it on their own ground (within 0.3 m across each, as before the lifts); a disc
