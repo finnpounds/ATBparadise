@@ -71,7 +71,7 @@ import { clearSights } from './sightlines.js';
 import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, mayTravel, AGAIN, goVisit, JUST_KEN } from './maps.js';
 import * as suitcase from './suitcase.js';
 import { choose } from './cloud.js';
-import { seen as storySeen } from './second/save.js';
+import { seen as storySeen, load as storySave } from './second/save.js';
 import { pickScene } from './second/pick.js';
 import { remember as rememberSettings } from './second/prefs.js';
 import { keyFor } from './saves.js';
@@ -6342,7 +6342,7 @@ const offTheBars = () => horseback.on() || skiing.on() || skating.on() || motori
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
 // The skill tree (skills.js): the tree in the yard and its lessons (school.js), and the tree close up (treeview.js). Not in the told stories, but in Story mode it is.
-if (BARE) (await import('./year/pace.js')).reach(state);      // each ability opens at its place in the story
+if (BARE) (await import('./year/pace.js')).reach(state, storySave().part);      // each ability opens at its place in the story
 const yearGrow = BARE ? await import('./year/growing.js') : null;           // and where there is still something to grow is on its maps
 const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      // Story mode's own people teach in it
 school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,

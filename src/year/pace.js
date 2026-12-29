@@ -9,7 +9,6 @@ import { openTrees, openTree, isOpen, treeOf, lit } from '../thingtrees.js';
 import { yours } from '../yours.js';
 import { firstSkis } from '../skishop.js';
 import { firstBoards } from '../gearout.js';
-import { load } from '../second/save.js';
 
 // Each step: the part of the story it begins with, the trees that come up with it, and the abilities that can open from there on.
 export const STEPS = [
@@ -28,7 +27,7 @@ export const stepOf = part => part === 'end' ? STEPS.length - 1 : Math.max(0, FR
 export const opensAt = key => AT[key] ?? 0;
 
 // The furthest you have been, kept with the rider (state.things.step), so a scene watched again takes nothing away.
-export function reach(state, part = load().part) {
+export function reach(state, part) {
   const T = state.things ??= { said: [] };
   if (!T.paced) {                                          // a game from before 2026-12-29 keeps every ability it had by then
     for (const t of openTrees(state)) for (const q of t.skills) if (q.gives && lit(state, t, q.id) && !T.given?.includes(`${t.id}.${q.id}`)) (T.given ??= []).push(`${t.id}.${q.id}`);
