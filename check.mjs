@@ -2438,20 +2438,20 @@ console.log('\nHandling:');
       for (let t = 0; t < 60; t += DT) stepBike(b, { pedal: cruisePedal(b, DT), brake: 0, steer: 0 }, DT, w); return [kmh(b), b.reserve]; };
     const [[cr0, crLegs], [cr10]] = [cruiseAt(0), cruiseAt(0.1)];
     console.log(`  easy pedalling holds ${cr0.toFixed(1)} km/h on flat dirt, ${cr10.toFixed(1)} up 10%, the legs at ${crLegs.toFixed(0)} of 100`);
-    expect(cr0 > 38 && cr0 < 43 && cr10 > 23 && cr10 < 28 && crLegs > 99, 'easy pedalling should hold a quick pace on the flat, ease off up a climb, and never spend the reserve');
+    expect(cr0 > 38 && cr0 < 45 && cr10 > 23 && cr10 < 32 && crLegs > 99, 'easy pedalling should hold a quick pace on the flat, ease off up a climb, and never spend the reserve');
     // The Rider strength settings (strength.js): with nothing set, or everything at 100%, the ride is the very same; each dial moves what
     // it names and leaves the rest; easy pedalling goes along with them; and a rider with all of it, or none, still rides, hops and lands.
     {
       const { DIALS, LEAST, strengthOf, measure } = await import('./src/strength.js'), { AS_IT_CAME } = await import('./src/physics.js');
       const { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js'), T = tuneFor(STOCK);
-      // The standard rider is Finn's own numbers since 2026-12-23, but for the hop, a touch higher since 2026-12-29 (for every rider, dial set or not: `higher`).
+      // The standard rider is Finn's own numbers since 2026-12-23, but for the hop, a touch higher, and the legs, a little stronger, since 2026-12-29 (for every rider, dial set or not: `higher`).
       // His save, with those dials set, is the standard rider with none set; a dial set to something else keeps its legs; one never touched is the standard rider; and it is done once.
       {
         const { settleLegs, LEGS } = await import('./src/saves.js'), settled = (strength, legs) => { const s = { strength, legs }; settleLegs(s); return s; };
-        const finn = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 }, higher = id => id === 'hop' ? AS_IT_CAME.hop / finn.hop : 1;
+        const finn = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 }, higher = id => AS_IT_CAME[id] / finn[id];
         const his = settled({ ...finn }), some = settled({ power: 2, hop: 0.5, sprint: 1 }), again = { ...some, strength: { ...some.strength } }; settleLegs(again);
-        expect(!his.strength && his.legs === LEGS && strengthOf(his) === AS_IT_CAME && JSON.stringify({ ...finn, hop: AS_IT_CAME.hop }) === JSON.stringify(AS_IT_CAME) && higher('hop') > 1 && higher('hop') < 1.2, "Finn's own save should ride as the standard rider, his hop a touch higher");
-        expect(Math.abs(strengthOf(some).power - 2) < 1e-9 && Math.abs(strengthOf(some).hop - 0.5 * higher('hop')) < 1e-9 && strengthOf(some).sprint === AS_IT_CAME.sprint && strengthOf(some).climb === AS_IT_CAME.climb, 'a dial set before the standard rider changed should keep the legs it gave');
+        expect(!his.strength && his.legs === LEGS && strengthOf(his) === AS_IT_CAME && ['hop', 'power', 'climb', 'torque'].every(id => higher(id) > 1 && higher(id) < 1.5) && ['sprint', 'stamina', 'recover', 'pump'].every(id => higher(id) === 1), "Finn's own save should ride as the standard rider, his hop a touch higher and his legs a little stronger");
+        expect(Math.abs(strengthOf(some).power - 2 * higher('power')) < 1e-9 && Math.abs(strengthOf(some).hop - 0.5 * higher('hop')) < 1e-9 && strengthOf(some).sprint === AS_IT_CAME.sprint && strengthOf(some).climb === AS_IT_CAME.climb, 'a dial set before the standard rider changed should keep the legs it gave');
         expect(JSON.stringify(again) === JSON.stringify(some) && settled({ power: 1.3 }, LEGS).strength.power === 1.3 && !settled(undefined).strength, 'old dials should be turned once only');
         for (const [id, , most] of DIALS) for (const v of [0.5, 0.7, 1.5, id === 'climb' || id === 'stamina' || id === 'recover' ? 3 : 2]) expect(Math.abs(strengthOf(settled({ [id]: v }))[id] - v * higher(id)) < 1e-9, `the ${id} dial at ${v} should still be in reach`);
       }
@@ -2537,7 +2537,7 @@ console.log('\nHandling:');
     }
     const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 150), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
     console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
-    expect(c10 > 20 && c10 < 30 && d10 > c10 * 1.7 && c10stand > c10 + 3 && c10short > c10 && flatTop > 38 && flatTop < 46, 'climbs should be slower than flats and descents, with a short-effort surge');
+    expect(c10 > 20 && c10 < 33 && d10 > c10 * 1.55 && c10stand > c10 + 3 && c10short > c10 && flatTop > 38 && flatTop < 46, 'climbs should be slower than flats and descents, with a short-effort surge');
     const pars = SEGMENTS.map(s => s.length / s.par * 3.6);
     console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
     expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');
@@ -2553,7 +2553,7 @@ console.log('\nHandling:');
     const held = cog => { const b = createBike(0, 0, 0, w); b.auto = false; b.cog = cog; b.vz = 3; run(b, { pedal: 1, brake: 0, steer: 0 }, 20, w); return b; };
     const second = held(1), third = held(2);
     console.log(`  held in the second cog: ${kmh(second).toFixed(1)} km/h at ${second.rpm.toFixed(0)} rpm (${Math.round(second.gearPower * 100)}% power); the third: ${kmh(third).toFixed(1)} km/h at ${third.rpm.toFixed(0)} rpm`);
-    expect(second.rpm > 100 && second.rpm < 138 && kmh(third) > kmh(second) + 1, 'spinning fast should lose power, so shifting up before the spin-out pays');
+    expect(second.rpm > 100 && second.rpm < 140 && kmh(third) > kmh(second) + 1, 'spinning fast should lose power, so shifting up before the spin-out pays');
   }
   // Beer and cigarettes (economy.js): a beer doubles trick pay and shakes the aim; a cigarette steadies the aim and
   // takes a fifth of the sprint reserve, which comes back while riding. Smoked down, the legs fade sooner on a climb.
@@ -4404,7 +4404,7 @@ if (OPEN.includes(MAP_ID)) {
     expect(km.left <= (km.trail + km.left) * 0.12, `${km.left.toFixed(1)} km of trail left deep: nearly all should be groomed`);
     expect(off <= corners * 0.01, `${off} of ${corners} corners of the crews' ways are not kept`);
     expect(row[0][2] > row[0][1] * 0.95 && row[1][2] > row[1][1] * 0.92 && row[2][2] > row[2][1] * 0.92, 'the stock bike should get along the crews\' ways in winter nearly as in the dry');
-    expect(row[3][2] < row[2][2] * 0.8 && row[3][3] > row[3][2] * 1.2, 'the untouched trails should still be deep, and a fat bike the one for them');
+    expect(row[3][2] < row[2][2] * 0.85 && row[3][3] > row[3][2] * 1.15, 'the untouched trails should still be deep, and a fat bike the one for them');
     // A snowfall, then the crews; and each machine sent along the way you stand on comes by and leaves it clear.
     for (let t = 0; t < 180; t += 1) { stepFresh(W, 1, true); W.powder = Math.min(1, W.powder + 1 / 120); }
     const storm = depth('gravel');
