@@ -282,7 +282,7 @@ export const FAIR = {
   into: 'Into November', month: 'November', creak: ['What’s that noise?', 'It’s the ball.'], back: 'Get back from it', dent: ['There’s a new one.', 'It’s May in there.'], again: 'Into that one', last: 'May, last year',
   see: ['There she is.'], after: 'Go after Wren', bell: 'Wren!',
   wren: ['Wren: Quiet. I’m over there.'], two: ['That’s you?', 'Wren: Last year. Don’t wave.'], post: ['This came for you.', 'Wren: “When are you coming home?”', 'Wren: Who’s it from?', 'It doesn’t say.'], letter: ['Wren: I read Hal’s letter.', 'Then come home.', 'Wren: I was going to. After the swimming.'], stay: ['Wren: Then it snowed. Then there was this.', 'Wren: A list will keep. This won’t.'], now: ['You could come now.', 'Wren: Mine dried up behind me.'],
-  list: ['Wren: Is my list done?', 'All but one.', 'Wren: Leave it open. That’s my way home.'], rain: ['Wren: It has to rain first.', 'Wren: When it does, I’ll be on Old Chainstay.'], yours: ['Wren: Is yours drying up?', 'Oh.'],
+  list: ['Wren: Is my list done?', 'All but one.', 'Wren: Leave it open. That’s my way home.'], rain: ['Wren: It has to rain first. A lot. I went in twice.', 'Wren: When it does, I’ll be on Old Chainstay.'], yours: ['Wren: Is yours drying up?', 'Oh.'],
   home: 'Back, before it dries up', november: 'Round the ball, and home',
   found: ['Dee: Did you find her?', 'She’s coming home. When it rains.', 'Wim: It hasn’t rained in five weeks.'], stuck: ['Dee: It won’t go any higher.', 'Mo: We need somebody stronger.'], horn: ['Wim: Ten past four.', 'Dee: Give me that rope.'], hook: 'Throw the rope over', up: ['Wim: Ten.'],
   top: 'The long road, all of you', ride: ['Mo: Last one down buys the cocoa!'], done: 'The fair’s open.',
