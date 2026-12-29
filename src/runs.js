@@ -1,7 +1,7 @@
 // Timed runs: the sprints between their gates, and every named trail from one end to the other. Riding by times you without a word
 // (Finn, 2026-12-25, to "sprints that don't grab you ... every named trail would remember your fastest and cleanest runs": "all. great
 // calls"); a sprint is a race only when you ask for one. No rendering; main.js runs it and shows what comes of it, check.mjs rides it.
-import { SEGMENTS, PATHS, crossesStart, height, blocked, surfaceAt, nearestPath } from './world.js';
+import { SEGMENTS, PATHS, crossesStart, height, blocked, surfaceAt } from './world.js';
 
 export const LEAST = 80;        // m: a named trail shorter than this is not timed
 export const INSET = 10;        // m in from each end of a trail to its start and finish lines, so a corner cut at the junction is no matter
@@ -114,15 +114,19 @@ function goes(c, s, ux, uz) {
 
 // ---- A sprint, post to post ----
 // Where its two ends are shown: a short wooden post beside the trail at each, one white band at the start and two at the end (Finn, 2026-12-29, of
-// the green and red gates that stood across the trail: "need to go. They just like look terrible"). Just off the edge, on the clearer side.
+// the green and red gates that stood across the trail: "need to go. They just like look terrible"). On the nearest open ground off every trail.
 // A lap ends where it starts, so it has the one. [{ s, x, z, bands }]
 export function sprintPosts() {
   return SEGMENTS.flatMap(s => (s.lap ? [0] : [0, s.pts.length - 4]).map(i => {
     const [x, z, x2, z2] = s.pts.slice(i, i + 4), l = Math.hypot(x2 - x, z2 - z) || 1, y = height(x, z);
+    // How far off the nearest trail's edge a spot is, by its width there: a wide road can be nearer than a path whose middle is.
+    const by = PATHS.flatMap(p => { const o = []; for (let k = 0; k < p.pts.length; k += 2) if (Math.abs(p.pts[k] - x) < 30 && Math.abs(p.pts[k + 1] - z) < 30) o.push([p.pts[k], p.pts[k + 1], Math.max(p.half, p.wide?.[k / 2] ?? 0)]); return o; });
+    const off = (px, pz) => by.reduce((m, [u, v, half]) => Math.min(m, Math.hypot(u - px, v - pz) - half), Infinity);
     let at = null;
-    for (let d = 1; d < 9 && !at; d += 0.2) for (const side of [-1, 1]) {
-      const px = x + side * d * (z2 - z) / l, pz = z - side * d * (x2 - x) / l, [far, p] = nearestPath(px, pz);
-      if (!at && far > p.half + 0.3 && Math.abs(height(px, pz) - y) < 0.3 + d * 0.3 && surfaceAt(px, pz) !== 'water' && !blocked(px, pz)) at = { x: px, z: pz };
+    for (let d = 1; d < 9 && !at; d += 0.25) for (let k = 0; k < 24 && !at; k++) {         // the nearest open ground: straight out to a side first, then round
+      const a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12, side = d * Math.cos(a), on = d * Math.sin(a);
+      const px = x + (side * (z2 - z) + on * (x2 - x)) / l, pz = z + (on * (z2 - z) - side * (x2 - x)) / l;
+      if (off(px, pz) > 0.3 && Math.abs(height(px, pz) - y) < 0.3 + d * 0.6 && surfaceAt(px, pz) !== 'water' && !blocked(px, pz)) at = { x: px, z: pz };
     }
     return { s, bands: i ? 2 : 1, ...(at ?? { x: x - 2.3 * (z2 - z) / l, z: z + 2.3 * (x2 - x) / l }), clear: !!at };
   }));
