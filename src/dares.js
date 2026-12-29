@@ -81,7 +81,7 @@ export const DARES = {
     ['The Express', 'S', 'The Express, calling at Gerald', 'dash', { to: 'The Late Gerald', par: 40 }, 'Arrived. Mind the ribs.'],
     ['The Late Gerald', 'S', "Gerald's last run", 'dash', { to: 'The Bowling Pins', par: 25 }, 'Quicker than Gerald.'],
     // North: the Nordkette.
-    ['Der Grosse Stuhl', 'N', 'No time to sit', 'pace', { kmh: 22 * MPH }, 'Nobody has sat still that fast.'],
+    ['Der Grosse Stuhl', 'N', 'No time to sit', 'pace', { kmh: 20 * MPH }, 'Nobody has sat still that fast.'],
     ["The Climbers' Flags", 'N', 'Make the flags fly', 'pace', { kmh: 21 * MPH }, 'Every one of them out straight.'],
     ['Nordspitz Gipfelkreuz', 'N', 'Off the top', 'pace', { kmh: 22 * MPH }, 'Sign the book next time.'],
     ['The Alm Cheese Fridge', 'N', 'Holey moly', 'air', { m: 33 * FT }, 'The cheese did not feel a thing.'],

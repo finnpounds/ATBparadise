@@ -25,6 +25,20 @@ export const RELAID = {
 // Jumps that stay as they are when the rest down a trail are spaced out (calmJumps in world.js), [x, z]: a dare is won off each (dares.js: Grace note, Skip a chapter, Make the news).
 export const SPARED = { fourwinds: [[-731.6, -524.6], [-551.7, 1056], [-629.4, 1048.8]] };
 
+// Footbridges and lift towers that stay where they were before the trails were smoothed (both are chosen by the lie of the land): the two ends of each bridge, [x, z, x, z],
+// and the towers, [x, z]. A bridge two paces along put its stream's bed under a waterfall, and the fall was gone.
+export const SPANS = {
+  fourwinds: [[904.8, 235.4, 879.3, 228.6], [1012.4, -233, 1032.7, -239.4], [-306, -10.4, -296.53, -6.02], [136.5, 323.4, 146.6, 344.4], [-114.3, -598.4, -96.4, -597], [516.2, -1035.8, 491.9, -1024.2]],
+  driftless: [[-536.2, -346.2, -541.8, -336.6]],
+  ridgegap: [[113.1, -325, 103.4, -324.9], [-309.8, -43.2, -315.4, -19.4], [-616.4, 453.2, -589.6, 450.1]],
+  paradise: [[248, 339, 256.8, 370.6]],
+  bridges: [[514.9, -587, 497, -589.4]],
+  highland: [[146.7, 250.4, 142.1, 254.3], [-15, 51.7, -25.2, 57.9]],
+  redwood: [[-250.8, -305.9, -253.8, -312.5]],
+  strade: [[-980.3, -275.8, -982.1, -269.8], [-387.9, 70.2, -400.4, 75], [591.9, -241.9, 582.71, -245.11]],
+};
+export const TOWERS_STAY = { fourwinds: [[1211.547, -871.043], [1208.491, -912.393]] };
+
 const SWING = 5;                                       // points either side of a joint that it swings over in
 const nearest = (P, x, z) => { let best = Infinity, k = 0; for (let i = 0; i < P.length; i += 2) { const d = (P[i] - x) ** 2 + (P[i + 1] - z) ** 2; if (d < best) { best = d; k = i / 2; } } return k; };
 // The place on a line nearest (x, z): [piece, how far along the piece, metres off].
