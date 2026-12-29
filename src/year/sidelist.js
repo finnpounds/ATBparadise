@@ -52,6 +52,7 @@ export const SIDES = {
     { id: 'ice', at: [160, 179, 5.4], end: [-4, -12, 3.4], melt: 0.0085, open: () => true },
     { id: 'owls', at: [-19, 31, 2.4], bridges: ['Hartwell Bridge', 'Mirror Brook Bridge', 'West Branch Bridge'], open: () => true },
     { id: 'tow', at: [-112, -14, 0.6], boat: [-117, -7, 0.5], horse: [-104, -18, 1.2], end: [-79, 41], moored: [-72, 52, 1.4], open: () => true },
+    { id: 'hub', at: [120.7, -55.6, 3.11], open: () => true },      // out in front of Apiary (trade.js), which only this island's story has. Not one of the nine
     { id: 'quarry', at: [-251, 789, 1.57], edge: [-240, 793, 1.57], end: [-243, 793], mid: [-181, 792], open: () => true },
   ],
   // September, and all of them out in the four corners of it, as the winds are (septjobs.js). Nothing here sends a train: that island's leaves by itself.
