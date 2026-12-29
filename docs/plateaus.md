@@ -7,6 +7,7 @@
   - Where a trail comes out of a road's cutting or off its bank it slopes on to the land (`layRamps` in `src/toproads.js`); it used to meet a wall of up to 19 m.
   - A lift station levels itself to a trail within 25 m, but no longer to one 11 m or more over or under it: Crank Chair's foot stood on a mound 55 ft high. No other island has such a station.
   - Lifts hang over every road and keep their towers out of them (`src/liftlines.js`); a trail's berm no longer grabs a bike on a road above it (`onExactRoad` in `src/world.js`).
+  - Downtube starts west of Topmount's café, between it and the bunk (2026-12-29: it was drawn through the café for an hour, which neither the bots nor the tool saw, since the towns are laid after the roads). The tool now lays the towns too, and check.mjs looks along every road once they stand.
   - `tools/overlaps.mjs` finds such places. Left in its list on purpose: Derailleur's slot, and Downtube's and Fishmouth Road's walls in the north cliff. Where one road starts beside another it can report up to 1.4 m that is only the start.
   - A guess: how steep a trail may be where it leaves a road (27% and up, 60% at most).
 

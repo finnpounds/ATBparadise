@@ -11031,6 +11031,8 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   const T = await import('./src/hobbyTowns.js'), { treeIn } = await import('./src/clearance.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = placed(), trees = world.TREES.length, H = T.layHobbyTowns(world);
   if (placed() !== had) bad.push('laying them moved something');
   if (MAP_ID === 'highflange' ? !H.cup || !H.top || !H.chains : Object.keys(H).join() !== (MAP_ID === 'earthturn' ? 'cup' : '')) bad.push('they are on the wrong island');
+  // The roads are ridden above before the towns stand: a redrawn Downtube once ran through Topmount's café (2026-12-29).
+  for (const w of (await import('./src/toproads.js')).TOP.ways) w.P.forEach(([x, z, y], i) => { for (const k of [-0.9, -0.45, 0, 0.45, 0.9]) { const a = x - w.T[i][1] * k * w.half, b = z + w.T[i][0] * k * w.half; world.feetAt(y + 0.3, a, b); if (world.blocked(a, b, 0.1, undefined, 0.22)) bad.push(`something stands in ${w.n} at ${w.S[i].toFixed(0)} m`); } }); world.feetAt(null);
   if (H.cup) {
     const was = world.feetAt(null), { cup, top, chains } = H;
     // Along a way at the height of whoever is on it: no step over 4 in, nothing in the way. foot: narrower than a bike is.
