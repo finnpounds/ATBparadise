@@ -317,7 +317,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
       // under them until a closer zoom parts them. Then names, again most important first, none on top of another.
       const shown = marks.filter(m => !off.has(m.kind) || m.kind === 'goal' || !m.kind)
-        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.shape === 'sapling' ? dot * 3.1 : m.icon ? dot * 1.9 : m.shape === 'star' ? dot * 2 : m.shape === 'order' ? dot * (m.now ? 2.3 : 1.9) : m.shape ? dot * 1.5 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
+        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.shape === 'sapling' ? dot * 3.1 : m.big ? dot * 2.4 : m.icon ? dot * 1.9 : m.shape === 'star' ? dot * 2 : m.shape === 'order' ? dot * (m.now ? 2.3 : 1.9) : m.shape ? dot * 1.5 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
         .map(q => q.m.shape === 'sapling' ? { ...q, y: q.y - q.r * 0.9 } : q)      // a small tree stands on its spot
         .filter(q => q.x > -40 && q.y > -40 && q.x < px + 40 && q.y < px + 40)
         .sort((a, b) => a.rank - b.rank);

@@ -36,7 +36,7 @@ export function createHowto({ state, words, can, using }) {
   return {
     el, now: null,      // now: the one that is up
     frame(dt, quiet) {
-      const id = this.now = next(dt, quiet); el.classList.toggle('up', !!id); el.style.pointerEvents = id === 'lamp' ? 'auto' : ''; if (!id) return;
+      const id = this.now = state.settings.hints === false ? null : next(dt, quiet); el.classList.toggle('up', !!id); el.style.pointerEvents = id === 'lamp' ? 'auto' : ''; if (!id) return;
       const w = words[id], q = typeof w === 'function' ? w() : w, html = capped(q[using()] ?? q.keys); if (html !== was) el.innerHTML = was = html;
     },
   };

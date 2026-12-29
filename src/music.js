@@ -7,6 +7,7 @@
 //   music.cue(id)                something happened: 'rain', 'cat', 'mended'
 //   music.notice(dt, look)       what goes on round you, asked once a second (`noticing`): a tune as something begins, never while it lasts
 //   music.volume()               the settings changed
+//   music.tape(side)             the tape player: these, one after another, until music.tape(null); taping(): is it going
 import { context, awake } from './soundwake.js';
 
 // who: whose it is, by the name over their words. rest: seconds of no tune at all before this one may start. again: seconds before it is heard a second time.
@@ -57,9 +58,31 @@ export function createMusic() {
   const last = {}, now = () => performance.now() / 1000;
   const level = () => LOUD * (settings.volume ?? 0.6) ** 2 * (settings.music ?? 0.5) ** 2;      // squared, as the volume is (sound.js loudness)
   const stop = (fade = 0.6) => { if (!on) return; const { src, g, ctx } = on; on = null; ended = now(); g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, fade / 3); src.stop(ctx.currentTime + fade * 1.5); };
+  // The tape player (tapes.js): a side played through, one tune after another, over and over until it is taken off, in one ear and a little thin, as a small player sounds. While it goes nothing else here plays.
+  let tape = null;
+  const tapeLevel = () => 0.3 * (settings.volume ?? 0.6) ** 2;
+  async function nextTune(T) {
+    const id = T.side[T.n++ % T.side.length];
+    try {
+      const ctx = context(), got = await fetch(`sounds/music/${id}.mp3`), b = got.ok && await ctx.decodeAudioData(await got.arrayBuffer());
+      if (tape !== T) return; if (!b) { tape = null; return; }
+      const src = T.src = ctx.createBufferSource(); src.buffer = b; src.playbackRate.value = 0.995; src.connect(T.into);
+      src.onended = () => { if (tape === T && T.src === src) setTimeout(() => { if (tape === T) nextTune(T); }, 900); }; src.start();
+    } catch { if (tape === T) tape = null; }
+  }
+  function play(side) {
+    if (tape) { const { src, g } = tape; tape = null; try { src?.stop(); } catch { /* it had not begun */ } g.disconnect(); ended = now(); }
+    if (!side?.length || !awake()) return !side;
+    stop(0.4);
+    const ctx = context(), g = ctx.createGain(), hi = ctx.createBiquadFilter(), lo = ctx.createBiquadFilter(), ear = ctx.createStereoPanner?.();
+    hi.type = 'highpass'; hi.frequency.value = 160; lo.type = 'lowpass'; lo.frequency.value = 6500; g.gain.value = tapeLevel();
+    hi.connect(lo).connect(g); if (ear) { ear.pan.value = -0.45; g.connect(ear).connect(ctx.destination); } else g.connect(ctx.destination);
+    tape = { side, n: 0, into: hi, g, src: null }; nextTune(tape);
+    return true;
+  }
   async function cue(id) {
     const t = now();
-    if (asking || on && !(CUES[on.id].long && !CUES[id]?.long) || level() < 1e-4 || !awake() || !clear() || !may(id, t, ended, last[id] ?? -Infinity)) return false;
+    if (tape || asking || on && !(CUES[on.id].long && !CUES[id]?.long) || level() < 1e-4 || !awake() || !clear() || !may(id, t, ended, last[id] ?? -Infinity)) return false;
     stop(2);                                                    // a long one makes way for a short one
     asking = true;
     try {
@@ -72,14 +95,15 @@ export function createMusic() {
     finally { asking = false; }
   }
   return {
+    tape: play, taping: () => !!tape,
     cue, stop, met: name => { const id = themeOf(name); return id ? cue(id) : Promise.resolve(false); },
-    notice(dt, look) { if ((since += dt) < 1) return; since = 0; const is = look(), id = began(was, is); was = is;
+    notice(dt, look) { if ((since += dt) < 1) return; since = 0; if (tape) { was = look(); return; } const is = look(), id = began(was, is); was = is;
       if (on) { if (CUES[on.id].long && !clear()) stop(2); else if (id) cue(id); return; }      // a race begins, or the radio comes in: the long one goes
       if (id) return cue(id);
       const t = now(), fit = skies(is).filter(k => may(k, t, Math.max(ended, opened), last[k] ?? -Infinity)); if (fit.length) cue(fit[0]);
     },
     use(s, free) { settings = s; if (free) clear = free; },
-    volume() { if (level() < 1e-4) stop(0.2); else on?.g.gain.setTargetAtTime(level(), on.ctx.currentTime, 0.05); },
+    volume() { if (tape) tape.g.gain.value = tapeLevel(); if (level() < 1e-4) stop(0.2); else on?.g.gain.setTargetAtTime(level(), on.ctx.currentTime, 0.05); },
     playing: () => on?.id ?? null,
   };
 }

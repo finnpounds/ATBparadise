@@ -21,6 +21,8 @@ export const SHELTERS = {
   tent: { name: 'Big Agnes Copper Spur UL1', room: 2, price: 30, rest: 1, wet: 1, note: 'A one-person tent. Dry whatever the night does' },
   // Finn, 2026-12-20: "There should be hammocks and hammock camping as well. You should be able to pitch a hammock between two trees
   // of your choice from the walking position." Hung between two trunks HANG apart (see hangable), off the ground; no tarp over it.
+  // Canvas, with a stove of its own (Finn, 2026-12-28, of the drawn page: "Snow is suddenly the best time to go"). warm: its stove is worth this many degrees C; snug: the better sleep on a night of frost. Guesses.
+  hot: { name: 'Canvas hot tent', room: 3, price: 58, rest: 1, wet: 1, warm: 24, snug: 0.15, note: 'Heavy canvas with its own wood stove. No night is cold in it, and a freezing one is the best sleep of all' },
   hammock: { name: 'ENO DoubleNest hammock and Atlas straps', room: 1, price: 20, rest: 0.95, wet: 0.65, hang: true, note: 'Hung between two trees 10 to 18 ft apart: on foot, the bag\'s Hang the hammock, then a strap round each tree you pick. Light; rain gets in' },
 };
 export const BAG = { name: 'Sleeping bag and pad', room: 1, price: 16 };
@@ -51,6 +53,8 @@ export const CHAIRS = {
   helinox:  { name: 'Helinox Chair One', seat: 0.34, kg: 0.9, price: 16, color: 0x1f2937, note: 'The packable camp chair: a sling on shock-corded poles, with a back' },
   flexlite: { name: 'REI Flexlite Air', seat: 0.3, kg: 0.45, price: 14, color: 0x3f6212, note: 'Half the weight of the Helinox and a little lower' },
   hex:      { name: 'Crazy Creek Hex 2.0', seat: 0.06, kg: 0.6, price: 9, color: 0x9a3412, note: 'A padded seat on the ground with a backrest; folds flat' },
+  // It rocks (activities.js), slowly, for as long as you sit in it. Finn, 2026-12-28, of the drawn page. A guess, all of it.
+  rocker:   { name: 'Porch Rocker', seat: 0.4, kg: 6, price: 44, color: 0x9c6b3f, rocks: true, note: 'Ash and woven cord. Silly to carry, and nobody has ever been sorry they did' },
 };
 export const SIT_GROUND = 0.1;                      // where the hips are sat on the ground, m
 export const SITE_PAY = 5, FIRST_NIGHT_PAY = 3;     // caps: the first night at each campsite; the first night out of all
@@ -63,11 +67,16 @@ export const RAIN_CHANCE = 0.25;                    // a dry evening still rains
 export const camp = state => state.camp ??= { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 };
 // How much of the bags the camp kit fills: all of it, or none if it is left at a workshop.
 export const kitSize = state => { const c = camp(state); return (SHELTERS[c.shelter]?.room ?? 0) + (bagOf(state)?.room ?? 0); };
-export const kitRoom = state => camp(state).left ? 0 : kitSize(state);
+export const kitRoom = state => camp(state).left || pushing(state) ? 0 : kitSize(state);
+// A wheelbarrow (Finn, 2026-12-28, of the drawn page: "Silly to push, and it carries the whole camp"), pushed on foot: the camp kit rides in it, whatever your bags hold and wherever you left it, and three times the wood.
+export const BARROW = { name: 'Wheelbarrow', price: 18, wood: 36, note: 'Pushed on foot. The whole camp goes in it whatever your bags hold, and 36 armfuls of wood' };
+export const pushing = state => !!state.pantry?.pushing;
+export const woodMax = state => pushing(state) ? BARROW.wood : WOOD_MAX;
 export const hasKit = state => { const c = camp(state); return !!SHELTERS[c.shelter] && c.bag; };
 // Why the kit can't go with you with these bags and these parcels, or ''.
 export function packed(state, carry) {
   if (!hasKit(state)) return camp(state).shelter ? 'You need a sleeping bag and pad too.' : 'You need a shelter (a tent, tarp or bivy) and a sleeping bag.';
+  if (pushing(state)) return '';
   if (camp(state).left) return 'Your camp kit is left at a workshop. Any workshop\'s Shop tab hands it back.';
   const parcels = state.parcels.reduce((n, q) => n + q.size, 0), room = kitRoom(state);
   if (room + parcels > carry) return `The camp kit takes ${room} of the bags' room and they hold ${carry}${parcels ? ` with ${parcels} taken by parcels` : ''}. Fit bikepacking bags or a rack.`;
@@ -82,9 +91,9 @@ export function nightLow(t, C = CLIMATE) {
 // something under you each take the edge off. { low, warm: the coldest this is good for, off: what it costs }.
 export const COLD_MOST = 0.25;
 export function coldNight(state, { shelter, fire, t }) {
-  const low = nightLow(t), B = bagOf(state), walls = shelter === 'tent' ? 3 : shelter === 'bivy' ? 2 : shelter === 'hammock' ? -2 : 0;
+  const low = nightLow(t), B = bagOf(state), walls = SHELTERS[shelter]?.warm ? SHELTERS[shelter].warm : shelter === 'tent' ? 3 : shelter === 'bivy' ? 2 : shelter === 'hammock' ? -2 : 0;
   if (shelter === 'bothy') return { low, warm: -40, off: 0, hot: false };
-  const warm = (B?.good ?? 8) - (fire ? 4 : 0) - walls, hot = !!B?.hot && low > B.hot;
+  const warm = (B?.good ?? 8) - (fire ? 4 + (state.tools?.hatchet ? HATCHET.warm : 0) : 0) - walls, hot = !!B?.hot && low > B.hot;
   return { low, warm, off: hot ? 0.08 : Math.min(COLD_MOST, Math.max(0, warm - low) * 0.018), hot };
 }
 // Bed time? It goes by the sun: t is the time of year (climate.js nightHours). With day and night off it is always just after noon, and you can sleep whenever.
@@ -97,7 +106,7 @@ export function sleep(state, { shelter, fire, rain, site, t = state.year }) {
   slept(shelter === 'bothy' ? 'the bothy' : site?.name ?? null);   // the day's awards close (awards.js), and its page (daybook.js)
   const s = shelterOf(shelter), c = camp(state);
   const cold = coldNight(state, { shelter, fire, t });
-  const rest = Math.min(1, (SHELTERS[shelter] || shelter === 'bothy' ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0)) - cold.off + (shelter === 'bothy' || rain && s.wet < 1 ? 0 : bagOf(state)?.plus ?? 0);
+  const rest = Math.min(1, (SHELTERS[shelter] || shelter === 'bothy' ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0)) - cold.off + (shelter === 'bothy' || rain && s.wet < 1 ? 0 : bagOf(state)?.plus ?? 0) + (cold.low < 0 ? SHELTERS[shelter]?.snug ?? 0 : 0);
   const firstEver = c.nights === 0, firstHere = site && !c.sites.includes(site.key);
   c.nights++;
   if (site && firstHere) c.sites.push(site.key);
@@ -172,6 +181,10 @@ export function treePairs(x, z, r = 15) {
 export const WOOD_MAX = 12;                         // armfuls the bag holds
 export const FIRE_WOOD = 3;                         // armfuls to light a fire
 export const BURN = 80;                             // seconds of fire an armful gives
+// A hatchet (state.tools.hatchet): the same dead wood split, so a bigger fire that lasts till morning. burnOf: seconds an armful gives; one more armful each time you stoop for sticks. Guesses.
+export const HATCHET = { burn: 1.6, wood: 1, warm: 4 };
+export const burnOf = state => BURN * (state.tools?.hatchet ? HATCHET.burn : 1);
+export const gathered = state => GATHER.wood + (state.tools?.hatchet ? HATCHET.wood : 0);
 export const GATHER = { strokes: 6, wood: 2 };      // picking up dead sticks under the trees: stoops, and what it gives
 // Felling a tree with the axe: strokes and armfuls by the tree's size (world.TREES' third number, about 0.6 to 1.6).
 export const fellStrokes = size => Math.round(5 + 7 * size);

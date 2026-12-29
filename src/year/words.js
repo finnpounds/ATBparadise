@@ -80,9 +80,18 @@ export const MO = {
   has: ['Dee says ninety.', 'Mo: Ninety in a row? On a chairlift?', 'Mo: I need to beat somebody. Get one in. I’ll watch.'],
   known: ['Dee says ninety.', 'Mo: Ninety in a row? On a chairlift?', 'Mo: I need to sit down. Here, these are for flats.'],
   how: 'Your first disc. Throw it from the pad, at the chains.', go: 'Throw it from the pad, at the chains.',
-  mid: ['Mo: Aim left of it. They all go home in the end.'],
+  mid: ['Mo: Aim right of it. They all go home in the end.'],
   done: ['Mo: That’s in!', 'Mo: Keep it. It never went in for me.', 'Mo: And take these. They’re for flats.'],
   after: ['Mo: Ninety. On a chairlift.'],
+  // The first throws, a line before each (disclesson.js). hands: only if you stand there with it and nothing happens.
+  lesson: {
+    aim: 'Mo: Look at the chains. Pull back, let go.', left: 'Mo: You’re off left. Look at the chains.', right: 'Mo: You’re off right. Look at the chains.',
+    power: 'Mo: Now pull it all the way back.', more: 'Mo: All the way. It can take it.',
+    tip: 'Mo: Tip it sideways as you pull. It’ll bend.', tipMore: 'Mo: Sideways, while you’re pulling.',
+    putt: 'Mo: Short one. Stop at the gold line.', short: 'Mo: Short. Come closer.', long: 'Mo: Long. Come closer.',
+    in: 'Mo: That’s in. See?', skip: 'Mo: Suit yourself.', again: 'Mo: Throw me a few from the tee. I’ll watch.',
+    hands: { pad: 'Right stick down, then flick it back', keys: 'Drag the mouse down, then let go', touch: 'Drag down, then let go' }, no: 'Skip Mo’s lesson',
+  },
   // (before you have met Dee: the first evening, and the morning after)
   early: { hello: ['Mo: See the chains? I’ve been here since Tuesday.', 'I’ve got a list to do.', 'Mo: Put this on it.'], has: ['Mo: See the chains? I’ve been here since Tuesday.', 'I’ve got a list to do.', 'Mo: Put those on it.'], known: ['Mo: You’ve already had one in? I’ve been here since Tuesday.', 'Mo: Here. These are for flats.'], after: ['Mo: Since TUESDAY.'] },
 };
@@ -105,7 +114,7 @@ export const SIGNAL = {
 };
 export const DAY = {
   goals: { lift: 'Fix the little lift', signal: 'Fix the station signal' }, take: { lift: 'see about the lift', signal: 'open up the signal', mo: 'talk to Mo', walt: 'talk to Walt' },
-  mo: { early: 'See what Mo’s throwing', title: 'Tell Mo about the ninety', note: 'Mo is at the first tee, near your shed', then: 'Get a disc in for Mo', how: 'One hole, any hole. Mo is at the first tee' }, walt: { title: 'See how Walt’s doing', note: 'Walt is fishing off half a bridge', then: 'Land a fish', how: 'Any water will do. Walt is at the drawbridge' },
+  mo: { early: 'See what Mo’s throwing', title: 'Tell Mo about the ninety', note: 'Mo is at the first tee, near your shed', then: 'Get a disc in for Mo', how: 'One hole, any hole. Mo is at the first tee', lesson: 'Throw a few with Mo', lessonNote: 'Mo is at the first tee, near your shed' }, walt: { title: 'See how Walt’s doing', note: 'Walt is fishing off half a bridge', then: 'Land a fish', how: 'Any water will do. Walt is at the drawbridge' },
   list: n => `${n ? 'The little lift, done. ' : ''}${n > 1 ? 'The station signal, done. ' : 'The station signal, not yet. '}${n ? '' : 'The little lift, not yet. '}The harbor drawbridge wants a welder`,
   shop: ['Mended anything?', 'I’ve moved the curtain. I like to know they’re on.', 'Dee was in. Ninety, apparently.'],
 };

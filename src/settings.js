@@ -147,6 +147,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
       <small>Ponds mirror the trees on their shores. It draws the land a second time while a pond is near and in view: turn it off if the frame rate dips there.</small></label>
     <label><input type="checkbox" data-opt="bending"> Let the view bend
       <small>One or two things you can eat or smoke make the picture sway. Turn it off if that sort of motion bothers you: the rest of what they do stays.</small></label>
+    <label><input type="checkbox" data-opt="hints"> Button hints
+      <small>What the buttons do, a line at a time when you first pick a thing up, and then it goes. Turned off and on again, they are all told afresh.</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
       <small>Off: a close view over your shoulder with a crosshair, and dashes for the first few yards out of your hand. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"> <b class="volNow"></b></label>
@@ -283,6 +285,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     opt('showWear').checked = !!state.settings.showWear;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
+    opt('hints').checked = state.settings.hints !== false;
     opt('farViews').checked = state.settings.farViews !== false;
     opt('speedCam').checked = state.settings.speedCam !== false;
     opt('bending').checked = state.settings.bending !== false;
@@ -348,6 +351,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     else if (name === 'clock') { state.clock = ((Number(value) % 24) + 24) % 24; state.settings.daynight = true; }
     else state.settings[name] = value;
     if (name === 'longStory') { save(); return location.reload(); }
+    if (name === 'hints' && value) for (const k in state.settings.told ?? {}) delete state.settings.told[k];   // told afresh
     if (name === 'volume') sound.setVolume(value);
     if (name === 'volume' || name === 'music') music.volume();
     keep();

@@ -53,7 +53,8 @@ export function things(state) {
   const add = o => out.push({ must: false, big: false, small: o.size <= 0.25, ...o });
   const k = kitOf(state);
   if (k.roll || k.tubes) add({ key: 'tools', name: k.roll ? 'Tool roll' : 'Spare tubes', kind: 'roll', size: 0.25, kg: (k.roll ? 0.8 : 0) + 0.1 * Math.min(k.tubes, 6) });
-  if (state.beers > 0) add({ key: 'beer', name: `Beer, ${n(state.beers)} can${state.beers === 1 ? '' : 's'}`, kind: 'beer', size: state.beers > 6 && !free ? 1 : 0.5, kg: 0.37 * n(state.beers) });
+  if (state.pantry?.cooler) add({ key: 'cooler', name: `Steel cooler${state.beers > 0 ? `, ${n(state.beers)} beer${state.beers === 1 ? '' : 's'} in it` : ''}`, kind: 'small', size: 0, kg: 2.5 + 0.37 * n(state.beers || 0) });
+  else if (state.beers > 0) add({ key: 'beer', name: `Beer, ${n(state.beers)} can${state.beers === 1 ? '' : 's'}`, kind: 'beer', size: state.beers > 6 && !free ? 1 : 0.5, kg: 0.37 * n(state.beers) });
   if (state.smokes > 0) add({ key: 'smokes', name: 'Smokes', kind: 'small', size: 0.1, kg: 0.02 });
   if (state.beans > 0 || state.stove) add({ key: 'coffee', name: state.stove ? 'Coffee and the stove' : 'Coffee beans', kind: 'small', size: state.stove ? 0.5 : 0.25, kg: (state.stove ? 0.6 : 0.25) + 0.3 * (!!state.pantry?.aeropress + !!state.pantry?.pourover) });
   if (state.lube > 0 || state.kits > 0) add({ key: 'lube', name: rule.given && !state.lube ? `Tune-up kit${state.kits > 1 ? 's' : ''}` : 'Lube and tune-up kits', kind: 'small', size: 0.25, kg: 0.15 + 0.1 * Math.min(n(state.kits), 6) });
@@ -62,6 +63,7 @@ export function things(state) {
   if (CHAIRS[c.chair]) add({ key: 'chair', name: CHAIRS[c.chair].name, kind: 'small', size: c.chair === 'hex' ? 0.5 : 0.25, kg: CHAIRS[c.chair].kg });
   for (const q of state.parcels ?? []) add({ key: `parcel:${q.key}`, name: 'Parcel', kind: 'parcel', size: q.size, kg: 1.2 * q.size, must: true });
   if (state.boats?.oru && !state.boats.afloat) add({ key: 'oru', name: 'Oru Inlet kayak, folded', kind: 'oru', size: 1, kg: 9.1, big: true });   // boats.js
+  if (state.boats?.raft) add({ key: 'raft', name: 'Packraft, rolled up', kind: 'small', size: 0.5, kg: 2.4 });
   // Hobby gear: in Story mode only what you were given or bought there (yours.js).
   const rods = yours(state, 'rods');
   if (rods.length) add({ key: 'rod', name: rods.length > 1 ? `${rods.length} rods and tackle` : 'Rod and tackle', kind: 'rod', size: 0.5, kg: 0.5 + 0.15 * rods.length });
@@ -79,7 +81,7 @@ export function things(state) {
   const glass = yours(state, 'glass').length;
   if (glass) add({ key: 'glass', name: glass > 1 ? `${glass} pairs of binoculars` : 'Binoculars', kind: 'small', size: 0.25, kg: 0.6 * glass });
   if (hasKendama(state)) add({ key: 'kendama', name: 'Kendama', kind: 'small', size: 0.25, kg: 0.15 });
-  const tools = Object.entries({ saw: 'Saw', mcleod: 'McLeod', hammer: 'Hammer', wrench: 'Wrench', axe: 'Axe' }).filter(([id]) => state.tools?.[id]);
+  const tools = Object.entries({ saw: 'Saw', mcleod: 'McLeod', hammer: 'Hammer', wrench: 'Wrench', axe: 'Axe', loppers: 'Loppers', spade: 'Spade' }).filter(([id]) => state.tools?.[id]);
   if (tools.length) add({ key: 'trailtools', name: tools.map(([, n]) => n).join(', '), kind: 'small',
     size: state.tools.mcleod ? 1 : 0.5, kg: (state.tools.saw ? 0.3 : 0) + (state.tools.axe ? 0.9 : 0) + (state.tools.hammer ? 0.7 : 0) + (state.tools.wrench ? 0.6 : 0) + (state.tools.mcleod ? 2.3 : 0), big: !!state.tools.mcleod });
   (state.load ?? []).forEach((f, i) => {

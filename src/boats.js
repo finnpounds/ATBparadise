@@ -13,6 +13,8 @@ import { BODIES, WATER, pieceAt } from './fishing.js';
 export const BOATS = {
   canoe: { name: 'canoe', top: 1.75, push: 0.8, turn: 0.75, len: 4.9, beam: 0.9, seat: 0.12, drift: 0.03 },
   oru: { name: 'Oru Inlet', top: 2.4, push: 1.2, turn: 1.05, len: 2.95, beam: 0.74, seat: 0.05, drift: 0.025 },
+  raft: { name: 'packraft', top: 1.9, push: 1.0, turn: 1.35, len: 2.2, beam: 0.98, seat: 0.16, drift: 0.05 },        // short and fat: it turns on a coin, and the wind has it (guesses)
+  tube: { name: 'inner tube', top: 0.5, push: 0.4, turn: 0.9, len: 1.15, beam: 1.15, seat: 0.05, drift: 0.05 },   // your hands for paddles: it goes where the river goes
   sail: { name: 'daysailer', top: 4.5, push: 0, turn: 0.55, len: 4.6, beam: 1.6, seat: 0.3, drift: 0 },
 };
 // The Oru Inlet: 20 lb, 9 ft 8 in, folds into a box about 42 × 13 × 23 in (Oru's own numbers). Carried on the bike.
