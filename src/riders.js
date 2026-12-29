@@ -253,7 +253,7 @@ export const raceSpeed = (wkg, grade, surface) => {
   wkg *= RACE_LEGS * heavyLegs(Math.max(0, G * grade) + roll, AS_IT_CAME.climb);              // as strong as your legs got (physics.js), and digging in as they do, so a race is as close as it was
   let lo = 0, hi = 30;
   for (let i = 0; i < 30; i++) { const v = (lo + hi) / 2; if (v * (a + k * v * v) < wkg) lo = v; else hi = v; }   // power = force × speed
-  return Math.min(grade < 0.05 ? lo * LIVELIER : lo, grade < -0.02 ? 12.5 : 11.7);
+  return Math.min(grade < 0.05 ? lo * LIVELIER : lo, grade < -0.02 ? 12.8 : 12.3);   // the flat cap goes with the standard rider's own pace there (28 mph)
 };
 const SPEEDS = { road: 1.15, gravel: 1.05, dirt: 1, rock: 0.85 };
 const BREAK_EVERY = [240, 540];   // seconds of riding between one rider breaking down and the next (only one at a time)
