@@ -30,6 +30,7 @@ export const STEPS = {
 // Every step of the story being told (maps.js STORY_ID), in a row.
 const stepsOf = () => ({ owners: OWNERS_STEPS, study: STUDY_STEPS, water: WATER_STEPS, train: TRAIN_STEPS, year: YEAR_STEPS })[STORY_ID] ?? STEPS, writesOf = () => ({ owners: OWNERS_WRITES, study: STUDY_WRITES, water: WATER_WRITES, train: TRAIN_WRITES, year: YEAR_WRITES })[STORY_ID] ?? WRITES;
 const lines = {}, LINE = () => lines[STORY_ID] ??= story().flatMap(p => stepsOf()[p.id].map(([step, name]) => ({ part: p.id, step, name, chapter: p.name })));
+export const stepIds = part => (stepsOf()[part] ?? []).map(q => q[0]), firstStep = part => stepIds(part)[0];
 // Where a step comes in the whole of it; a part with no step, or one that is not known, is its first.
 export function place(part, step) {
   const i = LINE().findIndex(q => q.part === part && q.step === step);
@@ -37,7 +38,7 @@ export function place(part, step) {
 }
 // How far a save has got, at its furthest. Once it is over there is no part to it, only the last one it had.
 export function furthest(s) {
-  const over = s.part === 'over' || s.part === 'end', last = over && LINE().findLastIndex(q => q.part === (s.last ?? 'hill'));
+  const over = s.part === 'done' || s.part === 'end', last = over && LINE().findLastIndex(q => q.part === (s.last ?? 'hill'));
   return Math.max(over ? last + 1 : place(s.part, s.step), s.far ? place(s.far.part, s.far.step) : -1);
 }
 export const at = i => LINE()[i] && { part: LINE()[i].part, step: LINE()[i].step };
