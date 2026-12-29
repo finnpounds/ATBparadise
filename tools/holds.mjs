@@ -3,6 +3,9 @@ import { bigKeep } from '../src/golfkeep.js';
 import { COURSES } from '../src/horsecourse.js';
 import { PATCHES } from '../src/forage.js';
 import { BRASS } from '../src/brass.js';
+import { TOP_WAYS } from '../src/toproadspots.js';
+import { plateauWays } from '../src/plateaus.js';
+import { MAP_ID } from '../src/maps.js';
 export async function holds(world, HERDS) {
   const SQ = 16, held = new Map(), hold = (x, z, r) => { if (Number.isFinite(x + z + r)) for (let i = Math.floor((x - r) / SQ); i <= Math.floor((x + r) / SQ); i++) for (let j = Math.floor((z - r) / SQ); j <= Math.floor((z + r) / SQ); j++) { const k = i * 65536 + j; held.has(k) ? held.get(k).push([x, z, r]) : held.set(k, [[x, z, r]]); } };
   for (const [x, z, r] of bigKeep([], HERDS.LAIRS)) hold(x, z, r > 30 ? r * 0.8 : Math.min(r, 10));
@@ -19,6 +22,7 @@ export async function holds(world, HERDS) {
   for (const g of world.GRINDS) for (const p of g.pts) hold(p[0], p[2], 3);
   for (const c of COURSES) hold(c.x, c.z, 40);
   for (const p of world.PLATES) hold(p.x, p.z, 4);
+  for (const w of TOP_WAYS[MAP_ID] ? [...TOP_WAYS[MAP_ID], ...plateauWays()] : []) for (let i = 0; i < w.pts.length; i += 4) hold(w.pts[i], w.pts[i + 1], w.half + 7);      // (Topmount's roads, laid after the paths are)
   const free = (x, z) => !(held.get(Math.floor(x / SQ) * 65536 + Math.floor(z / SQ)) ?? []).some(q => Math.hypot(x - q[0], z - q[1]) < q[2]);
   const trunks = new Map(); for (const [x, z] of world.TREES) { const k = Math.floor(x / 4) * 65536 + Math.floor(z / 4); trunks.has(k) ? trunks.get(k).push([x, z]) : trunks.set(k, [[x, z]]); }
   const byTree = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (trunks.get((Math.floor(x / 4) + i) * 65536 + Math.floor(z / 4) + j)?.some(t => Math.hypot(t[0] - x, t[1] - z) < r)) return true; return false; };

@@ -194,7 +194,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       // moon, 24 degrees up, sat at the view's top edge behind roofs and clouds; Finn, 2026-12-20).
       if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), ground + 1.1 - down * 2.5 + Math.max(0, tilt) * 4, bike.z + cz * (2 + down * 6));
       if (lean) camera.rotateZ(-lean);
-      camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, going / 13) + (fp ? 6 : 12) * F.wide * rush - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
+      camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, going / 13) + (fp ? 6 : 12) * F.wide * rush + (settings().speedCam === false ? 0 : 8 * F.wide * smooth(13, 24, going)) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes), and goes on doing so up to 54 mph, or 45 looks like 30
       camera.updateProjectionMatrix();
     },
   };

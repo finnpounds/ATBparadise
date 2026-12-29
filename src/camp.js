@@ -209,7 +209,7 @@ export const firewood = (x, z) => [...Array(12).keys()].filter(a => woodsAt(x + 
 export const CAMPSITES = [];
 // Where a map's camps are kept as the game has them. Browsers and node round Math.sin differently in its last digit, and on High Flange that one digit sent the search elsewhere: check.mjs, in node, checked two camps
 // that were not the game's (found 2026-12-28; the other story islands agree). These are Chromium's.
-const KEPT = { highflange: [{ x: -26.7, z: -502.1, top: true, trail: 'Three Cross' }, { x: 548.8, z: 34.7, top: true, trail: 'Off Center' }, { x: -429.7, z: 95.4, top: true, trail: 'The Ramp' }],
+const KEPT = { highflange: [{ x: -22.7, z: -494.1, top: true, trail: 'Three Cross' }, { x: 548.8, z: 34.7, top: true, trail: 'Off Center' }, { x: -417.7, z: 83.4, top: true, trail: 'The Ramp' }],
   // The four Old Chainstay had, where they were or by the same water, since the sea came in, and one up on Topcap.
   bridges: [{ x: 534.5, z: -845.8, wet: true, trail: 'Big Lake Loop' }, { x: 422.7, z: -451.3, trail: 'Palisades Trail' }, { x: 68.2, z: -829.7, trail: 'Barn Burner' }, { x: -658.8, z: -126.5, trail: 'Gap Road' }, { x: 1052, z: -862, trail: 'Cloud Walk' }],
   // Wrenchberg's three, on the same lakes since the new water.

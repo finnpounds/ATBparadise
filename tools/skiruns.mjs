@@ -29,9 +29,10 @@ if (!process.env.MAP) {
   const { biomeAt } = await import('../src/biomes.js'), { fitLifts } = await import('../src/liftlines.js'), { seasonAt } = await import('../src/seasons.js'), { CLIMATE } = await import('../src/climate.js'), { seasonHere } = await import('../src/zones.js');
   const white = pts => { const i = pts.length >> 1; let m = 0; for (let t = 0; t < 12; t += 0.25) m = Math.max(m, seasonHere(t, ...pts[i]).snow); return m; };   // the most snow that ever lies half way down: Four Winds' south has none to speak of
   let snow = 0; for (let t = 0; t < 12; t += 0.25) snow = Math.max(snow, seasonAt(t, CLIMATE).snow);
+  const { PLATEAUS } = await import('../src/plateaus.js');      // High Flange has three of its own and chairs without one
   const lifts = world.LIFTS.filter(l => !l.boat && l.kind !== 'cable'), runs = [], lines = [];
   if (snow > 0.5 && lifts.length) {
-    await layLand(CAMPSITES);                             // the land as main.js lays it
+    await layLand(CAMPSITES); lifts.splice(0, 99, ...world.LIFTS.filter(l => !l.boat && l.kind !== 'cable'));                             // the land as main.js lays it
     const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));
     venues.layGolf(golfKeep()); openViews(golfKeep()); layField(paintKeep(HERDS));
     const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);
@@ -41,10 +42,11 @@ if (!process.env.MAP) {
     world.clearTrees(() => true);
     const trees = (x, z) => woods.get(wood(x, z)) ?? 0;
     const own = (world.PISTES ?? []).map(p => ({ pts: p.pts, own: true }));             // an island with runs of its own (the skate island) keeps them
-    if (own.length) runs.push(...own); else for (const l of lifts) { const r = search(l, trees); if (r) runs.push(r); }
+    runs.push(...own); for (const l of lifts) { if (own.length && (!PLATEAUS.laid || own.some(p => l.stops.some(q => Math.hypot(p.pts[0] - q.x, p.pts[1] - q.z) < 45)))) continue; const r = search(l, trees); if (r) runs.push(r); }
     for (const l of lifts) { const r = search(l, trees, true); if (r) lines.push(r); }
   }
-  console.log(JSON.stringify({ runs: runs.filter(r => !r.own), lines }));
+  const NOT = { highflange: ['Derailleur Run', 'Derailleur Pillows', 'Town Run', 'Freehub Run', 'Crank Run'] }[world.MAP_ID ?? process.env.MAP] ?? [];   // skied by check.mjs's skier into the road's slot in the rock, into something in town, off the sea cliff at 60 degrees, and down 50 degrees into a chair's hut
+  console.log(JSON.stringify({ runs: runs.filter(r => !r.own && !NOT.includes(r.n)), lines: lines.filter(r => !NOT.includes(r.n)) }));
 
   // Everything of the runs and the lines so far, and how far (x, z) is from it.
   function beside(x, z) { let d = 1e9; for (const r of [...runs, ...lines]) for (let i = 0; i < r.pts.length; i += 2) d = Math.min(d, Math.hypot(r.pts[i] - x, r.pts[i + 1] - z)); return d; }

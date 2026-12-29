@@ -77,6 +77,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
     if (cur || c.away || coming(c)) return false;
     const top = c.lift && Math.hypot(c.run.top[0] - c.p.x, c.run.top[1] - c.p.z) > 60 && (clearing(...c.run.top, 0) ?? null); taking = top || null;
     cur = c; mesh(c); c.m.body.visible = true; dress(); setRider(false);
+    shade(c, true); hold(c, false);
     from = [c.p.x, c.p.z]; Object.assign(c.p, { t: 0, dist: 0, top: c.p.y, v: 0, events: [] }); told = {};
     camYaw = c.p.heading; swing = tilt = tip = shake = roll = wild = 0; fresh = true;
     cue.style.display = 'block'; sound.engineOn?.('plane');
@@ -84,6 +85,14 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
     toast(taking ? `It takes you up ${c.run.n} by itself. Take the stick to fly it.` : C.drone ? 'Hold on to the bars. Climb to lift off.' : C.hover ? `Aboard ${NAMES[c.kind]}. Climb, straight up, then switch to the wings and go.` : n < 2 ? c.kind === 'sea' ? 'Give it the power and let it run out over the water. It lifts off by itself.' : 'Give it the power and hold it straight. It lifts off by itself.' : `Aboard ${NAMES[c.kind]}, the bike along the side.`, 6);
     return true;
   }
+  // Parked on land with its rotor stopped, it lies as it did: laid again only once it has been moved.
+  const settled = c => { const p = c.p, was = c.laid, rest = p.on === 'land' && !c.away && !c.lift && !coming(c) && c.spin < 0.005 && c.wet < 0.005 && c.gear > 0.995 && !p.v;
+    if (rest && was && was[0] === p.x && was[1] === p.z && was[2] === p.heading && was[3] === c.m) return true;
+    c.laid = rest ? [p.x, p.z, p.heading, c.m] : null; return false; };
+  // And while it rests none of its dozen or two parts is placed again.
+  const hold = (c, yes) => { if (!!c.held === yes) return; c.held = yes; const { body } = c.m; if (yes) { body.updateMatrixWorld(true); body.updateMatrixWorld = () => {}; } else delete body.updateMatrixWorld; };
+  // Parked farther off than 30 m, only its body and wings throw a shadow, not each hoop, fan and wheel (five parked by the start were 36 shadow draws a frame).
+  const shade = (c, all) => { if (c.shade === all) return; c.shade = all; const { body } = c.m; body.traverse(o => { if (o.isMesh && !o.material.transparent) { o.geometry.boundingSphere ?? o.geometry.computeBoundingSphere(); o.castShadow = all || o.geometry.boundingSphere.radius > 2; } }); };
   // As it lies: where it is and how it is turned, the hull down in the water, the wheels out for land.
   function lay(c, dt, now) {
     const { p, m } = c, wet = p.on === 'water', still = wet ? Math.max(0, 1 - Math.abs(p.v) / 8) : 0, bob = still * Math.sin(now / 900 + c.home.x);
@@ -231,7 +240,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
       const d = Math.hypot(c.p.x - at.x, c.p.z - at.z), seen = ok && d < (c.away ? SEEN * 1.6 : SEEN);
       if (c.away) { if (flyAway(c.p, dt, c.home, over, { half: world.HALF, far: 760, from: at })) home(c); }
       else if (!c.lift && d > 900 && Math.hypot(c.p.x - c.home.x, c.p.z - c.home.z) > 5) home(c);              // left behind: somebody has brought it back
-      if (seen) { mesh(c).body.visible = true; lay(c, dt, now); if (c.away) sound.engine?.('plane', 0.8 * clamp(1 - d / 500, 0, 1), 0.7 * clamp(1 - d / 400, 0, 1)); }
+      if (seen) { mesh(c).body.visible = true; const rest = settled(c); if (!rest) lay(c, dt, now); hold(c, rest); shade(c, d < 30 || !c.p.on); if (c.away) sound.engine?.('plane', 0.8 * clamp(1 - d / 500, 0, 1), 0.7 * clamp(1 - d / 400, 0, 1)); }
       else if (c.m) c.m.body.visible = false;
     }
   }

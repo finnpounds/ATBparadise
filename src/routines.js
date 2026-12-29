@@ -7,6 +7,7 @@
 //
 // The searching (a spot to stand, a way there) is done a bit at a time, a job after another: work(ms) from the game's loop, all of it at once from check.mjs.
 import * as world from './world.js';
+import { folkHere } from './newfolk.js';
 import { MAP_ID, SECOND, BARE, JUST_KEN } from './maps.js';
 import { STATION, CAFE } from './venues.js';
 import { CAMPSITES } from './camp.js';
@@ -180,12 +181,13 @@ function* roundOf(p, R, taken, n, keep) {
   const used = [], town = [CAFE, world.STORE, STATION, ...WORKSHOPS].filter(Boolean).map(P);
   let from = P(CAFE ?? STATION ?? WORKSHOPS[0]), last = null;
   if (R.by) from = (KINDS[R.by]() ?? []).filter(Boolean).sort((a, b) => far(a, from) - far(b, from))[n] ?? from;     // the part of the island they like: the water nearest town, and the rest of the day round it
+  if (R.from) from = R.from;                              // the people with a thing of their own (newfolk.js) keep near it
   for (const [h, kind, act, say] of R.day) {
     // The nearest of its kind, by the way there, that isn't just here and that they haven't been to today; somebody quick goes further. On a big island the café, the store and the bar can be
     // a long way back: then it is whichever shop is near.
-    const least = kind.startsWith('summit') || kind === 'view' ? R.gait * 110 : 30, most = Math.max(430, R.gait * 420), d = q => far(q, from), indoors = ['cafe', 'store', 'bar', 'station'].includes(kind);
-    const own = (KINDS[kind]?.() ?? []).filter(Boolean).filter(q => indoors || d(q) > least || !last), near = q => q.filter(o => d(o) < most).sort((a, b) => d(a) - d(b));
-    const list = [...near(own.filter(q => indoors || !used.some(o => far(o, q) < 40))).slice(0, 4), ...near(indoors ? town.filter(q => d(q) > 25) : own).slice(0, 3)], spare = LOOSE.includes(kind) || (['water', 'summit2'].includes(kind) && !['skim', 'fish'].includes(act)) ? near(ANY().filter(q => d(q) > 45 && !used.some(o => far(o, q) < 40))).slice(0, 6) : [];
+    const least = kind.startsWith('summit') || kind === 'view' ? R.gait * 110 : 30, most = Math.max(430, R.gait * 420), d = q => far(q, from), mine = R.own?.[kind], indoors = !!mine || ['cafe', 'store', 'bar', 'station'].includes(kind);
+    const own = ((mine ?? KINDS[kind])?.() ?? []).filter(Boolean).filter(q => indoors || d(q) > least || !last), near = q => q.filter(o => d(o) < most).sort((a, b) => d(a) - d(b));
+    const list = [...near(own.filter(q => indoors || !used.some(o => far(o, q) < 40))).slice(0, 4), ...near(mine ? [] : indoors ? town.filter(q => d(q) > 25) : own).slice(0, 3)], spare = LOOSE.includes(kind) || (['water', 'summit2'].includes(kind) && !['skim', 'fish'].includes(act)) ? near(ANY().filter(q => d(q) > 45 && !used.some(o => far(o, q) < 40))).slice(0, 6) : [];
     let best = null;
     for (const at of [...list, ...spare]) {
       if (best && (spare.includes(at) || best.long < Math.max(260, d(at) * 1.3))) break;                                     // nothing further off is going to beat it
@@ -210,6 +212,7 @@ export function createRoutines({ still = () => false, hidden = () => false, keep
   if (ON) {
     for (const a of locals()) if (DAYS[MAP_ID]?.[a.id]) { const p = being(a.id, a.who, 'local', { x: a.x, z: a.z, face: a.facing, area: a, home: { x: a.x, z: a.z, face: a.facing } }); taken.push({ x: a.x, z: a.z }); all.push(p); jobs.push(findLocal(p, a, taken, keep)); }
     for (const R of REGULARS) { const p = being(R.id, R.name, 'regular', { ...R, pace: R.gait, gone: true }); delete p.day; all.push(p); jobs.push(findRegular(p, R, taken, keep)); }
+    for (const R of folkHere()) { const p = being(R.id, R.name, 'regular', { ...R, pace: R.gait, gone: true, from: R.here() }); delete p.day; all.push(p); jobs.push(findRegular(p, { ...R, from: p.from }, taken, keep)); }      // last, so nobody else's day is any different
   }
   // A few jobs' worth of looking, no longer than ms.
   function work(ms = 1) {

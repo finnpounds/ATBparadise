@@ -8,7 +8,7 @@ import { BODIES } from './fishing.js';
 import { isSea } from './shore.js';
 import { falls } from './falls.js';
 
-const SQUARE = 250;
+const SQUARE = 250, WIDE = 500;       // m: a lake's edge is cut into meshes this big, and the sea's (Old Chainstay's shores were 73 of them at 250)
 const U = { wlClock: { value: 0 } };
 // A lit, fogged, see-through material whose colour and thinness `code` works out from `wat` (four numbers a corner).
 function watery(code, more = {}, ice = 0) {
@@ -121,7 +121,7 @@ function shores(scene, mat) {
       for (let i = 0; i < N; i++) {
         const a = edge[i], b = edge[(i + 1) % N];
         if (!a || !b) continue;
-        const key = `${Math.floor(a.x / SQUARE)},${Math.floor(a.z / SQUARE)},${nth}`, sq = squares.get(key) ?? squares.set(key, { pos: [], wat: [], index: [], tidal, nth }).get(key), first = sq.pos.length / 3;
+        const cut = sea ? WIDE : SQUARE, key = `${Math.floor(a.x / cut)},${Math.floor(a.z / cut)},${nth}`, sq = squares.get(key) ?? squares.set(key, { pos: [], wat: [], index: [], tidal, nth }).get(key), first = sq.pos.length / 3;
         for (const q of [a, b]) for (const d of steps) {
           const e = d > 0 ? d / steps.at(-1) * q.far : d;   // and in under the bank: the ground hides what is not wanted
           sq.pos.push(q.x + q.nx * e, y - 0.06, q.z + q.nz * e); sq.wat.push(e, q === b && b.s < a.s ? along : q.s, sea ? 1 : 0, 1 - Math.max(0, d) / steps.at(-1));

@@ -21,7 +21,7 @@ export const SPILL = {
   ],
   paving: { x: at(MID, 0)[0] + EZ * (D0 + D1) / 2, z: at(MID, 0)[1] - EX * (D0 + D1) / 2, a: A, hw: (D1 - D0) / 2, hd: (U1 - U0) / 2, y: Y },
   treads: [...[2.8, 5.2, 7.6, 10, 12.4].map(d => ({ surface: 'road', half: 1.25, pts: [...at(U0, d), ...at(U1, d)] })), { surface: 'dirt', half: 1.5, pts: over([[-60, 20], [-50, 13], [-41, 8]]).flat() }, { surface: 'dirt', half: 1.5, pts: over([[73, 8], [80, 11], [87, 9.5]]).flat() }],
-  clear: [[...at(-44, 7.6), ...at(76, 7.6), 8.5], [...at(U0, 18), ...at(U1, 18), 6.5], [...at(-60, 20), ...at(-41, 8), 3], [...at(73, 8), ...at(87, 9), 3]],
+  clear: [[...at(-44, 7.6), ...at(76, 7.6), 8.5], [...at(U0, 18), ...at(U1, 18), 6.5], [...at(-60, 20), ...at(-41, 8), 3], [...at(73, 8), ...at(87, 9), 3], [...at(5, 24), ...at(5, 40), 3.5]],
   rails: [rail([U0, D1 - 0.12], [-32.4, D1 - 0.12]), rail([-2.7, D1 - 0.12], [LOOK.u0, D1 - 0.12]), rail([LOOK.u0 + 0.12, D1], [LOOK.u0 + 0.12, LOOK.d1 - 0.12]), rail([LOOK.u0 + 0.12, LOOK.d1 - 0.12], [LOOK.u1 - 0.12, LOOK.d1 - 0.12]), rail([LOOK.u1 - 0.12, LOOK.d1 - 0.12], [LOOK.u1 - 0.12, D1])],
   houses: [
     put(-27.6, 9.4, 7.4, BARN, SLATE), put(-17.8, 9.2, 6.2, 0xe6c069, RUST), put(-7.6, 9.4, 7.8, WHITE, SLATE, { name: 'BEST DAM COFFEE', under: 'there is only one dam', awn: 0xc2452f }),

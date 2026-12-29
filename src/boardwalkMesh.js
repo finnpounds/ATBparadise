@@ -1,20 +1,20 @@
-// The boards of boardwalks.js as drawn: over water planks laid across two beams on posts, with ramps out; through a bog split logs end to end on cross pieces. One mesh for every PIECE metres of a
-// line, so what is behind you or far off costs nothing. Looks only.
+// The boards of boardwalks.js as drawn: over water planks laid across two beams on posts, with ramps out; through a bog split logs end to end on cross pieces. A line is cut every PIECE metres and
+// all the pieces in one AREA are one mesh: what is behind you costs nothing, and there is not a mesh a piece to ask about each frame (Old Chainstay has over a hundred pieces). Looks only.
 import * as THREE from 'three';
 import { Kit } from './publicMesh.js';
 import { BOARDS } from './boardwalks.js';
 import { buildSpan } from './spanMesh.js';
 
-const PIECE = 70, WOOD = [0xb59a72, 0xa78c66, 0xc0a67e], LOG = [0xa08a68, 0x947d5c, 0xad9874], BEAM = 0x6b563c, POST = 0x5e4a34;
+const PIECE = 70, AREA = 160, WOOD = [0xb59a72, 0xa78c66, 0xc0a67e], LOG = [0xa08a68, 0x947d5c, 0xad9874], BEAM = 0x6b563c, POST = 0x5e4a34;
 export function buildBoards({ world }) {
-  const group = new THREE.Group(), kits = [], bed = (x, z) => world.bedAt ? world.bedAt(x, z) : world.height(x, z, false);
+  const group = new THREE.Group(), kits = [], areas = new Map(), bed = (x, z) => world.bedAt ? world.bedAt(x, z) : world.height(x, z, false);
   for (const line of BOARDS.lines) {
     const { P, half: h, bog, wet } = line, span = line.look && buildSpan(line, world); if (span) { group.add(span); kits.push(span); }
     const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     for (let from = 0; from < P.length - 1;) {
       let to = from + 1; while (to < P.length - 1 && S[to] - S[from] < PIECE) to++;
       if (P.length - 1 - to < 5) to = P.length - 1;
-      const K = new Kit(from + 3), m = (from + to) >> 1, [ox, oz, oy] = P[m];
+      const m = (from + to) >> 1, key = `${Math.floor(P[m][0] / AREA)},${Math.floor(P[m][1] / AREA)}`, area = areas.get(key) ?? areas.set(key, { K: new Kit(areas.size + 3), at: P[m] }).get(key), { K, at: [ox, oz, oy] } = area;
       for (let i = from; i < to; i++) {
         const a = P[i], b = P[i + 1], L = S[i + 1] - S[i], tip = Math.atan2(b[2] - a[2], L), n = i * 7;
         if (L < 0.05) continue;
@@ -36,10 +36,11 @@ export function buildBoards({ world }) {
       }
       for (const r of BOARDS.ramps) { const i = P.findIndex((p, k) => k >= from && k < to && Math.hypot(p[0] - r.x, p[1] - r.z) < 6); if (i < 0 || r.drawn) continue; r.drawn = true;
         K.in(r.x - ox, (r.y + r.foot) / 2 - oy, r.z - oz, r.a, () => { const L = Math.hypot(r.len, r.y - r.foot), c = Math.round(L / 0.42); for (let q = 0; q < c; q++) K.box(-0.65, -0.07, -L / 2 + q * L / c + 0.03, 0.65, 0, -L / 2 + (q + 1) * L / c - 0.03, 0xe6cf98, { skip: 'd' }); for (const s of [-0.5, 0.5]) { K.box(s - 0.06, -0.24, -L / 2, s + 0.06, -0.07, L / 2, BEAM, { skip: 'du' }); K.box(s * 1.42 - 0.08, -1.2, L / 2 - 0.5, s * 1.42 + 0.08, 0.5, L / 2 - 0.34, POST, { skip: 'd' }); K.box(s * 1.42 - 0.06, -1.6, -L * 0.1, s * 1.42 + 0.06, 0.45, -L * 0.1 + 0.12, POST, { skip: 'd' }); } }, -Math.atan2(r.y - r.foot, r.len)); }
-      const mesh = K.finish(); mesh.position.set(ox, oy, oz); mesh.updateMatrixWorld(true); group.add(mesh); kits.push(mesh);
       from = to;
     }
   }
+  for (const { K, at: [x, z, y] } of areas.values()) { const mesh = K.finish(); mesh.position.set(x, y, z); group.add(mesh); kits.push(mesh); }
+  group.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); group.updateMatrixWorld(true); group.updateMatrixWorld = () => {};      // none of it ever moves: not walked again each frame
   let white = -1;
   return { group, dress(look) { const s = Math.round(look.at(0, 0).snow * 10) / 10; if (s !== white) { white = s; for (const k of kits) k.userData.snow(s); } } };
 }

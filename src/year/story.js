@@ -53,7 +53,7 @@ export const YEAR_STEPS = {
   arrive: [['old', 'The old gap']],
   wren: [['rain', 'Summer'], ['snow', 'It snowed'], ['out'], ['hum', 'It hums'], ['carry'], ['fire', 'Good morning'], ['back'], ['ride', 'Over the lake'], ['end'], ['call', 'Half a year behind']],
   bridge: [['race', 'Nearly midnight'], ['deck', 'Half a bridge'], ['weld', 'Fireworks'], ['midnight', 'From ten'], ['over', 'First across'], ['after'], ['rang', 'Edie rang'], ['go']],
-  slope: [['van', 'The bread van'], ['rope', 'It takes two'], ['lifts', 'All seven'], ['up', 'Wren’s skis'], ['down', 'Follow Frank'], ['fire', 'Last chair'], ['glove', 'Lost gloves'], ['rest'], ['ring', 'In July'], ['after'], ['sheet', 'Where am I?']],
+  slope: [['van', 'The bread van'], ['rope', 'It takes two'], ['lifts', 'All of them'], ['up', 'Wren’s skis'], ['down', 'Follow Frank'], ['fire', 'Last chair'], ['glove', 'Lost gloves'], ['rest'], ['ring', 'In July'], ['after'], ['sheet', 'Where am I?']],
   thaw: [['rain', 'Rain in the night'], ['out', 'Wheel to wheel'], ['two', 'The other glove'], ['lights', 'Nothing but water'], ['dry', 'They all saw'], ['rest'], ['ring', 'Nearly spring'], ['after']],
   soup: [['ask', 'Lunch'], ['ride', 'Emil on the back'], ['lake', 'Something about Emil'], ['window', 'Two bowls'], ['home', 'Once round']],
   mild: [['snow', 'The last of the snow']],

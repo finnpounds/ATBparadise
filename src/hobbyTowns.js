@@ -28,7 +28,7 @@ const LANES = MAP_ID === 'earthturn' ? [[[0, 11], [1, 22], [0, 38]], [[11, 2.4],
 
 // ---- Topmount ----
 const TOP = { wheel: { x: 13, z: -605.6, hub: 3.2, r: 2.3 }, sheds: [
-  { k: 'press', x: 24, z: -606, w: 8, d: 4.6, a: 0, color: 0xc9b28a, open: true }, { k: 'cafe', x: 73, z: -602.5, w: 8, d: 4.6, a: 0, color: 0x7fa3a0 }, { k: 'home', x: 87, z: -604.5, w: 6.4, d: 4.2, a: -0.06, color: 0xd0785a },
+  { k: 'press', x: 24, z: -606, w: 8, d: 4.6, a: 0, color: 0xc9b28a, open: true }, { k: 'cafe', x: 73, z: -602.5, w: 8, d: 4.6, a: 0, color: 0x7fa3a0 }, { k: 'home', x: 87, z: -601.5, w: 6.4, d: 4.2, a: -0.06, color: 0xd0785a },
   { k: 'bunk', x: 35.1, z: -607, w: 4.8, d: 3.8, a: 0, color: 0xe6d9b8 }, { k: 'spare', x: 110, z: -602, w: 5.6, d: 4, a: -0.2, color: 0x8fa36b },
 ] };
 
@@ -52,6 +52,9 @@ export function layHobbyTowns(world) {
     const y = most(CUP.x, CUP.z, CUP.r) + 0.05, C = [CUP.x, CUP.z], off = (a, r) => [C[0] + Math.sin(a) * r, C[1] + Math.cos(a) * r];
     floors.push({ k: 'hobby', x: C[0], z: C[1], r: CUP.r, y, fall: 0 }); clear.push([...C, ...C, 21]);
     for (const l of LANES) line(l, 2.4);
+    // Where a lane comes to the square lower than its edge, a stone ramp up on to it.
+    const ramps = MAP_ID !== 'highflange' ? [] : LANES.map(([a]) => { const l = Math.hypot(a[0] - C[0], a[1] - C[1]), s = (a[0] - C[0]) / l, c = (a[1] - C[1]) / l; if (l > CUP.r + 0.5) return null; const e = [C[0] + s * (CUP.r - 0.02), C[1] + c * (CUP.r - 0.02)], y0 = bare(e[0] + s * 4, e[1] + c * 4) + 0.02; return y - y0 < 0.1 ? null : { x: e[0], z: e[1], a: Math.atan2(s, c), l: 4, hw: 1.3, y, y0 }; }).filter(Boolean);
+    for (const q of ramps) floors.push({ k: 'hobby', x: q.x + Math.sin(q.a) * q.l / 2, z: q.z + Math.cos(q.a) * q.l / 2, s: Math.sin(q.a), c: Math.cos(q.a), hw: q.hw, hd: q.l / 2 + 0.05, y: (q.y + q.y0) / 2, fall: (q.y - q.y0) / q.l });
     const houses = CUPS.map(h => { const a = deg(h.at), [x, z] = off(a, CUP.out); return { ...h, x, z, y, a: a + Math.PI, r: CUP.house }; });
     for (const h of houses) if (h.k !== 'room') round(h.x, h.z, h.r); else {
       floors.push({ k: 'hobby', x: h.x, z: h.z, r: h.r, y, fall: 0 });
@@ -68,7 +71,7 @@ export function layHobbyTowns(world) {
     // Under the arches by the road, west along the lane: level, and you look along the line.
     const arch = MAP_ID === 'highflange' ? { x: -83.4, z: -39, r: 3.9, look: Math.PI / 2 } : null; if (arch) clear.push([-90, -39, -76, -39, 5]);
     const bake = houses[0], [bs, bc] = dir(bake.a);
-    HOBBY.cup = { id: 'cup', name: 'Big Cup', at: C, y, r: CUP.r, houses, ken, strings, chair, benches, lamps, lanes: LANES, arch, stage: { x: C[0], z: C[1], r: 8, look: 0 }, room: houses.find(h => h.k === 'room'),
+    HOBBY.cup = { id: 'cup', name: 'Big Cup', at: C, y, r: CUP.r, houses, ken, strings, chair, benches, lamps, lanes: LANES, ramps, arch, stage: { x: C[0], z: C[1], r: 8, look: 0 }, room: houses.find(h => h.k === 'room'),
       ball: { x: ken.x, z: ken.z, y: ken.y + KEN.seat * KEN.unit, r: KEN.ball }, lain: { x: C[0] + 0.6, z: C[1] - 3.2 },      // the ball on its spike; and where it lies when it has come down
       folk: { judge: { x: chair.x, z: chair.z, y: y + chair.up, a: chair.a }, baker: { x: bake.x + bs * 4.15 + bc * 0.9, z: bake.z + bc * 4.15 - bs * 0.9, y, a: bake.a } } };
   }
@@ -77,8 +80,8 @@ export function layHobbyTowns(world) {
   if (MAP_ID === 'highflange') {
     const sheds = TOP.sheds.map(q => {
       const [s, c] = dir(q.a), hw = q.w / 2 + 0.9, porch = 1.5, hd = (q.d + porch) / 2, at = (u, v) => [q.x + c * u + s * v, q.z - s * u + c * v], corner = [-1, 1].flatMap(i => [-1, 1].map(j => bare(...at(i * hw, j * hd + porch / 2))));
-      const y = Math.max(...corner) + 0.72, mid = at(0, porch / 2), deck = { k: 'hobby', x: mid[0], z: mid[1], s, c, hw, hd, y, fall: 0 }; floors.push(deck);
       const side = q.k === 'cafe' ? 1 : -1, from = at(side * (hw - 1), porch / 2 + hd), low = at(side * (hw - 1), porch / 2 + hd + 3.4), y0 = bare(...low) + 0.02;           // the ramp up to the porch
+      const y = Math.max(Math.max(...corner) + 0.72, y0), mid = at(0, porch / 2), deck = { k: 'hobby', x: mid[0], z: mid[1], s, c, hw, hd, y, fall: 0 }; floors.push(deck);
       floors.push({ k: 'hobby', x: (from[0] + low[0]) / 2, z: (from[1] + low[1]) / 2, s, c, hw: 0.8, hd: 1.75, y: (y + y0) / 2, fall: (y - y0) / 3.4 });
       const back = (u, v, w, d) => world.addSolid(...at(u, v), s, c, w / 2, d / 2);
       if (q.open) { back(0, -q.d / 2 + 0.08, q.w, 0.16); back(-q.w / 2 + 0.08, 0, 0.16, q.d); back(q.w / 2 - 0.08, 0, 0.16, q.d); back(-1.9, -q.d / 2 + 0.75, 3.2, 0.9); back(2.6, -0.2, 0.7, 2); } else back(0, 0, q.w, q.d);

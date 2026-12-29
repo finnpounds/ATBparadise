@@ -129,6 +129,7 @@ function kenStatue(K, low) {
 function drawCup(T, bare) {
   const K = new Kit(71), y = T.y, [X, Z] = T.at;
   K.lathe([[T.r + 0.02, -0.55], [T.r + 0.02, 0.012], [T.r - 0.45, 0.014]], 40, 0xcabfa8);                                   // the square: rings of setts out from the middle, where the ball's shadow falls
+  for (const q of T.ramps) K.in(q.x - X, 0, q.z - Z, q.a, () => { const f = q.y0 - q.y, w = q.hw; K.face([[-w, f, q.l], [w, f, q.l], [w, 0.012, 0], [-w, 0.012, 0]], 0xb39a78, { tex: SETT }); for (const s of [-1, 1]) { const e = [[s * w, f - 0.3, q.l], [s * w, f - 0.3, 0], [s * w, 0.012, 0], [s * w, f, q.l]]; K.face(s > 0 ? e : e.reverse(), 0xcabfa8); } });
   for (const [a, b, c, t] of [[0, 1.0, 0x9c4f3a, PAVER], [1.0, 1.35, CREAM, 0], [1.35, 6.2, 0xbfa987, SETT], [6.2, 6.5, 0x9c4f3a, PAVER], [6.5, T.r - 0.45, 0xb39a78, SETT]]) flatRing(K, a, b, 0.014, 40, c, { tex: t });
   for (const h of T.houses) K.in(h.x - X, 0, h.z - Z, h.a, () => {
     if (h.k === 'room') { openHouse(K, h, bare); return K.in(0, 2.5, ROOM.outer + 0.06, 0, () => K.sign('Come in and miss', 1.9, 0.34, { bg: 0x3a4a44 })); }

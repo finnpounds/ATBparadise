@@ -205,6 +205,7 @@ import { createBoating } from './boating.js';
 import { createFlying } from './flying.js';
 import { settle as settlePilot } from './helicall.js';
 import { createSkyPlay } from './skyplay.js';
+import { createNewFolk } from './newfolkPlay.js';
 import { createPlanes } from './planes.js';
 import { heliMesh } from './heliMesh.js';
 import { callable as heliCallable, flownElsewhere } from './helicall.js';
@@ -295,6 +296,7 @@ import { createFairyRing } from './fairyring.js';
 import { createAppleTree } from './appletree.js';
 import { stranger, shown } from './stranger.js';
 import { layFloors, ferryDock, farDock } from './floors.js';
+import { tidyLand } from './boardwalks.js';
 import { createMachineMesh } from './machineMesh.js';
 import { layRail, RAIL, HOUSE } from './railway.js';
 import { golfKeep, paintKeep, bigKeep } from './golfkeep.js';
@@ -316,6 +318,8 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS, hadCoffee } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
+import { buildPlateaus } from './plateauMesh.js';
+import { layPlateaus } from './plateaus.js';
 import { layStations } from './stations.js';
 import { layGrinds, layLogGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
@@ -328,6 +332,7 @@ world.clearLiftLines();   // every module has placed its things round the trees:
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
 world.openTrails(trailKeep(), trailStill());   // every tread wider and the sharp corners opened out, held off everything there is (world.js, trailkeep.js)
 world.benchTrails(venues.rangeGround());   // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
+layPlateaus(world);       // High Flange's plateaus, lakes and pools come up, before the lift that stands on one (plateaus.js)
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
@@ -399,6 +404,7 @@ dress(state);            // and what lies in them is what a story has by now (lo
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
 if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
 layLogGrinds();          // and every log bridge can be ground along: the logs beside the trails, the timber bridges' rails (grindspots.js)
+tidyLand();              // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
@@ -903,7 +909,8 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays()]), GAPS = {};
+const gapsTo = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays()]), GAPS = {}, NO_GAP = { road: 9, gravel: 9, trail: 9, rock: 9 };
+const gapsAt = (x, z, out) => world.untrod(x, z) ? Object.assign(out ?? {}, NO_GAP) : gapsTo(x, z, out);   // no tread on the ground under a bridge
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
@@ -1582,6 +1589,7 @@ if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIR
 // The roads round Topmount (toproads.js).
 if (TOP.ways.length) {
   const roads = window.topRoads = (await import('./toproadMesh.js')).buildTopRoads({ world });
+  for (const m of buildPlateaus(world)) { roads.group.add(m); seasonals.push(l => m.userData.snow(Math.round(l.at(0, -450).snow * 10) / 10)); }   // and the arches and landing pads of the plateaus (plateauMesh.js)
   roads.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(roads.group); townLights.push(roads); seasonals.push(roads.dress); roads.dress(look);
 }
 
@@ -2865,7 +2873,7 @@ const moveChairs = now => {
   if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike, hobbies.lamps(state).length);
   if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
-  wetlands?.frame(now, nightNow);
+  wetlands?.frame(now, Math.max(nightNow, newfolk?.light() ?? 0));
   skytown?.frame(now / 1000, true);
   airfield?.frame(now / 1000, nightNow, state.wind && Math.atan2(...blowing(state.wind)));
   carriers?.idle(Math.min(0.1, (now - movedAt) / 1000));
@@ -3034,7 +3042,7 @@ function missions(now = performance.now()) {
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
   if (horseJobs && !learning(state)) out.push(...horseJobs.missions(here(), horseback.on()));
-  if (!learning(state)) out.push(...skyplay.missions());
+  if (!learning(state)) out.push(...skyplay.missions(), ...newfolk.missions());
   // The moves to learn (moves.js). Only the one you picked has a place, so its jump is on the map and nobody else's waypoint goes there.
   for (const m of moves(state, padSeen, touch.active)) {
     const id = `move:${m.id}`, on = state.tracked === id;    // one just done stays till moveOn() has gone on from it
@@ -3191,6 +3199,9 @@ const fog = createFog(world, state);
 settleShops(state, world.WORKSHOPS, fog.seen);
 settleHeli(state);
 flownElsewhere(state, () => OPEN.map(id => JSON.parse(localStorage.getItem(keyFor(id, SAVE_TAG)) || 'null')));
+// A map made over can have fewer boxes than a save was told of (High Flange, 119 finds to 117, 2026-12-29): what is no longer there is not marked.
+if (state.revealed?.some(i => !world.STASHES[i])) state.revealed = state.revealed.filter(i => world.STASHES[i]);
+if (state.tips?.some(t => !world.STASHES[t.i])) state.tips = state.tips.filter(t => world.STASHES[t.i]);
 if (!state.seen) {
   fog.reveal(world.SPAWN.x, world.SPAWN.z, 260);
   for (const i of state.known) fog.reveal(world.WORKSHOPS[i].x, world.WORKSHOPS[i].z);
@@ -3542,6 +3553,7 @@ const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) =
   sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
 // Bunty the pilot, the jobs in the air and the paraglider's windsock (skyplay.js).
+let newfolk = null;
 const skyplay = createSkyPlay({ scene, state, flying, activities, sound, menu: (...a) => activities.menu(...a), toast: (...a) => toast(...a), save: () => save(), standing: (...a) => standing(...a), putBike: (...a) => putBike(...a),
   chart: () => openChart(), changed: () => { missionsAt = -1; }, track: id => { missionsAt = -1; const m = missions().find(q => q.id === id); if (m && state.tracked !== id) pickMission(m); },
 nearest: ids => ids.filter(id => id !== MAP_ID && OPEN.includes(id) && LAY[id]).sort((a, b) => apart(MAP_ID, a) - apart(MAP_ID, b))[0] });
@@ -3576,6 +3588,9 @@ if (carriers) {
   const { on, frame, aboard, abandon } = liftRide;
   Object.assign(liftRide, { on: () => carriers.on() || on(), aboard: () => !carriers.on() && aboard(), frame: (...a) => carriers.on() ? carriers.frame(...a) : frame(...a), abandon: () => carriers.on() ? carriers.abandon() : abandon() });
 }
+// The people behind the newest things, and the one quick job each has (newfolk.js).
+newfolk = window.newfolk = createNewFolk({ scene, state, sound, toast: (...a) => toast(...a), pay: (...a) => earn(...a), save: () => save(), planes, carriers, touch: () => touch.active, by: id => goingAbout.routines.by(id), changed: () => { missionsAt = -1; },
+  you: () => planes.plane() ?? activities.standing() ?? bike, track: id => { missionsAt = -1; const m = missions().find(q => q.id === id); if (m && state.tracked !== id) pickMission(m); } });
 const carrierHere = (x, z) => carriers ? carrierAt(x, z) : null, takeCarrier = ({ c, end }) => { activities.cancelRun(); carriers.start(c, end); };
 const busHere = (x, z) => theBus && !SECOND ? busLine.stopAt(state, x, z) : null;
 const takeBus = from => activities.menu(`The ${busLine.NAME}, from ${from.name}`, busLine.stops().filter(q => q !== from).map(q => ({ label: q.name[0].toUpperCase() + q.name.slice(1), note: `${US.far(Math.hypot(q.x - from.x, q.z - from.z))} · ${q.at}`,
@@ -6786,6 +6801,8 @@ function talk(p) {
   }
   const back = p.likes && goingAbout.recall(p);         // what you gave them last time
   if (back) { if (back.got) toast(`${p.name} kept you something: ${plain(back.got)}. It’s in the bag.`, 5); save(); return say(p.name, `“${back.say}”`); }
+  const job = p.likes && newfolk.talk(p.likes);          // the mail, the pumpkins, toast (newfolk.js)
+  if (job) { const w = goingAbout.all.find(q => q.id === p.id); if (w) w.hold = 8; return say(p.name, `“${job}”`); }
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
   const ask = p.moved?.ask, asked = ['visitor', 'angler'].includes(p.role) && ask && state.side?.on?.[ask.id] && !state.side.done?.includes(ask.id);
@@ -6871,6 +6888,7 @@ function flyFrame(dt, pad, now) {
   const x = !!held('KeyX'), swap = !!pad?.hop || x && !swapHeld, B = i => pad?.pad?.buttons[i]?.value || 0; swapHeld = x;
   const free = !!held('KeyF') || B(0) > 0.5, side = held('KeyE') - held('KeyQ') + B(5) - B(4);
   flying.frame(dt, { pitch, roll, up, fold, seeds, free, swap, side, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
+  { const q = planes.plane(); newfolk.drop(q && ((pad?.pad?.buttons[2]?.value ?? 0) > 0.5 || !!held('KeyG')), q ?? bike); }
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
@@ -7834,7 +7852,7 @@ renderer.setAnimationLoop(now => {
   window.winterPlay.world(bike.x, bike.z);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
-  skyplay.frame(dt);
+  skyplay.frame(dt); newfolk.frame(dt);
   cozy?.world(dt, now);
   gardens?.world(dt);
   if (HORSE_PLACES.length) horseback.world(dt, now, here());

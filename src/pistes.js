@@ -8,8 +8,9 @@ import { MAP_ID } from './maps.js';
 
 const CUT = 8;                                       // m to each side of the middle of a run that the trees are felled (a swath through the woods all year, as under the lifts)
 let own = null;
+const given = world => [...(world.PISTES ?? []), ...(RUNS[MAP_ID] ?? [])];   // the map's own first (High Flange has both: its later chairs got theirs from the tool)
 export function pistes(world) {
-  return own ??= (world.PISTES?.length ? world.PISTES : RUNS[MAP_ID] ?? []).map(p => {
+  return own ??= given(world).map(p => {
     const pts = []; for (let i = 0; i < p.pts.length; i += 2) pts.push([p.pts[i], p.pts[i + 1]]);
     return measured({ name: p.n, half: p.w, pts }, world);
   });
@@ -18,8 +19,8 @@ export function pistes(world) {
 const S = 4, cells = new Map(), at = (x, z) => Math.round(x / S) * 100003 + Math.round(z / S);
 export const onRun = (x, z) => cells.has(at(x, z));   // on one of them or within a few metres: no bank of plowed snow is thrown up across it (main.js nearSteps)
 export function cutRuns(world) {
-  const all = [...(world.PISTES?.length ? [] : RUNS[MAP_ID] ?? []), ...linesOf(world)], none = []; if (!all.length) return 0;   // the runs, and the powder lines
-  const thin = layGlades(world, world.PISTES?.length ? world.PISTES : RUNS[MAP_ID] ?? [], linesOf(world));                       // and the woods beside them thinned, to ski through
+  const all = [...(RUNS[MAP_ID] ?? []), ...linesOf(world)], none = []; if (!all.length) return 0;   // the runs, and the powder lines
+  const thin = layGlades(world, given(world), linesOf(world));                       // and the woods beside them thinned, to ski through
   for (const { pts } of all) for (let i = 2; i < pts.length; i += 2) {
     const line = [pts[i - 2], pts[i - 1], pts[i], pts[i + 1]];
     for (let x = Math.min(pts[i], pts[i - 2]) - CUT - S; x <= Math.max(pts[i], pts[i - 2]) + CUT + S; x += S) for (let z = Math.min(pts[i + 1], pts[i - 1]) - CUT - S; z <= Math.max(pts[i + 1], pts[i - 1]) + CUT + S; z += S) { const k = at(x, z), c = cells.get(k); c ? c.push(line) : cells.set(k, [line]); }

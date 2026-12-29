@@ -42,6 +42,29 @@ export function layBoards() {
   if (BOARDS.lines.length) world.rewet(BOARDS.lines.map(L => [3.4, L.P]));
   return BOARDS;
 }
+// Once nothing more is laid: the trail that was painted on the ground under a bridge is taken up where the deck is well over it (world.js untread), and no tree is left on rock too steep for one
+// to root in (Finn, 2026-12-29: "it seems like stuff was built on top of it, and the world was bent, and then certain old things stayed"). On the two islands whose land was redrawn that day.
+const OVER = 1.1, SHEER = 1.3;   // m of air under a deck; metres up a metre along (52 degrees), a guess by eye
+export function tidyLand() {
+  if (!BOARDS.lines.length) return;
+  const bare = (x, z) => world.height(x, z, false), under = [], at = (x, z, r, y) => under.push([x, z, r, y, (a, b) => bare(a, b) < y - OVER]), own = new Set(), names = new Set(BOARDS.lines.map(L => L.n));
+  for (const p of world.PATHS) if (names.has(p.name)) own.add(p);
+  for (const L of BOARDS.lines) for (let i = 1; i < L.P.length; i++) {
+    const [a, b] = [L.P[i - 1], L.P[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1;
+    for (let k = 0; k < n; k++) { const t = k / n, y = a[2] + (b[2] - a[2]) * t; at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, L.half + 1.6, y); }
+  }
+  // The covered and timber bridges the map has always had, and the way over each: the one that runs along it.
+  for (const B of world.BRIDGES) {
+    const ux = (B.b[0] - B.a[0]) / B.len, uz = (B.b[1] - B.a[1]) / B.len;
+    for (const p of world.PATHS) for (let i = 0; i + 3 < p.pts.length; i += 2) {
+      const [x, z, x1, z1] = p.pts.slice(i, i + 4), l = Math.hypot(x1 - x, z1 - z) || 1, mx = (B.a[0] + B.b[0]) / 2, mz = (B.a[1] + B.b[1]) / 2, t = Math.max(0, Math.min(1, ((mx - x) * (x1 - x) + (mz - z) * (z1 - z)) / (l * l)));
+      if (Math.hypot(x + (x1 - x) * t - mx, z + (z1 - z) * t - mz) < B.w / 2 && Math.abs((x1 - x) * ux + (z1 - z) * uz) / l > 0.8) { own.add(p); break; }
+    }
+    for (let u = 0; u <= B.len; u++) at(B.a[0] + ux * u, B.a[1] + uz * u, B.w / 2 + 1.6, B.high ? world.deckAt(B, u) : B.ya + (B.yb - B.ya) * u / B.len);
+  }
+  world.untread(under, own);
+  world.dropTrees((x, z) => Math.hypot(bare(x + 1, z) - bare(x - 1, z), bare(x, z + 1) - bare(x, z - 1)) / 2 > SHEER);
+}
 // How high another line's boards are at a point on them, or null.
 function deckBeside(L, [x, z]) {
   for (const o of BOARDS.lines) if (o !== L) for (let i = 1; i < o.P.length; i++) {
