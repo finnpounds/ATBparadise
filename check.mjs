@@ -9930,6 +9930,21 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
     S.forget(1); S.keep('best', 'open'); if (!scenes(S.load(1)).some(q => q.part === 'best' && q.step === 'end')) bad.push('the end of it should be there to watch');
     S.finish(); if (S.reached(1) || !scenes(S.load(1)).some(q => q.part === 'best' && q.step === 'end')) bad.push('once it is over every scene is there');
   } finally { globalThis.localStorage = was; }
+  // The stories in the account (storysaves.js; Finn, 2026-12-28, having switched browser and found the story back at the start): they come to a browser that has none, the one saved last stands,
+  // two different playings are both kept, one deleted stays deleted, an account from before says nothing, and Explore is never touched.
+  {
+    const J = await import('./src/storysaves.js'), lost = [], store = o => ({ o: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])), getItem(k) { return this.o[k] ?? null; }, setItem(k, v) { this.o[k] = String(v); }, removeItem(k) { delete this.o[k]; } });
+    const at = (s, k = 'altbike.year') => JSON.parse(s.getItem(k) ?? '{}'), sent = s => JSON.parse(JSON.stringify(J.packAll(s)));
+    const a = store({ 'altbike.year': { part: 'day', step: 'lift', at: 5 }, 'altbike.rider~year': { caps: 41 }, 'altbike.save.tutorial~year': { found: [2] }, 'altbike.water~2': { part: 'soup' }, 'altbike.rider': { caps: 9 } }), b = store({ 'altbike.rider': { caps: 1 } });
+    if (J.join(b, sent(a)) !== 2 || at(b).step !== 'lift' || at(b, 'altbike.rider~year').caps !== 41 || !b.getItem('altbike.save.tutorial~year') || at(b, 'altbike.water~2').part !== 'soup') lost.push('a story does not come to a new browser');
+    if (at(b, 'altbike.rider').caps !== 1) lost.push('Explore was touched');
+    if (J.join(b, sent(a)) || J.join(b, undefined) || !at(b).part) lost.push('joining twice, or with an account from before, changes something');
+    b.setItem('altbike.year', JSON.stringify({ ...at(b), part: 'nights', at: 9 })); J.join(a, sent(b)); J.join(b, sent(a)); if (at(a).part !== 'nights' || at(b).part !== 'nights') lost.push('the one saved last should stand');
+    J.join(a, sent(store({ 'altbike.year': { part: 'dusk', at: 20 } }))); if (at(a).part !== 'nights' || at(a, 'altbike.year~2').part !== 'dusk') lost.push('two playings should both be kept');
+    const was = JSON.stringify(a.o); J.join(a, { ...sent(b), games: { year: { ...sent(b).games.year, progress: { ...at(b), part: 'hub', at: 99 } } } }, { playing: 'year' }); if (JSON.stringify(a.o) !== was) lost.push('the one being played was written over');
+    J.forgetRun(a, at(a).run); a.removeItem('altbike.year'); J.join(a, sent(b)); J.join(b, sent(a)); if (at(a).part || at(b).part) lost.push('one that was deleted came back');
+    if (lost.length) fail.push(`Stories in the account: ${lost.join('; ')}`);
+  }
   if (bad.length) fail.push(`The second story's saves: ${bad.slice(0, 6).join('; ')}`);
   // Carrying on (Finn, 2026-12-28: "story is now fully restarted me"). In every told story, for every step there is: a save that stopped there says so on the menu, by that chapter's name, and is
   // not taken for the end; and a save from before that day, whose end was written 'over', is still at its end and not on Story mode's second train.

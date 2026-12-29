@@ -87,3 +87,10 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   (2) The end of a story was written as the part `over`, and Story mode has a part with that id, The second train: anybody who stopped there was told they were at The train, and at the end of it all would have been put back on the second.
   The end is `DONE` now; old saves are read right (`tidy`). (3) Carrying on from the middle of a `fresh` part (the first evening on Little Ringham) emptied the bags and the caps each time: now only as the part begins (`boot.js` `outside`).
   `check.mjs` stops at every step of every story and asks what the menu says. Never name a part `done` or `end`.
+- Stories in the account (Finn, 2026-12-28: "Oh, I did switch browser", which is why the story was back at the start; stories had only ever been kept in the browser). Signed in, Story mode and the Tales go up beside
+  Explore's three saves, in the same row (`stories` in it; `src/storysaves.js`, `src/cloud.js`): every minute while one is played, when the page is hidden, and when the menu opens. The menu brings down what the account has first.
+  Each playing has a `run` of its own and the time it was last saved. The same playing in two browsers: the one saved last stands. Two playings: both are kept, the account's in an empty save if its place is taken; with all three
+  in use here by others it isn't brought in. One deleted or started over is written down as gone (`altbike.gone`), so it doesn't come back. Nobody is asked anything: joining loses nothing. Explore keeps its own rule and its card, but a story
+  that moved on elsewhere no longer counts as Explore having moved on. The account's copy of what was last sent is a short mark now, not a second copy of the whole save.
+  An older page of the game that saves to the account leaves the stories out; the next new page puts its own back. Not in it: the chapter you are in on a visit from the suitcase, and scenes watched again. Tried with two pretend browsers and a pretend account, not yet
+  with a real Google sign-in.
