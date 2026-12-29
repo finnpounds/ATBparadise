@@ -851,6 +851,25 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   console.log(`  colourways: ${families} parts in ${families + ways} colours; ${stashed.filter(q => q.finish).length} of ${stashed.length} stashed parts come in colours, ${stashed.filter(q => q.base).length} not in their first`);
   expect(families >= 15 && PARTS.brakeHousing === PARTS.shiftHousing, 'colourways missing, or the housing slots no longer share one list');
 }
+{ // Frames nobody hands out any more (resting.js): in no stash, prize, box, shop, drop, meet or mail here, over sixty deliveries; one you own is still a bike, itself, with its tires on.
+  const { RESTING, kept } = await import('./src/resting.js'), E = await import('./src/economy.js'), D = await import('./src/drops.js'), W = await import('./src/weekend.js'), V = await import('./src/venues.js'), M = await import('./src/mailorder.js'), B = await import('./src/boxes.js');
+  const all = [], see = (where, slot, id) => { if (slot === 'frame') all.push([where, PARTS.frame.find(f => f.id === id)]); };
+  for (const s of world.STASHES) see('stash', s.slot, s.id);
+  for (const c of [...V.COURSES, ...V.WILD_RANGES]) if (c.prize) see('prize', c.prize.slot, c.prize.id);
+  for (const b of B.BOXES) for (const h of B.haul(b)) see('box', h.slot, h.id);
+  for (let k = 0; k < 60; k++) {
+    const s = { odo: k * E.RESTOCK, owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, {}])), bought: [], build: normalise(STOCK), garage: [], chapter: 9 };
+    world.WORKSHOPS.forEach((_, w) => { for (const o of E.shelf(w, s)) see('shop', o.slot, o.id); });
+    for (const o of M.listing(s)) see('mail', o.slot, o.id);
+    for (const o of W.stall(s, k, 0, true)) see('meet', o.slot, o.id);
+    for (let i = 0; i < 8; i++) { const d = D.drop(i, k); if (d) see('drop', d.slot, d.id); }
+  }
+  const bad = all.filter(([, f]) => !f || !kept(f));
+  expect(!bad.length, `a resting frame is handed out: ${bad.slice(0, 4).map(([w, f]) => `${f?.id} (${w})`).join(', ')}`);
+  for (const [id, twin] of Object.entries(RESTING)) { const b = normalise({ ...STOCK, frame: id }); expect(b.frame === id && resolve(b).frame.id === id && PARTS.frame.some(f => f.id === twin) && !RESTING[twin], `${id} no longer loads, or its twin is not there`); }
+  expect(!RESTING['schwinn-high-sierra-86'], 'the High Plains is handed out still');
+  console.log(`  resting frames: ${Object.keys(RESTING).length}, none of them among ${all.length} frames handed out here (${[...new Set(all.map(q => q[0]))].join(', ')})`);
+}
 expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
 
 // Apiary dyes all it makes in one set of colors, so a bike can match (Finn, 2026-12-29: "a few more colors of hubs and headsets and things like that"), and its shed has some of each delivery's and makes any of them.

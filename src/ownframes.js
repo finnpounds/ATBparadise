@@ -47,39 +47,40 @@ const HOUSE = {
 };
 
 // Every frame's own line, by id: [color, second color or null for the maker's, its own numbers, its own look].
+// Beside the frame's own numbers: slope and long (redraw), lift (m higher at the bars), longer (m of reach), calm (mm of trail over what the real one had: steadier, or quicker under 0).
 const OWN = {
   'gt-karakoram-92': [0xb5562f], 'gt-zaskar-93': [0xb9bdc2, null, { slope: 3 }, { ink: 0xb5562f }],
-  'specialized-stumpjumper-92': [0x24506b, 0xe8dcb8], 'specialized-hardrock': [0x6b6f3a, 0xe8dcb8, {}, { uni: false, fork: 'segmented', straightFork: true }], 'specialized-rockhopper-91': [0xd9b23c, 0x2a2a2e, { slope: 3 }, { ink: 0x2a2a2e, uni: false, fork: 'biplane' }],
+  'specialized-stumpjumper-92': [0x24506b, 0xe8dcb8], 'specialized-hardrock': [0x6b6f3a, 0xe8dcb8, {}, { uni: false, fork: 'segmented', straightFork: true }], 'specialized-rockhopper-91': [0xd9b23c, 0x2a2a2e, { slope: 3, chainstay: 0.422, longer: -0.012, calm: -4, kg: 2.2 }, { ink: 0x2a2a2e, uni: false, fork: 'biplane' }],
   'bridgestone-mb1-93': [0x2f4f3a], 'bridgestone-mb0-91': [0xe6e0cc, 0x9a2f2a, {}, { ink: 0x9a2f2a, fork: 'sloping' }], 'bridgestone-mb2-91': [0x5a4a78], 'bridgestone-mb3-92': [0xb8643a], 'bridgestone-xo1-92': [0x86a9b8, null, { lift: 0.01, chainstay: 0.44 }, { fork: 'biplane' }],
-  'trek-970-93': [0x8c2f2a, CREAM], 'trek-830-antelope-93': [0xc9a56a, 0x5a3a26], 'trek-8000-93': [0xc3c7cc, 0x8c2f2a, { slope: 3.5 }, { ink: 0x8c2f2a }],
+  'trek-970-93': [0x8c2f2a, CREAM], 'trek-830-antelope-93': [0xc9a56a, 0x5a3a26, { chainstay: 0.462, longer: -0.018, lift: 0.025, calm: 5 }], 'trek-8000-93': [0xc3c7cc, 0x8c2f2a, { slope: 3.5 }, { ink: 0x8c2f2a }],
   'kona-explosif-93': [0xf0b03a, 0xc23a2a], 'kona-cinder-cone-93': [0x6a6a70, 0xe07a3a], 'kona-lava-dome-92': [0xd9482a, 0x3a2030], 'kona-fire-mountain-95': [0x3a3a44, 0xb84a36],
   'fat-chance-yo-eddy-91': [0x3f7fa8, 0xe9a0a8, { slope: 4 }],
   'cannondale-m800-92': [0xe0c23a, null, {}, { ink: 0x26304a }], 'cannondale-beast-of-the-east-91': [0x5a3a6a, 0xd8b06a, { slope: 4 }],
-  'ritchey-p23-91': [0xe9e2cf, 0xb8432c, {}, { ink: 0xb8432c }], 'ritchey-outback-89': [0x4a6a3a], 'ritchey-commando-86': [0x3a4048, 0xc9a24a, {}, { fork: 'twin' }], 'ritchey-outback-20': [0x9a4a30, CREAM, {}, { fork: 'biplane' }],
+  'ritchey-p23-91': [0xe9e2cf, 0xb8432c, {}, { ink: 0xb8432c }], 'ritchey-outback-89': [0x4a6a3a], 'ritchey-commando-86': [0x3a4048, 0xc9a24a, { chainstay: 0.485, calm: 5, kg: 2.6 }, { more: [{ a: ['ht', 0.45], b: ['st', 0.66], r: 9, bend: 0.04 }], fork: 'twin' }], 'ritchey-outback-20': [0x9a4a30, CREAM, {}, { fork: 'biplane' }],
   'fuji-sundance': [0xc9b7a0, null, {}, { ink: 0x3a4a5a, fork: 'flat' }], 'miyata-ridge-runner-87': [0x3a6a7a], 'univega-alpina-pro-90': [0xb86a7a, null, {}, { fork: 'biplane' }],
   'crust-romanceur': [0xc97a5a], 'crust-evasion': [0x4a6b6a, null, {}, { doubled: true, nameAt: 0.24, fork: 'segmented' }], 'crust-lightning-bolt': [0xe3bf4a, null, {}, { ink: 0x3a3026, fork: 'sloping', lug: SILVER }], 'crust-bombora': [0x8fb0a0, null, {}, { fork: 'twin' }], 'crust-scapegoat': [0x7a5a3a, null, {}, { arc: 0.02, fork: 'round' }],
-  'crust-wombat': [0xd8c8a8, null, {}, { ink: 0x6a3a26 }], 'crust-noreaster': [0xe0b23a, null, {}, { doubled: true, ink: 0x3a3026 }], 'crust-dreamer': [0x2f3a5a, null, {}, { ink: 0xe9cfa0, fork: 'sloping' }], 'crust-malocchio': [0x6a2430, null, {}, { fork: 'flat', oval: true, hook: true, sweptFork: false }], 'crust-feral': [0xa87a4a, 0x3a2a1a, {}, { scheme: 'crackle', fork: 'twin' }],
+  'crust-wombat': [0xd8c8a8, null, {}, { ink: 0x6a3a26 }], 'crust-noreaster': [0xe0b23a, null, { longer: 0.02, calm: 32, slope: 4, kg: 2.6 }, { doubled: true, ink: 0x3a3026 }], 'crust-dreamer': [0x2f3a5a, null, {}, { ink: 0xe9cfa0, fork: 'sloping' }], 'crust-malocchio': [0x6a2430, null, {}, { fork: 'flat', oval: true, hook: true, sweptFork: false }], 'crust-feral': [0xa87a4a, 0x3a2a1a, {}, { scheme: 'crackle', fork: 'twin' }],
   'surly-long-haul-trucker': [0x6a7a5a, null, { chainstay: 0.462, level: 1 }, { uni: false, fork: 'sloping' }], 'surly-bridge-club': [0xc9683a], 'surly-ogre': [0x5a5348], 'surly-karate-monkey': [0xdad4c4, null, {}, { ink: 0x2a2a2e }], 'surly-troll': [0x7a8a3a], 'surly-krampus': [0x3a3244, null, {}, { uni: false, fork: 'segmented' }],
-  'surly-cross-check': [0x4f6f86, null, { level: 1 }, { uni: false, fork: 'sloping' }], 'surly-pack-rat': [0x8a7a5a, null, { level: 1 }, { uni: false, fork: 'flat' }], 'surly-grappler': [0xa33a2c], 'surly-steamroller': [0xd9c9a4, null, { level: 1, chainstay: 0.405 }, { ink: 0x5a2a1e, uni: false, fork: 'twin' }], 'surly-1x1': [0x3f4a50], 'surly-pugsley': [0xc9d3d6, null, { level: 1, long: 22 }, { ink: 0x2a3a48 }],
+  'surly-cross-check': [0x4f6f86, null, { level: 1 }, { uni: false, fork: 'sloping' }], 'surly-pack-rat': [0x8a7a5a, null, { level: 1, chainstay: 0.456, calm: 18, kg: 2.5 }, { uni: false, fork: 'flat' }], 'surly-grappler': [0xa33a2c], 'surly-steamroller': [0xd9c9a4, null, { level: 1, chainstay: 0.405 }, { ink: 0x5a2a1e, uni: false, fork: 'twin' }], 'surly-1x1': [0x3f4a50, null, { chainstay: 0.41, calm: -2, kg: 2.1 }], 'surly-pugsley': [0xc9d3d6, null, { level: 1, long: 22 }, { ink: 0x2a3a48 }],
   'surly-ice-cream-truck': [0xf0c8c0, null, { slope: 11, long: 36 }, { ink: 0x6a3a3a }], 'surly-wednesday': [0x4a5a6a, null, { slope: 7, long: 30 }],
   'rivendell-clem-smith-jr': [0x8aa05a, null, {}, { step: 0.62, lowStays: 0.2, level: true }], 'rivendell-appaloosa': [0xc08a4a], 'rivendell-atlantis': [0x6f94a8], 'rivendell-atlantis-650b': [0x4f7a86], 'rivendell-sam-hillborne': [0x5a6b3a],
   'rivendell-gus-boots-willsen': [0x3f5a78, null, {}, { swoop: 0.71 }], 'rivendell-wolbis-slugstone': [0xb87a6a, null, {}, { more: [{ a: ['ht', 0.62], b: ['st', 0.78], r: 11 }] }],
   'rivendell-hunqapillar': [0x6a4a34, 0xd8b06a, {}, { more: [{ a: ['ht', 0.6], b: ['st', 0.6], r: 11.5 }] }], 'rivendell-platypus': [0xb04a3a, null, {}, { step: 0.5, lowStays: 0.16, mixte: true, level: true, band: null }],
   'black-mountain-monstercross': [0x7a5236, null, { chainstay: 0.445 }], 'marin-pine-mountain-90': [0x2f5a4a], 'marin-bear-valley-93': [0x8a4a3a, null, {}, { uni: false, fork: 'round' }], 'marin-eldridge-grade-93': [0x4a5a8a],
-  'rocky-mountain-blizzard-92': [0xe6e6e0, 0x2f5d4a, { slope: 5 }, { ink: 0x2f5d4a }], 'rocky-mountain-fusion-92': [0x2a4a3a, 0xe0b23a, { slope: 5 }],
+  'rocky-mountain-blizzard-92': [0xe6e6e0, 0x2f5d4a, { slope: 5, longer: 0.022, chainstay: 0.42, seatAngle: 74.5, calm: 3 }, { ink: 0x2f5d4a }], 'rocky-mountain-fusion-92': [0x2a4a3a, 0xe0b23a, { slope: 5 }],
   'schwinn-high-sierra-86': [0x7a2f34], 'ross-mt-hood-85': [0x4a6a86, null, {}, { fork: 'twin' }], 'schwinn-crisscross-94': [0x5a7a5a, null, {}, { fork: 'sloping' }],
   'diamondback-apex-89': [0xe8e4d8, 0xc23a2a, { slope: 4 }, { ink: 0xc23a2a }], 'diamondback-ascent-87': [0x2a3a5a, 0xe0b23a, {}, { uni: false, fork: 'box' }],
   'gary-fisher-hoo-koo-e-koo-92': [0xe58a4a, 0x4a2a6a, { slope: 5 }], 'gary-fisher-tassajara-95': [0x7a9a4a, 0x2a4a4a, {}, { fork: 'biplane' }],
   'klein-attitude-91': [0x2fa39a, 0xf07a5a, { slope: 4.5 }], 'klein-adroit-95': [0xe8b84a, 0xb83a7a, { slope: 5 }, { fork: 'round' }],
   'tumbleweed-stargazer': [0x3a3a5a], 'tumbleweed-prospector': [0xb8703a, null, {}, { fork: 'segmented' }], 'tumbleweed-sunliner': [0xe3c27a, null, {}, { ink: 0x7a3a2a }],
-  'bontrager-privateer-93': [0x2a2a2e, 0xb8432c, { slope: 6 }], 'yeti-fro-91': [0xe85a3a, null, { slope: 3.5 }],
-  'salsa-ala-carte-91': [0x2f6fa0, null, { slope: 3 }], 'salsa-mukluk': [0x9a2f34, null, { slope: 9, long: 34 }],
-  'merlin-mountain-90': [0xaaaeb3], 'ibis-mojo-93': [0x7a9a8a, null, { slope: 4 }, { ink: 0xf3efe2 }],
+  'bontrager-privateer-93': [0x2a2a2e, 0xb8432c, { slope: 6 }], 'yeti-fro-91': [0xe85a3a, null, { slope: 3.5, longer: -0.008, chainstay: 0.41, calm: -5, kg: 1.85, spring: 0.9 }],
+  'salsa-ala-carte-91': [0x2f6fa0, null, { slope: 3, chainstay: 0.466, calm: 5, kg: 2.4 }, { bosses: { down: 2, fork: 3 } }], 'salsa-mukluk': [0x9a2f34, null, { slope: 9, long: 34 }],
+  'merlin-mountain-90': [0xaaaeb3], 'ibis-mojo-93': [0x7a9a8a, null, { slope: 4, chainstay: 0.43, calm: -3, kg: 1.95 }, { glide: 0.022, bow: 0.012, ink: 0xf3efe2 }],
   'breezer-lightning-91': [0xc9b04a, null, {}, { fork: 'segmented' }], 'breezer-series-1-77': [0x2f4f6a, null, {}, { more: [{ rail: ['ht', 0.45], to: 0.2, r: 7, bow: 0 }] }],
   'velo-orange-piolet': [0x3f5a4a], 'velo-orange-neutrino': [0xe58f6a, null, {}, { fork: null, uni: true }],
   'crumbworks-chunk': [0x8a8f94, null, {}, { step: 0.6, lowStays: 0.33, ink: 0xc9a24a, badge: 0xc9a24a }],
   'stridsland-beachcomber': [0x3f6f73, null, {}, { ink: 0xe9dcb8 }], 'stridsland-barge': [0x7a3a2a], 'stridsland-boom-boat': [0xe9e2cf, null, {}, { ink: 0x3f6f73 }],
-  'all-city-space-horse': [0x2a3a4a, 0xf0a98a], 'all-city-gorilla-monsoon': [0x6a7f8a, 0xe8d24a, {}, { fork: 'sloping' }], 'all-city-log-lady': [0x4a5a3a, 0xe58fa8], 'all-city-macho-king': [0xe9c0c8, 0x7a2f4a, {}, { ink: 0x7a2f4a }],
+  'all-city-space-horse': [0x2a3a4a, 0xf0a98a], 'all-city-gorilla-monsoon': [0x6a7f8a, 0xe8d24a, {}, { fork: 'sloping' }], 'all-city-log-lady': [0x4a5a3a, 0xe58fa8], 'all-city-macho-king': [0xe9c0c8, 0x7a2f4a, { chainstay: 0.42, bbDrop: 0.056, longer: -0.006, kg: 1.8 }, { ink: 0x7a2f4a }],
   'rune-knightwood': [0x7a1f2a, null, {}, { lug: 0xc8b26a, ink: 0xc8b26a }], 'bianchi-pista-10': [0x9fc4dc],
   'jones-plus-lwb': [0xe0a83a, null, {}, { ink: 0x3a2a1a }], 'hudski-dualist': [0xe9e2cf, 0x3f6f73, {}, { ink: 0x3f6f73 }],
   'omnium-cargo': [0xc23a2a, 0xe9e2cf], 'omnium-mini-max': [0x3f7a6a, 0xe9e2cf],
@@ -99,13 +100,13 @@ const LOWEST = 25;
 // The top tube's height at the seat tube follows from how flat it is; the fork is as short as the widest tire it already took allows (Finn, of the Open Face: "Just make the fork less long").
 export function redraw(f) {
   const own = OWN[f.id]; if (!own) return;
-  const [color, second, mine = {}, look = {}] = own, [house, style] = HOUSE[f.by] ?? [{ keep: true }, {}], { keep, level, slope, long = 0, lift = 0, ...n } = { ...house, ...mine };
+  const [color, second, mine = {}, look = {}] = own, [house, style] = HOUSE[f.by] ?? [{ keep: true }, {}], { keep, level, slope, long = 0, lift = 0, calm = 0, longer = 0, ...n } = { ...house, ...mine };
   const front = q => (clearances(q).front - RIM[q.wheel]) * 1000, had = f.plus || f.fatTyres ? room(f) + 0.5 : Math.min(room(f) + 0.5 + MORE, 76);   // (76: a 2.8" tire on a 30 mm rim, once a framebuilder has dimpled the chainstays)
   if (color != null) f.color = color;
   f.fat = Math.min(f.fat, THIN); delete f.triple; delete f.forkColor; delete f.above;
   if (!keep && f.wheel !== '20') {
-    const R = RIM[f.wheel] + 0.05, trail = (R * Math.cos(rad(f.headAngle)) - f.rake) / Math.sin(rad(f.headAngle)), most = f.by === 'thistledown' ? n.rake : f.rake + 0.01;
-    Object.assign(f, n); f.stack += lift; f.rake = Math.min(f.rake, most);
+    const R = RIM[f.wheel] + 0.05, trail = (R * Math.cos(rad(f.headAngle)) - f.rake) / Math.sin(rad(f.headAngle)) + calm / 1000, most = f.by === 'thistledown' ? n.rake : f.rake + 0.01;
+    Object.assign(f, n); f.stack += lift; f.reach += longer; f.rake = Math.min(f.rake, most);
     for (f.headAngle = 63; f.headAngle < 74.5 && (R * Math.cos(rad(f.headAngle)) - f.rake) / Math.sin(rad(f.headAngle)) > trail;) f.headAngle += 0.05;
     f.drop = 0.034; f.headTube = 0.28;
     while (front(f) < had + long && f.headTube > 0.08) f.headTube -= 0.0004;

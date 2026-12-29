@@ -9,6 +9,7 @@
 //
 // PRIZES is what a repair or a side quest gives besides its caps, by its id in the chapter's file. No rendering.
 import { PARTS, title, frontOf } from './catalogue.js';
+import { kept } from './resting.js';
 import { STASHES, WORKSHOPS, GRAILS } from './world.js';
 import { MAP_ID } from './maps.js';
 import { gain } from './spares.js';
@@ -78,7 +79,7 @@ export const cutBikes = (s, shop, list, frameOf) => { const most = cap(s); retur
 // ---- What lies about: the same places, other things in them ----
 // Like for like: another part of the slot that isn't over `most` (nor under `least`), always the same for the same number.
 const LEAVE = ['light', 'headlamp'];
-const spareFor = (slot, most, least, n) => { const l = PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.custom && !p.winter && !p.late && baseTier(slot, p) <= most && baseTier(slot, p) >= least && !(slot === 'frame' && ONE_DEALER.includes(madeBy(p)))); return l.length ? l[(n * 7 + 3) % l.length].id : null; };
+const spareFor = (slot, most, least, n) => { const l = PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.custom && !p.winter && !p.late && kept(p) && baseTier(slot, p) <= most && baseTier(slot, p) >= least && !(slot === 'frame' && ONE_DEALER.includes(madeBy(p)))); return l.length ? l[(n * 7 + 3) % l.length].id : null; };
 const isPart = q => q.slot && q.id && !q.bling && !q.gear && !q.cloth && !q.kits && !q.supply && !LEAVE.includes(q.slot);
 const wear = (c, least, most) => Math.round((least + ((c ?? 0.6) - 0.3) / 0.7 * (most - least)) * 100) / 100;
 const worn = c => Math.max(0.25, Math.min(0.55, wear(c, 0.3, 0.55)));
