@@ -225,6 +225,9 @@ export const CENTER_SHOPS = {
   'Tubes & Tacos': { say: 'Flat or hungry?', stock: () => [eat('fishtaco'), eat('burrito'), cup('lime')] },
   'Hat Trick': { say: 'Three for the price of three', stock: s => cloth(s, 'Hat Trick', 9, c => /\b(hat|cap|bucket|straw|visor|bandana)\b/i.test(`${c.name} ${c.id}`)) },
   'The Long Roots': { pours: true, say: 'It is ten degrees cooler in here', stock: () => [cup('lime'), cup('tonic'), cup('chai'), eat('popcorn')] },
+  'Rock Bottom': { pours: true, say: 'Nowhere to go but up', stock: () => [...['doppio', 'cortado', 'choc', 'tonic'].map(cup), eat('scone')] },
+  'Chile Reception': { say: 'Red or green?', stock: () => [eat('burrito'), eat('fishtaco'), eat('chowder', 'green chile, really'), cup('lime')] },
+  'Sedimental Value': { say: 'Oldest at the bottom of the pile', stock: s => cloth(s, 'Sedimental Value', 9, c => /\b(denim|jeans|flannel|chore|bandana|boots?|cardigan|corduroy|overalls)\b/i.test(`${c.name} ${c.id}`)) },
   'Warm Hands': { say: 'Knitted upstairs, one at a time', stock: s => cloth(s, 'Warm Hands', 8, c => /sweater|beanie|cardigan|knit|mitten|glove|wool|fair-isle|scarf/i.test(`${c.name} ${c.id}`)) },
 };
 export const BIG_RING = { ...HOLLIS, ...COUNTRY };

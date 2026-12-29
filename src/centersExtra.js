@@ -13,6 +13,8 @@ import { Z as GZ, X0 as GX0, WHARF, LIGHT, lie as granite, SEA as GSEA } from '.
 import { graniteGround } from './graniteMesh.js';
 import { X as TX, Y as TY, TREE, WALK } from './dirtStreet.js';
 import { dirtGround } from './dirtMesh.js';
+import { POOL, TREE as RTREE, FLOOR } from './cliffStreet.js';
+import { cliffGround } from './cliffMesh.js';
 import { velodromeGround } from './velodromeMesh.js';
 
 const PI = Math.PI, IRON = 0x2f3437, DARK = 0x4a3526, CREAM = 0xf1e6cf, FLOWERS = [0xd9604c, 0xe8b64a, 0xb36aa8, 0xf2efe6];
@@ -24,18 +26,32 @@ const facets = (g, tris, color) => { const p = []; for (const [a, b, c] of tris)
 // A palm, `t` its lean.
 const palm = (g, x, y, z, h, t) => { const P = [0, 0.35, 0.7, 1].map(k => [x + t * k * k, y + h * k, z + t * 0.4 * k * k]); for (let i = 0; i < 3; i++) rod(g, P[i], P[i + 1], 0.2 - i * 0.035, 0x8a6a48, 6); const [a, b, c] = P[3]; for (let i = 0; i < 9; i++) { const q = i * PI * 2 / 9 + t, s = Math.sin(q), e = Math.cos(q), o = (l, d, w) => [a + s * l + e * w, b + d, c + e * l - s * w]; facets(g, [[o(0, 0.1, 0), o(1.3, 0.35, 0.34), o(1.3, 0.35, -0.34)], [o(1.3, 0.35, 0.34), o(2.9, -0.9, 0), o(1.3, 0.35, -0.34)]], i % 2 ? 0x3f8f45 : 0x54a24a); } for (let i = 0; i < 3; i++) put(g, new THREE.IcosahedronGeometry(0.17, 0), 0x6b4a30, a + Math.sin(i * 2.1) * 0.25, b - 0.12, c + Math.cos(i * 2.1) * 0.25); };
 
+// A cottonwood standing at [x, z] on the ground at Y: trunk, limbs and roots in the center's one mesh, its crown a mesh of its own, which turns and comes down with the year (year()).
+function cottonwood(g, root, [x, z], Y) {
+  const BARK = 0x7d6a55; tube(g, 0.62, 1.05, 6, BARK, x, Y + 3, z, 8); tube(g, 0.36, 0.62, 5, BARK, x, Y + 8.4, z, 7); for (let i = 0; i < 5; i++) { const a = i * PI * 2 / 5 + 0.4, s = Math.sin(a), c = Math.cos(a); rod(g, [x + s * 0.3, Y + 6.2 + i % 3 * 0.8, z + c * 0.3], [x + s * 3.1, Y + 11.4 + i % 2, z + c * 3.1], 0.2, BARK, 5); rod(g, [x + s * 0.7, Y + 0.5, z + c * 0.7], [x + s * 2.1, Y - 0.05, z + c * 2.1], 0.24, BARK, 5); }
+  const crown = new THREE.Mesh(merge([[0, 3.4, 0, 4.7], [4, 1.6, 1.6, 3.5], [-4, 1.4, -1.5, 3.6], [1.2, 0.9, -4.1, 3.3], [-1.6, 0.8, 3.9, 3.2], [3, 4.2, -2, 3], [-2.8, 4.4, 1.6, 3.1]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).scale(1, 0.82, 1).translate(x, y, z))), new THREE.MeshLambertMaterial({ color: 0x8fbf4f, flatShading: true })), GOLD = new THREE.Color(0xe3b534), GREEN = new THREE.Color(0x86b04a), NEW = new THREE.Color(0xb4cf6c);
+  crown.position.set(x, Y + 10, z); crown.castShadow = crown.receiveShadow = true; root.add(crown);
+  return { year(L) { crown.visible = L.leaves > 0.12; crown.scale.setScalar(0.62 + 0.38 * L.leaves); crown.material.color.copy(GREEN).lerp(NEW, L.fresh).lerp(GOLD, L.turn); } };
+}
+
 export const EXTRA = {
+  underhang(T, g, { bulbs, pools, height, root }) {
+    root.add(cliffGround(height)); for (const s of T.seats) bench(g, s, height(s[0], s[1]));
+    // The spring: a ring of stones with water in it, and two canoes pulled up by the river.
+    const [x, z, r] = POOL; tube(g, r, r, 0.1, 0x3f97a6, x, FLOOR + 0.22, z, 16); for (let i = 0; i < 15; i++) { const a = i * PI * 2 / 15; put(g, new THREE.IcosahedronGeometry(0.62 + 0.14 * Math.sin(i * 2.3), 0).scale(1, 0.75, 1), i % 3 ? 0xb9623c : 0xcf8f62, x + Math.cos(a) * r, FLOOR + 0.12, z + Math.sin(a) * r); }
+    for (const [cx, cz, a, c] of [[219, 820.6, 1.3, 0x2f7f86], [215.4, 822.6, 1.1, 0xc2452f]]) { const q = group(g, cx, height(cx, cz) + 0.32, cz, a), H = new THREE.SphereGeometry(1, 8, 5, 0, PI * 2, PI / 2, PI / 2).scale(0.48, 0.42, 2.5); put(q, H, c, 0, 0.12, 0); for (const v of [-1, 0.9]) box(q, 0.8, 0.05, 0.2, 0xd8b98a, 0, 0.08, v); }
+    // Strings of peppers by the doors, and lights along under the brow.
+    for (const h of T.houses) { const s = Math.sin(h.a), c = Math.cos(h.a), u = h.w * 0.09 + 0.36, v = h.d / 2 + 0.14; for (let i = 0; i < 6; i++) put(g, new THREE.IcosahedronGeometry(0.1 + 0.02 * (i % 2), 0).scale(1, 1.5, 1), i % 2 ? 0xb3261e : 0x8f1f1a, h.x + c * u + s * v, h.y + 2.5 - i * 0.17, h.z - s * u + c * v); }
+    for (let f = -66; f <= -4; f += 3.1) { const a = f * PI / 180, R = 27.6; bulbs.push(new THREE.IcosahedronGeometry(0.11, 0).translate(232 + Math.sin(a) * R, FLOOR + 5.1 + 0.4 * Math.abs(Math.sin(f * 0.34)), 826 + Math.cos(a) * R)); } pools.push([x + 1, FLOOR, z + 7, 4]);
+    return cottonwood(g, root, RTREE, FLOOR);
+  },
   tumble(T, g, { bulbs, height, root }) {
     root.add(dirtGround(height)); const POST = 0x6b4630, H = 3.1, top = TY + WALK.up; for (const s of T.seats) bench(g, s, height(s[0], s[1]));
     // The boardwalks and the porch over each, on posts.
     for (const s of [-1, 1]) { const mid = TX + s * (WALK.x0 + WALK.x1) / 2; for (let z = WALK.z0, i = 0; z < WALK.z1 - 0.1; z += 0.6, i++) box(g, WALK.x1 - WALK.x0, 0.03, 0.57, [0x9a6b43, 0x8f623c, 0xa5754c][i * 5 % 3], mid, top + 0.012, z + 0.3);
       box(g, 3.9, 0.12, WALK.z1 - WALK.z0 + 0.6, 0xa85c36, mid - s * 0.05, top + H + 0.1, (WALK.z0 + WALK.z1) / 2, 0, 0, -s * 0.09); box(g, 0.16, 0.22, WALK.z1 - WALK.z0, POST, TX + s * (WALK.x0 + 0.15), top + H - 0.16, (WALK.z0 + WALK.z1) / 2); for (const q of T.solids.slice(1)) if (Math.sign(q.x - TX) === s) box(g, 0.18, H, 0.18, POST, q.x, top + H / 2, q.z); }
-    // The cottonwood: trunk, limbs and roots here; its crown is a mesh of its own, which turns and comes down with the year (year()).
-    { const [x, z] = TREE, BARK = 0x7d6a55; tube(g, 0.62, 1.05, 6, BARK, x, TY + 3, z, 8); tube(g, 0.36, 0.62, 5, BARK, x, TY + 8.4, z, 7); for (let i = 0; i < 5; i++) { const a = i * PI * 2 / 5 + 0.4, s = Math.sin(a), c = Math.cos(a); rod(g, [x + s * 0.3, TY + 6.2 + i % 3 * 0.8, z + c * 0.3], [x + s * 3.1, TY + 11.4 + i % 2, z + c * 3.1], 0.2, BARK, 5); rod(g, [x + s * 0.7, TY + 0.5, z + c * 0.7], [x + s * 2.1, TY - 0.05, z + c * 2.1], 0.24, BARK, 5); } }
     for (const z of [174.5, 184, 194, 204]) for (let i = -4; i <= 4; i++) bulbs.push(new THREE.IcosahedronGeometry(0.12, 0).translate(TX + i * 1.45, TY + 4.2 - 0.8 * (1 - (i / 4) ** 2), z));
-    const crown = new THREE.Mesh(merge([[0, 3.4, 0, 4.7], [4, 1.6, 1.6, 3.5], [-4, 1.4, -1.5, 3.6], [1.2, 0.9, -4.1, 3.3], [-1.6, 0.8, 3.9, 3.2], [3, 4.2, -2, 3], [-2.8, 4.4, 1.6, 3.1]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).scale(1, 0.82, 1).translate(x, y, z))), new THREE.MeshLambertMaterial({ color: 0x8fbf4f, flatShading: true })), GOLD = new THREE.Color(0xe3b534), GREEN = new THREE.Color(0x86b04a), NEW = new THREE.Color(0xb4cf6c);
-    crown.position.set(TREE[0], TY + 10, TREE[1]); crown.castShadow = crown.receiveShadow = true; root.add(crown);
-    return { year(L) { crown.visible = L.leaves > 0.12; crown.scale.setScalar(0.62 + 0.38 * L.leaves); crown.material.color.copy(GREEN).lerp(NEW, L.fresh).lerp(GOLD, L.turn); } };
+    return cottonwood(g, root, TREE, TY);
   },
   outcrop(T, g, { bulbs, pools, height, root }) {
     root.add(graniteGround(height)); const WOOD = 0x6b4a30, bare = (x, z) => height(x, z, false); for (const s of T.seats) bench(g, s, height(s[0], s[1]));
