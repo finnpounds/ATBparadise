@@ -92,7 +92,7 @@ export function steps(D) {
       const long = [0.7, 1.8, 4.2][i], f = [87, 116, 116][i]; sound.tone({ type: 'sawtooth', freq: f * (i ? 1 : 1.3), to: f, len: long, vol: 0.07 + 0.02 * i }); sound.tone({ type: 'triangle', freq: f * 2, len: long, vol: 0.05 }); if (i === 2) { sound.tone({ type: 'sawtooth', freq: 174, len: 2.6, vol: 0.06, at: 1.4 }); sound.tone({ type: 'triangle', freq: 232, len: 2.4, vol: 0.05, at: 2.2 }); } input.rumble(0.3 + 0.2 * i, 0.3, long * 600);
       yield* wait(long, k => S.look(back.clone().add(V(0.012 * Math.sin(k * 90), 0.012 * Math.cos(k * 77), 0)), down, 53 + 5 * k)); yield* S.wait(0.5);
       if (i === 0) yield* S.line(W.parp); else if (i === 1) { sound.tone({ type: 'sawtooth', freq: 150, to: 98, len: 1.3, vol: 0.035 }); yield* S.wait(1.1); yield* S.line(W.cow); }
-      else { for (let e = 0; e < 3; e++) { sound.tone({ type: 'sine', freq: 116, len: 1.8, vol: 0.03 / (1 + e), at: 0.7 + e * 1.1 }); } yield* S.wait(2.6); yield* S.line(W.wait); }
+      else { for (let e = 0; e < 3; e++) { sound.tone({ type: 'sine', freq: 116, len: 1.8, vol: 0.03 / (1 + e), at: 0.7 + e * 1.1 }); } yield* S.wait(2.6); for (const l of W.wait) yield* S.line(l); }
     }
     yield* arrive('north', V(at.x + 3, height(at.x, at.z - 4) + 2.1, at.z - 5), V(at.x - 14, height(at.x, at.z + 40) + 2, at.z + 60)); you.leave(); S.wide(false); yield* S.line(W.cold[0]);
   }
