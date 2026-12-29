@@ -1626,6 +1626,21 @@ console.log('\nRiding moves on flat pavement:');
   expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
 }
 
+// The words while a hobby is played (whisper.js): one tip at a time, each told twice by itself and no more, gone in between, and back for
+// somebody who has stopped; the line at the top up when it has something new, then gone.
+{
+  const { createTips, createFact, FACT, STUCK, KNOWN, A_GO, busy } = await import('./src/whisper.js'), told = {}, seen = [], words = 'one · two · three · four · five · stop';
+  for (let round = 0; round < 6; round++) { const tips = createTips(told), up = []; let was = ''; for (let t = 0; t < 60; t += DT) { const s = tips(DT, 'disc', words, 0); if (s && s !== was) up.push(s); was = s; } tips(DT, null, '', 0); seen.push(up); }
+  const all = seen.flat(), twice = words.split(' · ').every(w => all.filter(s => s === w).length === KNOWN);
+  const tips = createTips(told), stuck = []; let was = ''; for (let t = 0; t < 60; t += DT) { const s = tips(DT, 'disc', words, t); if (s && s !== was) stuck.push(s); was = s; }
+  const fact = createFact(); let up = 0, late = false; for (let t = 0; t < 10; t += DT) if (fact(DT, 'a', false, 0)) up += DT; late = fact(DT, 'b', false, 0);
+  console.log(`  words in a hobby: ${seen.map(s => s.length).join(', ')} tips a go, then none; stuck: ${stuck.slice(0, 3).join(', ')}`);
+  expect(twice && seen.every(s => s.length <= A_GO) && !seen.at(-1).length && seen[0][0] === 'one', 'the tips in a hobby are not told one at a time, twice each');
+  expect(stuck[0] === 'one' && stuck[1] === 'stop', 'somebody stuck in a hobby is not told how it goes and how to stop');
+  expect(Math.abs(up - FACT) < 0.1 && late && fact(DT, 'b', true, 0) && fact(20, 'b', false, STUCK + 1) && !fact(20, 'b', false, 0), 'the line at the top of a hobby does not come and go');
+  expect(!busy({ pad: true, x: 0.05, held: false, cam: [0, 0, 0] }) && busy({ x: -0.5 }) && busy({ held: true }), 'doing nothing in a hobby is not told from doing something');
+}
+
 // Off the bike: the disc golf course can be played in par or close to it by someone who picks the
 // best of a spread of throws each time, and a stone from the range's mat can knock down every can.
 {
