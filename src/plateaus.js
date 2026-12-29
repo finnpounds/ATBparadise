@@ -6,6 +6,7 @@
 // world's own, so none of that moves. PLATEAU_WAYS are the roads, laid with the other exact ones by toproads.js. No drawing: plateauMesh.js. Metres; docs/high-flange.md.
 import { MAP_ID } from './maps.js';
 import { TOP_WAYS } from './toproadspots.js';
+import { shapeRuns } from './skishape.js';
 
 const HERE = MAP_ID === 'highflange', cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = t => (t = cl(t), t * t * (3 - 2 * t)), mix = (a, b, t) => a + (b - a) * t;
 const hash = (i, j) => { let h = Math.imul(i * 374761393 + j * 668265263 ^ 8819, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -88,6 +89,7 @@ export function layPlateaus(world) {
   PLATEAUS.laid = true;
   const areas = [[-740, -899, -90, -640], [-332, -542, -172, -378], [118, -546, 262, -422], [322, -596, 426, -492]];
   for (const a of areas) world.reshape(a, shape);
+  shapeRuns(world, [...TOP_WAYS.highflange.map(w => ({ half: w.half, pts: w.pts.reduce((a, v, i) => (i % 4 === 0 ? a.push([v]) : i % 4 === 1 && a.at(-1).push(v), a), []) })), ...ROADS.map(r => ({ half: r.half, pts: lineOf(r.at) }))]);
   for (const w of POURED) world.pour(w);
   for (const q of ARCHES) { const s = Math.sin(q.a), c = Math.cos(q.a), side = k => world.height(q.x + c * k, q.z - s * k, false) - q.y; q.h = cl(Math.min(...[-13, -9, 9, 13].map(side)) + 0.2, 8.6, 17); }   // as high as the lower rock beside it
   world.clearLanes([...PADS.map(p => [p.x, p.z, p.x + 0.1, p.z, p.r + 3]), [...STRIP.a, ...STRIP.b, STRIP.half + 2]]); world.clearTrees((x, z) => areas.some(a => x > a[0] && x < a[2] && z > a[1] && z < a[3]) && world.surfaceAt(x, z) === 'water');

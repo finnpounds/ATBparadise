@@ -522,6 +522,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/snowpark.js` | What is built of snow on the ski runs: the parks' jumps and rails, the side hits; there for skis only |
 | `src/glades.js` | Tree runs: where the woods beside the ski runs are thinned to ski through |
 | `src/pistes.js`, `src/skiruns.js` | The ski runs: skiruns.js is the list (written by `tools/skiruns.mjs`, never by hand), pistes.js measures them, marks them green, blue or black, and fells the trees on them (`cutRuns`). |
+| `src/skishape.js` | High Flange's own ski runs given rollers and steep pitches between what crosses them (`stretch` is one free piece). Called by `layPlateaus`, no rendering. |
 | `src/railslide.js` | Sliding along the game's one set of rails (`world.GRINDS`) on anything without wheels: skis now, a board when one wants it. The bike's own way is grind.js. |
 | `src/railbike.js`, `src/railbikeMesh.js`, `src/railbiking.js` | The rail bike and the echo (docs/railbike.md). railbike.js, no rendering: the line, the cart and riding it, getting on and off, the quarry's walls, when a bell comes back; `layRailbike` clears the way. railbikeMesh.js: the cart, track, trestle and quarry. railbiking.js: both in the game, with the sounds and what the action button offers; loaded only on a map with `places.railbike`. |
 | `tools/homespoke_rail.mjs` | Homespoke's old quarry railway and quarry: the line, the hole in the hillside, the held bed and the path up, used by `tools/build_homespoke.mjs`. |
