@@ -45,7 +45,7 @@ export function steps(D) {
     yield* Q.move(E, { ...g, y: cup.y + 1.6 }, face(W0), 1, 26); E.still = false; yield* talk(E, cast, W.who, { stay: true }); yield* S.wait(0.3); yield* talk(E, cast, W.when, { stay: true }); E.fov = 54;
     // And nothing on the list for it.
     const d0 = q.at(4.4, -1.6), m0 = q.at(5.4, -2.0), dee = folk('Dee', d0.x, d0.z, 0), mo = folk('Mo', m0.x, m0.z, 0); Object.assign(cast, { Dee: dee, Mo: mo }); S.par(mo.walk(m.x, m.z, 1.6)); S.par(dee.walk(d.x, d.z, 1.6)); yield* K.turn(E, V(d.x, cup.y + 1.5, d.z), 0.8, 54); yield* S.wait(2); for (const F of [dee, mo]) { F.want.face = D.toward(F.want.x, F.want.z, e.x, e.z); F.see(E.at); }
-    yield* talk(E, cast, W.blank); yield* S.press(W.list); yield* read(E, arm, listPaper(2)); yield* talk(E, cast, W.off); yield* S.wait(0.3);
+    yield* talk(E, cast, W.blank); yield* S.press(W.list); yield* read(E, arm, listPaper(3)); yield* talk(E, cast, W.off); yield* S.wait(0.3);
     const o = S.add(hexKey()); let up = 0, mine = true; S.par((function* () { while (mine) { up = Math.min(1, up + (yield) / 0.5); const p = E.p(0.14, lerp(-0.5, -0.15, ease(up)), 0.44); o.position.copy(p); o.quaternion.copy(D.camera.quaternion); arm.grip(p, E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.8); } })());
     yield* K.turn(E, face(dee), 0.6, 52); yield* talk(E, cast, W.key); dee.do('give'); yield* S.press(W.give); mine = false; arm.hide(); yield* K.pass(o, o.position.clone(), dee, { secs: 0.6 }); sound.tock?.(0.7); o.visible = false; yield* talk(E, cast, W.rule); yield* S.fade(1, 0.6);
   }
