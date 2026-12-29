@@ -569,7 +569,7 @@ export function createRiders(rand = Math.random) {
       if (r.group) continue;
       if (r.race) { if (stepRace(r, dt)) events.push({ kind: 'race-done', r }); continue; }
       if (r.at) { atVenue(r, dt); continue; }
-      if (r.goal && (r.goalFor += dt) > 500) r.goal = null;    // couldn't find the way (a venue off this part of the paths): another time
+      if (r.goal && (r.goalFor += dt) > (r.trip ? 900 : 500)) r.goal = null;    // couldn't find the way (a venue off this part of the paths): another time
       if (!r.goal && !r.broken && (r.outing -= dt) <= 0) {     // time for something off the bike
         const can = r.does.filter(d => VENUES[d] && riders.filter(o => o !== r && (o.at?.venue === d || o.goal === d)).length < (VENUES[d].room ?? 1));
         r.goal = can.length ? can[Math.floor(rand() * can.length)] : null;
