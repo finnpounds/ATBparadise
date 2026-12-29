@@ -126,7 +126,7 @@ export function onTheWay(D) {
   const { S, b, input } = D; if (!noted('bars')) return { frame() {}, over() {} }; const soft = noted('lever') === 'friction' ? 'friction' : 'index'; let was = 0, stood = 0, rest = 1; const ready = v => v > 2.5 && rest <= 0, did = yes => { if (yes) rest = 1.2; return yes; };      // a breath between one and the next
   const shift = (way, words) => ({ when: (left, v) => ready(v), start() { was = b.cog; }, words: () => S.btn(way > 0 ? 'up' : 'down', words), done: () => did(!b.auto && (b.cog - was) * way > 0) });
   const front = { when: (left, v) => ready(v), start() { was = b.ring; }, words: () => S.btn('rings', LEARN.rings), done: () => did(!b.auto && b.ring !== was) }, stand = { when: (left, v) => ready(v), words: () => S.btn('stand', LEARN.stand), done: (i, dt) => (stood += i.stand ? dt : 0) > 0.8 };
-  const teach = lessons(D, [shift(1, LEARN[soft].up), shift(-1, LEARN[soft].down), ...noted('rings') === '3x' ? [front] : [], stand].slice(input.using === 'touch' ? -1 : 0)); S.teaching = true;
+  const teach = lessons(D, [shift(1, LEARN[soft].up), shift(-1, LEARN[soft].down), ...noted('rings') === '3x' ? [front] : [], stand].map(o => ({ ...o, most: 6 })).slice(input.using === 'touch' ? -1 : 0)); S.teaching = true;
   return { frame(i, dt) { rest -= dt; teach(i, dt, 0); }, over() { S.teaching = false; b.auto = D.state.settings.auto !== false; } };
 }
 // Afterwards, outside the shop whenever the island is yours: go back and say how it went, once, and a word after that. chat(name, F, lines): lenders.js.
