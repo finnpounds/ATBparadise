@@ -1,5 +1,5 @@
 // How the bridges over the gaps look (places in crossings.js, rules in world.js layCrossings): a rope bridge on posts, two felled trunks with slats
-// across, a trestle on timber legs down to the gully's floor, a steel hanging bridge between towers, a bowed timber one. A broken one has a hole
+// across and a peeled pole each side, a trestle on timber legs down to the gully's floor, a steel hanging bridge between towers, a bowed timber one. A broken one has a hole
 // in its deck, a side hanging loose and boards across its ends; mended (trailwork.js), its planks go down one by one. Each is one mesh, its
 // planks one more, and what is only there whole or only there broken one each.
 import * as THREE from 'three';
@@ -66,7 +66,7 @@ function build(c, n) {
     sides((sd, u0, u1, to) => {
       const k = Math.max(1, Math.round((u1 - u0) / 2.4)), at = i => u0 + (u1 - u0) * i / k;
       for (let i = 0; i <= k; i++) rod([sd * (half - 0.12), y(at(i)) - 0.4, at(i)], [sd * (half - 0.02), y(at(i)) + 1.05, at(i)], 0.055, 0x7d6448, to);
-      for (let i = 0; i < k; i++) { const m = (at(i) + at(i + 1)) / 2; rod([sd * (half - 0.03), y(at(i)) + 1, at(i)], [sd * half, y(m) + 0.88, m], 0.03, ROPE, to); rod([sd * half, y(m) + 0.88, m], [sd * (half - 0.03), y(at(i + 1)) + 1, at(i + 1)], 0.03, ROPE, to); }
+      rod([sd * (half - 0.03), y(u0) + 1, u0], [sd * (half - 0.03), y(u1) + 1, u1], 0.05, 0xd8bd8c, to);   // a peeled pole along their tops, to slide on (grindspots.js, RAILS)
     });
     plank = { d: 0.17, gap: 0.24, t: 0.09, w: W - 0.2, tones: [0xb08a5a, 0x9b7850, 0xc09a68] };   // split slats, close together
   } else if (style === 'trestle') {

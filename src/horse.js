@@ -162,7 +162,7 @@ function endDrift(h, down) {
   if (h.tier) { h.boost = DRIFT.boost[h.tier - 1]; say(h, 'boost', { n: h.tier, off: !down }); }
   if (h.drifted > 0) say(h, 'drifted', { far: h.drifted, n: h.tier }); h.drift = false; h.slip = h.charge = h.tier = h.drifted = h.swing = 0;
 }
-function leap(h, up, jumps, kind, big = false) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; say(h, kind, { big }); }
+function leap(h, up, jumps, kind, big = false) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; h.itself = kind === 'hop'; say(h, kind, { big }); }
 function touch(h, g, world) {
   const hard = clamp(-h.vy / 16, 0, 1), flipped = h.flips, ran = h.ran || 0, slid = h.slid, spun = h.spins - (h.spinT > 0.12 ? 1 : 0), stomped = h.stomp;
   h.y = g; h.grounded = true; h.land = hard; h.vy = 0; h.jumps = 0; h.off = 0; h.wasWall = null; h.flip = h.flipT = 0; h.flips = 0; h.ran = h.slid = h.spins = 0; h.hopped = h.stomp = h.glide = false; const floated = h.floated; h.floated = 0;
@@ -212,7 +212,7 @@ function move(h, want, dt, world) {
 // Come down on a rail, a log, a ledge or a hand rail (world.GRINDS, the ones the bike and the skis slide), all four feet in a line on it. Steered to by the stick, as on skis.
 function catchRail(h, want, m, world) {
   const v = Math.hypot(h.vx, h.vz), steer = v > 0.1 ? m * (want.dz * h.vx - want.dx * h.vz) / v : 0, on = railUnder(h, { steer, reach: RAIL.reach, lift: RAIL.lift }, world);
-  if (!on) return false;
+  if (!on || on.g.deck && h.itself) return false;               // (a log it hopped by itself is not one you asked to slide)
   h.rail = on; h.glide = false; h.flip = h.flipT = 0; h.wasWall = null; h.jumps = 0; h.hopped = true; say(h, 'rail', { of: on.g.kind }); return true;
 }
 // Along it by itself, to its end; off it before that by a jump, to the side the stick is over to.
