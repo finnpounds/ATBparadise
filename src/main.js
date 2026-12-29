@@ -235,7 +235,7 @@ import { createBoxMesh } from './boxMesh.js';
 import { layHikes, treads, HIKES } from './hikes.js';
 import { createHikes, saysHow } from './hikeMesh.js';
 import { createHiking } from './hiking.js';
-import { layLights, lightTreads, WORKS } from './lightworks.js';
+import { layLights, lightTreads, WORKS, roomAt, doorstep } from './lightworks.js';
 import { createLightworks } from './lightworksMesh.js';
 import { layGardens, gardenWays, GARDENS } from './gardens.js';
 import { layWays, wayTreads, createWays, SHORT, IN_STORY } from './ways.js';
@@ -748,7 +748,7 @@ function skyNow(dt, going) {
   for (const t of townLights) t.light(night, state.clock);
   window.parks?.see(camera);
   nightNow = night;
-  lightworks?.frame(dt, { eye: camera.position, you: activities.walker()?.position ?? bike, up: sceneClock !== null || state.settings.daynight ? sunUp : null, dark: smooth(0.75, 0.15, day), sun: sun.intensity });
+  lightworks?.frame(dt, { eye: camera.position, you: activities.body()?.position ?? bike, up: sceneClock !== null || state.settings.daynight ? sunUp : null, dark: smooth(0.75, 0.15, day), sun: sun.intensity });
   Object.assign(artSky, { low: smooth(0.5, 0.2, elev) * smooth(-0.12, 0, elev) * (1 - cover) * (1 - fogAmt) * (1 - shower), dusk: dusk * smooth(0.3, 0.02, elev), rain: shower, wet: Math.max(shower, state.weather.wet || 0) * (year.snowing ? 0 : 1), moon: phase ?? 0.5, sky: scene.background });
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
@@ -3443,7 +3443,7 @@ if (WORKS.length) {
   const pass = h => { if (pass.can()) state.clock = clockOn(state, MAP_ID, state.clock + h); }; pass.can = () => !!state.settings.daynight && clockOn(state, MAP_ID, state.clock + 0.01) !== state.clock;
   lightworks = window.lightworks = createLightworks({ scene, world, state, mirror: MIRROR, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pass, tint: landTint }); LIGHT_ROOFS = lightworks.roofs();
 }
-if (smallPlay || hiking || hobbyTowns || lightworks) activities.setSmall({ here: (...a) => smallPlay?.here(...a) ?? lightworks?.here(...a) ?? hiking?.here(...a) ?? null, flew: hobbyTowns?.flew });
+if (smallPlay || hiking || hobbyTowns || lightworks) activities.setSmall({ here: (...a) => smallPlay?.here(...a) ?? lightworks?.here(...a) ?? hiking?.here(...a) ?? null, flew: hobbyTowns?.flew, room: WORKS.length ? roomAt : null, door: (x, z, y) => { const o = roomAt(x, z, y); return o ? doorstep(world, o, x, z) : null; } });
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => footFirst(state.settings), fishing: () => activities.angling(), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves

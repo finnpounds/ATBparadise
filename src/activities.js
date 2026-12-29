@@ -1405,6 +1405,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     firstStrap.visible = false;
     ride.lit = mode?.kind === 'foot' && holding === 'smoke' && state.cig > 0;   // a cigarette going as you walk rides on in the hand
     if (mode?.kind === 'foot') {                 // back on: the bike as it was left; the cans put down packed up; the mouse let go
+      close = false;
       if (bike.onStand) sound.kickstand?.(true); rolls = vault = null; setFov(58); bagShow(false); afoot = false; parkPose(null);
       if (ownFire) { ownFire = null; toast('You put the fire out before riding off.', 2.5); }
       packCans();
@@ -4102,11 +4103,15 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // itself to a stop and settles onto its stand, a tree or its side (rolls, below).
   const HOP_OFF = 7.5;                             // m/s: the fastest you can step off at
   function hopDown() {
-    const at = place(), vx = bike.vx, vz = bike.vz, y = bike.y, h = bike.heading;
+    const door = doorOut(bike), at = door ? { x: bike.x, z: bike.z } : place(), vx = bike.vx, vz = bike.vz, y = bike.y, h = bike.heading;
     footCam = h; footPitch = 0;
     glideCam(0.5);
     Object.assign(bike, { walking: false, carry: false });   // off the shoulder, or let go of the bars
     toFoot(at.x, at.z, h);
+    if (door) {                                    // in a light room (lightworks.js): the bike waits out by its door, so that in there the button is only ever the seat's
+      parkPose(null); Object.assign(bike, { ...door, y: world.height(door.x, door.z), vx: 0, vz: 0, vy: 0, lean: 0, pitch: 0 }); afoot = true; rolls = vault = null; parkBike(); mode.wait = 0.5;
+      sound.footstep?.(underfoot(at.x, at.z), true); toast('Your bike is by the door.', 2.5); return;
+    }
     walker.vx = vx * 0.85; walker.vz = vz * 0.85;
     vault = { t: 0, T: 0.42, dx: bike.x - at.x, dy: y - me.position.y, dz: bike.z - at.z, hop: 0.06 };
     afoot = true;
@@ -4817,13 +4822,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const callBike = () => { if (bikeHere()) (state.knows ??= {}).call = 1; };   // asked for with its own button: learnt (moves.js)
   function bikeHere() {
     if (!mode && afoot) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card opened on foot: standing again first, or getting on wouldn't take
-    const p = me.position, yaw = me.rotation.y, v = Math.min(5, walker.speed);
+    const p = me.position, door = doorOut(p), yaw = door?.heading ?? me.rotation.y, v = door ? 0 : Math.min(5, walker.speed);      // in a light room: outside, pointing away from it
     if (upAt === null && deep(p.x, p.z)) { toast('Swim ashore first.', 1.5); return false; }
     // Where you stand, or a step to one side when a trunk is too close for the bars.
     const tower = world.towerAt(p.x, p.z), foot = tower && p.y > world.height(p.x, p.z) + 0.5 && tower.foot;   // up a lookout tower: at the bottom of its stairs
     let at = null;
     for (const [r, a] of [[0, 0], ...[0.7, 1.3].flatMap(r => [0, 1, -1, 2, -2, 3, -3, 4].map(k => [r, yaw + k * Math.PI / 4]))]) {
-      const x = (foot ? foot[0] : p.x) + Math.sin(a) * r, z = (foot ? foot[1] : p.z) + Math.cos(a) * r;
+      const x = (door ? door.x : foot ? foot[0] : p.x) + Math.sin(a) * r, z = (door ? door.z : foot ? foot[1] : p.z) + Math.cos(a) * r;
       if (!world.bikeBlocked(x, z, 0, world.height(x, z)) && world.surfaceAt(x, z) !== 'water') { at = [x, z]; break; }
     }
     if (!at) { toast('No room for the bike here: step out into the open.', 3); return false; }
@@ -5110,8 +5115,14 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (p) { mode.play = p; snap = true; }
     mode.wait = 0.25;
   }
+  let close = false;                 // in a light room: there your own eyes are the view (fp), since one from behind you went in and out of the walls
+  function closeIn(P) {              // in from just inside its walls, out from just beyond them, so that a doorway doesn't flicker
+    const now = !!small?.room?.(P.x, P.z, P.y, close ? 1.7 : 0.1); if (now === close) return;
+    close = now; if (!footFirst(state.settings)) { glideCam(0.5); snap = true; }
+  }
+  const inRoom = P => !!small?.room?.(P.x, P.z, P.y), doorOut = P => small?.door?.(P.x, P.z, P.y) ?? null;      // a light room (lightworks.js), and where the bike waits by its door
   const smallDone = () => { mode.play = null; panel.style.display = 'none'; Object.assign(panel.style, { top: panelTop, bottom: '' }); };
-  const smallAt = (P, r) => { const q = small?.here(P.x, P.z, r); return q && { name: q.name, say: q.say, label: q.label, small: true, go: q.play ? () => startSmall(q.play) : q.card ? () => { const c = q.card(startSmall); openGame(c.title, c.rows); } : q.go }; };
+  const smallAt = (P, r) => { const q = small?.here(P.x, P.z, r); return q && { name: q.name, say: q.say, label: q.label, small: true, afoot: q.afoot, go: q.play ? () => startSmall(q.play) : q.card ? () => { const c = q.card(startSmall); openGame(c.title, c.rows); } : q.go }; };
   function playFrame(dt, aim) {
     footUI(false); chip('', false); held.visible = false; mouseDX = mouseDY = 0;
     if (!fingers()) Object.assign(panel.style, { top: 'auto', bottom: '64px' });     // the words low: what is worth looking at is up in the sky
@@ -5398,12 +5409,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (mode.seat) { footUI(false); seatFrame(dt, aim, bagKey, mateBy, offered); return; }
     if (mode.swing) { swingFrame(dt, aim); return; }
     if (mode.play) { playFrame(dt, aim); return; }
+    closeIn(me.position);
     footUI(true, aim);
     if (!mode.pitch) hotFrame(aim);                // setting up camp, the d-pad and the wheel pick what to put down (pitching.js)
     if (aim.pad && aim.dpx && aim.x === aim.dpx) aim = { ...aim, x: 0 };   // the d-pad picks from the hotbar; the stick walks
     const p = me.position, fy = vault ? walker.y : p.y, floor = world.towerFloor(vault ? walker.x : p.x, vault ? walker.z : p.z, fy);      // climbing, it is where you will be that counts
     upAt = floor !== null && floor > world.height(p.x, p.z) + 0.3 ? fy : null;
-    const high = p.y > world.height(p.x, p.z) + 2.2 && !!world.towerAt(p.x, p.z), near = !high && toBike() < 2.2;   // up a tower, what is on the ground below is out of reach
+    const high = p.y > world.height(p.x, p.z) + 2.2 && !!world.towerAt(p.x, p.z), near = !high && !inRoom(p) && toBike() < 2.2;   // up a tower, what is on the ground below is out of reach; and in a light room, the bike beyond its wall
     rollBike(dt);
     stoopTick(dt);
     if (chairG.visible && !mode.seat && bod.sit < 0.45) chairG.visible = false;   // the chair is folded away once you are up out of it
@@ -6425,7 +6437,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const look = new THREE.Vector3();
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
-  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && mode?.kind !== 'film' && !mode?.swing && !mode?.play && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
+  const fp = () => (mode?.seat?.first ?? (close || footFirst(state.settings))) && mode?.kind !== 'film' && !mode?.swing && !mode?.play && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
   const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
   // A change of view a short way off (on or off the bike, sitting down, a slingshot raised or put away) glides there instead of
   // cutting: glide(T) keeps where the camera is now, and glided(dt), after each frame has put the camera where it wants it, eases
@@ -7043,6 +7055,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     smokeEnd: () => me.visible ? meSmoke?.tip ?? null : (window.horseback?.smokeAt() ?? window.skiing?.smokeAt())?.tip ?? null,
     talkingTo: () => mode?.kind === 'menu' && !!mode.who,   // the card you talk to somebody with is up
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
+    body: () => (afoot ? me : null),          // the same, seen or not: from your own eyes there is nobody to see
     rising: () => !!mode?.turns?.length, asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)
     // Where the worn headlamp shines from off the bike (main.js): you, drawn (on foot, or seen from behind in a game), with the
     // lamp on your head; 'eye' in first person (shooting, kendama, fishing, a break), from the camera along the look; 'off'
@@ -7133,7 +7146,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     offers() {
       if (mode || run || speed() > 6) return [];
       const out = [], v = venueAt(bike), m = mail?.at(bike.x, bike.z), c = gunClub.at(bike);
-      if (v?.small) out.push({ label: v.label, go: v.go, direct: true, where: v.name });
+      if (v?.afoot) { /* a light room's seat is for whoever is on foot: from the bike the button gets you off it */ }
+      else if (v?.small) out.push({ label: v.label, go: v.go, direct: true, where: v.name });
       else if (v) out.push({ label: teeHere() ? 'disc golf' : golfTeeHere() ? 'mini golf' : c === 'disc' ? CLUB.disc.name : c === 'shop' ? CLUB.shop.name : v.table ? 'dominoes' : v.name.replace(/^The /, ''), go: v.go, card: true });
       if (atStore(bike.x, bike.z)) out.push({ label: SHOP.name, note: 'The corner store', go: () => openStore(), card: true });
       if (m) out.push({ label: m.kind === 'post' ? m.name : 'mailbox', note: 'Mail your finds home', go: () => mail.open(m), card: true });
@@ -7173,7 +7187,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         if (mode.mount) return true;
         if (mode.pitch) { pitchOver(); return true; }
         if (mode.seat?.camp && !mode.seat.cook) { standUp(); return true; }
-        if (toBike() < 2.2) { mountUp(); return true; }
+        if (mode.play?.up) { mode.play.up(); return true; }      // sat in a light room: up on your feet, no more
+        if (toBike() < 2.2 && !inRoom(me.position)) { mountUp(); return true; }
         if (callMode() === 'skate' && call) return callBike(), true;   // ◯ on a controller (Esc stays the settings; B tapped does it on keys)
         toast(`Walk back to the bike to get on: it's ${US.far(toBike())} off.${callMode() === 'hold' ? ` Or hold B, or L2 with your hands free, to bring it here.` : ''} Or Settings › Back to the bike.`, 3);
         return false;
