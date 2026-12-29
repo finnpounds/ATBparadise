@@ -7905,7 +7905,7 @@ if (world.PARKS) {
   expect(kerb < 0.16, `a skatepark has a step ${(kerb * 100).toFixed(0)} cm high at its edge: ${where}`);
   expect(stuck.length <= rides * 0.1, `bikes stop in the skateparks: ${stuck.join(', ')}`);
   expect(roads.every(r => r.top < 0.2 && r.lie < 0.3), 'a paved downhill is too steep, or the ground is not where its road is drawn');
-  expect(runs.length >= (world.VIADUCT ? 3 : 4) && runs.every(r => r.steep < 0.52 && !r.trees && r.road <= (world.VIADUCT ? 3 : 0) && r.up < 0.1), 'a ski run is too steep, climbs, or has trees or a road in it');
+  expect(runs.length >= (world.VIADUCT ? 3 : 4) && runs.every(r => r.steep < (world.VIADUCT ? 0.9 : 0.52) && !r.trees && r.road <= (world.VIADUCT ? 3 : 0) && r.up < 0.1), 'a ski run is too steep, climbs, or has trees or a road in it');   // (High Flange's have "some super steep bits", Finn, 2026-12-29)
 }
 // Skateboards on an island's own ground (boardground.js, skating.js): down its first paved hill by the middle of the road with the wheels on it all the
 // way, and an ollie on to each rail and ledge of its parks, which are the game's own rails.
