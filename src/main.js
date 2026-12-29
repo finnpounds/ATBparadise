@@ -77,7 +77,7 @@ import { remember as rememberSettings } from './second/prefs.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { found as keysFound, supper } from './keys.js';
-import { flight } from './chart.js';
+import { FIVE, flight } from './chart.js';
 import { RING as NIGHT_CALLS, LEAVES as NIGHT_LEAVES, boardsAt, begin as nightFrom, ahead as nightStops, oclock } from './night/line.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords, bestFirst } from './isles.js';
 import * as venues from './venues.js';
@@ -3160,7 +3160,7 @@ const quiet = freshQuiet();                            // the minimap's, while y
 const looked = what => { (state.knows ??= {})[what] = 1; };      // a screen looked at once is a screen you know (howto.js)
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open(), opened: () => looked('map') }, () => fog.canvas(),
   name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''),
-  { on: () => !SECOND && !inStory(state), go: flyTo, opened: () => looked('isles') });
+  { on: () => BARE ? FIVE.includes(MAP_ID) : !SECOND && !inStory(state), five: BARE, go: flyTo, opened: () => looked('isles') });
 // Every island, from anywhere (Finn, 2026-12-29, on Loch Ring: "I literally can't get off"): the full map, already out at all of them.
 const openChart = () => { if (SECOND || inStory(state)) return bigmap.open(here()); bigmap.open(here()); bigmap.chart(); mapCursor = null; };
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
@@ -7638,7 +7638,7 @@ renderer.setAnimationLoop(now => {
         if (pad.nav.circle) bigmap.close();
         if (!bigmap.isOpen()) return;
         if (!bigmap.wide()) return bigmap.draw(here(), mapMarks(true), state.waypoint, '', mapCursor);
-        mapCursor.label = bigmap.label(mapCursor) || 'Pick an island';
+        mapCursor.label = bigmap.label(mapCursor) || (BARE ? '' : 'Pick an island');
         return bigmap.draw(here(), [], null, '', mapCursor);
       }
       if (pad.nav.l1 || pad.nav.r1) {                 // L1 and R1 jump between the places you can travel to
@@ -7665,7 +7665,7 @@ renderer.setAnimationLoop(now => {
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
       const t = mapTarget(mapCursor);
-      mapCursor.label = bigmap.onSmall(mapCursor) ? 'Every island' : t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Follow: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
+      mapCursor.label = bigmap.onSmall(mapCursor) ? BARE ? 'The islands' : 'Every island' : t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Follow: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
     return bigmap.draw(here(), mapMarks(true), state.waypoint, BARE ? '★ where you’re headed · ◆ something else to do' : `Finds ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
