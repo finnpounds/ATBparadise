@@ -7700,7 +7700,7 @@ renderer.setAnimationLoop(now => {
   if (trailWork.own.tick(dt, bike.x, bike.z, Math.hypot(bike.vx, bike.vz) > 1.5 && !activities.standing())) sound.rustle?.();
   last = now;
   inTheSaddle = false;
-  if (!bag?.isOpen() && second?.frame(dt)) { levers(inTheSaddle); dominoStreet?.away(); return; }        // the story's own frame; in the parts where the game is yours it only watches
+  if (!bag?.isOpen() && second?.frame(dt)) { levers(inTheSaddle); dominoStreet?.away(); howto.frame(dt, false); return; }        // the story's own frame; in the parts where the game is yours it only watches
   if (moments?.frame(dt)) return levers(inTheSaddle);        // a scene you play has the whole frame
   if (now > toastUntil) toastEl.classList.remove('show');
   mounted.before();
