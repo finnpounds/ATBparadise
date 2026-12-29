@@ -239,3 +239,16 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
     (a fifth field, 'joshua', flora.js) stand in groves beside the lines.
   - 34 piles of round granite (homeDesert.js's `boulderPile`, drawn by piles.js), a mesh of some 3,000 triangles each, at least 11 m from any line and gone past 420 m.
     PILES in swoopLines.js holds what of each is solid; a pile whose size or seed changes needs its blocks worked out again with `pileSolids`.
+
+- **The second draft** (Finn, 2026-12-29: "I fear big ring is now lacking"; caves "inside the giant mountains", "light coming through all sorts of cool passageways", "things that carve in and out",
+  "even a gondola that goes in there", "cave lakes you can land in with seaplane", "little hideaway coves", "all of that though"; then on the map drawn: "looks really good. could be a little rounder
+  in parts. mountains look promising, and have the goosenecks cut through up through the desert more, with a few bridges over it"). Only the cave trial below is built so far; the island itself is as it was.
+- **The cave trial** (2026-12-29, `http://localhost:5184/cave.html`; not published, not in the game, not yet felt by Finn). Everywhere else the land is one height a spot, so it can't have a roof.
+  Here rock is a yes or no in space (`dens`), worked out once on a 6.5 ft grid. The mesh, the walls, the seeping daylight and the camera (`clearTo`) all read that grid, so they can't disagree. The bike's
+  physics are the game's own and unchanged: they still ask for "the height at x, z", and the answer goes by how high the bike is (`world.y`, set before each step), so one trail passes over and under itself.
+  - What is there: 2,270 ft of trail from the hilltop, down round the outside, in at a mouth, along a gallery with windows, out on a cliff ledge, in again, round a shelf in a chamber 315 ft long and 175 ft high
+    with a lake at sea level and a hole in its roof, and out to a cove under the ledge. A gondola goes from the lake up through the hole (stop by it, △). △ anywhere else puts you back on top.
+  - Daylight: the sun with real shadows, and light shared out from the openings over a 13 ft lattice, baked on the rock's corners. No beams are drawn (Finn: no light shafts).
+  - Cost: about 1.5 s to make, 130,000 triangles, two draw calls for all of the rock and what stands on it, one for the water. The shadow map draws them once more each frame. Frame time on a real graphics card is not measured.
+  - Checked by `node tools/cavecheck.mjs`: ridden at 11, 16 and 20 mph with no wall hit and the camera clear. Every size, colour and slope is a guess.
+  - For the island: a cave like this is a box of its own, made when you come near, and world.js needs asking with a height there. Nothing of that is written yet.

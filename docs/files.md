@@ -698,3 +698,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/gardens.js` | The gardens: where each is, what grows in it, what is said, and `layGardens`, which lays them last. No drawing. |
 | `src/gardensMesh.js` | The same drawn and put to work: the plants baked once a season, lamps, butterflies, the hoops' bells, the rain, the people. |
 | `tools/gardenwalk.mjs` | Walks and rides every garden, looks for gaps in walls, and asks that something is out in each bed. `MAP=tutorial node tools/gardenwalk.mjs`; check.mjs runs it. |
+| `src/cavern.js` | A mountain with a cave in it, as rules only: what is rock and what is air on one grid, the trail through it, walls, rails, how far the camera may go. A trial for The Big Ring (docs/four-winds.md, "The cave trial"). |
+| `src/caving.js` | Draws that and rides it: the rock's one mesh, the daylight that seeps in, the lake, the gondola. Opened by `cave.html`, on localhost only. |
+| `tools/cavecheck.mjs` | Rides the cave top to bottom at three speeds without a browser: headroom, floor, walls, room for the camera. |
