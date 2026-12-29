@@ -6,7 +6,7 @@
 // skiMesh.js draws the combed snow on `world`. Nothing is worked out till somebody puts skis on (`lay`).
 import { spotOn } from './pistes.js';
 
-const DS = 1.5, DV = 2, SMOOTH = 4, MOST = 3, EDGE = 2.2, ENDS = 10, CELL = 8;   // m: a sample down it, across it, how far lumps are smoothed over, the deepest fill, and how it runs out at the sides and ends (all guesses)
+const DS = 1.5, DV = 2, SMOOTH = 4, MOST = 3, FULL = 2.2, EASE = 3, EDGE = 2.2, ENDS = 10, CELL = 8;   // m: a sample down it, across it, how far lumps are smoothed over, the deepest fill (FULL: from where it holds back at a cliff; EASE: over how far that comes in), and how it runs out at the sides and ends (all guesses)
 const key = (x, z) => Math.floor(x / CELL) * 100003 + Math.floor(z / CELL), clamp = x => Math.max(0, Math.min(1, x)), ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 const NOT = new Set(['road', 'water', 'ice']);
 
@@ -24,7 +24,8 @@ export function createGroom(base, runs) {
       for (let i = 0; i < ns; i++) for (let j = 0; j < nv; j++) { let d = 0; for (let a = Math.max(0, i - R); a <= Math.min(ns - 1, i + R); a++) for (let b = Math.max(0, j - 1); b <= Math.min(nv - 1, j + 1); b++) d = Math.max(d, g[a * nv + b] - soft[a * nv + b]); low[i * nv + j] = d; }
       const lift = blur(low, ns, nv, SMOOTH * 0.75 / DS), dry = new Float32Array(ns * nv), R2 = Math.ceil(3 / DS);
       for (let i = 0; i < ns; i++) for (let j = 0; j < nv; j++) { let d = 1; for (let a = Math.max(0, i - R2); a <= Math.min(ns - 1, i + R2); a++) for (let b = Math.max(0, j - 1); b <= Math.min(nv - 1, j + 1); b++) d = Math.min(d, k[a * nv + b]); dry[i * nv + j] = d; }
-      const open = blur(dry, ns, nv, 2 / DS), top = soft.map((y, i) => y + lift[i]), run = { p, m, nv, ns, top, open };
+      // Where it would be deeper than FULL, at a cliff, what is too much is taken off again, eased in above and below: cut off short it ended in an edge sharper than the rock.
+      const open = blur(dry, ns, nv, 2 / DS), full = soft.map((y, i) => y + lift[i]), much = blur(full.map((y, i) => Math.max(0, y - g[i] - FULL)), ns, nv, EASE / DS), top = full.map((y, i) => y - much[i]), run = { p, m, nv, ns, top, open };
       for (let i = 1; i < p.pts.length; i++) {
         const [ax, az] = p.pts[i - 1], [bx, bz] = p.pts[i], e = p.half + 1, seg = { run, i, ax, az, dx: bx - ax, dz: bz - az, s: p.s[i - 1], l: p.s[i] - p.s[i - 1] || 1 };
         for (let x = Math.floor((Math.min(ax, bx) - e) / CELL); x <= Math.floor((Math.max(ax, bx) + e) / CELL); x++) for (let z = Math.floor((Math.min(az, bz) - e) / CELL); z <= Math.floor((Math.max(az, bz) + e) / CELL); z++) { const c = x * 100003 + z, a = cells.get(c); a ? a.push(seg) : cells.set(c, [seg]); }
