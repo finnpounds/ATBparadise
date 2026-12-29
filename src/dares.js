@@ -49,7 +49,7 @@ export const DARES = {
     ['The Headlands Mill', 'W', 'Mill to balloon', 'dash', { to: 'The Marmalade', par: 95 }, 'The Marmalade was still on its ropes.'],
     ['The Marmalade', 'W', 'Balloon to wheel', 'dash', { to: 'The Big Wheel', par: 45 }, 'One wheel to another.'],
     ['The Big Wheel', 'W', 'Wheel to the stars', 'dash', { to: 'Fog Ridge Observatory', par: 140 }, 'All the way up, and before dark.'],
-    ['Fog Ridge Observatory', 'W', 'Stars to the sea', 'dash', { to: 'The Oyster Shack', par: 40 }, 'Oysters are best eaten out of breath.'],
+    ['Fog Ridge Observatory', 'W', 'Stars to the sea', 'dash', { to: 'The Oyster Shack', par: 45 }, 'Oysters are best eaten out of breath.'],
     ['The Harbour Phone', 'W', "It's for you", 'dash', { to: 'The Sun Gate', par: 170 }, '"Be at the ring before the light goes." You were.'],
     // South: the Slickrock.
     ['Delicate Arch', 'S', 'Hold your breath', 'pace', { kmh: 24 * MPH }, 'It is still standing.'],

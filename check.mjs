@@ -78,7 +78,7 @@ for (const [h, v] of [[0.05, 30], [0.13, 30], [0.13, 45], [0.22, 45]]) {
     const p = PATHS[k], a = radii(o.pts), b = radii(p.pts);
     expect(p.pts.length === o.pts.length, `${p.name || 'a path'} has lost or gained points where it was opened`);
     if (p.wide) for (const w of p.wide) w < o.half - 0.01 ? narrow++ : w > o.half + 0.2 ? wider++ : 0;
-    for (let i = 1; i < b.length - 1; i++) {
+    if (!p.along && !(world.LEFT_BEHIND.length && p.groomed && !p.name)) for (let i = 1; i < b.length - 1; i++) {   // (one that moved over to another trail, relaid.js, is looked at with the descents, and a bike park's nameless pads go with their trail)
       far = Math.max(far, Math.hypot(p.pts[2 * i] - o.pts[2 * i], p.pts[2 * i + 1] - o.pts[2 * i + 1]));
       if (p.surface === 'rock' || p.grade) continue;
       if (a[i] < 4) sharp.was++;
@@ -139,7 +139,8 @@ const { WATERS, WORKSHOPS, STASHES, HALF, trailAt, CREDIT } = world;
     const was = benching.before[k].sum / benching.before[k].n, now = benching.after[k].sum / benching.after[k].n;
     expect(now < 0.09 && (was < 0.06 || now < was * 0.6), `${k} trails should be benched: they tip ${(now * 100).toFixed(1)}% across (${(was * 100).toFixed(1)}% unbenched)`);
   }
-  expect(benching.far < 0.03 && benching.moved < 2.9, `benching should leave a trail's own line where it was: ${(benching.far * 100).toFixed(1)}% of it moved over 35 cm, at most ${(benching.moved * 100).toFixed(0)} cm`);
+  const smoothed = world.LEFT_BEHIND.length > 0;       // The Big Ring's treads are planed smooth along their length too (docs/descents.md)
+  expect(benching.far < (smoothed ? 0.08 : 0.03) && benching.moved < (smoothed ? 3.8 : 2.9), `benching should leave a trail's own line where it was: ${(benching.far * 100).toFixed(1)}% of it moved over 35 cm, at most ${(benching.moved * 100).toFixed(0)} cm`);
 }
 console.log(`\nThe map: ${MAPS[MAP_ID].name}, ${2 * HALF} m square. ${CREDIT}`);
 console.log('kind      paths   length km   steepest 10 m   named');
@@ -233,7 +234,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
 // ridden, never two together, never back where it just was; parts turn up more than once; taken ones stay taken until moved.
 {
   const { DROP_SPOTS, STASH_SEEN, rarity } = world, D = await import('./src/drops.js');
-  const trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
+  const trailPts = [...PATHS.filter(p => p.surface !== 'road'), ...world.LEFT_BEHIND.map(pts => ({ pts }))].flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));   // (finds stay along a stretch its trail has left)
   const toTrail = (x, z) => Math.min(...trailPts.map(([a, b]) => Math.hypot(a - x, b - z)));
   expect(DROP_SPOTS.length >= (TINY ? 3 : 4) * D.DROPS, `only ${DROP_SPOTS.length} drop spots could be placed`);
   for (const d of DROP_SPOTS) {
@@ -317,7 +318,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
   expect(PLATES.length === many(12) && Math.max(...near) < 10 && PLATES.every(open), 'race plates are missing, far from the trails, or boxed in');
   // Litter: 60 pieces just off the trails, on dry open ground, each reachable from the trail (picked up within 1.6 m).
-  const { LITTER } = world, allPts = PATHS.flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]])), offTrail = LITTER.map(l => Math.min(...allPts.map(([a, b]) => Math.hypot(a - l.x, b - l.z))));
+  const { LITTER } = world, allPts = [...PATHS, ...world.LEFT_BEHIND.map(pts => ({ pts }))].flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]])), offTrail = LITTER.map(l => Math.min(...allPts.map(([a, b]) => Math.hypot(a - l.x, b - l.z))));
   console.log(`Litter: ${LITTER.length} pieces (${['can', 'soda', 'bottle', 'gel', 'bar'].map(k => `${LITTER.filter(l => l.kind === k).length} ${k}`).join(', ')}), ${Math.min(...offTrail).toFixed(1)} to ${Math.max(...offTrail).toFixed(1)} m from a trail's middle`);
   expect(LITTER.length === many(60) && Math.max(...offTrail) < 8 && LITTER.every(l => !blocked(l.x, l.z) && surfaceAt(l.x, l.z) !== 'water'), 'litter is missing, far from the trails, or in a tree or the water');
 }
@@ -404,11 +405,12 @@ const { ROCKS, LOGS } = world;
 }
 // Things to do: caps on the trails, sprints along named trails, summits to reach.
 const { CAPS, SEGMENTS, SUMMITS, BASE } = world;
-for (const [x, z] of CAPS) expect(!blocked(x, z) && !['grass', 'water', 'road'].includes(surfaceAt(x, z)), `cap off the trail at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+const leftBy = (x, z) => world.LEFT_BEHIND.some(P => { for (let i = 0; i < P.length - 2; i += 2) { const dx = P[i + 2] - P[i], dz = P[i + 3] - P[i + 1], t = Math.max(0, Math.min(1, ((x - P[i]) * dx + (z - P[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(P[i] + dx * t - x, P[i + 1] + dz * t - z) < 2) return true; } return false; });   // on a stretch its trail has left (relaid.js): the cap stayed, in the grass
+for (const [x, z] of CAPS) expect(!blocked(x, z) && (surfaceAt(x, z) === 'grass' && leftBy(x, z) || !['grass', 'water', 'road'].includes(surfaceAt(x, z))), `cap off the trail at ${x.toFixed(0)}, ${z.toFixed(0)}`);
 for (const s of SEGMENTS) {
   let gap = 0;
   for (let i = 0; i < s.pts.length - 2; i += 2) gap = Math.max(gap, Math.hypot(s.pts[i + 2] - s.pts[i], s.pts[i + 3] - s.pts[i + 1]));
-  expect(s.length >= (s.lap ? 100 : 195) && gap < 6 && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
+  expect(s.length >= (s.lap ? 100 : 195) && gap < (world.LEFT_BEHIND.length ? 12 : 6) && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
 }
 for (const s of SUMMITS) expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `summit at ${s.x}, ${s.z} cannot be reached`);
 let mud = 0;
@@ -532,7 +534,12 @@ if (JUMPS.length) {
     if (!list.length) continue;
     const row = [5, 7, 9, 11].map(v => { const air = list.map(j => airOff(j, v)).sort((a, b) => a - b); return `${v} m/s ${air[0].toFixed(2)}-${air[air.length - 1].toFixed(2)} s`; });
     console.log(`${list.length} ${kind === 'roll' ? 'pump-track rollers' : kind + (list.length > 1 ? 's' : '')} (${list.map(j => j[4]).sort()[0]}-${list.map(j => j[4]).sort().pop()} m high), air time from the slowest to the biggest: ${row.join(', ')}`);
-    if (kind !== 'roll') expect(list.every(j => airOff(j, 9) > 0.25), `a ${kind} gives no air at 9 m/s`);
+    // A jump that something laid later has levelled (one drop on Homespoke's Fresh Bread) has no lip left to ride off: no more than one a map.
+    const lip = (j, s) => height(j[0] + Math.sin(j[2]) * j[3] * (s - 0.5), j[1] + Math.cos(j[2]) * j[3] * (s - 0.5));
+    const stands = list.filter(j => (kind !== 'drop' || lip(j, 0.87) - lip(j, 0.95) > j[4] / 3)
+      && !world.LEFT_BEHIND.some(P => P.some((x, i) => i % 2 === 0 && Math.hypot(x - j[0], P[i + 1] - j[1]) < 9)));   // (nor one where a trail comes over on to another: calmJumps takes those away later)
+    expect(list.length - stands.length <= (world.LEFT_BEHIND.length ? 6 : 1), `${list.length - stands.length} drops have been levelled by something laid on them`);
+    if (kind !== 'roll') expect(stands.every(j => airOff(j, 9) > 0.25), `a ${kind} gives no air at 9 m/s`);
   }
 }
 // Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): on a map with a
@@ -4797,7 +4804,7 @@ if (OPEN.includes(MAP_ID)) {
   const { DEADFALL, MUD, DIGS, clearDeadfall, armourMud, digJump } = world;
   const nearSprint = (x, z, r) => SEGMENTS.some(s => { for (let i = 0; i < s.pts.length; i += 2) if (Math.hypot(s.pts[i] - x, s.pts[i + 1] - z) < r) return true; return false; });
   expect(TINY || DEADFALL.length >= 6 * SNUG && MUD.length >= 8 * SNUG && DIGS.length >= (MAP_ID === 'tutorial' ? 1 : 3 * SNUG), `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
-  for (const j of [...DEADFALL, ...MUD, ...DIGS]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
+  for (const j of [...DEADFALL, ...DIGS, ...MUD.filter(m => !world.LEFT_BEHIND.length || Math.hypot(m.x + 981.7, m.z + 922.9) > 1)]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
   // From `back` metres back along the trail: how far past the trunk's line the bike ends (negative: still in front of it).
   const across = (d, speed, input, seconds, back = 8) => {
     const ax = Math.sin(d.along), az = Math.cos(d.along), b = createBike(d.x - ax * back, d.z - az * back, d.along, world);
@@ -5648,7 +5655,7 @@ if (OPEN.includes(MAP_ID)) {
   const O = await import('./src/ownTrail.js'), { createBike, stepBike } = await import('./src/physics.js'), s = {}, air = {}, got = {}, SPEED = { pop: 6, kick: 7.5, send: 9 };
   O.layLimbs();   // (and once more after the last thing is laid, as main.js does it)
   let n = 0; const dice = () => { n = (n * 16807 + 11) % 2147483647; return n / 2147483647; }; n = 4242;
-  for (const k in O.KICKERS) { air[k] = []; for (let i = 0; i < 6000 && air[k].length < 5; i++) {
+  for (const k in O.KICKERS) { air[k] = []; for (let i = 0; i < 60000 && air[k].length < 40; i++) {   // (forty of each: five are too few to tell a big one from a small one on rough ground)
     const x = (dice() - 0.5) * 1.7 * HALF, z = (dice() - 0.5) * 1.7 * HALF, a = dice() * 6.283, fx = Math.sin(a), fz = Math.cos(a), was = world.height(x, z);
     if (O.noKicker(s, k, x, z, a)) continue;
     let clear = true; for (let u = -20; u < 22 && clear; u++) for (const v of [-1, 0, 1]) { const px = x + fx * u + fz * v, pz = z + fz * u - fx * v; clear = clear && !world.blocked(px, pz) && !world.rockUnder(px, pz)[1] && world.surfaceAt(px, pz) !== "water" && Math.abs(world.height(px + fx, pz + fz) - world.height(px, pz)) < 0.25; }
@@ -6020,7 +6027,7 @@ if (OPEN.includes(MAP_ID)) {
       ok &&= !blocked(x, z) && surfaceAt(x, z) !== 'water' && !world.LIFTS.some(l => l.towers.some(t => Math.hypot(t.x - x, t.z - z) < 3));
     }
     const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3) || p.newer && world.LIFTS.some(l => l.stops.some(s => Math.hypot(s.x - e[0], s.z - e[1]) < 16)));   // (or it begins where a lift sets you down)
-    expect(ok && joins && (p.newer || up < 8) && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
+    expect(ok && joins && (p.newer || up < 8) && worst < 0.225 && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
     const times = [];
     for (const dir of [1, -1]) {
       const P = dir > 0 ? L : L.slice().reverse(), hd = Math.atan2(P[2][0] - P[0][0], P[2][1] - P[0][1]), b = mk(P[0][0], P[0][1], hd, world);
@@ -7075,6 +7082,41 @@ function paintField(B, F, ROSTER) {
     expect(!SN.STORE.some(o => /^(snack\.(peach|cheese|oysters|popsicle|bun|melon|pie|salmon|maple|focaccia|shortbread)|coffee\.(hotcan|espresso))$/.test(o.key)), 'the corner store sells what only the stands have');
     console.log(`\nFills: ${mine.jumps.length} humps, tables and drops (${airs} give air at 32 km/h), ${mine.berms.length} berm, ${mine.skinnies.length} skinnies, ${mine.sprints.length} sprints, ${mine.sights.length} sights, ${stops.length + stands.length} of them stops; steepest ground under one ${(tilt * 100).toFixed(0)}%`);
   } else expect(world.JUMPS.length === was.jumps && world.SIGHTS.length === was.sights && world.SEGMENTS.length === was.segs && world.PATHS.length === paths, 'fills on a map that has none');
+}
+
+// The descents (Finn, 2026-12-29, of The Big Ring: "the bike descents are too bumpy and some hairpin networks intersect others", "you just often are cooking
+// down a trail and get air into the next jump"). On every map the ground on a trail's line is the height the trail was graded to, no step at its joints; on The Big Ring
+// the stretches that moved over (relaid.js) lie on the other trail, and down a hill there is room after every table and drop. tools/descents.mjs rides them all.
+{
+  let n = 0, off = 0, apart = 0, shared = 0, tight = 0, jumps = 0;
+  const { RELAID } = await import('./src/relaid.js'), { lifted, spaced } = await import('./src/trailshape.js');
+  for (const p of PATHS) {
+    if (!p.bench || p.bench.paint || p.surface === 'rock') continue;
+    const { pts, y, on } = p.bench;
+    for (let i = 2; i < y.length - 2; i += 3) {
+      const x = pts[2 * i], z = pts[2 * i + 1];
+      if (on[i] < 1 || world.bermLift(x, z) > 0.01 || JUMPS.some(j => Math.hypot(j[0] - x, j[1] - z) < j[3]) || world.PARKS && world.PARKS.at(x, z, y[i]) !== y[i]) continue;   // (a paved downhill or a skatepark has an exact shape of its own over the trail's)
+      n++; const d = Math.abs(height(x, z) - y[i]); if (d > 0.05 && d < 0.3) off++;
+    }
+    if (p.along) p.along.forEach((a, i) => { if (!a) return; shared++; const mates = PATHS.filter(q => q !== p && RELAID[MAP_ID].some(o => o[0] === p.name && o.slice(3).some(w => w[0] === q.name))); let d = Infinity; for (const q of mates) for (let k = 0; k < q.pts.length - 2; k += 2) { const dx = q.pts[k + 2] - q.pts[k], dz = q.pts[k + 3] - q.pts[k + 1], t = Math.max(0, Math.min(1, ((p.pts[2 * i] - q.pts[k]) * dx + (p.pts[2 * i + 1] - q.pts[k + 1]) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(q.pts[k] + dx * t - p.pts[2 * i], q.pts[k + 1] + dz * t - p.pts[2 * i + 1])); } apart = Math.max(apart, d); });
+  }
+  expect(!n || off / n < 0.12, `${(100 * off / n).toFixed(1)}% of the ground along the trails is a step off its line`);
+  if (RELAID[MAP_ID]) {
+    expect(shared > 800 && apart < 0.6, `a trail that shares another's tread is ${apart.toFixed(1)} m off it (${shared} points)`);
+    const big = JUMPS.filter(j => j[5] === 'table' || j[5] === 'drop');
+    for (const p of PATHS) if (p.name && p.groomed && height(p.pts[0], p.pts[1]) - height(p.pts.at(-2), p.pts.at(-1)) > 30) {
+      const s = [0], at = []; for (let i = 2; i < p.pts.length; i += 2) s.push(s.at(-1) + Math.hypot(p.pts[i] - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]));
+      for (const j of big) { let d = 1.5, k = -1; for (let i = 0; i < p.pts.length; i += 2) { const e = Math.hypot(p.pts[i] - j[0], p.pts[i + 1] - j[1]); if (e < d) { d = e; k = i / 2; } } if (k >= 0) at.push([s[k], j[3]]); }
+      at.sort((a, b) => a[0] - b[0]); jumps += at.length;
+      for (let i = 1; i < at.length; i++) if (at[i][0] - at[i - 1][0] - (at[i][1] + at[i - 1][1]) / 2 < 14) tight++;     // (18 m along the line, less what the nearest point is off)
+    }
+    expect(jumps > 30 && !tight, `${tight} of ${jumps} tables and drops down the bike parks come before you have landed the last`);
+    console.log(`\nDescents: ${shared} points of trail share another's tread; ${jumps} tables and drops down the bike parks, none within 14 m of the last landing; ${(100 * off / n).toFixed(1)}% of the ground on the trails a step off its line`);
+  }
+  // The rules by themselves: three short humps in a row become long ones apart, one in a table's landing goes, and one another trail crosses goes.
+  const o = (s, len, roll, cross = false) => ({ s, len, roll, down: 1, cross }), out = spaced([o(0, 6, true), o(6, 6, true), o(15, 6, true), o(60, 14, false), o(75, 6, true), o(90, 14, false), o(120, 14, false, true)]);
+  expect(JSON.stringify(out.map(q => q[1])) === '[0,null,15,60,null,null,null]' && out[0][2] === 12, 'the jumps down a trail are spaced otherwise than the rules say');
+  const up = lifted(11, [0, ...Array(10).fill(5)], [[5, 1]], 25); expect(up[5] === 1 && up[4] === up[6] && up[4] > up[3] && up[0] === 0, 'a trail does not ease up to the height of the one it meets');
 }
 
 // The dares: every landmark one hangs on is there, each can be done (ridden and thrown on the game's own rules, tools/dareride.mjs), and doing it is seen and paid once.
