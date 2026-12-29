@@ -2244,8 +2244,11 @@ for (const br of world.BRIDGES) {
     }
     const TOWER = 24, towers = [L * 0.22, L * 0.78];
     for (const u of towers) {
-      const fx = br.a[0] + Math.sin(br.heading) * u, fz = br.a[1] + Math.cos(br.heading) * u, down = br.ya + (br.yb - br.ya) * u / L - world.height(fx, fz, false) + 1;   // to the sea bed
-      for (const sd of [-1, 1]) part(1.1, TOWER + down, 1.4, RED, sd * (W / 2 + 0.9), (TOWER - down) / 2, u);
+      for (const sd of [-1, 1]) {   // each leg to the sea bed or the rock under it: the lowest there is a few metres about, as a cliff falls away and a long deck leans
+        const v = sd * (W / 2 + 0.9), sx = Math.sin(br.heading), cz = Math.cos(br.heading), under = Math.min(...[-6, -3, 0, 3, 6].map(d => world.height(br.a[0] + sx * (u + d) + cz * v, br.a[1] + cz * (u + d) - sx * v, false)));
+        const down = br.ya + (br.yb - br.ya) * u / L - under + 1;
+        part(1.1, TOWER + down, 1.4, RED, v, (TOWER - down) / 2, u);
+      }
       for (const y of [TOWER - 1, TOWER * 0.55]) part(W + 3, 1.2, 1.2, RED, 0, y, u);
     }
     // Main cables: towers to the deck's middle and out to the ends, with hangers every 6 m.

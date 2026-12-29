@@ -2,6 +2,7 @@
 // hop or something"). A map's own lines, `places.boards`: { n, w (half as wide), bog, p: [x, z, how high, ...] }, written by its tools/build_*.mjs. In a bog two logs split flat lie end to end
 // a hand over ground that is firm to ride, so whoever comes off hops back on anywhere. Over open water they are planks half a metre over it, and there is a ramp back up out of the water by each
 // end and every EVERY metres between. No dice, nothing placed moves; what there is to stand on is a run of floors (floors.js), drawn by boardwalkMesh.js.
+import { MAP_ID } from './maps.js';
 import * as world from './world.js';
 
 const EVERY = 55, IN = 7, WIDE = 1.3, STEEP = 0.24, UP = 0.2, JOIN = 14, LONG = 12;       // m between ramps, how far in from a shore the first is, how wide one is, how steep, how long at most, and how far a bog's boards stand over it (guesses, not yet felt)
@@ -43,11 +44,11 @@ export function layBoards() {
   return BOARDS;
 }
 // Once nothing more is laid: the trail that was painted on the ground under a bridge is taken up where the deck is well over it (world.js untread), and no tree is left on rock too steep for one
-// to root in (Finn, 2026-12-29: "it seems like stuff was built on top of it, and the world was bent, and then certain old things stayed"). On the two islands whose land was redrawn that day.
-const OVER = 1.1, SHEER = 1.3;   // m of air under a deck; metres up a metre along (52 degrees), a guess by eye
+// to root in (Finn, 2026-12-29: "it seems like stuff was built on top of it, and the world was bent, and then certain old things stayed"). On the three islands whose land was redrawn that day.
+const OVER = 1.1, SHEER = 1.3;   // m of air under a deck (on The Big Ring the cliff that stands beside one is no road either); metres up a metre along (52 degrees), a guess by eye
 export function tidyLand() {
-  if (!BOARDS.lines.length) return;
-  const bare = (x, z) => world.height(x, z, false), under = [], at = (x, z, r, y) => under.push([x, z, r, y, (a, b) => bare(a, b) < y - OVER]), own = new Set(), names = new Set(BOARDS.lines.map(L => L.n));
+  if (!BOARDS.lines.length && MAP_ID !== 'fourwinds') return;
+  const bare = (x, z) => world.height(x, z, false), under = [], at = (x, z, r, y) => under.push([x, z, r, y, (a, b) => bare(a, b) < y - OVER || MAP_ID === 'fourwinds' && bare(a, b) > y + 2 * OVER]), own = new Set(), names = new Set(BOARDS.lines.map(L => L.n));
   for (const p of world.PATHS) if (names.has(p.name)) own.add(p);
   for (const L of BOARDS.lines) for (let i = 1; i < L.P.length; i++) {
     const [a, b] = [L.P[i - 1], L.P[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1;
