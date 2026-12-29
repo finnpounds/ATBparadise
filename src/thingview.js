@@ -38,21 +38,21 @@ export function createThingView({ state, into, back, shut, save = () => {}, boug
   document.head.appendChild(document.createElement('style')).textContent = `
     #things { position: absolute; inset: 0; cursor: default; background: rgba(16, 21, 19, .5); }
     #things[hidden] { display: none; }
-    #things .tabs { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    #things .tabs { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
     #things .tabs button { font: inherit; font-size: 15px; font-weight: 700; color: #e8e6dc; background: rgba(19, 22, 21, .82); border: 2px solid transparent; border-radius: 10px; padding: 6px 14px; cursor: pointer; }
     #things .tabs button.on { border-color: var(--gold); color: #fff; }
     #things .tabs small { color: #b3b6ae; font-weight: 600; margin-left: 6px; }
-    #things .caps { position: absolute; top: calc(66px + env(safe-area-inset-top)); right: calc(18px + env(safe-area-inset-right)); font-weight: 800; font-size: 17px; color: var(--gold, #f2c531); background: rgba(19, 22, 21, .82); border-radius: 10px; padding: 5px 12px; z-index: 1; }
+    #things .caps { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: calc(18px + env(safe-area-inset-right)); font-weight: 800; font-size: 17px; color: var(--gold, #f2c531); background: rgba(19, 22, 21, .82); border-radius: 10px; padding: 5px 12px; z-index: 1; }
     #things .caps[hidden] { display: none; }
-    #things .plot { position: absolute; top: 62px; left: 0; right: 0; bottom: calc(var(--foot) + 142px); }
+    #things .plot { position: absolute; top: 114px; left: 0; right: 0; bottom: calc(var(--foot) + 142px); }
     #things svg { width: 100%; height: 100%; display: block; }
     #things .nm { paint-order: stroke; stroke: rgba(10, 14, 12, .8); stroke-width: 5px; stroke-linejoin: round; }
     #things .card { width: min(680px, calc(100vw - 32px)); display: block; }
     #things .gives { color: #fff; font-weight: 650; margin-top: 6px; }
     #things .bar { height: 8px; border-radius: 4px; background: #3a403d; margin-top: 10px; overflow: hidden; }
     #things .bar i { display: block; height: 100%; }
-    #tree.things > :not(#things) { visibility: hidden; }
-    @media (max-height: 480px) and (orientation: landscape) { #things .plot { top: 44px; bottom: calc(var(--foot) + 84px); } #things .tabs { top: 5px; } #things .tabs button { padding: 3px 10px; font-size: 13px; } }`;
+    #tree.things > :not(#things, .ways) { visibility: hidden; }
+    @media (max-height: 480px) and (orientation: landscape) { #things .plot { top: 72px; bottom: calc(var(--foot) + 104px); } #things .tabs { top: 40px; } #things .caps { top: 5px; font-size: 14px; } #things .tabs button { padding: 3px 10px; font-size: 13px; } }`;
   const el = into.appendChild(document.createElement('div'));
   el.id = 'things'; el.hidden = true;
   el.innerHTML = '<div class="tabs"></div><div class="plot"></div><div class="card"></div><nav class="legend"></nav><div class="caps"></div>';

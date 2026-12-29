@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { BOUGHS, PAY, howTo, TEACHER, looks, count, tree, eaten, learning } from './skills.js';
 import { along, appleAt, side, WIDE } from './skilltree.js';
-import { legend, label } from './pad.js';
+import { legend, label, caps } from './pad.js';
 import { MAP_ID, MAPS } from './maps.js';
 import * as US from './units.js';
 import { thingName } from './treethings.js';
@@ -40,15 +40,23 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     #tree .facts { display: flex; flex-wrap: wrap; gap: 3px 20px; margin-top: 9px; color: #b3b6ae; font-size: 14.5px; }
     #tree .facts b { color: #fff; font-weight: 650; }
     #tree .legend { position: absolute; }
+    #tree .ways { position: absolute; z-index: 2; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(19, 22, 21, .9); box-shadow: 0 3px 14px rgba(0, 0, 0, .3); white-space: nowrap; cursor: default; }
+    #tree .ways[hidden] { display: none; }
+    #tree .ways button { font: inherit; font-size: 16px; font-weight: 700; color: #cfcdc3; background: none; border: 0; border-radius: 10px; padding: 7px 16px; cursor: pointer; }
+    #tree .ways button.on { background: #f3efe4; color: #1b201d; }
+    #tree .ways i { font-style: normal; margin-left: 9px; letter-spacing: 1px; }
+    @media (max-width: 640px) { #tree .ways i { display: none; } }
+    #tree .ways .key { padding: 0 2px 0 8px; display: flex; }
     body:has(#tree:not([hidden])) :is(#touch, #goal, #prompt, #found, #subtitle, #dare, #trailsign, #toast, .hud, #legs, #power, #shift, #minimap, #credit) { visibility: hidden; }
     @media (max-width: 900px) { #tree .card { gap: 18px; padding: 12px 16px; } #tree h2 { font-size: 21px; } #tree blockquote, #tree p { font-size: 14px; } #tree .b b { font-size: 13px; } #tree .b span { font-size: 11px; } }
-    @media (max-width: 640px) { #tree .card { flex-direction: column; gap: 10px; } #tree .b { display: none; } #tree .b.on { display: block; left: 50% !important; top: 26px !important; transform: translate(-50%, 0); text-align: center; } }
+    @media (max-width: 640px) { #tree .card { flex-direction: column; gap: 10px; } #tree .b { display: none; } #tree .b.on { display: block; left: 50% !important; top: 66px !important; transform: translate(-50%, 0); text-align: center; } }
     @media (max-height: 480px) and (orientation: landscape) { #tree { --foot: 38px; } #tree .card { bottom: calc(var(--foot) + 5px); padding: 7px 14px 8px; gap: 16px; } #tree h2 { font-size: 17px; margin: 1px 0; } #tree .over { font-size: 11px; }
-      #tree p, #tree p.how, #tree blockquote { font-size: 12.5px; line-height: 1.3; margin-top: 2px; } #tree p.state { display: none; } #tree .facts { font-size: 12px; margin-top: 4px; } #tree cite { display: none; } }`;
+      #tree p, #tree p.how, #tree blockquote { font-size: 12.5px; line-height: 1.3; margin-top: 2px; } #tree p.state { display: none; } #tree .facts { font-size: 12px; margin-top: 4px; } #tree cite { display: none; } #tree .ways { top: 5px; padding: 2px; } #tree .ways button { font-size: 13px; padding: 4px 11px; } }`;
   const el = document.body.appendChild(document.createElement('div'));
   el.id = 'tree'; el.hidden = true;
   el.innerHTML = `${BOUGHS.map((b, k) => `<div class="b ${side(k) < 0 ? 'l' : 'r'}" data-k="${k}"></div>`).join('')}<i class="now" style="font-style:normal">★</i><div class="ring"></div><div class="tag"></div><div class="card"><div></div><div></div></div><nav class="legend"></nav>`;
-  const pages = go.trees ? createThingView({ state, into: el, back: () => { pages.close(); size = ''; apple(true); words(); }, shut: () => api.close(), save: go.save, bought: go.bought }) : null;   // a small tree for each thing you use
+  const waysEl = el.appendChild(document.createElement('div')); waysEl.className = 'ways';
+  const pages = go.trees ? createThingView({ state, into: el, back: () => toApple(), shut: () => api.close(), save: go.save, bought: go.bought }) : null;   // a small tree for each thing you use
   const names = [...el.querySelectorAll('.b')], [nowEl, ring, tag, card, foot] = [...el.children].slice(8, 13), [left, right] = card.children;
 
   const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 6000), veil = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ color: VEIL, transparent: true, opacity: 0, depthWrite: false, fog: false }));
@@ -84,7 +92,15 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   }
   const px = p => { v.set(...p).applyMatrix4(on().matrixWorld).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
 
+  const toApple = () => { pages.close(); size = ''; apple(true); words(); };
+  // The two pages by name, along the top of both of them, with the button that crosses over (Finn, 2026-12-29: "when you select the skill tree, you see the apple tree, but then where's the other skill tree?").
+  function ways() {
+    const all = pages ? openTrees(state) : [], n = all.length, name = `Your things’ trees<i>${all.slice(0, 3).map(t => t.icon).join(' ')}</i>`, there = !!pages?.isOpen(); waysEl.hidden = !n; if (!n) return;
+    const key = touch() ? '' : `<span class="key">${caps(pad ? '△' : 'T')}</span>`, one = (act, what, on) => `<button type="button" tabindex="-1" data-do="${act}" class="${on ? 'on' : ''}">${what}</button>`;
+    waysEl.innerHTML = there ? key + one('apple', 'The apple tree', false) + one('things', name, true) : one('apple', 'The apple tree', true) + one('things', name, false) + key;
+  }
   function words() {
+    ways();
     const q = skill(), b = BOUGHS[K], T = tree(state), at = looks(state, q), n = T.n[q.id] ?? 0, lesson = learning(state), mineNow = lesson?.id === q.id, why = go.why(q), where = !why && go.where(q);
     const says = at === 2 ? 'You’ve got this down.' : at === 1 ? `You’ve done it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}. Get it down and it ${go.things ? 'gets its colors' : 'turns red'}.` : 'Not done yet.';
     left.innerHTML = `<div class="over">${esc(b.name)}${go.things ? '' : at === 2 ? ' · red' : at === 1 ? ' · green' : ''}</div><h2>${esc(q.name)}</h2><p class="state">${esc(says)}</p><p class="how">${esc(label(howTo(q, pad, touch(), state)))}</p>`;
@@ -97,7 +113,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     tag.textContent = go.things && at ? `${q.name}: ${thingName(q.id)}` : q.name;
     const G = (p, k) => touch() ? '' : pad ? p : k, near = beside;
     foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round the tree' }, at === 2 && near && !go.things && { k: G('□', 'E'), what: eaten(state, q.id) ? 'Picked. Back tomorrow' : 'Pick it and eat it', act: 'eat', off: eaten(state, q.id) }, '|',
-      pages && openTrees(state).length > 0 && { k: G('△', 'T'), what: 'Your things’ own trees', act: 'things' }, { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
+      pages && openTrees(state).length > 0 && { k: G('△', 'T'), what: 'Your things’ trees', act: 'things' }, { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
     moved = true;
   }
   function marks() {
@@ -119,7 +135,8 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   function act(what) {
     const q = skill();
     if (what === 'close') return api.close();
-    if (what === 'things') return api.things();
+    if (what === 'things') return pages?.isOpen() ? undefined : api.things();
+    if (what === 'apple') { if (pages?.isOpen()) toApple(); return; }
     if (what === 'eat') { if (beside && !go.things && looks(state, q) === 2 && !eaten(state, q.id)) { go.eat(q); bitten = 1; words(); } return; }
     if (what !== 'go') return;
     if (learning(state)?.id === q.id) { go.drop(q); return words(); }
@@ -129,7 +146,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-do]');
     if (b) return act(b.dataset.do);
-    if (e.target.closest('.card, .legend')) return;
+    if (e.target.closest('.card, .legend, .ways') || pages?.isOpen()) return;
     const n = e.target.closest('.b');
     if (n) { K = +n.dataset.k; return words(); }
     let best = null, d = 60;
@@ -143,7 +160,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
       if (!pages || !openTrees(state).length) return;
       if (el.hidden) api.open(false);
       if (!stage) { const g = yard(); veil.removeFromParent(); setStage(); stage.add(veil); if (g) { mine.position.copy(g.position); mine.quaternion.copy(g.quaternion); } t = 1; aim(); }
-      apple(false); pages.open(id, skill);
+      apple(false); pages.open(id, skill); ways();
     },
     isOpen: () => !el.hidden, atHome: () => !stage,
     justClosed: () => performance.now() - closed < 700,
