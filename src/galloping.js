@@ -71,7 +71,7 @@ export function createGalloping({ scene, world, id, state, mounted, sound, earn,
       if (M) for (const m of M.marks.filter(m => m.state === 'up').slice(0, AHEAD)) if (!there.balls.some(b => b.userData.mark === m)) { const b = there.balls.find(b => !b.userData.mark); if (b) b.userData.mark = m; }
       for (const [i, b] of there.balls.entries()) {
         const m = b.userData.mark; if (!m) { b.visible = false; continue; } if (m.state === 'left') continue; const n = M ? M.marks.indexOf(m) : 0, gold = !n || M && n === M.marks.length - 1;
-        b.visible = true; b.position.set(m.x + 0.25 * Math.sin(clock * 0.9 + n * 2), m.y + 0.22 * Math.sin(clock * 1.3 + n), m.z + 0.25 * Math.cos(clock * 0.7 + n)); b.rotation.set(0.08 * Math.sin(clock * 1.1 + n), 0, 0.08 * Math.cos(clock + n)); b.userData.mat.color.setHex(gold ? GOLD : HUES[n % HUES.length]); b.userData.tail.scale.y = Math.max(0.5, m.up - 1.6);
+        b.visible = true; b.position.set(m.x + 0.25 * Math.sin(clock * 0.9 + n * 2), m.y + 0.22 * Math.sin(clock * 1.3 + n), m.z + 0.25 * Math.cos(clock * 0.7 + n)); b.rotation.set(0.08 * Math.sin(clock * 1.1 + n), 0, 0.08 * Math.cos(clock + n)); const { mat } = b.userData; mat.color.setHex(gold ? GOLD : HUES[n % HUES.length]); mat.emissive.copy(mat.color).multiplyScalar(0.3); b.userData.tail.scale.y = Math.max(0.5, m.up - 1.6);
       }
       if (!M) { if (on && mounted.up() && rest <= 0 && d < 7) { begin(); pop(there.balls[0].userData.mark ?? M.marks[0]); } return; }
       down = on && mounted.up() ? 0 : down + dt; if (down > 2) return stop('');
