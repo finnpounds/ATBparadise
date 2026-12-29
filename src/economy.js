@@ -3,6 +3,7 @@
 // check can run it without a browser.
 import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, pourOf, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
 import { PARTS, slotsIn, colourway, BAGS, TWIN, STOCK, why, WIDE_PART } from './catalogue.js';
+import { kept } from './resting.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES, clipless } from './apparel.js';
 import { MAP_ID } from './maps.js';
@@ -183,8 +184,8 @@ const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // A part in several colours is stocked as one part, in a colour picked when it goes on the shelf (colourway).
 // Housing is sold off the spool and clip-in pedals from their own corner (shopkeep.js), so neither is on a shelf.
 const suits = (slot, p) => !(slot === 'pedals' && clipless(p));
-const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && suits(slot, p) && here(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p, slot)));
-const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom && suits(slot, p) && (p.id === 'none' || here(slot, p)));   // the iced-out frame is never sold
+const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && kept(p) && suits(slot, p) && here(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p, slot)));
+const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom && kept(p) && suits(slot, p) && (p.id === 'none' || here(slot, p)));   // the iced-out frame is never sold
 export const charge = (shop, slot, condition, mark = kindOf(shop)?.mark ?? 1, id) => Math.max(1, Math.round(price(slot, condition, id) * mark));
 const shedSlots = shop => sells(shop).filter(slot => !['light', 'headlamp', 'brakeHousing', 'shiftHousing'].includes(slot) && plain(slot).some(p => p.id !== 'none'));   // lights are on their own rack, housing on its spools
 export const bentOf = shop => {
@@ -262,7 +263,7 @@ export function shelf(shop, state) {
 export function dealt(shop, state) {
   const D = dealer(state, shop);
   if (!D?.open(state)) return [];
-  const turn = restock(state), all = PARTS.frame.filter(p => madeBy(p) === D.brand && !p.base && !(p.id in state.owned.frame));
+  const turn = restock(state), all = PARTS.frame.filter(p => madeBy(p) === D.brand && !p.base && kept(p) && !(p.id in state.owned.frame));
   return all.map((p, i) => all[(i + turn) % all.length]).map(p => ({ key: `${turn}-${shop}-dealt-${p.id}`, slot: 'frame', id: p.id, condition: 1, price: charge(shop, 'frame', 1, undefined, p.id) })).filter(o => !state.bought.includes(o.key)).slice(0, 3);
 }
 

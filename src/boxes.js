@@ -8,6 +8,7 @@
 import { STASHES, rarity, RARITY, BAR, POST } from './world.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { PARTS, colourway } from './catalogue.js';
+import { instead } from './resting.js';
 import { GRAILS } from './world.js';
 import { stamped } from './locals.js';
 import { barkeep } from './quests.js';
@@ -48,7 +49,7 @@ export function haul(b) {
   const n = Object.keys(MAPS).indexOf(MAP_ID) * 100 + b.no, pick = (l, k) => l[Math.floor(hash(n, k) * l.length)], frames = PARTS.frame.filter(p => plain(p) && !GRAILS.includes(p.id));
   const first = GOOD[Math.floor(hash(n, 1) * GOOD.length)], second = GOOD[(GOOD.indexOf(first) + 1 + Math.floor(hash(n, 2) * (GOOD.length - 1))) % GOOD.length];
   const at = { x: b.x, z: b.z, spot: b.spot, k: b.no, g: 0 };                     // k, g: what loot.js `dressDrop` goes by
-  return [{ ...at, slot: 'frame', id: colourway('frame', pick(frames, 3).id, n), condition: 0.9 },
+  return [{ ...at, slot: 'frame', id: colourway('frame', instead(pick(frames, 3).id, frames, f => !f.late), n), condition: 0.9 },
     ...[first, second].map((slot, k) => ({ ...at, k: b.no + k + 1, slot, id: colourway(slot, pick(PARTS[slot].filter(plain), 4 + k).id, n + k), condition: 0.95 })), { ...at, kits: 2 }];
 }
 

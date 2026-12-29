@@ -544,6 +544,7 @@ export const ENGINES = {
   skiff: { hz: 46, every: 2, thud: 0.02, f0: 210, f1: 105, rasp: [['lp', 900, 0.8], ['hp', 160, 0.7]], loud: 0.5, hum: [[1, 0.14], [2, 0.1], [3, 0.04]], air: 500, rush: 0.05, uneven: 0.14 },
   jetski: { hz: 96, every: 3, thud: 0.01, f0: 330, f1: 190, rasp: [['lp', 1500, 0.9], ['hp', 220, 0.7]], loud: 0.45, hum: [[1, 0.14], [2, 0.08], [0.5, 0.08]], air: 1100, rush: 0.14, uneven: 0.08 },
   airboat: { hz: 72, every: 4, thud: 0.014, f0: 150, f1: 70, rasp: [['lp', 620, 0.8], ['hp', 80, 0.7]], loud: 0.7, hum: [[0.5, 0.18], [1, 0.14], [1.5, 0.05]], air: 620, rush: 0.3, uneven: 0.2 },
+  plane: { hz: 58, every: 7, thud: 0.018, f0: 165, f1: 82, rasp: [['lp', 700, 0.8], ['hp', 90, 0.7]], loud: 0.55, hum: [[0.5, 0.16], [1, 0.16], [2, 0.07]], air: 520, rush: 0.16, uneven: 0.24 },   // seven cylinders and a wooden propeller (planes.js)
   lobster: { hz: 26, every: 6, thud: 0.036, f0: 120, f1: 58, rasp: [['lp', 480, 0.8], ['hp', 60, 0.7]], loud: 0.5, hum: [[1, 0.1], [2, 0.12], [4, 0.04]], air: 260, rush: 0.05, uneven: 0.3 },
 };
 export function engineLoop(sr, kind, seed = 77) {

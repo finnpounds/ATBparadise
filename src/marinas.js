@@ -40,7 +40,7 @@ export const PLACES = {
   highflange: [{ n: 'the Sound', x: 60, z: 540, h: 0, left: ['skiff'], right: ['jetski'] }],
 };
 // What they are painted, and called. The lobster boats have a name on the transom, like any.
-const PAINT = { skiff: [0x6f8f7a, 0xb8432f, 0x3f6f94, 0xd8d2c0], jetski: [0xe05a2b, 0x2f8f8a, 0xf2c230, 0x7a4fa0], airboat: [0x8a9a4a, 0x9aa0a6, 0xb0762e], lobster: [['Second Wind', 0xf2efe6, 0x2f5d8a], ['Miss Patricia', 0xeef0ea, 0x8f2f2a], ['Slow Leak', 0xf4ecd6, 0x2f6f4f], ['Low Tide Clyde', 0xe8eef0, 0x3a3f46]] };
+const PAINT = { skiff: [0x6f8f7a, 0xb8432f, 0x3f6f94, 0xd8d2c0], jetski: [0xe05a2b, 0x2f8f8a, 0xf2c230, 0x7a4fa0], airboat: [0x7f9f6a, 0xd9a441, 0x5f93a8], lobster: [['Second Wind', 0xf2efe6, 0x2f5d8a], ['Miss Patricia', 0xeef0ea, 0x8f2f2a], ['Slow Leak', 0xf4ecd6, 0x2f6f4f], ['Low Tide Clyde', 0xe8eef0, 0x3a3f46]] };
 export const DECK = 0.62, WIDE = 2.2;                   // a dock's top over the water, and how wide it is
 
 export const MARINAS = [], MOORED = [], TRAPS = [];
@@ -88,6 +88,11 @@ function lay() {
     }
   }
   if (floors.length) world.setFloors(floors);
+  // The bayou boats drawn up in the swamps, bow to the water (AIRBOATS in world.js: [{ x, z, heading }]): no dock, only a low bank.
+  for (const q of world.AIRBOATS ?? []) {
+    let wl; for (let v = 0; v < 26 && wl === undefined; v += 0.5) wl = pieceAt(q.x + Math.sin(q.heading) * v, q.z + Math.cos(q.heading) * v)?.y; if (wl === undefined) continue;
+    const n = count.airboat++; MOORED.push({ kind: 'airboat', x: q.x, z: q.z, heading: q.heading, y: Math.max(wl, world.height(q.x, q.z) + 0.08), wl, on: 'bank', marina: { n: q.n ?? 'the swamp', x: q.x, z: q.z, h: q.heading }, id: `swamp-${n}`, name: MOTORS.airboat.name, color: PAINT.airboat[n % PAINT.airboat.length] });
+  }
   laySlack({ MOORED, TRAPS, deck: DECK, pieceAt });     // Old Chainstay's fishing town, and the boats at its piers
 }
 // The marina whose dock (x, z) is on or by, or null.

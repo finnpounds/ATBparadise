@@ -5,6 +5,7 @@
 import * as world from './world.js';
 import { story } from './loot.js';
 import { grounded } from './helifix.js';
+import { SECOND } from './maps.js';
 import { HELI, createHeli, stepHeli, flyHome } from './flight.js';
 
 const { HALF, HELIPAD, height, blocked, surfaceAt } = world;
@@ -12,12 +13,22 @@ const { HALF, HELIPAD, height, blocked, surfaceAt } = world;
 // edge: how near the map's edge it comes in, leaves and lands, clear of where stepHeli turns it back. room: how far from you it sets down at least.
 export const CALL = { far: 850, edge: 68, room: 11, reach: 170, near: 45, moved: 45 };
 
-// The one flying helicopter is enough: once any island's is yours to fly, it comes on every island (`state.heliCall`, the rider's save, goes
-// with you). An island whose own is still grounded keeps its rule (helifix.js): that one is mended first. Outside a story game it always comes.
-export function unlock(s) { if (HELIPAD && !grounded(s)) s.heliCall = 1; }
+// ---- What you have earned of it (Finn, 2026-12-29: "you really gotta like help someone out with some like silly quest to find something to get the helicopter unlocked, but then ... later you get
+// like the helicopter person's phone number and you can always call the helicopter to you"; docs/earning.md). `state.pilot`, the rider's own: { hat: steps of the hunt done, met, fly, call, done: { job: best }, on }.
+// Only flying it yourself and calling it wait on that: the big map takes you to any island from the start. ruled: Explore; and a told story only once it has asked for it (`openPilot`).
+export const ruled = s => SECOND ? !!s.pilot?.on : !story(s);
+export const flies = s => !!(s.pilot?.fly || s.heliCall), calls = s => !!(s.pilot?.call || s.heliCall);
+// A save from before there was anything to earn keeps the helicopter, called or not. `old`: this rider has been about before (main.js asks once, as the map loads).
+export function settle(s, old) { if (s.pilot || SECOND) return; s.pilot = old || s.heliCall || s.glides?.heli ? { hat: 0, fly: 1, call: 1, done: {} } : { hat: 0, done: {} }; }
+// The one call for a told story: from now on Bunty is by the pads, and what isn't earned is asked for. Nothing in a story calls it yet.
+export function openPilot(s) { (s.pilot ??= { hat: 0, done: {} }).on = 1; }
+
+// In a story game the one flying helicopter is enough: once any island's is yours to fly, it comes on every island (`state.heliCall`, the rider's save, goes
+// with you). An island whose own is still grounded keeps its rule (helifix.js): that one is mended first.
+export function unlock(s) { if (HELIPAD && !grounded(s) && (!ruled(s) || calls(s))) s.heliCall = 1; }
 // A story game from before the call: one already flying on another island (its own save, asked of `saves`, a list of them) counts.
 export function flownElsewhere(s, saves) { if (story(s) && !s.heliCall && saves().some(m => m?.glides?.fixed || m?.glides?.heli)) s.heliCall = 1; }
-export const callable = s => HELIPAD ? !grounded(s) : !story(s) || !!s.heliCall;
+export const callable = s => ruled(s) ? !grounded(s) && calls(s) : HELIPAD ? !grounded(s) : !story(s) || !!s.heliCall;
 
 // How uneven the ground is under it, and the way it tips: { rise: most between any two points under the skids (m), pitch, roll (radians) }.
 export function lie(x, z, heading = 0, r = 1.6) {

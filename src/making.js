@@ -1,6 +1,7 @@
 // What a maker's shed (trade.js) makes, sells and spoils (Finn, 2026-12-28: "the actual bike factories in the game"; the list Finn said yes to: "you see a part being made, a bin of seconds by the door, now and then one
 // with your name on it, and the maker's lore in a line or two at the place"). No rendering; the shed's counter is workshop.js, its machines tradeMesh.js, who works there trading.js. docs/trade.md.
 import { PARTS, TWIN, coloursOf } from './catalogue.js';
+import { kept } from './resting.js';
 import { WORKSHOPS } from './world.js';
 import { MAKERS } from './makers.js';
 import { charge, dice, restock } from './economy.js';
@@ -28,7 +29,7 @@ export const SHEDS = {
 const shedOf = shop => { const W = WORKSHOPS[shop]; return W?.kind === 'maker' ? { ...SHEDS[W.by], maker: MAKERS[W.by], by: W.by } : null; };
 export const madeIn = shedOf;
 const ALL = {};                                              // each maker's parts: [[slot, part]]
-const parts = by => ALL[by] ??= Object.keys(PARTS).filter(s => !TWIN[s] && s !== 'paint' && s !== 'drivetrain').flatMap(s => PARTS[s].filter(p => p.by === by && !p.base && !p.custom && !p.bling).map(p => [s, p]));
+const parts = by => ALL[by] ??= Object.keys(PARTS).filter(s => !TWIN[s] && s !== 'paint' && s !== 'drivetrain').flatMap(s => PARTS[s].filter(p => p.by === by && !p.base && !p.custom && !p.bling && kept(p)).map(p => [s, p]));
 
 // A maker of nearly everything has some of it in at a time: thirty, others the next delivery.
 const today = (by, shop, state) => { const all = parts(by); if (all.length <= 40) return all; const roll = dice(shop * 311 + restock(state) * 2857 + 7); return all.map(q => [roll(), q]).sort((a, b) => a[0] - b[0]).slice(0, 30).map(q => q[1]).sort((a, b) => a[0].localeCompare(b[0])); };
