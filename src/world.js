@@ -1470,7 +1470,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   // up onto from the side, only along from a ramp, or hopped onto.
   if (y !== undefined && SKINNIES.length) {
     const on = onSkinny(x, z, 0.15);
-    if (on && y < on.y - 0.25) {
+    if (on && on.skinny !== past?.deck && y < on.y - 0.25) {
       const sx = Math.sin(on.skinny.heading), cz = Math.cos(on.skinny.heading), side = Math.sign(on.v) || 1;
       return [cz * side, -sx * side, on.skinny.w / 2 + 0.15 - Math.abs(on.v) + 0.01];
     }

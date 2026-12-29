@@ -40,6 +40,29 @@ function there() {
   return out;
 }
 
+// Every log bridge (Finn, 2026-12-29: "You gotta be able to grind all log bridges"): the logs and ladders on posts beside the trails, along their tops
+// between the ramps, and both hand rails of each timber bridge over a gap (log, trestle, bow), broken ones too: those are there once mended. Laid the very
+// last thing (main.js, check.mjs), since boxes and the rest keep clear of what is in GRINDS when they are put down. RAILS: how high each style's rail is
+// over its deck and how far in from the edge, as crossingMesh.js draws it. A rope bridge's side is a rope, and a hanging one's thin cables: not those.
+export const RAILS = { log: [1.05, 0.03], trestle: [1.105, 0.03], bow: [1.175, 0.02] };
+export function layLogGrinds() {
+  if (world.GRINDS.some(g => g.deck || g.timber)) return world.GRINDS;
+  const out = [];
+  for (const s of world.SKINNIES) {
+    const sx = Math.sin(s.heading), cz = Math.cos(s.heading);
+    out.push({ kind: 'log', deck: s, w: s.w / 2, pts: [[s.ramp, s.ya], [s.len - s.ramp, s.yb]].map(([u, y]) => [s.a[0] + sx * u, y + s.H, s.a[1] + cz * u]) });
+  }
+  for (const c of world.CROSSINGS) if (RAILS[c.style]) {
+    const sx = Math.sin(c.heading), cz = Math.cos(c.heading), [up, edge] = RAILS[c.style], v = c.w / 2 - edge, n = c.sag ? Math.ceil(c.len / 1.5) : 1;
+    for (const s of [1, -1]) out.push({ kind: 'handrail', timber: true, bridge: c, inner: -s, pts: Array.from({ length: n + 1 }, (_, i) => {
+      const u = 0.06 + (c.len - 0.12) * i / n;
+      return [c.a[0] + sx * u - cz * v * s, world.deckAt(c, u) + up, c.a[1] + cz * u + sx * v * s];
+    }) });
+  }
+  world.GRINDS.push(...out.map(ready));
+  return world.GRINDS;
+}
+
 // keep: [x, z, metres] for all there is to find, play and stop at (golfkeep.js).
 export function layGrinds(keep = []) {
   if (world.GRINDS.length) return world.GRINDS;

@@ -300,7 +300,7 @@ import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS, hadCoffee } fr
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
 import { layStations } from './stations.js';
-import { layGrinds, railFor } from './grindspots.js';
+import { layGrinds, layLogGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
 import * as US from './units.js';
 import { tallView, tallPhone } from './upright.js';
@@ -380,6 +380,7 @@ if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones i
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
 if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
+layLogGrinds();          // and every log bridge can be ground along: the logs beside the trails, the timber bridges' rails (grindspots.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
