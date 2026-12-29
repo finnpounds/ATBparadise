@@ -7,7 +7,7 @@ import { gain } from './spares.js';
 const partOf = (s, id) => PARTS[s]?.find(p => p.id === id), plain = s => PARTS[s].filter(p => p.id !== 'none' && !p.base);
 
 // ---- What comes with it ----
-// The small hardware nobody should have to hunt for: caps with a crankset, the quill adapters with a threadless stem, a plain headset with a frame. And hydraulic
+// The small hardware nobody should have to hunt for: caps with a crankset, the quill adapters with a threadless stem, a plain headset with a frame or a fork. And hydraulic
 // brakes are sold as a set, with their levers: the same maker's, in the same colour, of about the same year.
 const near = (list, p) => list.sort((a, b) => (b.brand === p.brand && b.finish === p.finish) - (a.brand === p.brand && a.finish === p.finish) || (b.brand === p.brand) - (a.brand === p.brand) || Math.abs((a.year ?? 0) - (p.year ?? 0)) - Math.abs((b.year ?? 0) - (p.year ?? 0)))[0];
 export function comesWith(slot, id) {
@@ -15,7 +15,7 @@ export function comesWith(slot, id) {
   if (!p || id === 'none') return out;
   if (slot === 'cranks') add('crankCaps', plain('crankCaps').find(c => c.spindle === p.spindle));
   if (slot === 'stem' && p.kind === 'threadless') for (const quill of [1, 1.125]) add('adapter', plain('adapter').find(a => a.quill === quill && a.top === p.steerer));
-  if (slot === 'frame') add('headset', plain('headset').find(h => (h.cups === 'threaded') === !!p.threaded && h.size === p.steerer));
+  if (slot === 'frame' || slot === 'fork') add('headset', plain('headset').find(h => (h.cups === 'threaded') === !!p.threaded && h.size === p.steerer));
   if (slot === 'brakes' && p.hydraulic) add('levers', near(PARTS.levers.filter(l => l.hose === p.hose), p));
   return out;
 }
@@ -34,9 +34,10 @@ export function bring(state, slot, id, c) {
 }
 // A save from before parts came with these is given them once, for what it has: nothing twice.
 export function settle(state) {
-  if (state.boxed) return;
-  state.boxed = 1;
-  for (const slot of ['cranks', 'stem', 'frame', 'brakes']) for (const id in state.owned[slot]) for (const [s, q] of comesWith(slot, id)) state.owned[s][q] ??= slot === 'brakes' ? state.owned[slot][id] : 1;
+  if (state.boxed === 2) return;
+  const slots = state.boxed ? ['fork'] : ['cranks', 'stem', 'frame', 'fork', 'brakes'];   // 1: given before forks could be swapped
+  state.boxed = 2;
+  for (const slot of slots) for (const id in state.owned[slot]) for (const [s, q] of comesWith(slot, id)) state.owned[s][q] ??= slot === 'brakes' ? state.owned[slot][id] : 1;
 }
 
 // ---- Whether it works ----
