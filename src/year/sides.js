@@ -20,6 +20,7 @@ import { people, PEOPLE } from './kit.js';
 import { has } from './tools.js';
 import { SIDES, wordsOf, NINE, hung, THREE_OF, sends, spoken } from './sidelist.js';
 import { pinned, heldUp } from './sketch.js';
+import { lendKen } from './deeken.js';
 import { shelf } from './shelf.js';
 import { teaching } from './learn.js';
 import { finn } from './finn.js';
@@ -134,7 +135,7 @@ export function besides(D) {
 
     // ---- Down the hill against a time. It starts as you leave the top, as often as you like. ----
     *record(q, W) {
-      const s = all[q.id], dee = who(W.who ?? 'Dee', [q.at[0] + 2.6, q.at[1] + 1.2, q.at[2]]), [x, z] = q.at, end = { x: q.end[0], z: q.end[1] }; yield* meet(q, W, dee, W.ask(clock(q.secs))); S.say(W.go, 3);
+      const s = all[q.id], dee = who(W.who ?? 'Dee', [q.at[0] + 2.6, q.at[1] + 1.2, q.at[2]]), [x, z] = q.at, end = { x: q.end[0], z: q.end[1] }; if (q.id === 'record') yield* lendKen(D, dee, { spot: spot(dee), chat, keep, far, list: (t, n) => aim(q, t, spot(dee)(), n) }); yield* meet(q, W, dee, W.ask(clock(q.secs))); S.say(W.go, 3);
       S.later(() => tally()); if (!s.done) S.par(function* () { for (;;) { yield* D.taken(spot(dee), W.take, 3.4); yield* chat(dee, s.done ? W.after : [W.ask(clock(q.secs))[0], W.go]); } }());
       while (!s.done) {
         aim(q, W.name, { x, z }); while (far(x, z) > 12) yield; while (far(x, z) <= 14) yield; aim(q, W.goal, end); hold(true); let t = 0, over = null;
