@@ -13,6 +13,7 @@ import { music } from '../music.js';
 import { LETTER, BOOK, BOOK2, BOOK3, BOOK4, BOOK5, BOOK6, BOOK7, MILD, MAY, STOP, TOWN, OVER, HOMEWARD, AGAIN, CHRIS as SAYS, RULES } from './words.js';
 import { rulesPage } from './rules.js';
 import { mitten as woolly } from '../water/things.js';
+import { bag } from './kit.js';
 import { july, ice, tank, afloat } from './heat.js';
 import { pinwheel, last, first } from './falltrain.js';
 
@@ -72,7 +73,6 @@ function letter() {
   c.draw([...LETTER.head.map((l, i) => [l, 60, 96 + i * 50, 42, { font: TYPE, weight: 700 }]), [LETTER.job, 60, 262, 34, { font: TYPE }], ...LETTER.lines.map((l, i) => [l, 60, 324 + i * 54, 41, { font: TYPE }])], x => { x.strokeStyle = '#23272c66'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 178); x.lineTo(640, 178); x.stroke(); }); c.material.side = THREE.DoubleSide; return c;
 }
 // The bag on the seat beside you, its flap back.
-const bag = () => solid([[B(0.36, 0.27, 0.2), 0x7a6a44, 0, 0.135, 0], [B(0.32, 0.02, 0.16), 0x2d2a22, 0, 0.268, 0], [B(0.37, 0.2, 0.02), 0x8a7850, 0, 0.18, 0.105, 0.1], [B(0.3, 0.13, 0.045), 0x857349, 0, 0.09, 0.118], [B(0.04, 0.3, 0.012), 0x4a3a26, -0.1, 0.15, 0.125, 0.06], [B(0.04, 0.3, 0.012), 0x4a3a26, 0.1, 0.15, 0.125, 0.06], [new THREE.TorusGeometry(0.13, 0.012, 6, 18, PI), 0x4a3a26, 0, 0.27, -0.08]]);
 
 // What Chris is knitting: two needles, and a scarf that has got as far as the floor.
 const knitting = () => solid([[C(0.004, 0.004, 0.3, 6).rotateZ(1.05), 0xd9c9a0, -0.05, 0.86, 0.36], [C(0.004, 0.004, 0.3, 6).rotateZ(-1.05), 0xd9c9a0, 0.05, 0.86, 0.36], ...Array.from({ length: 14 }, (_, i) => { const low = Math.max(0, (i - 5) / 8); return [B(0.17, 0.018, 0.085), i % 4 < 2 ? 0xe0b13a : 0x3f6f7a, 0, i < 6 ? 0.8 - i * 0.035 : 0.6 - low * 0.56, i < 6 ? 0.36 + i * 0.035 : 0.55, i < 6 ? 0.6 : 1.5]; }), [new THREE.SphereGeometry(0.055, 10, 8), 0xe0b13a, 0.21, 0.52, 0.2]]);

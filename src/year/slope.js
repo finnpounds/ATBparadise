@@ -61,12 +61,12 @@ export function steps(D) {
     const rx = x => q.v(-x, 0, 0.9).setY(mid.y), p0 = E.at.clone(), over = q.v(0, 1.5, 0.12), hands = x => { const g = q.at(-x, 1.3); Object.assign(wendell.want, { x: g.x, z: g.z, hands: [[-0.17, 1.0, 0.5], [0.17, 1.0, 0.5]] }); }; S.par(K.turn(E, rx(st.at), 0.8, 46)); for (let t = 0; t < 0.8;) { t += yield; E.at.lerpVectors(p0, over, ease(t / 0.8)); } E.still = true; murmur('Wendell', SLOPE.how); S.say(SLOPE.how, 3); wendell.want.glide = true;
     let early = 0;
     for (let i = 0; i < TUCKS.length; i++) {
-      const from = st.at; st.at = TUCKS[i]; hands(st.at); const tip = R.tip(i), hold = (k = 0) => arm.grip(tip.clone().lerp(rx(st.at), k), E.p(0.42, -0.5, 0.05), V(0, 1, 0), 0.018, 0.75); if (i) yield* K.turn(E, rx(lerp(from, st.at, 0.9)), 0.6, 46); let t = 0, went = false; hold();
+      const from = st.at; st.at = TUCKS[i]; hands(st.at); const tip = R.tip(i), hold = (k = 0) => arm.grip(tip.clone().lerp(rx(st.at), k), E.p(0.42, -0.5, 0.05), V(0, 1, 0), 0.018, 0.75); if (i) yield* K.turn(E, rx(lerp(from, st.at, 0.9)), 0.6, 46); let t = 0, went = false, kick = 0; hold();
       // Open for a good second in every three. Too soon, and he says so; there is always another turn.
       while (!went) {
-        t += yield; const c = t % 2.9; st.open = c < 0.7 ? 0 : c < 1.2 ? ease((c - 0.7) / 0.5) : c < 2.4 ? 1 : 1 - ease((c - 2.4) / 0.5); hold(0.08 * st.open); S.hint(st.open > 0.6 ? S.btn('go', SLOPE.tuck) : '');
+        t += yield; const c = t % 2.9; st.open = c < 0.7 ? 0 : c < 1.2 ? ease((c - 0.7) / 0.5) : c < 2.4 ? 1 : 1 - ease((c - 2.4) / 0.5); kick = Math.max(0, kick - 0.05); hold(0.08 * st.open - 0.5 * Math.sin(kick * PI)); S.hint(st.open > 0.6 ? S.btn('go', SLOPE.tuck) : '');
         if (c >= 0.7 && c - 0.7 < 0.02) sound.tone({ noise: true, freq: 380, to: 620, len: 0.5, vol: 0.035 });
-        if (input.press) { if (st.open > 0.6) went = true; else if (early < 3 && t > 0.4) { const w = SLOPE.early[early++]; murmur('Wendell', w); S.say(w, 1.6); } }
+        if (input.press) { if (st.open > 0.6) went = true; else if (t > 0.4 && !kick) { kick = 1; sound.tock(0.3); input.rumble(0.5, 0.2, 90); if (early > 2) continue; const w = SLOPE.early[early++]; murmur('Wendell', w); S.say(w, 1.6); } }
       }
       S.hint(); st.done = i + 1; for (let k = 0; k < 0.35;) { k += yield; hold(clamp(k / 0.35, 0, 1)); } arm.hide(); sound.tock(0.5); input.rumble(0.3, 0.4, 90); for (let k = 0; k < 0.45;) { k += yield; st.open = 1 - ease(clamp(k / 0.45, 0, 1)); } sound.tone({ type: 'triangle', freq: 330 * [1, 1.125, 1.25, 1.5][i], len: 0.5, vol: 0.05 }); if (SLOPE.said[i]) { murmur('Wendell', SLOPE.said[i]); S.say(SLOPE.said[i], 2.2); } yield* S.wait(0.35);
     }
@@ -117,7 +117,7 @@ export function steps(D) {
         late = sf - you > 40 && you > 9 ? late + dt : 0; if (late > 8 && !told++) S.say(SLOPE.wait, 3);
         if (you > run.len - 13 || Math.hypot(me.x - bottom.x, me.z - bottom.z) < 12) break;
       }
-      D.goal(null); murmur('Edie', SLOPE.bottom[0]); S.say(SLOPE.bottom[0], 3); for (let t = 0; t < 2.6;) { const dt = yield; t += dt; frank.to(sf, dt); edie.to(se, dt); }
+      D.goal(null); murmur('Edie', SLOPE.bottom[0]); S.say(SLOPE.bottom[0], 3); for (let t = 0, asked = false; t < 5.2;) { const dt = yield; t += dt; frank.to(sf, dt); edie.to(se, dt); if (t > 3.2 && !asked) { asked = true; S.say(SLOPE.bottom[1], 2); } }
     }, { hour: 15.4, begin: () => D.host.skis() });
   }
 

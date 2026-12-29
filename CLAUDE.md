@@ -74,7 +74,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, market, rain bar, leaf piles, movie, Domino Street. |
 | [gardens](docs/gardens.md) | Gardens. |
 | [parts](docs/parts.md) | Frames and all parts, colours, framebuilding, paint: the rules and the catalogue. |
-| [makers](docs/makers.md), [frames](docs/world-frames.md) | Made-up bike makers. |
+| [makers](docs/makers.md), [frames](docs/world-frames.md) | Bike makers. |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
 | [trade](docs/trade.md), [bounties](docs/bounties.md) | Shops, jobs. |
@@ -108,7 +108,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [owners](docs/owners.md) | Seven Owners, one bike from 1974 to now: its chapters, what they must agree on, its scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: chapters, rules for its words. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: how a puddle is made. |
-| [story-mode](docs/story-mode.md) | Story on the main menu: chapters, side quests, talk, what must not break. |
+| [story-mode](docs/story-mode.md), [arc](docs/story-arc.md) | Story on the main menu: chapters, side quests, talk. |
 | [story-islands](docs/story-islands.md) | Story mode past April. |
 | [story-water](docs/story-water.md) | Story mode's puddles. Read before any scene with water. |
 | [train](docs/train.md) | The 8:15, where the morning train is a horse: rules, chapters, riding the rails. |
