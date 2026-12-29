@@ -20,6 +20,8 @@ if (Y) {
   layFills();
   const keep = bigKeep(herds, lairs), clear = (F, c) => [F.x, F.z, Math.hypot(c.hx, c.hz) + 6], found = [];
   keep.push(clear(Y, Y.c));
+  for (const s of (await import('../src/trade.js')).SPOTS[MAP_ID] ?? []) keep.push([s.x, s.z, 13]);      // nor on a shop laid after it
+  for (const [x, z] of (await import('../src/stations.js')).LINES[MAP_ID]?.way.slice(0, 3) ?? []) keep.push([x, z, 34]);   // off the railway's way out
   for (const id of ['town', 'fort']) { const c = B.COURSES[id], f = B.findField(keep, from.x, from.z, c, 3000); tell(f, `${c.name}, from the Yard`); if (f) { found.push(`${id}: ${line(f)}`); keep.push(clear(f, c)); } else console.error(MAP_ID, `${c.name}: no room`); }
   console.log(`  ${MAP_ID}: { ${found.join(', ')} },`);
 }

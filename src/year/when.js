@@ -2,22 +2,22 @@
 // Finn, 2026-12-28, of the month that stayed at the foot of the screen: "maybe just like every time you pop on a train or arrive somewhere, it just like tells you the time of day and the year."
 // The story has no numbered year, and the two that get mixed up are hers and yours: so it is "Wren's year" until the October you come, and "your year" from then on.
 import { MONTHS } from '../seasons.js';
-import { MAPS, BARE, mapOfPart } from '../maps.js';
+import { MAPS, MAP_ID, BARE, mapOfPart } from '../maps.js';
 import { load } from '../second/save.js';
 
 const HERS = 'Wren’s year', MINE = 'Your year', CAME = 7;      // CAME: October, as the game counts its months (0 is March)
 // Trains have no clock of their own: the month, and the time of day that is out of the window. (Not the last ones, which say it themselves: nor are they here, so nothing is said over them.)
-const TRAINS = { out: ['October', 'afternoon'], in: ['October', 'evening'], over: ['October', 'afternoon'], arrive: ['December', 'night'], home: ['December', 'morning'], eve: ['December 31', 'afternoon'], again: ['January', 'morning'], white: ['January', 'afternoon'],
-  mild: ['February', 'morning'], dry: ['March', 'morning'], may: ['May', 'morning'], hub: ['May', 'morning'], july: ['July', 'morning'], halt: ['July', 'afternoon'], tank: ['July', 'night'], sept: ['September', 'afternoon'] };
+const TRAINS = { out: ['October', 'afternoon'], in: ['October', 'evening'], over: ['November', 'evening'], arrive: ['December', 'night'],
+  mild: ['March', 'morning'], july: ['July', 'morning'], tank: ['July', 'night'], sept: ['September', 'afternoon'] };
 const NAMED = { bridge: 'December 31', thaw: 'February' };      // where the snow or the light wanted another month than the day it is
-export const BOOK_PARTS = ['book', 'nights', 'soup', 'asked', 'real', 'twice', 'flat'], ITSELF = ['last', 'before', 'first', 'homeward'];
+export const BOOK_PARTS = ['book', 'nights', 'soup', 'real', 'flat'], ITSELF = ['last', 'before', 'first', 'homeward'];
 export const timeOf = h => h < 5 || h >= 21 ? 'night' : h < 8 ? 'early morning' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
 const nth = name => (MONTHS.indexOf(name) - CAME + 12) % 12;      // months since the October you came
 // part: which; now: { hour, month } of the world as it stands, where there is one. [where, when, whose] or null.
 export function whereWhen(part, now) {
   if (ITSELF.includes(part)) return null;
   if (TRAINS[part]) return ['On the train', ...TRAINS[part], MINE];
-  return [MAPS[mapOfPart(part)].name, NAMED[part] ?? MONTHS[Math.floor(((now.month % 12) + 12) % 12)], timeOf(now.hour), BOOK_PARTS.includes(part) ? HERS : MINE];
+  return [MAPS[part === 'about' ? MAP_ID : mapOfPart(part)].name, NAMED[part] ?? MONTHS[Math.floor(((now.month % 12) + 12) % 12)], timeOf(now.hour), BOOK_PARTS.includes(part) ? HERS : MINE];
 }
 // Whose year a month in a puddle is in, seen from a part of the story in month `now`: back from there, never more than a year.
 export const whose = (part, name, now) => BOOK_PARTS.includes(part) || nth(now) < (nth(now) - nth(name) + 12) % 12 ? HERS : MINE;

@@ -65,7 +65,7 @@ export function facing(x, z, at, act, h) {
 }
 
 // ---- The way there on foot ----
-const wet = (x, z) => { const s = surfaceAt(x, z); return s === 'water' || s === 'ice'; }, dry = (a, b) => ![0.25, 0.5, 0.75].some(u => wet(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u));
+const wet = (x, z) => { const s = surfaceAt(x, z); return s === 'water' || s === 'ice'; }, dry = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.6); for (let i = 1; i < n; i++) if (wet(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false; return true; };
 // Over open ground: the cheapest way in 2 m steps, trails before grass before woods, round what is in the way and never through water. For up to a quarter of a mile.
 const EASY = { road: 1, gravel: 1, dirt: 1, rock: 1.1, grass: 1.5, sand: 1.4, wetsand: 1.3, snow: 1.4 };
 const NEXT = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]], STEP = 2;

@@ -1,4 +1,4 @@
-// Story mode on Wrenchberg again, in January (docs/story-mode.md): seven lifts with the same thing wrong with them, a rope that takes two people, Wren's skis, and a glove of hers that goes into a puddle and comes back.
+// Story mode on Wrenchberg again, in January (docs/story-mode.md): fourteen lifts with the same thing wrong with them, a rope that takes two people, Wren's skis, and a glove of hers that goes into a puddle and comes back.
 // All the words are in words.js. The run down is the game's own skiing (skiing.js), which is yours at any lift from then on.
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
@@ -25,6 +25,9 @@ import { paper } from '../owners/things.js';
 import { SPOTS, PLACES, put } from '../lastchair.js';
 
 const PI = Math.PI, IRON = 0x3a3f44, WOOD = 0x7a5232, JAN = 10.5;
+// Every lift but the gondola, counted from the map (seven till 2026-12-29, fourteen since).
+const NUMBERS = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
+export const DONE = SLOPE.list(NUMBERS[LIFTS.length - 1].toLowerCase());      // what the bag says of them after
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 
@@ -39,7 +42,7 @@ export function steps(D) {
   const stopped = () => { D.stopped = new Set(noted('lifts') ? [] : LIFTS.map(l => l.name).filter(n => n !== 'Lake Gondola')); ask(() => true); };
   const held = (hour, sky = 'fair') => { D.dress(D.state.build, { who: COAT, mark: null }); D.host.month(JAN); D.clock(hour); D.sky(sky, { wind: 3 }); stopped(); window.lastChair?.show(false); S.later(() => window.lastChair?.show(true)); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8a8a92, 0.35)); S.par((function* () { for (;;) { yield; D.host.lifts(); } })()); };
   const say = function* (w) { const m = /^(\w+): /.exec(w); if (m) murmur(m[1], w); yield* S.line(w); }, cut = function* () { yield* S.fade(1, 0.35); D.near(false); S.wide(true); };
-  const roam = function* (run1, more, jobs) { island(D, { jobs, list: () => SLOPE.list, book: SLOPE.book, shop: SLOPE.shop }); give(D.state, 'welder'); give(D.state, 'splice'); stopped(); D.skis = true; S.later(() => { D.skis = false; }); yield* D.free(function* () { stopped(); yield* run1(); D.goal(null); }, { month: JAN, ...more }); };
+  const roam = function* (run1, more, jobs) { island(D, { jobs, list: () => DONE, book: SLOPE.book, shop: SLOPE.shop }); give(D.state, 'welder'); give(D.state, 'splice'); stopped(); D.skis = true; S.later(() => { D.skis = false; }); yield* D.free(function* () { stopped(); yield* run1(); D.goal(null); }, { month: JAN, ...more }); };
 
   // ---- Off the train, and somebody is there to meet it. ----
   function* arrive() {
@@ -72,14 +75,14 @@ export function steps(D) {
       S.hint(); st.done = i + 1; for (let k = 0; k < 0.35;) { k += yield; hold(clamp(k / 0.35, 0, 1)); } arm.hide(); sound.tock(0.5); input.rumble(0.3, 0.4, 90); for (let k = 0; k < 0.45;) { k += yield; st.open = 1 - ease(clamp(k / 0.45, 0, 1)); } sound.tone({ type: 'triangle', freq: 330 * [1, 1.125, 1.25, 1.5][i], len: 0.5, vol: 0.05 }); if (SLOPE.said[i]) { murmur('Wendell', SLOPE.said[i]); S.say(SLOPE.said[i], 2.2); } yield* S.wait(0.35);
     }
     // One rope.
-    wendell.want.hands = null; { const w = q.at(0, 1.42); Object.assign(wendell.want, { x: w.x, z: w.z }); } st.at = 0; S.par(K.turn(E, mid, 0.8, 42)); for (let k = 0; k < 1.6;) { k += yield; st.shine = ease(clamp(k / 1.6, 0, 1)); } yield* S.wait(0.8); yield* say(SLOPE.done[0]); wendell.see(E.at); yield* talk(E, cast, SLOPE.done.slice(1)); yield* S.wait(0.5); yield* talk(E, cast, SLOPE.more); yield* S.fade(1, 0.6);
+    wendell.want.hands = null; { const w = q.at(0, 1.42); Object.assign(wendell.want, { x: w.x, z: w.z }); } st.at = 0; S.par(K.turn(E, mid, 0.8, 42)); for (let k = 0; k < 1.6;) { k += yield; st.shine = ease(clamp(k / 1.6, 0, 1)); } yield* S.wait(0.8); yield* say(SLOPE.done[0]); wendell.see(E.at); yield* talk(E, cast, SLOPE.done.slice(1)); yield* S.wait(0.5); yield* talk(E, cast, SLOPE.more(NUMBERS[LIFTS.length - 2])); yield* S.fade(1, 0.6);
   }
 
-  // ---- The other six, and then all of them at once. ----
+  // ---- The other ones, counted faster and faster, and then all of them at once. ----
   function* lifts() {
     held(14.2, 'fair'); D.show('none'); D.place(FIRE.x, FIRE.z, 0); D.show('none'); S.wide(true); S.dark = 1;
     const by = (l, m, side, up) => { const h = l.heading, x = l.from[0] + Math.sin(h) * m + Math.cos(h) * side, z = l.from[1] + Math.cos(h) * m - Math.sin(h) * side; return V(x, height(x, z) + up, z); }, top = l => { const r = ropeOf(l), c = r.at(r.up(l.boards[0].t) + 26); return V(c.x, c.y - 1.5, c.z); };
-    for (let i = 2; i < 8; i++) { S.title(['Two', 'Three', 'Four', 'Five', 'Six', 'Seven'][i - 2]); sound.tock(0.5); sound.tone({ type: 'triangle', freq: 330 * [1, 1.125, 1.25, 1.333, 1.5, 1.667][i - 2], len: 0.4, vol: 0.05 }); yield* S.wait(0.42); } S.title(''); yield* S.wait(0.3);
+    for (let i = 2; i < LIFTS.length; i++) { S.title(NUMBERS[i] ?? `${i}`); sound.tock(0.5); sound.tone({ type: 'triangle', freq: 262 * 2 ** ([0, 2, 4, 5, 7, 9, 11][(i - 2) % 7] / 12 + Math.floor((i - 2) / 7)), len: 0.35, vol: 0.05 }); yield* S.wait(Math.max(0.14, 0.42 - 0.04 * (i - 2))); } S.title(''); yield* S.wait(0.3);
     note('lifts'); sound.clank(); input.rumble(0.6, 0.5, 200); stopped(); let first = true;
     for (const [name, m, side, up] of [['East Chair', -7, 5, 2.0], ['Summit Chair', -8, -5, 1.8], ['West Chair', -8, 5, 2.0]]) { const l = lift(name), eye = by(l, m, side, up), to = top(l); S.par(S.fade(0, 0.25)); S.par(S.shot([eye, by(l, 6, 0, 3.4), 52], [eye.clone().add(V(0, 0.5, 0)), to.clone().lerp(by(l, 6, 0, 3.4), 0.4), 52], first ? 4.4 : 3)); yield* S.wait(first ? 3.9 : 2.5); first = false; yield* S.fade(1, 0.25); }
     const { q, R, wendell, edie, cast } = bench(); R.set({ done: 4, shine: 1, dt: 1 }); S.wide(false); const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.6, pitch: -0.05, turn: [1.3, 0.6], fov: 54 }); K.eyes(E, 0.6); edie.see(q.v(-9, 1.6, 2)); wendell.see(q.v(1, 7, -5)); yield* S.fade(0, 0.35); murmur('Edie', SLOPE.runs[0]); edie.do('wave'); yield* talk(E, cast, SLOPE.runs); yield* S.wait(0.3); wendell.do('give'); yield* talk(E, cast, SLOPE.give);

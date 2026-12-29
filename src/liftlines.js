@@ -17,7 +17,7 @@ const BEHIND = [[1.6, 2.58], [2, 2.38]];               // the bike hung behind a
 const RAIL_HANGS = 4.1, RAIL_LOW = 3.7, RAIL_OVER = 6.7;   // a hill railway's car: its floor is 3.7 m under its "cable", on rails that may lie close to the ground, or on a trestle over a trail
 const hangs = l => l.look === 'rail' ? RAIL_HANGS : HANGS[world.liftKind(l)];
 const DECK = 6.5, OVER_PATH = 5.6;                     // half a deck's length; and over a trail, a rider and bike pass under a hung bike
-const CLEAR = 0.02, KINK = 0.3, SPAN = 170;                          // a tower that bends the line up more than this (rise over run) stands in a hollow; the longest span left without one
+const CLEAR = 0.02, KINK = 0.3, SPAN = 170;                          // a tower that bends the line up more than this (rise over run) stands in a hollow; the longest span left without one, but for a lift with a `span` of its own (Old Chainstay's gondola over the strait)
 const STEEPEST = 1.28, TALLEST = 24;             // the most a cable climbs, metre for metre, and how tall a tower may be made for it (guesses)
 
 // Through a station the cable runs level this far either side of its middle, so what hangs from it comes in and goes out over the deck and
@@ -116,12 +116,16 @@ export function floorOf(l) {
     }
     const [x, z] = onLine(l, m), [gap, path] = world.nearestPath(x, z);
     if (kind !== 'tbar' && d > 14 && path && gap < path.half + across) y = Math.max(y, world.height(x, z) + (l.look === 'rail' ? RAIL_OVER : OVER_PATH));
+    for (const [a, b, top, r] of roadsTo) if (Math.hypot(a - x, b - z) < r + across + 1.5) y = Math.max(y, top + OVER_ROAD);
     for (const [a, b, top, r] of rails) if (Math.hypot(a - x, b - z) < r) y = Math.max(y, top + hang);
     out.push(y);
   }
   // A cabin is a metre long either way of where it hangs: on a steep bank its uphill end is what comes near the ground.
   return kind === 'gondola' ? out.map((y, m) => y === -Infinity ? y : Math.max(out[m - 1] ?? y, y, out[m + 1] ?? y)) : out;
 }
+// A map's own exact roads (world.TOPWAYS: Crown Race's four) come later than the lifts: every point of them, as [x, z, y, how far off its middle its kerb is].
+const roadsTo = world.TOPWAYS?.flatMap(w => Array.from({ length: w.pts.length / 4 }, (_, i) => [w.pts[4 * i], w.pts[4 * i + 1], w.pts[4 * i + 2], w.half + 0.6])) ?? [];
+const OVER_ROAD = 7.3;
 function local(l, x, z) { const dx = x - l.from[0], dz = z - l.from[1]; return [dx * l.ux + dz * l.uz, dx * l.uz - dz * l.ux]; }
 
 let fitted = null;
@@ -141,9 +145,9 @@ export function fitLifts() {
     const near = things.filter(([x, z, r]) => { const [m, v] = local(l, x, z); return m > -r && m < l.len + r && Math.abs(v) < r; });
     const room = m => {
       const [x, z] = onLine(l, m), [gap, path] = world.nearestPath(x, z);
-      return (!path || gap - path.half > 1.5) && world.surfaceAt(x, z) !== 'water' && !near.some(([a, b, r]) => Math.hypot(a - x, b - z) < r);
+      return (!path || gap - path.half > 1.5) && world.surfaceAt(x, z) !== 'water' && !near.some(([a, b, r]) => Math.hypot(a - x, b - z) < r) && !roadsTo.some(([a, b, , r]) => Math.hypot(a - x, b - z) < r + 1.8);
     };
-    for (let i = T.length - 2; i > 0; i--) if (!T[i].station && world.surfaceAt(...onLine(l, T[i].t * l.len)) === 'water') T.splice(i, 1);   // none out in a lake
+    for (let i = T.length - 2; i > 0; i--) if (!T[i].station && (world.surfaceAt(...onLine(l, T[i].t * l.len)) === 'water' || roadsTo.some(([a, b, , r]) => Math.hypot(a - T[i].x, b - T[i].z) < r + 1.8))) T.splice(i, 1);   // none out in a lake, or on one of those roads
     for (const t of T) { const [x, z] = onLine(l, t.t * l.len); if (!t.station) t.y = world.height(x, z); }
     // How far under its floor the line is at worst between towers a and b (0: clear), and where.
     const short = (a, b) => {
@@ -159,7 +163,7 @@ export function fitLifts() {
         let most = KINK, k = -1;
         for (let i = 1; i < T.length - 1; i++) {
           const a = T[i - 1], c = T[i], b = T[i + 1];
-          if (c.station || kind === 'tbar' || (b.t - a.t) * l.len > SPAN) continue;
+          if (c.station || kind === 'tbar' || (b.t - a.t) * l.len > (l.span ?? SPAN)) continue;
           const bend = ((top(b) - top(c)) / (b.t - c.t) - (top(c) - top(a)) / (c.t - a.t)) / l.len;
           if (bend > most && short(a, b)[0] <= CLEAR) { most = bend; k = i; }
         }
@@ -187,7 +191,7 @@ export function fitLifts() {
       }
     }
     // One that others put in later made needless goes, if it stands close by one of them.
-    for (let i = T.length - 2; i > 0; i--) if (!T[i].station && Math.min(T[i].t - T[i - 1].t, T[i + 1].t - T[i].t) * l.len < 15 && (T[i + 1].t - T[i - 1].t) * l.len < SPAN && short(T[i - 1], T[i + 1])[0] <= CLEAR) T.splice(i, 1);
+    for (let i = T.length - 2; i > 0; i--) if (!T[i].station && Math.min(T[i].t - T[i - 1].t, T[i + 1].t - T[i].t) * l.len < 15 && (T[i + 1].t - T[i - 1].t) * l.len < (l.span ?? SPAN) && short(T[i - 1], T[i + 1])[0] <= CLEAR) T.splice(i, 1);
     // And one made taller than it turned out to need comes down again.
     T.forEach((c, i) => {
       if (c.station) return;

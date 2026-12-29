@@ -243,6 +243,22 @@ export const LOCALS = {
         L('Find the bowling ball near the Birch Ring', `And there's her bowling ball. She threw it off the ledges in 1961 to settle an argument. It's up by the Birch Ring.`, `One bowling ball, with one pin still standing. She won, then.`, 'fire:Birch Ring', { hide: 'bowling' }),
       ],
       bye: `One pin standing! So she DIDN'T get the strike. Sixty years. Sixty years! Here, West Branch.` },
+    { id: 'grommet', name: 'Grommet', who: 'Phoebe', at: 'sight:The Harbormaster',
+      hi: `That's my aunt, in bronze. She'd want to know who you are and how long you're tying up for. I only want to know if you've eaten.`,
+      leads: [
+        L('Borrow a look at the West Head Viewer', `Take a bottle cap out to West Head. There's a viewer, and if you tip it right up there's a town in the sky. Tell me what's on the line.`, `A town, in the sky, with its washing out. Three socks.`, 'sight:The West Head Viewer'),
+        L('Find the Wrong Anchor on East Head', `Three! Now the other head. My aunt dredged up an anchor there, and she never slept well again.`, `An anchor the size of a bus. Whatever dropped it would not fit in the harbor.`, 'sight:The Wrong Anchor'),
+        L('Find the Airship\'s Ribs on Long Reach', `Some of us think it wasn't off a ship. Go over to Long Reach and look at what's in the grass at the end of the runway.`, `The ribs of an airship. There is a ring at the front, for an anchor.`, 'sight:The Airship\'s Ribs'),
+      ],
+      bye: `For an anchor. Well, she can sleep now. Here, Grommet.` },
+    { id: 'topcap', name: 'Topcap', who: 'Etta', at: 'trail:Updraft Street',
+      hi: `You came up! Everybody says they will. Don't look for the string, there isn't one. Mind the edge, it's all the way round.`,
+      leads: [
+        L('Sit by the Edge Bench', `Walk out to the bench on the rim. Stay until your stomach settles. That's what it's for.`, `The Edge Bench. The clouds go by underneath, in no hurry.`, 'sight:The Edge Bench'),
+        L('Look at the Mail Balloon', `See? Now the balloon. Tuesday's mail. If there's a jar for me, it's from my sister, and it's pickles.`, `One jar, addressed to Etta. Pickles.`, 'sight:The Mail Balloon'),
+        L('Find the Tarn Canoes', `Every week! Last thing. Go and see the lake. Then tell me why there are two canoes and one paddle.`, `Two canoes, one paddle. Somebody went to look over the edge and came back with their hands.`, 'sight:The Tarn Canoes'),
+      ],
+      bye: `That was me. Here, Topcap. Take the pickles.` },
   ],
 
   driftless: [

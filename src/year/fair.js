@@ -24,11 +24,11 @@ import { FAIR as W, LEAVE4 } from './words.js';
 const PI = Math.PI, MAY = 2.6, IRON = 0x3a4046, STEEL = 0xaab2b8;
 const DEES = normalise({ ...buildFor('antelope') });
 // The two puddles by the ball: the one it lies in (NOW), south of it; and the one its dent fills with the night it falls (DENT), west of it.
-const NOW = { x: -40.4, z: -14.8, heading: PI, a: 2.3, b: 2.1 }, DENT = { x: -46.2, z: -20, heading: -PI / 2, a: 1.9, b: 1.6 };
+export const NOW = { x: -40.4, z: -14.8, heading: PI, a: 2.3, b: 2.1 }, DENT = { x: -46.2, z: -20, heading: -PI / 2, a: 1.9, b: 1.6 };
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 
-export function steps(D) {
+export function steps(D, second = false) {
   const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face } = people(D, K, FOLK), SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, M = H.meshes;
   // How the three towns stand; and all of it as it was when the step is over.
   const stand = (ball, wheel, lift, about = false) => { H.set('cup', { whole: ball, going: ball }); H.set('top', { whole: wheel, going: wheel }); H.set('chains', { whole: lift, going: lift }); H.folk(about); S.later(() => H.folk(true)); };
@@ -53,9 +53,9 @@ export function steps(D) {
     BALL.traverse(m => m.layers.disable(MIRROR)); S.later(() => BALL.traverse(m => m.layers.enable(MIRROR))); { const ghost = BALL.clone(true); ghost.position.copy(UP); ghost.rotation.set(0, 0, 0); low(S.add(ghost)); }
     const J = cup.folk.judge, wim = folk('Wim', J.x, J.z, J.a, { sit: 1, seat: 0.44, y: J.y }), e = q.at(0.4, 0), E0 = { x: e.x, z: e.z }, cast = { Wim: wim }; wim.y = J.y; const you = folk('You', e.x, e.z, q.yaw), mid = V(-40.4, cup.y + 2.4, -18); you.see(mid); wim.see(face(you));
     K.lean(q.v(-1.4, 0, -0.6), q.yaw + 0.5, 0.05); S.wide(true); S.dark = 1; S.title(W.title); S.par(S.fade(0, 1.2)); { const eye = V(-41.6, cup.y + 5.2, 5), to = V(-40.6, cup.y + 4.8, -20); S.par(S.shot([eye, to, 52], [eye.clone().lerp(to, 0.2), to, 50], 7)); } yield* S.wait(3.6); S.title(''); yield* S.wait(1.6); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
-    const E = D.eyes({ ...E0, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 56 }); K.eyes(E, 0.6); wim.see(E.at); yield* S.fade(0, 0.4); yield* S.wait(0.5); yield* S.line(W.where[0]); yield* K.turn(E, face(wim), 0.8, 26); yield* talk(E, cast, W.where[1], { stay: true }); yield* K.turn(E, DOWN, 0.7, 56); yield* S.wait(0.5); yield* K.turn(E, face(wim), 0.7, 26); yield* talk(E, cast, W.ball, { stay: true }); yield* K.turn(E, UP, 0.9, 50); yield* S.wait(0.7);
+    const E = D.eyes({ ...E0, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 56 }); K.eyes(E, 0.6); wim.see(E.at); yield* S.fade(0, 0.4); yield* S.wait(0.5); yield* S.line(W.where[0]); yield* K.turn(E, face(wim), 0.8, 26); yield* talk(E, cast, W.where[1], { stay: true }); yield* K.turn(E, DOWN, 0.7, 56); yield* S.wait(0.5); yield* K.turn(E, face(wim), 0.7, 26); yield* talk(E, cast, W.ball[1], { stay: true }); yield* K.turn(E, UP, 0.9, 50); yield* S.wait(0.7);
     const at = V(NOW.x, cup.y, NOW.z); yield* K.turn(E, at, 0.7, 54); yield* S.press(W.look); E.still = true; yield* Q.move(E, { x: NOW.x + 0.1, z: NOW.z + 2.6, y: cup.y + 1.15 }, V(NOW.x, cup.y - 0.4, NOW.z - 0.7), 1.3, 52); yield* S.wait(1); yield* S.line(W.there[0]); murmur('Wim', W.there[1]); yield* S.line(W.there[1]); yield* S.wait(0.5);
-    yield* Q.move(E, { ...E0, y: cup.y + 1.6 }, face(wim), 1, 26); E.still = false; yield* talk(E, cast, W.who, { stay: true }); yield* S.wait(0.3); E.fov = 54;
+    yield* Q.move(E, { ...E0, y: cup.y + 1.6 }, face(wim), 1, 26); E.still = false; E.fov = 54;
     const d0 = q.at(4.4, -1.6), m0 = q.at(5.4, -2.0), d1 = q.at(1.7, 1.9), m1 = q.at(2.6, 1.2), dee = folk('Dee', d0.x, d0.z, 0), mo = folk('Mo', m0.x, m0.z, 0); Object.assign(cast, { Dee: dee, Mo: mo }); S.par(mo.walk(m1.x, m1.z, 1.5)); S.par(dee.walk(d1.x, d1.z, 1.5)); yield* K.turn(E, V(d1.x, cup.y + 1.5, d1.z), 0.8); yield* S.wait(1.6); for (const F of [dee, mo]) { F.want.face = D.toward(F.want.x, F.want.z, e.x, e.z); F.see(E.at); } yield* talk(E, cast, W.more); yield* S.fade(1, 0.6);
   }
 
@@ -76,15 +76,21 @@ export function steps(D) {
         if (pick && !noted(`fair-${pick}`)) { const k = pick; pick = null; const F = k === 'top' ? dee : mo; yield* D.aside(function* () { yield* (k === 'top' ? wheel : lifted)(F); note(`fair-${k}`); offs[k](); yield* S.fade(1, 0.4); F.leave(); }); D.goal(null); if (k === 'top') give(state, 'press'); } else pick = null;
         yield* S.wait(0.3);
       }
-      D.goal(W.goals.ball, spots.ball); yield* D.taken(spots.ball, W.take.ball, 7); D.goal(null);
+      if (!noted('fair-rope')) { D.goal(W.goals.ball, spots.ball); yield* D.taken(spots.ball, W.take.ball, 7); D.goal(null); yield* D.aside(asked); note('fair-rope'); }
+      yield* board(D, W.fetch);
     }, 10.4, W.list0); yield* S.fade(1, 0.5);
+  }
+  // With what, though? The rope is on the next island (lake.js).
+  function* asked() {
+    const q = square(), e = q.at(0.4, 0), J = cup.folk.judge, wim = folk('Wim', J.x, J.z, J.a, { sit: 1, seat: 0.44, y: J.y }), d = q.at(1.7, 1.9), dee = folk('Dee', d.x, d.z, D.toward(d.x, d.z, e.x, e.z)), E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 56 }); wim.y = J.y; K.eyes(E, 0.6); fill(0xfff1dc, 0x8a7a62, 0.45);
+    yield* S.fade(0, 0.4); yield* S.wait(0.3); yield* talk(E, { Wim: wim, Dee: dee }, W.rope); yield* S.wait(0.4); yield* S.fade(1, 0.4); wim.leave(); dee.leave();
   }
   // The wheel: one rusty ball of the seven in its bearing, out; a good one in; and a push. (Where the balls are: hobbyTownMesh.js bigWheel.)
   function* wheel(dee) {
     const w = top.wheel, s = w.stand, G = M.top.wheel, R = w.r * 0.44 * 0.61, r = w.r * 0.44 * 0.15; M.top.group.visible = true; G.rotation.z = 0.22; G.updateMatrixWorld(true); const a = 2 * PI / 7, off = V(R * Math.cos(a), R * Math.sin(a), 0.67), at = G.localToWorld(off.clone()), hub = V(w.x, w.y + w.hub, w.z + 0.6);
     const E = D.eyes({ x: s.x - 0.2, z: s.z + 0.75, face: PI, h: 1.6, pitch: 0.2, turn: [1.3, 0.7], fov: 60 }), arm = K.hand(SKIN), cast = { Dee: dee }; E.at.y = s.y + 1.6; fill(0xfff1dc, 0x8a7a62, 0.45); Object.assign(dee.want, { x: s.x + 1.15, z: s.z + 0.1, face: PI + 0.9 }); dee.see(at); K.eyes(E, 0.6);
     const orb = (q, hue) => S.add(new THREE.Mesh(new THREE.SphereGeometry(q, 14, 10), new THREE.MeshLambertMaterial({ color: hue }))), hole = orb(r * 1.04, 0x15181a), bad = orb(r * 1.1, 0x8a4a22); hole.position.copy(at); bad.position.copy(at).z += 0.02;
-    yield* S.fade(0, 0.4); yield* S.wait(0.4); yield* K.turn(E, hub, 0.7, 60); for (let i = 0; i < 3; i++) { sound.tone({ type: 'sawtooth', freq: 190 + 30 * i, to: 120, len: 0.35, vol: 0.05 }); yield* S.wait(0.45); } yield* talk(E, cast, W.wheel, { stay: true });
+    yield* S.fade(0, 0.4); yield* S.wait(0.4); yield* K.turn(E, hub, 0.7, 60); for (let i = 0; i < 3; i++) { sound.tone({ type: 'sawtooth', freq: 190 + 30 * i, to: 120, len: 0.35, vol: 0.05 }); yield* S.wait(0.45); } yield* talk(E, cast, W.heard, { stay: true });
     yield* K.choose(E, arm, [{ at: bad.position, words: W.knock }], { near: 1.4, follow: 0.6 }); for (let i = 0; i < 3; i++) { sound.clank(); input.rumble(0.5, 0.4, 70); const z = bad.position.z; for (let t = 0; t < 0.16;) { t += yield; bad.position.z = z + 0.05 * ease(clamp(t / 0.16)); } yield* S.wait(0.22); }
     { const p = bad.position.clone(), g = w.y + w.step + r; for (let t = 0; t < 2.4;) { t += yield; const y = p.y - 4.9 * t * t, n = Math.sqrt((p.y - g) / 4.9), u = t - n; if (u > 0 && !p.hit) { p.hit = true; sound.tock(0.8); } bad.position.set(p.x + 0.3 * t, u < 0 ? y : g + Math.max(0, 1.6 * u - 4.9 * u * u), p.z + 0.35 * t); bad.rotation.x += 0.12; } S.drop(bad); }
     const good = orb(r, 0xe8eef0), from = E.p(0.16, -0.24, 0.6); good.position.copy(from); sound.pickup?.(); yield* S.press(W.press); for (let t = 0; t < 0.9;) { t += yield; const k = ease(clamp(t / 0.9)); good.position.lerpVectors(from, at, k); good.position.z += 0.16 * Math.sin(k * PI); arm.grip(good.position.clone().add(V(0.03, -0.1, 0.05)), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.05, 0.8); } hole.visible = false; sound.clank(); input.rumble(0.7, 0.4, 90); arm.hide(); yield* S.wait(0.4);
@@ -172,5 +178,6 @@ export function steps(D) {
   }
 
   function* after() { note('fair-top'); note('fair-chains'); note('fair-ball'); D.place(-37, 0, 0.2); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE4.say, 6); yield* three(D); yield* board(D, LEAVE4); }, 9.4, W.list3); yield* S.fade(1, 0.8); }
-  return [{ id: 'axle', run: axle }, { id: 'towns', run: towns }, { id: 'ball', run: ball }, { id: 'storm', run: storm }, { id: 'before', run: before }, { id: 'home', run: home }, { id: 'lift', run: lift }, { id: 'down', run: down }, { id: 'after', run: after }];
+  // (part `fair`, and part `ball`, ball.js: the second half of it, with the rope)
+  return !second ? [{ id: 'axle', run: axle }, { id: 'towns', run: towns }] : [{ id: 'ball', run: ball }, { id: 'storm', run: storm }, { id: 'before', run: before }, { id: 'home', run: home }, { id: 'lift', run: lift }, { id: 'down', run: down }, { id: 'after', run: after }];
 }

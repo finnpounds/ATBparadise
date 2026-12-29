@@ -102,7 +102,7 @@ export function running({ ground, clear, by, seat: clearSeat, dial, railAt, old,
     }),
     wheelhouse: () => ({
       gondola: S => ({ shots: [only(runs(['Lake Gondola']), 0)(S).shots[0], ...again('gondola', [1], { s: [4] })(S).shots] }),
-      spring: S => { const q = CHAPTER.room(), look = by(q, 0, 0, 1.6); return thing(look, [4.4, 1.7, q.yaw - 0.4], [8, 2.4, q.yaw - 0.75], { start: S => S.sound('whoosh'), noise: beat(1.5, S => S.sound('pumpStroke')), close: 1.4 })(S); },
+      spring: S => { const q = CHAPTER.room(), look = by(q, 0, 0, 1.6); return thing(look, [4.4, 1.7, q.yaw + 0.2], [6.5, 2.4, q.yaw + 0.35], { start: S => S.sound('whoosh'), noise: beat(1.5, S => S.sound('pumpStroke')), close: 1.4 })(S); },
       mill: S => { const m = facing(seen('River Mill')), look = by(m, 0, 2, 8.5); return { ...then(again('mill', [0], { s: [3.4] }), only(thing(look, [20, 4, m.yaw], [25, 4, m.yaw + 0.6], { close: 7 }), 1))(S) }; },
       meadow: runs(['Meadow Chair']), north: runs(['North Gondola']), maple: runs(['Maple Chair']), summit: runs(['Summit Chair']), sides: runs(['West Chair', 'East Chair']), lantern: runs(['Lantern Chair'], { lit: true }),
       canal: again('canal', [0], { s: [5.2] }),

@@ -562,7 +562,7 @@ export function createRiders(rand = Math.random) {
       // Out of sight: 150 to 600 m away if anyone is, otherwise the nearest one past 150 m.
       const far = r => Math.hypot(r.x - player.x, r.z - player.z), out = riders.filter(r => !r.at && !r.group && !r.race && !r.trip && far(r) > 150 && far(r) < 600);
       const r = out.length ? out[Math.floor(rand() * out.length)] : riders.filter(r => !r.at && !r.group && !r.race && !r.trip && far(r) > 150).sort((a, b) => far(a) - far(b))[0];
-      if (r) { r.broken = { need: NEED_KINDS[Math.floor(rand() * NEED_KINDS.length)], left: WAITS }; r.v = 0; r.called = false; place(r, 0); nextBreak = BREAK_EVERY[0] + rand() * (BREAK_EVERY[1] - BREAK_EVERY[0]); }
+      if (r) { r.broken = { need: NEED_KINDS[Math.floor(rand() * NEED_KINDS.length)], left: WAITS }; r.v = 0; r.called = false; place(r, 0); nextBreak = BREAK_EVERY[0] + rand() * (BREAK_EVERY[1] - BREAK_EVERY[0]); if ([[r.x, r.z], byBroken(r)].some(q => surfaceAt(...q) === 'water')) { r.broken = null; place(r, 0); nextBreak = 2; } }      // (beside a boardwalk there may be a pool: a little further on, then)
       else nextBreak = 30;
     }
     if (group) events.push(...stepGroup(dt, player));

@@ -9,25 +9,32 @@ import { newRun, forgetRun } from '../storysaves.js';
 import { copy as backup, settled } from '../backups.js';
 import { keepSafe, held } from '../keeping.js';
 import { story, partOf, after } from './story.js';
+import { SHAPE, reshaped } from '../year/shape.js';
 import { furthest, scenes, at, notesAt } from './seen.js';
 
 const NOW = STORY_NOW, key = storyKey;   // which of the two stories: maps.js STORY_ID
 // A story that is over is at DONE. It was 'over' until 2026-12-28, but Story mode has a part with that id (The second train), so whoever stopped on that train was told they were
 // back at the start. An 'over' in a save from before is the end of the story where no part is called so, and in Story mode where it says which part was the last and names no step.
 export const DONE = 'done';
-const tidy = s => s.part === 'over' && (!partOf('over') || (s.last && !s.step)) ? { ...s, part: DONE } : s;
+// (and what Story mode's parts were before their new shape: year/shape.js)
+const tidy = q => { const s = STORY_ID === 'year' ? reshaped(q) : q; return s.part === 'over' && (!partOf('over') || (s.last && !s.step)) ? { ...s, part: DONE } : s; };
 export const load = (n = NOW) => { try { return tidy(JSON.parse(localStorage.getItem(key(n))) ?? {}); } catch { return {}; } };
 // at and run: storysaves.js, which carries them between browsers.
-const store = (s, n = NOW) => { if (s.part) s = { ...s, run: s.run ?? newRun(), at: Date.now() }; if (n !== NOW || held()) keepSafe(() => localStorage.setItem(key(n), JSON.stringify(s))); };
+const store = (s, n = NOW) => { if (s.part) s = { ...s, ...(STORY_ID === 'year' && { shape: SHAPE }), run: s.run ?? newRun(), at: Date.now() }; if (n !== NOW || held()) keepSafe(() => localStorage.setItem(key(n), JSON.stringify(s))); };
 const far = s => at(furthest(s)) ?? s.far;                 // past the end of it all there is no step: `last` says so
 
 export function keep(part, step) {
   if (AGAIN && (part !== AGAIN.part || (step !== undefined && step !== AGAIN.step))) return void goBack();   // the scene is over
   if (VISIT && !AGAIN && partOf(part)?.name !== partOf(VISIT.part).name) return void goHome(true);           // the chapter you came for is
-  const s = load(), now = { ...s, part, step };
+  const s = load(); if (s.trip && part === s.trip.part) return void store({ ...s, trip: { ...s.trip, step } });      // beside the order of things: the story itself waits where it was
+  const now = { ...s, part, step, trip: undefined, back: undefined };
   store({ ...now, far: far({ ...now, far: far(s) }) });
   if (NOW === STORY_SLOT && !AGAIN && !VISIT && (s.part !== part || s.step !== step)) backup(STORY_ID, NOW);      // a copy at every step
 }
+// Story mode, off somewhere beside its order and back (year/trips.js). trip: { part, step, map, month, hour, was: the trip it is taken on, if any, back: { map, x, z, face }, where you are set down when it is over }.
+export const setOff = trip => store({ ...load(), trip, back: undefined });
+export const comeBack = () => { const s = load(), t = s.trip; store({ ...s, trip: t.was, back: t.back, read: t.part === 'about' ? s.read : [...new Set([...s.read ?? [], t.part])] }); };
+export const setDown = () => { const s = load(), at = s.back; if (at) store({ ...s, back: undefined }); return at; };
 // notes: small things a later chapter wants to know (note('lighter', 'gone')); they outlive the step. A new one gets a line in seen.js.
 export const note = (what, value = true) => { const s = load(); store({ ...s, notes: { ...s.notes, [what]: value } }); };
 export const noted = what => load().notes?.[what];

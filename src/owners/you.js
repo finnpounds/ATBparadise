@@ -246,10 +246,10 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
     old(); yield* S.fade(1, 1); D.hush(); quiet();
   }
 
-  // ---- Notch Bridge, the dark end of it. The words are chapter one's, and this time you have the others (jo.js, rain). ----
+  // ---- Mirror Brook Bridge, the dark end of it. The words are chapter one's, and this time you have the others (jo.js, rain). ----
   function* bridge() {
     yoursNow(STRANGER); day(14, 'grey', 9); let wet = false; const way = D.spread(P.rain.route); S.dark = 1; S.par(S.fade(0, 0.8));
-    yield* D.rideTo({ way, name: 'Notch Bridge', within: 5, during: (dt, i, k) => { if (!wet && k / way.length > 0.45) { wet = true; D.sky('shower', { wind: 11, ease: true }); sound.thunder(1.4, 0.3); } } });
+    yield* D.rideTo({ way, name: 'Mirror Brook Bridge', within: 5, during: (dt, i, k) => { if (!wet && k / way.length > 0.45) { wet = true; D.sky('shower', { wind: 11, ease: true }); sound.thunder(1.4, 0.3); } } });
     yield* S.fade(1, 0.6); D.sky('shower', { wind: 10 }); const p = P.notch, my = off(p, 4.6, 2.0), sp = off(p, 6.6, 2.3), kidAt = off(p, 2.5, 1.35), stop = off(p, -1.2, -1.2), hers = off(p, 0.9, -2.45);
     const crate = S.add(solid([[B(0.5, 0.45, 0.4), 0x4a3a2b, 0, 0.225, 0]])); crate.position.copy(my); crate.rotation.y = p.face; const g = lean(sp, p.face + 0.05, 0.12), sheet = S.add(T.covered()); sheet.visible = false; sheet.position.copy(sp); sheet.rotation.set(0, p.face + 0.05, 0.12); void g;
     const E = D.eyes({ x: my.x, z: my.z, face: D.toward(my.x, my.z, sp.x, sp.z), h: 1.45, pitch: -0.3, turn: [0.8, 0.4], fov: 54 }), arm = hand(0x2c322c, SKIN[1]); eyes(E, 0.6); yield* S.fade(0, 0.9); yield* S.wait(0.6);
