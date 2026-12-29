@@ -121,6 +121,7 @@ export function* board(D, { goal, take }) {
 // And at any other time, where there is another island to go back to (trips.js).
 function* rails(D) {
   if (!islands(load().part).some(id => id !== MAP_ID)) return;
+  do yield* D.S.wait(1); while (!D.S.quiet);      // a train that is the goal says so first: a press as the stretch begins took you “back for a visit” to the island the story was going to
   for (;;) { yield* D.taken(() => { const q = D.me(); return !D.boarding && atStation(q.x, q.z) ? q : null; }, TRIP.take, 1, true); yield* whereTo(D); }
 }
 // The train goes once any three of the island's nine are on your tree (sidelist.js NINE): how many are is the goal till then, and the list of missions has the rest.
