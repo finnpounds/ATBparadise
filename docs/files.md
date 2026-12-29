@@ -212,8 +212,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
 | `src/freefall.js` | The hang glider folded in the air, no rendering: falling (`stepFall`), folding and opening (`foldWing`, `openWing`, `stepOpen`), when it has to open by itself (`mustOpen`), whether there is room to fold it (`mayFold`). flying.js runs and draws it. |
 | `src/plane.js`, `src/planeland.js`, `src/planesky.js`, `src/planespots.js` | The planes' rules, no rendering: how one flies, takes off, lands and does its loops; what is under it; towns in the sky; where they wait (written by `tools/planespots.mjs`). |
-| `src/planes.js`, `src/planeMesh.js` | The planes in the game, flown in flying.js's frame, and how they look. |
-| `tools/planespots.mjs` | Finds a bank with clear water or a level field for a plane on every island and writes `src/planespots.js`. |
+| `src/planes.js`, `src/planeMesh.js`, `src/craftMesh.js` | The planes in the game, flown in flying.js's frame, and how they look. |
+| `tools/planecheck.mjs` | Flies every plane without the game, and the drone up a hill by itself; check.mjs runs it. |
+| `tools/planespots.mjs` | Finds a bank with clear water or a level field or a clearing for each plane on every island and writes `src/planespots.js`. |
 | `tools/eyelets_plan.mjs` | The plan of the seaplane archipelago as data, before it is built. |
 | `src/pilotpose.js`, `src/gliderMesh.js` | The hang glider's pilot. pilotpose.js, no rendering: the run off the ramp planned step by step on the ground there (`planRun`), swinging back to lie flat (`takeOff`), weight thrown about under the wing (`prone`), coming in (`stepFlare`), the wing let go (`letGo`), falling with it folded (`falling`, `leaping`, `caught`). gliderMesh.js draws the wing, folds it (`foldMesh`), and the pilot, in your own clothes. |
 | `src/helicat.js` | Very rarely the cat is already in the passenger seat of the helicopter you called. Looks only. |

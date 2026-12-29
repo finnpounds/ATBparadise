@@ -3497,7 +3497,7 @@ const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) =
 window.flying = flying;
 // The planes (planes.js), flown in the same frame. In Story mode only the ones the story parks (planes.park).
 const planes = createPlanes({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), who: () => who(), save: () => save(), putBike: (...a) => putBike(...a),
-  afoot: () => activities.standing(), landed: () => { firstFrame = true; }, leap: from => flying.jump(from), open: () => !learning(state), day: () => daylight().day, moored: () => !SECOND && !inStory(state) });
+  afoot: () => activities.standing(), landed: () => { firstFrame = true; }, leap: from => flying.jump(from), open: () => !learning(state), day: () => daylight().day, light: activities.smoke.mesh.material.uniforms.light, snow: () => year.snow ?? 0, moored: () => !SECOND && !inStory(state) });
 flying.craft(planes); window.planes = planes;
 // Skis, once snow lies (skiing.js): picked up at a lift, a shop or your shed; the lift crew minds the bike. On them, a frame of its own (skiFrame).
 const skiing = createSkiing({ scene, world, bike, bikeMesh: () => bikeMesh, state, sound, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), year: () => year, save: () => save(), did, can: () => ({ snow: uses(state, 'ski', 'snow'), float: uses(state, 'ski', 'float'), ...fallCan() }), took: k => took(k) });
@@ -6730,12 +6730,14 @@ const canoeHere = () => Math.hypot(bike.vx, bike.vz) < 1.5 && !bike.walking ? bo
 // goes on round you as when riding (the ground near the boat, the sky, the weather, the map).
 // In the air under a hang glider (flying.js): the stick or A D banks it, forward or W is faster, back or S slower, and Circle or Space folds it and opens it again. In the
 // helicopter the same stick and keys fly it, and R2 or Space climbs, L2 or Shift comes down.
-let loopHeld = false;
+let swapHeld = false;
 function flyFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   flying.show();
-  const pitch = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
+  // ✕ lets a plane's stick free, so there it can't be the pedals too: the pad's stick (or d-pad) alone.
+  const g = planes.on() && pad?.pad, stick = g ? hands.curve(-(g.axes[1] || 0)) || (g.buttons[12]?.value || 0) - (g.buttons[13]?.value || 0) : 0;
+  const pitch = g ? stick + held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') : Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
   const roll = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
   if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, flying.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite in the air
@@ -6743,8 +6745,10 @@ function flyFrame(dt, pad, now) {
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
   const up = Math.max(held('Space'), pad?.rear || 0) - Math.max(held('ShiftLeft', 'ShiftRight'), pad?.front || 0) + (mounted.up() && pad ? (pad.pad.buttons[5]?.value || 0) - (pad.pad.buttons[4]?.value || 0) : 0);   // (R1 and L1 with something to shoot up) the helicopter's climb and descent
-  const loop = !!held('KeyF'), stunt = !!pad?.hop || loop && !loopHeld; loopHeld = loop;                // a plane's loop or roll
-  flying.frame(dt, { pitch, roll, up, fold, stunt, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
+  // The planes' own (planes.js): the stick let free while held, hovering or on the wing, and sideways or the nose swung.
+  const x = !!held('KeyX'), swap = !!pad?.hop || x && !swapHeld, B = i => pad?.pad?.buttons[i]?.value || 0; swapHeld = x;
+  const free = !!held('KeyF') || B(0) > 0.5, side = held('KeyE') - held('KeyQ') + B(5) - B(4);
+  flying.frame(dt, { pitch, roll, up, fold, free, swap, side, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);

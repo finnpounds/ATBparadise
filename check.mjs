@@ -11064,6 +11064,11 @@ if (!process.env.MAP) {
     console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');
     failed ||= bad.length > 0;
   }
+  {                           // the planes (plane.js), over flat ground, and the drone up a hill
+    const { checkPlanes } = await import('./tools/planecheck.mjs'), bad = checkPlanes();
+    console.log(bad.length ? `\nFAILED, the planes:\n  ${bad.join('\n  ')}` : '\nEvery plane goes up, over and comes down (node tools/planecheck.mjs)');
+    failed ||= bad.length > 0;
+  }
   {                           // feet that stay where they are stood: on the boards, and skating on skis
     const { checkFeet } = await import('./tools/feetcheck.mjs'), bad = await checkFeet();
     console.log(bad.length ? `\nFAILED, the feet:\n  ${bad.join('\n  ')}` : '\nFeet stay flat on the deck and skis go where they point (node tools/feetcheck.mjs prints the numbers)');

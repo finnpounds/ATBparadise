@@ -2,27 +2,28 @@
 // fat tires. Both are ours, copied from nothing. Nose along +z, wheels on y = 0, the bike lashed along the right side (-x). All of it that doesn't move is one mesh, as the helicopter's. Looks only.
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
+import { MADE } from './craftMesh.js';
 
-const DARK = 0x2b2f35, METAL = 0xa9afb5, WOOD = 0x9a6a3e, COPPER = 0xb8733f, HIDE = 0x7a4a2c;
+export const DARK = 0x2b2f35, METAL = 0xa9afb5, WOOD = 0x9a6a3e, COPPER = 0xb8733f, HIDE = 0x7a4a2c;
 export const LIVERIES = [                                  // hull, wings, stripe
   [0xf1e8d2, 0x2f7f86, 0xe8743b], [0xe9b949, 0xf4efe0, 0x2f4858], [0xc7d9c9, 0xb5493a, 0xf4efe0], [0xf4efe0, 0xd98b9a, 0x35524a], [0x3f6b8c, 0xf1e8d2, 0xe9b949], [0xe37b4a, 0xf4efe0, 0x274b52],
 ];
-const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), flat = c => new THREE.MeshLambertMaterial({ color: c });
-const put = (g, geo, c, at = [0, 0, 0], turn = [0, 0, 0]) => { const o = new THREE.Mesh(geo, flat(c)); o.position.set(...at); o.rotation.set(...turn); g.add(o); return o; };
-const box = (g, w, h, d, c, at, turn) => put(g, new THREE.BoxGeometry(w, h, d), c, at, turn);
-const tube = (g, a, b, r, c, r2 = r, n = 6) => { const p = V(...a), q = V(...b), o = put(g, new THREE.CylinderGeometry(r2, r, p.distanceTo(q), n), c); o.position.copy(p).lerp(q, 0.5); o.quaternion.setFromUnitVectors(UP, q.sub(p).normalize()); return o; };
-const ball = (g, r, c, at, s = [1, 1, 1]) => { const o = put(g, new THREE.SphereGeometry(r, 12, 8), c, at); o.scale.set(...s); return o; };
+export const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), flat = c => new THREE.MeshLambertMaterial({ color: c });
+export const put = (g, geo, c, at = [0, 0, 0], turn = [0, 0, 0]) => { const o = new THREE.Mesh(geo, flat(c)); o.position.set(...at); o.rotation.set(...turn); g.add(o); return o; };
+export const box = (g, w, h, d, c, at, turn) => put(g, new THREE.BoxGeometry(w, h, d), c, at, turn);
+export const tube = (g, a, b, r, c, r2 = r, n = 6) => { const p = V(...a), q = V(...b), o = put(g, new THREE.CylinderGeometry(r2, r, p.distanceTo(q), n), c); o.position.copy(p).lerp(q, 0.5); o.quaternion.setFromUnitVectors(UP, q.sub(p).normalize()); return o; };
+export const ball = (g, r, c, at, s = [1, 1, 1]) => { const o = put(g, new THREE.SphereGeometry(r, 12, 8), c, at); o.scale.set(...s); return o; };
 const tris = (g, pts, c) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); geo.computeVertexNormals(); return put(g, geo, c); };
 
 // A skin over rings of points, each [x, y, z], all the same number round; ends closed. paint(ring, side) picks the heap a panel goes in.
-function skin(g, rings, colours, paint) {
+export function skin(g, rings, colours, paint) {
   const heaps = {}, n = rings[0].length, add = (k, ...p) => (heaps[k] ??= []).push(...p.flat());
   for (let r = 0; r + 1 < rings.length; r++) for (let k = 0; k < n; k++) { const m = (k + 1) % n, [a, b, c, d] = [rings[r][k], rings[r][m], rings[r + 1][m], rings[r + 1][k]]; add(paint(r, k), a, d, b, b, d, c); }
   for (const [ring, back] of [[rings[0], false], [rings.at(-1), true]]) for (let k = 1; k + 1 < n; k++) add(paint(back ? rings.length - 2 : 0, k), ring[0], ...(back ? [ring[k + 1], ring[k]] : [ring[k], ring[k + 1]]));
   for (const k in heaps) tris(g, heaps[k], colours[k]);
 }
 // A wing half: an aerofoil out to a rounded tip. tip: how it is painted out past `band` of the way.
-function wing(g, { half, chord, y, z, rise = 0.04, thick = 0.1, main, tip, band = 0.8, root = 0 }) {
+export function wing(g, { half, chord, y, z, rise = 0.04, thick = 0.1, main, tip, band = 0.8, root = 0 }) {
   const FOIL = [[0.5, 0], [0.42, 0.55], [0.2, 1], [-0.12, 0.8], [-0.5, 0.05], [-0.12, -0.12], [0.3, -0.22]], us = [0, 0.3, 0.6, band, band + 0.001, 0.92, 0.975, 1];
   for (const s of [-1, 1]) {
     const rings = us.map(u => { const x = s * (root + (half - root) * u), c = chord * (u > 0.8 ? Math.sqrt(Math.max(0.03, 1 - ((u - 0.8) / 0.2) ** 2 * 0.97)) : 1); return FOIL.map(([f, h]) => [x, y + Math.abs(x) * rise + h * thick * Math.min(1, c / chord + 0.2), z + f * c]); });
@@ -30,8 +31,8 @@ function wing(g, { half, chord, y, z, rise = 0.04, thick = 0.1, main, tip, band 
   }
 }
 // A tail surface in the y-z plane, points [z, y] round it.
-const plate = (g, pts, t, c, x = 0) => put(g, new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y))), { depth: t, bevelEnabled: false }), c, [x - t / 2, 0, 0], [0, Math.PI / 2, 0]);
-function prop(at, blade, c) {
+export const plate = (g, pts, t, c, x = 0) => put(g, new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y))), { depth: t, bevelEnabled: false }), c, [x - t / 2, 0, 0], [0, Math.PI / 2, 0]);
+export function prop(at, blade, c) {
   const g = new THREE.Group(), b = new THREE.Group(); g.position.set(...at); g.add(b);
   ball(b, 0.11, c, [0, 0, 0], [1, 1, 1.3]);
   for (const s of [-1, 1]) { box(b, 0.13, blade * 0.92, 0.03, WOOD, [0, s * blade * 0.5, 0], [0, s * 0.35, 0]); box(b, 0.125, 0.09, 0.034, 0xe9b949, [0, s * blade * 0.93, 0], [0, s * 0.35, 0]); }
@@ -40,11 +41,11 @@ function prop(at, blade, c) {
   disc.visible = false; g.add(disc);
   return { g, turn(a, spin) { b.rotation.z = a; disc.visible = spin > 0.35; disc.material.opacity = 0.17 * Math.min(1, (spin - 0.35) / 0.3); b.visible = spin < 0.8; } };
 }
-const wheel = (g, x, y, z, r, w) => { put(g, new THREE.CylinderGeometry(r, r, w, 14), DARK, [x, y, z], [0, 0, Math.PI / 2]); put(g, new THREE.CylinderGeometry(r * 0.52, r * 0.52, w + 0.02, 10), 0xe9e2d0, [x, y, z], [0, 0, Math.PI / 2]); };
+export const wheel = (g, x, y, z, r, w) => { put(g, new THREE.CylinderGeometry(r, r, w, 14), DARK, [x, y, z], [0, 0, Math.PI / 2]); put(g, new THREE.CylinderGeometry(r * 0.52, r * 0.52, w + 0.02, 10), 0xe9e2d0, [x, y, z], [0, 0, Math.PI / 2]); };
 
 // { body, prop, gear, seat, bike, half, turn(angle, spin), wheels(k) }. seat: where the pilot's feet would be, standing (peopleMesh.js); bike: its middle and lowest point; wheels: 0 up, 1 down.
 export function planeMesh(kind = 'sea', livery = LIVERIES[0]) {
-  const made = kind === 'sea' ? mudguard(...livery) : tailwind(...livery);
+  const made = (kind === 'sea' ? mudguard : kind === 'land' ? tailwind : MADE[kind])(...livery);
   made.body.traverse(o => { if (o.isMesh) o.castShadow = !o.material.transparent; });
   return { kind, ...made };
 }

@@ -1,0 +1,187 @@
+// The aircraft that go straight up, as they are drawn (docs/planes.md): the Quill, the Brevet, the Dropper, the Whip and the Flat Pedal. All ours, copied from nothing, named after bike parts
+// as the Mudguard is. Nose along +z, stood on y = 0, the bike lashed along the right side (-x). What doesn't move is one mesh; each engine is one more, and swings over whole. Looks only.
+import * as THREE from 'three';
+import { bakeFlat } from './partMesh.js';
+import { DARK, METAL, WOOD, COPPER, HIDE, put, box, tube, ball, skin, wing, plate, wheel } from './planeMesh.js';
+
+const GLASS = () => new THREE.MeshLambertMaterial({ color: 0xbfe0e8, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false });
+const BRASS = 0xc9983e, CREAM = 0xf4ecd8;
+// A body of rings: [z, half as wide, top, bottom], squarer than round. The stripe runs along its shoulder.
+const pod = (g, H, hull, stripe, belly = hull) => skin(g, H.map(([z, w, top, low]) => Array.from({ length: 12 }, (_, k) => { const a = (k + 0.5) / 12 * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), sq = q => Math.sign(q) * Math.abs(q) ** 0.78; return [w * sq(s), (top + low) / 2 + (top - low) / 2 * sq(c), z]; })), { hull, stripe, belly }, (r, k) => k === 2 || k === 8 ? 'stripe' : k > 2 && k < 8 ? 'belly' : 'hull');
+function cockpit(g, body, y, z, w = 0.4) {
+  put(g, new THREE.CylinderGeometry(w, w, 0.05, 16), DARK, [0, y, z]).scale.set(1, 1, 1.35);
+  put(g, new THREE.TorusGeometry(w, 0.052, 6, 18), HIDE, [0, y + 0.02, z], [Math.PI / 2, 0, 0]).scale.set(1, 1.35, 1);
+  box(g, w * 1.45, 0.16, 0.06, DARK, [0, y + 0.08, z + 0.52], [-0.4, 0, 0]); for (const x of [-0.15, 0.02, 0.17]) put(g, new THREE.CylinderGeometry(0.05, 0.05, 0.02, 9), 0xf1ead6, [x, y + 0.1, z + 0.485], [Math.PI / 2 - 0.4, 0, 0]);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(w + 0.02, w - 0.02, 0.32, 12, 1, true, -1.15, 2.3), GLASS()); glass.position.set(0, y + 0.2, z + 0.22); glass.matrixAutoUpdate = false; glass.updateMatrix(); body.add(glass);
+}
+const cradle = (g, x, y, zs, from) => { for (const z of zs) { tube(g, [from, y + 0.06, z], [x - 0.02, y, z], 0.024, METAL); tube(g, [x - 0.02, y, z], [x - 0.04, y + 0.14, z], 0.022, METAL); } };
+// An engine in its hoop, blowing along +z, on a pivot at `at`. blades: how many. { g, turn }
+function fan(body, at, r, { blades = 3, hoop = BRASS, cowl = CREAM, long = 0.55 } = {}) {
+  const g = new THREE.Group(), still = new THREE.Group(), b = new THREE.Group(); g.position.set(...at); body.add(g); g.add(still, b);
+  put(still, new THREE.CylinderGeometry(r * 0.2, r * 0.12, long, 10), cowl, [0, 0, -long * 0.42], [Math.PI / 2, 0, 0]);
+  if (hoop) { put(still, new THREE.TorusGeometry(r * 1.07, r * 0.055, 6, 22), hoop).scale.z = 3.2; put(still, new THREE.TorusGeometry(r * 1.09, r * 0.045, 5, 22), cowl, [0, 0, r * 0.15]); for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + 0.5; tube(still, [0, 0, -0.1], [Math.sin(a) * r * 1.05, Math.cos(a) * r * 1.05, -0.08], 0.022, METAL, 0.022, 4); } }
+  ball(b, r * 0.17, hoop || BRASS, [0, 0, 0.06], [1, 1, 1.4]);
+  for (let k = 0; k < blades; k++) { const on = new THREE.Group(); on.rotation.z = k * Math.PI * 2 / blades; b.add(on); box(on, r * 0.16, r * 0.92, 0.03, WOOD, [0, r * 0.5, 0.02], [0, 0.4, 0]); box(on, r * 0.155, r * 0.1, 0.034, 0xe9b949, [0, r * 0.91, 0.02], [0, 0.4, 0]); }
+  bakeFlat(still); bakeFlat(b);
+  const disc = new THREE.Mesh(new THREE.RingGeometry(r * 0.15, r * 0.98, 24), new THREE.MeshBasicMaterial({ color: 0x4a3a2c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); disc.position.z = 0.03; disc.visible = false; g.add(disc);
+  return { g, turn(a, spin, dir = 1) { b.rotation.z = a * dir; disc.visible = spin > 0.35; disc.material.opacity = 0.17 * Math.min(1, (spin - 0.35) / 0.3); b.visible = spin < 0.8; } };
+}
+const UP = -Math.PI / 2;
+// What planes.js asks of every one: turn(angle, spin), tilt(0 up to 1 forward), stick(pitch, yaw, roll: how it is being turned, rad/s), wheels.
+const made = (body, g, fans, more) => {
+  bakeFlat(g); body.add(g); g.matrixAutoUpdate = false; g.updateMatrix();
+  return { body, gear: [], wheels() {}, stick() {}, tilt(k) { for (const f of fans) if (!f.fixed) f.g.rotation.x = UP * (1 - k); }, turn(a, spin) { fans.forEach((f, i) => f.turn(a, spin, i % 2 ? -1 : 1)); }, ...more };
+};
+
+// The Quill: a glider with a seat in it. Long thin wings, a tail like a feather's vane, and a wooden fan in a brass hoop on each wing that swings over.
+function quill(hull, wings, stripe) {
+  const body = new THREE.Group(), g = new THREE.Group();
+  pod(g, [[2.0, 0.05, 1.08, 0.98], [1.82, 0.24, 1.22, 0.78], [1.3, 0.42, 1.36, 0.58], [0.5, 0.48, 1.4, 0.5], [-0.4, 0.42, 1.42, 0.56], [-1.3, 0.22, 1.38, 0.86], [-2.4, 0.1, 1.38, 1.14], [-3.9, 0.055, 1.44, 1.32]], hull, stripe);
+  cockpit(g, body, 1.38, 0.55, 0.38);
+  ball(g, 0.07, 0xfff3cf, [0, 1.12, 1.95], [1, 1, 0.8]);
+  wing(g, { half: 5.6, chord: 0.98, y: 1.5, z: -0.35, rise: 0.055, thick: 0.09, main: wings, tip: stripe, band: 0.86 });
+  for (const s of [-1, 1]) {
+    // Three quills at each wing's end, spread like a hawk's.
+    for (let k = 0; k < 3; k++) { const o = box(g, 0.75 - k * 0.1, 0.018, 0.13, k % 2 ? wings : stripe, [s * (5.72 - k * 0.09), 1.86 + 0.05 * (2 - k), -0.2 - k * 0.2], [0, s * (0.1 + 0.28 * k), s * (0.32 - 0.1 * k)]); o.castShadow = true; }
+    tube(g, [s * 0.4, 0.85, -0.3], [s * 2.0, 1.55, -0.32], 0.028, WOOD);
+    // The tail: a V, ribbed like a feather.
+    const t = (z, u) => [s * (0.05 + u * 0.95), 1.42 + u * 0.95, z];
+    skin(g, [[t(-3.2, 0), t(-4.05, 0)], [t(-3.55, 0.55), t(-4.2, 0.55)], [t(-3.95, 1), t(-4.4, 1)]].map(([a, b]) => { const r = [a, [a[0] + s * 0.02, a[1] - 0.03, a[2]], [b[0] + s * 0.02, b[1] - 0.03, b[2]], b]; return s < 0 ? r : r.reverse(); }), { a: wings, b: stripe }, r => r ? 'b' : 'a');
+    tube(g, [s * 0.3, 0.6, 0.55], [s * 0.62, 0.05, 0.75], 0.03, METAL); tube(g, [s * 0.3, 0.6, -0.4], [s * 0.62, 0.05, -0.3], 0.03, METAL);
+    tube(g, [s * 0.62, 0.045, -0.75], [s * 0.62, 0.045, 1.1], 0.045, WOOD); tube(g, [s * 0.62, 0.045, 1.1], [s * 0.62, 0.2, 1.4], 0.04, WOOD, 0.025);
+  }
+  cradle(g, -0.68, 0.72, [-0.5, -1.55], -0.2);
+  const fans = [-1, 1].map(s => fan(body, [s * 2.05, 1.64, 0.32], 0.62, { cowl: stripe }));
+  return made(body, g, fans, { seat: [0, 0.68, 0.38], bike: [-0.68, 0.76, -1.02], half: 5.8 });
+}
+// The Brevet: longer, two seats, a bag on the nose and a lamp over it, for going a long way: a big three-bladed airscrew at the end of each stub of a wing, and a fan in its tail.
+function brevet(hull, wings, stripe) {
+  const body = new THREE.Group(), g = new THREE.Group();
+  pod(g, [[3.3, 0.16, 1.34, 1.0], [3.05, 0.4, 1.52, 0.76], [2.2, 0.56, 1.7, 0.56], [0.9, 0.62, 1.78, 0.5], [-0.8, 0.58, 1.78, 0.56], [-2.3, 0.36, 1.72, 0.86], [-3.8, 0.17, 1.72, 1.3], [-4.9, 0.08, 1.76, 1.54]], hull, stripe);
+  cockpit(g, body, 1.76, 1.5, 0.42); put(g, new THREE.CylinderGeometry(0.36, 0.36, 0.05, 14), HIDE, [0, 1.79, 0.15]).scale.set(1, 1, 1.3);     // the second seat, its cover buttoned on
+  box(g, 0.62, 0.34, 0.42, 0x6d7a52, [0, 1.6, 2.72], [0.18, 0, 0]); box(g, 0.64, 0.12, 0.44, HIDE, [0, 1.76, 2.7], [0.18, 0, 0]); for (const x of [-0.17, 0.17]) box(g, 0.05, 0.3, 0.02, HIDE, [x, 1.6, 2.95], [0.18, 0, 0]);   // the bag
+  ball(g, 0.11, 0xfff3cf, [0, 1.32, 3.32], [1, 1, 0.7]); put(g, new THREE.TorusGeometry(0.11, 0.025, 5, 12), METAL, [0, 1.32, 3.33]);
+  wing(g, { half: 4.7, chord: 1.55, y: 1.82, z: 0.0, rise: 0.03, thick: 0.14, main: wings, tip: stripe, band: 0.7 });
+  wing(g, { half: 1.5, chord: 0.62, y: 1.34, z: 2.35, root: 0.4, rise: 0.02, thick: 0.05, main: wings, tip: stripe, band: 0.7 });
+  for (const s of [-1, 1]) {
+    tube(g, [s * 0.5, 0.95, 0], [s * 2.6, 1.92, 0], 0.045, WOOD);
+    plate(g, [[-3.9, 1.7], [-4.6, 3.05], [-5.15, 3.05], [-5.0, 1.7]], 0.07, wings, s * 0.95); plate(g, [[-4.42, 2.7], [-4.6, 3.05], [-5.15, 3.05], [-5.11, 2.7]], 0.076, stripe, s * 0.95);
+    tube(g, [s * 0.4, 0.75, 0.0], [s * 1.02, 0.36, -0.05], 0.05, METAL); wheel(g, s * 1.08, 0.34, -0.05, 0.34, 0.2);
+    // Real mudguards over the wheels, as anything called that must have.
+    for (let i = 0; i < 6; i++) { const p = a => [s * 1.08, 0.34 + 0.42 * Math.sin(a), -0.05 + 0.42 * Math.cos(a)], a = 0.1 + i * 0.5; tube(g, p(a), p(a + 0.52), 0.045, METAL, 0.045, 5).scale.x = 2.6; }
+  }
+  wing(g, { half: 1.0, chord: 0.8, y: 1.74, z: -4.45, rise: 0, thick: 0.05, main: wings, tip: wings });
+  tube(g, [0, 0.8, 2.4], [0, 0.3, 2.55], 0.045, METAL); wheel(g, 0, 0.26, 2.55, 0.26, 0.14);
+  cradle(g, -0.78, 0.86, [-0.85, -2.05], -0.3);
+  const fans = [-1, 1].map(s => fan(body, [s * 4.55, 2.02, 0.35], 1.25, { hoop: null, cowl: stripe, long: 1.5 })); fans.push({ ...fan(body, [0, 2.45, -4.7], 0.5, { cowl: stripe, blades: 4 }) });
+  return made(body, g, fans, { seat: [0, 1.04, 1.33], bike: [-0.78, 0.92, -1.45], half: 5.2 });
+}
+// The Dropper: a flying boat that goes straight up and down. One high wing on struts, an engine up on it each side, and a fat float either hand instead of a wheel.
+function dropper(hull, wings, stripe) {
+  const body = new THREE.Group(), g = new THREE.Group();
+  const H = [[3.2, 0.07, 1.06, 0.9, 0.82], [2.95, 0.36, 1.2, 0.76, 0.5], [2.1, 0.64, 1.34, 0.56, 0.2], [0.8, 0.72, 1.4, 0.48, 0.12], [-0.6, 0.68, 1.38, 0.5, 0.16], [-0.62, 0.67, 1.38, 0.6, 0.4], [-2.0, 0.42, 1.34, 0.86, 0.72], [-3.7, 0.16, 1.44, 1.16, 1.08]];
+  skin(g, H.map(([z, w, top, ch, k]) => [[0, k, z], [w * 0.92, ch, z], [w, ch + (top - ch) * 0.35, z], [w * 0.97, ch + (top - ch) * 0.66, z], [w * 0.6, top - 0.04, z], [0, top, z], [-w * 0.6, top - 0.04, z], [-w * 0.97, ch + (top - ch) * 0.66, z], [-w, ch + (top - ch) * 0.35, z], [-w * 0.92, ch, z]].reverse()), { hull, stripe, under: wings }, (r, k) => { const s = 8 - k; return s === 2 || s === 6 ? 'stripe' : k === 9 || s === 0 || s === 8 ? 'under' : 'hull'; });
+  cockpit(g, body, 1.42, 1.15, 0.42);
+  for (const z of [2.45, 2.62]) box(g, 0.3, 0.05, 0.05, METAL, [0, 1.3, z]); put(g, new THREE.TorusGeometry(0.2, 0.045, 6, 14), 0xe8743b, [0, 1.42, -1.15], [0.3 - Math.PI / 2, 0, 0]);       // a cleat, and a life ring
+  wing(g, { half: 5.0, chord: 1.45, y: 2.62, z: 0.05, rise: 0.035, thick: 0.13, main: wings, tip: stripe, band: 0.84 });
+  for (const s of [-1, 1]) {
+    for (const z of [0.4, -0.45]) { tube(g, [s * 0.5, 1.3, z], [s * 0.6, 2.68, z], 0.035, WOOD); tube(g, [s * 0.66, 0.95, z], [s * 2.5, 2.7, z], 0.038, WOOD); tube(g, [s * 0.66, 0.7, z], [s * 1.75, 0.5, z], 0.04, METAL); }
+    ball(g, 0.27, stripe, [s * 1.85, 0.42, 0], [0.95, 0.9, 3.6]);
+    tube(g, [s * 0.1, 1.3, -3.4], [s * 0.85, 2.1, -3.6], 0.02, WOOD);
+  }
+  plate(g, [[-2.6, 1.38], [-3.35, 2.65], [-3.95, 2.7], [-4.0, 1.4]], 0.08, wings); plate(g, [[-3.6, 1.42], [-3.68, 2.68], [-3.95, 2.7], [-4.2, 2.3], [-4.15, 1.42]], 0.086, stripe);
+  wing(g, { half: 1.7, chord: 0.85, y: 2.12, z: -3.6, rise: 0, thick: 0.05, main: wings, tip: stripe, band: 0.75 });
+  cradle(g, -0.86, 0.94, [-0.95, -2.15], -0.3);
+  const fans = [-1, 1].map(s => fan(body, [s * 2.5, 2.98, 0.75], 0.92, { cowl: stripe, long: 1.0 }));
+  return made(body, g, fans, { seat: [0, 0.68, 0.98], bike: [-0.86, 0.98, -1.55], half: 5.2 });
+}
+// A wing half that bends back as it goes out. cut(u): { z, chord, up } at u of the way to the tip.
+function crescent(g, { half, y, thick = 0.1, main, tip, band = 0.75, cut }) {
+  const FOIL = [[0.5, 0], [0.42, 0.55], [0.2, 1], [-0.12, 0.8], [-0.5, 0.05], [-0.12, -0.12], [0.3, -0.22]], us = [0, 0.12, 0.25, 0.4, 0.55, band, band + 0.001, 0.87, 0.95, 1];
+  for (const s of [-1, 1]) {
+    const rings = us.map(u => { const c = cut(u); return FOIL.map(([f, h]) => [s * half * u, y + c.up + h * thick * (0.3 + 0.7 * c.chord / cut(0).chord), c.z + f * c.chord]); });
+    skin(g, s < 0 ? rings : rings.map(r => [...r].reverse()), { main, tip }, r => us[r] >= band ? 'tip' : 'main');
+  }
+}
+// Both that point their engines: the hoops swing with the stick as well as over for the hover. swing(k, roll) is how far each leans, by which side it is on.
+const steers = (m, fans) => {
+  let up = 0, at = [0, 0, 0]; const lay = () => fans.forEach(f => f.g.rotation.set(UP * up - at[0] * f.front - at[2] * f.side, at[1] * f.front, 0, 'YXZ'));
+  m.tilt = k => { up = 1 - k; lay(); };
+  m.stick = (...to) => { at = at.map((a, i) => a + (Math.max(-0.55, Math.min(0.55, to[i] * 0.28)) - a) * 0.25); lay(); };
+  return m;
+};
+// The Whip: a swallow. A thin body, wings bent back like a new moon, a long forked tail, and behind the wings two hoops that point where you push.
+function whip(hull, wings, stripe) {
+  const body = new THREE.Group(), g = new THREE.Group();
+  pod(g, [[4.0, 0.05, 1.12, 1.02], [3.8, 0.19, 1.22, 0.9], [3.0, 0.31, 1.33, 0.76], [1.7, 0.4, 1.42, 0.66], [0.3, 0.44, 1.46, 0.64], [-1.2, 0.36, 1.44, 0.74], [-2.5, 0.2, 1.38, 0.94], [-3.3, 0.08, 1.34, 1.12]], hull, stripe, wings);
+  cockpit(g, body, 1.43, 0.15, 0.37);
+  ball(g, 0.3, hull, [0, 1.44, -0.75], [0.75, 0.9, 2.4]);                                                          // the fairing behind your head
+  crescent(g, { half: 4.7, y: 1.12, thick: 0.13, main: wings, tip: stripe, band: 0.72, cut: u => ({ z: 0.45 + 0.75 * Math.sin(Math.min(1, u * 2.6) * Math.PI / 2) * (1 - u) - 2.9 * u ** 2.1, chord: 1.75 * (1 - 0.86 * u ** 1.5), up: 0.42 * Math.sin(Math.min(1, u * 1.9) * Math.PI / 2) - 0.12 * u * u }) });
+  for (const s of [-1, 1]) {
+    // The fork of the tail, and a little fin stood on each side of it.
+    const t = (x, z) => [s * x, 1.24 + x * 0.12, z];
+    skin(g, [[t(0.03, -2.1), t(0.03, -3.1)], [t(0.5, -2.9), t(0.42, -3.7)], [t(1.05, -4.0), t(0.9, -4.55)], [t(1.35, -5.3), t(1.3, -5.4)]].map(([a, b]) => { const r = [a, [a[0], a[1] - 0.05, a[2]], [b[0], b[1] - 0.04, b[2]], b]; return s < 0 ? r : r.reverse(); }), { a: wings, b: stripe }, r => r > 1 ? 'b' : 'a');
+    const fin = plate(g, [[0, 0], [-0.55, 0.85], [-0.95, 0.95], [-0.8, 0]], 0.05, hull); fin.position.set(s * 0.62, 1.28, -2.95); fin.rotation.set(0, Math.PI / 2, 0); fin.rotateX(s * 0.25);
+    // Six short copper pipes a side, out of the long nose.
+    for (let k = 0; k < 6; k++) tube(g, [s * 0.27, 1.16, 2.95 - k * 0.2], [s * 0.42, 1.24, 2.84 - k * 0.2], 0.042, COPPER, 0.05);
+    tube(g, [s * 0.3, 0.75, 0.75], [s * 0.85, 0.3, 0.8], 0.045, METAL); wheel(g, s * 0.92, 0.28, 0.8, 0.28, 0.14); ball(g, 0.33, stripe, [s * 0.92, 0.4, 0.74], [0.42, 0.72, 1.35]);
+    // The arms the hoops hang in.
+    for (const x of [0.62, 2.08]) tube(g, [s * x, 1.34, -0.1], [s * x, 1.42, -1.3], 0.04, METAL);
+  }
+  ball(g, 0.09, 0xfff3cf, [0, 1.07, 4.0]);
+  tube(g, [0, 0.95, -2.7], [0, 0.32, -2.95], 0.04, METAL); wheel(g, 0, 0.17, -2.98, 0.17, 0.1);
+  cradle(g, -0.62, 1.42, [0.35, -0.6], -0.3);
+  const fans = [-1, 1].map(s => ({ ...fan(body, [s * 1.35, 1.42, -1.35], 0.64, { cowl: hull, blades: 4, long: 0.5 }), front: 1, side: s }));
+  return steers(made(body, g, fans, { seat: [0, 0.73, 0.0], bike: [-0.62, 1.44, -0.1], half: 4.7 }), fans);
+}
+// The Barrel Adjuster: a flying barrel, after the round racers of the thirties. You sit up on top of it, and an airscrew in a hoop at each end, held in a fork as a wheel is, points where you push.
+function adjuster(hull, wings, stripe) {
+  const body = new THREE.Group(), g = new THREE.Group(), mid = 1.38;
+  const round = [[1.75, 0.6], [1.62, 0.78], [1.2, 0.93], [0.4, 1.0], [-0.5, 0.95], [-1.3, 0.76], [-2.0, 0.5], [-2.35, 0.3]];
+  skin(g, round.map(([z, r]) => Array.from({ length: 16 }, (_, k) => { const a = (k + 0.5) / 16 * Math.PI * 2; return [r * Math.sin(a), mid + r * Math.cos(a), z]; })), { hull, stripe, knurl: BRASS }, (r, k) => r === 0 ? 'knurl' : r === 1 || r === 5 ? 'stripe' : 'hull');
+  for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; box(g, 0.06, 0.05, 0.2, BRASS, [Math.sin(a) * 0.72, mid + Math.cos(a) * 0.72, 1.7], [0, 0, -a]); }                 // knurled round its front edge, as its namesake is
+  put(g, new THREE.CylinderGeometry(0.55, 0.55, 0.05, 18), DARK, [0, mid, 1.76], [Math.PI / 2, 0, 0]);
+  for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7; tube(g, [Math.sin(a) * 0.12, mid + Math.cos(a) * 0.12, 1.84], [Math.sin(a) * 0.47, mid + Math.cos(a) * 0.47, 1.84], 0.085, METAL, 0.1, 7); } ball(g, 0.17, COPPER, [0, mid, 1.86], [1, 1, 0.8]);      // the engine
+  cockpit(g, body, 2.33, 0.1, 0.4); ball(g, 0.34, stripe, [0, 2.3, -0.75], [0.8, 1.05, 2.1]);
+  wing(g, { half: 3.3, chord: 1.6, y: 1.1, z: 0.05, rise: 0.09, thick: 0.17, main: wings, tip: stripe, band: 0.7 });
+  // Forks and stays: the front one from its shoulders, the back one from the tail, and a fat round fin over and under.
+  for (const s of [-1, 1]) {
+    tube(g, [s * 0.74, mid, 1.45], [s * 1.09, mid, 2.75], 0.065, hull, 0.045, 8); ball(g, 0.09, BRASS, [s * 1.09, mid, 2.75]);
+    tube(g, [s * 0.4, mid, -1.9], [s * 0.83, mid, -3.15], 0.055, hull, 0.04, 8); ball(g, 0.08, BRASS, [s * 0.83, mid, -3.15]);
+    tube(g, [s * 0.5, 0.65, 0.5], [s * 0.95, 0.4, 0.6], 0.06, METAL); wheel(g, s * 1.0, 0.36, 0.6, 0.36, 0.22); ball(g, 0.44, stripe, [s * 1.0, 0.52, 0.52], [0.5, 0.7, 1.25]);
+    tube(g, [s * 0.55, 0.72, 0.1], [s * 2.1, 1.22, 0.1], 0.035, WOOD);
+  }
+  wing(g, { half: 1.35, chord: 0.85, y: mid + 0.16, z: -1.95, root: 0.3, rise: 0.05, thick: 0.07, main: wings, tip: stripe, band: 0.7 });
+  plate(g, [[-1.2, 2.05], [-1.7, 2.75], [-2.15, 2.95], [-2.5, 2.7], [-2.45, 1.5], [-1.9, 1.6]], 0.09, wings); plate(g, [[-1.95, 2.6], [-2.15, 2.95], [-2.5, 2.7], [-2.49, 2.4]], 0.1, stripe);
+  tube(g, [0, 0.95, -2.0], [0, 0.28, -2.2], 0.045, METAL); wheel(g, 0, 0.18, -2.22, 0.18, 0.1);
+  cradle(g, -1.24, 1.32, [0.35, -0.6], -0.85);
+  const fans = [[mid, 2.75, 0.96, 1], [mid, -3.15, 0.72, -1]].map(([y, z, r, front]) => ({ ...fan(body, [0, y, z], r, { cowl: stripe, blades: front > 0 ? 3 : 4, long: 0.4 }), front, side: 0 }));
+  return steers(made(body, g, fans, { seat: [0, 1.64, -0.05], bike: [-1.24, 1.34, -0.1], half: 3.4 }), fans);
+}
+// The Flat Pedal: a bicycle's flat pedal grown big enough to stand on, pins and all: a wooden deck turned up at both ends, a fan on a curved arm at each corner, a windscreen and a basket.
+function flatpedal(hull, wings, stripe) {
+  const body = new THREE.Group(), g = new THREE.Group();
+  // The deck, plank by plank, kicked up fore and aft, in a round-cornered rim.
+  const rise = z => 0.42 + 0.2 * Math.max(0, Math.abs(z + 0.1) - 0.95) ** 1.5, wide = z => 0.68 * Math.sqrt(Math.max(0.2, 1 - Math.max(0, (Math.abs(z + 0.1) - 0.85) / 0.75) ** 2));
+  for (let k = 0; k < 13; k++) { const z = -1.54 + k * 0.24, d = 0.12, a = Math.atan2(rise(z + d) - rise(z - d), 2 * d); box(g, wide(z) * 2, 0.06, 0.222, k % 4 === 2 ? 0xb98550 : WOOD, [0, rise(z), z], [-a, 0, 0]); }
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 13; k++) { const p = z => [s * (wide(z) + 0.03), rise(z) + 0.01, z], z = -1.66 + k * 0.24; tube(g, p(z), p(z + 0.24), 0.055, hull, 0.055, 7); }
+    for (const z of [0.72, 0.36, 0, -0.36, -0.72, -1.0]) put(g, new THREE.CylinderGeometry(0.02, 0.026, 0.1, 6), BRASS, [s * 0.71, 0.52, z]);      // its pins
+    tube(g, [s * 0.5, 0.06, 0.95], [s * 0.5, 0.06, -1.1], 0.04, WOOD); tube(g, [s * 0.5, 0.06, 0.95], [s * 0.5, 0.2, 1.22], 0.036, WOOD, 0.025); for (const z of [0.6, -0.8]) tube(g, [s * 0.42, 0.38, z], [s * 0.5, 0.07, z], 0.03, METAL);
+  }
+  for (const z of [1.33, -1.53]) tube(g, [-wide(z) - 0.03, rise(z) + 0.01, z], [wide(z) + 0.03, rise(z) + 0.01, z], 0.055, hull, 0.055, 7);
+  tube(g, [0, 0.31, -1.45], [0, 0.31, 1.25], 0.085, stripe, 0.085, 10); ball(g, 0.11, METAL, [0, 0.31, 1.28]); ball(g, 0.11, METAL, [0, 0.31, -1.48]);        // the axle, under it
+  // Stem, swept-back bars, a bell, a lamp and a little screen.
+  tube(g, [0, 0.42, 0.98], [0, 1.4, 0.76], 0.04, METAL); tube(g, [0, 1.4, 0.76], [0, 1.44, 0.86], 0.034, METAL); tube(g, [-0.2, 1.45, 0.86], [0.2, 1.45, 0.86], 0.022, METAL);
+  for (const s of [-1, 1]) { tube(g, [s * 0.2, 1.45, 0.86], [s * 0.39, 1.5, 0.74], 0.022, METAL); tube(g, [s * 0.39, 1.5, 0.74], [s * 0.43, 1.49, 0.48], 0.03, HIDE); tube(g, [s * 0.2, 0.46, 1.06], [s * 0.22, 1.0, 1.0], 0.02, METAL); }
+  ball(g, 0.12, 0xfff3cf, [0, 1.1, 1.0], [1, 1, 0.7]); put(g, new THREE.TorusGeometry(0.12, 0.028, 5, 14), BRASS, [0, 1.1, 1.02]); ball(g, 0.045, BRASS, [0.14, 1.5, 0.84]);
+  const shield = put(g, new THREE.CylinderGeometry(0.5, 0.6, 0.52, 12, 1, true, -0.62, 1.24), stripe, [0, 0.72, 0.62]); shield.material.side = THREE.DoubleSide;
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.5, 0.42, 12, 1, true, -0.62, 1.24), GLASS()); glass.position.set(0, 1.44, 0.62); glass.matrixAutoUpdate = false; glass.updateMatrix(); body.add(glass);
+  // Arms curved as fork blades are.
+  for (const s of [-1, 1]) for (const [z0, z1] of [[0.62, 1.42], [-0.82, -1.62]]) { const m = [s * 1.12, 0.46, (z0 + z1) / 2 + (z1 - z0) * 0.12]; tube(g, [s * 0.66, 0.4, z0], m, 0.06, hull, 0.05, 7); tube(g, m, [s * 1.42, 0.56, z1], 0.05, hull, 0.04, 7); ball(g, 0.05, hull, m); }
+  for (const x of [-0.45, 0.45]) tube(g, [x, 0.42, -0.75], [x, 0.62, -0.75], 0.022, METAL);                         // hooks for the bike, across the back
+  tube(g, [0.5, 0.46, -1.3], [0.5, 1.9, -1.45], 0.012, METAL, 0.008); const flag = put(g, new THREE.ConeGeometry(0.11, 0.42, 3), stripe, [0.5, 1.78, -1.66], [-Math.PI / 2, 0, 0]); flag.scale.set(0.15, 1, 1);      // a flag, as on a child's bike
+  const fans = [[1, 1.42], [-1, 1.42], [-1, -1.62], [1, -1.62]].map(([s, z]) => ({ ...fan(body, [s * 1.42, 0.64, z], 0.62, { cowl: z > 0 ? stripe : hull, blades: 3, hoop: wings, long: 0.24 }), fixed: true })); for (const f of fans) f.g.rotation.x = UP;
+  return made(body, g, fans, { seat: [0, 0.46, 0.2], bike: [0, 0.5, -0.75], across: true, stands: true, half: 2 });
+}
+export const MADE = { quill, brevet, dropper, whip, adjuster, flatpedal };
