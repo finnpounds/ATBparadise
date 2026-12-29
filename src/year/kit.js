@@ -36,6 +36,8 @@ export function* snug(D, words, secs, each, slipped = () => {}) {
 }
 export const OCT = 7.6;       // the middle of October: the game's year begins in March
 export const COAT = wear({ top: 'thermal', over: 'chore-coat', bottoms: 'jeans-rolled', shoes: 'boots' }, ME);
+// Who flies the seaplane that lands on Old Chainstay's lake (lake.js): in the clothes they have in Explore (newfolk.js).
+export const LINNET = { kit: { head: 'none', top: 'thermal', over: 'chore-coat', bottoms: 'work-pants', shoes: 'work-boots', carry: 'scarf' }, look: { skin: 4, hair: 'short', hairColor: 'auburn', beard: 'none', height: 177 } };
 export const PEOPLE = {
   You: COAT,
   Hal: wear({ head: 'mill-cap', top: 'thermal', over: 'detroit-jacket', bottoms: 'work-pants', shoes: 'boots' }, { skin: 3, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 184 }),
@@ -56,7 +58,7 @@ export const PEOPLE = {
   Tove: wear({ head: 'beanie', top: 'snap-t', bottoms: 'work-pants', shoes: 'boots' }, { skin: 1, hair: 'ponytail', hairColor: 'grey', height: 170 }),
   Otto: wear({ head: 'mill-cap', top: 'flannel-green', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 3, hair: 'short', hairColor: 'white', beard: 'full', height: 172 }),
 };
-const VOICE = { Bertil: 102, Hobday: 116, Rae: 188, Al: 90, Osamu: 96, Fenno: 100, Ghislaine: 194, Wilf: 106, Nobu: 110, Sverre: 86, Burgi: 186, Moira: 206, Kiyo: 232, Aki: 128, Hal: 105, Dana: 200, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100, Wim: 112, Lotte: 220, Roz: 195, Ansel: 96, Tilda: 235, Gil: 160, Casper: 94, Tunde: 118, Enid: 210, Edda: 188, Zelda: 320, Wilma: 176, Solange: 182, Vesna: 205, Cosmo: 124, Dorrit: 228, Plumb: 236, Ferro: 88, Lottie: 216, Perrin: 126, Olive: 208, Augusta: 198, Leopold: 114, Urs: 90, Hanae: 226, Maybelle: 178, Purdy: 102 };
+const VOICE = { Linnet: 150, Bertil: 102, Hobday: 116, Rae: 188, Al: 90, Osamu: 96, Fenno: 100, Ghislaine: 194, Wilf: 106, Nobu: 110, Sverre: 86, Burgi: 186, Moira: 206, Kiyo: 232, Aki: 128, Hal: 105, Dana: 200, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100, Wim: 112, Lotte: 220, Roz: 195, Ansel: 96, Tilda: 235, Gil: 160, Casper: 94, Tunde: 118, Enid: 210, Edda: 188, Zelda: 320, Wilma: 176, Solange: 182, Vesna: 205, Cosmo: 124, Dorrit: 228, Plumb: 236, Ferro: 88, Lottie: 216, Perrin: 126, Olive: 208, Augusta: 198, Leopold: 114, Urs: 90, Hanae: 226, Maybelle: 178, Purdy: 102 };
 
 // Hal's timetable: the front of it. On the back is the page you fill in (sheet.js).
 export function timetable() {

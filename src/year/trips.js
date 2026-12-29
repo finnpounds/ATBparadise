@@ -8,7 +8,7 @@ import { BOOK_PARTS } from './when.js';
 import { TRIP as W } from './words.js';
 
 // The part each island opens with, in the order of the line; and from when there is any going back at all: with the bridge up and the book's first two chapters behind you.
-export const OPENS = { tutorial: 'dusk', highflange: 'march', bridges: 'low', wheelhouse: 'wren', fourwinds: 'winds' }, ROAM = 'slope';
+export const OPENS = { tutorial: 'dusk', highflange: 'march', bridges: 'lake', wheelhouse: 'wren', fourwinds: 'winds' }, ROAM = 'slope';
 const from = (id, now) => id === now || past(id, now), NOT = ['before'];      // (the night before is somebody else's time)
 export const islands = now => from(ROAM, now) && !NOT.includes(now) ? Object.keys(OPENS).filter(id => from(OPENS[id], now)) : [];
 

@@ -47,17 +47,18 @@ export const SIDES = {
     { id: 'rolls', at: [40, -62, 0], open: () => true },
   ],
   // (dry: out on the bed of the lake, which is only there in the story's July)
+  // (may: there in May as well, with the lake still full: lake.js)
   bridges: [
-    { id: 'sketches4', words: 'sketches', open: () => true, spots: [[-62, -36, 1.2], [6, 28, 0.2], [408, -300, 4.4], [330, -560, 2.2], [-112, 772, 4.6]] },
+    { id: 'sketches4', words: 'sketches', may: true, open: () => true, spots: [[-62, -36, 1.2], [6, 28, 0.2], [408, -300, 4.4], [330, -560, 2.2], [-112, 772, 4.6]] },
     { id: 'museum', dry: true, at: [416, -652, 0.5], open: () => true, spots: [[398, -648], [406, -674], [449, -684], [492, -678], [470, -634]] },
     { id: 'buoys', dry: true, at: [470, -672, 2.6], v: 5.4, open: () => true, spots: [[492, -686], [532, -690], [550, -726], [514, -754], [474, -742], [458, -710]] },
     { id: 'sail', dry: true, at: [344, -700, 1.6], end: [618, -726], open: () => true },
     { id: 'ups', at: [446.5, -615.5, 0.3], open: () => true },
     { id: 'ducks', at: [-78, -34, 0.6], end: [-34, 45], out: [-36, 53], open: () => true },
     { id: 'ice', at: [160, 179, 5.4], end: [-4, -12, 3.4], melt: 0.0085, open: () => true },
-    { id: 'owls', at: [-19, 31, 2.4], bridges: ['Hartwell Bridge', 'Mirror Brook Bridge', 'West Branch Bridge'], open: () => true },
+    { id: 'owls', may: true, at: [-19, 31, 2.4], bridges: ['Hartwell Bridge', 'Mirror Brook Bridge', 'West Branch Bridge'], open: () => true },
     { id: 'tow', at: [-112, -14, 0.6], boat: [-117, -7, 0.5], horse: [-104, -18, 1.2], end: [-79, 41], moored: [-72, 52, 1.4], open: () => true },
-    { id: 'quarry', at: [-251, 789, 1.57], edge: [-240, 793, 1.57], end: [-243, 793], mid: [-181, 792], open: () => true },
+    { id: 'quarry', may: true, at: [-251, 789, 1.57], edge: [-240, 793, 1.57], end: [-243, 793], mid: [-181, 792], open: () => true },
   ],
   // September, and all of them out in the four corners of it, as the winds are (septjobs.js). Nothing here sends a train: that island's leaves by itself.
   fourwinds: [

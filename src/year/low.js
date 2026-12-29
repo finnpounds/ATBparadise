@@ -10,13 +10,13 @@ import { WHO } from '../slackfolk.js';
 import { LOCALS } from './locals.js';
 import { can, mitten, jar as jamJar } from '../water/things.js';
 import { lantern, book as aBook } from '../momentThings.js';
-import { people, yours as island, three, board, note, noted, COAT, HAND } from './kit.js';
+import { people, yours as island, three, board, note, noted, COAT, HAND, LINNET } from './kit.js';
 import { give } from './tools.js';
 import { cracked, sparks, weld } from './weld.js';
 import { phoneBox } from './phone.js';
 import { pump, gush, vessel, VESSEL, bathTrailer, tankCar, rowboat, paperBoat, flyer, room, bag } from './lowthings.js';
 import { spill } from './spill.js';
-import { lakebed, LEVELS, POOL, FAR, floorAt, theFish } from './lakebed.js';
+import { lakebed, LEVELS, POOL, FAR, PLANE, floorAt, theFish } from './lakebed.js';
 import { LOW as W, DRAWN } from './lowwords.js';
 
 const PI = Math.PI, N = PI, JULY = 4.5;
@@ -81,8 +81,10 @@ export function steps(D) {
   // ---- The house that leans and the pump that doesn't, in either order, with whatever else there is to do. ----
   const LEG = [11.2, 41.275], PUMP = { x: -41, z: 27.4, yaw: 2.53 }, spots = { leg: { x: SLACK.at(13.4, 42)[0], z: SLACK.at(13.4, 42)[1] }, pump: { x: PUMP.x, z: PUMP.z } };
   // The island as it is while it is yours: the lake as low as it has got, and the town going about its day over it.
+  // Whoever landed on it in May, by the plane; there to be talked to as often as you like.
+  const linnet = () => { const [u, v] = PLANE, f = floorAt(u - 3.4, v - 2.6), F = D.folk(LINNET, f.x, f.z, 0.5, { rest: 0 }); F.y = F.want.y = f.y; let n = 0; D.offer({ x: f.x, z: f.z }, W.linnet, () => { S.par((function* () { F.do('wave'); for (const l of W.flew[n++ % W.flew.length]) yield* S.line(l); })()); }, 4); };
   const roam = function* (run, hour, { list, jobs = () => [], far = true, pool = 1, but = null }) {
-    island(D, { jobs, list: () => list, shop: W.shop, book: W.book, bridge: false }); D.host.lake(LEVELS.gone); state.weather.wet = 0; T.dry(true); T.lean(noted('low-leg') ? 0 : 1, true); L = lakebed(D, { far, but }); L.pool.size(pool); yield* D.free(run, { hour, month: JULY });
+    island(D, { jobs, list: () => list, shop: W.shop, book: W.book, bridge: false }); D.host.lake(LEVELS.gone); state.weather.wet = 0; T.dry(true); T.lean(noted('low-leg') ? 0 : 1, true); L = lakebed(D, { far, but }); L.pool.size(pool); linnet(); yield* D.free(run, { hour, month: JULY });
   };
   const KEYS = ['leg', 'pump'], left = () => KEYS.filter(k => !noted(`low-${k}`)), gone = (F, yes) => { for (const f of F) f.g.visible = !yes; };
   function* jobs() {

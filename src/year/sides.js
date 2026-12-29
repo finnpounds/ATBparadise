@@ -43,7 +43,7 @@ const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
 
 export function besides(D) {
-  const { S, V, sound, input, state } = D, all = state.sides ??= {}, list = (SIDES[MAP_ID] ?? []).filter(q => !(q.dry && D.full)), now = {}, kit = people(D, null, { ...LOCALS, ...HARVESTERS });
+  const { S, V, sound, input, state } = D, all = state.sides ??= {}, list = (SIDES[MAP_ID] ?? []).filter(q => !(q.dry && D.full) && (q.may || !D.may)), now = {}, kit = people(D, null, { ...LOCALS, ...HARVESTERS });
   const at = id => load()[id], c = { noted, done: id => !!all[id]?.done, told: id => !!all[id]?.told, tool: id => has(state, id), get part() { return at('part'); }, get step() { return at('step'); } };
   const hush = function* () { for (let t = 0; t < 0.8;) { const dt = yield; t = +S.el.say.style.opacity > 0 ? 0 : t + dt; } };      // till nobody is speaking, and not only between two lines
   const tally = html => { Object.assign(S.el.count.style, html ? { right: 'auto', left: '50%', bottom: 'auto', top: '15vh', transform: 'translateX(-50%)', textAlign: 'center' } : {}); S.count(html); };      // up by the goal: the minimap has the corner

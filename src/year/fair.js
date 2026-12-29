@@ -76,8 +76,14 @@ export function steps(D, second = false) {
         if (pick && !noted(`fair-${pick}`)) { const k = pick; pick = null; const F = k === 'top' ? dee : mo; yield* D.aside(function* () { yield* (k === 'top' ? wheel : lifted)(F); note(`fair-${k}`); offs[k](); yield* S.fade(1, 0.4); F.leave(); }); D.goal(null); if (k === 'top') give(state, 'press'); } else pick = null;
         yield* S.wait(0.3);
       }
-      D.goal(W.goals.ball, spots.ball); yield* D.taken(spots.ball, W.take.ball, 7); D.goal(null);
+      if (!noted('fair-rope')) { D.goal(W.goals.ball, spots.ball); yield* D.taken(spots.ball, W.take.ball, 7); D.goal(null); yield* D.aside(asked); note('fair-rope'); }
+      yield* board(D, W.fetch);
     }, 10.4, W.list0); yield* S.fade(1, 0.5);
+  }
+  // With what, though? The rope is on the next island (lake.js).
+  function* asked() {
+    const q = square(), e = q.at(0.4, 0), J = cup.folk.judge, wim = folk('Wim', J.x, J.z, J.a, { sit: 1, seat: 0.44, y: J.y }), d = q.at(1.7, 1.9), dee = folk('Dee', d.x, d.z, D.toward(d.x, d.z, e.x, e.z)), E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 56 }); wim.y = J.y; K.eyes(E, 0.6); fill(0xfff1dc, 0x8a7a62, 0.45);
+    yield* S.fade(0, 0.4); yield* S.wait(0.3); yield* talk(E, { Wim: wim, Dee: dee }, W.rope); yield* S.wait(0.4); yield* S.fade(1, 0.4); wim.leave(); dee.leave();
   }
   // The wheel: one rusty ball of the seven in its bearing, out; a good one in; and a push. (Where the balls are: hobbyTownMesh.js bigWheel.)
   function* wheel(dee) {
