@@ -25,7 +25,10 @@ export const LOOK = { x: 2.6, y: 1.7, mouse: [0.0022, 0.0018], fov: 62, steady: 
 // Everything you own that shoots, in the order it is gone through, and one of them as quick hands wants it. A rifle works its own bolt; a shotgun's
 // pellets are one shot that counts as wide as they have spread (open: m a metre).
 export const mountGuns = state => [...Object.keys(SLINGS).filter(k => state.gear.slings.includes(k)), ...longGuns(state, RIFLES), ...longGuns(state, SHOTGUNS)];
+// What the riders lend you for paint: held down it goes on firing (paintball.js MARKER, as quick hands wants it).
+const LENT = { name: 'Paint marker', type: 'auto', look: 'marker', muzzle: 62, drag: 0.0012, blown: true, spread: 0.002, scatter: 0.012, cock: 0.14, toy: true, big: 1.9, sound: 'puff', hue: 0xff4fa3 };
 export function mountGun(id) {
+  if (id === 'marker') return LENT;
   const S = SLINGS[id], R = RIFLES[id], B = SHOTGUNS[id];
   if (R) return { ...R, type: 'rifle', spread: R.sway, cock: R.bolt };
   if (B) return { ...B, ...PELLETS, type: 'shotgun', spread: 0.003, scatter: 0, cock: Math.max(0.35, B.second) };
