@@ -119,6 +119,9 @@ export const MAKERS = {
   kilnstreet: M('Kiln Street', 'harvard', 'A back yard with a chimney', 2010, 0, 'Enamel', 'Two potters and a wall of small jars. They will do your mugs as well, if you ask while it is hot.', 2),
   marrow: M('Marrow', 'ridgegap', 'Past the last mailbox', 1994, 0, 'Titanium tube, welded', 'One welder, one bench, no telephone. You write, and some time after that a box comes.', 3),
   hobday: M('Hobday', 'strade', 'The clock mender\'s, Castelbianco', 2003, 0, 'Brass', 'Mends clocks. Makes bicycle parts on the days that no clocks come in, which is most of them now.', 3),
+  pellow: M('Pellow', 'driftless', 'The spring shop by the old creamery', 1911, 0, 'Springs, and what you can make out of them', 'They made the springs under the milk carts, so that it was still milk when it got there. Then the creamery bought a truck. The milkman kept his bicycle.', 3),
+  tarbell: M('Tarbell Propeller', 'bridges', 'Slack Line, behind the smokehouse', 1948, 0, 'Bronze propellers, and bicycle parts in winter', 'Every propeller they sell comes back bent by the same rock. They have thought of moving the rock. They have also thought about it as a business.', 3),
+  loomis: M('Loomis Wire', 'driftless', 'Coulee, behind the seed store', 1926, 0, 'Trellises, tomato cages, and bicycle parts bent the same way', 'Four generations of tomato cages. The youngest one bent a derailleur on a wet Tuesday, out of a single wire. The tomatoes have had to lean on things since.', 2),
   // The one-offs.
   shed: M('Shed Special', 'dropout', 'Anybody\'s shed', 0, 0, 'Things with stones on', 'No maker will admit to it.', 4),
 };

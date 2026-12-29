@@ -6,7 +6,7 @@
 // counts as yours, and changes to suit whatever you fit. A part goes on if it goes with the parts already on, and some
 // real part exists for every place still empty. A bike with an empty place can't be ridden: leave() sees to that. Between
 // visits home state.off is empty.
-import { SLOTS, PARTS, STOCK, BAGS, placeOf, normalise, why, resolve, gearing, title } from './catalogue.js';
+import { SLOTS, PARTS, STOCK, BAGS, placeOf, normalise, why, resolve, gearing, title, reframed } from './catalogue.js';
 import { SHARED, REAL, LIGHTS, pile, onBike, putAway, lightsOff, missing, whole, swap, takeOff, bikeName, framePile, bin, fromBin } from './garage.js';
 import { gain } from './spares.js';
 
@@ -39,7 +39,7 @@ export const isOn = (state, s, id) => state.build[s] === id && !offOf(state).inc
 // ---- Which stand-ins go with the parts that are on ----
 // What catalogue.js's why() reads of each part, so that parts alike to the rules are tried once.
 const KEYS = { stem: p => [p.kind, p.steerer, p.clamp], bars: p => [p.type === 'drop', p.type === 'bullmoose', p.clamp], brakes: p => [p.id === 'none', p.type, p.hydraulic, p.hose], rims: p => [p.sizes, p.holes, !!p.fat, p.inner, p.track],
-  hubs: p => [p.holes, p.disc, p.width, p.body, p.eccentric], cassette: p => [p.fits, p.kind, p.cogs.length > 1], rearMech: p => [p.id === 'none'], cranks: p => [p.bcd, p.arms, p.inner, p.direct, p.spindle] };
+  hubs: p => [p.holes, p.disc, p.width, p.body, p.eccentric], cassette: p => [p.fits, p.kind, p.cogs.length > 1], rearMech: p => [p.id === 'none'], cranks: p => [p.bcd, p.arms, p.inner, p.direct, p.spline, p.spindle] };
 const keyed = new Map(), keyOf = (s, p) => { if (!keyed.has(p)) keyed.set(p, JSON.stringify(KEYS[s](p))); return keyed.get(p); };
 // Three groups that have nothing to do with each other. In each, a slot comes after the ones why() reads for it.
 const GROUPS = [['cranks', 'crankCaps', 'rings'], ['headset'], ['bars', 'stem', 'adapter', 'shifters', 'frontShifter', 'brakes', 'fork', 'levers', 'brakeHousing', 'rims', 'tyres', 'hubs', 'rotors', 'rearMech', 'cassette']];
@@ -224,7 +224,7 @@ export function fit(state, s, id) {
   if (no) return no;
   if (!source(state, s, id)) return 'not found yet';
   const has = (q, u) => u === 'none' || u in state.owned[q];
-  const loose = new Set([...looseOf(state)].filter(q => q !== s)), next = complete({ ...state.build, [s]: id }, loose, (q, u) => !SHARED.includes(q) || has(q, u));
+  const loose = new Set([...looseOf(state)].filter(q => q !== s)), next = complete(s === 'frame' ? reframed(state.build, id) : { ...state.build, [s]: id }, loose, (q, u) => !SHARED.includes(q) || has(q, u));
   if (!next) return `needs ${s === 'cranks' ? 'crank caps' : s === 'stem' ? 'a stem adapter' : 'small hardware'} you haven't found`;
   fetch(state, s, id);
   settle(state, next, offOf(state).filter(q => q !== s));

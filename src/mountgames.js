@@ -112,6 +112,7 @@ export function createMountGames({ scene, world, state, mounted, mount, sound, t
     on: () => !!R || !!go || paint.on(), now: () => R ?? go, paint, burst, clearUp, legs, start: arm, turn,
     go: M => next(M),
     quit() { clearUp(); go = null; paint.stop(); },
+    courses: () => list(),
     marks: () => list().map(c => ({ x: c.x, z: c.z, color: '#e5484d', icon: KIND[c.kind].icon, kind: 'places', label: `${KIND[c.kind].name}, ${KIND[c.kind].on}: ${c.by ?? ''}`.replace(/: $/, '') })),
     frame(dt) {
       if (!clear()) { if (R || go || paint.on()) this.quit(); if (flags) for (const f of flags) f.g.visible = false; bits.visible = false; return; }

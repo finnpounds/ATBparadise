@@ -89,7 +89,7 @@ export function createPlayer({ seed = 1, skill = 0.5, wait = false } = {}) {
     const [name, grip, moves] = P.trick, steps = moves.split('|').map(m => m.split(' '));
     P.n++;
     if (!k.state.startsWith(grip) || KD.STATES[k.state].pose || KD.STATES[k.state].spot) {
-      if (k.state !== `${grip}_grip`) for (let i = 0; i < 4 && k.state !== `${grip}_grip`; i++) { yield { alt: true }; yield {}; yield* rest(0.45); }
+      if (k.state !== `${grip}_grip`) { yield {}; yield KD.toGrip(grip); yield {}; yield* rest(0.45); }     // the first empty one: a button down as it begins is not a press
     }
     yield* rest(0.5 + 0.5 * rand());
     tell = { type: 'try', name, n: P.n };

@@ -26,6 +26,7 @@ import { oneMesh } from './onemesh.js';
 import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
+import { WEBS, boltHead } from './swaplooks.js';
 import { gripLook, touchGrip, saddleLook, touchSaddle } from './holds.js';
 import { PEDALS, LAMPS } from './trimshapes.js';
 import { leverSpec, bladeAt, perch, ownBlade, dimples, triggerSpec, drawTrigger } from './perches.js';
@@ -322,7 +323,7 @@ export function gearGeometry(teeth, inner, thick, windows = 0, ring = false) {
     w.absarc(Math.cos(a) * r, Math.sin(a) * r, web * 0.28, 0, Math.PI * 2, true);
     s.holes.push(w);
   }
-  const geo = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 5 });
+  const geo = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: FINE ? 5 : 3 });
   geo.translate(0, 0, -thick / 2);
   geo.rotateY(Math.PI / 2);
   geo.userData.flat = true;
@@ -586,6 +587,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   // White Industries bolt both arms onto the spindle, an extractor cap over each bolt (whiteind.com); so does any crank given extractor caps.
   const own = houseOf(part);                      // a maker with a look of its own draws the arms and the ring's windows
   const wi = pid(part).startsWith('white-industries-'), bolted = wi || caps?.style === 'extractor';
+  const swapped = direct && part.ringColor != null;        // another maker's direct mount ring on it: not its own web
   const rings = [...(part.rings ?? [40])].sort((a, b) => b - a), n = rings.length, arms = part.arms ?? 5;
   const ringX = i => -RING_X - (n - 1 - i) * RING_STEP;
   // Bolt circles: 110/74 on the early triples, 94/58 once the granny went to 22 or less, 104/64 on 4-arm cranks.
@@ -602,20 +604,21 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   const cap = (s, x, kind) => {
     discX(g, dark, 0.0118, 0.0012, s * (x - 0.0004), 0, 0, 14);          // the shadow line round the recess
     kind = capKind ?? kind;
-    discX(g, capM, 0.0105, 0.0026, s * x, 0, 0, 14);
+    discX(g, capM, 0.0105, 0.0026, s * x, 0, 0, caps?.sides ?? 14);
     if (kind === 'hex') discX(g, dark, 0.0046, 0.0012, s * (x + 0.0009), 0, 0, 6);
     else if (kind === 'dust') box(g, dark, [0.0012, 0.012, 0.0018], [s * (x + 0.0009), 0, 0]);   // a plain dust cap with a coin slot
     else for (const k of [-1, 1]) discX(g, dark, 0.0016, 0.0012, s * (x + 0.0009), k * 0.0055, 0, 5);
   };
   rings.forEach((teeth, i) => {
     const granny = low && i === n - 1, pitch = teeth * TOOTH;
-    const hole = direct && own?.star ? pitch - 0.0185 : direct ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (i === 0 ? 0.022 : 0.015));
+    const web = WEBS[part.ringWeb];            // a ring with a look of its own (swaplooks.js): its windows go from the bolts, or the axle, out to the teeth
+    const hole = web ? direct ? 0.024 : outer - 0.007 : direct && own?.star && !swapped ? pitch - 0.0185 : direct ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (i === 0 ? 0.022 : 0.015));
     // The big ring is alloy with a bright machined chamfer round its inside edge; the steel middle and small
     // rings are a darker grey, so the three read apart.
     const steelRing = part.color === 0x26262a ? 0x3a3a3e : n > 1 ? 0x666a71 : STEEL;
     // Swapped rings (the rings slot) are all in their own colour; a machined direct-mount ring has windows cut in its web.
     const ringM = part.ringColor != null ? M(part.ringColor) : i === 0 && (n > 1 || own) ? alloy : M(steelRing);
-    put(g, gearGeometry(teeth, hole, 0.0028, (part.ringColor != null ? part.ringDrilled : part.drilled) ? 'drilled' : direct && own?.star ? 0 : direct ? 'arms' : part.ringColor != null && n === 1 ? 4 : 0, true), ringM, [ringX(i), 0, 0]);
+    put(g, gearGeometry(teeth, hole, 0.0028, web ?? ((part.ringColor != null ? part.ringDrilled : part.drilled) ? 'drilled' : direct && own?.star && !swapped ? 0 : direct ? 'arms' : part.ringColor != null && n === 1 ? 4 : 0), true), ringM, [ringX(i), 0, 0]);
     if (i === 0 && part.guard) {               // a guard ring outside the big ring, to keep trousers off the teeth
       const ga = new THREE.RingGeometry(pitch - 0.012, pitch + 0.008, 56, 1);
       put(g, ga, alloy, [ringX(0) - 0.0045, 0, 0], [0, Math.PI / 2, 0]);
@@ -641,10 +644,12 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
     }
   });
   const sx = n > 1 ? ringX(1) : ringX(0) - 0.003;
-  if (direct && own?.star) { const o = new THREE.Group(); own.star(o, { part, M, x: ringX(0) - 0.0014, r: rings[0] * TOOTH - 0.0185, from: -armX + 0.006, arms }); g.add(o); }
+  if (direct && own?.star && !swapped) { const o = new THREE.Group(); own.star(o, { part, M, x: ringX(0) - 0.0014, r: rings[0] * TOOTH - 0.0185, from: -armX + 0.006, arms }); g.add(o); }
   else if (direct) discX(g, cnc ? M(STEEL) : alloy, 0.026, 0.008, sx + 0.004, 0, 0, 16);   // direct mount: the ring bolts to a lockring, no spider
   else {
-    if (own?.spider) own.spider(g, { part, M, alloy, arms, outer, x: n > 1 ? (ringX(0) + ringX(1)) / 2 : ringX(0) - 0.0006 });     // deeper than the plain one below, so a lone ring sits in the middle of it: farther in and it meets a fat chain stay
+    let front = 9;                               // how far out the spider comes at its tips: the bolts' heads are on top of that
+    if (own?.spider) { const o = new THREE.Group(); own.spider(o, { part, M, alloy, arms, outer, x: n > 1 ? (ringX(0) + ringX(1)) / 2 : ringX(0) - 0.0006 });     // deeper than the plain one below, so a lone ring sits in the middle of it: farther in and it meets a fat chain stay
+      const c = Math.cos(0.3) * outer, s = Math.sin(0.3) * outer; o.updateMatrixWorld(true); o.traverse(m => { const p = m.geometry?.attributes.position, q = new THREE.Vector3(); if (p) for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (Math.hypot(q.y - c, q.z - s) < 0.014) front = Math.min(front, q.x); } }); g.add(o); }
     else if (st.arm !== 'cook') {                // the spider, cast in one with the right arm: broad arms tapering out
       const broad = st.arm === 'xtr' || st.arm === 'hollow4', wr = broad ? 0.011 : 0.0095, wt = broad ? 0.0075 : 0.0068, r0 = Math.min(0.021, outer * 0.62);
       const sp = new THREE.Shape(), P = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
@@ -667,8 +672,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
     // Chainring bolts: a sleeve nut through the rings, a domed head with a hex socket outside, a slotted nut behind.
     const last = low ? n - 2 : n - 1;
     discX(g, bolt, 0.0042, (ringX(last) - ringX(0)) + 0.006, (ringX(0) + ringX(last)) / 2, c * outer, s * outer, 6);
-    discX(g, hardware, 0.0054, 0.0022, ringX(0) - 0.0027, c * outer, s * outer, 10);
-    discX(g, dark, 0.002, 0.0012, ringX(0) - 0.0039, c * outer, s * outer, 6);
+    boltHead(g, M, bolts ?? { color: STEEL }, Math.min(ringX(0) - 0.0016, front), c * outer, s * outer, k, arms);
     discX(g, hardware, 0.0048, 0.0022, Math.max(sx, ringX(last)) + 0.0042, c * outer, s * outer, 6);
     if (low) {                                   // the small ring's bolts go in from behind
       discX(g, bolt, 0.0035, 0.008, ringX(n - 1), c * inner, s * inner, 6);
@@ -707,7 +711,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
       arm.holes.push(h);
     }
     for (const s of [-1, 1]) {
-      const geo = new THREE.ExtrudeGeometry(arm, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: cnc ? 0.003 : 0.002, bevelSegments: cnc ? 3 : 2, curveSegments: 10 });
+      const geo = new THREE.ExtrudeGeometry(arm, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: cnc ? 0.003 : 0.002, bevelSegments: !FINE ? 1 : cnc ? 3 : 2, curveSegments: FINE ? 10 : 4 });
       geo.translate(0, 0, -depth / 2);
       geo.rotateY(Math.PI / 2);
       if (s < 0) geo.rotateX(Math.PI);
@@ -725,12 +729,12 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
       const face = armX + depth / 2 + bevel;      // the arm's outer face, bevel and all: what is on it has to stand proud of this
       if (ext && bolted) {                       // an extractor cap on both arms: a threaded ring, two holes for the pin spanner, the arm bolt's hex in the middle
         discX(g, dark, 0.0136, 0.0012, s * face, 0, 0, 20);
-        discX(g, capM, 0.0124, 0.003, s * face, 0, 0, 20);
+        discX(g, capM, 0.0124, 0.003, s * face, 0, 0, caps?.sides ?? 20);
         discX(g, dark, 0.0056, 0.0012, s * (face + 0.0013), 0, 0, 6);
         for (const k of [-1, 1]) discX(g, dark, 0.0013, 0.0012, s * (face + 0.0013), k * 0.0089, 0, 6);
       } else if (ext) {                          // two-piece crank: a preload cap on the left; the right arm's spindle is flush
         if (s > 0) {
-          discX(g, caps?.color != null ? capM : dark, cnc ? 0.0125 : 0.0105, 0.003, armX + depth / 2 + 0.003, 0, 0, cnc ? 16 : 12);
+          discX(g, caps?.color != null ? capM : dark, cnc ? 0.0125 : 0.0105, 0.003, armX + depth / 2 + 0.003, 0, 0, caps?.sides ?? (cnc ? 16 : 12));
           for (const k of [-1, 1]) discX(g, dark, 0.0018, 0.001, armX + depth / 2 + 0.0047, k * 0.004, 0, 5);
         } else discX(g, M(STEEL), 0.011, 0.002, -face, 0, 0, 12);
       } else cap(s, face + 0.0008, st.arm === 'xtr' || st.arm === 'hollow4' ? 'hex' : 'pins');
@@ -970,9 +974,9 @@ export function cassette(part, M) {
   const width = Math.min(0.04, n * 0.0045), c = M(part.color ?? SILVER);
   const grey = M(STEEL), carrier = part.color === 0x26262a ? grey : M(0x4a4c52), own = houseOf(part);
   cogs.forEach((t, i) => {
-    const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled, tint = part.big != null && i < 3 ? part.big : part.color;       // `big`: the three biggest in a color of their own
-    put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), (own?.cog ? !big && own.small != null || i % 2 && n > 6 : i % 2 && n > 6) ? own?.cog ? M(big || own.small == null ? shade(tint) : own.small) : grey : tint === part.color ? c : M(tint), [x, 0, 0]);
-    if (big && own?.cog && FINE) own.cog(g, { M, color: i % 2 && n > 6 ? shade(tint) : tint, teeth: t, x, TOOTH });                       // a maker's own web
+    const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled, tops = part.big ?? own?.big, top = Array.isArray(tops) ? tops[i] : tops, tint = top != null && i < 3 ? top : part.color;       // `big`: the three biggest in a color of their own
+    put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), (own?.cog ? !big && own.small != null || i % 2 && n > 6 : i % 2 && n > 6) ? own?.cog ? M(big || own.small == null ? own.alt ?? shade(tint) : own.small) : grey : tint === part.color ? c : M(tint), [x, 0, 0]);
+    if (big && own?.cog && FINE) own.cog(g, { M, color: i % 2 && n > 6 ? own.alt ?? shade(tint) : tint, teeth: t, x, TOOTH });                       // a maker's own web
     else if (big) for (let k = 0; k < 5; k++) {       // the big cogs are riveted to the arms of a dark spider
       const a = k / 5 * Math.PI * 2 + i * 0.12, r = t * TOOTH - 0.0105;
       bar(g, carrier, 0.0085, 0.0024, v(x - 0.0006, Math.cos(a) * 0.014, Math.sin(a) * 0.014), v(x - 0.0006, Math.cos(a) * r, Math.sin(a) * r), v(1, 0, 0));
@@ -1032,7 +1036,7 @@ const crescentHole = ([u, w0], r0, r1, a, w) => {
 // A casting from an outline in the y-z plane ([z, y] points), filling x from x0 (outside) to x1, its edges rounded over by b.
 function cast(g, m, pts, x0, x1, b = 0.0015, holes = []) {
   const V2 = ([p, q]) => new THREE.Vector2(p, q), sh = new THREE.Shape(pts.map(V2));
-  b = Math.min(b, (x1 - x0) * 0.4);
+  b = FINE ? Math.min(b, (x1 - x0) * 0.4) : 0;            // square edged on a bike that isn't yours
   for (const h of holes) sh.holes.push(new THREE.Path(h.map(V2)));
   const geo = new THREE.ExtrudeGeometry(sh, { depth: x1 - x0 - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: FINE ? 3 : 1 });
   geo.rotateY(-Math.PI / 2);
@@ -1114,8 +1118,9 @@ export function rearMech(part, M, { lower = cageTo(part), axleY = 0.065, out = n
   if (cut2) for (const { pts, holes, up } of cut2) cast(g, up === 2 ? dark : cageM, pts, up ? -0.0094 - (up === 2 ? 0.0003 : 0) : -0.0088, up ? -0.0086 : -0.0062, 0.0006, holes);
   else if (k.form?.cage) k.form.cage(g, { M, part, m: cageM, at, L, a, ru, rw, rl }); else cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);      // form: a family that shapes these pieces itself (setlooks.js)
   cast(g, cageM, strap([[0.02, 0.001, 0.0105], [0.008, 0, 0.0085], [0, 0, 0.0058]]), -0.0089, -0.0062, 0.0007);
-  if (!small && !cut2) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
+  if (!small && !cut2 && !k.form?.back) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
   if (cut2) { for (const { pts, holes, up } of cut2) if (!up) cast(g, st.both ? cageM : st.cage || part.color === 0x26262a ? dark : steel, pts, 0.0089, 0.0107, 0.0004, holes); }
+  else if (k.form?.back) k.form.back(g);
   else plateYZ(g, st.cage || part.color === 0x26262a ? dark : steel, strap([[...at(-0.02), ru * 0.8], [...at(0.5), rw * 0.75], [...at(1.02), rl * 0.78]]), 0.0098, 0.0018, part.drilled ? [0.3, 0.42, 0.54, 0.66].map(t => [...at(t), rw * 0.4, rw * 0.4, 0]) : []);
   for (const [z, y] of jock) bolt(z, y, -0.0092, 0.0042, bright, null);
   if (k.disc) for (const [z, y] of jock) discX(g, dark, 0.0072, 0.0012, -0.0092, y, z, 16);
@@ -1482,7 +1487,7 @@ export function lever(part, M) {
 
 // A drop-bar brake lever: hood and blade, in bike space with the hood's base at the origin.
 export function roadLever(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), hood = M(BLACK), steel = M(STEEL);
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), hood = M(part.hood ?? BLACK), steel = M(STEEL);
   // Extrude a side profile (points [z, y]) across x, centred on x = 0, with rounded edges.
   const side = (pts, w, bev, m) => {
     const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
@@ -1530,6 +1535,7 @@ export function roadLever(part, M) {
     put(g, geo, c);
   } else side([...fwd, ...back.reverse()], 0.0075, 0.0018, c);
   const [ez, ey] = at(1);
+  houseOf(part)?.hoods?.(g, { M, part, c });
   ball(g, c, 0.0044, [0, ey, ez], 8).scale.set(0.85, 1, 1);                                     // the rounded tip
   return bake(g);
 }
@@ -1559,7 +1565,7 @@ export function shifter(part, M) {
   const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), dark = M(BLACK), st = look(part);
   const type = part.type ?? 'thumb', own = houseOf(part);
   if (type === 'dual') own.paddle(g, { M, part, c });                       // behind a road lever's blade, in that lever's frame
-  else if (part.friction && !part.speeds && !own?.thumb && (own?.handle || part.paddle)) feelLever(g, M, part, c, type, own);
+  else if (part.friction && !part.speeds && (type !== 'thumb' || !own?.thumb) && (own?.handle || part.paddle)) feelLever(g, M, part, c, type, own);
   else if (type === 'downtube') {
     const cap = M(SILVER);
     if (part.band) put(g, new THREE.TorusGeometry(0.0165, 0.0018, 5, 16), steel, [-0.016, 0, 0], [Math.PI / 2, 0, 0]);   // clamped round the tube
@@ -1581,7 +1587,7 @@ export function shifter(part, M) {
       const a = k / 8 * Math.PI * 2;
       box(g, M(own?.ribs?.[k % own.ribs.length] ?? part.accent ?? 0x3a3a3e), [0.045, 0.004, 0.004], [0.037, Math.cos(a) * 0.02, Math.sin(a) * 0.02], [a, 0, 0]);
     }
-  } else if (triggerSpec(part)) drawTrigger(g, triggerSpec(part), { M, part, c });
+  } else if (triggerSpec(part)) drawTrigger(g, triggerSpec(part), { M, part, c: own?.shell != null ? M(own.shell) : c, seal: own?.seal });
   else {
     hoopX(g, c, 0.0125, 0.0035);
     if (type === 'thumb' && own?.thumb) own.thumb(g, { M, part, c });

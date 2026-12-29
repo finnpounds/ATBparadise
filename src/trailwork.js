@@ -5,6 +5,7 @@
 import * as world from './world.js';
 import { DRAWS, freeDraw } from './drawbridges.js';
 import { quest } from './pay.js';
+import { LIMBS, applyOwn } from './ownTrail.js';
 
 // The tools, sold with the supplies at every workshop. One of each does for good.
 export const TOOLS = {
@@ -14,6 +15,10 @@ export const TOOLS = {
   wrench: { name: 'Bahco adjustable wrench', price: 9, note: 'The big one, with a tin of grease: frees the machinery of a stuck drawbridge' },
   // Not for a trail job: carried on foot (the bag's Axe tile, or the hotbar), it fells a tree for firewood (camp.js, activities.js).
   axe: { name: 'Gränsfors Bruk Small Forest Axe', price: 10, note: 'Carried on foot: walk up to a tree, R2 or a click, and fell it for firewood' },
+  // For a trail of your own (ownTrail.js, 2026-12-28).
+  loppers: { name: 'Pair of long loppers', price: 7, note: 'Cut back what hangs into a trail, and it stays cut' },
+  hatchet: { name: 'Splitting hatchet', price: 11, note: 'Splits the dead wood you pick up: your fires burn bigger and last till morning, and more sticks come home each time' },
+  spade: { name: 'Digging spade', price: 8, note: 'On foot, from the bag: a kicker of your own, where you want it. Three to an island, and you can fill them in' },
 };
 // Each kind of job: the tool it takes, how many strokes, what it pays, and the words for it.
 export const JOBS = {
@@ -28,10 +33,11 @@ export const JOBS = {
   bridge: { tool: 'hammer', strokes: 28, pay: quest(6), verb: 'mend the bridge', doing: 'Nailing planks', done: 'Bridge mended', icon: '🔨' },
   // A drawbridge that has stuck, up or down (drawbridges.js; Finn, 2026-12-22: "bridges that raise and lower").
   draw: { tool: 'wrench', strokes: 24, pay: quest(8), verb: 'free the drawbridge', doing: 'Freeing the gears', done: 'Drawbridge working', icon: '🔧' },
+  limb: { tool: 'loppers', strokes: 7, pay: quest(1), verb: 'cut the branch back', doing: 'Cutting it back', done: 'Branch cut back', icon: '✂️' },
 };
-const LIST = { deadfall: world.DEADFALL, mud: world.MUD, dig: world.DIGS, berm: world.BERM_SPOTS, rollers: world.ROLL_SPOTS, bridge: world.CROSSINGS, draw: DRAWS };
-const KEY = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged', draw: 'drawn' };
-const DO = { deadfall: world.clearDeadfall, mud: world.armourMud, dig: world.digJump, berm: world.buildBerm, rollers: world.digRollers, bridge: world.mendCrossing, draw: freeDraw };
+const LIST = { deadfall: world.DEADFALL, mud: world.MUD, dig: world.DIGS, berm: world.BERM_SPOTS, rollers: world.ROLL_SPOTS, bridge: world.CROSSINGS, draw: DRAWS, limb: LIMBS };
+const KEY = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged', draw: 'drawn', limb: 'lopped' };
+const DO = { deadfall: world.clearDeadfall, mud: world.armourMud, dig: world.digJump, berm: world.buildBerm, rollers: world.digRollers, bridge: world.mendCrossing, draw: freeDraw, limb: () => {} };
 
 // What has been done, by index into each list. An old save has none.
 export function trailState(state) {
@@ -45,6 +51,7 @@ export const isDone = (state, kind, i) => trailState(state)[KEY[kind]].includes(
 export function applyTrailWork(state) {
   const t = trailState(state);
   for (const k in KEY) t[KEY[k]].forEach(i => DO[k](i));
+  applyOwn(state);
 }
 
 // The job to hand at (x, z), not yet done: { kind, i, at: [x, z], trail }, or null. Deadfall within 4.5 m of where
@@ -60,6 +67,7 @@ export function jobHere(state, x, z) {
   world.DIGS.forEach((g, i) => consider('dig', i, g.x, g.z, 7, g.trail));
   world.BERM_SPOTS.forEach((g, i) => consider('berm', i, g.x, g.z, 7, g.trail));
   world.ROLL_SPOTS.forEach((g, i) => consider('rollers', i, g.x, g.z, 7, g.trail));
+  if (state.tools?.loppers) LIMBS.forEach((l, i) => consider('limb', i, l.x, l.z, 3.5, l.trail));      // only asked of somebody who has them
   world.CROSSINGS.forEach((c, i) => { if (c.broken && !c.order) for (const lip of [c.a, c.b]) consider('bridge', i, ...lip, 5, c.name); });   // from either side
   DRAWS.forEach((D, i) => { if (D.stuck && !D.id) for (const u of D.gates) consider('draw', i, D.br.a[0] + Math.sin(D.br.heading) * u, D.br.a[1] + Math.cos(D.br.heading) * u, 7, D.name); });   // at either barrier
   return best;

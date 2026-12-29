@@ -3,8 +3,8 @@
 // This file only makes functions and numbers when it loads, for the reason setlooks.js gives.
 import { turned, put, discX, box, isFine } from './partMesh.js';
 import * as THREE from 'three';
-import { cut, circle } from './houses.js';
-import { spider } from './setlooks.js';
+import { cut, circle, smooth } from './houses.js';
+import { spider, armOf } from './setlooks.js';
 import { forged, onKnuckle } from './yearlooks.js';
 
 const TAU = Math.PI * 2, BLUE = 0x1f3767, BRASS = 0xc2a25c, STEEL = 0x8d9096;
@@ -37,6 +37,14 @@ export const hands = () => { const F = base(); return {
       const r1 = teeth * TOOTH - 0.0118, at = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
       cut(g, M(color), circle(0, 0, r1 + 0.0004, 44), 0.0017, 0.0002, 'yz', [x, 0, 0], [circle(0, 0, 0.0165, 18), ...Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU, w = TAU / 10 * 0.37; return [at(a - w * 0.5, 0.0215), at(a + w * 0.5, 0.0215), at(a + w, r1 - 0.0045), at(a + w * 0.7, r1 - 0.0018), at(a - w * 0.7, r1 - 0.0018), at(a - w, r1 - 0.0045)]; })]);
     },
+    // The lever of a bar-end shifter: forged like the crank arm, enamel down its flute, and the mark where your palm goes.
+    handle(o, { M, m }) {
+      const row = [[0, 0.0084], [0.02, 0.0066], [0.042, 0.0064], [0.056, 0.0106], [0.062, 0.0112]], hole = [[0, 0.013], [0.0026, 0.018], [0.0024, 0.036], [0, 0.041], [-0.0024, 0.036], [-0.0026, 0.018]];
+      armOf(o, m, smooth(row), 0.0056, 0.0018, 1, [hole]); cut(o, M(BLUE), hole, 0.0036, 0.0002, 'yz'); if (isFine()) for (const y of [0.018, 0.0225, 0.027, 0.0315, 0.036]) discX(o, M(BRASS), 0.0008, 0.0046, 0, y, 0, 10);
+      roundel(o, M, 0.0082, 'yz', [0.0029, 0.059, 0]); roundel(o, M, 0.0082, 'yz', [-0.0029, 0.059, 0]);
+    },
+    // A road lever's hood: the mark on both sides, over brass pivots.
+    hoods(g, { M }) { for (const s of [-1, 1]) { roundel(g, M, 0.0076, 'yz', [s * 0.0118, 0.0105, 0.019]); discX(g, M(BRASS), 0.0034, 0.0014, s * 0.0148, 0.002, 0.046, 16); } },
     caliper(k, { M, y }) { roundel(k, M, 0.0086, 'yz', [0.0205, y, -0.006]); },                                                              // on the dial that sets the pads
   },
 }; };

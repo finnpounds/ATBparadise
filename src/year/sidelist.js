@@ -98,7 +98,7 @@ export const KEEPERS = {
   wheelhouse: [
     { id: 'puff', tree: 'bike', skill: 'sprint', who: 'Ferris', at: [-342, -213, 2.6], open: c => c.part === 'slope' && c.done('wood') && c.tree('bike') },
     { id: 'plank', tree: 'you', skill: 'bones', who: 'Junie', at: [24, 409, -2.4], plank: [17, 408, 2.6], open: c => c.part === 'slope' },
-    { id: 'snow', tree: 'ski', skill: 'snow', who: 'Frank', at: [-374, 95, 0.9], open: c => c.part === 'thaw' },
+    { id: 'snow', tree: 'ski', skill: 'snow', who: 'Frank', at: [-374, 95, 0.9], open: c => c.part === 'slope' && ['rest', 'after'].includes(c.step) },
   ],
   highflange: [
     { id: 'hover', tree: 'board', skill: 'hover', who: 'Roz', at: [22.5, -602, 0.6], open: c => !!c.noted('fair-top') },

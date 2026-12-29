@@ -72,8 +72,8 @@ const ORDERS = !R ? [] : [
     page: `Stand's loose. Three bolts. Did two. The third can wait for somebody who wants to learn bolts.`,
     pamphlet: 'TWO BOLTS OF THREE', theory: `Three holes. Two bolts, till you came along. A person who leaves one bolt out is coming back. Or is NEVER coming back. It's one of those. I've narrowed it down.` },
   { id: 'lamps', name: 'The path lamps', pay: 4, count: p => [(p.had ?? []).length, R.lamps.length], on: 'The lamps, and day and night',
-    say: (pad, touch) => `The path lamps are out. Bulbs are fine, wiring's fine. It's the sensors: they come on for a bike light, and nobody's been past with one. Get yourself one: two on my Shop tab, bars or head, and ${B(pad, touch, 'Cross', 'tap', 'click')} it under Bike, Lights to put it on. Then ride past them. Slowly, if you can.`,
-    goal: (s, p) => lit(s) ? `Ride past the path lamps with your light on (${(p.had ?? []).length}/${R.lamps.length})` : boughtLight(s) ? 'Put your light on: Parts, then Bike, Lights' : `Buy a light at ${coop.name} and fit it`,
+    say: (pad, touch) => `The path lamps are out. Bulbs are fine, wiring's fine. It's the sensors: they come on for a bike light, and nobody's been past with one. Get yourself one: two on my Shop tab, bars or head, and ${B(pad, touch, 'Cross', 'tap', 'click')} it under Bike, Accessories to put it on. Then ride past them. Slowly, if you can.`,
+    goal: (s, p) => lit(s) ? `Ride past the path lamps with your light on (${(p.had ?? []).length}/${R.lamps.length})` : boughtLight(s) ? 'Put your light on: Parts, then Bike, Accessories' : `Buy a light at ${coop.name} and fit it`,
     where: (s, p, from) => lit(s) || boughtLight(s) ? next(R.lamps, p.had, from) ?? at(R.lamps[0]) : keeper(coop), spots: () => [],
     frame(s, p, from, ev) {
       if (!from || !lit(s)) return;
@@ -131,7 +131,7 @@ const ORDERS = !R ? [] : [
     pamphlet: 'WHICH FOUR', theory: `“Back by four.” Every day, for years, on a tape. Four what? O'clock? Islands? CATS? There was a cat on the handset when I got here. I'm only reporting.` },
   { id: 'signal', name: 'The station signal', pay: 5, last: true, on: 'The train',
     say: `That's seven. There's only the signal left. The lamp in it is a bike light, always has been. It wants one that's been somewhere. You've got one.`,
-    goal: s => lit(s) ? 'Put your bike light in the station signal' : boughtLight(s) ? 'Put your light on: Parts, then Bike, Lights' : 'Get a light for the station signal', where: s => lit(s) || boughtLight(s) ? at(R.signal) : keeper(coop),
+    goal: s => lit(s) ? 'Put your bike light in the station signal' : boughtLight(s) ? 'Put your light on: Parts, then Bike, Accessories' : 'Get a light for the station signal', where: s => lit(s) || boughtLight(s) ? at(R.signal) : keeper(coop),
     spots: s => lit(s) ? [{ id: 'lamp', ...at(R.signal), label: 'put your light in the signal', job: J(5, 'Fitting your light'), stand: stand(R.signal), do(s, p, ev) {
       const k = (s.build.light ?? 'none') !== 'none' ? 'light' : 'headlamp', id = s.build[k];
       if (!s.free && id && id !== 'none') { lose(s, k, id); s.build[k] = 'none'; }

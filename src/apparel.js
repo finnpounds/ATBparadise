@@ -5,6 +5,7 @@
 // the pair that suits the pedals on the bike. Real brand and product names, as text only. No rendering: riderMesh.js
 // draws it, economy.js sells it, world.js hides some of it in the woods.
 import { MAPS, MAP_ID } from './maps.js';
+import { TALL } from './geometry.js';
 import { PIECES, SHIRTS, ADMIRED } from './bespoke.js';
 
 // The places clothes go, in the order the Kit tab lists them.
@@ -333,7 +334,7 @@ export const HAIR_COLOR = { black: 0x17140f, dark: 0x3b2618, brown: 0x6b4226, au
   grey: 0x9a9a98, white: 0xe6e4de, teal: 0x2a9d9a, pink: 0xd96a9a };
 export const BEARD = { none: 'Clean shaven', stubble: 'Stubble', moustache: 'Moustache', goatee: 'Goatee', chops: 'Mutton chops', full: 'Full beard', big: 'Big beard' };
 export const HEIGHT = [152, 203];      // cm
-export const START_LOOK = { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 178 };
+export const START_LOOK = { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: TALL };   // 183 since 2026-12-29 (Finn: "make the rider a little taller"); it was 178
 
 // How well the glasses worn cut the glare off the water: 0 none, 1 the best.
 export const polarOf = state => CLOTH[state.kit?.eyes]?.polar ?? 0;
@@ -372,13 +373,8 @@ export function soil(state, metres, surface, wet, raining, keeps = 0) {     // k
   if (raining && state.dirt > 0.3) state.dirt = Math.max(0.3, state.dirt - 0.05 * metres / 100);   // the rain rinses off all but the last of it
 }
 
-// Frame fit for the rider's height. Saddle height comes from the legs (about 0.883 of the inseam, and an inseam is
-// about 0.46 of the height); the seatpost has to reach it, no lower than the frame lets it go and no higher than
-// 200 mm out. post is what the Fit tab's seatpost would need to be, in mm; SADDLE in geometry.js is the saddle's
-// height above the bottom bracket at post 0, here 680 mm, set for a 178 cm rider's legs at +60 mm.
-export function postFor(height) {
-  return Math.round((740 * height / 178 - 680) / 5) * 5;   // 178 cm wants the saddle 740 mm up, as the drawn legs do
-}
+// Frame fit for the rider's height: the seatpost their legs would have on the road, and where a bike's is set to begin with (geometry.js).
+export { postFor, setPost } from './geometry.js';
 
 // Someone else's outfit and looks, for the riders out on the trails: n is any whole number, the same one giving the same
 // rider every time. Everyone wears something from the same racks the player shops from, less what is LOUD.

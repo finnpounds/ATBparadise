@@ -27,7 +27,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 
 **A question for every chapter** (Finn, 2026-12-28, "okay good. do that", to: February to May keep their length and all four chapters, and each gets a question of its own, where all four used to end by sending you on after Wren.)
 - February: is she all right? Hal asks it in January (`JULY.so`), and you tell him in `THAW.hello`.
-- March: then why isn't she back? Asked at the end of February (`THAW.so`), answered at the pothole (`HOLE.where`).
+- March: then why isn't she back? Asked at the end of February (`THAW.so`), answered at the pothole (`HOLE.where`): she was, in September, and went in again.
 - April: who rode out of the puddle on your first night? Asked as you look in (`APRIL.you`), answered by riding.
 - May: does she want to come home? Asked at the end of April (`APRIL.end`), answered by Wren (`FAIR.letter`, `FAIR.stay`).
 - The book's chapter seven no longer ends on March's "Not yet": Gail says the one that is left had better be watered, which is what July is about (`PLAIN.flat`).
@@ -41,5 +41,31 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - The lessons for the missions list and the tool roll wait for the second day (`window.yearEvening`); the map's doesn't.
 - Wren's first drawing is pinned on Harbour Street, before the lamps (`lamps` in dusk.js), and held up at the side as you ride by: no button and no stopping. It was by the station. The other four are where they were, and all five are still told in Wren's order.
 - The makers no longer count themselves out loud ("Many Hands · 1 of 5 makers"): the parts on your bike show it.
-- Left alone, as the page says: the puddles, the horse, the dominoes, the packed bag, click or no click, and the small jokes. Dee's kendama waits till Finn is happy with how it feels.
+- Left alone, as the page says: the puddles, the horse, the dominoes, the packed bag, click or no click, and the small jokes. Dee's kendama waits till Finn is happy with how it feels (below).
 - Not felt by Finn. The drawing is made in the middle of a ride: how long that holds up a frame wasn't measured on a real machine.
+
+## Where and when (2026-12-29)
+(Finn, 10:23 pm ET 2026-12-28, of the month that stayed at the foot of the screen: "maybe just like every time you pop on a train or arrive somewhere, it just like tells you the time of day and the year.")
+- One quiet line at the top left as you arrive, for five seconds, drawn with no box: the island or "On the train", then the month, the time of day and whose year. `src/year/when.js` holds it. The month and hour no longer stand at the foot of the screen in Story mode; Explore keeps them.
+- Whose year: the story has no numbered one, and the two that get mixed up are Wren's and yours. So it is "Wren's year" up to the October you come, and "Your year" from then on. That wording is Claude's; Finn asked for "the year".
+- It says it on the first step of every part, not each time a scene is opened. It takes the place of the part's own opening title, where that was the month. On a train that opens with the book in your hands it waits till you put it down.
+- Through a puddle the month comes up as before, now with the time of day in there and whose year under it. Where a scene's own words say it ("April, last year") nothing is added.
+- `last`, `before`, `first` and `homeward` say nothing: those scenes tell you themselves.
+- A new train needs a line in `TRAINS`; a part whose month is set for the snow or the light and not for the day (the thaw, New Year's Eve) needs one in `NAMED`.
+- Not judged by Finn.
+
+## Dee's kendama (2026-12-29): written, shut
+(The page Finn agreed to in whole, 10:38 pm ET 2026-12-28: "Dee lends you theirs, right after you fix the lift. This waits for you to say the kendama feels right.")
+- `src/year/deeken.js`, with `OPEN = false`: nothing of it shows. Open it only on Finn's word that the kendama feels right.
+- Open, it is this: Dee stands at the top of the little lift, where the race down begins (`record` in sidelist.js), and speaks of the kendama first: three lines, and you have their spare. The first catch, whenever and wherever it comes, makes it yours. Nothing waits for it, and the race is asked for next. Dee's "I had the ball in the other one!" was there already.
+- To do as it opens: the kendama branch's card on the tree (`TREE.kendama` in words.js) still sends you to High Flange, and `TEACH.kendama` in learn.js has nobody teaching it.
+- Played once with it open: being lent it, the catch (set by hand, not caught), and the race after. Not judged by Finn.
+
+## Wren's story adds up (2026-12-29)
+(Finn, 12:22 am ET, of a plot audit: "wren made it up is good. it's partially autobiographical. but not wholly"; and "everything else looks good".)
+- **Nobody says February before the thaw.** Hal's calls and New Year's Eve stop a step short (`CALL.so`, `EVE.gone`, `JULY.so`), so it's worked out on your own page (sheet.js), which grows from December's call on. Don't write a line that does the sum for them.
+- The back page of Wren's book says how the water works and no longer has a calendar: its puddles are "Here", "Before" and "Before that" (`RULES.places`).
+- **Wren's book is made up, partly from her own life.** She says so late on (`BEFORE.joan`): the potholes and Walt's cat are real, Joan isn't. Nobody on the islands has met Joan, and nothing may treat the book as Wren's real year.
+- **What she'd forgotten** (`THAW.left`) was the last pothole on her list: Hal says so in March (`HOLE.forgot`). And she was back in September with the shovel out, and went in again (`HOLE.where`). It used to say the summer dried the water up behind her.
+- The letter says "all down the line", not "every island": the story has five.
+- The words are Claude's. Not decided, so not built: whether new rain on a dried-up puddle starts its half year again, and a puddle that is only a puddle once you've finished there.

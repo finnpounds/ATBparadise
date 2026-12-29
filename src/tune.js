@@ -1,9 +1,11 @@
 // How a build rides: turns the chosen parts into the numbers the physics uses, and measures the result.
 import { resolve, gearing, wheelStrength, bagRoom } from './catalogue.js';
-import { layout, dropOf } from './geometry.js';
+import { layout, dropOf, setPost } from './geometry.js';
 import { createBike, stepBike, G_PUSH } from './physics.js';
 import { SURFACES } from './surfaces.js';
 import * as US from './units.js';
+// How far the rider leans, for the ride's numbers: the seatpost counts from where the bike is set up, so putting every saddle up (2026-12-29) changed how the bikes look and not how they ride.
+const rideLean = p => layout({ ...p, fit: { ...p.fit, post: (p.fit?.post ?? 0) - setPost(p.frame) } }).lean;
 
 const clamp01 = x => Math.max(0, Math.min(1, x));
 
@@ -67,7 +69,7 @@ export function tuneFor(build, condition = {}) {
     clicks: gear.lever === 'barend' && p.shifters.type === 'downtube' ? 'downtube' : gear.lever === 'trigger' && p.shifters.speeds >= 10 ? 'modern' : gear.lever,   // and closer still, for its recording (recorded.js LEVER_TAKES)
     cogset: p.cassette.kind === 'freewheel' && gear.cogs.length > 1 ? 'old' : Math.max(...gear.cogs) >= 42 ? 'wide' : 'ramped',   // how the chain crosses, for the sound: plain teeth, a dinner plate, or shaped ramps
     eff: (p.hubs.eff ?? 1) * (1 - 0.018 * (p.post.perch ?? 0) - 0.008 * (p.stem.cush ?? 0)) * (0.88 + 0.08 * c('chain') + 0.04 * c('cassette')),    // a dirty chain and worn cogs waste effort, and so do a hub gear's little cogs
-    aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
+    aero: 1.15 - 0.3 * (rideLean(p) - 10) / 52,          // sitting upright catches more wind
     // Mismatched levers lose power, and so do worn pads, a gummed-up cable, a worn rim and a bent wheel.
     // A disc brake's power grows with its rotor (160 mm is the reference); it never touches the rim, and a
     // hydraulic one has no cable to gum up.
@@ -158,7 +160,7 @@ export function rideStats(build, condition) {
     grip: dirtGrip,                           // sideways g the tyres hold on dirt
     stop: stopper.z,                          // metres to stop from STOP_FROM on pavement
     shift: tune.shiftTime,                    // seconds a rear shift takes
-    comfort: Math.round(p.saddle.comfort * 0.6 + (62 - layout(p).lean) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2 - (p.fit?.psi || 0) / 10 + (tune.flex - 0.5) + 2.2 * tune.perch + 1.2 * tune.cush),   // steel's spring is comfier than stiff aluminium   // out of 10; firm tyres are harsher
+    comfort: Math.round(p.saddle.comfort * 0.6 + (62 - rideLean(p)) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2 - (p.fit?.psi || 0) / 10 + (tune.flex - 0.5) + 2.2 * tune.perch + 1.2 * tune.cush),   // steel's spring is comfier than stiff aluminium   // out of 10; firm tyres are harsher
     carry: bagRoom(p),                        // room in all the racks and bags
     steering: tune.quick,                     // how quickly it tips into a turn: 1 is middling, more is quicker
     trail: tune.trail * 1000,                 // mm
