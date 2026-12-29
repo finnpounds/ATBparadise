@@ -233,5 +233,7 @@ export function besides(D) {
     while (!S.quiet) yield; if (MAP_ID === 'tutorial') { shelf(D, all); bones(D, { at: list.find(q => q.id === 'signs').at, signs: () => all.signs, folk: kit.folk, murmur: kit.murmur, stand, keep, part: c.part }); } S.par(news()); S.par(sprout(D, { hush, keep, part: c.part })); S.par(keepers(D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween, bike: bikeFor })); if (NINE[MAP_ID]) S.par(strung());
     for (;;) { for (const q of list) if (!going.has(q.id) && (all[q.id]?.done ? q.open(c) && wordsOf(q) !== 'sketches' : q.open(c))) { going.add(q.id); all[q.id] ??= {}; S.par(RUN[q.id](q, SIDE[wordsOf(q)])); } yield* S.wait(1); }
   })());
+  // What you have done on this island, for the missions' Done tab (jobs.js).
+  window.yearDone = () => { const W = q => SIDE[wordsOf(q)]; return [...hung(MAP_ID, state, noted).map(id => ({ id: `done:${id}`, group: SIDE.tree, title: SIDE[id]?.name ?? DAY[id]?.title, note: '' })), ...list.filter(q => all[q.id]?.done && !NINE[MAP_ID]?.includes(q.id)).map(q => ({ id: `done:${q.id}`, group: SIDE.group, title: W(q).name, note: '' }))]; };
   D.sideJobs = () => Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at }));
 }

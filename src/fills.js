@@ -231,7 +231,7 @@ export const treat = s => SNACKS[s.gives] ?? COFFEES[s.gives] ?? BEERS[s.gives];
 // What a stop has for you now, for the prompt, or null: nothing left till the next restock, or nothing to mend.
 export function stopOffer(state, s) {
   if (s.gives) return state.stops?.n === restock(state) && state.stops.had.includes(s.n) ? null : `help yourself: ${treat(s).name[0].toLowerCase()}${treat(s).name.slice(1)}`;
-  return state.trouble ? 'mend the bike at the stand' : (state.lubed || 0) < LUBE_LASTS * 0.75 ? 'lube the chain and pump up the tyres' : null;
+  return state.trouble ? 'mend the bike at the stand' : (state.lubed || 0) < LUBE_LASTS * 0.75 ? 'lube the chain and pump up the tires' : null;
 }
 // Take it: what happened, in words.
 export function useStop(state, s) {

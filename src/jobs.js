@@ -8,14 +8,14 @@ import { STORY, SIDES, CHALLENGES, learning } from './story.js';
 import { locals, met, stamped, leadOf, progress, LEAD_PAY, STAMP_PAY } from './locals.js';
 import { GROUP as MOVES_GROUP, MOVES, known, moveOf } from './moves.js';
 import { DARES, PAY as DARE_PAY } from './dares.js';
-import { MAP_ID } from './maps.js';
+import { MAP_ID, BARE } from './maps.js';
 import { STEP_PAY, LAST_PAY } from './tours.js';
 import { GROUP as HORSE_GROUP, JOBS as HORSE_JOBS, PAY as HORSE_PAY, FINDER } from './horsejobs.js';
 import * as US from './units.js';
 
 // The book's tabs, and which groups of missions go under each, in the order they are listed.
 export const TABS = [
-  ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests', 'For your tree: any three send the train', 'If you like']],
+  ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests', 'For your tree', 'If you like']],
   ['people', 'People', ['Errands', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
   ['places', 'Places', ['Deliveries', 'Tips', 'Round the map', 'Dares near you', 'Legends', HORSE_GROUP]],
   ['challenges', 'Challenges', ['Skills to learn', 'Challenges', MOVES_GROUP]],
@@ -47,7 +47,7 @@ const round = n => n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
 // One open mission with what its page says: { ...m, tab, who, where, say, count: [got, need, unit], pay, steps: [[words, 'done' | 'now' | 'later']] }.
 export function entry(m, { state: s, ride = {}, pad = false, touch = false, orders = [] }) {
   const out = { ...m, tab: tabOf(m.group), who: '', where: '', say: '', steps: [] }, id = id2(m.id);
-  if (m.id === 'story') {
+  if (m.id === 'story' && !BARE) {
     if (orders.length) Object.assign(out, { who: m.who || '', say: call(m.say, pad, touch) || '' });
     const k = learning(s) ? -1 : s.story?.step ?? -1, q = STORY[k];
     if (q && (m.group === 'Story' || m.group === 'Passport') && !orders.length) {
@@ -125,6 +125,7 @@ export function carryOn(w, tracked, list, was, at) {
 
 // What is done on this map, newest kinds first: [{ id, group, title, note }].
 export function finished(s, orders = []) {
+  if (BARE) return (globalThis.window?.yearDone?.() ?? []).map(q => ({ ...q, tab: 'done', at: null, steps: [], done: true }));      // Story mode's own (year/sides.js)
   const out = [], add = (group, id, title, note = '') => out.push({ id: `done:${id}`, tab: 'done', group, title, note, at: null, steps: [], done: true });
   for (const o of orders) if (o.done) add('Repairs', `work:${o.id}`, o.name, o.on);
   const upto = Math.min(STORY.length, s.story?.step ?? 0), over = upto >= STORY.length;
