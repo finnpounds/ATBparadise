@@ -479,6 +479,15 @@ export const STUDY = MAP.places?.study ?? null;   // where Independent Study hap
 // where it wants its shooting stands and its range, its railway on arches (viaduct.js), and the ground and views kept clear for cutscenes (sightlines.js).
 export const COURSE_HOLES = MAP.places?.holes ?? null, STANDS_NEAR = MAP.places?.standsNear ?? [], RANGE_NEAR = MAP.places?.rangeNear ?? null;
 export const VIADUCT = MAP.places?.viaduct ?? null, STAGES = MAP.places?.stages ?? [];
+// Ground kept for a cutscene, planned with the map (places.stages in its file; Finn, 2026-12-26: "make sure nothing overlaps for cutscenes"): a round of it, r metres across from its middle, and a
+// wedge of view from there toward `look`, `half` degrees to either side and `far` metres long. stageOf says which one a spot is on; check.mjs fails if anything stands there.
+export function stageOf(x, z, pad = 0) {
+  return STAGES.find(s => {
+    const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz); if (d < s.r + pad) return true; if (d > s.far + pad) return false;
+    const a = Math.atan2(s.look[1] - s.z, s.look[0] - s.x), u = dx * Math.cos(a) + dz * Math.sin(a), v = Math.abs(dz * Math.cos(a) - dx * Math.sin(a));
+    return u > 0 && v < u * Math.tan(s.half * Math.PI / 180) + pad;
+  }) ?? null;
+}
 export const BOGS = [...(MAP.places?.bogs ?? [])];   // cranberry beds: { n, x, z, w, d, a } (bogs.js)
 // How a small map carries less (Starling Island; Finn, 2026-12-21: "it's fine if that island is nice and small"). `snug` in a map's
 // places is its size next to the 2 km maps the counts below were set for, 0 to 1. Things to find and to do are then fewer (`many`)
@@ -3191,7 +3200,7 @@ const NEW_LIFTS = {
   // High Flange's (Finn, 2026-12-27: "probably a few more chairlifts too"): one back up from the foot of The Threads, one on the north side over the sea, one in the west.
   highflange: [
     { name: 'Threads Chair', from: [176, -234], to: [360, -420], after: true },
-    { name: 'Freehub Chair', from: [309, -773], to: [110, -626], after: true },
+    { name: 'Freehub Chair', from: [309, -773], to: [107, -624], after: true },
     { name: 'Chainline Chair', from: [-385, -140], to: [-396, -466], after: true },
     { name: 'Derailleur Chair', from: [-653.9, -664.7], to: [-494.9, -772.6], after: true },   // from the cove up to the lake on the sea plateau (plateaus.js)
     { name: 'Crank Chair', from: [622, -476], to: [366, -497], after: true },                    // and from the foot of Crank Puller

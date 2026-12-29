@@ -20,15 +20,8 @@ export const OUT = {
     [29.067553393542767, 818.3846783358604], [26.88, 816.67], [32.24010793492198, 813.3488124702126], [30.074364971369505, 808.3427467849106]] },   // the metro
   fourwinds: { all: [[16.55, -40.5]] },                                                                                // the clock
 };
-// Ground kept for a cutscene, planned with the map (places.stages in its file; Finn, 2026-12-26: "make sure nothing overlaps for cutscenes"): a round of it, r metres across from its middle, and a
-// wedge of view from there toward `look`, `half` degrees to either side and `far` metres long. stageOf says which one a spot is on; check.mjs fails if anything stands there.
-export function stageOf(x, z, pad = 0) {
-  return world.STAGES.find(s => {
-    const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz); if (d < s.r + pad) return true; if (d > s.far + pad) return false;
-    const a = Math.atan2(s.look[1] - s.z, s.look[0] - s.x), u = dx * Math.cos(a) + dz * Math.sin(a), v = Math.abs(dz * Math.cos(a) - dx * Math.sin(a));
-    return u > 0 && v < u * Math.tan(s.half * Math.PI / 180) + pad;
-  }) ?? null;
-}
+export { stageOf } from './world.js';
+import { stageOf } from './world.js';
 export function clearSights(map, second = false) {
   if (world.STAGES.length) {
     world.clearTrees((x, z) => !!stageOf(x, z, 2.2));

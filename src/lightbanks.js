@@ -84,5 +84,4 @@ export const BANKS = {
   "highflange:Signal Box": { a: -1.57, w: 1.7, s: 1.6, L: 8.4 },
   "highflange:The Four O’Clock": { a: -1.57, w: 1.5, s: 1.6, L: 9 },
   "highflange:Waiting Room": { a: -1.57, w: 1.5, s: 1.6, L: 6.8 },
-  "highflange:Light at the End": { a: -1.57, w: 2.3, s: 1.9, L: 9 },
 };

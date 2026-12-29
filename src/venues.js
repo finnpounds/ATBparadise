@@ -469,6 +469,7 @@ export const WILD_RANGES = [];
     for (const s of [1, -1]) {
       const { at: mat, ox, oz } = side(p, i, s, 3);
       const cans2 = layout.map(([out, across]) => [mat[0] + ox * out + oz * across, mat[1] + oz * out - ox * across]);
+      if ([mat, ...cans2].some(t => world.stageOf(...t))) continue;   // not in a cutscene's view
       if (!clear(...mat) || !ok(mat) || (ok === apart && woods(...mat) < 3)) continue;
       if (cans2.some(t => !clear(...t) || !flyable(mat, t) || !sight(mat, t) || Math.abs(height(...t) - height(...mat)) > 3)) continue;
       const kind = layout.map(l => l[2]), post = cans2.map(t => height(...t) + POST);
