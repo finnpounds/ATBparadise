@@ -278,6 +278,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   const G = await import('./src/goeson.js'), D = await import('./src/drops.js'), C = await import('./src/catalogue.js'), at = (s, id) => C.PARTS[s].find(p => p.id === id), stock = C.normalise(C.STOCK);
   for (const p of C.PARTS.cranks) if (p.id !== 'none') { const b = { ...stock, cranks: p.id }; expect(G.comesWith('cranks', p.id).some(([s, id]) => s === 'crankCaps' && !C.why(s, at(s, id), b)), `the ${p.id} comes with no caps that fit it`); }
   for (const p of C.PARTS.frame) { const b = { ...stock, frame: p.id }; expect(G.comesWith('frame', p.id).some(([s, id]) => s === 'headset' && !C.why(s, at(s, id), b)), `the ${p.id} comes with no headset that fits it`); }
+  for (const p of C.PARTS.fork) if (p.id !== 'none') { const f = C.PARTS.frame.find(q => !C.why('fork', p, { ...stock, frame: q.id, brakes: 'none', rotors: 'none' })), b = f && { ...stock, frame: f.id, brakes: 'none', rotors: 'none', fork: p.id }; expect(!f || G.comesWith('fork', p.id).some(([s, id]) => s === 'headset' && !C.why(s, at(s, id), b)), `the ${p.id} comes with no headset that fits it`); }
   for (const p of C.PARTS.stem) if (p.kind === 'threadless') { const old = C.PARTS.frame.filter(q => q.threaded && q.steerer <= p.steerer); for (const steerer of new Set(old.map(q => q.steerer))) { const b = { ...stock, frame: old.find(q => q.steerer === steerer).id, stem: p.id }; if (!C.why('stem', p, b)) expect(G.comesWith('stem', p.id).some(([s, id]) => !C.why(s, at(s, id), b)), `the ${p.id} has no adapter for a ${steerer}" threaded steerer`); } }
   for (const p of C.PARTS.brakes) if (p.hydraulic) { const [[s, id] = []] = G.comesWith('brakes', p.id); expect(s === 'levers' && at(s, id)?.hose === p.hose, `the ${p.id} come with no levers`); }
   for (const p of C.PARTS.levers) { const [s, id] = G.wholeSet('levers', p.id); expect(p.hose ? s === 'brakes' && at(s, id)?.hose === p.hose : id === p.id, `the ${p.id} found alone are not a whole brake`); }
@@ -1441,8 +1442,11 @@ if (!process.env.MAP) {
     for (const f of PARTS.frame) if (f.fatTyres && F.forkLength(f) < 0.46) bad.push(f.id + ' has a short fork for a fat bike');      // (Finn, 2026-12-28: "a longer axle to crown on the fork")
     for (const f of PARTS.frame.filter(f => f.fatTyres)) for (const rim of PARTS.rims.filter(r => r.fat)) for (const t of PARTS.tyres) { const b = normalise({ ...STOCK, frame: f.id, rims: rim.id, tyres: t.id }), p = resolve(b); if (b.tyres !== t.id || b.rims !== rim.id) continue;
       const L = O.layout(p), d = [L.cluster[1] - L.bb[1], L.cluster[2] - L.bb[2]], air = Math.abs((L.rear[1] - L.bb[1]) * d[1] - (L.rear[2] - L.bb[2]) * d[0]) / Math.hypot(...d) - 0.016 * f.fat - L.R; if (air < 0.015) bad.push(f.id + ' with ' + t.id + ' has ' + (air * 1000).toFixed(0) + ' mm behind the seat tube'); }
-    const i = w.WORKSHOPS.findIndex(q => q.kind === 'frames'), rack = n => E.forkRack(i, { odo: n * E.RESTOCK, owned: Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])), bought: [] });
-    if (i >= 0 && [0, 1, 2, 3].some(n => rack(n).length !== E.FORK_RACK || rack(n).some(o => !(o.price > 0)))) bad.push('the fork rack is short');
+    (await import('./src/trade.js')).layTrade(); const i = w.WORKSHOPS.findIndex(q => q.kind === 'frames'), rack = (n, i) => E.forkRack(i, { odo: n * E.RESTOCK, owned: Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])), bought: [] });
+    if (i >= 0 && [0, 1, 2, 3].some(n => rack(n, i).length !== E.FORK_RACK || rack(n, i).some(o => !(o.price > 0)))) bad.push('the fork rack is short');
+    const least = { colours: 18, touring: 6, collector: 5, race: 3, shop: 4, coop: 3 };      // and in the other shops (Finn, 2026-12-29: "fork racks?", "yeah")
+    w.WORKSHOPS.forEach((q, i) => { for (const n of [0, 1, 2, 3]) { const r = rack(n, i), want = q.kind === 'frames' ? E.FORK_RACK : least[q.kind] ?? 0; if (r.length !== want || new Set(r.map(o => o.id)).size !== want || r.some(o => !(o.price > 0) || !PARTS.fork.some(k => k.id === o.id))) bad.push(q.name + ' has ' + r.length + ' forks, not ' + want);
+      if (r[0]) { const own = Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])); own.fork[r[0].id] = 1; const left = E.forkRack(i, { odo: n * E.RESTOCK, owned: own, bought: [r[0].key] }); if (JSON.stringify(left) !== JSON.stringify(r.slice(1))) bad.push(q.name + ' shuffles its forks when one is bought'); } } });
     console.log(JSON.stringify([PARTS.fork.length - 1, pairs, turn, bad]))`;
   const [forkKinds, forkPairs, forkTurn, forkBad] = JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', swapped], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' }).stdout.trim().split('\n').at(-1) || '[0,0,0,["it stopped"]]');
   console.log(`Forks to swap: ${forkKinds}, ${forkPairs} pairs of frame and fork, the head angle moves ${forkTurn.toFixed(1)} degrees at most`);
@@ -4685,6 +4689,26 @@ if (OPEN.includes(MAP_ID)) {
     const was = JSON.stringify({ found: [3], sights: ['a'], plates: [2] }), s = store({ [`altbike.save.${id}`]: was, 'altbike.save.bridges': was, 'altbike.rider': '{"build":{},"owned":{"frame":{"a":1}},"caps":12,"garage":[{"name":"One"}]}' });
     const here = loadSaves(s, id), there = loadSaves(s, 'bridges');
     expect(!here.found && !here.plates && here.caps === 12 && here.owned.frame.a === 1 && here.garage.length === 1 && String(there.found) === '3', `an old save of ${MAPS[id].name} keeps finds that have moved, or loses the rider's things, or touches another map`);
+  }
+  // The shops you have found are each island's own, and a number with no shop to it never stops an island from starting (Finn, 2026-12-29: The Big Ring's
+  // shops went along to smaller islands, and the game did not start).
+  {
+    const { settleShops, RIDER, keyFor } = await import('./src/saves.js'), E = await import('./src/economy.js'), W = world.WORKSHOPS, own = W.map((w, i) => i), many = [...own, W.length, W.length + 30], all = () => true, none = () => false, bad = [];
+    if (RIDER.includes('known')) bad.push('they go with the rider');
+    // A save of those two days: the list is the rider's, this island was saved without one, and the next has never been seen.
+    const next = MAP_ID === 'bridges' ? 'dropout' : 'bridges', land = { land: MAPS[MAP_ID].land ?? 1 }, s = store({ 'altbike.rider': JSON.stringify({ build: {}, owned: {}, caps: 5, known: many }), [keyFor(MAP_ID, '')]: JSON.stringify({ ...land, seen: 'ff' }) });
+    const start = () => ({ known: [0], ...loadSaves(s, MAP_ID) }), here = start(), far = start();
+    settleShops(here, W, all); settleShops(far, W, none);
+    if (here.known.join() !== own.join()) bad.push(`a broken save keeps ${here.known}`);
+    if (far.known.join() !== '0') bad.push('it finds shops where you have not been');
+    writeSaves(s, MAP_ID, here);
+    if (loadSaves(s, next).known || loadSaves(s, next).caps !== 5) bad.push('the next island still gets them, or the caps are lost');
+    const again = start(); settleShops(again, W, none);
+    if (again.known.join() !== own.join()) bad.push('they are not kept');
+    const wrong = { known: [0, 999] }; settleShops(wrong, W, all); if (wrong.known.join() !== '0') bad.push('a number with no shop stays');
+    const c = W.findIndex(w => w.kind === 'collector');
+    if (c >= 0) { const v = { odo: 0, known: [0] }; E.visit(c, v); writeSaves(s, MAP_ID, v); if (E.known(c, loadSaves(s, MAP_ID)) !== 1) bad.push('the collector forgets you'); }
+    expect(!bad.length, `the shops you have found: ${bad.join('; ')}`);
   }
   const { STATION } = await import('./src/venues.js');
   const back = STATION?.arrive;
