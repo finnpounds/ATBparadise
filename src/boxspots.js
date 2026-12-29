@@ -25,8 +25,8 @@ import { DROPS } from './drops.js';
 import { fill, BOXES } from './boxes.js';
 // The Big Ring's trails were smoothed, and thirteen stretches of them moved over to another trail (2026-12-29). So that nothing anybody has found or still has to find
 // moved with them: where a box stood whose ground came out different (STAYS), and what a sight weighed whose trail went away from it (WEIGHED). Stored answers, not rules.
-const STAYS = { fourwinds: { 'at the Larch Honey Hives': [815.03, -950.39, 0.09630541016017674], 'by Marnie': [-1052.21, 746.79, -1.6666554739049129], 'behind Driftwood Bait & Bike': [-1042.42, 740.78, -1.6168860080426162], "at the Stonecutters' Winch": [832.84, -629.75, -2.946728733900906] } };
-const WEIGHED = { fourwinds: { 'Whale Watch': 4.3599, "The Stonecutters' Winch": 4.9683, 'The Larch Honey Hives': 5.5434, "The Marmots' Table": 4.6398 } };
+const STAYS = {};
+const WEIGHED = {};
 const WERE = p => !p.after;     // the trails there were when the boxes were first laid: one that came later moves none of them (world.js LATE_TRAILS)
 
 const PER = 1.6;                           // things to a box, about
@@ -127,7 +127,7 @@ export function layBoxes() {
   // A mix: no more than so many of one kind until every kind has had its turn.
   const most = k => Math.max(3, Math.ceil(want * (k === 'lookout' ? 0.24 : k === 'sight' ? 0.2 : 0.11))), count = {}, waits = [], left = [];
   // On a lookout it stands on the boards, in the corner behind the bench.
-  const corner = (D, clear) => { const [x, z] = D.put(-1.95, -1.3); return clear(x, z) ? [x, z, Math.atan2(D.x - x, D.z - z)] : null; };
+  const corner = (D, clear) => { const [x, z] = D.put(-1.95, -1.3), y = world.height(x, z), b = [{ x, z, s: 0, c: 1, hw: 0.4, hd: 0.3, y0: y, y1: y + 0.7 }]; return clear(x, z) && !world.TREES.some(t => Math.abs(t[0] - x) < 12 && Math.abs(t[1] - z) < 12 && treeIn(t, b)) ? [x, z, Math.atan2(D.x - x, D.z - z)] : null; };
   const take = p => { const c = open.length < want ? p.deck ? corner(p.deck, (x, z) => !near(boxes.map(b => [b.x, b.z]), x, z, gap)) : find(p, apart(gap)) : null; if (!c) return left.push(p); count[p.kind] = (count[p.kind] ?? 0) + 1; open.push(put(p, c, { cap: 1 + Math.floor(hash(p.z, p.x) * ROOM) })); };
   for (const p of all) (count[p.kind] ?? 0) < most(p.kind) ? take(p) : waits.push(p);
   waits.forEach(take); spare.push(...left);

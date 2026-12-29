@@ -95,6 +95,9 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
   chimney smoke, the rail bike's grass and fish have shaders of their own that never got the island's light (`LIGHT`, sky.js), so no mist, haze or cloud shadow fell on them while the ground under them
   faded. A material with its own `onBeforeCompile` must call `THREE.Material.prototype.onBeforeCompile` first or take in `LIGHT`; check.mjs reads the source for it. Only the clubs' gongs and
   clays stay out of the haze, on purpose. On a clear day nothing was seen floating past the near ground.
+- Cliffs from afar (2026-12-29, Claude's): the far land (`farland.js`) has a corner every 20 m, so The Big Ring's canyon showed as pointed green cones standing in the river from about 100 m off. Where the land falls
+  more than 34 m across a cell, or bends 6 m or more off it, or drops into water, that cell is now drawn by 5 m ones, its edge kept to a coarse neighbour's so there is no crack; a wall of layered rock wears its layers
+  (`landTint` with `steep`). 2,818 cells on The Big Ring (85,000 triangles more, no draw call more), 48 on Wrenchberg, 12 on High Flange. Not measured on Finn's Mac.
 - View distance (Finn, 2026-12-24: "increase the render distance by a bunch ... for people who have crazy PCs, add some options ... if there's above a certain
   number of bikes in the area, don't do it ... increase render distance and make everything chill"; first asked for 2026-12-17). `src/reach.js`, rules only, checked in check.mjs:
   Near, Normal, Far, Farther, Farthest draw trees, trails and buildings to 240, 704, 1,024, 1,536 and 2,400 m (Normal was 448, Far 640). Fog, rain and night still pull it in by the same shares.

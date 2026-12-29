@@ -175,12 +175,17 @@ const kinds = {
     return `${best.m} m along at ${s.x}, ${s.z}, tilt ${(best.tilt * 100).toFixed(0)}%`;
   },
 };
-let missed = 0;
+let missed = 0, spared = 0;
+const SPARE = ['Knob Road', 'Hut Road', 'Quarry Road', 'Kaiserschmarrn', 'Rimrock Road', 'Obergrat Trail', 'Krampus', 'East Ridge Trail', 'Canyon Road', 'Slickrock Loop', 'Tea Garden Trail'];      // where a sight goes whose own way is too steep for it now
+const GONE = MAP_ID === 'fourwinds' ? { 'Alpine Road': 'Summit Road', 'Cove Trail': 'Coastal Trail', Seaward: 'Bluff Trail', 'Föhn Trail': 'Fog Chute' } : {};
 const only = more ? null : process.argv[2];                            // a trail's name: just its wishes
 for (const w of more ? MORE[process.argv[3]] : WISHES) {
   if (only && w.t !== only) continue;
   whys = {};
-  const L = line(w.t, w.by), got = kinds[w.w](w, L);
+  // The Big Ring's trails were drawn again on 2026-12-29: a wish for one that went is granted on the one that goes that way now, and one from further along than a trail is long starts again from its near end.
+  const L = line(GONE[w.t] ?? w.t, w.by); if (!w.by && w.m > L.length - 15) w.m = 25 + w.m % Math.max(1, L.length - 50);
+  let got = kinds[w.w](w, L);
+  if (!got && w.w === 'sight' && MAP_ID === 'fourwinds') for (const f of [0.55, 0.25, 0.85]) for (let i = 0; i < SPARE.length; i++) if (!got) { const t = SPARE[(i + spared) % SPARE.length]; const S = line(t); got = kinds.sight({ ...w, m: S.length * f }, S); if (got) { got = `on ${t}: ${got}`; spared = (i + spared + 1) % SPARE.length; } }
   if (!got) missed++;
   print.push(`${got ? '  ' : '✗ '}${w.w.padEnd(7)} ${w.t.padEnd(22)} ${String(w.m).padStart(5)}  ${got ?? `NO PLACE ${JSON.stringify(whys)}`}${w.say ? `  (${w.n})` : ''}`);
 }

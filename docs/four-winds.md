@@ -201,7 +201,7 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   `benchTrails`, so a late trail is benched too) lays `LATE_TRAILS`: trails routed offline by `tools/latetrail.mjs` on the finished
   map, keeping off water, buildings, stations, flow zones, the games and everything there is to find, so nothing placed moved
   (hashed: only `PATHS`, the trees, bushes, plants and seven rocks on the line, and one tower's foot height). Four Winds has one,
-  Tanuki Trail: 945 m of dirt from the Höhenweg 60 m from the chair's top station, west along the hillside, round a switchback
+  (Gone since the second draft.) Tanuki Trail: 945 m of dirt from the Höhenweg 60 m from the chair's top station, west along the hillside, round a switchback
   that touches the Höhenweg again, and down to Quarry Road 140 m east of the bottom station; 71 m down, 4 m of climbing, 20% at its
   steepest over 12 m (■ on its sign). The face under the chair itself is a wall, so no route under 13% reaches the lake and none
   comes out at the station. Where it meets the Höhenweg and Quarry Road their treads moved by up to 10 cm. On the maps and the trail
@@ -239,3 +239,42 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
     (a fifth field, 'joshua', flora.js) stand in groves beside the lines.
   - 34 piles of round granite (homeDesert.js's `boulderPile`, drawn by piles.js), a mesh of some 3,000 triangles each, at least 11 m from any line and gone past 420 m.
     PILES in swoopLines.js holds what of each is solid; a pile whose size or seed changes needs its blocks worked out again with `pileSolids`.
+
+- **The second draft** (Finn, 2026-12-29: "I fear big ring is now lacking"; caves "inside the giant mountains", "light coming through all sorts of cool passageways", "things that carve in and out",
+  "a gondola that goes in there", "cave lakes you can land in with seaplane", "little hideaway coves"; on the drawing, "looks really good. could be a little rounder
+  in parts. mountains look promising, and have the goosenecks cut through up through the desert more, with a few bridges over it. like a canyon situation"). The land, roads and trails are built; the caves
+  are not in it yet (the trial below is a page of its own). Not yet ridden by Finn. Where an entry above disagrees about ground, trails or places, this one wins.
+  Kept to the inch: Hollis, its streets, station, green and gate, Momiji Corners, and what the stories stand on. The heights in the file are still measured from 39 m under the sea (`lo` in the tool),
+  so everything laid by hand on the first draft's heights is at the right level.
+  The land (`tools/build_fourwinds.mjs`): a round coast (`inland`, `outline`); a wall of mountains along the north to 730 m (`alps`, `HORNS`); a sea inlet cut into them (the Keyway); a canyon of linked
+  goosenecks through the whole desert (`NECKS`, `CANYON`, `SLOT`); six coves; a chain of ten cays off the west; a wide lake below town (the Basin); room levelled for three towns still to come
+  (Redrock in the canyon wall, Shiosai's slope, Obergrat's gorge).
+  The roads (`tools/roadwork.mjs`): Summit Road, 3.9 km from 722 m down to town at about 18%; Keyway Road down to the inlet; The Big Ring, a 9.7 km road right round the coast and out over the cays on its own
+  bridges; three high bridges over the canyon (`spanOver`). `drawn` in a spec draws a curve and fits it to the land, `cut` cuts it into a face; a later road leaves an earlier one's bed as it was (`LAID`).
+  Went: Alpine Road, Cove Trail, Tanuki Trail, Seaward, the Föhn Trail and the ground under half the late trails. What stood by them was found again with each thing's own tool, so the finds, stamps and best times
+  of the first draft start over here (Finn is fine with that). `SPARED`, `SPANS` and `TOWERS_STAY` in relaid.js are empty for this map: their spots belonged to the old trails. The nine winding trails, Redrock's four carved lines (by the same names),
+  the gully bridges (now Grünbach, Alm, Grünsee, Red Ledge and Keyway), and the mini golf, paintball, shooting club and horse courses are all in new places. The Hoodoo train now runs through two tunnels and out
+  over the canyon, about 45 m up. The tree line went up with the mountains (`BIOMES`: larch from 235 m, stunted pine from 340, bare from 430).
+  **Put right before it went live** (2026-12-29; Finn that day: "some hairpin networks intersect others and make traversal and biek descents brutal"), none of it felt by him yet. `RELAID` has 58 stretches where a trail folded back
+  on itself or ran on another's tread; a trail with the same name in several pieces is found by both ends of the stretch. The Big Ring climbed an 85 m fin of rock in the northeast and dropped at up to 180% to eight bridges at the
+  water: `HIGHER` moves those bridges' ends up onto the clifftops, and `LEVELED` cuts the road through the fin and evens out ten more short pitches (both in relaid.js, laid by `raiseSpans` at the end of `layLateTrails`; no road has more or
+  fewer points). No road is now over 41% for 12 m but Summit Road's own 46%. Seven ways that stopped in the grass are joined up (end of `LATE_TRAILS.fourwinds`), the ring road has one sprint where the same one was made twenty times, the Hot Spring
+  Tub stands at the end of its footpath (it was under a cliff), and the Postbus Stop beside Alm Road. Up a cliff a lift's tower is made taller so the cable climbs at 128% at most (`STEEPEST` in liftlines.js, this map only).
+  The three high bridges (`SPANS`: Redrock Bridge 66 m, Rimrock Bridge 169 m, Slot Bridge 75 m) stand on level ends given by hand, and are not warped with the roads. The Nordspitz (715 m over the sea) has a level top 40 m
+  across for the cross, the chair and the hang glider, with ribs of rock round it: without them it looked like a tree stump. Its chair comes along the ridge from the west (`LIFT_MOVES.fourwinds`), because the south
+  face is too steep for a cable, so it no longer starts at the Alm. Bare rock in the mountains is gray (`rock` in the biomes; it was drawn red). Also new: launches at the Ostgrat, Murmelsee and the Mesa, six flow
+  zones (three before), Fog Cove and its short trail. The Headlands' line climbs gently now but is still called and run as a rack railway, because a mended railway is saved by its name.
+  The seasons go by height here, so at a cliff they jumped: `even: 2` in zones.js evens the map of them out over the ground round about, twice. Where a box stands is by rule again (`STAYS` and `WEIGHED` in boxspots.js
+  were the first draft's answers); a lookout with a tree through its corner has none (Hairpin Library Lookout). Lobster boats are in Fog Cove only: Shiosai is too near the edge of the map to lay traps.
+  The helicopter ignores its ceiling while it flies itself home, or it would not clear the range (`flight.js`). Last Light runs from Headlands Road to the sea; Stationsweg from the Nordkette's halt out to Hut Road.
+  27 dares ask something else, or less, than they did (`dares.js`): the jumps and logs they hung on are gone. check.mjs allows more on this map in two places only: benching moves up to 9 m, and a high bridge need not have water under it.
+  Guesses, not felt: every grade, the size of the canyon, the ring road's length, the tree line. Known weak spots: tangled trails near (1150, 1000), Hut Road and Harbour Road; from the summit the far land shows as coarse triangles.
+- **The cave trial** (2026-12-29, `http://localhost:5184/cave.html`; not published, not in the game, not yet felt by Finn). Everywhere else the land is one height a spot, so it can't have a roof.
+  Here rock is a yes or no in space (`dens`), worked out once on a 6.5 ft grid. The mesh, the walls, the seeping daylight and the camera (`clearTo`) all read that grid, so they can't disagree. The bike's
+  physics are the game's own and unchanged: they still ask for "the height at x, z", and the answer goes by how high the bike is (`world.y`, set before each step), so one trail passes over and under itself.
+  - What is there: 2,270 ft of trail from the hilltop, down round the outside, in at a mouth, along a gallery with windows, out on a cliff ledge, in again, round a shelf in a chamber 315 ft long and 175 ft high
+    with a lake at sea level and a hole in its roof, and out to a cove under the ledge. A gondola goes from the lake up through the hole (stop by it, △). △ anywhere else puts you back on top.
+  - Daylight: the sun with real shadows, and light shared out from the openings over a 13 ft lattice, baked on the rock's corners. No beams are drawn (Finn: no light shafts).
+  - Cost: about 1.5 s to make, 130,000 triangles, two draw calls for all of the rock and what stands on it, one for the water. The shadow map draws them once more each frame. Frame time on a real graphics card is not measured.
+  - Checked by `node tools/cavecheck.mjs`: ridden at 11, 16 and 20 mph with no wall hit and the camera clear. Every size, colour and slope is a guess.
+  - For the island: a cave like this is a box of its own, made when you come near, and world.js needs asking with a height there. Nothing of that is written yet.

@@ -41,7 +41,7 @@ export function sinks(go, at, d, near) {
     for (let n = 0; n < 700 && !p.done; n++) { const was = [p.x, p.y, p.z]; step(p, 1 / 120, world); const hit = basket(p, was, at[0], y, at[1]); if (hit) { into = hit === 'chains'; break; } if (p.y < y - 0.2 && p.vy < 0) break; }
     if (into) { run.push(power); if (run.length > best.length) best = run; } else run = [];
   }
-  return best.length ? (best[0] + best.at(-1)) / 2 : null;
+  return best[best.length >> 1] ?? null;                        // one that was thrown and went in, not a power between two of them
 }
 // A step of a disc in the air, from was: { hit, at } as throws.js basket() has it, or null.
 export function strikes(d, was) {

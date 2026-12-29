@@ -43,7 +43,7 @@ export const SPOTS = {
   paradise: { disc: [-277, 533], course: "", shop: [51, 555], skeet: [83.9, 574, 1.5708], long: [29.8, 584.1, 4.9742], near: [62.4, 551.3, 1.9635] },
   ridgegap: { disc: [-182, -155], course: "", shop: [447, -496], skeet: [485, -496, 0], long: [454.1, -505.7, 4.4506], near: [447, -478, 0] },
   bridges: { disc: [290, -685], course: "Lakeview Links", shop: [-157, 735], skeet: [-243, 735, 3.1416], long: [-132.3, 727, 3.1416], near: [-146.4, 720.4, 3.1416] },
-  fourwinds: { disc: [-692, -161], course: "Fog Ridge", shop: [-100, 1340], skeet: [-67.1, 1321, 0.7854], long: [-100, 1328, 4.4506], near: [-111.4, 1343.7, 4.7124] },
+  fourwinds: { disc: [-678, -140], course: "Fog Ridge", shop: [283, 454], skeet: [302, 421.1, 1.5708], long: [283, 472, 1.309], near: [283, 442, 3.927] },
   driftless: { disc: [-101, -889], course: "Ridgeville Farm", shop: [-632, 153], skeet: [-573.1, 187, 0.7854], long: [-639.1, 143.3, 4.4506], near: [-620.6, 156.7, 1.9635] },
   fellsisland: { disc: [-423, 244], course: "", shop: [123, -574], skeet: [155.9, -593, 1.5708], long: [123, -562, 4.1888], near: [123, -586, 3.927] },
   highland: { disc: [-484, 526], course: "Machair Links", shop: [-462, -562], skeet: [-419, -636.5, 1.5708], long: [-462, -550, 5.7596], near: [-450.6, -558.3, 1.1781] },

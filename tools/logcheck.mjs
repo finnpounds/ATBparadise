@@ -18,7 +18,7 @@ export async function checkLogs(world) {
     world.feetAt(null);
     const [x, , z, ux, uz] = at(g, way > 0 ? 0 : g.len), dx = ux * way, dz = uz * way, b = createBike(x - dx * back - dz * side, z - dz * back + dx * side, Math.atan2(dx, dz), w), o = { b, run: 0, on: false, hit: 0, crash: '', u: 0, track: [], down: 0, off: '', from: 0, v: 0 };
     b.vx = dx * v; b.vz = dz * v; let hopped = false;
-    for (let t = 0; t < 14; t += DT) {
+    for (let t = 0; t < 14; t += DT) {      // (to 10 m past its end; 16 where the ground there rolls and the wheels leave it once more)
       o.u = (b.x - x) * dx + (b.z - z) * dz; const go = when !== null && !hopped && o.u >= when && b.grounded; hopped ||= go;
       if (go && veer) { const c = Math.cos(veer), s = Math.sin(veer); [b.vx, b.vz] = [b.vx * c + b.vz * s, b.vz * c - b.vx * s]; b.heading += veer; }
       world.feetAt(b.y, b.x, b.z);
@@ -27,7 +27,7 @@ export async function checkLogs(world) {
       if (!o.on && b.grounded && o.u > 0 && world.onSkinny(b.x, b.z)?.skinny === g.deck) { o.last = o.u; o.top ||= hopped; }
       if (b.grind) { o.side = Math.sign(b.grind.side) * way; o.kind = b.grind.kind; if (b.grind.g !== g) { o.off = 'took hold of something else'; } if (!o.on) { o.from = b.grind.dir > 0 ? b.grind.s : g.len - b.grind.s; o.v = b.grind.v; } o.on = true; o.run = b.grind.run; } else if (o.on) o.down += b.grounded ? DT : 0;
       if (o.u < g.len + 1.5) o.hit = Math.max(o.hit, b.hit); if (b.looped) { o.crash = b.crash || 'fell'; break; }
-      if (o.down > 0.25 || o.u > g.len + 10 || hopped && !o.on && b.grounded && o.u > when + 9) break;
+      if (o.down > 0.25 || o.u > g.len + (o.on && o.down < 0.2 ? 16 : 10) || hopped && !o.on && b.grounded && o.u > when + 9) break;
     }
     return o;
   };

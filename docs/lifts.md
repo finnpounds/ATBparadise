@@ -77,3 +77,5 @@ Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one.
   (at most 4.5 s, a gondola's). T-bars too, the bar 2 m ahead (`LEAD`). Red Hill Railway's car comes from where it is on its own track, and both wait at the ends with somebody within 40 m of a station.
   You step off to the side, not in front of the chair. With the bike or you stood where a chair or cabin is coming in, the lift stops short of you till you move (`inTheWay`, `l.held`; Claude's idea, not Finn's).
   Scenes that turn a lift themselves (`repairMesh.show.lift`, `second.turned`) are as they were. check.mjs tries `loading` from every board. Ridden headless on every island; not felt by Finn. Bike lifts have no rope and did not change.
+- **Up a cliff (2026-12-29).** The Westgrat Chair on the new Big Ring climbs a rock face at 141%. In `fitLifts` (liftlines.js) the tower at the foot of a face is now made taller, up to 24 m, so that no stretch
+  of cable is steeper than 1.28 (both guesses). It only acts on a line steeper than that; no other island had one, so theirs are unchanged.
