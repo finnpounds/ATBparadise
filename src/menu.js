@@ -32,14 +32,15 @@ async function placeIn(id, s) {
   const { told } = await import('./second/story.js'), p = told(id)?.find(q => q.id === s.part), isle = id === 'year' && p?.kind === 'world' && !/^Standing Water/.test(p.name) ? MAPS[YEAR_MAPS[p.id]]?.name : null;
   return !p ? 'Finished' : isle && isle !== p.name ? `${isle}, ${p.name}` : p.name;
 }
-// The game played last, whichever it was: { id, n, title, note }. Null where nothing says when (saves from before 2026-12-28).
+// The game played last, whichever it was: { id, n, title, note }. A save from before 2026-12-28 doesn't say when: those come after any that do, Story mode's first, then the Tales', then Explore's.
 async function latest() {
-  let best = null;
-  for (const n of SLOTS) { const at = rider(n)?.savedAt; if (at && has(n) && !(best?.at >= at)) best = { id: EXPLORE, n, at }; }
-  for (const id of STORIES) for (const n of SLOTS) { let s; try { s = JSON.parse(localStorage.getItem(progressKey(id, n)) || 'null'); } catch {} if (s?.part && s.at && s.part !== 'done' && !(best?.at >= s.at)) best = { id, n, at: s.at, s }; }
+  const all = [];
+  for (const id of ['year', ...STORIES.filter(id => id !== 'year')]) for (const n of SLOTS) { let s; try { s = JSON.parse(localStorage.getItem(progressKey(id, n)) || 'null'); } catch {} if (s?.part && s.part !== 'done') all.push({ id, n, at: s.at ?? 0, s }); }
+  for (const n of SLOTS) if (has(n)) all.push({ id: EXPLORE, n, at: rider(n)?.savedAt ?? 0 });
+  const best = all.sort((a, b) => b.at - a.at)[0];
   if (!best) return null;
   const { title } = await import('./second/story.js');
-  return { ...best, note: (best.id === EXPLORE ? `Explore: ${MAPS[mapOf(slotTag(best.n))].name}` : `${title(best.id)}: ${await placeIn(best.id, best.s)}`) + `. ${when(best.at)[0].toUpperCase()}${when(best.at).slice(1)}` };
+  return { ...best, note: (best.id === EXPLORE ? `Explore: ${MAPS[mapOf(slotTag(best.n))].name}` : `${title(best.id)}: ${await placeIn(best.id, best.s)}`) + (best.at ? `. ${when(best.at)[0].toUpperCase()}${when(best.at).slice(1)}` : '') };
 }
 // The earlier copies of a save (backups.js), to go back to. True if one was put back.
 async function earlier(id, n, name) {

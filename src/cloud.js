@@ -187,7 +187,7 @@ export async function boot() {
     if (!hasLocal()) return land(row);
     const words = wordsOf(row.save);
     const pick = await choose('Your Google account already has a save', words, [
-      ['Play my account\'s save', 'This browser\'s progress is kept here as a backup.'],
+      ['Play my account\'s save', 'This browser\'s progress is kept among its earlier saves.'],
       ['Keep this browser\'s progress', 'It replaces the save on your account.'],
       ['Start a new game', 'Both saves are downloaded to you as files first; the new game replaces the one on your account.']]);
     if (pick === 0) land(row);
@@ -222,7 +222,7 @@ export function start(save, freeze) {
       if (!row) { clash = null; return; }
       const words = wordsOf(row.save);
       const pick = await choose('You\'ve played on another device since', `Your account now has:\n${words}\n\nThis browser has:\n${summaryHere()}`, [
-        ['Load that save', 'Picks up where the other device left off. This browser\'s progress is kept here as a backup.'],
+        ['Load that save', 'Picks up where the other device left off. This browser\'s progress is kept among its earlier saves.'],
         ['Keep playing this one', 'This browser\'s progress replaces the save on your account.']]);
       if (pick === 0) { freeze(); land(row); clash = null; location.reload(); return; }
       clash = null; save();
