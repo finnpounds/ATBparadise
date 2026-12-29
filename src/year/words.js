@@ -434,7 +434,7 @@ export const LESSON = {
 // Where there is still something to grow, on the map (growing.js), and the first time you are told of it.
 export const GROW = {
   group: 'Where your trees grow', lesson: (skill, who) => `${skill}, with ${who}`, left: (branch, n) => `${branch} · ${n} still to learn`, tree: (thing, far) => `${thing}’s small tree${far ? ` · ${far}` : ''}`,
-  up: things => things.length > 1 ? `${['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][things.length - 2]} more small trees have come up. What you need for them’s in your bag.` : `A small tree’s come up for your ${things[0].toLowerCase()}.`,
+  up: things => things.length > 1 ? `${['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][things.length - 2]} more small trees have come up. What you need for them’s in your bag.` : `A small tree’s come up for your ${things[0].toLowerCase()}.`,
   more: 'There’s more to go for on your trees. Any you like.',
   said: ['There are trees on your map.', 'Little ones. They weren’t there this morning.'], where: { pad: 'Touchpad for the map. Pick a tree, and somebody’s there to show you.', keys: 'Press M for the map. Pick a tree, and somebody’s there to show you.', touch: 'Tap Map. Pick a tree, and somebody’s there to show you.' },
 };
