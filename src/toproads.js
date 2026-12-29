@@ -5,12 +5,13 @@
 // Laid last of all with no dice (main.js, check.mjs): trees in the way go, nothing else moves. They are not among world.PATHS, so riders and races keep to the old
 // ways. No drawing: toproadMesh.js.
 import { TOP_WAYS } from './toproadspots.js';
+import { plateauWays } from './plateaus.js';
 import { MAP_ID } from './maps.js';
 
 export const SHOULDER = 0.6, THICK = 0.55, RAIL = 0.85, PIER = 0.55;       // m: kerb outside the paint; a deck's slab; how high its rail stands; half a pier's width
 const TILE = 8, HIGH = 2.2, SKIRT = 7, KEEP = 2.5, SPAN = 21, BELOW = 2.2;       // a road this far over the land is a deck; how far a bank runs out; how far off an old road its own ground is kept; between piers
 const ease = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
-export const TOP = { ways: [], piers: [], paved: [], bends: [], later: s => s };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up, open (one lane and no rails), dash (its middle line is broken) }; bends: Long Spoke Road's own, the same with `on`, from which of its points to which; later(s): how far along that road is now what was s metres along it before
+export const TOP = { ways: [], piers: [], paved: [], bends: [], later: s => s };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up, open (one lane and no rails), dash (its middle line is broken), rails (a guard rail both sides all the way), skirt (how far out the land is graded to it) }; bends: Long Spoke Road's own, the same with `on`, from which of its points to which; later(s): how far along that road is now what was s metres along it before
 const tiles = new Map(), key = (i, j) => i * 4096 + j, hits = Array.from({ length: 12 }, () => ({}));
 let old = null;                                         // the old roads they join, by tile: [ax, az, bx, bz, half]
 
@@ -45,7 +46,7 @@ const roads = {
     let sum = 0, all = 0, most = 0;
     for (let k = 0; k < n; k++) {
       const o = hits[k], w = o.w, f = w.fill[o.i] + (w.fill[o.i + 1] - w.fill[o.i]) * o.t; if (!f) continue;
-      const deck = w.deck[o.i] && w.deck[o.i + 1], y = o.y - (deck ? THICK + 0.05 : 0), out = o.d - w.half - SHOULDER, run = Math.max(1.5, Math.min(SKIRT, Math.abs(y - h) * 2)), by = f * (out <= 0 ? 1 : 1 - ease(out / run));
+      const deck = w.deck[o.i] && w.deck[o.i + 1], y = o.y - (deck ? THICK + 0.05 : 0), out = o.d - w.half - SHOULDER, run = Math.max(1.5, Math.min(w.skirt, Math.abs(y - h) * 2)), by = f * (out <= 0 ? 1 : 1 - ease(out / run));
       if (by <= 0) continue;
       const mid = o.d / (w.half + SHOULDER), share = by ** 8 * Math.max(0.05, 1.05 - mid * mid);   // where two run together, by how near the middle of each: no crease, for a crease throws a board
       most = Math.max(most, by); sum += share * y; all += share;
@@ -65,7 +66,7 @@ const roads = {
   wall(x, z, y, body) {
     const n = find(x, z, SHOULDER + 0.5);
     for (let k = 0; k < n; k++) {
-      const o = hits[k], w = o.w; if (!w.deck[o.i] || !w.deck[o.i + 1]) continue;
+      const o = hits[k], w = o.w; if (!w.rails && (!w.deck[o.i] || !w.deck[o.i + 1]) || w.rails && !railed(w, o.i)) continue;
       const deep = o.d + body - w.half - SHOULDER + 0.12;
       if (deep > 0 && deep < body + 0.6 && y > o.y - 0.6 && y < o.y + RAIL && !hits.some((q, m) => m < n && q.w !== w && q.d < q.w.half + SHOULDER && Math.abs(q.y - o.y) < 0.8)) return [-o.nx, -o.nz, deep];
     }
@@ -82,8 +83,11 @@ const roads = {
   name(x, z) { const n = find(x, z, 2); return n ? hits[0].w.n : ''; },
 };
 
+// A road with a guard rail all the way down (plateaus.js) has none for its first and last few metres, where it meets another.
+export const railed = (w, i) => w.S[i] > 9 && w.S[i] < w.S.at(-1) - 9;
+
 export function layTopRoads(world) {
-  const list = TOP_WAYS[MAP_ID]; if (!list || TOP.ways.length) return TOP;
+  const list = TOP_WAYS[MAP_ID] && [...TOP_WAYS[MAP_ID], ...plateauWays()]; if (!list || TOP.ways.length) return TOP;
   const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false);
   // Long Spoke Road's own bends: the road goes there, point for point. It is one of the island's exact shapes (parks.js), which grades the land to it and draws it, so all that is done here is to move it.
   const long = world.PATHS.find(p => p.name === 'Long Spoke Road'), oldAt = metres(long.pts);
@@ -97,12 +101,12 @@ export function layTopRoads(world) {
   const newAt = metres(long.pts); TOP.later = s => { let i = 1; while (i < oldAt.length - 1 && oldAt[i] < s) i++; return newAt[i - 1] + (newAt[i] - newAt[i - 1]) * Math.min(1, (s - oldAt[i - 1]) / (oldAt[i] - oldAt[i - 1])); };
   old = new Map();
   for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) spread(old, p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half + KEEP + 1, [p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
-  for (const { n, half, pts, on, high = HIGH, bare: open, dash } of list) if (!on) {
+  for (const { n, half, pts, on, high = HIGH, bare: open, dash, rails, skirt = SKIRT } of list) if (!on) {
     const P = []; for (let i = 0; i < pts.length; i += 4) P.push(pts.slice(i, i + 4));
     const S = along(P), up = P.map(([x, z, y]) => y - bare(x, z)), deck = up.map(u => u > high);
     for (let i = 0; i < deck.length;) { let j = i; while (j < deck.length && deck[j] === deck[i]) j++; if (j - i < 5 && i && j < deck.length) for (let k = i; k < j; k++) deck[k] = deck[i - 1]; i = j; }   // no deck or bank of a few steps
     const fill = deck.map((d, i) => { if (!d) return 1; let k = 0; while (k < 4 && deck[i - k] && deck[i + k]) k++; return deck[i - k] === false || deck[i + k] === false ? [1, 0.75, 0.35, 0.08][Math.max(0, k - 1)] : 0; });
-    const w = { n, half, open, dash, P, T: facing(P), S, up, deck, fill }; TOP.ways.push(w);
+    const w = { n, half, open, dash, rails, skirt, P, T: facing(P), S, up, deck, fill }; TOP.ways.push(w);
     P.forEach((a, i) => { const b = P[i + 1]; if (!b) return; spread(tiles, a[0], a[1], b[0], b[1], half + SHOULDER + SKIRT, [w, i]); if (up[i] < 17) clear.push([a[0], a[1], b[0], b[1], half + (up[i] > 4 ? 4.5 : 3)]); });
     for (let i = 0; i < P.length;) { if (deck[i]) { i++; continue; } let j = i; while (j + 1 < P.length && !deck[j + 1]) j++; if (j > i) paved.push({ surface: 'road', half: half + 0.2, pts: P.slice(i, j + 1).flatMap(p => [p[0], p[1]]) }); i = j + 1; }
   }

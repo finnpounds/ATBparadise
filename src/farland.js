@@ -13,6 +13,7 @@ import { LAY } from './chart.js';
 import { FACES, FACE } from './isleshapes.js';
 import { MAP_ID, SECOND } from './maps.js';
 import { LIGHT } from './sky.js';
+import { PLATEAUS } from './plateaus.js';
 
 export const FAR = 8000;
 // far: the world camera's far end while far views are on, else 0. eye: where that camera is. Something past 150 m that would be drawn
@@ -97,12 +98,14 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     const x = L[i], z = L[j], mx = fold(x), mz = fold(z), v = at(i, j), out = Math.max(0, Math.abs(x) - H, Math.abs(z) - H);
     let y = world.height(mx, mz, false), up = 0;
     const pool = wet(mx, mz) && big.find(w => within(mx, mz, w.p));
+    if (PLATEAUS.laid && !out) { const foot = Math.min(...[[-10, 0], [10, 0], [0, -10], [0, 10], [-8, -8], [8, -8], [-8, 8], [8, 8]].map(([a, b]) => world.height(x + a, z + b, false))); if (y - foot > 20) y = foot; }   // a cliff higher than the 22 m this mesh lies under the near land (plateaus.js): kept back from its edge, or it stands out of the rock
     // Past the edge the trees are the mirrored cell's as well.
     const from = out ? at(Math.max(O, Math.min(N - 1 - O, mirrored(i))), Math.max(O, Math.min(N - 1 - O, mirrored(j)))) : v;
     if (trees[from] && !pool) up = Math.min(1, trees[from] / 2.5) * (3 + 6.5 * hash(x, z)) * size[from] / trees[from];
     if (!out && inRock(x, z)) { y -= 30; up = 0; }
     if (world.CITY && !out && world.CITY.edge(x, z) > 0) { y -= 1.5; up = 0; }   // a real city's houses stand here from afar too (squareMesh.js)
     if (pool) { if (!out) bed.push([v, y, pool.y, world.WATERS.indexOf(pool)]); y = Math.min(y, pool.y) - 25; }
+    if (out && world.wasSea(mx, mz)) { y = sea - 30; up = 0; }   // rock raised out of the sea (plateaus.js) isn't mirrored: past it is the sea
     if (out) {
       const k = ramp((out - 120 - 260 * hash(Math.floor(x / 300), Math.floor(z / 300))) / 800);
       y = y * (1 - k) + (sea - 30) * k; up *= 1 - k;

@@ -299,6 +299,8 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS, hadCoffee } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
+import { buildPlateaus } from './plateauMesh.js';
+import { layPlateaus } from './plateaus.js';
 import { layStations } from './stations.js';
 import { layGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
@@ -311,6 +313,7 @@ world.clearLiftLines();   // every module has placed its things round the trees:
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
 world.openTrails(trailKeep(), trailStill());   // every tread wider and the sharp corners opened out, held off everything there is (world.js, trailkeep.js)
 world.benchTrails(venues.rangeGround());   // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
+layPlateaus(world);       // High Flange's plateaus, lakes and pools come up, before the lift that stands on one (plateaus.js)
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
@@ -1552,6 +1555,7 @@ if (world.PARKS) {
 // The roads round Topmount (toproads.js).
 if (TOP.ways.length) {
   const roads = window.topRoads = (await import('./toproadMesh.js')).buildTopRoads({ world });
+  for (const m of buildPlateaus(world)) { roads.group.add(m); seasonals.push(l => m.userData.snow(Math.round(l.at(0, -450).snow * 10) / 10)); }   // and the arches and landing pads of the plateaus (plateauMesh.js)
   roads.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(roads.group); townLights.push(roads); seasonals.push(roads.dress); roads.dress(look);
 }
 

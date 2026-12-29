@@ -426,6 +426,7 @@ const stationTrails = world.LIFTS.flatMap(l => [['from', l.from], ['to', l.to], 
 }));
 const kicker = s => { let v = Infinity; for (let i = 3; i < s.length - 3; i++) { const k = (height(...s[i + 3]) - 2 * height(...s[i]) + height(...s[i - 3])) / 2.25; if (k < 0) v = Math.min(v, Math.sqrt(9.8 / -k)); } return v; };
 const kickBefore = stationTrails.map(t => kicker(t.s));
+(await import('./src/plateaus.js')).layPlateaus(world);   // the plateaus and lakes first, as main.js does
 world.layLifts((await import('./src/camp.js')).CAMPSITES.map(c => [c.x, c.z, 9]));   // as main.js does: a campsite by a station keeps its flat ground
 stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(kickBefore[i], 5.5) - 0.3, `${t.l.name}: levelling the ${t.at} station made a crest on its trail that throws a bike at ${(v * 3.6).toFixed(0)} km/h (${(kickBefore[i] * 3.6).toFixed(0)} before)`); });
 {

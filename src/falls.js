@@ -24,6 +24,8 @@ export function falls() {
     const f = fallAt(A, B, q);
     if (f) found.push(f);
   }
+  // A lake with a lip of its own over a cliff (plateaus.js).
+  for (const A of W) if (A.over) for (const B of W) { if (A.y - B.y < DROP || B.name === A.name) continue; const f = fallAt(A, B, A.over); if (f && !found.some(o => Math.hypot(f.x - o.x, f.z - o.z) < 5)) found.push(f); }
   return found;
 }
 

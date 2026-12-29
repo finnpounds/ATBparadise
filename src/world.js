@@ -214,6 +214,28 @@ export const waterAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0
 let gaps = [];
 export const setGaps = list => { gaps = list; };
 const gapAt = (x, z) => gaps.find(br => { const s = Math.sin(br.heading), c = Math.cos(br.heading), dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c; return u > br.hole[0] && u < br.hole[1] && Math.abs(dx * c - dz * s) < br.w / 2 + 1; });
+// Land made anew once everything the dice placed stands (plateaus.js): the grid of heights within `box` [x0, z0, x1, z1] by at(x, z, h); what comes up out of the water is dry.
+const RISEN = new Set();
+export const wasSea = (x, z) => RISEN.has(Math.round((z + HALF) / CELL) * COLS + Math.round((x + HALF) / CELL));
+export function reshape([x0, z0, x1, z1], at) {
+  const to = v => Math.max(0, Math.min(COLS - 1, Math.round((v + HALF) / CELL)));
+  for (let j = to(z0); j <= to(z1); j++) for (let i = to(x0); i <= to(x1); i++) {
+    const k = j * COLS + i, x = i * CELL - HALF, z = j * CELL - HALF, was = DEM[k] / 10 * STEEPER, h = at(x, z, was); if (Math.abs(h - was) < 0.05) continue;
+    DEM[k] = SMOOTH[k] = MID[k] = Math.round(h / STEEPER * 10);
+    if (inside(x, z) && grid[cell(x, z)] >= WATER0 && h > WATERS[grid[cell(x, z)] - WATER0].y) RISEN.add(k);
+  }
+  for (let j = Math.floor((z0 + HALF) * 2); j < (z1 + HALF) * 2; j++) for (let i = Math.floor((x0 + HALF) * 2); i < (x1 + HALF) * 2; i++) {
+    const x = (i + 0.5) / 2 - HALF, z = (j + 0.5) / 2 - HALF, g = grid[j * N + i]; if (g >= WATER0 && ground(x, z) > WATERS[g - WATER0].y + 0.05) grid[j * N + i] = 0;
+  }
+}
+// And a pond or a lake poured on it: { name, y, p, over? (the lip it falls from, falls.js) }.
+export function pour({ name, y, p, over }) {
+  WATERS.push({ name, y, p, late: true, ...(over && { over }) }); const g = WATER0 + WATERS.length - 1, xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2);
+  for (let z = Math.floor(Math.min(...zs) * 2) / 2 + 0.25; z < Math.max(...zs); z += 0.5) for (let x = Math.floor(Math.min(...xs) * 2) / 2 + 0.25; x < Math.max(...xs); x += 0.5) {
+    let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c;
+    if (c) grid[cell(x, z)] = g;
+  }
+}
 // The roads round Topmount (toproads.js): what they make of the land, and their decks, which like a railway's are there for whoever is up on one.
 let ROADS = null;
 export const setRoads = r => { ROADS = r; };
@@ -3135,6 +3157,8 @@ const NEW_LIFTS = {
     { name: 'Threads Chair', from: [176, -234], to: [360, -420], after: true },
     { name: 'Freehub Chair', from: [309, -773], to: [95, -620], after: true },
     { name: 'Chainline Chair', from: [-385, -140], to: [-396, -466], after: true },
+    { name: 'Derailleur Chair', from: [-653.9, -664.7], to: [-494.9, -772.6], after: true },   // from the cove up to the lake on the sea plateau (plateaus.js)
+    { name: 'Crank Chair', from: [622, -476], to: [398, -528], after: true },                    // and from the foot of Crank Puller
   ],
   highland: [
     { name: 'Cask Line', kind: 'gondola', look: 'cask', from: [-363, 45.6], to: [384, 448.2], mid: [197.7, 347.8] },
