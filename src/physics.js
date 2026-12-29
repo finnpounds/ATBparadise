@@ -46,6 +46,11 @@ const SPIN_RATE = 4.6;   // rad/s the bike turns in the air with the hop held an
 // only where the bike will be off the ground long enough to get all the way round (about a second: no hop on flat ground is). Anything
 // shorter is the weight in the air it always was. Let go in the first fifth and the bike comes back level; later, the rider opens up
 // and it turns slower, perhaps too slow.
+// Tabletops (Finn, 2026-12-29: "you go in the air off a jump and you just go side to side on the controls, you like just lean side to side in a
+// crazy way"): Square is also how you stand and pump, so it is often still down from the lip, and the stick then threw the bike 60 degrees one way
+// and the other. Pressed in the air it lays the bike over at once, as ever; held on from the ground, only once the stick has been kept over for
+// TABLE_ASK. The stick thrown across ends it (press again for another). Until then Square down is a little lean and half a whip. Guesses.
+const TABLE_ASK = 0.35, TABLE_LEAN = 0.16;   // s; rad with the stick hard over
 const FLIP_RATE = 7, FLIP_OPEN = 4;   // rad/s tucked, and opened up
 const FLIP_ASK = 0.1, FLIP_NEAR = 0.6;   // s held before it goes; rad from level that still lands on the wheels
 // Forward is also how the stick pedals, so a stick that has been forward for a while is somebody pedalling off a jump, not asking for a
@@ -185,7 +190,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     footOff: 0, footOut: false,   // a foot off the pedal in the air: for how long, and whether it is out now
     airTip: 0, airArmed: false, fwdFor: 0, fwdFresh: true, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; how long it has been held forward (s), and whether that was only just before take-off (FRESH); metres rolled on the front wheel; how far the bike has pivoted on its back wheel
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
-    table: 0, tableMost: 0,
+    table: 0, tableMost: 0, tableWay: 0, tableHeld: 0, tableFrom: '',   // tableWay: the side it is being laid over to, 0 for none; tableHeld: how long the stick has been kept hard to a side (+ right, - left); tableFrom: 'air' (Square pressed there) or 'done'
     whipMost: 0, aloft: 0, landDrift: 0,
     carry: false,       // walking with the bike up on the shoulder
     trim: 0, sweep: 0, sweepWay: 0,   // a friction shifter: how far off the gear it is still, 0 to 1, and the lever held on past one cog
@@ -984,7 +989,16 @@ export function stepBike(b, input, dt, world) {
     // In the air the rider can twist the bike to line up the landing, but not change where it is
     // going: land crossed up and the tyres have to scrub the difference off.
     // Holding stand in the air turns the steer into a tabletop instead: the bike laid flat sideways.
-    const goal = input.stand && !b.flipDir ? input.steer * 1.2 : 0;
+    if (!input.stand || b.flipDir || !b.aloft) { b.tableWay = b.tableHeld = 0; b.tableFrom = ''; }   // (aloft 0: only just off the ground, or off a rail)
+    if (input.stand && !b.flipDir) {
+      const s = input.steer || 0, way = Math.abs(s) > 0.15 ? Math.sign(s) : 0;
+      if (!b.standWas) b.tableFrom = 'air';
+      b.tableHeld = Math.abs(s) > 0.8 ? (b.tableHeld * way > 0 ? b.tableHeld : 0) + way * dt : 0;
+      if (b.tableWay && way === -b.tableWay) { b.tableWay = 0; b.tableFrom = 'done'; }
+      else if (!b.tableWay && b.tableFrom !== 'done' && (b.tableFrom || Math.abs(b.tableHeld) > TABLE_ASK)) b.tableWay = way;
+    }
+    const laid = input.stand && (b.tableWay || !F.play);
+    const goal = input.stand && !b.flipDir ? input.steer * (laid ? 1.2 : TABLE_LEAN) : 0;
     b.table += (goal - b.table) * Math.min(1, dt * (goal ? 6 : 12));
     b.tableMost = Math.max(b.tableMost, Math.abs(b.table));
     b.aloft += dt;
@@ -1007,7 +1021,7 @@ export function stepBike(b, input, dt, world) {
       if (spinning) w -= Math.sign(st) * rate * dt;
       else {
         const far = Math.abs(w) > 1.25;
-        const whipGoal = input.stand ? w : far || b.spinDone ? (Math.abs(w) > Math.PI / 2 ? Math.sign(w) * Math.PI : 0) : -st * 0.9;
+        const whipGoal = laid && !b.tableFrom && F.play ? 0 : laid || input.stand && b.flipDir ? w : far || b.spinDone ? (Math.abs(w) > Math.PI / 2 ? Math.sign(w) * Math.PI : 0) : -st * (input.stand ? 0.45 : 0.9);
         w += (whipGoal - w) * Math.min(1, dt * (far ? 7 : st ? 6 : 4));
       }
       b.heading = travel + w;
