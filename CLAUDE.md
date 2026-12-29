@@ -11,7 +11,7 @@ This file is loaded into every session, so it holds only what every change needs
 - **Run:** the preview server `altbike` (in `Code Projects/.claude/launch.json`, port 5183). It must
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
-- **Online:** `https://finnpounds.github.io/ATBparadise/` (the path is case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
+- **Online:** `https://finnpounds.github.io/ATBparadise/` (case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
   `main`, after `node check.mjs` passes. Only `index.html`, `privacy.html`, `terms.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
   the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
@@ -55,7 +55,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
 | [hobby-towns](docs/hobby-towns.md) | Kendama, board, disc towns. |
 | [slack-line](docs/slack-line.md) | Old Chainstay's fishing town. |
-| [half-step](docs/half-step.md) | Old Chainstay's square. |
+| [half-step](docs/half-step.md), [centers](docs/centers.md) | Towns. |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: linked banks, dry lake, mesa, rain hollows. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md), [descents](docs/descents.md) | Benching, width, bike parks, pump tracks, flow zones, sprints, trail work, bridges; The Big Ring's ways down. |
