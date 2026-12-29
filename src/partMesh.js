@@ -323,7 +323,7 @@ export function gearGeometry(teeth, inner, thick, windows = 0, ring = false) {
     w.absarc(Math.cos(a) * r, Math.sin(a) * r, web * 0.28, 0, Math.PI * 2, true);
     s.holes.push(w);
   }
-  const geo = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 5 });
+  const geo = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: FINE ? 5 : 3 });
   geo.translate(0, 0, -thick / 2);
   geo.rotateY(Math.PI / 2);
   geo.userData.flat = true;
@@ -711,7 +711,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
       arm.holes.push(h);
     }
     for (const s of [-1, 1]) {
-      const geo = new THREE.ExtrudeGeometry(arm, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: cnc ? 0.003 : 0.002, bevelSegments: cnc ? 3 : 2, curveSegments: 10 });
+      const geo = new THREE.ExtrudeGeometry(arm, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: cnc ? 0.003 : 0.002, bevelSegments: !FINE ? 1 : cnc ? 3 : 2, curveSegments: FINE ? 10 : 4 });
       geo.translate(0, 0, -depth / 2);
       geo.rotateY(Math.PI / 2);
       if (s < 0) geo.rotateX(Math.PI);
@@ -975,8 +975,8 @@ export function cassette(part, M) {
   const grey = M(STEEL), carrier = part.color === 0x26262a ? grey : M(0x4a4c52), own = houseOf(part);
   cogs.forEach((t, i) => {
     const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled, tops = part.big ?? own?.big, top = Array.isArray(tops) ? tops[i] : tops, tint = top != null && i < 3 ? top : part.color;       // `big`: the three biggest in a color of their own
-    put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), (own?.cog ? !big && own.small != null || i % 2 && n > 6 : i % 2 && n > 6) ? own?.cog ? M(big || own.small == null ? shade(tint) : own.small) : grey : tint === part.color ? c : M(tint), [x, 0, 0]);
-    if (big && own?.cog && FINE) own.cog(g, { M, color: i % 2 && n > 6 ? shade(tint) : tint, teeth: t, x, TOOTH });                       // a maker's own web
+    put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), (own?.cog ? !big && own.small != null || i % 2 && n > 6 : i % 2 && n > 6) ? own?.cog ? M(big || own.small == null ? own.alt ?? shade(tint) : own.small) : grey : tint === part.color ? c : M(tint), [x, 0, 0]);
+    if (big && own?.cog && FINE) own.cog(g, { M, color: i % 2 && n > 6 ? own.alt ?? shade(tint) : tint, teeth: t, x, TOOTH });                       // a maker's own web
     else if (big) for (let k = 0; k < 5; k++) {       // the big cogs are riveted to the arms of a dark spider
       const a = k / 5 * Math.PI * 2 + i * 0.12, r = t * TOOTH - 0.0105;
       bar(g, carrier, 0.0085, 0.0024, v(x - 0.0006, Math.cos(a) * 0.014, Math.sin(a) * 0.014), v(x - 0.0006, Math.cos(a) * r, Math.sin(a) * r), v(1, 0, 0));
@@ -1036,7 +1036,7 @@ const crescentHole = ([u, w0], r0, r1, a, w) => {
 // A casting from an outline in the y-z plane ([z, y] points), filling x from x0 (outside) to x1, its edges rounded over by b.
 function cast(g, m, pts, x0, x1, b = 0.0015, holes = []) {
   const V2 = ([p, q]) => new THREE.Vector2(p, q), sh = new THREE.Shape(pts.map(V2));
-  b = Math.min(b, (x1 - x0) * 0.4);
+  b = FINE ? Math.min(b, (x1 - x0) * 0.4) : 0;            // square edged on a bike that isn't yours
   for (const h of holes) sh.holes.push(new THREE.Path(h.map(V2)));
   const geo = new THREE.ExtrudeGeometry(sh, { depth: x1 - x0 - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: FINE ? 3 : 1 });
   geo.rotateY(-Math.PI / 2);
@@ -1118,8 +1118,9 @@ export function rearMech(part, M, { lower = cageTo(part), axleY = 0.065, out = n
   if (cut2) for (const { pts, holes, up } of cut2) cast(g, up === 2 ? dark : cageM, pts, up ? -0.0094 - (up === 2 ? 0.0003 : 0) : -0.0088, up ? -0.0086 : -0.0062, 0.0006, holes);
   else if (k.form?.cage) k.form.cage(g, { M, part, m: cageM, at, L, a, ru, rw, rl }); else cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);      // form: a family that shapes these pieces itself (setlooks.js)
   cast(g, cageM, strap([[0.02, 0.001, 0.0105], [0.008, 0, 0.0085], [0, 0, 0.0058]]), -0.0089, -0.0062, 0.0007);
-  if (!small && !cut2) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
+  if (!small && !cut2 && !k.form?.back) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
   if (cut2) { for (const { pts, holes, up } of cut2) if (!up) cast(g, st.both ? cageM : st.cage || part.color === 0x26262a ? dark : steel, pts, 0.0089, 0.0107, 0.0004, holes); }
+  else if (k.form?.back) k.form.back(g);
   else plateYZ(g, st.cage || part.color === 0x26262a ? dark : steel, strap([[...at(-0.02), ru * 0.8], [...at(0.5), rw * 0.75], [...at(1.02), rl * 0.78]]), 0.0098, 0.0018, part.drilled ? [0.3, 0.42, 0.54, 0.66].map(t => [...at(t), rw * 0.4, rw * 0.4, 0]) : []);
   for (const [z, y] of jock) bolt(z, y, -0.0092, 0.0042, bright, null);
   if (k.disc) for (const [z, y] of jock) discX(g, dark, 0.0072, 0.0012, -0.0092, y, z, 16);
@@ -1486,7 +1487,7 @@ export function lever(part, M) {
 
 // A drop-bar brake lever: hood and blade, in bike space with the hood's base at the origin.
 export function roadLever(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), hood = M(BLACK), steel = M(STEEL);
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), hood = M(part.hood ?? BLACK), steel = M(STEEL);
   // Extrude a side profile (points [z, y]) across x, centred on x = 0, with rounded edges.
   const side = (pts, w, bev, m) => {
     const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
@@ -1534,6 +1535,7 @@ export function roadLever(part, M) {
     put(g, geo, c);
   } else side([...fwd, ...back.reverse()], 0.0075, 0.0018, c);
   const [ez, ey] = at(1);
+  houseOf(part)?.hoods?.(g, { M, part, c });
   ball(g, c, 0.0044, [0, ey, ez], 8).scale.set(0.85, 1, 1);                                     // the rounded tip
   return bake(g);
 }
@@ -1563,7 +1565,7 @@ export function shifter(part, M) {
   const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), dark = M(BLACK), st = look(part);
   const type = part.type ?? 'thumb', own = houseOf(part);
   if (type === 'dual') own.paddle(g, { M, part, c });                       // behind a road lever's blade, in that lever's frame
-  else if (part.friction && !part.speeds && !own?.thumb && (own?.handle || part.paddle)) feelLever(g, M, part, c, type, own);
+  else if (part.friction && !part.speeds && (type !== 'thumb' || !own?.thumb) && (own?.handle || part.paddle)) feelLever(g, M, part, c, type, own);
   else if (type === 'downtube') {
     const cap = M(SILVER);
     if (part.band) put(g, new THREE.TorusGeometry(0.0165, 0.0018, 5, 16), steel, [-0.016, 0, 0], [Math.PI / 2, 0, 0]);   // clamped round the tube

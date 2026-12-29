@@ -37,6 +37,7 @@ export const LEVERS = {
   dusk: { sharp: 1, body: [[-11, 6], [11, 6], [11, 14], [14, 14], [14, 39], [9, 47], [0, 47], [-4, 40], [-13, 30], [-13, 14], [-11, 14]], deep: 15, top: 9, clamp: 'plate', step: [[-9, 17], [10, 17], [10, 37], [6, 42], [2, 42], [-9, 28]], ribs: [[20, 7], [24, 7], [28, 6.5]], barrel: [17, 5.4, BRIGHT, 'fins'], pivot: BRIGHT, blade: { reach: 0.092, bow: 0.016, hook: 0.005 } },
   grit: { body: [[-8, 7], [8, 7], [14, 22], [14, 40], [6, 48], [-3, 41], [-10, 27]], deep: 12, top: 7, clamp: 'hinge', tank: 'drum', pivot: BRIGHT, dimples: 0, blade: { reach: 0.088, bow: 0.016, hook: 0.007 } },
   plenty: { sharp: 1, body: [[-11, 6], [12, 6], [14, 9], [14, 42], [10, 47], [2, 47], [-11, 33]], deep: 17, top: 14, barrel: [13, 5, 0x4a4c51, 'knurl'], pivot: 0x4a4c51, blade: { reach: 0.1, bow: 0.021 } },
+  leaf: { loft: [[7, 13, 11], [14, 10, 9.5], [24, 10, 10], [33, 15, 14], [40, 18.5, 16], [46, 13, 12], [49.5, 5, 5]], clamp: 'strap', rings: [[14, 5.6], [24, 5.7]], barrel: [15, 4.4, 0x59616e, 'cap'], pivot: 0x59616e, blade: { reach: 0.108, bow: 0.026 } },      // a shackle, forged
   // The older ones that were given our makers' names, till their groupsets are redrawn.
   alpine: { body: [[-9, 6], [10, 6], [13, 20], [14, 38], [7, 48], [-1, 43], [-11, 27]], deep: 16, inset: [[-5, 14], [6, 14], [8, 30], [2, 34], [-6, 25]], insetColor: 0x9da2a9, barrel: [15, 4.8, BRIGHT, 'knurl'], blade: { reach: 0.104, bow: 0.024, rows: [[0, 17, 7], [0.4, 12, 6], [1, 11, 5]] } },
   summit: { body: [[-9, 6], [10, 6], [15, 24], [14, 42], [6, 48], [-5, 40], [-14, 26]], deep: 16, holes: [[2, 20, 3.4]], barrel: [16, 5, 0x3a3c42, 'fins'], blade: { reach: 0.086, bow: 0.02, hook: 0.005, rows: [[0, 17, 7], [0.4, 12, 6], [0.9, 13, 6], [1, 10, 5]] } },
@@ -124,6 +125,7 @@ export const TRIGGERS = {
   landslide: { body: [[-20, 10], [6, 5], [19, 13], [15, 28], [4, 39], [-18, 29]], sharp: 1, lid: 0x33353a, stripe: 1, both: 1, thumb: 'blade', finger: 'pad', barrel: [12, 5, ORANGE, 'fins'] },
   grit: { body: null, drum: 17.5, rings: 1, thumb: 'peg', finger: 'peg', barrel: [16, 5.4, BRIGHT, 'fins'] },
   plenty: { body: [[-17, 6], [15, 6], [18, 10], [18, 31], [14, 36], [-14, 36], [-18, 31], [-18, 10]], sharp: 1, dot: 1, thumb: 'pad', finger: 'spoon', color2: 0x4a4c51, barrel: [13, 5, 0x4a4c51, 'knurl'] },
+  leaf: { loft: [[7, 13, 11], [14, 10, 9.5], [24, 10, 10], [33, 15, 14], [40, 18.5, 16], [46, 13, 12], [49.5, 5, 5]], clamp: 'strap', rings: [[14, 5.6], [24, 5.7]], barrel: [15, 4.4, 0x59616e, 'cap'], pivot: 0x59616e, blade: { reach: 0.108, bow: 0.026 } },      // a shackle, forged
   // The older ones that were given our makers' names.
   click: { body: [[-19, 17], [-8, 5], [10, 5], [19, 18], [13, 37], [-9, 38]], lid: 0x55585e, eye: 'round', thumb: 'pad', finger: 'spoon', barrel: [15, 4.8, BRIGHT, 'knurl'] },
   twoclick: { body: [[-22, 13], [-6, 5], [12, 7], [19, 20], [5, 35], [-15, 31]], lid: 0x4a4d53, eye: 'strip', thumb: 'spoon', finger: 'spoon', barrel: [15, 4.8, DARK, 'knurl'] },

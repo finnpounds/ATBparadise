@@ -1310,7 +1310,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   // Direct mount rings (Finn, 2026-12-29: "I don't know, direct mount, whatever"): each goes on its own kind of crank and on no other, and never where bolts are wanted.
   {
     const fits = (r, c) => !why('rings', part('rings', r), { ...STOCK, cranks: c }), pairs = [['kitamori-long-grass-32', 'shimano-deore-m6100-cranks', true], ['kitamori-long-grass-32', 'sram-gx-eagle-cranks', false], ['violet-moons-threebolt-34', 'sram-gx-eagle-cranks', true],
-      ['violet-moons-threebolt-34', 'race-face-turbine-cinch', false], ['bigtimber-growth-30', 'race-face-turbine-cinch', true], ['kitamori-long-grass-32', 'middleburn-rs7', false], ['kitamori-long-grass-104-36', 'middleburn-rs7', true], ['kitamori-long-grass-104-36', 'shimano-deore-m6100-cranks', false], ['kitamori-long-grass-32', 'hope-evo-cranks', false]];
+      ['violet-moons-threebolt-34', 'race-face-turbine-cinch', false], ['koronka-lace-timber-32', 'race-face-turbine-cinch', true], ['kitamori-long-grass-32', 'middleburn-rs7', false], ['kitamori-long-grass-104-36', 'middleburn-rs7', true], ['kitamori-long-grass-104-36', 'shimano-deore-m6100-cranks', false], ['kitamori-long-grass-32', 'hope-evo-cranks', false]];
     for (const [r, c, yes] of pairs) expect(fits(r, c) === yes, `${r} ${yes ? 'should go' : 'should not go'} on ${c}`);
     let on = 0; for (const c of PARTS.cranks) for (const r of PARTS.rings) if (r.id !== 'none' && !why('rings', r, { ...STOCK, cranks: c.id })) { on++; expect(!!r.spline === !!c.direct && (!r.spline || r.spline === c.spline), `${title(r)} goes on ${title(c)}, which is the other kind`); }
     const bare = resolve(normalise({ ...STOCK, cranks: 'shimano-deore-m6100-cranks', rings: 'kitamori-long-grass-34' })); expect(bare.cranks.rings.join() === '34', 'a swapped direct mount ring does not change the gearing');
@@ -3479,10 +3479,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const st = r => ({ odo: r * 4000 + 1, bought: [], caps: 9999, owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])) }), had = (l, at) => { for (const o of l ?? []) if (ids.has(o.id)) wrong.push(`${at} has ${o.id}`); };
   for (let r = 0; r < 8; r++) for (const w of WORKSHOPS.keys()) { had(E.shelf(w, st(r)), WORKSHOPS[w].name); had(E.bins(w, st(r)), WORKSHOPS[w].name); }
   had(STASHES, 'a stash');
-  const set = { ...Object.values(PRESETS)[0], ...Object.fromEntries(mine.filter(([, id]) => !/disc/.test(id))) }, on = normalise({ ...set });
-  for (const [slot, id] of mine) if (!/disc/.test(id) && on[slot] !== id) wrong.push(`${id} doesn't stay on a bike with the rest`);
+  const set = { ...Object.values(PRESETS)[0], ...Object.fromEntries(mine.filter(([, id]) => !/disc|barends|hoods/.test(id))) }, on = normalise({ ...set });
+  for (const [slot, id] of mine) if (!/disc|barends|hoods/.test(id) && on[slot] !== id) wrong.push(`${id} doesn't stay on a bike with the rest`);
   const flat = PARTS.frame.find(q => q.mounts === 'disc' && !q.custom && !q.base && PARTS.brakes.some(b => b.id === 'manyhands-disc' && !why('brakes', b, normalise({ ...set, frame: q.id, hubs: 'manyhands-hub-disc' }))));
   if (!flat) wrong.push('the disc brake goes on no frame');
+  const drops = PARTS.bars.find(b => b.type === 'drop'), road = normalise({ ...set, bars: drops.id, shifters: 'manyhands-barends', levers: 'manyhands-hoods' });
+  if (road.bars !== drops.id || road.shifters !== 'manyhands-barends' || road.levers !== 'manyhands-hoods') wrong.push('the bar-end shifters and road levers don\'t go on drop bars');
   expect(!wrong.length, `Many Hands: ${[...new Set(wrong)].join('; ')}`);
   console.log(`\nMany Hands: ${mine.length} parts from ${new Set(Object.values(HAND_PARTS).flat().map(p => p.by)).size} makers, sold and hidden nowhere.`);
 }
@@ -8510,6 +8512,17 @@ if (!process.env.MAP) {
   for (const b of own) rigs.push([`home-bent bars ${b.width}/${b.rise}/${b.sweep}`, normalise({ ...STOCK, bars: b.id })]);
   addFrames(bends);
   for (const r of rigs) if (r[2]) r[1] = normalise({ ...STOCK, frame: r[2].id, brakes: brake(r[3]) });
+  // Every detailed part has a simpler self for other people's bikes (Finn, 2026-12-29: "make sure for any of these new hubs or parts that are like higher complexity that there are chiller, kind of like sort of low poly versions of them",
+  // docs/speed.md): drawn with fine off, no part is over its kind's most triangles, set just over the heaviest there was that day.
+  {
+    const P = await import('./src/partMesh.js'), { MeshBasicMaterial } = await import('./vendor/three.module.js'), one = new MeshBasicMaterial(), M = () => one;
+    const KINDS = { cranks: [9000, p => P.crankset(p, M)], rearMech: [5700, p => P.rearMech(p, M)], frontMech: [2200, p => P.frontMech(p, M)], cassette: [6700, p => P.cassette(p, M)], hubs: [4100, p => P.hub(p, M, { rear: true })], pedals: [3700, p => P.pedal(p, M)],
+      levers: [3300, p => p.type === 'road' ? P.roadLever(p, M) : P.lever(p, M)], shifters: [1300, p => P.shifter(p, M)], brakes: [3700, p => P.brakeSet(p, M)] };
+    const weigh = o => { let n = 0; o?.traverse(m => { const g = m.geometry; if (g) n += (g.index ?? g.attributes.position).count / 3; }); return Math.round(n); };
+    const heavy = Object.entries(KINDS).flatMap(([slot, [most, draw]]) => PARTS[slot].filter(p => p.id !== 'none').map(p => [p, P.fine(false, () => weigh(draw(p))), slot === 'cranks' && p.drilled ? 12500 : most])).filter(([, n, most]) => n > most);
+    expect(!heavy.length, `a simple version for other people's bikes is too heavy: ${heavy.map(([p, n, most]) => `${p.id} ${n} of ${most}`).join(', ')}`);
+  }
+
   // Chainrings and chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays ... make this not happen"):
   // as drawn, nothing that turns with the cranks (teeth, bolts, arms) touches the frame or a run of housing on it, on every bike built
   // here and with every crankset and swapped set of rings each frame takes. Both are cut into rings 2 mm wide round the bottom bracket:

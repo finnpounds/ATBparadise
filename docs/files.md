@@ -391,8 +391,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/setparts.js`, `src/setlooks.js` | The six groupsets of our own (Rowlock, Lace, Rainshadow, Kamoshika, Landslide, Towpath): the parts, boxes and colors; how each is drawn. docs/makers.md. |
 | `src/yearparts.js`, `src/yearlooks.js` | The same companies' groupsets from other years: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/handparts.js`, `src/handslooks.js` | Many Hands, the groupset earned from the makers' quests: the parts; how each is drawn. docs/makers.md. |
-| `src/redone.js` | Older groupsets drawn again to the standard Many Hands set. docs/makers.md, "The standard". |
-| `src/swapparts.js`, `src/swaplooks.js` | What you dress a plain 1x bike with: chainrings, chainring bolts and two cranksets, direct mount and bolted; how each is drawn. docs/parts.md, "Dressing up a 1x". |
+| `src/redone.js` | One readable mark each for two plain starter groupsets, Meadow 12 and Goodenough Ten. docs/makers.md, "The standard". |
+| `src/swapparts.js`, `src/swaplooks.js` | What you dress a plain 1x bike with: chainrings, direct mount and bolted, and chainring bolts; how each is drawn. docs/parts.md, "Dressing up a 1x". |
+| `src/springparts.js`, `src/springlooks.js` | Pellow's Milk Round, the groupset made of leaf springs; how it is drawn. docs/makers.md. |
 | `src/smallparts.js`, `src/smalllooks.js` | Three small makers (enamel, titanium, brass): the parts and colors; how each is drawn. docs/makers.md. |
 | `src/moreparts.js`, `src/morelooks.js` | Six more groupsets, 1958 to 2021: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/cages.js` | The outline of each made-up rear derailleur's cage. docs/bike-looks.md. |

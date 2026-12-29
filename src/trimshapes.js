@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { turned, box, ball, rod, loft, put, discX, isFine } from './partMesh.js';
 import { cut, circle } from './houses.js';
 import { handsPedal } from './handslooks.js';
+import { springPedal } from './springlooks.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 const tube = (g, m, r, pts, closed = false) => put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed, 'centripetal'), pts.length * (isFine() ? 7 : 3), r, isFine() ? 10 : 5, closed), m);
@@ -10,6 +11,7 @@ const tube = (g, m, r, pts, closed = false) => put(g, new THREE.TubeGeometry(new
 // A pedal's axle runs along x, s says which way is out; its toe is +z.
 export const PEDALS = {
   hands: (g, o) => handsPedal(g, o),
+  springs: (g, o) => springPedal(g, o),
   // An open cage either side of a slim body, toothed at the back, with a steel toe clip over the front and a leather strap through it.
   clips(g, { M, part, c, w, l, s }) {
     const steel = M(0xc9cdd3), strap = M(part.strap), slim = part.look.slim, h = slim ? 0.017 : 0.02, a = w / 2, b = l / 2, n = 9;
