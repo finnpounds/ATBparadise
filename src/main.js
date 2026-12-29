@@ -75,7 +75,7 @@ import { choose } from './cloud.js';
 import { seen as storySeen, load as storySave } from './second/save.js';
 import { pickScene } from './second/pick.js';
 import { remember as rememberSettings } from './second/prefs.js';
-import { keyFor } from './saves.js';
+import { keyFor, settleShops } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { found as keysFound, supper } from './keys.js';
 import { flight } from './chart.js';
@@ -116,7 +116,7 @@ import { createCutscene } from './cutscene.js';
 import { createMoments } from './moments.js';
 import * as hobbies from './crews.js';
 import { gearOut, firstBoards, BOARD_NOTE } from './gearout.js';
-import { hasSkis, firstSkis } from './skishop.js';
+import { hasSkis, firstSkis, lent } from './skishop.js';
 import { bringCups } from './cups.js';
 import { createCrossingMesh } from './crossingMesh.js';
 import { createBells } from './bells.js';
@@ -3159,6 +3159,7 @@ updateTiles(bike.x, bike.z);
 // The full map's fog of war (fog.js). A save from before it starts with what it has plainly been near: the town, the workshops on
 // the map, the stashes found and the summits reached.
 const fog = createFog(world, state);
+settleShops(state, world.WORKSHOPS, fog.seen);
 settleHeli(state);
 flownElsewhere(state, () => OPEN.map(id => JSON.parse(localStorage.getItem(keyFor(id, SAVE_TAG)) || 'null')));
 if (!state.seen) {
@@ -3505,8 +3506,9 @@ const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) =
   landed: (yaw = null) => { firstFrame = true; if (yaw != null) footCamera = { yaw }; dares.touched(bike.x, bike.z); },   // rolling on, the view goes on from where it was
   sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
+let deskSnow = false;      // snow of their own under skis got out where none lies: only on Finn's computer (myGear)
 // Skis, once snow lies (skiing.js): picked up at a lift, a shop or your shed; the lift crew minds the bike. On them, a frame of its own (skiFrame).
-const skiing = createSkiing({ scene, world, bike, bikeMesh: () => bikeMesh, state, sound, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), year: () => year, save: () => save(), did, can: () => ({ snow: uses(state, 'ski', 'snow'), float: uses(state, 'ski', 'float'), ...fallCan() }), took: k => took(k) });
+const skiing = createSkiing({ scene, world, bike, bikeMesh: () => bikeMesh, state, sound, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), year: () => year, save: () => save(), did, can: () => ({ snow: uses(state, 'ski', 'snow') || deskSnow, float: uses(state, 'ski', 'float'), ...fallCan() }), took: k => took(k) });
 window.skiing = skiing;
 // Skateboards, wherever an island has something built to skate (skating.js): on one, a frame of its own (skateFrame).
 const skating = createSkating({ scene, world, bike, bikeMesh: () => bikeMesh, state, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), save: () => save(), volume: () => state.settings.volume ?? 0.7, can: () => ({ hover: uses(state, 'board', 'hover'), boost: uses(state, 'board', 'boost'), ...fallCan() }), took: k => took(k), stomp });
@@ -7131,17 +7133,19 @@ function skiWords() {
   (state.ski ??= { runs: 0, fell: 0, top: 0, best: {} }).told = how;
   toast(padSeen ? 'On skis. Left stick turns; ✕ skates, L2 tucks. R2 slides, a little for a little, all of it stops; so does the right stick across: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: steer a little to turn on it, all the way to spin, slide to slash; any lip throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose: over any lip it throws you up. Hold Space and let go to jump.', 11);
 }
-function skisOn() {
+function skisOn(loan) {
+  if (loan) lent.add('ski'); else lent.delete('ski');
   endRace(); photo.cut(); hands.letGo();
   skiing.start(); firstFrame = true;
   skiWords();
 }
 function skisOff() {
   if (liftRide.on() || !skiing.skier().grounded || Math.hypot(bike.vx, bike.vz) > 2.5) return;
-  skiing.stop(); firstFrame = true; setRider(true); toast('Skis off. The lift crew has brought your bike round.', 3);
+  skiing.stop(); deskSnow = false; firstFrame = true; setRider(true); toast('Skis off. The lift crew has brought your bike round.', 3);
 }
 // Skateboards (skating.js): yours is under your arm wherever there is pavement on an island with skateparks. The button gets you on, and off again.
-function boardOn(kind) {
+function boardOn(kind, loan) {
+  if (loan) lent.add('skate'); else lent.delete('skate');
   endRace(); photo.cut(); hands.letGo();
   const first = !state.skate || state.skate.fresh; delete state.skate?.fresh;
   skating.start(kind); firstFrame = true;
@@ -7273,23 +7277,27 @@ function skiCounter() {
   if (firstSkis(state)) { save(); toast('Berit slides her old pair over the counter. Yours to keep: they’re in your bag, and they go wherever there’s snow.', 7); }
 }
 // Your own skis and boards, out of the bag anywhere there is snow or pavement (gearout.js). A story holds its own out to you; in Story mode's free hours each is yours once its small tree is up (year/pace.js, year/keepers.js).
+// On Finn's own computer (Finn, 2026-12-29: "in localhost, have skis and longboard equippable from r1 menu. I want that in general once you unlock them") both are there whether or not they are yours, and skis bring
+// their own snow where none lies. Nothing of it is kept: what you only had on loan is left out of the save (`lent`, skishop.js).
+const DESK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const onLoan = id => DESK && (lent.has(id) || !(id === 'ski' ? hasSkis(state) : state.skate));
 function myGear() {
-  const mine = SECOND ? [BARE && !second?.holds && treeOpen(state, 'ski') && 'ski', BARE && !second?.holds && treeOpen(state, 'board') && 'skate'].filter(Boolean) : null; if (mine && !mine.length) return [];
+  const mine = SECOND ? [BARE && !second?.holds && (DESK || treeOpen(state, 'ski')) && 'ski', BARE && !second?.holds && (DESK || treeOpen(state, 'board')) && 'skate'].filter(Boolean) : null; if (mine && !mine.length) return [];
   const on = skiing.on() ? 'ski' : skating.on() ? 'skate' : null, me = activities.standing(), [x, z] = me ? [me.x, me.z] : [bike.x, bike.z];
   const still = on === 'ski' ? !liftRide.on() && skiing.skier().grounded && Math.hypot(bike.vx, bike.vz) <= 2.5 : on === 'skate' && skating.still();
   const busy = !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && (unmounted() || horseback.on() && !liftRide.on()) && !alleycat && !meetups.racing() && !dares.run());
-  return [...gearOut(state, { on, board: skating.board()?.kind, still, busy: !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && unmounted() && !alleycat && !meetups.racing() && !dares.run()), snow: skiing.lies(x, z), paved: skating.rolls(x, z) }, skating.kinds, skating.name)
+  return [...gearOut(state, { on, board: skating.board()?.kind, still, busy: !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && unmounted() && !alleycat && !meetups.racing() && !dares.run()), snow: skiing.lies(x, z) || DESK && world.surfaceAt(x, z) !== 'water', lend: DESK, paved: skating.rolls(x, z) }, skating.kinds, skating.name)
     .filter(o => !mine || mine.includes(o.id)).map(o => ({ ...o, go: o.can && (() => {
       if (o.on) return o.id === 'ski' ? skisOff() : boardOff();
       if (on === 'ski') skisOff(); else if (on) skating.stop(); else if (!activities.bring()) return;   // on foot: the bike to you first, as at a lift
-      o.id === 'ski' ? skisOn() : boardOn(o.kind);
+      if (o.id === 'ski') { deskSnow = DESK && !skiing.lies(bike.x, bike.z); skisOn(onLoan('ski')); } else boardOn(o.kind, onLoan('skate'));
     }) })), ...steedRow(busy || !!on)];
 }
 function skateOffers() {
   if (!skating.still()) return [];
   const told = second?.offered(bike.x, bike.z); if (told?.length) return told.map(o => ({ label: o.words, go: o.go }));      // a story, from the board
   const on = skating.board().kind;
-  return [{ label: 'get off the board', note: 'And back on the bike', go: boardOff }, !SECOND && boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k); } }))];
+  return [{ label: 'get off the board', note: 'And back on the bike', go: boardOff }, !SECOND && boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k, onLoan('skate')); } }))];
 }
 function skiOffers() {
   const told = second?.offered(bike.x, bike.z); if (told?.length && Math.hypot(bike.vx, bike.vz) < 3) return told.map(o => ({ label: o.words, go: o.go }));      // a story you ski in
