@@ -15,7 +15,7 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   hillside as a real one is (cut and fill): the tread, out to `half` + 0.6 m, takes the height of the trail's own centre line, tipped
   downhill by a fifth of the hill's slope and at most `OUTSLOPE` (road 2%, gravel 3%, dirt and rock 4.5%: a real tread's outslope); a
   cut bank above and a fill slope below, 2 to 7 m wide by how steep the hill is, ease back into the land. A trail's profile along its
-  length is unchanged (its rollers, grade and pars), only the slant across goes. Treads that meet or run side by side share the ground
+  length is unchanged (its rollers, grade and pars; but smoothed on The Big Ring since 2026-12-29, descents.md), only the slant across goes. Treads that meet or run side by side share the ground
   by nearness; not under water or on a bridge, fading in over 10 m. `benchTrails()` in world.js switches it on, and main.js and
   check.mjs call it only once every module that places things as it loads (venues, hangouts, camp, people) has loaded, so nothing
   placed moved on any map (hashed); a new module that places things on load must be imported before that call in check.mjs too.
@@ -26,7 +26,7 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   used to come back up the way it went down to a place off to one side (2.7 km in all: Coastal Trail, Bald Knob Fire Road, a dozen
   more); `unspur` leaves both copies out, or keeps one as a branch where it leads to a lift's station (three). That rebuild moved
   Four Winds' stashes once more. Not done: the other made-up maps still have some doubled trail (Ridge and Gap about 800 m), and
-  about 3.5 km of Four Winds trail lies along another path. Not felt by Finn yet.
+  about 3.5 km of Four Winds trail lies along another path (more since 2026-12-29, on purpose: descents.md). Not felt by Finn yet.
   Merged with the lifts' stations (2026-12-21): the order in main.js and check.mjs is `clearLiftLines`, `benchTrails`, `layLifts`,
   `layFlow`. A rebuild of Four Winds rerolls what is placed, which showed three things, now fixed for every map: a shooting stand
   in the woods is tried with a real stone before it is placed (venues.js; a trunk beside the line passed `sight`); a station's
