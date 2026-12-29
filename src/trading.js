@@ -7,7 +7,7 @@ import { RING } from './tradeLooks.js';
 import { TRADE, place } from './trade.js';
 import { SHEDS, madeHere } from './making.js';
 import { PARTS } from './catalogue.js';
-import { shelf, restock } from './economy.js';
+import { shelf, forkRack, restock } from './economy.js';
 import { bikes } from './completes.js';
 import { person, live, act } from './peopleMesh.js';
 import { partModel, buildItem } from './itemMesh.js';
@@ -37,7 +37,7 @@ export function createTrading(d) {
   function* dress(q) {
     const { P } = q, S = SHOWN[P.look], g = new THREE.Group(), walls = new THREE.Group(); g.add(walls); g.position.set(P.x, P.y, P.z); g.rotation.y = P.a;
     // Every kind of thing gets a peg before any gets a second; racks and bags go along the shelf at the bottom.
-    const goods = P.kind === 'maker' ? madeHere(P.shop, state) : shelf(P.shop, state), of = {}; for (const o of S.pegs.length ? goods : []) if (o.slot !== 'frame' && o.slot !== 'spokes') (of[o.slot] ??= []).push(o);
+    const goods = P.kind === 'maker' ? madeHere(P.shop, state) : [...shelf(P.shop, state), ...forkRack(P.shop, state)], of = {}; for (const o of S.pegs.length ? goods : []) if (o.slot !== 'frame' && o.slot !== 'spokes') (of[o.slot] ??= []).push(o);
     // Some shops keep one kind of thing in one place (townLooks.js).
     for (const [slot, pegs] of Object.entries(S.of ?? {})) for (const [u, y, v, yaw] of pegs) { const o = of[slot]?.shift(); if (!o) break; const m = hung(slot, partOf(slot, o.id), S.size[slot]); m.position.set(u + Math.sin(yaw) * m.userData.deep, y, v + Math.cos(yaw) * m.userData.deep); m.rotation.y = yaw; walls.add(m); yield; }
     const low = of.cargo ?? []; delete of.cargo; const rest = []; for (let i = 0; Object.values(of).some(l => l[i]); i++) for (const l of Object.values(of)) if (l[i]) rest.push(l[i]);
