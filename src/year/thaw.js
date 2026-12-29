@@ -17,6 +17,7 @@ import { PLACES, SPOTS, SEATS, FIRE, put } from '../lastchair.js';
 import { june } from './wren.js';
 import { lamps } from './lamps.js';
 import { THAW, SLOPE, CALL, SPRING } from './words.js';
+import { DONE } from './slope.js';
 
 const PI = Math.PI, SNOWY = 10.9, BARE = 0.2, LEVEL = 66.07, WREN = 0xe3b52e;      // the months it looks like, before the rain and after; and how high the water stands: the town's ground is level to a hand (65.8 to 66.0)
 const BOUNDS = [6, 110, -468, -398], LIGHTS = [96, -406, PI];      // LIGHTS: where you start under the northern lights: open water ahead, and the whole sky
@@ -120,7 +121,7 @@ export function steps(D) {
   }
 
   // The town again, bare and drying, as far as the telephone; and then the train home, whenever you like.
-  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => SLOPE.list, book: SLOPE.book, shop: THAW.shop }); D.stopped = new Set(); D.skis = true; S.later(() => { D.skis = false; }); yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: BARE }); };
+  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => DONE, book: SLOPE.book, shop: THAW.shop }); D.stopped = new Set(); D.skis = true; S.later(() => { D.skis = false; }); yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: BARE }); };
   function* rest() {
     const [x, z] = ROUTE.at(-1); D.place(x, z, PI); yield* roam(function* () { D.goal(THAW.goal, D.P.phone); S.par((function* () { yield* S.wait(1); S.say(THAW.say, 4); })()); yield* D.taken(D.P.phone, THAW.at, 6); }, 9, () => [{ id: 'ring', group: 'Story', title: THAW.goal, note: THAW.note, at: D.P.phone }]); yield* S.fade(1, 0.5);
   }

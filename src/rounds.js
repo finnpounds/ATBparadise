@@ -12,7 +12,7 @@ export function createRounds(riders, { hour, on = () => true, poses } = {}) {
   for (const r of mine) jobs.push((function* () {
     const out = []; let from = { x: r.x, z: r.z };
     for (const [h0, h1, kind, act, say] of RIDER_DAYS[r.name]) {
-      const list = (KINDS[kind]?.() ?? []).filter(Boolean).filter(q => !out.some(o => o.kind === kind && Math.hypot(o.x - q.x, o.z - q.z) < 20)).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
+      const list = (KINDS[kind]?.() ?? []).filter(Boolean).filter(q => !out.some(o => o?.kind === kind && Math.hypot(o.x - q.x, o.z - q.z) < 20)).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
       let got = null;
       for (const at of list.slice(0, 6)) { const s = yield* spotBy(at, taken); if (s && (yield* onTheNetwork(...s))) { got = { h0, h1, kind, act, say, x: s[0], z: s[1], name: at.name, face: facing(...s, at, act, h0), id: `day:${r.id}:${out.length}` }; break; } }
       if (got) { yield* readyWay(got.id, [got.x, got.z]); taken.push(got); out.push(got); from = got; } else out.push(null);

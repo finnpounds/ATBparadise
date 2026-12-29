@@ -20,7 +20,9 @@ const WISHES = MAP_ID === 'fourwinds' ? HOME : ISLANDS[MAP_ID] ?? [];
 const more = process.argv[2] === '--more';              // a later lot of wishes, found room for round what fills.js already has: prints only the new ones
 await land({ fills: more });
 
-const keep = [...golfKeep(), ...[...world.DIGS, ...world.BERM_SPOTS, ...world.ROLL_SPOTS, ...world.MUD].map(d => [d.x, d.z, 22]), ...world.SKINNIES.flatMap(s => [[...s.a, 18], [...s.b, 18]]),
+// The street thread's ground (tools/islandwishes.mjs has nothing on it): Strait Bridge's shops and the street on Big Lake's straight edge.
+const TOWNS = { bridges: [[46, 185, 40], [77, 185, 40], [108, 185, 40], [680, -782, 40], [707, -782, 40], [734, -782, 40]] };
+const keep = [...TOWNS[MAP_ID] ?? [], ...golfKeep(), ...[...world.DIGS, ...world.BERM_SPOTS, ...world.ROLL_SPOTS, ...world.MUD].map(d => [d.x, d.z, 22]), ...world.SKINNIES.flatMap(s => [[...s.a, 18], [...s.b, 18]]),
   ...world.JUMPS.map(j => [j[0], j[1], j[3] / 2 + 15]), ...world.BERMS.map(b => [b.p[0], b.p[1], 14]), ...world.BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 6]),
   // The legends' own ground, and where the bigger paintball courses go after this: a thing on one would send it off the map.
   ...layLegends(world, biomeAt, [...golfKeep(), ...findHerds(world, biomeAt, herdsKeepOff(V, CAMPSITES)).map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]).map(l => [l.x, l.z, 28]),

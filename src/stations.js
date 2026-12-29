@@ -14,7 +14,7 @@ export const TRACK_B = 6.4, HALF_WIDE = 1.75;
 export const LINES = {
   tutorial: { exit: -1, way: [[-278.4, 158], [-330, 118], [-440, 70], [-760, -260], [-1300, -1300]], end: 'sea', works: 'timber', deck: 3.4, seat: 192 },
   paradise: { exit: -1, way: [[11.4, 240], [60, 305], [170, 330], [300, 372], [430, 395], [570, 400], [700, 470], [840, 540], [1000, 600]], end: 'tun', works: 'timber', deck: 4.4, halt: 227 },
-  bridges: { exit: 1, way: [[-28.4, 70], [-52, 130], [-20, 210], [60, 300], [150, 400], [200, 460]], end: 'tun', works: 'timber' },
+  bridges: { exit: 1, way: [[-28.4, 70], [-60, 120], [-120, 150], [-200, 170], [-270, 230]], end: 'tun', works: 'timber' },     // over the river and into the hill south of South Road, short of the sound
   driftless: { exit: 1, way: [[90, 192.6], [30, 197], [-30, 197], [-110, 190], [-200, 180]], end: 'tun', works: 'stone' },
   fellsisland: { exit: 1, way: [[-575, 111.6], [-680, 100], [-900, 130], [-1700, 420]], end: 'sea', works: 'iron', deck: 4.6, seat: 170 },
   volcano: { exit: 1, way: [[-167.6, 600], [-150, 500], [-100, 380], [-60, 250]], end: 'tun', works: 'stone' },

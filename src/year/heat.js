@@ -1,34 +1,35 @@
-// July's three trains in Story mode (docs/story-islands.md): Pim's boat, and the hills going brown on the way (july); ice (halt); and home by night at a walk, with a lake on the back (tank).
+// July's two trains in Story mode (docs/story-islands.md): Pim's boat, the hills going brown on the way, and ice (july); and home by night at a walk, with a lake on the back (tank).
 // The carriage, the window and the hands are train.js's: T is what it hands over. Words: lowwords.js (HEAT).
 import * as THREE from 'three';
 import { solid, B, C } from '../second/solid.js';
 import { PEOPLE } from './kit.js';
 import { HEAT as W } from './lowwords.js';
 import { TOWN } from './words.js';
+import { MAPS } from '../maps.js';
 import { paperBoat, tankCar, vessel } from './lowthings.js';
 
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k;
 // Where the boat stands on the way there.
 const sill = T => T.V(T.WIN.x - 0.13, 0.806, T.WIN.z + 0.13);
-export const afloat = T => { const o = T.S.add(paperBoat()); o.position.copy(sill(T)); o.rotation.y = 0.5; return o; };
+const afloat = T => { const o = T.S.add(paperBoat()); o.position.copy(sill(T)); o.rotation.y = 0.5; return o; };
 
 // ---- Little Ringham, a minute before the train goes. Then the window: green, then yellow, then brown. ----
 export function* july(T) {
-  const { S, E, K, V, sound } = T, arm = K.hand(T.hands), left = K.hand({ ...T.hands, s: 1 }), P = S.add(T.platform(TOWN)), top = 0.02, z0 = T.WIN.z; P.position.set(0, -0.35, z0 - 0.6); T.speed(0); T.open(); T.season('may'); T.near(false); E.yaw = PI - 0.5; E.pitch = -0.02; E.still = true; K.eyes(E, 0.7);
+  const { S, E, K, V, sound } = T, arm = K.hand(T.hands), P = S.add(T.platform(TOWN)), top = 0.02, z0 = T.WIN.z; P.position.set(0, -0.35, z0 - 0.6); T.speed(0); T.open(); T.season('may'); T.near(false); E.yaw = PI - 0.5; E.pitch = -0.02; E.still = true; K.eyes(E, 0.7);
   const pim = T.stood(PEOPLE.Pim, 2.5, top, z0, -PI / 2), boat = S.add(paperBoat()), v = V(0, 0, 0); pim.g.scale.setScalar(0.86); const crate = S.add(solid([[B(0.7, 0.3, 0.7), 0x8a6640, 1.5, -0.13, z0]])); pim.want.look = [E.at.x, E.at.y, E.at.z]; let his = true; S.par((function* () { while (his) { yield; if (pim.hand(1, v)) boat.position.copy(v).add(V(-0.02, 0.05, 0)); boat.rotation.y = 0.9; } })());
   S.dark = 1; S.title(W.title); yield* S.fade(0, 1.4); yield* S.wait(1.4); S.title(''); S.par(T.toward(V(1.9, 1.15, z0), 0.9)); for (let t = 0; t < 1.6;) { t += yield; pim.g.position.x = lerp(2.5, 1.5, ease(clamp(t / 1.6))); } pim.want.x = 1.5; pim.want.hands = [undefined, [0.12, 1.16, 0.42]]; yield* S.wait(0.6);
   yield* S.line(W.pim); yield* K.choose(E, arm, [{ words: W.take, at: V(WINx(T) + 0.12, 1.12, z0) }], { near: 0.9 }); his = false; yield* K.get(arm, E, boat, { up: 0.02, r: 0.03, secs: 0.6, reach: 0.4 }); pim.want.hands = undefined; boat.visible = false; yield* S.wait(0.2);
   sound.whistle?.(); const s = sill(T); S.par((function* () { for (let t = 0; t < 7;) { t += yield; T.speed(19 * ease(clamp(t / 7))); } })()); let gone = 0; S.par((function* () { for (;;) { const dt = yield; gone += T.speed() * dt; P.position.z = z0 - 0.6 + gone; pim.g.position.z = z0 + gone; crate.position.z = gone; if (gone > 130) { P.visible = false; T.near(true); return; } if (gone > 34) T.near(true); } })()); pim.wave();
-  yield* T.toward(s.clone(), 0.8); { const b = afloat(T); b.position.copy(E.p(0.2, -0.4, 0.4)); const from = b.position.clone(); for (let t = 0; t < 0.7;) { t += yield; b.position.lerpVectors(from, s, ease(clamp(t / 0.7))); arm.grip(b.position.clone().add(V(0, 0.06, 0)), E.p(0.42, -0.6, 0.02), V(0, 0, 1), 0.02, 0.8); } b.position.copy(s); arm.hide(); }
-  yield* T.toward(T.glass, 1); S.par((function* () { for (let q = 0; q < 6;) { q += yield; T.season('may', 'hay', ease(clamp(q / 6))); } for (let q = 0; q < 6;) { q += yield; T.season('hay', 'parched', ease(clamp(q / 6))); } })()); yield* S.wait(7.5); for (const l of W.dry) yield* S.line(l); yield* S.wait(2.4); E.still = false; yield* T.takeOut(arm, left);
+  const b = afloat(T); yield* T.toward(s.clone(), 0.8); { b.position.copy(E.p(0.2, -0.4, 0.4)); const from = b.position.clone(); for (let t = 0; t < 0.7;) { t += yield; b.position.lerpVectors(from, s, ease(clamp(t / 0.7))); arm.grip(b.position.clone().add(V(0, 0.06, 0)), E.p(0.42, -0.6, 0.02), V(0, 0, 1), 0.02, 0.8); } b.position.copy(s); arm.hide(); }
+  yield* T.toward(T.glass, 1); S.par((function* () { for (let q = 0; q < 6;) { q += yield; T.season('may', 'hay', ease(clamp(q / 6))); } for (let q = 0; q < 6;) { q += yield; T.season('hay', 'parched', ease(clamp(q / 6))); } })()); yield* S.wait(7.5); for (const l of W.dry) yield* S.line(l); yield* S.wait(1.6); yield* ice(T, arm, b);
 }
 const WINx = T => T.WIN.x;
 
-// ---- Old Chainstay, with every window down. Shut the book, and somebody has ice. ----
-export function* ice(T, arm, left) {
-  const { S, E, K, V, sound } = T, boat = T.boat; yield* T.go('up', 0, 0.45); T.away(left);
+// ---- And in to Old Chainstay, with every window down. Somebody has ice. ----
+function* ice(T, arm, boat) {
+  const { S, E, K, V, sound } = T;
   const c = T.stood(CONDUCTOR, -0.62, 0, -1.0, 0.9), pail = S.add(vessel('bucket', 0)), cubes = solid(Array.from({ length: 9 }, (_, i) => [B(0.05, 0.05, 0.05), i % 2 ? 0xdff2f8 : 0xc4e4ef, 0.07 * Math.sin(i * 2.4) * (i ? 1 : 0), 0.23 + 0.02 * (i % 3), 0.07 * Math.cos(i * 2.4) * (i ? 1 : 0), i, i * 0.7])), a = V(0, 0, 0); pail.add(cubes); c.want.hands = [[-0.12, 0.96, 0.4], [0.12, 0.96, 0.4]]; c.want.look = [E.at.x, E.at.y, E.at.z]; S.par((function* () { for (;;) { yield; if (c.hand(1, a)) pail.position.copy(a).add(V(0.02, -0.12, 0.04)); } })());
-  yield* T.toward(V(-0.45, 1.12, -0.75), 0.9); yield* S.line(W.ice[0]); yield* K.choose(E, arm, [{ words: W.have, at: V(-0.42, 1.08, -0.72) }], { near: 0.9 }); const one = S.add(solid([[B(0.05, 0.05, 0.05), 0xdff2f8, 0, 0, 0]])); one.position.copy(pail.position).y += 0.25; yield* K.get(arm, E, one, { up: 0.02, r: 0.026, secs: 0.6, reach: 0.4 }); sound.tone({ type: 'sine', freq: 1900, to: 1500, len: 0.05, vol: 0.05 }); yield* S.wait(0.4); yield* S.line(W.ice[1]); yield* T.toward(T.glass, 0.9); yield* T.halted(); yield* S.line(W.stop);
+  yield* T.toward(V(-0.45, 1.12, -0.75), 0.9); yield* S.line(W.ice[0]); yield* K.choose(E, arm, [{ words: W.have, at: V(-0.42, 1.08, -0.72) }], { near: 0.9 }); const one = S.add(solid([[B(0.05, 0.05, 0.05), 0xdff2f8, 0, 0, 0]])); one.position.copy(pail.position).y += 0.25; yield* K.get(arm, E, one, { up: 0.02, r: 0.026, secs: 0.6, reach: 0.4 }); sound.tone({ type: 'sine', freq: 1900, to: 1500, len: 0.05, vol: 0.05 }); yield* S.wait(0.4); yield* S.line(W.ice[1]); T.pullIn(MAPS.bridges.name, 120, 62, 1.7)(); yield* T.toward(T.glass, 0.9); yield* T.halted(); yield* S.line(W.stop);
   yield* K.choose(E, arm, [{ words: W.boat, at: boat.position.clone().add(V(0, 0.05, 0)) }], { near: 0.9 }); yield* K.get(arm, E, boat, { up: 0.05, r: 0.02, secs: 0.6, reach: 0.4 }); sound.page(); yield* T.bagOut(arm);
 }
 export const CONDUCTOR = { kit: { ...PEOPLE.Hal.kit, over: 'none', top: 'tee-cream' }, look: { ...PEOPLE.Hal.look, skin: 5, hair: 'short', hairColor: 'white', beard: 'none', height: 176 } };

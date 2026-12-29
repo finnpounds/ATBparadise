@@ -4,7 +4,7 @@ await land(); const world = await import('../src/world.js'), hikes = await impor
 (await import('../src/horsecourse.js')).layHorsePlaces(world); hikes.layHikes(world); const boxes = (await import('../src/boxspots.js')).layBoxes(); (await import('../src/hobbyTowns.js')).layHobbyTowns(world);
 const R = SIZE.a + 0.6, keep = [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.WORKSHOPS, ...boxes, ...hikes.HIKES.flatMap(h => h.pts)].map(p => Array.isArray(p) ? p : [p.x, p.z]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
 const near = (L, x, z, r) => L.some(p => Math.abs(p[0] - x) < r && Math.abs(p[1] - z) < r && Math.hypot(p[0] - x, p[1] - z) < r), got = [], r1 = v => Math.round(v * 10) / 10;
-for (const p of world.PATHS) if (p.name && !p.bridge && !p.gap) for (let i = 2; i < p.pts.length - 2; i += 2) for (const side of [1, -1]) {
+for (const p of world.PATHS) if (p.name && !/Runway$|Cloud Walk/.test(p.name) && !p.bridge && !p.gap) for (let i = 2; i < p.pts.length - 2; i += 2) for (const side of [1, -1]) {
   const [x0, z0, x1, z1] = p.pts.slice(i, i + 4), l = Math.hypot(x1 - x0, z1 - z0) || 1, d = world.halfAt(p, i / 2) + R + 1.2, x = x0 + side * (z1 - z0) / l * d, z = z0 - side * (x1 - x0) / l * d; if (Math.hypot(x, z) < 1) continue;
   const [e, q, n] = world.nearestPath(x, z); if (!q || e - world.halfAt(q, n) < R || world.surfaceAt(x, z) !== 'grass') continue;
   let lo = 1e9, hi = -1e9, bad = false; for (let a = 0; a < 12 && !bad; a++) for (const k of [0, 0.5, 1]) { const X = x + k * R * Math.sin(a * 0.524), Z = z + k * R * Math.cos(a * 0.524), y = world.height(X, Z); lo = Math.min(lo, y); hi = Math.max(hi, y); if (world.blocked(X, Z) || world.surfaceAt(X, Z) !== 'grass') bad = true; }

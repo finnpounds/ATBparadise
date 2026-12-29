@@ -1,10 +1,10 @@
 // The story Second Best Day Ever, from the start of the page (cloudboot.js): which part is next, and playing the ones that need no world
 // (story.js, kind 'set'), each on a canvas of its own that is gone again before anything else starts. For a part out in the world this
 // returns, main.js loads as ever, and outdoors.js runs it. Each part is only fetched when it is played.
-import { TEST, SAVE_TAG, AGAIN, VISIT, STORY_ID } from '../maps.js';
+import { TEST, SAVE_TAG, AGAIN, VISIT, STORY_ID, mapOfPart } from '../maps.js';
 import { clearSave, riderKey } from '../saves.js';
 import { sayAt } from '../subtitles.js';
-import { load, keep, finish, more, leave, goBack, goingHome, DONE } from './save.js';
+import { load, keep, setOff, finish, more, leave, goBack, goingHome, DONE } from './save.js';
 import { firstStep } from './seen.js';
 import { settingsOf } from './prefs.js';
 import { claim } from '../keeping.js';
@@ -17,9 +17,10 @@ export async function boot() {
   claim(SAVE_TAG);
   if (localStorage.getItem('altbike.cloud')) import('../cloud.js').then(c => c.during()).catch(e => console.warn('cloud save', e));   // signed in: the story goes to the account too
   const loading = document.getElementById('loading'), ask = TEST ? new URLSearchParams(location.search).get(STORY_ID) : null;   // ?test&second=desk starts there
-  if (ask && ask !== '1' && !load().part) keep(...ask.split('.'));
+  if (ask && ask !== '1' && !load().part) { const [id, step] = ask.split('.'), t = !story().some(p => p.id === id) && partOf(id); if (t) { keep(t.from ?? 'ball', 'after'); setOff({ part: id, step, map: mapOfPart(id) }); } else keep(id, step); }
   if (VISIT && !AGAIN && partOf(load().part)?.name !== partOf(VISIT.part).name) keep(VISIT.part);        // one chapter, from the suitcase
   const settings = settingsOf(); sayAt(settings);
+  if (load().trip) return outside(loading, partOf(load().trip.part));
   for (let part = load().part === 'end' ? null : partOf(load().part) ?? more() ?? story()[0]; part; part = after(part.id)) {   // 'end': outdoors.js has just finished the last there is
     if (load().part === DONE) keep(part.id);
     if (load().part !== part.id) keep(part.id);
@@ -55,7 +56,7 @@ function card() {
 function outside(loading, part) {
   // The day begins the same every time, whatever the game kept of the last one; later on, what you find and build stays. Only as it begins: carrying on from the middle of it
   // emptied your pockets too, until 2026-12-28 (the first evening on Little Ringham, 41 caps down to 4).
-  const { step } = load();
+  const { step } = load().trip ?? load();
   if (part.fresh && (!step || step === firstStep(part.id))) clearSave(localStorage, SAVE_TAG);
   const mine = JSON.parse(localStorage.getItem(riderKey(SAVE_TAG)) || '{}');
   localStorage.setItem(riderKey(SAVE_TAG), JSON.stringify({ ...mine, settings: { ...settingsOf(), daynight: false, goalLine: 'on' } }));   // with the picture and controls set as they always are

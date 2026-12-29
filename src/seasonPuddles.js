@@ -3,7 +3,7 @@
 // tools/seasonspots.mjs. Nothing placed knows of them, so they can be moved. [x, z] of each.
 export const SPOTS = {
   tutorial: [[-129, 167.2], [94.6, 7], [49.2, -251.9]],     // Harbour Street; Lift Lane; Back Porch
-  bridges: [[-107.2, -842], [754.1, 411.6], [366.8, -547.6]],     // Upland Singletrack; Bench Quarry Road; Notch Road
+  bridges: [[-293.6, -275.5], [1136, 859.2], [-316.7, 605.8]],     // Mirror Lake Trail; Boneyard Loop; Bald Hill Trail
   driftless: [[-804.7, -174.9], [592.3, 537.7], [-128.3, -284.6]],     // West Ridge Road; Goat Prairie Trail; Ridge Road
   dropout: [[90.5, 199], [-366.3, 137.2], [547.7, 515.9]],     // Gumnut; Main Street; The Long Push
   fattire: [[567.7, -169.3], [-359.8, 278.5], [233.1, 797]],     // Shore Road; Lagoon Loop; Keys Road

@@ -47,28 +47,30 @@ export const SIDES = {
     { id: 'rolls', at: [40, -62, 0], open: () => true },
   ],
   // (dry: out on the bed of the lake, which is only there in the story's July)
+  // (may: there in May as well, with the lake still full: lake.js)
   bridges: [
-    { id: 'sketches4', words: 'sketches', open: () => true, spots: [[-62, -36, 1.2], [6, 28, 0.2], [408, -300, 4.4], [330, -560, 2.2], [-112, 772, 4.6]] },
+    { id: 'sketches4', words: 'sketches', may: true, open: () => true, spots: [[-62, -36, 1.2], [6, 28, 0.2], [408, -300, 4.4], [330, -560, 2.2], [-112, 772, 4.6]] },
     { id: 'museum', dry: true, at: [416, -652, 0.5], open: () => true, spots: [[398, -648], [406, -674], [449, -684], [492, -678], [470, -634]] },
     { id: 'buoys', dry: true, at: [470, -672, 2.6], v: 5.4, open: () => true, spots: [[492, -686], [532, -690], [550, -726], [514, -754], [474, -742], [458, -710]] },
     { id: 'sail', dry: true, at: [344, -700, 1.6], end: [618, -726], open: () => true },
     { id: 'ups', at: [446.5, -615.5, 0.3], open: () => true },
-    { id: 'ducks', at: [-78, -34, 0.6], end: [-34, 45], out: [-36, 53], open: () => true },
+    { id: 'ducks', at: [-78, -34, 0.6], end: [-34, 42.5], out: [-36, 53], open: () => true },
     { id: 'ice', at: [160, 179, 5.4], end: [-4, -12, 3.4], melt: 0.0085, open: () => true },
-    { id: 'owls', at: [-19, 31, 2.4], bridges: ['Hartwell Bridge', 'Mirror Brook Bridge', 'West Branch Bridge'], open: () => true },
+    { id: 'owls', may: true, at: [-19, 31, 2.4], bridges: ['Hartwell Bridge', 'Mirror Brook Bridge', 'West Branch Bridge'], open: () => true },
     { id: 'tow', at: [-112, -14, 0.6], boat: [-117, -7, 0.5], horse: [-104, -18, 1.2], end: [-79, 41], moored: [-72, 52, 1.4], open: () => true },
-    { id: 'quarry', at: [-251, 789, 1.57], edge: [-240, 793, 1.57], end: [-243, 793], mid: [-181, 792], open: () => true },
+    { id: 'quarry', may: true, at: [-251, 789, 1.57], edge: [-240, 793, 1.57], end: [-243, 793], mid: [-181, 792], open: () => true },
   ],
+  // (early: there in July as well, when the island can be looked at and has no wind: about.js)
   // September, and all of them out in the four corners of it, as the winds are (septjobs.js). Nothing here sends a train: that island's leaves by itself.
   fourwinds: [
-    { id: 'sunny', at: [-328.6, 167.2, -2.2], odd: [-332, 172], end: [-402, 172], open: () => true },
+    { id: 'sunny', early: true, at: [-328.6, 167.2, -2.2], odd: [-332, 172], end: [-402, 172], open: () => true },
     { id: 'grapes', at: [314.8, -238.6, 1.6], end: [322, -238], open: () => true },
     { id: 'apples', at: [533, 262, 1.6], spots: [[540, 256], [542, 265], [535, 271]], open: () => true },
-    { id: 'sit', at: [1168, 781, 3], open: () => true },
-    { id: 'stones', at: [394.4, 983.2, -1.05], end: [392, 984, 0], open: () => true },
+    { id: 'sit', early: true, at: [1168, 781, 3], open: () => true },
+    { id: 'stones', early: true, at: [394.4, 983.2, -1.05], end: [392, 984, 0], open: () => true },
     { id: 'cows', at: [-172.5, -958, 1.6], pen: [-180, -954], end: [43, -934, -0.44], open: () => true },
-    { id: 'skips', at: [-1027.6, 503.1, -0.2], end: [-1028, 505, -1.8], open: () => true },
-    { id: 'cranes', at: [1298, 264.9, 0], end: [1298, 266, 0], open: () => true },
+    { id: 'skips', early: true, at: [-1027.6, 503.1, -0.2], end: [-1028, 505, -1.8], open: () => true },
+    { id: 'cranes', early: true, at: [1298, 264.9, 0], end: [1298, 266, 0], open: () => true },
     { id: 'leaf', at: [1194.6, 108, -2.1], end: [1190, 105], open: () => true },
   ],
 };

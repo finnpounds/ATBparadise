@@ -45,16 +45,16 @@ This file is loaded into every session, so it holds only what every change needs
 | [tricks](docs/tricks.md) | Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes. |
 | [controls](docs/controls.md) | Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck. |
 | [screens](docs/screens.md) | Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units. |
-| [archipelago](docs/archipelago.md) | Which maps there are, names, how they join up, one bike on all. |
+| [archipelago](docs/archipelago.md) | The maps, names, how they join up, one bike on all. |
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
-| [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
+| [other-islands](docs/other-islands.md) | Others. [Wrenchberg's water](docs/wrenchberg-water.md). |
 | [square-taper](docs/square-taper.md) | The real Harvard Square's island: where its shapes come from, how it is drawn. |
 | [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, how exact shapes are laid on the land. |
 | [earth-turn](docs/earth-turn.md) | The kendama mode. |
 | [high-flange](docs/high-flange.md) | The hub island: its hill, the railway on arches, the nine drawn holes, ground for cutscenes. |
 | [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
 | [hobby-towns](docs/hobby-towns.md) | Kendama, board, disc towns. |
-| [slack-line](docs/slack-line.md) | Old Chainstay's fishing town. |
+| [old-chainstay](docs/old-chainstay.md) | Its [port](docs/slack-line.md). |
 | [half-step](docs/half-step.md), [centers](docs/centers.md) | Towns. |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: linked banks, dry lake, mesa, rain hollows. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
@@ -80,7 +80,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
 | [trade](docs/trade.md), [bounties](docs/bounties.md) | Shops, jobs. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
-| [awards-passport](docs/awards-passport.md) | What keeps count of what you do, and what it pays. |
+| [awards-passport](docs/awards-passport.md) | What counts what you do, and pays. |
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, the first off-the-bike games. |
 | [shooting](docs/shooting.md) | Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone holes and stands in the woods, gear. |
 | [golf](docs/golf.md) | How discs fly and land, throwing, the mini golf ball and courses, the dominoes table. |

@@ -713,10 +713,10 @@ export function buildSights(SIGHTS, ground, towers = []) {
         for (const [x, c] of [[-1.5, 0x2f7f92], [-0.85, 0xd9603a], [0.9, 0xe0b13a]]) { const g = drop(x, 2); add(box(0.5, 0.05, 0.45), c, x, g + 0.42, 2); add(box(0.5, 0.45, 0.05), c, x, g + 0.7, 2.24, [0.15, 0, 0]); for (const d of [-0.2, 0.2]) add(cyl(0.015, 0.015, 0.44, 4), 0xd9dcdf, x + d, g + 0.2, 2); }
       },
       ribs() {                                                     // a long-dead giant's ribs standing out of the rock, ridden through; `w` metres between them
-        const w = s.w / 2 + 0.7;
+        const w = (s.w ?? 3) / 2 + 0.7, bone = s.tin ? [0x9aa3a9, 0x868f96, 0x7c858c] : [0xe9dfc6, 0xdccfae, 0xd6c8a4];   // tin: an airship's
         for (let i = 0; i < 6; i++) { const z = (i - 2.5) * 1.5, k = 1 - Math.abs(i - 2.3) * 0.09, top = 3.9 * k + 0.3; for (const sx of [-1, 1]) { const g = drop(sx * w * k, z); let px = sx * w * k * 0.92, py = g - 0.2;
-          for (const [fx, fy] of [[1.12, 0.3], [1.1, 0.62], [0.8, 0.88], [0.3, 1]]) { const x = sx * w * k * fx, y = g + (top - g) * fy, l = Math.hypot(x - px, y - py); add(cyl(0.11, 0.15, l + 0.08, 6), i % 2 ? 0xe9dfc6 : 0xdccfae, (x + px) / 2, (y + py) / 2, z, [0, 0, Math.atan2(y - py, x - px) - 1.5708]); px = x; py = y; } }
-          add(lump(0.36 * k + 0.08), 0xd6c8a4, 0, top + 0.1, z, [0, dice(), 0], [1, 0.9, 1.35]); }
+          for (const [fx, fy] of [[1.12, 0.3], [1.1, 0.62], [0.8, 0.88], [0.3, 1]]) { const x = sx * w * k * fx, y = g + (top - g) * fy, l = Math.hypot(x - px, y - py); add(cyl(0.11, 0.15, l + 0.08, 6), bone[i % 2 ? 0 : 1], (x + px) / 2, (y + py) / 2, z, [0, 0, Math.atan2(y - py, x - px) - 1.5708]); px = x; py = y; } }
+          add(lump(0.36 * k + 0.08), bone[2], 0, top + 0.1, z, [0, dice(), 0], [1, 0.9, 1.35]); }
       },
       tracks() {                                                   // three-toed prints as long as a wheel, pressed in the slab, walking off
         for (let i = 0; i < 6; i++) { const x = (i % 2 ? 0.42 : -0.42), z = -3 + i * 1.2, y = drop(x, z) + 0.03; add(cyl(0.2, 0.2, 0.04, 8), 0x7d3f28, x, y, z - 0.12); for (const d of [-0.45, 0, 0.45]) add(new THREE.ConeGeometry(0.09, 0.42, 5), 0x7d3f28, x + Math.sin(d) * 0.3, y, z + 0.02 + Math.cos(d) * 0.26, [1.5708, d, 0].map((v, j) => j === 0 ? 1.5708 : j === 2 ? -d : 0), [1, 1, 0.3]); }

@@ -26,6 +26,7 @@ import { clubGround } from './clubs.js';
 import { ACT, ACTS, doneOn } from './awards.js';
 import { LOCALS, START_ISLE } from './localbook.js';
 import { quest } from './pay.js';
+import { ISLAND_FILLS } from './islandfills.js';   // its sights are laid last, after these are first asked for
 import { bestFirst } from './isles.js';
 
 export const TALK = 4.5;             // metres from a local at which the action button talks to them
@@ -43,7 +44,7 @@ export function place(ref, from = { x: 0, z: 0 }) {
   const i = ref.indexOf(':'), kind = i < 0 ? ref : ref.slice(0, i), name = i < 0 ? '' : ref.slice(i + 1);
   const by = (list, key = 'name') => list.find(q => q[key] === name);
   if (kind === 'shop') { const k = WORKSHOPS.findIndex(w => w.name === name), w = WORKSHOPS[k]; return w ? { ...V(w.keeper), r: 6, name, shop: k } : null; }
-  if (kind === 'sight') { const s = by(SIGHTS, 'n'); return s ? { x: s.x, z: s.z, r: s.r + 3, name } : null; }
+  if (kind === 'sight') { const s = by(SIGHTS, 'n') ?? by(ISLAND_FILLS[MAP_ID]?.sights ?? [], 'n'); return s ? { x: s.x, z: s.z, r: s.r + 3, name } : null; }
   if (kind === 'trail') {
     const p = PATHS.filter(q => q.name === name).sort((a, b) => b.pts.length - a.pts.length)[0];
     return p ? { ...V(p.pts.slice((p.pts.length >> 2) * 2)), r: 14, name } : null;

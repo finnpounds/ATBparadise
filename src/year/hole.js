@@ -15,7 +15,7 @@ import { gravel, shovel } from '../water/things.js';
 import { people, yours as island, PEOPLE, COAT } from './kit.js';
 import { HOLE, LIST2, APRIL } from './words.js';
 
-const PI = Math.PI, MARCH = 0.6, PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
+const PI = Math.PI, APRIL1 = 1.5, PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 
@@ -25,18 +25,18 @@ export function steps(D) {
   const { S, P, V, clamp, height, sound, b } = D, K = handy(D), { talk, murmur, folk, face, listPaper, read } = people(D, K), SKIN = { sleeve: 0x2f56a8 }, M = D.host.mended;
   ask(() => true);
   const town = () => Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 });
-  const held = (hour, sky = 'fair') => { D.dress(D.state.build, { who: COAT, mark: null }); D.host.month(MARCH); D.clock(hour); D.sky(sky, { wind: 4 }); D.state.weather.wet = 0; D.host.trailFx.dry = true; S.later(() => { D.host.trailFx.dry = false; }); town(); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8a7a62, 0.45)); S.par((function* () { for (;;) { M.frame(); yield; } })()); };
+  const held = (hour, sky = 'fair') => { D.dress(D.state.build, { who: COAT, mark: null }); D.host.month(APRIL1); D.clock(hour); D.sky(sky, { wind: 4 }); D.state.weather.wet = 0; D.host.trailFx.dry = true; S.later(() => { D.host.trailFx.dry = false; }); town(); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8a7a62, 0.45)); S.par((function* () { for (;;) { M.frame(); yield; } })()); };
   const dried = (x, z, r) => mud(D, x, z, r);
 
   // ---- Off the train. Somebody has been counting. ----
   function* home() {
     held(9.6); D.show('none'); const q = set(D, K, STATION, { exact: true, yaw: STATION.facing }), h = q.at(-0.9, 3.4), k = q.at(0.75, 3.5), hal = folk('Hal', h.x, h.z, q.yaw + PI), pim = folk('Pim', k.x, k.z, q.yaw + PI), cast = { Hal: hal, Pim: pim }, e = q.at(0.1, 1.5); K.lean(q.v(3.0, 0, 0.6), q.yaw + PI / 2, 0.05);
-    const you = folk('You', e.x, e.z, q.yaw); hal.see(face(you)); pim.see(face(you)); you.see(face(hal)); S.wide(true); S.dark = 1; S.title('March'); S.par(S.fade(0, 1.2)); { const mid = q.v(0, 1.3, 2.6), eye = q.cam(5.2, 1.9, -2.2, mid); S.par(S.shot([eye, mid, 44], [eye.clone().lerp(mid, 0.14), mid, 43], 6)); } yield* S.wait(3.4); S.title(''); yield* S.wait(0.6); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
-    const E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: -0.05, turn: [1.2, 0.5], fov: 50 }), arm = K.hand(SKIN); K.eyes(E, 0.6); hal.see(E.at); pim.see(E.at); yield* S.fade(0, 0.4); yield* talk(E, cast, HOLE.hal); yield* talk(E, cast, HOLE.pim.slice(0, 2)); yield* S.fade(1, 0.3);
+    const you = folk('You', e.x, e.z, q.yaw); hal.see(face(you)); pim.see(face(you)); you.see(face(hal)); S.wide(true); S.dark = 1; S.title(HOLE.title); S.par(S.fade(0, 1.2)); { const mid = q.v(0, 1.3, 2.6), eye = q.cam(5.2, 1.9, -2.2, mid); S.par(S.shot([eye, mid, 44], [eye.clone().lerp(mid, 0.14), mid, 43], 6)); } yield* S.wait(3.4); S.title(''); yield* S.wait(0.6); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
+    const E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: -0.05, turn: [1.2, 0.5], fov: 50 }), arm = K.hand(SKIN); K.eyes(E, 0.6); hal.see(E.at); pim.see(E.at); yield* S.fade(0, 0.4); yield* talk(E, cast, HOLE.pim[0]); yield* S.fade(1, 0.3);
     // The shed door, and the bridge: mended, and dry.
     E.shut = true; S.wide(true); const over = function* (x, z, cx, cz, h, up, fov = 44) { dried(x, z, 1.7); D.b.x = x; D.b.z = z; const eye = V(cx, height(cx, cz) + h, cz), to = V(x, height(x, z) + up, z); S.par(S.fade(0, 0.3)); yield* S.shot([eye, to, fov], [eye.clone().lerp(to, 0.1), to, fov - 2], 2.4); yield* S.fade(1, 0.25); };
-    yield* over(REPAIRS.shed.x + 0.8, REPAIRS.shed.z + 5.2, REPAIRS.shed.x + 4.6, REPAIRS.shed.z + 12, 2.2, 0.6); yield* over(-92.4, 272, -87.5, 262, 2.6, 0.7);
-    D.b.x = e.x; D.b.z = e.z; S.wide(false); E.shut = false; K.eyes(E, 0.6); yield* S.fade(0, 0.3); yield* talk(E, cast, HOLE.pim.slice(2)); yield* talk(E, cast, HOLE.left); yield* read(E, arm, listPaper(2, LIST2)); yield* talk(E, cast, HOLE.lane); yield* S.fade(1, 0.6);
+    S.par(S.line(HOLE.pim[1])); yield* over(REPAIRS.shed.x + 0.8, REPAIRS.shed.z + 5.2, REPAIRS.shed.x + 4.6, REPAIRS.shed.z + 12, 2.2, 0.6); S.par(S.line(HOLE.pim[2])); yield* over(-92.4, 272, -87.5, 262, 2.6, 0.7);
+    D.b.x = e.x; D.b.z = e.z; S.wide(false); E.shut = false; K.eyes(E, 0.6); yield* S.fade(0, 0.3); yield* talk(E, cast, HOLE.left); yield* read(E, arm, listPaper(2, LIST2)); yield* talk(E, cast, HOLE.lane); yield* S.fade(1, 0.6);
   }
 
   // ---- Down through the town after Pim, who knows where they all were. ----
@@ -45,9 +45,9 @@ export function steps(D) {
     S.dark = 1; S.par(S.fade(0, 0.9)); let t = 0, i = 0; yield* D.rideTo({ way, name: HOLE.name, within: 5, during: dt => { t += dt; const d = Math.hypot(kid.x - b.x, kid.z - b.z); kid.top = t < 1 ? 0.01 : clamp(13 - d * 0.42, 2.6, 11); if (i < were.length && Math.hypot(kid.x - were[i][0], kid.z - were[i][1]) < 5) { murmur('Pim', HOLE.race[i]); S.say(HOLE.race[i++], 2); } } }); D.hush(); yield* S.fade(1, 0.5);
   }
 
-  // ---- The last one. It is September in there, and nobody is in it. ----
+  // ---- The last one. It is October in there, and nobody is in it. ----
   function* look() {
-    held(10.6); const Q = water(D, { month: MARCH, sides: { here: { name: '', sky: 'fair', wind: 4, hour: 10.6, wet: 0, air: [0.5, 0.42, 0.24, 0.92], leaf: null }, there: { look: 4 } } }); Q.set({ as: COAT, tools: false }); D.show('none');
+    held(10.6); const Q = water(D, { month: APRIL1, sides: { here: { name: '', sky: 'fair', wind: 4, hour: 10.6, wet: 0, air: [0.5, 0.42, 0.24, 0.92], leaf: null }, there: { look: 4 } } }); Q.set({ as: COAT, tools: false }); D.show('none');
     const p = P.puddle, y = height(p.x, p.z), H = Q.hole(p), q = set(D, K, { x: p.x, z: p.z + 2.9 }, { exact: true, yaw: PI }), at = V(p.x, y, p.z), low = o => { o.traverse(m => m.layers.set(MIRROR)); return S.add(o); }; Q.mirrored(p); void H;
     { const h = q.v(0.35, 0, 4.75), g = low(gravel(0.75, 0.42)), s = low(shovel()); s.scale.setScalar(1.15); g.position.set(h.x, height(h.x, h.z), h.z); s.position.set(h.x, height(h.x, h.z) + 0.28, h.z); s.rotation.set(0.14, 0.5, 0.12); }
     const k = q.at(-1.5, 3.6), pim = folk('Pim', k.x, k.z, D.toward(k.x, k.z, p.x, p.z), { squat: 0.5 }), cast = { Pim: pim }, E = D.eyes({ x: q.x, z: q.z, face: PI, h: 1.6, pitch: -0.3, turn: [1.3, 0.7], fov: 54 }), arm = K.hand(SKIN); K.lean(q.v(2.2, 0, 0.3), 0.4, 0.05); K.eyes(E, 0.6); pim.see(at);
@@ -61,6 +61,6 @@ export function steps(D) {
     E2.shut = true; S.wide(true); const eye = q.cam(-2.6, 1.5, -3.6, at), up = V(p.x, y + 0.4, p.z); S.par(S.fade(0, 0.6)); yield* S.shot([eye, up, 40], [eye.clone().add(V(0, 5, 3)), V(p.x, y + 1, p.z - 6), 46], 8); yield* S.fade(1, 1.4);
   }
 
-  function* after() { island(D, { list: () => HOLE.left[0].replace('Hal: ', ''), shop: HOLE.shop, book: 'So far: people can be got out. The next chapter is for the next train' }); town(); water(D).hole(P.puddle); D.place(-124.5, 126, 0); yield* D.free(function* () { const bed = P.stand; D.goal(APRIL.goal, bed); S.par((function* () { yield* S.wait(1); S.say(APRIL.say, 6); })()); yield* D.taken(bed, APRIL.bed, 7); D.goal(null); }, { hour: 17, month: MARCH }); yield* S.fade(1, 0.8); }
+  function* after() { island(D, { list: () => HOLE.left[0].replace('Hal: ', ''), shop: HOLE.shop, book: 'So far: a puddle dries up once what’s by it is mended, and this one is the only way back in' }); town(); water(D).hole(P.puddle); D.place(-124.5, 126, 0); yield* D.free(function* () { const bed = P.stand; D.goal(APRIL.goal, bed); S.par((function* () { yield* S.wait(1); S.say(APRIL.say, 6); })()); yield* D.taken(bed, APRIL.bed, 7); D.goal(null); }, { hour: 17, month: APRIL1 }); yield* S.fade(1, 0.8); }
   return [{ id: 'home', run: home }, { id: 'lane', run: lane }, { id: 'look', run: look }, { id: 'after', run: after }];
 }

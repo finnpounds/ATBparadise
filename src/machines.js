@@ -25,7 +25,9 @@ export const machine = id => MACHINES.find(m => m.id === id) ?? null;
 const slug = name => name.toLowerCase().replace(/^the /, '').replace(/[^a-z]+/g, '-');
 export const liftId = l => slug(l.name);
 export const millId = s => slug(s.n);
-export const liftWorks = l => MAP_ID !== 'wheelhouse' || works(liftId(l));
+// The first eight lifts are the ones the story stops and mends (repairs.js); those that came with the lakes (2026-12-29) always run, and have no box to open.
+export const told = l => world.LIFTS.indexOf(l) < 8;
+export const liftWorks = l => MAP_ID !== 'wheelhouse' || !told(l) || works(liftId(l));
 export const millWorks = s => MAP_ID !== 'wheelhouse' || works(millId(s));
 
 const taken = [];          // [x, z, r] of the spots there are, so no two share a place
@@ -71,7 +73,7 @@ export function layMachines() {
   MACHINES.length = taken.length = 0;
   if (MAP_ID !== 'wheelhouse') return MACHINES;
   const add = (kind, id, name, x, z, spots) => MACHINES.push({ id, kind, name, x, z, spots });
-  for (const l of world.LIFTS) {
+  for (const l of world.LIFTS.filter(told)) {
     const [a, b] = [l.stops[0], l.stops.at(-1)], side = v => [l.uz * v, -l.ux * v];
     const posts = l.towers.filter(t => !t.station), post = posts[Math.min(posts.length - 1, 1)];
     const [hx, hz] = side(a.hut?.[1] ?? 6), [ox, oz] = side((a.hut?.[1] ?? 6) + 4);
