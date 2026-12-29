@@ -16,7 +16,6 @@ export const WATER_PLACES = { homespoke: {
   // All the way down: the holes on it, each with how the world is past it. The last is Emil's.
   down: { route: [...HILL.slice(0, 13), [-109, -224], ...HILL.slice(13, 15), [-128, -192.3], [-130.1, -186], [-131.6, -181], [-133.2, -177], [-136, -172.8], [-140.8, -166.6], ...HILL.slice(17, 37)] },   // a little wide of the gondola's walls
   holes: [hole(-135.7, -271.5, -1.46, 1.8, 2.2), hole(-137, -236.1, 1.6, 1.8, 2.2), hole(-147.3, -137.5, -0.18, 1.9, 2.6), hole(-149.8, -84, 0.03, 1.9, 2.6)],
-  spare: hole(-91, -5.3, 1.72, 1.9, 2.8),   // only there for somebody who missed one, so that the street is always reached from the far side
   // ---- Chapter 2: up the loop road at dusk to four; along Spoke Street with a bucket; down off the hill ahead of the sun, to four again ----
   four: hole(52, -145.4, -1.45, 1.8, 2.3),
   tofour: { route: [[30, -33], [42, -33.3], [51, -35.7], [66, -36.3], [78, -39], [105, -39], [129, -39], [137.7, -40.4], [141.7, -45], [146.9, -66], [143, -81], [137.7, -90], [126, -104.7], [108, -119], [96, -127.6], [66, -140.3], [59, -144.6], [51, -145.5], [36, -150]] },

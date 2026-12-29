@@ -14,6 +14,13 @@ if (typeof location !== 'undefined') {
     const rest = q.toString();
     history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
   }
+  // What a link picks up on its way (Instagram's, a newsletter's) is dropped, or it would open a save of its own (maps.js TEST). And ?year, or another story's word and nothing
+  // else, is that story as the menu opens it, on your own save: it had one of its own, which Main menu threw away (Finn, 2026-12-28: "story is now fully restarted me").
+  const bare = new URLSearchParams(location.search), had = bare.size;
+  for (const k of [...bare.keys()]) if (/^(utm_\w+|fbclid|gclid|igsh|igshid|mc_cid|mc_eid)$/.test(k)) bare.delete(k);
+  const [word, more] = [...bare.keys()];
+  if (!more && ['second', 'owners', 'study', 'water', 'train', 'year'].includes(word) && !bare.get(word)) { sessionStorage.setItem('altbike.second.on', word === 'second' ? '1' : word); bare.delete(word); }
+  if (bare.size !== had) history.replaceState(null, '', location.pathname + (bare.size ? '?' + bare : '') + location.hash);
   // The story Second Best Day Ever (src/second/) has a start and a save of its own: its indoor parts play here, before any world is made.
   if ((await import('./maps.js')).SECOND) await (await import('./second/boot.js')).boot();
   else await start();

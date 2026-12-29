@@ -3390,7 +3390,7 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
 // The stations a ride from board `b` of lift `l` can get off at: those ahead of it the way it goes, the end of the line first.
 export const stopsFrom = (l, b) => { const on = l.stops.filter(s => b.up ? s.t > b.stop.t : s.t < b.stop.t); return b.up ? on.reverse() : on; };
 
-// A sprint's start line, crossed: from `a` to `b` passes between the gate's posts (2.3 m either side), the way the sprint goes.
+// A sprint's start line, crossed: from `a` to `b` passes over it (2.6 m either side), the way the sprint goes.
 export function crossesStart(s, a, b) {
   const [x, z, x2, z2] = s.pts, len = Math.hypot(x2 - x, z2 - z) || 1, ux = (x2 - x) / len, uz = (z2 - z) / len;
   const was = (a.x - x) * ux + (a.z - z) * uz, now = (b.x - x) * ux + (b.z - z) * uz;
@@ -3398,7 +3398,7 @@ export function crossesStart(s, a, b) {
 }
 // A sprint that starts in a lift's station got in the lift's way (Finn, 2026-12-22, at the Hollis Gondola: "I just want to do the
 // gondola"): its start moves down its own trail until it is OFF_LIFT metres from every station and load line, its par worked out
-// again. main.js calls it once the stations stand (layLifts), so nothing placed by a gate moved.
+// again. main.js calls it once the stations stand (layLifts), so nothing placed by a start moved.
 export const OFF_LIFT = 16;
 export function sprintsOffLifts() {
   const keep = LIFTS.flatMap(l => [...l.stops, ...l.boards]), moved = [];

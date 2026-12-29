@@ -185,23 +185,26 @@ export async function playWorld(host, guest = null) {
   // set: false: ridden on from where the bike is and as fast as it goes, with nothing set down first.
   // marks: false: no chalk on the ground, only the arrow at the top. floor: the chalk no lower than this (on a lake that is only just freezing).
   // clear: false: the way as given, over whatever lies on it (a log to hop). change(i): what the legs and hands do, changed before the bike hears of it.
-  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true, change = null, marks = true, floor = -Infinity }) {
+  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true, change = null, marks = true, floor = -Infinity, edge = 60, lost = null, back = null }) {      // edge: how far off the way, in meters, before you are put back on it; lost(): put back now, and to where; back(k): where to, instead of the usual
+   
     if (clear) way = D.clear(way);
-    const [ex, ez] = way[way.length - 1], start = (n = 0) => { const p = way[n], q = way[Math.min(n + 3, way.length - 1)]; D.place(p[0], p[1], D.toward(p[0], p[1], q[0], q[1])); D.show('ride'); };
+    const [ex, ez] = way[way.length - 1], start = (n = 0, v = 0) => { const p = way[n], q = way[Math.min(n + 3, way.length - 1)]; D.place(p[0], p[1], D.toward(p[0], p[1], q[0], q[1])); b.vx = Math.sin(b.heading) * v; b.vz = Math.cos(b.heading) * v; D.show('ride'); };
     D.way = way; if (set) start(); else D.show('ride'); D.buttons('ride'); D.cat.on = 'basket';
-    let k = 0, t = 0, taught = !lesson, jam = 0; const guide = D.guide(way, name, marks, floor);
+    let k = 0, t = 0, taught = !lesson, jam = 0, out = 0; const guide = D.guide(way, name, marks, floor);
     for (;;) {
       const dt = yield; t += dt;
       const i = D.ride(dt, { change }); D.chase(dt);
       while (k < way.length - 1 && Math.hypot(way[k][0] - b.x, way[k][1] - b.z) < 11) k++;           // the next bit of the way
       for (let j = Math.min(way.length - 1, k + 25); j > k; j--) if (Math.hypot(way[j][0] - b.x, way[j][1] - b.z) < 8) k = j;   // swung wide past it: go by what is near, or the arrow points back
-      let near1 = Infinity; for (let j = 0; j < way.length; j += 2) near1 = Math.min(near1, Math.hypot(way[j][0] - b.x, way[j][1] - b.z));
+      let near1 = Infinity, by = 0; for (let j = 0; j < way.length; j += 2) { const q = Math.hypot(way[j][0] - b.x, way[j][1] - b.z); if (q < near1) { near1 = q; by = j; } }
       const d = Math.hypot(ex - b.x, ez - b.z);
       guide.step(k);
       if (!taught && t > (lesson.after ?? 1)) { S.hint(lesson.words()); if (lesson.done(i, dt, b)) { taught = true; S.hint(); } }
       during?.(dt, i, k); if (until?.()) break;
       jam = i?.pedal > 0.5 && Math.hypot(b.vx, b.vz) < 0.4 ? jam + dt : 0;   // pushing at the pedals and going nowhere: in among the trees, most likely
-      if (world.surfaceAt(b.x, b.z) === 'water' || near1 > 60 || jam > 4) { jam = 0; k = clamp(k - 14, 0, way.length - 5); yield* S.cut(() => start(k)); continue; }   // a little way back, not all of it
+      out = edge < 60 && near1 > edge * 0.6 ? out + dt : 0; const to = lost?.();                     // off a road you are meant to stay on: straight back onto it, still rolling
+      if (to != null || edge < 60 && (near1 > edge || out > 2.5)) { jam = out = 0; k = clamp(to ?? back?.(by) ?? by, 0, way.length - 5); yield* S.cut(() => start(k, 5), 0.3); continue; }
+      if (world.surfaceAt(b.x, b.z) === 'water' || near1 > 60 || jam > 4) { jam = 0; k = clamp(back?.(k - 14) ?? k - 14, 0, way.length - 5); yield* S.cut(() => start(k)); continue; }   // a little way back, not all of it
       if (d < within || k >= way.length - 1 && d < within * 1.6) break;
     }
     S.hint(); guide.off();

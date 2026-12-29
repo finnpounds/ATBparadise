@@ -2,6 +2,47 @@
 
 Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units.
 
+- One look for every screen (Finn, 2026-12-28: "just do more passes on the overall menu navigation and UIs and prompts and things, just to make it all together feel very
+  polished", then "a polished, gradual, chill expansion ... Menu that comes together in the right ways"). `src/screens.css` puts the parts screen's paper, ink, red ribbon and two
+  letters (Decal, Print) on the main menu, pause menu, settings, map, mission book, Story's tool roll and the bar round the skill tree; its colors are variables at the top, for any new screen. It loads
+  after workshop.css and wins by `body #id`, so a screen's own file still sets where things are. At the foot of each is one bar (`.legend`): what the main button does at the left,
+  the smaller things after it, the way out at the right in red (the skill tree has it the other way round still). Riding and on foot there are no boxes: the goal, the prompt, the lessons,
+  a story's hints and toasts are plain words with the button drawn (`promptly`, `capped` in pad.js); what you got comes on a slip of paper. The card that asks or offers (`openMenu` in activities.js: talk, shops, the phone, friends) is a slip of paper with real button pictures (a shop's counter: next entry). In Story the phone calls the helicopter only with fast travel switched on.
+  With any screen open `body.covered` hides
+  the words of the ride under it. On foot the controls come one at a time through `createTips` (whisper.js), twice each and then never; they were one long line in a dark box. Sitting down is the same, with nothing at the top unless you are cooking, holding something or being talked to.
+- Every menu, round two (Finn, 2026-12-28 late: "just take a look at menus throughout and just try to make them all together better, more polished, better functionality, better
+  looks, all that good stuff"). The rules a screen keeps: a list is a sheet of paper down the left with the game beside it; one bar along the foot (`legend()`), main button first, the way out last and red;
+  Circle goes one step back, to the row you came from; what you were on is picked again next time.
+  - **Shop counters** (`openMenu` with `shop: { say, tabs, at, turn }` in activities.js): no list of aisles first. A shop opens on the shelf you were at last, L1 R1 or a tap turns to the next, prices are a column,
+    and what you can't pay for is fainter, with how many caps are missing on the button. `activities.openShop()` with no sign opens the corner store, for tests.
+  - **The bag on foot** is the same sheet; it remembers the thing you were on, page by page (`bagLeft`). The hobbies' own pickers inside it are another piece of work.
+  - **Settings**: name left, control right, and what a setting does on a slip beside the sheet for the one you are on (`leftAt` remembers it). Under 961 px wide or 481 px high the words are under each setting, as before.
+    There is no Back button in the list any more: the bar has it. The told stories' card (second/options.js) has the same rows and starts on the first setting.
+  - **Passport**: the arrows, or L1 R1, turn the page; Cross goes to that island and does nothing where you can't (it used to close the page). Seven stamps or more are drawn smaller, so a page always fits.
+  - **Camera, photo mode, replay, binoculars, album, day book** (photo.js, daypage.js): their key lists in dark boxes are the bar now. In the album Circle and Close go back from the big picture first, and Delete asks on its own button.
+  - The shutter (Finn, 2026-12-29: "For camera, it says R2 to take a picture, but it's actually X"): R2 on foot only raised the camera, and in the viewfinder it did nothing, or put the camera on its tripod.
+    Now R2 and Cross both take the picture (a click too, once the view is held), the hint on foot says "Raise the camera", and the tripod is d-pad right (R on the keys). The press that raises it takes no picture. In photo mode R2 and L2 still fly
+    up and down, so there it is Cross, as its bar says.
+  - The row of things on foot in Explore has no tiles: the one in hand is bigger, with a red line under it, and only it is named. The feel sliders and the longboard page's pause card are paper too.
+  - News that comes in waits off the settings, map, album and day book, and stands beside a counter or the bag. The film camera's frame is a little smaller on a wide screen, so that the bar is clear of it.
+  All of it is Claude's design, seen headless with a pretend DualSense, by keyboard and at a phone's size, not felt by Finn. Not tried: a real controller, touch by hand, Safari.
+- Learning the map and the menus (Finn, 2026-12-28: "make sure that there's something that lets you learn how to use your map and navigate the menu"): `src/howto.js`. One line low
+  down, after 3 calm seconds, for a screen you have not opened yet and have a use for: the map, the missions, the tools. It lasts 12 s, comes back once and then lets it be; opening the
+  screen any way at all is learning it (`state.knows`: map, jobs, roll). `can` in main.js says when there is a use for each. The evening card names Missions itself, so that line is then not said again.
+- The map and the mission book: groups come once each with one heading; "Follow" and "Stop following" are the only words for the star; R3 is the list of missions on the map. In Story the
+  star's own step is first, under Story, a tab or a row of the pause menu is there only when it has something in it, and the map marks only what you have uncovered.
+  All the wording, times and the look on these screens are Claude's, seen headless with a pretend DualSense and at a phone's size, not felt by Finn. Not tried: a real controller, a phone in the hand, Safari.
+- Words in a hobby (Finn, 2026-12-29: "any little mini menu, like even in disc golf or anything that looks vibe coded, just like get rid of it", then "I just mean the
+  little, like, hole 5 of 6, par 3, then the controls and stuff. Yeah, pop-up menus"). Disc golf, mini golf, shooting, the club, kendama, fishing, dominoes, filming and
+  paintball had a dark box at the top (score, disc, wind, records) and another along the bottom with every button, both up the whole time. Both are gone. `whisper.js`
+  shows plain words in the parts screen's letters: a line at the top that comes up for 4.5 s when it has something new, and how to play, one thing at a time, along the
+  bottom. A tip is told by itself twice ever (`state.settings.told`), four a go at most; after 12 s of nothing pressed the line and the tips come back, the first tip, then how to
+  stop, then the rest. It stays only where it counts something live: a biathlon's clock, pop-ups, pumps, tipping in a kendama balance, proving a line.
+  A game says its line with `tell(words, beat, stay)` in activities.js, the first line large; clubgames.js and angling.js set `panel` and its `data-beat`. Its controls go in `CONTROLS` (or
+  its `help()`) as `one · two · three`: what matters most first, how to stop last, each able to stand alone. `mode.taught` keeps both quiet while somebody teaches you.
+  Also: no scorecard between holes ("Birdie! two under after 4" instead), the last one drawn as paper with under par ringed and over it boxed; the throw pad and the
+  swing meter are up only while you pull or swing; toasts in a hobby have no box, nor has paintball's score; a news card goes under the line. The dominoes table keeps its panel: it is the game. Camp, brewing, trail work, boats and gliders are as they were. All the times and every word are guesses;
+  seen headless with a pretend DualSense, not felt by Finn.
 - Objectives (Finn, 2026-12-20: "kind of hard to see what your objective is ... a little star on the map or a special symbol for your story
   objective, different symbols for the secondary objectives. Like make it not cluttered"): marks can have a `shape` (`drawShape` in
   minimap.js, shared with bigmap.js). A gold ★ is what you're on now (`followed()`: the tracked mission, else the story's step): it pulses,
@@ -71,12 +112,14 @@ Objective line, cards, subtitles, minimap and full map, mission book, pause menu
   moved where once you have seen them there. Pause, settings and the map's list wear the same dark glass and gold as the parts screen (`--gold`, `--orange`, `--dim`, `--cream` are on `:root`); the passport stays
   paper. Seen headless with a fake pad, keys and touch; not felt by Finn.
 - The waypoint goes on (Finn, 2026-12-22: "when you complete a mission that you set a waypoint to, have the waypoint change to the next closest mission, or maybe just go away"; `carryOn` in jobs.js): a waypoint set to a mission
-  keeps its name (`state.waypoint.for`) and follows it from step to step; the mission over, it goes to the nearest other one you can do now (`later` on a mission: not yet), a story repair to another repair first, or away if there is none.
+  keeps its name (`state.waypoint.for`) and follows it from step to step; the mission over, it goes to the nearest other one you can do now (`later` on a mission: not yet), a story repair to another repair first, or away if there is none. (Story mode's only goes away, next line.)
   One put down by hand stays. A click on a mission's mark on the full map follows that mission. Story repairs carry `repair`, their order's id, since the one on the objective line is listed as `story`.
+- Finn, 2026-12-28, 9:07 pm: "Waypoints and purple columns should go away after you complete the mission." Story mode returned from `missions()` before `carryOn` was asked, so no mission's waypoint ever went. Now `overWith` in jobs.js clears the waypoint and the star a second after the mission is off the list (12 s for one not seen since a load: both guesses), and never moves on to another; Explore still does. A waypoint of your own (`mine`) stays. One left in a save from before, with no name on it, goes at the next load, unless a parcel you have is going there.
 - Small cards at the top (Finn, 2026-12-22: "item found notifications are too big, have a way to adjust their size on screen"; then "mission notifications are still too big and stay on the screen too long. put them at the top"): one card
   (`#found`, `nextLine` in main.js) says finds, missions and what people tell you, all at one small size, at the very top in the objective line's place (a race's line stays, the card under it; on touch under the top row of buttons). It stays as long as it takes to
   read (`readTime`): 3 to 8 seconds, never more than was asked for, up to 10 for someone you are talking to or a logbook page; the mission book has a mission's words after. The toast, dare sign, trail sign and prompt move under it (`--cards`, where it ends).
   Settings › View and sound › Card size (`settings.cardSize`, 60 to 160%) scales it (`--card` in index.html), with a sample beside the slider. Headless only.
+- Words on cards are plain (2026-12-29): cards, toasts and speech show what they are given as it is, so `<br>` or `gradeWord` (a colored span, for the workshop's rows) came out as code on a found part. Use `gradeName` (brands.js) there, and ` · ` between things. `check.mjs` reads every such call for HTML.
 - Subtitles (Finn, 2026-12-23: "For dialogue, have it come up kind of like subtitles on the bottom of the screen. And then like mission added ... at the top ... it's hard to read the small text of what the people are actually saying. I just like want to be able to get that and
   then move on, but have it be smooth"; `src/subtitles.js`, the lanes in main.js). Where older entries say somebody's words are on a card, this wins. Speech is big along the bottom, with a name over it, two lines at a time, going on by itself (about 20 letters a second). The card at the top is
   only ever Mission added and its name, a find, a reward, a lesson, a page of the logbook. The two are up at once and wait only for their own kind. While there is more and you are by who you asked, or riding with nothing else to do, the action button goes on to the next piece (the

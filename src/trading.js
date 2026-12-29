@@ -88,6 +88,7 @@ export function createTrading(d) {
         for (const m of q.moves) { m.g.visible = far < 70; if (m.g.visible) m.tick(t); }
         if (q.on) making(q, dt);
         if (!q.me) continue;
+        q.me.visible = !P.out;                  // out in front, for a story (year/lowjobs.js)
         const A = q.at, you = w.you, near = Math.hypot(you.x - A.x, you.z - A.z), want = { x: A.x, y: A.y, z: A.z, face: A.a, look: near < 7 ? [you.x, (you.y ?? A.y) + 1.55, you.z] : null, talk: t < q.talks };
         if (near > 4 && !q.on && !q.hush) { const a = t * 2; want.hands = [[-0.14, 1.12 + 0.015 * Math.sin(a), 0.32], [0.12 + 0.03 * Math.cos(a), 1.14, 0.33 + 0.03 * Math.sin(a)]]; }      // something small being wiped, or put together
         if (near < 6 && !q.met) { q.met = true; act(q.me, 'nod'); } else if (near > 16) q.met = false;

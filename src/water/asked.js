@@ -39,7 +39,7 @@ export function steps(D) {
     let count = 0, cool = 0, hinted = '', crossed = 0, stuck = false, told = false; const hush = w => { if (w !== hinted) { hinted = w; S.hint(w || undefined); } };
     const orders = ['Joan: Done.', null, 'Joan: Mind the cows.', null, 'Joan: Last one. I’m sitting down.'];
     S.dark = 1; S.par(S.fade(0, 0.9));
-    yield* D.rideTo({ way, clear: false, name: 'The bend, by noon', within: 5, change: i => { if (stuck) { i.pedal = Math.max(i.pedal ?? 0, 0.35); } }, during: (dt, i, k) => {
+    yield* D.rideTo({ way, clear: false, name: 'The bend, by noon', within: 5, edge: 12, change: i => { if (stuck) { i.pedal = Math.max(i.pedal ?? 0, 0.35); } }, during: (dt, i, k) => {
       cool -= dt; const G = Q.through(); if (G) { crossed++; D.host.freshSky(); }
       const here = OBS.find(o => o.side === Q.at && o.i > k - 4 && Math.hypot(o.p[0] - b.x, o.p[1] - b.z) < 2.6), next = OBS.find(o => o.side === Q.at && o.i > k), far = next ? (next.i - k) * 2 : 1e9, wet = holes.some(H => { const j = H.i; return j > k - 1 && (!next || j < next.i); });
       stuck = !!here; if (here) { const v = Math.hypot(b.vx, b.vz), q = Math.exp(-dt * 7), lim = 1.7; if (v > lim) { b.vx *= Math.max(lim / v, q); b.vz *= Math.max(lim / v, q); } if (!here.hit) { here.hit = true; sound.footstep(here.side === 'there' ? 'snow' : 'leaves'); if (here.side === 'there') Q.sheet(V(b.x, b.y, b.z), { x: Math.sin(b.heading), z: Math.cos(b.heading) }, 120, 3); input.rumble(0.5, 0.5, 160); S.say('Joan: Or push.'); } }

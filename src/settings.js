@@ -1,7 +1,7 @@
 // The settings screen: whether a controller is connected, both sets of controls, and a few options.
 // Keyboard and controller both work all the time; there is nothing to switch between.
 import { state, save, freeze } from './game.js';
-import { glide, inView } from './pad.js';
+import { glide, inView, legend } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import * as cloud from './cloud.js';
 import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG, SECOND, BARE, mayTravel } from './maps.js';
@@ -69,7 +69,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="ken">Kendama</button><button data-do="map">Map</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="round">Swap parts on the bike</button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="ken">Kendama</button><button data-do="map">Map</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="round">Swap parts on the bike</button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button class="apart" data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <div class="menu notes" hidden><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button><button data-do="pause">Back</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
@@ -78,11 +78,10 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <p class="about"></p>
     <div class="stamps"></div>
     <small class="count"></small>
-    <button data-do="goThere"></button><button data-do="pause">Back</button>
+    <button data-do="goThere" hidden></button>
   </div><div class="full" hidden>
     <h2>Settings</h2>
     <p class="pad"></p>
-    <div class="do"><button data-do="pause">Back</button></div>
     <h3>Riding</h3>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling (Cross twice)
@@ -148,6 +147,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
       <small>Ponds mirror the trees on their shores. It draws the land a second time while a pond is near and in view: turn it off if the frame rate dips there.</small></label>
     <label><input type="checkbox" data-opt="bending"> Let the view bend
       <small>One or two things you can eat or smoke make the picture sway. Turn it off if that sort of motion bothers you: the rest of what they do stays.</small></label>
+    <label><input type="checkbox" data-opt="hints"> Button hints
+      <small>What the buttons do, a line at a time when you first pick a thing up, and then it goes. Turned off and on again, they are all told afresh.</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
       <small>Off: a close view over your shoulder with a crosshair, and dashes for the first few yards out of your hand. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"> <b class="volNow"></b></label>
@@ -196,14 +197,13 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <small class="scenesNote"></small>
     <h3>Controls</h3>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation or Xbox)', PAD)}</div>
-    <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for the rider strength and stick sliders, volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
-  </div>`;
+  </div><nav class="legend"></nav>`;
   const status = el.querySelector('.pad'), pauseEl = el.querySelector('.paused'), fullEl = el.querySelector('.full'), passEl = el.querySelector('.passport');
   const menuEl = pauseEl.querySelector('.menu'), notesEl = pauseEl.querySelector('.notes'), shown = box => [...box.querySelectorAll('button')].filter(b => !b.hidden);
   const all = { pause: shown(menuEl), notes: shown(notesEl), full: [...fullEl.querySelectorAll('[data-opt], button')], passport: [...passEl.querySelectorAll('button')] };
   const unstickBtns = el.querySelectorAll('[data-do="unstick"]');
   const opt = name => el.querySelector(`[data-opt=${name}]`);
-  let open = false, focus = 0, view = 'pause', rows = all.pause, picking = false;   // picking: the list of scenes is over the settings, and has the buttons
+  let open = false, focus = 0, view = 'pause', rows = all.pause, picking = false, leftAt = null;   // leftAt: the setting you were last on. picking: the list of scenes is over the settings, and has the buttons
   // The passport (Finn, 2026-12-21: "I do like the passport idea"): a page an island, a stamp for each of its locals and one for
   // the island itself (locals.js). A stamp not got yet is a dashed ring with who to see for it.
   let leaf = 0;
@@ -211,8 +211,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     const book = passport(state), p = book[leaf = (leaf + book.length) % book.length], t = stampTotal(state), here = p.map === MAP_ID;
     passEl.querySelector('h2').textContent = p.name;
     passEl.querySelector('.about').textContent = MAPS[p.map].blurb;
-    const go = passEl.querySelector('[data-do="goThere"]'); go.hidden = here || !canGo(p.map); go.textContent = `Go to ${p.name}`;
-    all.passport = [...passEl.querySelectorAll('button')].filter(b => !b.hidden); if (view === 'passport') { rows = all.passport; focus = rows.length - (go.hidden ? 1 : 2); }
+    const go = passEl.querySelector('[data-do="goThere"]'); go.hidden = here || !canGo(p.map); passEl.classList.toggle('many', p.stamps.length > 6); go.textContent = `Go to ${p.name}`;
+    all.passport = [...passEl.querySelectorAll('button')].filter(b => !b.hidden); if (view === 'passport') { rows = all.passport; focus = rows.length - 1; footShow(); }
     passEl.querySelector('.stamps').innerHTML = p.stamps.map((q, i) => stampSVG(q, i, p)).join('');
     passEl.querySelector('.count').textContent = `Page ${leaf + 1} of ${book.length} · ${p.got} of ${p.stamps.length} here · ${t.got} of ${t.of} in the book`
       + (!p.stamps.at(-1).at && !MAPS[p.map].retired ? ` · ${actsHere(state, p.map).length} of ${LOCAL_ACTS} different things done for the island's own stamp` : '') + (here ? ' · you are here' : '');
@@ -233,6 +233,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     pauseEl.querySelector('[data-do="tree"]').hidden = !actions.hasTree?.();
     pauseEl.querySelector('[data-do="ken"]').hidden = !actions.ken;            // the kendama mode's card (kenmode.js): it has no quests and nothing to collect
     for (const b of ['missions', 'parts', 'notes', 'phone']) pauseEl.querySelector(`[data-do="${b}"]`).hidden = !!actions.ken;
+    pauseEl.querySelector('[data-do="missions"]').hidden ||= actions.hasMissions?.() === false;      // a row is there once there is something in it (Finn, 2026-12-29: "gradual, chill expansion")
     pauseEl.querySelector('[data-do="passport"]').hidden = SECOND || !!actions.ken;   // Explore's, like the other islands (Finn, 2026-12-25)
     pauseEl.querySelector('[data-do="tricks"]').hidden = !actions.toLearn?.();
     const filled = isFull() || !canFull() && !iPhone();
@@ -249,7 +250,17 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     }
   };
 
+  // The legend along the foot, as on every other screen: what the one you are on does, and the way out.
+  let barWas = '', hands = false;
+  const footShow = () => {
+    const touch = document.body.classList.contains('touching') && !hands, K = (p, k) => touch ? '' : hands ? p : k, row = rows[focus], full = view === 'full', there = view === 'passport' && passEl.querySelector('[data-do="goThere"]'), turns = full && row && !row.dataset.do && (row.type === 'range' || row.tagName === 'SELECT');
+    const bar = legend([view === 'passport' ? { k: K('L1 R1', '← →'), what: 'Turn the page', main: true } : { k: turns ? K('D-pad', '← →') : K('✕', 'Enter'), what: turns ? 'Change' : full && !row?.dataset.do ? 'On or off' : 'Choose', main: true }, there && !there.hidden && { k: K('✕', 'Enter'), what: there.textContent, act: 'goThere' }, '|',
+      full && !touch && { k: K('L1 R1', 'Q E'), what: 'Headings' }, full && hands && { k: 'R stick', what: 'Scroll' },
+      view === 'pause' ? { k: K('◯', 'Esc'), what: 'Resume', act: 'close', go: true } : { k: K('◯', 'Esc'), what: 'Back', act: 'pause', go: true }]);
+    if (bar !== barWas) el.querySelector(':scope > .legend').innerHTML = barWas = bar;
+  };
   const show = () => {
+    if (view === 'full') leftAt = rows[focus];
     opt('auto').checked = bike.auto;
     opt('rumble').checked = state.settings.rumble;
     opt('easyPedal').checked = state.settings.easyPedal !== false;
@@ -274,6 +285,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     opt('showWear').checked = !!state.settings.showWear;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
+    opt('hints').checked = state.settings.hints !== false;
     opt('farViews').checked = state.settings.farViews !== false;
     opt('speedCam').checked = state.settings.speedCam !== false;
     opt('bending').checked = state.settings.bending !== false;
@@ -314,6 +326,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     el.querySelector('.monthNow').textContent = `${monthDaysName(md)} (a year is ${+(dm * md / 5).toFixed(1)} hours)`;
     el.querySelector('.clockNow').textContent = state.settings.daynight ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')} (on ${MAPS[MAP_ID].name} the sun is up ${hhmm(sunTimes(state.year).rise)} to ${hhmm(sunTimes(state.year).set)})` : 'off (always just after noon)';
     for (const r of [...all.pause, ...all.notes, ...all.full, ...all.passport]) (r.closest('label') || r).classList.toggle('focus', r === rows[focus]);
+    footShow();
   };
   // What those legs do on the bike you are on, ridden for real (strength.js); a moment after the last change, so a drag stays smooth.
   let legsWait = 0;
@@ -338,6 +351,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     else if (name === 'clock') { state.clock = ((Number(value) % 24) + 24) % 24; state.settings.daynight = true; }
     else state.settings[name] = value;
     if (name === 'longStory') { save(); return location.reload(); }
+    if (name === 'hints' && value) for (const k in state.settings.told ?? {}) delete state.settings.told[k];   // told afresh
     if (name === 'volume') sound.setVolume(value);
     if (name === 'volume' || name === 'music') music.volume();
     keep();
@@ -367,6 +381,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     frame(pad, dt = 1 / 60) {
       status.textContent = pad ? `Controller connected: ${pad.pad.id.replace(/\s*\(.*\)/, '')}.`
         : 'No controller seen. Pair it in System Settings › Bluetooth (hold the PS button with Create on a DualSense or Share on a DualShock 4, or the pair button on top of an Xbox pad, until the light flashes), then press any button on it with this window in front.';
+      if (hands !== !!pad) { hands = !!pad; footShow(); }
       if (!pad || picking) return;
       glide(el.querySelector(':scope > div:not([hidden])'), pad.lookY, dt);      // the right stick scrolls the card; the d-pad or left stick moves the highlight
       press(pad.nav);
@@ -376,7 +391,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   function press(n) {
       const row = rows[focus], name = row.dataset.opt;
       if (view === 'passport') {      // L1 R1 or left and right turn the page; Circle or Cross goes back
-        if (n.l1 || n.left) act('pageBack'); else if (n.r1 || n.right) act('pageOn'); else if (n.circle) act('pause'); else if (n.cross) act(rows[focus]?.dataset.do === 'goThere' ? 'goThere' : 'pause');
+        if (n.l1 || n.left) act('pageBack'); else if (n.r1 || n.right) act('pageOn'); else if (n.circle) act('pause'); else if (n.cross && !passEl.querySelector('[data-do="goThere"]').hidden) act('goThere');
         return;
       }
       const box = el.querySelector(':scope > div:not([hidden])');
@@ -505,7 +520,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     if (what === 'pause') { if (view === 'passport') { showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === 'passport')); return show(); }
       const from = view === 'full' ? 'settings' : 'notes'; showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === from)); return show(); }
     if (what === 'notes') { showView('notes'); focus = 0; return show(); }
-    if (what === 'settings') { showView('full'); focus = 0; legsShow(); return show(); }
+    if (what === 'settings') { showView('full'); focus = Math.max(0, rows.indexOf(leftAt)); legsShow(); show(); return void (focus && (rows[focus].closest('label') || rows[focus]).scrollIntoView({ block: 'center' })); }   // on the one you were last on
     if (what === 'feel') { feelCard.open(!feelCard.on()); return api.close(); }
     if (what === 'feelReset') { feelCard.reset(); return show(); }
     if (what === 'feelCopy') {                       // (a browser copies on a click or a key, not always on a controller's press: the line is there to read)

@@ -7,6 +7,7 @@ import { buildBike, buildRagdoll, poseRagdoll } from '../bikeMesh.js';
 import { startCrash, stepCrash, bikeFrame, joint } from '../ragdoll.js';
 import { openTree, isOpen, lit, litCount, treeOf } from '../thingtrees.js';
 import { MAP_ID } from '../maps.js';
+import { yours } from '../yours.js';
 import { label } from '../pad.js';
 import * as world from '../world.js';
 import { PEOPLE } from './kit.js';
@@ -81,7 +82,7 @@ export function* keepers(D, H) {
       }
       // Into the leaves again whenever you like, once she has taught you.
       S.par((function* () { for (;;) { yield; if (!riding() || speed() < 3 || Math.hypot(b.x - hx, b.z - hz) > 1.6) continue; pile.burst(b.vx, b.vz); while (Math.hypot(b.x - hx, b.z - hz) < 4) yield; } })());
-      if (list.some(q => q.id === 'hop' && !has(q.tree, q.skill))) return; yield* after(k, dot, W);
+      if (list.some(q => q.id === 'hop' && !has(q.tree, q.skill) && q.open(more))) return; yield* after(k, dot, W);
     },
     // ---- And hops again off nothing at all. ----
     *hop(k, W, P) {
@@ -175,7 +176,7 @@ export function* keepers(D, H) {
         const a = Math.atan2(D.me().x - gil.want.x, D.me().z - gil.want.z) + PI, there = [home.x + Math.sin(a) * 24, home.z + Math.cos(a) * 24], disc = S.add(solid([[new THREE.CylinderGeometry(0.11, 0.12, 0.025, 14), 0xa78bfa, 0, 0, 0]])), ring = S.add(new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, depthWrite: false, side: THREE.DoubleSide }))); ring.visible = false;
         const fly = function* (p, q1) { gil.want.face = Math.atan2(q1[0] - p[0], q1[1] - p[1]); yield* S.wait(0.35); disc.visible = true; const y0 = height(...p) + 1.2, y1 = height(...q1) + 0.2; sound.tone({ noise: true, freq: 900, len: 0.4, vol: 0.06 }); for (let t = 0; t < 1.1;) { t += yield; const u = Math.min(1, t / 1.1); disc.position.set(p[0] + (q1[0] - p[0]) * u, y0 + (y1 - y0) * u + 3 * u * (1 - u), p[1] + (q1[1] - p[1]) * u); disc.rotation.y += 0.5; } disc.visible = false; gil.want.x = q1[0]; gil.want.z = q1[1]; sound.warp?.(); ring.visible = true; for (let t = 0; t < 0.6;) { t += yield; const u = t / 0.6; ring.position.set(q1[0], height(...q1) + 0.08, q1[1]); ring.scale.setScalar(0.5 + 2 * u); ring.material.opacity = 0.9 * (1 - u); } ring.visible = false; };
         yield* fly([home.x, home.z], there); gil.do('wave'); yield* S.wait(1); yield* fly(there, [home.x, home.z]);
-        if (!state.gear.discs.length) state.gear.discs.push('buzzz'); state.gear.disc ??= state.gear.discs[0]; openTree(state, k.tree, k.skill); state.gear.warp = true; state.gear.hand = 'disc'; keep(); aim(k, W.goal, null); S.say(how(k), 6);
+        if (!yours(state, 'discs').length) { state.gear.discs.push('buzzz'); state.gear.disc = 'buzzz'; } openTree(state, k.tree, k.skill); state.gear.warp = true; state.gear.hand = 'disc'; keep(); aim(k, W.goal, null); S.say(how(k), 6);
         const n0 = D.host.warped(); let nag = 0; while (D.host.warped() === n0) { nag += yield; if (nag > 25) { nag = 0; S.say(how(k), 5); } } delete now[k.id]; chime(988); yield* S.wait(1); yield* hush(); yield* chat(null, W.done); grown(k, P);
       }
       yield* after(k, gil, W);

@@ -120,7 +120,7 @@ export function createMinimap() {
         ctx.save();
         ctx.translate(dx, dz);
         ctx.rotate(Math.PI - bike.heading);
-        drawShape(ctx, m, m.shape === 'star' ? 15 : m.shape === 'order' ? (m.now ? 17 : 14) : 11, m.pulse ? t : 0);
+        drawShape(ctx, m, m.shape === 'star' ? 15 : m.shape === 'order' ? (m.now ? 17 : 14) : m.shape === 'sapling' ? 17 : 11, m.pulse ? t : 0);
         ctx.restore();
         continue;
       }
@@ -231,6 +231,7 @@ export function drawShape(ctx, m, r, pulse = 0) {
     ctx.strokeStyle = m.color; ctx.globalAlpha = 0.9 * (1 - k); ctx.lineWidth = r * 0.22; ctx.stroke(); ctx.globalAlpha = 1;
   }
   if (m.shape === 'order') return drawOrder(ctx, r, m.now);
+  if (m.shape === 'sapling') return drawSapling(ctx, r, m);
   ctx.beginPath();
   if (m.shape === 'star') for (let i = 0; i < 10; i++) {
     const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r;
@@ -259,10 +260,19 @@ function drawOrder(ctx, r, now) {
   else for (const [y, w] of [[-0.28, 0.84], [0.06, 0.84], [0.4, 0.5]]) box(-0.42, y, w, 0.16, 0.04, '#4b5563');
   box(-0.36, -1.08, 0.72, 0.4, 0.12, '#374151');
 }
+// A small tree of Story mode's (Finn, 2026-12-29), r from its middle to its top: a trunk, and a round crown in the thing's color with the thing in it.
+function drawSapling(ctx, r, { color, icon }) {
+  ctx.lineCap = 'round';
+  for (const [c, w] of [['#fff', 0.5], ['#6b4a2c', 0.26]]) { ctx.beginPath(); ctx.moveTo(0, r * 0.98); ctx.lineTo(0, 0); ctx.strokeStyle = c; ctx.lineWidth = r * w; ctx.stroke(); }
+  ctx.beginPath(); for (const [x, y, q] of [[-0.5, 0, 0.42], [0.5, 0, 0.42], [-0.3, -0.45, 0.45], [0.3, -0.45, 0.45], [0, -0.1, 0.5]]) { ctx.moveTo((x + q) * r, y * r); ctx.arc(x * r, y * r, q * r, 0, 6.283); }
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.24; ctx.stroke(); ctx.fillStyle = '#4d8f3f'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.46, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = r * 0.1; ctx.stroke();
+  if (icon) drawIcon(ctx, icon, 0, -r * 0.2, Math.max(8, Math.round(r * 0.66)));
+}
 // The same as a picture, for a line of the full map's lists.
 const pictures = {};
 export function shapePicture(m) {
-  return pictures[`${m.shape}${!!m.now}`] ??= (() => {
+  return pictures[`${m.shape}${!!m.now}${m.shape === 'sapling' ? m.icon + m.color : ''}`] ??= (() => {
     const c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = c.height = 72; g.translate(36, 37); drawShape(g, m, 32);
     return c.toDataURL();

@@ -1,7 +1,7 @@
 // Timed runs: the sprints between their gates, and every named trail from one end to the other. Riding by times you without a word
 // (Finn, 2026-12-25, to "sprints that don't grab you ... every named trail would remember your fastest and cleanest runs": "all. great
 // calls"); a sprint is a race only when you ask for one. No rendering; main.js runs it and shows what comes of it, check.mjs rides it.
-import { SEGMENTS, PATHS, crossesStart, height } from './world.js';
+import { SEGMENTS, PATHS, crossesStart, height, blocked, surfaceAt } from './world.js';
 
 export const LEAST = 80;        // m: a named trail shorter than this is not timed
 export const INSET = 10;        // m in from each end of a trail to its start and finish lines, so a corner cut at the junction is no matter
@@ -112,7 +112,25 @@ function goes(c, s, ux, uz) {
   return (c.pts[2 * i + 2] - c.pts[2 * i]) * ux + (c.pts[2 * i + 3] - c.pts[2 * i + 1]) * uz >= 0 ? 'a' : 'b';
 }
 
-// ---- A sprint, gate to gate ----
+// ---- A sprint, post to post ----
+// Where its two ends are shown: a short wooden post beside the trail at each, one white band at the start and two at the end (Finn, 2026-12-29, of
+// the green and red gates that stood across the trail: "need to go. They just like look terrible"). On the nearest open ground off every trail.
+// A lap ends where it starts, so it has the one. [{ s, x, z, bands }]
+export function sprintPosts() {
+  return SEGMENTS.flatMap(s => (s.lap ? [0] : [0, s.pts.length - 4]).map(i => {
+    const [x, z, x2, z2] = s.pts.slice(i, i + 4), l = Math.hypot(x2 - x, z2 - z) || 1, y = height(x, z);
+    // How far off the nearest trail's edge a spot is, by its width there: a wide road can be nearer than a path whose middle is.
+    const by = PATHS.flatMap(p => { const o = []; for (let k = 0; k < p.pts.length; k += 2) if (Math.abs(p.pts[k] - x) < 30 && Math.abs(p.pts[k + 1] - z) < 30) o.push([p.pts[k], p.pts[k + 1], Math.max(p.half, p.wide?.[k / 2] ?? 0)]); return o; });
+    const off = (px, pz) => by.reduce((m, [u, v, half]) => Math.min(m, Math.hypot(u - px, v - pz) - half), Infinity);
+    let at = null;
+    for (let d = 1; d < 9 && !at; d += 0.25) for (let k = 0; k < 24 && !at; k++) {         // the nearest open ground: straight out to a side first, then round
+      const a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12, side = d * Math.cos(a), on = d * Math.sin(a);
+      const px = x + (side * (z2 - z) + on * (x2 - x)) / l, pz = z + (on * (z2 - z) - side * (x2 - x)) / l;
+      if (off(px, pz) > 0.3 && Math.abs(height(px, pz) - y) < 0.3 + d * 0.6 && surfaceAt(px, pz) !== 'water' && !blocked(px, pz)) at = { x: px, z: pz };
+    }
+    return { s, bands: i ? 2 : 1, ...(at ?? { x: x - 2.3 * (z2 - z) / l, z: z + 2.3 * (x2 - x) / l }), clear: !!at };
+  }));
+}
 // Metres along at each of its points: they are not evenly spaced where a bend was opened out, and going by their number called clean runs of
 // Ruadh Ridge and Balnain Burn cut.
 const marks = new WeakMap();
@@ -121,8 +139,8 @@ const metresOf = s => {
   return marks.get(s);
 };
 export const startSprint = s => ({ s, t: 0, k: 0, f: clean() });
-// A frame of it. '' while it goes on, 'done' at the red gate, 'gone' when you are riding somewhere else, 'left' for a lap left.
-// A sprint is won at its red gate, however you get there (Finn, 2026-12-21: "you should be able to just ride straight
+// A frame of it. '' while it goes on, 'done' at its end, 'gone' when you are riding somewhere else, 'left' for a lap left.
+// A sprint is won at its end, however you get there (Finn, 2026-12-21: "you should be able to just ride straight
 // up the mountain ... the objective is get through the gate, not stay on the course"): leaving the course never ends
 // it. Where you are along it (for the minimap's line) is the nearest point of what is left of it, within 45 m. The gate counts once
 // you have been 20 m from it, so a course that ends near where it starts can't finish at the start.
@@ -184,7 +202,7 @@ export function createWatch({ mark = () => {} } = {}) {
       thrown = false;
       still = v < 0.5 ? still + dt : 0;
       if (still > STOOD) drop();
-      // The gates.
+      // The sprints.
       sprints = sprints.filter(r => {
         if (r.s === skip) return false;
         mark(r, bike, dt);

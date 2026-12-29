@@ -15,6 +15,9 @@ import { profile, having, sip } from './sesh.js';
 import { TRIES, createPlayer } from './filming.js';
 import { HAND, kenModel, kenPose, kenEvent, poseKen, hangString } from './kenMesh.js';
 import { COURSES } from './venues.js';
+import { launch, step as flies, basket, BASKET } from './throws.js';
+import { DISCS } from './gear.js';
+import * as US from './units.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { createRide } from './schoolrides.js';
 import { TREE, placeFor, has } from './treespot.js';
@@ -152,6 +155,18 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
   const label = q => `${q.task[1]}${q.task[0] > 1 && T().on?.got ? ` (${T().on.got} of ${q.task[0]})` : ''}`;
   const said = (q, words, head = '') => speak(TEACHER[q.bough.who], head, `“${words}”`, 11);
 
+  // A throw as the lesson has it: a real one, flown by the rules yours fly by (throws.js), down the first fairway or into the chains.
+  function demo(q, c, a) {
+    const h = COURSES[0]?.holes[0], putt = q.id === 'putt' && h, hand = q.id === 'fore' ? -1 : 1, y = ground(c.x, c.z) + 1.25;
+    const go = (yaw, power, pitch, bank = 0) => launch('disc', c.x + Math.sin(yaw) * 0.5, y, c.z + Math.cos(yaw) * 0.5, yaw, pitch, power, DISCS.buzzz, { bank, hand });
+    const run = (d, each) => { for (let i = 0; i < 3000 && !d.done; i++) { const was = [d.x, d.y, d.z]; flies(d, 1 / 120, world); if (each?.(d, was)) return true; } return false; };
+    if (putt) {
+      const far = Math.hypot(h.basket[0] - c.x, h.basket[1] - c.z), by = ground(...h.basket), pitch = Math.atan2(by + 1.05 - y, far) + 0.1, into = (d, was) => basket(d, was, h.basket[0], by, h.basket[1]) === 'chains';
+      for (let p = 0.12; p < 0.9; p += 0.02) if (run(go(a, p, pitch), into)) return { d: go(a, p + 0.01, pitch), into, at: [h.basket[0], by + BASKET.tray + 0.05, h.basket[1]] };
+    }
+    for (const s of [0, 0.12, -0.12, 0.25, -0.25, 0.4, -0.4]) { const d = go(a + s, 1, 0.16); run(d); if (!d.hitTree) return { d: go(a + s, 1, 0.16) }; }
+    return { d: go(a, 1, 0.3) };
+  }
   function begin(c, q) {                                       // "talk to Kai": what it is, then watch
     const p = place(), y = here();
     said(q, q.ask); skills.watch(state); save();
@@ -222,14 +237,21 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
       if (q.show === 'point') { long = 2.6; W.face = to; W.look = [look[0], ground(...look) + 1, look[1]]; const e = smooth(Math.min(u / 0.5, (long - u) / 0.5)); if (e > 0.02) W.hands = [null, [0.24 + 0.05 * e, 0.8 + 0.6 * e, 0.12 + 0.42 * e]]; }
       if (q.show === 'squat') { long = 3; W.squat = u < 2.4 ? 0.8 : 0; W.look = [look[0], ground(...look) + 0.2, look[1]]; }
       if (q.show === 'throw') {
-        long = 4.2;
         const h = COURSES[0]?.holes[0], a = h ? Math.atan2(h.basket[0] - c.x, h.basket[1] - c.z) : to, back = smooth(u / 0.9), out = smooth((u - 1.1) / 0.28), side = q.id === 'fore' ? -1 : 1;
+        s.fly ??= demo(q, c, a); long = s.fly.end != null ? s.fly.end + 0.9 : 9;
         W.face = a; W.look = [c.x + Math.sin(a) * 20, c.me.position.y + 1.5, c.z + Math.cos(a) * 20];
         if (u < 2.2) W.hands = [[side * (0.42 * back - 0.75 * out), 1.12, 0.1 + 0.16 * back + 0.3 * out], null];
         s.disc ??= scene.add(new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.016, 14), new THREE.MeshLambertMaterial({ color: 0xe8742a }))) && scene.children.at(-1);
-        const D = s.disc, f = Math.max(0, u - 1.3), hand = V(side * (0.42 * back - 0.75 * out), 1.12, 0.22 + 0.16 * back + 0.3 * out).applyMatrix4(c.me.matrixWorld);
-        if (!f) { D.position.copy(hand); s.d0 = hand; }
-        else { const d = 17 * f * (1 - f * 0.09); D.position.set(s.d0.x + Math.sin(a) * d + Math.cos(a) * side * f * f * 0.5, Math.max(ground(D.position.x, D.position.z) + 0.03, s.d0.y + 2.4 * f - 0.85 * f * f), s.d0.z + Math.cos(a) * d - Math.sin(a) * side * f * f * 0.5); }
+        const D = s.disc, F = s.fly, d = F.d, hand = V(side * (0.42 * back - 0.75 * out), 1.12, 0.22 + 0.16 * back + 0.3 * out).applyMatrix4(c.me.matrixWorld);
+        if (u < 1.3) D.position.copy(hand);
+        else if (F.end == null) {
+          for (F.owed = (F.owed ?? 0) + dt; F.owed >= 1 / 120 && F.end == null; F.owed -= 1 / 120) {
+            const was = [d.x, d.y, d.z]; flies(d, 1 / 120, world);
+            if (F.into?.(d, was)) { F.end = u; sound.chains(); } else if (d.done) F.end = u;
+          }
+          if (F.end != null && F.at && Math.hypot(d.x - F.at[0], d.z - F.at[2]) < 0.6) D.position.set(...F.at); else D.position.set(d.x, d.y + 0.02, d.z);
+          D.rotation.set(0, 0, d.slide ? 0 : -d.bank * d.hand); W.look = [d.x, d.y, d.z];
+        }
       }
       if (q.show === 'shoot') { long = 4.4; const n = u % 2.2; W.face = p.face; W.look = [c.x + Math.sin(p.face) * 15, ground(c.x, c.z) + 1.2, c.z + Math.cos(p.face) * 15]; W.aim = n < 1.5 ? smooth(n / 1.2) : 0; }
       if (u > long) { handOver(); if (s.disc) { scene.remove(s.disc); s.disc.geometry.dispose(); s.disc.material.dispose(); } show = null; }
@@ -369,7 +391,10 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
   // The tree looked at close up: whoever stands before it steps out of the picture.
   function aside(on) { for (const c of cast.values()) if (!on || (TREE && Math.hypot(c.x - TREE.x, c.z - TREE.z) < 7)) { if (c.me.visible !== !on && c !== show?.c) c.me.visible = !on; if (c.parked && c !== show?.c) c.parked.visible = !on; } }
   return {
-    aside, frame, eye, offer, tree: () => yard, plant() { if (TREE) { yardAt = 9; yardTree(1, 0); } },      // plant: drawn now, for a scene that stands by it
+    aside, frame, eye, offer,
+    // A disc of yours has come to rest (activities.js): on one of these lessons, whoever teaches it says the one thing to change.
+    threw(r) { const l = L(), words = l?.step === 'try' ? skills.threwSay(l.id, r, US.feet) : null; if (words) speak(TEACHER[l.skill.bough.who], '', `“${words}”`, 5); },
+    tree: () => yard, plant() { if (TREE) { yardAt = 9; yardTree(1, 0); } },      // plant: drawn now, for a scene that stands by it
     fresh: drawn, fire: () => fire?.at ?? null, watching: () => eyeOn, holding: () => !!show && !show.over,
     yardHere: (x, z, near = 6) => !!TREE && (!story || story.on()) && (() => { const s = Math.sin(TREE.face), c = Math.cos(TREE.face), a = x - TREE.x, b = z - TREE.z, v = a * s + b * c, u = a * c - b * s; return Math.abs(u) < 3.2 && v > 0 && v < near; })(),
     why: q => story?.why(q) || skills.cant(state, q, has(q, state)),
@@ -398,7 +423,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
     events(list) {
       for (const e of list) {
         const q = e.skill, c = q && cast.get(q.bough.who), who = q && TEACHER[q.bough.who];
-        if (e.kind === 'green') toast(things ? `On your tree: ${thingName(q.id)}, for ${q.name.toLowerCase()}.` : `On your tree: ${q.name}, a small green apple.`, 3.5);
+        if (e.kind === 'green') toast(things ? `On your tree: ${thingName(q.id)}, for “${q.name}”.` : `On your tree: ${q.name}, a small green apple.`, 3.5);
         if (e.kind === 'red') { toast(things ? `On your tree: ${thingName(q.id)}, painted now. You’ve got ${q.name.toLowerCase()} down.` : `On your tree: ${q.name} has gone red. You’ve got that down.`, 4.5); sound.pickup(); }
         if (e.kind === 'step') { toast(`${q.name}: ${e.got} of ${e.of}`, 2.5); if (c) act(c.me, 'nod'); if (q.quiz) quiz(); }
         if (e.kind === 'learnt') {

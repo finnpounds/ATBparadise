@@ -79,6 +79,17 @@ export const WORKS = [];                       // { k, n, id, x, z, a, plan, hol
 // The one place to sit, in its own frame; and where you see it from then: [v, how high over the floor], or null for with your own eyes, looking up.
 const SEATS = { room: o => [0, -(Math.max(...planOf(o).map(p => p[1])) - 0.3), 0], well: () => [0, -2.25, 0], ring: () => [0, 0, 0], court: () => [0, 0.8, Math.PI], lookout: () => [0, 0.9, 0], shore: () => [0, 0.7, 0], nest: () => [0, -1.5, 0], sieve: () => [0, -3.2, 0], lamps: () => [2.05, 0, Math.PI / 2] };
 export const VIEWS = { court: [3.7, 1.5], lookout: [-1, 1.45], shore: [-1.5, 1.4], nest: [-3.9, 1.5] };
+// Which one you are in, if any: under its roof or inside its walls, a doorway's depth and all (a ride is a trail, and no room). more: how far beyond the inside of its walls still counts.
+export const roomAt = (x, z, y = null, more = null) => WORKS.find(o => o.k !== 'ride' && Math.abs(o.x - x) < 10 && Math.abs(o.z - z) < 10 && insideOf(o, ...o.F.in(x, z), more ?? KINDS[o.k].T) && (y === null || Math.abs(y - o.y) < 3)) ?? null;
+// Where a bike waits for whoever is in there: out by the door nearest to (x, z), beside its path and pointing away down it. { x, z, heading }. (Finn, 2026-12-28: "you're maybe trapped inside the room on the bike".)
+export function doorstep(world, o, x, z) {
+  const s = KINDS[o.k].through && o.F.in(x, z)[1] < 0 ? -1 : KINDS[o.k].through ? 1 : KINDS[o.k].in, far = Math.max(o.D, KINDS[o.k].hill?.r ?? 0), clear = q => !world.bikeBlocked(...q, 0, world.height(...q)) && world.surfaceAt(...q) !== 'water';
+  const own = (o.p ?? []).find(p => o.F.in(p[0], p[1])[1] * s > 0), way = []; if (own) for (let i = 0; i < own.length; i += 2) { const q = [own[i], own[i + 1]]; if (Math.hypot(q[0] - o.x, q[1] - o.z) > far + 1.2) way.push(q); }
+  if (way.length < 2) { way.length = 0; for (const n of [1.6, 3, 4.4, 6]) way.push(o.F.out(0, s * (far + n))); }
+  const room = way.slice(0, -1).map((q, i) => [Math.abs(Math.hypot(q[0] - o.x, q[1] - o.z) - far - 6.6), i]).sort((a, b) => a[0] - b[0]).slice(0, 8);      // far enough out that the view behind you, once on it, is not in the wall
+  for (const off of [-0.9, 0.9, 0]) for (const [, i] of room) { const [a, b] = [way[i], way[i + 1]], h = Math.atan2(b[0] - a[0], b[1] - a[1]), q = [a[0] + Math.cos(h) * off, a[1] - Math.sin(h) * off]; if (clear(q)) return { x: q[0], z: q[1], heading: h }; }
+  return { x: way[0][0], z: way[0][1], heading: Math.atan2(way[1][0] - way[0][0], way[1][1] - way[0][1]) };
+}
 export const HOLES = {                         // the shape of the opening, how far its edge is from the middle at angle t
   square: t => 1.05 / Math.max(Math.abs(Math.sin(t)), Math.abs(Math.cos(t))), round: () => 1.2, oval: t => 1 / Math.hypot(Math.sin(t) / 0.85, Math.cos(t) / 1.6), slot: t => 1 / Math.max(Math.abs(Math.sin(t)) / 0.55, Math.abs(Math.cos(t)) / 2), eye: () => 1.45,
 };

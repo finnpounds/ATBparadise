@@ -37,8 +37,6 @@ export function shotAt(eye, to, g) {
   return { yaw: Math.atan2(dx, dz), pitch: sightIn(Math.atan2(to[1] - eye[1], far), g, far), far };
 }
 
-// The wheel: which of n slots a stick pushed to (x, y down) is on, the first at the top and on clockwise; -1 let go.
-export const slotAt = (n, x, y) => Math.hypot(x, y) < 0.5 ? -1 : Math.round(((Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1) * n) % n;
 // What a tap of R1 goes round: empty hands and what you play with. The rest (axe, camera, phone, drinks, cans) is on the wheel and the number keys, so
 // the round stays short (Claude's pick). From one of those, a tap is empty hands. With nothing to play with, it goes round all there is.
 export const ROUND = ['', 'disc', 'sling', 'rifle', 'shotgun', 'kendama', 'rod'];
@@ -48,23 +46,3 @@ export function nextInHand(list, hand) {             // list: [{ id }], what you
 }
 export const SWAP_SHOWN = 1.6;                       // s the sign of what is in hand now stays up (a guess)
 export const HOLD = 0.2;                             // s R1 is held before it is the wheel; let go sooner it is a tap
-export function makeWheel() {
-  const el = document.createElement('div'), R = 150;
-  el.className = 'foot-ui';
-  Object.assign(el.style, { position: 'fixed', left: '50%', top: '50%', width: `${2 * R + 76}px`, height: `${2 * R + 76}px`, transform: 'translate(-50%,-50%)', borderRadius: '50%', display: 'none',
-    background: 'radial-gradient(circle, rgba(20,20,22,.35) 40%, rgba(20,20,22,.82) 46%)', color: '#fff', font: '600 11px system-ui, sans-serif', zIndex: 21, pointerEvents: 'none' });
-  document.body.append(el);
-  let html = '';
-  return {
-    show(list, on) {
-      const mid = R + 38, next = list.map((h, i) => {
-        const a = i / list.length * 2 * Math.PI, x = mid + R * Math.sin(a), y = mid - R * Math.cos(a);
-        return `<div style="position:absolute;left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:52px;height:52px;margin:-28px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;`
-          + `background:${i === on ? '#4a3f12' : '#2b2b30'};border:2px solid ${i === on ? '#facc15' : '#45454c'}"><div style="font-size:24px;line-height:1">${h.icon}</div><div style="font-size:9px;opacity:.85;margin-top:2px">${h.short ?? h.name.split(' ')[0].slice(0, 7)}</div></div>`;
-      }).join('') + `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:180px;text-align:center;font-size:16px;text-shadow:0 1px 3px #000">${list[on]?.name ?? ''}</div>`;
-      if (next !== html) el.innerHTML = html = next;
-      el.style.display = 'block';
-    },
-    hide() { if (el.style.display !== 'none') el.style.display = 'none'; },
-  };
-}

@@ -41,7 +41,7 @@ function flag(c, y) {
 export function createMountGames({ scene, world, state, mounted, mount, sound, toast, earn, save, list, place, snow, here, padded, touching, bots, clear = () => true }) {
   let R = null, near = null, told = '', flags = null, lost = 0, spent = false;   // spent: put it away and bring it up again for another go
   const best = () => ((state.club ??= {}).mounts ??= { runs: {}, medley: {}, paint: {} }), at = new THREE.Vector3(), one = new THREE.Object3D(), tint = new THREE.Color();
-  const panel = document.createElement('div'); panel.className = 'foot-ui'; panel.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);padding:9px 18px;border-radius:12px;background:rgba(30,30,32,.86);color:#fff;font:700 17px system-ui,sans-serif;text-align:center;white-space:pre-line;display:none;pointer-events:none;z-index:6';
+  const panel = document.createElement('div'); panel.className = 'foot-ui plainwords'; panel.style.cssText = 'position:fixed;left:50%;top:26px;transform:translateX(-50%);text-align:center;white-space:pre-line;display:none;pointer-events:none;z-index:6';
   document.body.append(panel);
   const say = words => { document.body.classList.toggle('in-run', !!words); if (panel.textContent !== words) panel.textContent = words; panel.style.display = words ? 'block' : 'none'; };
   // Bits of what was hit, flying apart.

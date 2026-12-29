@@ -95,7 +95,7 @@ const GAMES = {
   aim: [null, null, ['Jump', 'Space', ' '], ['Change', 'Digit2', '2'], ['Steady', 'KeyQ', 'q'], ['Act', 'Enter', 'Enter'], ['Lower', 'KeyG', 'g'], ['Gallop', 'ShiftLeft', 'Shift'], ['Fire', 'KeyF', 'f']],   // something to shoot with up on a mount (mounted.js): a finger on the view aims, the stick still steers
   disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], ['Fore / back', 'KeyR', 'r'], ['Step ◀', 'KeyZ', 'z'], ['Step ▶', 'KeyX', 'x'], ['Disc', 'KeyF', 'f'], SIP, DRAG, ['Throw', 'Space', ' ']],
   golf: [['Fine', 'KeyQ', 'q'], ['Preview', 'KeyF', 'f'], ['Center', 'KeyC', 'c'], null, null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
-  kendama: [null, null, null, ['Inward', 'KeyQ', 'q'], ['Stall', 'KeyE', 'e'], ['Grip', 'KeyF', 'f'], ['Regrip', 'KeyX', 'x'], ['Kenflip', 'KeyR', 'r'], ['Toss', 'Space', ' ']],   // Grip and Kenflip touch Toss: a juggle is Toss, Grip, Grip in half a second
+  kendama: [null, null, ['Turn over', 'KeyI', 'i'], ['Inward', 'KeyQ', 'q'], ['Stall', 'KeyE', 'e'], ['Grip', 'KeyF', 'f'], ['Regrip', 'KeyX', 'x'], ['Kenflip', 'KeyR', 'r'], ['Toss', 'Space', ' ']],   // Grip and Kenflip touch Toss: a juggle is Toss, Grip, Grip in half a second
   film: [['Wide', 'KeyQ', 'q'], ['Long', 'KeyE', 'e'], ['Lens', 'KeyR', 'r'], ['Focus ◀', 'KeyZ', 'z'], ['Focus ▶', 'KeyX', 'x'], ['Auto', 'KeyF', 'f'], ['Lower', 'KeyU', 'u'], ['Higher', 'KeyO', 'o'], ['Rec', 'Space', ' ']],   // filming a rider on the kendama; watching, Rec stops it
   shoot: [null, null, null, ['Change', 'KeyF', 'f'], null, null, SIP, DRAG, ['Fire', 'Space', ' ']],
   club: [null, null, null, ['Change', 'KeyF', 'f'], ['Zoom', 'KeyR', 'r'], null, SIP, DRAG, ['Fire', 'Space', ' ']],   // the shooting club's ranges
@@ -108,7 +108,7 @@ const GAMES = {
   night: [null, null, null, null, null, null, null, ['Lamps', 'KeyF', 'f'], ['Act', 'Space', ' ']],   // aboard the night train: the stick walks, a finger on the view looks
   break: [null, null, null, null, null, null, null, ['Another', 'KeyF', 'f'], ['Sip', 'Space', ' ']],
   pitch: [['◀ Turn', 'KeyZ', 'z'], ['Turn ▶', 'KeyX', 'x'], null, null, null, null, ['Move', 'KeyE', 'e'], ['Done', 'Escape', 'Escape'], ['Put', 'KeyF', 'f']],   // setting up camp by hand (pitching.js)
-  camp: [null, null, null, null, null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
+  camp: [null, null, null, ['View', 'KeyC', 'c'], null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
 };
 const TOP = [['Map', 'KeyM', 'm'], ...BARE ? [['Bag', 'KeyI', 'i']] : [['Parts', 'KeyI', 'i']], ['Off bike', 'KeyH', 'h'], ...BARE ? [] : [['Bag', 'Tab', 'Tab'], ['Aim', 'KeyG', 'g']], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
 

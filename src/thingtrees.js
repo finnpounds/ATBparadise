@@ -2,7 +2,7 @@
 // unlock like a flaming steed"; "disc you should unlock teleport (maybe not after a ton of play)"). Rules only: thingview.js draws them, as a
 // second page of the skill tree screen. The apple tree (skills.js) teaches and locks nothing; these are where something magic is unlocked.
 //
-// A tree is plain data, twelve skills at most: { id, name, icon, color, magic, skills: [{ id, name, say, needs, got, gives, unit }] }.
+// A tree is plain data, twenty-one skills at most: { id, name, icon, color, magic, skills: [{ id, name, say, needs, got, gives, unit }] }.
 //   needs: the skills under it, which must be lit first. got(state): [have, need], read off the save, so what you have done already counts.
 //   gives: what it unlocks, in a few words; most only lead on. magic: the id of the one at the top. unit: said after the numbers.
 //   cost: what it costs in Explore, where the row it is in is not what it is worth. with: the ability it does nothing without.
@@ -38,18 +38,19 @@ const best = (s, k) => s.records?.[k] ?? 0, did = (s, ...ids) => ids.some(id => 
 const BIKE = { id: 'bike', name: 'Bike', icon: '🚲', color: '#e0722e', magic: 'light', skills: [
   { id: 'ride', name: 'First mile', say: 'Ride a mile', needs: [], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 1] },
   { id: 'air', name: 'Off the ground', say: 'Get 0.9 seconds of air', needs: ['ride'], got: s => [best(s, 'air') >= 0.9 ? 1 : 0, 1] },
-  { id: 'bloom', name: 'Flowers', say: 'Ride 3 miles in all', needs: ['ride'], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 3], unit: 'miles', flick: 1, gives: 'Flowers come up behind your wheels', how: () => 'Look back' },
+  { id: 'start', name: 'A good start', say: 'Ride 2 miles in all', needs: ['ride'], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 2], unit: 'miles', flick: 1, gives: 'Your first pedal strokes from a stop are stronger', how: () => 'Stop, and set off' },
+  { id: 'bloom', cost: 60, name: 'Flowers', say: 'Ride 3 miles in all', needs: ['start'], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 3], unit: 'miles', flick: 1, gives: 'Flowers come up behind your wheels', how: () => 'Look back' },
   { id: 'wheelie', name: 'Wheelie', say: 'Hold a wheelie for 80 ft', needs: ['ride'], got: s => [feet(best(s, 'wheelie')), 80], unit: 'ft' },
   { id: 'hop2', name: 'Second hop', say: 'Get 1.4 seconds of air', needs: ['air'], got: s => [best(s, 'air') >= 1.4 ? 1 : 0, 1], flick: 1, gives: 'Hop again while you’re in the air', how: (p, t) => `${p ? '◯' : t ? 'Hop' : 'Space'} once more, well off the ground` },
   { id: 'sprint', name: 'Super sprint', say: 'Climb 200 ft in all', needs: ['ride'], got: s => [climbed(s), 200], unit: 'ft', flick: 1, gives: 'Pure speed for as long as you hold it, up to three seconds, uphill too', how: (p, t) => `${p ? '□' : t ? 'Pump' : 'Shift'} twice, and hold the second` },
-  { id: 'fast', name: '25 mph', say: 'Ride 25 mph', needs: ['bloom'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 25], unit: 'mph' },
+  { id: 'fast', name: '25 mph', say: 'Ride 25 mph', needs: ['start'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 25], unit: 'mph' },
   { id: 'manual', with: 'sprint', name: 'Manual', say: 'Hold a manual for 50 ft', needs: ['wheelie'], got: s => [feet(best(s, 'manual')), 50], unit: 'ft', flick: 1, gives: 'Pump a dip or rail a berm, and your super sprint is back sooner' },
   { id: 'flip', name: 'Upside down', say: 'Land a backflip or a front flip', needs: ['hop2'], got: s => [did(s, 'backflip', 'frontflip', 'doubleback', 'doublefront'), 1] },
   { id: 'skim', name: 'Across water', say: 'Ride 35 mph', needs: ['fast'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 35], unit: 'mph', flick: 1, skips: 1, gives: 'Over 13 mph, water holds you up', how: () => 'Ride at a lake and don’t slow down' },
   { id: 'line', name: 'A line of five', say: 'Five tricks in a row with no foot down', needs: ['manual'], got: s => [s.trickLine ?? 0, 5], unit: 'tricks', flick: 1, gives: 'Go from one thing to the next without stopping, and each adds a color to the light behind you and makes you faster', how: () => 'Bike, board, horse, wing, disc: any of them, up to five colors' },
-  { id: 'climber', name: 'Climber’s legs', say: 'Climb 1,000 ft in all', needs: ['sprint'], got: s => [climbed(s), 1000], unit: 'ft', flick: 1, gives: 'A third more leg for hills, sand and snow' },
-  { id: 'engine', name: 'Big engine', say: 'Climb 3,000 ft in all', needs: ['climber'], got: s => [climbed(s), 3000], unit: 'ft', flick: 1, gives: 'A quarter more power, everywhere' },
-  { id: 'tireless', name: 'Tireless', say: 'Climb 6,000 ft in all', needs: ['engine'], got: s => [climbed(s), 6000], unit: 'ft', flick: 1, gives: 'Legs that last twice as long, come back quicker and hop higher' },
+  { id: 'climber', cost: 100, name: 'Climber’s legs', say: 'Climb 1,000 ft in all', needs: ['ride'], got: s => [climbed(s), 1000], unit: 'ft', flick: 1, gives: 'A third more leg for hills, sand and snow' },
+  { id: 'engine', cost: 160, name: 'Big engine', say: 'Climb 3,000 ft in all', needs: ['climber'], got: s => [climbed(s), 3000], unit: 'ft', flick: 1, gives: 'A quarter more power, everywhere' },
+  { id: 'tireless', cost: 240, name: 'Tireless', say: 'Climb 6,000 ft in all', needs: ['engine'], got: s => [climbed(s), 6000], unit: 'ft', flick: 1, gives: 'Legs that last twice as long, come back quicker and hop higher' },
   { id: 'light', with: 'hop2', name: 'Ride on light', say: 'Light the three under it', needs: ['flip', 'skim', 'line'], got: () => [1, 1], flick: 1, gives: 'The second hop lays a road of light under you for 3 seconds', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held on the second hop` } ] };
 
 // The horse's is its own file's (horsetree.js), and so is what it unlocks.
@@ -155,6 +156,7 @@ export function lit(state, tree, id) {
   const t = typeof tree === 'string' ? treeOf(tree) : tree, q = t && skillOf(t, id);
   if (!q) return false;
   if (state.things?.given?.includes(`${t.id}.${id}`)) return true;
+  if (story.ahead?.(state, `${t.id}.${id}`)) return false;                 // done or not, it waits for its place in the story
   const [have, need] = q.got(state);
   return have >= need && q.needs.every(n => lit(state, t, n));
 }
@@ -171,7 +173,7 @@ export function openTree(state, id, skill = null) {
   if (first) { (T.open ??= []).push(id); if (!T.seen?.includes(id)) (T.seen ??= []).push(id); }
   const give = n => { const key = `${id}.${n}`, q = skillOf(t, n); if (!q || lit(state, t, n)) return; (T.given ??= []).push(key); q.needs.forEach(give); };
   if (skill) give(skill);
-  if (first || skill) for (const q of t.skills) { const key = `${id}.${q.id}`; if ((first || q.id === skill) && lit(state, t, q.id) && !T.said.includes(key)) T.said.push(key); }     // the scene shows these itself
+  if (first || skill) for (const q of t.skills) { const key = `${id}.${q.id}`; if ((first || q.id === skill) && (!q.tell || T.given?.includes(key)) && lit(state, t, q.id) && !T.said.includes(key)) T.said.push(key); }     // the scene shows these itself
   return first;
 }
 // Unlocked, whatever else is going on.
@@ -214,8 +216,15 @@ export function buy(state, id, skill) {
   const T = state.things ??= { said: [] }, key = `${id}.${skill}`; state.caps -= cost; (T.given ??= []).push(key); (T.bought ??= []).push(key); T.said.push(key); setOn(state, key, false); flick(state, id, skill); return true;
 }
 export const litCount = (state, t) => t.skills.filter(q => lit(state, t, q.id)).length;
+// Story mode: how many steps ahead of you an ability opens, 0 when it can. And what there is of a tree so far: what is lit, and what comes next off it if it is no more than a step away. The rest hasn't grown.
+export const aheadOf = (state, t, q) => story.ahead && !lit(state, t, q.id) ? story.ahead(state, `${t.id}.${q.id}`) : 0;
+export const grown = (state, t) => t.skills.filter(q => !story.ahead || lit(state, t, q.id) || q.needs.every(n => lit(state, t, n)) && aheadOf(state, t, q) < 2);
+// What has come up in it since its page was last looked at (Story mode; state.things.looked): the ids, one that can now be done and one that is lit each once.
+const seenIn = (state, t) => grown(state, t).filter(q => lit(state, t, q.id) || !aheadOf(state, t, q)).map(q => q.id + (lit(state, t, q.id) ? '' : '?'));
+export const freshIn = (state, t) => { if (!story.ahead) return []; const was = state.things?.looked?.[t.id] ?? []; return seenIn(state, t).filter(id => !was.includes(id)).map(id => id.replace('?', '')); };
+export const lookedAt = (state, t) => { (state.things.looked ??= {})[t.id] = seenIn(state, t); };
 // The next thing to do in a tree: the first skill not lit whose own needs are. Null when all of it is.
-export const nextIn = (state, t) => t.skills.find(q => !lit(state, t, q.id) && q.needs.every(n => lit(state, t, n))) ?? null;
+export const nextIn = (state, t) => t.skills.find(q => !lit(state, t, q.id) && !aheadOf(state, t, q) && q.needs.every(n => lit(state, t, n))) ?? null;
 // How far along a skill is, in words: '120 of 150 ft', or '' where there is nothing to count.
 export function soFar(state, q) {
   const [have, need] = q.got(state);
@@ -247,4 +256,19 @@ export function placed(t) {
     by.forEach((o, i) => { at[o.q.id] = [by.length === 1 ? (r === rows.length - 1 ? 0 : o.x) : apart ? o.x : by.length === 2 ? i * 1.5 - 0.75 : i * 2 / (by.length - 1) - 1, r]; });
   });
   return { at, rows: rows.length, most: Math.max(...rows.map(l => l.length)) };
+}
+
+// ---- The hill they all stand on (orchard.js draws it), and how big each is drawn: px of its page. ----
+const RISE = 125;
+export const SMALL = 0.68, high = t => Math.max(560, 184 + RISE * (placed(t).rows - 1));      // how big a tree on the hill is beside its own page (a guess); a tall tree is drawn on a taller sheet
+// How high it stands, from its foot to over the topmost of what has grown.
+const tallOf = (state, t) => { const { at, rows } = placed(t), H = high(t); return 90 + Math.max(...grown(state, t).map(q => at[q.id][1])) * (H - 184) / Math.max(1, rows - 1) + 50; };
+// Where each stands: its foot. The first ones you get are the nearest to the apple tree. The front row (ROW 1) comes forward as what is in it grows, so none of it is ever over the names behind.
+const SPOT = { apple: [0, 0, 0], bike: [-860, 30, 0], you: [860, 30, 0], horse: [-1390, -10, 0], sling: [1390, -10, 0], disc: [-270, 0, 1], rod: [270, 0, 1], ski: [-810, 20, 1], ken: [810, 20, 1], board: [-1350, -5, 1], wing: [1350, -5, 1] };
+export function placesOf(state) { const front = 190 + SMALL * Math.max(120, ...openTrees(state).filter(t => SPOT[t.id][2]).map(t => tallOf(state, t))); return Object.fromEntries(Object.entries(SPOT).map(([id, [x, y, row]]) => [id, [x, y + row * front]])); }
+// The nearest one that way from here, or null. Straight along counts for much more than near.
+export function beside(PLACE, ids, at, dx, dy) {
+  let best = null, d = Infinity; const [x, y] = PLACE[at];
+  for (const id of ids) { const ux = PLACE[id][0] - x, uy = PLACE[id][1] - y, on = ux * dx + uy * dy, off = Math.abs(ux * dy) + Math.abs(uy * dx); if (id !== at && on > 90 && off < on * 2.2 && on + 4 * off < d) { d = on + 4 * off; best = id; } }
+  return best;
 }

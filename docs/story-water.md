@@ -12,7 +12,7 @@ Finn, 2026-12-27, 10:45 pm ET: "the wet/dry thing is a little weak and hard to k
 
 **Why here**
 - These islands are kept up by one person. Water that falls on something kept up runs off. Water that falls on something let go has nowhere to go, and sinks slowly: what comes up under it is rain from half a year ago, with what it saw. So it is about care, not about magic spots.
-- It was always so, a little: a puddle for a day or two, until whoever had the job came by. That is why Hal isn't surprised.
+- It was always so, a little: a puddle for a day or two, until whoever had the job came by. That is why Hal isn't surprised. Dot says so at the drain on your first evening (`STREET.dot`; Finn asked 2026-12-28 "where did the first hole come from? is that covered in the story at all", and said yes to one offhand line). There was no first one, and nobody makes a mystery of it.
 - Since last August it is everywhere. Wren found that finishing a thing closes the way back to it. So she stopped finishing things, and then she stopped mending them. That is why everything is broken when you come, and all since the same month.
 
 **What people say**

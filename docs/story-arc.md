@@ -14,6 +14,8 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 
 **Not too little said, either** (Finn, 2026-12-28: "For show/tell balance the simplifications earlier on are good, but maybe now too heavy handed. it needs to not lose people.")
 - "Say it once, show the rest" (docs/story-mode.md) stands. What went back is what a new player could not have worked out, each by changing a line: whose the book is and that you are Wren while you read it (`BOOK.found`, `CHRIS.leak`); that Gail is a voice on a radio (`PLAIN.book`); that it is October out here and April in there, and that a thing left broken is what makes such a puddle (`STREET.dot`, which March then says outright); which line of the list says "not yet" and who said so (`MORNING.after`); why you think Wren is in a puddle, and what Hal wants from you (`ASK`: ring if you see any sign of her).
+- Wren and Joan (Finn playing, 2026-12-28: "Who is Joan, and why does it say Joan went missing? I thought Wren was the one who went missing."): Joan is missing in the book, Wren is missing for real, and in the book you are Wren. Said at the jacket, with both names in one line (`PLAIN.book`); when you meet Joan (`MEET`: "You're Joan. You're missing." "Not yet. It's only October.", which was chapter two's opening); on the train back (`CHRIS.leak`); on the page shown while each chapter loads, "Wren's book, chapter 1" (story.js); and by you to Hal, who draws the likeness (`ASK.think`). Never "she" for either of them the first time in a scene.
+- The bike at your shed is Pim's, to mend (`TABLE.home`; Finn, 2026-12-28, took "Somebody's left you a bike" for a present).
 - Test for a line taken out: does the next scene still make sense to somebody who missed it?
 
 **Failing a little** (Finn, 2026-12-28: "I like the little button prompt scenes, and I don't want them to ever be that annoying. you should probably be able to fail though, a little".)
@@ -30,3 +32,14 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - May: does she want to come home? Asked at the end of April (`APRIL.end`), answered by Wren (`FAIR.letter`, `FAIR.stay`).
 - The book's chapter seven no longer ends on March's "Not yet": Gail says the one that is left had better be watered, which is what July is about (`PLAIN.flat`).
 - Nothing was cut from the story or the book.
+
+**A calmer first evening** (2026-12-28. Finn, of a page that said the evening hands you nearly everything at once: "I agree with everything in that artifact. full steam on these corrections".)
+- That evening only Finn the horse and the dominoes call out to you. `spoken()` in sidelist.js has when each thing on Little Ringham is first spoken of: on the list of missions, so on the map, on the card by your bed, and by whoever would send you (Dana, to Hobday). Riding up to the others works all the same, and once begun they are on the list.
+- The second day brings the rest a few at a time: Mo, Walt and Wren's drawings on the way to the lift; Pim's race, the hat, the record and the tree in your wheel after it; the signs, the letters, Hobday, the kite and the flat by the evening. Which goes when is Claude's guess.
+- Dot's signs are the exception: not there at all that evening, because she would be asked for two things at one table, and that is for the dominoes.
+- The big tree has the first evening to itself. The small one in your back wheel (`sprout.js`) waits for the second day, after the lift.
+- The lessons for the missions list and the tool roll wait for the second day (`window.yearEvening`); the map's doesn't.
+- Wren's first drawing is pinned on Harbour Street, before the lamps (`lamps` in dusk.js), and held up at the side as you ride by: no button and no stopping. It was by the station. The other four are where they were, and all five are still told in Wren's order.
+- The makers no longer count themselves out loud ("Many Hands · 1 of 5 makers"): the parts on your bike show it.
+- Left alone, as the page says: the puddles, the horse, the dominoes, the packed bag, click or no click, and the small jokes. Dee's kendama waits till Finn is happy with how it feels.
+- Not felt by Finn. The drawing is made in the middle of a ride: how long that holds up a frame wasn't measured on a real machine.
