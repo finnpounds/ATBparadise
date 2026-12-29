@@ -6316,6 +6316,7 @@ const offTheBars = () => horseback.on() || skiing.on() || skating.on() || motori
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
 // The skill tree (skills.js): the tree in the yard and its lessons (school.js), and the tree close up (treeview.js). Not in the told stories, but in Story mode it is.
+if (BARE) (await import('./year/pace.js')).reach(state);      // each ability opens at its place in the story
 const yearGrow = BARE ? await import('./year/growing.js') : null;           // and where there is still something to grow is on its maps
 const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      // Story mode's own people teach in it
 school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
@@ -7434,7 +7435,7 @@ function yourRide(input, dt, pad, drive = null) {
   // Never against a clock or anybody, nor on rails.
   const plain = !drive && !crash && !sprint && !alleycat && !activities.racing() && !meetups.racing() && !dares.run(), can = id => plain && uses(state, 'bike', id);
   magic.before(input, dt, { hop2: can('hop2'), light: can('light'), skim: can('skim'), sprint: can('sprint'), corners: can('manual') });
-  bike.legs = legsOf(can);
+  bike.legs = legsOf(can, Math.hypot(bike.vx, bike.vz));
   const F = drive ? {} : fallCan(); bike.sure = F.sure;
   if (grip.on && !drive) input = { ...input, steer: 0, lean: 0, hopHeld: false };      // the stick leans the swing, not the bike
   if (magic.began) { sound.surge(); rumble(pad, 0.5, 0.7, 260); }

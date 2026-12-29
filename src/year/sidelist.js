@@ -74,15 +74,15 @@ const dotFree = c => !evening(c) && !(c.step === 'rest' || ['hole', 'april'].inc
 export const KEEPERS = {
   tutorial: [
     { id: 'fall', tree: 'you', skill: 'up', who: 'Dot', at: [-108, 95, -2.2], r: 15, heap: [-114, 101], open: c => dotFree(c) && !evening(c) },
-    { id: 'hop', tree: 'bike', skill: 'hop2', who: 'Dot', at: [-108, 95, -2.2], open: c => dotFree(c) && !evening(c) && c.lit('you', 'up') && c.tree('bike') },
+    { id: 'hop', tree: 'bike', skill: 'hop2', who: 'Dot', at: [-108, 95, -2.2], open: c => c.part === 'carry' && c.step === 'after' && dotFree(c) && c.lit('you', 'up') && c.tree('bike') },
     { id: 'catch', tree: 'horse', skill: 'trick', who: null, at: [-287.2, -31.8, -1.571], open: c => c.done('finn') && !evening(c) },
     { id: 'line', tree: 'sling', skill: 'row', who: 'Mo', at: [-104, 23, 2.2], hang: [-100.37, 18.5], open: c => c.part === 'april' },
-    { id: 'skim', tree: 'bike', skill: 'skim', who: null, at: [-352, -36, -1.571], open: c => c.part === 'april' && c.tree('bike') },
-    { id: 'gallop', tree: 'horse', skill: 'water', who: null, at: [-352, 25, -1.571], open: c => c.done('finn') && (c.part === 'carry' && c.step === 'after' || c.part === 'homeward') },
+    { id: 'skim', tree: 'bike', skill: 'skim', who: null, at: [-352, -36, -1.571], open: c => c.part === 'carry' && c.step === 'after' && c.tree('bike') },
+    { id: 'gallop', tree: 'horse', skill: 'water', who: null, at: [-352, 25, -1.571], open: c => c.done('finn') && c.part === 'homeward' },
   ],
   wheelhouse: [
-    { id: 'puff', tree: 'bike', skill: 'sprint', who: 'Ferris', at: [-342, -213, 2.6], open: c => c.done('wood') && c.tree('bike') },
-    { id: 'plank', tree: 'you', skill: 'bones', who: 'Junie', at: [24, 409, -2.4], plank: [17, 408, 2.6], open: c => c.part !== 'thaw' },
+    { id: 'puff', tree: 'bike', skill: 'sprint', who: 'Ferris', at: [-342, -213, 2.6], open: c => c.part === 'slope' && c.done('wood') && c.tree('bike') },
+    { id: 'plank', tree: 'you', skill: 'bones', who: 'Junie', at: [24, 409, -2.4], plank: [17, 408, 2.6], open: c => c.part === 'slope' },
     { id: 'snow', tree: 'ski', skill: 'snow', who: 'Frank', at: [-374, 95, 0.9], open: c => c.part === 'thaw' },
   ],
   highflange: [

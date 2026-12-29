@@ -3,7 +3,7 @@
 // teach you more of, and one for each small tree that is open and not all lit, at a place on this island to do it. Nothing the story hasn't opened is said to be there. The places are the lessons' own (treespot.js) and the
 // small trees' (KEEPERS). No drawing here: main.js puts them on the maps. Whatever else grows a tree (a quest with `grow` on its line) gets the same mark.
 import { BOUGHS, SKILL, looks, learning } from '../skills.js';
-import { openTrees, treeOf, lit, soFar } from '../thingtrees.js';
+import { openTrees, treeOf, lit, soFar, aheadOf } from '../thingtrees.js';
 import { MAP_ID } from '../maps.js';
 import { placeFor, TREE } from '../treespot.js';
 import { SPAWN } from '../world.js';
@@ -42,7 +42,7 @@ export function growing(state, { from: [x, z], why, reach = () => true }) {
     out.push({ id: `grow:${b.id}`, grow: b.id, group: GROW.group, title: GROW.lesson(q.name, TEACH[b.id].who), note: GROW.left(b.name, left.length), at: spot(q.at), lesson: q.id });
   }
   for (const t of openTrees(state)) {
-    const home = HOME.includes(t.id) && (KEEPERS[MAP_ID] ?? []).find(k => k.tree === t.id && !k.dry)?.at, at = q => WHERE[t.id]?.[q.id] && spot(WHERE[t.id][q.id]), next = t.skills.filter(q => !lit(state, t, q.id) && q.needs.every(n => lit(state, t, n))), q = next.find(at) ?? (home ? next[0] : null);
+    const home = HOME.includes(t.id) && (KEEPERS[MAP_ID] ?? []).find(k => k.tree === t.id && !k.dry)?.at, at = q => WHERE[t.id]?.[q.id] && spot(WHERE[t.id][q.id]), next = t.skills.filter(q => !lit(state, t, q.id) && !aheadOf(state, t, q) && q.needs.every(n => lit(state, t, n))), q = next.find(at) ?? (home ? next[0] : null);
     if (q) out.push({ id: `grow:tree-${t.id}`, grow: t.id, group: GROW.group, title: q.say, note: GROW.tree(t.name, soFar(state, q)), at: at(q) ?? { x: home[0], z: home[1] } });
   }
   return out;

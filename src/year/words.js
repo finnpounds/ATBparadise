@@ -386,15 +386,15 @@ export const TREE = {
 };
 // Every thing you use has a small tree of its own (sprout.js).
 export const SPROUT = {
-  caught: 'Something’s caught in your back wheel. Stop on some grass and have a look.', look: 'look at your back wheel', tree: 'It’s a tree. A very small one.', ride: 'Ride on, over the grass.', oh: 'Look behind you.',
-  where: 'Your bike has a tree of its own now, next to yours. Riding makes it grow.', remark: ['Your bike’s leaking flowers.', 'Wren’s did that.'],
+  caught: 'Something’s caught in your back wheel. Stop on some grass and have a look.', look: 'look at your back wheel', tree: 'It’s a tree. A very small one.', ride: 'Set off again. Put your weight into it.', oh: 'That was a good start.',
+  where: 'Your bike has a tree of its own now, next to yours. Riding makes it grow.', remark: ['You’re quick off the mark.', 'Wren was.'],
 };
 // The places where they grow, and who looks after them (sidelist.js KEEPERS, keepers.js). how: what the button is, by what you play with.
 export const KEEP = {
   look: 'look at the small tree', see: 'See what came up', group: 'Small trees',
   fall: { name: 'Fall off properly', note: 'Dot is on the grass north of her table, with a very big pile of leaves', take: 'talk to Dot', ask: ['Dot: Everybody falls off, dear. Hardly anybody practices.', 'Dot: Watch.'], shown: ['Dot: Be up before you’ve noticed.'], goal: 'Ride into the leaves', how: { pad: 'As you fall, press ✕.', keys: 'As you fall, press Space.', touch: 'As you fall, press Hop.' }, slow: ['Dot: You noticed. Again.'],
     done: ['Dot: There. Fifty years, and I’ve never been on the ground.', 'Is that true?', 'Dot: No.'], after: ['Dot: Fall off any time you like.'] },
-  hop: { name: 'Hop, and hop again', note: 'Dot has another one for you, by the leaves', take: 'talk to Dot', ask: ['Dot: Hop. Then, before you’re down, hop.', 'Off what?', 'Dot: I’ve never looked.'], goal: 'Hop twice', how: { pad: 'Press ◯, and ◯ again in the air.', keys: 'Press Space, and Space again in the air.', touch: 'Press Hop, and Hop again in the air.' }, done: ['Dot: You looked down, didn’t you?'], after: ['Dot: I got as far as four, once. I was younger.'] },
+  hop: { name: 'Hop, and hop again', note: 'Dot has another one for you, on the grass by her table', take: 'talk to Dot', ask: ['Dot: Hop. Then, before you’re down, hop.', 'Off what?', 'Dot: I’ve never looked.'], goal: 'Hop twice', how: { pad: 'Press ◯, and ◯ again in the air.', keys: 'Press Space, and Space again in the air.', touch: 'Press Hop, and Hop again in the air.' }, done: ['Dot: You looked down, didn’t you?'], after: ['Dot: I got as far as four, once. I was younger.'] },
   catch: { name: 'Something by Finn’s trough', note: 'There’s a small tree coming up at his stable', take: 'look at the small tree', ask: ['That wasn’t here before.', 'Finn looks like he wants you to run.'], goal: 'Get off, run, and whistle for Finn', how: { pad: 'Run, and press △. Then jump on as he comes past.', keys: 'Run, and press E. Then jump on as he comes past.', touch: 'Run, and press Act. Then jump on as he comes past.' }, done: ['He’ll come from anywhere, then.'] },
   line: { name: 'Mo’s up a tree', note: 'Mo is by the first tee, and not on the ground', take: 'talk to Mo', ask: ['Mo: Hi.', 'What are you doing?', 'Mo: My good one’s up here. Everything’s a branch, if you’ve got a line.'], goal: 'Jump, and catch hold of something', how: { pad: 'In the air, hold L2.', keys: 'In the air, hold G.', touch: 'In the air, hold the front brake.' }, done: ['Mo: Get mine while you’re up there!'], after: ['Mo: I could come down. I just don’t see why.'] },
   skim: { name: 'Something on the beach', note: 'There’s a small tree coming up on the stones west of Finn’s stable', take: 'look at the small tree', ask: ['It’s growing toward the water.'], goal: 'Ride at the sea, and don’t slow down', how: { pad: 'Fast. Then don’t stop.', keys: 'Fast. Then don’t stop.', touch: 'Fast. Then don’t stop.' }, done: ['Don’t look down. Don’t look down.'] },
@@ -432,5 +432,7 @@ export const LESSON = {
 // Where there is still something to grow, on the map (growing.js), and the first time you are told of it.
 export const GROW = {
   group: 'Where your trees grow', lesson: (skill, who) => `${skill}, with ${who}`, left: (branch, n) => `${branch} · ${n} still to learn`, tree: (thing, far) => `${thing}’s small tree${far ? ` · ${far}` : ''}`,
+  up: things => things.length > 1 ? `${['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][things.length - 2]} more small trees have come up.` : `A small tree’s come up for your ${things[0].toLowerCase()}.`,
+  more: 'There’s more to go for on your trees. Any you like.',
   said: ['There are trees on your map.', 'Little ones. They weren’t there this morning.'], where: { pad: 'Touchpad for the map. Pick a tree, and somebody’s there to show you.', keys: 'Press M for the map. Pick a tree, and somebody’s there to show you.', touch: 'Tap Map. Pick a tree, and somebody’s there to show you.' },
 };
