@@ -10,7 +10,7 @@ import { tallPhone } from './upright.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
-import { OPEN, MAP_ID, BARE, SECOND } from './maps.js';
+import { OPEN, MAPS, MAP_ID, BARE, SECOND } from './maps.js';
 import { drawDiscs } from './discMesh.js';
 import { drawDamas } from './damaMesh.js';
 import { DAMA, standAt } from './damaspots.js';
@@ -2662,7 +2662,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
             <div style="width:${(100 * now).toFixed(0)}%;height:5px;background:${K.shape === 'slab' ? '#0ea5e9' : '#e0f2fe'};border-radius:2px;box-shadow:0 0 4px #7dd3fc"></div></div></div>${K.one[0].toUpperCase() + K.one.slice(1)}<br>${pct ? `about ${hits} hit${hits > 1 ? 's' : ''} this session` : 'session done'}`
         : `<div style="width:120px;height:12px;margin:0 auto 6px;display:flex;align-items:center">
           <div style="width:22px;height:10px;background:${hex(K.filter)};border-radius:2px 0 0 2px"></div>
-          <div style="width:${(98 * now).toFixed(1)}px;height:10px;background:${hex(K.paper)}"></div>
+          ${K.band ? `<div style="width:3px;height:10px;background:${hex(K.band)}"></div>` : ''}<div style="width:${((K.band ? 95 : 98) * now).toFixed(1)}px;height:10px;background:${hex(K.paper)}"></div>
           <div style="width:${now > 0 ? 4 : 0}px;height:10px;background:#ef6c2c;box-shadow:0 0 6px #f97316;border-radius:0 2px 2px 0"></div></div>${K.one[0].toUpperCase() + K.one.slice(1)}<br>${pct ? `about ${Math.max(1, Math.round(now * K.drags))} drag${Math.round(now * K.drags) > 1 ? 's' : ''} left` : 'just the filter'}`;
     }
   }
@@ -4820,7 +4820,9 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     give: s => { const fs = s.fishing ??= freshFishing(); fs.lures[id] = (fs.lures[id] ?? 0) + l.pack; } })));
   // Two kendamas on a hook by the till; the rest are at Big Cup (kendamas.js).
   const HOOK = Object.entries(KENS).filter(([, k]) => k.where.includes('store')).map(([id, k]) => ({ key: `ken.${id}`, group: 'Kendamas', name: k.name, note: `${k.note} · plays like yours`, price: k.price, once: s => myKens(s).includes(id), give: s => getKen(s, id) }));
-  const stock = a => [...COUNTER, ...TACKLE, ...HOOK].filter(o => a.groups.includes(o.group) && !o.once?.(state));
+  // A brand of smokes says which island it comes from (snacks.js home); this island's own is first on the shelf.
+  const from = o => !o.home ? o : { ...o, note: `${o.home === MAP_ID ? `From right here on ${MAPS[MAP_ID].name}` : `From ${MAPS[o.home].name}`} · ${o.note}` };
+  const stock = a => [...COUNTER, ...TACKLE, ...HOOK].filter(o => a.groups.includes(o.group) && !o.once?.(state)).sort((p, q) => (q.home === MAP_ID) - (p.home === MAP_ID)).map(from);
   function openStore(sel = -1) {
     if (sel < 0) { sound.door?.(); sel = 0; }      // coming in, not back from an aisle
     const aisles = AISLES.map(a => ({ a, items: stock(a) })).filter(x => x.items.length);
