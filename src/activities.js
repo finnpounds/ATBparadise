@@ -992,12 +992,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // A meter for what is left: a can that empties from the top, or a cigarette that burns down from its tip.
   const meter = document.createElement('div');
   meter.id = 'sipmeter';
-  Object.assign(meter.style, { position: 'fixed', right: '28px', bottom: '230px', display: 'none', font: '600 13px system-ui, sans-serif', color: '#fff',
+  Object.assign(meter.style, { position: 'fixed', right: '28px', bottom: '230px', display: 'none', font: '600 13px var(--print)', color: '#fff',
     textAlign: 'center', textShadow: '0 1px 3px rgba(0,0,0,.6)', zIndex: 30, pointerEvents: 'none' });
   document.body.append(meter);
   const panel = document.createElement('div'), bar = document.createElement('div'), fill = document.createElement('div'), cross = document.createElement('div');
   Object.assign(panel.style, { position: 'fixed', left: '50%', top: '16px', transform: 'translateX(-50%)', padding: '8px 16px', borderRadius: '10px',
-    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', textAlign: 'center', whiteSpace: 'pre-line' });
+    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 15px var(--print)', display: 'none', textAlign: 'center', whiteSpace: 'pre-line' });
   Object.assign(bar.style, { position: 'fixed', left: '50%', bottom: '140px', width: '260px', height: '14px', transform: 'translateX(-50%)', borderRadius: '7px',
     background: 'rgba(30,30,32,.7)', border: '2px solid #fff', display: 'none', overflow: 'hidden' });
   Object.assign(fill.style, { height: '100%', width: '0%', background: 'linear-gradient(90deg, #4ade80, #facc15 70%, #ef4444)' });
@@ -1011,13 +1011,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   Object.assign(tick.style, { position: 'absolute', top: '-5px', width: '4px', height: '18px', marginLeft: '-2px', borderRadius: '2px', background: '#fff', boxShadow: '0 0 0 1px #000' });
   beat.className = 'foot-ui'; beat.append(gold, tick); document.body.append(beat);   // foot-ui: the subtitles keep above it
   const cue = document.createElement('div');
-  Object.assign(cue.style, { position: 'fixed', left: '50%', top: '30%', transform: 'translate(-50%, -50%)', color: '#fff', font: '800 30px system-ui, sans-serif',
+  Object.assign(cue.style, { position: 'fixed', left: '50%', top: '30%', transform: 'translate(-50%, -50%)', color: '#fff', font: '800 30px var(--print)',
     textShadow: '0 2px 6px rgba(0,0,0,.7)', display: 'none', pointerEvents: 'none', textAlign: 'center', transition: 'transform .12s' });
   document.body.append(cue);
   // The controls for whatever is being played, keyboard or controller, along the bottom.
   const help = document.createElement('div');
   Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
-    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
+    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px var(--print)', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
   // In a hobby they come one at a time (whisper.js), in this order: what matters most first, how to stop last.
   const whisper = createWhisper({ panel, help, bar, fill, state });
   // What the line at the top says: its first line large. beat: what brings it up again when it changes; stay: for as long as it is so.
@@ -2228,7 +2228,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   });
   let holds = [];
   const shotNote = document.createElement('div');
-  Object.assign(shotNote.style, { position: 'fixed', left: '50%', top: 'calc(50% + 40px)', transform: 'translateX(-50%)', color: '#fff', font: '700 16px system-ui, sans-serif',
+  Object.assign(shotNote.style, { position: 'fixed', left: '50%', top: 'calc(50% + 40px)', transform: 'translateX(-50%)', color: '#fff', font: '700 16px var(--print)',
     textShadow: '0 0 4px #000', display: 'none', whiteSpace: 'nowrap' });
   shotNote.className = 'hobbyword'; document.body.append(shotNote);
   const note = (text, color = '#fff') => { shotNote.textContent = text; shotNote.style.color = color; shotNote.style.display = 'block'; shotNote.style.top = mounting || mode?.kind === 'foot' ? 'calc(50% - 78px)' : 'calc(50% + 40px)'; (mode ?? quick).noteT = 1.8; };
@@ -3870,7 +3870,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // Water costs a stroke and the ball goes back where it was hit from; at par + 3 the ball is picked up.
   const swingEl = document.createElement('div'), swingBar = document.createElement('div'), swingFill = document.createElement('div'), notch = document.createElement('div'), swingSays = document.createElement('div');
   Object.assign(swingEl.style, { position: 'fixed', left: 'calc(32px + env(safe-area-inset-left))', top: '50%', transform: 'translateY(-50%)', width: '64px', textAlign: 'center', color: '#fff',
-    font: '800 24px system-ui, sans-serif', textShadow: '0 1px 4px rgba(0,0,0,.8)', display: 'none', pointerEvents: 'none', zIndex: 30 });
+    font: '800 24px var(--print)', textShadow: '0 1px 4px rgba(0,0,0,.8)', display: 'none', pointerEvents: 'none', zIndex: 30 });
   Object.assign(swingBar.style, { position: 'relative', width: '26px', height: 'min(260px, 42vh)', margin: '0 auto 6px', borderRadius: '13px', overflow: 'hidden', background: 'rgba(30,30,32,.75)', border: '3px solid #fff' });
   Object.assign(swingFill.style, { position: 'absolute', left: 0, right: 0, bottom: 0, height: '100%', background: 'linear-gradient(0deg, #4ade80, #facc15 65%, #ef4444)' });
   Object.assign(notch.style, { position: 'absolute', left: 0, right: 0, height: '4px', marginBottom: '-2px', background: '#fff', boxShadow: '0 0 0 1px #000' });   // the last shot's power
@@ -4768,33 +4768,26 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // Two kendamas on a hook by the till; the rest are at Big Cup (kendamas.js).
   const HOOK = Object.entries(KENS).filter(([, k]) => k.where.includes('store')).map(([id, k]) => ({ key: `ken.${id}`, group: 'Kendamas', name: k.name, note: `${k.note} · plays like yours`, price: k.price, once: s => myKens(s).includes(id), give: s => getKen(s, id) }));
   const stock = a => [...COUNTER, ...TACKLE, ...HOOK].filter(o => a.groups.includes(o.group) && !o.once?.(state));
-  function openStore(sel = -1) {
-    if (sel < 0) { sound.door?.(); sel = 0; }      // coming in, not back from an aisle
-    const aisles = AISLES.map(a => ({ a, items: stock(a) })).filter(x => x.items.length);
-    openMenu(`${SHOP.name} · ${state.caps} caps`, aisles.map(({ a, items }, k) => {
-      const prices = items.map(o => o.price), lo = Math.min(...prices), hi = Math.max(...prices);
-      return { label: a.name, note: `${items.length} ${items.length === 1 ? 'thing' : 'things'} · ${lo === hi ? lo : `${lo} to ${hi}`} caps`, go: () => openAisle(a, 0, k) };
-    }), { sel: Math.min(sel, aisles.length - 1), back: afoot ? 'Back outside' : 'Back on the bike' });
-  }
-  function openAisle(a, sel, k) {
-    const items = stock(a);
-    if (!items.length) { openStore(k); return; }
-    const mixed = a.groups.length > 1;
-    openMenu(`${SHOP.name} · ${a.name} · ${state.caps} caps`, items.map(o => ({ label: `${mixed ? `${o.group}: ` : ''}${o.name} · ${o.price} caps`, note: o.note, go: () => {
-      const i = items.indexOf(o);
+  // In at the door and you are looking at a shelf; L1 and R1 walk to the next one (it was a list of the aisles first, then the aisle, and back out again for another).
+  let storeAt = 0;
+  function openStore(k = storeAt, sel = 0, again = false) {
+    if (!again) sound.door?.();
+    const aisles = AISLES.map(a => ({ a, items: stock(a) })).filter(x => x.items.length); k = storeAt = Math.max(0, Math.min(k, aisles.length - 1));
+    const { a, items } = aisles[k], mixed = a.groups.length > 1;
+    openMenu(SHOP.name, items.map((o, i) => ({ label: o.name, note: `${mixed ? `${o.group}. ` : ''}${o.note}`, price: o.price, go: () => {
       if (state.caps < o.price) toast(`${o.price} caps: you have ${state.caps}.`, 2.5);
       else { state.caps -= o.price; o.give(state); sound.pickup?.(); toast(`Bought: ${o.name}.`, 2); save(); }
-      openAisle(a, i, k);
-    } })), { sel: Math.min(sel, items.length - 1), back: 'Back to the aisles', up: () => openStore(k) });
+      openStore(k, i, true);
+    } })), { shop: { tabs: aisles.map(x => x.a.name), at: k, turn: to => openStore(to, 0, true) }, sel: Math.min(sel, items.length - 1), back: 'Leave' });
   }
 
   // A counter on Main Street (mainstreet.js): one list, bought from until you back out of it.
   function openStreetShop(d, sel = 0, again = false) {
     if (!isOpen(d)) { toast(`${d.sign}: shut. ${d.shop.machine === 'brewery' ? 'The tanks have stopped, and so has the beer.' : 'The pump has stopped, and the plants are thirsty.'}`, 4); return; }
     if (!again && !sel) sound.door?.();
-    const who = d.shop.who, leave = afoot ? 'Back outside' : 'Back on the bike';
+    const who = d.shop.who;
     // items: what is on this list; up: back to the list it came from (an item with `more` opens another).
-    const list = (title, items, at, up) => openMenu(`${title} · ${state.caps} caps<div style="font-size:14px;font-weight:400;opacity:.8">${d.shop.say}</div>`, items.map((o, i) => ({ label: o.price ? `${o.name} · ${o.price} cap${o.price === 1 ? '' : 's'}` : o.name, note: o.note, go: () => {
+    const list = (title, items, at, up) => openMenu(title, items.map((o, i) => ({ label: o.name, note: o.note, price: o.price, more: !!o.more, go: () => {
       if (o.more) return list(o.title, o.more(), 0, () => openStreetShop(d, i, true));
       if (o.wait) toast(o.wait, 3);
       else if (state.caps < o.price) toast(`${o.price} caps: you have ${state.caps}.`, 2.5);
@@ -4807,7 +4800,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         if (d.shop.pours) matchbook(d.sign, 2200);
       }
       openStreetShop(d, up ? 0 : i, true);
-    } })), { sel: Math.max(0, Math.min(at, items.length - 1)), back: up ? 'Something else' : leave, up, talk: afoot ? who : null });   // on the bike there is no walker for the view to come round from
+    } })), { sel: Math.max(0, Math.min(at, items.length - 1)), back: up ? 'Back' : 'Leave', up, talk: afoot ? who : null, shop: { say: d.shop.say } });   // on the bike there is no walker for the view to come round from
     // A place that makes you a coffee in a mug sells the mug too, in its own color (roasts.js).
     const items = d.shop.stock(state), mug = `cafe.${d.sign}`, inMug = o => Object.values(COFFEES).some(k => k.cup === 'mug' && k.name === o.name);
     if (items.some(inMug) && !mugsOf(state).includes(mug)) items.push({ name: mugLook(mug).name, note: 'For the coffee you make yourself. Every cafe has a color of its own', price: CAFE_PRICE, give: s => { pantry(s); giveMug(s, mug); } });
@@ -4898,13 +4891,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // it what ✕ and the use button would do here, so the thing in front of you says what it is. ----
   const hotEl = document.createElement('div'), chipEl = document.createElement('div'), dotEl = document.createElement('div'), swapEl = document.createElement('div');
   Object.assign(hotEl.style, { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', display: 'none', gap: '4px', padding: '4px',
-    borderRadius: '10px', background: '#1d1d20', border: '2px solid #3a3a40', zIndex: 20, font: '600 11px system-ui, sans-serif', color: '#fff' });
+    borderRadius: '10px', background: '#1d1d20', border: '2px solid #3a3a40', zIndex: 20, font: '600 11px var(--print)', color: '#fff' });
   Object.assign(chipEl.style, { position: 'fixed', left: '50%', top: 'calc(50% + 34px)', transform: 'translateX(-50%)', display: 'none', padding: '5px 12px', borderRadius: '8px',
-    background: 'rgba(20,20,22,.82)', color: '#fff', font: '600 14px system-ui, sans-serif', whiteSpace: 'nowrap', textAlign: 'center', zIndex: 20, pointerEvents: 'none' });
+    background: 'none', textShadow: 'var(--shade)', color: '#fff', font: '700 17px var(--print)', whiteSpace: 'nowrap', textAlign: 'center', zIndex: 20, pointerEvents: 'none' });
   Object.assign(dotEl.style, { position: 'fixed', left: '50%', top: '50%', width: '6px', height: '6px', margin: '-3px 0 0 -3px', borderRadius: '50%', display: 'none',
     background: '#fff', boxShadow: '0 0 0 1.5px rgba(0,0,0,.55)', zIndex: 20, pointerEvents: 'none' });
   Object.assign(swapEl.style, { position: 'fixed', left: '50%', top: '66%', transform: 'translate(-50%,-50%)', display: 'none', alignItems: 'center', gap: '10px', padding: '6px 14px', borderRadius: '10px',
-    background: 'rgba(20,20,22,.82)', color: '#fff', font: '600 15px system-ui, sans-serif', whiteSpace: 'nowrap', zIndex: 20, pointerEvents: 'none' });
+    background: 'none', textShadow: 'var(--shade)', color: '#fff', font: '700 17px var(--print)', whiteSpace: 'nowrap', zIndex: 20, pointerEvents: 'none' });
   hotEl.className = chipEl.className = dotEl.className = swapEl.className = help.className = 'foot-ui'; panel.classList.add('shoothelp');   // index.html hides them under a screen
   hotEl.id = 'holdbar'; chipEl.id = 'offchip';
   swapEl.id = 'swapsay';
@@ -4971,11 +4964,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (step) { hotPick(list[(at + Math.sign(step) + list.length) % list.length].id); if (BARE) swapSay(); }
     if (hotTap != null) { hotPick(hotTap); hotTap = null; }
     const now = list.findIndex(h => h.id === (gear.hand ?? ''));
-    const html = BARE ? unlearned() ? `<div style="padding:6px 12px;font-size:17px">${lessonSays(aim)}</div>` : '' : list.map((h, i) => `<div data-h="${h.id}" style="position:relative;width:46px;height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;`
-      + `background:${i === now ? '#4a3f12' : '#2b2b30'};border:2px solid ${i === now ? '#facc15' : '#45454c'}"><div style="font-size:22px;line-height:1">${h.icon}</div>`
-      + `<div style="font-size:9px;opacity:.85;margin-top:2px">${h.short ?? h.name.split(' ')[0].slice(0, 7)}</div>`
-      + `${aim.pad || !HOT_KEYS[i] ? '' : `<div style="position:absolute;left:4px;top:2px;font-size:10px;line-height:1;color:${i === now ? '#facc15' : '#b8b8c0'}">${HOT_KEYS[i]}</div>`}</div>`).join('')
-      + (now >= 0 ? `<div style="align-self:center;padding:0 8px;max-width:160px;font-size:12px;opacity:.9">${list[now].name}${aim.pad ? `<br><span style="font-size:10px;opacity:.75;white-space:nowrap">${discSwitch() ? 'R1 held: next' : 'R1: next · held: all'}</span>` : ''}</div>` : '');
+    const html = BARE ? unlearned() ? `<div style="padding:6px 12px;font-size:17px">${lessonSays(aim)}</div>` : '' : list.map((h, i) => `<div data-h="${h.id}" style="position:relative;width:50px;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;`
+      + `box-shadow:inset 0 -3px 0 ${i === now ? '#e8543a' : 'transparent'};opacity:${i === now ? 1 : .8}"><div style="font-size:${i === now ? 30 : 24}px;line-height:1;filter:drop-shadow(0 1px 3px rgba(24,15,9,.8))">${h.icon}</div>`
+      + ''
+      + `${aim.pad || !HOT_KEYS[i] ? '' : `<div style="position:absolute;left:4px;top:2px;font-size:10px;line-height:1">${HOT_KEYS[i]}</div>`}</div>`).join('')
+      + (now >= 0 ? `<div style="align-self:center;padding:0 10px;font-size:17px;white-space:nowrap">${list[now].name}${aim.pad ? ` <span style="margin-left:8px">${caps('R1')}</span>` : ''}</div>` : '');
     if (html !== hotHtml) { hotEl.innerHTML = hotHtml = html; }
   }
   // Shows the on-foot HUD (hotbar, chip, dot) or hides it, as cheaply as can be: only on a change.
@@ -5557,7 +5550,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         : rope ? 'Take the rope' : crop ? `Pick ${forage.words(crop)}` : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : by ? `Pet ${by.name}` : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Shoot the ${sling().name}` : TAKE_KEY[gear.hand] ? (have(gear.hand) ? `${gear.hand === 'smoke' ? 'Take a drag' : gear.hand === 'snack' ? 'Take a bite' : 'Take a sip'}, held for more` : '') : gear.hand === 'rifle' && myRifle() ? `Raise the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Raise the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
-        : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : gear.hand === 'can' ? { up: 'Pick the can up', stand: 'Stand it back up' }[canBy()] ?? 'Put a can down' : '';
+        : gear.hand === 'camera' ? 'Raise the camera' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : gear.hand === 'can' ? { up: 'Pick the can up', stand: 'Stand it back up' }[canBy()] ?? 'Put a can down' : '';
       const k = caps;
       const swap = discSwitch() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
       nothing = !aSay;
@@ -5861,7 +5854,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const coals = () => mode?.seat?.stove && burnerHere() === 'twig' ? { x: stove.position.x, z: stove.position.z, up: -0.12 } : anyFire(4);
   const notesEl = document.createElement('div');
   notesEl.className = 'foot-ui';
-  Object.assign(notesEl.style, { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', display: 'none', gap: '6px', padding: '6px', borderRadius: '12px', background: 'rgba(20,20,22,.82)', zIndex: 21, font: '700 15px system-ui, sans-serif', color: '#fff', touchAction: 'none', userSelect: 'none' });
+  Object.assign(notesEl.style, { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', display: 'none', gap: '6px', padding: '6px', borderRadius: '12px', background: 'rgba(20,20,22,.82)', zIndex: 21, font: '700 15px var(--print)', color: '#fff', touchAction: 'none', userSelect: 'none' });
   document.body.append(notesEl);
   const noteAt = e => { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-n]'); return t && notesEl.contains(t) ? +t.dataset.n : -1; };
   let noteTap = -1, noteKeys = [];                   // the tile under a finger, and the number keys down, last last
@@ -6272,7 +6265,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   function turnSub(by) {
     const subs = subsOf(mode.pages[bagPage]);
     if (subs.length < 2) return;
-    bagSub[bagPage] = subs[(subs.indexOf(subNow()) + by + subs.length) % subs.length]; mode.sel = 0; mode.shown = null;
+    bagSub[bagPage] = subs[(subs.indexOf(subNow()) + by + subs.length) % subs.length]; mode.sel = bagLeft[leftOn()] ?? 0; mode.shown = null;
   }
   function bagPages() {
     const pages = allPages();
@@ -6332,7 +6325,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       ...(night || mode.seat?.couch ? [] : nightTiles()),
     ]].map(page => page.filter(Boolean));
   }
-  function turnBag(to) { bagPage = (to + BAG.length) % BAG.length; mode.sel = 0; mode.shown = null; }
+  const bagLeft = {};      // the thing each page and group was left on: the bag opens where you were
+  const leftOn = () => `${bagPage}.${subNow() ?? ''}`;
+  function turnBag(to) { bagPage = (to + BAG.length) % BAG.length; mode.sel = bagLeft[leftOn()] ?? 0; mode.shown = null; }
   function openBag(page = null) {
     if (bagIs()) return bagIs().open();                  // Story mode has a screen of its own for it (year/bag.js)
     mode.bag = true; mode.pages = bagPages(); mode.wait = 0.2; mode.wasTurn = 0; mode.wasLeaf = null;
@@ -6349,6 +6344,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.wasLeaf = leaf;
     const subs = subsOf(mode.pages[bagPage]), sub = subNow();
     const items = mode.pages[bagPage].filter(o => !o.sub || o.sub === sub), n = items.length, COLS = 4;
+    mode.sel = Math.min(mode.sel, n - 1);
     const x = Math.abs(aim.x) > 0.5 ? Math.sign(aim.x) : 0, y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0;   // up is +1
     if (x && x !== mode.wasX) mode.sel = (mode.sel + x + n) % n;
     if (y && y !== mode.wasY) { const to = mode.sel - y * COLS; if (to >= 0 && to < n) mode.sel = to; else if (y < 0) mode.sel = n - 1; }
@@ -6358,15 +6354,16 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const again = (said === 'use' || (tap != null && tap === mode.sel)) && mode.wait <= 0;   // the picked tile tapped again: use it
     if (said === 'close') { mode.bag = false; bagShow(false); wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
     if (tap != null && tap < n) mode.sel = tap;
+    bagLeft[leftOn()] = mode.sel;
     const tapping = fingers() && !aim.pad;
     const it = items[mode.sel], k = (pad, key) => tapping ? '' : aim.pad ? pad : key;
-    const html = `<nav>${caps(k('L1', 'Q'))}${BAG.map((b, i) => `<button data-do="page${i}" class="${i === bagPage ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R1', 'E'))}</nav>`
+    const html = `<nav class="pages">${caps(k('L1', 'Q'))}${BAG.map((b, i) => `<button data-do="page${i}" class="${i === bagPage ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R1', 'E'))}</nav>`
       + (subs.length > 1 ? `<nav class="subs">${caps(k('L2', 'Z'))}${subs.map((b, i) => `<button data-do="sub${i}" class="${b === sub ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R2', 'C'))}</nav>` : '') + '<div class="grid">' + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}"><i>${o.icon}</i>${o.name}</div>`).join('')
       + `</div><div class="about"><b>${it.name}</b><small>${it.note}</small></div>`;
     const bar = legend([(it.go || !it.hand && !it.have) && { k: k('✕', 'Space'), what: 'Use it', act: 'use', main: true, off: !it.go }, it.hand && { k: k('△', 'F'), what: it.on ? 'Put it away' : 'Carry it', act: 'carry', main: true },
-      !tapping && { k: k('L1 R1', 'Q E'), what: 'Pages' }, !tapping && subs.length > 1 && { k: k('L2 R2', 'Z C'), what: 'Groups' }, !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
+      !tapping && { k: k('L1 R1', 'Q E'), what: 'Pages' }, !tapping && subs.length > 1 && { k: k('L2 R2', 'Z C'), what: 'Groups' }, !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, '|', { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
     if (bar !== mode.bagBar) bagBar.innerHTML = mode.bagBar = bar;
-    if (html !== mode.bagHtml) bagEl.innerHTML = mode.bagHtml = html;   // written only when it changes
+    if (html !== mode.bagHtml) { const down = bagEl.querySelector('.grid')?.scrollTop; bagEl.innerHTML = mode.bagHtml = html; if (down && mode.shown != null) bagEl.querySelector('.grid').scrollTop = down; }   // written only when it changes
     if (mode.shown !== mode.sel) { mode.shown = mode.sel; bagEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }   // a full bag scrolls:
     glide(bagEl.querySelector('.grid'), aim.ry, dt);                    // to the highlight when it moves, and with the right stick any time
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
@@ -6383,23 +6380,32 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // ---- The start card: what can be done at this spot, one button each, or back on the bike. ----
   const menuEl = document.createElement('div');
   Object.assign(menuEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 22px', borderRadius: '14px',
-    background: 'rgba(30,30,32,.97)', color: '#fff', font: '600 16px system-ui, sans-serif', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', maxHeight: '82vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 6 });   // over the found card (5): this one waits for an answer
+    background: 'rgba(30,30,32,.97)', color: '#fff', font: '600 16px var(--print)', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', maxHeight: '82vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 6 });   // over the found card (5): this one waits for an answer
   menuEl.id = 'startcard';
   document.body.append(menuEl);
   // A row can be tapped or clicked too (on a phone there is no 2 or 3 to press): a press let go where it began, so a drag
   // still scrolls a long list. `tapped` is the option's number, or 'back'; menuFrame takes it.
   let tapped = null, press = null;
-  menuEl.addEventListener('pointerdown', e => { const row = e.target.closest?.('[data-i], [data-back]'); press = row ? { id: e.pointerId, x: e.clientX, y: e.clientY, pick: row.dataset.back != null ? 'back' : +row.dataset.i } : null; });
+  function counterHtml(shop, aim, tap) {
+    const o = mode.options[mode.sel], k = (pad, key) => tap ? '' : aim.pad ? pad : key, tabs = shop.tabs?.length > 1, dear = o?.price > state.caps;
+    return `<h3>${mode.title}<em>${state.caps} cap${state.caps === 1 ? '' : 's'}</em></h3>` + (shop.say ? `<p>${shop.say}</p>` : '')
+      + (tabs ? `<nav>${shop.tabs.map((t, i) => `<button data-tab="${i}" class="${i === shop.at ? 'on' : ''}">${t}</button>`).join('')}</nav>` : '')
+      + `<div class="rows">${mode.options.map((o, i) => `<div class="row${i === mode.sel ? ' sel' : ''}${o.price > state.caps ? ' dear' : ''}" data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}><span>${o.label}${o.note ? `<small>${o.note}</small>` : ''}</span>${o.price ? `<em>${o.price}</em>` : ''}</div>`).join('')}</div>`
+      + `<div class="legend">${legend([{ k: k('✕', 'Space'), what: o?.price ? dear ? `${o.price - state.caps} more cap${o.price - state.caps === 1 ? '' : 's'} needed` : 'Buy' : 'Choose', main: true, off: dear, act: 'pick' }, tabs && !tap && { k: k('L1 R1', 'Q E'), what: 'Shelves' }, aim.pad && { k: 'R stick', what: 'Scroll' }, '|', { k: k('◯', 'Esc'), what: mode.back ?? 'Leave', act: 'back', go: true }])}</div>`;
+  }
+  menuEl.addEventListener('pointerdown', e => { const row = e.target.closest?.('[data-i], [data-back], [data-tab], [data-do]'), d = row?.dataset; press = row ? { id: e.pointerId, x: e.clientX, y: e.clientY, pick: d.back != null || d.do === 'back' ? 'back' : d.tab != null ? `tab${d.tab}` : d.do ? mode?.sel : +d.i } : null; });
   menuEl.addEventListener('pointerup', e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10 && mode?.kind === 'menu') tapped = press.pick; press = null; });
   // Up to three options: one button each (✕ △ □, or Space/1, 2, 3). More than three: a list, moved through with the
   // d-pad, the stick or W S, and the highlighted one picked with ✕ or Space.
   // The `alt` option (Hop off, placed by withHop) is on △ or 2 in a long list too.
   // `up`: where Esc, ◯ or the back row goes instead of closing the card (a store's aisle goes back to the aisles).
+  // `shop`: a counter, down the whole left side: { say, tabs, at, turn(k) }, the tabs being its shelves, L1 and R1 the next one. An option's `price` stands in a column of its own, and what you
+  // can't pay for is faint; `more` opens another list.
   // `pins`: the options are papers pinned on cork, as on a town's board (bountyCards.js draws each: `paper(on)`), in rows, moved through sideways too.
-  function openMenu(title, options, { sel = 0, back, up, talk: who = null, pins = null } = {}) {
+  function openMenu(title, options, { sel = 0, back, up, talk: who = null, pins = null, shop = null } = {}) {
     const foot = afoot, seat = mode?.kind === 'foot' ? mode.seat : null;
-    getOff('menu', { options, wait: 0.25, sel, wasY: 0, wasX: 0, back, foot, seat, up, who, pins });
-    menuEl.classList.toggle('pins', !!pins);
+    getOff('menu', { options, wait: 0.25, sel, wasY: 0, wasX: 0, back, foot, seat, up, who, pins, shop, wasTurn: null });
+    menuEl.classList.toggle('pins', !!pins); menuEl.classList.toggle('shop', !!shop);
     Object.assign(menuEl.style, who ? { left: '20px', top: 'auto', bottom: '20px', transform: 'none', maxHeight: '80vh', width: 'min(400px, 42vw)', boxSizing: 'border-box' } : { left: '50%', width: '', boxSizing: '', top: '50%', bottom: 'auto', transform: 'translate(-50%, -50%)', maxHeight: '82vh' });   // talking to someone: down the left, them on the right
     if (!foot) { me.visible = false; setRider(true); }   // still on the bike while choosing (on foot, still standing there)
     panel.style.display = 'none';
@@ -6414,22 +6420,24 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (!mode.seat) me.rotation.y = ease(me.rotation.y, 6) - 0.3 * Math.min(1, dt * 6);
       shoulderView(dt);
     }
-    const list = !!mode.pins || mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
+    const shop = mode.shop, list = !!mode.pins || !!shop || mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
     const tap = fingers() && !aim.pad;   // on-screen controls: there is no 2 or 3, so the rows say Tap
     const alt = mode.options.findIndex(o => o.alt);
     const glyph = i => list && i === alt && !tap ? (aim.pad ? '△' : '2') : list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
     const key = g => g === '▶' || !g ? '' : g === 'Tap' ? '' : caps(g);
-    const html = mode.pins ? mode.pins(mode.title, mode.options, mode.sel, `${tap ? '<b>Tap a card</b>' : caps(aim.pad ? '✕' : 'Space')} ${tap ? '' : 'picks'}`, `${tap ? '<b>Tap</b>' : caps(back)} ${mode.back ?? 'Not now'}`) : `<h3>${mode.title}</h3>`
+    const html = shop ? counterHtml(shop, aim, tap) : mode.pins ? mode.pins(mode.title, mode.options, mode.sel, `${tap ? '<b>Tap a card</b>' : caps(aim.pad ? '✕' : 'Space')} ${tap ? '' : 'picks'}`, `${tap ? '<b>Tap</b>' : caps(back)} ${mode.back ?? 'Not now'}`) : `<h3>${mode.title}</h3>`
       + mode.options.map((o, i) => `<div class="row${list && i === mode.sel ? ' sel' : ''}" data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}><b>${key(glyph(i))}</b><span>${o.label}${o.note ? `<small>${o.note}</small>` : ''}</span></div>`).join('')
       + `<div class="row out" data-back><b>${tap ? '' : caps(back)}</b><span>${mode.back ?? 'Not now'}</span></div>`;
-    if (html !== mode.html) menuEl.innerHTML = mode.html = html;   // written only when it changes: every frame was a layout every frame, and no row lived long enough to click
+    if (html !== mode.html) { const down = menuEl.querySelector('.rows')?.scrollTop; menuEl.innerHTML = mode.html = html; if (down && mode.shown != null) menuEl.querySelector('.rows').scrollTop = down; }   // written only when it changes: every frame was a layout every frame, and no row lived long enough to click
     // A long list (the corner store) scrolls: to the highlight when it moves, and with the right stick (or the mouse wheel) any time.
     if (list && mode.shown !== mode.sel) { mode.shown = mode.sel; menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }
-    glide(menuEl, aim.ry, dt);
+    glide(menuEl.querySelector('.rows') ?? menuEl, aim.ry, dt);
+    const turn = Math.sign(aim.tilt || 0), was = mode.wasTurn; mode.wasTurn = turn;       // L1 or Q is +1
     const hop = alt >= 0 && aim.b && !wasB;           // a second quick △ hops off, without waiting out the pause below
     if ((mode.wait -= dt) > 0 && !hop) { tapped = null; wasAct = true; wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
     const tap1 = tapped; tapped = null;
     if (tap1 === 'back') { menuUp(); return; }
+    if (shop?.tabs?.length > 1) { const n = shop.tabs.length, to = typeof tap1 === 'string' ? +tap1.slice(3) : turn && was === 0 ? (shop.at - turn + n) % n : null; if (to != null) { menuEl.style.display = 'none'; mode = null; shop.turn(to); return; } }
     let pick = -1;
     if (list) {
       const y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0, n = mode.options.length;           // up is +1
@@ -6725,22 +6733,15 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     return true;
   }
   const outside = () => ({ back: afoot ? 'Back outside' : 'Back on the bike' });
-  // A club's counter: its groups (gear.js), each a list of its own, and backing out of one is the groups again, as the corner store's aisles are.
+  // A club's counter: its groups (gear.js) are the tabs along the top, as the corner store's aisles are.
   // goods: [[the group, what is left in it to buy]], asked afresh each time; tile(id) is { g, note, give, said }.
-  function openGoods(title, goods, tile, none, out, sel = 0) {
-    const all = goods();
-    openMenu(`${title} · ${state.caps} caps`, all.length ? all.map(([name, ids], k) => {
-      const prices = ids.map(id => tile(id).g.price), lo = Math.min(...prices), hi = Math.max(...prices);
-      return { label: name, note: `${ids.length} to buy · ${lo === hi ? lo : `${lo} to ${hi}`} caps`, go: () => openGroup(name, 0, k) };
-    }) : [none], { sel: Math.min(sel, Math.max(0, all.length - 1)), ...out() });
-    function openGroup(name, at, k) {
-      const ids = goods().find(x => x[0] === name)?.[1];
-      if (!ids) { openGoods(title, goods, tile, none, out, k); return; }     // the last one in it sold
-      openMenu(`${title} · ${name} · ${state.caps} caps`, ids.map((id, i) => {
-        const { g, note, give, said } = tile(id);
-        return { label: `${g.name} · ${g.price} caps`, note, go: () => { if (buy(g.price, g.name, give) && said) toast(said, 3); openGroup(name, i, k); } };
-      }), { sel: Math.min(at, ids.length - 1), back: 'Back', up: () => openGoods(title, goods, tile, none, out, k) });
-    }
+  function openGoods(title, goods, tile, none, out, k = 0, sel = 0) {
+    const all = goods(); k = Math.max(0, Math.min(k, all.length - 1));
+    const go = (to, at = 0) => openGoods(title, goods, tile, none, out, to, at);
+    openMenu(title, all.length ? all[k][1].map((id, i) => {
+      const { g, note, give, said } = tile(id);
+      return { label: g.name, note, price: g.price, go: () => { if (buy(g.price, g.name, give) && said) toast(said, 3); go(k, i); } };
+    }) : [none], { shop: { tabs: all.map(x => x[0]), at: k, turn: go }, sel: Math.max(0, Math.min(sel, (all[k]?.[1].length ?? 1) - 1)), ...out() });
   }
   function openDiscShop() {
     // The discs you haven't got, then the ones you have in the other plastics.
@@ -7054,7 +7055,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding,   // the paraglider (paraFrame)
     setSmall: s => { small = s; }, playing: () => mode?.play?.name ?? null,   // smallPlay.js
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
-    openShop: sign => { const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js)
+    openShop: sign => { if (!sign) return openStore(); if (sign === 'discs') return openDiscShop(); const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js); none is the corner store, 'discs' the disc shop
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
     kenHangs: () => mode?.kind === 'kendama' && (!!mode.watch || (kdm.phase === 'rest' && !kdm.line.length && !KD.STATES[kdm.state].pose && !KD.STATES[kdm.state].spot)),   // nothing going on: ◯ held puts it away (main.js)

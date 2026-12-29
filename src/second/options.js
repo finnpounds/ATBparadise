@@ -69,7 +69,7 @@ export function openOptions({ settings, bike = null, using = 'pad', set = () => 
     const style = document.createElement('style'); style.textContent = CSS; card.append(style);
     document.body.append(card);
     const box = card.firstElementChild, items = [...box.querySelectorAll('[data-opt], [data-back]')], of = Object.fromEntries(rows.filter(Array.isArray).map(r => [r[0], r])), frame = i => items[i].closest('label') ?? items[i];
-    let at = 0, live = true;
+    let at = 1, live = true;   // on the first setting: Circle is the way out
 
     const value = id => id === 'auto' ? bike.auto : id === 'viewRide' ? rideFirst(settings) ? 'first' : 'third' : id === 'viewFoot' ? footFirst(settings) ? 'first' : 'third' : settings[id] ?? of[id][2].was ?? CAME[id] ?? of[id][2];
     const show = () => {
