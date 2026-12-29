@@ -4,11 +4,16 @@
 //
 // at: [x, z, facing]: where it begins. open(c): whether it is there yet; c: { noted(name), done(id), told(id), tool(id), part, step }. Kept in state.sides[id]: { told, got: [which], done }, with the rider. An id is in people's saves: add, never rename.
 const evening = c => c.part === 'dusk';
+// When each thing on the first island is first spoken of: on the list of missions and so on the map, on the card by your bed, and by whoever would send you to it. Before that it is there all the same for anybody who rides up to it, and once
+// begun it is on the list. Finn, 2026-12-28, of a page that said the first evening was too full ("That evening, only Finn the horse and dominoes call out to you. The rest get introduced the next day"): "I agree with everything in that artifact".
+// The evening has the horse and the dominoes; the second day the rest, a few at each of its free stretches. sprout: the small tree in your back wheel (sprout.js).
+const DAY2 = ['morning', 'up', 'lift', 'round', 'signal', 'rest', 'ask'], FROM = { finn: 'dusk', bones: 'dusk', mo: 'up', walt: 'up', sketches: 'up', race: 'round', gull: 'round', record: 'round', sprout: 'round' };      // (and whatever isn't here: rest)
+export const spoken = (id, c) => FROM[id] === 'dusk' || !!c.told(id) || !evening(c) && (c.part !== 'day' || DAY2.indexOf(c.step) >= DAY2.indexOf(FROM[id] ?? 'rest'));
 export const SIDES = {
   tutorial: [
-    { id: 'sketches', open: () => true, spots: [[-292, 196, 1.96], [-40, 34, 1.96], [243, -39, 0.39], [-122, -206, 1.57], [186, 261, 5.11]] },
+    { id: 'sketches', open: () => true, spots: [[-162, 157, 1.57], [-40, 34, 1.96], [243, -39, 0.39], [-122, -206, 1.57], [186, 261, 5.11]] },
     { id: 'race', at: [-133, 146, 1.6], end: [-20, 12], open: c => c.step !== 'up' && !(c.done('race') && !evening(c)) },
-    { id: 'signs', at: [-115.6, 69.4, 0.7], open: c => evening(c) || (c.step === 'rest' || ['hole', 'april'].includes(c.part)) && !c.done('signs') || c.told('signs') && !c.done('signs'),
+    { id: 'signs', at: [-115.6, 69.4, 0.7], open: c => (c.step === 'rest' || ['hole', 'april'].includes(c.part)) && !c.done('signs') || c.told('signs') && !c.done('signs'),
       spots: [[-88, 166, -262, 226], [-24, 16, -96, 276], [168, 252, 112, 4]] },      // each with what it ought to point at
     { id: 'gull', at: [-70, 176, 0.6], open: c => !!c.noted('lift'), spots: [[-58, 190], [-10, 208], [52, 228], [-14, 200]] },
     { id: 'record', at: [226, -62, 2.4], end: [172, 248], secs: 90, open: c => !!c.noted('lift') },
