@@ -26,7 +26,7 @@ const NAMES = {
   paradise: ['The Valley House', 'Paradise Motor Court', 'The Lazy Spoke Lodge', 'Sundown Motel'],
   ridgegap: ['The Gap House', 'Hogback Motor Lodge', 'The Whippoorwill Motel', 'Mill Girl Motor Inn'],
   bridges: ['The Hartwell Inn', 'The Loon Call Motel', 'Kingpost Motor Court', 'Maple Rest Motel'],
-  fourwinds: ['Hotel Hollis', { n: 'Gasthof Alpenblick', at: [0, -800] }, { n: 'Momiji Ryokan', at: [1000, 0] }, { n: 'The Slickrock Motel', at: [0, 1000] }, { n: 'Headlands Motor Inn', at: [-850, 150] }],
+  fourwinds: ['Hotel Hollis', { n: 'Gasthof Alpenblick', put: { x: -195, z: -951, face: [0, -1] } }, { n: 'Momiji Ryokan', at: [1000, 0] }, { n: 'The Slickrock Motel', at: [0, 1000] }, { n: 'Headlands Motor Inn', at: [-850, 150] }],
   tutorial: ['The Harbour Inn'],
   driftless: ['The Norskedal Hotel', 'Coulee Motel', 'Holstein Motor Lodge', 'The Supper Club Motel'],
   fellsisland: ['The Harbour House', 'Puddingstone Motor Lodge', 'The Ledges Motel', 'Lantern Motor Court'],

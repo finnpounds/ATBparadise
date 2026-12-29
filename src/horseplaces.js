@@ -2,7 +2,7 @@
 export const PLACES = {
   paradise: [{ kind: 'hoist', x: 126, z: 698, a: 5.105, mirror: false }],
   ridgegap: [{ kind: 'stacks', x: -567, z: -57, a: 4.712, mirror: false }],
-  bridges: [{ kind: 'tower', x: -817, z: 743, a: 5.89, mirror: false }, { kind: 'hoist', x: -281, z: 573, a: 5.105, mirror: false }],
+  bridges: [{ kind: 'hoist', x: 1113, z: -1041, a: 0.785, mirror: false }, { kind: 'stacks', x: -153, z: -633, a: 3.927, mirror: true }],
   fourwinds: [{ kind: 'hoist', x: 314, z: 417, a: 2.356, mirror: true }, { kind: 'stacks', x: -330, z: 138, a: 0, mirror: false }, { kind: 'tower', x: -419, z: 1192, a: 0.393, mirror: false }],
   fellsisland: [{ kind: 'tower', x: 149, z: 546, a: 2.749, mirror: false }],
   highland: [{ kind: 'stacks', x: 253, z: -780, a: 5.498, mirror: false }],

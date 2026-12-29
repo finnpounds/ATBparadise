@@ -8,6 +8,7 @@
 // Everything is in metres, x east and z south. Same output as the other generators (world.js reads it).
 import { writeFileSync } from 'fs';
 import { bikePark, zigzag, dice, openHairpins } from './bikepark.mjs';
+import { NEW_LAKES, BOGS, CHANNELS, BOATS, CARRY, ISLETS, NECKS, RELAID, MORE, NEW_LIFTS, ROADS, KEEP_DRY, GONE } from './wheelhouse_water.mjs';
 const HALF = 900,
   CELL = 4,
   N = (2 * HALF) / CELL + 1,
@@ -173,7 +174,8 @@ const which = (x, z) => {
   }
   return [m, w];
 };
-const lakeD = (x, z) => which(x, z)[0];
+let newD = null;                                         // the same for the lakes and pools of the second go (below), once there are any
+const lakeD = (x, z) => (newD ? Math.min(which(x, z)[0], newD(x, z)) : which(x, z)[0]);
 for (const l of LAKES) l.y ??= +(base(l.x, l.z) - 1.6).toFixed(1);
 const lakePoly = l => {
   const o = Array.from({ length: 73 }, (_, i) => {
@@ -989,6 +991,7 @@ for (const k in YARD) {
   PATHS.push({ n: YARD[k], k: 'gravel', w: 1.8, g: 0.05, line });
 }
 // Where two trails cross, both get a point on the spot: the game joins trails that share one, and the riders find their way by it.
+function meet() {
 for (const [a, p] of PATHS.entries())
   for (const q of PATHS.slice(a + 1))
     for (let i = 1; i < p.line.length; i++)
@@ -1010,6 +1013,8 @@ for (const [a, p] of PATHS.entries())
         q.line[close(q.line, j)] = [...at];
         break;
       }
+}
+meet();
 if (process.argv[2] === 'stat') {
   const root = PATHS.map((_, i) => i),
     find = i => (root[i] === i ? i : (root[i] = find(root[i])));
@@ -1028,17 +1033,16 @@ if (process.argv[2] === 'stat') {
   );
 }
 // ---- each trail's own profile: the land under it, eased, held to its grade; then the ground is fitted to all of them at once
-for (let pass = 0; pass < 14; pass++) {
-  const cons = sqCells(),
-    sum = new Map();
-  for (const p of PATHS) {
+function settle(pass, cons, list, wetY) {
+  const sum = new Map();
+  for (const p of list) {
     const s = cum(p.line);
     let y = p.line.map(q => at(H, ...q));
     const n = y.length;
 
     if (!pass || !p.roll) for (let it = 0; it < (p.roll ? 60 : 12); it++) y = y.map((v, i) => (i && i < n - 1 ? (y[i - 1] + 2 * v + y[i + 1]) / 4 : v));
     if (!pass && p.roll) y = y.map((v, i) => v + 0.42 * ss((Math.min(s[i], s[n - 1] - s[i]) - 15) / 20) * Math.sin(2 * Math.PI * (s[i] / 29 + 0.35 * Math.sin(s[i] / 61))));
-    const pin = p.line.map(q => deckAt(...q, 4)?.y ?? (p.wet && lakeD(...q) < 1.06 ? 7.3 : undefined));
+    const pin = p.line.map(q => deckAt(...q, 4)?.y ?? (wetY ? wetY(p, q) : p.wet && lakeD(...q) < 1.06 ? 7.3 : undefined));
     y = y.map((v, i) => pin[i] ?? v);
     const lim = p.g * 1.05;
     for (let it = 0; it < 400; it++) {
@@ -1091,6 +1095,7 @@ for (let pass = 0; pass < 14; pass++) {
   for (const [k, o] of sum) if (!cons.has(k) && lakeD(X(k % N), X((k / N) | 0)) > 1) cons.set(k, o[0] / o[1]);
   fit(cons);
 }
+for (let pass = 0; pass < 14; pass++) settle(pass, sqCells(), PATHS);
 carve();
 // the lakes keep their beds, whatever was fitted beside or over them
 for (let j = 0; j < N; j++)
@@ -1098,6 +1103,322 @@ for (let j = 0; j < N; j++)
     const [d, l] = which(X(i), X(j));
     if (d < 1) H[j * N + i] = Math.min(H[j * N + i], l.y - ss((1 - d) / 0.45) * 3.6 - 0.3);
   }
+// ---------- the second go (Finn, 2026-12-29): more water, trails over it, two roads. All of the above is laid first and as it always was; then the new lakes are sunk, the trails that go are
+// taken up, the new ones routed, and the ground fitted again only near what is new: everywhere else keeps the height it had to the centimetre. ----------
+const WAS = Float32Array.from(H),
+  V = (x, z) => [Math.round((x + HALF) / CELL), Math.round((z + HALF) / CELL)];
+const spline = b => {
+  const v = [];
+  for (let i = 0; i + 1 < b.length; i++) {
+    const [p, q, u, w] = [b[Math.max(0, i - 1)], b[i], b[i + 1], b[Math.min(b.length - 1, i + 2)]];
+    for (let k = 0; k < 12; k++) {
+      const t = k / 12;
+      v.push([0, 1].map(j => 0.5 * (2 * q[j] + (u[j] - p[j]) * t + (2 * p[j] - 5 * q[j] + 4 * u[j] - w[j]) * t * t + (3 * q[j] - p[j] - 3 * u[j] + w[j]) * t ** 3)));
+    }
+  }
+  v.push(b.at(-1).slice(0, 2));
+  return resample(v, 3);
+};
+const inPoly = (x, z, p) => {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  return c;
+};
+const inside = (x, z, p) => {
+  let d = 1e9;
+  for (let i = 0; i < p.length; i++) d = Math.min(d, segD(x, z, p[i], p[(i + 1) % p.length]));
+  return inPoly(x, z, p) ? d : -d;
+};
+const lineD = (x, z, l) => {
+  let d = 1e9;
+  for (let i = 1; i < l.length; i++) d = Math.min(d, segD(x, z, l[i - 1], l[i]));
+  return d;
+};
+// Zipper's end curled round on itself where it meets Lake Loop, which is boards over The Narrows now: it stops where it first gets there
+PATHS.find(p => p.n === 'Zipper').line.splice(-3);
+const CREEKS = CHANNELS.map(c => spline(c));
+const FIXED = MORE.filter(s => s.boards || s.hop).map(s => spline(s.v)),
+  LIFT_ENDS = [...LIFTS.flatMap(l => [stand(l, 'from'), stand(l, 'to')]), ...NEW_LIFTS.flatMap(l => [l.from, l.to])];
+// how far a place is from everything that has to stay dry
+const dry = (x, z) => {
+  let k = 1e9;
+  for (const n in SQ) k = Math.min(k, Math.max(Math.abs(x - SQ[n][0]) - SQ[n][2], Math.abs(z - SQ[n][1]) - SQ[n][3]) - 5);
+  for (const [a, b, r] of KEEP_DRY) k = Math.min(k, Math.hypot(a - x, b - z) - r);
+  for (const [a, b] of LIFT_ENDS) k = Math.min(k, Math.hypot(a - x, b - z) - 16);
+  for (const d of DECKS) k = Math.min(k, Math.hypot(d.c[0] - x, d.c[1] - z) - d.half - 9);
+  return k;
+};
+// The waters: v is about how many metres a place is in from the shore, under 0 out of it; a bog's is that of its pools, and `e` that of the bog itself.
+const WET = [...NEW_LAKES, ...BOGS].map((l, i) => ({ ...l, bog: i >= NEW_LAKES.length, y: typeof l.y === 'string' ? L_(l.y).y : l.y, v: new Float32Array(N * N).fill(-99), e: new Float32Array(N * N).fill(-99) }));
+WET.forEach((l, i) => {
+  const xs = l.p.map(p => p[0]),
+    zs = l.p.map(p => p[1]),
+    [i0, j0] = V(Math.min(...xs) - 60, Math.min(...zs) - 60),
+    [i1, j1] = V(Math.max(...xs) + 60, Math.max(...zs) + 60);
+  for (let b = Math.max(0, j0); b <= Math.min(N - 1, j1); b++)
+    for (let a = Math.max(0, i0); a <= Math.min(N - 1, i1); a++) {
+      const x = X(a),
+        z = X(b),
+        k = b * N + a,
+        e = inside(x, z, l.p) + 9 * noise(x / 26, z / 26) + 4 * noise(x / 11, z / 11);
+      if (e < -42) continue;
+      let v = Math.min(e, dry(x, z));
+      for (const o of LAKES) v = Math.min(v, (one(o, x, z) - 1) * Math.min(o.rx, o.rz) - (o.y === l.y ? 0 : 14));
+      l.e[k] = v;
+      if (l.bog) {
+        const isl = noise(x / 24 + i * 9, z / 24) * 0.75 + noise(x / 9, z / 9 + i) * 0.45;
+        v = Math.min(v - 4, (-0.12 - isl) * 22);
+        for (const f of FIXED) v = Math.min(v, lineD(x, z, f) - 4.5);
+        for (const c of CREEKS) v = Math.max(v, Math.min(4.3 + 1.3 * noise(x / 15, z / 15) - lineD(x, z, c), dry(x, z), e - 1));
+      } else {
+        const isl = noise(x / 36 + i * 9, z / 36) * 0.8 + noise(x / 13, z / 13 + i) * 0.3;
+        if (e > 6) v = Math.min(v, (0.16 + l.thr * 0.5 - isl) * 30);
+        for (const [p, q, r] of ISLETS) v = Math.min(v, Math.hypot(p - x, q - z) - r);
+        for (const [p, q] of NECKS) v = Math.min(v, segD(x, z, p, q) - 5);
+      }
+      l.v[k] = v;
+    }
+});
+// The land round them: a bank up from the water, islands standing out of it, a bog flat and firm; and where the land lay lower than the water, a rim that holds it.
+const BANK = 34;
+for (let k = 0; k < N * N; k++)
+  for (const l of WET) {
+    const v = l.v[k],
+      e = l.e[k];
+    if (e < -BANK) continue;
+    if (v > 0) H[k] = Math.min(H[k], l.y - 0.4 - Math.min(3.2, v * 0.22));
+    else if (e > 0) H[k] = l.bog ? l.y + 0.2 + Math.min(0.25, -v * 0.02) : l.y + Math.min(3, 0.45 - v * 0.17);
+    else {
+      const lo = l.y + 0.5 - e * 0.12;
+      H[k] = Math.max(mix(Math.min(H[k], lo + 60 * ss(-e / BANK)), H[k], ss(-e / BANK)), l.y + 0.5 - Math.max(0, -e - 8) * 0.3);
+    }
+  }
+const wetAt = (x, z) => {
+  let m = -99,
+    w = null;
+  for (const l of WET) {
+    const v = at(l.v, x, z);
+    if (v > m) [m, w] = [v, l];
+  }
+  return [m, w];
+};
+newD = (x, z) => 1 - wetAt(x, z)[0] * 0.02;
+// what goes, what is a trail now, and the new ones
+const LAID = new Set(RELAID.map(s => s.n));
+const TAKEN = [];
+for (let i = PATHS.length - 1; i >= 0; i--) {
+  if (GONE.has(PATHS[i].n) || LAID.has(PATHS[i].n)) TAKEN.push(PATHS.splice(i, 1)[0].line);
+  else if (PATHS[i].k === 'gravel') Object.assign(PATHS[i], { k: 'dirt', w: Math.min(PATHS[i].w, 1.8), c1: 1 });
+}
+near.fill(0);
+for (const p of PATHS) mark(p.line);
+{
+  // the bench a trail left behind it goes back to a plain hillside, but on the level squares and where Story mode's thaw is played
+  const old = new Set(), step = (l, r, f) => { for (const [x, z] of l) { const [i, j] = V(x, z); for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) f((j + b) * N + i + a); } };
+  for (const l of TAKEN) step(l, 3, k => old.add(k));
+  for (const p of PATHS) step(p.line, 2, k => old.delete(k));
+  for (const k of old) { const x = X(k % N), z = X((k / N) | 0); if ((x > 2 && x < 114 && z > -472 && z < -394) || Object.values(SQ).some(q => Math.abs(x - q[0]) < q[2] + 5 && Math.abs(z - q[1]) < q[3] + 5) || lakeD(x, z) < 1.06 || streamD(x, z)[0] < 14) old.delete(k); }
+  for (let it = 0; it < 400; it++) for (const k of old) H[k] = (H[k - 1] + H[k + 1] + H[k - N] + H[k + N]) / 4;
+}
+const NEWER = [];
+for (const s of [...RELAID, ...MORE]) {
+  let line = [];
+  if (s.boards || s.hop) line = spline(s.v);
+  else {
+    let hd = null;
+    for (let i = 1; i < s.v.length; i++) {
+      const r = route(s.v[i - 1], s.v[i], s, hd) ?? route(s.v[i - 1], s.v[i], { ...s, c: 90 }, null);
+      if (!r) {
+        missing.push(s.n + ' ' + i);
+        continue;
+      }
+      hd = r.hd;
+      const l = r.line;
+      l[0] = s.v[i - 1];
+      l[l.length - 1] = s.v[i];
+      line.push(...(line.length ? l.slice(1) : l));
+    }
+    if (line.length < 3) continue;
+    line = smooth(s.park ? openHairpins(resample(line, 3), 7) : line, 3, TURNR[s.k]);
+    line = cross(line, s);
+  }
+  // an end that stops short of the trail it is for goes on to it
+  for (const end of [0, 1]) {
+    const e = line.at(end ? -1 : 0);
+    let b = null;
+    for (const p of PATHS) for (const q of p.line) { const d = Math.hypot(q[0] - e[0], q[1] - e[1]); if (d < 32 && (!b || d < b[0])) b = [d, q]; }
+    if (!b || b[0] < 1) continue;
+    const add = resample([e, b[1]], 3).slice(1);
+    add[add.length - 1] = [...b[1]];
+    line = end ? [...line, ...add] : [...add.reverse(), ...line];
+  }
+  const p = { ...s, line };
+  PATHS.push(p);
+  NEWER.push(p);
+  mark(line);
+}
+meet();
+// the ground, fitted again round what is new
+const fresh = new Uint8Array(N * N),
+  touched = new Set(NEWER);
+for (let k = 0; k < N * N; k++) if (Math.abs(H[k] - WAS[k]) > 0.05) fresh[k] = 1;
+for (const p of NEWER) for (const [x, z] of p.line) { const [i, j] = V(x, z); fresh[j * N + i] = 1; }
+const ROADED = ROADS.map(r => ({ ...r, line: spline(r.v), k: 'road', w: 3 }));
+for (const [x, z] of ROADED[0].line) { const [i, j] = V(x, z); fresh[j * N + i] = 1; }
+for (const { from, to } of NEW_LIFTS) for (const e of [from, to]) { const [i, j] = V(...e); fresh[j * N + i] = 1; }
+for (const p of PATHS) if (p.line.some(q => { const [i, j] = V(...q); return fresh[j * N + i]; })) touched.add(p);
+const HOLD = [];
+{
+  const NEAR = 9, row = new Uint8Array(N * N), by = new Uint8Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (fresh[j * N + i]) for (let a = Math.max(0, i - NEAR); a <= Math.min(N - 1, i + NEAR); a++) row[j * N + a] = 1;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (row[j * N + i]) for (let b = Math.max(0, j - NEAR); b <= Math.min(N - 1, j + NEAR); b++) by[b * N + i] = 1;
+  for (let k = 0; k < N * N; k++) if (!by[k]) HOLD.push(k);
+}
+const DECK_UP = 0.5,                                      // how far boards over open water stand over it
+  PADS = NEW_LIFTS.flatMap(l => [l.from, l.to]).map(([x, z]) => {
+    const cells = [];
+    for (let a = -10; a <= 10; a += CELL) for (let b = -10; b <= 10; b += CELL) { const [i, j] = V(x + a, z + b); cells.push(j * N + i); }
+    return { cells, y: cells.reduce((s, k) => s + H[k], 0) / cells.length };
+  });
+// the open water a trail is over, or null: a new lake, or an old one that a new trail goes out on
+const over = (p, q) => {
+  const [v, l] = wetAt(...q), [d, o] = which(...q);
+  return v > -1.5 && !l.bog ? l : p.hop && d < 1.02 ? o : null;
+};
+const wetY = (p, q) => {
+  const l = over(p, q);
+  if (l) return l.y + DECK_UP;
+  return p.wet && which(...q)[0] < 1.06 ? 7.3 : undefined;
+};
+for (let pass = 0; pass < 10; pass++) {
+  const cons = sqCells();
+  for (const k of HOLD) cons.set(k, WAS[k]);
+  for (const d of PADS) for (const k of d.cells) cons.set(k, d.y);
+  for (let k = 0; k < N * N; k++) for (const l of WET) if (l.v[k] > 0 || (l.bog && l.e[k] > 0)) cons.set(k, H[k]);
+  settle(pass + 1, cons, [...touched, ROADED[0]], wetY);
+}
+for (const p of PATHS) if (!touched.has(p)) p.y = p.line.map(q => at(H, ...q));
+carve();
+for (let k = 0; k < N * N; k++) {
+  const x = X(k % N), z = X((k / N) | 0), [d, l] = which(x, z);
+  if (d < 1) H[k] = Math.min(H[k], l.y - ss((1 - d) / 0.45) * 3.6 - 0.3);
+  for (const l of WET) if (l.v[k] > 0) H[k] = Math.min(H[k], l.y - 0.4 - Math.min(3.2, l.v[k] * 0.22));
+}
+// The boards (src/boardwalks.js): wherever a trail goes over open water, and all the way through a bog. [x, z, how high, ...]
+const BOARDS = [];
+for (const p of PATHS) {
+  const on = p.line.map(q => {
+    if (over(p, q)) return 1;
+    return p.boards && WET.some(l => l.bog && at(l.e, ...q) > -2) ? 2 : 0;
+  });
+  // on until the ground is out of the water, and straight on over any strip of land under 18 m: one bridge, not two that stop short of each other
+  const low = k => { const [v, l] = wetAt(...p.line[k]); return v > -6 && !l.bog && at(H, ...p.line[k]) < l.y + 0.1; };
+  for (let i = 1; i < on.length; i++) if (!on[i] && on[i - 1] && low(i)) on[i] = 1;
+  for (let i = on.length - 2; i >= 0; i--) if (!on[i] && on[i + 1] && low(i)) on[i] = 1;
+  for (let i = 1; i < on.length; i++) if (!on[i] && on[i - 1] && on.slice(i, i + 7).some(Boolean)) on[i] = on[i - 1];
+  for (let i = 0; i < on.length; i++) {
+    if (!on[i]) continue;
+    let j = i;
+    while (j + 1 < on.length && on[j + 1]) j++;
+    const a = Math.max(0, i - 2), b = Math.min(on.length - 1, j + 2);
+    const pts = [];
+    for (let k = a; k <= b; k++) {
+      const g = at(H, ...p.line[k]), end = k === a || k === b;
+      pts.push([...p.line[k], end && !low(k) ? g + 0.03 : end ? wetAt(...p.line[k])[1].y + DECK_UP : wetAt(...p.line[k])[0] > -1.5 ? wetAt(...p.line[k])[1].y + DECK_UP : over(p, p.line[k]) ? over(p, p.line[k]).y + DECK_UP : Math.max(g + 0.2, on[k] ? 0 : p.y[k] + 0.05)]);
+    }
+    for (let it = 0; it < 3; it++) for (let k = 1; k < pts.length - 1; k++) pts[k][2] = Math.max(at(H, ...p.line[a + k]) + 0.06, (pts[k - 1][2] + 2 * pts[k][2] + pts[k + 1][2]) / 4);
+    if (b - a > 3) BOARDS.push({ n: p.n, w: p.w, ...(on[i] === 2 && { bog: 1 }), p: pts.flatMap(([x, z, y]) => [+x.toFixed(1), +z.toFixed(1), y]) });
+    i = j;
+  }
+}
+// Where an airboat lies: low mud by each place asked for, off every trail, facing the water; cut down to a hand or two over it, all the way out (a boat slides over no bank higher than 0.95 m, motors.js).
+const AIRBOATS = BOATS.map(([bx, bz]) => {
+  let b = null;
+  const off = (x, z, r) => !PATHS.some(p => p.line.some(q => Math.hypot(q[0] - x, q[1] - z) < r));
+  for (let x = bx - 34; x <= bx + 34; x += 2) for (let z = bz - 34; z <= bz + 34; z += 2) {
+    const [v, l] = wetAt(x, z), d = Math.hypot(x - bx, z - bz) + 12 * Math.max(0, at(H, x, z) - l.y - 0.6);
+    if (!l.bog || v > -3.2 || v < -5.5 || (b && d >= b[0]) || at(l.e, x, z) < 3 || !off(x, z, 7) || PATHS.some(p => p.line.some(q => Math.hypot(q[0] - x, q[1] - z) < 15 && at(H, ...q) > l.y + 1.1))) continue;
+    let best = [-99, 0];
+    for (let a = 0; a < 32; a++) { const t = (a / 32) * 2 * Math.PI, m = Math.min(...[7, 9, 11].map(r => wetAt(x + Math.sin(t) * r, z + Math.cos(t) * r)[0])); if (m > best[0]) best = [m, t]; }
+    if (best[0] > 1) b = [d, x, z, best[1], l.y];
+  }
+  if (!b) return null;
+  const [, x, z, t, y] = b;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const [px, pz] = [i * CELL - HALF, j * CELL - HALF]; if (Math.abs(px - x) > 24 || Math.abs(pz - z) > 24) continue;
+    const u = Math.max(0, Math.min(8, (px - x) * Math.sin(t) + (pz - z) * Math.cos(t))), d = Math.hypot(px - x - Math.sin(t) * u, pz - z - Math.cos(t) * u), k = j * N + i;
+    if (off(px, pz, 4)) H[k] = Math.min(H[k], y + 0.3 + Math.max(0, d - 5.5) * 0.4);
+  }
+  return { x, z, heading: +t.toFixed(2) };
+}).filter(Boolean);
+console.log('airboats', JSON.stringify(AIRBOATS));
+// The roads: along the land where they can be, over water on a deck, and well over any trail they are over at all.
+const TOPWAYS = ROADED.map(r => {
+  const L = r.line, s = cum(L), G = r.g, n = L.length,
+    ground = L.map(q => at(H, ...q)),
+    low = L.map((q, i) => (lakeD(...q) < 1.04 ? (which(...q)[0] < 1.04 ? which(...q)[1].y : wetAt(...q)[1].y) + 1.5 : -99));
+  for (const [x, z, y] of r.v) if (y !== undefined) low[L.reduce((b, q, i) => (Math.hypot(q[0] - x, q[1] - z) < Math.hypot(L[b][0] - x, L[b][1] - z) ? i : b), 0)] = y;
+  let y;
+  for (let round = 0; round < 6; round++) {
+    y = ground.map((g, i) => Math.max(g, low[i]));
+    for (let it = 0; it < 30; it++) y = y.map((v, i) => (i && i < n - 1 ? Math.max(low[i], (y[i - 1] + 2 * v + y[i + 1]) / 4) : v));
+    for (let i = 1; i < n; i++) y[i] = Math.max(y[i], y[i - 1] - G * (s[i] - s[i - 1]));
+    for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - G * (s[i + 1] - s[i]));
+    for (let it = 0; it < 12; it++) y = y.map((v, i) => (i && i < n - 1 ? (y[i - 1] + 2 * v + y[i + 1]) / 4 : v));
+    for (const [m, deep, long] of r.dips ?? []) y = y.map((v, i) => Math.max(low[i] - 0.4, v - deep * Math.max(0, Math.cos(Math.PI * cl((s[i] - m) / long, -0.5, 0.5))) ** 2));
+    let more = 0;
+    for (const p of PATHS) p.line.forEach((q, k) => {
+      for (let i = 4; i < n - 4; i++) if (Math.abs(L[i][0] - q[0]) < 4 && Math.abs(L[i][1] - q[1]) < 4) {
+        const under = wetY(p, q) ?? at(H, ...q), up = y[i] - under;
+        if (up > 0.7 && up < 3.7 && low[i] < under + 3.9) { low[i] = under + 3.9; more++; }
+      }
+    });
+    if (!more) break;
+  }
+  const lean = L.map((q, i) => { const a = L[Math.max(0, i - 3)], b = L[Math.min(n - 1, i + 3)], u = [q[0] - a[0], q[1] - a[1]], w = [b[0] - q[0], b[1] - q[1]]; return cl(-(u[0] * w[1] - u[1] * w[0]) / 81 * 0.16, -0.08, 0.08); });
+  for (let it = 0; it < 8; it++) for (let i = 1; i < n - 1; i++) lean[i] = (lean[i - 1] + 2 * lean[i] + lean[i + 1]) / 4;
+  lean[0] = lean[n - 1] = 0;
+  const gr = y.slice(4).map((v, i) => Math.abs(v - y[i]) / (s[i + 4] - s[i]));
+  const bend = L.map((_, i) => radius(L, i, 2)).slice(2, -2), kinds = bend.reduce((o, v) => (o[v < 14 ? 'hairpin' : v < 28 ? 'tight' : v < 60 ? 'sweeper' : v < 140 ? 'open' : 'straight'] += 3, o), { hairpin: 0, tight: 0, sweeper: 0, open: 0, straight: 0 });
+  console.log(r.n, JSON.stringify(kinds), 'tightest', Math.min(...bend).toFixed(1), Math.round(s.at(-1)) + 'm', 'max', (100 * Math.max(...gr)).toFixed(0) + '%', 'from', y[0].toFixed(1), 'to', y.at(-1).toFixed(1), 'top over land', Math.max(...y.map((v, i) => v - ground[i])).toFixed(1));
+  return { n: r.n, half: r.half, high: 1.4, y, lean, line: L };
+});
+// A water as the game takes it: the shores traced round the field, holes joined to them by a seam, and nothing smaller than a puddle.
+const shores = (l, least) => {
+  const v = l.v, F = k => (Math.abs(v[k]) < 0.05 ? -0.05 : v[k]), next = new Map(), pt = new Map();
+  for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
+    const c = [j * N + i, j * N + i + 1, (j + 1) * N + i + 1, (j + 1) * N + i], on = c.map(k => F(k) > 0);
+    if (on.every(Boolean) || !on.some(Boolean)) continue;
+    const cut = e => { const a = c[e], b = c[(e + 1) % 4], id = Math.min(a, b) * 2 + (Math.abs(a - b) === 1 ? 0 : 1); if (!pt.has(id)) { const t = F(a) / (F(a) - F(b)); pt.set(id, [mix(X(a % N), X(b % N), t), mix(X((a / N) | 0), X((b / N) | 0), t)]); } return id; };
+    const ins = [], outs = [];
+    for (let e = 0; e < 4; e++) { if (on[e] && !on[(e + 1) % 4]) outs.push(e); if (!on[e] && on[(e + 1) % 4]) ins.push(e); }
+    for (const o of outs) { let e = o; do e = (e + 3) % 4; while (!ins.includes(e)); next.set(cut(o), cut(e)); }          // each saddle keeps its two corners of water apart
+  }
+  const loops = [];
+  while (next.size) {
+    const o = []; let id = next.keys().next().value;
+    while (next.has(id)) { o.push(pt.get(id)); const n = next.get(id); next.delete(id); id = n; }
+    if (o.length > 5) loops.push(o);
+  }
+  const area = l => l.reduce((s, p, i) => { const q = l[(i + 1) % l.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2,
+    big = loops.reduce((a, b) => (Math.abs(area(b)) > Math.abs(area(a)) ? b : a), loops[0]),
+    way = Math.sign(area(big)),
+    outer = loops.filter(o => area(o) * way > least),
+    holes = loops.filter(o => area(o) * way < -20);
+  // an even shore: every point eased a little, then the ones a straight line stands in for left out
+  const thin = l => { const e = l.map((p, i) => [0, 1].map(c => (l.at(i - 1)[c] + 2 * p[c] + l[(i + 1) % l.length][c]) / 4)), o = [e[0]]; for (let i = 1; i < e.length; i++) { const a = o.at(-1), b = e[(i + 1) % e.length]; if (segD(...e[i], a, b) > 0.35 || Math.hypot(e[i][0] - a[0], e[i][1] - a[1]) > 14) o.push(e[i]); } return o; };
+  return outer.map(o => {
+    let out = thin(o);
+    for (const h of holes.filter(h => inPoly(...h[0], o)).map(thin).sort((a, b) => Math.min(...a.map(p => p[0])) - Math.min(...b.map(p => p[0])))) {
+      let b = [1e9]; out.forEach((p, i) => h.forEach((q, j) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < b[0]) b = [d, i, j]; }));
+      out = [...out.slice(0, b[1] + 1), ...h.slice(b[2]), ...h.slice(0, b[2] + 1), ...out.slice(b[1])];
+    }
+    return out;
+  });
+};
+const NEW_WATER = WET.flatMap(l => shores(l, l.bog ? 45 : 250).map(p => ({ n: l.n, y: l.y, p })));
+console.log('new water', WET.map(l => `${l.n} ${NEW_WATER.filter(w => w.n === l.n).length} ${(l.v.reduce((s, v) => s + (v > 0), 0) * 16 / 4047).toFixed(1)} acres`).join(', '), 'points', NEW_WATER.reduce((s, w) => s + w.p.length, 0));
+console.log('boards', BOARDS.length, Math.round(BOARDS.reduce((s, b) => s + b.p.length / 3 * 3, 0)) + 'm', 'missing', missing.join(', '), 'held', Math.round(100 * HOLD.length / N / N) + '%');
 if (process.argv[2] === 'stat') {
   console.log('missing', missing);
   const rows = {};
@@ -1273,6 +1594,7 @@ const open = [
   },
   { t: 'sparse', n: 'Lantern Top', p: blob(-190, 635, 90, 40, 2) },
   { t: 'sparse', n: 'Fog Shore', p: blob(-20, -790, 120, 30, 2) },
+  ...AIRBOATS.map(b => ({ t: 'meadow', n: 'an airboat', p: blob(b.x, b.z, 5.5) })),
   { t: 'meadow', n: 'Moss Field', p: blob(-300, 400, 110, 75, 6) },
   {
     t: 'beach',
@@ -1565,7 +1887,11 @@ const places = {
     ['Lighthouse Shack', 715, 95, true, ['frame', 'saddle']],
   ],
   spawn: { x: FIRST[0].x + 6, z: FIRST[0].z + 11, heading: Math.PI / 2 },
-  lifts: LIFTS.map(lift),
+  lifts: [...LIFTS.map(lift), ...NEW_LIFTS.map(({ n, ...l }) => ({ name: n, ...l }))],
+  airboats: AIRBOATS,
+  carriers: CARRY,
+  boards: BOARDS.map(b => ({ ...b, p: b.p.map((v, i) => (i % 3 === 2 ? +(v - lo).toFixed(2) : v)) })),
+  topways: TOPWAYS.map(({ n, half, high, y, lean, line }) => ({ n, half, high, pts: line.flatMap((q, i) => [+q[0].toFixed(1), +q[1].toFixed(1), +(y[i] - lo).toFixed(2), +lean[i].toFixed(3)]) })),
   gliders: [
     { name: 'Summit Launch', x: 150, z: -525 },
     { name: 'Lantern Top Launch', x: -190, z: 612 },
@@ -1595,8 +1921,8 @@ const out = {
   base: +lo.toFixed(2),
   steeper: 1,
   height: Buffer.from(dm.buffer).toString('base64'),
-  paths: PATHS.flatMap(p => cutAtGaps(p.line).map(l => ({ k: p.k, w: p.w, n: p.n, p: f(l), ...((p.park || p.k === 'gravel') && { c: 1 }) }))),
-  water: [...LAKES.map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: f(lakePoly(l)) })), ...SW, { n: 'the Sound', y: +(-lo).toFixed(2), p: f(sea), deep: true }],
+  paths: PATHS.flatMap(p => cutAtGaps(p.line).map(l => ({ k: p.k, w: p.w, n: p.n, p: f(l), ...((p.park || p.k === 'gravel' || p.c1) && { c: 1 }) }))),
+  water: [...LAKES.map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: f(lakePoly(l)) })), ...SW, ...NEW_WATER.map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: f(l.p) })), { n: 'the Sound', y: +(-lo).toFixed(2), p: f(sea), deep: true }],
   open: open.map(o => ({ ...o, p: f(o.p) })),
   jumps,
   berms,

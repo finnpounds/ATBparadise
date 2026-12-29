@@ -212,6 +212,10 @@ import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { carsAt, step as stepped } from './liftlooks.js';
 import * as busLine from './bus.js';
+import { CARRIERS, carrierAt } from './carriers.js';
+import { layWetlands } from './wetlands.js';
+import { laySky, nearSky, float } from './skytown.js';
+import { FIELD } from './airfield.js';
 import * as dogTrials from './sheepdog.js';
 import { fitLifts, inTheWay } from './liftlines.js';
 import { createSkiing } from './skiing.js';
@@ -990,6 +994,7 @@ function* tileSteps(tx, tz, cell) {
     const slick = groundAt(pos.getX(i), pos.getZ(i), pos.getY(i))[0]?.slick;   // (sandstone shows its beds on a cliff too)
     sum.fromArray(colors, i * 4).lerp(slick ? bioGround.setHex(0x9c5f48) : own ? bioGround.setHex(own.hex) : LEDGE, Math.min(slick ? 0.45 : 1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
+  if (nearSky(tx, tz, tx + TILE, tz + TILE)) geo.setIndex(float(geo.index.array, pos.array));   // Topcap hangs in the air
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
@@ -1119,6 +1124,7 @@ function* nearSteps(tx, tz) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
   layers.onto(geo);
   plainer(geo, coarseIndex(n));   // for a pond's reflection
+  if (nearSky(tx, tz, tx + TILE, tz + TILE)) geo.setIndex(float(geo.index.array, pos.array));
   const tile = new THREE.Mesh(geo, nearGround);
   tile.receiveShadow = true;
   tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
@@ -1541,7 +1547,7 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
   // A town at a time, so that one out of sight costs nothing: most maps have just the one, the whole of the map; The Big Ring has eight (towns.js).
   const mirrored = m => { m.traverse(o => o.layers.enable(MIRROR)); scene.add(m); };
   for (const t of TOWNS.length ? TOWNS : [null]) {
-    const here = t ? { ...world, BUILDINGS: t.buildings, LAMPS: t.street.lamps, HARBOUR: t.street, ...(t !== TOWNS[0] && { STORE: null, POST: null }) } : world;
+    const here = t ? { ...world, BUILDINGS: t.buildings, LAMPS: t.street.lamps, HARBOUR: t.street, QUAYS: t.street.sea == null ? [] : world.QUAYS, ...(t !== TOWNS[0] && { STORE: null, POST: null }) } : world;
     if (here.BUILDINGS.some(b => b.front)) { const town = buildTown({ ...here, height: bareAt, whole: dressedAs?.whole }); townLights.push(town); mirrored(town.mesh); }
     if (t) { const street = buildStreet({ STREET: t.street, height: bareAt }); townLights.push(street); mirrored(street.mesh); }
     if (t || world.QUAYS.length) { const h = buildHarbour(here); harbour.push(h); mirrored(h.mesh); }     // a harbour with a quay, and what stands about a square (harbourMesh.js)
@@ -1560,6 +1566,15 @@ if (world.PARKS) {
   scene.add(parks.group); townLights.push(parks); seasonals.push(parks.dress);
 }
 
+// The boards over bogs and lakes (boardwalks.js).
+if (world.BOARDWALKS.length) { const B = (await import('./boardwalkMesh.js')).buildBoards({ world }); B.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(B.group); seasonals.push(B.dress); B.dress(look); }
+// The drowned village, the beavers' dams, the cabin in the swamp (wetlands.js).
+const wetlands = !layWetlands() ? null : (await import('./wetlandsMesh.js')).buildWetlands({ world });
+const skytown = !laySky() ? null : (await import('./skytownMesh.js')).buildSkytown({ water: skyThings.water });   // Topcap's rock, its storm, gates and valve
+if (skytown) scene.add(skytown.group);
+const airfield = !FIELD ? null : (await import('./airfieldMesh.js')).buildAirfield();   // Long Reach's hangars, tower and old planes, and the runways' paint
+if (airfield) scene.add(airfield.group);
+if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(wetlands.group); seasonals.push(wetlands.dress); wetlands.dress(look); }
 // The roads round Topmount (toproads.js).
 if (TOP.ways.length) {
   const roads = window.topRoads = (await import('./toproadMesh.js')).buildTopRoads({ world });
@@ -1794,7 +1809,7 @@ function buildLocal(px, pz) {
     if (g) g.visible = far < reach + 40 && !g.userData.away;
     return far;
   };
-  if (TOWNS.length) {                                     // Matt at his sewing table, outside his shop (bespoke.js)
+  if (TOWNS.length && MAP_ID === 'fourwinds') {           // Matt at his sewing table, outside his shop (bespoke.js)
     const far = show('matt', MATT.x, MATT.z, 160, () => { const g = person(MATT.who); g.userData.who = { me: g, name: MATT.name, x: MATT.x, z: MATT.z, facing: MATT.facing }; return g; });
     if (far < 160 && localMade.has('matt')) standing(localMade.get('matt').userData.who, px, pz);
     const off = ([x, z]) => [MATT.x - x, MATT.z - z];      // the drawing looks down its own +z, turned about to face the street
@@ -2845,6 +2860,10 @@ const moveChairs = now => {
   if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike, hobbies.lamps(state).length);
   if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
+  wetlands?.frame(now, nightNow);
+  skytown?.frame(now, true);
+  airfield?.frame(now, nightNow, state.wind && Math.atan2(...blowing(state.wind)));
+  carriers?.idle(Math.min(0.1, (now - movedAt) / 1000));
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
   theBus?.signs();
@@ -3544,6 +3563,14 @@ if (theBus) {
   const { on, frame, aboard, abandon } = liftRide;
   Object.assign(liftRide, { on: () => theBus.on() || on(), aboard: () => theBus.on() || aboard(), frame: (...a) => theBus.on() ? theBus.frame(...a) : frame(...a), abandon: () => theBus.on() ? theBus.abandon() : abandon() });
 }
+// The rafts, ziplines and baskets over Wrenchberg's water (carriers.js): the lifts' frame too.
+const carriers = !world.PLACES_CARRIERS.length ? null : (await import('./carrierMesh.js')).createCarriers({ scene, camera, bike, toast: (...a) => toast(...a), bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; } });
+if (carriers) {
+  window.carriers = carriers;
+  const { on, frame, aboard, abandon } = liftRide;
+  Object.assign(liftRide, { on: () => carriers.on() || on(), aboard: () => !carriers.on() && aboard(), frame: (...a) => carriers.on() ? carriers.frame(...a) : frame(...a), abandon: () => carriers.on() ? carriers.abandon() : abandon() });
+}
+const carrierHere = (x, z) => carriers ? carrierAt(x, z) : null, takeCarrier = ({ c, end }) => { activities.cancelRun(); carriers.start(c, end); };
 const busHere = (x, z) => theBus && !SECOND ? busLine.stopAt(state, x, z) : null;
 const takeBus = from => activities.menu(`The ${busLine.NAME}, from ${from.name}`, busLine.stops().filter(q => q !== from).map(q => ({ label: q.name[0].toUpperCase() + q.name.slice(1), note: `${US.far(Math.hypot(q.x - from.x, q.z - from.z))} · ${q.at}`,
   go() { if (activities.bring()) { activities.cancelRun(); theBus.start(from, q); } } })));
@@ -4342,7 +4369,7 @@ function riderEvents(list) {
     if (meetups.event(e)) continue;
     if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') e.r.waveAt = performance.now();
-    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || (TOWNS.length && Math.random() < 0.08 && GOSSIP[Math.floor(Math.random() * GOSSIP.length)]) || e.text}”`, 3);   // now and then it's your clothes they notice
+    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || (MAP_ID === 'fourwinds' && Math.random() < 0.08 && GOSSIP[Math.floor(Math.random() * GOSSIP.length)]) || e.text}”`, 3);   // now and then it's your clothes they notice
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
     questRiderEvent(e);
@@ -4843,6 +4870,8 @@ function placeOnFoot(x, z) {
   if (sky) return put(sky.name, sky.say, sky.go);
   const busStop = busHere(x, z);
   if (busStop) return put(`The ${busLine.NAME}`, 'takes it to another village, bike and all', () => takeBus(busStop));
+  const over = carrierHere(x, z);
+  if (over) return carried(over.c.n, `${over.c.says}, bike and all`, () => takeCarrier(over));
   if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line));
   if (pondlife.turtleHere(x, z)) return put('Box turtle', 'carries it over the trail, the way it was headed', () => pondlife.carry());
   if (shopDog.here(x, z)) return put(`${DOG.name}, the shop dog`, 'gives a pat', () => shopDog.pat());
@@ -6135,6 +6164,7 @@ function mapMarks(full) {
   // Lifts: the full map has the icon and the name at the bottom station and a dot at the others; their lines are drawn by drawLifts (minimap.js).
   for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[l.look] ?? LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
   if (trials && (full || Math.hypot(trialsMesh.who.x - H.x, trialsMesh.who.z - H.z) < 250)) marks.push({ x: trialsMesh.who.x, z: trialsMesh.who.z, color: '#6b8f3a', icon: '🐑', kind: 'places', label: full && `Sheepdog trials: Effie wants a dog${trials.best() ? ` · your best ${dogTrials.clock(trials.best())}` : ''}` });
+  if (carriers) for (const c of CARRIERS) for (const e of c.ends) if (full || Math.hypot(e.x - H.x, e.z - H.z) < 200) marks.push({ x: e.x, z: e.z, color: '#5f8a6a', icon: c.icon, kind: 'lifts', label: full && `${c.n}: it ${c.says}, bike and all` });
   if (theBus && !SECOND && busLine.runs(state)) for (const q of busLine.stops()) if (full || Math.hypot(q.x - H.x, q.z - H.z) < 200) marks.push({ x: q.x, z: q.z, color: '#f2c531', icon: '🚌', kind: 'lifts', label: full && `Bus stop, ${q.name}: the ${busLine.NAME} to every other village, bike and all` });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && (TRAINS ? `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` : STATION.name) });
   // The horses, once you have the finder: on the full map every field, and any horse out of its own; on the minimap every horse near by as a dot, and the nearest with a horse's head, at the rim when it is far.
@@ -6572,7 +6602,7 @@ function hearWorld(dt) {
     side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || boardBench?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
   const p = camera.position, own = secondFire ? [secondFire[0], secondFire[2]] : null, mine = activities.fireAt(), roof = workshop.isOpen() ? 'roof' : activities.under();
   earshot.frame(Math.min(dt, 0.2), { x: p.x, y: p.y, z: p.z, e: camera.matrixWorld.elements, bike, day, h, rain: year.snowing ? 0 : falling, ice: heard.ice && lookHere.frozen && !workshop.isOpen(), told: !!SECOND,
-    lift: liftRide.on() && !theBus?.on(), train: trains.on() || metro.on(), shop: workshop.isOpen(), roof, folk: world.BAR ? barFolk() : 0,
+    lift: liftRide.on() && !theBus?.on() && !carriers?.on(), train: trains.on() || metro.on(), shop: workshop.isOpen(), roof, folk: world.BAR ? barFolk() : 0,
     fires: [own, mine && [mine[0], mine[2], mine[3]], ourTown?.fireBy(p.x, p.z, 16), hangouts.fireBy(p.x, p.z, 16, partyNow)].filter(Boolean) });
   townNights?.frame(dt);
 }
@@ -7414,6 +7444,8 @@ function offersHere() {
   const sky = slow && out && !alleycat && !meetups.racing() && !dares.run() && skyplay.here(bike.x, bike.z);
   if (sky) add(sky.label, sky.go, { where: sky.name, card: sky.card, direct: true });
   if (trials?.run() && slow) add('let the sheep go', () => trials.stop('Effie let the sheep go. They went back to where they were.'));
+  const over = slow && out && !alleycat && !meetups.racing() && !dares.run() && !skiing.on() && !horseback.on() && carrierHere(bike.x, bike.z);
+  if (over) add(`take ${over.c.n.replace(/^The /, 'the ')}`, () => takeCarrier(over), { direct: true, where: over.c.n, note: `It ${over.c.says}, bike and all` });
   if (halt) add(`take the ${busLine.NAME}`, () => takeBus(halt), { direct: true, where: `${halt.name[0].toUpperCase() + halt.name.slice(1)} bus stop`, note: 'To any village on the island, bike and all' });
   if (slow && out && !alleycat && !meetups.racing() && !bike.walking && !bike.carry && mayBoard() && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
   if (slow && out && !alleycat && !meetups.racing() && skisHere(lines)) add('put skis on', skisOn, { direct: true, where: 'The ski rack', note: 'The lift crew minds the bike' });

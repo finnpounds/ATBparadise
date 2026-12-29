@@ -7,12 +7,14 @@ import { HUBS, WOODS } from './hangouts.js';
 import { PEOPLE, BAG } from './people.js';
 import { FILLS } from './fills.js';
 import { SPOTS } from './crossings.js';
+import { BOARDWALKS } from './world.js';
 import { MAP_ID } from './maps.js';
 
 export function trailKeep() {
   const spot = r => o => Array.isArray(o) ? [o[0], o[1], r] : [o.x, o.z, r], f = FILLS[MAP_ID] ?? {};
   const line = (a, b, r) => [0, 0.25, 0.5, 0.75, 1].map(t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, r]);
   return [
+    ...BOARDWALKS.flatMap(b => b.p.flatMap((x, i) => i % 3 ? [] : [[x, b.p[i + 1], 5]])),
     ...COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 6], [...h.basket, 6]])),
     ...[RANGE, ...WILD_RANGES].filter(Boolean).flatMap(R => [[...R.mat, 6], ...R.cans.flatMap(c => line(R.mat, [c[0], c[2]], 4))]), ...(RANGE ? [[...RANGE.turn, 10]] : []),
     ...[KENDAMA, STATION, ...TABLES, ...HUBS, ...WOODS].filter(Boolean).map(spot(8)), ...CAMPSITES.map(spot(11)), ...PEOPLE.map(spot(5)), ...[...LOST, ...DEER, BAG].filter(Boolean).map(spot(2)), ...GOLF_SITES.map(spot(24)),
