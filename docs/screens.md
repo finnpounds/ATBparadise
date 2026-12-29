@@ -4,11 +4,12 @@ Objective line, cards, subtitles, minimap and full map, mission book, pause menu
 
 - One look for every screen (Finn, 2026-12-28: "just do more passes on the overall menu navigation and UIs and prompts and things, just to make it all together feel very
   polished", then "a polished, gradual, chill expansion ... Menu that comes together in the right ways"). `src/screens.css` puts the parts screen's paper, ink, red ribbon and two
-  letters (Decal, Print) on the pause menu, settings, map, mission book, Story's tool roll and the bar round the skill tree; its colors are variables at the top, for any new screen. It loads
+  letters (Decal, Print) on the main menu, pause menu, settings, map, mission book, Story's tool roll and the bar round the skill tree; its colors are variables at the top, for any new screen. It loads
   after workshop.css and wins by `body #id`, so a screen's own file still sets where things are. At the foot of each is one bar (`.legend`): what the main button does at the left,
   the smaller things after it, the way out at the right in red (the skill tree has it the other way round still). Riding and on foot there are no boxes: the goal, the prompt, the lessons,
-  a story's hints and toasts are plain words with the button drawn (`promptly`, `capped` in pad.js); what you got comes on a slip of paper. With any screen open `body.covered` hides
-  the words of the ride under it. On foot the controls come one at a time through `createTips` (whisper.js), twice each and then never; they were one long line in a dark box.
+  a story's hints and toasts are plain words with the button drawn (`promptly`, `capped` in pad.js); what you got comes on a slip of paper. The card that asks or offers (`openMenu` in activities.js: talk, shops, the phone, friends) is a slip of paper with real button pictures. In Story the phone calls the helicopter only with fast travel switched on.
+  With any screen open `body.covered` hides
+  the words of the ride under it. On foot the controls come one at a time through `createTips` (whisper.js), twice each and then never; they were one long line in a dark box. Sitting down is the same, with nothing at the top unless you are cooking, holding something or being talked to.
 - Learning the map and the menus (Finn, 2026-12-28: "make sure that there's something that lets you learn how to use your map and navigate the menu"): `src/howto.js`. One line low
   down, after 3 calm seconds, for a screen you have not opened yet and have a use for: the map, the missions, the tools. It lasts 12 s, comes back once and then lets it be; opening the
   screen any way at all is learning it (`state.knows`: map, jobs, roll). `can` in main.js says when there is a use for each. The evening card names Missions itself, so that line is then not said again.

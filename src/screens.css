@@ -21,6 +21,8 @@ body #offchip, body .lowcue, body:not(.hobby) #offhelp { padding: 0 !important; 
 body #swapsay { background: var(--paper) !important; color: var(--ink) !important; border-radius: 3px !important; font: 700 17px/1.2 var(--print) !important; }
 body #offchip .cap, body #offhelp .cap { margin-right: 6px; text-shadow: none; }
 body #toast { padding: 0; background: none; color: var(--page); font: 600 18px/1.3 var(--print); text-shadow: var(--shade); }
+body #toast { max-width: 520px; text-align: center; } body:has(#tonight) #toast { left: 68%; }   /* beside the evening's card, not over it */
+body:not(.hobby) #offpanel { font-family: var(--print) !important; }
 body #trailsign { padding: 0; background: none; color: var(--page); font: 600 18px/1.3 var(--print); text-shadow: var(--shade); } body #trailsign b { font: 900 italic 26px/1 var(--decal); text-transform: uppercase; }
 /* What you just got, on a slip of paper. */
 body #found:not(.paper), body .findcard { padding: 9px 20px 10px; border: 0; border-radius: 3px; background: var(--paper); color: var(--ink); font-family: var(--print); box-shadow: 0 8px 26px rgba(24, 15, 9, .4); }
@@ -133,6 +135,25 @@ body #roll .row > b { font: 900 italic 20px/1 var(--decal); letter-spacing: 0; c
 body #roll .thing { background: var(--paper); color: var(--ink); border-radius: 3px; font-weight: 700; } body #roll .thing.off { color: var(--soft); opacity: .75; } body #roll .thing.on { box-shadow: inset 0 -3px 0 var(--red); }
 body #roll .sel { outline: 3px solid var(--page); outline-offset: 2px; border-radius: 4px; } body #roll .thing.sel { background: var(--lit); outline-color: var(--red); }
 body #roll .words { background: var(--paper); color: var(--ink); border-radius: 3px; } body #roll .words b { font: 900 italic 27px/1 var(--decal); text-transform: uppercase; } body #roll .words em { color: var(--red); } body #roll .words p { color: var(--soft); }
+
+/* What somebody asks or offers, a shop's shelf, who to ride with: one slip of paper (openMenu in activities.js). */
+body #startcard { padding: 16px 18px 12px !important; border: 0 !important; border-radius: 3px !important; background: var(--paper) !important; color: var(--ink) !important; font: 700 17px/1.25 var(--print) !important; text-align: left !important; box-shadow: 0 14px 44px rgba(24, 15, 9, .5) !important; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+body #startcard h3 { margin: 0 8px 8px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); font: 700 19px/1.25 var(--print); }
+body #startcard .row { display: flex; gap: 10px; align-items: baseline; padding: 7px 8px; border-radius: 3px; cursor: pointer; } body #startcard .row b { flex: none; min-width: 26px; } body #startcard .row b:empty { min-width: 0; margin-right: -10px; }
+body #startcard small { display: block; margin-top: 1px; color: var(--soft); font: 600 14px/1.3 var(--print); }
+body #startcard .sel { background: var(--red); color: #fff; } body #startcard .sel small { color: rgba(255, 255, 255, .88); }
+body #startcard :is([style*="#fa"], [style*="#fd"], [style*="#fe"], [style*="250,204,21"]) { color: var(--red) !important; }
+body #startcard .out { margin-top: 4px; color: var(--soft); }
+
+/* The main menu and every card of choices off the ride (choose() in cloud.js): rows, not a stack of boxes. */
+body #choose .card { border-radius: 3px; background: var(--paper); color: var(--ink); font-family: var(--print); }
+body #choose h2 { color: var(--ink); font: 900 italic 38px/.95 var(--decal); text-transform: uppercase; } body #choose p { color: var(--soft); font: 600 15px/1.4 var(--print); }
+body #choose button:not(.small) { margin: 0; padding: 10px 14px 11px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; color: var(--ink); font: 900 italic 24px/1 var(--decal); text-transform: uppercase; outline: 0; }
+body #choose button small { margin-top: 4px; color: var(--soft); font: 600 14px/1.3 var(--print); text-transform: none; }
+body #choose button:not(.small):hover { background: var(--lit); }
+body #choose button:not(.small):focus { background: var(--red); border-color: var(--red); color: #fff; } body #choose button:focus small { color: rgba(255, 255, 255, .9); }
+body #choose button:disabled { opacity: .5; }
+body #choose button.small { color: var(--soft); font: 700 15px/1.2 var(--print); border-radius: 0; } body #choose button.small:focus { background: none; color: var(--red); outline: 0; box-shadow: inset 0 -3px 0 var(--red); }
 
 @media (max-height: 480px) {
   body #goal, body #prompt, body #howto { font-size: 15px; }

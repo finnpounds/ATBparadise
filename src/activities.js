@@ -1033,14 +1033,14 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       'Toss throws, the stick picks where it lands · Grip swaps, again juggles; held puts it down · Kenflip flips · Turn over: it all turns over, or a tap in the air · Regrip changes grip · Inward, then a flip or swap · Stall stalls · Menu puts it away'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['Hold Shift to run · Space jumps · B brings the bike · Tab opens your bag',
-      'Hold L1 to run · ✕ jumps · ◯ brings the bike · □ opens your bag',
+      'Hold L1 to run · ✕ Jump · ◯ Bring the bike · □ Open your bag',
       'Drag the view to look round · Hop jumps · Bag opens your bag'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp',
       'Sleep sleeps till morning · hold Wait to let the evening go by · Beer a beer by the fire, or coffee · the stick looks round · Menu packs up camp'],
-    sit: ['The mouse, J L I K or A D look round · Tab or I opens the bag: the stove, coffee, camp food, a beer or a smoke · C first person and back · Space gets up',
-      'Either stick looks round · □ opens the bag: the stove, coffee, camp food, a beer or a smoke · R3 first person and back · ✕ gets up',
-      'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · View first person and back · Get up gets up'],
+    sit: ['Space gets up · Tab opens your bag · C first person and back · G is your phone',
+      '✕ Get up · □ Open your bag · R3 First person and back',
+      'Bag opens your bag'],
     break: ['Space takes a sip (a drag), held for as long as you like · J L I K or the mouse looks round · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · either stick looks round · △ another when it is done · ◯ back on the bike, keeping what is left',
       'Sip takes a sip (a drag), held for as long as you like · drag to look round · Another when it is done · Menu back on the bike, keeping what is left'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table',
@@ -5599,7 +5599,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     }
     meDo.sit = true; meDo.seatY = id ? CHAIRS[id].seat : SIT_GROUND; meDo.moving = 0;
     mode.wait = 0.2;
-    toast(`${id ? `Sat down in your ${CHAIRS[id].name}` : 'Sat down on the ground'}. ${by && pantry(state).meal.fish ? `The fire's right there for your fish: it's in the bag, with` : 'Take it easy: the bag has'} the stove, coffee and food${id ? '' : ' (a packable chair: the workshops that sell camping gear)'}.`, 4);
+    if (by && pantry(state).meal.fish) toast('The fire\'s right there for your fish. It\'s in the bag.', 4);
   }
   // The couch in your shed yard (Finn, 2026-12-20: "you should be able to like do everything from the couch, like probably like roll
   // spliffs and have beers and all that"): sitting on foot, as anywhere (seatFrame), so the whole bag works from it: a beer and a
@@ -6030,7 +6030,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       s.quiet = still && bed === s.bed ? (s.quiet || 0) + dt : 0; s.bed = bed;
       panel.textContent = s.cook || offered || mateBy ? panel.textContent : `${s.bench}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''} · ${X} ${bed ? 'turns in for the night' : 'held lets the evening go by'} · ${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? '✕' : 'Space'} gets up`}`;
     }
-    panel.style.display = cellUI.up || s.quiet > 7 ? 'none' : 'block';
+    panel.style.display = cellUI.up || s.quiet > 7 || !s.camp && !s.cook && !offered && !mateBy && !both ? 'none' : 'block';   // sat with nothing going on, no words but the few at the foot (footTips)
     const act = aim.act && !wasAct, up = aim.a && !wasA, play = gear.hand === 'kendama' && !s.cook && ((aim.r2 && !mode.wasR2) || (aim.use && !mode.wasUse));   // sat down with the kendama in hand: up you get, and play
     mode.wasR2 = aim.r2; mode.wasUse = aim.use;
     if (aim.pad && aim.dpx < 0 && !(mode.wasDpx < 0) && phone && !s.cook?.hands) { mode.wasDpx = aim.dpx; phone(); return; }
@@ -6376,10 +6376,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const tap = fingers() && !aim.pad;   // on-screen controls: there is no 2 or 3, so the rows say Tap
     const alt = mode.options.findIndex(o => o.alt);
     const glyph = i => list && i === alt && !tap ? (aim.pad ? '△' : '2') : list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
-    const html = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
-      + mode.options.map((o, i) => `<div data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : tallPhone() ? 56 : 100}px">${o.note || ''}</div></div>`).join('')
-      + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : tap ? 'Tap one (drag to scroll)' : 'W S or the arrows, Space picks'}</div>` : '')
-      + `<div data-back style="cursor:pointer;margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px">${tap ? 'Tap' : back}</b>${mode.back ?? 'Not now'}</div>`;
+    const key = g => g === '▶' || !g ? '' : g === 'Tap' ? '' : caps(g);
+    const html = `<h3>${mode.title}</h3>`
+      + mode.options.map((o, i) => `<div class="row${list && i === mode.sel ? ' sel' : ''}" data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}><b>${key(glyph(i))}</b><span>${o.label}${o.note ? `<small>${o.note}</small>` : ''}</span></div>`).join('')
+      + `<div class="row out" data-back><b>${tap ? '' : caps(back)}</b><span>${mode.back ?? 'Not now'}</span></div>`;
     if (html !== mode.html) menuEl.innerHTML = mode.html = html;   // written only when it changes: every frame was a layout every frame, and no row lived long enough to click
     // A long list (the corner store) scrolls: to the highlight when it moves, and with the right stick (or the mouse wheel) any time.
     if (list && mode.shown !== mode.sel) { mode.shown = mode.sel; menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }
@@ -7272,7 +7272,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       const hobby = HOBBIES.has(mode.kind);        // whisper.js shows them, once the game has had its frame
       // On foot too, but for what it is only now and then: one thing at a time, twice each and then never (it was all of them in one line across the picture).
-      const afoot = mode.kind === 'foot' && !mode.seat, walks = afoot && !(mode.bag || mode.hangout || mode.para || mode.play || mode.pitch) ? footTips(dt, 'foot', words, 0) : '';
+      const afoot = mode.kind === 'foot' && !(mode.seat?.camp || mode.seat?.work), walks = afoot && !(mode.bag || mode.hangout || mode.para || mode.play || mode.pitch) ? footTips(dt, mode.seat ? 'sit' : 'foot', words, 0) : '';
       if (afoot) { if (walks && walks !== footSaid) help.innerHTML = capped((footSaid = walks).replace(/([✕◯△□]|\b[LR][123]\b)/g, '[$1]')); }
       else if (!hobby && help.textContent !== words) { help.textContent = words; footSaid = ''; }
       // On foot, only for a few seconds, the first few times. On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds.
