@@ -4739,3 +4739,17 @@ export function mendCrossing(i) {
   latePath(c.trail, deckLine(c), { bridge: true, gap: true, ...(c.surface && { surface: c.surface, half: c.w / 2 - 0.6 }) });
   trailInfos.delete(c.trail);
 }
+// Where the archipelago's new lanes, boards and water came over a few things laid by dice, those step aside: onto open ground near by, a race plate to the next tree along that can be got at.
+if (MAP_ID === 'bridges') (() => {
+  const open = (x, z) => (s => s === 'grass' || s === 'rock')(surfaceAt(x, z)) && !blocked(x, z);
+  for (const s of STASHES) if (!open(s.x, s.z) || (([d, q]) => d < q.half + 0.7)(nearestPath(s.x, s.z))) out: for (let r = 1; r < 14; r += 0.5) for (let a = 0; a < 6.28; a += 0.4) { const x = s.x + r * Math.sin(a), z = s.z + r * Math.cos(a); if (open(x, z) && nearestPath(x, z)[0] > 3) { s.x = x; s.z = z; break out; } }
+  const faced = p => [0, 1, 2, 3, 4, 5, 6, 7].some(k => { const a = p.facing + k * 0.3 - 1, x = p.x + 1.8 * Math.sin(a), z = p.z + 1.8 * Math.cos(a); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
+  for (const p of PLATES) if (!faced(p)) for (const [tx, tz, size] of [...TREES].sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z)).slice(0, 60)) {
+    const [d, q, k] = nearestPath(tx, tz, o => o.surface !== 'road'); if (d < 3 || d > 8) continue;
+    const dx = q.pts[k] - tx, dz = q.pts[k + 1] - tz, len = Math.hypot(dx, dz), r = treeRadius(size) + 0.05, to = { x: tx + dx / len * r, z: tz + dz / len * r, facing: Math.atan2(dx, dz) };
+    if (faced(to)) { Object.assign(p, to); break; }
+  }
+  const meadow = (x, z) => ((x + 606) / 58) ** 2 + ((z + 16) / 27) ** 2 < 1 || ((x + 634) / 29) ** 2 + ((z - 8) / 14) ** 2 < 1;   // by the Wild Branch, where Seven Owners' apple tree stands
+  dropTrees(meadow); for (let x = -666; x < -546; x += CELL / 2) for (let z = -44; z < 24; z += CELL / 2) if (meadow(x, z)) keepClear[cell(x, z)] = 1;
+  for (const b of BUILDINGS) if (b.x === 551 && b.z === -201.2) b.z += 1.4;   // a hut, a step back from Lantern Lane
+})();

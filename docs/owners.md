@@ -15,7 +15,7 @@ a scratch, and you ride with all of it; in the last chapter it lands on your sta
 7. You, October 2026: whatever you make of it, from the whole parts bin. **Built.**
 
 What later chapters have to agree with from chapter one: it has been at the bottom of a lake, so there is sand in the bottom bracket. A long scratch on the left of the top tube is from the rail of Hartwell Bridge.
-A J is scratched under the cranks, where each owner adds a mark. Jo sold it from a card in a laundromat in 1979, for $60. Somebody in a cape sat out the rain in Notch Bridge beside a bike under a sheet:
+A J is scratched under the cranks, where each owner adds a mark. Jo sold it from a card in a laundromat in 1979, for $60. Somebody in a cape sat out the rain in Mirror Brook Bridge beside a bike under a sheet:
 red high-tops, "Jam and cheese. I'd forgotten that." **That is for chapter seven: show no more of them than chapter one does, and explain nothing before then.**
 
 ## The bike
@@ -127,7 +127,7 @@ The bike has stood against an apple tree since 2007 (`orchard.js`; its place is 
 
 ## Chapter seven: you, October 2026 (2026-12-25; all of it Claude's)
 
-Eight steps: finding it, rubbing the black off, building it up, the bridge rail, somebody who stops to look at it, Notch Bridge in the rain, your own mark, the long way home. **It tells the ending**, so keep that out of cards, menus and trailers.
+Eight steps: finding it, rubbing the black off, building it up, the bridge rail, somebody who stops to look at it, Mirror Brook Bridge in the rain, your own mark, the long way home. **It tells the ending**, so keep that out of cards, menus and trailers.
 
 - You are who you are in Explore, on what you ride there. That save is only ever read. You never speak: what you say is picked from three (`pick`), and what is right is what happened in the chapters before.
 - The tree keeps the front wheel. So the bike is built with one wheel more than it was found with.

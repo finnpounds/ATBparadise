@@ -78,6 +78,8 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   const lines = [], beyond = [];
   for (let t = -H; t <= H + 1; t += 20) lines.push(t);
   if (dry > 1) for (let t = 0, d = 25; t < 1300; d = Math.min(110, d * 1.15)) beyond.push(t += d);
+  // Where the map's own water is the sea, its floor goes on to the horizon: you see into the water, and its edge showed as a line from the air.
+  const floor = world.WATERS.some(w => w.y === sea), bare = !beyond.length; if (floor) { if (bare) beyond.push(20); beyond.push(FAR - H); }
   const L = [...beyond.map(d => -H - d).reverse(), ...lines, ...beyond.map(d => H + d)], N = L.length;
   const fold = v => v > H ? 2 * H - v - 1 : v < -H ? -2 * H - v + 1 : Math.max(1 - H, Math.min(H - 1, v));
   const pos = [], raise = [], inn = [], src = [], big = world.WATERS.filter(bigWater);
@@ -105,16 +107,16 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     if (world.CITY && !out && world.CITY.edge(x, z) > 0) { y -= 1.5; up = 0; }   // a real city's houses stand here from afar too (squareMesh.js)
     if (pool) { if (!out) bed.push([v, y, pool.y, world.WATERS.indexOf(pool)]); y = Math.min(y, pool.y) - 25; }
     if (out) {
-      const k = ramp((out - 120 - 260 * hash(Math.floor(x / 300), Math.floor(z / 300))) / 800);
+      const k = bare ? 1 : ramp((out - 120 - 260 * hash(Math.floor(x / 300), Math.floor(z / 300))) / 800);
       y = y * (1 - k) + (sea - 30) * k; up *= 1 - k;
       if (y < sea) up = 0;
     }
-    pos.push(x, y, z); raise.push(up); inn.push(out ? 0 : 1); src.push([mx, mz, one[from], pool || y < sea ? 0 : Math.min(1, trees[from] / 3) ** 1.5]);
+    pos.push(x, y, z); raise.push(up); inn.push(out ? 0 : 1); src.push([bare && out ? 5 - H : mx, bare && out ? 5 - H : mz, one[from], pool || y < sea ? 0 : Math.min(1, trees[from] / 3) ** 1.5]);
   }
   const index = [];
   for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
     const a = at(i, j), b = a + 1, c = a + N, d = c + 1;
-    if (!inn[a] && !inn[b] && !inn[c] && !inn[d] && [a, b, c, d].every(v => pos[v * 3 + 1] < sea - 1)) continue;   // sea floor off the map
+    if (!floor && !inn[a] && !inn[b] && !inn[c] && !inn[d] && [a, b, c, d].every(v => pos[v * 3 + 1] < sea - 1)) continue;   // sea floor off the map
     (i + j) % 2 ? index.push(a, c, b, b, c, d) : index.push(a, c, d, a, d, b);
   }
   if (SKY) { const kept = float(index, pos); index.length = 0; for (const i of kept) index.push(i); }   // Topcap hangs in the air (skytown.js)

@@ -3,11 +3,13 @@
 import * as THREE from 'three';
 import { Kit } from './publicMesh.js';
 import { BOARDS } from './boardwalks.js';
+import { buildSpan } from './spanMesh.js';
 
 const PIECE = 70, WOOD = [0xb59a72, 0xa78c66, 0xc0a67e], LOG = [0xa08a68, 0x947d5c, 0xad9874], BEAM = 0x6b563c, POST = 0x5e4a34;
 export function buildBoards({ world }) {
   const group = new THREE.Group(), kits = [], bed = (x, z) => world.bedAt ? world.bedAt(x, z) : world.height(x, z, false);
-  for (const { P, half: h, bog, wet } of BOARDS.lines) {
+  for (const line of BOARDS.lines) {
+    const { P, half: h, bog, wet } = line, span = line.look && buildSpan(line, world); if (span) { group.add(span); kits.push(span); }
     const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     for (let from = 0; from < P.length - 1;) {
       let to = from + 1; while (to < P.length - 1 && S[to] - S[from] < PIECE) to++;
@@ -27,7 +29,7 @@ export function buildBoards({ world }) {
             for (const s of [-1, 1]) K.box(s * (h - 0.25) - 0.08, -0.32, 0, s * (h - 0.25) + 0.08, -0.07, L, BEAM, { skip: 'du' });
           }
         }, -tip);
-        if (!bog && wet[i] && i % 2 === 0) for (const s of [-1, 1]) {        // a pair of posts, down to the bed, standing a hand over the boards: the edge you see
+        if (!bog && !span && wet[i] && i % 2 === 0) for (const s of [-1, 1]) {        // a pair of posts, down to the bed, standing a hand over the boards: the edge you see
           const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, x = a[0] + uz * s * (h + 0.06), z = a[1] - ux * s * (h + 0.06), y = Math.max(a[2] - 5, Math.min(bed(x, z), a[2] - 0.4) - 0.3);
           K.box(x - ox - 0.09, y - oy, z - oz - 0.09, x - ox + 0.09, a[2] - oy + (BOARDS.ramps.some(r => Math.hypot(r.x - x, r.z - z) < r.len / 2 + 1.2) ? -0.05 : 0.16), z - oz + 0.09, POST, { skip: 'd' });
         }

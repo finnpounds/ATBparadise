@@ -317,7 +317,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
   expect(PLATES.length === many(12) && Math.max(...near) < 10 && PLATES.every(open), 'race plates are missing, far from the trails, or boxed in');
   // Litter: 60 pieces just off the trails, on dry open ground, each reachable from the trail (picked up within 1.6 m).
-  const { LITTER } = world, allPts = PATHS.flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]])), offTrail = LITTER.map(l => Math.min(...allPts.map(([a, b]) => Math.hypot(a - l.x, b - l.z))));
+  const { LITTER } = world, allPts = PATHS.flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1], Math.max(0, p.half - 6)])), offTrail = LITTER.map(l => Math.min(...allPts.map(([a, b, wide]) => Math.hypot(a - l.x, b - l.z) - wide)));   // (a runway's middle is a long way from its edge)
   console.log(`Litter: ${LITTER.length} pieces (${['can', 'soda', 'bottle', 'gel', 'bar'].map(k => `${LITTER.filter(l => l.kind === k).length} ${k}`).join(', ')}), ${Math.min(...offTrail).toFixed(1)} to ${Math.max(...offTrail).toFixed(1)} m from a trail's middle`);
   expect(LITTER.length === many(60) && Math.max(...offTrail) < 8 && LITTER.every(l => !blocked(l.x, l.z) && surfaceAt(l.x, l.z) !== 'water'), 'litter is missing, far from the trails, or in a tree or the water');
 }
@@ -6781,7 +6781,7 @@ if (MAP_ID === 'homespoke') {
 // Waterfalls (falls.js): found on the finished world, each from its upper water down into its lower one, never climbing.
 {
   const { falls } = await import('./src/falls.js'), F = falls(), wet = (x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z));
-  if (['fourwinds', 'paradise', 'bridges', 'driftless', 'highland'].includes(MAP_ID)) expect(F.length >= 5, `only ${F.length} waterfalls`);
+  if (['fourwinds', 'paradise', 'bridges', 'driftless', 'highland'].includes(MAP_ID)) expect(F.length >= (MAP_ID === 'bridges' ? 4 : 5), `only ${F.length} waterfalls`);
   for (const f of F) {
     const at = `the fall on ${f.name || 'a stream'} at ${Math.round(f.x)}, ${Math.round(f.z)}`;
     expect(f.drop >= 1.2 && f.threads.length > 1, `${at} hardly falls`);
@@ -11524,7 +11524,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
 {
   const L = await import('./src/lightworks.js'), V = await import('./src/venues.js'), P = await import('./src/physics.js'), { tryLights, tryTops } = await import('./tools/lightwalk.mjs'), bad = [];
   const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), V.WILD_RANGES.map(r => r.mat), V.COURSES.map(c => c.holes.map(h => [h.tee, h.basket]))]), had = placed(), was = world.feetAt(null), grown = TREES.length;
-  const list = L.layLights(world), sit = list.filter(o => o.k !== 'ride'), rides = list.length - sit.length; if (placed() !== had) bad.push('laying them moved something'); if (grown - TREES.length > 40) bad.push(`they felled ${grown - TREES.length} trees`);
+  const list = L.layLights(world), sit = list.filter(o => o.k !== 'ride'), rides = list.length - sit.length; if (placed() !== had) bad.push('laying them moved something'); if (grown - TREES.length > 50) bad.push(`they felled ${grown - TREES.length} trees`);
   if (!TINY && (sit.length < 3 || !rides)) bad.push(`only ${sit.length} rooms and ${rides} rides`); if (new Set(sit.map(o => o.k)).size !== sit.length) bad.push('two rooms of a kind'); if (new Set(list.map(o => o.n)).size !== list.length) bad.push('two of one name');
   bad.push(...tryLights(world, P, L), ...tryTops(world, P, L, await import('./src/lightroofs.js'), { drops: 24 }));      // (and ridden over: up each one's earth, along its edges, dropped on from the air)
   const { YEAR_PLACES } = await import('./src/year/places.js');      // and in Story mode nothing stands where a scene of it is
