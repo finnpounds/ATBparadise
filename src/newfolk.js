@@ -1,4 +1,4 @@
-// The people behind the newest things (Finn, 2026-12-29: "definitely add people for the new things"): Tamsin, who flies the mail; Mudge of the swamp; Cornelia, captain of the Kettle; Fitch, who built the
+// The people behind the newest things (Finn, 2026-12-29: "definitely add people for the new things"): Linnet, who flies the mail; Mudge of the swamp; Cornelia, captain of the Kettle; Fitch, who built the
 // drone lift; and three from the village under Steeple Water. Who they are, their day, their words and the one quick job each has. No drawing: newfolkPlay.js runs it, routines.js walks them round.
 // Where they stand comes from the things themselves (moorings, airboats, carriers, runs), so an island drawn again takes them along. No dice, nothing laid on the land. All words and numbers are Claude's.
 import * as world from './world.js';
@@ -18,7 +18,7 @@ const shores = once(() => { const out = [], [cx, cz] = WET.church, y = world.WAT
 // here: where their thing is on this island, or nothing. own: places of theirs, beside the kinds in routines.js. day: as REGULARS in routinebook.js. job: ask (said once, and it is on), remind, thanks (the next
 // time you talk), again (asked once more, for a little pay).
 const all = [
-  { id: 'tamsin', name: 'Tamsin', gait: 1.35, does: 'Flies the mail', here: () => plane && world.MAILBOXES.length > 2 && spot(plane.x, plane.z, 'the seaplane'), own: { thing: () => [spot(plane.x, plane.z, 'the seaplane')] },
+  { id: 'linnet', name: 'Linnet', gait: 1.35, does: 'Flies the mail', here: () => plane && world.MAILBOXES.length > 2 && spot(plane.x, plane.z, 'the seaplane'), own: { thing: () => [spot(plane.x, plane.z, 'the seaplane')] },
     look: { skin: 4, hair: 'short', hairColor: 'auburn', beard: 'none', height: 177 }, kit: { head: 'none', top: 'thermal', over: 'chore-coat', bottoms: 'work-pants', shoes: 'work-boots', carry: 'scarf' },
     day: [[6, 'thing', 'coffee', 'Fog’s in. It was meant to come Tuesday.'], [9.5, 'water', 'write', 'Postcards. This one says “wish you were here.” It’s going one island over.'], [12.5, 'thing', 'nap', 'Lunch is when the wind says. The wind says now.'],
       [15.5, 'view', 'look', 'Rain, second class. Thursday, if they’ve put enough stamps on it.'], [18.5, 'thing', 'sit', 'Second post’s gone. I am the second post. I’ll go in a bit.']],

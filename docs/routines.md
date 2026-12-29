@@ -73,8 +73,8 @@ Twenty-two in `routineMesh.js` (`ACTS`), each a pose over time and what is in th
 
 - Finn, 2026-12-29: "definitely add people for the new things", to an offer of people for the planes, airboats, drone lift and Kettle, and of locals who remember the drowned village. Explore only.
   Seven, each with a look, a day (`day`, walked by `routines.js` like the regulars), a line for each stop and one short job:
-  - **Tamsin** flies the mail, on every island with a plane at a mooring and three or more mailboxes: three bags to three boxes. □ or G lets a bag go from any plane. It lands about 60 ft on, and within 80 ft of a box counts. Walked or
-    ridden to the box works too. Tamsin is the same person in Story mode, so keep the look here and there the same.
+  - **Linnet** flies the mail, on every island with a plane at a mooring and three or more mailboxes: three bags to three boxes. □ or G lets a bag go from any plane. It lands about 60 ft on, and within 80 ft of a box counts. Walked or
+    ridden to the box works too. Linnet is the same person in Story mode, so keep the look here and there the same.
   - **Mudge** by Peeper Swamp's airboats: bump five floating pumpkins. **Cornelia**, captain of the Kettle: hold ✕ or Space to stoke; the green makes golden toast, too much burns it, none leaves it pale, and all three count.
     Stay aboard and the captain does too. **Fitch**, who built the drone lift: two flips on it.
   - **Euphemia, Abner, Gwendolyn**, by Steeple Water: a pub sign off a chimney, a knock on a red door, a pull on the bell, by canoe or swimming. When you have done one, the village's lamps come on for a while.

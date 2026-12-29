@@ -16,8 +16,8 @@ export function checkFolk() {
     let again = false; for (let i = 0; i < 6; i++) again ||= !!F.talk(s, p)?.start; ok(again === !!p.job.again, `${p.name} asks again when they shouldn't, or never does`);
     if (again) ok(F.finish(s, p) === F.AGAIN, `${p.name} should pay less the second time`);
   }
-  if (here('tamsin')) {                                 // the mail: let go of in good time, a bag from any plane lands by the box
-    const B = F.boxes(); ok(B.length === 3, `only ${B.length} mailboxes for Tamsin's round`);
+  if (here('linnet')) {                                 // the mail: let go of in good time, a bag from any plane lands by the box
+    const B = F.boxes(); ok(B.length === 3, `only ${B.length} mailboxes for Linnet's round`);
     for (const m of B) for (const v of [15, 25]) { let near = 1e9; for (let lead = 0; lead < 70; lead += 4) { const b = { x: m.x - lead, y: world.height(m.x, m.z) + 25, z: m.z, vx: v, vy: 0, vz: 0 }; let n = 0; while (!F.fall(b, 1 / 60) && n++ < 1200); near = Math.min(near, hyp(b.x - m.x, b.z - m.z)); } ok(near < F.MAIL.near, `no mailbag lands by the box at ${m.x | 0}, ${m.z | 0}`); }
   }
   if (here('mudge')) { const P = F.pumpkins(); ok(P.length === F.PUMPKIN.n, `only ${P.length} pumpkins float where an airboat can come`); for (const [i, a] of P.entries()) for (const b of P.slice(i + 1)) ok(hyp(a.x - b.x, a.z - b.z) > F.PUMPKIN.near * 1.9, 'two pumpkins are one bump'); }
