@@ -92,21 +92,22 @@ export function clearances(f) {
 }
 export function room(f, wheel = f.wheel) {
   const c = clearances(f);
-  return Math.floor(Math.min(c.front - RIM[f.wheelF ?? wheel], c.rear + c.slot - RIM[wheel]) * 1000 + 1e-6);
+  return Math.floor(Math.min(c.front - RIM[f.wheelF ?? wheel], c.rear + c.slot - RIM[wheel], (f.widest ?? Infinity) / 1000) * 1000 + 1e-6);
 }
-// How far back in its slots the axle sits so that a tyre of outer radius R clears the seat tube (0 in vertical dropouts).
-const slid = (f, R) => { const c = clearances(f); return c.slot ? Math.min(f.slot ?? SLOT, Math.max(0, R - c.rear) / Math.sin(rad(f.seatAngle))) : 0; };
+// How far back in its slots the axle sits so that a tyre of outer radius R clears the seat tube (0 in vertical dropouts). A fat or plus bike's is pulled farther back, for BACK more air, as far as the slot goes (Finn, 2026-12-28: "fat bike rear tire clearance is too tight").
+const BACK = 0.018;
+const slid = (f, R) => { const c = clearances(f); return c.slot ? Math.min(f.slot ?? SLOT, Math.max(0, R + (f.fatTyres || f.plus ? BACK : 0) - c.rear) / Math.sin(rad(f.seatAngle))) : 0; };
 
 // How a frame and fork are spread sideways for their tyres (Finn, 2026-12-21, of the Ice Cream Truck: "pretty significant tire
 // overlap ... make the geometry on that kind of stuff make more sense"). All half widths, in metres, for the widest tyre the frame
 // takes (a frame doesn't change with the tyre in it). Dropouts stand half the axle spacing out (`rear` in catalogue.js); the
 // Pugsley's 135 mm rear end is offset to the drive side in life, drawn here as wide as that side. The drivetrain moves out by
 // `wide`, what the spacing adds to a 135 mm one; fork blades stand 55 mm out and farther for fatter tyres.
-const LUG = 0.004, AIR = 0.003;         // what a tyre's side knobs stand out of its casing, and the air left beside them
+const LUG = 0.004, AIR = 0.003, FAT_AIR = 0.009;         // what a tyre's side knobs stand out of its casing, and the air left beside them, more on a fat bike (Finn, 2026-12-28: "fat bike rear tire clearance is too tight")
 export const STAY_R = { chain: 0.0085, seat: 0.0068 }, BLADE_R = 0.0135;   // tube radii beside the tyre (the stays' times the frame's fat)
 export function spread(f) {
   const tyre = Math.min(room(f), f.fatTyres ? 130 : f.plus ? 86 : 70) / 2000, wide = Math.max(0, (f.rear - 135) / 2000, f.fatTyres ? 0.0225 : 0);
-  return { tyre, wide, drop: Math.min(f.rear, 135) / 2000 + wide, shell: 0.034 + Math.min(wide, 0.016), blade: Math.max(0.055, tyre + LUG + AIR + BLADE_R) };
+  return { tyre, wide, drop: Math.min(f.rear, 135) / 2000 + wide, shell: 0.034 + Math.min(wide, 0.016), blade: Math.max(0.055, tyre + LUG + (f.fatTyres ? FAT_AIR : AIR) + BLADE_R) };
 }
 // Chainrings and chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays ... make this not happen").
 // A chain stay is squeezed flat sideways where the rings and the tyre are both beside it, as real ones are, and round again by the
@@ -136,7 +137,7 @@ export function crankOut(f, len, rings) {
 // A stay's bend, seen from above: it runs from the dropout to its other end (`end` out from the middle, `len` metres on) as a string
 // would if pulled tight round the outside of the widest tyre. Returns [how far from the axle, how far out] points; which: 'chain' or 'seat'.
 export function stayLine(f, which, len, end) {
-  const { tyre, drop } = spread(f), clear = tyre + LUG + AIR, at = RIM[f.wheel] + tyre, pts = [[0, drop]];
+  const { tyre, drop } = spread(f), clear = tyre + LUG + (f.fatTyres ? FAT_AIR : AIR), at = RIM[f.wheel] + tyre, pts = [[0, drop]];
   const half = d => which === 'chain' ? stayHalf(f, len - d) : STAY_R.seat * (f.fat ?? 1);
   for (let i = 0; i <= 24; i++) { const a = Math.PI * (1 - i / 24), r = clear + half(at + Math.cos(a) * clear), d = at + Math.cos(a) * r; if (d > 0 && d < len) pts.push([d, Math.sin(a) * r]); }
   pts.push([len, end]);

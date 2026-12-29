@@ -21,7 +21,7 @@ export function spotAt(of, front, L, box) {
     bars: L.clamp, headset: L.headTop, saddle: by(L.saddle, 0, 0.02, 0) }[of];
   if (on) return on;
   if (box) return box.min.map((q, i) => (q + box.max[i]) / 2);
-  return { post: by(L.cluster, 0, 0.05, -0.015), fenders: by(L.rear, 0, L.R + 0.02, -0.02), trailer: by(L.rear, 0, -0.12, -0.45), bottle: by(mid(L.headBot, L.bb), 0, 0.05, 0.02), pump: by(mid(L.cluster, L.headTop), 0, -0.05, 0), cargo: by(L.front, 0, L.Rf + 0.09, 0.02), rack: by(L.rear, 0, L.R + 0.09, -0.04), seatbag: by(L.saddle, 0, -0.1, -0.09), framebag: mid(mid(L.headBot, L.bb), L.cluster), stembag: by(L.headTop, 0, 0.05, -0.12),
+  return { fork: by(mid(L.headBot, L.front), 0, 0.02, 0.03), post: by(L.cluster, 0, 0.05, -0.015), fenders: by(L.rear, 0, L.R + 0.02, -0.02), trailer: by(L.rear, 0, -0.12, -0.45), bottle: by(mid(L.headBot, L.bb), 0, 0.05, 0.02), pump: by(mid(L.cluster, L.headTop), 0, -0.05, 0), cargo: by(L.front, 0, L.Rf + 0.09, 0.02), rack: by(L.rear, 0, L.R + 0.09, -0.04), seatbag: by(L.saddle, 0, -0.1, -0.09), framebag: mid(mid(L.headBot, L.bb), L.cluster), stembag: by(L.headTop, 0, 0.05, -0.12),
     kickstand: by(L.bb, 0, -0.08, -0.13), light: by(L.headTop, 0, 0, 0.14), tail: by(L.cluster, 0, 0.02, -0.1), bell: by(L.clamp, 0.08, 0.03, 0), frontMech: by(L.bb, 0, 0.13, -0.05), frontShifter: by(L.clamp, 0.2, 0, 0) }[of] ?? null;
 }
 

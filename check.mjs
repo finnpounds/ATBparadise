@@ -791,11 +791,15 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   }
   const inners = [...new Set(PARTS.rims.map(r => r.inner))], catalogued = new Set(PARTS.frame);
   let tried = 0, worst = Infinity, tight = Infinity;
-  for (const frame of frames) {
+  const { canDimple, dimpled } = await import('./src/catalogue.js');
+  // canDimple frames go round twice: as they are, and with the chainstays dimpled for a plus tire (mods.dimple).
+  let dimples = 0, gained = 0;
+  for (const [bare, dimple] of frames.flatMap(f => catalogued.has(f) && canDimple(f) ? [[f, false], [f, true]] : [[f, false]])) {
+    const mods = dimple ? { mods: { [bare.id]: { dimple: true } } } : {}, frame = dimpled(bare, mods); let wider = 0;
     const wheels = frame.wheel === '26' && !frame.fatTyres ? ['26', '650b'] : [frame.wheel];
     for (const wheel of wheels) {
       const rim = PARTS.rims.find(r => r.sizes.includes(wheel) && !r.fat) ?? PARTS.rims[0];
-      const build = { ...STOCK, frame: frame.id, rims: rim.id, ...(wheel !== frame.wheel ? { wheel } : {}) };
+      const build = { ...STOCK, frame: frame.id, rims: rim.id, ...mods, ...(wheel !== frame.wheel ? { wheel } : {}) };
       const ok = [];
       for (const t of PARTS.tyres) for (const inner of inners) {
         if (!(wheel in t.fit)) continue;
@@ -803,17 +807,18 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
         if (!r) continue;
         const b = { ...build, rims: r.id }, width = t.fit[wheel][1] + 0.4 * (inner - 19);
         // why() finds a frame by id, so the framebuilder's drawings (not in the catalogue) go by room() and the fat tyre and rim rules
-        if (catalogued.has(frame) ? why('tyres', t, b) || why('rims', r, b) : width > room(frame, wheel) || t.fit[wheel][1] > 65 || r.fat) continue;
+        if (catalogued.has(bare) ? why('tyres', t, b) || why('rims', r, b) : width > room(frame, wheel) || t.fit[wheel][1] > 65 || r.fat) continue;
         const g = gaps({ ...frame, wheel }, width);
         expect(g.crown >= 0.0059 && g.down >= 0.0059 && g.seat >= 0.0029,
           `${title(frame)} with the ${title(t)} (${width.toFixed(1)} mm on a ${inner} mm rim) clips: crown ${(g.crown * 1000).toFixed(1)}, down tube ${(g.down * 1000).toFixed(1)}, seat tube ${(g.seat * 1000).toFixed(1)} mm`);
         const air = beside({ ...frame, wheel }, width);
         expect(air >= 0, `${title(frame)} with the ${title(t)} (${width.toFixed(1)} mm) rubs a stay, a fork blade or the chain by ${(-air * 1000).toFixed(1)} mm`);
         worst = Math.min(worst, g.crown, g.down, g.seat); tight = Math.min(tight, air);
-        ok.push(t.id); tried++;
+        ok.push(t.id); tried++; if (dimple && wheel === frame.wheel && t.fit[wheel][1] > 65) wider++;
       }
       if (wheel === frame.wheel) expect(ok.length > 0, `no tyre clears ${title(frame)}`);
     }
+    if (dimple) { dimples++; if (wider) gained++; }
   }
   for (const f of drawn) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   // Makers' figures (TAKES in catalogue.js): the frames sold for 2.8s take the Ranger 2.8 on a 25 mm rim, the others don't, and nothing goes past a figure.
@@ -821,7 +826,8 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   for (const id of ['crust-noreaster', 'crust-evasion', 'crust-scapegoat', 'crust-wombat', 'crust-feral', 'stridsland-beachcomber', 'stridsland-barge']) expect(ranger(id), `the ${id} does not take a Ranger 2.8`);
   expect(ranger('crust-evasion', '650b') && !ranger('stridsland-beachcomber', '650b'), 'the Evasion takes 27.5 x 2.8, the Beachcomber only 27.5 x 2.6');
   for (const id of ['crust-romanceur', 'crust-bombora', 'crust-lightning-bolt', 'crust-malocchio', 'crust-dreamer']) expect(!ranger(id), `the ${id} takes a Ranger 2.8, which its maker does not allow`);
-  console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm, beside the stays and blades ${(tight * 1000).toFixed(1)} mm past the knobs)`);
+  console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm, beside the stays and blades ${(tight * 1000).toFixed(1)} mm past the knobs). ${dimples} frames can have their chainstays dimpled.`);
+  expect(dimples > 40 && gained === dimples, `dimpled chainstays: ${dimples} frames can be, and only ${gained} of them take a wider tire for it`);
 }
 // Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
 // builder; stashes and shelves hold a part's colours no more often than a part in one colour.
@@ -987,7 +993,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const coldSet = withPart({ ...STOCK, cold: { [STOCK.frame]: 126 } }, 'hubs', 'shimano-deore-freewheel-hub');
   console.log(`  a 130 mm hub in the 135 mm Karakoram goes in: "${sprung}"; cold-set to 126 mm, the frame takes the freewheel hub (${coldSet.hubs === 'shimano-deore-freewheel-hub' ? 'yes' : 'no'})`);
   expect(sprung && coldSet.hubs === 'shimano-deore-freewheel-hub', 'hub spacing: a 5 mm difference should go in with a note, and a cold-set frame should take the hub');
-  // 650b conversions and the framebuilder (Finn, 2026-12-19): a 26" frame on 650b wheels takes tyres up to 43 mm; cantilevers
+  // 650b conversions and the framebuilder (Finn, 2026-12-19): a 26" frame on 650b wheels takes tyres up to 47 mm (43 until 2026-12-28); cantilevers
   // reach (a little weaker), V-brakes need the posts moved; brazed disc tabs let a rim-brake frame take discs.
   {
     const conv = normalise({ ...STOCK, wheel: '650b' }), cp = resolve(conv);
@@ -995,7 +1001,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     const vBack = normalise({ ...vPosts, wheel: undefined }), disc = normalise({ ...STOCK, brakes: 'avid-bb7-mtb', mods: { [STOCK.frame]: { disc: true } } });
     const weak = gearing(cp).brake < gearing(resolve(STOCK)).brake;
     console.log(`  650b conversion of the Karakoram: ${cp.rims.brand} ${cp.rims.name}, ${cp.tyres.size}, ${cp.brakes.name}${weak ? ' (cantis set high: weaker)' : ''}; V-brakes ${vOn.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, with the posts moved ${vPosts.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, back on 26" ${vBack.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}; brazed tabs take ${disc.brakes} with ${disc.hubs} and ${disc.rotors}`);
-    expect(cp.frame.wheel === '650b' && cp.rims.sizes.includes('650b') && cp.tyres.fit['650b'] && cp.tyres.fit['650b'][1] <= 43, '650b conversion: 650b rim and a tyre that clears');
+    expect(cp.frame.wheel === '650b' && cp.rims.sizes.includes('650b') && cp.tyres.fit['650b'] && cp.tyres.fit['650b'][1] <= 47, '650b conversion: 650b rim and a tyre that clears');
     expect(why('tyres', part('tyres', 'panaracer-gravelking-sk'), conv), '650b conversion: a 48 mm tyre should not clear a 26" frame');
     expect(weak && vOn.brakes !== 'shimano-xtr-m950-v' && vPosts.brakes === 'shimano-xtr-m950-v' && vBack.brakes !== 'shimano-xtr-m950-v', '650b conversion: brake reach rules');
     expect(disc.brakes === 'avid-bb7-mtb' && part('hubs', disc.hubs).disc && disc.rotors !== 'none', 'brazed disc tabs: disc brakes with a disc hub and rotor');
@@ -1416,6 +1422,31 @@ if (!process.env.MAP) {
   // The frames that came from real bikes, drawn again as our own (ownframes.js): with the makers on every one has a shape, a line and two bits of lore of its own, still room for a tire, and a saddle that goes low enough for a rider of 5'7".
   const redrawn = `import { PARTS } from './src/catalogue.js'; import { room, lowestPost } from './src/geometry.js'; const on = PARTS.frame.filter(f => !f.id.startsWith('w-') && !f.with);
     const said = on.flatMap(f => [f.says, ...(f.lore ?? [])]); console.log(JSON.stringify([on.length, said.length - new Set(said).size, on.filter(f => !f.look?.fresh || !f.says || f.lore?.length !== 2 || lowestPost(f) > 25 || !(room(f) >= (f.wheel === '700c' ? 25 : 48))).map(f => f.id)]))`;
+  // Forks to swap (forks.js; Finn, 2026-12-28): asked in a process of its own. Every fork goes on some bike and comes off again, each is as long as it says once it is on,
+  // the bike still stands on both wheels, a threadless one brings its headset and stem with it, the paint takes, and a bike that never had one is as it was.
+  const swapped = `const C = await import('./src/catalogue.js'), F = await import('./src/forks.js'), E = await import('./src/economy.js'), G = await import('./src/tune.js'), w = await import('./src/world.js'), { PARTS, STOCK, withPart, why, resolve, normalise } = C, bad = [];
+    let pairs = 0, turn = 0, wider = 0; const on = {};
+    for (const f of PARTS.frame) { const b = withPart(STOCK, 'frame', f.id), was = resolve(b); if (b.fork !== 'none' || was.frame.forkPart) bad.push(f.id + ' comes with a swapped fork');
+      for (const k of PARTS.fork) { if (k.id === 'none' || why('fork', k, b)) continue;
+        const c = withPart(b, 'fork', k.id), p = resolve(c), g = p.frame; pairs++; on[k.id] = 1;
+        if (c.fork !== k.id) { bad.push(k.id + ' falls off ' + f.id); continue; }
+        if (Math.abs(F.forkLength(g) * 1000 - k.length) > 0.6 || Math.abs(g.headAngle - was.frame.headAngle) > 2 || g.bbDrop > was.frame.bbDrop + 0.02) bad.push(k.id + ' sits wrong on ' + f.id);
+        if (g.threaded !== k.threaded || p.headset.cups !== (k.threaded ? 'threaded' : 'threadless')) bad.push(k.id + ' on ' + f.id + ' keeps the old headset');
+        for (const s of ['headset', 'stem', 'brakes', 'tyres', 'rims', 'hubs']) if (why(s, p[s], c)) bad.push(k.id + ' on ' + f.id + ': the ' + s + ' does not go on, ' + why(s, p[s], c));
+        turn = Math.max(turn, Math.abs(g.headAngle - was.frame.headAngle)); if (pairs % 5) continue;      // the slow ones on every fifth pair
+        if (Object.values(G.rideStats(c)).some(v => typeof v === 'number' && !Number.isFinite(v))) bad.push(k.id + ' on ' + f.id + ' has no ride numbers');
+        if (JSON.stringify(resolve(withPart(c, 'fork', 'none')).frame) !== JSON.stringify(was.frame)) bad.push(f.id + ' is not itself again without ' + k.id); } }
+    for (const k of PARTS.fork) if (k.id !== 'none' && !on[k.id]) bad.push(k.id + ' goes on nothing');
+    const O = await import('./src/geometry.js');      // a fat bike's back tire stands well off its seat tube (Finn, 2026-12-28: "fat bike rear tire clearance is too tight")
+    for (const f of PARTS.frame) if (f.fatTyres && F.forkLength(f) < 0.46) bad.push(f.id + ' has a short fork for a fat bike');      // (Finn, 2026-12-28: "a longer axle to crown on the fork")
+    for (const f of PARTS.frame.filter(f => f.fatTyres)) for (const rim of PARTS.rims.filter(r => r.fat)) for (const t of PARTS.tyres) { const b = normalise({ ...STOCK, frame: f.id, rims: rim.id, tyres: t.id }), p = resolve(b); if (b.tyres !== t.id || b.rims !== rim.id) continue;
+      const L = O.layout(p), d = [L.cluster[1] - L.bb[1], L.cluster[2] - L.bb[2]], air = Math.abs((L.rear[1] - L.bb[1]) * d[1] - (L.rear[2] - L.bb[2]) * d[0]) / Math.hypot(...d) - 0.016 * f.fat - L.R; if (air < 0.015) bad.push(f.id + ' with ' + t.id + ' has ' + (air * 1000).toFixed(0) + ' mm behind the seat tube'); }
+    const i = w.WORKSHOPS.findIndex(q => q.kind === 'frames'), rack = n => E.forkRack(i, { odo: n * E.RESTOCK, owned: Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])), bought: [] });
+    if (i >= 0 && [0, 1, 2, 3].some(n => rack(n).length !== E.FORK_RACK || rack(n).some(o => !(o.price > 0)))) bad.push('the fork rack is short');
+    console.log(JSON.stringify([PARTS.fork.length - 1, pairs, turn, bad]))`;
+  const [forkKinds, forkPairs, forkTurn, forkBad] = JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', swapped], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' }).stdout.trim().split('\n').at(-1) || '[0,0,0,["it stopped"]]');
+  console.log(`Forks to swap: ${forkKinds}, ${forkPairs} pairs of frame and fork, the head angle moves ${forkTurn.toFixed(1)} degrees at most`);
+  expect(forkKinds >= 20 && !forkBad.length, `swapped forks: ${forkBad.slice(0, 6).join('; ')}`);
   const [ownFrames, saidTwice, unfinished] = JSON.parse(spawnSync('node', ['--input-type=module', '-e', redrawn], { encoding: 'utf8' }).stdout || '[0,0,["it did not run"]]');
   console.log(`Frames drawn again as our own: ${ownFrames}.`);
   expect(ownFrames && !saidTwice && !unfinished.length, `frames drawn again: ${saidTwice} lines said twice; something missing on ${unfinished.join(', ') || 'none'}`);
@@ -8526,6 +8557,10 @@ if (!process.env.MAP) {
   const OB = await import('./src/ownbars.js'), { addBars } = await import('./src/catalogue.js'), own = [];
   for (const width of ['600', '800']) for (const rise of ['0', '90']) for (const sweep of ['8', '35', '65']) own.push(OB.makeBars({ width, rise, sweep }, { id: `own-bars-${width}-${rise}-${sweep}` }));
   addBars(own);
+  for (const k of PARTS.fork) if (k.id !== 'none') for (const type of k.mounts === 'both' ? ['canti', 'disc'] : [k.mounts === 'disc' ? 'disc' : 'canti']) {      // a swapped fork (forks.js), on the first frame that takes it
+    const b = PARTS.frame.filter(f => type === 'disc' ? f.mounts !== 'rim' : f.mounts !== 'disc').map(f => normalise({ ...STOCK, frame: f.id, brakes: brake(type) })).find(b => resolve(b).brakes.type === type && !why('fork', k, b));
+    if (b) rigs.push([`${title(k)} on ${b.frame} (${type})`, withPart(b, 'fork', k.id)]);
+  }
   for (const b of own) rigs.push([`home-bent bars ${b.width}/${b.rise}/${b.sweep}`, normalise({ ...STOCK, bars: b.id })]);
   addFrames(bends);
   for (const r of rigs) if (r[2]) r[1] = normalise({ ...STOCK, frame: r[2].id, brakes: brake(r[3]) });
@@ -8609,7 +8644,7 @@ if (!process.env.MAP) {
   }
   console.log(`Crank caps: ${capped} pairs of crank and cap, each cap out where it shows.`);
   const tube = new Line3(), near = new Vector3();
-  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0, forks = 0, away = [0];
+  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0, forks = 0, away = [0], crowns = 0, snug = [Infinity];
   for (const [name, build] of rigs) {
     const bike = buildBike(build, { rider: false, lite: true }), { housed, L } = bike.userData;
     crankCheck(name, build, bike);
@@ -8620,6 +8655,18 @@ if (!process.env.MAP) {
         const air = Math.hypot(Math.hypot(p.y - L.rear[1], p.z - L.rear[2]) - L.rim - tyre, p.x) - tyre - 0.002 - r;
         if (air < low[0]) low = [air, name];
       }
+    }
+    // A crown of its own (forkcrown.js) keeps off the widest tyre the frame takes, as the plain one does.
+    const own = resolve(build).frame;
+    if (own.look?.fork && !own.bed) {
+      const tyre = spread(own).tyre, p = new Vector3(); bike.updateMatrixWorld(true); crowns++;
+      for (const s of [...bike.userData.slots.frame, ...bike.userData.slots.fork]) s.traverse(o => {
+        const at = o.isMesh && o.geometry.attributes.position;
+        for (let i = 0; i < (at?.count ?? 0); i++) {
+          p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld); const far = Math.hypot(p.y - L.front[1], p.z - L.front[2]);
+          if (p.z > L.front[2] - 0.5 && far > L.rim - 0.02) { const air = Math.hypot(far - L.rim - tyre, p.x) - tyre; if (air < snug[0]) snug = [air, `${name}, ${own.look.fork}`]; }
+        }
+      });
     }
     // A front disc's line goes down the fork leg (Finn, 2026-12-22): never in the leg, and beside it from under the crown to where it leaves for the caliper.
     if (housed.fork) {
@@ -8655,6 +8702,7 @@ if (!process.env.MAP) {
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   expect(lows > 1 && low[0] > 0.002, `a step-through's low stays: ${lows} tried, ${(low[0] * 1000).toFixed(1)} mm off the widest tyre: ${low[1]}`);
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
+  if (crowns) { console.log(`Fork crowns: ${crowns} bikes with one of their own, the tightest ${(snug[0] * 1000).toFixed(1)} mm off the widest tyre (${snug[1]})`); expect(snug[0] > 0.002, `a fork crown ${(snug[0] * 1000).toFixed(1)} mm off the widest tyre: ${snug[1]}`); }
   expect(forks > 30 && away[0] < 0.006, `a front disc's housing ${(away[0] * 1000).toFixed(1)} mm off the fork leg: ${away[1]} (${forks} tried)`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);
