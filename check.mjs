@@ -2962,6 +2962,21 @@ console.log('\nHandling:');
   const [clean, , tableMost] = table(true), [, sideways] = table(false);
   console.log(`  tabletop off a 1.5 m ledge: laid over ${(tableMost * 57.3).toFixed(0)}°; straightened in time it lands as a ${clean || 'nothing'}, left laid over it ${sideways ? 'washes out' : 'lands fine'}`);
   expect(clean === 'tabletop' && sideways, 'tabletops should land straight or wash out');
+  // Square still held from the lip (standing, pumping) and the stick swung side to side: a calm sway and level again, not a tabletop one way
+  // and then the other (Finn, 2026-12-29). Held over and kept there it is still a tabletop; pressed in the air, the stick thrown across ends it.
+  const sway = (steer, press = 0, drop = 1.5) => {
+    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? drop : -z * 0.2 }, b = createBike(0, -4, 0, w); b.vz = 9; let up = 0, most = 0, other = 0, whip = 0, trick = '';
+    for (let t = 0; t < 2 && !(up && b.grounded); t += DT) {
+      const air = !b.grounded && b.z > -1; if (air) up += DT;
+      stepBike(b, { pedal: 0, brake: 0, steer: air ? steer(up) : 0, stand: up >= press ? 1 : 0 }, DT, w);
+      if (!b.grounded) { most = Math.max(most, b.table); other = Math.max(other, -b.table); whip = Math.max(whip, Math.abs(b.drift)); } trick ||= b.trick;
+    }
+    return { most: most * 57.3, other: other * 57.3, whip: whip * 57.3, trick, down: b.looped > 0 };
+  };
+  const swings = [1, 1.5, 2, 3].flatMap(hz => [0.6, 1.5, 3].map(drop => sway(t => Math.sin(2 * Math.PI * hz * t), 0, drop))), meant = sway(t => t < 0.6 ? 1 : 0, 0, 3), across = sway(t => t < 0.35 ? 1 : -1, 0.05, 3);
+  console.log(`  stick side to side off a jump, stand held since the lip: leans at most ${Math.max(...swings.map(q => Math.max(q.most, q.other))).toFixed(0)}°, ${swings.filter(q => q.down).length} of ${swings.length} down; kept over it lays ${meant.most.toFixed(0)}° (${meant.trick}); pressed in the air and thrown across, ${across.most.toFixed(0)}° then ${across.other.toFixed(0)}°`);
+  expect(swings.every(q => q.most < 12 && q.other < 12 && !q.down && !q.trick), 'stand held off a lip with the stick swung side to side should only sway');
+  expect(meant.trick === 'tabletop' && !meant.down && across.most > 40 && across.other < 12, 'a tabletop should still come with the stick kept over, and only to one side');
   // Whip: off the same ledge, steer in the air to kick the bike sideways. Let go in time and it lines up for a
   // clean landing (a trick); hold it to the ground and it drifts out of the landing, scrubbing straight.
   const whip = (hold, ledge = 1.5) => {
