@@ -27,7 +27,7 @@ const smooth = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a
 const SHIFT_FELT = { click: [0, 0.38, 35], friction: [0, 0.3, 28], front: [0.14, 0.38, 45] };
 
 export function createRiding({ bike, camera, world, sound, settings, feel, rumble, dial = null }) {
-  let clock = 0, hopKept = -1, shifts = 0, missed = 0, landed = 0, wasDown = true, waits = [0, 0], off = false;
+  let clock = 0, hopKept = -1, shifts = 0, missed = 0, landed = 0, wasDown = true, waits = [0, 0], off = false, boards = 0;
   let shelterAt = [Infinity, 0], shelterGoal = 1;
   let swing = 0, tilt = 0, slope = 0, rush = 0, slideBuzz = 0, edgeBuzz = 0;
   const R = {
@@ -109,7 +109,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       if (bike.shiftsDone !== landed) { landed = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
       waits = [bike.queued.rear, bike.queued.front];
       if (!!bike.dropped !== off) { off = !!bike.dropped; sound.chainOff(!off); }
-      if (bike.skid || !wasDown) sound.onWood(!!(world.bridgeBy?.(bike.x, bike.z) || world.onSkinny?.(bike.x, bike.z)));   // boards sound like boards, slid on or landed on
+      if (bike.skid || !wasDown || clock > boards) { boards = clock + 0.1; sound.onWood(!!(world.bridgeBy?.(bike.x, bike.z) || world.onSkinny?.(bike.x, bike.z))); }   // boards sound like boards, ridden, slid on or landed on
       dial?.(bike, dt);
       let down = null;
       if (bike.grounded && !wasDown && R.air > 0.15) {    // a real landing, not a wheel skipping over a lump

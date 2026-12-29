@@ -2,6 +2,14 @@
 
 Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
 
+- Sat down: smoking in your own eyes, and plain words (Finn, 2026-12-29: "should be able to smoke in first person. also make sure the UI isn't slop menus").
+  At every seat in either view: benches, chairs, the couch, all the light rooms, a night's camp (which took no L3 at all before). In your own eyes the lit cigarette or the
+  drink stays in sight low at the side between drags (`seatHand` in activities.js), and what you lift, the breath and the cloud go with where you look, also straight up at a room's sky
+  (`tip` in `poseMe` and in handheld.js's `pose`). By a camp fire with a drink up, the smoke is in the other hand. Sat down, d-pad ↑ ↓ picks among all you have on you, opened when you take some.
+  Words: `seatWords` says at most four plain things (L3 Smoke, what the place offers, R3 the other view, Get up) for `SEAT_TOLD` 9 s after you sit, and no box; only somebody's offer stays.
+  The meter shows while you take some and 3 s after. Outside a hobby `#offpanel` has no dark box any more (screens.css): rolling, brewing, repairs, camp. The bag's card is as it was.
+  Seen headless with a pretend DualSense and with keys; times, words and where the hand rests are guesses, not felt by Finn. Touch not tried.
+
 - Beer and cigarettes (Finn, 2026-12-18: "smoking cigarettes makes you more dialed at the mini games... beers give you more points
   for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at the co-op, the sheds and the corner store
   (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start
@@ -147,3 +155,14 @@ Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
   `grind`: your hands do it) and a cup lasts a quarter longer; the brass one at the Lantern Works does it in five turns. Mugs are looks: only what you brew goes in yours. A cafe with coffee in a mug sells its own color, and the carved
   birch cup is never sold: the first friend to reach the top level gives it. An instant coffee is a drink like the others.
   Guesses, not felt by Finn: every number and price. Not built from the page: French press, percolator, cold brew, pocket espresso, the sand coffee, the thermos and the box mill at home.
+- **Food you do something with, and a tin of soup (2026-12-28).** From the drawn page ("what's missing is food you do something with"), of which Finn said "keep going, your ideas here are all the right ones". `src/makings.js` has the rules, `firesideMesh.js` draws it, the seat's `work` in activities.js does it; all sold at the corner store ("To make yourself", and the soup with the camp food).
+  Corn lies on the coals and you turn it: four sides, each gold after 3.5 s and black after 8, and once all four are gold the same button takes it off. A sandwich is built from what the makings hold (5 breads, 7 fillings, up to three of 7 things on top), picked as the ukulele's chords are; what you built last is "the usual", made again with one tile, and the bag lets you name it.
+  In the hand it is the one kind `SNACKS.mine`, whose name and colors are set as it is made (`dressMine`), so there is only ever one in hand and none in the bag. A whole pie is eight slices: one to you, one each to whoever is by you, the rest in the bag; a ragdoll crash squashes it and it feeds the same. Anything cooked feeds half as long again when the night's low is under about 36 °F (`HOT`, `setCold`).
+  Guesses, not felt by Finn: every time, price and number.
+- **A copper pot in hot sand, and a steel cooler** (Finn, 2026-12-28, of the drawn pages: "keep going, your ideas here are all the right ones"). `BREWERS.copper`, 24 caps, sold and used on Homespoke only, sat out on the Slabs by day with beans and no stove (`setSand` in snacks.js; activities.js says where): worked down into the sand, the foam comes up, poured. Three strong sips.
+  The cooler (20 caps, the store): beer takes no room in the bags, and on a warm day an iced or canned drink lasts half as long again (`COLD`). It is not drawn on the bike. Guesses, not felt by Finn: all the numbers. Seen headless (the pot).
+- **Seven cigarette brands of our own** (Finn, 2026-12-28: "I like a few more cigarette brands, with npc's sometimes having preferences"; made-up names only, the coordinator's reading). At the end of `SMOKES`: Tall Loons (extra long, a green ring), Quarry Hands (short, strong, no filter), Slow Tuesdays (the mildest), Snow Goose Menthols, Tin Lantern Cloves (brown paper), Night Herons (black paper, a gold tip, the dearest at 11 caps) and Postmarks (3 caps, gone fast). A pack of ten at the corner store, next to the others; nothing old was taken out.
+  Each comes from an island of its own (Finn, 2026-12-29: "Maybe each island has a cigarette brand", "some people are like, oh, I only smoke cigs from Wrencham"; Finn first thought four would do, then: "The 7 brands are really good"): `home` in snacks.js. Tin Lanterns Wrenchberg, Quarry Hands Clearanceville, Snow Goose The Big Ring, Slow Tuesdays Homespoke, Postmarks Little Ringham, Tall Loons Old Chainstay, Night Herons Square Taper. Which is whose is a guess.
+  Every store sells all seven and says where each is from; the island's own is first on the shelf.
+  Three new looks on a cigarette: `long`, `band` (a ring where the tip ends) and `bare` (no filter), in the hand and in the corner meter. The names were looked for in one state's list of the brands sold there and are not on it; that is no trademark check. Who likes which is in `likes.js`, by another thread.
+  New kinds go at the end of `LATER` in snacks.js, by id, so a friend on an older page still sees the right thing in your hand; check.mjs now holds the old numbers. Guesses, not felt by Finn: every number and price.

@@ -5,6 +5,9 @@
 // of the save it is from, as things stood then, thrown away as the scene ends (goBack). So nothing done in one can reach the story.
 import { TEST, STORY_ID, SLOTS, AGAIN, STORY_SLOT, STORY_NOW, VISIT, keepVisit, storyKey, storyTag, playSecond, useStory, playAgain, MAPS } from '../maps.js';
 import { keyFor, riderKey, clearSave } from '../saves.js';
+import { newRun, forgetRun } from '../storysaves.js';
+import { copy as backup, settled } from '../backups.js';
+import { keepSafe, held } from '../keeping.js';
 import { story, partOf, after } from './story.js';
 import { furthest, scenes, at, notesAt } from './seen.js';
 
@@ -14,7 +17,8 @@ const NOW = STORY_NOW, key = storyKey;   // which of the two stories: maps.js ST
 export const DONE = 'done';
 const tidy = s => s.part === 'over' && (!partOf('over') || (s.last && !s.step)) ? { ...s, part: DONE } : s;
 export const load = (n = NOW) => { try { return tidy(JSON.parse(localStorage.getItem(key(n))) ?? {}); } catch { return {}; } };
-const store = (s, n = NOW) => { try { localStorage.setItem(key(n), JSON.stringify(s)); } catch { /* a full or private browser: it just starts over */ } };
+// at and run: storysaves.js, which carries them between browsers.
+const store = (s, n = NOW) => { if (s.part) s = { ...s, run: s.run ?? newRun(), at: Date.now() }; if (n !== NOW || held()) keepSafe(() => localStorage.setItem(key(n), JSON.stringify(s))); };
 const far = s => at(furthest(s)) ?? s.far;                 // past the end of it all there is no step: `last` says so
 
 export function keep(part, step) {
@@ -22,6 +26,7 @@ export function keep(part, step) {
   if (VISIT && !AGAIN && partOf(part)?.name !== partOf(VISIT.part).name) return void goHome(true);           // the chapter you came for is
   const s = load(), now = { ...s, part, step };
   store({ ...now, far: far({ ...now, far: far(s) }) });
+  if (NOW === STORY_SLOT && !AGAIN && !VISIT && (s.part !== part || s.step !== step)) backup(STORY_ID, NOW);      // a copy at every step
 }
 // notes: small things a later chapter wants to know (note('lighter', 'gone')); they outlive the step. A new one gets a line in seen.js.
 export const note = (what, value = true) => { const s = load(); store({ ...s, notes: { ...s.notes, [what]: value } }); };
@@ -38,24 +43,25 @@ export const begun = n => !!load(n).part;
 export const nameOf = n => load(n).name || `Save ${n}`;
 export const rename = (n, name) => store({ ...load(n), name }, n);
 export const empty = () => SLOTS.find(n => !begun(n));
-export function remove(n) { forget(n); clearSave(localStorage, storyTag(n)); }
+export function remove(n) { backup(STORY_ID, n, 'deleted'); forgetRun(localStorage, load(n).run); forget(n); clearSave(localStorage, storyTag(n)); }
 // A new start in save n. What has been seen in the one it takes the place of can still be watched.
 export function restart(n) {
   const { name, notes, was, ...s } = load(n);
+  backup(STORY_ID, n, 'replaced'); forgetRun(localStorage, s.run);
   clearSave(localStorage, storyTag(n));
   if (s.part || s.far) store({ ...(name ? { name } : {}), far: far(s), was: { ...was, ...notes } }, n); else forget(n);
 }
 // Save `from`, back at the start of a part, in save n: the bike, the caps and what is in the bags come along.
 export function rewind(from, n, part) {
   const { notes, was, ...s } = load(from), all = { ...was, ...notes };
-  if (n !== from) copy(from, n);
-  store({ ...s, ...(n !== from ? { name: undefined } : {}), part, step: undefined, last: undefined, far: far(s), was: all, notes: notesAt(all, part) }, n);
+  backup(STORY_ID, n, 'replaced'); if (n !== from) { forgetRun(localStorage, load(n).run); copy(from, n); }
+  store({ ...s, ...(n !== from ? { name: undefined, run: undefined } : {}), part, step: undefined, last: undefined, far: far(s), was: all, notes: notesAt(all, part) }, n);
 }
 function copy(from, to) {
   clearSave(localStorage, storyTag(to));
   for (const k of [riderKey, ...Object.keys(MAPS).map(id => tag => keyFor(id, tag))]) { const v = localStorage.getItem(k(storyTag(from))); if (v) localStorage.setItem(k(storyTag(to)), v); }
 }
-export function play(n) { useStory(n); playSecond(true); location.reload(); return new Promise(() => {}); }
+export function play(n) { useStory(n); playSecond(true); settled().then(() => location.reload()); return new Promise(() => {}); }
 
 // ---- Watching a scene again ----
 // The save that has seen the most, and the scenes in it: [{ part, step, name, chapter }].
@@ -95,6 +101,8 @@ export function goHome(done) {
   return new Promise(() => {});
 }
 export const goingHome = () => going;
+// The game has saved what you carry (game.js, every few seconds in a free stretch): so this save was last saved now.
+export function touch() { const s = load(); if (s.part && !AGAIN) store(s); }
 function clearAgain() { forget('again'); clearSave(localStorage, storyTag('again')); }
 if (!AGAIN) clearAgain();                            // the game saves once more as the page goes, so the next page sweeps up as well
 

@@ -125,14 +125,14 @@ export function createMinimap() {
         continue;
       }
       ctx.beginPath();
-      ctx.arc(dx, dz, m.icon ? 12 : 7, 0, 6.283);
-      ctx.fillStyle = m.icon ? '#fff' : m.color; ctx.strokeStyle = m.icon ? m.color : '#fff'; ctx.lineWidth = m.icon ? 3.5 : 2.5;
+      ctx.arc(dx, dz, m.big ? 16 : m.icon ? 12 : 7, 0, 6.283);     // big: where somebody asked you along to (comealong.js)
+      ctx.fillStyle = m.icon ? '#fff' : m.color; ctx.strokeStyle = m.icon ? m.color : '#fff'; ctx.lineWidth = m.big ? 5 : m.icon ? 3.5 : 2.5;
       ctx.fill(); ctx.stroke();
       if (m.icon) {                                  // a place to play: its icon, kept upright
         ctx.save();
         ctx.translate(dx, dz);
         ctx.rotate(Math.PI - bike.heading);
-        drawIcon(ctx, m.icon, 0, 1, 15, px / (2 * RANGE));
+        drawIcon(ctx, m.icon, 0, 1, m.big ? 19 : 15, px / (2 * RANGE));
         ctx.restore();
       }
     }

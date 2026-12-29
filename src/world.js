@@ -208,7 +208,10 @@ export const iced = i => frozen === true || frozen !== false && frozen[i];   // 
 let feet = null, FLOOR_AT = null;   // FLOOR_AT: the floors by square (setFloors)
 const BELOW = 2.2;
 let feetX = null, feetZ = 0;                               // and where, when that is told: a floor high over everything (`over`: the railway on High Flange) is only there near whoever is up on it
-export const feetAt = (y, x, z) => { const was = feet; feet = y; if (x !== undefined) { feetX = x; feetZ = z; } return was; };
+// The tops of the light rooms (lightroofs.js), there for whoever is up on one or coming up its bank, and for nobody else: TOPS knows their shapes, and `top` whose you are on or beside, or null.
+let TOPS = null, top = null;
+export const setTops = t => { TOPS = t; };
+export const feetAt = (y, x, z) => { const was = feet; feet = y; if (x !== undefined) { feetX = x; feetZ = z; } if (TOPS) top = y === null || feetX === null ? null : TOPS.near(y, feetX, feetZ); return was; };
 export const waterAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? g - WATER0 : -1; };   // which of WATERS lies here, or -1
 // The gaps where a drawbridge is up (drawbridges.js): water, whatever is laid on the span; br.water says which of WATERS.
 let gaps = [];
@@ -242,7 +245,7 @@ export const setRoads = r => { ROADS = r; };
 export const roadSunk = (x, z, cell) => ROADS ? ROADS.sunk(x, z, cell) : 0;
 const onRoadDeck = (x, z) => ROADS !== null && feet !== null && roadDeck(x, z) !== null;   // up there nothing that grows, stands or lies on the land is in the way
 const roadDeck = (x, z) => ROADS ? ROADS.deck(x, z, feet, feetX, feetZ) : null;
-export const surfaceAt = (x, z) => { if (ROADS && roadDeck(x, z) !== null) return 'road'; const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g]; };
+export const surfaceAt = (x, z) => { if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -624,6 +627,7 @@ export const ROLLERS = [];
 export const JUMPS = MAP.jumps || [];
 const JUMP_TILES = tiles(JUMPS, j => j[3]);
 const DUG = [];   // jumps dug by trail work (digJump below), in the same shape
+export const OWN_JUMPS = [];   // kickers you dug yourself with a spade (ownTrail.js), in the same shape
 const flowRaster = [];   // flow zones laid after load (layFlow, at the end of this file): each one's graded ground and its jumps
 const ease = t => t * t * (3 - 2 * t);
 // A seventh number, if given, narrows it (a dug trail jump is 0.8 as wide).
@@ -1027,6 +1031,7 @@ export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1) || !!FL
 // berms: false gives it without them, null without them or the jumps (what a berm is graded on).
 export function height(x, z, deck = true, berms = true) {
   if (deck && ROADS) { const y = roadDeck(x, z); if (y !== null) return y; }
+  if (deck && top) { const y = TOPS.top(top, x, z); if (y !== null) return Math.max(y, height(x, z, false, berms)); }
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
   if (!deck && FOOTBRIDGES.length) { const b = onBridge(x, z, 0.5); if (b && b.bridge.wet && b.u >= b.bridge.wet[0] && b.u <= b.bridge.wet[1]) return b.bridge.bed; }   // the stream bed under a footbridge
   if (deck && SKINNIES.length) { const s = onSkinny(x, z); if (s) return s.y; }
@@ -1053,6 +1058,7 @@ export function height(x, z, deck = true, berms = true) {
   if (berms === null) return h;
   for (const j of JUMP_TILES.get(tile(x, z)) || NONE) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
+  for (const j of OWN_JUMPS) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   if (!benched && berms && (BERMS.length || flowRaster.length)) h += bermLift(x, z);
   if (PAD_TILES) { const pads = PAD_TILES.get(tile(x, z)); if (pads) h = padded(pads, x, z, h); }
   if (HOLD_TILES) {
@@ -1484,6 +1490,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
     if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity || y >= o.top || y < o.foot - BELOW) continue;
     const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + body - Math.abs(u), pv = o.hw + body - Math.abs(v);
     if (pu > 0 && pv > 0) {
+      if (o.over && y >= o.over(x, z)) continue;           // up on what it holds up (lightroofs.js)
       const su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
       return pu < pv ? [o.ux * su, o.uz * su, pu] : [o.uz * sv, -o.ux * sv, pv];
     }
@@ -1492,7 +1499,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   // up onto from the side, only along from a ramp, or hopped onto.
   if (y !== undefined && SKINNIES.length) {
     const on = onSkinny(x, z, 0.15);
-    if (on && y < on.y - 0.25) {
+    if (on && on.skinny !== past?.deck && y < on.y - 0.25) {
       const sx = Math.sin(on.skinny.heading), cz = Math.cos(on.skinny.heading), side = Math.sign(on.v) || 1;
       return [cz * side, -sx * side, on.skinny.w / 2 + 0.15 - Math.abs(on.v) + 0.01];
     }
@@ -3193,7 +3200,8 @@ export const clearLanes = lines => clearLines(lines);   // everything growing or
 // low: how tall it is, where a disc or a stone can go over the top of it (a wall, a rail). Nothing given: nothing goes over. A bike or a walker never does.
 // top: the height its top is at, where something stands on it and over it (horsecourse.js: a pillar, a tower with a roof you ride onto): nothing over that is stopped.
 // foot: the height its underside is at, where it stands up on a deck with room beneath (hobbyTowns.js: a hut in the trees): nobody walking under it is stopped.
-export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity, top = Infinity, foot) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, top, ...(foot !== undefined && { foot }), r: Math.hypot(hw, hd) + BIKE + 0.1 });
+// over: or how high that top is at (x, z), where it is a shape and not flat.
+export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity, top = Infinity, foot, over) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, top, ...(foot !== undefined && { foot }), ...(over && { over }), r: Math.hypot(hw, hd) + BIKE + 0.1 });
 if (PARKS) for (const s of PARKS.solids) addSolid(s.x, s.z, s.ux, s.uz, s.hw, s.hd, s.low);       // a skatepark's ledges and the overpass's pillars
 for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15, Infinity, Math.max(...[1.5, -1.5].map(s => height((x0 + x1) / 2 - (z1 - z0) / l * s, (z0 + z1) / 2 + (x1 - x0) / l * s))) + 1.1); }     // its rail, as high as harbourMesh.js draws it
 // Our own buildings and pieces (ownSizes.js) while things are placed are their whole box; once all is placed (floors.js) only what is solid of them stops anyone.

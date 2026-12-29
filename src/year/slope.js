@@ -13,9 +13,10 @@ import { GAP } from '../lifts.js';
 import { spotOn } from '../pistes.js';
 import { give } from './tools.js';
 import { splice, TUCKS } from './splice.js';
+import { jot, sheet } from './sheet.js';
 import { runOf, downRun, skier } from './skiers.js';
 import { people, yours as island, PEOPLE, COAT, HAND, note, noted } from './kit.js';
-import { SLOPE, GLOVE, JULY, CALL, BED } from './words.js';
+import { SLOPE, GLOVE, JULY, CALL, BED, SHEET } from './words.js';
 import { phoneBox } from './phone.js';
 import { june } from './wren.js';
 import { water } from '../water/kit.js';
@@ -162,13 +163,16 @@ export function steps(D) {
     yield* S.press(GLOVE.drop); up = false; arm.hide(); yield* fly(G.position.clone(), at, 0.16, 0.5); G.visible = false; splash(1); yield* S.wait(2.4); Q.drip(p.x + 0.2, p.z, 0.3); sound.dip(0, 2, 0); yield* S.wait(0.9); edie.see(E.at); yield* S.wait(0.7); edie.see(at); Q.drip(p.x - 0.2, p.z + 0.1, 0.4); sound.dip(0, 2, 0); yield* S.wait(0.7);
     const label = (w, h) => { const c = paper(w, h, { px: 520, bg: '#ead9b0', ink: '#27505c', basic: true }); c.draw(GLOVE.tag.map((l, i) => [l, 90, 165 + i * 130, 112, { font: HAND, weight: 700 }]), (x, k) => { x.strokeStyle = '#8a6a3a'; x.lineWidth = 8; x.beginPath(); x.arc(k.width - 60, 60, 20, 0, 7); x.stroke(); }); c.material.side = THREE.DoubleSide; return c; }, tag = label(0.09, 0.062); tag.position.set(0.02, 0.03, 0.06); G.add(tag);
     G.visible = true; splash(0.8); const by = q.v(0.05, 0, 0.86); by.y = height(by.x, by.z) + 0.05; yield* fly(at, by, 0.75, 0.75); G.rotation.set(-PI / 2, 0, a + PI); sound.footstep('snow'); yield* K.turn(E, by, 0.5); yield* K.choose(E, arm, [{ at: by.clone(), words: GLOVE.back }], { near: 0.9, follow: 0.6 }); yield* K.get(arm, E, G, { up: 0.02, r: 0.03, secs: 0.5, reach: 0.5, gone: false }); G.visible = false; yield* read(E, arm, label(0.2, 0.138), GLOVE.keep);
-    edie.see(E.at); yield* talk(E, cast, GLOVE.hand); yield* S.wait(0.4); yield* S.fade(1, 0.8);
+    edie.see(E.at); yield* talk(E, cast, GLOVE.hand); yield* S.wait(0.6);
+    // Still summer in there, and no way in: what you had left in it has come back, so to you it is two inches of water (story-water.md, rule 2).
+    edie.see(at); yield* Q.move(E, { ...q.at(0.05, 0.55), y: y + 1.05 }, at, 1.1, 48); yield* S.press(GLOVE.reach); { const down = V(p.x, y - 0.02, p.z), v = V(0, 0, 0); let hit = 0; for (let t = 0; t < 3.1;) { t += yield; const k = ease(clamp(t < 2.2 ? t / 0.7 : (3.1 - t) / 0.8, 0, 1)); v.copy(E.p(0.2, -0.45, 0.35)).lerp(down, k); if (t > 0.7 && t < 2.2) v.x += 0.05 * Math.sin((t - 0.7) * 7); arm.grip(v, E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.03, 0.8); if (t > 0.62 && !hit) { hit = 1; splash(0.5); } if (t > 1.3 && hit < 2) { hit = 2; Q.drip(p.x, p.z, 0.3); sound.tock(0.35); input.rumble(0.2, 0.3, 60); } } arm.hide(); }
+    yield* talk(E, cast, GLOVE.only.slice(0, 1)); edie.see(E.at); yield* K.turn(E, face(edie), 0.8, 52); yield* talk(E, cast, GLOVE.only.slice(1)); yield* S.wait(0.8); yield* S.fade(1, 0.8);
   }
 
   // The island yours, on wheels or on skis, as far as the telephone; and once Hal has heard, for as long as you like. Going to bed is what ends it: there is rain on the way (thaw.js).
   const jobs = () => [{ id: 'ring', group: 'Story', title: GLOVE.goal, note: GLOVE.note, at: P.phone }];
   function* rest() { const g = SPOTS.gloves; D.place(g.x - Math.sin(g.a), g.z - Math.cos(g.a), g.a + PI / 2); yield* roam(function* () { D.goal(GLOVE.goal, P.phone); S.par((function* () { yield* S.wait(1); S.say(GLOVE.say, 5); })()); yield* D.taken(P.phone, GLOVE.at, 6); }, { hour: 10.5 }, jobs); yield* S.fade(1, 0.5); }
-  function* ring() { held(15.8, 'fair'); D.sunset('rose'); const { ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(JULY.hello); yield* S.wait(0.6); yield* ear(JULY.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
+  function* ring() { held(15.8, 'fair'); D.sunset('rose'); const { E, ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(JULY.hello); yield* S.press(SHEET.add); const page = yield* jot(D, 3, 4); yield* S.wait(0.6); page.put(); yield* ear(JULY.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
   function* after() { D.place(P.phone.x, P.phone.z, P.phone.face + PI); const [x, z] = put(PLACES.cabin2, 0, 3.4), bed = { x, z }; yield* roam(function* () { D.goal(BED.goal, bed); S.par((function* () { yield* S.wait(1); S.say(BED.say, 6); })()); yield* D.taken(bed, BED.at, 4); }, { hour: 16 }, () => [{ id: 'bed', group: 'Story', title: BED.goal, note: BED.note, at: bed }]); yield* S.fade(1, 0.8); }
-  return [{ id: 'van', run: arrive }, { id: 'rope', run: rope }, { id: 'lifts', run: lifts }, { id: 'up', run: up }, { id: 'down', run: down }, { id: 'fire', run: fire }, { id: 'glove', run: glove }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }];
+  return [{ id: 'van', run: arrive }, { id: 'rope', run: rope }, { id: 'lifts', run: lifts }, { id: 'up', run: up }, { id: 'down', run: down }, { id: 'fire', run: fire }, { id: 'glove', run: glove }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }, { id: 'sheet', run: () => sheet(D) }];
 }

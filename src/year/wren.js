@@ -15,8 +15,9 @@ import { water } from '../water/kit.js';
 import { give } from './tools.js';
 import { cracked, sparks, weld } from './weld.js';
 import { phoneBox } from './phone.js';
-import { people, yours as island, COAT, timetable, board, platform, note, noted, three } from './kit.js';
-import { CALL, RAIN, SNOW, LIST3, HUM, FIRE, CABIN, WREN, LEAVE2 } from './words.js';
+import { people, yours as island, COAT, board, platform, note, noted, three } from './kit.js';
+import { jot } from './sheet.js';
+import { CALL, SHEET, RAIN, SNOW, LIST3, HUM, FIRE, CABIN, WREN, LEAVE2 } from './words.js';
 
 const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, BRASS = 0xc9983e, WET = 9.2, DEC = 9.95;       // the game’s year begins in March: the first of December in the rain, and the end of it with snow lying
 export const rider = { who: COAT, mark: null };
@@ -139,9 +140,9 @@ export function steps(D) {
   // The phone on the platform: when August comes round.
   function* call() {
     held(16.9, 'broken'); D.sunset('rose'); const { E, ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(CALL.hello);
-    // The timetable against the box, and a pencil: October's was April, December's is June.
-    yield* S.press(CALL.pencil); let k = 0; const c = S.add(timetable(0)); const put = () => { c.position.copy(E.p(-0.02, 0, 0.32)); c.quaternion.copy(D.camera.quaternion); }; S.par((function* () { while (c.parent) { put(); yield; } })()); sound.page(); for (k = 1; k <= CALL.rows.length; k++) { yield* S.wait(0.7); c.write(k); sound.tone({ noise: true, freq: 3200, len: 0.35, vol: 0.02 }); } yield* S.wait(0.9); c.write(4); sound.tone({ noise: true, freq: 2600, len: 0.5, vol: 0.03 }); yield* S.wait(1.2);
-    yield* ear(CALL.so); yield* S.press('Put it in the book'); S.drop(c); sound.page(); up(); yield* S.fade(1, 0.8);
+    // The back of the timetable, and a pencil: October's was April, December's is June. The first two months of a page that grows (sheet.js).
+    yield* S.press(CALL.pencil); const page = yield* jot(D, 0, 2); yield* S.wait(0.8);
+    yield* ear(CALL.so); yield* S.press(SHEET.keep); page.put(); up(); yield* S.fade(1, 0.8);
   }
   return [{ id: 'rain', run: rain }, { id: 'snow', run: snow }, { id: 'out', run: out }, { id: 'hum', run: hum }, { id: 'carry', run: carry }, { id: 'fire', run: works }, { id: 'back', run: back }, { id: 'ride', run: ride }, { id: 'end', run: end }, { id: 'call', run: call }];
 }
