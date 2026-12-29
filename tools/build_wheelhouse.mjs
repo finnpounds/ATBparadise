@@ -1311,16 +1311,16 @@ for (const p of PATHS) {
     if (over(p, q)) return 1;
     return p.boards && WET.some(l => l.bog && at(l.e, ...q) > -2) ? 2 : 0;
   });
-  for (let i = 1; i < on.length; i++) if (!on[i] && on[i - 1] && on.slice(i, i + 4).some(Boolean)) on[i] = on[i - 1];
+  // on until the ground is out of the water, and straight on over any strip of land under 18 m: one bridge, not two that stop short of each other
+  const low = k => { const [v, l] = wetAt(...p.line[k]); return v > -6 && !l.bog && at(H, ...p.line[k]) < l.y + 0.1; };
+  for (let i = 1; i < on.length; i++) if (!on[i] && on[i - 1] && low(i)) on[i] = 1;
+  for (let i = on.length - 2; i >= 0; i--) if (!on[i] && on[i + 1] && low(i)) on[i] = 1;
+  for (let i = 1; i < on.length; i++) if (!on[i] && on[i - 1] && on.slice(i, i + 7).some(Boolean)) on[i] = on[i - 1];
   for (let i = 0; i < on.length; i++) {
     if (!on[i]) continue;
     let j = i;
     while (j + 1 < on.length && on[j + 1]) j++;
-    // each end goes on until the ground is out of the water
-    const low = k => { const [v, l] = wetAt(...p.line[k]); return v > -6 && !l.bog && at(H, ...p.line[k]) < l.y + 0.1; };
-    let a = Math.max(0, i - 2), b = Math.min(on.length - 1, j + 2);
-    while (a > 0 && low(a)) a--;
-    while (b < on.length - 1 && low(b)) b++;
+    const a = Math.max(0, i - 2), b = Math.min(on.length - 1, j + 2);
     const pts = [];
     for (let k = a; k <= b; k++) {
       const g = at(H, ...p.line[k]), end = k === a || k === b;

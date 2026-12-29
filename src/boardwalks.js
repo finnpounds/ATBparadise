@@ -4,9 +4,10 @@
 // end and every EVERY metres between. No dice, nothing placed moves; what there is to stand on is a run of floors (floors.js), drawn by boardwalkMesh.js.
 import * as world from './world.js';
 
-const EVERY = 55, IN = 7, WIDE = 1.3, STEEP = 0.24, UP = 0.2;       // m between ramps, how far in from a shore the first is, how wide one is, how steep, and how far a bog's boards stand over it (guesses, not yet felt)
+const EVERY = 55, IN = 7, WIDE = 1.3, STEEP = 0.24, UP = 0.2, JOIN = 14;       // m between ramps, how far in from a shore the first is, how wide one is, how steep, and how far a bog's boards stand over it (guesses, not yet felt)
 export const BOARDS = { lines: [], ramps: [], floors: [] };   // lines: { n, half, bog, P: [[x, z, y]], wet: [is it over water] }; ramps: { x, z, a, len, y (its top), foot, side }
 
+const sunk = ([x, z], g) => [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([a, b]) => { const k = world.waterAt(x + a, z + b); return k >= 0 && g < world.WATERS[k].y; });   // the ground there is under the lake
 export function layBoards() {
   if (BOARDS.lines.length) return BOARDS;
   for (const b of world.BOARDWALKS) {
@@ -14,16 +15,32 @@ export function layBoards() {
     const g = P.map(p => world.height(p[0], p[1], false)), wet = P.map(p => { for (const d of [0, b.w + 0.6]) for (const k of [0, 1, 2, 3]) if (world.waterAt(p[0] + d * Math.cos(k * 1.57), p[1] + d * Math.sin(k * 1.57)) >= 0) return true; return false; });
     // Off the ground as it came to lie once trails were benched: its ends on it, the rest at least clear of it.
     const low = P.map((p, i) => b.bog && !wet[i] ? g[i] + UP : -99);
-    P.forEach((p, i) => { p[2] = i === 0 || i === P.length - 1 ? g[i] + 0.02 : low[i] > 0 ? low[i] : Math.max(p[2], g[i] + 0.05); });
+    P.forEach((p, i) => { p[2] = (i === 0 || i === P.length - 1) && !sunk(p, g[i]) ? g[i] + 0.02 : low[i] > 0 ? low[i] : Math.max(p[2], g[i] + 0.05); });
     if (b.bog) for (let k = 0; k < 2; k++) P.forEach((p, i) => { if (i && i < P.length - 1) p[2] = Math.max(low[i] - 0.04, (P[i - 1][2] + 2 * p[2] + P[i + 1][2]) / 4); });
-    const L = { n: b.n, half: b.w, bog: !!b.bog, P, wet }; BOARDS.lines.push(L);
+    BOARDS.lines.push({ n: b.n, half: b.w, bog: !!b.bog, P, wet, g });
+  }
+  // Where one ends on another, it comes in level with it (Finn, the same day: "looks like a lot of bridges don't connect. make sure they do"), easing to that over its last JOIN metres.
+  for (const L of BOARDS.lines) for (const end of [0, L.P.length - 1]) {
+    const e = L.P[end], y = deckBeside(L, e); if (y === null) continue;
+    for (let i = end, s = 0, d = end ? -1 : 1; L.P[i] && s < JOIN; i += d) { const p = L.P[i], q = L.P[i + d]; p[2] = Math.max(y - s * 0.12, Math.min(y + s * 0.12, p[2])); if (q) s += Math.hypot(q[0] - p[0], q[1] - p[1]); }
+  }
+  for (const L of BOARDS.lines) {
+    const { P } = L;
     for (let i = 1; i < P.length; i++) {
       const [a, c] = [P[i - 1], P[i]], len = Math.hypot(c[0] - a[0], c[1] - a[1]); if (len < 0.05) continue;
-      BOARDS.floors.push({ x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, a: Math.atan2(c[0] - a[0], c[1] - a[1]), across: b.w * 2, along: len + 0.3, y: (a[2] + c[2]) / 2, fall: (a[2] - c[2]) / len });
+      BOARDS.floors.push({ x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, a: Math.atan2(c[0] - a[0], c[1] - a[1]), across: L.half * 2, along: len + 0.3, y: (a[2] + c[2]) / 2, fall: (a[2] - c[2]) / len });
     }
-    if (!b.bog) rampsOf(L);
+    if (!L.bog) rampsOf(L);
   }
   return BOARDS;
+}
+// How high another line's boards are at a point on them, or null.
+function deckBeside(L, [x, z]) {
+  for (const o of BOARDS.lines) if (o !== L) for (let i = 1; i < o.P.length; i++) {
+    const [a, c] = [o.P[i - 1], o.P[i]], dx = c[0] - a[0], dz = c[1] - a[1], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(a[0] + dx * u - x, a[1] + dz * u - z) < o.half + 0.6) return a[2] + (c[2] - a[2]) * u;
+  }
+  return null;
 }
 function rampsOf({ P, half }) {
   const water = p => { const k = world.waterAt(p[0], p[1]); return k < 0 ? null : world.WATERS[k]; };

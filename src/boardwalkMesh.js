@@ -33,7 +33,7 @@ export function buildBoards({ world }) {
         }
       }
       for (const r of BOARDS.ramps) { const i = P.findIndex((p, k) => k >= from && k < to && Math.hypot(p[0] - r.x, p[1] - r.z) < 6); if (i < 0 || r.drawn) continue; r.drawn = true;
-        K.in(r.x - ox, (r.y + r.foot) / 2 - oy, r.z - oz, r.a, () => { const L = Math.hypot(r.len, r.y - r.foot), c = Math.round(L / 0.42); for (let q = 0; q < c; q++) K.box(-0.65, -0.07, -L / 2 + q * L / c + 0.03, 0.65, 0, -L / 2 + (q + 1) * L / c - 0.03, 0xe6cf98, { skip: 'd' }); for (const s of [-0.5, 0.5]) K.box(s - 0.06, -0.24, -L / 2, s + 0.06, -0.07, L / 2, BEAM, { skip: 'du' }); }, -Math.atan2(r.y - r.foot, r.len)); }
+        K.in(r.x - ox, (r.y + r.foot) / 2 - oy, r.z - oz, r.a, () => { const L = Math.hypot(r.len, r.y - r.foot), c = Math.round(L / 0.42); for (let q = 0; q < c; q++) K.box(-0.65, -0.07, -L / 2 + q * L / c + 0.03, 0.65, 0, -L / 2 + (q + 1) * L / c - 0.03, 0xe6cf98, { skip: 'd' }); for (const s of [-0.5, 0.5]) { K.box(s - 0.06, -0.24, -L / 2, s + 0.06, -0.07, L / 2, BEAM, { skip: 'du' }); K.box(s * 1.42 - 0.08, -1.2, L / 2 - 0.5, s * 1.42 + 0.08, 0.5, L / 2 - 0.34, POST, { skip: 'd' }); K.box(s * 1.42 - 0.06, -1.6, -L * 0.1, s * 1.42 + 0.06, 0.45, -L * 0.1 + 0.12, POST, { skip: 'd' }); } }, -Math.atan2(r.y - r.foot, r.len)); }
       const mesh = K.finish(); mesh.position.set(ox, oy, oz); mesh.updateMatrixWorld(true); group.add(mesh); kits.push(mesh);
       from = to;
     }

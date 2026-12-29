@@ -7709,6 +7709,14 @@ if (world.PLACES_CARRIERS.length) {
 // end to end both ways without coming off; in a bog a hop gets back on; every ramp out of the water ridden up.
 if (world.BOARDWALKS.length) {
   const { BOARDS } = await import('./src/boardwalks.js'), bad = [], heading = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), turn = d => Math.atan2(Math.sin(d), Math.cos(d));
+  // Every bridge meets land or another bridge at both ends (Finn, the same day: "looks like a lot of bridges don't connect"): some way on from each end there is no wall, drop or water for 4 m; and no ground comes up through it.
+  const spans = [...BOARDS.lines.map(l => ({ n: l.n, half: l.half, P: l.P })), ...world.BRIDGES.map(b => ({ n: b.name, half: b.w / 2, P: Array.from({ length: 9 }, (_, i) => [b.a[0] + (b.b[0] - b.a[0]) * i / 8, b.a[1] + (b.b[1] - b.a[1]) * i / 8, world.deckAt(b, b.len * i / 8)]) }))];
+  for (const { n, half, P } of spans) for (const L of [P, [...P].reverse()]) {
+    const e = L[0], q = L[Math.min(3, L.length - 1)], out = heading(q, e);
+    const open = [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.57, -1.57].some(k => { let y = e[2]; for (let d = 0.5; d <= 4; d += 0.5) { const x = e[0] + Math.sin(out + k) * d, z = e[1] + Math.cos(out + k) * d, h = height(x, z), w = world.waterAt(x, z); if (h - y > 0.32 || h - y < -0.45 || w >= 0 && h < world.WATERS[w].y - 0.35) return false; y = h; } return true; });
+    if (!open) bad.push(`${n}: its end at ${e[0].toFixed(0)}, ${e[1].toFixed(0)} meets nothing`);
+    if (L === P) for (let i = 1; i < P.length - 1; i++) { const a = heading(P[i - 1], P[i + 1]); for (const s of [-half, 0, half]) if (height(P[i][0] + Math.cos(a) * s, P[i][1] - Math.sin(a) * s, false) > P[i][2] + 0.2) { bad.push(`${n}: ground through it at ${P[i][0].toFixed(0)}, ${P[i][1].toFixed(0)}`); break; } }
+  }
   let km = 0, tries = 0, got = 0;
   for (const { n, P } of BOARDS.lines) for (const L of [P, [...P].reverse()]) {
     const b = createBike(L[0][0], L[0][1], heading(L[0], L[1]), world); let i = 0, off = 0, t = 0;
