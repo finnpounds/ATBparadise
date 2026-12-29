@@ -2689,7 +2689,7 @@ function calls() {
   const at = activities.standing() ?? bike, o = mailOffer(state, 'messenger'), near = nearestMail(at.x, at.z);
   const busy = messenger && messenger.phase !== 'gone';
   return [
-    ...flying.phoneRows(at, () => activities.phoned()),
+    ...(BARE && !state.settings.storyTravel ? [] : flying.phoneRows(at, () => activities.phoned())),   // in Story it comes with "fast travel", which is off till you ask for it (Finn, 2026-12-28)
     { label: busy ? `${MESSENGER.name} is ${messenger.phase === 'coming' ? 'on the way' : 'here'}` : `Call a bike messenger (${MAIL_PRICE.messenger} caps)`,
       note: busy ? (messenger.phase === 'coming' ? `About ${messenger.eta()} s out. Wait where you called from.` : 'Ride or walk up to them.') : o.ok ? `${MESSENGER.name} from ${MESSENGER.outfit} rides out, takes your ${o.note.replace(/ ·.*/, '')}` : o.note,
       go() {
