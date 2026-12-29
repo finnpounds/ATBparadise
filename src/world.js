@@ -602,6 +602,7 @@ export const ROLLERS = [];
 export const JUMPS = MAP.jumps || [];
 const JUMP_TILES = tiles(JUMPS, j => j[3]);
 const DUG = [];   // jumps dug by trail work (digJump below), in the same shape
+export const OWN_JUMPS = [];   // kickers you dug yourself with a spade (ownTrail.js), in the same shape
 const flowRaster = [];   // flow zones laid after load (layFlow, at the end of this file): each one's graded ground and its jumps
 const ease = t => t * t * (3 - 2 * t);
 // A seventh number, if given, narrows it (a dug trail jump is 0.8 as wide).
@@ -1031,6 +1032,7 @@ export function height(x, z, deck = true, berms = true) {
   if (berms === null) return h;
   for (const j of JUMP_TILES.get(tile(x, z)) || NONE) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
+  for (const j of OWN_JUMPS) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   if (!benched && berms && (BERMS.length || flowRaster.length)) h += bermLift(x, z);
   if (PAD_TILES) { const pads = PAD_TILES.get(tile(x, z)); if (pads) h = padded(pads, x, z, h); }
   if (HOLD_TILES) {

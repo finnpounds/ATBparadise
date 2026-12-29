@@ -16,6 +16,7 @@ import { drawHobbyTowns } from './hobbyTownMesh.js';
 import { HOBBY, KEN, HUT, ROLL, liftAt, throwWords, cardFor } from './hobbyTowns.js';
 import { DOORS } from './mainstreet.js';
 import { MAP_ID } from './maps.js';
+import { DISCS, DYE, dyeDisc } from './gear.js';
 import { COUNTERS, WIN, KENS, kenRack, owned, getKen } from './kendamas.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2;
@@ -163,6 +164,7 @@ export function createHobbyTown(d) {
       if (R) add('Roz', 'listen to the wheel', 'listens to the wheel', () => { R.t = 0; tell(R, next(R, 'roz')); });
       if (A) add('Ansel', 'look at the road with him', 'looks at the road', () => tell(A, next(A, 'ansel')));
       if (T) add('Tilda', 'ask what she’s after', 'asks what she’s after', () => tell(T, SAY.tilda[1]));
+      if (T && state.gear?.disc && state.caps >= DYE.price) add('Tilda', `have your ${DISCS[state.gear.disc]?.name ?? 'disc'} dyed (${DYE.price} caps)`, 'dyes your disc', () => { dyeDisc(state); sound.pickup?.(); save?.(); tell(T, 'Done. Nobody else has that one, and I couldn’t make it twice.'); });
       if (G) add('Gil', 'ask the way', 'asks the way', () => askWay(G));
       return out;
     },

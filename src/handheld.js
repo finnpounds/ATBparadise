@@ -28,6 +28,7 @@ const SHAPE = {
   iced:   { grip: 'wrap', r: 0.036, top: 0.165, lip: 0.002, lead: 0.075, tip: [0.12, 0.3], pov: [0.35, 0.5] },
   mug:    { grip: 'wrap', r: 0.04, top: 0.046, lip: 0.036, tip: [0.4, 1.35], pov: [0.8, 1.35] },
   bar:    { grip: 'wrap', r: 0.012, top: 0.07, lip: 0, up: 0.026, lead: 0.07, tip: [0.9, 0.9], pov: [0.75, 0.75] },
+  cob:    { grip: 'wrap', r: 0.012, top: 0.09, lip: 0, up: 0.026, lead: 0.07, tip: [1.3, 1.3], pov: [1.0, 1.0] },
   bag:    { grip: 'wrap', r: 0.02, top: 0.075, lip: 0, lead: 0.05, tip: [1.5, 1.9], pov: [1.2, 1.5] },
   round:  { grip: 'nip', r: 0.02, top: 0.036, lip: 0, lead: 0.08, tip: [0.9, 0.9], pov: [0.5, 0.5] },
   handful: { grip: 'nip', r: 0.016, top: 0.03, lip: 0, lead: 0.08, tip: [0.9, 0.9], pov: [0.5, 0.5] },
@@ -103,6 +104,8 @@ const MAKE = {
   mug: ({ color = 0xe8e2d4, rim }, left) => [...(rim ? [[new THREE.TorusGeometry(0.039, 0.0022, 6, 22).rotateX(Math.PI / 2), rim, 0, 0.045]] : []), [turned([[0.0001, -0.045], [0.035, -0.045], [0.038, -0.04], [0.041, 0.045], [0.037, 0.045], [0.034, -0.036], [0.0001, -0.036]], 18), color], [cyl(0.0372, 0.0372, 0.001, 16), 0x3b2414, 0, -0.03 + 0.062 * left],
     [new THREE.TorusGeometry(0.023, 0.006, 6, 12, Math.PI).rotateZ(Math.PI / 2), color, -0.038, 0, 0]],
   // The wrapper peeled down as it goes, the top always a fresh bite.
+  // An ear of corn on a short stick: eaten down from the top, the bare cob left.
+  cob: ({ wrap, color }, left) => { const h = 0.105 * left; return [[cyl(0.004, 0.005, 0.07, 6), 0x9a7142, 0, -0.05], [cyl(0.01, 0.016, 0.02, 8), wrap, 0, -0.02], [cyl(0.0095, 0.0115, 0.105, 8), 0xe6d6a6, 0, 0.0375], ...(h > 0.004 ? [[cyl(0.0125 + 0.004 * left, 0.0185, h, 10), color, 0, -0.012 + h / 2]] : []), ...(left > 0.95 ? [[new THREE.SphereGeometry(0.0165, 9, 5).scale(1, 0.7, 1), color, 0, 0.092]] : [])]; },
   bar: ({ wrap, color }, left) => { const top = -0.045 + 0.115 * left, w = Math.min(top - 0.012, 0.036); return [[box(0.034, w + 0.06, 0.015), wrap, 0, (w - 0.06) / 2], [box(0.03, 0.014, 0.018), shade(wrap, 1.5), 0, w - 0.006],
     [bitten([[-0.0145, w - 0.01], [-0.0145, top - 0.004], ...[...Array(9)].map((_, i) => [-0.0145 + 0.029 * i / 8, top - 0.004 * Math.abs(Math.sin(i * 1.6))]), [0.0145, w - 0.01]], 0, 0.012), color]]; },
   bag: ({ wrap, color }) => [[new THREE.SphereGeometry(1, 12, 8).scale(0.05, 0.068, 0.021), wrap, 0, -0.008], [box(0.092, 0.03, 0.005), wrap, 0, 0.05, 0.009], [box(0.092, 0.03, 0.005), shade(wrap, 0.8), 0, 0.05, -0.009], [box(0.084, 0.006, 0.014), color, 0, 0.052], [box(0.096, 0.007, 0.012), shade(wrap, 0.7), 0, -0.07], [new THREE.SphereGeometry(1, 10, 6).scale(0.03, 0.026, 0.004), 0xf5efe0, 0, -0.004, 0.0195]],
@@ -134,10 +137,10 @@ const MAKE = {
   stick: ({ paper, filter }) => [[box(0.0125, 0.082, 0.0085), paper, 0, -0.01], [box(0.0105, 0.021, 0.0072), filter, 0, 0.0405], [cyl(0.0026, 0.0026, 0.001, 8).rotateX(Math.PI / 2), 0xe8eef5, 0, -0.004, 0.0044]],
 };
 // How finely each is worn down as it goes: sips, drags and bites all look different, and each look is made once.
-const STEPS = { smore: 6, mushroom: 6, iced: 6, mug: 6, bar: 8, round: 6, handful: 6, ring: 8, slice: 8, sandwich: 8, banana: 6, pot: 6, cig: 14, rolled: 14 };
+const STEPS = { smore: 6, cob: 5, mushroom: 6, iced: 6, mug: 6, bar: 8, round: 6, handful: 6, ring: 8, slice: 8, sandwich: 8, banana: 6, pot: 6, cig: 14, rolled: 14 };
 const looks = new Map(), PAINT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 function look(shape, K, id, left) {
-  const n = STEPS[shape] ?? 0, step = n ? Math.ceil(clamp(left) * n - 1e-6) : 0, key = `${shape}|${id}|${step}`;
+  const n = STEPS[shape] ?? 0, step = n ? Math.ceil(clamp(left) * n - 1e-6) : 0, key = `${shape}|${id}|${step}${id === 'mine' ? K.color + K.inside?.join() : ''}`;
   let g = looks.get(key);
   if (!g) looks.set(key, g = merge(MAKE[shape](K, n ? step / n : 1)));
   return g;
