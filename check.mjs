@@ -6204,7 +6204,7 @@ if (OPEN.includes(MAP_ID)) {
   console.log(`  ${vapers} of the crowd vape; Dez on a bottle of Veuve: ${bubbly === 2 ? 'his favourite' : 'meh'} ("${S.word({ what: 'beer', id: 'veuve', n: 1 })}")`);
   expect(vapers > 0 && bubbly === 2, 'sesh: some riders should vape and everyone who drinks should love bubbly');
   expect(!bad.length, `sesh profiles: ${bad.join(', ')}`);
-  expect(fave.ok && fave.k === 2 && !no.ok && beersLeft === 1 && asked.ok && asked.t.id === 'camel' && st.smokes === smoke0 + 1, 'sesh: offering or asking moved the wrong things');
+  expect(fave.ok && fave.k === 2 && !no.ok && beersLeft === 1 && asked.ok && asked.t.id === 'quarry' && st.smokes === smoke0 + 1, 'sesh: offering or asking moved the wrong things');
   expect(got === full && again && deals.length > 0 && S.level(st, 'dez') === 4 && lifts >= 6 && h.left <= 0, 'sesh: stock, swaps, levels or a rider having theirs are wrong');
 }
 
