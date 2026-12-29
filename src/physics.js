@@ -76,7 +76,7 @@ const lipOf = (now, long) => { const sudden = now - long; return sudden < 0.15 ?
 // into the next jump"). A throw goes with the speed and its length with the square of it, so past 20 mph a jump built for 15 was flown clean past its landing.
 // As the wheels leave, how fast the lip throws the bike up off the trail's own slope (read `reach` m each way) counts whole up to `free` m/s, and past
 // that only by `keep`; pushed off (a pump), by `pump`; never more than `most` taken. So little jumps and slow riding are as they were, and faster is
-// always at least as much air. A hop's own part is never touched, and the maps' own rider has none of it. Guesses.
+// always at least as much air. A hop's own part is never touched, nor a jump you dug yourself (you chose how big it is), and the maps' own rider has none of it. Guesses.
 const SOAK = { free: 2.4, keep: 0.4, pump: 0.7, most: 2, reach: 12 };
 const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
 const SWEEP = { wait: 0.32, each: 0.13 };   // s: how long a friction lever is held before it runs on, and then for each cog (guesses)
@@ -1151,7 +1151,7 @@ export function stepBike(b, input, dt, world) {
   b.grounded = contact || (!wasAir && !b.hopping && b.y - ground < HUG + b.liftWas);   // off the back of a rock or root the wheel follows it down rather than flying
   if (F.play && !b.grounded && !wasAir && b.lipUp !== null) {
     const v = Math.hypot(b.vx, b.vz);
-    if (v > 3) {
+    if (v > 3 && !world.OWN_JUMPS?.some(j => Math.hypot(b.x - j[0], b.z - j[1]) < j[3] / 2 + 2)) {
       const dx = b.vx / v * SOAK.reach, dz = b.vz / v * SOAK.reach, trail = (world.height(b.x + dx, b.z + dz) - world.height(b.x - dx, b.z - dz)) / (2 * SOAK.reach);
       b.vy -= Math.min(SOAK.most, Math.max(0, b.lipUp - trail * v - SOAK.free) * (1 - (b.pump > 0 ? SOAK.pump : SOAK.keep)));
     }
