@@ -27,11 +27,42 @@ export const GLIDE = { sink: 2.4, least: 0.25 }, SKIM = { on: 6, off: 4.5 };    
 export const RAIL = { reach: 1.9, lift: 0.7, off: 0.3, side: 3.4 };      // m to the side one is caught from, and under its top (legs drawn up); s after one before the next; m/s off sideways, jumping with the stick over
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), H = 1 / 120, LEDGE = 0.45;
 
-export const newHorse = (x, z, heading, world, y = world.height(x, z)) => ({ x, z, y, vx: 0, vy: 0, vz: 0, heading, speed: 0, grounded: true, off: 0, asked: 9, jumps: 0, held: false,
-  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, drift: false, slip: 0, charge: 0, tier: 0, drifted: 0, boost: 0, rear: 0, reared: 0, rearFar: 0, did: false, spinT: 0, spin: 0, spinWay: 1, spins: 0, able: null, skim: false, glide: false, floated: 0, more: false, stomp: false, bounce: 0, water: false, top: 1, events: [] });
+export const newHorse = (x, z, heading, world, y = world.height(x, z)) => ({ x, z, y, vx: 0, vy: 0, vz: 0, heading, speed: 0, grounded: true, off: 0, asked: 9, jumps: 0, held: false, itself: false,
+  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, drift: false, slip: 0, charge: 0, tier: 0, drifted: 0, boost: 0, rear: 0, reared: 0, rearFar: 0, did: false, spinT: 0, spin: 0, spinWay: 1, spins: 0, sit: 0, ran: 0, swing: 0, hopped: false, moved: false, dived: false, diving: false, able: null, skim: false, glide: false, floated: 0, more: false, stomp: false, bounce: 0, water: false, top: 1, events: [] });
 
 export const gaitOf = v => v < 0.25 ? 'stand' : v < 2.7 ? 'walk' : v < 5.3 ? 'trot' : v < 9.2 ? 'canter' : 'gallop';
 export const STRIDE = { stand: 1.7, walk: 1.7, trot: 2.7, canter: 3.7, gallop: 5.8 };   // m a whole stride covers
+
+// How fast it can turn at v m/s, on the ground, rad/s.
+export const turnRate = v => 5.6 - 3.3 * clamp((v - 3) / 9, 0, 1) - 0.5 * clamp((v - 12) / 6, 0, 1);
+// With your eyes on something you aim at, the left stick is the reins: over to a side it turns that way, the more the further, and let go the horse keeps its line and its pace; on is faster, back
+// is whoa. (It used to go for a way beside its own nose, so a touch of the stick was all of it and letting go was a halt.) Hardly moving, it goes where the stick points as before. Gives the want's
+// { a, m } or null for that. r: { m }, the pace it keeps.
+export function reins(h, r, x, z, dt) {
+  const v = Math.hypot(h.vx, h.vz); if (v < 1.6 && !(z > 0.1 || r.m && z > -0.35)) { r.m = 0; return null; }
+  r.m = z > 0.15 ? Math.max(z, Math.min(1, r.m || 0)) : z < -0.35 ? 0 : r.m || (v > PACE.canter * 0.8 ? 1 : v > 2.7 ? 0.7 : 0.4);
+  return { a: h.heading - Math.sign(x) * Math.abs(x) ** 1.5 * turnRate(v) / 9, m: r.m };
+}
+
+// The way nearest to a that a horse standing still can walk off in; the longest one if none is quite open.
+// Asked with a height, as the horse itself is stopped: without one, the side of a block that only a horse gets up on (horsecourse.js) is no wall.
+export function openWay(h, a, world) {
+  const free = (x, z) => !world.blocked(x, z, 0, ground(h, world, x, z) + LEDGE, BODY + 0.12) && (world.surfaceAt(x, z) !== 'water' || !!h.able?.water); let best = a, far = -1;
+  for (let i = 0; i < 16; i++) { const b = a + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.4; let r = 0.5; while (r < 6 && free(h.x + Math.sin(b) * r, h.z + Math.cos(b) * r)) r += 0.5; if (r > far + 0.1) { far = r; best = b; } if (far >= 6) break; }
+  return best;
+}
+// And a horse minds the trees for you while you look elsewhere: a trunk or a wall ahead is gone round by the nearer clear side, if there is one. a: the way asked for; the way to go.
+// r: { round, past, jam }, kept between frames: nose to a trunk, it picks one open way and keeps to it till it is past.
+export function mindful(h, a, world, r = {}, dt = 0) {
+  if (!h.grounded) return a; const v = Math.hypot(h.vx, h.vz);
+  if (r.round > 0) { r.round -= dt; return r.past; }
+  if (v < 3) { if ((r.jam = (r.jam ?? 0) + dt) > 0.3 && openWay(h, a, world) !== a) { r.past = openWay(h, a, world); r.round = 0.9; r.jam = 0; return r.past; } return a; } r.jam = 0;
+  const y = h.y, hits = (b, d) => { const x = h.x + Math.sin(b) * d, z = h.z + Math.cos(b) * d; return world.blocked(x, z, 1.15, y + 1.15, BODY + 0.35) || world.surfaceAt(x, z) === 'water' && !h.able?.water; };
+  const ahead = b => { for (const t of [0.2, 0.4, 0.62, 0.85]) if (hits(b, 0.8 + v * t)) return t; return 9; }, now = h.heading + wrap(a - h.heading) * 2, most = ahead(now); if (most === 9) return a;
+  const side = wrap(a - h.heading) > 0 ? 1 : -1; let best = 0, far = most;
+  for (const f of [0.16, 0.32, 0.5, 0.75, 1.05, 1.4]) { for (const w of [side, -side]) { const t = ahead(now + f * w); if (t > far) { far = t; best = f * w; } } if (far === 9) break; }   // no way quite clear: the longest one
+  return best ? h.heading + wrap(now + best - h.heading) * 0.5 : a;
+}
 
 // want: { dx, dz (a unit vector, the way to go), m (0 to 1, how far the stick is over), run, jump, drift, move (up on its hind legs, or in the air round once), stomp (all held) }. Events since the last call, in h.events:
 // { kind, ... }: jump, flip, hop, land, wall, kick (off a wall), rail, bump, splash, drift, tier (the next push is ready), boost, drifted, rear, reared, spin, dive, stomp
@@ -79,7 +110,7 @@ function one(h, want, dt, world) {
   if (h.grounded && !wet && (want.drift && going > DRIFT.least || h.drift)) sideways(h, want, m, v, going, dt, world);
   else if (v) {
     off = wrap(Math.atan2(want.dx, want.dz) - h.heading);
-    const rate = h.grounded ? 5.6 - 3.3 * clamp((going - 3) / 9, 0, 1) - 0.5 * clamp((going - 12) / 6, 0, 1) : 3.2;
+    const rate = h.grounded ? turnRate(going) : 3.2;
     turn = clamp(off * 9, -rate, rate); h.heading = wrap(h.heading + turn * dt);
     if (h.grounded) v *= Math.abs(off) > 2 ? 0.12 : Math.abs(off) > 1 ? 0.55 : 1;             // asked to come right round, it gathers itself first
   }
@@ -162,7 +193,7 @@ function endDrift(h, down) {
   if (h.tier) { h.boost = DRIFT.boost[h.tier - 1]; say(h, 'boost', { n: h.tier, off: !down }); }
   if (h.drifted > 0) say(h, 'drifted', { far: h.drifted, n: h.tier }); h.drift = false; h.slip = h.charge = h.tier = h.drifted = h.swing = 0;
 }
-function leap(h, up, jumps, kind, big = false) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; say(h, kind, { big }); }
+function leap(h, up, jumps, kind, big = false) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; h.itself = kind === 'hop'; say(h, kind, { big }); }
 function touch(h, g, world) {
   const hard = clamp(-h.vy / 16, 0, 1), flipped = h.flips, ran = h.ran || 0, slid = h.slid, spun = h.spins - (h.spinT > 0.12 ? 1 : 0), stomped = h.stomp;
   h.y = g; h.grounded = true; h.land = hard; h.vy = 0; h.jumps = 0; h.off = 0; h.wasWall = null; h.flip = h.flipT = 0; h.flips = 0; h.ran = h.slid = h.spins = 0; h.hopped = h.stomp = h.glide = false; const floated = h.floated; h.floated = 0;
@@ -212,7 +243,7 @@ function move(h, want, dt, world) {
 // Come down on a rail, a log, a ledge or a hand rail (world.GRINDS, the ones the bike and the skis slide), all four feet in a line on it. Steered to by the stick, as on skis.
 function catchRail(h, want, m, world) {
   const v = Math.hypot(h.vx, h.vz), steer = v > 0.1 ? m * (want.dz * h.vx - want.dx * h.vz) / v : 0, on = railUnder(h, { steer, reach: RAIL.reach, lift: RAIL.lift }, world);
-  if (!on) return false;
+  if (!on || on.g.deck && h.itself) return false;               // (a log it hopped by itself is not one you asked to slide)
   h.rail = on; h.glide = false; h.flip = h.flipT = 0; h.wasWall = null; h.jumps = 0; h.hopped = true; say(h, 'rail', { of: on.g.kind }); return true;
 }
 // Along it by itself, to its end; off it before that by a jump, to the side the stick is over to.

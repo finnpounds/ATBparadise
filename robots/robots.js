@@ -1,11 +1,12 @@
 // The robots: pavers that roll at you, buzzers that shoot from the air, the mixers that make them, and the Works. What they do; actors.js has how they look.
 import { groundAt, terrain, blocked, cast, MIXERS, WORKS, PEAK, NONE, clamp, onIsle } from './isle.js';
-import { SHAPES } from './actors.js';
+import { SHAPES, createHen } from './actors.js';
 import * as THREE from 'three';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), rnd = (a, b) => a + Math.random() * (b - a);
-const KIND = { paver: { hp: 60, bolts: 9 }, buzzer: { hp: 34, bolts: 6 }, mixer: { hp: 420, bolts: 34 }, core: { hp: 1800, bolts: 90 } };
+const KIND = { paver: { hp: 60, bolts: 9 }, buzzer: { hp: 34, bolts: 6 }, mixer: { hp: 700, bolts: 34 }, core: { hp: 1800, bolts: 90 } };
 const MOST = 13;                                                 // walking or flying at once
+const HENS = 24;
 export function createRobots({ scene, fx, shots, pave, sound, hurt, dead, say }) {
   const list = [], keep = { paver: [], buzzer: [] };
   function add(kind, x, y, z, more) {
@@ -16,6 +17,7 @@ export function createRobots({ scene, fx, shots, pave, sound, hurt, dead, say })
   const moving = () => list.filter(r => r.alive && (r.kind === 'paver' || r.kind === 'buzzer')), middle = r => [r.x, r.y + r.mid, r.z];
   function gone(r) { r.alive = false; r.a.root.visible = false; list.splice(list.indexOf(r), 1); keep[r.kind]?.push(r.a); }
   // away: which way it was hit, [x, y, z] with its push
+  const touches = (r, x, y, z, more) => { const [mx, my, mz] = middle(r); return r.kind === 'mixer' ? y > r.y - 0.5 && y < r.y + 7.2 && Math.hypot(x - mx, z - mz) < 3.15 + more : Math.hypot(x - mx, y - my, z - mz) < r.r + more; };   // a mixer is hit from its feet up
   function hit(r, dmg, away, big = false) {
     if (!r.alive) return 0; if (r.state === 'shut') { r.ding = 0.2; sound.play('ding', r, 0.6); return 0; }
     const was = r.hp; r.hp -= dmg; r.flash = 1; if (away && r.site === undefined) { const k = r.kind === 'buzzer' ? 1 : 0.55; r.vx += away[0] * k; r.vy += away[1] * k; r.vz += away[2] * k; if (big && r.kind === 'paver') { r.toss = true; r.spin = rnd(-6, 6); r.y += 0.1; } }
@@ -23,9 +25,21 @@ export function createRobots({ scene, fx, shots, pave, sound, hurt, dead, say })
     if (r.hp <= 0) kill(r); return Math.min(dmg, was);
   }
   function kill(r, how = 'shot') {
+    if (how === 'hen') { const [x, y, z] = middle(r); fx.puff(x, y, z, 12, 0.6, 0xfff6e2, 4); fx.petals(x, y, z, 12, 5); fx.bolts(x, y, z, KIND[r.kind].bolts); dead(r, how); gone(r); return; }
     const [x, y, z] = middle(r), n = KIND[r.kind]; fx.glow(x, y, z, r.site ? 9 : 3, 0xffc46b, 0.35); fx.puff(x, y, z, r.site ? 26 : 9, r.site ? 1.8 : 0.7, 0xf1e6d6, r.site ? 9 : 4); fx.scrap(x, y, z, r.site ? 46 : 13, r.site ? 13 : 7); if (how !== 'fell') fx.bolts(x, y, z, n.bolts);
     sound.play(r.site ? 'bigboom' : 'boom', r); if (r.site) { pave.bloom(r.x, r.z, r.site.wave, r.kind === 'core' ? 34 : 17); fx.ring(r.x, r.y + 0.5, r.z, r.site.wave * 0.8, 0xdff58a, 1.6); fx.petals(x, y + 1, z, 90, 14); if (r.site.solid) r.site.solid.off = true; }
     dead(r, how); gone(r);
+  }
+  // A robot no longer: a hen, and there it stays, pecking about. The oldest makes way when there are too many.
+  const hens = []; let coop = 0;
+  function hen(r) { if (!r.alive || r.site) return; const [x, y, z] = middle(r); let h = hens[coop]; if (!h) { h = hens[coop] = { root: createHen() }; scene.add(h.root); } coop = (coop + 1) % HENS; Object.assign(h, { x, y, z, vx: r.vx * 0.3, vy: 5, vz: r.vz * 0.3, heading: rnd(-3, 3), wait: 0, t: rnd(0, 9), go: 0, up: true }); h.root.visible = true; kill(r, 'hen'); }
+  function henhouse(dt, you) {
+    for (const h of hens) {
+      if (!h.root.visible) continue; const far = Math.hypot(h.x - you.x, h.z - you.z); h.t += dt; h.wait -= dt;
+      if (h.up) { h.vy = Math.max(h.vy - 13 * dt, -4); h.x += h.vx * dt; h.z += h.vz * dt; h.y += h.vy * dt; const g = groundAt(h.x, h.z, h.y, 1); if (h.y <= g && h.vy < 0) { h.y = g; h.up = false; } if (h.y < -70) h.root.visible = false; }
+      else { if (h.wait < 0) { h.wait = rnd(0.8, 3); h.go = Math.random() < 0.55 ? rnd(0.8, 1.6) : 0; h.heading += rnd(-1.5, 1.5); if (far < 12 && Math.random() < 0.3) sound.play('cluck', h, 0.5); } const run = far < 3.5 ? 5 : h.go; if (far < 3.5) h.heading = Math.atan2(h.x - you.x, h.z - you.z); const x = h.x + Math.sin(h.heading) * run * dt, z = h.z + Math.cos(h.heading) * run * dt, g = groundAt(x, z, h.y, 0.8); if (g < h.y - 0.9 || blocked(x, z, h.y + 0.3, h.y + 0.6, 0.25)) h.heading += 2; else { h.x = x; h.z = z; h.y = g; } h.run = run; }
+      const peck = !h.up && !h.run && Math.sin(h.t * 1.3) > 0.2 ? 0.45 + 0.35 * Math.sin(h.t * 14) : 0; h.root.position.set(h.x, h.y + (h.run ? 0.05 * Math.abs(Math.sin(h.t * 16)) : 0), h.z); h.root.rotation.set(peck, h.heading, h.up ? Math.sin(h.t * 22) * 0.35 : h.run ? 0.12 * Math.sin(h.t * 16) : 0, 'YXZ');
+    }
   }
   const sees = (r, you, far) => { const [x, y, z] = middle(r), dx = you.x - x, dy = you.y + 1 - y, dz = you.z - z, d = Math.hypot(dx, dy, dz); return d < far && cast(x, y, z, dx / d, dy / d, dz / d, d - 1, 1.2) >= d - 1.01; };
   function shoot(x, y, z, you, speed, lead = 0.6, off = 0) {
@@ -80,11 +94,12 @@ export function createRobots({ scene, fx, shots, pave, sound, hurt, dead, say })
   function roamer(kind, x, z, lift = 0) { const y = groundAt(x, z, 200); return add(kind, x, y + lift, z, { x0: rnd(0, 6), way: Math.random() < 0.5 ? 1 : -1 }); }
 
   function update(dt, you) {
+    henhouse(dt, you);
     for (const r of [...list]) {
       if (!r.alive) continue; const a = r.a, dx = you.x - r.x, dz = you.z - r.z, d = Math.hypot(dx, dz, r.site ? (you.y - r.y) * 0.8 : 0); r.stun = Math.max(0, r.stun - dt); r.born = Math.max(0, r.born - dt); r.bumped = r.bumpNow; r.bumpNow = false;
       if (!r.stun) DO[r.kind](r, dt, you, d); if (!r.alive) continue;
       if (r.site === undefined) {                                  // moved, and kept out of things
-        const air = r.kind === 'buzzer' && !r.stun; if (!air || r.stun) { if (r.kind === 'paver' && !r.toss && !r.stun) { const g = groundAt(r.x, r.z, r.y, 1.1); if (g < r.y - 0.7) r.toss = true; else { r.y = g; r.vy = 0; } } else if (!r.held) r.vy -= 24 * dt; }
+        const air = r.kind === 'buzzer' && !r.stun; if (!air || r.stun) { if (r.kind === 'paver' && !r.toss) { if (r.stun) { r.vx *= Math.exp(-4 * dt); r.vz *= Math.exp(-4 * dt); } const g = groundAt(r.x, r.z, r.y, 1.1); if (g < r.y - 0.7) r.toss = true; else { r.y = g; r.vy = 0; } } else if (!r.held) r.vy -= 24 * dt; }
         r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt; r.held = false;
         const b = blocked(r.x, r.z, r.y + 0.5 - r.mid * 0.2, r.y + r.tall, r.r); if (b) { r.x += b[0] * b[2]; r.z += b[1] * b[2]; const into = -(r.vx * b[0] + r.vz * b[1]); if (into > 0) { r.vx += b[0] * into; r.vz += b[1] * into; if (into > 7) r.bumpNow = true; } }
         const h = terrain(r.x, r.z); if (h > r.y + 1.3 && r.y > -1) { r.x -= r.vx * dt; r.z -= r.vz * dt; if (Math.hypot(r.vx, r.vz) > 8) r.bumpNow = true; r.vx *= -0.2; r.vz *= -0.2; if (r.kind === 'buzzer') r.vy = 6; }
@@ -103,5 +118,5 @@ export function createRobots({ scene, fx, shots, pave, sound, hurt, dead, say })
   }
   // To begin with: a few about on the meadow and the mesa.
   for (const [x, z] of [[44, 40], [100, 52], [-60, 20], [60, -20], [30, -40], [96, 90]]) roamer('paver', x, z); for (const [x, z] of [[70, 58], [20, 8], [84, -4], [18, -70]]) roamer('buzzer', x, z, 6);
-  return { list, machines, core, moving, middle, hit, kill, update, add, born };
+  return { list, machines, core, moving, middle, touches, hit, kill, hen, hens, update, add, born };
 }
