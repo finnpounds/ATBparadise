@@ -19,7 +19,7 @@ export function layBoards() {
     if (b.bog) for (let k = 0; k < 2; k++) P.forEach((p, i) => { if (i && i < P.length - 1) p[2] = Math.max(low[i] - 0.04, (P[i - 1][2] + 2 * p[2] + P[i + 1][2]) / 4); });
     // No kerb where it leaves the ground: it climbs from there no steeper than a bike rolls up.
     for (const [end, d] of [[0, 1], [P.length - 1, -1]]) for (let i = end + d, s = 0; P[i]; i += d) { s += Math.hypot(P[i][0] - P[i - d][0], P[i][1] - P[i - d][1]); if (s > 16) break; P[i][2] = Math.max(g[i] + 0.05, Math.min(P[i][2], P[end][2] + s * 0.24)); }
-    BOARDS.lines.push({ n: b.n, half: b.w, bog: !!b.bog, P, wet, g });
+    BOARDS.lines.push({ n: b.n, half: b.w, bog: !!b.bog, look: b.look, P, wet, g });
   }
   // Where one ends on another, it comes in level with it (Finn, the same day: "looks like a lot of bridges don't connect. make sure they do"), easing to that over its last JOIN metres.
   for (const L of BOARDS.lines) for (const end of [0, L.P.length - 1]) {
@@ -34,6 +34,8 @@ export function layBoards() {
     }
     if (!L.bog) rampsOf(L);
   }
+  // Nor is a ladder in the way of one.
+  for (let i = world.SKINNIES.length - 1; i >= 0; i--) { const s = world.SKINNIES[i]; if ([0, 0.25, 0.5, 0.75, 1].some(k => BOARDS.lines.some(L => L.P.some(p => Math.hypot(p[0] - s.a[0] - (s.b[0] - s.a[0]) * k, p[1] - s.a[1] - (s.b[1] - s.a[1]) * k) < L.half + 1)))) world.SKINNIES.splice(i, 1); }
   // No tree has come down across one.
   const over = ({ x, z, angle, lo, hi }) => { for (let v = lo; v <= hi; v += 1) { const a = x + Math.sin(angle) * v, b = z + Math.cos(angle) * v; if (BOARDS.lines.some(L => L.P.some(p => Math.hypot(p[0] - a, p[1] - b) < L.half + 1.6))) return true; } return false; };
   for (let i = world.DEADFALL.length - 1; i >= 0; i--) if (over(world.DEADFALL[i])) world.DEADFALL.splice(i, 1);

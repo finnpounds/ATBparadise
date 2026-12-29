@@ -88,7 +88,7 @@ const NAMES = { fells: 'Sheepfold Splat', paradise: 'Paradise Paintball', ridgeg
 // Where the search below put it on each map (`node tools/paintspots.mjs` prints these): [x, z, turn].
 export const SPOTS = {
   fells: [-716, 873, 1.0472], paradise: [-42, 349, 1.5708], ridgegap: [382, -464, 1.5708], bridges: [-269, 787, 1.5708], fourwinds: [-307, 1383, 1.0472], driftless: [-840, -223, 1.0472],
-  fellsisland: [45, -669, 1.5708], highland: [-202, -622, 0], redwood: [319, 370, 0], volcano: [-680, -15, 2.0944], strade: [437, -97, 2.0944], fattire: [-620, -443, 2.618], harvard: [-124, -767, 2.618], highflange: [227, 39, 2.618], homespoke: [346, 375, 1.5708], wheelhouse: [-521, 115, 1.0472], dropout: [-466, 90, 2.0944],
+  fellsisland: [45, -669, 1.5708], highland: [-202, -622, 0], redwood: [319, 370, 0], volcano: [-680, -15, 2.0944], strade: [437, -97, 2.0944], fattire: [-620, -443, 2.618], harvard: [-124, -767, 2.618], highflange: [227, 39, 2.618], homespoke: [346, 375, 1.5708], wheelhouse: [-576, 148, 1.5708], dropout: [-466, 90, 2.0944],
 };
 // And the bigger ones, laid last of all, each at the first of its spots that fits. A map with no level room for one goes without.
 export const BIG_SPOTS = {
@@ -107,7 +107,7 @@ export const BIG_SPOTS = {
   dropout: { town: [-505, 32, 2.0944], fort: [-445, -48, 2.618] },
   highflange: { town: [372, 149, 0], fort: [479, 28, 1.5708] },
   harvard: { town: [225, -788, 1.0472], fort: [43, -781, 2.0944] }, homespoke: { town: [593, 216, 2.0944], fort: [659, 189, 0] },
-  wheelhouse: { town: [-311, 112, 2.618], fort: [-385, -63, 2.618] },
+  wheelhouse: { town: [-527, 99, 1.5708], fort: [-583, -62, 2.0944] },
 };
 export let PAINT = null;
 export const FIELDS = [];

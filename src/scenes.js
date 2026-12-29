@@ -362,7 +362,7 @@ const WRENCHBERG = {
     const wide = seat(top, 11, 1.3, yaw - 0.5, 5);      // under the crowns: these stations are in the woods
     return { shots: [
       { s: 5.6, from, look: top, near: 3, fov: 46, say: ['Odile', '“Right to the end, and then you get out.”'], start: () => S.sound('bell', 1250), frame: come },
-      { s: 4, from: wide, to: [wide[0] + s, wide[1] + 0.3, wide[2] + c], look: top, near: 5, fov: 50, say: ['', `Four lines. Everybody on ${MAPS.wheelhouse.name} is from the middle now.`], frame: t => come(5.6 + t) },
+      { s: 4, from: wide, to: [wide[0] + s, Math.max(wide[1] + 0.3, ground(wide[0] + s, wide[2] + c) + 1.4), wide[2] + c], look: top, near: 5, fov: 50, say: ['', `Four lines. Everybody on ${MAPS.wheelhouse.name} is from the middle now.`], frame: t => come(5.6 + t) },
     ] };
   },
 

@@ -1776,13 +1776,14 @@ export function parFor(pts) {
 }
 export const SEGMENTS = [];
 for (const entry of PLACES.sprints) {
-  const [name] = [].concat(entry);           // (a made-up map also gives a par speed; par now comes from parFor)
+  const [name, , late = 0] = [].concat(entry);           // (a made-up map also gives a par speed; par now comes from parFor). late: it starts that many metres on, where the trail starts over water
   let best = null;
   for (const p of PATHS) if (p.name === name) {
     const pts = [];                           // the stretch well inside the map, up to 650 m, with points filled in
-    let length = 0;
+    let length = 0, gone = 0;
     for (let i = 0; i < p.pts.length - 2 && length < 650; i += 2) {
       const [x1, z1, x2, z2] = p.pts.slice(i, i + 4), len = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(len / 4);
+      if (gone < late) { gone += len; continue; }
       if (Math.max(Math.abs(x1), Math.abs(z1), Math.abs(x2), Math.abs(z2)) > HALF - 20) { if (pts.length) break; continue; }
       for (let k = 0; k < n; k++) pts.push(x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n);
       length += len;
@@ -2007,6 +2008,7 @@ export const PLATES = [];
     const [d, p, k] = nearestPath(tx, tz, p => p.surface !== 'road');
     if (d < 3 || d > 8 || PLATES.some(q => Math.hypot(q.x - tx, q.z - tz) < 200 * SNUG)) continue;
     const dx = p.pts[k] - tx, dz = p.pts[k + 1] - tz, len = Math.hypot(dx, dz), r = treeRadius(size) + 0.05;
+    if (MAP_ID === 'wheelhouse' && BRIDGES.some(b => Math.abs(Math.hypot(b.a[0] - tx, b.a[1] - tz) + Math.hypot(b.b[0] - tx, b.b[1] - tz) - b.len) < 1.5)) continue;      // its rail would be in front of it (only here: the other maps' plates stay where they are)
     const n = PLATES.length, year = 1988 + (n * 7 + Object.keys(MAPS).indexOf(MAP_ID) * 3) % 12;
     PLATES.push({ x: tx + dx / len * r, z: tz + dz / len * r, facing: Math.atan2(dx, dz), n: 100 + Math.floor(dice() * 800), race: `${year} ${where} ${RACES[n]}` });
   }
@@ -4749,3 +4751,18 @@ export function mendCrossing(i) {
   latePath(c.trail, deckLine(c), { bridge: true, gap: true, ...(c.surface && { surface: c.surface, half: c.w / 2 - 0.6 }) });
   trailInfos.delete(c.trail);
 }
+// Where the archipelago's new lanes, boards and water came over a few things laid by dice, those step aside: onto open ground near by, a race plate to the next tree along that can be got at.
+if (MAP_ID === 'bridges') (() => {
+  const open = (x, z) => (s => s === 'grass' || s === 'rock')(surfaceAt(x, z)) && !blocked(x, z);
+  for (const s of STASHES) if (!open(s.x, s.z) || (([d, q]) => d < q.half + 0.7)(nearestPath(s.x, s.z))) out: for (let r = 1; r < 14; r += 0.5) for (let a = 0; a < 6.28; a += 0.4) { const x = s.x + r * Math.sin(a), z = s.z + r * Math.cos(a); if (open(x, z) && nearestPath(x, z)[0] > 3) { s.x = x; s.z = z; break out; } }
+  const faced = p => [0, 1, 2, 3, 4, 5, 6, 7].some(k => { const a = p.facing + k * 0.3 - 1, x = p.x + 1.8 * Math.sin(a), z = p.z + 1.8 * Math.cos(a); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
+  for (const p of PLATES) if (!faced(p)) for (const [tx, tz, size] of [...TREES].sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z)).slice(0, 60)) {
+    const [d, q, k] = nearestPath(tx, tz, o => o.surface !== 'road'); if (d < 3 || d > 8) continue;
+    const dx = q.pts[k] - tx, dz = q.pts[k + 1] - tz, len = Math.hypot(dx, dz), r = treeRadius(size) + 0.05, to = { x: tx + dx / len * r, z: tz + dz / len * r, facing: Math.atan2(dx, dz) };
+    if (faced(to)) { Object.assign(p, to); break; }
+  }
+  const meadow = (x, z) => ((x + 606) / 58) ** 2 + ((z + 16) / 27) ** 2 < 1 || ((x + 634) / 29) ** 2 + ((z - 8) / 14) ** 2 < 1;   // by the Wild Branch, where Seven Owners' apple tree stands
+  dropTrees(meadow); for (let x = -666; x < -546; x += CELL / 2) for (let z = -44; z < 24; z += CELL / 2) if (meadow(x, z)) keepClear[cell(x, z)] = 3;
+  for (let i = BUSHES.length; i--;) if (meadow(BUSHES[i][0], BUSHES[i][1])) BUSHES.splice(i, 1);
+  for (const b of BUILDINGS) if (b.x === 551 && b.z === -201.2) b.z += 1.4;   // a hut, a step back from Lantern Lane
+})();

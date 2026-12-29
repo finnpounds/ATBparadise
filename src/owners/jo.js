@@ -148,11 +148,11 @@ export function steps(D) {
     yield* S.shot([V(m.x - 2.6, y + 1.35, m.z + 4.6), V(m.x + 0.8, y + 0.95, m.z + 1.2), 44], [V(m.x - v * 2.4 - c * 0.3, y + 1.55, m.z - c * 2.4 + 1.4), V(m.x + v * 14, y + 0.9, m.z + c * 14 + 2), 46], 4.5); yield* S.fade(1, 0.8);
   }
 
-  // ---- The rain catches her a hundred yards short of Notch Bridge. ----
+  // ---- The rain catches her a hundred yards short of Mirror Brook Bridge. ----
   function* rain() {
     set('jo', ['rail'], 14.6, 'grey', 9); const talk = along([[0.16, 'No.'], [0.3, 'Not yet. Not yet.'], [0.62, 'Bridge. Bridge, bridge, bridge.']]), way = D.spread(P.rain.route); let wet = false;
     S.dark = 1; S.par(S.fade(0, 0.7)); S.par((function* () { yield* S.wait(1.6); sound.thunder(1.2, 0.35); })());
-    yield* D.rideTo({ way, name: 'Notch Bridge', within: 5, during: (dt, i, k) => { talk(k / way.length); if (!wet && k / way.length > 0.2) { wet = true; D.sky('shower', { wind: 13, ease: true }); } } });
+    yield* D.rideTo({ way, name: 'Mirror Brook Bridge', within: 5, during: (dt, i, k) => { talk(k / way.length); if (!wet && k / way.length > 0.2) { wet = true; D.sky('shower', { wind: 13, ease: true }); } } });
     yield* S.fade(1, 0.5); D.sky('shower', { wind: 10 }); D.near(false);
     // In out of it. There is somebody else at the dark end, sat on a crate, and a cape is all there is to see of them.
     const p = P.notch, my = off(p, -1.2, -1.2), who = off(p, 4.6, 2.0), crate = S.add(solid([[B(0.5, 0.45, 0.4), 0x4a3a2b, 0, 0.225, 0]])), sheet = S.add(T.covered()), sp = off(p, 6.6, 2.3); crate.position.copy(who); crate.rotation.y = p.face; sheet.position.copy(sp); sheet.rotation.set(0, p.face + 0.05, 0.12);
