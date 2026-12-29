@@ -27,10 +27,10 @@ export function* sprout(D, { hush, keep }) {
   yield* S.wait(FIRST); yield* hush();
   let still = 0, told = 1e9, look = false, off = null, asking = false;
   const alone = () => { if (asking) return true; asking = true; const n = D.offered(b.x, b.z).length; asking = false; return n < 2 && S.quiet; };      // anybody with something to say goes first: the wheel can wait
-  const riding = () => { const m = D.me(); return !window.horseback?.on?.() && Math.hypot(m.x - b.x, m.z - b.z) < 0.4 && b.grounded && !b.looped && !b.crashed; };
+  const riding = () => { const m = D.me(); return !window.horseback?.on?.() && !window.skiing?.on?.() && !window.skating?.on?.() && Math.hypot(m.x - b.x, m.z - b.z) < 0.4 && b.grounded && !b.looped && !b.crashed; };
   while (!look) {
     const dt = yield; told += dt; still = riding() && Math.hypot(b.vx, b.vz) < 0.5 && SOFT.includes(surfaceAt(b.x, b.z)) ? still + dt : 0;
-    if (S.quiet && told > AGAIN && +S.el.say.style.opacity <= 0) { told = 0; sound.tone({ noise: true, freq: 2400, len: 0.12, vol: 0.05 }); S.say(W.caught, 5); }
+    if (S.quiet && riding() && told > AGAIN && +S.el.say.style.opacity <= 0) { told = 0; sound.tone({ noise: true, freq: 2400, len: 0.12, vol: 0.05 }); S.say(W.caught, 5); }
     if (still > 0.4 && !off) off = D.offer(() => alone() ? { x: b.x, z: b.z } : null, W.look, () => { look = true; }, 4); else if (!still && off) { off(); off = null; }
   }
   off?.();
