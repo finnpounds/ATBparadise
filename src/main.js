@@ -6510,7 +6510,7 @@ resize();
 // What the sound needs of the bike's surroundings: how much lake is near, and whether it is in the open.
 function surroundings() {
   const eye = camera.position;   // the birds singing out of sight: the kinds about here, now (birds.js)
-  return { open: world.openAt(eye.x, eye.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
+  return { open: world.openAt(eye.x, eye.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0, litter: heard.woods * (1 - heard.pine) * (1 - lookHere.leaves), needles: heard.woods * heard.pine,   // how much fallen leaf the tyres are in, and pine needle
     birds: kindsAt(eye.x, eye.z, monthOf(year.life), 1 - daylight().day) };
 }
 // What is within earshot of the camera (ambience.js mixes it): how much wood and how much of it pine, and the water by kind,

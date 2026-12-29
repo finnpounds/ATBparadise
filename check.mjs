@@ -11442,8 +11442,8 @@ if (!process.env.MAP) {
   }
   {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
     const fs = await import('fs');
-    const { ONCE, PLACES, LEVER_TAKES, SKIDS, BELLS, FITTING, lapped } = await import('./src/recorded.js'), { streetAt, createEarshot } = await import('./src/earshot.js'), bad = [];
-    const want = [...Object.entries(ONCE).flatMap(([k, [n]]) => n > 1 ? Array.from({ length: n }, (_, i) => `${k}_${String(i + 1).padStart(2, '0')}.mp3`) : [`${k}.mp3`]), ...Object.keys(PLACES).map(k => `${k}.mp3`)];
+    const { ONCE, PLACES, GROUNDS, LEVER_TAKES, SKIDS, BELLS, FITTING, lapped } = await import('./src/recorded.js'), { streetAt, createEarshot } = await import('./src/earshot.js'), bad = [];
+    const want = [...Object.entries(ONCE).flatMap(([k, [n]]) => n > 1 ? Array.from({ length: n }, (_, i) => `${k}_${String(i + 1).padStart(2, '0')}.mp3`) : [`${k}.mp3`]), ...Object.keys(PLACES).map(k => `${k}.mp3`), ...Object.keys(GROUNDS).flatMap(k => [`${k}_slow.mp3`, `${k}_fast.mp3`])];
     const have = fs.readdirSync(new URL('sounds/made/', import.meta.url)).filter(f => f.endsWith('.mp3'));
     for (const f of want) if (!have.includes(f)) bad.push(`sounds/made/${f} is missing`);
     for (const f of have) if (!want.includes(f)) bad.push(`sounds/made/${f} is played by nothing`);
