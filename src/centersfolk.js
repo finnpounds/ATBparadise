@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { CENTERS } from './centers.js';
 import { centerMesh } from './centersMesh.js';
+import { EXTRA } from './centersExtra.js';
 import { buildHarbour } from './harbourMesh.js';
 import { person, live, act } from './peopleMesh.js';
 import { DOORS, CENTER_SHOPS } from './mainstreet.js';
@@ -14,7 +15,7 @@ const PASSING = [
 ];
 
 function create(d, T) {
-  const { state, scene, camera } = d, M = centerMesh(T, world.height), all = new THREE.Group(); all.add(M.root); let t = 0, shown = '';
+  const { state, scene, camera } = d, M = centerMesh(T, world.height, EXTRA[T.id]?.bind(null, T)), all = new THREE.Group(); all.add(M.root); let t = 0, shown = '';
   const H = T.harbour ? buildHarbour({ QUAYS: T.walls ?? [], HARBOUR: T.harbour, WATERS: world.WATERS, BUILDINGS: [], PLAZAS: [], height: world.height, nearestPath: world.nearestPath, facing: world.facing }) : null; if (H) all.add(H.mesh);
   scene.add(all); if (d.mirror !== undefined) all.traverse(o => o.layers.enable(d.mirror));
   for (const [x, z, a] of T.seats ?? []) d.activities.seat({ x, z, a, n: T.name });
@@ -44,8 +45,8 @@ function create(d, T) {
     here(x, z) { if (Math.hypot(x - T.mid[0], z - T.mid[1]) > T.r) return []; const out = []; for (const w of folk) { const q = Math.hypot(w.F.x - x, w.F.z - z); if (w.me?.visible && q < 3) out.push({ q, name: w.F.n, say: `talks to ${w.F.n}`, label: `talk to ${w.F.n}`, go: () => chat(w), ...(w.F.sign ? { shop: () => d.activities.openShop(w.F.sign) } : null) }); } return out.sort((a, b) => a.q - b.q); },
     world(dt, now) {
       t += dt; const away = Math.hypot(camera.position.x - T.mid[0], camera.position.z - T.mid[1]), close = away < 520 + T.r; all.visible = close; if (!close) return;
-      const sky = d.day(), h = state.clock ?? 12, key = `${Math.floor(h * 60)}`; M.look(1 - sky.day, sky.day); H?.frame(now ?? t); if (key !== shown) { shown = key; M.snow(clamp(d.snowLies())); }
-      people(dt, you(), !state.settings?.daynight || h > 6.5 && h < 22.5);
+      const sky = d.day(), h = state.clock ?? 12, key = `${Math.floor(h * 60)}`; M.look(1 - sky.day, sky.day); H?.frame(now ?? t); M.frame?.(dt, 0.25 + 0.75 * sky.day); if (key !== shown) { shown = key; M.snow(clamp(d.snowLies())); M.year?.(d.look(...T.mid)); }
+      const was = world.feetAt(null); people(dt, you(), !state.settings?.daynight || h > 6.5 && h < 22.5); world.feetAt(was);      // where there is a way under, they stay up on theirs
     },
   };
 }

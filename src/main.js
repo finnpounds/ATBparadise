@@ -2237,6 +2237,7 @@ for (const br of world.BRIDGES) {
     scene.add(g);
     continue;
   }
+  if (br.own) continue;                                 // a street in itself (centersExtra.js)
   coveredBridge(g, br);
   g.position.set(br.a[0], br.ya, br.a[1]);
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
@@ -3689,7 +3690,7 @@ if (SLACK.on) cozy = window.slack = (await import('./slackfolk.js')).createSlack
 if (HALF.on) { const slack = cozy, sq = window.halfstep = (await import('./halfstepfolk.js')).createHalfStep({ scene, camera, bike, state, sound, activities, mirror: MIRROR, day: () => daylight(), snowLies: () => year.snow ?? 0, toast: (...a) => toast(...a), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save() });
   cozy = Object.assign(Object.create(slack), { here: (x, z) => [...sq.here(x, z), ...slack.here(x, z)], marks: () => [...slack.marks(), ...sq.marks()], world(dt, now) { slack.world(dt, now); sq.world(dt); } }); }
 // The new town centers (centersfolk.js): the same hooks once more, over whatever is there already.
-if (CENTERS.length) { cozy = (await import('./centersfolk.js')).createCenters({ scene, camera, bike, state, activities, mirror: MIRROR, day: () => daylight(), snowLies: () => year.snow ?? 0, speak: (n, words) => talkCard(n, words) }, cozy); window.centers = cozy.centers; }
+if (CENTERS.length) { cozy = (await import('./centersfolk.js')).createCenters({ scene, camera, bike, state, activities, mirror: MIRROR, day: () => daylight(), snowLies: () => year.snow ?? 0, look: (x, z) => look.at(x, z), speak: (n, words) => talkCard(n, words) }, cozy); window.centers = cozy.centers; }
 // The gardens (gardensMesh.js), in Explore and in Story mode.
 const gardens = Object.values(GARDENS).some(Boolean) ? (await import('./gardensMesh.js')).createGardens({ scene, camera, bike, state, sound, activities, story: SECOND, mirror: MIRROR, day: () => daylight(), look: (x, z) => look.at(x, z), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save() }) : null;
 if (gardens) { window.gardens = gardens; ROOFS.push(...gardens.roofs()); }

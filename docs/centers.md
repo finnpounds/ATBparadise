@@ -10,6 +10,8 @@ Each gives a town one strong idea of its own, because six islands had the same m
 - `src/centersMesh.js` draws them: `house` is the tall gabled house, `rail` a white rail that follows the ground. All that stands still is one mesh. `src/centersfolk.js` runs the people and the shops (`CENTER_SHOPS` in mainstreet.js) through the hooks of Homespoke's cozy places.
 - The whole group has to be on the `MIRROR` layer, not only its meshes, or the harbor does not show it.
 
+- **Not laid yet** (`NOT_YET` in `src/centers.js`): Little Ringham's harbor ring, until Story mode has been replayed with it there; and Cable Street, Infield, the Long Room and Spill Street. Those four are built for the new land of Wrenchberg, High Flange and Old Chainstay, and go in with it.
+
 ## Little Ringham's harbor ring
 
 - The harbor was already a square basin with a quay on two sides and the drawbridge on the third. The west side was a grass bank. It now has a stone quay level with the promenade, nine tall boathouses, a café, a wool shop and a grill, and two more houses on the east side. The gap by the bar is the bar's yard: leave it open.
@@ -19,3 +21,71 @@ Each gives a town one strong idea of its own, because six islands had the same m
 - The flock of geese grazed where a house stands now, so critters.js moves a flock aside when its spot is built on.
 - Cost: 11 to 23 more draw calls where it is in view, of about 450 to 650, software renderer. Not timed on Finn's Mac.
 - Not felt by Finn: the turn off the bridge, the ramp to the dock (one in five), how full the quay feels.
+
+## Cable Street, Wrenchberg
+
+- The Lake Gondola's bottom station stood alone in a flat meadow at the end of Main Street. Ten houses over arcades now line both sides of the way out, the cabins climb past the upstairs windows, and leave through a gate with a clock and a room over the street (`src/cableStreet.js`; the gate and the flower bed are in `src/centersExtra.js`, where anything only one center has goes).
+- The lift, its station and its towers have not moved. Main Street was joined to the station by the 33 ft it was short of. The bed of flowers lies where the cabins hang too low to ride under.
+- Three shops: Cabin Fever (hot drinks), Warm Hands (knitwear), Melting Point (cheese). `house` got what this needed: `arcade`, the styles 'step' and 'chalet', windows round the back, and snow on the roofs (`drifts`), which shows once snow lies.
+- **The lap** goes up one side, through the gate, round the first tower and back, and round the station.
+- Not felt by Finn: riding under the cabins, whether ten houses are enough by themselves in that much meadow.
+
+## Infield, High Flange
+
+- Finn, of its first drawing: "For the velodrome on high flange, make some of the shops like start at sort of the top of the ramp, like play with the verticality well, like consider everything." A village round a banked track let down into the plain between Harbor Street and Big Cup, on four levels: the green (26 ft under the street) with a café tower; the track, whose banking comes 15 ft up to the street on both turns; the street, level with the plain, which on the straights runs over the roofs of the shops that open beside the track; and a terrace 16 ft over the street, with a gate and a ramp from it across the street and into the banking (`src/velodrome.js`).
+- **Exact ground, laid late**: `world.setGround` takes one shape over a box: `at` (the ground), `deck` (what goes over the tunnel, unless you are in it), `surface`, and `sunk` (how far the land's own mesh is drawn under it). `src/velodromeMesh.js` draws the same shape. There is one a map; `T.ground` in a center's data asks for it.
+- A lane goes down from the south, under the street and the track, to the green. A rail with a fifth value is one that a way goes under. `rideLine` takes `feet: true` where one way crosses over another, and the reach in check.mjs counts levels.
+- Three shops: Skid Patch (coffee), Tubulars (jerseys, beside the track), Bell Lap (bread).
+- Ridden by a bot: the track, the street with its four slopes, and the tunnel, both ways at 8 and 11 mph; from the gate and from Skid Patch's door into the track without falling. From the gate at speed it flies the banking and lands on the green (1.2 s of air).
+- Not felt by Finn: how the banking holds, the drop, whether the banking is steep enough. Its steepest is about 45 degrees at the lip (`W`, `TOP`).
+
+## The Long Room, Old Chainstay
+
+- The covered bridge over the strait on South Road is the street: six shops hang off it over the water, their fronts under its roof, with open bays and benches between them, and six houses stand on the banks (`src/straitStreet.js`). A boardwalk goes down the west bank, under the bridge and up the other side, so there is a lap over and under.
+- `T.bridge` makes a bridge already there into a center's own: its width and height, `under` (you can be below it, as with a high bridge) and `own` (main.js leaves drawing it to the center). It was 21 ft wide, now 34 ft, level, and 2 ft higher so the banks stay under its floor. The told stories never lay the centers, so there it is the plain covered bridge.
+- `T.room` lights the inside of a roofed room after dark: warm, nearer the lanterns more, in the mesh's own shader, so it costs no lights and no draw calls. People in there are not lit by it.
+- People stand and stroll as seen from above (`feetAt(null)` in centersfolk.js), or whoever keeps a shop falls in the water when you ride under.
+- Three shops: Lattice Eat (pie), Bait & Switches (lures), Cover Story (hats).
+- The middle of the strait stays open for boats. The boardwalk's climb is about one in five, with a rail on its outer side: without it the bot rode off at 11 mph.
+- Not felt by Finn: riding through with people about, the climb, whether the houses on the banks are wanted.
+
+## Spill Street, Old Chainstay
+
+- Big Lake's straight edge is the top of a dam: 98 m of street level with the water, eight houses on the outer side hung over a cliff 165 ft above the sea, two jetties, and a platform to look down from. The lake runs out under the middle of it over a water wheel and down the cliff (`src/damStreet.js`). Big Lake Loop is the street here.
+- The wheel turns and the water slides through `frame` in `src/centersExtra.js`; `still()` on a center's mesh stops both, for when the lake has run dry in Story mode. Nothing calls it yet: the July scenes should.
+- `hung` on a house: no back door, back windows lit at night, and its walls count only for whoever is up at its height.
+- Three shops: Best Dam Coffee, Sluice Juice (cold drinks), High Waters (trousers).
+- Not felt by Finn: how close the lake is to the wheels (there is no rail on that side), the platform.
+
+## Cinder Row, Braze Peak
+
+- A street in the bed of an old lava channel north of Harbour Street: eight round-roofed painted shops along the foot of black walls, three hot pools, two bridges overhead, and above the shops a winding half pipe up to the Hot Plate trail (`src/cinderRow.js`; its shape is `GROUND` there, drawn by `src/cinderMesh.js`). The house style 'vault' is its own.
+- It drops 13 ft from Harbour Street and climbs 33 ft to the trail, about one in five.
+- The Harbour Anchor and the locked box beside it were there first: the way in bends round them.
+- A stroll must not pass under a bridge: people are placed from above and would pop up onto it.
+- Three shops: Hot Buns (bakery), Ash & Oats (coffee), Cold Flow (shave ice).
+- Not felt by Finn: riding down the half pipe, whether it wants to be steeper at the sides. You can't bathe in the pools yet, only sit by them.
+
+## Keel Street, Pinch Flats
+
+- A street of sand east of Flotsam's road runs down the beach into the sea between two boardwalks on stilts; the eight houses on them are roofed with boats, keel up (house style 'hull'). The boardwalks meet in a pier head with benches, a rope bridge crosses halfway, and a ramp comes down to the sand (`src/keelStreet.js`).
+- The boards are level with the beach at the top and 13 ft over the sea bed at the pier; you can ride under the houses, further out at low tide.
+- Boards of a center's floor over sand ride as dirt (`surfaceAt` in world.js): on sand the bot washed out turning onto the rope bridge.
+- Three shops: Hull of a Lunch (fish), Shore Thing (shorts and shirts), Tide Tables (coffee).
+- Not felt by Finn: the turn onto the rope bridge.
+
+## Outcrop, Fells Island
+
+- Nine granite houses either side of a street that comes off Nanepashemet Road and runs down across the meadow north of Fells Harbour to a quay, a wharf 140 ft long and a light on a rock (`src/graniteStreet.js`; its shape is `GROUND` there, drawn by `src/graniteMesh.js`).
+- Up the middle lies a back of bare rock. You ride up onto it at the top; it stays level while the street goes down on both sides, and it ends in four steps of about 2 ft. A bot rides over it and off the end at 8 and 11 mph without falling.
+- `down: true` on a lap: check.mjs rides it one way only.
+- The gap in the south row is for the crescent house (modern.js), which was there first: it looks out through it.
+- Three shops: Taken for Granite (work clothes), Bowl Over (chowder), What a Foghorn (coffee).
+- Not felt by Finn: the steps, how much of the street the rock takes.
+
+## Tumbledown, Paradise Valley
+
+- A dirt street south off Main Street between the Dirt Lab Line and the Flowtrain: five rollers down the middle, 26 ft from top to top and about 2 ft 4 in high, six shops with false fronts on two boardwalks under a porch, then a ring with a 6 ft 6 in bank round an old cottonwood, three more houses, and a way out to the Pump Track (`src/dirtStreet.js`; its shape is `GROUND` there, drawn by `src/dirtMesh.js`). House style 'false'.
+- The cottonwood is drawn here, not one of the island's trees: they are too thin at that size. `year(look)` on a center's mesh is called once a game minute with the island's season (`d.look`), and turns, thins and bares its crown.
+- Three shops: Tubes & Tacos, Hat Trick (hats), The Long Roots (cold drinks).
+- Not felt by Finn: whether the rollers can be pumped, the bank, whether the boardwalk is wide enough to ride past people.
