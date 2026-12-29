@@ -7,7 +7,7 @@ import { solid, B, C } from '../second/solid.js';
 import { SLACK, FOLK as AT } from '../slackline.js';
 import { WHO } from '../slackfolk.js';
 import { planeMesh, PAINT } from '../planeMesh.js';
-import { SKY as TOWN, STORM, OUT, GATES, VALVE, rimAt, overhead, setGate } from '../skytown.js';
+import { SKY as TOWN, STORM, OUT, GATES, VALVE, rimAt, overhead, holdGates } from '../skytown.js';
 import { people, yours as island, board, COAT, LINNET, PHILO } from './kit.js';
 import { LOCALS } from './locals.js';
 import { lakebed, LEVELS, PLANE, floorAt } from './lakebed.js';
@@ -24,7 +24,7 @@ export function steps(D) {
   const deck = (u, v, up = 0) => { const [x, z] = SLACK.at(u, v); return V(x, SLACK.y + up, z); }, bed = floorAt(...PLANE), OFF = Math.atan2(GATE.x - bed.x, GATE.z - bed.z), side = (a, f) => ({ x: bed.x + Math.cos(OFF) * a + Math.sin(OFF) * f, z: bed.z - Math.sin(OFF) * a + Math.cos(OFF) * f });
   const wait = function* (secs, each) { for (let t = 0; t < secs;) { t += yield; each?.(Math.min(1, t / secs), t); } };
   // The dry lake as July left it, and its month.
-  const held = (h, sky = 'broken', level = LEVELS.gone) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(SEPT); D.clock(h); D.sky(sky, { wind: 8 }); state.weather.wet = 0; T.mesh.look(0, 1); T.lean(0, true); D.host.lake(level); T.dry(level > 0); for (const g of GATES) { setGate(g.n, true); g.open = 1; } STORM.out = 1; S.later(() => { STORM.out = 1; }); if (level) lakebed(D, { far: false, plane: false }).pool.size(0); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8f8260, 0.4)); };
+  const held = (h, sky = 'broken', level = LEVELS.gone) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(SEPT); D.clock(h); D.sky(sky, { wind: 8 }); state.weather.wet = 0; T.mesh.look(0, 1); T.lean(0, true); D.host.lake(level); T.dry(level > 0); holdGates(true); STORM.out = 1; S.later(() => { STORM.out = 1; }); if (level) lakebed(D, { far: false, plane: false }).pool.size(0); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8f8260, 0.4)); };
   const seaplane = (p, wheels) => { const m = planeMesh('sea', PAINT.sea); m.wheels?.(wheels); m.body.rotation.order = 'YXZ'; m.body.position.copy(p); m.body.rotation.y = OFF; return S.add(m.body); };
 
   // ---- By the plane on the dry lake, under the one cloud there is. ----
@@ -97,7 +97,7 @@ export function steps(D) {
     const says = function* (lines) { for (const l of lines) { murmur('Linnet', l); yield* S.line(l); } };
     yield* S.fade(0, 0.7); yield* S.wait(1.4); yield* says(W.wet); yield* S.until(() => afloat, 20); yield* S.wait(0.4); yield* says(W.floats); yield* S.until(() => k > 0.96, 14); yield* S.wait(0.8); yield* S.fade(1, 0.6); S.drop(p); F.leave(); S.wide(false);
     // Casper, who has not moved.
-    T.dry(false); const [u, v, a] = AT.casper.at, w = WHO.casper, [cx, cz] = SLACK.at(u, v), Q = folk('Casper', cx, cz, a, { sit: 1, seat: AT.casper.sit, hands: [[0.02, 0.72, 0.4], [0.16, 0.9, 0.52]] }); Q.y = Q.want.y = SLACK.y; Q.high = (w.look.height - 45) / 174; const c = { Casper: Q }, [gx, gz] = SLACK.at(-0.2, 21.2), G = D.eyes({ x: gx, z: gz, face: PI, h: 1.6, pitch: -0.08, turn: [1.6, 1.1], fov: 56 }); G.at.y = SLACK.y + 1.6; K.eyes(G, 0.6); yield* K.turn(G, face(Q), 0.05, 50); yield* S.fade(0, 0.6); yield* S.wait(1); yield* talk(G, c, W.luck); yield* S.wait(1.4); yield* S.fade(1, 0.7);
+    T.dry(false); const [u, v, a] = AT.casper.at, w = WHO.casper, [cx, cz] = SLACK.at(u, v), Q = folk('Casper', cx, cz, a, { sit: 1, seat: AT.casper.sit, hands: [[0.02, 0.72, 0.4], [0.16, 0.9, 0.52]] }); Q.y = Q.want.y = SLACK.y; Q.high = (w.look.height - 45) / 174; const c = { Casper: Q }, [gx, gz] = SLACK.at(-0.2, 21.2), G = D.eyes({ x: gx, z: gz, face: PI, h: 1.6, pitch: -0.08, turn: [1.6, 1.1], fov: 56 }); G.at.y = SLACK.y + 1.6; K.eyes(G, 0.6); yield* K.turn(G, face(Q), 0.05, 50); yield* S.fade(0, 0.6); yield* S.wait(1); yield* talk(G, c, W.luck); yield* S.wait(0.8); { const [lx, lz] = SLACK.at(3, 32); yield* K.turn(G, V(lx, SLACK.y - 0.6, lz), 1.2, 50); } yield* S.wait(0.6); for (const l of W.under) yield* S.line(l); yield* S.wait(1); yield* S.fade(1, 0.7);
   }
 
   // ---- As long as you like, and then after it. ----

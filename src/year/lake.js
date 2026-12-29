@@ -9,6 +9,7 @@ import { planeMesh, PAINT } from '../planeMesh.js';
 import { createWake } from '../motorMesh.js';
 import { people, yours as island, board, platform, COAT, LINNET } from './kit.js';
 import { LOCALS } from './locals.js';
+import { holdGates } from '../skytown.js';
 import { LAKE as W } from './earlywords.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI, N = PI, MAY = 2.6, TIED = [15, 75.4], DEEP = 0.36;      // TIED: where the plane lies, beside the swimming platform. DEEP: how far its hull sits in (planes.js DRAFT)
@@ -18,7 +19,7 @@ export const start = D => D.P.gate;
 export function steps(D) {
   const { S, V, lerp, ease, sound, input, state } = D, K = handy(D), { talk, folk, face } = people(D, K, { ...LOCALS, Linnet: LINNET }), SKIN = { sleeve: 0x2f56a8 }, T = window.slack;
   const deck = (u, v, up = 0) => { const [x, z] = SLACK.at(u, v); return V(x, SLACK.y + up, z); }, lake = (u, v, up = 0) => { const [x, z] = SLACK.at(u, v); return V(x, SLACK.wy + up, z); };
-  const held = h => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(MAY); D.clock(h); D.sky('fair', { wind: 3 }); state.weather.wet = 0; T.mesh.look(0, 1); S.add(new THREE.HemisphereLight(0xfff1dc, 0x6f8a92, 0.4)); };
+  const held = h => { holdGates(false); S.later(() => holdGates(true)); D.dress(state.build, { who: COAT, mark: null }); D.host.month(MAY); D.clock(h); D.sky('fair', { wind: 3 }); state.weather.wet = 0; T.mesh.look(0, 1); S.add(new THREE.HemisphereLight(0xfff1dc, 0x6f8a92, 0.4)); };
   // Some of them, where the town keeps them, as low.js has them.
   const here = (...ids) => Object.fromEntries(ids.map(id => { const [u, v, a] = AT[id].at, w = WHO[id], sat = AT[id].sit, [x, z] = SLACK.at(u, v), n = w.n.replace('Mrs. ', ''), F = folk(n, x, z, a, sat ? { sit: 1, seat: sat, hands: [[0.02, 0.72, 0.4], [0.16, 0.9, 0.52]] } : {}); F.y = SLACK.y; F.want.y = SLACK.y; if (sat) { F.high = (w.look.height - 45) / 174; F.see(deck(u + Math.sin(a) * 2.6, v - Math.cos(a) * 2.6, -1)); } return [n, F]; }));
   // The seaplane. put(u, v, up, heading, nose, spin): where it is, in the town's own frame.

@@ -17,6 +17,7 @@ import { phoneBox } from './phone.js';
 import { pump, gush, vessel, VESSEL, bathTrailer, tankCar, rowboat, paperBoat, flyer, room, bag } from './lowthings.js';
 import { spill } from './spill.js';
 import { lakebed, LEVELS, POOL, FAR, PLANE, floorAt, theFish } from './lakebed.js';
+import { SKY as TOWN, holdGates } from '../skytown.js';
 import { LOW as W, DRAWN } from './lowwords.js';
 
 const PI = Math.PI, N = PI, JULY = 4.5;
@@ -52,7 +53,7 @@ export function steps(D) {
   // The hour, and the town's own lamps with it (slackfolk.js does that, but not in a scene).
   const hour = h => { D.clock(h); const n = clamp((h - 19.4) / 1.2); T.mesh.look(n, 1 - n); };
   const held = (h0, { level = LEVELS.gone, sky = 'fair', far = true, pool = 1, but = null } = {}) => {
-    D.dress(state.build, { who: COAT, mark: null }); D.host.month(JULY); hour(h0); D.sky(sky, { wind: 3 }); state.weather.wet = 0; D.host.lake(level); T.dry(true); { const k = noted('low-leg') ? 0 : 1; T.lean(k, true); T.mesh.plumb.lean(k, 0); } D.show('none');
+    holdGates(false); S.later(() => holdGates(true)); D.dress(state.build, { who: COAT, mark: null }); D.host.month(JULY); hour(h0); D.sky(sky, { wind: 3 }); state.weather.wet = 0; D.host.lake(level); T.dry(true); { const k = noted('low-leg') ? 0 : 1; T.lean(k, true); T.mesh.plumb.lean(k, 0); } D.show('none');
     L = lakebed(D, { far, but }); L.pool.size(pool); S.add(new THREE.HemisphereLight(0xfff1dc, 0x9a8258, 0.45)); return L;
   };
   // The Fish, going round in what there is.
@@ -64,7 +65,7 @@ export function steps(D) {
     { const a = bed(-27, 6, 1.5), to = deck(-2, 30, 1.4), c = bed(-21, 12, 1.3); S.par(S.shot([a, to, 54], [c, to, 50], 7)); } yield* S.wait(3.4); S.title(''); yield* S.wait(2.6); yield* S.fade(1, 0.35); S.wide(false);
     const [x, z] = SLACK.at(-0.2, 21.2), E = D.eyes({ x, z, face: N, h: 1.6, pitch: -0.08, turn: [1.4, 1.1], fov: 58 }), cast = five; E.at.y = SLACK.y + 1.6; K.eyes(E, 0.6); yield* S.fade(0, 0.5); yield* S.wait(0.8);
     yield* talk(E, cast, W.luck); yield* S.press(W.look); E.still = true; { const from = E.at.clone(), to = deck(-0.2, 22.75, 1.6); S.par(K.turn(E, bed(0, 27), 1.1, 50)); for (let t = 0; t < 1;) { t += yield; E.at.lerpVectors(from, to, ease(clamp(t))); } } E.still = false; yield* S.wait(1.2);
-    yield* S.line(W.big[0]); yield* talk(E, cast, W.big.slice(1)); yield* talk(E, cast, W.rain); yield* talk(E, cast, W.jar[0]); yield* K.turn(E, bed(-6.4, 27.4), 0.7, 40); yield* S.wait(0.6); yield* S.line(W.jar[1]); yield* S.fade(1, 0.5);
+    yield* S.line(W.big[0]); yield* talk(E, cast, W.big.slice(1)); yield* talk(E, cast, W.rain.slice(0, 2), { stay: true }); yield* K.turn(E, V(TOWN.x, 330, TOWN.z), 0.8, 50); yield* S.line(W.rain[2]); yield* talk(E, cast, W.rain.slice(3)); yield* talk(E, cast, W.jar[0]); yield* K.turn(E, bed(-6.4, 27.4), 0.7, 40); yield* S.wait(0.6); yield* S.line(W.jar[1]); yield* S.fade(1, 0.5);
   }
 
   // ---- In under it, on the bottom of the lake, to what she left there. ----

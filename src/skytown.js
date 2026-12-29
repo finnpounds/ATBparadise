@@ -15,6 +15,7 @@ export const overhead = (x, z, by = 0) => !!SKY && Math.hypot(x - SKY.x, z - SKY
 // A gate by its name: shut it or open it (the story calls; Explore's all stand open). It takes `SLOW` seconds to clear or close.
 export const SLOW = 5;
 export function setGate(n, open) { const g = GATES.find(q => q.n === n); if (g) g.want = open ? 1 : 0; return g; }
+export const holdGates = open => { for (const g of GATES) g.open = g.want = open ? 1 : 0; };                 // all four at once, with no waiting: Story mode keeps them shut till the four winds blow
 export function stepGates(dt) { for (const g of GATES) g.open = g.want > g.open ? Math.min(1, g.open + dt / SLOW) : Math.max(g.want, g.open - dt / SLOW); }
 export const inGate = (x, z, y) => GATES.find(g => { const c = Math.cos(g.a * D), s = Math.sin(g.a * D), dx = x - SKY.x, dz = z - SKY.z; return dx * c + dz * s > 0 && Math.hypot(dz * c - dx * s, y - GATE_Y) < RIM + 3; }) ?? null;
 // For a plane at (x, z) and height y. Under the town: the sea it flies over there, or null where the town itself is what is below. How deep the rock hangs: `hang`.

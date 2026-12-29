@@ -26,9 +26,9 @@ export const WINDS = {
   back: { goal: 'Back to Hollis, under the clock tower', note: 'All four of them are blowing', say: 'All four. I ought to see what the vane makes of it.' },
   // The tower.
   going: ['Augusta: It’s pointing at everything.', 'Leopold: It’s SHOWING OFF.'], stuck: ['It’s only the nut.', 'Leopold: So it was the vane.'], loosen: 'Loosen it', round: 'And let it go', points: ['What’s it pointing at?'], cloud: ['Leopold: That’s a cloud.', 'Augusta: It’s been there since April.', `I know that one. It’s over ${MAPS.bridges.name}.`, 'Augusta: Well, tell it to come here.'],
-  go: { goal: `Take the train to ${MAPS.bridges.name}`, take: 'take the train', say: 'All the rain there is, in one cloud.', list: 'Four winds, and one cloud' }, drop: ['Leopold: Something hit me.', 'Augusta: What sort of thing?', 'Leopold: A wet thing.'], wait: ['Augusta: Leopold.', 'Augusta: Get my big hat.'],
+  go: { goal: `Take the train to ${MAPS.bridges.name}`, take: 'take the train', say: 'All the rain there is, in one cloud.', list: 'Four winds, and one cloud' }, drop: ['I told it.', 'Augusta: Told what?', 'Leopold: Something hit me.'], wait: ['Augusta: Leopold.', 'Augusta: Get my big hat.'],
   // The rain.
-  rain: 'Rain', dot: 'Dot: We saw it from the harbor! We got the first train!', pim: 'Pim: It’s going in my BOOTS!', walt: 'Walt: I’ll never say a word against it.', phone: 'Hal’s on the phone.', ring: 'Pick it up',
+  rain: 'Rain', dot: 'Dot: We followed it here! On the TRAIN!', pim: 'Pim: It’s going in my BOOTS!', walt: 'Walt: I’ll never say a word against it.', phone: 'Hal’s on the phone.', ring: 'Pick it up',
   hal: ['Hal: It’s raining on Lamp Lane.', 'How deep is it?', 'Hal: It’s up to the sign.', 'Then she can get home.'], tonight: ['Hal: There’s one more train tonight.'],
   shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'She said it has to rain first', end: 'There’s one more train tonight.', last: { goal: 'The last train', take: 'take the last train' },
 };
