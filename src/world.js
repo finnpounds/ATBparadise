@@ -7,6 +7,7 @@ import { CLOTHES, START as START_KIT } from './apparel.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { FAR_PADS } from './isles.js';
 import { PARTS, STOCK, colourway, baseOf } from './catalogue.js';
+import { instead } from './resting.js';
 import { createBike, stepBike, LAID_WITH } from './physics.js';
 import { stage } from './loading.js';
 import { KINDS, BUILT, floorsAt, stopAt, solidAt } from './towers.js';
@@ -138,7 +139,7 @@ for (const o of MAP.open) {
 
 // A real city in the middle (city.js; Square Taper's Harvard Square): all of it is paved while the map is laid out, so nothing is put on its lawns by dice;
 // openLawns() makes them grass again, once everything is placed.
-export const CITY = MAP.places?.city ? createCity(MAP.places.city) : null;
+export const CITY = MAP.places?.city ? createCity(MAP.places.city, MAP.paths) : null;
 if (CITY) CITY.cells((x, z) => { const c = cell(x, z); if (grid[c] < WATER0) { grid[c] = NAMES.indexOf('road'); keepClear[c] = 1; } });
 // Skateparks, a drainage ditch, paved downhill roads (parks.js): exact shapes over the land's own grid. Paved too, so nothing is put down in one by dice.
 export const PARKS = MAP.places?.parks ? createParks(MAP.places.parks) : null;
@@ -1101,6 +1102,26 @@ export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w, style }) => ({ 
 for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
 export const bridgeBy = (x, z) => BRIDGES.length > 0 && !!onBridge(x, z, 0.8);     // on one, or at its side
 export const railBy = (x, z) => { const on = BRIDGES.length > 0 && onBridge(x, z, 2.2); return !!on && sideOf(on.bridge) < 1.5; };     // by one with a rail or a parapet: nothing to run along, inside or out
+// A truss begins where the way that crosses the end of its deck has gone by (Spindle Creek's Coon Prairie Road and Oxbow Trail ran into its side): br.sides = { '-1': [from, to], '1': [from, to] },
+// metres along, one for each side; main.js draws it so. Not for the road the bridge carries, nor for a way down in the creek beside it.
+function openTrusses() {
+  for (const br of BRIDGES) if (br.style === 'truss') {
+    br.sides = { '-1': [0, br.len], 1: [0, br.len] };
+    const s = Math.sin(br.heading), c = Math.cos(br.heading), at = (p, i) => { const dx = p.pts[i] - br.a[0], dz = p.pts[i + 1] - br.a[1]; return [dx * s + dz * c, dx * c - dz * s]; };
+    for (const p of PATHS) {
+      const q = p.pts.length > 2 ? Array.from({ length: p.pts.length / 2 }, (_, i) => at(p, i * 2)) : [];
+      if (q.some(([u, v], i) => i && (u - br.len / 2) * (q[i - 1][0] - br.len / 2) <= 0 && Math.abs(v) < 2)) continue;       // it goes over the middle: the bridge's own
+      for (let i = 1; i < q.length; i++) for (const side of [-1, 1]) {
+        const V = side * (br.w / 2 + 0.1), [u0, v0] = q[i - 1], [u1, v1] = q[i]; if ((v0 - V) * (v1 - V) >= 0) continue;
+        const u = u0 + (u1 - u0) * (V - v0) / (v1 - v0), room = p.half + 0.8, end = u < br.len / 2, off = end ? u : br.len - u; if (off < -p.half || off > 5) continue;
+        const U = Math.max(0, Math.min(br.len, u)), v = V + side; if (br.ya + (br.yb - br.ya) * U / br.len - height(br.a[0] + s * U + c * v, br.a[1] + c * U - s * v, false) > 1) continue;
+        const low = k => { const W = V + side * 0.7; return br.ya + (br.yb - br.ya) * k / br.len - height(br.a[0] + s * k + c * W, br.a[1] + c * k - s * W, false) > 1; }, o = br.sides[side];
+        let k = U; while (Math.abs(k - u) < room && k > 0 && k < br.len && !low(k)) k += end ? 0.1 : -0.1;     // no further than the ground beside it is near the deck: never a gap over the creek
+        if (end) o[0] = Math.max(o[0], k); else o[1] = Math.min(o[1], k);
+      }
+    }
+  }
+}
 // The bridge at (x, z), if any, within `margin` metres of its walls, with the deck height there:
 // { bridge, u (metres along from a), v (metres across, + to the right going a to b), y }.
 function onBridge(x, z, margin = 0) {
@@ -1508,7 +1529,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   }
   // A bridge's sides, 0.2 m thick, its whole length and as high as they are drawn: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + body);
-  if (on && on.bridge !== past?.bridge && !(on.bridge.high && y < on.y - BELOW) && !(y >= on.y + sideOf(on.bridge)) && Math.abs(on.v) > on.bridge.w / 2 - body) {
+  if (on && on.bridge !== past?.bridge && !(on.bridge.high && y < on.y - BELOW) && !(y >= on.y + sideOf(on.bridge)) && Math.abs(on.v) > on.bridge.w / 2 - body && !(on.bridge.sides && (on.u < on.bridge.sides[on.v < 0 ? -1 : 1][0] || on.u > on.bridge.sides[on.v < 0 ? -1 : 1][1]))) {
     const { heading } = on.bridge, side = Math.sign(on.v) || 1, inner = Math.abs(on.v) < on.bridge.w / 2 + 0.1;
     const nx = Math.cos(heading) * side * (inner ? -1 : 1), nz = -Math.sin(heading) * side * (inner ? -1 : 1);
     return [nx, nz, inner ? Math.abs(on.v) - (on.bridge.w / 2 - body) : on.bridge.w / 2 + 0.2 + body - Math.abs(on.v)];
@@ -2581,6 +2602,12 @@ export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair o
     }
   }
 })();
+// A frame nobody hands out any more (resting.js) makes way for another, in the same place; `was` is what the dice put there, which venues.js goes by.
+for (const s of STASHES) if (s.slot === 'frame') {
+  const here = new Set([...STASHES.filter(q => q.slot === 'frame').map(q => baseOf('frame', q.id)), STOCK.frame]), was = baseOf('frame', s.id);
+  const id = instead(was, PARTS.frame, f => !f.late && !f.base && !f.custom && !f.bling && !f.winter && !here.has(f.id) && !GRAILS.includes(f.id));
+  if (id !== was) Object.assign(s, { was: s.id, id });
+}
 // Nothing to pick up lies where a map's story happens.
 for (const [x, z, r] of QUIET) for (const [list, at] of [[STASHES, o => [o.x, o.z]], [CAPS, o => o]]) for (let i = list.length; i--;) if (Math.hypot(at(list[i])[0] - x, at(list[i])[1] - z) < r) list.splice(i, 1);
 
@@ -4266,6 +4293,7 @@ export function layFootbridges() {
   // The decks' ends meet the ground as it is now: benching and pads after they were set had left steps of up to 22 cm there.
   for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
   settled = true;
+  openTrusses();
   return FOOTBRIDGES;
 }
 
