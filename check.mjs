@@ -4927,12 +4927,17 @@ if (OPEN.includes(MAP_ID)) {
     expect(h.waits && Math.abs(h.y - q.y - C.HOLD) < 1.5, 'the helicopter should wait over whoever is stood where it lands');
     let i = 0; while (!C.flyIn(h, 1 / 60, q, []) && i < 3600) i++;
     expect(i < 1800, 'the helicopter should come down once they step away');
-    // Whose it comes to: anyone out of a story game; in one, not till an island's has been mended, then on every island but one whose own is still broken.
+    // Whose it comes to: in Explore, whoever has earned Bunty's number (tools/skycheck.mjs); in a story game, not till an island's has been mended, then on every island but one whose own is still broken.
     const told = more => ({ chapter: 2, work: { on: true, done: [] }, ...more }), s = told();
-    expect(C.callable({}) && !C.callable(s), 'the helicopter should come in Explore, and not in a story game that has none yet');
+    expect(!C.callable({}) && C.callable({ pilot: { call: 1 } }) && !C.callable(s), 'the helicopter should come in Explore once you have the number, and not in a story game that has none yet');
     { const was = told(), none = told(); C.flownElsewhere(was, () => [null, { glides: { fixed: 1 } }]); C.flownElsewhere(none, () => [null, {}, { glides: { n: 2 } }]); expect(was.heliCall && !none.heliCall, 'a helicopter already mended on another island should come when called'); }
     C.unlock(s); expect(!s.heliCall || !grounded(s), 'a grounded helicopter should not unlock the call');
     if (world.HELIPAD) { fix(s); C.unlock(s); expect(s.heliCall && C.callable(s) && !grounded(s), 'mended, the helicopter should come when called'); } else expect(C.callable(told({ heliCall: 1 })), 'unlocked on another island, the helicopter should come here too');
+  }
+  {                           // Bunty, the helicopter's jobs and the paraglider's games (skyjobs.js), each one flown
+    const { checkSky } = await import('./tools/skycheck.mjs'), { bad, said } = checkSky();
+    for (const b of bad) expect(false, b);
+    if (said) console.log(`Jobs in the air, flown by a bot: ${said}`);
   }
   // Hang gliders and the helicopter: every launch asked for stands on dry, clear ground on a brink; flown hands off in still
   // air from each, the glider comes down a fair way off at about 11 to 1; the helipad is on dry, clear ground.

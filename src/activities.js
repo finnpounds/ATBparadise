@@ -5560,7 +5560,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       panel.style.display = 'none';
       if (paraglide.rise(s, dt, p, s.heading) || walker.air) { paraglide.lift(s, p.x, p.y, p.z); s.open = 1; sound.whoosh?.(); }
     } else {
-      const g = paraglide.fly(s, dt, { pitch: aim.y || 0, roll: aim.x || 0, trick: aim.jump && s.armed, call: s.free && !!(aim.r2 || aim.use || mouseHeld) });
+      const sown = paraWatch?.seeds(!!(aim.style || aim.use)), g = paraglide.fly(s, dt, { pitch: aim.y || 0, roll: aim.x || 0, trick: aim.jump && s.armed, call: !sown && s.free && !!(aim.r2 || aim.use || mouseHeld) });
       if (!(aim.r2 || aim.use || mouseHeld)) s.free = true;   // nor is the button that opened it a whistle
       if (!aim.jump) s.armed = true;                // a jump still held from taking off is not asking for a roll
       paraTrick(g);
@@ -5591,12 +5591,14 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = true;
   }
   // A roll, a loop or a first big wingover (acro.js): on the trick list and in the line, as the bike's are; the first of each pays more. One after another without letting go counts up.
+  let paraWatch = null;                                // skyplay.js: told of each trick and each landing
   function paraTrick(g) {
     if (g.low) { g.low = false; toast('Too low to go over. Get some height first.', 2.5); }
     const d = g.done;
     if (!d) return;
     g.done = null;
     const words = { roll: 'Barrel roll', loop: 'Loop', wingover: 'Wingover' }[d.kind], more = trickLanded(state, words);
+    paraWatch?.trick(d.kind);
     earn(1 + more.extra, `${words}${d.row > 1 ? ` ×${d.row}` : ''}!${more.say}`);
   }
   // Behind and a little over you, the wing in the top of the view; in first person, from your eyes (on the bike, always from behind).
@@ -5672,6 +5674,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     }
     const said = `${wet ? on ? 'Down in the water, and ashore with the bike' : 'Down in the water' : on ? `Touched down on the bike at ${US.mph(roll)} mph` : soft ? 'Landed light as a leaf' : 'Landed on your feet'}: ${US.far(far)}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} in the air, ${US.feet(down)} down${best && !first ? ', your longest flight' : ''}.`;
     if (first) earn(3, `First paraglider flight. ${said}`); else toast(said, 5);
+    paraWatch?.land(g);
     save();
   }
   let wasBag = true, wasAct = true;
@@ -7513,7 +7516,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       if (mode) Object.assign(mode, { wasJump: true, wasUse: true, wasR2: true, wasR3: true, wasMouse: true, wasCall: true, wasLift: true, r1T: Infinity });
       quick.was = quick.wasWant = true;
     },
-    para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding,   // the paraglider (paraFrame)
+    para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding, watchPara: w => { paraWatch = w; },   // the paraglider (paraFrame)
     setSmall: s => { small = s; }, playing: () => mode?.play?.name ?? null,   // smallPlay.js
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
     openShop: sign => { if (!sign) return openStore(); if (sign === 'discs') return openDiscShop(); const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js); none is the corner store, 'discs' the disc shop
@@ -7530,7 +7533,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     hangs(how, tip = 0) { Object.assign(meDo, { rope: how, tuck: 0, tipAt: ROPE_HANDS, tip }); },      // both hands up on a line ('hold'), or null
     walks: () => mode?.kind === 'foot' && afoot && !mode.para && !mode.bag && !vault ? walker : null,      // what moves you walking about (footwork.js), for what throws you through the air (main.js, gripNow)
     // The paraglider open over you and warm air under it, from wherever you are, bike or no bike (a story hands it to you: year/keepers.js).
-    wingUp(to) { if (run || mode?.para || mode && (mode.kind !== 'foot' || mode.seat) || !hasWing(state)) return false; if (!mode) { glideCam(0.5); toFoot(bike.x, bike.z, to); afoot = true; } gear.hand = 'para'; footCam = to; footPitch = 0; me.position.y += 0.6; return openPara({ ...paraFrom(), heading: to, air: true, v: 12, vy: 15 }, true); },
+    wingUp(to, at) { if (run || mode?.para || mode && (mode.kind !== 'foot' || mode.seat) || !hasWing(state)) return false; if (!mode) { glideCam(0.5); toFoot(bike.x, bike.z, to); afoot = true; } else if (at) { stand(at.x, at.z, to); walker = createWalker(at.x, me.position.y, at.z); } gear.hand = 'para'; footCam = to; footPitch = 0; me.position.y += 0.6; return openPara({ ...paraFrom(), heading: to, air: true, v: 12, vy: 15 }, true); },
     warpedAt: () => warped, pace: () => mode?.para ? { v: mode.para.v ?? 12, y: me.position.y } : { v: walker.speed, y: me.position.y, vx: walker.vx, vy: walker.vy, vz: walker.vz, air: walker.air },      // for the line (flowline.js)
     rideAgain: () => getOn(),                       // called away to somewhere else on the bike (the next leg of a long race)
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y } : null,
