@@ -10,6 +10,7 @@
 // first good picture of each paying caps. Every picture goes in the album (kept in the browser's IndexedDB, not the save), which
 // saves it to the computer, deletes it or hangs it in the garage: an entry in state.wall (the garage's photo wall, shared with the
 // garage tab) carrying a small copy of the picture, and the newest WALL of those framed on the wall by the garage door.
+import { legend } from './pad.js';
 import * as THREE from 'three';
 import { SLOT } from './maps.js';
 import { CAMERAS, camerasOf, cameraOf, glassOf } from './gear.js';
@@ -67,11 +68,8 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     #photoBar[hidden], #photoTitle[hidden], #photoVignette[hidden], #photoFrame[hidden], #photoSeen[hidden], #photoGlass[hidden], #album[hidden] { display: none !important; }
     #photoGlass { position: fixed; inset: 0; pointer-events: none; }
     body.photo .hud:not(#credit), body.photo #minimap, body.photo #power, body.photo #legs, body.photo #shift, body.photo #prompt, body.photo #found, body.photo #subtitle { visibility: hidden !important; }
-    #photoBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: rgba(20,20,22,.72);
-      color: #fff; font: 600 13px system-ui, sans-serif; text-align: center; max-width: 92vw; pointer-events: none; line-height: 1.5; }
-    #photoBar b { color: #facc15; }
-    #photoTitle { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); padding: 6px 14px; border-radius: 10px; background: rgba(20,20,22,.6);
-      color: #fff; font: 600 14px system-ui, sans-serif; pointer-events: none; text-align: center; }
+    #photoBar { z-index: 6; pointer-events: none; }
+    #photoTitle { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); color: var(--page); font: 600 18px/1.3 var(--print); text-shadow: var(--shade); pointer-events: none; text-align: center; }
     #photoPrint { position: fixed; right: 18px; bottom: 18px; width: min(210px, 34vw); padding: 10px 10px 30px; background: #f6f3ea; box-shadow: 0 6px 24px rgba(0,0,0,.5); transform: translateY(calc(100% + 130px)) rotate(2deg); transition: transform .9s ease-out; pointer-events: none; z-index: 5; }
     #photoPrint:empty { display: none; }
     #photoPrint.out { transform: rotate(-2deg); }
@@ -88,24 +86,23 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     #photoFrame i { position: absolute; width: 22px; height: 22px; border: 0 solid #fff; }
     #photoFlash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; }
     #photoSeen { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); color: #a7f3d0; font: 600 14px system-ui; text-shadow: 0 1px 3px #000; pointer-events: none; }
-    #album { position: fixed; inset: 4vh 4vw; background: rgba(24,24,27,.96); color: #fff; border-radius: 14px; font: 500 14px system-ui, sans-serif;
-      display: flex; flex-direction: column; padding: 16px 20px; border: 2px solid #facc15; }
-    #album h2 { margin: 0 0 4px; font-size: 20px; }
-    #album .grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 6px 2px; align-content: start; }
-    #album figure { margin: 0; cursor: pointer; border: 3px solid transparent; border-radius: 6px; background: #000; position: relative; }
-    #album figure.on { border-color: #facc15; }
+    #album { position: fixed; inset: 0; bottom: var(--foot, 54px); z-index: 6; box-sizing: border-box; display: flex; flex-direction: column; padding: 26px 34px 0; background: var(--paper); color: var(--ink); font: 600 16px/1.35 var(--print); }
+    #album h2 { margin: 0; font: 900 italic 46px/.95 var(--decal); text-transform: uppercase; }
+    #album p { margin: 6px 0 12px; color: var(--soft); } #album .none { grid-column: 1 / -1; max-width: 24em; font-size: 19px; color: var(--ink); }
+    #album .grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin: 0 -8px; padding: 10px 8px 24px; align-content: start; border-top: 2px solid var(--ink); scrollbar-width: none; }
+    #album figure { margin: 0; padding: 9px 9px 0; cursor: pointer; background: #fffdf6; position: relative; box-shadow: 0 2px 8px rgba(43, 29, 20, .25); transition: transform .12s; }
+    #album figure.on { transform: scale(1.045) rotate(-.7deg); outline: 4px solid var(--red); box-shadow: 0 8px 22px rgba(43, 29, 20, .35); z-index: 1; }
     #album figure img { width: 100%; display: block; aspect-ratio: 3 / 2; object-fit: cover; }
-    #album figcaption { font-size: 12px; padding: 3px 6px; background: #18181b; min-height: 2.6em; }
-    #album figure .pin { position: absolute; top: 4px; right: 6px; font-size: 18px; }
-    #album .big { position: absolute; inset: 0; background: rgba(0,0,0,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; }
-    #album .big img { max-width: 94%; max-height: 80%; box-shadow: 0 4px 30px #000; }
-    #album .keys { opacity: .8; margin-top: 8px; font-size: 13px; }
-    #album .keys b { color: #facc15; }
-    #album button { font: 600 13px system-ui; margin: 0 4px; padding: 5px 10px; border-radius: 6px; border: 0; background: #3f3f46; color: #fff; cursor: pointer; }`;
+    #album figcaption { font-size: 14px; line-height: 1.25; padding: 6px 2px 8px; min-height: 2.5em; }
+    #album figure .pin { position: absolute; top: -8px; right: 4px; font-size: 22px; }
+    #album .big { position: absolute; inset: 0; z-index: 2; background: rgba(31, 20, 13, .97); color: var(--page); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #album .big img { max-width: 94%; max-height: 84%; border: 10px solid #fffdf6; box-shadow: 0 8px 40px #000; } #album .big p { margin: 14px 0 0; color: var(--page); font-size: 18px; }`;
   document.head.append(css);
   const div = (id, parent = document.body) => { const d = document.createElement('div'); d.id = id; d.hidden = true; parent.append(d); return d; };
   const vignette = div('photoVignette'), glassEl = div('photoGlass'), frameEl = div('photoFrame'), flash = div('photoFlash'), titleEl = div('photoTitle'), seenEl = div('photoSeen'), bar = div('photoBar'), albumEl = div('album');
-  flash.hidden = false;
+  flash.hidden = false; bar.className = 'legend';
+  let footWas = '';
+  const foot = items => { const h = legend(items); if (h !== footWas) bar.innerHTML = footWas = h; };
   frameEl.innerHTML = '<i style="left:-1px;top:-1px;border-width:3px 0 0 3px"></i><i style="right:-1px;top:-1px;border-width:3px 3px 0 0"></i><i style="left:-1px;bottom:-1px;border-width:0 0 3px 3px"></i><i style="right:-1px;bottom:-1px;border-width:0 3px 3px 0"></i>';
   // Binoculars: two round fields of view side by side, the rest dark.
   glassEl.innerHTML = '<svg width="100%" height="100%" preserveAspectRatio="none"><defs><mask id="glassHole"><rect width="100%" height="100%" fill="#fff"/>'
@@ -157,7 +154,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   }
   // The film's frame on the screen (3:2, as on 35 mm film), for the camera's viewfinder: { x, y, w, h } in CSS pixels.
   function filmRect() {
-    const W = innerWidth, H = innerHeight, k = ratio(), h = Math.min(H * 0.9, W * 0.9 / k), w = h * k;
+    const W = innerWidth, H = innerHeight, k = ratio(), h = Math.min(H * 0.9, H - 116, W * 0.9 / k), w = h * k;
     return { x: (W - w) / 2, y: (H - h) / 2, w, h };
   }
   const ratio = (c = camOf()) => c.ratio ?? 1.5;
@@ -242,9 +239,9 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     camera.lookAt(m.pos.x + Math.sin(m.yaw) * Math.cos(m.pitch), m.pos.y + Math.sin(m.pitch), m.pos.z + Math.cos(m.yaw) * Math.cos(m.pitch));
     const mm = Math.round(12 / Math.tan(m.fov * Math.PI / 360));
     titleEl.textContent = `Photo mode · ${mm} mm · ${LOOKS[m.look].name.split(':')[0]}${m.sunMoved ? ` · sun at ${String(Math.floor(m.sun)).padStart(2, '0')}:00` : ''}`;
-    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'L2 R2', 'd-pad ◀ ▶', 'd-pad ▲', 'd-pad ▼', 'left stick', 'right stick'] : ['Space', 'Esc', 'T', 'Y', 'Z X or wheel', 'R F', '[ ]', 'H', 'G', 'W A S D', 'arrows or drag'];
-    bar.innerHTML = `<b>${g[9]}</b> move · <b>${g[5]}</b> down, up · <b>${g[10]}</b> look · <b>${g[4]}</b> zoom · <b>${g[2]}</b> film look · <b>${g[6]}</b> sun<br>`
-      + `<b>${g[0]}</b> take the picture · ${m.from ? '' : `<b>${g[3]}</b> replay the last ${Math.round(replay.length())} s · `}<b>${g[8]}</b> album · <b>${g[7]}</b> hide this · <b>${g[1]}</b> back`;
+    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'L2 R2', '◀ ▶', '▲', '▼', 'L stick', 'R stick'] : ['Space', 'Esc', 'T', 'Y', 'Z X', 'R F', '[ ]', 'H', 'G', 'WASD', 'Arrows'];
+    foot([{ k: g[0], what: 'Take it', main: true }, { k: g[2], what: 'Film' }, { k: g[4], what: 'Zoom' }, { k: g[6], what: 'Sun' }, { k: g[9], what: 'Move' }, { k: g[5], what: 'Down, up' }, { k: g[10], what: 'Look' }, '|',
+      !m.from && { k: g[3], what: 'Replay' }, { k: g[8], what: 'Album' }, { k: g[7], what: 'Hide this' }, { k: g[1], what: 'Back', go: true }]);
     if (I.hit.shoot) return shoot({ look: m.look, crop: null, kind: 'photo', seen: look(innerWidth / innerHeight) });
     if (I.hit.triangle && !m.from) { endPhoto(); return startReplay(); }
     if (I.hit.down) return openAlbum();
@@ -318,9 +315,9 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();
     titleEl.textContent = `Replay ${m.s.toFixed(1)} / ${len.toFixed(1)} s · ${m.paused ? 'paused' : `${SPEEDS[m.speed]}×`} · camera ${CAM_NAMES[kind]}`;
-    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'left stick or d-pad ◀ ▶', 'right stick'] : ['Space', 'Esc', 'P', 'C', 'Q E', 'A D or [ ]', 'arrows or drag'];
-    bar.innerHTML = `<b>${g[0]}</b> ${m.paused ? 'play' : 'pause'} · <b>${g[5]}</b> ${m.paused ? 'step' : 'fast, back'} · <b>${g[4]}</b> slower, faster · <b>${g[3]}</b> camera`
-      + `${kind === 'circle' ? ` · <b>${g[6]}</b> swing round` : ''}<br><b>${g[2]}</b> photo mode here · <b>${g[1]}</b> back to riding`;
+    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', '◀ ▶', 'R stick'] : ['Space', 'Esc', 'P', 'C', 'Q E', 'A D', 'Arrows'];
+    foot([{ k: g[0], what: m.paused ? 'Play' : 'Pause', main: true }, { k: g[5], what: m.paused ? 'Step' : 'Back, on' }, { k: g[4], what: 'Slower, faster' }, { k: g[3], what: 'Camera' }, kind === 'circle' && { k: g[6], what: 'Swing round' }, '|',
+      { k: g[2], what: 'Photo from here' }, { k: g[1], what: 'Back', go: true }]);
     if (I.hit.square) { const from = m; startPhoto(from); mode.center = f; return; }
     if (I.hit.back) stopAll();
   }
@@ -398,9 +395,9 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     seenEl.textContent = seen.length ? caption(seen) : '';
     const roll = loaded(state);
     titleEl.textContent = `${c.name} · ${Math.round(m.mm)} mm${roll ? ` · ${FILMS[roll].name}, ${filmLeft(state, roll)} left` : ''}${document.pointerLockElement || I.pad ? '' : ' · click the view to look with the mouse'}`;
-    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'left stick', 'right stick', '▲'] : ['Space', 'Esc', 'L', 'C', 'Z X or wheel', 'W A S D', 'mouse or arrows', 'H'];
-    bar.innerHTML = `<b>${g[5]}</b> walk · <b>${g[6]}</b> look${c.mm.length > 1 ? ` · <b>${g[4]}</b> zoom` : ''} · <b>${g[0]}</b> take the picture`
-      + `<br>${backTo ? '' : `<b>${g[2]}</b> ${m.laid ? 'stand the bike up' : 'lay the bike down'} · `}<b>${g[backTo ? 2 : 7]}</b> film · ${hasKit(state, 'tripod') && !c.slow ? `<b>${I.pad ? 'R2' : 'R'}</b> stand it on the tripod · ` : ''}<b>${g[3]}</b> album · <b>${g[1]}</b> ${backTo ? 'put the camera away' : 'back on the bike'}`;
+    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'L stick', 'R stick', '▲'] : ['Space', 'Esc', 'L', 'C', 'Z X', 'WASD', 'Mouse', 'H'];
+    foot([{ k: g[0], what: 'Take it', main: true }, { k: g[backTo ? 2 : 7], what: 'Film' }, c.mm.length > 1 && { k: g[4], what: 'Zoom' }, { k: g[5], what: 'Walk' }, { k: g[6], what: 'Look' }, '|',
+      !backTo && { k: g[2], what: m.laid ? 'Stand the bike up' : 'Lay the bike down' }, hasKit(state, 'tripod') && !c.slow && { k: I.pad ? 'R2' : 'R', what: 'Tripod' }, { k: g[3], what: 'Album' }, { k: g[1], what: backTo ? 'Put it away' : 'Back', go: true }]);
     if (I.hit.r2 && hasKit(state, 'tripod') && !c.slow) return putStand(m, y, c);
     const now = { look: filmLook(), crop: r, kind: 'camera', seen, camera: c, film: loaded(state) };
     if (m.open) {                       // no lens, so the light takes its time: many pictures laid over each other, and only what stays put is left in them
@@ -496,8 +493,8 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       toast(n ? `${n === 1 ? 'Somebody comes' : 'A few come'} over to see who that is.` : 'Nobody near is that curious.', 2);
     }
     titleEl.textContent = `${g.name}${g.zoom ? ` · ${Math.round(48 / view)}x` : ''}${document.pointerLockElement || I.pad ? '' : ' · click the view to look with the mouse'}`;
-    const keys = I.pad ? ['◯', 'left stick', 'right stick', '△'] : ['Esc', 'W A S D', 'mouse or arrows', 'C'];
-    bar.innerHTML = `${g.legs ? `<b>${I.pad ? 'L1 R1' : 'Z X or wheel'}</b> zoom` : `<b>${keys[1]}</b> walk`} · <b>${keys[2]}</b> look · hold a bird in the middle to name it${hasKit(state, 'squeaker') ? ` · <b>${I.pad ? '✕' : 'Space'}</b> squeak` : ''} · <b>${keys[3]}</b> album · <b>${keys[0]}</b> put ${g.one ? 'it' : 'them'} away`;
+    const keys = I.pad ? ['◯', 'L stick', 'R stick', '△'] : ['Esc', 'WASD', 'Mouse', 'C'];
+    foot([g.legs ? { k: I.pad ? 'L1 R1' : 'Z X', what: 'Zoom' } : { k: keys[1], what: 'Walk' }, { k: keys[2], what: 'Look' }, { what: 'Hold a bird in the middle to name it' }, hasKit(state, 'squeaker') && { k: I.pad ? '✕' : 'Space', what: 'Squeak' }, '|', { k: keys[3], what: 'Album' }, { k: keys[0], what: 'Put away', go: true }]);
     if (I.hit.triangle || I.hit.down) return openAlbum();
     if (I.hit.back) stopAll();
   }
@@ -612,21 +609,21 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   }
   function drawAlbum(padUsed) {
     const m = mode, wall = (state.wall ?? []).filter(w => w.photo).map(w => w.photo);
+    padUsed ??= m.pad; m.pad = !!padUsed;
     const g = padUsed ? ['✕', '◯', '△', '□', 'R1'] : ['Enter', 'Esc', 'H', 'S', 'Delete'];
-    const keys = `<div class="keys"><b>${g[0]}</b> ${m.big ? 'back to all' : 'look closer'} · <b>${g[2]}</b> hang in the garage or take down · <b>${g[3]}</b> save to the computer · <b>${g[4]}</b> delete · <b>${g[1]}</b> close</div>`;
     const here = m.list;                 // every map's: the rider carries one album (saves.js)
     m.shown = here;
     m.at = Math.max(0, Math.min(here.length - 1, m.at));
     const cur = here[m.at];
-    albumEl.innerHTML = `<h2>Photo album</h2><div style="opacity:.8">${here.length} picture${here.length === 1 ? '' : 's'} · ${wall.length}/${WALL} on the garage wall · field guide ${guideCount()}`
-      + ` · cameras: ${camerasOf(state).map(id => CAMERAS[id].name).join(', ')}</div>`
-      + `<div class="grid">${here.map((p, i) => `<figure data-i="${i}" class="${i === m.at ? 'on' : ''}"><img src="${p.thumb}">${wall.includes(p.id) ? '<span class="pin">📌</span>' : ''}<figcaption>${p.caption}</figcaption></figure>`).join('') || '<p>No pictures yet. Press P (or L3) while riding for photo mode, or stop and get the camera out.</p>'}</div>`
-      + (cur ? `<div><button data-a="hang">${wall.includes(cur.id) ? 'Take down from the garage' : 'Hang in the garage'}</button><button data-a="save">Save to the computer</button><button data-a="del">Delete</button><button data-a="close">Close</button></div>` : '<div><button data-a="close">Close</button></div>')
-      + keys;
+    const down = albumEl.querySelector('.grid')?.scrollTop ?? 0;
+    albumEl.innerHTML = `<h2>Photo album</h2><p>${here.length} picture${here.length === 1 ? '' : 's'} · ${wall.length} of ${WALL} on the garage wall · field guide ${guideCount()}</p>`
+      + `<div class="grid">${here.map((p, i) => `<figure data-i="${i}" class="${i === m.at ? 'on' : ''}"><img src="${p.thumb}">${wall.includes(p.id) ? '<span class="pin">📌</span>' : ''}<figcaption>${p.caption}</figcaption></figure>`).join('') || `<p class="none">Nothing in it yet. ${padUsed ? 'Press L3' : 'Press P'} while you ride to stop the world and take a picture.</p>`}</div>`
+      + `<div class="legend">${legend([cur && { k: g[0], what: m.big ? 'Back to all' : 'Look closer', act: 'big', main: true }, cur && { k: g[2], what: wall.includes(cur.id) ? 'Take it off the wall' : 'Hang in the garage', act: 'hang' }, cur && { k: g[3], what: 'Save as a file', act: 'save' }, cur && { k: g[4], what: m.confirm === cur.id ? 'Delete it? Once more' : 'Delete', act: 'del', lit: m.confirm === cur.id }, '|', { k: g[1], what: m.big ? 'Back' : 'Close', act: 'close', go: true }])}</div>`;
+    albumEl.querySelector('.grid').scrollTop = down;
     if (m.big && cur) {
       const big = document.createElement('div');
       big.className = 'big';
-      big.innerHTML = `<img src="${cur.thumb}"><div style="margin-top:10px">${cur.caption} · ${new Date(cur.t).toLocaleString()}</div>${keys}`;
+      big.innerHTML = `<img src="${cur.thumb}"><p>${cur.caption.replace(/\.$/, "")} · ${new Date(cur.t).toLocaleDateString()}</p>`;
       albumEl.append(big);
       const url = URL.createObjectURL(cur.blob);
       big.querySelector('img').src = url;
@@ -638,13 +635,14 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   albumEl.addEventListener('click', e => {
     const m = mode;
     if (m?.kind !== 'album') return;
-    const fig = e.target.closest('figure'), a = e.target.closest('[data-a]')?.dataset.a;
+    const fig = e.target.closest('figure'), a = e.target.closest('[data-do]')?.dataset.do;
     if (fig) { const i = +fig.dataset.i; if (i === m.at) m.big = true; m.at = i; drawAlbum(); }
     if (a) albumDo(a);
   });
   function albumDo(a) {
     const m = mode, cur = m.shown?.[m.at];
-    if (a === 'close') return closeAlbum();
+    if (a === 'close') { if (!m.big) return closeAlbum(); m.big = false; return drawAlbum(); }
+    if (a === 'big') { m.big = !m.big; return drawAlbum(); }
     if (!cur) return;
     if (a === 'hang') {
       const wall = state.wall ??= [], on = wall.findIndex(w => w.photo === cur.id);
@@ -666,7 +664,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
     if (a === 'del') {
-      if (!m.confirm || m.confirm !== cur.id) { m.confirm = cur.id; toast('Delete it? Press delete again.', 2.5); return; }
+      if (!m.confirm || m.confirm !== cur.id) { m.confirm = cur.id; drawAlbum(); return; }
       album.del(cur.id).then(() => {
         m.list = m.list.filter(p => p.id !== cur.id);
         if (state.wall?.some(w => w.photo === cur.id)) { state.wall = state.wall.filter(w => w.photo !== cur.id); save(); hangWall(); }
@@ -678,9 +676,10 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   }
   function albumFrame(I) {
     const m = mode, n = m.shown?.length ?? 0, cols = Math.max(1, Math.floor((albumEl.querySelector('.grid')?.clientWidth || 800) / 210));
+    if (I.pad && !m.pad) drawAlbum(true);
     let moved = 0;
     if (I.hit.left) moved = -1; if (I.hit.right) moved = 1; if (I.hit.up) moved = -cols; if (I.hit.down) moved = cols;
-    if (moved && n) { m.at = Math.max(0, Math.min(n - 1, m.at + moved)); drawAlbum(I.pad); }
+    if (moved && n) { m.at = Math.max(0, Math.min(n - 1, m.at + moved)); m.confirm = null; drawAlbum(I.pad); }
     if (I.hit.shoot) { m.big = !m.big; drawAlbum(I.pad); }
     if (I.hit.triangle || I.hit.hang) albumDo('hang');
     if (I.hit.square || I.hit.save) albumDo('save');

@@ -20,7 +20,7 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
   const cordMat = new THREE.MeshLambertMaterial({ color: 0xe9e2cf }), cords = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 5), cordMat); m.visible = false; scene.add(m); return m; });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.72, 5).rotateX(Math.PI / 2).translate(0, 0, 0.3), new THREE.MeshLambertMaterial({ color: 0xcdb58a })); shaft.visible = false; scene.add(shaft);
   const card = document.createElement('div');
-  card.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);padding:7px 14px;border-radius:10px;background:rgba(30,30,32,.82);color:#fff;font:600 14px system-ui,sans-serif;text-align:center;white-space:pre-line;display:none;pointer-events:none;z-index:6';
+  card.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);padding:7px 14px;border-radius:10px;background:rgba(30,30,32,.82);color:#fff;font:600 14px var(--print);text-align:center;white-space:pre-line;display:none;pointer-events:none;z-index:6';
   document.body.append(card);
 
   const id = () => forced ?? mountPick(state), look = () => paintGun(id())?.look ?? 'sling';

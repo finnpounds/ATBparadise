@@ -34,7 +34,7 @@ function tell(on) {
   if (!on) { line?.remove(); line = null; return; }
   if (line) return;
   line = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'soundoff', textContent: 'The browser is holding the sound back. Press any key, or click, to turn it on.' }));
-  line.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:80;padding:8px 16px;border-radius:10px;background:#000b;color:#f7f1e3;font:15px system-ui,sans-serif;pointer-events:none;white-space:nowrap';
+  line.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:80;padding:8px 16px;border-radius:10px;background:#000b;color:#f7f1e3;font:15px var(--print);pointer-events:none;white-space:nowrap';
 }
 let since = 0;
 function look() {
