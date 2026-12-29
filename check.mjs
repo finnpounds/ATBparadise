@@ -1,4 +1,5 @@
 // Ride-feel and map numbers from the physics and world alone. Run: node check.mjs
+import { fileURLToPath } from 'node:url';
 import { layCozy } from './src/cozyPlots.js';
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
@@ -16,7 +17,7 @@ import { rangeGround } from './src/venues.js'; import './src/hangouts.js'; impor
 
 const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
 const { SNUG, many } = world;         // a small map carries fewer things, nearer together: what is expected of it is scaled the same (1 on the rest)
-const DT = 1 / 60;
+const DT = 1 / 60, ROOT = fileURLToPath(new URL('.', import.meta.url));   // (as a path: a folder with a space in its name, like the one on Finn's Mac, is %20 in the address)
 // Benched trails (Finn, 2026-12-20: "if a trail (like a fire road) is along a semi steep hill, level it somewhat so it's not at a
 // crazy slant"): how far the tread tips across, on the land as it was and once world.benchTrails() has cut every trail into its
 // hillside. Everything below is checked on the benched land, as the game is played.
@@ -1437,7 +1438,7 @@ if (!process.env.MAP) {
   const names = WORLD_FRAMES.map(f => f.name), dumb = WORLD_FRAMES.filter(f => !f.says || f.lore?.length !== 2 || !GRADES[f.grade] || !f.late || names.filter(n => n === f.name).length > 1);
   const code = `import { PARTS } from './src/catalogue.js'; import { room } from './src/geometry.js'; import { WORLD_FRAMES } from './src/worldframes.js';
     const on = PARTS.frame.filter(f => WORLD_FRAMES.includes(f)); console.log(JSON.stringify([on.length, on.filter(f => !(room(f) > (f.wheel === '700c' ? 36 : 50) + 4)).map(f => f.name + ' ' + room(f))]))`;
-  const told = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' });
+  const told = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: ROOT, encoding: 'utf8' });
   const [shown, tight] = JSON.parse(told.stdout || '[0,["nothing: it would not load"]]');
   console.log(`The world's own frames: ${WORLD_FRAMES.length} drawn, ${shown} with a maker to sell them.`);
   expect(!dumb.length && !tight.length && shown, `the world's own frames: something missing on ${dumb.map(f => f.name).join(', ') || 'none'}; no room for a tire in ${tight.join(', ') || 'none'}`);
@@ -1469,7 +1470,7 @@ if (!process.env.MAP) {
     w.WORKSHOPS.forEach((q, i) => { for (const n of [0, 1, 2, 3]) { const r = rack(n, i), want = q.kind === 'frames' ? E.FORK_RACK : least[q.kind] ?? 0; if (r.length !== want || new Set(r.map(o => o.id)).size !== want || r.some(o => !(o.price > 0) || !PARTS.fork.some(k => k.id === o.id))) bad.push(q.name + ' has ' + r.length + ' forks, not ' + want);
       if (r[0]) { const own = Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])); own.fork[r[0].id] = 1; const left = E.forkRack(i, { odo: n * E.RESTOCK, owned: own, bought: [r[0].key] }); if (JSON.stringify(left) !== JSON.stringify(r.slice(1))) bad.push(q.name + ' shuffles its forks when one is bought'); } } });
     console.log(JSON.stringify([PARTS.fork.length - 1, pairs, turn, bad]))`;
-  const [forkKinds, forkPairs, forkTurn, forkBad] = JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', swapped], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' }).stdout.trim().split('\n').at(-1) || '[0,0,0,["it stopped"]]');
+  const [forkKinds, forkPairs, forkTurn, forkBad] = JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', swapped], { cwd: ROOT, encoding: 'utf8' }).stdout.trim().split('\n').at(-1) || '[0,0,0,["it stopped"]]');
   console.log(`Forks to swap: ${forkKinds}, ${forkPairs} pairs of frame and fork, the head angle moves ${forkTurn.toFixed(1)} degrees at most`);
   expect(forkKinds >= 20 && !forkBad.length, `swapped forks: ${forkBad.slice(0, 6).join('; ')}`);
   const [ownFrames, saidTwice, unfinished] = JSON.parse(spawnSync('node', ['--input-type=module', '-e', redrawn], { encoding: 'utf8' }).stdout || '[0,0,["it did not run"]]');
@@ -11376,10 +11377,10 @@ if (!process.env.MAP) {
   const { spawnSync } = await import('child_process');
   if (!process.env.ALONE) for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {   // ALONE: pages.yml has each map on a machine of its own
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
-    failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
+    failed = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }
   // Saves made by older versions of the game, loaded by this one (tools/oldsaves.mjs)
-  console.log(''); failed = spawnSync(process.execPath, ['tools/oldsaves.mjs'], { cwd: new URL('.', import.meta.url).pathname, stdio: 'inherit' }).status !== 0 || failed;
+  console.log(''); failed = spawnSync(process.execPath, ['tools/oldsaves.mjs'], { cwd: ROOT, stdio: 'inherit' }).status !== 0 || failed;
   {                           // the small sounds of things (foley.js), made whole
     const { PROPS, make } = await import('./src/foley.js'), bad = [];
     for (const k in PROPS) { const x = make(k, 44100, 7); if (x.some(v => !Number.isFinite(v)) || !x.some(v => Math.abs(v) > 0.9) || Math.abs(x.at(-1)) > 0.01) bad.push(`${k} is broken, silent or cut off`); }
