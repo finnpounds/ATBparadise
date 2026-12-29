@@ -96,17 +96,31 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     // A ride that ends in one: along the way and into H, where the way shown stops too. Ridden round, and it is ridden once more from a little way back; that time
     // passing it at all is in it, so nobody is sent back twice (Finn, 2026-12-26, at Emil's hole in the ice: "you get trapped in a loop"). easy: how wide of it still
     // counts the first time, in meters. floor: the arrows lie no lower than this. after: how far on it rolls, in seconds, once through.
-    *into({ way, H, name, lesson = null, during = null, words = 'In it. Not round it.', after = 0.6, back = 34, set: put = true, change = null, easy = 0, floor = undefined }) {
+    *into({ way, H, name, lesson = null, during = null, words = 'In it. Not round it.', after = 0.6, back = 34, set: put = true, change = null, easy = 0, floor = undefined, edge = undefined }) {
       let over = false, missed = false, first = true; const { x, z } = H.pd, N = way.length, n = way.reduce((q, a, i) => Math.hypot(a[0] - x, a[1] - z) < Math.hypot(way[q][0] - x, way[q][1] - z) ? i : q, 0), [px, pz] = way[Math.max(0, n - 3)], [qx, qz] = way[Math.min(N - 1, n + 1)], l = Math.hypot(qx - px, qz - pz), s = (qx - px) / l, c = (qz - pz) / l;
       const to = [...way.slice(0, n), [x, z]]; let k0 = 0; while (k0 < n && (n - k0) * 2 > back) k0++; H.kind = 0.6;
       for (;;) {
-        missed = false; yield* D.rideTo({ way: first ? to : to.slice(k0), name, within: 0.5, stop: false, floor, set: first ? put : true, change, lesson: first ? lesson : null, until: () => over || missed, during: (dt, i, k) => {
+        missed = false; yield* D.rideTo({ way: first ? to : to.slice(k0), name, within: 0.5, stop: false, floor, edge, set: first ? put : true, change, lesson: first ? lesson : null, until: () => over || missed, during: (dt, i, k) => {
           during?.(dt, i, (first ? k : k + k0) / N); if (Q.through(H) === H) { over = true; return; }
           const dx = b.x - x, dz = b.z - z, on = dx * s + dz * c, d = Math.hypot(dx, dz); if (d < 16 && on > (d < (first ? easy : 16) ? 0 : 4.5)) { if (d < (first ? easy : 16)) { Q.go(H); over = true; } else missed = true; } } });
         if (!over && !missed) { Q.go(H); over = true; }   // as near as the way goes
         if (over) break; first = false; yield* S.fade(1, 0.35); if (words) yield* Q.gail(words); H.was = false; H.kind = 3; S.par(S.fade(0, 0.5));
       }
       for (let t = 0; t < after;) { const dt = yield; t += dt; D.ride(dt); D.chase(dt); }
+    },
+    // A road down through one after another, each of them meant (chapter one's, holes.js and year/book.js; Finn, 2026-12-28: "if you go off the road on the downhill thing with the puddles, make it so you pop back on
+    // the road", and of missing one: "it gets a little weird. make sure that's fixed"). They are taken in order, so the side you are on is always the one the story thinks: on the road, passing one is being in it; off the
+    // road, or wide of one, and you are put back a little way before it. Wide of the same one again, and it counts. holes: in the order they come. each(n): through the nth. words: said when one was missed.
+    *descent({ way, holes, name, lesson = null, each = null, words = 'In it. Not round it.', wide = 5, edge = 9 }) {
+      const at = holes.map(({ pd }) => way.reduce((q, a, i) => Math.hypot(a[0] - pd.x, a[1] - pd.z) < Math.hypot(way[q][0] - pd.x, way[q][1] - pd.z) ? i : q, 0)), missed = new Set(); let n = 0, pull = null;
+      const back = k => Math.max(n ? at[n - 1] + 4 : 0, Math.min(k, at[n] - 9)), through = () => { n++; each?.(n); };      // (never to where the last one would be ridden into again)
+      while (n < holes.length) yield* D.rideTo({ way, name, within: 0.5, stop: false, edge, back, lesson, set: n === 0, until: () => n >= holes.length, lost: () => { const k = pull; pull = null; return k; }, during: (dt, i, k) => {
+        const H = holes[n]; if (!H) return; for (const o of holes) if (o !== H) o.was = true;
+        if (Q.through(H) === H) return through();
+        const [px, pz] = way[Math.max(0, at[n] - 2)], [qx, qz] = way[Math.min(way.length - 1, at[n] + 2)], l = Math.hypot(qx - px, qz - pz), s = (qx - px) / l, c = (qz - pz) / l, dx = b.x - H.pd.x, dz = b.z - H.pd.z, on = dx * s + dz * c, side = Math.abs(dx * c - dz * s);
+        if (on > 0 && on < 14 && side < (missed.has(H) ? 16 : wide)) { Q.go(H); return through(); }
+        if (on > 0 && on < 14 && side < 16 || k > at[n] + 9) { missed.add(H); pull = back(at[n] - 14); Q.says(words); }      // round it, or across a bend and past it
+      } });
     },
     // The two chairs by the second hole. first, second: which sides each is on; who sits is the scene's.
     chairs(first = { here: true, there: true }, second = { there: true }) {
