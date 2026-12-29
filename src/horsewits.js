@@ -8,7 +8,8 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Mat
 // ---- The ground ----
 import { openWay } from './horse.js';
 export const R = 62, OPEN_AT_LEAST = 0.8;            // m from the middle that is played in; how much of it a horse has to be able to gallop over
-export const rideable = (world, x, z, body = 1.1) => world.surfaceAt(x, z) !== 'water' && Math.max(Math.abs(x), Math.abs(z)) < world.HALF - 15 && !world.blocked(x, z, 0, undefined, body);
+// y: how high up they would be there, where it is somebody riding: the sides of floors and blocks count only then.
+export const rideable = (world, x, z, body = 1.1, y) => world.surfaceAt(x, z) !== 'water' && Math.max(Math.abs(x), Math.abs(z)) < world.HALF - 15 && !world.blocked(x, z, 0, y, body);
 export function openness(world, x, z, step = 4) {
   let n = 0, ok = 0, wet = 0, low = Infinity, high = -Infinity; const d = 2;
   for (let u = -R; u <= R; u += step) for (let v = -R; v <= R; v += step) {
@@ -78,7 +79,7 @@ export function clearWay(p, M, world, a, v) {
   const h = p.h, A = M.area, feel = v > 12 ? [3, 7, 12, 17] : v > 6 ? [3, 6.5, 11] : [2.5, 5]; let best = a, low = Infinity;
   for (const f of FAN) {
     const b = a + f, s = Math.sin(b), c = Math.cos(b); let cost = Math.abs(f) + 0.35 * Math.abs(wrap(b - h.heading)); if (cost >= low) continue;
-    let y = h.y; for (let i = 0, was = 0; i < feel.length; i++) { const r = feel[i], x = h.x + s * r, z = h.z + c * r, g = world.height(x, z); if (!rideable(world, x, z)) { cost += 7 / (i + 1); break; } if (Math.abs(g - y) / (r - was) > 0.6) cost += 4 / (i + 1); y = g; was = r; }
+    let y = h.y; for (let i = 0, was = 0; i < feel.length; i++) { const r = feel[i], x = h.x + s * r, z = h.z + c * r, g = world.height(x, z); if (!rideable(world, x, z, 1.1, g + 0.45)) { cost += 7 / (i + 1); break; } if (Math.abs(g - y) / (r - was) > 0.6) cost += 4 / (i + 1); y = g; was = r; }
     const out = Math.hypot(h.x + s * 14 - A.x, h.z + c * 14 - A.z) - A.r; if (out > 0) cost += out / 5;
     for (const q of M.players) {
       if (q === p || q.in === false && !q.near) continue; const rx = q.x - h.x, rz = q.z - h.z; if (Math.abs(rx) > 24 || Math.abs(rz) > 24) continue;

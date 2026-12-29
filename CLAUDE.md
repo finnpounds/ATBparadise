@@ -59,7 +59,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [half-step](docs/half-step.md) | Old Chainstay's square. |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: linked banks, dry lake, mesa, rain hollows. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
-| [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
+| [trails](docs/trails.md), [descents](docs/descents.md) | Benching, width, bike parks, pump tracks, flow zones, sprints, trail work, bridges; The Big Ring's ways down. |
 | [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars. |
 | [flying](docs/flying.md), [earning](docs/earning.md) | Flying. |
 | [planes](docs/planes.md) | Aircraft, drone lift, parachutes. |

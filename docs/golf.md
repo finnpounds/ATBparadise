@@ -46,6 +46,7 @@ How discs fly and land, throwing, the mini golf ball and courses, the dominoes t
   wins. It bounces off the slope it lands on, lower each time, skips towards its low side, then skids; a slope pulls it on. Landed well tipped over on ground falling away, about one in three stands up and rolls, curving. It always stops: the ground holds it harder the longer it is down (`TIRED`, `SPENT`). On every hole of every
   map, thrown at the basket: it runs on 13 to 20 ft (it was 0 to 10), nine in ten under 36 ft, the farthest 195 ft down Paradise Valley's rock; still in 6.4 s at most; next to no more end in the water. Best play still makes every par. No dice, and the game steps a disc by a fixed `TICK` whatever the frame rate, or a teleport throw and a
   friend's screen would stop somewhere else: anything new here must keep to both. `GROUND` is each surface's grip and spring. The aim's line and shape are of the flight, up to where it lands. Not felt by Finn.
+  A disc that is down and still going 6 s after its time (12 s, or `last`) stops where it is (2026-12-29): between the walls of a gully on Tallstem one bounced for good, and a teleport throw never ended.
 - Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine
   original holes on felt lanes with timber rails, side by side on a plot near town on every map (`MINIGOLF` in venues.js), par 24.
   From Tiki Golf (Finn's rebuild of a GameCube minigame, `Code Projects/Games/TikiGolf`) only the mechanics and ball numbers were

@@ -23,6 +23,10 @@ import { RAIL } from './railway.js';
 import { openGround, treeIn } from './clearance.js';
 import { DROPS } from './drops.js';
 import { fill, BOXES } from './boxes.js';
+// The Big Ring's trails were smoothed, and thirteen stretches of them moved over to another trail (2026-12-29). So that nothing anybody has found or still has to find
+// moved with them: where a box stood whose ground came out different (STAYS), and what a sight weighed whose trail went away from it (WEIGHED). Stored answers, not rules.
+const STAYS = { fourwinds: { 'at the Larch Honey Hives': [815.03, -950.39, 0.09630541016017674], 'by Marnie': [-1052.21, 746.79, -1.6666554739049129], 'behind Driftwood Bait & Bike': [-1042.42, 740.78, -1.6168860080426162], "at the Stonecutters' Winch": [832.84, -629.75, -2.946728733900906] } };
+const WEIGHED = { fourwinds: { 'Whale Watch': 4.3599, "The Stonecutters' Winch": 4.9683, 'The Larch Honey Hives': 5.5434, "The Marmots' Table": 4.6398 } };
 const WERE = p => !p.after;     // the trails there were when the boxes were first laid: one that came later moves none of them (world.js LATE_TRAILS)
 
 const PER = 1.6;                           // things to a box, about
@@ -59,7 +63,7 @@ export function places() {
   for (const w of world.WORKSHOPS) add('shop', 'toolbox', w.hidden ? 9 : 6, `behind ${w.name.replace(/^The /, 'the ')}`, w.x - (w.face?.[0] ?? 0) * 4, w.z - (w.face?.[1] ?? 0) * 4, 4);
   for (const b of [world.STORE, world.POST, world.BAR].filter(Boolean)) add('town', 'crate', 5, `behind ${b.name.replace(/^The /, 'the ')}`, b.box.x, b.box.z, 4.5);
   // A thing to see is somewhere to go, unless it only says the way or stands out in the water; one the trail runs right by counts for less.
-  for (const s of world.SIGHTS) if (!s.on && !s.afloat && !['signpost', 'trailpost'].includes(s.k)) add('sight', hash(s.x, s.z) < 0.5 ? 'crate' : hash(s.z, s.x) < 0.5 ? 'lunch' : 'case', Math.min(7, 4 + world.nearestPath(s.x, s.z)[0] / 8), dress(s.n), s.x, s.z, Math.min(5, 1.8 + (s.r ?? 9) / 9));
+  for (const s of world.SIGHTS) if (!s.on && !s.afloat && !['signpost', 'trailpost'].includes(s.k)) add('sight', hash(s.x, s.z) < 0.5 ? 'crate' : hash(s.z, s.x) < 0.5 ? 'lunch' : 'case', WEIGHED[MAP_ID]?.[s.n] ?? Math.min(7, 4 + world.nearestPath(s.x, s.z)[0] / 8), dress(s.n), s.x, s.z, Math.min(5, 1.8 + (s.r ?? 9) / 9));
   return out;
 }
 
@@ -80,6 +84,7 @@ function finder(blockers) {
     return !about(x, z, 0).some(t => Math.hypot(t[0] - x, t[1] - z) < 0.9 || treeIn(t, b));
   };
   return (p, clear = () => true) => {
+    const stays = STAYS[MAP_ID]?.[p.n]; if (stays !== undefined) return stays && clear(stays[0], stays[1]) ? stays : null;
     const [, path, i] = world.nearestPath(p.x, p.z, WERE), away = path ? Math.atan2(p.x - path.pts[i], p.z - path.pts[i + 1]) : 0;
     for (let r = p.r; r <= p.r + 7; r += 1.1) for (let k = 0; k < 16; k++) {
       const a = away + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;

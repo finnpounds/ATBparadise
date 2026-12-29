@@ -22,7 +22,7 @@ const wet = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' ||
 let made = null;
 // Where a map's holes have always been, when the search alone would now pick others as good: opening the trails (world.openTrails)
 // changed the banks a little, and on Fells Island many spots tie.
-const KEPT = { fellsisland: [[110.31, 76.27], [228.16, -187.97], [202.44, 404.19]] };
+const KEPT = { fellsisland: [[110.31, 76.27], [228.16, -187.97], [202.44, 404.19]], ridgegap: [[-640.6, 442.6], [37.31, -8.95], [-114.46, 413.43], [-385.84, 384.59]] };
 // The holes: { name, body, wy (the water), x, z (where you stand), y (the plank stand's top), ground, yaw (out over the water), trunk: [x, z], anchor: [x, y, z],
 // L (the rope), th0 (how far back it is drawn, rad) }.
 export function holes() {
