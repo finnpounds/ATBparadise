@@ -121,7 +121,7 @@ export function createMountGames({ scene, world, state, mounted, mount, sound, t
     frame(dt) {
       if (!clear()) { if (R || go || paint.on() || ring?.on() || gallop?.on()) this.quit(); if (flags) for (const f of flags) f.g.visible = false; bits.visible = false; return; }
       bitsFrame(dt);
-      const m = mount(); if (m) m.eye(at); const free = !R && !go && !paint.on(); ring?.frame(dt, gallop?.on() ? null : m, at, here(), free); if (!ring?.in()) gallop?.frame(dt, !!m && RIDES[m.kind] === 'horse', at, here(), free); if (go) return goFrame(dt);
+      const m = mount(); if (m) m.eye(at); const free = !R && !go && !paint.on(); ring?.frame(dt, m, at, here(), free, !!gallop?.busy()); if (!ring?.in()) gallop?.frame(dt, !!m && RIDES[m.kind] === 'horse', at, here(), free); if (go) return goFrame(dt);
       if (paint.on()) return paint.frame(dt, m, at); if (ring?.in() || gallop?.on()) return;
       const kind = m && RIDES[m.kind];
       if (!flags) raiseFlags();

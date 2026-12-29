@@ -30,7 +30,7 @@ export function createHorseRing({ scene, world, state, ground, mounted, sound, h
     const who = asked ?? bots(4), M = createMountMatch({ course: c, skill: skillFor(state), names: who.map(w => w.name) }); M.me.in = false; M.me.color = COLOURS[0]; M.players.forEach((p, i) => { p.color = COLOURS[i]; p.stride = 0; });
     G = { M, who, bots: [], off: 0, down: 0, far: 0, wait: 0, told: -1, ready: false };
   }
-  function end() { if (!G) return; if (!G.in) ready(false); leave(false); for (const b of G.bots) b.remove(); P.clear(); G = null; asked = null; greeted.clear(); if (nag) { spare(0, 0, 0, false); nag = null; } }
+  function end() { if (!G) return; if (!G.in && G.ready) ready(false); leave(false); for (const b of G.bots) b.remove(); P.clear(); G = null; asked = null; greeted.clear(); if (nag) { spare(0, 0, 0, false); nag = null; } }
   // Riding up to it: the paint gun is what comes to hand, before you are in it.
   const ready = near => { if (G.ready === near) return; G.ready = near; if (near) arm(); else mounted.set(null); };
   function join() {
@@ -76,16 +76,16 @@ export function createHorseRing({ scene, world, state, ground, mounted, sound, h
     // On the minimap: where it is, from near by; and once you are in it, everybody else, in their colours.
     dots: h => G?.in ? G.M.players.filter(p => !p.me).map(p => ({ x: p.x, z: p.z, color: '#' + p.color.toString(16).padStart(6, '0'), guide: true, kind: 'places' })) : Math.hypot(h.x - c.x, h.z - c.z) < 300 ? [{ x: c.x, z: c.z, color: '#ff4fa3', icon: '🐎', kind: 'places' }] : [],
     mark: () => ({ x: c.x, z: c.z, color: '#ff4fa3', icon: '🐎', kind: 'places', label: 'Horse paintball: ride in with something to shoot up' }),
-    // m: what you are on (main.js mountNow) or null; at: your eyes on it; here: where you are however you go; free: nothing else going on.
-    frame(dt, m, at, here, free) {
+    // m: what you are on (main.js mountNow) or null; at: your eyes on it; here: where you are however you go; free: nothing else going on; hold: a speed course has your hands (galloping.js): they play on, and what you hold is left alone.
+    frame(dt, m, at, here, free, hold = false) {
       const d = Math.hypot(here.x - c.x, here.z - c.z); if ((sayT -= dt) <= 0) line.style.opacity = 0;
       if (!G) { if (free && d < SEEN && day()) begin(); return; } if (!free || d > GONE || !G.in && !day() && d > 120) return end();
       const M = G.M, horse = !!m && RIDES[m.kind] === 'horse';
       if (G.bots.length < 4 && (G.wait += dt) > 0.05) { G.wait = 0; const i = G.bots.length, p = M.players[i + 1]; G.bots.push(makeBot({ scene, world, kind: 'horse', i, who: G.who[i].who, colours: G.who[i].colours, color: p.color })); }      // one a frame or so, never four at once
       // In and out.
       if (!G.in) {
-        M.me.near = d < R + 25; ready(horse && d < R + 30); if (horse && mounted.up() && d < IN) join();
-        else if (d < R + 14 && horse && !greeted.has('horse')) { greeted.add('horse'); speak(G.who[0].name, '', `“You in? ${keyed('R3', 'G', 'Aim')}, and come and get us!”`, 5); }
+        M.me.near = d < R + 25; if (hold) G.ready = false; else ready(horse && d < R + 30); if (!hold && horse && mounted.up() && d < IN) join();
+        else if (!hold && d < R + 14 && horse && !greeted.has('horse')) { greeted.add('horse'); speak(G.who[0].name, '', `“You in? ${keyed('R3', 'G', 'Aim')}, and come and get us!”`, 5); }
         else if (!horse && nag && !nag.ridden && Math.hypot(here.x - nag.x, here.z - nag.z) < 22 && !greeted.has('foot')) { greeted.add('foot'); speak(G.who[1].name, '', `“${nag.name}’s spare. Hop on, we’re playing paint!”`, 6); }
         if (!horse && !nag && post && d < 130) nag = spare(...post, true);
       } else {

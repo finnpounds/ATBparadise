@@ -12,7 +12,7 @@ const mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, 
 export function createGalloping({ scene, world, id, state, mounted, sound, earn, save, burst, best, padded, touching, day, spare, speak, hush, rumble, horse }) {
   if (!GALLOPS[id]) return null;
   const C = layGallop(GALLOPS[id], world), start = C.marks[0], tips = createTips(state.settings.told ??= {});
-  let M = null, there = null, armed = false, nag = null, called = false, shot = 9, down = 0, rest = 0, sayT = 0, clock = 0, tip = false;
+  let M = null, there = null, armed = false, nag = null, called = false, shot = 9, down = 0, rest = 0, sayT = 0, clock = 0, done = false;      // done: over, and what you shot with not put away yet
   const line = document.createElement('div'), help = document.createElement('div');
   for (const [el, css] of [[line, 'top:26px'], [help, 'bottom:54px']]) { el.className = 'foot-ui plainwords'; el.dataset.ring = el === help ? 'tip' : 'line'; el.style.cssText = `position:fixed;left:50%;${css};transform:translateX(-50%);text-align:center;white-space:pre-line;opacity:0;transition:opacity .35s;pointer-events:none;z-index:6`; document.body.append(el); }
   const tell = (words, t) => { line.textContent = words; line.style.opacity = 1; sayT = t; };
@@ -42,6 +42,7 @@ export function createGalloping({ scene, world, id, state, mounted, sound, earn,
   function begin() { M = createGallop(C); live.clear(); down = 0; hush?.(who); for (const b of there.balls) if (b.userData.mark) b.userData.mark = M.marks[0]; sound.go?.(); document.body.classList.add('in-run'); tell(`Go!\n${exact(Math.min(kept()?.t ?? 1e3, C.beat))} to beat`, 3); }
   function stop(words) { if (!M) return; M = null; rest = 3; live.clear(); help.style.opacity = 0; if (!words) { line.style.opacity = 0; document.body.classList.remove('in-run'); } for (const b of there?.balls ?? []) { b.visible = false; b.userData.mark = null; } if (words) tell(words, 3); }
   function finish() {
+    done = true;
     const r = M.result(), was = kept(), first = !was || was.t > C.beat, better = !was || r.t < was.t, beat = r.t <= C.beat, of = C.marks.length;
     if (better) best().gallop[id] = { t: r.t, clean: r.clean, hit: M.hit }; sound.gong?.(); rumble?.(0.6, 0.6, 200);
     const words = `${exact(r.t)}${r.clean ? ', clean!' : ''}\n${M.hit} of ${of}${M.knocked ? ` · ${M.knocked} hedge${M.knocked > 1 ? 's' : ''} down` : ''}${better && was ? ' · your best yet' : ''}`;
@@ -51,17 +52,17 @@ export function createGalloping({ scene, world, id, state, mounted, sound, earn,
   const keyed = (a, b, t) => touching() ? t : padded() ? a : b;
 
   return {
-    on: () => !!M, run: () => M, course: C, stop,
+    on: () => !!M, busy: () => !!M || armed || done, run: () => M, course: C, stop,
     mark: () => ({ x: start.x, z: start.z, color: '#f7a531', icon: '🎈', kind: 'places', label: `${C.name}, on a horse: ${kept() ? `your best ${exact(kept().t)}` : `${exact(C.beat)} to beat`}` }),
     dots: h => M ? M.marks.filter(m => m.state === 'up').slice(0, 2).map(m => ({ x: m.x, z: m.z, color: '#f7a531', guide: true, kind: 'places' })) : Math.hypot(h.x - start.x, h.z - start.z) < 300 ? [{ x: start.x, z: start.z, color: '#f7a531', icon: '🎈', kind: 'places' }] : [],
     // on: on a horse; at: your eyes; here: where you are; free: nothing else going on.
     frame(dt, on, at, here, free) {
-      if ((sayT -= dt) <= 0 && !M) { if (line.style.opacity > 0) document.body.classList.remove('in-run'); line.style.opacity = 0; } rest -= dt; clock += dt;
+      if ((sayT -= dt) <= 0 && !M) { if (line.style.opacity > 0) document.body.classList.remove('in-run'); line.style.opacity = 0; } rest -= dt; clock += dt; if (done && sayT <= 0 && !mounted.up()) done = false;
       const d = Math.hypot(here.x - start.x, here.z - start.z), near = M || d < SEEN && free && (day() || d < 120);
-      if (!near) { if (there) { ready(false); there.g.visible = false; if (nag && d > SEEN + 60) { spare(0, 0, 0, false); nag = null; } } return; }
+      if (!near) { if (there) { ready(false); there.g.visible = false; if (nag && d > SEEN + 60) { spare(0, 0, 0, false, 'gallop'); nag = null; } } return; }
       there ??= build(); there.g.visible = true;
       for (const b of there.hedges) b.visible = on && Math.hypot(b.position.x - here.x, b.position.z - here.z) < 220;       // somebody on a bike has no use for them
-      if (!on && !M && !nag && d < 60) nag = spare(...(p => [p.x, p.z, p.a])(C.at(1, -2.2)), true);
+      if (!on && !M && !nag && d < 60) nag = spare(...(p => [p.x, p.z, p.a])(C.at(1, -2.2)), true, 'gallop');
       if (!M) {
         ready(on && d < 45); const b = there.balls[0]; b.visible = rest <= 0; b.userData.mark = b.visible ? (b.userData.mark ?? { ...start, state: 'up' }) : null;
         if (on && d < 40 && !called) { called = true; speak(who, '', `“${keyed('R3', 'G', 'Aim')} for something to shoot with, then ride at the gold one. Hedges you jump.”`, 7); }
