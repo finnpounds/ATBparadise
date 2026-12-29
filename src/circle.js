@@ -19,7 +19,7 @@ export const BAR = 4;                                    // beats
 const TOGETHER = 0.13;                                   // seconds off the beat your catch may be, and still be together with them
 const STEP = 1 / 60;
 const WAY = { n: [0, 0], L: [-1, 0], R: [1, 0], F: [0, 1], B: [0, -1] };
-const PRESS = { t: 'toss', f: 'flip', g: 'alt', s: 'stall' };
+const PRESS = { t: 'toss', f: 'flip', g: 'alt', s: 'stall', p: 'press' };
 const PLAIN = new Set(['Big cup', 'Small cup', 'Base cup', 'Moshikame', 'Sara base cup']);   // not answered: it is what they are doing anyway
 
 // What they play: where it starts from, then moves as filming.js writes them (t toss, f kenflip, g the grip button; the stick's way) and
@@ -30,7 +30,7 @@ export const GROOVES = [
   { id: 'world', from: 'spiked', moves: ['t n 1', 't L 1', 't F 1', 't B 1'], hard: 0.1 },
   { id: 'earth turns', from: 'spiked', moves: ['t B 2'], hard: 0.2 },
   { id: 'kenflips', from: 'on_big', moves: ['f n 2'], hard: 0.35 },
-  { id: 'lighthouse and in', from: 'planed', moves: ['t F 2', 't n 2'], hard: 0.4 },
+  { id: 'lighthouse and in', from: 'planed', moves: ['t F 2', 't B 2'], hard: 0.4 },
   { id: 'whirlwinds', from: 'spiked', moves: ['f B 2'], hard: 0.5 },
   { id: 'juggles', from: 'on_big', moves: ['tgg n 4'], hard: 0.6 },
 ];
@@ -47,11 +47,11 @@ function* pressing(m, k) {
   for (const b of inAir) { for (let i = 0; i < (b === 'f' ? 2 : 7); i++) yield { x, y }; yield { x, y, [PRESS[b]]: true }; yield { x, y }; }
   while (k.phase === 'fly') yield { x, y };
 }
-const frameOf = i => ({ x: 0, y: 0, toss: false, flip: false, alt: false, inward: false, stall: false, ...i });
+const frameOf = i => ({ x: 0, y: 0, toss: false, flip: false, alt: false, inward: false, stall: false, press: false, ...i });
 // Before your own go is played over: the buttons as they were the frame before it.
 function wind(m, k) { if (m.tape) Object.assign(k, m.tape.was); }
 // Nothing held down (kendama.js starts as if everything were, so a button still down from getting off the bike doesn't toss).
-const fresh = rand => Object.assign(KD.createKendama({ rand }), { wasToss: false, wasFlip: false, wasAlt: false, wasStall: false });
+const fresh = rand => Object.assign(KD.createKendama({ rand }), { wasToss: false, wasFlip: false, wasAlt: false, wasStall: false, wasPress: false });
 // A game standing in a state, to try things from.
 function at(state) {
   const k = fresh(() => 0.5), s = KD.STATES[state];
@@ -80,7 +80,7 @@ export function timed(from, m) {
   return out;
 }
 const move = s => { const [keys, way, beats] = s.split(' '); return { keys, way, beats: +beats || 1 }; };
-const WAYS_ON = ['t n', 't L', 't F', 't B', 't R', 'g n', 'g L', 'g F', 'g B', 's n', 's L', 's F', 'down n', 'grip n'].map(move);
+const WAYS_ON = ['t n', 't L', 't F', 't B', 't R', 'g n', 'g L', 'g F', 'g B', 's n', 's L', 's F', 'down n', 'grip n', 'p n'].map(move);
 const ways = new Map();
 // The fewest moves from one state to another.
 export function wayTo(from, to) {
@@ -200,13 +200,13 @@ export function createCircle({ rand = Math.random } = {}) {
   }
   function you(dt, input, events, k) {
     clock += dt;
-    const f = frameOf({ x: input.x, y: input.y, toss: !!input.toss, flip: !!input.flip, alt: !!input.alt, inward: !!input.inward, trick: input.trick, stall: !!input.stall, down: !!input.down }), off = events.find(e => e.type === 'pop' || (e.type === 'swap' && e.atRest));
+    const f = frameOf({ x: input.x, y: input.y, toss: !!input.toss, flip: !!input.flip, alt: !!input.alt, inward: !!input.inward, trick: input.trick, stall: !!input.stall, down: !!input.down, press: !!input.press }), off = events.find(e => e.type === 'pop' || (e.type === 'swap' && e.atRest));
     if (off) {
       // It is on its way: from here on what you press is kept. A press held over from the landing before is written in as one now.
-      const own = { toss: f.toss && !was.toss, flip: f.flip && !was.flip, stall: f.stall && !was.stall };
-      const by = off.type === 'swap' ? null : own.flip ? 'flip' : own.toss ? 'toss' : own.stall ? 'stall' : ['toss', 'flip', 'stall'][queued] ?? 'toss';
+      const own = { toss: f.toss && !was.toss, flip: f.flip && !was.flip, stall: f.stall && !was.stall, down: f.down && !was.down, press: f.press && !was.press };
+      const by = off.type === 'swap' ? null : own.flip ? 'flip' : own.toss ? 'toss' : own.stall ? 'stall' : own.down ? 'down' : own.press ? 'press' : ['toss', 'flip', 'stall', 'down', 'press'][queued] ?? 'toss';
       rec = { from: off.from, frames: [{ ...f, ...(by && { [by]: true }), dt }],
-        was: { wasToss: by === 'toss' ? false : was.toss, wasFlip: by === 'flip' ? false : was.flip, wasStall: by === 'stall' ? false : f.stall, wasAlt: by ? was.alt : true, altArmed: true, altUsed: false, altT: 0.1, stale } };
+        was: { wasToss: by === 'toss' ? false : was.toss, wasFlip: by === 'flip' ? false : was.flip, wasStall: by === 'stall' ? false : f.stall, wasDown: by === 'down' ? false : !!was.down, wasPress: by === 'press' ? false : was.press, wasAlt: by ? was.alt : true, altArmed: true, altUsed: false, altT: 0.1, stale } };
       if (off.type === 'swap') rec.frames[0].alt = false;
     } else if (rec && dt > 0) rec.frames.push({ ...f, dt });
     for (const e of events) {
