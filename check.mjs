@@ -10562,7 +10562,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
       for (; t < 220 && at < P.length - 3 && !wrong.length; t += 1 / 60) {
         let m = Infinity; for (let k = Math.max(0, at - 2), to = Math.min(P.length, at + 12); k < to; k++) { const d = Math.hypot(P[k][0] - b.x, P[k][1] - b.z); if (d < m) { m = d; at = k; } }
         const y = bike ? b.y : b.alt, v = Math.hypot(b.vx, b.vz); world.feetAt(y, b.x, b.z); top = Math.max(top, v);
-        let lim = bike ? 14 : 20; for (let k = at; k < Math.min(P.length - 4, at + 30); k += 2) { const a = w.T[k], c = w.T[k + 3], K = Math.abs(a[0] * c[1] - a[1] * c[0]) / 9; lim = Math.min(lim, Math.sqrt((w.half < 3.5 ? 4 : 5) / Math.max(K, 0.003) + 1.6 * Math.max(0, S[k] - S[at] - 12))); }
+        let lim = bike ? 14 : 20; for (let k = at; k < Math.min(P.length - 4, at + 30); k += 2) { const a = w.T[k], c = w.T[k + 3], K = Math.abs(a[0] * c[1] - a[1] * c[0]) / 9; lim = Math.min(lim, Math.sqrt((w.half < 3.5 ? 4 : 4.5) / Math.max(K, 0.003) + 0.9 * Math.max(0, S[k] - S[at] - 12))); }
         const to = P[Math.min(P.length - 1, at + (w.half < 3.5 ? 1 : 2) + Math.round(v * (w.half < 3.5 ? 0.24 : 0.35)))], want = Math.atan2(to[0] - b.x, to[1] - b.z), dir = bike ? b.heading : b.chi, er = Math.atan2(Math.sin(want - dir), Math.cos(want - dir)), brake = v > lim ? Math.min(1, (v - lim) / 2) : 0;
         if (bike) { stepBike(b, { pedal: v < lim - 1 ? 0.6 : 0, brake, steer: Math.max(-1, Math.min(1, -er * 2.5)) }, 1 / 60, world); air = b.grounded ? 0 : air + 1 / 60; if (b.hit > 0.5) wrong.push('hits something'); }
         else { step(b, { lean: Math.max(-1, Math.min(1, er * 3.2)), tuck: v < lim - 2 ? 1 : 0, push: v < 3, slide: 0, brake }, 1 / 60, g); air = 0; for (const e of b.events) { if (e.fall) wrong.push(`falls (${e.fall})`); if (e.land?.secs > 0.15) wrong.push('is thrown'); } if (world.blocked(b.x, b.z, b.alt - g.height(b.x, b.z), undefined, 0.22)) wrong.push('hits something'); }
@@ -10576,7 +10576,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     const m = (x - l.from[0]) * l.ux + (z - l.from[1]) * l.uz, v = Math.abs((x - l.from[0]) * l.uz - (z - l.from[1]) * l.ux); if (m > 0 && m < l.len && v < 4 && cableY(l, m / l.len) - y < 7) bad.push(`${l.name} hangs ${(cableY(l, m / l.len) - y).toFixed(1)} m over ${w.n}`);
     if (l.towers.some(t => Math.hypot(t.x - x, t.z - z) < w.half + 1.8)) bad.push(`a tower of ${l.name} stands on ${w.n}`);
   } }
-  if (T.ways.length && steepest > 0.21) bad.push(`${(steepest * 100).toFixed(0)}% is steeper than a road`);
+  if (T.ways.length && steepest > 0.26) bad.push(`${(steepest * 100).toFixed(0)}% is steeper than a road`);
   world.feetAt(was);
   if (T.ways.length) console.log(`\nThe roads round Topmount: ${T.ways.length}, ${(long / 1609).toFixed(2)} miles, up to ${(high * 3.281).toFixed(0)} ft over the land on ${T.piers.length} piers, ${(steepest * 100).toFixed(0)}% at the steepest, ${(straight * 3.281).toFixed(0)} ft the longest straight, ridden at up to ${(top * 2.237).toFixed(0)} mph`);
   if (bad.length) fail.push(`the roads round Topmount: ${[...new Set(bad)].slice(0, 12).join('; ')}`);

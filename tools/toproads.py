@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Writes src/toproadspots.js: the roads round Topmount on High Flange (src/toproads.js lays them; docs/high-flange.md).
-#   python3 tools/toproads.py        needs numpy and scipy, and tools/cache/highflange-land.json (about 10 s)
+#   python3 tools/toproads.py Downtube        needs numpy and scipy, and tools/cache/highflange-land.json (about 10 s)
+# Only the roads named there are written anew: the others stay as they are in src/toproadspots.js to the letter, for trails laid since move the land under them a little. (No name: every one.)
 # Each road below is a line through a few points, seen from above. How high it runs at each step is worked out (a linear
 # program): as near the land as it can be, level with the road it leaves and the road it joins, no steeper than `gmax` going
 # down, no quicker to change grade than `bend`, and high enough over whatever it crosses. `gmax` is for the straights: in a
@@ -16,7 +17,7 @@
 #     for (const p of w.PATHS) if (['Long Spoke Road', 'Station Road'].includes(p.name)) { const P = []; for (let i = 0; i + 3 < p.pts.length; i += 2) {
 #       const [ax, az, bx, bz] = p.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2); for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; P.push([x, z, w.height(x, z, false)]); } } o[p.name] = { P }; }
 #     const g = []; for (let z = -860; z <= 60; z += 2) for (let x = -500; x <= 760; x += 2) g.push(+w.height(x, z, false).toFixed(2)); return JSON.stringify({ o, g, w: 631 }); })()
-import json, math, os, sys
+import json, math, os, re, sys
 import numpy as np
 from scipy.optimize import linprog
 import scipy.sparse as sp
@@ -153,15 +154,23 @@ ROUTES=[
  dict(n='Fishmouth Road',c='red',half=2.9,high=5,gmax=.2,gbend=.145,before=12,plane=1,cut=5,bend=.008,join=[('Non-Drive Side','a')],pin={-1:10.6},pts=[(-213,-579),(-217.5,-571),(-222.5,-563.5),(-229.5,-555),(-239,-548),(-250,-549),(-257,-558),(-255,-570),(-245,-578),(-234,-584),(-227,-594),(-232,-605),(-244,-610),(-252,-618),(-251,-630),(-241,-640),(-235,-652),(-239,-665),(-245,-678),(-243,-692),(-234,-703),(-221,-710)]+
   cliff([(-206,80.5),(-160,73),(-120,66),(-60,57.5),(0,49),(60,41),(110,33),(160,25),(205,16.8),(240,12.6),(268,11.2),(292,10.6)],[(-206,0),(-190,-1),(-168,3),(-140,-4),(-115,3.5),(-88,-4),(-50,1),(-28,-3),(0,3.5),(18,-4),(36,3.5),(75,-2),(112,3),(136,-4),(156,3.5),(174,-4),(205,2),(230,-2),(255,0),(292,0)])),
  dict(n='The Steerer',c='orange',half=3.1,gmax=.19,gbend=.15,before=8,plane=1,cut=3.5,bend=.007,join=[('The Threads','a')],pin={-1:22.6},pts=[(365,-457),(379,-448.5),(391,-448.5),(400,-456),(410,-461),(419,-456),(422,-444),(421,-430),(424,-418),(433,-411.5),(441.5,-418),(443,-431),(441,-446),(445,-460),(455,-466),(464,-458),(465,-442),(460,-425),(463,-407),(455,-389),(463,-363),(457,-337),(461,-313),(466,-296),(477,-291),(486,-303),(491,-332),(508,-358),(532,-374),(552,-380),(565,-371),(558,-355),(536,-346),(517,-328),(506,-305),(502,-284),(511,-270),(526,-272),(537,-290),(546,-303),(559,-308),(571,-301),(573,-287),(564,-272),(545,-262),(534,-240),(530,-215),(540,-196),(560,-185),(580,-177.5),(593,-173.8),(603.5,-170.5)]),
+ dict(n='Downtube',c='red',half=3.6,high=4,gmax=.25,gbend=.18,gmin=.15,before=12,cut=5,bend=.008,join=[(LS,'a'),('Fishmouth Road','b')],pts=[(78,-588.5),(66,-588.5),(56,-592),(50,-600),(47.5,-611),(51,-624),(58,-637),(60,-649),(53,-661),(40,-669),(27,-674),(17,-682),(10,-693),(1,-700),(-11,-703.5),(-26,-704),(-38,-707),(-46.5,-715.5),(-49.5,-727.5),(-46.5,-739.5),(-38,-748),(-26,-751)]+
+  cliff([(-10,76),(40,65.5),(100,52),(160,38.5),(204,27.5),(234,20.5)],[(-10,0),(22,3),(58,-3.5),(100,2.5),(140,-1.5),(170,1),(205,-3.5),(234,-1)])+[(247,-767),(259,-764.5),(270,-764),(281,-765.5),(291,-768)]),
 ]
 
+WAS={l.split("'")[1]+(re.search(r' on: \[\d+',l) or [''])[0]:l for l in open(HERE+'/../src/toproadspots.js') if l.startswith('  { n:')}
+def kept(r):
+    if len(sys.argv)<2 or r['n'] in sys.argv[1:]: return None
+    on=r.get('on');return WAS.get(LS+' on: [%d'%on[0] if on else r['n'])
 done={}
 for r in ROUTES+BENDS:
     R=solve(r,done)
     if not R: sys.exit(1)
+    if kept(r): q=np.array(re.search(r'pts: \[(.*?)\]',kept(r))[1].split(','),float).reshape(-1,4);P=np.array(R['P']);P[:,2]=np.interp(R['S'],np.linspace(0,R['S'][-1],len(q)),q[:,2]);R['P']=P.tolist()
     R['r']=r;done[r['n']]=R
 out=[]
 for R in done.values():
+    if kept(R['r']): out.append(kept(R['r']).rstrip('\n'));continue
     P=np.array(R['P']);S=np.array(R['S']);L=lean(R);N=round(S[-1]/3);s=np.linspace(0,S[-1],N+1)
     y=P[:,2].copy()
     c=[np.interp(s,S,P[:,0]),np.interp(s,S,P[:,1]),np.interp(s,S,y),np.interp(s,S,L)]

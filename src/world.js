@@ -301,8 +301,8 @@ export function treadWays(ways) {
     const [ax, az, bx, bz] = w.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
     for (let k = 0; k <= n; k++) {
       const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; stamp(grid, x, z, w.half, NAMES.indexOf(w.surface), true);
-      // A road laid over a footpath is paved across it: a strip of dirt two feet wide stops a board dead.
-      if (footNames && w.surface === 'road') for (let cx = x - w.half; cx <= x + w.half; cx += 0.5) for (let cz = z - w.half; cz <= z + w.half; cz += 0.5) if (Math.hypot(cx - x, cz - z) <= w.half && inside(cx, cz) && footNames.has(cell(cx, cz)) && NAMES[grid[cell(cx, cz)]] === 'dirt') grid[cell(cx, cz)] = NAMES.indexOf('road');
+      // A road laid over a footpath or a trail is paved across it: a strip of dirt two feet wide stops a board dead.
+      if (w.surface === 'road') for (let cx = x - w.half; cx <= x + w.half; cx += 0.5) for (let cz = z - w.half; cz <= z + w.half; cz += 0.5) if (Math.hypot(cx - x, cz - z) <= w.half && inside(cx, cz) && NAMES[grid[cell(cx, cz)]] === 'dirt') grid[cell(cx, cz)] = NAMES.indexOf('road');
     }
   }
 }

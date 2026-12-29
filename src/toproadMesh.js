@@ -5,7 +5,7 @@ import { Kit } from './publicMesh.js';
 import { TOP, SHOULDER, THICK, RAIL, PIER } from './toproads.js';
 
 const PIECE = 130, UP = 0.045, TAR = 0x34373e, KERB = 0x9a958a, LINE = 0xf2efe4, YELLOW = 0xe8b23a, STONE = 0xd9ceb4, SHADE = 0xb9ad93, POST = 0x5b5148, WARM = 0xffd9a0;
-export const PAINT = { 'Non-Drive Side': 0xd8705a, 'Drive Side': 0x3f8f8a, 'Quarter Turn': 0xe3b04b, 'The Threads': 0xc4504a, 'Short Spoke': 0x7d6aa8, 'Bottom Bracket': 0x4f7fb0, 'Fishmouth Road': 0x5f8f86, 'The Steerer': 0xb5573c };
+export const PAINT = { 'Non-Drive Side': 0xd8705a, 'Drive Side': 0x3f8f8a, 'Quarter Turn': 0xe3b04b, 'The Threads': 0xc4504a, 'Short Spoke': 0x7d6aa8, 'Bottom Bracket': 0x4f7fb0, 'Fishmouth Road': 0x5f8f86, 'The Steerer': 0xb5573c, Downtube: 0xd9a441 };
 
 export function buildTopRoads({ world }) {
   const group = new THREE.Group(), kits = [], bare = (x, z) => world.height(x, z, false);
