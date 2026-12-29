@@ -200,6 +200,7 @@ export function built() {
     if (q) { const r = Math.min(q[0], s.on ? (s.w ?? 4) / 2 + 1.5 : 99) * size; stand('sight', s.x, s.z, s.a, r * 0.9, r * 0.9, q[1] * size); }
   }
   for (const t of world.TOWERS) if (t.k === 'walltower') stand('tower', t.x, t.z, t.a, t.T.w + 0.1, t.T.w + 0.1, t.T.top + 2);
+  // A sprint's ends keep the air the old gates took up, so that no tree comes back.
   for (const s of world.SEGMENTS) { const p = s.pts, n = p.length; for (const i of [0, n - 4]) stand('gate', p[i], p[i + 1], Math.atan2(p[i + 2] - p[i], p[i + 3] - p[i + 1]), 2.5, 0.3, 4.9); }
   for (const s of world.SUMMITS) stand('summit', s.x, s.z, 0, 0.6, 0.6, 1.7);
   for (const l of world.GLIDERS) { by('glider', l.x, l.z, l.out, 0, 4.5, 1.8, 3.2, 1.6); by('glider', l.x, l.z, l.out, 2.6, -0.8, 5.2, 1.8, 3.2); by('glider', l.x, l.z, l.out, -2.6, 0.5, 0.3, 0.8, 4.2); }

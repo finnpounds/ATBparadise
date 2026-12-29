@@ -17,7 +17,7 @@ import { LAY, PICTURE, SHEET, apart, isleAt, onSheet } from './chart.js';
 
 // The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
 export const KINDS = [
-  ['goal', 'Goals', '#facc15', null, 'star'], ['orders', 'Work orders', '#7c3f16', null, 'order'], ['missions', 'Other missions', '#e5e7eb', null, 'diamond'], ['lifts', 'Lifts', LIFT_COLOR, '🚡'], ['places', 'Home, boats and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
+  ['goal', 'Goals', '#facc15', null, 'star'], ['orders', 'Work orders', '#7c3f16', null, 'order'], ['missions', 'Other missions', '#e5e7eb', null, 'diamond'], ['grow', 'Where your trees grow', '#5f9150', '🌱', 'sapling'], ['lifts', 'Lifts', LIFT_COLOR, '🚡'], ['places', 'Home, boats and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
   ['woods', 'Woods challenges', '#b45309', '🎯'], ['camp', 'Campsites', '#a16207', '⛺'], ['hangouts', 'Hangouts', '#7c2d12', '🔥'], ['sprint', 'Sprints', '#3b82f6'], ['people', 'People', '#f9fafb'],
   ['dares', 'Dares', '#c026d3', '🚩'], ['friends', 'Friends', '#22d3ee'], ['riders', 'Riders', '#a3e635'], ['stash', 'Boxes', '#e6b422', null, 'tip'], ['summit', 'Summits', '#6b7280'], ['work', 'Trail work', '#ea580c', '⛏'],
   ['geese', 'Geese', '#a8a29e'],
@@ -35,7 +35,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   el.innerHTML = '<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button><button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><nav class="legend"></nav>';
   const keyEl = el.querySelector('.key'), questEl = el.querySelector('.quests'), sideEl = el.querySelector('.side'), hidden = () => new Set(prefs().mapHide ?? []);
   // What you are in the middle of comes first, whatever order main.js lists them in.
-  const FIRST = ['Racing now', 'Story', 'Side quests'], place = m => (FIRST.indexOf(m.group) + 1) || 9, missions = () => quests.list().slice().sort((a, b) => place(a) - place(b));
+  const FIRST = ['Racing now', 'Story', 'Side quests'], place = m => (FIRST.indexOf(m.group) + 1) || 9, missions = () => { const l = quests.list(), groups = [...new Set(l.map(m => m.group))]; return l.slice().sort((a, b) => place(a) - place(b) || groups.indexOf(a.group) - groups.indexOf(b.group)); };
   let tab = 'missions', questsWere = '', sel = -1;   // sel: the mission highlighted from the controller or the arrow keys
   const showTab = t => { tab = t; for (const b of sideEl.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === t); questEl.hidden = t !== 'missions'; keyEl.hidden = t !== 'key'; };
   showTab(tab);
@@ -163,7 +163,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   const api = {
     isOpen: () => open,
     open(bike) {                                      // opens on the bike, at the zoom it was left at
-      open = true; el.hidden = false; if (wide) overEdge(false);
+      open = true; el.hidden = false; quests.opened?.(); if (wide) overEdge(false);
       if (bike) { view.x = bike.x; view.z = bike.z; hold(); }
     },
     wide: () => wide,                                // the chart is up, not the island's own map
@@ -263,24 +263,26 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         questsWere = questsNow;
         let group = '';
         questEl.innerHTML = list.map(m => (m.group !== group ? `<li class="group">${(group = m.group)}</li>` : '')
-          + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}${list.indexOf(m) === sel ? ' sel' : ''}"><b>${m.at ? (m.repair ? `<img class="glyph" src="${shapePicture({ shape: 'order', now: m.id === on || (!on && m.id === 'story') })}" alt="">` : m.id === on || (!on && m.id === 'story') ? '<i class="glyph now">★</i>' : `<i class="glyph${m.id === 'story' ? ' story' : ''}">◆</i>`) : ''}${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
-          + `<li class="note">${list.length ? 'The one you track is your waypoint, and the goal line follows it.' : 'Nothing to do for anyone right now.'}</li>`;
+          + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}${list.indexOf(m) === sel ? ' sel' : ''}"><b>${m.at ? (m.mark ? `<img class="glyph tree" src="${shapePicture(m.mark)}" alt="">` : m.repair ? `<img class="glyph" src="${shapePicture({ shape: 'order', now: m.id === on || (!on && m.id === 'story') })}" alt="">` : m.id === on || (!on && m.id === 'story') ? '<i class="glyph now">★</i>' : `<i class="glyph${m.id === 'story' ? ' story' : ''}">◆</i>`) : ''}${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
+          + `<li class="note">${list.length ? 'Follow one and the ★ goes to it.' : 'Nothing to do for anyone right now.'}</li>`;
       }
       if (keyNow !== keyWas) {
         keyWas = keyNow;
         keyEl.innerHTML = KINDS.filter(([kd]) => count[kd]).map(([kd, name, color, icon, shape]) =>
-          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}${kd === ksel ? ' sel' : ''}"><i style="${shape === 'order' ? `background:url(${shapePicture({ shape })}) center / 20px no-repeat;box-shadow:none;border:0` : shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] ?? '' : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('');
+          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}${kd === ksel ? ' sel' : ''}"><i style="${shape === 'order' || shape === 'sapling' ? `background:url(${shapePicture({ shape, color, icon })}) center / 20px no-repeat;box-shadow:none;border:0` : shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] ?? '' : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('');
       }
       if (!off.has('lifts')) drawLifts(ctx, dot * 0.34, (x, z) => [(x - left) * k, (z - top) * k]);   // over the fog, under every mark
       // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
       // under them until a closer zoom parts them. Then names, again most important first, none on top of another.
       const shown = marks.filter(m => !off.has(m.kind) || m.kind === 'goal' || !m.kind)
-        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.icon ? dot * 1.9 : m.shape === 'star' ? dot * 2 : m.shape === 'order' ? dot * (m.now ? 2.3 : 1.9) : m.shape ? dot * 1.5 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
+        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.shape === 'sapling' ? dot * 3.1 : m.icon ? dot * 1.9 : m.shape === 'star' ? dot * 2 : m.shape === 'order' ? dot * (m.now ? 2.3 : 1.9) : m.shape ? dot * 1.5 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
+        .map(q => q.m.shape === 'sapling' ? { ...q, y: q.y - q.r * 0.9 } : q)      // a small tree stands on its spot
         .filter(q => q.x > -40 && q.y > -40 && q.x < px + 40 && q.y < px + 40)
         .sort((a, b) => a.rank - b.rank);
       const placed = [];
       for (const q of shown) {
-        q.small = !q.m.guide && placed.some(p => Math.hypot(p.x - q.x, p.y - q.y) < (p.r + q.r) * 0.8);
+        const tree = q.m.shape === 'sapling';        // (gives way only to another tree)
+        q.small = !q.m.guide && placed.some(p => (!tree || p.m.shape === 'sapling') && Math.hypot(p.x - q.x, p.y - q.y) < (p.r + q.r) * (tree ? 0.5 : 0.8));
         if (!q.small) placed.push(q);
       }
       // The one under the pointer, or the controller's cursor, gets a card; any mark, even a small one.
@@ -367,13 +369,13 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       const barNow = legend([
         pad && { k: '✕', what: cursor.label ?? '', main: true },
         !pad && { what: mayTravel(prefs()) ? `${touch ? 'Tap' : 'Click'} a mark to travel, anywhere else for a waypoint` : `${touch ? 'Tap' : 'Click'} for a waypoint` },
-        beside && !touch && { k: k2('□', 'Enter'), what: tab === 'key' ? (off2 ? 'Show it' : 'Hide it') : lit && lit.id === on ? 'Stop tracking' : 'Track it', act: 'choose', main: true, off: tab === 'key' ? !ksel : !lit && !pad },
+        beside && !touch && { k: k2('□', 'Enter'), what: tab === 'key' ? (off2 ? 'Show it' : 'Hide it') : lit && lit.id === on ? 'Stop following' : 'Follow', act: 'choose', main: true, off: tab === 'key' ? !ksel : !lit && !pad },
         '|',
-        { k: k2('R3', 'O'), what: 'Mission book', act: 'book' },
-        beside && !touch && { k: k2('R stick', '↑ ↓'), what: tab === 'key' ? 'Kinds' : 'Missions' },
-        beside && pad && { k: '△', what: tab === 'key' ? 'Missions' : 'Key', act: 'side' },
-        pad && { k: 'L1 R1', what: 'Next place', wide: true },
-        { k: k2('L2 R2', '− +'), what: touch ? 'Closer' : 'Zoom', act: 'in' }, touch && { what: 'Farther', act: 'out' }, !touch && view.zoom <= 1 && chart.on() && { k: k2('L2', '−'), what: 'Every island', act: 'out' },
+        { k: k2('R3', 'O'), what: 'Missions', act: 'book' },
+        beside && !touch && { k: k2('R stick', '↑ ↓'), what: 'List' },
+        beside && pad && { k: '△', what: tab === 'key' ? 'List of missions' : 'Key', act: 'side' },
+        pad && mayTravel(prefs()) && { k: 'L1 R1', what: 'Next place', wide: true },
+        { k: !touch && view.zoom <= 1 && chart.on() ? k2('R2', '+') : k2('L2 R2', '− +'), what: touch ? 'Closer' : 'Zoom', act: 'in' }, touch && { what: 'Farther', act: 'out' }, !touch && view.zoom <= 1 && chart.on() && { k: k2('L2', '−'), what: 'Every island', act: 'out' },
         { k: k2('◯', 'M'), what: 'Close', act: 'close', go: true },
       ]);
       if (barNow !== barWas) help.innerHTML = barWas = barNow;

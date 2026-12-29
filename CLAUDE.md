@@ -59,7 +59,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: linked banks, dry lake, mesa, rain hollows. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
-| [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars, bike lifts. |
+| [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars. |
 | [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
@@ -77,7 +77,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [makers](docs/makers.md), [frames](docs/world-frames.md) | Bike makers. |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
-| [trade](docs/trade.md) | Special shops, makers' sheds. |
+| [trade](docs/trade.md), [bounties](docs/bounties.md) | Shops, jobs. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
 | [awards-passport](docs/awards-passport.md) | What keeps count of what you do, and what it pays. |
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, the first off-the-bike games. |
@@ -108,9 +108,9 @@ This file is loaded into every session, so it holds only what every change needs
 | [owners](docs/owners.md) | Seven Owners, one bike from 1974 to now: its chapters, what they must agree on, its scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: chapters, rules for its words. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: how a puddle is made. |
-| [story-mode](docs/story-mode.md), [arc](docs/story-arc.md) | Story on the main menu: chapters, side quests, talk. |
-| [story-islands](docs/story-islands.md) | Story mode past April. |
-| [story-water](docs/story-water.md) | Story mode's puddles. Read before any scene with water. |
+| [story-mode](docs/story-mode.md), [arc](docs/story-arc.md), [first bike](docs/first-bike.md) | Story mode: chapters, side quests, talk. |
+| [story-islands](docs/story-islands.md) | Past April. |
+| [story-water](docs/story-water.md) | Its puddles. Read before any water scene. |
 | [train](docs/train.md) | The 8:15, where the morning train is a horse: rules, chapters, riding the rails. |
 | [night-train](docs/night-train.md) | A train to live aboard, Explore. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |

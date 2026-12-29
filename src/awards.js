@@ -26,7 +26,7 @@ export const CLIFFORD = { mins: 20, far: 2 * US.MI, pay: 8 };   // the Matt Clif
 // Things to do in a day. need: how many in a day count (in the activity's units, metres for boat: per turns one into what is shown, say words them); trophy: [bronze, silver, gold] in all time,
 // with each tier's name. unit names the count on the Book tab.
 export const ACTS = [
-  { id: 'sprint', icon: '⏱️', name: 'Ride a sprint', how: 'Through a green gate and on to the red one', unit: 'sprints', trophy: [[1, 'Off the line'], [25, 'Gate crasher'], [100, 'Segment hunter']] },
+  { id: 'sprint', icon: '⏱️', name: 'Ride a sprint', how: 'From the post with one white band to the post with two', unit: 'sprints', trophy: [[1, 'Off the line'], [25, 'Post haste'], [100, 'Segment hunter']] },
   { id: 'tricks', icon: '🤸', name: 'Land five tricks', need: 5, how: 'Wheelies, manuals, skids, whips, hops, spins', unit: 'tricks', trophy: [[25, 'Show-off'], [250, 'Style points'], [2000, 'Trick machine']] },
   { id: 'discgolf', icon: '🥏', name: 'Play a hole of disc golf', how: 'Any tee, any course, or a lone hole in the woods', unit: 'holes', trophy: [[1, 'Chains rattled'], [50, 'Hyzer flip'], [250, 'Disc golf dad']] },
   { id: 'minigolf', icon: '⛳', name: 'Sink a hole of mini golf', how: 'The felt holes near town', unit: 'holes', trophy: [[1, 'Putt putt'], [50, 'Windmill whisperer'], [250, 'Felt legend']] },

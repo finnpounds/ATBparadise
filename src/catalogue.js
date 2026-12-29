@@ -147,6 +147,7 @@ import { PROP_PARTS, PROP_BOXES } from './propparts.js';
 import { LINE_PARTS, LINE_BOXES } from './lineparts.js';
 import { SWAP_PARTS, SWAP_COLOURS, SPLINES, SPLINE_OF, HEAD_OF } from './swapparts.js';
 import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
+import { FORKS, forked, whyFork, forkRoom } from './forks.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
 // seatTube (centre to centre), the seat and head angles, headTube, chainstay, bbDrop and the fork's rake.
@@ -1437,7 +1438,8 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
   'whisky-milhouse': 31.8, 'whisky-winston': 31.8, 'stooge-tracker-85': 31.8, 'hudski-longhorn': 31.8, 'passchier-gump': 31.8, 'simworks-fun-3': 31.8, 'crust-jungle-runner': 31.8 };
 // The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
 // Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
-Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }] });
+Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }],
+  fork: (BRANDS ? FORKS : FORKS.slice(0, 1)).map(k => ({ ...k, brand: k.by ? short(k.by) : '' })) });   // forks.js; none: the frame's own
 for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS, HOLD_PARTS, { cargo: LUGGAGE }, TRIM_PARTS, ROTOR_PARTS, HAND_PARTS, SWAP_PARTS, SPRING_PARTS, PROP_PARTS, LINE_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
 PARTS.drivetrain.push(...[...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES, ...SPRING_BOXES, ...PROP_BOXES, ...LINE_BOXES].map(g => ({ brand: short(g.by), late: true, ...g })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
@@ -1660,12 +1662,12 @@ export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Sp
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Rear shifter', frontShifter: 'Front shifter', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
   ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Front rack or bag', rack: 'Rear rack', seatbag: 'Under the saddle',
   framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint',
-  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)', adapter: 'Stem adapter', post: 'Seatpost', fenders: 'Fenders', bottle: 'Bottle and cage', pump: 'Frame pump', trailer: 'Trailer' };
+  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)', adapter: 'Stem adapter', post: 'Seatpost', fenders: 'Fenders', bottle: 'Bottle and cage', pump: 'Frame pump', trailer: 'Trailer', fork: 'Fork' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
-export const GROUPS = { bars: ['bars', 'stem', 'adapter', 'headset', 'light', 'headlamp', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
+export const GROUPS = { frame: ['frame', 'fork'], bars: ['bars', 'stem', 'adapter', 'headset', 'light', 'headlamp', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
   saddle: ['saddle', 'post', 'collar'], drivetrain: ['cranks', 'rings', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'shiftHousing'],
   brakes: ['brakes', 'rotors', 'levers', 'brakeHousing', 'ferrules'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'trailer', 'fenders', 'bottle', 'pump', 'kickstand'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
@@ -1707,7 +1709,7 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
   ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none',
-  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none', adapter: 'none', post: 'none', fenders: 'none', bottle: 'none', pump: 'none', trailer: 'none' };
+  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none', adapter: 'none', post: 'none', fenders: 'none', bottle: 'none', pump: 'none', trailer: 'none', fork: 'none' };
 
 // Wide bikes (Finn, 2026-12-21, Fat Tire Island: "all the shops pretty much sell like super plus size tire builds ... not all fat
 // bikes, but like stuff up to like, 2.8, 3"): whole bikes the island's shops sell (completes.js) and its riders ride. The first
@@ -1805,14 +1807,14 @@ export const LACING = {
 // frame came with: its own fade, panels or splatter and its maker's names on the factory paint, plain over a repaint.
 export const SCHEMES = { maker: 'As it came', solid: 'Solid', fade: 'Fade up', sweep: 'Fade back', panels: 'Panels', twotone: 'Two-tone', bands: 'Bands', splatter: 'Splatter' };
 export const DECALS = { maker: 'As it came', names: 'Names', none: 'None', retro: 'Retro', own: 'Your words' };
-export const COAT = { scheme: 'maker', second: 'cream', accent: 'none', decals: 'maker', ink: 'auto', text: '' };
+export const COAT = { scheme: 'maker', second: 'cream', accent: 'none', decals: 'maker', ink: 'auto', text: '', fork: 'maker' };   // fork: 'maker' as it came (a frame's own is painted with it, a swapped one keeps its own color), 'match' painted with the frame, or a color
 export function coatOf(build) {
   const c = build?.coat, paints = PARTS.paint.map(q => q.id);
   if (!c || typeof c !== 'object') return null;
   const pick = (v, ok, d) => ok.includes(v) ? v : d;
   return { scheme: pick(c.scheme, Object.keys(SCHEMES), 'maker'), second: pick(c.second, paints.filter(id => id !== 'factory'), 'cream'),
     accent: pick(c.accent, ['none', ...paints], 'none'), decals: pick(c.decals, Object.keys(DECALS), 'maker'), ink: pick(c.ink, ['auto', ...paints], 'auto'),
-    text: String(c.text ?? '').replace(/[^\w .,'&!?#*+-]/g, '').slice(0, 20) };
+    text: String(c.text ?? '').replace(/[^\w .,'&!?#*+-]/g, '').slice(0, 20), fork: pick(c.fork, ['maker', 'match', ...paints.filter(id => id !== 'factory')], 'maker') };
 }
 export const lacingOf = build => ({
   front: build?.lacing?.front in LACING ? build.lacing.front : '3x',
@@ -1834,17 +1836,33 @@ const rearOf = (frame, build) => +build?.cold?.[frame.id] || frame.rear;
 // What the framebuilder has done to a frame on this build (build.mods, by frame id): disc tabs brazed on (disc), the rim
 // brake posts moved up 12.5 mm for 650b (posts). Kept with the build, as cold-setting is.
 export const modsOf = (frame, build) => build?.mods?.[frame.id] ?? {};
+// Dimpled chainstays (mods.dimple; Finn, 2026-12-28: "a little more clearance on old frames (or have the option to bend frame/dimple chainstays)"). What stops an old frame at 65 mm is its stays, not its fork, so a
+// framebuilder squeezes them in beside the tire and a steel frame then takes a plus tire, as far as its fork crown lets it (room()). Drawn as a plus frame is: stays pressed flat, and out round the tire.
+// canDimple: whether that would gain it anything. dimpled: the frame as it is on this build. DIMPLE_650: what it gains on 650b wheels in a 26" frame, mm (a guess).
+export const DIMPLE_650 = 7;
+export const canDimple = f => f.metal === 'steel' && !f.plus && !f.fatTyres && !f.bed && !f.takes && f.wheel !== '20' && PARTS.tyres.some(t => t.fit[f.wheel]?.[1] > 65 && t.fit[f.wheel][1] + 2.5 <= room(f));   // (2.5: what it spreads on a 25 mm rim)
+export const dimpled = (frame, build) => modsOf(frame, build).dimple && canDimple(frame) ? { ...frame, plus: true, dimple: true } : frame;
+// The frame with the fork that is in it on this build (forks.js), dimpled or not. Kept once worked out: why() asks for the same few over and over.
+const FORKED = new Map();
+export const frameOn = (frame, build) => {
+  const f = dimpled(frame, build), k = build?.fork && build.fork !== 'none' && PARTS.fork.find(q => q.id === build.fork);
+  if (!k) return f;
+  const key = `${f.id}|${k.id}|${f.dimple ? 1 : 0}`, had = FORKED.get(key);
+  if (had && had.own.id === f.id && had.own.stack === f.stack && had.own.chainstay === f.chainstay && had.own.headAngle === f.headAngle) return had;   // (a frame you draw at the framebuilder's keeps its id)
+  const made = forked(f, k); if (made !== f) FORKED.set(key, made);
+  return made;
+};
 export const mountsOf = (frame, build) => frame.mounts === 'rim' && modsOf(frame, build).disc ? 'both' : frame.mounts;
 // 650b conversions (Finn, 2026-12-19): a 26" frame can run 650b wheels (build.wheel). A 650b rim (584 mm bead seat) is
 // 25 mm bigger round than a 26" one (559), so the tyre must be 12.5 mm less tall to clear the fork crown, seat-stay bridge
-// and chain stays: a 26" frame here clears about a 26 × 2.2 (56 mm, from memory), so up to a 650b × 43, and a 650b × 42
+// and chain stays: a 26" frame here clears about a 26 × 2.35 (60 mm; 56 until Finn asked for a little more on old frames, 2026-12-28), so up to a 650b × 47, and a 650b × 42
 // stands about as tall as the 26 × 2.1 it replaces. Rim brake pads must sit 12.5 mm higher: cantilever pads slide up
 // their arms' slots (bolted high they bite a little weaker), V-brake pads can't go that far, so V-brakes need the
 // framebuilder to move the posts up, after which they no longer reach a 26" rim. Disc brakes don't care.
-export const CLEAR_26 = 56, LIFT_650 = 12.5;
+export const CLEAR_26 = 60, LIFT_650 = 12.5;
 export const wheelOf = (frame, build) => frame.wheel === '26' && !frame.fatTyres && build?.wheel === '650b' ? '650b' : frame.wheel;   // not a fat bike
 // The widest tyre a 26" frame takes on 650b wheels: what its maker says, where they do, or CLEAR_26 less LIFT_650.
-export const mostOn650 = frame => frame.takes?.['650b'] ?? Math.floor(CLEAR_26 - LIFT_650);
+export const mostOn650 = frame => frame.takes?.['650b'] ?? Math.floor(CLEAR_26 - LIFT_650) + (frame.dimple ? DIMPLE_650 : 0);
 const converted = (frame, build) => wheelOf(frame, build) !== frame.wheel;
 // The spoke count of a wheel: the most holes that the rim and hub both come drilled for.
 export const holesOf = (rim, hub) => Math.max(0, ...rim.holes.filter(h => hub.holes.includes(h)));
@@ -1869,7 +1887,7 @@ const spaced = (frame, rear, hub) => hub.width === rear || (frame.metal === 'ste
 // Whether a stem goes on by way of a quill adapter: a threadless one on a threaded steerer (a Bullmoose bar is its own stem).
 const adapting = (frame, stem, bars) => frame.threaded && stem.kind === 'threadless' && bars.type !== 'bullmoose';
 export function why(slot, part, build) {
-  const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
+  const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = slot === 'fork' ? dimpled(on('frame'), build) : frameOn(on('frame'), build), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
     if (part.id === 'none') return on('cassette').kind === 'fixed' || on('hubs').coaster ? null : 'no brakes: only a fixed gear or a coaster hub can be slowed by the legs';
     const mounts = mountsOf(frame, build), posts = modsOf(frame, build).posts, v = part.type === 'v' || part.type === 'mini-v';
@@ -1883,6 +1901,7 @@ export function why(slot, part, build) {
     if (part.hydraulic && barKind(on('bars')) === 'flat' && !PARTS.levers.some(l => l.hose === part.hose && l.bar === 'flat')) return 'hydraulic: its levers are for drop bars';
     return null;
   }
+  if (slot === 'fork') return whyFork(part, frame, { brake: on('brakes').id === 'none' ? null : disc ? 'disc' : 'rim', wheel: wheelOf(frame, build) });
   if (slot === 'tyres' && (part.bead ?? 0) !== (on('rims').bead ?? 0)) return part.bead ? '27-inch: 8 mm bigger round than a 700c rim' : 'a 27-inch rim: it is 8 mm bigger round than this tire';
   if (slot === 'rims') return frame.wheelF && !part.sizes.includes(frame.wheelF) ? `not made in ${wheelName(frame.wheelF)}, for the front wheel`
     : !part.sizes.includes(wheelOf(frame, build)) ? `not made in ${wheelName(wheelOf(frame, build))}`
@@ -1905,7 +1924,7 @@ export function why(slot, part, build) {
     if (frame.wheelF && !part.fit[frame.wheelF]) return `not made in ${wheelName(frame.wheelF)}, for the front wheel`;
     const w = Math.max(part.fit[wheel][1], part.fit[frame.wheelF]?.[1] ?? 0), inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     if (converted(frame, build) && w > mostOn650(frame)) return `too tall for ${frame.takes ? `the ${frame.name}` : 'a 26" frame'} on 650b wheels: it rubs the fork crown (up to ${mostOn650(frame)} mm fits)`;
-    if (tooFat(frame, w, wheel) && !(frame.plus && w <= PLUS_MOST)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, far too wide for this frame`;
+    if (tooFat(frame, w, wheel) && !(frame.plus && w <= PLUS_MOST)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, too wide for this frame${canDimple(frame) && w <= room(frame, wheel) ? ' (a framebuilder can dimple the chainstays)' : ''}`;
     if (w > (frame.takes?.[wheel] ?? Infinity)) return `${part.fit[wheel][0]}: wider than ${frame.brand} says the ${frame.name} takes (up to ${frame.takes[wheel]} mm)`;
     const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
     if (wide > fits) return `${Math.round(wide)} mm wide on this rim: it rubs the ${frame.name}'s fork crown or tubes (up to ${fits} mm fits)`;
@@ -1990,8 +2009,8 @@ export const slimTube = frame => frame.metal === 'steel' && frame.fat <= 1.1 && 
 // the hub on the rim and frame, tyres on the frame and rim, the cassette on the hub, levers and
 // shifters on the bars, and brake housing that is safe on brakes. Brakes come first (on the frame's
 // mounts), since rims, hubs, rotors and levers hang on them; the headset on the steerer; crank caps on the crank.
-const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'adapter', 'headset', 'levers', 'shifters', 'frontShifter', 'brakeHousing', 'crankCaps', 'rings', 'fenders', 'bottle', 'pump'];
-const BARE = ['rings', 'fenders', 'bottle', 'pump'];   // left empty, not swapped for another, when it no longer goes on
+const DEPENDS = ['brakes', 'fork', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'adapter', 'headset', 'levers', 'shifters', 'frontShifter', 'brakeHousing', 'crankCaps', 'rings', 'fenders', 'bottle', 'pump'];
+const BARE = ['fork', 'rings', 'fenders', 'bottle', 'pump'];   // left empty, not swapped for another, when it no longer goes on
 
 // The parts that can go in a slot on this build.
 export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, build));
@@ -2047,7 +2066,7 @@ export function needs(build, slot, id, has) {
 export function resolve(build) {
   const b = normalise(build), p = { fit: b.fit, lacing: b.lacing, coat: b.coat ?? COAT };
   for (const slot in SLOTS) p[slot] = find(slot, b[slot]);
-  p.frame = { ...p.frame, rear: rearOf(p.frame, b), wheel: wheelOf(p.frame, b), mounts: mountsOf(p.frame, b), mods: modsOf(p.frame, b), converted: converted(p.frame, b) };
+  p.frame = { ...frameOn(p.frame, b), rear: rearOf(p.frame, b), wheel: wheelOf(p.frame, b), mounts: mountsOf(p.frame, b), mods: modsOf(p.frame, b), converted: converted(p.frame, b) };
   // A tyre measures about 0.4 mm wider for each mm of rim width over the 19 mm it is sized on (Continental).
   const [size, nominal] = p.tyres.fit[p.frame.wheel], width = Math.round((nominal + 0.4 * (p.rims.inner - 19)) * 10) / 10;
   p.tyres = { ...p.tyres, size, width };
@@ -2203,7 +2222,9 @@ export function detail(slot, p, build) {
   const bits = p.id === 'none' ? () => [] : {
     frame: () => [p.year, p.size, mountsOf(p, build) === 'disc' ? 'disc only' : mountsOf(p, build) === 'both' ? 'disc or rim brakes' : null,
       `${wheelName(p.wheel)} ${p.wheelF ? 'back wheel, 20" front' : 'wheels'}${build.frame === p.id && wheelOf(p, build) !== p.wheel ? `, running ${wheelName(wheelOf(p, build))}` : ''}`,
-      modsOf(p, build).disc ? 'disc tabs brazed on' : null, modsOf(p, build).posts ? 'brake posts moved up' : null, p.bed ? `${US.inches(p.bed.l * 100)} × ${US.inches(p.bed.w * 100)} in load bed` : null, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
+      modsOf(p, build).disc ? 'disc tabs brazed on' : null, modsOf(p, build).posts ? 'brake posts moved up' : null, modsOf(p, build).dimple ? 'chainstays dimpled' : null, p.bed ? `${US.inches(p.bed.l * 100)} × ${US.inches(p.bed.w * 100)} in load bed` : null, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
+    fork: () => { const most = Math.min(forkRoom(p), p.fat ? 112 : p.plus ? PLUS_MOST : 65);
+      return [p.year, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'} steerer`, wheelName(p.wheel), { rim: 'rim brakes', disc: 'disc brakes', both: 'rim or disc brakes' }[p.mounts], p.wheel === '700c' ? `${most} mm tires at most` : `${(most / 25.4).toFixed(1)}" tires at most`]; },
     tyres: () => [p.fit[wheelOf(frame, build)]?.[0] ?? (p.fit['26'] ?? Object.values(p.fit).at(-1))[0], frame.wheelF && p.fit[frame.wheelF] ? `${p.fit[frame.wheelF][0]} front` : null, p.studs ? 'studded' : null, `${p.wall} wall`],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),

@@ -30,7 +30,7 @@ Draw calls, triangles, what was measured, what to do with new props.
 - Running better (Finn, 2026-12-20: "see if just like there are ways to make the game run better"). Measured headless (`window.renderer.info`,
   software GL, so counts not milliseconds): in town on Four Winds a frame was about 1,940 draw calls over 9,300 scene objects; out on
   the trails 530 to 650 calls. Three walks every object every frame, so loose props cost even when they are not drawn. Now: props that
-  never move are baked into one mesh (`bakeFlat` in partMesh.js: flat Lambert boxes into one vertex-coloured mesh; sprint gates, disc
+  never move are baked into one mesh (`bakeFlat` in partMesh.js: flat Lambert boxes into one vertex-coloured mesh; sprint posts, disc
   golf tees and baskets, skinnies, the shed's furniture), display bikes are one mesh a material (`still`: workshop yards, kept bikes),
   stashes and their markers past 170 m are hidden (twelve looked at a frame), and trees, stashes and baked props have their matrices
   frozen. Town: about 1,250 calls, 7,500 objects. New static props should go through `bakeFlat` (in activities.js set `props` while

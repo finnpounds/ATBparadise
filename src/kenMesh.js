@@ -198,22 +198,33 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   const L = k.locked ? S.lock ??= { from: null } : S.lock = null;
   if (L) {
     const T = k.locked.T, turnR = a => new THREE.Quaternion().setFromAxisAngle(R, a), nearest = (q, n, axis, before) => { const other = q.clone(); before ? other.premultiply(kq2.setFromAxisAngle(axis, Math.PI)) : other.multiply(kq2.setFromAxisAngle(axis, Math.PI)); return Math.abs(other.dot(n)) > Math.abs(q.dot(n)) + 1e-3 ? [other, Math.PI] : [q, 0]; };
+    // Pressure turns it half over on the way, end over end as a kenflip goes, about the middle of the two; what little is left to bring it square comes with it.
+    const press = k.locked.press, half = u => turnR(-k.dir * Math.PI * u), over = press ? half(1).multiply(L.from ?? G.q.at ?? new THREE.Quaternion()) : null;
     if (!L.from) {
       const q0 = (G.q.at ?? new THREE.Quaternion()).clone(), ken0 = G.ken.at?.clone() ?? new THREE.Vector3(), tama0 = G.tama.at?.clone() ?? new THREE.Vector3(), back = q0.clone().invert();
       Object.assign(L, { from: q0, ken: ken0, seat: tama0.clone().sub(ken0).applyQuaternion(back), tq: (G.tq.at ?? new THREE.Quaternion()).clone(), grip: (G.fist.at?.clone() ?? ken0.clone()).sub(ken0).applyQuaternion(back), hold: S.held ?? 'spike' });
       if (tamaHeld) {
         const on = KD.KEN_SPOTS[KD.STATES[k.dest].spot];
-        [L.to, S.face] = nearest(basisQ(KD.POSES.spike, new THREE.Quaternion()).premultiply(turnR(2 * Math.PI * on.hole)), q0, U, true); S.faced = S.face; S.faceV = 0;
+        [L.to, S.face] = nearest(basisQ(KD.POSES.spike, new THREE.Quaternion()).premultiply(turnR(2 * Math.PI * on.hole)), over ?? q0, U, true); S.faced = S.face; S.faceV = 0;
         L.end = L.seat.clone().applyQuaternion(L.to).negate(); L.tq1 = turnR(stunt ? 0 : Math.PI);
       } else {
         const p = KD.POSES[k.pose];
-        if (k.locked.up) { L.to = q0; S.bar = 0; } else if (k.pose === 'sspike') [L.to, S.bar] = nearest(basisQ(p, new THREE.Quaternion()), q0, U, false); else { L.to = basisQ(p, new THREE.Quaternion()); S.bar = 0; }
+        if (k.locked.up) { L.to = q0; S.bar = 0; } else if (k.pose === 'sspike') [L.to, S.bar] = nearest(basisQ(p, new THREE.Quaternion()), over ?? q0, U, false); else { L.to = basisQ(p, new THREE.Quaternion()); S.bar = 0; }
         S.holdY = p.hold[1]; L.end = new THREE.Vector3(0, -S.holdY, 0).applyQuaternion(L.to); L.tq1 = k.locked.up ? L.tq : new THREE.Quaternion().setFromAxisAngle(A, -2 * Math.PI * p.hole);
+      }
+      if (press) {
+        L.mid = L.seat.clone().multiplyScalar(0.5); L.rest = L.to.clone().multiply(over.clone().invert()); L.rel = back.clone().multiply(L.tq); L.twist = L.to.clone().multiply(L.rel).invert().multiply(L.tq1);
+        L.hand = L.grip.clone().applyQuaternion(q0).add(ken0);
       }
     }
     const u = Math.min(1, k.t / T), e = ease(u);
-    S.q = L.from.clone().slerp(L.to, e); tama.q.copy(L.tq).slerp(L.tq1, e);
-    kenAt = L.end.clone().add(H).sub(H0); kenAt.lerpVectors(L.ken, kenAt, e).addScaledVector(U, 4.9 * T * T * u * (1 - u)).add(H0);
+    kenAt = L.end.clone().add(H).sub(H0);
+    if (press) {
+      const id = () => new THREE.Quaternion(), mid = q => L.mid.clone().applyQuaternion(q), to = kenAt.add(mid(L.to));
+      S.q = id().slerp(L.rest, e).multiply(half(e)).multiply(L.from); tama.q.copy(S.q).multiply(L.rel).multiply(id().slerp(L.twist, e));
+      kenAt = L.ken.clone().add(mid(L.from)).lerp(to, e).sub(mid(S.q));
+    } else { S.q = L.from.clone().slerp(L.to, e); tama.q.copy(L.tq).slerp(L.tq1, e); kenAt.lerpVectors(L.ken, kenAt, e); }
+    kenAt.addScaledVector(U, 4.9 * T * T * u * (1 - u)).add(H0);
     tamaAt = L.seat.clone().applyQuaternion(S.q).add(kenAt);
     for (const [g, v] of [['ken', kenAt.clone().sub(H0)], ['tama', tamaAt.clone().sub(H0)], ['q', S.q.clone()], ['tq', tama.q.clone()]]) led(G[g], v, dt);
     S.up = tamaHeld && !stunt ? 1 : 0; S.upV = 0; S.turning = { at: [0, 0], v: [0, 0] }; S.pose = null; S.turns = 0; S.com = S.comV = 0; sits(tamaHeld ? kenAt : tamaAt);
@@ -307,7 +318,8 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   const fist = tamaHeld ? tamaAt.clone().addScaledVector(U, stunt ? 0.04 : -0.04) : kenAt.clone().add(new THREE.Vector3(0, S.holdY - 0.035 * (1 - S.holdY / KD.TIE), 0).applyQuaternion(S.q));
   if (k.other) fist.copy(H).addScaledVector(U, -0.037);          // empty, on its way to the other part
   // Let go of and caught in another grip: the hand goes round by the right.
-  if (L) { const u = Math.min(1, k.t / k.locked.T); fist.lerpVectors(L.grip.clone().applyQuaternion(S.q).add(kenAt), fist, ease(u)).addScaledVector(R, 0.08 * Math.sin(Math.PI * u)); }
+  if (L?.hand) { const u = Math.min(1, k.t / k.locked.T); fist.lerpVectors(L.hand.clone().add(H0), fist, ease(Math.max(0, 2 * u - 1))); const over = stunt || k.pose === 'sspike' && !tamaHeld, up = Math.sin(Math.PI * u); fist.addScaledVector(U, over ? 0.04 * up : -0.05 * up).addScaledVector(R, over ? 0.12 * up : 0); }      // pressure: it stays, a little low, and the other part comes down into it; held from above, it is out to the right as that falls past
+  else if (L) { const u = Math.min(1, k.t / k.locked.T); fist.lerpVectors(L.grip.clone().applyQuaternion(S.q).add(kenAt), fist, ease(u)).addScaledVector(R, 0.08 * Math.sin(Math.PI * u)); }
   fist.copy(glided('fist', fist, { jolt: j.fist })); j.fist = false;
   // How that hand is turned: rolled with the forearm, and open and a little below while the ken spins out of it.
   const parting = (k.next && k.throwIn() < 0.03) || (k.tight && !k.next && k.handIn() < KD.TEMPO.back + 0.03), empty = !!k.other || parting, open = flying && (L ? k.timeLeft() > 0.06 : !tamaHeld && !swapping && S.turns > 0.1), flat = open || empty || G.fist.place.length() > 0.04;   // flat too till it has got to the other part

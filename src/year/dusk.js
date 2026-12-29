@@ -14,21 +14,23 @@ import { buildFor } from '../completes.js';
 import { ask } from '../drawbridges.js';       // the harbor's, stuck half up
 import { buildBike } from '../bikeMesh.js';
 import { water, SOMEBODY, BIKE } from '../water/kit.js';
-import { people, yours as island, tonight, note, snug, PEOPLE, COAT, OCT, HAND } from './kit.js';
+import { people, yours as island, tonight, note, noted, snug, PEOPLE, COAT, OCT, HAND } from './kit.js';
 import { music } from '../music.js';
 import { label } from '../pad.js';
 import { turnedAway } from './tools.js';
 import { lenders } from './lenders.js';
-import { street } from './street.js';
+import { street, drain, EVENING, AIR } from './street.js';
+import { firstBike, yourBike, onTheWay, SHOP } from './firstbike.js';
 import { TREE as YARD } from '../treespot.js';
 import { treeMesh, dressFor } from '../skilltree.js';
 import { BOUGHS } from '../skills.js';
 import { jacket } from '../water/things.js';
-import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, HOME, ROLL, TREE } from './words.js';
+import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, HOME, TREE, STREET } from './words.js';
+import { RIDE } from './bikewords.js';
 
 const PI = Math.PI;
 const PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
-export const rider = { who: COAT, bike: normalise({ ...buildFor('antelope') }), mark: null };
+export const rider = { who: COAT, get bike() { return yourBike(); }, mark: null };      // the one Dana gave you, with the bars you picked (firstbike.js)
 export const start = D => D.P.gate;
 
 export function steps(D) {
@@ -43,12 +45,12 @@ export function steps(D) {
     cars.forEach(c => c.mats.forEach((m, i) => { m.color.setHex([0x4f8a6c, 0xd8c9a0, 0xffd58a, 0xffc873, 0x22262a][i]); }));
     const stand = (a, z, up = 0) => q.v(a, up, z), at = (F, a, z, turn) => { const g = q.at(a, z); Object.assign(F.want, { x: g.x, z: g.z, face: q.yaw + turn }); F.g.userData.life.placed = false; };
     const you = folk('You', q.at(0, 2.4).x, q.at(0, 2.4).z, q.yaw + PI), hal = folk('Hal', q.at(2.4, -1.5).x, q.at(2.4, -1.5).z, q.yaw), sack = S.add(solid([[B(0.36, 0.27, 0.2), 0x7a6a44, 0, 0.135, 0], [B(0.37, 0.2, 0.02), 0x8a7850, 0, 0.18, 0.105, 0.1], [new THREE.TorusGeometry(0.13, 0.012, 6, 18, PI), 0x4a3a26, 0, 0.27, 0]])); q.put(sack, -0.5, 0, 2.3, 0.3);
-    K.lean(stand(-2.3, -5.2), q.yaw + PI / 2 + 0.25, 0.05);
+    D.show('none');      // your bike is at the shop yet
     let u = 0; const frame = () => cars.forEach((c, i) => { const a = 0.55 * Math.max(0, u - 1.5) ** 2 - 14 + (cars.length - 1 - i) * CAR, g = q.at(a, 6.4); c.g.position.set(g.x, deck, g.z); c.g.rotation.set(0, q.yaw, 0); c.g.visible = a < 150; for (const m of c.mats) m.opacity = clamp((150 - a) / 40, 0, 1); });
     S.par((function* () { for (;;) { frame(); u += yield; } })()); sound.tone({ noise: true, freq: 260, len: 5, vol: 0.12 }); hal.see(face(you));
     S.wide(true); S.dark = 1; S.par(S.fade(0, 1.2)); yield* S.shot([stand(0, -22, 2.1), stand(0, 0, 2.0), 38], [stand(0, -15.5, 2.0), stand(0, 0, 1.9), 36], 9); hal.do('wave'); yield* S.wait(1); yield* S.fade(1, 0.35);
     S.wide(false); you.g.visible = sack.visible = false; at(hal, 0.12, -4.1, 0); const e = q.at(0, -1.9), E = D.eyes({ x: e.x, z: e.z, face: q.yaw + PI, h: 1.6, pitch: 0.02, turn: [0.9, 0.5], fov: 44 }), arm = K.hand(SKIN), cast = { Hal: hal }; hal.see(E.at); { const l = q.v(0.9, 2.5, -2.4); warmAt(l.x, l.y, l.z, 5); } K.eyes(E, 0.6); yield* S.fade(0, 0.4);
-    yield* talk(E, cast, HAL.hello); yield* talk(E, cast, HAL.list); yield* read(E, arm, listPaper()); yield* talk(E, cast, HAL.lamps); yield* S.fade(1, 0.5);
+    yield* talk(E, cast, HAL.hello); yield* talk(E, cast, HAL.list); yield* read(E, arm, listPaper()); yield* talk(E, cast, HAL.lamps); yield* talk(E, cast, RIDE); yield* S.fade(1, 0.5);
   }
 
   // A lamp comes on: a note up from the one before.
@@ -58,16 +60,16 @@ export function steps(D) {
 
   // ---- Down to the lane, and a lamp for every one you pass. Somebody comes out of a puddle. ----
   function* lamps() {
-    set0(17.85); S.dark = 1; S.par(S.fade(0, 0.9)); const light = bikeLight(), Q = water(D), p = P.puddle, H = Q.hole(p); let n = 0, out = false, who = null;
-    yield* D.rideTo({ way: D.spread(P.lamps.route), name: 'Lamp Lane', within: 4.5, during: (dt, i, k) => {
-      light(); if (n < 4 && Math.hypot(R[n].x - b.x, R[n].z - b.z) < 9) lampOn(++n);
+    set0(17.85); S.dark = 1; S.par(S.fade(0, 0.9)); const light = bikeLight(), Q = water(D), p = P.puddle, H = Q.hole(p); drain(D); const teach = onTheWay(D); let n = 0, out = false, who = null;
+    yield* D.rideTo({ way: D.spread(noted('bars') ? P.lamps.route.slice(SHOP.from) : P.lamps.route), name: 'Lamp Lane', within: 4.5, during: (dt, i, k) => {
+      light(); if (!out) teach.frame(i, dt); if (n < 4 && Math.hypot(R[n].x - b.x, R[n].z - b.z) < 9) lampOn(++n);
       if (!out && Math.hypot(p.x - b.x, p.z - b.z) < 14) {
-        out = true; const y = height(p.x, p.z); who = D.cyclist(SOMEBODY, BIKE); const to = [[p.x, p.z], [p.x + 1.1, p.z + 9], [-124.2, 128], [-121.2, 143], [-125, 158]]; who.go(to, { v: 9.5 }); who.v = 9.5; const g = who.g; Q.sheet(V(p.x, y, p.z), { x: 0.05, z: 1 }, 260, 6); sound.dip(0, 1, 1); sound.footstep('water'); S.say('Somebody: Evening!', 1.6);
+        out = true; S.hint(); const y = height(p.x, p.z); who = D.cyclist(SOMEBODY, BIKE); const to = [[p.x, p.z], [p.x + 1.1, p.z + 9], [-124.2, 128], [-121.2, 143], [-125, 158]]; who.go(to, { v: 9.5 }); who.v = 9.5; const g = who.g; Q.sheet(V(p.x, y, p.z), { x: 0.05, z: 1 }, 260, 6); sound.dip(0, 1, 1); sound.footstep('water'); S.say('Somebody: Evening!', 1.6);
         S.par((function* () { for (let t = 0; t < 3.6;) { t += yield; g.position.y += t < 0.45 ? -1.5 * (1 - t / 0.45) ** 2 + 0.55 * Math.sin(t / 0.45 * PI) : 0; } S.drop(g); g.visible = false; })());
         S.par((function* () { yield* S.wait(0.85); Q.wash(0.6); input.rumble(0.5, 0.7, 160); H.kind = 0; yield* S.wait(1.6); S.say(TABLE.jacket, 2.6); })());
       }
     } });
-    while (n < 4) { lampOn(++n); yield* S.wait(0.3); } D.hush(); yield* S.fade(1, 0.5);
+    teach.over(); while (n < 4) { lampOn(++n); yield* S.wait(0.3); } D.hush(); yield* S.fade(1, 0.5);
   }
 
   // ---- The table under the fifth. ----
@@ -96,7 +98,7 @@ export function steps(D) {
 
   // ---- Back up the lane with all of them on, to your shed; and whose the bike is. ----
   function* stand() {
-    set0(18.15, 5); S.dark = 1; window.school?.plant();
+    set0(18.05, 5); S.dark = 1; window.school?.plant();
     // What you mended, all of it at once (Finn, 2026-12-26: "when you fix something, nice little video of it running"): the last three come on up the lane towards you, with the town behind.
     { D.show('none'); S.wide(true); S.par(S.fade(0, 0.7)); S.par((function* () { yield* S.wait(1.1); for (let n = 6; n <= 8; n++) { lampOn(n); yield* S.wait(0.55); } })()); const up = (x, z, h) => V(x, height(x, z) + h, z); yield* S.shot([up(-84, 27, 5), up(-113, 92, 2.5), 40], [up(-85, 29.5, 5), up(-113, 92, 2.5), 40], 4.6); yield* S.fade(1, 0.35); S.wide(false); }
     S.par(S.fade(0, 0.8)); const light = bikeLight(); yield* D.rideTo({ way: D.spread(P.home.route), name: 'Your shed', within: 4.5, during: () => light() }); D.hush(); yield* S.fade(1, 0.5); D.show('none'); light(false);
@@ -134,8 +136,8 @@ export function steps(D) {
   // ---- The tree in your yard, which comes with the job, and what is on it (docs/story-mode.md, "The tree comes with the job"). ----
   // Finn, 2026-12-27: "make show wren's apple tree through a puddle and it's very fleshed out", and of things in place of the apples "that beats apples". So: hers stands in the puddle at its foot, half a year ago, with everything she had learned on it, over yours, which is bare.
   function* tree() {
-    set0(18.2, 8); S.dark = 1; note('tree'); if (!YARD) return; window.school?.plant();
-    const Q = water(D, { month: OCT, sides: { here: { name: '', sky: 'broken', wind: 3, hour: 18.2, sunset: 'rose', wet: 0.7, air: [0.62, 0.74, 0.86, 0.94], leaf: null }, there: { name: 'April', look: 5, sky: 'fair', wind: 5, hour: 10.4, sunset: null, wet: 0.2 } } }); Q.set({ hour: 18.2, as: COAT, tools: false, month: OCT }); D.show('none');
+    set0(18.05, 8); S.dark = 1; note('tree'); if (!YARD) return; window.school?.plant();
+    const Q = water(D, { month: OCT, sides: { here: { name: '', sky: 'broken', wind: 3, hour: 18.05, sunset: 'rose', wet: 0.7, air: [0.62, 0.74, 0.86, 0.94], leaf: null }, there: { name: 'April', look: 5, sky: 'fair', wind: 5, hour: 10.4, sunset: null, wet: 0.2 } } }); Q.set({ hour: 18.05, as: COAT, tools: false, month: OCT }); D.show('none');
     const q = set(D, K, { x: YARD.x, z: YARD.z }, { exact: true, yaw: YARD.face }), kid = q.at(1.5, 1.0), pim = folk('Pim', kid.x, kid.z, q.yaw - 0.5), cast = { Pim: pim }, you = folk('You', q.at(-1.5, 2.9).x, q.at(-1.5, 2.9).z, q.yaw + PI - 0.4); pim.high = 0.72; you.see(q.v(0, 1.3, 0)); pim.see(face(you));
     const w = q.at(-0.35, 1.15), H = Q.hole({ x: w.x, z: w.z, heading: q.yaw + PI / 2, a: 1.35, b: 0.62, small: true }), at = V(w.x, height(w.x, w.z), w.z); Q.dark(H); Q.mirrored(w);
     const hers = Q.on(q.put(treeMesh({ things: BOUGHS.map(b => b.skills.map(k => k.id)), got: Array.from({ length: 8 }, () => Array(8).fill(2)), ...dressFor({ t: 1.9, leaves: 1, fresh: 0.6 }) }), 0, 0, 0), { there: true }), mine = window.school?.tree(), coat = jacket(); coat.remove(coat.children.at(-1)); Q.on(q.put(coat, 2.97, 1.62, 0.02), { there: true }); hers.position.y = YARD.y; if (mine) { Q.on(mine, { here: true }); S.later(() => mine.traverse(m => { m.layers.set(0); })); }
@@ -148,24 +150,35 @@ export function steps(D) {
   // ---- And the evening is yours: the tree to look over, whoever is about, and the drawbridge when you like. ----
   function* loose() {
     const lend = lenders(D, K), look = island(D, { shop: HAL.shop, bridge: false, jobs: () => lend.jobs(['mo']) }); D.host.mended.show.lamps = 8; D.place(...YARD ? YARD.at(0.3, 5.2) : [P.stand.x, P.stand.z], (YARD?.face ?? 0) + PI);
-    yield* D.free(function* () { look(); lend.put(['mo']); S.par((function* () { yield* S.wait(0.7); if (YARD && !D.state.skills?.on) { window.treeView?.open(true); while (window.treeView?.isOpen()) yield; } for (const w of [TREE.then, HOME.loose]) { yield* S.wait(1); while (+S.el.say.style.opacity > 0) yield; S.say(w, 5); yield* S.wait(6); } })()); D.goal(HOME.bridge, P.quay); yield* D.taken(P.quay, LOCKED.bridge.look, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
+    yield* D.free(function* () { look(); lend.put(['mo']); S.par((function* () { yield* S.wait(0.7); if (YARD && !D.state.skills?.on) { window.treeView?.open(true); while (window.treeView?.isOpen()) yield; } for (const w of [TREE.then, HOME.loose]) { yield* S.wait(1); while (+S.el.say.style.opacity > 0) yield; S.say(w, 5); yield* S.wait(6); } })()); const { mud } = drain(D); water(D).hole({ x: mud.x, z: mud.z, heading: PI / 2, a: 0.75, b: 0.5, small: true }); D.offer(mud, STREET.drain.look, () => { S.par((function* () { for (const l of STREET.drain.says) yield* S.line(l); })()); }, 3);
+      D.goal(HOME.bridge, P.quay); yield* D.taken(P.quay, LOCKED.bridge.look, 7); D.goal(null); }, { bike: rider.bike, hour: EVENING, month: OCT });
   }
 
   // ---- The drawbridge, which wants a tool you haven't got; and Walt, who has gone ahead to fish off it. ----
   function* yours() {
-    set0(18.25, 8); S.dark = 1; D.show('none');
+    set0(EVENING, 8); S.dark = 1; D.show('none');
     const q = set(D, K, P.quay, { exact: true, yaw: P.quay.face }), wq = q.at(1.05, 0.55), walt = folk('Walt', wq.x, wq.z, q.yaw - 0.75), cast = { Walt: walt }, pole = S.add(solid([[C(0.004, 0.014, 2.6, 8).rotateX(PI / 2), 0x6a4b32, 0, 0, 1.0], [C(0.02, 0.02, 0.24, 8).rotateX(PI / 2), 0x2c2f33, 0, 0, -0.2]])), v = V(0, 0, 0); walt.want.hands = [[-0.06, 1.0, 0.36], [0.08, 1.06, 0.42]]; S.par((function* () { for (;;) { walt.hand(1, v); pole.position.copy(v); pole.rotation.set(-0.32, walt.g.rotation.y, 0, 'YXZ'); yield; } })());
     { const l = q.v(-0.6, 2.4, -0.6); warmAt(l.x, l.y, l.z, 6); } K.lean(q.v(-2.4, 0, -1.4), q.yaw + 0.5, 0.05); S.wide(true); const w = q.v(1.2, 1.9, -6); S.par(S.fade(0, 0.8)); yield* S.shot([w, q.v(0, 2.6, 26), 48], [q.v(0.6, 1.8, -3.5), q.v(0, 2.6, 26), 46], 4.2); yield* S.fade(1, 0.35); S.wide(false);
     const E = D.eyes({ x: P.quay.x, z: P.quay.z, face: q.yaw, h: 1.6, pitch: 0.02, turn: [1.1, 0.5], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* talk(E, cast, BRIDGE.told); yield* K.turn(E, q.v(-1, 3, 26), 0.8);
     const ask = turnedAway(D.state, 'bridge'), tag = document.createElement('div'); tag.style.cssText = 'position:absolute;left:50%;top:20vh;transform:translate(-50%,-14px) rotate(-1.2deg);opacity:0;background:#f3ecd8;color:#24355e;padding:2.4vh 4vh 2.6vh;border-radius:4px;box-shadow:0 10px 34px #0007;text-align:center;font-family:Georgia,serif;transition:opacity .3s,transform .3s;max-width:78vw'; tag.innerHTML = `<div style="font-size:clamp(20px,4vh,38px);font-weight:700">${ask.name}</div><div style="font-size:clamp(17px,3vh,28px);margin-top:1.2vh;color:#b8442f;font-weight:700">${ask.needs}</div><div style="font-size:clamp(15px,2.5vh,24px);margin-top:.6vh">${ask.how}<br>${LOCKED.bridge.when}</div>`;
     S.root.insertBefore(tag, S.el.black); S.later(() => tag.remove()); yield; tag.style.opacity = 1; tag.style.transform = 'translate(-50%,0) rotate(-1.2deg)'; sound.page(); yield* S.wait(0.6); yield* S.press('Not tonight, then'); tag.style.opacity = 0; yield* S.wait(0.3); yield* talk(E, cast, BRIDGE.walk);
     // Half an orange.
-    const half = S.add(solid([[new THREE.SphereGeometry(0.038, 14, 10), 0xf28a1c]])); let k = 0, on = true; S.par((function* () { while (on) { k = Math.min(1, k + (yield) / 0.5); half.position.copy(E.p(0.1, lerp(-0.6, -0.2, ease(k)), 0.45)); arm.grip(half.position, E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.036, 0.62); } })()); yield* S.press('Give Walt half the orange'); on = false; arm.hide(); half.visible = false; sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); yield* S.wait(0.3); yield* talk(E, cast, BRIDGE.orange); yield* S.fade(1, 0.9);
+    const half = S.add(solid([[new THREE.SphereGeometry(0.038, 14, 10), 0xf28a1c]])); let k = 0, on = true; S.par((function* () { while (on) { k = Math.min(1, k + (yield) / 0.5); half.position.copy(E.p(0.1, lerp(-0.6, -0.2, ease(k)), 0.45)); arm.grip(half.position, E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.036, 0.62); } })()); yield* S.press('Give Walt half the orange'); on = false; arm.hide(); half.visible = false; sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); yield* S.wait(0.3); yield* talk(E, cast, BRIDGE.orange);
+    // And it rains, which is what the square is waiting for (docs/story-mode.md, "The flooded street").
+    D.sky('rain', { wind: 3, ease: 2 }); yield* K.turn(E, q.v(-1, 6, 26), 1); yield* S.wait(2.2); yield* talk(E, cast, BRIDGE.rain); yield* S.fade(1, 0.6);
+  }
+  // ---- Back to the square in the rain, and the water coming: one puddle, and then more of them, each bigger, till it is the whole street (street.js). It is April in every one. ----
+  function* wet() {
+    set0(EVENING, 8); const Q = water(D, { month: OCT, sides: { here: { name: '', sky: 'rain', wind: 3, hour: EVENING, sunset: 'rose', wet: 1 }, there: { name: '', look: 5, air: AIR, leaf: null } } }); Q.set({ hour: EVENING, as: COAT, tools: false, month: OCT }); D.dress(rider.bike, { who: COAT, mark: null });
+    const light = bikeLight(), way = D.spread([...P.bridge.route].reverse().filter(p => p[0] > -105)), H = [[-90.5, 238, 0.9, 0.7], [-90.4, 214, 1.4, 1], [-89.8, 197, 1.9, 1.3], [-90.8, 184, 2.8, 1.7], [-93.4, 172.5, 3.8, 2.1], [-98.5, 162.2, 5.2, 2.6]].map(([x, z, a, b1], i) => { const h = Q.hole({ x, z, heading: [0, 0, 0, 0.15, 0.3, PI / 2][i], a, b: b1, small: true }); Q.dark(h); Q.mirrored(h.pd, 20); return h; }); let n = 0;
+    S.dark = 1; S.par(S.fade(0, 0.8)); yield* D.rideTo({ way, name: STREET.name, within: 4.5, stop: false, during: () => {
+      light(); H.forEach((h, i) => { const d = Math.hypot(h.pd.x - b.x, h.pd.z - b.z); if (n === i && d < (i ? 9 : 12)) { n = i + 1; if (i === 0) S.say(STREET.first, 2.4); if (i === 3) S.say(STREET.more, 2.4); } const on = d < h.pd.a; if (on && !h.on) { sound.footstep('water'); input.rumble(0.2, 0.35, 90); } h.on = on; });
+    } }); yield* S.fade(1, 0.6); D.hush();
   }
   // And the island is yours, the same evening, until you go home to bed; the next day is day.js.
   function* after() {
     const bed = P.stand, lend = lenders(D, K), look = island(D, { shop: HAL.shop, jobs: () => lend.jobs() }); D.host.mended.show.lamps = 8; D.place(-140, 161.5, -PI / 2);
-    yield* D.free(function* () { D.goal(HOME.goal, bed); look(); lend.put(); S.par((function* () { yield* S.wait(1); yield* tonight(D, bed); S.say(label(ROLL[input.using] ?? ROLL.keys), 6); })()); yield* D.taken(bed, HOME.bed, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
+    yield* D.free(function* () { D.goal(HOME.goal, bed); look(); lend.put(); S.par((function* () { yield* S.wait(1); yield* tonight(D, bed); })()); yield* D.taken(bed, HOME.bed, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
   }
-  return [{ id: 'platform', run: platform }, { id: 'lamps', run: lamps }, { id: 'table', run: dominoes }, { id: 'stand', run: stand }, { id: 'tree', run: tree }, { id: 'loose', run: loose }, { id: 'yours', run: yours }, { id: 'street', run: () => street(D, K, { talk, folk, face }, { bike: rider.bike, pims: PIMS, SKIN }) }, { id: 'after', run: after }];
+  return [{ id: 'platform', run: platform }, { id: 'bike', run: () => firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) }, { id: 'lamps', run: lamps }, { id: 'table', run: dominoes }, { id: 'stand', run: stand }, { id: 'tree', run: tree }, { id: 'loose', run: loose }, { id: 'yours', run: yours }, { id: 'wet', run: wet }, { id: 'street', run: () => street(D, K, { talk, folk, face }, { bike: rider.bike, pims: PIMS, SKIN }) }, { id: 'after', run: after }];
 }

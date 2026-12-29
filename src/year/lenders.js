@@ -6,7 +6,8 @@ import { give } from './tools.js';
 import { lending } from './lend.js';
 import { people, note, noted } from './kit.js';
 import { MO, WALT, DAY, SIDE } from './words.js';
-import { NINE } from './sidelist.js';
+import { NINE, SIDES } from './sidelist.js';
+import { danaOut } from './firstbike.js';
 
 export const BOTH = ['mo', 'walt'];
 export function lenders(D, K) {
@@ -33,7 +34,7 @@ export function lenders(D, K) {
   return {
     jobs: (who = BOTH) => who.flatMap(k => { const { line } = lending({ told: noted(k + 'Told'), done: noted(k) }), W = DAY[k]; return line ? [{ id: k, group: NINE.tutorial.includes(k) ? SIDE.nine : 'People', title: line === 'then' ? W.then : !noted('lift') && W.early || W.title, note: line === 'then' ? W.how : W.note, at: at[k] }] : []; }),
     put(who = BOTH) {
-      const st = D.state;
+      const st = D.state; S.par(danaOut(D, { folk, chat, hobday: () => SIDES.tutorial.some(s => s.id === 'hobday') }));
       if (who.includes('mo')) {
         const m = at.mo, mo = folk('Mo', m.x, m.z, toBasket + 0.5); mo.name = 'Mo';
         S.par(lender({ key: 'mo', F: mo, at: m, W: MO, had: () => st.gear.discs.length > 1, lend: () => { st.gear.discs.push('buzzz'); st.gear.disc = 'buzzz'; }, won: holes, keep: () => give(st, 'pump') }));

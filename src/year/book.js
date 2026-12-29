@@ -1,12 +1,13 @@
 // The book, read: chapter one of Standing Water as Story mode has it (docs/story-mode.md). It is that story's own chapter (src/water/holes.js), its scenes as they stand there and some of its words put more plainly (PLAIN in words.js), and what is
 // changed is what a first ride needs: each thing about riding is asked for where the scene wants it, in one line, once, and nothing waits for it. Pedal and steer on the way in, the brakes at hole one, the
-// gears and a hop on the climb. The shovel goes once, not three times, and Joan is only seen across the water. Don't rename the ids in holes.js: they are asked for by name here (check.mjs looks).
+// gears and a hop on the climb. The shovel goes once, not three times, and Joan has less to say. Don't rename the ids in holes.js: they are asked for by name here (check.mjs looks).
 import * as T from '../water/things.js';
-import { water, YOU, NOT_YET, WALT, BEA, BIKE } from '../water/kit.js';
+import { water, YOU, NOT_YET, WALT, BEA, DEE, BIKE } from '../water/kit.js';
 import * as HOLES from '../water/holes.js';
 import { solid, B } from '../second/solid.js';
+import { lessons } from './lessons.js';
 import { retold } from './retold.js';
-import { PLAIN } from './words.js';
+import { PLAIN, MEET } from './words.js';
 
 const PI = Math.PI, JACKET = { sleeve: 0xe3b52e, skin: 0xc98f68 };
 export const rider = { who: YOU, bike: BIKE, mark: null };
@@ -14,16 +15,6 @@ export const start = D => D.P.gate;
 
 // Boards across the road, about 3 in up: ridden over they knock and take a little speed.
 const boards = n => solid([0, 1, 2].map(i => [B(3.6 - 0.2 * ((i + n) % 3), 0.04, 0.26), [0xb08a57, 0xa07b4c, 0xbd9763][(i + n) % 3], 0.12 * Math.sin(i * 2 + n), 0.03 + (i === 1 ? 0.04 : 0), (i - 1) * 0.24, 0, 0.05 * Math.sin(i * 3 + n), 0]));
-// One thing about riding after another, for a ride: each { when(way still to go, in meters, how fast), words(), done(input, dt) }, up till it has been done or `most` seconds are gone.
-export function lessons(D, list) {
-  const { S, b } = D; let n = 0, t = 0, up = false, was = '';
-  return (i, dt, left) => {
-    const o = list[n]; if (!o || !i) return; const v = Math.hypot(b.vx, b.vz);
-    if (!up) { if (o.when(left, v)) { up = true; t = 0; was = ''; o.start?.(); } else return; }
-    t += dt; if (o.done(i, dt, v) || t > (o.most ?? 9)) { up = false; n++; S.hint(); return; }
-    const words = o.words(); if (words !== was) S.hint(was = words);
-  };
-}
 // The same story, but its rides teach: D with a rideTo that has these lessons in it.
 function teaching(D, list) {
   const L = Object.create(D), left = way => { let k = 0; return () => { let best = Infinity; way.forEach((q, i) => { const d = Math.hypot(q[0] - D.b.x, q[1] - D.b.z); if (d < best) { best = d; k = i; } }); return (way.length - 1 - k) * 2; }; };
@@ -67,18 +58,17 @@ export function steps(D) {
     b.auto = D.state.settings.auto !== false; D.hush(); yield* S.fade(1, 0.6); Q.quiet();
   }
 
+  // ---- Whoever you rode up to over there: Joan, whose jacket it is. Left out at first, and the ride up to her ended in nothing (Finn, 2026-12-28: "there's a cutscene that skips"). Shorter than Standing Water's, with no slip. ----
+  function* meet() {
+    set({ hour: 15.4, side: 'there' }); hole(P.three); Q.quiet(); const d = P.dee, e = off(d, 2.3, 0.15), E = D.eyes({ x: e.x, z: e.z, face: d.face + PI, h: 1.6, pitch: -0.05, turn: [1.6, 0.6], fov: 56 }); Q.eyes(E); Q.lean(off(d, 2.5, 1.9), d.face + 1.2, 0.05);
+    const F = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }); Q.held(F, S.add(T.shovel()), 0.62); const pit = S.add(T.gravel(0.7, 0.3, 9)); pit.position.copy(off(d, 0.2, -1.6)); Q.face(F, E.at);
+    S.dark = 1; yield* S.fade(0, 0.8); yield* S.wait(0.7); yield* lines(MEET[0], 0.3, ...MEET.slice(1, 3), 0.7); F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* lines(MEET[3]); F.see(E.at); yield* lines(...MEET.slice(4), 0.5); yield* S.fade(1, 0.8); Q.quiet();
+  }
+
   // ---- On the other side, and the whole hill to ride home down. ----
   function* down() {
-    set({ hour: 16.6, side: 'there' }); const way = D.spread(P.down.route), last = P.two, two = hole(last), w = porch(); P.holes.map(hole); let n = 0, over = false, missed = false, spare = null, first = true; const s = Math.sin(last.heading), c = Math.cos(last.heading);
-    const past = [0, 0, 'Where did you go?', 'There you are.', 'Gone again.']; S.dark = 1; S.par(S.fade(0, 1));
-    for (let go = true; go;) {
-      go = missed = false;
-      yield* D.rideTo({ way: first ? way : way.slice(way.findIndex(a => Math.hypot(a[0] + 29.6, a[1] + 18.2) < 2)), name: 'The puddle at the bottom', within: 0.5, stop: false, lesson: first ? { after: 0.8, words: () => S.btn('pedal', 'Home is down. Through every one'), done: () => n > 0 } : null, until: () => over || missed, during: (dt, i, k) => {
-        const H = Q.through(two); if (H === two) over = true; else if (H) { n++; if (past[n]) says(past[n]); }
-        if (!spare && first && !Q.there && k / way.length > 0.66 && b.x > -160) spare = hole(P.spare);   // missed one, and so on the wrong side in the street: there is one more
-        const dx = b.x - last.x, dz = b.z - last.z; if (!over && dx * s + dz * c > (first ? 4 : 0) && Math.hypot(dx, dz) < 12) { if (first) missed = true; else { Q.go(two); over = true; } } } });   // sent back once, never twice
-      if (missed || !over) { first = false; two.kind = 3; yield* S.fade(1, 0.4); Q.side(true); two.was = false; S.par(S.fade(0, 0.6)); go = true; }
-    }
+    set({ hour: 16.6, side: 'there' }); const last = P.two, list = [...P.holes, last].map(hole), w = porch(), past = [0, 0, 'Where did you go?', 'There you are.', 'Gone again.']; let n = 0;
+    S.dark = 1; S.par(S.fade(0, 1)); yield* Q.descent({ way: D.spread(P.down.route), holes: list, name: 'The puddle at the bottom', lesson: { after: 0.8, words: () => S.btn('pedal', 'Home is down. Through every one'), done: () => n > 0 }, each: k => { n = k; if (past[k]) says(past[k]); } });
     if (Q.there) Q.side(false); const y = height(last.x, last.z), W0 = P.walt; Q.sheet(V(last.x, y, last.z), { x: (W0.x - last.x) / 3.6, z: (W0.z - last.z) / 3.6 }, 240, 6);
     for (let t = 0; t < 2.6;) { const dt = yield; t += dt; D.ride(dt, { still: true }); D.chase(dt); } D.hush(); yield* S.fade(1, 0.6);
     Q.quiet(); const e = off(W0, 2.3, 0.5), E = D.eyes({ x: e.x, z: e.z, face: W0.face + PI - 0.1, h: 1.6, pitch: -0.18, turn: [1, 0.6], fov: 52 }); Q.eyes(E); Q.lean(off({ ...last, face: last.heading }, 3.6, 0.4), last.heading, 0.04); w.see(E.at); yield* S.fade(0, 0.7); yield* S.wait(1);
@@ -90,5 +80,5 @@ export function steps(D) {
     Q.on(walt, { here: true }); Q.on(dry, { there: true }); Q.on(bea, { there: true }); bea.see(head(dry)); dry.see(head(bea));
     const u = Q.on(S.add(T.umbrella()), { here: true }), h = V(0, 0, 0); S.par((function* () { for (;;) { yield; walt.hand(0, h); u.position.copy(h).y -= 0.06; u.rotation.set(0.1, p.face, 0.14); } })()); return walt;
   }
-  return [{ id: 'road', run: road }, { id: 'shed', run: step('shed') }, { id: 'splash', run: step('splash', teaching(D, [BRAKE])) }, { id: 'fill', run: fill }, { id: 'walt', run: step('walt') }, { id: 'climb', run: climb }, { id: 'three', run: step('three') }, { id: 'feel', run: step('feel') }, { id: 'down', run: down }];
+  return [{ id: 'road', run: road }, { id: 'shed', run: step('shed') }, { id: 'splash', run: step('splash', teaching(D, [BRAKE])) }, { id: 'fill', run: fill }, { id: 'walt', run: step('walt') }, { id: 'climb', run: climb }, { id: 'three', run: step('three') }, { id: 'meet', run: meet }, { id: 'feel', run: step('feel') }, { id: 'down', run: down }];
 }

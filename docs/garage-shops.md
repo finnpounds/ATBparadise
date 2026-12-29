@@ -62,7 +62,7 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   sheds) sits in the town's third building on every map: six new parts from 2005 on at 1.5x, and two boxed groupsets (`groupsets()`).
   The town's fourth building is your garage (`world.GARAGE`): up to six whole bikes kept with their parts (`state.garage`); storing one
   needs a whole second bike in spare parts (housing, chainring bolts and crank caps are shared). Eight people (`people.js`) stand by
-  sprint gates; six want a build-book kind of bike and buy it from your garage at 0.7x its parts' new worth plus a bonus. The story
+  sprint starts; six want a build-book kind of bike and buy it from your garage at 0.7x its parts' new worth plus a bonus. The story
   (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
   found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
   tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.

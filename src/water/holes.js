@@ -130,21 +130,11 @@ export function steps(D) {
 
   // ---- From the top of the hill to Emil's hole, and the year changing under you. ----
   function* down() {
-    set({ hour: 16.6, side: 'there' }); Q.wet(true); const way = D.spread(P.down.route), last = P.two, list = P.holes.map(hole), two = hole(last), { walt: w } = porch(); let n = 0, over = false, missed = false, spare = null; const s = Math.sin(last.heading), c = Math.cos(last.heading);
-    const past = [0, 0, 'Gail: You dropped out.'];
-    S.dark = 1; S.par(S.fade(0, 1)); let set0 = true;
-    for (let go = true; go;) {
-      go = missed = false;
-      yield* D.rideTo({ way: set0 ? way : way.slice(way.findIndex(a => Math.hypot(a[0] + 29.6, a[1] + 18.2) < 2)), name: 'The puddle at the bottom', within: 0.5, stop: false, lesson: set0 ? { after: 1, words: () => S.btn('pedal', 'Down, and through every one'), done: () => n > 0 } : null, until: () => over || missed, during: (dt, i, k) => {
-        const H = Q.through(two); if (H === two) over = true; else if (H) { n++; if (past[n]) says(past[n].slice(6)); }
-        // Missed one, and so on the wrong side in the street: there is one more.
-        if (!spare && set0 && !Q.there && k / way.length > 0.66 && b.x > -160) spare = hole(P.spare);
-        const dx = b.x - last.x, dz = b.z - last.z; if (!over && dx * s + dz * c > (set0 ? 4 : 0) && Math.hypot(dx, dz) < 12) { if (set0) missed = true; else { Q.go(two); over = true; } } } });   // sent back once, never twice
-      if (missed || !over) { set0 = false; two.kind = 3; yield* S.fade(1, 0.4); Q.side(true); two.was = false; S.par(S.fade(0, 0.6)); go = true; }
-    }
+    set({ hour: 16.6, side: 'there' }); Q.wet(true); const last = P.two, list = [...P.holes, last].map(hole), { walt: w } = porch(), past = [0, 0, 'You dropped out.']; let n = 0;
+    S.dark = 1; S.par(S.fade(0, 1)); yield* Q.descent({ way: D.spread(P.down.route), holes: list, name: 'The puddle at the bottom', lesson: { after: 1, words: () => S.btn('pedal', 'Down, and through every one'), done: () => n > 0 }, each: k => { n = k; if (past[k]) says(past[k]); } });
     // Out of it, in April, over Emil.
     if (Q.there) Q.side(false); const y = height(last.x, last.z), W0 = P.walt; Q.sheet(V(last.x, y, last.z), { x: (W0.x - last.x) / 3.6, z: (W0.z - last.z) / 3.6 }, 240, 6);
-    for (let t = 0; t < 2.6;) { const dt = yield; t += dt; D.ride(dt, { still: true }); D.chase(dt); } D.hush(); yield* S.fade(1, 0.6); void list;
+    for (let t = 0; t < 2.6;) { const dt = yield; t += dt; D.ride(dt, { still: true }); D.chase(dt); } D.hush(); yield* S.fade(1, 0.6);
     Q.quiet(); const e = off(W0, 2.3, 0.5), E = D.eyes({ x: e.x, z: e.z, face: W0.face + PI - 0.1, h: 1.6, pitch: -0.18, turn: [1, 0.6], fov: 52 }), arm = Q.hand(SLEEVE); Q.eyes(E); const bk = off({ ...last, face: last.heading }, 3.6, 0.4); Q.lean(bk, last.heading, 0.04); w.see(E.at); yield* S.fade(0, 0.7); yield* S.wait(1.2);
     yield* lines('Emil: Was she in the chair?', 0.8, 'Yes.', 1.2);
     yield* S.press('Read the slip'); yield* Q.read(E, arm, T.slip(), 'Put it with the list'); yield* S.wait(0.9); w.see(V(last.x, y, last.z)); yield* S.wait(0.7);

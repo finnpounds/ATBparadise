@@ -11,6 +11,7 @@ import { tow } from './towing.js';
 import { stepTyres } from './tyrespring.js';
 import { strengthOf, withLegs } from './strength.js';
 import { windAt, exposure } from './wind.js';
+import { story } from './switches.js';
 
 // How hard the chase camera swings back behind the bike (the Camera follow setting; Finn, 2026-12-20: "right now it's like a
 // little strong. Maybe it should modulate with how fast you're going"): a rate per second at speed, and how much of it is left
@@ -52,6 +53,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       bike.feel = feel();                                 // how it corners, tuned on the feel card
       bike.strength = strengthOf(settings());             // the Rider strength settings: your own legs, nobody else's
       if (bike.legs) bike.strength = withLegs(bike.strength, bike.legs);   // and what the bike's small tree has earned them (bikemagic.js)
+      bike.shut = story.shutMoves?.() ?? null;            // the manual, the barspin, the tailwhip, spins and flips, till Story mode has given you them (year/pace.js)
       // A hop asked for in the last 0.12 s of a flight is kept and goes as the wheels touch down (it used to be lost, so
       // hopping again off a landing took a press timed to the frame).
       if (i.hop && !bike.grounded) hopKept = clock;

@@ -7,6 +7,7 @@ import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { BAGS } from './catalogue.js';
 import { seatpost, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer } from './fitments.js';
 import { cargoAlone } from './cargoMesh.js';
+import { loneFork } from './forkcrown.js';
 import { rimHalf, rimWalls, fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, quillAdapter, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, headset, housingMat, housingTube, cableEnd } from './partMesh.js';
 import { WEBS, boltHead } from './swaplooks.js';
 
@@ -94,6 +95,7 @@ function modelOf(slot, part) {
   else if (slot === 'post' && part.id !== 'none') { const p = seatpost(part, mat, v(0, 0, 0), v(0, 0.3, 0)); g.add(p); const h = postHead(part, mat, v(0, 1, 0), 0); h.position.set(0, 0.362, 0); g.add(h); if (part.remote) { const l = dropLever(part, mat); l.position.set(0.09, 0.05, 0); g.add(l); } }
   else if (slot === 'fenders' && part.id !== 'none') g.add(part.style === 'scoop' ? scoop(part, mat, { long: 0.5, wide: 0.055 }) : fender(part, mat, { R: 0.34, tire: 0.045, from: -70, to: 100, stays: [{ a: 58, to: [0.01, -0.01] }, { a: 88, to: [0.004, -0.012] }] }));
   else if (slot === 'bottle' && part.id !== 'none') g.add(bottleCage(part, mat));
+  else if (slot === 'fork' && part.id !== 'none') g.add(loneFork(part, mat));
   else if (slot === 'trailer' && part.id !== 'none') { const t = trailer(part, mat); t.position.set(0, 0.335 * 0.4, part.len * 0.36); t.scale.setScalar(0.4); g.add(t); }
   else if (slot === 'pump' && part.id !== 'none') g.add(framePump(part, mat, 0.42));
   else if (slot === 'skewers') { g.add(skewer(part, mat, { half: 0.05 })); tube(g, v(-0.05, 0, 0), v(0.05, 0, 0), 0.0025, SILVER); }
@@ -395,7 +397,7 @@ const MAKE = {
     if (c.bling) glitter(g, 2500);
   },
   // Parts drawn by partMesh.js, laid down on the stump.
-  ...Object.fromEntries(['stem', 'adapter', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'headlamp', 'kickstand', 'rings', 'collar', 'skewers', 'bell', 'tail', 'ferrules', 'nipples', 'post', 'fenders', 'bottle', 'pump']
+  ...Object.fromEntries(['stem', 'adapter', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'headlamp', 'kickstand', 'rings', 'collar', 'skewers', 'bell', 'tail', 'ferrules', 'nipples', 'post', 'fenders', 'bottle', 'pump', 'fork']
     .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 

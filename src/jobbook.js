@@ -9,6 +9,7 @@ import * as world from './world.js';
 import { legend, glide, inView } from './pad.js';
 import { TABS } from './jobs.js';
 import * as US from './units.js';
+import { BARE } from './maps.js';
 
 const PAPER = '#e9e0c8', PENCIL = 'rgba(70, 62, 50, .55)', INK = '#2b2a26', WATER = '#a9c3c6', GOLD = '#d9971c', RED = '#b4432e';
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -84,7 +85,7 @@ function word(ctx, text, x, y, px, w, color = INK) {                        // a
 
 // jobs() the open ones and done() the finished, as jobs.js words them; orders() the story's repairs or []; followed() the id followed;
 // follow(job), map(job) shows it on the full map, here() where you are { x, z, heading }.
-export function createJobBook({ jobs, done, orders = () => [], followed, follow, map, here }) {
+export function createJobBook({ opened = () => {}, jobs, done, orders = () => [], followed, follow, map, here }) {
   document.head.appendChild(document.createElement('style')).textContent = `
     #jobs { --line: rgba(255, 255, 255, .12); --well: rgba(255, 255, 255, .07); --top: 50px; --foot: 54px; --list: 400px;
       position: fixed; inset: 0; z-index: 6; background: rgba(19, 22, 21, .93); color: #f3efe4; font: 14px/1.4 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
@@ -136,6 +137,7 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
   // The first page of the Story tab, when there are repairs: the island and all its orders.
   const island = list => list.length ? [{ id: 'island', tab: 'story', group: 'Work orders', title: 'The order book', note: `${list.filter(o => o.done).length} of ${list.length} mended`, at: null, island: list,
     steps: list.map(o => [o.done && o.on ? `${o.name}: ${o.on[0].toLowerCase()}${o.on.slice(1)}` : o.name, o.done ? 'done' : o.state === 'open' ? 'now' : 'later']) }] : [];
+  const tabs = () => TABS.filter(t => t[0] === 'story' || t[0] === tab || all.some(m => m.tab === t[0]));      // a tab is there once there is something in it (Finn, 2026-12-29: a "menu that comes together")
   function read() {
     const book = orders(), open = jobs();
     all = [...island(book), ...open, ...done()];
@@ -146,7 +148,7 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
   function show(redraw = true) {
     read();
     const on = followed(), H = here(), now = picked();
-    tabsEl.innerHTML = `${pad ? '<kbd class="cap">L1</kbd>' : ''}${TABS.map(([id, name]) => `<button type="button" tabindex="-1" data-tab="${id}" class="${id === tab ? 'on' : ''}">${name}<i>${all.filter(m => m.tab === id && !m.island).length || ''}</i></button>`).join('')}${pad ? '<kbd class="cap">R1</kbd>' : ''}`;
+    tabsEl.innerHTML = `${pad && tabs().length > 1 ? '<kbd class="cap">L1</kbd>' : ''}${tabs().map(([id, name]) => `<button type="button" tabindex="-1" data-tab="${id}" class="${id === tab ? 'on' : ''}">${BARE ? { story: 'Missions', challenges: 'Skills' }[id] ?? name : name}<i>${all.filter(m => m.tab === id && !m.island).length || ''}</i></button>`).join('')}${pad && tabs().length > 1 ? '<kbd class="cap">R1</kbd>' : ''}`;
     let group = null;
     listEl.innerHTML = rows.map((m, i) => (m.group !== group ? `<li class="head">${esc(group = m.group)}</li>` : '')
       + `<li class="job${m === now ? ' sel' : ''}" data-i="${i}"><i>${m.done ? '✓' : m.id === on ? '★' : m.island ? '▤' : ''}</i><b>${esc(m.title)}</b><span>${m.at ? far(Math.hypot(m.at.x - H.x, m.at.z - H.z)) : m.count ? `${m.count[0]} / ${m.count[1]}${m.count[2] ? ` ${m.count[2]}` : ''}` : ''}</span></li>`).join('')
@@ -240,10 +242,10 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
   function foot(m) {
     const can = m && !m.done && !m.island, on = m && m.id === followed(), K = (p, k) => touch() ? '' : pad ? p : k;
     footEl.innerHTML = legend([{ k: K('✕', 'Enter'), what: on ? m.id === 'story' ? 'Following' : 'Stop following' : 'Follow', act: 'follow', main: true, off: !can || (on && m.id === 'story') }, { k: K('□', 'X'), what: 'Show on the map', act: 'map', off: !m?.at },
-      '|', !touch() && { k: K('L1 R1', 'Q E'), what: 'Tabs' }, !touch() && { k: K('R stick', ''), what: pad ? 'Scroll' : '' }, { k: K('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
+      '|', !touch() && tabs().length > 1 && { k: K('L1 R1', 'Q E'), what: 'Tabs' }, !touch() && { k: K('R stick', ''), what: pad ? 'Scroll' : '' }, { k: K('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
   }
   const touch = () => document.body.classList.contains('touching');
-  function turn(d) { const i = TABS.findIndex(t => t[0] === tab); tab = TABS[(i + d + TABS.length) % TABS.length][0]; show(); }
+  function turn(d) { const l = tabs(), i = l.findIndex(t => t[0] === tab); tab = l[(i + d + l.length) % l.length][0]; show(); }
   function move(d) {
     if (!rows.length) return;
     const from = inView(listEl, [...listEl.querySelectorAll('.job')], at[tab] ?? 0);
@@ -266,7 +268,7 @@ export function createJobBook({ jobs, done, orders = () => [], followed, follow,
     // Opens on what is followed, or on the story; or on the first of a group.
     open(group) {
       const on = followed();
-      el.hidden = false; tab = 'story'; at = {};
+      el.hidden = false; tab = 'story'; at = {}; opened();
       read();
       const m = group ? all.find(q => q.group === group && !q.done && q.id === on) ?? all.find(q => q.group === group && !q.done) : all.find(q => q.id === on);
       if (m) { tab = m.tab; read(); at[tab] = rows.indexOf(m) >= 0 ? rows.indexOf(m) : rows.findIndex(q => q.id === m.id); }
