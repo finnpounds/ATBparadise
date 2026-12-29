@@ -3,6 +3,7 @@
 // a hand over ground that is firm to ride, so whoever comes off hops back on anywhere. Over open water they are planks half a metre over it, and there is a ramp back up out of the water by each
 // end and every EVERY metres between. No dice, nothing placed moves; what there is to stand on is a run of floors (floors.js), drawn by boardwalkMesh.js.
 import * as world from './world.js';
+import { MAP_ID } from './maps.js';
 
 const EVERY = 55, IN = 7, WIDE = 1.3, STEEP = 0.24, UP = 0.2, JOIN = 14, LONG = 12;       // m between ramps, how far in from a shore the first is, how wide one is, how steep, how long at most, and how far a bog's boards stand over it (guesses, not yet felt)
 export const BOARDS = { lines: [], ramps: [], floors: [] };   // lines: { n, half, bog, P: [[x, z, y]], wet: [is it over water] }; ramps: { x, z, a, len, y (its top), foot, side }
@@ -42,28 +43,22 @@ export function layBoards() {
   if (BOARDS.lines.length) world.rewet(BOARDS.lines.map(L => [3.4, L.P]));
   return BOARDS;
 }
-// Once nothing more is laid: the trail that was painted on the ground under a bridge is taken up where the deck is well over it (world.js untread), and no tree is left on rock too steep for one
-// to root in (Finn, 2026-12-29: "it seems like stuff was built on top of it, and the world was bent, and then certain old things stayed"). On the two islands whose land was redrawn that day.
-const OVER = 1.1, SHEER = 1.3;   // m of air under a deck; metres up a metre along (52 degrees), a guess by eye
-export function tidyLand() {
-  if (!BOARDS.lines.length) return;
-  const bare = (x, z) => world.height(x, z, false), under = [], at = (x, z, r, y) => under.push([x, z, r, y, (a, b) => bare(a, b) < y - OVER]), own = new Set(), names = new Set(BOARDS.lines.map(L => L.n));
-  for (const p of world.PATHS) if (names.has(p.name)) own.add(p);
-  for (const L of BOARDS.lines) for (let i = 1; i < L.P.length; i++) {
-    const [a, b] = [L.P[i - 1], L.P[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1;
-    for (let k = 0; k < n; k++) { const t = k / n, y = a[2] + (b[2] - a[2]) * t; at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, L.half + 1.6, y); }
-  }
-  // The covered and timber bridges the map has always had, and the way over each: the one that runs along it.
-  for (const B of world.BRIDGES) {
-    const ux = (B.b[0] - B.a[0]) / B.len, uz = (B.b[1] - B.a[1]) / B.len;
-    for (const p of world.PATHS) for (let i = 0; i + 3 < p.pts.length; i += 2) {
-      const [x, z, x1, z1] = p.pts.slice(i, i + 4), l = Math.hypot(x1 - x, z1 - z) || 1, mx = (B.a[0] + B.b[0]) / 2, mz = (B.a[1] + B.b[1]) / 2, t = Math.max(0, Math.min(1, ((mx - x) * (x1 - x) + (mz - z) * (z1 - z)) / (l * l)));
-      if (Math.hypot(x + (x1 - x) * t - mx, z + (z1 - z) * t - mz) < B.w / 2 && Math.abs((x1 - x) * ux + (z1 - z) * uz) / l > 0.8) { own.add(p); break; }
+// Once nothing more is laid, on every map: the tread that was painted on the ground under a bridge of any kind is taken up where the deck is well over it (world.js untread), and on the islands whose
+// land was redrawn no tree is left on rock too steep for one to root in (Finn, 2026-12-29: "it seems like stuff was built on top of it, and the world was bent, and then certain old things stayed").
+// Every way is gone along as it is ridden, from the ground up onto what carries it (one that begins below a deck is that deck's own way on): where that is over the ground there is no tread below, unless another way treads the ground there.
+const OVER = 1.1, SHEER = { bridges: 1.3, wheelhouse: 1.3, highflange: 1.6, fourwinds: 1.6 };   // m of air under a deck; metres up a metre along (52 and 58 degrees), guesses by eye
+export function tidyLand(more = []) {   // more: other lines drawn as trodden ground (main.js), which keep theirs
+  const bare = (x, z) => world.height(x, z, false), under = [], ground = [], was = world.feetAt(null);
+  for (const p of [...world.PATHS, ...more]) for (let i = 0, y = null; i + 3 < p.pts.length; i += 2) {
+    const [ax, az, bx, bz] = p.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(bx - ax, bz - az)) || 1;
+    for (let k = 0; k < n; k++) {
+      const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; if (!world.deckNear(x, z)) { y = null; ground.push([x, z, p.half]); continue; }
+      const g = bare(x, z); world.feetAt(i + k ? (y ?? g) + 0.4 : 1e4, x, z); y = world.height(x, z); (y - g > OVER ? under : ground).push([x, z, p.half, y]);
     }
-    for (let u = 0; u <= B.len; u++) at(B.a[0] + ux * u, B.a[1] + uz * u, B.w / 2 + 1.6, B.high ? world.deckAt(B, u) : B.ya + (B.yb - B.ya) * u / B.len);
   }
-  world.untread(under, own);
-  world.dropTrees((x, z) => Math.hypot(bare(x + 1, z) - bare(x - 1, z), bare(x, z + 1) - bare(x, z - 1)) / 2 > SHEER);
+  world.feetAt(null); if (under.length) world.untread(under, ground, OVER);
+  const sheer = SHEER[MAP_ID]; if (sheer) world.dropTrees((x, z) => Math.hypot(bare(x + 1, z) - bare(x - 1, z), bare(x, z + 1) - bare(x, z - 1)) / 2 > sheer);
+  world.feetAt(was);
 }
 // How high another line's boards are at a point on them, or null.
 function deckBeside(L, [x, z]) {

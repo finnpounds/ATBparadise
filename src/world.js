@@ -165,22 +165,22 @@ export function rewet(lines) {
   for (const [c, i] of wet) if (grid[c] < WATER0) grid[c] = WATER0 + i;
 }
 // Under a bridge there is no trail: a path is painted along all of its line, so on a cliff its tread ran down the rock below the boards and into the sea (Finn, 2026-12-29, of a street on such a cliff:
-// "Why does that trail do that? ... the world was bent, and then certain old things stayed"). Each point of `under` is [x, z, r, y, bare] below a deck y high; what another way of its own treads there stays. Up on the deck it is still a trail's going.
+// "Why does that trail do that? ... the world was bent, and then certain old things stayed"). `under` is points [x, z, half as wide, how high] of the ways up on decks, `ground` those of every way where it is on the ground, which keep theirs. Up on the deck it is still a trail's going.
 const UNTROD = new Map();   // cell: [the deck's height, what was painted there], which it still is for whoever is up there
 export const untrod = (x, z) => UNTROD.size > 0 && UNTROD.has(cell(x, z));   // (main.js draws a tread by how far off its line is, and asks this first)
-export function untread(under, own) {
-  const kinds = ['grass', 'dirt', 'mud', 'gravel', 'rock', 'road'].map(k => NAMES.indexOf(k));
-  for (const [x, z, r, y, bare] of under) {
-    if (!bare(x, z)) continue;
-    const alone = nearestPath(x, z, p => !own.has(p))[0] > r + 5;   // no other way anywhere near
-    for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) {
-      const had = UNTROD.get(cell(cx, cz)); if (had) { had[0] = Math.min(had[0], y); continue; }   // (the lowest the deck is near there: some climb steeply)
-      if (Math.hypot(cx - x, cz - z) > r || !inside(cx, cz) || !kinds.includes(grid[cell(cx, cz)]) || !bare(cx, cz)) continue;
-      if (!alone) { const [d, p] = nearestPath(cx, cz, p => !own.has(p)); if (p && d < p.half + 0.4) continue; }
-      const g = grid[cell(cx, cz)]; UNTROD.set(cell(cx, cz), [y, g ? NAMES[g] : 'dirt']); grid[cell(cx, cz)] = 0;
-    }
-  }
+export function untread(under, ground, over) {
+  const TILE = 8, tile = (x, z) => Math.floor(x / TILE) * 8192 + Math.floor(z / TILE), near = new Set(), keep = new Set(), kinds = ['grass', 'dirt', 'mud', 'gravel', 'rock', 'road'].map(k => NAMES.indexOf(k)), rock = NAMES.indexOf('rock');
+  for (const [x, z] of under) for (const a of [-TILE, 0, TILE]) for (const b of [-TILE, 0, TILE]) near.add(tile(x + a, z + b));
+  const cells = (x, z, r, f) => { for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) if (Math.hypot(cx - x, cz - z) <= r && inside(cx, cz)) f(cell(cx, cz), cx, cz); };
+  for (const [x, z, half] of ground) if (near.has(tile(x, z))) { const g = height(x, z, false); cells(x, z, half + 0.4, (c, cx, cz) => { if (!keep.has(c) && Math.abs(height(cx, cz, false) - g) < over) keep.add(c); }); }
+  for (const [x, z, half, y] of under) cells(x, z, half + 1.6, (c, cx, cz) => {
+    const had = UNTROD.get(c); if (had) { had[0] = Math.min(had[0], y); return; }   // (the lowest the deck is near there: some climb steeply)
+    const g = grid[c]; if (keep.has(c) || !kinds.includes(g) || height(cx, cz, false) > y - over) return;
+    UNTROD.set(c, [y, g ? NAMES[g] : 'dirt']); if (g !== rock) grid[c] = 0;
+  });
 }
+// Is there anything built over the ground near (x, z)? (A quick no for nearly all of the land.)
+export const deckNear = (x, z) => !!FLOOR_AT?.has(floorKey(x, z)) || BRIDGES.some(b => Math.abs(x - b.a[0]) < b.len + b.w && Math.abs(z - b.a[1]) < b.len + b.w);
 export const pavedAt = (x, z) => PLAZAS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
 // Nothing grows on a glacier (MAP.cap).

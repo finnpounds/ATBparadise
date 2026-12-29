@@ -404,7 +404,8 @@ dress(state);            // and what lies in them is what a story has by now (lo
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
 if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
 layLogGrinds();          // and every log bridge can be ground along: the logs beside the trails, the timber bridges' rails (grindspots.js)
-tidyLand();              // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
+const TROD = [...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays()];   // the lines drawn as trodden that are no paths of the map's
+tidyLand(TROD);          // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
@@ -909,7 +910,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsTo = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays()]), GAPS = {}, NO_GAP = { road: 9, gravel: 9, trail: 9, rock: 9 };
+const gapsTo = createGaps([...world.PATHS, ...TROD]), GAPS = {}, NO_GAP = { road: 9, gravel: 9, trail: 9, rock: 9 };
 const gapsAt = (x, z, out) => world.untrod(x, z) ? Object.assign(out ?? {}, NO_GAP) : gapsTo(x, z, out);   // no tread on the ground under a bridge
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
