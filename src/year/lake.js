@@ -61,7 +61,7 @@ export function steps(D) {
     sound.rotor?.(0.25, 10, 0); let watch = true; S.par((function* () { E.still = true; for (let t = 0; watch;) { const dt = yield; t += dt; const p = plane.body.position; E.yaw += D.wrap(Math.atan2(p.x - E.at.x, p.z - E.at.z) - E.yaw) * Math.min(1, dt * 3); E.pitch = lerp(E.pitch, Math.atan2(p.y + 1 - E.at.y, Math.hypot(p.x - E.at.x, p.z - E.at.z)), Math.min(1, dt * 3)); E.fov = lerp(E.fov, t < T1 ? 32 : 46, Math.min(1, dt * 2)); } E.still = false; })());
     cast.Lottie.see(plane.body.position); yield* S.until(() => home, T1 + T2 + 2); watch = false; sound.rotor?.(0, 10, 0); yield* S.wait(0.6);
     // Whoever flies it, up on the wing root.
-    const m = SLACK.at(3.3, 77.4), F = folk('Linnet', m[0], m[1], D.toward(m[0], m[1], E.at.x, E.at.z)); F.y = F.want.y = SLACK.y; cast.Linnet = F; yield* talk(E, cast, W.plane); yield* S.wait(0.7);
+    const m = SLACK.at(3.3, 77.4), F = folk('Linnet', m[0], m[1], D.toward(m[0], m[1], E.at.x, E.at.z)); F.y = F.want.y = SLACK.y; cast.Linnet = F; yield* K.turn(E, face(F), 0.6, 48); yield* talk(E, cast, W.plane); yield* S.wait(0.7);
     yield* K.turn(E, lake(1.9, far), 0.7, 52); yield* haul(2); yield* haul(3); yield* K.turn(E, cork.position.clone(), 0.5, 40); held2 = false; arm.hide(); yield* S.wait(0.3); yield* S.line(W.cork); yield* S.wait(0.8); yield* S.fade(1, 0.7);
   }
 
