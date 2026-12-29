@@ -100,7 +100,7 @@ export function tuneFor(build, condition = {}) {
     bite: 1 + 0.3 * (lift - 1),                              // the back tyre's hold climbing, from the weight on it
     trail,
     // How the freewheel sounds: a threaded single-speed freewheel clicks with its own pawls; a fixed cog never coasts.
-    hub: gear.fixed ? { points: 0, pitch: 0, loud: 0 } : p.cassette.kind === 'freewheel' ? { points: p.cassette.points ?? 18, pitch: p.cassette.pitch ?? 3300, loud: p.cassette.loud ?? 0.85 }
+    hub: gear.fixed ? { points: 0, pitch: 0, loud: 0 } : p.cassette.kind === 'freewheel' ? { points: p.cassette.points ?? 18, pitch: p.cassette.pitch ?? 3300, loud: p.cassette.loud ?? 0.85, threaded: true }
       : { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },
     brakeless: p.brakes.id === 'none',                      // a brakeless fixed gear: the brake buttons push and resist the pedals
     hubGears: gear.hubGears,                                 // gears inside the hub: they change without the cranks turning (physics.js), and are counted, not named by their teeth (geardial.js)

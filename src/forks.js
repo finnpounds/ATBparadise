@@ -1,5 +1,5 @@
 // Forks you can swap (Finn, 2026-12-28: "sure, sounds good! for swappable forks. and then you can repaint your bike"; docs/world-frames.md): the parts, whether one goes on a frame, and what it does to it.
-// Only while the made-up makers are on. Lengths and rakes are of the usual size for each kind of wheel, worked out for the tire each is sold for; nobody has ridden one. All looks are forkcrown.js and bikeMesh.js.
+// Lengths and rakes are of the usual size for each kind of wheel, worked out for the tire each is sold for; nobody has ridden one. All looks are forkcrown.js and bikeMesh.js.
 import { clearances, CROWN, TYRE_GAP, RIM } from './geometry.js';
 
 const rad = d => d * Math.PI / 180, SILVER = 0xc9cdd2, BLACK = 0x1f2022;

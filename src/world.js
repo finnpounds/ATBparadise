@@ -1776,7 +1776,7 @@ export const rarity = s => s.bling ? 'iced' : s.kits || s.supply ? 'kit' : s.clo
 export const RARITY = { common: { name: 'Common', color: 0xffd23a, caps: 0 }, rare: { name: 'Rare', color: 0x3fa9ff, caps: 2 },
   legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Kits', color: 0xff5a4a, caps: 0 },
   iced: { name: 'Iced out', color: 0xeafcff, caps: 15 } };   // the four iced-out pieces, at the end of this file
-// With the made-up makers on (?brands), a find goes by how good the thing itself is (makers.js GRADES), not by which slot it is for.
+// A find goes by how good the thing itself is (makers.js GRADES), not by which slot it is for.
 const BY_GRADE = ['bin', 'common', 'rare', 'heirloom', 'legendary'];
 if (BRANDS) GRADES.forEach((g, i) => { RARITY[BY_GRADE[i]] = { name: g.name, color: parseInt(g.colour.slice(1), 16), caps: g.caps }; });
 const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sling', 'scout']];

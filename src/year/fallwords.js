@@ -41,7 +41,7 @@ export const LAST = {
 // The night before you came: Homespoke, last October (before.js).
 export const BEFORE = {
   title: 'Homespoke', month: 'October, last year',
-  here: ['Wren: I know this one.', 'I live here. I’m in there now, packing.', 'Wren: What are you like?', 'Nervous.'],
+  here: ['Wren: I know this one.', 'I live here. I’m in there now, packing.', 'Wren: What are you like?', 'Busy.'],
   book: ['Somebody put your book in my envelope.', 'Wren: I never did.', 'No. That’s tonight.'],
   goal: 'Your house, on Spoke Street', note: 'You’re in, packing for tomorrow', take: 'look in at your window',
   lake: { take: 'sit by the lake with Wren', words: ['Wren: I only stayed for one more swim.', 'How many was that?', 'Wren: All of them.'], after: ['Wren: It’s a good lake.'] },
@@ -60,7 +60,7 @@ export const FIRST = {
 
 // The first evening again, from the grass; and home (homeward.js).
 export const HOME2 = {
-  title: 'The first evening', dark: ['Wren: The lamps are out.', 'Wait.'], who: ['Wren: Who’s doing that?', 'Me.', 'Wren: You read my list.'], hello: 'Somebody: Evening!', coat: ['Wren: That’s my jacket.', 'That’s me as well.', 'Wren: How many of you are out tonight?', 'Three.'],
+  title: 'The first evening', dark: ['Wren: The lamps are out.', 'Wait.'], who: ['Wren: Who’s doing that?', 'Me.', 'Wren: Are you in a hurry?', 'I was.'], hello: 'Somebody: Evening!', coat: ['Wren: That’s my jacket.', 'That’s me as well.', 'Wren: How many of you are out tonight?', 'Three.'],
   go: 'Go to the puddle', rain: ['Wren: It’s raining in there.', 'It’s raining at home.'], hold: ['Wren: What do I hold on to?', 'Me.'], on: 'Get on', name: 'Home', now: 'October',
   two: ['Pim: THERE’S TWO! THERE’S TWO OF THEM!'], hal: ['Hal: You’re late.', 'Wren: I stopped for a swim.'], letter: ['Hal: Did you get my letter?', 'Wren: It says goodbye.', 'Hal: I’d like it back.'], give: 'Hold the lantern up',
   morning: 'The next morning', last: ['Hal: It only takes one.', 'Wren: Two’s quicker.'], look: 'Look in', april: ['There’s nobody in it.', 'Wren: Good.'], road: ['Pim: I didn’t feel ANYTHING.', 'Pim: Where do I splash?', 'Hal: It’ll rain.'],

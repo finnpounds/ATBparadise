@@ -31,8 +31,8 @@ export const BACKROOMS = {
   bags: { name: 'Bags, racks and baskets', slots: ['cargo'], fits: () => true },
   purple: { name: 'Purple anodised everything', slots: ['hubs', 'headset', 'brakes', 'levers', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'nipples', 'pedals', 'rings'], fits: p => /purple|violet/i.test(p.finish ?? ''), colours: true },
   gold: { name: 'Gold anodised everything', slots: ['hubs', 'headset', 'brakes', 'levers', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'nipples', 'pedals', 'rings'], fits: p => /gold/i.test(p.finish ?? ''), colours: true },
-  suntour: { name: 'Nothing but SunTour', slots: ['cranks', 'frontMech', 'rearMech', 'cassette', 'shifters', 'brakes', 'levers', 'pedals', 'hubs'], fits: p => madeBy(p) === 'SunTour' },
-  xtr: { name: 'XTR and XT, before 2000', slots: ['cranks', 'frontMech', 'rearMech', 'cassette', 'shifters', 'brakes', 'levers', 'hubs', 'pedals'], fits: p => madeBy(p) === 'Shimano' && p.year < 2000 && /xt|7\d7|m730|m950/.test(p.id) },
+  suntour: { name: 'Nothing but Harukaze', slots: ['cranks', 'frontMech', 'rearMech', 'cassette', 'shifters', 'brakes', 'levers', 'pedals', 'hubs'], fits: p => madeBy(p) === 'SunTour' },
+  xtr: { name: 'Summit and Alpine, before 2000', slots: ['cranks', 'frontMech', 'rearMech', 'cassette', 'shifters', 'brakes', 'levers', 'hubs', 'pedals'], fits: p => madeBy(p) === 'Shimano' && p.year < 2000 && /xt|7\d7|m730|m950/.test(p.id) },
   japan: { name: 'Made in Japan', slots: ['bars', 'stem', 'pedals', 'cranks', 'bell', 'brakes', 'levers', 'cassette'], fits: p => /^(Nitto|MKS|Sugino|Crane|Dia-Compe|Fairweather)$/.test(madeBy(p)) },
   italy: { name: 'Italian leather, French alloy', slots: ['saddle', 'tyres', 'brakes', 'rings', 'rims', 'headset'], fits: p => /^(Selle|Vittoria|Mafac|Stronglight|Mavic)/.test(madeBy(p)) },
   tan: { name: 'Supple tyres', slots: ['tyres'], fits: p => /^(Rene Herse|Ultradynamico|Panaracer|Teravail|Vittoria)$/.test(madeBy(p)), colours: true },
@@ -69,7 +69,7 @@ export const LOCALS = {
       hi: `Welcome. Slowly, slowly, the maples aren't going anywhere. People ride through Momiji in ten minutes. I would like you to take longer.`,
       leads: [
         L('Ride the gates to the Fox Shrine', `Ride Fox Shrine Trail, under all nine gates, up to the shrine itself. Ring nothing, touch nothing, bow a little.`, `The Fox Shrine. Two stone foxes, one of them with a bottle cap in its paw.`, 'sight:The Fox Shrine'),
-        L('Find the Kasumi Tea House and see its back room', `There's a tea house above Kasumi Lake that doesn't advertise. Mr. Oda mends saddles there and keeps parts from home: Nitto, Sugino, MKS. Say my name.`, `The Kasumi Tea House. Tea first. Then Mr. Oda slides a screen aside: shelves of silver parts.`, 'shop:Kasumi Tea House', { back: 'japan' }),
+        L('Find the Kasumi Tea House and see its back room', `There's a tea house above Kasumi Lake that doesn't advertise. Mr. Oda mends saddles there and keeps parts from home: Tsuru, Haguruma, Fumi. Say my name.`, `The Kasumi Tea House. Tea first. Then Mr. Oda slides a screen aside: shelves of silver parts.`, 'shop:Kasumi Tea House', { back: 'japan' }),
         L('Catch a fish anywhere on the island', `You look calmer. Good. Now stand by the water until it lets you have a fish, and give it back.`, `One fish, caught and thanked.`, 'angler:2', { act: 'fishing' }),
       ],
       bye: `You took your time. That's all I ask of anybody. Hold still, the red ink runs.` },
@@ -112,7 +112,7 @@ export const LOCALS = {
     { id: 'eastwoods', name: 'East Woods', who: 'Marv', at: 'summit:2',
       hi: `Nobody comes over this side. Good. But you did, so I suppose I have to be nice. I know three things worth knowing.`,
       leads: [
-        L('Find the East Woods Lean-to and see its back room', `One. There's a lean-to west of here with a fella in it who's got every crankset Shimano ever regretted. Look for smoke.`, `The East Woods Lean-to. Boxes and boxes of crank arms, most of them in pairs.`, 'shop:East Woods Lean-to', { back: 'cranks' }),
+        L('Find the East Woods Lean-to and see its back room', `One. There's a lean-to west of here with a fella in it who's got every crankset Kitamori ever regretted. Look for smoke.`, `The East Woods Lean-to. Boxes and boxes of crank arms, most of them in pairs.`, 'shop:East Woods Lean-to', { back: 'cranks' }),
         L('Look in at the Hemlock Fire', `Two. North of here, in the hemlocks, there's a fire ring. Decent people. I don't talk to them, but they're decent.`, `The Hemlock Fire. Somebody has left kindling for the next person.`, 'fire:Hemlock Fire'),
         L('Find the television in the woods by the Lean-to', `Three. South, by the Lean-to fire, there's a television. In the woods. Nobody will say why.`, `A television, plugged into nothing. Something has nested in the back of it.`, 'fire:The Lean-to', { hide: 'tv' }),
       ],
@@ -221,7 +221,7 @@ export const LOCALS = {
     { id: 'palisades', name: 'The Palisades', who: 'Rufus', at: 'trail:Talus Traverse',
       hi: `Careful of the edge. I climb it, you ride along it, we're both daft. I know this cliff like my own kitchen. Better: I never found a hut in my kitchen.`,
       leads: [
-        L('Find the Notch Shed and see its back room', `There's a shed in the Notch itself, where the brook comes down. All SunTour, only SunTour. Don't say the S word. The other S word.`, `The Notch Shed. Not one Shimano part in the building.`, 'shop:Notch Shed', { back: 'suntour' }),
+        L('Find the Notch Shed and see its back room', `There's a shed in the Notch itself, where the brook comes down. All Harukaze, only Harukaze. Don't say the K word.`, `The Notch Shed. Not one Kitamori part in the building.`, 'shop:Notch Shed', { back: 'suntour' }),
         L('Go through Mirror Brook Bridge', `Down at the bottom, ride through Mirror Brook Bridge and stop in the middle. Say something. It says it back.`, `Mirror Brook Bridge. "Hello," says the bridge.`, 'bridge:Mirror Brook Bridge'),
         L('Find Palisades Lean-to and see its back room', `And at the far west end, up top, there's a lean-to right on the edge. Old saddles, long drop. Don't sleepwalk.`, `The Palisades Lean-to. The back window is mostly sky.`, 'shop:Palisades Lean-to', { back: 'leather' }),
       ],
@@ -257,7 +257,7 @@ export const LOCALS = {
     { id: 'ridgeville', name: 'Ridgeville', who: 'Verlyn', at: 'shop:Ridgeville Implement',
       hi: `Yep. (A long pause.) You'll be wanting something. Everyone up here's got a shed, and every shed's got something in it.`,
       leads: [
-        L('Find Hemlock Camp and see its back room', `There's a camp west, down in the hemlocks. Fella's got gears from when I was young. XT. XTR. He dusts them.`, `Hemlock Camp. It is, for a shed in the woods, extremely dust-free.`, 'shop:Hemlock Camp', { back: 'xtr' }),
+        L('Find Hemlock Camp and see its back room', `There's a camp west, down in the hemlocks. Fella's got gears from when I was young. Alpine. Summit. He dusts them.`, `Hemlock Camp. It is, for a shed in the woods, extremely dust-free.`, 'shop:Hemlock Camp', { back: 'xtr' }),
         L('Find the Norway Ridge Cross', `Yep. South on the ridge there's a cross. Norwegians. You can see three counties and a silo.`, `The Norway Ridge Cross. Three counties. You count four silos.`, 'sight:Norway Ridge Cross'),
         L('Find the Corn Bishop', `Four? Huh. (A longer pause.) Then go and see the Corn Bishop, out in the field. Don't wake him.`, `The Corn Bishop: a scarecrow in full vestments. The crows look respectful.`, 'sight:The Corn Bishop'),
       ],
@@ -338,7 +338,7 @@ export const LOCALS = {
       hi: `Aye, it's a shop, it's a croft, it's a wind tunnel. Lean forward and you'll be fine. There's more on this moor than heather, if you know where to stand.`,
       leads: [
         L('Drink at Tobar na Cloiche', `There's a well up the moor, Tobar na Cloiche. Three sips and a wish. Dinnae tell me the wish.`, `Tobar na Cloiche. Three sips.`, 'sight:Tobar na Cloiche'),
-        L('Find the Smugglers\' Still and see its back room', `Not far on there's a still. Was. The exciseman never found it, so I'll not mark it. These days it's old Mafac brakes and Italian saddles that came in the same way as the brandy.`, `The Smugglers' Still. "Fell off a boat," says the owner. "In 1974."`, `shop:The Smugglers' Still`, { back: 'italy' }),
+        L('Find the Smugglers\' Still and see its back room', `Not far on there's a still. Was. The exciseman never found it, so I'll not mark it. These days it's old Mirabelle brakes and Italian saddles that came in the same way as the brandy.`, `The Smugglers' Still. "Fell off a boat," says the owner. "In 1974."`, `shop:The Smugglers' Still`, { back: 'italy' }),
         L('See Rubha Light', `And ride out to the light at Rubha. On a clear day there's islands. On the other days there's a grand noise.`, `Rubha Light. A grand noise.`, 'sight:Rubha Light'),
       ],
       bye: `You'll be hungry, then. That's the North Moor. It's a sheep. Turn it round. No, the other way.` },
@@ -383,7 +383,7 @@ export const LOCALS = {
       leads: [
         L('Ride through the Chandelier Tree', `Ride through the Chandelier Tree. Through it. They cut the hole in the thirties and it just kept growing. That's an attitude.`, `The Chandelier Tree. You ride through a living thing, and out the other side.`, 'sight:The Chandelier Tree'),
         L('See the Stump House', `There's a couple who lived in a stump. Raised three kids in it. The Stump House. Knock on the wall, listen.`, `The Stump House. It knocks like a drum.`, 'sight:The Stump House'),
-        L('Find the Goosepen Stump and see its back room', `And there's another stump, that isn't on the map, with somebody still in it. He turns things. Paul, King, White Industries, that kind of thing.`, `The Goosepen Stump. Inside, by lamplight, a lathe.`, 'shop:Goosepen Stump', { back: 'paul' }),
+        L('Find the Goosepen Stump and see its back room', `And there's another stump, that isn't on the map, with somebody still in it. He turns things. Dottie Rae, Apiary, Whetstone, that kind of thing.`, `The Goosepen Stump. Inside, by lamplight, a lathe.`, 'shop:Goosepen Stump', { back: 'paul' }),
       ],
       bye: `Say goodnight to it on your way out. Big Trees. The ring count on the stamp is accurate.` },
     { id: 'lostcoast', name: 'The Lost Coast', who: 'Skip', at: 'shop:Black Sands Surf & Cycle',

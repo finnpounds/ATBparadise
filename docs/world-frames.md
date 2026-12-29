@@ -1,6 +1,6 @@
 # A world of frames
 
-Frames of our own. Only with `?brands` in the address until Finn says otherwise, like the makers who sell them (docs/makers.md).
+Frames of our own, in the game for everybody like the makers who sell them (docs/makers.md).
 
 - **Our own frames** (Finn, 2026-12-28: "some of your own bent frames or like triple triangle frames, it's just like anything, or like extra top tube. Yeah, cool, good geometry that looks good and nice, like a world of frames. Keeping
   inspiration from real life, but being imaginative within what sort of the magical world of building bikes entails for the sensations of like, oh, I'm getting this part, I'm getting that part, and learning some of the lore behind some
@@ -19,7 +19,7 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
   - **Seven more** (after that): King Ridge (fillet brazed, yellow stripes), Giorno di Festa (Italian, lugs, white roads), First Frost (bare titanium, discs), Blurry Photo (a nineties fade, straight fork), Warm Stone (27.5 x 2.8", the slackest one), Last Stop (one gear, purple and pink) and Petit Matin (a mixte with fenders and a rack). Each from a maker that had no frame here yet. Finn has not answered on these.
   - **Not only big tires** (Finn, 2026-12-28, while these were being checked: "I like big tires but also variety is nice. deep dish rims."): the kits run from 25 mm to 2.8", with tan, black and gray sidewalls. Last Stop has deep
     rims. Keep it mixed: a new frame's kit should not reach for the same tan tire as the one before it.
-  - **Tires**: `WORLD_TYRES`, beside the frames, with `?brands` only: Long Grass (smooth), Sunday Best (2.4"), Pie Town (2.6"), First Furrow (2.8"), all tan. The kits wear them, and the frames with room for more than 65 mm are `plus`.
+  - **Tires**: `WORLD_TYRES`, beside the frames: Long Grass (smooth), Sunday Best (2.4"), Pie Town (2.6"), First Furrow (2.8"), all tan. The kits wear them, and the frames with room for more than 65 mm are `plus`.
   - **The first eight**, in `src/worldframes.js`: Finn's four, Curlew, Stoop, Rope Bridge and Siesta, and four redrawn or new, Barnaby Threepenny (a second top tube), Netty Appletree (a low swoop), Paper Route (a klunker with two slim
     rails) and Marmalade (two thin top tubes that run on as the stays). Nobody has ridden one.
   - **What makes one look right**, from photos of real Rivendell, Crust and Rune bikes (Stridsland's site would not open): slim tubes (`slim` 0.88 is 28.6 and 31.8 mm), a long head tube, long stays, a low raked fork, tan tires, silver
@@ -28,7 +28,7 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     goes by the geometry numbers, and the ends of every bent tube stay where those put them. Cable housing keeps out of the extra tubes.
   - **What a shape does to the ride**: `spring` multiplies the frame's flex in tune.js (0.92 to 1.15) and `kg` is its weight. Both are guesses, unfelt. The geometry is set by eye beside a real frame of its sort and year.
   - **No frame bag** where the triangle has tubes in it (`why` in catalogue.js; `look.corner`, a tube across the front corner only, lets a shorter bag in).
-  - **Whole bikes**: `kit` is how somebody who loved the frame would build it. completes.js sells each one that way, as a full build, with `?brands` only.
+  - **Whole bikes**: `kit` is how somebody who loved the frame would build it. completes.js sells each one that way, as a full build.
   - **Lore comes a line at a time**: `says` under the name on its tile, in a shop and when it is found; one of its two `lore` lines in its papers (provenance.js, by the papers' seed); the other sooner or later from whoever is behind a
     counter you roll up to on it (`hello` in shopkeep.js, one visit in three). Nobody on the trail talks about them yet. All the words are Claude's.
   - **Four cruisers** (Finn, the same day: "there needs to be a few more cruisers like the old gus boots and chunk. I like those a lot"): Hattie Marigold, Dumpling, Taffy Pier and Low Tide. What makes one: a tall head tube, a top tube that
@@ -50,9 +50,9 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     box, round, segmented (no crown, cut and welded at the shoulder; `look.fork`, drawn by `src/forkcrown.js`), the unicrown (`uni`) and the rounded one, which only Thistledown keeps, because Finn likes theirs as they are. Blades: `sweptFork`,
     `straightFork`, the plain curve, `oval` (wide fore and aft at the top, round at the foot, on old lugged ones) and `hook` (straight, then a short bend near the axle). Truss rods were tried and left out: they go through the cantilever arms.
     Each maker has the one its kind of bike would have had, and frames that were twins now differ there. Lugged makers' crowns are in the lugs' color. Looks only: they ride as before. Crown sizes are by eye. No suspension forks: not asked for. (Two more crowns came with the forks below.)
-    A crown keeps off the widest tire the frame takes (check.mjs measures it with the names on). Finn on seeing them: "wonderful".
+    A crown keeps off the widest tire the frame takes (check.mjs measures it). Finn on seeing them: "wonderful".
   - **Forks to swap** (Finn, the same day, asked whether forks should be parts: "sure, sounds good! for swappable forks. and then you can repaint your bike. make a fork shop? or have forks in the shops maybe"): `PARTS.fork`, 25 of them in
-    `src/forks.js`, only with the names on. `none` is the frame's own fork, so no bike anybody owns changed. `frameOn(frame, build)` in catalogue.js is the frame as it stands with its fork in: `forked` tips the whole frame about the back axle
+    `src/forks.js`. `none` is the frame's own fork, so no bike anybody owns changed. `frameOn(frame, build)` in catalogue.js is the frame as it stands with its fork in: `forked` tips the whole frame about the back axle
     until both wheels touch, so a long fork slackens it and lifts the bottom bracket, and its rake changes the trail. The fork also brings its tire room, brake mounts, weight and a little give (`give`, a guess).
     `whyFork`: the wheel, the steerer's width (1" or 1⅛"), the brake that is on, at most 26 mm longer and 22 mm shorter than the frame's own (guesses). The threading is the fork's: a threadless one wants a new headset and stem.
     Not on cargo bikes, nor on frames whose brakes bolt through the crown. A bike's fork is drawn into the `fork` slot always, its own one too.

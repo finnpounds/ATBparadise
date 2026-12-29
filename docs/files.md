@@ -192,6 +192,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/trade.js`, `src/shopkinds.js` | The bike shops with a stock of their own and the makers' sheds: where they stand and how big they are, laid last (no rendering; docs/trade.md); and what each kind of shop keeps, charges and says. |
 | `src/making.js` | What a maker's shed has: made here, seconds with their flaws, the one with your name on it, having one made (no rendering). |
 | `src/tradeMesh.js`, `src/tradeLooks.js`, `src/tradeKit.js` | How they look: the ferry and the boathouse with what lights them; the other nine and what moves in them; the room, counter, lamp and bin they are drawn with. |
+| `src/townLooks.js` | How the town shops that go deep on one thing look, and where each kind of stock hangs in them. docs/trade.md. |
 | `src/trading.js` | Their people, the stock on their walls, and a part going through the machines while you watch. |
 | `tools/tradespots.mjs` | Finds a place for one: level, by a road, clear of everything. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
@@ -385,7 +386,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/cups.mjs` | Finds where a far cup can hang or float on an island and prints its line for farcups.js. |
 | `src/wren.js`, `src/wrenMesh.js` | Where Wren is once all four islands of chapter four are told, how the repairs' story ends: wren.js the spots, the rules and every word, no rendering; wrenMesh.js her, the chairs, rods and tea, made by repairMesh.js. |
 | `src/workorder.js` | An order told as a list of steps (`steps(lender)`: look, fetch a tool, do the job, or just get there), the tools of the trade (`TRADE`, `state.trade`, rider save), and `clear`, a place for people to stand. No rendering. |
-| `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades, and the switch: only with `?brands` in the address. docs/makers.md. |
+| `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades and the switch, which is on. docs/makers.md. |
 | `src/makerparts.js` | The parts that only the made-up makers make: Mostly Air's, Kitewright's, Swann & Spooner's, Kitewright's colors, and the new kinds (hub gears, coasters, droppers, sprung posts and stems, fenders, cages, pumps, friction shifters, trailers). Data only. |
 | `src/setparts.js`, `src/setlooks.js` | The six groupsets of our own (Rowlock, Lace, Rainshadow, Kamoshika, Landslide, Towpath): the parts, boxes and colors; how each is drawn. docs/makers.md. |
 | `src/yearparts.js`, `src/yearlooks.js` | The same companies' groupsets from other years: the parts and boxes; how each is drawn. docs/makers.md. |
@@ -408,9 +409,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
 | `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
 | `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, has the frames drawn again (ownframes.js), and says what a grade does to price, wear and drops. |
-| `src/worldframes.js` | The world's own frames (only with `?brands`): each one's numbers, shape, the line under its name and two lines of lore; and tires for them. docs/world-frames.md. |
-| `src/ownframes.js`, `src/frametales.js` | The frames that came from real bikes, drawn again as their made-up makers' own (with the makers on): each maker's style, each frame's color and differences; and what is said of each. docs/world-frames.md. |
-| `src/forks.js` | Forks to swap (only with `?brands`): the list, what fits, how a frame stands with another one in it. docs/world-frames.md. |
+| `src/worldframes.js` | The world's own frames: each one's numbers, shape, the line under its name and two lines of lore; and tires for them. docs/world-frames.md. |
+| `src/ownframes.js`, `src/frametales.js` | The frames that came from real bikes, drawn again as their made-up makers' own: each maker's style, each frame's color and differences; and what is said of each. docs/world-frames.md. |
+| `src/forks.js` | Forks to swap: the list, what fits, how a frame stands with another one in it. docs/world-frames.md. |
 | `src/forkcrown.js` | Looks only: the nine fork crowns a maker can choose, plate fork ends and a fork by itself on a shelf, beside the two bikeMesh.js draws itself. Which frame has which is in `ownframes.js` and `worldframes.js` (`look.fork`). |
 | `src/moretubes.js` | A frame's extra tubes (`look.more`): a straight one between two places on it, or a slim pair of rails back to the axle. bikeMesh.js draws with it. |
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
@@ -556,9 +557,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/earshot.js` | What the places round you sound like: which of `PLACES` are heard and how much, animals calling, the train going by, ice settling. No rendering; main.js's `hearWorld` runs it. |
 | `tools/make_made.py` | Makes `sounds/made/` from the folder of generated sounds: trims, levels, high-passes (`python3 -I tools/make_made.py FOLDER`). |
 | `src/tyres.js` | Tyres rolling, from field recordings (`sounds/roll_*.mp3`) played in random overlapping pieces, never looped; and the real cracks cut out of them (`pops`). It plays the chain (`sounds/chain_*.mp3`) the same way. sound.js's `ROLL` says which recording, speed, brightness and loudness each surface gets. |
-| `src/freehub.js` | The wheel clicking round while you don't pedal: real clicks (`sounds/hub_*.wav`) laid round each hub's own ratchet and mixed into short pieces, one audio node each; the clack as the pawls catch. Points, pitch and loudness come from the catalogue. |
-| `tools/make_rolls.py` | Makes those files, the chain's too, from the downloads (`python3 tools/make_rolls.py FOLDER`; names after it make only those). |
-| `tools/make_clicks.py` | Cuts the freehub's single clicks out of a free recording (`sounds/SOURCES.md`). |
+| `src/freehub.js` | The wheel clicking round while you don't pedal: generated clicks (`sounds/hub_*.wav`) laid round each hub's own ratchet and mixed into short pieces, one audio node each; the clack as the pawls catch. Points, pitch and loudness come from the catalogue. |
+| `tools/make_rolls.py` | Makes those files from the downloads (`python3 tools/make_rolls.py FOLDER`; names after it make only those). |
+| `tools/make_drive.py` | Makes the chain (`sounds/chain_*.mp3`) and the freehub's single clicks (`sounds/hub_*.wav`) from the folder of generated sounds. |
 | `tools/soundstop.mjs` | Plays each sound that goes on (skid, brakes, tyres, hull, burner, party, records...) and then leaves it alone, offline in headless Chromium: says which are still heard 1.5 s later, and fails if any is. |
 | `tools/soundride.mjs` | Renders a scripted ride of about 3.5 minutes (`tools/soundride.js`: dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow, each songbird, paddling, then twelve places to stand and listen) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
 | `sounds/` | Tyre recordings from the web, all CC0 (`SOURCES.md`: whose, where, licence; add a line for any new one), and clicks cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |

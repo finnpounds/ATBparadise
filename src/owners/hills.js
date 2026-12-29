@@ -30,7 +30,7 @@ export function steps(D) {
       const q = k / n; talk(q); if (i) legs = clamp(legs + (i.stand && i.pedal > 0.05 ? -0.25 : 0.16) * dt, 0, 1);
       // She comes by him on the gear he threw away, sitting up, not even breathing hard.
       if (!passed && q > 0.32) { passed = 1; const from = Math.max(0, k - 9); pal.go(way.slice(from).map(([x, z]) => place(way, x, z, 1.4)), { v: 5 }); pal.v = 4.6; sound.tone({ type: 'sine', freq: 2100, to: 2090, len: 0.5, vol: 0.05 }); S.say('On your left!', 1.2); }
-      if (passed) { pal.top = clamp(speed() + 1.7, 3.2, 6); const by = Math.hypot(pal.x - b.x, pal.z - b.z), ahead = pal.s * 0.8; if (passed === 1 && by < 3.2) { passed = 2; S.say('This SunTour is GREAT!', 1.7); } if (passed === 2 && by > 9 && ahead > 18) { passed = 3; S.say('It’s got a gear for THIS!', 1.7); } }
+      if (passed) { pal.top = clamp(speed() + 1.7, 3.2, 6); const by = Math.hypot(pal.x - b.x, pal.z - b.z), ahead = pal.s * 0.8; if (passed === 1 && by < 3.2) { passed = 2; S.say('This Harukaze is GREAT!', 1.7); } if (passed === 2 && by > 9 && ahead > 18) { passed = 3; S.say('It’s got a gear for THIS!', 1.7); } }
     } });
     D.show('ride'); yield* S.wait(0.4); yield* S.line('Why are you lying down?', 1.6); yield* S.line('I’m not. I’m looking at the sky.', 1.9); yield* S.line('It’s down the whole other side.', 1.8); yield* S.line('Finally.', 1.2); yield* S.fade(1, 0.8); quiet();
   }
