@@ -38,6 +38,7 @@ import * as KS from './kenstats.js';
 import { createFilmGame } from './filmgame.js';
 import { createCircling } from './circling.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
+import { yours as given, hasKendama, canPlay } from './yours.js';      // (sesh.js has a `yours` of its own: what you have to offer)
 import { kenModel, dress, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
@@ -367,7 +368,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   state.gear ??= freshGear();
   const gear = state.gear, disc = () => DISCS[gear.disc] ?? DISCS.aviar;
   // The slingshot or BB gun in hand: the one picked with △ or 2 at the range, else the best slingshot you own.
-  const owned = () => Object.keys(SLINGS).filter(k => gear.slings.includes(k));
+  const owned = () => { const has = given(state, 'slings'); return Object.keys(SLINGS).filter(k => has.includes(k)); }, myDiscs = () => given(state, 'discs');
   let fg = null, club = null;        // a game with the friends on your ride (friendGame, at the end), and the line to them (party.js)
   const slingId = () => fg?.S.game === 'cans' && SLINGS[fg.S.sling] ? fg.S.sling : gear.slings.includes(gear.sling) ? gear.sling : owned().filter(k => SLINGS[k].type === 'sling').pop() ?? 'fork';
   const sling = () => SLINGS[slingId()];
@@ -1318,8 +1319,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const rides = askRides(r), list = (a, n = 3) => a.slice(0, n).join(', ') + (a.length > n ? ' and more' : '');
     if (rides.length) opts.push({ label: 'Go for a ride', note: rides.map(o => o.short ?? o.label).join(', '), go: () => sub(`Where to with ${r.name}?`, rides) });
     opts.push(askBike(r));
-    opts.push({ label: 'Shoot cans', note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
-    opts.push({ label: 'Film some kendama', note: `You film ${r.name}, or they film you, and watch it back`, go: () => { done(); filmCard(r, null); } });
+    if (canPlay(state, 'range')) opts.push({ label: 'Shoot cans', note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
+    if (hasKendama(state) && given(state, 'vids').length) opts.push({ label: 'Film some kendama', note: `You film ${r.name}, or they film you, and watch it back`, go: () => { done(); filmCard(r, null); } });
     if (mine.length) opts.push({ label: 'Offer them something', note: `You have ${list(yours(state).map(said))}`, go: () => sub(`Offer ${r.name}…`, mine) });
     if (theirs.length) opts.push({ label: 'Ask what they have', note: list(theirs.map(o => o.label.toLowerCase()), 4), go: () => sub(`Ask ${r.name} for…`, theirs) });
     opts.unshift(talking);
@@ -1856,8 +1857,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     jumpHeld = !!aim.jump;
     const h = mode.field ? null : HOLES[mode.hole], by = h ? ground(...h.basket) : 0;   // in the field there is no basket
     if (mode.friends && friendDisc(dt)) return;     // somebody else's throw, or a moment after yours
-    if (aim.b && !mode.wasB && !mode.disc && gear.discs.length > 1) {   // △ or 2: the next disc in the bag
-      gear.disc = gear.discs[(gear.discs.indexOf(gear.disc) + 1) % gear.discs.length];
+    if (aim.b && !mode.wasB && !mode.disc && myDiscs().length > 1) {   // △ or 2: the next disc in the bag
+      gear.disc = myDiscs()[(myDiscs().indexOf(gear.disc) + 1) % myDiscs().length];
       toast(`${disc().name}: ${disc().kind} (${disc().flight}). ${flies(disc(), mode.hand)}`, 4);
     }
     mode.wasB = aim.b;
@@ -1996,7 +1997,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     panel.textContent = !h && mode.warp ? `Teleport · ${disc().name} · ${windWords} · you go where it stops` : !h ? `Throwing in the field · ${windWords} · throw ${mode.throws + 1}${best ? ` · longest with this disc ${US.feet(best)}` : ''}`
       : `Hole ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length} · par ${h.par} · ${US.feet(left)} to the basket · ${windWords}`
       + `\n${mode.next ? 'Holed' : `Throw ${mode.throws + 1}`} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`
-      + `\n${disc().name} (${disc().kind}, ${disc().flight})${gear.discs.length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}${mode.friends ? `\nYour throw · ${scores()}` : ''}`;
+      + `\n${disc().name} (${disc().kind}, ${disc().flight})${myDiscs().length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}${mode.friends ? `\nYour throw · ${scores()}` : ''}`;
   }
   // A disc's flight in words, as its flight chart would say it, for the hand you throw with (a forehand is the mirror).
   function flies(g, hand) {
@@ -4260,7 +4261,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // The next disc, slingshot or gun you own of the kind in hand: △ while aiming, or its number again.
   function nextOf() {
     const after = (list, id) => list[(list.indexOf(id) + 1) % list.length], h = gear.hand;
-    if (h === 'disc') gear.disc = after(gear.discs, gear.disc);
+    if (h === 'disc') gear.disc = after(myDiscs(), gear.disc);
     else if (h === 'sling') gear.sling = after(owned(), slingId());
     else if (h === 'rifle') { const l = longGuns(state, RIFLES); locker(state).rifle = after(l, inUse(l, locker(state).rifle)); }
     else if (h === 'shotgun') { const l = longGuns(state, SHOTGUNS); locker(state).shotgun = after(l, inUse(l, locker(state).shotgun)); }
@@ -4888,13 +4889,16 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   addEventListener('wheel', e => { if (hotUp()) hotWheel += Math.sign(e.deltaY); }, { passive: true });
   hotEl.addEventListener('pointerup', e => { const t = e.target.closest?.('[data-h]'); if (t) hotTap = t.dataset.h; });
   // What can be held, in order: empty hands, then each kind of thing you own (the disc and slingshot or gun last picked).
-  // Story mode starts you with nothing (Finn, 2026-12-26: "you shouldn't start with a lot of inventory"): a thing is there once you have got one there, over what every new save holds.
-  const got = { disc: () => gear.discs.length > 1, sling: () => owned().length > 1, rod: () => (state.fishing?.rods?.length ?? 0) > 1 };
+  // Story mode starts you with nothing (Finn, 2026-12-26: "you shouldn't start with a lot of inventory"): a thing is there once you have got one there, over what every new save holds (yours.js).
+  const got = { disc: () => myDiscs().length > 0, sling: () => owned().length > 0, rod: () => given(state, 'rods').length > 0 };
   const CAN_ITEM = { id: 'can', icon: '🥫', name: 'Cans' };
   function bareHands(out) {
     if (got.disc()) out.push({ id: 'disc', icon: '🥏', name: disc().name, set: () => { gear.hand = 'disc'; } });
     if (got.sling()) out.push({ id: 'sling', icon: slingIcon(sling()), name: sling().name, set: () => { gear.hand = 'sling'; } });
     if (got.rod()) out.push({ id: 'rod', icon: '🎣', name: 'Fishing rod' });
+    if (hasKendama(state)) out.push({ id: 'kendama', icon: '🪀', name: 'Kendama' });
+    if (takeCamera && given(state, 'cams').length) out.push({ id: 'camera', icon: '📷', name: 'Camera' });
+    if (takeCamera && given(state, 'glass').length) out.push({ id: 'glass', icon: '🔭', name: 'Binoculars', short: 'Glasses' });
     for (const w of HANDS) if (have(w)) out.push({ id: w, icon: ICON[w], name: HAND[w]() });
     if (got.sling()) out.push(CAN_ITEM);
     return out;
@@ -6253,7 +6257,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       ...kindTiles(),
       ...mealTiles().map(o => ({ ...o, sub: 'Food' })),
     ], [
-      ...grouped(DISC_GROUPS, [...gear.discs].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
+      ...grouped(DISC_GROUPS, [...myDiscs()].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && (() => { const t = treeOf('disc'), q = nextIn(state, t); return { icon: '🌱', name: `Disc skills · ${litCount(state, t)}/${t.skills.length}`, note: q ? `Next: ${q.say}${soFar(state, q) ? ` · ${soFar(state, q)}` : ''}` : 'All of it, done', go: () => thingTree('disc') }; })(),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && unlocked(state, 'disc', 'warp') && !isOn(state, 'disc', 'warp') && { icon: '🌀', name: 'Teleport disc · off', note: 'Yours, and switched off. Its skill tree switches it on', go: () => thingTree('disc', 'warp') },
       thingTree && treeOpen(state, 'disc') && gear.discs.length && !unlocked(state, 'disc', 'warp') && { icon: '🔒', name: 'Teleport disc', note: `${lit(state, 'disc', 'throw') ? '' : 'First throw one 100 ft. '}Throw a disc 150 ft and it opens: then you are where it stops${price(state, treeOf('disc'), treeOf('disc').skills.find(q => q.id === 'warp')) ? '. Or buy it with caps' : ''}`, go: () => thingTree('disc', 'warp') },
@@ -6489,10 +6493,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const ring = BARE || !KENDAMA ? null : near([KENDAMA.x, KENDAMA.z], 5, P) ? { ...KENDAMA, title: DAMA.spot?.title } : DAMA.more.filter(q => near([q.x, q.z], 5, P)).map(q => ({ ...standAt(q), title: q.title }))[0];
     if (ring) return { name: ring.title ?? 'The kendama bench', say: 'plays kendama', go: () =>
       openMenu(ring.title ? `Kendama at ${ring.title.replace(/^The /, 'the ')}` : 'Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama(ring) }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
-    if (RANGE && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
+    if (RANGE && canPlay(state, 'range') && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
       { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
       { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: () => { if (!afoot || bikeHere()) startRun(); } }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('cans') }] : [])]) };
-    const stand = standHere(P);
+    const stand = canPlay(state, 'range') && standHere(P);
     if (stand) return { name: stand.name, say: 'shoots', go() {
       const got = state.wild?.[stand.key];
       openGame(stand.name, [{ label: `Shoot the ${stand.cans.length} targets`, note: `${stand.dist.map(US.yd).join(', ')} yards · ${stand.stones} stones${got ? ' · made it already' : ' · all down and the part left here is yours'}`, go: () => startShooting(true, stand) }]);
