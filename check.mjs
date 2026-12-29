@@ -10094,7 +10094,18 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
         const { treeOf } = await import('./src/thingtrees.js'), seen = new Set();
         for (const k of Object.values(L.KEEPERS).flat()) { const w = Sd.KEEP[k.id]; if (!treeOf(k.tree)?.skills.find(q => q.id === k.skill)?.gives) bad.push(`${k.id} teaches nothing`); if (!w?.name || !w.note || !w.take || !w.goal || !w.ask?.length || !w.done?.length) bad.push(`nobody says anything about ${k.id}`); else for (const l of [w.ask, w.done, w.after ?? []]) if (l.length > 4) bad.push(`KEEP.${k.id} goes on for ${l.length} lines`); if (seen.has(k.id)) bad.push(`two places called ${k.id}`); seen.add(k.id); }
       }
-      for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
+      for (const k of ['sides', 'teachers', 'hands']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
+      { // The makers (year/hands.js): each is met on an island of their own and again at the very end, and what they give goes on every whole bike there is, in any order, and never leaves it with something that doesn't fit or isn't yours.
+        const H = await import('./src/year/hands.js'), C = await import('./src/catalogue.js'), all = Object.entries(L.SIDES).flatMap(([map, l]) => l.map(q => [map, q])), orders = [H.MAKERS5, [...H.MAKERS5].reverse(), ['osamu', 'rae', 'hobday', 'bertil', 'al']];
+        for (const id of H.MAKERS5) { const at = all.filter(([, q]) => q.id === id), W5 = Sd.SIDE[id]; if (at.filter(([, q]) => !q.came).length !== 1 || at.length !== (id === 'hobday' ? 1 : 2)) bad.push(`${id} is met in ${at.length} places`); if (id !== 'hobday' && !W5.came?.length || W5.came?.length > 4) bad.push(`${id} doesn't say why they came`); }
+        const left = L.SIDES.tutorial.filter(q => q.came || q.id === 'hobday').filter(q => q.open({ part: 'homeward', done: () => false, told: () => false })); if (left.length !== H.MAKERS5.length) bad.push('a maker missed on the way is missed for good');
+        for (const [name, B] of Object.entries(C.PRESETS)) for (const order of orders) {
+          const build = C.normalise(structuredClone(B.build ?? B)), owned = Object.fromEntries(Object.keys(C.PARTS).map(s => [s, build[s] ? { [build[s]]: 1 } : {}])), st = { build, owned };
+          for (const who of [...order, 'last']) { H.give(st, who); H.fit(st, who); for (const s in C.SLOTS) { const p = C.PARTS[s].find(p => p.id === build[s]), y = p && C.why(s, p, build); if (y) bad.push(`${name}, with what ${who} gave: ${s} ${y}`); if (build[s] !== 'none' && owned[s]?.[build[s]] === undefined) bad.push(`${name} has on ${build[s]}, which isn't yours`); } }
+          for (const g of Object.values(H.GIVES).flat()) if (!g.slice(1).some(id => owned[g[0]][id] !== undefined)) bad.push(`nobody gives ${g[1]}`);
+        }
+        for (const [s, l] of Object.entries(C.PARTS)) for (const p of l) if (p.house === 'manyhands' && s !== 'frontShifter' && !Object.values(H.GIVES).flat().some(g => g[0] === s && g.includes(p.id))) bad.push(`nobody gives ${p.id}`);
+      }
     }
     for (const q of [...L.SIDES[MAP_ID] ?? [], ...L.KEEPERS[MAP_ID] ?? []].filter(q => !q.dry)) bad.push(...reach(W, q));      // (what lies on the bed of a lake that has gone: at the very end)
   }
