@@ -137,6 +137,7 @@ import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seas
 import { during } from './routines.js';
 import { createGoingAbout } from './goingabout.js';
 import { createRounds } from './rounds.js';
+import { createComeAlong } from './comealong.js';
 import * as poses from './routineMesh.js';
 import { hoursIn, minutesTo, turnYear, wakeYear, monthSays } from './clock.js';
 import { ZONE, seasonHere, seasonsAt, frozenNow, endsSay } from './zones.js';
@@ -2927,7 +2928,7 @@ function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
   if (JUST_KEN) return missionsWere = [];      // nobody asks anything of you in the kendama mode
-  if (BARE) return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? []];      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
+  if (BARE) { const off = along.line(); return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? [], ...off ? [{ id: 'along', group: 'Company', ...off }] : []]; }      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
   const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward() ?? (state.roam ? nextPage() : null);
   out.push(...meetups.missions());
   if (alleycat) {
@@ -2967,6 +2968,7 @@ function missions(now = performance.now()) {
     out.push({ id: 'mo', group: 'Errands', title: `Beat par on the ${mo.segment}`, note: `${mo.name}'s sprint · par ${clock(s.par).slice(0, -2)}${state.best[s.name] ? ` · your best ${clock(state.best[s.name]).slice(0, -2)}` : ''}`, at: { x: s.pts[0], z: s.pts[1] } });
   }
   if (outing && (performance.now() > outing.until || outing.who.every(r => !r.goal && !(r.at && r.at.venue === outing.venue) && !r.at?.leaving))) outing = null;   // they've moved on
+  const off = along.line(); if (off) out.push({ id: 'along', group: 'Errands', ...off });
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
   if (!BARE) for (const o of tours.open(state, world.TOURS))
     out.push({ id: `tour:${o.tour.id}`, group: 'Round the map', title: o.step.go, note: `${o.tour.name} · ${o.n} of ${o.of} · ${o.tour.from} sent you`, at: { x: o.step.x, z: o.step.z } });
@@ -3674,9 +3676,28 @@ const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? [], ...gapLine?.spills() ?? [], ...railStation ? [railStation.parts[0]] : []], [...townLights, ...harbour, motelLooks].flatMap(t => t.glints ?? []));
 scene.add(windowLight.group, windowLight.small.group); window.windowLight = windowLight;
 const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)
+// Somebody who is off to something and would like you to come (Finn, 2026-12-29; comealong.js): said when you talk to them, now and then, and one plain mark on the map if you say yes.
+// In Story mode never on the first evening, and only what is there from the start (`story` in KINDS).
+const yearPart = BARE ? (await import('./second/save.js')).load : null;
+const along = window.comeAlong = createComeAlong({ state, rounds, routines: goingAbout.routines, keep: yearKeep, toast: (...a) => toast(...a),
+  runs: () => mountGames ? mountGames.courses() : [], now: () => ({ hour: goingHour(), warm: state.year >= 2.5 && state.year < 6.5, frozen: !!world.isFrozen?.() }),
+  open: () => !learning(state) && !sprint && !alleycat && !crash && !state.groupRiding && !meetups.racing() && !dares.run() && !activities.racing() && !cutscene.on() && (!BARE || goingAbout.on && yearPart().part !== 'dusk'),
+  extra: () => { const Y = world.BAR?.yard, on = !BARE && MEET.on && HUBS.find(h => h.id === MEET.on); return !Y || BARE ? [] : partyNow ? [{ kind: 'party', key: 'bar', x: Y[0], z: Y[1], name: world.BAR.name }] : on ? [{ kind: 'meet', key: 'bar', x: Y[0], z: Y[1], name: `the ${meetups.name?.() ?? 'meet'} at ${world.BAR.name}` }] : []; } });
+const askers = you => [...riders.riders.filter(r => r.at && !['party', 'meet'].includes(HUBS.find(h => h.id === r.at.hub)?.kind)).map(r => [Math.hypot(r.at.walk[0] - you.x, r.at.walk[1] - you.z), r]), ...(goingAbout.on ? goingAbout.all : []).map(p => [Math.hypot(p.x - you.x, p.z - you.z), p])].filter(q => q[0] < 60).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+const alongNote = q => { const w = q.kind === 'meet' ? q.name : `${along.what(q)} at ${q.name}`; return `${w[0].toUpperCase()}${w.slice(1)}, ${US.far(Math.hypot(q.x - here().x, q.z - here().z))}. It goes on your map`; };
+function goAlong(p) {
+  if (!along.asking(p)) return;
+  if (p.at) { outing = null; if (state.tracked === 'outing') pickMission({ id: 'outing', at: null }); activities.endHang(p); if (activities.onFoot()) activities.bring(); }
+  const say = along.yes(); missionsAt = -1;
+  answer(p.name, p.name, `“${say}”`, 5, null, false, { spoken: true });
+}
+activities.setAlong(r => { along.ask(r); const o = along.asking(r); return o && { say: o.say, note: alongNote(o.q), go: () => { alongWith = r; } }; }, () => along.out?.rider ? along.out.p : null);
+let alongWith = null;                           // said yes to on the card, set off once you're off it
 let hourWas = null;
 function hubFrame(dt, now) {
   rounds.step(dt, activities.standing() ?? bike);
+  if (alongWith && (activities.onFoot() || !activities.busy())) { const r = alongWith; alongWith = null; goAlong(r); }
+  { const you = activities.standing() ?? bike, met = along.frame(dt, you, () => askers(you)); if (met) { missionsAt = -1; if (state.tracked === 'along') pickMission({ id: 'along', at: null }); speak(met.p.name, met.p.name, `“${met.say}”`, 7, met.at); save(); } }
   if (rideWith && (activities.onFoot() || !activities.busy())) { const w = rideWith; rideWith = null; rideOut(w); }
   const { h, day } = daylight();
   if (hourWas != null && hourWas < PARTY.roll && h >= PARTY.roll) {   // tonight's roll, said in the afternoon: the evening goes by quickly
@@ -6075,8 +6096,9 @@ function mapMarks(full) {
   // Missions with a place: the one you're on is a gold star (on the minimap it points the way from the rim, and it pulses);
   // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m. A work order (it has
   // `repair`) is a clipboard instead, with the star on it while it is the one you're on.
-  for (const m of missions()) if (m.at && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
+  for (const m of missions()) if (m.at && m.id !== 'along' && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
     marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: m.repair ? 'order' : 'diamond', kind: m.repair ? 'orders' : 'missions', near: 140, label: full && `${m.repair ? 'Work order' : m.id === 'story' ? 'Story' : m.group}: ${m.title}` });
+  const off = along.mark(); if (off && !(star && Math.hypot(star.x - off.x, star.z - off.z) < 2)) marks.push({ x: off.x, z: off.z, icon: off.icon, color: '#3f9160', big: true, guide: true, kind: 'goal', label: full && off.label });   // where somebody asked you along to: plain, one at a time, gone once you are there
   const starred = star && !aim.race && missions().find(m => m.id === (state.tracked || 'story'))?.repair;
   if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: starred ? 'order' : 'star', now: true, pulse: true, guide: true, kind: 'goal', label: full && `${starred ? 'Work order' : aim.race ? 'Racing' : state.tracked ? 'Tracking' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
   if (alleycat) {
@@ -6608,6 +6630,8 @@ function errand() {
 // Somebody by the trail: talk to them, and then, with something in the bag they might like, give them something (likes.js).
 let talkedTo = null, talkedAt = -1e9;
 function folkOffer(p) {
+  const them = p.area ? goingAbout.of(p.area) : p.likes && goingAbout.all.find(q => q.id === p.id), asked = them && along.asking(them);
+  if (asked) return { say: `go with ${p.name}`, says: 'goes along', go: () => goAlong(them) };      // walk off, and it was only an idea
   if (!p.likes || talkedTo !== p.likes || performance.now() - talkedAt > 60e3 || !activities.canGive()) return { say: `talk to ${p.name}`, says: `talks to ${p.name}`, go: () => { talkedTo = p.likes; talkedAt = performance.now(); talk(p); } };
   const again = () => { talkedAt = performance.now(); talk(p); };
   return { say: `give ${p.name} something`, says: `gives ${p.name} something`, go: () => activities.giveCard({ name: p.name, key: p.likes, talk: again, took: (t, ok) => goingAbout.took(p, t, ok), says: line => { talkedAt = performance.now(); answer(p.name, p.name, `“${line}”`, 7, p, false, { spoken: true }); } }) };
@@ -6629,6 +6653,9 @@ function talk(p) {
   const line = !(p.role === 'lost' && state.pete === 'carried') && repairs.chat(state, p.name, p.role !== 'visitor' && !asked);   // the story's small talk, turn about with their own business
   if (line) { save(); return say(p.name, `“${line}”`); }
   if (asked) return say(ask.goal, `“${ask.say}”`);   // what they asked, again
+  // Off somewhere, and would like company: a local once you know each other.
+  const them = p.area ? goingAbout.of(p.area) : p.likes && goingAbout.all.find(q => q.id === p.id), off = them && (BARE || !p.area || metLocal(state, p.area) && (stamped(state, p.area) || want(state, p.area)?.lead)) && along.ask(them);
+  if (off) { them.hold = 6; return say(p.name, `“${off}”`); }
   if (p.role === 'visitor') return say(p.name, typeof p.line === 'function' ? p.line(state) : p.line);
   if (p.role === 'local') {
     if (BARE) { const w = goingAbout.of(p.area); return say(p.name, `“${w?.begun ? goingAbout.tell(w) : 'Lovely day for it. I haven’t decided what it is yet.'}”`); }     // (no leads or stamps in Story mode)

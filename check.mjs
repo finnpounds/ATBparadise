@@ -5465,6 +5465,44 @@ if (OPEN.includes(MAP_ID)) {
   const G = await import('./src/gear.js'), looks = new Set(); for (let i = 1; i < 400; i++) { const I = G.inksOf(i * 2501); expect(new Set(I.inks).size === 4, 'a dyed disc is short of a color'); looks.add(JSON.stringify(I)); } expect(looks.size > 200, `only ${looks.size} dyes`);
 }
 
+// "I'm going to go play paintball. Come with?" (comealong.js; Finn, 2026-12-29): there is plenty on the island to be asked to, everybody asked near enough finds somewhere they can stand and get to, no line is
+// said twice or names a brand; one asks, one mark is up, they really get there, you turn up and the mark is gone, and they go back to their day.
+{
+  const A = await import('./src/comealong.js'), { createRoutines } = await import('./src/routines.js'), { createRiders } = await import('./src/riders.js'), { createRounds } = await import('./src/rounds.js'), { courses } = await import('./src/mountruns.js');
+  const { ACTS_ALL } = { ACTS_ALL: ['kendama', ...eval((await import('fs')).readFileSync('./src/routineMesh.js', 'utf8').match(/export const ACTS = (\[[^\]]*\])/)[1])] }, { REGULARS } = await import('./src/routinebook.js'), { ROSTER } = await import('./src/riders.js');
+  const bad = [], said = new Set(), lines = [...Object.values(A.KINDS).flatMap(K => [...K.ask, ...K.here]), ...Object.values(A.OWN).flatMap(o => Object.values(o)), ...A.YES];
+  for (const l of lines) { if (said.has(l) || l.length > 130 || /undefined|PBR|Shimano|SRAM/.test(l)) bad.push(l); said.add(l); }
+  for (const [k, K] of Object.entries(A.KINDS)) if (!ACTS_ALL.includes(K.act) || K.ask.length < 3 || !K.what || !K.icon) bad.push(`${k} is half made`);
+  for (const id in A.OWN) if (![...ROSTER, ...REGULARS].some(r => r.id === id) || Object.keys(A.OWN[id]).some(k => !A.KINDS[k])) bad.push(`${id} asks to nothing`);
+  let seed = 5; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, routines = createRoutines(), riders = createRiders(rand), state = {}, HR = 10, rounds = createRounds(riders, { hour: () => HR, on: () => false });
+  while (routines.work(1000)); rounds.plan();
+  let near = [], toasts = 0; const C = A.createComeAlong({ state, rounds, routines, rand: () => 0, runs: () => courses([], []), now: () => ({ hour: HR, warm: true, frozen: false }), open: () => true, toast: () => toasts++ });
+  const places = C.all(), kinds = new Set(places.map(q => q.kind)), off = { x: 1e6, z: 1e6 };
+  if (new Set(places.map(q => q.id)).size !== places.length) bad.push('two places have one id');
+  for (let i = 0; i < 400; i++) { routines.step(0.25, HR, off); riders.step(0.25, { ...off, v: 0, heading: 0 }); }
+  const done = [], none = []; let asked = 0;
+  // Everybody on foot who is stood somewhere, and three of the riders: asked what they would like, one after another.
+  const go = p => {
+    const rider = !!p.does && !!p.rig, me = () => rider && p.at ? { x: p.at.walk[0], z: p.at.walk[1] } : { x: p.x, z: p.z }; near = [p];
+    if (rider) riders.settle(p, { hub: 'test', stand: [p.x + 2, p.z], bike: [p.x, p.z], heading: 0, facing: 0 });
+    let say = null; for (let i = 0; i < 700 && !say; i++) { C.frame(i ? 1 : 400, me(), () => near); say = C.ask(p); }
+    if (!say) return none.push(p.name);
+    asked++; const place = C.asking(p).q; if (/PLACE/.test(say)) bad.push(say); if (!C.yes() || !C.mark()?.label.includes(p.name)) bad.push(`${p.name}: no mark`);
+    let t = 0, met = null, you = off; const dt = 0.1, at0 = me();
+    for (; t < 1100 && C.out && !met; t += dt) { routines.step(dt, HR, you); if (rider) { riders.step(dt, { ...you, v: 0, heading: 0 }); rounds.step(dt, you); } met = C.frame(dt, you, () => []); if (Math.floor(t) % 5 === 0 && C.out && (rider ? (C.out.venue ? p.at?.venue === C.out.venue : rounds.there(p)) : routines.there(p))) you = { x: place.x, z: place.z }; }
+    if (!met) { bad.push(`${p.name} never got to ${place.name} (${place.kind}, ${Math.round(Math.hypot(place.x - at0.x, place.z - at0.z))} m) in ${Math.round(t)} s`); C.stop(); return; }
+    if (C.mark() || !state.along.been[place.id] || /PLACE/.test(met.say)) bad.push(`${p.name}: the mark stayed`);
+    done.push(`${p.name}: ${say}`);
+    you = off; for (let i = 0; i < 2400 && C.out; i++) { C.frame(0.1, you, () => []); routines.step(0.1, HR, you); if (rider) { riders.step(0.1, { ...you, v: 0, heading: 0 }); rounds.step(0.1, you); } }
+    if (C.out || p.trip != null) bad.push(`${p.name} stayed there for good`);
+  };
+  const foot = routines.all.filter(p => p.ready && p.begun && !p.gone && !p.way).slice(0, 5); for (const p of foot) go(p);
+  for (const id of ['kai', 'dez', 'bea', 'tess']) go(riders.riders.find(r => r.id === id && !r.broken) ?? riders.riders.find(r => !r.broken && !r.at));
+  console.log(`\nCome along: ${places.length} places of ${kinds.size} kinds, ${lines.length} lines; ${done.length} of ${asked} who asked were there when you came${none.length ? ` (nowhere near enough for ${none})` : ''}. ${done.slice(-3).join(' / ')}`);
+  expect(!bad.length, `come along: ${bad.slice(0, 6).join('; ')}`);
+  expect(kinds.size >= 6 && done.length >= 4, `come along: only ${kinds.size} kinds of place, and ${done.length} went`);
+}
+
 // ---- The last things off the drawn pages (2026-12-28): the shepherd's sling, the hot tent, the copper pot, the wheelbarrow, the hatchet, the cooler, the tour stamp. ----
 {
   const G = await import('./src/gear.js'), C = await import('./src/camp.js'), SN = await import('./src/snacks.js'), T = await import('./src/throws.js'), PI = await import('./src/pitch.js'), PK = await import('./src/packing.js'), g = G.SLINGS.shepherd;

@@ -558,8 +558,8 @@ export function createRiders(rand = Math.random) {
     if (!riders.some(r => r.broken) && (nextBreak -= dt) <= 0) {
       // Someone breaks down where you can't see it happen, so they're come across rather than watched.
       // Out of sight: 150 to 600 m away if anyone is, otherwise the nearest one past 150 m.
-      const far = r => Math.hypot(r.x - player.x, r.z - player.z), out = riders.filter(r => !r.at && !r.group && !r.race && far(r) > 150 && far(r) < 600);
-      const r = out.length ? out[Math.floor(rand() * out.length)] : riders.filter(r => !r.at && !r.group && !r.race && far(r) > 150).sort((a, b) => far(a) - far(b))[0];
+      const far = r => Math.hypot(r.x - player.x, r.z - player.z), out = riders.filter(r => !r.at && !r.group && !r.race && !r.trip && far(r) > 150 && far(r) < 600);
+      const r = out.length ? out[Math.floor(rand() * out.length)] : riders.filter(r => !r.at && !r.group && !r.race && !r.trip && far(r) > 150).sort((a, b) => far(a) - far(b))[0];
       if (r) { r.broken = { need: NEED_KINDS[Math.floor(rand() * NEED_KINDS.length)], left: WAITS }; r.v = 0; r.called = false; place(r, 0); nextBreak = BREAK_EVERY[0] + rand() * (BREAK_EVERY[1] - BREAK_EVERY[0]); }
       else nextBreak = 30;
     }
@@ -776,6 +776,8 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
     r.v = 0;
     return true;
   }
+  // At one of the games at once, for somebody late for it whom nobody can see (comealong.js).
+  function toGame(r, id) { const [x, z] = VENUES[id].spots[0], on = onto(x, z); if (on) Object.assign(r, { p: on.p, k: on.k, dir: on.dir, t: on.t, v: 0, broken: null }); place(r, 0); r.goal = id; arrive(r); r.at.roll = false; [r.x, r.z] = r.at.bike; r.y = height(r.x, r.z); r.at.off = 1; r.at.walk = [r.x + Math.cos(r.heading) * 0.5, r.z - Math.sin(r.heading) * 0.5]; }
   function leave(r, next) { if (!r.at) return; r.at.leaving = true; r.at.next = next ? { id: next.id, at: [next.x, next.z] } : null; }
   // A big night (bigsky.js): riders near you pull over, get off and stand looking up, three at most and never two together, till it is over (on: false)
   // or you have gone on well past them. face: the way the best of it is. Ask every second or so.
@@ -789,7 +791,7 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
     r.at = { venue: 'hang', gaze: true, spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: parking(r, ...off(1.7), r.heading, { keep: [off(2.8)] }), roll: true, heading: r.heading, facing: face, face, stand: off(2.8), joined: false, snap: true, off: 0 };
     r.gazed = r.metres;
   }
-  return { riders, step, mend, join, hang, gaze, settle, leave, headFor, race, go: r => { if (r.race) r.race.going = true; },
+  return { riders, step, mend, join, hang, gaze, settle, leave, toGame, headFor, race, go: r => { if (r.race) r.race.going = true; },
     stopRace: r => { r.race = null; snap(r, [r.x, r.z]); place(r, 0); }, onHub: f => { onHub.push(f); }, about: f => { about = f; },
     // At a hub, not leaving: one you can walk or ride up to and hang out with.
     chilling: (x, z, d) => riders.find(r => r.at?.hub && !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d),

@@ -197,7 +197,7 @@ export function createHangouts(riders, rand = Math.random) {
       for (const r of folk) {
         if (need <= 0) break;
         // The party takes people from the other hubs and from on their way to one too: everyone goes.
-        const ok = free(r) || (big(h) && ((r.at?.hub && hub(r.at.hub) && !big(hub(r.at.hub)) && !r.at.leaving) || (!r.at && !r.broken && !r.group && !r.race && VENUES[r.goal]?.hub)))
+        const ok = free(r) || (big(h) && ((r.at?.hub && hub(r.at.hub) && !big(hub(r.at.hub)) && !r.at.leaving) || (!r.at && !r.broken && !r.group && !r.race && !r.trip && VENUES[r.goal]?.hub)))
           || (h.kind === 'beach' && r.at?.hub && !r.at.leaving && ['woods', 'leanto', 'camp'].includes(hub(r.at.hub)?.kind));      // a warm day: who was at a fire in the woods is at the beach
         if (!ok || Math.hypot(r.x - player.x, r.z - player.z) < 150 || (!big(h) && Math.hypot(h.x - player.x, h.z - player.z) < 150)) continue;   // a party fills in front of you: a day goes by in minutes
         const was = r.at;

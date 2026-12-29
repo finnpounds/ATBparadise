@@ -29,13 +29,14 @@ export function createGoingAbout(from) {
     for (const e of events) {
       const p = e.p, n = p.stops.indexOf(e.stop), far = Math.hypot(p.x - you.x, p.z - you.z);
       if (e.kind === 'off' && far < 34 && !state.days?.told && from.quiet()) { (state.days ??= {}).told = 1; from.toast(`${p.name} is off somewhere. Go along, if you like.`, 5); }
+      if (e.stop.trip) continue;                               // out with you because they asked (comealong.js says what is said)
       if (e.kind === 'there' && e.along && !e.stop.home) {
         const d = seen(p);
         act(p.me, 'laugh');
         if (!(d.w & 1 << n)) { d.w |= 1 << n; from.earn(ALONG_PAY, `Went along with ${p.name} to ${place(e.stop)}.`); from.say(p.name, 'You went along', e.stop.say, p); p.told = n; from.save(); }
       }
       if (e.kind === 'seen' && !(seen(p).s & 1 << n)) {
-        const d = seen(p), all = p.stops.reduce((m, s, i) => s.home || p.stops.findIndex(q => q.say === s.say) !== i ? m : m | 1 << i, 0);
+        const d = seen(p), all = p.stops.reduce((m, s, i) => s.home || s.trip || p.stops.findIndex(q => q.say === s.say) !== i ? m : m | 1 << i, 0);
         d.s |= 1 << n;
         if ((d.s & all) === all && !d.all) { d.all = 1; from.earn(DAY_PAY, `You’ve seen the whole of ${p.name}’s day, one bit and another. They wouldn’t change it.`); }
         from.save();

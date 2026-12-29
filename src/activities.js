@@ -1180,6 +1180,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   let nearby = null;                 // main.js: (x, z) => { name, go(x, z, yaw) } for a rider you could hang out with here
   let crowd = null;                  // main.js: (x, z) => { name, folk } at a hangout here, the riders within a few metres, or null
   let askBike = () => null;          // main.js: r => the row that shows you their bike
+  let comeWith = null;               // main.js: r => { say, note, go }, where they are off to and would like you to come (comealong.js), or null
   let askRides = () => [];           // main.js: r => the rides they're up for: their favourite trail (meetups.js), a game with them
   let hangEnds = () => null;         // main.js: r => what to do when you've hung out with them (hangDone)
   // A hangout you're standing at: where, when someone next holds something out (t) or says something (chat), what's held out (o).
@@ -1314,6 +1315,8 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   const nextLine = v => { if (!v.chat.length) v.chat = chatFor(v.r); return v.chat.shift(); };
   function seshCard(v) {
     const r = v.r, P = prof(r), rs = RS(), s = carrying(state, r, rs, r.i), l = level(state, r.id), opts = [];
+    const off = comeWith?.(r);                        // off somewhere, and would like company (comealong.js): it is what they say first
+    if (off && off.say !== v.off) { v.off = off.say; v.say = off.say; speech.say(r.name, v.say); }
     if (!v.say) { v.say = nextLine(v); speech.say(r.name, v.say); }   // along the bottom, by the card (main.js)
     meetNow(r);
     v.next = v.t + 14;
@@ -1360,6 +1363,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (mine.length) opts.push({ label: 'Offer them something', note: `You have ${list(yours(state).map(said))}`, go: () => sub(`Offer ${r.name}…`, mine) });
     if (theirs.length) opts.push({ label: 'Ask what they have', note: list(theirs.map(o => o.label.toLowerCase()), 4), go: () => sub(`Ask ${r.name} for…`, theirs) });
     opts.unshift(talking);
+    if (off) opts.unshift({ label: `Go with ${r.name}`, note: off.note, go: off.go });
     openMenu(`${r.name} <span style="opacity:.6;font-size:14px">${levelName(state, r.id)}</span>`, opts, { back: 'Just hang out', talk: r });
   }
   // Something for a local, or for one who walks the island (likes.js): who: { name, key, took(t, ok), talk() }. false with nothing on you to give.
@@ -6815,9 +6819,13 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // The gun a bigger course gives for the first win there, if you haven't it yet: its name.
   function winGun(id) { if (!id || gear.slings.includes(id)) return null; gear.slings.push(id); return SLINGS[id].name; }
   // Who turns up, n of them: riders you know best (or haven't met: a bit of luck in it) and the crowd, turn about.
+  let cameWith = () => null;                 // whoever asked you along to it plays, for one
   function paintRiders(n) {
+    const pal = cameWith();
     const by = r => mate(state, r.id).n / 10 + Math.random(), named = ROSTER.filter(r => !r.crowd).sort((a, b) => by(b) - by(a)), crowd = ROSTER.filter(r => r.crowd).sort((a, b) => by(b) - by(a));
-    return Array.from({ length: n }, (_, i) => (i % 2 ? crowd : named)[i >> 1]);
+    const all = Array.from({ length: n + 1 }, (_, i) => (i % 2 ? crowd : named)[i >> 1]).filter(r => r && r.id !== pal?.id).slice(0, n);
+    if (pal) all[0] = ROSTER.find(r => r.id === pal.id) ?? all[0];
+    return all;
   }
   function startPaint(F, kind, riders = paintRiders(F.c.n - 1)) {
     const [x, z] = paintSpot(F);
@@ -7302,7 +7310,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
-    setPicnics: q => { picnics = q; }, sitAtPicnic, hangOnFoot, setNearby: f => { nearby = f; }, setBox: f => { boxBy = f; }, setCats: c => { cats = c; }, petting: () => bod.pet?.cat ?? null, setCored: f => { cored = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
+    setPicnics: q => { picnics = q; }, sitAtPicnic, hangOnFoot, setNearby: f => { nearby = f; }, setBox: f => { boxBy = f; }, setCats: c => { cats = c; }, petting: () => bod.pet?.cat ?? null, setCored: f => { cored = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setAlong: (f, who) => { comeWith = f; cameWith = who; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     circle: jam, setCircle: o => { circleAbout = o; },
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera
