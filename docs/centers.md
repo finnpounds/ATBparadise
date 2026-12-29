@@ -94,6 +94,7 @@ Each gives a town one strong idea of its own, because six islands had the same m
 
 - Seven mud houses on the canyon's floor, 184 ft below the rim and the town, four of them under a brow of rock (`src/cliffStreet.js`; its shape is `GROUND` there, drawn by `src/cliffMesh.js`; house style 'adobe'). The way down is a road cut into the wall round a bend of the canyon in three legs, about 1 in 5; the lowest leg is the top of the brow, so you ride down over the roofs, land by the river and turn back to find the houses under you.
 - The railway's viaduct crosses the canyon here: one of its piers (261.9, 835) stands just past the foot of the road, which lands short of it. Move neither.
+- The brass target that stood on this wall (brass.js) stood where the road turns now: it is 38 ft further out, on the rim, rung from the same spot.
 - A surface that throws a shadow on itself comes out striped, so only the brow's underside throws one.
 - Three shops: Rock Bottom (coffee), Sedimental Value (old clothes), Chile Reception. A spring and a cottonwood by the river.
 - Not felt by Finn: the two turns, the drop beside the road, how dark it is under the brow.

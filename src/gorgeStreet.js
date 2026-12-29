@@ -26,9 +26,9 @@ const houses = [
   chalet(-1, -816.4, { name: 'HIGH STRUNG', under: 'rope, wool, mittens on a string' }), chalet(-1, -805.6), chalet(-1, -793.6, { name: 'GORGE YOURSELF', under: 'dumplings, mostly', board: 0x8a3a2c }), chalet(-1, -782.8),
   chalet(1, -829), chalet(1, -788, { name: 'GAP YEAR', under: 'coffee, and where have you been', board: 0x3f5a78 }), chalet(1, -763),
 ];
-export const BRIDGES3 = [{ z: -798.5, hw: 1.9, stone: 1 }, { z: -819.4, hw: 1.5, stone: 0 }, { z: -779, hw: 1.7, stone: 1 }];      // the three, north to south by their middles; the rope one is planks
+export const BRIDGES3 = [{ z: -798.5, hw: 2.4, stone: 1 }, { z: -819.4, hw: 2, stone: 0 }, { z: -779, hw: 2.1, stone: 1 }];      // the three, north to south by their middles; the rope one is planks
 const rails = [], ends = z => [mid(z) - HALF - 1.4, mid(z) + HALF + 1.4], EDGE = HALF + 0.35;
-export const LAND = 3, NECK = 4.6;      // each bridge widens by this much each side where it lands, over this last bit of the gorge
+export const LAND = 3, NECK = 4;      // each bridge widens by this much each side where it lands, over this last bit of the gorge
 for (const { z, hw } of BRIDGES3) for (const s of [-1, 1]) { const m = mid(z), v = s * (hw - 0.12), w = s * (hw + LAND - 0.12); rails.push([m - NECK, z + v, m + NECK, z + v]); for (const e of [-1, 1]) rails.push([m + e * NECK, z + v, m + e * (EDGE + 0.05), z + w]); }
 for (const s of [-1, 1]) {      // along the rims, but for where the bridges come to them
   let z = s < 0 ? -824 : HEAD - 1; const run = to => { const n = Math.max(1, Math.round((to - z) / 3.2)); for (let i = 0; i < n; i++) { const a = z + (to - z) * i / n, b = z + (to - z) * (i + 1) / n; rails.push([mid(a) + s * EDGE, a, mid(b) + s * EDGE, b]); } };
@@ -36,7 +36,7 @@ for (const s of [-1, 1]) {      // along the rims, but for where the bridges com
 }
 export const BOTHSIDES = {
   id: 'bothsides', map: 'fourwinds', name: 'Bothsides', mid: [-464, -798], r: 62, icon: '🌉', color: '#3f6a4a', mark: [-464, -798.5], ground: GORGE, railColor: 0x5a4030,
-  floors: BRIDGES3.flatMap(({ z, hw, stone }) => { const [a, b] = ends(z), f = (a, b, hw, up) => ({ x: (a + b) / 2, z, s: 1, c: 0, hw, hd: (b - a) / 2, y: TOP + up, fall: 0, deep: stone ? 0.8 : 0.12, color: stone ? 0xa9a598 : 0x9a7450 }); return [f(a, b, hw, 0.04), f(a, a + 5.2, hw + LAND, 0.03), f(b - 5.2, b, hw + LAND, 0.03)]; }),
+  floors: BRIDGES3.flatMap(({ z, hw, stone }) => { const [a, b] = ends(z), f = (a, b, hw, up) => ({ x: (a + b) / 2, z, s: 1, c: 0, hw, hd: (b - a) / 2, y: TOP + up, fall: 0, deep: stone ? 0.8 : 0.12, color: stone ? 0xa9a598 : 0x9a7450 }); return [f(a, b, hw, 0.04), f(a, a + 5.8, hw + LAND, 0.03), f(b - 5.8, b, hw + LAND, 0.03)]; }),
   rails, solids: [], houses,
   treads: [{ surface: 'gravel', half: 1.9, pts: [-438, -799, -445, -798.8, -452, -798.5] }],
   clear: [[-464, -838, -464, -756, 11], [-480, -818, -480, -781, 10.5], [-448.4, -829, -448.4, -761, 7.4]],
