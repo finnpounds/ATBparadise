@@ -4,7 +4,8 @@ import { state, save, freeze } from './game.js';
 import { glide, inView, legend } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import * as cloud from './cloud.js';
-import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG, SECOND, BARE, mayTravel } from './maps.js';
+import { copy, EXPLORE } from './backups.js';
+import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG, SLOT, SECOND, BARE, mayTravel } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { sunTimes, hhmm } from './climate.js';
 import { isOpen, mayLeave, bestFirst } from './isles.js';
@@ -461,7 +462,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
       if (file.size > 5e6) throw new Error('That file is too big to be an AltBike save.');
       const read = readSaveFile(await file.text());
       if (!confirm(`Load this save? It replaces your progress here on:\n\n${read.summary.join('\n')}${read.rigs ? '\n\nand your saved rigs' : ''}.\n\nMaps not in the file keep their progress. Export first if you want to keep what you have.`)) return;
-      freeze();
+      save(); freeze();
+      await copy(EXPLORE, SLOT, 'replaced');
       importSaves(localStorage, read, SAVE_TAG);
       location.reload();
     } catch (e) { note.textContent = e.message; }

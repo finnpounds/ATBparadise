@@ -9,8 +9,8 @@
 // syncs: a test tab (anything after a ? in the address) never touches the cloud.
 //
 // When it syncs: on load, before the game reads the save (cloudboot.js), a cloud save written since this browser
-// last synced came from another device and is loaded (newest wins; this browser's progress is kept in
-// altbike.cloud.backup, and its own settings stay). While playing, every minute and when the page is hidden, the
+// last synced came from another device and is loaded (newest wins; this browser's progress is kept as an
+// earlier save, backups.js, and its own settings stay). While playing, every minute and when the page is hidden, the
 // save goes up if it has changed, unless another device has saved since this one last did: then nothing goes up and a card
 // asks which save to keep (load that one, or keep this one and replace it). The first time you sign in on a browser that has progress of its own while the
 // cloud has some too, you are asked which to keep; with an empty account, whether to bring this browser's progress or start
@@ -22,6 +22,7 @@
 import { exportSaves, exportAll, readAll, importAll, played, clearSave, clearVisits, riderKey } from './saves.js';
 import { SAVE_TAG, TEST, SLOTS, slotTag, mapKey, SECOND, STORY_ID, STORY_NOW } from './maps.js';
 import { packAll, join } from './storysaves.js';
+import { copy, EXPLORE } from './backups.js';
 
 const API = 'https://icmfbewyruajaujpacqy.supabase.co';
 const KEY = 'sb_publishable_G89TWblrVccmwrJebTU0Qg_4DF_I54P';   // public by design: the rules on the table keep each save to its owner
@@ -86,7 +87,7 @@ function mark(it) {
 }
 const marks = save => { const { exported, stories, ...explore } = save; return { explore: mark(explore), all: mark({ explore, stories }) }; };
 // The account's stories joined with the ones here: none is lost, so nobody is asked.
-const takeStories = save => { try { return join(localStorage, save?.stories, { playing: SECOND && typeof STORY_NOW === 'number' ? STORY_ID + slotTag(STORY_NOW) : null }); } catch (e) { console.warn('stories from the cloud', e); return 0; } };
+const takeStories = save => { try { return join(localStorage, save?.stories, { playing: SECOND && typeof STORY_NOW === 'number' ? STORY_ID + slotTag(STORY_NOW) : null, before: (id, n) => copy(id, n, 'account') }); } catch (e) { console.warn('stories from the cloud', e); return 0; } };
 
 // Sends the save up if it has changed since it was last sent (force: even if not). keepalive lets it finish as the page goes.
 // First it asks the account when it was last saved: if that isn't the save this browser last saw, another device has played since. Its stories are joined with
@@ -136,12 +137,8 @@ export const hasLocal = () => SLOTS.some(n => played(localStorage, slotTag(n)));
 // (view distance, sharpness and the rest suit a device, not a player).
 function land(row) {
   const got = readAll(row.save);
-  localStorage.removeItem(BACKUP);
-  try {
-    // A backup too big to leave the game room to save in (a browser gives a page about 5 MB) is not kept.
-    const here = hasLocal() ? JSON.stringify(exportAll(localStorage)) : '';
-    if (here && here.length + JSON.stringify(row.save).length < 3.5e6) localStorage.setItem(BACKUP, here);
-  } catch { /* no room to keep it twice: the cloud copy wins all the same */ }
+  localStorage.removeItem(BACKUP);                   // where the one copy was kept before backups.js
+  for (const n of SLOTS) copy(EXPLORE, n, 'account');
   importAll(localStorage, got);
   seen(row);
   session.at = Date.now();
@@ -289,6 +286,7 @@ function downloadRow(row) {
 export function newGame(suffix = SAVE_TAG) {
   if (played(localStorage, suffix)) download(suffix);
   const mine = JSON.parse(localStorage.getItem(riderKey(suffix)) || localStorage.getItem(riderKey(SAVE_TAG)) || 'null');
+  const n = SLOTS.find(k => slotTag(k) === suffix); if (n) copy(EXPLORE, n, 'replaced');
   clearSave(localStorage, suffix); clearVisits(localStorage, suffix);
   if (mine?.settings) localStorage.setItem(riderKey(suffix), JSON.stringify({ settings: mine.settings, ...(mine.saveName && suffix === SAVE_TAG ? { saveName: mine.saveName } : {}) }));
   if (TEST) return;
