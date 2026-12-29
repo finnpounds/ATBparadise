@@ -12,6 +12,7 @@ import { buildStand, CLAMP } from './itemMesh.js';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
 import { SLOTS, TABS, WHEEL, LACING, lacingOf, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, mostOn650, canDimple, dimpled, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
+import { kept } from './resting.js';
 import * as FB from './framebuild.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin, missing, whole, takeOff, putOn, fitsGap, onBike, REAL,
   WHEELSET, WHEELSETS, keepWheels, spareWheels, wheelsOn, wheelsApart, partIn, framePile, buildPlan, buildUp } from './garage.js';
@@ -1364,7 +1365,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const hiding = of => !state.free && (of === 'frame' ? state.settings.hideFrames !== false : mineOnly);
     // The row that shows what is folded away, or folds it away again.
     const unfoundRow = (n, hid) => n ? `<li class="lace unfound" data-do="unfound"><b>Not found yet: ${n}</b><small>${hid ? 'Out in the woods, the shops and fresh drops' : 'All of them are shown'}</small><button data-do="unfound">${hid ? 'Show them' : 'Hide them'}</button></li>` : '';
-    const partsFor = of => PARTS[of].filter(q => q.id !== FB.DRAFT_ID && q.id !== OB.BAR_DRAFT_ID && (!BAGS.includes(of) || q.id === 'none' || placeOf(q) === of));
+    const partsFor = of => PARTS[of].filter(q => q.id !== FB.DRAFT_ID && q.id !== OB.BAR_DRAFT_ID && (!BAGS.includes(of) || q.id === 'none' || placeOf(q) === of) && (of !== 'frame' || state.free || kept(q) || reach(of, q.id) || isOn(of, q.id)));   // (a resting frame: only yours)
     const slotRows = of => {
       const hid = hiding(of), models = new Map(), mine = q => !state.free && q.id in state.owned[of];
       for (const q of partsFor(of)) { const k = q.base ?? q.id; models.has(k) ? models.get(k).push(q) : models.set(k, [q]); }

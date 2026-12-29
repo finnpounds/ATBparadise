@@ -3,6 +3,7 @@
 // parcel over (`tick`). It sells a part at a time, used or new, and no better than a story game has reached (loot.js cut); dearer than the
 // counter in town, as it comes to you. The list changes when every shop's shelf does (economy.js restock).
 import { PARTS, colourway, title, why } from './catalogue.js';
+import { kept } from './resting.js';
 import { dice, price, restock } from './economy.js';
 import { clipless } from './apparel.js';
 import { cut } from './loot.js';
@@ -22,7 +23,7 @@ export function listing(state) {
   const order = SLOTS.map(s => [roll(), s]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
   for (const slot of order) {
     // The dice are rolled the same whatever you own, so buying one thing doesn't change the rest of the page.
-    const all = PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && !(slot === 'pedals' && clipless(p))), at = roll(), wear = roll(), shade = roll(), line = roll();
+    const all = PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && kept(p) && !(slot === 'pedals' && clipless(p))), at = roll(), wear = roll(), shade = roll(), line = roll();
     const pool = cut(state, null, slot, all), part = pool[Math.floor(at * pool.length)];
     if (!part || out.length >= SHOWN) continue;
     const id = colourway(slot, part.id, shade * 97), condition = wear < 0.3 ? 1 : Math.round((0.45 + 0.5 * roll()) * 100) / 100, own = part.id in state.owned[slot] || id in state.owned[slot];

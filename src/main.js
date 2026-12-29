@@ -78,7 +78,7 @@ import { remember as rememberSettings } from './second/prefs.js';
 import { keyFor, settleShops } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { found as keysFound, supper } from './keys.js';
-import { FIVE, flight } from './chart.js';
+import { FIVE, flight, apart, LAY } from './chart.js';
 import { RING as NIGHT_CALLS, LEAVES as NIGHT_LEAVES, boardsAt, begin as nightFrom, ahead as nightStops, oclock } from './night/line.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords, bestFirst } from './isles.js';
 import * as venues from './venues.js';
@@ -201,6 +201,8 @@ import { seen as padKindSeen, padKind, promptly } from './pad.js';
 import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
 import { createFlying } from './flying.js';
+import { settle as settlePilot } from './helicall.js';
+import { createSkyPlay } from './skyplay.js';
 import { createPlanes } from './planes.js';
 import { heliMesh } from './heliMesh.js';
 import { callable as heliCallable, flownElsewhere } from './helicall.js';
@@ -2166,16 +2168,16 @@ for (const br of world.BRIDGES) {
     continue;
   }
   if (br.style === 'truss') {        // an iron pony truss (Driftless's town roads): a plank deck, a steel truss down each side, stone abutments
-    const IRON = 0x4f6a5a, H = 2.6, bay = Math.max(3, L / Math.max(2, Math.round(L / 4)));
+    const IRON = 0x4f6a5a, H = 2.6;
     part(W + 0.4, 0.3, L, 0x6b5a48, 0, -0.14, L / 2);
     for (const sd of [-1, 1]) {
-      const x = sd * (W / 2 + 0.15);
-      part(0.22, 0.35, L, IRON, x, 0.1, L / 2);                    // bottom chord
-      part(0.22, 0.25, L - 2 * bay * 0.5, IRON, x, H, L / 2);      // top chord, short of the ends
-      for (const u of [0.1, L - 0.1]) { const m = part(0.2, Math.hypot(bay * 0.5, H), 0.2, IRON, x, H / 2, u < L / 2 ? bay * 0.25 : L - bay * 0.25); m.rotation.x = (u < L / 2 ? 1 : -1) * Math.atan2(bay * 0.5, H); }   // end posts, leaning in
-      for (let u = bay * 0.5; u < L - bay * 0.49; u += bay) {
-        part(0.14, H, 0.14, IRON, x, H / 2, u);                    // verticals
-        if (u + bay < L - bay * 0.49) { const m = part(0.08, Math.hypot(bay, H), 0.08, IRON, x, H / 2, u + bay / 2); m.rotation.x = (u + bay / 2 < L / 2 ? -1 : 1) * Math.atan2(bay, H); }   // diagonals, down toward the middle
+      const [lo, hi] = br.sides?.[sd] ?? [0, L], N = hi - lo, bay = Math.max(3, N / Math.max(2, Math.round(N / 4))), x = sd * (W / 2 + 0.15);   // a side starts further on where another way crosses the deck's end (world.js openTrusses)
+      part(0.22, 0.35, N, IRON, x, 0.1, (lo + hi) / 2);            // bottom chord
+      part(0.22, 0.25, N - 2 * bay * 0.5, IRON, x, H, (lo + hi) / 2);   // top chord, short of the ends
+      for (const u of [0.1, N - 0.1]) { const m = part(0.2, Math.hypot(bay * 0.5, H), 0.2, IRON, x, H / 2, lo + (u < N / 2 ? bay * 0.25 : N - bay * 0.25)); m.rotation.x = (u < N / 2 ? 1 : -1) * Math.atan2(bay * 0.5, H); }   // end posts, leaning in
+      for (let u = bay * 0.5; u < N - bay * 0.49; u += bay) {
+        part(0.14, H, 0.14, IRON, x, H / 2, lo + u);               // verticals
+        if (u + bay < N - bay * 0.49) { const m = part(0.08, Math.hypot(bay, H), 0.08, IRON, x, H / 2, lo + u + bay / 2); m.rotation.x = (u + bay / 2 < N / 2 ? -1 : 1) * Math.atan2(bay, H); }   // diagonals, down toward the middle
       }
     }
     for (const z of [0.9, L - 0.9]) part(W + 1.2, 4, 1.8, 0x8c8e89, 0, -2.3, z);
@@ -3008,6 +3010,7 @@ function missions(now = performance.now()) {
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
   if (horseJobs && !learning(state)) out.push(...horseJobs.missions(here(), horseback.on()));
+  if (!learning(state)) out.push(...skyplay.missions());
   // The moves to learn (moves.js). Only the one you picked has a place, so its jump is on the map and nobody else's waypoint goes there.
   for (const m of moves(state, padSeen, touch.active)) {
     const id = `move:${m.id}`, on = state.tracked === id;    // one just done stays till moveOn() has gone on from it
@@ -3050,6 +3053,8 @@ function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   if (dares.run()) { const { to } = dares.run().d; return { goal: `Race to ${to.n.replace(/^The /, 'the ')}`, progress: '', target: { x: to.x, z: to.z }, race: true }; }
   if (trials?.run()) return trials.goal();
+  const aloft = skyplay.goal();
+  if (aloft) return aloft;
   const m = state.tracked && missions().find(q => q.id === state.tracked);
   if (BARE && m && m.id !== 'story') return { goal: m.title, progress: '', target: m.at };      // what you picked goes before what the story would like
   if (second?.goalNow()) return second.goalNow();
@@ -3172,7 +3177,7 @@ const quiet = freshQuiet();                            // the minimap's, while y
 const looked = what => { (state.knows ??= {})[what] = 1; };      // a screen looked at once is a screen you know (howto.js)
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open(), opened: () => looked('map') }, () => fog.canvas(),
   name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''),
-  { on: () => BARE ? FIVE.includes(MAP_ID) : !SECOND && !inStory(state), five: BARE, go: flyTo, opened: () => looked('isles') });
+  { on: () => BARE ? FIVE.includes(MAP_ID) : !SECOND && !inStory(state) && !MAPS[MAP_ID].alone, five: BARE, go: flyTo, opened: () => looked('isles') });
 // Every island, from anywhere (Finn, 2026-12-29, on Loch Ring: "I literally can't get off"): the full map, already out at all of them.
 const openChart = () => { if (SECOND || inStory(state)) return bigmap.open(here()); bigmap.open(here()); bigmap.chart(); mapCursor = null; };
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
@@ -3503,6 +3508,7 @@ if (homeRules) {
   window.homeWeather = homeDays; window.dispatchEvent(new Event('extras'));      // the story holds them still, or lets them go (second/outdoors.js)
 }
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
+settlePilot(state, (state.odo ?? 0) > 0);              // before anybody asks what is yours to fly (helicall.js)
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   seen: () => fog.share(), tell: (head, text) => answer('', head, text, 9), mend: (job, done) => activities.toWork(job, { finished: () => { done(); earn(HELI_PAY, 'The helicopter flies again.'); } }),   // broken in a story game (helifix.js)
   compass: (...a) => compass(...a), afoot: () => activities.standing(), snow: () => year.snow ?? 0, light: activities.smoke.mesh.material.uniforms.light,
@@ -3510,6 +3516,11 @@ const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) =
   landed: (yaw = null) => { firstFrame = true; if (yaw != null) footCamera = { yaw }; dares.touched(bike.x, bike.z); },   // rolling on, the view goes on from where it was
   sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
+// Bunty the pilot, the jobs in the air and the paraglider's windsock (skyplay.js).
+const skyplay = createSkyPlay({ scene, state, flying, activities, sound, menu: (...a) => activities.menu(...a), toast: (...a) => toast(...a), save: () => save(), standing: (...a) => standing(...a), putBike: (...a) => putBike(...a),
+  chart: () => openChart(), changed: () => { missionsAt = -1; }, track: id => { missionsAt = -1; const m = missions().find(q => q.id === id); if (m && state.tracked !== id) pickMission(m); },
+nearest: ids => ids.filter(id => id !== MAP_ID && OPEN.includes(id) && LAY[id]).sort((a, b) => apart(MAP_ID, a) - apart(MAP_ID, b))[0] });
+window.skyplay = skyplay;
 // The planes (planes.js), flown in the same frame. In Story mode only the ones the story parks (planes.park).
 const planes = createPlanes({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), who: () => who(), save: () => save(), putBike: (...a) => putBike(...a),
   afoot: () => activities.standing(), landed: () => { firstFrame = true; }, leap: from => flying.jump(from), day: () => daylight().day, light: activities.smoke.mesh.material.uniforms.light, snow: () => year.snow ?? 0, moored: () => !SECOND && !inStory(state) });
@@ -3587,7 +3598,9 @@ const mounted = window.mounted = createMounted({ scene, camera, world, state, ac
   busy: () => bag?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || !!treeView?.isOpen() || !!boardBench?.isOpen(), save: () => save() });
 // Target runs and paintball from a mount (mountgames.js), and getting you to the next leg of the big one: there, onto what it is ridden on.
 const mountGames = SECOND ? null : window.mountGames = createMountGames({ scene, world, state, mounted, mount: mountNow, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), padded: () => padSeen, touching: () => touch.active,
-  list: () => courses(HERDS, pistes(world)), snow: c => skiing.season(c.x, c.z), here: () => activities.walker()?.position ?? bike, clear: () => !learning(state) && !cutscene.on() && !photo.busy() && !moments?.on(),
+  list: () => courses(HERDS, pistes(world)), snow: c => skiing.season(c.x, c.z), here: () => activities.walker()?.position ?? bike, clear: () => !learning(state) && !cutscene.on() && !photo.busy() && !moments?.on(), day: () => !state.settings.daynight || daylight().day > 0.35, speak: (...a) => speak(...a), hush: who => { if (speech?.line.who === who) { hush(); nextLine(); } }, hoof: (on, k) => horseback.sound.hoof(on, k), horse: () => horseback.horse(), rumble: (...a) => rumble(padNow, ...a),
+  // One of the island's horses, from the nearest field, stood there for you to get on without a sugar cube (horsering.js); or let go again.
+  spare(x, z, yaw, there, who = 'ring') { const had = livestock.herds.flatMap(h => h.beasts ?? []).find(b => b.spare === who); if (!there) { if (had) had.spare = false; return null; } const h = had ?? livestock.catcher(x, z, false, false, true); if (!h || h.ridden) return null; h.spare = who; livestock.put(h, x, z, yaw); return h; },
   bots: n => { const first = Math.floor(Math.random() * ROSTER.length); return Array.from({ length: n }, (_, i) => { const at = (first + i * 5) % ROSTER.length, who = someone(at + 1); return { name: ROSTER[at].name, who, colours: personLook(who) }; }); },
   place(c, go) {
     if (!go.put) { go.put = true; if (mounted.up()) mounted.lower(); if (activities.standing()) activities.rideAgain(); putBike(...(c.kind === 'boat' ? [c.launch.x, c.launch.z, c.launch.yaw] : [c.x, c.z, c.heading])); bike.auto = true; return false; }
@@ -4826,6 +4839,8 @@ function placeOnFoot(x, z) {
   if (lines.length > 1) return put(`The ${line.l.name}`, `rides it ${lines.every(o => o.i === line.i) ? 'to the stop you pick' : 'or another lift'}, bike and all`, () => activities.menu(`The ${line.l.name}`,
     lines.map(o => ({ label: liftRow(o, lines), note: o.note ?? 'Bike and all', go() { if (activities.bring()) rideLift(o); } }))));
   if (effieHere(x, z)) return put('Effie', 'asks Effie about the sheep', askEffie);
+  const sky = skyplay.here(x, z);
+  if (sky) return put(sky.name, sky.say, sky.go);
   const busStop = busHere(x, z);
   if (busStop) return put(`The ${busLine.NAME}`, 'takes it to another village, bike and all', () => takeBus(busStop));
   if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line));
@@ -4847,6 +4862,7 @@ function placeOnFoot(x, z) {
   const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
   if (launch) return carried(`The ${launch.name} launch`, 'flies the hang glider', () => flying.here()?.go());
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && flying.grounded()) return put(pad.name, flying.padSay(), flying.lookOver);
+  if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && skyplay.on()) return put('Bunty', skyplay.asks(), () => skyplay.meet(() => flying.heliCard(() => activities.bring())));
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
   const plane = planes.near(x, z);
   if (plane) return carried('The plane', 'flies it, bike and all', () => planes.start(plane));
@@ -5830,7 +5846,7 @@ function subtitleFrame(now) {
 function talkCard(name, words) { hush(); speech = { line: lineOf(name, '', words, 9, { passing: true, spoken: true, held: true }) }; sayPiece(); }
 // Somebody's words in a toast ("Dez: “Nice bike.”") are speech too: along the bottom at once if nobody is speaking or only another such
 // was, else let go, since it was only in passing. What is left of it (who hands you what, the button) stays a toast.
-const NAMES = [...ROSTER.map(r => r.name), MATT.name, ...Object.keys(hobbyTowns?.FOLK ?? {}), ...Object.keys(sculpture?.FOLK ?? {})].sort((a, b) => b.length - a.length);
+const NAMES = [...ROSTER.map(r => r.name), MATT.name, ...Object.keys(hobbyTowns?.FOLK ?? {}), ...Object.keys(sculpture?.FOLK ?? {}), 'Bunty'].sort((a, b) => b.length - a.length);
 function toast(text, seconds = 4) {
   const h = workshop.isOpen() ? null : wordsIn(text, NAMES);
   if (h) {
@@ -6092,7 +6108,7 @@ function mapMarks(full) {
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && US.feet(world.SUMMITS[i].asl) });
   if (full) for (const D of DRAWS) if (!D.stuck) marks.push({ x: D.x, z: D.z, color: '#0e7490', icon: '🌉', kind: 'places', label: `${D.name}: opens for the boats` });
-  marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full), ...(full && !learning(state) ? mountGames?.marks() ?? [] : []));
+  marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full), ...(learning(state) ? [] : (full ? mountGames?.marks() : [...mountGames?.gallop?.dots(H) ?? [], ...mountGames?.gallop?.on() ? [] : mountGames?.ring?.dots(H) ?? []]) ?? []));
   const told = new Set();
   for (const i of state.revealed) if (!state.found.includes(i)) {
     const b = boxes.boxOf(i), s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
@@ -6139,7 +6155,8 @@ function mapMarks(full) {
   marks.push(...planes.marks(full, H.x, H.z));
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.homing()) marks.push({ x: flying.homing().x, z: flying.homing().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && (flying.homing().to === 'you' ? 'The helicopter, on its way to you' : 'The helicopter, flying itself home') });
-  if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : 'the helicopter up to any glider launch'}` });
+  if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : skyplay.on() ? skyplay.padSays() : 'the helicopter up to any glider launch'}` });
+  marks.push(...skyplay.marks(full, H.x, H.z));
   for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: farShut(h.name) ? '🔒' : h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` });
   for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: haltStill(h) ? '🔒' : '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${haltStill(h) ? `, opens when the ${haltStill(h).name} is mended` : ''}${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)
@@ -6807,10 +6824,11 @@ function flyFrame(dt, pad, now) {
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
   const up = Math.max(held('Space'), pad?.rear || 0) - Math.max(held('ShiftLeft', 'ShiftRight'), pad?.front || 0) + (mounted.up() && pad ? (pad.pad.buttons[5]?.value || 0) - (pad.pad.buttons[4]?.value || 0) : 0);   // (R1 and L1 with something to shoot up) the helicopter's climb and descent
+  const seeds = !mounted.up() && (held('KeyF') || (pad?.pad?.buttons[2]?.value ?? 0) > 0.5);   // held, in the helicopter (skyplay.js)
   // The planes' own (planes.js): the stick let free while held, hovering or on the wing, and sideways or the nose swung.
   const x = !!held('KeyX'), swap = !!pad?.hop || x && !swapHeld, B = i => pad?.pad?.buttons[i]?.value || 0; swapHeld = x;
   const free = !!held('KeyF') || B(0) > 0.5, side = held('KeyE') - held('KeyQ') + B(5) - B(4);
-  flying.frame(dt, { pitch, roll, up, fold, free, swap, side, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
+  flying.frame(dt, { pitch, roll, up, fold, seeds, free, swap, side, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
@@ -7001,7 +7019,7 @@ function horseFrame(dt, pad, now) {
   const g = pad?.pad, C = hands.curve, B = i => g?.buttons[i]?.value ?? 0, [tx, tz] = touch.stick?.() ?? [0, 0];
   let x = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + (g ? C(g.axes[0] || 0) : 0), z = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - (g ? C(g.axes[1] || 0) : 0);
   if (touch.active && (tx || tz)) { x = tx; z = tz; }
-  if (B(4) > 0.5) gallop = true; else if (Math.hypot(x, z) < 0.1) gallop = false;      // L1, until you stop, as on foot; or R2 or Shift for as long as it is held
+  if (B(4) > 0.5) gallop = true; else if (mounted.up() ? z < -0.35 : Math.hypot(x, z) < 0.1) gallop = false;      // L1, until you stop, as on foot; or R2 or Shift for as long as it is held
   const got = horseback.frame(dt, { x, z, along: mounted.up(), run: gallop || B(7) > 0.3 || held('ShiftLeft', 'ShiftRight'), jump: B(0) > 0.5 || held('Space'), hand,
     drift: B(6) > 0.3 || held('KeyQ') || mounted.steadying(), move: !busyHand && (B(2) > 0.5 || held('KeyF')), stomp: B(1) > 0.5 || held('KeyC'),      // □ in the middle of a drag picks a smoke trick instead
     lookX: (g ? C(g.axes[2] || 0) : 0) + held('KeyL') - held('KeyJ'), lookY: (g ? -C(g.axes[3] || 0) : 0) + held('KeyI') - held('KeyK') });
@@ -7161,7 +7179,7 @@ const boxAstride = () => (horseback.on() || skiing.on() || skating.on()) && !act
 // A horse (horseback.js): ridden from the bike stopped by it, or from beside it on foot. On it the button does what is in reach (a lever, a bell), or gets you down.
 const horseHere = (x, z, y) => { const c = (!SECOND || BARE) && !learning(state) ? horseback.near(x, z, y) : null; return c && (!SECOND || c.own) ? c : null; };      // (in Story mode only its own: year/finn.js)
 // Not yet your friend, it wants a sugar cube first (livestock.js).
-const nagSays = c => c.own || horseback.pal(c) ? { label: c.own ? `ride ${c.name}` : horseback.words(c), say: `rides ${c.name}, the ${c.breed}`, go: () => rideHorse(c), note: 'The bike stays here' }
+const nagSays = c => c.own || c.spare || horseback.pal(c) ? { label: c.own ? `ride ${c.name}` : horseback.words(c), say: `rides ${c.name}, the ${c.breed}`, go: () => rideHorse(c), note: 'The bike stays here' }
   : { label: state.sugar > 0 ? `give ${c.name} a sugar cube` : `${c.name} wants a sugar cube`, say: state.sugar > 0 ? 'gives a sugar cube' : 'needs a sugar cube', go: () => feedHorse(c), note: state.sugar > 0 ? `And ${c.name}, the ${c.breed}, is your friend for a while · ${state.sugar} left` : 'The corner store and every workshop sell them' };
 function feedHorse(c) {
   if (!(state.sugar > 0)) return toast(`${c.name} looks in your empty hand. No sugar cubes: the corner store and every workshop sell them.`, 4);
@@ -7173,7 +7191,7 @@ const horseTold = () => SECOND && Math.hypot(bike.vx, bike.vz) < 3 ? second?.off
 const horseReach = () => horseback.canStop() ? horseback.reach(bike.x, bike.y, bike.z) : null;
 function rideHorse(c, under = null) {
   endRace(); photo.cut(); hands.letGo(); gallop = !!under;
-  if (!horseback.start(c, under)) return;
+  if (!horseback.start(c, under) || c.spare) return;             // the one by a paint match has its own words (horsering.js)
   const [go, run, jump, off] = touch.active ? ['The stick goes', 'Gallop gallops', 'Jump', 'Act'] : padSeen ? ['Left stick goes', 'L1 gallops', '✕', '△'] : ['W A S D go', 'Shift gallops', 'Space', 'E'];
   if (state.horse.rides === 1) return toast(`${c.name}. ${go} where you look, ${run}, ${jump} jumps, and again in the air flips. Jump along a wall to run on it. ${off} gets you down.`, 8);
   const [drift, up, down, sip] = touch.active ? ['Drift', 'Rear / 360', 'Stomp', 'Sip or Drag'] : padSeen ? ['L2', '□', '◯', 'L3'] : ['Q', 'F', 'C', 'V, N, Y or T'];
@@ -7393,6 +7411,8 @@ function offersHere() {
     row: lines.length > 1 && liftRow(o, lines), says: lines.some(q => q !== o && q.i === o.i) && `ride the ${o.l.name} to the stop you pick` });
   const halt = slow && out && !alleycat && !meetups.racing() && !dares.run() && !skiing.on() && !horseback.on() && busHere(bike.x, bike.z);
   if (slow && out && !alleycat && !meetups.racing() && !dares.run() && effieHere(bike.x, bike.z)) add('ask Effie about the sheep', askEffie, { where: 'Effie', card: true });
+  const sky = slow && out && !alleycat && !meetups.racing() && !dares.run() && skyplay.here(bike.x, bike.z);
+  if (sky) add(sky.label, sky.go, { where: sky.name, card: sky.card, direct: true });
   if (trials?.run() && slow) add('let the sheep go', () => trials.stop('Effie let the sheep go. They went back to where they were.'));
   if (halt) add(`take the ${busLine.NAME}`, () => takeBus(halt), { direct: true, where: `${halt.name[0].toUpperCase() + halt.name.slice(1)} bus stop`, note: 'To any village on the island, bike and all' });
   if (slow && out && !alleycat && !meetups.racing() && !bike.walking && !bike.carry && mayBoard() && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
@@ -7441,7 +7461,7 @@ function offersHere() {
   if (slow && out) stationLife?.offers(bike.x, bike.z, add);
   if (slow && out) lastChair?.offers(bike.x, bike.z, add);
   if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
-  if (air) add(air.label, air.go, { card: air.card || /helicopter up$/.test(air.label) });
+  if (air) add(air.label, air.go, { card: air.card || /helicopter up$/.test(air.label), where: air.where });
   if (out && v < 3 && metroHere()) add('take the metro', () => metroCard(metroHere()), { card: true });
   if (out && atStation()) add('take a train or ferry', trainCard, { card: true });
   if (out && atStation() && !party.riding() && (suitcase.has(state) || caseWaits())) add(suitcase.has(state) ? 'look in the suitcase' : 'see whose suitcase that is', openCase, { card: true, note: suitcase.has(state) ? 'The 4:10 goes wherever a tag says' : 'It’s been on the platform all evening' });
@@ -7769,6 +7789,7 @@ renderer.setAnimationLoop(now => {
   window.winterPlay.world(bike.x, bike.z);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
+  skyplay.frame(dt);
   cozy?.world(dt, now);
   gardens?.world(dt);
   if (HORSE_PLACES.length) horseback.world(dt, now, here());
@@ -7796,7 +7817,7 @@ renderer.setAnimationLoop(now => {
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); watch.drop(); }   // off the bike a run timed as you ride is over
   document.body.classList.toggle('can-aim', touch.active && !!mountNow() && mountNow().kind !== 'bike');
-  touch.layout(mounted.up() ? 'aim' : offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : horseback.on() ? 'horse' : motoring.on() ? 'motor' : skiing.on() && !liftRide.on() ? 'ski' : skating.on() ? 'skate' : flying.gliding() ? 'glide' : planes.on() ? 'plane' : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(mounted.up() ? 'aim' : offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : horseback.on() ? 'horse' : motoring.on() ? 'motor' : skiing.on() && !liftRide.on() ? 'ski' : skating.on() ? 'skate' : flying.gliding() ? 'glide' : flying.heli() ? 'heli' : planes.on() ? 'plane' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());

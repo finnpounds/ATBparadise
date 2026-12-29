@@ -24,7 +24,7 @@ export const LINES = {
   harvard: { exit: 1, way: [[455, 192], [540, 236], [640, 246], [820, 268], [1000, 290], [1500, 360], [2500, 520]], end: 'sea', works: 'iron', deck: 4 },
   ridgegap: { exit: 1, way: [[-8, -240], [-30, -330]], end: 'tun', works: 'stone' },
   dropout: { exit: -1, way: [[207.6, 120], [215, 40]], end: 'tun', works: 'concrete' },
-  redwood: { exit: -1, way: [[430, -8], [520, -70]], end: 'tun', works: 'timber' },
+  redwood: { exit: -1, way: [[384, 40], [392, 10], [389, -40], [430, -75], [520, -90]], end: 'tun', works: 'timber' },   // over Main Street once, square on, and into the hill south of it: straight on, its mouth lay across Bald Hills Road and Prairie Creek Trail
   highland: { exit: 1, way: [[-545, 175.6], [-600, 118], [-760, 92], [-1200, 60], [-2300, 260]], end: 'sea', works: 'stone', deck: 7, seat: 190 },
 };
 // The station house: the ground it stands on in the platform's frame, and how high. Only its walls stop anyone; the platform goes on beside it.

@@ -407,7 +407,8 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       else { P.hands ??= Fp.hands; free = [free0, free1]; lying *= 1 - 0.75 * fold.swung; }
     }
     if (flare.up > 0) {
-      W.nose += 0.36 * flare.up; P = between(P, standing(pilot.k), smooth(flare.up), 0.08);
+      const own = P.hands; W.nose += 0.36 * flare.up; P = between(P, standing(pilot.k), smooth(flare.up), 0.08); P.hands ??= own;   // (hands on the toggles stay there: `standing` has none of its own)
+      if (flare.down > 0) free = free?.map(v => v * (1 - Math.min(1, flare.down)));                     // and go to the bars as you sit down
       hands = [Math.min(hands[0], 1 - smooth(flare.up, 0.1, 0.55)), Math.min(hands[1], 1 - smooth(flare.up, 0.3, 0.75))];
     }
     const item = !up && !f.chute && flare.up < 0.05 && !(loose > 0) ? input.hand : null;
@@ -451,9 +452,13 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (l) return { label: `fly the hang glider off the ${l.name}`, go: () => start(l) };
     if (parked && Math.hypot(parked.x - bike.x, parked.z - bike.z) < 8) return { label: 'the helicopter: fly it or send it away', go: () => parkedCard(), card: true };
     if (atPad(bike.x, bike.z) && helifix.grounded(state)) return helifix.buried() ? null : { label: padSay(), go: lookOver };
-    if (atPad(bike.x, bike.z)) return { label: `${PAD.name}: take the helicopter up`, go: heliCard };
+    if (atPad(bike.x, bike.z)) return bunty?.on() ? { label: bunty.asks(), go: () => bunty.meet(heliCard), card: true, where: 'Bunty' } : { label: `${PAD.name}: take the helicopter up`, go: heliCard };
     return null;
   }
+  // Bunty the pilot (skyplay.js joins once it is made): who asks what at the pad, the jobs, and who is aboard. crew: Bunty is out with the helicopter, flying it to you or sat beside you.
+  let bunty = null, crew = false;
+  const mayFly = () => !call.ruled(state) || call.flies(state);
+  const seated = beside => { const b = bunty?.on() && bunty.seat(); if (!b) return; if (hm && b.parent !== hm.body) hm.body.add(b); b.visible = crew; b.position.x = beside ? -0.8 : 0; };
   const atPad = (x, z) => PAD && Math.hypot(PAD.x - x, PAD.z - z) < 6;
   // Grounded, in a story game (helifix.js): what is wrong and how much of the island is still to see, or, that done, the mending.
   const padSay = () => helifix.ready(state, seen()) ? 'fix the helicopter' : `look over the helicopter (chart ${helifix.percent(seen())}% of ${helifix.needed}%)`;
@@ -461,18 +466,20 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (!helifix.ready(state, seen())) { log().looked = 1; save(); return tell("The helicopter won't fly yet", helifix.why(seen())); }
     mend({ at: [padSpot.x, padSpot.z], stand: helifix.standBy(padSpot), J: helifix.JOB }, () => { helifix.fix(state); call.unlock(state); save(); });
   }
-  function heliCard() {
+  // bring: on foot, the bike comes to you first, to go aboard.
+  function heliCard(bring = () => true) {
     const fly = homing ? (homing.to === 'you' ? { label: 'It is out on a call', note: 'On its way to where you rang from', go() {} } : { label: 'It is on its way', note: 'Flying itself back here now', go() {} }) : parked
       ? { label: 'Fly it yourself', note: `It's parked where you left it, ${US.far(Math.hypot(parked.x - PAD.x, parked.z - PAD.z))} off`, go() { toast('The helicopter is out where you set it down: fly it from there.', 4); } }
-      : { label: 'Fly it yourself', note: 'The left stick flies it, R2 climbs, L2 comes down; set down anywhere dry and get out', go: heliStart };
-    menu(`${PAD.name}: the helicopter`, [fly, ...(parked ? [{ label: 'Have it fly back here', note: 'It comes by itself and sets down on the pad', go: sendHome }] : []), ...[...LAUNCHES].sort((a, b) => world.height(b.x, b.z) - world.height(a.x, a.z)).map(l => ({
+      : { label: 'Fly it yourself', note: 'The left stick flies it, R2 climbs, L2 comes down; set down anywhere dry and get out', go() { if (bring()) heliStart(); } };
+    menu(bunty?.on() ? `${PAD.name}: Bunty, and the helicopter` : `${PAD.name}: the helicopter`, [...(bunty?.on() ? bunty.rows(bring, !homing && !parked) : []), ...(mayFly() || homing || parked ? [fly] : []), ...(parked ? [{ label: 'Have it fly back here', note: 'It comes by itself and sets down on the pad', go: sendHome }] : []), ...[...LAUNCHES].sort((a, b) => world.height(b.x, b.z) - world.height(a.x, a.z)).map(l => ({
       label: `Fly up to the ${l.name}`, note: `${US.feet(world.height(l.x, l.z) - world.height(PAD.x, PAD.z))} over town, the bike on the skid rack. A glider waits at the ramp`,
-      go() { putBike(l.x, l.z, l.out); save(); setTimeout(() => toast(`The helicopter set you down at the ${l.name} and went back for the next lot.`, 6), 300); },
+      go() { if (!bring()) return; putBike(l.x, l.z, l.out); save(); setTimeout(() => toast(`The helicopter set you down at the ${l.name} and went back for the next lot.`, 6), 300); },
     }))]);
   }
   // Parked where you set it down: fly it on, or leave it behind (Finn, 2026-12-22). bring: on foot, the bike comes to you first, to go aboard.
   function parkedCard(bring = () => true) {
     menu('The helicopter', [{ label: 'Fly it', note: 'You and the bike, from here', go: () => { if (bring()) heliStart(); } },
+      ...(bunty?.on() ? bunty.rows(bring, true, true) : []),
       { label: 'Send it away', note: PAD ? `It flies itself home to the ${PAD.name} and waits there` : 'Back over the water it goes. Call it whenever you want it', go: sendHome }]);
   }
   function sendHome() {
@@ -480,6 +487,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     else if (parked) homing = createHeli(parked.x, parked.z, parked.y, parked.heading);
     else return;
     parked = null;
+    seated(false);
     homing.to = 'home';
     if (!PAD) homing.exit = call.edgeFrom(homing.x, homing.z);
     toast(PAD ? `Off it goes, back to the ${PAD.name}. It knows the way.` : 'Off it goes, back over the water. Call it whenever you want it.', 5);
@@ -488,7 +496,8 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   const callable = () => call.callable(state);
   // How the phone puts it: { label, note, go } for the call, and one to send it off while it is out. at: where you stand.
   function phoneRows(at, rang = () => {}) {
-    if (!callable()) return helifix.grounded(state) && (log().looked || helifix.ready(state, seen())) ? [{ label: 'The helicopter: grounded', note: helifix.ready(state, seen()) ? `Fix it at the ${PAD.name} and it comes when you call` : `It takes ${helifix.needed}% of the island on the chart, and you have ${helifix.percent(seen())}%`, go() {} }] : [];
+    if (!callable() && bunty?.rings() && !parked && !homing) return hf || f || run ? [] : bunty.phone();
+    if (!callable() && !(bunty?.on() && (parked || homing))) return helifix.grounded(state) && (log().looked || helifix.ready(state, seen())) ? [{ label: 'The helicopter: grounded', note: helifix.ready(state, seen()) ? `Fix it at the ${PAD.name} and it comes when you call` : `It takes ${helifix.needed}% of the island on the chart, and you have ${helifix.percent(seen())}%`, go() {} }] : [];
     if (hf || f || run) return [];
     const coming = homing?.to === 'you', d = parked && Math.hypot(parked.x - at.x, parked.z - at.z), here = parked && d < call.CALL.near;
     const out = [];
@@ -509,10 +518,11 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     else { homing = call.setOff(parked ?? padSpot, spot); if (homing.onGround) spin = parked ? spin : 0.1; else spin = 1; parked = null; }
     homing.to = 'you';
     if (!hm) { hm = heliMesh(); scene.add(shown(hm.body)); shown(hm.rotor); shown(hm.tail); }
-    if (fresh) kitty.called(hm.body);
+    if (fresh) { kitty.called(hm.body); crew = !!bunty?.on() && !kitty.aboard(); }   // the cat has it to itself
+    seated(false);
     if (hm.pilot) hm.pilot.visible = false;
     if (padBody) padBody.visible = false;
-    toast(`The helicopter's on its way: about ${call.eta(homing, spot)} seconds. It'll set down ${US.feet(Math.hypot(spot.x - at.x, spot.z - at.z))} ${compass(spot.x - at.x, spot.z - at.z)} of you.`, 6);
+    toast(`${crew ? "Bunty's" : "The helicopter's"} on ${crew ? 'the' : 'its'} way: about ${call.eta(homing, spot)} seconds. It'll set down ${US.feet(Math.hypot(spot.x - at.x, spot.z - at.z))} ${compass(spot.x - at.x, spot.z - at.z)} of you.`, 6);
     return true;
   }
   // You have moved on since you rang: it comes to where you are now, unless it is already coming down.
@@ -533,7 +543,8 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   shownBody(() => pilot?.me);
   function heliStart() {
     const from = parked ?? padSpot;
-    if (!from || homing) return;
+    if (!from || homing || hf) return false;
+    if (!parked) crew = false;                                         // off the pad: Bunty stays there
     if (!hm) { hm = heliMesh(); scene.add(shown(hm.body)); shown(hm.rotor); shown(hm.tail); }
     hm.pilot?.removeFromParent(); hm.pilot = heliPilot(look()); hm.body.add(hm.pilot);
     hm.body.visible = true;
@@ -546,7 +557,9 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     heliSeat.makeTranslation(-1.45 - (b.min.x + b.max.x) / 2, 0.36 - b.min.y, 0.3 - (b.min.z + b.max.z) / 2);
     camYaw = hf.heading; swing = tilt = tip = 0;
     cue.style.display = 'block';
+    seated(true); bunty?.up?.(crew);
     toast('In the pilot\'s seat, the bike on the carrier. Climb to lift off.', 5);
+    return true;
   }
   function heliPlace() {
     hm.body.position.set(hf.x, hf.y, hf.z);
@@ -558,9 +571,12 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     poseBike(m, bike);
     M.decompose(m.position, m.quaternion, S);
   }
+  const ground = (x, z) => Math.max(world.height(x, z), bunty?.deck?.(x, z) ?? -Infinity);   // a raft is something to land on
+  let far = 0, high = 0, sunk = 0;                                   // the camera stood off for something on a rope
   function heliFrame(dt, input) {
     dt = Math.min(dt, 0.05);
-    stepHeli(hf, dt, { pitch: input.pitch, roll: input.roll, up: input.up }, world.height, world.HALF);
+    stepHeli(hf, dt, { pitch: input.pitch, roll: input.roll, up: input.up }, ground, world.HALF);
+    bunty?.fly(dt, hf, !!input.seeds);
     heliPlace();
     spin = Math.min(1, spin + dt / 2);
     spun(dt, hf);
@@ -569,19 +585,20 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     tilt += ((input.lookY || 0) - tilt) * Math.min(1, dt * 6);
     let turn = hf.heading - swing - camYaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     camYaw += turn * (1 - Math.exp(-2.5 * dt));
-    const back = 13 + hf.v * 0.12, cx = Math.sin(camYaw), cz = Math.cos(camYaw), gx = hf.x - cx * back, gz = hf.z - cz * back;
+    const V = bunty?.view?.(hf), e1 = 1 - Math.exp(-1.6 * dt); far += ((V?.back ?? 0) - far) * e1; high += ((V?.up ?? 0) - high) * e1; sunk += ((V?.down ?? 0) - sunk) * e1;
+    const back = 13 + far + hf.v * 0.12, cx = Math.sin(camYaw), cz = Math.cos(camYaw), gx = hf.x - cx * back, gz = hf.z - cz * back;
     tip += ((hf.pitch < -0.24 ? hf.pitch + 0.24 : Math.max(0, hf.pitch)) - tip) * (1 - Math.exp(-3 * dt));
-    camera.position.lerp(Q.set(gx, Math.max(hf.y + 4.5 - tilt * 4 - tip * 9, world.height(gx, gz) + 1.5), gz), 1 - Math.exp(-5 * dt));
-    camera.lookAt(hf.x + cx * 8, hf.y + 1.2 + tip * 7, hf.z + cz * 8);
-    const agl = Math.max(0, hf.y - world.height(hf.x, hf.z)), wet = world.surfaceAt(hf.x, hf.z) === 'water';
-    const out = hf.onGround && Math.abs(hf.v) < 1.5 ? (wet ? 'On the water: find dry ground to get out' : `${input.pad ? 'Triangle or d-pad' : 'Enter'}: get out with the bike`) : '';
-    cue.textContent = `Helicopter · ${US.mph(Math.abs(hf.v))} mph · ${hf.onGround ? 'on the ground' : `${US.feet(agl)} up`}${hf.vy > HELI.climb + 1 ? ' · swooping up' : hf.vy > 0.3 ? ' · climbing' : hf.vy < -HELI.sink - 1 ? ' · diving' : hf.vy < -0.3 ? ' · coming down' : ''}${out ? ' · ' + out : ''}\n${input.pad ? document.body.classList.contains('aiming') ? 'Left stick: forward, back, turn · R1 climb · L1 down' : 'Left stick: forward, back, turn · R2 climb · L2 down' : 'W S forward and back · A D turn · Space climb · Shift down'} · ${input.pad ? 'L2 and forward: dive · R2 and back: swoop up' : 'Shift + W dive · Space + S swoop up'} · let go to hover`;
+    camera.position.lerp(Q.set(gx, Math.max(hf.y + 4.5 + high - tilt * 4 - tip * 9, world.height(gx, gz) + 1.5), gz), 1 - Math.exp(-5 * dt));
+    camera.lookAt(hf.x + cx * 8, hf.y + 1.2 - sunk + tip * 7, hf.z + cz * 8);
+    const agl = Math.max(0, hf.y - ground(hf.x, hf.z)), raft = bunty?.deck?.(hf.x, hf.z) > -Infinity, wet = !raft && world.surfaceAt(hf.x, hf.z) === 'water';
+    const out = hf.onGround && Math.abs(hf.v) < 1.5 ? (raft ? 'On the raft' : wet ? 'On the water: find dry ground to get out' : `${input.pad ? 'Triangle or d-pad' : 'Enter'}: get out with the bike`) : '';
+    cue.textContent = `Helicopter · ${US.mph(Math.abs(hf.v))} mph · ${hf.onGround ? 'on the ground' : `${US.feet(agl)} up`}${hf.vy > HELI.climb + 1 ? ' · swooping up' : hf.vy > 0.3 ? ' · climbing' : hf.vy < -HELI.sink - 1 ? ' · diving' : hf.vy < -0.3 ? ' · coming down' : ''}${out ? ' · ' + out : ''}\n${input.pad ? document.body.classList.contains('aiming') ? 'Left stick: forward, back, turn · R1 climb · L1 down' : 'Left stick: forward, back, turn · R2 climb · L2 down' : 'W S forward and back · A D turn · Space climb · Shift down'} · ${input.pad ? 'L2 and forward: dive · R2 and back: swoop up' : 'Shift + W dive · Space + S swoop up'}${bunty ? ` · ${input.pad ? '□' : 'F'} drops seeds` : ''} · let go to hover`;
   }
   // The action button in the helicopter: out with the bike, if it is sat on dry land and stopped.
   function heliOut() {
     if (!hf.onGround || Math.abs(hf.v) > 1.5) return toast(hf.onGround ? 'Let it stop first.' : 'Set it down first: L2 or Shift brings it down.', 3);
     if (world.surfaceAt(hf.x, hf.z) === 'water') return toast('Not on the water: find dry ground.', 3);
-    const g = hf; hf = null;
+    const g = hf; hf = null; bunty?.down?.();
     parked = { x: g.x, y: g.y, z: g.z, heading: g.heading };
     hm.pilot.visible = false;
     cue.style.display = 'none';
@@ -598,7 +615,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
   // Taken somewhere else in the air (fast travel, the train): it goes back to the pad.
   function heliAway() {
-    hf = null; parked = null; spin = 0; hm?.turn(0, 0); sound.rotor?.(0);
+    hf = null; parked = null; spin = 0; crew = false; bunty?.down?.(); hm?.turn(0, 0); sound.rotor?.(0);
     if (hm) hm.body.visible = false;
     kitty.gone();
     if (padBody) padBody.visible = true;
@@ -640,7 +657,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       toast(`The helicopter's down, ${US.feet(d)} ${compass(parked.x - at.x, parked.z - at.z)} of you. Go up to it to fly out.`, 7);
       return;
     }
-    if (there) { homing = null; slow = 0; kitty.gone(); hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
+    if (there) { homing = null; slow = 0; kitty.gone(); crew = false; hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
     if (homing.waits && !homing.said) { homing.said = 1; toast('Step back and give it some room to land.', 4); }
     hm.body.visible = Math.hypot(homing.x - camera.position.x, homing.z - camera.position.z) < 700;
     tilted(homing);
@@ -661,7 +678,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (homing) homeFrame(dt);
     if (parked && hm) {
       const d = Math.min(...people().map(p => Math.hypot(parked.x - p[0], parked.z - p[1])));   // from you, or from your bike
-      if (d > 700) { parked = null; kitty.gone(); hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
+      if (d > 700) { parked = null; kitty.gone(); crew = false; hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
       hm.body.visible = d < 500;
       spin = Math.max(0.1, spin - dt / 8);
       tilted(parked); spun(dt, parked);
@@ -680,6 +697,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     action() { if (craft?.on()) craft.action(); else if (hf) heliOut(); },
     hide() { cue.style.display = 'none'; craft?.hide(); }, show() { if (f || run || hf) cue.style.display = 'block'; craft?.show(); },
     launches: () => LAUNCHES, pad: () => PAD, glide: () => f,   // glide: the flight itself, for poking at from the console
+    join: b => { bunty = b; }, bike: () => bike, body: () => hm?.body, heli: () => hf, crew: () => crew, take: heliStart, heliCard,   // skyplay.js
     grounded: () => helifix.grounded(state), padSay, lookOver,
     // What the maps and the mission book say of it while it is grounded: nothing until you have been to look, or it can be fixed.
     toFix: () => !helifix.grounded(state) ? null : helifix.ready(state, seen()) ? { ready: true } : log().looked ? { got: helifix.percent(seen()), need: helifix.needed } : null,

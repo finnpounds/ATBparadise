@@ -60,7 +60,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
 | [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars. |
-| [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
+| [flying](docs/flying.md), [earning](docs/earning.md) | Flying. |
 | [planes](docs/planes.md) | Aircraft, drone lift, parachutes. |
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |

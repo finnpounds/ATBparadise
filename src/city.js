@@ -27,7 +27,7 @@ export function standing(b, high) {
 }
 export const cityRing = (r, k = 0.1) => r.map(v => v * k);
 
-export function createCity(C) {
+export function createCity(C, ways = []) {               // ways: the map's named ways ({ w: half their width, p: x, z, ... })
   const X0 = -424, Z0 = -530, W = 1776, H = 2400, at = (x, z) => { const i = Math.floor((x - X0) * 2), j = Math.floor((z - Z0) * 2); return i >= 0 && j >= 0 && i < W && j < H ? j * W + i : -1; };
   const kind = new Uint8Array(W * H), near = new Uint8Array(W * H), low = new Int16Array(W * H);
   const fill = (rings, each) => {                          // every cell inside the first ring and outside the rest
@@ -60,6 +60,22 @@ export function createCity(C) {
     put({ line: [x, z, x2, z2] }, Math.min(x, x2), Math.min(z, z2), Math.max(x, x2), Math.max(z, z2));
     const n = Math.ceil(Math.hypot(x2 - x, z2 - z)) || 1; for (let s = 0; s <= n; s++) dab(x + (x2 - x) * s / n, z + (z2 - z) * s / n, 1.5, k => { near[k] = 1; });
   };
+  // A fence of the City's never stands out in a street: some of its lines run across one, or down the middle (Holyoke and Plympton Streets, which nobody could ride). Such a stretch is
+  // left out, from kerb to kerb; one that only touches the kerb stays. A named way counts as a street. squareMesh.js draws C.fence, so it goes there too.
+  const cut = new Uint8Array(W * H);                       // 1: road, or a named way (South Street's mouth is paved in brick)
+  for (let k = 0; k < cut.length; k++) if (kind[k] === ROAD) cut[k] = 1;
+  for (const { w, p } of ways) for (let i = 2; i < p.length; i += 2) { const n = Math.ceil(Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])) || 1; for (let s = 0; s <= n; s++) { const x = p[i - 2] + (p[i] - p[i - 2]) * s / n, z = p[i - 1] + (p[i + 1] - p[i - 1]) * s / n; for (let b = -w; b <= w; b += 0.5) for (let a = -w; a <= w; a += 0.5) if (a * a + b * b <= w * w) { const k = at(x + a, z + b); if (k >= 0) cut[k] = 1; } } }
+  const street = (x, z) => { const k = at(x, z); return k >= 0 && !!cut[k]; }, AROUND = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2], [0.85, 0.85], [0.85, -0.85], [-0.85, 0.85], [-0.85, -0.85]];
+  C.fence = C.fence.flatMap(l => {
+    const pts = [], r = cityRing(l);
+    for (let i = 0; i + 3 < r.length; i += 2) { const n = Math.ceil(Math.hypot(r[i + 2] - r[i], r[i + 3] - r[i + 1]) / 0.25) || 1; for (let s = i ? 1 : 0; s <= n; s++) { const x = r[i] + (r[i + 2] - r[i]) * s / n, z = r[i + 1] + (r[i + 3] - r[i + 1]) * s / n; pts.push({ x, z, corner: s === 0 || s === n, on: street(x, z) }); } }
+    const gone = new Array(pts.length).fill(false);
+    for (let i = 0; i < pts.length; i++) if (pts[i].on && AROUND.every(([a, b]) => street(pts[i].x + a, pts[i].z + b))) { for (let j = i; j >= 0 && pts[j].on && !gone[j]; j--) gone[j] = true; for (let j = i + 1; j < pts.length && pts[j].on; j++) gone[j] = true; }
+    if (!gone.includes(true)) return [l];
+    const left = []; let run = [];
+    pts.forEach((p, i) => { if (!gone[i] && (p.corner || !i || gone[i - 1] || i === pts.length - 1 || gone[i + 1])) run.push(Math.round(p.x * 10), Math.round(p.z * 10)); if (gone[i] || i === pts.length - 1) { if (run.length > 3) left.push(run); run = []; } });
+    return left;
+  });
   for (const l of C.fence) { const r = cityRing(l); for (let i = 0; i + 3 < r.length; i += 2) thin(r[i], r[i + 1], r[i + 2], r[i + 3]); }
   for (const [x, z] of C.lamps) { posts.push([x, z]); put({ post: [x, z] }, x, z, x, z); dab(x, z, 1.5, k => { near[k] = 1; }); }
   // The kerb is let down where people cross and where a drive comes out, and dies away where the city does.
