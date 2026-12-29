@@ -11,7 +11,7 @@ This file is loaded into every session, so it holds only what every change needs
 - **Run:** the preview server `altbike` (in `Code Projects/.claude/launch.json`, port 5183). It must
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
-- **Online:** `https://finnpounds.github.io/ATBparadise/` (the path is case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
+- **Online:** `https://finnpounds.github.io/ATBparadise/` (case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
   `main`, after `node check.mjs` passes. Only `index.html`, `privacy.html`, `terms.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
   the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
