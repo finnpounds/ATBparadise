@@ -24,8 +24,10 @@ export function buildPlateaus(world) {
     const m = K.finish(); m.position.set(q.x, q.y, q.z); m.updateMatrixWorld(true); out.push(m);
   });
   PADS.forEach((p, n) => on(p.x, p.z, (K, y0) => {
-    const at = (r, i) => { const a = i / 28 * 2 * Math.PI, x = Math.sin(a) * r, z = Math.cos(a) * r; return [x, world.height(p.x + x, p.z + z, false) - y0 + 0.05, z]; };
-    for (const [r0, r1, c] of [[0, p.r * 0.2, RING], [p.r * 0.2, p.r * 0.68, PALE], [p.r * 0.68, p.r * 0.8, RING], [p.r * 0.8, p.r, PALE]]) for (let i = 0; i < 28; i++) K.face(r0 ? [at(r0, i), at(r1, i), at(r1, i + 1), at(r0, i + 1)] : [at(0, i), at(r1, i), at(r1, i + 1)], c);
+    const at = (r, i) => { const a = i / 28 * 2 * Math.PI, x = Math.sin(a) * r, z = Math.cos(a) * r; return [x, world.height(p.x + x, p.z + z, false) - y0 + 0.1, z]; };
+    // A ring a metre or so wide at a time, lying on the ground as it is: three of these lie on lumpy ground, which came up through wider ones.
+    const rings = [[0, 0.2, RING], [0.2, 0.68, PALE], [0.68, 0.8, RING], [0.8, 1, PALE]].flatMap(([a, b, c]) => { const n = Math.max(1, Math.round((b - a) * p.r)); return Array.from({ length: n }, (_, k) => [p.r * (a + (b - a) * k / n), p.r * (a + (b - a) * (k + 1) / n), c]); });
+    for (const [r0, r1, c] of rings) for (let i = 0; i < 28; i++) K.face(r0 ? [at(r0, i), at(r1, i), at(r1, i + 1), at(r0, i + 1)] : [at(0, i), at(r1, i), at(r1, i + 1)], c);
   }, n + 41));
   if (STRIP) { const { a, b, half } = STRIP, l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; on(a[0], a[1], (K, y0) => {
     const at = (u, v) => { const x = ux * u - uz * v, z = uz * u + ux * v; return [x, world.height(a[0] + x, a[1] + z, false) - y0 + 0.05, z]; };
