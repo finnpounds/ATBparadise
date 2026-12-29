@@ -1336,7 +1336,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 {
   const { layout } = await import('./src/geometry.js');
   const { resolve, normalise, fitOf, FIT, SPACER_COLOURS } = await import('./src/catalogue.js');
-  const at = fit => layout(resolve({ ...STOCK, fit })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
+  const at = fit => layout(resolve({ ...STOCK, fit: { post: 0, ...fit } })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
   console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
   expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
   // Headset spacers (2026-12-20): a threadless stem on a threadless fork stands on its spacer stack, which the stem height
@@ -1351,7 +1351,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0, straddle: 0, angle: 0, flip: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
-  const { lowestPost } = await import('./src/geometry.js');
+  const { lowestPost, setPost, postFor, ABOVE } = await import('./src/geometry.js'), { reframed } = await import('./src/catalogue.js');
   const high = at({ post: FIT.post[1] }), tall = PARTS.frame.reduce((a, b) => b.seatTube > a.seatTube ? b : a), short = PARTS.frame.reduce((a, b) => b.seatTube < a.seatTube ? b : a);
   for (const frame of PARTS.frame) {
     const L = layout(resolve({ ...withPart(STOCK, 'frame', frame.id), fit: { post: FIT.post[0] } }));
@@ -1359,6 +1359,11 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   }
   console.log(`Seatpost: up to +${FIT.post[1]} mm lifts the saddle ${((high.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; down, it stops at ${lowestPost(short)} mm on the ${title(short)} and ${lowestPost(tall)} mm on the ${title(tall)}, where it meets the frame.`);
   expect(FIT.post[1] >= 200 && high.saddle[1] > base.saddle[1] + 0.18, 'the seatpost does not go up far enough');
+  // A bike nobody has set up shows some seatpost and never more than its rider's road height (Finn, 2026-12-29); another frame under it is set up too, unless you moved the saddle yourself.
+  const inches = (f, h) => (0.68 + Math.max(setPost(f, h), lowestPost(f)) / 1000 - f.seatTube - (f.above ?? ABOVE) - 0.065) / 0.0254, shows = PARTS.frame.map(f => inches(f));
+  console.log(`Seatpost as set up: ${Math.min(...shows).toFixed(1)} to ${Math.max(...shows).toFixed(1)}" shows, under 3" on ${shows.filter(q => q < 2.95).length} of ${shows.length} frames.`);
+  expect(shows.every(q => q > 2.5) && PARTS.frame.every(f => [160, 178, 183, 195].every(h => setPost(f, h) <= Math.max(-80, postFor(h)))) && fitOf({ frame: tall.id }).post === setPost(tall) && fitOf({ frame: tall.id, fit: { post: 0 } }).post === 0
+    && normalise(reframed({ ...STOCK, fit: { post: setPost(PARTS.frame.find(f => f.id === STOCK.frame)) } }, tall.id)).fit.post === setPost(tall) && normalise(reframed({ ...STOCK, fit: { post: 12 } }, tall.id)).fit.post === 12, 'a bike is not set up with some seatpost showing');
 }
 
 // Backing up: from a standstill the stick pulled back (or a held brake) waddles the bike backwards.
