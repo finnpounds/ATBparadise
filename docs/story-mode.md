@@ -27,7 +27,6 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - The hours (17:21 at the platform to 18:15 at the bridge) were picked from stills, for faces that can be read against the sunset. Two lights of the story's own help, a violet fill and one warm lamp.
 - Nobody has heard the murmurs, the lamps' notes or the rain. Nobody has played it on a real controller or a phone. A bot played it whole.
 - In a browser with no save at all the game opens straight on Little Ringham with no menu, so Story is first seen on the second visit.
-- Not built: the next island, the next chapter, and the seven tools after the first: nobody hands them over yet.
 
 **What Finn found playing the opening** (2026-12-26, 9:20 to 9:24 pm).
 - "I'm trying to talk to hal (story mission, take the letter to hal) but it only lets me enter the shop": the older story's First Day had begun in this save too, and nothing there can finish it. Now `BARE` (maps.js) is true in Story mode: `repairs.begin` isn't called, `state.work` and `state.tracked` are taken out of saves that have them, and `missions()` lists only `window.yearMissions` (dusk.js `after`), which is the drawbridge. A new thing to do in Story mode goes there.
@@ -39,13 +38,10 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - "the "do you read" is a little blunt and out of nowhere": nobody asks it any more ("Say it once, show the rest", below).
 - "when you go to fix the birdge and needs the welder there's nothing on the map that points you there": the card says the next train goes there, and the bridge is in the mission book saying the same (both from `requires`).
 - Over the co-op's counter afterwards Hal has three lines of his own (`HAL.shop`).
-- The new lines are Claude's, not yet judged.
 
 **The dialogue gone over** (Finn, 2026-12-26, 9:56 pm, having played to the drawbridge: "it's good until this drawbridge part", then "make next chapter and improve dialogue in this one").
 - Every line was put to three questions: does it answer the one before, could only this person say it, would you miss it. The book's own few lines stayed.
-- Chris's oranges and stories are gone since 2026-12-27 ("Say it once, show the rest", below).
 - Each scene's last line sends you to the next: Dot and the customer at your shed, Pim and the bridge's sign that says NO.
-- Claude's words, not yet judged by Finn, who named only "do you read" as weak.
 
 **The tool roll and pockets** (2026-12-26)
 Finn: "I like the idea of a much better inventory and picking up tools as you go, and they let you fix different things. maybe certain things unlock later when you have the tools to fix them. like it will say "requires ___, get one by ____"". And of the whole game: "the interface and everything is also just a little too complicated".
@@ -80,7 +76,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - The bridge and boat are the game's own. A scene holds them with `stageDraw` every frame, or leaves them to `stepDraws` (`span.free`); nothing else moves them in a held scene. `drawn` in the story's notes is what mends the bridge for good: the mission, the offer and the locked line in kit.js go by it.
 - The month is 9.6, not the last of December: Little Ringham's trees are green again by 9.97 (climate.js). They are still in fall color, which is as wintry as the island gets.
 - Not heard by anybody, nor tried on a real controller or a phone.
-- Next: Wrenchberg's other lifts, or the next island. A save left in `bridge.after` must go on from there by itself.
+- A save left in `bridge.after` must go on from there by itself.
 
 **Say it once, show the rest** (Finn, 2026-12-27, having played it: "Can you shut that with Chris and his book? The Chris character is now a little too on the nose. And the fact that he's on every train ride is a little weird. The plot itself, though, it does not come through clearly. Make there be some moments where it is just like pretty clearly presented what is going on, like clarifying questions, stuff like that. Right now it's way too wordy and quite vague. Like, it would be readable on a page, but for a video game, we need to rely more on showing. It feels like we're 80-20 telling, showing right now in the story, even though the showing is so good. And the telling is pretty bad with decent bits here and there.")
 - **The rule for every scene from now on.** At most three or four lines in a row. Each scene says one plain thing, and no more than one: who you are, what is broken, what it needs, or where to go next. What the picture shows nobody says. A joke stays only if it is about what is in the picture. A new line replaces one.
