@@ -279,10 +279,10 @@ export function bins(shop, state) {
   return out.filter(o => !state.bought.includes(o.key));
 }
 
-// The collector's (shopkinds.js `shy`): this share of what he has isn't for sale until you have been in on three deliveries. state.known: { shop's name: [visits, the last delivery seen] }, which goes with the rider.
+// The collector's (shopkinds.js `shy`): this share of what he has isn't for sale until you have been in on three deliveries. state.regular: { shop's name: [visits, the last delivery seen] }, which goes with the rider.
 export const KNOWN = 3;
-export const known = (shop, state) => state.known?.[WORKSHOPS[shop].name]?.[0] ?? 0;
-export function visit(shop, state) { const W = WORKSHOPS[shop]; if (!MORE[W?.kind]?.shy) return; const k = (state.known ??= {})[W.name] ??= [0, -1], n = restock(state); if (k[1] !== n) { k[0]++; k[1] = n; } }
+export const known = (shop, state) => state.regular?.[WORKSHOPS[shop].name]?.[0] ?? 0;
+export function visit(shop, state) { const W = WORKSHOPS[shop]; if (!MORE[W?.kind]?.shy) return; const k = (state.regular ??= {})[W.name] ??= [0, -1], n = restock(state); if (k[1] !== n) { k[0]++; k[1] = n; } }
 export const shy = (shop, state, o) => { const S = MORE[WORKSHOPS[shop]?.kind]?.shy; if (!S || known(shop, state) >= KNOWN) return false; let h = 7; for (const c of o.key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return dice(h)() < S; };
 
 // Boxed groupsets at the bike shop: two new ones a restock, of those you don't already have every part of. A box

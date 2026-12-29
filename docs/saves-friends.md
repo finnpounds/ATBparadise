@@ -87,3 +87,7 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   (2) The end of a story was written as the part `over`, and Story mode has a part with that id, The second train: anybody who stopped there was told they were at The train, and at the end of it all would have been put back on the second.
   The end is `DONE` now; old saves are read right (`tidy`). (3) Carrying on from the middle of a `fresh` part (the first evening on Little Ringham) emptied the bags and the caps each time: now only as the part begins (`boot.js` `outside`).
   `check.mjs` stops at every step of every story and asks what the menu says. Never name a part `done` or `end`.
+- Explore not starting (Finn, 2026-12-29, with a picture: "undefined is not an object (evaluating 'world.WORKSHOPS[i].x')"). The collector's count of your visits was called `known` and put in `RIDER` on 2026-12-28,
+  but `known` was already each island's list of shops found, by number. So the list went along, and an island with fewer shops than the last (The Big Ring has 18, Dropout 7) asked for one it hasn't got.
+  The count is `regular` now. `known` is the island's again. `loadSaves` takes the list off a rider saved in between and sets it aside (`knownWas`); an island that lost its own gets back the numbers whose shops stand
+  where its fog has cleared (a guess: a hidden shed you rode past unseen may come up as found). `settleShops` also lets go of any number with no shop to it. Never give the rider a field an island already has.
