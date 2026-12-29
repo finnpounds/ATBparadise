@@ -10,7 +10,7 @@ Each gives a town one strong idea of its own, because six islands had the same m
 - `src/centersMesh.js` draws them: `house` is the tall gabled house, `rail` a white rail that follows the ground. All that stands still is one mesh. `src/centersfolk.js` runs the people and the shops (`CENTER_SHOPS` in mainstreet.js) through the hooks of Homespoke's cozy places.
 - The whole group has to be on the `MIRROR` layer, not only its meshes, or the harbor does not show it.
 
-- **Not laid yet** (`NOT_YET` in `src/centers.js`): Little Ringham's harbor ring, until Story mode has been replayed with it there.
+- **All are laid** (Little Ringham's harbor ring since 2026-12-29, once Story mode had been replayed with it there). One drawn for land that isn't in the game yet waits in `NOT_YET` in `src/centers.js`.
 
 ## Little Ringham's harbor ring
 
