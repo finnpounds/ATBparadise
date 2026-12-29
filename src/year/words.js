@@ -43,7 +43,7 @@ export const NOTE = ['Make it go', 'where I point it.', '', 'Pim'];
 // Pim, who is eight, and whose bike it is.
 export const PIM = { tight: 'Too tight.', keys: ['Three keys. One of them fits.'], wrong: ['Too small.', 'Too big.'], done: ['Pim: Does it go where I point it?', 'Point it.'], back: ['Pim: It DOES.', 'Pim: I’ve only got a marble.', 'That’ll do.'], read: ['Pim: What’s next?'] };
 // What can't be fixed yet says what it needs and who has it in tools.js; this is what goes after that.
-export const LOCKED = { bridge: { when: 'Till then, nobody gets across the harbor.', look: 'look at the drawbridge' } };
+export const LOCKED = { bridge: { when: 'Till then, it’s the long way round.', look: 'look at the drawbridge' } };
 export const BRIDGE = { told: ['Walt: It’s been stuck since August.', 'Walt: Wren rode over it, and it’s never moved since.', 'Does nobody fix anything here?', 'Walt: I fixed my rod on Monday.'], walk: ['So I need a welder.', `Walt: There’s one on ${MAPS.wheelhouse.name}.`, 'How do I get there?', 'Walt: By train, once somebody fixes the signal.'], orange: ['Walt: Oh, lovely.'],
   rain: ['Walt: Rain. That’s the square under water, then.', 'Does it always do that?', 'Walt: Since Wren left. Nobody’s cleared the drain.', 'Walt: Dot’s gone down in her boots. She could use a hand.'] };
 // What is in your pockets, and what is still to do, for the bag and the mission book. What can be eaten has a name for the save (state.eaten).

@@ -1575,7 +1575,7 @@ if (world.BOARDWALKS.length) { const B = (await import('./boardwalkMesh.js')).bu
 // The drowned village, the beavers' dams, the cabin in the swamp (wetlands.js).
 const wetlands = !layWetlands() ? null : (await import('./wetlandsMesh.js')).buildWetlands({ world });
 const skytown = !laySky() ? null : (await import('./skytownMesh.js')).buildSkytown({ water: skyThings.water });   // Topcap's rock, its storm, gates and valve
-if (skytown) { scene.add(skytown.group); window.skytown = skytown; }
+if (skytown) scene.add(skytown.group);
 const airfield = !FIELD ? null : (await import('./airfieldMesh.js')).buildAirfield();   // Long Reach's hangars, tower and old planes, and the runways' paint
 if (airfield) scene.add(airfield.group);
 if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(wetlands.group); seasonals.push(wetlands.dress); wetlands.dress(look); }
@@ -2866,8 +2866,8 @@ const moveChairs = now => {
   if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
   wetlands?.frame(now, nightNow);
-  skytown?.frame(now, true);
-  airfield?.frame(now, nightNow, state.wind && Math.atan2(...blowing(state.wind)));
+  skytown?.frame(now / 1000, true);
+  airfield?.frame(now / 1000, nightNow, state.wind && Math.atan2(...blowing(state.wind)));
   carriers?.idle(Math.min(0.1, (now - movedAt) / 1000));
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
@@ -7711,7 +7711,7 @@ function lendStage() {
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
       view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },
     skating, skis: () => { if (!activities.standing() || activities.bring()) skisOn(); }, board: { step: boardStep, view: boardView }, fourTen: () => fourTen, dead, mended: { show: repairMesh.show, coach: () => coach, frame: () => { repairMesh.frame(performance.now() / 1000, 1 - daylight().day, null, camera.position); drawbridges.frame(performance.now() / 1000, camera.position.x, camera.position.z); } },
-    air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); gardens?.world(dt, true); } };
+    air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); gardens?.world(dt, true); skytown?.frame(performance.now() / 1000, true); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
 if (SECOND) {
