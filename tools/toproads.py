@@ -168,22 +168,22 @@ ROUTES=[
   over=[(-205,-586,14,3.6),(-179,-341,10,5),(-216,-349,12,7)]),
  dict(n='Drive Side',c='magenta',gmax=.18,join=[(LS,'a')],pin={-1:99.6},pts=[(96,-587),(125,-592),(149,-602),(167,-620),(192,-633),(228,-636),(264,-622),(298,-598),(318,-568),(320.5,-538),(319,-508),(328,-482)]),
  dict(n='Quarter Turn',c='orange',gmax=.195,bend=.007,join=[(LS,'a'),('Drive Side','b')],pts=[(176,-569),(199,-567),(223,-572),(246,-566),(265,-551),(285,-541),(303,-526),(314,-506),(328,-482)]),
- dict(n='The Threads',c='red',high=2.6,dash=1,land=1,gmax=.38,gbend=.27,gmin=.0,before=9,cut=6,bend=.011,join=[('Drive Side','a'),(LS,'b')],start=(328,-482,128),end=(329,-302,147),over=[(392,-422,9,4.8),(364,-457,9,4.8)],
+ dict(n='The Threads',c='red',high=2.6,dash=1,land=1,gmax=.38,gbend=.27,gmin=.0,before=9,cut=6,bend=.011,join=[('Drive Side','a'),(LS,'b')],start=(328,-482,128),end=(329,-302,147),
   notes='36 | R12 r60 | R25 r60 | R15 r50 | 10 | R95 r17 | 56 | L165 r14 | 62 | R170 r13 | 40 | L135 r15>26 | L14 r60 R16 r60 | 14',through=[(393,-420,4)]),
  dict(n='Short Spoke',c='purple',high=4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,join=[(LS,'a'),(LS,'b')],start=(140,-579,103),end=(180,-359,90),above=[(LS,12,5.1,90,220)],
-  notes='14 | R100 r30 | L35 r28 R60 r22 L40 r30 | 10 | R20 r60 L25 r50 | 14 | 12 | L105 r18 | 54 | R165 r13 | 34 | L15 r60 R20 r50 | L178 r15>22 | R20 r80 | 20',through=[(103,-458,7)]),
+  notes='14 | R100 r30 | L35 r28 R60 r22 L40 r30 | 10 | R20 r60 L25 r50 | 14 | 12 | R40 r32 | 6 | L148 r17 | 20 | R30 r32 L15 r40 | 40',through=[(101,-458,8),(80,-425,9)]),
  dict(n='Bottom Bracket',c='orange',high=4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,join=[(LS,'a'),('Station Road','b')],start=(-62,-290.5,93),end=(-84,-112,196),over=[(-73,-203,10,5)],
   notes='16 | R17 r40 | 44 | R155 r13 | 44 | L125 r18 | 8 | R70 r26 L50 r30 R36 r50 | 14'),
- dict(n='Fishmouth Road',c='red',half=2.9,high=5,gmax=.2,gbend=.145,before=12,plane=1,cut=5,bend=.008,join=[('Non-Drive Side','a')],pin={-1:10.6},pts=[(-213,-579),(-217.5,-571),(-222.5,-563.5),(-229.5,-555),(-239,-548),(-250,-549),(-257,-558),(-255,-570),(-245,-578),(-234,-584),(-227,-594),(-232,-605),(-244,-610),(-252,-618),(-251,-630),(-241,-640),(-235,-652),(-239,-665),(-245,-678),(-243,-692),(-234,-703),(-221,-710)]+
+ dict(n='Fishmouth Road',c='red',half=2.9,high=5,gmax=.2,gbend=.145,before=12,plane=1,cut=5,bend=.008,join=[('Non-Drive Side','a')],pin={-1:9.85},pts=[(-213,-579),(-217.5,-571),(-222.5,-563.5),(-229.5,-555),(-239,-548),(-250,-549),(-257,-558),(-255,-570),(-245,-578),(-234,-584),(-227,-594),(-232,-605),(-244,-610),(-252,-618),(-251,-630),(-241,-640),(-235,-652),(-239,-665),(-245,-678),(-243,-692),(-234,-703),(-221,-710)]+
   cliff([(-206,80.5),(-160,73),(-120,66),(-60,57.5),(0,49),(60,41),(110,33),(160,25),(205,16.8),(240,12.6),(268,11.2),(292,10.6)],[(-206,0),(-190,-1),(-168,3),(-140,-4),(-115,3.5),(-88,-4),(-50,1),(-28,-3),(0,3.5),(18,-4),(36,3.5),(75,-2),(112,3),(136,-4),(156,3.5),(174,-4),(205,2),(230,-2),(255,0),(292,0)])),
- dict(n='The Steerer',c='orange',half=3.4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,plane=1,join=[('The Threads','a')],pin={-1:33.9},start=(365,-457,121),end=(603.5,-170.5,73),
+ dict(n='The Steerer',c='orange',half=3.4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,plane=1,over=[(423,-402,9,4.8)],join=[('The Threads','a')],pin={-1:33.9},start=(365,-457,121),end=(603.5,-170.5,73),
   notes='16 | L30 r30 | 8 | R80 r26 | 20 | L150 r14 | 20 | R160 r14 | 14 | L95 r30>20 | R20 r60 | 30 | R90 r20 L140 r15 R100 r17 | L25 r50 R20 r40 | 16 | L78 r26>50 | 14'),
  # The first road read out corner by corner (roadnotes.py): off Topmount, a chicane, two hairpins straight into each other, a dip, the long sweeper round onto the cliff, a dip, fast bends to the sea.
- dict(n='Downtube',c='red',half=3.8,high=4,dash=1,join=[(LS,'a'),('Fishmouth Road','b')],start=(46,-587.4,84),end=(291,-768,97),
-  notes='12@14 L82 r17@24 | 4@30 | R56 r22 L56 r18@30 | R30 r24 | L122 r19@26 | 5@22 | R178 r12@22 L170 r16@24 | R20 r40@24 L26 r45@12 | 8@10 | R60 r17@22 | R111 r19>36@34 | 14@36 | L30 r60@38 | R48 r24@30 | 8@22 | L52 r22@34 R44 r30@38 | 14@38 L30 r24@38 R36 r24@36 L26 r24@38 | 10@38 | R46 r80@38 | L27 r60@30 | 14@14',
-  through=[(88,-644,6),(74,-675,8),(20,-701,12),(24,-756,15),(140,-763,19),(238,-769,25)]),
- dict(n='Toe Clip',c='red',half=3.6,high=4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,plane=1,join=[('Non-Drive Side','a')],pin={-1:38.5},start=(-338,-450,200),end=(-376,-160,180),
-  notes='26 | R45 r30 L120 r17 | 26 | R170 r14 | 26 | L155 r14 | 12 | R70 r60 | L30 r30 R30 r26 L35 r30 | 12 | R40 r70 | L75 r26>44 | R40 r60 | 14',through=[]),
+ dict(n='Downtube',c='red',half=3.8,high=5,dash=1,land=1,gmax=.38,gbend=.31,gmin=.1,before=7,cut=12,bend=.011,plane=1,over=[(-5,-722,24,-2.5)],cap=[(33,-722,9,135.2)],join=[(LS,'a'),('Fishmouth Road','b')],start=(46,-587.4,84),end=(291,-768,102),
+  notes='12@14 L82 r17@24 | 4@30 | R56 r22 L56 r18@30 | R30 r24 | L122 r19@26 | 5@22 | R178 r12@22 L170 r16@24 | 46 | L16 r60 | 16 | R10 r60 | 10 | R60 r17@22 | R111 r19>36@34 | 14@36 | L30 r60@38 | R48 r24@30 | 8@24 | L52 r26@32 R44 r32@34 | 14@38 L30 r32@34 R36 r32@32 L26 r32@34 | 10@38 | R46 r80@38 | L27 r60@30 | 14@14',
+  through=[(82,-646,6),(74,-675,8),(28,-723,10),(-14,-758,16),(140,-767,21),(236,-762,27)]),
+ dict(n='Toe Clip',c='red',half=3.6,high=4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,plane=1,over=[(-385,-286,9,5.6)],join=[('Non-Drive Side','a')],pin={-1:37.0},start=(-338,-450,200),end=(-376,-160,180),
+  notes='26 | R45 r30 L120 r17 | 26 | R170 r14 | 26 | L155 r14 | 12 | R70 r60 | L30 r30 R30 r26 L35 r30 | 12 | R40 r70 | L75 r26>44 | R40 r60 | 14',through=()),
 ]
 
 # The island was made half as tall again after these were drawn (tools/build_highflange.mjs, TALL): the heights and grades of a road drawn over the land are as they were, and go up with it here.

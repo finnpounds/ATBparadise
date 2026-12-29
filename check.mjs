@@ -10988,10 +10988,10 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
       world.feetAt(P[i][2] + 0.3, x, z); const h = height(x, z); if (y !== null && Math.abs(h - y) > 0.03) bad.push(`a step of ${((h - y) * 100).toFixed(0)} cm on ${w.n} at ${S[i].toFixed(0)} m`); y = h;
     } }
     // Down the middle, slowing for the corners, 45 mph at most (on the narrow ones slower round them and looking less far ahead, or it cuts them).
-    // Each goes down up to three times, faster or slower: a road is right if one of them gets down it upright. A skater slides to lose speed, as a person has to on 30% (Finn, 2026-12-29: "it isn't steep enough").
+    // Each goes down up to five times, faster or slower, looking nearer or farther ahead: a road is right if one of them gets down it upright. A skater slides to lose speed, as a person has to on 30% (Finn, 2026-12-29: "it isn't steep enough").
     const bend = P.map((_, i) => { const a = w.T[Math.max(0, i - 1)], c = w.T[Math.min(P.length - 1, i + 1)]; return (a[1] * c[0] - a[0] * c[1]) / (S[Math.min(P.length - 1, i + 1)] - S[Math.max(0, i - 1)]); });     // how sharply it turns, more than 0: to the left
     for (const kind of ['downhill', 'cruiser', 'bike']) { let first = null, down = false;
-      for (const pace of kind === 'bike' ? [14, 9, 6.5] : [3.5, 2.5, 4.5]) {
+      for (const [pace, look] of kind === 'bike' ? [[14], [10], [7]] : [[3.5, 0.35], [3.5, 0.5], [2.5, 0.35], [2.5, 0.5], [4.5, 0.5]]) {
       const h0 = Math.atan2(P[3][0] - P[1][0], P[3][1] - P[1][1]), bike = kind === 'bike'; world.feetAt(P[1][2] + 0.5, P[1][0], P[1][1]);
       const g = !bike && makeGround(world), b = bike ? createBike(P[1][0], P[1][1], h0, world) : boardAt(g, P[1][0], P[1][1], h0, 4, { board: kind }); if (bike) { b.vx = Math.sin(h0) * 4; b.vz = Math.cos(h0) * 4; }
       let at = 1, t = 0, air = 0, sliding = 0, slide = 0; const wrong = [], over = (s, k = at) => { while (k < P.length - 2 && S[k + 1] < s) k++; const f = Math.min(1, Math.max(0, (s - S[k]) / (S[k + 1] - S[k]))); return [0, 1].map(m => P[k][m] + (P[k + 1][m] - P[k][m]) * f); };
@@ -10999,15 +10999,15 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
         let m = Infinity; for (let k = Math.max(0, at - 2), to = Math.min(P.length, at + 12); k < to; k++) { const d = Math.hypot(P[k][0] - b.x, P[k][1] - b.z); if (d < m) { m = d; at = k; } }
         const y = bike ? b.y : b.alt, v = Math.hypot(b.vx, b.vz); world.feetAt(y, b.x, b.z); top = Math.max(top, v);
         let lim = bike ? pace : 20, kk = 0; for (let k = at; k < Math.min(P.length, at + 30); k++) { const d = S[k] - S[at]; lim = Math.min(lim, Math.sqrt((bike ? w.half < 3.5 ? 4 : 4.5 : pace) / Math.max(Math.abs(bend[k]), 0.003) + (bike ? 0.9 : 3) * Math.max(0, d - (bike ? 12 : 10)))); if (d < 24 && Math.abs(bend[k]) > Math.abs(kk)) kk = bend[k]; }
-        const to = bike ? P[Math.min(P.length - 1, at + (w.half < 3.5 ? 1 : 2) + Math.round(v * (w.half < 3.5 ? 0.24 : 0.35)))] : over(S[at] + (b.x - P[at][0]) * w.T[at][0] + (b.z - P[at][1]) * w.T[at][1] + 4 + v * 0.35, Math.max(0, at - 1)), want = Math.atan2(to[0] - b.x, to[1] - b.z), dir = bike ? b.heading : b.chi, er = Math.atan2(Math.sin(want - dir), Math.cos(want - dir)), brake = v > lim ? Math.min(1, (v - lim) / (bike ? 2 : 0.6)) : 0;
+        const to = bike ? P[Math.min(P.length - 1, at + (w.half < 3.5 ? 1 : 2) + Math.round(v * (w.half < 3.5 ? 0.24 : 0.35)))] : over(S[at] + (b.x - P[at][0]) * w.T[at][0] + (b.z - P[at][1]) * w.T[at][1] + 4 + v * look, Math.max(0, at - 1)), want = Math.atan2(to[0] - b.x, to[1] - b.z), dir = bike ? b.heading : b.chi, er = Math.atan2(Math.sin(want - dir), Math.cos(want - dir)), brake = v > lim ? Math.min(1, (v - lim) / (bike ? 2 : 0.6)) * (bike ? (pace > 11 ? 1 : 0.7) : 1) : 0;     // (a locked wheel does not steer: the slower two brake softer)
         if (bike) { stepBike(b, { pedal: v < lim - 1 ? 0.6 : 0, brake, steer: Math.max(-1, Math.min(1, -er * 2.5)) }, 1 / 60, world); air = b.grounded ? 0 : air + 1 / 60; if (b.hit > 0.5) wrong.push(process.env.LOG ? `hits something by ${b.x.toFixed(1)}, ${b.z.toFixed(1)}, the road ${P[at].slice(0, 2)}` : 'hits something'); }
         else {
           if (!sliding && v > lim + 0.8) sliding = Math.sign(kk) || 1; else if (v < lim - 0.4) sliding = 0;
           slide += Math.max(-0.1, Math.min(0.1, sliding * Math.min(0.9, 0.35 + (v - lim) / 6) - slide));
-          step(b, { lean: Math.max(-1, Math.min(1, er * 3.2)), tuck: v < lim - 2 ? 1 : 0, push: v < 3, slide: Math.abs(slide) < 0.03 ? 0 : slide, brake: sliding ? 0 : brake }, 1 / 60, g); air = 0; for (const e of b.events) { if (e.fall) wrong.push(`falls (${e.fall})`); if (e.land?.secs > 0.15) wrong.push('is thrown'); } if (world.blocked(b.x, b.z, b.alt - g.height(b.x, b.z), undefined, 0.22)) wrong.push('hits something'); }
+          step(b, { lean: Math.max(-1, Math.min(1, er * 3.2)), tuck: v < lim - 2 || !sliding && Math.abs(er) > 0.3 && v > 7 ? 1 : 0, push: v < 3 || !sliding && Math.abs(er) > 0.3, slide: Math.abs(slide) < 0.03 ? 0 : slide, brake: sliding ? 0 : brake }, 1 / 60, g); air = 0; for (const e of b.events) { if (e.fall) wrong.push(`falls (${e.fall})`); if (e.land?.secs > 0.15) wrong.push('is thrown'); } if (world.blocked(b.x, b.z, b.alt - g.height(b.x, b.z), undefined, 0.22)) wrong.push(process.env.LOG ? `hits something by ${b.x.toFixed(1)}, ${b.z.toFixed(1)}, the road ${P[at].slice(0, 2)}` : 'hits something'); }
         if (air > 0.3) wrong.push('is thrown'); if (m > 5) wrong.push('goes off it'); if (Math.abs((bike ? b.y : b.alt) - P[at][2]) > 2.5) wrong.push('is not on it');
       }
-      if (process.env.LOG) console.log(w.n, kind, pace, `${wrong[0] || (at < P.length - 3 ? 'gets no further' : 'down')} at ${S[at].toFixed(0)} m of ${S.at(-1).toFixed(0)}, ${t.toFixed(0)} s`);
+      if (process.env.LOG) console.log(w.n, kind, pace, look ?? '', `${wrong[0] || (at < P.length - 3 ? 'gets no further' : 'down')} at ${S[at].toFixed(0)} m of ${S.at(-1).toFixed(0)}, ${t.toFixed(0)} s`);
       if (!wrong.length && at >= P.length - 3) { down = true; break; }
       first ??= `a ${kind} ${wrong[0] || 'gets no further'} on ${w.n} at ${S[at].toFixed(0)} m`;
       }

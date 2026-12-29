@@ -11,7 +11,7 @@ import { MAP_ID } from './maps.js';
 export const SHOULDER = 0.6, THICK = 0.55, RAIL = 0.85, PIER = 0.55;       // m: kerb outside the paint; a deck's slab; how high its rail stands; half a pier's width
 const TILE = 8, HIGH = 2.2, SKIRT = 7, KEEP = 2.5, SPAN = 21, BELOW = 2.2;       // a road this far over the land is a deck; how far a bank runs out; how far off an old road its own ground is kept; between piers
 const ease = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
-export const TOP = { ways: [], piers: [], paved: [], bends: [], later: s => s };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up, open (one lane and no rails), dash (its middle line is broken), rails (a guard rail both sides all the way), skirt (how far out the land is graded to it) }; bends: Long Spoke Road's own, the same with `on`, from which of its points to which; later(s): how far along that road is now what was s metres along it before
+export const TOP = { ways: [], piers: [], paved: [], bends: [], later: s => s, ramps: [] };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up, open (one lane and no rails), dash (its middle line is broken), rails (a guard rail both sides all the way), skirt (how far out the land is graded to it) }; bends: Long Spoke Road's own, the same with `on`, from which of its points to which; later(s): how far along that road is now what was s metres along it before
 const tiles = new Map(), key = (i, j) => i * 4096 + j, hits = Array.from({ length: 12 }, () => ({}));
 let old = null;                                         // the old roads they join, by tile: [ax, az, bx, bz, half]
 
@@ -33,6 +33,31 @@ function find(x, z, reach) {
   }
   return n;
 }
+// Where a trail comes out of a road's cutting or down off its bank it goes on at RAMP, steeper the longer that lasts and where the hill itself is steep, till it meets the land again, in a cut or on a bank of its own, and not at a wall (Finn, 2026-12-29: "some areas of
+// bad overlap where the map got steeper"). By tile: [x, z, y, half] a metre apart.
+const RAMP = 0.27, next1 = (L, i, step) => L[i + step] ?? L[i], ramps = new Map();
+function ramped(x, z, h) {
+  const list = ramps.get(key(Math.floor(x / TILE), Math.floor(z / TILE))); if (!list) return h;
+  let sum = 0, all = 0, most = 0;
+  for (const [a, b, y, half] of list) { const d = Math.hypot(a - x, b - z) - half, by = 1 - ease(d / Math.max(2, Math.min(7, Math.abs(y - h) * 0.9))); if (by <= 0) continue; const share = by ** 6 / (0.3 + Math.max(0, d + half) ** 2); most = Math.max(most, by); sum += share * y; all += share; }
+  return all ? h + (sum / all - h) * most : h;
+}
+function layRamps(world, bare) {
+  const on = (x, z) => { const n = find(x, z, SHOULDER); for (let k = 0; k < n; k++) if (hits[k].w.fill[hits[k].i] > 0.9) return hits[k].y; return n ? NaN : null; }, clear = [];      // on a road that lies on the ground: how high; near a deck: NaN
+  for (const p of world.PATHS) {
+    if (p.surface === 'road' || p.surface === 'gravel') continue;
+    const L = [];
+    for (let i = 0; i + 3 < p.pts.length; i += 2) { const [ax, az, bx, bz] = p.pts.slice(i, i + 4), n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az))); for (let k = 0; k < n; k++) L.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
+    const Y = L.map(q => on(...q));
+    for (const step of [1, -1]) for (let i = 0; i < L.length; i++) { const y0 = Y[i], next = Y[i + step]; if (y0 === null || Number.isNaN(y0) || next !== null) continue;
+      const at = [], sign = Math.sign(bare(...next1(L, i, step)) - y0); let y = y0, was = bare(...L[i]);
+      for (let k = i + step, s = 0; L[k] && Y[k] === null && s < 90; k += step) { const d = Math.hypot(L[k][0] - L[k - step][0], L[k][1] - L[k - step][1]), g = bare(...L[k]), own = sign * (g - was) / (d || 1); s += d; y += sign * d * Math.max(RAMP + 0.006 * s, Math.min(0.6, own + 0.15)); was = g; if (sign * (g - y) <= 0.3) break; at.push([...L[k], y, (p.half ?? 0.8) + 0.5]); }
+      for (const q of at) { const i0 = Math.floor((q[0] - 9) / TILE), i1 = Math.floor((q[0] + 9) / TILE), j0 = Math.floor((q[1] - 9) / TILE), j1 = Math.floor((q[1] + 9) / TILE); for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) { const k = key(a, b); ramps.has(k) ? ramps.get(k).push(q) : ramps.set(k, [q]); } }
+      if (at.length) { clear.push(...at.slice(1).map((q, k) => [at[k][0], at[k][1], q[0], q[1], q[3] + 1.5])); TOP.ramps.push({ trail: p.name, x: at[0][0], z: at[0][1], long: at.length }); }
+    }
+  }
+  return clear;
+}
 // How much of an old road's own ground is left alone at (x, z): 0 on it, 1 a little way off.
 function clearOf(x, z) {
   let m = 1; const list = old.get(key(Math.floor(x / TILE), Math.floor(z / TILE))); if (!list) return 1;
@@ -42,6 +67,7 @@ function clearOf(x, z) {
 const roads = {
   // The land at (x, z), h without any of this, graded to whatever road lies on it.
   ground(x, z, h) {
+    if (ramps.size) h = ramped(x, z, h);
     const n = find(x, z, SHOULDER + SKIRT); if (!n) return h;
     let sum = 0, all = 0, most = 0;
     for (let k = 0; k < n; k++) {
@@ -53,6 +79,8 @@ const roads = {
     }
     return all ? h + (sum / all - h) * most * clearOf(x, z) : h;
   },
+  // Whether one of them lies on the ground there: a trail's berm does not go on across it.
+  paved(x, z) { for (let k = 0, n = find(x, z, SHOULDER); k < n; k++) if (!hits[k].w.deck[hits[k].i]) return true; return false; },
   // The deck there under feet at height `feet` (or whichever is nearest under them), or null. Nobody well below one has it, nor anybody who is somewhere else.
   deck(x, z, feet, fx, fz) {
     if (feet === null || fx !== null && Math.abs(x - fx) + Math.abs(z - fz) > 24) return null;
@@ -110,7 +138,7 @@ export function layTopRoads(world) {
     P.forEach((a, i) => { const b = P[i + 1]; if (!b) return; spread(tiles, a[0], a[1], b[0], b[1], half + SHOULDER + SKIRT, [w, i]); if (up[i] < 17) clear.push([a[0], a[1], b[0], b[1], half + (up[i] > 4 ? 4.5 : 3)]); });
     for (let i = 0; i < P.length;) { if (deck[i]) { i++; continue; } let j = i; while (j + 1 < P.length && !deck[j + 1]) j++; if (j > i) paved.push({ surface: 'road', half: half + 0.2, pts: P.slice(i, j + 1).flatMap(p => [p[0], p[1]]) }); i = j + 1; }
   }
-  layPiers(world, bare);
+  layPiers(world, bare); clear.push(...layRamps(world, bare));
   world.clearLanes(clear); world.treadWays(paved); world.setRoads(roads); world.feetAt(was);
   return TOP;
 }

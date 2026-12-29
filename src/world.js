@@ -244,6 +244,7 @@ let ROADS = null;
 export const setRoads = r => { ROADS = r; };
 export const roadSunk = (x, z, cell) => ROADS ? ROADS.sunk(x, z, cell) : 0;
 const onRoadDeck = (x, z) => ROADS !== null && feet !== null && roadDeck(x, z) !== null;   // up there nothing that grows, stands or lies on the land is in the way
+const onExactRoad = (x, z) => ROADS !== null && (onRoadDeck(x, z) || ROADS.paved(x, z));
 const roadDeck = (x, z) => ROADS ? ROADS.deck(x, z, feet, feetX, feetZ) : null;
 export const surfaceAt = (x, z) => { if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
@@ -660,7 +661,7 @@ function tileBerm(b) {
 }
 for (const b of BERMS) tileBerm(b);
 export function bermLift(x, z) {
-  if (onRoadDeck(x, z)) return 0;
+  if (onExactRoad(x, z)) return 0;
   if (benched) return bermShape(x, z, 0, true);
   let top = 0;
   const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
@@ -738,6 +739,7 @@ function bermShape(x, z, h, bank = false) {
 // outside, a: which way the line runs there }, or null. From 3.6 m inside the line to the back of the bank's shoulder.
 export function bermLine(x, z, keep = null) {
   if (CROSSINGS.length && onBridge(x, z)?.bridge.high) return null;   // up on a bridge's deck, not on the berm beside its end
+  if (onExactRoad(x, z)) return null;                                 // nor up on a road's, nor where a road is laid over it
   let found = null;
   const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
   for (let n = 0, later = BERMS.length - BERMS_LAID, all = (near ? near.length : 0) + later; n < all; n++) {
@@ -3317,7 +3319,7 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
       // The station is levelled to its trail: at the height of the nearest bit of path (if one is within 25 m), with a level
       // way across to it, so you ride off the trail straight onto the deck and the trail keeps its own line.
       const [a, u] = look.pad, near = pads.find(p => p.station && Math.hypot(p[0] - s.x, p[1] - s.z) < 30), [d, path, i] = nearestPath(s.x, s.z);
-      const px = path?.pts[i], pz = path?.pts[i + 1], joined = path && d - path.half < 25;
+      const px = path?.pts[i], pz = path?.pts[i + 1], joined = path && d - path.half < 25 && Math.abs(height(px, pz) - s.y) < 11;       // (a trail 11 m or more over or under it is another shelf of the hill: levelled to that, Crank Chair's foot stood on a mound 55 ft high)
       if (near) s.y = near.y;      // two stations side by side (one lift set down at the next one's bottom) share one level
       else if (joined) s.y = height(px, pz);
       pads.push(Object.assign([s.x, s.z], { ux, uz, a, u0: -u, u1: u, y: s.y, station: true }));
