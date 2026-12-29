@@ -41,17 +41,17 @@ const isDone = e => e.type === 'land' || e.type === 'reset' || e.type === 'grip'
 function* pressing(m, k) {
   if (m.tape) { yield* m.tape.frames; return; }
   if (m.keys === 'down') { for (let i = 0; i < 40; i++) yield { alt: true }; return; }        // held: put down
-  if (m.keys === 'grip') { yield { alt: true }; yield {}; return; }
+  if (m.keys === 'grip') { yield KD.toGrip(m.way); yield {}; return; }
   const [x, y] = WAY[m.way], inAir = [...m.keys].slice(1);
   yield { x, y, [PRESS[m.keys[0]]]: true }; yield { x, y };
   for (const b of inAir) { for (let i = 0; i < (b === 'f' ? 2 : 7); i++) yield { x, y }; yield { x, y, [PRESS[b]]: true }; yield { x, y }; }
   while (k.phase === 'fly') yield { x, y };
 }
-const frameOf = i => ({ x: 0, y: 0, toss: false, flip: false, alt: false, inward: false, stall: false, press: false, ...i });
+const frameOf = i => ({ x: 0, y: 0, toss: false, flip: false, alt: false, inward: false, stall: false, press: false, down: false, ...i });
 // Before your own go is played over: the buttons as they were the frame before it.
 function wind(m, k) { if (m.tape) Object.assign(k, m.tape.was); }
 // Nothing held down (kendama.js starts as if everything were, so a button still down from getting off the bike doesn't toss).
-const fresh = rand => Object.assign(KD.createKendama({ rand }), { wasToss: false, wasFlip: false, wasAlt: false, wasStall: false, wasPress: false });
+const fresh = rand => Object.assign(KD.createKendama({ rand }), { wasToss: false, wasFlip: false, wasAlt: false, wasStall: false, wasPress: false, wasDown: false });
 // A game standing in a state, to try things from.
 function at(state) {
   const k = fresh(() => 0.5), s = KD.STATES[state];
@@ -80,7 +80,7 @@ export function timed(from, m) {
   return out;
 }
 const move = s => { const [keys, way, beats] = s.split(' '); return { keys, way, beats: +beats || 1 }; };
-const WAYS_ON = ['t n', 't L', 't F', 't B', 't R', 'g n', 'g L', 'g F', 'g B', 's n', 's L', 's F', 'down n', 'grip n', 'p n'].map(move);
+const WAYS_ON = ['t n', 't L', 't F', 't B', 't R', 'g n', 'g L', 'g F', 'g B', 's n', 's L', 's F', 'down n', 'p n'].map(move).concat(['ken', 'sara', 'tama', 'stunt'].map(way => ({ ...move('grip n'), way })));
 const ways = new Map();
 // The fewest moves from one state to another.
 export function wayTo(from, to) {
