@@ -8756,13 +8756,15 @@ if (!process.env.MAP) {
   expect(!bad.length, `target runs: ${bad.slice(0, 6).join('; ')}`);
   console.log(`Target runs from the saddle, the boat and the air: ${said.join(', ') || 'none'} (found in ${ms.toFixed(0)} ms).`);
 }
-// Horse paintball in the open (horsering.js, horsewits.js): its ground is still open, dry and not too steep; four riders and somebody galloping round among them play two minutes of it: they keep up a
+// Horse paintball in the open (horsering.js, horsewits.js): its ground is still open, dry and not too steep; four riders and somebody galloping round among them play three matches of two minutes: they keep up a
 // gallop, none is caught on a tree for long, none leaves or stands in water, a round ends inside its time; and your own horse with the reins let go keeps its line and goes round a trunk.
 {
   const { GROUNDS } = await import('./src/horsegrounds.js'), H = await import('./src/horsewits.js'), { createMountMatch } = await import('./src/mountmatch.js'), { newHorse, stepHorse, reins, mindful } = await import('./src/horse.js'), g = GROUNDS[MAP_ID];
   if (g) {
     const o = H.openness(world, g.x, g.z), bad = []; if (!(o.open >= H.OPEN_AT_LEAST)) bad.push(`only ${(o.open * 100).toFixed(0)}% open`); if (o.wet > 0.02) bad.push('wet');
-    world.feetAt(null); let seed = 11, slow = 0, all = 0, lost = 0, ends = 0, stuck = 0, run = 0, outs = 0; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, M = createMountMatch({ course: { kind: 'horse', ring: true, ...g, heading: 0, end: [g.x, g.z] }, skill: 0.3, rand }), h = newHorse(g.x + 30, g.z, 0, world); M.me.in = true;
+    world.feetAt(null); let seed = 0, slow = 0, all = 0, lost = 0, ends = 0, stuck = 0, run = 0, outs = 0; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (const s of [11, 12, 24]) {       // 12 and 24 had a rider caught half a minute at Braze Peak's stone hoist
+    seed = s; const M = createMountMatch({ course: { kind: 'horse', ring: true, ...g, heading: 0, end: [g.x, g.z] }, skill: 0.3, rand }), h = newHorse(g.x + 30, g.z, 0, world); M.me.in = true;
     const still = new Map(); let a = 0;
     for (let i = 0; i < 60 * 120; i++) {
       a += 0.006; const tx = g.x + 35 * Math.sin(a), tz = g.z + 35 * Math.cos(a), d = Math.hypot(tx - h.x, tz - h.z) || 1; world.feetAt(h.y); stepHorse(h, { dx: (tx - h.x) / d, dz: (tz - h.z) / d, m: 1, run: true }, 1 / 60, world); world.feetAt(null); M.step(1 / 60, { x: h.x, y: h.y + 2.35, z: h.z });
@@ -8770,14 +8772,15 @@ if (!process.env.MAP) {
       for (const p of M.players) if (!p.me) { all++; if (!Number.isFinite(p.x + p.y + p.z) || Math.hypot(p.x - g.x, p.z - g.z) > H.R + 40) lost++; const s = p.h.speed < 3 ? (still.get(p) ?? 0) + 1 : 0; still.set(p, s); if (s) slow++; stuck = Math.max(stuck, s / 60); }
       if (M.over) { ends++; if (M.t > 121) bad.push('a round goes on too long'); M.again(); }
     }
+    }
     if (world.feetAt(null) !== null) bad.push('it leaves the land as somebody else stands on it');
-    if (lost) bad.push('a rider is lost'); if (!ends) bad.push('no round ended in two minutes'); if (!outs) bad.push('nobody hit anybody'); if (slow / all > 0.15) bad.push(`the riders stand about ${(100 * slow / all).toFixed(0)}% of the time`); if (stuck > 12) bad.push(`a rider was caught for ${stuck.toFixed(0)} s`);
+    if (lost) bad.push('a rider is lost'); if (!ends) bad.push('no round ended in six minutes'); if (!outs) bad.push('nobody hit anybody'); if (slow / all > 0.15) bad.push(`the riders stand about ${(100 * slow / all).toFixed(0)}% of the time`); if (stuck > 12) bad.push(`a rider was caught for ${stuck.toFixed(0)} s`);
     // The reins: let go at a gallop it goes on as it was; a trunk in front is gone round without a hand on it.
     const flat = { ...world, height: () => 0, surfaceAt: () => 'grass', onFloor: () => false, feetAt: () => null, blocked: (x, z, lo, hi, r = 0) => Math.hypot(x, z - 40) < 0.4 + r }, q = newHorse(0, 0, 0, flat), r = { m: 0 }; let near = 9, least = 99;
     for (let i = 0; i < 60 * 6; i++) { const w = reins(q, r, 0, i < 120 ? 1 : 0, 1 / 60); const b = w ? mindful(q, w.a, flat, r, 1 / 60) : 0; stepHorse(q, { dx: Math.sin(b), dz: Math.cos(b), m: w?.m ?? 0, run: true }, 1 / 60, flat); near = Math.min(near, Math.hypot(q.x, q.z - 40)); if (i > 150) least = Math.min(least, q.speed); }
     if (!(q.z > 60 && least > 10 && near > 0.85)) bad.push(`a horse with its reins let go does not get round a tree (${q.z.toFixed(0)} m on, ${least.toFixed(0)} m/s, ${near.toFixed(1)} m from it)`);
     expect(!bad.length, `horse paintball: ${bad.join('; ')}`); run = 1 - slow / all;
-    console.log(`Horse paintball: ground ${(o.open * 100).toFixed(0)}% open, ${ends} rounds and ${outs} hits in two minutes, on the move ${(run * 100).toFixed(0)}% of the time.`);
+    console.log(`Horse paintball: ground ${(o.open * 100).toFixed(0)}% open, ${ends} rounds and ${outs} hits in six minutes, on the move ${(run * 100).toFixed(0)}% of the time.`);
   } else expect(TINY || MAP_ID === 'tutorial' || MAP_ID === 'driftless', 'horse paintball: no ground on this map (tools/horsegrounds.mjs)');
 }
 // The horse speed courses (gallops.js): the way is clear of trunks and water for a horse and a little more, the hedges stand level on it, every balloon hangs clear of the trees and in reach; ridden at a
