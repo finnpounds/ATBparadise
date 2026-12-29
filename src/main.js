@@ -71,7 +71,7 @@ import { clearSights } from './sightlines.js';
 import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, mayTravel, AGAIN, goVisit, JUST_KEN } from './maps.js';
 import * as suitcase from './suitcase.js';
 import { choose } from './cloud.js';
-import { seen as storySeen } from './second/save.js';
+import { seen as storySeen, load as storySave } from './second/save.js';
 import { pickScene } from './second/pick.js';
 import { remember as rememberSettings } from './second/prefs.js';
 import { keyFor } from './saves.js';
@@ -2934,7 +2934,7 @@ function missions(now = performance.now()) {
   if (BARE) {      // Story mode's own (year/dusk.js), and what you are carrying for a shed: nothing of the older story or the locals can be done in it. What the story wants next is first, as in Explore
     const g = second?.goalNow(), year = window.yearMissions?.() ?? [], told = m => m.group === 'Story', all = [...year.filter(told), ...parcelMissions(), ...year.filter(m => !told(m)), ...school?.missions() ?? []];
     const same = g && all.find(m => told(m) && (m.title === g.goal || g.target && m.at && Math.hypot(m.at.x - g.target.x, m.at.z - g.target.z) < 2));      // on the list as well, with a note: once is enough
-    const list = [...g ? [{ id: 'story', group: 'Story', title: `${g.goal}${g.progress ?? ''}`, note: same?.note ?? '', at: g.target ?? null }] : [], ...all.filter(m => m !== same)], was = state.waypoint?.for, go = overWith(state.waypoint, state.tracked, list, missionsSeen, now / 1000);
+    const list = yearGrow.tidy([...g ? [{ id: 'story', group: 'Story', title: `${g.goal}${g.progress ?? ''}`, note: same?.note ?? '', at: g.target ?? null }] : [], ...all.filter(m => m !== same)]), was = state.waypoint?.for, go = overWith(state.waypoint, state.tracked, list, missionsSeen, now / 1000);
     const off = go.tracked !== state.tracked; state.tracked = go.tracked;
     if (go.waypoint !== state.waypoint) setWaypoint(go.waypoint); else if (off || state.waypoint?.for !== was) save();
     return missionsWere = list;
@@ -3062,6 +3062,7 @@ function stepOff() {
 function pickMission(m) {
   if (BARE && m.id === 'story') m = missions().find(q => q.id === state.tracked) ?? null;      // the star is the story's whenever nothing else is followed: picking it lets go of what was
   if (!m) return;
+  if (m.lesson) return learnSkill(yearGrow.lessonOf(m));      // somebody will teach you that: picked, they are on the way there (year/growing.js)
   state.tracked = state.tracked === m.id ? null : m.id;     // picked again, it is let go
   if (state.tracked && m.at) setWaypoint({ x: m.at.x, z: m.at.z });
   else if (state.tracked && state.waypoint?.for) setWaypoint(null);   // nowhere to point to, and you've left the one it was for
@@ -6116,7 +6117,7 @@ function mapMarks(full) {
   // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m. A work order (it has
   // `repair`) is a clipboard instead, with the star on it while it is the one you're on.
   for (const m of missions()) if (m.at && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
-    marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: m.repair ? 'order' : 'diamond', kind: m.repair ? 'orders' : 'missions', near: 140, label: full && `${m.repair ? 'Work order' : m.id === 'story' ? 'Story' : m.group}: ${m.title}` });
+    marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: m.repair ? 'order' : 'diamond', kind: m.repair ? 'orders' : 'missions', near: 140, ...m.mark, label: full && (m.mark ? m.title : `${m.repair ? 'Work order' : m.id === 'story' ? 'Story' : m.group}: ${m.title}`) });
   const starred = star && !aim.race && missions().find(m => m.id === (state.tracked || 'story'))?.repair;
   if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: starred ? 'order' : 'star', now: true, pulse: true, guide: true, kind: 'goal', label: full && `${starred ? 'Work order' : aim.race ? 'Racing' : state.tracked ? 'Following' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
   if (alleycat) {
@@ -6364,6 +6365,8 @@ const offTheBars = () => horseback.on() || skiing.on() || skating.on() || motori
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
 // The skill tree (skills.js): the tree in the yard and its lessons (school.js), and the tree close up (treeview.js). Not in the told stories, but in Story mode it is.
+if (BARE) (await import('./year/pace.js')).reach(state, storySave().part);      // each ability opens at its place in the story
+const yearGrow = BARE ? await import('./year/growing.js') : null;           // and where there is still something to grow is on its maps
 const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      // Story mode's own people teach in it
 school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
@@ -7248,9 +7251,9 @@ function skiCounter() {
   boardBench.open(true, 'ski');
   if (firstSkis(state)) { save(); toast('Berit slides her old pair over the counter. Yours to keep: they’re in your bag, and they go wherever there’s snow.', 7); }
 }
-// Your own skis and boards, out of the bag anywhere there is snow or pavement (gearout.js). A story holds its own out to you; in Story mode's free hours each is yours once somebody has shown you it goes anywhere (year/keepers.js).
+// Your own skis and boards, out of the bag anywhere there is snow or pavement (gearout.js). A story holds its own out to you; in Story mode's free hours each is yours once its small tree is up (year/pace.js, year/keepers.js).
 function myGear() {
-  const mine = SECOND ? [BARE && !second?.holds && uses(state, 'ski', 'snow') && 'ski', BARE && !second?.holds && uses(state, 'board', 'hover') && 'skate'].filter(Boolean) : null; if (mine && !mine.length) return [];
+  const mine = SECOND ? [BARE && !second?.holds && treeOpen(state, 'ski') && 'ski', BARE && !second?.holds && treeOpen(state, 'board') && 'skate'].filter(Boolean) : null; if (mine && !mine.length) return [];
   const on = skiing.on() ? 'ski' : skating.on() ? 'skate' : null, me = activities.standing(), [x, z] = me ? [me.x, me.z] : [bike.x, bike.z];
   const still = on === 'ski' ? !liftRide.on() && skiing.skier().grounded && Math.hypot(bike.vx, bike.vz) <= 2.5 : on === 'skate' && skating.still();
   const busy = !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && (unmounted() || horseback.on() && !liftRide.on()) && !alleycat && !meetups.racing() && !dares.run());
@@ -7482,7 +7485,7 @@ function yourRide(input, dt, pad, drive = null) {
   // Never against a clock or anybody, nor on rails.
   const plain = !drive && !crash && !sprint && !alleycat && !activities.racing() && !meetups.racing() && !dares.run(), can = id => plain && uses(state, 'bike', id);
   magic.before(input, dt, { hop2: can('hop2'), light: can('light'), skim: can('skim'), sprint: can('sprint'), corners: can('manual') });
-  bike.legs = legsOf(can);
+  bike.legs = legsOf(can, Math.hypot(bike.vx, bike.vz));
   const F = drive ? {} : fallCan(); bike.sure = F.sure;
   if (grip.on && !drive) input = { ...input, steer: 0, lean: 0, hopHeld: false };      // the stick leans the swing, not the bike
   if (magic.began) { sound.surge(); rumble(pad, 0.5, 0.7, 260); }
