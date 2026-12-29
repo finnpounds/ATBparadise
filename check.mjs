@@ -7695,6 +7695,16 @@ if (MAP_ID === 'fourwinds') {
   expect(!bad.foot.length, `walked into, not onto: ${bad.foot.slice(0, 6).join('; ')}`); expect(!bad.trail.length, `in a trail's way: ${bad.trail.slice(0, 6).join('; ')}`);
   console.log(`\nFloors to stand on: ${Object.keys(tried).map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms.`);
 }
+// What carries you over water (carriers.js; Finn, 2026-12-29: "more little things that bring you over the water"): both ends dry, clear and reachable, nothing in the way between; and the airboats lie on mud low enough to slide off.
+if (world.PLACES_CARRIERS.length) {
+  const { layCarriers, carrierAt } = await import('./src/carriers.js'), bad = [];
+  for (const c of layCarriers()) {
+    c.ends.forEach((e, i) => { if (surfaceAt(e.x, e.z) === 'water' || blocked(e.x, e.z)) bad.push(`${c.n}: its end at ${e.x}, ${e.z} is wet or blocked`); if (carrierAt(e.x, e.z)?.c !== c) bad.push(`${c.n} can't be taken from end ${i}`); });
+    for (let s = 4; s < c.len - 4; s += 2) { const p = c.at(s); if (c.wire ? p.y < height(p.x, p.z) + 0.8 : world.waterAt(p.x, p.z) < 0 || world.onFloor(p.x, p.z)) { bad.push(`${c.n} runs into something at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`); break; } }
+  }
+  for (const b of world.AIRBOATS) { const at = d => [b.x + Math.sin(b.heading) * d, b.z + Math.cos(b.heading) * d], k = [3, 5, 8, 11, 14].map(d => world.waterAt(...at(d))).find(k => k >= 0); if (k === undefined || [-2, 0, 2, 4, 6].some(d => height(...at(d), false) > WATERS[k].y + 0.95)) bad.push(`the airboat at ${b.x}, ${b.z} can't get off its bank`); }
+  console.log(`\nOver the water: ${layCarriers().map(c => `${c.n} ${c.len.toFixed(0)} m`).join(', ')}; ${world.AIRBOATS.length} airboats`); expect(!bad.length, bad.join('; '));
+}
 // The little bridges over Wrenchberg's bogs and lakes (boardwalks.js; Finn, 2026-12-29: "little bridges over bogs ... if you fall off it's fairly easy to ride back on with a bunny hop"): each ridden
 // end to end both ways without coming off; in a bog a hop gets back on; every ramp out of the water ridden up.
 if (world.BOARDWALKS.length) {

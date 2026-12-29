@@ -211,6 +211,7 @@ import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { carsAt, step as stepped } from './liftlooks.js';
 import * as busLine from './bus.js';
 import { CARRIERS, carrierAt } from './carriers.js';
+import { layWetlands } from './wetlands.js';
 import * as dogTrials from './sheepdog.js';
 import { fitLifts, inTheWay } from './liftlines.js';
 import { createSkiing } from './skiing.js';
@@ -1561,6 +1562,9 @@ if (world.PARKS) {
 
 // The boards over bogs and lakes (boardwalks.js).
 if (world.BOARDWALKS.length) { const B = (await import('./boardwalkMesh.js')).buildBoards({ world }); B.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(B.group); seasonals.push(B.dress); B.dress(look); }
+// The drowned village, the beavers' dams, the cabin in the swamp (wetlands.js).
+const wetlands = !layWetlands() ? null : (await import('./wetlandsMesh.js')).buildWetlands({ world });
+if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(wetlands.group); seasonals.push(wetlands.dress); wetlands.dress(look); }
 // The roads round Topmount (toproads.js).
 if (TOP.ways.length) {
   const roads = window.topRoads = (await import('./toproadMesh.js')).buildTopRoads({ world });
@@ -2846,6 +2850,7 @@ const moveChairs = now => {
   if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike, hobbies.lamps(state).length);
   if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
+  wetlands?.frame(now, nightNow);
   carriers?.idle(Math.min(0.1, (now - movedAt) / 1000));
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
