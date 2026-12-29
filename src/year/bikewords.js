@@ -19,7 +19,7 @@ export const DANA = {
   push: { friction: 'Push the lever till it goes quiet', index: 'Click through three gears' }, near: 'Dana: Hear it rattle? A bit more.',
   which: { friction: ['What gear is that?', 'Dana: It doesn’t know. You do.'], index: ['What gear is that?', 'Dana: The one after the last one.'] },
   quiet: { friction: ['I don’t hear anything.', 'Dana: That’s it. That’s the sound.'], index: ['It’s very sure of itself.', 'Dana: Isn’t it lovely?'] },
-  more: ['Can I do it again?', 'Dana: All the way to the lamps, if you like.'],
+  more: ['Can I do it again?', 'Dana: All the way to the lamps, if you like.', 'Dana: There’s a headlamp in your bag. It gets dark early.'],
   owe: ['What do I owe you?', 'Dana: Come back and tell me how it went.', 'Dana: Wren had one just like it. It always came back wet.'],
   // Afterwards, by the shop, on the evening that is yours and the day after.
   told: ['It’s very quiet.', 'Dana: ISN’T it?'], after: ['Dana: Go on, then. It doesn’t like standing about.'], take: 'tell Dana how it went', again: 'talk to Dana',

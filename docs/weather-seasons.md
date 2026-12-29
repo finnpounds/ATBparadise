@@ -8,7 +8,7 @@ Day and night, rain and puddles, climates, months, snow, winter crews.
   playing); the sun rises in the east (+x), is south (+z) at noon, 54° up, and sets in the west; dusk turns the sky and clouds warm, night is
   moonlight, stars and a moon low in the north-west. `skyNow()` in main.js; the sun disc, moon, stars and clouds (Finn, 2026-12-18: "the
   moon and the sun in the sky and like pretty clouds") are drawn by `src/sky.js`, with the setting off too.
-  `?night` starts at 22:00 with it on. Lights are a slot (`light`, on the Cockpit tab; sold where cockpit parts are; five lost in
+  `?night` starts at 22:00 with it on. Lights are a slot (`light`, under Accessories; sold where cockpit parts are; five lost in
   the woods per map, appended stashes with their own dice): bar, helmet or fork-crown dynamo mounts, lumens, beam width and tint.
   The beam is one shadow-casting SpotLight on the lens (`userData.beam` from bikeMesh), switched on only after dark; strength grows
   with lumens to the 0.45 power; a dynamo lights only while moving. `window.headlamp` for poking at it.
@@ -16,6 +16,12 @@ Day and night, rain and puddles, climates, months, snow, winter crews.
   certain shops should sell brighter lights"): the co-op up to 250 lumens, sheds 700, hidden sheds 1100, the bike shop anything (the
   3000-lumen Lupine only there). Deep in the night (Finn, same day: "at the darkest of night, maybe make render distance a little
   shorter, for the sake of the light") the fog comes in to 55% and the camera's far end to 60% at midnight (`deep` in `skyNow`).
+- **Headlamps, easy to find** (Finn, 2026-12-29: "it needs to be kind of like easier to find the headlamp. Needs to be way easier to find headlamps."). Before, one or two shops an island had one, some islands none, and Story mode never gave you any.
+  Now (`src/lamplight.js`): at the first dark, whoever owns none has the simplest one in their bag; in Story mode Dana says she put it there (docs/first-bike.md). After dark d-pad left, L, or a tap on the line that says so switches it on and off,
+  riding and on foot (`lampTime`, `lampPress` in main.js); with none on your head the brightest you own goes there. The rest of d-pad left's work is on d-pad right as it always was, and by day it is as before. `state.lampOff` is the switch, kept with the rider.
+  One line says which button, through howto.js, twice at most, only once it is properly dark (`nightNow` over 0.6), never with the lamp on. The old "Night has fallen" message is gone. A game you aim at, begun in the dark, puts it on by itself.
+  Every shop with a light rack has at least one headlamp beside its two lights: the simplest if you have none, else a different one a shop (`lightRack`, no dice, so the rest of the stock is as it was).
+  Claude's: the button, that the first one is free, the words. Tried headless with a pretend DualSense in Explore and on Story's first evening; not on a real one, a phone or Safari.
 - Weather (`src/weather.js`, `state.weather`; Finn, 2026-12-19: "sometimes there's really short rain and sometimes it rains for a little
   longer ... a little weather forecast ... at certain places on the map"): a spell of rain is a passing shower (30-90 s, 45%, lighter
   rain drawn), a shower (2-4 min, 40%) or steady rain (6-12 min, 15%, wind up); dry spells 4-22 min (240 + 1080 x^1.3 s); rain about a

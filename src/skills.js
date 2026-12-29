@@ -142,7 +142,7 @@ export const BOUGHS = [
       how: (p, t) => `Sit down anywhere with a stove and some beans (any workshop has both), open the bag (${bag(p, t)}) and put the coffee on`,
       ask: 'First coffee of the morning, outside, in your socks. I ride all day just for that.', keep: 'Take the water off the boil for half a minute before you pour. Too hot and it goes bitter.' },
     { id: 'night', name: 'Ride at night', at: 'camp', show: 'tell', task: [1, 'Ride a mile in the dark'], enough: 10,
-      how: (p, t) => `After dark with a light on, ride a mile. ${by(p, t, 'Lights are in Parts: Bike, Lights', 'Lights are in Parts: Bike, Lights', 'Lights are in the parts (I): Bike, Lights')}`,
+      how: (p, t) => `After dark with a light on, ride a mile. ${by(p, t, 'Lights are in Parts: Bike, Accessories', 'Lights are in Parts: Bike, Accessories', 'Lights are in the parts (I): Bike, Accessories')}`,
       ask: 'Come back when it’s dark, or stay till it is. The woods are the same woods. They’re just closer.', keep: 'One light on the bars for the ground, and one on your head for where you’re going next. And slow down. You see less than you think.' },
     { id: 'saw', name: 'Saw out a fallen tree', at: 'tree', show: 'tell', task: [1, 'Clear one off a trail'], enough: 3, read: s => s.trail?.cleared?.length ?? 0,
       how: (p, t) => `Buy a saw at any workshop, under Supplies. Ride up to a tree across the trail and press ${act(p, t)}`,

@@ -1503,7 +1503,9 @@ if (!process.env.MAP) {
         expect(lm <= LIGHT_TIERS[lightTier(i)] && o.price > 0, `${w.name} sells a light brighter than its tier`);
         brightest[w.name] = Math.max(brightest[w.name] ?? 0, lm);
       }
-      expect(lightRack(i, fresh).length === (w.kind === 'frames' ? 0 : 2), `${w.name} has no lights on its rack`);   // the framebuilder sells none
+      const rack = lightRack(i, fresh), worn = rack.filter(o => o.slot === 'headlamp');
+      expect(w.kind === 'frames' ? !rack.length : rack.length >= 2 && rack.length <= 3 && worn.length, `${w.name} has no lights on its rack, or no headlamp`);   // the framebuilder sells none
+      const has = { ...fresh, owned: { ...fresh.owned, headlamp: { none: 1, 'petzl-tikka': 1 } } }; expect(w.kind === 'frames' || lightRack(i, has).some(o => o.slot === 'headlamp' && o.id !== 'petzl-tikka'), `${w.name} has no headlamp for somebody who has the simple one`);
     });
     WORKSHOPS.forEach((w, i) => {   // the bike shop's brake counter: two hydraulic disc brakes, each with levers of its own hose
       const rack = brakeRack(i, fresh), brakes = rack.filter(o => o.slot === 'brakes');
@@ -1693,10 +1695,18 @@ console.log('\nRiding moves on flat pavement:');
   expect(!busy({ pad: true, x: 0.05, held: false, cam: [0, 0, 0] }) && busy({ x: -0.5 }) && busy({ held: true }), 'doing nothing in a hobby is not told from doing something');
 }
 
+// The headlamp (lamplight.js): one in your bag at the first dark if you have none, never a second; the button puts on the brightest, off, and the same one on again.
+{
+  const { lampInBag, lampOn, switchLamp, SIMPLE } = await import('./src/lamplight.js'), s = { build: { headlamp: 'none' }, owned: { headlamp: { none: 1 } } };
+  const found = lampInBag(s), again = lampInBag(s); expect(found && !again && !lampOn(s) && Object.keys(s.owned.headlamp).join() === `none,${SIMPLE}`, 'the first headlamp is not in the bag, or comes twice, or is on by itself');
+  s.owned.headlamp['exposure-joystick'] = 1; expect(switchLamp(s) && lampOn(s) && s.build.headlamp === 'exposure-joystick', 'the button does not put the brightest headlamp on');
+  s.build = { headlamp: SIMPLE }; expect(!switchLamp(s) && !lampOn(s) && !switchLamp(s) && lampOn(s) && s.build.headlamp === SIMPLE, 'switching the headlamp off and on changes which one you wear');
+}
+
 // Learning the map and the menus (howto.js): one line in a calm moment, never for something already opened, never over something else, gone for good once done, and twice at most if it is left alone.
 {
   const { createLessons, MENUS, TIMES } = await import('./src/howto.js'), knows = { jobs: 1 }, told = {}, seen = [];
-  const next = createLessons(Object.keys(MENUS), { knows: () => knows, told: () => told, can: id => !['roll', 'isles'].includes(id) || knows.map });
+  const next = createLessons(Object.keys(MENUS), { knows: () => knows, told: () => told, can: id => id !== 'lamp' && (!['roll', 'isles'].includes(id) || knows.map) });
   let was = null; const run = (s, quiet, f) => { for (let t = 0; t < s; t += DT) { const id = next(DT, quiet); if (id && id !== was) seen.push(id); was = id; if (id && f?.(id)) return; } };
   run(60, false); const loud = seen.length; run(600, true); const alone = seen.filter(i => i === 'map').length, others = seen.filter(i => i !== 'map').length;
   told['menu:map'] = 0; for (let k = 0; k < 3; k++) run(600, true, id => (knows[id] = 1)); const after = seen.length; run(600, true);
@@ -8667,10 +8677,10 @@ if (!process.env.MAP) {
 if (!process.env.MAP) {
   await drawn();
   {                                          // going round the bike: from the handlebar the stick gets to every part big enough for it, seen from either side
-    const { spotAt, apart, toward, SMALL, NOT_ON } = await import('./src/aroundbike.js'), wheels = ['tyres', 'rims', 'spokes', 'hubs', 'brakes'];
+    const { spotAt, apart, toward, SMALL } = await import('./src/aroundbike.js'), wheels = ['tyres', 'rims', 'spokes', 'hubs', 'brakes'];
     let most = 0;
     for (const [name, preset] of Object.entries(PRESETS)) for (const side of [1, -1]) {
-      const L = layout(resolve(normalise(preset))), spots = Object.keys(SLOTS).filter(of => !NOT_ON.includes(of) && !SMALL.includes(of)).flatMap(of => (wheels.includes(of) ? [true, false] : [false]).map(front => [of, spotAt(of, front, L, null)])).filter(([, at]) => at);
+      const L = layout(resolve(normalise(preset))), spots = Object.keys(SLOTS).filter(of => !SMALL.includes(of)).flatMap(of => (wheels.includes(of) ? [true, false] : [false]).map(front => [of, spotAt(of, front, L, null)])).filter(([, at]) => at);
       const pts = apart(spots.map(([, at]) => ({ x: at[2] * 550 * side, y: -at[1] * 550 })), 24), got = new Set([spots.findIndex(([of]) => of === 'bars')]);
       for (const i of got) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) got.add(toward(pts, i, x, y));
       most = Math.max(most, spots.length);

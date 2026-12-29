@@ -338,6 +338,10 @@ export function lightRack(shop, state) {
     const condition = Math.round((K ? K.condition(roll) : 0.7 + roll() * 0.3) * 100) / 100;
     out.push({ key, slot, id: p.id, condition, price: charge(shop, slot, condition, undefined, p.id) });
   }
+  // And always one to wear (Finn, 2026-12-29: "Needs to be way easier to find headlamps"), beside the two: the simplest if you have none, else each shop a different one. No dice, so what else it sells is as it was.
+  const worn = out.some(o => o.slot === 'headlamp') ? [] : lamps.filter(([slot, p]) => slot === 'headlamp' && p.lumens <= LIGHT_TIERS[tier]).map(([, p]) => p).sort((a, b) => a.lumens - b.lumens);
+  const one = Object.keys(state.owned.headlamp ?? {}).some(id => id !== 'none') ? worn[(shop + restock(state)) % worn.length] : worn[0], tag = one && `${restock(state)}-${shop}-headlamp-${one.id}`;
+  if (one && !state.bought.includes(tag)) out.push({ key: tag, slot: 'headlamp', id: one.id, condition: 0.9, price: charge(shop, 'headlamp', 0.9, undefined, one.id) });
   return out;
 }
 
