@@ -7,7 +7,7 @@ import { music } from './music.js';
 import { quest } from './pay.js';
 import { PET, cat as petted } from './petting.js';
 import { round, createCat, goTo, step, shown } from './catround.js';
-import { load, note } from './second/save.js';
+import { load, note, DONE } from './second/save.js';
 
 const TAU = Math.PI * 2, SHOW = 90, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = (a, b, k) => a + (b - a) * Math.min(1, k);
 
@@ -68,7 +68,7 @@ export function createRounds({ scene, world, state, sound, earn, save, me, hour,
   }
   const api = {
     on(yes = true) { out = !!yes; }, get out() { return out; },
-    get free() { return !SECOND || load().part === 'over'; },          // the story is over, or this isn't it
+    get free() { return !SECOND || load().part === DONE; },          // the story is over, or this isn't it
     // On foot, right up to it while it sits: it can be petted as any cat can (activities.js). Not a word about its rounds.
     petHere: (x, z) => root.visible && !pet && c.how !== 'going' && Math.hypot(c.x - x, c.z - z) < PET.reach ? c : null,
     pet() {

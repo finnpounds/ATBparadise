@@ -46,7 +46,7 @@ export function createInput({ settings = {}, touch = null, hands = createRideHan
     // What a button is called on what is in the hands: k is 'go' (✕), 'alt' (△), 'flip' (□), 'hop' (◯)...
     word(what) {
       const W = { go: ['✕', 'Space', 'Tap'], alt: ['△', 'F', 'Grip'], flip: ['□', 'R', 'Kenflip'], hop: ['◯', 'Space', 'Hop'], stand: ['□', 'Shift', 'Pump'], pedal: ['✕', 'W', 'Stick up'], stick: ['Left stick', 'A D', 'Stick'], walk: ['Left stick', 'W A S D', 'Stick'],
-        brakes: ['L2 and R2', 'C and X', 'Front and Rear'], rear: [settings.swapBrakes ? 'L2' : 'R2', 'X', 'Rear'], front: [settings.swapBrakes ? 'R2' : 'L2', 'C', 'Front'], back: ['Stick back', 'S', 'Stick down'], fwd: ['Stick forward', 'W', 'Stick up'], stall: ['R1', 'E', 'Stall'], up: ['R1', 'E', ''], down: ['L1', 'Q', ''] }[what];
+        brakes: ['L2 and R2', 'C and X', 'Front and Rear'], rear: [settings.swapBrakes ? 'L2' : 'R2', 'X', 'Rear'], front: [settings.swapBrakes ? 'R2' : 'L2', 'C', 'Front'], back: ['Stick back', 'S', 'Stick down'], fwd: ['Stick forward', 'W', 'Stick up'], stall: ['R1', 'E', 'Stall'], up: ['R1', 'E', ''], down: ['L1', 'Q', ''], rings: ['D-pad up and down', '1 and 2', ''] }[what];
       return W[using === 'pad' ? 0 : using === 'touch' ? 2 : 1];
     },
     // Riding, as the game rides (ridehands.js, the one place it is read).

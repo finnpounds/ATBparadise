@@ -46,13 +46,14 @@ export const PEOPLE = {
   Ferris: wear({ top: 'thermal', bottoms: 'overalls', shoes: 'boots', carry: 'neck-bandana' }, { skin: 4, hair: 'short', hairColor: 'white', beard: 'short', height: 190 }),
   Nell: wear({ head: 'beanie', top: 'wool-sweater', bottoms: 'work-pants', shoes: 'boots' }, { skin: 2, hair: 'long', hairColor: 'auburn', height: 172 }),
   Wendell: wear({ head: 'beanie', top: 'wool-sweater', over: 'detroit-jacket', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 5, hair: 'short', hairColor: 'grey', beard: 'full', height: 171 }),
+  Dana: wear({ head: 'beanie', top: 'flannel-red', bottoms: 'overalls', shoes: 'boots' }, { skin: 3, hair: 'ponytail', hairColor: 'brown', height: 172 }),      // (no beard: Explore's letters call her she)
   Pim: wear({ head: 'cap-flipped', top: 'tee-rust', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 }),
   Bo: wear({ head: 'beanie', top: 'ringer-red', bottoms: 'overalls', shoes: 'boots' }, { skin: 4, hair: 'shaggy', hairColor: 'dark', height: 138 }),
   Junie: wear({ head: 'pom-beanie', top: 'wool-sweater', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 2, hair: 'long', hairColor: 'brown', height: 149 }),
   Tove: wear({ head: 'beanie', top: 'snap-t', bottoms: 'work-pants', shoes: 'boots' }, { skin: 1, hair: 'ponytail', hairColor: 'grey', height: 170 }),
   Otto: wear({ head: 'mill-cap', top: 'flannel-green', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 3, hair: 'short', hairColor: 'white', beard: 'full', height: 172 }),
 };
-const VOICE = { Bertil: 102, Hobday: 116, Rae: 188, Al: 90, Osamu: 96, Fenno: 100, Ghislaine: 194, Wilf: 106, Nobu: 110, Sverre: 86, Burgi: 186, Moira: 206, Kiyo: 232, Aki: 128, Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100, Wim: 112, Lotte: 220, Roz: 195, Ansel: 96, Tilda: 235, Gil: 160, Casper: 94, Tunde: 118, Enid: 210, Edda: 188, Zelda: 320, Wilma: 176, Solange: 182, Vesna: 205, Cosmo: 124, Dorrit: 228, Plumb: 236, Ferro: 88, Lottie: 216, Perrin: 126, Olive: 208, Augusta: 198, Leopold: 114, Urs: 90, Hanae: 226, Maybelle: 178, Purdy: 102 };
+const VOICE = { Bertil: 102, Hobday: 116, Rae: 188, Al: 90, Osamu: 96, Fenno: 100, Ghislaine: 194, Wilf: 106, Nobu: 110, Sverre: 86, Burgi: 186, Moira: 206, Kiyo: 232, Aki: 128, Hal: 105, Dana: 200, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100, Wim: 112, Lotte: 220, Roz: 195, Ansel: 96, Tilda: 235, Gil: 160, Casper: 94, Tunde: 118, Enid: 210, Edda: 188, Zelda: 320, Wilma: 176, Solange: 182, Vesna: 205, Cosmo: 124, Dorrit: 228, Plumb: 236, Ferro: 88, Lottie: 216, Perrin: 126, Olive: 208, Augusta: 198, Leopold: 114, Urs: 90, Hanae: 226, Maybelle: 178, Purdy: 102 };
 
 // Hal's timetable: the front of it, and on the back, in your own pencil, which month a puddle shows. write(n): so many rows of it, and at the last the one that matters ringed.
 export function timetable(n) {
