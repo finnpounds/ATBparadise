@@ -53,7 +53,6 @@ export const STREET = { drain: { look: 'look at the drain', says: ['Blocked soli
 export const HOME = { bridge: 'See about the drawbridge', loose: 'The drawbridge isn’t going anywhere. That’s what’s wrong with it.', goal: 'Bed, whenever you like', bed: 'go to bed' };
 // The card that goes with the first evening's bed (kit.js `tonight`): what there is to do besides, and where that is kept.
 export const TONIGHT = { head: 'You don’t have to go to bed yet', open: 'Also on the island:', more: n => `and ${n} more`, safe: 'Sleep if you like. It will all be here tomorrow.', where: { pad: 'Press Options, then Missions, for all of them.', keys: 'Press O for all of them.', touch: 'The menu, then Missions, for all of them.' } };
-export const ROLL = { pad: 'Your tool roll is on Create, and on □ when you’re on foot.', keys: 'Your tool roll is on I.', touch: 'Your tool roll is under Bag, at the top.' };       // said once it is yours to open
 
 // ---- The second day (day.js). ----
 export const LIST2 = { head: 'OTHER SIDE', rows: ['The little lift', 'Station signal', 'A pothole, Lamp Lane'], foot: 'not yet' };
@@ -327,7 +326,7 @@ export const PLAIN = {
 // ---- What there is to do besides (sidelist.js, sides.js). None of it is asked of you: it waits, for as long as the island is yours to ride about on (Finn, 2026-12-27: "the side quests should be relatively
 // optional, just make the world richer with more to do"). name and note: the mission book's; ask: what they want; then what is said as it goes; done: when it has; after: ever after; thing: what goes on the shelf at your shed. ----
 export const SIDE = {
-  group: 'If you like', nine: 'For your tree: any three send the train', tree: 'For your tree', strung: (what, n, of) => `On your tree: ${what}. ${n} of ${of}`, lent: { mo: 'a disc', walt: 'your first fish' },
+  group: 'If you like', nine: 'For your tree', tree: 'For your tree', strung: (what, n, of) => `On your tree: ${what}. ${n} of ${of}`, lent: { mo: 'a disc', walt: 'your first fish' },
   sketches: { name: 'Wren’s drawings', note: 'She pinned them up where she drew them', take: 'look at the drawing', keep: 'Leave it there', first: 'It’s a drawing. Of here.', thing: 'Wren’s drawings', count: n => `${n} of 5`,
     done: ['That’s all five.'],
     tutorial: [['April', 'Nobody about. Good.'], ['May', 'Walt waved. I waved back.'], ['June', 'I keep coming up here.'], ['July', 'Fixed nothing today.'], ['August', 'I’d stay, if it stayed.']],

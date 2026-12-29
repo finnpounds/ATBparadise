@@ -95,5 +95,11 @@ export function inView(box, rows, at) {
 const FACE = { '✕': 'x', '◯': 'o', '□': 's', '△': 't' };
 export const caps = k => !k ? '' : (/^[LR] stick$/.test(k) ? [k] : k.split(' ')).map(c =>
   `<kbd class="cap ${FACE[c] ? `face ${FACE[c]}` : / stick$/.test(c) ? 'stick' : ''}">${c.replace(' stick', '')}</kbd>`).join('');
+// A line with its buttons drawn: '[△] talk to Mo'. For the prompt, written 'Triangle: talk to Mo' everywhere it is made up, promptly().
+const safe = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+export const capped = s => safe(s).replace(/\[([^\]]+)\]/g, (_, k) => caps(k));
+const SIGN = { Triangle: '△', Cross: '✕', Circle: '◯', Square: '□', 'D-pad ◀ ▶': 'D-pad' };
+const BUTTON = /(^|[^\w])(Triangle|Cross|Circle|Square|D-pad ◀ ▶|[△✕◯□]|[LR][123]|Options|Create|Enter|Space|Act|[A-Z]): /g;
+export const promptly = s => capped(s.replace(BUTTON, (_, a, k) => `${a}[${SIGN[k] ?? k}] `)).replace(/(<\/kbd>) (\p{Ll})/gu, (_, a, c) => `${a}${c.toUpperCase()}`);
 export const legend = items => items.map(i => i === '|' ? '<span class="gap"></span>' : !i ? '' :
   `<button type="button" tabindex="-1" ${i.act ? `data-do="${i.act}"` : ''} class="${['main', 'off', 'lit', 'wide', 'go'].filter(c => i[c]).join(' ')}${i.act ? '' : ' idle'}">${caps(i.k)}${i.what}</button>`).join('');
