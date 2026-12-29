@@ -7321,6 +7321,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     golfTick(dt) { golfClock += dt; gunClub.tick(dt); golfLooks.frame(golfClock, dt, camera.position); turnMills(dt); },   // on a lift, in the air or afloat, where neither ride nor frame is called
     ride(dt) {
       golfClock += dt; gunClub.tick(dt); rightTargets(dt);
+      if (inside.length) { const b = basketBy(bike.x, bike.z, ARM); if (b && inBasket(b).length) takeOut(b); }   // a hand out as you ride by
       if (versus?.kind === 'hang' && versus.foot && !afoot) forfeit();   // back on the bike some other way: they ride on
       nearWeed(bike.x, bike.z, dt);
       nearCap(bike.x, bike.z, dt);
@@ -7347,7 +7348,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     },
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
-      if (!mode && inside.length) { const b = basketBy(bike.x, bike.z, ARM); if (b && inBasket(b).length) takeOut(b); }   // a hand out as you ride by
       warpGlow(dt); gunClub.tick(dt); onPad = !!aim.pad;
       if (!mode) return false;
       if (cellUI.up && cellAway()) cellUI.hide();
