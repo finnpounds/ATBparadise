@@ -18,7 +18,7 @@ import { EVE, RANG, SHEET } from './words.js';
 import { jot } from './sheet.js';
 import { REPAIRS } from '../world.js';
 
-const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, RED = 0xb4372f, EVENING = 9.6, JAN = 10.02, HARBOR = -27;       // as it looks here late in December, before the island’s early spring; and where the boat lies waiting, in meters short of the bridge
+const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, RED = 0xb4372f, EVENING = 9.6, HARBOR = -27;       // as it looks here late in December, before the island’s early spring (and New Year’s morning: the trees don’t turn in a night); and where the boat lies waiting, in meters short of the bridge
 const PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
 const CRACK = [[-0.2, 0.012], [-0.13, -0.022], [-0.06, 0.016], [0.02, -0.018], [0.1, 0.02], [0.2, -0.006]];
 const PIM = wear({ head: 'pom-beanie', top: 'wool-sweater', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 });       // it is December
@@ -133,13 +133,13 @@ export function steps(D) {
   }
   // ---- January, and somebody has rung. ----
   function* rang() {
-    held(8.9, { rise: 0, s: 60, free: true }); D.host.month(JAN); D.sky('fair', { wind: 2 }); D.sunset('plain'); const q = set(D, K, { x: REPAIRS.shed.x, z: REPAIRS.shed.z + 3.4 }, { exact: true, yaw: 0 }), h = q.at(0.1, 1.5), hal = folk('Hal', h.x, h.z, PI), cast = { Hal: hal }; K.lean(q.v(2.6, 0, -0.8), PI / 2 + 0.2, 0.05); q.put(S.add(bag()), -0.95, 0, 1.35, 0.5);
+    held(8.9, { rise: 0, s: 60, free: true }); D.host.month(EVENING); D.sky('fair', { wind: 2 }); D.sunset('plain'); const q = set(D, K, { x: REPAIRS.shed.x, z: REPAIRS.shed.z + 3.4 }, { exact: true, yaw: 0 }), h = q.at(0.1, 1.5), hal = folk('Hal', h.x, h.z, PI), cast = { Hal: hal }; K.lean(q.v(2.6, 0, -0.8), PI / 2 + 0.2, 0.05); q.put(S.add(bag()), -0.95, 0, 1.35, 0.5);
     S.wide(true); S.dark = 1; S.title('January'); S.par(S.fade(0, 1)); hal.see(q.v(0, 1.4, -2)); const eye = q.cam(-3.6, 1.8, 8.2, q.v(0, 1.3, 0)); S.par(S.shot([eye, q.v(0, 1.3, 0), 42], [eye.clone().lerp(q.v(0, 1.3, 0), 0.16), q.v(0, 1.2, 0), 41], 6)); yield* S.wait(3.2); S.title(''); yield* S.wait(0.9); yield* S.fade(1, 0.35); S.wide(false);
     const E = D.eyes({ x: q.x, z: q.z, face: 0, h: 1.6, pitch: -0.04, turn: [0.9, 0.5], fov: 50 }); K.eyes(E, 0.6); hal.see(E.at); yield* S.fade(0, 0.4); yield* S.wait(0.3); yield* talk(E, cast, RANG.hal); yield* S.wait(0.4); yield* S.fade(1, 0.5);
   }
   function* go() {
     island(D, { list: () => EVE.list, shop: RANG.shop, book: EVE.book, jobs: () => [{ id: 'train', group: 'Story', title: RANG.goal, note: RANG.note, at: platform() }] }); tidy(); D.place(bed.x, bed.z, bed.face);
-    yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(RANG.say, 5); })()); yield* board(D, RANG); D.goal(null); }, { hour: 9.4, month: JAN }); yield* S.fade(1, 0.8);
+    yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(RANG.say, 5); })()); yield* board(D, RANG); D.goal(null); }, { hour: 9.4, month: EVENING }); yield* S.fade(1, 0.8);
   }
   return [{ id: 'race', run: race }, { id: 'deck', run: deck }, { id: 'weld', run: closing }, { id: 'midnight', run: midnight }, { id: 'over', run: over }, { id: 'after', run: after }, { id: 'rang', run: rang }, { id: 'go', run: go }];
 }
