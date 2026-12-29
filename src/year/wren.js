@@ -141,7 +141,7 @@ export function steps(D) {
   function* call() {
     held(16.9, 'broken'); D.sunset('rose'); const { E, ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(CALL.hello);
     // The back of the timetable, and a pencil: October's was April, December's is June. The first two months of a page that grows (sheet.js).
-    yield* S.press(CALL.pencil); const page = yield* jot(D, E, 0, 2); yield* S.wait(0.8);
+    yield* S.press(CALL.pencil); const page = yield* jot(D, 0, 2); yield* S.wait(0.8);
     yield* ear(CALL.so); yield* S.press(SHEET.keep); page.put(); up(); yield* S.fade(1, 0.8);
   }
   return [{ id: 'rain', run: rain }, { id: 'snow', run: snow }, { id: 'out', run: out }, { id: 'hum', run: hum }, { id: 'carry', run: carry }, { id: 'fire', run: works }, { id: 'back', run: back }, { id: 'ride', run: ride }, { id: 'end', run: end }, { id: 'call', run: call }];

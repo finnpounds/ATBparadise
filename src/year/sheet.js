@@ -21,11 +21,14 @@ export function sheetPocket() {
   return [{ icon, name, note, use: W.look, look: () => [side(x => page1(x, { ...upto(n), rule: +all, later: +seen, ring: +(all && !seen) })), ...done ? [side(x => page2(x, done))] : []] }];
 }
 
-// A month or two more on it, wherever you are standing: held up in front of you and written on, from month `a` up to `b`. It stays in your hand till put(). E: the eyes (D.eyes).
-export function* jot(D, E, a, b) {
+// A month or two more on it, wherever you are standing: held up in front of you and written on, from month `a` up to `b`. It stays in your hand till put().
+export function* jot(D, a, b) {
   const { S, V, sound } = D, c = canvas(), x = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const g = S.add(new THREE.Mesh(new THREE.PlaneGeometry(1, PH / PW), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }))), st = upto(a), draw = () => { blank(x); page1(x, st); t.needsUpdate = true; };
-  const near = 0.3, fit = () => { const cam = D.camera, h = 2 * near * Math.tan(cam.fov * PI / 360); g.scale.setScalar(Math.min(0.94 * h * cam.aspect, 0.76 * h * PW / PH)); return h; }; draw(); sound.page(); let up = 0; S.par((function* () { while (g.parent) { up = Math.min(1, up + (yield) / 0.35); const h = fit(); g.position.copy(E.p(0, h * (0.09 - 0.9 * (1 - up) ** 2), near)); g.quaternion.copy(D.camera.quaternion); } })()); yield* S.wait(0.6);
+  // Put in place as it is drawn, by the camera that draws it: the eyes lean and sway after everything else has moved, and by E.p the top of the page was cut off.
+  const near = 0.3, at = V(0, 0, 0), size = V(1, 1, 1); let up = 0; g.frustumCulled = false;
+  g.onBeforeRender = (_r, _s, cam) => { const e = cam.projectionMatrix.elements, h = 2 * near / e[5]; g.matrixWorld.compose(at.set(0, h * (0.09 - 0.9 * (1 - up) ** 2), -near), new THREE.Quaternion(), size.setScalar(Math.min(0.94 * 2 * near / e[0], 0.76 * h * PW / PH))).premultiply(cam.matrixWorld); };
+  draw(); sound.page(); S.par((function* () { while (up < 1) up = Math.min(1, up + (yield) / 0.35); })()); yield* S.wait(0.6);
   const go = function* (secs, set) { let s = 0; for (let t = 0; t < secs;) { const dt = yield; t += dt; set(Math.min(1, t / secs)); draw(); if ((s += dt) > 0.09) { s = 0; sound.tone({ noise: true, freq: 3400 + 900 * D.rand(), len: 0.05, vol: 0.012 }); } } };
   if (!a) yield* go(0.7, k => { st.line = k; });
   for (let i = a; i < b; i++) { yield* go(1.1, k => { st.me[i] = k; }); yield* S.wait(0.2); yield* go(1.3, k => { st.wren[i] = k; }); sound.dip(0, 1, 0.5); yield* S.wait(0.5); }
