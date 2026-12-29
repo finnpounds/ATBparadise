@@ -12,7 +12,7 @@ const BEACHES = {
   wheelhouse: { title: 'The Swimming Hole', near: [-354, 346], dock: -10, hut: 0x3f7fb0 },
   highflange: { title: 'Tension Pond Beach', near: [-352, 293], dock: 10, hut: 0xe0a526 },
   bridges: { title: 'Mirror Lake Beach', near: [-377, -248], dock: 11, hut: 0x3f8f5a },
-  fourwinds: { title: 'Spiegelsee Lido', near: [-378, -1033], dock: 10, hut: 0xb5382e },
+  fourwinds: { title: 'Spiegelsee Lido', near: [-377, -1057], dock: 10, hut: 0xb5382e },
   homespoke: { title: 'Long Look Beach', near: [324, 291], dock: 11, hut: 0x1f8a70 },
 };
 export const BEACH = { spot: null };

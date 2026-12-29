@@ -15,7 +15,7 @@ export const PLACES = {
   fourwinds: [
     { n: 'Fog Cove', x: -1010, z: 486, h: -Math.PI / 2, left: ['lobster'], right: ['skiff', 'jetski'], off: [38, -14] },
     { n: 'Mango Cay', x: -1296, z: -255, h: 0.785, left: ['jetski', 'jetski'], right: ['airboat'] },
-    { n: 'Shiosai', x: 1430, z: 605, h: 2.356, left: ['lobster'], right: ['skiff', 'skiff'] },
+    { n: 'Shiosai', x: 1430, z: 605, h: 2.356, left: ['jetski'], right: ['skiff', 'skiff'] },
   ],
   homespoke: [
     { n: 'the harbor front', x: -430, z: 424, h: 0, left: ['lobster'], right: ['skiff', 'jetski'], off: [34, 16], gap: 3 },
