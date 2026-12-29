@@ -478,11 +478,13 @@ expect(CAPS.length > (MAP_ID === 'highflange' ? 130 : 200) * SNUG && SEGMENTS.le
 // Bridges, causeways and boardwalks: a named path over water stays above it.
 {
   const inPoly = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
+  const boarded = (x, z, y) => world.BOARDWALKS.some(({ p, w }) => { for (let i = 0; i + 5 < p.length; i += 3) { if (Math.abs(p[i] - x) > 8 || Math.abs(p[i + 1] - z) > 8) continue; const dx = p[i + 3] - p[i], dz = p[i + 4] - p[i + 1], t = Math.max(0, Math.min(1, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t) < w && p[i + 2] + (p[i + 5] - p[i + 2]) * t > y) return true; } return false; });
   let over = 0;
   for (const p of PATHS) if (p.name) for (let i = 0; i < p.pts.length; i += 2) {
     const [x, z] = [p.pts[i], p.pts[i + 1]], w = WATERS.find(w => inPoly(x, z, w.p));
     if (!w) continue;
     over++;
+    if (boarded(x, z, w.y)) continue;                                    // (on boards of its own, which are floors and laid later: boardwalks.js)
     expect(height(x, z) >= w.y && surfaceAt(x, z) !== 'water', `${p.name} sinks into ${w.name || 'the water'} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
   }
   if (over) console.log(`${over} points of named paths cross water on bridges, causeways or boardwalks, all above it`);
@@ -7731,6 +7733,57 @@ if (MAP_ID === 'fourwinds') {
   expect(!bad.off.length, `not stood on top of: ${bad.off.slice(0, 6).join('; ')}`); expect(!bad.ride.length, `ridden badly over: ${bad.ride.slice(0, 6).join('; ')}`);
   expect(!bad.foot.length, `walked into, not onto: ${bad.foot.slice(0, 6).join('; ')}`); expect(!bad.trail.length, `in a trail's way: ${bad.trail.slice(0, 6).join('; ')}`);
   console.log(`\nFloors to stand on: ${Object.keys(tried).map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms.`);
+}
+// What carries you over water (carriers.js; Finn, 2026-12-29: "more little things that bring you over the water"): both ends dry, clear and reachable, nothing in the way between; and the airboats lie on mud low enough to slide off.
+if (world.PLACES_CARRIERS.length) {
+  const { layCarriers, carrierAt } = await import('./src/carriers.js'), bad = [];
+  for (const c of layCarriers()) {
+    c.ends.forEach((e, i) => { if (surfaceAt(e.x, e.z) === 'water' || blocked(e.x, e.z)) bad.push(`${c.n}: its end at ${e.x}, ${e.z} is wet or blocked`); if (carrierAt(e.x, e.z)?.c !== c) bad.push(`${c.n} can't be taken from end ${i}`); });
+    for (let s = 4; s < c.len - 4; s += 2) { const p = c.at(s); if (c.wire ? p.y < height(p.x, p.z) + 0.8 : world.waterAt(p.x, p.z) < 0 || world.onFloor(p.x, p.z)) { bad.push(`${c.n} runs into something at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`); break; } }
+  }
+  for (const b of world.AIRBOATS) { const at = d => [b.x + Math.sin(b.heading) * d, b.z + Math.cos(b.heading) * d], k = [3, 5, 8, 11, 14].map(d => world.waterAt(...at(d))).find(k => k >= 0); if (k === undefined || [-2, 0, 2, 4, 6].some(d => height(...at(d), false) > WATERS[k].y + 0.95)) bad.push(`the airboat at ${b.x}, ${b.z} can't get off its bank`); }
+  console.log(`\nOver the water: ${layCarriers().map(c => `${c.n} ${c.len.toFixed(0)} m`).join(', ')}; ${world.AIRBOATS.length} airboats`); expect(!bad.length, bad.join('; '));
+}
+// The little bridges over Wrenchberg's bogs and lakes (boardwalks.js; Finn, 2026-12-29: "little bridges over bogs ... if you fall off it's fairly easy to ride back on with a bunny hop"): each ridden
+// end to end both ways without coming off; in a bog a hop gets back on; every ramp out of the water ridden up.
+if (world.BOARDWALKS.length) {
+  const { BOARDS } = await import('./src/boardwalks.js'), bad = [], heading = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), turn = d => Math.atan2(Math.sin(d), Math.cos(d));
+  // Every bridge meets land or another bridge at both ends (Finn, the same day: "looks like a lot of bridges don't connect"): some way on from each end there is no wall, drop or water for 4 m; and no ground comes up through it.
+  const spans = [...BOARDS.lines.map(l => ({ n: l.n, half: l.half, P: l.P })), ...world.BRIDGES.map(b => ({ n: b.name, half: b.w / 2, P: Array.from({ length: 9 }, (_, i) => [b.a[0] + (b.b[0] - b.a[0]) * i / 8, b.a[1] + (b.b[1] - b.a[1]) * i / 8, world.deckAt(b, b.len * i / 8)]) }))];
+  for (const { n, half, P } of spans) for (const L of [P, [...P].reverse()]) {
+    const e = L[0], q = L[Math.min(3, L.length - 1)], out = heading(q, e);
+    const open = [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.57, -1.57].some(k => { let y = e[2]; for (let d = 0.5; d <= 4; d += 0.5) { const x = e[0] + Math.sin(out + k) * d, z = e[1] + Math.cos(out + k) * d, h = height(x, z), w = world.waterAt(x, z); if (h - y > 0.32 || h - y < -0.45 || w >= 0 && h < world.WATERS[w].y - 0.35) return false; y = h; } return true; });
+    if (!open) bad.push(`${n}: its end at ${e[0].toFixed(0)}, ${e[1].toFixed(0)} meets nothing`);
+    if (L === P) for (let i = 1; i < P.length - 1; i++) { const a = heading(P[i - 1], P[i + 1]); for (const s of [-half, 0, half]) if (height(P[i][0] + Math.cos(a) * s, P[i][1] - Math.sin(a) * s, false) > P[i][2] + 0.2) { bad.push(`${n}: ground through it at ${P[i][0].toFixed(0)}, ${P[i][1].toFixed(0)}`); break; } }
+  }
+  let km = 0, tries = 0, got = 0;
+  for (const { n, P } of BOARDS.lines) for (const L of [P, [...P].reverse()]) {
+    const b = createBike(L[0][0], L[0][1], heading(L[0], L[1]), world); let i = 0, off = 0, t = 0;
+    for (; t < 240 && i < L.length - 2; t += DT) {
+      while (i < L.length - 2 && Math.hypot(L[i + 1][0] - b.x, L[i + 1][1] - b.z) < 3.2) i++;
+      const v = Math.hypot(b.vx, b.vz), d = turn(heading([b.x, b.z], L[Math.min(L.length - 1, i + 1)]) - b.heading);
+      stepBike(b, { ...NEUTRAL, pedal: v < 4.5 ? 0.6 : 0, brake: v > 5.5 ? 0.3 : 0, steer: Math.max(-1, Math.min(1, -d * 2.2)) }, DT, world);
+      if (surfaceAt(b.x, b.z) === 'water' && ++off > 5) break;
+    }
+    if (i < L.length - 2) bad.push(`${n}: ${off > 5 ? 'came off' : 'stopped'} at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`);
+  }
+  for (const { n, P, half, bog } of BOARDS.lines) {
+    for (let i = 1; i < P.length; i++) km += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) / 1000;
+    if (bog) for (let i = 6; i < P.length - 6; i += 9) for (const s of [-1, 1]) {
+      const a = heading(P[i], P[i + 1]), x = P[i][0] + Math.cos(a) * s * (half + 1.5), z = P[i][1] - Math.sin(a) * s * (half + 1.5); if (surfaceAt(x, z) === 'water' || blocked(x, z)) continue;
+      const b = createBike(x, z, a - s * 0.5, world); b.vx = Math.sin(b.heading) * 3; b.vz = Math.cos(b.heading) * 3; let on = false; tries++;
+      for (let k = 0; k < 70 && !on; k++) { stepBike(b, { ...NEUTRAL, pedal: 0.5, brake: 0, steer: 0, hop: k === 4, hopHeld: k >= 4 && k < 14 }, DT, world); on = b.grounded && !!world.onFloor(b.x, b.z); }
+      if (on) got++;
+    }
+  }
+  let up = 0;
+  for (const r of BOARDS.ramps) {
+    const ux = Math.sin(r.a), uz = Math.cos(r.a), b = createBike(r.x - ux * (r.len / 2 + 2), r.z - uz * (r.len / 2 + 2), r.a, world); b.vx = ux * 2.5; b.vz = uz * 2.5; let on = false;
+    for (let k = 0; k < 300 && !on; k++) { const u = (b.x - r.x) * ux + (b.z - r.z) * uz; stepBike(b, { ...NEUTRAL, pedal: 0.9, brake: 0, steer: u > r.len / 2 - 0.9 ? r.side * -0.5 : 0 }, DT, world); on = b.grounded && b.y > r.y - 0.1; }
+    on ? up++ : bad.push(`the ramp at ${r.x.toFixed(0)}, ${r.z.toFixed(0)}`);
+  }
+  console.log(`\nBoards over bog and water: ${BOARDS.lines.length} stretches, ${km.toFixed(1)} km, each ridden both ways; hopped back onto from beside ${got} of ${tries}; ${up} of ${BOARDS.ramps.length} ramps out of the water ridden up`);
+  expect(!bad.length, bad.join('; ')); expect(!tries || got / tries > 0.9, `a hop gets back onto the boards only ${got} times in ${tries}`);
 }
 
 // High Flange's railway on its arches (viaduct.js): over every way and roof with room under it, no pier in anything; to whoever is under it, it isn't there, up on it, it is what you
