@@ -23,11 +23,12 @@ export const RIDER = ['build', 'owned', 'boxed', 'true', 'kits', 'free', 'caps',
   'guide', 'photoLook', 'photos', 'fishing', 'boats', 'birds',   // photo.js: the field guide, the film look last used, pictures taken; fishing; boats (boats.js: the Oru, metres paddled and sailed); the birds' life list (birds.js)
   'kit', 'closet', 'look', 'dirt', 'outfits', 'bespoke',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js), and what Matt is making you (bespoke.js)
   'art',   // the sculptures' plates you have read, and which of their makers you have met (artFolk.js)
-  'sides', 'teachers',   // Story mode's things to do besides: which you have been told of, and how far each is (year/sidelist.js), and who has said they'll teach you
+  'sides', 'teachers', 'hands',   // Story mode's things to do besides: which you have been told of, and how far each is (year/sidelist.js), and who has said they'll teach you
   'smokeTricks',   // smoke tricks done and the one last picked (smoketricks.js)
   'skills',   // the skill tree (skills.js)
   'things',   // the small trees of the things you use: which skills you have been told are lit (thingtrees.js)
   'roll', 'wants', 'eaten', 'wheelKnown', 'tonight',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
+  'bounty', // the jobs off the towns' boards: on, done, boards read (bounties.js)
   'made',   // what was made for you in a maker's shed (making.js)
   'known',  // how often the collector has seen you (economy.js `visit`)
   'days',   // whose days you have seen, and the ways walked together (goingabout.js)
