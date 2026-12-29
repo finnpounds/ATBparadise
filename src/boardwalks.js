@@ -32,6 +32,7 @@ export function layBoards() {
     }
     if (!L.bog) rampsOf(L);
   }
+  if (BOARDS.lines.length) world.rewet(BOARDS.lines.map(L => [3.4, L.P]));
   return BOARDS;
 }
 // How high another line's boards are at a point on them, or null.

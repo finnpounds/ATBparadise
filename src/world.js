@@ -155,6 +155,13 @@ export function pave(x0, z0, x1, z1) {
   fill([x0, z0, x1, z0, x1, z1, x0, z1], c => { if (!grid[c]) grid[c] = NAMES.indexOf('road'); });
   PLAZAS.push([x0, z0, x1, z1]);
 }
+// A trail that goes over a lake on boards (boardwalks.js) was painted on the water like any other: once the boards stand, what is under them is the lake again.
+export function rewet(lines) {
+  const under = new Uint8Array(N * N), wet = new Map();
+  for (const [r, p] of lines) for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1; for (let k = 0; k <= n; k++) stamp(under, a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, r, 1); }
+  WATERS.forEach((w, i) => fill(w.p, c => { if (under[c] && ground((c % N + 0.5) / 2 - HALF, (((c / N) | 0) + 0.5) / 2 - HALF) < w.y - 0.15) wet.set(c, i); }));
+  for (const [c, i] of wet) if (grid[c] < WATER0) grid[c] = WATER0 + i;
+}
 export const pavedAt = (x, z) => PLAZAS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
 // Nothing grows on a glacier (MAP.cap).
