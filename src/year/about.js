@@ -1,0 +1,36 @@
+// Back on an island of Story mode for as long as you like (docs/story-islands.md, "The new shape"): as the story has left it, in the month the story is in, with whatever there is to do besides. The train takes you back to where you were, or on to another (trips.js).
+import { ask } from '../drawbridges.js';
+import { HOBBY } from '../hobbyTowns.js';
+import { STATION } from '../venues.js';
+import { MAPS, MAP_ID, mapOfPart } from '../maps.js';
+import { water } from '../water/kit.js';
+import { load } from '../second/save.js';
+import { past } from '../second/story.js';
+import { yours as island, noted, COAT, atStation, platform } from './kit.js';
+import { whereTo } from './trips.js';
+import { lakebed, LEVELS } from './lakebed.js';
+import { TRIP as W } from './words.js';
+
+export const rider = { who: COAT, mark: null };
+const gate = () => { const [x, z, face] = STATION.arrive; return { x, z, face }; };
+export const start = gate;
+
+export function steps(D) {
+  const { S, state } = D, { trip, part } = load(), HOME = part === 'homeward', { month, hour } = trip;
+  // How each island stands.
+  const DRESS = {
+    tutorial() { const M = D.host.mended; ask(() => true); Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 }); S.par((function* () { for (;;) { M.frame(); yield; } })()); if (!HOME) water(D).hole(D.P.puddle); },
+    wheelhouse() { D.stopped = new Set(); ask(() => true); if (!past('thaw', part)) { D.skis = true; S.later(() => { D.skis = false; }); } },
+    // (the wheel and the lift go till May, and then not till they are mended: fair.js)
+    highflange() { const H = window.hobbyTowns, may = part === 'fair' || past('fair', part); if (!HOBBY.cup) return; H.set('cup', { whole: !!noted('fair-ball'), going: !!noted('fair-ball') }); for (const k of ['top', 'chains']) { const on = !may || !!noted(`fair-${k}`); H.set(k, { whole: on, going: on }); } },
+    bridges() { if (HOME) { D.full = true; return; } const T = window.slack; D.host.lake(LEVELS.gone); state.weather.wet = 0; T.dry(true); T.lean(noted('low-leg') ? 0 : 1, true); lakebed(D, { far: false }).pool.size(0); },
+    fourwinds() {},
+  };
+  function* about() {
+    const g = gate(), main = { goal: W.goal(MAPS[mapOfPart(part)].name), note: W.note }; DRESS[MAP_ID]?.(); D.dress(state.build, { who: COAT, mark: null }); D.place(g.x, g.z, g.face);
+    island(D, { jobs: () => [{ id: 'train', group: 'Story', title: main.goal, note: main.note, at: platform() }], shop: null, bridge: false });
+    yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(W.say, 5); })()); D.boarding = true; for (;;) { yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, W.take, 1); if (yield* whereTo(D)) break; } }, { hour, month });
+    yield* S.fade(1, 0.8);
+  }
+  return [{ id: 'about', run: about }];
+}

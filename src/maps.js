@@ -10,6 +10,7 @@
 // name reads MAPS[id].name, so a new name is one line. Ids and file names keep the old ones (fourwinds is The Big Ring), and so do the comments.
 // alone: a map that is a small story's only, so far. No menu, station, map list or passport has it (it isn't in OPEN); it opens by its address, or by
 // code (chooseMap). docs/islands.md has what it takes to open one to everybody.
+import { reshaped } from './year/shape.js';
 export const MAPS = {
   fells: { name: 'Middlesex Fells', retired: true, file: './fells.js', blurb: 'A real mile and a quarter square of the Fells: reservoirs, ledges and old carriage roads.' },
   paradise: { name: 'Paradise Valley', file: './paradise.js', land: 2, blurb: 'A made-up valley built for riding: a mountain, a mesa, a lake with an island, a jump park.' },
@@ -67,7 +68,7 @@ export const WATER_ON = true;
 export const TRAIN_ON = true, TRAIN_MAP = 'fourwinds';
 // Story mode (src/year/, docs/story-mode.md): not one of the Stories but a row of its own on the main menu, told by the same machinery. Each of its parts has an island: a part with no world of its own
 // (the train) has the one that comes after it, so that the page is ready for it. &year (?test&year=dusk.platform). Never played as a visit, so it isn't in TOLD_IDS.
-export const YEAR_ON = 'homespoke' in MAPS, YEAR_MAPS = { out: 'homespoke', book: 'homespoke', in: 'tutorial', dusk: 'tutorial', day: 'tutorial', hobby: 'highflange', over: 'highflange', nights: 'homespoke', arrive: 'wheelhouse', wren: 'wheelhouse', home: 'wheelhouse', soup: 'homespoke', eve: 'tutorial', bridge: 'tutorial', ten: 'bridges', again: 'bridges', asked: 'homespoke', white: 'wheelhouse', slope: 'wheelhouse', thaw: 'wheelhouse', mild: 'homespoke', real: 'homespoke', dry: 'tutorial', hole: 'tutorial', april: 'tutorial', may: 'homespoke', twice: 'homespoke', hub: 'highflange', fair: 'highflange', july: 'homespoke', flat: 'homespoke', halt: 'bridges', low: 'bridges', tank: 'tutorial', carry: 'tutorial', sept: 'fourwinds', winds: 'fourwinds', last: 'homespoke', before: 'homespoke', first: 'homespoke', homeward: 'tutorial' };
+export const YEAR_ON = 'homespoke' in MAPS, YEAR_MAPS = { out: 'homespoke', book: 'homespoke', in: 'tutorial', dusk: 'tutorial', day: 'tutorial', over: 'homespoke', nights: 'homespoke', arrive: 'wheelhouse', wren: 'wheelhouse', bridge: 'tutorial', slope: 'wheelhouse', thaw: 'wheelhouse', mild: 'highflange', march: 'highflange', hole: 'tutorial', april: 'tutorial', fair: 'highflange', ball: 'highflange', july: 'bridges', low: 'bridges', tank: 'tutorial', carry: 'tutorial', sept: 'fourwinds', winds: 'fourwinds', last: 'homespoke', before: 'homespoke', first: 'tutorial', homeward: 'tutorial', soup: 'homespoke', real: 'homespoke', flat: 'homespoke' };
 export const TOLD_IDS = ['second', 'owners', 'study', 'water', 'train'];
 const query = new URLSearchParams(search), TOLD = ['owners', 'study', 'water', 'train', 'year'];                 // the stories beside the second one, by the word that asks for them
 export let STORY_ID = TOLD.find(id => query.has(id)) || (!query.has('second') && !TEST && TOLD.find(id => tab?.getItem(SECOND_KEY) === id)) || 'second';
@@ -101,7 +102,8 @@ export function playAgain(it) { if (it) tab?.setItem(againKey(), JSON.stringify(
 export function tellStory(id) { STORY_ID = id; STORY_SLOT = lastStory(); }
 // The island a part of the story is on.
 export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : STORY_ID === 'study' ? STUDY_MAP : STORY_ID === 'train' ? TRAIN_MAP : STORY_ID === 'year' ? YEAR_MAPS[part] ?? YEAR_MAPS.out : SECOND_MAP;
-const partNow = () => { try { return JSON.parse(local?.getItem(storyKey(STORY_NOW)))?.part; } catch { return null; } };
+// Story mode can be somewhere beside its order for a while (year/trips.js): `trip`, with a map of its own.
+const saveNow = () => { try { const s = JSON.parse(local?.getItem(storyKey(STORY_NOW))); return STORY_ID === 'year' ? reshaped(s) : s; } catch { return null; } }, partNow = () => saveNow()?.part;
 export const SAVE_TAG = SECOND ? storyTag(STORY_NOW) : TEST || slotTag(SLOT);
 // ?kendama (the start menu's "Kendama", justken.js): nothing but kendama, on a save of its own. KEN_HOME: the ending of the Explore save's keys its tricks go home to (?test&kendama has ?test's).
 export const JUST_KEN = /[?&]kendama\b/.test(search);
@@ -121,7 +123,7 @@ export function mapOf(tag) {
 }
 const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'earthturn' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
 const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
-export const MAP_ID = asked ?? (SECOND ? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? (query.get('owners') ?? query.get('year'))?.split('.')[0]) : mapOf(slotTag(SLOT)));
+export const MAP_ID = asked ?? (SECOND ? saveNow()?.trip?.map ?? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? (query.get('owners') ?? query.get('year'))?.split('.')[0]) : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.
 const last = local?.getItem(mapKey(slotTag(SLOT)));
 export const CAME_FROM = !TEST && !SECOND && MAPS[last]?.retired ? last : null;

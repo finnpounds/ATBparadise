@@ -49,9 +49,9 @@ const PAGE1 = [
   { me: [], wren: [...moved(rider(YELLOW), -58), ...night], later: moved(rider(BLUE), 62), part: 'thaw' },
 ];
 const PAGE2 = [
-  { me: shovel, wren: [], part: 'hole' },
+  { me: [], wren: ball, part: 'march' },
   { me: [...moved(rider(YELLOW), -62), ...moved(tulips, 60)], wren: [...rain(), ...lamp, ...moved(rider(BLUE), 62)], part: 'april' },
-  { me: moved(flag, -30), wren: ball, part: 'fair' },
+  { me: moved(flag, -30), wren: ball, part: 'ball' },
   { me: plate, wren: flakes, part: 'carry' },
   { me: vane, wren: [...trunk, ...leaves(PINK)], part: 'winds' },
 ];

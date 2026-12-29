@@ -4,7 +4,7 @@ import { paper } from '../owners/things.js';
 import { solid, B, C } from '../second/solid.js';
 import { wear } from '../water/kit.js';
 import { STATION } from '../venues.js';
-import { note, noted } from '../second/save.js';
+import { load, note, noted } from '../second/save.js';
 import { give, turnedAway, requires } from './tools.js';
 import { music } from '../music.js';
 import { besides } from './sides.js';
@@ -13,7 +13,8 @@ import { MAP_ID } from '../maps.js';
 import { label } from '../pad.js';
 import { sheetPocket } from './sheet.js';
 import { STOPS } from './earlywords.js';
-import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET, TONIGHT } from './words.js';
+import { islands, nextStop, whereTo } from './trips.js';
+import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET, TONIGHT, TRIP } from './words.js';
 
 const PI = Math.PI;
 // Your bag. It stands packed by every bed you sleep in till July (low.js unpack), and nobody remarks on it but Hal, once (docs/story-arc.md).
@@ -102,7 +103,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
   window.yearMissions = () => [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
-  besides(D);
+  besides(D); D.S.par(rails(D));
   return () => at && D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);
 }
 // The goal is a train: a pin on the platform, and the button from anywhere at the station, on foot or on the bike, the platform end to end and the road behind it (Finn, 2026-12-27: "The area where you press
@@ -111,7 +112,12 @@ export const AT_STATION = { along: 16, front: 10, back: 14 };        // meters f
 export const atStation = (x, z) => { const s = Math.sin(STATION.facing), c = Math.cos(STATION.facing), dx = x - STATION.x, dz = z - STATION.z, a = dx * c - dz * s, b = dx * s + dz * c; return Math.abs(a) < AT_STATION.along && b < AT_STATION.front && b > -AT_STATION.back; };
 export const platform = () => ({ x: STATION.x + Math.sin(STATION.facing) * 2.7, z: STATION.z + Math.cos(STATION.facing) * 2.7 });
 export function* board(D, { goal, take }) {
-  D.goal(goal, platform()); yield* D.S.wait(1.5); yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, take, 1);
+  D.goal(goal, platform()); D.boarding = true; try { yield* D.S.wait(1.5); do yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, take, 1); while (!(yield* whereTo(D, nextStop()))); } finally { D.boarding = false; }
+}
+// And at any other time, where there is another island to go back to (trips.js).
+function* rails(D) {
+  if (!islands(load().part).some(id => id !== MAP_ID)) return;
+  for (;;) { yield* D.taken(() => { const q = D.me(); return !D.boarding && atStation(q.x, q.z) ? q : null; }, TRIP.take, 1); yield* whereTo(D); }
 }
 // The train goes once any three of the island's nine are on your tree (sidelist.js NINE): how many are is the goal till then, and the list of missions has the rest.
 export function* three(D) {

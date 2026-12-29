@@ -308,7 +308,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/harbor.js` | Last summer's fireworks in the water on the bridge at New Year, and Wren watching them, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
-| `src/year/asked.js` | Standing Water's chapter four (`src/water/asked.js`) as Story mode has it. |
 | `src/year/slope.js` | Wrenchberg in January: Wendell's rope, all seven lifts, up and down on skis, the lanterns, Wren's glove. |
 | `src/year/sheet.js` | Your own page: a month more on it in December, at New Year's and in January; the night before the thaw, folded along the water and held to the lamp; and in your pockets. |
 | `src/year/sheetart.js` | What is drawn on that page, on a canvas: your months over the water, Wren's under it, and the back. |
@@ -316,8 +315,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |
 | `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and through the flooded green to Wren the April before. |
-| `src/year/twice.js` | Chapter six of the book as Story mode tells it. |
-| `src/year/fair.js` | High Flange in May: the wheel, the lift and the ball, twice through the water, the fair open at the end. |
+| `src/year/fair.js`, `ball.js` | High Flange in May: the wheel and the lift; then (the same file, asked for its second half) the ball, twice through the water, the fair open at the end. |
+| `src/year/march.js`, `earlywords.js` | High Flange in March: a day off, and its words. |
+| `src/year/trips.js`, `about.js` | Story mode's open islands: "Where to?", and being back on one for a visit. |
+| `src/year/shape.js` | Where a Story mode save from before the new shape goes on. |
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
 | `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
 | `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
@@ -335,7 +336,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/lowwords.js` | Every word of July, there and back (docs/story-islands.md). |
 | `src/year/locals.js` | Slack Line and Half Step people by name, and taking one off the street while a scene has them (docs/story-islands.md). |
 | `src/year/spill.js` | Water that goes over the side when you are thrown about (docs/story-islands.md). |
-| `src/year/heat.js` | The three trains of July (docs/story-islands.md). |
+| `src/year/heat.js` | July's trains (docs/story-islands.md). |
 | `src/year/flat.js` | Chapter seven of the book as Story mode plays it (docs/story-islands.md). |
 | `src/year/carry.js` | Back on Little Ringham in July: the last puddle, and everybody with something that holds water (docs/story-islands.md). |
 | `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window, the last one, under the water, and the first one again (docs/story-islands.md). |

@@ -1,19 +1,21 @@
-// Story mode on High Flange in November (docs/story-islands.md, "Two early visits"): you change trains there, there is nothing on the list for it, and Mo and Dee take your hex key off you till ten past four. A disc, a board, and a judge.
-// All that has stopped by May (fair.js) is still going, and each of the three can be heard on its way out. The ball is up when you leave; it comes down at twelve minutes past five. The words are in earlywords.js.
+// Story mode on High Flange in March (docs/story-islands.md, "The new shape"): Hal has sent you on, because Wren went there every year. She comes in May. The ball is down in its puddle, and it is still up in there; there is nothing on the list, so Mo and Dee
+// take your hex key off you till ten past four. A disc, a board, and a judge. Then Hal's telephone, with Pim on it. The wheel and the lift can be heard on their way out: by May they have stopped (fair.js). The words are in earlywords.js.
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { paper } from '../owners/things.js';
 import { set } from '../momentStage.js';
 import { solid, C, B } from '../second/solid.js';
-import { trainMesh } from '../trains.js';
-import { VIA, alongVia } from '../viaduct.js';
+import { MIRROR } from '../looks.js';
 import { HOBBY } from '../hobbyTowns.js';
 import { FOLK } from '../hobbyTown.js';
 import { PATHS } from '../world.js';
-import { people, note, COAT } from './kit.js';
-import { NOVEMBER as W } from './earlywords.js';
+import { water } from '../water/kit.js';
+import { phoneBox } from './phone.js';
+import { NOW } from './fair.js';
+import { people, yours as island, board, platform, note, COAT } from './kit.js';
+import { MARCH as W } from './earlywords.js';
 
-const PI = Math.PI, NOV = 8.5, STEEL = 0xaab2b8;
+const PI = Math.PI, MAR = 0.5, STEEL = 0xaab2b8;
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 const hexKey = () => solid([[C(0.004, 0.004, 0.11, 6), STEEL, 0, 0, 0], [C(0.004, 0.004, 0.035, 6).rotateZ(PI / 2), STEEL, 0.016, 0.055, 0]]);
@@ -25,22 +27,25 @@ const longboard = c => solid([[B(0.235, 0.014, 0.78), 0xb98a52, 0, 0.115, 0], [C
 const legs = () => solid([-1, 1].flatMap(s => [[B(0.1, 0.09, 0.27), 0x5a3d28, s * 0.09, 0.17, 0.42, 0, s * 0.12], [C(0.056, 0.05, 0.4, 10), 0x3c5273, s * 0.13, 0.32, 0.3, -0.5], [C(0.075, 0.06, 0.42, 10), 0x3c5273, s * 0.13, 0.38, 0.06, 1.05]]));
 
 export function steps(D) {
-  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face, read, listPaper } = people(D, K, FOLK), SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, BALL = H.meshes.cup.ball, UP = V(cup.ball.x, cup.ball.y, cup.ball.z);
-  const held = (hour, wind = 5, sky = 'fair') => { for (const k of ['cup', 'top', 'chains']) H.set(k, { whole: true, going: true }); H.folk(false); S.later(() => H.folk(true)); D.dress(state.build, { who: COAT, mark: null }); D.host.month(NOV); D.clock(hour); D.sky(sky, { wind }); state.weather.wet = 0; D.show('none'); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8a7a62, 0.45)); };
+  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face, read, listPaper } = people(D, K, FOLK), SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, BALL = H.meshes.cup.ball, UP = V(cup.ball.x, cup.ball.y, cup.ball.z), DOWN = V(cup.lain.x, cup.y + cup.ball.r * 0.96, cup.lain.z);
+  const stand = about => { H.set('cup', { whole: false, going: false }); for (const k of ['top', 'chains']) H.set(k, { whole: true, going: true }); H.folk(about); S.later(() => H.folk(true)); };
+  const held = (hour, wind = 5, sky = 'fair') => { stand(false); D.dress(state.build, { who: COAT, mark: null }); D.host.month(MAR); D.clock(hour); D.sky(sky, { wind }); state.weather.wet = 0; D.show('none'); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8a7a62, 0.45)); };
   const creak = (k = 0.6) => sound.creak?.(k);
-  // The ball, rocking on its spike: k() how hard.
-  const rocks = k => { const z = BALL.rotation.z; S.later(() => { BALL.rotation.z = z; }); S.par((function* () { for (let t = 0; ;) { t += yield; BALL.rotation.z = z + 0.05 * k() * Math.sin(t * 5); } })()); };
   const square = () => set(D, K, { x: -40, z: -8.6 }, { exact: true, yaw: PI });
   const wim = () => { const J = cup.folk.judge, F = folk('Wim', J.x, J.z, J.a, { sit: 1, seat: 0.44 }); F.y = J.y; return F; };
 
-  // ---- Off the one train, and nothing to do till the other. ----
+  // ---- Off the train, and across to where the noise ought to be coming from. In its own puddle the ball is still where it belongs. ----
   function* change() {
-    held(10.1); let k = 0.4; rocks(() => k); const q = square(), W0 = wim(), e = q.at(0.4, 0), g = { x: e.x, z: e.z }, d = q.at(-0.9, 2.1), m = q.at(1.5, 2.3), dee = folk('Dee', d.x, d.z, q.yaw + PI), mo = folk('Mo', m.x, m.z, q.yaw + PI), cast = { Wim: W0, Dee: dee, Mo: mo }; K.lean(q.v(-1.7, 0, -0.6), q.yaw + 0.5, 0.05);
-    // The same picture that May opens on, with the ball in it.
-    for (const F of [dee, mo]) F.see(UP); S.wide(true); S.dark = 1; S.par(S.fade(0, 1.2)); { const eye = V(-41.6, cup.y + 5.6, 5.5), to = V(-40.5, cup.y + 5.4, -23); S.par(S.shot([eye, to, 58], [eye.clone().lerp(to, 0.14), to, 55], 6.5)); } yield* S.wait(5.8); yield* S.fade(1, 0.35); S.wide(false);
-    const E = D.eyes({ ...g, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); for (const F of [dee, mo]) { F.want.face = D.toward(F.want.x, F.want.z, e.x, e.z); F.see(E.at); } yield* S.fade(0, 0.4); yield* S.wait(0.3); yield* talk(E, cast, W.change);
-    yield* talk(E, cast, W.blank); yield* S.press(W.look); yield* read(E, arm, listPaper(2)); yield* talk(E, cast, W.off); yield* S.wait(0.3);
-    k = 1; creak(1); yield* K.turn(E, UP, 0.9, 50); yield* S.line(W.noise[0]); yield* K.turn(E, face(W0), 0.8, 26); yield* talk(E, cast, W.noise.slice(1), { stay: true }); yield* S.wait(0.3);
+    held(9.8); const Q = water(D, { month: MAR, sides: { here: { name: '', look: 0, sky: 'fair', wind: 5, hour: 9.8, wet: 0, air: [0.5, 0.6, 0.76, 0.92], leaf: null }, there: { look: 4 } } }); Q.set({ as: COAT, tools: false, hour: 9.8, month: MAR }); D.show('none'); Q.hole(NOW); Q.mirrored({ x: cup.at[0], z: cup.at[1] });
+    BALL.traverse(m => m.layers.disable(MIRROR)); S.later(() => BALL.traverse(m => m.layers.enable(MIRROR))); { const ghost = BALL.clone(true); ghost.position.copy(UP); ghost.rotation.set(0, 0, 0); ghost.traverse(m => m.layers.set(MIRROR)); S.add(ghost); }
+    const q = square(), W0 = wim(), e = q.at(0.4, 0), g = { x: e.x, z: e.z }, d = q.at(-0.9, 2.1), m = q.at(1.5, 2.3), cast = { Wim: W0 }, you = folk('You', e.x, e.z, q.yaw), mid = V(-40.4, cup.y + 2.4, -18); you.see(mid); W0.see(face(you)); K.lean(q.v(-1.7, 0, -0.6), q.yaw + 0.5, 0.05);
+    S.wide(true); S.dark = 1; S.par(S.fade(0, 1.2)); { const eye = V(-41.6, cup.y + 5.2, 5), to = V(-40.6, cup.y + 4.8, -20); S.par(S.shot([eye, to, 52], [eye.clone().lerp(to, 0.2), to, 50], 7)); } yield* S.wait(5.4); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
+    const E = D.eyes({ ...g, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); W0.see(E.at); yield* K.turn(E, DOWN, 0.01, 54); yield* S.fade(0, 0.4); yield* S.wait(0.4); yield* S.line(W.what[0]); yield* K.turn(E, face(W0), 0.8, 26); yield* talk(E, cast, W.what[1], { stay: true }); yield* K.turn(E, UP, 0.8, 50); yield* S.wait(0.4); yield* talk(E, cast, W.what[2], { stay: true });
+    yield* K.turn(E, V(NOW.x, cup.y, NOW.z), 0.7, 54); yield* S.press(W.look); E.still = true; yield* Q.move(E, { x: NOW.x + 0.1, z: NOW.z + 2.6, y: cup.y + 1.15 }, V(NOW.x, cup.y - 0.4, NOW.z - 0.7), 1.3, 52); yield* S.wait(1); for (const l of W.there) { if (l.startsWith('Wim')) murmur('Wim', l.slice(5)); yield* S.line(l); } yield* S.wait(0.4);
+    yield* Q.move(E, { ...g, y: cup.y + 1.6 }, face(W0), 1, 26); E.still = false; yield* talk(E, cast, W.who, { stay: true }); yield* S.wait(0.3); yield* talk(E, cast, W.when, { stay: true }); E.fov = 54;
+    // And nothing on the list for it.
+    const d0 = q.at(4.4, -1.6), m0 = q.at(5.4, -2.0), dee = folk('Dee', d0.x, d0.z, 0), mo = folk('Mo', m0.x, m0.z, 0); Object.assign(cast, { Dee: dee, Mo: mo }); S.par(mo.walk(m.x, m.z, 1.6)); S.par(dee.walk(d.x, d.z, 1.6)); yield* K.turn(E, V(d.x, cup.y + 1.5, d.z), 0.8, 54); yield* S.wait(2); for (const F of [dee, mo]) { F.want.face = D.toward(F.want.x, F.want.z, e.x, e.z); F.see(E.at); }
+    yield* talk(E, cast, W.blank); yield* S.press(W.list); yield* read(E, arm, listPaper(2)); yield* talk(E, cast, W.off); yield* S.wait(0.3);
     const o = S.add(hexKey()); let up = 0, mine = true; S.par((function* () { while (mine) { up = Math.min(1, up + (yield) / 0.5); const p = E.p(0.14, lerp(-0.5, -0.15, ease(up)), 0.44); o.position.copy(p); o.quaternion.copy(D.camera.quaternion); arm.grip(p, E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.8); } })());
     yield* K.turn(E, face(dee), 0.6, 52); yield* talk(E, cast, W.key); dee.do('give'); yield* S.press(W.give); mine = false; arm.hide(); yield* K.pass(o, o.position.clone(), dee, { secs: 0.6 }); sound.tock?.(0.7); o.visible = false; yield* talk(E, cast, W.rule); yield* S.fade(1, 0.6);
   }
@@ -86,17 +91,20 @@ export function steps(D) {
     yield* S.fade(1, 0.35); me.visible = false; const c = at(q), g = at(q + 2.4, 0.4); D.clock(15.84); Object.assign(dee.want, { sit: null, glide: false, x: g.x, z: g.z, face: g.head + PI }); dee.y = null; hers.position.set(g.x + 0.7 * Math.cos(g.head), height(g.x, g.z), g.z - 0.7 * Math.sin(g.head)); E.shut = false; E.still = false; E.at.set(c.x, height(c.x, c.z) + 1.6, c.z); E.yaw = c.head; E.fov = 50; E.face(c.head, 0); K.eyes(E, 0.6); dee.see(E.at); yield* S.fade(0, 0.45); yield* talk(E, { Dee: dee }, W.late); yield* S.fade(1, 0.6);
   }
 
-  // ---- Ten past four. It is blowing by now. ----
+  // ---- Ten past four. ----
   function* four() {
-    held(16.05, 14, 'broken'); D.sunset('rose'); let k = 1.2; rocks(() => k); const q = square(), W0 = wim(), e = q.at(0.4, 0), d = q.at(-0.9, 2.1), m = q.at(1.5, 2.3), dee = folk('Dee', d.x, d.z, q.yaw + PI), mo = folk('Mo', m.x, m.z, q.yaw + PI), cast = { Wim: W0, Dee: dee, Mo: mo }, E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 54 }), arm = K.hand(SKIN);
+    held(16.05, 5, 'broken'); D.sunset('rose'); const q = square(), W0 = wim(), e = q.at(0.4, 0), d = q.at(-0.9, 2.1), m = q.at(1.5, 2.3), dee = folk('Dee', d.x, d.z, q.yaw + PI), mo = folk('Mo', m.x, m.z, q.yaw + PI), cast = { Wim: W0, Dee: dee, Mo: mo }, E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 54 }), arm = K.hand(SKIN);
     for (const F of [dee, mo]) { F.want.face = D.toward(F.want.x, F.want.z, e.x, e.z); F.see(E.at); } W0.see(E.at); K.eyes(E, 0.6); S.dark = 1; K.turn(E, face(W0), 0.01, 26); E.fov = 26; yield* S.fade(0, 0.6); yield* K.turn(E, face(W0), 0.5, 26); yield* talk(E, cast, W.mended, { stay: true }); yield* S.wait(0.5);
     const card = paper(0.36, 0.45, { px: 420, bg: '#f7f1e0', ink: '#23211e' }); card.material.side = THREE.DoubleSide; card.draw([[W.card, 210, 400, 400, { weight: 700, align: 'center' }]]); S.add(card); W0.want.hands = [[-0.13, 1.2, 0.36], [0.13, 1.2, 0.36]]; S.later(() => S.drop(card)); S.par((function* () { for (;;) { const a = W0.want.face; card.position.set(W0.want.x + Math.sin(a) * 0.4, W0.want.y + 1.42, W0.want.z + Math.cos(a) * 0.4); card.lookAt(E.at); yield; } })());
     sound.tock?.(0.9); yield* S.wait(1.1); yield* talk(E, cast, W.four, { stay: true }); yield* S.wait(0.2);
-    k = 2; creak(1); yield* K.turn(E, UP, 0.8, 48); yield* S.wait(0.7); yield* S.line(W.wind[0]); yield* K.turn(E, face(W0), 0.7, 26); yield* talk(E, cast, W.wind[1], { stay: true }); sound.horn?.(0.5); yield* S.wait(0.4);
-    const o = S.add(hexKey()), v = V(0, 0, 0); dee.do('give'); yield* K.turn(E, face(dee), 0.6, 52); murmur('Dee', W.back[0].slice(5)); yield* S.line(W.back[0]); yield* K.pass(o, dee, E.p(0.14, -0.2, 0.46), { secs: 0.7 }); arm.grip(o.position.clone(), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.8); void v; yield* S.line(W.back[1]); o.visible = false; arm.hide(); yield* S.fade(1, 0.45);
-    // The train out, over the arches, and the ball. Nobody says anything.
-    S.wide(true); D.clock(16.3); E.shut = true; k = 2.6; const train = S.add(trainMesh(false)), half = train.userData.len / 2; let s = 430; const lay = () => { const [ax, az, ay] = alongVia(s - half + 1), [bx, bz, by] = alongVia(s + half - 1); train.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); train.rotation.set(-Math.atan2(by - ay, Math.hypot(bx - ax, bz - az)), Math.atan2(bx - ax, bz - az), 0, 'YXZ'); }; lay(); S.par((function* () { for (;;) { s = Math.min(VIA.len - half - 4, s + 11 * (yield)); lay(); } })());
-    for (const F of [dee, mo]) { F.see(train.position); F.want.face = PI; F.do('wave'); } W0.want.hands = undefined; card.visible = false; W0.see(UP); S.par(S.fade(0, 0.6)); const eye = V(-43.4, cup.y + 2.2, 2.5), to = V(-40.6, cup.y + 7, -26); S.par(S.shot([eye, to, 60], [eye.clone().add(V(0.6, 0.3, -1)), UP.clone().add(V(0, -1, 0)), 46], 8)); sound.horn?.(0.4); yield* S.wait(4.6); creak(1); yield* S.wait(1.6); creak(1); yield* S.wait(1.4); note('hobbyday'); yield* S.fade(1, 1);
+    sound.horn?.(0.6); yield* S.wait(0.8);
+    const o = S.add(hexKey()); dee.do('give'); yield* K.turn(E, face(dee), 0.6, 52); murmur('Dee', W.back[0].slice(5)); yield* S.line(W.back[0]); yield* K.pass(o, dee, E.p(0.14, -0.2, 0.46), { secs: 0.7 }); arm.grip(o.position.clone(), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.8); yield* S.line(W.back[1]); o.visible = false; arm.hide(); sound.horn?.(0.3); yield* S.wait(0.6); yield* talk(E, cast, W.train); note('hobbyday'); yield* S.fade(1, 0.8);
   }
-  return [{ id: 'change', run: change }, { id: 'throws', run: throws }, { id: 'sits', run: sits }, { id: 'four', run: four }];
+
+  // ---- The island yours, as far as the telephone; Hal's end of it, with Pim on; and as long as you like after. ----
+  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.doing, shop: W.shop, book: W.book, bridge: false }); stand(true); state.weather.wet = 0; yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: MAR }); yield* S.fade(1, 0.5); };
+  function* rest() { const p = D.P.phone; D.place(-36, -3, 0.2); yield* roam(function* () { D.goal(W.goal, p); S.par((function* () { yield* S.wait(1); S.say(W.say, 4); })()); yield* D.taken(p, W.at, 5); }, 16.4, () => [{ id: 'ring', group: 'Story', title: W.goal, note: W.note, at: p }]); }
+  function* ring() { held(17.4, 3, 'broken'); D.sunset('rose'); const { ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: 'Ring Hal', skin: SKIN }); yield* ear(W.hello); yield* S.wait(0.6); yield* ear(W.pim); yield* S.wait(0.3); yield* ear(W.saturday); yield* S.wait(0.5); yield* ear(W.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
+  function* after() { const p = D.P.phone, H1 = W.home; D.place(p.x + 2, p.z - 1.5, p.face); yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(H1.say, 5); })()); yield* board(D, H1); }, 9.5, () => [{ id: 'train', group: 'Story', title: H1.goal, note: H1.note, at: platform() }]); }
+  return [{ id: 'change', run: change }, { id: 'throws', run: throws }, { id: 'sits', run: sits }, { id: 'four', run: four }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }];
 }

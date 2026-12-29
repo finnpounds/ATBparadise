@@ -21,7 +21,7 @@ import { STUDY_PLACES } from '../study/places.js';
 import { WATER_PLACES } from '../water/places.js';
 import { TRAIN_PLACES } from '../train/places.js';
 import { YEAR_PLACES } from '../year/places.js';
-import { keep, load, finish, goingHome } from './save.js';
+import { keep, load, finish, goingHome, comeBack, setDown } from './save.js';
 import { leave } from './boot.js';
 import { remember } from './prefs.js';
 import { partOf, after, past } from './story.js';
@@ -382,6 +382,7 @@ export async function playWorld(host, guest = null) {
     if (glove !== false && STORY_ID === 'second') D.glove(glove);
     D.extras(extras);
     if (bench) S.par(sameBench(D));
+    { const at = STORY_ID === 'year' && setDown(); if (at?.map === MAP_ID) D.place(at.x, at.z, at.face); } D.now = { hour, month };      // (back from beside the story: where you were)
     begin?.();                                              // how he is set down in it, before anything is seen: on his feet, in the air
     try { if (S.dark) yield* S.fade(0, 0.8); yield* run(); yield* S.fade(1, 0.6); }
     finally { cross(false); hold(!guest); free = S.quiet = false; goal = D.last = null; D.extras(); state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
@@ -410,15 +411,15 @@ export async function playWorld(host, guest = null) {
   D.end = () => { gone.abort(); input.dispose(); wear.remove(); cat.root.removeFromParent(); m?.removeFromParent(); bare?.removeFromParent(); near(false); host.fire(null); document.getElementById('touch')?.style.removeProperty('display'); S.dispose(); };
   if (!guest) { window.second = S; window.day = D; }
   if (!guest) (async () => {
-    for (let part = partOf(load().part); ; part = after(part.id)) {
-      if (part?.kind !== 'world' || mapOfPart(part.id) !== MAP_ID) { part ? keep(part.id) : finish(); if (!goingHome()) location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js); or it is on another island
-      if (load().part !== part.id) keep(part.id); if (goingHome()) return;
+    for (let part = partOf((load().trip ?? load()).part), trip = load().trip; ; part = after(part.id)) {
+      if (!part || part.kind !== 'world' || (trip?.map ?? mapOfPart(part.id)) !== MAP_ID) { part ? keep(part.id) : finish(); if (!goingHome()) location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js); or it is on another island
+      if (!trip && load().part !== part.id) keep(part.id); if (goingHome()) return;
       S.dark = 1;   // while the chapter's file comes: the street under it is not dressed yet
       const { steps, start, rider } = await part.load(); if (rider) D.dress(rider.bike, { mark: null, ...rider });
-      const list = steps(D), from = load().step ?? list[0].id, s = start?.(D, from) ?? P.gate;
+      const list = steps(D), from = (load().trip ?? load()).step ?? list[0].id, s = start?.(D, from) ?? P.gate;
       D.show('none'); D.cat.on = 'away'; D.place(s.x, s.z, s.face ?? 0); S.look(ground(s.x, s.z, 2), D.off({ ...s, face: s.face ?? 0 }, 6, 0, 1)); S.dark = 1;
       await S.play(list, from, { each: id => { if (id !== list[0].id) host.save(); keep(part.id, id); if (id === list[0].id) S.par(arrive(S, part.id, () => ({ hour: host.hour(), month: state.year }))); D.buttons(null); D.show('none'); D.cat.on = 'away'; near(false); host.fire(null); drag.x = drag.y = drag.tap = 0; offers = []; }, playing: () => !!S.fingers && input.using === 'touch' });
-      S.dark = 1;
+      S.dark = 1; if (trip) { host.save(); comeBack(); location.reload(); return; }      // beside the story's order (year/trips.js): back to where you were
     }
   })();
   // A black lifts once everything there is to see is ready (readying.js).
