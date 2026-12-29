@@ -22,8 +22,8 @@ function* begin(D, q, W, H) {
 }
 // What they made is yours; if it was the last of the five, so is the saddle. on: it is on the bike already.
 function* finish(D, q, W, H, F, on) {
-  const { S, state, sound } = D; give(state, q.id); if (on) fit(D, q.id); yield* H.chat(F, W.done); yield* H.finish(q, W); const n = handsDone(state);
-  if (n === MAKERS5.length && !state.hands) { state.hands = 1; give(state, 'last'); yield* H.chat(F, LAST(F.name)); sound.pickup?.(); H.keep(); S.say(HANDS_SAID.all, 5); yield* S.wait(3); } else { S.say(HANDS_SAID.got(n, MAKERS5.length), 4); yield* S.wait(1.5); }
+  const { S, state, sound } = D; give(state, q.id); if (on) fit(D, q.id); yield* H.chat(F, W.done); yield* H.finish(q, W);
+  if (handsDone(state) === MAKERS5.length && !state.hands) { state.hands = 1; give(state, 'last'); yield* H.chat(F, LAST(F.name)); sound.pickup?.(); H.keep(); S.say(HANDS_SAID.all, 5); yield* S.wait(3); }
 }
 // Ever after: it can be put on your bike there and then, if it isn't; else they've something to say.
 function* after(D, q, W, H, F) {
