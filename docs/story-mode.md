@@ -135,7 +135,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - The words are Claude's.
 
 **A very small tree** (Finn, 2026-12-28, 12:27 am ET: "and have skill tree well introduced in the story"; 12:49 am: "when will skill trees in story be playable"; not yet played by Finn)
-- `sprout.js`, in any free stretch once the big tree is yours, so games already under way get it as well. Something is caught in your back wheel; you stop on grass and look; a sapling comes up beside it; the bike's page opens with A good start lit; you set off again, quicker than you did. The first person you pass says you're quick off the mark, and Wren was. (Flowers till 2026-12-29, when Finn wanted those "way later": skill-tree.md, "Four steps".)
+- `sprout.js`, in any free stretch from the second day's lift on ([story-arc.md](story-arc.md), "A calmer first evening"), so games already under way get it as well. Something is caught in your back wheel; you stop on grass and look; a sapling comes up beside it; the bike's page opens with A good start lit; you set off again, quicker than you did. The first person you pass says you're quick off the mark, and Wren was. (Flowers till 2026-12-29, when Finn wanted those "way later": skill-tree.md, "Four steps".)
 - The others grow at places of their own, each with somebody who looks after it (docs/skill-tree.md, "Places and people", since 2026-12-28).
 - Scenes hold them (`hold`, in `D.free` and `D.aside`), and so do Pim's race and Dee's time. Rod and skis have no tree yet.
 - The words are Claude's. Not felt on a controller, nor heard.
@@ -177,7 +177,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - `dusk.tree`: Pim shows you the tree by your shed, bare, and Wren's in the puddle at its foot, with all 64 things on it. Then the evening is yours (`dusk.loose`) before you ever go to the drawbridge.
 - It is the game's own skill tree (docs/skill-tree.md) with `things` on: an empty loop of string is not yet, bare wood is done, in color is got down. `treethings.js` has them.
 - Who teaches is `TEACH` in learn.js: Pim, Dot and Hal from the first evening; Mo, Walt, Dee and Ines once you have helped them. Kendama is Dee's and shut: nobody lends one until Finn says the feel is right.
-- Mo and Walt lend from the first evening on (`lenders.js`; before it was the second day). Until you have met Dee, Mo has other words (`MO.early`).
+- Mo and Walt lend from the first evening on (`lenders.js`); only from the second day are you sent to them. Until you have met Dee, Mo has other words (`MO.early`).
 
 **Read through from the first train to April** (Finn, 2026-12-28: "focus on building well, scan the story with llm not full playthrough"). Every line, goal and trigger was read in order against docs/story-water.md; the new words are Claude's, not judged by Finn. What it settled, so that a new line doesn't undo it:
 - The signal and the train behind it have been stuck since August and it is October: two months, not seven. You came in on the other line, so nothing comes or goes *on that one* (`SIGNAL.hal`); the 71 trains Finn the horse has met came in on yours.
