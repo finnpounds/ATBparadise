@@ -9,6 +9,7 @@ const HERS = 'Wren’s year', MINE = 'Your year', CAME = 7;      // CAME: Octobe
 // Trains have no clock of their own: the month, and the time of day that is out of the window. (Not the last ones, which say it themselves: nor are they here, so nothing is said over them.)
 const TRAINS = { out: ['October', 'afternoon'], in: ['October', 'evening'], over: ['October', 'afternoon'], arrive: ['December', 'night'], home: ['December', 'morning'], eve: ['December 31', 'afternoon'], again: ['January', 'morning'], white: ['January', 'afternoon'],
   mild: ['February', 'morning'], dry: ['March', 'morning'], may: ['May', 'morning'], hub: ['May', 'morning'], july: ['July', 'morning'], halt: ['July', 'afternoon'], tank: ['July', 'night'], sept: ['September', 'afternoon'] };
+const NAMED = { bridge: 'December 31', thaw: 'February' };      // where the snow or the light wanted another month than the day it is
 export const BOOK_PARTS = ['book', 'nights', 'soup', 'asked', 'real', 'twice', 'flat'], ITSELF = ['last', 'before', 'first', 'homeward'];
 export const timeOf = h => h < 5 || h >= 21 ? 'night' : h < 8 ? 'early morning' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
 const nth = name => (MONTHS.indexOf(name) - CAME + 12) % 12;      // months since the October you came
@@ -16,7 +17,7 @@ const nth = name => (MONTHS.indexOf(name) - CAME + 12) % 12;      // months sinc
 export function whereWhen(part, now) {
   if (ITSELF.includes(part)) return null;
   if (TRAINS[part]) return ['On the train', ...TRAINS[part], MINE];
-  return [MAPS[mapOfPart(part)].name, MONTHS[Math.floor(((now.month % 12) + 12) % 12)], timeOf(now.hour), BOOK_PARTS.includes(part) ? HERS : MINE];
+  return [MAPS[mapOfPart(part)].name, NAMED[part] ?? MONTHS[Math.floor(((now.month % 12) + 12) % 12)], timeOf(now.hour), BOOK_PARTS.includes(part) ? HERS : MINE];
 }
 // Whose year a month in a puddle is in, seen from a part of the story in month `now`: back from there, never more than a year.
 export const whose = (part, name, now) => BOOK_PARTS.includes(part) || nth(now) < (nth(now) - nth(name) + 12) % 12 ? HERS : MINE;

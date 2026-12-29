@@ -43,3 +43,13 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - The makers no longer count themselves out loud ("Many Hands · 1 of 5 makers"): the parts on your bike show it.
 - Left alone, as the page says: the puddles, the horse, the dominoes, the packed bag, click or no click, and the small jokes. Dee's kendama waits till Finn is happy with how it feels.
 - Not felt by Finn. The drawing is made in the middle of a ride: how long that holds up a frame wasn't measured on a real machine.
+
+## Where and when (2026-12-29)
+(Finn, 11:23 pm ET 2026-12-28, of the month that stayed at the foot of the screen: "maybe just like every time you pop on a train or arrive somewhere, it just like tells you the time of day and the year.")
+- One quiet line at the top left as you arrive, for five seconds, drawn with no box: the island or "On the train", then the month, the time of day and whose year. `src/year/when.js` holds it. The month and hour no longer stand at the foot of the screen in Story mode; Explore keeps them.
+- Whose year: the story has no numbered one, and the two that get mixed up are Wren's and yours. So it is "Wren's year" up to the October you come, and "Your year" from then on. That wording is Claude's; Finn asked for "the year".
+- It says it on the first step of every part, not each time a scene is opened. It takes the place of the part's own opening title, where that was the month. On a train that opens with the book in your hands it waits till you put it down.
+- Through a puddle the month comes up as before, now with the time of day in there and whose year under it. Where a scene's own words say it ("April, last year") nothing is added.
+- `last`, `before`, `first` and `homeward` say nothing: those scenes tell you themselves.
+- A new train needs a line in `TRAINS`; a part whose month is set for the snow or the light and not for the day (the thaw, New Year's Eve) needs one in `NAMED`.
+- Not judged by Finn.
