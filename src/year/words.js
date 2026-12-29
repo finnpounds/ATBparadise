@@ -70,6 +70,10 @@ export const DEE = {
   trip: ['Dee: It’s the big nut, on the wheel!'],
   runs: ['Dee: Oh! I was just getting good at this.'],
   ride: ['Dee: Tell Mo I got to ninety.', 'Ninety what?', 'Dee: Catches. I’ve had all morning.'],
+  // (shut for now: deeken.js)
+  ken: { title: 'See what Dee’s doing', note: 'Dee is at the top of the little lift', take: 'talk to Dee', hello: ['Dee: You’ve got good hands. I watched you with the nut.', 'I’ve got a signal to fix.', 'Dee: It’s been red since August. Here, have my spare.'],
+    has: ['Dee: You’ve got one too!', 'Dee: Go on, then. I’ll watch.'], known: ['Dee: You’ve landed one already?', 'Just the one.', 'Dee: That’s how ninety starts.'],
+    how: 'Your first kendama. Get the ball in the big cup.', go: 'Get the ball in the big cup.', done: ['Dee: That’s one!', 'Dee: Keep it. I like the one with the bad string.', 'Dee: Eighty-nine to go.'] },
 };
 export const MO = {
   hello: ['Dee says ninety.', 'Mo: Ninety in a row? On a chairlift?', 'Mo: I need to beat somebody. Here, borrow a disc.'],

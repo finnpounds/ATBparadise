@@ -41,7 +41,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - The lessons for the missions list and the tool roll wait for the second day (`window.yearEvening`); the map's doesn't.
 - Wren's first drawing is pinned on Harbour Street, before the lamps (`lamps` in dusk.js), and held up at the side as you ride by: no button and no stopping. It was by the station. The other four are where they were, and all five are still told in Wren's order.
 - The makers no longer count themselves out loud ("Many Hands · 1 of 5 makers"): the parts on your bike show it.
-- Left alone, as the page says: the puddles, the horse, the dominoes, the packed bag, click or no click, and the small jokes. Dee's kendama waits till Finn is happy with how it feels.
+- Left alone, as the page says: the puddles, the horse, the dominoes, the packed bag, click or no click, and the small jokes. Dee's kendama waits till Finn is happy with how it feels (below).
 - Not felt by Finn. The drawing is made in the middle of a ride: how long that holds up a frame wasn't measured on a real machine.
 
 ## Where and when (2026-12-29)
@@ -53,3 +53,10 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - `last`, `before`, `first` and `homeward` say nothing: those scenes tell you themselves.
 - A new train needs a line in `TRAINS`; a part whose month is set for the snow or the light and not for the day (the thaw, New Year's Eve) needs one in `NAMED`.
 - Not judged by Finn.
+
+## Dee's kendama (2026-12-29): written, shut
+(The page Finn agreed to in whole, 11:38 pm ET 2026-12-28: "Dee lends you theirs, right after you fix the lift. This waits for you to say the kendama feels right.")
+- `src/year/deeken.js`, with `OPEN = false`: nothing of it shows. Open it only on Finn's word that the kendama feels right.
+- Open, it is this: Dee stands at the top of the little lift, where the race down begins (`record` in sidelist.js), and speaks of the kendama first: three lines, and you have their spare. The first catch, whenever and wherever it comes, makes it yours. Nothing waits for it, and the race is asked for next. Dee's "I had the ball in the other one!" was there already.
+- To do as it opens: the kendama branch's card on the tree (`TREE.kendama` in words.js) still sends you to High Flange, and `TEACH.kendama` in learn.js has nobody teaching it.
+- Played once with it open: being lent it, the catch (set by hand, not caught), and the race after. Not judged by Finn.

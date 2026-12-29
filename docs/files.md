@@ -272,6 +272,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
 | `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
+| `src/year/deeken.js` | Dee lends you a kendama at the top of the little lift. Shut until Finn is happy with the kendama. |
 | `src/year/lenders.js` | Mo and Walt on Little Ringham, from the first evening: a first disc and a first rod for whoever stops. |
 | `src/year/sidelist.js` | What there is to do besides on Story mode's islands: where each begins, its spots, and when. Rules only. |
 | `src/year/when.js` | Story mode: where and when you are, said once as you arrive, board a train or go through a puddle. |
