@@ -243,6 +243,7 @@ export function built() {
   for (const s of world.DROP_SPOTS) stand('drop', s.x, s.z, 0, 0.4, 0.4, 2.9);
   for (const a of locals()) stand('local', a.x, a.z, 0, 0.5, 0.5, 2);
   if (MAP_ID === 'homespoke') for (let s = 6; s < RUN_LONG; s += 12) { const q = runAt(s); stand('sled run', q.x, q.z, q.face, 2.9, 6.5, 2.4); }        // the snow day's sledding (homeWeather.js)
+  if (MAP_ID === 'bridges') stand('telephone', 445.6, -619.4, Math.PI, 1.4, 2.6, 2.4);        // Story mode's on the bank by the Long Plank (year/places.js), and where you stand at it
   return out;
 }
 
