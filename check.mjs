@@ -8407,7 +8407,7 @@ if (!process.env.MAP) {
   const { GALLOPS, layGallop, createGallop } = await import('./src/gallops.js'), { newHorse, stepHorse } = await import('./src/horse.js');
   if (GALLOPS[MAP_ID]) {
     const C = layGallop(GALLOPS[MAP_ID], world), bad = []; world.feetAt(null);
-    for (let s = 0; s <= C.len; s++) for (const r of [-1.2, 0, 1.2]) { const o = C.at(s, r); if (world.blocked(o.x, o.z, 0, undefined, 0.6) || world.surfaceAt(o.x, o.z) === 'water') { bad.push(`something in the way at ${o.x.toFixed(0)}, ${o.z.toFixed(0)}`); break; } }
+    for (let s = 0; s <= C.len; s++) for (const r of [-1.8, -0.9, 0, 0.9, 1.8]) { const o = C.at(s, r); if (world.blocked(o.x, o.z, 0, undefined, 0.6) || world.surfaceAt(o.x, o.z) === 'water') { bad.push(`something in the way at ${o.x.toFixed(0)}, ${o.z.toFixed(0)}`); break; } }
     for (const g of C.hedges) if ([-3, 3].some(r => Math.abs(C.at(g.s, r).y - g.y) > 1)) bad.push(`the hedge at ${g.s} m is not level`);
     for (const [i, m] of C.marks.entries()) { if (m.up < 4 || m.up > 10) bad.push(`balloon ${i + 1} is ${m.up} m up`); if (i && !(m.s > C.marks[i - 1].s + 12)) bad.push(`balloon ${i + 1} is too close on the last`); }
     const ride = jump => { const a = C.at(0), h = newHorse(a.x, a.z, a.a, world), M = createGallop(C), n = { over: 0, knock: 0, round: 0, end: 0 }; for (let i = 0; i < 60 * 150 && !M.ended; i++) { const o = C.at(M.s + 9), d = Math.hypot(o.x - h.x, o.z - h.z) || 1, g = C.hedges[M.hedge], to = g ? Math.hypot(g.x - h.x, g.z - h.z) : 99; world.feetAt(h.y); stepHorse(h, { dx: (o.x - h.x) / d, dz: (o.z - h.z) / d, m: 1, run: true, jump: jump && to < 6.5 }, 1 / 60, world); world.feetAt(null); M.step(1 / 60, h); for (const e of M.events) n[e.k]++; M.events.length = 0; } return { ...n, t: M.t }; };
