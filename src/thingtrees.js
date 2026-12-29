@@ -2,7 +2,7 @@
 // unlock like a flaming steed"; "disc you should unlock teleport (maybe not after a ton of play)"). Rules only: thingview.js draws them, as a
 // second page of the skill tree screen. The apple tree (skills.js) teaches and locks nothing; these are where something magic is unlocked.
 //
-// A tree is plain data, nineteen skills at most: { id, name, icon, color, magic, skills: [{ id, name, say, needs, got, gives, unit }] }.
+// A tree is plain data, twenty-one skills at most: { id, name, icon, color, magic, skills: [{ id, name, say, needs, got, gives, unit }] }.
 //   needs: the skills under it, which must be lit first. got(state): [have, need], read off the save, so what you have done already counts.
 //   gives: what it unlocks, in a few words; most only lead on. magic: the id of the one at the top. unit: said after the numbers.
 //   cost: what it costs in Explore, where the row it is in is not what it is worth. with: the ability it does nothing without.

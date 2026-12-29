@@ -972,7 +972,7 @@ export function stepBike(b, input, dt, world) {
     // A flip (see FLIP_RATE): the hop held with the stick right back or forward, given the air for it.
     const tuck = T.tow || !input.hopHeld || input.stand || posing || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : (b.airArmed || b.fwdFresh) && (weight < -0.7 || input.over) ? -1 : 0;
     b.flipAsk = tuck ? b.flipAsk + dt : 0;
-    if (!b.flipDir && b.flipAsk > FLIP_ASK && airFor(b, (TURN - FLIP_NEAR) / FLIP_RATE + 0.2, world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
+    if (!b.flipDir && b.flipAsk > FLIP_ASK && !b.shut?.over && airFor(b, (TURN - FLIP_NEAR) / FLIP_RATE + 0.2, world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
     if (b.flipDir) {
       const held = tuck === b.flipDir, turned = Math.abs(b.flipOver), left = TURN - turned;
       if (!held && turned < 1.2) {                     // thought better of it: back to level
@@ -1009,7 +1009,7 @@ export function stepBike(b, input, dt, world) {
     // A spin: with the hop still held and the stick hard over, the bike keeps turning instead (a 180 in a held hop, a 360
     // off a real lip). Let go and it settles to whichever way is nearer, straight or backwards, for the landing.
     const vh = Math.hypot(b.vx, b.vz), st = b.flipDir || posing ? 0 : input.steer || 0;
-    let spinning = !!input.hopHeld && Math.abs(st) > 0.8 && !input.stand && !b.spinDone, rate = SPIN_RATE;
+    let spinning = !!input.hopHeld && Math.abs(st) > 0.8 && !input.stand && !b.spinDone && !b.shut?.spin, rate = SPIN_RATE;
     if (spinning) {
       // Round to a half turn with no time for the next, the spin stops there by itself and is landed, instead of being carried on past it.
       const halves = Math.floor((b.spun + SPIN_RATE * dt) / Math.PI);
