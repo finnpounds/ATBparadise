@@ -52,7 +52,6 @@ export const SIDES = {
     { id: 'ice', at: [160, 179, 5.4], end: [-4, -12, 3.4], melt: 0.0085, open: () => true },
     { id: 'owls', at: [-19, 31, 2.4], bridges: ['Hartwell Bridge', 'Mirror Brook Bridge', 'West Branch Bridge'], open: () => true },
     { id: 'tow', at: [-112, -14, 0.6], boat: [-117, -7, 0.5], horse: [-104, -18, 1.2], end: [-79, 41], moored: [-72, 52, 1.4], open: () => true },
-    { id: 'hub', at: [120.7, -55.6, 3.11], open: () => true },      // out in front of Apiary (trade.js), which only this island's story has. Not one of the nine
     { id: 'quarry', at: [-251, 789, 1.57], edge: [-240, 793, 1.57], end: [-243, 793], mid: [-181, 792], open: () => true },
   ],
   // September, and all of them out in the four corners of it, as the winds are (septjobs.js). Nothing here sends a train: that island's leaves by itself.
@@ -68,6 +67,16 @@ export const SIDES = {
     { id: 'leaf', at: [1194.6, 108, -2.1], end: [1190, 105], open: () => true },
   ],
 };
+// The makers, one on each island (makerjobs.js), and on Little Ringham at the very end whoever you missed, along Harbour Street (`came`: the same quest, in the same place in the save). Not among anybody's nine.
+const missed = (id, at) => ({ id, at, came: true, open: c => c.part === 'homeward' && !c.done(id) });
+export const MAKER_SIDES = {
+  tutorial: [{ id: 'hobday', at: [-238, 205, 2.2], open: () => true }, missed('rae', [-259, 208, 1.6]), missed('al', [-250, 193, 1.6]), missed('bertil', [-247, 182, 1.6]), missed('osamu', [-250, 172, 1.6])],
+  wheelhouse: [{ id: 'rae', at: [-124.4, 66.9, -1.81], open: c => c.part !== 'thaw' }],
+  highflange: [{ id: 'al', at: [18, 11, 1.2], open: () => true }],
+  bridges: [{ id: 'bertil', at: [120.7, -55.6, 3.11], open: () => true }],
+  fourwinds: [{ id: 'osamu', at: [859.7, 120.3, 2.26], open: () => true }],
+};
+for (const [map, l] of Object.entries(MAKER_SIDES)) SIDES[map].push(...l);
 // Where the small trees grow (Finn, 2026-12-28: "in the story there are people who teach you all these? ... maybe places to go on the map to unpack skills could be cool"; docs/skill-tree.md, "Places and people"): each at a
 // place of its own, looked after by somebody who loves that thing. They do the first ability with you, and the tree opens with it lit. In nobody's way: nothing in the story asks for one. tree, skill: which (thingtrees.js);
 // at: where the tree is, and which way its keeper looks; who: null and nobody is there but you. open(c), as above, and c.lit(tree, skill), c.tree(tree). Words: KEEP in words.js; played in keepers.js. An id is never kept in a save.
@@ -108,4 +117,4 @@ export const sends = map => map !== 'fourwinds';      // whether three of them s
 export const isDone = (id, state, noted) => id === 'mo' || id === 'walt' ? !!noted(id) : !!state.sides?.[id]?.done;
 export const hung = (map, state, noted) => (NINE[map] ?? []).filter(id => isDone(id, state, noted));
 export const wordsOf = q => q.words ?? q.id;
-export const ALL_SIDES = Object.values(SIDES).flat();
+export const ALL_SIDES = Object.values(SIDES).flat().filter(q => !q.came);

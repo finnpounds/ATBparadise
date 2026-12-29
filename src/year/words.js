@@ -2,6 +2,7 @@
 // story, so they are all here and nowhere else: change them in this file and the scenes follow. No browser in here.
 import { JULY_SIDE, DRAWINGS } from './lowwords.js';
 import { SEPT_SIDE } from './septwords.js';
+import { MAKER_SIDE, HANDS_SAID } from './makerwords.js';
 import { MAPS } from '../maps.js';
 
 export const TOWN = MAPS.tutorial.name.replace(/ Island$/, '');
@@ -366,6 +367,7 @@ export const SIDE = {
     poster: ['HOBBY', 'FAIR', 'THIS MAY', 'LAST MAY'], two: 'Last year’s. There are two yellow jackets in it.', done: ['Ines: People are packing already.', 'Ines: Now there has to be one.'], after: ['Ines: Somebody asked me which day is best. I said both.'], thing: 'A rolled up poster' },
   ...JULY_SIDE,
   ...SEPT_SIDE,
+  ...MAKER_SIDE, makers: HANDS_SAID.group,
   lost: { name: 'Find the lost discs', note: 'Junie is in the woods by Chains, looking up', then: 'Five of them, in the woods round Chains', take: 'talk to Junie', goal: (n, of) => `Find the lost discs · ${n} of ${of}`, back: 'Take them to Junie', ask: ['Junie: Where do lost discs go?', 'I don’t know.', 'Junie: Nobody does. That’s why there are so many.'],
     blue: 'A blue one. It says TILDA on it.', done: ['Junie: That’s Tilda’s! She lost it eleven years ago.', 'Junie: She’s been looking on the wrong side of the path.'], after: ['Junie: She’s thrown it again. She’s looking now.'], thing: 'Tilda’s blue disc' },
   road: { name: 'Beat Nell down the long road', who: 'Nell', note: 'Nell is at the top of the hill, stretching', then: 'It starts when you leave the top', take: 'talk to Nell', goal: 'Down Long Spoke Road', ask: t => [`Nell: ${t}, top to bottom.`, 'I could do that.', 'Nell: Everybody can, up here.'], go: 'It starts when you do.', over: 'Too slow. Nell’s time still stands.', done: t => [`${t}!`, 'Nell: Who measured it?', 'I did.', 'Nell: Hm.'], after: ['Nell: I had a headwind.'], thing: 'Nell’s sweatband' },

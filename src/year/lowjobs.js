@@ -6,8 +6,6 @@ import { duck, rowboat, sail as cloth } from './lowthings.js';
 import { letter } from '../momentThings.js';
 import { SLACK, BASKETS } from '../slackline.js';
 import { away } from './locals.js';
-import { TRADE } from '../trade.js';
-import { PARTS, why } from '../catalogue.js';
 import * as world from '../world.js';
 
 const PI = Math.PI, { height } = world, WOOD = 0x8a6640, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), HUES = [0xc8402f, 0xf0ece0, 0xe3b23c, 0x2f6f8f];
@@ -154,30 +152,6 @@ export function* tow(D, q, W, H) {
     rope.visible = false; const x0 = x, z0 = z, h0 = h, y0 = height(x, z), [u, v, w] = q.moored; sound.whoosh?.(); yield* H.tween(2.2, k => { x = x0 + (u - x0) * k; z = z0 + (v - z0) * k; h = h0 + D.wrap(w - h0) * k; lay(y0 + (sea - 0.16 - y0) * Math.min(1, k * 1.5)); }); sound.dip?.(0, 3, 0.8); S.par((function* () { for (let t = 0; ;) { t += yield; boat.position.y = sea - 0.16 + 0.03 * Math.sin(t * 1.6); boat.rotation.z = 0.04 * Math.sin(t * 1.2); } })()); yield* S.wait(0.8); yield* S.line(W.floats); aim(q, W.back, there(vern)); yield* D.taken(spot(vern), W.take, 5); yield* chat(vern, W.done); yield* finish(q, W);
   }
   yield* linger(vern, W);
-}
-
-// ---- Apiary, where forty hubs run on one bench: Bertil hears what is wrong with yours as you coast by, and you ride off on one of his. ----
-const HUB = 'chris-king-classic-brass', LISTEN = 2.2;      // seconds of coasting he needs
-export function* hub(D, q, W, H) {
-  const { S, sound, state } = D, { s, aim, finish, meet, chat, far, who, linger } = H, P = TRADE.find(p => p.id === 'apiary'); if (!P) return;
-  const bertil = who('Bertil', q.at, {}, P.keep); P.out = true; S.later(() => { P.out = false; });
-  yield* meet(q, W, bertil);
-  // Past him with your legs still. sing: what your back wheel sounds like meanwhile.
-  const coast = function* (goal, sing) {
-    aim(q, goal, there(bertil)); let t = 0, beat = 0, told = 0;
-    while (t < LISTEN) {
-      const dt = Math.min(0.05, yield), b = D.b, v = Math.hypot(b.vx, b.vz); told -= dt;
-      if (!onBike(D) || far(q.at[0], q.at[1]) > 26 || v < 1.6) { t = 0; continue; }
-      if (b.pedalling) { if (t > 0.7 && told < 0) { S.say(W.pedal, 1.8); told = 6; } t = 0; continue; }
-      if (t === 0 && told < 0) { S.say(W.near, 1.4); told = 6; } t += dt; if ((beat -= dt) < 0) beat = sing(v, t / LISTEN);
-    }
-  };
-  if (!s.done) {
-    yield* coast(W.goal, () => { sound.tone({ type: 'triangle', freq: 1500, to: 1150, len: 0.09, vol: 0.05 }); return 0.34; }); yield* chat(bertil, W.sand);
-    yield* S.cut(() => { (state.owned.hubs ??= {})[HUB] = 1; if (!why('hubs', PARTS.hubs.find(p => p.id === HUB), state.build)) { state.build.hubs = HUB; D.host.refit(); } D.place(q.at[0] - 9, q.at[1] - 3, PI / 2); }, 0.9); S.say(W.fitted, 2.6); yield* S.wait(1.2);
-    yield* coast(W.again, (v, k) => { for (const f of [196, 294]) sound.tone({ type: 'sine', freq: f * (1 + 0.12 * k), len: 0.5, vol: 0.05 }); return 0.22; }); H.chime(588); yield* chat(bertil, W.done); yield* finish(q, W);
-  }
-  yield* linger(bertil, W);
 }
 
 // ---- The Blue Hole is as deep as it ever was. In, off the high side. ----
