@@ -25,7 +25,7 @@ Objective line, cards, subtitles, minimap and full map, mission book, pause menu
   A game says its line with `tell(words, beat, stay)` in activities.js, the first line large; clubgames.js and angling.js set `panel` and its `data-beat`. Its controls go in `CONTROLS` (or
   its `help()`) as `one · two · three`: what matters most first, how to stop last, each able to stand alone. `mode.taught` keeps both quiet while somebody teaches you.
   Also: no scorecard between holes ("Birdie! two under after 4" instead), the last one drawn as paper with under par ringed and over it boxed; the throw pad and the
-  swing meter are up only while you pull or swing; toasts in a hobby have no box, nor has paintball's score; a news card goes under the line. The dominoes table keeps its panel: it is the game. Camp, brewing, trail work, boats and gliders are as they were. All the times and every word are guesses;
+  swing meter are up only while you pull or swing; toasts in a hobby have no box, nor has paintball's score; a news card goes under the line. The dominoes table keeps its panel: it is the game. Boats and gliders are as they were; seats, camp, rolling, brewing and trail work lost their box later the same day (drinks-smokes.md, "Sat down"). All the times and every word are guesses;
   seen headless with a pretend DualSense, not felt by Finn.
 - Objectives (Finn, 2026-12-20: "kind of hard to see what your objective is ... a little star on the map or a special symbol for your story
   objective, different symbols for the secondary objectives. Like make it not cluttered"): marks can have a `shape` (`drawShape` in

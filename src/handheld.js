@@ -158,6 +158,7 @@ const EMBER = new THREE.CylinderGeometry(0.0036, 0.0043, 0.0045, 8).rotateX(Math
 const DULL = new THREE.Color(0xc2410c), HOT = new THREE.Color(0xffb45a), u$ = V(0, 0, 0), x$ = V(0, 0, 0), y$ = V(0, 0, 0), z$ = V(0, 0, 0), f$ = V(0, 0, 0), c$ = V(0, 0, 0), a$ = V(0, 0, 0), b$ = V(0, 0, 0), M$ = new THREE.Matrix4();
 const SWAP = 0.24;                                          // seconds from the hand to a pocket, and out again
 
+const ACROSS = new THREE.Vector3(1, 0, 0);
 export function makeHeld(parent) {
   const mesh = propMesh(), ember = new THREE.Mesh(EMBER, new THREE.MeshBasicMaterial({ color: 0xff5a1f }));
   mesh.matrixAutoUpdate = false; mesh.visible = false;
@@ -188,7 +189,7 @@ export function makeHeld(parent) {
       // Swallowing: the drink rocks a little with each one.
       const gulp = sip > 0 && cur.what !== 'smoke' ? 0.07 * Math.sin(Math.min(1, sip * 4) * sip * 8.4) : 0;
       const drink = !SMOKING[cur.shape], lips = b$.copy(mouth), rest = a$.copy(o.rest);
-      if (eyes) { lips.z += (S.lead ?? 0.075) * size; lips.y += (S.lead ? 0.012 : -0.035) * size; }
+      if (eyes) { lips.z += (S.lead ?? 0.075) * size; lips.y += (S.lead ? 0.012 : -0.035) * size; if (o.tip) lips.sub(o.eye).applyAxisAngle(ACROSS, -o.tip).add(o.eye); }      // tip: how far up you are looking; your lips go with your eyes
       if (o.pocket) rest.lerp(o.pocket, 1 - out$);
       out.back = lift * (cur.what === 'beer' || cur.what === 'coffee' ? (cur.shape === 'iced' ? -0.1 : 0.1 + 0.3 * (1 - left)) : cur.what === 'smoke' ? 0.03 : -0.03);
       if (drink) { const [a, b] = eyes ? S.pov : S.tip, t = (a + (b - a) * (1 - left)) * turn + gulp; u$.set(s * 0.1 * (1 - turn), Math.cos(t), -Math.sin(t)).normalize(); }
@@ -197,6 +198,7 @@ export function makeHeld(parent) {
         u$.set(eyes ? -s * 0.12 : s * 0.04, eyes ? 0.3 : cur.shape === 'pipe' ? 0 : 0.05, 1).normalize();
         u$.lerp(c$, 1 - turn).normalize();
       }
+      if (eyes && o.tip) u$.applyAxisAngle(ACROSS, -o.tip);
       // The arm and the hand settle on each other: the hand's fingers go on from the forearm, square to what it holds.
       out.at.copy(rest);
       for (let i = 0; i < 3; i++) {
