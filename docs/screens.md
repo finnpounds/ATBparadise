@@ -20,6 +20,9 @@ Objective line, cards, subtitles, minimap and full map, mission book, pause menu
     There is no Back button in the list any more: the bar has it. The told stories' card (second/options.js) has the same rows and starts on the first setting.
   - **Passport**: the arrows, or L1 R1, turn the page; Cross goes to that island and does nothing where you can't (it used to close the page). Seven stamps or more are drawn smaller, so a page always fits.
   - **Camera, photo mode, replay, binoculars, album, day book** (photo.js, daypage.js): their key lists in dark boxes are the bar now. In the album Circle and Close go back from the big picture first, and Delete asks on its own button.
+  - The shutter (Finn, 2026-12-29: "For camera, it says R2 to take a picture, but it's actually X"): R2 on foot only raised the camera, and in the viewfinder it did nothing, or put the camera on its tripod.
+    Now R2 and Cross both take the picture (a click too, once the view is held), the hint on foot says "Raise the camera", and the tripod is d-pad right (R on the keys). The press that raises it takes no picture. In photo mode R2 and L2 still fly
+    up and down, so there it is Cross, as its bar says.
   - The row of things on foot in Explore has no tiles: the one in hand is bigger, with a red line under it, and only it is named. The feel sliders and the longboard page's pause card are paper too.
   - News that comes in waits off the settings, map, album and day book, and stands beside a counter or the bag. The film camera's frame is a little smaller on a wide screen, so that the bar is clear of it.
   All of it is Claude's design, seen headless with a pretend DualSense, by keyboard and at a phone's size, not felt by Finn. Not tried: a real controller, touch by hand, Safari.

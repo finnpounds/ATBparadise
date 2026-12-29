@@ -180,11 +180,12 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       mouseX: m.dx, mouseY: m.dy, wheel: m.wheel };
   }
   const KEYS = { Space: 'shoot', Enter: 'shoot', Escape: 'back', KeyT: 'square', KeyC: 'triangle', KeyY: 'triangle', KeyQ: 'l1', KeyE: 'r1',
-    BracketLeft: 'left', BracketRight: 'right', KeyH: 'up', KeyG: 'down', KeyL: 'square', KeyP: 'square', KeyR: 'r2' };
+    BracketLeft: 'left', BracketRight: 'right', KeyH: 'up', KeyG: 'down', KeyL: 'square', KeyP: 'square', KeyR: 'tripod' };
   addEventListener('pointermove', e => { if (!mode) return; if (document.pointerLockElement || mouse.drag) { mouse.dx += e.movementX; mouse.dy += e.movementY; } });
   addEventListener('pointerdown', e => {
     if (!mode || mode.kind === 'album' || e.target.closest?.('#album, #settings, #workshop')) return;
-    if (mode.kind === 'camera' && !document.pointerLockElement) renderer.domElement.requestPointerLock?.();
+    if (mode.kind === 'camera' && !mode.glass && document.pointerLockElement && e.button === 0) pressed.add('shoot');      // the first click holds the view, the next ones take the picture
+    else if (mode.kind === 'camera' && !document.pointerLockElement) renderer.domElement.requestPointerLock?.();
     else mouse.drag = true;
   });
   addEventListener('pointerup', () => { mouse.drag = false; });
@@ -396,9 +397,10 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     const roll = loaded(state);
     titleEl.textContent = `${c.name} · ${Math.round(m.mm)} mm${roll ? ` · ${FILMS[roll].name}, ${filmLeft(state, roll)} left` : ''}${document.pointerLockElement || I.pad ? '' : ' · click the view to look with the mouse'}`;
     const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'L stick', 'R stick', '▲'] : ['Space', 'Esc', 'L', 'C', 'Z X', 'WASD', 'Mouse', 'H'];
-    foot([{ k: g[0], what: 'Take it', main: true }, { k: g[backTo ? 2 : 7], what: 'Film' }, c.mm.length > 1 && { k: g[4], what: 'Zoom' }, { k: g[5], what: 'Walk' }, { k: g[6], what: 'Look' }, '|',
-      !backTo && { k: g[2], what: m.laid ? 'Stand the bike up' : 'Lay the bike down' }, hasKit(state, 'tripod') && !c.slow && { k: I.pad ? 'R2' : 'R', what: 'Tripod' }, { k: g[3], what: 'Album' }, { k: g[1], what: backTo ? 'Put it away' : 'Back', go: true }]);
-    if (I.hit.r2 && hasKit(state, 'tripod') && !c.slow) return putStand(m, y, c);
+    foot([{ k: I.pad ? 'R2 ✕' : document.pointerLockElement ? 'Click' : g[0], what: 'Take it', main: true }, { k: g[backTo ? 2 : 7], what: 'Film' }, c.mm.length > 1 && { k: g[4], what: 'Zoom' }, { k: g[5], what: 'Walk' }, { k: g[6], what: 'Look' }, '|',
+      !backTo && { k: g[2], what: m.laid ? 'Stand the bike up' : 'Lay the bike down' }, hasKit(state, 'tripod') && !c.slow && { k: I.pad ? '▶' : 'R', what: 'Tripod' }, { k: g[3], what: 'Album' }, { k: g[1], what: backTo ? 'Put it away' : 'Back', go: true }]);
+    if (I.hit.r2) I.hit.shoot = true;      // R2 raised the camera, so R2 takes the picture too (Finn, 2026-12-29: "it says R2 to take a picture, but it's actually X")
+    if ((I.hit.tripod || I.pad && I.hit.right) && hasKit(state, 'tripod') && !c.slow) return putStand(m, y, c);
     const now = { look: filmLook(), crop: r, kind: 'camera', seen, camera: c, film: loaded(state) };
     if (m.open) {                       // no lens, so the light takes its time: many pictures laid over each other, and only what stays put is left in them
       m.open.t += dt;
