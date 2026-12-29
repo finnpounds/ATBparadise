@@ -7,8 +7,10 @@ Finn, 2026-12-27, 10:45 pm ET: "the wet/dry thing is a little weak and hard to k
 **The four rules**
 1. A puddle sits where something broke and nobody mended it, and shows that place half a year ago. Mend it and the water drains. A pond, a lake or the sea belongs where it is, so it shows the sky.
 2. Anybody can look. You get through only if you left something there you are not done with; a job somebody gives you counts. Finish it, and it is only a puddle to you. Everybody else gets a wet foot.
-3. Your way home is the puddle you came in by, and it is drying up. The bigger it is, the longer you have. If it goes, you wait there until rain at home fills it.
+3. Your way home is the puddle you came in by, and it is drying up. The bigger it is, the longer you have. If it dries right out it is only a pothole, and that way is gone: the past is in that particular water, and new rain is only rain until it has lain there half a year. (Finn, 2026-12-29, "yes. I like all the rules", to "new rain starts a new half year". Before that it said you wait for rain.)
 4. Don't let yourself see you. There is one of you then, the earlier one, who goes on and forgets.
+
+**Rule 2 says no to you, once** (Finn, 2026-12-29: rule 2 "is just decoration. unless it's something that's crucial to the end of all this", which it is). In January Wren sends her glove back out of the puddle by the glove tree. You reach in after it: still summer in there, and your hand stops on the road, two inches down (`slope.glove`, `GLOVE.only`). What you had left there has come back, so there is no way in. Edie half says why. Nobody explains it.
 
 **Why here**
 - These islands are kept up by one person. Water that falls on something kept up runs off. Water that falls on something let go has nowhere to go, and sinks slowly: what comes up under it is rain from half a year ago, with what it saw. So it is about care, not about magic spots.
@@ -24,7 +26,7 @@ Finn, 2026-12-27, 10:45 pm ET: "the wet/dry thing is a little weak and hard to k
 
 | Who | What | Since |
 |---|---|---|
-| Wren | the best summer of her life | Last August, from Lamp Lane. The heat dried it behind her. She could have waited for rain; she rode into the next one, half a year further back, and again each time a summer ended |
+| Wren | the best summer of her life | Last August, from Lamp Lane. The heat dried it behind her. New rain there would have been no use to her for half a year; she rode into the next one, half a year further back, and again each time a summer ended |
 | Emil | one more lunch with Bea | Until it is eaten. Then he is done, and sails |
 | Emil's cat | Bea's lap | It saw itself. One cat |
 | You | the list, once you have taken it on, and each job after | |
@@ -35,7 +37,7 @@ Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: the
 **What a puddle does over a year**
 - It keeps pace: it shows half a year ago today, so what is in it moves on by a day each day. A door missed opens on a later day.
 - October shows April, December June, February August (the night she left), March September. From April on, October is in there, and so are you.
-- Rain fills them and makes more; that is when there is most to see. A dry spell shrinks them all: by July only the pothole on Lamp Lane is left, and that is going. In hard frost they are ice and show nothing, until the thaw.
+- Rain tops up the ones that are there and starts new ones, which show nothing yet. A dry spell shrinks them all: by July only the pothole on Lamp Lane is left, and that is going. In hard frost they are ice and show nothing, until the thaw.
 - The other side has weather and light of its own. It is half a year behind give or take some hours: the street party at the thaw's dawn, the July fireworks at New Year's five o'clock.
 - What you do in there has always happened. Things cross in your hands, or dropped in where somebody is.
 
@@ -70,8 +72,9 @@ Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: the
 
 ## Your own page (2026-12-28)
 Finn, 2026-12-28: "You should also maybe have your own note throughout the game that you kind of fill in. And it sort of like shows the sort of like overlaps between the story structure and your structure ... We like look at it once after a few missions just to be like, hold on, where am I? And that sort of sticks in your mind for defining the rules of all the next parts."
-- **The scene** is `slope.sheet`, the last step of January, the night before the thaw (`sheet.js`; what is on the paper is `sheetart.js`; the words are `SHEET` in words.js). You unfold Hal's timetable, draw the waterline, and your months October to February draw themselves over it. Then you put four things of Wren's under the right one: her first day, the summer by the station, the glove, the night she left. May fills itself in. Each lands half a year under yours, and only then is the rule written: "Same place. Half a year under me." Folded along the water and held to the lamp, her half shows through yours.
-- It can't be failed: a wrong place says why, out of something you have seen, and after five it goes where it belongs.
-- **Afterwards** it is in the roll, "Your page" (`sheetPocket()`; a pocket thing with `look()` gives canvases, which bag.js shows over the rest). February fills in after the thaw, and a back page takes a month more after each of March, April, the fair, July and September (`LATER`). Nothing asks you to look.
-- **Must hold.** Wren's row ends at August: where she went after that is not on it. The back page is what lay under YOU, not her. The page only says what has been seen by then, so a change to the puddle of any month in October to February changes it too. Hers is drawn as the same picture hung under the line: that is what makes the fold match.
-- Claude's: the moment, the drawings and every word. Not judged by Finn, not heard, not tried on a real controller or phone.
+- **It grows** (2026-12-29, the plot audit; Finn: "everything else looks good"). It is the back of Hal's timetable, a drawing for each month: yours over a line of water, Wren's under it. December's call to Hal draws October and December (`wren.call`), New Year's Eve adds the bridge (`bridge.over`), January's call the glove (`slope.ring`): all `jot()` in `sheet.js`, held up where you stand, one press each. The notes `page2`, `page3`, `page4` say how far it has got.
+- **Where am I?** is `slope.sheet`, the last step of January, the night before the thaw. Unfolded on a table, you write February, which has nothing to it yet, and find where the last of hers goes: August, the night she left. Then the rule, "Same place. Half a year under me."; the page folded along the water and held to the lamp, and her half shows through yours. It can't be failed: under any other month it says what that month did have, and after five it goes where it belongs. What is on the paper is `sheetart.js`; the words are `SHEET` in words.js.
+- **It is the only place February is worked out.** Nobody says it before: not Hal in December, at New Year's or in January, nor the book's back page, which has the rules and no calendar.
+- **In your pocket** it is "Your page", from December (`sheetPocket()`; a pocket thing with `look()` gives canvases, which bag.js shows over the rest). February fills in after the thaw, and a back page takes a month more after each of March, April, the fair, July and September (`LATER`). Nothing asks you to look.
+- **Must hold.** Only what was seen in the world goes on it, nothing from the book: Wren made the book up, partly out of her own life (Finn, 2026-12-29: "it's partially autobiographical. but not wholly"). So October is "her tree", not "her first day", and there is no May, because no puddle showed one. Wren's row ends at August: where she went after that is not on it. The back page is what lay under YOU, not her. Hers is drawn as the same picture hung under the line: that is what makes the fold match.
+- Claude's: the drawings and every word. Not judged by Finn, not heard, not tried on a real controller or phone.

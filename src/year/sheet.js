@@ -1,24 +1,38 @@
-// The night before the thaw, in Edie's cabin (docs/story-water.md, "Your own page"): you can't sleep, and you work out where you are. Hal's timetable is unfolded and its blank side filled in: your months over a line of water, Wren's
-// under it, one put down after another till it is plain that hers always lies half a year under yours. Then it is folded along the water and held up to the lamp, and she shows through. What is drawn is sheetart.js; the words are SHEET.
+// The night before the thaw, in Edie's cabin (docs/story-water.md, "Your own page"): you can't sleep, and you work out where you are. The back of Hal's timetable has four months on it by now (jot(), below: December, New Year's, January), yours over a line of water and Wren's
+// under it, half a year behind. One of hers is left, and the only place for it is a month you haven't had yet. Then it is folded along the water and held up to the lamp, and she shows through. What is drawn is sheetart.js; the words are SHEET.
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { solid, B, C } from '../second/solid.js';
-import { load } from '../second/save.js';
+import { load, note, noted } from '../second/save.js';
 import { past } from '../second/story.js';
 import { book } from '../momentThings.js';
 import { mitten } from '../water/things.js';
-import { SIZE, WATER, COLS, LATER, across, blank, page1, page2, secs, through } from './sheetart.js';
+import { SIZE, WATER, COLS, LATER, across, blank, page1, page2, secs, through, upto } from './sheetart.js';
 import { SHEET as W } from './words.js';
 
 const PI = Math.PI, [PW, PH] = SIZE, WIDE = 0.46, M = WIDE / PW, UP = WATER * M, DOWN = (PH - WATER) * M, FULL = Array(COLS).fill(1);
 const canvas = (w = PW, h = PH) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-// To read again, in your pockets, once the night is behind you: the page as you left it, with February on it once that has been, and on its back a month more after each island.
+// To read again, in your pockets, from the first time you write on it: as many months as you have put down, February once that has been, and on its back a month more after each island.
 export function sheetPocket() {
-  const now = load().part; if (!now || !past('slope', now)) return [];
-  const done = LATER.filter(id => past(id, now)).length, [icon, name, note] = W.pocket;
-  const side = f => { const c = canvas(), x = c.getContext('2d'); blank(x); f(x); return c; };
-  return [{ icon, name, note, use: W.look, look: () => [side(x => page1(x, { line: 1, me: FULL, wren: FULL, rule: 1, later: past('thaw', now) ? 1 : 0, ring: past('thaw', now) ? 0 : 1 })), ...done ? [side(x => page2(x, done))] : []] }];
+  const now = load().part; if (!now) return [];
+  const done = LATER.filter(id => past(id, now)).length, n = past('slope', now) ? COLS : noted('page4') ? 4 : noted('page3') || past('bridge', now) ? 3 : noted('page2') || past('wren', now) ? 2 : 0, [icon, name, note] = W.pocket; if (!n) return [];
+  const side = f => { const c = canvas(), x = c.getContext('2d'); blank(x); f(x); return c; }, all = n === COLS, seen = past('thaw', now);
+  return [{ icon, name, note, use: W.look, look: () => [side(x => page1(x, { ...upto(n), rule: +all, later: +seen, ring: +(all && !seen) })), ...done ? [side(x => page2(x, done))] : []] }];
+}
+
+// A month or two more on it, wherever you are standing: held up in front of you and written on, from month `a` up to `b`. It stays in your hand till put().
+export function* jot(D, a, b) {
+  const { S, V, sound } = D, c = canvas(), x = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const g = S.add(new THREE.Mesh(new THREE.PlaneGeometry(1, PH / PW), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }))), st = upto(a), draw = () => { blank(x); page1(x, st); t.needsUpdate = true; };
+  // Put in place as it is drawn, by the camera that draws it: the eyes lean and sway after everything else has moved, and by E.p the top of the page was cut off.
+  const near = 0.3, at = V(0, 0, 0), size = V(1, 1, 1); let up = 0; g.frustumCulled = false;
+  g.onBeforeRender = (_r, _s, cam) => { const e = cam.projectionMatrix.elements, h = 2 * near / e[5]; g.matrixWorld.compose(at.set(0, h * (0.09 - 0.9 * (1 - up) ** 2), -near), new THREE.Quaternion(), size.setScalar(Math.min(0.94 * 2 * near / e[0], 0.76 * h * PW / PH))).premultiply(cam.matrixWorld); };
+  draw(); sound.page(); S.par((function* () { while (up < 1) up = Math.min(1, up + (yield) / 0.35); })()); yield* S.wait(0.6);
+  const go = function* (secs, set) { let s = 0; for (let t = 0; t < secs;) { const dt = yield; t += dt; set(Math.min(1, t / secs)); draw(); if ((s += dt) > 0.09) { s = 0; sound.tone({ noise: true, freq: 3400 + 900 * D.rand(), len: 0.05, vol: 0.012 }); } } };
+  if (!a) yield* go(0.7, k => { st.line = k; });
+  for (let i = a; i < b; i++) { yield* go(1.1, k => { st.me[i] = k; }); yield* S.wait(0.2); yield* go(1.3, k => { st.wren[i] = k; }); sound.dip(0, 1, 0.5); yield* S.wait(0.5); }
+  note(`page${b}`); return { put() { S.drop(g); t.dispose(); sound.page(); } };
 }
 
 // The sheet of paper: two halves with a hinge at the waterline, drawn again whenever `st` has changed.
@@ -50,7 +64,7 @@ export function* sheet(D) {
   // The timetable, folded, and the pencil. Flat on the table it is `lie`; in front of your eyes, `held`.
   const paper = leaves(), G = paper.g; S.add(G); G.visible = false; paper.tone(0.93); const pencil = S.add(solid([[C(0.0042, 0.0042, 0.13, 6), 0xd9a021, 0, 0.085, 0], [C(0.0042, 0.0004, 0.02, 6), 0xe9cfa0, 0, 0.01, 0], [C(0.0045, 0.0045, 0.012, 6), 0xc8707a, 0, 0.156, 0]])); pencil.visible = false;
   const mid = w(-0.02, T + 0.004, 0.13), flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-PI / 2, 0, 0)), spot = (x, y) => V(mid.x + (x - PW / 2) * M, mid.y, mid.z + (y - WATER) * M);
-  const st = { line: 0, me: [0, 0, 0, 0, 0], wren: [0, 0, 0, 0, 0], rule: 0, ring: 0, ghost: null }, draw = light => paper.draw(st, light); draw();
+  const st = upto(COLS - 1), draw = light => paper.draw(st, light); draw();
   const DIR = V(0.5, 0.62, 0.6).normalize(), LEAN = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), DIR), tip = V(0, 0, 0), write = (x, y, k = 0) => { tip.copy(spot(x, y)); tip.y += 0.004 + 0.03 * k; pencil.visible = true; pencil.position.copy(tip); pencil.quaternion.copy(LEAN); arm.grip(tip.clone().addScaledVector(DIR, 0.055), tip.clone().add(V(0.24, 0.1, 0.34)), DIR, 0.005, 0.85); }, off = () => { pencil.visible = false; arm.hide(); };
   const scratch = () => sound.tone({ noise: true, freq: 3400 + 900 * D.rand(), len: 0.05, vol: 0.012 });
   // Something drawn bit by bit, the pencil going over it: set(k) as far as it is, where(k) its tip on the page.
@@ -62,28 +76,20 @@ export function* sheet(D) {
   // Unfolded: the top half first, and the other from behind it.
   sound.page(); G.visible = true; G.position.copy(mid); G.quaternion.copy(flat); E.still = true; const a0 = E.at.clone(), far = Math.max(0.4, 0.26 / Math.min(1.2, Math.max(0.42, D.camera.aspect * 0.52))), a1 = V(mid.x, mid.y + far * 1.06, mid.z + 0.03 + far * 0.24), y0 = E.yaw, p0 = E.pitch;
   for (let t = 0; t < 1.3;) { t += yield; const k = ease(clamp(t / 1.3, 0, 1)); paper.half.rotation.x = -PI * 0.98 * (1 - k); G.position.y = mid.y + 0.09 * Math.sin(k * PI); E.at.lerpVectors(a0, a1, k); E.pitch = lerp(p0, -1.372, k); E.yaw = lerp(y0, PI, k); E.fov = lerp(50, 52, k); } G.position.copy(mid);
-  // The line, and your own months over it.
-  yield; yield* S.hold(W.draw, 1.5, k => { st.line = k; draw(); write(40 + 1320 * k, WATER + 7 * Math.sin(k * 46)); if (D.rand() < 0.2) scratch(); }); st.line = 1; draw();
-  for (let i = 0; i < COLS; i++) { yield* drawn(Math.min(1.5, secs(i, true) * 0.8 + 0.3), k => { st.me[i] = k; }, over(i, 60, 440)); if (!i) S.say(W.mine0[0], 1.6); }
-  off(); yield* S.wait(0.4); yield* S.line(W.hers0[0]);
-
-  // ---- Hers, one after another: under which of yours does it go? The month itself is only written once it is there. ----
-  let where = 4, misses = 0;
-  for (const m of [0, 2, 3, 4]) {
-    S.say(W.put[m], 60); let was = 1, slid = 0, x = across(where), dirty = true; D.drag.x = 0; const free = [0, 1, 2, 3, 4].filter(i => i !== 1 && !st.wren[i]); where = free.at(-1); x = across(where); let hint = '', again = 0;
+  // The month that is next, which has nothing to it yet; and the last of hers. Under which of yours does it go?
+  const LAST = COLS - 1; yield; yield* S.wait(0.7); yield* drawn(0.7, k => { st.me[LAST] = k; }, over(LAST, 60, 120)); off(); yield* S.wait(0.3);
+  { S.say(W.put[0], 60); let where = 0, misses = 0, was = 1, slid = 0, x = across(where), dirty = true, hint = '', again = 0; D.drag.x = 0;
     for (;;) {
-      const dt = yield, h = `${free.length > 1 ? `<b>${input.using === 'touch' ? 'Swipe' : input.word('stick')}</b>Choose &nbsp; ` : ''}${S.btn('go', W.here)}`; if (again > 0 && (again -= dt) <= 0) S.say(W.put[m], 60); if (h !== hint) S.hint(hint = h);
+      const dt = yield, h = `<b>${input.using === 'touch' ? 'Swipe' : input.word('stick')}</b>Choose &nbsp; ${S.btn('go', W.here)}`; if (again > 0 && (again -= dt) <= 0) S.say(W.put[0], 60); if (h !== hint) S.hint(hint = h);
       const sx = Math.abs(input.stick.x) > 0.5 ? input.stick.x : input.look.x, go = Math.abs(sx) > 0.5 ? Math.sign(sx) : 0; slid += input.using === 'touch' ? D.drag.x : 0; D.drag.x = 0; const step = Math.abs(slid) > 46 ? Math.sign(slid) : go !== was ? go : 0; was = go;
-      if (step) { slid = 0; const j = clamp(free.indexOf(where) + step, 0, free.length - 1); if (free[j] !== where) { where = free[j]; dirty = true; sound.tone({ type: 'triangle', freq: 2300, to: 1600, len: 0.03, vol: 0.015 }); } }
-      if (dirty) { dirty = false; st.ghost = { i: where, m }; draw(); } x += (across(where) - x) * (1 - Math.exp(-dt * 12)); write(x + 96, WATER + 210, 0.6);
+      if (step) { slid = 0; const j = clamp(where + step, 0, LAST); if (j !== where) { where = j; dirty = true; sound.tone({ type: 'triangle', freq: 2300, to: 1600, len: 0.03, vol: 0.015 }); } }
+      if (dirty) { dirty = false; st.ghost = { i: where, m: LAST }; draw(); } x += (across(where) - x) * (1 - Math.exp(-dt * 12)); write(x + 96, WATER + 210, 0.6);
       if (!input.press || Math.abs(slid) > 14) continue;
-      if (where === m || misses > 4) { where = m; break; }
-      // Not there: rubbed out, and why, out of what you have seen. After a few it goes where it goes.
-      misses++; S.say(W.no[m], 9); again = 2.6; input.rumble(0.4, 0.2, 90); for (let k = 0; k < 0.5;) { k += yield; write(across(where) + 60 * Math.sin(k * 40), WATER + 150); if (D.rand() < 0.3) scratch(); }
+      if (where === LAST || misses > 4) break;
+      // Not there: what that month did have in it. After a few it goes where it goes.
+      misses++; S.say(W.no[where], 9); again = 2.6; input.rumble(0.4, 0.2, 90); for (let k = 0; k < 0.5;) { k += yield; write(across(where) + 60 * Math.sin(k * 40), WATER + 150); if (D.rand() < 0.3) scratch(); }
     }
-    S.hint(); S.say(''); st.ghost = null; sound.dip(0, 1, 0.6); input.rumble(0.3, 0.3, 90); yield* drawn(1.1, k => { st.wren[m] = k; }, over(m, WATER + 40, WATER + 400)); st.wren[m] = 1; draw(); sound.tone({ type: 'triangle', freq: 330 * [1, 0, 1.125, 1.25, 1.5][m], len: 0.5, vol: 0.05 });
-    if (!m) { yield* drawn(0.8, k => { st.wren[1] = k; }, over(1, WATER + 40, WATER + 400)); } off(); yield* S.wait(0.35);
-  }
+    S.hint(); S.say(''); st.ghost = null; sound.dip(0, 1, 0.6); input.rumble(0.3, 0.3, 90); yield* drawn(1.3, k => { st.wren[LAST] = k; }, over(LAST, WATER + 40, WATER + 400)); st.wren[LAST] = 1; draw(); sound.tone({ type: 'triangle', freq: 495, len: 0.5, vol: 0.05 }); off(); yield* S.wait(0.35); }
   yield* S.line(W.all[0]); yield* drawn(0.9, k => { st.ring = k; }, k => [across(4) + 66 + 72 * Math.cos(-1.4 + 6.7 * k), WATER - 80 + 72 * Math.sin(-1.4 + 6.7 * k)]); off(); yield* S.wait(0.3);
   yield* S.press(W.write); yield* drawn(1.7, k => { st.rule = k; }, k => [lerp(360, 1040, k), 1000]); off(); yield* S.wait(0.7);
 
