@@ -5639,7 +5639,7 @@ if (OPEN.includes(MAP_ID)) {
   const O = await import('./src/ownTrail.js'), { createBike, stepBike } = await import('./src/physics.js'), s = {}, air = {}, got = {}, SPEED = { pop: 6, kick: 7.5, send: 9 };
   O.layLimbs();   // (and once more after the last thing is laid, as main.js does it)
   let n = 0; const dice = () => { n = (n * 16807 + 11) % 2147483647; return n / 2147483647; }; n = 4242;
-  for (const k in O.KICKERS) { air[k] = []; for (let i = 0; i < 6000 && air[k].length < 5; i++) {
+  for (const k in O.KICKERS) { air[k] = []; for (let i = 0; i < 60000 && air[k].length < 40; i++) {   // (forty of each: five are too few to tell a big one from a small one on rough ground)
     const x = (dice() - 0.5) * 1.7 * HALF, z = (dice() - 0.5) * 1.7 * HALF, a = dice() * 6.283, fx = Math.sin(a), fz = Math.cos(a), was = world.height(x, z);
     if (O.noKicker(s, k, x, z, a)) continue;
     let clear = true; for (let u = -20; u < 22 && clear; u++) for (const v of [-1, 0, 1]) { const px = x + fx * u + fz * v, pz = z + fz * u - fx * v; clear = clear && !world.blocked(px, pz) && !world.rockUnder(px, pz)[1] && world.surfaceAt(px, pz) !== "water" && Math.abs(world.height(px + fx, pz + fz) - world.height(px, pz)) < 0.25; }
