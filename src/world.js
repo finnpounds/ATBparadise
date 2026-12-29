@@ -244,11 +244,15 @@ export function pour({ name, y, p, over }) {
 // The roads round Topmount (toproads.js): what they make of the land, and their decks, which like a railway's are there for whoever is up on one.
 let ROADS = null;
 export const setRoads = r => { ROADS = r; };
-export const roadSunk = (x, z, cell) => ROADS ? ROADS.sunk(x, z, cell) : 0;
+export const roadSunk = (x, z, cell) => (ROADS ? ROADS.sunk(x, z, cell) : 0) + (LIE && lies(x, z) ? LIE.sunk(x, z, cell) : 0);
+// Ground of an exact shape of its own, let into the finished land late (velodrome.js, laid by centers.js): { box: [x0, z0, x1, z1], at(x, z, h), deck(x, z, feet), surface(x, z), sunk(x, z, cell) }.
+let LIE = null;
+export const setGround = g => { LIE = g; };
+const lies = (x, z) => x > LIE.box[0] && x < LIE.box[2] && z > LIE.box[1] && z < LIE.box[3];
 const onRoadDeck = (x, z) => ROADS !== null && feet !== null && roadDeck(x, z) !== null;   // up there nothing that grows, stands or lies on the land is in the way
 const onExactRoad = (x, z) => ROADS !== null && (onRoadDeck(x, z) || ROADS.paved(x, z));
 const roadDeck = (x, z) => ROADS ? ROADS.deck(x, z, feet, feetX, feetZ) : null;
-export const surfaceAt = (x, z) => { if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g]; };
+export const surfaceAt = (x, z) => { if (LIE && lies(x, z)) { const s = LIE.surface(x, z); if (s) return s; } if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g] === 'sand' && FLOOR_AT && onFloor(x, z)?.k === 'center' ? 'dirt' : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -1099,6 +1103,7 @@ export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1) || !!FL
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 // berms: false gives it without them, null without them or the jumps (what a berm is graded on).
 export function height(x, z, deck = true, berms = true) {
+  if (deck && LIE && lies(x, z)) { const y = LIE.deck(x, z, feet); if (y !== null) return y; }
   if (deck && ROADS) { const y = roadDeck(x, z); if (y !== null) return y; }
   if (deck && top) { const y = TOPS.top(top, x, z); if (y !== null) return Math.max(y, height(x, z, false, berms)); }
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
@@ -1150,7 +1155,8 @@ export function height(x, z, deck = true, berms = true) {
   if (CITY) h += CITY.lie(x, z);
   if (PARKS) h = PARKS.at(x, z, h);
   if (BANKED && BANKED.has(tile(x, z))) h += bankLift(x, z);
-  return ROADS ? ROADS.ground(x, z, h) : h;
+  if (ROADS) h = ROADS.ground(x, z, h);
+  return LIE && lies(x, z) ? LIE.at(x, z, h) : h;
 }
 // Low banks of earth where water stood over the ground beside it (sinkwater.js): how much each metre's corner is raised. None until they are laid.
 let BANKS = null, BANKED = null;
@@ -1222,7 +1228,7 @@ function onBridge(x, z, margin = 0) {
     if (u < 0 || u > br.len || Math.abs(v) > br.w / 2 + margin) continue;
     if (br.hole && u > br.hole[0] && u < br.hole[1]) continue;    // its moving span is up (drawbridges.js)
     const y = br.high ? deckAt(br, u) : br.ya + (br.yb - br.ya) * u / br.len;
-    if (br.high && feet !== null && feet < y - BELOW) continue;   // you are down in the gully under it
+    if ((br.high || br.under) && feet !== null && feet < y - BELOW) continue;   // you are down in the gully under it (under: one with a way below, centers.js)
     return { bridge: br, u, v, y };
   }
   return null;
@@ -1619,7 +1625,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   }
   // A bridge's sides, 0.2 m thick, its whole length and as high as they are drawn: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + body);
-  if (on && on.bridge !== past?.bridge && !(on.bridge.high && y < on.y - BELOW) && !(y >= on.y + sideOf(on.bridge)) && Math.abs(on.v) > on.bridge.w / 2 - body && !(on.bridge.sides && (on.u < on.bridge.sides[on.v < 0 ? -1 : 1][0] || on.u > on.bridge.sides[on.v < 0 ? -1 : 1][1]))) {
+  if (on && on.bridge !== past?.bridge && !((on.bridge.high || on.bridge.under) && y < on.y - BELOW) && !(y >= on.y + sideOf(on.bridge)) && Math.abs(on.v) > on.bridge.w / 2 - body && !(on.bridge.sides && (on.u < on.bridge.sides[on.v < 0 ? -1 : 1][0] || on.u > on.bridge.sides[on.v < 0 ? -1 : 1][1]))) {
     const { heading } = on.bridge, side = Math.sign(on.v) || 1, inner = Math.abs(on.v) < on.bridge.w / 2 + 0.1;
     const nx = Math.cos(heading) * side * (inner ? -1 : 1), nz = -Math.sin(heading) * side * (inner ? -1 : 1);
     return [nx, nz, inner ? Math.abs(on.v) - (on.bridge.w / 2 - body) : on.bridge.w / 2 + 0.2 + body - Math.abs(on.v)];
