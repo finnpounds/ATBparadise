@@ -4,6 +4,7 @@
 // no rendering: meetups.js runs them in the game, weekendMesh.js draws the stalls and the show, check.mjs checks them.
 import * as world from './world.js';
 import { PARTS, PRESETS, STOCK, resolve, colourway, title, BAGS } from './catalogue.js';
+import { kept } from './resting.js';
 import { price } from './economy.js';
 import { spares } from './garage.js';
 import { dupes, lose } from './spares.js';
@@ -70,7 +71,7 @@ export function ahead(state) {
 // shops' books say for its kind and shape, more for a grail or an odd colour; a seller gives half as much again for what they're after.
 export const SELLERS = 6, FAIR = 0.8, WANT = 1.5;
 const GOODS = ['tyres', 'bars', 'cranks', 'saddle', 'hubs', 'rearMech', 'pedals', 'rims', 'stem', 'brakes', 'grips', 'shifters', 'cassette', 'levers', 'headset', 'light', 'frontMech', 'bell', 'rings', 'frontShifter'];
-const sellable = q => q.id !== 'none' && !q.base && !q.bling && !q.custom;
+const sellable = q => q.id !== 'none' && !q.base && !q.bling && !q.custom && kept(q);
 const POOL = Object.fromEntries(GOODS.map(s => [s, PARTS[s].filter(sellable)]));
 const part = (slot, id) => PARTS[slot].find(p => p.id === id);
 export const worth = (slot, id, c) => {

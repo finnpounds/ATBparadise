@@ -1243,9 +1243,9 @@ export function createSound() {
     engineOn(kind) { if (ctx && !engines[kind]) { engines[kind] = 'coming'; offThread(['engineLoop', ctx.sampleRate, kind], x => { engines[kind] = bed(toBuffer(x), 'lowpass', 500, 0.5, out); }); } blip({ noise: true, freq: 500, len: 0.18, vol: 0.05 }); },
     engine(kind, rev, load) {
       if (!ctx) return; const e = engines[kind]; if (!e) return this.engineOn(kind); if (e === 'coming') return;
-      const t = ctx.currentTime, g = e.gain.gain, vol = { skiff: 0.075, jetski: 0.08, airboat: 0.1, lobster: 0.07 }[kind];      // a guess, kept under the voices: not yet heard by anybody
+      const t = ctx.currentTime, g = e.gain.gain, vol = { skiff: 0.075, jetski: 0.08, airboat: 0.1, lobster: 0.07, plane: 0.075 }[kind];      // a guess, kept under the voices: not yet heard by anybody
       g.cancelScheduledValues(t); g.setTargetAtTime(vol * (0.45 + 0.55 * load) * (0.6 + 0.4 * rev), t, 0.12); g.setTargetAtTime(0, t + 0.35, 0.2);
-      e.src.playbackRate.setTargetAtTime(kind === 'lobster' ? 0.55 + 0.75 * rev : 0.5 + 1.05 * rev, t, 0.1);
+      e.src.playbackRate.setTargetAtTime(kind === 'lobster' || kind === 'plane' ? 0.55 + 0.75 * rev : 0.5 + 1.05 * rev, t, 0.1);
       e.filter.frequency.setTargetAtTime(260 + (kind === 'jetski' ? 1900 : 1300) * rev * (0.5 + 0.5 * load), t, 0.12);
     },
     engineOff() { for (const e of Object.values(engines)) if (e.gain) { e.gain.gain.cancelScheduledValues(ctx.currentTime); e.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.25); } },

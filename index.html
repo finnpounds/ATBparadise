@@ -124,7 +124,7 @@
   body.in-workshop #sipmeter { left: var(--bikeside, 28px); right: auto !important; bottom: 70px !important; }   /* what is left of a can or a smoke, by the list and off the numbers */
   @media (max-height: 480px) { body.in-workshop #sipmeter { bottom: 46px !important; } }
   body.in-workshop #dare, body.in-workshop #trailsign, body.hanging-out #dare, body:has(#bigmap:not([hidden])) #dare { display: none; }
-  body.in-run #found { display: none; }   /* a target run or a match on the move (mountgames.js) has the top of the screen */
+  body.in-run :is(#found, #goal, #howto) { display: none !important; }   /* a target run or a match on the move (mountgames.js) has the top of the screen */
   body.aiming #prompt { display: none; }
   body.aim-says :is(.lowcue, .shoothelp) { visibility: hidden; }   /* something to shoot with up on a mount (mounted.js): its own card says what the buttons do */
   body.watching :is(#goal, #found, #toast, #dare, #trailsign, #minimap, #touch, #info, #prompt, .foot-ui) { visibility: hidden; }   /* a cutscene (cutscene.js) */
