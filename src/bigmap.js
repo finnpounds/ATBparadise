@@ -72,8 +72,9 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   };
   // The chart of every island: open, the picture (fetched the first time), the island picked, and when the wheel last turned (it takes a fresh turn to go over the edge or back).
   let wide = false, sheet = null, chosen = null, wheeled = 0;
+  const picture = () => { if (!sheet) { sheet = new Image(); sheet.src = PICTURE; } return sheet.complete && sheet.naturalWidth ? sheet : null; };
   function overEdge(out) {
-    if (out && !sheet) { sheet = new Image(); sheet.src = PICTURE; }
+    picture(); if (out) chart.opened?.();
     wide = out; chosen = null; barWas = '';
     view.x = view.z = 0; view.zoom = 1;
   }
@@ -88,6 +89,25 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     hold();
   }
 
+  // The way onto the chart that is always in sight (Finn, 2026-12-29, on Loch Ring: "I literally can't get off"): all the islands, small, in a corner of the island's own map, on the
+  // left when you are under the right one. Pressed, it is the chart.
+  const SMALL = 0.21, EDGE = 0.012;
+  let corner = 1;                                     // 1 the bottom right, 0 the bottom left
+  const inSmall = (u, v) => !wide && chart.on() && v > 1 - SMALL - EDGE && (corner ? u > 1 - SMALL - EDGE : u < SMALL + EDGE);
+  const onSmall = p => inSmall((p.x - view.x) / span() / 2 + 0.5, (p.z - view.z) / span() / 2 + 0.5);
+  function drawSmall(px, bike, lit) {
+    const w = px * SMALL, u = (bike.x - view.x) / span() / 2 + 0.5, v = (bike.z - view.z) / span() / 2 + 0.5, over = 1 - SMALL - EDGE * 3;
+    if (v > over) { if (u > over) corner = 0; else if (u < 1 - over) corner = 1; }
+    const x = corner ? px - w - px * EDGE : px * EDGE, y = px - w - px * EDGE, pic = picture(), [hx, hy] = onSheet(MAP_ID, bike.x, bike.z), fs = Math.max(px / 58, 9 * Math.min(devicePixelRatio, 2));
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, w, w * 0.05); ctx.fillStyle = '#3a8098'; ctx.fill(); ctx.clip();
+    if (pic) { ctx.imageSmoothingEnabled = true; ctx.drawImage(pic, x, y, w, w); }
+    ctx.fillStyle = 'rgba(16, 44, 56, .72)'; ctx.fillRect(x, y + w - fs * 1.7, w, fs * 1.7); ctx.restore();
+    ctx.beginPath(); ctx.roundRect(x, y, w, w, w * 0.05); ctx.strokeStyle = lit ? '#ffd23a' : '#fff'; ctx.lineWidth = px / (lit ? 170 : 300); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + hx * w, y + hy * w, px / 130, 0, 6.283); ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = '#1d1d1f'; ctx.lineWidth = px / 500; ctx.fill(); ctx.stroke();
+    ctx.font = `700 ${Math.round(fs)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('Every island', x + w / 2, y + w - fs * 0.82);
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  }
+
   // Where on the world a mouse event points.
   const at = e => {
     const box = canvas.getBoundingClientRect();
@@ -96,7 +116,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   let drag = null;                                    // a press that moves more than a few pixels pans instead of clicking
   canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointerup', () => { setTimeout(() => { drag = null; }); });
-  canvas.addEventListener('click', e => { if (!drag?.moved) wide ? api.pick(at(e)) : onClick(at(e)); });
+  canvas.addEventListener('click', e => { if (drag?.moved) return; const p = at(e); if (wide) api.pick(p); else if (onSmall(p)) overEdge(true); else onClick(p); });
   canvas.addEventListener('pointermove', e => {
     if (drag && (drag.moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6)) {
       const per = 2 * span() / canvas.getBoundingClientRect().width;
@@ -105,7 +125,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       drag = { x: e.clientX, y: e.clientY, moved: true };
     }
     const p = at(e), box = canvas.getBoundingClientRect();
-    hover = world.trailAt(p.x, p.z, 25);
+    hover = onSmall(p) ? '' : world.trailAt(p.x, p.z, 25);
+    canvas.style.cursor = onSmall(p) ? 'pointer' : '';
     pointer = { x: (e.clientX - box.left) / box.width * size, y: (e.clientY - box.top) / box.height * size };
   });
   canvas.addEventListener('pointerleave', () => { pointer = null; });
@@ -118,7 +139,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
 
   help.addEventListener('click', e => {
     const what = e.target.closest('[data-do]')?.dataset.do;
-    if (what === 'choose') api.choose(); else if (what === 'side') api.show(); else if (what === 'book') { api.close(); quests.book(); } else if (what === 'close') api.close(); else if (what === 'fly') chart.go(chosen);
+    if (what === 'choose') api.choose(); else if (what === 'side') api.show(); else if (what === 'book') { api.close(); quests.book(); } else if (what === 'close') api.close(); else if (what === 'fly') chart.go(chosen); else if (what === 'chart') overEdge(true);
     else if (what) api.zoom(what === 'in' ? 1 : -1);
   });
 
@@ -166,6 +187,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       open = true; el.hidden = false; quests.opened?.(); if (wide) overEdge(false);
       if (bike) { view.x = bike.x; view.z = bike.z; hold(); }
     },
+    chart() { if (chart.on()) overEdge(!wide); },    // every island, or back to this one
+    onSmall,                                         // whether a point on the map is on the small picture of them
     wide: () => wide,                                // the chart is up, not the island's own map
     here: b => { const [u, v] = onSheet(MAP_ID, b.x, b.z); return { x: (u - 0.5) * 2 * world.HALF, z: (v - 0.5) * 2 * world.HALF }; },   // where you are on the chart, as a point on the map's square
     // An island pressed on the chart, p as a point on the map's square: the first press picks it, a second flies there. This island is the way back to its own map.
@@ -230,7 +253,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
           pad ? { k: '✕', what: cursor.label ?? '', main: true } : { what: chosen ? `${touch ? 'Tap' : 'Click'} it again, or` : `${touch ? 'Tap' : 'Click'} an island to pick it` },
           !pad && chosen && { what: `Fly to ${MAPS[chosen].name}`, act: 'fly', main: true },
           '|',
-          { k: touch ? '' : pad ? 'R2' : '+', what: 'This island', act: 'in' },
+          { k: touch ? '' : pad ? 'L3' : 'E', what: 'This island', act: 'in' },
           { k: touch ? '' : pad ? '◯' : 'M', what: 'Close', act: 'close', go: true },
         ]);
         if (bar !== barWas) help.innerHTML = barWas = bar;
@@ -361,6 +384,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         ctx.fillText(letter, x, y);
       }
       ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+      if (chart.on()) drawSmall(px, bike, aim && inSmall(aim.x / px, aim.y / px));
       if (cursor) drawCursor(cursor.x - left, cursor.z - top, k, dot);
       caption.textContent = [signed(cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover), !phone && summary, view.zoom > 1.01 && `${view.zoom.toFixed(1)}×`].filter(Boolean).join(' · ');
       // The legend along the foot, as on the parts screen (pad.js): for the controller, the keys or a finger.
@@ -375,7 +399,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         beside && !touch && { k: k2('R stick', '↑ ↓'), what: 'List' },
         beside && pad && { k: '△', what: tab === 'key' ? 'List of missions' : 'Key', act: 'side' },
         pad && mayTravel(prefs()) && { k: 'L1 R1', what: 'Next place', wide: true },
-        { k: !touch && view.zoom <= 1 && chart.on() ? k2('R2', '+') : k2('L2 R2', '− +'), what: touch ? 'Closer' : 'Zoom', act: 'in' }, touch && { what: 'Farther', act: 'out' }, !touch && view.zoom <= 1 && chart.on() && { k: k2('L2', '−'), what: 'Every island', act: 'out' },
+        { k: k2('L2 R2', '− +'), what: touch ? 'Closer' : 'Zoom', act: 'in' }, touch && { what: 'Farther', act: 'out' }, chart.on() && { k: k2('L3', 'E'), what: 'Every island', act: 'chart' },
         { k: k2('◯', 'M'), what: 'Close', act: 'close', go: true },
       ]);
       if (barNow !== barWas) help.innerHTML = barWas = barNow;

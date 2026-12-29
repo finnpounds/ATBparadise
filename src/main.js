@@ -3159,7 +3159,9 @@ const quiet = freshQuiet();                            // the minimap's, while y
 const looked = what => { (state.knows ??= {})[what] = 1; };      // a screen looked at once is a screen you know (howto.js)
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open(), opened: () => looked('map') }, () => fog.canvas(),
   name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''),
-  { on: () => !SECOND && !inStory(state), go: flyTo });
+  { on: () => !SECOND && !inStory(state), go: flyTo, opened: () => looked('isles') });
+// Every island, from anywhere (Finn, 2026-12-29, on Loch Ring: "I literally can't get off"): the full map, already out at all of them.
+const openChart = () => { if (SECOND || inStory(state)) return bigmap.open(here()); bigmap.open(here()); bigmap.chart(); mapCursor = null; };
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -5577,7 +5579,7 @@ const hud = document.getElementById('hud'), info = document.getElementById('info
 let toastUntil = 0;
 // Getting about the menus (howto.js). Not for somebody who has ridden Explore for ten miles: they know.
 const old = !SECOND && (state.odo ?? 0) > 16000, howto = createHowto({ state, using: () => padSeen ? 'pad' : touch.active ? 'touch' : 'keys', words: MENUS,
-  can: id => !old && !JUST_KEN && (id === 'map' ? !learning(state) && Math.hypot((followed()?.target?.x ?? here().x) - here().x, (followed()?.target?.z ?? here().z) - here().z) > 60 : id === 'jobs' ? (BARE || !learning(state)) && missions().length > 2 : BARE && !!bag) });
+  can: id => id === 'isles' ? !SECOND && !JUST_KEN && !inStory(state) && !learning(state) && mayLeave(state, MAP_ID) && (old || !!state.knows?.map) : !old && !JUST_KEN && (id === 'map' ? !learning(state) && Math.hypot((followed()?.target?.x ?? here().x) - here().x, (followed()?.target?.z ?? here().z) - here().z) > 60 : id === 'jobs' ? (BARE || !learning(state)) && missions().length > 2 : BARE && !!bag) });
 // The card that says what was just picked up: its full name, big, with what it is underneath.
 const foundEl = document.getElementById('found'), goalEl = document.getElementById('goal');
 goalEl.innerHTML = '<i class="arrow">➤</i><i class="star">★</i><b></b><span></span>';
@@ -6421,6 +6423,7 @@ addEventListener('keydown', e => {
   if (bigmap.isOpen() && !bigmap.wide() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
   if (bigmap.isOpen() && !bigmap.wide() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
   if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
+  if (bigmap.isOpen() && e.code === 'KeyE' && !e.repeat) bigmap.chart();   // every island, and back
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(here());
   if (e.code === 'Escape' && !screen && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
@@ -7628,9 +7631,10 @@ renderer.setAnimationLoop(now => {
       mapCursor.z = Math.max(-world.HALF, Math.min(world.HALF, mapCursor.z + pad.move[1] * k));
       if (bigmap.wide()) {                             // the chart of every island: the cursor picks one, R2 is back to this one
         if (pad.nav.cross) bigmap.pick(mapCursor);
-        if (pad.nav.r2) { bigmap.zoom(1); mapCursor = { x: here().x, z: here().z }; }
+        if (pad.nav.r2 || pad.nav.l3) { if (pad.nav.l3) bigmap.chart(); else bigmap.zoom(1); mapCursor = { x: here().x, z: here().z }; }
         if (pad.nav.circle) bigmap.close();
         if (!bigmap.isOpen()) return;
+        if (!bigmap.wide()) return bigmap.draw(here(), mapMarks(true), state.waypoint, '', mapCursor);
         mapCursor.label = bigmap.label(mapCursor) || 'Pick an island';
         return bigmap.draw(here(), [], null, '', mapCursor);
       }
@@ -7641,6 +7645,7 @@ renderer.setAnimationLoop(now => {
         if (to) mapCursor = { x: to.x, z: to.z };
       }
       if (pad.nav.r2 || pad.nav.l2) bigmap.zoom(pad.nav.r2 ? 1 : -1, mapCursor);   // R2 closer, L2 farther, about the cursor
+      if (pad.nav.l3 || (pad.nav.cross && bigmap.onSmall(mapCursor))) { bigmap.chart(); pad.nav.cross = false; }
       if (bigmap.wide()) mapCursor = bigmap.here(here());   // over the edge, onto the chart: the cursor starts from where you are
       // The right stick goes up and down the missions (held, it repeats); Square tracks the highlighted one, or with none
       // highlighted the next that has a place, and the cursor goes to it.
@@ -7657,7 +7662,7 @@ renderer.setAnimationLoop(now => {
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
       const t = mapTarget(mapCursor);
-      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Follow: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
+      mapCursor.label = bigmap.onSmall(mapCursor) ? 'Every island' : t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Follow: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
     return bigmap.draw(here(), mapMarks(true), state.waypoint, BARE ? '★ where you’re headed · ◆ something else to do' : `Finds ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
