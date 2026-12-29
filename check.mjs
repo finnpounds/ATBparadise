@@ -10368,6 +10368,11 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
           for (const who of [...order, 'last']) { H.give(st, who); H.fit(st, who); for (const s in C.SLOTS) { const p = C.PARTS[s].find(p => p.id === build[s]), y = p && C.why(s, p, build); if (y) bad.push(`${name}, with what ${who} gave: ${s} ${y}`); if (build[s] !== 'none' && owned[s]?.[build[s]] === undefined) bad.push(`${name} has on ${build[s]}, which isn't yours`); } }
           for (const g of Object.values(H.GIVES).flat()) if (!g.slice(1).some(id => owned[g[0]][id] !== undefined)) bad.push(`nobody gives ${g[1]}`);
         }
+        { // Drop bars put on after it was all given: both makers have the other one for you.
+          const build = C.normalise(structuredClone(Object.values(C.PRESETS)[0].build ?? Object.values(C.PRESETS)[0])), st = { build, owned: Object.fromEntries(Object.keys(C.PARTS).map(s => [s, build[s] ? { [build[s]]: 1 } : {}])) };
+          for (const who of [...H.MAKERS5, 'last']) { H.give(st, who); H.fit(st, who); } const flat = build.shifters; Object.assign(build, C.withPart(build, 'bars', C.PARTS.bars.find(b => b.type === 'drop').id)); for (const s of ['shifters', 'frontShifter', 'levers']) st.owned[s][build[s]] = 1; H.fit(st, 'hobday'); H.fit(st, 'rae');
+          if (flat !== 'manyhands-shifters') bad.push('Hobday gives the wrong shifters for flat bars'); if (C.PARTS.shifters.some(p => p.id === 'manyhands-barends') && (build.shifters !== 'manyhands-barends' || build.levers !== 'manyhands-hoods')) bad.push(`nothing of Many Hands for drop bars: ${build.shifters}, ${build.levers}`);
+        }
         for (const [s, l] of Object.entries(C.PARTS)) for (const p of l) if (p.house === 'manyhands' && s !== 'frontShifter' && !Object.values(H.GIVES).flat().some(g => g[0] === s && g.includes(p.id))) bad.push(`nobody gives ${p.id}`);
       }
     }
