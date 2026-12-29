@@ -6,7 +6,7 @@ import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack, frontOf } from './catalog
 import { MAP_ID, SAVE_TAG, JUST_KEN, KEN_HOME } from './maps.js';
 import { bring, send } from './justken.js';
 import { loadSaves, writeSaves, riderKey, settleLegs, settleVolume, LEGS } from './saves.js';
-import { kitOf } from './apparel.js';
+import { kitOf, setPost, START_LOOK } from './apparel.js';
 import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
 import { loadBars } from './ownbars.js';
@@ -224,6 +224,12 @@ export function take(slot, id, condition, remember = true, how) {
     note(state, id, id === STOCK.frame ? 'your old bike, the one you learned on. It has seen some winters' : undefined);
   settle(state);   // the hardware that parts now come with, for saves from before they did
   kitOf(state);    // clothes and looks, for saves from before them
+  // Once, for saves from before 2026-12-29: a rider left at the old 178 cm is as tall as a new one, and saddles nobody had moved go up a little.
+  if (!state.saddlesUp) {
+    if (state.look.height === 178) state.look.height = START_LOOK.height;
+    for (const b of [state.build, ...(state.garage ?? []).map(g => g.build)]) if (b?.fit?.post === 0) b.fit.post = setPost(PARTS.frame.find(f => f.id === b.frame), state.look.height);
+  }
+  state.saddlesUp = 1;
 }
 
 // How good the fitted part in each slot is, 0 to 1.

@@ -10,7 +10,7 @@ import { dressRider, bone, bone2, joint as bend, clothMaterial, makeOwnHand } fr
 import { makeArmParts, worn } from './ownarm.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
-import { riderScale, clipless, CLOTH } from './apparel.js';
+import { riderScale, clipless, CLOTH, setPost } from './apparel.js';
 import { seatpost as seatpostMesh, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer as trailerMesh } from './fitments.js';
 import { barTrim } from './holds.js';
 import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, cageTo, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
@@ -163,7 +163,9 @@ export function* bikeInSteps(build, how = {}) {
   for (const g = drawBike(build, how); ;) { const s = fine(!how.lite, () => g.next()); if (s.done) return s.value; yield; }
 }
 function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
-  const rk = riderScale(who?.look?.height), parts = resolve(build), L = layout(parts, rk);
+  const rk = riderScale(who?.look?.height), parts = resolve(build);
+  if (lite && who && (build.fit?.post == null || build.fit.post === setPost(parts.frame))) parts.fit.post = setPost(parts.frame, who.look?.height);   // somebody else's bike is set up for their own legs
+  const L = layout(parts, rk);
   const { frame: f, tyres, bars, drivetrain: dt, brakes, saddle } = parts;
   const mats = {};
   // Smooth shading, so round tubes look round. Polished alloy and steel catch a bright highlight and the

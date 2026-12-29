@@ -128,7 +128,7 @@
 // M8120 (100 x 71, outdoorgearlab.com), Mallet E (94 x 75, theloamwolf.com); years: M730 (1987, mtbtimeline.com), V8 (1998, the same),
 // M959 (2002, pinkbike.com). Guessed or from memory: the sizes of the M730, V8, M747, M959, EH500 and Eggbeater, and every other year.
 
-import { room } from './geometry.js';   // the widest tyre a frame takes (why)
+import { room, setPost } from './geometry.js';   // the widest tyre a frame takes (why)
 import * as US from './units.js';
 import { BRANDS, GRADES, MAKERS } from './makers.js';
 import { short, relabel, graded } from './brands.js';
@@ -1784,7 +1784,7 @@ export const SPACER_COLOURS = [['Black', 0x1c1c1e], ['Silver', 0xc4c8cf], ['As t
 // suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
 // 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.
 export const psiFor = (width, setting = 0) => Math.round(Math.max(22, Math.min(85, 120 - 1.6 * width)) * (1 + 0.035 * setting));
-export const fitOf = build => Object.fromEntries(Object.entries(FIT).map(([k, [lo, hi]]) => [k, Math.max(lo, Math.min(hi, +build?.fit?.[k] || 0))]));
+export const fitOf = build => Object.fromEntries(Object.entries(FIT).map(([k, [lo, hi]]) => [k, Math.max(lo, Math.min(hi, +(build?.fit?.[k] ?? (k === 'post' ? setPost(PARTS.frame.find(f => f.id === build?.frame) ?? PARTS.frame.find(f => f.id === STOCK.frame)) : 0)) || 0))]));   // a seatpost nobody has set is where the frame wants it
 
 // How the spokes are laced, front and rear. Crossing spokes over each other (3-cross) makes the
 // toughest wheel; radial spokes run straight out from the hub, look light and are weaker, and can't
@@ -2043,7 +2043,12 @@ export function normalise(build, has = () => true) {
   return out;
 }
 
-export const withPart = (build, slot, id, has) => normalise({ ...build, [slot]: id }, has);
+export const withPart = (build, slot, id, has) => normalise(slot === 'frame' ? reframed(build, id) : { ...build, [slot]: id }, has);
+// Another frame under the same parts: a seatpost still where it was set to begin with goes to where the new frame's is; one you moved stays.
+export function reframed(build, id) {
+  const { post, ...fit } = build?.fit ?? {}, moved = post != null && post !== setPost(PARTS.frame.find(f => f.id === build.frame));
+  return { ...build, frame: id, fit: moved ? { ...fit, post } : fit };
+}
 
 // The other slots that would need a part the player doesn't own if this part went on.
 export function needs(build, slot, id, has) {

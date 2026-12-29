@@ -26,7 +26,7 @@ import { fixed, orderBook } from './repairs.js';
 import { story, can as tooled, dealer, lean, tierOf, TIERS } from './loot.js';
 import * as OB from './ownbars.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
-import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
+import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, setPost, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
 import { createBenchHand } from './benchhand.js';
 import { spotAt, apart, toward, SMALL, NOT_ON } from './aroundbike.js';
 import { createGlow } from './partglow.js';
@@ -483,7 +483,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     return normalise({ ...getBuild(), ...box }, (of, id) => owns(of, id) || box[of] === id);
   };
   // A complete bike is set up for whoever is trying it: the seatpost at the height your legs want.
-  const fitFor = b => ({ ...fitOf(b), post: Math.max(lowestPost(resolve(b).frame), FIT.post[0], Math.min(FIT.post[1], postFor(state.look.height))) });
+  const fitFor = b => ({ ...fitOf(b), post: Math.max(lowestPost(resolve(b).frame), setPost(resolve(b).frame, state.look.height)) });
   // Shelves deal racks and bags as one list, 'cargo': each is shown, tried on and bought in its own place on the bike.
   const inPlace = o => o?.slot === 'cargo' ? { ...o, slot: placeOf(PARTS.cargo.find(q => q.id === o.id)) ?? o.slot } : o;
   const forSale = () => [...madeHere(shop, state), ...seconds(shop, state), tagged(shop, state), ...shelf(shop, state), ...bins(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...forkRack(shop, state), ...dealt(shop, state), ...backRoom(shop, state), ...clipIns(shop, state).pedals, ...staples(shop, state), ...gotIn(state, shop)].filter(Boolean).map(inPlace);
@@ -1261,7 +1261,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // How this frame fits a rider of your height (set on the Rider tab): the seatpost your legs want, and how far you lean
     // to reach the bars. Taller riders want more post and sit more upright on the same bike.
     const fitsYou = () => {
-      const h = state.look.height, want = postFor(h), lo = low('post'), L = layout(p, riderScale(h));
+      const h = state.look.height, want = setPost(p.frame, h), lo = low('post'), L = layout(p, riderScale(h));
       const saddle = want < lo ? `The frame is big for you: your legs want the seatpost at ${want} mm, but it only goes down to ${lo} mm.`
         : want > FIT.post[1] ? `The frame is small for you: your legs want the seatpost at +${want} mm, more than the ${FIT.post[1]} mm a post can show.`
         : `Your legs want the seatpost at ${want > 0 ? '+' : ''}${want} mm${at('post') === want ? ', where it is.' : ` (it is at ${at('post') > 0 ? '+' : ''}${at('post')} mm).`}`;
