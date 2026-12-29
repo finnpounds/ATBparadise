@@ -5121,7 +5121,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   }
   // ---- The small places (smallPlay.js: a swing, kites, paper boats, a music mill): what they need of you on foot, and the frame while one of them has you. ----
   let small = null;                  // main.js, where the map has any
-  const smallKit = { me, get meDo() { return meDo; }, fingers, ground, follow, fromHere, reach: fn => reachDown(fn), look: (yaw, pitch) => { me.rotation.y = footCam = yaw; footPitch = pitch; }, say: t => { if (panel.textContent !== t) panel.textContent = t; panel.style.display = t ? 'block' : 'none'; } };
+  const smallKit = { me, get meDo() { return meDo; }, fingers, ground, follow, fromHere, reach: fn => reachDown(fn), look: (yaw, pitch) => { me.rotation.y = footCam = yaw; footPitch = pitch; }, say: t => { if (panel.textContent !== t) panel.textContent = t; panel.style.display = t ? 'block' : 'none'; },
+    glide: () => glideCam(), get first() { return seatFirst(state.settings); }, set first(on) { keepSeatView(on); } };   // first: how you last looked out from a seat
   function startSmall(play) {
     if (mode && mode.kind !== 'foot') return;
     if (!mode) hopDown();
@@ -7059,7 +7060,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
     kenHangs: () => mode?.kind === 'kendama' && (!!mode.watch || (kdm.phase === 'rest' && !kdm.line.length && !KD.STATES[kdm.state].pose && !KD.STATES[kdm.state].spot)),   // nothing going on: ◯ held puts it away (main.js)
-    game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.pitch ? 'pitch' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
+    game: () => mode?.para ? 'para' : mode?.kind === 'foot' && (mode.seat || mode.play?.views) ? 'seat' : mode?.pitch ? 'pitch' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console
     seat: b => { BENCHES.push(b); return () => { const i = BENCHES.indexOf(b); if (i >= 0) BENCHES.splice(i, 1); }; },   // one more bench to sit on, { x, z, a, n }, for as long as it is there (second/samebench.js); returns what takes it away
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
