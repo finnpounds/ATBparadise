@@ -7995,16 +7995,16 @@ if (world.TOWERS.length) {
   // The super sprint and the stronger legs, through riding's own hands: one press of Square is what it always was, two quick ones are the sprint; and with every
   // step of the legs switched off the bike rides exactly as it does in a save with no tree, to the last digit.
   {
-    const { createBikeMagic, legsOf, SPRINT } = await import('./src/bikemagic.js'), { strengthOf, withLegs } = await import('./src/strength.js'), { createRideHands } = await import('./src/ridehands.js'), was = performance.now;
+    const { createBikeMagic, legsOf, LEGS, SPRINT } = await import('./src/bikemagic.js'), { strengthOf, withLegs } = await import('./src/strength.js'), { createRideHands } = await import('./src/ridehands.js'), was = performance.now;
     let clock = 5000; Object.defineProperty(performance, 'now', { value: () => clock, configurable: true, writable: true });
-    const LEG = ['climber', 'engine', 'tireless'], old = { things: { up: 2000 }, odo: 9000 }, none = { things: { up: 0 }, odo: 9000 }, off = { things: { up: 2000, off: LEG.map(id => `bike.${id}`) }, odo: 9000 };
+    const LEG = Object.keys(LEGS), old = { things: { up: 2000 }, odo: 9000 }, none = { things: { up: 0 }, odo: 0 }, off = { things: { up: 2000, off: LEG.map(id => `bike.${id}`) }, odo: 9000 };
     expect(!legsOf(id => T.uses(off, 'bike', id)) && !legsOf(id => T.uses(none, 'bike', id)) && legsOf(id => T.uses(old, 'bike', id)).climb > 1.3, 'the legs do not follow their switches');
     const go = (S, taps, slope, secs, keys = {}) => {
       const w = { ...flat('dirt'), height: (x, z) => z * slope }, b = createBike(0, 0, 0, w), M = createBikeMagic(b, w), H = createRideHands(() => ({})), can = id => T.uses(S, 'bike', id); b.vz = 4; let top = 0, began = 0, first = null;
       for (let t = 0; t < secs; t += DT, clock += DT * 1000) {
         const sq = taps.some((p, k) => t >= p && t < p + (k === 1 && keys.hold || 0.08)), i = H.ride(b, DT, { held: (...c) => c.includes('KeyW') && !keys.coast || sq && c.includes('ShiftLeft') ? 1 : 0 });
         if (sq && first === null) first = i.stand;
-        M.before(i, DT, { sprint: can('sprint') }); began += M.began ? 1 : 0; const legs = legsOf(can); b.strength = strengthOf({}); if (legs) b.strength = withLegs(b.strength, legs); stepBike(b, i, DT, w); M.after(); top = Math.max(top, Math.hypot(b.vx, b.vz));
+        M.before(i, DT, { sprint: can('sprint') }); began += M.began ? 1 : 0; const legs = legsOf(can, Math.hypot(b.vx, b.vz)); b.strength = strengthOf({}); if (legs) b.strength = withLegs(b.strength, legs); stepBike(b, i, DT, w); M.after(); top = Math.max(top, Math.hypot(b.vx, b.vz));
       }
       return { z: b.z, y: b.y, top, began, first, r: b.reserve };
     };
