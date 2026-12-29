@@ -290,6 +290,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
 | `src/year/asked.js` | Standing Water's chapter four (`src/water/asked.js`) as Story mode has it. |
 | `src/year/slope.js` | Wrenchberg in January: Wendell's rope, all seven lifts, up and down on skis, the lanterns, Wren's glove. |
+| `src/year/sheet.js` | The night before the thaw: your own page filled in, folded along the water and held to the lamp; the page again in your pockets. |
+| `src/year/sheetart.js` | What is drawn on that page, on a canvas: your months over the water, Wren's under it, and the back. |
 | `src/year/thaw.js` | Wrenchberg in February: rain in the night, the flooded town with last August in the water, Wren riding under you, her other glove. |
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |

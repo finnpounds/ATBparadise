@@ -21,7 +21,7 @@ const ART = {
 };
 const art = id => `<svg viewBox="0 0 100 200" aria-hidden="true">${ART[id]}</svg>`;
 
-// rows(): what else you have, [{ name, things: [{ icon, name, note, go, use, off, stay, carry, on }] }]: go is what the button does (the screen closes first, unless `stay`), use its words. still(): the place you stopped, blurred.
+// rows(): what else you have, [{ name, things: [{ icon, name, note, go, use, off, stay, carry, on }] }]: go is what the button does (the screen closes first, unless `stay`), use its words; look() gives sheets to read instead, a canvas each, shown over all this. still(): the place you stopped, blurred.
 export function createBag({ state, rows, still, sound = null, pad = () => false, save = () => {} }) {
   document.head.appendChild(document.createElement('style')).textContent = `
     #roll { --foot: 54px; position: fixed; inset: 0; z-index: 6; color: #f3efe4; font: 15px/1.4 "Avenir Next", "Nunito Sans", "Helvetica Neue", Arial, sans-serif; background: #2b2f2a; display: flex; flex-direction: column; padding: 3vh 0 calc(var(--foot) + 10px); box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -54,6 +54,8 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
     #roll .words em { font-style: normal; font-weight: 750; color: #ff9a62; }
     #roll .words p { margin: 2px 0 0; font-size: 17px; line-height: 1.35; white-space: pre-line; }
     #roll .legend { position: absolute; }
+    #roll > canvas.read { opacity: 1; width: auto; height: auto; max-width: 94vw; max-height: calc(94vh - var(--foot)); inset: auto; left: 50%; top: calc(50% - var(--foot) / 2); position: fixed; transform: translate(-50%, -50%) rotate(-.6deg); border-radius: 3px; box-shadow: 0 0 0 100vmax #000a, 0 14px 40px #000a; z-index: 1; }
+    #roll:has(> canvas.read) .legend { z-index: 2; }
     body:has(#roll:not([hidden])) :is(#second, #touch, #goal, #prompt, #found, #subtitle, #dare, #trailsign, #toast, .hud, #legs, #power, #shift, #minimap, #credit) { visibility: hidden; }
     @media (max-height: 480px) { #roll { --foot: 38px; padding-top: 6px; padding-bottom: 42px; } #roll .cloth { padding: 8px 16px 10px; } #roll .loop { height: 31vh; } #roll .row { margin-top: 7px; } #roll .thing { padding: 5px 10px; font-size: 14px; } #roll .thing span { font-size: 17px; } #roll .words { min-height: 52px; margin-top: 6px; padding: 6px 14px; } #roll .words b { font-size: 16px; } #roll .words p { font-size: 14px; } }
     @media (max-width: 640px) { #roll .cloth { grid-template-columns: repeat(4, 1fr); row-gap: 12px; padding: 14px 14px 16px; } #roll .loop { height: 17vh; } #roll .row { flex-direction: column; align-items: stretch; gap: 5px; } #roll .row > b { width: auto; text-align: left; } #roll .thing { font-size: 15px; } }`;
@@ -61,7 +63,7 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
   el.id = 'roll'; el.hidden = true;
   el.innerHTML = '<div class="all"></div><div class="words"></div><nav class="legend"></nav>';
   const [all, words, foot] = el.children;
-  let list = [], at = [0, 0], fresh = null, closed = 0, last = null, back = null, first = false;
+  let list = [], at = [0, 0], fresh = null, closed = 0, sheets = [], turned = 0, last = null, back = null, first = false;
   const touch = () => document.body.classList.contains('touching') && !pad();
   const wide = () => innerWidth > 640 ? 8 : 4;
   // Everything the highlight can be on, line by line: the loops, then each row of things.
@@ -77,11 +79,16 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
   }
   function say() {
     const o = now(), K = (p, k) => touch() ? '' : pad() ? p : k; let act = null, hand = null;
+    if (sheets.length) { foot.innerHTML = legend([sheets.length > 1 && { k: K('✕', 'Space'), what: 'Turn it over', act: 'use', main: true }, '|', { k: K('◯', 'Esc'), what: 'Close', act: 'close', go: true }]); return; }
     if (o.tool) { const q = loop(state, o.tool), opens = fresh === o.tool.id ? give(state, o.tool.id) : []; words.innerHTML = `<b>${esc(q.name)}</b><p>${q.needs ? `<em>${esc(q.needs)}</em> ` : ''}${esc(q.words)}${opens.length ? `\n<em>You can mend this now:</em> ${esc(opens.join(', '))}.` : ''}</p>`; }
-    else { words.innerHTML = `<b>${esc(o.name)}</b><p>${esc(label(o.note ?? ''))}</p>`; act = o.go && !o.off && (o.use ?? 'Use it'); hand = o.carry && !o.off && (o.on ? 'Put it away' : 'Carry it'); }
+    else { words.innerHTML = `<b>${esc(o.name)}</b><p>${esc(label(o.note ?? ''))}</p>`; act = (o.go || o.look) && !o.off && (o.use ?? 'Use it'); hand = o.carry && !o.off && (o.on ? 'Put it away' : 'Carry it'); }
     foot.innerHTML = legend([act && { k: K('✕', 'Space'), what: act, act: 'use', main: true }, hand && { k: K('△', 'F'), what: hand, act: 'carry' }, !touch() && { k: K('D-pad', 'Arrows'), what: 'Look through it' }, '|', { k: K('◯', 'Esc'), what: 'Roll it up', act: 'close', go: true }]);
   }
+  // Something to read, over the rest of it: the next sheet, or none.
+  function read(list, n = 0) { el.querySelector('.read')?.remove(); sheets = list; turned = n; if (list.length) { list[n].className = 'read'; el.insertBefore(list[n], foot); } sound?.page?.(); say(); }
+  const shut = () => sheets.length ? read([]) : api.close();
   function move(dx, dy) {
+    if (sheets.length) return;
     const L = lines(), was = `${at}`;
     if (dy) { const r = at[0] + dy; if (r >= 0 && r < L.length) { const boxes = r2 => [...all.querySelectorAll(`[data-at^="${r2},"]`)].map(e => e.getBoundingClientRect()), a = boxes(at[0])[at[1]], mid = a.left + a.width / 2, to = boxes(r).map(q => Math.abs(q.left + q.width / 2 - mid)); at = [r, to.indexOf(Math.min(...to))]; } }
     if (dx) at[1] = (at[1] + dx + L[at[0]].length) % L[at[0]].length;
@@ -91,10 +98,11 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
     all.querySelector('.sel')?.classList.remove('sel');
     const e = all.querySelector(`[data-at="${at}"]`); e?.classList.add('sel'); e?.scrollIntoView({ block: 'nearest' }); sound?.tock?.(0.2); say();
   }
-  function use() { if (!list.length) return api.close(); const o = now(); if (!o?.go || o.off) return; if (!o.stay) { api.close(); return o.go(); } o.go(); list = rows().filter(r => r.things.length); save(); draw(); }
-  function carry() { const o = now(); if (!o?.carry || o.off) return; if (o.on) delete state.gear.hand; else o.carry(); sound?.tock?.(0.3); list = rows().filter(r => r.things.length); save(); draw(); }   // in your hand, or put away again
+  function use() { if (sheets.length) return void (sheets.length > 1 && read(sheets, (turned + 1) % sheets.length)); if (!list.length) return api.close(); const o = now(); if (o?.look) return read(o.look()); if (!o?.go || o.off) return; if (!o.stay) { api.close(); return o.go(); } o.go(); list = rows().filter(r => r.things.length); save(); draw(); }
+  function carry() { const o = now(); if (sheets.length || !o?.carry || o.off) return; if (o.on) delete state.gear.hand; else o.carry(); sound?.tock?.(0.3); list = rows().filter(r => r.things.length); save(); draw(); }   // in your hand, or put away again
   el.addEventListener('click', e => {
-    const b = e.target.closest('[data-do]'); if (b) return { close: api.close, carry }[b.dataset.do]?.() ?? (b.dataset.do === 'use' && use());
+    const b = e.target.closest('[data-do]'); if (b) return { close: shut, carry }[b.dataset.do]?.() ?? (b.dataset.do === 'use' && use());
+    if (sheets.length) return shut();
     const o = e.target.closest('[data-at]'); if (!o) return;
     const to = o.dataset.at.split(',').map(Number), same = `${to}` === `${at}`; at = to; if (same) use(); else pick();
   });
@@ -103,7 +111,7 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
     isOpen: () => !el.hidden, justClosed: () => performance.now() - closed < 700,
     // show: the loop to begin on. given: a tool just handed to you. It drops into its loop, with nothing else on the screen, and the words say what it opens. done(): when it is rolled up.
     open({ given = null, show = null, done = null } = {}) {
-      if (given) give(state, given);
+      if (given) give(state, given); el.querySelector('.read')?.remove(); sheets = [];
       fresh = given; back = done; first = true; list = given ? [] : rows().filter(r => r.things.length); at = [0, 0];
       const i = TOOLS.indexOf(tool(given ?? show)); if (i >= 0) at = [Math.floor(i / wide()), i % wide()];
       el.querySelector(':scope > canvas')?.remove(); const c = still?.(); if (c) el.prepend(c);
@@ -120,13 +128,13 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
       if (keys.left || keys.right) move(keys.right ? 1 : -1, 0);
       if (keys.up || keys.down) move(0, keys.down ? 1 : -1);
       glide(all, keys.scroll, dt);
-      if (keys.close) api.close(); else if (keys.cross) use(); else if (keys.triangle) carry();
+      if (keys.close) shut(); else if (keys.cross) use(); else if (keys.triangle) carry();
     },
     key(e) {
       const k = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[e.code];
       if (k) return move(...k);
       if (e.repeat) return;
-      if (['Escape', 'Tab', 'KeyB', 'KeyI'].includes(e.code)) api.close(); else if (['Space', 'Enter', 'KeyE'].includes(e.code)) use(); else if (e.code === 'KeyF') carry();
+      if (['Escape', 'Tab', 'KeyB', 'KeyI'].includes(e.code)) shut(); else if (['Space', 'Enter', 'KeyE'].includes(e.code)) use(); else if (e.code === 'KeyF') carry();
     },
   };
   return api;
