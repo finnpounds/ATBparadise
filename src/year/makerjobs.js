@@ -3,6 +3,7 @@
 import { solid, B, C } from '../second/solid.js';
 import { SPOTS, TRADE } from '../trade.js';
 import { MAKERS5, give, fit as putOn, canFit, handsDone } from './hands.js';
+import { PARTS } from '../catalogue.js';
 import * as world from '../world.js';
 import { LAST, HANDS_SAID } from './makerwords.js';
 
@@ -11,6 +12,7 @@ const LOOKS = {
   hobday: { kit: { head: 'mill-cap', top: 'wool-sweater', bottoms: 'cords', socks: 'darn-tough', shoes: 'boots' }, look: { skin: 3, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 167 } },
   rae: keeper('dottie'), al: keeper('whetstone'), bertil: keeper('apiary'), osamu: keeper('kitamori'),
 };
+const noClicks = state => !!PARTS.shifters.find(p => p.id === state.build.shifters)?.friction;
 const SHED = { rae: 'dottie', bertil: 'apiary', osamu: 'kitamori' };
 const fit = (D, who) => { putOn(D.state, who); D.host.refit(); D.host.save?.(); };
 
@@ -41,7 +43,7 @@ export function* hobday(D, q, W, H) {
     aim(q, W.goal, there(F)); S.say(tries ? W.again : W.go, 2.4); let t = 0, tick = 0, away = false, back = false;      // (the first ten seconds are ticked for you)
     const off = D.offer(() => away && t > 15 ? spot(F)() : null, W.back, () => { back = true; }, 5); while (!back && t < 240) { const dt = yield; t += dt; if (far(x, z) > 18) away = true; if (t < 10 && Math.floor(t) > tick) { tick = Math.floor(t); sound.tock?.(0.35); } } off(); tries++;
     const n = Math.round(t), out = Math.abs(t - 60); if (out <= 7) { yield* chat(F, [W.right(n)]); } else if (tries > 2) { yield* chat(F, [W.near(n)]); } else { yield* chat(F, [t < 60 ? W.early(n) : W.late(n)]); continue; }
-    for (let i = 0; i < 4; i++) { sound.tock?.(0.6); yield* S.wait(0.5); } yield* finish(D, q, W, H, F);
+    for (let i = 0; i < 4; i++) { sound.tock?.(0.6); yield* S.wait(0.5); } yield* finish(D, q, W, H, F, noClicks(D.state));      // (straight on, if yours had no clicks to lose)
   }
   yield* after(D, q, W, H, F);
 }
