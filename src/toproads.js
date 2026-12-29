@@ -100,7 +100,7 @@ export function layTopRoads(world) {
   for (const { n, half, pts, on, high = HIGH, bare: open, shore } of list) if (!on) {
     const P = []; for (let i = 0; i < pts.length; i += 4) P.push(pts.slice(i, i + 4));
     const S = along(P), up = P.map(([x, z, y]) => y - bare(x, z)), F = facing(P), deck = up.map((u, i) => u > high || !!shore && [-1, 1].some(k => world.waterAt(P[i][0] - F[i][1] * k * (half + 0.6), P[i][1] + F[i][0] * k * (half + 0.6)) >= 0));   // shore: along the edge of a lake it stands on piers too, or its outer wheel track would be water
-    for (let i = 0; i < deck.length;) { let j = i; while (j < deck.length && deck[j] === deck[i]) j++; if (j - i < 5 && i && j < deck.length) for (let k = i; k < j; k++) deck[k] = deck[i - 1]; i = j; }   // no deck or bank of a few steps
+    for (let i = 0; i < deck.length;) { let j = i; while (j < deck.length && deck[j] === deck[i]) j++; if (j - i < 5 && i && j < deck.length) { if (shore && deck[i]) while (j - i < 5) { deck[--i] = true; if (j < deck.length) deck[j++] = true; } else for (let k = i; k < j; k++) deck[k] = deck[i - 1]; } i = j; }   // no deck or bank of a few steps; but over a corner of a pond the deck is made longer
     const fill = deck.map((d, i) => { if (!d) return 1; let k = 0; while (k < 4 && deck[i - k] && deck[i + k]) k++; return deck[i - k] === false || deck[i + k] === false ? [1, 0.75, 0.35, 0.08][Math.max(0, k - 1)] : 0; });
     const w = { n, half, open, P, T: facing(P), S, up, deck, fill }; TOP.ways.push(w);
     P.forEach((a, i) => { const b = P[i + 1]; if (!b) return; spread(tiles, a[0], a[1], b[0], b[1], half + SHOULDER + SKIRT, [w, i]); if (up[i] < 17) clear.push([a[0], a[1], b[0], b[1], half + (up[i] > 4 ? 4.5 : 3)]); });

@@ -1776,13 +1776,14 @@ export function parFor(pts) {
 }
 export const SEGMENTS = [];
 for (const entry of PLACES.sprints) {
-  const [name] = [].concat(entry);           // (a made-up map also gives a par speed; par now comes from parFor)
+  const [name, , late = 0] = [].concat(entry);           // (a made-up map also gives a par speed; par now comes from parFor). late: it starts that many metres on, where the trail starts over water
   let best = null;
   for (const p of PATHS) if (p.name === name) {
     const pts = [];                           // the stretch well inside the map, up to 650 m, with points filled in
-    let length = 0;
+    let length = 0, gone = 0;
     for (let i = 0; i < p.pts.length - 2 && length < 650; i += 2) {
       const [x1, z1, x2, z2] = p.pts.slice(i, i + 4), len = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(len / 4);
+      if (gone < late) { gone += len; continue; }
       if (Math.max(Math.abs(x1), Math.abs(z1), Math.abs(x2), Math.abs(z2)) > HALF - 20) { if (pts.length) break; continue; }
       for (let k = 0; k < n; k++) pts.push(x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n);
       length += len;
@@ -2007,6 +2008,7 @@ export const PLATES = [];
     const [d, p, k] = nearestPath(tx, tz, p => p.surface !== 'road');
     if (d < 3 || d > 8 || PLATES.some(q => Math.hypot(q.x - tx, q.z - tz) < 200 * SNUG)) continue;
     const dx = p.pts[k] - tx, dz = p.pts[k + 1] - tz, len = Math.hypot(dx, dz), r = treeRadius(size) + 0.05;
+    if (MAP_ID === 'wheelhouse' && BRIDGES.some(b => Math.abs(Math.hypot(b.a[0] - tx, b.a[1] - tz) + Math.hypot(b.b[0] - tx, b.b[1] - tz) - b.len) < 1.5)) continue;      // its rail would be in front of it (only here: the other maps' plates stay where they are)
     const n = PLATES.length, year = 1988 + (n * 7 + Object.keys(MAPS).indexOf(MAP_ID) * 3) % 12;
     PLATES.push({ x: tx + dx / len * r, z: tz + dz / len * r, facing: Math.atan2(dx, dz), n: 100 + Math.floor(dice() * 800), race: `${year} ${where} ${RACES[n]}` });
   }

@@ -47,7 +47,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [screens](docs/screens.md) | Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units. |
 | [archipelago](docs/archipelago.md) | Which maps there are, names, how they join up, one bike on all. |
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
-| [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
+| [other-islands](docs/other-islands.md) | Others. [Wrenchberg's water](docs/wrenchberg-water.md). |
 | [square-taper](docs/square-taper.md) | The real Harvard Square's island: where its shapes come from, how it is drawn. |
 | [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, how exact shapes are laid on the land. |
 | [earth-turn](docs/earth-turn.md) | The kendama mode. |

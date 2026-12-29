@@ -5337,7 +5337,7 @@ if (OPEN.includes(MAP_ID)) {
     R.all.forEach((p, i) => {
       const d = Math.hypot(p.x - was[i][0], p.z - was[i][1]);
       if (h > 6.01 && !p.gone && !was[i][2] && d > p.pace * dt + 1e-3) bad.push(`${p.name} jumps ${d.toFixed(1)} m at ${h.toFixed(1)}`);
-      if (p.way) { out += dt; walked += d; if (Math.floor(p.s) % 3 === 0 && (wet(p.x, p.z) || Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 3)) bad.push(`${p.name} is in the water on the way to ${p.stops[p.to].ref ?? 'home'}`); }
+      if (p.way) { out += dt; walked += d; if (Math.floor(p.s) % 3 === 0 && (wet(p.x, p.z) || Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 3)) bad.push(`${p.name} is in the water at ${Math.round(p.x)}, ${Math.round(p.z)} on the way to ${p.stops[p.to].ref ?? "home"}`); }
     });
   }
   for (const p of R.all) if (!((legs.get(p.id) ?? 0) >= 2)) bad.push(`${p.name} goes nowhere all day`);
@@ -7195,7 +7195,7 @@ if (MAP_ID !== 'tutorial') {
   const things = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.DROP_SPOTS, world.PATHS.length, world.BUILDINGS.length, world.JUMPS, venues.COURSES]), had = things(), t0 = performance.now();
   B.layBig(bigKeep(paintHerds, paintLairs)); const ms = performance.now() - t0;
   expect(things() === had, 'the bigger paintball courses moved something');
-  expect(TINY || B.FIELDS.length === 3, `only ${B.FIELDS.length} paintball courses fit: run tools/paintspots.mjs`);
+  expect(TINY || B.FIELDS.length === 3, `only ${B.FIELDS.length} paintball courses fit (${B.FIELDS.map(F => F.c.id).join(", ")}): run tools/paintspots.mjs`);
   for (const F of B.FIELDS.slice(1)) {
     paintField(B, F, ROSTER);
     for (const o of [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.DROP_SPOTS, ...world.MAILBOXES, ...CAMPSITES]) { const [x, z] = Array.isArray(o) ? o : [o.x, o.z], [u, v] = B.toField(F, x, z); expect(Math.abs(u) > F.c.hx || Math.abs(v) > F.c.hz, `${F.name}: something to find is inside it at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
@@ -9933,7 +9933,7 @@ if (MAP_ID === 'wheelhouse') {
   for (const e of ends) if (typeof e === 'object') expect(!short(e).length && e.loot?.blue && e.trade.grinder && e.trade.bender, `the second chapter leaves you without: ${short(e).join(', ')}`);
   const s0 = fresh(); R.begin(s0);
   const still = MACHINES.filter(m => !R.machineWorks(s0, m.id)).map(m => m.id);
-  expect(world.LIFTS.every(l => R.liftStopped(s0, l)) && ['river-mill', 'brewery', 'ironworks', 'weed-farm', 'lighthouse'].every(id => still.includes(id)), `stopped at the start: ${still.join(', ')}`);
+  expect(world.LIFTS.slice(0, 8).every(l => R.liftStopped(s0, l)) && !world.LIFTS.slice(8).some(l => R.liftStopped(s0, l)) && ['river-mill', 'brewery', 'ironworks', 'weed-farm', 'lighthouse'].every(id => still.includes(id)), `stopped at the start: ${still.join(', ')}`);
   if (typeof ends[2] === 'object') { const s = structuredClone(ends[2]); theirPages(R, s, orders); console.log(`The Tech: ${orders.length} pages found, ${theirWords(R, s, S)} theories of Murph's heard, ${Object.keys(C.lines).length} people with something to say.`); }
   const s = ends[2], away = { x: 9999, z: 9999 }, tick = at => S.tick(s, at, { km: 0 }, {}, true, false), asked = [];
   if (typeof s === 'object') {
@@ -11227,7 +11227,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
       const h0 = Math.atan2(P[3][0] - P[1][0], P[3][1] - P[1][1]), bike = kind === 'bike'; world.feetAt(P[1][2] + 0.5, P[1][0], P[1][1]);
       const g = !bike && makeGround(world), b = bike ? createBike(P[1][0], P[1][1], h0, world) : boardAt(g, P[1][0], P[1][1], h0, 4, { board: kind }); if (bike) { b.vx = Math.sin(h0) * 4; b.vz = Math.cos(h0) * 4; }
       let at = 1, t = 0, air = 0, sliding = 0, slide = 0; const wrong = [], over = (s, k = at) => { while (k < P.length - 2 && S[k + 1] < s) k++; const f = Math.min(1, Math.max(0, (s - S[k]) / (S[k + 1] - S[k]))); return [0, 1].map(m => P[k][m] + (P[k + 1][m] - P[k][m]) * f); };
-      for (; t < 220 && at < P.length - 3 && !wrong.length; t += 1 / 60) {
+      for (; t < Math.max(220, S.at(-1) / 3) && at < P.length - 3 && !wrong.length; t += 1 / 60) {
         let m = Infinity; for (let k = Math.max(0, at - 2), to = Math.min(P.length, at + 12); k < to; k++) { const d = Math.hypot(P[k][0] - b.x, P[k][1] - b.z); if (d < m) { m = d; at = k; } }
         const y = bike ? b.y : b.alt, v = Math.hypot(b.vx, b.vz); world.feetAt(y, b.x, b.z); top = Math.max(top, v);
         let lim = bike ? pace : 20, kk = 0; for (let k = at; k < Math.min(P.length, at + 30); k++) { const d = S[k] - S[at]; lim = Math.min(lim, Math.sqrt((bike ? w.half < 3.5 ? 4 : 4.5 : pace) / Math.max(Math.abs(bend[k]), 0.003) + (bike ? 0.9 : 3) * Math.max(0, d - (bike ? 12 : 10)))); if (d < 24 && Math.abs(bend[k]) > Math.abs(kk)) kk = bend[k]; }

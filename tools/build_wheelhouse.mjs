@@ -1339,7 +1339,7 @@ const AIRBOATS = BOATS.map(([bx, bz]) => {
     const [v, l] = wetAt(x, z), d = Math.hypot(x - bx, z - bz) + 12 * Math.max(0, at(H, x, z) - l.y - 0.6);
     if (!l.bog || v > -3.2 || v < -5.5 || (b && d >= b[0]) || at(l.e, x, z) < 3 || !off(x, z, 7) || PATHS.some(p => p.line.some(q => Math.hypot(q[0] - x, q[1] - z) < 15 && at(H, ...q) > l.y + 1.1))) continue;
     let best = [-99, 0];
-    for (let a = 0; a < 32; a++) { const t = (a / 32) * 2 * Math.PI, m = Math.min(...[7, 9, 11].map(r => wetAt(x + Math.sin(t) * r, z + Math.cos(t) * r)[0])); if (m > best[0]) best = [m, t]; }
+    for (let a = 0; a < 32; a++) { const t = (a / 32) * 2 * Math.PI, m = Math.min(...[7, 9, 11].map(r => wetAt(x + Math.sin(t) * r, z + Math.cos(t) * r)[0])); let far = 0; for (let r = 12; m > 1 && r < 60 && wetAt(x + Math.sin(t) * r, z + Math.cos(t) * r)[0] > 0.8; r += 2) far++; if (m + far > best[0]) best = [m + far, t]; }   // facing the longest open water
     if (best[0] > 1) b = [d, x, z, best[1], l.y];
   }
   if (!b) return null;
@@ -1757,7 +1757,7 @@ const SIGHTS = [
   ['mill', 'The River Mill', -315, -131, 1.6, 'The town mill. The baker sets the bread by it: forty turns, in a fair breeze.', { size: 1.2, r: 15 }],
   ['lighthouse', 'The Far Light', 770, 120, 0, 'The light at the east end. The lamp goes round twice for boats and once for bikes.'],
   ['bench', 'Sunset Bench', 105, 20, -1.57, 'The top of the little hill in the lake. Four ways down, and one way to sit.', { low: 1 }],
-  ['picnic', 'Falls Table', 360, -130, 0, 'A picnic table in the noise of the falls. Good for eating with somebody you have run out of things to say to.', { low: 1 }],
+  ['picnic', 'Falls Table', 319, -114, 0, 'A picnic table in the noise of the falls. Good for eating with somebody you have run out of things to say to.', { low: 1 }],
   ['trough', 'Farm Trough', -520, 275, 0, 'A long wooden trough, always full. The horses are very polite about sharing.', { low: 1 }],
   ['scarecrow', 'Farm Scarecrow', -500, 275, 0, 'He wears a full 1994 team kit, and the crows ask him for gear ratios.'],
   ['picnic', 'South Shore Table', 60, 265, 0, 'Somebody has scratched a map of the whole island into this table. There is one trail on it you have not seen.', { low: 1 }],
@@ -1898,7 +1898,7 @@ const places = {
   ],
   helipad: { name: 'Lawn Pad', x: -330, z: -68 },
   sprints: [
-    ['Lake Loop', 26],
+    ['Lake Loop', 26, 14],
     ['Golden Hour', 24],
     ['Long Way Home', 24],
     ['Headwind', 24],

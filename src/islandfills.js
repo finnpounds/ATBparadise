@@ -321,7 +321,6 @@ export const ISLAND_FILLS = {
   // Wrenchberg's depots, and rolls on its long quiet trails.
   wheelhouse: {
     jumps: [
-      [101.4, -347.1, 4.633, 7, 0.42, "roll", 1.5],
       [122.2, -349.2, 4.867, 7, 0.42, "roll", 1.5],
       [143.1, -350.5, 4.8, 7, 0.42, "roll", 1.5],
       [259.8, -617.5, 2.214, 7, 0.42, "roll", 1.5],
@@ -350,10 +349,10 @@ export const ISLAND_FILLS = {
     sprints: [],
     sights: [
       { k: "kegs", n: "Keg Depot", x: -439.6, z: -213.9, a: -0.346, r: 10, say: "The brewery's kegs, waiting for a boat, a cart or a nice evening. The end one has a tap in it. ONE EACH, says the chalk.", gives: "downtube" },
-      { k: "stall", n: "Peach Depot", x: 350.4, z: 264.2, a: 0.399, r: 10, say: "Peaches in crates under a peach-coloured roof. Take one for the lift. The stone goes in the bucket, and there is an orchard because of that bucket.", c: 7, gives: "peach" },
+      { k: "stall", n: "Peach Depot", x: 368, z: 268, a: -2.17, r: 10, say: "Peaches in crates under a peach-coloured roof. Take one for the lift. The stone goes in the bucket, and there is an orchard because of that bucket.", c: 7, gives: "peach" },
       { k: "canoes", n: "Canoe Depot", x: 46.5, z: -242.6, a: -2.828, r: 10, say: "Three canoes on a rack, kept for spare. The ones by the water are for you. The top one has a wasp in it, who is also a member." },
-      { k: "liftchairs", n: "Chair Depot", x: 63.9, z: -329.9, a: -0.657, r: 10, hold: 3, say: "Spare chairs for every lift on the island. One is hung up so you can try it. People have been known to wait here for it to go." },
-      { k: "tramshed", n: "Depot Depot", x: -380.2, z: 150.1, a: -2.571, r: 10, say: "Where the depots come from. There is half a tram, a shelf of small depots, and a stand with a pump and every tool on a cable.", fix: 1 },
+      { k: "liftchairs", n: "Chair Depot", x: 57, z: -258, a: -0.04, r: 10, hold: 3, say: "Spare chairs for every lift on the island. One is hung up so you can try it. People have been known to wait here for it to go." },
+      { k: "tramshed", n: "Depot Depot", x: -380, z: 110, a: 1.97, r: 10, say: "Where the depots come from. There is half a tram, a shelf of small depots, and a stand with a pump and every tool on a cable.", fix: 1 },
       { k: "library", n: "Book Depot", x: 306.5, z: -573.9, a: -2.459, r: 10, say: "A book box at the bend. Mostly manuals. Someone has written AND THEN THEY KISSED at the end of the headset chapter." },
       { k: "bench", n: "Bench Depot", x: 40.7, z: -57.2, a: 3, r: 10, hold: 1.7, say: "There is one bench. They sent the others out, says the plaque, and this one was too comfortable to go." },
     ],

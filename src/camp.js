@@ -211,7 +211,9 @@ export const CAMPSITES = [];
 // that were not the game's (found 2026-12-28; the other story islands agree). These are Chromium's.
 const KEPT = { highflange: [{ x: -26.7, z: -502.1, top: true, trail: 'Three Cross' }, { x: 548.8, z: 34.7, top: true, trail: 'Off Center' }, { x: -429.7, z: 95.4, top: true, trail: 'The Ramp' }],
   // The four Old Chainstay had, where they were or by the same water, since the sea came in, and one up on Topcap.
-  bridges: [{ x: 534.5, z: -845.8, wet: true, trail: 'Big Lake Loop' }, { x: 422.7, z: -451.3, trail: 'Palisades Trail' }, { x: 68.2, z: -829.7, trail: 'Barn Burner' }, { x: -658.8, z: -126.5, trail: 'Gap Road' }, { x: 1052, z: -862, trail: 'Cloud Walk' }] };
+  bridges: [{ x: 534.5, z: -845.8, wet: true, trail: 'Big Lake Loop' }, { x: 422.7, z: -451.3, trail: 'Palisades Trail' }, { x: 68.2, z: -829.7, trail: 'Barn Burner' }, { x: -658.8, z: -126.5, trail: 'Gap Road' }, { x: 1052, z: -862, trail: 'Cloud Walk' }],
+  // Wrenchberg's three, on the same lakes since the new water.
+  wheelhouse: [{ x: 6.4, z: -416.8, wet: true, trail: 'Home Run' }, { x: 674, z: 178, wet: true, trail: 'Tailwind' }, { x: 685, z: -285, trail: 'Headwind' }] };
 // The story's islands' camps by name, by the trail each is off (campspots.js has what stands at them). Claude's names. The key a night there is kept by is not the name.
 const NAMED = {
   tutorial: { 'Signpost Trail': 'Heron Camp', 'Lift Lane': 'Starling Camp' },

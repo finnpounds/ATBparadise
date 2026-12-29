@@ -10,7 +10,7 @@ export const PLACES = {
   volcano: [{ kind: 'hoist', x: -441, z: -680, a: 5.105, mirror: true }],
   strade: [{ kind: 'stacks', x: -133, z: -555, a: 2.356, mirror: false }, { kind: 'tower', x: 204, z: -36, a: 2.356, mirror: false }],
   fattire: [{ kind: 'tower', x: 410, z: 309, a: 3.927, mirror: false }, { kind: 'hoist', x: -42, z: 831, a: 4.712, mirror: true }],
-  wheelhouse: [{ kind: 'hoist', x: -173, z: 425, a: 4.712, mirror: true }],
+  wheelhouse: [{ kind: 'hoist', x: -540, z: 190, a: 2.749, mirror: true }],
   homespoke: [{ kind: 'stacks', x: 401, z: 301, a: 2.356, mirror: true }],
   harvard: [{ kind: 'tower', x: 489, z: 229, a: 2.749, mirror: false }, { kind: 'hoist', x: -601, z: 531, a: 4.712, mirror: false }],
   dropout: [{ kind: 'hoist', x: -20, z: 201, a: 0, mirror: true }],
