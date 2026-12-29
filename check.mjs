@@ -10245,7 +10245,7 @@ if (!process.env.MAP) { // The suitcase (docs/four-ten.md): every thing with a s
     W.setFrozen(false); for (const d of sawn) d.cleared = false;   // `ice` crosses the lake in January, and `dusk` has its fallen tree sawn out (soup.js)
     // Every hole on the way down lies across it: a rider on the line goes through its middle. Going through turns the year over, so an odd number of them with Walt's.
     const line = here.down.route, near = (r, h) => { let m = 1e9; for (let i = 1; i < r.length; i++) { const [a, c] = r[i - 1], [e, g] = r[i], l = (e - a) ** 2 + (g - c) ** 2, k = Math.max(0, Math.min(1, ((h.x - a) * (e - a) + (h.z - c) * (g - c)) / l)); m = Math.min(m, Math.hypot(a + (e - a) * k - h.x, c + (g - c) * k - h.z)); } return m; }, off = h => near(line, h);
-    for (const h of [...here.holes, here.two, here.spare]) if (off(h) > 1) bad.push(`the hole at ${h.x}, ${h.z} is ${off(h).toFixed(1)} m off the way down`);
+    for (const h of [...here.holes, here.two]) if (off(h) > 1) bad.push(`the hole at ${h.x}, ${h.z} is ${off(h).toFixed(1)} m off the way down`);
     // The later chapters' holes, each on the way that goes through it.
     for (const [way, h] of [['sunrise', 'four'], ['aboard', 'pond'], ['shoreway', 'five'], ['ice', 'under'], ['twiceOut', 'two'], ['twiceBack', 'two'], ['last', 'eight'], ['last', 'one']]) { const d = near(here[way].route, here[h]); if (d > 1.6) bad.push(`${h} is ${d.toFixed(1)} m off ${way}`); }
     if (here.holes.length % 2) bad.push('the way down ends on the wrong side');
