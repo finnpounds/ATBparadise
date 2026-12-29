@@ -83,7 +83,7 @@ export function checkBoard(say = () => {}) {
   { const b = newBoard(flat, 20, 7); let far = 0; for (let t = 0; t < 20 && speed(b) > 0.3; t += DT) { step(b, { ...NONE, brake: 1 }, DT, flat); far += speed(b) * DT; }
     const p = newBoard(flat, 20, 0); for (let t = 0; t < 12; t += DT) step(p, { ...NONE, push: true }, DT, flat);
     say(`A foot down stops you from 16 mph in ${Math.round(far * FT)} ft; pushing on the flat gets to ${(speed(p) * MPH).toFixed(0)} mph`);
-    want(far * FT > 20 && far * FT < 60, 'the foot brake'); want(speed(p) * MPH > 12 && speed(p) * MPH < 18, 'pushing'); }
+    want(far * FT > 20 && far * FT < 60, 'the foot brake'); want(speed(p) * MPH > 24 && speed(p) * MPH < 31, 'pushing')   /* (12 to 18 until Finn, 2026-12-29: "push even harder ... up to a much higher speed") */; }
 
   // The other boards, on Easy Street: what pops, how high, what a flip needs, and what an edge does to wheels that did not clear it.
   const street = makeStreet(), AIR = { ...NONE, crouch: 0, pop: false, flick: 0, scoop: 0 };

@@ -46,7 +46,7 @@ export const BOARD = {
   twist: 170,                    // N m the rider can put through the feet (guess)
   reach: 96 * D,                 // the slide stick right over: square across the road, and a touch more
   foot: 0.27,                    // g a dragged sole takes off (guess)
-  push: 2.18, pushTop: 7.6,       // m/s a push gives; the speed (17 mph) past which there is nothing to push on (1.5 in 0.62 s until 2026-12-28: the same speed held down, in longer pushes; 1.15 and 15 mph until Finn found it slow)
+  push: 3.0, pushTop: 12.5,       // m/s a push gives; the speed (28 mph) past which there is nothing to push on (2.18 and 17 mph until Finn, 2026-12-29: "make it so you can push even harder in the game, up to a much higher speed"; 1.5 in 0.62 s until 2026-12-28: the same speed held down, in longer pushes; 1.15 and 15 mph until Finn found it slow)
   wobble: 3.4,                   // Hz
   loose: 32.4, rear0: 46 * D,      // m/s where stood-up trucks begin to wobble (see LOOSE), with the rear truck at this angle
   pop: 0.2,                      // m an ollie lifts the wheels (Finn, 2026-12-28: "option to ollie and manual on longboard"; none until then). Off a flat deck with no tail: a guess
@@ -68,9 +68,9 @@ export const BOARD = {
 export const BOARDS = {
   downhill: { name: 'Downhill topmount', says: 'Finn\'s: 27 inch wheelbase, 46/46. Fast, steady, slides for ever. A low ollie, and a manual on either end.', wheels: ['freeride', 'race'] },
   cruiser: { name: 'Cruiser', says: '33 inches with a kicktail and soft wheels. Carves tight, pops a low ollie, steady into the 40s.', wheels: ['cruiser'],
-    wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 20.9, yaw: 2.3, twist: 150, tricks: true, pop: 0.50, spin: 5.2, pushTop: 7.2, round: 1.3 },
+    wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 20.9, yaw: 2.3, twist: 150, tricks: true, pop: 0.50, spin: 5.2, pushTop: 11.6, round: 1.3 },
   park: { name: 'Park board', says: 'A 32 inch popsicle on small hard wheels. Pops highest, flips and spins easily, twitchy past 35 mph.', wheels: ['park'],
-    wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 16.2, yaw: 1.5, twist: 130, tricks: true, pop: 0.80, spin: 7.5, pushTop: 6.8, round: 2.4 },
+    wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 16.2, yaw: 1.5, twist: 130, tricks: true, pop: 0.80, spin: 7.5, pushTop: 10.7, round: 2.4 },
 };
 export const POP = { flip: 0.40, shove: 0.36 };   // s a kickflip or a shove-it takes to come round (guesses: a flip is caught at about the top of an ollie)
 
