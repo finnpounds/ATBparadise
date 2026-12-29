@@ -37,11 +37,16 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
   drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`DITCH` in main.js's `nearSteps`). Looks only: the bike
   rides `world.height`. It reads clearly across open grass and faintly on the woods' brown floor. Far tiles (4 m cells) have none.
+- No race gates (Finn, 2026-12-29: "those like race gates on the islands need to go. They just like look terrible"). The green and red gates that stood across the
+  trail at every sprint are gone, on every island and in every story. A short wooden post beside the trail marks each end instead: one white band at the start, two at
+  the end, one post for a lap (`sprintPosts` in runs.js finds the ground, main.js draws them as one mesh). The sprints themselves stay, with their places, times, pars,
+  ghosts, caps and awards: keeping them was Claude's choice. Words say "post", never gate. `clearance.js` still keeps the old gates' air clear, or trees would come
+  back. The post is not solid. Not judged by Finn: the post's look, and whether the start is easy enough to see. The arch and banner on Kingpin Pass (`?board`) are another thing and still stand.
 - Timed as you ride (Finn, 2026-12-25, "all. great calls", to the offer of "sprints that don't grab you ... I'd time you quietly instead, and every named trail
-  would remember your fastest and cleanest runs"; `src/runs.js`). Riding through a green gate starts nothing you see or hear. The run is timed all the same: at the
-  red gate its time shows on the trail sign for six seconds, and best, par's gold, ghost, caps, awards and story steps count as they did. **A race** (go, clock,
-  ghost, red gate as the objective) starts at the gate only if you meant it (`meantTo` in main.js): you picked Race on the action button (offered stopped within 14 m
-  before the line or 3 m past), your star or a waypoint is on that gate, the map took you there, or you are following somebody's ask to ride a sprint.
+  would remember your fastest and cleanest runs"; `src/runs.js`). Riding past a sprint's start starts nothing you see or hear. The run is timed all the same: at the
+  end its time shows on the trail sign for six seconds, and best, par's gold, ghost, caps, awards and story steps count as they did. **A race** (go, clock,
+  ghost, its end as the objective) starts there only if you meant it (`meantTo` in main.js): you picked Race on the action button (offered stopped within 14 m
+  before the line or 3 m past), your star or a waypoint is on that start, the map took you there, or you are following somebody's ask to ride a sprint.
   **Every named trail but roads** (80 m or longer, by its longest piece) is timed end to end, each way on its own, between lines 10 m in from its ends; a loop is a
   lap from wherever you came onto it. A run is let go if you get off, stand 20 s, are 12 m off the trail for 5 s, cut between its bends, or are put somewhere else.
   A trail that its sprint runs the whole of (85%) goes by the sprint's time that way. **Fastest and cleanest** are kept apart: cleanest is fewest pulls on the brakes
@@ -49,9 +54,9 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   roll onto it, on the full map's caption, and under Trail times in the records. Trail runs pay nothing. While racing anything, or in the second story, runs are
   kept and not said. How far a sprint has got is now measured in metres, not by its points' number, which had called clean runs of two of Loch Ring's sprints cut.
   Guesses, not felt by Finn: every distance and time above, and a brush of a lever under 15% not counting as braking.
-- Sprints are won at the gate (Finn, 2026-12-21: "you should be able to just ride straight up the mountain and like not do the
+- Sprints are won at their end (Finn, 2026-12-21: "you should be able to just ride straight up the mountain and like not do the
   switchbacks and not have it take you out of the race ... the objective is get through the gate, not stay on the course"; it was
-  2026-12-20's "cushy tolerance for the corners" before): a sprint ends only at its red gate (within 9 m, once you have been 20 m from
+  2026-12-20's "cushy tolerance for the corners" before): a sprint ends only at its end post (within 9 m, once you have been 20 m from
   it) or when given up; leaving the course never ends it. Your place on the course (the minimap's line) is the nearest point of what is
   left of it within 45 m. A shortcut still sets a time and a best, but par's gold needs the course: a run that got along it more than an
   eighth of its length (60 m at least) farther than you rode is "cutting the course" and gets no under par (straight lines beat most
@@ -73,7 +78,7 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   switchback ones"): `world.openTrails(trailKeep(), trailStill())`, on every map, between `layLateTrails` and `benchTrails` in main.js, check.mjs and the tools. Singletrack is 3 m wide (it was 2), gravel 0.6 m
   and bike park lines 0.7 m wider, with more round a bend. Bends tighter than `TURN` (dirt 6.5 m, gravel 8, park lines and roads 9) are eased out, at most 8 m from where they ran: switchbacks stay
   switchbacks. On Four Winds the tightest point of a dirt bend went from about 2.1 m to 5. The ground through every bend under 16 m is planed along the line. Nothing there is to find moved: a line gives way to it (`holds`), so a corner by a
-  station, a sprint's gate, a bridge, water, a steep bank or another trail may still be tight. A path keeps its number of points (`p.eased` says which moved, `p.wide` the half width at each: ask
+  station, a sprint's end, a bridge, water, a steep bank or another trail may still be tight. A path keeps its number of points (`p.eased` says which moved, `p.wide` the half width at each: ask
   `world.halfAt(p, i)`, not `p.half`). Anything new laid on or by a trail before this must be in `holds` or go along with the line (`shifted`). Not felt by Finn.
 - Flow zones by the lifts (Finn, 2026-12-20: "little fun lappable jib sections ... flowy, chill ... some berms, some little jumps and
   rollers, things that are predictable, nothing too spammy ... a nice kind of variety"): six on Four Winds' north side (`FLOW`, `layFlow`
