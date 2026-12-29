@@ -11,6 +11,7 @@ import { gunShape } from './gunshapes.js';
 import { holdOf, dirOf, twistOf } from './mountaim.js';
 import { bakeFlat } from './partMesh.js';
 
+const SPLAT = (() => { const g = new THREE.IcosahedronGeometry(0.085, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), k = 1 + 0.35 * Math.sin(a * 5) * (Math.abs(p.getZ(i)) < 0.05 ? 1 : 0.3); p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); } return g; })();
 const LOOKS = ['marker', 'tommy', 'rifle', 'pistol'], COATS = ['bay', 'grey', 'black', 'palomino', 'paint'], V = new THREE.Vector3(), M = new THREE.Matrix4(), O = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 // A body made light to draw (Finn: "frame rate is crucial"): the trunk one mesh and the head another, and no shadow but the mount's own. It is dressed on its first frame.
@@ -26,12 +27,12 @@ export function makeBot({ scene, world, kind, i, who, colours, color }) {
     gun.visible = k > 0.05; gun.position.set(...H.grip); M.lookAt(V.set(...dirOf(yaw, pitch)), O, UP); gun.quaternion.setFromRotationMatrix(M);
     return { ...H, k, dir: dirOf(yaw, pitch), twist: twistOf(yaw, facing), first: false };
   };
-  let frame, more = () => {};
+  let frame, more = () => {}, up = 0, trunk = () => null; const marks = [];
   if (kind === 'horse') {
     const a = buildHorse(COATS[i % COATS.length], i), rider = createRiderOn({ scene, who: () => who }); group.add(a.root); rider.up(a);
-    frame = (p, dt, aim) => { const h = p.h, s = { gait: h.gait, stride: h.stride, speed: h.speed, air: !h.grounded, rise: h.vy, nod: 0, look: 0, mount: 1, hand: null }; poseHorse(a, s, dt); placeHorse(a, h, dt); a.root.visible = true; rider.pose(s, dt);
+    frame = (p, dt, aim) => { const h = p.h, s = { gait: h.gait, stride: h.stride, speed: h.speed, air: !h.grounded, rise: h.vy, nod: 0, look: 0, mount: 1, hand: null, wave: up, rear: h.rear, skid: h.slip }; up += ((p.out > 0 ? 1 : 0) - up) * Math.min(1, dt * 7); poseHorse(a, s, dt); placeHorse(a, h, dt); a.root.visible = true; rider.pose(s, dt);
       const e = rider.joints.head; vest.position.copy(e).y += 0.1; rider.hold(held([e.x, e.y + 0.02, e.z], p, dt, aim, h.heading)); };
-    const bare = frame; frame = (...o) => { bare(...o); lighten(rider.group); frame = bare; }; more = () => { rider.off(); rider.group.removeFromParent(); };
+    const bare = frame; frame = (...o) => { bare(...o); lighten(rider.group); frame = bare; }; more = () => { rider.off(); rider.group.removeFromParent(); }; trunk = () => { let t = null; rider.group.traverse(o => { if (o.userData.limbs) t = o.userData.body; }); return t; };
   } else if (kind === 'ski') {
     const mesh = createSkiMesh({ scene, who: () => who, world }), s = newSkier(0, 0, 0, world); mesh.whole();
     frame = (p, dt, aim) => { Object.assign(s, { x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, heading: p.heading, lean: p.lean ?? 0, pitch: Math.atan2(-p.vy, Math.max(1, p.v)), roll: 0, crouch: 0.3, grounded: true, snow: 1, groomed: true }); mesh.pose(s, dt); const e = mesh.eyes.userData.eye.getWorldPosition(new THREE.Vector3()); vest.position.copy(e).y += 0.09; mesh.hold(held([e.x, e.y, e.z], p, dt, aim, p.heading)); };
@@ -47,5 +48,7 @@ export function makeBot({ scene, world, kind, i, who, colours, color }) {
       pilot.pose(P, { wing: I, down: [1, 1], dt, free: [H.k, H.k] }); };
     more = () => pilot.dispose();
   }
-  return { group, gun, frame: (...o) => frame(...o), remove() { more(); for (const g of [group, gun, vest]) { g.traverse(o => { if (o.isMesh) o.geometry?.dispose?.(); }); g.removeFromParent(); } } };
+  // Paint that has hit them stays on them till the next round: from (x, z) it came. Never on the horse.
+  const mark = (color, x, z, facing, h = 0.3) => { const t = trunk(); if (!t) return; if (marks.length > 5) marks.shift().removeFromParent(); const a = Math.atan2(x, z) - facing, m = new THREE.Mesh(SPLAT, new THREE.MeshLambertMaterial({ color })); m.position.set(Math.sin(a) * 0.155, h, Math.cos(a) * 0.115); m.rotation.y = a; m.scale.set(1, 1.15, 0.45); t.add(m); marks.push(m); };
+  return { group, gun, mark, wipe() { for (const m of marks) m.removeFromParent(); marks.length = 0; }, frame: (...o) => frame(...o), remove() { more(); for (const g of [group, gun, vest]) { g.traverse(o => { if (o.isMesh) o.geometry?.dispose?.(); }); g.removeFromParent(); } } };
 }

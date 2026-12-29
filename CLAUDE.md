@@ -60,7 +60,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
 | [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars. |
-| [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
+| [flying](docs/flying.md), [earning](docs/earning.md) | Flying. |
+| [planes](docs/planes.md) | Aircraft, drone lift, parachutes. |
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [modern](docs/modern.md) | Concrete, glass, turf. |
@@ -96,7 +97,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [wildlife](docs/wildlife.md) | Songbirds, birding, horses, cows, wildflowers. Legends: awards-passport.md; frogs, turtles: water.md. |
 | [speed](docs/speed.md) | Draw calls, triangles, what was measured, new props. |
 | [sound](docs/sound.md) | How sounds are made, how loud. |
-| [music](docs/music.md) | The little tunes: when they play, how one is written. |
+| [music](docs/music.md) | Little tunes. |
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
 | [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed. |
@@ -162,4 +163,4 @@ is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came
 and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off without the ragdoll setting (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
-more of the Fells, menus that work from the controller.
+more of the Fells, controller menus.

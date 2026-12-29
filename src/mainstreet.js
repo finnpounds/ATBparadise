@@ -10,6 +10,7 @@ import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { front, works } from './machines.js';
 import { PARTS, SLOTS, colourway, title, resolve, bagRoom, placeOf } from './catalogue.js';
+import { kept } from './resting.js';
 import { price, dice, restock, TRUE_PRICE, MAP_PRICE, BEANS_PRICE, BEANS_POTS, BEERS_IN } from './economy.js';
 import { TOOLS } from './trailwork.js';
 import { BEERS, inSeason, SNACKS, COFFEES, STORE, TOBACCO_ROLLS, STRAINS, EIGHTH, addBeer, addTo, addWeed, pantry } from './snacks.js';
@@ -31,7 +32,7 @@ const seed = name => [...name].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(
 // n new parts of a restock out of these slots, taking turns, of the kinds `fits` lets by and you don't have.
 function parts(sign, state, slots, n, fits = () => true) {
   const roll = dice(seed(sign) + restock(state) * 104729), out = [];
-  const pools = slots.map(slot => cut(state, null, slot, PARTS[slot]).filter(p => p.id !== 'none' && !p.base && !p.custom && !p.bling && p.brand !== undefined && fits(p, slot) && !(p.id in (state.owned[slot] ?? {}))));
+  const pools = slots.map(slot => cut(state, null, slot, PARTS[slot]).filter(p => p.id !== 'none' && !p.base && !p.custom && !p.bling && kept(p) && p.brand !== undefined && fits(p, slot) && !(p.id in (state.owned[slot] ?? {}))));
   for (let k = 0, tries = 0; out.length < n && tries < n * 12; tries++, k++) {
     const slot = slots[k % slots.length], pool = pools[k % slots.length], pick = roll(), tint = roll() * 97;
     if (!pool.length) continue;

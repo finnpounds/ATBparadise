@@ -8,6 +8,7 @@ import { MAP_ID } from './maps.js';
 import { BOARDS } from './bountybook.js';
 import { place, clear } from './locals.js';
 import { PARTS } from './catalogue.js';
+import { kept } from './resting.js';
 import { gradeOf } from './brands.js';
 import { restock, dice } from './economy.js';
 import { doneOn } from './awards.js';
@@ -25,7 +26,7 @@ export const said = p => p.name.split(',')[0];
 
 // ---- The two that change ----
 const DULL = new Set(['frame', 'drivetrain', 'paint', 'brakeHousing', 'shiftHousing', 'frontShifter', 'adapter', 'nipples', 'ferrules', 'ringBolts', 'crankCaps', 'collar', 'frontMech', 'rotors', 'spokes', 'headlamp', 'trailer', 'post', 'rack', 'seatbag', 'framebag', 'stembag']);
-const whole = p => p.by && p.id !== 'none' && !p.base && !p.custom && !p.bling;
+const whole = p => p.by && p.id !== 'none' && !p.base && !p.custom && !p.bling && kept(p);
 let shelf = null;                                               // [[slot, id, grade]] of all that can turn up
 const stock = () => shelf ??= Object.keys(PARTS).filter(s => !DULL.has(s)).flatMap(s => PARTS[s].filter(whole).map(p => [s, p.id, gradeOf(p.id)]));
 const seed = (B, n) => [...`${MAP_ID}${B.id}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, n * 7919 + 17) % 1e9;
