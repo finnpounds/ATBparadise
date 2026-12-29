@@ -4690,10 +4690,10 @@ if (OPEN.includes(MAP_ID)) {
   // The shops you have found are each island's own, and a number with no shop to it never stops an island from starting (Finn, 2026-12-29: The Big Ring's
   // shops went along to smaller islands, and the game did not start).
   {
-    const { settleShops, RIDER } = await import('./src/saves.js'), E = await import('./src/economy.js'), W = world.WORKSHOPS, own = W.map((w, i) => i), many = [...own, W.length, W.length + 30], all = () => true, none = () => false, bad = [];
+    const { settleShops, RIDER, keyFor } = await import('./src/saves.js'), E = await import('./src/economy.js'), W = world.WORKSHOPS, own = W.map((w, i) => i), many = [...own, W.length, W.length + 30], all = () => true, none = () => false, bad = [];
     if (RIDER.includes('known')) bad.push('they go with the rider');
     // A save of those two days: the list is the rider's, this island was saved without one, and the next has never been seen.
-    const next = MAP_ID === 'bridges' ? 'dropout' : 'bridges', land = { land: MAPS[MAP_ID].land ?? 1 }, s = store({ 'altbike.rider': JSON.stringify({ build: {}, owned: {}, caps: 5, known: many }), [`altbike.save.${MAP_ID}`]: JSON.stringify({ ...land, seen: 'ff' }) });
+    const next = MAP_ID === 'bridges' ? 'dropout' : 'bridges', land = { land: MAPS[MAP_ID].land ?? 1 }, s = store({ 'altbike.rider': JSON.stringify({ build: {}, owned: {}, caps: 5, known: many }), [keyFor(MAP_ID, '')]: JSON.stringify({ ...land, seen: 'ff' }) });
     const start = () => ({ known: [0], ...loadSaves(s, MAP_ID) }), here = start(), far = start();
     settleShops(here, W, all); settleShops(far, W, none);
     if (here.known.join() !== own.join()) bad.push(`a broken save keeps ${here.known}`);
