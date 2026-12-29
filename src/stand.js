@@ -39,7 +39,7 @@ export const isOn = (state, s, id) => state.build[s] === id && !offOf(state).inc
 // ---- Which stand-ins go with the parts that are on ----
 // What catalogue.js's why() reads of each part, so that parts alike to the rules are tried once.
 const KEYS = { stem: p => [p.kind, p.steerer, p.clamp], bars: p => [p.type === 'drop', p.type === 'bullmoose', p.clamp], brakes: p => [p.id === 'none', p.type, p.hydraulic, p.hose], rims: p => [p.sizes, p.holes, !!p.fat, p.inner, p.track],
-  hubs: p => [p.holes, p.disc, p.width, p.body, p.eccentric], cassette: p => [p.fits, p.kind, p.cogs.length > 1], rearMech: p => [p.id === 'none'], cranks: p => [p.bcd, p.arms, p.inner, p.direct, p.spindle] };
+  hubs: p => [p.holes, p.disc, p.width, p.body, p.eccentric], cassette: p => [p.fits, p.kind, p.cogs.length > 1], rearMech: p => [p.id === 'none'], cranks: p => [p.bcd, p.arms, p.inner, p.direct, p.spline, p.spindle] };
 const keyed = new Map(), keyOf = (s, p) => { if (!keyed.has(p)) keyed.set(p, JSON.stringify(KEYS[s](p))); return keyed.get(p); };
 // Three groups that have nothing to do with each other. In each, a slot comes after the ones why() reads for it.
 const GROUPS = [['cranks', 'crankCaps', 'rings'], ['headset'], ['bars', 'stem', 'adapter', 'shifters', 'frontShifter', 'brakes', 'fork', 'levers', 'brakeHousing', 'rims', 'tyres', 'hubs', 'rotors', 'rearMech', 'cassette']];
