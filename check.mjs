@@ -477,11 +477,13 @@ expect(CAPS.length > (MAP_ID === 'highflange' ? 130 : 200) * SNUG && SEGMENTS.le
 // Bridges, causeways and boardwalks: a named path over water stays above it.
 {
   const inPoly = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
+  const boarded = (x, z, y) => world.BOARDWALKS.some(({ p, w }) => { for (let i = 0; i + 5 < p.length; i += 3) { if (Math.abs(p[i] - x) > 8 || Math.abs(p[i + 1] - z) > 8) continue; const dx = p[i + 3] - p[i], dz = p[i + 4] - p[i + 1], t = Math.max(0, Math.min(1, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t) < w && p[i + 2] + (p[i + 5] - p[i + 2]) * t > y) return true; } return false; });
   let over = 0;
   for (const p of PATHS) if (p.name) for (let i = 0; i < p.pts.length; i += 2) {
     const [x, z] = [p.pts[i], p.pts[i + 1]], w = WATERS.find(w => inPoly(x, z, w.p));
     if (!w) continue;
     over++;
+    if (boarded(x, z, w.y)) continue;                                    // (on boards of its own, which are floors and laid later: boardwalks.js)
     expect(height(x, z) >= w.y && surfaceAt(x, z) !== 'water', `${p.name} sinks into ${w.name || 'the water'} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
   }
   if (over) console.log(`${over} points of named paths cross water on bridges, causeways or boardwalks, all above it`);
@@ -7448,6 +7450,39 @@ if (MAP_ID === 'fourwinds') {
   expect(!bad.off.length, `not stood on top of: ${bad.off.slice(0, 6).join('; ')}`); expect(!bad.ride.length, `ridden badly over: ${bad.ride.slice(0, 6).join('; ')}`);
   expect(!bad.foot.length, `walked into, not onto: ${bad.foot.slice(0, 6).join('; ')}`); expect(!bad.trail.length, `in a trail's way: ${bad.trail.slice(0, 6).join('; ')}`);
   console.log(`\nFloors to stand on: ${Object.keys(tried).map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms.`);
+}
+// The little bridges over Wrenchberg's bogs and lakes (boardwalks.js; Finn, 2026-12-29: "little bridges over bogs ... if you fall off it's fairly easy to ride back on with a bunny hop"): each ridden
+// end to end both ways without coming off; in a bog a hop gets back on; every ramp out of the water ridden up.
+if (world.BOARDWALKS.length) {
+  const { BOARDS } = await import('./src/boardwalks.js'), bad = [], heading = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), turn = d => Math.atan2(Math.sin(d), Math.cos(d));
+  let km = 0, tries = 0, got = 0;
+  for (const { n, P } of BOARDS.lines) for (const L of [P, [...P].reverse()]) {
+    const b = createBike(L[0][0], L[0][1], heading(L[0], L[1]), world); let i = 0, off = 0, t = 0;
+    for (; t < 240 && i < L.length - 2; t += DT) {
+      while (i < L.length - 2 && Math.hypot(L[i + 1][0] - b.x, L[i + 1][1] - b.z) < 3.2) i++;
+      const v = Math.hypot(b.vx, b.vz), d = turn(heading([b.x, b.z], L[Math.min(L.length - 1, i + 1)]) - b.heading);
+      stepBike(b, { ...NEUTRAL, pedal: v < 4.5 ? 0.6 : 0, brake: v > 5.5 ? 0.3 : 0, steer: Math.max(-1, Math.min(1, -d * 2.2)) }, DT, world);
+      if (surfaceAt(b.x, b.z) === 'water' && ++off > 5) break;
+    }
+    if (i < L.length - 2) bad.push(`${n}: ${off > 5 ? 'came off' : 'stopped'} at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`);
+  }
+  for (const { n, P, half, bog } of BOARDS.lines) {
+    for (let i = 1; i < P.length; i++) km += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) / 1000;
+    if (bog) for (let i = 6; i < P.length - 6; i += 9) for (const s of [-1, 1]) {
+      const a = heading(P[i], P[i + 1]), x = P[i][0] + Math.cos(a) * s * (half + 1.5), z = P[i][1] - Math.sin(a) * s * (half + 1.5); if (surfaceAt(x, z) === 'water' || blocked(x, z)) continue;
+      const b = createBike(x, z, a - s * 0.5, world); b.vx = Math.sin(b.heading) * 3; b.vz = Math.cos(b.heading) * 3; let on = false; tries++;
+      for (let k = 0; k < 70 && !on; k++) { stepBike(b, { ...NEUTRAL, pedal: 0.5, brake: 0, steer: 0, hop: k === 4, hopHeld: k >= 4 && k < 14 }, DT, world); on = b.grounded && !!world.onFloor(b.x, b.z); }
+      if (on) got++;
+    }
+  }
+  let up = 0;
+  for (const r of BOARDS.ramps) {
+    const ux = Math.sin(r.a), uz = Math.cos(r.a), b = createBike(r.x - ux * (r.len / 2 + 2), r.z - uz * (r.len / 2 + 2), r.a, world); b.vx = ux * 2.5; b.vz = uz * 2.5; let on = false;
+    for (let k = 0; k < 300 && !on; k++) { const u = (b.x - r.x) * ux + (b.z - r.z) * uz; stepBike(b, { ...NEUTRAL, pedal: 0.9, brake: 0, steer: u > r.len / 2 - 0.9 ? r.side * -0.5 : 0 }, DT, world); on = b.grounded && b.y > r.y - 0.1; }
+    on ? up++ : bad.push(`the ramp at ${r.x.toFixed(0)}, ${r.z.toFixed(0)}`);
+  }
+  console.log(`\nBoards over bog and water: ${BOARDS.lines.length} stretches, ${km.toFixed(1)} km, each ridden both ways; hopped back onto from beside ${got} of ${tries}; ${up} of ${BOARDS.ramps.length} ramps out of the water ridden up`);
+  expect(!bad.length, bad.join('; ')); expect(!tries || got / tries > 0.9, `a hop gets back onto the boards only ${got} times in ${tries}`);
 }
 
 // High Flange's railway on its arches (viaduct.js): over every way and roof with room under it, no pier in anything; to whoever is under it, it isn't there, up on it, it is what you

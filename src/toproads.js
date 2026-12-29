@@ -83,10 +83,10 @@ const roads = {
 };
 
 export function layTopRoads(world) {
-  const list = TOP_WAYS[MAP_ID]; if (!list || TOP.ways.length) return TOP;
+  const list = TOP_WAYS[MAP_ID] ?? world.TOPWAYS; if (!list || TOP.ways.length) return TOP;
   const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false);
   // Long Spoke Road's own bends: the road goes there, point for point. It is one of the island's exact shapes (parks.js), which grades the land to it and draws it, so all that is done here is to move it.
-  const long = world.PATHS.find(p => p.name === 'Long Spoke Road'), oldAt = metres(long.pts);
+  const long = world.PATHS.find(p => p.name === 'Long Spoke Road'), oldAt = long ? metres(long.pts) : [0, 1];
   const paved = TOP.paved, clear = [];
   for (const { n, half, pts, on } of list) if (on) {
     const way = world.PARKS.ways.find(w => w.n === n), P = evenly(pts, on[1] - on[0]).map((q, i, all) => { const was = way.P[on[0] + i], k = Math.min(1, i / 5, (all.length - 1 - i) / 5); return [q[0], q[1], q[2], was[3] + (q[3] - was[3]) * k]; });
@@ -94,7 +94,7 @@ export function layTopRoads(world) {
     P.forEach((a, i) => { const b = P[i + 1]; if (b) clear.push([a[0], a[1], b[0], b[1], half + 3]); });
     TOP.bends.push({ n, half, on, P, S: along(P), T: facing(P), up: P.map(() => 0), deck: P.map(() => false), fill: P.map(() => 1) });
   }
-  const newAt = metres(long.pts); TOP.later = s => { let i = 1; while (i < oldAt.length - 1 && oldAt[i] < s) i++; return newAt[i - 1] + (newAt[i] - newAt[i - 1]) * Math.min(1, (s - oldAt[i - 1]) / (oldAt[i] - oldAt[i - 1])); };
+  const newAt = long ? metres(long.pts) : oldAt; TOP.later = s => { let i = 1; while (i < oldAt.length - 1 && oldAt[i] < s) i++; return newAt[i - 1] + (newAt[i] - newAt[i - 1]) * Math.min(1, (s - oldAt[i - 1]) / (oldAt[i] - oldAt[i - 1])); };
   old = new Map();
   for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) spread(old, p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half + KEEP + 1, [p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
   for (const { n, half, pts, on, high = HIGH, bare: open } of list) if (!on) {

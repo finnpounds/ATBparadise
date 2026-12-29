@@ -16,6 +16,7 @@ import { PEOPLE } from './people.js';
 import { OWN_SIZES, PIECE_SIZES } from './ownSizes.js';
 import { COZY } from './cozyPlots.js';
 import { PLOTS, plotAt } from './homePlots.js';
+import { layBoards } from './boardwalks.js';
 import { viaductFloors, deadFloors, WALL } from './viaduct.js';
 
 const under = (x, z) => world.height(x, z, false);
@@ -136,6 +137,7 @@ export function layFloors() {
     const big = s.size || 1;
     add(s.k, ...off(s.x, s.z, s.a, u * big, v * big), s.a, across * big, along * big, under(s.x, s.z) + up * big, along ? {} : { r: across * big });
   }
+  for (const f of layBoards().floors) add('boards', f.x, f.z, f.a, f.across, f.along, f.y, { fall: f.fall });     // the little bridges over bogs and lakes (boardwalks.js)
   world.setFloors(out);
   for (const p of PEOPLE) p.y = world.height(p.x, p.z);   // who was stood on the ground before there was a floor
   return world.FLOORS;

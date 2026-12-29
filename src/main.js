@@ -1550,6 +1550,8 @@ if (world.PARKS) {
   scene.add(parks.group); townLights.push(parks); seasonals.push(parks.dress);
 }
 
+// The boards over bogs and lakes (boardwalks.js).
+if (world.BOARDWALKS.length) { const B = (await import('./boardwalkMesh.js')).buildBoards({ world }); B.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(B.group); seasonals.push(B.dress); B.dress(look); }
 // The roads round Topmount (toproads.js).
 if (TOP.ways.length) {
   const roads = window.topRoads = (await import('./toproadMesh.js')).buildTopRoads({ world });
