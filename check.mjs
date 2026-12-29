@@ -9849,6 +9849,16 @@ if (world.REPAIRS || acted.length) {
   let h = 0; for (const c of all.slice(0, 137).join(' ')) h = (h * 31 + c.charCodeAt(0)) | 0;
   expect(h === 385600499 && new Set(all).size === all.length, 'the kinds of drinks, smokes and food are numbered another way than friends on an older page have them: new ones go at the end of LATER in snacks.js');
 }
+// A told story's hour (storyhour.js, 2026-12-28): moves on at a hobby, stops at gold light by day, is the story's own again in a scene, and the story's word always wins.
+{
+  const { createStoryHour, until, HOBBIES } = await import('./src/storyhour.js'), { sunTimes } = await import('./src/climate.js'), bad = [], S = createStoryHour(), set = { dayMinutes: 30 };
+  S.pass(60, 7.5, set); if (S.now(true) !== null) bad.push('it runs with nothing said');
+  S.say(10); for (let i = 0; i < 300; i++) S.pass(1, 7.5, set); const five = S.now(true); if (!(five > 11.5 && five < 16)) bad.push(`five minutes from ten o'clock is ${five}`); if (S.now(false) !== 10) bad.push('a scene is not at its own hour');
+  for (let i = 0; i < 3600; i++) S.pass(1, 7.5, set); if (Math.abs(S.now(true) - (sunTimes(7.5).set - 0.4)) > 1e-6) bad.push(`an hour on it is ${S.now(true)}`);
+  S.say(18.2); if (S.now(true) !== 18.2) bad.push('the story is not listened to'); for (let i = 0; i < 3600; i++) S.pass(1, 7.5, set); if (S.now(true) !== 22.5) bad.push(`an evening runs to ${S.now(true)}`);
+  for (const h of [1, 3.4, 23.2]) if (until(h, 9.5) !== h) bad.push(`${h} moves`); if (HOBBIES.has('foot') || !HOBBIES.has('disc')) bad.push('walking counts, or discs do not');
+  expect(!bad.length, `the hour in the stories: ${bad.join('; ')}`);
+}
 // Two functions of one name inside another is no error in JavaScript: the later one quietly wins (2026-12-28: the hands' work by the fire took over the trail work's). Looked for in the big ones.
 {
   const { readFileSync } = await import('node:fs');
@@ -10000,6 +10010,43 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     console.log('Second Best Day Ever: its day looked over, place by place');
   }
 }
+{   // Any basket catches any disc (baskets.js); Mo's lesson (year/disclesson.js) from end to end, badly and well, and nobody kept at it; what a teacher says to a throw that didn't do it (skills.js threwSay)
+  const B = await import('./src/baskets.js'), T = await import('./src/throws.js'), { DISCS } = await import('./src/gear.js'), { discLesson, CLOSER } = await import('./src/year/disclesson.js'), { MO } = await import('./src/year/words.js'), S = await import('./src/skills.js'), { COURSES } = await import('./src/venues.js');
+  let caught = 0, all = 0; const missed = [];
+  for (const c of COURSES) for (const h of c.holes) {
+    const [bx, bz] = h.basket, by = height(bx, bz); all++;
+    expect(B.basketBy(bx + 0.5, bz) === h.basket || c.holes.some(o => o !== h && B.basketBy(bx + 0.5, bz) === o.basket), `the basket at ${bx.toFixed()}, ${bz.toFixed()} is not known`);
+    let got = false;
+    for (let k = 0; k < 8 && !got; k++) {               // from 16 ft, any side that is open, thrown at the chains by nobody who is playing a round
+      const a = k * Math.PI / 4, x = bx - Math.sin(a) * 5, z = bz - Math.cos(a) * 5, y = height(x, z) + 1.25;
+      for (let p = 0.15; p < 0.6 && !got; p += 0.03) { const d = T.launch('disc', x, y, z, a, Math.atan2(by + 1.05 - y, 5) + 0.1, p, DISCS.aviar); for (let i = 0; i < 900 && !d.done && !got; i++) { const was = [d.x, d.y, d.z]; T.step(d, T.TICK, world); got = B.strikes(d, was)?.hit === 'chains'; } }
+    }
+    if (got) caught++; else missed.push([bx, bz].map(Math.round).join());
+  }
+  expect(caught === all, `baskets that take no putt: ${missed.join('; ')}`);
+  // The gold line goes in: from 13 to 40 ft of every basket, thrown straight at it from the tee's side, wherever any power does.
+  let gold = 0, out = 0, none = 0;
+  for (const c of COURSES) for (const h of c.holes) for (const d of [4, 6, 9, 12]) {
+    const back = Math.atan2(h.tee[0] - h.basket[0], h.tee[1] - h.basket[1]), x = h.basket[0] + Math.sin(back) * d, z = h.basket[1] + Math.cos(back) * d, yaw = back + Math.PI, by = height(...h.basket), y = height(x, z) + 1.25;
+    const go = p => T.launch('disc', x, y, z, yaw, Math.atan2(by + 1.05 - y, d) + 0.1, p * 0.85, DISCS.aviar), need = B.reaches(go, h.basket, d); if (need == null) { none++; continue; }
+    const p = go(need); let got = null; for (let i = 0; i < 900 && !p.done && !got; i++) { const was = [p.x, p.y, p.z]; T.step(p, 1 / 120, world); got = B.strikes(p, was)?.hit; }
+    if (got === 'chains') gold++; else if (B.sinks(go, h.basket, d, need) === null) none++; else out++;
+  }
+  expect(!out && gold > none * 3, `the gold line misses ${out} putts of ${gold + out + none}, and nothing goes in from ${none}`);
+  const top = B.lies([0, 0], B.EACH - 1)[1] - height(0, 0); expect(top < T.BASKET.low + 0.05, 'a full basket stands up into the chains');
+  const play = (...throws) => { const said = []; let end = null; const L = discLesson(k => said.push(k), v => { end = v; }), from = [L.begin()]; for (const r of throws) { L.threw(r); from.push(L.from); } return { said: said.join(), from, end, L }; };
+  const well = { off: 0, power: 0.9, bank: 0.3, in: false, past: -5 }, badly = { off: 0.5, power: 0.3, bank: 0, in: false, past: -2 }, sunk = { ...well, in: true };
+  const good = play(well, well, well, sunk), bad = play(...Array(6).fill(badly), badly, badly, badly, badly, sunk), begun = play(well); begun.L.skip(); const off = play(well); off.L.left();
+  expect(good.said === 'aim,power,tip,putt' && good.end === true && good.from.join() === `tee,tee,tee,${CLOSER[0]},`, `Mo's lesson thrown well went ${good.said}`);
+  expect(bad.said === 'aim,left,power,more,tip,tipMore,putt,short,short,short,short' && bad.end === true && bad.from.at(-2) === CLOSER.at(-1), `Mo's lesson thrown badly went ${bad.said}`);
+  expect(begun.L.from === null && off.L.from === null && off.L.begin() === 'tee', 'Mo will not let you go');
+  for (const k of ['aim', 'left', 'right', 'power', 'more', 'tip', 'tipMore', 'putt', 'short', 'long', 'in', 'skip', 'again']) expect(/^Mo: .{3,48}$/.test(MO.lesson[k] ?? ''), `Mo has no short line for ${k}`);
+  const ft = m => `${Math.round(m * 3.281)} feet`, r = { in: false, far: 30, power: 0.5, hand: 1, pitch: 0.15, bank: 0, tree: false, putt: false, out: 40, past: -10 }, say = (id, o) => S.threwSay(id, { ...r, ...o }, ft);
+  expect(/All the way/.test(say('back', {})) && say('back', { far: 50 }) === null && /forehand/.test(say('back', { hand: -1 })) && /backhand/.test(say('fore', {})) && /tree/.test(say('back', { tree: true })) && say('log', {}) === null, 'a teacher says the wrong thing to a throw');
+  expect(/Short/.test(say('putt', { out: 10, past: -2 })) && /Long/.test(say('putt', { out: 10, past: 2 })) && say('putt', { out: 40 }) === null && /Now from/.test(say('putt', { in: true, far: 5 })) && say('putt', { in: true, far: 10 }) === null, 'a teacher says the wrong thing to a putt');
+  console.log(`Discs: ${caught} of ${all} baskets take a putt thrown outside a round, and the gold line is good from ${gold} of ${gold + none} spots; Mo's lesson is 4 throws done well, and ends however badly it is thrown`);
+}
+
 {   // The skill tree (skills.js): its 64 skills whole, what is counted, a lesson from end to end; the tree's place (treespot.js) and every lesson's, and what the teachers show ridden (schoolrides.js)
   const S = await import('./src/skills.js'), { TREE, TALL, placeFor, has } = await import('./src/treespot.js'), { createRide } = await import('./src/schoolrides.js'), { TRIES, createPlayer } = await import('./src/filming.js');
   const KD = await import('./src/kendama.js'), { PRESETS } = await import('./src/catalogue.js'), { LESSONS } = await import('./src/lessons.js'), { RIDER } = await import('./src/saves.js'), G = world.GARAGE;

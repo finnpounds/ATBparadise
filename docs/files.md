@@ -276,6 +276,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
 | `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
+| `src/year/disclesson.js` | Mo's four throws at the first tee: what each asks, and when it is over. Rules only. |
+| `src/baskets.js` | Every disc golf basket, for discs thrown outside a round: what is caught, and how it lies in the tray. Rules only. |
 | `src/year/lenders.js` | Mo and Walt on Little Ringham, from the first evening: a first disc and a first rod for whoever stops. |
 | `src/year/sidelist.js` | What there is to do besides on Story mode's islands: where each begins, its spots, and when. Rules only. |
 | `src/year/keepclear.js` | Where nobody on a round of their own stops in Story mode (docs/routines.md). |
@@ -467,6 +469,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom, latitude; and the sun (`sunAt`, `sunTimes`, `sunHour`, `lightAt`, `nightHours`). Maps with none have New England's year. No rendering. |
 | `src/clock.js` | How the day and the year go by: how long each hour lasts (`PACE`, `hoursIn`), real minutes from one hour to another (`minutesTo`), the month turning over in the night (`turnYear`), the new month's line in the morning (`monthSays`). No rendering. |
+| `src/storyhour.js` | The hour in a told story's free stretches: held where the story put it, moving on while you are at a hobby. |
 | `src/seasonPuddles.js`, `src/seasonPools.js`, `tools/seasonspots.mjs` | Explore's puddles with the other half of the year in them: where they are and which season they lead to; how they are drawn and gone through; what found the spots. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/zones.js` | Seasons that differ inside one map (Four Winds, slightly on Wheelhouse Island): how cold a place's year is (`chillAt`), the season there (`seasonHere`), the look to draw it in (`seasonsAt(t).at(x, z)`), which waters are frozen, the morning's extra line. No rendering. |

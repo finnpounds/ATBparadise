@@ -154,8 +154,8 @@ export const BOUGHS = [
     { id: 'fore', name: 'Forehand', at: 'disc', show: 'throw', task: [2, 'Two forehands of 120 ft'], enough: 15,
       how: (p, t) => `At a tee, ${by(p, t, 'Square', 'Style', 'R')} changes to a forehand. Throw it 120 ft or more. It bends the other way`,
       ask: 'Two fingers inside the rim, and flick it. Like you’re skipping a stone at somebody you like.', keep: 'It’s all wrist. A forehand curves the opposite way to a backhand, so that’s the one for a hole that bends the wrong way.' },
-    { id: 'putt', name: 'A 30 ft putt', at: 'disc', show: 'throw', task: [1, 'Into the chains from 30 ft or more'], enough: 6,
-      how: () => 'From 30 ft or farther, aim at the chains, not at the basket, and keep the nose of the disc flat',
+    { id: 'putt', name: 'A 30 ft putt', at: 'putt', show: 'throw', task: [1, 'Into the chains from 30 ft or more'], enough: 6,
+      how: () => 'From 30 ft or farther, any basket, round or not. In a round the gold line on the pull reaches the chains: stop there',
       ask: 'Thirty feet. It’s the difference between a three and a story about a three.', keep: 'Pick one link of the chain and throw at that. If you aim at the whole basket, you’ll hit the whole pole.' },
     { id: 'mini', name: 'Mini golf', at: 'mini', show: 'tell', task: [2, 'Sink two holes'], enough: 18,
       how: (p, t) => `At the course, aim, then ${by(p, t, 'Cross', 'Hit', 'Space')} starts the meter and again hits it`,
@@ -227,6 +227,20 @@ BOUGHS.forEach((b, k) => b.skills.forEach((q, i) => { q.bough = b; q.k = k; q.i 
 export const SKILLS = BOUGHS.flatMap(b => b.skills), SKILL = Object.fromEntries(SKILLS.map(q => [q.id, q]));
 // How it's done, as a sentence.
 export const howTo = (q, pad, touch, s) => `${q.how(pad, touch, s).replace(/\.$/, '')}.`;
+// What the teacher says to a throw of yours that didn't do it, while you are on that lesson: one thing to change (r: activities.js told). Null: nothing to say. ft: a distance in words.
+export const LONG = { back: 45.7, fore: 36.6, putt: 9.1 };
+export function threwSay(id, r, ft) {
+  if (id === 'putt') {
+    if (r.in) return r.far >= LONG.putt ? null : `In. Now from ${ft(LONG.putt)}.`;
+    if (r.out == null || r.out < LONG.putt || r.out > 20) return null;
+    return r.past > 0 ? 'Long. Stop at the gold line.' : 'Short. Up to the gold line.';
+  }
+  if (!LONG[id] || r.in || r.putt || r.far >= LONG[id] && (r.hand > 0) === (id === 'back')) return null;
+  if ((r.hand > 0) !== (id === 'back')) return id === 'back' ? 'That was a forehand.' : 'That was a backhand. Other side.';
+  if (r.tree) return 'Found a tree. Step to the side.';
+  const far = ft(r.far);
+  return r.power < 0.9 ? `${far}. All the way back this time.` : r.pitch < 0.08 ? `${far}. Aim a bit higher.` : r.pitch > 0.4 ? `${far}. Too high. It stalls.` : Math.abs(r.bank) > 0.2 ? `${far}. Keep it flat.` : `${far}. Try a faster disc.`;
+}
 export const TEACHER = { kai: 'Kai', dana: 'Dana', bea: 'Bea', remy: 'Remy', ola: 'Ola', sam: 'Sam', june: 'June', dez: 'Dez' };
 
 // ---- What is kept (with the rider, in every map's save) ----
