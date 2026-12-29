@@ -25,7 +25,7 @@ import { TREE as YARD } from '../treespot.js';
 import { treeMesh, dressFor } from '../skilltree.js';
 import { BOUGHS } from '../skills.js';
 import { jacket } from '../water/things.js';
-import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, HOME, ROLL, TREE, STREET } from './words.js';
+import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, HOME, TREE, STREET } from './words.js';
 import { RIDE } from './bikewords.js';
 
 const PI = Math.PI;
@@ -178,7 +178,7 @@ export function steps(D) {
   // And the island is yours, the same evening, until you go home to bed; the next day is day.js.
   function* after() {
     const bed = P.stand, lend = lenders(D, K), look = island(D, { shop: HAL.shop, jobs: () => lend.jobs() }); D.host.mended.show.lamps = 8; D.place(-140, 161.5, -PI / 2);
-    yield* D.free(function* () { D.goal(HOME.goal, bed); look(); lend.put(); S.par((function* () { yield* S.wait(1); yield* tonight(D, bed); S.say(label(ROLL[input.using] ?? ROLL.keys), 6); })()); yield* D.taken(bed, HOME.bed, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
+    yield* D.free(function* () { D.goal(HOME.goal, bed); look(); lend.put(); S.par((function* () { yield* S.wait(1); yield* tonight(D, bed); })()); yield* D.taken(bed, HOME.bed, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
   }
   return [{ id: 'platform', run: platform }, { id: 'bike', run: () => firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) }, { id: 'lamps', run: lamps }, { id: 'table', run: dominoes }, { id: 'stand', run: stand }, { id: 'tree', run: tree }, { id: 'loose', run: loose }, { id: 'yours', run: yours }, { id: 'wet', run: wet }, { id: 'street', run: () => street(D, K, { talk, folk, face }, { bike: rider.bike, pims: PIMS, SKIN }) }, { id: 'after', run: after }];
 }

@@ -11,14 +11,16 @@
 // A ride plays out sped up: getting on (the bike rolled to the load line; the chair comes round behind you), the line up the hill
 // at a few times the real speed (hold ✕ / Space to hurry it), getting off at the top. The camera circles the chair on the right
 // stick, J L I K or a mouse drag. Frame rate: a lift is one mesh for its towers and stations, one for the cables and one
-// instanced mesh for its chairs (as before); a ride adds one chair. A lift with a `look` (liftlooks.js) wears its own shapes.
+// instanced mesh for its chairs (as before); a ride adds one chair. You ride in one of the chairs that go round (liftlines.js
+// `loading`): its place on the rope is kept, and while you are on it the whole rope goes at your pace, so no chair passes through another. A lift with a `look` (liftlooks.js) wears its own shapes.
 import { shown } from './showing.js';
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { cableY, ropeOf, flat as level } from './liftlines.js';
+import { cableY, ropeOf, loading, flat as level } from './liftlines.js';
 import { did } from './awards.js';
 import { LOOKS, carsAt, dressStation, step, track, tractor } from './liftlooks.js';
 
+const LEAD = 2;                               // metres ahead of you a T-bar's cable end is
 const WIDE = 1.55;                            // how much wider a chair is with a horse on it
 export const LIFT_SPEED = 2.5;                // m/s, chairs going round
 export const GAP = { chair: 14, gondola: 45, tbar: 12, cable: 0 };
@@ -187,6 +189,8 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
 
   // Along the rope: a lift's own (liftlines.js), or the bike elevator's rail, which has no way round.
   const ropeAt = s => { if (r.line.rope) return r.line.rope.at(s); const [x, y, z] = r.line.at((r.up ? r.at.t * r.line.len + s : r.at.t * r.line.len - s) / r.line.len); return { x, y, z, heading: r.line.heading }; };
+  // The rope with the thing you ride `s` metres along from the load line: the rest of what hangs on it goes as far (main.js moveLift draws them by `wound`).
+  const wind = s => { if (r.load && !r.rail) r.lift.wound = (r.phase0 + r.load.d + s) / LIFT_SPEED; };
   // The world point `u` metres up the line from a station point and `v` across it.
   const off = (l, x, z, u, v) => [x + l.ux * u + l.uz * v, z + l.uz * u - l.ux * v];
   // The bike hung nose up, by its front wheel, from the point (hx, hy, hz), turned to `heading`; `tilt` 0 upright to 1 hung.
@@ -221,7 +225,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   }
   // From one of its boards to `stop`, a station ahead of it (world.stopsFrom); `to` says where that is.
   function start(line, board, stop, to) {
-    const kind = line.kind, b = line.boards[board];
+    const kind = line.kind, b = line.boards[board], lift = line, rail = line.look === 'rail';
     // Going down is the same ride along the line turned round: everything below goes by `line`'s direction, not by which end is up.
     if (!b.up) { const l = line; line = { ...l, ux: -l.ux, uz: -l.uz, heading: l.heading + Math.PI }; }
     const go = { from: [bike.x, bike.z, bike.heading], at: b, up: b.up, to, exit: stop.off[b.up ? 'up' : 'down'] };
@@ -229,16 +233,23 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     const secs = kind === 'cable' ? Math.min(10, 4 + lenUp / 30) : kind === 'tbar' ? Math.min(16, 6 + lenUp / 40) : Math.min(28, Math.max(10, 10 + lenUp / 45));
     const own = LOOKS[line.look]?.ridden, geo = own ? worn[line.look] ??= boxes(own) : plain[kind];   // a lift with a look of its own: its own seat or cabin to ride in
     if (kind === 'chair') chair.geometry = geo; if (kind === 'gondola') { cabin.geometry = geo; cabin.matrixAutoUpdate = line.look !== 'rail'; }
-    r = { line, kind, ...go, lenUp, s0, secs, phase: 'board', k: 0, u: 0, hurry: 0 };
+    // A T-bar pulls from a little ahead of you: that is where its bar is got on at.
+    const phase0 = (lift.wound ??= 0) * LIFT_SPEED, v0 = LIFT_SPEED * (lift.going ?? 1) * (lift.clear ?? 1), lead = kind === 'tbar' ? LEAD : 0;
+    const load = kind === 'cable' ? null : rail ? calling(carsAt(lift, phase0)[0]) : loading(kind, lift.count, lift.gap, phase0, s0 + lead, v0);
+    r = { line, lift, rail, load, phase0, lead, mid: stop.at === 'mid', kind, ...go, lenUp, s0, secs, phase: 'board', k: 0, u: 0, hurry: 0 };
     camYaw = line.heading + Math.PI + (kind === 'gondola' ? 0 : 0.7); camPitch = kind === 'tbar' || kind === 'cable' ? 0.25 : 0.3; dist = kind === 'gondola' ? 11 : 7.5;   // a gondola's terminal is walled: look in at its open end
     cue.style.display = 'block';
   }
+  // A hill railway's car is called from wherever it is on its own track, up or down it.
+  const calling = d => { const arrive = Math.max(1.8, d / 30); return { i: 0, d, arrive, clear: 0, left: f => d * (1 - ease(f / arrive)) }; };
   // The cable point the chair (or cabin, or bar) hangs from at `s` metres along the line from where you got on.
   const hangAt = s => { const p = r.p = ropeAt(r.s0 + s); return [p.x, p.y, p.z, p.heading]; };
   function finish(quiet = false) {
     const l = r.line, k = r.kind;
     chair.visible = cabin.visible = bar.visible = plate.visible = false; chair.scale.x = 1; chair.rotation.z = 0;
     seat(null);
+    r.lift.clear = 0;                               // the rope picks up its own pace again
+    if (r.rail) r.lift.wound = carsAt(r.lift, 0, r.p)[0] / LIFT_SPEED;
     if (r.off) setRider(true);
     const { up, to, exit: e } = r, rolling = k === 'tbar' ? 3 : k === 'cable' ? 2.5 : 0;
     Object.assign(bike, { x: e.x, z: e.z, y: world.height(e.x, e.z), heading: e.heading, vx: Math.sin(e.heading) * rolling, vz: Math.cos(e.heading) * rolling, vy: 0, lean: 0, pitch: 0, wheelie: 0, steer: 0, grounded: true, walking: false });
@@ -258,37 +269,40 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     camYaw -= (input.lookX || 0) * dt * 2.2;
     camPitch = Math.max(-0.15, Math.min(1.2, camPitch - (input.lookY || 0) * dt * 1.5));
     r.hurry += ((input.hurry ? 1 : 0) - r.hurry) * Math.min(1, dt * 4);
-    const boardFor = k === 'gondola' ? 3 : k === 'chair' ? 2.8 : 1.4, offFor = k === 'gondola' ? 2.4 : k === 'chair' ? 2.2 : 0;
+    const Q0 = r.load, boardFor = k === 'cable' ? 1.4 : Q0.arrive + (k === 'tbar' ? 0.4 : 1), offFor = k === 'gondola' ? 2.4 : k === 'chair' ? 2.2 : 0;
     r.k += dt;
     let focus;
     const [bx, bz] = [r.at.x, r.at.z];
     if (r.phase === 'board') {
-      const f = r.k;
-      // Rolled to the load line, square to the line.
-      const roll = ease(f / 0.8), [fx, fz, fh] = r.from;
+      const f = r.k, left = Q0 ? Q0.left(f) : 0;
+      wind(-left);
+      // Rolled to the load line, square to the line; first out of the way, if a chair is just going through there.
+      const go = f - (Q0?.clear ?? 0), roll = ease(go / 0.8);
+      let [fx, fz, fh] = r.from;
+      if (Q0?.clear) { const u = Math.max(-2.5, Math.min(0.4, (fx - bx) * l.ux + (fz - bz) * l.uz)), [ax, az] = off(l, bx, bz, u, 1.7), a = ease(f / 0.5); fx = lerp(fx, ax, a); fz = lerp(fz, az, a); }
       let dh = h - fh; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       const px = lerp(fx, bx, roll), pz = lerp(fz, bz, roll), ph = fh + dh * roll;
       if (k === 'tbar' || k === 'cable') {
         standOn(px, pz, ph, f / 0.8 < 1 ? 1.2 : 0);
-        if (k === 'tbar') { const c = hangAt(0), come = ease((f - 0.4) / 1); placeBar(lerp(c[0] - l.ux * 6, c[0], come), c[1], lerp(c[2] - l.uz * 6, c[2], come), px, pz, come > 0); }
+        if (k === 'tbar') placeBar(...hangAt(LEAD - left).slice(0, 3), px, pz, ease((f - Q0.arrive + 0.2) / 0.5));
         if (k === 'cable') { plate.visible = f > 0.6; plate.position.set(px + l.uz * 0.35, world.height(px, pz) - 0.1 + 0.12 * ease((f - 0.6) / 0.6), pz - l.ux * 0.35); plate.rotation.y = h; }
         focus = [px, world.height(px, pz) + 1, pz];
         if (f > boardFor) { r.phase = 'up'; r.k = 0; }
       } else {
-        if (f < 0.8) { standOn(px, pz, ph, 1.2); seat(null); focus = [px, world.height(px, pz) + 1, pz]; }
+        const c = hangAt(0), n = hangAt(r.rail ? left : -left);              // it comes in round the wheel (a hill railway's car down, or up, its own track)
+        if (k === 'gondola') placeCabin(...n); else placeChair(...n);
+        if (go < 0.8) { standOn(px, pz, ph, 1.2); seat(null); focus = [px, world.height(px, pz) + 1, pz]; }
         else {
           if (!r.off) { r.off = true; setRider(false); }
           // Off the bike at the load line, the bike stood by; the chair (or cabin) comes in round the wheel (or, mid way, up the line) and
-          // stops, you get on and the bike goes up onto its hook or rack.
-          const y = world.height(bx, bz), come = ease((f - 0.8) / (boardFor - 1.8)), c = hangAt(0), n = hangAt(-9 * (1 - come)), lift = (f - boardFor + 0.8) / 0.8;
+          // stops, just behind you, you get on and the bike goes up onto its hook or rack.
+          const y = world.height(bx, bz), lift = (f - boardFor + 0.8) / 0.8;
           if (k === 'gondola') {
-            placeCabin(...n);
             const [px, pz] = off(l, bx, bz, -1.5, 0);
             if (lift < 0.4) seat({ x: px, y, z: pz, yaw: h }); else inCabin(c, h);
             rackBike(c[0], c[1], c[2], h, Math.max(0, lift));
           } else {
-            placeChair(...n);
-            if (lift < 0) seat({ x: bx - l.uz * 0.32, y, z: bz + l.ux * 0.32, yaw: h }); else seatOnChair(c, h);   // sat back as it comes under you
+            if (lift < 0) { const [px, pz] = off(l, bx, bz, 0.55, -0.32); seat({ x: px, y, z: pz, yaw: h }); } else seatOnChair(c, h);   // sat back as it comes under you
             hookBike(c, h, Math.max(0, lift));
           }
           focus = [bx, y + 1.2, bz];
@@ -299,25 +313,28 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
       // Along the line, sped up: eased in and out, hurried by ✕ / Space held.
       const v = r.lenUp / r.secs * (1 + 2 * r.hurry), into = Math.min(1, r.k / 1.2), out = Math.min(1, Math.max(0.15, (r.lenUp - (r.s || 0)) / (v * 1.2)));
       r.s = Math.min(r.lenUp, (r.s || 0) + v * Math.min(into, out) * dt);
-      const c = hangAt(r.s);
+      const lead = r.lead * Math.min(1, (r.lenUp - r.s) / 10), c = hangAt(r.s);   // let go of at the top, not beyond it
+      wind(r.s + lead - r.lead);
       if (l.look === 'rail' && r.k < 2.5) { camYaw += (h + 2 * Math.PI - 1 - camYaw) * Math.min(1, dt * 2.2); camPitch += (0.6 - camPitch) * Math.min(1, dt * 2.2); }   // out of the station, round to its own side: the track climbs too steeply to look along it
       if (k === 'chair') { placeChair(c[0], c[1], c[2], h); seatOnChair(c, h); hookBike(c, h); focus = [c[0], c[1] - 1.7, c[2]]; }
       else if (k === 'gondola') { placeCabin(c[0], c[1], c[2], h); rackBike(c[0], c[1], c[2], h, 1); inCabin(c, h); focus = [c[0], c[1] - 2.6, c[2]]; }
       else {
         const [bx2, bz2] = [r.at.x + l.ux * r.s, r.at.z + l.uz * r.s];
         standOn(bx2, bz2, h, v * Math.min(into, out), k === 'cable');
-        if (k === 'tbar') { const a = hangAt(Math.min(r.lenUp, r.s + 2)); placeBar(a[0], a[1], a[2], bx2, bz2, true); }   // the cable a little ahead, pulling
+        if (k === 'tbar') { const a = hangAt(r.s + lead); placeBar(a[0], a[1], a[2], bx2, bz2, 1); }   // the cable a little ahead, pulling
         else { plate.position.set(bx2 + l.uz * 0.35, world.height(bx2, bz2) + 0.02, bz2 - l.ux * 0.35); plate.rotation.y = h; }
         focus = [bx2, world.height(bx2, bz2) + 1, bz2];
       }
       if (r.s >= r.lenUp - 0.01) { r.phase = 'off'; r.k = 0; }
     } else {
       // Getting off: off the chair at the unload line and onto the bike, which comes off its hook; the chair swings on round.
+      // You step off to the side: the chair goes on past, round the wheel or (mid way) straight up the line.
       const f = r.k, c = hangAt(r.lenUp), y = world.height(c[0], c[2]);
       // Then on the bike and out along the deck to where you ride on from.
-      const e = r.exit, n = hangAt(r.lenUp + 9 * ease((f - 1) / (offFor - 1))), down = 1 - ease((f - 0.3) / 0.7);
+      const e = r.exit, on = r.rail || !offFor ? 0 : 9 * ease((f - 1) / (offFor - 1)), n = hangAt(r.lenUp + on), down = 1 - ease((f - 0.3) / 0.7);
+      wind(r.lenUp + on - r.lead);
       if (k === 'chair') placeChair(...n); else placeCabin(...n);
-      const [gx, gz] = k === 'chair' ? off(l, c[0], c[2], 1.7, 0.3) : off(l, c[0], c[2], 1.5, 1.25);
+      const [gx, gz] = k === 'chair' ? off(l, c[0], c[2], ...(skis()?.sits ? [2.2, 1.5] : [0.5, 1.35])) : off(l, c[0], c[2], 1.5, 1.25);
       if (f < 1.3) {
         if (k === 'chair') hookBike(c, h, down); else rackBike(c[0], c[1], c[2], h, down);
         if (f < 0.4) { if (k === 'chair') seatOnChair(c, h); else inCabin(c, h); } else seat({ x: gx, y, z: gz, yaw: h });
@@ -348,10 +365,10 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   function placeChair(x, y, z, h) { chair.visible = true; chair.position.set(x, y, z); chair.rotation.set(0, h, 0); if (skis()?.sits) { chair.scale.x = WIDE; chair.rotation.set(0, h, 0.02 * Math.sin(performance.now() / 700), 'YXZ'); } }
   function placeCabin(x, y, z, h) { cabin.visible = true; cabin.position.set(x, y, z); cabin.rotation.set(0, h, 0); if (r.line.look === 'rail') { cabin.updateMatrix(); step(r.line, r.p, cabin.matrix); } }
   // A T-bar from the cable down to behind the saddle, its spring paid out to reach.
-  function placeBar(x, y, z, px, pz, on) {
+  function placeBar(x, y, z, px, pz, on) {              // on: 0 to 1, swung over to behind you
     // Hung straight down from the cable, or, pulling, leant down to the T behind the saddle.
     bar.visible = true;
-    const h = r.line.heading, back = skis()?.sits ? 1.25 : 0.25, tx = on ? px - Math.sin(h) * back : x, tz = on ? pz - Math.cos(h) * back : z, ty = on ? world.height(px, pz) + 1.0 : y - 2.2;
+    const h = r.line.heading, back = skis()?.sits ? 1.25 : 0.25, tx = lerp(x, px - Math.sin(h) * back, on), tz = lerp(z, pz - Math.cos(h) * back, on), ty = lerp(y - 2.2, world.height(px, pz) + 1.0, on);
     A.set(tx - x, ty - y, tz - z);
     const d = Math.max(0.5, A.length());
     bar.position.set(x, y, z);
@@ -372,16 +389,16 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   // The bike on the cabin's side rack (t 0 stood beside it, 1 hung up).
   function rackBike(x, y, z, h, t) {
     if (skis()?.sits) return sitHorse(x + Math.cos(h) * 0.4 - Math.sin(h) * 3.2, z - Math.sin(h) * 0.4 - Math.cos(h) * 3.2, x + Math.cos(h) * 0.38 - Math.sin(h) * 0.45, y - 3.68 + 0.34, z - Math.sin(h) * 0.38 - Math.cos(h) * 0.45, h, t);
-    hangBike(x + Math.cos(h) * 1.25 + Math.sin(h) * 0.55, y - 1.85, z - Math.sin(h) * 1.25 + Math.cos(h) * 0.55, h, t); }
+    const v = 1.25 + 0.35 * (1 - ease(t * 2)); hangBike(x + Math.cos(h) * v + Math.sin(h) * 0.55, y - 1.85, z - Math.sin(h) * v + Math.cos(h) * 0.55, h, t); }   // stood clear of the cabin's corner as it swings in
 
   return {
     on: () => !!r, start, frame,
     aboard: () => !!r?.off,                                                        // off the bike, on the chair or in the cabin (or about to be)
     facing: () => [Math.sin(r.line.heading), Math.cos(r.line.heading)],
     drift: () => { const v = r.phase === 'up' ? LIFT_SPEED : 0; return [Math.sin(r.line.heading) * v, Math.cos(r.line.heading) * v]; },   // for smoke: at the chairs' own speed, not the hurried one
-    // Is p, a place on a rope, within `d` metres of the chair or cabin being ridden?
     beside: l => r?.line.name === l.name && r.p,                                  // where on its track the car being ridden is, for the other one
-    near(p, d) { if (!r) return false; const m = r.kind === 'gondola' ? cabin : r.kind === 'chair' ? chair : bar; return m.visible && Math.hypot(p.x - m.position.x, p.z - m.position.z) < d && Math.abs(p.y - m.position.y) < 3; },
+    // Which of what hangs on l's rope you are riding (its place in `hung`, drawn as the one you sit in instead): null if you aren't on l.
+    riding: l => r?.lift === l && r.load ? r.rail ? r.up ? 0 : 1 : r.load.i : null,
     abandon() { if (r) finish(true); },
   };
 }

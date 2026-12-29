@@ -8,21 +8,21 @@ import { STORY, SIDES, CHALLENGES, learning } from './story.js';
 import { locals, met, stamped, leadOf, progress, LEAD_PAY, STAMP_PAY } from './locals.js';
 import { GROUP as MOVES_GROUP, MOVES, known, moveOf } from './moves.js';
 import { DARES, PAY as DARE_PAY } from './dares.js';
-import { MAP_ID } from './maps.js';
+import { MAP_ID, BARE } from './maps.js';
 import { STEP_PAY, LAST_PAY } from './tours.js';
 import { GROUP as HORSE_GROUP, JOBS as HORSE_JOBS, PAY as HORSE_PAY, FINDER } from './horsejobs.js';
 import * as US from './units.js';
 
 // The book's tabs, and which groups of missions go under each, in the order they are listed.
 export const TABS = [
-  ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests', 'For your tree: any three send the train', 'If you like']],
-  ['people', 'People', ['Errands', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
+  ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests', 'For your tree', 'If you like']],
+  ['people', 'People', ['Errands', 'From the boards', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
   ['places', 'Places', ['Deliveries', 'Tips', 'Round the map', 'Dares near you', 'Legends', HORSE_GROUP]],
   ['challenges', 'Challenges', ['Skills to learn', 'Challenges', MOVES_GROUP]],
   ['done', 'Done', []],
 ];
 // Explore, open: there is no story to have a tab for. What leads you round is the passport, so the locals are with it, on the first.
-export function openTabs() { TABS[0].splice(1, 2, 'Quests', ['Racing now', 'Passport', 'Side quests', 'Locals']); }
+export function openTabs() { TABS[0].splice(1, 2, 'Quests', ['Racing now', 'Passport', 'From the boards', 'Side quests', 'Locals']); }
 export const tabOf = group => (TABS.find(t => t[2].includes(group)) ?? TABS[1])[0];
 
 const call = (f, ...a) => typeof f === 'function' ? f(...a) : f;
@@ -38,7 +38,7 @@ const HOW = {
 const TELL = {
   manual: 'Coasting, lean back and hold the front wheel up. No pedalling.', wheelie: 'Lean back and pedal, and keep the front up. The back brake sets it down.', skid: 'All of the back brake, on dirt or gravel, going well.',
   air: 'Off anything big, wheels off the ground for two seconds.', speed: 'A long hill and no brakes.', km: 'From when you start playing until you stop.', climb: 'Every foot up counts, from when you start playing until you stop.',
-  golds: 'A sprint starts at its green gate. Get to the red one before par.', summits: 'There is a cairn on each.', stashes: 'Old riders left parts in boxes at the places they rode to, and forgot.', plates: 'Old number plates, nailed to trees beside the trails.',
+  golds: 'A sprint starts at a wooden post with one white band. Get to the one with two before par.', summits: 'There is a cairn on each.', stashes: 'Old riders left parts in boxes at the places they rode to, and forgot.', plates: 'Old number plates, nailed to trees beside the trails.',
   parcels: "They are on the notice board, on any workshop's Shop tab.", helped: 'Stop by a rider with a bike upside down. Carry a tool roll.', book: 'The kinds are in the Book tab, on the parts screen.', garage: 'Keep them at home, whole.',
   sold: 'The people under People want one built. Keep it in your garage and ride it over.', iced: 'Four pieces, each hidden on some island. They glitter.', cat: "Start one from the co-op's Shop tab.",
 };
@@ -47,7 +47,7 @@ const round = n => n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
 // One open mission with what its page says: { ...m, tab, who, where, say, count: [got, need, unit], pay, steps: [[words, 'done' | 'now' | 'later']] }.
 export function entry(m, { state: s, ride = {}, pad = false, touch = false, orders = [] }) {
   const out = { ...m, tab: tabOf(m.group), who: '', where: '', say: '', steps: [] }, id = id2(m.id);
-  if (m.id === 'story') {
+  if (m.id === 'story' && !BARE) {
     if (orders.length) Object.assign(out, { who: m.who || '', say: call(m.say, pad, touch) || '' });
     const k = learning(s) ? -1 : s.story?.step ?? -1, q = STORY[k];
     if (q && (m.group === 'Story' || m.group === 'Passport') && !orders.length) {
@@ -79,7 +79,8 @@ export function entry(m, { state: s, ride = {}, pad = false, touch = false, orde
     const q = SKILL[id], on = s.skills?.on, trying = on?.step === 'try';
     Object.assign(out, { who: TEACHER[q.bough.who], where: q.bough.name, say: trying ? howTo(q, pad, touch, s) : q.ask, pay: s.skills?.taught?.includes(id) ? 0 : SKILL_PAY, count: trying && q.task[0] > 1 ? [on.got, q.task[0]] : null,
       steps: [[`Meet ${TEACHER[q.bough.who]}`, trying ? 'done' : 'now'], [q.task[1], trying ? 'now' : 'later']] });
-  } else if (m.id.startsWith('dare:')) Object.assign(out, { pay: DARE_PAY, named: id });
+  } else if (m.id.startsWith('bounty:')) Object.assign(out, m.page);   // a job off a town's board (bounties.js)
+  else if (m.id.startsWith('dare:')) Object.assign(out, { pay: DARE_PAY, named: id });
   else if (m.id.startsWith('buyer:')) {                    // what they are after, in a sentence, then what to do about it
     const cut = m.note.indexOf(' Build one and keep');
     if (cut > 0) Object.assign(out, { say: m.note.slice(0, cut), note: m.note.slice(cut + 1) });
@@ -123,8 +124,25 @@ export function carryOn(w, tracked, list, was, at) {
   return { waypoint: name === w.for && m.at.x === w.x && m.at.z === w.z ? w : { x: m.at.x, z: m.at.z, for: name }, tracked };
 }
 
+// In Story mode it doesn't move on, it goes (Finn, 2026-12-28: "Waypoints and purple columns should go away after you complete the mission"): a mission's waypoint and the star both, once
+// the mission is off the list. A mission can drop off for a moment between two of its steps, and is only heard of a little while after a load, so it has to be gone for GONE seconds,
+// or UNHEARD for one not seen since the load. `seen` is kept from call to call: { id: { t, on } }. t: seconds. A waypoint of your own has no `for`, and stays.
+const GONE = 1, UNHEARD = 12;
+export function overWith(w, tracked, list, seen, t) {
+  const on = list.find(m => m.id === tracked);
+  if (w && !w.for && !w.mine && on?.at && Math.hypot(w.x - on.at.x, w.z - on.at.z) < 1) w.for = on.id;
+  const over = id => { const S = seen[id] ??= { t, on: false }; if (list.some(m => m.id === id)) { S.t = t; S.on = true; return false; } return t - S.t >= (S.on ? GONE : UNHEARD); };
+  if (tracked && over(tracked)) tracked = null;
+  if (!w?.for) return { waypoint: w, tracked };
+  const m = list.find(q => q.id === w.for);
+  if (!m) return { waypoint: over(w.for) ? null : w, tracked };
+  over(w.for);
+  return { waypoint: !m.at ? null : m.at.x === w.x && m.at.z === w.z ? w : { x: m.at.x, z: m.at.z, for: m.id }, tracked };
+}
+
 // What is done on this map, newest kinds first: [{ id, group, title, note }].
 export function finished(s, orders = []) {
+  if (BARE) return (globalThis.window?.yearDone?.() ?? []).map(q => ({ ...q, tab: 'done', at: null, steps: [], done: true }));      // Story mode's own (year/sides.js)
   const out = [], add = (group, id, title, note = '') => out.push({ id: `done:${id}`, tab: 'done', group, title, note, at: null, steps: [], done: true });
   for (const o of orders) if (o.done) add('Repairs', `work:${o.id}`, o.name, o.on);
   const upto = Math.min(STORY.length, s.story?.step ?? 0), over = upto >= STORY.length;
