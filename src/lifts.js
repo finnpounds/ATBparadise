@@ -310,7 +310,8 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
         else { plate.position.set(bx2 + l.uz * 0.35, world.height(bx2, bz2) + 0.02, bz2 - l.ux * 0.35); plate.rotation.y = h; }
         focus = [bx2, world.height(bx2, bz2) + 1, bz2];
       }
-      if (r.s >= r.lenUp - 0.01) { r.phase = 'off'; r.k = 0; }
+      // A T-bar or a bike lift is only let go of: a frame of getting off a gondola sat the horse up on its tail, and it stayed there (Finn, 2026-12-29).
+      if (r.s >= r.lenUp - 0.01) { if (!offFor) return finish(); r.phase = 'off'; r.k = 0; }
     } else {
       // Getting off: off the chair at the unload line and onto the bike, which comes off its hook; the chair swings on round.
       const f = r.k, c = hangAt(r.lenUp), y = world.height(c[0], c[2]);
