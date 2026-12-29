@@ -852,6 +852,25 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   console.log(`  colourways: ${families} parts in ${families + ways} colours; ${stashed.filter(q => q.finish).length} of ${stashed.length} stashed parts come in colours, ${stashed.filter(q => q.base).length} not in their first`);
   expect(families >= 15 && PARTS.brakeHousing === PARTS.shiftHousing, 'colourways missing, or the housing slots no longer share one list');
 }
+{ // Frames nobody hands out any more (resting.js): in no stash, prize, box, shop, drop, meet or mail here, over sixty deliveries; one you own is still a bike, itself, with its tires on.
+  const { RESTING, kept } = await import('./src/resting.js'), E = await import('./src/economy.js'), D = await import('./src/drops.js'), W = await import('./src/weekend.js'), V = await import('./src/venues.js'), M = await import('./src/mailorder.js'), B = await import('./src/boxes.js');
+  const all = [], see = (where, slot, id) => { if (slot === 'frame') all.push([where, PARTS.frame.find(f => f.id === id)]); };
+  for (const s of world.STASHES) see('stash', s.slot, s.id);
+  for (const c of [...V.COURSES, ...V.WILD_RANGES]) if (c.prize) see('prize', c.prize.slot, c.prize.id);
+  for (const b of B.BOXES) for (const h of B.haul(b)) see('box', h.slot, h.id);
+  for (let k = 0; k < 60; k++) {
+    const s = { odo: k * E.RESTOCK, owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, {}])), bought: [], build: normalise(STOCK), garage: [], chapter: 9 };
+    world.WORKSHOPS.forEach((_, w) => { for (const o of E.shelf(w, s)) see('shop', o.slot, o.id); });
+    for (const o of M.listing(s)) see('mail', o.slot, o.id);
+    for (const o of W.stall(s, k, 0, true)) see('meet', o.slot, o.id);
+    for (let i = 0; i < 8; i++) { const d = D.drop(i, k); if (d) see('drop', d.slot, d.id); }
+  }
+  const bad = all.filter(([, f]) => !f || !kept(f));
+  expect(!bad.length, `a resting frame is handed out: ${bad.slice(0, 4).map(([w, f]) => `${f?.id} (${w})`).join(', ')}`);
+  for (const [id, twin] of Object.entries(RESTING)) { const b = normalise({ ...STOCK, frame: id }); expect(b.frame === id && resolve(b).frame.id === id && PARTS.frame.some(f => f.id === twin) && !RESTING[twin], `${id} no longer loads, or its twin is not there`); }
+  expect(!RESTING['schwinn-high-sierra-86'], 'the High Plains is handed out still');
+  console.log(`  resting frames: ${Object.keys(RESTING).length}, none of them among ${all.length} frames handed out here (${[...new Set(all.map(q => q[0]))].join(', ')})`);
+}
 expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
 
 // Apiary dyes all it makes in one set of colors, so a bike can match (Finn, 2026-12-29: "a few more colors of hubs and headsets and things like that"), and its shed has some of each delivery's and makes any of them.
@@ -2430,16 +2449,16 @@ console.log('\nHandling:');
     {
       const { DIALS, LEAST, strengthOf, measure } = await import('./src/strength.js'), { AS_IT_CAME } = await import('./src/physics.js');
       const { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js'), T = tuneFor(STOCK);
-      // The standard rider is Finn's own numbers since 2026-12-23. His save, with those dials set, rides exactly as before with none set; a dial set
-      // to something else keeps its legs; one never touched is the standard rider; and it is done once.
+      // The standard rider is Finn's own numbers since 2026-12-23, but for the hop, a touch higher since 2026-12-29 (for every rider, dial set or not: `higher`).
+      // His save, with those dials set, is the standard rider with none set; a dial set to something else keeps its legs; one never touched is the standard rider; and it is done once.
       {
         const { settleLegs, LEGS } = await import('./src/saves.js'), settled = (strength, legs) => { const s = { strength, legs }; settleLegs(s); return s; };
-        const finn = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 };
+        const finn = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 }, higher = id => id === 'hop' ? AS_IT_CAME.hop / finn.hop : 1;
         const his = settled({ ...finn }), some = settled({ power: 2, hop: 0.5, sprint: 1 }), again = { ...some, strength: { ...some.strength } }; settleLegs(again);
-        expect(!his.strength && his.legs === LEGS && strengthOf(his) === AS_IT_CAME && JSON.stringify(finn) === JSON.stringify(AS_IT_CAME), "Finn's own save should ride exactly as it did");
-        expect(Math.abs(strengthOf(some).power - 2) < 1e-9 && Math.abs(strengthOf(some).hop - 0.5) < 1e-9 && strengthOf(some).sprint === AS_IT_CAME.sprint && strengthOf(some).climb === AS_IT_CAME.climb, 'a dial set before the standard rider changed should keep the legs it gave');
+        expect(!his.strength && his.legs === LEGS && strengthOf(his) === AS_IT_CAME && JSON.stringify({ ...finn, hop: AS_IT_CAME.hop }) === JSON.stringify(AS_IT_CAME) && higher('hop') > 1 && higher('hop') < 1.2, "Finn's own save should ride as the standard rider, his hop a touch higher");
+        expect(Math.abs(strengthOf(some).power - 2) < 1e-9 && Math.abs(strengthOf(some).hop - 0.5 * higher('hop')) < 1e-9 && strengthOf(some).sprint === AS_IT_CAME.sprint && strengthOf(some).climb === AS_IT_CAME.climb, 'a dial set before the standard rider changed should keep the legs it gave');
         expect(JSON.stringify(again) === JSON.stringify(some) && settled({ power: 1.3 }, LEGS).strength.power === 1.3 && !settled(undefined).strength, 'old dials should be turned once only');
-        for (const [id, , most] of DIALS) for (const v of [0.5, 0.7, 1.5, id === 'climb' || id === 'stamina' || id === 'recover' ? 3 : 2]) expect(Math.abs(strengthOf(settled({ [id]: v }))[id] - v) < 1e-9, `the ${id} dial at ${v} should still be in reach`);
+        for (const [id, , most] of DIALS) for (const v of [0.5, 0.7, 1.5, id === 'climb' || id === 'stamina' || id === 'recover' ? 3 : 2]) expect(Math.abs(strengthOf(settled({ [id]: v }))[id] - v * higher(id)) < 1e-9, `the ${id} dial at ${v} should still be in reach`);
       }
       {
         const { settleVolume } = await import('./src/saves.js'), volume = s => { settleVolume(s); settleVolume(s); return s.volume; };
@@ -4928,12 +4947,17 @@ if (OPEN.includes(MAP_ID)) {
     expect(h.waits && Math.abs(h.y - q.y - C.HOLD) < 1.5, 'the helicopter should wait over whoever is stood where it lands');
     let i = 0; while (!C.flyIn(h, 1 / 60, q, []) && i < 3600) i++;
     expect(i < 1800, 'the helicopter should come down once they step away');
-    // Whose it comes to: anyone out of a story game; in one, not till an island's has been mended, then on every island but one whose own is still broken.
+    // Whose it comes to: in Explore, whoever has earned Bunty's number (tools/skycheck.mjs); in a story game, not till an island's has been mended, then on every island but one whose own is still broken.
     const told = more => ({ chapter: 2, work: { on: true, done: [] }, ...more }), s = told();
-    expect(C.callable({}) && !C.callable(s), 'the helicopter should come in Explore, and not in a story game that has none yet');
+    expect(!C.callable({}) && C.callable({ pilot: { call: 1 } }) && !C.callable(s), 'the helicopter should come in Explore once you have the number, and not in a story game that has none yet');
     { const was = told(), none = told(); C.flownElsewhere(was, () => [null, { glides: { fixed: 1 } }]); C.flownElsewhere(none, () => [null, {}, { glides: { n: 2 } }]); expect(was.heliCall && !none.heliCall, 'a helicopter already mended on another island should come when called'); }
     C.unlock(s); expect(!s.heliCall || !grounded(s), 'a grounded helicopter should not unlock the call');
     if (world.HELIPAD) { fix(s); C.unlock(s); expect(s.heliCall && C.callable(s) && !grounded(s), 'mended, the helicopter should come when called'); } else expect(C.callable(told({ heliCall: 1 })), 'unlocked on another island, the helicopter should come here too');
+  }
+  {                           // Bunty, the helicopter's jobs and the paraglider's games (skyjobs.js), each one flown
+    const { checkSky } = await import('./tools/skycheck.mjs'), { bad, said } = checkSky();
+    for (const b of bad) expect(false, b);
+    if (said) console.log(`Jobs in the air, flown by a bot: ${said}`);
   }
   // Hang gliders and the helicopter: every launch asked for stands on dry, clear ground on a brink; flown hands off in still
   // air from each, the glider comes down a fair way off at about 11 to 1; the helipad is on dry, clear ground.
@@ -6032,6 +6056,21 @@ if (OPEN.includes(MAP_ID)) {
   }
   expect(MAP_ID !== 'fourwinds' || (bridges.length >= 10 && world.LINKS.some(l => l.trail === 'Lily Pond Loop')), `Four Winds: ${bridges.length} footbridges, Lily Pond Loop ${world.LINKS.some(l => l.trail === 'Lily Pond Loop') ? 'joined' : 'still joins nothing'}`);
   console.log(`\nFootbridges: ${rows.join('; ') || 'none'}. Links: ${world.LINKS.map(l => `${l.trail} to ${l.to || 'a path'} (${l.len.toFixed(0)} m)`).join('; ') || 'none'}`);
+}
+// Named ways that something built used to stand across (docs/trails.md, "Ways with something built across them"): the bike rides straight on through each, both ways.
+{
+  const OPENED = { redwood: [['Bald Hills Road', 403, 20], ['Prairie Creek Trail', 403, 22]], homespoke: [['Birch Way', 279, -31]], driftless: [['Coon Prairie Road', -662, 361], ['Oxbow Trail', -860, 226]],
+    harvard: [['Holyoke St', 5, 238], ['Plympton St', 121, 324], ['South St', -17, 284], ['Head of the Charles', 108, 522], ['Soldiers Field Road', -365, 566]] }[MAP_ID] ?? [], shut = [];
+  for (const [name, x, z] of OPENED) for (const way of [1, -1]) {
+    let D = 1e9, ux, uz;
+    for (const q of world.PATHS) if (q.name === name) for (let i = 2; i < q.pts.length; i += 2) { const d = Math.hypot((q.pts[i] + q.pts[i - 2]) / 2 - x, (q.pts[i + 1] + q.pts[i - 1]) / 2 - z); if (d < D) { D = d; ux = q.pts[i] - q.pts[i - 2]; uz = q.pts[i + 1] - q.pts[i - 1]; } }
+    const L = Math.hypot(ux, uz) * way; ux /= L; uz /= L;
+    const b = createBike(x - ux * 5, z - uz * 5, Math.atan2(ux, uz), world); b.vx = ux * 4; b.vz = uz * 4;
+    for (let t = 0; t < 4; t += 1 / 60) stepBike(b, { pedal: 1, brake: 0, steer: 0 }, 1 / 60, world);
+    if ((b.x - x) * ux + (b.z - z) * uz < 2.5) shut.push(`${name}${way < 0 ? ', the other way' : ''}`);
+  }
+  if (OPENED.length) console.log(`  ways that were blocked: ${OPENED.length - new Set(shut.map(s => s.split(',')[0])).size} of ${OPENED.length} ride through both ways`);
+  expect(!shut.length, `something stands across ${shut.join('; ')}`);
 }
 
 // Level ground under things (Finn, 2026-12-21: "some things are just not in, you know, flat places"): a lift station's easing
@@ -8650,7 +8689,7 @@ if (!process.env.MAP) {
 // open ground, on the water or in clear air, ahead of you one after another and in reach; ridden at a good pace with every one hit it is a gold, and with none it
 // is nothing; and a match with nobody aiming for you stays on its ground, moves nobody faster than their mount goes, and comes to an end.
 {
-  const R = await import('./src/mountruns.js'), { createMountMatch, MATCH, TIME } = await import('./src/mountmatch.js'), { pistes, spotOn } = await import('./src/pistes.js'), { afloat } = await import('./src/boats.js'), { SLINGS } = await import('./src/gear.js');
+  const R = await import('./src/mountruns.js'), { createMountMatch, MATCH, TIME } = await import('./src/mountmatch.js'), { pistes, spotOn } = await import('./src/pistes.js'), { afloat } = await import('./src/boats.js'), { SLINGS } = await import('./src/gear.js'), { PACE, DRIFT } = await import('./src/horse.js');      // a horse out of a drift goes faster than its gallop for a moment
   let seed = 7; const { findHerds } = await import('./src/herds.js'), herds = paintHerds ?? findHerds(world), t0 = performance.now(), list = R.courses(herds, pistes(world)), ms = performance.now() - t0, bad = [], said = [], air = c => c.kind === 'air';
   for (const c of list) {
     const K = R.KIND[c.kind], say = w => bad.push(`${K.name} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}: ${w}`);
@@ -8663,7 +8702,7 @@ if (!process.env.MAP) {
     if (R.over(c, c, c, 0)) say('over before it starts');
     if (!(c.kind in MATCH)) continue;
     world.feetAt(null);
-    const M = createMountMatch({ course: c, rand: () => (seed = seed * 16807 % 2147483647) / 2147483647 }), at = { x: c.x, y: air(c) ? c.y + 2 : world.height(c.x, c.z) + 1.5, z: c.z }, top = { horse: 20, boat: 4, ski: 24, air: 26 }[c.kind]; let s = 0, fast = 0, lost = 0;
+    const M = createMountMatch({ course: c, rand: () => (seed = seed * 16807 % 2147483647) / 2147483647 }), at = { x: c.x, y: air(c) ? c.y + 2 : world.height(c.x, c.z) + 1.5, z: c.z }, top = { horse: PACE.gallop * 1.05 * DRIFT.fast, boat: 4, ski: 24, air: 26 }[c.kind]; let s = 0, fast = 0, lost = 0;
     for (let i = 0; i < (TIME + 1) * 30 && !M.over; i++) {
       if (c.kind === 'ski') { const o = spotOn(c.piste, s = Math.min(s + 0.3, c.piste.len)); Object.assign(at, { x: o.x, z: o.z, y: world.height(o.x, o.z) + 1.5 }); }
       if (air(c)) Object.assign(at, { x: at.x + Math.sin(c.heading + i / 200) * 0.36, z: at.z + Math.cos(c.heading + i / 200) * 0.36, y: Math.max(at.y - 0.03, world.height(at.x, at.z) + 20) });
@@ -8676,6 +8715,44 @@ if (!process.env.MAP) {
   for (const k of Object.keys(R.KIND)) { const n = list.filter(c => c.kind === k).length; if (n) said.push(`${n} ${k}`); if (!SLINGS[R.PRIZE[k]]?.shop) bad.push(`the ${k} run gives nothing there is`); }
   expect(!bad.length, `target runs: ${bad.slice(0, 6).join('; ')}`);
   console.log(`Target runs from the saddle, the boat and the air: ${said.join(', ') || 'none'} (found in ${ms.toFixed(0)} ms).`);
+}
+// Horse paintball in the open (horsering.js, horsewits.js): its ground is still open, dry and not too steep; four riders and somebody galloping round among them play two minutes of it: they keep up a
+// gallop, none is caught on a tree for long, none leaves or stands in water, a round ends inside its time; and your own horse with the reins let go keeps its line and goes round a trunk.
+{
+  const { GROUNDS } = await import('./src/horsegrounds.js'), H = await import('./src/horsewits.js'), { createMountMatch } = await import('./src/mountmatch.js'), { newHorse, stepHorse, reins, mindful } = await import('./src/horse.js'), g = GROUNDS[MAP_ID];
+  if (g) {
+    const o = H.openness(world, g.x, g.z), bad = []; if (!(o.open >= H.OPEN_AT_LEAST)) bad.push(`only ${(o.open * 100).toFixed(0)}% open`); if (o.wet > 0.02) bad.push('wet');
+    world.feetAt(null); let seed = 11, slow = 0, all = 0, lost = 0, ends = 0, stuck = 0, run = 0, outs = 0; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, M = createMountMatch({ course: { kind: 'horse', ring: true, ...g, heading: 0, end: [g.x, g.z] }, skill: 0.3, rand }), h = newHorse(g.x + 30, g.z, 0, world); M.me.in = true;
+    const still = new Map(); let a = 0;
+    for (let i = 0; i < 60 * 120; i++) {
+      a += 0.006; const tx = g.x + 35 * Math.sin(a), tz = g.z + 35 * Math.cos(a), d = Math.hypot(tx - h.x, tz - h.z) || 1; world.feetAt(h.y); stepHorse(h, { dx: (tx - h.x) / d, dz: (tz - h.z) / d, m: 1, run: true }, 1 / 60, world); world.feetAt(null); M.step(1 / 60, { x: h.x, y: h.y + 2.35, z: h.z });
+      for (const e of M.events) if (e.k === 'out') outs++; M.events.length = 0;
+      for (const p of M.players) if (!p.me) { all++; if (!Number.isFinite(p.x + p.y + p.z) || Math.hypot(p.x - g.x, p.z - g.z) > H.R + 40) lost++; const s = p.h.speed < 3 ? (still.get(p) ?? 0) + 1 : 0; still.set(p, s); if (s) slow++; stuck = Math.max(stuck, s / 60); }
+      if (M.over) { ends++; if (M.t > 121) bad.push('a round goes on too long'); M.again(); }
+    }
+    if (world.feetAt(null) !== null) bad.push('it leaves the land as somebody else stands on it');
+    if (lost) bad.push('a rider is lost'); if (!ends) bad.push('no round ended in two minutes'); if (!outs) bad.push('nobody hit anybody'); if (slow / all > 0.15) bad.push(`the riders stand about ${(100 * slow / all).toFixed(0)}% of the time`); if (stuck > 12) bad.push(`a rider was caught for ${stuck.toFixed(0)} s`);
+    // The reins: let go at a gallop it goes on as it was; a trunk in front is gone round without a hand on it.
+    const flat = { ...world, height: () => 0, surfaceAt: () => 'grass', onFloor: () => false, feetAt: () => null, blocked: (x, z, lo, hi, r = 0) => Math.hypot(x, z - 40) < 0.4 + r }, q = newHorse(0, 0, 0, flat), r = { m: 0 }; let near = 9, least = 99;
+    for (let i = 0; i < 60 * 6; i++) { const w = reins(q, r, 0, i < 120 ? 1 : 0, 1 / 60); const b = w ? mindful(q, w.a, flat, r, 1 / 60) : 0; stepHorse(q, { dx: Math.sin(b), dz: Math.cos(b), m: w?.m ?? 0, run: true }, 1 / 60, flat); near = Math.min(near, Math.hypot(q.x, q.z - 40)); if (i > 150) least = Math.min(least, q.speed); }
+    if (!(q.z > 60 && least > 10 && near > 0.85)) bad.push(`a horse with its reins let go does not get round a tree (${q.z.toFixed(0)} m on, ${least.toFixed(0)} m/s, ${near.toFixed(1)} m from it)`);
+    expect(!bad.length, `horse paintball: ${bad.join('; ')}`); run = 1 - slow / all;
+    console.log(`Horse paintball: ground ${(o.open * 100).toFixed(0)}% open, ${ends} rounds and ${outs} hits in two minutes, on the move ${(run * 100).toFixed(0)}% of the time.`);
+  } else expect(TINY || MAP_ID === 'tutorial' || MAP_ID === 'driftless', 'horse paintball: no ground on this map (tools/horsegrounds.mjs)');
+}
+// The horse speed courses (gallops.js): the way is clear of trunks and water for a horse and a little more, the hedges stand level on it, every balloon hangs clear of the trees and in reach; ridden at a
+// gallop, jumping, no hedge is touched and the time to beat can be had with a few balloons left up; not jumping, every hedge goes down.
+{
+  const { GALLOPS, layGallop, createGallop } = await import('./src/gallops.js'), { newHorse, stepHorse } = await import('./src/horse.js');
+  if (GALLOPS[MAP_ID]) {
+    const C = layGallop(GALLOPS[MAP_ID], world), bad = []; world.feetAt(null);
+    for (let s = 0; s <= C.len; s++) for (const r of [-1.8, -0.9, 0, 0.9, 1.8]) { const o = C.at(s, r); if (world.blocked(o.x, o.z, 0, undefined, 0.6) || world.surfaceAt(o.x, o.z) === 'water') { bad.push(`something in the way at ${o.x.toFixed(0)}, ${o.z.toFixed(0)}`); break; } }
+    for (const g of C.hedges) if ([-3, 3].some(r => Math.abs(C.at(g.s, r).y - g.y) > 1)) bad.push(`the hedge at ${g.s} m is not level`);
+    for (const [i, m] of C.marks.entries()) { if (m.up < 4 || m.up > 10) bad.push(`balloon ${i + 1} is ${m.up} m up`); if (i && !(m.s > C.marks[i - 1].s + 12)) bad.push(`balloon ${i + 1} is too close on the last`); }
+    const ride = jump => { const a = C.at(0), h = newHorse(a.x, a.z, a.a, world), M = createGallop(C), n = { over: 0, knock: 0, round: 0, end: 0 }; for (let i = 0; i < 60 * 150 && !M.ended; i++) { const o = C.at(M.s + 9), d = Math.hypot(o.x - h.x, o.z - h.z) || 1, g = C.hedges[M.hedge], to = g ? Math.hypot(g.x - h.x, g.z - h.z) : 99; world.feetAt(h.y); stepHorse(h, { dx: (o.x - h.x) / d, dz: (o.z - h.z) / d, m: 1, run: true, jump: jump && to < 6.5 }, 1 / 60, world); world.feetAt(null); M.step(1 / 60, h); for (const e of M.events) n[e.k]++; M.events.length = 0; } return { ...n, t: M.t }; };
+    const good = ride(true), poor = ride(false); if (good.over !== C.hedges.length || !good.end) bad.push(`jumped at a gallop, ${good.over} of ${C.hedges.length} hedges are cleared`); if (poor.knock !== C.hedges.length) bad.push('a hedge can be ridden through'); if (!(good.t < C.beat && good.t + 12 > C.beat)) bad.push(`${good.t.toFixed(0)} s to ride, ${C.beat} to beat`);
+    expect(!bad.length, `${C.name}: ${bad.join('; ')}`); console.log(`${C.name}: ${C.len} m, ${C.hedges.length} hedges, ${C.marks.length} balloons, ${good.t.toFixed(0)} s at a gallop.`);
+  }
 }
 // His hands in the scenes of Second Best Day Ever (src/second/props.js createArm): the back of a hand turned outward is on its own side whichever way he faces,
 // a thumb is never on the wrong side of a left hand, no hold bends the wrist further than a wrist goes, and the forearm ends at the heel of the hand.
@@ -10813,7 +10890,8 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   // ridden into it at any slant stays on; a horse runs along none but a covered bridge's or a truss, and goes over a low one if it jumps.
   const { newHorse, stepHorse } = await import('./src/horse.js'), high = [], out = [], ran = []; let hit = 0, over = 0, low = 0;
   for (const br of world.BRIDGES) {
-    const top = world.sideOf(br), s = Math.sin(br.heading), c = Math.cos(br.heading), at = (u, v) => [br.a[0] + s * u + c * v, br.a[1] + c * u - s * v], off = b => { const u = (b.x - br.a[0]) * s + (b.z - br.a[1]) * c, v = Math.abs((b.x - br.a[0]) * c - (b.z - br.a[1]) * s); return u > 0.5 && u < br.len - 0.5 && v > br.w / 2; };
+    const top = world.sideOf(br), s = Math.sin(br.heading), c = Math.cos(br.heading), at = (u, v) => [br.a[0] + s * u + c * v, br.a[1] + c * u - s * v], off = b => { const u = (b.x - br.a[0]) * s + (b.z - br.a[1]) * c, v = (b.x - br.a[0]) * c - (b.z - br.a[1]) * s, [lo, hi] = br.sides?.[v < 0 ? -1 : 1] ?? [0, br.len]; return u > Math.max(0.5, lo) && u < Math.min(br.len - 0.5, hi) && Math.abs(v) > br.w / 2; };   // (a truss's side starts past a road that clips its end: world.js openTrusses)
+    for (const e of [-1, 1]) for (let u = 0.1, [lo, hi] = br.sides?.[e] ?? [0, br.len]; u < br.len; u += 0.2) if (u < lo - 0.15 || u > hi + 0.15) { const [x, z] = at(u, e * (br.w / 2 + 0.8)); if (br.ya + (br.yb - br.ya) * u / br.len - height(x, z, false) > 1.2) { out.push(`an opening over a drop on ${br.name} at ${u.toFixed(1)} m`); break; } }
     if (br.hole || br.shut || br.len < 8) continue; low += top < 1.5; world.feetAt(null);
     for (const e of [-1, 1]) { const [x, z] = at(br.len / 2, e * (br.w / 2 - 0.1)), y = height(x, z); if (!blocked(x, z, Infinity, y + 0.1) || !blocked(x, z, Infinity, y + Math.min(top, 3) - 0.1) || top < 9 && blocked(x, z, Infinity, y + top + 0.1)) high.push(`${br.name} (${br.style ?? 'covered'})`); }
     for (const e of [-1, 1]) for (const a of [0.12, 0.3, 0.7, 1.3]) {
@@ -10853,7 +10931,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   }
   for (const b of Ma.MOORED) {
     const m = Mo.newMotor(b.kind, b.x, b.z, b.heading, b.y), K = MOTORS[b.kind], say = s => bad.push(`the ${b.name ?? K.n ?? b.kind} at ${b.marina.n}: ${s}`), others = hulls(b);
-    if (!Mo.fits(b.kind, b.x, b.z, b.heading, b.y, others)) { say('does not fit its berth'); continue; }
+    if (b.wl !== undefined) Object.assign(m, { wl: b.wl, on: b.on }); if (!Mo.fits(b.kind, b.x, b.z, b.heading, b.y, others, b.wl)) { say('does not fit its berth'); continue; }
     const off = (b.x - b.marina.x) * Math.cos(b.marina.h) - (b.z - b.marina.z) * Math.sin(b.marina.h), out = b.tied ? -Math.sign(off) : 0;       // steered off the dock, as there may be another moored ahead
     let top = 0; for (let i = 0; i < 60 * 14; i++) { Mo.stepMotor(m, { throttle: i < 90 ? 0.6 : 1, steer: i < 90 ? out : i < 150 ? -out * 0.6 : 0 }, 1 / 60, { others }); top = Math.max(top, Math.hypot(m.vx, m.vz)); }
     const far = Math.hypot(m.x - b.x, m.z - b.z); if (far < 25) say(`only got ${far.toFixed(0)} m out`); if (!Number.isFinite(m.x + m.z + m.heading)) say('came to nothing');
@@ -11507,6 +11585,11 @@ if (!process.env.MAP) {
   {                           // the downhill longboard (board.js), which has a hill of its own and no map
     const { checkBoard } = await import('./tools/boardcheck.mjs'), bad = checkBoard();
     console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');
+    failed ||= bad.length > 0;
+  }
+  {                           // the planes (plane.js), over flat ground, and the drone up a hill
+    const { checkPlanes } = await import('./tools/planecheck.mjs'), bad = checkPlanes();
+    console.log(bad.length ? `\nFAILED, the planes:\n  ${bad.join('\n  ')}` : '\nEvery plane goes up, over and comes down (node tools/planecheck.mjs)');
     failed ||= bad.length > 0;
   }
   {                           // feet that stay where they are stood: on the boards, and skating on skis

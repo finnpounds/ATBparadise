@@ -4,6 +4,7 @@
 import * as world from './world.js';
 import { GOLF_COURSES, CLASSIC } from './golfcourses.js';
 import { PARTS, STOCK, baseOf } from './catalogue.js';
+import { instead } from './resting.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { launch, step, passBy, sightIn, holdover } from './throws.js';
 import { SLINGS } from './gear.js';
@@ -386,7 +387,7 @@ export const WILD_RANGES = [];
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   // The prizes: frames and the better kinds of part, none of them in a stash on this map or stock.
-  const taken = new Set([...world.STASHES.map(s => baseOf(s.slot, s.id)), ...Object.values(STOCK)]);
+  const taken = new Set([...world.STASHES.map(s => baseOf(s.slot, s.was ?? s.id)), ...Object.values(STOCK)]);
   const kinds = ['frame', 'hubs', 'rims', 'cranks', 'rearMech', 'frame', 'brakes', 'pedals', 'saddle', 'tyres', 'frame', 'shifters', 'light'];
   let k = Math.max(0, mapNo) * 2;
   const prize = () => {
@@ -395,7 +396,7 @@ export const WILD_RANGES = [];
       if (!list.length) continue;
       const id = list[Math.floor(dice() * list.length)].id;
       taken.add(id);
-      return { slot, id, condition: Math.round((0.7 + dice() * 0.25) * 100) / 100 };
+      return { slot, id: slot === 'frame' ? instead(id, PARTS.frame, f => !f.late && !f.base && !f.custom && !f.bling && !f.winter && !taken.has(f.id) && !world.STASHES.some(q => q.id === f.id) && !world.GRAILS.includes(f.id)) : id, condition: Math.round((0.7 + dice() * 0.25) * 100) / 100 };
     }
     return null;
   };
