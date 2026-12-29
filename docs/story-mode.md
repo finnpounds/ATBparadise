@@ -85,6 +85,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - Chris is on the first train and no other, knits, gives you an orange and has no book. Nobody else has a book that does anything, and nobody is asked whether they read.
 - What the book does to you is seen on the train: water runs out of it, then your boots stand in a pool, then a stone falls out.
 - Chapters of the book say some lines more plainly here than Standing Water does, or leave them out: `PLAIN` in words.js, put in by `retold.js` while a step runs. That story's own words are untouched. A line changed in `src/water/` has to be changed in `PLAIN` too, or it is said here as it stands there (check.mjs looks).
+- What was cut too far went back on 2026-12-28, and your own arc came in: docs/story-arc.md.
 - The words are Claude's and Finn hasn't seen them. "Where did Wren go?" is the question that runs through it all: see the next entry.
 
 **Where did Wren go** (Finn, 2026-12-27, of the plan at https://claude.ai/artifact/CaAdAKMtRNEJo9N9GD4shB: "I mostly agree"; but no "very well developed why on the puddles being a time thing", the two storylines "just develop in parallel without any kind of like developing connection", and wanted "some type of conversations that just confirm through the story like what is kind of going on". And: "There should be some arcs to the story too ... going pretty well, getting a little weird, and then ... whoa, what's up with this?")
