@@ -12,8 +12,8 @@ import { KEEL } from './keelStreet.js';
 import { OUTCROP } from './graniteStreet.js';
 import { TUMBLE } from './dirtStreet.js';
 
-// NOT_YET: Little Ringham's waits until Story mode has been played with it there; the other four are drawn for new land of their islands that is not in the game yet, and move up into ALL_CENTERS with it.
-export const NOT_YET = [RING, CABLE, INFIELD, STRAIT, SPILL], ALL_CENTERS = [CINDER, KEEL, OUTCROP, TUMBLE], CENTERS = [];      // all there are, and the ones on this island once they are laid
+// NOT_YET: Little Ringham's waits until Story mode has been played with it there; the other three are drawn for new land of their islands that is not in the game yet, and move up into ALL_CENTERS with it.
+export const NOT_YET = [RING, CABLE, STRAIT, SPILL], ALL_CENTERS = [CINDER, KEEL, OUTCROP, TUMBLE, INFIELD], CENTERS = [];      // all there are, and the ones on this island once they are laid
 
 export function layCenters(world) {
   if (CENTERS.length) return CENTERS;
