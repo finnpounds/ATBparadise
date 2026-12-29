@@ -319,15 +319,15 @@ export const PLAIN = {
     'What’s that for?': 'What was that for?', 'Joan: Wet, the water takes you home.': 'Joan: Being late.', 'And dry?': 'How do I get home?', 'Joan: Further back.': 'Joan: The way you came. Go on, it’s drying up.', 'Home, before the sun dries you': 'Home, before the sun dries it up',
   },
   soup: {
-    'Emil: Last November I came in from the lake. She said, You’ve had your soup.': ['Emil: Bea died in December.', 'Emil: The month before, I came in for lunch. She said I’d already had it.'], 'Emil: I hadn’t.': null, 'So who ate it?': 'So who ate it?', 'Emil: I think I did.': 'Emil: Me. Today.',
-    'Emil: You keep the other me at the lake.': ['Emil: I want one more lunch.', 'Emil: You keep last fall’s me at the lake.', 'What if he sees you?', 'Emil: My cat saw itself in there. There were two cats, then one. It never came home.'],
+    'Emil: Last November I came in from the lake. She said, You’ve had your soup.': ['Emil: We went in together, for the peas.', 'Emil: She saw herself at the window. I came out.', 'Emil: Last November I came in for lunch. She said I’d already had it.'], 'Emil: I hadn’t.': null, 'So who ate it?': 'So who ate it?', 'Emil: I think I did.': 'Emil: Me. Today.',
+    'Emil: You keep the other me at the lake.': ['Emil: I want one more lunch.', 'Emil: You keep last fall’s me at the lake.', 'What if he sees you?', 'Emil: I’ve thought about it.'],
     'Emil: Once round. Before we dry.': 'Emil: Once round. Before it dries up.',
   },
   real: {
     'Gail: That’s when she went out.': 'Gail: That’s when she went missing.', 'Joan: You wanted one you could hear.': 'Joan: You came in after me.', 'I heard it.': null, 'Joan: On the nail. You needed it.': 'Joan: You’ve got it on.',
   },
   flat: {
-    'Gail: Road inspection Friday. Fill them.': 'Gail: Fill them in. All of them.', 'Joan: Everybody’s home. We can close them.': 'Joan: Everybody’s home. They can go.',
+    'Gail: Road inspection Friday. Fill them.': 'Gail: Fill them in. All of them.', 'Joan: Everybody’s home. We can close them.': 'Joan: I’m home. They can go.',
     'Gail: That leaves two.': 'Gail: That leaves Emil’s.', 'Gail: That’s two and six. Seven?': 'Gail: That’s all but one.', 'Not yet.': ['Leave that one. Somebody might want it.', 'Gail: Then somebody had better water it.'], 'Gail: Copy.': null,
   },
 };

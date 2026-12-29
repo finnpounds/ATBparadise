@@ -28,7 +28,7 @@ Finn, 2026-12-27, 10:45 pm ET: "the wet/dry thing is a little weak and hard to k
 |---|---|---|
 | Wren | the best summer of her life | Last August, from Lamp Lane. The heat dried it behind her. New rain there would have been no use to her for half a year; she rode into the next one, half a year further back, and again each time a summer ended |
 | Emil | one more lunch with Bea | Until it is eaten. Then he is done, and sails |
-| Emil's cat | Bea's lap | It saw itself. One cat |
+| Bea | the peas, in June | She saw herself at her own window. One Bea, the June one, round and round |
 | You | the list, once you have taken it on, and each job after | |
 | Hal | a goodbye | Could, and doesn't |
 
@@ -78,3 +78,8 @@ Finn, 2026-12-28: "You should also maybe have your own note throughout the game 
 - **In your pocket** it is "Your page", from December (`sheetPocket()`; a pocket thing with `look()` gives canvases, which bag.js shows over the rest). February fills in after the thaw, and a back page takes a month more after each of March, April, the fair, July and September (`LATER`). Nothing asks you to look.
 - **Must hold.** Only what was seen in the world goes on it, nothing from the book: Wren made the book up, partly out of her own life (Finn, 2026-12-29: "it's partially autobiographical. but not wholly"). So October is "her tree", not "her first day", and there is no May, because no puddle showed one. Wren's row ends at August: where she went after that is not on it. The back page is what lay under YOU, not her. Hers is drawn as the same picture hung under the line: that is what makes the fold match.
 - Claude's: the drawings and every word. Not judged by Finn, not heard, not tried on a real controller or phone.
+
+**Emil and Bea** (Finn, 2026-12-29, of an idea of theirs, "getting stuck in the past, because maybe he lost his wife to, like, him and his wife going back through a puddle, and she saw her past self"; of the plan: "Yes, okay, that clarification makes sense for the story")
+- They went in together in December, to June, for the peas. Bea saw herself, so there is one Bea, the one of that June, who remembers nothing of it; out here she never came home. Nobody gets her out: she would be missing from months everybody remembers. Joan (`real`) is the one who can be got out. Nobody in Story mode says Bea died, nor that everybody is home. Standing Water, the story of its own, keeps its words.
+- The rule seen, without a word (`src/year/peas.js`, played in the middle of `soup.ask` through retold.js). Finn: "cut back and forth where they're looking at each other for a second, and then on one cut, like, yeah, she's just looking and only sees her own reflection". The reflection is the one inside, drawn again as far outside the glass. Then the basket on the grass, Emil with two umbrellas, and Bea back at the pot. Their kitchen is built for the scene and gone after.
+- NOT JUDGED by Finn as built. The little falling note on the cut has not been heard.
