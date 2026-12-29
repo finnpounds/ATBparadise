@@ -3986,6 +3986,7 @@ const STEEPEST = { dirt: 0.17, gravel: 0.12, road: 0.09 };   // a moved stretch 
 export const halfAt = (p, i) => p.wide ? Math.max(p.wide[i / 2], p.wide[Math.min(p.wide.length - 1, i / 2 + 1)]) : p.half;   // half the width of the piece on from corner i
 const wideAt = (p, i) => { if (!p.wide) return p.half; const a = Math.floor(i); return p.wide[a] + (p.wide[Math.min(p.wide.length - 1, a + 1)] - p.wide[a]) * (i - a); };   // and at a point i of the way along its points
 let opened = false;
+export const LEFT_BEHIND = [];                // the stretches that were left where a trail moved over to another (relaid.js), [x, z, x, z, ...]: grass now, with their caps and finds still along them
 // still: [x, z, metres] where nothing about a trail changes, for what is laid later at a stored spot and measures its gap to the treads.
 export const STILL = [];                      // what openTrails was told to leave as it is, [x, z, metres]: herds.js keeps off it too
 export function openTrails(keep = [], still = []) {
@@ -3998,10 +3999,11 @@ export function openTrails(keep = [], still = []) {
   const pads = new Set(PATHS.filter(p => p.groomed && !p.name && p.pts.length < 80 && p.pts.every((_, i) => i % 2 || nearestPath(p.pts[i], p.pts[i + 1], q => q.groomed && q.name)[0] < 4)));
   // Trails that ran through another's hairpins go along on its tread instead (relaid.js); the bike park's jumps and berms on what they leave go.
   const relaid = relay(PATHS, RELAID[MAP_ID] ?? []), first = new Map(), along = new Map();
-  for (const { p, old, from, on } of relaid) {
+  for (const { p, old, from, to, on } of relaid) {
     if (!first.has(p)) { first.set(p, old); along.set(p, new Uint8Array(old.length / 2)); }
     on.forEach((o, i) => { if (o) along.get(p)[from + i] = 1; });
     p.along = along.get(p);
+    LEFT_BEHIND.push(old.slice(2 * Math.max(0, from - 5), 2 * to + 12));
   }
   if (relaid.length) {
     const lines = PATHS.filter(p => !pads.has(p)), left = (x, z) => relaid.some(({ old, from, to }) => lineGap({ pts: old.slice(2 * Math.max(0, from - 5), 2 * to + 12) }, x, z) < 4) && lines.every(p => boxGap(p, x, z) > 40 || lineGap(p, x, z) > 3);
