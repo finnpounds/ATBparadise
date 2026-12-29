@@ -168,7 +168,7 @@ import { mark as markPage, rode, photographed, gathered, mended as markMended, c
 import { createDayPage } from './daypage.js';
 import { createJobBook } from './jobbook.js';
 import { entry as jobEntry, finished, carryOn, overWith, openTabs } from './jobs.js';
-import { GROUP as MOVES_GROUP, moves, toLearn, moveOf, known, jumpFor } from './moves.js';
+import { GROUP as MOVES_GROUP, moves, toLearn, moveOf, known, jumpFor, logHint } from './moves.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor, inMonths, thin } from './plants.js';
 import { flowersFor } from './flowers.js';
@@ -7796,6 +7796,7 @@ renderer.setAnimationLoop(now => {
     const on = bike.grounded && world.SKINNIES.length ? world.onSkinny(bike.x, bike.z) : null;
     if (on && on.u > on.skinny.ramp + 0.3 && on.u < on.skinny.len - on.skinny.ramp - 0.3) {
       if (!skinnyRun || skinnyRun.s !== on.skinny) skinnyRun = { s: on.skinny, from: on.u, to: on.u };
+      if (!SECOND && !state.knows?.log) { (state.knows ??= {}).log = 1; toast(logHint(padSeen, touch.active), 5); }   // once: steer to its side to grind it
       skinnyRun.from = Math.min(skinnyRun.from, on.u); skinnyRun.to = Math.max(skinnyRun.to, on.u);
     } else if (!on && skinnyRun && bike.grounded) {
       const { s, from, to } = skinnyRun, deck = s.len - 2 * s.ramp;
