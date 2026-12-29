@@ -58,7 +58,7 @@ export function findHerds(world, biomeAt = () => [null, 0], avoid = []) {
   // Loch Ring's trails came after its flocks: their ground still counts as the grass it was, so every flock keeps its place.
   const grass = (x, z) => { if (world.surfaceAt(x, z) === 'grass') return true; if (MAP_ID !== 'highland') return false; const [d, p, i] = world.nearestPath(x, z); return !!p?.newer && d < world.halfAt(p, i) + 0.5 && gap(x, z) > 0; };
   const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 20 && grass(x, z) && !world.capAt(x, z) && !world.woodsAt(x, z) && !world.blocked(x, z, 0);
-  const off = (x, z) => { if (MAP_ID !== 'highland') return true; const [d, p, i] = world.nearestPath(x, z, p => p.newer); return !p || d - world.halfAt(p, i) > 3; };   // (but none of them stands on one)
+  const off = (x, z) => { if (MAP_ID !== 'highland' && MAP_ID !== 'fourwinds') return true; const [d, p, i] = world.nearestPath(x, z, p => p.newer); return !p || d - world.halfAt(p, i) > 3; };   // (but none of them stands on one)
   const ring = (x, z, r, n, test) => { let k = 0; for (let i = 0; i < n; i++) if (test(x + r * Math.sin(i / n * 6.2832), z + r * Math.cos(i / n * 6.2832))) k++; return k; };
   const quarters = [[], [], [], []];                                   // north, east, south, west
   for (let gx = -HALF + 40; gx < HALF - 40; gx += 30) for (let gz = -HALF + 40; gz < HALF - 40; gz += 30) {

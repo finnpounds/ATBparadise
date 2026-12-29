@@ -11,16 +11,16 @@ const { golfKeep } = await import('../src/golfkeep.js');
 const { RAIL, along } = await import('../src/railway.js');
 const TRAILS = {
   fourwinds: [
-    { name: 'Lantern Wood', via: [[-639, -382], [-842, -664]], half: 0.75 },        // up off Poppy Ridge's grass into the dark woods under the range
-    { name: 'The Dawdle', via: [[-604, 121], [-948, 167]], half: 0.75 },            // through the big wood between Coast Road and Cove Trail
-    { name: 'Saltgrass', via: [[-989, -225], [-935, 119]], half: 0.75 },            // along Fog Ridge's open side, the sea below
-    { name: 'Last Light', via: [[-731, 1091], [-1000, 791]], half: 0.75 },          // west through the woods, out over the bluffs
-    // The Slickrock's: rock lines over the open slabs between the older trails.
-    { name: 'Lizard Line', via: [[-336, 963], [-92, 687]], surface: 'rock', half: 1.1 },
+    { name: 'Lantern Wood', via: [[-895, -649], [-631, -586]], half: 0.75 },        // up off the grass into the dark woods under the range
+    { name: 'The Dawdle', via: [[-868, 62], [-589, 193]], half: 0.75 },            // through the big wood west of the town
+    { name: 'Saltgrass', via: [[-970, -161], [-862, 127]], half: 0.75 },            // along Fog Ridge's open side, the sea below
+    { name: 'Last Light', via: [[-820, -332], [-941, -5]], half: 0.75 },          // off Headlands Road down the open grass to the sea (kept only from its lower crossing of the road)
+    // The Slickrock's: rock lines over the open slabs between the older trails, all clear of the canyon.
+    { name: 'Lizard Line', via: [[514, 785], [852, 689]], surface: 'rock', half: 1.1 },
     { name: 'Desert Varnish', via: [[338, 887], [629, 978]], surface: 'rock', half: 1.1 },
-    { name: 'Moonwalk', via: [[517, 680], [859, 999]], surface: 'rock', half: 1.1 },
-    { name: 'Sidewinder', via: [[-311, 1020], [109, 1208]], surface: 'rock', half: 1.1 },
-    { name: 'Fossil Alley', via: [[115, 1202], [378, 1355]], surface: 'rock', half: 1.1 },
+    { name: 'Moonwalk', via: [[594, 815], [862, 892]], surface: 'rock', half: 1.1 },
+    { name: 'Sidewinder', via: [[620, 1000], [560, 1260]], surface: 'rock', half: 1.1 },
+    { name: 'Fossil Alley', via: [[190, 1050], [440, 1190]], surface: 'rock', half: 1.1 },
   ],
 }[process.env.MAP] ?? [];
 const BEND = 54, STEP = 5, MAXG = 0.1;

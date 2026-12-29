@@ -16,9 +16,9 @@ import { WINDS as W } from './fallwords.js';
 const PI = Math.PI, SEPT = 6.5, WAYS = ['north', 'east', 'south', 'west'], FROM = { north: 0, east: PI / 2, south: PI, west: 1.5 * PI };
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
-// Where each is, and which way it is looked at (0 along +z, south).
-export const WIND_SPOTS = { north: { x: 160, z: -900, face: 0 }, east: { x: 1396, z: 282, face: -0.8 }, south: { x: 527, z: 1268, face: -0.7 }, west: { x: -1016, z: 330, face: -PI / 2 } };
-const SPIRE = { x: 62, y: 88.1, z: -38 }, GATE = { x: 1364, z: 430 }, KEY = { x: 501, z: 1299 }, AVENUE = [-116, 100, -9, 9], STREET = 55.1;
+// Where each is, and which way it is looked at (0 along +z, south). KEY is the sight “Keyhole Arch” of the map (fourwinds.js), and the way through it: when the land is redrawn, take both from there again.
+export const WIND_SPOTS = { north: { x: 96, z: -928, face: 0 }, east: { x: 1396, z: 282, face: -0.8 }, south: { x: 497.6, z: 1243.7, face: -0.677 }, west: { x: -1016, z: 330, face: -PI / 2 } };
+const SPIRE = { x: 62, y: 88.1, z: -38 }, GATE = { x: 1364, z: 430 }, KEY = { x: 472.6, z: 1274.9, a: -0.677 }, AVENUE = [-116, 100, -9, 9], STREET = 55.1;
 // How the sky stands with so many winds back: its look, and how hard it blows (mph).
 const SKY = [['clear', 0], ['fair', 6], ['broken', 10], ['mackerel', 13], ['towers', 19]];
 
@@ -48,7 +48,7 @@ export function steps(D, wet = false) {
   }
   const lay = (o, at) => { const h = z => height(at.x, z), a = h(at.z + 1), c = h(at.z + 10); o.position.set(at.x, h(at.z + 0.6), at.z + 0.6); o.rotation.set(Math.atan2(a - c, 9), 0, 0); }, beach = o => { const at = WIND_SPOTS.east; o.position.set(at.x - 4.5, height(at.x - 4.5, at.z + 4) + 0.12, at.z + 4); o.rotation.set(0, PI + 0.75, 0); }, moor = o => { o.position.set(-1041, 39.74, 326); o.rotation.y = PI - 0.25; S.par((function* () { for (let t = 0; o.parent && !o.gone;) { t += yield; o.position.y = 39.74 + 0.05 * Math.sin(t * 1.1); o.rotation.z = 0.02 * Math.sin(t * 0.9); } })()); };
   // The keyhole, stuffed: how each of them sits in it, and what it is when it goes. The road through it runs on (KEY.u).
-  const U = [Math.sin(-0.7), Math.cos(-0.7)], N = 84; let plug = null;
+  const U = [Math.sin(KEY.a), Math.cos(KEY.a)], N = 84; let plug = null;
   const stuffed = () => { const M = S.add(weeds(N)), y0 = height(KEY.x, KEY.z), P = Array.from({ length: N }, (_, i) => { const a = ((i * 0.618) % 1 - 0.5) * 3.5, h = 0.3 + 3.5 * ((i * 0.3819 + 0.2) % 1), d = ((i * 0.7548) % 1 - 0.5) * 2.4; return { x: KEY.x + U[1] * a + U[0] * d, y: y0 + h, z: KEY.z - U[0] * a + U[1] * d, r: i, s: 0.62 + 0.4 * ((i * 0.27) % 1), vx: 0, vy: 0, vz: 0 }; }); const draw = () => { P.forEach((p, i) => M.at(i, p.x, p.y, p.z, p.r, p.s)); M.done(); }; draw(); return plug = { M, P, draw }; };
 
   // ---- The island, with whichever are still to do. ----

@@ -21,7 +21,7 @@ export const AT = {
   harvard: { bench: [370.4, -755.1, 3.14, 74] },
   dropout: { bench: [-221.8, 601.3, 0.39, 75] },
   homespoke: { bench: [125.3, 605.1, 0.39, 76], board: [568.5, 177.5, 2.18] },
-  fourwinds: { bench: [58, 707.2, 3.14, 77], door: [142.5, -331.6, 1.06, 'O'] },
+  fourwinds: { bench: [-460.8, -197.8, 0.79, 77], door: [331.1, 77.6, 2.53, 'O'] },
   ridgegap: { boot: [354.9, 139.5, 1.57, -1, 'oxblood'] },      // where the signal box's garden ends; its bench is on the platform at Tansy
 };
 // How tall they were, and when: [year, metres].

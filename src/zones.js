@@ -51,7 +51,7 @@ const ramp = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))
 const ZONES = {
   // The Nordkette is alpine, more so the higher; the Slickrock is desert; the Headlands have the sea to keep them mild and the Cays
   // hardly have a winter. Hollis Square and Momiji keep New England's year.
-  fourwinds: { cold: 'the Nordkette', warm: 'the Slickrock', open: ['the Bay', 'Shiosai Bay'],
+  fourwinds: { cold: 'the Nordkette', warm: 'the Slickrock', open: ['the Bay', 'Shiosai Bay'], even: 2,
     chill: (x, z, y) => ramp(-300, -950, z) * (0.55 + 0.45 * ramp(100, 260, y)) + 0.35 * ramp(120, 280, y) * (1 - ramp(-300, -950, z))
       - ramp(280, 850, z) - 0.45 * ramp(-780, -1050, x) - 0.5 * ramp(-1130, -1250, x) },
   // Only a hint of it: the north hill a little behind the town in spring and ahead of it in autumn, the south hill the other way.
@@ -71,6 +71,8 @@ export function chillAt(x, z) {
       const X = i * STEP - world.HALF, Z = j * STEP - world.HALF;
       field[j * N + i] = Math.max(-1, Math.min(1, ZONE.chill(X, Z, world.height(X, Z, false))));
     }
+    // Where it goes by height and there are cliffs it is evened out over the ground round about too, or the snow would stop at the foot of one.
+    for (let n = 0; n < (ZONE.even ?? 0); n++) { const F = field; field = F.map((_, k) => { const i = k % N, j = (k - i) / N; let t = 0, c = 0; for (let v = Math.max(0, j - 1); v <= Math.min(N - 1, j + 1); v++) for (let u = Math.max(0, i - 1); u <= Math.min(N - 1, i + 1); u++) { t += F[v * N + u]; c++; } return t / c; }); }
   }
   const u = Math.max(0, Math.min(N - 1.001, (x + world.HALF) / STEP)), v = Math.max(0, Math.min(N - 1.001, (z + world.HALF) / STEP)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * N + i;
   return (field[k] * (1 - a) + field[k + 1] * a) * (1 - b) + (field[k + N] * (1 - a) + field[k + N + 1] * a) * b;

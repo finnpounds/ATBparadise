@@ -13,6 +13,12 @@ import { Z as GZ, X0 as GX0, WHARF, LIGHT, lie as granite, SEA as GSEA } from '.
 import { graniteGround } from './graniteMesh.js';
 import { X as TX, Y as TY, TREE, WALK } from './dirtStreet.js';
 import { dirtGround } from './dirtMesh.js';
+import { POOL, TREE as RTREE, FLOOR } from './cliffStreet.js';
+import { cliffGround } from './cliffMesh.js';
+import { A as TA, at as tat, terrace, N as TN, U0 as TU, PITCH as TP, GATE as TG, JETTY as TJ, BELVEDERE } from './stairStreet.js';
+import { stairGround } from './stairMesh.js';
+import { BRIDGES3, NECK, LAND, TOP as GTOP, HALF as GH, FOOT as GF, HEAD, MOUTH, mid as gmid, bed as gbed } from './gorgeStreet.js';
+import { gorgeGround } from './gorgeMesh.js';
 import { velodromeGround } from './velodromeMesh.js';
 
 const PI = Math.PI, IRON = 0x2f3437, DARK = 0x4a3526, CREAM = 0xf1e6cf, FLOWERS = [0xd9604c, 0xe8b64a, 0xb36aa8, 0xf2efe6];
@@ -24,18 +30,76 @@ const facets = (g, tris, color) => { const p = []; for (const [a, b, c] of tris)
 // A palm, `t` its lean.
 const palm = (g, x, y, z, h, t) => { const P = [0, 0.35, 0.7, 1].map(k => [x + t * k * k, y + h * k, z + t * 0.4 * k * k]); for (let i = 0; i < 3; i++) rod(g, P[i], P[i + 1], 0.2 - i * 0.035, 0x8a6a48, 6); const [a, b, c] = P[3]; for (let i = 0; i < 9; i++) { const q = i * PI * 2 / 9 + t, s = Math.sin(q), e = Math.cos(q), o = (l, d, w) => [a + s * l + e * w, b + d, c + e * l - s * w]; facets(g, [[o(0, 0.1, 0), o(1.3, 0.35, 0.34), o(1.3, 0.35, -0.34)], [o(1.3, 0.35, 0.34), o(2.9, -0.9, 0), o(1.3, 0.35, -0.34)]], i % 2 ? 0x3f8f45 : 0x54a24a); } for (let i = 0; i < 3; i++) put(g, new THREE.IcosahedronGeometry(0.17, 0), 0x6b4a30, a + Math.sin(i * 2.1) * 0.25, b - 0.12, c + Math.cos(i * 2.1) * 0.25); };
 
+// Falling water: a picture of streaks, to slide.
+const streaks = () => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const q = c.getContext('2d'); q.fillStyle = 'rgba(170,205,215,0.62)'; q.fillRect(0, 0, 64, 256); for (let i = 0; i < 90; i++) { const x = i * 37 % 64, y = i * 91 % 256, l = 30 + i * 53 % 90; q.fillStyle = `rgba(255,255,255,${0.16 + (i % 5) * 0.12})`; for (const o of [0, -256]) q.fillRect(x, y + o, 1 + i % 3, l); }
+  const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; return map;
+};
+
+// A cottonwood standing at [x, z] on the ground at Y: trunk, limbs and roots in the center's one mesh, its crown a mesh of its own, which turns and comes down with the year (year()).
+function cottonwood(g, root, [x, z], Y) {
+  const BARK = 0x7d6a55; tube(g, 0.62, 1.05, 6, BARK, x, Y + 3, z, 8); tube(g, 0.36, 0.62, 5, BARK, x, Y + 8.4, z, 7); for (let i = 0; i < 5; i++) { const a = i * PI * 2 / 5 + 0.4, s = Math.sin(a), c = Math.cos(a); rod(g, [x + s * 0.3, Y + 6.2 + i % 3 * 0.8, z + c * 0.3], [x + s * 3.1, Y + 11.4 + i % 2, z + c * 3.1], 0.2, BARK, 5); rod(g, [x + s * 0.7, Y + 0.5, z + c * 0.7], [x + s * 2.1, Y - 0.05, z + c * 2.1], 0.24, BARK, 5); }
+  const crown = new THREE.Mesh(merge([[0, 3.4, 0, 4.7], [4, 1.6, 1.6, 3.5], [-4, 1.4, -1.5, 3.6], [1.2, 0.9, -4.1, 3.3], [-1.6, 0.8, 3.9, 3.2], [3, 4.2, -2, 3], [-2.8, 4.4, 1.6, 3.1]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).scale(1, 0.82, 1).translate(x, y, z))), new THREE.MeshLambertMaterial({ color: 0x8fbf4f, flatShading: true })), GOLD = new THREE.Color(0xe3b534), GREEN = new THREE.Color(0x86b04a), NEW = new THREE.Color(0xb4cf6c);
+  crown.position.set(x, Y + 10, z); crown.castShadow = crown.receiveShadow = true; root.add(crown);
+  return { year(L) { crown.visible = L.leaves > 0.12; crown.scale.setScalar(0.62 + 0.38 * L.leaves); crown.material.color.copy(GREEN).lerp(NEW, L.fresh).lerp(GOLD, L.turn); } };
+}
+
 export const EXTRA = {
+  bothsides(T, g, { height, root }) {
+    root.add(gorgeGround(height)); for (const s of T.seats) bench(g, s, GTOP); const STONE = 0xa9a598, LIGHTER = 0xbcb8aa, WOOD = 0x6b4630;
+    for (const { z, hw, stone } of BRIDGES3) { const m = gmid(z);
+      if (stone) {      // an arch of cut stones springing from the walls, filled up to the road, and a parapet over the railing
+        const R = GF + 0.5, H = 6.4, w = hw * 2 + 0.2, n = 15; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * PI, x = Math.cos(a) * R, y = Math.sin(a) * H - H - 1.5, q = box(g, 0.9, R * PI / n * 0.98, w + 0.24, i === 7 ? LIGHTER : i % 2 ? STONE : shade(STONE, 0.93), m + x, GTOP + y, z); q.rotation.z = Math.atan2(Math.sin(a) * R, Math.cos(a) * H); }
+        for (let i = 0; i < 12; i++) { const x = -R + (i + 0.5) * R / 6, top = GTOP - 0.7, low = GTOP - H - 1.1 + H * Math.sqrt(Math.max(0, 1 - (x / R) ** 2)); if (top > low) box(g, R / 6 + 0.01, top - low, w - 0.1, shade(STONE, 0.86 + 0.04 * (i % 3)), m + x, (top + low) / 2, z); }
+        for (const s of [-1, 1]) { box(g, NECK * 2, 0.98, 0.36, STONE, m, GTOP + 0.49, z + s * (hw - 0.12)); box(g, NECK * 2 + 0.1, 0.14, 0.52, LIGHTER, m, GTOP + 1.05, z + s * (hw - 0.12)); const E = GH + 0.4, l = Math.hypot(E - NECK, LAND), a = Math.atan2(LAND, E - NECK); for (const e of [-1, 1]) { const q = group(g, m + e * (E + NECK) / 2, GTOP, z + s * (hw - 0.12 + LAND / 2), -e * s * a); box(q, l, 0.98, 0.36, STONE, 0, 0.49, 0); box(q, l + 0.2, 0.14, 0.52, LIGHTER, 0, 1.05, 0); const p = [m + e * E, z + s * (hw + LAND - 0.12)]; box(g, 0.62, 1.4, 0.62, LIGHTER, p[0], GTOP + 0.7, p[1]); } }
+        for (const s of [-1, 1]) for (const e of [-1, 1]) facets(g, [[[m + e * NECK, GTOP - 0.8, z + s * hw], [m + e * (GH + 0.1), GTOP - 0.8, z + s * (hw + LAND)], [m + e * (GH + 0.1), GTOP - 4.6, z + s * hw]]], shade(STONE, 0.85));
+      } else {          // two posts at each end, the ropes hanging between them, and a plank every foot
+        const at = t => [m + t * (GH + 0.6), GTOP + 4.1 - 2.75 * (1 - t * t)]; for (const s of [-1, 1]) { const y = z + s * (hw + 0.02); for (const e of [-1, 1]) { const x = m + e * (GH + 0.6); tube(g, 0.16, 0.2, 4.6, WOOD, x, GTOP + 2.1, y + s * 0.35, 7); rod(g, [x, GTOP + 4.1, y + s * 0.3], [x + e * 2.6, GTOP, y + s * (LAND + 0.6)], 0.045, 0xc9b48a, 5); } for (let i = 0; i < 16; i++) { const [a, b] = at(-1 + i / 8), [c, d] = at(-1 + (i + 1) / 8); rod(g, [a, b, y + s * 0.18], [c, d, y + s * 0.18], 0.05, 0xc9b48a, 5); if (i) rod(g, [a, b, y + s * 0.18], [a, GTOP, y], 0.022, 0xc9b48a, 4); } rod(g, [m - GH, GTOP - 0.16, y], [m + GH, GTOP - 0.16, y], 0.07, 0x9a8560, 5); } for (const e of [-1, 1]) box(g, 0.24, 0.24, hw * 2 + 1.3, WOOD, m + e * (GH + 0.6), GTOP + 4.3, z);
+        for (let x = -GH - 1.3, i = 0; x < GH + 1.3; x += 0.33, i++) box(g, 0.27, 0.05, 2 * hw + 0.12, i % 5 === 2 ? 0x8a6642 : i % 2 ? 0xa67f58 : 0x9a7450, m + x, GTOP + 0.055, z);
+      } }
+    // A box of geraniums by every door.
+    for (const h of T.houses) { const s = Math.sin(h.a), c = Math.cos(h.a), p = (u, v, y) => [h.x + c * u + s * v, h.y + y, h.z - s * u + c * v]; for (let i = 0; i < 7; i++) put(g, new THREE.IcosahedronGeometry(0.17 + 0.03 * (i % 2), 0), [0xd8383c, 0xe86a80, 0xf2ece0][i % 3], ...p(-3.5 + (i % 4) * 0.36, h.d / 2 + 0.34, 0.62 + 0.08 * (i % 2))); { const q = group(g, ...p(-2.96, h.d / 2 + 0.32, 0.36), h.a); box(q, 1.7, 0.34, 0.36, 0x6b4630, 0, 0, 0); } }
+    // The stream along the bottom, over the edge, and down into a pool in the valley.
+    const map = streaks(), way = [], P = [-450, -722]; for (let z = HEAD - 5; z <= MOUTH + 2; z += 2.5) way.push([gmid(z), Math.max(gbed(z), height(gmid(z), z, false)) + 0.2, z, 1.7]);
+    { const a = way.at(-1), n = 14; let y = a[1]; for (let i = 1; i <= n; i++) { const t = i / n, x = a[0] + (-453 - a[0]) * t, z = a[2] + (-731 - a[2]) * t; y = Math.min(y - 0.1, height(x, z, false) + 0.9 - 0.5 * t); way.push([x, y, z, 1.7 + 1.5 * t]); } }
+    const ribbon = (pts, far0 = 0) => { const pos = [], uv = [], idx = []; let far = far0; pts.forEach(([x, y, z, w], i) => { const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / l, nz = (b[0] - a[0]) / l; if (i) far += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1], z - pts[i - 1][2]); for (const s of [-1, 1]) { pos.push(x + nx * w * s, y, z + nz * w * s); uv.push((s + 1) / 2 * (w / 1.6), -far / 9); } if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); return geo; };
+    const water = new THREE.Mesh(ribbon(way), new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false })), pool = new THREE.Mesh(new THREE.CircleGeometry(9, 18).rotateX(-PI / 2).translate(P[0], 134.35, P[1]), new THREE.MeshLambertMaterial({ color: 0x4f93a0, transparent: true, opacity: 0.86 })); root.add(water, pool);
+    for (let i = 0; i < 22; i++) { const a = i * PI * 2 / 22, r = 8.4 + 1.1 * Math.sin(i * 2.7), x = P[0] + Math.cos(a) * r, z = P[1] + Math.sin(a) * r, y = height(x, z, false); if (y < 136.4) put(g, new THREE.IcosahedronGeometry(0.7 + 0.35 * Math.sin(i * 1.9) ** 2, 0).scale(1, 0.7, 1), i % 3 ? 0x858b86 : 0x969a94, x, y + 0.2, z); }
+    return { frame(dt, day) { map.offset.y = (map.offset.y + dt * 0.5) % 1; water.material.color.setScalar(day); } };
+  },
+  tidewalk(T, g, { bulbs, pools, height, root }) {
+    root.add(stairGround(height)); for (const s of T.seats) bench(g, s, height(s[0], s[1])); const WOOD = 0x6b2f26, TILE = 0x3a4650, pt = (u, v, y) => { const [x, z] = tat(u, v); return [x, y, z]; }, across = TA + PI / 2;
+    // The gate at the top: two posts, two beams and a little roof.
+    { const y = terrace(0), q = group(g, ...pt(TG, 0, y), TA); for (const s of [-1, 1]) { tube(q, 0.17, 0.2, 4.4, WOOD, s * 5.2, 2.2, 0, 8); box(q, 0.7, 0.4, 0.7, 0x8b877d, s * 5.2, 0.1, 0); } box(q, 11.6, 0.3, 0.3, WOOD, 0, 3.75, 0); box(q, 12.4, 0.34, 0.4, WOOD, 0, 4.5, 0); for (const s of [-1, 1]) box(q, 13, 0.12, 0.95, TILE, 0, 4.95, s * 0.4, s * 0.42); box(q, 13.1, 0.22, 0.24, shade(TILE, 0.8), 0, 5.16, 0); }
+    // Paper lanterns on lines over the street, one line to a terrace; and one by one down the jetty.
+    const lantern = ([x, y, z], r = 0.3) => { bulbs.push(new THREE.IcosahedronGeometry(r * 0.9, 1).scale(1, 1.2, 1).translate(x, y, z)); for (const e of [-1, 1]) tube(g, r * 0.5, r * 0.5, 0.09, 0x2a2622, x, y + e * r * 1.06, z, 6); for (const e of [-0.45, 0.45]) tube(g, r * 0.88, r * 0.88, 0.05, 0xc9502f, x, y + e * r, z, 8); };
+    for (let i = 1; i <= TN; i++) { const u = TU + (i - 1) * TP + 5.6, y = terrace(i) + 5.1, e = i === TN ? 5.4 : 7, line = Array.from({ length: 9 }, (_, k) => { const v = -e + k * (e + 7) / 8, t = (k - 4) / 4; return pt(u, v, y - 0.8 * (1 - t * t)); }); for (let k = 1; k < 9; k++) rod(g, line[k - 1], line[k], 0.02, 0x23211e, 4); for (let k = 1; k < 8; k++) { const [x, q, z] = line[k]; lantern([x, q - 0.45, z]); } if (i === TN) tube(g, 0.08, 0.11, 5.3, WOOD, ...pt(u, -e, y - 2.6), 6); pools.push([...pt(u, 0, terrace(i) + 0.6), 3.4]); }
+    // The jetty: its posts, its lanterns, a rowing boat each side and a sailing one at the end.
+    for (let u = TJ[0] + 3; u < TJ[1] + 5; u += 4.6) for (const s of [-1, 1]) { const w = u > TJ[1] ? 4 : 1.8; tube(g, 0.13, 0.13, 6, WOOD, ...pt(u, s * w, TJ[2] - 2.2), 6); if ((Math.round((u - TJ[0] - 3) / 4.6) + (s > 0)) % 2) { tube(g, 0.05, 0.05, 1.5, WOOD, ...pt(u, s * w, TJ[2] + 1.4), 5); lantern(pt(u, s * w, TJ[2] + 2.35), 0.24); } }
+    [[82, -3.4, 0xf4efe4, 0.06], [91, 3.5, 0x3f5a78, -0.05], [97, -6.8, 0xb84a38, 0.1]].forEach(([u, v, c, t], i) => { const q = group(g, ...pt(u, v, 39.14), TA + t), k = i === 2 ? 1.35 : 1; put(q, new THREE.SphereGeometry(1, 8, 5, 0, PI * 2, PI / 2, PI / 2).scale(0.72 * k, 0.5 * k, 2.4 * k), c, 0, 0.34 * k, 0); put(q, new THREE.CylinderGeometry(1, 1, 0.02, 10).scale(0.62 * k, 1, 2.2 * k), 0x8a6a48, 0, 0.22 * k, 0); for (const w of [-0.9, 0.7]) box(q, 1.2 * k, 0.06, 0.26, 0xb08a5a, 0, 0.32 * k, w * k); if (i === 2) { tube(q, 0.05, 0.07, 5, 0x8a6a48, 0, 2.6, 0.6, 6); rod(q, [0, 1, 0.6], [0, 1.1, -2.2], 0.09, 0xe9e2d0, 6); } });
+    // Maples: trunks here, their crowns one mesh, green in summer and as red as they get in the fall.
+    const M = [[...BELVEDERE, terrace(TN), 1], [...tat(-3.2, -8.6), terrace(0), 1.15], [...tat(-2.4, 8.4), terrace(0), 0.9], [...tat(56, 6), 0, 1.1], [...tat(54.5, -6.4), 0, 0.95]].map(([x, z, y, k]) => [x, y || height(x, z), z, k]), crowns = [];
+    for (const [x, y, z, k] of M) { rod(g, [x, y - 0.3, z], [x + 0.25, y + 1.7 * k, z - 0.1], 0.2 * k, 0x4f3d33, 6); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + k * 3; rod(g, [x + 0.25, y + 1.6 * k, z - 0.1], [x + Math.cos(a) * 1.4 * k, y + (3 + 0.3 * (i % 2)) * k, z + Math.sin(a) * 1.4 * k], 0.09 * k, 0x4f3d33, 5); crowns.push(new THREE.IcosahedronGeometry(1.25 * k, 1).scale(1.15, 0.62, 1.15).translate(x + Math.cos(a) * 1.35 * k, y + (3.2 + 0.4 * (i % 2)) * k, z + Math.sin(a) * 1.35 * k)); } crowns.push(new THREE.IcosahedronGeometry(1.4 * k, 1).scale(1.1, 0.62, 1.1).translate(x, y + 4.1 * k, z)); }
+    const crown = new THREE.Mesh(merge(crowns), new THREE.MeshLambertMaterial({ color: 0x7fa050, flatShading: true })), RED = new THREE.Color(0xc23a26), GREEN = new THREE.Color(0x7fa050), NEW = new THREE.Color(0xc98a5a); crown.castShadow = crown.receiveShadow = true; root.add(crown);
+    return { year(L) { crown.visible = L.leaves > 0.12; crown.material.color.copy(GREEN).lerp(NEW, L.fresh).lerp(RED, L.turn); } };
+  },
+  underhang(T, g, { bulbs, pools, height, root }) {
+    root.add(cliffGround(height)); for (const s of T.seats) bench(g, s, height(s[0], s[1]));
+    // The spring: a ring of stones with water in it, and two canoes pulled up by the river.
+    const [x, z, r] = POOL; tube(g, r, r, 0.1, 0x3f97a6, x, FLOOR + 0.22, z, 16); for (let i = 0; i < 15; i++) { const a = i * PI * 2 / 15; put(g, new THREE.IcosahedronGeometry(0.62 + 0.14 * Math.sin(i * 2.3), 0).scale(1, 0.75, 1), i % 3 ? 0xb9623c : 0xcf8f62, x + Math.cos(a) * r, FLOOR + 0.12, z + Math.sin(a) * r); }
+    for (const [cx, cz, a, c] of [[219, 820.6, 1.3, 0x2f7f86], [215.4, 822.6, 1.1, 0xc2452f]]) { const q = group(g, cx, height(cx, cz) + 0.32, cz, a), H = new THREE.SphereGeometry(1, 8, 5, 0, PI * 2, PI / 2, PI / 2).scale(0.48, 0.42, 2.5); put(q, H, c, 0, 0.12, 0); for (const v of [-1, 0.9]) box(q, 0.8, 0.05, 0.2, 0xd8b98a, 0, 0.08, v); }
+    // Strings of peppers by the doors, and lights along under the brow.
+    for (const h of T.houses) { const s = Math.sin(h.a), c = Math.cos(h.a), u = h.w * 0.09 + 0.36, v = h.d / 2 + 0.14; for (let i = 0; i < 6; i++) put(g, new THREE.IcosahedronGeometry(0.1 + 0.02 * (i % 2), 0).scale(1, 1.5, 1), i % 2 ? 0xb3261e : 0x8f1f1a, h.x + c * u + s * v, h.y + 2.5 - i * 0.17, h.z - s * u + c * v); }
+    for (let f = -66; f <= -4; f += 3.1) { const a = f * PI / 180, R = 27.6; bulbs.push(new THREE.IcosahedronGeometry(0.11, 0).translate(232 + Math.sin(a) * R, FLOOR + 5.1 + 0.4 * Math.abs(Math.sin(f * 0.34)), 826 + Math.cos(a) * R)); } pools.push([x + 1, FLOOR, z + 7, 4]);
+    return cottonwood(g, root, RTREE, FLOOR);
+  },
   tumble(T, g, { bulbs, height, root }) {
     root.add(dirtGround(height)); const POST = 0x6b4630, H = 3.1, top = TY + WALK.up; for (const s of T.seats) bench(g, s, height(s[0], s[1]));
     // The boardwalks and the porch over each, on posts.
     for (const s of [-1, 1]) { const mid = TX + s * (WALK.x0 + WALK.x1) / 2; for (let z = WALK.z0, i = 0; z < WALK.z1 - 0.1; z += 0.6, i++) box(g, WALK.x1 - WALK.x0, 0.03, 0.57, [0x9a6b43, 0x8f623c, 0xa5754c][i * 5 % 3], mid, top + 0.012, z + 0.3);
       box(g, 3.9, 0.12, WALK.z1 - WALK.z0 + 0.6, 0xa85c36, mid - s * 0.05, top + H + 0.1, (WALK.z0 + WALK.z1) / 2, 0, 0, -s * 0.09); box(g, 0.16, 0.22, WALK.z1 - WALK.z0, POST, TX + s * (WALK.x0 + 0.15), top + H - 0.16, (WALK.z0 + WALK.z1) / 2); for (const q of T.solids.slice(1)) if (Math.sign(q.x - TX) === s) box(g, 0.18, H, 0.18, POST, q.x, top + H / 2, q.z); }
-    // The cottonwood: trunk, limbs and roots here; its crown is a mesh of its own, which turns and comes down with the year (year()).
-    { const [x, z] = TREE, BARK = 0x7d6a55; tube(g, 0.62, 1.05, 6, BARK, x, TY + 3, z, 8); tube(g, 0.36, 0.62, 5, BARK, x, TY + 8.4, z, 7); for (let i = 0; i < 5; i++) { const a = i * PI * 2 / 5 + 0.4, s = Math.sin(a), c = Math.cos(a); rod(g, [x + s * 0.3, TY + 6.2 + i % 3 * 0.8, z + c * 0.3], [x + s * 3.1, TY + 11.4 + i % 2, z + c * 3.1], 0.2, BARK, 5); rod(g, [x + s * 0.7, TY + 0.5, z + c * 0.7], [x + s * 2.1, TY - 0.05, z + c * 2.1], 0.24, BARK, 5); } }
     for (const z of [174.5, 184, 194, 204]) for (let i = -4; i <= 4; i++) bulbs.push(new THREE.IcosahedronGeometry(0.12, 0).translate(TX + i * 1.45, TY + 4.2 - 0.8 * (1 - (i / 4) ** 2), z));
-    const crown = new THREE.Mesh(merge([[0, 3.4, 0, 4.7], [4, 1.6, 1.6, 3.5], [-4, 1.4, -1.5, 3.6], [1.2, 0.9, -4.1, 3.3], [-1.6, 0.8, 3.9, 3.2], [3, 4.2, -2, 3], [-2.8, 4.4, 1.6, 3.1]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).scale(1, 0.82, 1).translate(x, y, z))), new THREE.MeshLambertMaterial({ color: 0x8fbf4f, flatShading: true })), GOLD = new THREE.Color(0xe3b534), GREEN = new THREE.Color(0x86b04a), NEW = new THREE.Color(0xb4cf6c);
-    crown.position.set(TREE[0], TY + 10, TREE[1]); crown.castShadow = crown.receiveShadow = true; root.add(crown);
-    return { year(L) { crown.visible = L.leaves > 0.12; crown.scale.setScalar(0.62 + 0.38 * L.leaves); crown.material.color.copy(GREEN).lerp(NEW, L.fresh).lerp(GOLD, L.turn); } };
+    return cottonwood(g, root, TREE, TY);
   },
   outcrop(T, g, { bulbs, pools, height, root }) {
     root.add(graniteGround(height)); const WOOD = 0x6b4a30, bare = (x, z) => height(x, z, false); for (const s of T.seats) bench(g, s, height(s[0], s[1]));
@@ -101,8 +165,7 @@ export const EXTRA = {
     // The wheel itself turns, so it is a mesh of its own; and the water: down the trough, over the wheel's far side and into the drop. One picture of streaks, sliding.
     const W = new THREE.Group(), R = WHEEL.r, n = 16; for (let i = 0; i < n; i++) { const a = i * PI * 2 / n, s = Math.sin(a), c = Math.cos(a), l = 2 * R * Math.tan(PI / n) + 0.05; for (const e of [-1, 1]) { const m = box(W, 0.16, 0.5, l, RUST, e * WHEEL.w / 2, c * R * 0.985, s * R * 0.985); m.rotation.x = a; if (i % 2) { const k = box(W, 0.14, R, 0.2, WOOD, e * WHEEL.w / 2, c * R / 2, s * R / 2); k.rotation.x = a; } } const p = box(W, WHEEL.w, 0.62, 0.07, WOOD, 0, c * (R - 0.1), s * (R - 0.1)); p.rotation.x = a + 0.35; }
     tube(W, 0.22, 0.22, WHEEL.w + 2, IRON, 0, 0, 0, 8).rotation.z = PI / 2; bakeFlat(W); W.children.forEach(m => { m.castShadow = true; }); W.position.set(...pt(WHEEL.u, WHEEL.d, WHEEL.y)); W.rotation.y = DOUT; root.add(W);
-    const c = document.createElement('canvas'); c.width = 64; c.height = 256; const q = c.getContext('2d'); q.fillStyle = 'rgba(170,205,215,0.62)'; q.fillRect(0, 0, 64, 256); for (let i = 0; i < 90; i++) { const x = i * 37 % 64, y = i * 91 % 256, l = 30 + i * 53 % 90; q.fillStyle = `rgba(255,255,255,${0.16 + (i % 5) * 0.12})`; for (const o of [0, -256]) q.fillRect(x, y + o, 1 + i % 3, l); }
-    const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace;
+    const map = streaks();
     const foot = bare(WHEEL.u, D1 + 12), way = [[D1 - 1, DY - 1.86], [spout, DY - 1.86]]; for (let i = 0; i <= 12; i++) { const a = 0.05 + i * PI / 2 / 12 * 1.06; way.push([WHEEL.d + Math.sin(a) * (R + 0.34), WHEEL.y + Math.cos(a) * (R + 0.34)]); } { const [d, y] = way.at(-1); for (let i = 1; i <= 8; i++) way.push([d + i * 0.24, y - (y - foot) * (i / 8) ** 1.35]); }
     const lands = way.length; for (let d = way.at(-1)[0] + 0.4; d < D1 + 28 && bare(WHEEL.u, d - 0.8) > 2.5; d += 0.8) way.push([d, null]);   // then on down the rock into the sea, a skin of water on it
     const pos = [], uv = [], idx = []; let far = 0; way.forEach((p, i) => { const on = i >= lands, [d] = p, y = p[1] = Math.max(p[1] ?? 0, i > 15 ? bare(WHEEL.u, d) + 1 : 0); if (i) far += Math.hypot(d - way[i - 1][0], y - way[i - 1][1]); const w = 0.98 + Math.max(0, Math.min(i, lands) - 15) * 0.1 + (on ? (i - lands) * 0.09 : 0); for (const s of [-1, 1]) { pos.push(...pt(WHEEL.u + s * w, d, i > 15 ? Math.max(on ? 0 : y, bare(WHEEL.u + s * w, d) + 1) : y)); uv.push((s + 1) / 2, -far / 9); } if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
