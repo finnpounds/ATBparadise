@@ -10600,7 +10600,8 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     const m = (x - l.from[0]) * l.ux + (z - l.from[1]) * l.uz, v = Math.abs((x - l.from[0]) * l.uz - (z - l.from[1]) * l.ux); if (m > 0 && m < l.len && v < 4 && cableY(l, m / l.len) - y < 7) bad.push(`${l.name} hangs ${(cableY(l, m / l.len) - y).toFixed(1)} m over ${w.n}`);
     if (l.towers.some(t => Math.hypot(t.x - x, t.z - z) < w.half + 1.8)) bad.push(`a tower of ${l.name} stands on ${w.n}`);
   } }
-  if (T.ways.length && steepest > 0.26) bad.push(`${(steepest * 100).toFixed(0)}% is steeper than a road`);
+  if (T.ways.length && steepest > 0.42)   // (Finn, 2026-12-29, having skated 20 to 25%: "it isn't steep enough")
+    bad.push(`${(steepest * 100).toFixed(0)}% is steeper than a road`);
   world.feetAt(was);
   if (T.ways.length) console.log(`\nThe roads round Topmount: ${T.ways.length}, ${(long / 1609).toFixed(2)} miles, up to ${(high * 3.281).toFixed(0)} ft over the land on ${T.piers.length} piers, ${(steepest * 100).toFixed(0)}% at the steepest, ${(straight * 3.281).toFixed(0)} ft the longest straight, ridden at up to ${(top * 2.237).toFixed(0)} mph`);
   if (bad.length) fail.push(`the roads round Topmount: ${[...new Set(bad)].slice(0, 12).join('; ')}`);

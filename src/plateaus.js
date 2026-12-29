@@ -88,6 +88,7 @@ export function layPlateaus(world) {
   for (const w of POURED) world.pour(w);
   for (const q of ARCHES) { const s = Math.sin(q.a), c = Math.cos(q.a), side = k => world.height(q.x + c * k, q.z - s * k, false) - q.y; q.h = cl(Math.min(...[-13, -9, 9, 13].map(side)) + 0.2, 8.6, 17); }   // as high as the lower rock beside it
   world.clearLanes([...PADS.map(p => [p.x, p.z, p.x + 0.1, p.z, p.r + 3]), [...STRIP.a, ...STRIP.b, STRIP.half + 2]]); world.clearTrees((x, z) => areas.some(a => x > a[0] && x < a[2] && z > a[1] && z < a[3]) && world.surfaceAt(x, z) === 'water');
+  for (const list of [world.BUSHES, world.PLANTS]) { let n = 0; for (const p of list) if (world.surfaceAt(p[0], p[1]) !== 'water') list[n++] = p; list.length = n; }
   // Woods on what came up out of the sea, thinner than the island's, off the cliffs, the pads, the strip and the edge of the lake.
   const trees = [], y = (x, z) => world.height(x, z, false), s = STRIP, l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), lift = world.LIFTS.find(q => q.name === 'Derailleur Chair');
   for (let j = 0; j < 44; j++) for (let i = 0; i < 100; i++) {

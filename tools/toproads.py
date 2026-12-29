@@ -12,6 +12,7 @@
 #   plane  it leaves the other road in a bend: with that road's lean as well as its height
 #   high   on the ground it may be this far over the land (else 2.2) before it is a deck, with no rails and no line down the middle (dash: rails, and a broken line)
 #   cap    [(x, z, within, y)]: no higher than that there; selfover: how far apart its own turns are, one over the other
+# A road can instead be written corner by corner: `notes`, `start`, `end`, `through` (roadnotes.py says how); then its height comes from its notes, not from the land.
 # The land (all metres) comes from the running game, ?test&map=highflange, with this in the console, its answer saved as that file:
 #   (() => { const w = __world, o = {}; w.setRoads(null); w.feetAt(null);
 #     for (const p of w.PATHS) if (['Long Spoke Road', 'Station Road'].includes(p.name)) { const P = []; for (let i = 0; i + 3 < p.pts.length; i += 2) {
@@ -21,6 +22,7 @@ import json, math, os, re, sys
 import numpy as np
 from scipy.optimize import linprog
 import scipy.sparse as sp
+import roadnotes as notes
 HERE=os.path.dirname(os.path.abspath(__file__))
 d=json.load(open(HERE+'/cache/highflange-land.json'));W=d.get('w',521);G=np.array(d['g']).reshape(-1,W)
 def H(x,z):
@@ -60,7 +62,25 @@ def plane(R,xy):
         return P[k,2]+(P[k+1,2]-P[k,2])*t[k]+(L[k]+(L[k+1]-L[k])*t[k])*(-e[k,0]*v[k,1]+e[k,1]*v[k,0])/m
     t=np.gradient(xy,axis=0);t/=np.hypot(*t.T)[:,None];r=np.c_[-t[:,1],t[:,0]]*2.5
     return np.array([top(p) for p in xy]),np.array([(top(p+o)-top(p-o))/5 for p,o in zip(xy,r)])
+def spoken(r,done):
+    # A road from its notes: the line fitted to its two ends, its grades as asked for, all by the same share steeper or gentler until it comes out on the road it joins.
+    a,b=r['start'],r['end'];q=notes.line((a[0],a[1],np.radians(a[2])),r['notes'],(b[0],b[1],np.radians(b[2])),r.get('through',()),r.get('stiff',1.));xy,S,K=q['xz'],q['S'],q['K'];n=len(xy);pin={};tilt={}
+    for nm,which in r.get('join',[]):
+        P=OLD[nm] if nm in OLD else np.array(done[nm]['P']);D=np.hypot(xy[:,0,None]-P[None,:,0],xy[:,1,None]-P[None,:,1]);k=D.argmin(1);dd=D.min(1);y=P[k,2];lp=None
+        if nm in done: y,lp=plane(done[nm],xy)
+        for i in (range(n) if which=='a' else range(n-1,-1,-1)):
+            if dd[i]>8.8 or min(S[i],S[-1]-S[i])>r.get('run',45): break
+            pin[i]=y[i]
+            if lp is not None: tilt[i]=lp[i]
+    for i,y in r.get('pin',{}).items(): pin[i%n]=y
+    top=max([i for i in pin if i<n/2],default=0);foot=min([i for i in pin if i>=n/2],default=n-1);y,share=notes.rise(q['g'][top:foot+1],S[top:foot+1],pin[top],pin[foot]);Y=np.array([pin.get(i,0.) for i in range(n)]);Y[top:foot+1]=y
+    for _ in range(12): Y[1:-1]=np.where([i in pin and 0<i<n-1 and i not in (top,foot) for i in range(1,n-1)],Y[1:-1],(Y[:-2]+2*Y[1:-1]+Y[2:])/4)
+    land=H(xy[:,0],xy[:,1]);df=Y-land;g=-np.diff(Y)/np.diff(S)*100
+    print(f"== {r['n']}: {S[-1]*3.281:.0f} ft, {Y[0]:.1f}->{Y[-1]:.1f}, avg {(Y[0]-Y[-1])/S[-1]*100:.1f}% max {g.max():.1f}% min {g.min():.1f}% (as asked x{share:.2f}), tightest {1/np.abs(K).max()*3.281:.0f} ft, misses its end by {q['miss']:.2f}, stretched {q['stretch']:.2f}")
+    print('   over the land:',' '.join(f'{int(S[i])}:{df[i]:.0f}' for i in range(0,n,10)))
+    return dict(n=r['n'],c=r['c'],P=np.c_[xy,Y].tolist(),S=S.tolist(),K=K.tolist(),land=land.tolist(),pin=sorted(pin),tilt={i:v for i,v in tilt.items() if i<n/2})
 def solve(r,done):
+    if 'notes' in r: return spoken(r,done)
     xy,S=curve(r['pts']);n=len(xy);h=S[-1]/(n-1);land=H(xy[:,0],xy[:,1]);lo=np.full(n,-1e3);pin={};tilt={}
     side=np.array([min(H(*(xy[i]+o)) for o in [(0,0)]) for i in range(n)])
     def near(P):
@@ -154,8 +174,10 @@ ROUTES=[
  dict(n='Fishmouth Road',c='red',half=2.9,high=5,gmax=.2,gbend=.145,before=12,plane=1,cut=5,bend=.008,join=[('Non-Drive Side','a')],pin={-1:10.6},pts=[(-213,-579),(-217.5,-571),(-222.5,-563.5),(-229.5,-555),(-239,-548),(-250,-549),(-257,-558),(-255,-570),(-245,-578),(-234,-584),(-227,-594),(-232,-605),(-244,-610),(-252,-618),(-251,-630),(-241,-640),(-235,-652),(-239,-665),(-245,-678),(-243,-692),(-234,-703),(-221,-710)]+
   cliff([(-206,80.5),(-160,73),(-120,66),(-60,57.5),(0,49),(60,41),(110,33),(160,25),(205,16.8),(240,12.6),(268,11.2),(292,10.6)],[(-206,0),(-190,-1),(-168,3),(-140,-4),(-115,3.5),(-88,-4),(-50,1),(-28,-3),(0,3.5),(18,-4),(36,3.5),(75,-2),(112,3),(136,-4),(156,3.5),(174,-4),(205,2),(230,-2),(255,0),(292,0)])),
  dict(n='The Steerer',c='orange',half=3.1,gmax=.19,gbend=.15,before=8,plane=1,cut=3.5,bend=.007,join=[('The Threads','a')],pin={-1:22.6},pts=[(365,-457),(379,-448.5),(391,-448.5),(400,-456),(410,-461),(419,-456),(422,-444),(421,-430),(424,-418),(433,-411.5),(441.5,-418),(443,-431),(441,-446),(445,-460),(455,-466),(464,-458),(465,-442),(460,-425),(463,-407),(455,-389),(463,-363),(457,-337),(461,-313),(466,-296),(477,-291),(486,-303),(491,-332),(508,-358),(532,-374),(552,-380),(565,-371),(558,-355),(536,-346),(517,-328),(506,-305),(502,-284),(511,-270),(526,-272),(537,-290),(546,-303),(559,-308),(571,-301),(573,-287),(564,-272),(545,-262),(534,-240),(530,-215),(540,-196),(560,-185),(580,-177.5),(593,-173.8),(603.5,-170.5)]),
- dict(n='Downtube',c='red',half=3.6,high=4,dash=1,gmax=.25,gbend=.18,gmin=.15,before=12,cut=5,bend=.008,join=[(LS,'a'),('Fishmouth Road','b')],pts=[(78,-588.5),(66,-588.5),(56,-592),(50,-600),(47.5,-611),(51,-624),(58,-637),(60,-649),(53,-661),(40,-669),(27,-674),(17,-682),(10,-693),(1,-700),(-11,-703.5),(-26,-704),(-38,-707),(-46.5,-715.5),(-49.5,-727.5),(-46.5,-739.5),(-38,-748),(-26,-751)]+
-  cliff([(-10,76),(40,65.5),(100,52),(160,38.5),(204,27.5),(234,20.5)],[(-10,0),(22,3),(58,-3.5),(100,2.5),(140,-1.5),(170,1),(205,-3.5),(234,-1)])+[(247,-767),(259,-764.5),(270,-764),(281,-765.5),(291,-768)]),
+ # The first road read out corner by corner (roadnotes.py): off Topmount, a chicane, two hairpins straight into each other, a dip, the long sweeper round onto the cliff, a dip, fast bends to the sea.
+ dict(n='Downtube',c='red',half=3.8,high=4,dash=1,join=[(LS,'a'),('Fishmouth Road','b')],start=(78,-588.5,-90),end=(291,-768,97),
+  notes='14@8 R92 r15@20 | 6@38 | R40 r22@38 L70 r20@34 | R62 r22@36 | 6@36 | L72 r20@24 | 4@22 | R135 r24>42@20 | 14@38 | L38 r32@38 R50 r26@27 | 10@18 | L44 r23@29 R40 r25@36 | 14@39 | L34 r28@38 R30 r30@34 | 10@38 | R20 r80@36 | L22 r60@28 | 12@16',
+  through=[(80,-664,6),(86,-748,10),(152,-762,14),(236,-763,19),(262,-764.5,21)]),
  dict(n='Toe Clip',c='red',half=3.6,high=4,dash=1,gmax=.25,gbend=.215,gmin=.08,before=8,cut=6,bend=.008,plane=1,join=[('Non-Drive Side','a')],pin={-1:25.7},pts=[(-338,-450),(-343.3,-436),(-344.5,-423),(-348,-411),(-358,-402),(-374.5,-394),(-383.5,-376.5),(-377,-358),(-361,-349.5),(-346,-343.5),(-336.5,-333),(-334,-319),(-339.5,-306),(-351,-298),(-364,-289),(-370,-274),(-366,-258),(-358,-243),(-354,-227),(-357,-211),(-367,-197),(-376,-182),(-376,-160)]),
 ]
 

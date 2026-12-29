@@ -3158,7 +3158,7 @@ const NEW_LIFTS = {
     { name: 'Freehub Chair', from: [309, -773], to: [95, -620], after: true },
     { name: 'Chainline Chair', from: [-385, -140], to: [-396, -466], after: true },
     { name: 'Derailleur Chair', from: [-653.9, -664.7], to: [-494.9, -772.6], after: true },   // from the cove up to the lake on the sea plateau (plateaus.js)
-    { name: 'Crank Chair', from: [622, -476], to: [398, -528], after: true },                    // and from the foot of Crank Puller
+    { name: 'Crank Chair', from: [622, -476], to: [366, -497], after: true },                    // and from the foot of Crank Puller
   ],
   highland: [
     { name: 'Cask Line', kind: 'gondola', look: 'cask', from: [-363, 45.6], to: [384, 448.2], mid: [197.7, 347.8] },

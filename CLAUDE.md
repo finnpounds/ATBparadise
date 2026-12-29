@@ -52,6 +52,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, how exact shapes are laid on the land. |
 | [earth-turn](docs/earth-turn.md) | The kendama mode. |
 | [high-flange](docs/high-flange.md) | The hub island: its hill, the railway on arches, the nine drawn holes, ground for cutscenes. |
+| [plateaus](docs/plateaus.md) | High Flange's sea plateau, lakes, pads and their roads; roads written corner by corner, and how steep. |
 | [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
 | [hobby-towns](docs/hobby-towns.md) | Kendama, board, disc towns. |
 | [slack-line](docs/slack-line.md) | Old Chainstay's fishing town. |
