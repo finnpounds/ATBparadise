@@ -98,7 +98,6 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     const x = L[i], z = L[j], mx = fold(x), mz = fold(z), v = at(i, j), out = Math.max(0, Math.abs(x) - H, Math.abs(z) - H);
     let y = world.height(mx, mz, false), up = 0;
     const pool = wet(mx, mz) && big.find(w => within(mx, mz, w.p));
-    if (PLATEAUS.laid && !out) { const foot = Math.min(...[[-10, 0], [10, 0], [0, -10], [0, 10], [-8, -8], [8, -8], [-8, 8], [8, 8]].map(([a, b]) => world.height(x + a, z + b, false))); if (y - foot > 20) y = foot; }   // a cliff higher than the 22 m this mesh lies under the near land (plateaus.js): kept back from its edge, or it stands out of the rock
     // Past the edge the trees are the mirrored cell's as well.
     const from = out ? at(Math.max(O, Math.min(N - 1 - O, mirrored(i))), Math.max(O, Math.min(N - 1 - O, mirrored(j)))) : v;
     if (trees[from] && !pool) up = Math.min(1, trees[from] / 2.5) * (3 + 6.5 * hash(x, z)) * size[from] / trees[from];
@@ -112,6 +111,14 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
       if (y < sea) up = 0;
     }
     pos.push(x, y, z); raise.push(up); inn.push(out ? 0 : 1); src.push([mx, mz, one[from], pool || y < sea ? 0 : Math.min(1, trees[from] / 3) ** 1.5]);
+  }
+  // On land this steep (plateaus.js) 22 m under is not enough everywhere: between two of its points the mesh is straight, and stood out
+  // of the hillside. Each point near a drop lies as far under as it must (`far.y`, in 22s) while the near land is there; from afar nothing changes.
+  if (PLATEAUS.laid) for (let j = O + 1; j < N - 1 - O; j++) for (let i = O + 1; i < N - 1 - O; i++) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    const v = at(i, j), w = at(i + a, j + b), y = pos[v * 3 + 1], y1 = pos[w * 3 + 1];
+    let over = 0;
+    for (let t = 0.125; t < 1; t += 0.125) over = Math.max(over, y + (y1 - y) * t - world.height(L[i] + 20 * a * t, L[j] + 20 * b * t, false) + 4);
+    for (const q of [v, w]) if (inn[q]) inn[q] = Math.max(inn[q], over / 22);
   }
   const index = [];
   for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
@@ -189,6 +196,18 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
       }
       const rough = 0.12 + 0.16 * wood;   // the woods are lumpier than the grass
       c.multiplyScalar(1 - rough + 2 * rough * hash(z, x)).toArray(C.array, v * 3);
+    }
+    // Bright trees down a steep wall drew as long stripes: there each point takes most of its colour from those round it.
+    if (PLATEAUS.laid) {
+      const own = C.array.slice(0, land * 3);
+      for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+        const v = at(i, j), k = Math.min(0.85, 1.4 * Math.max(Math.abs(pos[(v + 1) * 3 + 1] - pos[(v - 1) * 3 + 1]), Math.abs(pos[(v + N) * 3 + 1] - pos[(v - N) * 3 + 1])) / 40);
+        for (let q = 0; q < 3; q++) {
+          let sum = 0;
+          for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) sum += own[(v + b * N + a) * 3 + q];
+          C.array[v * 3 + q] = own[v * 3 + q] * (1 - k) + sum / 9 * k;
+        }
+      }
     }
     tints.forEach(([hex, k], i) => c.setHex(hex).lerp(WHITE, 0.6 * look.snow).multiplyScalar(k).toArray(C.array, (land + i) * 3));
     C.needsUpdate = true;
