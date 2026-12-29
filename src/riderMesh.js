@@ -265,6 +265,13 @@ const HATS = {
     tube(g, trim, r * 0.06, r * 0.06, r * 0.3, r * 1.15);
     for (const s of [-1, 1]) box(g, trim, r * 0.8, r * 0.04, r * 0.26, v(s * r * 0.42, r * 1.45, 0)).rotation.x = s * 0.4;
   },
+  bunty(g, r, mat, trim) {                                                               // the pilot's (skyjobs.js): red and blue, and a propeller that means it
+    const blue = new THREE.MeshLambertMaterial({ color: 0x2a7fd4 });
+    dome(g, mat, r * 1.08, Math.PI / 2, -0.15, v(0, r * 0.12, 0));
+    for (const a of [0, 2.094, 4.189]) mesh(g, new THREE.SphereGeometry(r * 1.095, 5, 6, a, 1.047, 0.05, 1.5), blue, v(0, r * 0.12, 0)).rotation.x = -0.15;
+    tube(g, trim, r * 0.06, r * 0.06, r * 0.36, r * 1.15); ball(g, blue, r * 0.13, v(0, r * 1.5, 0));
+    for (const s of [-1, 1]) box(g, trim, r * 1.5, r * 0.05, r * 0.34, v(s * r * 0.8, r * 1.47, 0)).rotation.x = s * 0.4;
+  },
   beret(g, r, mat) {
     ball(g, mat, r * 1.22, v(r * 0.14, r * 0.66, -r * 0.06), [1.08, 0.38, 1.08]).rotation.z = -0.16;
     ring(g, mat, r * 1.0, r * 0.13, r * 0.42);

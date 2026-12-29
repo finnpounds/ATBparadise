@@ -529,7 +529,7 @@ const places = {
   coop: { name: LOOK.coop, x: r2(SHOP.coop.door[0] + SHOP.coop.face[0] * 2), z: r2(SHOP.coop.door[1] + SHOP.coop.face[1] * 2), door: SHOP.coop.door, face: SHOP.coop.face, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   shopName: LOOK.shop, framebuilder: 'Lug Nuts & Bolts', framesNear: [574, -420], bar: 'The Grendel & Gear', barNear: [408, 268], innNear: [505, -404], golfNear: [470, 612],
   store: LOOK.store, storeAt: 4, post: 'Harvard Square Post Office', postAt: 5,
-  crossings: [{ name: 'Anderson Bridge', style: 'river', a: toward('anda', 'andb', 13), b: sq('andb'), w: 11, trail: 'Anderson Bridge', k: 'road', sag: -1.5 }, { name: 'Weeks Footbridge', style: 'river', a: sq('wka'), b: toward('wkb', 'wka', 5), w: 4.4, trail: 'Weeks Footbridge', k: 'road', sag: -3.2 }],
+  crossings: [{ name: 'Anderson Bridge', style: 'river', a: toward('anda', 'andb', 13), b: toward('andb', 'anda', 8), w: 11, trail: 'Anderson Bridge', k: 'road', sag: -1.5 }, { name: 'Weeks Footbridge', style: 'river', a: toward('wka', 'wkb', 13), b: toward('wkb', 'wka', 5), w: 4.4, trail: 'Weeks Footbridge', k: 'road', sag: -3.2 }],
   sheds: [['Observatory Hut', -604, -742, false, ['tyres', 'brakes'], true, false], ['Boathouse Shed', -676, 226, false, ['bars', 'grips'], false, true], ['Port Kiosk', 548, 620, false, ['hubs', 'drivetrain'], false, true], ['Norton’s Lean-to', 300, -600, true, ['frame', 'saddle']]],
   spawn: { x: -3, z: 14, heading: Math.PI },
   station: { name: 'Harvard Square', x: 384, z: 184, facing: 0, depot: true },

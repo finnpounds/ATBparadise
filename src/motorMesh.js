@@ -65,26 +65,56 @@ function skiff(color) {
   return g;
 }
 
-// ---- The bayou boat: a flat aluminium hull, a V8 with a fan in a cage behind it, two rudders in its wind, and seats up high to see over the reeds. ----
+// ---- The bayou boat: a flat painted punt with a planked deck, two leather seats up high to see over the reeds, a ring of copper pipes, and a big wooden airscrew in a brass cage with two cloth
+// rudders in its wind. From the same workshop as the aircraft (craftMesh.js). ----
 function airboat(color) {
-  const g = new THREE.Group(), K = MOTORS.airboat, L = K.len, W = K.beam;
-  const row = (z, y0, y1, w) => [[w, y1, z], [w - 0.06, y0, z], [0, y0, z], [-w + 0.06, y0, z], [-w, y1, z]], rows = [row(-L / 2, -0.12, 0.3, W / 2), row(L * 0.2, -0.12, 0.3, W / 2), row(L * 0.38, -0.04, 0.34, W / 2 - 0.02), row(L / 2, 0.2, 0.42, W / 2 - 0.1)];
-  put(g, skin(rows), color); put(g, lid(rows[0]), color); put(g, lid(rows[3], true), color); strake(g, rows, 0.025, GREY);
-  box(g, W - 0.12, 0.05, L * 0.88, 0x8d9499, 0, 0.24, -0.25); box(g, W - 0.3, 0.05, 0.6, 0x8d9499, 0, 0.36, L * 0.42, -0.22);     // the deck, close under the rail
-  for (let k = -3; k <= 3; k++) box(g, 0.03, 0.02, L * 0.6, GREY, k * 0.28, 0.27, 0.25);
-  // The seats: yours up behind, one lower ahead of it.
-  const seat = (y, z, c) => { box(g, 0.5, 0.09, 0.46, c, 0, y, z); box(g, 0.5, 0.5, 0.08, c, 0, y + 0.3, z - 0.25, -0.15); for (const s of [-1, 1]) for (const f of [-0.2, 0.2]) rod(g, [s * 0.22, y, z + f], [s * 0.34, 0.26, z + f * 1.6], 0.022, GREY); };
-  seat(1.32, -0.7, 0x2b2f33); seat(0.72, 0.2, 0x2b2f33); box(g, 0.6, 0.03, 0.22, GREY, 0, 0.82, -0.28);          // and the rest for your feet
-  rod(g, [0.36, 0.26, -0.55], [0.38, 1.62, -0.36], 0.018, DARK); put(g, new THREE.SphereGeometry(0.035, 7, 5), RUST, 0.38, 1.64, -0.36);      // the rudder stick
-  box(g, 0.5, 0.42, 0.7, 0x555c61, 0, 0.72, -1.35); for (const s of [-1, 1]) { box(g, 0.18, 0.2, 0.62, RUST, s * 0.26, 0.98, -1.35, 0, 0, s * -0.6); rod(g, [s * 0.32, 0.8, -1.1], [s * 0.62, 1.15, -1.75], 0.045, GREY); } put(g, new THREE.CylinderGeometry(0.16, 0.16, 0.1, 9), DARK, 0, 1.12, -1.3); rod(g, [-0.3, 0.26, -1.35], [-0.3, 0.55, -1.35], 0.03, GREY); rod(g, [0.3, 0.26, -1.35], [0.3, 0.55, -1.35], 0.03, GREY);
-  const cy = 1.42, R = 0.98, cage = (z, r) => put(g, new THREE.TorusGeometry(r, 0.018, 4, 22), GREY, 0, cy, z); cage(-1.72, R); cage(-2.08, R); cage(-1.68, R * 0.55); cage(-2.12, R * 0.55);
-  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, s = Math.sin(a) * R, c = Math.cos(a) * R; rod(g, [s, cy + c, -1.72], [s, cy + c, -2.08], 0.012, GREY, 4); rod(g, [s, cy + c, -1.7], [0, cy, -1.66], 0.009, GREY, 4); }
-  for (const s of [-1, 1]) rod(g, [s * 0.7, 0.26, -2.1], [s * 0.7, 0.75, -1.9], 0.03, GREY);
-  rod(g, [-0.42, 2.38, -2.32], [0.42, 2.38, -2.32], 0.018, GREY); rod(g, [-0.42, 0.45, -2.32], [0.42, 0.45, -2.32], 0.018, GREY); for (const s of [-1, 1]) { rod(g, [s * 0.42, 0.28, -2.32], [s * 0.42, 2.38, -2.32], 0.018, GREY); rod(g, [s * 0.42, 2.38, -2.32], [s * 0.42, 2.3, -2.05], 0.014, GREY); }
+  const g = new THREE.Group(), K = MOTORS.airboat, L = K.len, W = K.beam, BRASS = 0xc9983e, CREAM = 0xf6f3ea, HIDE = 0x7a4a2c, COPPER = 0xb8733f, PLANK = 0xa87a4a, RUDDY = color;
+  // Bottom, chine and rail, the bow swept up like a punt's.
+  const H = [[-L / 2, 0.02, 0.34, 0.93], [-L * 0.44, -0.12, 0.34, 1], [L * 0.16, -0.12, 0.34, 1], [L * 0.3, -0.07, 0.36, 0.97], [L * 0.41, 0.08, 0.43, 0.88], [L * 0.485, 0.31, 0.55, 0.74], [L / 2, 0.44, 0.6, 0.66]].map(([z, lo, hi, k]) => [z, lo, hi, W / 2 * k]);
+  const at = ([z, lo, hi, w], u) => [w - 0.13 * (1 - u), lo + (hi - lo) * u, z], band = (a, b, c) => { const f = H.map(h => [at(h, b), at(h, a)]); put(g, skin(f), c); put(g, skin(f.map(r => r.map(([x, y, z]) => [-x, y, z])), true), c); };
+  band(0, 1, color);
+  for (const s of [-1, 1]) put(g, skin(H.map(h => [0.05, 1].map(u => { const [x, y, z] = at(h, u); return [s * (x - 0.03), y, z]; })), s < 0), CREAM); for (const [h, d] of [[H[0], 0.03], [H.at(-1), -0.03]]) box(g, h[3] * 2 - 0.2, (h[2] - h[1]) * 0.9, 0.02, CREAM, 0, h[1] + (h[2] - h[1]) * 0.52, h[0] + d);      // inside its rails
+  put(g, skin(H.map(h => { const [x, y, z] = at(h, 0); return [[x, y, z], [-x, y, z]]; })), color);
+  const end = (h, back) => put(g, lid([at(h, 1), at(h, 0), ...[0, 1].map(u => { const [x, y, z] = at(h, u); return [-x, y, z]; })], back), color); end(H[0], false); end(H.at(-1), true);
+  for (const s of [-1, 1]) for (let i = 0; i + 1 < H.length; i++) rod(g, [s * (H[i][3] + 0.01), H[i][2], H[i][0]], [s * (H[i + 1][3] + 0.01), H[i + 1][2], H[i + 1][0]], 0.035, WOOD, 6); for (const h of [H[0], H.at(-1)]) rod(g, [-h[3], h[2], h[0]], [h[3], h[2], h[0]], 0.035, WOOD, 6);
+  put(g, skin(H.map(h => { const [x, y, z] = at(h, 0.45); return [[x - 0.025, y, z * 0.99], [0.025 - x, y, z * 0.99]]; }), true), PLANK);
+  // The deck, plank by plank, running up the bow.
+  for (let k = 0; k < 7; k++) { const x = (k - 3) * 0.285; box(g, 0.27, 0.04, L * 0.76, k % 3 === 1 ? 0x9a6a3e : PLANK, x, 0.25, -0.38); if (Math.abs(k - 3) < 3) box(g, 0.27, 0.04, 0.88, k % 3 === 1 ? 0x9a6a3e : PLANK, x * 0.93, 0.355, L * 0.385, -0.25); }
+  // The seats, buttoned leather on bent tube, yours up behind and one lower ahead of it.
+  const seat = (y, z) => {
+    box(g, 0.52, 0.1, 0.48, HIDE, 0, y, z); box(g, 0.56, 0.05, 0.52, BRASS, 0, y - 0.065, z); put(g, new THREE.CylinderGeometry(0.27, 0.27, 0.1, 14, 1, false, 0, Math.PI), HIDE, 0, y + 0.42, z - 0.27, Math.PI / 2 - 0.15, Math.PI / 2, 0).rotation.set(-Math.PI / 2 - 0.15, Math.PI / 2, 0, 'XYZ'); box(g, 0.54, 0.4, 0.1, HIDE, 0, y + 0.24, z - 0.25, -0.15);
+    for (const x of [-0.13, 0.13]) for (const h of [0.18, 0.36]) put(g, new THREE.SphereGeometry(0.02, 6, 4), BRASS, x, y + h, z - 0.19 - (h - 0.24) * 0.15);
+    for (const s of [-1, 1]) { rod(g, [s * 0.22, y - 0.06, z + 0.2], [s * 0.4, 0.27, z + 0.42], 0.026, BRASS); rod(g, [s * 0.22, y - 0.06, z - 0.2], [s * 0.4, 0.27, z - 0.34], 0.026, BRASS); if (y > 1) { rod(g, [s * 0.32, 0.75, z + 0.31], [s * 0.32, 0.75, z - 0.27], 0.02, BRASS); rod(g, [s * 0.28, y, z - 0.2], [s * 0.29, y + 0.22, z - 0.05], 0.018, BRASS); rod(g, [s * 0.29, y + 0.22, z - 0.12], [s * 0.29, y + 0.22, z + 0.2], 0.03, HIDE); } }
+  };
+  seat(1.32, -0.7); seat(0.72, 0.2); box(g, 0.62, 0.035, 0.22, WOOD, 0, 0.82, -0.28); for (const s of [-1, 1]) rod(g, [s * 0.29, 0.81, -0.3], [s * 0.3, 0.27, -0.2], 0.018, BRASS);      // and the rest for your feet
+  rod(g, [0.36, 0.26, -0.55], [0.38, 1.62, -0.36], 0.02, GREY); put(g, new THREE.SphereGeometry(0.045, 8, 6), RUDDY, 0.38, 1.64, -0.36);      // the rudder stick
+  // The engine: nine pots round a drum, a copper pipe off each back into one ring.
+  const cy = 1.6, R = 1.27, FLAT = R * Math.cos(Math.PI / 8); put(g, new THREE.CylinderGeometry(0.2, 0.23, 0.42, 12), 0x4a4f53, 0, cy, -1.42, Math.PI / 2); put(g, new THREE.CylinderGeometry(0.12, 0.2, 0.12, 12), BRASS, 0, cy, -1.17, Math.PI / 2);
+  for (let k = 0; k < 9; k++) { const a = (k + 0.5) * Math.PI * 2 / 9, s = Math.sin(a), c = Math.cos(a); rod(g, [s * 0.18, cy + c * 0.18, -1.38], [s * 0.42, cy + c * 0.42, -1.38], 0.062, 0x8d9499, 7); rod(g, [s * 0.4, cy + c * 0.4, -1.38], [s * 0.46, cy + c * 0.46, -1.38], 0.045, BRASS, 6); rod(g, [s * 0.38, cy + c * 0.38, -1.42], [s * 0.34, cy + c * 0.34, -1.6], 0.028, COPPER, 5); }
+  put(g, new THREE.TorusGeometry(0.34, 0.042, 6, 20), COPPER, 0, cy, -1.6); rod(g, [-0.33, cy - 0.1, -1.6], [-0.62, cy - 0.5, -1.62], 0.045, COPPER); rod(g, [-0.62, cy - 0.5, -1.62], [-0.66, cy - 0.62, -2.0], 0.05, COPPER);
+  for (const s of [-1, 1]) { rod(g, [s * 0.14, cy - 0.16, -1.42], [s * 0.62, 0.26, -1.12], 0.04, color); rod(g, [s * 0.14, cy - 0.16, -1.5], [s * 0.62, 0.26, -1.95], 0.04, color); } put(g, new THREE.CylinderGeometry(0.17, 0.17, 0.62, 12), color, 0, 0.47, -1.45, 0, 0, Math.PI / 2); for (const x of [-0.2, 0.2]) put(g, new THREE.CylinderGeometry(0.176, 0.176, 0.05, 12), BRASS, x, 0.47, -1.45, 0, 0, Math.PI / 2);      // its legs, and the tank between them
+  // The cage: eight-sided (Finn, 2026-12-29: "put the propeller in an octagon, not a circle"), flat side down, of brass tube with fine wires and two feet to the deck.
+  const hoop = (z, r, t, c) => put(g, new THREE.TorusGeometry(r, t, 6, 8), c, 0, cy, z, 0, 0, Math.PI / 8); hoop(-1.76, R, 0.038, BRASS); hoop(-2.14, R, 0.038, BRASS); hoop(-1.95, R + 0.01, 0.02, CREAM); hoop(-1.74, R * 0.62, 0.012, BRASS); hoop(-2.16, R * 0.62, 0.012, BRASS);
+  for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, far = k % 2 ? R : FLAT, s = Math.sin(a) * far, c = Math.cos(a) * far; rod(g, [s, cy + c, -1.76], [s, cy + c, -2.14], k % 2 ? 0.03 : 0.013, BRASS, 5); rod(g, [s, cy + c, -1.76], [0, cy, -1.72], 0.008, GREY, 3); if (k % 2) rod(g, [s, cy + c, -2.14], [0, cy, -2.18], 0.008, GREY, 3); }
+  for (const s of [-1, 1]) { rod(g, [s * 0.86, 0.27, -1.95], [s * 0.93, cy - 0.72, -1.95], 0.036, BRASS); rod(g, [s * 0.86, 0.27, -1.2], [s * 0.93, cy - 0.72, -1.78], 0.026, BRASS); }
+  for (const y of [cy - 0.86, cy + 0.86]) rod(g, [-0.48, y, -2.36], [0.48, y, -2.36], 0.022, BRASS); for (const s of [-1, 1]) for (const y of [cy - 0.86, cy + 0.86]) rod(g, [s * 0.48, y, -2.36], [s * 0.72, y, -2.14], 0.02, BRASS);
+  // A lamp on the bow, a lantern on a crook, a basket and a coil of rope, a pole along the rail, a pennant off the cage.
+  put(g, new THREE.CylinderGeometry(0.13, 0.09, 0.16, 12), BRASS, 0, 0.8, L * 0.45, Math.PI / 2); put(g, new THREE.CylinderGeometry(0.11, 0.11, 0.03, 12), 0xfff3cf, 0, 0.8, L * 0.45 + 0.085, Math.PI / 2); rod(g, [0, 0.45, L * 0.44], [0, 0.72, L * 0.45], 0.022, BRASS);
+  rod(g, [0.82, 0.27, 1.05], [0.82, 1.25, 1.05], 0.018, WOOD); rod(g, [0.82, 1.25, 1.05], [0.66, 1.32, 1.05], 0.014, WOOD); put(g, new THREE.CylinderGeometry(0.055, 0.065, 0.15, 8), 0xffe2a0, 0.66, 1.18, 1.05); put(g, new THREE.ConeGeometry(0.085, 0.07, 8), BRASS, 0.66, 1.29, 1.05);
+  put(g, new THREE.CylinderGeometry(0.2, 0.16, 0.24, 10), 0xc9a566, 0.72, 0.39, 0.45); put(g, new THREE.TorusGeometry(0.2, 0.012, 4, 12), HIDE, 0.72, 0.51, 0.45, Math.PI / 2); for (const y of [0.3, 0.36]) put(g, new THREE.TorusGeometry(0.15, 0.035, 5, 12), 0xd8cba6, 0.62, y, 1.55, Math.PI / 2);
+  rod(g, [0.98, 0.42, -1.3], [0.86, 0.5, 2.0], 0.022, WOOD); rod(g, [0, cy + FLAT, -1.95], [0, cy + FLAT + 0.42, -2.0], 0.01, GREY, 4); const flag = put(g, new THREE.ConeGeometry(0.1, 0.4, 3), RUDDY, 0, cy + FLAT + 0.34, -2.2, -Math.PI / 2); flag.scale.set(0.12, 1, 1);
   bakeFlat(g);
-  const fan = new THREE.Group(); fan.position.set(0, cy, -1.9); for (const s of [0, Math.PI]) { const b = box(fan, 0.13, 0.9, 0.03, 0xc9b48a, Math.sin(s) * 0.45, Math.cos(s) * 0.45, 0, 0, 0.4, 0); b.rotation.set(0, s ? -0.4 : 0.4, 0); } put(fan, new THREE.CylinderGeometry(0.09, 0.09, 0.14, 8), DARK, 0, 0, 0, Math.PI / 2); bakeFlat(fan); g.add(fan);
-  const blur = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), new THREE.MeshLambertMaterial({ color: 0xd8ccb0, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); blur.position.copy(fan.position); g.add(blur);
-  const rudders = new THREE.Group(); for (const s of [-1, 1]) { const r = new THREE.Group(); r.position.set(s * 0.42, cy, -2.32); box(r, 0.03, 1.8, 0.46, color, 0, 0, -0.2); bakeFlat(r); rudders.add(r); } g.add(rudders);
+  // The airscrew: four blades, broad in the middle and round at the tip, yellow at the ends.
+  const fan = new THREE.Group(); fan.position.set(0, cy, -1.95);
+  for (let k = 0; k < 4; k++) { const on = new THREE.Group(); on.rotation.z = k * Math.PI / 2; fan.add(on); for (const [y, h, w, c] of [[0.24, 0.32, 0.13, WOOD], [0.55, 0.32, 0.2, 0xa87a4a], [0.83, 0.26, 0.18, WOOD], [1.01, 0.12, 0.13, 0xe9b949]]) box(on, w, h, 0.035, c, 0, y, 0, 0, 0.42 - 0.18 * y, 0); }
+  put(fan, new THREE.CylinderGeometry(0.12, 0.12, 0.14, 10), BRASS, 0, 0, 0, Math.PI / 2); put(fan, new THREE.ConeGeometry(0.11, 0.2, 10), BRASS, 0, 0, -0.16, -Math.PI / 2); bakeFlat(fan); g.add(fan);
+  const blur = new THREE.Mesh(new THREE.CircleGeometry(1.06, 28), new THREE.MeshLambertMaterial({ color: 0xc9ab7c, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); blur.position.copy(fan.position); g.add(blur);
+  // The rudders: cloth over ribs, rounded behind.
+  const rudders = [-1, 1].map(s => {
+    const r = new THREE.Group(), edge = [[-0.86, 0.3], [-0.62, 0.48], [-0.2, 0.56], [0.25, 0.56], [0.62, 0.46], [0.86, 0.26]]; r.position.set(s * 0.46, cy, -2.36);
+    for (const x of [-0.022, 0.022]) for (const [c, a, b] of [[CREAM, 0, 0.72], [RUDDY, 0.72, 1]]) put(r, skin(edge.map(([y, w]) => [[x * (1 - a * 0.6), y, 0.05 - w * a], [x * (1 - b * 0.9), y, 0.05 - w * b]]), x < 0), c);
+    for (const [y, w] of edge.slice(1, -1)) box(r, 0.05, 0.014, w * 0.72, 0xc9bfa6, 0, y, 0.05 - w * 0.36); rod(r, [0, -0.88, 0.05], [0, 0.88, 0.05], 0.026, WOOD); bakeFlat(r); g.add(r); return r;
+  });
   g.userData = { fan, blur, rudders, seat: { x: 0, y: 0.27, z: -0.72, seat: 1.09, feet: [0.55, 0.42] }, bike: [1.35, 0.3], stern: -L / 2 };
   return g;
 }
@@ -155,7 +185,7 @@ function lobster(b) {
 // Its lights after dark: red to port, green to starboard, white where it can be seen from behind; a warm lamp over a lobster boat's deck. One draw.
 const LAMPS = {
   skiff: [[0.34, 0.62, 1.75, 0xff4a3a], [-0.34, 0.62, 1.75, 0x3fe07a], [0.62, 0.72, -2, 0xfff4d8]], jetski: [[0.3, 0.62, 0.95, 0xff4a3a], [-0.3, 0.62, 0.95, 0x3fe07a]],
-  airboat: [[0.95, 0.42, 2.2, 0xff4a3a], [-0.95, 0.42, 2.2, 0x3fe07a], [0, 2.55, -1.5, 0xfff4d8]], lobster: [[1.5, 2.72, 1.8, 0xff4a3a], [-1.5, 2.72, 1.8, 0x3fe07a], [0, 3.3, 0.2, 0xfff4d8], [0, 2.5, -0.3, 0xffd08a]],
+  airboat: [[0.95, 0.42, 2.2, 0xff4a3a], [-0.95, 0.42, 2.2, 0x3fe07a], [0, 2.86, -1.95, 0xfff4d8], [0.66, 1.18, 1.05, 0xffd08a]], lobster: [[1.5, 2.72, 1.8, 0xff4a3a], [-1.5, 2.72, 1.8, 0x3fe07a], [0, 3.3, 0.2, 0xfff4d8], [0, 2.5, -0.3, 0xffd08a]],
 };
 function lights(kind) {
   const L = LAMPS[kind], m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), L.length), M = new THREE.Matrix4();

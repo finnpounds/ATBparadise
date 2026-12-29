@@ -53,6 +53,7 @@ const CSS = `
   body.hobby :is(#offpanel, #offhelp).up { opacity: 1; }
   body.hobby #offcue, .hobbyword { font: 900 italic 38px/1.1 var(--decal) !important; text-transform: uppercase; }
   .hobbyword { font-size: 27px !important; }
+  .plainwords:not(#satchel)[data-ring=tip]::first-line { font: 600 21px/1.3 var(--print); text-transform: none; }
   body.hobby.painting #offhelp { bottom: 92px !important; }   /* over the gun and what is in it */
   body.hobby #offpower { border-width: 0 !important; height: 6px !important; bottom: 100px !important; background: rgba(24, 15, 9, .45) !important; transition: opacity .25s; }
   @media (max-width: 760px) { body.hobby #offpanel::first-line { font-size: 28px; } body.hobby #offpanel { font-size: 16px !important; } body.hobby #offhelp { font-size: 17px !important; } }
