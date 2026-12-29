@@ -7814,6 +7814,7 @@ if (MAP_ID === 'fourwinds') {
   for (const q of MOORINGS) { if (over(q.x, q.z).kind === 'rough') bad.push(`${q.kind} at ${q.n} ${q.x.toFixed(0)}, ${q.z.toFixed(0)} is in the trees or on a slope`); if (world.TREES.some(t => Math.hypot((t.x ?? t[0]) - q.x, (t.z ?? t[1]) - q.z) < 3)) bad.push(`${q.kind} at ${q.n} ${q.x.toFixed(0)}, ${q.z.toFixed(0)} has a tree through it`); }
   for (const p of PADS) for (let k = 0; k < 8; k++) if (over(p.x + Math.sin(k * Math.PI / 4) * p.r * 0.8, p.z + Math.cos(k * Math.PI / 4) * p.r * 0.8).kind !== 'land') { bad.push(`the pad at ${p.x.toFixed(0)}, ${p.z.toFixed(0)} can't be landed on`); break; }
   expect(!bad.length, `the planes' places: ${bad.join('; ')}`); console.log(`\n${MOORINGS.length} planes wait here, each on clear ground`);
+}
 // What carries you over water (carriers.js; Finn, 2026-12-29: "more little things that bring you over the water"): both ends dry, clear and reachable, nothing in the way between; and the airboats lie on mud low enough to slide off.
 if (world.PLACES_CARRIERS.length) {
   const { layCarriers, carrierAt } = await import('./src/carriers.js'), bad = [];
