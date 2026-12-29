@@ -30,7 +30,8 @@ import { listCount, IDS as BIRD_IDS, LOCALS, LOCAL_IDS } from './birds.js';
 import { ahead, reaches, sinks, strikes, lies, basketBy, EACH, REACH as ARM } from './baskets.js';
 import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
-import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
+import { owed, giftOf, plain, LIKES } from './likes.js';
+import { treat, profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
 import { bringUp } from './skytalk.js';
 import { week, onNow } from './weekend.js';
 import { roomOf } from './unlimited.js';
@@ -1324,6 +1325,8 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (!v.say) { v.say = nextLine(v); speech.say(r.name, v.say); }   // along the bottom, by the card (main.js)
     meetNow(r);
     v.next = v.t + 14;
+    const back = owed(state, r.id);
+    if (back) { handOver(r, false, { theirs: { hold: 'snack', id: back.id, left: 1 } }); toast(`${r.name} kept you something: ${plain(back)}. It’s in the bag.`, 4); save(); }
     const done = () => { v.lastDo = v.t; }, again = () => seshCard(v), sub = (title, list) => openMenu(title, list, { back: `Back to ${r.name}`, up: again, talk: r });
     if (going('smoke') && smokeKind(state).weed && P.weed && !v.pass)
       opts.push({ label: `Pass the ${smokeKind(state).one.replace(/^an? /, '')}`, note: 'Puff, puff, pass: they take a couple of hits and hand it back', go: () => { done(); passJoint(v); } });
@@ -1366,6 +1369,18 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (theirs.length) opts.push({ label: 'Ask what they have', note: list(theirs.map(o => o.label.toLowerCase()), 4), go: () => sub(`Ask ${r.name} for…`, theirs) });
     opts.unshift(talking);
     openMenu(`${r.name} <span style="opacity:.6;font-size:14px">${levelName(state, r.id)}</span>`, opts, { back: 'Just hang out', talk: r });
+  }
+  // Something for a local, or for one who walks the island (likes.js): who: { name, key, took(t, ok), talk() }. false with nothing on you to give.
+  const canGive = () => yours(state).some(t => t.what !== 'weed');
+  function giveCard(who) {
+    const g = giftOf(state, who.key), L = LIKES[who.key], fave = t => g?.fave && [L.snack, L.beer, L.smoke].includes(t.id), never = t => g?.never && t.id === L.never;
+    const list = yours(state).filter(t => t.what !== 'weed').sort((a, b) => fave(b) - fave(a)).slice(0, 9);
+    openMenu(`Something for ${who.name}?`, [...list.map(t => ({ label: plain(t), note: fave(t) ? 'A favorite' : never(t) ? `${who.name} never has one` : '', go: () => {
+      const res = treat(state, who.key, t);
+      who.took(t, res.ok);
+      if (res.ok && t.what === 'beer') (BEERS[t.id]?.fizz ? sound.cork : sound.can)?.();
+      who.says(res.line); save();
+    } })), { label: 'Keep talking', note: '', go: who.talk }]);
   }
   const STRAINS_NAME = (P, r) => said({ what: 'weed', id: P.strain ?? (r.i % 34), n: 1 }).replace(/^1 g of /, '');
   // A can shooting match (Finn: "compete at can shooting"): cans set up where you stand, MATCH_SHOTS each, they shoot first (sesh.js
@@ -7458,6 +7473,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     circle: jam, setCircle: o => { circleAbout = o; },
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera
+    giveCard, canGive,
     talkWith,                      // the card for talking to a rider stood by you, off the bike first if on it
     endHang(r) { if (versus?.kind === 'hang' && versus.r === r) dropHang(); },   // they're off on a ride with you
     // What r is holding out to you (seshTick), as sesh.js has a thing in the hand; or null.

@@ -31,6 +31,7 @@ export const RIDER = ['build', 'owned', 'boxed', 'true', 'kits', 'free', 'caps',
   'bounty', // the jobs off the towns' boards: on, done, boards read (bounties.js)
   'made',   // what was made for you in a maker's shed (making.js)
   'known',  // how often the collector has seen you (economy.js `visit`)
+  'gifts',  // what you gave whom, and what you know they like (likes.js)
   'days',   // whose days you have seen, and the ways walked together (goingabout.js)
   'crews',   // who you are in with on High Flange (crews.js)
   'gardens',   // the year ridden round, and the rain at eleven (gardensMesh.js)

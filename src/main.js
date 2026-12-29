@@ -34,6 +34,7 @@ import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, WIDE, title, frontOf } from './catalogue.js';
 import { buildItem, buildStand, CLAMP } from './itemMesh.js';
+import { keyOf, plain } from './likes.js';
 import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
 import { person, keeper as buildKeeper, live, act, letGo as putAway, doing, smokeAt } from './peopleMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
@@ -1805,9 +1806,9 @@ function buildLocal(px, pz) {
     for (const { curio: c } of a.leads) if (c) show(a.id + ':curio', c.x, c.z, 110, () => { const g = curioMesh(c.kind); g.rotation.y = c.turn; return g; });
   }
 }
-const asFolk = a => a && { role: 'local', id: a.id, name: a.who, x: a.x, z: a.z, moved: a.moved, area: a };
+const asFolk = a => a && { role: 'local', likes: keyOf(a.id, true), id: a.id, name: a.who, x: a.x, z: a.z, moved: a.moved, area: a };
 const nearFolk = (x = bike.x, z = bike.z) => PEOPLE.find(p => Math.hypot(p.x - x, p.z - z) < TALK) ?? ANGLERS.find(a => Math.hypot(a.x - x, a.z - z) < TALK + 1) ?? asFolk(nearLocal(x, z)) ?? asWalker(goingAbout.near(x, z, TALK));
-const asWalker = p => p && { role: 'visitor', id: p.id, name: p.name, x: p.x, z: p.z, line: () => `“${goingAbout.tell(p)}”` };
+const asWalker = p => p && { role: 'visitor', likes: p.id, id: p.id, name: p.name, x: p.x, z: p.z, line: () => `“${goingAbout.tell(p)}”` };
 const nearGarage = (r = 4.5, x = bike.x, z = bike.z) => Math.hypot(world.GARAGE.x - x, world.GARAGE.z - z) < r;
 // Pete's saddlebag, lying by the trail until it is picked up.
 const bagMesh = BAG && !state.pete ? buildItem('kit') : null;
@@ -4775,7 +4776,7 @@ function placeOnFoot(x, z) {
     { label: state.trouble ? `Get the ${troubleName(state.trouble)} sorted` : 'The shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }, { ...BENCH_ROW, go: danasBench }].filter(Boolean))), shop: () => openParts('shop') };
   if (w >= 0) return { ...put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : state.parcels.some(q => q.to === w) ? `hands the parcel to ${keeperName(w)}` : `talks to ${keeperName(w)}`, () => state.trouble ? openParts('shop') : talkAtCounter(w)), shop: () => openParts('shop') };
   const folk = nearFolk(x, z);
-  if (folk) return put(folk.name, `talks to ${folk.name}`, () => talk(folk));
+  if (folk) { const o = folkOffer(folk); return put(folk.name, o.says, o.go); }
   const o = stranger();
   if (o && Math.hypot(o.x - x, o.z - z) < 2.2) return put('Somebody', 'holds out what you picked', offerStranger);
   const down = riders.near(x, z, TALK + 1);
@@ -6661,6 +6662,13 @@ function errand() {
   return (state.pete === 'carried' || asked) && { pts: BAG.pts, color: '#d946ef' };
 }
 
+// Somebody by the trail: talk to them, and then, with something in the bag they might like, give them something (likes.js).
+let talkedTo = null, talkedAt = -1e9;
+function folkOffer(p) {
+  if (!p.likes || talkedTo !== p.likes || performance.now() - talkedAt > 60e3 || !activities.canGive()) return { say: `talk to ${p.name}`, says: `talks to ${p.name}`, go: () => { talkedTo = p.likes; talkedAt = performance.now(); talk(p); } };
+  const again = () => { talkedAt = performance.now(); talk(p); };
+  return { say: `give ${p.name} something`, says: `gives ${p.name} something`, go: () => activities.giveCard({ name: p.name, key: p.likes, talk: again, took: (t, ok) => goingAbout.took(p, t, ok), says: line => { talkedAt = performance.now(); answer(p.name, p.name, `“${line}”`, 7, p, false, { spoken: true }); } }) };
+}
 // Talking to someone by the trail: what they want, and a sale if a bike in your garage is what they want.
 function talk(p) {
   const say = (heading, text, more) => answer(p.name, heading, text, 11, p, false, { spoken: true, ...more });   // what they say goes when you ride off
@@ -6670,6 +6678,8 @@ function talk(p) {
     if (!state.tracked && !storyNow(state, bike)) state.tracked = `side:${asks}`;   // nothing else on: the star goes to what they asked
     return;
   }
+  const back = p.likes && goingAbout.recall(p);         // what you gave them last time
+  if (back) { if (back.got) toast(`${p.name} kept you something: ${plain(back.got)}. It’s in the bag.`, 5); save(); return say(p.name, `“${back.say}”`); }
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
   const ask = p.moved?.ask, asked = ['visitor', 'angler'].includes(p.role) && ask && state.side?.on?.[ask.id] && !state.side.done?.includes(ask.id);
@@ -7344,7 +7354,7 @@ function offersHere() {
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
   if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
   const folk = nearFolk(), down = riders.near(bike.x, bike.z, TALK + 1), pal = out && riders.playing(bike.x, bike.z, 6), by = callable(), qh = questHere(), crew = crewHere();
-  if (folk) add(`talk to ${folk.name}`, () => talk(folk));
+  if (folk) { const o = folkOffer(folk); add(o.say, o.go); }
   if (down) add(`help ${down.name}`, () => helpMenu(down), { note: 'Broken down' });
   if (pal && canPlay(state, pal.at.venue)) add(`${PLAY[pal.at.venue]} ${pal.name}`, () => joinRider(pal), { card: true });
   if (qh) add(qh.label, qh.go);

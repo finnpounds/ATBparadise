@@ -439,6 +439,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
 | `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |
 | `src/localbook.js` | The locals as words, no imports: `LOCALS` (56 areas on twelve islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |
+| `src/likes.js` | What each rider, local and walker likes, never has, says about it and remembers of what you gave them (`state.gifts`): data, and the rules for remembering. |
 | `src/routinebook.js` | Everybody's day as data: the locals' stops by the hour, the six regulars, the riders' hours, and what each says there. |
 | `src/routines.js` | Their rounds, no rendering: finds the places and the ways on foot a bit at a time, and walks them by the hour (docs/routines.md). |
 | `src/routineMesh.js` | What they do when they get there: 22 poses and the things in their hands. Looks only. |

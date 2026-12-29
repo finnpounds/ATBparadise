@@ -93,7 +93,7 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   brews smokes spliffs etc. make chilling and seshing well developed ... offer spliff, offer cigarette, offer beer ... compete at can
   shooting ... Develop the players a little bit more"; `src/sesh.js` rules). Every rider has a profile
   (`profile`: the seven named ones written out, with where they're from, what they're into, their beer, smoke, weed, snack and coffee,
-  what they turn down, how well they shoot and a keepsake part; the 21 crowd riders made from lists) and carries a few of their own a
+  what they turn down, how well they shoot and a keepsake part; what each likes is since 2026-12-28 in likes.js, last entry here) and carries a few of their own a
   restock (`stock`). Riders stood about (hangs, hubs, the woods' fires) hold their own can, cigarette, joint or snack in a hand of their
   own (peopleMesh.js) and lift it to the mouth (`sip`), smoke puffing off it
   (smoke.js). On foot with a rider (✕/Space), the sesh card: pass a joint (puff, puff, pass: they take two and hand it
@@ -147,3 +147,15 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   `src/picnic.js` is the blanket, the food and the hands that eat it; `src/picnics.js` is who has one. Every 2.5 to 4 minutes, dry, light and out of the snow, two riders are having one on the grass 90 to 160 m off beside a path that is no road, with room for two more: △ sits you down. Yours is a tile on the bag's Camp page,
   "Have a picnic", free, on near-level ground; while you sit there somebody rides over after nine seconds and somebody else after that, up to three. They talk in pairs (`WORDS`), never to explain anything. The bag has bread and cheese from any blanket. It is packed up when you do it, or are 230 m gone.
   One at a time of each, so at most two blankets (two meshes each) are out. Nothing is saved, nothing pays. Second Best Day Ever has its own, so these are not in it. Times, words and what is in the basket are Claude's; Finn hasn't seen them in play.
+- What each person likes (Finn, 2026-12-28: "I like a few more cigarette brands, with npc's sometimes having preferences", then "more personality like that"). One place for it, `src/likes.js`:
+  a line each for the 28 riders, the 85 locals and the six who walk the islands: a drink and a smoke (or none), a snack they'd cross the island for, one they always turn down, what they say to each,
+  what they say the next time about what you gave them, and one small thing about them. It replaces the crowd's shared lists of beers, smokes, snacks and lines; `profile` (sesh.js) lays a rider's over the rest.
+  - Giving: talk to a local or a walker with something in the bag, and for a minute the button gives them something (`folkOffer`, `giveCard`; loose weed isn't listed). Taken, it is in their hand and they
+    have it, a sip or a bite at a time. Sat down after eleven they have something of their own, a drink or a smoke from late afternoon (`inHandAt`). Asked twice at one stop, they say the small thing.
+  - Remembering: another day, or a mile and a half further on, they say so once; and once ever, after you brought them their favorite, they have one for you. `state.gifts` (the rider's), by a rider's or
+    walker's id, or `map:id` for a local, whose ids are only unique on their island. It pays no caps.
+  - Seen, then written: the Book tab says what somebody loves or never has only once you have seen it, or, for a rider, once you are friends.
+  - A new brand is given to somebody by its id in likes.js. No line names a brand; makers named in one are the game’s own. check.mjs: everybody has a line, no two like the same three things or say the
+    same thing. Every like and every line is Claude's, not judged by Finn. Not in the told stories, which have none of these people out; in Story mode's free stretches they are.
+  - Cigarettes (Finn, 2026-12-29: "Maybe each island has a cigarette brand", "some people are like, oh, I only smoke cigs from Wrencham", then "The 7 brands are really good"): everybody who smokes a packet cigarette smokes one of
+    the seven made-up ones. Eleven are fussy (`only`): they turn down any other tobacco and name the island theirs is from, which is `home` in SMOKES, by its shown name; the Book then says so.

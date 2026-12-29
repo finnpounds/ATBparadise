@@ -61,7 +61,9 @@ import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount, LOCAL_IDS, LOCAL
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES, scoresOf } from './venues.js';
-import { BACKROOMS } from './localbook.js';
+import { BACKROOMS, LOCALS } from './localbook.js';
+import { REGULARS } from './routinebook.js';
+import { LIKES } from './likes.js';
 import { pages as passportPages, total as passportTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { LEGENDS, HERE as LEGENDS_HERE, stage as legendStage, hungOnes } from './legends.js';
 import { legendRoom } from './legendMesh.js';
@@ -797,9 +799,16 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (!known.length) return head('Riders you know') + li('Nobody yet', 'Stop by a rider going past, or walk up to one, and hang out: share a beer or a smoke, swap, pass one round, shoot cans', false);
         return head(`Riders you know · ${known.length}/${ROSTER.length}`) + known.map(([r, i]) => {
           const P = profile(r, i), m = mate(state, r.id), l = level(state, r.id), next = LEVELS[l + 1];
-          return li(`${r.name} · ${LEVELS[l][1]}`, `From ${P.from}, into ${P.into}. ${P.beer ? `Drinks ${BEERS[P.beer].short}` : "Doesn't drink"}, ${P.smoke ? `smokes ${SMOKES[P.smoke].name}` : "doesn't smoke"}${P.weed ? ', tokes' : ''}; likes ${SNACKS[P.snack]?.name ?? 'a snack'}.`
+          return li(`${r.name} · ${LEVELS[l][1]}`, `From ${P.from}, into ${P.into}. ${P.beer ? `Drinks ${BEERS[P.beer].short}` : "Doesn't drink"}, ${P.smoke ? `smokes ${SMOKES[P.smoke].name}` : "doesn't smoke"}${P.weed ? ', tokes' : ''}.${l >= 2 || state.gifts?.[r.id]?.fave ? ` Loves: ${SNACKS[P.snack].name}.` : ''}${state.gifts?.[r.id]?.never ? ` Never: ${SNACKS[P.never].name}.` : ''}`
             + ` ${m.met} hang${m.met > 1 ? 's' : ''}, ${m.given} given, ${m.got} got, ${m.passed} passed round${m.shot ? `, cans ${m.won}/${m.shot}` : ''}${next ? ` · ${next[0] - m.n} more to ${next[1].toLowerCase()}` : ''}${P.keep ? (m.kept ? ' · gave you something of theirs' : ' · best mates get something of theirs') : ''}`, l >= 4 ? true : l >= 2 ? null : false);
         }).join('');
+      })()
+      + (() => {                              // anybody else you've given something: what you have noticed (likes.js)
+        const all = Object.entries(state.gifts ?? {}).map(([key, g]) => {
+          const [map, id] = key.split(':'), L = LIKES[key], who = id ? LOCALS[map]?.find(a => a.id === id)?.who : REGULARS.find(p => p.id === key)?.name;
+          return L && who && [who, id ? MAPS[map].name : 'On every island', [g.fave && `Loves: ${SNACKS[L.snack].name}`, g.never && `Never: ${SNACKS[L.never].name}`, g.only && `Smokes only ${SMOKES[L.smoke].name}`, g.n && `${g.n} given`].filter(Boolean).join(' · '), !!g.fave];
+        }).filter(Boolean);
+        return all.length ? head('What people like') + all.map(([who, where, what, on]) => li(`${who} · ${where}`, what, on)).join('') : '';
       })()
       + head('Ride journal')
       + state.journal.filter(r => r.km >= 0.05).slice(0, 10).map((r, i) => li(`${i ? r.date : 'Today, this ride'} · ${US.miles(r.km * 1000)} miles`,
