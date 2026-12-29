@@ -24,6 +24,13 @@ export const CHANNELS = [
   [[-432,-168],[-456,-150],[-488,-162],[-500,-193],[-538,-203],[-568,-172],[-602,-152],[-612,-126],[-646,-134]], [[-538,-203],[-590,-206],[-634,-190],[-646,-134]],
   [[-654,108],[-670,140],[-654,170],[-674,204],[-661,240],[-671,274],[-642,308],[-616,322]],
 ];
+// What carries you over the water (carriers.js): both ends on dry land. The names are Claude's.
+export const CARRY = [
+  { kind: 'zip', n: 'The Long Drop', a: [120, -16], b: [392, -60] }, { kind: 'zip', n: 'Sock Line', a: [478, 28], b: [395, 28] },
+  { kind: 'steamer', n: 'The Kettle', a: [252, -14], b: [364, -64], via: [[310, -56]] },
+  { kind: 'raft', n: 'Town Raft', a: [-104, 20], b: [9, 0] }, { kind: 'raft', n: 'Half Way Raft', a: [578, 18], b: [623, 14] }, { kind: 'raft', n: 'Other Half Raft', a: [636, 14], b: [676, 18] },
+  { kind: 'basket', n: 'Steeple Basket', a: [186, 232], b: [222, 232] }, { kind: 'basket', n: 'Beaver Basket', a: [598, -250], b: [642, -252] },
+];
 export const BOATS = [[548,345],[655,398],[560,496],[-470,-172],[-636,232]];
 export const ISLETS = [[622,-78,15],[641,-38,19],[632,6,17],[616,48,21],[630,92,16],[611,130,19],[601,168,16],[613,212,13],[345,-150,14],[318,-120,11]];      // [x, z, radius]
 export const NECKS = [[[622,-78],[641,-38]],[[632,6],[616,48]],[[630,92],[611,130]],[[601,168],[590,185]]];                                                    // strips of land between them

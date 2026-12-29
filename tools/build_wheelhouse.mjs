@@ -8,7 +8,7 @@
 // Everything is in metres, x east and z south. Same output as the other generators (world.js reads it).
 import { writeFileSync } from 'fs';
 import { bikePark, zigzag, dice, openHairpins } from './bikepark.mjs';
-import { NEW_LAKES, BOGS, CHANNELS, BOATS, ISLETS, NECKS, RELAID, MORE, NEW_LIFTS, ROADS, KEEP_DRY, GONE } from './wheelhouse_water.mjs';
+import { NEW_LAKES, BOGS, CHANNELS, BOATS, CARRY, ISLETS, NECKS, RELAID, MORE, NEW_LIFTS, ROADS, KEEP_DRY, GONE } from './wheelhouse_water.mjs';
 const HALF = 900,
   CELL = 4,
   N = (2 * HALF) / CELL + 1,
@@ -1331,17 +1331,25 @@ for (const p of PATHS) {
     i = j;
   }
 }
-// Where an airboat lies: the nearest flat bank to each place asked for, off every trail, facing the water.
+// Where an airboat lies: low mud by each place asked for, off every trail, facing the water; cut down to a hand or two over it, all the way out (a boat slides over no bank higher than 0.95 m, motors.js).
 const AIRBOATS = BOATS.map(([bx, bz]) => {
   let b = null;
-  for (let x = bx - 26; x <= bx + 26; x += 2) for (let z = bz - 26; z <= bz + 26; z += 2) {
-    const [v, l] = wetAt(x, z), d = Math.hypot(x - bx, z - bz);
-    if (!l.bog || v > -3.2 || v < -5.5 || d > 26 || at(l.e, x, z) < 6 || PATHS.some(p => p.line.some(q => Math.hypot(q[0] - x, q[1] - z) < 6.5)) || (b && d >= b[0])) continue;
+  const off = (x, z, r) => !PATHS.some(p => p.line.some(q => Math.hypot(q[0] - x, q[1] - z) < r));
+  for (let x = bx - 34; x <= bx + 34; x += 2) for (let z = bz - 34; z <= bz + 34; z += 2) {
+    const [v, l] = wetAt(x, z), d = Math.hypot(x - bx, z - bz) + 12 * Math.max(0, at(H, x, z) - l.y - 0.6);
+    if (!l.bog || v > -3.2 || v < -5.5 || (b && d >= b[0]) || at(l.e, x, z) < 3 || !off(x, z, 7) || PATHS.some(p => p.line.some(q => Math.hypot(q[0] - x, q[1] - z) < 15 && at(H, ...q) > l.y + 1.1))) continue;
     let best = [-99, 0];
     for (let a = 0; a < 32; a++) { const t = (a / 32) * 2 * Math.PI, m = Math.min(...[7, 9, 11].map(r => wetAt(x + Math.sin(t) * r, z + Math.cos(t) * r)[0])); if (m > best[0]) best = [m, t]; }
-    if (best[0] > 1) b = [d, x, z, best[1]];
+    if (best[0] > 1) b = [d, x, z, best[1], l.y];
   }
-  return b && { x: b[1], z: b[2], heading: +b[3].toFixed(2) };
+  if (!b) return null;
+  const [, x, z, t, y] = b;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const [px, pz] = [i * CELL - HALF, j * CELL - HALF]; if (Math.abs(px - x) > 24 || Math.abs(pz - z) > 24) continue;
+    const u = Math.max(0, Math.min(8, (px - x) * Math.sin(t) + (pz - z) * Math.cos(t))), d = Math.hypot(px - x - Math.sin(t) * u, pz - z - Math.cos(t) * u), k = j * N + i;
+    if (off(px, pz, 4)) H[k] = Math.min(H[k], y + 0.3 + Math.max(0, d - 5.5) * 0.4);
+  }
+  return { x, z, heading: +t.toFixed(2) };
 }).filter(Boolean);
 console.log('airboats', JSON.stringify(AIRBOATS));
 // The roads: along the land where they can be, over water on a deck, and well over any trail they are over at all.
@@ -1881,6 +1889,7 @@ const places = {
   spawn: { x: FIRST[0].x + 6, z: FIRST[0].z + 11, heading: Math.PI / 2 },
   lifts: [...LIFTS.map(lift), ...NEW_LIFTS.map(({ n, ...l }) => ({ name: n, ...l }))],
   airboats: AIRBOATS,
+  carriers: CARRY,
   boards: BOARDS.map(b => ({ ...b, p: b.p.map((v, i) => (i % 3 === 2 ? +(v - lo).toFixed(2) : v)) })),
   topways: TOPWAYS.map(({ n, half, high, y, lean, line }) => ({ n, half, high, pts: line.flatMap((q, i) => [+q[0].toFixed(1), +q[1].toFixed(1), +(y[i] - lo).toFixed(2), +lean[i].toFixed(3)]) })),
   gliders: [

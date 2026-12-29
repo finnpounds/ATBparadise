@@ -210,6 +210,7 @@ import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { carsAt, step as stepped } from './liftlooks.js';
 import * as busLine from './bus.js';
+import { CARRIERS, carrierAt } from './carriers.js';
 import * as dogTrials from './sheepdog.js';
 import { fitLifts, inTheWay } from './liftlines.js';
 import { createSkiing } from './skiing.js';
@@ -2845,6 +2846,7 @@ const moveChairs = now => {
   if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike, hobbies.lamps(state).length);
   if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
+  carriers?.idle(Math.min(0.1, (now - movedAt) / 1000));
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
   theBus?.signs();
@@ -3535,6 +3537,14 @@ if (theBus) {
   const { on, frame, aboard, abandon } = liftRide;
   Object.assign(liftRide, { on: () => theBus.on() || on(), aboard: () => theBus.on() || aboard(), frame: (...a) => theBus.on() ? theBus.frame(...a) : frame(...a), abandon: () => theBus.on() ? theBus.abandon() : abandon() });
 }
+// The rafts, ziplines and baskets over Wrenchberg's water (carriers.js): the lifts' frame too.
+const carriers = !world.PLACES_CARRIERS.length ? null : (await import('./carrierMesh.js')).createCarriers({ scene, camera, bike, toast: (...a) => toast(...a), bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; } });
+if (carriers) {
+  window.carriers = carriers;
+  const { on, frame, aboard, abandon } = liftRide;
+  Object.assign(liftRide, { on: () => carriers.on() || on(), aboard: () => !carriers.on() && aboard(), frame: (...a) => carriers.on() ? carriers.frame(...a) : frame(...a), abandon: () => carriers.on() ? carriers.abandon() : abandon() });
+}
+const carrierHere = (x, z) => carriers ? carrierAt(x, z) : null, takeCarrier = ({ c, end }) => { activities.cancelRun(); carriers.start(c, end); };
 const busHere = (x, z) => theBus && !SECOND ? busLine.stopAt(state, x, z) : null;
 const takeBus = from => activities.menu(`The ${busLine.NAME}, from ${from.name}`, busLine.stops().filter(q => q !== from).map(q => ({ label: q.name[0].toUpperCase() + q.name.slice(1), note: `${US.far(Math.hypot(q.x - from.x, q.z - from.z))} · ${q.at}`,
   go() { if (activities.bring()) { activities.cancelRun(); theBus.start(from, q); } } })));
@@ -4830,6 +4840,8 @@ function placeOnFoot(x, z) {
   if (effieHere(x, z)) return put('Effie', 'asks Effie about the sheep', askEffie);
   const busStop = busHere(x, z);
   if (busStop) return put(`The ${busLine.NAME}`, 'takes it to another village, bike and all', () => takeBus(busStop));
+  const over = carrierHere(x, z);
+  if (over) return carried(over.c.n, `${over.c.says}, bike and all`, () => takeCarrier(over));
   if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line));
   if (pondlife.turtleHere(x, z)) return put('Box turtle', 'carries it over the trail, the way it was headed', () => pondlife.carry());
   if (shopDog.here(x, z)) return put(`${DOG.name}, the shop dog`, 'gives a pat', () => shopDog.pat());
@@ -6121,6 +6133,7 @@ function mapMarks(full) {
   // Lifts: the full map has the icon and the name at the bottom station and a dot at the others; their lines are drawn by drawLifts (minimap.js).
   for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[l.look] ?? LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
   if (trials && (full || Math.hypot(trialsMesh.who.x - H.x, trialsMesh.who.z - H.z) < 250)) marks.push({ x: trialsMesh.who.x, z: trialsMesh.who.z, color: '#6b8f3a', icon: '🐑', kind: 'places', label: full && `Sheepdog trials: Effie wants a dog${trials.best() ? ` · your best ${dogTrials.clock(trials.best())}` : ''}` });
+  if (carriers) for (const c of CARRIERS) for (const e of c.ends) if (full || Math.hypot(e.x - H.x, e.z - H.z) < 200) marks.push({ x: e.x, z: e.z, color: '#5f8a6a', icon: c.icon, kind: 'lifts', label: full && `${c.n}: it ${c.says}, bike and all` });
   if (theBus && !SECOND && busLine.runs(state)) for (const q of busLine.stops()) if (full || Math.hypot(q.x - H.x, q.z - H.z) < 200) marks.push({ x: q.x, z: q.z, color: '#f2c531', icon: '🚌', kind: 'lifts', label: full && `Bus stop, ${q.name}: the ${busLine.NAME} to every other village, bike and all` });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && (TRAINS ? `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` : STATION.name) });
   // The horses, once you have the finder: on the full map every field, and any horse out of its own; on the minimap every horse near by as a dot, and the nearest with a horse's head, at the rim when it is far.
@@ -6556,7 +6569,7 @@ function hearWorld(dt) {
     side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || boardBench?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
   const p = camera.position, own = secondFire ? [secondFire[0], secondFire[2]] : null, mine = activities.fireAt(), roof = workshop.isOpen() ? 'roof' : activities.under();
   earshot.frame(Math.min(dt, 0.2), { x: p.x, y: p.y, z: p.z, e: camera.matrixWorld.elements, bike, day, h, rain: year.snowing ? 0 : falling, ice: heard.ice && lookHere.frozen && !workshop.isOpen(), told: !!SECOND,
-    lift: liftRide.on() && !theBus?.on(), train: trains.on() || metro.on(), shop: workshop.isOpen(), roof, folk: world.BAR ? barFolk() : 0,
+    lift: liftRide.on() && !theBus?.on() && !carriers?.on(), train: trains.on() || metro.on(), shop: workshop.isOpen(), roof, folk: world.BAR ? barFolk() : 0,
     fires: [own, mine && [mine[0], mine[2], mine[3]], ourTown?.fireBy(p.x, p.z, 16), hangouts.fireBy(p.x, p.z, 16, partyNow)].filter(Boolean) });
   townNights?.frame(dt);
 }
@@ -7391,6 +7404,8 @@ function offersHere() {
   const halt = slow && out && !alleycat && !meetups.racing() && !dares.run() && !skiing.on() && !horseback.on() && busHere(bike.x, bike.z);
   if (slow && out && !alleycat && !meetups.racing() && !dares.run() && effieHere(bike.x, bike.z)) add('ask Effie about the sheep', askEffie, { where: 'Effie', card: true });
   if (trials?.run() && slow) add('let the sheep go', () => trials.stop('Effie let the sheep go. They went back to where they were.'));
+  const over = slow && out && !alleycat && !meetups.racing() && !dares.run() && !skiing.on() && !horseback.on() && carrierHere(bike.x, bike.z);
+  if (over) add(`take ${over.c.n.replace(/^The /, 'the ')}`, () => takeCarrier(over), { direct: true, where: over.c.n, note: `It ${over.c.says}, bike and all` });
   if (halt) add(`take the ${busLine.NAME}`, () => takeBus(halt), { direct: true, where: `${halt.name[0].toUpperCase() + halt.name.slice(1)} bus stop`, note: 'To any village on the island, bike and all' });
   if (slow && out && !alleycat && !meetups.racing() && !bike.walking && !bike.carry && mayBoard() && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
   if (slow && out && !alleycat && !meetups.racing() && skisHere(lines)) add('put skis on', skisOn, { direct: true, where: 'The ski rack', note: 'The lift crew minds the bike' });
