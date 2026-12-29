@@ -44,7 +44,7 @@ async function latest() {
 // The earlier copies of a save (backups.js), to go back to. True if one was put back.
 async function earlier(id, n, name) {
   const list = [], says = [];
-  for (const b of await copies(id, n)) { const of = k => { try { return JSON.parse(b.keys[k]); } catch { return {}; } }, w = when(b.at); row = [w[0].toUpperCase() + w.slice(1), id === EXPLORE ? riderSays(of(riderKey(slotTag(n))) ?? {}, b.keys['altbike.map' + slotTag(n)] ?? 'fourwinds') : await placeIn(id, of(progressKey(id, n)))]; if (says.at(-1)?.join() !== row.join()) { says.push(row); list.push(b); } }
+  for (const b of await copies(id, n)) { const of = k => { try { return JSON.parse(b.keys[k]); } catch { return {}; } }, w = when(b.at), row = [w[0].toUpperCase() + w.slice(1), id === EXPLORE ? riderSays(of(riderKey(slotTag(n))) ?? {}, b.keys['altbike.map' + slotTag(n)] ?? 'fourwinds') : await placeIn(id, of(progressKey(id, n)))]; if (says.at(-1)?.join() !== row.join()) { says.push(row); list.push(b); } }
   const pick = await choose(`Earlier in ${name}`, list.length ? 'Kept by themselves as you played. Where you are now is added to this list, so you can come back to it.' : 'Nothing earlier is kept yet.', [...says, ['Back']], '', { back: list.length });
   if (pick === list.length) return false;
   await putBack(id, n, list[pick]);
