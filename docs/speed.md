@@ -2,6 +2,10 @@
 
 Draw calls, triangles, what was measured, what to do with new props.
 
+- Old Chainstay as an archipelago cost 2 to 3.5 ms more script a frame than the island before it (2026-12-29, a cloud machine with drawing stubbed: start 17.0 to 20.4, bar 19.0 to 21.3, shop 16.3 to 18.5). Now 18.9, 19.4 and 17.3 (runs differ by about 1 ms; the shop read 2 over the old island in another). What it was, and what holds for the next island:
+  the boards were a mesh a piece, now one an area (`AREA`, boardwalkMesh.js), and the group is not walked for matrices; the storm's 436 puffs are placed an eighth a frame when you are well outside it (`LATE`, skytownMesh.js);
+  how far the shore is (looks.js, `gap`) passes over runs of shoreline that can't be nearest, same answer; a town's people past 25 m move every other frame, past 45 m every third (`liveFar`, peopleMesh.js);
+  a parked aircraft is laid once, and past 30 m only its body and wings throw a shadow (planes.js); the sea's edge is cut at 500 m, not 250 (waterMesh.js). What is left at the start is mostly more things to ask "is it in view" of.
 - The Big Ring's town did not get slower (2026-12-26). One session read 5.5 to 8 ms of script a frame there against 1.1 in the notes of 2026-12-22. Timed the same way, the build of 2026-12-22 (864dc36c) and the live one (94e78ee6), back to back on Finn's M3, 2048 x 1536, whole frame / script, ms:
   noon 11.9 / 5.1 then, 11.4 / 4.5 now; facing north 13.9 / 6.7, 13.4 / 5.8; riding 12.2 / 5.5, 11.8 / 4.8; night 11.9 / 5.3, 10.7 / 4.4. (Seasons differed: June then, October now.) In the cloud, with drawing calls stubbed out, both take about 7 ms of script. "Script" here is the whole frame callback, `renderer.render`
   included, which is over half of it; the 1.1 was most likely the game's own part without it, though how it was counted was not written down. So say what the clock was round, compare two builds only with the same snippet, and leave 200 frames or more after a load: the first spot timed read 7.9 ms, and 4.5 once warm.
