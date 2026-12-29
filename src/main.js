@@ -4596,7 +4596,7 @@ function buildNear(px, pz) {
     const far = Math.hypot(w.x - px, w.z - pz);
     if (far < 160) yards[i] ??= { job: buildYard(i) };
     if (yards[i]?.job) { const step = yards[i].job.next(); if (step.done) yards[i] = step.value; }
-    if (far < 160 && yards[i]?.who) standing(yards[i].who, px, pz);
+    if (far < 160 && yards[i]?.who) { standing(yards[i].who, px, pz); if (second?.keeper !== undefined) yards[i].keeper.visible = second.keeper !== i; }      // (a story's own Dana may be stood there: year/firstbike.js)
   });
   // People by the trails turn to watch a bike come close. Pete's saddlebag is picked up by riding over it.
   walkedOff(px, pz);
@@ -7702,7 +7702,7 @@ renderer.setAnimationLoop(now => {
   moments?.tick(dt, sceneFree() && !cutscene.on() && !cutscene.due());
   if (cutscene.on()) return sceneFrame(dt, now);
   subtitleFrame(performance.now());
-  howto.frame(dt, (!second || BARE && !second.holds && !(+second.S.el.say.style.opacity) && !document.getElementById('tonight')) && !covered() && !speech && !crash && !sprint && !alleycat
+  howto.frame(dt, !second?.teaching && (!second || BARE && !second.holds && !(+second.S.el.say.style.opacity) && !document.getElementById('tonight')) && !covered() && !speech && !crash && !sprint && !alleycat
     && !foundEl.classList.contains('show') && !toastEl.classList.contains('show') && (!activities.busy() || BARE && activities.onFoot() && !activities.playing()));
   { const b = backHeld(); if (b && !backWas && !undoing) takeBackNow(); backWas = b; }      // on the press, not as it is let go like the rest of what △ does
   if (undoing) return undoFrame(dt);
