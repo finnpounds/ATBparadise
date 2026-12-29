@@ -232,6 +232,7 @@ import { layOldLine, OLD } from './oldline.js';
 import { layLeft, LEFT } from './leftThings.js';
 import { drawLeft } from './leftMesh.js';
 import { layHalfStep, halfStepWays, HALF } from './halfstep.js';
+import { layCenters, centerWays, CENTERS } from './centers.js';
 import { layDiscs } from './discholes.js';
 import { layDama } from './damaspots.js';
 import { layShots } from './shotspots.js';
@@ -388,6 +389,7 @@ layTrade(SECOND && !BARE, undefined, BARE);        // the bike shops with a stoc
 if (!SECOND || BARE) layLights(world);   // and the rooms made for looking at light, and the paths to them (lightworks.js)
 if (!SECOND || BARE) layOldLine(world);   // and Clearanceville's old railway gets back what was left of it: its signals, its stations, its viaduct (oldline.js)
 if (!SECOND || BARE) layLeft(world);   // and last, what people left: a bench, a boot, a doorway (leftThings.js)
+if (!SECOND || BARE) layCenters(world);   // and the new town centers, on what ground all of that left (centers.js); the told stories were written without them
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
@@ -897,7 +899,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...topWays(), ...modernWays(), ...gardenWays()]), GAPS = {};
+const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays()]), GAPS = {};
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
@@ -2237,6 +2239,7 @@ for (const br of world.BRIDGES) {
     scene.add(g);
     continue;
   }
+  if (br.own) continue;                                 // a street in itself (centersExtra.js)
   coveredBridge(g, br);
   g.position.set(br.a[0], br.ya, br.a[1]);
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
@@ -3689,6 +3692,8 @@ if (SLACK.on) cozy = window.slack = (await import('./slackfolk.js')).createSlack
 // Half Step Square on the same island (halfstepfolk.js): the same hooks again, asked first; it has nothing that takes the frame, so on(), frame() and the rest stay the fishing town's.
 if (HALF.on) { const slack = cozy, sq = window.halfstep = (await import('./halfstepfolk.js')).createHalfStep({ scene, camera, bike, state, sound, activities, mirror: MIRROR, day: () => daylight(), snowLies: () => year.snow ?? 0, toast: (...a) => toast(...a), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save() });
   cozy = Object.assign(Object.create(slack), { here: (x, z) => [...sq.here(x, z), ...slack.here(x, z)], marks: () => [...slack.marks(), ...sq.marks()], world(dt, now) { slack.world(dt, now); sq.world(dt); } }); }
+// The new town centers (centersfolk.js): the same hooks once more, over whatever is there already.
+if (CENTERS.length) { cozy = (await import('./centersfolk.js')).createCenters({ scene, camera, bike, state, activities, mirror: MIRROR, day: () => daylight(), snowLies: () => year.snow ?? 0, look: (x, z) => look.at(x, z), speak: (n, words) => talkCard(n, words) }, cozy); window.centers = cozy.centers; }
 // The gardens (gardensMesh.js), in Explore and in Story mode.
 const gardens = Object.values(GARDENS).some(Boolean) ? (await import('./gardensMesh.js')).createGardens({ scene, camera, bike, state, sound, activities, story: SECOND, mirror: MIRROR, day: () => daylight(), look: (x, z) => look.at(x, z), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save() }) : null;
 if (gardens) { window.gardens = gardens; ROOFS.push(...gardens.roofs()); }
