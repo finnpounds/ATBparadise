@@ -407,7 +407,8 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       else { P.hands ??= Fp.hands; free = [free0, free1]; lying *= 1 - 0.75 * fold.swung; }
     }
     if (flare.up > 0) {
-      W.nose += 0.36 * flare.up; P = between(P, standing(pilot.k), smooth(flare.up), 0.08);
+      const own = P.hands; W.nose += 0.36 * flare.up; P = between(P, standing(pilot.k), smooth(flare.up), 0.08); P.hands ??= own;   // (hands on the toggles stay there: `standing` has none of its own)
+      if (flare.down > 0) free = free?.map(v => v * (1 - Math.min(1, flare.down)));                     // and go to the bars as you sit down
       hands = [Math.min(hands[0], 1 - smooth(flare.up, 0.1, 0.55)), Math.min(hands[1], 1 - smooth(flare.up, 0.3, 0.75))];
     }
     const item = !up && !f.chute && flare.up < 0.05 && !(loose > 0) ? input.hand : null;

@@ -19,5 +19,6 @@ Runs come from `RUNS` in planeland.js: a map's own `DRONE_RUNS` in world.js (`[{
 
 ### The parachute
 `CHUTE` in flight.js, `chute` in flying.js `jump`: the action button above 150 ft jumps. You fall until you press Circle, or it opens by itself in time; then the canopy, a toggle in each hand, and down onto the bike rolling. The plane flies itself home.
+Coming in, the hands stay on the toggles and go to the bars as you sit down (`own` and `free` in flying.js `frame`): the poses for landing have no `hands`, and without them the game stopped at every touch-down under the parachute (found while joining, 2026-12-29).
 
 Not done: the engines and everything else unheard; winter ice, tides and touch not tried.
