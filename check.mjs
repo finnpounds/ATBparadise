@@ -6830,7 +6830,7 @@ if (MAP_ID !== 'tutorial') {
 // a chair, its bike or a cabin touch the ground, a roof, a train or a rider on a trail under it, and no tower stands on a trail or in water.
 // And every lift is got on at either end, going up or down, and at a mid station either way, dry and clear on the finished ground.
 if (world.LIFTS.length) {
-  const { fitLifts, floorOf, cableY, ropeOf } = await import('./src/liftlines.js');
+  const { fitLifts, floorOf, cableY, ropeOf, loading } = await import('./src/liftlines.js');
   const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.SIGHTS, world.PATHS.length, world.BUILDINGS, world.PLATES, world.ROCKS]), before = keep(), t0 = performance.now(), { added, gone, felled } = fitLifts(), ms = performance.now() - t0;
   expect(keep() === before, 'fitting the lifts moved something placed');
   let high = 0, steep = 0, stopsTo = 0;
@@ -6866,8 +6866,31 @@ if (world.LIFTS.length) {
       expect(t.tall < 45, `${l.name}: a tower ${t.tall.toFixed(0)} m tall`);
     });
   }
+  // Riding one, you have a place on its rope like any other (Finn, 2026-12-29: "you just pass through chairs"): from every board, however far round the rope is, the chair that is
+  // coming next is there in a few seconds, never goes backwards, stops where you get on, and nothing is in your way as you roll there.
+  let longest = 0;
+  for (const l of world.LIFTS) {
+    const kind = world.liftKind(l);
+    if (kind === 'cable' || l.look === 'rail') continue;
+    const rope = ropeOf(l), count = Math.floor(rope.total / { chair: 14, gondola: 45, tbar: 12 }[kind]), gap = rope.total / count;
+    for (const b of l.boards) for (const v0 of [0, 2.5]) for (let phase = 0; phase < gap; phase += 0.23) {
+      const s0 = rope[b.up ? 'up' : 'down'](b.t), q = loading(kind, count, gap, phase, s0, v0), where = `${l.name}, ${b.at} going ${b.up ? 'up' : 'down'}, the rope at ${phase.toFixed(1)}`;
+      const off = (((phase + q.i * gap + q.d - s0) % rope.total) + rope.total) % rope.total;
+      let was = q.d + 1e-9, back = 0, hit = '';
+      for (let f = 0; f <= q.arrive + 0.05; f += 1 / 60) {
+        const left = q.left(f); back = Math.max(back, left - was); was = left;
+        // Any chair on the load line while you roll onto it, stand there and get off the bike.
+        if (kind === 'chair' && f > q.clear + 0.4 && f < q.clear + 0.8) for (const at of [-left, gap - left]) if (at > -1.1 && at < 1.6) hit = `${at.toFixed(1)} m from the load line after ${f.toFixed(1)} s`;
+      }
+      longest = Math.max(longest, q.arrive);
+      expect(Math.min(off, rope.total - off) < 1e-6 && Math.abs(was) < 1e-9, `${where}: the one you get on isn't where you get on`);
+      expect(back < 1e-6, `${where}: the rope runs backwards ${back.toFixed(3)} m`);
+      expect(!hit, `${where}: a chair is ${hit}`);
+    }
+  }
+  expect(longest < 5, `a lift keeps you waiting ${longest.toFixed(1)} s`);
   expect(steep < 1.3, `a lift's cable climbs at ${(steep * 100).toFixed(0)}%`);
-  console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end, ${stopsTo} rides to pick from (${ms.toFixed(0)} ms)`);
+  console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end, ${stopsTo} rides to pick from, the next chair or cabin there in at most ${longest.toFixed(1)} s (${ms.toFixed(0)} ms)`);
   // Every station sits on ground near enough level to hold it (Finn, 2026-12-22: "make sure. It's on a flat section that actually makes sense"):
   // how far its deck was cut into or built up over the land, worst corner. Over the limit: MAP=... node tools/liftspots.mjs finds it a better spot.
   const dug = world.LIFTS.filter(l => world.liftKind(l) !== 'cable').flatMap(l => l.stops.map(s => {
