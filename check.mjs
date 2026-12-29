@@ -1691,13 +1691,13 @@ console.log('\nRiding moves on flat pavement:');
 // Learning the map and the menus (howto.js): one line in a calm moment, never for something already opened, never over something else, gone for good once done, and twice at most if it is left alone.
 {
   const { createLessons, MENUS, TIMES } = await import('./src/howto.js'), knows = { jobs: 1 }, told = {}, seen = [];
-  const next = createLessons(Object.keys(MENUS), { knows: () => knows, told: () => told, can: id => id !== 'roll' || knows.map });
+  const next = createLessons(Object.keys(MENUS), { knows: () => knows, told: () => told, can: id => !['roll', 'isles'].includes(id) || knows.map });
   let was = null; const run = (s, quiet, f) => { for (let t = 0; t < s; t += DT) { const id = next(DT, quiet); if (id && id !== was) seen.push(id); was = id; if (id && f?.(id)) return; } };
   run(60, false); const loud = seen.length; run(600, true); const alone = seen.filter(i => i === 'map').length, others = seen.filter(i => i !== 'map').length;
-  told['menu:map'] = 0; run(600, true, id => (knows[id] = 1)); run(600, true, id => (knows[id] = 1)); const after = seen.length; run(600, true);
+  told['menu:map'] = 0; for (let k = 0; k < 3; k++) run(600, true, id => (knows[id] = 1)); const after = seen.length; run(600, true);
   console.log(`  learning the menus: ${seen.join(', ')}`);
   expect(!loud && alone === TIMES && !others, 'a line about the map comes over something else, too often, or for what is not open yet');
-  expect(seen.at(-1) === 'roll' && seen.length === after && !seen.includes('jobs'), 'a line about a screen comes back once it has been opened, or never comes');
+  expect(seen.slice(-3).join() === 'map,isles,roll' && seen.length === after && !seen.includes('jobs'), 'a line about a screen comes back once it has been opened, or never comes');
 }
 
 // Off the bike: the disc golf course can be played in par or close to it by someone who picks the
