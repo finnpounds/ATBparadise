@@ -1,15 +1,14 @@
-// Your bike, on the first evening of Story mode (docs/first-bike.md): Dana has kept one by at Harbour Street Cycles, and you get it ready yourself. Air, the bars, and a gear found by ear.
+// Your bike, on the first evening of Story mode (docs/first-bike.md): Dana has kept one by at Harbour Street Cycles, and you get it ready yourself: the bars, the rings, the levers, and a gear found by ear.
 // Finn, 2026-12-29: "Someone who's just like a big enthusiast about the bikes, and then you get your bike and you have to do a few things to it." All the words are in bikewords.js.
 import * as THREE from 'three';
 import { set } from '../momentStage.js';
-import { solid, B, C } from '../second/solid.js';
 import { WORKSHOPS } from '../world.js';
 import { resolve } from '../catalogue.js';
 import { buildBike } from '../bikeMesh.js';
 import { chainLoop, cogX, cageTo } from '../partMesh.js';
 import { TOOTH } from '../geometry.js';
 import { buildStand, CLAMP } from '../itemMesh.js';
-import { snug, note, noted } from './kit.js';
+import { note, noted } from './kit.js';
 import { lessons } from './lessons.js';
 import { bikeOf, PICKS, PLAIN } from './bikepicks.js';
 import { DANA as W, LEARN } from './bikewords.js';
@@ -35,11 +34,6 @@ function dustSheet() {
   };
   mesh.off(0); mesh.frustumCulled = false; return mesh;
 }
-// A floor pump. handle(k): how far up it is.
-function floorPump() {
-  const g = solid([[B(0.24, 0.02, 0.07), 0x2c2f33, 0, 0.012, 0], [C(0.019, 0.019, 0.5, 12), 0xc8402f, 0, 0.27, 0], [C(0.024, 0.024, 0.03, 12), 0xb9c0c6, 0, 0.53, 0], [C(0.034, 0.034, 0.02, 14).rotateX(PI / 2), 0xf3ecd8, 0, 0.1, 0.03]]), rod = solid([[C(0.006, 0.006, 0.46, 8), 0xb9c0c6, 0, -0.23, 0], [C(0.014, 0.014, 0.26, 10).rotateZ(PI / 2), 0x8a5a34, 0, 0, 0]]);
-  g.add(rod); g.handle = k => { rod.position.y = 0.6 + 0.34 * k; g.updateMatrixWorld(true); return rod; }; g.handle(0.1); return g;
-}
 
 // t: what dusk.js has for its scenes: set0(hour, lamps), warmAt(x, y, z, how bright), talk, face, folk, SKIN.
 export function* firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) {
@@ -60,28 +54,22 @@ export function* firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) {
   const eye = q.v(2.6, 1.7, 8.6), to = q.v(-0.5, 1.5, 0); S.wide(true); S.par(S.fade(0, 0.7)); S.par(S.shot([eye, to, 42], [eye.clone().lerp(to, 0.24), to, 40], 6)); yield* S.wait(1.1);
   dana.do('wave'); yield* talk({ at: face(you) }, cast, W.shop, { stay: true }); yield* S.fade(1, 0.35); S.wide(false); you.g.visible = false;
 
-  const e = q.at(-0.1, 2.35), E = D.eyes({ x: e.x, z: e.z, face: q.yaw + PI, h: 1.55, pitch: -0.28, turn: [0.9, 0.6], fov: 56 }), arm = K.hand(SKIN), left = K.hand({ ...SKIN, s: 1 }), el = () => E.p(0.42, -0.5, 0.02), el2 = () => E.p(-0.42, -0.5, 0.02); K.eyes(E, 0.6); dana.see(E.at); yield* S.fade(0, 0.4);
+  const e = q.at(-0.1, 2.35), E = D.eyes({ x: e.x, z: e.z, face: q.yaw + PI, h: 1.55, pitch: -0.28, turn: [0.9, 0.6], fov: 56 }), arm = K.hand(SKIN), el = () => E.p(0.42, -0.5, 0.02), el2 = () => E.p(-0.42, -0.5, 0.02); K.eyes(E, 0.6); dana.see(E.at); yield* S.fade(0, 0.4);
   yield* talk(E, cast, W.sheet);
   const mid = q.v(0, 0.78, 0); yield* K.turn(E, mid, 0.6, 56); yield* K.choose(E, arm, [{ at: q.v(0.3, 1.0, 0.25), words: W.pull }], { near: 0.9, follow: 0.2 });
   sound.tone({ noise: true, freq: 700, to: 260, len: 0.9, vol: 0.09 }); { const h0 = q.v(0.3, 1.0, 0.25); for (let t = 0; t < 1.15;) { t += yield; const k = clamp(t / 1.15, 0, 1); sheet.off(k); if (k < 0.6) arm.grip(h0.clone().lerp(E.p(-0.25, -0.5, 0.5), ease(k / 0.6)), el(), V(0, 1, 0), 0.02, 0.8); else arm.hide(); } }
-  [523, 659, 784].forEach((f, i) => sound.tone({ type: 'sine', freq: f, len: 1.6, vol: 0.045, at: i * 0.11 })); yield* S.wait(1.3);
+  [523, 659, 784].forEach((f, i) => sound.tone({ type: 'sine', freq: f, len: 1.6, vol: 0.045, at: i * 0.11 })); yield* S.wait(1.0);
 
   const step = function* (a, b, h, look, secs, fov) { const g = q.at(a, b), p0 = E.at.clone(), p1 = V(g.x, q.y + h, g.z), y0 = E.yaw, i0 = E.pitch, f0 = E.fov, dx = look.x - p1.x, dz = look.z - p1.z, y1 = y0 + D.wrap(Math.atan2(dx, dz) - y0), i1 = Math.atan2(look.y - p1.y, Math.hypot(dx, dz)); E.still = true; for (let t = 0; t < secs;) { t += yield; const k = ease(t / secs); E.at.lerpVectors(p0, p1, k); E.yaw = lerp(y0, y1, k); E.pitch = lerp(i0, i1, k); E.fov = lerp(f0, fov, k); } E.still = false; };      // your eyes go somewhere else, and look at something from there
+  // Its moment: low, from the front wheel along to the back one.
+  yield* step(1.55, 1.15, 0.5, q.v(0.35, 0.55, 0), 0.9, 44); S.par(step(-1.35, 1.5, 0.8, q.v(-0.15, 0.6, 0), 5.2, 46)); yield* talk(E, cast, W.off, { stay: true }); yield* S.wait(0.4);
   // What it is: the picture goes to each thing as it is named.
   const see = [[0.25, 1.35, 1.1, at(0, L.bb[1] + 0.27, (L.bb[2] + L.stemTop[2]) / 2 - 0.05), 44], [-0.75, 0.95, 0.62, at(0, 0.36, L.rear[2]), 46], [-0.55, 0.95, 1.3, part('saddle'), 40]];
   for (const [i, l] of W.parts.entries()) { S.par(step(...see[i].slice(0, 4), 1, see[i][4])); yield* talk(E, cast, l, { stay: true }); }
-  yield* step(-0.1, 2.35, 1.55, mid, 0.9, 54); yield* talk(E, cast, W.met);
-
-  // Air. The back one is down on its rim, or near it.
-  const flat = 0.02, pump = S.add(floorPump()), pw = q.at(-0.1, 0.75), valve = at(0, 0.09, L.rear[2]); pump.position.set(pw.x, q.y, pw.z); pump.rotation.y = q.yaw; const hose = S.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(pw.x, q.y + 0.04, pw.z), V(pw.x - 0.16, q.y + 0.03, pw.z + 0.1), V(lerp(pw.x, valve.x, 0.7), q.y + 0.1, pw.z - 0.1), valve.clone().add(V(0, 0, 0.04))]), 20, 0.006, 6), new THREE.MeshLambertMaterial({ color: 0x1c1c1e })));
-  const squash = k => { for (const g of Object.values(bikes)) g.rotation.x = -flat * k; }; squash(1);
-  yield* talk(E, cast, W.air); const down = V(pw.x - 0.12, q.y + 0.5, pw.z - 0.25); yield* step(-0.1, 1.42, 1.5, down, 0.8, 62); let beat = 0, was = 0;
-  const hands = k => { const rod = pump.handle(k), c = rod.getWorldPosition(V(0, 0, 0)), x = V(Math.cos(q.yaw), 0, -Math.sin(q.yaw)); arm.grip(c.clone().addScaledVector(x, 0.085), el(), V(1, 0, 0), 0.016, 0.8); left.grip(c.clone().addScaledVector(x, -0.085), el2(), V(-1, 0, 0), 0.016, 0.8); };
-  hands(0.9); yield* snug(D, W.pump, 3.4, (t, dt) => { if (input.held) beat += dt * 1.5; const k = 0.5 + 0.45 * Math.cos(beat * PI * 2); hands(k); if (Math.floor(beat) !== was) { was = Math.floor(beat); sound.pumpUp(); input.rumble(0.15, 0.2, 60); } squash(clamp(1 - t / 0.68, 0, 1)); }, () => S.say(W.hard, 1.9));
-  squash(0); arm.hide(); left.hide(); sound.tock(0.5); yield* talk(E, cast, W.soft); yield* S.fade(1, 0.35);
+  yield* step(-0.1, 2.35, 1.55, mid, 0.9, 54); yield* talk(E, cast, W.met); yield* S.fade(1, 0.35);
 
   // Up in the stand, and the bars: left and right goes from one to the next, and what is on the screen is the bike with them on.
-  pump.visible = hose.visible = sheet.visible = false; up(true); const bars = q.v(0.36, CLAMP.y + 0.9, 0); yield* step(1.3, 1.3, 1.9, bars, 0.02, 40); { const g = q.at(-1.25, -0.1); dana.want.x = g.x; dana.want.z = g.z; dana.g.userData.life.placed = false; } yield* S.fade(0, 0.4);
+  sheet.visible = false; up(true); const bars = q.v(0.36, CLAMP.y + 0.9, 0); yield* step(1.3, 1.3, 1.9, bars, 0.02, 40); { const g = q.at(-1.25, -0.1); dana.want.x = g.x; dana.want.z = g.z; dana.g.userData.life.placed = false; } yield* S.fade(0, 0.4);
   // One of a few: left and right goes from one to the next, and what is on the screen is the bike with it on. slot: the sound of it going on.
   const pick = function* (what, slot, start = 0) {
     const list = PICKS[what]; let i = start, move = 1, hinted = '', slid = 0, t = 1; const show = () => { bike.visible = false; bike = bikeWith({ [what]: list[i] }); bike.visible = true; bike.updateMatrixWorld(true); S.say(W[what][list[i]], 60); };
@@ -124,10 +112,10 @@ export function* firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) {
 // With a finger there are no levers to press and the bike changes by itself, so only standing up is asked.
 // D.teaching: true while it lasts, for anything else that would like a word on the way (the map's own lines). over(): at the end the bike changes by itself again if that is how it is set, as after the book's rides.
 export function onTheWay(D) {
-  const { S, b, input } = D; if (!noted('bars')) return { frame() {}, over() {} }; const soft = noted('lever') === 'friction' ? 'friction' : 'index'; let was = 0, stood = 0, rest = 1; const ready = v => v > 2.5 && rest <= 0, did = yes => { if (yes) rest = 1.2; return yes; };      // a breath between one and the next
+  const { S, b, input } = D; if (!noted('bars')) return { frame() {}, over() {} }; const soft = noted('lever') === 'friction' ? 'friction' : 'index'; let was = 0, stood = 0, rest = 3; const ready = v => v > 2.5 && rest <= 0, did = yes => { if (yes) rest = 1.2; return yes; };      // a breath between one and the next
   const shift = (way, words) => ({ when: (left, v) => ready(v), start() { was = b.cog; }, words: () => S.btn(way > 0 ? 'up' : 'down', words), done: () => did(!b.auto && (b.cog - was) * way > 0) });
   const front = { when: (left, v) => ready(v), start() { was = b.ring; }, words: () => S.btn('rings', LEARN.rings), done: () => did(!b.auto && b.ring !== was) }, stand = { when: (left, v) => ready(v), words: () => S.btn('stand', LEARN.stand), done: (i, dt) => (stood += i.stand ? dt : 0) > 0.8 };
-  const teach = lessons(D, [shift(1, LEARN[soft].up), shift(-1, LEARN[soft].down), ...noted('rings') === '3x' ? [front] : [], stand].map(o => ({ ...o, most: 6 })).slice(input.using === 'touch' ? -1 : 0)); D.teaching = true;
+  const teach = lessons(D, [shift(1, LEARN[soft].up), shift(-1, LEARN[soft].down), ...noted('rings') === '3x' ? [front] : [], stand].map(o => ({ ...o, most: 6 })).slice(input.using === 'touch' ? -1 : 0)); D.teaching = true; S.par((function* () { yield* S.wait(1.1); S.say(LEARN.feel[noted('bars')], 2); })());      // what the bars are like, first of all
   return { frame(i, dt) { rest -= dt; teach(i, dt, 0); }, over() { D.teaching = false; b.auto = D.state.settings.auto !== false; } };
 }
 // Afterwards, outside the shop whenever the island is yours: go back and say how it went, once, and a word after that. chat(name, F, lines): lenders.js.
