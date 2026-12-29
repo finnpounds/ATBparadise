@@ -604,7 +604,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   const cap = (s, x, kind) => {
     discX(g, dark, 0.0118, 0.0012, s * (x - 0.0004), 0, 0, 14);          // the shadow line round the recess
     kind = capKind ?? kind;
-    discX(g, capM, 0.0105, 0.0026, s * x, 0, 0, 14);
+    discX(g, capM, 0.0105, 0.0026, s * x, 0, 0, caps?.sides ?? 14);
     if (kind === 'hex') discX(g, dark, 0.0046, 0.0012, s * (x + 0.0009), 0, 0, 6);
     else if (kind === 'dust') box(g, dark, [0.0012, 0.012, 0.0018], [s * (x + 0.0009), 0, 0]);   // a plain dust cap with a coin slot
     else for (const k of [-1, 1]) discX(g, dark, 0.0016, 0.0012, s * (x + 0.0009), k * 0.0055, 0, 5);
@@ -729,12 +729,12 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
       const face = armX + depth / 2 + bevel;      // the arm's outer face, bevel and all: what is on it has to stand proud of this
       if (ext && bolted) {                       // an extractor cap on both arms: a threaded ring, two holes for the pin spanner, the arm bolt's hex in the middle
         discX(g, dark, 0.0136, 0.0012, s * face, 0, 0, 20);
-        discX(g, capM, 0.0124, 0.003, s * face, 0, 0, 20);
+        discX(g, capM, 0.0124, 0.003, s * face, 0, 0, caps?.sides ?? 20);
         discX(g, dark, 0.0056, 0.0012, s * (face + 0.0013), 0, 0, 6);
         for (const k of [-1, 1]) discX(g, dark, 0.0013, 0.0012, s * (face + 0.0013), k * 0.0089, 0, 6);
       } else if (ext) {                          // two-piece crank: a preload cap on the left; the right arm's spindle is flush
         if (s > 0) {
-          discX(g, caps?.color != null ? capM : dark, cnc ? 0.0125 : 0.0105, 0.003, armX + depth / 2 + 0.003, 0, 0, cnc ? 16 : 12);
+          discX(g, caps?.color != null ? capM : dark, cnc ? 0.0125 : 0.0105, 0.003, armX + depth / 2 + 0.003, 0, 0, caps?.sides ?? (cnc ? 16 : 12));
           for (const k of [-1, 1]) discX(g, dark, 0.0018, 0.001, armX + depth / 2 + 0.0047, k * 0.004, 0, 5);
         } else discX(g, M(STEEL), 0.011, 0.002, -face, 0, 0, 12);
       } else cap(s, face + 0.0008, st.arm === 'xtr' || st.arm === 'hollow4' ? 'hex' : 'pins');

@@ -45,7 +45,7 @@ import { outlook as forecast } from './outlook.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
 import { courses, records, faultWords } from './runs.js';
 import { untold, reveal } from './boxes.js';
-import { madeIn, madeHere, seconds, tagged, orders, mark, markOf } from './making.js';
+import { madeIn, madeHere, seconds, tagged, orders, dyesOf, mark, markOf } from './making.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
@@ -492,7 +492,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // aisles: [id, name] of those this shop has; aisle: the one you are in. With a bike left half built in your stand (partsrun.js), the
   // aisles with parts in are walked for it: it is the bike on screen, and each part says whether it goes on it. forStand: that, or the bike you came on.
   // forBike: which of your builds, by its frame (several can be going at once); the last one worked on until you pick another.
-  let aisle = 'counter', aisles = [], forStand = true, forBike = '';
+  let dye = null, aisle = 'counter', aisles = [], forStand = true, forBike = '';
   const runNow = () => runFor(state, S.builds(state).find(b => b.build.frame === forBike) ?? S.waiting(state));
   const WALKED = ['run', 'back', ...AISLES.map(([id]) => id)];
   const runHere = () => slot === 'shop' && shop >= 0 && forStand && WALKED.includes(aisle) ? runNow() : null;
@@ -1150,10 +1150,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + l.map(([of, offers]) => head(shelfName(of)) + none(PLAIN[of]) + offers.map(sell).join('')).join('') + (more ? head('Clip-in pedals and shoes') + none('The pedal holds your shoe, by a cleat in its sole. You need both.') + clipRows.join('') : '')]; }).filter(Boolean);
       // A maker's own shed (making.js): what they make, the bin by the door, and one made while you watch.
       const shed = madeIn(shop), row = (o, note) => item(`data-buy="${o.key}"`, o.price ? `Buy · ${o.price}` : 'Take it', state.caps >= o.price, title(partOf(o.slot, o.id)), `${fits(o)}${note}`, o.slot, o.id), gift = shed && tagged(shop, state);
+      const dyes = shed ? [...dyesOf(shed.by)] : []; if (dye && !dyes.some(([f]) => f === dye)) dye = null;
+      const dyeRow = () => dyes.length ? `<li class="lace colours"><b>Color</b> <button data-dye="" class="${dye ? '' : 'on'}">As it comes</button> ${dyes.map(([f, c]) => `<button data-dye="${f}" class="${f === dye ? 'on' : ''}"><i style="background:#${c.toString(16).padStart(6, '0')}"></i>${f}</button>`).join(' ')}</li>` : '';
       const sheds = shed && [
         ['here', 'Made here', () => forWhich() + head('Made here') + none(esc(shed.maker.says)) + (madeHere(shop, state).map(inPlace).map(o => row(o, `${SLOTS[o.slot]} · ${gradeWord(o.id) || 'new'}`)).join('') || none('You have one of everything. That’s never happened.'))],
         ['seconds', 'Seconds', () => forWhich() + head('The bin by the door') + (gift ? row(inPlace(gift), 'It has a tag on it with your name') : '') + (seconds(shop, state).map(inPlace).map(o => row(o, `${SLOTS[o.slot]} · ${pct(o.condition)} · ${esc(o.flaw)}`)).join('') || none('Empty. There’ll be more. There are always more.'))],
-        ['order', 'Have one made', () => head('Have one made') + none('Pick one and watch. It takes about a quarter of a minute, and your initials go inside.') + orders(shop, state).map(inPlace).map(o => item(`data-order="${o.key}"`, `Make it · ${o.price}`, state.caps >= o.price && !state.free, title(partOf(o.slot, o.id)), SLOTS[o.slot], o.slot, o.id)).join('')],
+        ['order', 'Have one made', () => head('Have one made') + none('Pick one and watch. It takes about a quarter of a minute, and your initials go inside.') + dyeRow() + orders(shop, state, dye).map(inPlace).map(o => item(`data-order="${o.key}"`, `Make it · ${o.price}`, state.caps >= o.price && !state.free, title(partOf(o.slot, o.id)), SLOTS[o.slot], o.slot, o.id)).join('')],
       ];
       const loose = bins(shop, state).map(inPlace);
       const ready = completeRows(), room = state.backs?.includes(shop) && backOf(shop);
@@ -2527,7 +2529,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // Having one made: paid for and yours at once, and then you see it done (trading.js).
     const order = e.target.closest('[data-order] button');
     if (order) {
-      const o = orders(shop, state).map(inPlace).find(q => q.key === order.closest('[data-order]').dataset.order); if (!o || state.caps < o.price) return;
+      const o = orders(shop, state, dye).map(inPlace).find(q => q.key === order.closest('[data-order]').dataset.order); if (!o || state.caps < o.price) return;
       state.caps -= o.price; take(o.slot, o.id, 1, true, `had it made at ${WORKSHOPS[shop].name}`); mark(state, o.slot, o.id, `Made for you at ${WORKSHOPS[shop].name}. Your initials are inside, where nobody looks.`); sound.coin(); changed(); save();
       const at = shop; api.close(); return void window.trading?.make(at, o);
     }
@@ -2733,6 +2735,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
     const way = e.target.closest('[data-aisle]');
     if (way) { const b = way.closest('[data-build]')?.dataset.build; if (b) { forBike = b; forStand = true; } return walk(way.dataset.aisle, way.dataset.shelf); }
+    const vat = e.target.closest('button[data-dye]'); if (vat) { dye = vat.dataset.dye || null; return walk(aisle); }
     const who = e.target.closest('[data-for]');
     if (who) { forStand = who.dataset.for !== 'ride'; if (forStand) forBike = who.dataset.for; return walk(aisle); }
     if (e.target.closest('[data-grab]')) return grab();

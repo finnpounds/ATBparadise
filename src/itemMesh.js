@@ -168,7 +168,7 @@ function modelOf(slot, part) {
     }
   } else if (slot === 'crankCaps') {    // a pair, face up
     for (const x of [-0.016, 0.016]) {
-      add(g, new THREE.CylinderGeometry(0.012, 0.012, 0.005, 18), part.color ?? SILVER, [x, 0.0025, 0]);
+      add(g, new THREE.CylinderGeometry(0.012, 0.012, 0.005, part.sides ?? 18), part.color ?? SILVER, [x, 0.0025, 0]);
       if (part.style === 'extractor') add(g, new THREE.CylinderGeometry(0.004, 0.004, 0.001, 6), RUBBER, [x, 0.0055, 0]);          // hex for the wrench
       else if (part.style === 'bolt') for (const k of [0, 1]) add(g, new THREE.BoxGeometry(0.0025, 0.001, 0.008), RUBBER, [x, 0.0055, 0], [0, k * Math.PI / 2, 0]);   // splines for the tool
       else add(g, new THREE.BoxGeometry(0.014, 0.001, 0.002), RUBBER, [x, 0.0055, 0]);   // a screwdriver slot
