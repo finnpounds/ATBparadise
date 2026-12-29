@@ -28,7 +28,15 @@ const BY = Object.fromEntries(SKIS.map(p => [p.id, p])), had = state => state.sk
 export const pair = id => BY[id] ?? null;
 // Yours once you have been on some, or been given your first at the shop. Then they are in your bag on every island (gearout.js).
 export const hasSkis = state => !!(state.ski?.told || state.ski?.runs || state.ski?.mine);
-export function firstSkis(state) { if (hasSkis(state)) return false; had(state).mine = 1; return true; }
+// Lent for the visit, not yours (Finn's own computer: main.js myGear): what is in here ('ski', 'skate') is left out of the save (keptOf), and really being given one ends it.
+export const lent = new Set();
+export function keptOf(state) {
+  if (!lent.size) return state; const s = { ...state };
+  if (lent.has('skate')) delete s.skate;
+  if (lent.has('ski') && s.ski) { const { tins, wax } = s.ski; if (tins || wax) s.ski = { runs: 0, fell: 0, top: 0, best: {}, ...(tins && { tins }), ...(wax && { wax }) }; else delete s.ski; }
+  return s;
+}
+export function firstSkis(state) { if (lent.has('ski')) { state.ski = keptOf(state).ski; lent.delete('ski'); } if (hasSkis(state)) return false; had(state).mine = 1; return true; }
 export const ownsPair = (state, id) => !!state.ski?.own?.includes(id);
 export const onNow = state => ownsPair(state, state.ski?.on) ? BY[state.ski.on] ?? null : null;            // null: the first pair
 export const skisName = state => { const p = onNow(state); return p ? `${p.brand} ${p.name}` : 'Skis'; };

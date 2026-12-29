@@ -3,6 +3,7 @@
 // and say where your two hands are, as brewing.js does: out[1] the left and out[-1] the right, { at, w }, and out.lean.
 import * as THREE from 'three';
 import { merge, cyl, box, turned, shade } from './handheld.js';
+import { BREADS, FILLS, TOPS, CORN } from './makings.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = x => Math.max(0, Math.min(1, x)), soft = x => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const PALE = 0xe3cda0, BARK = 0x6b4a2f, STEEL = 0xc3c8ce, UP = V(0, 1, 0);
@@ -45,11 +46,12 @@ export function makeFireside(parent) {
   const only = (...ids) => { all.visible = true; for (const id in made) made[id].visible = ids.includes(id); };
   const mallow = new THREE.MeshLambertMaterial({ color: 0xffffff }), fire = new THREE.MeshBasicMaterial({ color: 0xffa53a, transparent: true, opacity: 0.85, depthWrite: false });
   const out = { lean: 0, 1: { at: V(0, 0, 0), w: 0 }, [-1]: { at: V(0, 0, 0), w: 0 }, tip: V(0, 0, 0) };
-  let cut = null, cutAt = -1;
+  let cut = null, cutAt = -1, roll = 0, built = null;
+  const YELLOW = new THREE.Color(0xf4cf4a);
   const q = V(0, 0, 0);
   const kit = {
     all, out,
-    hide() { if (all.visible) { all.visible = false; out[1].w = out[-1].w = 0; } },
+    hide() { roll = 0; if (all.visible) { all.visible = false; out[1].w = out[-1].w = 0; } },
     // mouth: where your lips are; blown: 0 to 1, how hard a note is going; i: which of the eight; stroke: 1 as a strum begins, falling to 0. eyes: in first person.
     play(what, { mouth, blown = 0, i = 0, stroke = 0, down = true, w = 1, t = 0, eyes = false }) {
       out[1].w = out[-1].w = w; out.lean = 0;
@@ -79,6 +81,39 @@ export function makeFireside(parent) {
       browned(t, mallow.color); const sag = 1 + 0.12 * soft((t - 5) / 6); puff.scale.set(sag, 1 / sag, sag).multiplyScalar(1.5);
       flame.position.copy(end); flame.scale.set(1, 0.9 + 0.25 * Math.sin(now * 17), 1);
       out[-1].at.copy(from); out[-1].w = w; out[1].w = 0; out.lean = 0.12;
+      return out;
+    },
+    // An ear of corn on a stick laid over the coals (makings.js). corn: its sides, and which is down; it rolls to the next when turned.
+    corn({ from, to, corn, w = 1, back = 0 }) {
+      const stick = part('stick', () => merge([[rod([0, 0, 0], [0, 0, 1], 0.007, 0.004, 6), BARK]])), cob = made.cob ??= (() => { const g = new THREE.Group(); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.2, 5, 4, false, i * Math.PI / 2 - Math.PI / 4, Math.PI / 2).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ flatShading: true })); m.castShadow = true; g.add(m); } all.add(g); return g; })();
+      only('stick', 'cob');
+      const end = out.tip.copy(to).lerp(q.copy(from).add(V(0, 0.16, 0.42)), soft(back));
+      stick.position.copy(from); stick.lookAt(stick.parent.localToWorld(q.copy(end))); stick.scale.set(1, 1, from.distanceTo(end));
+      roll += (corn.turns - roll) * 0.18; cob.position.copy(end); cob.quaternion.copy(stick.quaternion); cob.rotateZ(-roll * Math.PI / 2);
+      // Side i lies underneath when i turns have been made: a cylinder's side i looks to angle i (0 is +y once laid along z), so the first is put opposite.
+      cob.children.forEach((m, i) => { const t = corn.sides[(6 - i) % 4]; browned(t < CORN.gold ? 5 * t / CORN.gold : 6 + 9 * Math.min(1, (t - CORN.gold) / (CORN.black - CORN.gold)) ** 1.6, m.material.color); m.material.color.lerp(YELLOW, 0.55 * clamp(1 - (t - CORN.gold) / 4)); });
+      out[-1].at.copy(from); out[-1].w = w; out[1].w = 0; out.lean = 0.12;
+      return out;
+    },
+    // A sandwich being built on a board in your lap: b as makings.js has it, shut: the top slice on. Life and a half.
+    build(b, { lap, w = 1, shut = 0 }) {
+      const key = `${b.bread}${b.fill}${b.tops}`, m = part('bread', () => new THREE.BufferGeometry()), lid = part('lid', () => new THREE.BufferGeometry()), board = part('board', () => merge([[box(0.27, 0.012, 0.19), 0xa9743f], [box(0.05, 0.012, 0.05), 0xa9743f, 0.155, 0]]));
+      only('board', ...(b.bread ? ['bread'] : []), ...(b.bread && shut > 0 ? ['lid'] : []));
+      const [, crumb, crust] = BREADS[b.bread] ?? BREADS.white, round = b.bread === 'roll' || b.bread === 'bagel', slab = (h, y, c, k = 1) => round ? [cyl(0.052 * k, 0.052 * k, h, 14), c, 0, y] : [box(0.112 * k, h, 0.1 * k), c, 0, y];
+      let y = 0.018;
+      if (built !== key) {
+        built = key; m.geometry.dispose(); lid.geometry.dispose();
+        const parts = [slab(0.017, 0.0085, crust), slab(0.0172, 0.0088, crumb, 0.93)];
+        const layer = (c, id) => { const thin = /cheddar|ham|turkey|tomato|onion/.test(id); parts.push(id === 'lettuce' ? [cyl(0.056, 0.05, 0.008, 7).scale(1, 1, 0.9), c, 0.002, y + 0.003] : id === 'cheddar' ? [box(0.1, 0.004, 0.092).rotateY(0.25), c, 0, y + 0.003] : [cyl(0.047, 0.05, thin ? 0.007 : 0.009, id === 'chips' ? 5 : 11), c, 0, y + 0.004]); if (id === 'egg') parts.push([new THREE.SphereGeometry(0.017, 9, 6).scale(1, 0.5, 1), 0xf2a81d, 0.008, y + 0.009], [cyl(0.05, 0.052, 0.004, 9), 0xfaf6ea, 0, y + 0.0045]); y += 0.009; };
+        if (b.fill) layer(FILLS[b.fill][1], b.fill);
+        for (const t of b.tops) layer(TOPS[t][1], t);
+        m.geometry = merge(parts); lid.geometry = merge([slab(0.017, 0.0085, crust), slab(0.0172, 0.0082, crumb, 0.93)]); lid.userData.y = y;
+      }
+      board.position.set(lap.x, lap.y - 0.02, lap.z + 0.03); board.rotation.set(0.12, 0, 0);
+      m.position.copy(board.position).y += 0.008; m.rotation.copy(board.rotation); m.scale.setScalar(1.45);
+      lid.scale.copy(m.scale); lid.rotation.copy(m.rotation); lid.position.copy(m.position); lid.position.y += (lid.userData.y ?? 0.02) * 1.45 + 0.12 * (1 - soft(shut));
+      out[1].at.set(board.position.x + 0.15, board.position.y - 0.005, board.position.z); out[-1].at.set(board.position.x - (shut > 0 ? 0.04 : 0.15), shut > 0 ? lid.position.y + 0.03 : board.position.y - 0.005, board.position.z);
+      out[1].w = out[-1].w = w; out.lean = 0.3;
       return out;
     },
     // u: how far it has got, stroke: where the knife is in its pull, 0 to 1, going: is it being carved now.

@@ -157,3 +157,8 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
   Dardevle in late autumn, the frog over lily pads or weeds, the Hula Popper on warm evenings, the shiners in early spring, the pencil popper at first light and dusk in the sea, the bucktail beside sunken rocks. Anywhere else each fishes as it did.
   The tackle shop's line says it, and the first bite on its day says so once. `check.mjs` fishes every lure through everything and wants each one to win somewhere and the fastest bite to stay slower than 3.5 s.
   Guesses: every gain, set so that each only just comes out on top, and the times themselves (common angling lore, not measured). Not felt by Finn.
+- **A raft and an inner tube (2026-12-28).** From the drawn page of things you carry, of which Finn said "keep going, your ideas here are all the right ones". Both at the corner store (aisle "Water, snow and air", `winterKit.js`), both boats like the others (`BOATS.raft`, `BOATS.tube`; `state.boats.raft`, `.tube`), offered by
+  the action button wherever the Oru is. On moving water the raft and the tube are offered first, on a lake the kayak (`offer` in boating.js returns the first, the rest in `more`).
+  - The packraft, 40 caps: slower than the Oru (4.3 mph against 5.4), turns on a coin, pushed about more by the wind. The bike goes on the bow. Rolled up it is half a bag, where the Oru is a suitcase (`packing.js`).
+  - The inner tube, 4 caps: no paddle, only your hands, so it goes where the river goes. The bike rides behind in a tube of its own (`TOW`). A drink or a smoke works as in any boat. Its speed on screen is over the ground, since it hardly moves through the water.
+  - Guesses, not felt by Finn: every number.

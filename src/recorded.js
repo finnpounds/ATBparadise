@@ -42,6 +42,18 @@ export const BELLS = { 'crane-suzu-riten': 'bell_brass', 'crane-karen': 'bell_co
 export const FITTING = { tyres: 'tire_on', rims: 'wheel_true', spokes: 'wheel_true', nipples: 'wheel_true', hubs: 'skewer_close', skewers: 'skewer_close', cassette: 'cassette_on', chain: 'quick_link', cranks: 'crank_on', pedals: 'pedal_thread',
   stem: 'stem_set', adapter: 'stem_set', grips: 'grip_slide', headset: 'headset_press', post: 'seatpost_slide', rearMech: 'cable_clamp', frontMech: 'cable_clamp', brakes: 'cable_clamp', shiftHousing: 'housing_cut', brakeHousing: 'housing_cut',
   ferrules: 'cable_cut', frame: 'stand_clamp' };
+// Small moments of riding (Finn's fourth lot, 2026-12-29).
+Object.assign(ONCE, { push_off: [6, 0.032], roll_stop: [6, 0.032], pebble_pop: [6, 0.07], twig_snap: [6, 0.07], puddle_through: [6, 0.08], stream_cross: [6, 0.08], berm_load: [6, 0.055], drift_gravel: [6, 0.09], grip_back: [6, 0.063] });
+// Tyres rolling: how loud. Each is two files, slow and fast, which tyres.js plays in pieces.
+// The field recordings (sounds/roll_*.mp3) play till these are here, and still do for rock, wet sand and ice.
+export const GROUNDS = { dirt_packed: 1.2, gravel_loose: 1, pavement: 0.5, pine_needles: 1.3, grass: 0.85, mud: 0.9, sand: 0.88, snow_fresh: 1.05, snow_packed: 1.15, boardwalk: 1.6, leaves: 1.3 };
+const rolling = new Map();
+// A ground's two buffers, or null until they are here.
+export function ground(ctx, name) {
+  let g = rolling.get(name);
+  if (!g) { rolling.set(name, g = {}); for (const v of ['slow', 'fast']) get(ctx, `${name}_${v}`).then(b => { g[v] = b; }).catch(e => console.warn('No sound', name, e.message)); }
+  return g.slow && g.fast ? g : null;
+}
 // Those of any ride, and those of a hand on this bike, fetched before they are wanted.
 const RIDING = ['land_soft', 'land_mid', 'hop_up', 'root_bump', 'chain_slap', 'climb_ramped', 'drop_ramped', 'front_climb', 'front_drop', 'hub_catch', 'rear_wait_pull', 'rear_wait_release', 'front_wait_pull', 'front_wait_release', 'pedal_after_one', 'pedal_after_both',
   'brake_lever_pull', 'brake_lever_release', 'brake_stop', 'skid_dirt_start', 'skid_gravel_start', 'skid_pavement_start', 'skid_dirt_end'];
@@ -53,7 +65,7 @@ export function forBike(ctx, clicks, cogs) {      // this bike's shifter first, 
 const SOON = ['ken_cup', 'ken_spike', 'ken_string', 'can', 'pour_coffee', 'cat_meow', 'dog', 'splash_big', 'zip', 'door'];
 // Going on: [how loud with all of it there, whether it draws back while you ride fast, as birds and brooks do].
 export const PLACES = {
-  lift_ride: [0.11], lift_station: [0.12, true], train_ride: [0.12], market_night: [0.16, true], room_bar: [0.15, true], room_cafe: [0.14, true], room_shop: [0.12], street_day: [0.12, true], street_square: [0.13, true],
+  lift_ride: [0.11], lift_station: [0.12, true], train_ride: [0.12], market_night: [0.16, true], room_bar: [0.15, true], room_cafe: [0.14, true], street_day: [0.12, true], street_square: [0.13, true],
   dock: [0.14, true], fire_camp: [0.15, true], rain_roof: [0.18], rain_tent: [0.24], tub: [0.15, true], falls_near: [0.16, true], park_skate: [0.11, true], cat_purr: [0.24], board_roll: [0.3], reel: [0.09],
   skid_dirt: [0.17], skid_dirt_soft: [0.17], skid_dirt_hard: [0.17], skid_gravel: [0.17], skid_loam: [0.17], skid_mud: [0.17], skid_sand: [0.17], skid_rock: [0.14], skid_pavement: [0.14], skid_wet_pavement: [0.14], skid_wood: [0.15], skid_snow: [0.17],
   brake_rim: [0.1], brake_rim_hard: [0.1], brake_rim_wet: [0.1], brake_disc: [0.07], brake_disc_hard: [0.07], brake_disc_wet: [0.07], brake_coaster: [0.1],
@@ -76,7 +88,7 @@ export function take(ctx, kind) {
   let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === last[kind]) i = (i + 1) % list.length;
   last[kind] = i; return list[i];
 }
-export function fetchSoon(ctx) { if (!(ctx instanceof OfflineAudioContext)) setTimeout(() => SOON.forEach(k => fetchTakes(ctx, k)), 5000); }
+export function fetchSoon(ctx) { if (!(ctx instanceof OfflineAudioContext)) setTimeout(() => SOON.forEach(k => fetchTakes(ctx, k)), 5000), setTimeout(() => ['dirt_packed', 'gravel_loose', 'pavement'].forEach(k => ground(ctx, k)), 1000); }
 
 // The samples of one that goes on, its end lapped into its start at equal power, so it comes round without a seam. Pure: check.mjs tries it.
 export function lapped(x, rate, lap = LAP, edge = EDGE) {

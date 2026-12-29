@@ -13,7 +13,7 @@ const CARRY = { cow: 80, sheep: 65, hen: 24, horse_breath: 9, horse_whinny: 45 }
 const PEAK = 8;                                            // s into the train's sound that it is alongside
 
 // about(): { x, y, z, e (the camera's matrix, for left and right), bike, speed, day 0 to 1, h (the hour), rain, dt } and what is going on:
-// lift, train (you are on one), shop (the parts screen is open), roof ('tent', 'roof' or null: what the rain is on), folk (how many are in the bar's yard), fires [[x, z, burn]].
+// lift, train (you are on one), shop (the parts screen is open: nothing of its own to hear, and no animal calls), roof ('tent', 'roof' or null: what the rain is on), folk (how many are in the bar's yard), fires [[x, z, burn]].
 export function createEarshot({ world, sound, lifts, runs, trains, herds, docks, cafes, square, tubs, roarAt }) {
   const stations = lifts.filter(l => !l.boat).flatMap(l => (l.stops ?? []).map(s => [l.from[0] + l.ux * s.t * l.len, l.from[1] + l.uz * s.t * l.len, l]));
   const towers = lifts.flatMap(l => (l.towers ?? []).filter(t => !t.station).map(t => [l.from[0] + l.ux * t.t * l.len, l.from[1] + l.uz * t.t * l.len]));
@@ -69,7 +69,6 @@ export function createEarshot({ world, sound, lifts, runs, trains, herds, docks,
         const [t, d] = nearest(towers, A.bike.x, A.bike.z); if (t && d < 4 && t !== over) { over = t; sound.tower(); } else if (d > 6) over = null;
       }
       if (A.train) sound.place('train_ride', 1);
-      if (A.shop) sound.place('room_shop', 1);
       if (A.roof && A.rain > 0.05) sound.place(A.roof === 'tent' ? 'rain_tent' : 'rain_roof', Math.sqrt(A.rain));
       if ((call -= dt) < 0) { call = CALLS[0] + Math.random() * (CALLS[1] - CALLS[0]); if (!A.shop) speak(A); }
       trainBy(dt, A);

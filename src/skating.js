@@ -63,8 +63,8 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
     },
     // Off it in the air, onto what comes next (the paraglider): the bike under you, going as the board was.
     leap() { const g = { x: b.x, y: b.alt, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz }, h = bike.heading; b.air = false; S.stop(); Object.assign(bike, g, { heading: h, grounded: false }); },
-    // Taking a fall back (tumble.js): on it again, where you were, going as you were.
-    again(p) { S.put(p.x, p.z, p.heading, Math.hypot(p.vx, p.vz)); b.fall = null; }, fell: () => !!b?.fall,
+    // Catching yourself (tumble.js): on it again, where you are, going as you were, a little off the ground.
+    again(p) { S.put(p.x, p.z, p.heading, p.v); b.fall = null; Object.assign(b, { alt: b.alt + 0.2, vy: p.up, air: true, airT: 0, turned: 0, soft: true }); b.peak = b.alt; }, fell: () => !!b?.fall,
     push(dv) { const v = b && !b.air && !b.fall && !b.rail ? speed(b) : 0; if (v > 1) { b.vx *= 1 + dv / v; b.vz *= 1 + dv / v; } },
     // Off it: the bike again, where you are (the board goes under your arm and the bike is wherever you are; nobody has to walk back for it).
     stop() {

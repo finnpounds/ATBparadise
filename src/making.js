@@ -1,6 +1,6 @@
 // What a maker's shed (trade.js) makes, sells and spoils (Finn, 2026-12-28: "the actual bike factories in the game"; the list Finn said yes to: "you see a part being made, a bin of seconds by the door, now and then one
 // with your name on it, and the maker's lore in a line or two at the place"). No rendering; the shed's counter is workshop.js, its machines tradeMesh.js, who works there trading.js. docs/trade.md.
-import { PARTS, TWIN } from './catalogue.js';
+import { PARTS, TWIN, coloursOf } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { MAKERS } from './makers.js';
 import { charge, dice, restock } from './economy.js';
@@ -33,10 +33,20 @@ const parts = by => ALL[by] ??= Object.keys(PARTS).filter(s => !TWIN[s] && s !==
 // A maker of nearly everything has some of it in at a time: thirty, others the next delivery.
 const today = (by, shop, state) => { const all = parts(by); if (all.length <= 40) return all; const roll = dice(shop * 311 + restock(state) * 2857 + 7); return all.map(q => [roll(), q]).sort((a, b) => a[0] - b[0]).slice(0, 30).map(q => q[1]).sort((a, b) => a[0].localeCompare(b[0])); };
 
+// The colors a maker dyes its parts, and the three it is doing this delivery: every dyed part is out in those as well as its first, so a set can match.
+export const dyesOf = by => { const out = new Map(); for (const [s, p] of parts(by)) for (const q of coloursOf(s, p)) if (q.base && q.color != null && !out.has(q.finish)) out.set(q.finish, q.color); return out; };
+const inColour = (slot, p, finish) => coloursOf(slot, p).find(q => q.finish === finish);
+export function dipped(shop, state) {
+  const S = shedOf(shop), all = S ? [...dyesOf(S.by).keys()] : [], roll = dice(shop * 431 + restock(state) * 3511 + 19), out = [];
+  while (all.length && out.length < 3) out.push(...all.splice(Math.floor(roll() * all.length), 1));
+  return out;
+}
+
 // On the shelf behind the counter: all of what they make that you don't have, new.
 export function madeHere(shop, state) {
   const S = shedOf(shop); if (!S) return [];
-  return today(S.by, shop, state).filter(([s, p]) => !(p.id in state.owned[s])).map(([slot, p]) => ({ key: `made-${shop}-${slot}-${p.id}`, slot, id: p.id, condition: 1, price: charge(shop, slot, 1, undefined, p.id) })).filter(o => !state.bought.includes(o.key));
+  const run = dipped(shop, state);
+  return today(S.by, shop, state).flatMap(([s, p]) => [p, ...run.map(f => inColour(s, p, f)).filter(q => q?.base)].map(q => [s, q])).filter(([s, p]) => !(p.id in state.owned[s])).map(([slot, p]) => ({ key: `made-${shop}-${slot}-${p.id}`, slot, id: p.id, condition: 1, price: charge(shop, slot, 1, undefined, p.id) })).filter(o => !state.bought.includes(o.key));
 }
 // The bin by the door: as good as new but for one thing, at under half. Four a delivery.
 export const FLAWS = ['A scratch. You’d have done it by Friday.', 'Finished on a humid day.', 'The name’s on upside down.', 'Stamped L. It’s an R.', 'Fell off the bench. Once.', 'Two shades of the same color.', 'Four grams over the brochure.', 'Went in the lake. Came out of the lake.', 'Somebody sneezed.', 'Perfect. It’s only here because the others were lonely.'];
@@ -57,8 +67,8 @@ export function tagged(shop, state) {
   const [slot, p] = pool[Math.floor(roll() * pool.length)];
   return { key, slot, id: p.id, condition: 1, price: 0 };
 }
-// Have one made: any of what they make, while you watch, with your initials under it. Half as much again.
-export const orders = (shop, state) => { const S = shedOf(shop); return S ? today(S.by, shop, state).map(([slot, p]) => ({ key: `order-${shop}-${slot}-${p.id}`, slot, id: p.id, condition: 1, price: Math.round(charge(shop, slot, 1, undefined, p.id) * 1.5) })) : []; };
+// Have one made: any of what they make, in any color they do it in (finish; what doesn't come in that one is in its first), while you watch, with your initials under it. Half as much again.
+export const orders = (shop, state, finish = null) => { const S = shedOf(shop); return S ? today(S.by, shop, state).map(([slot, p]) => [slot, finish && inColour(slot, p, finish) || p]).map(([slot, p]) => ({ key: `order-${shop}-${slot}-${p.id}`, slot, id: p.id, condition: 1, price: Math.round(charge(shop, slot, 1, undefined, p.id) * 1.5) })) : []; };
 // What is remembered of a part that was made for you, or was a second: state.made['slot|id'] = words. Goes with the rider (saves.js).
 export const mark = (state, slot, id, words) => { (state.made ??= {})[`${slot}|${id}`] = words; };
 export const markOf = (state, slot, id) => state.made?.[`${slot}|${id}`] ?? null;

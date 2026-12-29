@@ -11,6 +11,11 @@
 // (state.cig), and of the snack being eaten (state.bite) and the coffee being drunk (state.cup), each 0 to 1 left.
 // Names are real, as text only.
 
+import { FUN_STORE } from './pockets.js';
+import { WATER_SNOW_STORE } from './winterKit.js';
+import { WING_STORE } from './flight.js';
+import { MAKINGS_STORE, dressMine } from './makings.js';
+import { TAPES_STORE } from './tapes.js';
 import { STOVES, SPOON, FIRESIDE_STORE, hasStove, giveStove, hasCarved, potLuck } from './fireside.js';
 import { TRIP } from './glowcap.js';
 import { ROASTS, ROAST_POTS, MILLS, MUGS, addBeans, useBeans, giveMug } from './roasts.js';
@@ -100,6 +105,15 @@ export const SMOKES = {
   cob:       { name: 'Cob pipe, packed', one: 'the cob pipe', drags: 12, steady: 1.5, lungs: 0.5, burn: 0.35, calm: 1.6, pipe: true, tobacco: true, bowl: 0xd9b45e, stem: 0x1c1a18 },
   briar:     { name: 'Briar pipe, packed', one: 'the briar', drags: 16, steady: 3, lungs: 0.5, burn: 0.25, calm: 3, pipe: true, tobacco: true, bowl: 0x5a2616, stem: 0x141312 },
   jointking: { name: 'King size joints', one: 'a king size joint', base: 'joint', size: 'king', drags: 20, steady: 0.6, lungs: 0.8, high: 2, burn: 0.6, filter: 0xe8e0c8, paper: 0xdcc9a0, rolled: true, weed: true, long: 1.55 },
+  // Brands of our own (Finn, 2026-12-28: "I like a few more cigarette brands, with npc's sometimes having preferences"). No real brand has these names: looked for in a state's list of the brands
+  // sold there. Each is different to look at and to smoke; all the numbers are guesses. long: against a plain one; band: a ring where the tip ends; bare: no filter at all; say: what the store says; home: the island it comes from (a map's id: its shown name is MAPS[home].name).
+  loons:     { name: 'Tall Loons', home: 'bridges', one: 'a Tall Loon', drags: 11, steady: 1.1, lungs: 1.2, burn: 0.8, filter: 0xf4f1e8, paper: 0xf4f1e8, band: 0x2c6e63, long: 1.35, price: 7, say: 'extra long, with a green ring: made for a dock and nothing to do' },
+  quarry:    { name: 'Quarry Hands', home: 'ridgegap', one: 'a Quarry Hand', drags: 6, steady: 1.5, lungs: 1.6, burn: 1.1, filter: 0xe9e2cf, paper: 0xe9e2cf, bare: true, long: 0.85, price: 5, say: 'short, strong and no filter: steadies the most, and your legs will know' },
+  tuesdays:  { name: 'Slow Tuesdays', home: 'homespoke', one: 'a Slow Tuesday', drags: 9, steady: 0.6, lungs: 0.5, burn: 0.7, filter: 0xfbfbfa, paper: 0xfbfbfa, band: 0xe7a6b4, price: 7, say: 'the mildest there is: steadies a little, and hardly touches your legs' },
+  geese:     { name: 'Snow Goose Menthols', home: 'fourwinds', one: 'a Snow Goose', drags: 8, steady: 0.9, lungs: 0.8, burn: 1, filter: 0xdcebf2, paper: 0xf6f9fa, band: 0x4f8fb3, price: 7, say: 'menthol, cold as a creek' },
+  lanterns:  { name: 'Tin Lantern Cloves', home: 'wheelhouse', one: 'a Tin Lantern', drags: 10, steady: 1.2, lungs: 1, burn: 0.65, filter: 0xb98a3c, paper: 0x5a3520, band: 0xe2b13c, long: 1.1, price: 9, say: 'clove, in brown paper: sweet, slow, and it smells like December' },
+  herons:    { name: 'Night Herons', home: 'harvard', one: 'a Night Heron', drags: 9, steady: 1.3, lungs: 0.9, burn: 0.8, filter: 0xd2a645, paper: 0x1d1f24, long: 1.15, price: 11, say: 'black paper and a gold tip: for a party, or for looking out to sea' },
+  postmarks: { name: 'Postmarks', home: 'tutorial', one: 'a Postmark', drags: 7, steady: 0.9, lungs: 1.1, burn: 1.35, filter: 0xc98a4a, paper: 0xece6d6, band: 0xb3412f, price: 3, say: 'the cheap ones: they burn fast, and everybody has one to spare' },
 };
 export const HOUSE_SMOKE = 'marlboro';
 export const PACK = 10;                                   // cigarettes in a pack
@@ -187,6 +201,12 @@ export const SNACKS = {
   smoreburnt: { name: "S'more, black outside", bites: 3, legs: 0.25, fed: 240, color: 0x2a1c16, wrap: 0xc68d4c, shape: 'smore', price: 0, wild: true },
   stew:     { name: 'Bowl of stew', bites: 6, legs: 0.55, fed: 840, color: 0x9a5a2c, wrap: 0x8a5f3a, shape: 'pot', price: 0, wild: true, fire: true, cook: 20 },
   panfish:  { name: 'Fish from the skillet', bites: 6, legs: 0.6, fed: 1080, color: 0xc98a3c, wrap: 0x2a2c30, shape: 'pot', price: 0, wild: true },
+  // Food you do something with (makings.js), and a tin of soup, over any fire or the stove. mine: the sandwich you built, its name and looks set as it is made.
+  cornpale: { name: 'Ear of corn, hardly warm', bites: 5, legs: 0.3, fed: 300, color: 0xf6e6a0, wrap: 0x8fae5a, shape: 'cob', price: 0, wild: true },
+  corn:     { name: 'Corn off the coals', bites: 5, legs: 0.45, fed: 560, color: 0xf0b93a, wrap: 0x8fae5a, shape: 'cob', price: 0, wild: true },
+  cornblack: { name: 'Corn, black on two sides', bites: 5, legs: 0.35, fed: 400, color: 0x6e4a1c, wrap: 0x8fae5a, shape: 'cob', price: 0, wild: true },
+  mine:     { name: 'A sandwich you built', bites: 6, legs: 0.55, fed: 660, color: 0xf3e6c8, wrap: 0xb9793a, shape: 'sandwich', price: 0, wild: true },
+  soup:     { name: 'Chicken noodle soup, a tin', bites: 6, legs: 0.45, fed: 600, color: 0xe6c26a, wrap: 0x9aa0a6, shape: 'pot', price: 2, meal: true, fire: true, cook: 7 },
 };
 export const CREEL = 4;                                   // fish kept at once (pantry.meal.fish)
 export const MEALS = Object.fromEntries(Object.entries(SNACKS).filter(([, k]) => k.meal));
@@ -220,6 +240,7 @@ export const COFFEES = {
   aeropress: { name: 'AeroPress coffee', sips: 4, kick: 1.4, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
   pourover: { name: 'Pour over coffee', sips: 8, kick: 1.6, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
   sachet:   { name: 'Instant coffee, in a tin cup', sips: 4, kick: 0.6, cup: 'mug', color: 0xaeb4ba, band: 0x6b4a2c, price: 1 },   // a stick and hot water, drunk standing up
+  sandpot:  { name: 'Coffee from the hot sand', sips: 3, kick: 2.4, cup: 'mug', color: 0xf3ead6, band: 0xb3602c, price: 0, brewed: true },   // small, thick and strong
 };
 // Ways to make coffee, sat down with the camp stove (Finn, 2026-12-24: "put an AeroPress in the game in addition to that mocha pot that
 // you have now. And, like, maybe a pour over, just like other coffee setups"). Each makes one pot of beans into a mug of its own kind.
@@ -232,7 +253,12 @@ export const BREWERS = {
     steps: [['heat', 0.24, 'heating the water'], ['pour', 0.24, 'pouring the water in'], ['stir', 0.14, 'giving it a stir'], ['steep', 0.14, 'the plunger in, steeping'], ['press', 0.24, 'pressing it down']] },
   pourover:  { name: 'Pour over', makes: 'pourover', time: 26, icon: '🫖', price: 10, hands: true, buy: 'Hario V60 for pour overs, with papers and a kettle',
     steps: [['heat', 0.16, 'heating the water'], ['bloom', 0.24, 'wetting the grounds, letting them bloom'], ['pour', 0.44, 'pouring, round and round'], ['drip', 0.16, 'dripping through']] },
+  // No stove (Finn, 2026-12-28, of the drawn page: "Homespoke only, out on the Slabs. The sand does the cooking"): worked down into hot sand till the foam comes up. sand: only where setSand says.
+  copper: { name: 'Copper pot', makes: 'sandpot', time: 20, icon: '🏜️', price: 24, hands: true, sand: true, buy: 'Long-handled copper pot, for the hot sand',
+    steps: [['bury', 0.35, 'working it down into the hot sand'], ['rise', 0.45, 'the foam coming up'], ['lift', 0.2, 'lifted out, just before it boils over']] },
 };
+let sandHere = () => 'It wants hot sand: the Slabs, on Homespoke, by day';
+export const setSand = f => { sandHere = f; };
 export const hasBrewer = (state, id) => !BREWERS[id].price || !!pantry(state)[id];
 // Where a brew is: its step and how far through that (0 to 1), from how far through the whole.
 export function brewStep(id, u) {
@@ -294,7 +320,7 @@ export const STORE = [
   ...Object.entries(BEERS).filter(([, b]) => b.fizz).map(([id, b]) => ({ key: `beer.${id}`, group: 'Bubbly', name: `${b.name}, a bottle`, note: `${b.abv}% · ${b.sips} sips, popped, not cracked · ${b.say ?? "a bottle's buzz is two or three cans"}`, price: b.price, give: s => addBeer(s, id, 1) })),
   { key: 'flask', group: 'Flask', name: 'Hip flask, leather and steel', note: 'Holds three sips of a ten year old. Full when you buy it', price: 14, once: s => s.pantry?.flask, give: s => { pantry(s).flask = true; addBeer(s, 'flask', 1); } },
   { key: 'fill', group: 'Flask', name: 'Fill the flask', note: 'Three more sips of the ten year old', price: 4, once: s => !s.pantry?.flask || s.pantry.beer?.flask > 0 || s.can > 0 && s.now?.beer === 'flask', give: s => addBeer(s, 'flask', 1) },
-  ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe && !k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, give: s => addSmoke(s, id, PACK) })),
+  ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe && !k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: k.say ?? `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, home: k.home, give: s => addSmoke(s, id, PACK) })),
   ...Object.entries(SMOKES).filter(([, k]) => k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Vapes', name: `${k.name}, ${k.unit ?? 'a disposable'}`, note: `${k.pack} sessions of ${k.drags} hits · steadies the aim a little, costs the legs less than a cigarette, a big ${k.flavour} cloud`, price: k.price, give: s => addSmoke(s, id, k.pack) })),
   { key: 'cigar', group: 'Pipes and cigars', name: 'Cigars, three in a tin', note: `${SMOKES.cigar.drags} drags each: one lasts a whole hangout, and steadies the aim for up to ${5 * SMOKES.cigar.calm} minutes`, price: 9, give: s => addSmoke(s, 'cigar', 3) },
   { key: 'cob', group: 'Pipes and cigars', name: 'Cob pipe', note: `Packed from a pouch of tobacco, a pinch a time · steadies the aim for up to ${5 * SMOKES.cob.calm} minutes`, price: 3, once: s => s.pantry?.cob, give: s => { pantry(s).cob = true; } },
@@ -309,16 +335,24 @@ export const STORE = [
   ...Object.entries(MEALS).filter(([, k]) => !k.wild).map(([id, k]) => ({ key: `meal.${id}`, group: 'Camp food', name: k.name, note: `Cooked on the camp stove, sat down · ${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, fed for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'meal', id, 1) })),
   { key: 'stove', group: 'Camp food', name: 'Camp stove, pot and moka pot', note: 'Coffee and camp food wherever you sit down', price: STOVES.gas.price, once: s => hasStove(s, 'gas'), give: s => giveStove(s, 'gas') },
   ...Object.entries(COFFEES).filter(([, k]) => !k.brewed && !k.wild).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
+  { key: 'cooler', group: 'For the evening', name: 'Steel cooler, red and cream', get note() { return COOLER.note; }, get price() { return COOLER.price; }, once: s => s.pantry?.cooler, give: s => { pantry(s).cooler = true; } },
+  { key: 'barrow', group: 'For the evening', name: 'Wheelbarrow, one squeak', note: 'Pushed on foot, from the bag. The whole camp goes in it whatever your bags hold, and 36 armfuls of wood', price: 18, once: s => s.pantry?.barrow, give: s => { pantry(s).barrow = true; } },
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
   ...['dark', 'light', 'decaf'].map(id => ({ key: `beans.${id}`, group: 'Coffee', name: `${ROASTS[id].name} beans`, note: `${ROAST_POTS} pots · ${ROASTS[id].note}`, price: ROASTS[id].price, give: s => addBeans(s, id) })),
   { key: 'mill', group: 'Coffee', name: MILLS.mill.name, note: MILLS.mill.note, price: MILLS.mill.price, once: s => s.pantry?.mill, give: s => { pantry(s).mill = 'mill'; } },
   { key: 'mug.enamel', group: 'Coffee', name: MUGS.enamel.name, note: MUGS.enamel.note, price: MUGS.enamel.price, once: s => s.pantry?.mugs?.includes('enamel'), give: s => { pantry(s); giveMug(s, 'enamel'); } },
-  ...Object.entries(BREWERS).filter(([, k]) => k.price).map(([id, k]) => ({ key: `brewer.${id}`, group: 'Coffee', name: k.buy, note: brewerSays(id), price: k.price, once: s => s.pantry?.[id], give: s => { pantry(s)[id] = true; } })),
+  ...Object.entries(BREWERS).filter(([, k]) => k.price).map(([id, k]) => ({ key: `brewer.${id}`, group: 'Coffee', name: k.buy, note: brewerSays(id), price: k.price, once: s => s.pantry?.[id] || k.sand && !desert(), give: s => { pantry(s)[id] = true; } })),
   { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
   { key: 'sugar', group: 'For the horses', name: `${SUGAR.name}, a box`, note: `${SUGAR.n} cubes: a horse given one is your friend for a while, comes along and lets you ride`, price: SUGAR.price, give: s => { s.sugar = (s.sugar || 0) + SUGAR.n; } },
   ...Object.entries(FILMS).filter(([, f]) => f.price).map(([id, f]) => ({ key: `film.${id}`, group: 'Film', name: `${f.name}, a roll of ${EXPOSURES}`, note: f.note, price: f.price, give: s => addRoll(s, id) })),
   ...Object.entries(AMMO).map(([id, a]) => ({ key: `ammo.${id}`, group: 'For the slingshot', name: `${a.name}, ${a.n} in a pouch`, note: a.note, price: a.price, give: s => { const g = s.gear ??= freshGear(); addAmmo(g, id); g.pouch = id; } })),
   ...FIRESIDE_STORE,
+  ...FUN_STORE,
+  ...WATER_SNOW_STORE,
+  ...WING_STORE,
+  ...MAKINGS_STORE,
+  ...TAPES_STORE,
+  { key: 'board', group: 'For the evening', name: 'Sign and paint', note: 'A board, a post and a pot of paint: your own words, put up where you like', price: 4, icon: '🪧', give: s => { pantry(s).boards = (s.pantry.boards ?? 0) + 1; } },
 ];
 
 // The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"; then "have the aisles be
@@ -328,17 +362,18 @@ export const STORE = [
 export const AISLES = [
   { name: 'Beverages', groups: ['Beer', 'Bubbly', 'Flask'] },
   { name: 'Smokes', groups: ['Cigarettes', 'Vapes', 'Pipes and cigars', 'Roll your own'] },
-  { name: 'Food', groups: ['Snacks', 'Camp food'] },
+  { name: 'Food', groups: ['Snacks', 'Camp food', 'To make yourself'] },
   { name: 'Coffee', groups: ['Coffee'] },
   { name: 'Cats and horses', groups: ['For the cats', 'For the horses'] },
   { name: 'Fishing', groups: ['Bait', 'Lures', 'Flies'], tackle: true },
   { name: 'Kendamas', groups: ['Kendamas'], tackle: true },
   { name: 'Film and marbles', groups: ['Film', 'For the slingshot'] },
   { name: 'Round the fire', groups: ['For the evening', 'Stoves and pans', 'Lights for the camp'] },
+  { name: 'Water, snow and air', groups: ['On the water', 'On the snow', 'In the air'] },
 ];
 
 // What one is good for, for the counters.
-export function brewerSays(id) { const K = COFFEES[BREWERS[id].makes]; return `Sat down with the camp stove and beans: ${K.sips} sips, ${id === 'aeropress' ? 'quick and strong' : 'slow, and it lasts the longest'}`; }   // hoisted: STORE asks as the file loads
+export function brewerSays(id) { const K = COFFEES[BREWERS[id].makes]; return BREWERS[id].sand ? `Three small strong sips. No stove: it cooks in the hot sand of Homespoke’s desert, and nowhere else` : `Sat down with the camp stove and beans: ${K.sips} sips, ${id === 'aeropress' ? 'quick and strong' : 'slow, and it lasts the longest'}`; }   // hoisted: STORE asks as the file loads
 
 export const pantry = state => {
   const p = state.pantry ??= {};
@@ -373,6 +408,18 @@ export function takeOne(state, what, id) {
   if (p[id] > 0) p[id]--;
 }
 
+// Hot food keeps you going longer when it is cold out: anything cooked, half as long again (activities.js says when it is cold).
+export const HOT = 1.5;
+let coldOut = () => false;
+export const setCold = f => { coldOut = f; };
+// And a cold drink keeps you going longer when it is warm out, if it was still cold: a steel cooler strapped on (Finn, 2026-12-28, of the drawn page: "Everything in it stays cold for the ride home"). The beer
+// and the drinks ride in it, not in your bags (packing.js). COLD: how much longer. Guesses.
+export const COOLER = { name: 'Steel cooler', price: 20, note: 'Your drinks ride in it and take no room in the bags. On a warm day a cold one lasts half as long again' };
+export const COLD = 1.5;
+let warmOut = () => false, desert = () => false;
+export const setWarm = f => { warmOut = f; }, setDesert = f => { desert = f; };
+const cold = K => K.cup === 'iced' || K.cup === 'can';
+const hot = K => !!(K.meal || K.fire || K.cook);
 // A snack: open one, take a bite. A bite gives its share of the legs back (`bike.reserve`, through `legs`) and of `fed`.
 export function openSnack(state) {
   if (state.bite > 0) return true;
@@ -386,7 +433,7 @@ export function bite(state, n = 1) {             // n: bites' worth (a bite held
   if (!(state.bite > 0)) return 0;
   const K = SNACKS[state.now.snack] ?? SNACKS.clif, part = Math.min(state.bite, n / K.bites), x = state.high > 0 ? 2 : 1;
   state.bite = state.bite - part < 1e-6 ? 0 : state.bite - part;
-  const spoon = K.shape === 'pot' && hasCarved(state, 'spoon') ? SPOON : 1;      // eaten with the spoon you carved (fireside.js)
+  const spoon = (K.shape === 'pot' && hasCarved(state, 'spoon') ? SPOON : 1) * (hot(K) && coldOut() ? HOT : 1);      // eaten with the spoon you carved (fireside.js)
   state.fed = Math.min(Math.max(900, K.fed * spoon, state.fed || 0), (state.fed || 0) + K.fed * part * x * spoon);
   if (K.trip) state.trip = Math.min(TRIP.most, (state.trip || 0) + TRIP.lasts * part);
   return K.legs * part * x;                               // the share of the reserve it gives back
@@ -416,7 +463,7 @@ export function sipCoffee(state, lasts, n = 1) {
   const K = COFFEES[state.now.coffee] ?? COFFEES.dunkin, part = Math.min(state.cup, n / K.sips);
   state.cup = state.cup - part < 1e-6 ? 0 : state.cup - part;
   // A pot of your own has its beans and its grind in it (roasts.js); what is had last says how strong the lift is (coffeeLift).
-  const B = K.brewed && state.now.pot || PLAIN;
+  const B = K.brewed && state.now.pot || PLAIN; if (state.pantry?.cooler && cold(K) && warmOut()) lasts *= COLD;
   state.boost = Math.max(state.boost || 0, Math.min(lasts * 2, (state.boost || 0) + lasts * K.kick * part * B.long));
   if (B.long) state.now.lift = B.power;
   state.coffeeHad = (state.coffeeHad ?? 0) + lasts * K.kick * part;
@@ -430,12 +477,13 @@ export const meals = state => Object.entries(pantry(state).meal).filter(([, n]) 
 let larder = null;
 export const setLarder = l => { larder = l; };
 export function canCook(state, what, { fire = false } = {}) {
-  if (!state.stove && !(fire && SNACKS[what]?.fire)) return 'No camp stove: the corner store and the workshops with coffee sell one';
+  if (!state.stove && !BREWERS[what]?.sand && !(fire && SNACKS[what]?.fire)) return 'No camp stove: the corner store and the workshops with coffee sell one';
   if (what === 'stew') return state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : !state.pantry?.stewpot ? 'No stew pot: the corner store sells one' : potLuck(state, larder?.edible) ? '' : 'It takes two things from the bag: fish, camp food, or what you have picked';
   const R = SNACKS[what]?.needs ?? COFFEES[what]?.needs;
   if (R && COFFEES[what]) return state.cup > 0 ? `Finish the ${(COFFEES[state.now.coffee] ?? COFFEES.dunkin).name.toLowerCase()} first` : larder.takes(state, R) ? '' : `It takes ${larder.words(R)}`;
   if (R && !(state.bite > 0)) return larder.takes(state, R) ? '' : `It takes ${larder.words(R)}`;
   if (BREWERS[what] && !hasBrewer(state, what)) return `No ${BREWERS[what].name === 'AeroPress' ? 'AeroPress' : 'V60'}: the corner store and the workshops with coffee sell one`;
+  if (BREWERS[what]?.sand && sandHere()) return sandHere();
   if (BREWERS[what]) return state.cup > 0 ? 'Finish the coffee you have first' : !(state.beans > 0) ? 'Out of coffee beans' : '';
   return state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : !(pantry(state).meal[what] > 0) ? 'None of that in the bag' : '';
 }
@@ -498,7 +546,7 @@ export function wearOffMore(state, dt) {
 
 // Every kind there is as a small number (1 up; 0 is nothing), for a friend's page (net.js).
 // Added after pages were already talking to each other: numbered last, so an older page still sees every older kind right. New ones go on the end of this line.
-const LATER = ['pilsner', 'radler', 'wheat', 'sour', 'nobeer', 'nolabel', 'farmhouse', 'mild', 'smoked', 'barley', 'harvest', 'flask', 'cigar', 'cob', 'briar', 'sachet'];
+const LATER = ['pilsner', 'radler', 'wheat', 'sour', 'nobeer', 'nolabel', 'farmhouse', 'mild', 'smoked', 'barley', 'harvest', 'flask', 'cigar', 'cob', 'briar', 'sachet', 'cornpale', 'corn', 'cornblack', 'mine', 'soup', 'sandpot', 'loons', 'quarry', 'tuesdays', 'geese', 'lanterns', 'herons', 'postmarks'];
 const KINDS = [['beer', BEERS], ['smoke', SMOKES], ['snack', SNACKS], ['coffee', COFFEES]].flatMap(([what, list]) => Object.keys(list).map(id => ({ what, id }))).sort((a, b) => LATER.indexOf(a.id) - LATER.indexOf(b.id));
 export const kindNumber = (what, id) => KINDS.findIndex(q => q.what === (what === 'joint' ? 'smoke' : what) && q.id === id) + 1;
 export const kindAt = n => KINDS[n - 1] ?? null;

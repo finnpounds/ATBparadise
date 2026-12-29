@@ -10,7 +10,8 @@
 // It holds you, as a berm does: no balancing. The stick right over to a side for a moment steps off that way; both brakes held stop on it, in a stall.
 //
 // One of GRINDS: { kind, pts: [[x, y, z], ...] along its top, w (half its width), inner (1 or -1: the only side you can get off, the right or the
-// left of it going from its first point to its last; 0 either), solid (a bike beside it is stopped by it) }. `ready` works out the rest.
+// left of it going from its first point to its last; 0 either), solid (a bike beside it is stopped by it), bridge (the bridge it is a rail of: nothing is
+// there while that is still broken), timber (a rail of a bridge over a gap, some of them on a hump: pulled up onto from a little lower), deck (the skinny it is the top of: you can ride along that too, so it takes hold only of a hop from beside it or with the stick over to a side, or of a bike steered off its edge; see onDeck) }. `ready` works out the rest.
 const G = 9.8;
 export const REACH = 1.15;                      // m to the side of it a hop steered toward it still catches it
 const OVER = 0.38;                              // and this near, it needs no steering
@@ -22,6 +23,8 @@ const SLOW = 1.1;                               // m/s: slower than this it stop
 export const DRAG = { rail: 0.03, handrail: 0.04, log: 0.06, ledge: 0.06, wall: 0.11, railway: 0.003 };
 const ACROSS = 1.2, WHIPPED = 0.55;             // rad: how far across the bike goes in a chainring slide, and how whipped it has to land for one
 const OUT = 0.65, OUT_FOR = 0.14;               // the stick this far over, for so long, steps off
+const OFF_IT = 0.8, OVER_IT = 2.3;              // m/s: going sideways this fast over a log you could ride is hopping off it; and up, to clear it stepping off to its far side
+const EDGE = 0.3, NEAR_TOP = 0.12, SWERVE = 2;  // riding along a log: the stick this far over as the wheels leave its edge drops onto it, still this near its top; going sideways faster than this (m/s) is riding off it
 const COUNTS = 2, LONG = 50 / 3.28084;          // m slid before it is a trick; and 50 ft is a long one
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -47,6 +50,7 @@ export function at(g, s) {
 export function nearest(list, x, z, reach, far = 0) {
   let best = null, most = reach;
   for (const g of list) {
+    if (g.bridge?.open === false) continue;              // a bridge still to be mended (world.js, mendCrossing)
     if (x < g.box[0] - reach || x > g.box[1] + reach || z < g.box[2] - reach || z > g.box[3] + reach) continue;
     for (let i = 1; i < g.pts.length; i++) {
       const a = g.pts[i - 1], l = g.s[i] - g.s[i - 1], ux = (g.pts[i][0] - a[0]) / l, uz = (g.pts[i][2] - a[2]) / l;
@@ -65,6 +69,18 @@ export function side(list, x, z, y) {
   return Math.abs(q.v) < room && y < top - SIT - 0.08 ? [-uz * s, ux * s, room - Math.abs(q.v)] : null;
 }
 
+// A log you can ride along (Finn, 2026-12-29: "you should still be able to ride on top of them. But if you like go to the side, you'll start grinding it and you can pop off").
+// The top is for riding: a hop with the stick let be comes down on it again. What takes hold is asked for: steered off its edge, hopped at from beside it, or hopped with the stick over to a side or the bike whipped.
+// Returns which side of it the bike hangs on (as `inner`), or 0 for no.
+function onDeck(b, input, q, dir, top, off, nearing, asked) {
+  const st = input.steer || 0, out = Math.sign(q.v) || 1;
+  if (!(b.hopped || input.hop || input.hopHeld)) return off >= q.g.w && off < q.g.w + 0.25 && b.y > top - NEAR_TOP && asked < -EDGE && nearing > -SWERVE ? out : 0;
+  if (nearing < -OFF_IT) return 0;
+  if (off >= q.g.w) return off < OVER || asked > 0.25 || nearing > 0.5 ? out : 0;
+  if (Math.abs(st) > EDGE) return Math.sign(st) * dir;
+  return Math.abs(Math.sin(b.heading - Math.atan2(b.vx, b.vz))) > Math.sin(WHIPPED) ? out : 0;
+}
+
 // In the air (physics.js, the end of every step): is there something under it to slide on?
 export function catchOn(b, input, world) {
   if (!world.GRINDS?.length || b.grounded || b.looped || b.flipDir || b.walking || b.vy > 1.2) return false;
@@ -73,16 +89,17 @@ export function catchOn(b, input, world) {
   const q = nearest(world.GRINDS, b.x, b.z, REACH);
   if (!q) return false;
   const [, top, , ux, uz, rise] = at(q.g, q.s), along = b.vx * ux + b.vz * uz, dir = Math.sign(along) || 1, sit = top - SIT;
-  if (Math.abs(along) < ALONG * vh || b.y < sit - (q.g.kind === 'handrail' || q.g.kind === 'wall' ? HIGH : LIFT) || b.y > sit + ABOVE || (dir > 0 ? q.g.len - q.s : q.s) < 0.6) return false;
+  if (Math.abs(along) < ALONG * vh || b.y < sit - (q.g.timber ? HIGH + 0.15 : q.g.kind === 'handrail' || q.g.kind === 'wall' ? HIGH : LIFT) || b.y > sit + ABOVE + (q.g.deck ? 0.12 : 0) || (dir > 0 ? q.g.len - q.s : q.s) < 0.6) return false;
   if (b.vy > rise * along + 0.4 && b.y > sit) return false;                            // still on its way up past it
   const off = Math.abs(q.v), way = -Math.sign(q.v), nearing = (-b.vx * uz + b.vz * ux) * way;   // way: to its right (1) or left it lies from here, as it runs
   const asked = (input.steer || 0) * way * dir;                                        // the stick toward it
-  if (off > OVER ? !(asked > 0.25 || nearing > 0.5) : nearing < -1 || asked < -OUT) return false;
+  const hang = q.g.deck ? onDeck(b, input, q, dir, top, off, nearing, asked) : 0;
+  if (q.g.deck ? !hang : off > OVER ? !(asked > 0.25 || nearing > 0.5) : nearing < -1 || asked < -OUT) return false;
   const travel = Math.atan2(ux * dir, uz * dir), turned = wrap(b.heading - travel), back = Math.abs(turned) > Math.PI / 2;
   const w = back ? wrap(turned - Math.PI) : turned, over = Math.abs(w) > WHIPPED;
   // On the side it came from, or the only side there is. A bike coming down whipped sits right on it.
-  const from = q.g.inner || Math.sign(q.v) || 1;
-  b.grind = { g: q.g, s: q.s, dir, v: vh, side: from, across: over ? Math.sign(w) * ACROSS : 0, back, turned, off: q.v, up: b.y - sit, t: 0, run: 0, free: Math.abs(input.steer || 0) < 0.4, out: 0, kind: over ? 'Chainring slide' : 'Pedal grind' };
+  const from = q.g.inner || hang || Math.sign(q.v) || 1;
+  b.grind = { g: q.g, s: q.s, dir, v: vh, side: from, across: over ? Math.sign(w) * ACROSS : 0, back, turned, off: q.v, up: b.y - sit, t: 0, run: 0, soft: !!hang && !b.hopped, free: Math.abs(input.steer || 0) < 0.4, out: 0, kind: over ? 'Chainring slide' : 'Pedal grind' };
   Object.assign(b, { table: 0, tableMost: 0, whipMost: 0, spun: 0, aloft: 0, airTip: 0, airArmed: false, footOut: false, footOff: 0, hopping: false, hopped: false, flipAsk: 0, flipOver: 0,
     wheelie: 0, wheelieRate: 0, nose: 0, noseRate: 0, skid: false, landDrift: 0, slide: 0, impact: 0, past: null });
   return true;
@@ -109,7 +126,7 @@ export function slide(b, input, dt, world, pop) {
   const across = r.across * (ending ? 0.5 : 1), goal = (r.back ? Math.PI * (Math.sign(r.turned) || 1) : 0) + across;
   r.turned += wrap(goal - r.turned) * Math.min(1, 11 * dt);
   r.off += ((r.across ? 0 : r.side * (g.w + 0.15)) - r.off) * ease;
-  r.up += -r.up * Math.min(1, 16 * dt);
+  r.up += ((g.deck && r.across && ending ? SIT : 0) - r.up) * Math.min(1, (r.soft ? 9 : 16) * dt);     // (let down gently off the edge of a log); across a log with a ramp at its end: the wheels up level with it, to roll down that
   const travel = Math.atan2(ux * r.dir, uz * r.dir), vy = rise * r.dir * r.v;
   b.x = x - uz * r.off; b.z = z + ux * r.off; b.y = y - SIT + r.up;
   b.vx = ux * r.dir * r.v; b.vz = uz * r.dir * r.v; b.vy = vy;
@@ -132,7 +149,7 @@ export function slide(b, input, dt, world, pop) {
     off(may && Math.abs(st) > 0.3 ? to * 1.7 * Math.abs(st) : 0, pop);
     b.hopping = b.hopped = true; b.hopTip = 0.22;
   } else if (gone) off(0, 0);
-  else if (r.out > OUT_FOR) off(to * 1.9, 0.9);
+  else if (r.out > OUT_FOR) off(to * 1.9, g.deck && to !== Math.sign(r.off) ? OVER_IT : 0.9);
   else if (r.v < SLOW && held) {                                                       // both brakes: it stops there and balances, a stall
     paid();
     b.stall = r.across ? 'Chainring stall!' : 'Rail stall!';

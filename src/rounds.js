@@ -20,16 +20,17 @@ export function createRounds(riders, { hour, on = () => true, poses } = {}) {
     days.set(r, out);
   })());
   const put = (r, s) => riders.settle(r, { hub: `day:${r.id}`, stand: [s.x, s.z], bike: [s.x - Math.cos(s.face) * 1.9 - Math.sin(s.face) * 0.6, s.z + Math.sin(s.face) * 1.9 - Math.cos(s.face) * 0.6], heading: s.face + 0.5, facing: s.face });
-  riders.onHub((r, id) => { const s = id.startsWith('day:') && days.get(r)?.find(q => q?.id === id); if (!s) return false; put(r, s); r.dayAt = s; r.dayT = 0; return true; });
+  riders.onHub((r, id) => { const s = id.startsWith('day:') && (r.trip?.id === id ? r.trip : days.get(r)?.find(q => q?.id === id)); if (!s) return false; put(r, s); r.dayAt = s; r.dayT = 0; return true; });
   const now = (r, h) => days.get(r)?.find(s => s && h >= s.h0 && h < s.h1) ?? null, here = r => (r.at?.hub?.startsWith?.('day:') && !r.at.leaving && r.dayAt) || null;
   let wait = 0, was = null;
   function step(dt, you = { x: 1e9, z: 1e9 }) {
-    for (const r of mine) if (here(r)) r.dayT += dt;
+    for (const r of riders.riders) if (here(r)) r.dayT += dt;
     if (jobs.length) { const t = performance.now(); while (jobs.length && performance.now() - t < 0.6) if (jobs[0].next().done) jobs.shift(); return; }
     if ((wait -= dt) > 0) return;
     wait = 1;
     const h = hour(), jump = was === null || Math.abs(h - was) > 0.7; was = h;       // just loaded, or slept: they are where they would be by now
     for (const r of mine) {
+      if (r.trip) continue;                                // out with you somewhere (comealong.js)
       const s = on() ? now(r, h + 0.6) ?? now(r, h) : null, at = here(r);
       if (at) { if (at !== s && !r.sesh && !r.at.joined && r.dayT > 25) riders.leave(r, null); continue; }
       if (!s) { r.daySlot = null; continue; }
@@ -41,7 +42,14 @@ export function createRounds(riders, { hour, on = () => true, poses } = {}) {
       r.daySlot = s;
     }
   }
-  return { step, here, days, ready: () => !jobs.length, plan() { while (jobs.length) if (jobs[0].next().done) jobs.shift(); },
+  // Off somewhere because they asked you along (comealong.js). s: a stop like one of their own; game: one of riders.js's own games instead, { id, x, z }, played as they always play it.
+  const trips = {
+    send(r, s, game = null) { r.trip = s; riders.leave(r, game || { id: s.id, x: s.x, z: s.z }); },
+    there: r => !!r.trip && here(r) === r.trip,
+    put(r, s, game) { if (game) { r.at = null; riders.toGame(r, game); } else { put(r, s); r.dayAt = s; r.dayT = 0; } },
+    done(r, game) { r.trip = null; if (!game && r.at && !r.at.leaving) riders.leave(r, null); },
+  };
+  return { ...trips, step, here, days, ready: () => !jobs.length, plan() { while (jobs.length) if (jobs[0].next().done) jobs.shift(); },
     dress(r, me, want, far, dt) {
       const s = here(r), a = r.at;
       if (!s || a.roll || Math.hypot(a.walk[0] - a.stand[0], a.walk[1] - a.stand[1]) > 0.3 || want.off || want.aim != null) { if (me.userData.does || me.userData.has) putDown(me); return want; }

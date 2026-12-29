@@ -13,7 +13,7 @@ import { careWord } from './plows.js';
 import { legend } from './pad.js';
 import * as US from './units.js';
 import { MAPS, MAP_ID, mayTravel } from './maps.js';
-import { LAY, PICTURE, SHEET, apart, isleAt, onSheet } from './chart.js';
+import { FIVE, LAY, PICTURE, REACH, SHEET, STORY_SHEET, apart, isleAt as isleOn, onSheet as placeOn } from './chart.js';
 
 // The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
 export const KINDS = [
@@ -29,7 +29,7 @@ const RANK = Object.fromEntries(KINDS.map(([k], i) => [k, i]));
 // when a controller is in use, is { x, z, label }, label saying what Cross would do there.
 // ridden(name) adds your times on a trail to its name.
 // quests: { list() -> [{ id, group, title, note, at }], pick(mission), tracked() -> id }, the Missions tab (main.js missions()).
-// chart: { on() -> whether zooming out past the whole island shows all of them (chart.js), go(id): flies there }.
+// chart: { on() -> whether zooming out past the whole island shows all of them (chart.js), go(id): flies there, five: Story mode's, its five islands to look at and no flying }.
 export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: () => [], pick() {}, tracked: () => null }, veil = null, ridden = () => '', chart = { on: () => false, go() {} }) {
   const el = document.getElementById('bigmap');
   el.innerHTML = '<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button><button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><nav class="legend"></nav>';
@@ -72,8 +72,26 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   };
   // The chart of every island: open, the picture (fetched the first time), the island picked, and when the wheel last turned (it takes a fresh turn to go over the edge or back).
   let wide = false, sheet = null, chosen = null, wheeled = 0;
+  const SEA = chart.five ? STORY_SHEET : SHEET, ISLES = chart.five ? FIVE : Object.keys(LAY), onSheet = (id, x, z) => placeOn(id, x, z, SEA), isleAt = (u, v) => isleOn(u, v, SEA, ISLES);
+  let five = null;                                    // the picture with only the story's islands in it, made once
+  const picture = () => {
+    if (!sheet) { sheet = new Image(); sheet.src = PICTURE; }
+    if (!sheet.complete || !sheet.naturalWidth) return null;
+    if (!chart.five) return sheet;
+    if (!five) {                                       // each island's own round of the picture, its edge let go into the sea
+      const k = sheet.naturalWidth / SHEET.w, n = Math.round(SEA.w * k), bit = document.createElement('canvas'), b = bit.getContext('2d'); five = document.createElement('canvas'); five.width = five.height = n;
+      const f = five.getContext('2d'); f.fillStyle = '#3a8098'; f.fillRect(0, 0, n, n);
+      for (const id of ISLES) {
+        const r = (LAY[id][2] + REACH) * k, [x, y] = LAY[id]; bit.width = bit.height = Math.ceil(r * 2);
+        b.drawImage(sheet, (SHEET.x - x) * k + r, (SHEET.y - y) * k + r);
+        const g = b.createRadialGradient(r, r, r - 0.3 * k, r, r, r); g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent'); b.globalCompositeOperation = 'destination-in'; b.fillStyle = g; b.fillRect(0, 0, r * 2 + 1, r * 2 + 1);
+        f.drawImage(bit, (x - SEA.x) * k - r, (y - SEA.y) * k - r);
+      }
+    }
+    return five;
+  };
   function overEdge(out) {
-    if (out && !sheet) { sheet = new Image(); sheet.src = PICTURE; }
+    picture(); if (out) chart.opened?.();
     wide = out; chosen = null; barWas = '';
     view.x = view.z = 0; view.zoom = 1;
   }
@@ -88,6 +106,25 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     hold();
   }
 
+  // The way onto the chart that is always in sight (Finn, 2026-12-29, on Loch Ring: "I literally can't get off"): all the islands, small, in a corner of the island's own map, on the
+  // left when you are under the right one. Pressed, it is the chart.
+  const SMALL = 0.21, EDGE = 0.012;
+  let corner = 1;                                     // 1 the bottom right, 0 the bottom left
+  const inSmall = (u, v) => !wide && chart.on() && v > 1 - SMALL - EDGE && (corner ? u > 1 - SMALL - EDGE : u < SMALL + EDGE);
+  const onSmall = p => inSmall((p.x - view.x) / span() / 2 + 0.5, (p.z - view.z) / span() / 2 + 0.5);
+  function drawSmall(px, bike, lit) {
+    const w = px * SMALL, u = (bike.x - view.x) / span() / 2 + 0.5, v = (bike.z - view.z) / span() / 2 + 0.5, over = 1 - SMALL - EDGE * 3;
+    if (v > over) { if (u > over) corner = 0; else if (u < 1 - over) corner = 1; }
+    const x = corner ? px - w - px * EDGE : px * EDGE, y = px - w - px * EDGE, pic = picture(), [hx, hy] = onSheet(MAP_ID, bike.x, bike.z), fs = Math.max(px / 58, 9 * Math.min(devicePixelRatio, 2));
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, w, w * 0.05); ctx.fillStyle = '#3a8098'; ctx.fill(); ctx.clip();
+    if (pic) { ctx.imageSmoothingEnabled = true; ctx.drawImage(pic, x, y, w, w); }
+    ctx.fillStyle = 'rgba(16, 44, 56, .72)'; ctx.fillRect(x, y + w - fs * 1.7, w, fs * 1.7); ctx.restore();
+    ctx.beginPath(); ctx.roundRect(x, y, w, w, w * 0.05); ctx.strokeStyle = lit ? '#ffd23a' : '#fff'; ctx.lineWidth = px / (lit ? 170 : 300); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + hx * w, y + hy * w, px / 130, 0, 6.283); ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = '#1d1d1f'; ctx.lineWidth = px / 500; ctx.fill(); ctx.stroke();
+    ctx.font = `700 ${Math.round(fs)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(chart.five ? 'The islands' : 'Every island', x + w / 2, y + w - fs * 0.82);
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  }
+
   // Where on the world a mouse event points.
   const at = e => {
     const box = canvas.getBoundingClientRect();
@@ -96,7 +133,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   let drag = null;                                    // a press that moves more than a few pixels pans instead of clicking
   canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointerup', () => { setTimeout(() => { drag = null; }); });
-  canvas.addEventListener('click', e => { if (!drag?.moved) wide ? api.pick(at(e)) : onClick(at(e)); });
+  canvas.addEventListener('click', e => { if (drag?.moved) return; const p = at(e); if (wide) api.pick(p); else if (onSmall(p)) overEdge(true); else onClick(p); });
   canvas.addEventListener('pointermove', e => {
     if (drag && (drag.moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6)) {
       const per = 2 * span() / canvas.getBoundingClientRect().width;
@@ -105,7 +142,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       drag = { x: e.clientX, y: e.clientY, moved: true };
     }
     const p = at(e), box = canvas.getBoundingClientRect();
-    hover = world.trailAt(p.x, p.z, 25);
+    hover = onSmall(p) ? '' : world.trailAt(p.x, p.z, 25);
+    canvas.style.cursor = onSmall(p) ? 'pointer' : '';
     pointer = { x: (e.clientX - box.left) / box.width * size, y: (e.clientY - box.top) / box.height * size };
   });
   canvas.addEventListener('pointerleave', () => { pointer = null; });
@@ -118,7 +156,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
 
   help.addEventListener('click', e => {
     const what = e.target.closest('[data-do]')?.dataset.do;
-    if (what === 'choose') api.choose(); else if (what === 'side') api.show(); else if (what === 'book') { api.close(); quests.book(); } else if (what === 'close') api.close(); else if (what === 'fly') chart.go(chosen);
+    if (what === 'choose') api.choose(); else if (what === 'side') api.show(); else if (what === 'book') { api.close(); quests.book(); } else if (what === 'close') api.close(); else if (what === 'fly') chart.go(chosen); else if (what === 'chart') overEdge(true);
     else if (what) api.zoom(what === 'in' ? 1 : -1);
   });
 
@@ -139,24 +177,25 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   function drawChart(px, bike, aim) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
     ctx.fillStyle = '#3a8098'; ctx.fillRect(0, 0, px, px);
-    if (sheet.complete && sheet.naturalWidth) ctx.drawImage(sheet, 0, 0, px, px);
+    const pic = picture(); if (pic) ctx.drawImage(pic, 0, 0, px, px);
     const here = onSheet(MAP_ID, bike.x, bike.z).map(v => v * px), over = aim && isleAt(...aim), to = [chosen, over].find(id => id && id !== MAP_ID), fs = Math.max(px / 52, 10 * Math.min(devicePixelRatio, 2));
-    if (to) {                                          // over the sea, a little round
+    if (to && !chart.five) {                           // over the sea, a little round
       const [x, y] = onSheet(to).map(v => v * px), mx = (x + here[0]) / 2 + (y - here[1]) * 0.12, my = (y + here[1]) / 2 - (x - here[0]) * 0.12;
       ctx.beginPath(); ctx.moveTo(...here); ctx.quadraticCurveTo(mx, my, x, y);
       ctx.setLineDash([px / 90, px / 110]); ctx.lineWidth = px / 260; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.setLineDash([]);
       drawIcon(ctx, '🚁', (here[0] + 2 * mx + x) / 4, (here[1] + 2 * my + y) / 4, Math.round(px / 26));
     }
     ctx.font = `700 ${Math.round(fs)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
-    for (const id in LAY) {
+    for (const id of ISLES) {
       const [x, y] = onSheet(id).map(v => v * px), name = MAPS[id].name, half = ctx.measureText(name).width / 2 + 4, lit = id === chosen || id === over;
-      const tx = Math.max(half, Math.min(px - half, x)), ty = Math.min(px - fs * 1.3, y + LAY[id][2] / SHEET.w * px);
+      const tx = Math.max(half, Math.min(px - half, x)), ty = Math.min(px - fs * 1.3, y + LAY[id][2] / SEA.w * px);
       ctx.lineWidth = fs / 3.2; ctx.strokeStyle = 'rgba(16, 44, 56, .85)'; ctx.strokeText(name, tx, ty);
       ctx.fillStyle = id === MAP_ID ? '#ffd23a' : lit ? '#fff' : '#f3ead2'; ctx.fillText(name, tx, ty);
     }
     ctx.beginPath(); ctx.arc(...here, px / 110, 0, 6.283); ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = '#1d1d1f'; ctx.lineWidth = px / 400; ctx.fill(); ctx.stroke();
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
     const id = chosen ?? over;
+    if (chart.five) return !id ? 'The islands' : id === MAP_ID ? `${MAPS[id].name}: you are here` : `${MAPS[id].name}, ${US.far(apart(MAP_ID, id))} away`;
     return !id ? 'Every island. Pick one to fly there.' : id === MAP_ID ? `${MAPS[id].name}: you are here` : `${MAPS[id].name}, ${US.far(apart(MAP_ID, id))} · ${MAPS[id].blurb}`;
   }
 
@@ -166,16 +205,19 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       open = true; el.hidden = false; quests.opened?.(); if (wide) overEdge(false);
       if (bike) { view.x = bike.x; view.z = bike.z; hold(); }
     },
+    chart() { if (chart.on()) overEdge(!wide); },    // every island, or back to this one
+    onSmall,                                         // whether a point on the map is on the small picture of them
     wide: () => wide,                                // the chart is up, not the island's own map
     here: b => { const [u, v] = onSheet(MAP_ID, b.x, b.z); return { x: (u - 0.5) * 2 * world.HALF, z: (v - 0.5) * 2 * world.HALF }; },   // where you are on the chart, as a point on the map's square
     // An island pressed on the chart, p as a point on the map's square: the first press picks it, a second flies there. This island is the way back to its own map.
     pick(p) {
       const id = isleAt(...unit(p));
       if (id === MAP_ID) return overEdge(false);
+      if (chart.five) { chosen = id; return; }         // to look at: the trains go there
       if (id && id === chosen) return chart.go(id);
       chosen = id;
     },
-    label(p) { const id = isleAt(...unit(p)); return !id ? '' : id === MAP_ID ? 'Back to this island' : id === chosen ? `Fly to ${MAPS[id].name}` : `Pick ${MAPS[id].name}`; },
+    label(p) { const id = isleAt(...unit(p)); return !id ? '' : id === MAP_ID ? 'Back to this island' : chart.five ? '' : id === chosen ? `Fly to ${MAPS[id].name}` : `Pick ${MAPS[id].name}`; },
     // Through the missions from the controller or keys: step(1) or step(-1) moves the highlight (scrolling the list to it),
     // choose() tracks the highlighted one, as a click would.
     step(dir) {
@@ -227,10 +269,10 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         caption.textContent = drawChart(px, bike, aim);
         if (cursor) drawCursor(cursor.x + world.HALF, cursor.z + world.HALF, px / (2 * world.HALF), px / 110);
         const bar = legend([
-          pad ? { k: '✕', what: cursor.label ?? '', main: true } : { what: chosen ? `${touch ? 'Tap' : 'Click'} it again, or` : `${touch ? 'Tap' : 'Click'} an island to pick it` },
-          !pad && chosen && { what: `Fly to ${MAPS[chosen].name}`, act: 'fly', main: true },
+          pad ? cursor.label && { k: '✕', what: cursor.label, main: true } : !chart.five && { what: chosen ? `${touch ? 'Tap' : 'Click'} it again, or` : `${touch ? 'Tap' : 'Click'} an island to pick it` },
+          !pad && chosen && !chart.five && { what: `Fly to ${MAPS[chosen].name}`, act: 'fly', main: true },
           '|',
-          { k: touch ? '' : pad ? 'R2' : '+', what: 'This island', act: 'in' },
+          { k: touch ? '' : pad ? 'L3' : 'E', what: 'This island', act: 'in' },
           { k: touch ? '' : pad ? '◯' : 'M', what: 'Close', act: 'close', go: true },
         ]);
         if (bar !== barWas) help.innerHTML = barWas = bar;
@@ -275,7 +317,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
       // under them until a closer zoom parts them. Then names, again most important first, none on top of another.
       const shown = marks.filter(m => !off.has(m.kind) || m.kind === 'goal' || !m.kind)
-        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.shape === 'sapling' ? dot * 3.1 : m.icon ? dot * 1.9 : m.shape === 'star' ? dot * 2 : m.shape === 'order' ? dot * (m.now ? 2.3 : 1.9) : m.shape ? dot * 1.5 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
+        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.shape === 'sapling' ? dot * 3.1 : m.big ? dot * 2.4 : m.icon ? dot * 1.9 : m.shape === 'star' ? dot * 2 : m.shape === 'order' ? dot * (m.now ? 2.3 : 1.9) : m.shape ? dot * 1.5 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
         .map(q => q.m.shape === 'sapling' ? { ...q, y: q.y - q.r * 0.9 } : q)      // a small tree stands on its spot
         .filter(q => q.x > -40 && q.y > -40 && q.x < px + 40 && q.y < px + 40)
         .sort((a, b) => a.rank - b.rank);
@@ -361,6 +403,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         ctx.fillText(letter, x, y);
       }
       ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+      if (chart.on()) drawSmall(px, bike, aim && inSmall(aim.x / px, aim.y / px));
       if (cursor) drawCursor(cursor.x - left, cursor.z - top, k, dot);
       caption.textContent = [signed(cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover), !phone && summary, view.zoom > 1.01 && `${view.zoom.toFixed(1)}×`].filter(Boolean).join(' · ');
       // The legend along the foot, as on the parts screen (pad.js): for the controller, the keys or a finger.
@@ -375,7 +418,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         beside && !touch && { k: k2('R stick', '↑ ↓'), what: 'List' },
         beside && pad && { k: '△', what: tab === 'key' ? 'List of missions' : 'Key', act: 'side' },
         pad && mayTravel(prefs()) && { k: 'L1 R1', what: 'Next place', wide: true },
-        { k: !touch && view.zoom <= 1 && chart.on() ? k2('R2', '+') : k2('L2 R2', '− +'), what: touch ? 'Closer' : 'Zoom', act: 'in' }, touch && { what: 'Farther', act: 'out' }, !touch && view.zoom <= 1 && chart.on() && { k: k2('L2', '−'), what: 'Every island', act: 'out' },
+        { k: k2('L2 R2', '− +'), what: touch ? 'Closer' : 'Zoom', act: 'in' }, touch && { what: 'Farther', act: 'out' }, chart.on() && { k: k2('L3', 'E'), what: chart.five ? 'The islands' : 'Every island', act: 'chart' },
         { k: k2('◯', 'M'), what: 'Close', act: 'close', go: true },
       ]);
       if (barNow !== barWas) help.innerHTML = barWas = barNow;

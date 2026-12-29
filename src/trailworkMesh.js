@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { DRAWS } from './drawbridges.js';
 import { DEADFALL, MUD, DIGS, BERM_SPOTS, ROLL_SPOTS, CROSSINGS, height, HALF } from './world.js';
 import { JOBS, isDone } from './trailwork.js';
+import { LIMBS } from './ownTrail.js';
+import { createOwnTrailMesh } from './ownTrailMesh.js';
 
 export function createTrailWorkMesh({ scene, state, retile, crossings }) {
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -113,6 +115,7 @@ export function createTrailWorkMesh({ scene, state, retile, crossings }) {
     return [d.x + fx * u + fz * v, d.z + fz * u - fx * v];
   })));
 
+  const own = createOwnTrailMesh({ scene, state, height, cut: i => isDone(state, 'limb', i) });    // your signs, and the branches
   // Shows each job as the save has it.
   function show(kind, i) {
     const done = isDone(state, kind, i);
@@ -129,11 +132,13 @@ export function createTrailWorkMesh({ scene, state, retile, crossings }) {
   ROLL_SPOTS.forEach((d, i) => show('rollers', i));
 
   return {
+    own, retile,
     // A job's progress while it is worked (0 to 1): the stones, or a bridge's planks, go down one by one.
     progress(job, share) { if (job.kind === 'mud') lay(job.i, share); if (job.kind === 'bridge') crossings.show(job.i, Math.min(0.99, share)); },   // (its last boards come away at the end)
     // A job finished (trailwork.js finishJob has changed the world): show it, and rebuild the ground it changed.
     finished(job) {
       if (job.kind === 'bridge') { crossings.show(job.i, 1); return; }
+      if (job.kind === 'limb') { own.limb(job.i); return; }
       if (job.kind === 'draw') return;   // drawbridgeMesh.js shows it move
       show(job.kind, job.i);
       if (job.kind !== 'deadfall') retile(...job.at, job.kind === 'dig' ? DIGS[job.i].len : job.kind === 'berm' || job.kind === 'rollers' ? 16 : MUD[job.i].r);
@@ -141,6 +146,7 @@ export function createTrailWorkMesh({ scene, state, retile, crossings }) {
     // Jobs not yet done, for both maps. Mud holes are only dots, there are so many.
     marks(full) {
       const out = [];
+      if (full && state.tools?.loppers) LIMBS.forEach((l, i) => { if (!isDone(state, 'limb', i)) out.push({ x: l.x, z: l.z, color: '#4d7c3a', kind: 'work', label: `A branch over ${l.trail}: cut it back (+${JOBS.limb.pay})` }); });
       DEADFALL.forEach((d, i) => { if (!isDone(state, 'deadfall', i)) out.push({ x: d.x, z: d.z, color: '#78716c', icon: JOBS.deadfall.icon, kind: 'work', label: full && `Deadfall across ${d.trail || 'the trail'}: saw it out (+${JOBS.deadfall.pay} caps)` }); });
       DIGS.forEach((d, i) => { if (!isDone(state, 'dig', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.dig.icon, kind: 'work', label: full && `Flagged for a jump on ${d.trail || 'the trail'}: dig it (+${JOBS.dig.pay} caps)` }); });
       BERM_SPOTS.forEach((d, i) => { if (!isDone(state, 'berm', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.berm.icon, kind: 'work', label: full && `Flagged for a berm on ${d.trail || 'the trail'}: build it (+${JOBS.berm.pay} caps)` }); });
