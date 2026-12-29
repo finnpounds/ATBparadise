@@ -2429,16 +2429,16 @@ console.log('\nHandling:');
     {
       const { DIALS, LEAST, strengthOf, measure } = await import('./src/strength.js'), { AS_IT_CAME } = await import('./src/physics.js');
       const { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js'), T = tuneFor(STOCK);
-      // The standard rider is Finn's own numbers since 2026-12-23. His save, with those dials set, rides exactly as before with none set; a dial set
-      // to something else keeps its legs; one never touched is the standard rider; and it is done once.
+      // The standard rider is Finn's own numbers since 2026-12-23, but for the hop, a touch higher since 2026-12-29 (for every rider, dial set or not: `higher`).
+      // His save, with those dials set, is the standard rider with none set; a dial set to something else keeps its legs; one never touched is the standard rider; and it is done once.
       {
         const { settleLegs, LEGS } = await import('./src/saves.js'), settled = (strength, legs) => { const s = { strength, legs }; settleLegs(s); return s; };
-        const finn = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 };
+        const finn = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 0.9, pump: 1 }, higher = id => id === 'hop' ? AS_IT_CAME.hop / finn.hop : 1;
         const his = settled({ ...finn }), some = settled({ power: 2, hop: 0.5, sprint: 1 }), again = { ...some, strength: { ...some.strength } }; settleLegs(again);
-        expect(!his.strength && his.legs === LEGS && strengthOf(his) === AS_IT_CAME && JSON.stringify(finn) === JSON.stringify(AS_IT_CAME), "Finn's own save should ride exactly as it did");
-        expect(Math.abs(strengthOf(some).power - 2) < 1e-9 && Math.abs(strengthOf(some).hop - 0.5) < 1e-9 && strengthOf(some).sprint === AS_IT_CAME.sprint && strengthOf(some).climb === AS_IT_CAME.climb, 'a dial set before the standard rider changed should keep the legs it gave');
+        expect(!his.strength && his.legs === LEGS && strengthOf(his) === AS_IT_CAME && JSON.stringify({ ...finn, hop: AS_IT_CAME.hop }) === JSON.stringify(AS_IT_CAME) && higher('hop') > 1 && higher('hop') < 1.2, "Finn's own save should ride as the standard rider, his hop a touch higher");
+        expect(Math.abs(strengthOf(some).power - 2) < 1e-9 && Math.abs(strengthOf(some).hop - 0.5 * higher('hop')) < 1e-9 && strengthOf(some).sprint === AS_IT_CAME.sprint && strengthOf(some).climb === AS_IT_CAME.climb, 'a dial set before the standard rider changed should keep the legs it gave');
         expect(JSON.stringify(again) === JSON.stringify(some) && settled({ power: 1.3 }, LEGS).strength.power === 1.3 && !settled(undefined).strength, 'old dials should be turned once only');
-        for (const [id, , most] of DIALS) for (const v of [0.5, 0.7, 1.5, id === 'climb' || id === 'stamina' || id === 'recover' ? 3 : 2]) expect(Math.abs(strengthOf(settled({ [id]: v }))[id] - v) < 1e-9, `the ${id} dial at ${v} should still be in reach`);
+        for (const [id, , most] of DIALS) for (const v of [0.5, 0.7, 1.5, id === 'climb' || id === 'stamina' || id === 'recover' ? 3 : 2]) expect(Math.abs(strengthOf(settled({ [id]: v }))[id] - v * higher(id)) < 1e-9, `the ${id} dial at ${v} should still be in reach`);
       }
       {
         const { settleVolume } = await import('./src/saves.js'), volume = s => { settleVolume(s); settleVolume(s); return s.volume; };
