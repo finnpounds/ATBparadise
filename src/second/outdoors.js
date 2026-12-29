@@ -353,9 +353,9 @@ export async function playWorld(host, guest = null) {
 
   // ---- The game's own hands on it. run is a generator that watches and waits; when it returns the story has the frames again. ----
   // goal: words and where, for the line at the top and the pin; or null. offers: what the action button has here, on the bike and on foot.
-  let free = false, inside = null, goal = null, offers = [];
+  let free = false, inside = null, goal = null, offers = [], within = 0; const kept = [];      // kept: the goal each small scene (D.aside) will put back; within: it is one of them that is speaking
   D.goal = (words, at = null, progress = '') => { goal = words ? { goal: words, progress: progress && !/^\s/.test(progress) ? ` · ${progress}` : progress,   // 'up to' and '0 of 4' need something between them
-    who: '', target: at && { x: at.x, z: at.z }, ...(at ? { x: at.x, z: at.z } : {}) } : null; };
+    who: '', target: at && { x: at.x, z: at.z }, ...(at ? { x: at.x, z: at.z } : {}) } : null; if (!within) for (const k of kept) k.goal = goal; };
   // An offer at a place (or on a person: at() is asked every time): within r meters, words like "talk to Murph", go() when taken. Returns what takes it away again.
   // v: the fastest you may be riding for it, m/s: a thing to do at a roll says so.
   // low: gives way to any other thing to do there. The train's is good all over a station, and would hide the phone on its platform.
@@ -390,9 +390,10 @@ export async function playWorld(host, guest = null) {
   };
   // A small scene in the middle of a free stretch: run has the frames, and then the game is yours again where the bike was put (D.place).
   D.aside = function* (run) {
-    const g = goal; yield* S.fade(1, 0.35); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
-    yield* run(); yield* S.fade(1, 0.4);
-    D.hush(); D.show('none'); D.buttons(null); S.hint(); S.wide(false); near(false); document.getElementById('shift')?.style.removeProperty('opacity'); document.getElementById('touch')?.style.removeProperty('display'); free = S.quiet = true; document.body.classList.remove('second'); hold(false); host.game(true); input.done(); goal = g; yield* S.fade(0, 0.5);
+    const k = { goal }; kept.push(k); const it = run(); try { yield* S.fade(1, 0.35); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
+    // The story may set a new goal meanwhile (a second small scene begun as the first one's black goes): that is the one there is after it, not the one there was.
+    for (let dt; ;) { let r; within++; try { r = it.next(dt); } finally { within--; } if (r.done) break; dt = yield r.value; } yield* S.fade(1, 0.4);
+    D.hush(); D.show('none'); D.buttons(null); S.hint(); S.wide(false); near(false); document.getElementById('shift')?.style.removeProperty('opacity'); document.getElementById('touch')?.style.removeProperty('display'); free = S.quiet = true; document.body.classList.remove('second'); hold(false); host.game(true); input.done(); goal = k.goal; } finally { kept.splice(kept.indexOf(k), 1); it.return(); } yield* S.fade(0, 0.5);
   };
   // The lost glove (glove.js), on a post a little way along from where he is, beside the nearest road; or at { x, z, face } if a scene says.
   D.glove = (at = null) => {
