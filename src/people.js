@@ -1,5 +1,5 @@
 // People about the map (Finn, 2026-12-18: "maybe more NPC's too? even ones who want bikes?"): riders standing by
-// their bikes a little way back from the sprint gates. Some want a bike built (a kind from the build book): build it,
+// their bikes a little way back from where the sprints start. Some want a bike built (a kind from the build book): build it,
 // keep it in your garage, then sell it to them. Mo races, and is in the story (story.js); Pete has lost his saddlebag
 // out on the trail. Nothing here draws: main.js draws them and story.js gives them their parts in the story.
 import { SEGMENTS, WORKSHOPS, blocked, surfaceAt, height } from './world.js';
@@ -26,7 +26,7 @@ const ROSTER = [
     line: 'I had a bike with a Bullmoose bar when I was a kid. One piece, bar and stem. Find me one.' },
 ];
 
-// Where each stands: beside the trail, ten metres back from a sprint's start gate, on a side that is clear and dry.
+// Where each stands: beside the trail, ten metres back from a sprint's start, on a side that is clear and dry.
 // Sprints nearest town get the first people. The pump track (a lap) is left out.
 const town = WORKSHOPS[0];
 const gates = SEGMENTS.filter(s => !s.lap).map(s => ({ s, d: Math.hypot(s.pts[0] - town.x, s.pts[1] - town.z) })).sort((a, b) => a.d - b.d).map(g => g.s);

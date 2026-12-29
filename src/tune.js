@@ -43,7 +43,7 @@ export function tuneFor(build, condition = {}) {
   // stays put weight on the back tyre, so it digs in.
   const metal = p.frame.metal ?? 'steel', tubes = p.frame.fat ?? 1;
   const flex = clampTo({ steel: 1, titanium: 0.75, aluminium: 0.3 }[metal] / tubes ** 2 * (p.frame.spring ?? 1), 0.08, 1);     // spring: what a braced or a curved frame's shape does to it (worldframes.js)
-  const frameKg = p.frame.kg ?? (metal === 'aluminium' ? 1.7 * tubes ** 0.3 : metal === 'titanium' ? 1.5 : 2.3 * tubes ** 0.6);
+  const frameKg = (p.frame.kg ?? (metal === 'aluminium' ? 1.7 * tubes ** 0.3 : metal === 'titanium' ? 1.5 : 2.3 * tubes ** 0.6)) + (p.fork?.kg ?? 0), blades = 1 - 0.3 * ((p.fork?.give ?? 1) - 1);   // a swapped fork (forks.js): its weight against the frame's own, and how its blades give over the bumps (a guess)
   // Steering from the geometry (raw), then each frame's difference from the stock Karakoram's made 1.7 times as big (Finn's
   // next batch, 2026-12-20: "if you can't feel the frame differences yet, make them stronger"): most 90s frames sat within 3%
   // of each other. The Karakoram itself steers exactly as before.
@@ -89,7 +89,7 @@ export function tuneFor(build, condition = {}) {
     studs: p.tyres.studs ? 1 : 0,                            // carbide studs bite into ice and packed snow
     snowFloat: clamp01((p.tyres.width - 38) / 52),           // how well the tyre rides on top of snow and loose sand: 0 at 38 mm, 0.3 stock, 0.9 for a 3.0" plus tyre, 1 for a fat one
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi)   // fat, soft tyres soak up the chatter,
-      * (0.9 + 0.45 * (1 - flex)),                                                // and so does a springy steel frame; stiff aluminium passes it on
+      * (0.9 + 0.45 * (1 - flex)) * blades,                                                // and so does a springy steel frame; stiff aluminium passes it on
     // How far the tyre gives over a rock and springs back (physics.js, tyrespring.js): 0 at 28 mm, 0.33 stock, 0.6 for 3", 1 for a fat one; soft gives more.
     give: clamp01((p.tyres.width - 28) / 75 * (1 - 0.3 * psi)),
     flex,                                                    // 1 thin steel, about 0.1 a fat aluminium tube

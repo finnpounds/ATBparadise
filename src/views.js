@@ -4,3 +4,5 @@
 const first = (s, key) => (s?.[key] ?? (s?.firstPerson ? 'first' : 'third')) === 'first';
 export const rideFirst = s => first(s, 'viewRide');
 export const footFirst = s => first(s, 'viewFoot');
+// Sat down somewhere (a bench, a camp, a light room): as you last had it there, and until you have picked, as on foot.
+export const seatFirst = s => s?.viewSeat ? s.viewSeat === 'first' : footFirst(s);

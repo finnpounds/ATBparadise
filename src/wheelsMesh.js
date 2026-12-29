@@ -90,7 +90,7 @@ function kit(ctx) {
     part(slot, id, size, x = 0, y = 0, z = 0) {
       const p = PARTS[slot].find(q => q.id === id) ?? PARTS[slot].find(q => q.id !== 'none'), hold = new THREE.Group();
       let o;
-      if (slot === 'frame') { o = buildBike({ ...PRESETS['My Bedrock'], frame: p.id, paint: 'factory' }, { rider: false }); for (const [s, gs] of Object.entries(o.userData.slots)) if (s !== 'frame') for (const g of gs) g.visible = false; own.push(o); }
+      if (slot === 'frame') { o = buildBike({ ...PRESETS['My Bedrock'], frame: p.id, paint: 'factory' }, { rider: false }); for (const [s, gs] of Object.entries(o.userData.slots)) if (s !== 'frame' && s !== 'fork') for (const g of gs) g.visible = false; own.push(o); }
       else o = partModel(slot, p, true);
       const b = new THREE.Box3(); o.updateMatrixWorld(true);
       o.traverseVisible(q => { if (q.geometry) { q.geometry.computeBoundingBox(); b.union(q.geometry.boundingBox.clone().applyMatrix4(q.matrixWorld)); } });

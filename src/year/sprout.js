@@ -1,14 +1,13 @@
 // The first of the small trees (thingtrees.js) in Story mode: every thing you use grows one of its own (Finn, 2026-12-28: "and have skill tree well introduced in the story"; docs/story-mode.md, "A very small tree").
-// Something is caught in your back wheel. You stop on some grass, and it is a tree; its page opens with one skill lit, and flowers come up behind you as you ride off. In any free stretch once the
-// big tree is yours, so a game already under way gets it too. The others grow at places of their own (keepers.js). Which are open is the save's (state.things).
+// Something is caught in your back wheel. You stop on some grass, and it is a tree; its page opens with one skill lit, and you set off a little stronger than you did. In any free stretch from the
+// second day's lift on (sidelist.js spoken: the first evening has the big tree to itself), so a game already under way gets it too. The others grow at places of their own (keepers.js). Which are open is the save's (state.things).
 import * as THREE from 'three';
 import { solid, C } from '../second/solid.js';
 import { openTree, isOpen } from '../thingtrees.js';
-import { noted } from '../second/save.js';
 import { surfaceAt } from '../world.js';
 import { SPROUT as W } from './words.js';
 
-const SOFT = ['grass', 'dirt', 'sparse', 'gravel', 'marsh'], PI = Math.PI;      // where flowers grow (bikemagicMesh.js)
+const SOFT = ['grass', 'dirt', 'sparse', 'gravel', 'marsh'], PI = Math.PI;      // where a small tree can stand
 const FIRST = 12, AGAIN = 60, SEEN = 14;                                        // s into the stretch, s till it is said again, m near enough for somebody to remark on it (guesses)
 
 // Knee high, with a few leaves and one flower. grow(k), 0 to 1.
@@ -22,10 +21,9 @@ export function sapling() {
   g.grow(0); return g;
 }
 
-export function* sprout(D, { hush, keep, part }) {
+export function* sprout(D, { hush, keep }) {
   const { S, b, state, sound, height, V } = D, near = f => Object.entries(D.about ?? {}).find(([, F]) => !F.gone && F.g?.visible && f(Math.hypot(F.g.position.x - b.x, F.g.position.z - b.z)));
   if (isOpen(state, 'bike')) return;
-  while (part === 'dusk' && !noted('tree')) yield* S.wait(1);
   yield* S.wait(FIRST); yield* hush();
   let still = 0, told = 1e9, look = false, off = null, asking = false;
   const alone = () => { if (asking) return true; asking = true; const n = D.offered(b.x, b.z).length; asking = false; return n < 2 && S.quiet; };      // anybody with something to say goes first: the wheel can wait
@@ -42,10 +40,10 @@ export function* sprout(D, { hush, keep, part }) {
     eye.y = Math.max(eye.y, height(eye.x, eye.z) + 0.3); D.dress(state.build); D.place(...at); D.show('stand'); D.pose(false, 0.02); T.position.set(x, y, z); T.rotation.y = b.heading - 0.6; S.add(T); S.wide(true); shown = true;
     S.par(S.shot([eye, to, 38], [eye.clone().lerp(to, 0.22), to.clone().add(V(0, 0.05, 0)), 34], 6)); yield* S.fade(0, 0.5);
     for (let t = 0, n = 0; t < 2.6;) { t += yield; T.grow(t / 2.6); if (t > 1 + n * 0.22 && n < 7) sound.tone({ type: 'sine', freq: [523, 587, 659, 784, 880, 1047, 1319][n++], len: 0.4, vol: 0.05 }); }
-    yield* S.wait(0.5); yield* S.line(W.tree); yield* S.wait(0.8); openTree(state, 'bike', 'bloom'); keep();
+    yield* S.wait(0.5); yield* S.line(W.tree); yield* S.wait(0.8); openTree(state, 'bike', 'start'); keep();
   });
   if (shown) S.add(T); T.grow(1);
-  window.treeView?.things('bike', 'bloom'); yield; while (window.treeView?.isOpen()) yield;
+  window.treeView?.things('bike', 'start'); yield; while (window.treeView?.isOpen()) yield;
   yield* S.wait(0.4); S.say(W.ride, 4);
   let gone = 0, was = [b.x, b.z]; while (gone < 14) { yield; const d = Math.hypot(b.x - was[0], b.z - was[1]); if (riding() && SOFT.includes(surfaceAt(b.x, b.z)) && d < 3) gone += d; was = [b.x, b.z]; }
   yield* hush(); yield* S.line(W.oh); yield* S.wait(1.5); S.say(W.where, 6); yield* S.wait(7);

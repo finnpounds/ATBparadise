@@ -88,7 +88,7 @@ const TOWN_STORY = [
     say: `New in town? Welcome. That chain's stretched like taffy. You've got a tune-up kit: press I, open Gears and chain, then the chain, and tune it up. Or buy one off my shelf.` },
   { id: 'sprint', who: 'Hal', goal: `Ride the ${short(first.name)} sprint to the end`, where: () => ({ x: first.pts[0], z: first.pts[1] }),
     done: (s, base) => tally(s).sprints > base.sprints || s.best[first.name] != null,   // ridden already, however long ago: a best time is kept once
-    say: `Better. Now go and ride something. The ${short(first.name)} has a timed sprint: ride through the green gate and keep going to the red one. It's marked on your map.` },
+    say: `Better. Now go and ride something. The ${short(first.name)} has a timed sprint: ride past the wooden post with one white band and keep going to the one with two. It's marked on your map.` },
   { id: 'stamp1', who: 'Hal', chapter: 'The passport', goal: 'Get your first passport stamp', hint: localGoal(''), where: toLocal, count: stamps(1), pay: 10,
     say: `Hal here, on the phone. Not bad for a first go, I could see the dust. Don't come back. Look in your bag: I put a passport in it while you were doing your chain. Every corner of these islands has somebody who knows it, and they'll send you to the good bits: what's hidden, who sells what, where to sit. See three things for one of them and they stamp it. Start with whoever's nearest, the star knows.` },
 
@@ -230,7 +230,7 @@ const ISLAND_SIDE = !isle ? [] : [
   RANGE && mo && { id: 'biathlon', who: 'Mo', after: 'range', goal: 'Race the biathlon', where: () => ({ x: RANGE.mat[0], z: RANGE.mat[1] }), count: act('biathlon'), pay: 3,
     say: `All right, you can shoot. Now do it out of breath: the biathlon. Ride round the red flag and back to the mat, then five stones at five cans. Every can left standing costs you.` },
   pump && mo && { id: 'pump', who: 'Mo', after: 'summits', goal: 'Ride a lap of the pump track', where: () => ({ x: pump.pts[0], z: pump.pts[1] }), count: act('sprint:Pump track lap'), pay: 3,
-    say: (pad, touch) => `There's a pump track up on the Green, behind the shops. Don't pedal it: press ${B(pad, touch, 'Square', 'Pump', 'Shift')} into each dip and let go over each crest, and the bike goes faster on its own. One lap, through the gate and round to it again.` },
+    say: (pad, touch) => `There's a pump track up on the Green, behind the shops. Don't pedal it: press ${B(pad, touch, 'Square', 'Pump', 'Shift')} into each dip and let go over each crest, and the bike goes faster on its own. One lap, past the post and round to it again.` },
   PLATES.length && mo && { id: 'plate', who: 'Mo', after: 'summits', goal: 'Find a race plate', count: more('plates', 1, PLATES.length), pay: 2,
     say: `The old Little Ringham Fat Tire Classic ran round here. They nailed the race plates to trees by the trails and never took them down. Ride slow through the woods and look. Find one.` },
   // Fishing was two steps of the story at first (Finn, 2026-12-21: it "should not be main story quest related ... at least on the

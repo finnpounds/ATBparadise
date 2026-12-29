@@ -4,6 +4,7 @@
 // Aiming is the same everywhere: left/right (A D, or the left stick) turns, up/down (W S, or the stick)
 // raises and lowers the aim, and holding Space or Cross draws up the power, which rises to full and
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
+import { HOBBIES, createWhisper, createTips } from './whisper.js';
 import { ROUND, clean, seeded, judgeLine } from './friendgames.js';
 import { tallPhone } from './upright.js';
 import * as THREE from 'three';
@@ -32,12 +33,13 @@ import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stoc
 import { bringUp } from './skytalk.js';
 import { week } from './weekend.js';
 import { roomOf } from './unlimited.js';
-import { caps, glide, legend } from './pad.js';
+import { caps, capped, glide, legend } from './pad.js';
 import * as KD from './kendama.js';
 import * as KS from './kenstats.js';
 import { createFilmGame } from './filmgame.js';
 import { createCircling } from './circling.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
+import { yours as given, hasKendama, canPlay } from './yours.js';      // (sesh.js has a `yours` of its own: what you have to offer)
 import { kenModel, dress, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
@@ -63,7 +65,7 @@ import { gunShape } from './gunshapes.js';
 import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimhands.js';
 import { PET, hand as petHand, spine } from './petting.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
-import { footFirst } from './views.js';
+import { footFirst, seatFirst } from './views.js';
 import { hasTeleport, canSteer, steer, landAt, onLine, FLIES } from './teleport.js';
 import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked, uses, onHold, isOn, price } from './thingtrees.js';
 import { createKendamaMagic } from './kendamaMagic.js';
@@ -367,7 +369,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   state.gear ??= freshGear();
   const gear = state.gear, disc = () => DISCS[gear.disc] ?? DISCS.aviar;
   // The slingshot or BB gun in hand: the one picked with △ or 2 at the range, else the best slingshot you own.
-  const owned = () => Object.keys(SLINGS).filter(k => gear.slings.includes(k));
+  const owned = () => { const has = given(state, 'slings'); return Object.keys(SLINGS).filter(k => has.includes(k)); }, myDiscs = () => given(state, 'discs');
   let fg = null, club = null;        // a game with the friends on your ride (friendGame, at the end), and the line to them (party.js)
   const slingId = () => fg?.S.game === 'cans' && SLINGS[fg.S.sling] ? fg.S.sling : gear.slings.includes(gear.sling) ? gear.sling : owned().filter(k => SLINGS[k].type === 'sling').pop() ?? 'fork';
   const sling = () => SLINGS[slingId()];
@@ -636,7 +638,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (c.t > c.had) { toast(`That’s enough for ${c.name}.`, 2.5); petDone(); }
     }
     shoulderView(dt);
-    const X = actKey(aim), b = s => `<b style="color:#facc15">${s}</b>`, treat = c.treat && state.treats > 0;
+    const X = actKey(aim), b = caps, treat = c.treat && state.treats > 0;
     chip(`${b(X)} ${treat ? `Give ${c.name} a treat` : 'Get up'}`, fp());
     panel.style.display = 'none'; held.visible = false;
     const up = Math.hypot(aim.x, aim.y) > 0.35 || (aim.jump && !mode.wasJump) || (aim.b && !wasB) || (aim.bike && !mode.wasCall), act = aim.act && !wasAct && P.k > 0.6;
@@ -756,7 +758,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const h = V(...rest).lerp(V(...back), T.pull).lerp(V(...end), T.thru).multiplyScalar(k).sub(shoulder);
       return h.clampLength(0, 0.97 * (UPPER + FORE) * k).add(shoulder);
     };
-    const inEye = fp() && mode?.kind !== 'camp';     // seen from your own eyes: what is at the lips comes up into the view
+    const inEye = fp();     // seen from your own eyes: what is at the lips comes up into the view
     let back = 0;                                   // how far the head tips back for a drink
     [-1, 1].forEach(s => {                          // the right first: the left opens or lights what is in it
       const i = s > 0 ? 1 : 0, L = d.limbs[i], hip = on(s * 0.09 * k, HIP * k, 0), p = o.step + (s > 0 ? Math.PI : 0);
@@ -893,7 +895,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const burning = heldR.smoking ? heldR : heldL.smoking ? heldL : null;
     meSmoke = burning && burning.k > 0.9 && (state.cig > 0 || reach) && !(opens && opens.t < OPENING.light.lit) ? { tip: me.localToWorld(burning.tip()) } : null;
     // In first person your own head is not drawn (the eye is in it); the rest of you is.
-    const own = !(fp() && mode?.kind !== 'camp');
+    const own = !fp();
     for (const m of d.hide) m.visible = own;
     d.limbs.forEach((L, i) => ownLimb(L, i ? 1 : -1, !own, d));
   }
@@ -1016,24 +1018,29 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const help = document.createElement('div');
   Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
     background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
-  let helpOf = null, helpAge = 0;
+  // In a hobby they come one at a time (whisper.js), in this order: what matters most first, how to stop last.
+  const whisper = createWhisper({ panel, help, bar, fill, state });
+  // What the line at the top says: its first line large. beat: what brings it up again when it changes; stay: for as long as it is so.
+  const tell = (words, beat = words, stay = false) => { if (panel.textContent !== words) panel.textContent = words; mode.beat = String(beat); mode.stay = stay; };
+  let helpOf = null, helpAge = 0, footSaid = '';
+  const footTips = createTips(state.settings.told ??= {});
   const CONTROLS = {
-    disc: ['A D aim · W S aim up, down · Z X step left, right · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
-      'Left stick aims, up and down · d-pad ◀ ▶ steps left, right · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
-      'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Step ◀ ▶ moves you over · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
-    kendama: ['Space tosses · A D W S tip the ken · J (or F) swaps hands in the air, again juggles · K (or R) flips, and in a swap adds a turn · Space in a swap taps · L (or E) stalls · Shift (or Q) then a flip or swap: inward · X changes your grip, and with the spike in the hole is fast hands · hold J puts it down · Esc puts it away',
-      'Right stick back, then flick up: toss, and again in the air to juggle (right flips, left inward, held up swaps) · left stick tips the ken · R1 stalls · △ swaps, □ flips, ✕ taps · L2 changes your grip, and with the spike in the hole is fast hands · hold △ puts it down · ◯ away',
-      'Toss tosses, and in a swap taps · the stick tips the ken · Grip swaps hands in the air, again juggles; else the next grip, held puts it down · Kenflip flips, and in a swap adds a turn · Inward, then a flip or swap: inward · Stall stalls · Menu puts it away'],
+    disc: ['Drag the mouse down, then flick it back up to throw · A D W S aim · drag to a side as you pull, and it curves · R forehand or backhand · Z X step to the side · Q E tilt the disc · 2 another disc · Esc puts the discs away',
+      'Pull the right stick down, then flick it back up to throw · left stick aims · tip the right stick as you pull, and it curves · □ forehand or backhand · d-pad ◀ ▶ step to the side · L1 R1 tilt the disc · △ another disc · ◯ puts the discs away',
+      'Drag down on the view and let go to throw · the stick aims · drag to a side as you pull, and it curves · Fore / back swaps hands · Step ◀ ▶ moves you over · Tilt tips the disc · Disc changes disc · Menu puts the discs away'],
+    kendama: ['Space throws, A D W S pick where it lands · J (or F) swaps, again juggles · K (or R) flips · I pressure: it all turns over, or a tap in the air · X changes grip · Shift inward · L (or E) stalls · hold J puts it down · Esc puts it away',
+      '✕ or R2 throws, the left stick picks where it lands · △ swaps, again juggles · □ flips · ◯ pressure: it all turns over, or a tap in the air · L2 changes grip · L1 inward · R1 stalls · hold △ puts it down, then hold ◯: away · or the right stick: back, then flick up',
+      'Toss throws, the stick picks where it lands · Grip swaps, again juggles; held puts it down · Kenflip flips · Turn over: it all turns over, or a tap in the air · Regrip changes grip · Inward, then a flip or swap · Stall stalls · Menu puts it away'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
-    foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand as you go (hold to throw or draw), right click or Q aims, X or 1 to 9 change it · Tab the bag · C sits · B the bike',
-      'Left stick moves, L1 runs · ✕ jumps · △ does what is here · R2 uses what is in hand as you go (hold to throw or draw), L2 aims, R1 changes it (held, pick from all of it) · □ the bag · R3 sits · ◯ the bike',
-      'Stick moves, Run runs · drag the view to look round · Hop jumps · Act does what is here · Use uses what is in hand (hold to draw), Swap changes it · Bag the bag'],
-    camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
-      '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp',
+    foot: ['Hold Shift to run · Space jumps · B brings the bike · Tab opens your bag',
+      'Hold L1 to run · ✕ Jump · ◯ Bring the bike · □ Open your bag',
+      'Drag the view to look round · Hop jumps · Bag opens your bag'],
+    camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · C first person and back · Esc packs up camp',
+      '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · either stick looks round · R3 first person and back · ◯ packs up camp',
       'Sleep sleeps till morning · hold Wait to let the evening go by · Beer a beer by the fire, or coffee · the stick looks round · Menu packs up camp'],
-    sit: ['The mouse, J L I K or A D look round · Tab or I opens the bag: the stove, coffee, camp food, a beer or a smoke · C first person and back · Space gets up',
-      'Either stick looks round · □ opens the bag: the stove, coffee, camp food, a beer or a smoke · R3 first person and back · ✕ gets up',
-      'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · View first person and back · Get up gets up'],
+    sit: ['Tab opens your bag · G is your phone',
+      '□ Open your bag',
+      'Bag opens your bag'],
     break: ['Space takes a sip (a drag), held for as long as you like · J L I K or the mouse looks round · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · either stick looks round · △ another when it is done · ◯ back on the bike, keeping what is left',
       'Sip takes a sip (a drag), held for as long as you like · drag to look round · Another when it is done · Menu back on the bike, keeping what is left'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table',
@@ -1050,7 +1057,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       bow: `hold ${fire} to draw, let go to loose`,
       lever: `${fire} works the lever, again fires`, pump: `hold ${fire} to pump (it is sighted in at ten pumps; fewer shoot low), let go to fire`, pistol: `${fire} fires`,
       auto: `hold ${fire} to keep firing`, crossbow: `${fire} spans it, again looses`, blow: `hold ${fire} for a deep breath, let go to blow` }[type];
-    return `${pad ? 'Left stick aim' : touch ? 'The stick or a finger on the view aims' : 'A D W S or the mouse aim'} · ${how} · dot on the nearest target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : type === 'bow' ? 'bow' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
+    return `${how} · ${pad ? 'left stick aims' : touch ? 'the stick or a finger on the view aims' : document.pointerLockElement ? 'the mouse aims' : 'click the view to aim with the mouse, or A D W S'} · dot on the nearest target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : type === 'bow' ? 'bow' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
   };
   bar.id = 'offpower'; cue.id = 'offcue'; help.id = 'offhelp';   // these too: a phone held upright moves them (index.html)
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
@@ -1318,8 +1325,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const rides = askRides(r), list = (a, n = 3) => a.slice(0, n).join(', ') + (a.length > n ? ' and more' : '');
     if (rides.length) opts.push({ label: 'Go for a ride', note: rides.map(o => o.short ?? o.label).join(', '), go: () => sub(`Where to with ${r.name}?`, rides) });
     opts.push(askBike(r));
-    opts.push({ label: 'Shoot cans', note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
-    opts.push({ label: 'Film some kendama', note: `You film ${r.name}, or they film you, and watch it back`, go: () => { done(); filmCard(r, null); } });
+    if (canPlay(state, 'range')) opts.push({ label: 'Shoot cans', note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
+    if (hasKendama(state) && given(state, 'vids').length) opts.push({ label: 'Film some kendama', note: `You film ${r.name}, or they film you, and watch it back`, go: () => { done(); filmCard(r, null); } });
     if (mine.length) opts.push({ label: 'Offer them something', note: `You have ${list(yours(state).map(said))}`, go: () => sub(`Offer ${r.name}…`, mine) });
     if (theirs.length) opts.push({ label: 'Ask what they have', note: list(theirs.map(o => o.label.toLowerCase()), 4), go: () => sub(`Ask ${r.name} for…`, theirs) });
     opts.unshift(talking);
@@ -1405,6 +1412,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     firstStrap.visible = false;
     ride.lit = mode?.kind === 'foot' && holding === 'smoke' && state.cig > 0;   // a cigarette going as you walk rides on in the hand
     if (mode?.kind === 'foot') {                 // back on: the bike as it was left; the cans put down packed up; the mouse let go
+      close = false;
       if (bike.onStand) sound.kickstand?.(true); rolls = vault = null; setFov(58); bagShow(false); afoot = false; parkPose(null);
       if (ownFire) { ownFire = null; toast('You put the fire out before riding off.', 2.5); }
       packCans();
@@ -1433,7 +1441,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (!cardLast) hideCard();
     cue.style.display = 'none';
     menuEl.style.display = meter.style.display = 'none';
-    panel.style.display = bar.style.display = cross.style.display = help.style.display = 'none';
+    panel.style.display = bar.style.display = cross.style.display = help.style.display = 'none'; whisper.frame(0, null);
     const boat = mode?.boat;
     mode = null;
     if (boat) { save(); return; }                // fished from the boat: still sitting in it
@@ -1484,10 +1492,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const SVG = 'http://www.w3.org/2000/svg', el = (tag, at, parent) => { const e = document.createElementNS(SVG, tag); for (const k in at) e.setAttribute(k, at[k]); parent?.append(e); return e; };
   const PW = 220, PH = 140, TOP = 14, DEEP = 108, WIDE = 86;     // the pad, in its own pixels: rest point, full pull, full tip
   const pad = document.createElement('div');
-  Object.assign(pad.style, { position: 'fixed', left: '24px', bottom: '64px', width: '260px', display: 'none', textAlign: 'center',
-    font: '600 14px system-ui, sans-serif', color: '#fff', pointerEvents: 'none', textShadow: '0 1px 2px #000' });
+  Object.assign(pad.style, { position: 'fixed', left: '24px', bottom: '64px', width: '260px', display: 'none', textAlign: 'center', opacity: 0, transition: 'opacity .25s',
+    font: '600 17px var(--print)', color: '#fdf3da', pointerEvents: 'none', textShadow: '0 1px 2px rgba(24,15,9,.95), 0 0 10px rgba(24,15,9,.7)' });
   const padSvg = el('svg', { width: PW, height: PH, viewBox: `0 0 ${PW} ${PH}` }, pad);
-  el('rect', { x: 1, y: 1, width: PW - 2, height: PH - 2, rx: 12, fill: 'rgba(30,30,32,.62)', stroke: 'rgba(255,255,255,.7)', 'stroke-width': 1.5 }, padSvg);
   el('line', { x1: PW / 2, y1: TOP, x2: PW / 2, y2: TOP + DEEP, stroke: 'rgba(255,255,255,.25)', 'stroke-width': 1 }, padSvg);
   [0.25, 0.5, 0.75, 1].forEach(f => {
     el('line', { x1: 14, x2: PW - 14, y1: TOP + DEEP * f, y2: TOP + DEEP * f, stroke: f === 1 ? 'rgba(248,113,113,.8)' : 'rgba(255,255,255,.22)', 'stroke-width': f === 1 ? 2 : 1 }, padSvg);
@@ -1498,10 +1505,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const padString = el('line', { x1: PW / 2, y1: TOP, x2: PW / 2, y2: TOP, stroke: '#fff', 'stroke-width': 2 }, padSvg);
   el('circle', { cx: PW / 2, cy: TOP, r: 4, fill: '#fff' }, padSvg);
   const padDot = el('circle', { cx: PW / 2, cy: TOP, r: 9, fill: '#facc15', stroke: '#000', 'stroke-width': 1.5 }, padSvg);
-  const padText = document.createElement('div'), padHint = document.createElement('div');
+  const padText = document.createElement('div');
   Object.assign(padText.style, { marginTop: '4px' });
-  Object.assign(padHint.style, { font: '500 12px system-ui, sans-serif', opacity: 0.85 });
-  pad.append(padText, padHint);
+  pad.append(padText);
   const dragSvg = el('svg', { width: '100%', height: '100%' });
   Object.assign(dragSvg.style, { position: 'fixed', inset: 0, pointerEvents: 'none', display: 'none' });
   const dragLine = el('line', { stroke: '#facc15', 'stroke-width': 3, 'stroke-dasharray': '8 5' }, dragSvg), dragStart = el('circle', { r: 6, fill: '#fff' }, dragSvg);
@@ -1522,9 +1528,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const curve = deg < 2 ? 'flat' : `${bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`, far = mode.lands != null ? ` · lands ~${US.feet(mode.lands)}` : '';
     padText.textContent = mode.pull ? `${Math.round(mode.pullPower * 100)}%${far} · ${curve}`
       : `${putt ? 'Putt' : mode.hand > 0 ? 'Backhand' : 'Forehand'} · ${curve} · aim ${Math.round(mode.pitch * 57.3)}° ${mode.pitch >= 0 ? 'up' : 'down'}${need != null ? ' · gold line reaches the chains' : ''}`;
-    if (mode.hits != null && !mode.pull) padHint.textContent = `Hits a tree ${US.feet(mode.hits)} out: step aside${putt ? '' : ' or change hands'}`;
-    else padHint.textContent = mode.pull ? (mode.pull.how === 'stick' ? 'flick the stick back to throw · ease it back to cancel' : mode.pull.how === 'mouse' ? 'let go to throw · drag back up to cancel' : 'let go to throw')
-      : aim.pad ? 'pull the right stick down · tip it to curve' : 'drag the mouse down · sideways to curve · or hold Space';
+    // Up while you pull, and for a moment when the hand or the tilt changes.
+    const held = `${mode.hand}|${Math.round(mode.bank * 57.3)}`;
+    if (mode.pull || held !== mode.padWas && mode.padWas != null) mode.padT = 1.6; else mode.padT = (mode.padT ?? 0) - dt;
+    mode.padWas = held; pad.style.opacity = mode.padT > 0 ? 1 : 0;
     dragSvg.style.display = drag.on && mode.pull?.how === 'mouse' ? 'block' : 'none';
     if (drag.on) { dragLine.setAttribute('x1', drag.x); dragLine.setAttribute('y1', drag.y); dragLine.setAttribute('x2', drag.x + drag.dx); dragLine.setAttribute('y2', drag.y + drag.dy); dragStart.setAttribute('cx', drag.x); dragStart.setAttribute('cy', drag.y); }
   }
@@ -1567,10 +1574,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     setLine(circle, [...Array(65).keys()].map(i => { const a = i / 64 * Math.PI * 2, x = h.basket[0] + Math.sin(a) * 10, z = h.basket[1] + Math.cos(a) * 10; return [x, ground(x, z) + 0.06, z]; }));
     circle.visible = true;
   }
-  // The scorecard, shown after each hole and at the end of the round.
+  // The scorecard: the round's own, on paper, at the end of it (with friends, after each hole too). Under par is ringed, over it boxed, as on a real one.
   const card = document.createElement('div');
-  Object.assign(card.style, { position: 'fixed', left: '50%', top: '96px', transform: 'translateX(-50%)', padding: '10px 14px', borderRadius: '10px',
-    background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
+  Object.assign(card.style, { position: 'fixed', left: '50%', top: '196px', transform: 'translateX(-50%)', padding: '14px 18px 12px', borderRadius: '3px',
+    background: '#f4e9cd', color: '#2b1d14', font: '600 16px var(--print)', boxShadow: '0 6px 22px rgba(24,15,9,.4)', rotate: '-.6deg', display: 'none' });
   pad.id = 'throwpad'; card.id = 'scorecard';
   document.body.append(pad, dragSvg, card, crosshair);
   // Between holes it stays up till you stand at the next tee. A round's last card (`cardLast`) goes by itself after a few seconds, over
@@ -1594,7 +1601,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.warp = warpOn();
     if (quick) { wasHeld = false; snap = false; }   // the press that raised it draws the power
     beam.visible = circle.visible = false;
-    if (!quick) toast(`${disc().name} in hand${mode.warp ? ', set to teleport: you go where it stops' : ''}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 5);
   }
   // How far a disc went on after it first touched down, once that is worth saying.
   function ranOn(d) {
@@ -1726,7 +1732,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     park(h.tee[0] - ux * 3 - uz * 1.5, h.tee[1] - uz * 3 + ux * 1.5);   // behind you and off to the side away from the camera
     getOff('disc', { first, hole: first, strokes: [], throws: 0, lie: [...h.tee], disc: null, wait: 0, hand: 1, bank: 0, wind: [0, 0], said: '', pull: null, tip: 0, pullPower: 0 });
     toHole(true);
-    toast(`${courseName()}: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 6);
   }
   // Stands at the lie, facing the basket. A new hole brings the wind as it is at that tee just then (the same breeze
   // the bike rides in, sheltered by the trees round the tee and caught at its gust), held for the hole.
@@ -1759,18 +1764,24 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     for (const r of new Set(COURSE ? [rec()] : [rec(), state])) (r.discHoles ??= {})[mode.hole] = Math.min(r.discHoles[mode.hole] ?? Infinity, n);
     did('discgolf', 1, COURSES[COURSE].name || 'Disc golf');   // awards.js: today's sheet, trophies, the record by map
     if (how !== 'tap') sound.chains();
-    toast(`${how === 'tap' ? 'Tapped in. ' : how ? `${how} ` : ''}Hole ${mode.hole + 1}: ${n} throw${n > 1 ? 's' : ''}. ${word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
+    holeSaid(n, h.par, how === 'tap' ? 'Tapped in' : (how ?? '').replace(/!$/, ''));
     if (diff < 0) earn(n === 1 ? 10 : 1 - diff, n === 1 ? 'An ace!' : 'Under par.');
     mode.wait = 2.6;
     if (mode.friends) return friendSend('in', { n });
     mode.next = mode.hole + 1 < HOLES.length ? 'hole' : 'done';
-    showCard(false);
+  }
+  // A hole done, on the line at the top: how it went, and the round so far, against whoever is playing you too.
+  function holeSaid(n, par, how) {
+    const golf = mode.kind === 'golf', holes = golf ? site.course.holes : HOLES, to = mode.first + mode.strokes.length, sum = l => l.reduce((a, b) => a + b, 0), vs = sum(mode.strokes) - sum(holes.slice(mode.first, to).map(h => h.par));
+    const them = versus?.holes && versus.kind === mode.kind ? `you ${sum(mode.strokes)}, ${versus.name} ${sum(versus.holes.slice(mode.first, to))}` : '';
+    mode.told = `${n === 1 && golf ? 'Hole in one' : word(n, par)}${n <= par ? '!' : ''}\n${[how, mode.strokes.length > 1 || them ? them || `${vs === 0 ? 'level' : vs > 0 ? `${vs} over` : `${-vs} under`} after ${mode.strokes.length}` : ''].filter(Boolean).join(' · ')}`.trimEnd();
+    mode.toldT = 4;
   }
   function showCard(final) {
     const golf = mode.kind === 'golf', HOLES_ = golf ? site.course.holes : HOLES, bests = golf ? golfRec().holes : rec().discHoles, bestRound = golf ? golfRec().best : rec().discBest;
     const pals = mode.friends ? fg.S : null, holes = HOLES_.map((h, i) => i).slice(mode.first, pals ? pals.count : undefined), cell = 'padding:3px 7px;text-align:center;min-width:18px;';
-    const colour = (n, par) => n == null ? '' : n === 1 ? 'background:#ca8a04;' : n < par ? 'background:#15803d;border-radius:50%;' : n === par ? '' : n === par + 1 ? 'background:#c2410c;' : 'background:#991b1b;';
-    const row = (name, f, total) => `<tr><td style="${cell}text-align:left;opacity:.8">${name}</td>${holes.map(i => f(i)).join('')}<td style="${cell}border-left:1px solid #666">${total}</td></tr>`;
+    const colour = (n, par) => n == null ? '' : n < par ? `box-shadow:inset 0 0 0 ${n < par - 1 ? 3 : 1.5}px #c2412a;border-radius:50%;` : n === par ? '' : `box-shadow:inset 0 0 0 ${n > par + 1 ? 3 : 1.5}px #2b1d14;`;
+    const row = (name, f, total) => `<tr><td style="${cell}text-align:left;opacity:.8">${name}</td>${holes.map(i => f(i)).join('')}<td style="${cell}border-left:1.5px solid #2b1d14">${total}</td></tr>`;
     const mine = mode.strokes, total = mine.reduce((a, b) => a + b, 0), par = holes.slice(0, mine.length).reduce((n, i) => n + HOLES_[i].par, 0), vs = total - par;
     card.innerHTML = `<table style="border-collapse:collapse">`
       + row('Hole', i => `<td style="${cell}opacity:.8">${i + 1}</td>`, 'Tot')
@@ -1781,7 +1792,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       + (versus?.holes && versus.kind === (golf ? 'golf' : 'disc') ? row(versus.name, i => { const k = i - mode.first, n = k < mine.length ? versus.holes[i] : null;
           return `<td style="${cell}${colour(n, HOLES_[i].par)}">${n ?? '·'}</td>`; }, versus.holes.slice(mode.first, mode.first + mine.length).reduce((a, b) => a + b, 0)) : '')
       + row('Best', i => `<td style="${cell}opacity:.6">${bests?.[i] ?? '·'}</td>`, bestRound ?? '·')
-      + `</table>${final ? `<div style="text-align:center;margin-top:6px">${final}</div>` : ''}`;
+      + `</table>${final ? `<div style="text-align:center;margin-top:8px;font:900 italic 24px/1 var(--decal);text-transform:uppercase">${final}</div>` : ''}`;
     card.style.display = 'block';
     clearTimeout(cardTimer);
     cardLast = !!final;
@@ -1856,9 +1867,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     jumpHeld = !!aim.jump;
     const h = mode.field ? null : HOLES[mode.hole], by = h ? ground(...h.basket) : 0;   // in the field there is no basket
     if (mode.friends && friendDisc(dt)) return;     // somebody else's throw, or a moment after yours
-    if (aim.b && !mode.wasB && !mode.disc && gear.discs.length > 1) {   // △ or 2: the next disc in the bag
-      gear.disc = gear.discs[(gear.discs.indexOf(gear.disc) + 1) % gear.discs.length];
-      toast(`${disc().name}: ${disc().kind} (${disc().flight}). ${flies(disc(), mode.hand)}`, 4);
+    if (aim.b && !mode.wasB && !mode.disc && myDiscs().length > 1) {   // △ or 2: the next disc in the bag
+      gear.disc = myDiscs()[(myDiscs().indexOf(gear.disc) + 1) % myDiscs().length];
+      mode.told = `${disc().name}\n${disc().kind} · ${flies(disc(), mode.hand)}`; mode.toldT = 5;
     }
     mode.wasB = aim.b;
     if (mode.careful) {                              // L2 or the right button let go, with nothing drawn or in the air: walking again
@@ -1919,8 +1930,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         else if (d.done === 'water' || d.done === 'gone') {
           if (d.done === 'water') sound.plop(1);
           mode.throws++;
-          mode.said = `${d.done === 'water' ? 'In the water' : 'Out of bounds'}: one throw penalty`;
-          toast(d.done === 'water' ? 'In the water: one throw penalty. Throw again from where you were.' : 'Out of bounds: one throw penalty.');
+          mode.said = `${d.done === 'water' ? 'In the water' : 'Out of bounds'} · one throw penalty, again from where you were`;
         } else {
           mode.lie = [d.x, d.z];
           mode.said = `${US.feet(far)}${ranOn(d)} · ${mode.release}`;
@@ -1992,11 +2002,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
     const windWords = ws < 0.5 ? 'calm' : `wind ${US.mph(ws)} mph ${arrow}`, best = state.fieldBest?.[gear.disc];
-    const sofar = h && mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
-    panel.textContent = !h && mode.warp ? `Teleport · ${disc().name} · ${windWords} · you go where it stops` : !h ? `Throwing in the field · ${windWords} · throw ${mode.throws + 1}${best ? ` · longest with this disc ${US.feet(best)}` : ''}`
-      : `Hole ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length} · par ${h.par} · ${US.feet(left)} to the basket · ${windWords}`
-      + `\n${mode.next ? 'Holed' : `Throw ${mode.throws + 1}`} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`
-      + `\n${disc().name} (${disc().kind}, ${disc().flight})${gear.discs.length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}${mode.friends ? `\nYour throw · ${scores()}` : ''}`;
+    if (mode.toldT > 0) mode.toldT -= dt;
+    const [far, ...how] = (mode.said || '').split(' · '), air = `${mode.throws}|${mode.hole}|${gear.disc}|${mode.warp}`;
+    if (mode.disc) tell('', 'air');
+    else if (mode.toldT > 0) tell(mode.told);                       // the disc just picked, or how the hole went
+    else if (mode.wait > 0) tell(mode.said ? `${far}\n${how.join(' · ')}` : '');
+    else if (h) tell(`${US.feet(left)}\n${[mode.friends ? `your throw · ${scores()}` : mode.throws ? `throw ${mode.throws + 1}, par ${h.par}` : '', windWords === 'calm' ? 'no wind' : windWords].filter(Boolean).join(' · ')}`, air);
+    else tell(mode.warp ? `Teleport\nyou go where it stops · ${windWords}` : `${disc().name}\n${windWords}${best ? ` · longest with it ${US.feet(best)}` : ''}`, air);
   }
   // A disc's flight in words, as its flight chart would say it, for the hand you throw with (a forehand is the mirror).
   function flies(g, hand) {
@@ -2052,8 +2064,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     me.visible = true; path.visible = landRing.visible = false; discBar(false);
     meDo.throws = { hand: mode.hand, pull: 0, thru: 0, bank: mode.bank, disc: true };
     cue.style.display = 'block'; cue.style.color = '#fff'; cue.style.transform = 'translate(-50%, -50%) scale(1)';
-    cue.innerHTML = `${h.n ?? `Hole ${mode.hole + 1}`}<div style="font:600 18px system-ui,sans-serif;margin-top:4px">${US.feet(h.length)} · par ${h.par}${HOLES.length > 1 ? ` · ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length}` : ''}</div>${h.say ? `<div style="font:500 18px system-ui,sans-serif;margin-top:6px">${h.say}</div>` : ''}`;
-    panel.textContent = `${courseName()} · hole ${mode.hole + 1}\n${aim.pad ? 'any button' : 'any key'} to skip`;
+    cue.innerHTML = `${h.n ?? `Hole ${mode.hole + 1}`}<div style="font:600 21px/1.3 var(--print);text-transform:none">${US.feet(h.length)} · par ${h.par}${h.say ? `<br>${h.say}` : ''}</div>`;
+    tell('');
     if (u >= 1 || skip) {
       mode.fly = null; cue.style.display = 'none'; snap = true;
       wasHeld = true;                               // a button pressed to skip does not start a throw
@@ -2218,7 +2230,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const shotNote = document.createElement('div');
   Object.assign(shotNote.style, { position: 'fixed', left: '50%', top: 'calc(50% + 40px)', transform: 'translateX(-50%)', color: '#fff', font: '700 16px system-ui, sans-serif',
     textShadow: '0 0 4px #000', display: 'none', whiteSpace: 'nowrap' });
-  document.body.append(shotNote);
+  shotNote.className = 'hobbyword'; document.body.append(shotNote);
   const note = (text, color = '#fff') => { shotNote.textContent = text; shotNote.style.color = color; shotNote.style.display = 'block'; shotNote.style.top = mounting || mode?.kind === 'foot' ? 'calc(50% - 78px)' : 'calc(50% + 40px)'; (mode ?? quick).noteT = 1.8; };
   // The mouse: once the view is clicked it aims (pointer lock), and a held button draws.
   let mouseDX = 0, mouseDY = 0, mouseHeld = false, mouseAim = false;   // mouseAim: the right button, which aims
@@ -2526,10 +2538,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     });
     me.rotation.y = mode.yaw;
     drawArms(mode, g, drawn, realDt, !!live, mode.slow <= 0);
-    const marks = cans.map((c, i) => `${US.yd(R.dist[i])} ${c.userData.down ? '●' : '○'}`).join('  ');
-    const state_ = type === 'lever' || type === 'crossbow' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
-    panel.textContent = `${mode.theirs ? (mode.theirs.left ? `${versus?.name} shooting: ${mode.theirs.hit} down, ${mode.theirs.left} to go` : `Match: you ${mode.hits}, ${versus?.name} ${mode.theirs.hit} · ${mode.left} shots left`) : run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : type === 'bow' ? 'arrows' : type === 'crossbow' ? 'bolts' : type === 'blow' ? 'darts' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
-    if (mode.friends) panel.textContent = `${fg.open ? `${Math.ceil(fg.left)} s left` : 'Cans'} · ${scores()}\n${marks} · ${g.name}, the same for everyone${state_}`;
+    const up = cans.filter(c => !c.userData.down).length, shots = type === 'sling' ? 'stone' : type === 'bow' ? 'arrow' : type === 'crossbow' ? 'bolt' : type === 'blow' ? 'dart' : 'BB', left = `${mode.left} ${shots}${mode.left === 1 ? '' : 's'} left`, pumps = type === 'pump' && mode.armed ? Math.round(drawn * g.pumps) : 0;
+    if (mode.friends) tell(`${fg.open ? `${Math.ceil(fg.left)} s` : 'Cans'}\n${scores()} · ${g.name}, the same for everyone`, 'cans', true);
+    else if (pumps) tell(`${pumps} pump${pumps === 1 ? '' : 's'}`, 'pumps', true);
+    else if (run) tell(`${clock(run.t)}\n${left}`, 'run', true);
+    else if (mode.theirs) tell(mode.theirs.left ? `${versus?.name}: ${mode.theirs.hit} down\n${mode.theirs.left} to go` : `${mode.hits} down\n${versus?.name} ${mode.theirs.hit} · ${left}`);
+    else tell(`${up} standing\n${R.free ? mode.cleared ? `cleared ${mode.cleared} time${mode.cleared === 1 ? '' : 's'}` : g.name : `${left} · ${g.name}`}`);
   }
 
   // What you aim, in your hands before the camera, in first person: up from below, drawn, kicked back, reloaded. m: how it stands (shootFrame's
@@ -3323,6 +3337,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const [fx, fz] = world.GARAGE.face, base = Math.atan2(fx, fz);
       mode.yaw = base + Math.max(-1, Math.min(1, ((mode.yaw - base + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI - (aim.x + (Math.abs(aim.rx) > 0.15 ? aim.rx : 0)) * 0.9 * dt));
     } else if (!mode.sleep?.abed) lookRound(dt, aim);
+    if (aim.r3 && !k.r3 && !mode.home && !mode.room && !mode.sleep && !mode.turns) keepSeatView(mode.first = !fp());
+    k.r3 = aim.r3;
+    if (fp() !== !!mode.eyes) {                      // into your own eyes, looking as you sit, and back out to the view of the fire
+      if ((mode.eyes = fp())) Object.assign(mode, { sat: me.rotation.y, out: [mode.yaw, mode.pitch], yaw: me.rotation.y - Math.PI, pitch: 0 });
+      else { me.rotation.y = mode.sat; [mode.yaw, mode.pitch] = mode.out; }
+      snap = true;
+    }
     const p = fireG.position, lift = 0;
     const abed = mode.sleep && mode.sleep.abed;
     inTurn(dt);
@@ -3330,7 +3351,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     else if (mode.home) {
       const [cx, cz] = world.GARAGE.shed.couch;
       follow(p.x + Math.sin(mode.yaw) * 4.5, p.y + 1.2, p.z + Math.cos(mode.yaw) * 4.5, V3((p.x + cx) / 2, p.y + 0.2, (p.z + cz) / 2), dt);
-    } else follow(p.x + Math.sin(mode.yaw) * 6.5, p.y + 2.3 - 2.4 * (mode.pitch ?? 0), p.z + Math.cos(mode.yaw) * 6.5, V3(p.x, p.y + 0.7, p.z), dt);
+    } else if (fp()) seatEyes(mode.yaw + Math.PI, (mode.pitch ?? 0) - 0.12, dt);
+    else follow(p.x + Math.sin(mode.yaw) * 6.5, p.y + 2.3 - 2.4 * (mode.pitch ?? 0), p.z + Math.cos(mode.yaw) * 6.5, V3(p.x, p.y + 0.7, p.z), dt);
     const where = mode.room ? mode.room.name : mode.home ? 'Your shed' : mode.site ? mode.site.name : mode.kept ? 'Your camp' : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
     if (mode.sleep && !abed) {                    // on your way to bed; pressed again, you're there
       if (press('a')) { mode.turns = null; mode.sleep.abed = true; }
@@ -3642,7 +3664,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     kd.visible = true;
     cue.style.display = 'block';
     camera.fov = 55; camera.updateProjectionMatrix();
-    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. New: the right stick is your hand. Pull it back and flick it up to toss, and the same again in the air is a juggle. On keys J swaps, K flips, L stalls.', 6);
   }
   // What is felt in the hands: [strong, weak, ms]. A turn added while the grip button is held is a tick, so you can feel how many you have.
   const FELT = { land: [0.35, 0.25, 60], tap: [0.25, 0.3, 45], swap: [0, 0.25, 40], turn: [0, 0.5, 35] };
@@ -3681,7 +3702,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         if (['spike', 'sspike', 'airplane'].includes(spot)) sound.ken('spike'); else sound.ken('cup', (glowcap && !mode.friends ? 0.45 + 0.55 * glowcap.trip.slow : 1) * ({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1));   // lower, slowed down
         mode.pause = 0.06; puff = true;
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
-        else if (e.flips || e.juggles || e.swap || e.taps || /fast|regrip|downspike|flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
+        else if (e.flips || e.juggles || e.swap || e.taps || /fast|regrip|pressure|downspike|flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
         else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
         if (k.line.length > 1 && !mode.watch) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
         kSay(e.name);
@@ -3773,6 +3794,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // The big cue: on the first visits, what to do now; after that, combo counts and called lines.
     const tut = (state.kendamaFP ?? 0) < 4 && !tamaHeld && !mode.watch;
     const tch = fingers() && !aim.pad, btn = aim.pad ? '✕' : tch ? 'Toss' : 'Space', stick = (pad, key) => tch ? (pad === '△' ? 'Grip' : pad) : aim.pad ? pad : key;   // on-screen: its stick, and Toss and Grip
+    mode.tut = tut;                                  // the big cue says it: no tips along the bottom as well
     mode.popT -= dt;
     cue.style.transform = 'translate(-50%, -50%) scale(1)';
     if (mode.popT > 0) cue.textContent = mode.pop;
@@ -3790,30 +3812,32 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.saidT -= dt;
     const done = kendamaDone(state), next = KD.GOALS.find(g => !done.includes(g[0]));
     const lineNames = k.names;
-    const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R', reKey = aim.pad ? 'L2' : tch ? 'Regrip' : 'X', stallKey = aim.pad ? 'R1' : tch ? 'Stall' : 'E', inKey = aim.pad ? 'L1' : tch ? 'Inward' : 'Q';
+    const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R', reKey = aim.pad ? 'L2' : tch ? 'Regrip' : 'X', stallKey = aim.pad ? 'R1' : tch ? 'Stall' : 'E', inKey = aim.pad ? 'L1' : tch ? 'Inward' : 'Q', prKey = aim.pad ? '◯' : tch ? 'Turn over' : 'I';
     const stallOf = s => { const to = KD.STALLED[s] ?? KD.UNSTALLED[s]; return to ? ` · ${stallKey} ${(KD.STATES[to] ?? KD.POSES[to]).name.toLowerCase()}` : ''; };   // where the stall button goes from here
     const ways = [['lh_st', '▲', 'W', 'lighthouse'], ['inward_st', '◀', 'A', 'inward lunar'], ['planed', '▼', 'S', 'airplane'], ['stilt_st', '▶', 'D', 'stilt']].filter(w => w[0] !== k.state).map(w => `${stick(w[1], w[2])} ${w[3]}`).join(' · ');
     const GRIPS = { forward: ['▲', 'W', 'ken'], back: ['▼', 'S', 'sara'], right: ['▶', 'D', 'tama'], left: ['◀', 'A', 'stuntplane'] };
     const next1 = `${reKey} next grip, or with ${Object.entries(GRIPS).filter(([w]) => KD.GRIP_WAY[w] !== st.grip).map(([, [p, key, name]]) => `${stick(p, key)} ${name}`).join(', ')}`;   // hanging: where the grip button goes
-    const re = KD.REGRIPS.filter(m => m.from === k.state).map((m, i) => `${reKey}${i ? ` and ${stick(...GRIPS[m.way])}` : ''} ${m.name.toLowerCase()}`).join(' · '), re1 = re ? ` · ${re}` : '';          // and from here
-    const map = k.state === 'stunted' ? `${re} · hold ${gripKey} puts it down` : st.grip === 'stunt' ? `${btn} stuntplane · ${next1}`
-      : st.spot ? `${btn} ${k.state === 'planed' ? 'lunar' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('right stick ◀ ▶', 'Z, C')} barrel, tre flip${stallOf(k.state)} · tap ${gripKey} trades${re1}`
+    const re = KD.REGRIPS.filter(m => m.from === k.state).map((m, i) => `${reKey}${i ? ` and ${stick(...GRIPS[m.way])}` : ''} ${m.name.toLowerCase()}`).join(' · '), pr = KD.PRESSURES.filter(m => m.from === k.state).map((m, i) => `${i ? `${stick(...GRIPS[m.way])} ` : `${prKey} pressure: `}${KD.STATES[m.to].name.toLowerCase()}`).join(', or '), re1 = `${re ? ` · ${re}` : ''}${pr ? ` · ${pr}` : ''}`;          // and from here
+    const map = k.state === 'stunted' ? `${re} · ${pr} · hold ${gripKey} puts it down` : st.grip === 'stunt' ? `${btn} stuntplane · ${next1}`
+      : st.spot ? `${btn} centred lunar${k.state === 'lunar_st' ? ' again' : ''}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('right stick ◀ ▶', 'Z, C')} barrel, tre flip${stallOf(k.state)} · tap ${gripKey} trades${re1}`
       : st.grip === 'tama' ? `centred lunar · ${ways} · ${flipKey} adds a turn${stallOf('lunar_st')}\n${next1}`
       : st.grip === 'sara' ? `centred big cup · ${stick('▲', 'W')} base cup · ${stick('◀', 'A')} small cup · ${stick('▼', 'S')} downspike${k.state === 'sara_grip' ? `\n${next1}` : `\ntap ${gripKey} swaps, hold puts it down${re1}`}`
       : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${stallOf(st.pose ?? 'big')}${k.state === 'ken_grip' ? `\n${next1}` : `\ntap ${gripKey} swaps, hold puts it down${re1}`}`;
     const doing = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3 ? `Tipping: ${stick('stick', 'A D')} toward the way it leans`
-      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${btn} taps` : ''} · ${reKey} catches the other end`}…` : `${st.name} · ${map}`;
+      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${prKey} taps` : ''} · ${reKey} catches the other end`}…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
-    const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, regrip: reKey, stall: stallKey, in: inKey, barrel: aim.pad ? 'right stick ◀' : 'Z', tre: aim.pad ? 'right stick ▶' : 'C', L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
-    panel.textContent = [mode.saidT > 0 ? mode.said : doing,
-      k.call ? `Try: ${k.call.name} (${how(k.call.how)}) +3` : '',
-      lineNames.length ? `Line: ${lineNames.slice(-4).join(' › ')}${lineNames.length > 4 ? ` (${lineNames.length})` : ''}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (hold ${gripKey}: bank them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
-      next ? `Next to learn: ${next[1]} (${done.length}/${KD.GOALS.length})` : `All ${KD.GOALS.length} learned`].filter(Boolean).join('\n');
-    // In a circle, just the line and who is in it: the rest would stand in front of their faces.
-    const withMe = jam.names();
-    if (withMe.length) panel.textContent = [mode.saidT > 0 ? mode.said : doing,
-      `In the circle: ${withMe.join(', ').replace(/, ([^,]*)$/, ' and $1')}${jam.together() > 3 ? ` · together ×${jam.together()}` : ''}${k.score ? ` · ${k.score} pts` : ''}`].join('\n');
-    if (mode.friends) panel.textContent = damaSays(mode.saidT > 0 ? mode.said : doing, gripKey, aim.pad);
+    const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, press: prKey, flip: flipKey, grip: gripKey, regrip: reKey, stall: stallKey, in: inKey, barrel: aim.pad ? 'right stick ◀' : 'Z', tre: aim.pad ? 'right stick ▶' : 'C', L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
+    // Up when there is something new: what you just landed, the line you are on, then a trick to try. Every button from here is only for
+    // somebody who has stopped (mode.ask, whisper.js).
+    mode.ask = tamaHeld || flying ? undefined : doing;
+    const withMe = jam.names(), said = mode.saidT > 0 && mode.said !== lineNames.at(-1) ? mode.said : '', tips = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3;
+    const line = lineNames.length ? `${lineNames.slice(-4).join(' › ')}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts` : ''}` : '';
+    if (mode.friends) tell(damaSays(said), `${fg.S.seq}|${fg.S.step}|${lineNames.length}`, fg.S.step === 'choose');
+    else if (tips) tell(`Tipping\n${stick('stick', 'A D')} toward the way it leans`, 'tips', true);
+    else if (withMe.length) tell(`${said || line || 'In the circle'}\n${withMe.join(', ').replace(/, ([^,]*)$/, ' and $1')}${jam.together() > 3 ? ` · together ×${jam.together()}` : ''}${k.score ? ` · ${k.score} pts` : ''}`, `${said}|${lineNames.length}|${withMe.length}`);
+    else if (said || line) tell(said ? `${said}\n${line}`.trimEnd() : line.replace(' · ', '\n'), `${said}|${lineNames.length}`);
+    else if (k.call) tell(`Try: ${k.call.name}\n${how(k.call.how)}`, k.call.name);
+    else tell(next ? `Next: ${next[1]}\n${done.length} of ${KD.GOALS.length} learned` : `Best line ${best.line}\nbest score ${best.score ?? 0} · best moshikame ${best.mosh}`, 'next');
   }
 
   // ---- Dominoes: sat at the café table across from Dot. The game itself (dominoTable.js) loads when you sit. ----
@@ -3880,8 +3904,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (touch && !pad) return mode.over ? 'Preview again: back to the ball' : mode.meter ? 'Hit again to hit · Menu cancels' : 'Stick aims · drag to look round';   // the buttons say the rest
     const [hit, back, look, home, aim] = pad ? ['✕', '◯', '△', 'L2', 'Left stick'] : ['Space', 'Esc', '2', 'C', 'A D'];
     if (mode.over) return `${look} back to the ball`;
-    if (mode.meter) return `${hit} hit · ${back} cancel`;
-    return `${aim} aim (${pad ? 'L1' : 'Q'} fine) · ${hit} swing · ${home} center · ${look} preview · ${pad ? 'right stick' : 'drag'} view`;
+    if (mode.meter) return `${hit} hits · ${back} cancels`;
+    return `${hit} starts the swing, again to hit · ${aim} aim${pad ? 's' : ''} (${pad ? 'L1' : 'Q'} fine) · ${pad ? 'the right stick looks' : 'drag to look'} round · ${look} shows the whole hole · ${home} looks along the arrow · ${back} gives up the round`;
   }
   function startGolf(first, at = site) {
     site = at;
@@ -3890,7 +3914,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     golfAside(first);
     getOff('golf', { first, hole: first, strokes: [], n: 0, wait: 0, next: null, said: '', meter: null, last: null, over: false, wasA: true, wasB: true, step: 0, turn: 0 });
     toGolfHole();
-    toast(`${course.name}: ${holes.length - first} hole${holes.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${course.par}`}`, 4);
   }
   const golfAside = hole => park(...site.toWorld(hole, site.course.holes[hole].tee[0], -1.6));   // the bike, in front of a tee
   // The camera round the ball: the way it looks (yaw, a heading on the hole), raised (rad), how far out (times), and whether it is
@@ -3916,7 +3939,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     Object.assign(golfCam, { yaw: mode.yaw, up: 0, zoom: 1, home: false });
     mode.meter = null;
     mode.said = '';
-    mode.told = 7;
     golfBall.visible = me.visible = putter.visible = true;
     held.visible = false;
     snap = true;
@@ -3927,12 +3949,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.strokes.push(n);
     holes[mode.hole] = Math.min(holes[mode.hole] ?? Infinity, n);
     did('minigolf', 1, h.name); skill('mini');
-    toast(`${how ? how + ' ' : ''}${h.name}: ${n} stroke${n > 1 ? 's' : ''}. ${n === 1 ? 'Hole in one' : word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
+    holeSaid(n, h.par, (how ?? '').replace(/\.$/, ''));
     if (n === 1) earn(3, 'Hole in one!');
     else if (diff < 0) earn(1, 'Under par.');
     mode.wait = 2.4;
     mode.next = mode.hole + 1 < site.course.holes.length ? 'hole' : 'done';
-    showCard(false);
   }
   function finishGolf() {
     const total = mode.strokes.reduce((a, b) => a + b, 0), par = site.course.holes.slice(mode.first).reduce((n, h) => n + h.par, 0), vs = total - par;
@@ -3975,7 +3996,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         mode.n++;
         const wet = site.course.id === 'volcano' ? 'In the lava' : 'In the water';
         mode.said = `${wet.toLowerCase()}: one stroke penalty`;
-        toast(`${wet}: one stroke penalty. Play again from where you hit it.`, 3);
         Object.assign(ball, { u: ball.rest[0], v: ball.rest[1], vu: 0, vv: 0, up: 0, state: 'rest' });
       }
       if (ball.state === 'rest') {
@@ -4035,7 +4055,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     golfLooks.frame(golfClock, dt, camera.position, { site, hole: i, ball });
     // The meter on the left, with a notch at the last shot's power, and the arrow.
     const aiming = ball.state === 'rest' && mode.wait <= 0 && !mode.over, power = mode.meter ? meterPower(mode.meter) : 0;
-    swingEl.style.display = aiming ? 'block' : 'none';
+    swingEl.style.display = aiming ? 'block' : 'none'; swingEl.style.opacity = mode.meter ? 1 : 0;   // up for the swing
     swingEl.style.left = `calc(${fingers() && !aim.pad && !tallPhone() ? 180 : tallPhone() ? 12 : 32}px + env(safe-area-inset-left))`;   // on a touch screen, clear of the thumb stick (held upright, it is above it)
     swingFill.style.clipPath = `inset(${(1 - power) * 100}% 0 0 0)`;
     notch.style.display = mode.last != null ? 'block' : 'none';
@@ -4080,10 +4100,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       follow(b.x - Math.sin(V) * 1.6, b.y + 0.7, b.z - Math.cos(V) * 1.6, rolling ? golfBall.position : before(ball.u, ball.v, 1.1, 0), dt);
     } else if (moving(ball)) orbit(golfBall.position, golfBall.position.clone().add(new THREE.Vector3(Math.sin(V) * 0.6, 0.35, Math.cos(V) * 0.6)));
     else orbit(at, at.clone().add(new THREE.Vector3(Math.sin(V) * 0.6, 0.45, Math.cos(V) * 0.6)));
-    const sofar = mode.strokes.reduce((a, b) => a + b, 0) - site.course.holes.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
-    if (mode.told > 0) mode.told -= dt;                // the hole's name and what it is, for its first few seconds; then how it goes
-    panel.textContent = `Hole ${i + 1}   ·   Par ${h.par}   ·   Putts ${mode.n}\n${mode.told > 0 && !mode.n ? `${h.name}: ${h.blurb}`
-      : `${mode.said ? `${mode.said[0].toUpperCase()}${mode.said.slice(1)} · ` : ''}round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`}`;
+    if (mode.toldT > 0) mode.toldT -= dt;
+    const wet = mode.said.startsWith('in the '), [ran, togo] = mode.said.split(', ');
+    if (moving(ball)) tell('', 'roll');
+    else if (mode.toldT > 0) tell(mode.told);
+    else tell(!mode.n ? `${h.name}\nhole ${i + 1} of ${site.course.holes.length} · par ${h.par} · ${h.blurb}` : wet ? `${mode.said.split(':')[0]}\none stroke penalty, again from where you hit it` : `${togo ?? ran}\nputt ${mode.n + 1}, par ${h.par}`, `${i}|${mode.n}`);
   }
 
   // ---- On foot: off the bike and walking about. The bike is left leaning on the nearest tree, up on its kickstand,
@@ -4102,11 +4123,15 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // itself to a stop and settles onto its stand, a tree or its side (rolls, below).
   const HOP_OFF = 7.5;                             // m/s: the fastest you can step off at
   function hopDown() {
-    const at = place(), vx = bike.vx, vz = bike.vz, y = bike.y, h = bike.heading;
+    const door = doorOut(bike), at = door ? { x: bike.x, z: bike.z } : place(), vx = bike.vx, vz = bike.vz, y = bike.y, h = bike.heading;
     footCam = h; footPitch = 0;
     glideCam(0.5);
     Object.assign(bike, { walking: false, carry: false });   // off the shoulder, or let go of the bars
     toFoot(at.x, at.z, h);
+    if (door) {                                    // in a light room (lightworks.js): the bike waits out by its door, so that in there the button is only ever the seat's
+      parkPose(null); Object.assign(bike, { ...door, y: world.height(door.x, door.z), vx: 0, vz: 0, vy: 0, lean: 0, pitch: 0 }); afoot = true; rolls = vault = null; parkBike(); mode.wait = 0.5;
+      sound.footstep?.(underfoot(at.x, at.z), true); toast('Your bike is by the door. To bring it in and photograph it, look in the bag.', 4); return;
+    }
     walker.vx = vx * 0.85; walker.vz = vz * 0.85;
     vault = { t: 0, T: 0.42, dx: bike.x - at.x, dy: y - me.position.y, dz: bike.z - at.z, hop: 0.06 };
     afoot = true;
@@ -4260,7 +4285,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // The next disc, slingshot or gun you own of the kind in hand: △ while aiming, or its number again.
   function nextOf() {
     const after = (list, id) => list[(list.indexOf(id) + 1) % list.length], h = gear.hand;
-    if (h === 'disc') gear.disc = after(gear.discs, gear.disc);
+    if (h === 'disc') gear.disc = after(myDiscs(), gear.disc);
     else if (h === 'sling') gear.sling = after(owned(), slingId());
     else if (h === 'rifle') { const l = longGuns(state, RIFLES); locker(state).rifle = after(l, inUse(l, locker(state).rifle)); }
     else if (h === 'shotgun') { const l = longGuns(state, SHOTGUNS); locker(state).shotgun = after(l, inUse(l, locker(state).shotgun)); }
@@ -4300,7 +4325,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   let swapT = 0;
   function swapSay(to) {
     const list = hotbar(), h = to ?? list.find(o => o.id === (gear.hand ?? '')) ?? list[0], next = list[nextInHand(list, h.id)];
-    const held = !to && discSwitch(), html = `<span style="font-size:30px;line-height:1">${h.icon}</span><span>${h.name}</span>${next.id === h.id ? '' : `<span style="opacity:.7;font-size:12px;border-left:1px solid #666;padding-left:10px">${held ? 'hold for' : 'next'} <span style="font-size:18px;vertical-align:-2px">${next.icon}</span></span>`}`;
+    const held = !to && discSwitch(), html = `<span style="font-size:30px;line-height:1">${h.icon}</span><span>${h.name}</span>${next.id === h.id ? '' : `<span style="opacity:.7;font-size:12px;border-left:1.5px solid #2b1d14;padding-left:10px">${held ? 'hold for' : 'next'} <span style="font-size:18px;vertical-align:-2px">${next.icon}</span></span>`}`;
     if (swapEl.innerHTML !== html) swapEl.innerHTML = html;
     swapEl.style.top = innerHeight < 480 ? '80%' : '66%';   // on a phone on its side, under the help and between the thumbs
     swapEl.style.display = 'flex'; swapT = SWAP_SHOWN;
@@ -4817,13 +4842,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const callBike = () => { if (bikeHere()) (state.knows ??= {}).call = 1; };   // asked for with its own button: learnt (moves.js)
   function bikeHere() {
     if (!mode && afoot) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card opened on foot: standing again first, or getting on wouldn't take
-    const p = me.position, yaw = me.rotation.y, v = Math.min(5, walker.speed);
+    const p = me.position, door = doorOut(p), yaw = door?.heading ?? me.rotation.y, v = door ? 0 : Math.min(5, walker.speed);      // in a light room: outside, pointing away from it
     if (upAt === null && deep(p.x, p.z)) { toast('Swim ashore first.', 1.5); return false; }
     // Where you stand, or a step to one side when a trunk is too close for the bars.
     const tower = world.towerAt(p.x, p.z), foot = tower && p.y > world.height(p.x, p.z) + 0.5 && tower.foot;   // up a lookout tower: at the bottom of its stairs
     let at = null;
     for (const [r, a] of [[0, 0], ...[0.7, 1.3].flatMap(r => [0, 1, -1, 2, -2, 3, -3, 4].map(k => [r, yaw + k * Math.PI / 4]))]) {
-      const x = (foot ? foot[0] : p.x) + Math.sin(a) * r, z = (foot ? foot[1] : p.z) + Math.cos(a) * r;
+      const x = (door ? door.x : foot ? foot[0] : p.x) + Math.sin(a) * r, z = (door ? door.z : foot ? foot[1] : p.z) + Math.cos(a) * r;
       if (!world.bikeBlocked(x, z, 0, world.height(x, z)) && world.surfaceAt(x, z) !== 'water') { at = [x, z]; break; }
     }
     if (!at) { toast('No room for the bike here: step out into the open.', 3); return false; }
@@ -4888,13 +4913,16 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   addEventListener('wheel', e => { if (hotUp()) hotWheel += Math.sign(e.deltaY); }, { passive: true });
   hotEl.addEventListener('pointerup', e => { const t = e.target.closest?.('[data-h]'); if (t) hotTap = t.dataset.h; });
   // What can be held, in order: empty hands, then each kind of thing you own (the disc and slingshot or gun last picked).
-  // Story mode starts you with nothing (Finn, 2026-12-26: "you shouldn't start with a lot of inventory"): a thing is there once you have got one there, over what every new save holds.
-  const got = { disc: () => gear.discs.length > 1, sling: () => owned().length > 1, rod: () => (state.fishing?.rods?.length ?? 0) > 1 };
+  // Story mode starts you with nothing (Finn, 2026-12-26: "you shouldn't start with a lot of inventory"): a thing is there once you have got one there, over what every new save holds (yours.js).
+  const got = { disc: () => myDiscs().length > 0, sling: () => owned().length > 0, rod: () => given(state, 'rods').length > 0 };
   const CAN_ITEM = { id: 'can', icon: '🥫', name: 'Cans' };
   function bareHands(out) {
     if (got.disc()) out.push({ id: 'disc', icon: '🥏', name: disc().name, set: () => { gear.hand = 'disc'; } });
     if (got.sling()) out.push({ id: 'sling', icon: slingIcon(sling()), name: sling().name, set: () => { gear.hand = 'sling'; } });
     if (got.rod()) out.push({ id: 'rod', icon: '🎣', name: 'Fishing rod' });
+    if (hasKendama(state)) out.push({ id: 'kendama', icon: '🪀', name: 'Kendama' });
+    if (takeCamera && given(state, 'cams').length) out.push({ id: 'camera', icon: '📷', name: 'Camera' });
+    if (takeCamera && given(state, 'glass').length) out.push({ id: 'glass', icon: '🔭', name: 'Binoculars', short: 'Glasses' });
     for (const w of HANDS) if (have(w)) out.push({ id: w, icon: ICON[w], name: HAND[w]() });
     if (got.sling()) out.push(CAN_ITEM);
     return out;
@@ -4952,12 +4980,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   }
   // Shows the on-foot HUD (hotbar, chip, dot) or hides it, as cheaply as can be: only on a change.
   let footUIOn = null;
-  function footUI(on, aim) {
+  function footUI(on, aim, keep = false) {
     const touchOnly = fingers() && !aim?.pad;
     const show = on && !touchOnly && (!BARE || unlearned());
     if (show !== footUIOn) { footUIOn = show; hotEl.style.display = show ? 'flex' : 'none'; if (!show) { chipEl.style.display = dotEl.style.display = 'none'; chipText = ''; } }
     if (swapT && (!on || swapT < 0)) { swapT = 0; swapEl.style.display = 'none'; }
-    if (!on && chipText) chip('', false);          // on touch the chip shows with no hotbar, so it is put away by itself
+    if (!on && !keep && chipText) chip('', false);          // on touch the chip shows with no hotbar, so it is put away by itself
   }
   function chip(text, dot, mid = dot) {              // mid: under the middle of the view, not down over the hotbar
     if (text !== chipText) { chipText = text; chipEl.innerHTML = text; chipEl.style.display = text ? 'block' : 'none'; }
@@ -5110,8 +5138,31 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (p) { mode.play = p; snap = true; }
     mode.wait = 0.25;
   }
-  const smallDone = () => { mode.play = null; panel.style.display = 'none'; Object.assign(panel.style, { top: panelTop, bottom: '' }); };
-  const smallAt = (P, r) => { const q = small?.here(P.x, P.z, r); return q && { name: q.name, say: q.say, label: q.label, small: true, go: q.play ? () => startSmall(q.play) : q.card ? () => { const c = q.card(startSmall); openGame(c.title, c.rows); } : q.go }; };
+  let close = false;                 // in a light room: there your own eyes are the view (fp), since one from behind you went in and out of the walls
+  function closeIn(P) {              // in from just inside its walls, out from just beyond them, so that a doorway doesn't flicker
+    const now = !!small?.room?.(P.x, P.z, P.y, close ? 1.7 : 0.1); if (now === close) return;
+    close = now; if (!footFirst(state.settings)) { glideCam(0.5); snap = true; }
+  }
+  const inRoom = P => !!small?.room?.(P.x, P.z, P.y), doorOut = P => small?.door?.(P.x, P.z, P.y) ?? null;      // a light room (lightworks.js), and where the bike waits by its door
+  // Your bike brought in on purpose, stood side on in front of you to look at and photograph; and out by the door again. Getting on, whichever, is outside (bikeHere).
+  function bikeIn() {
+    const p = me.position, room = small?.room?.(p.x, p.z, p.y), clear = (x, z) => small.room(x, z, p.y, -0.5) === room && !world.bikeBlocked(x, z, 0, p.y) && Math.abs(world.height(x, z) - p.y) < 0.3 && world.surfaceAt(x, z) !== 'water';
+    if (!room) return;
+    for (const r of [2.4, 2, 2.8, 1.6]) for (const a of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) {
+      const x = p.x + Math.sin(footCam + a) * r, z = p.z + Math.cos(footCam + a) * r, h = footCam + a - Math.PI / 2, on = d => clear(x + Math.sin(h) * d, z + Math.cos(h) * d);
+      if (!(on(0) && on(0.8) && on(-0.8))) continue;
+      const kick = PARTS.kickstand?.find(k => k.id === state.build.kickstand), stands = !!kick && kick.id !== 'none';
+      if (a) me.rotation.y = footCam += a;             // to one side of a bench: you turn to it
+      rolls = null; parkPose(null); Object.assign(bike, { x, z, y: world.height(x, z), heading: h, vx: 0, vz: 0, vy: 0, pitch: 0 }); parkPose({ lean: kick?.mount === 'double' ? 0 : -0.12, onStand: stands }); sound.kickstand?.(false, kick?.mount === 'double');
+      return;
+    }
+    toast('No room for it here: turn to where there is floor.', 3);
+  }
+  function bikeOut() { const door = doorOut(me.position); if (!door) return; rolls = null; parkPose(null); Object.assign(bike, { ...door, y: world.height(door.x, door.z), vx: 0, vz: 0, vy: 0, lean: 0, pitch: 0 }); parkBike(); toast('Your bike is by the door.', 2.5); }
+  // Up off a light room's seat with the bike stood just where you would be: a step to its side.
+  function clearOfBike() { const p = me.position; if (toBike() > 0.9 || !inRoom(bike)) return; for (const s of [1, -1]) { const x = bike.x + Math.cos(bike.heading) * s, z = bike.z - Math.sin(bike.heading) * s; if (inRoom({ x, z, y: p.y }) && !world.walkBlocked(x, z, p.y)) { p.set(x, ground(x, z), z); return; } } }
+  const smallDone = () => { clearOfBike(); mode.play = null; panel.style.display = 'none'; Object.assign(panel.style, { top: panelTop, bottom: '' }); };
+  const smallAt = (P, r) => { const q = small?.here(P.x, P.z, r); return q && { name: q.name, say: q.say, label: q.label, small: true, afoot: q.afoot, go: q.play ? () => startSmall(q.play) : q.card ? () => { const c = q.card(startSmall); openGame(c.title, c.rows); } : q.go }; };
   function playFrame(dt, aim) {
     footUI(false); chip('', false); held.visible = false; mouseDX = mouseDY = 0;
     if (!fingers()) Object.assign(panel.style, { top: 'auto', bottom: '64px' });     // the words low: what is worth looking at is up in the sky
@@ -5395,15 +5446,16 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (standPending) { standUp(); vault = null; stand(...standPending.slice(0, 3)); footCam = standPending[3] ?? standPending[2]; snap = true; footPitch = 0; standPending = null; }
     const { mateBy, offered, at: hangout } = seshTick(dt, aim);
     mode.hangout = !!hangout || versus?.kind === 'hang';
-    if (mode.seat) { footUI(false); seatFrame(dt, aim, bagKey, mateBy, offered); return; }
+    if (mode.seat) { footUI(false, null, true); seatFrame(dt, aim, bagKey, mateBy, offered); return; }
     if (mode.swing) { swingFrame(dt, aim); return; }
     if (mode.play) { playFrame(dt, aim); return; }
+    closeIn(me.position);
     footUI(true, aim);
     if (!mode.pitch) hotFrame(aim);                // setting up camp, the d-pad and the wheel pick what to put down (pitching.js)
     if (aim.pad && aim.dpx && aim.x === aim.dpx) aim = { ...aim, x: 0 };   // the d-pad picks from the hotbar; the stick walks
     const p = me.position, fy = vault ? walker.y : p.y, floor = world.towerFloor(vault ? walker.x : p.x, vault ? walker.z : p.z, fy);      // climbing, it is where you will be that counts
     upAt = floor !== null && floor > world.height(p.x, p.z) + 0.3 ? fy : null;
-    const high = p.y > world.height(p.x, p.z) + 2.2 && !!world.towerAt(p.x, p.z), near = !high && toBike() < 2.2;   // up a tower, what is on the ground below is out of reach
+    const high = p.y > world.height(p.x, p.z) + 2.2 && !!world.towerAt(p.x, p.z), near = !high && !inRoom(p) && toBike() < 2.2;   // up a tower, what is on the ground below is out of reach; and in a light room, the bike beyond its wall
     rollBike(dt);
     stoopTick(dt);
     if (chairG.visible && !mode.seat && bod.sit < 0.45) chairG.visible = false;   // the chair is folded away once you are up out of it
@@ -5506,7 +5558,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Shoot the ${sling().name}` : TAKE_KEY[gear.hand] ? (have(gear.hand) ? `${gear.hand === 'smoke' ? 'Take a drag' : gear.hand === 'snack' ? 'Take a bite' : 'Take a sip'}, held for more` : '') : gear.hand === 'rifle' && myRifle() ? `Raise the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Raise the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : gear.hand === 'can' ? { up: 'Pick the can up', stand: 'Stand it back up' }[canBy()] ?? 'Put a can down' : '';
-      const k = s => `<b style="color:#facc15">${s}</b>`;
+      const k = caps;
       const swap = discSwitch() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
       nothing = !aSay;
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
@@ -5584,7 +5636,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     }
     meDo.sit = true; meDo.seatY = id ? CHAIRS[id].seat : SIT_GROUND; meDo.moving = 0;
     mode.wait = 0.2;
-    toast(`${id ? `Sat down in your ${CHAIRS[id].name}` : 'Sat down on the ground'}. ${by && pantry(state).meal.fish ? `The fire's right there for your fish: it's in the bag, with` : 'Take it easy: the bag has'} the stove, coffee and food${id ? '' : ' (a packable chair: the workshops that sell camping gear)'}.`, 4);
+    if (by && pantry(state).meal.fish) toast('The fire\'s right there for your fish. It\'s in the bag.', 4);
+    if (fp() && !footFirst(state.settings)) snap = true;   // down into your own eyes, if that is how you last sat
   }
   // The couch in your shed yard (Finn, 2026-12-20: "you should be able to like do everything from the couch, like probably like roll
   // spliffs and have beers and all that"): sitting on foot, as anywhere (seatFrame), so the whole bag works from it: a beer and a
@@ -5794,6 +5847,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // In first person the eyes go to it, unless you look elsewhere.
     if (fp() && C.t < 1.2 && camAt.idle > 0.1) { const k = 1 - Math.exp(-4 * dt), to = mode.seat.yaw - 0.15; footPitch += (-0.8 - footPitch) * k; footCam += Math.atan2(Math.sin(to - footCam), Math.cos(to - footCam)) * k; }
   }
+  const SEAT_TOLD = 9;                             // s the seat's two buttons stay up
   const SEAT_BACK = 5.5, COUCH_BACK = 4.2;         // how far off the camera is while you sit, metres
   // ---- What your hands do by the fire, sat down (fireside.js, firesideMesh.js): play, toast a marshmallow, carve. mode.seat.work is the one going
   // on: { kind, what, t, w (how far the hands have come to it), view (the camera, as in seatFrame) }. ✕ or Space puts it away. ----
@@ -5928,17 +5982,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // R3, C or the View button: first person and back, for as long as you sit here (it starts as the setting says). (Finn, 2026-12-22:
     // "more zoomed out from third person, and then have the option to pop into first person".)
     if (aim.r3 && !mode.wasR3 && !(mode.wait > 0)) {
-      s.first = !fp(); snap = true;
+      s.first = !fp(); snap = true; s.told = 0; keepSeatView(s.first);
       if (!s.first) me.rotation.y = chairG.rotation.y = s.yaw;     // facing as you sat down
     }
     const c = footCam, fx = Math.sin(c), fz = Math.cos(c);
     if (fp()) {
-      me.visible = true;
-      me.rotation.y = c; chairG.rotation.y = c;     // in first person you turn in the seat with the view, so the hands stay in it
-      // From the eyes as sat: the standing eye, moved as far as the head has gone down and back (poseMe placed the body).
-      const e = eye();
-      if (dressed) e.add(me.localToWorld(dressed.mouth.clone().applyMatrix4(dressed.body.matrix)).sub(me.localToWorld(dressed.mouth.clone())));
-      follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2 + headTilt()), e.z + fz * 6), dt, true);
+      chairG.rotation.y = c;
+      seatEyes(c, footPitch - 0.2, dt);
     } else {
       // Well back, so the place you sat down in is in the picture; nearer where a wall, a trunk or a bank is in the way (behind,
       // footwork.js). The couch is against the wall: the camera is out in the yard, looking back at you.
@@ -6003,19 +6053,22 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         save();
       }
     }
+    // The two buttons every seat has, down where the action button's words are: for a while after you sit down or change the view, and again
+    // when you press something. (On touch the buttons say so themselves.)
+    s.told = aim.act || bagKey ? 0 : (s.told || 0) + dt;
+    chip(s.told < SEAT_TOLD && !s.work && !s.cook?.hands && !cellUI.up && !fingers() ? `${caps(aim.pad ? 'R3' : 'C')} ${fp() ? 'Third' : 'First'} person &nbsp; ${caps(aim.pad ? '✕' : 'Space')} Get up` : '', false);
     if (s.work) { handsFrame(dt, aim, bagKey); return; }
     const X = actKey(aim), BAG = aim.pad ? '□' : fingers() ? 'Bag' : 'Tab';
-    const rest = fingers() ? '' : ` · ${aim.pad ? 'R3' : 'C'} ${fp() ? 'third' : 'first'} person · ${aim.pad ? '✕' : 'Space'} gets up`;   // on touch the buttons say so themselves
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.picnic ? 'At the picnic' : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${s.cook.grind > 0 ? 'Grinding the beans' : BREWERS[s.cook.what] ? `${BREWERS[s.cook.what].name}: ${brewStep(s.cook.what, s.cook.t / s.cook.T) && BREWERS[s.cook.what].steps.find(q => q[0] === brewStep(s.cook.what, s.cook.t / s.cook.T)[0])[2]}` : `${(SNACKS[s.cook.what] ?? COFFEES[s.cook.what]).name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
-      + (both ? ` · ${both} in hand` : '') + (s.camp && !offered && !mateBy ? ` · ${X} ${bedtime() ? 'turns in for the night' : 'held lets the evening go by'}` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${gear.hand === 'kendama' && !s.cook && !fingers() ? `${aim.pad ? 'R2' : 'F'} plays kendama · ` : ''}${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
+      + (both ? ` · ${both} in hand` : '') + (s.camp && !offered && !mateBy ? ` · ${X} ${bedtime() ? 'turns in for the night' : 'held lets the evening go by'}` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}` : ` · ${gear.hand === 'kendama' && !s.cook && !fingers() ? `${aim.pad ? 'R2' : 'F'} plays kendama · ` : ''}${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}`);
     if (s.camp) {                                    // in camp the words go after a while, and come back at bed time or when you touch something
       const bed = bedtime(), still = !aim.act && !aim.r3 && !bagKey && !offered && !mateBy && !s.cook;
       s.quiet = still && bed === s.bed ? (s.quiet || 0) + dt : 0; s.bed = bed;
-      panel.textContent = s.cook || offered || mateBy ? panel.textContent : `${s.bench}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''} · ${X} ${bed ? 'turns in for the night' : 'held lets the evening go by'} · ${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? '✕' : 'Space'} gets up`}`;
+      panel.textContent = s.cook || offered || mateBy ? panel.textContent : `${s.bench}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''} · ${X} ${bed ? 'turns in for the night' : 'held lets the evening go by'} · ${BAG} the bag`;
     }
-    panel.style.display = cellUI.up || s.quiet > 7 ? 'none' : 'block';
+    panel.style.display = cellUI.up || s.quiet > 7 || !s.camp && !s.cook && !offered && !mateBy && !both ? 'none' : 'block';   // sat with nothing going on, no words but the few at the foot (footTips)
     const act = aim.act && !wasAct, up = aim.a && !wasA, play = gear.hand === 'kendama' && !s.cook && ((aim.r2 && !mode.wasR2) || (aim.use && !mode.wasUse));   // sat down with the kendama in hand: up you get, and play
     mode.wasR2 = aim.r2; mode.wasUse = aim.use;
     if (aim.pad && aim.dpx < 0 && !(mode.wasDpx < 0) && phone && !s.cook?.hands) { mode.wasDpx = aim.dpx; phone(); return; }
@@ -6224,7 +6277,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   function bagPages() {
     const pages = allPages();
     if (!BARE) return pages;
-    return [[], pages[1], got.disc() ? pages[2] : [], got.sling() ? pages[3] : [], pages[4]];   // the first is its pockets (year/pockets.js), which shows the rest
+    return [pages[0].filter(o => o.here), pages[1], got.disc() ? pages[2] : [], got.sling() ? pages[3] : [], pages[4]];   // the first is its pockets (year/pockets.js), which shows the rest
   }
   // Which kendama is yours to play: your first (or PDOX's), and any since.
   function pickKen() {
@@ -6236,6 +6289,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     const night = state.settings.daynight && sleepy(state.clock, true, state.year) && !mode.seat?.couch;
     return [[
+      !mode.seat && afoot && inRoom(me.position) && (inRoom(bike) ? { icon: '🚲', here: true, name: 'Put your bike out', note: 'By the door again', go: () => { mode.bag = false; bagShow(false); bikeOut(); } }
+        : { icon: '🚲', here: true, name: 'Bring your bike in', note: 'Stood in the light in front of you, to look at and photograph', go: () => { mode.bag = false; bagShow(false); bikeIn(); } }),
       !mode.seat && hasWing(state) && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
       phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: state.load?.length ? `Watch Wheels, order parts, or call a bike messenger to take ${loadWords(state)} home${heliCalls() ? ', or the helicopter to you' : ''}` : `${heliCalls() ? 'Watch Wheels, order parts, call the helicopter or a' : 'Watch Wheels, order parts, call a'} bike messenger`, go: () => { mode.wait = 0.3; phone(); } },
@@ -6253,7 +6308,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       ...kindTiles(),
       ...mealTiles().map(o => ({ ...o, sub: 'Food' })),
     ], [
-      ...grouped(DISC_GROUPS, [...gear.discs].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
+      ...grouped(DISC_GROUPS, [...myDiscs()].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && (() => { const t = treeOf('disc'), q = nextIn(state, t); return { icon: '🌱', name: `Disc skills · ${litCount(state, t)}/${t.skills.length}`, note: q ? `Next: ${q.say}${soFar(state, q) ? ` · ${soFar(state, q)}` : ''}` : 'All of it, done', go: () => thingTree('disc') }; })(),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && unlocked(state, 'disc', 'warp') && !isOn(state, 'disc', 'warp') && { icon: '🌀', name: 'Teleport disc · off', note: 'Yours, and switched off. Its skill tree switches it on', go: () => thingTree('disc', 'warp') },
       thingTree && treeOpen(state, 'disc') && gear.discs.length && !unlocked(state, 'disc', 'warp') && { icon: '🔒', name: 'Teleport disc', note: `${lit(state, 'disc', 'throw') ? '' : 'First throw one 100 ft. '}Throw a disc 150 ft and it opens: then you are where it stops${price(state, treeOf('disc'), treeOf('disc').skills.find(q => q.id === 'warp')) ? '. Or buy it with caps' : ''}`, go: () => thingTree('disc', 'warp') },
@@ -6340,9 +6395,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // d-pad, the stick or W S, and the highlighted one picked with ✕ or Space.
   // The `alt` option (Hop off, placed by withHop) is on △ or 2 in a long list too.
   // `up`: where Esc, ◯ or the back row goes instead of closing the card (a store's aisle goes back to the aisles).
-  function openMenu(title, options, { sel = 0, back, up, talk: who = null } = {}) {
+  // `pins`: the options are papers pinned on cork, as on a town's board (bountyCards.js draws each: `paper(on)`), in rows, moved through sideways too.
+  function openMenu(title, options, { sel = 0, back, up, talk: who = null, pins = null } = {}) {
     const foot = afoot, seat = mode?.kind === 'foot' ? mode.seat : null;
-    getOff('menu', { options, wait: 0.25, sel, wasY: 0, back, foot, seat, up, who });
+    getOff('menu', { options, wait: 0.25, sel, wasY: 0, wasX: 0, back, foot, seat, up, who, pins });
+    menuEl.classList.toggle('pins', !!pins);
     Object.assign(menuEl.style, who ? { left: '20px', top: 'auto', bottom: '20px', transform: 'none', maxHeight: '80vh', width: 'min(400px, 42vw)', boxSizing: 'border-box' } : { left: '50%', width: '', boxSizing: '', top: '50%', bottom: 'auto', transform: 'translate(-50%, -50%)', maxHeight: '82vh' });   // talking to someone: down the left, them on the right
     if (!foot) { me.visible = false; setRider(true); }   // still on the bike while choosing (on foot, still standing there)
     panel.style.display = 'none';
@@ -6357,14 +6414,14 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (!mode.seat) me.rotation.y = ease(me.rotation.y, 6) - 0.3 * Math.min(1, dt * 6);
       shoulderView(dt);
     }
-    const list = mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
+    const list = !!mode.pins || mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
     const tap = fingers() && !aim.pad;   // on-screen controls: there is no 2 or 3, so the rows say Tap
     const alt = mode.options.findIndex(o => o.alt);
     const glyph = i => list && i === alt && !tap ? (aim.pad ? '△' : '2') : list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
-    const html = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
-      + mode.options.map((o, i) => `<div data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : tallPhone() ? 56 : 100}px">${o.note || ''}</div></div>`).join('')
-      + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : tap ? 'Tap one (drag to scroll)' : 'W S or the arrows, Space picks'}</div>` : '')
-      + `<div data-back style="cursor:pointer;margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px">${tap ? 'Tap' : back}</b>${mode.back ?? 'Not now'}</div>`;
+    const key = g => g === '▶' || !g ? '' : g === 'Tap' ? '' : caps(g);
+    const html = mode.pins ? mode.pins(mode.title, mode.options, mode.sel, `${tap ? '<b>Tap a card</b>' : caps(aim.pad ? '✕' : 'Space')} ${tap ? '' : 'picks'}`, `${tap ? '<b>Tap</b>' : caps(back)} ${mode.back ?? 'Not now'}`) : `<h3>${mode.title}</h3>`
+      + mode.options.map((o, i) => `<div class="row${list && i === mode.sel ? ' sel' : ''}" data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}><b>${key(glyph(i))}</b><span>${o.label}${o.note ? `<small>${o.note}</small>` : ''}</span></div>`).join('')
+      + `<div class="row out" data-back><b>${tap ? '' : caps(back)}</b><span>${mode.back ?? 'Not now'}</span></div>`;
     if (html !== mode.html) menuEl.innerHTML = mode.html = html;   // written only when it changes: every frame was a layout every frame, and no row lived long enough to click
     // A long list (the corner store) scrolls: to the highlight when it moves, and with the right stick (or the mouse wheel) any time.
     if (list && mode.shown !== mode.sel) { mode.shown = mode.sel; menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }
@@ -6375,8 +6432,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (tap1 === 'back') { menuUp(); return; }
     let pick = -1;
     if (list) {
-      const y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0;           // up is +1
-      if (y && y !== mode.wasY) mode.sel = (mode.sel - y + mode.options.length) % mode.options.length;
+      const y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0, n = mode.options.length;           // up is +1
+      if (mode.pins) {                                // rows of papers: up and down by a row, as many as fit across
+        const x = Math.abs(aim.x) > 0.5 ? Math.sign(aim.x) : 0, all = [...menuEl.querySelectorAll('[data-i]')], row = all.filter(c => c.offsetTop === all[0].offsetTop).length || 1;
+        if (x && x !== mode.wasX) mode.sel = (mode.sel + x + n) % n;
+        if (y && y !== mode.wasY && row < n) mode.sel = Math.max(0, Math.min(n - 1, mode.sel - y * row));
+        mode.wasX = x;
+      } else if (y && y !== mode.wasY) mode.sel = (mode.sel - y + n) % n;
       mode.wasY = y;
       if (aim.a && !wasA) pick = mode.sel;
       if (hop) pick = alt;
@@ -6422,10 +6484,23 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     fill.style.width = `${(threw ? charge : aim.held ? charge : 0) * 100}%`;
     return threw;
   }
+  // First person or third while you sit: R3, C or View, at any seat, and the next seat starts the way you left the last one (Finn, 2026-12-29:
+  // "for sit down and look in the various benches and nice spots, there should be a button for going to first person"). A camp's fire
+  // too, but not on your way to bed, asleep, or where the view stays out in front of a wall.
+  const keepSeatView = on => { state.settings.viewSeat = on ? 'first' : 'third'; };
+  const campEyes = () => !mode.home && !mode.room && !mode.sleep && !mode.turns && (mode.first ?? seatFirst(state.settings));
+  // From the eyes as sat, looking along yaw c: the standing eye, moved as far as the head has gone down and back (poseMe placed the body).
+  function seatEyes(c, pitch, dt) {
+    me.visible = true; me.rotation.y = c;           // you turn in the seat with the view, so the hands stay in it
+    const e = eye();
+    if (dressed) e.add(me.localToWorld(dressed.mouth.clone().applyMatrix4(dressed.body.matrix)).sub(me.localToWorld(dressed.mouth.clone())));
+    follow(e.x, e.y, e.z, new THREE.Vector3(e.x + Math.sin(c) * 6, e.y + 6 * Math.tan(pitch + headTilt()), e.z + Math.cos(c) * 6), dt, true);
+  }
+
   const look = new THREE.Vector3();
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
-  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && mode?.kind !== 'film' && !mode?.swing && !mode?.play && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
+  const fp = () => (mode?.seat ? mode.seat.first ?? seatFirst(state.settings) : mode?.kind === 'camp' ? campEyes() : close || footFirst(state.settings)) && mode?.kind !== 'film' && !mode?.swing && !mode?.play && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
   const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
   // A change of view a short way off (on or off the bike, sitting down, a slingshot raised or put away) glides there instead of
   // cutting: glide(T) keeps where the camera is now, and glided(dt), after each frame has put the camera where it wants it, eases
@@ -6489,10 +6564,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const ring = BARE || !KENDAMA ? null : near([KENDAMA.x, KENDAMA.z], 5, P) ? { ...KENDAMA, title: DAMA.spot?.title } : DAMA.more.filter(q => near([q.x, q.z], 5, P)).map(q => ({ ...standAt(q), title: q.title }))[0];
     if (ring) return { name: ring.title ?? 'The kendama bench', say: 'plays kendama', go: () =>
       openMenu(ring.title ? `Kendama at ${ring.title.replace(/^The /, 'the ')}` : 'Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama(ring) }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
-    if (RANGE && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
+    if (RANGE && canPlay(state, 'range') && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
       { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
       { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: () => { if (!afoot || bikeHere()) startRun(); } }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('cans') }] : [])]) };
-    const stand = standHere(P);
+    const stand = canPlay(state, 'range') && standHere(P);
     if (stand) return { name: stand.name, say: 'shoots', go() {
       const got = state.wild?.[stand.key];
       openGame(stand.name, [{ label: `Shoot the ${stand.cans.length} targets`, note: `${stand.dist.map(US.yd).join(', ')} yards · ${stand.stones} stones${got ? ' · made it already' : ' · all down and the part left here is yours'}`, go: () => startShooting(true, stand) }]);
@@ -6860,7 +6935,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (mode.disc) { const d = mode.disc; follow(d.x - Math.sin(mode.theirYaw) * 6, d.y + 3, d.z - Math.cos(mode.theirYaw) * 6, discMesh.position, dt); }
     else if (mode.wait > 0) follow(camera.position.x, camera.position.y, camera.position.z, discMesh.position, dt);
     else follow(lie[0] - fx * 4.2 + fz * 1.5, y + 2.4, lie[1] - fz * 4.2 - fx * 1.5, new THREE.Vector3(lie[0] + fx * 10, y + 1.2, lie[1] + fz * 10), dt);
-    panel.textContent = `Hole ${mode.hole + 1} of ${S.count} · par ${h.par}\n${S.turn === club.me() ? 'Your disc is down' : `${palName(S.turn)} to throw, ${US.feet(Math.hypot(lie[0] - h.basket[0], lie[1] - h.basket[1]))} out (throw ${S.throws[S.turn] + 1})`}\n${scores()}`;
+    tell(`${S.turn === club.me() ? 'Your disc is down' : `${palName(S.turn)} to throw`}\n${S.turn === club.me() ? '' : `${US.feet(Math.hypot(lie[0] - h.basket[0], lie[1] - h.basket[1]))} out · `}${scores()}`, `${mode.hole}|${S.turn}|${S.throws[S.turn]}`);
     return true;
   }
 
@@ -6904,14 +6979,14 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       while (q.length && fg.play >= q[0][0] / 1e4) {
         const [ms, on, x, y] = q.shift();
         fg.play -= ms / 1e4;
-        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
+        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), press: !!(on & 512), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
       }
       return ev;
     }
     if (fg.sent === S.seq) return k.step(fg.dropped ? stepDt : 0, { x: 0, y: 0, toss: false, flip: false, alt: false });   // done: only a drop finishes falling
-    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(i.x * 20), y = Math.round(i.y * 20), on = i.toss | i.flip << 1 | i.alt << 2 | (stepDt === 0) << 3 | i.inward << 4 | i.stall << 5 | i.down << 6 | (i.trick === 'barrel') << 7 | (i.trick === 'tre') << 8;
+    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(i.x * 20), y = Math.round(i.y * 20), on = i.toss | i.flip << 1 | i.alt << 2 | (stepDt === 0) << 3 | i.inward << 4 | i.stall << 5 | i.down << 6 | (i.trick === 'barrel') << 7 | (i.trick === 'tre') << 8 | i.press << 9;
     fg.out.push([ms, on, x, y]);
-    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
+    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), press: !!(on & 512), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
     if ((fg.outT += dt) >= DAMA_BATCH) flushDama();
     const say = judgeLine(S, k.names, ev);
     if (say.busy) club.send({ a: 'busy', id: S.id, seq: S.seq });
@@ -6920,13 +6995,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     return ev;
   }
   function flushDama() { if (fg.out.length) club.send({ show: { k: 'dama', seq: fg.S.seq, f: fg.out } }); fg.out = []; fg.outT = 0; }
-  function damaSays(doing, gripKey, padIn) {
+  function damaSays(said) {
     const S = fg.S, got = kdm.names, mine = !mode.watch;
-    const next = S.word[S.letters[S.turn]], P = padIn ? ['✕', '△'] : fingers() ? ['Toss', 'Grip'] : ['Space', 'F'];
+    const next = S.word[S.letters[S.turn]], gripKey = onPad ? '△' : fingers() ? 'Grip' : 'F', P = onPad ? ['✕', '△'] : fingers() ? ['Toss', 'Grip'] : ['Space', 'F'];
     if (S.step === 'choose') return [mine ? `${P[0]} prove it: ${palName(S.setter)} must land it again, or you keep your letter off\n${P[1]} take the ${next}` : `${palName(S.turn)}: prove it, or take the ${next}?`, S.set.join(' › '), scores()].join('\n');
     const top = S.set ? `${S.step === 'prove' ? mine ? 'Prove it' : `${palName(S.turn)} to prove it` : `${mine ? 'Match' : `${palName(S.turn)} to match`} (${S.tries > 1 ? `${S.tries} tries` : 'last try'})`}: ${S.set.map((s, i) => i < got.length ? `✓ ${s}` : s).join(' › ')}`
       : `${mine ? 'Your set' : `${palName(S.turn)} is setting`}${got.length ? `: ${got.join(' › ')}${mine ? ` (hold ${gripKey} to set it)` : ''}` : mine ? ': land a line, then put it down' : ''}`;
-    return [top, scores(), mine ? doing : ''].filter(Boolean).join('\n');
+    return [said, top, scores()].filter(Boolean).join('\n');
   }
 
   // Cans. Every frame: the count, the friends' stones. True once it is over.
@@ -6982,6 +7057,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     openShop: sign => { const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js)
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
+    kenHangs: () => mode?.kind === 'kendama' && (!!mode.watch || (kdm.phase === 'rest' && !kdm.line.length && !KD.STATES[kdm.state].pose && !KD.STATES[kdm.state].spot)),   // nothing going on: ◯ held puts it away (main.js)
     game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.pitch ? 'pitch' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console
     seat: b => { BENCHES.push(b); return () => { const i = BENCHES.indexOf(b); if (i >= 0) BENCHES.splice(i, 1); }; },   // one more bench to sit on, { x, z, a, n }, for as long as it is there (second/samebench.js); returns what takes it away
@@ -7043,6 +7119,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     smokeEnd: () => me.visible ? meSmoke?.tip ?? null : (window.horseback?.smokeAt() ?? window.skiing?.smokeAt())?.tip ?? null,
     talkingTo: () => mode?.kind === 'menu' && !!mode.who,   // the card you talk to somebody with is up
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
+    body: () => (afoot ? me : null),          // the same, seen or not: from your own eyes there is nobody to see
     rising: () => !!mode?.turns?.length, asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)
     // Where the worn headlamp shines from off the bike (main.js): you, drawn (on foot, or seen from behind in a game), with the
     // lamp on your head; 'eye' in first person (shooting, kendama, fishing, a break), from the camera along the look; 'off'
@@ -7133,7 +7210,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     offers() {
       if (mode || run || speed() > 6) return [];
       const out = [], v = venueAt(bike), m = mail?.at(bike.x, bike.z), c = gunClub.at(bike);
-      if (v?.small) out.push({ label: v.label, go: v.go, direct: true, where: v.name });
+      if (v?.afoot) { /* a light room's seat is for whoever is on foot: from the bike the button gets you off it */ }
+      else if (v?.small) out.push({ label: v.label, go: v.go, direct: true, where: v.name });
       else if (v) out.push({ label: teeHere() ? 'disc golf' : golfTeeHere() ? 'mini golf' : c === 'disc' ? CLUB.disc.name : c === 'shop' ? CLUB.shop.name : v.table ? 'dominoes' : v.name.replace(/^The /, ''), go: v.go, card: true });
       if (atStore(bike.x, bike.z)) out.push({ label: SHOP.name, note: 'The corner store', go: () => openStore(), card: true });
       if (m) out.push({ label: m.kind === 'post' ? m.name : 'mailbox', note: 'Mail your finds home', go: () => mail.open(m), card: true });
@@ -7149,7 +7227,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // start card that is up.
     canHop: () => mode || run || (speed() >= 1 && !afootOk()) ? '' : bike.carry ? 'put the bike down' : 'hop off',
     withHop,
-    addHop() { if (mode?.kind === 'menu' && !mode.foot && !mode.options.some(o => o.alt)) mode.options = withHop(mode.options); },
+    addHop() { if (mode?.kind === 'menu' && !mode.foot && !mode.pins && !mode.options.some(o => o.alt)) mode.options = withHop(mode.options); },
     // The biathlon being ridden, if any: give it up (the action button does this mid-race).
     racing: () => !!run,
     giveUp() { if (!run) return false; run = null; toast('Biathlon given up.'); if (versus?.kind === 'range') forfeit(); return true; },
@@ -7160,7 +7238,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (mode.para) { if (call) paraBike(true); return call; }   // ◯ in the air: land on the bike (Esc is the pause menu)
       if (mode.kind === 'brew') addBeans(state, mode.pot.roast, 1);     // the beans were not used
       if (mode.friends) {                          // others are playing: only on a second press
-        if (performance.now() - (mode.giveUpAt ?? -1e9) > 2500) { mode.giveUpAt = performance.now(); toast('Press ◯ or Esc again to leave the game.', 2.5); return true; }
+        if (performance.now() - (mode.giveUpAt ?? -1e9) > 2500) { mode.giveUpAt = performance.now(); toast(`${mode.kind === 'kendama' ? 'Hold ◯ or press Esc' : 'Press ◯ or Esc'} again to leave the game.`, 2.5); return true; }
         if (performance.now() - mode.giveUpAt < 250) return true;
         toast('Left the game.'); getOn(); return true;
       }
@@ -7173,7 +7251,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         if (mode.mount) return true;
         if (mode.pitch) { pitchOver(); return true; }
         if (mode.seat?.camp && !mode.seat.cook) { standUp(); return true; }
-        if (toBike() < 2.2) { mountUp(); return true; }
+        if (mode.play?.up) { mode.play.up(); return true; }      // sat in a light room: up on your feet, no more
+        if (toBike() < 2.2 && !inRoom(me.position)) { mountUp(); return true; }
         if (callMode() === 'skate' && call) return callBike(), true;   // ◯ on a controller (Esc stays the settings; B tapped does it on keys)
         toast(`Walk back to the bike to get on: it's ${US.far(toBike())} off.${callMode() === 'hold' ? ` Or hold B, or L2 with your hands free, to bring it here.` : ''} Or Settings › Back to the bike.`, 3);
         return false;
@@ -7254,10 +7333,15 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       let words = mode.room || mode.kept !== undefined ? '' : mode.kind === 'work' ? workHelp(aim.pad, fingers()) : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (words && SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
-      if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
-      // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game. The kendama's goes on any: it lies over the hand that catches the tama.
-      if (helpOf !== mode.kind) { if (mode.kind === 'foot' && helpOf !== 'work') state.settings.footTold = (state.settings.footTold || 0) + 1; helpAge = mode.kind === 'foot' && helpOf === 'work' ? 99 : 0; helpOf = mode.kind; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
-      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play || mode.pitch || mode.seat?.camp || mode.seat?.work)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'kendama' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
+      const hobby = HOBBIES.has(mode.kind);        // whisper.js shows them, once the game has had its frame
+      // On foot too, but for what it is only now and then: one thing at a time, twice each and then never (it was all of them in one line across the picture).
+      const afoot = mode.kind === 'foot' && !(mode.seat?.camp || mode.seat?.work), walks = afoot && !(mode.bag || mode.hangout || mode.para || mode.play || mode.pitch) ? footTips(dt, mode.seat ? 'sit' : 'foot', words, 0) : '';
+      if (afoot) { if (walks && walks !== footSaid) help.innerHTML = capped((footSaid = walks).replace(/([✕◯△□]|\b[LR][123]\b)/g, '[$1]')); }
+      else if (!hobby && help.textContent !== words) { help.textContent = words; footSaid = ''; }
+      // On foot, only for a few seconds, the first few times. On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds.
+      if (helpOf !== mode.kind) { if (mode.kind === 'foot' && helpOf !== 'work') state.settings.footTold = (state.settings.footTold || 0) + 1; helpAge = mode.kind === 'foot' && helpOf === 'work' ? 99 : 0; helpOf = mode.kind; } else helpAge += dt;
+      if (afoot) help.style.display = walks ? 'block' : 'none';
+      else if (!hobby) help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play || mode.pitch || mode.seat?.camp || mode.seat?.work)) && !((fingers() && !aim.pad || mode.kind === 'foot') && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       turnMills(dt);
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);
@@ -7278,6 +7362,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       else if (mode.kind === 'roll') rollFrame(dt);
       else brewFrame(dt, aim);
       openTick(dt);
+      if (mode && HOBBIES.has(mode.kind)) whisper.frame(dt, { kind: mode.kind === 'club' ? gunClub.what() : mode.kind, words: mode.tut || mode.fly ? '' : words, ask: mode.ask, aim, beat: mode.beat ?? panel.dataset.beat, stay: mode.stay ?? panel.dataset.stay === '1', quiet: mode.taught, still: !!mode.disc || mode.wait > 0 || mode.watch || mode.kind === 'fish' && fishing.phase !== 'ready' || mode.kind === 'film' });
+      else whisper.frame(dt, null);
       if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, aim);   // L3 sips or drags everywhere; on foot L1 runs
       else if (mode?.kind !== 'break') meter.style.display = 'none';
       fireNow(dt);

@@ -10,8 +10,8 @@ import { CLOTH } from './apparel.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 
 const SIZE = 240;
-const VIEW = { pressed: [0, 0, 2.9], frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6], kit: [-0.35, 1.6, 0.75] };   // clothes from above, as they lie   // frames nearly side on, bars from in front and above
-const FAR = { frame: 0.95, bars: 0.95, kit: 1.05, cargo: 0.85, rack: 0.85 };   // how far back, by the part's size: long thin parts need more room
+const VIEW = { pressed: [0, 0, 2.9], fork: [-1.35, 0.25, 1.3], frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6], kit: [-0.35, 1.6, 0.75] };   // clothes from above, as they lie   // frames nearly side on, bars from in front and above
+const FAR = { frame: 0.95, fork: 0.82, bars: 0.95, kit: 1.05, cargo: 0.85, rack: 0.85 };   // how far back, by the part's size: long thin parts need more room
 const done = new Map();      // 'slot|id' -> image URL (a short blob: URL, so lists of them stay small)
 let wanted = [], ready = [], gl = null, own = false, scene, camera;
 // Draw with this renderer (the game's) instead of a context of the pictures' own.
@@ -97,7 +97,7 @@ function draw(key) {
 }
 function bare(id) {
   const bike = buildBike({ ...Object.values(PRESETS)[0], frame: id, paint: 'factory' }, { rider: false });
-  for (const [slot, groups] of Object.entries(bike.userData.slots)) if (slot !== 'frame') for (const g of groups) g.visible = false;
+  for (const [slot, groups] of Object.entries(bike.userData.slots)) if (slot !== 'frame' && slot !== 'fork') for (const g of groups) g.visible = false;
   return bike;
 }
 

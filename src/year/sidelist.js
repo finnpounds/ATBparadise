@@ -4,11 +4,16 @@
 //
 // at: [x, z, facing]: where it begins. open(c): whether it is there yet; c: { noted(name), done(id), told(id), tool(id), part, step }. Kept in state.sides[id]: { told, got: [which], done }, with the rider. An id is in people's saves: add, never rename.
 const evening = c => c.part === 'dusk';
+// When each thing on the first island is first spoken of: on the list of missions and so on the map, on the card by your bed, and by whoever would send you to it. Before that it is there all the same for anybody who rides up to it, and once
+// begun it is on the list. Finn, 2026-12-28, of a page that said the first evening was too full ("That evening, only Finn the horse and dominoes call out to you. The rest get introduced the next day"): "I agree with everything in that artifact".
+// The evening has the horse and the dominoes; the second day the rest, a few at each of its free stretches. sprout: the small tree in your back wheel (sprout.js).
+const DAY2 = ['morning', 'up', 'lift', 'round', 'signal', 'rest', 'ask'], FROM = { finn: 'dusk', bones: 'dusk', mo: 'up', walt: 'up', sketches: 'up', race: 'round', gull: 'round', record: 'round', sprout: 'round' };      // (and whatever isn't here: rest)
+export const spoken = (id, c) => FROM[id] === 'dusk' || !!c.told(id) || !evening(c) && (c.part !== 'day' || DAY2.indexOf(c.step) >= DAY2.indexOf(FROM[id] ?? 'rest'));
 export const SIDES = {
   tutorial: [
-    { id: 'sketches', open: () => true, spots: [[-292, 196, 1.96], [-40, 34, 1.96], [243, -39, 0.39], [-122, -206, 1.57], [186, 261, 5.11]] },
+    { id: 'sketches', open: () => true, spots: [[-162, 157, 1.57], [-40, 34, 1.96], [243, -39, 0.39], [-122, -206, 1.57], [186, 261, 5.11]] },
     { id: 'race', at: [-133, 146, 1.6], end: [-20, 12], open: c => c.step !== 'up' && !(c.done('race') && !evening(c)) },
-    { id: 'signs', at: [-115.6, 69.4, 0.7], open: c => evening(c) || (c.step === 'rest' || ['hole', 'april'].includes(c.part)) && !c.done('signs') || c.told('signs') && !c.done('signs'),
+    { id: 'signs', at: [-115.6, 69.4, 0.7], open: c => (c.step === 'rest' || ['hole', 'april'].includes(c.part)) && !c.done('signs') || c.told('signs') && !c.done('signs'),
       spots: [[-88, 166, -262, 226], [-24, 16, -96, 276], [168, 252, 112, 4]] },      // each with what it ought to point at
     { id: 'gull', at: [-70, 176, 0.6], open: c => !!c.noted('lift'), spots: [[-58, 190], [-10, 208], [52, 228], [-14, 200]] },
     { id: 'record', at: [226, -62, 2.4], end: [172, 248], secs: 90, open: c => !!c.noted('lift') },
@@ -67,6 +72,16 @@ export const SIDES = {
     { id: 'leaf', at: [1194.6, 108, -2.1], end: [1190, 105], open: () => true },
   ],
 };
+// The makers, one on each island (makerjobs.js), and on Little Ringham at the very end whoever you missed, along Harbour Street (`came`: the same quest, in the same place in the save). Not among anybody's nine.
+const missed = (id, at) => ({ id, at, came: true, open: c => c.part === 'homeward' && !c.done(id) });
+export const MAKER_SIDES = {
+  tutorial: [{ id: 'hobday', at: [-238, 205, 2.2], open: () => true }, missed('rae', [-259, 208, 1.6]), missed('al', [-250, 193, 1.6]), missed('bertil', [-247, 182, 1.6]), missed('osamu', [-250, 172, 1.6])],
+  wheelhouse: [{ id: 'rae', at: [-124.4, 66.9, -1.81], open: c => c.part !== 'thaw' }],
+  highflange: [{ id: 'al', at: [18, 11, 1.2], open: () => true }],
+  bridges: [{ id: 'bertil', at: [120.7, -55.6, 3.11], open: () => true }],
+  fourwinds: [{ id: 'osamu', at: [859.7, 120.3, 2.26], open: () => true }],
+};
+for (const [map, l] of Object.entries(MAKER_SIDES)) SIDES[map].push(...l);
 // Where the small trees grow (Finn, 2026-12-28: "in the story there are people who teach you all these? ... maybe places to go on the map to unpack skills could be cool"; docs/skill-tree.md, "Places and people"): each at a
 // place of its own, looked after by somebody who loves that thing. They do the first ability with you, and the tree opens with it lit. In nobody's way: nothing in the story asks for one. tree, skill: which (thingtrees.js);
 // at: where the tree is, and which way its keeper looks; who: null and nobody is there but you. open(c), as above, and c.lit(tree, skill), c.tree(tree). Words: KEEP in words.js; played in keepers.js. An id is never kept in a save.
@@ -74,15 +89,15 @@ const dotFree = c => !evening(c) && !(c.step === 'rest' || ['hole', 'april'].inc
 export const KEEPERS = {
   tutorial: [
     { id: 'fall', tree: 'you', skill: 'up', who: 'Dot', at: [-108, 95, -2.2], r: 15, heap: [-114, 101], open: c => dotFree(c) && !evening(c) },
-    { id: 'hop', tree: 'bike', skill: 'hop2', who: 'Dot', at: [-108, 95, -2.2], open: c => dotFree(c) && !evening(c) && c.lit('you', 'up') && c.tree('bike') },
+    { id: 'hop', tree: 'bike', skill: 'hop2', who: 'Dot', at: [-108, 95, -2.2], open: c => c.part === 'carry' && c.step === 'after' && dotFree(c) && c.lit('you', 'up') && c.tree('bike') },
     { id: 'catch', tree: 'horse', skill: 'trick', who: null, at: [-287.2, -31.8, -1.571], open: c => c.done('finn') && !evening(c) },
     { id: 'line', tree: 'sling', skill: 'row', who: 'Mo', at: [-104, 23, 2.2], hang: [-100.37, 18.5], open: c => c.part === 'april' },
-    { id: 'skim', tree: 'bike', skill: 'skim', who: null, at: [-352, -36, -1.571], open: c => c.part === 'april' && c.tree('bike') },
-    { id: 'gallop', tree: 'horse', skill: 'water', who: null, at: [-352, 25, -1.571], open: c => c.done('finn') && (c.part === 'carry' && c.step === 'after' || c.part === 'homeward') },
+    { id: 'skim', tree: 'bike', skill: 'skim', who: null, at: [-352, -36, -1.571], open: c => c.part === 'carry' && c.step === 'after' && c.tree('bike') },
+    { id: 'gallop', tree: 'horse', skill: 'water', who: null, at: [-352, 25, -1.571], open: c => c.done('finn') && c.part === 'homeward' },
   ],
   wheelhouse: [
-    { id: 'puff', tree: 'bike', skill: 'sprint', who: 'Ferris', at: [-342, -213, 2.6], open: c => c.done('wood') && c.tree('bike') },
-    { id: 'plank', tree: 'you', skill: 'bones', who: 'Junie', at: [24, 409, -2.4], plank: [17, 408, 2.6], open: c => c.part !== 'thaw' },
+    { id: 'puff', tree: 'bike', skill: 'sprint', who: 'Ferris', at: [-342, -213, 2.6], open: c => c.part === 'slope' && c.done('wood') && c.tree('bike') },
+    { id: 'plank', tree: 'you', skill: 'bones', who: 'Junie', at: [24, 409, -2.4], plank: [17, 408, 2.6], open: c => c.part === 'slope' },
     { id: 'snow', tree: 'ski', skill: 'snow', who: 'Frank', at: [-374, 95, 0.9], open: c => c.part === 'thaw' },
   ],
   highflange: [
@@ -107,4 +122,4 @@ export const sends = map => map !== 'fourwinds';      // whether three of them s
 export const isDone = (id, state, noted) => id === 'mo' || id === 'walt' ? !!noted(id) : !!state.sides?.[id]?.done;
 export const hung = (map, state, noted) => (NINE[map] ?? []).filter(id => isDone(id, state, noted));
 export const wordsOf = q => q.words ?? q.id;
-export const ALL_SIDES = Object.values(SIDES).flat();
+export const ALL_SIDES = Object.values(SIDES).flat().filter(q => !q.came);
