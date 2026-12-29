@@ -59,6 +59,18 @@ function layRamps(world, bare) {
   }
   return clear;
 }
+// A road's rail is open where a trail crosses it on the level (2026-12-29: Three Cross, Back of the Hub and Skip Tooth ran into a guard rail with no way through). `gaps` holds the stretches, by which side.
+export const gapped = (w, i, side) => !!w.gaps?.has(i * side || side / 2);
+function layGaps(world) {
+  for (const p of world.PATHS) if (p.surface !== 'road') for (let q = 0; q + 3 < p.pts.length; q += 2) {
+    const [ax, az, bx, bz] = p.pts.slice(q, q + 4), n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) * 2));
+    for (let k = 0; k < n; k++) {
+      const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n;
+      for (let m = 0, c = find(x, z, SHOULDER + 0.4); m < c; m++) { const { w, i, d, side, y } = hits[m]; if (d < w.half - 0.3 || Math.abs(world.height(x, z, false) - y) > 0.8) continue;
+        for (let j = i; j >= 0 && w.S[i] - w.S[j] < (p.half ?? 0.8) + 1.8; j--) (w.gaps ??= new Set()).add(j * side || side / 2); for (let j = i; j < w.S.length - 1 && w.S[j] - w.S[i] < (p.half ?? 0.8) + 1.2; j++) (w.gaps ??= new Set()).add(j * side || side / 2); }
+    }
+  }
+}
 // How much of an old road's own ground is left alone at (x, z): 0 on it, 1 a little way off.
 function clearOf(x, z, keep = KEEP) {
   let m = 1; const list = old.get(key(Math.floor(x / TILE), Math.floor(z / TILE))); if (!list) return 1;
@@ -95,7 +107,7 @@ const roads = {
   wall(x, z, y, body) {
     const n = find(x, z, SHOULDER + 0.5);
     for (let k = 0; k < n; k++) {
-      const o = hits[k], w = o.w; if (!w.rails && (!w.deck[o.i] || !w.deck[o.i + 1]) || w.rails && !railed(w, o.i)) continue;
+      const o = hits[k], w = o.w; if (gapped(w, o.i, o.side)) continue; if (!w.rails && (!w.deck[o.i] || !w.deck[o.i + 1]) || w.rails && !railed(w, o.i)) continue;
       const deep = o.d + body - w.half - SHOULDER + 0.12;
       if (deep > 0 && deep < body + 0.6 && y > o.y - 0.6 && y < o.y + RAIL && !hits.some((q, m) => m < n && q.w !== w && q.d < q.w.half + SHOULDER && Math.abs(q.y - o.y) < 0.8)) return [-o.nx, -o.nz, deep];
     }
@@ -140,7 +152,7 @@ export function layTopRoads(world) {
     for (let i = 0; i < P.length;) { if (deck[i]) { i++; continue; } let j = i; while (j + 1 < P.length && !deck[j + 1]) j++; if (j > i) paved.push({ surface: 'road', half: half + 0.2, pts: P.slice(i, j + 1).flatMap(p => [p[0], p[1]]) }); i = j + 1; }
   }
   layPiers(world, bare); clear.push(...layRamps(world, bare));
-  world.clearLanes(clear); world.treadWays(paved); world.setRoads(roads); world.feetAt(was);
+  world.clearLanes(clear); world.treadWays(paved); world.setRoads(roads); layGaps(world); world.feetAt(was);
   return TOP;
 }
 // How far along a line each of its points is, which way it faces there, and n + 1 points evenly along it, whatever else each holds going from one to the next with it.
