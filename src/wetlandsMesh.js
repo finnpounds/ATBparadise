@@ -59,6 +59,7 @@ export function buildWetlands({ world }) {
     const m = done(K, x, y, z); m.rotation.y = a; m.updateMatrixWorld(true);
   }
   let white = -1, was = -1;
+  group.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); group.updateMatrixWorld(true); group.updateMatrixWorld = () => {};      // none of it ever moves
   return { group, dress(look) { const s = Math.round(look.at(0, 0).snow * 10) / 10; if (s !== white) { white = s; for (const k of kits) k.userData.snow(s); } },
     frame(now, dark) { const k = Math.round(dark * 20) / 20; if (k !== was) { was = k; for (const m of kits) m.userData.night?.(k); } for (const f of night) f(k, now / 1000); } };
 }

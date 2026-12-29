@@ -2,7 +2,7 @@
 
 Draw calls, triangles, what was measured, what to do with new props.
 
-- Old Chainstay as an archipelago cost 2 to 3.5 ms more script a frame than the island before it (2026-12-29, a cloud machine with drawing stubbed: start 17.0 to 20.4, bar 19.0 to 21.3, shop 16.3 to 18.5). Now 18.9, 19.4 and 17.3. What it was, and what holds for the next island:
+- Old Chainstay as an archipelago cost 2 to 3.5 ms more script a frame than the island before it (2026-12-29, a cloud machine with drawing stubbed: start 17.0 to 20.4, bar 19.0 to 21.3, shop 16.3 to 18.5). Now 18.9, 19.4 and 17.3 (runs differ by about 1 ms; the shop read 2 over the old island in another). What it was, and what holds for the next island:
   the boards were a mesh a piece, now one an area (`AREA`, boardwalkMesh.js), and the group is not walked for matrices; the storm's 436 puffs are placed an eighth a frame when you are well outside it (`LATE`, skytownMesh.js);
   how far the shore is (looks.js, `gap`) passes over runs of shoreline that can't be nearest, same answer; a town's people past 25 m move every other frame, past 45 m every third (`liveFar`, peopleMesh.js);
   a parked aircraft is laid once, and past 30 m only its body and wings throw a shadow (planes.js); the sea's edge is cut at 500 m, not 250 (waterMesh.js). What is left at the start is mostly more things to ask "is it in view" of.
