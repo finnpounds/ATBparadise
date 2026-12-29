@@ -67,7 +67,7 @@ function airCourse(l, G = 34) {
   const y0 = (l.y ?? height(l.x, l.z)) + 4, sx = Math.sin(l.out), cz = Math.cos(l.out), marks = [];
   for (let n = 0; n < KIND.air.n; n++) { const s = 60 + G * n, v = (n % 2 ? 1 : -1) * 15, x = l.x + sx * s + cz * v, z = l.z + cz * s - sx * v, y = y0 - s / 9 + 2 * Math.sin(n * 2.1); if (inside(x, z)) marks.push({ x, z, y: Math.max(y, height(x, z) + 12), foot: null }); }
   if (marks.length < 6 && G > 24) return airCourse(l, 24);   // near the edge of the map they hang closer together
-  if (marks.length < 5) return null;
+  if (marks.length < 6) return null;                        // (too few to be a run: Earth Turn has room for five)
   const s = 60 + G * marks.length;
   return { kind: 'air', x: l.x, z: l.z, y: y0, heading: l.out, marks, end: [l.x + sx * s, l.z + cz * s], wide: 60, len: s, by: l.name, launch: l };
 }
