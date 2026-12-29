@@ -89,12 +89,12 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   hookCue.append(hookKey, hookSay);
   // The lesson: what to do now, a step at a time, for your first few fish (fishing.js LESSONS).
   const coach = document.createElement('div'), coachKey = document.createElement('div'), coachSay = document.createElement('div'), coachMore = document.createElement('div');
-  Object.assign(coach.style, { position: 'fixed', left: '26%', top: '56%', transform: 'translate(-50%, -50%)', display: 'none', pointerEvents: 'none', textAlign: 'center', padding: '12px 24px 14px', borderRadius: '16px', background: 'rgba(15,23,42,.72)', color: '#fff', maxWidth: '44vw' });
+  Object.assign(coach.style, { position: 'fixed', left: '26%', top: '56%', transform: 'translate(-50%, -50%)', display: 'none', pointerEvents: 'none', textAlign: 'center', color: '#fdf3da', maxWidth: '44vw', textShadow: '0 1px 2px rgba(24,15,9,.95), 0 0 10px rgba(24,15,9,.8), 0 0 22px rgba(24,15,9,.5)' });
   Object.assign(coachKey.style, { minWidth: '54px', height: '54px', padding: '0 12px', margin: '0 auto 6px', borderRadius: '27px', boxSizing: 'border-box', border: '4px solid #93c5fd', color: '#93c5fd', font: '800 28px/46px system-ui, sans-serif', width: 'fit-content' });
-  Object.assign(coachSay.style, { font: '800 24px system-ui, sans-serif' });
-  Object.assign(coachMore.style, { font: '600 16px system-ui, sans-serif', opacity: 0.85, marginTop: '3px' });
+  Object.assign(coachSay.style, { font: '900 italic 32px/1.1 var(--decal)', textTransform: 'uppercase' });
+  Object.assign(coachMore.style, { font: '600 19px/1.3 var(--print)', marginTop: '3px' });
   coach.append(coachKey, coachSay, coachMore);
-  coach.id = 'fishcoach';
+  coach.id = 'fishcoach'; cue.className = 'hobbyword';
   document.body.append(cue, meter, hookCue, coach);
 
   // The things in the world: the rod in your hands, the line, the lure, the hooked fish, rings on the water, a target.
@@ -1070,11 +1070,10 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     else if (m.phase === 'fight') { c = m.fight.run > 0 && m.fight.tension > 0.45 ? (m.fight.giving ? 'Running: ease off' : 'Running') : ''; cue.style.color = '#fff'; }
     cue.textContent = c;
     teachNow(pad, canSet);
-    const out = m.ice ? ` · on the ice, ${US.feet(m.depth)} deep` : m.phase === 'fish' || m.phase === 'take' ? ` · ${US.feet(Math.hypot(m.lp.x - m.x, m.lp.z - m.z))} out, ${US.feet(m.depth)} deep` : '';
-    const caught = F.EVERYWHERE.filter(id => fs.caught[id]).length;
-    panel.textContent = [`Fishing ${m.piece?.body.name || `a ${F.WATER[m.kind].name}`} · ${R.name}${Lr ? ` · ${Lr.name}${Lr.bait || fs.lures[lureId] < 10 ? ` (${fs.lures[lureId]})` : ''}` : ' · nothing tied on'}${out}`,
-      m.phase === 'fight' ? `${F.FISH[m.fish.id] && m.fish.lb > 3 ? 'A big one' : 'A fish'} on · line ${Math.round(Math.min(1.2, tension) * 100)}% of what it holds`
-        : `${fs.total} caught · ${caught}/${F.EVERYWHERE.length} kinds${LUNKER ? ` · ${LUNKER.name} lives in ${LUNKER.body}` : ''}`].join('\n');
+    // The line at the top: what is on the rod, and the count. Up when either changes, and gone with a line in the water (whisper.js).
+    const caught = F.EVERYWHERE.filter(id => fs.caught[id]).length, tied = Lr ? `${Lr.name}${Lr.bait || fs.lures[lureId] < 10 ? ` (${fs.lures[lureId]})` : ''}` : 'Nothing tied on';
+    panel.textContent = m.phase === 'ready' ? [tied, `${R.name}${m.ice ? ` · ${US.feet(m.depth)} deep` : ''} · ${fs.total} caught, ${caught} of ${F.EVERYWHERE.length} kinds${LUNKER ? ` · ${LUNKER.name} lives in ${LUNKER.body}` : ''}`].join('\n') : '';
+    panel.dataset.beat = m.phase === 'ready' ? `${fs.rod}|${lureId}|${fs.total}` : 'out'; panel.dataset.stay = 0;
   }
 
   // The lesson's step just now: [button, what to do, a word more]. Nothing while the big button to set the hook is up.
@@ -1119,11 +1118,11 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   function help(pad) {
     if (!m) return '';
     const R = F.RODS[fishing().rod], Lr = lureId && F.LURES[lureId], k = keysOf(pad);
-    if (lesson() || m.learnt) return m.phase === 'ready' ? `${k.o} pack up` : m.phase === 'load' ? `${k.o} cancel cast` : '';   // the lesson has the rest of it (step)
+    if (lesson() || m.learnt) return m.phase === 'ready' ? `${k.o} packs up` : m.phase === 'load' ? `${k.o} calls the cast off` : '';   // the lesson has the rest of it (step)
     if (m.phase === 'drill') return `Hold ${k.a} to drill · ${k.o} pack up`;
     if (m.ice && m.phase === 'ready') return `${k.a} ${Lr?.bait ? 'sets a tip-up' : 'drops it down the hole'} · ${k.t} lure · ${k.lr} rod · ${k.o} pack up`;
     if (m.ice && (m.phase === 'fish' || m.phase === 'take')) return Lr.bait ? `Watch the flag: ${k.s} when the button comes up · hold ${k.a} to pull it up` : `${k.s} lifts it, then let it flutter · ${k.s} sets the hook on a knock · hold ${k.a} to reel up`;
-    if (m.phase === 'ready') return `${k.st} aim · hold ${k.a} to ${R.kind === 'fly' ? 'false-cast, let go on the forward stroke' : 'load the rod, let go to cast'} · ${k.t} lure · ${k.lr} rod · ${k.o} pack up`;
+    if (m.phase === 'ready') return `hold ${k.a} to ${R.kind === 'fly' ? 'false-cast, let go on the forward stroke' : 'load the rod, let go to cast'} · ${k.st} aim${k.st === 'Stick' ? 's' : ''} · ${k.t} another lure · ${k.lr} another rod · ${k.o} packs up`;
     if (m.phase === 'load') return R.kind === 'fly' ? `Let go of ${k.a} on the forward stroke · each stroke shoots more line · ${k.o} cancel cast` : `Let go of ${k.a} to cast · the gold ring is where it lands · ${k.o} cancel cast`;
     if (m.phase === 'fish' || m.phase === 'take') return Lr.how === 'strip' ? `Tap ${k.a} to strip it in · ${k.s} sets the hook · ${k.o} reel in`
       : Lr.how === 'drift' ? `Let it drift · tap ${k.a} to strip line · ${k.s} sets the hook when it's taken · ${k.o} reel in`

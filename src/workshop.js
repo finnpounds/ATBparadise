@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { buildStand, CLAMP } from './itemMesh.js';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
-import { SLOTS, TABS, WHEEL, LACING, lacingOf, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, mostOn650, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
+import { SLOTS, TABS, WHEEL, LACING, lacingOf, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, mostOn650, canDimple, dimpled, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
 import * as FB from './framebuild.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin, missing, whole, takeOff, putOn, fitsGap, onBike, REAL,
   WHEELSET, WHEELSETS, keepWheels, spareWheels, wheelsOn, wheelsApart, partIn, framePile, buildPlan, buildUp } from './garage.js';
@@ -54,6 +54,7 @@ import { RODS, LURES, FISH, EVERYWHERE as FISH_IDS, SOME_IDS, sellsTackle, fresh
 import { ORU, hasOru } from './boats.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { VIDEO, videosOf, videoOf } from './filming.js';
+import { yours } from './yours.js';
 import { EDIBLE, GUIDE, GUIDE_KEYS, GUIDE_STEP, GUIDE_PAY, entry, known } from './forage.js';
 import { KIT as FIELD_KIT, hasKit, giveKit, sketch, noteLine } from './fieldkit.js';
 import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount, LOCAL_IDS, LOCAL_SET, LOCAL_PAY, localCount, MORE_IDS, MORE_SET, MORE_PAY, moreCount } from './birds.js';
@@ -67,7 +68,7 @@ import { legendRoom } from './legendMesh.js';
 import { COURSES as PAINT_COURSES, recKey } from './paintball.js';
 import { roastOf, addBeans, ROAST_POTS, ISLAND_PRICE } from './roasts.js';
 import { SHELTERS, SLEEPING, bagId, bagOf, ownsBag, takeBag, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
-import { WIDE_SHOPS, shelf, bins, shy, known as seenBy, visit as dropIn, backRoom, backOf, groupsets, dealt, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { WIDE_SHOPS, shelf, bins, shy, known as seenBy, visit as dropIn, backRoom, backOf, groupsets, dealt, rack, RACKS, lightRack, brakeRack, forkRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, DIMPLE_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER } from './economy.js';
 import { tunable, spools, recable, clipIns, service, serviced, fridge, hello } from './shopkeep.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
@@ -83,7 +84,7 @@ const RIGS_KEY = 'altbike.rigs';
 const FLY = { frame: [0, 1.8, 0], tyres: [-1.3, 0.5, 0], rims: [-1.4, 0.3, 0], spokes: [-1.3, 0.15, 0], hubs: [-1.2, 0, 0], cassette: [-1.3, 0, -0.2], cranks: [-1.1, 0.2, 0], chain: [-1, -0.3, 0],
   frontMech: [-0.9, 0.5, 0], rearMech: [-1.2, -0.2, -0.3], bars: [0, 0.9, 0.4], stem: [0, 1.1, 0.5], adapter: [0, 1.15, 0.4], grips: [0, 0.6, 0.7], levers: [0, 0.8, 0.6], shifters: [0, 1, 0.5], frontShifter: [0.3, 1, 0.5],
   saddle: [0, 0.9, -0.3], brakes: [0, 0.8, 0], brakeHousing: [0, 1.1, 0.2], shiftHousing: [-0.6, 1, 0], pedals: [-1, 0.3, 0.5], cargo: [0, 0.5, 1], rack: [0, 0.6, -1], seatbag: [0, 0.8, -0.8], framebag: [0.8, 0.4, 0], stembag: [0, 0.9, 0.6],
-  rotors: [0, 0.6, -0.4], headset: [0, 1.2, 0.3], ringBolts: [-1.1, 0.4, 0.2], crankCaps: [-1.2, 0.1, 0.3], light: [0, 1, 0.8], post: [0, 1, -0.2], fenders: [0, 0.8, -0.8], bottle: [0.9, 0.4, 0], pump: [0.9, 0.5, 0], trailer: [0.9, 0.5, -1.1] };
+  rotors: [0, 0.6, -0.4], headset: [0, 1.2, 0.3], ringBolts: [-1.1, 0.4, 0.2], crankCaps: [-1.2, 0.1, 0.3], light: [0, 1, 0.8], post: [0, 1, -0.2], fenders: [0, 0.8, -0.8], bottle: [0.9, 0.4, 0], pump: [0.9, 0.5, 0], trailer: [0.9, 0.5, -1.1], fork: [0, -0.2, 1] };
 const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 
 // changed() is called when something other than the build changes how the bike rides (a tune-up,
@@ -485,7 +486,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const fitFor = b => ({ ...fitOf(b), post: Math.max(lowestPost(resolve(b).frame), FIT.post[0], Math.min(FIT.post[1], postFor(state.look.height))) });
   // Shelves deal racks and bags as one list, 'cargo': each is shown, tried on and bought in its own place on the bike.
   const inPlace = o => o?.slot === 'cargo' ? { ...o, slot: placeOf(PARTS.cargo.find(q => q.id === o.id)) ?? o.slot } : o;
-  const forSale = () => [...madeHere(shop, state), ...seconds(shop, state), tagged(shop, state), ...shelf(shop, state), ...bins(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...dealt(shop, state), ...backRoom(shop, state), ...clipIns(shop, state).pedals, ...staples(shop, state), ...gotIn(state, shop)].filter(Boolean).map(inPlace);
+  const forSale = () => [...madeHere(shop, state), ...seconds(shop, state), tagged(shop, state), ...shelf(shop, state), ...bins(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...forkRack(shop, state), ...dealt(shop, state), ...backRoom(shop, state), ...clipIns(shop, state).pedals, ...staples(shop, state), ...gotIn(state, shop)].filter(Boolean).map(inPlace);
   const shown = () => guest ? guest.build : peek ? tryOn() : getBuild();
   // The shop is laid out in aisles (Finn, 2026-12-22: "more clear sections of, like, oh, this is the headset section"), one shown at a time.
   // aisles: [id, name] of those this shop has; aisle: the one you are in. With a bike left half built in your stand (partsrun.js), the
@@ -738,8 +739,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + head('Off the bike')
       + COURSES.map((c, i) => { const best = scoresOf(state, i).discBest; return li(c.title ?? (i ? `${c.name} disc golf` : 'Disc golf'), best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
-      + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).filter(id => !state.gear.discs.includes(id)).length} more to find or buy`, state.gear.discs.length > 1)
-      + li('Slingshots, BB guns and bows', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
+      + li('Disc bag', (yours(state, 'discs').map(id => DISCS[id].name).join(', ') || 'None yet') + ` · ${Object.keys(DISCS).filter(id => !state.gear.discs.includes(id)).length} more to find or buy`, state.gear.discs.length > 1)
+      + li('Slingshots, BB guns and bows', (yours(state, 'slings').map(id => SLINGS[id].name).join(', ') || 'None yet') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
       + li('Shooting club', state.club ? [Object.keys(state.club.long).length && `long range ${Math.max(...Object.values(state.club.long))} points${state.club.farthest ? `, farthest steel ${US.yd(state.club.farthest)} yards` : ''}`, state.club.archery && `archery ${state.club.archery}`, state.club.pops && `pop-ups ${state.club.pops}`, ...Object.entries(state.club.skeet).map(([n, v]) => `skeet ${v}/${n}`), state.club.run && `${state.club.run} clays in a row`].filter(Boolean).join(' · ') || 'Nothing hit yet' : 'Rifles, bows and skeet, out in the country on every map (🏹)', !!state.club)
       + li('Paintball', state.club?.paint ? Object.values(PAINT_COURSES).flatMap(c => [['ffa', 'free-for-all'], ['team', 'team deathmatch']].map(([m, n]) => [recKey(m, c), c.id === 'yard' ? n : `${c.name}, ${n}`])).filter(([k]) => state.club.paint[k]).map(([k, n]) => `${n}: won ${state.club.paint[k].won} of ${state.club.paint[k].played}, best ${state.club.paint[k].best} tags`).join(' · ') : 'Not played yet: 🎨 on the map', !!state.club?.paint)
       + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
@@ -751,7 +752,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + (() => { const got = SOME_IDS.filter(id => fs.caught[id]), left = SOME_IDS.filter(id => FISH[id].here && !got.includes(id));
             return li(`Fish of some islands · ${got.length}/${SOME_IDS.length}`, (got.length ? got.map(id => `${FISH[id].name} ${sayLen(fs.caught[id].best)}${fs.caught[id].trophy ? ' (trophy)' : ''}`).join(', ') : 'None yet')
               + (left.length ? `. Still to catch on ${MAPS[MAP_ID].name}: ${left.map(id => `${FISH[id].name}${FISH[id].run ? ` (${MONTH_NAMES[FISH[id].run[0]]} to ${MONTH_NAMES[FISH[id].run[1]]})` : ''}`).join(', ')}` : ''), got.length === SOME_IDS.length); })()
-          + li('Rods', fs.rods.map(id => RODS[id].name).join(', ') + ` · ${Object.keys(RODS).length - fs.rods.length} more to find or buy`, fs.rods.length > 1);
+          + li('Rods', (yours(state, 'rods').map(id => RODS[id].name).join(', ') || 'None yet') + ` · ${Object.keys(RODS).length - fs.rods.length} more to find or buy`, fs.rods.length > 1);
       })()
       + (() => {                              // birding: the life list, seen or heard (birds.js)
         const list = state.birds ?? {}, n = listCount(state), where = { woods: 'woods', edge: 'woods\' edges', meadow: 'meadows', town: 'town', water: 'water', big: 'big water', high: 'high ground', rock: 'rock' };
@@ -759,7 +760,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         const drawn = hasKit(state, 'notebook') ? [...BIRD_IDS, ...LOCAL_IDS, ...MORE_IDS].filter(id => list[id]?.note) : null;   // the field notebook (fieldkit.js): a drawing each
         return (drawn ? head(`Field notebook · ${drawn.length} drawn`) + (drawn.length ? `<li style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;list-style:none">${drawn.map(id => `<figure style="margin:0;padding:8px;background:#f3ecd9;color:#3b342c;border-radius:4px;text-align:center;font-size:11px;line-height:1.3">${sketch(BIRD[id])}<b style="display:block;font-size:12px">${BIRD[id].name}</b>${noteLine(list[id].note, MONTH_NAMES)}</figure>`).join('')}</li>` : li('Empty so far', 'The next bird you name goes in it, with the place and the weather', false)) : '')
           + head(`Birds · ${n}/${BIRD_IDS.length} on the life list`)
-          + li('Binoculars', `${glassesOf(state).map(id => BINOCULARS[id].name).join(', ')}. From the bag on foot: hold a bird in the middle to name it. A bird in a photo counts too, and one heard singing close by while you are stopped. The whole list pays ${LIST_SET} caps`, n === BIRD_IDS.length)
+          + li('Binoculars', `${yours(state, 'glass').map(id => BINOCULARS[id].name).join(', ') || 'None yet'}. From the bag on foot: hold a bird in the middle to name it. A bird in a photo counts too, and one heard singing close by while you are stopped. The whole list pays ${LIST_SET} caps`, n === BIRD_IDS.length)
           + BIRD_IDS.map(id => { const sp = BIRD[id], e = list[id];
             return li(`${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${Object.keys(sp.where).map(k => where[k]).join(', ').replace(/^./, c => c.toUpperCase())}; ${when(sp)}`, e?.seen ? true : e?.heard ? null : false); }).join('')
           + head(`Birds of one island · ${localCount(state)}/${LOCAL_IDS.length}`)
@@ -914,19 +915,19 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // out into what it holds. A thing's button swaps it between you and the bike; picking a camera, binoculars, rod, lure, disc or
     // slingshot makes it the one you use.
     const carriedRows = () => {
-      const list = packed(state, p), g = state.gear ?? {}, fs = state.fishing ?? freshFishing(), r = x => +x.toFixed(2);
+      const list = packed(state, p), g = { ...state.gear, discs: yours(state, 'discs'), slings: yours(state, 'slings') }, fs = state.fishing ?? freshFishing(), vids = yours(state, 'vids'), r = x => +x.toFixed(2);
       const lb = f => US.pounds(list.filter(f).reduce((n, t) => n + t.kg, 0), 1);
       // A plain list (Finn, 2026-12-21: "just go for like list format ... keep some emojis, keep some stats for the disks"): each thing a
       // row, what it holds indented under it, the one in hand ticked.
       const row = (attrs, e, name, note, on) => `<li ${attrs} class="${on ? 'on' : ''}" style="padding-left:28px"><b>${e} ${esc(name)}${on ? ' ✓' : ''}</b><small>${esc(note)}</small></li>`;
       const group = (name, ids) => `<li class="none group">${name} · ${ids.length}</li>`;      // discs and things to shoot with, by kind (gear.js)
       const cap = s => s[0].toUpperCase() + s.slice(1);
-      const cam = camerasOf(state), glass = glassesOf(state);
+      const cam = yours(state, 'cams'), glass = yours(state, 'glass');
       const camNow = cam.includes(g.cam) ? g.cam : cam.at(-1), glassNow = glass.includes(g.bino) ? g.bino : glass.at(-1);
       const slingNow = (g.slings ?? []).includes(g.sling) ? g.sling : (g.slings ?? []).at(-1);
       const L = locker(state), gun = L.rifles.length + L.shotguns.length === 1 ? RIFLES[L.rifles[0]] ?? SHOTGUNS[L.shotguns[0]] : null;   // a lone rifle or shotgun goes by its name
       const inside = t => {
-        if (t.key === 'rod') return fs.rods.filter(id => RODS[id]).map(id => row(`data-carry="rod|${id}"`, '🎣', RODS[id].name, `${RODS[id].kind === 'spin' ? 'Spinning' : RODS[id].kind === 'fly' ? 'Fly rod' : 'Tenkara'}, ${RODS[id].line} lb line`, id === fs.rod)).join('')
+        if (t.key === 'rod') return yours(state, 'rods').filter(id => RODS[id]).map(id => row(`data-carry="rod|${id}"`, '🎣', RODS[id].name, `${RODS[id].kind === 'spin' ? 'Spinning' : RODS[id].kind === 'fly' ? 'Fly rod' : 'Tenkara'}, ${RODS[id].line} lb line`, id === fs.rod)).join('')
           + Object.entries(fs.lures ?? {}).filter(([id, n]) => n > 0 && LURES[id]).map(([id, n]) => row(`data-carry="lure|${id}"`, LURES[id].bait ? '🪱' : LURES[id].on === 'spin' ? '🪝' : '🪰', `${LURES[id].name} ×${n}`,
             rodTakes(fs.rod, id) ? 'Fits the rod in hand' : `For a ${LURES[id].on === 'spin' ? 'spinning' : 'fly'} rod`, id === fs.lure)).join('');
         if (t.key === 'discs') return grouped(DISC_GROUPS, (g.discs ?? []).filter(id => DISCS[id]).sort(bySpeed)).map(([name, ids]) => group(name, ids) + ids.map(id => row(`data-carry="disc|${id}"`, '🥏', DISCS[id].name, `${cap(DISCS[id].kind)} · flight ${DISCS[id].flight}`, id === g.disc)).join('')).join('');
@@ -934,12 +935,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (t.key === 'longguns' && L.rifles.length + L.shotguns.length > 1) return (L.rifles.length ? group('Rifles', L.rifles) : '') + L.rifles.map(id => row(`data-carry="rifle|${id}"`, '🎯', RIFLES[id].name, rifleNote(RIFLES[id]), id === inUse(L.rifles, L.rifle))).join('')
           + (L.shotguns.length ? group('Shotguns', L.shotguns) : '') + L.shotguns.map(id => row(`data-carry="shotgun|${id}"`, '🟠', SHOTGUNS[id].name, shotgunNote(SHOTGUNS[id]), id === inUse(L.shotguns, L.shotgun))).join('');
         if (t.key === 'camera' && cam.length > 1) return cam.map(id => row(`data-carry="cam|${id}"`, '📷', CAMERAS[id].name, cap(CAMERAS[id].kind), id === camNow)).join('');
-        if (t.key === 'video' && videosOf(state).length > 1) return videosOf(state).map(id => row(`data-carry="vid|${id}"`, '📹', VIDEO[id].name, cap(VIDEO[id].kind), id === videoOf(state))).join('');
+        if (t.key === 'video' && vids.length > 1) return vids.map(id => row(`data-carry="vid|${id}"`, '📹', VIDEO[id].name, cap(VIDEO[id].kind), id === videoOf(state))).join('');
         if (t.key === 'glass' && glass.length > 1) return glass.map(id => row(`data-carry="glass|${id}"`, '🔭', BINOCULARS[id].name, cap(BINOCULARS[id].kind), id === glassNow)).join('');
         return '';
       };
       // What a thing is called on its own row: a lone camera or pair of binoculars by its name.
-      const label = t => t.key === 'camera' && cam.length === 1 ? CAMERAS[cam[0]].name : t.key === 'video' && videosOf(state).length === 1 ? VIDEO[videosOf(state)[0]].name : t.key === 'glass' && glass.length === 1 ? BINOCULARS[glass[0]].name
+      const label = t => t.key === 'camera' && cam.length === 1 ? CAMERAS[cam[0]].name : t.key === 'video' && vids.length === 1 ? VIDEO[vids[0]].name : t.key === 'glass' && glass.length === 1 ? BINOCULARS[glass[0]].name
         : t.key === 'slings' && g.slings?.length === 1 && SLINGS[g.slings[0]] ? SLINGS[g.slings[0]].name
         : t.key === 'longguns' && gun ? gun.name
         : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['hammer', 'Hammer'], ['wrench', 'Wrench'], ['axe', 'Small Forest Axe']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
@@ -1046,7 +1047,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         return [tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot !== 'drivetrain' && works(o.slot, q), { brakes: 'needs disc mounts, comes with its levers', frame: 'comes with a headset' }[comesWith(o.slot, o.id).some(([t]) => t === 'levers' || t === 'headset') ? o.slot : '']].filter(Boolean).join(' · '); };
       const sell = o => shy(shop, state, o) ? item(`data-buy="${o.key}"`, 'Not for sale', false, title(partOf(o.slot, o.id)), `${fits(o)}Not to somebody he’s seen ${seenBy(shop, state) < 2 ? 'once' : 'twice'}`, o.slot, o.id) : item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), fits(o) + stockNote(o), o.slot, o.id).replace('</button>', `</button>${o.slot === 'frame' && !state.free ? NEEDS(o.id) : ''}`);
       const shelfName = of => SHELF[of] ?? SLOTS[of];
-      const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...dealt(shop, state)].map(inPlace).filter(o => !always.has(`${o.slot}|${o.id}`))];
+      const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...forkRack(shop, state), ...dealt(shop, state)].map(inPlace).filter(o => !always.has(`${o.slot}|${o.id}`))];
       const board = (fixed(state, 'phone') ? jobs(shop, state) : []).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${US.miles(j.metres)} miles away`));
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).filter(id => !Object.keys(SLOTS).some(s => (TWIN[s] ?? s) === of && build[s] === id) && id !== 'none')
@@ -1188,7 +1189,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // for 650b. Only steel: aluminium and titanium can't be cold-set or brazed. The work stays with the frame on this build.
     const frameWork = () => {
       const f = partOf('frame', build.frame), m = p.frame.mods, steel = f.metal === 'steel';
-      return head('Framebuilder') + (!steel ? none(`The ${title(f)} is ${f.metal}: it can't be cold-set or brazed. A steel frame can.`) : ''
+      return head('Framebuilder') + (!steel ? none(`The ${title(f)} is ${f.metal}: it can't be bent or brazed. A steel frame can.`) : ''
         + [126, 130, 135].filter(w => w !== p.frame.rear).map(w => item(`data-service="cold" data-width="${w}"`, `Bend · ${COLDSET_PRICE}`, state.caps >= COLDSET_PRICE,
           `Cold-set the frame to ${w} mm`, `Bends the steel rear stays from ${p.frame.rear} mm, to take a ${w} mm hub`)).join('')
         + (f.mounts !== 'rim' ? '' : m.disc ? none('Disc tabs brazed on: the frame and fork take disc brakes, and rim brakes still.')
@@ -1197,6 +1198,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (f.wheel !== '26' || f.mounts === 'disc' ? '' : m.posts ? none('Brake posts moved up 12.5 mm: V-brakes reach 650b rims (not 26" ones); cantilevers reach either.')
           : item('data-service="posts"', `Braze · ${POSTS_PRICE}`, state.caps >= POSTS_PRICE, 'Move the brake posts up for 650b',
             'Cuts the brake posts off the seat stays and fork legs and brazes them back on 12.5 mm higher, so V-brakes reach a 650b rim and cantilever pads sit square. After that a V-brake can\'t reach a 26" rim'))
+        + (!canDimple(f) ? '' : m.dimple ? none('Chainstays dimpled: it takes tires up to 2.8" wide.')
+          : item('data-service="dimple"', `Dimple · ${DIMPLE_PRICE}`, state.caps >= DIMPLE_PRICE, 'Dimple the chainstays',
+            'Squeezes the stays in beside the back tire, with the paint touched up. The fork already has the room, so tires up to 2.8" wide then go on, or about 2.1" on 650b wheels'))
         + none('650b wheels go in under Bike › Wheels and tyres, at any wheel builder.'))
         + bench();
     };
@@ -1324,7 +1328,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (f.wheel !== '26' || f.fatTyres) return '';   // a fat bike's frame is built round its own fat wheels
       return head('Wheel size') + `<li class="lace" data-wheel="${now === '26' ? '650b' : '26'}"><b>Wheels</b> ${['26', '650b'].map(w =>
         `<button data-wheel="${w}" class="${now === w ? 'on' : ''}">${w === '26' ? '26"' : '650b'}</button>`).join(' ')}</li>`
-        + none(`A 26" frame takes 650b wheels with tyres up to ${mostOn650(f)} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
+        + none(`A 26" frame takes 650b wheels with tyres up to ${mostOn650(dimpled(f, build))} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
     };
     // A place's parts, in the order you want them (Finn, 2026-12-22: "I love having a ton of items, but scrolling through all of them is a
     // little redundant"): what goes on this bike, the rest of yours, then what you have not found, folded away until asked for. A part
@@ -1379,6 +1383,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + words('scheme', 'Scheme', Object.entries(SCHEMES))
         + (['maker', 'solid'].includes(job.scheme) ? '' : swatches('second', 'Second colour', []))
         + swatches('accent', 'Lugs and joints', [['none', 'Painted']])
+        + (p.frame.bed ? '' : swatches('fork', 'Fork', p.frame.forkPart ? [['maker', 'Its own color'], ['match', 'With the frame']] : p.frame.forkColor ? [['maker', 'As it came'], ['match', 'With the frame']] : [['maker', 'With the frame']]))
         + words('decals', 'Decals', Object.entries(DECALS))
         + (job.decals === 'none' || (job.decals === 'maker' && build.paint !== 'factory') ? '' : swatches('ink', 'Decal colour', [['auto', 'Auto']]))
         + (job.decals === 'own' ? `<li class="none"><b>Your words</b><input data-coattext maxlength="20" placeholder="${esc(p.frame.brand)}" value="${esc(job.text)}"></li>` : '')
@@ -2146,7 +2151,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
     const p = resolve(running()?.build ?? shown())[of]; if (p && SLOTS[of]) say(placeLabel(of), title(p)); if (slot === 'bike' && place !== of && areaOf(of)) openPlace(of); };
   // The places L1 and R1 step through, front to back: each part drawn, front and back ones apart, as { of, box }.
-  const STOPS = ['bars', 'levers', 'shifters', 'frontShifter', 'stem', 'adapter', 'headset', 'stembag', 'light', 'cargo', 'brakes', 'rotors', 'hubs', 'tyres', 'framebag', 'cranks', 'pedals', 'frontMech', 'rearMech', 'cassette', 'kickstand', 'pump', 'bottle', 'saddle', 'post', 'collar', 'seatbag', 'rack', 'fenders', 'trailer', 'tail'];
+  const STOPS = ['bars', 'levers', 'shifters', 'frontShifter', 'stem', 'adapter', 'headset', 'fork', 'stembag', 'light', 'cargo', 'brakes', 'rotors', 'hubs', 'tyres', 'framebag', 'cranks', 'pedals', 'frontMech', 'rearMech', 'cassette', 'kickstand', 'pump', 'bottle', 'saddle', 'post', 'collar', 'seatbag', 'rack', 'fenders', 'trailer', 'tail'];
   function stops() {
     const ends = [[], []];
     for (const of of STOPS) {
@@ -2634,12 +2639,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (d.service === 'full') { const o = service(shop, state); if (o) { serviced(state, o); sound.tuneUp(); say('Full service', 'Good as new. Mind the first corner, the brakes bite'); } }
       if (d.service === 'wash') { state.caps -= WASH_PRICE; state.dirt = 0; }
       if (offer) { rebuild(); say(ours ? `Bought for the ${ours.bike.name} · ${S.toFit(ours.at).length} to go` : d.buy ? `Bought · ${Math.round(offer.condition * 100)}% condition · in your spares` : 'Taken from the free bin', title(PARTS[offer.slot].find(q => q.id === offer.id))); }
-      if (d.service === 'disc' || d.service === 'posts') {   // brazing: the frame takes disc brakes, or its rim brakes reach 650b
-        state.caps -= d.service === 'disc' ? BRAZE_PRICE : POSTS_PRICE;
+      if (d.service === 'disc' || d.service === 'posts' || d.service === 'dimple') {   // brazing: the frame takes disc brakes, or its rim brakes reach 650b; or the stays squeezed in for a wider tire
+        state.caps -= { disc: BRAZE_PRICE, posts: POSTS_PRICE, dimple: DIMPLE_PRICE }[d.service];
         const b = getBuild();
         setBuild(normalise({ ...b, mods: { ...b.mods, [b.frame]: { ...b.mods?.[b.frame], [d.service]: true } } }, owns));
         rebuild();
-        say(d.service === 'disc' ? 'Disc tabs brazed on' : 'Brake posts moved up', d.service === 'disc' ? 'Fit disc brakes, a disc hub and a rotor under Bike › Brakes and Wheels and tyres' : 'V-brakes now reach 650b rims');
+        d.service === 'dimple' ? say('Chainstays dimpled', 'Tires up to 2.8" wide go on now, under Bike › Wheels and tyres') : say(d.service === 'disc' ? 'Disc tabs brazed on' : 'Brake posts moved up', d.service === 'disc' ? 'Fit disc brakes, a disc hub and a rotor under Bike › Brakes and Wheels and tyres' : 'V-brakes now reach 650b rims');
       }
       if (d.service === 'cold') {           // bend the stays: the frame now takes hubs of the new width
         state.caps -= COLDSET_PRICE;
@@ -2676,6 +2681,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (job[key] === val) return;
       if (!payBooth(['decals', 'ink', 'text'].includes(key) ? DECAL_PRICE : PAINT_PRICE)) return;
       return recoat({ ...job, [key]: val }, key === 'scheme' ? SCHEMES[val] : key === 'decals' ? `Decals: ${DECALS[val]}` : key === 'accent' ? (val === 'none' ? 'Lugs painted over' : `Lugs and joints: ${PARTS.paint.find(q => q.id === val).name}`)
+        : key === 'fork' ? (val === 'match' ? 'Fork painted with the frame' : val === 'maker' ? 'Fork: as it came' : `Fork: ${PARTS.paint.find(q => q.id === val).name}`)
         : `${key === 'ink' ? 'Decals' : 'Second colour'}: ${val === 'auto' ? 'to suit the paint' : PARTS.paint.find(q => q.id === val).name}`);
     }
     // The framebuilder's drawing board (Shop tab, at the framebuilder).

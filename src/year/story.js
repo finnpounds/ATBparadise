@@ -49,7 +49,7 @@ export const YEAR_STEPS = {
   out: [['seat', 'The seat by the window']],
   book: [['road', 'The first day'], ['shed', 'The jacket'], ['splash', 'The first pothole'], ['fill', 'Gravel'], ['walt', 'The second pothole'], ['climb', 'Up the hill'], ['three', 'The third pothole'], ['meet', 'Whose jacket it is'], ['feel', 'Front and back'], ['down', 'All the way down']],
   in: [['stop', 'The last stop']],
-  dusk: [['platform', 'Hal'], ['lamps', 'The lamps'], ['table', 'Dominoes'], ['stand', 'Make it go'], ['tree', 'It comes with the job'], ['loose'], ['yours', 'The drawbridge'], ['wet', 'Rain'], ['street', 'April on the street'], ['after']],
+  dusk: [['platform', 'Hal'], ['bike', 'Your bike'], ['lamps', 'The lamps'], ['table', 'Dominoes'], ['stand', 'Make it go'], ['tree', 'It comes with the job'], ['loose'], ['yours', 'The drawbridge'], ['wet', 'Rain'], ['street', 'April on the street'], ['after']],
   day: [['morning', 'The other side'], ['up'], ['lift', 'The little lift'], ['round'], ['signal', 'The station signal'], ['rest'], ['ask', 'Before the train']],
   over: [['late', 'A little behind']],
   nights: [['light', 'You’ll see it'], ['shift', 'The other shift'], ['dig', 'By the pine'], ['bucket', 'The bucket'], ['pour', 'Eight'], ['sunrise', 'Before the sun']],
@@ -86,4 +86,4 @@ export const YEAR_STEPS = {
   first: [['papers', 'Two newspapers']],
   homeward: [['grass', 'From the grass'], ['through', 'Two on a bike'], ['two', 'You’re late'], ['pothole', 'One pothole'], ['ticket', 'Good any day'], ['after']],
 };
-export const YEAR_WRITES = { tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };
+export const YEAR_WRITES = { bars: [['dusk', 'bike']], rings: [['dusk', 'bike']], lever: [['dusk', 'bike']], danaTold: [['dusk', 'loose'], ['dusk', 'after'], ['day', 'round'], ['day', 'rest']], tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };

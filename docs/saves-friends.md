@@ -81,3 +81,9 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   a copy thrown away when the scene ends, so nothing in it can reach the story (`AGAIN` in maps.js, `watch` and `goBack` in save.js); you come out where you picked it. They are the real steps: where the story has you ride or press, so does this.
   Settings also lists the repair story's cutscenes on the island you are on, once each has been earned (`scenesHere` in main.js).
   A new step or note() must go in seen.js: check.mjs says so. The names of the scenes, the words and which stretches are left out (riding about between them) are Claude's. Not played by Finn.
+- Stories never go back to the start by themselves (Finn, 2026-12-28, after an evening of Story mode: "I went to main menu and story is now fully restarted me"; "have a good save system for all the various stuff").
+  Three faults, each made to happen on the live version that night; which one it was for Finn isn't known. (1) At an address with a story's word in it (`?year`) Main menu deleted that story's progress. Now `leave` in
+  `src/second/save.js` never does, and `cloudboot.js` takes a bare story word off the address and opens your own save of it, and drops what a link picks up on its way (`fbclid`, `utm_...`), which gave a save of its own.
+  (2) The end of a story was written as the part `over`, and Story mode has a part with that id, The second train: anybody who stopped there was told they were at The train, and at the end of it all would have been put back on the second.
+  The end is `DONE` now; old saves are read right (`tidy`). (3) Carrying on from the middle of a `fresh` part (the first evening on Little Ringham) emptied the bags and the caps each time: now only as the part begins (`boot.js` `outside`).
+  `check.mjs` stops at every step of every story and asks what the menu says. Never name a part `done` or `end`.

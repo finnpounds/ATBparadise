@@ -114,6 +114,7 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
       if (given) give(state, given); el.querySelector('.read')?.remove(); sheets = [];
       fresh = given; back = done; first = true; list = given ? [] : rows().filter(r => r.things.length); at = [0, 0];
       const i = TOOLS.indexOf(tool(given ?? show)); if (i >= 0) at = [Math.floor(i / wide()), i % wide()];
+      else { const L = lines(), r = L.findIndex(l => l.some(o => o.here)); if (r >= 0) at = [r, L[r].findIndex(o => o.here)]; }      // something to do right where you stand: on that, a press away
       el.querySelector(':scope > canvas')?.remove(); const c = still?.(); if (c) el.prepend(c);
       el.hidden = false; last = pad(); draw(); all.scrollTop = 0; sound?.page?.();
       if (given) setTimeout(() => sound?.tock?.(0.7), 700);

@@ -4,7 +4,8 @@
 import { TEST, SAVE_TAG, AGAIN, VISIT, STORY_ID } from '../maps.js';
 import { clearSave, riderKey } from '../saves.js';
 import { sayAt } from '../subtitles.js';
-import { load, keep, finish, more, leave, goBack, goingHome } from './save.js';
+import { load, keep, finish, more, leave, goBack, goingHome, DONE } from './save.js';
+import { firstStep } from './seen.js';
 import { settingsOf } from './prefs.js';
 import { soundGate } from '../soundgate.js';
 import { story, title, partOf, after } from './story.js';
@@ -17,7 +18,7 @@ export async function boot() {
   if (VISIT && !AGAIN && partOf(load().part)?.name !== partOf(VISIT.part).name) keep(VISIT.part);        // one chapter, from the suitcase
   const settings = settingsOf(); sayAt(settings);
   for (let part = load().part === 'end' ? null : partOf(load().part) ?? more() ?? story()[0]; part; part = after(part.id)) {   // 'end': outdoors.js has just finished the last there is
-    if (load().part === 'over') keep(part.id);
+    if (load().part === DONE) keep(part.id);
     if (load().part !== part.id) keep(part.id);
     if (goingHome()) await new Promise(() => {});
     if (part.kind === 'world') return outside(loading, part);
@@ -31,7 +32,7 @@ export async function boot() {
   if (goingHome()) await new Promise(() => {});
   if (loading) loading.style.display = 'none';
   if (load().last !== { owners: 'you', study: 'final', water: 'eight', train: 'instead', year: 'carry' }[STORY_ID]) await card();   // Seven Owners, Independent Study, Standing Water and The 8:15 are whole, and have had their last picture
-  keep('over');   // once chapter twelve is in, this is where riding on for the fun of it begins, in place of the menu
+  keep(DONE);   // once chapter twelve is in, this is where riding on for the fun of it begins, in place of the menu
   leave();
   await new Promise(() => {});
 }
@@ -49,7 +50,10 @@ function card() {
 }
 // The world is fetched behind the story's own name.
 function outside(loading, part) {
-  if (part.fresh) clearSave(localStorage, SAVE_TAG);   // the day begins the same every time, whatever the game kept of the last one; later on, what you find and build stays
+  // The day begins the same every time, whatever the game kept of the last one; later on, what you find and build stays. Only as it begins: carrying on from the middle of it
+  // emptied your pockets too, until 2026-12-28 (the first evening on Little Ringham, 41 caps down to 4).
+  const { step } = load();
+  if (part.fresh && (!step || step === firstStep(part.id))) clearSave(localStorage, SAVE_TAG);
   const mine = JSON.parse(localStorage.getItem(riderKey(SAVE_TAG)) || '{}');
   localStorage.setItem(riderKey(SAVE_TAG), JSON.stringify({ ...mine, settings: { ...settingsOf(), daynight: false, goalLine: 'on' } }));   // with the picture and controls set as they always are
   if (!loading) return;

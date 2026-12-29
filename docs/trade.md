@@ -26,7 +26,7 @@ A maker's shed sells only its own: **Made here** (new, a little under shop price
 ## Rules
 
 - **Saves count workshops by position**, and all eleven places are live since 2026-12-28, the makers' last. So whatever comes next goes after all of them, whoever it is for (`SPOTS` in trade.js).
-- Laid last of all (`layTrade`, main.js and check.mjs), in Explore only, no dice; nothing placed moves. `tools/tradespots.mjs` finds a place: level, by a road, off trails, water, golf, footpaths and what else was laid.
+- Laid last of all (`layTrade`, main.js and check.mjs), in Explore, no dice; nothing placed moves. Story mode has only the places with a `story` name (that is who keeps it there): Rae's, Bertil's and Osamu's sheds, never more than one on an island, since a save counts them by position (`makerjobs.js`). `tools/tradespots.mjs` finds a place: level, by a road, off trails, water, golf, footpaths and what else was laid.
 - Their WORKSHOPS entries are `late`: main.js puts no yard round them, trading.js does all of it.
 - A part added to the catalogue is on these shelves the day it fits a line in `shopkinds.js`; a maker's new part is in its shed at once. A new kind of part needs a line of its own there: seatposts, fenders, bottles, pumps and trailers got theirs the day they came (most at Slow Boat, droppers at Marginal Gains, old ones at New Old Stock, colored ones at Red Ferrule).
 - You ride straight in. A step of over 0.2 m gets a ramp (a floor with `fall`).

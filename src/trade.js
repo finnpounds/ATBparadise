@@ -50,7 +50,7 @@ export const SPOTS = {
   wheelhouse: [
     { id: 'slowboat', look: 'boat', kind: 'touring', name: 'Slow Boat Cycles', x: -268, z: 50, a: Math.PI,
       keep: { name: 'Merrin', kit: kit({ top: 'wool-sweater', bottoms: 'dickies-khaki', head: 'beanie' }), look: look({ skin: 3, hair: 'curly', hairColor: 'grey', beard: 'full', height: 176 }) } },
-    { id: 'dottie', look: 'boatshed', kind: 'maker', by: 'dottie', name: 'Dottie Rae Machine Works', x: -118, z: 70, a: -1.81,
+    { id: 'dottie', story: 'Rae', look: 'boatshed', kind: 'maker', by: 'dottie', name: 'Dottie Rae Machine Works', x: -118, z: 70, a: -1.81,
       keep: { name: 'Dottie', kit: kit({ top: 'thermal', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 5, hair: 'bun', hairColor: 'grey', height: 163 }) } },
     { id: 'deadtrue', next: true, look: 'wheels', kind: 'wheels', name: 'Dead True', x: -389, z: 74, a: 1.81,
       keep: { name: 'Ottoline', kit: kit({ top: 'tee-mustard', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'bun', hairColor: 'black', height: 171 }) } },
@@ -70,7 +70,7 @@ export const SPOTS = {
       keep: { name: 'Bram', kit: kit({ top: 'pocket-tee-navy', bottoms: 'work-pants', shoes: 'work-boots', head: 'beanie' }), look: look({ skin: 5, hair: 'short', hairColor: 'black', beard: 'moustache', height: 180 }) } },
     { id: 'redferrule', look: 'ferrule', kind: 'colours', by: 'redferrule', name: 'Red Ferrule', x: 824, z: 63, a: 2.5,
       keep: { name: 'Sumi', kit: kit({ top: 'ringer-red', bottoms: 'jeans-rolled', shoes: 'samba' }), look: look({ skin: 2, hair: 'long', hairColor: 'black', height: 164 }) } },
-    { id: 'kitamori', look: 'kitamori', kind: 'maker', by: 'kitamori', name: 'Kitamori Works', x: 852, z: 124, a: 2.26,
+    { id: 'kitamori', story: 'Osamu', look: 'kitamori', kind: 'maker', by: 'kitamori', name: 'Kitamori Works', x: 852, z: 124, a: 2.26,
       keep: { name: 'Osamu', kit: kit({ top: 'depot-shirt', bottoms: 'work-pants', shoes: 'work-boots', head: 'mill-cap' }), look: look({ skin: 2, hair: 'short', hairColor: 'grey', height: 170 }) } },
     { id: 'littletemple', look: 'belfry', kind: 'maker', by: 'littletemple', name: 'Little Temple', x: 1158, z: 68, a: 2.72,
       keep: { name: 'Kiku', kit: kit({ top: 'thermal', bottoms: 'cords' }), look: look({ skin: 2, hair: 'bun', hairColor: 'grey', height: 158 }) } },
@@ -84,7 +84,7 @@ export const SPOTS = {
       keep: { name: 'Al', kit: kit({ top: 'pocket-tee-navy', bottoms: 'dickies-khaki', shoes: 'work-boots' }), look: look({ skin: 1, hair: 'bald', hairColor: 'grey', beard: 'moustache', height: 174 }) } },
   ],
   bridges: [
-    { id: 'apiary', look: 'apiary', kind: 'maker', by: 'apiary', name: 'Apiary', x: 119, z: -49, a: 3.11,
+    { id: 'apiary', story: 'Bertil', look: 'apiary', kind: 'maker', by: 'apiary', name: 'Apiary', x: 119, z: -49, a: 3.11,
       keep: { name: 'Bertil', kit: kit({ top: 'tee-mustard', bottoms: 'work-pants', head: 'straw-hat' }), look: look({ skin: 1, hair: 'short', hairColor: 'blond', beard: 'full', height: 185 }) } },
   ],
   driftless: [
@@ -97,11 +97,11 @@ export const place = (P, u, v) => [P.x + Math.cos(P.a) * u + Math.sin(P.a) * v, 
 const EVERYTHING = ['frame', 'tyres', 'bars', 'grips', 'drivetrain', 'brakes', 'saddle', 'pedals', 'cargo'];
 
 export const TRADE = [];                                    // those that stand here: { ...place, y, shop: its number in WORKSHOPS }
-export function layTrade(told = false, made = BRANDS) {      // made: with the made-up makers' own
+export function layTrade(told = false, made = BRANDS, story = false) {      // made: with the made-up makers' own; story: Story mode, which has only the shed whose maker you meet there (year/makerjobs.js)
   if (told || TRADE.length) return TRADE;
   const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false), floors = [];
   const first = PLACES.filter(p => !p.next);
-  for (const P of [...first.filter(p => !p.by), ...first.filter(p => p.by && made), ...PLACES.filter(p => p.next)]) {
+  for (const P of story ? PLACES.filter(p => p.story).map(p => ({ ...p, keep: { ...p.keep, name: p.story } })) : [...first.filter(p => !p.by), ...first.filter(p => p.by && made), ...PLACES.filter(p => p.next)]) {
     const L = LOOKS[P.look], s = Math.sin(P.a), c = Math.cos(P.a), at = (u, v) => place(P, u, v);
     const [fw, fd] = L.floor, ys = [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => bare(...at(i * fw, j * fd)))), y = Math.max(...ys) + 0.08;
     world.asLaidOut(() => {
