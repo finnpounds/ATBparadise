@@ -83,7 +83,7 @@ export function checkBoard(say = () => {}) {
   { const b = newBoard(flat, 20, 7); let far = 0; for (let t = 0; t < 20 && speed(b) > 0.3; t += DT) { step(b, { ...NONE, brake: 1 }, DT, flat); far += speed(b) * DT; }
     const p = newBoard(flat, 20, 0); for (let t = 0; t < 12; t += DT) step(p, { ...NONE, push: true }, DT, flat);
     say(`A foot down stops you from 16 mph in ${Math.round(far * FT)} ft; pushing on the flat gets to ${(speed(p) * MPH).toFixed(0)} mph`);
-    want(far * FT > 20 && far * FT < 60, 'the foot brake'); want(speed(p) * MPH > 12 && speed(p) * MPH < 18, 'pushing'); }
+    want(far * FT > 20 && far * FT < 60, 'the foot brake'); want(speed(p) * MPH > 24 && speed(p) * MPH < 31, 'pushing')   /* (12 to 18 until Finn, 2026-12-29: "push even harder ... up to a much higher speed") */; }
 
   // The other boards, on Easy Street: what pops, how high, what a flip needs, and what an edge does to wheels that did not clear it.
   const street = makeStreet(), AIR = { ...NONE, crouch: 0, pop: false, flick: 0, scoop: 0 };
@@ -189,6 +189,26 @@ export function checkBoard(say = () => {}) {
       const pks = ['race', 'freeride'].flatMap(w => [0, 0.8].map(lean => ({ w, lean, pk: fastest(w, lean) })));
       say('Letting go of a full R2 slide from 30 mph, the fastest your way swings: ' + pks.map(r => `${r.w} wheels${r.lean ? ', leaning' : ''} ${r.pk.toFixed(0)}`).join('; ') + ' degrees a second');
       for (const r of pks) want(r.pk < 66, `the ${r.w} wheels gripping after a full slide${r.lean ? ', leaning' : ''} swing you at ${r.pk.toFixed(0)} degrees a second`);
+    }
+    // a road laid in straight pieces (Finn, 2026-12-29, of High Flange's roads: "still feels a little twitchy"): where two meet at another grade, the wheels' load must not jump
+    {
+      const pieces = land((x, z) => { const k = Math.floor(z / 3), at = i => -0.1 * 3 * i - 0.03 * 3 * (i % 2 ? Math.floor(i / 2) + 1 : Math.floor(i / 2)) ; return at(k) + (at(k + 1) - at(k)) * (z / 3 - k); }), b = boardAt(pieces, 0, 1, 0, 13, { board: 'downhill' }); let lo = 9, hi = 0;
+      for (let t = 0; t < 3; t += DT) { step(b, { ...NONE, lean: 0.3 }, DT, pieces); const L = pieces.at().load; if (t > 0.2 && !b.air) { lo = Math.min(lo, L); hi = Math.max(hi, L); } }
+      say(`A road of 10 ft pieces, each 6% steeper or shallower than the last, at ${(speed(b) * MPH).toFixed(0)} mph: the wheels carry ${lo.toFixed(2)} to ${hi.toFixed(2)} of your weight`);
+      want(lo > 0.3 && hi < 1.8 && !b.fall, `the joins of a road throw the wheels' load about: ${lo.toFixed(2)} to ${hi.toFixed(2)}`);
+    }
+    // a glove down in a carve (Finn, 2026-12-29: "be in a tuck, and then press a button to put a glove down, and then that makes you corner harder"; "you can kick out a little from there")
+    {
+      const open = land(() => 0), carve = (mph, input, kick = 0) => { const b = boardAt(open, 0, 0, 0, mph / MPH, { board: 'downhill' }), st = {}, v0 = speed(b); let chi = b.chi, r = 0, deck = 0, slid = 0, low = 1, fell = '', held = null;
+        for (let t = 0; t < 5.5; t += DT) { const on = kick && t > 2 && t < 2.8; step(b, { ...NONE, ...input, lean: 1, press: (on || t > 2 && b.out) && input.press0 ? input.press0 : 0, slide: trigger(st, on ? kick : 0, 1, b) }, DT, open); if (!kick) { const s = speed(b); b.vx *= v0 / s; b.vz *= v0 / s; }
+          r = Math.abs(Math.atan2(Math.sin(b.chi - chi), Math.cos(b.chi - chi))) / DT; chi = b.chi; if (b.out) { slid += DT; deck = Math.max(deck, Math.abs(angle(b)) / D); } if (t > 1) low = Math.min(low, b.glove); if (b.fall && !fell) fell = b.fall.kind; for (const e of b.events) if (e.hooked) held = e.hooked; }
+        return { g: v0 * r / 9.81, deck, slid, low, fell, out: b.out, held, pushed: b.pushT > 0 }; };
+      const plain = carve(40, { tuck: 1 }), hand = carve(40, { tuck: 1, push: true }), fast = carve(55, { tuck: 1, push: true }), kicked = carve(40, { tuck: 1, push: true }, 0.25), slow = carve(10, { push: true }), blunt = carve(30, { press0: -1 }, 0.6);
+      say(`A glove down at 40 mph (L2 and \u2715), stick right over: ${hand.g.toFixed(2)} g against ${plain.g.toFixed(2)}; a quarter of R2 from there slides ${kicked.slid.toFixed(1)} s at ${kicked.deck.toFixed(0)} degrees and hooks up with the hand still down`);
+      want(hand.g > plain.g * 1.25 && hand.g < 1.25 && !hand.slid && !hand.fell && hand.low > 0.9 && !fast.slid && !fast.fell, `a glove down does not corner harder and hold: ${hand.g.toFixed(2)} g against ${plain.g.toFixed(2)}, ${hand.fell || fast.fell || 'on'}, slid ${hand.slid.toFixed(1)} s (55 mph ${fast.slid.toFixed(1)} s)`);
+      want(kicked.slid > 0.4 && kicked.slid < 2 && kicked.deck < 30 && !kicked.out && !kicked.fell && kicked.low > 0.9, `a little R2 with the glove down: ${kicked.slid.toFixed(1)} s, ${kicked.deck.toFixed(0)} degrees, ${kicked.fell || 'on'}`);
+      want(slow.low < 0.1, 'the push button puts a glove down at 10 mph stood up, where it should push');
+      want(blunt.held?.blunt === 'tail' && !blunt.fell, `a slide with the tail pressed is not a bluntslide: ${blunt.held?.blunt}, ${blunt.fell || 'on'}`);
     }
     // the lean stick alone (Finn, 2026-12-27: "twitchy and weird and kind of out of control"): right over, held, is a carve the wheels hold at every speed
     {
