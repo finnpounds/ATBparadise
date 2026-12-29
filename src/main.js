@@ -2165,16 +2165,16 @@ for (const br of world.BRIDGES) {
     continue;
   }
   if (br.style === 'truss') {        // an iron pony truss (Driftless's town roads): a plank deck, a steel truss down each side, stone abutments
-    const IRON = 0x4f6a5a, H = 2.6, bay = Math.max(3, L / Math.max(2, Math.round(L / 4)));
+    const IRON = 0x4f6a5a, H = 2.6;
     part(W + 0.4, 0.3, L, 0x6b5a48, 0, -0.14, L / 2);
     for (const sd of [-1, 1]) {
-      const x = sd * (W / 2 + 0.15);
-      part(0.22, 0.35, L, IRON, x, 0.1, L / 2);                    // bottom chord
-      part(0.22, 0.25, L - 2 * bay * 0.5, IRON, x, H, L / 2);      // top chord, short of the ends
-      for (const u of [0.1, L - 0.1]) { const m = part(0.2, Math.hypot(bay * 0.5, H), 0.2, IRON, x, H / 2, u < L / 2 ? bay * 0.25 : L - bay * 0.25); m.rotation.x = (u < L / 2 ? 1 : -1) * Math.atan2(bay * 0.5, H); }   // end posts, leaning in
-      for (let u = bay * 0.5; u < L - bay * 0.49; u += bay) {
-        part(0.14, H, 0.14, IRON, x, H / 2, u);                    // verticals
-        if (u + bay < L - bay * 0.49) { const m = part(0.08, Math.hypot(bay, H), 0.08, IRON, x, H / 2, u + bay / 2); m.rotation.x = (u + bay / 2 < L / 2 ? -1 : 1) * Math.atan2(bay, H); }   // diagonals, down toward the middle
+      const [lo, hi] = br.sides?.[sd] ?? [0, L], N = hi - lo, bay = Math.max(3, N / Math.max(2, Math.round(N / 4))), x = sd * (W / 2 + 0.15);   // a side starts further on where another way crosses the deck's end (world.js openTrusses)
+      part(0.22, 0.35, N, IRON, x, 0.1, (lo + hi) / 2);            // bottom chord
+      part(0.22, 0.25, N - 2 * bay * 0.5, IRON, x, H, (lo + hi) / 2);   // top chord, short of the ends
+      for (const u of [0.1, N - 0.1]) { const m = part(0.2, Math.hypot(bay * 0.5, H), 0.2, IRON, x, H / 2, lo + (u < N / 2 ? bay * 0.25 : N - bay * 0.25)); m.rotation.x = (u < N / 2 ? 1 : -1) * Math.atan2(bay * 0.5, H); }   // end posts, leaning in
+      for (let u = bay * 0.5; u < N - bay * 0.49; u += bay) {
+        part(0.14, H, 0.14, IRON, x, H / 2, lo + u);               // verticals
+        if (u + bay < N - bay * 0.49) { const m = part(0.08, Math.hypot(bay, H), 0.08, IRON, x, H / 2, lo + u + bay / 2); m.rotation.x = (u + bay / 2 < N / 2 ? -1 : 1) * Math.atan2(bay, H); }   // diagonals, down toward the middle
       }
     }
     for (const z of [0.9, L - 0.9]) part(W + 1.2, 4, 1.8, 0x8c8e89, 0, -2.3, z);
