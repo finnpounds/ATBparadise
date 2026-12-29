@@ -1,5 +1,6 @@
-// Six guns, and all that is in the air because of them. They get better the more they hit, as Ratchet's do.
+// Seven guns, and all that is in the air because of them. They get better the more they hit, as Ratchet's do.
 import { inside, groundAt, NONE, clamp } from './isle.js';
+import { createRockets, LOCKS } from './rockets.js';
 import * as THREE from 'three';
 
 export const GUN = [
@@ -9,10 +10,11 @@ export const GUN = [
   { name: 'Hubcap Slinger', gap: 1.5, dmg: 42, speed: 46, reach: 55, tint: 0x7fd8e8, sound: 'sling', kicks: true, more: ['Skips to more robots', 'Two hubcaps'] },                       // skips from robot to robot and comes home; caught, it goes again at once
   { name: 'Bee Box', gap: 3.6, dmg: 5, speed: 26, g: 14, reach: 45, tint: 0xf6b93a, sound: 'thump', kicks: true, more: ['More bees', 'A whole hive'] },                                  // they see to the rest
   { name: 'Hen Maker', gap: 1.9, dmg: 45, speed: 38, reach: 50, tint: 0xfff1d6, sound: 'hen', kicks: true, more: ['Hens in bunches', 'Hens for everybody near'] },                       // a robot it hits is a chicken from then on
+  { name: 'Rocket Swarm', gap: 3.8, dmg: 17, speed: 50, reach: 80, tint: 0xff6b4a, sound: 'rack', kicks: true, more: ['Eighteen rockets', 'Twenty-four rockets'] },                      // rockets.js: a rack of them at once, over as many robots as it holds
 ];
 const NEXT = [0, 260, 900], rnd = (a, b) => a + Math.random() * (b - a), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), d3 = new THREE.Vector3();
 export function createWeapons({ fx, sound, pave, scene }) {
-  const mine = [], theirs = [], jars = [], discs = [], bees = [], state = { at: 0, ready: GUN.map(() => 0), xp: GUN.map(() => 0), kick: 0 }; let buzz = 0, robots = null, hurt = null, up = null;
+  const mine = [], theirs = [], jars = [], discs = [], bees = [], state = { at: 0, ready: GUN.map(() => 0), xp: GUN.map(() => 0), kick: 0 }; const rockets = createRockets({ fx, sound }), held = []; let buzz = 0, robots = null, hurt = null, up = null;
   const level = n => (state.xp[n] >= NEXT[2] ? 3 : state.xp[n] >= NEXT[1] ? 2 : 1), toNext = n => { const l = level(n); return l === 3 ? 1 : (state.xp[n] - NEXT[l - 1]) / (NEXT[l] - NEXT[l - 1]); };
   function learn(n, dmg) { const was = level(n); state.xp[n] += dmg; if (level(n) > was) up(n, level(n)); }
   function strike(r, n, dmg, away, big) { const did = robots.hit(r, dmg, away, big); if (did) learn(n, did); return did; }
@@ -28,20 +30,26 @@ export function createWeapons({ fx, sound, pave, scene }) {
     for (const b of [...robots.list]) { const [mx, my, mz] = robots.middle(b); if (b !== hit && Math.hypot(mx - x, my - y, mz - z) - b.r > wide) continue; if (b.site) strike(b, 5, GUN[5].dmg, null); else { learn(5, b.full); robots.hen(b); } }
   }
   return {
-    GUN, state, level, toNext, mine, theirs, jars, discs, bees,
-    link(r, h, u) { robots = r; hurt = h; up = u; }, ready: n => clamp(1 - state.ready[n] / GUN[n].gap, 0, 1),
+    GUN, state, level, toNext, rockets, held, mine, theirs, jars, discs, bees,
+    link(r, h, u) { robots = r; hurt = h; up = u; rockets.link(r, (b, dmg, away) => strike(b, 6, dmg, away)); }, ready: n => clamp(1 - state.ready[n] / GUN[n].gap, 0, 1),
     pick(n) { state.at = (n + GUN.length) % GUN.length; }, enemy(s) { s.t = 7; theirs.push(s); },
+    // The robots the rack holds: those well before you and in sight, the nearest to the ring first. seen(r): is it in the open?
+    hold(eye, fwd, mark, seen) {
+      const was = [...held]; held.length = 0; if (state.at !== 6) return held; const near = [];
+      for (const r of robots.list) { if (r.state === 'shut') continue; const [x, y, z] = robots.middle(r), dx = x - eye.x, dy = y - eye.y, dz = z - eye.z, d = Math.hypot(dx, dy, dz); if (d > GUN[6].reach) continue; const a = Math.acos(clamp((dx * fwd.x + dy * fwd.y + dz * fwd.z) / d, -1, 1)) - r.r / d; if (a < 0.34) near.push({ r, a: r === mark ? -1 : a - (was.includes(r) ? 0.05 : 0) }); }
+      for (const { r } of near.sort((a, b) => a.a - b.a)) { if (held.length === LOCKS) break; if (seen(r)) held.push(r); } if (held.some(r => !was.includes(r))) sound.play('lock'); return held;
+    },
     // from: the muzzle; to: the point aimed at; mark: the robot it is on, if any; carry: your own speed
     fire(from, to, carry, mark) {
       const n = state.at, G = GUN[n], l = level(n); if (state.ready[n] > 0) return false; state.ready[n] = G.gap * (n === 2 || n === 5 ? 1 - 0.18 * (l - 1) : n === 1 ? 1 - 0.12 * (l - 1) : 1); state.kick = n ? 1 : 0.45;
-      let dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z; const d = Math.hypot(dx, dy, dz) || 1; dx /= d; dy /= d; dz /= d; fx.glow(from.x, from.y, from.z, n ? 0.6 : 0.32, G.tint, 0.09); sound.play(G.sound); if (n === 3) { for (let i = 0; i < (l === 3 ? 2 : 1); i++) { const a = Math.atan2(dx, dz) + i * 0.2, h = Math.hypot(dx, dz); discs.push({ x: from.x, y: from.y, z: from.z, vx: Math.sin(a) * h * G.speed, vy: dy * G.speed, vz: Math.cos(a) * h * G.speed, t: G.reach / G.speed, left: [3, 6, 7][l - 1], to: null, last: null, hits: 0 }); } return true; }
+      let dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z; const d = Math.hypot(dx, dy, dz) || 1; dx /= d; dy /= d; dz /= d; fx.glow(from.x, from.y, from.z, n ? 0.6 : 0.32, G.tint, 0.09); sound.play(G.sound); if (n === 6) { rockets.fire(from, to, carry, [...held], [12, 18, 24][l - 1], G.dmg); return true; } if (n === 3) { for (let i = 0; i < (l === 3 ? 2 : 1); i++) { const a = Math.atan2(dx, dz) + i * 0.2, h = Math.hypot(dx, dz); discs.push({ x: from.x, y: from.y, z: from.z, vx: Math.sin(a) * h * G.speed, vy: dy * G.speed, vz: Math.cos(a) * h * G.speed, t: G.reach / G.speed, left: [3, 6, 7][l - 1], to: null, last: null, hits: 0 }); } return true; }
       const many = n === 0 ? l : n === 1 && l === 3 ? 3 : 1, a0 = Math.atan2(dx, dz); for (let i = 0; i < many; i++) {
         const off = (i - (many - 1) / 2) * (n ? 0.16 : 0.035), jitter = n ? 0 : 0.008, a = a0 + off + rnd(-jitter, jitter), h = Math.hypot(dx, dz), t = d / G.speed;
         const s = { n, x: from.x, y: from.y, z: from.z, vx: Math.sin(a) * h * G.speed, vy: dy * G.speed + rnd(-jitter, jitter) * G.speed, vz: Math.cos(a) * h * G.speed, t: G.g ? 4 : G.reach / G.speed, g: G.g ?? 0, mark: n ? null : mark }; if (G.g) s.vy += G.g * Math.min(t, 1.5) / 2; mine.push(s);
       } return true;
     },
     update(dt, you) {
-      for (let i = 0; i < GUN.length; i++) state.ready[i] = Math.max(0, state.ready[i] - dt); state.kick = Math.max(0, state.kick - dt * 6);
+      for (let i = 0; i < GUN.length; i++) state.ready[i] = Math.max(0, state.ready[i] - dt); state.kick = Math.max(0, state.kick - dt * 6); rockets.update(dt);
       for (let i = mine.length; i--;) {
         const s = mine[i], G = GUN[s.n], steps = Math.max(1, Math.ceil(G.speed * dt / 0.9)), h = dt / steps; let done = (s.t -= dt) < 0;
         if (s.mark?.alive) { const [mx, my, mz] = robots.middle(s.mark), dx = mx - s.x, dy = my - s.y, dz = mz - s.z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, 2.5 * dt); if ((dx * s.vx + dy * s.vy + dz * s.vz) / l > 0.9 * G.speed) { s.vx += (dx / l * G.speed - s.vx) * k; s.vy += (dy / l * G.speed - s.vy) * k; s.vz += (dz / l * G.speed - s.vz) * k; } }

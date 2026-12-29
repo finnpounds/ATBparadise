@@ -1,7 +1,7 @@
 // Hands: a phone's thumbs, a keyboard and mouse, or a controller, all turned into the same few asks.
 import { clamp } from './isle.js';
 // On the horse and in the skiff the buttons are Best Day Ever's. The controller's: 0 ✕, 1 ◯, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 9 options, 14 left, 15 right.
-const KEYS = { horse: ['KeyH'], skiff: ['KeyG'], next: ['KeyR', 'Tab'], g1: ['Digit1'], g2: ['Digit2'], g3: ['Digit3'], g4: ['Digit4'], g5: ['Digit5'], g6: ['Digit6'], pause: ['KeyP'] }, SHIFT = ['ShiftLeft', 'ShiftRight'];
+const KEYS = { horse: ['KeyH'], skiff: ['KeyG'], next: ['KeyR', 'Tab'], g1: ['Digit1'], g2: ['Digit2'], g3: ['Digit3'], g4: ['Digit4'], g5: ['Digit5'], g6: ['Digit6'], g7: ['Digit7'], pause: ['KeyP'] }, SHIFT = ['ShiftLeft', 'ShiftRight'];
 const PAD = { horse: [14], skiff: [15], fire: [7], pause: [9] };
 const ASKS = { foot: { jump: [['Space'], [0]], glide: [['KeyF', 'ControlLeft'], [1]], hook: [['KeyQ', 'KeyE'], [6, 4]], next: [[], [3, 5]] },
   horse: { jump: [['Space'], [0]], glide: [['KeyQ'], [6]], run: [SHIFT, []], gallop: [[], [4]], move: [['KeyF'], [2]], stomp: [['KeyC'], [1]], next: [[], [3, 5]] },
