@@ -120,6 +120,7 @@ export const MAKERS = {
   marrow: M('Marrow', 'ridgegap', 'Past the last mailbox', 1994, 0, 'Titanium tube, welded', 'One welder, one bench, no telephone. You write, and some time after that a box comes.', 3),
   hobday: M('Hobday', 'strade', 'The clock mender\'s, Castelbianco', 2003, 0, 'Brass', 'Mends clocks. Makes bicycle parts on the days that no clocks come in, which is most of them now.', 3),
   pellow: M('Pellow', 'driftless', 'The spring shop by the old creamery', 1911, 0, 'Springs, and what you can make out of them', 'They made the springs under the milk carts, so that it was still milk when it got there. Then the creamery bought a truck. The milkman kept his bicycle.', 3),
+  tarbell: M('Tarbell Propeller', 'bridges', 'Slack Line, behind the smokehouse', 1948, 0, 'Bronze propellers, and bicycle parts in winter', 'Every propeller they sell comes back bent by the same rock. They have thought of moving the rock. They have also thought about it as a business.', 3),
   // The one-offs.
   shed: M('Shed Special', 'dropout', 'Anybody\'s shed', 0, 0, 'Things with stones on', 'No maker will admit to it.', 4),
 };

@@ -143,6 +143,7 @@ import { HOLD_PARTS, HOLD_COLOURS } from './holdparts.js';
 import { LUGGAGE, LUGGAGE_COLOURS } from './luggage.js';
 import { TRIM_PARTS, TRIM_COLOURS } from './trimparts.js';
 import { SPRING_PARTS, SPRING_BOXES } from './springparts.js';
+import { PROP_PARTS, PROP_BOXES } from './propparts.js';
 import { SWAP_PARTS, SWAP_COLOURS, SPLINES, SPLINE_OF, HEAD_OF } from './swapparts.js';
 import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
 
@@ -1436,8 +1437,8 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
 // The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
 // Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
 Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }] });
-for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS, HOLD_PARTS, { cargo: LUGGAGE }, TRIM_PARTS, ROTOR_PARTS, HAND_PARTS, SWAP_PARTS, SPRING_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
-PARTS.drivetrain.push(...[...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES, ...SPRING_BOXES].map(g => ({ brand: short(g.by), late: true, ...g })));
+for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS, HOLD_PARTS, { cargo: LUGGAGE }, TRIM_PARTS, ROTOR_PARTS, HAND_PARTS, SWAP_PARTS, SPRING_PARTS, PROP_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
+PARTS.drivetrain.push(...[...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES, ...SPRING_BOXES, ...PROP_BOXES].map(g => ({ brand: short(g.by), late: true, ...g })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
 // which takes the same bolt, cap and extractor), 'external' for a spindle fixed to the arm, running in

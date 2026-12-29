@@ -17,6 +17,7 @@ import { more } from './morelooks.js';
 import { discs } from './rotorlooks.js';
 import { hands } from './handslooks.js';
 import { springs } from './springlooks.js';
+import { props } from './proplooks.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z), UP = v(0, 1, 0), TAU = Math.PI * 2;
 const DARK = 0x1c1c1e, STEEL = 0x8d9096;
@@ -236,7 +237,7 @@ export const HOUSES = {
     saddle(g, { M, onHide, wide }) { const m = M(0xe2e5ea); for (const s of [-1, 1]) for (let k = 0; k < 15; k++) { const z = -0.112 + k * 0.0165, x = s * Math.max(0.006, wide(z) * 0.86); ball(g, m, 0.0021, [x, onHide(x, z) + 0.0006, z], 7); } },
     post(g, { m, r, a, b }) { fluted(g, m, r, a, b, 11); const o = along(g, b.clone().sub(a), b); beads(o, m, 16, r + 0.0004, 0.0013, [0, -0.0035, 0], 'y'); },
   },
-  ...SETS, ...years(), ...small(), ...more(), ...old(), ...redone(old()), ...discs(), ...hands(), ...springs(),                                                           // the groupsets', and the small makers'
+  ...SETS, ...years(), ...small(), ...more(), ...old(), ...redone(old()), ...discs(), ...hands(), ...springs(), ...props(),                                                           // the groupsets', and the small makers'
 };
 // A part's own house, or, for a real one that has a made-up name (`by`), the one oldlooks.js gives it.
 export const houseOf = part => HOUSES[part?.house ?? (part?.by ? HOUSE_OF[part.base ?? part.looks ?? part.id] : null)];

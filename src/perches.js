@@ -37,6 +37,7 @@ export const LEVERS = {
   dusk: { sharp: 1, body: [[-11, 6], [11, 6], [11, 14], [14, 14], [14, 39], [9, 47], [0, 47], [-4, 40], [-13, 30], [-13, 14], [-11, 14]], deep: 15, top: 9, clamp: 'plate', step: [[-9, 17], [10, 17], [10, 37], [6, 42], [2, 42], [-9, 28]], ribs: [[20, 7], [24, 7], [28, 6.5]], barrel: [17, 5.4, BRIGHT, 'fins'], pivot: BRIGHT, blade: { reach: 0.092, bow: 0.016, hook: 0.005 } },
   grit: { body: [[-8, 7], [8, 7], [14, 22], [14, 40], [6, 48], [-3, 41], [-10, 27]], deep: 12, top: 7, clamp: 'hinge', tank: 'drum', pivot: BRIGHT, dimples: 0, blade: { reach: 0.088, bow: 0.016, hook: 0.007 } },
   plenty: { sharp: 1, body: [[-11, 6], [12, 6], [14, 9], [14, 42], [10, 47], [2, 47], [-11, 33]], deep: 17, top: 14, barrel: [13, 5, 0x4a4c51, 'knurl'], pivot: 0x4a4c51, blade: { reach: 0.1, bow: 0.021 } },
+  headway: { body: [[-9, 7], [9, 7], [15, 22], [14, 40], [6, 49], [-3, 42], [-12, 27]], deep: 14, top: 8, tank: 'pod', clamp: 'hinge', pivot: 0x9a7749, blade: { reach: 0.086, bow: 0.016, hook: 0.005 } },
   leaf: { loft: [[7, 13, 11], [14, 10, 9.5], [24, 10, 10], [33, 15, 14], [40, 18.5, 16], [46, 13, 12], [49.5, 5, 5]], clamp: 'strap', rings: [[14, 5.6], [24, 5.7]], barrel: [15, 4.4, 0x59616e, 'cap'], pivot: 0x59616e, blade: { reach: 0.108, bow: 0.026 } },      // a shackle, forged
   // The older ones that were given our makers' names, till their groupsets are redrawn.
   alpine: { body: [[-9, 6], [10, 6], [13, 20], [14, 38], [7, 48], [-1, 43], [-11, 27]], deep: 16, inset: [[-5, 14], [6, 14], [8, 30], [2, 34], [-6, 25]], insetColor: 0x9da2a9, barrel: [15, 4.8, BRIGHT, 'knurl'], blade: { reach: 0.104, bow: 0.024, rows: [[0, 17, 7], [0.4, 12, 6], [1, 11, 5]] } },
@@ -97,6 +98,7 @@ function tank(g, s, { M, part, c, f, top, dark, steel, bright }) {
   if (s.tank === 'box') { const [cx, cz, h] = lid(mm([[-23, 10], [7, 10], [9, 13], [9, 27], [6, 30], [-22, 30], [-25, 27], [-25, 13]]), 0.007); for (const e of [-1, 1]) head(g, bright, dark, 0.0018, cx + e * 0.0125, h, cz, 0.0006); }
   if (s.tank === 'slash') { const [cx, , h] = lid(mm([[-31, 13], [-4, 10], [9, 21], [4, 31], [-24, 31]]), 0.006); cut(g, M(part.accent ?? 0x4a4c51), mm([[-19, 14], [-15, 13.6], [-9, 27.4], [-13, 27.6]]), 0.0008, 0.0002, 'xz', [0, h + 0.0002, 0]); head(g, bright, dark, 0.0017, cx + 0.0095, h, 0.0235, 0.0006); }
   if (s.tank === 'bulb') { ball(g, c, 0.5, [-0.011, y + 0.009, 0.0215], f ? 24 : 10).scale.set(0.034, 0.018, 0.024); const o = put(g, new THREE.CylinderGeometry(0.5, 0.5, 0.0022, f ? 32 : 12), M(0x3a4048), [-0.011, y + 0.0172, 0.0215]); o.scale.set(0.022, 1, 0.0145); for (const e of [-1, 1]) head(g, bright, dark, 0.0015, -0.011 + e * 0.0078, y + 0.0183, 0.0215, 0.0005); }
+  if (s.tank === 'pod') { turnB([[-0.031, 0.0074], [-0.026, 0.0104], [-0.016, 0.0122], [-0.006, 0.0118], [0.004, 0.009], [0.0095, 0.0045], [0.0105, 0]], [0, y + 0.0035, z]); turned(g, M(0x9a7749), [[-0.0338, 0.0064], [-0.0326, 0.0078], [-0.0312, 0.0078], [-0.0304, 0.0064]], [0, y + 0.002, z], f ? 26 : 12); }
   if (s.tank === 'inline') { for (const x of [-0.041, -0.0365]) turnB([[x, 0.0072], [x, 0.0084], [x + 0.0016, 0.0084], [x + 0.0016, 0.0072]], [0, y, z]); if (f) { cut(g, dark, mm([[-33, 16.4], [-9, 16.4], [-6, 20.5], [-9, 24.6], [-33, 24.6], [-35, 20.5]]), 0.0024, 0.0006, 'xz', [0, y + 0.0074, 0]); head(g, bright, dark, 0.0015, -0.03, y + 0.0086, z, 0.0004); } }
   if (s.tank === 'drum') {
     const at = [-0.011, 0, 0.0225]; put(g, new THREE.CylinderGeometry(0.0138, 0.0142, 0.0085, f ? 34 : 14), c, [at[0], y + 0.0092, at[2]]); put(g, new THREE.CylinderGeometry(0.0132, 0.0138, 0.0012, f ? 34 : 14), c, [at[0], y + 0.014, at[2]]);
@@ -118,6 +120,7 @@ export function smoothRows(g, m, at, rows, n = isFine() ? 20 : 7) {
 // body: the case from above, ahead of the bar where you see it; open: windows right through; lid: the cover's color, lidShape its outline (else the body's, drawn in); eye: a gear window, 'arc', 'slit', 'round' or
 // 'strip'; ribs across the lid; stripe in the accent; rings turned in it. thumb, finger: the two levers: 'spoon', 'peg', 'loop', 'blade', 'pad' (with grip lines). both: both are for the thumb. barrel as a lever's.
 export const TRIGGERS = {
+  headway: { body: [[-19, 20], [-12, 8], [2, 4], [15, 9], [20, 20], [12, 34], [-2, 40], [-14, 33]], thumb: 'oar', finger: 'oar', color2: 0x9a7749, barrel: [13, 4.4, 0x9a7749, 'cap'] },
   lace: { body: [[-17, 9], [-8, 5], [13, 6], [18, 18], [13, 36], [0, 40], [-14, 32]], sharp: 1, open: [[[-11, 12], [8, 10], [-7, 25]], [[11, 14], [12, 28], [-1, 26]], [[-8, 30], [7, 32], [0, 36.5]]], thumb: 'loop', finger: 'loop', barrel: [15, 4.6, BRIGHT, 'fins'] },
   pewter: { body: [[-18, 14], [-8, 5], [10, 5], [19, 16], [16, 33], [1, 42], [-14, 33]], lid: 0xaab4c0, lidShape: [[-13, 16], [-5, 10], [8, 10], [14, 18], [11, 29], [1, 35], [-10, 29]], eye: 'arc', thumb: 'spoon', finger: 'spoon', barrel: [16, 5, DARK, 'knurl'] },
   rain03: { body: [[-21, 12], [-6, 6], [13, 8], [20, 20], [8, 32], [-14, 29]], lid: 0x3a4048, eye: 'slit', thumb: 'spoon', finger: 'blade', barrel: [13, 4.4, BRIGHT, 'cap'] },
@@ -125,7 +128,6 @@ export const TRIGGERS = {
   landslide: { body: [[-20, 10], [6, 5], [19, 13], [15, 28], [4, 39], [-18, 29]], sharp: 1, lid: 0x33353a, stripe: 1, both: 1, thumb: 'blade', finger: 'pad', barrel: [12, 5, ORANGE, 'fins'] },
   grit: { body: null, drum: 17.5, rings: 1, thumb: 'peg', finger: 'peg', barrel: [16, 5.4, BRIGHT, 'fins'] },
   plenty: { body: [[-17, 6], [15, 6], [18, 10], [18, 31], [14, 36], [-14, 36], [-18, 31], [-18, 10]], sharp: 1, dot: 1, thumb: 'pad', finger: 'spoon', color2: 0x4a4c51, barrel: [13, 5, 0x4a4c51, 'knurl'] },
-  leaf: { loft: [[7, 13, 11], [14, 10, 9.5], [24, 10, 10], [33, 15, 14], [40, 18.5, 16], [46, 13, 12], [49.5, 5, 5]], clamp: 'strap', rings: [[14, 5.6], [24, 5.7]], barrel: [15, 4.4, 0x59616e, 'cap'], pivot: 0x59616e, blade: { reach: 0.108, bow: 0.026 } },      // a shackle, forged
   // The older ones that were given our makers' names.
   click: { body: [[-19, 17], [-8, 5], [10, 5], [19, 18], [13, 37], [-9, 38]], lid: 0x55585e, eye: 'round', thumb: 'pad', finger: 'spoon', barrel: [15, 4.8, BRIGHT, 'knurl'] },
   twoclick: { body: [[-22, 13], [-6, 5], [12, 7], [19, 20], [5, 35], [-15, 31]], lid: 0x4a4d53, eye: 'strip', thumb: 'spoon', finger: 'spoon', barrel: [15, 4.8, DARK, 'knurl'] },
@@ -139,7 +141,7 @@ const TRIGGER_OF = { 'shimano-xt-m735-shifters': 'click', 'shimano-xt-m737-shift
   'microshift-advent-x-shifter': 'ten', 'shimano-cues-u6000-shifter': 'strips', 'shimano-deore-m6100-shifter': 'field', 'shimano-deore-m6000-shifters': 'late', 'shimano-xt-m8000-shifters': 'rain03' };
 export const triggerSpec = part => !['trigger', 'rapidfire'].includes(part.type) ? null : TRIGGERS[part.house] ?? (part.by ? TRIGGERS[TRIGGER_OF[(part.base ?? part.id).replace(/-front$/, '')]] : null);
 const PADDLES = {                                                         // [how far along, how wide, how thick]
-  spoon: [[0, 11, 5], [0.35, 8, 4.4], [0.7, 11.5, 4], [0.88, 16, 4.2], [1, 11, 3]], blade: [[0, 10, 5], [0.4, 8.5, 4.4], [0.85, 11, 3.6], [1, 7, 2.6]], pad: [[0, 11, 5.4], [0.4, 10, 4.6], [0.7, 17, 4.4], [0.94, 18, 4.4], [1, 15, 3]], peg: [[0, 9, 6], [0.5, 6.4, 5.4], [0.7, 6.4, 5.4], [1, 6, 5]], loop: [[0, 10, 4.6], [0.5, 7, 4], [0.62, 7, 3.6]],
+  oar: [[0, 9, 5], [0.38, 6.4, 4.4], [0.74, 16, 3], [0.9, 17, 2.4], [1, 9, 1.6]], spoon: [[0, 11, 5], [0.35, 8, 4.4], [0.7, 11.5, 4], [0.88, 16, 4.2], [1, 11, 3]], blade: [[0, 10, 5], [0.4, 8.5, 4.4], [0.85, 11, 3.6], [1, 7, 2.6]], pad: [[0, 11, 5.4], [0.4, 10, 4.6], [0.7, 17, 4.4], [0.94, 18, 4.4], [1, 15, 3]], peg: [[0, 9, 6], [0.5, 6.4, 5.4], [0.7, 6.4, 5.4], [1, 6, 5]], loop: [[0, 10, 4.6], [0.5, 7, 4], [0.62, 7, 3.6]],
 };
 export function drawTrigger(g, s, { M, part, c, seal }) {
   const f = isFine(), dark = M(DARK), steel = M(STEEL), bright = M(BRIGHT), acc = M(part.accent ?? ORANGE), col = k => M(k), top = -0.0105, low = -0.0265;
