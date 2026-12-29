@@ -21,6 +21,14 @@ if (typeof location !== 'undefined') {
   const [word, more] = [...bare.keys()];
   if (!more && ['second', 'owners', 'study', 'water', 'train', 'year'].includes(word) && !bare.get(word)) { sessionStorage.setItem('altbike.second.on', word === 'second' ? '1' : word); bare.delete(word); }
   if (bare.size !== had) history.replaceState(null, '', location.pathname + (bare.size ? '?' + bare : '') + location.hash);
+  // Before anything else reads a save: one that is damaged goes back to the last good copy, and each is copied as this version of the game finds it (backups.js).
+  try {
+    const { heal, copy, everyGame } = await import('./backups.js'), did = await Promise.race([heal(), new Promise(r => setTimeout(r, 2500, []))]);
+    if (did.length) { sessionStorage.setItem('altbike.healed', did[0].at); location.reload(); await new Promise(() => {}); }
+    for (const [id, n] of everyGame()) copy(id, n);
+    const at = +sessionStorage.getItem('altbike.healed');
+    if (at) { sessionStorage.removeItem('altbike.healed'); (await import('./keeping.js')).tell(`Your save was damaged, so it is back as it was at ${new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`, null, 15); }
+  } catch (e) { console.warn('backups', e); }
   // The story Second Best Day Ever (src/second/) has a start and a save of its own: its indoor parts play here, before any world is made.
   if ((await import('./maps.js')).SECOND) await (await import('./second/boot.js')).boot();
   else await start();
@@ -34,6 +42,7 @@ async function start() {
       globalThis.loading?.set(0.02, 'Checking your cloud save');
       await cloud.boot();
     }
+    await (await import('./backups.js')).settled();
   } catch (e) { console.warn('cloud save', e); }
   // Then the main menu (menu.js), unless this tab is already playing.
   try { await (await import('./menu.js')).menu(); } catch (e) { console.warn('main menu', e); }

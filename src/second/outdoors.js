@@ -416,7 +416,7 @@ export async function playWorld(host, guest = null) {
       const { steps, start, rider } = await part.load(); if (rider) D.dress(rider.bike, { mark: null, ...rider });
       const list = steps(D), from = load().step ?? list[0].id, s = start?.(D, from) ?? P.gate;
       D.show('none'); D.cat.on = 'away'; D.place(s.x, s.z, s.face ?? 0); S.look(ground(s.x, s.z, 2), D.off({ ...s, face: s.face ?? 0 }, 6, 0, 1)); S.dark = 1;
-      await S.play(list, from, { each: id => { keep(part.id, id); if (id === list[0].id) S.par(arrive(S, part.id, () => ({ hour: host.hour(), month: state.year }))); D.buttons(null); D.show('none'); D.cat.on = 'away'; near(false); host.fire(null); drag.x = drag.y = drag.tap = 0; offers = []; }, playing: () => !!S.fingers && input.using === 'touch' });
+      await S.play(list, from, { each: id => { if (id !== list[0].id) host.save(); keep(part.id, id); if (id === list[0].id) S.par(arrive(S, part.id, () => ({ hour: host.hour(), month: state.year }))); D.buttons(null); D.show('none'); D.cat.on = 'away'; near(false); host.fire(null); drag.x = drag.y = drag.tap = 0; offers = []; }, playing: () => !!S.fingers && input.using === 'touch' });
       S.dark = 1;
     }
   })();

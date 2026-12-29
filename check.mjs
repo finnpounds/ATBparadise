@@ -3344,7 +3344,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const old = { build: { ...STOCK, drivetrain: 'shimano-xtr-m950', cranks: undefined, frontMech: undefined, rearMech: undefined, cassette: undefined, chain: undefined, shifters: undefined, levers: undefined },
     owned: { frame: { [STOCK.frame]: 1 }, drivetrain: { 'shimano-deore-lx-m550': 0.55, 'shimano-xtr-m950': 0.4 }, hubs: { [STOCK.hubs]: 1 } } };
   globalThis.location = { search: '?check' };
-  globalThis.localStorage = { getItem: () => JSON.stringify(old), setItem() {} };
+  globalThis.localStorage = { getItem: () => JSON.stringify(old), setItem() {}, removeItem() {} };
   const { state } = await import('./src/game.js');
   const b = state.build;
   console.log(`\nAn old save: XTR M950 group unpacked into ${Object.keys(state.owned).filter(s => Object.keys(state.owned[s]).some(id => id.startsWith('shimano-xtr-m950'))).join(', ')}; its bike now runs the ${b.cassette} cassette on the ${b.hubs} hub.`);
@@ -3355,7 +3355,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (const o of [pairs.owned, pairs.build, kept]) delete o.frontShifter;
   Object.assign(pairs, { off: undefined, dupes: [['shifters', 'shimano-xt-m735-shifters', 0.3]], bin: { shifters: { 'sram-esp-9-shifters': 0.6 } },
     garage: [{ name: 'kept', build: kept, parts: Object.entries(kept).filter(([s, id]) => SLOTS[s] && id !== 'none' && !['paint', ...G.SHARED].includes(s)).map(([s, id]) => [s, id, 0.8]) }] });
-  globalThis.localStorage = { getItem: () => JSON.stringify(pairs), setItem() {} };
+  globalThis.localStorage = { getItem: () => JSON.stringify(pairs), setItem() {}, removeItem() {} };
   const { state: now } = await import('./src/game.js?pairs');
   expect(now.build.frontShifter === `${now.build.shifters}-front` && now.owned.frontShifter[now.build.frontShifter] === now.owned.shifters[now.build.shifters] && G.whole(now.garage[0]) && now.garage[0].build.frontShifter === 'shimano-xt-m735-shifters-front'
     && now.owned.frontShifter['shimano-xt-m735-shifters-front'] && now.bin.frontShifter?.['sram-esp-9-shifters-front'] === 0.6, 'an old save\'s shifters lose their front ones');
@@ -10508,7 +10508,32 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
     S.forget(1); S.keep('best', 'open'); if (!scenes(S.load(1)).some(q => q.part === 'best' && q.step === 'end')) bad.push('the end of it should be there to watch');
     S.finish(); if (S.reached(1) || !scenes(S.load(1)).some(q => q.part === 'best' && q.step === 'end')) bad.push('once it is over every scene is there');
   } finally { globalThis.localStorage = was; }
+  // The stories in the account (storysaves.js; Finn, 2026-12-28, having switched browser and found the story back at the start): they come to a browser that has none, the one saved last stands,
+  // two different playings are both kept, one deleted stays deleted, an account from before says nothing, and Explore is never touched.
+  {
+    const J = await import('./src/storysaves.js'), lost = [], store = o => ({ o: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])), getItem(k) { return this.o[k] ?? null; }, setItem(k, v) { this.o[k] = String(v); }, removeItem(k) { delete this.o[k]; } });
+    const at = (s, k = 'altbike.year') => JSON.parse(s.getItem(k) ?? '{}'), sent = s => JSON.parse(JSON.stringify(J.packAll(s)));
+    const a = store({ 'altbike.year': { part: 'day', step: 'lift', at: 5 }, 'altbike.rider~year': { caps: 41 }, 'altbike.save.tutorial~year': { found: [2] }, 'altbike.water~2': { part: 'soup' }, 'altbike.rider': { caps: 9 } }), b = store({ 'altbike.rider': { caps: 1 } });
+    if (J.join(b, sent(a)) !== 2 || at(b).step !== 'lift' || at(b, 'altbike.rider~year').caps !== 41 || !b.getItem('altbike.save.tutorial~year') || at(b, 'altbike.water~2').part !== 'soup') lost.push('a story does not come to a new browser');
+    if (at(b, 'altbike.rider').caps !== 1) lost.push('Explore was touched');
+    if (J.join(b, sent(a)) || J.join(b, undefined) || !at(b).part) lost.push('joining twice, or with an account from before, changes something');
+    b.setItem('altbike.year', JSON.stringify({ ...at(b), part: 'nights', at: 9 })); J.join(a, sent(b)); J.join(b, sent(a)); if (at(a).part !== 'nights' || at(b).part !== 'nights') lost.push('the one saved last should stand');
+    J.join(a, sent(store({ 'altbike.year': { part: 'dusk', at: 20 } }))); if (at(a).part !== 'nights' || at(a, 'altbike.year~2').part !== 'dusk') lost.push('two playings should both be kept');
+    const was = JSON.stringify(a.o); J.join(a, { ...sent(b), games: { year: { ...sent(b).games.year, progress: { ...at(b), part: 'hub', at: 99 } } } }, { playing: 'year' }); if (JSON.stringify(a.o) !== was) lost.push('the one being played was written over');
+    J.forgetRun(a, at(a).run); a.removeItem('altbike.year'); J.join(a, sent(b)); J.join(b, sent(a)); if (at(a).part || at(b).part) lost.push('one that was deleted came back');
+    if (lost.length) fail.push(`Stories in the account: ${lost.join('; ')}`);
+  }
   if (bad.length) fail.push(`The second story's saves: ${bad.slice(0, 6).join('; ')}`);
+  // Earlier copies (backups.js): played every few minutes for a week, a save has one from just now, one from each stretch of time gone by and the last four from before something was written over; never a pile.
+  {
+    const { thin, grab } = await import('./src/backups.js'), wrong = [], MIN = 60e3; let list = [], now = 0;
+    for (; now < 7 * 1440 * MIN; now += 4 * MIN) { list = [...list, { at: now, why: now % (600 * MIN) ? null : 'replaced' }]; const keep = thin(list, now); list = list.filter(b => keep.has(b)); }
+    const ages = list.filter(b => !b.why).map(b => (now - b.at) / MIN).sort((a, b) => a - b);
+    if (ages[0] > 5 || !ages.some(a => a >= 15 && a <= 60) || !ages.some(a => a >= 720 && a <= 4320) || list.length > 12 || list.filter(b => b.why).length !== 4) wrong.push(`the ones kept after a week: ${ages.map(Math.round)}`);
+    const s = o => ({ getItem: k => o[k] ?? null });
+    if (grab(s({ 'altbike.rider': '{"settings":{}}' }), 'explore', 1) || grab(s({}), 'year', 1) || !grab(s({ 'altbike.year': '{"part":"da' }), 'year', 1) || Object.keys(grab(s({ 'altbike.year~2': '{"part":"day"}', 'altbike.rider~year~2': '{}', 'altbike.rider': '{}' }), 'year', 2)).join() !== 'altbike.year~2,altbike.rider~year~2') wrong.push('what is in a save');
+    if (wrong.length) fail.push(`Earlier copies of saves: ${wrong.join('; ')}`);
+  }
   // Carrying on (Finn, 2026-12-28: "story is now fully restarted me"). In every told story, for every step there is: a save that stopped there says so on the menu, by that chapter's name, and is
   // not taken for the end; and a save from before that day, whose end was written 'over', is still at its end and not on Story mode's second train.
   {
@@ -11348,6 +11373,8 @@ if (!process.env.MAP) {
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }
+  // Saves made by older versions of the game, loaded by this one (tools/oldsaves.mjs)
+  console.log(''); failed = spawnSync(process.execPath, ['tools/oldsaves.mjs'], { cwd: new URL('.', import.meta.url).pathname, stdio: 'inherit' }).status !== 0 || failed;
   {                           // the small sounds of things (foley.js), made whole
     const { PROPS, make } = await import('./src/foley.js'), bad = [];
     for (const k in PROPS) { const x = make(k, 44100, 7); if (x.some(v => !Number.isFinite(v)) || !x.some(v => Math.abs(v) > 0.9) || Math.abs(x.at(-1)) > 0.01) bad.push(`${k} is broken, silent or cut off`); }

@@ -9,7 +9,7 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   time); row level security keeps each row to its owner; `altbike_delete_me()` deletes the sign-in and, by cascade, the save.
   Nothing else is kept. Only the real save syncs (`SAVE_TAG === ''`): a test tab never touches the cloud. On load, before the
   game reads the save (`cloudboot.js`, imported by index.html ahead of main.js), a cloud row newer than this browser's last
-  sync is loaded (newest wins; the browser's own progress goes to `altbike.cloud.backup`, and its own settings are kept);
+  sync is loaded (newest wins; the browser's own progress is kept among its earlier copies, `src/backups.js`, and its own settings are kept);
   the first sign-in on a browser with progress of its own asks which to keep (the account's, this browser's, or a new game).
   A start screen (Finn, 2026-12-21: "one save for everyone just with their Gmail account"): until a browser has signed in or
   picked Play as guest (`altbike.cloud.guest`), the game opens on a card with both (`welcome`, `choose` in cloud.js, over the
@@ -17,8 +17,8 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   new game. Settings › Map and save › Start a new game (`newGame`): downloads this browser's save as a file, clears it (keeping
   the settings and rigs), starts on Starling Island, and when signed in the new game replaces the account's save 5 s in. While playing it sends the save every minute
   and when the page is hidden, only if it changed, and only if the account still holds the save this browser last saw (Finn, 2026-12-21:
-  two devices at once): if another device has saved since, nothing goes up and a card asks to load that save (this one kept as
-  `altbike.cloud.backup`) or keep this one and replace it. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older, and what riding with friends shares.
+  two devices at once): if another device has saved since, nothing goes up and a card asks to load that save (this one kept among
+  the earlier saves) or keep this one and replace it. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older, and what riding with friends shares.
   `terms.html` (Finn, 2026-12-21): plain terms, linked from the sign-in card and Settings; the code and art may be looked at, reuse is by asking.
   Supabase setup needed by hand (Finn's accounts): the Google provider (a Google Cloud OAuth client) and the redirect URLs
   (the Pages address and `http://localhost:5183/`). Tested headless against a mocked Supabase only.
@@ -76,7 +76,7 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   **Saves** (`src/second/save.js`, the cards in menu.js `stories()`): main menu, Tales. Carry on, Start again, Go back to a chapter, Watch a scene again, Saves (play, rename, delete).
   Save 1 has the keys the only one had (`altbike.second`, `altbike.rider~second` and the maps'), so a story begun before this goes on as it was; 2 and 3 end in `~2`, `~3`. Start again and going back take
   an empty save and leave the one you are in alone; with all three in use it asks which to replace. Going back brings the bike, caps and bags along, and the notes as they were at that chapter (`notesAt`).
-  A save remembers the furthest it has been (`far`), so what was seen can be watched after starting again. The story's saves are not in Export save or the cloud, as before.
+  A save remembers the furthest it has been (`far`), so what was seen can be watched after starting again. The story's saves are not in Export save; since 2026-12-28 they are in the account (below).
   **Watching again**: 76 of the 104 steps, those with a name in `src/second/seen.js`. From Stories, from the story's pause card, and in Settings under Story (Explore too). It plays in a fourth save, `again`,
   a copy thrown away when the scene ends, so nothing in it can reach the story (`AGAIN` in maps.js, `watch` and `goBack` in save.js); you come out where you picked it. They are the real steps: where the story has you ride or press, so does this.
   Settings also lists the repair story's cutscenes on the island you are on, once each has been earned (`scenesHere` in main.js).
@@ -87,3 +87,19 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   (2) The end of a story was written as the part `over`, and Story mode has a part with that id, The second train: anybody who stopped there was told they were at The train, and at the end of it all would have been put back on the second.
   The end is `DONE` now; old saves are read right (`tidy`). (3) Carrying on from the middle of a `fresh` part (the first evening on Little Ringham) emptied the bags and the caps each time: now only as the part begins (`boot.js` `outside`).
   `check.mjs` stops at every step of every story and asks what the menu says. Never name a part `done` or `end`.
+- Stories in the account (Finn, 2026-12-28: "Oh, I did switch browser", which is why the story was back at the start; stories had only ever been kept in the browser). Signed in, Story mode and the Tales go up beside
+  Explore's three saves, in the same row (`stories` in it; `src/storysaves.js`, `src/cloud.js`): every minute while one is played, when the page is hidden, and when the menu opens. The menu brings down what the account has first.
+  Each playing has a `run` of its own and the time it was last saved. The same playing in two browsers: the one saved last stands. Two playings: both are kept, the account's in an empty save if its place is taken; with all three
+  in use here by others it isn't brought in. One deleted or started over is written down as gone (`altbike.gone`), so it doesn't come back. Nobody is asked anything: joining loses nothing. Explore keeps its own rule and its card, but a story
+  that moved on elsewhere no longer counts as Explore having moved on. The account's copy of what was last sent is a short mark now, not a second copy of the whole save.
+  An older page of the game that saves to the account leaves the stories out; the next new page puts its own back. Not in it: the chapter you are in on a visit from the suitcase, and scenes watched again. Tried with two pretend browsers and a pretend account, not yet
+  with a real Google sign-in.
+- Earlier saves, and Continue (Finn, 2026-12-28, same words). All of it is Claude's design, and not yet felt by Finn.
+  **Earlier copies** (`src/backups.js`) of every save, stories and Explore, in the browser's IndexedDB, which has room the saves' own storage hasn't: at each step of a story, every 4 minutes in Explore, as the page opens and before a new version of the game
+  touches anything, and before anything that writes over a save or takes it away. Kept: the newest, the oldest of each stretch gone by (5 and 30 minutes, 3 hours, a day, 3 days, more), and the last four from before something was written over. The times are guesses.
+  Saves › a save › Go back to an earlier save lists them; where you were is copied first, so going back can itself be undone.
+  **Damaged**: a save that isn't whole when the page opens is put back as it last was good, and a line says from when. With no copy, only the damaged part is set aside (`altbike.damaged...`). **Vanished**: Story or Explore with no save but a copy nobody deleted offers it before a new one begins.
+  **Not kept** is always said (`src/keeping.js`): a browser with no room, and a save open in two tabs, where the tab opened last has it and the older one stops saving (before, each wrote over the other).
+  **Continue** is the top row of the main menu, picked, with which game, where in it, and how long ago: the save played last, whichever kind. The rest of the menu is as it was.
+  **Older versions**: `tools/oldsaves/` holds saves written by the game as it was on 2026-12-16, 17, 21, 24, 27, 28 and 29, and check.mjs loads each: caps, distance, parts, bikes, and for each story its step and notes. Before changing how anything is saved, or renaming a story's step, add one from the live version
+  (`tools/oldsaves.mjs`). A new thing that is saved outside a save's own keys (`keysOf`) is not in the copies. Not in them: scenes watched again and visits from the suitcase.
