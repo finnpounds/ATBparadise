@@ -107,6 +107,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/tucked.js` | The hobby gear tucked in with one fresh drop in three: what it is and handing it over. Its own dice. Rules only. |
 | `src/roasts.js` | What a pot of coffee is made with: kinds of beans and what each does, the hand mills, the mugs you own. Rules only. |
 | `src/fireside.js`, `src/firesideMesh.js` | An evening by the fire: kinds of stove, the skillet and stew pot, marshmallows, carving, harmonica and ukulele, the camp's lights: rules, then what is held in both hands. |
+| `src/makings.js` | Food you do something with: corn, a sandwich you build and name, a whole pie. Rules only. |
+| `src/tapes.js` | The tape player's tapes: whose, which tunes, who gives them. |
+| `src/pockets.js`, `src/pocketPlay.js` | Pocket things: the footbag, the boomerang, your own kite, the deck of cards. pockets.js, no rendering: how each goes, what is for sale, your bests. pocketPlay.js: you playing them, out of the bag, as the small places are played. |
+| `src/winterKit.js`, `src/winterPlay.js` | For the water and the snow: what is for sale (raft, inner tube, snowshoes, sled, skates), how a sled and skates move, no rendering; winterPlay.js draws them, the marks they leave and you with them. |
 | `src/fieldkit.js` | What goes with the cameras and glasses: when the tripod takes its picture, the field notebook and its drawings of the birds. Rules only; photo.js shows them. |
 | `src/film.js` | Rolls of film for the cameras: what each does to the colours, how many pictures are left, which is loaded. Rules only; photo.js shows them. |
 | `src/pouch.js`, `src/stakeMesh.js` | What goes in the slingshot's pouch, and the three things to stake out and shoot at: rules, then the drawing of the targets. |
@@ -128,7 +132,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/grindspots.js` | Where there is something to grind: bridge and quay hand rails and stone walls already there, and the rails, logs and ledges laid beside the trails (`layGrinds`, last of the lay calls). No rendering. |
 | `src/grindMesh.js` | Looks only: those rails, logs and ledges, one mesh each, and the sparks off steel. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, on by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
-| `src/tumble.js` | Falling, for the small tree called You: every number, bouncing off a tree, taking a fall back. No rendering. (`falls.js` is waterfalls.) |
+| `src/tumble.js` | Falling, for the small tree called You: every number, bouncing off a tree, catching yourself. No rendering. (`falls.js` is waterfalls.) |
 | `src/switches.js` | Which of the small trees' abilities are on: chosen one by one in Explore, on unless switched off in Story mode. No rendering. |
 | `src/yours.js` | What is really yours: in Story mode only what you were given, bought or found, not the starter of each thing a new save holds. No rendering. |
 | `src/slingline.js` | The slingshot's line you hang on in the air: what it can catch, how it pulls. No rendering. |
@@ -153,6 +157,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/horsecourse.js`, `src/horseplaces.js`, `src/horsecourseMesh.js` | The places only a horse gets up: the three kinds, laid on the land; the list of where they stand (written by `tools/horsespots.mjs`, never by hand); and how they look. |
 | `src/hikes.js`, `src/hikespots.js` | Footpaths, stairs, boardwalks, lookouts and slides (docs/hikes.md): how each is laid on the land and what of it can be stood on, no rendering; and the list of where they run, written by `tools/hikespots.mjs`. |
 | `src/lightworks.js`, `src/lightspots.js`, `src/lightworksMesh.js` | The light rooms and the vaults over trails (docs/light-rooms.md): their kinds, walls, floors and colours, no rendering; where they stand, written by `tools/lightspots.mjs`; how they look, and sitting in one. |
+| `src/lightroofs.js`, `src/lightbanks.js` | The light rooms from outside, to ride over: how high the top of each is, their banks of earth, their edges to grind; and which way each bank goes, written by `BANKS=1 node tools/lightspots.mjs`. |
 | `src/lighthillsMesh.js`, `src/lampwaterMesh.js` | The light rooms that are built into the land, drawn: the stepped room in a hillside, the hills of turf, the one with coloured glass in its roof; and the lamps over still water, with their reflections. |
 | `src/artSign.js` | The small sign beside a sculpture or a light room: title, maker, what it is made of, one line. Both use this one. |
 | `tools/lightspots.mjs`, `tools/lightwalk.mjs` | Finds places for the light rooms and writes `src/lightspots.js`; walks into each and rides each vault, there and for check.mjs. |
@@ -173,6 +178,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/dog.js` | The shop dog, one a map by the town's bike shop: says hello, runs along your line for up to 1.8 km, goes home. Looks and sound only. |
 | `src/chickens.js` | Hens by the houses that keep them (a building's `hens`): they peck, wander and run from the bike. Looks only. |
 | `src/whisper.js` | The words while a hobby is played: tips one at a time, each told twice, and the line at the top that comes and goes (`createTips`, `createFact`, no page needed); `createWhisper` shows them, with their look. |
+| `src/lamplight.js` | Your headlamp after dark: that you have one (`lampInBag`), and the switch (`switchLamp`, `lampOn`). No page needed. |
 | `src/howto.js` | The lines that teach the map, the missions and the tools: when one comes and when it is gone for good (`createLessons`, no page needed), the words (`MENUS`), and `createHowto`, which shows them. |
 | `src/subtitles.js` | What people say, as subtitles: telling speech from the rest of a line or a toast (`parts`, `heard`), cutting it into pieces of about two lines (`pieces`), how long each stays. No rendering; main.js (`nextLine`, `sayPiece`) shows them. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. Off the bike (games, on foot, lifts, flights, boats, a crash) `frame(dt, at)` keeps them falling round the camera. |
@@ -202,6 +208,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/bountybook.js`, `src/bounties.js` | The towns' boards of jobs: the words, and the rules (what is up, taking one, steps, time, breakage, what is lost, the trade). No rendering. docs/bounties.md. |
 | `src/bountyMesh.js`, `src/bountyCards.js`, `src/bountyTown.js` | The board and what lies about to be found; the papers close up; and what puts them to work in Explore. |
 | `tools/bountyspots.mjs`, `tools/bountycheck.mjs` | Finds a place for a board; plays every job by the rules on one island. |
+| `tools/logcheck.mjs` | Grinds every log bridge on an island from both ends, and rides along each to see that nothing takes hold unasked. check.mjs runs it. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
 | `src/art.js`, `src/artSpots.js` | The sculptures (docs/art.md): who makes them, what each kind is and what of it is solid, laid last (no rendering); where each stands, written by the tool. |
 | `src/artMesh.js`, `src/artWorks.js`, `src/artStone.js`, `src/artMirror.js`, `src/artFigures.js` | The sculptures brought in as you come to them; how each is drawn and the light it throws; polished stone, colored glass, the ruled disc; the mirrors; who sat for the small bronzes. |
@@ -276,8 +283,12 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
 | `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
+| `src/year/deeken.js` | Dee lends you a kendama at the top of the little lift. Shut until Finn is happy with the kendama. |
+| `src/year/disclesson.js` | Mo's four throws at the first tee: what each asks, and when it is over. Rules only. |
+| `src/baskets.js` | Every disc golf basket, for discs thrown outside a round: what is caught, and how it lies in the tray. Rules only. |
 | `src/year/lenders.js` | Mo and Walt on Little Ringham, from the first evening: a first disc and a first rod for whoever stops. |
 | `src/year/sidelist.js` | What there is to do besides on Story mode's islands: where each begins, its spots, and when. Rules only. |
+| `src/year/when.js` | Story mode: where and when you are, said once as you arrive, board a train or go through a puddle. |
 | `src/year/keepclear.js` | Where nobody on a round of their own stops in Story mode (docs/routines.md). |
 | `src/year/sides.js` | The same thirteen as they are played, the counter for them, and the news that somebody will teach you. |
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil; the post it is pinned to, and holding it up to read. |
@@ -303,6 +314,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
 | `src/year/asked.js` | Standing Water's chapter four (`src/water/asked.js`) as Story mode has it. |
 | `src/year/slope.js` | Wrenchberg in January: Wendell's rope, all seven lifts, up and down on skis, the lanterns, Wren's glove. |
+| `src/year/sheet.js` | Your own page: a month more on it in December, at New Year's and in January; the night before the thaw, folded along the water and held to the lamp; and in your pockets. |
+| `src/year/sheetart.js` | What is drawn on that page, on a canvas: your months over the water, Wren's under it, and the back. |
 | `src/year/thaw.js` | Wrenchberg in February: rain in the night, the flooded town with last August in the water, Wren riding under you, her other glove. |
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |
@@ -410,6 +423,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/setparts.js`, `src/setlooks.js` | The six groupsets of our own (Rowlock, Lace, Rainshadow, Kamoshika, Landslide, Towpath): the parts, boxes and colors; how each is drawn. docs/makers.md. |
 | `src/yearparts.js`, `src/yearlooks.js` | The same companies' groupsets from other years: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/handparts.js`, `src/handslooks.js` | Many Hands, the groupset earned from the makers' quests: the parts; how each is drawn. docs/makers.md. |
+| `src/redone.js` | One readable mark each for two plain starter groupsets, Meadow 12 and Goodenough Ten. docs/makers.md, "The standard". |
+| `src/swapparts.js`, `src/swaplooks.js` | What you dress a plain 1x bike with: chainrings, direct mount and bolted, and chainring bolts; how each is drawn. docs/parts.md, "Dressing up a 1x". |
+| `src/springparts.js`, `src/springlooks.js` | Pellow's Milk Round, the groupset made of leaf springs; how it is drawn. docs/makers.md. |
+| `src/propparts.js`, `src/proplooks.js` | Tarbell's Headway, the groupset made of propeller blades; how it is drawn. docs/makers.md. |
+| `src/lineparts.js`, `src/linelooks.js` | Loomis Wire's Longhand, the groupset bent out of wire; how it is drawn. docs/makers.md. |
 | `src/smallparts.js`, `src/smalllooks.js` | Three small makers (enamel, titanium, brass): the parts and colors; how each is drawn. docs/makers.md. |
 | `src/moreparts.js`, `src/morelooks.js` | Six more groupsets, 1958 to 2021: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/cages.js` | The outline of each made-up rear derailleur's cage. docs/bike-looks.md. |
@@ -418,6 +436,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/trimshapes.js` | How those pedals and lamps are drawn. |
 | `src/oldlooks.js` | How each groupset and crank that used to be a real one is drawn under its made-up name, and which id has which look. docs/bike-looks.md. |
 | `src/oldbits.js` | The same for hubs, disc calipers, linear-pull arms, small cantilevers, stems and headsets. |
+| `src/cellparts.js`, `src/celllooks.js` | Apiary's small parts and the colors all its parts share; how they are drawn. docs/makers.md. |
 | `src/rotorparts.js` | Disc rotors by maker and year, in their sizes, and the dyed middles. |
 | `src/rotorlooks.js` | How each rotor is cut: its edge, the cuts in its track, its arms, a riveted alloy middle, cooling wings. Points only. |
 | `src/perches.js` | The bodies of brake levers and trigger shifters, a list of what each is made of and the two that build them. docs/bike-looks.md. |
@@ -437,6 +456,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
 | `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |
 | `src/localbook.js` | The locals as words, no imports: `LOCALS` (56 areas on twelve islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |
+| `src/likes.js` | What each rider, local and walker likes, never has, says about it and remembers of what you gave them (`state.gifts`): data, and the rules for remembering. |
+| `src/comealong.js` | Somebody is off to something and asks you along: who asks, to what, in what words, and the one mark. No drawing. people.md |
 | `src/routinebook.js` | Everybody's day as data: the locals' stops by the hour, the six regulars, the riders' hours, and what each says there. |
 | `src/routines.js` | Their rounds, no rendering: finds the places and the ways on foot a bit at a time, and walks them by the hour (docs/routines.md). |
 | `src/routineMesh.js` | What they do when they get there: 22 poses and the things in their hands. Looks only. |
@@ -448,7 +469,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/bodywork.js` | How your own body moves on foot, as plain numbers: standing about, a jump, off and on the bike, bending down, throwing, working. No rendering; `poseMe` in activities.js puts them on the figure (what carries over between frames is `bod` there), check.mjs looks for jumps. |
 | `src/ownarm.js` | Your own arm as you see it: bones that never stretch, an elbow, a shoulder beside the eyes (`makeArmParts`, `bend`, `worn`), and how far the stories' picture leans after a hand (`eyes`). docs/second.md, "Your own arms". Looks only. |
 | `src/aimhands.js` | Your own two hands on what you aim in first person (slingshots, BB guns, bows, blowgun, crossbow): where each is through the draw, reload and kick as plain numbers (`aimGrip`), and drawn (`makeAimHands`). Looks only. |
-| `src/quickhands.js` | Shooting and throwing as you walk: how hard a throw is by how long it is held (`powerAt`), what the crosshair is on (`crosshairOn`) and the shot that goes there (`shotAt`), guns that work themselves (`quickGun`), and the wheel of what you carry (`slotAt`, `makeWheel`). activities.js runs it (`handsFirst`, `handsThen`); check.mjs shoots it. |
+| `src/quickhands.js` | Shooting and throwing as you walk: how hard a throw is by how long it is held (`powerAt`), what the crosshair is on (`crosshairOn`) and the shot that goes there (`shotAt`), guns that work themselves (`quickGun`). activities.js runs it (`handsFirst`, `handsThen`); check.mjs shoots it. |
+| `src/flick.js` | Going through a row of things you own: a press, a press held, everything eased to its place, the next one and the one before. No drawing. |
+| `src/satchel.js` | The open bag you look down into to change what is in your hands, disc or anything else (docs/golf.md, "The bag"). |
+| `src/discsign.js` | The disc's sign in the corner: how it flies from above, power round it, a few words. `flightOf` and `plainly` need no page. |
+| `src/discModel.js` | A disc as drawn in the hand, the bag and the air: its rim by its speed, a picture of its own on top. |
 | `src/mountaim.js`, `src/mounted.js` | Shooting from whatever carries you: horse, skis, skateboard, boat, hang glider, paraglider, helicopter, bike. mountaim.js, no drawing: what can be shot from there, where the camera and the hands go (`SEATS`, `holdOf`), which buttons are the gun's meanwhile (`without`). mounted.js: up and away, aiming, the thing in your hands. `mountNow` in main.js says what you are on. |
 | `src/mountarms.js`, `src/gunshapes.js` | Both arms round it on a body with joints out in the world (`armsRound`: skier, horse rider, skater), and the shapes of the slingshots, bows and guns as others see them (`gunShape`, paintball's too). |
 | `src/mountruns.js`, `src/mountgames.js` | The target runs ridden with something up. mountruns.js, no drawing: finding a course on any map (`courses`), medals (`result`), the finish (`over`), what each gives (`PRIZE`). mountgames.js: the flags, targets, count, clock, records, and the race through all five mounts. |
@@ -459,8 +484,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/starfish.js` | The rod's small tree, drawn: the glow on a lure, a star falling into the water, the star in your hands. angling.js runs it. |
 | `src/skiMagic.js` | What the skis' small tree unlocks, drawn: summer snow laid ahead of the tips and melting behind, and its flakes. What it does to the skis is in skiing.js. |
 | `src/kendamaMagic.js` | What the kendama's small tree unlocks, drawn and timed: a tail of light, sparks, ghosts, moons, fireworks, moon gravity. |
-| `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
-| `src/bikemagicMesh.js` | Those drawn: the flowers behind the wheels, the super sprint's fire and flowers, the light of the line. |
+| `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, a flip on a second press, crossing water, the sprint and the fire sprint. Rules only, on top of the physics. |
+| `src/bikemagicMesh.js` | Those drawn: the flowers behind the wheels, the fire sprint's fire and flowers, the light of the line. |
 | `src/flowline.js` | The line: a color for each swap from one way of moving to another without stopping. |
 | `src/thingview.js` | Those trees drawn, one to a page of the skill tree screen. |
 | `src/orchard.js` | All of them on one hill round the apple tree: what Skill tree opens on. |
@@ -472,6 +497,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom, latitude; and the sun (`sunAt`, `sunTimes`, `sunHour`, `lightAt`, `nightHours`). Maps with none have New England's year. No rendering. |
 | `src/clock.js` | How the day and the year go by: how long each hour lasts (`PACE`, `hoursIn`), real minutes from one hour to another (`minutesTo`), the month turning over in the night (`turnYear`), the new month's line in the morning (`monthSays`). No rendering. |
+| `src/storyhour.js` | The hour in a told story's free stretches: held where the story put it, moving on while you are at a hobby. |
 | `src/seasonPuddles.js`, `src/seasonPools.js`, `tools/seasonspots.mjs` | Explore's puddles with the other half of the year in them: where they are and which season they lead to; how they are drawn and gone through; what found the spots. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/zones.js` | Seasons that differ inside one map (Four Winds, slightly on Wheelhouse Island): how cold a place's year is (`chillAt`), the season there (`seasonHere`), the look to draw it in (`seasonsAt(t).at(x, z)`), which waters are frozen, the morning's extra line. No rendering. |
@@ -495,6 +521,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/dominoStreet.js`, `src/dominoStreetMesh.js` | Domino Street: 562 waist-high dominoes down Homespoke's main street to the town hall's bell. dominoStreet.js, no rendering: where each map's line runs (`RUNS`), how they fall, what is missing, when they stand again. dominoStreetMesh.js draws them (one instanced mesh), sounds them and knocks them over. |
 | `src/drawbridges.js`, `src/drawbridgeMesh.js` | Bridges that raise and lower. drawbridges.js, no rendering: which bridges and what kind (`DRAWBRIDGES`; a map's own `places.drawbridges` too), their boats, a frame of them all (`stepDraws`), a story's hold on its own (`ask`, `STORY_DRAWS`). drawbridgeMesh.js draws bridge, barriers, lamps and boats. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
+| `src/ownTrail.js`, `src/ownTrailMesh.js` | A trail of your own: kickers dug with a spade, painted signs, branches for the loppers. Rules, and how they look. |
 | `src/plants.js` | Looks only: every low plant drawn (ferns, shrubs, canes, cactuses, mushrooms), some two dozen builders with numbers from flora.js, in one mesh per near ground tile; `plantsBy` finds the ones near a spot, `strip` takes one's fruit off. |
 | `src/flora.js` | What grows where: the trees, the low plants, the countries, and the undergrowth laid beside what stands (`layUndergrowth`). No rendering. |
 | `src/treeshapes.js` | Looks only: the 28 forms the trees near the camera are made of, and the flat crowns drawn far off. |
@@ -574,10 +601,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), skids (stick-slip), brake pads on a rim or rotor, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
 | `src/foley.js` | The small sounds of things as plain numbers: wood, stone, metal, water, cloth, the cat, the menus' mallet. sound.js's `prop` plays them. |
 | `tools/soundshots.mjs` | Measures every one-shot sound: peak, loudness, length, brightness. |
-| `src/recorded.js` | The generated sounds in `sounds/made/`: which there are and how loud (`ONCE`, `PLACES`), fetched when first wanted, loops lapped so they join. sound.js plays them. |
+| `src/recorded.js` | The generated sounds in `sounds/made/`: which there are and how loud (`ONCE`, `PLACES`, and `GROUNDS` for tyres rolling), fetched when first wanted, loops lapped so they join. sound.js plays them. |
 | `src/earshot.js` | What the places round you sound like: which of `PLACES` are heard and how much, animals calling, the train going by, ice settling. No rendering; main.js's `hearWorld` runs it. |
 | `tools/make_made.py` | Makes `sounds/made/` from the folder of generated sounds: trims, levels, high-passes (`python3 -I tools/make_made.py FOLDER`). |
-| `src/tyres.js` | Tyres rolling, from field recordings (`sounds/roll_*.mp3`) played in random overlapping pieces, never looped; and the real cracks cut out of them (`pops`). It plays the chain (`sounds/chain_*.mp3`) the same way. sound.js's `ROLL` says which recording, speed, brightness and loudness each surface gets. |
+| `src/tyres.js` | Tyres rolling, from recordings (`GROUNDS` in recorded.js, and `sounds/roll_*.mp3`) played in random overlapping pieces, never looped; and the real cracks cut out of them (`pops`). It plays the chain (`sounds/chain_*.mp3`) the same way. sound.js's `ROLL` says which recording, speed, brightness and loudness each surface gets. |
 | `src/freehub.js` | The wheel clicking round while you don't pedal: generated clicks (`sounds/hub_*.wav`) laid round each hub's own ratchet and mixed into short pieces, one audio node each; the clack as the pawls catch. Points, pitch and loudness come from the catalogue. |
 | `tools/make_rolls.py` | Makes those files from the downloads (`python3 tools/make_rolls.py FOLDER`; names after it make only those). |
 | `tools/make_drive.py` | Makes the chain (`sounds/chain_*.mp3`) and the freehub's single clicks (`sounds/hub_*.wav`) from the folder of generated sounds. |
@@ -592,6 +619,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/workfeel.js` | What a stroke of a story repair is worth: the gold for a hammer, the pull and let go for a wrench. No drawing; activities.js draws the bar. |
 | `tools/ordertime.mjs` | How long a story chapter takes along the objective line, a leg at a time, with the rides back marked. `MAP=wheelhouse node tools/ordertime.mjs`. |
 | `src/groupride.js` | Group rides: when one gathers at the co-op and what it pays. No rendering; riders.js finds the route and rides it, main.js runs it. |
+| `src/storysaves.js` | the told stories' saves as one thing to carry, and joining the account's with the ones here (no drawing) |
+| `src/backups.js` | Earlier copies of every save, in the browser's IndexedDB: when one is made, which are kept, putting one back, mending a damaged save (no drawing). |
+| `src/keeping.js` | Writing a save down: the line that says the browser has no room, and one tab at a time for a save. |
+| `tools/oldsaves.mjs`, `tools/oldsaves/` | Saves made by older versions of the game, a file a version, and the check that this one loads them; `make` adds one. |
 | `src/saves.js` | The save's two parts (`RIDER` lists the fields that travel with the rider; the rest is each map's own), and saves written to and read from a file. No rendering. |
 | `src/share.js` | A build as a link (`#bike=`) and as a picture card. |
 | `src/sightMesh.js` | How each kind of sight (landmark) looks, one mesh each. Looks only. |

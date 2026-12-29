@@ -13,13 +13,17 @@ export const LAY = {
 export const SHEET = { x: -7.9, y: -7.6, w: 16.4 };
 export const PICTURE = new URL('./chart.webp', import.meta.url).href;
 
+// Story mode's sheet: the five islands its trains go to and no others (Finn, 2026-12-29: "in the story you should only see the basic archipelago of the five islands in the zoomed out map"), closer in.
+export const FIVE = ['tutorial', 'wheelhouse', 'highflange', 'bridges', 'fourwinds'];
+export const STORY_SHEET = { x: -3.2, y: -2.75, w: 9.9 };
+export const REACH = 0.72;                             // how far past its shore an island's own piece of the picture goes there: its shallows, and none of the next island's, km
 // A place on the sheet, 0 to 1 across and down, for an island and metres from its middle.
-export const onSheet = (id, x = 0, z = 0) => [(LAY[id][0] + x / 1000 - SHEET.x) / SHEET.w, (LAY[id][1] + z / 1000 - SHEET.y) / SHEET.w];
+export const onSheet = (id, x = 0, z = 0, s = SHEET) => [(LAY[id][0] + x / 1000 - s.x) / s.w, (LAY[id][1] + z / 1000 - s.y) / s.w];
 // The island at a place on the sheet, or null out at sea.
-export function isleAt(u, v) {
-  const x = SHEET.x + u * SHEET.w, y = SHEET.y + v * SHEET.w;
+export function isleAt(u, v, s = SHEET, ids = Object.keys(LAY)) {
+  const x = s.x + u * s.w, y = s.y + v * s.w;
   let best = null, near = 1.05;
-  for (const id in LAY) { const d = Math.hypot(LAY[id][0] - x, LAY[id][1] - y); if (d < near) { near = d; best = id; } }
+  for (const id of ids) { const d = Math.hypot(LAY[id][0] - x, LAY[id][1] - y); if (d < near) { near = d; best = id; } }
   return best;
 }
 // How far one island is from another, m.

@@ -171,7 +171,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   const seat = p => { const at = sit(p); if (p && at) skis()?.seated(p, at, p.rack); };
   let r = null, camYaw = 0, camPitch = 0.28, dist = 7.5, drag = null;
   const cue = document.createElement('div');
-  cue.className = 'lowcue'; cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+  cue.className = 'lowcue'; cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px var(--print);text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
   document.body.appendChild(cue);
   addEventListener('pointerdown', e => { if (r && e.target.tagName === 'CANVAS') drag = [e.clientX, e.clientY]; });
   addEventListener('pointermove', e => { if (!r || !drag) return; camYaw -= (e.clientX - drag[0]) * 0.006; camPitch = Math.max(-0.15, Math.min(1.2, camPitch + (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; });
@@ -325,7 +325,8 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
         else { plate.position.set(bx2 + l.uz * 0.35, world.height(bx2, bz2) + 0.02, bz2 - l.ux * 0.35); plate.rotation.y = h; }
         focus = [bx2, world.height(bx2, bz2) + 1, bz2];
       }
-      if (r.s >= r.lenUp - 0.01) { r.phase = 'off'; r.k = 0; }
+      // A T-bar or a bike lift is only let go of: a frame of getting off a gondola sat the horse up on its tail, and it stayed there (Finn, 2026-12-29).
+      if (r.s >= r.lenUp - 0.01) { if (!offFor) return finish(); r.phase = 'off'; r.k = 0; }
     } else {
       // Getting off: off the chair at the unload line and onto the bike, which comes off its hook; the chair swings on round.
       // You step off to the side: the chair goes on past, round the wheel or (mid way) straight up the line.

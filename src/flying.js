@@ -189,7 +189,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   // are, heading the way you leap, vx, vy, vz how fast what you leap from is going, name what it is called. You leap, fall a moment and the wing opens by itself;
   // from then on it is a flight like any other. The bike comes with you from wherever it is drawn now. False if you are flying already.
   // A parachute on its back instead (f.chute, flight.js CHUTE): the same fall, then the canopy over you, upright under it with a hand on each toggle, and no folding it up again.
-  const canopy = () => { const g = new THREE.Group(), c = wingMesh([0xf4efe0, 0xe8743b, 0x2f7f86, 0xf4efe0, 0xe9b949]); c.visible = true; c.position.y = -0.75; g.add(c); g.userData.chute = c; return g; };
+  const canopy = () => { const g = new THREE.Group(), c = wingMesh([0xe9b949, 0xf4efe0, 0x2f7f86, 0xe8743b, 0xf4efe0]); c.visible = true; c.position.y = -0.75; g.add(c); g.userData.chute = c; return g; };
   const toggles = (k, w) => { const P = standing(k); P.feet = P.feet.map((q, i) => [q[0], q[1] + 0.07 + 0.03 * Math.sin(f.t * 1.7 + i * 2), q[2] + (i ? 0.1 : -0.04)]); P.hands = [-1, 1].map(s => [s * 0.3, -0.2 - 0.42 * Math.max(0, -s * w.roll, -w.pitch), 0.13]); return P; };
   const STANDS = 1.85;                                                  // m from the soles up to where the harness hangs
   function jump({ x, y, z, heading, vx = 0, vy = 0, vz = 0, name = 'jump', chute = false }) {

@@ -56,6 +56,15 @@ export function barShape(b) {
 const SADDLE = 0.68, POST_SHOWS = 0.085;   // clamp and a little post between the seat tube's top and the saddle
 export const ABOVE = 0.03;                // how far the seat tube runs on above the top tube's middle, unless the frame has its own `above`
 export const lowestPost = frame => Math.ceil((frame.seatTube + (frame.above ?? ABOVE) + POST_SHOWS - SADDLE) * 200) * 5;   // mm, in 5 mm steps
+// The seatpost a rider's legs would have on the road, in mm: a saddle about 0.883 of the inseam up, and an inseam is about 0.46 of the height. 178 cm wants the saddle 740 mm up.
+export const postFor = height => Math.round((740 * height / 178 - SADDLE * 1000) / 5) * 5;
+// Where a bike's seatpost is set until somebody moves it, in mm (Finn, 2026-12-29: "Maybe just put the seats up a little higher on the originals for the most part"): 70 mm under road height, the knees as bent
+// as they ever were; up from there by 20 mm until about 5" of post shows, and on a tall frame as far as road height until about 3" does. Guesses by eye. 65 mm of clamp and saddle sit above the post that shows.
+export const TALL = 183;   // cm: how tall the rider is unless you say (apparel.js START_LOOK)
+export function setPost(frame, height = TALL) {
+  const road = postFor(height), showing = m => frame ? Math.ceil((frame.seatTube + (frame.above ?? ABOVE) + 0.065 + m - SADDLE) * 200) * 5 : -80;
+  return Math.max(-80, Math.min(200, Math.max(road - 70, Math.min(road - 50, showing(0.125)), Math.min(road, showing(0.075)))));
+}
 
 // Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through the fork crown and down tube; "make some rules that make it
 // so that this will always work on all bikes"). The fork is as long as the frame's numbers make it: the front axle sits at

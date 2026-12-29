@@ -1,7 +1,7 @@
 // Your garage (Finn, 2026-12-18: "your own garage where you can work on bikes and store builds"): whole bikes kept in
 // town, each with its parts. A part in a stored bike is out of your parts until the bike is ridden again or sold.
 // Nothing here draws, so check.mjs runs it. state.garage = [{ name, build, parts: [[slot, id, condition]] }].
-import { SLOTS, PARTS, STOCK, BAGS, TWIN, placeOf, normalise, title, resolve, why } from './catalogue.js';
+import { SLOTS, PARTS, STOCK, BAGS, TWIN, placeOf, normalise, title, resolve, why, reframed } from './catalogue.js';
 import { price } from './economy.js';
 import { gain, lose } from './spares.js';
 
@@ -72,7 +72,7 @@ export function spareBike(state) {
     pick[s] = ids[0] ?? (PARTS[s].some(p => p.id === 'none') ? 'none' : null);
   }
   for (const s of SHARED) pick[s] = state.build[s];
-  const build = heldUp(normalise({ ...pick, paint: state.build.paint, fit: state.build.fit, lacing: state.build.lacing, cold: state.build.cold, mods: state.build.mods }, spare), spare);   // frame work stays with its frame
+  const build = heldUp(normalise({ ...pick, paint: state.build.paint, fit: reframed(state.build, pick.frame).fit, lacing: state.build.lacing, cold: state.build.cold, mods: state.build.mods }, spare), spare);   // frame work stays with its frame
   const lacking = Object.keys(SLOTS).filter(s => s !== 'paint' && !spare(s, build[s]));
   return lacking.length ? { lacking } : { build };
 }

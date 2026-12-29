@@ -7,12 +7,15 @@ import { sayAt } from '../subtitles.js';
 import { load, keep, finish, more, leave, goBack, goingHome, DONE } from './save.js';
 import { firstStep } from './seen.js';
 import { settingsOf } from './prefs.js';
+import { claim } from '../keeping.js';
 import { soundGate } from '../soundgate.js';
 import { story, title, partOf, after } from './story.js';
 
 export { leave };
 
 export async function boot() {
+  claim(SAVE_TAG);
+  if (localStorage.getItem('altbike.cloud')) import('../cloud.js').then(c => c.during()).catch(e => console.warn('cloud save', e));   // signed in: the story goes to the account too
   const loading = document.getElementById('loading'), ask = TEST ? new URLSearchParams(location.search).get(STORY_ID) : null;   // ?test&second=desk starts there
   if (ask && ask !== '1' && !load().part) keep(...ask.split('.'));
   if (VISIT && !AGAIN && partOf(load().part)?.name !== partOf(VISIT.part).name) keep(VISIT.part);        // one chapter, from the suitcase

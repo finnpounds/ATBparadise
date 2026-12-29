@@ -52,6 +52,7 @@ const SPIN_RATE = 4.6;   // rad/s the bike turns in the air with the hop held an
 // TABLE_ASK. The stick thrown across ends it (press again for another). Until then Square down is a little lean and half a whip. Guesses.
 const TABLE_ASK = 0.35, TABLE_LEAN = 0.16;   // s; rad with the stick hard over
 const FLIP_RATE = 7, FLIP_OPEN = 4;   // rad/s tucked, and opened up
+const FLIP_SNAP = 9.5;               // rad/s of one begun by pressing hop again in the air (b.snap, bikemagic.js): quicker, for it has less time
 const FLIP_ASK = 0.1, FLIP_NEAR = 0.6;   // s held before it goes; rad from level that still lands on the wheels
 // Forward is also how the stick pedals, so a stick that has been forward for a while is somebody pedalling off a jump, not asking for a
 // front flip. One pushed forward this short a time before the wheels leave (s) is asking.
@@ -59,7 +60,8 @@ const FRESH = 0.5;
 const TURN = 2 * Math.PI;
 export const FLIP_MIDDLE = 0.85;   // m above the tyres: what a flip turns about, the middle of the bike and rider together (for drawing)
 // Will the bike, flying as it is, still be clear of the ground for this many seconds?
-function airFor(b, secs, world) {
+export const flipTime = snap => (TURN - FLIP_NEAR) / (snap ? FLIP_SNAP : FLIP_RATE) + (snap ? 0.12 : 0.2);      // s in the air a whole flip takes
+export function airFor(b, secs, world) {
   for (let t = secs; t > 0; t -= 0.08) if (b.y + b.vy * t - G * t * t / 2 <= world.height(b.x + b.vx * t, b.z + b.vz * t)) return false;
   return true;
 }
@@ -185,7 +187,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     grind: null, past: null,   // sliding along a rail, a log, a ledge or a wall (grind.js); and the one just left
     stall: '', stallT: 0, stallLean: 0, stallRate: 0, stallY: 0,   // perched on a log or rock with the brakes on: which stall (its name), for how long, and the balance
     fakie: false, flip: 0, fakieRun: 0, spun: 0,   // rolling backwards (heading is then the way it rolls, and the bike is drawn turned by flip); metres ridden so; how far it has spun this jump (rad)
-    flipOver: 0, overRate: 0, flipDir: 0, flipLast: 0, flipAsk: 0, flipped: 0,   // a flip: how far over the bike has turned (rad, + a backflip) and how fast; which way, 1 back, -1 front, 0 none; seconds it has been asked for; whole ones this jump
+    flipOver: 0, overRate: 0, flipDir: 0, flipLast: 0, flipAsk: 0, flipped: 0, snap: false,   // a flip: how far over the bike has turned (rad, + a backflip) and how fast; which way, 1 back, -1 front, 0 none; seconds it has been asked for; whole ones this jump
     pose: '', poseWay: 1, twirl: '', twirlNext: '', twirlAt: 0, twirlWay: 1, bars: 0, tails: 0, combo: [], bonked: false, bonk: 0, spinDone: false,   // a no-hander and the like, held now; a barspin or tailwhip on its way (0 to 1) and how many this jump; what else was landed along with b.trick; pushed off a trunk; the spin has settled
     footOff: 0, footOut: false,   // a foot off the pedal in the air: for how long, and whether it is out now
     airTip: 0, airArmed: false, fwdFor: 0, fwdFresh: true, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; how long it has been held forward (s), and whether that was only just before take-off (FRESH); metres rolled on the front wheel; how far the bike has pivoted on its back wheel
@@ -970,19 +972,20 @@ export function stepBike(b, input, dt, world) {
     b.footOut = !!input.walk && !b.looped;
     if (b.footOut) b.footOff = (b.footOff || 0) + dt;
     // A flip (see FLIP_RATE): the hop held with the stick right back or forward, given the air for it.
-    const tuck = T.tow || !input.hopHeld || input.stand || posing || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : (b.airArmed || b.fwdFresh) && (weight < -0.7 || input.over) ? -1 : 0;
+    // Begun by a second press (b.snap) it is the stick's alone: hop need not be kept held.
+    const far = b.snap ? 0.35 : 0.7, tuck = T.tow || !(input.hopHeld || b.snap) || input.stand || posing || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > far ? 1 : (b.airArmed || b.fwdFresh) && (weight < -far || input.over) ? -1 : 0;
     b.flipAsk = tuck ? b.flipAsk + dt : 0;
-    if (!b.flipDir && b.flipAsk > FLIP_ASK && !b.shut?.over && airFor(b, (TURN - FLIP_NEAR) / FLIP_RATE + 0.2, world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
+    if (!b.flipDir && b.flipAsk > FLIP_ASK && !b.shut?.over && airFor(b, flipTime(false), world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
     if (b.flipDir) {
       const held = tuck === b.flipDir, turned = Math.abs(b.flipOver), left = TURN - turned;
       if (!held && turned < 1.2) {                     // thought better of it: back to level
         b.overRate = 0; b.flipOver *= Math.exp(-6 * dt);
-        if (turned < 0.03) b.flipOver = b.flipDir = 0;
+        if (turned < 0.03) { b.flipOver = b.flipDir = 0; b.snap = false; }
       } else {
-        b.overRate += ((held ? FLIP_RATE : FLIP_OPEN) - b.overRate) * Math.min(1, dt * 10);
-        const again = held && left < 0.8 && airFor(b, (TURN + left - FLIP_NEAR) / FLIP_RATE + 0.1, world);   // room for another: straight on into it
+        const rate = b.snap ? FLIP_SNAP : FLIP_RATE; b.overRate += ((held ? rate : FLIP_OPEN) - b.overRate) * Math.min(1, dt * 10);
+        const again = held && left < 0.8 && airFor(b, (TURN + left - FLIP_NEAR) / rate + 0.1, world);   // room for another: straight on into it
         b.flipOver += b.flipDir * (left < 0.8 && !again ? Math.max(0.5, Math.min(b.overRate, 8 * left)) : b.overRate) * dt;
-        if (Math.abs(b.flipOver) >= TURN) { b.flipped++; b.flipOver -= b.flipDir * TURN; if (!again) b.flipOver = b.overRate = b.flipDir = 0; }
+        if (Math.abs(b.flipOver) >= TURN) { b.flipped++; b.flipOver -= b.flipDir * TURN; if (!again) { b.flipOver = b.overRate = b.flipDir = 0; b.snap = false; } }
       }
     }
     const tipGoal = b.flipDir || b.flipped && tuck ? 0 : weight > 0.3 ? weight * 0.32 : weight < -0.3 && b.airArmed ? weight * 0.3 : 0;
@@ -1193,7 +1196,7 @@ export function stepBike(b, input, dt, world) {
     if (b.looped) b.trick = '';
     else if (b.trick && F.play) b.reserve = Math.min(RESERVE * (b.lungs ?? 1), b.reserve + REST * (1 + won.length));
     b.twirl = b.twirlNext = b.pose = ''; b.twirlAt = b.bars = b.tails = 0; b.poses = null; b.bonked = b.spinDone = false;
-    b.flipDir = b.overRate = b.flipAsk = b.flipped = 0;
+    b.flipDir = b.overRate = b.flipAsk = b.flipped = 0; b.snap = false;
     b.table = 0; b.tableMost = 0; b.whipMost = 0; b.spun = 0; b.aloft = 0;
     // Landed on a log or a rock (a wheel, or the bike's middle) with both brakes on: a stall. Which wheel is on it names it;
     // with the weight thrown the other way the far wheel hangs in the air (a nose pick, a back wheel stall).
