@@ -30,7 +30,7 @@ import * as SEPT from './septjobs.js';
 import { HARVESTERS } from './septfolk.js';
 import { bones } from './bones.js';
 import { LOCALS } from './locals.js';
-import { SIDE, TREE } from './words.js';
+import { SIDE, TREE, DAY } from './words.js';
 
 const PI = Math.PI, WOOD = 0x8a6640, PALE = 0xb98a52, IRON = 0x3a3f44, PAY = quest(4);
 const bikeFor = () => normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
