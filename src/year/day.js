@@ -16,7 +16,7 @@ import { give } from './tools.js';
 import { lenders } from './lenders.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
-import { people, yours as island, PEOPLE, COAT, OCT, timetable, board, three, note, noted } from './kit.js';
+import { people, yours as island, PEOPLE, COAT, OCT, timetable, board, three, note, noted, bag } from './kit.js';
 import { ASK, MORNING, LIST2, PIM2, DEE, SIGNAL, DAY, LEAVE, HAL } from './words.js';
 import { music } from '../music.js';
 
@@ -46,8 +46,8 @@ export function steps(D) {
   // ---- The morning, and what Hal has brought. ----
   function* morning() {
     held(8.7); const q = set(D, K, { x: REPAIRS.shed.x, z: REPAIRS.shed.z + 3.4 }, { exact: true, yaw: 0 }), hal = folk('Hal', q.at(0.1, 1.5).x, q.at(0.1, 1.5).z, PI), cast = { Hal: hal };
-    K.lean(q.v(2.6, 0, -0.8), PI / 2 + 0.2, 0.05); S.wide(true); S.dark = 1; S.par(S.fade(0, 1)); hal.see(q.v(0, 1.4, -2)); S.par((function* () { yield* S.wait(0.7); for (let i = 0; i < 3; i++) { sound.tock(0.6); yield* S.wait(0.24); } })()); const eye = q.cam(3.4, 1.9, 8.4, q.v(0, 1.3, 0)); S.par(S.shot([eye, q.v(0, 1.3, 0), 40], [eye.clone().lerp(q.v(0, 1.3, 0), 0.16), q.v(0, 1.2, 0), 40], 7)); yield* S.wait(2.2); murmur('Hal', MORNING.knock[0]); yield* S.line(MORNING.knock[0]); yield* S.fade(1, 0.35);
-    S.wide(false); const E = D.eyes({ x: q.x, z: q.z, face: 0, h: 1.6, pitch: -0.04, turn: [0.9, 0.5], fov: 52 }), arm = K.hand(SKIN), W = S.add(wrench()), v = V(0, 0, 0); let his = true; hal.see(E.at); W.visible = false; K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* talk(E, cast, MORNING.hal);
+    K.lean(q.v(2.6, 0, -0.8), PI / 2 + 0.2, 0.05); const sack = q.v(-0.95, 0.2, 1.35); q.put(S.add(bag()), -0.95, 0, 1.35, 0.5); S.wide(true); S.dark = 1; S.par(S.fade(0, 1)); hal.see(q.v(0, 1.4, -2)); S.par((function* () { yield* S.wait(0.7); for (let i = 0; i < 3; i++) { sound.tock(0.6); yield* S.wait(0.24); } })()); const eye = q.cam(3.4, 1.9, 8.4, q.v(0, 1.3, 0)); S.par(S.shot([eye, q.v(0, 1.3, 0), 40], [eye.clone().lerp(q.v(0, 1.3, 0), 0.16), q.v(0, 1.2, 0), 40], 7)); yield* S.wait(2.2); murmur('Hal', MORNING.knock[0]); yield* S.line(MORNING.knock[0]); yield* S.fade(1, 0.35);
+    S.wide(false); const E = D.eyes({ x: q.x, z: q.z, face: 0, h: 1.6, pitch: -0.04, turn: [0.9, 0.5], fov: 52 }), arm = K.hand(SKIN), W = S.add(wrench()), v = V(0, 0, 0); let his = true; hal.see(E.at); W.visible = false; K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* talk(E, cast, MORNING.hal); hal.see(sack); S.par(K.turn(E, sack, 0.7)); yield* talk(E, cast, MORNING.bag.slice(0, 1)); hal.see(E.at); yield* K.turn(E, face(hal), 0.6); yield* talk(E, cast, MORNING.bag.slice(1));
     W.visible = true; hal.want.hands = [null, [-0.04, 1.3, 0.42]]; S.par((function* () { while (his) { hal.hand(1, v); W.position.copy(v); W.rotation.set(0, 0, PI / 2); yield; } })()); yield* S.wait(0.4); yield* talk(E, cast, MORNING.tools); yield* K.choose(E, arm, [{ at: W.position.clone(), words: 'Take the wrenches' }], { near: 0.85, follow: 0.6 }); his = false; yield* K.get(arm, E, W, { up: 0, r: 0.02, secs: 0.5, reach: 0.3 }); hal.want.hands = null;
     if (window.yearBag) { let shut = false; window.yearBag.open({ given: 'wrench', done: () => { shut = true; } }); while (!shut) yield; } else give(D.state, 'wrench');
     yield* talk(E, cast, MORNING.list); yield* read(E, arm, listPaper(0, LIST2), 'Turn it back'); yield* talk(E, cast, MORNING.after); yield* S.fade(1, 0.5);
