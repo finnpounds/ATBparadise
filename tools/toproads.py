@@ -67,11 +67,11 @@ def solve(r,done):
         D=np.hypot(xy[:,0,None]-P[None,:,0],xy[:,1,None]-P[None,:,1]);k=D.argmin(1);return D.min(1),P[k,2]
     for nm,which in r.get('join',[]):
         P=OLD[nm] if nm in OLD else np.array(done[nm]['P']);dd,y=near(P);rng=range(n) if which=='a' else range(n-1,-1,-1)
-        if r.get('plane'): y,lp=plane(done[nm],xy)
+        if r.get('plane') and nm in done: y,lp=plane(done[nm],xy)
         for i in rng:
             if dd[i]>8.8 or r.get('on') and min(S[i],S[-1]-S[i])>7: break
             pin[i]=y[i]
-            if r.get('plane'): tilt[i]=lp[i]
+            if r.get('plane') and nm in done: tilt[i]=lp[i]
     ks=sorted(pin)
     if ks:
         runs=np.split(np.array(ks),np.where(np.diff(ks)>1)[0]+1)
@@ -104,7 +104,7 @@ def solve(r,done):
         if all(j in pin for j in (k,k+1,k+2)): cv[k]=max(cv[k],abs(pin[k]-2*pin[k+1]+pin[k+2])+1e-6)
         elif any(j in pin for j in (k,k+1,k+2)): cv[k]*=4
     pr=[];pc=[];
-    A_=[D,-D,C,-C];b_=[gm,gn,cv,cv];w_=[400,400,4000,4000]
+    A_=[D,-D,C,-C];b_=[gm,gn,cv,cv];w_=[4000,400,4000,4000]
     if r.get('selfover'):
         rows=[(i,j) for i in range(n) for j in range(i+24,n) if np.hypot(*(xy[i]-xy[j]))<9]
         if rows:A_.append(sp.csr_matrix((np.r_[-np.ones(len(rows)),np.ones(len(rows))],(list(range(len(rows)))*2,[a for a,b in rows]+[b for a,b in rows])),shape=(len(rows),n)));b_.append(np.full(len(rows),-r['selfover']));w_.append(60)
@@ -156,6 +156,7 @@ ROUTES=[
  dict(n='The Steerer',c='orange',half=3.1,gmax=.19,gbend=.15,before=8,plane=1,cut=3.5,bend=.007,join=[('The Threads','a')],pin={-1:22.6},pts=[(365,-457),(379,-448.5),(391,-448.5),(400,-456),(410,-461),(419,-456),(422,-444),(421,-430),(424,-418),(433,-411.5),(441.5,-418),(443,-431),(441,-446),(445,-460),(455,-466),(464,-458),(465,-442),(460,-425),(463,-407),(455,-389),(463,-363),(457,-337),(461,-313),(466,-296),(477,-291),(486,-303),(491,-332),(508,-358),(532,-374),(552,-380),(565,-371),(558,-355),(536,-346),(517,-328),(506,-305),(502,-284),(511,-270),(526,-272),(537,-290),(546,-303),(559,-308),(571,-301),(573,-287),(564,-272),(545,-262),(534,-240),(530,-215),(540,-196),(560,-185),(580,-177.5),(593,-173.8),(603.5,-170.5)]),
  dict(n='Downtube',c='red',half=3.6,high=4,dash=1,gmax=.25,gbend=.18,gmin=.15,before=12,cut=5,bend=.008,join=[(LS,'a'),('Fishmouth Road','b')],pts=[(78,-588.5),(66,-588.5),(56,-592),(50,-600),(47.5,-611),(51,-624),(58,-637),(60,-649),(53,-661),(40,-669),(27,-674),(17,-682),(10,-693),(1,-700),(-11,-703.5),(-26,-704),(-38,-707),(-46.5,-715.5),(-49.5,-727.5),(-46.5,-739.5),(-38,-748),(-26,-751)]+
   cliff([(-10,76),(40,65.5),(100,52),(160,38.5),(204,27.5),(234,20.5)],[(-10,0),(22,3),(58,-3.5),(100,2.5),(140,-1.5),(170,1),(205,-3.5),(234,-1)])+[(247,-767),(259,-764.5),(270,-764),(281,-765.5),(291,-768)]),
+ dict(n='Toe Clip',c='red',half=3.6,high=4,dash=1,gmax=.25,gbend=.215,gmin=.08,before=8,cut=6,bend=.008,plane=1,join=[('Non-Drive Side','a')],pin={-1:25.7},pts=[(-338,-450),(-343.3,-436),(-344.5,-423),(-348,-411),(-358,-402),(-374.5,-394),(-383.5,-376.5),(-377,-358),(-361,-349.5),(-346,-343.5),(-336.5,-333),(-334,-319),(-339.5,-306),(-351,-298),(-364,-289),(-370,-274),(-366,-258),(-358,-243),(-354,-227),(-357,-211),(-367,-197),(-376,-182),(-376,-160)]),
 ]
 
 WAS={l.split("'")[1]+(re.search(r' on: \[\d+',l) or [''])[0]:l for l in open(HERE+'/../src/toproadspots.js') if l.startswith('  { n:')}
