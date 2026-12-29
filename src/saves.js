@@ -31,8 +31,9 @@ export const RIDER = ['build', 'owned', 'boxed', 'true', 'kits', 'free', 'caps',
   'lampOff',   // the headlamp switched off by you (lamplight.js)
   'bounty', // the jobs off the towns' boards: on, done, boards read (bounties.js)
   'made',   // what was made for you in a maker's shed (making.js)
-  'known',  // how often the collector has seen you (economy.js `visit`)
   'along',  // where people have asked you along to, and you went (comealong.js)
+  'regular',  // how often the collector has seen you (economy.js `visit`)
+  'knownWas',  // shops found, as numbers, from the day every island shared one list by mistake (ownShops)
   'gifts',  // what you gave whom, and what you know they like (likes.js)
   'days',   // whose days you have seen, and the ways walked together (goingabout.js)
   'crews',   // who you are in with on High Flange (crews.js)
@@ -134,6 +135,24 @@ function relaid(map, land) {
   return { ...kept, land };
 }
 
+// `known`, the shops found on an island, is that island's: numbers in its WORKSHOPS. From 2026-12-28 10:02 UTC to 12-29 it was in RIDER too, so
+// the numbers went along to islands with fewer shops, and the game did not start there. Such a list is taken off the rider and set aside
+// (knownWas). An island saved in that time lost its own list: `shopsLost` says so, and settleShops finds what it can of it.
+function ownShops(map, rider) {
+  if ('known' in rider) {
+    if (Array.isArray(rider.known)) rider.knownWas = [...new Set([...rider.knownWas ?? [], ...rider.known])];
+    delete rider.known;
+  }
+  if (rider.knownWas && Object.keys(map).length && !map.known) map.shopsLost = true;
+}
+// Once the island is up: a lost list is made again from the numbers set aside whose shops stand where you have been (seen: the map's fog), and a
+// number with no shop to it is let go, whatever wrote it.
+export function settleShops(state, shops, seen) {
+  if (state.shopsLost) state.known = [...new Set([...state.known, ...(state.knownWas ?? []).filter(i => shops[i] && seen(shops[i].x, shops[i].z))])];
+  delete state.shopsLost;
+  state.known = state.known.filter(i => shops[i]);
+}
+
 // The save this visit plays: the rider (merged from the old saves the first time) joined to this map's own.
 export function loadSaves(storage, here, suffix = '') {
   const mine = JSON.parse(storage.getItem(keyFor(here, suffix)) || '{}');
@@ -144,6 +163,7 @@ export function loadSaves(storage, here, suffix = '') {
     rider = mergeRiders(saves, here) ?? {};
   }
   const { map } = splitState(mine), land = MAPS[here].land ?? 1;
+  ownShops(map, rider);
   return joinState((map.land ?? 1) === land ? map : relaid(map, land), rider);
 }
 // Writes the save back: the rider's part once, the map's part under this map.

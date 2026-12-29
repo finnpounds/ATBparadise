@@ -86,6 +86,10 @@ import { armOf } from './thingtrees.js';
 import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, FULL, REACH, quickGun, crosshairOn, shotAt } from './quickhands.js';
 import { after, back } from './flick.js';
 import { createSatchel, pointed } from './satchel.js';
+import { onNow as skiPair } from './skishop.js';
+import { setupOf } from './boardparts.js';
+import { buildBoard } from './boardlook.js';
+import { buildPair } from './skiMesh.js';
 import { createDiscSign } from './discsign.js';
 import { makeDisc } from './discModel.js';
 import { riderScale, remarkOn, clipless } from './apparel.js';
@@ -4484,8 +4488,15 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (mode?.kind === 'disc') { mode.warp = !!mode.field && warpOn(); mode.key = null; if (dip) swapT_ = DIP; }
     sound.click?.(); save();
   }
+  const gearMade = {};                               // each pair and board is built once, and what the bag shows are copies of it
+  function gearThing(kind, id) {
+    const p = kind === 'ski' ? skiPair(state) : null, set = kind === 'skate' ? setupOf(state, id) : null, key = kind === 'ski' ? `ski ${p?.id ?? ''}` : `${id} ${JSON.stringify(set)}`;
+    const made = gearMade[key] ??= kind === 'ski' ? buildPair(p) : buildBoard(id, set); made.userData = {}; const m = made.clone(); m.rotation.y = Math.PI;      // nose away from you
+    const out = new THREE.Group(); out.add(m); return out;
+  }
   function bagThing(kind, id) {
     if (kind === 'disc') { const m = makeDisc(); if (id === 'warp') m.userData.wear(gear.disc, { plain: WARP }); else { m.userData.wear(id, { lit: 0.35 * nightNow() }); m.userData.spin = m; dyed(m, gear.dyes?.[id] ?? null); stamped(m, gear.stamps?.[id] ?? null); } return m; }
+    if (kind === 'ski' || kind === 'skate') return gearThing(kind, id);
     const g = new THREE.Group(), G2 = kind === 'sling' ? SLINGS[id] : kind === 'rifle' ? RIFLES[id] : kind === 'shotgun' ? SHOTGUNS[id] : null;
     if (kind === 'sling' && G2.type === 'sling' && !G2.whirl) {          // the forked stick and its band, whole
       put(new THREE.CylinderGeometry(0.012, 0.014, 0.13, 9), 0x6b4423, 0, -0.065, 0, g); for (const e of [-1, 1]) { put(new THREE.CylinderGeometry(0.009, 0.012, 0.1, 8), 0x6b4423, e * 0.026, 0.04, 0, g).rotation.z = -e * 0.55; const b = put(new THREE.BoxGeometry(0.075, 0.009, 0.003), G2.hue ?? 0xd8b46a, e * 0.027, 0.052, 0.012, g); b.rotation.z = e * 0.75; }
@@ -4503,7 +4514,11 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   const bagKinds = () => hotbar().filter(h => mode.kind === 'foot' || h.id === 'disc' || (mode.field && afoot)).map(h => {
     const L = locker(state), row = h.id === 'disc' ? [discRow(), discNow()] : h.id === 'sling' ? [owned(), slingId()] : h.id === 'rifle' ? [longGuns(state, RIFLES), inUse(longGuns(state, RIFLES), L.rifle)] : h.id === 'shotgun' ? [longGuns(state, SHOTGUNS), inUse(longGuns(state, SHOTGUNS), L.shotgun)] : rowOf(h.id);
     return { id: h.id, name: h.name, items: row[0].length ? row[0] : [h.id], on: row[1], fit: h.id === 'disc' ? 0 : 0.2, ...(h.id === 'rod' && { face: 'rod' }) };
-  });
+  }).concat(bagGear());
+  // Skis and boards, last in it (Finn, 2026-12-29: "have skis and longboard equippable from r1 menu ... once you unlock them"): not held but stood on, so they are never what is in your hand. The rows are main.js's (myGear), the same as in the bag's own page.
+  const gearRows = kind => myGear().filter(o => o.id === kind), gearRow = (kind, id) => gearRows(kind).find(o => o.kind ? o.kind === id : id === kind);
+  const bagGear = () => mode.kind !== 'foot' ? [] : ['skate', 'ski'].map(kind => ({ kind, rows: gearRows(kind) })).filter(q => q.rows.length).map(({ kind, rows }) => { const items = rows.map(o => o.kind ?? kind), last = state.skate?.board; return { id: kind, name: rows[0].name, items, on: items.includes(last) ? last : items[0], fit: 0.24 }; });
+  let gearGo = null;                                 // [kind, id] let go on: got on once the bag is away
   // What there is to flick through of the rest you hold: the kinds of beer, smoke, snack and coffee you carry, the lures and flies your rod throws, your kendamas. The one open now is `open`; another one picked is had after it.
   const SHELF = { beer: BEERS, smoke: SMOKES, snack: SNACKS, coffee: COFFEES }, FIRST_KEN = 'mine';
   const inOpen = kind => going(kind) ? openAs(state, kind).id : null;
@@ -4516,9 +4531,10 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   const short = g => g.name.split(',')[0].replace(/^(Innova|Discraft|Axiom|MVP|Latitude 64|Dynamic Discs) /, '');         // the mold's own name, as its players say it
   function bagSays() {
     const kind = satchel.kind, id = satchel.item, h = hotbar().find(q => q.id === kind), told = state.settings.told ??= {};
-    const name = kind === 'sling' ? SLINGS[id].name : kind === 'rifle' ? RIFLES[id]?.name ?? h.name : kind === 'shotgun' ? SHOTGUNS[id]?.name ?? h.name : kind === 'rod' && LURES[id] ? LURES[id].name : id === FIRST_KEN ? 'Your first kendama' : KENS[id]?.name ?? SHELF[kind]?.[id]?.name ?? h?.name ?? '';
+    const name = kind === 'ski' || kind === 'skate' ? gearRow(kind, id)?.name ?? '' : kind === 'sling' ? SLINGS[id].name : kind === 'rifle' ? RIFLES[id]?.name ?? h.name : kind === 'shotgun' ? SHOTGUNS[id]?.name ?? h.name : kind === 'rod' && LURES[id] ? LURES[id].name : id === FIRST_KEN ? 'Your first kendama' : KENS[id]?.name ?? SHELF[kind]?.[id]?.name ?? h?.name ?? '';
     const n = HANDS.includes(kind) ? kinds(state, kind).find(([q]) => q === id)?.[1] ?? 0 : kind === 'rod' && LURES[id] ? state.fishing.lures[id] : 0, now = HANDS.includes(kind) && inOpen(kind);
-    const more = now === id ? n ? `Open, and ${n} more` : 'Open' : n ? `${n} left${now ? `, after the one that’s open` : ''}` : '';
+    const gearIs = (kind === 'ski' || kind === 'skate') && gearRow(kind, id);
+    const more = gearIs ? gearIs.why : now === id ? n ? `Open, and ${n} more` : 'Open' : n ? `${n} left${now ? `, after the one that’s open` : ''}` : '';
     const how = (told.bag ?? 0) <= 3 && !noHints() ? capped([satchel.many && (onPad ? '[◀ ▶] which one' : 'Left and right: which one'), bagN > 1 && (onPad ? '[▲ ▼] something else' : 'up and down: something else'), 'let go to take it'].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase())) : '';
     satchel.label(kind === 'disc' ? how : `<b style="display:block;font:900 italic 34px/1.1 var(--decal);text-transform:uppercase">${name}</b>${more ? `<span style="display:block">${more}</span>` : ''}${how}`);       // a disc's name and line are on the sign in the corner
   }
@@ -4552,6 +4568,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   let bagN = 0;
   function bagTake(kind, id) {
     learned();
+    if (kind === 'ski' || kind === 'skate') { gearGo = [kind, id]; return; }
     if (kind === 'disc') takeDisc(id, false); else if (kind === 'sling') gear.sling = id; else if (kind === 'rifle' || kind === 'shotgun') locker(state)[kind] = id;
     else if (HANDS.includes(kind) && SHELF[kind][id]) (state.now.want ??= {})[kind] = id; else if (kind === 'rod' && LURES[id]) state.fishing.lure = id; else if (kind === 'kendama' && (KENS[id] || id === FIRST_KEN)) { if (KENS[id]) gear.ken = id; else delete gear.ken; if (toolOf.kendama?.userData.ken) dress(toolOf.kendama.userData.ken, kenLook(state)); }
     if (kind !== (mode.kind === 'disc' ? 'disc' : gear.hand ?? '')) { hotPick(kind); if (mode.kind === 'disc') { const y = mode.yaw; hideDisc(); getOn(); footCam = y; me.rotation.y = y; } }
@@ -7776,6 +7793,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     frame(dt, aim) {
       warpGlow(dt); gunClub.tick(dt); onPad = !!aim.pad;
       satchel.lift(); if (bagHid) { me.visible = bagHid[0]; tools.visible = bagHid[1]; bagHid = null; }
+      if (gearGo && !satchel.showing) { const o = mode?.kind === 'foot' && gearRow(...gearGo); gearGo = null; if (o) { if (o.go) o.go(); else toast(`${o.name}. ${o.why}.`, 2.5); } }
       if (!mode) return false;
       if (cellUI.up && cellAway()) cellUI.hide();
       if (cellUI.up) { mouseHeld = mouseAim = false; aim = cellUI.frame(dt, aim); wasDpy = aim.dpy; } else aim = handTakes(discTilt(handPad(dip(dt, aim))));

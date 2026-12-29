@@ -4725,6 +4725,26 @@ if (OPEN.includes(MAP_ID)) {
     const here = loadSaves(s, id), there = loadSaves(s, 'bridges');
     expect(!here.found && !here.plates && here.caps === 12 && here.owned.frame.a === 1 && here.garage.length === 1 && String(there.found) === '3', `an old save of ${MAPS[id].name} keeps finds that have moved, or loses the rider's things, or touches another map`);
   }
+  // The shops you have found are each island's own, and a number with no shop to it never stops an island from starting (Finn, 2026-12-29: The Big Ring's
+  // shops went along to smaller islands, and the game did not start).
+  {
+    const { settleShops, RIDER } = await import('./src/saves.js'), E = await import('./src/economy.js'), W = world.WORKSHOPS, own = W.map((w, i) => i), many = [...own, W.length, W.length + 30], all = () => true, none = () => false, bad = [];
+    if (RIDER.includes('known')) bad.push('they go with the rider');
+    // A save of those two days: the list is the rider's, this island was saved without one, and the next has never been seen.
+    const next = MAP_ID === 'bridges' ? 'dropout' : 'bridges', land = { land: MAPS[MAP_ID].land ?? 1 }, s = store({ 'altbike.rider': JSON.stringify({ build: {}, owned: {}, caps: 5, known: many }), [`altbike.save.${MAP_ID}`]: JSON.stringify({ ...land, seen: 'ff' }) });
+    const start = () => ({ known: [0], ...loadSaves(s, MAP_ID) }), here = start(), far = start();
+    settleShops(here, W, all); settleShops(far, W, none);
+    if (here.known.join() !== own.join()) bad.push(`a broken save keeps ${here.known}`);
+    if (far.known.join() !== '0') bad.push('it finds shops where you have not been');
+    writeSaves(s, MAP_ID, here);
+    if (loadSaves(s, next).known || loadSaves(s, next).caps !== 5) bad.push('the next island still gets them, or the caps are lost');
+    const again = start(); settleShops(again, W, none);
+    if (again.known.join() !== own.join()) bad.push('they are not kept');
+    const wrong = { known: [0, 999] }; settleShops(wrong, W, all); if (wrong.known.join() !== '0') bad.push('a number with no shop stays');
+    const c = W.findIndex(w => w.kind === 'collector');
+    if (c >= 0) { const v = { odo: 0, known: [0] }; E.visit(c, v); writeSaves(s, MAP_ID, v); if (E.known(c, loadSaves(s, MAP_ID)) !== 1) bad.push('the collector forgets you'); }
+    expect(!bad.length, `the shops you have found: ${bad.join('; ')}`);
+  }
   const { STATION } = await import('./src/venues.js');
   const back = STATION?.arrive;
   const far = STATION ? Math.hypot(STATION.x - SPAWN.x, STATION.z - SPAWN.z) : Infinity, path = STATION ? world.nearestPath(STATION.x, STATION.z)[0] : Infinity;
@@ -7702,6 +7722,10 @@ if (world.VIADUCT) {
   const both = { ski: { runs: 1 }, skate: { board: 'park' } }; expect(!can({}) && !can({ ski: { runs: 0, wax: {} } }) && can({ ski: { told: 4 } }) === '1' && can(both) === '1111' && can(both, { snow: false }) === '0111' && can(both, { paved: false }) === '1000' && can(both, { busy: true }) === '0000', 'skis and boards in the bag');
   { const s = {}; expect(firstBoards(s) && !firstBoards(s) && can(s) === '111' && can({ ski: { mine: 1 } }) === '1', 'what the shops give you first is in the bag'); }
   expect(can(both, { on: 'ski' }) === '0000' && can(both, { on: 'ski', still: true, snow: false, paved: false }) === '1000' && can(both, { on: 'skate', board: 'cruiser', still: true, paved: false, snow: false }) === '0010' && gearOut(both, at, K, k => k).every(o => o.note), 'skis and boards taken off and swapped');
+  // On loan (Finn's own computer): both shown, yours or not, and nothing of it in the save; being given your own ends the loan. A held bag's row says in a word why it won't go on.
+  { const { lent, keptOf, firstSkis, hasSkis } = await import('./src/skishop.js'), s = { caps: 3, ski: { runs: 2, told: 6, top: 9, best: {}, tins: { ole: 1 } }, skate: { board: 'park' } }, rows = gearOut({}, { ...at, lend: true, paved: false }, K, k => k); lent.add('ski').add('skate'); const k = keptOf(s);
+    expect(rows.length === 4 && rows[0].can && !rows[0].why && rows.slice(1).every(o => !o.can && o.why) && !('skate' in k) && !hasSkis(k) && k.ski.tins.ole && k.caps === 3 && s.skate, 'skis and boards on loan');
+    expect(firstBoards(s) && s.skate.board === 'cruiser' && firstSkis(s) && !lent.size && keptOf(s) === s && hasSkis(s) && !s.ski.runs, 'skis and boards on loan, then given'); }
   if (MAP_ID === 'highflange') {
     const { DEAD, beside } = await import('./src/viaduct.js'), road = PATHS.find(p => p.name === 'Long Spoke Road');
     for (const c of C.CREWS) for (const m of c.missions) { const [x, z] = m.at, [d, p] = world.nearestPath(x, z); expect(!world.blocked(x, z) && world.surfaceAt(x, z) !== 'water' && (d < p.half + 9 || STAGES_NEAR(x, z)), `${c.name}: "${m.name}" starts at ${x}, ${z}, where nobody can get to`); }

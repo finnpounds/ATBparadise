@@ -8,6 +8,7 @@ import { claim, held, keepSafe } from './keeping.js';
 import { copy, EXPLORE } from './backups.js';
 import { touch as saved } from './second/save.js';
 import { bring, send } from './justken.js';
+import { keptOf } from './skishop.js';
 import { loadSaves, writeSaves, riderKey, settleLegs, settleVolume, LEGS } from './saves.js';
 import { kitOf, setPost, START_LOOK } from './apparel.js';
 import { note } from './provenance.js';
@@ -148,7 +149,7 @@ export const save = () => {
   const is = done(), moved = is !== was;
   if (moved || !state.savedAt) state.savedAt = Date.now();
   was = is;
-  if (!keepSafe(() => writeSaves(localStorage, MAP_ID, state, SAVE_TAG))) return;
+  if (!keepSafe(() => writeSaves(localStorage, MAP_ID, keptOf(state), SAVE_TAG))) return;
   if (SECOND) { if (moved) saved(); } else if (state.savedAt - copied > 4 * 60e3) { copied = state.savedAt; copy(EXPLORE, SLOT); }      // stories: a copy at each step (second/save.js)
   if (JUST_KEN) send(localStorage, state, KEN_HOME);
 };
