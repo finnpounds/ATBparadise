@@ -80,7 +80,7 @@ export function catchOn(b, input, world) {
   if (b.vy > rise * along + 0.4 && b.y > sit) return false;                            // still on its way up past it
   const off = Math.abs(q.v), way = -Math.sign(q.v), nearing = (-b.vx * uz + b.vz * ux) * way;   // way: to its right (1) or left it lies from here, as it runs
   const asked = (input.steer || 0) * way * dir;                                        // the stick toward it
-  if (off > (q.g.deck ? q.g.w : OVER) ? !(asked > 0.25 || nearing > 0.5) : q.g.deck ? Math.abs(nearing) > OFF_IT : nearing < -1 || asked < -OUT) return false;
+  if (off > OVER ? !(asked > 0.25 || nearing > 0.5) : q.g.deck ? nearing < -OFF_IT : nearing < -1 || asked < -OUT) return false;
   const travel = Math.atan2(ux * dir, uz * dir), turned = wrap(b.heading - travel), back = Math.abs(turned) > Math.PI / 2;
   const w = back ? wrap(turned - Math.PI) : turned, over = Math.abs(w) > WHIPPED;
   // On the side it came from, or the only side there is. A bike coming down whipped sits right on it.

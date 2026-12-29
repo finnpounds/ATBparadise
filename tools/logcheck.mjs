@@ -12,12 +12,13 @@ export async function checkLogs(world) {
   for (const s of world.SKINNIES) if (logs.filter(g => g.deck === s).length !== 1) bad.push(`the ${s.kind} on ${s.trail} is not there to grind`);
   for (const c of world.CROSSINGS) if (RAILS[c.style] && rails.filter(g => g.bridge === c).length !== 2) bad.push(`${c.name} is not there to grind`);
   // Ride at a line from `back` metres before its end, `side` metres to the right of it as you go; hop at `when` metres along it, the stick toward it by `steer` till it holds.
-  const ride = (g, way, { v, back, side = 0, steer = 0, when = null, w = world, pedal = 0, wild = false, tap = false }) => {
+  const ride = (g, way, { v, back, side = 0, steer = 0, when = null, w = world, pedal = 0, wild = false, tap = false, veer = 0 }) => {
     world.feetAt(null);
     const [x, , z, ux, uz] = at(g, way > 0 ? 0 : g.len), dx = ux * way, dz = uz * way, b = createBike(x - dx * back - dz * side, z - dz * back + dx * side, Math.atan2(dx, dz), w), o = { b, run: 0, on: false, hit: 0, crash: '', u: 0, track: [], down: 0, off: '', from: 0, v: 0 };
     b.vx = dx * v; b.vz = dz * v; let hopped = false;
     for (let t = 0; t < 14; t += DT) {
       o.u = (b.x - x) * dx + (b.z - z) * dz; const go = when !== null && !hopped && o.u >= when && b.grounded; hopped ||= go;
+      if (go && veer) { const c = Math.cos(veer), s = Math.sin(veer); [b.vx, b.vz] = [b.vx * c + b.vz * s, b.vz * c - b.vx * s]; b.heading += veer; }
       world.feetAt(b.y, b.x, b.z);
       stepBike(b, { pedal: hopped ? 0 : wild ? pedal : Math.hypot(b.vx, b.vz) < v ? 1 : 0, brake: 0, steer: b.grind || o.on || !hopped ? wild ? 0.1 * Math.sin(t * 5) : 0 : steer, stand: wild && t % 1 < 0.3 ? 1 : 0, hop: go ? 1 : 0, hopHeld: hopped && !o.on && !(tap && b.vy < 3) ? 1 : 0 }, DT, w);
       if (wild) o.track.push(b.x, b.y, b.z, b.vx, b.vz, b.heading, b.lean);
@@ -42,6 +43,8 @@ export async function checkLogs(world) {
       for (const side of [0.6, -0.6]) tried(what, g, way, { v, back: 6, side, steer: -Math.sign(side) * 0.6, when: -0.35 * v });   // from the tread beside it, and the other way
       if (v < 6 || g.len > 10) tried(what, g, way, { v, back: s.ramp + 5, when: 2, tap: v > 6 });       // and riding along it already (a full hop at 18 mph goes clean over a short one)
     }
+    for (const veer of [0.25, -0.25]) if (ride(g, way, { v: 6, back: s.ramp + 5, when: 2, veer }).on) bad.push(`${what}: hopped off to the side, it takes hold`);
+    if (s.kind === 'log') for (const side of [0.3, -0.3]) tried(what, g, way, { v: 6, back: 6, side, when: -2.1 });              // near enough straight over it, the stick let be (a ladder can be higher than its side lets you over so)
     for (const [v, pedal] of [[3, 1], [6, 0], [8, 1]]) { const how = { v, pedal, back: s.ramp + 5, wild: true }, a = ride(g, way, how), b = ride(g, way, { ...how, w: bare }); if (a.on || a.track.join() !== b.track.join()) bad.push(`${what}: only ridden along at ${v} m/s it is not as it was`); }
   }
   for (const g of rails) {
