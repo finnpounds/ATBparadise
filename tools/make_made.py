@@ -16,7 +16,7 @@ LOOPS = {'lift_ride', 'lift_station', 'train_ride', 'market_night', 'room_bar', 
          'skid_dirt', 'skid_dirt_soft', 'skid_dirt_hard', 'skid_gravel', 'skid_loam', 'skid_mud', 'skid_sand', 'skid_rock', 'skid_pavement', 'skid_wet_pavement', 'skid_wood', 'skid_snow',
          'brake_rim', 'brake_rim_hard', 'brake_rim_wet', 'brake_disc', 'brake_disc_hard', 'brake_disc_wet', 'brake_coaster'}
 # Tyres rolling: a slow and a fast one of each ground, nothing in them over 6 kHz (recorded.js GROUNDS).
-TYRES = {f'{k}_{v}' for k in ('grass', 'mud', 'sand', 'snow_fresh', 'snow_packed', 'boardwalk', 'leaves') for v in ('slow', 'fast')}
+TYRES = {f'{k}_{v}' for k in ('dirt_packed', 'gravel_loose', 'pavement', 'pine_needles', 'grass', 'mud', 'sand', 'snow_fresh', 'snow_packed', 'boardwalk', 'leaves') for v in ('slow', 'fast')}
 LOOPS |= TYRES
 STEREO = {'train_pass', 'thunder_near', 'thunder_far'}          # once, but wide
 # Below this (Hz) is a boom on small speakers and nothing else; and the tops of the hissy ones.

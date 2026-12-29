@@ -44,9 +44,9 @@ export const FITTING = { tyres: 'tire_on', rims: 'wheel_true', spokes: 'wheel_tr
   ferrules: 'cable_cut', frame: 'stand_clamp' };
 // Small moments of riding (Finn's fourth lot, 2026-12-29).
 Object.assign(ONCE, { push_off: [6, 0.032], roll_stop: [6, 0.032], pebble_pop: [6, 0.07], twig_snap: [6, 0.07], puddle_through: [6, 0.08], stream_cross: [6, 0.08], berm_load: [6, 0.055], drift_gravel: [6, 0.09], grip_back: [6, 0.063] });
-// Tyres rolling on ground that had borrowed the dirt's or the gravel's recording till then: how loud. Each is two files, slow and fast, which tyres.js plays in pieces.
-// Dirt, gravel and road keep the field recordings Finn likes.
-export const GROUNDS = { grass: 0.85, mud: 0.9, sand: 0.88, snow_fresh: 1.05, snow_packed: 1.15, boardwalk: 1.6, leaves: 1.3 };
+// Tyres rolling: how loud. Each is two files, slow and fast, which tyres.js plays in pieces.
+// The field recordings (sounds/roll_*.mp3) play till these are here, and still do for rock, wet sand and ice.
+export const GROUNDS = { dirt_packed: 1.2, gravel_loose: 1, pavement: 0.5, pine_needles: 1.3, grass: 0.85, mud: 0.9, sand: 0.88, snow_fresh: 1.05, snow_packed: 1.15, boardwalk: 1.6, leaves: 1.3 };
 const rolling = new Map();
 // A ground's two buffers, or null until they are here.
 export function ground(ctx, name) {
@@ -88,7 +88,7 @@ export function take(ctx, kind) {
   let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === last[kind]) i = (i + 1) % list.length;
   last[kind] = i; return list[i];
 }
-export function fetchSoon(ctx) { if (!(ctx instanceof OfflineAudioContext)) setTimeout(() => SOON.forEach(k => fetchTakes(ctx, k)), 5000); }
+export function fetchSoon(ctx) { if (!(ctx instanceof OfflineAudioContext)) setTimeout(() => SOON.forEach(k => fetchTakes(ctx, k)), 5000), setTimeout(() => ['dirt_packed', 'gravel_loose', 'pavement'].forEach(k => ground(ctx, k)), 1000); }
 
 // The samples of one that goes on, its end lapped into its start at equal power, so it comes round without a seam. Pure: check.mjs tries it.
 export function lapped(x, rate, lap = LAP, edge = EDGE) {

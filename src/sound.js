@@ -38,7 +38,7 @@ const ROLL = {
   ice: ['road', 0.8, 1300, 0.2],
 };
 // Ground that has a recording of its own (recorded.js GROUNDS).
-const OWN = { grass: 'grass', mud: 'mud', sand: 'sand' };
+const OWN = { dirt: 'dirt_packed', gravel: 'gravel_loose', road: 'pavement', grass: 'grass', mud: 'mud', sand: 'sand' };
 // The chain while pedalling: turned easily, pushed hard, and dry, each made for about this many links a second going over the teeth, and
 // played a little faster or slower to match yours. LOUD keeps it well under the freewheel, new or worn (Finn, 2026-12-24: "less loud than freehub ... by a decent amount").
 const CHAIN = { easy: 44, firm: 35, dry: 40, LOUD: 0.02 };
@@ -70,7 +70,8 @@ export function createSound() {
   let ctx, out, world, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain;
   let hum, humTone, humGain, lastShift = -1, drift = 0, gust = 0, rolled = 0;
   let gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, ambNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, squeakAt = 0;
-  let wasWading = false, lastSurface = '', bare = 1, momentAt = 0, slid = 0, drifted = 0, splashAt = 0, railed = false, crept = 0, patch = 0, patchTo = 0, patchAt = 0, whip = 0, whipAt = 0, env = { open: 0, lubed: true };
+  let wasWading = false, lastSurface = '', bare = 1, clear = 1,   // how much of the ground plays the older recordings; how much isn't boards or snow
+     momentAt = 0, slid = 0, drifted = 0, splashAt = 0, railed = false, crept = 0, patch = 0, patchTo = 0, patchAt = 0, whip = 0, whipAt = 0, env = { open: 0, lubed: true };
   const amb = {};                     // the ambient loops made so far (ambience.js decides, ambient() below plays): { gain, pans, srcs } by name, or 'coming'
   const shifts = [];                  // decoded shift recordings
   const bank = {};                    // rendered one-shot variants by kind
@@ -616,8 +617,9 @@ export function createSound() {
         };
         if (woody && b.surface !== 'water') lay('boardwalk', 1);
         if (b.surface !== 'ice' && b.surface !== 'water') lay(b.kept === 'trail' ? 'snow_packed' : 'snow_fresh', snowOn);
+        clear = left;
+        if (earthy) { lay('leaves', 0.6 * clamp01(env.litter ?? 0)); lay('pine_needles', 0.6 * clamp01(env.needles ?? 0)); }
         if (OWN[b.surface]) lay(OWN[b.surface], 1);
-        if (earthy) lay('leaves', 0.6 * clamp01(env.litter ?? 0));
         bare = left;
       }
       roller.roll([
@@ -689,12 +691,12 @@ export function createSound() {
       if (rolling && speed > 3 && (b.surface === 'gravel' || b.surface === 'dirt') && Math.random() < speed * dt / (b.surface === 'gravel' ? 70 : 400)) near('stone_ping', rnd(0.4, 1), { rate: rnd(0.9, 1.15), pan: rnd(-0.2, 0.2) });   // a small stone flicked up at the down tube
       // Small moments: a pebble squeezed out, a twig in the woods, the tyres pressed into a berm, drifting on gravel and catching again, setting off and stopping on stones.
       const once = (kind, k, o, wait = 0.8) => { if (now > momentAt && near(kind, k, o)) momentAt = now + wait; };
-      if (rolling && speed > 2 && !skidOn && bare > 0.5) {
+      if (rolling && speed > 2 && !skidOn && clear > 0.5) {
         if (b.surface === 'gravel' && Math.random() < speed * dt / 45) once('pebble_pop', rnd(0.4, 1), { pan: rnd(-0.25, 0.25) });
         if (earthy && !env.open && Math.random() < speed * dt / 220) once('twig_snap', rnd(0.4, 1), { rate: rnd(0.9, 1.1), pan: rnd(-0.25, 0.25) });
       }
       const railing = !!b.railHeld && b.grounded && speed > 4;
-      if (railing && !railed && earthy && bare > 0.5) once('berm_load', 0.4 + 0.6 * Math.min(1, speed / 11), {}, 2);
+      if (railing && !railed && earthy && clear > 0.5) once('berm_load', 0.4 + 0.6 * Math.min(1, speed / 11), {}, 2);
       railed = railing;
       const sideways = b.grounded && !b.skid && speed > 3 ? b.slide || 0 : 0;
       if (sideways > 0.12 && slid <= 0.12 && b.surface === 'gravel') once('drift_gravel', Math.min(1, speed / 8), {}, 2);
@@ -707,7 +709,7 @@ export function createSound() {
         else if (speed < 0.15) crept = 0; else if (speed > 2) crept = 2;
       } else crept = 1;
       // Snow lying on the trail (winter, seasons.js) packs under the tyres with a squeaky crunch.
-      if (snowy && bare > 0.5 && rolling && has('crunch_snow')) {
+      if (snowy && clear > 0.5 && rolling && has('crunch_snow')) {
         if (snowNext < now) snowNext = now + rnd(0, 0.02);
         for (; snowNext < ahead; snowNext += rnd(0.4, 1.6) / (1.6 * speed * Math.min(1, b.snow))) crunchAt(snowNext, 'snow', 0.03 * rnd(0.4, 1) * Math.min(1, 0.4 + speed / 8) * Math.min(1, b.snow * 1.5), 0.08, grit);
       }
