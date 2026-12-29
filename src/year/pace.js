@@ -14,9 +14,9 @@ import { load } from '../second/save.js';
 // Each step: the part of the story it begins with, the trees that come up with it, and the abilities that can open from there on.
 export const STEPS = [
   // October. What a good rider can do. (The disc's tree and the rod's come up once you have one: Mo's, Walt's.)
-  { part: 'dusk', trees: ['bike'], opens: ['bike.start', 'bike.climber', 'you.up', 'disc.arm1', 'disc.arm2', 'rod.lamp', 'horse.trick', 'ken.spike'] },
+  { part: 'dusk', trees: ['bike'], opens: ['bike.start', 'bike.climber', 'you.up', 'disc.arm1', 'disc.arm2', 'rod.lamp', 'horse.trick'] },
   // New Year. A little more than anybody can.
-  { part: 'asked', trees: ['you', 'disc', 'rod', 'horse', 'ski', 'ken', 'sling'], opens: ['bike.sprint', 'bike.manual', 'bike.engine', 'you.bones', 'you.bounce', 'ski.snow', 'sling.row', 'sling.farther', 'ken.comet', 'ken.line'] },
+  { part: 'asked', trees: ['you', 'disc', 'rod', 'horse', 'ski', 'ken', 'sling'], opens: ['bike.sprint', 'bike.manual', 'bike.engine', 'you.bones', 'you.bounce', 'ski.snow', 'sling.row', 'sling.farther', 'ken.spike', 'ken.comet', 'ken.line'] },
   // May, High Flange. Better ways to get around, and every tree is up.
   { part: 'may', trees: ['board', 'wing'], opens: ['bike.hop2', 'bike.skim', 'bike.tireless', 'board.hover', 'board.grind', 'disc.warp', 'disc.fore', 'horse.float', 'horse.cloud', 'sling.warp', 'sling.eight', 'wing.wind', 'you.run', 'rod.star', 'ken.bird', 'ken.moons'] },
   // September, The Big Ring. Everything.
