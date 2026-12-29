@@ -140,12 +140,16 @@ loadFrames(state);   // frames built for you at a framebuilder join the catalogu
 let frozen = false;
 export const freeze = () => { frozen = true; };
 claim(SAVE_TAG);
-let copied = Date.now();
+let copied = Date.now(), was = '';
+// What has been done, without what goes by itself while nobody plays (the clock, the weather, the day’s minutes). A tab left open is not the one played last: neither the menu's Continue nor the account (storysaves.js `at`) may take it for that.
+const done = () => { const { savedAt, clock, year, weather, journal, ...rest } = state; return JSON.stringify(rest); };
 export const save = () => {
   if (frozen || !held()) return;
-  state.savedAt = Date.now();                      // for the menu's Continue
+  const is = done(), moved = is !== was;
+  if (moved || !state.savedAt) state.savedAt = Date.now();
+  was = is;
   if (!keepSafe(() => writeSaves(localStorage, MAP_ID, state, SAVE_TAG))) return;
-  if (SECOND) saved(); else if (state.savedAt - copied > 4 * 60e3) { copied = state.savedAt; copy(EXPLORE, SLOT); }      // stories: a copy at each step (second/save.js)
+  if (SECOND) { if (moved) saved(); } else if (state.savedAt - copied > 4 * 60e3) { copied = state.savedAt; copy(EXPLORE, SLOT); }      // stories: a copy at each step (second/save.js)
   if (JUST_KEN) send(localStorage, state, KEN_HOME);
 };
 

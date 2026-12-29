@@ -38,6 +38,8 @@ if (mode === 'child') {                      // the storage comes in, what was d
     for (const [slot, id] of [...Object.entries(state.build), ...(state.garage ?? []).flatMap(b => Object.entries(b.build))]) if (id !== 'none' && PARTS[slot] && !PARTS[slot].some(p => p.id === id)) bad.push(`${slot} ${id} on a bike is not a part`);
     const home = new Set(Object.values(state.owned).flatMap(Object.keys)); for (const [slot, list] of Object.entries(rider.owned)) for (const id in list) if (slot === 'drivetrain' ? !Object.values(unpack(id)).every(p => p === 'none' || home.has(p)) : !home.has(id) && !home.has(SOLD_AS[id])) bad.push(`${slot} ${id} is gone`);
     save();
+    const now = Date.now, at = state.savedAt; Date.now = () => now() + 60e3; state.clock += 0.1; save(); if (state.savedAt !== at) bad.push('a tab left open counts as played');
+    state.caps++; save(); if (state.savedAt === at) bad.push('playing doesn’t count as played'); state.caps--; Date.now = now; save();
   }
   console.log('\n' + JSON.stringify({ bad, keys: Object.fromEntries(map) }));
   process.exit(0);
