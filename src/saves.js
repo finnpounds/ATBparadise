@@ -47,6 +47,7 @@ export const RIDER = ['build', 'owned', 'boxed', 'true', 'kits', 'free', 'caps',
   'lent',   // a kept bike out on loan (quests.js)
   'loot', 'myBars',   // how far a story game's good parts have come (loot.js), and bars you bent yourself (ownbars.js)
   'chapter', 'trade', 'late', 'lastIsle', 'wren', 'wing', 'farCups', 'cups', 'keys', 'supper',   // the story's chapter you are up to, once the first is done, the repair tech's tools, the fourth's islands told, the last of them, and Wren found (repairs.js, workorder.js, longway.js, wren.js), and whether Hal has written about the seven keys (keys.js)
+  'pilot',   // Bunty the pilot: the hat, what you may do with the helicopter, your best at each job (helicall.js, skyjobs.js)
   'heliCall',   // a story game: some island's helicopter is mended, so it comes when called on any (helicall.js)
   'pass', 'isles',   // the islands open to you in a story game, and the rail pass off the starting island (isles.js)
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)

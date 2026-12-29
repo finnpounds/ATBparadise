@@ -77,7 +77,7 @@ import { remember as rememberSettings } from './second/prefs.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { found as keysFound, supper } from './keys.js';
-import { flight } from './chart.js';
+import { flight, apart, LAY } from './chart.js';
 import { RING as NIGHT_CALLS, LEAVES as NIGHT_LEAVES, boardsAt, begin as nightFrom, ahead as nightStops, oclock } from './night/line.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords, bestFirst } from './isles.js';
 import * as venues from './venues.js';
@@ -196,6 +196,8 @@ import { seen as padKindSeen, padKind, promptly } from './pad.js';
 import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
 import { createFlying } from './flying.js';
+import { settle as settlePilot } from './helicall.js';
+import { createSkyPlay } from './skyplay.js';
 import { heliMesh } from './heliMesh.js';
 import { callable as heliCallable, flownElsewhere } from './helicall.js';
 import { createSwimHoles } from './swimMesh.js';
@@ -2996,6 +2998,7 @@ function missions(now = performance.now()) {
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
   if (horseJobs && !learning(state)) out.push(...horseJobs.missions(here(), horseback.on()));
+  if (!learning(state)) out.push(...skyplay.missions());
   // The moves to learn (moves.js). Only the one you picked has a place, so its jump is on the map and nobody else's waypoint goes there.
   for (const m of moves(state, padSeen, touch.active)) {
     const id = `move:${m.id}`, on = state.tracked === id;    // one just done stays till moveOn() has gone on from it
@@ -3038,6 +3041,8 @@ function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   if (dares.run()) { const { to } = dares.run().d; return { goal: `Race to ${to.n.replace(/^The /, 'the ')}`, progress: '', target: { x: to.x, z: to.z }, race: true }; }
   if (trials?.run()) return trials.goal();
+  const aloft = skyplay.goal();
+  if (aloft) return aloft;
   const m = state.tracked && missions().find(q => q.id === state.tracked);
   if (BARE && m && m.id !== 'story') return { goal: m.title, progress: '', target: m.at };      // what you picked goes before what the story would like
   if (second?.goalNow()) return second.goalNow();
@@ -3486,6 +3491,7 @@ if (homeRules) {
   window.homeWeather = homeDays; window.dispatchEvent(new Event('extras'));      // the story holds them still, or lets them go (second/outdoors.js)
 }
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
+settlePilot(state, (state.odo ?? 0) > 0);              // before anybody asks what is yours to fly (helicall.js)
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   seen: () => fog.share(), tell: (head, text) => answer('', head, text, 9), mend: (job, done) => activities.toWork(job, { finished: () => { done(); earn(HELI_PAY, 'The helicopter flies again.'); } }),   // broken in a story game (helifix.js)
   compass: (...a) => compass(...a), afoot: () => activities.standing(), snow: () => year.snow ?? 0, light: activities.smoke.mesh.material.uniforms.light,
@@ -3493,6 +3499,11 @@ const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) =
   landed: (yaw = null) => { firstFrame = true; if (yaw != null) footCamera = { yaw }; dares.touched(bike.x, bike.z); },   // rolling on, the view goes on from where it was
   sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
+// Bunty the pilot, the jobs in the air and the paraglider's windsock (skyplay.js).
+const skyplay = createSkyPlay({ scene, state, flying, activities, sound, menu: (...a) => activities.menu(...a), toast: (...a) => toast(...a), save: () => save(), standing: (...a) => standing(...a), putBike: (...a) => putBike(...a),
+  chart: () => { bigmap.open(here()); for (let i = 0; i < 6; i++) bigmap.zoom(-1); }, changed: () => { missionsAt = -1; }, track: id => { missionsAt = -1; const m = missions().find(q => q.id === id); if (m && state.tracked !== id) pickMission(m); },
+nearest: ids => ids.filter(id => id !== MAP_ID && OPEN.includes(id) && LAY[id]).sort((a, b) => apart(MAP_ID, a) - apart(MAP_ID, b))[0] });
+window.skyplay = skyplay;
 // Skis, once snow lies (skiing.js): picked up at a lift, a shop or your shed; the lift crew minds the bike. On them, a frame of its own (skiFrame).
 const skiing = createSkiing({ scene, world, bike, bikeMesh: () => bikeMesh, state, sound, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), year: () => year, save: () => save(), did, can: () => ({ snow: uses(state, 'ski', 'snow'), float: uses(state, 'ski', 'float'), ...fallCan() }), took: k => took(k) });
 window.skiing = skiing;
@@ -4785,6 +4796,8 @@ function placeOnFoot(x, z) {
   if (lines.length > 1) return put(`The ${line.l.name}`, `rides it ${lines.every(o => o.i === line.i) ? 'to the stop you pick' : 'or another lift'}, bike and all`, () => activities.menu(`The ${line.l.name}`,
     lines.map(o => ({ label: liftRow(o, lines), note: o.note ?? 'Bike and all', go() { if (activities.bring()) rideLift(o); } }))));
   if (effieHere(x, z)) return put('Effie', 'asks Effie about the sheep', askEffie);
+  const sky = skyplay.here(x, z);
+  if (sky) return put(sky.name, sky.say, sky.go);
   const busStop = busHere(x, z);
   if (busStop) return put(`The ${busLine.NAME}`, 'takes it to another village, bike and all', () => takeBus(busStop));
   if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line));
@@ -4806,6 +4819,7 @@ function placeOnFoot(x, z) {
   const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
   if (launch) return carried(`The ${launch.name} launch`, 'flies the hang glider', () => flying.here()?.go());
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && flying.grounded()) return put(pad.name, flying.padSay(), flying.lookOver);
+  if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && skyplay.on()) return put('Bunty', skyplay.asks(), () => skyplay.meet(() => flying.heliCard(() => activities.bring())));
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
   const parked = flying.parked();
   if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return put('The helicopter', 'flies it, or sends it away', () => flying.parkedCard(() => activities.bring()));
@@ -5778,7 +5792,7 @@ function subtitleFrame(now) {
 function talkCard(name, words) { hush(); speech = { line: lineOf(name, '', words, 9, { passing: true, spoken: true, held: true }) }; sayPiece(); }
 // Somebody's words in a toast ("Dez: “Nice bike.”") are speech too: along the bottom at once if nobody is speaking or only another such
 // was, else let go, since it was only in passing. What is left of it (who hands you what, the button) stays a toast.
-const NAMES = [...ROSTER.map(r => r.name), MATT.name, ...Object.keys(hobbyTowns?.FOLK ?? {}), ...Object.keys(sculpture?.FOLK ?? {})].sort((a, b) => b.length - a.length);
+const NAMES = [...ROSTER.map(r => r.name), MATT.name, ...Object.keys(hobbyTowns?.FOLK ?? {}), ...Object.keys(sculpture?.FOLK ?? {}), 'Bunty'].sort((a, b) => b.length - a.length);
 function toast(text, seconds = 4) {
   const h = workshop.isOpen() ? null : wordsIn(text, NAMES);
   if (h) {
@@ -6085,7 +6099,8 @@ function mapMarks(full) {
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.homing()) marks.push({ x: flying.homing().x, z: flying.homing().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && (flying.homing().to === 'you' ? 'The helicopter, on its way to you' : 'The helicopter, flying itself home') });
-  if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : 'the helicopter up to any glider launch'}` });
+  if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : skyplay.on() ? skyplay.padSays() : 'the helicopter up to any glider launch'}` });
+  marks.push(...skyplay.marks(full, H.x, H.z));
   for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: farShut(h.name) ? '🔒' : h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` });
   for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: haltStill(h) ? '🔒' : '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${haltStill(h) ? `, opens when the ${haltStill(h).name} is mended` : ''}${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)
@@ -6733,7 +6748,8 @@ function flyFrame(dt, pad, now) {
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
   const up = Math.max(held('Space'), pad?.rear || 0) - Math.max(held('ShiftLeft', 'ShiftRight'), pad?.front || 0) + (mounted.up() && pad ? (pad.pad.buttons[5]?.value || 0) - (pad.pad.buttons[4]?.value || 0) : 0);   // (R1 and L1 with something to shoot up) the helicopter's climb and descent
-  flying.frame(dt, { pitch, roll, up, fold, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
+  const seeds = !mounted.up() && (held('KeyF') || (pad?.pad?.buttons[2]?.value ?? 0) > 0.5);   // held, in the helicopter (skyplay.js)
+  flying.frame(dt, { pitch, roll, up, fold, seeds, jolt: (...a) => rumble(pad?.pad, ...a), lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
@@ -7315,6 +7331,8 @@ function offersHere() {
     row: lines.length > 1 && liftRow(o, lines), says: lines.some(q => q !== o && q.i === o.i) && `ride the ${o.l.name} to the stop you pick` });
   const halt = slow && out && !alleycat && !meetups.racing() && !dares.run() && !skiing.on() && !horseback.on() && busHere(bike.x, bike.z);
   if (slow && out && !alleycat && !meetups.racing() && !dares.run() && effieHere(bike.x, bike.z)) add('ask Effie about the sheep', askEffie, { where: 'Effie', card: true });
+  const sky = slow && out && !alleycat && !meetups.racing() && !dares.run() && skyplay.here(bike.x, bike.z);
+  if (sky) add(sky.label, sky.go, { where: sky.name, card: sky.card, direct: true });
   if (trials?.run() && slow) add('let the sheep go', () => trials.stop('Effie let the sheep go. They went back to where they were.'));
   if (halt) add(`take the ${busLine.NAME}`, () => takeBus(halt), { direct: true, where: `${halt.name[0].toUpperCase() + halt.name.slice(1)} bus stop`, note: 'To any village on the island, bike and all' });
   if (slow && out && !alleycat && !meetups.racing() && !bike.walking && !bike.carry && mayBoard() && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
@@ -7363,7 +7381,7 @@ function offersHere() {
   if (slow && out) stationLife?.offers(bike.x, bike.z, add);
   if (slow && out) lastChair?.offers(bike.x, bike.z, add);
   if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
-  if (air) add(air.label, air.go, { card: air.card || /helicopter up$/.test(air.label) });
+  if (air) add(air.label, air.go, { card: air.card || /helicopter up$/.test(air.label), where: air.where });
   if (out && v < 3 && metroHere()) add('take the metro', () => metroCard(metroHere()), { card: true });
   if (out && atStation()) add('take a train or ferry', trainCard, { card: true });
   if (out && atStation() && !party.riding() && (suitcase.has(state) || caseWaits())) add(suitcase.has(state) ? 'look in the suitcase' : 'see whose suitcase that is', openCase, { card: true, note: suitcase.has(state) ? 'The 4:10 goes wherever a tag says' : 'It’s been on the platform all evening' });
@@ -7685,6 +7703,7 @@ renderer.setAnimationLoop(now => {
   { const w = activities.standing(), at = w && activities.walker(); motoring.world(dt, at ? { x: w.x, y: at.position.y, z: w.z } : { x: bike.x, y: bike.y, z: bike.z }, 1 - daylight().day, !!at && activities.onFoot(), q => world.iced(q.i)); }   // the boats with engines, their docks and who is aboard
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
+  skyplay.frame(dt);
   cozy?.world(dt, now);
   gardens?.world(dt);
   if (HORSE_PLACES.length) horseback.world(dt, now, here());
