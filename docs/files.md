@@ -323,7 +323,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/windthings.js` | The horn, the carp, tumbleweeds, the boat, the vane and ropes, for winds.js. |
 | `src/year/winders.js` | How the people of September look, and where they stand. |
 | `src/year/fallwords.js` | Every word of the fall. |
-| `src/year/makerjobs.js` | The five makers in Story mode as they are played: Hobday's minute, Rae's yellow line, Al's cloth, Bertil's hum, Osamu's gears (docs/story-mode.md, "The makers"). |
+| `src/year/makerjobs.js` | The five makers in Story mode as they are played: Hobday's minute, Rae's yellow line, Al's cloth, Bertil's hum, Osamu's gears (docs/story-islands.md, "The makers"). |
 | `src/year/makerwords.js` | Every word they say. |
 | `src/year/hands.js` | Who gives which piece of Many Hands, and putting on as much of it as goes on your bike. Rules only. |
 | `src/year/septjobs.js` | The nine things to do besides on The Big Ring in September (docs/story-islands.md). |
