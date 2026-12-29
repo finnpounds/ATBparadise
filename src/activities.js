@@ -4,6 +4,7 @@
 // Aiming is the same everywhere: left/right (A D, or the left stick) turns, up/down (W S, or the stick)
 // raises and lowers the aim, and holding Space or Cross draws up the power, which rises to full and
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
+import { HOBBIES, createWhisper } from './whisper.js';
 import { ROUND, clean, seeded, judgeLine } from './friendgames.js';
 import { tallPhone } from './upright.js';
 import * as THREE from 'three';
@@ -1016,11 +1017,15 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const help = document.createElement('div');
   Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
     background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
+  // In a hobby they come one at a time (whisper.js), in this order: what matters most first, how to stop last.
+  const whisper = createWhisper({ panel, help, bar, fill, state });
+  // What the line at the top says: its first line large. beat: what brings it up again when it changes; stay: for as long as it is so.
+  const tell = (words, beat = words, stay = false) => { if (panel.textContent !== words) panel.textContent = words; mode.beat = String(beat); mode.stay = stay; };
   let helpOf = null, helpAge = 0;
   const CONTROLS = {
-    disc: ['A D aim · W S aim up, down · Z X step left, right · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
-      'Left stick aims, up and down · d-pad ◀ ▶ steps left, right · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
-      'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Step ◀ ▶ moves you over · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
+    disc: ['Drag the mouse down, then flick it back up to throw · A D W S aim · drag to a side as you pull, and it curves · R forehand or backhand · Z X step to the side · Q E tilt the disc · 2 another disc · Esc puts the discs away',
+      'Pull the right stick down, then flick it back up to throw · left stick aims · tip the right stick as you pull, and it curves · □ forehand or backhand · d-pad ◀ ▶ step to the side · L1 R1 tilt the disc · △ another disc · ◯ puts the discs away',
+      'Drag down on the view and let go to throw · the stick aims · drag to a side as you pull, and it curves · Fore / back swaps hands · Step ◀ ▶ moves you over · Tilt tips the disc · Disc changes disc · Menu puts the discs away'],
     kendama: ['Space throws, A D W S pick where it lands · J (or F) swaps, again juggles · K (or R) flips · I pressure: it all turns over, or a tap in the air · X changes grip · Shift inward · L (or E) stalls · hold J puts it down · Esc puts it away',
       '✕ or R2 throws, the left stick picks where it lands · △ swaps, again juggles · □ flips · ◯ pressure: it all turns over, or a tap in the air · L2 changes grip · L1 inward · R1 stalls · hold △ puts it down, then hold ◯: away · or the right stick: back, then flick up',
       'Toss throws, the stick picks where it lands · Grip swaps, again juggles; held puts it down · Kenflip flips · Turn over: it all turns over, or a tap in the air · Regrip changes grip · Inward, then a flip or swap · Stall stalls · Menu puts it away'],
@@ -1050,7 +1055,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       bow: `hold ${fire} to draw, let go to loose`,
       lever: `${fire} works the lever, again fires`, pump: `hold ${fire} to pump (it is sighted in at ten pumps; fewer shoot low), let go to fire`, pistol: `${fire} fires`,
       auto: `hold ${fire} to keep firing`, crossbow: `${fire} spans it, again looses`, blow: `hold ${fire} for a deep breath, let go to blow` }[type];
-    return `${pad ? 'Left stick aim' : touch ? 'The stick or a finger on the view aims' : 'A D W S or the mouse aim'} · ${how} · dot on the nearest target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : type === 'bow' ? 'bow' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
+    return `${how} · ${pad ? 'left stick aims' : touch ? 'the stick or a finger on the view aims' : document.pointerLockElement ? 'the mouse aims' : 'click the view to aim with the mouse, or A D W S'} · dot on the nearest target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : type === 'bow' ? 'bow' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
   };
   bar.id = 'offpower'; cue.id = 'offcue'; help.id = 'offhelp';   // these too: a phone held upright moves them (index.html)
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
@@ -1433,7 +1438,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (!cardLast) hideCard();
     cue.style.display = 'none';
     menuEl.style.display = meter.style.display = 'none';
-    panel.style.display = bar.style.display = cross.style.display = help.style.display = 'none';
+    panel.style.display = bar.style.display = cross.style.display = help.style.display = 'none'; whisper.frame(0, null);
     const boat = mode?.boat;
     mode = null;
     if (boat) { save(); return; }                // fished from the boat: still sitting in it
@@ -1484,10 +1489,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const SVG = 'http://www.w3.org/2000/svg', el = (tag, at, parent) => { const e = document.createElementNS(SVG, tag); for (const k in at) e.setAttribute(k, at[k]); parent?.append(e); return e; };
   const PW = 220, PH = 140, TOP = 14, DEEP = 108, WIDE = 86;     // the pad, in its own pixels: rest point, full pull, full tip
   const pad = document.createElement('div');
-  Object.assign(pad.style, { position: 'fixed', left: '24px', bottom: '64px', width: '260px', display: 'none', textAlign: 'center',
-    font: '600 14px system-ui, sans-serif', color: '#fff', pointerEvents: 'none', textShadow: '0 1px 2px #000' });
+  Object.assign(pad.style, { position: 'fixed', left: '24px', bottom: '64px', width: '260px', display: 'none', textAlign: 'center', opacity: 0, transition: 'opacity .25s',
+    font: '600 17px var(--print)', color: '#fdf3da', pointerEvents: 'none', textShadow: '0 1px 2px rgba(24,15,9,.95), 0 0 10px rgba(24,15,9,.7)' });
   const padSvg = el('svg', { width: PW, height: PH, viewBox: `0 0 ${PW} ${PH}` }, pad);
-  el('rect', { x: 1, y: 1, width: PW - 2, height: PH - 2, rx: 12, fill: 'rgba(30,30,32,.62)', stroke: 'rgba(255,255,255,.7)', 'stroke-width': 1.5 }, padSvg);
   el('line', { x1: PW / 2, y1: TOP, x2: PW / 2, y2: TOP + DEEP, stroke: 'rgba(255,255,255,.25)', 'stroke-width': 1 }, padSvg);
   [0.25, 0.5, 0.75, 1].forEach(f => {
     el('line', { x1: 14, x2: PW - 14, y1: TOP + DEEP * f, y2: TOP + DEEP * f, stroke: f === 1 ? 'rgba(248,113,113,.8)' : 'rgba(255,255,255,.22)', 'stroke-width': f === 1 ? 2 : 1 }, padSvg);
@@ -1498,10 +1502,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const padString = el('line', { x1: PW / 2, y1: TOP, x2: PW / 2, y2: TOP, stroke: '#fff', 'stroke-width': 2 }, padSvg);
   el('circle', { cx: PW / 2, cy: TOP, r: 4, fill: '#fff' }, padSvg);
   const padDot = el('circle', { cx: PW / 2, cy: TOP, r: 9, fill: '#facc15', stroke: '#000', 'stroke-width': 1.5 }, padSvg);
-  const padText = document.createElement('div'), padHint = document.createElement('div');
+  const padText = document.createElement('div');
   Object.assign(padText.style, { marginTop: '4px' });
-  Object.assign(padHint.style, { font: '500 12px system-ui, sans-serif', opacity: 0.85 });
-  pad.append(padText, padHint);
+  pad.append(padText);
   const dragSvg = el('svg', { width: '100%', height: '100%' });
   Object.assign(dragSvg.style, { position: 'fixed', inset: 0, pointerEvents: 'none', display: 'none' });
   const dragLine = el('line', { stroke: '#facc15', 'stroke-width': 3, 'stroke-dasharray': '8 5' }, dragSvg), dragStart = el('circle', { r: 6, fill: '#fff' }, dragSvg);
@@ -1522,9 +1525,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const curve = deg < 2 ? 'flat' : `${bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`, far = mode.lands != null ? ` · lands ~${US.feet(mode.lands)}` : '';
     padText.textContent = mode.pull ? `${Math.round(mode.pullPower * 100)}%${far} · ${curve}`
       : `${putt ? 'Putt' : mode.hand > 0 ? 'Backhand' : 'Forehand'} · ${curve} · aim ${Math.round(mode.pitch * 57.3)}° ${mode.pitch >= 0 ? 'up' : 'down'}${need != null ? ' · gold line reaches the chains' : ''}`;
-    if (mode.hits != null && !mode.pull) padHint.textContent = `Hits a tree ${US.feet(mode.hits)} out: step aside${putt ? '' : ' or change hands'}`;
-    else padHint.textContent = mode.pull ? (mode.pull.how === 'stick' ? 'flick the stick back to throw · ease it back to cancel' : mode.pull.how === 'mouse' ? 'let go to throw · drag back up to cancel' : 'let go to throw')
-      : aim.pad ? 'pull the right stick down · tip it to curve' : 'drag the mouse down · sideways to curve · or hold Space';
+    // Up while you pull, and for a moment when the hand or the tilt changes.
+    const held = `${mode.hand}|${Math.round(mode.bank * 57.3)}`;
+    if (mode.pull || held !== mode.padWas && mode.padWas != null) mode.padT = 1.6; else mode.padT = (mode.padT ?? 0) - dt;
+    mode.padWas = held; pad.style.opacity = mode.padT > 0 ? 1 : 0;
     dragSvg.style.display = drag.on && mode.pull?.how === 'mouse' ? 'block' : 'none';
     if (drag.on) { dragLine.setAttribute('x1', drag.x); dragLine.setAttribute('y1', drag.y); dragLine.setAttribute('x2', drag.x + drag.dx); dragLine.setAttribute('y2', drag.y + drag.dy); dragStart.setAttribute('cx', drag.x); dragStart.setAttribute('cy', drag.y); }
   }
@@ -1567,10 +1571,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     setLine(circle, [...Array(65).keys()].map(i => { const a = i / 64 * Math.PI * 2, x = h.basket[0] + Math.sin(a) * 10, z = h.basket[1] + Math.cos(a) * 10; return [x, ground(x, z) + 0.06, z]; }));
     circle.visible = true;
   }
-  // The scorecard, shown after each hole and at the end of the round.
+  // The scorecard: the round's own, on paper, at the end of it (with friends, after each hole too). Under par is ringed, over it boxed, as on a real one.
   const card = document.createElement('div');
-  Object.assign(card.style, { position: 'fixed', left: '50%', top: '96px', transform: 'translateX(-50%)', padding: '10px 14px', borderRadius: '10px',
-    background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
+  Object.assign(card.style, { position: 'fixed', left: '50%', top: '196px', transform: 'translateX(-50%)', padding: '14px 18px 12px', borderRadius: '3px',
+    background: '#f4e9cd', color: '#2b1d14', font: '600 16px var(--print)', boxShadow: '0 6px 22px rgba(24,15,9,.4)', rotate: '-.6deg', display: 'none' });
   pad.id = 'throwpad'; card.id = 'scorecard';
   document.body.append(pad, dragSvg, card, crosshair);
   // Between holes it stays up till you stand at the next tee. A round's last card (`cardLast`) goes by itself after a few seconds, over
@@ -1594,7 +1598,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.warp = warpOn();
     if (quick) { wasHeld = false; snap = false; }   // the press that raised it draws the power
     beam.visible = circle.visible = false;
-    if (!quick) toast(`${disc().name} in hand${mode.warp ? ', set to teleport: you go where it stops' : ''}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 5);
   }
   // How far a disc went on after it first touched down, once that is worth saying.
   function ranOn(d) {
@@ -1726,7 +1729,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     park(h.tee[0] - ux * 3 - uz * 1.5, h.tee[1] - uz * 3 + ux * 1.5);   // behind you and off to the side away from the camera
     getOff('disc', { first, hole: first, strokes: [], throws: 0, lie: [...h.tee], disc: null, wait: 0, hand: 1, bank: 0, wind: [0, 0], said: '', pull: null, tip: 0, pullPower: 0 });
     toHole(true);
-    toast(`${courseName()}: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 6);
   }
   // Stands at the lie, facing the basket. A new hole brings the wind as it is at that tee just then (the same breeze
   // the bike rides in, sheltered by the trees round the tee and caught at its gust), held for the hole.
@@ -1759,18 +1761,24 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     for (const r of new Set(COURSE ? [rec()] : [rec(), state])) (r.discHoles ??= {})[mode.hole] = Math.min(r.discHoles[mode.hole] ?? Infinity, n);
     did('discgolf', 1, COURSES[COURSE].name || 'Disc golf');   // awards.js: today's sheet, trophies, the record by map
     if (how !== 'tap') sound.chains();
-    toast(`${how === 'tap' ? 'Tapped in. ' : how ? `${how} ` : ''}Hole ${mode.hole + 1}: ${n} throw${n > 1 ? 's' : ''}. ${word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
+    holeSaid(n, h.par, how === 'tap' ? 'Tapped in' : (how ?? '').replace(/!$/, ''));
     if (diff < 0) earn(n === 1 ? 10 : 1 - diff, n === 1 ? 'An ace!' : 'Under par.');
     mode.wait = 2.6;
     if (mode.friends) return friendSend('in', { n });
     mode.next = mode.hole + 1 < HOLES.length ? 'hole' : 'done';
-    showCard(false);
+  }
+  // A hole done, on the line at the top: how it went, and the round so far, against whoever is playing you too.
+  function holeSaid(n, par, how) {
+    const golf = mode.kind === 'golf', holes = golf ? site.course.holes : HOLES, to = mode.first + mode.strokes.length, sum = l => l.reduce((a, b) => a + b, 0), vs = sum(mode.strokes) - sum(holes.slice(mode.first, to).map(h => h.par));
+    const them = versus?.holes && versus.kind === mode.kind ? `you ${sum(mode.strokes)}, ${versus.name} ${sum(versus.holes.slice(mode.first, to))}` : '';
+    mode.told = `${n === 1 && golf ? 'Hole in one' : word(n, par)}${n <= par ? '!' : ''}\n${[how, mode.strokes.length > 1 || them ? them || `${vs === 0 ? 'level' : vs > 0 ? `${vs} over` : `${-vs} under`} after ${mode.strokes.length}` : ''].filter(Boolean).join(' · ')}`.trimEnd();
+    mode.toldT = 4;
   }
   function showCard(final) {
     const golf = mode.kind === 'golf', HOLES_ = golf ? site.course.holes : HOLES, bests = golf ? golfRec().holes : rec().discHoles, bestRound = golf ? golfRec().best : rec().discBest;
     const pals = mode.friends ? fg.S : null, holes = HOLES_.map((h, i) => i).slice(mode.first, pals ? pals.count : undefined), cell = 'padding:3px 7px;text-align:center;min-width:18px;';
-    const colour = (n, par) => n == null ? '' : n === 1 ? 'background:#ca8a04;' : n < par ? 'background:#15803d;border-radius:50%;' : n === par ? '' : n === par + 1 ? 'background:#c2410c;' : 'background:#991b1b;';
-    const row = (name, f, total) => `<tr><td style="${cell}text-align:left;opacity:.8">${name}</td>${holes.map(i => f(i)).join('')}<td style="${cell}border-left:1px solid #666">${total}</td></tr>`;
+    const colour = (n, par) => n == null ? '' : n < par ? `box-shadow:inset 0 0 0 ${n < par - 1 ? 3 : 1.5}px #c2412a;border-radius:50%;` : n === par ? '' : `box-shadow:inset 0 0 0 ${n > par + 1 ? 3 : 1.5}px #2b1d14;`;
+    const row = (name, f, total) => `<tr><td style="${cell}text-align:left;opacity:.8">${name}</td>${holes.map(i => f(i)).join('')}<td style="${cell}border-left:1.5px solid #2b1d14">${total}</td></tr>`;
     const mine = mode.strokes, total = mine.reduce((a, b) => a + b, 0), par = holes.slice(0, mine.length).reduce((n, i) => n + HOLES_[i].par, 0), vs = total - par;
     card.innerHTML = `<table style="border-collapse:collapse">`
       + row('Hole', i => `<td style="${cell}opacity:.8">${i + 1}</td>`, 'Tot')
@@ -1781,7 +1789,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       + (versus?.holes && versus.kind === (golf ? 'golf' : 'disc') ? row(versus.name, i => { const k = i - mode.first, n = k < mine.length ? versus.holes[i] : null;
           return `<td style="${cell}${colour(n, HOLES_[i].par)}">${n ?? '·'}</td>`; }, versus.holes.slice(mode.first, mode.first + mine.length).reduce((a, b) => a + b, 0)) : '')
       + row('Best', i => `<td style="${cell}opacity:.6">${bests?.[i] ?? '·'}</td>`, bestRound ?? '·')
-      + `</table>${final ? `<div style="text-align:center;margin-top:6px">${final}</div>` : ''}`;
+      + `</table>${final ? `<div style="text-align:center;margin-top:8px;font:900 italic 24px/1 var(--decal);text-transform:uppercase">${final}</div>` : ''}`;
     card.style.display = 'block';
     clearTimeout(cardTimer);
     cardLast = !!final;
@@ -1858,7 +1866,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (mode.friends && friendDisc(dt)) return;     // somebody else's throw, or a moment after yours
     if (aim.b && !mode.wasB && !mode.disc && gear.discs.length > 1) {   // △ or 2: the next disc in the bag
       gear.disc = gear.discs[(gear.discs.indexOf(gear.disc) + 1) % gear.discs.length];
-      toast(`${disc().name}: ${disc().kind} (${disc().flight}). ${flies(disc(), mode.hand)}`, 4);
+      mode.told = `${disc().name}\n${disc().kind} · ${flies(disc(), mode.hand)}`; mode.toldT = 5;
     }
     mode.wasB = aim.b;
     if (mode.careful) {                              // L2 or the right button let go, with nothing drawn or in the air: walking again
@@ -1919,8 +1927,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         else if (d.done === 'water' || d.done === 'gone') {
           if (d.done === 'water') sound.plop(1);
           mode.throws++;
-          mode.said = `${d.done === 'water' ? 'In the water' : 'Out of bounds'}: one throw penalty`;
-          toast(d.done === 'water' ? 'In the water: one throw penalty. Throw again from where you were.' : 'Out of bounds: one throw penalty.');
+          mode.said = `${d.done === 'water' ? 'In the water' : 'Out of bounds'} · one throw penalty, again from where you were`;
         } else {
           mode.lie = [d.x, d.z];
           mode.said = `${US.feet(far)}${ranOn(d)} · ${mode.release}`;
@@ -1992,11 +1999,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
     const windWords = ws < 0.5 ? 'calm' : `wind ${US.mph(ws)} mph ${arrow}`, best = state.fieldBest?.[gear.disc];
-    const sofar = h && mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
-    panel.textContent = !h && mode.warp ? `Teleport · ${disc().name} · ${windWords} · you go where it stops` : !h ? `Throwing in the field · ${windWords} · throw ${mode.throws + 1}${best ? ` · longest with this disc ${US.feet(best)}` : ''}`
-      : `Hole ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length} · par ${h.par} · ${US.feet(left)} to the basket · ${windWords}`
-      + `\n${mode.next ? 'Holed' : `Throw ${mode.throws + 1}`} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`
-      + `\n${disc().name} (${disc().kind}, ${disc().flight})${gear.discs.length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}${mode.friends ? `\nYour throw · ${scores()}` : ''}`;
+    if (mode.toldT > 0) mode.toldT -= dt;
+    const [far, ...how] = (mode.said || '').split(' · '), air = `${mode.throws}|${mode.hole}|${gear.disc}|${mode.warp}`;
+    if (mode.disc) tell('', 'air');
+    else if (mode.toldT > 0) tell(mode.told);                       // the disc just picked, or how the hole went
+    else if (mode.wait > 0) tell(mode.said ? `${far}\n${how.join(' · ')}` : '');
+    else if (h) tell(`${US.feet(left)}\n${[mode.friends ? `your throw · ${scores()}` : mode.throws ? `throw ${mode.throws + 1}, par ${h.par}` : '', windWords === 'calm' ? 'no wind' : windWords].filter(Boolean).join(' · ')}`, air);
+    else tell(mode.warp ? `Teleport\nyou go where it stops · ${windWords}` : `${disc().name}\n${windWords}${best ? ` · longest with it ${US.feet(best)}` : ''}`, air);
   }
   // A disc's flight in words, as its flight chart would say it, for the hand you throw with (a forehand is the mirror).
   function flies(g, hand) {
@@ -2052,8 +2061,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     me.visible = true; path.visible = landRing.visible = false; discBar(false);
     meDo.throws = { hand: mode.hand, pull: 0, thru: 0, bank: mode.bank, disc: true };
     cue.style.display = 'block'; cue.style.color = '#fff'; cue.style.transform = 'translate(-50%, -50%) scale(1)';
-    cue.innerHTML = `${h.n ?? `Hole ${mode.hole + 1}`}<div style="font:600 18px system-ui,sans-serif;margin-top:4px">${US.feet(h.length)} · par ${h.par}${HOLES.length > 1 ? ` · ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length}` : ''}</div>${h.say ? `<div style="font:500 18px system-ui,sans-serif;margin-top:6px">${h.say}</div>` : ''}`;
-    panel.textContent = `${courseName()} · hole ${mode.hole + 1}\n${aim.pad ? 'any button' : 'any key'} to skip`;
+    cue.innerHTML = `${h.n ?? `Hole ${mode.hole + 1}`}<div style="font:600 21px/1.3 var(--print);text-transform:none">${US.feet(h.length)} · par ${h.par}${h.say ? `<br>${h.say}` : ''}</div>`;
+    tell('');
     if (u >= 1 || skip) {
       mode.fly = null; cue.style.display = 'none'; snap = true;
       wasHeld = true;                               // a button pressed to skip does not start a throw
@@ -2218,7 +2227,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const shotNote = document.createElement('div');
   Object.assign(shotNote.style, { position: 'fixed', left: '50%', top: 'calc(50% + 40px)', transform: 'translateX(-50%)', color: '#fff', font: '700 16px system-ui, sans-serif',
     textShadow: '0 0 4px #000', display: 'none', whiteSpace: 'nowrap' });
-  document.body.append(shotNote);
+  shotNote.className = 'hobbyword'; document.body.append(shotNote);
   const note = (text, color = '#fff') => { shotNote.textContent = text; shotNote.style.color = color; shotNote.style.display = 'block'; shotNote.style.top = mounting || mode?.kind === 'foot' ? 'calc(50% - 78px)' : 'calc(50% + 40px)'; (mode ?? quick).noteT = 1.8; };
   // The mouse: once the view is clicked it aims (pointer lock), and a held button draws.
   let mouseDX = 0, mouseDY = 0, mouseHeld = false, mouseAim = false;   // mouseAim: the right button, which aims
@@ -2526,10 +2535,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     });
     me.rotation.y = mode.yaw;
     drawArms(mode, g, drawn, realDt, !!live, mode.slow <= 0);
-    const marks = cans.map((c, i) => `${US.yd(R.dist[i])} ${c.userData.down ? '●' : '○'}`).join('  ');
-    const state_ = type === 'lever' || type === 'crossbow' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
-    panel.textContent = `${mode.theirs ? (mode.theirs.left ? `${versus?.name} shooting: ${mode.theirs.hit} down, ${mode.theirs.left} to go` : `Match: you ${mode.hits}, ${versus?.name} ${mode.theirs.hit} · ${mode.left} shots left`) : run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : type === 'bow' ? 'arrows' : type === 'crossbow' ? 'bolts' : type === 'blow' ? 'darts' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
-    if (mode.friends) panel.textContent = `${fg.open ? `${Math.ceil(fg.left)} s left` : 'Cans'} · ${scores()}\n${marks} · ${g.name}, the same for everyone${state_}`;
+    const up = cans.filter(c => !c.userData.down).length, shots = type === 'sling' ? 'stone' : type === 'bow' ? 'arrow' : type === 'crossbow' ? 'bolt' : type === 'blow' ? 'dart' : 'BB', left = `${mode.left} ${shots}${mode.left === 1 ? '' : 's'} left`, pumps = type === 'pump' && mode.armed ? Math.round(drawn * g.pumps) : 0;
+    if (mode.friends) tell(`${fg.open ? `${Math.ceil(fg.left)} s` : 'Cans'}\n${scores()} · ${g.name}, the same for everyone`, 'cans', true);
+    else if (pumps) tell(`${pumps} pump${pumps === 1 ? '' : 's'}`, 'pumps', true);
+    else if (run) tell(`${clock(run.t)}\n${left}`, 'run', true);
+    else if (mode.theirs) tell(mode.theirs.left ? `${versus?.name}: ${mode.theirs.hit} down\n${mode.theirs.left} to go` : `${mode.hits} down\n${versus?.name} ${mode.theirs.hit} · ${left}`);
+    else tell(`${up} standing\n${R.free ? mode.cleared ? `cleared ${mode.cleared} time${mode.cleared === 1 ? '' : 's'}` : g.name : `${left} · ${g.name}`}`);
   }
 
   // What you aim, in your hands before the camera, in first person: up from below, drawn, kicked back, reloaded. m: how it stands (shootFrame's
@@ -3642,7 +3653,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     kd.visible = true;
     cue.style.display = 'block';
     camera.fov = 55; camera.updateProjectionMatrix();
-    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. New: the right stick is your hand. Pull it back and flick it up to toss, and the same again in the air is a juggle. On keys J swaps, K flips, L stalls.', 6);
   }
   // What is felt in the hands: [strong, weak, ms]. A turn added while the grip button is held is a tick, so you can feel how many you have.
   const FELT = { land: [0.35, 0.25, 60], tap: [0.25, 0.3, 45], swap: [0, 0.25, 40], turn: [0, 0.5, 35] };
@@ -3773,6 +3783,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // The big cue: on the first visits, what to do now; after that, combo counts and called lines.
     const tut = (state.kendamaFP ?? 0) < 4 && !tamaHeld && !mode.watch;
     const tch = fingers() && !aim.pad, btn = aim.pad ? '✕' : tch ? 'Toss' : 'Space', stick = (pad, key) => tch ? (pad === '△' ? 'Grip' : pad) : aim.pad ? pad : key;   // on-screen: its stick, and Toss and Grip
+    mode.tut = tut;                                  // the big cue says it: no tips along the bottom as well
     mode.popT -= dt;
     cue.style.transform = 'translate(-50%, -50%) scale(1)';
     if (mode.popT > 0) cue.textContent = mode.pop;
@@ -3805,15 +3816,17 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${prKey} taps` : ''} · ${reKey} catches the other end`}…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
     const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, press: prKey, flip: flipKey, grip: gripKey, regrip: reKey, stall: stallKey, in: inKey, barrel: aim.pad ? 'right stick ◀' : 'Z', tre: aim.pad ? 'right stick ▶' : 'C', L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
-    panel.textContent = [mode.saidT > 0 ? mode.said : doing,
-      k.call ? `Try: ${k.call.name} (${how(k.call.how)}) +3` : '',
-      lineNames.length ? `Line: ${lineNames.slice(-4).join(' › ')}${lineNames.length > 4 ? ` (${lineNames.length})` : ''}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (hold ${gripKey}: bank them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
-      next ? `Next to learn: ${next[1]} (${done.length}/${KD.GOALS.length})` : `All ${KD.GOALS.length} learned`].filter(Boolean).join('\n');
-    // In a circle, just the line and who is in it: the rest would stand in front of their faces.
-    const withMe = jam.names();
-    if (withMe.length) panel.textContent = [mode.saidT > 0 ? mode.said : doing,
-      `In the circle: ${withMe.join(', ').replace(/, ([^,]*)$/, ' and $1')}${jam.together() > 3 ? ` · together ×${jam.together()}` : ''}${k.score ? ` · ${k.score} pts` : ''}`].join('\n');
-    if (mode.friends) panel.textContent = damaSays(mode.saidT > 0 ? mode.said : doing, gripKey, aim.pad);
+    // Up when there is something new: what you just landed, the line you are on, then a trick to try. Every button from here is only for
+    // somebody who has stopped (mode.ask, whisper.js).
+    mode.ask = tamaHeld || flying ? undefined : doing;
+    const withMe = jam.names(), said = mode.saidT > 0 && mode.said !== lineNames.at(-1) ? mode.said : '', tips = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3;
+    const line = lineNames.length ? `${lineNames.slice(-4).join(' › ')}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts` : ''}` : '';
+    if (mode.friends) tell(damaSays(said), `${fg.S.seq}|${fg.S.step}|${lineNames.length}`, fg.S.step === 'choose');
+    else if (tips) tell(`Tipping\n${stick('stick', 'A D')} toward the way it leans`, 'tips', true);
+    else if (withMe.length) tell(`${said || line || 'In the circle'}\n${withMe.join(', ').replace(/, ([^,]*)$/, ' and $1')}${jam.together() > 3 ? ` · together ×${jam.together()}` : ''}${k.score ? ` · ${k.score} pts` : ''}`, `${said}|${lineNames.length}|${withMe.length}`);
+    else if (said || line) tell(said ? `${said}\n${line}`.trimEnd() : line.replace(' · ', '\n'), `${said}|${lineNames.length}`);
+    else if (k.call) tell(`Try: ${k.call.name}\n${how(k.call.how)}`, k.call.name);
+    else tell(next ? `Next: ${next[1]}\n${done.length} of ${KD.GOALS.length} learned` : `Best line ${best.line}\nbest score ${best.score ?? 0} · best moshikame ${best.mosh}`, 'next');
   }
 
   // ---- Dominoes: sat at the café table across from Dot. The game itself (dominoTable.js) loads when you sit. ----
@@ -3880,8 +3893,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (touch && !pad) return mode.over ? 'Preview again: back to the ball' : mode.meter ? 'Hit again to hit · Menu cancels' : 'Stick aims · drag to look round';   // the buttons say the rest
     const [hit, back, look, home, aim] = pad ? ['✕', '◯', '△', 'L2', 'Left stick'] : ['Space', 'Esc', '2', 'C', 'A D'];
     if (mode.over) return `${look} back to the ball`;
-    if (mode.meter) return `${hit} hit · ${back} cancel`;
-    return `${aim} aim (${pad ? 'L1' : 'Q'} fine) · ${hit} swing · ${home} center · ${look} preview · ${pad ? 'right stick' : 'drag'} view`;
+    if (mode.meter) return `${hit} hits · ${back} cancels`;
+    return `${hit} starts the swing, again to hit · ${aim} aim${pad ? 's' : ''} (${pad ? 'L1' : 'Q'} fine) · ${pad ? 'the right stick looks' : 'drag to look'} round · ${look} shows the whole hole · ${home} looks along the arrow · ${back} gives up the round`;
   }
   function startGolf(first, at = site) {
     site = at;
@@ -3890,7 +3903,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     golfAside(first);
     getOff('golf', { first, hole: first, strokes: [], n: 0, wait: 0, next: null, said: '', meter: null, last: null, over: false, wasA: true, wasB: true, step: 0, turn: 0 });
     toGolfHole();
-    toast(`${course.name}: ${holes.length - first} hole${holes.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${course.par}`}`, 4);
   }
   const golfAside = hole => park(...site.toWorld(hole, site.course.holes[hole].tee[0], -1.6));   // the bike, in front of a tee
   // The camera round the ball: the way it looks (yaw, a heading on the hole), raised (rad), how far out (times), and whether it is
@@ -3916,7 +3928,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     Object.assign(golfCam, { yaw: mode.yaw, up: 0, zoom: 1, home: false });
     mode.meter = null;
     mode.said = '';
-    mode.told = 7;
     golfBall.visible = me.visible = putter.visible = true;
     held.visible = false;
     snap = true;
@@ -3927,12 +3938,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.strokes.push(n);
     holes[mode.hole] = Math.min(holes[mode.hole] ?? Infinity, n);
     did('minigolf', 1, h.name); skill('mini');
-    toast(`${how ? how + ' ' : ''}${h.name}: ${n} stroke${n > 1 ? 's' : ''}. ${n === 1 ? 'Hole in one' : word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
+    holeSaid(n, h.par, (how ?? '').replace(/\.$/, ''));
     if (n === 1) earn(3, 'Hole in one!');
     else if (diff < 0) earn(1, 'Under par.');
     mode.wait = 2.4;
     mode.next = mode.hole + 1 < site.course.holes.length ? 'hole' : 'done';
-    showCard(false);
   }
   function finishGolf() {
     const total = mode.strokes.reduce((a, b) => a + b, 0), par = site.course.holes.slice(mode.first).reduce((n, h) => n + h.par, 0), vs = total - par;
@@ -3975,7 +3985,6 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         mode.n++;
         const wet = site.course.id === 'volcano' ? 'In the lava' : 'In the water';
         mode.said = `${wet.toLowerCase()}: one stroke penalty`;
-        toast(`${wet}: one stroke penalty. Play again from where you hit it.`, 3);
         Object.assign(ball, { u: ball.rest[0], v: ball.rest[1], vu: 0, vv: 0, up: 0, state: 'rest' });
       }
       if (ball.state === 'rest') {
@@ -4035,7 +4044,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     golfLooks.frame(golfClock, dt, camera.position, { site, hole: i, ball });
     // The meter on the left, with a notch at the last shot's power, and the arrow.
     const aiming = ball.state === 'rest' && mode.wait <= 0 && !mode.over, power = mode.meter ? meterPower(mode.meter) : 0;
-    swingEl.style.display = aiming ? 'block' : 'none';
+    swingEl.style.display = aiming ? 'block' : 'none'; swingEl.style.opacity = mode.meter ? 1 : 0;   // up for the swing
     swingEl.style.left = `calc(${fingers() && !aim.pad && !tallPhone() ? 180 : tallPhone() ? 12 : 32}px + env(safe-area-inset-left))`;   // on a touch screen, clear of the thumb stick (held upright, it is above it)
     swingFill.style.clipPath = `inset(${(1 - power) * 100}% 0 0 0)`;
     notch.style.display = mode.last != null ? 'block' : 'none';
@@ -4080,10 +4089,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       follow(b.x - Math.sin(V) * 1.6, b.y + 0.7, b.z - Math.cos(V) * 1.6, rolling ? golfBall.position : before(ball.u, ball.v, 1.1, 0), dt);
     } else if (moving(ball)) orbit(golfBall.position, golfBall.position.clone().add(new THREE.Vector3(Math.sin(V) * 0.6, 0.35, Math.cos(V) * 0.6)));
     else orbit(at, at.clone().add(new THREE.Vector3(Math.sin(V) * 0.6, 0.45, Math.cos(V) * 0.6)));
-    const sofar = mode.strokes.reduce((a, b) => a + b, 0) - site.course.holes.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
-    if (mode.told > 0) mode.told -= dt;                // the hole's name and what it is, for its first few seconds; then how it goes
-    panel.textContent = `Hole ${i + 1}   ·   Par ${h.par}   ·   Putts ${mode.n}\n${mode.told > 0 && !mode.n ? `${h.name}: ${h.blurb}`
-      : `${mode.said ? `${mode.said[0].toUpperCase()}${mode.said.slice(1)} · ` : ''}round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`}`;
+    if (mode.toldT > 0) mode.toldT -= dt;
+    const wet = mode.said.startsWith('in the '), [ran, togo] = mode.said.split(', ');
+    if (moving(ball)) tell('', 'roll');
+    else if (mode.toldT > 0) tell(mode.told);
+    else tell(!mode.n ? `${h.name}\nhole ${i + 1} of ${site.course.holes.length} · par ${h.par} · ${h.blurb}` : wet ? `${mode.said.split(':')[0]}\none stroke penalty, again from where you hit it` : `${togo ?? ran}\nputt ${mode.n + 1}, par ${h.par}`, `${i}|${mode.n}`);
   }
 
   // ---- On foot: off the bike and walking about. The bike is left leaning on the nearest tree, up on its kickstand,
@@ -4300,7 +4310,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   let swapT = 0;
   function swapSay(to) {
     const list = hotbar(), h = to ?? list.find(o => o.id === (gear.hand ?? '')) ?? list[0], next = list[nextInHand(list, h.id)];
-    const held = !to && discSwitch(), html = `<span style="font-size:30px;line-height:1">${h.icon}</span><span>${h.name}</span>${next.id === h.id ? '' : `<span style="opacity:.7;font-size:12px;border-left:1px solid #666;padding-left:10px">${held ? 'hold for' : 'next'} <span style="font-size:18px;vertical-align:-2px">${next.icon}</span></span>`}`;
+    const held = !to && discSwitch(), html = `<span style="font-size:30px;line-height:1">${h.icon}</span><span>${h.name}</span>${next.id === h.id ? '' : `<span style="opacity:.7;font-size:12px;border-left:1.5px solid #2b1d14;padding-left:10px">${held ? 'hold for' : 'next'} <span style="font-size:18px;vertical-align:-2px">${next.icon}</span></span>`}`;
     if (swapEl.innerHTML !== html) swapEl.innerHTML = html;
     swapEl.style.top = innerHeight < 480 ? '80%' : '66%';   // on a phone on its side, under the help and between the thumbs
     swapEl.style.display = 'flex'; swapT = SWAP_SHOWN;
@@ -6860,7 +6870,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (mode.disc) { const d = mode.disc; follow(d.x - Math.sin(mode.theirYaw) * 6, d.y + 3, d.z - Math.cos(mode.theirYaw) * 6, discMesh.position, dt); }
     else if (mode.wait > 0) follow(camera.position.x, camera.position.y, camera.position.z, discMesh.position, dt);
     else follow(lie[0] - fx * 4.2 + fz * 1.5, y + 2.4, lie[1] - fz * 4.2 - fx * 1.5, new THREE.Vector3(lie[0] + fx * 10, y + 1.2, lie[1] + fz * 10), dt);
-    panel.textContent = `Hole ${mode.hole + 1} of ${S.count} · par ${h.par}\n${S.turn === club.me() ? 'Your disc is down' : `${palName(S.turn)} to throw, ${US.feet(Math.hypot(lie[0] - h.basket[0], lie[1] - h.basket[1]))} out (throw ${S.throws[S.turn] + 1})`}\n${scores()}`;
+    tell(`${S.turn === club.me() ? 'Your disc is down' : `${palName(S.turn)} to throw`}\n${S.turn === club.me() ? '' : `${US.feet(Math.hypot(lie[0] - h.basket[0], lie[1] - h.basket[1]))} out · `}${scores()}`, `${mode.hole}|${S.turn}|${S.throws[S.turn]}`);
     return true;
   }
 
@@ -6920,13 +6930,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     return ev;
   }
   function flushDama() { if (fg.out.length) club.send({ show: { k: 'dama', seq: fg.S.seq, f: fg.out } }); fg.out = []; fg.outT = 0; }
-  function damaSays(doing, gripKey, padIn) {
+  function damaSays(said) {
     const S = fg.S, got = kdm.names, mine = !mode.watch;
-    const next = S.word[S.letters[S.turn]], P = padIn ? ['✕', '△'] : fingers() ? ['Toss', 'Grip'] : ['Space', 'F'];
+    const next = S.word[S.letters[S.turn]], gripKey = onPad ? '△' : fingers() ? 'Grip' : 'F', P = onPad ? ['✕', '△'] : fingers() ? ['Toss', 'Grip'] : ['Space', 'F'];
     if (S.step === 'choose') return [mine ? `${P[0]} prove it: ${palName(S.setter)} must land it again, or you keep your letter off\n${P[1]} take the ${next}` : `${palName(S.turn)}: prove it, or take the ${next}?`, S.set.join(' › '), scores()].join('\n');
     const top = S.set ? `${S.step === 'prove' ? mine ? 'Prove it' : `${palName(S.turn)} to prove it` : `${mine ? 'Match' : `${palName(S.turn)} to match`} (${S.tries > 1 ? `${S.tries} tries` : 'last try'})`}: ${S.set.map((s, i) => i < got.length ? `✓ ${s}` : s).join(' › ')}`
       : `${mine ? 'Your set' : `${palName(S.turn)} is setting`}${got.length ? `: ${got.join(' › ')}${mine ? ` (hold ${gripKey} to set it)` : ''}` : mine ? ': land a line, then put it down' : ''}`;
-    return [top, scores(), mine ? doing : ''].filter(Boolean).join('\n');
+    return [said, top, scores()].filter(Boolean).join('\n');
   }
 
   // Cans. Every frame: the count, the friends' stones. True once it is over.
@@ -7255,10 +7265,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       let words = mode.room || mode.kept !== undefined ? '' : mode.kind === 'work' ? workHelp(aim.pad, fingers()) : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (words && SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
-      if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
-      // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game. The kendama's goes on any: it lies over the hand that catches the tama.
-      if (helpOf !== mode.kind) { if (mode.kind === 'foot' && helpOf !== 'work') state.settings.footTold = (state.settings.footTold || 0) + 1; helpAge = mode.kind === 'foot' && helpOf === 'work' ? 99 : 0; helpOf = mode.kind; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
-      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play || mode.pitch || mode.seat?.camp || mode.seat?.work)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'kendama' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
+      const hobby = HOBBIES.has(mode.kind);        // whisper.js shows them, once the game has had its frame
+      if (!hobby && help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
+      // On foot, only for a few seconds, the first few times. On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds.
+      if (helpOf !== mode.kind) { if (mode.kind === 'foot' && helpOf !== 'work') state.settings.footTold = (state.settings.footTold || 0) + 1; helpAge = mode.kind === 'foot' && helpOf === 'work' ? 99 : 0; helpOf = mode.kind; } else helpAge += dt;
+      if (!hobby) help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play || mode.pitch || mode.seat?.camp || mode.seat?.work)) && !((fingers() && !aim.pad || mode.kind === 'foot') && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       turnMills(dt);
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);
@@ -7279,6 +7290,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       else if (mode.kind === 'roll') rollFrame(dt);
       else brewFrame(dt, aim);
       openTick(dt);
+      if (mode && HOBBIES.has(mode.kind)) whisper.frame(dt, { kind: mode.kind === 'club' ? gunClub.what() : mode.kind, words: mode.tut || mode.fly ? '' : words, ask: mode.ask, aim, beat: mode.beat ?? panel.dataset.beat, stay: mode.stay ?? panel.dataset.stay === '1', quiet: mode.taught, still: !!mode.disc || mode.wait > 0 || mode.watch || mode.kind === 'fish' && fishing.phase !== 'ready' || mode.kind === 'film' });
+      else whisper.frame(dt, null);
       if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, aim);   // L3 sips or drags everywhere; on foot L1 runs
       else if (mode?.kind !== 'break') meter.style.display = 'none';
       fireNow(dt);
