@@ -7222,7 +7222,7 @@ function boardOn(kind, loan) {
   endRace(); photo.cut(); hands.letGo();
   const first = !state.skate || state.skate.fresh; delete state.skate?.fresh;
   skating.start(kind); firstFrame = true;
-  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; L2 tucks, □ drags a foot. R2 slides, as far as you squeeze it; so does the right stick across. That stick pulled back and flicked forward ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
+  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; L2 tucks (a little of it is low), □ drags a foot. Low or fast, ✕ puts a glove down: you corner harder, and a little R2 kicks out from there. R2 slides, as far as you squeeze it; so does the right stick across. That stick pulled back and flicked forward ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
 }
 // Falling on foot, and ✕ again: the board under your feet (activities.js footFrame, skating.js catch), where a board is to be had and rolls, once the board's tree has it.
 function boardUnder(w) {

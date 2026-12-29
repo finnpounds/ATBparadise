@@ -72,6 +72,12 @@ const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too de
 // meeting) read as a wall in the one step that crossed it, and 13 cm sent the bike 2 m up: the wheels roll over that one after
 // the other, so it counts for no more than its rise over the bike's own length. now: the slope over this step; long: over a wheelbase.
 const lipOf = (now, long) => { const sudden = now - long; return sudden < 0.15 ? now : long + 0.15 * Math.max(0, 1 - (sudden - 0.15) / 0.35); };
+// Legs that take up a lip at speed (Finn, 2026-12-29: "you shouldn't fly quite as high off jumps", "you just often are cooking down a trail and get air
+// into the next jump"). A throw goes with the speed and its length with the square of it, so past 20 mph a jump built for 15 was flown clean past its landing.
+// As the wheels leave, how fast the lip throws the bike up off the trail's own slope (read `reach` m each way) counts whole up to `free` m/s, and past
+// that only by `keep`; pushed off (a pump), by `pump`; never more than `most` taken. So little jumps and slow riding are as they were, and faster is
+// always at least as much air. A hop's own part is never touched, nor a jump you dug yourself (you chose how big it is), and the maps' own rider has none of it. Guesses.
+const SOAK = { free: 2.4, keep: 0.4, pump: 0.7, most: 2, reach: 12 };
 const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
 const SWEEP = { wait: 0.32, each: 0.13 };   // s: how long a friction lever is held before it runs on, and then for each cog (guesses)
 const COASTER = 3.4;    // m/s²: the most a cold coaster brake slows you on the flat, about what a back hand brake does (a guess)
@@ -201,7 +207,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     puddleIce: false,   // the puddles are frozen (set by the game in deep winter)
     inPuddle: 0,        // how deep in one the bike is, 0 to 1 (for the splash)
     wind: null,         // [x, z] m/s of wind where the bike is; the game sets it (none: still air)
-    hopped: false, hopTip: 0,           // in the air from a hop (not off a lip), and how far the front is lifted by it (rad)          // the most the bike was whipped sideways this jump (rad); seconds left of drifting out of a crossed-up landing             // a tabletop in the air: how far the bike is laid over (rad), and the most this jump
+    lipUp: null, hopped: false, hopTip: 0,           // in the air from a hop (not off a lip), and how far the front is lifted by it (rad)          // the most the bike was whipped sideways this jump (rad); seconds left of drifting out of a crossed-up landing             // a tabletop in the air: how far the bike is laid over (rad), and the most this jump
     slide: 0, dab: false,               // seconds the tyres have been sliding sideways; a foot down to save it
     manual: false,                      // the front is up with the pedals still: a manual, not a wheelie
     trick: '',          // set on the step a trick is finished ('tabletop', 'nose-pivot'); the game reads and clears it
@@ -1063,11 +1069,13 @@ export function stepBike(b, input, dt, world) {
   if (world.rockUnder && !walking) {
     const [faceH, faceLift] = world.rockUnder(b.x, b.z), v0 = Math.hypot(b.vx, b.vz);
     const clear = b.y - world.height(b.x, b.z);       // a hop coming down onto it: the wheels meet its top and roll on over, not a dead stop in the air
+    const hopKnock = F.play && b.hopped ? 0.1 : 0.3;  // a hop pressed late still gets the wheels most of the way up (Finn, 2026-12-29: "you should be able to bunny hop logs well"; a guess)
     const flying = !b.grounded && clear > 0.08;        // skimming a few cm up off a root counts as on the ground: it met the face as a dead stop
-    if (faceLift > 0 && faceH > ROLL_MAX && !b.climb) {
+    const over = F.play && !b.grounded && clear > faceH;   // hopped clean over: it was met all the same, and cost a quarter of the speed (found 2026-12-29)
+    if (faceLift > 0 && faceH > ROLL_MAX && !b.climb && !over) {
       const up = b.wheelie > 0.12 || b.hopping || flying || clear > faceH * 0.6, bounce = faceH <= 0.36 + 0.06 * give && v0 > 3 - give;
       if (up || bounce) {
-        const k = 1 - Math.min(0.5, knock * (faceH / wheelF) ** 2 * (up ? 0.3 : 0.85));
+        const k = 1 - Math.min(0.5, knock * (faceH / wheelF) ** 2 * (up ? hopKnock : 0.85));
         b.vx *= k; b.vz *= k;
         b.climb = faceH; b.rearDue = T.wheelbase / Math.max(v0 * k, 0.6);
         b.rockHit = faceH * (up ? 0.4 : 1); b.pitch += faceH * (up ? 0.5 : 1.5);
@@ -1076,7 +1084,7 @@ export function stepBike(b, input, dt, world) {
     if (b.rearDue > 0 && (b.rearDue -= dt) <= 0) {
       const light = b.pump > 0 || b.hopping || !b.grounded, v1 = Math.hypot(b.vx, b.vz);
       if (!light && b.climb > 0.35 && v1 < 2.5) { b.vx *= 0.15; b.vz *= 0.15; b.stuffed = 0.6; }
-      else { const k = 1 - Math.min(0.5, knock * (b.climb / wheel) ** 2 * (light ? 0.3 : 0.85)); b.vx *= k; b.vz *= k; }
+      else { const k = 1 - Math.min(0.5, knock * (b.climb / wheel) ** 2 * (light ? hopKnock : 0.85)); b.vx *= k; b.vz *= k; }
       b.rockHit = b.climb * (light ? 0.4 : 1);
       b.pitch -= b.climb * 0.8;                        // the back kicks up in its turn
     }
@@ -1140,6 +1148,14 @@ export function stepBike(b, input, dt, world) {
   if (b.rail > 0.3 && pressed && !wasAir && !b.hopping && !hop && b.y - ground < 0.6) b.y = Math.min(b.y, ground);
   const contact = b.y <= ground;
   b.grounded = contact || (!wasAir && !b.hopping && b.y - ground < HUG + b.liftWas);   // off the back of a rock or root the wheel follows it down rather than flying
+  if (F.play && !b.grounded && !wasAir && b.lipUp !== null) {
+    const v = Math.hypot(b.vx, b.vz);
+    if (v > 3 && !world.OWN_JUMPS?.some(j => Math.hypot(b.x - j[0], b.z - j[1]) < j[3] / 2 + 2)) {
+      const dx = b.vx / v * SOAK.reach, dz = b.vz / v * SOAK.reach, trail = (world.height(b.x + dx, b.z + dz) - world.height(b.x - dx, b.z - dz)) / (2 * SOAK.reach);
+      b.vy -= Math.min(SOAK.most, Math.max(0, b.lipUp - trail * v - SOAK.free) * (1 - (b.pump > 0 ? SOAK.pump : SOAK.keep)));
+    }
+    b.lipUp = null;
+  }
   b.impact = 0;
   if (b.grounded && wasAir) {
     // Landing: the part of the speed square to the ground is the impact; the part along it is kept.
@@ -1231,6 +1247,7 @@ export function stepBike(b, input, dt, world) {
     // bank of a reservoir) lifts the bike onto it instead of firing it into the sky.
     const speed = Math.hypot(b.vx, b.vz), px = b.x - b.vx * dt, pz = b.z - b.vz * dt, land = ground - lift, rise = (land - world.height(px, pz)) / dt;   // the land's own rise: a rock or root's is soaked up by tyres and legs, not a launch
     b.vy = Math.max(-speed, Math.min(speed, speed > 1 ? speed * lipOf(rise / speed, (land - world.height(b.x - b.vx / speed * WHEELBASE, b.z - b.vz / speed * WHEELBASE)) / WHEELBASE) : rise)) + hop * pop;
+    b.lipUp = b.vy - hop * pop;                        // what the ground alone gives (SOAK)
     b.hopping = hop > 0;
     if (hop) { b.hopped = true; b.hopTip = pop > 1 ? 0.34 : 0.22; } else b.hopped = false;
   } else if (b.grounded && hop) {                      // a hop from that light contact

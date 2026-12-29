@@ -13,7 +13,7 @@ const fromAbove = f => (...a) => { const was = world.feetAt(null); try { return 
 // the water. All of it is a guess at how a real one of the size goes: nothing here was measured.
 export const MOTORS = {
   skiff: { name: 'skiff', top: 9.6, push: 3.4, turn: 1.0, hold: 1.7, hump: 3.4, g: 6.5, bank: 0.2, len: 4.4, beam: 1.7, tall: 1.5, back: 0.4, carries: true },
-  airboat: { name: 'bayou boat', top: 16.5, push: 5.4, turn: 1.75, hold: 0.3, hump: 2, g: 12, bank: 0.12, len: 5, beam: 2.2, tall: 3.1, back: 0.12, carries: true, shallow: true },
+  airboat: { name: 'bayou boat', top: 16.5, push: 5.4, turn: 1.75, hold: 0.3, hump: 2, g: 12, bank: 0.12, len: 5, beam: 2.2, tall: 3.1, back: 0.25, carries: true, shallow: true },
   jetski: { name: 'jet ski', top: 19.5, push: 8.5, turn: 2.1, hold: 1.5, hump: 3.2, g: 13, bank: 0.5, len: 3, beam: 1.1, tall: 1.5, back: 0.2, hops: true },
   lobster: { name: 'lobster boat', top: 6.6, push: 1.2, turn: 0.42, hold: 1.3, hump: 99, g: 2.2, bank: -0.05, len: 10.4, beam: 3.4, tall: 3.6, back: 0.5, carries: true, deck: true },
 };

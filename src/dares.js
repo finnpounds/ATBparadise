@@ -59,7 +59,7 @@ export const DARES = {
     ['The Pit Lane', 'S', 'Pit lane limit', 'pace', { kmh: 22 * MPH }, 'Over the limit. The stewards are looking into it.'],
     ["The Ram's Skull", 'S', 'Ramming speed', 'pace', { kmh: 22 * MPH }, 'He would have approved.'],
     ['The Sentinels', 'S', 'Past the guards', 'pace', { kmh: 17 * MPH }, 'They never turned their heads.'],
-    ['The Permanent Camper', 'S', 'Temporary flyer', 'air', { m: 30 * FT }, 'The camper leaves for nobody, but that turned a mirror.'],
+    ['The Permanent Camper', 'S', 'Temporary flyer', 'air', { m: 25 * FT }, 'The camper leaves for nobody, but that turned a mirror.'],
     ['The Dry Read', 'S', 'Skip a chapter', 'air', { m: 30 * FT }, 'You missed the slow bit in the middle.'],
     ['Newspaper Rock', 'S', 'Make the news', 'air', { m: 25 * FT }, 'Somebody ought to peck that into the rock.'],
     ['The Eye of the Whale', 'S', 'Blink', 'air', { m: 16 * FT }, 'It saw that.'],
@@ -124,7 +124,7 @@ export const DARES = {
     ['Machair Picnic Table', 'W', 'Table for one', 'air', { m: 18 * FT }, 'You were not asked to clear it. You cleared it.'],
     ["The Angels' Share", 'W', 'Two per cent', 'dash', { to: 'The Bus Shelter', par: 160 }, 'Nothing evaporated on the way.'],
     // The south: Balnain, the corrie, Sgùrr Mòr.
-    ['The Top Shelf', 'S', 'Never mind the road', 'dash', { to: 'The Last Biscuit', par: 50 }, 'It was shortbread. It was worth it.'],
+    ['The Top Shelf', 'S', 'Never mind the road', 'dash', { to: 'The Last Biscuit', par: 40 }, 'It was shortbread. It was worth it.'],
     ['The Halfway Seat', 'S', 'Not sitting down', 'pace', { kmh: 27 * MPH }, 'You did look, though.'],
     ['The Balnain Library', 'S', 'Overdue', 'air', { m: 18 * FT }, 'The fine is waived.'],
     ['The Passing Place', 'S', 'After you', 'air', { m: 18 * FT }, 'That is one way to let somebody by.'],
