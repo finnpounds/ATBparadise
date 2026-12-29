@@ -17,10 +17,12 @@ import { anglers } from './fishing.js';
 import { launches } from './boats.js';
 import { holes } from './swim.js';
 import { spotBy, facing } from './routines.js';
-import { onTheNetwork, readyWay, cutOff } from './riders.js';
+import { onTheNetwork, readyWay, wayLong, cutOff } from './riders.js';
 
 export const REST = 300, FIRST = 90, ODDS = 0.5;                       // seconds between one asking and the next, before the first, and how often a chat that could be one is. Guesses
 export const FAR = { walk: 420, ride: 1500 }, STAYS = 200, LASTS = 900;       // metres off, as the crow flies, and how long they stay once you are there or wait for you, s
+const JOINS = 320, RIM = 76;                                          // the horse match (horsering.js): how near you are, m, when whoever asked you is got up on a horse for it, and how near its middle you are there. Guesses
+const TRAIL = 2000, LATE = 420;                                       // how far a rider asks you to by the trails, m, however near it is as the crow flies; and when they are there if nobody has seen them on the way, s. Guesses
 const SEE = 16;                                                       // metres from the place, or from them at it, that you have come
 
 // kind: what: the thing you'd be meeting them for. icon: the mark. act: what they do there (ACTS in routineMesh.js). day: not after dark. story: there from the start in Story mode.
@@ -66,6 +68,7 @@ export const OWN = {
   imke: { light: 'I’m going to look at a square of sky. It’s the best painting here, and nobody painted it. Come with?', sight: 'I want to look at PLACE before I get it wrong again. Come along?' },
   teodor: { canoe: 'I have never been in a canoe. Today, I think. Come with me? You can hold the camera.', sight: 'It’s in my guidebook. PLACE. I’ve been four times. Come with me?' },
 };
+export const RING = ['Here we are. The spare horse is yours. Ride in with your marker up, and I’ll shout for you from here.', 'Look at them go! Hop on the spare one and get in there. I’ll have the next one.'];
 export const YES = ['Yes! Come on, then.', 'Good. I hoped you’d say that.', 'Great. I’ll see you over there, or come along with me.', 'Really? Oh, this’ll be good.', 'Perfect. I’m going right now.', 'Ha! Knew it. Let’s go.', 'You won’t be sorry. It’s this way.'];
 // What each is for, by what they do in a day (routinebook.js) or are into (likes.js, sesh.js); the riders' own games are in `does` (riders.js).
 const BY_ACT = { fish: ['fish', 'canoe'], skim: ['swim', 'fish', 'canoe', 'ducks'], birds: ['view', 'light'], look: ['view', 'sight', 'hike'], sit: ['view', 'light', 'dominoes'], read: ['light', 'dominoes'], write: ['light', 'sight'], listen: ['light'], dance: ['party', 'kendama'], cheer: ['paint', 'skeet', 'horse'], feed: ['horse', 'fish'], water: ['light'], stretch: ['swim', 'paint'], taichi: ['light'], pick: ['hole', 'cans'], sweep: ['golf', 'dominoes'], dig: ['hole', 'pies'], coffee: ['dominoes', 'golf', 'meet'], photo: ['sight', 'view'], nap: ['view'], paint: ['light', 'sight'] };
@@ -78,7 +81,7 @@ export function everywhere({ runs = [] } = {}) {
   const out = [], add = (kind, key, x, z, name, tried = () => false) => out.push({ id: `${MAP_ID}:${kind}:${key}`, kind, x, z, name, tried });
   for (const F of FIELDS) { const s = spotOf(F); add('paint', F.c.id, s.x, s.z, F.name, st => ['ffa', 'team'].some(m => st.club?.paint?.[recKey(m, F.c)]?.played)); }
   const ran = (st, c) => Object.keys(st.club?.mounts?.runs ?? {}).some(k => k.startsWith(`${MAP_ID}.${c.id}:`));
-  for (const c of runs) if (c.kind === 'horse') add('horse', c.id, c.x, c.z, 'the horse field', st => !!st.club?.mounts?.paint?.horse?.played); else if (c.kind === 'boat') add('ducks', c.id, c.x, c.z, 'the duck run', st => ran(st, c)); else if (c.kind === 'bike') add('pies', c.id, c.x, c.z, 'the pie tins', st => ran(st, c));
+  for (const c of runs) if (c.ring) { add('horse', c.id, c.x, c.z, 'the horse field', st => !!st.club?.mounts?.paint?.horse?.played); Object.assign(out.at(-1), { ring: true, stand: c.stand }); } else if (c.kind === 'horse') add('horse', c.id, c.x, c.z, 'the horse field', st => !!st.club?.mounts?.paint?.horse?.played); else if (c.kind === 'boat') add('ducks', c.id, c.x, c.z, 'the duck run', st => ran(st, c)); else if (c.kind === 'bike') add('pies', c.id, c.x, c.z, 'the pie tins', st => ran(st, c));
   COURSES.forEach((c, i) => { const h = c.holes[0]; if (!h) return; if (c.wild) add('hole', c.key, ...h.tee, the(c.name), st => !!st.wild?.[c.key]); else if (!i && VENUES.disc) add('disc', i, ...h.tee, 'the disc golf course', st => scoresOf(st, i).discBest != null); });
   GOLF_SITES.forEach((g, i) => { if (!i && VENUES.golf) add('golf', i, ...VENUES.golf.spots[0], the(g.course.name), st => (st.golf?.[g.course.id]?.best ?? (g.course.id === 'fells' ? st.golfBest : null)) != null); });
   if (KENDAMA && VENUES.kendama) add('kendama', 0, KENDAMA.x, KENDAMA.z, 'the kendama spot', st => (st.kendamaDone?.length ?? st.kendama ?? 0) > 0);
@@ -96,24 +99,27 @@ export function everywhere({ runs = [] } = {}) {
   return out;
 }
 
-// from: { state, riders, rounds, routines, runs(), now() { hour, warm, frozen }, extra() [{ kind, key, x, z, name }] (what is on just now), open() (asking is all right just now), rand, keep }
+// The courses, with the horse match (horsering.js) in the place of the old targets where the island has one. They stand by the spare horse, and out of the way.
+export const ringed = (runs, ring) => !ring?.post ? runs : [...runs.filter(c => c.kind !== 'horse'), { kind: 'horse', id: 'ring', ring: true, x: ring.ground.x, z: ring.ground.z, stand: (([x, z]) => { const d = Math.hypot(x - ring.ground.x, z - ring.ground.z); return { x: x + (x - ring.ground.x) / d * 7, z: z + (z - ring.ground.z) / d * 7 }; })(ring.post) }];
+
+// from: { state, riders, rounds, routines, runs(), now() { hour, warm, frozen }, extra() [{ kind, key, x, z, name }] (what is on just now), play(p) (puts them in the horse match; false if you'd see it happen), open() (asking is all right just now), rand, keep }
 export function createComeAlong(from) {
   const { state, rounds, routines } = from, rand = from.rand ?? (() => Math.random()), spots = new Map(), jobs = [], said = new Map(), askedBy = new Map();
   let places = null, clock = 0, last = FIRST - REST, plan = null, out = null, invited = null, look = 0, turns = 0;
   const been = () => state.along?.been ?? {}, isRider = p => !!p.does && 'pace' in p && 'rig' in p, at = p => isRider(p) && p.at ? { x: p.at.walk[0], z: p.at.walk[1] } : p;
   const likes = p => isRider(p) ? [...p.does.map(d => d === 'coffee' ? 'dominoes' : d), ...BY_INTO.filter(([re]) => re.test(p.prof?.into ?? '')).map(([, k]) => k)] : [...new Set(p.stops.flatMap(s => BY_ACT[s.act] ?? []))];
   const all = () => places ??= everywhere({ runs: from.runs?.() ?? [] });
-  const fits = (q, t) => { const K = KINDS[q.kind]; return !(K.day && (t.hour < 6.5 || t.hour > 19.5)) && !(K.warm && !t.warm) && !(K.wet && t.frozen) && (!BARE || K.story); };
+  const fits = (q, t) => { const K = KINDS[q.kind]; return !(q.ring && t.dark) && !(K.day && (t.hour < 6.5 || t.hour > 19.5)) && !(K.warm && !t.warm) && !(K.wet && t.frozen) && (!BARE || K.story); };
   // Where they'd like to go, the best first: something of theirs, somewhere you haven't been, not too far.
   function wish(p) {
     const o = at(p), t = from.now(), mine = likes(p), own = OWN[p.id] ?? {}, most = isRider(p) ? FAR.ride : FAR.walk, seen = been();
     const extra = (from.extra?.() ?? []).map(q => ({ id: `${MAP_ID}:${q.kind}:${q.key}`, tried: () => false, ...q })), score = q => (q.kind in own ? 4 : mine.includes(q.kind) ? 3 : 0) + (seen[q.id] ? 0 : 2) + (q.tried(state) ? 0 : 3) + (['party', 'meet'].includes(q.kind) ? 1.5 : 0) - (['sight', 'view', 'hike', 'cans', 'hole'].includes(q.kind) ? 1 : 0) - 2 * far(q, o) / most + (code(p.id + q.id) % 100) / 60 - (said.has(q.id) ? 4 : 0);
-    return [...extra, ...all()].filter(q => fits(q, t) && far(q, o) < most && far(q, o) > 55 && spots.get(q.id) !== null).map(q => [score(q), q]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(q => q[1]);
+    return [...extra, ...all()].filter(q => fits(q, t) && far(q, o) < most && far(q, o) > 55 && spots.get(q.id) !== null).map(q => [score(q), q]).sort((a, b) => b[0] - a[0]).slice(0, isRider(p) ? 10 : 5).map(q => q[1]);
   }
   // A spot by it to stand, and whether the trails go there: looked for once a place.
   function* spotAt(q) {
     if (spots.has(q.id)) return spots.get(q.id);
-    const s = yield* spotBy(q, [], 3, from.keep ?? []), K = KINDS[q.kind];
+    const s = yield* spotBy(q.stand ?? q, [], 3, from.keep ?? []), K = KINDS[q.kind];
     const spot = s ? { x: s[0], z: s[1], face: facing(...s, q, K.act === 'kendama' ? 'look' : K.act, 12), rides: yield* onTheNetwork(...s) } : null;
     spots.set(q.id, spot); return spot;
   }
@@ -121,7 +127,7 @@ export function createComeAlong(from) {
     for (const q of wish(p)) {
       const s = yield* spotAt(q); if (!s) continue;
       const K = KINDS[q.kind];
-      if (isRider(p)) { if (!s.rides || cutOff(p)) continue; const id = `day:along:${q.id}`; if (!K.venue) { yield* readyWay(id, [s.x, s.z]); if (VENUES[id]?.lost) continue; } Object.assign(P, { q, stop: { ...s, id, act: K.act, name: q.name, say: null }, ready: true }); return; }
+      if (isRider(p)) { if (!s.rides || cutOff(p)) continue; const id = `day:along:${q.id}`; if (!K.venue) { yield* readyWay(id, [s.x, s.z]); if (VENUES[id]?.lost) continue; } if (wayLong(K.venue || id, at(p)) > TRAIL) continue; Object.assign(P, { q, stop: { ...s, id, act: K.act, name: q.name, say: null }, ready: true }); return; }
       const stop = { ...s, act: K.act === 'kendama' ? 'look' : K.act, name: q.name, say: '', trip: true, i: p.i }, way = yield* routines.wayTo(p.stops[p.i], stop);
       if (!way || way.long > FAR.walk * 2) continue;
       Object.assign(P, { q, stop: { ...stop, way }, ready: true }); return;
@@ -181,18 +187,24 @@ export function createComeAlong(from) {
       const o = out, { p, q, s } = o, me = at(p), gap = far(you, q), theirs = far(me, you);
       o.t += dt;
       const there = o.rider ? (o.venue ? p.at?.venue === o.venue : rounds.there(p)) : routines.there(p);
+      // The horse match: they are one of the four on a horse as it comes in sight, and off the trail. With you all the way, or there already in your sight, and they watch this one.
+      if (q.ring && !o.plays && !o.met && gap < JOINS && theirs > 90 && from.play?.(p)) { o.plays = true; if (o.rider) rounds.away(p, q, you); else routines.back(p, you); }
+      if (o.plays) {
+        if (gap < RIM) { out = null; ((state.along ??= {}).been ??= {})[q.id] = 1; return { p, q, say: null }; }       // the first of them to call out to you is this one
+        if (o.t > LASTS) { out = null; } return null;
+      }
       if (!there && !o.there) {
         const lost = o.rider ? !p.at && (p.broken || (p.goal !== (o.venue || s.id) && o.t > 5)) || !p.trip : p.stilled || p.gone;
         if (lost || o.t > LASTS) { stop(false); return null; }
-        // You are quicker than they are: nobody is looking, so they are there already.
-        if (!o.met && gap > 60 && gap < 190 && theirs > 90 && far(me, q) > 40) { if (o.rider) rounds.put(p, s, o.venue); else routines.arrive(p); }
+        // You are quicker than they are, or it has been a long way round: nobody is looking, so they are there already.
+        if (!o.met && gap > 60 && (gap < 190 || o.t > LATE) && theirs > 90 && far(me, q) > 40) { if (o.rider) rounds.put(p, s, o.venue); else routines.arrive(p); }
         return null;
       }
       o.there += dt;
       if (!there) { out = null; if (p.trip) p.trip = null; return null; }                                     // been, and gone on
-      if (!o.met && (gap < SEE || theirs < 9)) {
+      if (!o.met && (gap < (q.ring ? RIM : SEE) || theirs < 9)) {
         o.met = true; o.there = 0; ((state.along ??= {}).been ??= {})[q.id] = 1;
-        const L = KINDS[q.kind].here; return { p, q, say: named(L[(code(p.id) + turns) % L.length], q), at: me };
+        const L = q.ring ? RING : KINDS[q.kind].here; return { p, q, say: named(L[(code(p.id) + turns) % L.length], q), at: me };
       }
       if (o.there > STAYS && theirs > (o.met ? 9 : 40) && !p.at?.joined) stop(o.met);
       return null;

@@ -229,10 +229,10 @@ body #choose.options input { accent-color: var(--red); } body #choose.options se
 body #choose.options .sample { border-radius: 3px; font-family: var(--print); } body #choose.options table { font-size: 14.5px; }
 
 /* The sliders beside you while you ride (feelcard.js): a slip of the same paper. */
-body #feelcard { padding: 10px 12px 12px; border-radius: 3px; background: var(--paper); color: var(--ink); font: 700 14px/1.2 var(--print); box-shadow: 0 6px 20px rgba(24, 15, 9, .4); }
-body #feelcard h4 { margin: 9px 0 3px; color: var(--ink); font: 900 italic 16px/1 var(--decal); letter-spacing: 0; } body #feelcard [data-row] { border-radius: 0; }
-body #feelcard [data-row].on { background: var(--lit); box-shadow: inset 4px 0 0 var(--red); }
-body #feelcard .set input { accent-color: var(--red); } body #feelcard .set b { color: var(--red); } body #feelcard p { font: 600 13.5px/1.3 var(--print); } body #feelcard small { color: var(--soft); font-size: 12.5px; }
+body :is(#feelcard, #kencard) { padding: 10px 12px 12px; border-radius: 3px; background: var(--paper); color: var(--ink); font: 700 14px/1.2 var(--print); box-shadow: 0 6px 20px rgba(24, 15, 9, .4); }
+body :is(#feelcard, #kencard) h4 { margin: 9px 0 3px; color: var(--ink); font: 900 italic 16px/1 var(--decal); letter-spacing: 0; } body :is(#feelcard, #kencard) [data-row] { border-radius: 0; }
+body :is(#feelcard, #kencard) [data-row].on { background: var(--lit); box-shadow: inset 4px 0 0 var(--red); }
+body :is(#feelcard, #kencard) .set input { accent-color: var(--red); } body :is(#feelcard, #kencard) .set b { color: var(--red); } body :is(#feelcard, #kencard) p { font: 600 13.5px/1.3 var(--print); } body :is(#feelcard, #kencard) small { color: var(--soft); font-size: 12.5px; }
 
 /* The longboard page's pause card (boarding.js). */
 body #lb-menu .card { border-radius: 3px; background: var(--paper); color: var(--ink); font-family: var(--print); padding: 24px 28px 20px; }

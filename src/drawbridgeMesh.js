@@ -41,8 +41,9 @@ function build(D) {
     else for (let i = 0; i < n; i++) at.box(W, 0.08, (b - a) / n - 0.05, PLANKS[i * 7 % 3], 0, -0.04, a + (i + 0.5) * (b - a) / n - ox);
     for (const sd of sides) {
       at.box(0.2, road ? 0.6 : 0.34, b - a, road ? STEEL : 0x7a6244, sd * (half - 0.3), road ? -0.55 : -0.26, (a + b) / 2 - ox);
-      for (const h of [1.05, 0.55]) at.box(0.07, 0.07, b - a, RAIL, sd * (half + 0.02), h, (a + b) / 2 - ox);
-      for (let i = 0; i <= bays; i++) at.box(0.12, 1.2, 0.12, RAIL, sd * (half + 0.02), 0.55, Math.min(b - 0.07, Math.max(a + 0.07, a + (b - a) * i / bays)) - ox);
+      const lo = to === base ? Math.max(a, br.sides?.[sd][0] ?? a) : a, hi = to === base ? Math.min(b, br.sides?.[sd][1] ?? b) : b, m = Math.max(1, Math.round(bays * (hi - lo) / (b - a)));      // left out where a way comes on from the side (centers.js)
+      for (const h of [1.05, 0.55]) at.box(0.07, 0.07, hi - lo, RAIL, sd * (half + 0.02), h, (lo + hi) / 2 - ox);
+      for (let i = 0; i <= m; i++) at.box(0.12, 1.2, 0.12, RAIL, sd * (half + 0.02), 0.55, Math.min(hi - 0.07, Math.max(lo + 0.07, lo + (hi - lo) * i / m)) - ox);
     }
   };
   deck(0, u0 - 0.03, base); deck(u1 + 0.03, L, base);

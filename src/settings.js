@@ -16,6 +16,7 @@ import { INK, START_ISLE } from './localbook.js';
 import { rideFirst, footFirst } from './views.js';
 import { DIALS, LEAST, STEP, strengthOf, dialsOf, measure } from './strength.js';
 import { feelLine } from './feel.js';
+import { kenFeelLine } from './kenfeel.js';
 import { PLACES as RADIO } from './radio.js';
 import { music } from './music.js';
 import { sayAt } from './subtitles.js';
@@ -64,7 +65,7 @@ function stampSVG({ id, name, who, at }, i, page) {
 
 const canGo = id => OPEN.includes(id) && mayGo(id) && mayLeave(state, MAP_ID);
 const mayGo = id => id === MAP_ID || isOpen(state, id, story(state));   // in a story game, only the islands open by now
-export function createSettings({ bike, sound, actions, triggers, feelCard }) {
+export function createSettings({ bike, sound, actions, triggers, feelCard, kenCard }) {
   const el = document.getElementById('settings');
   // Two cards: the pause menu (Esc or Options; what you read now and then is a page further in, the notebook) and the settings.
   el.innerHTML = `<div class="paused">
@@ -99,6 +100,12 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <button data-do="feelCopy">Copy my settings as text</button>
     <button data-do="feelReset">Back to how it came</button>
     <small class="feelNow"></small>
+    <h3>Kendama</h3>
+    <button data-do="kenFeel"></button>
+    <small>Seven sliders at the side while you play: room in the juggles, and when and where a tap hits. Create on the controller, or \\ on the keys, brings them up and puts them away too.</small>
+    <button data-do="kenFeelCopy">Copy my kendama settings as text</button>
+    <button data-do="kenFeelReset">Back to how it came</button>
+    <small class="kenFeelNow"></small>
     <h3>Rider strength</h3>
     <small class="legsNow"></small>
     ${DIALS.map(([id, name, most, says]) => `<label>${name} <input type="range" min="${LEAST}" max="${most}" step="${STEP}" data-opt="strength-${id}"> <b class="now-${id}"></b><small>${says}</small></label>`).join('')}
@@ -298,7 +305,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     el.querySelector('.deadNow').textContent = `${Math.round(sd * 100)}%${sd === 0.12 ? ' (as it came)' : ''}`;
     el.querySelector('.curveNow').textContent = `${sc <= 1 ? 'linear' : sc < 1.5 ? 'a little gentle' : sc < 1.9 ? 'gentle' : 'very gentle'}${sc === 1.6 ? ' (as it came)' : ''}`;
     for (const b of el.querySelectorAll('[data-do="feel"]')) b.textContent = feelCard.on() ? 'Put the feel sliders away' : 'Tune the feel as you ride';
-    el.querySelector('.feelNow').textContent = feelLine(state.settings);
+    for (const b of el.querySelectorAll('[data-do="kenFeel"]')) b.textContent = kenCard?.on() ? 'Put the kendama sliders away' : 'Tune the kendama as you play';
+    el.querySelector('.feelNow').textContent = feelLine(state.settings); el.querySelector('.kenFeelNow').textContent = kenFeelLine(state.settings);
     const legs = dialsOf(state.settings);
     for (const [id] of DIALS) { opt(`strength-${id}`).value = legs[id]; el.querySelector(`.now-${id}`).textContent = `${Math.round(legs[id] * 100)}%${legs[id] === 1 ? ' (as it came)' : ''}`; }
     const cs = state.settings.cardSize ?? 1;
@@ -525,8 +533,10 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     if (what === 'settings') { showView('full'); focus = Math.max(0, rows.indexOf(leftAt)); legsShow(); show(); return void (focus && (rows[focus].closest('label') || rows[focus]).scrollIntoView({ block: 'center' })); }   // on the one you were last on
     if (what === 'feel') { feelCard.open(!feelCard.on()); return api.close(); }
     if (what === 'feelReset') { feelCard.reset(); return show(); }
-    if (what === 'feelCopy') {                       // (a browser copies on a click or a key, not always on a controller's press: the line is there to read)
-      const say = t => { el.querySelector('.feelNow').textContent = t; }, line = feelLine(state.settings);
+    if (what === 'kenFeel') { kenCard.open(!kenCard.on()); return api.close(); }
+    if (what === 'kenFeelReset') { kenCard.reset(); return show(); }
+    if (what === 'feelCopy' || what === 'kenFeelCopy') {                       // (a browser copies on a click or a key, not always on a controller's press: the line is there to read)
+      const ken = what === 'kenFeelCopy', say = t => { el.querySelector(ken ? '.kenFeelNow' : '.feelNow').textContent = t; }, line = (ken ? kenFeelLine : feelLine)(state.settings);
       return void Promise.resolve(navigator.clipboard?.writeText(line)).then(() => say(navigator.clipboard ? `Copied. ${line}` : line), () => say(`Click the button with the mouse to copy this. ${line}`));
     }
     if (what === 'legsReset') { delete state.settings.strength; keep(); legsShow(); return show(); }

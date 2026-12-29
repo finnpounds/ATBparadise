@@ -2,7 +2,7 @@
 // for a bend. MAP=fourwinds node tools/swoopride.mjs prints each line at four paces, then what tools/slam.mjs makes of its banks (minutes; V=9 for one speed). check.mjs rides them too.
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // { time, average, worst: farthest from the line (m), air: longest time off the ground (s), braked: share of the time, crash }
-export function rideLine(world, P, { pts }, pace, { look = 6, gain = 2.5 } = {}) {
+export function rideLine(world, P, { pts }, pace, { look = 6, gain = 2.5, feet = false } = {}) {
   const n = pts.length, h = Math.atan2(pts[2][0] - pts[0][0], pts[2][1] - pts[0][1]), b = P.createBike(...pts[0], h, world);
   b.vx = Math.sin(h) * 5; b.vz = Math.cos(h) * 5;
   let at = 0, t = 0, worst = 0, air = 0, longest = 0, braked = 0, far = 0, crash = null;
@@ -12,6 +12,7 @@ export function rideLine(world, P, { pts }, pace, { look = 6, gain = 2.5 } = {})
     at = k; worst = Math.max(worst, near);
     if (near > 12) crash = `lost the line ${at * 2} m along`;
     const v = Math.hypot(b.vx, b.vz), to = pts[Math.min(n - 1, at + Math.round(look / 2))], err = wrap(Math.atan2(to[0] - b.x, to[1] - b.z) - b.heading), fast = v > pace + 3;
+    if (feet) world.feetAt(b.y, b.x, b.z);                    // where one way goes over another, as main.js does
     P.stepBike(b, { pedal: v < pace ? 1 : 0, brake: fast ? 0.4 : 0, steer: Math.max(-1, Math.min(1, -err * gain)) }, DT, world);
     crash ??= b.crash ?? null;
     air = b.grounded ? 0 : air + DT; longest = Math.max(longest, air);
