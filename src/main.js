@@ -2928,7 +2928,7 @@ function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
   if (JUST_KEN) return missionsWere = [];      // nobody asks anything of you in the kendama mode
-  if (BARE) { const off = along.line(); return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? [], ...off ? [{ id: 'along', group: 'Company', ...off }] : []]; }      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
+  if (BARE) { const off = along.line(); return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? [], ...off ? [{ id: 'along', group: 'If you like', ...off }] : []]; }      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
   const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward() ?? (state.roam ? nextPage() : null);
   out.push(...meetups.missions());
   if (alleycat) {
