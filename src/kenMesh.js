@@ -40,7 +40,7 @@ const apart = (to, from, out, round) => {
 };
 const plus = (to, by, out) => { if (!to.isQuaternion) return out.copy(to).add(by); const a = by.length(); return a < 1e-7 ? out.copy(to) : out.copy(to).premultiply(dQ.setFromAxisAngle(dW.copy(by).divideScalar(a), a)); };
 // to: where the rules have it, turned into where it is drawn.
-function smooth(g, to, dt, near, { jolt = false, hit = false, exact = false, round = null } = {}) {
+function smooth(g, to, dt, near, { jolt = false, hit = false, exact = false, round = null, due = 0 } = {}) {
   if (!g.at) { g.at = to.clone(); g.was = to.clone(); return to; }
   if (!(dt > 0)) { if (!jolt) plus(to, dV.copy(g.place).add(g.speed), to); else { to.copy(g.at); g.late = 'jolt'; } return to; }
   if (jolt || g.late === 'jolt') {                  // on as it was going for this one frame; the next says how fast the rules go now
@@ -59,6 +59,7 @@ function smooth(g, to, dt, near, { jolt = false, hit = false, exact = false, rou
   }
   g.stopped = hit; g.wasV.copy(dV); g.was.copy(to);
   die(g.place, g.placeV, near, dt); die(g.speed, g.speedV, FAR, dt);
+  if (due) { const u = Math.max(0, 1 - dt / due) ** 2; for (const v of [g.place, g.speed, g.placeV, g.speedV]) v.multiplyScalar(u); }   // due: seconds it has left to be just where the rules have it
   plus(to, dV.copy(g.place).add(g.speed), to);
   apart(to, g.at, g.v).divideScalar(dt); g.at.copy(to);
   return to;
@@ -162,7 +163,8 @@ const BOW = 0.18;                                  // m (a guess)
 const JAB = 0.16, DRAWN = [0.035, 0.05], ROUND = 0.085;   // a downspike: seconds the hand takes to push the spike in, how far up and back it was drawn, and how far ahead of it the tama comes round (m; guesses)
 const holdOf = p => HOLD[p === 'sspike' ? 'down' : p] ?? (p === 'handle' ? HOLD.big : HOLD.spike);
 // A tap: how far ahead of the cup that is met the ken's middle is, lying at a tip of so many turns (m); of that the hand goes six tenths one way and the ken the rest the other (a guess), so they meet to either side of a line that stays where it is.
-const off = tip => { const x = (KD.SEATS.base[1] - COM) * Math.sin(2 * Math.PI * tip); return x - Math.sign(x) * KD.TAP_ON[0]; }, STRIKES = 0.014, DIPS = 0.034;   // STRIKES: m the hand dips before a tap, and goes on up after it; DIPS: and is lower between two, for the spike to go by (guesses)
+const off = tip => -KD.TAP_ON.ahead * Math.sign(Math.sin(2 * Math.PI * tip)), STRIKES = 0.014, DIPS = 0.034;   // STRIKES: m the hand dips before a tap, and goes on up after it; DIPS: and is lower between two, for the spike to go by (guesses)
+const MEETS = 0.08;                                // s
 const WAITS = [0.42, 0.9];                          // of the way from one tap to the next the hand waits where it is, till the spike has gone by over it, and then slides under the end that is coming down (Finn's six taps, from the side: about half)
 // Where the hand is through a run of taps: [ahead, up]. In step with them: it is level and on its way up as each one lands.
 function taps(k, left) {
@@ -209,6 +211,9 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   [S.tug, S.tugV] = springTo(S.tug, S.tugV, k.phase === 'swing' ? 0.05 * k.out / KD.SWING.far : flying && k.swung && !k.tapped && !k.hands.length && k.t < 0.13 ? -0.06 : 0, 16, dt);
   // Taps: the held tama is what strikes. It goes to where the base cup is coming down, near you and then far, dips and comes up into it, and goes on up a little after; the ken's middle hardly leaves its line (TAPS).
   const tapping = flying && tamaHeld && !stunt && (k.taps || k.tapped) && !k.next && !k.tight, strike = tapping ? taps(k, tLeft) : [0, 0];
+  // Over the last of the way in what is drawn is brought to just where they meet, however it was coming; and it is off again at once.
+  const due = tapping && S.knocked ? dt : tapping && k.taps && tLeft < MEETS ? tLeft + dt : 0;
+  if (due) S.w = S.knocked ? 1 : Math.max(S.w, ease(1 - tLeft / MEETS));
   strike.forEach((to, i) => { if (tapping) { if (dt > 0) S.metV[i] = (to - S.met[i]) / dt; S.met[i] = to; } else [S.met[i], S.metV[i]] = springTo(S.met[i], Math.max(-1, Math.min(1, S.metV[i])), 0, 20, dt); });
   const at0 = S.path ? S.path.p.map((v, i) => v + [0, S.met[1], S.met[0]][i]) : [0, S.met[1], S.met[0] + S.tug], H = hf(H0, [at0[0] + S.rock - DRAWN[1] * jab * toward[0], at0[1] + S.give + S.dip + DRAWN[0] * jab, at0[2] + (S.path ? S.tug : 0) + S.reach - DRAWN[1] * jab * toward[1]]), sunk = H.y - H0.y;
   const tama = { q: new THREE.Quaternion() }, G = S.g, j = S.jolt, hit = S.hit;
@@ -322,7 +327,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     tamaAt = hf(H, [0, S.lift, 0]);
     if (stunt) tama.q.identity(); else tama.q.setFromAxisAngle(R, Math.PI * S.up);
     if (k.other) tamaAt = hf(H0, [S.oth[0], k.other.y + (S.dy *= Math.exp(-10 * dt)), S.oth[1]]);
-    tamaAt = glided('tama', tamaAt, { jolt: j.tama, hit: caught || (tapping && !!k.tapped) }); smooth(G.tq, tama.q, dt, NEAR.tq, { jolt: j.tq, round: R });
+    tamaAt = glided('tama', tamaAt, { jolt: j.tama, hit: caught || (tapping && !!k.tapped), due }); smooth(G.tq, tama.q, dt, NEAR.tq, { jolt: j.tq, round: R });
     // The ken from the inside out: rolled about its own length (a barrel roll, or a tre flip's half of one), tipped over
     // end to end about R, turned flat about U (which way it faces, and a tre flip's shove-it), and leaning on a stall.
     const on = KD.KEN_SPOTS[KD.STATES[flying ? k.dest : k.state].spot], Q = S.turning;
@@ -331,7 +336,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     if (!flying || S.knocked) Q.v = [flying || k.phase !== 'swing' ? 0 : dt > 0 && S.outWas != null ? (k.out - S.outWas) / (2 * Math.PI * dt) : 0, 0], Q.at = [0, flying ? k.hit : 0], S.outWas = k.phase === 'swing' ? k.out : null, S.from = flying ? k.folded : null;      // hit is as one already
     if (flying && k.folded && S.from !== k.folded) { const { by, dir } = S.from = k.folded; Q.at = [0, k.dir * (dir * Q.at[1] + Q.at[0] - by)]; Q.v = [0, k.dir * (dir * Q.v[1] + Q.v[0])]; }   // the tip over and the turns, as one from the first tap on
     const back = k.next || k.tight;       // it comes back to the hand, and not down on the tama
-    if (flying) { const early = k.swung && !k.tapped && k.dest === 'planed' && !k.taps && !back ? 0.05 : 0, tl = Math.max((back ? k.handIn() : tLeft) - early, 1e-3), c = k.taps || back ? 1 : 1.4; [k.turnBy, k.spinTo].forEach((to, i) => { const rem = to - Q.at[i]; if (k.swung && !k.hands.length && !k.tapped && !k.taps && !back) { [Q.at[i], Q.v[i]] = tl <= dt ? [to, 0] : reach(Q.at[i], Q.v[i], to, early ? 0.2 * rem / tl : 0.6 * rem / tl, tl, dt); return; } Q.v[i] += (c * rem / Math.max(tl, dt) - Q.v[i]) * (1 - Math.exp(-dt * Math.max(k.tapped ? 90 : 30, 3 / tl))); const by = Q.v[i] * dt; Q.at[i] = tl < 0.05 && by * rem > rem * rem ? to : Q.at[i] + by; }); }
+    if (flying && !(tapping && S.knocked)) { const early = k.swung && !k.tapped && k.dest === 'planed' && !k.taps && !back ? 0.05 : 0, tl = Math.max((back ? k.handIn() : tLeft) - early, 1e-3), c = k.taps || back ? 1 : 1.4; [k.turnBy, k.spinTo].forEach((to, i) => { const rem = to - Q.at[i]; if (k.swung && !k.hands.length && !k.tapped && !k.taps && !back) { [Q.at[i], Q.v[i]] = tl <= dt ? [to, 0] : reach(Q.at[i], Q.v[i], to, early ? 0.2 * rem / tl : 0.6 * rem / tl, tl, dt); return; } const T = k.taps ? tl + dt : Math.max(tl, dt); Q.v[i] += (c * rem / T - Q.v[i]) * (1 - Math.exp(-dt * Math.max(k.tapped ? 90 : 30, 3 / tl))); const by = Q.v[i] * dt; Q.at[i] = !k.taps && tl < 0.05 && by * rem > rem * rem ? to : Q.at[i] + by; }); }
     const [turned, spun] = Q.at, whole = 2 * Math.PI * k.dir * spun;
     const tilt = flying ? k.tilt - k.turned + turned + (k.trick === 'flip' ? k.dir * (spun - k.spun) : 0) : k.tilt;
     // The big cup on your side, or the far side out of sara grip: it keeps to that all the way down, so a flip is a straight flip from any grip (Finn, 2026-12-27: "should never do a half barrel in the air").
@@ -349,21 +354,22 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     else {
       // Where it sits against the tama once it is down; in the air it drifts over that as it falls.
       if (flying) {
-        const end = new THREE.Vector3(...on.local).applyQuaternion(basisQ(KD.POSES.spike, kq2)).applyAxisAngle(R, 2 * Math.PI * on.hole).applyAxisAngle(U, S.face).negate();
-        if (tapping && k.taps) {
+        const met = ahead => { const off = H.clone().sub(H0); return [off.dot(R), off.dot(F) - S.met[0] - S.bow + ahead]; };      // beside where the hand is drawn, tugged or not
+                const end = new THREE.Vector3(...on.local).applyQuaternion(basisQ(KD.POSES.spike, kq2)).applyAxisAngle(R, 2 * Math.PI * on.hole).applyAxisAngle(U, S.face).negate();
+        if (tapping && S.knocked) { S.over = met(0.4 * off(KD.TAP_AT[-k.way * k.dir])); S.overV = [0, 0]; }      // met, this very frame
+        else if (tapping && k.taps) {
           // Down with its base cup on the tama, wherever the hand will have that by then.
-          const a = KD.TAP_AT[(k.tapped ? k.way : 1) * k.dir];
-          cross(0, 0.4 * off(a), Math.max(dt, tLeft));
+          cross(...met(0.4 * off(KD.TAP_AT[(k.tapped ? k.way : 1) * k.dir])), tLeft + dt);
         } else if (back) cross(0, 0, k.handIn()); else drift(end.dot(R) + H.clone().sub(H0).dot(R), end.dot(F) + H.clone().sub(H0).dot(F));
         kenAt = stunt ? hf(H, [S.over[0], k.y, S.over[1]]) : hf(H0, [S.over[0], k.y + S.w * sunk, S.over[1] + S.bow]);
         if (stunt) { kq.premultiply(kq2.setFromAxisAngle(F, LEANS * Math.sin(Math.PI * Math.min(1, k.t / (k.t + tl))))); kenAt.y += SEATS.spike[1]; }   // leaning, its spike to the hole
       }
     }
-    S.q = smooth(G.q, kq.clone(), dt, NEAR.q, { jolt: j.q, round: R });
+    S.q = smooth(G.q, kq.clone(), dt, NEAR.q, { jolt: j.q, round: R, hit: S.knocked, due });
     if (!hang && !flying) kenAt = tamaAt.clone().sub(new THREE.Vector3(...on.local).applyQuaternion(S.q));
     else if (flying && !stunt) kenAt.add(about(S.q));
     else if (stunt && flying) kenAt.sub(new THREE.Vector3(...SEATS.spike).applyQuaternion(S.q));
-    kenAt = glided('ken', kenAt, { jolt: j.ken, hit: hit || S.knocked, exact: tapping && !k.tapped && k.t > 0.05 });   // into the first tap of a swing exactly: it brakes hard there
+    kenAt = glided('ken', kenAt, { jolt: j.ken, hit: hit || S.knocked, exact: tapping && !k.tapped && k.t > 0.05, due });   // into the first tap of a swing exactly: it brakes hard there
     if (!flying && (!hang || k.phase === 'swing')) sits(kenAt);
     S.pose = null;
   }
