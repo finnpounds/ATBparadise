@@ -3,7 +3,7 @@
 import { solid, B, C } from '../second/solid.js';
 import { SPOTS, TRADE } from '../trade.js';
 import { MAKERS5, give, fit as putOn, canFit, handsDone } from './hands.js';
-import { PARTS } from '../catalogue.js';
+import { tuneFor } from '../tune.js';
 import * as world from '../world.js';
 import { LAST, HANDS_SAID } from './makerwords.js';
 
@@ -12,7 +12,7 @@ const LOOKS = {
   hobday: { kit: { head: 'mill-cap', top: 'wool-sweater', bottoms: 'cords', socks: 'darn-tough', shoes: 'boots' }, look: { skin: 3, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 167 } },
   rae: keeper('dottie'), al: keeper('whetstone'), bertil: keeper('apiary'), osamu: keeper('kitamori'),
 };
-const noClicks = state => !!PARTS.shifters.find(p => p.id === state.build.shifters)?.friction;
+const noClicks = state => tuneFor(state.build).byFeel > 0;      // (not the part's `friction`: many that click can be switched to it)
 const SHED = { rae: 'dottie', bertil: 'apiary', osamu: 'kitamori' };
 const fit = (D, who) => { putOn(D.state, who); D.host.refit(); D.host.save?.(); };
 
