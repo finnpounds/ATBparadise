@@ -1,10 +1,9 @@
 // The first of the small trees (thingtrees.js) in Story mode: every thing you use grows one of its own (Finn, 2026-12-28: "and have skill tree well introduced in the story"; docs/story-mode.md, "A very small tree").
-// Something is caught in your back wheel. You stop on some grass, and it is a tree; its page opens with one skill lit, and you set off a little stronger than you did. In any free stretch once the
-// big tree is yours, so a game already under way gets it too. The others grow at places of their own (keepers.js). Which are open is the save's (state.things).
+// Something is caught in your back wheel. You stop on some grass, and it is a tree; its page opens with one skill lit, and you set off a little stronger than you did. In any free stretch from the
+// second day's lift on (sidelist.js spoken: the first evening has the big tree to itself), so a game already under way gets it too. The others grow at places of their own (keepers.js). Which are open is the save's (state.things).
 import * as THREE from 'three';
 import { solid, C } from '../second/solid.js';
 import { openTree, isOpen } from '../thingtrees.js';
-import { noted } from '../second/save.js';
 import { surfaceAt } from '../world.js';
 import { SPROUT as W } from './words.js';
 
@@ -22,10 +21,9 @@ export function sapling() {
   g.grow(0); return g;
 }
 
-export function* sprout(D, { hush, keep, part }) {
+export function* sprout(D, { hush, keep }) {
   const { S, b, state, sound, height, V } = D, near = f => Object.entries(D.about ?? {}).find(([, F]) => !F.gone && F.g?.visible && f(Math.hypot(F.g.position.x - b.x, F.g.position.z - b.z)));
   if (isOpen(state, 'bike')) return;
-  while (part === 'dusk' && !noted('tree')) yield* S.wait(1);
   yield* S.wait(FIRST); yield* hush();
   let still = 0, told = 1e9, look = false, off = null, asking = false;
   const alone = () => { if (asking) return true; asking = true; const n = D.offered(b.x, b.z).length; asking = false; return n < 2 && S.quiet; };      // anybody with something to say goes first: the wheel can wait
