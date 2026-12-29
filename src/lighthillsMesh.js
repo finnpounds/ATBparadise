@@ -1,10 +1,10 @@
 // The light rooms that are built into the land itself (lightworks.js: nest, sieve, lamps), drawn: the hill of turf over one, with a cut in it to each door, and their insides. lightworksMesh.js calls these
 // with its own B, which gathers triangles, and gives each its light. land(x, z, k): the colour of the ground there; bare(x, z): how high it is.
 import * as THREE from 'three';
-import { KINDS, CHEEK, wallsOf, turfAt, roofAt, glassOf } from './lightworks.js';
+import { KINDS, wallsOf, turfAt, roofAt, glassOf, wingOf, frontOf } from './lightworks.js';
 const rough = (a, b = 0) => { const s = Math.sin(a * 91.7 + b * 47.3) * 4375.5; return s - Math.floor(s); }, lerp = (a, b, t) => a + (b - a) * t, Z2 = [0, 0];
 const PLASTER = 0xb9b5ac, SLATE = 0x4a494b, DIM = 0x5f5b58, WOOD = 0x8a6a48;
-export const wingOf = K => K.front.gap + CHEEK, faceAt = (o, K = KINDS[o.k]) => Math.sqrt(o.D ** 2 - wingOf(K) ** 2);      // where the stone front round its door stands, out from the middle
+export const faceAt = frontOf;
 // Where the glass is in a sieve's roof: [u, y, v, how big, which]. Round and out from the top like the seeds of a sunflower, none over the door.
 export const HOLES_MOST = 32;
 export function glassIn(o) { const K = KINDS[o.k], out = []; for (let i = 0; i < 34 && out.length < HOLES_MOST; i++) { const r = 3.42 * Math.sqrt((i + 0.6) / 34), a = i * 2.39996 + o.x, u = Math.sin(a) * r, v = Math.cos(a) * r, y = roofAt(K, r); if (v > 0 && Math.abs(u) < 1.15 && y < 2.9) continue; out.push([u, y, v, 0.1 + 0.1 * rough(i, 7), i]); } return out; }
@@ -13,14 +13,14 @@ const moss = new THREE.Color(), soil = new THREE.Color();
 export const turf = (hex, o, k) => o.look === 'black' || o.look === 'earth' ? hex : soil.set(hex).lerp(moss.setHSL(0.24 + 0.03 * k, 0.5, 0.24 + 0.05 * k), 0.6).getHex();      // greener than the ground of a wood: moss, but for where nothing is green
 export function hill(B, o, land, bare, tones) {
   const K = KINDS[o.k], D = o.D, R1 = K.hill.r, wing = wingOf(K), front = faceAt(o), foot = o.low - o.y - 0.5, N = 40, ways = K.through ? [1, -1] : [1], g = (u, v) => bare(...o.F.out(u, v)) - o.y;
-  const p = (r, a, drop = 0) => { const u = Math.sin(a) * r; let v = Math.cos(a) * r; if (r > front - 0.4 && Math.abs(u) < wing && (v > 0 || K.through) && r < D + 1e-6) v = Math.sign(v) * Math.min(Math.abs(v), front - 0.4); const k = R1 / Math.max(r, 0.01), y = turfAt(K, r, g(u * k, v * k) - 0.12) + (r > 0.5 && r < R1 - 0.1 ? 0.22 * (rough(Math.round(u * 3), Math.round(v * 3)) - 0.5) : 0); return [u, y - drop, v]; };
+  const p = (r, a, drop = 0) => { const u = Math.sin(a) * r; let v = Math.cos(a) * r; if (r > front - 0.4 && Math.abs(u) < wing && (v > 0 || K.through) && r < D + 1e-6) v = Math.sign(v) * Math.min(Math.abs(v), front - 0.4); const k = R1 / Math.max(r, 0.01), y = turfAt(K, r, g(u * k, v * k) - 0.12) + (r > 0.5 && r < R1 - 0.1 ? 0.1 * (rough(Math.round(u * 3), Math.round(v * 3)) - 0.5) : 0); return [u, y - drop, v]; };
   const rings = [0, 0.22, 0.44, 0.64, 0.83, 1].map(t => t * D).concat([0.25, 0.5, 0.75, 1].map(t => D + (R1 - D) * t));
   const th = e => Math.asin(wing / Math.max(e, D)), arcs = K.through ? [[0, Math.PI], [Math.PI, Math.PI * 2]] : [[0, Math.PI * 2]], doors = K.through ? [0, Math.PI] : [0];
   for (let j = 0; j + 1 < rings.length; j++) { const [r, q] = [rings[j], rings[j + 1]], piece = (a, b, c, d, i) => { const P = k => [p(r, a, k), p(q, b, k), p(q, c, k), p(r, d, k)], [w, x, y, z] = P(0), hex = turf(land(...o.F.out((x[0] + y[0]) / 2, (x[2] + y[2]) / 2), 0.9 + 0.2 * rough(i, j)), o, rough(j, i)); B.quad(w, x, y, z, hex, [0, 1, 0]); if (q <= D + 0.1) B.quad(...P(0.14), SLATE, [0, -1, 0]); };      // (and one turned in, for the shadow: see shell)
     for (const [a0, a1] of arcs) { const n = Math.round(N * (a1 - a0) / Math.PI / 2), at = (e, i) => lerp(a0 + th(e), a1 - th(e), i / n); for (let i = 0; i < n; i++) piece(at(r, i), at(q, i), at(q, i + 1), at(r, i + 1), i); }
     if (q <= D + 1e-6) for (const a of doors) for (let i = 0; i < 4; i++) { const e = a + th(D) * (i / 2 - 1), f = a + th(D) * ((i + 1) / 2 - 1); piece(e, e, f, f, 50 + i); } }      // over the door
   for (const s of ways) {
-    const top = Math.max(...[0, 0.5, 1].map(t => p(D, (s > 0 ? 0 : Math.PI) + t * wing / D)[1])) + 0.3, G = K.front.gap, H = K.front.head, back = front - 0.55, q = (u, y, v) => [u, y, s * v];
+    const top = o.brow[s > 0 ? 0 : 1], G = K.front.gap, H = K.front.head, back = front - 0.55, q = (u, y, v) => [u, y, s * v];
     const stones = (u0, u1, y0, y1) => { const n = Math.max(1, Math.round((y1 - y0) / 0.42)), m = Math.max(1, Math.round((u1 - u0) / 0.95)); for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = lerp(u0, u1, i / m), b = lerp(u0, u1, (i + 1) / m), c = lerp(y0, y1, j / n), d = lerp(y0, y1, (j + 1) / n); B.quad(q(a, c, front), q(b, c, front), q(b, d, front), q(a, d, front), tones[Math.floor(rough(a * 3 + s, c * 2) * 3)], [0, 0, s]); } };
     stones(-wing, -G, foot, H); stones(G, wing, foot, H); stones(-wing, wing, H, H + 0.36); stones(-wing, wing, H + 0.36, top);
     B.quad(q(-wing, top, front), q(wing, top, front), q(wing, top, back), q(-wing, top, back), tones[2], [0, 1, 0]); B.quad(q(-wing, H, back), q(wing, H, back), q(wing, top, back), q(-wing, top, back), tones[0], [0, 0, -s]);
