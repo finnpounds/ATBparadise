@@ -6,12 +6,13 @@
 import { FALLS } from './tumble.js';
 import { waxed, wearWax } from './lastchair.js';
 import { onNow } from './skishop.js';
-import { newSkier, newFeet, feetOf, triggerOf, stepSki, snowUnder, startRun } from './ski.js';
+import { newSkier, newFeet, feetOf, triggerOf, stepSki, evened, snowUnder, startRun } from './ski.js';
 import { createSkiMesh, createSkiSnow, createSkiRuns } from './skiMesh.js';
 import { createSkiSound } from './skisound.js';
 import { pistes, pisteAt } from './pistes.js';
 import { powder } from './powder.js';
 import { createPark } from './snowpark.js';
+import { createGroom } from './groom.js';
 import { createSkiMagic } from './skiMagic.js';
 import { glades, gladeAt } from './glades.js';
 import * as US from './units.js';
@@ -21,9 +22,9 @@ const MARK = { green: 'a green', blue: 'a blue', black: 'a black diamond' };
 
 export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound, who, rumble, toast, year, save, did = () => {}, can = () => ({}), took = () => {} }) {
   let upWas = false;
-  // The land with the powder lines' snow on it, and the jumps and rails built on the runs: only skis know of them.
-  const pow = powder(land), park = createPark(pow.world, () => all()), world = park.world;
-  const mesh = createSkiMesh({ scene, who, world }), snow = createSkiSnow({ scene, world }), runs = createSkiRuns({ scene, world: land, pow, park, glades }), noise = createSkiSound(sound);
+  // The land with the powder lines' snow on it, the runs' own that makes them roll, and the jumps and rails built on the runs: only skis know of them.
+  const pow = powder(land), groom = createGroom(pow.world, () => all()), park = createPark(groom.world, () => all()), world = park.world;
+  const mesh = createSkiMesh({ scene, who, world }), snow = createSkiSnow({ scene, world }), runs = createSkiRuns({ scene, world: groom.world, land, pow, park, glades }), noise = createSkiSound(sound);
   let s = null, list = null, run = null, still = 0, lean = 0, onRun = '', aboard = false, hand = null;
   const all = () => list ??= pistes(pow.world);
 
@@ -36,6 +37,11 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
   }
   // What the skis' small tree has unlocked (can: { snow, float }): snow of your own where there is none, and in the air a held hop to come down like a flake.
   const mine = createSkiMagic({ scene, world }), own = (x, z) => can().snow && Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) < LEAST, FLAKE = 2.4;      // m/s down (a guess)
+  const level = { legs: 0, view: 0 };                       // m the body and the camera ride above (+) or below the ground just here, so that lumps go into the knees
+  function evenOut(dt) {
+    const on = s.grounded && !s.rail && !(s.down > 0), to = (k, secs, most, r) => { const w = on ? Math.max(-most, Math.min(most, evened(s, world, secs))) : 0; level[k] += (w - level[k]) * (1 - Math.exp(-r * dt)); };
+    to('legs', 0.22, 0.32, 14); to('view', 0.4, 0.8, 10); s.legs = level.legs; bike.perch = -level.view;
+  }
   const foot = newFeet(), squeeze = { side: 0 };
   const v0 = () => Math.hypot(s.vx, s.vz);
   const settle = () => { s.still = true; s.vx = s.vz = s.vy = 0; };
@@ -62,9 +68,9 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     squeezed(pull, steer) { if (s && s.grounded && v0() > 1.2) return { slide: triggerOf(squeeze, pull, steer, s), brake: 0 }; squeeze.side = 0; return { slide: 0, brake: pull }; },
     season: (x, z) => S.lies(x, z) && all().length > 0,
     lies: (x, z) => Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) >= LEAST || !!can().snow && world.surfaceAt(x, z) !== 'water',   // snow enough, runs or not: for your own skis, out of the bag
-    powder: () => pow.list, park, glades,
+    powder: () => pow.list, park, groom, glades,
     start(x = bike.x, z = bike.z, heading = bike.heading) {
-      park.lay();
+      groom.lay(); park.lay();
       s = newSkier(x, z, heading, world); s.pair = onNow(state); settle(); run = null; still = 0; onRun = ''; aboard = false;
       bikeMesh().visible = false; runs.show(true, all); mesh.whole(); snow.lift(); write();
       S.pose(0.02);
@@ -72,7 +78,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     // Skis off: the bike again, where you are.
     stop() {
       if (!s) return; finish();
-      write(); Object.assign(bike, { vx: 0, vy: 0, vz: 0, lean: 0, pitch: 0, steer: 0, grounded: true, y: world.height(s.x, s.z), chatter: 0 });
+      write(); Object.assign(bike, { vx: 0, vy: 0, vz: 0, lean: 0, pitch: 0, steer: 0, grounded: true, y: world.height(s.x, s.z), chatter: 0, perch: 0 });
       s = null; hand = null; mesh.hide(); snow.clear(); mine.clear(); runs.show(false); bikeMesh().visible = true;
     },
     // Taken somewhere: set down there, still on skis.
@@ -108,7 +114,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
         if (e.kind === 'bottom') { noise.bottom(e.hard); rumble(pad, 0.2 + 0.3 * e.hard, 0, 120); snow.burst(s, 0.05 * e.hard); }
         if (e.kind === 'press') { noise.pole(); rumble(pad, 0.1, 0.35, 60); }
         if (e.kind === 'pop') { noise.pop(e.hard); rumble(pad, 0.2, 0.4 * e.hard, 60); snow.burst(s, 0.05); }
-        if (e.kind === 'land') { noise.land(e.hard, s.deep > 0.3); rumble(pad, Math.min(1, e.hard * 1.2), 0.3 + 0.4 * e.hard, 120); kick = Math.max(kick, 0.24 * e.hard); snow.burst(s, 0.15 + e.hard + 0.5 * s.deep); snow.lift();
+        if (e.kind === 'land') { noise.land(e.hard, s.deep > 0.3); rumble(pad, Math.min(1, e.hard * 1.2), 0.3 + 0.4 * e.hard, 120); kick = Math.max(kick, 0.15 * e.hard); snow.burst(s, 0.15 + e.hard + 0.5 * s.deep); snow.lift();
           if (e.air >= 0.9 && !(s.down > 0)) tricks.push([1, `Big air, ${e.air.toFixed(1)} s!`]); }
         if (e.kind === 'trick') { tricks.push([e.caps, e.name]); K.tricks = (K.tricks ?? 0) + 1; }
         if (e.kind === 'land' && !(s.down > 0) && !s.floated) K.air = Math.max(K.air ?? 0, Math.round(e.air * 10) / 10);
@@ -123,7 +129,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
       // What the edges say to the hands: a fine buzz while they are dragged, a low hum while they cut.
       if (s.grounded && v > 3 && (lean -= dt) <= 0) { lean = 0.13; const m = s.skid > 0.35 ? [0.25 * s.skid, 0.2 + 0.3 * s.skid] : s.carve * Math.abs(s.lean) > 0.35 ? [0.12, 0.05] : null; if (m) rumble(pad, m[0], m[1], 90); }
       if (s.rail && (lean -= dt) <= 0) { lean = 0.12; rumble(pad, 0.1, 0.35, 80); }
-      noise.update(s); write();
+      noise.update(s); write(); evenOut(dt);
       return { tricks: s.down > 0 ? [] : tricks, kick, down: s.down > 0 };
     },
     draw(dt, firstPerson) { const feet = mesh.pose(s, dt, { firstPerson, hand }); snow.frame(dt, s, feet); mine.frame(dt, s, !!s.own); },
