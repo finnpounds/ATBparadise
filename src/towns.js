@@ -186,7 +186,8 @@ export function layTowns({ clock = true } = {}) {
   if (HOLLIS_HERE) for (const [x, z, now] of HOLLIS_WAS(clock)) Object.assign(at(x, z), now);
   const laid = (HOLLIS_HERE ? HOLLIS_NEW : []).map(([x, z, w, d, h, color, face, front]) => ({ x, z, w, d, h, color, face, roof: 'flat', front }));
   const small = here.map(t => {
-    for (const [x, z, now] of t.was.filter(([x, z]) => at(x, z))) Object.assign(at(x, z), house(t, now));
+    const was = t.was.filter(([x, z]) => at(x, z));
+    for (const [x, z, now] of was) Object.assign(at(x, z), house(t, now));
     const added = t.now.filter(level).map(([x, z, w, d, h, color, face, front]) => house(t, { x, z, w, d, h, color, face, front }));
     laid.push(...added);
     return { name: t.name, buildings: [...was.map(([x, z]) => at(x, z)), ...added], street: t.street };
