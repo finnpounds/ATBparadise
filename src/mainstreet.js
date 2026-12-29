@@ -197,6 +197,12 @@ export const HALFSTEPS = {
   'The Long Move': { pours: true, say: 'Sit as long as you like. Everybody does', stock: () => [...['doppio', 'cortado', 'choc', 'chai'].map(cup), eat('croissant'), eat('scone')] },
   'Half a Sandwich': { say: 'You get the other half tomorrow', stock: () => [eat('baguette', 'half of one'), eat('cheese'), cup('lime')].map(o => ({ ...o, price: o.price || 2 })) },
 };
+// The counters of the new town centers (centers.js), wherever they are.
+export const CENTER_SHOPS = {
+  'The Low Tide Café': { pours: true, say: 'High tide, low tide, same coffee', stock: () => [...['doppio', 'cortado', 'choc', 'chai'].map(cup), eat('scone'), eat('croissant')] },
+  'Loose Ends': { say: 'Rope by the yard, wool by the armful', stock: s => cloth(s, 'Loose Ends', 8, c => /sweater|beanie|cardigan|knit|mitten|wool|crochet|breton/i.test(`${c.name} ${c.id}`)) },
+  'Buoy Meets Grill': { say: 'Ask what came in this morning', stock: () => [eat('salmon'), eat('chowder'), eat('lobster'), cup('lime')] },
+};
 export const BIG_RING = { ...HOLLIS, ...COUNTRY };
 const TOWN = { wheelhouse: SHOPS, fourwinds: BIG_RING, harvard: SQUARE }[MAP_ID] ?? null;     // this island's
 export const DOORS = [];       // { sign, x, z (where you stand), b (the building), shop }

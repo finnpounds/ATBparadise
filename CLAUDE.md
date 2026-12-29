@@ -55,7 +55,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
 | [hobby-towns](docs/hobby-towns.md) | Kendama, board, disc towns. |
 | [slack-line](docs/slack-line.md) | Old Chainstay's fishing town. |
-| [half-step](docs/half-step.md) | Old Chainstay's square. |
+| [half-step](docs/half-step.md), [centers](docs/centers.md) | Towns. |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: linked banks, dry lake, mesa, rain hollows. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
