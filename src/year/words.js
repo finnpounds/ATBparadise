@@ -9,14 +9,14 @@ export const TOWN = MAPS.tutorial.name.replace(/ Island$/, '');
 export const LETTER = {
   head: ['ARCHIPELAGO', 'TRANSIT AUTHORITY'],
   job: 'To our new fix-it person',
-  lines: ['You start today, on', `${TOWN}.`, '', 'Wren had the job before', 'you. She left in August.', '', 'Fix what’s broken on', 'every island. Then you', 'can go home.'],
+  lines: ['You start today, on', `${TOWN}.`, '', 'Wren had the job before', 'you. She left in August.', '', 'Fix what’s broken all', 'down the line. Then you', 'can go home.'],
   then: ['Fix everything, go home. Shouldn’t take long.'],
 };
 export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', found: ['There was a book in the envelope, too.', 'It’s by Wren. It’s about this job.'], n: '1', name: 'Eight potholes',
   first: ['My first day on the road', 'crew it rained, and I was', 'late. Nobody had told me', 'where the shed was.'],
   last: ['“Was she in the chair?”', 'he said.', '', 'I said yes.'] };
 // What you draw on the book's last page, a piece after each chapter (rules.js).
-export const RULES = { turn: 'Turn to the back', head: 'HOW THE WATER WORKS', now: ['Today', ''], half: ['Half a year', 'ago'], year: ['A year', 'ago'], ride: 'Ride in', left: ['if you left', 'something'], home: ['Home the', 'same way,'], dries: ['before it', 'dries up'], further: 'Further back', two: ['There are two of you in there.', 'Never catch your own eye.'], cross: 'Things can cross.', twice: 'Twice in is a whole year. Twice home.', out: 'People can be got out.' };
+export const RULES = { turn: 'Turn to the back', head: 'HOW THE WATER WORKS', places: ['Here', 'Before', 'Before that'], ride: 'Ride in', left: ['if you left', 'something'], home: ['Home the', 'same way,'], dries: ['before it', 'dries up'], further: 'Further back', two: ['There are two of you in there.', 'Never catch your own eye.'], cross: 'Things can cross.', twice: 'Twice in is a whole year. Twice home.', out: 'People can be got out.' };
 // The passenger across from you on the first train, who knits, and is only a passenger (Finn, 2026-12-27: "a little too on the nose. And the fact that he's on every train ride is a little weird"). You say
 // here, once and outright, what the book does.
 export const CHRIS = { leak: ['Chris: You’re soaked.', 'I was reading. Then I was in the book.', 'Chris: In it?', 'I was Wren. I met Joan. She’s missing.', 'Chris: I’ll stick to knitting.', 'Chris: Have an orange.'], orange: 'Take the orange' };
@@ -121,7 +121,7 @@ export const ASK = {
 export const CALL = {
   ring: 'Ring Hal', hello: ['Hal: Station.', 'I saw summer in a puddle.', 'Hal: Wren said they run half a year behind.'],
   pencil: 'Work it out', head: 'IN THE PUDDLES', rows: [['October', 'April'], ['December', 'June'], ['February', 'August']],
-  so: ['Wren left in August.', 'Hal: So in February, you’d see where she went.', 'Then I need a puddle in February.'],
+  so: ['It’s only June in there.', 'Hal: Wren left in August.', 'I’ll keep writing them down.'],
 };
 // ---- The second train (train.js): October gets on it and December gets off. ----
 export const BOOK2 = { ...BOOK, n: '2', name: 'Night shift', first: ['Gail said there was another', 'shift. She said I’d know it', 'when I saw it. It would be', 'the one with a light on.'], last: ['“You can’t get in unless', 'you left something there,”', 'Joan said.', '', '“What did I leave?”', '', '“A shift.”'] };
@@ -183,7 +183,7 @@ export const EVE = {
   marble: ['Pim: That’s for the fireworks.'], first: ['Hal: Go on, then. You mended it. You go first.'], across: 'The other side',
   note: ['To whoever mends this:', '', 'Keep reading.', '', 'Wren'], find: 'Read the note', keep: 'Put it in the book',
   over: ['It’s from Wren.', 'Hal: She never left me one.'],
-  look: ['Pim: Look! In the water!'], july: ['Pim: That’s the summer fireworks.', 'Pim: That’s Wren!'], gone: ['That was July.', 'Hal: Half a year behind.', 'So she’s in there.', 'Hal: Till February, then.'],
+  look: ['Pim: Look! In the water!'], july: ['Pim: That’s the summer fireworks.', 'Pim: That’s Wren!'], gone: ['That was July.', 'Hal: Half a year behind.', 'So she’s in there.'],
   goal: 'Go home to bed', bed: 'go to bed', say: 'Happy New Year. That’s the whole list, but for one pothole.',
   shop: ['Happy New Year. It’s the same bread.', 'I walked across it twice this morning. No reason.', 'Walt’s sent a postcard. It just says PERCH.'],
   list: 'Both sides of it, done, but for a pothole. It says “not yet”', book: 'So far: you only get in if you left something there, you come home the way you went, and never catch your own eye. The next chapter is for the next train', bridge: 'The harbor drawbridge goes up and down',
@@ -219,7 +219,7 @@ export const GLOVE = {
 // ---- And Hal, by phone: what happened, what it means, what next. ----
 export const JULY = {
   hello: ['Hal: Station.', 'I dropped Wren’s glove in a puddle. She sent it back.', 'Hal: That was YOU?', 'Hal: She showed me that glove in July.'],
-  so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: August comes up in February. Go and see if she’s all right.'],
+  so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: Go and see if she’s all right.'],
 };
 export const BED = { goal: 'Go to bed', at: 'go to bed', say: 'Edie lent me a cabin by the fire. It’s getting warm out.', note: 'The cabin by the fire is yours. It’s getting warm out' };
 // ---- February (thaw.js). Nobody speaks till the water is only water again. ----
@@ -246,7 +246,7 @@ export const HOLE = {
   left: ['Hal: There’s one left. It’s on your list.'], lane: ['Hal: Lamp Lane. She’d never let me fill it.'],
   race: ['Pim: That one’s dry.', 'Pim: Dry.', 'Pim: That was a GOOD one. Dry.'], name: 'The last puddle',
   ask: ['Pim: Is she in there?'], look: 'Look in', see: ['That’s September.', 'She left her shovel.'],
-  where: ['Pim: So where is she?', 'Further back. The summer dried it up behind her, so she rode into the next one.'],
+  where: ['Pim: So where is she?', 'She was here, in September. Then she went in again.'], forgot: ['Hal: One pothole. So that’s what she’d forgotten.'],
   fill: ['Hal: I brought the gravel. Fill it, and you can go home.', 'It’s the only way in.', 'Hal: Then it’s the only way out.', 'Hal: What do I put?'], not: 'Not yet', said: ['Not yet.', 'Hal: That’s what she said.'],
   lamp: 'Leave a light on', so: ['So she can find it.'],
   shop: ['No puddles. I walked here in a straight line.', 'I can see your light from my bed. I’ve left the curtain open.'],

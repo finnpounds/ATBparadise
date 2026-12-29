@@ -42,7 +42,7 @@ export const LAST = {
 export const BEFORE = {
   title: 'Homespoke', month: 'October, last year',
   here: ['Wren: I know this one.', 'I live here. I’m in there now, packing.', 'Wren: What are you like?', 'Busy.'],
-  book: ['Somebody put your book in my envelope.', 'Wren: I never did.', 'No. That’s tonight.'],
+  book: ['Somebody put your book in my envelope.', 'Wren: I never did.', 'No. That’s tonight.'], joan: ['Is any of it true?', 'Wren: The potholes. And Walt’s cat.', 'And Joan?', 'Wren: I made her up. I liked that they went and got her.'],
   goal: 'Your house, on Spoke Street', note: 'You’re in, packing for tomorrow', take: 'look in at your window',
   lake: { take: 'sit by the lake with Wren', words: ['Wren: I only stayed for one more swim.', 'How many was that?', 'Wren: All of them.'], after: ['Wren: It’s a good lake.'] },
   peek: ['Wren: You fold your socks?', 'I did then.'], notyet: ['Wren: It isn’t finished.', 'It’s how I found you.'], give: 'Take the book', creep: 'Reach in while you’re not looking', put: 'Put it in the envelope', who: 'Hello?', heard: ['Hello? Is somebody there?'], cat: 'Miaow',

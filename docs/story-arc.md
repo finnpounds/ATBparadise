@@ -27,7 +27,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 
 **A question for every chapter** (Finn, 2026-12-28, "okay good. do that", to: February to May keep their length and all four chapters, and each gets a question of its own, where all four used to end by sending you on after Wren.)
 - February: is she all right? Hal asks it in January (`JULY.so`), and you tell him in `THAW.hello`.
-- March: then why isn't she back? Asked at the end of February (`THAW.so`), answered at the pothole (`HOLE.where`).
+- March: then why isn't she back? Asked at the end of February (`THAW.so`), answered at the pothole (`HOLE.where`): she was, in September, and went in again.
 - April: who rode out of the puddle on your first night? Asked as you look in (`APRIL.you`), answered by riding.
 - May: does she want to come home? Asked at the end of April (`APRIL.end`), answered by Wren (`FAIR.letter`, `FAIR.stay`).
 - The book's chapter seven no longer ends on March's "Not yet": Gail says the one that is left had better be watered, which is what July is about (`PLAIN.flat`).
@@ -60,3 +60,12 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - Open, it is this: Dee stands at the top of the little lift, where the race down begins (`record` in sidelist.js), and speaks of the kendama first: three lines, and you have their spare. The first catch, whenever and wherever it comes, makes it yours. Nothing waits for it, and the race is asked for next. Dee's "I had the ball in the other one!" was there already.
 - To do as it opens: the kendama branch's card on the tree (`TREE.kendama` in words.js) still sends you to High Flange, and `TEACH.kendama` in learn.js has nobody teaching it.
 - Played once with it open: being lent it, the catch (set by hand, not caught), and the race after. Not judged by Finn.
+
+## Wren's story adds up (2026-12-29)
+(Finn, 12:22 am ET, of a plot audit: "wren made it up is good. it's partially autobiographical. but not wholly"; and "everything else looks good".)
+- **Nobody says February before the thaw.** Hal's calls and New Year's Eve stop a step short (`CALL.so`, `EVE.gone`, `JULY.so`), so it's worked out on your own page (sheet.js), which grows from December's call on. Don't write a line that does the sum for them.
+- The back page of Wren's book says how the water works and no longer has a calendar: its puddles are "Here", "Before" and "Before that" (`RULES.places`).
+- **Wren's book is made up, partly from her own life.** She says so late on (`BEFORE.joan`): the potholes and Walt's cat are real, Joan isn't. Nobody on the islands has met Joan, and nothing may treat the book as Wren's real year.
+- **What she'd forgotten** (`THAW.left`) was the last pothole on her list: Hal says so in March (`HOLE.forgot`). And she was back in September with the shovel out, and went in again (`HOLE.where`). It used to say the summer dried the water up behind her.
+- The letter says "all down the line", not "every island": the story has five.
+- The words are Claude's. Not decided, so not built: whether new rain on a dried-up puddle starts its half year again, and a puddle that is only a puddle once you've finished there.
