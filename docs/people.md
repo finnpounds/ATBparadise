@@ -167,6 +167,9 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
     swimming only in the warm months, no boats on ice. The spot and the way there are found before they ask, so nobody asks to a place they can't get to.
   - They really go: a rider rides (`rounds.send`), the rest walk (`routines.trip`, a last stop with no hour), and you can go with them. If you are quicker, and they are 90 m or more from you, they are there as you come up. At disc golf, mini golf,
     kendama and the range they play and the button plays them, as ever; at paintball whoever asked is in the match; elsewhere the place's own sign or person starts it. They stay about three minutes.
+  - Horse paintball (2026-12-29, horsering.js): where the island has the match, that is the horse field they mean. Come up to it on your own and whoever asked is one of the four on a horse (`ring.expect`, from 320 m off, if they are
+    90 m or more from you) and nowhere else on the island (`elsewhere`, `back`), and is the one who calls out to you. Ride there beside them and they stand by the spare horse and watch: they can't get up on one in front of you. Not once
+    it is dark, when nobody plays. On Fat Tire Island (`fattire`) no rider asks, since the field's trails join up with none of the others.
   - One at a time, one ringed picture on the map (`big`), gone as you arrive, or after 15 minutes. It doesn't touch the star or the waypoint. `state.along.been` (the rider's) is where you have been that way. It pays nothing.
   - Story mode: walkers and locals only, while the island is yours, never in the first evening (`dusk`), and only `story: 1` kinds: fishing, a view, a walk, a light room, a sight. Not in the told stories.
   - Every line, distance and time is Claude's; not felt by Finn. check.mjs has five people on foot and four riders on each island ask, go, be met and go home.

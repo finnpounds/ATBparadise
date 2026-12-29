@@ -137,7 +137,7 @@ import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seas
 import { during } from './routines.js';
 import { createGoingAbout } from './goingabout.js';
 import { createRounds } from './rounds.js';
-import { createComeAlong } from './comealong.js';
+import { createComeAlong, ringed } from './comealong.js';
 import * as poses from './routineMesh.js';
 import { createStoryHour, HOBBIES } from './storyhour.js';
 import { hoursIn, minutesTo, turnYear, wakeYear, monthSays } from './clock.js';
@@ -3736,7 +3736,7 @@ const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => go
 // In Story mode never on the first evening, and only what is there from the start (`story` in KINDS).
 const yearPart = BARE ? (await import('./second/save.js')).load : null;
 const along = window.comeAlong = createComeAlong({ state, rounds, routines: goingAbout.routines, keep: yearKeep, toast: (...a) => toast(...a),
-  runs: () => mountGames ? mountGames.courses() : [], now: () => ({ hour: goingHour(), warm: state.year >= 2.5 && state.year < 6.5, frozen: !!world.isFrozen?.() }),
+  runs: () => mountGames ? ringed(mountGames.courses(), mountGames.ring) : [], play: p => mountGames.ring.expect([{ name: p.name, ...(who => ({ who, colours: personLook(who) }))(p.does && p.rig ? someone(ROSTER.findIndex(r => r.id === p.id) + 1) : { look: p.look, kit: p.kit }) }], here()), now: () => ({ hour: goingHour(), dark: state.settings.daynight && daylight().day <= 0.35, warm: state.year >= 2.5 && state.year < 6.5, frozen: !!world.isFrozen?.() }),
   open: () => !learning(state) && !sprint && !alleycat && !crash && !state.groupRiding && !meetups.racing() && !dares.run() && !activities.racing() && !cutscene.on() && (!BARE || goingAbout.on && yearPart().part !== 'dusk'),
   extra: () => { const Y = world.BAR?.yard, on = !BARE && MEET.on && HUBS.find(h => h.id === MEET.on); return !Y || BARE ? [] : partyNow ? [{ kind: 'party', key: 'bar', x: Y[0], z: Y[1], name: world.BAR.name }] : on ? [{ kind: 'meet', key: 'bar', x: Y[0], z: Y[1], name: `the ${meetups.name?.() ?? 'meet'} at ${world.BAR.name}` }] : []; } });
 const askers = you => [...riders.riders.filter(r => r.at && !['party', 'meet'].includes(HUBS.find(h => h.id === r.at.hub)?.kind)).map(r => [Math.hypot(r.at.walk[0] - you.x, r.at.walk[1] - you.z), r]), ...(goingAbout.on ? goingAbout.all : []).map(p => [Math.hypot(p.x - you.x, p.z - you.z), p])].filter(q => q[0] < 60).sort((a, b) => a[0] - b[0]).map(q => q[1]);
@@ -3753,7 +3753,7 @@ let hourWas = null;
 function hubFrame(dt, now) {
   rounds.step(dt, activities.standing() ?? bike);
   if (alongWith && (activities.onFoot() || !activities.busy())) { const r = alongWith; alongWith = null; goAlong(r); }
-  { const you = activities.standing() ?? bike, met = along.frame(dt, you, () => askers(you)); if (met) { missionsAt = -1; if (state.tracked === 'along') pickMission({ id: 'along', at: null }); speak(met.p.name, met.p.name, `“${met.say}”`, 7, met.at); save(); } }
+  { const you = activities.standing() ?? bike, met = along.frame(dt, you, () => askers(you)); if (met) { missionsAt = -1; if (state.tracked === 'along') pickMission({ id: 'along', at: null }); if (met.say) speak(met.p.name, met.p.name, `“${met.say}”`, 7, met.at); save(); } }
   if (rideWith && (activities.onFoot() || !activities.busy())) { const w = rideWith; rideWith = null; rideOut(w); }
   const { h, day } = daylight();
   if (hourWas != null && hourWas < PARTY.roll && h >= PARTY.roll) {   // tonight's roll, said in the afternoon: the evening goes by quickly

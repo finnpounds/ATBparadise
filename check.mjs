@@ -5659,13 +5659,16 @@ if (OPEN.includes(MAP_ID)) {
 {
   const A = await import('./src/comealong.js'), { createRoutines } = await import('./src/routines.js'), { createRiders } = await import('./src/riders.js'), { createRounds } = await import('./src/rounds.js'), { courses } = await import('./src/mountruns.js');
   const { ACTS_ALL } = { ACTS_ALL: ['kendama', ...eval((await import('fs')).readFileSync('./src/routineMesh.js', 'utf8').match(/export const ACTS = (\[[^\]]*\])/)[1])] }, { REGULARS } = await import('./src/routinebook.js'), { ROSTER } = await import('./src/riders.js');
-  const bad = [], said = new Set(), lines = [...Object.values(A.KINDS).flatMap(K => [...K.ask, ...K.here]), ...Object.values(A.OWN).flatMap(o => Object.values(o)), ...A.YES];
+  const bad = [], said = new Set(), lines = [...Object.values(A.KINDS).flatMap(K => [...K.ask, ...K.here]), ...Object.values(A.OWN).flatMap(o => Object.values(o)), ...A.YES, ...A.RING];
   for (const l of lines) { if (said.has(l) || l.length > 130 || /undefined|PBR|Shimano|SRAM/.test(l)) bad.push(l); said.add(l); }
   for (const [k, K] of Object.entries(A.KINDS)) if (!ACTS_ALL.includes(K.act) || K.ask.length < 3 || !K.what || !K.icon) bad.push(`${k} is half made`);
   for (const id in A.OWN) if (![...ROSTER, ...REGULARS].some(r => r.id === id) || Object.keys(A.OWN[id]).some(k => !A.KINDS[k])) bad.push(`${id} asks to nothing`);
   let seed = 5; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, routines = createRoutines(), riders = createRiders(rand), state = {}, HR = 10, rounds = createRounds(riders, { hour: () => HR, on: () => false });
   while (routines.work(1000)); rounds.plan();
-  let near = [], toasts = 0; const C = A.createComeAlong({ state, rounds, routines, rand: () => 0, runs: () => courses([], []), now: () => ({ hour: HR, warm: true, frozen: false }), open: () => true, toast: () => toasts++ });
+  // The horse match, and where its spare horse stands (horsering.js post).
+  const { GROUNDS } = await import('./src/horsegrounds.js'), { R: ROUND, rideable } = await import('./src/horsewits.js'), field = GROUNDS[MAP_ID];
+  const ring = field && { ground: field, post: [...Array(32).keys()].map(i => [field.x + (ROUND + 5) * Math.sin(i / 32 * 6.283), field.z + (ROUND + 5) * Math.cos(i / 32 * 6.283)]).filter(([x, z]) => rideable(world, x, z) && world.nearestPath(x, z)[0] > 3).sort((a, b) => world.nearestPath(...a)[0] - world.nearestPath(...b)[0])[0] };
+  let near = [], toasts = 0; const C = A.createComeAlong({ state, rounds, routines, rand: () => 0, runs: () => A.ringed(courses([], []), ring), now: () => ({ hour: HR, warm: true, frozen: false }), open: () => true, toast: () => toasts++ });
   const places = C.all(), kinds = new Set(places.map(q => q.kind)), off = { x: 1e6, z: 1e6 };
   if (new Set(places.map(q => q.id)).size !== places.length) bad.push('two places have one id');
   for (let i = 0; i < 400; i++) { routines.step(0.25, HR, off); riders.step(0.25, { ...off, v: 0, heading: 0 }); }
@@ -5687,6 +5690,17 @@ if (OPEN.includes(MAP_ID)) {
   };
   const foot = routines.all.filter(p => p.ready && p.begun && !p.gone && !p.way).slice(0, 5); for (const p of foot) go(p);
   for (const id of ['kai', 'dez', 'bea', 'tess']) go(riders.riders.find(r => r.id === id && !r.broken) ?? riders.riders.find(r => !r.broken && !r.at));
+  // Asked to the horse match: come up to it on your own and they are in it, on a horse and nowhere else; ride there beside them and they are by the spare horse, looking on.
+  if (ring?.post) for (const beside of [false, true]) {
+    let put = 0, out = null; const D = A.createComeAlong({ state: {}, rounds, routines, rand: () => 0, runs: () => A.ringed([], ring), now: () => ({ hour: HR, warm: true, frozen: false }), open: () => true, play: () => (put++, true) }), r = riders.riders.find(r => r.id === (beside ? 'moss' : 'june')), q = D.all().find(q => q.ring); D.all().splice(0, 1e9, q);
+    const [bx, bz] = PATHS.flatMap(p => Array.from({ length: p.pts.length / 2 }, (_, i) => [p.pts[2 * i], p.pts[2 * i + 1]])).filter(([x, z]) => Math.hypot(x - q.x, z - q.z) > 340).sort((a, b) => Math.hypot(a[0] - q.x, a[1] - q.z) - Math.hypot(b[0] - q.x, b[1] - q.z))[beside ? 40 : 0]; r.broken = null; r.at = null; riders.settle(r, { hub: 'test', stand: [bx + 2, bz], bike: [bx, bz], heading: 0, facing: 0 });
+    for (let i = 0; i < 700 && !D.asking(r); i++) { D.frame(i ? 1 : 400, { x: r.at.walk[0], z: r.at.walk[1] }, () => [r]); D.ask(r); }
+    if (!D.asking(r)) { console.log(`Come along: nobody can ride to the horse match, so nobody asks to it`); break; }
+    D.yes(); let you = off, was = 0; const step = () => { riders.step(0.1, { ...you, v: 0, heading: 0 }); rounds.step(0.1, you); out = D.frame(0.1, you, () => []); };
+    for (let i = 0; i < 9000 && !out && D.out; i++) { if (beside) { you = r.at ? { x: r.at.walk[0], z: r.at.walk[1] } : { x: r.x, z: r.z }; } else if (i > 50) you = { x: q.x, z: q.z + Math.max(60, 400 - i) }; step(); if (put && !was) { was = 1; if (Math.hypot(r.x - q.x, r.z - q.z) < 200) bad.push(`${r.name} is in the horse match and by it as well`); } }
+    if (!out || put !== (beside ? 0 : 1) || !!out.say !== beside || D.mark()) bad.push(`the horse match, ${beside ? 'side by side' : 'on your own'}: ${out ? 'met' : 'never met'}, put in ${put} times, says ${out?.say}`);
+    D.stop(); riders.leave(r, null);
+  }
   console.log(`\nCome along: ${places.length} places of ${kinds.size} kinds, ${lines.length} lines; ${done.length} of ${asked} who asked were there when you came${none.length ? ` (nowhere near enough for ${none})` : ''}. ${done.slice(-3).join(' / ')}`);
   expect(!bad.length, `come along: ${bad.slice(0, 6).join('; ')}`);
   expect(kinds.size >= 6 && done.length >= 4, `come along: only ${kinds.size} kinds of place, and ${done.length} went`);

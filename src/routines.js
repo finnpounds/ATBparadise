@@ -273,7 +273,7 @@ export function createRoutines({ still = () => false, hidden = () => false, keep
   const by = id => all.find(p => p.id === id) ?? null;
   // What they are at just now, said to somebody who asks: at a stop its own line, on the way where they are off to.
   const says = p => p.way ? null : p.stops[p.i]?.say || null;
-  return { all, step, work, wayTo, trip, there: p => p.trip != null && p.i === p.trip && !p.way, arrive: p => stand(p, p.trip), home: p => { p.trip = null; p.t = Math.max(p.t, STAY); }, by, says, way, due, regulars: () => all.filter(p => p.role === 'regular'), near: (x, z, d) => all.find(p => p.role === 'regular' && p.ready && !p.gone && Math.hypot(p.x - x, p.z - z) < d) ?? null,
+  return { all, step, work, wayTo, trip, there: p => p.trip != null && p.i === p.trip && !p.way, arrive: p => stand(p, p.trip), home: p => { p.trip = null; p.t = Math.max(p.t, STAY); }, back(p, you) { const n = p.stops[p.trip]?.i; this.home(p); if (p.stops[n] && !p.stops[n].trip && far(p.stops[n], you) > 90) stand(p, n); }, by, says, way, due, regulars: () => all.filter(p => p.role === 'regular'), near: (x, z, d) => all.find(p => p.role === 'regular' && p.ready && !p.gone && Math.hypot(p.x - x, p.z - z) < d) ?? null,
     // One more of them, for anybody who wants a walker of their own: { id, name, pace?, ... , stops: [{ h, x, z, face, act, say, name }] } on ground that is already good.
     add(q) { const p = being(q.id, q.name, 'regular', { pace: WALK, gone: true, ...q, ready: q.stops.length > 1 }); if (ON) all.push(p); return p; } };
 }
