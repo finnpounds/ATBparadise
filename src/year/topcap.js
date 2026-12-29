@@ -7,7 +7,7 @@ import { solid, B, C } from '../second/solid.js';
 import { SLACK, FOLK as AT } from '../slackline.js';
 import { WHO } from '../slackfolk.js';
 import { planeMesh, PAINT } from '../planeMesh.js';
-import { SKY as TOWN, STORM, GATES, VALVE, rimAt, overhead, setGate } from '../skytown.js';
+import { SKY as TOWN, STORM, OUT, GATES, VALVE, rimAt, overhead, setGate } from '../skytown.js';
 import { people, yours as island, board, COAT, LINNET, PHILO } from './kit.js';
 import { LOCALS } from './locals.js';
 import { lakebed, LEVELS, PLANE, floorAt } from './lakebed.js';
@@ -82,7 +82,7 @@ export function steps(D) {
 
   // ---- Down with the rain. ----
   function* down() {
-    held(14.5, 'fair'); STORM.out = 4.2; D.show('ride'); const from = 330, at = { x: TOWN.x + DOWN[0] * from, z: TOWN.z + DOWN[1] * from, y: 350, heading: Math.atan2(DOWN[0], DOWN[1]) }; D.place(bed.x, bed.z, at.heading); island(D, { shop: null, book: null, bridge: false });
+    held(14.5, 'fair'); STORM.out = OUT; D.show('ride'); const from = 330, at = { x: TOWN.x + DOWN[0] * from, z: TOWN.z + DOWN[1] * from, y: 350, heading: Math.atan2(DOWN[0], DOWN[1]) }; D.place(bed.x, bed.z, at.heading); island(D, { shop: null, book: null, bridge: false });
     yield* D.free(function* () {
       D.goal(W.down, bed); let rain = false, on = 0;
       for (let t = 0; t < 150;) { const dt = yield; t += dt; if (!rain && t > 2.2) { rain = true; D.sky('rain', { wind: 8, ease: 2.5 }); S.say(W.fall, 3.5); } on = flying.on() ? 0 : on + dt; if (on > 1.6) break; }
@@ -102,7 +102,7 @@ export function steps(D) {
 
   // ---- As long as you like, and then after it. ----
   function* after() {
-    const [x, z] = SLACK.at(0, -9); held(17.2, 'rain', 0); D.host.lake(0); D.full = true; D.show('ride'); D.place(x, z, 0); { const p = seaplane(V(bed.x, D.world.WATERS.find(w => w.name === 'Big Lake').y - DEEP, bed.z), 0), y = p.position.y; S.par((function* () { for (let t = 0; ;) { t += yield; p.position.y = y + 0.03 * Math.sin(t * 1.1); p.rotation.z = 0.012 * Math.sin(t * 0.8); } })()); }
+    const [x, z] = SLACK.at(0, -9); held(17.2, 'rain', 0); STORM.out = OUT; D.host.lake(0); D.full = true; D.show('ride'); D.place(x, z, 0); { const p = seaplane(V(bed.x, D.world.WATERS.find(w => w.name === 'Big Lake').y - DEEP, bed.z), 0), y = p.position.y; S.par((function* () { for (let t = 0; ;) { t += yield; p.position.y = y + 0.03 * Math.sin(t * 1.1); p.rotation.z = 0.012 * Math.sin(t * 0.8); } })()); }
     island(D, { list: () => W.later, shop: W.shop, book: null, bridge: false }); yield* D.free(function* () { D.sky('rain', { wind: 6 }); S.par((function* () { yield* S.wait(1); S.say(W.say, 5); })()); yield* board(D, W.on); D.goal(null); }, { hour: 17.2, month: SEPT }); yield* S.fade(1, 0.8);
   }
   return [{ id: 'stuck', run: stuck }, { id: 'up', run: up }, { id: 'valve', run: valve }, { id: 'down', run: down }, { id: 'full', run: full }, { id: 'after', run: after }];

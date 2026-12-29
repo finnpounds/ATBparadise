@@ -5,6 +5,7 @@ import * as world from './world.js';
 
 export const SKY = world.SKY;                                                           // { n, x, z, y, rim: how far the edge is, every 5 degrees from east by south } or null
 export const STORM = { r: 330, wide: 95, low: 150, high: 420, out: 1 };                         // m: the middle of the ring, how thick, from what height to what; out: how many times as far out it stands (the story lets it go)
+export const OUT = 4.2;                                                                 // STORM.out once the story has let it go: thin cloud out over the sea, and no wind in it
 export const RIM = 21, GATE_Y = 288, D = Math.PI / 180;                                 // half across the way through a gate, and how high its middle is
 export const GATES = [{ n: 'Woods', a: 270 }, { n: 'Presta', a: 0 }, { n: 'Schrader', a: 90 }, { n: 'Tubeless', a: 180 }].map(g => ({ ...g, open: 1, want: 1, x: SKY ? SKY.x + Math.cos(g.a * D) * STORM.r : 0, z: SKY ? SKY.z + Math.sin(g.a * D) * STORM.r : 0 }));
 // The valve in the middle of Topcap, and what goes round it on a bike.
@@ -24,7 +25,7 @@ export const sky = SKY && {
   // The storm's wind: round and round it, hardest in the middle of the wall, and none in a gate that stands open.
   wind(x, z, y) {
     const dx = x - SKY.x, dz = z - SKY.z, r = Math.hypot(dx, dz) || 1, k = Math.min(1 - Math.abs(r - STORM.r) / (STORM.wide * 0.62), (y - STORM.low) / 25, (STORM.high - y) / 25);
-    if (k <= 0) return null;
+    if (k <= 0 || STORM.out > 2) return null;
     const g = inGate(x, z, y), f = Math.min(1, k * 2) * (g ? 1 - g.open : 1); if (f <= 0) return null;
     const out = Math.sign(r - STORM.r || 1) * 5;                                       // and whatever is in it is thrown out the way it came
     air.x = (-dz / r * 15 + dx / r * out) * f; air.z = (dx / r * 15 + dz / r * out) * f; air.y = Math.sin(x * 0.05 + z * 0.04) * 4 * f; air.rough = f; return air;

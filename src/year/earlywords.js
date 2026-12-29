@@ -23,7 +23,7 @@ export const LAKE = {
   luck: ['Any luck?', 'Casper: Any minute.'], ask: ['The fair needs a long rope.', 'Casper: End of the pier.', 'Zelda: It’s the LONGEST!'],
   hers: ['Lottie: That’s Wren’s! She swims out to the end of it and back!', 'When?', 'Lottie: After the fair! Every year!', 'No rope, no fair.'], take: 'Pick up the rope', haul: 'Haul it in',
   plane: ['Linnet: Is this lake always here?', 'Lottie: It’s never been anywhere ELSE!'], cork: 'There’s a W cut in it.',
-  goal: `Take the rope to ${MAPS.highflange.name}`, board: 'take the train', note: 'Everybody’s in Big Cup, and now there’s a rope', say: 'That’s the rope. They’re waiting for it.', shop: ['It’s in the lake. Most things are.', 'Highest it’s been in years, that lake.'],
+  goal: `Take the rope to ${MAPS.highflange.name}`, board: 'take the train', note: 'Everybody’s in Big Cup, and now there’s a rope', say: 'That’s the rope. They’re waiting for it.', shop: ['It’s in the lake. Most things are.', 'Highest it’s been in years, that lake.', 'That cloud came in April. It hasn’t moved.'],
 };
 // The five islands on Hal's line, in the order the train comes to them: on the front of Wren's list and of the timetable (kit.js). Hers, by the part of the story that brings you there; what was never written down stays blank.
 export const STOPS = ['tutorial', 'highflange', 'bridges', 'wheelhouse', 'fourwinds'].map(id => MAPS[id]?.name ?? '');
