@@ -1,6 +1,8 @@
 // One of Wren's drawings (sides.js): the place you are standing, looked at from there and put on paper in pencil. Nothing is stored: it is the world itself, drawn once, its edges found and its darks hatched.
 import * as THREE from 'three';
 import { HAND } from './kit.js';
+import { paper } from '../owners/things.js';
+import { solid, B } from '../second/solid.js';
 
 const W = 480, H = 300;
 export function sketch({ renderer, scene, height }, [x, z, face], [head, words]) {
@@ -17,4 +19,17 @@ export function sketch({ renderer, scene, height }, [x, z, face], [head, words])
     img.data[o] = 243 + (52 - 243) * a; img.data[o + 1] = 236 + (54 - 236) * a; img.data[o + 2] = 216 + (66 - 216) * a; img.data[o + 3] = 255;
   }
   k.putImageData(img, 30, 30); k.fillStyle = '#24355e'; k.font = `700 30px ${HAND}`; k.fillText(head, 34, H + 72); k.font = `28px ${HAND}`; k.fillText(words, 34, H + 112); return el;
+}
+// The post one of them is pinned to, a step in front of where she stood and to the side.
+export function pinned({ S, height }, [x, z, a]) {
+  const sx = x + Math.sin(a) * 1.1 + Math.cos(a) * 0.9, sz = z + Math.cos(a) * 1.1 - Math.sin(a) * 0.9, g = new THREE.Group(), p = paper(0.3, 0.24, { px: 200, basic: false });
+  p.draw([], k => { k.strokeStyle = '#3a3f4a'; k.lineWidth = 3; k.beginPath(); k.moveTo(16, 96); k.lineTo(70, 50); k.lineTo(110, 88); k.lineTo(150, 62); k.lineTo(186, 98); k.moveTo(16, 116); k.lineTo(186, 116); k.stroke(); }); p.material.side = THREE.DoubleSide;
+  p.position.set(0, 1.34, -0.052); p.rotation.y = Math.PI; g.add(solid([[B(0.09, 1.5, 0.09), 0x8a6640, 0, 0.75, 0]]), p); S.add(g); g.position.set(sx, height(sx, sz), sz); g.rotation.y = a; return g;
+}
+// It, held up where you can read it: in the middle, or (aside) small and out of the way of somebody riding by. Gives back what puts it away.
+export function heldUp({ S, scene, height, sound }, spot, words, aside = false) {
+  const el = sketch({ renderer: S.renderer, scene, height }, spot, words), wrap = document.createElement('div'), at = k => aside ? `translate(${k ? 0 : 20}px,0) rotate(1.6deg)` : `translate(-50%,${k ? -50 : -44}%) rotate(-1.4deg)`;
+  Object.assign(wrap.style, { position: 'fixed', ...aside ? { right: '4vw', top: '12vh' } : { left: '50%', top: '46%' }, transform: at(0), opacity: 0, transition: 'opacity .3s, transform .3s', zIndex: 61, pointerEvents: 'none', boxShadow: '0 12px 40px #0008' });
+  Object.assign(el.style, { display: 'block', height: aside ? 'min(42vh, 44vw)' : 'min(56vh, 62vw)' }); wrap.append(el); document.body.append(wrap); S.later(() => wrap.remove()); sound.page(); requestAnimationFrame(() => { wrap.style.opacity = 1; wrap.style.transform = at(1); });
+  return function* () { sound.page(); wrap.style.opacity = 0; yield* S.wait(0.35); wrap.remove(); };
 }
