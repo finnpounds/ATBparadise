@@ -6,6 +6,9 @@
 // brow the cable (with a chair and a hung bike under it) would touch, and none down in a hollow that the cable can span. It runs last
 // of all (main.js, check.mjs), on the finished ground, with no dice, so nothing placed moved: only towers come and go, and the
 // trees whose crowns stand in the chairs' way.
+import { plateauWays } from './plateaus.js';
+import { TOP_WAYS } from './toproadspots.js';
+import { MAP_ID } from './maps.js';
 import * as world from './world.js';
 import { RAIL, PLATFORM } from './railway.js';
 import { COURSES } from './venues.js';
@@ -98,10 +101,12 @@ function trackOf(l) {
 const onLine = (l, m, v = 0) => [l.from[0] + l.ux * m + l.uz * v, l.from[1] + l.uz * m - l.ux * v];
 // The lowest the cable may be, metre by metre up a lift: what is under it (ground, a roof, the railway's trains and the roof of its platform) and what
 // hangs from it. -Infinity over the stations' own decks.
+const topWays = () => [...(TOP_WAYS[MAP_ID] ?? []).filter(w => !w.on), ...plateauWays()];
 export function floorOf(l) {
   const kind = world.liftKind(l), across = world.lookOf(l).across, wide = kind === 'gondola' ? 1.3 : 0.7, out = [];
   const roofs = world.BUILDINGS.filter(b => { const [m, v] = local(l, b.x, b.z), r = Math.hypot(b.w, b.d) / 2 + across + 1; return m > -r && m < l.len + r && Math.abs(v) < r; });
   const rails = RAIL.lines.flatMap(r => r.pts.filter(p => p.kind !== 'tun').map(p => [p.x, p.z, p.y + 3.6, across + (p.s > r.len - PLATFORM ? 5.5 : 3.5)])).filter(([x, z, , r]) => { const [m, v] = local(l, x, z); return m > -5 && m < l.len + 5 && Math.abs(v) < r; });
+  const roads = kind === 'tbar' ? [] : topWays().flatMap(w => w.pts.flatMap((_, i) => i % 4 ? [] : [[...w.pts.slice(i, i + 3), w.half + across + 0.5]])).filter(([x, z, , r]) => { const [m, v] = local(l, x, z); return m > -5 && m < l.len + 5 && Math.abs(v) < r; });   // the exact roads, laid after this: 25 ft over them
   for (let m = 0; m <= l.len; m++) {
     const d = Math.min(...l.stops.map(s => Math.abs(s.t * l.len - m)));
     if (d < DECK) { out.push(-Infinity); continue; }
@@ -116,6 +121,7 @@ export function floorOf(l) {
     const [x, z] = onLine(l, m), [gap, path] = world.nearestPath(x, z);
     if (kind !== 'tbar' && d > 14 && path && gap < path.half + across) y = Math.max(y, world.height(x, z) + (l.look === 'rail' ? RAIL_OVER : OVER_PATH));
     for (const [a, b, top, r] of rails) if (Math.hypot(a - x, b - z) < r) y = Math.max(y, top + hang);
+    if (d > 14) for (const [a, b, top, r] of roads) if (Math.hypot(a - x, b - z) < r) y = Math.max(y, top + 7.7);
     out.push(y);
   }
   // A cabin is a metre long either way of where it hangs: on a steep bank its uphill end is what comes near the ground.
@@ -133,6 +139,7 @@ export function fitLifts() {
   const things = [...[world.STASHES, world.CAPS, world.PLATES, world.LITTER, world.DROP_SPOTS, world.WEEDS, world.MAILBOXES, world.DEADFALL].flat().map(o => [...at(o).slice(0, 2), 2]),
     ...world.SIGHTS.map(s => [s.x, s.z, 4]), ...world.ROCKS.map(r => [r[0], r[1], 0.4 + r[2]]), ...COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 4], [...h.basket, 4]])),
     ...world.FLOW.flatMap(f => f.loop.map(p => [...at(p).slice(0, 2), 4])), ...world.BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 1.5]), ...RAIL.lines.flatMap(r => r.pts.slice(0, -1).map(p => [p.x, p.z, 3]))];
+  const ways = topWays().flatMap(w => w.pts.flatMap((_, i) => i % 4 ? [] : [[w.pts[i], w.pts[i + 1], w.half + 2.4]])), paved = (x, z) => ways.some(([a, b, r]) => Math.hypot(a - x, b - z) < r); things.push(...ways);   // the exact roads, laid after this
   for (const l of world.LIFTS) {
     const kind = world.liftKind(l);
     if (kind === 'cable') continue;
@@ -142,7 +149,7 @@ export function fitLifts() {
       const [x, z] = onLine(l, m), [gap, path] = world.nearestPath(x, z);
       return (!path || gap - path.half > 1.5) && world.surfaceAt(x, z) !== 'water' && !near.some(([a, b, r]) => Math.hypot(a - x, b - z) < r);
     };
-    for (let i = T.length - 2; i > 0; i--) if (!T[i].station && world.surfaceAt(...onLine(l, T[i].t * l.len)) === 'water') T.splice(i, 1);   // none out in a lake
+    for (let i = T.length - 2; i > 0; i--) if (!T[i].station && (world.surfaceAt(...onLine(l, T[i].t * l.len)) === 'water' || paved(...onLine(l, T[i].t * l.len)))) T.splice(i, 1);   // none out in a lake
     for (const t of T) { const [x, z] = onLine(l, t.t * l.len); if (!t.station) t.y = world.height(x, z); }
     // How far under its floor the line is at worst between towers a and b (0: clear), and where.
     const short = (a, b) => {

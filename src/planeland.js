@@ -1,4 +1,5 @@
 // What is under a plane, and where the planes wait (docs/planes.md). No rendering: plane.js flies, planes.js runs it, check.mjs lands on all of it.
+import { TOP_WAYS } from './toproadspots.js';
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { PLANES } from './planespots.js';
@@ -39,7 +40,12 @@ export function ashore(x, z, reach = 14) {
   return null;
 }
 // Runs a drone waits at the foot of (planes.js), to take you back up: { n, foot: [x, z], top: [x, z] }. A map says its own (DRONE_RUNS in world.js); High Flange's are the sprints down its roads.
-export const RUNS = world.DRONE_RUNS ?? (MAP_ID === 'highflange' ? world.SEGMENTS.filter(s => height(...s.pts.slice(0, 2)) - height(...s.pts.slice(-2)) > 60).map(s => ({ n: s.name.replace(/ sprint$/i, ''), foot: s.pts.slice(-2), top: s.pts.slice(0, 2) })) : []);
+export const RUNS = world.DRONE_RUNS ?? (MAP_ID === 'highflange' ? world.SEGMENTS.filter(s => height(...s.pts.slice(0, 2)) - height(...s.pts.slice(-2)) > 60).map(s => ({ n: s.name.replace(/ sprint$/i, ''), foot: s.pts.slice(-2), top: s.pts.slice(0, 2) })).concat(roads()) : []);
+// and the skate roads that end over 100 m from a chair (Finn, 2026-12-29: "have good ways to get up and down on high flange"). With them every road and long trail there ends within 170 m of a way up.
+function roads() {
+  return [world.PATHS.find(p => p.name === 'Long Spoke Road'), ...['The Steerer', 'The Threads', 'Short Spoke', 'Bottom Bracket'].map(n => TOP_WAYS.highflange.find(w => w.n === n && !w.on))].filter(Boolean)
+    .map(w => { const at = w.n ? 4 : 2, p = w.pts; return { n: w.n ?? w.name, foot: p.slice(p.length - at).slice(0, 2), top: p.slice(0, 2) }; });
+}
 // Somewhere clear and level enough for the drone to stand, as near (x, z) as there is, past `from` m of it: { x, z }, or null.
 export function clearing(x, z, from = 5, reach = 40) {
   const fine = (px, pz) => { let lo = Infinity, hi = -Infinity; if (over(px, pz).kind !== 'land') return false; for (let k = 0; k < 12; k++) for (const r of [1.6, 3.2]) { const ox = px + Math.sin(k * Math.PI / 6) * r, oz = pz + Math.cos(k * Math.PI / 6) * r; if (over(ox, oz).kind !== 'land') return false; const h = height(ox, oz); lo = Math.min(lo, h); hi = Math.max(hi, h); } return hi - lo < 2; };
