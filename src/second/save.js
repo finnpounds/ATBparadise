@@ -9,7 +9,11 @@ import { story, partOf, after } from './story.js';
 import { furthest, scenes, at, notesAt } from './seen.js';
 
 const NOW = STORY_NOW, key = storyKey;   // which of the two stories: maps.js STORY_ID
-export const load = (n = NOW) => { try { return JSON.parse(localStorage.getItem(key(n))) ?? {}; } catch { return {}; } };
+// A story that is over is at DONE. It was 'over' until 2026-12-28, but Story mode has a part with that id (The second train), so whoever stopped on that train was told they were
+// back at the start. An 'over' in a save from before is the end of the story where no part is called so, and in Story mode where it says which part was the last and names no step.
+export const DONE = 'done';
+const tidy = s => s.part === 'over' && (!partOf('over') || (s.last && !s.step)) ? { ...s, part: DONE } : s;
+export const load = (n = NOW) => { try { return tidy(JSON.parse(localStorage.getItem(key(n))) ?? {}); } catch { return {}; } };
 const store = (s, n = NOW) => { try { localStorage.setItem(key(n), JSON.stringify(s)); } catch { /* a full or private browser: it just starts over */ } };
 const far = s => at(furthest(s)) ?? s.far;                 // past the end of it all there is no step: `last` says so
 
@@ -25,7 +29,7 @@ export const noted = what => load().notes?.[what];
 export const forget = (n = NOW) => localStorage.removeItem(key(n));
 // The end of what there is so far. `last` is the part it ended with, so that whoever comes back once there is more goes on from there.
 export const finish = () => { if (AGAIN) return void goBack(); if (VISIT) return void goHome(true); const s = load(); store({ ...s, part: 'end', step: undefined, last: s.part }); };
-export const more = (n = NOW) => { const s = load(n); return s.part === 'over' ? after(s.last ?? 'hill') : null; };   // the first version out ended with chapter two and didn't say so
+export const more = (n = NOW) => { const s = load(n); return s.part === DONE ? after(s.last ?? 'hill') : null; };   // the first version out ended with chapter two and didn't say so
 // What the menu calls where you are; null before it is begun and once it is over.
 export const reached = (n = NOW) => { const s = load(n), m = more(n); if (m) return m.name; return partOf(s.part) && !(s.part === 'morning' && !s.step) ? partOf(s.part).name : null; };
 
@@ -98,5 +102,8 @@ if (!AGAIN) clearAgain();                            // the game saves once more
 export function leave() {
   if (AGAIN) return goBack();
   if (VISIT) return goHome(false);
-  playSecond(false); sessionStorage.removeItem('altbike.menu'); if (TEST) forget(); location.reload();
+  playSecond(false); sessionStorage.removeItem('altbike.menu');
+  if (TEST && load().part === DONE) forget();        // a test tab has no menu to go to: it begins again once the story is over, and until then goes on from where it was
+  if (TEST && !/[?&]test/.test(TEST)) { location.search = ''; return; }   // an address with a story in it, given to somebody: the menu is on the page without
+  location.reload();
 }
