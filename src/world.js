@@ -1115,7 +1115,9 @@ function openTrusses() {
         const V = side * (br.w / 2 + 0.1), [u0, v0] = q[i - 1], [u1, v1] = q[i]; if ((v0 - V) * (v1 - V) >= 0) continue;
         const u = u0 + (u1 - u0) * (V - v0) / (v1 - v0), room = p.half + 0.8, end = u < br.len / 2, off = end ? u : br.len - u; if (off < -p.half || off > 5) continue;
         const U = Math.max(0, Math.min(br.len, u)), v = V + side; if (br.ya + (br.yb - br.ya) * U / br.len - height(br.a[0] + s * U + c * v, br.a[1] + c * U - s * v, false) > 1) continue;
-        const o = br.sides[side]; if (end) o[0] = Math.max(o[0], u + room); else o[1] = Math.min(o[1], u - room);
+        const low = k => { const W = V + side * 0.7; return br.ya + (br.yb - br.ya) * k / br.len - height(br.a[0] + s * k + c * W, br.a[1] + c * k - s * W, false) > 1; }, o = br.sides[side];
+        let k = U; while (Math.abs(k - u) < room && k > 0 && k < br.len && !low(k)) k += end ? 0.1 : -0.1;     // no further than the ground beside it is near the deck: never a gap over the creek
+        if (end) o[0] = Math.max(o[0], k); else o[1] = Math.min(o[1], k);
       }
     }
   }
