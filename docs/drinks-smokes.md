@@ -2,6 +2,14 @@
 
 Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
 
+- Sat down: smoking in your own eyes, and plain words (Finn, 2026-12-29: "should be able to smoke in first person. also make sure the UI isn't slop menus").
+  At every seat in either view: benches, chairs, the couch, all the light rooms, a night's camp (which took no L3 at all before). In your own eyes the lit cigarette or the
+  drink stays in sight low at the side between drags (`seatHand` in activities.js), and what you lift, the breath and the cloud go with where you look, also straight up at a room's sky
+  (`tip` in `poseMe` and in handheld.js's `pose`). By a camp fire with a drink up, the smoke is in the other hand. Sat down, d-pad ↑ ↓ picks among all you have on you, opened when you take some.
+  Words: `seatWords` says at most four plain things (L3 Smoke, what the place offers, R3 the other view, Get up) for `SEAT_TOLD` 9 s after you sit, and no box; only somebody's offer stays.
+  The meter shows while you take some and 3 s after. Outside a hobby `#offpanel` has no dark box any more (screens.css): rolling, brewing, repairs, camp. The bag's card is as it was.
+  Seen headless with a pretend DualSense and with keys; times, words and where the hand rests are guesses, not felt by Finn. Touch not tried.
+
 - Beer and cigarettes (Finn, 2026-12-18: "smoking cigarettes makes you more dialed at the mini games... beers give you more points
   for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at the co-op, the sheds and the corner store
   (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start

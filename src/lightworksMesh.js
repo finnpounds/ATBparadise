@@ -194,21 +194,22 @@ export function createLightworks({ scene, world, state, mirror, toast, earn, sav
   }
   // Sat down in one, at the spot it is made for. The camera goes to that view; then you look about as you like, and the time goes by, slowly by itself and faster with the stick pushed forward.
   const sit = (o, [x, z, y, a]) => kit => {
-    const { me, meDo } = kit, K = KINDS[o.k], view = VIEWS[o.k], both = !!view || o.k === 'lamps', [lx, lz] = [Math.sin(a), Math.cos(a)]; let t = 0, held = true, r3 = true, done = false, yaw = 0, tip = 0, on = 0, set = false, back = 0, first = !both || kit.first; kit.fromHere(true); me.visible = !first;   // both: seen from out behind you or with your own eyes, as you like (R3); the rest are only for looking up from
+    const { me, meDo } = kit, K = KINDS[o.k], view = VIEWS[o.k], both = !!view || o.k === 'lamps', [lx, lz] = [Math.sin(a), Math.cos(a)]; let t = 0, held = true, r3 = true, done = false, yaw = 0, tip = 0, on = 0, set = false, back = 0, first = !both || kit.first; kit.fromHere(true);   // both: seen from out behind you or with your own eyes, as you like (R3); the rest are only for looking up from
     const rest = () => { me.visible = true; Object.assign(meDo, { sit: false, sitK: undefined, seatY: null, tip: 0, hands: null, moving: 0 }); }, eye = me.position.clone(), at = me.position.clone();
     const lie = o.k === 'ring', up = lie ? 0.55 : 0.62, level = both ? 0 : o.k === 'sieve' ? 0.02 : o.k === 'well' ? 1.24 : lie ? 0.78 : Math.atan2(K.H - 0.45 - up, Math.max(1, Math.hypot(x - o.x, z - o.z))) - 0.04;
     const place = () => { if (first) eye.set(x - lx * (lie ? 0.4 : 0), y + up, z - lz * (lie ? 0.4 : 0)); else { const [X, Z] = view ? o.F.out(0, view[0]) : o.F.out(-1.9, 0); eye.set(X, o.y + (view?.[1] ?? 1.5), Z); } }; place();
     return {
-      name: 'light', views: both, stop: rest, up() { done = true; },
+      name: 'light', views: both, get eyes() { return first; }, stop: rest,
+      words: (pad, touch) => pass.can() ? `${pad || touch ? 'Push the stick' : 'Hold W'} forward and time goes by` : '', up() { done = true; },
       frame(kit, dt, aim) {
         t += dt; const go = aim.a || aim.b || aim.act || aim.jump; if (done || go && !held && t > 0.5) { rest(); const [X, Z] = o.F.out(...{ room: [0, 0], well: [0, 0], ring: [0, 2.2], court: [0, 2.4], lookout: [0, -0.4], shore: [0, -0.4], nest: [0, -2.4], sieve: [0, -1], lamps: [0, 0] }[o.k]); me.position.set(X, kit.ground(X, Z), Z); kit.say(''); return false; } held = !!go;
-        if (both && aim.r3 && !r3 && t > 0.5) { kit.first = first = !first; kit.glide(); place(); set = true; back = 0.12; } r3 = !!aim.r3; if ((back -= dt) <= 0) me.visible = !first;      // (you are seen again once the view is out of your head)
+        if (both && aim.r3 && !r3 && t > 0.5) { kit.first = first = !first; kit.glide(); place(); set = true; back = first ? 0 : 0.12; } r3 = !!aim.r3; me.visible = (back -= dt) <= 0;      // (you are seen again once the view is out of your head)
         yaw -= ((aim.rx || 0) + (aim.cam?.[0] || 0)) * dt * 1.5; tip = Math.max(-0.6 - level, Math.min(1.45 - level, tip + (-(aim.ry || 0) + (aim.cam?.[1] || 0)) * dt * 1.1));
         me.position.set(x, y - 0.5, z); me.rotation.y = a; Object.assign(meDo, { sit: true, sitK: 1, seatY: 0.5, moving: 0, air: 0, what: null, left: null, hands: null });
-        const e = level + tip + (!both ? 0 : o.k === 'court' ? 0.09 : 0.01), h = a + yaw; at.set(eye.x + Math.sin(h) * Math.cos(e) * 9, eye.y + Math.sin(e) * 9, eye.z + Math.cos(h) * Math.cos(e) * 9); kit.follow(eye.x, eye.y, eye.z, at, dt, set || t > 2.5);
+        const e = level + tip + (!both ? 0 : o.k === 'court' ? 0.09 : 0.01), h = a + yaw; if (first) kit.eyes(eye, h, e, dt); else at.set(eye.x + Math.sin(h) * Math.cos(e) * 9, eye.y + Math.sin(e) * 9, eye.z + Math.cos(h) * Math.cos(e) * 9); if (!first) kit.follow(eye.x, eye.y, eye.z, at, dt, set || t > 2.5);
         const push = Math.max(0, ((aim.y || 0) - HOLD) / (1 - HOLD)); on += (push - on) * Math.min(1, dt * 2); if (pass.can()) pass(dt * (on * PASS + (t > REST ? DRIFT : 0)));
         if (t > 1.2) saw(o);
-        kit.say(t > 12 && on < 0.05 ? '' : `${aim.pad ? 'Right stick looks about' : kit.fingers() ? 'Drag to look about' : 'J, L, I and K look about'} · ${pass.can() ? `${aim.pad || kit.fingers() ? 'Stick' : 'W'} forward lets the time go by · ` : ''}${both ? `${aim.pad ? 'R3' : kit.fingers() ? 'View' : 'C'} ${first ? 'third' : 'first'} person · ` : ''}${aim.pad ? '△' : kit.fingers() ? 'Act' : 'E'} gets up`); return true;
+        return true;
       },
     };
   };

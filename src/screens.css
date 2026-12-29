@@ -22,7 +22,8 @@ body #swapsay { background: var(--paper) !important; color: var(--ink) !importan
 body #offchip .cap, body #offhelp .cap { margin-right: 6px; text-shadow: none; }
 body #toast { padding: 0; background: none; color: var(--page); font: 600 18px/1.3 var(--print); text-shadow: var(--shade); }
 body #toast { max-width: 520px; text-align: center; } body:has(#tonight) #toast { left: 68%; }   /* beside the evening's card, not over it */
-body:not(.hobby) #offpanel { font-family: var(--print) !important; }
+body:not(.hobby) #offpanel { padding: 0 !important; background: none !important; color: var(--page) !important; font: 600 20px/1.35 var(--print) !important; text-shadow: var(--shade) !important; }
+body:not(.in-workshop) #sipmeter { color: var(--page) !important; font: 600 15px/1.3 var(--print) !important; text-shadow: var(--shade) !important; }
 body #trailsign { padding: 0; background: none; color: var(--page); font: 600 18px/1.3 var(--print); text-shadow: var(--shade); } body #trailsign b { font: 900 italic 26px/1 var(--decal); text-transform: uppercase; }
 /* What you just got, on a slip of paper. */
 body #found:not(.paper), body .findcard { padding: 9px 20px 10px; border: 0; border-radius: 3px; background: var(--paper); color: var(--ink); font-family: var(--print); box-shadow: 0 8px 26px rgba(24, 15, 9, .4); }
