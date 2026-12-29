@@ -25,21 +25,26 @@ const lamp = [line([[0, 0], [0, -210]], LEAD, 7), line([[0, -210], [26, -226], [
 const trunk = [line([[-9, 0], [-6, -90], [-10, -130]], LEAD, 7), line([[11, 0], [8, -84], [12, -128]], LEAD, 7), line([[-10, -130], [-52, -190], [-60, -226]], LEAD, 6), line([[-34, -164], [-78, -176]], LEAD, 5), line([[0, -118], [4, -196], [-10, -250]], LEAD, 6), line([[12, -128], [48, -176], [62, -230]], LEAD, 6), line([[36, -160], [80, -178]], LEAD, 5)];
 const leaves = (ink, n = 20) => Array.from({ length: n }, (_, i) => { const q = i * 2.4, r = 24 + 74 * Math.sqrt(i / n); return arc(r * Math.cos(q), -196 + 0.72 * r * Math.sin(q), 11, 0, 5.4, ink, 5); }).map(q => ({ ...q, n: 0.05 }));
 const flakes = Array.from({ length: 9 }, (_, i) => { const x = -108 + i * 27, y = -300 + (i * 71) % 130; return [line([[x - 7, y], [x + 7, y]], WET, 3, 0.03), line([[x - 3, y - 7], [x + 3, y + 7]], WET, 3, 0.03), line([[x + 3, y - 7], [x - 3, y + 7]], WET, 3, 0.03)]; }).flat();
-const SNOW = [line([[-78, -186], [-60, -192], [-36, -174]], '#9fb8c4', 9), line([[-22, -10], [0, -18], [24, -9]], '#9fb8c4', 9)];
+const SNOW = [line([[-6, -222], [14, -238], [36, -228]], '#9fb8c4', 9), line([[-70, -4], [-30, -16], [10, -8], [48, -18], [80, -5]], '#9fb8c4', 9)];
 const glove = (() => { const p = [[-26, -96], [-30, -158], [-52, -186], [-42, -200], [-22, -184], [-20, -238], [-6, -240], [-3, -200], [2, -246], [16, -246], [16, -200], [24, -238], [38, -234], [34, -158], [28, -96], [-26, -96]]; return [wash(p, YELLOW), line(p, YELLOW, 7, 0.5), line([[-28, -112], [30, -112]], YELLOW, 6)]; })();
 const tag = [line([[40, -128], [58, -112], [104, -118], [106, -74], [60, -70], [58, -112]], LEAD, 4), words('?', 82, -80, 40, LEAD, 700)];
 const night = [arc(74, -262, 24, 0.9, 5.2, LEAD, 6), arc(84, -266, 20, 1.5, 4.7, LEAD, 5), ...[[-92, -270], [-40, -296], [16, -272]].map(([x, y]) => line([[x - 6, y], [x + 6, y], [x, y], [x, y - 7], [x, y + 7]], LEAD, 3, 0.05))];
-const train = [line([[-70, -22], [-70, -84], [62, -84], [76, -50], [76, -22], [-70, -22]], LEAD, 5, 0.4), ...[-48, -14, 20].map(x => line([[x, -44], [x, -68], [x + 22, -68], [x + 22, -44], [x, -44]], LEAD, 4, 0.1)), ...[-46, 0, 48].map(x => arc(x, -14, 11, 0, 6.5, LEAD, 5)), line([[-78, -2], [84, -2]], LEAD, 4)];
-const soup = [line([[-56, -70], [-40, -26], [40, -26], [56, -70], [-56, -70]], LEAD, 6, 0.4), ...[-20, 4, 28].map(x => line([[x, -86], [x - 8, -102], [x + 6, -118], [x - 2, -134]], LEAD, 4, 0.1))];
+// The tree in your yard, bare; hers has something on every bough, and a yellow jacket. The bridge: two halves, a tower on each side, and what was over it.
+const yard = [line([[-8, 0], [-5, -80], [-9, -112]], LEAD, 7), line([[9, 0], [6, -80], [10, -112]], LEAD, 7), line([[-9, -112], [-44, -150], [-74, -160]], LEAD, 6), line([[-30, -134], [-46, -204]], LEAD, 5), line([[0, -104], [2, -170], [-6, -232]], LEAD, 6), line([[10, -112], [44, -152], [76, -158]], LEAD, 6), line([[32, -138], [44, -206]], LEAD, 5)];
+const hung = [[-78, -150, RED], [-48, -216, YELLOW], [-8, -246, BLUE], [46, -218, PINK], [80, -148, LEAF], [-24, -178, PINK], [24, -184, RED], [-58, -178, LEAF], [60, -180, BLUE]].map(([x, y, ink]) => arc(x, y, 10, 0, 6.5, ink, 7)).map(q => ({ ...q, n: 0.08 }));
+const jacket = (() => { const p = [[52, -146], [36, -132], [42, -100], [52, -108], [50, -74], [86, -74], [84, -108], [94, -100], [100, -132], [84, -146], [52, -146]]; return [wash(p, YELLOW), line(p, YELLOW, 5, 0.3)]; })();
+const bridge = [line([[-108, -44], [-10, -44]], LEAD, 7), line([[10, -44], [108, -44]], LEAD, 7), ...[-70, 70].flatMap(x => [line([[x, 0], [x, -122]], LEAD, 7), line([[x, -118], [x - Math.sign(x) * 58, -46]], LEAD, 4)])];
+const burst = (x, y, r, ink) => Array.from({ length: 9 }, (_, i) => { const a = i * Math.PI * 2 / 9; return line([[x + 0.35 * r * Math.cos(a), y + 0.35 * r * Math.sin(a)], [x + r * Math.cos(a), y + r * Math.sin(a)]], ink, 5, 0.03); });
+const sun = [arc(-58, -246, 22, 0, 6.5, YELLOW, 7), ...Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return line([[-58 + 32 * Math.cos(a), -246 + 32 * Math.sin(a)], [-58 + 46 * Math.cos(a), -246 + 46 * Math.sin(a)]], YELLOW, 5, 0.03); })];
 const shovel = [line([[-46, 0], [-20, -34], [18, -40], [52, 0]], LEAD, 6), line([[4, -36], [30, -196]], LEAD, 8), line([[18, -200], [44, -192]], LEAD, 8)];
 const ball = [arc(0, -58, 56, 0, 6.6, LEAD, 7), arc(0, -58, 10, 0, 6.5, LEAD, 5)], tulips = [-40, 0, 40].flatMap(x => [line([[x, 0], [x + 3, -46]], LEAF, 5, 0.1), line([[x - 10, -46], [x - 12, -72], [x + 2, -60], [x + 16, -72], [x + 14, -46], [x - 10, -46]], PINK, 6, 0.15)]);
 const flag = [line([[0, 0], [0, -240]], LEAD, 6), line([[0, -238], [64, -216], [0, -192]], RED, 6)], plate = [arc(0, -20, 64, 0, 6.5, WET, 7, 0.28)], vane = [line([[0, 0], [0, -200]], LEAD, 6), line([[-60, -200], [64, -200], [44, -214]], LEAD, 6), line([[64, -200], [44, -186]], LEAD, 6)];
 
-// ---- The months. me: over the line; wren: under it. The first page is the scene's; the second fills in by itself, a month at a time, once its part of the story is behind you (`part`: that part's id). ----
+// ---- The months. me: over the line; wren: under it. The first page is filled in by hand (sheet.js); the second fills in by itself, a month at a time, once its part of the story is behind you (`part`: that part's id). ----
 const PAGE1 = [
-  { me: [...rain(), ...lamp, ...moved(rider(BLUE), 62)], wren: [...moved(rain(), 14), ...lamp, ...moved(rider(YELLOW), -62)] },
-  { me: moved(train, -34), wren: moved(soup, 76) },
-  { me: [...trunk, ...SNOW, ...flakes], wren: [...trunk, ...leaves(LEAF)] },
+  { me: [...moved(yard, -34), ...moved(rider(BLUE), 66)], wren: [...moved(yard, -34), ...moved(hung, -34), ...jacket] },
+  { me: [...lamp, ...SNOW, ...flakes], wren: [...lamp, ...sun, ...tulips] },
+  { me: [...bridge, ...flakes], wren: [...bridge, ...burst(-44, -206, 46, RED), ...burst(48, -222, 40, YELLOW), ...burst(6, -158, 28, BLUE)] },
   { me: glove, wren: [...glove, ...tag] },
   { me: [], wren: [...moved(rider(YELLOW), -58), ...night], later: moved(rider(BLUE), 62), part: 'thaw' },
 ];
@@ -70,6 +75,8 @@ export function page1(c, s) {
   if (s.rule) words(W.rule, SIZE[0] / 2, 1006, 44, LEAD, 700).go(c, s.rule);
 }
 export function page2(c, n) { c.lineCap = c.lineJoin = 'round'; river.go(c, 1); PAGE2.slice(0, n).forEach((q, i) => at(c, i, () => { draw(c, top(i, W.mine2[i], q.me)); draw(c, low(W.hers2[i], q.wren)); })); }
+// How far the page has got: so many months of it, both sides, and nothing else.
+export const upto = n => ({ line: n ? 1 : 0, me: PAGE1.map((_, i) => +(i < n)), wren: PAGE1.map((_, i) => +(i < n)), rule: 0, ring: 0, ghost: null });
 export const LATER = PAGE2.map(q => q.part), secs = (i, mine) => total(mine ? top(i, W.mine[i], PAGE1[i].me) : low(W.hers[i], PAGE1[i].wren)) * 0.34;
 export const blank = (c, w = SIZE[0], h = SIZE[1]) => { c.fillStyle = BG; c.fillRect(0, 0, w, h); c.strokeStyle = '#b9ab8455'; c.lineWidth = 3; for (const x of [w / 3, w * 2 / 3]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } c.beginPath(); c.moveTo(0, WATER); c.lineTo(w, WATER); c.stroke(); };
 // Folded along the water and held up to a lamp: her half shows through yours, turned up the right way by the fold. light: 0 to 1.

@@ -136,7 +136,7 @@ export function steps(D) {
     held(17.5, 'broken'); D.sunset('rose'); const q = set(D, K, STATION, { exact: true, yaw: STATION.facing }), deck = height(q.at(0, 6.4).x, q.at(0, 6.4).z) + 0.1, cars = ghostCars(scene); S.later(() => cars.forEach(c => c.g.removeFromParent())); M.coach() && (M.coach().visible = false);
     cars.forEach((c, i) => { c.mats.forEach((m, j) => { m.color.setHex([0x4f8a6c, 0xd8c9a0, 0xffd58a, 0xffc873, 0x22262a][j]); m.opacity = 1; }); const g = q.at(-14 + (cars.length - 1 - i) * CAR, 6.4); c.g.position.set(g.x, deck, g.z); c.g.rotation.set(0, q.yaw, 0); c.g.visible = true; });
     const h = q.at(-1.1, 3.1), e = q.at(0.5, 2.0), hal = folk('Hal', h.x, h.z, q.yaw + PI / 2), E = D.eyes({ x: e.x, z: e.z, face: D.toward(e.x, e.z, h.x, h.z), h: 1.6, pitch: 0, turn: [1.2, 0.5], fov: 48 }), arm = K.hand(SKIN), cast = { Hal: hal }; K.lean(q.v(3.2, 0, 0.6), q.yaw + PI / 2, 0.05); D.show('none'); { const w = S.add(new THREE.PointLight(0xffc27a, 7, 7, 1.2)); w.position.copy(q.v(0.4, 2.5, 1.5)); } K.eyes(E, 0.6); hal.see(E.at); S.dark = 1; yield* S.fade(0, 0.6); yield* S.wait(0.4);
-    yield* talk(E, cast, ASK.think); yield* S.wait(0.4); hal.do('give'); yield* talk(E, cast, ASK.give); yield* read(E, arm, timetable(0), 'Put it in the book'); yield* S.fade(1, 0.8);
+    yield* talk(E, cast, ASK.think); yield* S.wait(0.4); hal.do('give'); yield* talk(E, cast, ASK.give); yield* read(E, arm, timetable(), 'Put it in the book'); yield* S.fade(1, 0.8);
   }
   return [{ id: 'morning', run: morning }, { id: 'up', run: up }, { id: 'lift', run: lift }, { id: 'round', run: round }, { id: 'signal', run: signal }, { id: 'rest', run: rest }, { id: 'ask', run: asking }];
 }
