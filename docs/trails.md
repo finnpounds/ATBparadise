@@ -41,7 +41,7 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   trail at every sprint are gone, on every island and in every story. A short wooden post beside the trail marks each end instead: one white band at the start, two at
   the end, one post for a lap (`sprintPosts` in runs.js finds the ground, main.js draws them as one mesh). The sprints themselves stay, with their places, times, pars,
   ghosts, caps and awards: keeping them was Claude's choice. Words say "post", never gate. `clearance.js` still keeps the old gates' air clear, or trees would come
-  back. The post is not solid. Not judged by Finn: the post's look, and whether the start is easy enough to see. The arch and banner on Kingpin Pass (`?board`) are another thing and still stand.
+  back. The post is not solid. Not judged by Finn: the post's look, and whether the start is easy enough to see. The arch and banner on Kingpin Pass (`?board`) stay (Finn, 2026-12-29: "the longboard run is fine").
 - Timed as you ride (Finn, 2026-12-25, "all. great calls", to the offer of "sprints that don't grab you ... I'd time you quietly instead, and every named trail
   would remember your fastest and cleanest runs"; `src/runs.js`). Riding past a sprint's start starts nothing you see or hear. The run is timed all the same: at the
   end its time shows on the trail sign for six seconds, and best, par's gold, ghost, caps, awards and story steps count as they did. **A race** (go, clock,
