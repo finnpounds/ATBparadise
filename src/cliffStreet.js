@@ -1,4 +1,4 @@
-// The Underhang, Redrock on The Big Ring (Finn, 2026-12-29, of the drawing: "These are all awesome to do them."): houses on the canyon's floor, 190 ft below the rim and the town up there. The way down is a road cut into the wall
+// The Underhang, Redrock on The Big Ring (Finn, 2026-12-29, of the drawing: "These are all awesome to do them."): houses on the canyon's floor, 184 ft below the rim and the town up there. The way down is a road cut into the wall
 // round a bend of the canyon in three long legs, each under the last; the lowest runs out over the houses on a brow of stone, so you ride down over their roofs, land by the river and turn round to find them under it.
 // The shape of the ground is GROUND, asked by world.js for every spot in its box (world.setGround); the rest is data, as for the other centers (centers.js). cliffMesh.js draws the rock. docs/centers.md.
 // Round the middle C by the angle f from the south (+ to the east), in degrees, and r metres out. The names, the people and their words are Claude's, not judged by Finn.

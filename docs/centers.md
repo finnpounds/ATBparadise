@@ -33,7 +33,7 @@ Each gives a town one strong idea of its own, because six islands had the same m
 ## Infield, High Flange
 
 - Finn, of its first drawing: "For the velodrome on high flange, make some of the shops like start at sort of the top of the ramp, like play with the verticality well, like consider everything." A village round a banked track let down into the plain between Harbor Street and Big Cup, on four levels: the green (26 ft under the street) with a café tower; the track, whose banking comes 15 ft up to the street on both turns; the street, level with the plain, which on the straights runs over the roofs of the shops that open beside the track; and a terrace 16 ft over the street, with a gate and a ramp from it across the street and into the banking (`src/velodrome.js`).
-- **Exact ground, laid late**: `world.setGround` takes a shape over a box, and may be called for several on one island if their boxes don't touch: `at` (the ground), `deck` (what goes over the tunnel, unless you are in it), `surface`, and `sunk` (how far the land's own mesh is drawn under it). `src/velodromeMesh.js` draws the same shape. There is one a map; `T.ground` in a center's data asks for it.
+- **Exact ground, laid late**: `world.setGround` takes a shape over a box, and may be called for several on one island if their boxes don't touch: `at` (the ground), `deck` (what goes over the tunnel, unless you are in it), `surface`, and `sunk` (how far the land's own mesh is drawn under it). `src/velodromeMesh.js` draws the same shape. `T.ground` in a center's data asks for it.
 - A lane goes down from the south, under the street and the track, to the green. A rail with a fifth value is one that a way goes under. `rideLine` takes `feet: true` where one way crosses over another, and the reach in check.mjs counts levels.
 - Three shops: Skid Patch (coffee), Tubulars (jerseys, beside the track), Bell Lap (bread).
 - Ridden by a bot: the track, the street with its four slopes, and the tunnel, both ways at 8 and 11 mph; from the gate and from Skid Patch's door into the track without falling. From the gate at speed it flies the banking and lands on the green (1.2 s of air).
@@ -92,7 +92,7 @@ Each gives a town one strong idea of its own, because six islands had the same m
 
 ## The Underhang, Redrock
 
-- Seven mud houses on the canyon's floor, 184 ft below the rim and the town, four of them under a brow of rock (`src/cliffStreet.js`; its shape is `GROUND` there, drawn by `src/cliffMesh.js`; house style 'adobe'). The way down is a road cut into the wall round a bend of the canyon in three legs, about 1 in 7; the lowest leg is the top of the brow, so you ride down over the roofs, land by the river and turn back to find the houses under you.
+- Seven mud houses on the canyon's floor, 184 ft below the rim and the town, four of them under a brow of rock (`src/cliffStreet.js`; its shape is `GROUND` there, drawn by `src/cliffMesh.js`; house style 'adobe'). The way down is a road cut into the wall round a bend of the canyon in three legs, about 1 in 5; the lowest leg is the top of the brow, so you ride down over the roofs, land by the river and turn back to find the houses under you.
 - The railway's viaduct crosses the canyon here: one of its piers (261.9, 835) stands just past the foot of the road, which lands short of it. Move neither.
 - A surface that throws a shadow on itself comes out striped, so only the brow's underside throws one.
 - Three shops: Rock Bottom (coffee), Sedimental Value (old clothes), Chile Reception. A spring and a cottonwood by the river.
