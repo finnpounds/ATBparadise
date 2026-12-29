@@ -8038,7 +8038,7 @@ if (world.TOWERS.length) {
         for (const o of [...shelf, ...E.brakeRack(i, s), ...E.backRoom(i, s), E.freeBin(i, s)].filter(o => o?.id && PARTS[o.slot] && o.slot !== 'drivetrain')) {
           const p = PARTS[o.slot].find(q => q.id === o.id), t = L.baseTier(o.slot, p);
           count[L.tierOf(o.slot, o.id, o.condition)]++;
-          if (t > most || o.slot === 'frame' && (MAP_ID === 'tutorial' || ['Rivendell', 'Crust'].includes(p.brand))) wrong.push(`${W} has the ${o.id} too soon`);
+          if (t > most || o.slot === 'frame' && (MAP_ID === 'tutorial' || ['Rivendell', 'Crust'].includes(p.real ?? p.brand))) wrong.push(`${W} has the ${o.id} too soon`);
         }
       }
     }
@@ -8545,7 +8545,7 @@ if (!process.env.MAP) {
       if (o.isMesh && out.has(o.material)) each(o, (...t) => { for (const q of t) if (Math.hypot(q.y, q.z) < 0.024) { const far = out.get(o.material), s = q.x < 0 ? 0 : 1; far[s] = Math.max(far[s], Math.abs(q.x)); } });
     });
     capped++;
-    for (const s of c.spindle === 'external' && cap.style !== 'extractor' && c.brand !== 'White Industries' ? [1] : [0, 1])
+    for (const s of c.spindle === 'external' && cap.style !== 'extractor' && (c.real ?? c.brand) !== 'White Industries' ? [1] : [0, 1])
       expect(out.get(CAP)[s] > out.get(ARM)[s] + 0.0005, `${title(cap)} can't be seen on the ${s ? 'left' : 'right'} arm of the ${title(c)}`);
   }
   console.log(`Crank caps: ${capped} pairs of crank and cap, each cap out where it shows.`);
