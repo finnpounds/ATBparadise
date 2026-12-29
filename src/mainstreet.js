@@ -219,6 +219,36 @@ export const EYELETS = {
   'Cloud Cover': { say: 'Hats. It is windy', stock: s => cloth(s, 'Cloud Cover', 8, c => c.slot === 'head' || c.slot === 'eyes') },
   'The Valve Cap': { say: 'Bells, caps and other small bright things', stock: s => [...parts('The Valve Cap', s, ['bell'], 6), ...parts('The Valve Cap', s, ['crankCaps', 'collar'], 5)] },
 };
+// The counters of the new town centers (centers.js), wherever they are.
+export const CENTER_SHOPS = {
+  'The Low Tide Café': { pours: true, say: 'High tide, low tide, same coffee', stock: () => [...['doppio', 'cortado', 'choc', 'chai'].map(cup), eat('scone'), eat('croissant')] },
+  'Loose Ends': { say: 'Rope by the yard, wool by the armful', stock: s => cloth(s, 'Loose Ends', 8, c => /sweater|beanie|cardigan|knit|mitten|wool|crochet|breton/i.test(`${c.name} ${c.id}`)) },
+  'Buoy Meets Grill': { say: 'Ask what came in this morning', stock: () => [eat('salmon'), eat('chowder'), eat('lobster'), cup('lime')] },
+  'Cabin Fever': { pours: true, say: 'Something hot for the way up', stock: () => [...['choc', 'chai', 'doppio', 'cortado'].map(cup), eat('knodel')] },
+  'Melting Point': { say: 'It is all cheese. Some of it is warm', stock: () => [eat('cheese'), eat('focaccia'), eat('chowder', 'cheese, really')] },
+  'Skid Patch': { pours: true, say: 'Coffee first, then the banking', stock: () => [...['doppio', 'cortado', 'choc'].map(cup), eat('croissant')] },
+  'Bell Lap': { say: 'Whatever is still warm', stock: () => [eat('scone'), eat('croissant'), eat('focaccia')] },
+  'Tubulars': { say: 'Jerseys, caps, socks with stripes', stock: s => cloth(s, 'Tubulars', 8, c => /jersey|cap\b|sock|bib|stripe|chamois/i.test(`${c.name} ${c.id}`)) },
+  'Lattice Eat': { say: 'Pie by the slice, or by the pie', stock: () => [eat('strudel', 'apple pie, long way round'), eat('scone'), eat('cheese', 'goes on the pie'), cup('choc')] },
+  'Bait & Switches': { say: 'Worms, lures, a light bulb', stock: s => lures(s, 'Bait & Switches', 7, () => true) },
+  'Cover Story': { say: 'Hats. The rest of you is on your own', stock: s => cloth(s, 'Cover Story', 8, c => /\b(hat|cap|beanie|bucket|beret)\b/i.test(`${c.name} ${c.id}`)) },
+  'Best Dam Coffee': { pours: true, say: 'The only dam coffee there is', stock: () => [...['doppio', 'cortado', 'choc', 'chai'].map(cup), eat('donut')] },
+  'Sluice Juice': { say: 'Whatever went through the wheel today', stock: () => [cup('lime'), eat('popcorn'), eat('clif')] },
+  'High Waters': { say: 'Trousers that stop early', stock: s => cloth(s, 'High Waters', 8, c => /\b(jeans|pants|shorts|overalls|shortalls|jorts|baggies|dickies|socks?)\b/i.test(`${c.name} ${c.id}`)) },
+  'Hot Buns': { say: 'Mind, they have been in the ground', stock: () => [eat('scone', 'a bun, hot'), eat('croissant'), eat('baguette')] },
+  'Ash & Oats': { pours: true, say: 'It sticks to your ribs. That is the point', stock: () => [eat('chowder', 'porridge, really'), ...['doppio', 'cortado', 'choc'].map(cup)] },
+  'Cold Flow': { say: 'Red, blue, or both', stock: () => [cup('lime'), eat('popcorn', 'shave ice, with popcorn on')] },
+  'Hull of a Lunch': { say: 'It was swimming at nine', stock: () => [eat('salmon'), eat('lobster'), eat('chowder'), eat('focaccia')] },
+  'Shore Thing': { say: 'Shorts by the armful', stock: s => cloth(s, 'Shore Thing', 8, c => /\b(tee|shorts|baggies|jorts|bucket|straw|sandals?|aloha|hawaiian)\b/i.test(`${c.name} ${c.id}`)) },
+  'Tide Tables': { pours: true, say: 'Open at high water. And at low', stock: () => [...['doppio', 'cortado', 'lime', 'chai'].map(cup), eat('scone')] },
+  'Taken for Granite': { say: 'If it rips, bring it back. It won’t', stock: s => cloth(s, 'Taken for Granite', 8, c => /\b(work|overalls|shortalls|denim|canvas|boots?|dickies|flannel|chore)\b/i.test(`${c.name} ${c.id}`)) },
+  'Bowl Over': { say: 'It comes in a bowl. The bowl you can eat', stock: () => [eat('chowder'), eat('lobster'), eat('baguette', 'for the bowl')] },
+  'What a Foghorn': { pours: true, say: 'COFFEE?', stock: () => [...['doppio', 'cortado', 'choc', 'chai'].map(cup), eat('scone'), eat('donut')] },
+  'Tubes & Tacos': { say: 'Flat or hungry?', stock: () => [eat('fishtaco'), eat('burrito'), cup('lime')] },
+  'Hat Trick': { say: 'Three for the price of three', stock: s => cloth(s, 'Hat Trick', 9, c => /\b(hat|cap|bucket|straw|visor|bandana)\b/i.test(`${c.name} ${c.id}`)) },
+  'The Long Roots': { pours: true, say: 'It is ten degrees cooler in here', stock: () => [cup('lime'), cup('tonic'), cup('chai'), eat('popcorn')] },
+  'Warm Hands': { say: 'Knitted upstairs, one at a time', stock: s => cloth(s, 'Warm Hands', 8, c => /sweater|beanie|cardigan|knit|mitten|glove|wool|fair-isle|scarf/i.test(`${c.name} ${c.id}`)) },
+};
 export const BIG_RING = { ...HOLLIS, ...COUNTRY };
 const TOWN = { wheelhouse: SHOPS, fourwinds: BIG_RING, bridges: EYELETS, harvard: SQUARE }[MAP_ID] ?? null;     // this island's
 export const DOORS = [];       // { sign, x, z (where you stand), b (the building), shop }

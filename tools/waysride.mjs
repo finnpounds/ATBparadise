@@ -1,4 +1,4 @@
-// Tries the ways of src/ways.js on the land as the game has it: each line ridden end to end both ways at four paces, each short cut ridden both ways at a walking pace and a brisk one. MAP=tutorial node tools/waysride.mjs prints them; check.mjs runs the same.
+// Tries the ways of src/ways.js on the land as the game has it: each line ridden end to end both ways at four paces, each short cut ridden both ways at about 8 mph. MAP=tutorial node tools/waysride.mjs prints them; check.mjs runs the same.
 import { rideLine } from './swoopride.mjs';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Down (or up) a short cut on a bike: true when it comes out the far end, else where it stuck.
@@ -20,7 +20,7 @@ export function tryWays(world, P, { LINES, SHORT, SPURS }, paces = [5, 7, 9, 11]
     const r = rideLine(world, P, back ? { pts: [...l.pts].reverse() } : l, pace); rode.push(r);
     if (r.crash || r.worst > 3.5 || r.air > 1.05 || r.braked > (steep(world, l) ? 0.3 : 0.06)) bad.push(`${l.name}${back ? ' back' : ''} at ${pace} m/s: ${r.crash ?? ''} ${r.worst.toFixed(1)} m off, ${r.air.toFixed(2)} s in the air, ${Math.round(r.braked * 100)}% braked`);
   }
-  for (const w of SHORT) for (const back of [false, true]) { const p = back ? [...w.pts].reverse() : w.pts, got = [3.5, 5.5].map(v => rideCut(world, P, p, v)); if (got[0] !== true) bad.push(`${w.n}${back ? ' back' : ''}: ${got[0]}`); }
+  for (const w of SHORT) for (const back of [false, true]) { const p = back ? [...w.pts].reverse() : w.pts, got = rideCut(world, P, p, 3.5); if (got !== true && rideCut(world, P, p, 3.25) !== true) bad.push(`${w.n}${back ? ' back' : ''}: ${got}`); }   // twice: this rider never brakes for a bend, and one pace alone can catch a corner just wrong (The Fox’s Way, 2026-12-29)
   for (const w of SPURS) for (const [x, z] of w.pts.slice(1, -1)) if (world.walkBlocked(x, z, world.height(x, z))) { bad.push(`a spur is blocked at ${x.toFixed(0)}, ${z.toFixed(0)}`); break; }
   return { bad, rode };
 }

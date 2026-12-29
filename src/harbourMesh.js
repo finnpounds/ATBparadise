@@ -16,7 +16,7 @@ export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height
   const out = new THREE.Group(), still = new THREE.Group(), boats = [], glints = [];      // glints: a candle in a jar on each café table (hygge.js)
   const add = (to, geo, color, x, y, z, yaw = 0) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.rotation.y = yaw; to.add(m); return m; };
   const box = (to, w, h, d, color, x, y, z, yaw) => add(to, new THREE.BoxGeometry(w, h, d), color, x, y, z, yaw);
-  const sea = HARBOUR?.sea ?? WATERS.at(-1)?.y ?? 0;
+  const sea = HARBOUR?.sea ?? WATERS.findLast(w => !w.late)?.y ?? 0;
   // The quay: a wall down into the water in 6 m lengths, paler and darker by turns, a kerb along its top, then a rail on posts and a bollard between.
   QUAYS.forEach(([x0, z0, x1, z1], q) => {
     const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, yaw = Math.atan2(ux, uz), n = Math.round(L / 6);

@@ -200,3 +200,44 @@ Finn, 2026-12-28: "option to ollie and manual on longboard. think about tuna can
   manual at 40 mph stays on. The lines on butters and presses off edges.
 - **Guesses, unfelt:** the height; where the twist fades (16 to 25 mph); that the rider's ollie on this board is drawn as the park board's (tail
   down, nose up), which a deck with no tail cannot quite do. Nothing counts or pays a manual on Kingpin Pass yet (on Dropout it is named past 12 ft).
+
+## The longboard on island roads: joins, a glove down, low, bluntslides (2026-12-29)
+
+Finn, 2026-12-29, after skating High Flange: "longboarding still feels a little twitchy, it's hard to hit corners well. maybe make a button so you can
+put a glove down in a slide. like a button to tuck, a button to get low, and a button to put a glove down. so you can be in a tuck, and then press a
+button to put a glove down, and then that makes you corner harder"; "and you can kick out a little from there if needed"; "little carving and stuff
+should feel chill"; "big upgrades otherwise though"; "you should also be able to bluntslide, like manual and slide at the same time".
+
+- **The twitch was in the ground, not the stick.** `boardground.js` read how the ground curves over 3 cm. An island road is laid in straight pieces
+  about 10 ft long; where two meet at another grade (6% at some joins on Fishmouth Road) that reading was huge for a frame, so the wheels carried
+  nothing, or four times your weight, about four times a second at any speed over 15 mph. Kingpin Pass on `?board` is a smooth curve and never had it,
+  which is why nothing tuned there showed it. Now the wheels' load takes the gentler of that reading and one over `SPAN` 0.8 m each way, and nothing
+  where the two disagree in sign. What pulls the board along the ground still uses the sharp one (the bowls need it to keep speed right). Measured on
+  Fishmouth Road with a simple follower held near 25 mph: load 0.00 to 3.96 before, 0.64 to 1.67 after; sudden changes in the rate of turn down by
+  two thirds. The stick's own curve and speed were measured again and left alone: no overshoot, 0.15 of the stick is 2 to 7 degrees a second.
+- **Glove down** (`hand` in `board.js`): the push button (✕, Space) while L2 is held past 0.3, or going faster than a push works (28 mph), over 9 mph.
+  The hand goes down on the side you turn to. The stick then asks for `HAND` 0.25 more of the wheels' grip (never over 0.97 of it) and the slow rate of
+  turn is a quarter faster: right over at 40 mph is 1.03 g against 0.71, a 105 ft bend against 150; at 55 mph 1.03 against 0.71; it does not slide by
+  itself. A quarter of R2 from there is a 21 degree drift for 1.2 s that hooks up with the hand still down. The puck drags a little (0.04 g).
+- **Low** is not a button of its own: L2 is analogue, part of it is a low stance and all of it the tuck. (Finn asked for three buttons; L1 and R1
+  are the presses and are wanted for bluntslides, so this is my choice and his to overrule.)
+- **Bluntslide:** L1 (tail) or R1 (nose) held through a slide. It is drawn with the other end up and named ("bluntslide", "noseblunt"; `blunt` on the
+  `hooked` event). It slides exactly as the same slide without the press: the rules do not yet know two wheels from four.
+- **Stances** `heelHand` and `toeHand` in `boardlook.js`: the two carves with a hand reached to the road, on the inside of the turn, changing
+  with the turn. Heelside it is the front hand; toeside the back one (Finn, 2026-12-29, having ridden the first try, which had the front hand down
+  on both: "for toeside carves with a glove down, you put your back hand down, not your front"). Measured regular and goofy. Drawn by eye, no clip yet.
+- **Must not break:** `boardcheck.mjs`: a road of 10 ft pieces keeps the load between 0.3 and 1.8 (it fails on the old reading, 0.00 to 3.98); the
+  glove carve over 1.25 times the plain one and holding at 40 and 55 mph; the kick-out under 30 degrees and hooked up; ✕ at 10 mph stood up still
+  pushes; a pressed slide is a bluntslide.
+- **Guesses, unfelt:** `SPAN`, `HAND`, the two stances, that ✕ is the right button for the glove. Nothing found on the board that holds speed back
+  on steep roads: tucked it settles at 57, 71 and 83 mph on 10, 15 and 20%.
+
+## Harder pushes (2026-12-29)
+
+Finn, 2026-12-29: "make it so you can push even harder in the game, up to a much higher speed. hands are okay" (the hands: the glove carve's).
+
+- A push gives 3.0 m/s (`push`, was 2.18) and works up to 28 mph on the downhill board (`pushTop` 12.5 m/s, was 7.6: 17 mph), 26 on the Cruiser, 24 on
+  the park board. ✕ held from a stop on the flat: 14 mph in 2 s, 24 in 4, 27 in 6, 28 at most (it was 10, 16, 18 and 18). Each push is still 0.9 s.
+- The glove is still ✕ with L2 held, so there is no clash under 28 mph: no L2, ✕ pushes. Over 28 mph ✕ is the glove without L2 as well.
+- **Guesses, unfelt:** both numbers. A strong skater pushes to the low 20s on the flat; 28 is the game's.
+

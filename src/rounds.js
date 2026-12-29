@@ -48,6 +48,7 @@ export function createRounds(riders, { hour, on = () => true, poses } = {}) {
     there: r => !!r.trip && here(r) === r.trip,
     put(r, s, game) { if (game) { r.at = null; riders.toGame(r, game); } else { put(r, s); r.dayAt = s; r.dayT = 0; } },
     done(r, game) { r.trip = null; if (!game && r.at && !r.at.leaving) riders.leave(r, null); },
+    away(r, at, you) { r.trip = null; riders.elsewhere(r, at, you); },
   };
   return { ...trips, step, here, days, ready: () => !jobs.length, plan() { while (jobs.length) if (jobs[0].next().done) jobs.shift(); },
     dress(r, me, want, far, dt) {
