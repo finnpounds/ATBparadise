@@ -87,3 +87,9 @@ Frames of our own, in the game for everybody like the makers who sell them (docs
   - **What must not break**: they stay in `PARTS` for good. A bike somebody owns, a rider's bike (the Troglodyte is still ridden about) and every old save load as before, and free build has them all. The parts screen lists one only if it is yours.
   - A stash or prize that held one holds its twin, in the same place; if the twin is a grail or is hidden on that island already, the next frame that is neither. `was` on the stash is what the dice put there, so nothing else moved (compared on all 18 maps).
   - **A new way to hand out frames** has to ask `kept`. check.mjs looks through sixty deliveries on every map.
+- **Eleven that ride unlike their neighbors** (Claude's pick from the overview, 2026-12-29; Finn has seen the list and not judged it, so any may go back): in `OWN` (ownframes.js), `calm`, `longer`, `lift`, `chainstay`, `kg` and `spring`.
+  Pebblehopper short and quick; No Regrets light and lively, with a bowed top tube; Blue Plate long behind and steady, for a load; Whiteout long in front, short behind and steep at the seat, for climbs;
+  Night Raid the longest of the old ones, with a second top tube; Pronghorn upright and calm, and sold with fenders; F.R.B. shortest and lightest of the old steel ones, quick; One Thing with a short back end (it still
+  takes gears); Hoarder steady where it was twitchy; Sou'wester slack and long; Champ Champ 1.1 lb lighter with its cranks 11 mm higher.
+  - **What must not break**: everything that went on one of them still does (every part on each frame compared with before). The Bedrock and the Moondance were on the list too and stay as they were: they are drawn from Finn's own real bikes (catalogue.js, top).
+  - **Unfelt**: all of it. Steering went from 0.92 to 1.08 across the old ones to 0.84 to 1.25 (`quick` in tune.js, the Cordillera's parts on each).
