@@ -22,7 +22,7 @@ const wet = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' ||
 let made = null;
 // Where a map's holes have always been, when the search alone would now pick others as good: opening the trails (world.openTrails)
 // changed the banks a little, and on Fells Island many spots tie.
-const KEPT = { fellsisland: [[110.31, 76.27], [228.16, -187.97], [202.44, 404.19]] };
+const KEPT = { bridges: [[-377.15, -248.45]], fellsisland: [[110.31, 76.27], [228.16, -187.97], [202.44, 404.19]], ridgegap: [[-640.6, 442.6], [37.31, -8.95], [-114.46, 413.43], [-385.84, 384.59]] };
 // The holes: { name, body, wy (the water), x, z (where you stand), y (the plank stand's top), ground, yaw (out over the water), trunk: [x, z], anchor: [x, y, z],
 // L (the rope), th0 (how far back it is drawn, rad) }.
 export function holes() {
@@ -31,7 +31,8 @@ export function holes() {
   const near = (list, x, z, r) => list.some(p => p && Math.hypot(p[0] - x, p[1] - z) < r);
   const busy = [...launches().flatMap(l => [[l.x, l.z], [l.canoe[0], l.canoe[1]]]), ...CAMPSITES.map(c => [c.x, c.z]), ...TABLES.map(t => [t.x, t.z]), KENDAMA && [KENDAMA.x, KENDAMA.z],
     ...COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...[RANGE, ...WILD_RANGES].filter(Boolean).map(r => r.mat), ...(world.SIGHTS ?? []).map(s => [s.x, s.z]),
-    ...world.STASHES.map(s => [s.x, s.z]), ...(world.BRIDGES ?? []).flatMap(b => [b.a, b.b]), ...(world.FERRIES ?? []).flatMap(f => [f.from, f.to]), ...(world.FAR ?? []).map(f => [f.x, f.z])];
+    ...world.STASHES.filter(s => MAP_ID !== 'bridges' || !near(KEPT.bridges, s.x, s.z, 14)).map(s => [s.x, s.z]),      // (Mirror Lake's beach is the story's: a stash that fell beside it moves nothing)
+     ...(world.BRIDGES ?? []).flatMap(b => [b.a, b.b]), ...(world.FERRIES ?? []).flatMap(f => [f.from, f.to]), ...(world.FAR ?? []).map(f => [f.x, f.z])];
   const kinds = { quarry: 1.5, pond: 1.2, lake: 1.2, river: 1 };
   const spots = [], kept = KEPT[MAP_ID] ?? [];
   for (const easy of [false, true]) if (!spots.length) for (const body of BODIES) {   // where no bank is quite right (Strade Bianche), a higher or a farther one will do

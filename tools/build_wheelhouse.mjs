@@ -1170,6 +1170,7 @@ WET.forEach((l, i) => {
         v = Math.min(v - 4, (-0.12 - isl) * 22);
         for (const f of FIXED) v = Math.min(v, lineD(x, z, f) - 4.5);
         for (const c of CREEKS) v = Math.max(v, Math.min(4.3 + 1.3 * noise(x / 15, z / 15) - lineD(x, z, c), dry(x, z), e - 1));
+        for (const s of STREAMS) { const [d, u] = segNear(x, z, s.line), y = s.at(u); if (y < l.y - 0.3) v = Math.min(v, d - s.w / 2 - (y < l.y - 1 ? 10 : 6)); }      // no pool hangs over a river that runs lower
       } else {
         const isl = noise(x / 36 + i * 9, z / 36) * 0.8 + noise(x / 13, z / 13 + i) * 0.3;
         if (e > 6) v = Math.min(v, (0.16 + l.thr * 0.5 - isl) * 30);
@@ -1324,9 +1325,9 @@ for (const p of PATHS) {
     const pts = [];
     for (let k = a; k <= b; k++) {
       const g = at(H, ...p.line[k]), end = k === a || k === b;
-      pts.push([...p.line[k], end && !low(k) ? g + 0.03 : end ? wetAt(...p.line[k])[1].y + DECK_UP : wetAt(...p.line[k])[0] > -1.5 ? wetAt(...p.line[k])[1].y + DECK_UP : over(p, p.line[k]) ? over(p, p.line[k]).y + DECK_UP : Math.max(g + 0.2, on[k] ? 0 : p.y[k] + 0.05)]);
+      pts.push([...p.line[k], end && !low(k) ? g + 0.03 : end ? wetAt(...p.line[k])[1].y + DECK_UP : wetAt(...p.line[k])[0] > -1.5 ? wetAt(...p.line[k])[1].y + DECK_UP : over(p, p.line[k]) ? over(p, p.line[k]).y + DECK_UP : Math.max(g + 0.2, g < 0.35 ? 0.55 : -99, on[k] ? 0 : p.y[k] + 0.05)]);      // (0.55: over a river's reach that lies at the sea's level)
     }
-    for (let it = 0; it < 3; it++) for (let k = 1; k < pts.length - 1; k++) pts[k][2] = Math.max(at(H, ...p.line[a + k]) + 0.06, (pts[k - 1][2] + 2 * pts[k][2] + pts[k + 1][2]) / 4);
+    for (let it = 0; it < 3; it++) for (let k = 1; k < pts.length - 1; k++) pts[k][2] = Math.max(at(H, ...p.line[a + k]) + 0.06, at(H, ...p.line[a + k]) < 0.35 ? 0.5 : -99, (pts[k - 1][2] + 2 * pts[k][2] + pts[k + 1][2]) / 4);
     if (b - a > 3) BOARDS.push({ n: p.n, w: p.w, ...(on[i] === 2 && { bog: 1 }), p: pts.flatMap(([x, z, y]) => [+x.toFixed(1), +z.toFixed(1), y]) });
     i = j;
   }
@@ -1339,7 +1340,7 @@ const AIRBOATS = BOATS.map(([bx, bz]) => {
     const [v, l] = wetAt(x, z), d = Math.hypot(x - bx, z - bz) + 12 * Math.max(0, at(H, x, z) - l.y - 0.6);
     if (!l.bog || v > -3.2 || v < -5.5 || (b && d >= b[0]) || at(l.e, x, z) < 3 || !off(x, z, 7) || PATHS.some(p => p.line.some(q => Math.hypot(q[0] - x, q[1] - z) < 15 && at(H, ...q) > l.y + 1.1))) continue;
     let best = [-99, 0];
-    for (let a = 0; a < 32; a++) { const t = (a / 32) * 2 * Math.PI, m = Math.min(...[7, 9, 11].map(r => wetAt(x + Math.sin(t) * r, z + Math.cos(t) * r)[0])); if (m > best[0]) best = [m, t]; }
+    for (let a = 0; a < 32; a++) { const t = (a / 32) * 2 * Math.PI, m = Math.min(...[7, 9, 11].map(r => wetAt(x + Math.sin(t) * r, z + Math.cos(t) * r)[0])); let far = 0; for (let r = 12; m > 1 && r < 60 && wetAt(x + Math.sin(t) * r, z + Math.cos(t) * r)[0] > 0.8; r += 2) far++; if (m + far > best[0]) best = [m + far, t]; }   // facing the longest open water
     if (best[0] > 1) b = [d, x, z, best[1], l.y];
   }
   if (!b) return null;
@@ -1558,6 +1559,16 @@ for (let d = -180; d <= 180; d += 1.2) {
 }
 const w = ring[0],
   sea = [[-902, -902], [-902, w[1]], ...ring, [-902, w[1] + 0.01], [-902, 902], [902, 902], [902, -902]];
+// A river's last reach, below its last falls, lies at the sea's level: the sea runs up into it. (It was a dry bed until 2026-12-29.)
+const REACH = STREAMS.filter(s => !s.to).flatMap(s => {
+  const v = new Float32Array(N * N).fill(-99), last = s.falls.at(-1)[0];
+  for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+    const x = X(a), z = X(b), [d, u] = segNear(x, z, s.line);
+    if (d < 24 && u > last) v[b * N + a] = Math.min(-H[b * N + a] * 4, 22 - d, 2 - inside(x, z, sea));
+  }
+  return shores({ v }, 45).map(q => ({ n: s.n, y: 0, p: q }));
+});
+console.log('reaches of the sea', REACH.map(r => `${r.n} ${r.p.length}`).join(', '));
 const blob = (x, z, a, b = a, k = 0) =>
   Array.from({ length: 28 }, (_, i) => {
     const t = (i / 28) * 6.283,
@@ -1757,7 +1768,7 @@ const SIGHTS = [
   ['mill', 'The River Mill', -315, -131, 1.6, 'The town mill. The baker sets the bread by it: forty turns, in a fair breeze.', { size: 1.2, r: 15 }],
   ['lighthouse', 'The Far Light', 770, 120, 0, 'The light at the east end. The lamp goes round twice for boats and once for bikes.'],
   ['bench', 'Sunset Bench', 105, 20, -1.57, 'The top of the little hill in the lake. Four ways down, and one way to sit.', { low: 1 }],
-  ['picnic', 'Falls Table', 360, -130, 0, 'A picnic table in the noise of the falls. Good for eating with somebody you have run out of things to say to.', { low: 1 }],
+  ['picnic', 'Falls Table', 319, -114, 0, 'A picnic table in the noise of the falls. Good for eating with somebody you have run out of things to say to.', { low: 1 }],
   ['trough', 'Farm Trough', -520, 275, 0, 'A long wooden trough, always full. The horses are very polite about sharing.', { low: 1 }],
   ['scarecrow', 'Farm Scarecrow', -500, 275, 0, 'He wears a full 1994 team kit, and the crows ask him for gear ratios.'],
   ['picnic', 'South Shore Table', 60, 265, 0, 'Somebody has scratched a map of the whole island into this table. There is one trail on it you have not seen.', { low: 1 }],
@@ -1891,14 +1902,14 @@ const places = {
   airboats: AIRBOATS,
   carriers: CARRY,
   boards: BOARDS.map(b => ({ ...b, p: b.p.map((v, i) => (i % 3 === 2 ? +(v - lo).toFixed(2) : v)) })),
-  topways: TOPWAYS.map(({ n, half, high, y, lean, line }) => ({ n, half, high, pts: line.flatMap((q, i) => [+q[0].toFixed(1), +q[1].toFixed(1), +(y[i] - lo).toFixed(2), +lean[i].toFixed(3)]) })),
+  topways: TOPWAYS.map(({ n, half, high, y, lean, line }) => ({ n, half, high, shore: 1, pts: line.flatMap((q, i) => [+q[0].toFixed(1), +q[1].toFixed(1), +(y[i] - lo).toFixed(2), +lean[i].toFixed(3)]) })),
   gliders: [
     { name: 'Summit Launch', x: 150, z: -525 },
     { name: 'Lantern Top Launch', x: -190, z: 612 },
   ],
   helipad: { name: 'Lawn Pad', x: -330, z: -68 },
   sprints: [
-    ['Lake Loop', 26],
+    ['Lake Loop', 26, 14],
     ['Golden Hour', 24],
     ['Long Way Home', 24],
     ['Headwind', 24],
@@ -1922,7 +1933,7 @@ const out = {
   steeper: 1,
   height: Buffer.from(dm.buffer).toString('base64'),
   paths: PATHS.flatMap(p => cutAtGaps(p.line).map(l => ({ k: p.k, w: p.w, n: p.n, p: f(l), ...((p.park || p.k === 'gravel' || p.c1) && { c: 1 }) }))),
-  water: [...LAKES.map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: f(lakePoly(l)) })), ...SW, ...NEW_WATER.map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: f(l.p) })), { n: 'the Sound', y: +(-lo).toFixed(2), p: f(sea), deep: true }],
+  water: [...LAKES.map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: f(lakePoly(l)) })), ...SW, ...[...NEW_WATER, ...REACH].map(l => ({ n: l.n, y: +(l.y - lo).toFixed(2), p: f(l.p) })), { n: 'the Sound', y: +(-lo).toFixed(2), p: f(sea), deep: true }],
   open: open.map(o => ({ ...o, p: f(o.p) })),
   jumps,
   berms,

@@ -209,13 +209,17 @@ export const firewood = (x, z) => [...Array(12).keys()].filter(a => woodsAt(x + 
 export const CAMPSITES = [];
 // Where a map's camps are kept as the game has them. Browsers and node round Math.sin differently in its last digit, and on High Flange that one digit sent the search elsewhere: check.mjs, in node, checked two camps
 // that were not the game's (found 2026-12-28; the other story islands agree). These are Chromium's.
-const KEPT = { highflange: [{ x: -26.7, z: -502.1, top: true, trail: 'Three Cross' }, { x: 548.8, z: 34.7, top: true, trail: 'Off Center' }, { x: -429.7, z: 95.4, top: true, trail: 'The Ramp' }] };
+const KEPT = { highflange: [{ x: -26.7, z: -502.1, top: true, trail: 'Three Cross' }, { x: 548.8, z: 34.7, top: true, trail: 'Off Center' }, { x: -429.7, z: 95.4, top: true, trail: 'The Ramp' }],
+  // The four Old Chainstay had, where they were or by the same water, since the sea came in, and one up on Topcap.
+  bridges: [{ x: 534.5, z: -845.8, wet: true, trail: 'Big Lake Loop' }, { x: 422.7, z: -451.3, trail: 'Palisades Trail' }, { x: 68.2, z: -829.7, trail: 'Barn Burner' }, { x: -658.8, z: -126.5, trail: 'Gap Road' }, { x: 1052, z: -862, trail: 'Cloud Walk' }],
+  // Wrenchberg's three, on the same lakes since the new water.
+  wheelhouse: [{ x: 6.4, z: -416.8, wet: true, trail: 'Home Run' }, { x: 674, z: 178, wet: true, trail: 'Tailwind' }, { x: 685, z: -285, trail: 'Headwind' }] };
 // The story's islands' camps by name, by the trail each is off (campspots.js has what stands at them). Claude's names. The key a night there is kept by is not the name.
 const NAMED = {
   tutorial: { 'Signpost Trail': 'Heron Camp', 'Lift Lane': 'Starling Camp' },
   wheelhouse: { 'Home Run': 'Tarn Camp', Tailwind: 'Maple Lake Camp', Headwind: 'Upper Lake Camp' },
   highflange: { 'Three Cross': 'Three Cross Camp', 'Off Center': 'Off Center Camp', 'The Ramp': 'Ramp Camp' },
-  bridges: { 'Big Lake Loop': 'Big Lake Camp', 'Palisades Trail': 'Palisades Camp', 'Barn Burner': 'Barn Burner Camp', 'Gap Road': 'Wild Branch Camp' },
+  bridges: { 'Big Lake Loop': 'Big Lake Camp', 'Palisades Trail': 'Palisades Camp', 'Barn Burner': 'Barn Burner Camp', 'Gap Road': 'Wild Branch Camp', 'Cloud Walk': 'Cloud Camp' },
   fourwinds: { Seeblick: 'Seeblick Camp', Wasserfall: 'Wasserfall Camp', 'Grat Trail': 'Grat Camp', 'Larch Trail': 'Larch Camp' },
   homespoke: { 'Best Day': 'Kettle Tarn Camp', 'Coast Path': 'Peepers Camp', 'Kite Hill Road': 'Kite Hill Camp' },
 };
@@ -259,7 +263,7 @@ const NAMED = {
   found.sort((a, b) => b.score - a.score);
   const names = new Set();
   for (const f of KEPT[MAP_ID] ?? found) {
-    if (CAMPSITES.length >= many(4)) break;
+    if (CAMPSITES.length >= (KEPT[MAP_ID]?.length ?? many(4))) break;
     if (CAMPSITES.some(c => Math.hypot(c.x - f.x, c.z - f.z) < 400 * SNUG)) continue;
     // Not on a lift station's doorstep: its level ground and the way across to its trail would run through camp.
     if (world.LIFTS.some(l => [l.from, l.to, l.mid].some(e => e && Math.hypot(e[0] - f.x, e[1] - f.z) < 18))) continue;

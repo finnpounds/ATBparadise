@@ -30,4 +30,4 @@ for (const f of floats) { f.path = road(f); f.score = Math.min(f.far, 60) - Math
 floats.sort((a, b) => b.score - a.score);
 const rafts = []; for (const f of floats) if (rafts.length < 2 && f.path < 170 && !rafts.some(o => Math.hypot(o.x - f.x, o.z - f.z) < 400)) rafts.push(f);
 say(`// ${two.map(k => `${k.q.n} ${Math.round(k.t)} s, ${Math.round(k.agl)} m up`).join('; ')}; ${rafts.map(f => `${f.far} m of water, ${Math.round(f.path)} m from a path`).join('; ')}`);
-say(`  ${MAP_ID}: { kites: ${JSON.stringify(two.map(k => [r1(k.x), r1(k.y), r1(k.z), k.q.n, r1(k.from[0]), r1(k.from[1]), Math.round(k.a * 1000) / 1000]))}, floats: ${JSON.stringify(rafts.map(f => [f.x, f.z]))} },`);
+say(`  ${MAP_ID}: { kites: ${JSON.stringify(two.map(k => [r1(k.x), r1(k.y), r1(k.z), r1(k.from[0]), r1(k.from[1]), Math.round(k.a * 1000) / 1000]))}, floats: ${JSON.stringify(rafts.map(f => [f.x, f.z]))} },`);

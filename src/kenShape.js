@@ -17,6 +17,7 @@ export const SARADO = [[0, -0.0288], [0.007, -0.0297], [0.013, -0.0323], [0.0183
 
 const up = r => Math.sqrt(TAMA * TAMA - r * r);   // from a ring of that radius round the tama to its middle
 const RIM = { big: [0.0195, -0.038], small: [0.0171, 0.035], base: [0.0168, -0.059] }, LIP = 0.002;   // where each cup's rim is highest; how far a rim goes into the hole's bevel
+export const BASE_RIM = RIM.base;
 export const SEATS = {
   big: [RIM.big[1] - up(RIM.big[0]), TIE, 0], small: [RIM.small[1] + up(RIM.small[0]), TIE, 0], base: [0, RIM.base[1] - up(RIM.base[0]), 0],
   spike: [0, TIE + 0.0142 + up(BEVEL), 0],        // the bevel down on the sarado

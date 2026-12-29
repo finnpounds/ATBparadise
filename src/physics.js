@@ -74,9 +74,10 @@ const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too de
 const lipOf = (now, long) => { const sudden = now - long; return sudden < 0.15 ? now : long + 0.15 * Math.max(0, 1 - (sudden - 0.15) / 0.35); };
 // Legs that take up a lip at speed (Finn, 2026-12-29: "you shouldn't fly quite as high off jumps", "you just often are cooking down a trail and get air
 // into the next jump"). A throw goes with the speed and its length with the square of it, so past 20 mph a jump built for 15 was flown clean past its landing.
-// As the wheels leave, part of what the lip is steeper than the trail round it is taken out: none at `from`, `most` of it at `to` (m/s). Legs
-// pushing (a pump) take out half as much, so a jump you want big can be. Never for a hop's own part. The maps' own rider has none of it. Guesses.
-const SOAK = { from: 6, to: 12, most: 0.6, pump: 0.5, small: 0.12, steep: 0.3, reach: 12 };   // small: a lip this much steeper than the trail throws as ever, so a little jump keeps its air; steep: the most slope it takes from; reach: m each way the trail's own slope is read over
+// As the wheels leave, how fast the lip throws the bike up off the trail's own slope (read `reach` m each way) counts whole up to `free` m/s, and past
+// that only by `keep`; pushed off (a pump), by `pump`; never more than `most` taken. So little jumps and slow riding are as they were, and faster is
+// always at least as much air. A hop's own part is never touched, nor a jump you dug yourself (you chose how big it is), and the maps' own rider has none of it. Guesses.
+const SOAK = { free: 2.4, keep: 0.4, pump: 0.7, most: 2, reach: 12 };
 const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
 const SWEEP = { wait: 0.32, each: 0.13 };   // s: how long a friction lever is held before it runs on, and then for each cog (guesses)
 const COASTER = 3.4;    // m/s²: the most a cold coaster brake slows you on the flat, about what a back hand brake does (a guess)
@@ -128,10 +129,11 @@ const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses t
 // (a front shift takes longer); eff is how much of the rider's effort a worn drivetrain passes on;
 // aero scales air drag; brake is m/s². snapped (a broken chain, breakdowns.js) drives nothing.
 // The standard rider, the one place his strength is set: each a share of the numbers above. These are what Finn settled on with the
-// Rider strength settings ("this is feeling much better", 2026-12-23) and then made everybody's; hop was 0.9 until he asked for it "just a touch" higher (2026-12-29). Every bike has him (createBike), so pars, dares,
+// Rider strength settings ("this is feeling much better", 2026-12-23) and then made everybody's; hop was 0.9 until he asked for it "just a touch" higher (2026-12-29), and power 1.3, climb 1.2
+// and torque 1.4 until "just a little bit stronger ... makes the climbs a little more fun" (the same night). Every bike has him (createBike), so pars, dares,
 // the parts' numbers and races follow. The settings' 100% is this rider: strength.js multiplies it, and the game sets b.strength on the bike
 // you ride and on no other.
-export const AS_IT_CAME = { power: 1.3, climb: 1.2, torque: 1.4, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 1, pump: 1 };
+export const AS_IT_CAME = { power: 1.5, climb: 1.5, torque: 1.6, sprint: 1.3, stamina: 0.8, recover: 1.6, hop: 1, pump: 1 };
 // How the standard bike feels in corners and on berms, each a share of the numbers in this file: exit of LIVELY's burst, grip of what the tyres hold
 // sideways (and CORNER), tip of LEAN and ROLL, hold of HELD, roam of LOW and HIGH, leave of LEAVE. The feel card (feel.js) multiplies it on the bike
 // you ride (b.feel) and on no other. To make somebody's settings everybody's, put them here; LAID_FEEL is the maps' own rider, as LAID_WITH, and stays.
@@ -1148,10 +1150,10 @@ export function stepBike(b, input, dt, world) {
   const contact = b.y <= ground;
   b.grounded = contact || (!wasAir && !b.hopping && b.y - ground < HUG + b.liftWas);   // off the back of a rock or root the wheel follows it down rather than flying
   if (F.play && !b.grounded && !wasAir && b.lipUp !== null) {
-    const v = Math.hypot(b.vx, b.vz), soak = SOAK.most * Math.max(0, Math.min(1, (v - SOAK.from) / (SOAK.to - SOAK.from))) * (b.pump > 0 ? SOAK.pump : 1);
-    if (soak > 0) {
+    const v = Math.hypot(b.vx, b.vz);
+    if (v > 3 && !world.OWN_JUMPS?.some(j => Math.hypot(b.x - j[0], b.z - j[1]) < j[3] / 2 + 2)) {
       const dx = b.vx / v * SOAK.reach, dz = b.vz / v * SOAK.reach, trail = (world.height(b.x + dx, b.z + dz) - world.height(b.x - dx, b.z - dz)) / (2 * SOAK.reach);
-      b.vy -= soak * v * Math.max(0, Math.min(SOAK.steep, b.lipUp / v - trail - SOAK.small));
+      b.vy -= Math.min(SOAK.most, Math.max(0, b.lipUp - trail * v - SOAK.free) * (1 - (b.pump > 0 ? SOAK.pump : SOAK.keep)));
     }
     b.lipUp = null;
   }

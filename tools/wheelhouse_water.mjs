@@ -31,7 +31,7 @@ export const CARRY = [
   { kind: 'raft', n: 'Town Raft', a: [-104, 20], b: [9, 0] }, { kind: 'raft', n: 'Half Way Raft', a: [578, 18], b: [623, 14] }, { kind: 'raft', n: 'Other Half Raft', a: [636, 14], b: [676, 18] },
   { kind: 'basket', n: 'Steeple Basket', a: [186, 232], b: [222, 232] }, { kind: 'basket', n: 'Beaver Basket', a: [598, -250], b: [642, -252] },
 ];
-export const BOATS = [[548,345],[655,398],[560,496],[-470,-172],[-636,232]];
+export const BOATS = [[548,345],[655,398],[-470,-172],[-636,232]];
 export const ISLETS = [[622,-78,15],[641,-38,19],[632,6,17],[616,48,21],[630,92,16],[611,130,19],[601,168,16],[613,212,13],[345,-150,14],[318,-120,11]];      // [x, z, radius]
 export const NECKS = [[[622,-78],[641,-38]],[[632,6],[616,48]],[[630,92],[611,130]],[[601,168],[590,185]]];                                                    // strips of land between them
 const boards = (n, v) => ({ n, k: 'dirt', w: 1, g: 0.2, boards: 1, c1: 1, v }), hops = (n, v) => ({ n, k: 'dirt', w: 1.4, g: 0.16, hop: 1, c1: 1, v }), way = (n, g, v, o = {}) => ({ n, k: 'dirt', w: 1.6, g, c: 30, v, ...o });
@@ -67,22 +67,22 @@ export const MORE = [
   hops('Steeple Boards', [[236,204],[250,222],[268,215],[290,232],[318,240],[352,228],[370,205],[395,212],[425,190]]),
   boards('Cattail Boards', [[-405,-178],[-440,-165],[-470,-185],[-505,-170],[-522,-158],[-553,-150],[-580,-172],[-615,-185],[-640,-150],[-630,-110],[-590,-100],[-540,-118],[-500,-125],[-455,-138],[-412,-140]]),
   boards('Strand Boards', [[-590,60],[-632,84],[-655,112],[-648,150],[-660,185],[-644,218],[-640,254],[-632,285],[-620,264],[-598,290],[-580,312]]),
-  boards('Peeper Boards', [[470,325],[515,345],[545,375],[530,410],[560,440],[600,425],[610,385],[640,370],[665,405],[650,450],[615,480],[580,470],[560,510],[520,530],[470,470],[462,380],[470,325]]),
+  boards('Peeper Boards', [[470,325],[515,345],[545,375],[530,410],[560,440],[600,425],[610,385],[640,370],[665,405],[650,450],[615,480],[580,470],[560,510],[520,530],[470,470],[462,380],[440,318]]),
   boards('Spring Boards', [[545,375],[575,392],[600,425]]), boards('Frog Boards', [[560,440],[540,478],[575,500],[604,452],[650,450]]), boards('Lily Boards', [[610,385],[625,350],[600,325],[565,335],[545,375]]), boards('Hide Boards', [[665,405],[700,400],[712,440]]),
 ];
 export const NEW_LIFTS = [
   { n: 'Beaver Chair', from: [545,-345], to: [432,-575], top: 'the fern woods' }, { n: 'Sundown Chair', from: [-372,-350], to: [-252,-596], top: 'the Warm Side' },
-  { n: 'Fog Chair', from: [40,-775], to: [120,-640], top: 'the Summit' }, { n: 'Red Leaf Chair', from: [437,336], to: [306,604], top: 'Maple Top' },
+  { n: 'Fog Chair', from: [40,-775], to: [120,-640], top: 'the Summit' }, { n: 'Red Leaf Chair', from: [442,341], to: [306,604], top: 'Maple Top' },
   { n: 'South Shore Chair', from: [40,790], to: [80,655], top: 'the south skyline' }, { n: 'Skidder Chair', from: [-420,440], to: [-225,598], top: 'Lantern Top' },
-  { n: 'Steeple Gondola', kind: 'gondola', from: [452,240], to: [722,112], top: 'the lighthouse' },
+  { n: 'Steeple Gondola', kind: 'gondola', from: [440,297], to: [722,112], top: 'the lighthouse' },
 ];
 // `dips`: [how far along, metres deep, metres long].
 // The two roads, exact ribbons that src/toproads.js lays: over whatever they meet, on piers where they are high. [x, z, how high it is to be there at least]
 export const ROADS = [
   // no two corners alike (Finn, the same day: "hairpins are all too regular, I want some chicanes and dips and sweepers", "back to back hairpins that just chain into eachother"): from the top
   // two hairpins run together, a chicane, a wide sweeper, a tight one with a dip after it, then long bends down past the river to the lake
-  { n: 'Last Chair Road', half: 3, g: 0.22, dips: [[120, 0.8, 44], [262, 0.9, 40]], v: [[-151,-35],[-141,-72],[-112,-104],[-92,-142],[-86,-172],[-52,-196],[-14,-206],[14,-228],[46,-262],[84,-258],[116,-266],[130,-288],[118,-308],[96,-312],[78,-322],[54,-324],[34,-336],[34,-356],[54,-362],[76,-350],[96,-350],[107,-362],[98,-375],[80,-378],[72,-390]] },
-  { n: 'Causeway Road', half: 3, g: 0.12, dips: [[90, 0.5, 40], [290, 0.8, 55], [640, 0.7, 48]], v: [[-235,178],[-190,168],[-128,158],[-70,168],[0,188],[80,198],[150,190],[230,172],[310,148,12],[372,140,19],[415,172,23.5],[452,212],[500,228,27],[546,222],[588,188],[622,190],[652,166],[668,128],[704,118],[722,88],[744,62]] },
+  { n: 'Last Chair Road', half: 3, g: 0.22, dips: [[120, 0.8, 44], [262, 0.9, 40]], v: [[-151,-35],[-141,-72],[-112,-104,5.6],[-102,-123,5.6],[-92,-142,5.6],[-86,-172],[-52,-196,5.7],[-30,-202,5.2],[-14,-206,5.1],[14,-228],[46,-262],[84,-258],[116,-266],[130,-288],[118,-308],[96,-312],[78,-322],[54,-324],[34,-336],[34,-356],[54,-362],[76,-350],[96,-350],[107,-362],[98,-375],[80,-378],[72,-390]] },
+  { n: 'Causeway Road', half: 3, g: 0.12, dips: [[90, 0.5, 40], [640, 0.7, 48]], v: [[-235,178],[-208,165],[-178,171],[-150,156],[-120,163],[-92,156],[-66,172],[-36,172],[-8,190],[26,186,8.4],[56,199,9.8],[88,194,11],[116,201,11.8],[146,188,11.8],[176,190,11.8],[204,174,11.8],[234,177,11.9],[262,158,12],[292,158,12.4],[318,142,14],[350,146,17],[376,136,19.5],[402,156,22],[418,180,23.8],[444,200,25],[466,224,26],[498,224,27],[526,232],[552,216],[572,198],[594,194],[620,186],[644,176],[656,152],[662,130],[688,122],[704,110],[710,94],[724,77]] },
 ];
 // Ways of today that go: gravel round the junctions and the summit, and three gravel roads the two new ones stand in for.
 export const GONE = new Set(['Lighthouse Way', 'Summit Yard', 'North Junction', 'South Junction', 'Disc Way', 'North Road']);
