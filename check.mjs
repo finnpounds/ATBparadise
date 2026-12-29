@@ -11707,6 +11707,22 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   if (things() !== had) r.bad.push('laying them moved something'); if (!TINY && r.logs + r.bridges < 5 * SNUG) r.bad.push(`only ${r.logs + r.bridges} of them`);
   console.log(`\nLog bridges: ${r.logs} logs and ladders and ${r.bridges} timber bridges, ground ${r.tries} times, ${(r.slid * 100).toFixed(0)}% of each on average, ${r.short} too slow for the hill to reach the end`); if (r.bad.length) fail.push(`log bridges that don't grind: ${r.bad.slice(0, 6).join('; ')}`);
 }
+if (world.BOARDWALKS.length) { // No trail painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js tidyLand; Finn, 2026-12-29: "the world was bent, and then certain old things stayed"); up on the boards it is still a trail.
+  const { tidyLand, BOARDS } = await import('./src/boardwalks.js'), things = () => JSON.stringify([world.CAPS, world.STASHES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS]), had = things(), n = world.TREES.length, was = world.feetAt(null), bad = [], bare = (x, z) => world.height(x, z, false);
+  tidyLand(); expect(things() === had, 'tidying the land moved something');
+  const other = (n, x, z) => { const [d, p] = world.nearestPath(x, z, p => p.name !== n); return p && d < p.half + 0.5; };
+  for (const L of BOARDS.lines) for (const [x, z, y] of L.P) {
+    world.feetAt(-1e9); const under = surfaceAt(x, z); world.feetAt(y, x, z); const on = surfaceAt(x, z);
+    if (y - bare(x, z) > 1.2 && !['grass', 'water'].includes(under) && !other(L.n, x, z)) bad.push(`${L.n} is painted on the ground ${(y - bare(x, z)).toFixed(0)} m under it at ${x | 0}, ${z | 0}`);
+    if (on === 'grass' || on === 'water') bad.push(`${L.n} rides like ${on} at ${x | 0}, ${z | 0}`);
+  }
+  for (const B of world.BRIDGES) for (let u = 0; u <= B.len; u++) {
+    const x = B.a[0] + (B.b[0] - B.a[0]) * u / B.len, z = B.a[1] + (B.b[1] - B.a[1]) * u / B.len, y = B.high ? world.deckAt(B, u) : B.ya + (B.yb - B.ya) * u / B.len; world.feetAt(-1e9); const under = surfaceAt(x, z); world.feetAt(y, x, z); const on = surfaceAt(x, z);
+    if (y - bare(x, z) > 1.2 && under === 'road') bad.push(`${B.name}'s road is painted on the bed under it`); if (on === 'grass' || on === 'water') bad.push(`${B.name} rides like ${on}`);
+  }
+  world.feetAt(was); const sheer = world.TREES.filter(([x, z]) => Math.hypot(bare(x + 1, z) - bare(x - 1, z), bare(x, z + 1) - bare(x, z - 1)) / 2 > 1.35).length; if (sheer) bad.push(`${sheer} trees on sheer rock`);
+  console.log(`\nTidied: ${n - world.TREES.length} trees off sheer rock, and no trail left under ${BOARDS.lines.length} bridges`); if (bad.length) fail.push(`what the land left behind: ${bad.slice(0, 8).join('; ')}`);
+}
 { // The branches over the trails, where the trails and everything else lie in the end (main.js lays them last too).
   const { layLimbs } = await import('./src/ownTrail.js'), l = layLimbs(), was = JSON.stringify(l);
   expect(l.every(b => !world.blocked(b.x, b.z) && surfaceAt(b.x, b.z) === 'dirt') && JSON.stringify(layLimbs()) === was, 'a branch hangs where nothing should, or somewhere else each time');

@@ -178,3 +178,10 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   - Homespoke: a boulder in the middle of Birch Way at 280,-30 is now beside it, at 286,-33.
   - `check.mjs` ("ways that were blocked") rides each both ways, last of the laying, since the openings are made in `layFootbridges`. Add a spot there when one is found.
   - Nothing placed moved but these and a few plants and rocks beside them (hashed on all 17 maps). Not ridden by Finn. Wrenchberg, Old Chainstay and High Flange were left to the threads redrawing them.
+
+## Nothing left behind under a bridge
+
+- Finn, 2026-12-29, of Spill Street: "it seems like stuff was built on top of it, and the world was bent, and then certain old things stayed". A path is painted along all of its line, so below every high bridge its tread also ran down the rock and into the water.
+- `tidyLand()` (`src/boardwalks.js`), laid last, on the two islands with boards (Old Chainstay, Wrenchberg) only: the tread goes where a deck is over 1.1 m above the ground (`untread` in `src/world.js`); up on the deck it is still what it was, for whoever's feet are that high. Another way that passes below keeps its own.
+- The ground is drawn from two things, the surface at a point and how far off the nearest line it is (`gapsAt` in `src/main.js`): both ask `untrod`. Fixing one alone changes nothing you can see.
+- It also takes out trees on rock steeper than 1.3 up to 1 along (52 degrees, a guess by eye): about 3,060 of 52,600 on Old Chainstay, 310 of 31,100 on Wrenchberg. `check.mjs` tests all of this.

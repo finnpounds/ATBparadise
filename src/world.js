@@ -164,6 +164,22 @@ export function rewet(lines) {
   WATERS.forEach((w, i) => fill(w.p, c => { if (under[c] && ground((c % N + 0.5) / 2 - HALF, (((c / N) | 0) + 0.5) / 2 - HALF) < w.y - 0.15) wet.set(c, i); }));
   for (const [c, i] of wet) if (grid[c] < WATER0) grid[c] = WATER0 + i;
 }
+// Under a bridge there is no trail: a path is painted along all of its line, so on a cliff its tread ran down the rock below the boards and into the sea (Finn, 2026-12-29, of a street on such a cliff:
+// "Why does that trail do that? ... the world was bent, and then certain old things stayed"). Each point of `under` is [x, z, r, y, bare] below a deck y high; what another way of its own treads there stays. Up on the deck it is still a trail's going.
+const UNTROD = new Map();   // cell: [the deck's height, what was painted there], which it still is for whoever is up there
+export const untrod = (x, z) => UNTROD.size > 0 && UNTROD.has(cell(x, z));   // (main.js draws a tread by how far off its line is, and asks this first)
+export function untread(under, own) {
+  const kinds = ['grass', 'dirt', 'mud', 'gravel', 'rock', 'road'].map(k => NAMES.indexOf(k));
+  for (const [x, z, r, y, bare] of under) {
+    if (!bare(x, z)) continue;
+    const alone = nearestPath(x, z, p => !own.has(p))[0] > r + 5;   // no other way anywhere near
+    for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) {
+      if (Math.hypot(cx - x, cz - z) > r || !inside(cx, cz) || UNTROD.has(cell(cx, cz)) || !kinds.includes(grid[cell(cx, cz)]) || !bare(cx, cz)) continue;
+      if (!alone) { const [d, p] = nearestPath(cx, cz, p => !own.has(p)); if (p && d < p.half + 0.4) continue; }
+      const g = grid[cell(cx, cz)]; UNTROD.set(cell(cx, cz), [y, g ? NAMES[g] : 'dirt']); grid[cell(cx, cz)] = 0;
+    }
+  }
+}
 export const pavedAt = (x, z) => PLAZAS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
 // Nothing grows on a glacier (MAP.cap).
@@ -259,7 +275,7 @@ const lies = (x, z) => x > LIE.box[0] && x < LIE.box[2] && z > LIE.box[1] && z <
 const onRoadDeck = (x, z) => ROADS !== null && feet !== null && roadDeck(x, z) !== null;   // up there nothing that grows, stands or lies on the land is in the way
 const onExactRoad = (x, z) => ROADS !== null && (onRoadDeck(x, z) || ROADS.paved(x, z));
 const roadDeck = (x, z) => ROADS ? ROADS.deck(x, z, feet, feetX, feetZ) : null;
-export const surfaceAt = (x, z) => { if (LIE && lies(x, z)) { const s = LIE.surface(x, z); if (s) return s; } if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g] === 'sand' && FLOOR_AT && onFloor(x, z)?.k === 'center' ? 'dirt' : NAMES[g]; };
+export const surfaceAt = (x, z) => { if (LIE && lies(x, z)) { const s = LIE.surface(x, z); if (s) return s; } if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; if (UNTROD.size && UNTROD.has(cell(x, z))) { const [y, was] = UNTROD.get(cell(x, z)); if (feet === null || feet > y - 1) return was; } return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g] === 'sand' && FLOOR_AT && onFloor(x, z)?.k === 'center' ? 'dirt' : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -3329,7 +3345,7 @@ export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
 // Takes the trees standing where `where(x, z)` says out of TREES and out of the bike's collision buckets.
-function dropTrees(where) {
+export function dropTrees(where) {
   const gone = new Set(), squares = new Set();
   let keep = 0;                                          // closed up in place (a splice a tree is slow among 300,000), the order kept
   for (let i = 0; i < TREES.length; i++) {

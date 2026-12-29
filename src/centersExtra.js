@@ -85,7 +85,12 @@ export const EXTRA = {
     // The dam's face, down as far as the cliff leaves it bare; and what the houses and the platform are held up by.
     for (let u = -31; u < 65; u += 4) { if (u > 0 && u < 9) continue; const h = Math.min(16, DY - bare(u + 2, D1 + 2.4) + 3), [x, z] = dat(u + 2, D1 + 0.3); box(group(g, x, DY - 1.4, z, DA), 1.6, h, 4.02, STONE, 0, -h / 2, 0); }
     const brace = (u, d, y) => { const f = bare(u, D1 + 2.2) - 5; rod(g, pt(u, d, y), pt(u, D1 + 0.8, Math.min(f, y - 7)), 0.2, WOOD, 6); const b = bare(u, d); if (y - b < 34) rod(g, pt(u, d, y), pt(u, d, b - 1), 0.18, WOOD, 6); };
-    for (const h of T.houses) for (const q of [-3.4, 0, 3.4]) { const u = (h.x - dat(0, 0)[0]) * Math.sin(DA) + (h.z - dat(0, 0)[1]) * Math.cos(DA) + q; brace(u, D1 + 7.3, DY - 2.9); } for (const u of [LOOK.u0 + 0.4, LOOK.u1 - 0.4]) brace(u, LOOK.d1 - 0.5, DY - 0.3);
+    // Each house stands on a stone foot built up off the rock, however far down that is (Finn, 2026-12-29, of the first one, a big house on two thin poles: "I'm detecting a little bit of slop here").
+    for (const h of T.houses) {
+      const mid = (h.x - dat(0, 0)[0]) * Math.sin(DA) + (h.z - dat(0, 0)[1]) * Math.cos(DA), top = DY - 2.9, half = h.w / 2 - 0.5, out = D1 + 7.7, foot = Math.min(...[-half, 0, half].map(q => bare(mid + q, out))) - 1;
+      for (let y = top, k = 0; y > foot; y -= 4.5, k++) { const g0 = k * 0.22, d0 = D1 - 1, d1 = out + g0; box(group(g, ...pt(mid, (d0 + d1) / 2, y), DA), d1 - d0, Math.min(4.5, y - foot), 2 * (half + g0), k % 2 ? 0x868680 : STONE, 0, -Math.min(4.5, y - foot) / 2, 0); }   // wider a step at a time
+    }
+    for (const u of [LOOK.u0 + 0.4, LOOK.u1 - 0.4]) brace(u, LOOK.d1 - 0.5, DY - 0.3);
     { const n = 16; for (let i = 0; i < n; i++) box(group(g, ...pt(LOOK.u0 + (i + 0.5) * (LOOK.u1 - LOOK.u0) / n, (D1 + LOOK.d1) / 2, DY + 0.012), DOUT), 0.3, 0.03, LOOK.d1 - D1, i % 2 ? 0x936f4c : 0x80613f, 0, 0, 0); }
     // The way out for the water: an arch through the dam under the street, with a wooden trough to the top of the wheel.
     for (const s of [-1, 1]) box(group(g, ...pt(WHEEL.u + s * 3.2, D1 + 0.5, DY - 7), DA), 2.6, 12, 1.7, STONE, 0, 0, 0); box(group(g, ...pt(WHEEL.u, D1 + 0.5, DY - 0.75), DA), 2.4, 1.1, 8, 0xa5a398, 0, 0, 0); box(group(g, ...pt(WHEEL.u, D1 - 0.4, DY - 7.4), DA), 1, 11, 5, 0x3a3f42, 0, 0, 0);
