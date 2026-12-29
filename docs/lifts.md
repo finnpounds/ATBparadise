@@ -74,6 +74,6 @@ Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one.
   its own 8 to 30 m/s beside a rope still going round at 2.5, so you overtook every chair on it, each hidden as you came to it. Now you ride one of the chairs that go round: `loading`
   (liftlines.js) picks the next one due where you get on and says how the rope brings it; while you ride, lifts.js winds the rope (`wind`, `l.wound`), all of it at your pace, so nothing on it gains on anything
   else; main.js `moveLift` leaves out only that one (`liftRide.riding(l)`), and it goes on round in its place when you get off. Held Cross hurries the whole rope. Rides take as long as before, but for the wait
-  (at most 4.2 s, a gondola's). T-bars too, the bar 2 m ahead (`LEAD`). Red Hill Railway's car comes from where it is on its own track, and both wait at the ends with somebody within 40 m of a station.
+  (at most 4.5 s, a gondola's). T-bars too, the bar 2 m ahead (`LEAD`). Red Hill Railway's car comes from where it is on its own track, and both wait at the ends with somebody within 40 m of a station.
   You step off to the side, not in front of the chair. With the bike or you stood where a chair or cabin is coming in, the lift stops short of you till you move (`inTheWay`, `l.held`; Claude's idea, not Finn's).
   Scenes that turn a lift themselves (`repairMesh.show.lift`, `second.turned`) are as they were. check.mjs tries `loading` from every board. Ridden headless on every island; not felt by Finn. Bike lifts have no rope and did not change.
