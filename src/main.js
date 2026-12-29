@@ -2920,7 +2920,7 @@ function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
   if (JUST_KEN) return missionsWere = [];      // nobody asks anything of you in the kendama mode
-  if (BARE) return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? []];      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
+  if (BARE) return missionsWere = yearGrow.tidy([...window.yearMissions?.() ?? [], ...school?.missions() ?? []]);      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
   const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward() ?? (state.roam ? nextPage() : null);
   out.push(...meetups.missions());
   if (alleycat) {
@@ -3044,6 +3044,7 @@ function stepOff() {
   return off;
 }
 function pickMission(m) {
+  if (m.lesson) return learnSkill(yearGrow.lessonOf(m));      // somebody will teach you that: picked, they are on the way there (year/growing.js)
   state.tracked = state.tracked === m.id ? null : m.id;     // picked again, it is let go
   if (state.tracked && m.at) setWaypoint({ x: m.at.x, z: m.at.z });
   else if (state.tracked && state.waypoint?.for) setWaypoint(null);   // nowhere to point to, and you've left the one it was for
@@ -6069,7 +6070,7 @@ function mapMarks(full) {
   // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m. A work order (it has
   // `repair`) is a clipboard instead, with the star on it while it is the one you're on.
   for (const m of missions()) if (m.at && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
-    marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: m.repair ? 'order' : 'diamond', kind: m.repair ? 'orders' : 'missions', near: 140, label: full && `${m.repair ? 'Work order' : m.id === 'story' ? 'Story' : m.group}: ${m.title}` });
+    marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: m.repair ? 'order' : 'diamond', kind: m.repair ? 'orders' : 'missions', near: 140, ...m.mark, label: full && (m.mark ? m.title : `${m.repair ? 'Work order' : m.id === 'story' ? 'Story' : m.group}: ${m.title}`) });
   const starred = star && !aim.race && missions().find(m => m.id === (state.tracked || 'story'))?.repair;
   if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: starred ? 'order' : 'star', now: true, pulse: true, guide: true, kind: 'goal', label: full && `${starred ? 'Work order' : aim.race ? 'Racing' : state.tracked ? 'Tracking' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
   if (alleycat) {
@@ -6315,6 +6316,7 @@ const offTheBars = () => horseback.on() || skiing.on() || skating.on() || motori
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
 // The skill tree (skills.js): the tree in the yard and its lessons (school.js), and the tree close up (treeview.js). Not in the told stories, but in Story mode it is.
+const yearGrow = BARE ? await import('./year/growing.js') : null;           // and where there is still something to grow is on its maps
 const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      // Story mode's own people teach in it
 school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });

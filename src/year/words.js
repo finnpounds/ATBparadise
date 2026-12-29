@@ -429,3 +429,8 @@ export const LESSON = {
   // Ines
   cafe: ['I’ve two months of coffee to catch up on.', 'Sit by the window. That’s what it’s for.'], cat: ['Don’t call it. Just be somewhere.', 'It came. You did nothing. Perfect.'], plant: ['I watched one tree from that train for two months. I know it now.', 'Look at the leaf, then the bark.'], wild: ['There are berries. On a train there are no berries.', 'If you aren’t sure of it, don’t.'], domino: ['Dot says you’re the one who found the six.', 'Count what’s been played. Then you know.'],
 };
+// Where there is still something to grow, on the map (growing.js), and the first time you are told of it.
+export const GROW = {
+  group: 'Where your trees grow', lesson: (skill, who) => `${skill}, with ${who}`, left: (branch, n) => `${branch} · ${n} still to learn`, tree: (thing, far) => `${thing}’s small tree${far ? ` · ${far}` : ''}`,
+  said: ['There are trees on your map.', 'Little ones. They weren’t there this morning.'], where: { pad: 'Touchpad for the map. Pick a tree, and somebody’s there to show you.', keys: 'Press M for the map. Pick a tree, and somebody’s there to show you.', touch: 'Tap Map. Pick a tree, and somebody’s there to show you.' },
+};
