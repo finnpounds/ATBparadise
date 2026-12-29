@@ -9932,12 +9932,13 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     expect(!lost.length, `on the island, but nowhere to be taught: ${lost.join(' ')}`);
     // Where there is still something to grow, on Story mode's map (year/growing.js): each of its lines is on dry land at a place you can stand, says what is to be done, and is gone once it is.
     {
-      const M = await import('./src/year/growing.js'), T = await import('./src/thingtrees.js'), me = save(), lines = (st, why = () => '') => M.growing(st, { from: [TREE.x, TREE.z], why }), L = lines(me), wrong = [];
+      const M = await import('./src/year/growing.js'), T = await import('./src/thingtrees.js'), { firstMoves } = await import('./src/year/pace.js'), me = save(), lines = (st, why = () => '') => M.growing(st, { from: [TREE.x, TREE.z], why }), wrong = []; firstMoves(); const L = lines(me);   // with the bike's first moves on its tree, as Story mode has it (pace.js)
       for (const [id, at] of Object.entries(M.WHERE)) for (const k in at) if (!T.treeOf(id)?.skills.some(q => q.id === k)) wrong.push(`${id} has no ${k}`);
       for (const m of L) { if (world.surfaceAt(m.at.x, m.at.z) === 'water' || world.blocked(m.at.x, m.at.z, 0, height(m.at.x, m.at.z), 0.3)) wrong.push(`${m.id} is in the water or a wall`); if (/undefined|null|NaN/.test(m.title + m.note) || !M.mark(m)) wrong.push(`${m.id} reads "${m.title}, ${m.note}"`); if (m.lesson && !M.lessonOf(m)) wrong.push(`${m.id} teaches nothing`); }
       if (lines(me, () => 'no').some(m => m.lesson)) wrong.push('a lesson the story has not opened is on the map');
       const tidy = M.tidy([...L, { id: 'mo', grow: 'disc' }]); if (tidy.some(m => m.id === 'grow:tree-disc') || !tidy.at(-1).mark) wrong.push('a quest for the disc does not stand in for its line');
       const done = { ...save(), skills: s.skills }; if (lines(done).some(m => m.lesson)) wrong.push('a branch all learned still has a line');
+      firstMoves(false);
       expect(!wrong.length, `where your trees grow: ${wrong.join('; ')}`); console.log(`\nWhere your trees grow: ${L.length} places with everything open (${L.map(m => m.grow).join(' ')})`);
     }
     console.log(`\nSkill tree: ${Math.round(Math.hypot(TREE.x - G.x, TREE.z - G.z))} m from the door, ${64 - none.filter(id => !id.endsWith('!')).length} of 64 taught here, ${shown} of them shown on a bike${none.length ? ` (not here: ${none.join(' ')})` : ''}`);
