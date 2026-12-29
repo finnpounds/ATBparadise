@@ -35,11 +35,11 @@ export function steps(D) {
   function* line() {
     held(17.5); D.sunset('gold'); const p = platform(), a = D.P.gate.face, q = set(D, K, p, { exact: true, yaw: a }), w = q.at(-0.75, 2.0), wren = folk('Wren', w.x, w.z, a + PI, { rest: 0 }), cast = { Wren: wren };
     S.wide(true); S.dark = 1; S.title(W.title); { const eye = q.cam(6, 3.2, -9, q.v(0, 1.2, 3)), to = q.v(0, 2.2, 14); S.par(S.shot([eye, to, 50], [eye.clone().lerp(to, 0.08), to, 48], 7)); } yield* S.fade(0, 1.4); yield* S.wait(2); S.title(W.month); yield* S.wait(2.4); S.title(''); yield* S.fade(1, 0.4); S.wide(false);
-    const E = q.eyes(0, 0, 0, { h: 1.6, pitch: -0.05, turn: [1.6, 0.9], fov: 48 }); K.eyes(E, 0.6); wren.want.face = a; wren.see(q.v(0, 2.4, 20)); yield* S.fade(0, 0.5); yield* S.wait(1); yield* S.line(W.here[0]); wren.want.face = a + PI; wren.see(E.at); yield* talk(E, cast, W.here.slice(1)); yield* S.wait(0.5); yield* talk(E, cast, W.book); wren.see(q.v(6, 1.5, 12)); yield* S.wait(1.6); yield* S.fade(1, 0.6);
+    const E = q.eyes(0, 0, 0, { h: 1.6, pitch: -0.05, turn: [1.6, 0.9], fov: 48 }); K.eyes(E, 0.6); wren.want.face = a; wren.see(q.v(0, 2.4, 20)); yield* S.fade(0, 0.5); yield* S.wait(1); yield* S.line(W.here[0]); wren.want.face = a + PI; wren.see(E.at); yield* talk(E, cast, W.here.slice(1)); yield* S.wait(0.5); yield* talk(E, cast, W.book); yield* S.wait(0.6); yield* talk(E, cast, W.joan); wren.see(q.v(6, 1.5, 12)); yield* S.wait(1.6); yield* S.fade(1, 0.6);
   }
 
   // ---- The evening. One thing to do in it, and no hurry. ----
-  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.list, shop: W.shop, book: W.shelf, bridge: false }); yield* D.free(function* () { state.weather.wet = 0.6; D.sky('clear', { wind: 2 }); yield* run(along(D)); }, { hour, month: OCT }); };
+  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.list, shop: W.shop, book: W.shelf, bridge: false }); yield* D.free(function* () { state.weather.wet = 0.6; D.sky('clear', { wind: 2 }); yield* run(along(D)); }, { hour, month: OCT, puddle: true }); };
   // Until where you are asked to be is taken; the lake is there meanwhile, any number of times.
   const until = function* (R, hour, at, words, r) {
     let hit = false, sit = false; const off = at && D.offer(at, words, () => { hit = true; }, r); D.offer(L, W.lake.take, () => { sit = true; }, 9);

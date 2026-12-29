@@ -31,7 +31,7 @@ const path = color => { const l = new THREE.Line(new THREE.BufferGeometry(), new
 const tamaPath = path(0xc8281f), tipPath = path(0x17191d);
 
 // ---- A trick, played once ----
-const WAS = { t: '✕', f: '□', g: '△', H: '△', K: '△', s: 'R1', d: 'L2', p: '◯', b: 'R ◀', r: 'R ▶' };
+const WAS = { t: '✕', f: '□', g: '△', H: '△', K: '△', s: 'R1', d: 'L2', p: '◯', P: '◯', Q: '◯', W: '◯', b: 'R ◀', r: 'R ▶' };
 const kept = new Map();
 function film(t) {
   if (kept.has(t.id)) return kept.get(t.id);
@@ -51,15 +51,15 @@ function film(t) {
     const mine = hf(feet, [0, 1.62 + S.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, SHOULDER), pole = hf(heel, [0.2, -0.24, -0.3]).sub(shoulder);
     const elbow = bend(shoulder, heel, pole).clone();
     if (i.button && F.presses.at(-1)?.b !== i.button || i.button && at - F.presses.at(-1).to > 1) F.presses.push({ at, to: at, b: i.button, inward: !!i.inward }); else if (i.button) F.presses.at(-1).to = at;
-    F.frames.push({ ken: K.kenAt.clone(), kq: K.kenQ.clone(), tama: K.tamaAt.clone(), tq: K.tamaQ.clone(), rope: model.rope.map(r => r.p.clone()), palm: { at: K.palm.at.clone(), x: K.palm.x.clone(), y: K.palm.y.clone(), z: K.palm.z.clone(), curl: K.palm.curl },
-      from: hf(mine, SHOULDER.map((v, j) => v + PAST[j])), elbow, heel, eye: mine, focus: hf(H0, [-0.04, 0.1 + up + S.eye, 0.05]), x: input.x, y: input.y, inward: !!i.inward, say: k.phase === 'fly' ? 'In the air' : KD.STATES[k.state].name });
+    F.frames.push({ ken: K.kenAt.clone(), kq: K.kenQ.clone(), tama: K.tamaAt.clone(), tq: K.tamaQ.clone(), rope: model.rope.map(r => r.p.clone()), palm: { at: K.palm.at.clone(), x: K.palm.x.clone(), y: K.palm.y.clone(), z: K.palm.z.clone(), curl: K.palm.curl, ends: K.palm.ends, thumb: K.palm.thumb, over: K.palm.over },
+      from: hf(mine, SHOULDER.map((v, j) => v + PAST[j])), elbow, heel, eye: mine, focus: hf(H0, [-0.04, 0.1 + up + S.eye, 0.05]), x: input.x, y: input.y, inward: !!i.inward, say: k.phase === 'fly' ? 'In the air' : k.phase === 'swing' ? 'Swinging out' : KD.STATES[k.state].name });
   };
   model.rope.forEach(r => { r.p.set(0, 0, 0); r.o.set(0, 0, 0); });
   for (let i = 0; i < 1.5 * FPS; i++) go({});
   const steps = t.how ? t.how.split('|') : [];
   steps.forEach((s, i) => {
-    if (i === Math.max(0, steps.length - 1) || t.branch === 'lines') keep = true;
-    if (keep) { for (let j = 0; j < 0.35 * FPS; j++) go({}); F.steps.push(F.frames.length); }
+    if (i === Math.max(0, steps.length - 1) || t.branch === 'lines' || t.how.includes('!')) keep = true;
+    if (keep) { if (!steps[i - 1]?.endsWith('!')) for (let j = 0; j < 0.35 * FPS; j++) go({}); F.steps.push(F.frames.length); }
     doStep(s, k, go, dt, i < steps.length - 1 ? 0.45 : 0.9);
   });
   if (!steps.length) { keep = true; for (let i = 0; i < FPS; i++) go({}); }

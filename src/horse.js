@@ -27,8 +27,8 @@ export const GLIDE = { sink: 2.4, least: 0.25 }, SKIM = { on: 6, off: 4.5 };    
 export const RAIL = { reach: 1.9, lift: 0.7, off: 0.3, side: 3.4 };      // m to the side one is caught from, and under its top (legs drawn up); s after one before the next; m/s off sideways, jumping with the stick over
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), H = 1 / 120, LEDGE = 0.45;
 
-export const newHorse = (x, z, heading, world, y = world.height(x, z)) => ({ x, z, y, vx: 0, vy: 0, vz: 0, heading, speed: 0, grounded: true, off: 0, asked: 9, jumps: 0, held: false,
-  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, drift: false, slip: 0, charge: 0, tier: 0, drifted: 0, boost: 0, rear: 0, reared: 0, rearFar: 0, did: false, spinT: 0, spin: 0, spinWay: 1, spins: 0, able: null, skim: false, glide: false, floated: 0, more: false, stomp: false, bounce: 0, water: false, top: 1, events: [] });
+export const newHorse = (x, z, heading, world, y = world.height(x, z)) => ({ x, z, y, vx: 0, vy: 0, vz: 0, heading, speed: 0, grounded: true, off: 0, asked: 9, jumps: 0, held: false, itself: false,
+  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, drift: false, slip: 0, charge: 0, tier: 0, drifted: 0, boost: 0, rear: 0, reared: 0, rearFar: 0, did: false, spinT: 0, spin: 0, spinWay: 1, spins: 0, sit: 0, ran: 0, swing: 0, hopped: false, moved: false, dived: false, diving: false, able: null, skim: false, glide: false, floated: 0, more: false, stomp: false, bounce: 0, water: false, top: 1, events: [] });
 
 export const gaitOf = v => v < 0.25 ? 'stand' : v < 2.7 ? 'walk' : v < 5.3 ? 'trot' : v < 9.2 ? 'canter' : 'gallop';
 export const STRIDE = { stand: 1.7, walk: 1.7, trot: 2.7, canter: 3.7, gallop: 5.8 };   // m a whole stride covers
@@ -192,7 +192,7 @@ function endDrift(h, down) {
   if (h.tier) { h.boost = DRIFT.boost[h.tier - 1]; say(h, 'boost', { n: h.tier, off: !down }); }
   if (h.drifted > 0) say(h, 'drifted', { far: h.drifted, n: h.tier }); h.drift = false; h.slip = h.charge = h.tier = h.drifted = h.swing = 0;
 }
-function leap(h, up, jumps, kind, big = false) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; say(h, kind, { big }); }
+function leap(h, up, jumps, kind, big = false) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; h.itself = kind === 'hop'; say(h, kind, { big }); }
 function touch(h, g, world) {
   const hard = clamp(-h.vy / 16, 0, 1), flipped = h.flips, ran = h.ran || 0, slid = h.slid, spun = h.spins - (h.spinT > 0.12 ? 1 : 0), stomped = h.stomp;
   h.y = g; h.grounded = true; h.land = hard; h.vy = 0; h.jumps = 0; h.off = 0; h.wasWall = null; h.flip = h.flipT = 0; h.flips = 0; h.ran = h.slid = h.spins = 0; h.hopped = h.stomp = h.glide = false; const floated = h.floated; h.floated = 0;
@@ -242,7 +242,7 @@ function move(h, want, dt, world) {
 // Come down on a rail, a log, a ledge or a hand rail (world.GRINDS, the ones the bike and the skis slide), all four feet in a line on it. Steered to by the stick, as on skis.
 function catchRail(h, want, m, world) {
   const v = Math.hypot(h.vx, h.vz), steer = v > 0.1 ? m * (want.dz * h.vx - want.dx * h.vz) / v : 0, on = railUnder(h, { steer, reach: RAIL.reach, lift: RAIL.lift }, world);
-  if (!on) return false;
+  if (!on || on.g.deck && h.itself) return false;               // (a log it hopped by itself is not one you asked to slide)
   h.rail = on; h.glide = false; h.flip = h.flipT = 0; h.wasWall = null; h.jumps = 0; h.hopped = true; say(h, 'rail', { of: on.g.kind }); return true;
 }
 // Along it by itself, to its end; off it before that by a jump, to the side the stick is over to.

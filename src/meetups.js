@@ -314,6 +314,7 @@ export function createMeetups(d) {
       if (on) out.push({ ...at(), color: '#7c2d12', icon: { swap: '🔁', show: '🏆', dig: '⛏️' }[on.id], kind: 'hangouts', label: full && `${on.name}, on now` });
       return out;
     },
+    name: () => on?.name.toLowerCase() ?? null,
     line: () => race && race.count <= 0 ? `Alleycat ${clock(race.t)} · ${nth(placeNow())} of ${race.field.length + 1} · ${race.got.length}/${race.stops.length} checkpoints` : '',
     // For the co-op's notice board: what's on and what's next.
     board: () => island ? [] : W.ahead(state).map(e => `<b>${e.name}</b>, ${e.when}: ${e.id === 'show' ? `the theme is ${W.theme(e.n).name.toLowerCase()}. ${W.theme(e.n).want}` : e.id === 'swap' ? 'your spares for theirs, part for part' : 'half the work, and beers after'}`),

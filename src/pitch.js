@@ -14,6 +14,7 @@ const ROLL = ['roll', 'hold', 1.1, 'Roll it out'], STAKES = ['stake', 'tap', 0.2
 // [across, along, radius] in its own frame, front toward +z: what keeps things apart. steep: the most it may lean, rise over run.
 export const LOOKS = {
   tent:    { half: [0.75, 1.35], round: [[0, -0.75, 0.7], [0, 0, 0.75], [0, 0.75, 0.7]], steep: 0.22, steps: [ROLL, STAKES, ['raise', 'hold', 1.5, 'Raise it']] },
+  hot:     { half: [1.2, 1.5], round: [[0, -0.75, 1.1], [0, 0, 1.1], [0, 0.7, 1.05]], steep: 0.2, steps: [ROLL, STAKES, ['raise', 'hold', 2.1, 'Raise the poles'], ['pipe', 'tap', 0.5, 'Fit the stovepipe', 1]] },
   tarp:    { half: [0.95, 1.3], round: [[0, -0.7, 0.9], [0, 0.7, 0.9]], steep: 0.22, steps: [ROLL, STAKES, ['raise', 'hold', 1.4, 'Raise it']] },
   bivy:    { half: [0.4, 1.05], round: [[0, -0.6, 0.45], [0, 0, 0.45], [0, 0.6, 0.45]], steep: 0.22, steps: [ROLL, ['raise', 'hold', 0.8, 'Prop up the hood']] },
   roll:    { half: [0.35, 1], round: [[0, -0.6, 0.4], [0, 0, 0.4], [0, 0.6, 0.4]], steep: 0.22, steps: [ROLL, ['puff', 'tap', 0.4, 'Shake the bag out', 1]] },
@@ -38,7 +39,7 @@ const OPEN = 0.7;                                   // clear ground between a be
 
 export const bedOf = state => { const c = camp(state), s = c.shelter; return hasKit(state) && !c.left && SHELTERS[s] && !SHELTERS[s].hang ? s : c.bag && !c.left ? 'roll' : 'leaves'; };
 export const lookOf = (k, state) => k === 'bed' ? bedOf(state) : k === 'lantern' ? lampOf(state) : k;
-export const nameOf = (k, state, s = null) => k === 'bed' ? { tent: 'Tent', tarp: 'Tarp', bivy: 'Bivy', roll: 'Sleeping bag', leaves: 'Bed of leaves' }[s ?? bedOf(state)] : k === 'chair' ? CHAIRS[camp(state).chair]?.name ?? 'Chair' : k === 'lantern' ? LAMPS[s ?? lampOf(state)]?.name ?? 'Lantern' : PIECES[k].name;
+export const nameOf = (k, state, s = null) => k === 'bed' ? { tent: 'Tent', hot: 'Hot tent', tarp: 'Tarp', bivy: 'Bivy', roll: 'Sleeping bag', leaves: 'Bed of leaves' }[s ?? bedOf(state)] : k === 'chair' ? CHAIRS[camp(state).chair]?.name ?? 'Chair' : k === 'lantern' ? LAMPS[s ?? lampOf(state)]?.name ?? 'Lantern' : PIECES[k].name;
 export const kinds = state => Object.keys(PIECES).filter(k => k === 'chair' ? CHAIRS[camp(state).chair] : k === 'string' ? hasString(state) : true);
 export const look = p => LOOKS[p.s ?? p.k];
 

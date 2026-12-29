@@ -16,7 +16,7 @@ import { GROW } from './words.js';
 export const LOOK = { riding: ['🚵', '#e0722e'], bikes: ['🔧', '#8a8f98'], tricks: ['🤸', '#d8567f'], camp: ['⛺', '#a16207'], aim: ['🥏', '#a78bfa'], slow: ['🍂', '#c8862e'], air: ['🎣', '#4f9f78'], kendama: ['🪀', '#e05a5a'] };
 // Where on the land a skill of a small tree is best done: one of treespot.js's kinds of place. One that isn't here can be done anywhere, or only where somebody shows it (keepers.js), and has no line; but a board and a horse are at the place their tree grows (HOME).
 export const WHERE = {
-  bike: { ride: 'sprint', man: 'path', bar: 'jump', tail: 'jump', spin: 'jump', over: 'jump', air: 'roll', hop2: 'jump', flip: 'jump', wheelie: 'path', manual: 'path', line: 'path', fast: 'sprint', skim: 'sprint' },
+  bike: { ride: 'sprint', man: 'path', bar: 'jump', tail: 'jump', spin: 'jump', over: 'jump', air: 'roll', hop2: 'jump', wheelie: 'path', manual: 'path', line: 'path', fast: 'sprint', skim: 'sprint' },
   disc: { throw: 'disc', putt: 'disc', fore: 'disc', round: 'disc', long: 'disc', arm1: 'disc', arm2: 'disc', arm3: 'disc' },
   rod: { one: 'water', kinds: 'water', fly: 'water', lamp: 'water', five: 'water', big: 'water', night: 'water' },
   wing: { fly: 'launch', far: 'launch', five: 'launch', mile: 'launch', roll: 'launch', long: 'launch' },

@@ -42,6 +42,9 @@ export const MOVES = [
     say: (pad, touch) => `The star is on a rail, a log or a ledge beside the trail. Ride along next to it, hop with ${hop(pad, touch)} and steer a little toward it: it takes hold by itself. Hop again to pop off, or just slide to the end.` },
 ];
 
+// The first time you ride along a log, once: its side is there too (main.js; docs/tricks.md, "Every log bridge").
+export const logHint = (pad, touch) => `Steer to the side of a log and you grind along it. ${by(pad, touch, 'Circle pops', 'Pump, slid upward, pops', 'Space pops')} you off.`;
+
 export const known = (s, m) => m.tricks ? m.tricks.some(t => s.trickList?.[t]) : !!s.knows?.[m.id];
 // Those there are for you, with what you are holding; and those still to learn, in order.
 export const moves = (s, pad, touch) => MOVES.filter(m => !m.when || m.when(pad, touch, s));

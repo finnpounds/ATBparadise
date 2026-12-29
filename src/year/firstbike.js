@@ -9,6 +9,7 @@ import { chainLoop, cogX, cageTo } from '../partMesh.js';
 import { TOOTH } from '../geometry.js';
 import { buildStand, CLAMP } from '../itemMesh.js';
 import { note, noted } from './kit.js';
+import { lampInBag } from '../lamplight.js';
 import { lessons } from './lessons.js';
 import { bikeOf, PICKS, PLAIN } from './bikepicks.js';
 import { DANA as W, LEARN } from './bikewords.js';
@@ -105,7 +106,7 @@ export function* firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) {
       const s = Math.abs(pull - Math.round(pull)); rough = clamp((s - 0.1) / 0.34, 0, 1); place(rough); still = (moved || t >= 15) && rough === 0 && Math.abs(pull - p0) < 0.12 * dt ? still + dt : 0; if (still > 0.75) break;      // (whoever is still looking for it after a while is helped onto the nearest one)
       if (!said && t > 7 && rough > 0) { said = true; S.say(W.near, 2.4); } }
     S.hint(); }
-  pull = Math.round(pull); rough = 0; place(0); yield* S.wait(0.5); yield* talk(E, cast, W.which[picked.lever], { stay: true }); yield* talk(E, cast, W.quiet[picked.lever], { stay: true }); yield* S.wait(0.3); yield* talk(E, cast, W.more.slice(0, 1), { stay: true }); on = false; crankHand.hide(); crankHand.root.removeFromParent(); arm.hide(); dana.see(E.at); yield* step(0.35, 2.2, 1.55, face(dana), 0.9, 48); dana.see(E.at); yield* talk(E, cast, W.more.slice(1)); yield* talk(E, cast, W.owe); for (const k in picked) note(k, picked[k]); yield* S.fade(1, 0.5);
+  pull = Math.round(pull); rough = 0; place(0); yield* S.wait(0.5); yield* talk(E, cast, W.which[picked.lever], { stay: true }); yield* talk(E, cast, W.quiet[picked.lever], { stay: true }); yield* S.wait(0.3); yield* talk(E, cast, W.more.slice(0, 1), { stay: true }); on = false; crankHand.hide(); crankHand.root.removeFromParent(); arm.hide(); dana.see(E.at); yield* step(0.35, 2.2, 1.55, face(dana), 0.9, 48); dana.see(E.at); yield* talk(E, cast, W.more.slice(1)); yield* talk(E, cast, W.owe); for (const k in picked) note(k, picked[k]); lampInBag(D.state); yield* S.fade(1, 0.5);
 }
 
 // The first ride on it, down to the lamps: what is different about yours, by doing it (Finn, 2026-12-29: "You learn some basics in the story, which is good"). Pedalling, steering, braking and that there are easier gears are chapter one of the book's (book.js).

@@ -10,9 +10,12 @@ import { before, after, carrying, putDown } from './routineMesh.js';
 import { buildDog } from './dog.js';
 import { pose } from './creature.js';
 import { quest } from './pay.js';
+import { sip } from './sesh.js';
+import { likesOf, keyOf, remembers, owed, inHandAt } from './likes.js';
 
 export const ALONG_PAY = quest(2), DAY_PAY = quest(6);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), DUMPLING = ['Dumpling', 0xe9d3a8, 0xfaf3e2, 0x5a7fa8];
+const EASY = ['sit', 'look', 'nap', 'wave', 'listen'];                  // done as well with something in the hand
 const OFF = ['I’m off to PLACE. Come along, if you like.', 'PLACE. There’s a quicker way. I’ve never taken it.', 'Just over to PLACE. Then I expect I’ll look at it for a bit.', 'PLACE, by and by.', 'To PLACE. Walk with me? It’s nicer with somebody to point at things for.'];
 
 // from: what main.js lends: scene, state, world, hour() (0 to 24), stand(who, want, dt) (the kendama circle has them), talks(name), eyeY, toast, say(name, heading, words, at), earn, save,
@@ -26,13 +29,14 @@ export function createGoingAbout(from) {
     for (const e of events) {
       const p = e.p, n = p.stops.indexOf(e.stop), far = Math.hypot(p.x - you.x, p.z - you.z);
       if (e.kind === 'off' && far < 34 && !state.days?.told && from.quiet()) { (state.days ??= {}).told = 1; from.toast(`${p.name} is off somewhere. Go along, if you like.`, 5); }
+      if (e.stop.trip) continue;                               // out with you because they asked (comealong.js says what is said)
       if (e.kind === 'there' && e.along && !e.stop.home) {
         const d = seen(p);
         act(p.me, 'laugh');
         if (!(d.w & 1 << n)) { d.w |= 1 << n; from.earn(ALONG_PAY, `Went along with ${p.name} to ${place(e.stop)}.`); from.say(p.name, 'You went along', e.stop.say, p); p.told = n; from.save(); }
       }
       if (e.kind === 'seen' && !(seen(p).s & 1 << n)) {
-        const d = seen(p), all = p.stops.reduce((m, s, i) => s.home || p.stops.findIndex(q => q.say === s.say) !== i ? m : m | 1 << i, 0);
+        const d = seen(p), all = p.stops.reduce((m, s, i) => s.home || s.trip || p.stops.findIndex(q => q.say === s.say) !== i ? m : m | 1 << i, 0);
         d.s |= 1 << n;
         if ((d.s & all) === all && !d.all) { d.all = 1; from.earn(DAY_PAY, `You’ve seen the whole of ${p.name}’s day, one bit and another. They wouldn’t change it.`); }
         from.save();
@@ -52,13 +56,17 @@ export function createGoingAbout(from) {
     const wave = now - (who.turned || -1e9) < 1900, face = talking || (up && !moving) || (wave && !moving) ? to : p.rest > 0 ? p.face + 1.1 * Math.sin(p.rest * 1.3) : p.face;
     const want = { x: p.x, y: world.height(p.x, p.z), z: p.z, face, look: talking || wave || (far < 22 && (up || still < 5)) ? [you.x, from.eyeY(you.x, you.z), you.z] : null, talk: talking, dt };
     const busy = talking || up || doing(me) === 'wave', kit = p.tool ?? (p.easel ? 'folded' : null);
+    // What you gave them, or, sat down of an afternoon, something of their own (likes.js): had a sip or a bite at a time, till it is gone.
+    if (s.act === 'sit' && !p.way && p.had !== p.i) { p.had = p.i; p.mine ??= inHandAt(likesOf(p.id, !!p.area), from.hour()); }
+    const has = p.mine && !(p.way && kit) ? p.mine : null;
+    if (has) { has.clock = now / 1000; want.sesh = has; want.lift = busy && doing(me) ? 0 : sip(has, dt); if (has.left <= 0.02) p.mine = null; }
     if (p.held = !!from.stand?.(who, want, dt)) { putDown(me); live(me, dt, want); return; }
     if (p.way) { if (kit) carrying(me, kit, far, want); else putDown(me); live(me, dt, want); if (kit) carrying(me, kit, far); return; }
     if (p.stilled) { putDown(me); live(me, dt, want); return; }
-    before(me, s.act, p.t, want, { busy, seed: p.id.length + p.i });
+    if (!has || EASY.includes(s.act)) before(me, s.act, p.t, want, { busy, seed: p.id.length + p.i }); else putDown(me);
     live(me, dt, want);
     if (s.wet === undefined && s.act === 'skim') { const r = 10, x = p.x + Math.sin(p.face) * r, z = p.z + Math.cos(p.face) * r; s.wet = (world.waterAt(x, z) >= 0 ? world.WATERS[world.waterAt(x, z)].y : world.height(x, z)) - world.height(p.x, p.z); }
-    after(me, far, scene, { x: p.x, z: p.z, face: p.face, key: p.i, wet: s.wet, ground: world.height });
+    if (!has || EASY.includes(s.act)) after(me, far, scene, { x: p.x, z: p.z, face: p.face, key: p.i, wet: s.wet, ground: world.height });
   }
   // Osgood's dog: at his heel or a little ahead, off after a smell and back; sat by him when he stops, and lain down when he stays.
   function dog(p, dt, far) {
@@ -132,10 +140,27 @@ export function createGoingAbout(from) {
     tell(p) {
       p.hold = 6;
       if (p.way) return OFF[(p.id.length + p.to) % OFF.length].replace('PLACE', place(p.stops[p.to])).replace(/^./, c => c.toUpperCase());
+      const L = likesOf(p.id, !!p.area), say = p.stops[p.i]?.say;
+      if (p.told === p.i && p.own !== p.i && L) { p.own = p.i; return L.own; }                  // stay a while, and it is something about them
       p.told = p.i;
-      return p.stops[p.i]?.say || 'I’m not doing a thing. It’s going very well.';
+      return say || 'I’m not doing a thing. It’s going very well.';
     },
-    fresh(area) { const p = byArea.get(area.id); return on && p?.begun && !p.stilled && (p.way ? p.toldWay !== p.way : p.told !== p.i && p.stops[p.i]?.say) ? (p.toldWay = p.way, api.tell(p)) : null; },
+    fresh(area) { const p = byArea.get(area.id); return on && p?.begun && !p.stilled && (p.way ? p.toldWay !== p.way : (p.told !== p.i && p.stops[p.i]?.say || p.own !== p.i)) ? (p.toldWay = p.way, api.tell(p)) : null; },
+    // What you gave them the last time, if they haven't said (likes.js): { say, got: what they have for you, now it is in your bag }. person: { id, area }, area only for a local.
+    recall({ id, area }) {
+      const key = keyOf(id, !!area), say = remembers(state, key), p = area ? byArea.get(id) : R.all.find(q => q.id === id && !q.area);
+      if (!say) return null;
+      if (p) { p.hold = 6; if (p.me) act(p.me, 'cheer'); }
+      return { say, got: owed(state, key) };
+    },
+    // You held something out: taken, it is in their hand; not, a hand goes up.
+    took({ id, area }, t, ok) {
+      const p = area ? byArea.get(id) : R.all.find(q => q.id === id && !q.area);
+      if (!p) return;
+      p.hold = 8;
+      if (p.me) act(p.me, ok ? 'take' : 'shrug');
+      if (ok) p.mine = { hold: t.what === 'smoke' && /^(joint|spliff)/.test(t.id) ? 'joint' : t.what, id: t.id, left: 1 };
+    },
     hold(area) { const p = byArea.get(area.id); if (p) p.hold = 6; },
     people: () => R.all.filter(p => p.begun && !p.gone).map(p => [p.x, p.z]),
     marks: (full, x, z) => on ? R.regulars().filter(p => p.ready && !p.gone && (full ? state.days?.[p.id] : Math.hypot(p.x - x, p.z - z) < 150)).map(p => ({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', label: full && `${p.name}: ${p.does.toLowerCase()}` })) : [],

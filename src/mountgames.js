@@ -118,6 +118,7 @@ export function createMountGames({ scene, world, state, mounted, mount, sound, t
     go: M => next(M),
     quit() { clearUp(); go = null; paint.stop(); ring?.end(); gallop?.quit(); },
     marks: () => [...(ring ? [ring.mark()] : []), ...(gallop ? [gallop.mark()] : []), ...list().map(c => ({ x: c.x, z: c.z, color: '#e5484d', icon: KIND[c.kind].icon, kind: 'places', label: `${KIND[c.kind].name}, ${KIND[c.kind].on}: ${c.by ?? ''}`.replace(/: $/, '') }))],
+    courses: () => list(),
     frame(dt) {
       if (!clear()) { if (R || go || paint.on() || ring?.on() || gallop?.on()) this.quit(); if (flags) for (const f of flags) f.g.visible = false; bits.visible = false; return; }
       bitsFrame(dt);

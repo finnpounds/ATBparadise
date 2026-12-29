@@ -279,10 +279,10 @@ export function bins(shop, state) {
   return out.filter(o => !state.bought.includes(o.key));
 }
 
-// The collector's (shopkinds.js `shy`): this share of what he has isn't for sale until you have been in on three deliveries. state.known: { shop's name: [visits, the last delivery seen] }, which goes with the rider.
+// The collector's (shopkinds.js `shy`): this share of what he has isn't for sale until you have been in on three deliveries. state.regular: { shop's name: [visits, the last delivery seen] }, which goes with the rider.
 export const KNOWN = 3;
-export const known = (shop, state) => state.known?.[WORKSHOPS[shop].name]?.[0] ?? 0;
-export function visit(shop, state) { const W = WORKSHOPS[shop]; if (!MORE[W?.kind]?.shy) return; const k = (state.known ??= {})[W.name] ??= [0, -1], n = restock(state); if (k[1] !== n) { k[0]++; k[1] = n; } }
+export const known = (shop, state) => state.regular?.[WORKSHOPS[shop].name]?.[0] ?? 0;
+export function visit(shop, state) { const W = WORKSHOPS[shop]; if (!MORE[W?.kind]?.shy) return; const k = (state.regular ??= {})[W.name] ??= [0, -1], n = restock(state); if (k[1] !== n) { k[0]++; k[1] = n; } }
 export const shy = (shop, state, o) => { const S = MORE[WORKSHOPS[shop]?.kind]?.shy; if (!S || known(shop, state) >= KNOWN) return false; let h = 7; for (const c of o.key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return dice(h)() < S; };
 
 // Boxed groupsets at the bike shop: two new ones a restock, of those you don't already have every part of. A box
@@ -338,6 +338,10 @@ export function lightRack(shop, state) {
     const condition = Math.round((K ? K.condition(roll) : 0.7 + roll() * 0.3) * 100) / 100;
     out.push({ key, slot, id: p.id, condition, price: charge(shop, slot, condition, undefined, p.id) });
   }
+  // And always one to wear (Finn, 2026-12-29: "Needs to be way easier to find headlamps"), beside the two: the simplest if you have none, else each shop a different one. No dice, so what else it sells is as it was.
+  const worn = out.some(o => o.slot === 'headlamp') ? [] : lamps.filter(([slot, p]) => slot === 'headlamp' && p.lumens <= LIGHT_TIERS[tier]).map(([, p]) => p).sort((a, b) => a.lumens - b.lumens);
+  const one = Object.keys(state.owned.headlamp ?? {}).some(id => id !== 'none') ? worn[(shop + restock(state)) % worn.length] : worn[0], tag = one && `${restock(state)}-${shop}-headlamp-${one.id}`;
+  if (one && !state.bought.includes(tag)) out.push({ key: tag, slot: 'headlamp', id: one.id, condition: 0.9, price: charge(shop, 'headlamp', 0.9, undefined, one.id) });
   return out;
 }
 
