@@ -225,6 +225,15 @@ export const CENTER_SHOPS = {
   'Tubes & Tacos': { say: 'Flat or hungry?', stock: () => [eat('fishtaco'), eat('burrito'), cup('lime')] },
   'Hat Trick': { say: 'Three for the price of three', stock: s => cloth(s, 'Hat Trick', 9, c => /\b(hat|cap|bucket|straw|visor|bandana)\b/i.test(`${c.name} ${c.id}`)) },
   'The Long Roots': { pours: true, say: 'It is ten degrees cooler in here', stock: () => [cup('lime'), cup('tonic'), cup('chai'), eat('popcorn')] },
+  'Rock Bottom': { pours: true, say: 'Nowhere to go but up', stock: () => [...['doppio', 'cortado', 'choc', 'tonic'].map(cup), eat('scone')] },
+  'Chile Reception': { say: 'Red or green?', stock: () => [eat('burrito'), eat('fishtaco'), eat('chowder', 'green chile, really'), cup('lime')] },
+  'Sedimental Value': { say: 'Oldest at the bottom of the pile', stock: s => cloth(s, 'Sedimental Value', 9, c => /\b(denim|jeans|flannel|chore|bandana|boots?|cardigan|corduroy|overalls)\b/i.test(`${c.name} ${c.id}`)) },
+  'Flight of Tea': { pours: true, say: 'One cup down, two cups up', stock: () => [...['chai', 'lime', 'choc'].map(cup), eat('scone', 'a rice cake, soft')] },
+  'Rice to Sea You': { say: 'It was swimming when you were at the top', stock: () => [eat('salmon', 'on rice'), eat('chowder', 'noodles, in soup'), eat('fishtaco', 'fish, fried, in a bun')] },
+  'Tread Lightly': { say: 'Socks, shoes, and somewhere to sit', stock: s => cloth(s, 'Tread Lightly', 9, c => /\b(shoes?|sandals?|boots?|socks?|slippers?|clogs?|sneakers?|high-tops?)\b/i.test(`${c.name} ${c.id}`)) },
+  'Gorge Yourself': { say: 'Dumplings. Then more dumplings', stock: () => [eat('knodel'), eat('strudel'), eat('cheese'), eat('chowder', 'dumplings, in soup')] },
+  'Gap Year': { pours: true, say: 'Where have you been?', stock: () => [...['doppio', 'cortado', 'choc', 'chai'].map(cup), eat('strudel')] },
+  'High Strung': { say: 'Mittens on a string, so you come home with two', stock: s => cloth(s, 'High Strung', 8, c => /sweater|beanie|cardigan|knit|mitten|glove|wool|fair-isle|scarf/i.test(`${c.name} ${c.id}`)) },
   'Warm Hands': { say: 'Knitted upstairs, one at a time', stock: s => cloth(s, 'Warm Hands', 8, c => /sweater|beanie|cardigan|knit|mitten|glove|wool|fair-isle|scarf/i.test(`${c.name} ${c.id}`)) },
 };
 export const BIG_RING = { ...HOLLIS, ...COUNTRY };
