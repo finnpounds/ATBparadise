@@ -13,7 +13,7 @@ if (process.argv[2] !== 'one') {
   const world = await import('../src/world.js'), Q = await import('./quiet.mjs'), { over } = await import('../src/planeland.js'), { BOARD } = await import('../src/venues.js').then(v => ({ BOARD: v.BOARD }));
   await Q.land();
   const things = [...Q.things(), ...world.STASHES.map(s => [s.x, s.z, 6]), ...world.CAPS.map(c => [c.x ?? c[0], c.z ?? c[1], 3])], H = world.HALF, D = 5, out = [];
-  const paths = []; for (const p of world.PATHS) for (let i = 0; i + 3 < p.pts.length; i += 2) { const [a, b, c, d] = p.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(c - a, d - b) / 6); for (let k = 0; k < n; k++) paths.push([a + (c - a) * k / n, b + (d - b) * k / n]); }
+  const paths = []; for (const p of [...world.PATHS, ...(await import('../src/hobbyTowns.js')).hobbyWays()]) for (let i = 0; i + 3 < p.pts.length; i += 2) { const [a, b, c, d] = p.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(c - a, d - b) / 6); for (let k = 0; k < n; k++) paths.push([a + (c - a) * k / n, b + (d - b) * k / n]); }
   const near = (list, x, z) => { let d = Infinity; for (const q of list) d = Math.min(d, Math.hypot(q[0] - x, q[1] - z)); return d; }, shops = world.WORKSHOPS.map(w => [w.x, w.z]);
   const TC = 20, wood = new Map(); for (const t of world.TREES) { const x = t.x ?? t[0], z = t.z ?? t[1], k = Math.floor(x / TC) * 10007 + Math.floor(z / TC); wood.has(k) ? wood.get(k).push([x, z]) : wood.set(k, [[x, z]]); }
   const trunk = (x, z, r) => { const i = Math.floor(x / TC), j = Math.floor(z / TC); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const t of wood.get((i + a) * 10007 + j + b) ?? []) if (Math.hypot(t[0] - x, t[1] - z) < r) return true; return false; };      // lone trees, which over() does not know of

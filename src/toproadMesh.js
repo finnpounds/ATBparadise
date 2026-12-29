@@ -2,7 +2,7 @@
 // colour, lamps round the hairpin, and a board with the names where one road leaves another. A mesh for every PIECE metres. Looks only.
 import * as THREE from 'three';
 import { Kit } from './publicMesh.js';
-import { TOP, SHOULDER, THICK, RAIL, PIER, railed } from './toproads.js';
+import { TOP, SHOULDER, THICK, RAIL, PIER, railed, gapped } from './toproads.js';
 
 const PIECE = 130, UP = 0.045, TAR = 0x34373e, PATCH = 0x4b4f57, SEAM = 0x6a6d73, KERB = 0x9a958a, LINE = 0xf2efe4, YELLOW = 0xe8b23a, STONE = 0xd9ceb4, SHADE = 0xb9ad93, POST = 0x5b5148, STEEL = 0xc6cac8, WARM = 0xffd9a0;
 export const PAINT = { 'Non-Drive Side': 0xd8705a, 'Drive Side': 0x3f8f8a, 'Quarter Turn': 0xe3b04b, 'The Threads': 0xc4504a, 'Short Spoke': 0x7d6aa8, 'Bottom Bracket': 0x4f7fb0, 'Fishmouth Road': 0x5f8f86, 'The Steerer': 0xb5573c, Downtube: 0xd9a441, 'Toe Clip': 0x6f9a5b, 'Bidon Road': 0x4f8fa8, Derailleur: 0xc4504a, 'Upper Tarn Road': 0x3f8f8a, Spillway: 0x4f7fb0, 'Crank Puller': 0xe3843b, 'Last Chair Road': 0xc4504a, 'Causeway Road': 0x3f7d78 };
@@ -54,7 +54,7 @@ export function buildTopRoads({ world }) {
         }
         // A guard rail all the way (Finn, 2026-12-29: "and guard rails lol"): one broad steel beam on posts, each side, on the ground and up on a deck.
         if (w.rails && railed(w, i) && railed(w, j)) for (const s of [-1, 1]) {
-          const u = s * (E + 0.02), a = at(i, u), b = at(j, u); if (forked(a, w) || forked(b, w) || older(a[0], a[2], a[1], w) || older(b[0], b[2], b[1], w)) continue;
+          const u = s * (E + 0.02), a = at(i, u), b = at(j, u); if (gapped(w, i, s) || forked(a, w) || forked(b, w) || older(a[0], a[2], a[1], w) || older(b[0], b[2], b[1], w)) continue;
           for (const [y0, y1, d0, d1] of [[0.42, 0.6, 0, 0.05], [0.6, 0.78, 0.05, 0]]) { const q = [at(i, u - s * d0, y0), at(j, u - s * d0, y0), at(j, u - s * d1, y1), at(i, u - s * d1, y1)]; quad(...q, STEEL); quad(...[...q].reverse(), STEEL); }
           const [x, y, z] = L(a); K.box(x - 0.06, y - 0.3, z - 0.06, x + 0.06, y + 0.8, z + 0.06, POST, { skip: 'd' });
         }
@@ -65,7 +65,7 @@ export function buildTopRoads({ world }) {
           const g = (q, color) => s > 0 ? quad(q[3], q[2], q[1], q[0], color) : quad(q[0], q[1], q[2], q[3], color);
           g([e[0], e[1], e[2], e[3]].reverse(), STONE); g([f[0], f[1], f[2], f[3]].reverse(), SHADE); g(t, STONE);
           // The rail: two painted bars on dark posts.
-          const u = s * (E + 0.02); if (w.rails || forked(at(i, u), w) || forked(at(j, u), w)) continue;
+          const u = s * (E + 0.02); if (w.rails || gapped(w, i, s) || forked(at(i, u), w) || forked(at(j, u), w)) continue;
           for (const [y0, y1] of [[0.62, RAIL], [0.32, 0.42]]) { const a = [at(i, u, y0), at(j, u, y0), at(j, u, y1), at(i, u, y1)], b = [a[3], a[2], a[1], a[0]]; quad(...a, paint); quad(...b, paint); }
           if (i % 2 === 0) { const [x, y, z] = L(at(i, u)); K.box(x - 0.05, y + 0.05, z - 0.05, x + 0.05, y + RAIL + 0.03, z + 0.05, POST, { skip: 'd' }); }
         }
