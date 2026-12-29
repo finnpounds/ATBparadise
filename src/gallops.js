@@ -34,7 +34,10 @@ export function createGallop(C) {
     const g = C.hedges[M.hedge];
     if (g) { const along = p => (p.x - g.x) * Math.sin(g.a) + (p.z - g.z) * Math.cos(g.a), a = along(h); if (a > 0 && (was && along(was) <= 0 || a > 4)) { const wide = Math.abs((h.x - g.x) * Math.cos(g.a) - (h.z - g.z) * Math.sin(g.a)); M.hedge++; const k = wide > HEDGE.wide + 0.6 ? 'round' : h.y - g.y < HEDGE.high ? 'knock' : 'over'; if (k !== 'over') M.knocked++; M.events.push({ k, g }); } }
     for (const m of M.marks) if (m.state === 'up' && M.s > m.s + 7) { m.state = 'left'; M.left++; M.events.push({ k: 'left', m }); }
-    if (last.state !== 'up' || M.s >= C.len - 2) { M.ended = true; for (const m of M.marks) if (m.state === 'up') { m.state = 'left'; M.left++; } M.events.push({ k: 'end' }); }
+    if (last.state !== 'up' || M.s >= C.len - 2) {
+      M.ended = true; for (const m of M.marks) if (m.state === 'up') { m.state = 'left'; M.left++; }
+      M.events.push({ k: 'end' });
+    }
     was = { x: h.x, z: h.z };
   };
   // What it comes to, s: the clock, and what is added and taken off.
