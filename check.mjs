@@ -8346,7 +8346,7 @@ if (!process.env.MAP) {
 // open ground, on the water or in clear air, ahead of you one after another and in reach; ridden at a good pace with every one hit it is a gold, and with none it
 // is nothing; and a match with nobody aiming for you stays on its ground, moves nobody faster than their mount goes, and comes to an end.
 {
-  const R = await import('./src/mountruns.js'), { createMountMatch, MATCH, TIME } = await import('./src/mountmatch.js'), { pistes, spotOn } = await import('./src/pistes.js'), { afloat } = await import('./src/boats.js'), { SLINGS } = await import('./src/gear.js');
+  const R = await import('./src/mountruns.js'), { createMountMatch, MATCH, TIME } = await import('./src/mountmatch.js'), { pistes, spotOn } = await import('./src/pistes.js'), { afloat } = await import('./src/boats.js'), { SLINGS } = await import('./src/gear.js'), { PACE, DRIFT } = await import('./src/horse.js');      // a horse out of a drift goes faster than its gallop for a moment
   let seed = 7; const { findHerds } = await import('./src/herds.js'), herds = paintHerds ?? findHerds(world), t0 = performance.now(), list = R.courses(herds, pistes(world)), ms = performance.now() - t0, bad = [], said = [], air = c => c.kind === 'air';
   for (const c of list) {
     const K = R.KIND[c.kind], say = w => bad.push(`${K.name} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}: ${w}`);
@@ -8359,7 +8359,7 @@ if (!process.env.MAP) {
     if (R.over(c, c, c, 0)) say('over before it starts');
     if (!(c.kind in MATCH)) continue;
     world.feetAt(null);
-    const M = createMountMatch({ course: c, rand: () => (seed = seed * 16807 % 2147483647) / 2147483647 }), at = { x: c.x, y: air(c) ? c.y + 2 : world.height(c.x, c.z) + 1.5, z: c.z }, top = { horse: 20, boat: 4, ski: 24, air: 26 }[c.kind]; let s = 0, fast = 0, lost = 0;
+    const M = createMountMatch({ course: c, rand: () => (seed = seed * 16807 % 2147483647) / 2147483647 }), at = { x: c.x, y: air(c) ? c.y + 2 : world.height(c.x, c.z) + 1.5, z: c.z }, top = { horse: PACE.gallop * 1.05 * DRIFT.fast, boat: 4, ski: 24, air: 26 }[c.kind]; let s = 0, fast = 0, lost = 0;
     for (let i = 0; i < (TIME + 1) * 30 && !M.over; i++) {
       if (c.kind === 'ski') { const o = spotOn(c.piste, s = Math.min(s + 0.3, c.piste.len)); Object.assign(at, { x: o.x, z: o.z, y: world.height(o.x, o.z) + 1.5 }); }
       if (air(c)) Object.assign(at, { x: at.x + Math.sin(c.heading + i / 200) * 0.36, z: at.z + Math.cos(c.heading + i / 200) * 0.36, y: Math.max(at.y - 0.03, world.height(at.x, at.z) + 20) });
