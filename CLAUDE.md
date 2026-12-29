@@ -48,12 +48,12 @@ This file is loaded into every session, so it holds only what every change needs
 | [archipelago](docs/archipelago.md) | Which maps there are, names, how they join up, one bike on all. |
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
 | [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
-| [square-taper](docs/square-taper.md) | The real Harvard Square's island: where its shapes come from, how it is drawn. |
-| [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, how exact shapes are laid on the land. |
+| [square-taper](docs/square-taper.md) | Harvard Square's island: its shapes, how it is drawn. |
+| [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, laying exact shapes. |
 | [earth-turn](docs/earth-turn.md) | The kendama mode. |
-| [high-flange](docs/high-flange.md) | The hub island: its hill, the railway on arches, the nine drawn holes, ground for cutscenes. |
-| [plateaus](docs/plateaus.md) | High Flange's sea plateau, lakes, pads and their roads; roads written corner by corner, and how steep. |
-| [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
+| [high-flange](docs/high-flange.md) | The hub island: hill, railway on arches, drawn holes, ground for cutscenes. |
+| [plateaus](docs/plateaus.md) | High Flange made taller; plateaus, lakes, steep roads. |
+| [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the longboards. |
 | [hobby-towns](docs/hobby-towns.md) | Kendama, board, disc towns. |
 | [slack-line](docs/slack-line.md) | Old Chainstay's fishing town. |
 | [half-step](docs/half-step.md) | Old Chainstay's square. |

@@ -1,5 +1,15 @@
 # High Flange's plateaus and its steeper roads
 
+- **One and a half times as tall, and what ran into what (Finn, 2026-12-29)**
+  Finn: "maybe make high flange steeper? and scale it all to that?"; then, having skated it, "there look like some areas of bad overlap where the map got steeper. fun though".
+  - `TALL` in `tools/build_highflange.mjs` and `T` in `src/plateaus.js` (both 1.5) are the same number: the land, waters, railway, jibs and every road's heights go by it. Topmount is 610 ft over the sea; it was 405.
+  - `land=1` in `tools/toproads.py` fits a road's heights to the land, no steeper than `gmax`; its line still comes from its corners. The land it reads is `tools/cache/highflange-land.json`, 1.5 times as tall too.
+  - Where a trail comes out of a road's cutting or off its bank it slopes on to the land (`layRamps` in `src/toproads.js`); it used to meet a wall of up to 19 m.
+  - A lift station levels itself to a trail within 25 m, but no longer to one 11 m or more over or under it: Crank Chair's foot stood on a mound 55 ft high. No other island has such a station.
+  - Lifts hang over every road and keep their towers out of them (`src/liftlines.js`); a trail's berm no longer grabs a bike on a road above it (`onExactRoad` in `src/world.js`).
+  - `tools/overlaps.mjs` finds such places. Left in its list on purpose: Derailleur's slot, and Downtube's and Fishmouth Road's walls in the north cliff. Where one road starts beside another it can report up to 1.4 m that is only the start.
+  - A guess: how steep a trail may be where it leaves a road (27% and up, 60% at most).
+
 - **Plateaus, lakes and pools (Finn, 2026-12-29)**
   Finn: "make things steeper with plateau formations maybe where needed"; aircraft "on high flange too, with some cool plateau style"; "lakes and poole" (read as pools); of the wall road, "carve through the rock for some fun turns. like a roller coaster almost. and easy access back to the top", "and guard rails lol"; "lake above the tarn needs some better road infrastructure". Picked "Build all four" from drawings.
   - The sea plateau (`BIG`, 88 m, 290 ft over the map's zero) off the north-west shore: Bidon Lake on it, 650 ft long, falling 257 ft into the sea; two stacks; a level run of 270 ft beside the lake that ends at a cliff, heading west by south. The Upper Tarn, falling 143 ft into the Tarn. The Spoke Pools in Long Spoke Road's loop. A flat top on the east shoulder. Six painted pads (`PADS`).
@@ -16,4 +26,4 @@
   - check.mjs lets a road be 42% (it was 26%).
   - The board's own sums hold nothing back: measured from 7 mph, standing, 300 ft down a 28% straight takes 7.8 s and ends at 42 mph (47 tucked, 50 with no drag at all).
   - From the board thread, measured: tightest carve with no slide 28 ft at 20 mph, 70 at 30, 150 at 40; a slide uses 45 to 75 ft; a flick from side to side 20 ft at 20 mph, 52 at 40.
-  - Not felt by Finn: whether this is steep enough. The other roads wait for that.
+  - Redrawn the same way since: Short Spoke, The Threads, Bottom Bracket, The Steerer, Toe Clip. Not yet: Derailleur, Quarter Turn, Drive Side, Non-Drive Side, Fishmouth Road.

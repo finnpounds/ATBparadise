@@ -10,6 +10,7 @@ import { MAP_ID } from './maps.js';
 
 export const SHOULDER = 0.6, THICK = 0.55, RAIL = 0.85, PIER = 0.55;       // m: kerb outside the paint; a deck's slab; how high its rail stands; half a pier's width
 const TILE = 8, HIGH = 2.2, SKIRT = 7, KEEP = 2.5, SPAN = 21, BELOW = 2.2;       // a road this far over the land is a deck; how far a bank runs out; how far off an old road its own ground is kept; between piers
+const VERGE = 1.7;                                      // m: level ground past the kerb where the land stands higher: the land is drawn in 2 m squares, and a bank that began at the kerb leaned in over the road
 const ease = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 export const TOP = { ways: [], piers: [], paved: [], bends: [], later: s => s, ramps: [] };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up, open (one lane and no rails), dash (its middle line is broken), rails (a guard rail both sides all the way), skirt (how far out the land is graded to it) }; bends: Long Spoke Road's own, the same with `on`, from which of its points to which; later(s): how far along that road is now what was s metres along it before
 const tiles = new Map(), key = (i, j) => i * 4096 + j, hits = Array.from({ length: 12 }, () => ({}));
@@ -59,9 +60,9 @@ function layRamps(world, bare) {
   return clear;
 }
 // How much of an old road's own ground is left alone at (x, z): 0 on it, 1 a little way off.
-function clearOf(x, z) {
+function clearOf(x, z, keep = KEEP) {
   let m = 1; const list = old.get(key(Math.floor(x / TILE), Math.floor(z / TILE))); if (!list) return 1;
-  for (const [ax, az, bx, bz, half] of list) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, ease((Math.hypot(x - ax - dx * t, z - az - dz * t) - half) / KEEP)); if (!m) return 0; }
+  for (const [ax, az, bx, bz, half] of list) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, ease((Math.hypot(x - ax - dx * t, z - az - dz * t) - half) / keep)); if (!m) return 0; }
   return m;
 }
 const roads = {
@@ -69,15 +70,15 @@ const roads = {
   ground(x, z, h) {
     if (ramps.size) h = ramped(x, z, h);
     const n = find(x, z, SHOULDER + SKIRT); if (!n) return h;
-    let sum = 0, all = 0, most = 0;
+    let sum = 0, all = 0, most = 0, near = 9;
     for (let k = 0; k < n; k++) {
-      const o = hits[k], w = o.w, f = w.fill[o.i] + (w.fill[o.i + 1] - w.fill[o.i]) * o.t; if (!f) continue;
-      const deck = w.deck[o.i] && w.deck[o.i + 1], y = o.y - (deck ? THICK + 0.05 : 0), out = o.d - w.half - SHOULDER, run = Math.max(1.5, Math.min(w.skirt, Math.abs(y - h) * 2)), by = f * (out <= 0 ? 1 : 1 - ease(out / run));
-      if (by <= 0) continue;
-      const mid = o.d / (w.half + SHOULDER), share = by ** 8 * Math.max(0.05, 1.05 - mid * mid);   // where two run together, by how near the middle of each: no crease, for a crease throws a board
+      const o = hits[k], w = o.w; let f = w.fill[o.i] + (w.fill[o.i + 1] - w.fill[o.i]) * o.t; if (h > o.y - 1.5) f = Math.max(f, ease((h - o.y + 1.5) / 1.2)); if (!f) continue;     // (rock that stands higher than a deck is cut back from it as from a road on the ground)
+      const deck = w.deck[o.i] && w.deck[o.i + 1], y = o.y - (deck ? THICK + 0.05 : 0), verge = VERGE * ease((h - y) / 0.5), out = o.d - w.half - SHOULDER - verge, run = Math.max(1.5, Math.min(w.skirt, Math.abs(y - h) * 2) - verge), by = f * (out <= 0 ? 1 : 1 - ease(out / run));
+      if (by <= 0) continue; near = Math.min(near, o.d - w.half - SHOULDER);
+      const mid = o.d / (w.half + SHOULDER), share = by ** 8 * Math.max(0.05, 1.05 - mid * mid) * (0.05 + 0.95 * ease(1 - out / 1.5));   // where two run together, by how near the middle of each: no crease, for a crease throws a board
       most = Math.max(most, by); sum += share * y; all += share;
     }
-    return all ? h + (sum / all - h) * most * clearOf(x, z) : h;
+    return all ? h + (sum / all - h) * most * clearOf(x, z, near <= 0 ? 0.9 : Math.min(KEEP, 0.9 + near)) : h;      // on the paving itself up to the old road's edge: the land between the two stood through it
   },
   // Whether one of them lies on the ground there: a trail's berm does not go on across it.
   paved(x, z) { for (let k = 0, n = find(x, z, SHOULDER); k < n; k++) if (!hits[k].w.deck[hits[k].i]) return true; return false; },

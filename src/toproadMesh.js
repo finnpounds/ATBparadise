@@ -17,6 +17,8 @@ export function buildTopRoads({ world }) {
   };
   // Whether another road's paving is there at the same height: where one leaves a deck, neither has a rail across the other.
   const forked = ([x, y, z], w, first) => TOP.ways.some(o => o !== w && !(first && TOP.ways.indexOf(o) > TOP.ways.indexOf(w)) && o.P.some((a, k) => { const b = o.P[k + 1]; if (!b || Math.abs(a[0] - x) > 8 || Math.abs(a[1] - z) > 8 || Math.abs(a[2] - y) > 1.2) return false; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < o.half + SHOULDER; }));
+  // And inside one laid after it: there the older one has no kerb across the other's mouth, and its edge line is broken.
+  const newer = ([x, y, z], w) => TOP.ways.some((o, m) => m > TOP.ways.indexOf(w) && o.P.some((a, k) => { const b = o.P[k + 1]; if (!b || Math.abs(a[0] - x) > 8 || Math.abs(a[1] - z) > 8 || Math.abs(a[2] - y) > 1.2) return false; const dx = b[0] - a[0], dz = b[1] - a[1], t = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz); return t >= 0 && t <= 1 && Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < o.half - 0.05; }));
   for (const w of TOP.ways) {
     const { P, S, half: h, deck } = w, n = P.length, paint = PAINT[w.n] ?? STONE;
     // Across each point: which way is right, and the paving's height d metres to the right of the middle.
@@ -31,10 +33,16 @@ export function buildTopRoads({ world }) {
       for (let i = from; i < to; i++) {
         const j = i + 1, up = deck[i] && deck[j];
         for (const [a, b, line] of strips) {
-          const color = w.dash && line === YELLOW && i % 3 ? TAR : line, m = (a + b) / 2, q = at(i, m), r = at(j, m);
+          let color = w.dash && line === YELLOW && i % 3 ? TAR : line; const m = (a + b) / 2, q = at(i, m), r = at(j, m);
+          if ((line === KERB || line === LINE && i % 2) && newer(q, w) && newer(r, w)) color = TAR;
           if (up && color !== TAR && color !== KERB && forked(q, w, true)) continue;       // where it leaves a deck the older road's lines go on
-          if (!up && (older(q[0], q[2], q[1], w) || older(r[0], r[2], r[1], w))) continue;
-          const lift = color === LINE || color === YELLOW ? 0.004 : 0; quad(at(i, b, lift), at(j, b, lift), at(j, a, lift), at(i, a, lift), color, { snow: color === KERB ? 0.8 : 0 });
+          const lift = color === LINE || color === YELLOW ? 0.004 : 0, A = [at(i, a, lift), at(j, a, lift)], B = [at(i, b, lift), at(j, b, lift)];
+          if (!up) {
+            const in0 = older(q[0], q[2], q[1], w), in1 = older(r[0], r[2], r[1], w); if (in0 && in1) continue;
+            // Cut off along the older one's edge, each side of the strip by itself: whole pieces left out stood there like saw teeth.
+            if (in0 || in1) for (const e of [A, B]) { let lo = 0, hi = 1; const on = f => e[0].map((v, c) => v + (e[1][c] - v) * f), is = f => { const p = on(f); return older(p[0], p[2], p[1], w); }; if (is(in0 ? 1 : 0)) { e[in0 ? 0 : 1] = on(in0 ? 1 : 0); continue; } if (!is(in0 ? 0 : 1)) continue; for (let k = 0; k < 7; k++) { const f = (lo + hi) / 2; is(f) === in0 ? lo = f : hi = f; } e[in0 ? 0 : 1] = on(in0 ? hi : lo); }
+          }
+          quad(B[0], B[1], A[1], A[0], color, { snow: color === KERB ? 0.8 : 0 });
         }
         // Mended places and cracks across a lane: on plain black tar 40 mph looks like 20 (Finn, 2026-12-29: "the roads feel so slow").
         for (const s of [-1, 1]) {
@@ -64,7 +72,7 @@ export function buildTopRoads({ world }) {
         const v = E - 0.9; quad(at(i, -v, -THICK - 0.25), at(i, v, -THICK - 0.25), at(j, v, -THICK - 0.25), at(j, -v, -THICK - 0.25), SHADE);
       }
       // Where a deck starts and ends: a face of stone down into the bank.
-      for (let i = from; i <= to; i++) if (deck[i] && (!deck[i - 1] || !deck[i + 1]) && i && i < n - 1) for (const s of [-1, 1]) { const a = at(i, s * (E + 0.12), 0.12), [x, , z] = L(a), y = a[1] - oy; K.box(x - 0.35, bare(a[0], a[2]) - 0.6 - oy, z - 0.35, x + 0.35, y + RAIL + 0.12, z + 0.35, STONE, { skip: 'd' }); }
+      for (let i = from; i <= to; i++) if (deck[i] && (!deck[i - 1] || !deck[i + 1]) && i && i < n - 1) for (const s of [-1, 1]) { const a = at(i, s * (E + 0.12), 0.12), [x, , z] = L(a), y = a[1] - oy; if (forked(a, w)) continue; K.box(x - 0.35, bare(a[0], a[2]) - 0.6 - oy, z - 0.35, x + 0.35, y + RAIL + 0.12, z + 0.35, STONE, { skip: 'd' }); }
       // On the ground a low rail on the outside of the bends.
       for (let i = from; i < to; i++) if (!deck[i] && !deck[i + 1] && !w.open && !w.rails && Math.abs(bend(i)) > 0.16 && i % 2 === 0 && i + 2 <= to) {
         const u = -Math.sign(bend(i)) * (E + 0.5), a = at(i, u), b = at(i + 2, u); if (older(a[0], a[2], a[1], w) || older(b[0], b[2], b[1], w) || world.nearestPath(a[0], a[2])[0] < 6.5 || TOP.ways.some(o => o !== w && o.P.some(p => [a, b].some(q => Math.hypot(p[0] - q[0], p[1] - q[2]) < o.half + 4 && Math.abs(p[2] - q[1]) < 3)))) continue;

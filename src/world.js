@@ -1745,7 +1745,7 @@ export const SUMMITS = [];
     const h = ground(x, z);
     let top = dry(x, z) && !blocked(x, z);
     for (let dx = -100; top && dx <= 100; dx += 20) for (let dz = -100; dz <= 100; dz += 20) if (ground(x + dx, z + dz) > h) top = false;
-    if (top) tops.push({ x, z, asl: Math.round(BASE + h / STEEPER) });   // the real height, not the game's
+    if (top) tops.push({ x, z, asl: Math.round(BASE + h / (MAP.steeper ? 1 : STEEPER)) });   // the real height, not the game's (a made-up island is as tall as it is made)
   }
   tops.sort((a, b) => b.asl - a.asl);
   for (const t of tops) if (SUMMITS.length < many(6) && SUMMITS.every(s => Math.hypot(s.x - t.x, s.z - t.z) > 250 * SNUG)) SUMMITS.push(t);
