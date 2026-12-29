@@ -7,7 +7,7 @@ import { water } from '../water/kit.js';
 import { load } from '../second/save.js';
 import { past } from '../second/story.js';
 import { yours as island, noted, COAT, atStation, platform } from './kit.js';
-import { whereTo } from './trips.js';
+import { early, whereTo } from './trips.js';
 import { lakebed, LEVELS } from './lakebed.js';
 import { TRIP as W } from './words.js';
 
@@ -24,12 +24,13 @@ export function steps(D) {
     // (the wheel and the lift go till May, and then not till they are mended: fair.js)
     highflange() { const H = window.hobbyTowns, may = part === 'fair' || past('fair', part); if (!HOBBY.cup) return; H.set('cup', { whole: !!noted('fair-ball'), going: !!noted('fair-ball') }); for (const k of ['top', 'chains']) { const on = !may || !!noted(`fair-${k}`); H.set(k, { whole: on, going: on }); } },
     bridges() { if (HOME) { D.full = true; return; } if (!past('ball', part)) { D.full = D.may = true; return; } const T = window.slack; D.host.lake(LEVELS.gone); state.weather.wet = 0; T.dry(true); T.lean(noted('low-leg') ? 0 : 1, true); lakebed(D, { far: false }).pool.size(0); },
-    fourwinds() {},
+    // (July, before anybody has sent you: no wind at all, and the things to do that don't wait for September)
+    fourwinds() { if (!early('fourwinds', part)) return; D.still = true; S.par((function* () { for (;;) { if (state.wind) state.wind.speed = 0; yield; } })()); },
   };
   function* about() {
     const g = gate(), main = { goal: W.goal(MAPS[mapOfPart(part)].name), note: W.note }; DRESS[MAP_ID]?.(); D.dress(state.build, { who: COAT, mark: null }); D.place(g.x, g.z, g.face);
     island(D, { jobs: () => [{ id: 'train', group: 'Story', title: main.goal, note: main.note, at: platform() }], shop: null, bridge: false });
-    yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(W.say, 5); })()); D.boarding = true; for (;;) { yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, W.take, 1, true); if (yield* whereTo(D)) break; } }, { hour, month });
+    yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(D.still ? W.still : W.say, 5); })()); D.boarding = true; for (;;) { yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, W.take, 1, true); if (yield* whereTo(D)) break; } }, { hour, month });
     yield* S.fade(1, 0.8);
   }
   return [{ id: 'about', run: about }];

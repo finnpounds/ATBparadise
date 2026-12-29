@@ -453,5 +453,5 @@ export const GROW = {
 };
 
 // ---- The train asks where to, and the book in your bag (trips.js, about.js). ----
-export const TRIP = { title: 'Where to?', on: 'On with the story', story: 'Where you left off', visit: 'Back for a visit', stay: 'Stay here', take: 'take a train',
-  goal: name => `Take the train back to ${name}`, note: 'Where you left off', say: 'Back for a visit. The train’s in whenever you are.' };
+export const TRIP = { title: 'Where to?', on: 'On with the story', story: 'Where you left off', visit: 'Back for a visit', early: 'Have a look', stay: 'Stay here', take: 'take a train',
+  goal: name => `Take the train back to ${name}`, note: 'Where you left off', say: 'Back for a visit. The train’s in whenever you are.', still: 'Not a breath of wind. The train’s in whenever you are.' };
