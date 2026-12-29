@@ -9504,6 +9504,16 @@ if (world.REPAIRS || acted.length) {
   expect(JSON.parse(readFileSync('src/manifest.webmanifest')).orientation === 'any' && !/lock\?*\.?\(/.test(readFileSync('src/screen.js', 'utf8')), 'the screen is held one way');
 }
 // Everything the game says is imperial (Finn, 2026-12-22: "All units imperial"), through units.js; bike parts keep the sizes they are sold in (mm, a frame's cm). Lines a player could read are looked at, comments left out.
+// A told story's hour (storyhour.js, 2026-12-28): moves on at a hobby, stops at gold light by day, is the story's own again in a scene, and the story's word always wins.
+{
+  const { createStoryHour, until, HOBBIES } = await import('./src/storyhour.js'), { sunTimes } = await import('./src/climate.js'), bad = [], S = createStoryHour(), set = { dayMinutes: 30 };
+  S.pass(60, 7.5, set); if (S.now(true) !== null) bad.push('it runs with nothing said');
+  S.say(10); for (let i = 0; i < 300; i++) S.pass(1, 7.5, set); const five = S.now(true); if (!(five > 11.5 && five < 16)) bad.push(`five minutes from ten o'clock is ${five}`); if (S.now(false) !== 10) bad.push('a scene is not at its own hour');
+  for (let i = 0; i < 3600; i++) S.pass(1, 7.5, set); if (Math.abs(S.now(true) - (sunTimes(7.5).set - 0.4)) > 1e-6) bad.push(`an hour on it is ${S.now(true)}`);
+  S.say(18.2); if (S.now(true) !== 18.2) bad.push('the story is not listened to'); for (let i = 0; i < 3600; i++) S.pass(1, 7.5, set); if (S.now(true) !== 22.5) bad.push(`an evening runs to ${S.now(true)}`);
+  for (const h of [1, 3.4, 23.2]) if (until(h, 9.5) !== h) bad.push(`${h} moves`); if (HOBBIES.has('foot') || !HOBBIES.has('disc')) bad.push('walking counts, or discs do not');
+  expect(!bad.length, `the hour in the stories: ${bad.join('; ')}`);
+}
 // Two functions of one name inside another is no error in JavaScript: the later one quietly wins (2026-12-28: the hands' work by the fire took over the trail work's). Looked for in the big ones.
 {
   const { readFileSync } = await import('node:fs');
