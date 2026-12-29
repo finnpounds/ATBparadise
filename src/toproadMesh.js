@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Kit } from './publicMesh.js';
 import { TOP, SHOULDER, THICK, RAIL, PIER } from './toproads.js';
 
-const PIECE = 130, UP = 0.045, TAR = 0x34373e, KERB = 0x9a958a, LINE = 0xf2efe4, YELLOW = 0xe8b23a, STONE = 0xd9ceb4, SHADE = 0xb9ad93, POST = 0x5b5148, WARM = 0xffd9a0;
+const PIECE = 130, UP = 0.045, TAR = 0x34373e, PATCH = 0x4b4f57, SEAM = 0x6a6d73, KERB = 0x9a958a, LINE = 0xf2efe4, YELLOW = 0xe8b23a, STONE = 0xd9ceb4, SHADE = 0xb9ad93, POST = 0x5b5148, WARM = 0xffd9a0;
 export const PAINT = { 'Non-Drive Side': 0xd8705a, 'Drive Side': 0x3f8f8a, 'Quarter Turn': 0xe3b04b, 'The Threads': 0xc4504a, 'Short Spoke': 0x7d6aa8, 'Bottom Bracket': 0x4f7fb0, 'Fishmouth Road': 0x5f8f86, 'The Steerer': 0xb5573c, Downtube: 0xd9a441 };
 
 export function buildTopRoads({ world }) {
@@ -22,7 +22,7 @@ export function buildTopRoads({ world }) {
     // Across each point: which way is right, and the paving's height d metres to the right of the middle.
     const R = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
     const at = (i, d, up = 0) => { const x = P[i][0] + R[i][0] * d, z = P[i][1] + R[i][1] * d; return [x, (deck[i] ? P[i][2] + P[i][3] * d : bare(x, z)) + UP + up, z]; };
-    const E = h + SHOULDER, strips = w.open ? [[-E, -h, KERB], [-h, 0, TAR], [0, h, TAR], [h, E, KERB]] : [[-E, -h, KERB], [-h, -h + 0.2, TAR], [-h + 0.2, -h + 0.32, LINE], [-h + 0.32, -0.17, TAR], [-0.17, -0.06, YELLOW], [-0.06, 0.06, TAR], [0.06, 0.17, YELLOW], [0.17, h - 0.32, TAR], [h - 0.32, h - 0.2, LINE], [h - 0.2, h, TAR], [h, E, KERB]];
+    const E = h + SHOULDER, strips = w.dash ? [[-E, -h, KERB], [-h, -h + 0.2, TAR], [-h + 0.2, -h + 0.32, LINE], [-h + 0.32, -0.07, TAR], [-0.07, 0.07, YELLOW], [0.07, h - 0.32, TAR], [h - 0.32, h - 0.2, LINE], [h - 0.2, h, TAR], [h, E, KERB]] : w.open ? [[-E, -h, KERB], [-h, 0, TAR], [0, h, TAR], [h, E, KERB]] : [[-E, -h, KERB], [-h, -h + 0.2, TAR], [-h + 0.2, -h + 0.32, LINE], [-h + 0.32, -0.17, TAR], [-0.17, -0.06, YELLOW], [-0.06, 0.06, TAR], [0.06, 0.17, YELLOW], [0.17, h - 0.32, TAR], [h - 0.32, h - 0.2, LINE], [h - 0.2, h, TAR], [h, E, KERB]];
     const bend = i => { const a = R[Math.max(0, i - 2)], b = R[Math.min(n - 1, i + 2)]; return a[0] * b[1] - a[1] * b[0]; };       // over 0: to the right
     for (let from = 0; from < n - 1;) {
       let to = from + 1; while (to < n - 1 && S[to] - S[from] < PIECE) to++;
@@ -30,11 +30,19 @@ export function buildTopRoads({ world }) {
       const K = new Kit(from + 7), [ox, , oz] = [P[(from + to) >> 1][0], 0, P[(from + to) >> 1][1]], oy = P[(from + to) >> 1][2], L = p => [p[0] - ox, p[1] - oy, p[2] - oz], quad = (a, b, c, d, color, o) => K.face([a, b, c, d].map(L), color, o);
       for (let i = from; i < to; i++) {
         const j = i + 1, up = deck[i] && deck[j];
-        for (const [a, b, color] of strips) {
-          const m = (a + b) / 2, q = at(i, m), r = at(j, m);
+        for (const [a, b, line] of strips) {
+          const color = w.dash && line === YELLOW && i % 3 ? TAR : line, m = (a + b) / 2, q = at(i, m), r = at(j, m);
           if (up && color !== TAR && color !== KERB && forked(q, w, true)) continue;       // where it leaves a deck the older road's lines go on
           if (!up && (older(q[0], q[2], q[1], w) || older(r[0], r[2], r[1], w))) continue;
           const lift = color === LINE || color === YELLOW ? 0.004 : 0; quad(at(i, b, lift), at(j, b, lift), at(j, a, lift), at(i, a, lift), color, { snow: color === KERB ? 0.8 : 0 });
+        }
+        // Mended places and cracks across a lane: on plain black tar 40 mph looks like 20 (Finn, 2026-12-29: "the roads feel so slow").
+        for (const s of [-1, 1]) {
+          const [r, k, l, m] = [1, 2, 3, 4].map(v => { const q = Math.sin(i * 127.1 + s * 311.7 + v * 74.7 + n) * 43758.5453; return q - Math.floor(q); }), wide = h - 0.8, on = (f, d) => { const a = at(i, d), b = at(j, d); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.004, a[2] + (b[2] - a[2]) * f]; };
+          if (r > 0.62) continue;
+          const d0 = s * (0.35 + (r < 0.2 ? k * wide * 0.4 : 0)), d1 = s * (0.35 + wide * (r < 0.2 ? 0.55 + l * 0.45 : 0.7 + l * 0.3)), [lo, hi] = d0 < d1 ? [d0, d1] : [d1, d0], f0 = r < 0.2 ? m * 0.4 : m * 0.8, f1 = r < 0.2 ? 0.6 + l * 0.4 : f0 + 0.035, q = on(f0, lo);
+          if (!up && older(q[0], q[2], q[1], w)) continue;
+          quad(on(f0, hi), on(f1, hi), on(f1, lo), on(f0, lo), r < 0.2 ? PATCH : SEAM);
         }
         if (!up) continue;
         // The slab: its two edges, its underside, narrower than its top.
@@ -53,7 +61,7 @@ export function buildTopRoads({ world }) {
       for (let i = from; i <= to; i++) if (deck[i] && (!deck[i - 1] || !deck[i + 1]) && i && i < n - 1) for (const s of [-1, 1]) { const a = at(i, s * (E + 0.12), 0.12), [x, , z] = L(a), y = a[1] - oy; K.box(x - 0.35, bare(a[0], a[2]) - 0.6 - oy, z - 0.35, x + 0.35, y + RAIL + 0.12, z + 0.35, STONE, { skip: 'd' }); }
       // On the ground a low rail on the outside of the bends.
       for (let i = from; i < to; i++) if (!deck[i] && !deck[i + 1] && !w.open && Math.abs(bend(i)) > 0.16 && i % 2 === 0 && i + 2 <= to) {
-        const u = -Math.sign(bend(i)) * (E + 0.5), a = at(i, u), b = at(i + 2, u); if (older(a[0], a[2], a[1], w) || older(b[0], b[2], b[1], w) || world.nearestPath(a[0], a[2])[0] < 6.5) continue;
+        const u = -Math.sign(bend(i)) * (E + 0.5), a = at(i, u), b = at(i + 2, u); if (older(a[0], a[2], a[1], w) || older(b[0], b[2], b[1], w) || world.nearestPath(a[0], a[2])[0] < 6.5 || TOP.ways.some(o => o !== w && o.P.some(p => Math.hypot(p[0] - a[0], p[1] - a[2]) < o.half + 4 && Math.abs(p[2] - a[1]) < 3))) continue;
         const q = [[a[0], a[1] + 0.4, a[2]], [b[0], b[1] + 0.4, b[2]], [b[0], b[1] + 0.68, b[2]], [a[0], a[1] + 0.68, a[2]]]; quad(...q, paint); quad(...[...q].reverse(), paint); const [x, y, z] = L(a); K.box(x - 0.05, y - 0.3, z - 0.05, x + 0.05, y + 0.7, z + 0.05, POST, { skip: 'd' });
       }
       for (const p of TOP.piers) if (p.way === w && p.at >= from && p.at < to) {

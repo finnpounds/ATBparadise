@@ -10,7 +10,7 @@
 #   over   [(x, z, within, up)]: at least that far over the land there (a trail, water)
 #   above  [(road, within, up, from, to)]: that far over that road, between those metres along
 #   plane  it leaves the other road in a bend: with that road's lean as well as its height
-#   high   on the ground it may be this far over the land (else 2.2) before it is a deck, with no rails and no line down the middle
+#   high   on the ground it may be this far over the land (else 2.2) before it is a deck, with no rails and no line down the middle (dash: rails, and a broken line)
 #   cap    [(x, z, within, y)]: no higher than that there; selfover: how far apart its own turns are, one over the other
 # The land (all metres) comes from the running game, ?test&map=highflange, with this in the console, its answer saved as that file:
 #   (() => { const w = __world, o = {}; w.setRoads(null); w.feetAt(null);
@@ -154,7 +154,7 @@ ROUTES=[
  dict(n='Fishmouth Road',c='red',half=2.9,high=5,gmax=.2,gbend=.145,before=12,plane=1,cut=5,bend=.008,join=[('Non-Drive Side','a')],pin={-1:10.6},pts=[(-213,-579),(-217.5,-571),(-222.5,-563.5),(-229.5,-555),(-239,-548),(-250,-549),(-257,-558),(-255,-570),(-245,-578),(-234,-584),(-227,-594),(-232,-605),(-244,-610),(-252,-618),(-251,-630),(-241,-640),(-235,-652),(-239,-665),(-245,-678),(-243,-692),(-234,-703),(-221,-710)]+
   cliff([(-206,80.5),(-160,73),(-120,66),(-60,57.5),(0,49),(60,41),(110,33),(160,25),(205,16.8),(240,12.6),(268,11.2),(292,10.6)],[(-206,0),(-190,-1),(-168,3),(-140,-4),(-115,3.5),(-88,-4),(-50,1),(-28,-3),(0,3.5),(18,-4),(36,3.5),(75,-2),(112,3),(136,-4),(156,3.5),(174,-4),(205,2),(230,-2),(255,0),(292,0)])),
  dict(n='The Steerer',c='orange',half=3.1,gmax=.19,gbend=.15,before=8,plane=1,cut=3.5,bend=.007,join=[('The Threads','a')],pin={-1:22.6},pts=[(365,-457),(379,-448.5),(391,-448.5),(400,-456),(410,-461),(419,-456),(422,-444),(421,-430),(424,-418),(433,-411.5),(441.5,-418),(443,-431),(441,-446),(445,-460),(455,-466),(464,-458),(465,-442),(460,-425),(463,-407),(455,-389),(463,-363),(457,-337),(461,-313),(466,-296),(477,-291),(486,-303),(491,-332),(508,-358),(532,-374),(552,-380),(565,-371),(558,-355),(536,-346),(517,-328),(506,-305),(502,-284),(511,-270),(526,-272),(537,-290),(546,-303),(559,-308),(571,-301),(573,-287),(564,-272),(545,-262),(534,-240),(530,-215),(540,-196),(560,-185),(580,-177.5),(593,-173.8),(603.5,-170.5)]),
- dict(n='Downtube',c='red',half=3.6,high=4,gmax=.25,gbend=.18,gmin=.15,before=12,cut=5,bend=.008,join=[(LS,'a'),('Fishmouth Road','b')],pts=[(78,-588.5),(66,-588.5),(56,-592),(50,-600),(47.5,-611),(51,-624),(58,-637),(60,-649),(53,-661),(40,-669),(27,-674),(17,-682),(10,-693),(1,-700),(-11,-703.5),(-26,-704),(-38,-707),(-46.5,-715.5),(-49.5,-727.5),(-46.5,-739.5),(-38,-748),(-26,-751)]+
+ dict(n='Downtube',c='red',half=3.6,high=4,dash=1,gmax=.25,gbend=.18,gmin=.15,before=12,cut=5,bend=.008,join=[(LS,'a'),('Fishmouth Road','b')],pts=[(78,-588.5),(66,-588.5),(56,-592),(50,-600),(47.5,-611),(51,-624),(58,-637),(60,-649),(53,-661),(40,-669),(27,-674),(17,-682),(10,-693),(1,-700),(-11,-703.5),(-26,-704),(-38,-707),(-46.5,-715.5),(-49.5,-727.5),(-46.5,-739.5),(-38,-748),(-26,-751)]+
   cliff([(-10,76),(40,65.5),(100,52),(160,38.5),(204,27.5),(234,20.5)],[(-10,0),(22,3),(58,-3.5),(100,2.5),(140,-1.5),(170,1),(205,-3.5),(234,-1)])+[(247,-767),(259,-764.5),(270,-764),(281,-765.5),(291,-768)]),
 ]
 
@@ -177,7 +177,7 @@ for R in done.values():
     pts=[]
     for i in range(N+1): pts+= [f"{c[0][i]:.1f}",f"{c[1][i]:.1f}",f"{c[2][i]:.2f}",f"{c[3][i]:.3f}".replace('0.','.').replace('-0.','-.')]
     on=R['r'].get('on')
-    out.append("  { n: '%s', half: %s,%s pts: [%s] },"%(LS if on else R['n'],R['r'].get('half',3.6),' on: [%d, %d],'%on if on else ' high: %g, bare: 1,'%R['r']['high'] if R['r'].get('high') else '',', '.join(x if x not in('.000','-.000') else '0' for x in pts)))
+    out.append("  { n: '%s', half: %s,%s pts: [%s] },"%(LS if on else R['n'],R['r'].get('half',3.6),' on: [%d, %d],'%on if on else ' high: %g, %s: 1,'%(R['r']['high'],'dash' if R['r'].get('dash') else 'bare') if R['r'].get('high') else '',', '.join(x if x not in('.000','-.000') else '0' for x in pts)))
 open(HERE+'/../src/toproadspots.js','w').write('''// The roads round Topmount as tools/toproads.py wrote them (toproads.js lays them; docs/high-flange.md): written by that tool, so change the tool and not this.
 // pts: x, z, how high the road is, how far it leans (metres up a metre to its right), every 3 m from the top.
 export const TOP_WAYS = { highflange: [
