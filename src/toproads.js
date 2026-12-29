@@ -44,7 +44,7 @@ function ramped(x, z, h) {
   return all ? h + (sum / all - h) * most : h;
 }
 function layRamps(world, bare) {
-  const on = (x, z) => { const n = find(x, z, SHOULDER); for (let k = 0; k < n; k++) if (hits[k].w.fill[hits[k].i] > 0.9) return hits[k].y; return n ? NaN : null; }, clear = [];      // on a road that lies on the ground: how high; near a deck: NaN
+  const on = (x, z) => { const n = find(x, z, SHOULDER + VERGE); for (let k = 0; k < n; k++) if (hits[k].w.fill[hits[k].i] > 0.9) return hits[k].y; return n ? NaN : null; }, clear = [];      // on a road that lies on the ground: how high; near a deck: NaN
   for (const p of world.PATHS) {
     if (p.surface === 'road' || p.surface === 'gravel') continue;
     const L = [];
@@ -68,8 +68,7 @@ function clearOf(x, z, keep = KEEP) {
 const roads = {
   // The land at (x, z), h without any of this, graded to whatever road lies on it.
   ground(x, z, h) {
-    if (ramps.size) h = ramped(x, z, h);
-    const n = find(x, z, SHOULDER + SKIRT); if (!n) return h;
+    const n = find(x, z, SHOULDER + SKIRT); if (!n) return ramps.size ? ramped(x, z, h) : h;
     let sum = 0, all = 0, most = 0, near = 9;
     for (let k = 0; k < n; k++) {
       const o = hits[k], w = o.w; let f = w.fill[o.i] + (w.fill[o.i + 1] - w.fill[o.i]) * o.t; if (h > o.y - 1.5) f = Math.max(f, ease((h - o.y + 1.5) / 1.2)); if (!f) continue;     // (rock that stands higher than a deck is cut back from it as from a road on the ground)
@@ -78,7 +77,8 @@ const roads = {
       const mid = o.d / (w.half + SHOULDER), share = by ** 8 * Math.max(0.05, 1.05 - mid * mid) * (0.05 + 0.95 * ease(1 - out / 1.5));   // where two run together, by how near the middle of each: no crease, for a crease throws a board
       most = Math.max(most, by); sum += share * y; all += share;
     }
-    return all ? h + (sum / all - h) * most * clearOf(x, z, near <= 0 ? 0.9 : Math.min(KEEP, 0.9 + near)) : h;      // on the paving itself up to the old road's edge: the land between the two stood through it
+    const y = all ? h + (sum / all - h) * most * clearOf(x, z, near <= 0 ? 0.9 : Math.min(KEEP, 0.9 + near)) : h;      // on the paving itself up to the old road's edge: the land between the two stood through it
+    return ramps.size && near > 0 ? y + (ramped(x, z, y) - y) * ease(near / 1.2) : y;      // a trail's way out goes on after the road's bank, which else pulled it down as well: 88% on Back of the Hub
   },
   // Whether one of them lies on the ground there: a trail's berm does not go on across it.
   paved(x, z) { for (let k = 0, n = find(x, z, SHOULDER); k < n; k++) if (!hits[k].w.deck[hits[k].i]) return true; return false; },

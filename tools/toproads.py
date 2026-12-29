@@ -183,7 +183,7 @@ ROUTES=[
   notes='6@14 L82 r15@24 | 4@30 | R56 r22 L56 r18@30 | R30 r24 | L122 r19@26 | 5@22 | R178 r12@22 L170 r16@24 | 46 | L16 r60 | 16 | R10 r60 | 10 | R60 r17@22 | R111 r19>36@34 | 14@36 | L30 r60@38 | R48 r24@30 | 8@24 | L52 r26@32 R44 r32@34 | 14@38 L30 r32@34 R36 r32@32 L26 r32@34 | 10@38 | R46 r80@38 | L27 r60@30 | 14@14',
   through=[(82,-646,6),(74,-675,8),(28,-723,10),(-14,-758,16),(140,-767,21),(236,-762,27)]),
  dict(n='Toe Clip',c='red',half=3.6,high=4,dash=1,land=1,gmax=.38,gbend=.27,gmin=.06,before=9,cut=6,bend=.011,plane=1,over=[(-385,-286,9,5.6)],join=[('Non-Drive Side','a')],pin={-1:37.0},start=(-338,-450,200),end=(-376,-160,180),
-  notes='26 | R45 r30 L120 r17 | 26 | R170 r14 | 26 | L155 r14 | 12 | R70 r60 | L30 r30 R30 r26 L35 r30 | 12 | R40 r70 | L75 r26>44 | R40 r60 | 14',through=()),
+  notes='8 | R50 r24 | 12 | L125 r17 | 26 | R170 r14 | 26 | L155 r14 | 12 | R70 r60 | L30 r30 R30 r26 L35 r30 | 12 | R40 r70 | L75 r26>44 | R40 r60 | 14',through=[(-363,-425,2)]),
 ]
 
 # The island was made half as tall again after these were drawn (tools/build_highflange.mjs, TALL): the heights and grades of a road drawn over the land are as they were, and go up with it here.
