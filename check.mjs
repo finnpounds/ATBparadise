@@ -9932,12 +9932,13 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     expect(!lost.length, `on the island, but nowhere to be taught: ${lost.join(' ')}`);
     // Where there is still something to grow, on Story mode's map (year/growing.js): each of its lines is on dry land at a place you can stand, says what is to be done, and is gone once it is.
     {
-      const M = await import('./src/year/growing.js'), T = await import('./src/thingtrees.js'), me = save(), lines = (st, why = () => '') => M.growing(st, { from: [TREE.x, TREE.z], why }), L = lines(me), wrong = [];
+      const M = await import('./src/year/growing.js'), T = await import('./src/thingtrees.js'), { firstMoves } = await import('./src/year/pace.js'), me = save(), lines = (st, why = () => '') => M.growing(st, { from: [TREE.x, TREE.z], why }), wrong = []; firstMoves(); const L = lines(me);   // with the bike's first moves on its tree, as Story mode has it (pace.js)
       for (const [id, at] of Object.entries(M.WHERE)) for (const k in at) if (!T.treeOf(id)?.skills.some(q => q.id === k)) wrong.push(`${id} has no ${k}`);
       for (const m of L) { if (world.surfaceAt(m.at.x, m.at.z) === 'water' || world.blocked(m.at.x, m.at.z, 0, height(m.at.x, m.at.z), 0.3)) wrong.push(`${m.id} is in the water or a wall`); if (/undefined|null|NaN/.test(m.title + m.note) || !M.mark(m)) wrong.push(`${m.id} reads "${m.title}, ${m.note}"`); if (m.lesson && !M.lessonOf(m)) wrong.push(`${m.id} teaches nothing`); }
       if (lines(me, () => 'no').some(m => m.lesson)) wrong.push('a lesson the story has not opened is on the map');
       const tidy = M.tidy([...L, { id: 'mo', grow: 'disc' }]); if (tidy.some(m => m.id === 'grow:tree-disc') || !tidy.at(-1).mark) wrong.push('a quest for the disc does not stand in for its line');
       const done = { ...save(), skills: s.skills }; if (lines(done).some(m => m.lesson)) wrong.push('a branch all learned still has a line');
+      firstMoves(false);
       expect(!wrong.length, `where your trees grow: ${wrong.join('; ')}`); console.log(`\nWhere your trees grow: ${L.length} places with everything open (${L.map(m => m.grow).join(' ')})`);
     }
     console.log(`\nSkill tree: ${Math.round(Math.hypot(TREE.x - G.x, TREE.z - G.z))} m from the door, ${64 - none.filter(id => !id.endsWith('!')).length} of 64 taught here, ${shown} of them shown on a bike${none.length ? ` (not here: ${none.join(' ')})` : ''}`);
@@ -10306,11 +10307,11 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     for (const p in SAID.PLAIN) { const src = readFileSync(`src/water/${book[p]}.js`, 'utf8') + (p === 'book' ? readFileSync('src/year/book.js', 'utf8') : ''); for (const l in SAID.PLAIN[p]) if (!src.includes(l.replace(/^Gail: /, ''))) bad.push(`PLAIN.${p}: nobody says "${l}"`); }
     for (const [name, scene] of Object.entries({ ...SAID, ...LOWER, ...FALL })) if (!['BOOK', 'BOOK7', 'DRAWINGS', 'JULY_SIDE', 'BOOK2', 'BOOK3', 'PLAIN', 'LETTER', 'CHRIS', 'POCKETS'].includes(name) && !Array.isArray(scene)) for (const k in scene) if (Array.isArray(scene[k]) && k !== 'count' && k !== 'note' && k !== 'unpack' && k !== 'more' && scene[k].length > 4) bad.push(`${name}.${k} goes on for ${scene[k].length} lines`);
     // Your first bike (docs/first-bike.md): each part is from the island Dana says, and whatever you pick, every part goes with the rest and there is nothing the parts screen would warn you of.
-    { const { DANA } = await import('./src/year/bikewords.js'), { bikeOf, PICKS, PLAIN } = await import('./src/year/bikepicks.js'), C = await import('./src/catalogue.js'), { makerOf } = await import('./src/makers.js'), { MAPS } = await import('./src/maps.js'), r = C.resolve(PLAIN);
+    { const { DANA, LEARN } = await import('./src/year/bikewords.js'), { bikeOf, PICKS, PLAIN } = await import('./src/year/bikepicks.js'), C = await import('./src/catalogue.js'), { makerOf } = await import('./src/makers.js'), { MAPS } = await import('./src/maps.js'), r = C.resolve(PLAIN);
       ['frame', 'tyres', 'saddle'].forEach((k, i) => { const isle = MAPS[makerOf(r[k])?.isle]?.name; if (!isle || !DANA.parts[i].includes(isle)) bad.push(`Dana has the ${k} from somewhere else than ${isle}`); });
       for (const bars of PICKS.bars) for (const rings of PICKS.rings) for (const lever of PICKS.lever) { const n = bikeOf({ bars, rings, lever }), q = C.resolve(n), g = C.gearing(q), name = `your first bike, ${bars}, ${rings}, ${lever}`, wrong = Object.keys(C.PARTS).filter(k => k in n && C.PARTS[k].some(p => p.id === n[k] && C.why(k, p, n))), notes = g.notes.filter(w => !w.startsWith('Friction shifting'));
         if (n.bars !== bars || wrong.length || notes.length || q.tyres.size !== r.tyres.size || g.rings.length !== (rings === '1x' ? 1 : 3) || (g.notes.length > 0) !== (lever === 'friction') || g.rings[0] / g.cogs[0] > 1) bad.push(`${name}: ${wrong.join()} ${notes.join('; ')}`);
-        if (!DANA.bars[bars] || !DANA.rings[rings] || !DANA.lever[lever]) bad.push(`Dana says nothing of ${name}`); } }
+        if (!DANA.bars[bars] || !LEARN.feel[bars] || !DANA.rings[rings] || !DANA.lever[lever]) bad.push(`Dana says nothing of ${name}`); } }
     // The tool roll: every tool but the first says who hands it over and where, every job that turns you away names a tool there is, and being given it opens that job.
     const T = await import('./src/year/tools.js'), { MAPS } = await import('./src/maps.js'), { RIDER } = await import('./src/saves.js'), st = {};
     for (const t of T.TOOLS.slice(1)) if (!t.a || !t.by || !t.does || !MAPS[t.map]?.name) bad.push(`nobody says where the ${t.id} comes from`);
