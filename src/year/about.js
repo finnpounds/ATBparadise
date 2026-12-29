@@ -29,7 +29,7 @@ export function steps(D) {
   function* about() {
     const g = gate(), main = { goal: W.goal(MAPS[mapOfPart(part)].name), note: W.note }; DRESS[MAP_ID]?.(); D.dress(state.build, { who: COAT, mark: null }); D.place(g.x, g.z, g.face);
     island(D, { jobs: () => [{ id: 'train', group: 'Story', title: main.goal, note: main.note, at: platform() }], shop: null, bridge: false });
-    yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(W.say, 5); })()); D.boarding = true; for (;;) { yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, W.take, 1); if (yield* whereTo(D)) break; } }, { hour, month });
+    yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(W.say, 5); })()); D.boarding = true; for (;;) { yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, W.take, 1, true); if (yield* whereTo(D)) break; } }, { hour, month });
     yield* S.fade(1, 0.8);
   }
   return [{ id: 'about', run: about }];

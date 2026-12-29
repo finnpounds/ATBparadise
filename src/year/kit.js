@@ -112,12 +112,12 @@ export const AT_STATION = { along: 16, front: 10, back: 14 };        // meters f
 export const atStation = (x, z) => { const s = Math.sin(STATION.facing), c = Math.cos(STATION.facing), dx = x - STATION.x, dz = z - STATION.z, a = dx * c - dz * s, b = dx * s + dz * c; return Math.abs(a) < AT_STATION.along && b < AT_STATION.front && b > -AT_STATION.back; };
 export const platform = () => ({ x: STATION.x + Math.sin(STATION.facing) * 2.7, z: STATION.z + Math.cos(STATION.facing) * 2.7 });
 export function* board(D, { goal, take }) {
-  D.goal(goal, platform()); D.boarding = true; try { yield* D.S.wait(1.5); do yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, take, 1); while (!(yield* whereTo(D, nextStop()))); } finally { D.boarding = false; }
+  D.goal(goal, platform()); D.boarding = true; try { yield* D.S.wait(1.5); do yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, take, 1, true); while (!(yield* whereTo(D, nextStop()))); } finally { D.boarding = false; }
 }
 // And at any other time, where there is another island to go back to (trips.js).
 function* rails(D) {
   if (!islands(load().part).some(id => id !== MAP_ID)) return;
-  for (;;) { yield* D.taken(() => { const q = D.me(); return !D.boarding && atStation(q.x, q.z) ? q : null; }, TRIP.take, 1); yield* whereTo(D); }
+  for (;;) { yield* D.taken(() => { const q = D.me(); return !D.boarding && atStation(q.x, q.z) ? q : null; }, TRIP.take, 1, true); yield* whereTo(D); }
 }
 // The train goes once any three of the island's nine are on your tree (sidelist.js NINE): how many are is the goal till then, and the list of missions has the rest.
 export function* three(D) {

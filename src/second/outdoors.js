@@ -358,12 +358,13 @@ export async function playWorld(host, guest = null) {
     who: '', target: at && { x: at.x, z: at.z }, ...(at ? { x: at.x, z: at.z } : {}) } : null; };
   // An offer at a place (or on a person: at() is asked every time): within r meters, words like "talk to Murph", go() when taken. Returns what takes it away again.
   // v: the fastest you may be riding for it, m/s: a thing to do at a roll says so.
-  D.offer = (where, words, go, r = 4, v = 2.5) => { const o = { where, words, go, r, v }; offers.push(o); const off = () => { offers = offers.filter(q => q !== o); }; S.later(off); return off; };
-  D.offered = (x, z) => offers.filter(o => { const p = typeof o.where === 'function' ? o.where() : o.where; return p && Math.hypot(p.x - x, p.z - z) < o.r; });
+  // low: gives way to any other thing to do there. The train's is good all over a station, and would hide the phone on its platform.
+  D.offer = (where, words, go, r = 4, v = 2.5, low = false) => { const o = { where, words, go, r, v, low }; offers.push(o); const off = () => { offers = offers.filter(q => q !== o); }; S.later(off); return off; };
+  D.offered = (x, z) => offers.filter(o => { const p = typeof o.where === 'function' ? o.where() : o.where; return p && Math.hypot(p.x - x, p.z - z) < o.r; }).sort((a, b) => a.low - b.low);
   // What the button has when nothing else here wants it, wherever he has stopped: D.last = { words, go }, or null. On foot, not right by the bike, where it gets on.
   D.last = null;
   // Waits until the button is pressed there.
-  D.taken = function* (where, words, r) { let hit = false; const off = D.offer(where, words, () => { hit = true; }, r); while (!hit) yield; off(); };
+  D.taken = function* (where, words, r, low = false) { let hit = false; const off = D.offer(where, words, () => { hit = true; }, r, 2.5, low); while (!hit) yield; off(); };
   // Where the player is, on the bike or on foot, and getting there.
   D.me = () => host.me();
   D.reach = function* (p, r = 8) { for (;;) { const q = D.me(); if (Math.hypot(q.x - p.x, q.z - p.z) < r) return; yield; } };
