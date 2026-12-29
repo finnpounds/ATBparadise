@@ -14,13 +14,13 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Mat
 
 // mount(): what you are on, or null: { kind (SEATS), eye(v), facing, speed, sliding (a horse drifting), hold(H) draws your arms round it (H null: let go), look(yaw) as it is put away }.
 export function createMounted({ scene, camera, world, state, activities, sound, toast, rumble, firstPerson, touching, mount, busy, save }) {
-  let up = 0, on = false, yaw = 0, pitch = 0, fov = LOOK.fov, was = null, gunId = '', tellT = 0, sat = null, told = 0, last = null, marks = null, forced = null, swapper = null, hand = null, shownOn = false, hintT = 0, hintOn = '';
+  let up = 0, on = false, yaw = 0, pitch = 0, fov = LOOK.fov, was = null, gunId = '', tellT = 0, sat = null, told = 0, last = null, marks = null, forced = null, swapper = null, soft = null, hand = null, shownOn = false, hintT = 0, hintOn = '';
   const keys = {}, btn = { pull: false, steady: false, swap: false }, eye = new THREE.Vector3(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), T = new THREE.Vector3(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
   const group = new THREE.Group(), built = {}; group.visible = false; scene.add(group);
   const cordMat = new THREE.MeshLambertMaterial({ color: 0xe9e2cf }), cords = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 5), cordMat); m.visible = false; scene.add(m); return m; });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.72, 5).rotateX(Math.PI / 2).translate(0, 0, 0.3), new THREE.MeshLambertMaterial({ color: 0xcdb58a })); shaft.visible = false; scene.add(shaft);
-  const card = document.createElement('div');
-  card.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);padding:7px 14px;border-radius:10px;background:rgba(30,30,32,.82);color:#fff;font:600 14px system-ui,sans-serif;text-align:center;white-space:pre-line;display:none;pointer-events:none;z-index:6';
+  const card = document.createElement('div'); card.className = 'plainwords';
+  card.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);text-align:center;white-space:pre-line;display:none;pointer-events:none;z-index:6';
   document.body.append(card);
 
   const id = () => forced ?? mountPick(state), look = () => paintGun(id())?.look ?? 'sling';
@@ -30,6 +30,7 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
     for (const k in built) built[k].visible = k === l;
   }
   function tell(pad) {
+    if (soft?.quiet) return;
     const g = mountGun(id()), many = !forced && mountGuns(state).length > 1, hold = g.type === 'sling' || g.type === 'bow' || g.type === 'blow' || g.type === 'pump';
     const how = touching() ? 'Drag to aim · Fire' + (hold ? ', held then let go' : '') + ' · Lower puts it away' : pad ? `Right stick aims · R2 ${hold ? 'held draws, let go shoots' : 'fires'} · L2 steadies${many ? ' · △ changes' : ''} · R3 puts it away`
       : `Mouse aims · ${hold ? 'click held draws, let go shoots' : 'click or F fires'} · right click or Q steadies${many ? ' · 2 changes' : ''} · G puts it away`;
@@ -44,6 +45,15 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
     if (!pad && !touching()) document.body.requestPointerLock?.()?.catch?.(() => {});
     sound.click?.(); tell(pad); return true;
   }
+  // In a match on the move (`soft`, horsering.js) the aim helps a thumb: somebody close to the crosshair is half followed as they cross, for as long as they are in it; and with nobody there and
+  // the stick let go a while, the view comes round by itself to the way your horse is going. A mouse is left alone.
+  let held = null, idleT = 0;
+  function stay(dt, stick, mouse, steady, m) {
+    idleT = stick || mouse || steady || btn.pull || keys.KeyF ? 0 : idleT + dt; let best = null, near = 0.13; if (dt <= 0) return;
+    for (const o of marks?.() ?? []) { const dx = o.x - eye.x, dz = o.z - eye.z, d = Math.hypot(dx, dz), b = Math.atan2(dx, dz), t = Math.atan2(o.y - eye.y, d), off = Math.hypot(wrap(b - yaw), t - pitch); if (d < 50 && off < near + (held?.of === o.of ? 0.05 : 0)) { near = off; best = { of: o.of, b, t }; } }
+    if (best && held?.of === best.of && !mouse && (stick || btn.pull || steady) && Math.abs(wrap(best.b - held.b)) < 3 * dt) { const k = steady ? 0.7 : 0.55; yaw = wrap(yaw + wrap(best.b - held.b) * k); pitch = clamp(pitch + (best.t - held.t) * k, ...PITCH); }
+    held = best; if (!best && idleT > 0.9 && m.speed > 3 && !document.pointerLockElement) { const d = wrap(m.facing - yaw); yaw = wrap(yaw + clamp(d * 1.4, -1.5, 1.5) * Math.min(1, idleT - 0.9) * dt); pitch += (-0.04 - pitch) * Math.min(1, dt * 0.8); }
+  }
   function lower() {
     if (!on) return; on = false; btn.pull = btn.steady = false; for (const k in keys) keys[k] = false;
     mount()?.look?.(yaw); if (document.pointerLockElement) document.exitPointerLock?.();
@@ -52,9 +62,9 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
   function next(pad, by = 1) { if (swapper?.(by)) return; if (forced || mountGuns(state).length < 2) return; state.gear.mount = mountPick(state, by); sound.click?.(); tell(pad); save(); }
 
   return {
-    up: () => on, steadying: () => on && !!(btn.steady || keys.KeyQ), yaw: () => yaw, pitch: () => pitch, eye: () => last, raise, lower, toggle: pad => on ? (lower(), true) : raise(pad), mountGun: () => mountGun(id()),
+    up: () => on, fired: () => on ? hand?.shotT ?? 9 : 9, steadying: () => on && !!(btn.steady || keys.KeyQ), yaw: () => yaw, pitch: () => pitch, eye: () => last, raise, lower, toggle: pad => on ? (lower(), true) : raise(pad), mountGun: () => mountGun(id()),
     // For a run or a match: a function that says what there is to hit, [{ x, y, z, r, name, hit(shot) }], a thing to shoot with that everybody gets (null: your own), and swap(by), which has △ and 2 for as long as it says so.
-    set(o) { marks = o?.marks ?? null; forced = o?.gun ?? null; swapper = o?.swap ?? null; },
+    set(o) { soft = o?.soft ?? null; if (soft?.quiet) hush(); marks = o?.marks ?? null; forced = o?.gun ?? null; swapper = o?.swap ?? null; },
     // What the buttons and keys are to the gun, and the rest of them for the mount.
     pad(pad) {
       const b = i => (pad?.pad?.buttons[i]?.value ?? 0) > 0.5, r = b(3);
@@ -90,6 +100,7 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
       m.eye(eye).toArray(e); last = e;
       if (on) {
         const [mx, my] = activities.mountMouse(), slow = hand?.slow ?? [1, 1], f = v => keys[v] ? 1 : 0, x = (btn.x || 0) + f('KeyL') - f('KeyJ'), y = (btn.y || 0) + f('KeyI') - f('KeyK');
+        if (soft) stay(dt, x || y, mx || my, steady, m);
         yaw = wrap(yaw - x * LOOK.x * slow[0] * dt - mx * LOOK.mouse[0] * slow[1]); pitch = clamp(pitch + y * LOOK.y * slow[0] * dt - my * LOOK.mouse[1] * slow[1], ...PITCH);
       }
       was = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, near: camera.near };

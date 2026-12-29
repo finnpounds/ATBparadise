@@ -3565,7 +3565,9 @@ const mounted = window.mounted = createMounted({ scene, camera, world, state, ac
   busy: () => bag?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || !!treeView?.isOpen() || !!boardBench?.isOpen(), save: () => save() });
 // Target runs and paintball from a mount (mountgames.js), and getting you to the next leg of the big one: there, onto what it is ridden on.
 const mountGames = SECOND ? null : window.mountGames = createMountGames({ scene, world, state, mounted, mount: mountNow, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), padded: () => padSeen, touching: () => touch.active,
-  list: () => courses(HERDS, pistes(world)), snow: c => skiing.season(c.x, c.z), here: () => activities.walker()?.position ?? bike, clear: () => !learning(state) && !cutscene.on() && !photo.busy() && !moments?.on(),
+  list: () => courses(HERDS, pistes(world)), snow: c => skiing.season(c.x, c.z), here: () => activities.walker()?.position ?? bike, clear: () => !learning(state) && !cutscene.on() && !photo.busy() && !moments?.on(), day: () => !state.settings.daynight || daylight().day > 0.35, speak: (...a) => speak(...a), hush: who => { if (speech?.line.who === who) { hush(); nextLine(); } }, hoof: (on, k) => horseback.sound.hoof(on, k), horse: () => horseback.horse(), rumble: (...a) => rumble(padNow, ...a),
+  // One of the island's horses, from the nearest field, stood there for you to get on without a sugar cube (horsering.js); or let go again.
+  spare(x, z, yaw, there) { const had = livestock.herds.flatMap(h => h.beasts ?? []).find(b => b.spare); if (!there) { if (had) had.spare = false; return null; } const h = had ?? livestock.catcher(x, z, false); if (!h || h.ridden) return null; h.spare = true; livestock.put(h, x, z, yaw); return h; },
   bots: n => { const first = Math.floor(Math.random() * ROSTER.length); return Array.from({ length: n }, (_, i) => { const at = (first + i * 5) % ROSTER.length, who = someone(at + 1); return { name: ROSTER[at].name, who, colours: personLook(who) }; }); },
   place(c, go) {
     if (!go.put) { go.put = true; if (mounted.up()) mounted.lower(); if (activities.standing()) activities.rideAgain(); putBike(...(c.kind === 'boat' ? [c.launch.x, c.launch.z, c.launch.yaw] : [c.x, c.z, c.heading])); bike.auto = true; return false; }
@@ -6040,7 +6042,7 @@ function mapMarks(full) {
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && US.feet(world.SUMMITS[i].asl) });
   if (full) for (const D of DRAWS) if (!D.stuck) marks.push({ x: D.x, z: D.z, color: '#0e7490', icon: '🌉', kind: 'places', label: `${D.name}: opens for the boats` });
-  marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full), ...(full && !learning(state) ? mountGames?.marks() ?? [] : []));
+  marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full), ...(learning(state) ? [] : (full ? mountGames?.marks() : [...mountGames?.gallop?.dots(H) ?? [], ...mountGames?.gallop?.on() ? [] : mountGames?.ring?.dots(H) ?? []]) ?? []));
   const told = new Set();
   for (const i of state.revealed) if (!state.found.includes(i)) {
     const b = boxes.boxOf(i), s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
@@ -6924,7 +6926,7 @@ function horseFrame(dt, pad, now) {
   const g = pad?.pad, C = hands.curve, B = i => g?.buttons[i]?.value ?? 0, [tx, tz] = touch.stick?.() ?? [0, 0];
   let x = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + (g ? C(g.axes[0] || 0) : 0), z = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - (g ? C(g.axes[1] || 0) : 0);
   if (touch.active && (tx || tz)) { x = tx; z = tz; }
-  if (B(4) > 0.5) gallop = true; else if (Math.hypot(x, z) < 0.1) gallop = false;      // L1, until you stop, as on foot; or R2 or Shift for as long as it is held
+  if (B(4) > 0.5) gallop = true; else if (mounted.up() ? z < -0.35 : Math.hypot(x, z) < 0.1) gallop = false;      // L1, until you stop, as on foot; or R2 or Shift for as long as it is held
   const got = horseback.frame(dt, { x, z, along: mounted.up(), run: gallop || B(7) > 0.3 || held('ShiftLeft', 'ShiftRight'), jump: B(0) > 0.5 || held('Space'), hand,
     drift: B(6) > 0.3 || held('KeyQ') || mounted.steadying(), move: !busyHand && (B(2) > 0.5 || held('KeyF')), stomp: B(1) > 0.5 || held('KeyC'),      // □ in the middle of a drag picks a smoke trick instead
     lookX: (g ? C(g.axes[2] || 0) : 0) + held('KeyL') - held('KeyJ'), lookY: (g ? -C(g.axes[3] || 0) : 0) + held('KeyI') - held('KeyK') });
@@ -7083,7 +7085,7 @@ const boxAstride = () => (horseback.on() || skiing.on() || skating.on()) && !act
 // A horse (horseback.js): ridden from the bike stopped by it, or from beside it on foot. On it the button does what is in reach (a lever, a bell), or gets you down.
 const horseHere = (x, z, y) => { const c = (!SECOND || BARE) && !learning(state) ? horseback.near(x, z, y) : null; return c && (!SECOND || c.own) ? c : null; };      // (in Story mode only its own: year/finn.js)
 // Not yet your friend, it wants a sugar cube first (livestock.js).
-const nagSays = c => c.own || horseback.pal(c) ? { label: c.own ? `ride ${c.name}` : horseback.words(c), say: `rides ${c.name}, the ${c.breed}`, go: () => rideHorse(c), note: 'The bike stays here' }
+const nagSays = c => c.own || c.spare || horseback.pal(c) ? { label: c.own ? `ride ${c.name}` : horseback.words(c), say: `rides ${c.name}, the ${c.breed}`, go: () => rideHorse(c), note: 'The bike stays here' }
   : { label: state.sugar > 0 ? `give ${c.name} a sugar cube` : `${c.name} wants a sugar cube`, say: state.sugar > 0 ? 'gives a sugar cube' : 'needs a sugar cube', go: () => feedHorse(c), note: state.sugar > 0 ? `And ${c.name}, the ${c.breed}, is your friend for a while · ${state.sugar} left` : 'The corner store and every workshop sell them' };
 function feedHorse(c) {
   if (!(state.sugar > 0)) return toast(`${c.name} looks in your empty hand. No sugar cubes: the corner store and every workshop sell them.`, 4);
@@ -7095,7 +7097,7 @@ const horseTold = () => SECOND && Math.hypot(bike.vx, bike.vz) < 3 ? second?.off
 const horseReach = () => horseback.canStop() ? horseback.reach(bike.x, bike.y, bike.z) : null;
 function rideHorse(c, under = null) {
   endRace(); photo.cut(); hands.letGo(); gallop = !!under;
-  if (!horseback.start(c, under)) return;
+  if (!horseback.start(c, under) || c.spare) return;             // the one by a paint match has its own words (horsering.js)
   const [go, run, jump, off] = touch.active ? ['The stick goes', 'Gallop gallops', 'Jump', 'Act'] : padSeen ? ['Left stick goes', 'L1 gallops', '✕', '△'] : ['W A S D go', 'Shift gallops', 'Space', 'E'];
   if (state.horse.rides === 1) return toast(`${c.name}. ${go} where you look, ${run}, ${jump} jumps, and again in the air flips. Jump along a wall to run on it. ${off} gets you down.`, 8);
   const [drift, up, down, sip] = touch.active ? ['Drift', 'Rear / 360', 'Stomp', 'Sip or Drag'] : padSeen ? ['L2', '□', '◯', 'L3'] : ['Q', 'F', 'C', 'V, N, Y or T'];

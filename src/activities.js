@@ -71,7 +71,7 @@ import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked, use
 import { createKendamaMagic } from './kendamaMagic.js';
 import { quickReach } from './brass.js';
 import { armOf } from './thingtrees.js';
-import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, FULL, REACH, quickGun, crosshairOn, shotAt, slotAt, makeWheel } from './quickhands.js';
+import { leadOn, powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, FULL, REACH, quickGun, crosshairOn, shotAt, slotAt, makeWheel } from './quickhands.js';
 import { riderScale, remarkOn, clipless } from './apparel.js';
 import { loadWords } from './packing.js';
 import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
@@ -4398,7 +4398,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const by = marks.some(([x, y, z]) => { const v = [x - cam[0], y - cam[1], z - cam[2]], far = Math.hypot(...v); return far > from && (v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2]) / far > (far < REACH ? 0.9985 : 0.9998); });
     q.slow = [(1 - 0.6 * q.ads) * (by ? 0.55 : 1), 1 - 0.5 * q.ads];
     if (fire != null) {
-      const p = mounting ?? me.position, e = [p.x, p.y + EYE, p.z], at = shotAt(e, crosshairOn(cam, dir, from, openAir, marks), g);
+      const p = mounting ?? me.position, e = [p.x, p.y + EYE, p.z], at = shotAt(e, leadOn(mounting?.marks?.(), cam, dir, e, g) ?? crosshairOn(cam, dir, from, openAir, marks), g);
       // From the hip a little wilder than down the sights, and wilder on the move (guesses).
       const r = ((g.scatter ?? 0) + (1 - q.ads) * (0.004 + amp) + 0.001 * (mounting ? Math.min(6, mounting.speed) : walker.speed)) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
       const s = Object.assign(launch('stone', ...e, at.yaw + r * Math.cos(a), at.pitch + r * Math.sin(a), fire, g), { drawn: fire, from: [p.x, p.z], warp: !mounting && shotWarp() && !shots.some(o => o.s.warp) });

@@ -8,6 +8,9 @@ import { bakeFlat } from './partMesh.js';
 import { shown } from './showing.js';
 import { MAP_ID } from './maps.js';
 import { createMountPaint } from './mountpaint.js';
+import { createHorseRing } from './horsering.js';
+import { createGalloping } from './galloping.js';
+import { GROUNDS } from './horsegrounds.js';
 
 const time = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`, MEDAL = { gold: '🥇', silver: '🥈', bronze: '🥉' }, HUES = [0xe5484d, 0xf2c744, 0x3f7fd6, 0x54b36a, 0xe077b4];
 const lam = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
@@ -38,7 +41,7 @@ function flag(c, y) {
 }
 
 // list(): the courses. place(c): takes you to one and onto what it is ridden on; true once you are there. snow(c): enough of it for skis just now?
-export function createMountGames({ scene, world, state, mounted, mount, sound, toast, earn, save, list, place, snow, here, padded, touching, bots, clear = () => true }) {
+export function createMountGames({ scene, world, state, mounted, mount, sound, toast, earn, save, list, place, snow, here, padded, touching, bots, clear = () => true, day = () => true, spare, speak, hush, hoof, rumble, horse = () => null }) {
   let R = null, near = null, told = '', flags = null, lost = 0, spent = false;   // spent: put it away and bring it up again for another go
   const best = () => ((state.club ??= {}).mounts ??= { runs: {}, medley: {}, paint: {} }), at = new THREE.Vector3(), one = new THREE.Object3D(), tint = new THREE.Color();
   const panel = document.createElement('div'); panel.className = 'foot-ui plainwords'; panel.style.cssText = 'position:fixed;left:50%;top:26px;transform:translateX(-50%);text-align:center;white-space:pre-line;display:none;pointer-events:none;z-index:6';
@@ -53,7 +56,9 @@ export function createMountGames({ scene, world, state, mounted, mount, sound, t
     bitList.forEach((b, i) => { one.position.set(b.x, b.y, b.z); one.rotation.set(b.t * 9, i, b.t * 7); one.scale.setScalar(b.s * (1 - b.t / 0.95)); one.updateMatrix(); bits.setMatrixAt(i, one.matrix); bits.setColorAt(i, tint.setHex(b.color)); });
     bits.instanceMatrix.needsUpdate = true; if (bits.instanceColor) bits.instanceColor.needsUpdate = true;
   }
-  const paint = createMountPaint({ scene, world, state, mounted, sound, toast, earn, save, burst, say, best, bots, padded, touching });
+  const ring = createHorseRing({ scene, world, state, ground: GROUNDS[MAP_ID], mounted, sound, hoof, toast, earn, save, burst, best, bots, padded, touching, day, spare, speak, hush, rumble });
+  const gallop = createGalloping({ scene, world, id: MAP_ID, state, mounted, sound, earn, save, burst, best, padded, touching, day, spare, speak, hush, rumble, horse });
+  const paint = createMountPaint({ open: () => !!ring, scene, world, state, mounted, sound, toast, earn, save, burst, say, best, bots, padded, touching });
 
   // The flags: made once, stood to the side of where you go, shown from 260 m.
   function raiseFlags() {
@@ -109,15 +114,15 @@ export function createMountGames({ scene, world, state, mounted, mount, sound, t
   }
 
   return {
-    on: () => !!R || !!go || paint.on(), now: () => R ?? go, paint, burst, clearUp, legs, start: arm, turn,
+    on: () => !!R || !!go || paint.on() || !!ring?.in() || !!gallop?.on(), now: () => R ?? go, paint, ring, gallop, burst, clearUp, legs, start: arm, turn,
     go: M => next(M),
-    quit() { clearUp(); go = null; paint.stop(); },
-    marks: () => list().map(c => ({ x: c.x, z: c.z, color: '#e5484d', icon: KIND[c.kind].icon, kind: 'places', label: `${KIND[c.kind].name}, ${KIND[c.kind].on}: ${c.by ?? ''}`.replace(/: $/, '') })),
+    quit() { clearUp(); go = null; paint.stop(); ring?.end(); gallop?.quit(); },
+    marks: () => [...(ring ? [ring.mark()] : []), ...(gallop ? [gallop.mark()] : []), ...list().map(c => ({ x: c.x, z: c.z, color: '#e5484d', icon: KIND[c.kind].icon, kind: 'places', label: `${KIND[c.kind].name}, ${KIND[c.kind].on}: ${c.by ?? ''}`.replace(/: $/, '') }))],
     frame(dt) {
-      if (!clear()) { if (R || go || paint.on()) this.quit(); if (flags) for (const f of flags) f.g.visible = false; bits.visible = false; return; }
+      if (!clear()) { if (R || go || paint.on() || ring?.on() || gallop?.on()) this.quit(); if (flags) for (const f of flags) f.g.visible = false; bits.visible = false; return; }
       bitsFrame(dt);
-      const m = mount(); if (m) m.eye(at); if (go) return goFrame(dt);
-      if (paint.on()) return paint.frame(dt, m, at);
+      const m = mount(); if (m) m.eye(at); const free = !R && !go && !paint.on(); ring?.frame(dt, gallop?.on() ? null : m, at, here(), free); if (!ring?.in()) gallop?.frame(dt, !!m && RIDES[m.kind] === 'horse', at, here(), free); if (go) return goFrame(dt);
+      if (paint.on()) return paint.frame(dt, m, at); if (ring?.in() || gallop?.on()) return;
       const kind = m && RIDES[m.kind];
       if (!flags) raiseFlags();
       for (const f of flags) f.g.visible = Math.hypot(f.c.x - (m ? at.x : here().x), f.c.z - (m ? at.z : here().z)) < 260;
