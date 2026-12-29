@@ -15,7 +15,7 @@ import { side as grindSide } from './grind.js';
 import { createCity, LAWN } from './city.js';
 import { createParks } from './parks.js';
 import { ease as easeLine, radii, crossing, graded, planed, lifted, spaced } from './trailshape.js';
-import { RELAID, relay, follow } from './relaid.js';
+import { RELAID, relay, follow, SPARED, SPANS, TOWERS_STAY } from './relaid.js';
 import { BRANDS, GRADES } from './makers.js';
 import { gradeOf } from './brands.js';
 await stage(0.02, 'Fetching the map');
@@ -222,10 +222,14 @@ const gapAt = (x, z) => gaps.find(br => { const s = Math.sin(br.heading), c = Ma
 // The roads round Topmount (toproads.js): what they make of the land, and their decks, which like a railway's are there for whoever is up on one.
 let ROADS = null;
 export const setRoads = r => { ROADS = r; };
-export const roadSunk = (x, z, cell) => ROADS ? ROADS.sunk(x, z, cell) : 0;
+export const roadSunk = (x, z, cell) => (ROADS ? ROADS.sunk(x, z, cell) : 0) + (LIE && lies(x, z) ? LIE.sunk(x, z, cell) : 0);
+// Ground of an exact shape of its own, let into the finished land late (velodrome.js, laid by centers.js): { box: [x0, z0, x1, z1], at(x, z, h), deck(x, z, feet), surface(x, z), sunk(x, z, cell) }.
+let LIE = null;
+export const setGround = g => { LIE = g; };
+const lies = (x, z) => x > LIE.box[0] && x < LIE.box[2] && z > LIE.box[1] && z < LIE.box[3];
 const onRoadDeck = (x, z) => ROADS !== null && feet !== null && roadDeck(x, z) !== null;   // up there nothing that grows, stands or lies on the land is in the way
 const roadDeck = (x, z) => ROADS ? ROADS.deck(x, z, feet, feetX, feetZ) : null;
-export const surfaceAt = (x, z) => { if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g]; };
+export const surfaceAt = (x, z) => { if (LIE && lies(x, z)) { const s = LIE.surface(x, z); if (s) return s; } if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g] === 'sand' && FLOOR_AT && onFloor(x, z)?.k === 'center' ? 'dirt' : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -1066,6 +1070,7 @@ export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1) || !!FL
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 // berms: false gives it without them, null without them or the jumps (what a berm is graded on).
 export function height(x, z, deck = true, berms = true) {
+  if (deck && LIE && lies(x, z)) { const y = LIE.deck(x, z, feet); if (y !== null) return y; }
   if (deck && ROADS) { const y = roadDeck(x, z); if (y !== null) return y; }
   if (deck && top) { const y = TOPS.top(top, x, z); if (y !== null) return Math.max(y, height(x, z, false, berms)); }
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
@@ -1117,7 +1122,8 @@ export function height(x, z, deck = true, berms = true) {
   if (CITY) h += CITY.lie(x, z);
   if (PARKS) h = PARKS.at(x, z, h);
   if (BANKED && BANKED.has(tile(x, z))) h += bankLift(x, z);
-  return ROADS ? ROADS.ground(x, z, h) : h;
+  if (ROADS) h = ROADS.ground(x, z, h);
+  return LIE && lies(x, z) ? LIE.at(x, z, h) : h;
 }
 // Low banks of earth where water stood over the ground beside it (sinkwater.js): how much each metre's corner is raised. None until they are laid.
 let BANKS = null, BANKED = null;
@@ -1189,7 +1195,7 @@ function onBridge(x, z, margin = 0) {
     if (u < 0 || u > br.len || Math.abs(v) > br.w / 2 + margin) continue;
     if (br.hole && u > br.hole[0] && u < br.hole[1]) continue;    // its moving span is up (drawbridges.js)
     const y = br.high ? deckAt(br, u) : br.ya + (br.yb - br.ya) * u / br.len;
-    if (br.high && feet !== null && feet < y - BELOW) continue;   // you are down in the gully under it
+    if ((br.high || br.under) && feet !== null && feet < y - BELOW) continue;   // you are down in the gully under it (under: one with a way below, centers.js)
     return { bridge: br, u, v, y };
   }
   return null;
@@ -1586,7 +1592,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   }
   // A bridge's sides, 0.2 m thick, its whole length and as high as they are drawn: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + body);
-  if (on && on.bridge !== past?.bridge && !(on.bridge.high && y < on.y - BELOW) && !(y >= on.y + sideOf(on.bridge)) && Math.abs(on.v) > on.bridge.w / 2 - body && !(on.bridge.sides && (on.u < on.bridge.sides[on.v < 0 ? -1 : 1][0] || on.u > on.bridge.sides[on.v < 0 ? -1 : 1][1]))) {
+  if (on && on.bridge !== past?.bridge && !((on.bridge.high || on.bridge.under) && y < on.y - BELOW) && !(y >= on.y + sideOf(on.bridge)) && Math.abs(on.v) > on.bridge.w / 2 - body && !(on.bridge.sides && (on.u < on.bridge.sides[on.v < 0 ? -1 : 1][0] || on.u > on.bridge.sides[on.v < 0 ? -1 : 1][1]))) {
     const { heading } = on.bridge, side = Math.sign(on.v) || 1, inner = Math.abs(on.v) < on.bridge.w / 2 + 0.1;
     const nx = Math.cos(heading) * side * (inner ? -1 : 1), nz = -Math.sin(heading) * side * (inner ? -1 : 1);
     return [nx, nz, inner ? Math.abs(on.v) - (on.bridge.w / 2 - body) : on.bridge.w / 2 + 0.2 + body - Math.abs(on.v)];
@@ -3447,6 +3453,7 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
           const tt = t + o / len, x = ax + (bx - ax) * tt, z = az + (bz - az) * tt;
           if (gap(x, z) > 1.5 && inside(x, z) && grid[cell(x, z)] < WATER0 && !STASHES.some(q => Math.hypot(q.x - x, q.z - z) < 2.5)) { t = tt; break; }
         }
+        for (const o of TOWERS_STAY[MAP_ID] ?? []) { const tt = ((o[0] - ax) * (bx - ax) + (o[1] - az) * (bz - az)) / len / len; if (Math.abs(tt - t) * len < 6 && Math.hypot(ax + (bx - ax) * tt - o[0], az + (bz - az) * tt - o[1]) < 0.1 && gap(...o) > 1.5) t = tt; }
         const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
         l.towers.push({ t, x, z, y: height(x, z), tall: look.tall });
         solid(x, z, ux, uz, 0.25, 0.25);
@@ -3978,6 +3985,7 @@ const STEEPEST = { dirt: 0.17, gravel: 0.12, road: 0.09 };   // a moved stretch 
 export const halfAt = (p, i) => p.wide ? Math.max(p.wide[i / 2], p.wide[Math.min(p.wide.length - 1, i / 2 + 1)]) : p.half;   // half the width of the piece on from corner i
 const wideAt = (p, i) => { if (!p.wide) return p.half; const a = Math.floor(i); return p.wide[a] + (p.wide[Math.min(p.wide.length - 1, a + 1)] - p.wide[a]) * (i - a); };   // and at a point i of the way along its points
 let opened = false;
+export const LEFT_BEHIND = [];                // the stretches that were left where a trail moved over to another (relaid.js), [x, z, x, z, ...]: grass now, with their caps and finds still along them
 // still: [x, z, metres] where nothing about a trail changes, for what is laid later at a stored spot and measures its gap to the treads.
 export const STILL = [];                      // what openTrails was told to leave as it is, [x, z, metres]: herds.js keeps off it too
 export function openTrails(keep = [], still = []) {
@@ -3990,10 +3998,11 @@ export function openTrails(keep = [], still = []) {
   const pads = new Set(PATHS.filter(p => p.groomed && !p.name && p.pts.length < 80 && p.pts.every((_, i) => i % 2 || nearestPath(p.pts[i], p.pts[i + 1], q => q.groomed && q.name)[0] < 4)));
   // Trails that ran through another's hairpins go along on its tread instead (relaid.js); the bike park's jumps and berms on what they leave go.
   const relaid = relay(PATHS, RELAID[MAP_ID] ?? []), first = new Map(), along = new Map();
-  for (const { p, old, from, on } of relaid) {
+  for (const { p, old, from, to, on } of relaid) {
     if (!first.has(p)) { first.set(p, old); along.set(p, new Uint8Array(old.length / 2)); }
     on.forEach((o, i) => { if (o) along.get(p)[from + i] = 1; });
     p.along = along.get(p);
+    LEFT_BEHIND.push(old.slice(2 * Math.max(0, from - 5), 2 * to + 12));
   }
   if (relaid.length) {
     const lines = PATHS.filter(p => !pads.has(p)), left = (x, z) => relaid.some(({ old, from, to }) => lineGap({ pts: old.slice(2 * Math.max(0, from - 5), 2 * to + 12) }, x, z) < 4) && lines.every(p => boxGap(p, x, z) > 40 || lineGap(p, x, z) > 3);
@@ -4255,6 +4264,7 @@ export function layFootbridges() {
     BOXES.set(p, [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]);
     return p;
   };
+  const same = (p, x, z) => Math.hypot(p[0] - x, p[1] - z) < 0.1, stays = (a, b) => SPANS[MAP_ID]?.some(([x, z, u, v]) => same(a, x, z) && same(b, u, v) || same(b, x, z) && same(a, u, v));   // where a bridge was before
   // The ends of the named trails, each with the points a few metres back along its trail.
   const ends = [];
   for (const p of PATHS) if (p.name && !p.flow && (p.surface === 'dirt' || p.surface === 'rock') && p.pts.length >= 8) {
@@ -4297,7 +4307,7 @@ export function layFootbridges() {
           : (sf === 0 || path(sf)) && height(x, z, false) < ya + (yb - ya) * u / len + 0.35 && !built(x, z)
             && !(['road', 'gravel'].includes(NAMES[sf]) && Math.abs(height(x, z, false) - ya - (yb - ya) * u / len) > 0.25);   // nor over a road, where its deck would be a wall across it
       }
-        const cost = grade + len / 400 + Math.max(0, 0.5 - low) * 0.3;
+        const cost = grade + len / 400 + Math.max(0, 0.5 - low) * 0.3 - (stays(a, b) ? 9 : 0);
       if (ok && (!span || cost < span.cost)) span = { a, b, len, ya, yb, grade, cost };
     }
     if (!span || span.grade > 0.3) continue;
@@ -4488,7 +4498,7 @@ export function calmJumps() {
   const gone = new Set(), done = new Set();
   for (const p of PATHS) {
     if (!p.name || p.surface === 'rock' || p.street || p.flow) continue;
-    const near = JUMPS.filter(j => !done.has(j) && j[5] !== 'pump' && boxGap(p, j[0], j[1]) < 3), run = [0], P = p.pts;
+    const near = JUMPS.filter(j => !done.has(j) && j[5] !== 'pump' && !SPARED[MAP_ID]?.some(o => Math.hypot(o[0] - j[0], o[1] - j[1]) < 1) && boxGap(p, j[0], j[1]) < 3), run = [0], P = p.pts;
     if (!near.length) continue;
     for (let i = 2; i < P.length; i += 2) run.push(run.at(-1) + Math.hypot(P[i] - P[i - 2], P[i + 1] - P[i - 1]));
     const spot = s => { s = Math.max(0, Math.min(run.at(-1) - 0.01, s)); let i = 0; while (run[i + 1] < s) i++; const t = (s - run[i]) / (run[i + 1] - run[i] || 1); return [P[2 * i] + (P[2 * i + 2] - P[2 * i]) * t, P[2 * i + 1] + (P[2 * i + 3] - P[2 * i + 1]) * t, i]; };

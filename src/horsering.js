@@ -86,7 +86,7 @@ export function createHorseRing({ scene, world, state, ground, mounted, sound, h
       if (!G.in) {
         M.me.near = d < R + 25; if (hold) G.ready = false; else ready(horse && d < R + 30); if (!hold && horse && mounted.up() && d < IN) join();
         else if (!hold && d < R + 14 && horse && !greeted.has('horse')) { greeted.add('horse'); speak(G.who[0].name, '', `“You in? ${keyed('R3', 'G', 'Aim')}, and come and get us!”`, 5); }
-        else if (!horse && nag && !nag.ridden && Math.hypot(here.x - nag.x, here.z - nag.z) < 22 && !greeted.has('foot')) { greeted.add('foot'); speak(G.who[1].name, '', `“${nag.name}’s spare. Hop on, we’re playing paint!”`, 6); }
+        else if (!horse && nag && !nag.ridden && Math.hypot(here.x - nag.x, here.z - nag.z) < 22 && !greeted.has('foot')) { greeted.add('foot'); speak(G.who[asked ? 0 : 1].name, '', `“${nag.name}’s spare. Hop on, we’re playing paint!”`, 6); }
         if (!horse && !nag && post && d < 130) nag = spare(...post, true);
       } else {
         G.off = horse ? 0 : G.off + dt; G.down = mounted.up() ? 0 : G.down + dt; G.far = d > OFF ? G.far + dt : 0; if (G.off > 3 || G.down > 1.5 || G.far > 4) leave();

@@ -104,7 +104,7 @@ export function createSkiMesh({ scene, who, world }) {
 
   // What the drawing remembers, to move smoothly between one state and another.
   const L = { over: 0, hard: 0, against: 0, bang: 0, spinWas: 0, bangSide: 1, up: 0, shifty: 0, shiftSide: 1, cork: 0, drag: 0, swing: [null, null],
-    n: V(0, 1, 0), crouch: 0.3, air: 0, grab: 0, rail: 0, down: 0, plant: 0, plantSide: 1, chest: 0, chestSet: false, tuck: 0, t: 0, lastDown: 0, tips: [null, null] };
+    n: V(0, 1, 0), b: V(0, 1, 0), crouch: 0.3, air: 0, grab: 0, rail: 0, down: 0, plant: 0, plantSide: 1, chest: 0, chestSet: false, tuck: 0, t: 0, lastDown: 0, tips: [null, null] };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), eye = V(), at = {};
   const eyes = { updateMatrixWorld() {}, userData: { eye: { getWorldPosition: v => v.copy(eye) } } };
 
@@ -139,9 +139,10 @@ export function createSkiMesh({ scene, who, world }) {
     // Skating: a V only as wide as the ski goes out for the way it goes on, so that it runs along itself on the snow; the body rides over the ski that glides, comes down on the poles and goes tall again.
     const going = Math.hypot(s.vx, s.vz), rate = strideRate(going), runs = clamp(going * Math.tan(SPLAY) * LEAVES / rate, 0.16, PUSHES), splay = Math.min(SPLAY, Math.atan(runs * rate / LEAVES / Math.max(0.5, going))) * (s.back ? -1 : 1);
     const part = s.stride % 1, over = Math.sin(s.stride * Math.PI), crunch = Math.sin(Math.PI * clamp((part - 0.08) / 0.78, 0, 1)) ** 2, leg = (THIGH + SHIN) * k;
-    let crouch = clamp(L.crouch * 0.8 + 0.24 * L.hard, 0, 1); crouch = mix(crouch, 0.42 + 0.2 * Math.abs(s.flip) / 6, L.air * (1 - 0.5 * L.grab)); crouch = mix(crouch, 0.92, L.grab); crouch = mix(crouch, 0.42, L.rail); crouch = Math.max(crouch, 0.72 * L.tuck); crouch = clamp(mix(crouch, 0.38, bu * (1 - L.air)) + 0.32 * s.soak + 1.2 * s.sinkRate * s.deep, 0, 1); crouch = mix(crouch, 0.14 + 0.3 * crunch, sk);
+    let crouch = clamp(L.crouch * 0.8 + 0.24 * L.hard, 0, 1); crouch = mix(crouch, 0.42 + 0.2 * Math.abs(s.flip) / 6, L.air * (1 - 0.5 * L.grab)); crouch = mix(crouch, 0.92, L.grab); crouch = mix(crouch, 0.42, L.rail); crouch = Math.max(crouch, 0.72 * L.tuck); crouch = clamp(mix(crouch, 0.38, bu * (1 - L.air)) + 0.1 * s.soak + 0.5 * s.sinkRate * s.deep - (s.legs ?? 0) / (0.5 * leg) * (1 - L.air), 0, 1); crouch = mix(crouch, 0.14 + 0.3 * crunch, sk);
     const lean = s.lean * (s.back ? -1 : 1);                                                               // to the skier's own right
-    const B = n.clone().lerp(UP, 0.55).normalize(), lateral = Rr.clone().multiplyScalar(Math.sin(s.lean)); B.multiplyScalar(Math.cos(s.lean)).add(lateral).normalize();
+    L.b.lerp(L.n, soft(grounded ? 8 : 26)).normalize();                                                    // the skis tip over every lump, the body only with the hill
+    const B = L.b.clone().lerp(UP, 0.55).normalize(), lateral = Rr.clone().multiplyScalar(Math.sin(s.lean)); B.multiplyScalar(Math.cos(s.lean)).add(lateral).normalize();
     // Thrown across to stop or slide, the body leans back up the way it came from.
     L.against += (clamp(Math.abs(s.swing) / 1.3, 0, 1) * (grounded && !s.rail ? 1 : 0) - L.against) * soft(14); const against = L.against; B.addScaledVector(T, -0.34 * against * clamp(Math.hypot(s.vx, s.vz) / 9, 0, 1)).normalize();
     const carving = grounded && !s.rail ? s.carve * ease((Math.abs(s.lean) - 0.5) / 0.28) * (1 - bu) : 0; L.drag += (carving - L.drag) * soft(6);
@@ -350,21 +351,21 @@ export function createSkiSnow({ scene, world }) {
 // Combed snow down each one within reach, laid over the ground a piece at a time, and bamboo down both sides, with a disc in the run's own colour (America's: green,
 // blue, black; orange tape on the bamboo so that a black one shows). Only there while you are on skis.
 const DISC = { green: 0x2f9e55, blue: 0x2f6fd0, black: 0x1c1f24, deep: 0xf2c232, park: 0xf07a1a, trees: 0xd65a9e }, PIECE = 36, SEEN = 190;
-export function createSkiRuns({ scene, world, pow, park, glades }) {
+export function createSkiRuns({ scene, world, land, pow, park, glades }) {
   const group = new THREE.Group(); scene.add(group); group.visible = false;
   const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d');
   for (let x = 0; x < 64; x++) { const k = 0.5 + 0.5 * Math.sin(x / 64 * Math.PI * 2 * 8), v = Math.round(214 + 41 * k); g.fillStyle = `rgb(${v - 8},${v - 2},${Math.min(255, v + 4)})`; g.fillRect(x, 0, 1, 4); }
   const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.95, vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.95, vertexColors: true, alphaTest: 0.03, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   const soft = new THREE.MeshLambertMaterial({ vertexColors: true });
   // A piece of a powder line: the blanket and its pillows in one skin, half a metre to a step, white on top and blue in the hollows between.
   function heap(p, from, to) {
     const D = 0.5, near = p.pts.filter((_, i) => p.s[i] > from - 9 && p.s[i] < to + 9), xs = near.map(q => q[0]), zs = near.map(q => q[1]), m = p.half + 3, x0 = Math.floor(Math.min(...xs) - m), z0 = Math.floor(Math.min(...zs) - m), nx = Math.ceil((Math.max(...xs) + m - x0) / D), nz = Math.ceil((Math.max(...zs) + m - z0) / D);
     const pos = [], col = [], idx = [], id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), over = [], down = [];
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-      const x = x0 + i * D, z = z0 + j * D, q = pow.on(x, z), y = world.height(x, z, false), h = pow.over(x, z, y);
+      const x = x0 + i * D, z = z0 + j * D, q = pow.on(x, z), y = land.height(x, z, false), h = pow.over(x, z, y);
       const s = q ? q.p === p ? q.s : -1 : p.pillows.find(o => Math.hypot(o.x - x, o.z - z) < o.r * 1.4)?.s ?? -1; if (s < from - 1.5 || s > to + 1.5) continue;
-      const dip = h - (pow.over(x + 0.9, z, world.height(x + 0.9, z, false)) + pow.over(x - 0.9, z, world.height(x - 0.9, z, false)) + pow.over(x, z + 0.9, world.height(x, z + 0.9, false)) + pow.over(x, z - 0.9, world.height(x, z - 0.9, false))) / 4, shade = clamp(0.94 + 0.55 * dip, 0.7, 1);
+      const dip = h - (pow.over(x + 0.9, z, land.height(x + 0.9, z, false)) + pow.over(x - 0.9, z, land.height(x - 0.9, z, false)) + pow.over(x, z + 0.9, land.height(x, z + 0.9, false)) + pow.over(x, z - 0.9, land.height(x, z - 0.9, false))) / 4, shade = clamp(0.94 + 0.55 * dip, 0.7, 1);
       id[j * (nx + 1) + i] = pos.length / 3; pos.push(x, y + h - 0.14 * (1 - Math.min(1, h / 0.1)), z); col.push(shade * 0.97, shade * 0.985, Math.min(1, shade + 0.05)); over.push(h); down.push(s);
     }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * (nx + 1) + i, a = id[k], b = id[k + nx + 1], c = id[k + nx + 2], d = id[k + 1]; if (a < 0 || b < 0 || c < 0 || d < 0 || down[a] < from || down[a] >= to || over[a] + over[b] + over[c] + over[d] <= 0) continue; idx.push(a, b, d, b, c, d); }
@@ -395,6 +396,7 @@ export function createSkiRuns({ scene, world, pow, park, glades }) {
   const stick = new THREE.CylinderGeometry(0.018, 0.022, 1.7, 5).translate(0, 0.75, 0), sticks = [], discs = {};
   const spot = (p, s) => { const q = spotOn(p, s); return [q.x, q.z, q.ux, q.uz, q.l, q.r]; };
   // One piece of combed snow, on the very points the near ground is drawn by (a metre apart, cut across the same corner: main.js nearSteps), so the two never cross.
+  // Where the groomer has filled it (groom.js) it is a skin of its own over the ground, laid a little low so that a hollow's corners don't stand over the skis.
   // Every point knows how far down the run it is and how far to the side (the combing runs along it); it fades out at the edges and by the lifts' stations.
   function make(p, from, to) {
     const near = []; for (let i = 1; i < p.pts.length; i++) if (p.s[i] > from - 8 && p.s[i - 1] < to + 8) near.push(i);
@@ -407,7 +409,7 @@ export function createSkiRuns({ scene, world, pow, park, glades }) {
       if (!k) continue;
       const side = v > 0 ? 1 : 0, wide = p.wide[k - 1][side] + (p.wide[k][side] - p.wide[k - 1][side]) * t, name = world.surfaceAt(x, z);
       const a = name === 'road' || name === 'water' || name === 'ice' ? 0 : Math.max(0, Math.min(1, (wide - Math.abs(v)) / 1.4 + 0.3, (s - 9) / 8, (p.len - s - 9) / 8));
-      id[j * (nx + 1) + i] = pos.length / 3; pos.push(x, world.height(x, z, false) + 0.015, z); uv.push(v / 1.3, s / 1.3); col.push(1, 1, 1, a); down.push(s);
+      id[j * (nx + 1) + i] = pos.length / 3; const y = world.height(x, z, false); pos.push(x, y + 0.015 - Math.min(0.05, 0.3 * (y - land.height(x, z, false))), z); uv.push(v / 1.3, s / 1.3); col.push(1, 1, 1, a); down.push(s);
     }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const k = j * (nx + 1) + i, a = id[k], b = id[k + nx + 1], c = id[k + nx + 2], d = id[k + 1]; if (a < 0 || b < 0 || c < 0 || d < 0 || down[a] < from || down[a] >= to) continue;

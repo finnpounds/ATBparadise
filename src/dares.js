@@ -81,7 +81,7 @@ export const DARES = {
     ['The Express', 'S', 'The Express, calling at Gerald', 'dash', { to: 'The Late Gerald', par: 48 }, 'Arrived. Mind the ribs.'],
     ['The Late Gerald', 'S', "Gerald's last run", 'dash', { to: 'The Bowling Pins', par: 17 }, 'Quicker than Gerald.'],
     // North: the Nordkette.
-    ['Der Grosse Stuhl', 'N', 'No time to sit', 'pace', { kmh: 22 * MPH }, 'Nobody has sat still that fast.'],
+    ['Der Grosse Stuhl', 'N', 'No time to sit', 'pace', { kmh: 20 * MPH }, 'Nobody has sat still that fast.'],
     ["The Climbers' Flags", 'N', 'Make the flags fly', 'pace', { kmh: 21 * MPH }, 'Every one of them out straight.'],
     ['Nordspitz Gipfelkreuz', 'N', 'Off the top', 'trick', { tricks: ['skid'] }, 'Stopped just short of a very long way down. Sign the book.'],
     ['The Alm Cheese Fridge', 'N', 'Holey moly', 'air', { m: 11 * FT }, 'The cheese did not feel a thing.'],
@@ -107,8 +107,8 @@ export const DARES = {
     ['The Riverwalk Lantern', 'E', 'By lantern light', 'trick', { tricks: ['manual', 'wheelie'] }, 'The flame did not so much as flicker.'],
     ['Moon-viewing Bench', 'E', 'Ball and cup', 'act', { act: 'kendama' }, 'The moon is a big one of those.'],
     ['The Birch Library', 'E', 'Read a bird', 'act', { act: 'birds', r: 45 }, 'It was in the bird book on the second shelf.'],
-    ['The Fox Shrine', 'E', 'The fox runs to the sea', 'dash', { to: 'The Beach Lantern', par: 120 }, 'Outfoxed.'],
-    ['The Founder on his High Wheel', 'E', 'Beat the Founder', 'dash', { to: 'The Common Fountain', par: 50 }, 'He did it in 1887 with no brakes and no chain.'],
+    ['The Fox Shrine', 'E', 'The fox runs to the sea', 'dash', { to: 'The Beach Lantern', par: 115 }, 'Outfoxed.'],
+    ['The Founder on his High Wheel', 'E', 'Beat the Founder', 'dash', { to: 'The Common Fountain', par: 45 }, 'He did it in 1887 with no brakes and no chain.'],
   ],
   // Loch Ring (2026-12-27, Finn: "There's not enough going on"): the lifts drop you at the top of most of them.
   highland: [
@@ -124,7 +124,7 @@ export const DARES = {
     ['Machair Picnic Table', 'W', 'Table for one', 'air', { m: 18 * FT }, 'You were not asked to clear it. You cleared it.'],
     ["The Angels' Share", 'W', 'Two per cent', 'dash', { to: 'The Bus Shelter', par: 160 }, 'Nothing evaporated on the way.'],
     // The south: Balnain, the corrie, Sgùrr Mòr.
-    ['The Top Shelf', 'S', 'Never mind the road', 'dash', { to: 'The Last Biscuit', par: 50 }, 'It was shortbread. It was worth it.'],
+    ['The Top Shelf', 'S', 'Never mind the road', 'dash', { to: 'The Last Biscuit', par: 40 }, 'It was shortbread. It was worth it.'],
     ['The Halfway Seat', 'S', 'Not sitting down', 'pace', { kmh: 27 * MPH }, 'You did look, though.'],
     ['The Balnain Library', 'S', 'Overdue', 'air', { m: 18 * FT }, 'The fine is waived.'],
     ['The Passing Place', 'S', 'After you', 'air', { m: 18 * FT }, 'That is one way to let somebody by.'],

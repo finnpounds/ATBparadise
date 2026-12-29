@@ -105,6 +105,10 @@ const POSE = {
   toeUp: S([0, 0.22, 0.64], [0.05, 0.46, 1.0], -0.1, [0.44, 0.6, 0.82], [-0.42, 0.58, 0.88], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.5], [-0.4, 1, -0.5]),          // leant over the toes, knees bent, head leading, arms hanging low
   heelGlove: S([-0.05, -0.26, 0.26], [0.1, -0.6, 0.42], 0.3, [0.25, -0.78, ROAD], [-0.25, -0.2, 0.45], [0.24, 0, 0], [-0.24, 0, 0], [0.5, 1, 0.4], [-0.5, 1, 0.4]),   // from the raw runs (docs/longboard.md): hung off the heel edge on a straight arm, hips low between the hand and the board, the legs pushing the board out, the other hand resting by the knee (it was sat over the board with that arm over the head)
   toeGlove: S([0, 0.3, 0.5], [0.14, 0.74, 0.5], 0, [0.3, 0.96, ROAD], [-0.3, 0.34, 0.78], [0.25, 0, 0], [-0.25, 0, 0], [0.5, 1, -0.5], [-0.5, 1, -0.5]),   // from the raw runs: knees driven down toward the road, hips out past the toe edge, chest low over the one hand on the road ahead, the other arm trailing up behind (it was squatted with both hands down)
+  // A glove down in a carve, the board still pointing where it goes (2026-12-29; drawn from the two carves above with a hand reached to the road: my guess, no clip of it yet)
+  heelHand: S([-0.03, -0.2, 0.36], [0.13, -0.36, 0.68], 0.5, [0.3, -0.62, ROAD], [-0.24, -0.06, 0.52], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.15], [0.15, 1, 0.15]),
+  // (toeside it is the back hand that goes down; Finn, 2026-12-29: "for toeside carves with a glove down, you put your back hand down, not your front")
+  toeHand: S([0.01, 0.12, 0.4], [0.12, 0.46, 0.62], 0.5, [0.42, 0.34, 0.74], [-0.3, 0.72, ROAD], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.25, 1, 0.1]),
   foot: S([0.1, 0.05, 0.72], [0.17, 0.09, 1.18], 0.85, [0.34, 0.22, 0.86], [-0.06, 0.34, 0.86], [0.22, 0, 0], [-0.04, 0.27, ROAD], [1, 0.4, 0], [1, 0.4, 0.3], [[0.45, -0.36, -0.82], [0.66, -0.28, -0.7], [-0.3, 0.4, -0.86], [0, 0.5, -0.86]]),
   // A push, as a good one is done (docs/board-rider.md): the weight comes down over the front foot as the other one lands beside it, that leg is pushed out long
   // behind with the chest low over the front knee, and it swings through upright. The arms go against the legs, as in a run.
@@ -242,6 +246,10 @@ export function poseAll(rider, board, b, hill, dt) {
     const g = look.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
     pose = mix(pose, sl, look.slide);
   }
+  // A glove down in a carve (board.js `hand`): the hands-down body, on the side you are turning to, with the board still pointing where it goes.
+  look.hand ??= 0; look.handHeel ??= 1;
+  ease('hand', b.hand && !b.fall && !b.air ? b.glove : 0, 9); if (Math.abs(look.carve) > 0.05) look.handWay = look.carve > 0 ? 0 : 1; ease('handHeel', look.handWay ?? 1, look.hand < 0.3 ? 40 : 7);      // the hand changes with the turn
+  if (look.hand > 0.01 && look.slide < 0.99) pose = mix(pose, mix(POSE.toeHand, POSE.heelHand, look.handHeel), look.hand * (1 - look.slide));
   // Riding switch, the tail leads: the stance is laid out the other way along the board, and F is still the leading hand and foot (the two were swapped over
   // as well, and the slides not turned round at all, which crossed your arms and legs after every 180).
   if (look.sw) { const m = {}; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; pose = { ...m, turn: pose.turn }; }

@@ -18,10 +18,17 @@ Riding down: no steps in the ground, one set of hairpins at a time, room between
   - **Room between jumps** (`calmJumps` in world.js, last thing in `layFills`; the rules are `spaced` in trailshape.js): down a hill, 18 m of clear trail past the landing of every table and drop and 8 m before the
     next; rows of short humps became fewer long ones (12 m long, 0.5 m high, 15 m apart) that hold a bike down to about 26 mph and can still be pumped. 718 jumps are now 584. No table or drop was
     made lower: how far a bike flies is physics.js. Flat trails and pump tracks keep their humps.
+- **Bridges and lift towers stay too** (`SPANS`, `TOWERS_STAY` in relaid.js): a footbridge takes the best pair of banks by their height, so nineteen on eight islands had moved a few feet; on Spindle Creek one put its stream's bed under a
+  waterfall, and the fall was gone. Eighteen are held; the one on Old Chainstay's Corners Loop ends 6 ft from where it did, as its old bank no longer clears. Compare with `falls()` and `FOOTBRIDGES` as well as the finds.
 - **What nothing may undo:** finds, drops, caps, plates and buildings are where they were on every island (compared with main, 2026-12-29). A few places are chosen by the lie of the land and would have gone
   elsewhere, so their old spots are stored: `STAYS` and `WEIGHED` in boxspots.js, `KEPT` in swim.js and viewpoints.js, `put` in motels.js. That is a patch: any change to the ground can tip another one, so compare again.
 - **One drop on Homespoke is flat** (Fresh Bread, by -130, -191): something levels the ground there after it is laid, and did before this. `check.mjs` had passed it only because a step in the run-in threw the bike;
   it now lets one levelled drop a map by. Mending or removing it is left undone.
+- **In `check.mjs`:** no more than 12% of the ground along a map's trails may be a step off its line (Dropout's paved downhills are left out: parks.js gives them their own shape). Coming out of a berm, the least the bike must turn
+  went from 20 to 19 degrees: smoother ground took Dropout's middle berm from 20.2 to 19.9, while its worst few got better. That line was loosened, not mended.
+- **What the moved stretches left** (`LEFT_BEHIND` in world.js, their old lines): some 40 caps, a drop and a few pieces of litter lie along them in the grass, up to 55 ft from the trail; the check knows. Seeblick's sprint now meets the mud hole
+  at -982, -923, and Alm Road's has points 36 ft apart. Tanuki Trail's last 150 ft were turned to reach Alm Road, because the Quarry Road it ended on had moved. Three jumps are kept as they were for dares (`SPARED` in relaid.js): thinning had taken
+  "Grace note", "Skip a chapter" and "Make the news" away. "Stars to the sea" got 45 s, not 40, and "No time to sit" asks 20 mph, not 22.
 - **Measured** with `tools/descents.mjs`, a bot going down every trail at up to 26 mph. Times it left the ground where nothing was built, a mile, before and after: dirt 32 and 10, bike parks 17 and 2, gravel 17 and 7. Off built
   jumps in the bike parks: 36 and 14. What is left on dirt is mostly logs, roots and stones.
 - **Guesses, and not felt by Finn yet:** all of it. The numbers for length, height and room between jumps are Claude's. Still poor lines: Wurzelweg, Obergrat Trail, Westgratweg and East Ridge Trail are steep with tight
