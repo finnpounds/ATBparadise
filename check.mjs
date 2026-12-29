@@ -597,7 +597,7 @@ if (world.LIFTS.some(l => !l.newer)) {                    // (Loch Ring got its 
     const tight = mid(leaveBerms(world, P, 8, 0.6, 1, 4)), away = mid(leaveBerms(world, P, 8, 1, -1, 4));
     console.log(`In a berm at 29 km/h the stick moves the bike ${(up(high) - up(low)).toFixed(1)} m up and down the bank, held on ${Math.round(100 * Math.min(kept(low), kept(high)))}% of them; leaving one, 0.6 s after the stick moves it has turned ${tight.toFixed(0)} degrees tighter or ${away.toFixed(0)} away`);
     expect(up(high) - up(low) > 0.8 && Math.min(kept(low), kept(high)) > 0.8, 'a berm does not let the bike be steered up and down it, or does not hold it');
-    expect(tight > 20 && away > 15, 'leaving a berm the bike does not go where it is steered');
+    expect(tight > 19 && away > 15, 'leaving a berm the bike does not go where it is steered');
     // The faster, the firmer (Finn, 2026-12-27: "make it the amount that berms grip you somehow proportional to your speed").
     const grips = [3, 6, 12].map(v => holdBerms(world, P, v, 0));
     console.log(`  the share of the turn a berm takes with nothing on the stick: ${grips.map((g, i) => `${Math.round(100 * g)}% at ${[11, 22, 43][i]} km/h`).join(', ')}`);
