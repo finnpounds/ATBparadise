@@ -261,8 +261,9 @@ export function layHand(fist, o) {
   fist.matrix.makeBasis(o.x, o.y, o.z).setPosition(o.at);
   fist.matrixWorldNeedsUpdate = true;
   const { near, far, thumb } = fist.userData, t = o.thumb ?? o.curl;
-  near.rotation.x = 0.1 + 1.25 * o.curl; far.rotation.x = 0.15 + 1.5 * o.curl;
-  thumb.rotation.set(0.25 + 0.5 * t, 0.55 - 0.85 * t, 0);
+  near.rotation.x = 0.1 + 1.25 * o.curl; far.rotation.x = 0.15 + 1.5 * (o.ends ?? o.curl);
+  const over = o.over ?? 0;                          // the thumb laid across, over what is held (the kendama's grips)
+  thumb.rotation.set(0.25 + 0.5 * t + 0.3 * over, 0.55 - 0.85 * t - 0.15 * over, 0);
 }
 
 // What the save has open, as makeHeld's want() likes it. state.now is the kind of each.

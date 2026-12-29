@@ -5428,14 +5428,14 @@ function pickPad() {
   return pad;
 }
 let r3Since = 0;
-// ◯ is a trick on the kendama (kendama.js, "Pressure"), so there it puts it away only held, and only pressed while it hangs: a line played with it never ends in the bag.
+// ◯ is a trick on the kendama (kendama.js, "Pressure"), so there it puts it away only held (a tap swings it out), and only pressed while it hangs with no line going: a line played with it never ends in the bag. Held through a swing it adds turns (0.8 s for three), so it takes 1.2 s.
 let kenHeld = null;
 function kenAway(down) {
   const now = performance.now();
   if (!down) { kenHeld = activities.kenHangs() ? Infinity : null; return false; }
-  if (kenHeld === null || !activities.kenHangs()) { kenHeld = null; return false; }
+  if (kenHeld === null) return false;
   if (kenHeld === Infinity) kenHeld = now;
-  if (now - kenHeld < 400) return false;
+  if (now - kenHeld < 1200) return false;
   kenHeld = null; return true;
 }
 function readPad() {
