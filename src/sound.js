@@ -827,7 +827,7 @@ export function createSound() {
     },
     // A place, or something that goes on, from recorded.js's PLACES: asked every frame it can be heard, k 0 to 1 how much of it there is. It fades
     // out by itself. True once it is there. rate: how fast it is played.
-    place(name, k, rate = 1) { return !!ctx && places.ask(name, k, { rate, soft: (places.draws(name) ? hushNow : 1) * (pausedNow && name !== 'room_shop' && name !== 'rain_roof' ? 0.3 : 1), ease: name === 'reel' ? 0.04 : 0.4 }); },
+    place(name, k, rate = 1) { return !!ctx && places.ask(name, k, { rate, soft: (places.draws(name) ? hushNow : 1) * (pausedNow ? 0.3 : 1), ease: name === 'reel' ? 0.04 : 0.4 }); },
     // An animal somewhere about (earshot.js): 'cow', 'sheep', 'hen', 'horse_breath', 'horse_whinny'. True if it was heard.
     beast(kind, pan = 0, dist = 10, rate = 1) { return !!ctx && !!made(kind, (0.4 + 0.6 * hushNow) * (pausedNow ? 0.3 : 1), { pan, dist, rate }); },
     // A train going by: started once as it comes near, and then its loudness asked for every frame, 0 to 1, for as long as it is about.
