@@ -8091,7 +8091,7 @@ if (world.TOWERS.length) {
     for (const [map, list] of Object.entries(KEEPERS)) for (const k of list) { const at = YEAR.filter(p => ON[map].includes(p.id) && ['rest', 'after'].some(step => k.open({ map, part: p.id, step, done: () => true, noted: () => true, lit: () => true, tree: () => true }))).map(p => p.id); taught += !!at.length; expect(at.length && at.every(p => stepOf(p) >= opensAt(`${k.tree}.${k.skill}`)), `Story mode: ${k.id} teaches ${k.tree}.${k.skill} in ${at.join(', ') || 'no part at all'}, before its step`); }
     Object.assign(T.story, { told: false, shut: true, pick: false, ahead: null }); const full = { odo: 9e5, records: { air: 2, speed: 90, wheelie: 100, manual: 60 }, trickList: { backflip: 1 }, trickLine: 9 }, old = { ...full, things: { said: [], open: ['bike'], up: 3000 } }, now = { ...full, things: { said: [], open: ['bike'], up: 3000, paced: 1 } }, has = id => T.uses(now, 'bike', id);
     reach(old, 'day'); expect(T.uses(old, 'bike', 'hop2') && T.uses(old, 'bike', 'bloom'), 'Story mode: an older game loses an ability it had');
-    reach(now, 'day'); expect(has('start') && has('climber') && !has('sprint') && !has('hop2') && !up(now).length, 'Story mode: October has more than October'); reach(now, 'asked'); expect(has('sprint') && !has('hop2') && up(now).length === 7, 'Story mode: New Year opens the wrong things');
+    reach(now, 'day'); expect(has('start') && has('climber') && has('sprint') && !has('manual') && !has('hop2') && !has('light') && !up(now).length, 'Story mode: October has more than October'); reach(now, 'asked'); expect(has('manual') && !has('hop2') && up(now).length === 7, 'Story mode: New Year opens the wrong things');
     reach(now, 'may'); expect(has('hop2') && !has('bloom') && up(now).length === 2 && T.openTrees(now).length === T.TREES.length, 'Story mode: not every tree is up at High Flange'); reach(now, 'day'); expect(has('hop2'), 'Story mode: a scene watched again takes something away');
     reach(now, 'sept'); expect(has('bloom') && T.TREES.every(t => t.skills.every(q => !T.aheadOf(now, t, q))), 'Story mode: something still waits on The Big Ring');
     for (const S of [now, { things: { step: 0, open: ['bike', 'you', 'disc'] } }]) { const P = T.placesOf(S), ids = ['apple', ...T.openTrees(S).map(t => t.id)], got = new Set(['apple']); for (const id of got) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = T.beside(P, ids, id, x, y); if (n) got.add(n); } expect(got.size === ids.length, `the hill: no way with the stick to ${ids.filter(i => !got.has(i))}`); }
@@ -8101,7 +8101,7 @@ if (world.TOWERS.length) {
       reach(fresh, 'out'); reach(going, 'out'); fresh.odo = 2000; reach(fresh, 'dusk'); expect(shut(fresh) === 'man,bar,tail,spin,over' && shut(going) === '', `the first moves: a new game lacks ${shut(fresh)}, one under way ${shut(going)}`);
       expect(shut({ ...fresh, skills: { on: { id: 'manual' } } }) === 'bar,tail,spin,over' && shut({ ...fresh, skills: { on: { id: 'r180' } } }) === 'man,bar,tail,over' && shut({ ...fresh, skills: { on: { id: 'backflip' } } }) === 'man,bar,tail,spin', 'a lesson teaches a move that can’t be done');
       fresh.records = { air: 0.65, wheelie: 7 }; T.openTree(fresh, 'bike', 'start'); expect(shut(fresh) === 'tail,spin,over' && T.news(fresh).map(n => n.skill?.id).join() === 'man,bar', 'the first moves come up without a word'); fresh.trickList = { barspin: 1 }; expect(shut(fresh) === 'spin,over' && T.news(fresh).map(n => n.skill?.id).join() === 'tail', 'no tailwhip after a barspin');
-      fresh.records.air = 0.85; expect(shut(fresh) === 'over', 'no spins after a bigger jump'); fresh.trickList['180'] = 1; expect(shut(fresh) === '', 'no flips after a 180');
+      fresh.records.air = 0.85; expect(shut(fresh) === 'over', 'no spins after a bigger jump'); fresh.records.air = 1.05; expect(shut(fresh) === '', 'no flips after a second of air');
       T.flick(fresh, 'bike', 'bar'); expect(shut(fresh) === 'bar', 'a barspin switched off is not off');
       const go = no => { const w = flat('dirt'), b = createBike(0, 0, 0, w), c = createBike(0, 0, 0, w); let up = 0, air = 0; b.vz = 5; c.vz = 8; b.shut = c.shut = no; for (let t = 0; t < 1.5; t += DT) { stepBike(b, { pedal: 0, steer: 0, lean: 0, hop: t < DT ? 1 : 0, hopHeld: 1, shift: Math.abs(t - 0.1) < DT / 2 ? 1 : 0 }, DT, w); stepBike(c, { pedal: 0, steer: 0, lean: 1 }, DT, w); up = Math.max(up, c.wheelie); air += b.grounded ? 0 : DT; } return { spun: /Barspin/.test(b.trick), up, air }; };
       const all5 = { man: true, bar: true, tail: true, spin: true, over: true }, air = (no, input) => { const w = flat('dirt'), b = createBike(0, 0, 0, w); let most = 0, turned = 0; b.vz = 7; b.shut = no; b.y = 6; b.grounded = false; b.vy = 4; b.hopped = true; b.aloft = 0.3; for (let t = 0; t < 1; t += DT) { stepBike(b, { pedal: 0, steer: 0, lean: 0, hopHeld: 1, ...input }, DT, w); most = Math.max(most, Math.abs(b.flipOver || 0)); turned = Math.max(turned, Math.abs(b.heading)); } return [most, turned]; };
@@ -8110,24 +8110,29 @@ if (world.TOWERS.length) {
     }
     firstMoves(false); Object.assign(T.story, was); console.log(`Story mode's small trees: ${STEPS.map(p => p.opens.length).join(', ')} abilities open at its four steps, ${all.length} in all, and ${taught} are taught by somebody or somewhere`);
   }
-  // The bike's abilities (bikemagic.js), ridden on flat ground with a lake 40 m ahead: the same as ever with none of them, the second hop higher, the
-  // light level for its three seconds, and the lake crossed fast and not slow.
+  // The bike's abilities (bikemagic.js), ridden on flat ground with a lake 40 m ahead: the same as ever with none of them, the second hop higher, a second
+  // press a flip where the stick points and landed, and the lake crossed fast and not slow.
   {
-    const { createBikeMagic, LIGHT } = await import('./src/bikemagic.js'), lake = (x, z) => z > 40 && z < 140;
+    const { createBikeMagic, HOP2 } = await import('./src/bikemagic.js'), lake = (x, z) => z > 40 && z < 140;
     const pond = { ...flat('dirt'), height: (x, z) => lake(x, z) ? -2 : 0, surfaceAt: (x, z) => lake(x, z) ? 'water' : 'dirt', waterAt: (x, z) => lake(x, z) ? 0 : -1, WATERS: [{ y: -0.05 }] };
     const ride = (can, v, secs, keys) => {
-      const b = createBike(0, 0, 0, pond); b.vz = v; const M = createBikeMagic(b, pond); let top = 0, up = 0, wet = 0;
-      for (let t = 0; t < secs; t += DT) { const i = { pedal: 1, steer: 0, brake: 0, hop: 0, hopHeld: 0, ...keys(t, b) }; M.before(i, DT, can); stepBike(b, i, DT, M.world); M.after(); top = Math.max(top, b.y); if (!b.grounded) up += DT; if (M.wet) wet += DT; }
-      return { top, up, wet, z: b.z, y: b.y };
+      const b = createBike(0, 0, 0, pond); b.vz = v; const M = createBikeMagic(b, pond); let top = 0, up = 0, wet = 0, trick = '', crash = '';
+      for (let t = 0; t < secs; t += DT) { const i = { pedal: 1, steer: 0, brake: 0, hop: 0, hopHeld: 0, ...keys(t, b) }; M.before(i, DT, can); stepBike(b, i, DT, M.world); M.after(); trick ||= /flip/.test(b.trick) ? b.trick : ''; crash ||= b.looped ? b.crash : ''; b.trick = ''; top = Math.max(top, b.y); if (!b.grounded) up += DT; if (M.wet) wet += DT; }
+      return { top, up, wet, z: b.z, y: b.y, trick, crash };
     };
     const press = [0.5, 0.86], hops = held => t => ({ hop: press.some(p => t >= p && t < p + DT) ? 1 : 0, hopHeld: t >= press[0] && t < press[0] + 0.3 || t >= press[1] && t < press[1] + (held ? 9 : 0.1) ? 1 : 0 });
-    const one = ride({}, 4, 3, hops(false)), two = ride({ hop2: 1 }, 4, 3, hops(false)), lit = ride({ hop2: 1, light: 1 }, 4, 6, hops(true)), fast = ride({ skim: 1 }, 9, 14, () => ({})), sunk = ride({}, 9, 14, () => ({})), slow = ride({ skim: 1 }, 4, 9, () => ({ pedal: 0.1 }));
+    const one = ride({}, 4, 3, hops(false)), two = ride({ hop2: 1 }, 4, 3, hops(false)), fast = ride({ skim: 1 }, 9, 14, () => ({})), sunk = ride({}, 9, 14, () => ({})), slow = ride({ skim: 1 }, 4, 9, () => ({ pedal: 0.1 }));
     expect(two.top > one.top + 0.3 && two.up > one.up + 0.3, `the second hop is no higher: ${JSON.stringify([one, two])}`);
-    expect(lit.up > two.up + LIGHT * 0.8 && lit.up < two.up + LIGHT + 1, `riding on light lasts ${lit.up.toFixed(1)} s`);
+// The second press with the stick over: a flip that way and landed, early in a flat hop or late, with the second hop or without; no more lift than it needs; and with the stick in the middle, or forward since before the lip, no flip.
+    const tip = (can, at, lean, more = {}) => ride(can, 6, 3, t => ({ pedal: 0, hop: [0.5, at].some(p => t >= p && t < p + DT) ? 1 : 0, hopHeld: t >= 0.5 && t < at - 0.03 ? 1 : 0, lean: t > at - 0.05 && t < at + 0.6 ? lean : 0, ...more }));
+    let flips = 0, tried = 0; for (const can of [{ flip: 1 }, { flip: 1, hop2: 1 }]) for (const at of [0.6, 0.66, 0.72, 0.8, 0.88, 0.96]) for (const lean of [1, -1]) { const o = tip(can, at, lean); tried++; flips += /flip/i.test(o.trick); expect(!o.crash, `a flip at ${at} s, stick ${lean}, ${JSON.stringify(can)}: ${o.crash}`); if (o.trick) expect(/^Back/.test(o.trick) === lean > 0, `the stick at ${lean} gave a ${o.trick}`); }
+    expect(flips >= tried * 0.75, `only ${flips} of ${tried} second presses flip`);
+    const bare = tip({}, 0.7, 0), calm = tip({ flip: 1 }, 0.7, 0), early = tip({ flip: 1 }, 0.66, 1), forward = ride({ flip: 1, hop2: 1 }, 6, 3, t => ({ pedal: 1, lean: -1, hop: [0.5, 0.7].some(p => t >= p && t < p + DT) ? 1 : 0 }));
+    expect(!calm.trick && Math.abs(calm.top - bare.top) < 0.001 && early.top < two.top + 0.3 && !forward.trick && !forward.crash, `a second press: ${JSON.stringify([calm, early, forward])}`);
     expect(fast.wet > 5 && fast.z > 140 && sunk.wet === 0 && sunk.z < 140 && slow.wet < 1, `the lake: ${JSON.stringify([fast, sunk, slow])}`);
-    console.log(`Bike's tree: a hop ${(one.top * 3.28).toFixed(1)} ft high, a second one ${(two.top * 3.28).toFixed(1)} ft; ${lit.up.toFixed(1)} s in the air on light; a 330 ft lake crossed in ${fast.wet.toFixed(1)} s, and ${(sunk.z * 3.28 - 131).toFixed(0)} ft out into it in 14 s without`);
+    console.log(`Bike's tree: a hop ${(one.top * 3.28).toFixed(1)} ft high, a second one ${(two.top * 3.28).toFixed(1)} ft; ${flips} of ${tried} second presses with the stick over are a flip and landed, the highest off the flat ${(early.top * 3.28).toFixed(1)} ft; a 330 ft lake crossed in ${fast.wet.toFixed(1)} s, and ${(sunk.z * 3.28 - 131).toFixed(0)} ft out into it in 14 s without`);
   }
-  // The super sprint and the stronger legs, through riding's own hands: one press of Square is what it always was, two quick ones are the sprint; and with every
+  // The two sprints and the stronger legs, through riding's own hands: one press of Square is what it always was, two quick ones are the sprint; and with every
   // step of the legs switched off the bike rides exactly as it does in a save with no tree, to the last digit.
   {
     const { createBikeMagic, legsOf, LEGS, SPRINT } = await import('./src/bikemagic.js'), { strengthOf, withLegs } = await import('./src/strength.js'), { createRideHands } = await import('./src/ridehands.js'), was = performance.now;
@@ -8139,17 +8144,17 @@ if (world.TOWERS.length) {
       for (let t = 0; t < secs; t += DT, clock += DT * 1000) {
         const sq = taps.some((p, k) => t >= p && t < p + (k === 1 && keys.hold || 0.08)), i = H.ride(b, DT, { held: (...c) => c.includes('KeyW') && !keys.coast || sq && c.includes('ShiftLeft') ? 1 : 0 });
         if (sq && first === null) first = i.stand;
-        M.before(i, DT, { sprint: can('sprint') }); began += M.began ? 1 : 0; const legs = legsOf(can, Math.hypot(b.vx, b.vz)); b.strength = strengthOf({}); if (legs) b.strength = withLegs(b.strength, legs); stepBike(b, i, DT, w); M.after(); top = Math.max(top, Math.hypot(b.vx, b.vz));
+        M.before(i, DT, { sprint: can('sprint'), fire: can('light') || keys.fire }); began += M.began ? 1 : 0; const legs = legsOf(can, Math.hypot(b.vx, b.vz)); b.strength = strengthOf({}); if (legs) b.strength = withLegs(b.strength, legs); stepBike(b, i, DT, w); M.after(); top = Math.max(top, Math.hypot(b.vx, b.vz));
       }
       return { z: b.z, y: b.y, top, began, first, r: b.reserve };
     };
     const plain = go({ odo: 9000 }, [], 0.08, 20), dark = go(off, [], 0.08, 20), strong = go(old, [], 0.08, 20);
     expect(plain.z === dark.z && plain.top === dark.top && plain.r === dark.r && strong.z > plain.z * 1.1, `legs switched off ride differently: ${JSON.stringify([plain, dark, strong])}`);
-    const once = go(off, [2], 0, 8), twice = go(off, [2, 2.18], 0, 8, { hold: 5 }), brief = go(off, [2, 2.18], 0, 8), slowTaps = go(off, [2, 2.4], 0, 8), up = go(off, [2, 2.18], 0.12, 8, { hold: 5 }), noUp = go(off, [], 0.12, 8), again = go(off, [2, 2.18, 3, 3.18, 6, 6.18], 0, 9), noTree = go(none, [2, 2.18], 0, 8);
+    const once = go(off, [2], 0, 8), twice = go(off, [2, 2.18], 0, 8, { hold: 5 }), brief = go(off, [2, 2.18], 0, 8), slowTaps = go(off, [2, 2.4], 0, 8), up = go(off, [2, 2.18], 0.12, 8, { hold: 5, fire: 1 }), plainUp = go(off, [2, 2.18], 0.12, 8, { hold: 5 }), burn = go(off, [2, 2.18], 0, 8, { hold: 5, fire: 1 }), noUp = go(off, [], 0.12, 8), again = go(off, [2, 2.18, 3, 3.18, 6, 6.18], 0, 9), noTree = go(none, [2, 2.18], 0, 8);
     expect(once.first === 1 && twice.first === 1 && !once.began && !slowTaps.began && twice.began === 1 && again.began === 2 && !noTree.began, `Square twice: ${JSON.stringify([once, twice, slowTaps, again, noTree])}`);
-    expect(twice.top > once.top + 6 && twice.top < 27 && brief.top > once.top && brief.top < twice.top - 4 && up.y > noUp.y * 1.4, `the super sprint: ${JSON.stringify([once, twice, brief, up, noUp])}`);
+    expect(twice.top > once.top + 2.5 && twice.top < 19 && brief.top > once.top && brief.top < twice.top - 2 && plainUp.y > noUp.y * 1.1 && burn.top > twice.top + 3 && burn.top < 27 && up.y > plainUp.y * 1.1, `the two sprints: ${JSON.stringify([once, twice, brief, burn, noUp, plainUp, up])}`);
     Object.defineProperty(performance, 'now', { value: was, configurable: true, writable: true });
-    console.log(`Super sprint: ${(once.top * 2.237).toFixed(0)} mph without, ${(twice.top * 2.237).toFixed(0)} with; up a 12% hill ${(noUp.y * 3.28).toFixed(0)} ft climbed in 8 s without, ${(up.y * 3.28).toFixed(0)} with. Legs' branch lit twice over: ${(plain.z * 3.28).toFixed(0)} ft up an 8% hill in 20 s, ${(strong.z * 3.28).toFixed(0)} with; switched off, the same to the last digit`);
+    console.log(`Sprint: ${(once.top * 2.237).toFixed(0)} mph without, ${(twice.top * 2.237).toFixed(0)} with, ${(burn.top * 2.237).toFixed(0)} in flames; up a 12% hill ${(noUp.y * 3.28).toFixed(0)} ft climbed in 8 s without, ${(plainUp.y * 3.28).toFixed(0)} with, ${(up.y * 3.28).toFixed(0)} in flames. Legs' branch lit twice over: ${(plain.z * 3.28).toFixed(0)} ft up an 8% hill in 20 s, ${(strong.z * 3.28).toFixed(0)} with; switched off, the same to the last digit`);
     const { ableOf } = await import('./src/horsetree.js'); expect(ableOf({}, true).water && !ableOf({ things: { off: ['horse.water'] } }, true).water && ableOf({ things: { off: ['horse.water'] } }, true).air, 'a horse does what is switched off');
   }
   // The line (flowline.js): a color for each swap made on the move, five at most, none for one made standing, and out after a stop. The sprint back sooner for a pump.

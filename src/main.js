@@ -263,7 +263,7 @@ import { layTree, TREE } from './treespot.js';
 import * as skills from './skills.js';
 import { news as thingNews, litCount, uses, onHold, holding, isOpen as treeOpen, isOn as switchedOn, openTrees, lit as skillLit, story as TREES_HERE } from './thingtrees.js';
 import { createLine, stepLine, lineShove } from './flowline.js';
-import { createBikeMagic, legsOf, SPRINT } from './bikemagic.js';
+import { createBikeMagic, legsOf } from './bikemagic.js';
 import { createBikeMagicMesh } from './bikemagicMesh.js';
 import { createSchool } from './school.js';
 import { createTreeView } from './treeview.js';
@@ -3237,6 +3237,8 @@ function skillsNow(dt) {
 // The small trees of the things you use (thingtrees.js): what has just been lit on one. What unlocks something gets a card.
 const whereTrees = () => `Pause, Skill tree, then ${padSeen ? '△' : touch.active ? 'Your things’ own trees' : 'T'}`;
 function thingsNow() {
+  const T = state.things ??= { said: [] };
+  if (!T.fire) { T.fire = 1; if (T.said.includes('bike.light')) speak('Bike', '✦ Fire sprint', `Riding on light is gone, and this is yours in its place. The sprint, in flames: ${padSeen ? '□' : touch.active ? 'Pump' : 'Shift'} twice, and hold the second.`, 10); }      // 2026-12-29: the same place on the tree (thingtrees.js)
   const out = SECOND && !BARE ? [] : thingNews(state), had = out.filter(o => o.had);
   // Trees this save had never met, with skills it had earned already: one card for all of them.
   if (had.length) { const got = had.flatMap(o => o.had.filter(q => q.gives).map(q => q.name)); speak('Your things have skill trees', had.map(o => `${o.tree.icon} ${o.tree.name} ${litCount(state, o.tree)}/${o.tree.skills.length}`).join(' · '), `${got.length ? `You’ve already unlocked ${got.join(', ').replace(/, ([^,]*)$/, ' and $1')}. ` : ''}${TREES_HERE.pick ? `Everything is off till you switch it on, and you can buy the rest with caps: ${whereTrees()}` : `${whereTrees()} shows them all`}`, 12); if (state.things) state.things.told = 1; }
@@ -4313,7 +4315,7 @@ function leaveLoad(dt, x, z, v = 0) {
 function storyFrame(dt, at) {
   if ((sinceStory += dt) > 0.3) {
     sinceStory = 0;
-    if (at === bike && bike.grounded && !magic.sprint && magic.rest < SPRINT.rest - 4) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
+    if (at === bike && bike.grounded && !magic.sprint && magic.rest < 3) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
     moveOn();
     if (!BARE) for (const e of tours.reach(state, world.TOURS, at.x, at.z)) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
@@ -7484,11 +7486,11 @@ function yourRide(input, dt, pad, drive = null) {
   riding.blow(dt, state.wind);
   // Never against a clock or anybody, nor on rails.
   const plain = !drive && !crash && !sprint && !alleycat && !activities.racing() && !meetups.racing() && !dares.run(), can = id => plain && uses(state, 'bike', id);
-  magic.before(input, dt, { hop2: can('hop2'), light: can('light'), skim: can('skim'), sprint: can('sprint'), corners: can('manual') });
+  magic.before(input, dt, { hop2: can('hop2'), flip: can('over'), skim: can('skim'), sprint: can('sprint'), fire: can('light'), corners: can('manual') });
   bike.legs = legsOf(can, Math.hypot(bike.vx, bike.vz));
   const F = drive ? {} : fallCan(); bike.sure = F.sure;
   if (grip.on && !drive) input = { ...input, steer: 0, lean: 0, hopHeld: false };      // the stick leans the swing, not the bike
-  if (magic.began) { sound.surge(); rumble(pad, 0.5, 0.7, 260); }
+  if (magic.began) { sound.surge(false, magic.fire ? 1 : 0.55); if (magic.fire) rumble(pad, 0.5, 0.7, 260); else rumble(pad, 0.3, 0.4, 150); }
   if (magic.ready) sound.surge(true);
   const was = riding.step(input, dt, { pad, drive });
   if (!drive) fallsNow(dt, was, F, pad);
@@ -8019,7 +8021,7 @@ renderer.setAnimationLoop(now => {
   // the dark end is what the cigarettes have taken.
   const legs = bike.reserve / RESERVE, gone = Math.min(1, state.lungs || 0);
   legsFill.style.width = `${(legs * 100).toFixed(1)}%`;
-  legsFill.style.background = magic.sprint ? '#c084fc' : legs < 0.25 ? '#ef4444' : legs < 0.5 ? '#f59e0b' : '#4ade80';
+  legsFill.style.background = magic.sprint && magic.fire ? '#c084fc' : legs < 0.25 ? '#ef4444' : legs < 0.5 ? '#f59e0b' : '#4ade80';
   legsGone.style.width = `${(gone * 100).toFixed(1)}%`;
   legsEl.classList.toggle('low', bike.pedalling && bike.reserve < 25);
   legsEl.classList.toggle('full', legs > 0.995 - gone && !bike.stand);
