@@ -349,6 +349,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
 | `src/year/lake.js` | Old Chainstay in May, with the lake full: the long rope, and a seaplane coming in (docs/story-islands.md). |
+| `src/year/topcap.js`, `src/year/skywords.js`, `src/year/wet.js` | Story mode's September on Old Chainstay: the flight to Topcap, the valve, the parachute, the lake coming back; its words; and the rain on The Big Ring after it (its scenes are in winds.js); docs/story-islands.md. |
 | `src/year/low.js` | Old Chainstay in the dry July: twelve scenes, from the town on stilts with nothing under it to the tank car; and the room with the round window (docs/story-islands.md). |
 | `src/year/lakebed.js` | The bottom of Big Lake once the water is off it: mud, pools, what lies on it, how low it has got, and the big fish (docs/story-islands.md). |
 | `src/year/lowjobs.js` | The nine things to do besides on Old Chainstay in July (docs/story-islands.md). |

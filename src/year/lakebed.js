@@ -65,9 +65,9 @@ export function theFish() {
   return { root, wag(t, k = 1) { tail.rotation.y = 0.5 * k * Math.sin(t * 5); root.rotation.z = 0.06 * k * Math.sin(t * 5 + 1); } };
 }
 let hard = false;
-// far: whether there is still any water out in the middle. but: [u, v] of a pile that a scene draws itself.
-export function lakebed(D, { far = true, but = null } = {}) {
-  const { S } = D, P = piles(but), solids = [], boats = aground(solids), out = { posts: P.at, mud: S.add(cracks()), piles: S.add(P.mesh), boats: S.add(boats), plane: S.add(stranded(solids)), pool: S.add(pool()), far: S.add(pool(FAR)) }; out.far.visible = far;
+// far: whether there is still any water out in the middle. plane: the seaplane, stuck. but: [u, v] of a pile that a scene draws itself.
+export function lakebed(D, { far = true, but = null, plane = true } = {}) {
+  const { S } = D, P = piles(but), solids = [], boats = aground(solids), out = { posts: P.at, mud: S.add(cracks()), piles: S.add(P.mesh), boats: S.add(boats), plane: plane ? S.add(stranded(solids)) : null, pool: S.add(pool()), far: S.add(pool(FAR)) }; out.far.visible = far;
   if (!hard) { hard = true; for (const [u, v, y] of P.at) { const [x, z] = SLACK.at(u, v); world.addSolid(x, z, 0, 1, 0.16, 0.16, Infinity, SLACK.y - 0.25); } for (const [x, z, s, c, w, d, h] of solids) world.addSolid(x, z, s, c, w, d, Infinity, world.bedAt(x, z) + h); }
   return out;
 }

@@ -1575,7 +1575,7 @@ if (world.BOARDWALKS.length) { const B = (await import('./boardwalkMesh.js')).bu
 // The drowned village, the beavers' dams, the cabin in the swamp (wetlands.js).
 const wetlands = !layWetlands() ? null : (await import('./wetlandsMesh.js')).buildWetlands({ world });
 const skytown = !laySky() ? null : (await import('./skytownMesh.js')).buildSkytown({ water: skyThings.water });   // Topcap's rock, its storm, gates and valve
-if (skytown) scene.add(skytown.group);
+if (skytown) { scene.add(skytown.group); window.skytown = skytown; }
 const airfield = !FIELD ? null : (await import('./airfieldMesh.js')).buildAirfield();   // Long Reach's hangars, tower and old planes, and the runways' paint
 if (airfield) scene.add(airfield.group);
 if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(wetlands.group); seasonals.push(wetlands.dress); wetlands.dress(look); }

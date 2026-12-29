@@ -4,7 +4,7 @@
 import * as world from './world.js';
 
 export const SKY = world.SKY;                                                           // { n, x, z, y, rim: how far the edge is, every 5 degrees from east by south } or null
-export const STORM = { r: 330, wide: 95, low: 150, high: 420 };                         // m: the middle of the ring, how thick, from what height to what
+export const STORM = { r: 330, wide: 95, low: 150, high: 420, out: 1 };                         // m: the middle of the ring, how thick, from what height to what; out: how many times as far out it stands (the story lets it go)
 export const RIM = 21, GATE_Y = 288, D = Math.PI / 180;                                 // half across the way through a gate, and how high its middle is
 export const GATES = [{ n: 'Woods', a: 270 }, { n: 'Presta', a: 0 }, { n: 'Schrader', a: 90 }, { n: 'Tubeless', a: 180 }].map(g => ({ ...g, open: 1, want: 1, x: SKY ? SKY.x + Math.cos(g.a * D) * STORM.r : 0, z: SKY ? SKY.z + Math.sin(g.a * D) * STORM.r : 0 }));
 // The valve in the middle of Topcap, and what goes round it on a bike.

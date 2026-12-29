@@ -24,7 +24,7 @@ export const STEPS = [
   // September, The Big Ring. Everything.
   { part: 'sept', trees: [], opens: ['bike.line', 'bike.light', 'board.boost', 'disc.arm3', 'disc.steer', 'horse.water', 'horse.flame', 'ski.float', 'sling.seek', 'wing.hold', 'you.back', 'ken.fast3', 'ken.moon'] },
   // And the day it rains there: flowers.
-  { part: 'winds', from: 'after', trees: [], opens: ['bike.bloom'] },
+  { part: 'wet', from: 'after', trees: [], opens: ['bike.bloom'] },
 ];
 
 const ORDER = YEAR.map(p => p.id), place = (part, step) => ORDER.indexOf(part) + Math.max(0, (YEAR_STEPS[part] ?? []).findIndex(q => q[0] === step)) / 100, FROM = STEPS.map(p => place(p.part, p.from)), AT = Object.fromEntries(STEPS.flatMap((p, i) => p.opens.map(key => [key, i])));

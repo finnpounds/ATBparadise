@@ -1,6 +1,6 @@
 // Story mode on The Big Ring in September (docs/story-islands.md). There has been no wind since April, and so no rain. It comes from four places, one in each corner of the island, and each has stopped at something somebody
 // would have mended: a horn, a paper fish, a keyhole and a boat. Any order. Every one that blows again blows for good, from its own side, and the sky fills up with what it brings; with all four the vane on the college's tower
-// turns, and it rains. The words are in fallwords.js, the things in windthings.js.
+// turns, and points at where the rain has been all along (topcap.js); when that is let out it rains here. The words are in fallwords.js, the things in windthings.js.
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { set } from '../momentStage.js';
@@ -22,7 +22,9 @@ const SPIRE = { x: 62, y: 88.1, z: -38 }, GATE = { x: 1364, z: 430 }, KEY = { x:
 // How the sky stands with so many winds back: its look, and how hard it blows (mph).
 const SKY = [['clear', 0], ['fair', 6], ['broken', 10], ['mackerel', 13], ['towers', 19]];
 
-export function steps(D) {
+// The last three are a part of their own (wet.js), played once the rain has been let out (topcap.js).
+const WET = ['drop', 'rain', 'after'];
+export function steps(D, wet = false) {
   const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face } = people(D, K, { ...FOLK, ...WINDERS }), SKIN = { sleeve: 0x2f56a8 };
   const got = () => noted('winds') ?? [], has = k => got().includes(k), blow = (ease = false) => { const g = got(), [sky, mph] = SKY[g.length]; D.sky(sky, { wind: mph, from: g.length ? FROM[g.at(-1)] : 0, ease }); };
   const held = (hour = 14, sky = null) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(SEPT); D.clock(hour); if (sky) D.sky(sky, { wind: 0 }); else blow(); state.weather.wet = 0; fill(0xfff1dc, 0x8a7a62, 0.35); };
@@ -162,7 +164,18 @@ export function steps(D) {
     // Up there, with the whole island under it.
     const eye = V(SPIRE.x - 2.7, SPIRE.y + 1.4, SPIRE.z - 2.2), nut = V(SPIRE.x, SPIRE.y + 0.32, SPIRE.z), arm = K.hand(SKIN), F = D.eyes({ x: eye.x, z: eye.z, face: Math.atan2(nut.x - eye.x, nut.z - eye.z), h: 1.6, pitch: -0.2, turn: [0.8, 0.5], fov: 60 }); F.at.copy(eye); K.eyes(F, 0.6); yield* K.turn(F, nut.clone().add(V(0, 1, 0)), 0.05, 62); yield* S.fade(0, 0.4); yield* S.wait(1.2); yield* K.turn(F, nut, 0.7, 48); yield* S.line(W.stuck[0]); yield* S.line(W.stuck[1]);
     yield* S.hold(W.loosen, 1.8, k => { arm.grip(nut.clone().add(V(-0.1 * Math.cos(k * 5), 0.02, 0.1 * Math.sin(k * 5))), F.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.05, 0.8); if (S.on && Math.random() < 0.1) { sound.tone({ type: 'sawtooth', freq: 210 + 80 * k, to: 160, len: 0.2, vol: 0.03 }); input.rumble(0.25, 0.2, 60); } }); arm.hide(); yield* S.press(W.round); shake.on = false; sound.whoosh?.(); gust(0.09); note('vane'); S.par(K.turn(F, nut.clone().add(V(0, 2.4, 0)), 1, 62)); yield* wait(5, k => { turning = 9 * Math.sin(Math.min(1, k * 1.15) * PI) ** 0.7 + 0.4; }); turning = 0.5; yield* S.fade(1, 0.4); F.shut = true;
-    const G = q.eyes(0, 0, 0, { h: 1.6, pitch: 0.1, turn: [1.6, 0.9], fov: 46 }); K.eyes(G, 0.6); D.sky('grey', { wind: 12, from: FROM.west }); yield* S.fade(0, 0.5); meet(q, aug, leo); yield* S.wait(0.6); sound.tone({ type: 'sine', freq: 880, to: 500, len: 0.12, vol: 0.09 }); yield* S.wait(0.7); yield* talk(G, cast, W.drop); for (let i = 0; i < 5; i++) { sound.tone({ type: 'sine', freq: 700 + 130 * (i % 3), to: 420, len: 0.09, vol: 0.05, at: i * 0.32 - i * i * 0.02 }); } yield* S.wait(1.4); yield* talk(G, cast, W.wait); yield* S.wait(0.3); yield* S.fade(1, 0.7);
+// It stops, and for the first time since April it points at something: a cloud, a long way out, over Old Chainstay.
+    turning = 0; V0.top.rotation.y = OUT; const far = S.add(cloud()); S.wide(true); { const e = V(SPIRE.x + 7, SPIRE.y + 1.6, SPIRE.z + 4.6), t = far.position.clone().add(V(0, 0, -170)); S.look(e, t, 44); S.par(S.shot([e, t, 44], [e.clone().add(V(-0.5, 0.05, 0)), t, 40], 6)); } yield* S.fade(0, 0.5); yield* S.wait(2.2); yield* S.line(W.points[0]); yield* S.wait(1.6); yield* S.fade(1, 0.4); S.wide(false); S.drop(far);
+    const G = q.eyes(0, 0, 0, { h: 1.6, pitch: 0.1, turn: [1.6, 0.9], fov: 46 }); K.eyes(G, 0.6); yield* S.fade(0, 0.5); meet(q, aug, leo); yield* S.wait(0.4); yield* talk(G, cast, W.cloud); yield* S.wait(0.4); yield* S.fade(1, 0.7);
+  }
+  // Out of the tower: the train to it.
+  function* out() { D.place(36, -1, -PI / 2); yield* roam(function* () { V0.top.rotation.y = OUT; yield* S.wait(1); S.say(W.go.say, 5); yield* board(D, W.go); D.goal(null); }, 17, W.go.list); yield* S.fade(1, 0.8); }
+  const OUT = -PI / 2, cloud = () => { const g = new THREE.Group(), L = []; for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 150 * Math.sqrt((i * 0.618) % 1), y = 34 * ((i * 0.38) % 1); L.push([new THREE.IcosahedronGeometry(34 + 22 * ((i * 0.27) % 1), 1).scale(1, 0.7, 1), y > 20 ? 0xdfe4ea : y > 9 ? 0xb4bdc8 : 0x8b95a3, Math.cos(a) * r, y, Math.sin(a) * r]); } for (let i = 0; i < 26; i++) L.push([C(1.4, 1.4, 120, 4), 0x9aa9b8, -110 + 220 * ((i * 0.618) % 1), -64, -60 + 120 * ((i * 0.38) % 1), 0, 0, 0.12]); g.add(solid(L)); g.traverse(o => { if (o.material) { o.material.fog = false; o.castShadow = false; } }); g.scale.setScalar(0.62); g.position.set(SPIRE.x + Math.sin(OUT) * 640, SPIRE.y + 118, SPIRE.z + Math.cos(OUT) * 640 + 40); return g; };
+
+  // ---- And then it gets here. ----
+  function* drop() {
+    held(16.8); D.sky('grey', { wind: 12, from: FROM.west }); spin(); turning = 0.35; const q = set(D, K, TALK, { exact: true, yaw: Math.atan2(SPIRE.x - TALK.x, SPIRE.z - TALK.z) }), a = q.at(-1.5, 2.4), l = q.at(1.35, 2.7), aug = folk('Augusta', a.x, a.z, q.yaw), leo = folk('Leopold', l.x, l.z, q.yaw), cast = { Augusta: aug, Leopold: leo }, G = q.eyes(0, 0, 0, { h: 1.6, pitch: 0.1, turn: [1.6, 0.9], fov: 46 }); K.eyes(G, 0.6); yield* S.fade(0, 0.5); meet(q, aug, leo);
+    yield* S.wait(0.8); sound.tone({ type: 'sine', freq: 880, to: 500, len: 0.12, vol: 0.09 }); yield* S.wait(0.7); yield* talk(G, cast, W.drop); for (let i = 0; i < 5; i++) { sound.tone({ type: 'sine', freq: 700 + 130 * (i % 3), to: 420, len: 0.09, vol: 0.05, at: i * 0.32 - i * i * 0.02 }); } yield* S.wait(1.4); yield* talk(G, cast, W.wait); yield* S.wait(0.3); yield* S.fade(1, 0.7);
   }
 
   // ---- It rains. Everybody is out in it, the avenue stands in water, and in the water it is spring. ----
@@ -182,5 +195,5 @@ export function steps(D) {
     const E = D.eyes({ x: booth.x + 1.6, z: booth.z - 1.5, face: PI / 2 + 0.2, h: 1.6, pitch: -0.05, turn: [1.4, 0.6], fov: 60 }); K.eyes(E, 0.5); yield* S.fade(0, 0.5); yield* S.press(W.ring); sound.clank(); for (const l of W.hal) { if (/^Hal/.test(l)) murmur('Hal', l); yield* S.line(l); } yield* S.wait(0.6); murmur('Hal', W.tonight[0]); yield* S.line(W.tonight[0]); yield* S.wait(1.2); yield* S.fade(1, 1);
   }
   function* after() { D.place(-90, 2, PI / 2); note('vane'); yield* roam(function* () { D.sky('drizzle', { wind: 6 }); yield* S.wait(1); S.say(W.end, 6); yield* board(D, W.last); D.goal(null); }, 18.2); yield* S.fade(1, 1); }
-  return [{ id: 'still', run: still }, { id: 'four', run: four }, { id: 'tower', run: tower }, { id: 'rain', run: rain }, { id: 'after', run: after }];
+  return [{ id: 'still', run: still }, { id: 'four', run: four }, { id: 'tower', run: tower }, { id: 'out', run: out }, { id: 'drop', run: drop }, { id: 'rain', run: rain }, { id: 'after', run: after }].filter(q => WET.includes(q.id) === wet);
 }

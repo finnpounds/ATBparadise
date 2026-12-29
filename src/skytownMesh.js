@@ -95,7 +95,7 @@ export function buildSkytown({ water }) {
     if (!near) return;
     fall?.userData.slide(t);
     for (let i = 0; i < RING; i++) {
-      const o = own[i], a = o.a + t * 0.011 * o.sp; let r = o.r, y = o.y + 3 * Math.sin(t * 0.3 + i), k = o.big;
+      const o = own[i], a = o.a + t * 0.011 * o.sp; let r = o.r * STORM.out, y = o.y + 3 * Math.sin(t * 0.3 + i), k = o.big;
       for (const g of GATES) { let d = Math.atan2(Math.sin(a - g.a * D), Math.cos(a - g.a * D)) * o.r; const h = y - GATE_Y, off = Math.hypot(d, h), want = RIM + 5 + k; if (off < want + 12) { const w = Math.min(1, (want + 12 - off) / 24); k *= 1 - 0.55 * w; const need = RIM + 5 + k - off; if (need > 0) y += (h < 0 ? -1 : 1) * need * 1.1; } }
       v.set(SKY.x + Math.cos(a) * r, y, SKY.z + Math.sin(a) * r); E.set(0, a * 3 + i, 0); cloud.setMatrixAt(i, M.compose(v, q.setFromEuler(E), s.set(k, k * 0.8, k)));
     }

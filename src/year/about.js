@@ -23,7 +23,7 @@ export function steps(D) {
     wheelhouse() { D.stopped = new Set(); ask(() => true); if (!past('thaw', part)) { D.skis = true; S.later(() => { D.skis = false; }); } },
     // (the wheel and the lift go till May, and then not till they are mended: fair.js)
     highflange() { const H = window.hobbyTowns, may = part === 'fair' || past('fair', part); if (!HOBBY.cup) return; H.set('cup', { whole: !!noted('fair-ball'), going: !!noted('fair-ball') }); for (const k of ['top', 'chains']) { const on = !may || !!noted(`fair-${k}`); H.set(k, { whole: on, going: on }); } },
-    bridges() { if (HOME) { D.full = true; return; } if (!past('ball', part)) { D.full = D.may = true; return; } const T = window.slack; D.host.lake(LEVELS.gone); state.weather.wet = 0; T.dry(true); T.lean(noted('low-leg') ? 0 : 1, true); lakebed(D, { far: false }).pool.size(0); },
+    bridges() { if (HOME || past('sky', part)) { D.full = true; return; } if (!past('ball', part)) { D.full = D.may = true; return; } const T = window.slack; D.host.lake(LEVELS.gone); state.weather.wet = 0; T.dry(true); T.lean(noted('low-leg') ? 0 : 1, true); lakebed(D, { far: false }).pool.size(0); },
     // (July, before anybody has sent you: no wind at all, and the things to do that don't wait for September)
     fourwinds() { if (!early('fourwinds', part)) return; D.still = true; S.par((function* () { for (;;) { if (state.wind) state.wind.speed = 0; yield; } })()); },
   };
