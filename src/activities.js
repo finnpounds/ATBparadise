@@ -65,7 +65,7 @@ import { gunShape } from './gunshapes.js';
 import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimhands.js';
 import { PET, hand as petHand, spine } from './petting.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
-import { footFirst } from './views.js';
+import { footFirst, seatFirst } from './views.js';
 import { hasTeleport, canSteer, steer, landAt, onLine, FLIES } from './teleport.js';
 import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked, uses, onHold, isOn, price } from './thingtrees.js';
 import { createKendamaMagic } from './kendamaMagic.js';
@@ -758,7 +758,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const h = V(...rest).lerp(V(...back), T.pull).lerp(V(...end), T.thru).multiplyScalar(k).sub(shoulder);
       return h.clampLength(0, 0.97 * (UPPER + FORE) * k).add(shoulder);
     };
-    const inEye = fp() && mode?.kind !== 'camp';     // seen from your own eyes: what is at the lips comes up into the view
+    const inEye = fp();     // seen from your own eyes: what is at the lips comes up into the view
     let back = 0;                                   // how far the head tips back for a drink
     [-1, 1].forEach(s => {                          // the right first: the left opens or lights what is in it
       const i = s > 0 ? 1 : 0, L = d.limbs[i], hip = on(s * 0.09 * k, HIP * k, 0), p = o.step + (s > 0 ? Math.PI : 0);
@@ -895,7 +895,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const burning = heldR.smoking ? heldR : heldL.smoking ? heldL : null;
     meSmoke = burning && burning.k > 0.9 && (state.cig > 0 || reach) && !(opens && opens.t < OPENING.light.lit) ? { tip: me.localToWorld(burning.tip()) } : null;
     // In first person your own head is not drawn (the eye is in it); the rest of you is.
-    const own = !(fp() && mode?.kind !== 'camp');
+    const own = !fp();
     for (const m of d.hide) m.visible = own;
     d.limbs.forEach((L, i) => ownLimb(L, i ? 1 : -1, !own, d));
   }
@@ -1035,11 +1035,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     foot: ['Hold Shift to run · Space jumps · B brings the bike · Tab opens your bag',
       'Hold L1 to run · ✕ Jump · ◯ Bring the bike · □ Open your bag',
       'Drag the view to look round · Hop jumps · Bag opens your bag'],
-    camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
-      '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp',
+    camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · C first person and back · Esc packs up camp',
+      '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · either stick looks round · R3 first person and back · ◯ packs up camp',
       'Sleep sleeps till morning · hold Wait to let the evening go by · Beer a beer by the fire, or coffee · the stick looks round · Menu packs up camp'],
-    sit: ['Space gets up · Tab opens your bag · C first person and back · G is your phone',
-      '✕ Get up · □ Open your bag · R3 First person and back',
+    sit: ['Tab opens your bag · G is your phone',
+      '□ Open your bag',
       'Bag opens your bag'],
     break: ['Space takes a sip (a drag), held for as long as you like · J L I K or the mouse looks round · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · either stick looks round · △ another when it is done · ◯ back on the bike, keeping what is left',
       'Sip takes a sip (a drag), held for as long as you like · drag to look round · Another when it is done · Menu back on the bike, keeping what is left'],
@@ -3336,6 +3336,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const [fx, fz] = world.GARAGE.face, base = Math.atan2(fx, fz);
       mode.yaw = base + Math.max(-1, Math.min(1, ((mode.yaw - base + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI - (aim.x + (Math.abs(aim.rx) > 0.15 ? aim.rx : 0)) * 0.9 * dt));
     } else if (!mode.sleep?.abed) lookRound(dt, aim);
+    if (aim.r3 && !k.r3 && !mode.home && !mode.room && !mode.sleep && !mode.turns) keepSeatView(mode.first = !fp());
+    k.r3 = aim.r3;
+    if (fp() !== !!mode.eyes) {                      // into your own eyes, looking as you sit, and back out to the view of the fire
+      if ((mode.eyes = fp())) Object.assign(mode, { sat: me.rotation.y, out: [mode.yaw, mode.pitch], yaw: me.rotation.y - Math.PI, pitch: 0 });
+      else { me.rotation.y = mode.sat; [mode.yaw, mode.pitch] = mode.out; }
+      snap = true;
+    }
     const p = fireG.position, lift = 0;
     const abed = mode.sleep && mode.sleep.abed;
     inTurn(dt);
@@ -3343,7 +3350,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     else if (mode.home) {
       const [cx, cz] = world.GARAGE.shed.couch;
       follow(p.x + Math.sin(mode.yaw) * 4.5, p.y + 1.2, p.z + Math.cos(mode.yaw) * 4.5, V3((p.x + cx) / 2, p.y + 0.2, (p.z + cz) / 2), dt);
-    } else follow(p.x + Math.sin(mode.yaw) * 6.5, p.y + 2.3 - 2.4 * (mode.pitch ?? 0), p.z + Math.cos(mode.yaw) * 6.5, V3(p.x, p.y + 0.7, p.z), dt);
+    } else if (fp()) seatEyes(mode.yaw + Math.PI, (mode.pitch ?? 0) - 0.12, dt);
+    else follow(p.x + Math.sin(mode.yaw) * 6.5, p.y + 2.3 - 2.4 * (mode.pitch ?? 0), p.z + Math.cos(mode.yaw) * 6.5, V3(p.x, p.y + 0.7, p.z), dt);
     const where = mode.room ? mode.room.name : mode.home ? 'Your shed' : mode.site ? mode.site.name : mode.kept ? 'Your camp' : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
     if (mode.sleep && !abed) {                    // on your way to bed; pressed again, you're there
       if (press('a')) { mode.turns = null; mode.sleep.abed = true; }
@@ -4967,12 +4975,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   }
   // Shows the on-foot HUD (hotbar, chip, dot) or hides it, as cheaply as can be: only on a change.
   let footUIOn = null;
-  function footUI(on, aim) {
+  function footUI(on, aim, keep = false) {
     const touchOnly = fingers() && !aim?.pad;
     const show = on && !touchOnly && (!BARE || unlearned());
     if (show !== footUIOn) { footUIOn = show; hotEl.style.display = show ? 'flex' : 'none'; if (!show) { chipEl.style.display = dotEl.style.display = 'none'; chipText = ''; } }
     if (swapT && (!on || swapT < 0)) { swapT = 0; swapEl.style.display = 'none'; }
-    if (!on && chipText) chip('', false);          // on touch the chip shows with no hotbar, so it is put away by itself
+    if (!on && !keep && chipText) chip('', false);          // on touch the chip shows with no hotbar, so it is put away by itself
   }
   function chip(text, dot, mid = dot) {              // mid: under the middle of the view, not down over the hotbar
     if (text !== chipText) { chipText = text; chipEl.innerHTML = text; chipEl.style.display = text ? 'block' : 'none'; }
@@ -5410,7 +5418,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (standPending) { standUp(); vault = null; stand(...standPending.slice(0, 3)); footCam = standPending[3] ?? standPending[2]; snap = true; footPitch = 0; standPending = null; }
     const { mateBy, offered, at: hangout } = seshTick(dt, aim);
     mode.hangout = !!hangout || versus?.kind === 'hang';
-    if (mode.seat) { footUI(false); seatFrame(dt, aim, bagKey, mateBy, offered); return; }
+    if (mode.seat) { footUI(false, null, true); seatFrame(dt, aim, bagKey, mateBy, offered); return; }
     if (mode.swing) { swingFrame(dt, aim); return; }
     if (mode.play) { playFrame(dt, aim); return; }
     footUI(true, aim);
@@ -5600,6 +5608,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     meDo.sit = true; meDo.seatY = id ? CHAIRS[id].seat : SIT_GROUND; meDo.moving = 0;
     mode.wait = 0.2;
     if (by && pantry(state).meal.fish) toast('The fire\'s right there for your fish. It\'s in the bag.', 4);
+    if (fp() && !footFirst(state.settings)) snap = true;   // down into your own eyes, if that is how you last sat
   }
   // The couch in your shed yard (Finn, 2026-12-20: "you should be able to like do everything from the couch, like probably like roll
   // spliffs and have beers and all that"): sitting on foot, as anywhere (seatFrame), so the whole bag works from it: a beer and a
@@ -5809,6 +5818,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // In first person the eyes go to it, unless you look elsewhere.
     if (fp() && C.t < 1.2 && camAt.idle > 0.1) { const k = 1 - Math.exp(-4 * dt), to = mode.seat.yaw - 0.15; footPitch += (-0.8 - footPitch) * k; footCam += Math.atan2(Math.sin(to - footCam), Math.cos(to - footCam)) * k; }
   }
+  const SEAT_TOLD = 9;                             // s the seat's two buttons stay up
   const SEAT_BACK = 5.5, COUCH_BACK = 4.2;         // how far off the camera is while you sit, metres
   // ---- What your hands do by the fire, sat down (fireside.js, firesideMesh.js): play, toast a marshmallow, carve. mode.seat.work is the one going
   // on: { kind, what, t, w (how far the hands have come to it), view (the camera, as in seatFrame) }. ✕ or Space puts it away. ----
@@ -5943,17 +5953,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // R3, C or the View button: first person and back, for as long as you sit here (it starts as the setting says). (Finn, 2026-12-22:
     // "more zoomed out from third person, and then have the option to pop into first person".)
     if (aim.r3 && !mode.wasR3 && !(mode.wait > 0)) {
-      s.first = !fp(); snap = true;
+      s.first = !fp(); snap = true; s.told = 0; keepSeatView(s.first);
       if (!s.first) me.rotation.y = chairG.rotation.y = s.yaw;     // facing as you sat down
     }
     const c = footCam, fx = Math.sin(c), fz = Math.cos(c);
     if (fp()) {
-      me.visible = true;
-      me.rotation.y = c; chairG.rotation.y = c;     // in first person you turn in the seat with the view, so the hands stay in it
-      // From the eyes as sat: the standing eye, moved as far as the head has gone down and back (poseMe placed the body).
-      const e = eye();
-      if (dressed) e.add(me.localToWorld(dressed.mouth.clone().applyMatrix4(dressed.body.matrix)).sub(me.localToWorld(dressed.mouth.clone())));
-      follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2 + headTilt()), e.z + fz * 6), dt, true);
+      chairG.rotation.y = c;
+      seatEyes(c, footPitch - 0.2, dt);
     } else {
       // Well back, so the place you sat down in is in the picture; nearer where a wall, a trunk or a bank is in the way (behind,
       // footwork.js). The couch is against the wall: the camera is out in the yard, looking back at you.
@@ -6018,17 +6024,20 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         save();
       }
     }
+    // The two buttons every seat has, down where the action button's words are: for a while after you sit down or change the view, and again
+    // when you press something. (On touch the buttons say so themselves.)
+    s.told = aim.act || bagKey ? 0 : (s.told || 0) + dt;
+    chip(s.told < SEAT_TOLD && !s.work && !s.cook?.hands && !cellUI.up && !fingers() ? `<b style="color:#facc15">${aim.pad ? 'R3' : 'C'}</b> ${fp() ? 'Third' : 'First'} person &nbsp;·&nbsp; <b style="color:#facc15">${aim.pad ? '✕' : 'Space'}</b> Get up` : '', false);
     if (s.work) { handsFrame(dt, aim, bagKey); return; }
     const X = actKey(aim), BAG = aim.pad ? '□' : fingers() ? 'Bag' : 'Tab';
-    const rest = fingers() ? '' : ` · ${aim.pad ? 'R3' : 'C'} ${fp() ? 'third' : 'first'} person · ${aim.pad ? '✕' : 'Space'} gets up`;   // on touch the buttons say so themselves
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.picnic ? 'At the picnic' : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${s.cook.grind > 0 ? 'Grinding the beans' : BREWERS[s.cook.what] ? `${BREWERS[s.cook.what].name}: ${brewStep(s.cook.what, s.cook.t / s.cook.T) && BREWERS[s.cook.what].steps.find(q => q[0] === brewStep(s.cook.what, s.cook.t / s.cook.T)[0])[2]}` : `${(SNACKS[s.cook.what] ?? COFFEES[s.cook.what]).name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
-      + (both ? ` · ${both} in hand` : '') + (s.camp && !offered && !mateBy ? ` · ${X} ${bedtime() ? 'turns in for the night' : 'held lets the evening go by'}` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${gear.hand === 'kendama' && !s.cook && !fingers() ? `${aim.pad ? 'R2' : 'F'} plays kendama · ` : ''}${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
+      + (both ? ` · ${both} in hand` : '') + (s.camp && !offered && !mateBy ? ` · ${X} ${bedtime() ? 'turns in for the night' : 'held lets the evening go by'}` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}` : ` · ${gear.hand === 'kendama' && !s.cook && !fingers() ? `${aim.pad ? 'R2' : 'F'} plays kendama · ` : ''}${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}`);
     if (s.camp) {                                    // in camp the words go after a while, and come back at bed time or when you touch something
       const bed = bedtime(), still = !aim.act && !aim.r3 && !bagKey && !offered && !mateBy && !s.cook;
       s.quiet = still && bed === s.bed ? (s.quiet || 0) + dt : 0; s.bed = bed;
-      panel.textContent = s.cook || offered || mateBy ? panel.textContent : `${s.bench}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''} · ${X} ${bed ? 'turns in for the night' : 'held lets the evening go by'} · ${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? '✕' : 'Space'} gets up`}`;
+      panel.textContent = s.cook || offered || mateBy ? panel.textContent : `${s.bench}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''} · ${X} ${bed ? 'turns in for the night' : 'held lets the evening go by'} · ${BAG} the bag`;
     }
     panel.style.display = cellUI.up || s.quiet > 7 || !s.camp && !s.cook && !offered && !mateBy && !both ? 'none' : 'block';   // sat with nothing going on, no words but the few at the foot (footTips)
     const act = aim.act && !wasAct, up = aim.a && !wasA, play = gear.hand === 'kendama' && !s.cook && ((aim.r2 && !mode.wasR2) || (aim.use && !mode.wasUse));   // sat down with the kendama in hand: up you get, and play
@@ -6437,10 +6446,23 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     fill.style.width = `${(threw ? charge : aim.held ? charge : 0) * 100}%`;
     return threw;
   }
+  // First person or third while you sit: R3, C or View, at any seat, and the next seat starts the way you left the last one (Finn, 2026-12-29:
+  // "for sit down and look in the various benches and nice spots, there should be a button for going to first person"). A camp's fire
+  // too, but not on your way to bed, asleep, or where the view stays out in front of a wall.
+  const keepSeatView = on => { state.settings.viewSeat = on ? 'first' : 'third'; };
+  const campEyes = () => !mode.home && !mode.room && !mode.sleep && !mode.turns && (mode.first ?? seatFirst(state.settings));
+  // From the eyes as sat, looking along yaw c: the standing eye, moved as far as the head has gone down and back (poseMe placed the body).
+  function seatEyes(c, pitch, dt) {
+    me.visible = true; me.rotation.y = c;           // you turn in the seat with the view, so the hands stay in it
+    const e = eye();
+    if (dressed) e.add(me.localToWorld(dressed.mouth.clone().applyMatrix4(dressed.body.matrix)).sub(me.localToWorld(dressed.mouth.clone())));
+    follow(e.x, e.y, e.z, new THREE.Vector3(e.x + Math.sin(c) * 6, e.y + 6 * Math.tan(pitch + headTilt()), e.z + Math.cos(c) * 6), dt, true);
+  }
+
   const look = new THREE.Vector3();
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
-  const fp = () => (mode?.seat?.first ?? footFirst(state.settings)) && mode?.kind !== 'film' && !mode?.swing && !mode?.play && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
+  const fp = () => (mode?.seat ? mode.seat.first ?? seatFirst(state.settings) : mode?.kind === 'camp' ? campEyes() : footFirst(state.settings)) && mode?.kind !== 'film' && !mode?.swing && !mode?.play && !mode?.para?.bike && lifted.t == null;   // the rope swing is watched from the bank
   const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
   // A change of view a short way off (on or off the bike, sitting down, a slingshot raised or put away) glides there instead of
   // cutting: glide(T) keeps where the camera is now, and glided(dt), after each frame has put the camera where it wants it, eases
