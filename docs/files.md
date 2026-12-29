@@ -306,6 +306,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
 | `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
 | `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
+| `src/year/pace.js` | The four steps the small trees' abilities open in along Story mode. Rules only. |
+| `src/year/growing.js` | Where there is still something to grow, on Story mode's maps: a line and a small tree for each teacher and each open small tree. Rules only. |
 | `src/year/lamps.js` | The lamps of a dark town that burn in the water: bulbs along the eaves, found from the roofs as drawn, and lanterns across the way. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
@@ -454,7 +456,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
 | `src/bikemagicMesh.js` | Those drawn: the flowers behind the wheels, the super sprint's fire and flowers, the light of the line. |
 | `src/flowline.js` | The line: a color for each swap from one way of moving to another without stopping. |
-| `src/thingview.js` | Those trees drawn, as a second page of the skill tree screen. |
+| `src/thingview.js` | Those trees drawn, one to a page of the skill tree screen. |
+| `src/orchard.js` | All of them on one hill round the apple tree: what Skill tree opens on. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside where sprints start: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |

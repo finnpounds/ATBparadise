@@ -11,10 +11,11 @@
 export const HOP2 = 3.6, LIGHT = 3, SKIM = 5.8;          // m/s up; s; m/s, 13 mph (guesses, all three)
 export const SPRINT = { last: 3, least: 0.35, rest: 7, soon: 2, push: 7.5, top: 10, most: 25 };       // s; s; m/s²; m/s gained; and never by itself past this, 56 mph (guesses)
 // What each step of the legs' branch is worth, on top of the last. All guesses, to be felt.
-export const LEGS = { climber: { climb: 1.35, torque: 1.2 }, engine: { power: 1.25, sprint: 1.25 }, tireless: { stamina: 2, recover: 1.8, hop: 1.2 } };
-export function legsOf(can) {
+export const LEGS = { start: { torque: 1.4 }, climber: { climb: 1.35, torque: 1.2 }, engine: { power: 1.25, sprint: 1.25 }, tireless: { stamina: 2, recover: 1.8, hop: 1.2 } };
+export const OFF_THE_LINE = 4.5;                          // m/s, 10 mph: the good start is only for your first strokes (a guess)
+export function legsOf(can, v = 0) {
   let legs = null;
-  for (const id in LEGS) if (can(id)) for (const k in LEGS[id]) (legs ??= {})[k] = (legs[k] ?? 1) * LEGS[id][k];
+  for (const id in LEGS) if ((id !== 'start' || v < OFF_THE_LINE) && can(id)) for (const k in LEGS[id]) (legs ??= {})[k] = (legs[k] ?? 1) * LEGS[id][k];
   return legs;
 }
 const OVER = 0.7;                                         // m over the ground the light keeps you, climbing with a rise to do it

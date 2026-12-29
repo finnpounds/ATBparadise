@@ -135,7 +135,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - The words are Claude's.
 
 **A very small tree** (Finn, 2026-12-28, 12:27 am ET: "and have skill tree well introduced in the story"; 12:49 am: "when will skill trees in story be playable"; not yet played by Finn)
-- `sprout.js`, in any free stretch once the big tree is yours, so games already under way get it as well. Something is caught in your back wheel; you stop on grass and look; a sapling comes up beside it; the bike's page opens with Flowers lit; you ride on and they come up behind you. The first person you pass says your bike's leaking flowers, and Wren's did that.
+- `sprout.js`, in any free stretch once the big tree is yours, so games already under way get it as well. Something is caught in your back wheel; you stop on grass and look; a sapling comes up beside it; the bike's page opens with A good start lit; you set off again, quicker than you did. The first person you pass says you're quick off the mark, and Wren was. (Flowers till 2026-12-29, when Finn wanted those "way later": skill-tree.md, "Four steps".)
 - The others grow at places of their own, each with somebody who looks after it (docs/skill-tree.md, "Places and people", since 2026-12-28).
 - Scenes hold them (`hold`, in `D.free` and `D.aside`), and so do Pim's race and Dee's time. Rod and skis have no tree yet.
 - The words are Claude's. Not felt on a controller, nor heard.
