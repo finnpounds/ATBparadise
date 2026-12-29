@@ -68,7 +68,7 @@ export const TALES = {
   'rivendell-atlantis': ['The one they would keep if they could keep one.', 'It has been the same for so long that it has been out of fashion twice.', 'There is an island by that name. Nobody has come back to say it is not true.'],
   'rivendell-atlantis-650b': ['The same as the old one, a wheel size up, and do not write in.', 'The newsletter explained the wheel size over four pages. The fifth was a recipe.', 'It is a little bluer. That is the water.'],
   'rivendell-sam-hillborne': ['Quick for them. That is still not quick.', 'Ned was the postman. He rode the first one and forgot to give it back.', 'The lugs have little thistles if you hold a lamp low.'],
-  'rivendell-gus-boots-willsen': ['The top tube rises a little, like bread.', 'Otis tested it in rubber boots because it was that sort of month.', 'It is so long that it arrives twice.'],
+  'rivendell-gus-boots-willsen': ['The top tube sags in the middle, like a good bed.', 'Otis tested it in rubber boots because it was that sort of month.', 'It is so long that it arrives twice.'],
   'rivendell-wolbis-slugstone': ['Two top tubes, one long back end, no rush at all.', 'It has two names because there were two builders and one bicycle.', 'It has been overtaken by a tortoise, which stopped to talk.'],
   'rivendell-hunqapillar': ['A second top tube, for carrying things out of the past.', 'They found the drawing at the bottom of a drawer, under some ice.', 'It remembers every hill.'],
   'rivendell-platypus': ['Two thin tubes from the front to the back, and nothing to climb over.', 'Nobody believed the first drawing was real either.', 'It has a small spine. You will find it with your ankle once.'],
@@ -111,7 +111,7 @@ export const TALES = {
   'velo-orange-piolet': ['A town bike in stout shoes.', 'It grows where other bikes have stopped.', 'The green has a little white in it. You have to be told.'],
   'velo-orange-neutrino': ['Small, sweet, fits in the hall.', 'It goes through the smallest gap in the market. Literally, on Saturdays.', 'It is what is left when you take away everything you do not need on a Tuesday.'],
   // Crouton, Rugbrød
-  'crumbworks-chunk': ['Bare steel, brass at every joint, a small rise in the middle.', 'The lump is where the torch paused. They measured it and did it again.', 'The list is two years long. The person at the top of it is the builder’s sister.'],
+  'crumbworks-chunk': ['Bare steel, brass at every joint, and one long sag from front to back.', 'The sag is where the builder sat down. They measured it and did it again.', 'The list is two years long. The person at the top of it is the builder’s sister.'],
   'stridsland-beachcomber': ['Goes along the edge and picks things up.', 'There is sand in the first one that is older than the company.', 'It rolls best with the tide out.'],
   'stridsland-barge': ['Wide, slow to start, very hard to stop.', 'It has right of way over smaller bikes. It does not. It acts like it.', 'There is a bell. There ought to be a horn.'],
   'stridsland-boom-boat': ['Tie it to the big one.', 'It fits in a lift, a boat and most cupboards.', 'Two people have ridden it at once. It did not say anything.'],

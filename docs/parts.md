@@ -47,7 +47,7 @@ Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding
   Makers' own figures (Finn, 2026-12-22, of Crust's and Stridsland's frames: "consider their tire clearance as well for larger tires. Should be like the WTB Ranger 2.8s in there"):
   `TAKES` in catalogue.js is the widest tyre a maker says a frame takes, by wheel size, and `why()` holds to it as well as to `room()`; over 65 mm it makes the frame a plus frame. The Nor'Easter,
   Evasion, Scapegoat, Wombat (tight), Beachcomber (on 26s) and Barge take the new Ranger 2.8 (`wtb-ranger-28`, 26 and 27.5); the Romanceur, Bombora, Lightning Bolt, Malocchio and Dreamer don't. The Wombat is a
-  27.5" frame (it was 26). `mostOn650` lets a 26" frame's maker allow more on 650b than the 43 mm of a conversion. The Evasion takes disc or rim brakes here so old builds keep theirs; the real one is disc.
+  27.5" frame (it was 26). `mostOn650` lets a 26" frame's maker allow more on 650b than the 47 mm of a conversion. The Evasion takes disc or rim brakes here so old builds keep theirs; the real one is disc.
 - Hubs are a part slot and set the freewheel sound (clicks per turn, pitch, loudness).
 - Wheels (Finn, 2026-12-17, "you can find rims and spokes and hubs... take them to a wheel builder"): the
   Wheels tab holds tyres, rims, spokes, hub and lacing (3-cross, 2-cross, radial front). Rims, spokes, hub and
@@ -98,7 +98,7 @@ Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding
   the last of `WORKSHOPS`, a grey shed placed by a search at the very end of world.js so nothing else moved; no parcels go to it, it is
   no alleycat checkpoint). It alone cold-sets (other workshops point to it), brazes disc tabs on a steel rim-brake frame and fork
   (`build.mods[frame].disc`: mounts become 'both') and moves a steel 26" frame's brake posts up 12.5 mm (`mods.posts`); its shelf is
-  steel frames. Any 26" frame can run 650b wheels (`build.wheel`, the Wheel size row on the Wheels tab, a wheel build): tyres up to 43 mm
+  steel frames. Any 26" frame can run 650b wheels (`build.wheel`, the Wheel size row on the Wheels tab, a wheel build): tyres up to 47 mm (43 until 2026-12-28, when old frames got 5 mm more room)
   (`CLEAR_26` 56 less `LIFT_650` 12.5; Babyshoe Pass and Pari-Moto 650b × 42 added), cantilevers reach but bite 10% weaker unless the
   posts are moved, V-brakes need the posts moved (and then can't reach a 26" rim), discs don't care. `wheelOf`, `mountsOf`, `modsOf` in catalogue.js.
 - Paint jobs and frame building (Finn, 2026-12-20: "add the option to add like fades and different layers of color and decals"; "an option

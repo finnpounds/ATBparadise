@@ -1,5 +1,5 @@
 // What is really yours. Every new save holds a starter of each thing (gear.js, filming.js, fishing.js): a disc, a slingshot, a rod, a camera, a camcorder, binoculars and a kendama. That is Explore's.
-// In Story mode you have what you were given, bought or found there, and nothing else (Finn, 2026-12-28: "Why is that in there if it gets given to you by the NPCs who start the missions over time?"; docs/story-mode.md).
+// In Story mode you have what you were given, bought or found there, and nothing else (Finn, 2026-12-28: "Why is that in there if it gets given to you by the NPCs who start the missions over time?"; docs/finds-bags.md).
 // The save itself is left alone, so whatever anybody handed you counts from the moment they did, in games begun before this too. Ask here, not the save, before showing or using one. No rendering.
 import { BARE } from './maps.js';
 export const rule = { given: BARE };          // (check.mjs turns it)

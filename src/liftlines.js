@@ -49,6 +49,42 @@ export function ropeOf(l) {
   };
   return { total, at, up: t => t * l.len - m0, down: t => run + bend + m1 - t * l.len };
 }
+// Getting on (Finn, 2026-12-29: "when you're riding the lifts, you just pass through chairs, have the lifts like actually cycle up and down in a way that
+// makes sense"): which of the `count` things on the rope, `gap` apart, you ride, and how the rope brings it. `phase` is how far round the first of them is,
+// `s0` the place on the rope they are got on at, `v0` the rope's speed. Returns { i, d (how far short of you it is), arrive (seconds till it is there), left(f): how far it still
+// has to come after f seconds, clear: when what stood in your way has gone by (0: nothing did) }. While you ride, the rope goes as you do, so nothing on it ever gains on anything else.
+const ROLL = 0.8;                                       // seconds the bike takes to roll to the load line
+export function loading(kind, count, gap, phase, s0, v0) {
+  const least = kind === 'chair' ? 1.5 : 0.3;           // a chair closer behind you than this goes by, and the next is yours; a cabin is got into from beside it, and a T-bar comes over your head
+  let i = 0, d = Infinity, ahead = Infinity;
+  const total = count * gap;
+  for (let k = 0; k < count; k++) {
+    const far = (((s0 - phase - k * gap) % total) + total) % total;
+    if (far >= least && far < d) { d = far; i = k; }
+    const past = far < least ? -far : total - far;       // how far past the load line it is
+    if (past < ahead) ahead = past;
+  }
+  const hold = d < 6, slip = hold ? 0.1 * v0 : 0;        // one close behind waits for you to be there
+  const arrive = hold ? ROLL + Math.max(0.9, d / 4) : Math.max(1.8, d / (kind === 'gondola' ? 11 : 5.5));
+  const left = f => {
+    if (f >= arrive) return 0;
+    if (hold) return f < ROLL ? d - slip * ease(f / 0.4) : (d - slip) * (1 - ease((f - ROLL) / (arrive - ROLL)));
+    const t = f / arrive;                               // from the rope's own speed to a stop
+    return d * (1 - ease(t)) - v0 * arrive * t * (1 - t) * (1 - t);
+  };
+  let clear = 0;
+  if (kind === 'chair' && ahead < PAST) while (clear < arrive && d - left(clear) < PAST - ahead) clear += 0.05;
+  return { i, d, arrive: Math.max(arrive, clear && clear + ROLL + 0.3), left, clear };
+}
+const PAST = 2.2;                                       // metres past the load line a chair, and the hook behind it, are out of your way
+const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+// Whether something hanging from the rope at p is about to run into somebody at (x, y, z): the lift waits for them, as its crew would have it do.
+export function inTheWay(l, p, x, y, z) {
+  const kind = world.liftKind(l), dx = x - p.x, dz = z - p.z;
+  if (kind === 'tbar' || Math.abs(dx) + Math.abs(dz) > 5 || p.y - y > world.lookOf(l).end + 0.6 || y > p.y) return false;   // a T-bar goes by over your head, and so does everything out on the line
+  const sh = Math.sin(p.heading), ch = Math.cos(p.heading), on = dx * sh + dz * ch;
+  return on > -0.3 && on < (kind === 'gondola' ? 2.8 : 2.3) && Math.abs(dx * ch - dz * sh) < (kind === 'gondola' ? 1.35 : 1.05);
+}
 // A hill railway's has no way round: a track up and a track down beside it, and a car stops at the end of its own. `high(m)`: how high, m metres up from the bottom.
 function trackOf(l) {
   const R = world.lookOf(l).across, run = l.towers.at(-1).t * l.len - l.towers[0].t * l.len, m0 = l.towers[0].t * l.len, down = 1e6;

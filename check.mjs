@@ -791,11 +791,15 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   }
   const inners = [...new Set(PARTS.rims.map(r => r.inner))], catalogued = new Set(PARTS.frame);
   let tried = 0, worst = Infinity, tight = Infinity;
-  for (const frame of frames) {
+  const { canDimple, dimpled } = await import('./src/catalogue.js');
+  // canDimple frames go round twice: as they are, and with the chainstays dimpled for a plus tire (mods.dimple).
+  let dimples = 0, gained = 0;
+  for (const [bare, dimple] of frames.flatMap(f => catalogued.has(f) && canDimple(f) ? [[f, false], [f, true]] : [[f, false]])) {
+    const mods = dimple ? { mods: { [bare.id]: { dimple: true } } } : {}, frame = dimpled(bare, mods); let wider = 0;
     const wheels = frame.wheel === '26' && !frame.fatTyres ? ['26', '650b'] : [frame.wheel];
     for (const wheel of wheels) {
       const rim = PARTS.rims.find(r => r.sizes.includes(wheel) && !r.fat) ?? PARTS.rims[0];
-      const build = { ...STOCK, frame: frame.id, rims: rim.id, ...(wheel !== frame.wheel ? { wheel } : {}) };
+      const build = { ...STOCK, frame: frame.id, rims: rim.id, ...mods, ...(wheel !== frame.wheel ? { wheel } : {}) };
       const ok = [];
       for (const t of PARTS.tyres) for (const inner of inners) {
         if (!(wheel in t.fit)) continue;
@@ -803,17 +807,18 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
         if (!r) continue;
         const b = { ...build, rims: r.id }, width = t.fit[wheel][1] + 0.4 * (inner - 19);
         // why() finds a frame by id, so the framebuilder's drawings (not in the catalogue) go by room() and the fat tyre and rim rules
-        if (catalogued.has(frame) ? why('tyres', t, b) || why('rims', r, b) : width > room(frame, wheel) || t.fit[wheel][1] > 65 || r.fat) continue;
+        if (catalogued.has(bare) ? why('tyres', t, b) || why('rims', r, b) : width > room(frame, wheel) || t.fit[wheel][1] > 65 || r.fat) continue;
         const g = gaps({ ...frame, wheel }, width);
         expect(g.crown >= 0.0059 && g.down >= 0.0059 && g.seat >= 0.0029,
           `${title(frame)} with the ${title(t)} (${width.toFixed(1)} mm on a ${inner} mm rim) clips: crown ${(g.crown * 1000).toFixed(1)}, down tube ${(g.down * 1000).toFixed(1)}, seat tube ${(g.seat * 1000).toFixed(1)} mm`);
         const air = beside({ ...frame, wheel }, width);
         expect(air >= 0, `${title(frame)} with the ${title(t)} (${width.toFixed(1)} mm) rubs a stay, a fork blade or the chain by ${(-air * 1000).toFixed(1)} mm`);
         worst = Math.min(worst, g.crown, g.down, g.seat); tight = Math.min(tight, air);
-        ok.push(t.id); tried++;
+        ok.push(t.id); tried++; if (dimple && wheel === frame.wheel && t.fit[wheel][1] > 65) wider++;
       }
       if (wheel === frame.wheel) expect(ok.length > 0, `no tyre clears ${title(frame)}`);
     }
+    if (dimple) { dimples++; if (wider) gained++; }
   }
   for (const f of drawn) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   // Makers' figures (TAKES in catalogue.js): the frames sold for 2.8s take the Ranger 2.8 on a 25 mm rim, the others don't, and nothing goes past a figure.
@@ -821,7 +826,8 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   for (const id of ['crust-noreaster', 'crust-evasion', 'crust-scapegoat', 'crust-wombat', 'crust-feral', 'stridsland-beachcomber', 'stridsland-barge']) expect(ranger(id), `the ${id} does not take a Ranger 2.8`);
   expect(ranger('crust-evasion', '650b') && !ranger('stridsland-beachcomber', '650b'), 'the Evasion takes 27.5 x 2.8, the Beachcomber only 27.5 x 2.6');
   for (const id of ['crust-romanceur', 'crust-bombora', 'crust-lightning-bolt', 'crust-malocchio', 'crust-dreamer']) expect(!ranger(id), `the ${id} takes a Ranger 2.8, which its maker does not allow`);
-  console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm, beside the stays and blades ${(tight * 1000).toFixed(1)} mm past the knobs)`);
+  console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm, beside the stays and blades ${(tight * 1000).toFixed(1)} mm past the knobs). ${dimples} frames can have their chainstays dimpled.`);
+  expect(dimples > 40 && gained === dimples, `dimpled chainstays: ${dimples} frames can be, and only ${gained} of them take a wider tire for it`);
 }
 // Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
 // builder; stashes and shelves hold a part's colours no more often than a part in one colour.
@@ -987,7 +993,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const coldSet = withPart({ ...STOCK, cold: { [STOCK.frame]: 126 } }, 'hubs', 'shimano-deore-freewheel-hub');
   console.log(`  a 130 mm hub in the 135 mm Karakoram goes in: "${sprung}"; cold-set to 126 mm, the frame takes the freewheel hub (${coldSet.hubs === 'shimano-deore-freewheel-hub' ? 'yes' : 'no'})`);
   expect(sprung && coldSet.hubs === 'shimano-deore-freewheel-hub', 'hub spacing: a 5 mm difference should go in with a note, and a cold-set frame should take the hub');
-  // 650b conversions and the framebuilder (Finn, 2026-12-19): a 26" frame on 650b wheels takes tyres up to 43 mm; cantilevers
+  // 650b conversions and the framebuilder (Finn, 2026-12-19): a 26" frame on 650b wheels takes tyres up to 47 mm (43 until 2026-12-28); cantilevers
   // reach (a little weaker), V-brakes need the posts moved; brazed disc tabs let a rim-brake frame take discs.
   {
     const conv = normalise({ ...STOCK, wheel: '650b' }), cp = resolve(conv);
@@ -995,7 +1001,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     const vBack = normalise({ ...vPosts, wheel: undefined }), disc = normalise({ ...STOCK, brakes: 'avid-bb7-mtb', mods: { [STOCK.frame]: { disc: true } } });
     const weak = gearing(cp).brake < gearing(resolve(STOCK)).brake;
     console.log(`  650b conversion of the Karakoram: ${cp.rims.brand} ${cp.rims.name}, ${cp.tyres.size}, ${cp.brakes.name}${weak ? ' (cantis set high: weaker)' : ''}; V-brakes ${vOn.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, with the posts moved ${vPosts.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, back on 26" ${vBack.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}; brazed tabs take ${disc.brakes} with ${disc.hubs} and ${disc.rotors}`);
-    expect(cp.frame.wheel === '650b' && cp.rims.sizes.includes('650b') && cp.tyres.fit['650b'] && cp.tyres.fit['650b'][1] <= 43, '650b conversion: 650b rim and a tyre that clears');
+    expect(cp.frame.wheel === '650b' && cp.rims.sizes.includes('650b') && cp.tyres.fit['650b'] && cp.tyres.fit['650b'][1] <= 47, '650b conversion: 650b rim and a tyre that clears');
     expect(why('tyres', part('tyres', 'panaracer-gravelking-sk'), conv), '650b conversion: a 48 mm tyre should not clear a 26" frame');
     expect(weak && vOn.brakes !== 'shimano-xtr-m950-v' && vPosts.brakes === 'shimano-xtr-m950-v' && vBack.brakes !== 'shimano-xtr-m950-v', '650b conversion: brake reach rules');
     expect(disc.brakes === 'avid-bb7-mtb' && part('hubs', disc.hubs).disc && disc.rotors !== 'none', 'brazed disc tabs: disc brakes with a disc hub and rotor');
@@ -1416,6 +1422,31 @@ if (!process.env.MAP) {
   // The frames that came from real bikes, drawn again as our own (ownframes.js): with the makers on every one has a shape, a line and two bits of lore of its own, still room for a tire, and a saddle that goes low enough for a rider of 5'7".
   const redrawn = `import { PARTS } from './src/catalogue.js'; import { room, lowestPost } from './src/geometry.js'; const on = PARTS.frame.filter(f => !f.id.startsWith('w-') && !f.with);
     const said = on.flatMap(f => [f.says, ...(f.lore ?? [])]); console.log(JSON.stringify([on.length, said.length - new Set(said).size, on.filter(f => !f.look?.fresh || !f.says || f.lore?.length !== 2 || lowestPost(f) > 25 || !(room(f) >= (f.wheel === '700c' ? 25 : 48))).map(f => f.id)]))`;
+  // Forks to swap (forks.js; Finn, 2026-12-28): asked in a process of its own. Every fork goes on some bike and comes off again, each is as long as it says once it is on,
+  // the bike still stands on both wheels, a threadless one brings its headset and stem with it, the paint takes, and a bike that never had one is as it was.
+  const swapped = `const C = await import('./src/catalogue.js'), F = await import('./src/forks.js'), E = await import('./src/economy.js'), G = await import('./src/tune.js'), w = await import('./src/world.js'), { PARTS, STOCK, withPart, why, resolve, normalise } = C, bad = [];
+    let pairs = 0, turn = 0, wider = 0; const on = {};
+    for (const f of PARTS.frame) { const b = withPart(STOCK, 'frame', f.id), was = resolve(b); if (b.fork !== 'none' || was.frame.forkPart) bad.push(f.id + ' comes with a swapped fork');
+      for (const k of PARTS.fork) { if (k.id === 'none' || why('fork', k, b)) continue;
+        const c = withPart(b, 'fork', k.id), p = resolve(c), g = p.frame; pairs++; on[k.id] = 1;
+        if (c.fork !== k.id) { bad.push(k.id + ' falls off ' + f.id); continue; }
+        if (Math.abs(F.forkLength(g) * 1000 - k.length) > 0.6 || Math.abs(g.headAngle - was.frame.headAngle) > 2 || g.bbDrop > was.frame.bbDrop + 0.02) bad.push(k.id + ' sits wrong on ' + f.id);
+        if (g.threaded !== k.threaded || p.headset.cups !== (k.threaded ? 'threaded' : 'threadless')) bad.push(k.id + ' on ' + f.id + ' keeps the old headset');
+        for (const s of ['headset', 'stem', 'brakes', 'tyres', 'rims', 'hubs']) if (why(s, p[s], c)) bad.push(k.id + ' on ' + f.id + ': the ' + s + ' does not go on, ' + why(s, p[s], c));
+        turn = Math.max(turn, Math.abs(g.headAngle - was.frame.headAngle)); if (pairs % 5) continue;      // the slow ones on every fifth pair
+        if (Object.values(G.rideStats(c)).some(v => typeof v === 'number' && !Number.isFinite(v))) bad.push(k.id + ' on ' + f.id + ' has no ride numbers');
+        if (JSON.stringify(resolve(withPart(c, 'fork', 'none')).frame) !== JSON.stringify(was.frame)) bad.push(f.id + ' is not itself again without ' + k.id); } }
+    for (const k of PARTS.fork) if (k.id !== 'none' && !on[k.id]) bad.push(k.id + ' goes on nothing');
+    const O = await import('./src/geometry.js');      // a fat bike's back tire stands well off its seat tube (Finn, 2026-12-28: "fat bike rear tire clearance is too tight")
+    for (const f of PARTS.frame) if (f.fatTyres && F.forkLength(f) < 0.46) bad.push(f.id + ' has a short fork for a fat bike');      // (Finn, 2026-12-28: "a longer axle to crown on the fork")
+    for (const f of PARTS.frame.filter(f => f.fatTyres)) for (const rim of PARTS.rims.filter(r => r.fat)) for (const t of PARTS.tyres) { const b = normalise({ ...STOCK, frame: f.id, rims: rim.id, tyres: t.id }), p = resolve(b); if (b.tyres !== t.id || b.rims !== rim.id) continue;
+      const L = O.layout(p), d = [L.cluster[1] - L.bb[1], L.cluster[2] - L.bb[2]], air = Math.abs((L.rear[1] - L.bb[1]) * d[1] - (L.rear[2] - L.bb[2]) * d[0]) / Math.hypot(...d) - 0.016 * f.fat - L.R; if (air < 0.015) bad.push(f.id + ' with ' + t.id + ' has ' + (air * 1000).toFixed(0) + ' mm behind the seat tube'); }
+    const i = w.WORKSHOPS.findIndex(q => q.kind === 'frames'), rack = n => E.forkRack(i, { odo: n * E.RESTOCK, owned: Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])), bought: [] });
+    if (i >= 0 && [0, 1, 2, 3].some(n => rack(n).length !== E.FORK_RACK || rack(n).some(o => !(o.price > 0)))) bad.push('the fork rack is short');
+    console.log(JSON.stringify([PARTS.fork.length - 1, pairs, turn, bad]))`;
+  const [forkKinds, forkPairs, forkTurn, forkBad] = JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', swapped], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' }).stdout.trim().split('\n').at(-1) || '[0,0,0,["it stopped"]]');
+  console.log(`Forks to swap: ${forkKinds}, ${forkPairs} pairs of frame and fork, the head angle moves ${forkTurn.toFixed(1)} degrees at most`);
+  expect(forkKinds >= 20 && !forkBad.length, `swapped forks: ${forkBad.slice(0, 6).join('; ')}`);
   const [ownFrames, saidTwice, unfinished] = JSON.parse(spawnSync('node', ['--input-type=module', '-e', redrawn], { encoding: 'utf8' }).stdout || '[0,0,["it did not run"]]');
   console.log(`Frames drawn again as our own: ${ownFrames}.`);
   expect(ownFrames && !saidTwice && !unfinished.length, `frames drawn again: ${saidTwice} lines said twice; something missing on ${unfinished.join(', ') || 'none'}`);
@@ -2931,6 +2962,21 @@ console.log('\nHandling:');
   const [clean, , tableMost] = table(true), [, sideways] = table(false);
   console.log(`  tabletop off a 1.5 m ledge: laid over ${(tableMost * 57.3).toFixed(0)}°; straightened in time it lands as a ${clean || 'nothing'}, left laid over it ${sideways ? 'washes out' : 'lands fine'}`);
   expect(clean === 'tabletop' && sideways, 'tabletops should land straight or wash out');
+  // Square still held from the lip (standing, pumping) and the stick swung side to side: a calm sway and level again, not a tabletop one way
+  // and then the other (Finn, 2026-12-29). Held over and kept there it is still a tabletop; pressed in the air, the stick thrown across ends it.
+  const sway = (steer, press = 0, drop = 1.5) => {
+    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? drop : -z * 0.2 }, b = createBike(0, -4, 0, w); b.vz = 9; let up = 0, most = 0, other = 0, whip = 0, trick = '';
+    for (let t = 0; t < 2 && !(up && b.grounded); t += DT) {
+      const air = !b.grounded && b.z > -1; if (air) up += DT;
+      stepBike(b, { pedal: 0, brake: 0, steer: air ? steer(up) : 0, stand: up >= press ? 1 : 0 }, DT, w);
+      if (!b.grounded) { most = Math.max(most, b.table); other = Math.max(other, -b.table); whip = Math.max(whip, Math.abs(b.drift)); } trick ||= b.trick;
+    }
+    return { most: most * 57.3, other: other * 57.3, whip: whip * 57.3, trick, down: b.looped > 0 };
+  };
+  const swings = [1, 1.5, 2, 3].flatMap(hz => [0.6, 1.5, 3].map(drop => sway(t => Math.sin(2 * Math.PI * hz * t), 0, drop))), meant = sway(t => t < 0.6 ? 1 : 0, 0, 3), across = sway(t => t < 0.35 ? 1 : -1, 0.05, 3);
+  console.log(`  stick side to side off a jump, stand held since the lip: leans at most ${Math.max(...swings.map(q => Math.max(q.most, q.other))).toFixed(0)}°, ${swings.filter(q => q.down).length} of ${swings.length} down; kept over it lays ${meant.most.toFixed(0)}° (${meant.trick}); pressed in the air and thrown across, ${across.most.toFixed(0)}° then ${across.other.toFixed(0)}°`);
+  expect(swings.every(q => q.most < 12 && q.other < 12 && !q.down && !q.trick), 'stand held off a lip with the stick swung side to side should only sway');
+  expect(meant.trick === 'tabletop' && !meant.down && across.most > 40 && across.other < 12, 'a tabletop should still come with the stick kept over, and only to one side');
   // Whip: off the same ledge, steer in the air to kick the bike sideways. Let go in time and it lines up for a
   // clean landing (a trick); hold it to the ground and it drifts out of the landing, scrubbing straight.
   const whip = (hold, ledge = 1.5) => {
@@ -3505,6 +3551,21 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     + `Seatpost for ${A.HEIGHT[0]}/178/${A.HEIGHT[1]} cm: ${[A.HEIGHT[0], 178, A.HEIGHT[1]].map(A.postFor).join('/')} mm; ${big.length} frames too tall for a ${A.HEIGHT[0]} cm rider (${big.join(', ')}), ${small.length} too small at ${A.HEIGHT[1]} cm. `
     + `On the Karakoram the back leans ${leans.join('°/')}° from upright.`);
   expect(A.postFor(178) === 60 && leans[0] > leans[1] && leans[1] > leans[2] && JSON.stringify(layout(p)) === JSON.stringify(layout(p, 1)), 'rider height does not set the seatpost and lean as it should');
+}
+
+// Many Hands (Finn, 2026-12-29: "like a special one, a special group set"): earned from the makers' quests and nowhere else, all of it, and it goes together on a bike with either brake.
+{
+  const { HAND_PARTS } = await import('./src/handparts.js'), E = await import('./src/economy.js'), wrong = [], mine = Object.entries(HAND_PARTS).flatMap(([slot, l]) => l.map(p => [slot, p.id])), ids = new Set(mine.map(q => q[1]));
+  for (const [slot, id] of mine) { const p = PARTS[slot].find(q => q.id === id); if (!p?.bling || !p.late) wrong.push(`${id} could be sold or hidden`); }
+  const st = r => ({ odo: r * 4000 + 1, bought: [], caps: 9999, owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])) }), had = (l, at) => { for (const o of l ?? []) if (ids.has(o.id)) wrong.push(`${at} has ${o.id}`); };
+  for (let r = 0; r < 8; r++) for (const w of WORKSHOPS.keys()) { had(E.shelf(w, st(r)), WORKSHOPS[w].name); had(E.bins(w, st(r)), WORKSHOPS[w].name); }
+  had(STASHES, 'a stash');
+  const set = { ...Object.values(PRESETS)[0], ...Object.fromEntries(mine.filter(([, id]) => !/disc/.test(id))) }, on = normalise({ ...set });
+  for (const [slot, id] of mine) if (!/disc/.test(id) && on[slot] !== id) wrong.push(`${id} doesn't stay on a bike with the rest`);
+  const flat = PARTS.frame.find(q => q.mounts === 'disc' && !q.custom && !q.base && PARTS.brakes.some(b => b.id === 'manyhands-disc' && !why('brakes', b, normalise({ ...set, frame: q.id, hubs: 'manyhands-hub-disc' }))));
+  if (!flat) wrong.push('the disc brake goes on no frame');
+  expect(!wrong.length, `Many Hands: ${[...new Set(wrong)].join('; ')}`);
+  console.log(`\nMany Hands: ${mine.length} parts from ${new Set(Object.values(HAND_PARTS).flat().map(p => p.by)).size} makers, sold and hidden nowhere.`);
 }
 
 // Iced out (Finn, 2026-12-19: "rare challenge items ... straight diamonds and gold"): the frame, the grill, the Rolex and the
@@ -6433,6 +6494,22 @@ if (MAP_ID === 'homespoke') {
   }
   expect(!dark.length, `a shader without the island's light, so no mist on it: ${dark.join(', ')}`);
 }
+// Cards, toasts and speech show the words they are given as they are, so a tag among them is read out as code (seen on a find, 2026-12-29: `<span style="color:#5fb4ff">Good stuff</span>`).
+// Every call that puts words up, in every file, and every line a story keeps as text, is looked through for tags, for marks such as &nbsp;, and for the helpers that make HTML.
+{
+  const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), html = /<\/?(?:br|b|i|u|em|span|small|strong|p|div|img|a)\b[^<>]*>|&(?:nbsp|amp|middot|lt|gt|quot|#\d+);|\b(?:esc|gradeWord)\(/, bad = []; let calls = 0;
+  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js'))) {
+    const s = fs.readFileSync(new URL(f, src), 'utf8'), at = n => `${f}:${s.slice(0, n).split('\n').length}`;
+    for (const m of s.matchAll(/(?<!function )\b(found|toast|answer|lineOf|lesson|nextStep|mission|speak|say|earn|tell)\(/g)) {
+      let i = m.index + m[0].length, deep = 1; while (i < s.length && deep) { deep += s[i] === '(' ? 1 : s[i] === ')' ? -1 : 0; i++; }
+      const words = s.slice(m.index, i); if (words.length > 9000) continue; calls++;      // longer is a whole function, or a bracket in a string: its own calls are looked at anyway
+      const h = words.match(html); if (h) bad.push(`${at(m.index)} ${m[1]}(${h[0]}`);
+    }
+    for (const m of s.matchAll(/\b(text|goal|heading|says|blurb):\s*(['`"])((?:\\.|(?!\2)[^\\])*)\2/g)) if (html.test(m[3])) bad.push(`${at(m.index)} ${m[1]}: ${m[3].match(html)[0]}`);
+  }
+  expect(calls > 1000 && !bad.length, `HTML in words that are shown as they are (${calls} calls read): ${bad.slice(0, 6).join('; ')}`);
+}
+
 // An emoji is written once and then copied (drawIcon in minimap.js): Safari unpacks its picture each time, and the minimap doing that every frame made the page, and its sound, late (Finn, 2026-12-25).
 {
   const fs = await import('node:fs'), wrote = ['minimap.js', 'bigmap.js'].flatMap(f => fs.readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8').match(/fillText\(\w*\.?icon\b/g) ?? []);
@@ -6874,7 +6951,7 @@ if (MAP_ID !== 'tutorial') {
 // a chair, its bike or a cabin touch the ground, a roof, a train or a rider on a trail under it, and no tower stands on a trail or in water.
 // And every lift is got on at either end, going up or down, and at a mid station either way, dry and clear on the finished ground.
 if (world.LIFTS.length) {
-  const { fitLifts, floorOf, cableY, ropeOf } = await import('./src/liftlines.js');
+  const { fitLifts, floorOf, cableY, ropeOf, loading } = await import('./src/liftlines.js');
   const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.SIGHTS, world.PATHS.length, world.BUILDINGS, world.PLATES, world.ROCKS]), before = keep(), t0 = performance.now(), { added, gone, felled } = fitLifts(), ms = performance.now() - t0;
   expect(keep() === before, 'fitting the lifts moved something placed');
   let high = 0, steep = 0, stopsTo = 0;
@@ -6910,8 +6987,31 @@ if (world.LIFTS.length) {
       expect(t.tall < 45, `${l.name}: a tower ${t.tall.toFixed(0)} m tall`);
     });
   }
+  // Riding one, you have a place on its rope like any other (Finn, 2026-12-29: "you just pass through chairs"): from every board, however far round the rope is, the chair that is
+  // coming next is there in a few seconds, never goes backwards, stops where you get on, and nothing is in your way as you roll there.
+  let longest = 0;
+  for (const l of world.LIFTS) {
+    const kind = world.liftKind(l);
+    if (kind === 'cable' || l.look === 'rail') continue;
+    const rope = ropeOf(l), count = Math.floor(rope.total / { chair: 14, gondola: 45, tbar: 12 }[kind]), gap = rope.total / count;
+    for (const b of l.boards) for (const v0 of [0, 2.5]) for (let phase = 0; phase < gap; phase += 0.23) {
+      const s0 = rope[b.up ? 'up' : 'down'](b.t), q = loading(kind, count, gap, phase, s0, v0), where = `${l.name}, ${b.at} going ${b.up ? 'up' : 'down'}, the rope at ${phase.toFixed(1)}`;
+      const off = (((phase + q.i * gap + q.d - s0) % rope.total) + rope.total) % rope.total;
+      let was = q.d + 1e-9, back = 0, hit = '';
+      for (let f = 0; f <= q.arrive + 0.05; f += 1 / 60) {
+        const left = q.left(f); back = Math.max(back, left - was); was = left;
+        // Any chair on the load line while you roll onto it, stand there and get off the bike.
+        if (kind === 'chair' && f > q.clear + 0.4 && f < q.clear + 0.8) for (const at of [-left, gap - left]) if (at > -1.1 && at < 1.6) hit = `${at.toFixed(1)} m from the load line after ${f.toFixed(1)} s`;
+      }
+      longest = Math.max(longest, q.arrive);
+      expect(Math.min(off, rope.total - off) < 1e-6 && Math.abs(was) < 1e-9, `${where}: the one you get on isn't where you get on`);
+      expect(back < 1e-6, `${where}: the rope runs backwards ${back.toFixed(3)} m`);
+      expect(!hit, `${where}: a chair is ${hit}`);
+    }
+  }
+  expect(longest < 5, `a lift keeps you waiting ${longest.toFixed(1)} s`);
   expect(steep < 1.3, `a lift's cable climbs at ${(steep * 100).toFixed(0)}%`);
-  console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end, ${stopsTo} rides to pick from (${ms.toFixed(0)} ms)`);
+  console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end, ${stopsTo} rides to pick from, the next chair or cabin there in at most ${longest.toFixed(1)} s (${ms.toFixed(0)} ms)`);
   // Every station sits on ground near enough level to hold it (Finn, 2026-12-22: "make sure. It's on a flat section that actually makes sense"):
   // how far its deck was cut into or built up over the land, worst corner. Over the limit: MAP=... node tools/liftspots.mjs finds it a better spot.
   const dug = world.LIFTS.filter(l => world.liftKind(l) !== 'cable').flatMap(l => l.stops.map(s => {
@@ -6962,11 +7062,15 @@ if (world.LIFTS.length) {
   }
   for (const s of world.SEGMENTS) {
     const got = carry(lead(s.pts), { off: 0.5 }).out.filter(r => r.kind === 'sprint' && r.run.s === s);
-    if (got.length !== 1 || got[0].run.cut) bad.push(`${s.name}: ${got.length} runs ridden quietly gate to gate`);
+    if (got.length !== 1 || got[0].run.cut) bad.push(`${s.name}: ${got.length} runs ridden quietly end to end`);
     const [x, z, x2, z2] = s.pts, l = Math.hypot(x2 - x, z2 - z), at = u => ({ x: x + (x2 - x) / l * u, z: z + (z2 - z) / l * u });
     const gate = u => R.gatesHere(at(u)).find(g => g.s === s);
-    if (gate(-8)?.past !== false || !gate(1)?.past || gate(-20)) bad.push(`${s.name}: the race is not offered at its gate`);
+    if (gate(-8)?.past !== false || !gate(1)?.past || gate(-20)) bad.push(`${s.name}: the race is not offered at its start`);
   }
+  // A post at each end of every sprint: beside the trail and off every other, in nothing, near enough to be the end of it.
+  const posts = R.sprintPosts(), off = (x, z) => Math.min(...world.PATHS.map(p => { let m = Infinity; for (let i = 0; i < p.pts.length; i += 2) m = Math.min(m, Math.hypot(p.pts[i] - x, p.pts[i + 1] - z) - p.half); return m; }));
+  for (const p of posts) { const e = p.bands === 1 ? 0 : p.s.pts.length - 4; if (!p.clear || off(p.x, p.z) < 0.2 || blocked(p.x, p.z) || Math.hypot(p.x - p.s.pts[e], p.z - p.s.pts[e + 1]) > 9) bad.push(`${p.s.name}: the post at its ${e ? 'end' : 'start'} stands badly`); }
+  if (posts.length !== world.SEGMENTS.reduce((n, s) => n + (s.lap ? 1 : 2), 0)) bad.push('a sprint has an end with no post');
   const c = list.filter(q => !q.loop && !q.gated).sort((a, b) => b.length - a.length)[0], on = lead(c.pts), only = r => r.out.filter(q => q.c === c);
   // Clean, or not: held is one, let go and pulled again is two, a dab is a foot down; and the save keeps the quick and the clean apart.
   const f = r => [only(r)[0]?.f.brakes, only(r)[0]?.f.feet].join();
@@ -8553,6 +8657,10 @@ if (!process.env.MAP) {
   const OB = await import('./src/ownbars.js'), { addBars } = await import('./src/catalogue.js'), own = [];
   for (const width of ['600', '800']) for (const rise of ['0', '90']) for (const sweep of ['8', '35', '65']) own.push(OB.makeBars({ width, rise, sweep }, { id: `own-bars-${width}-${rise}-${sweep}` }));
   addBars(own);
+  for (const k of PARTS.fork) if (k.id !== 'none') for (const type of k.mounts === 'both' ? ['canti', 'disc'] : [k.mounts === 'disc' ? 'disc' : 'canti']) {      // a swapped fork (forks.js), on the first frame that takes it
+    const b = PARTS.frame.filter(f => type === 'disc' ? f.mounts !== 'rim' : f.mounts !== 'disc').map(f => normalise({ ...STOCK, frame: f.id, brakes: brake(type) })).find(b => resolve(b).brakes.type === type && !why('fork', k, b));
+    if (b) rigs.push([`${title(k)} on ${b.frame} (${type})`, withPart(b, 'fork', k.id)]);
+  }
   for (const b of own) rigs.push([`home-bent bars ${b.width}/${b.rise}/${b.sweep}`, normalise({ ...STOCK, bars: b.id })]);
   addFrames(bends);
   for (const r of rigs) if (r[2]) r[1] = normalise({ ...STOCK, frame: r[2].id, brakes: brake(r[3]) });
@@ -8636,7 +8744,7 @@ if (!process.env.MAP) {
   }
   console.log(`Crank caps: ${capped} pairs of crank and cap, each cap out where it shows.`);
   const tube = new Line3(), near = new Vector3();
-  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0, forks = 0, away = [0];
+  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0, forks = 0, away = [0], crowns = 0, snug = [Infinity];
   for (const [name, build] of rigs) {
     const bike = buildBike(build, { rider: false, lite: true }), { housed, L } = bike.userData;
     crankCheck(name, build, bike);
@@ -8647,6 +8755,18 @@ if (!process.env.MAP) {
         const air = Math.hypot(Math.hypot(p.y - L.rear[1], p.z - L.rear[2]) - L.rim - tyre, p.x) - tyre - 0.002 - r;
         if (air < low[0]) low = [air, name];
       }
+    }
+    // A crown of its own (forkcrown.js) keeps off the widest tyre the frame takes, as the plain one does.
+    const own = resolve(build).frame;
+    if (own.look?.fork && !own.bed) {
+      const tyre = spread(own).tyre, p = new Vector3(); bike.updateMatrixWorld(true); crowns++;
+      for (const s of [...bike.userData.slots.frame, ...bike.userData.slots.fork]) s.traverse(o => {
+        const at = o.isMesh && o.geometry.attributes.position;
+        for (let i = 0; i < (at?.count ?? 0); i++) {
+          p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld); const far = Math.hypot(p.y - L.front[1], p.z - L.front[2]);
+          if (p.z > L.front[2] - 0.5 && far > L.rim - 0.02) { const air = Math.hypot(far - L.rim - tyre, p.x) - tyre; if (air < snug[0]) snug = [air, `${name}, ${own.look.fork}`]; }
+        }
+      });
     }
     // A front disc's line goes down the fork leg (Finn, 2026-12-22): never in the leg, and beside it from under the crown to where it leaves for the caliper.
     if (housed.fork) {
@@ -8682,6 +8802,7 @@ if (!process.env.MAP) {
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   expect(lows > 1 && low[0] > 0.002, `a step-through's low stays: ${lows} tried, ${(low[0] * 1000).toFixed(1)} mm off the widest tyre: ${low[1]}`);
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
+  if (crowns) { console.log(`Fork crowns: ${crowns} bikes with one of their own, the tightest ${(snug[0] * 1000).toFixed(1)} mm off the widest tyre (${snug[1]})`); expect(snug[0] > 0.002, `a fork crown ${(snug[0] * 1000).toFixed(1)} mm off the widest tyre: ${snug[1]}`); }
   expect(forks > 30 && away[0] < 0.006, `a front disc's housing ${(away[0] * 1000).toFixed(1)} mm off the fork leg: ${away[1]} (${forks} tried)`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);
@@ -8979,6 +9100,17 @@ if (!process.env.MAP) {
   goes('the last repair done', P(40), 'story', [S1, A], [M('story', 500), A], 500, 'story');
   goes('a meet on meanwhile', P(50, 'tip:1'), 'meet', [A, B, M('meet', 5)], [B, M('meet', 5)], 5, 'meet');
   expect(J.carryOn(P(50, 'tip:1'), 'tip:1', [B], [], at).waypoint.x === 50, 'the waypoint goes before its mission has been heard of');
+  // Story mode's: the waypoint and the star go with the mission, never on to another. By the second: [t, the list then].
+  const ends = (why, w, tracked, times, to, star) => {
+    const seen = {}; let v = { waypoint: w, tracked }; for (const [t, list] of times) v = J.overWith(v.waypoint, v.tracked, list, seen, t);
+    expect((v.waypoint?.x ?? null) === to && v.tracked === star, `Story mode's waypoint, ${why}: at ${v.waypoint?.x ?? 'nowhere'}, following ${v.tracked}`);
+  };
+  ends('its mission done', P(50), 'tip:1', [[0, [A, B]], [1, [B]], [2, [B]]], null, null);
+  ends('its mission off the list between two steps', P(50), 'tip:1', [[0, [A]], [0.5, []], [1, [M('tip:1', 70)]]], 70, 'tip:1');
+  ends('a step with nowhere to go', P(50), 'tip:1', [[0, [A]], [1, [M('tip:1', null)]]], null, 'tip:1');
+  ends('just after a load', P(50, 'tip:1'), null, [[0, []], [5, []]], 50, null);
+  ends('its mission done before the load', P(50, 'tip:1'), null, [[0, []], [13, []]], null, null);
+  ends('put down by hand', { x: 50, z: 0, mine: true }, 'tip:1', [[0, [A]], [2, []], [20, []]], 50, null);
   console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
 }
 
@@ -10175,7 +10307,18 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
         const { treeOf } = await import('./src/thingtrees.js'), seen = new Set();
         for (const k of Object.values(L.KEEPERS).flat()) { const w = Sd.KEEP[k.id]; if (!treeOf(k.tree)?.skills.find(q => q.id === k.skill)?.gives) bad.push(`${k.id} teaches nothing`); if (!w?.name || !w.note || !w.take || !w.goal || !w.ask?.length || !w.done?.length) bad.push(`nobody says anything about ${k.id}`); else for (const l of [w.ask, w.done, w.after ?? []]) if (l.length > 4) bad.push(`KEEP.${k.id} goes on for ${l.length} lines`); if (seen.has(k.id)) bad.push(`two places called ${k.id}`); seen.add(k.id); }
       }
-      for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
+      for (const k of ['sides', 'teachers', 'hands']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
+      { // The makers (year/hands.js): each is met on an island of their own and again at the very end, and what they give goes on every whole bike there is, in any order, and never leaves it with something that doesn't fit or isn't yours.
+        const H = await import('./src/year/hands.js'), C = await import('./src/catalogue.js'), all = Object.entries(L.SIDES).flatMap(([map, l]) => l.map(q => [map, q])), orders = [H.MAKERS5, [...H.MAKERS5].reverse(), ['osamu', 'rae', 'hobday', 'bertil', 'al']];
+        for (const id of H.MAKERS5) { const at = all.filter(([, q]) => q.id === id), W5 = Sd.SIDE[id]; if (at.filter(([, q]) => !q.came).length !== 1 || at.length !== (id === 'hobday' ? 1 : 2)) bad.push(`${id} is met in ${at.length} places`); if (id !== 'hobday' && !W5.came?.length || W5.came?.length > 4) bad.push(`${id} doesn't say why they came`); }
+        const left = L.SIDES.tutorial.filter(q => q.came || q.id === 'hobday').filter(q => q.open({ part: 'homeward', done: () => false, told: () => false })); if (left.length !== H.MAKERS5.length) bad.push('a maker missed on the way is missed for good');
+        for (const [name, B] of Object.entries(C.PRESETS)) for (const order of orders) {
+          const build = C.normalise(structuredClone(B.build ?? B)), owned = Object.fromEntries(Object.keys(C.PARTS).map(s => [s, build[s] ? { [build[s]]: 1 } : {}])), st = { build, owned };
+          for (const who of [...order, 'last']) { H.give(st, who); H.fit(st, who); for (const s in C.SLOTS) { const p = C.PARTS[s].find(p => p.id === build[s]), y = p && C.why(s, p, build); if (y) bad.push(`${name}, with what ${who} gave: ${s} ${y}`); if (build[s] !== 'none' && owned[s]?.[build[s]] === undefined) bad.push(`${name} has on ${build[s]}, which isn't yours`); } }
+          for (const g of Object.values(H.GIVES).flat()) if (!g.slice(1).some(id => owned[g[0]][id] !== undefined)) bad.push(`nobody gives ${g[1]}`);
+        }
+        for (const [s, l] of Object.entries(C.PARTS)) for (const p of l) if (p.house === 'manyhands' && s !== 'frontShifter' && !Object.values(H.GIVES).flat().some(g => g[0] === s && g.includes(p.id))) bad.push(`nobody gives ${p.id}`);
+      }
     }
     for (const q of [...L.SIDES[MAP_ID] ?? [], ...L.KEEPERS[MAP_ID] ?? []].filter(q => !q.dry)) bad.push(...reach(W, q));      // (what lies on the bed of a lake that has gone: at the very end)
   }
@@ -10789,6 +10932,11 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     console.log(`\n${S0.name}: ${Math.round(R.len * 3.28)} ft of line ${R.end === 'sea' ? 'out over the sea' : `to a tunnel at ${Math.round(R.portal.s * 3.28)} ft`}, up to ${Math.round(Math.max(...R.pts.filter(p => p.s <= R.open).map(p => p.fall)) * 3.28)} ft high on ${R.piers.length} piers`);
   }
   world.feetAt(was); if (bad.length) fail.push(`the station: ${[...new Set(bad)].slice(0, 6).join('; ')}`);
+}
+// The towns' boards of small jobs (bounties.js), laid after all of that: tools/bountycheck.mjs.
+{
+  const V = await import('./src/venues.js'), things = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, V.WILD_RANGES.map(r => r.mat)]), had = things(), r = await (await import('./tools/bountycheck.mjs')).checkBoards(world);
+  if (things() !== had) r.bad.push('laying them moved something'); console.log(`\nTown boards: ${r.boards} here, ${r.jobs} jobs on all of them`); if (r.bad.length) fail.push(`the town boards: ${r.bad.slice(0, 8).join('; ')}`);
 }
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }

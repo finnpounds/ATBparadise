@@ -27,10 +27,12 @@ import { lamp, cans, fish, cocoa, sledding } from './snowjobs.js';
 import { posters, lost, cones, pig, maypole, express, rolls } from './fairjobs.js';
 import * as JULY from './lowjobs.js';
 import * as SEPT from './septjobs.js';
+import { hobday, rae, al, bertil, osamu } from './makerjobs.js';
+import { MAKERS5 } from './hands.js';
 import { HARVESTERS } from './septfolk.js';
 import { bones } from './bones.js';
 import { LOCALS } from './locals.js';
-import { SIDE, TREE, GROW } from './words.js';
+import { SIDE, TREE, DAY, GROW } from './words.js';
 import { mapped, growsOf } from './growing.js';
 import { reach, up } from './pace.js';
 
@@ -224,7 +226,7 @@ export function besides(D) {
   RUN.sketches2 = RUN.sketches3 = RUN.sketches4 = RUN.sketches; RUN.road = RUN.record;
   // ---- Wrenchberg's other five (snowjobs.js). ----
   const more = q => ({ s: all[q.id], aim: (_, ...a) => aim(q, ...a), finish, meet, chat, far, stand, keep, who, linger, spot, tween, chime, tally, murmur: kit.murmur, people: PEOPLE, iced: c.part === 'slope', done: c.done, open: id => !!list.find(o => o.id === id)?.open(c) });
-  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans, ...JULY, ...SEPT })) RUN[id] = (q, W) => f(D, q, W, more(q));
+  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans, ...JULY, ...SEPT, hobday, rae, al, bertil, osamu })) RUN[id] = (q, W) => f(D, q, W, more(q));
 
   // Whoever has begun to teach you since you were last told, said once.
   const news = function* () { const known = state.teachers ??= teaching(noted); for (;;) { if (window.school?.shows?.()) for (const n of teaching(noted)) if (!known.includes(n)) { known.push(n); yield* S.wait(6); yield* hush(); S.say(TREE.opened(n), 4.5); keep(); yield* S.wait(5); } yield* S.wait(2); } };
@@ -244,5 +246,5 @@ export function besides(D) {
   }
   // What you have done on this island, for the missions' Done tab (jobs.js).
   window.yearDone = () => { const W = q => SIDE[wordsOf(q)]; return [...hung(MAP_ID, state, noted).map(id => ({ id: `done:${id}`, group: SIDE.tree, title: SIDE[id]?.name ?? DAY[id]?.title, note: '' })), ...list.filter(q => all[q.id]?.done && !NINE[MAP_ID]?.includes(q.id)).map(q => ({ id: `done:${q.id}`, group: SIDE.group, title: W(q).name, note: '' }))]; };
-  D.sideJobs = () => [...Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at, grow: growsOf(id) })), ...D.grown?.() ?? []];
+  D.sideJobs = () => [...Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : MAKERS5.includes(id) ? SIDE.makers : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at, grow: growsOf(id) })), ...D.grown?.() ?? []];
 }

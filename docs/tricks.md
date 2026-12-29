@@ -89,3 +89,8 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   Left out: split-rail fences (posts stick up above the rail), train tracks (too low), drawbridges, gap crossings and covered bridges.
   "Grind a rail" is in Learn tricks (`rail: true`, the star on the nearest). All of `DRAG`, the reaches, heights and the scrape's loudness (about that of the
   tyres on dirt, by `level()`) are guesses; seen headless, not felt or heard by anyone. First to turn if it grabs too much or too little: REACH, LIFT, HIGH.
+- Side to side in the air (Finn, 2026-12-29: "when you go in the air off a jump and you just go side to side on the controls, you like just lean side to side in a crazy way. That's a bug, I think"; physics.js, `TABLE_ASK`).
+  Square (Shift) is standing and pumping on the ground and the tabletop in the air, so held on over a lip it turned the stick into a tabletop: up to 61° one way and the other at up to 545° a second, landing "sideways" on most jumps. Without Square the bike keeps whatever lean it left the ground with, however the stick is swung.
+  Now a tabletop starts at once only if Square is pressed in the air. Held on from the ground it starts after the stick has been kept hard over for 0.35 s; until then the stick gives a lean of up to 9° and half a whip. The stick thrown to the other side
+  ends a tabletop, and another wants a fresh press. Every other jump (no Square, Square let go at the lip, Square pressed in the air with the stick kept to one side) rides to the last digit as before: 1,500 random rides compared.
+  The 0.35 s, the 9° and the half whip are guesses, not felt by Finn; that Square was down is worked out from the numbers, not seen.

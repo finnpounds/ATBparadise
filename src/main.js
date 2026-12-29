@@ -84,7 +84,7 @@ import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
 import { createGhost, recordRun, keepGhost } from './ghost.js';
-import { createWatch, startSprint, stepSprint, gatesHere, remember, records, wayOf, wayWord, faultWords } from './runs.js';
+import { createWatch, startSprint, stepSprint, gatesHere, sprintPosts, remember, records, wayOf, wayWord, faultWords } from './runs.js';
 import { createCritters } from './critters.js';
 import { createChickens } from './chickens.js';
 import { createSongbirds } from './songbirds.js';
@@ -167,7 +167,7 @@ import { tick as awardsTick, tally, did, summary as daySummary, today, STEPS as 
 import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
 import { createDayPage } from './daypage.js';
 import { createJobBook } from './jobbook.js';
-import { entry as jobEntry, finished, carryOn, openTabs } from './jobs.js';
+import { entry as jobEntry, finished, carryOn, overWith, openTabs } from './jobs.js';
 import { GROUP as MOVES_GROUP, moves, toLearn, moveOf, known, jumpFor } from './moves.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor, inMonths, thin } from './plants.js';
@@ -205,7 +205,7 @@ import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { carsAt, step as stepped } from './liftlooks.js';
 import * as busLine from './bus.js';
 import * as dogTrials from './sheepdog.js';
-import { fitLifts } from './liftlines.js';
+import { fitLifts, inTheWay } from './liftlines.js';
 import { createSkiing } from './skiing.js';
 import { createSkating } from './skating.js';
 import { createHorseback } from './horseback.js';
@@ -229,6 +229,7 @@ import { layBeach } from './beachspots.js';
 import { layCamps } from './campspots.js';
 import { MODERN, layModern, modernWays } from './modern.js';
 import { layTrade, TRADE } from './trade.js';
+import { layBoards } from './bounties.js';
 import { layArt, ART } from './art.js';
 import { createKenMode } from './kenmode.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
@@ -237,7 +238,7 @@ import { createBoxMesh } from './boxMesh.js';
 import { layHikes, treads, HIKES } from './hikes.js';
 import { createHikes, saysHow } from './hikeMesh.js';
 import { createHiking } from './hiking.js';
-import { layLights, lightTreads, WORKS } from './lightworks.js';
+import { layLights, lightTreads, WORKS, roomAt, doorstep } from './lightworks.js';
 import { createLightworks } from './lightworksMesh.js';
 import { layGardens, gardenWays, GARDENS } from './gardens.js';
 import { layWays, wayTreads, createWays, SHORT, IN_STORY } from './ways.js';
@@ -303,7 +304,7 @@ import { layGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
 import * as US from './units.js';
 import { tallView, tallPhone } from './upright.js';
-import { gradeWord, renamed } from './brands.js';
+import { gradeName, renamed } from './brands.js';
 import { wholeSet, works } from './goeson.js';
 layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
@@ -371,13 +372,14 @@ layCamps(world, SECOND && !BARE);   // and each camp has one thing somebody buil
 layModern(world, SECOND && !IN_STORY);   // and the glass houses, umbrellas, waterworks and turf houses, each by what it is for, on what ground is still open (modern.js)
 layGardens(world, SECOND && !BARE);   // and the gardens (gardens.js)
 layArt(world, SECOND && !IN_STORY);   // and the sculptures, out in the country and seen from the trails (art.js)
-layTrade(SECOND);        // the bike shops with a stock of their own and the makers' sheds, added to the end of WORKSHOPS (trade.js): in Explore
+layTrade(SECOND && !BARE, undefined, BARE);        // the bike shops with a stock of their own and the makers' sheds, added to the end of WORKSHOPS (trade.js): in Explore, and in Story mode the one shed on an island whose maker you meet there (year/makerjobs.js)
 if (!SECOND || BARE) layLights(world);   // and the rooms made for looking at light, and the paths to them (lightworks.js)
 if (!SECOND || BARE) layOldLine(world);   // and Clearanceville's old railway gets back what was left of it: its signals, its stations, its viaduct (oldline.js)
 if (!SECOND || BARE) layLeft(world);   // and last, what people left: a bench, a boot, a doorway (leftThings.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
+if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
@@ -750,7 +752,7 @@ function skyNow(dt, going) {
   for (const t of townLights) t.light(night, state.clock);
   window.parks?.see(camera);
   nightNow = night;
-  lightworks?.frame(dt, { eye: camera.position, you: activities.walker()?.position ?? bike, up: sceneClock !== null || state.settings.daynight ? sunUp : null, dark: smooth(0.75, 0.15, day), sun: sun.intensity });
+  lightworks?.frame(dt, { eye: camera.position, you: activities.body()?.position ?? bike, up: sceneClock !== null || state.settings.daynight ? sunUp : null, dark: smooth(0.75, 0.15, day), sun: sun.intensity });
   Object.assign(artSky, { low: smooth(0.5, 0.2, elev) * smooth(-0.12, 0, elev) * (1 - cover) * (1 - fogAmt) * (1 - shower), dusk: dusk * smooth(0.3, 0.02, elev), rain: shower, wet: Math.max(shower, state.weather.wet || 0) * (year.snowing ? 0 : 1), moon: phase ?? 0.5, sky: scene.background });
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
@@ -2039,20 +2041,16 @@ const litter = world.LITTER.map((l, i) => { const g = litterMesh(l); g.visible =
 const hideCap = i => { const [mesh, k] = capAt[i]; mesh.setMatrixAt(k, new THREE.Matrix4().makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; };
 state.capsGot.forEach(i => capAt[i] && hideCap(i));
 
-// Sprints: a green start gate and a red finish gate across the trail. They never move, so all of them are one mesh (bakeFlat).
-const gateBoxes = [];
-for (const s of world.SEGMENTS) {
-  const n = s.pts.length;
-  for (const [i, color] of [[0, 0x2e9e5b], [n - 4, 0xc23a3a]]) {
-    const x = s.pts[i], z = s.pts[i + 1], angle = Math.atan2(s.pts[i + 2] - x, s.pts[i + 3] - z), y = world.height(x, z);
-    const ax = Math.cos(angle) * 2.3, az = -Math.sin(angle) * 2.3;                  // across the trail
-    gateBoxes.push(box(0.14, 4.8, 0.14, 0xdddddd, x + ax, y + 2.4, z + az), box(0.14, 4.8, 0.14, 0xdddddd, x - ax, y + 2.4, z - az));
-    const banner = box(4.6, 0.6, 0.06, color, x, y + 4.5, z);   // high enough for the camera to pass under
-    banner.rotation.y = angle;
-    gateBoxes.push(banner);
+// Sprints: a short wooden post beside the trail at each end (runs.js, sprintPosts). They never move, so all of them are one mesh (bakeFlat).
+{
+  const posts = new THREE.Group();
+  for (const { x, z, bands } of sprintPosts()) {
+    const y = world.height(x, z);
+    posts.add(box(0.15, 1.5, 0.15, 0x7a5c3e, x, y + 0.4, z), box(0.19, 0.05, 0.19, 0x5f462f, x, y + 1.17, z));
+    for (let i = 0; i < bands; i++) posts.add(box(0.165, 0.09, 0.165, 0xf0ebdf, x, y + 1.0 - i * 0.17, z));
   }
+  scene.add(bakeFlat(posts));
 }
-{ const gates = new THREE.Group(); gates.add(...gateBoxes); scene.add(bakeFlat(gates)); }
 
 // Summits: a cairn on each high point.
 for (const s of world.SUMMITS) {
@@ -2701,7 +2699,7 @@ function calls() {
         speak(MESSENGER.name, MESSENGER.outfit, `“On my way, about ${m.eta()} seconds. Stay put.” ${MAIL_PRICE.messenger} caps when they take it.`, 6);
       } },
     ...(near ? [{ label: `Nearest ${near.kind === 'post' ? 'post office' : 'mailbox'}: ${US.far(Math.hypot(near.x - at.x, near.z - at.z))} ${compass(near.x - at.x, near.z - at.z)}`,
-      note: `Mark it as the waypoint · ${near.kind === 'post' ? 'free' : `${MAIL_PRICE.box} cap`} to mail finds home`, go() { setWaypoint({ x: near.x, z: near.z }); save(); toast('Waypoint set.', 2); } }] : []),
+      note: `Mark it as the waypoint · ${near.kind === 'post' ? 'free' : `${MAIL_PRICE.box} cap`} to mail finds home`, go() { setWaypoint({ x: near.x, z: near.z, mine: true }); save(); toast('Waypoint set.', 2); } }] : []),
   ];
 }
 // The messenger: rides in on a track bike with a bag on their back, waits, takes the load, rides off.
@@ -2842,21 +2840,27 @@ const moveChairs = now => {
 const running = l => l.boat || (liftWorks(l) && !repairs.liftStopped(state, l) && !second?.stopped?.has(l.name));   // (second: the other story has them stopped, src/second/ch9.js)
 function moveLift(l, now) {
   // The rope goes round while the lift works, and runs down or picks up over a few seconds when it is stopped or mended (machines.js).
-  const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0;
-  l.seen = now; l.going = l.going === undefined ? runs : l.going + Math.max(-dt / 3, Math.min(dt / 5, runs - l.going)); l.wound = (l.wound ?? now / 1000) + dt * l.going;
+  const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0, afoot = activities.standing();
+  l.seen = now; l.going = l.going === undefined ? runs : l.going + Math.max(-dt / 3, Math.min(dt / 5, runs - l.going));
+  // While you ride it lifts.js winds the rope, and you go round in your place on it. Somebody stood where a chair or a cabin is coming in stops it (l.clear) till they are out of the way.
+  const mine = liftRide.riding(l); l.wound ??= now / 1000;
+  if (mine === null) { l.clear = Math.max(0, Math.min(1, (l.clear ?? 1) + (l.held ? -dt / 0.3 : dt / 2))); l.wound += dt * l.going * l.clear; }
+  l.held = false;
+  if (l.look === 'rail' && mine === null && l.stops.some(s => Math.hypot(s.x - bike.x, s.z - bike.z) < 40)) l.wound = Math.max(0, carsAt(l, l.wound * LIFT_SPEED)[0] - 7.5 * dt * l.going * l.clear) / LIFT_SPEED;   // with somebody at a station a hill railway's cars come for them, and wait
   if (l.look === 'rail') {                                                         // a hill railway's two cars, one up as the other comes down
     const yours = liftRide.beside(l), at = carsAt(l, l.wound * LIFT_SPEED, yours), down = l.rope.down(0) - l.rope.run;
     at.forEach((m, i) => {
-      const p = l.rope.at(i ? down + l.rope.run - m : m), mine = yours && liftRide.near(p, 3);
-      chairAt.position.set(p.x, p.y, p.z); chairAt.rotation.y = p.heading; chairAt.scale.setScalar(mine ? 0 : 1);
+      const p = l.rope.at(i ? down + l.rope.run - m : m);
+      chairAt.position.set(p.x, p.y, p.z); chairAt.rotation.y = p.heading; chairAt.scale.setScalar(mine === i ? 0 : 1);
       chairAt.updateMatrix();
       l.hung.setMatrixAt(i, stepped(l, p, chairAt.matrix));
     });
   } else for (let i = 0; i < (l.count || 0); i++) {
-    const p = l.rope.at((l.name === FIRST_DAY.lift ? repairMesh.show.lift ?? l.wound * LIFT_SPEED : second?.turned?.[l.name] ?? l.wound * LIFT_SPEED) + i * l.gap);   // a cutscene turns the little lift itself
+    const p = l.rope.at((mine !== null ? l.wound * LIFT_SPEED : l.name === FIRST_DAY.lift ? repairMesh.show.lift ?? l.wound * LIFT_SPEED : second?.turned?.[l.name] ?? l.wound * LIFT_SPEED) + i * l.gap);   // a cutscene turns the little lift itself
     chairAt.position.set(p.x, p.y, p.z);
     chairAt.rotation.y = p.heading;
-    chairAt.scale.setScalar(liftRide.on() && liftRide.near(p, l.gap / 2) ? 0 : 1);   // the one you ride has the rope to itself, not one passing through it
+    chairAt.scale.setScalar(mine === i ? 0 : 1);   // the one you ride is drawn by lifts.js
+    if (mine === null && !l.held) l.held = inTheWay(l, p, bike.x, bike.y, bike.z) || !!afoot && inTheWay(l, p, afoot.x, afoot.y ?? world.height(afoot.x, afoot.z), afoot.z);
     chairAt.updateMatrix();
     l.hung.setMatrixAt(i, chairAt.matrix);
   }
@@ -2916,16 +2920,24 @@ const storyPin = new THREE.Group();
 // is to do for someone, listed on the full map's Missions tab: the story's next step, Pete's saddlebag, Mo's sprint, the people
 // who want a bike, riders broken down near by, and the challenges. Picking one tracks it (state.tracked): its place becomes the
 // waypoint, and the goal line and the gold pin follow it instead of the story. [{ id, group, title, note, at: { x, z } | null }]
-let missionsAt = -1, missionsWere = [];
+let missionsAt = -1, missionsWere = []; const missionsSeen = {};
 const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.toLowerCase()}`;   // "an early '90s period piece"
+// The parcels you carry, each a mission to the shed it is for.
+const parcelMissions = () => (state.parcels ?? []).filter(q => world.WORKSHOPS[q.to]).map(q => {
+  const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
+  return { id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery`, at: { x: w.x, z: w.z } };
+});
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
   if (JUST_KEN) return missionsWere = [];      // nobody asks anything of you in the kendama mode
-  if (BARE) {                                  // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it. What the story wants next is first, as in Explore
-    const g = second?.goalNow(), all = [...window.yearMissions?.() ?? [], ...school?.missions() ?? []];
-    const same = g && all.find(m => m.group === 'Story' && (m.title === g.goal || g.target && m.at && Math.hypot(m.at.x - g.target.x, m.at.z - g.target.z) < 2));      // on the list as well, with a note: once is enough
-    return missionsWere = yearGrow.tidy([...g ? [{ id: 'story', group: 'Story', title: `${g.goal}${g.progress ?? ''}`, note: same?.note ?? '', at: g.target ?? null }] : [], ...all.filter(m => m !== same)]);
+  if (BARE) {      // Story mode's own (year/dusk.js), and what you are carrying for a shed: nothing of the older story or the locals can be done in it. What the story wants next is first, as in Explore
+    const g = second?.goalNow(), year = window.yearMissions?.() ?? [], told = m => m.group === 'Story', all = [...year.filter(told), ...parcelMissions(), ...year.filter(m => !told(m)), ...school?.missions() ?? []];
+    const same = g && all.find(m => told(m) && (m.title === g.goal || g.target && m.at && Math.hypot(m.at.x - g.target.x, m.at.z - g.target.z) < 2));      // on the list as well, with a note: once is enough
+    const list = yearGrow.tidy([...g ? [{ id: 'story', group: 'Story', title: `${g.goal}${g.progress ?? ''}`, note: same?.note ?? '', at: g.target ?? null }] : [], ...all.filter(m => m !== same)]), was = state.waypoint?.for, go = overWith(state.waypoint, state.tracked, list, missionsSeen, now / 1000);
+    const off = go.tracked !== state.tracked; state.tracked = go.tracked;
+    if (go.waypoint !== state.waypoint) setWaypoint(go.waypoint); else if (off || state.waypoint?.for !== was) save();
+    return missionsWere = list;
   }
   const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward() ?? (state.roam ? nextPage() : null);
   out.push(...meetups.missions());
@@ -2938,6 +2950,7 @@ function missions(now = performance.now()) {
   const club = state.roam && crewsHere() && hobbies.goal(state, MAP_ID); if (club) out.push({ id: `crew:${club.crew.id}`, group: 'Side quests', title: club.goal, note: club.crew.name, at: club.target });
   if (school) out.push(...school.missions());
   out.push(...sideQuests(state));
+  if (bountyTown && !learning(state)) out.push(...bountyTown.missions());
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
     const w = want(state, a);
     if (w && !(state.roam && w.goal === g?.goal)) out.push({ id: `local:${a.id}`, group: 'Locals', title: w.goal, note: w.lead ? `${a.who} in ${a.name} · ${a.leads.indexOf(w.lead) + 1} of ${a.leads.length}` : w.back ? 'A passport stamp' : 'They know what there is round there',
@@ -2976,10 +2989,7 @@ function missions(now = performance.now()) {
   if (kept && dares.open(kept) && !near.includes(kept)) near.push(kept);
   for (const d of near) out.push({ id: `dare:${d.id}`, group: 'Dares near you', title: d.title, note: asks(d), at: { x: d.x, z: d.z } });
   out.push(...questMissions(), ...legendMissions());
-  for (const q of state.parcels ?? []) {
-    const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
-    out.push({ id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery`, at: { x: w.x, z: w.z } });
-  }
+  out.push(...parcelMissions());
   for (const p of PEOPLE) if (p.kind && !state.sold?.[p.id]) {
     const fit = (state.garage ?? []).find(b => whole(b) && p.kind.test(resolve(b.build)));
     out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants ${aKind(p)}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z }, later: !fit });
@@ -3001,7 +3011,7 @@ function missions(now = performance.now()) {
   }
   return missionsWere = out;
 }
-// What the goal line and the pin follow: a sprint's red gate while racing (Finn, 2026-12-21: "the objective should be the end
+// What the goal line and the pin follow: a sprint's end while racing (Finn, 2026-12-21: "the objective should be the end
 // of the course"), else the mission picked, else the story's next step.
 // A chapter told, and the next one waiting on another island: that is the story's next step, until you go.
 function onward() {
@@ -3092,6 +3102,7 @@ function placeStoryPin(now) {
 // The objective line and its pin, from where you are now. Every way of getting about calls this each frame, once its camera is
 // placed: one that doesn't leaves the pin at the size it had when you set off, huge by the time you get there.
 function goalFrame(now) {
+  if (BARE) missions();                              // so a mission done takes its waypoint with it, whatever is followed
   const g = followed(), H = here(); horseWork(H, now);
   objectiveLine(g, g?.target && Math.round(Math.hypot(g.target.x - H.x, g.target.z - H.z)));
   placeStoryPin(now);
@@ -3165,6 +3176,11 @@ const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, ()
   }, level => { const L = look.all[level]; return c.copy(WOODS).lerp(BARE_WOODS, 1 - L.leaves).lerp(SNOW, 0.35 * L.snow).getHex(); });
   if (ZONE || look.snow || look.frozen || look.turn < 1 || Math.abs(lookKey - 7.5) > 0.01) mapLook(look);
   mapSeason = () => mapLook(look);
+}
+// Story mode kept every mission's waypoint for good till 2026-12-28, with nothing on it to say whose it was: one with no name goes, unless it is where a parcel you have is going.
+if (BARE && state.waypoint && !state.waypoint.for && !state.waypoint.mine) {
+  const { x, z } = state.waypoint, q = (state.parcels ?? []).find(q => world.WORKSHOPS[q.to]?.x === x && world.WORKSHOPS[q.to].z === z);
+  state.waypoint = q ? { x, z, for: `parcel:${q.key}` } : null;
 }
 setWaypoint(state.waypoint);
 const sound = createSound();
@@ -3429,6 +3445,10 @@ if (smallPlay) window.smallPlay = smallPlay;
 const hobbyTowns = HOBBY.cup ? (await import('./hobbyTown.js')).createHobbyTown({ scene, bike, state, sound, activities, mirror: MIRROR, toast: (...a) => toast(...a), save: () => save(), fed: () => activities.fed?.(), say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05),
   me: () => activities.walker()?.position ?? { x: bike.x, y: bike.y, z: bike.z }, riding: () => !activities.standing() && !activities.busy(), way: () => state.waypoint }) : null;
 if (hobbyTowns) window.hobbyTowns = hobbyTowns;
+// The boards in the towns, with small jobs that have you meet what is made on the islands (bountyTown.js).
+const bountyTown = SECOND ? null : (await import('./bountyTown.js')).createBountyTown({ scene, state, sound, station: STATION, menu: (...a) => activities.menu(...a), award: (...a) => award(...a), speak: (...a) => speak(...a), toast: (...a) => toast(...a), save: () => save(),
+  track: (id, again) => { missionsAt = -1; const m = missions().find(q => q.id === id); if (!m) return; if (again) state.tracked = null; if (state.tracked !== id) pickMission(m); } });
+if (bountyTown) window.bountyTown = bountyTown;
 // The concrete, glass and turf buildings, and who lives in one (modernLife.js).
 const modern = MODERN.list.length ? (await import('./modernLife.js')).createModernLife({ scene, activities, mirror: MIRROR, folk: !SECOND, daynight: () => !!state.settings?.daynight, say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05), me: () => activities.walker()?.position ?? { x: bike.x, y: bike.y, z: bike.z } }) : null;
 if (modern) window.modern = Object.assign(modern, { MODERN });
@@ -3453,7 +3473,7 @@ if (WORKS.length) {
   const pass = h => { if (pass.can()) state.clock = clockOn(state, MAP_ID, state.clock + h); }; pass.can = () => !!state.settings.daynight && clockOn(state, MAP_ID, state.clock + 0.01) !== state.clock;
   lightworks = window.lightworks = createLightworks({ scene, world, state, mirror: MIRROR, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pass, tint: landTint }); LIGHT_ROOFS = lightworks.roofs();
 }
-if (smallPlay || hiking || hobbyTowns || lightworks) activities.setSmall({ here: (...a) => smallPlay?.here(...a) ?? lightworks?.here(...a) ?? hiking?.here(...a) ?? null, flew: hobbyTowns?.flew });
+if (smallPlay || hiking || hobbyTowns || lightworks) activities.setSmall({ here: (...a) => smallPlay?.here(...a) ?? lightworks?.here(...a) ?? hiking?.here(...a) ?? null, flew: hobbyTowns?.flew, room: WORKS.length ? roomAt : null, door: (x, z, y) => { const o = roomAt(x, z, y); return o ? doorstep(world, o, x, z) : null; } });
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => footFirst(state.settings), fishing: () => activities.angling(), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
@@ -4728,6 +4748,8 @@ function placeOnFoot(x, z) {
   if (HOBBY.top && Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 4 && boardShop(x, z)) return put('The board shop', 'looks at boards and wheels', () => boardCounter());
   const townie = (hobbyTowns ?? gapLine)?.here(x, z)[0];
   if (townie) return put(townie.name, townie.say, townie.go);
+  const pins = bountyTown?.here(x, z)[0];
+  if (pins) return put(pins.name, pins.say, pins.go);
   const host = modern?.here(x, z)[0];
   if (host) return put(host.name, host.say, host.go);
   const piece = sculpture?.here(x, z)[0];
@@ -4740,7 +4762,7 @@ function placeOnFoot(x, z) {
   if (benchAt(w)) return { ...put(world.WORKSHOPS[w].name, 'talks to Dana', () => activities.menu(world.WORKSHOPS[w].name, [
     !state.trouble && { label: `Talk to ${keeperName(w)}`, go: () => talkAtCounter(w) },
     { label: state.trouble ? `Get the ${troubleName(state.trouble)} sorted` : 'The shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }, { ...BENCH_ROW, go: danasBench }].filter(Boolean))), shop: () => openParts('shop') };
-  if (w >= 0) return { ...put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : `talks to ${keeperName(w)}`, () => state.trouble ? openParts('shop') : talkAtCounter(w)), shop: () => openParts('shop') };
+  if (w >= 0) return { ...put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : state.parcels.some(q => q.to === w) ? `hands the parcel to ${keeperName(w)}` : `talks to ${keeperName(w)}`, () => state.trouble ? openParts('shop') : talkAtCounter(w)), shop: () => openParts('shop') };
   const folk = nearFolk(x, z);
   if (folk) return put(folk.name, `talks to ${folk.name}`, () => talk(folk));
   const o = stranger();
@@ -5197,7 +5219,7 @@ function helpMenu(r) {
     if (extra === 'beer') thanks += ' And have a beer on me.';
     if (extra === 'part') {                              // something from their saddlebag they've been meaning to get rid of
       const slots = ['grips', 'pedals', 'saddle', 'tyres', 'chain', 'brakeHousing', 'ringBolts', 'crankCaps'], slot = slots[Math.floor(Math.random() * slots.length)];
-      const list = PARTS[slot].filter(q => q.id !== 'none'), part = list[Math.floor(Math.random() * list.length)], c = Math.round((0.5 + Math.random() * 0.3) * 100) / 100;
+      const list = PARTS[slot].filter(q => q.id !== 'none' && !q.bling), part = list[Math.floor(Math.random() * list.length)], c = Math.round((0.5 + Math.random() * 0.3) * 100) / 100;
       take(slot, part.id, c);
       carryHome(state, slot, part.id);
       withSet(slot, part.id, c);
@@ -6008,6 +6030,7 @@ function mapMarks(full) {
   if (cozy) marks.push(...cozy.marks());
   if (gardens) marks.push(...gardens.marks().filter(m => full ? fog.seen(m.x, m.z) : Math.hypot(m.x - H.x, m.z - H.z) < 250));
   if (hobbyTowns && !SECOND) marks.push(...hobbyTowns.marks());
+  if (bountyTown && !learning(state)) marks.push(...bountyTown.marks(full, H));
   if (sculpture && full && !SECOND) marks.push(...sculpture.marks());
   if (gapLine && !SECOND) marks.push(...gapLine.marks());
   if (lastChair && full) marks.push(...lastChair.marks());
@@ -6169,8 +6192,8 @@ function handOver(s, more = '') {
       const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c), s.id);   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${!inStory(state) && gradeWord(s.id) ? `${gradeWord(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${s.slot in SLOTS && works(s.slot, PARTS[s.slot].find(q => q.id === s.id)) ? `${works(s.slot, PARTS[s.slot].find(q => q.id === s.id))} · ` : ''}${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${its.length ? ` · with its ${its.map(([t]) => SLOTS[t].toLowerCase()).join(' and ')}` : ''}${twice}${paid}`
-        + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it' + (s.slot !== 'frame' && PARTS[s.slot].find(q => q.id === s.id)?.says ? `<br>${PARTS[s.slot].find(q => q.id === s.id).says}` : ''));
+        `${!inStory(state) && gradeName(s.id) ? `${gradeName(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${s.slot in SLOTS && works(s.slot, PARTS[s.slot].find(q => q.id === s.id)) ? `${works(s.slot, PARTS[s.slot].find(q => q.id === s.id))} · ` : ''}${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${its.length ? ` · with its ${its.map(([t]) => SLOTS[t].toLowerCase()).join(' and ')}` : ''}${twice}${paid}`
+        + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it' + (s.slot !== 'frame' && PARTS[s.slot].find(q => q.id === s.id)?.says ? ` · ${PARTS[s.slot].find(q => q.id === s.id).says}` : ''));
     }
 }
 // The box or parcel in reach that has something in it for you, as what the button would do; one that is locked says who has the key.
@@ -6269,7 +6292,7 @@ function openParts(tab, atHome) {
 const canJump = s => !inStory(state) || fog.seen(...(s.mark ?? [s.x, s.z]));
 function travelSpots() {
   const spots = state.known.map(i => world.WORKSHOPS[i]).map(w => ({ x: w.door[0] + w.face[0] * 6, z: w.door[1] + w.face[1] * 6, heading: Math.atan2(-w.face[0], -w.face[1]), name: w.name }));   // in the yard, facing the door
-  for (const s of world.SEGMENTS) {             // a little way before the start gate, facing down the trail
+  for (const s of world.SEGMENTS) {             // a little way before the start, facing down the trail
     const heading = Math.atan2(s.pts[2] - s.pts[0], s.pts[3] - s.pts[1]);
     spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name.replace(/^The /, '')}`, mark: [s.pts[0], s.pts[1]], gate: s });
   }
@@ -6292,7 +6315,7 @@ function mapClick(p) {
   const { spot, clear, mission, shut } = mapTarget(p);
   if (clear) return setWaypoint(null);
   if (mission) { if (!(BARE && mission.id === 'story')) state.tracked = null; return pickMission(mission); }
-  if (!spot) { setWaypoint(p); if (shut) toast(`Waypoint set at ${shut.name}. Get there once and you can jump back to it from the map.`, 5); return; }
+  if (!spot) { setWaypoint({ x: p.x, z: p.z, mine: true }); if (shut) toast(`Waypoint set at ${shut.name}. Get there once and you can jump back to it from the map.`, 5); return; }
   const foot = activities.backToBike();               // walking about: the bike comes too, and you are stood by it there
   putBike(spot.x, spot.z, spot.heading);
   lined = spot.gate ?? null;                          // gone to a sprint's start: to race it
@@ -6577,7 +6600,7 @@ const parLine = s => `Par ${clock(s.par)}${s.name in state.best ? `, your best $
 function lineUp({ s, past }) {
   if (past) return startRace(s);
   lined = s;
-  toast(`${s.name}: ready when you are. ${parLine(s)}. The clock starts at the green gate.`, 5);
+  toast(`${s.name}: ready when you are. ${parLine(s)}. The clock starts at the wooden post.`, 5);
 }
 function startRace(s) {
   lined = null;
@@ -6592,7 +6615,7 @@ function meantTo(s) {
   if (at(state.waypoint, 10) || repairs.ASKS.some(q => state.tracked === `side:${q.id}` && (q.count === true || q.count === 'sprint'))) return true;
   return at(followed()?.target, 1);
 }
-// A sprint ridden from gate to gate, raced or not: its best, par's gold, what it pays, and what is said of it.
+// A sprint ridden from end to end, raced or not: its best, par's gold, what it pays, and what is said of it.
 function sprintDone(run, raced, hush) {
   const { s, t, cut } = run, best = state.best[s.name], par = t <= s.par && !cut, gold = par && !state.golds.includes(s.name);
   const r = remember(state, s.name, 'a', t, run.f, { best: best ?? null, cut });
@@ -7281,6 +7304,7 @@ function offersHere() {
   if (slow && gardens) for (const o of gardens.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && hobbyTowns) for (const o of hobbyTowns.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
+  if (slow && out && bountyTown) for (const o of bountyTown.here(bike.x, bike.z)) add(o.label, o.go, { card: true, where: o.name });
   if (slow && out && modern) for (const o of modern.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && sculpture) for (const o of sculpture.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && gapLine) for (const o of gapLine.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
@@ -7304,7 +7328,7 @@ function offersHere() {
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
   const till = talkTo();
-  if (till >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : `talk to ${keeperName(till)}`, () => state.trouble ? openParts('shop') : talkAtCounter(till), { note: world.WORKSHOPS[till].name, direct: true, counter: !state.trouble });
+  if (till >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : state.parcels.some(q => q.to === till) ? `hand the parcel to ${keeperName(till)}` : `talk to ${keeperName(till)}`, () => state.trouble ? openParts('shop') : talkAtCounter(till), { note: world.WORKSHOPS[till].name, direct: true, counter: !state.trouble });
   if (benchAt(talkTo())) add(BENCH_ROW.label, danasBench, { note: BENCH_ROW.note, card: true });
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
   if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
@@ -7646,6 +7670,7 @@ renderer.setAnimationLoop(now => {
   if (railStation) { railStation.night(nightNow); coach?.userData.night?.(nightNow); railStation.snow(look.at(STATION.x, STATION.z).snow); }
   stationLife?.frame(dt, state.roam && !cutscene.on() && !moments?.on() && !fourTen?.on?.());      // the train on its new line, and who meets it (stationLife.js)
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
+  if (bountyTown) { const p = here(); bountyTown.frame(dt, p.x, p.z, !cutscene.on() && !moments?.on() && !crash, nightNow); }
   modern?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   sculpture?.frame(dt, { eye: camera.position, wind: bike.wind ?? [0, 0], month: look.t, night: nightNow, clock: state.clock, day: state.year, free: !second?.holds, snowAt: (x, z) => look.at(x, z).snow, light: mirrorLight() });
   gapLine?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position, month: (state.year + 2) % 12 });
@@ -7830,6 +7855,7 @@ renderer.setAnimationLoop(now => {
   const down = riding.heard(input, dt, { pad: pad?.pad, rails: railed });
   if (down) {
     if (bike.rimStrike) toast('Rim strike! Too soft for that landing.');
+    bountyTown?.thump(bike.impact);
     const before = state.true ?? 1;              // a hard landing (or a rim strike) can knock the wheels out of true
     if (knock(state, bike.impact + (bike.rimStrike ? 2 : 0), bike.tune.wheel) && before >= 0.85 && state.true < 0.85) {
       toast('That landing bent a wheel: it rubs the brakes now. Any workshop can true it.');
@@ -7923,10 +7949,10 @@ renderer.setAnimationLoop(now => {
 
 
 
-  // Sprints: a race once asked for (meantTo), from the green gate to the red one. Everything else is timed as you ride (runs.js).
+  // Sprints: a race once asked for (meantTo), from its start to its end. Everything else is timed as you ride (runs.js).
   if (lined && Math.hypot(bike.x - lined.pts[0], bike.z - lined.pts[1]) > 30) lined = null;   // gone off somewhere else
   if (!sprint) {
-    // Through the gate, between its posts and going the sprint's way: riding about near one, or back out through it, starts
+    // Over its start line, on the trail and going the sprint's way: riding about near one, or back out through it, starts
     // nothing (Finn, 2026-12-22: "keep getting Alm Road Sprint when I'm near the gondola"). A jump of over 3 m is no ride.
     const s = !dares.run() && !alleycat && !meetups.racing() && Math.hypot(bike.vx, bike.vz) > 1 && Math.hypot(bike.x - gateWas.x, bike.z - gateWas.z) < 3 && world.SEGMENTS.find(s => world.crossesStart(s, gateWas, bike) && meantTo(s));
     if (s) startRace(s);

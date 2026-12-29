@@ -140,7 +140,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/bigsky.js` | The big nights: how they are earned, which evening gets one, how much of it there is now. No rendering. |
 | `src/skytalk.js` | What people say the day after a big night, who slept through it, and where two of them stand outside the co-op. No rendering. |
 | `src/wind.js` | The breeze over the map: strength and direction that wander, gusts rolling downwind, shelter in the woods and hollows (`exposure`), `windAt`. No rendering; main.js sets `b.wind`. |
-| `src/runs.js` | Timed runs: sprints gate to gate, every named trail end to end, how clean each was, and the records kept of them (`state.runs`). No rendering; main.js decides what is a race and shows the rest on the trail sign. |
+| `src/runs.js` | Timed runs: sprints post to post, where their posts stand, every named trail end to end, how clean each was, and the records kept of them (`state.runs`). No rendering; main.js decides what is a race and shows the rest on the trail sign. |
 | `src/ghost.js` | Records each sprint run (raced or timed as you ride) and replays the best one as a see-through bike in a race. |
 | `src/birds.js`, `src/songbirds.js` | Songbirds. birds.js, no rendering: three lists, 17 real New England birds, one for each island (`LOCALS`) and 21 farther birds (`MORE`) (where each lives, which months, how it looks, its song in words, field marks), habitat at a spot, perches on the real limbs main.js draws, the dozen birds round the eye (perched, hopping, flying off, gulls and ravens wheeling), the life list (`state.birds`). songbirds.js draws them (nine instanced meshes for all) and runs them: songs through sound.js `song`, heard close by while stopped puts a bird on the list, binoculars and photos (photo.js) by sight. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
@@ -199,6 +199,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/townLooks.js` | How the town shops that go deep on one thing look, and where each kind of stock hangs in them. docs/trade.md. |
 | `src/trading.js` | Their people, the stock on their walls, and a part going through the machines while you watch. |
 | `tools/tradespots.mjs` | Finds a place for one: level, by a road, clear of everything. |
+| `src/bountybook.js`, `src/bounties.js` | The towns' boards of jobs: the words, and the rules (what is up, taking one, steps, time, breakage, what is lost, the trade). No rendering. docs/bounties.md. |
+| `src/bountyMesh.js`, `src/bountyCards.js`, `src/bountyTown.js` | The board and what lies about to be found; the papers close up; and what puts them to work in Explore. |
+| `tools/bountyspots.mjs`, `tools/bountycheck.mjs` | Finds a place for a board; plays every job by the rules on one island. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
 | `src/art.js`, `src/artSpots.js` | The sculptures (docs/art.md): who makes them, what each kind is and what of it is solid, laid last (no rendering); where each stands, written by the tool. |
 | `src/artMesh.js`, `src/artWorks.js`, `src/artStone.js`, `src/artMirror.js`, `src/artFigures.js` | The sculptures brought in as you come to them; how each is drawn and the light it throws; polished stone, colored glass, the ruled disc; the mirrors; who sat for the small bronzes. |
@@ -327,6 +330,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/windthings.js` | The horn, the carp, tumbleweeds, the boat, the vane and ropes, for winds.js. |
 | `src/year/winders.js` | How the people of September look, and where they stand. |
 | `src/year/fallwords.js` | Every word of the fall. |
+| `src/year/makerjobs.js` | The five makers in Story mode as they are played: Hobday's minute, Rae's yellow line, Al's cloth, Bertil's hum, Osamu's gears (docs/story-islands.md, "The makers"). |
+| `src/year/makerwords.js` | Every word they say. |
+| `src/year/hands.js` | Who gives which piece of Many Hands, and putting on as much of it as goes on your bike. Rules only. |
 | `src/year/septjobs.js` | The nine things to do besides on The Big Ring in September (docs/story-islands.md). |
 | `src/year/septwords.js` | Their words. |
 | `src/year/septfolk.js` | How the people in them look. |
@@ -397,6 +403,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/makerparts.js` | The parts that only the made-up makers make: Mostly Air's, Kitewright's, Swann & Spooner's, Kitewright's colors, and the new kinds (hub gears, coasters, droppers, sprung posts and stems, fenders, cages, pumps, friction shifters, trailers). Data only. |
 | `src/setparts.js`, `src/setlooks.js` | The six groupsets of our own (Rowlock, Lace, Rainshadow, Kamoshika, Landslide, Towpath): the parts, boxes and colors; how each is drawn. docs/makers.md. |
 | `src/yearparts.js`, `src/yearlooks.js` | The same companies' groupsets from other years: the parts and boxes; how each is drawn. docs/makers.md. |
+| `src/handparts.js`, `src/handslooks.js` | Many Hands, the groupset earned from the makers' quests: the parts; how each is drawn. docs/makers.md. |
 | `src/smallparts.js`, `src/smalllooks.js` | Three small makers (enamel, titanium, brass): the parts and colors; how each is drawn. docs/makers.md. |
 | `src/moreparts.js`, `src/morelooks.js` | Six more groupsets, 1958 to 2021: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/cages.js` | The outline of each made-up rear derailleur's cage. docs/bike-looks.md. |
@@ -418,6 +425,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, has the frames drawn again (ownframes.js), and says what a grade does to price, wear and drops. |
 | `src/worldframes.js` | The world's own frames: each one's numbers, shape, the line under its name and two lines of lore; and tires for them. docs/world-frames.md. |
 | `src/ownframes.js`, `src/frametales.js` | The frames that came from real bikes, drawn again as their made-up makers' own: each maker's style, each frame's color and differences; and what is said of each. docs/world-frames.md. |
+| `src/forks.js` | Forks to swap: the list, what fits, how a frame stands with another one in it. docs/world-frames.md. |
+| `src/forkcrown.js` | Looks only: the nine fork crowns a maker can choose, plate fork ends and a fork by itself on a shelf, beside the two bikeMesh.js draws itself. Which frame has which is in `ownframes.js` and `worldframes.js` (`look.fork`). |
 | `src/moretubes.js` | A frame's extra tubes (`look.more`): a straight one between two places on it, or a slim pair of rails back to the axle. bikeMesh.js draws with it. |
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
 | `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |
@@ -450,7 +459,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/thingview.js` | Those trees drawn, one to a page of the skill tree screen. |
 | `src/orchard.js` | All of them on one hill round the apple tree: what Skill tree opens on. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
-| `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
+| `src/people.js` | People by the trails, placed beside where sprints start: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
 | `src/stand.js` | Building a bike piece by piece in the stand at home: which places are empty (`state.off`), what goes on now and why not, fitting, taking off, leaving a half-built bike. No rendering; workshop.js shows it. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
