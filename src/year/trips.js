@@ -17,7 +17,7 @@ const away = (D, trip) => { D.host.save(); setOff(trip); D.leaving = true; locat
 export function* whereTo(D, on = null) {
   const s = load(), main = s.trip ? mapOfPart(s.part) : on, all = islands(s.part).filter(id => id !== MAP_ID && id !== main && MAPS[id]); if (on && !all.length) return true;
   const rows = [...main ? [[MAPS[main].name, s.trip ? W.story : W.on]] : [], ...all.map(id => [MAPS[id].name, W.visit]), [W.stay]]; let got = null;
-  choose(W.title, '', rows, '', { back: rows.length - 1 }).then(i => { got = i; D.input.done?.(); }); while (got === null) yield;
+  D.S.say(''); choose(W.title, '', rows, '', { back: rows.length - 1 }).then(i => { got = i; D.input.done?.(); }); while (got === null) yield;
   if (got === rows.length - 1) return false; if (main && got === 0) return true;
   const to = all[got - (main ? 1 : 0)], back = s.trip?.back ?? { map: MAP_ID, ...platformOf(D) };
   away(D, { part: 'about', map: to, month: D.now.month, hour: D.now.hour, back }); for (;;) yield;
