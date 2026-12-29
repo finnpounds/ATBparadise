@@ -120,7 +120,7 @@ export const ASK = {
 };
 export const CALL = {
   ring: 'Ring Hal', hello: ['Hal: Station.', 'I saw summer in a puddle.', 'Hal: Wren said they run half a year behind.'],
-  pencil: 'Work it out', head: 'IN THE PUDDLES', rows: [['October', 'April'], ['December', 'June'], ['February', 'August']],
+  pencil: 'Work it out',      // (on the back of the timetable: the page, SHEET)
   so: ['It’s only June in there.', 'Hal: Wren left in August.', 'I’ll keep writing them down.'],
 };
 // ---- The second train (train.js): October gets on it and December gets off. ----
@@ -222,6 +222,18 @@ export const JULY = {
   so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: Go and see if she’s all right.'],
 };
 export const BED = { goal: 'Go to bed', at: 'go to bed', say: 'Edie lent me a cabin by the fire. It’s getting warm out.', note: 'The cabin by the fire is yours. It’s getting warm out' };
+// ---- A page of your own, on the back of Hal's timetable (sheet.js, sheetart.js): your months over the water, Wren's under it, half a year behind. Two of them in December, one at New Year's, one in January, and the last the night before the thaw, in the cabin. mine, hers: a month and what you saw of it. no: said when the last of hers is put under a month that has something. ----
+export const SHEET = {
+  title: 'Where am I?', me: 'ME', wren: 'WREN', rule: 'Same place. Half a year under me.',
+  mine: [['October', 'my tree'], ['December', 'by the station'], ['New Year', 'on the bridge'], ['January', 'her glove'], ['February', '']],
+  hers: [['April', 'her tree'], ['June', 'by the station'], ['July', 'fireworks'], ['July', 'her glove'], ['August', 'she left']],
+  mine2: [['March', 'not yet'], ['April', 'me again'], ['May', 'the fair'], ['July', 'a dinner plate'], ['September', 'wind']], hers2: [['September', 'dry'], ['October', 'me'], ['November', 'the ball'], ['January', 'snow'], ['March', 'blossom']],
+  add: 'Write it down', keep: 'Put it in the book',
+  wake: ['It’s dripping.', 'Hold on. Where am I?'], open: 'Unfold the timetable',
+  put: ['August. The night she left.'], here: 'Put it here', no: ['No. October had April in it.', 'No. December was June.', 'No. New Year’s was July.', 'No. January was July as well.', null],
+  all: ['It’s the same all the way along.'], write: 'Write that down', fold: 'Fold it along the water', lamp: 'Hold it up to the lamp', see: ['She’s right under me.', 'And that’s tomorrow.'], away: 'Put it in the book',
+  pocket: ['🗒️', 'Your page', 'Your months, and Wren’s half a year under them'], look: 'Look at it', shut: 'Close', over: 'Turn it over',
+};
 // ---- February (thaw.js). Nobody speaks till the water is only water again. ----
 export const THAW = {
   title: 'February', hold: 'Hold up her glove',
