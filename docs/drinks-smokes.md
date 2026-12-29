@@ -83,11 +83,14 @@ Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
   on foot C or R3 sits you down where you stand (`mode.seat`, still the foot mode, so sips, drags, bites and the bag work), in your camp chair
   (`CHAIRS` in camp.js: Helinox Chair One, REI Flexlite Air, Crazy Creek Hex 2.0; `camp(state).chair`, sold under Camping, packed small) or on
   the ground; either stick looks round; Space or ✕ gets up, and C or R3 (View on touch) is first person and back while you sit
-  (`mode.seat.first`; it starts as View off the bike says). Third person stands 5.5 m back (`SEAT_BACK`; the couch 4.2), nearer where something is in the way (Finn, 2026-12-22: benches
+  (`mode.seat.first`; it starts as you last had it at a seat, below). Third person stands 5.5 m back (`SEAT_BACK`; the couch 4.2), nearer where something is in the way (Finn, 2026-12-22: benches
   "more zoomed out from third person, and then have the option to pop into first person"). You sit 13 cm forward on a bench (`BENCH_OUT`), clear of its back rest. The bag is the sitting menu: set out the stove, brew a pot of beans into a mug
   (`COFFEES.stove`; since 2026-12-24 `BREWERS`, see Coffee setups below) or cook camp food (`MEALS` in snacks.js, `pantry.meal`: Top Ramen, oatmeal, Annie's, Hormel chili; the corner
   store sells them and a stove), eaten from the pot in bites (`cook`, `canCook`). On foot a smoke goes in the left hand while the right holds a
   beer, coffee or a bite (`second`, `inHand` in activities.js; `meDo.left`, `liftL` in poseMe), each lifted on its own key.
+- First person from any seat (Finn, 2026-12-29: "For sit down and look in the various benches and nice spots, there should be a button for going to first person"). R3 did it since 2026-12-22, but only the end of a long line said so. Now every seat (bench, chair, ground, couch, tub, picnic, camp) shows "R3 First person · ✕ Get up" low in the view (`SEAT_TOLD`, 9 s; back when you
+  press △, □ or R3), and the line at the top leaves both out. A quick camp or a night's camp has R3 as well (`campEyes`; not on the way to bed, asleep, or where the view stays in front of a wall). The next seat starts the way you left the last one (`settings.viewSeat`, `seatFirst` in views.js; that and the 9 s are Claude's picks); standing up goes back to View off the bike.
+  Must not break: `fp()` is the one answer to "whose eyes", seat and camp included; `seatEyes` puts the camera where the sat head is. Not felt by Finn.
 - Drink and smoke anywhere (Finn, 2026-12-20: "do everything from the couch, like probably like roll spliffs and have beers"; "smoke and
   drink on the hang gliders and in the boats"; "the stem bags, so you can put like a beer or something in that on the ride"). The couch in
   the shed yard is now sitting on foot (`sitOnCouch` in activities.js, `mode.seat.couch`), so the whole bag works from it (two hands,
