@@ -18,6 +18,7 @@ const RAIL_HANGS = 4.1, RAIL_LOW = 3.7, RAIL_OVER = 6.7;   // a hill railway's c
 const hangs = l => l.look === 'rail' ? RAIL_HANGS : HANGS[world.liftKind(l)];
 const DECK = 6.5, OVER_PATH = 5.6;                     // half a deck's length; and over a trail, a rider and bike pass under a hung bike
 const CLEAR = 0.02, KINK = 0.3, SPAN = 170;                          // a tower that bends the line up more than this (rise over run) stands in a hollow; the longest span left without one
+const STEEPEST = 1.28, TALLEST = 24;             // the most a cable climbs, metre for metre, and how tall a tower may be made for it (guesses)
 
 // Through a station the cable runs level this far either side of its middle, so what hangs from it comes in and goes out over the deck and
 // isn't down at the ground outside (Finn, 2026-12-22, of a gondola: "the actual gondola goes down onto the trail").
@@ -193,6 +194,8 @@ export function fitLifts() {
       const least = plain(c.t * l.len);
       while (c.tall > least) { const h = c.tall; c.tall = Math.max(least, h - 0.25); if (short(T[i - 1], c)[0] > CLEAR || short(c, T[i + 1])[0] > CLEAR) { c.tall = h; break; } }
     });
+    // Up a cliff the tower at its foot is made taller, so that no stretch of the cable is steeper than STEEPEST.
+    for (let i = 1; i < T.length - 1; i++) if (!T[i].station) T[i].tall = Math.min(TALLEST, Math.max(T[i].tall, top(T[i + 1]) - STEEPEST * (T[i + 1].t - T[i].t) * l.len - T[i].y));
     for (const t of T) if (!was.has(t)) { world.addSolid(t.x, t.z, l.ux, l.uz, 0.25, 0.25); fitted.added++; }
     for (const t of was) if (!T.includes(t)) { world.dropSolid(t.x, t.z); fitted.gone++; }
   }

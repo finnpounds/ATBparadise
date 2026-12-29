@@ -5,6 +5,7 @@ Riding down: no steps in the ground, one set of hairpins at a time, room between
 - **Smoothed, untangled, spaced (2026-12-29).** Finn: "need a bit of an audit on the big ring. the bike descents are too bumpy and some hairpin networks intersect others and
   make traversal and biek descents brutal", and of the jumps: "you soar now", "you just often are cooking down a trail and get air into the next jump. maybe airtime or something".
   Four parts; the first is for every island, the rest for The Big Ring only (`SMOOTHED` in world.js, `RELAID` in relaid.js).
+  (The Big Ring's second draft, the same day, has new trails: `RELAID` is empty there now, so the stretches named below are the first draft's. The smoothing still works on it.)
   - **The step at every joint** (`benchTile` in world.js). A trail's ground was the mean of all its pieces within reach of a spot, each held at its nearest end: flat round every
     joint and a drop between, up to 5 inches every 15 to 25 ft, on every benched trail since the benching came in. Now each time a trail comes nearest it counts once, there. This was
     the biggest cause of the bumps. Don't go back to averaging pieces of one trail.

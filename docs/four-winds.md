@@ -252,7 +252,7 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   The roads (`tools/roadwork.mjs`): Summit Road, 3.9 km from 722 m down to town at about 18%; Keyway Road down to the inlet; The Big Ring, a 9.7 km road right round the coast and out over the cays on its own
   low bridges; three high bridges over the canyon (`spanOver`). `drawn` in a spec draws a curve and fits it to the land, `cut` cuts it into a face; a later road leaves an earlier one's bed as it was (`LAID`).
   Went: Alpine Road, Cove Trail, Tanuki Trail, Seaward, the Föhn Trail and the ground under half the late trails. What stood by them was found again with each thing's own tool, so the finds, stamps and best times
-  of the first draft start over here (Finn is fine with that). `RELAID.fourwinds` is empty: its bends belonged to the old trails. The nine winding trails, Redrock's four carved lines (by the same names),
+  of the first draft start over here (Finn is fine with that). `RELAID`, `SPARED`, `SPANS` and `TOWERS_STAY` in relaid.js are empty for this map: their spots belonged to the old trails. The nine winding trails, Redrock's four carved lines (by the same names),
   the gully bridges (now Grünbach, Alm, Grünsee, Red Ledge and Keyway), and the mini golf, paintball, shooting club and horse courses are all in new places. The Hoodoo train now runs through two tunnels and out
   over the canyon, about 45 m up. The tree line went up with the mountains (`BIOMES`: larch from 235 m, stunted pine from 340, bare from 430).
   The three high bridges (`SPANS`: Redrock Bridge 66 m, Rimrock Bridge 169 m, Slot Bridge 75 m) stand on level ends given by hand, and are not warped with the roads. The Nordspitz (715 m over the sea) has a level top 40 m

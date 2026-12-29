@@ -57,7 +57,7 @@ export const DARES = {
     ['The Late Freight', 'S', 'On time for once', 'pace', { kmh: 22 * MPH }, 'Right through the yard without stopping.'],
     ['The Dry Pump', 'S', 'Raise some dust', 'pace', { kmh: 22 * MPH }, 'It is all there is to raise round here.'],
     ['The Pit Lane', 'S', 'Pit lane limit', 'pace', { kmh: 22 * MPH }, 'Over the limit. The stewards are looking into it.'],
-    ["The Ram's Skull", 'S', 'Ramming speed', 'pace', { kmh: 22 * MPH }, 'He would have approved.'],
+    ["The Ram's Skull", 'S', 'Ramming speed', 'pace', { kmh: 20 * MPH }, 'He would have approved.'],
     ['The Sentinels', 'S', 'Past the guards', 'pace', { kmh: 17 * MPH }, 'They never turned their heads.'],
     ['The Permanent Camper', 'S', 'Temporary flyer', 'trick', { tricks: ['180', '360', 'halfcab'] }, 'The camper leaves for nobody, but that turned a mirror.'],
     ['The Dry Read', 'S', 'Skip a chapter', 'trick', { tricks: ['manual', 'wheelie'] }, 'You missed the slow bit in the middle.'],
@@ -107,7 +107,7 @@ export const DARES = {
     ['The Riverwalk Lantern', 'E', 'By lantern light', 'trick', { tricks: ['manual', 'wheelie'] }, 'The flame did not so much as flicker.'],
     ['Moon-viewing Bench', 'E', 'Ball and cup', 'act', { act: 'kendama' }, 'The moon is a big one of those.'],
     ['The Birch Library', 'E', 'Read a bird', 'act', { act: 'birds', r: 45 }, 'It was in the bird book on the second shelf.'],
-    ['The Fox Shrine', 'E', 'The fox runs to the sea', 'dash', { to: 'The Beach Lantern', par: 115 }, 'Outfoxed.'],
+    ['The Fox Shrine', 'E', 'The fox runs to the sea', 'dash', { to: 'The Beach Lantern', par: 125 }, 'Outfoxed.'],
     ['The Founder on his High Wheel', 'E', 'Beat the Founder', 'dash', { to: 'The Common Fountain', par: 45 }, 'He did it in 1887 with no brakes and no chain.'],
   ],
   // Loch Ring (2026-12-27, Finn: "There's not enough going on"): the lifts drop you at the top of most of them.
