@@ -9637,6 +9637,7 @@ if (world.REPAIRS || acted.length) {
     const s = { caps: 50 }; T.give(s); if (s.pantry?.smoke?.[id] !== 10) bad.push(`a pack of ${id} holds ${s.pantry?.smoke?.[id]}`);
     const tip = left => { const g = dressProp(propMesh(), 'smoke', id, left).geometry; g.computeBoundingBox(); return g.boundingBox.max.z; }; if (!(tip(1) > tip(0.5) && tip(0.5) > tip(0.05)) || [...dressProp(propMesh(), 'smoke', id, 0.05).geometry.attributes.position.array].some(Number.isNaN)) bad.push(`${id} does not burn down`);
   }
+  { const { OPEN } = await import('./src/maps.js'), homes = Object.values(SMOKES).map(k => k.home).filter(Boolean); if (homes.length !== 7 || new Set(homes).size !== 7 || homes.some(h => !OPEN.includes(h)) || STORE.filter(t => t.home).some(t => SMOKES[t.key.slice(6)].home !== t.home)) bad.push(`their homes: ${homes}`); }
   expect(!bad.length && seen.size === 14, `the brands of smokes: ${bad.join('; ') || 'two are alike'}`);
 }
 // A friend's page is told a drink, a smoke or a bite by its number, so the kinds there were on 2026-12-28 keep theirs and new ones go on the end (snacks.js LATER).
