@@ -62,9 +62,12 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 
 // How loud each ambient loop is when it is all there (ambience.js's mix at 1). Set by tools/soundride.mjs so the world sits well
 // under the bike and none of it is ever the loudest thing: about -36 to -42 dBFS.
-const AMB_VOL = { leaves: 0.05, pines: 0.035, lap: 0.18, brook: 0.085, surf: 0.17, rain: 0.13, rainwater: 0.08, crickets: 0.04, katydids: 0.032, peepers: 0.042 };
+const AMB_VOL = { leaves: 0.038, pines: 0.035, lap: 0.14, brook: 0.075, surf: 0.11, rain: 0.068, rainwater: 0.047, crickets: 0.04, katydids: 0.032, peepers: 0.042 };
 const NEAR_KIT = { frog_green: (sr, i) => ['frogCall', 'green', sr, 1600 + i], frog_bull: (sr, i) => ['frogCall', 'bull', sr, 1610 + i], plip: (sr, i) => ['splash', sr, 1620 + i, 0.05], splashBig: (sr, i) => ['splash', sr, 1630 + i, 1],
   swish: (sr, i) => ['rodSwish', sr, 1640 + i], gulp: (sr, i) => ['gulp', sr, 1650 + i], pawl: (sr, i) => ['reelPawl', sr, 1660 + i, true], crank: (sr, i) => ['reelPawl', sr, 1670 + i, false], fishy: (sr, i) => ['splash', sr, 1680 + i, 0.3] };   // soundkit's maker, and what it is given
+
+// foley.js makes each sound to the same peak, and a long ringing one is far louder for that than a dry knock: held back by this much.
+const TRIM = { mallet: 0.55, gong: 0.4, cup: 0.4, tock: 0.47, clank: 0.6, snap: 0.75, clack: 0.72, chirrup: 0.6, meow: 0.5, stone: 0.85 };
 
 export function createSound() {
   let ctx, out, world, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain;
@@ -188,7 +191,7 @@ export function createSound() {
   // One of foley.js's small sounds, never quite the same twice. False if it is not made yet (the first second or two): the plain tones after it stand in.
   function prop(kind, vol, { rate = 1, at = 0, pan = 0, wet = 0.1, spread = 0.04 } = {}) {
     if (!ctx || !has('prop_' + kind)) return false;
-    play(pick('prop_' + kind), ctx.currentTime + at, { rate: rate * rnd(1 - spread, 1 + spread), vol: vol * rnd(0.88, 1.06), pan, wet });
+    play(pick('prop_' + kind), ctx.currentTime + at, { rate: rate * rnd(1 - spread, 1 + spread), vol: vol * (TRIM[kind] ?? 1) * rnd(0.88, 1.06), pan, wet });
     return true;
   }
   const mallet = (freq, vol, at = 0, wet = 0.15) => prop('mallet', vol, { rate: freq / 880, at, wet, spread: 0 });
@@ -1026,7 +1029,7 @@ export function createSound() {
     bridgeMotor(vol) { blip({ type: 'sawtooth', freq: 58, to: 62, len: 1.1, vol: 0.09 * vol }); for (let i = 0; i < 5; i++) blip({ at: i * 0.21, noise: true, freq: 900, len: 0.05, vol: 0.09 * vol, wet: 0.1 }); },
     horn(vol, low = 1) { for (const f of [196, 247]) blip({ type: 'triangle', freq: f / low, to: f / low * 0.98, len: 1.5, vol: 0.2 * vol, wet: 0.4 }); },
     ratchet() { for (let i = 0; i < 4; i++) blip({ at: i * 0.05, noise: true, freq: 2300, len: 0.02, vol: 0.16 }); blip({ type: 'triangle', freq: 310, to: 240, len: 0.09, vol: 0.07 }); },
-    pickup() { if (mallet(660, 0.15)) { mallet(880, 0.15, 0.09); mallet(1320, 0.15, 0.18); return; } [660, 880, 1320].forEach((freq, i) => blip({ type: 'sine', at: i * 0.09, freq, len: 0.22, vol: 0.2, wet: 0.2 })); },
+    pickup() { if (mallet(660, 0.1)) { mallet(880, 0.1, 0.09); mallet(1320, 0.1, 0.18); return; } [660, 880, 1320].forEach((freq, i) => blip({ type: 'sine', at: i * 0.09, freq, len: 0.22, vol: 0.2, wet: 0.2 })); },
     // Picking (foraging.js): a rustle of leaves, then what you came for: a berry's soft pop, a mushroom's squeak and snap, a nut's knock, a leaf's snip.
     forage(kind = 'berry') {
       const v = () => 0.9 + 0.2 * Math.random();
@@ -1036,9 +1039,9 @@ export function createSound() {
       else if (/tea|herb|green|onion/.test(kind)) for (const at of [0.17, 0.27]) blip({ at, noise: true, freq: 5200, len: 0.02, vol: 0.16 });
       else for (const at of [0.16, 0.23, 0.31]) blip({ at, type: 'sine', freq: 520 * v(), to: 900, len: 0.05, vol: 0.12, wet: 0.1 });
     },
-    page() { blip({ noise: true, freq: 2600, len: 0.12, vol: 0.06 }); blip({ at: 0.13, type: 'sine', freq: 988, len: 0.18, vol: 0.08, wet: 0.2 }); },   // a leaf turned in the field guide
+    page() { blip({ noise: true, freq: 2600, len: 0.12, vol: 0.04 }); blip({ at: 0.13, type: 'sine', freq: 988, len: 0.18, vol: 0.05, wet: 0.2 }); },   // a leaf turned in the field guide
     tuneUp() {      // a ratchet, then a clean ping
-      if (ctx && near('barrel_adjust')) { near('torque_click', 1, { at: 0.4 }); return void blip({ type: 'sine', at: 1, freq: 1760, len: 0.5, vol: 0.08, wet: 0.2 }); }
+      if (ctx && near('barrel_adjust')) { near('torque_click', 1, { at: 0.4 }); return void blip({ type: 'sine', at: 1, freq: 1760, len: 0.5, vol: 0.036, wet: 0.2 }); }
       for (let i = 0; i < 7; i++) blip({ at: i * 0.07, noise: true, freq: 3000, len: 0.02, vol: 0.2 });
       blip({ type: 'sine', at: 0.55, freq: 1760, len: 0.5, vol: 0.15, wet: 0.2 });
     },
@@ -1294,8 +1297,8 @@ export function createSound() {
     },
     // A cork out of a sparkling wine: the pop, a hollow ring from the neck, then a long fizz. And a vape's button clicked.
     cork() {
-      blip({ type: 'sine', freq: rnd(520, 600), to: 180, len: 0.06, vol: 0.3 });
-      blip({ noise: true, freq: 1800, len: 0.04, vol: 0.22 });
+      blip({ type: 'sine', freq: rnd(520, 600), to: 180, len: 0.06, vol: 0.18 });
+      blip({ noise: true, freq: 1800, len: 0.04, vol: 0.13 });
       blip({ type: 'sine', at: 0.02, freq: rnd(880, 960), to: 760, len: 0.12, vol: 0.05, wet: 0.2 });
       blip({ noise: true, at: 0.05, freq: 5200, len: 1.4, vol: 0.05 });
     },
