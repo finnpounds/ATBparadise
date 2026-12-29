@@ -215,6 +215,7 @@ import * as busLine from './bus.js';
 import { CARRIERS, carrierAt } from './carriers.js';
 import { layWetlands } from './wetlands.js';
 import { laySky, nearSky, float } from './skytown.js';
+import { FIELD } from './airfield.js';
 import * as dogTrials from './sheepdog.js';
 import { fitLifts, inTheWay } from './liftlines.js';
 import { createSkiing } from './skiing.js';
@@ -1571,6 +1572,8 @@ if (world.BOARDWALKS.length) { const B = (await import('./boardwalkMesh.js')).bu
 const wetlands = !layWetlands() ? null : (await import('./wetlandsMesh.js')).buildWetlands({ world });
 const skytown = !laySky() ? null : (await import('./skytownMesh.js')).buildSkytown({ water: skyThings.water });   // Topcap's rock, its storm, gates and valve
 if (skytown) scene.add(skytown.group);
+const airfield = !FIELD ? null : (await import('./airfieldMesh.js')).buildAirfield();   // Long Reach's hangars, tower and old planes, and the runways' paint
+if (airfield) scene.add(airfield.group);
 if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(wetlands.group); seasonals.push(wetlands.dress); wetlands.dress(look); }
 // The roads round Topmount (toproads.js).
 if (TOP.ways.length) {
@@ -2859,6 +2862,7 @@ const moveChairs = now => {
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
   wetlands?.frame(now, nightNow);
   skytown?.frame(now, true);
+  airfield?.frame(now, nightNow, state.wind && Math.atan2(...blowing(state.wind)));
   carriers?.idle(Math.min(0.1, (now - movedAt) / 1000));
   movedAt = now;
   for (const l of lifts) moveLift(l, now);

@@ -5,6 +5,7 @@
 //
 // What a building's `front` can say is in townMesh.js's header. STREET is what lies and stands about the streets: paved ground, kerbs, crossings,
 // painted lines, lamps, tables, benches... each list as its drawing's header has it.
+import { layAirfield } from './airfield.js';
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { MATT } from './bespoke.js';
@@ -149,7 +150,7 @@ const EYELETS = [
       [1038, 106, 9.6, 15, 8, 0xf2efe6, S, { kind: 'church' }], [1038, 116.2, 4.6, 4.6, 15, 0xf2efe6, S, { kind: 'tower' }],
     ],
     street: { sea: 2.55,
-      paved: [[982.4, 24, 1011.8, 74.6], [1018.2, 24, 1026, 74.6], [1040, 24, 1047.6, 74.6], [1026, 24, 1040, 45], [1026, 59, 1040, 74.6], [1011.8, 40, 1018.2, 56, 'sett'], [1026, 45, 1040, 59, 'sett'], [975.4, 3.4, 1054.6, 11, 'sett'], [988, 11, 1042, 15, 'sett'], [965.4, -50, 974.6, 3.4, 'sett'], [1055.4, -50, 1064.6, 3.4, 'sett'], [938, 84.8, 1010, 86.2], [938, 93.4, 1010, 95.6], [1018.2, 74.6, 1047, 77.4, 'sett']],
+      paved: [[982.4, 24, 1011.8, 74.6], [1018.2, 24, 1026, 74.6], [1040, 24, 1047.6, 74.6], [1026, 24, 1040, 45], [1026, 59, 1040, 74.6], [1011.8, 40, 1018.2, 56, 'sett'], [1026, 45, 1040, 59, 'sett'], [975.4, 3.4, 1054.6, 11, 'sett'], [988, 11, 1042, 15, 'sett'], [965.4, -50, 974.6, 3.4, 'sett'], [1055.4, -50, 1064.6, 3.4, 'sett'], [938, 84.8, 1010, 87.2], [938, 92.8, 1010, 95.6], [1018.2, 74.6, 1047, 77.4, 'sett']],
       kerbs: [[1011.7, 24, 1011.7, 74.6], [1018.3, 24, 1018.3, 74.6]], crossings: [[1015, 26], [1015, 72]], lines: [[1015, 28, 1015, 39], [1015, 57, 1015, 70]],
       fountains: [[1033, 52, 2.2]], posters: [[1007.6, 27.2], [1022.4, 27.2]], clocks: [[1009.6, 48]],
       lamps: [[1010.6, 31, 1019.4, 31], [1010.6, 64, 1019.4, 64], [985, 38, 1009, 38], [985, 58, 1009, 58], [1024, 43, 1045, 43], [1024, 61, 1045, 61], [973.4, -12, 966.6, -12], [973.4, -38, 966.6, -38], [1056.6, -12, 1063.4, -12], [1056.6, -38, 1063.4, -38], [985, 9.6, 1012, 9.6], [1018, 9.6, 1045, 9.6]],
@@ -208,4 +209,5 @@ export function layTowns({ clock = true } = {}) {
   for (const [x, z, r] of STREET.fountains) world.addSolid(x, z, 0, 1, r * 0.85, r * 0.85);
   for (const [x, z] of STREET.posters) world.addSolid(x, z, 0, 1, 0.5, 0.5);
   for (const [kind, x, z, yaw = 0] of STREET.props) if (SOLID[kind]) world.addSolid(x, z, Math.sin(yaw), Math.cos(yaw), ...SOLID[kind]);
+  layAirfield();
 }

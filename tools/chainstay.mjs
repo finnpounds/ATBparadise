@@ -213,20 +213,26 @@ export function remake(out, { H: WAS, COLS, OLDHALF, lo, RIVER }) {
   const wayD = (x, z) => { let d = 1e9; for (const p of PATHS) for (let i = 2; i < p.p.length; i += 2) d = Math.min(d, seg(x, z, [p.p[i - 2], p.p[i - 1]], [p.p[i], p.p[i + 1]]) - p.w); return d; };
   const good = (x, z, r, others) => { if (P.LEVELS.some(b => x > b[0] - r && x < b[2] + r && z > b[1] - r && z < b[3] + r) || at(IN, x, z) < r + 7 || lakeAt(x, z, r + 3)) return false; const y = [[0, 0], [r, r], [-r, r], [r, -r], [-r, -r]].map(([a, b]) => h(x + a, z + b)); return Math.max(...y) - Math.min(...y) < .22 * r + .3 && wayD(x, z) > r + 1 && !boardAt(x, z, r + 3) && !topAt(x, z, r + 6) && others.every(b => Math.hypot(b.x - x, b.z - z) > r + Math.hypot(b.w, b.d) / 2 + 1); };
   const shift = (group, [dx, dz], others) => { for (let r = 0; r < 260; r += 4) for (let i = 0, n = Math.max(1, Math.round(r * 1.6 / 4)); i < n; i++) { const a = i / n * 2 * Math.PI + r, u = dx + Math.cos(a) * r, v = dz + Math.sin(a) * r; if (group.every(([x, z, q]) => good(x + u, z + v, q, others)) && wayD(group[0][0] + u, group[0][1] + v) < 60) return [Math.round(u), Math.round(v)]; } say.push(`no room for what stood at ${group[0]}`); return null; };
-  const size = b => Math.hypot(b.w, b.d) / 2 * .85, fits = b => stands(b.x, b.z, 2) && wayD(b.x, b.z) > Math.hypot(b.w, b.d) / 2 + .3;
+  const size = b => Math.hypot(b.w, b.d) / 2 * .85, fits = b => stands(b.x, b.z, 2) && wayD(b.x, b.z) > Math.hypot(b.w, b.d) / 2 + 1.7;
   const homeless = pl.buildings.filter(b => !fits(b)), homes = pl.buildings.filter(fits); pl.sheds = pl.sheds.map(s => [...s]); const moved = [];
   for (const m of P.MOVES) {
     const g = m.box ? homeless.filter(b => b.x > m.box[0] && b.x < m.box[2] && b.z > m.box[1] && b.z < m.box[3]) : [], sh = pl.sheds.filter(s => m.sheds?.includes(s[0])), by = shift([...g.map(b => [b.x, b.z, size(b)]), ...sh.map(s => [s[1], s[2], 5])], m.by, homes); if (!by) continue;
     for (const b of g) { homeless.splice(homeless.indexOf(b), 1); homes.push({ ...b, x: b.x + by[0], z: b.z + by[1] }); } for (const s of sh) { s[1] += by[0]; s[2] += by[1]; homes.push({ x: s[1], z: s[2], w: 9, d: 9, not: 1 }); moved.push(`${s[0]} ${s[1]},${s[2]}`); } if (m.dominoes) pl.dominoes = pl.dominoes.map(d => d.name === 'Bridgewater Corners' ? { ...d, x: d.x + by[0], z: d.z + by[1] } : d);
   }
   for (const b of homeless) { const by = shift([[b.x, b.z, size(b)]], [0, 0], homes); if (by) homes.push({ ...b, x: +(b.x + by[0]).toFixed(1), z: +(b.z + by[1]).toFixed(1) }); }
-  // level ground under each that moved
-  for (const b of homes.filter(b => !pl.buildings.includes(b))) { const r = Math.hypot(b.w, b.d) / 2 + 1, y = h(b.x, b.z); cells(b.x - r - 6, b.z - r - 6, b.x + r + 6, b.z + r + 6, (k, x, z) => { const d = Math.hypot(x - b.x, z - b.z); if (d < r + 6 && IN[k] > 0) H[k] = mix(y, H[k], ss((d - r) / 6)); }); }
+  // Level ground under each that moved, or that a new way has tipped; near neighbours share one level.
+  const span = b => { const v = []; for (let x = -b.w / 2 - 1; x <= b.w / 2 + 1; x += 1) for (let z = -b.d / 2 - 1; z <= b.d / 2 + 1; z += 1) v.push(h(b.x + x, b.z + z)); return Math.max(...v) - Math.min(...v); };
+  const under = homes.filter(b => !pl.buildings.includes(b) || span(b) > .14).map(b => ({ x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2 + 1.6 })), yards = [];
+  for (const b of under) { const near = yards.filter(g => g.some(q => Math.hypot(q.x - b.x, q.z - b.z) < q.r + b.r + 5)); for (const g of near) yards.splice(yards.indexOf(g), 1); yards.push([b, ...near.flat()]); }
+  for (const g of yards) {
+    const y = g.reduce((s, b) => s + h(b.x, b.z), 0) / g.length;
+    cells(Math.min(...g.map(b => b.x - b.r)) - 10, Math.min(...g.map(b => b.z - b.r)) - 10, Math.max(...g.map(b => b.x + b.r)) + 10, Math.max(...g.map(b => b.z + b.r)) + 10, (k, x, z) => { const d = Math.min(...g.map(b => Math.hypot(x - b.x, z - b.z) - b.r)); if (d < 10 && IN[k] > 0 && (d < 0 || !LOCK[k])) H[k] = mix(y, H[k], ss(d / 10)); });
+  }
   pl.buildings = homes.filter(b => !b.not); say.push('moved ' + moved.join('; ')); pl.sheds = pl.sheds.filter(s => stands(s[1], s[2]) || at(IN, s[1], s[2]) > 8);
   pl.dominoes = pl.dominoes.filter(d => stands(d.x, d.z) || at(IN, d.x, d.z) > 8); pl.courses = pl.courses.map(c => c.name === 'Hemlock Hollow' ? { ...c, at: [-330, -690] } : c); pl.bridges = pl.bridges.filter(b => b.n === 'Strait Bridge' || b.a[0] < 100);
   pl.lifts = [...pl.lifts.filter(l => stands(...l.from) && stands(...l.to)), ...P.LIFTS.map(l => ({ name: l.n, from: l.a.map(v => +v.toFixed(1)), to: l.b.map(v => +v.toFixed(1)), ...(l.kind && { kind: l.kind }), top: 'Crown Race' }))];
   pl.sprints = pl.sprints.filter(([n]) => PATHS.some(p => p.n === n));
-  out.rocks = out.rocks.filter(r => stands(r[0], r[1]) && clear(r[0], r[1], 2.6)); out.trees = out.trees.filter(t => stands(t[0], t[1]) && clear(t[0], t[1], 3));
+  out.rocks = out.rocks.filter(r => stands(r[0], r[1]) && clear(r[0], r[1], 2.6)); out.trees = out.trees.filter(t => stands(t[0], t[1]) && !lakeAt(t[0], t[1], 1.5) && clear(t[0], t[1], 3));
   out.trees.push(...P.PLANTED);
   // Topcap's own trees: loose groups, clear of the ways, the houses, the lake and the way in over the edge.
   for (let k = 0, n = 0; k < 900 && n < 95; k++) { const a = rand() * 360, r = Math.sqrt(rand()) * (P.skyR(a) - 22), x = T.x + Math.cos(a / P.D) * r, z = T.z + Math.sin(a / P.D) * r; if (noise(x / 38, z / 38) < 0.05 || lakeAt(x, z, 7) || !clear(x, z, 7) || Math.abs(z + 1083) < 30 || z > -1048 && z < -966 && Math.abs(x - 1040) < 95) continue; out.trees.push([+x.toFixed(1), +z.toFixed(1), +(1 + rand()).toFixed(2), rand() < 0.3 ? 0 : 1]); n++; }

@@ -420,6 +420,15 @@ function pull(line, { g, ford, water }) {
 const at = (x, off) => [x, CLIFF_Z(x) + off];      // off metres south of the foot of the Palisades (negative: up on top)
 // A loop round a lake or pit, `out` metres back from its edge.
 const ringAround = (poly, c, out) => resample(chaikin([...poly, poly[0]].map(([x, z]) => { const d = Math.hypot(x - c[0], z - c[1]); return [c[0] + (x - c[0]) * (1 + out / d), c[1] + (z - c[1]) * (1 + out / d)]; }), 2), 3);
+// Along Big Lake's straight east edge, over the sea cliff, the loop keeps to the shore (8 m), where the dam's street is.
+const BIG_RING = (() => {
+  const l = ringAround(BIG.poly, BIG.c, 28), A = [686.9, -788.7], B = [735.5, -752.1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+  return l.map(([x, z]) => {
+    const s = (x - A[0]) * u[0] + (z - A[1]) * u[1], off = (x - A[0]) * u[1] - (z - A[1]) * u[0]; if (s < -70 || s > L + 60 || off < 0) return [x, z];
+    const t = v => Math.max(0, Math.min(1, v)), e = v => v * v * (3 - 2 * v), k = e(t((s + 70) / 32)) * e(t((L + 60 - s) / 30)), to = Math.min(off, 8);
+    return [x - u[1] * (off - to) * k, z + u[0] * (off - to) * k];
+  });
+})();
 // The Blue Hole Rim goes round the pit a few metres back from the edge, all but the north side, where the ramp goes down.
 const BLUE_RIM = (() => {
   const c = QUARRY, ring = QPIT.map(([x, z]) => { const d = Math.hypot(x - c[0], z - c[1]); return [c[0] + (x - c[0]) * (1 + 8 / d), c[1] + (z - c[1]) * (1 + 8 / d)]; });
@@ -445,7 +454,7 @@ const PATHS_SPEC = [
   { n: 'Talus Traverse', k: 'dirt', w: 1.0, g: 0.2, via: [...[-290, -150, -10, 130, 280].map(x => at(x, 32)), [395, -230]], wiggle: 2.5, pace: 6.5, gardens: true },
   { n: 'Hemlock Flow', k: 'dirt', w: 1.4, g: 0.17, groomed: true, via: [at(300, -24), [380, -300], [300, -160], [200, -60]], wiggle: 2, pace: 8.5, jumps: true },
   { n: 'Mirror Lake Trail', k: 'dirt', w: 1.0, g: 0.16, via: [[-680, -168], [-620, -222], [-470, -212], [-330, -240], [-250, -300], at(-150, 32)], wiggle: 2, ford: true, pace: 7 },
-  { n: 'Big Lake Loop', k: 'dirt', w: 1.0, g: 0.2, line: ringAround(BIG.poly, BIG.c, 28), pace: 7.5 },
+  { n: 'Big Lake Loop', k: 'dirt', w: 1.0, g: 0.2, line: BIG_RING, pace: 7.5 },
   { n: 'Upland Singletrack', k: 'dirt', w: 1.0, g: 0.16, via: [[-480, -580], [-420, -760], [-200, -860], [100, -800], [250, -660], [250, -590]], wiggle: 2.5, ford: true, pace: 7.5, gardens: true },
   { n: 'Corners Loop', k: 'dirt', w: 1.0, g: 0.16, via: [[800, 35], [900, -100], [850, -250], [700, -300], [560, -200], [445, -25]], wiggle: 2.5, ford: true, pace: 7.5 },
   { n: 'Rollercoaster', k: 'dirt', w: 1.1, g: 0.14, via: [[-950, 420], [-760, 380], [-560, 430], [-380, 380], [-215, 400], [-40, 360], [100, 300], [200, 190]], wiggle: 2.5, ford: true, pace: 8, rollers: true },

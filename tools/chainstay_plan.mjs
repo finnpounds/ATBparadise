@@ -66,9 +66,9 @@ export const GONE = /Ledge Loop|Gap Road|Corners|East Woods|Bench Quarry Road|Ea
 export const CROWN = [
   ['The Long Way Down','dirt',pol(spiral(215, -120, .12, .93, 24))],
 ];
-export const TOWNWAYS = ['Quay Street', 'Brass Avenue', 'Ferrule Street', 'Bow Street', 'Arrow Street'].map(n => [n, 'road', at(n, G)]).concat([['Wicket Hill', 'gravel', at('Wicket Hill', G)], ['Quick Link', 'dirt', at('Quick Link', G)], ['Backing Plate', 'dirt', at('Backing Plate', G)]]);
+export const TOWNWAYS = ['Quay Street', 'Brass Avenue', 'Ferrule Street', 'Bow Street', 'Arrow Street'].map(n => [n, 'road', n === 'Ferrule Street' ? [[1015, 90], [980, 90], [938, 90], [905, 96], ...at(n, G).slice(2)] : at(n, G)]).concat([['Wicket Hill', 'gravel', at('Wicket Hill', G)], ['Quick Link', 'dirt', at('Quick Link', G)], ['Backing Plate', 'dirt', at('Backing Plate', G)]]);
 // Ground made level before anything is laid on it: [x0, z0, x1, z1, how high (null: as high as the middle is), how far it eases out]. Grommet's town; the two runways, each with a verge.
-export const LEVELS = [[930, 3, 1088, 130, 4.8, 24], [945, -53, 975, 8, 4.8, 14], [1055, -53, 1085, 8, 4.8, 14], [1064, 478, 1096, 1082, 10.6, 26], [885, -1112, 1175, -1054, T.y, 20], [915, -1012, 1165, -964, T.y, 14]];
+export const LEVELS = [[930, 3, 1088, 130, 4.8, 24], [945, -53, 975, 8, 4.8, 14], [1055, -53, 1085, 8, 4.8, 14], [1064, 478, 1096, 1082, 10.6, 26], [1108, 652, 1148, 738, 10.6, 16], [885, -1112, 1175, -1054, T.y, 20], [915, -1012, 1165, -964, T.y, 14]];
 export const RUNWAYS = [['Long Reach Runway', [1080, 495], [1080, 1065], 9], ['Topcap Runway', [900, -1069], [1160, -1097], 9]];
 // Where seaplanes tie up (heading: 0 looks toward -z, by the compass) and where a helicopter or a drone may set down: [name, x, z, radius].
 export const MOORINGS = [{ n: 'Grommet Harbor', x: 1015, z: -28, heading: 0 }, { n: 'Cloud Tarn', x: 1058, z: -921, heading: 90 }];
@@ -117,7 +117,7 @@ export const FILL = [
   ['Orchard Lane','gravel',[[-452,252],[-420,262],[-360,264],[-300,272],[-222,300]]],
   ['Cider Road','gravel',[[-222,300],[-170,300],[-100,290],[-50,250],[-30,200]]],
   ['Hay Bale Hop','dirt',[[-540,290],[-500,330],[-530,370],[-470,360],[-430,395],[-390,350],[-350,385],[-330,340],[-290,370],[-270,410],[-225,420]]],
-  ['Mill Path','dirt',[[-358,162],[-356,215],[-322,260],[-362,305],[-318,356],[-364,405],[-366,450],[-350,500],[-320,550],[-270,585]]],
+  ['Mill Path','dirt',[[-358,162],[-356,215],[-322,260],[-363,305],[-360,338],[-326,364],[-364,405],[-366,450],[-350,500],[-320,550],[-270,585]]],
   ['Wall Weaver','dirt',[[-100,560],[-70,520],[-120,490],[-80,450],[-125,420],[-75,390],[-110,360],[-70,330],[-115,310],[-80,270],[-130,240],[-90,205]]],
   ['Milk Path','dirt',[[-625,165],[-585,195],[-545,182],[-520,220],[-470,190],[-420,215],[-380,180]]],
   // Hartwell's woods, under the cliff
@@ -166,6 +166,6 @@ const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export const GROUND = [
   ['residential', 'Grommet town', box(925, -55, 1092, 128)], ['parking', 'The square', box(982, 23, 1048, 75)], ['parking', 'South Quay', box(975, 3, 1055, 12)], ['parking', 'West Quay', box(965, -51, 975, 3)], ['parking', 'East Quay', box(1055, -51, 1065, 3)],
   ['parking', 'Valve Place', box(1029, -1040, 1051, -992)],
-  ['meadow', 'Topcap', rim(null, 0, 355, 71).map(([x, z]) => [T.x + (x - T.x) * 1.15, T.z + (z - T.z) * 1.15])], ['meadow', 'Long Reach', round(1080, 800, 70, 250)], ['meadow', 'Grommet', round(1015, 60, 150, 90)], ['slickrock', 'Crown Race', round(C.x, C.z, 62, 58)],
+  ['meadow', 'Topcap', rim(null, 0, 355, 71).map(([x, z]) => [T.x + (x - T.x) * 1.15, T.z + (z - T.z) * 1.15])], ['meadow', 'Long Reach', round(1080, 800, 70, 250)], ['meadow', 'Long Reach strip', box(1056, 446, 1104, 1092)], ['meadow', 'Long Reach apron', box(1095, 636, 1156, 762)], ['meadow', 'Grommet', round(1015, 60, 150, 90)], ['slickrock', 'Crown Race', round(C.x, C.z, 62, 58)],
   ['slickrock', 'Bald Hill', round(-775, 750, 70, 52)], ['meadow', 'Hay fields', round(-420, 370, 110, 60)], ['meadow', 'The sheep farm', round(-190, -650, 90, 50)],
 ];
