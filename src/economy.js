@@ -358,18 +358,20 @@ export function brakeRack(shop, state) {
   return out;
 }
 
-// The framebuilder's forks (forks.js; Finn, 2026-12-28: "make a fork shop? or have forks in the shops maybe"): FORK_RACK a restock, new or nearly,
-// taken in turn from the different steerer and wheel sizes so there is something for most bikes. [{ key, slot, id, condition, price }]
+// Forks on a rack (forks.js; Finn, 2026-12-28: "make a fork shop? or have forks in the shops maybe"; "fork racks?" and "yeah", 2026-12-29): [how many a restock, which ones], by kind of shop. The framebuilder has some
+// of everything, Red Ferrule nearly the lot, the others a few of the kind they'd have. Taken in turn from the different steerer and wheel sizes, so there is something for most bikes. The town shops that go deep on one
+// thing have none; a maker's shed has its own maker's (making.js). Dice of its own: no shelf changed. One bought today is still dealt and then left out, so the rest stay where they hang. [{ key, slot, id, condition, price }]
 export const FORK_RACK = 9;
+const FORKS_AT = { frames: [FORK_RACK], colours: [18], touring: [6, p => p.look.bosses || p.plus || p.give > 1], collector: [5, p => p.year < OLD_BEFORE], race: [3, p => p.year >= 2012], shop: [4, p => p.year >= NEW_FROM], coop: [3, p => WIDE_SHOPS || p.year < OLD_BEFORE] };
 export function forkRack(shop, state) {
-  if (WORKSHOPS[shop].kind !== 'frames') return [];
-  const roll = dice(shop * 613 + restock(state) * 9043 + 29), out = [], kinds = new Map();
-  for (const p of cut(state, shop, 'fork', PARTS.fork.filter(p => p.id !== 'none' && !(p.id in state.owned.fork)))) { const k = `${p.wheel}|${p.steerer}`; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push([roll(), p]); }
+  const { kind } = WORKSHOPS[shop], [most, fits] = FORKS_AT[kind] ?? [0], K = kind !== 'frames' && kindOf(shop); if (!most) return [];
+  const roll = dice(shop * 613 + restock(state) * 9043 + 29), out = [], kinds = new Map(), key = id => `${restock(state)}-${shop}-fork-${id}`;
+  for (const p of cut(state, shop, 'fork', PARTS.fork.filter(p => p.id !== 'none' && (!(p.id in state.owned.fork) || state.bought.includes(key(p.id))) && (!fits || fits(p)) && (!K || !WIDE_SHOPS || p.fat || p.plus)))) { const k = `${p.wheel}|${p.steerer}`; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push([roll(), p]); }
   const decks = [...kinds.values()].map(l => l.sort((a, b) => a[0] - b[0]).map(q => q[1])).sort((a, b) => b.length - a.length);
-  for (let i = 0; out.length < FORK_RACK && decks.some(d => d.length); i++) {
+  for (let i = 0; out.length < most && decks.some(d => d.length); i++) {
     const p = decks[i % decks.length].shift(); if (!p) continue;
-    const condition = Math.round((0.85 + roll() * 0.15) * 100) / 100;
-    out.push({ key: `${restock(state)}-${shop}-fork-${p.id}`, slot: 'fork', id: p.id, condition, price: charge(shop, 'fork', condition, undefined, p.id) });
+    const condition = Math.round((K ? K.condition(roll) : 0.85 + roll() * 0.15) * 100) / 100;
+    out.push({ key: key(p.id), slot: 'fork', id: p.id, condition, price: charge(shop, 'fork', condition, undefined, p.id) });
   }
   return out.filter(o => !state.bought.includes(o.key));
 }

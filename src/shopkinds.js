@@ -40,11 +40,11 @@ export const MORE = {
   },
   // Small bright things and the names that made something together.
   colours: {
-    fits: (p, slot) => p.by === 'redferrule' || p.color != null && !['frame', 'drivetrain'].includes(slot) || ['grips', 'bell', 'cargo', 'tyres'].includes(slot), condition: () => 1, mark: 1.45, blurb: 'Colors and team-ups nobody else has, four hundred kinds of small thing, and a coffee machine',
+    fits: (p, slot) => p.by === 'redferrule' || p.color != null && !['frame', 'drivetrain'].includes(slot) || ['grips', 'bell', 'cargo', 'tyres'].includes(slot), condition: () => 1, mark: 1.45, blurb: 'Colors and team-ups nobody else has, a wall of forks, four hundred kinds of small thing, and a coffee machine',
     floor: [['cargo', 8, p => p.by === 'redferrule'], ['bars', 9, p => p.by === 'redferrule'], ['grips', 7], ['bell', 6], ['pedals', 5, p => p.by === 'redferrule'], ['saddle', 4, p => p.by === 'redferrule'], ['brakes', 3, p => p.by === 'redferrule'], ['levers', 3, p => p.by === 'redferrule'], ['hubs', 3, p => p.by === 'redferrule'],
       ['headset', 4], ['stem', 4], ['collar', 4], ['skewers', 3], ['ferrules', 3], ['nipples', 3], ['ringBolts', 3], ['crankCaps', 2], ['tyres', 5, p => p.wall && p.wall !== 'black'], ['kickstand', 2], ['post', 5], ['fenders', 3], ['bottle', 4], ['pump', 2]],
     bikes: { n: 2, mark: 1.15, fits: f => f.metal === 'steel' && f.year >= 2015 }, spools: () => [['jagwire', 8], ['simworks', 4], ['nokon', 2], ['braided', 1]], coffee: true,
-    hello: ['The matcha ones are back. They’ll be gone by lunch.', 'You came for one thing. Everybody comes for one thing.', 'We asked them for a different red. It took two years. Look at it.'], looks: [],
+    hello: ['The matcha ones are back. They’ll be gone by lunch.', 'You came for one thing. Everybody comes for one thing.', 'We asked them for a different red. It took two years. Look at it.', 'Change the fork and it’s a different bike. Cheaper than a different bike.'], looks: [],
   },
   // The town shops that go deep on one thing (Finn, 2026-12-28: "places like wheel shops with lots of different rims, tires, etc.."). No whole bikes: you came for one thing.
   wheels: {
