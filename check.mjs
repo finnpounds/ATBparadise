@@ -10628,6 +10628,19 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     set(0); expect(S.airNow(a)?.clicks === 2 && !S.airNow(a).set, 'two clicks of air are not counted'); set(-1); S.tick(a, 0.5); expect(S.airNow(a).set, 'three clicks of air are not enough');
     const g0 = S.airNow(a).goal; a.odo = 30; S.tick(a, 0.5); expect(/197 ft/.test(g0) && /98 ft/.test(S.airNow(a).goal), `the ride on new air does not count down: ${g0}, ${S.airNow(a).goal}`);
     a.odo = 61; S.tick(a, 0.5); expect(!S.airNow(a) && S.looks(a, S.SKILL.air) === 2, 'tire pressure is not learnt by riding on it'); S.reset(); S.tick(s, 0.5); }
+  // Three parts off, and a bike from a bare frame, are seen while the parts screen is open: the world, and tick(), wait then, and nobody leaves with a bike in bits.
+  { const D = await import('./src/stand.js'), G = await import('./src/garage.js'), { PARTS } = await import('./src/catalogue.js');
+    const fresh = id => { const a = { ...save(), build: normalise(STOCK), owned: {} }; for (const k of Object.keys(PARTS)) a.owned[k] ??= {}; for (const k of G.REAL) if (a.build[k] && a.build[k] !== 'none') a.owned[k][a.build[k]] = 1; S.reset(); S.tick(a, 0.5); S.begin(a, id); S.watch(a); S.handOver(a); return a; };
+    const a = fresh('apart'), whole = { ...a.build }, down = q => { D.unfit(a, q); S.atStand(a); };
+    for (const q of ['saddle', 'pedals']) { down(q); D.fit(a, q, whole[q]); S.atStand(a); }
+    expect(S.benchNow(a)?.n === 2 && !S.benchNow(a).done && !D.toFit(a).length, `two parts off, one at a time, are ${S.benchNow(a)?.n}`);
+    down('grips'); expect(S.benchNow(a).n === 3 && !S.benchNow(a).done && S.benchNow(a).out === 1, 'a bike in bits is called whole');
+    D.fit(a, 'grips', whole.grips); S.atStand(a); expect(S.benchNow(a).done, 'three parts off and back on is not done');
+    expect(S.tick(a, 0.5).some(e => e.kind === 'learnt' && e.skill.id === 'apart'), 'three parts off and back on teaches nothing once you are out of the parts screen');
+    const b = fresh('apart'); for (const q of ['saddle', 'pedals', 'grips']) b.build[q] = PARTS[q].find(p => p.id !== 'none' && p.id !== b.build[q]).id;      // other parts in their place count as well
+    S.atStand(b); expect(S.benchNow(b).done, 'three parts swapped for others do not count');
+    const c = fresh('bare'), off = D.ORDER.filter(q => c.build[q] && c.build[q] !== 'none'); c.off = [...off]; S.atStand(c); c.off = off.slice(0, 3); S.reset(); S.tick(c, 0.5); S.atStand(c); c.off = []; S.atStand(c);      // over two visits
+    expect(S.tick(c, 0.5).some(e => e.kind === 'learnt' && e.skill.id === 'bare'), 'a bike built from a bare frame over two visits teaches nothing'); S.reset(); S.tick(s, 0.5); }
   for (const q of S.SKILLS) S.hit(q.id, q.enough);
   const all = S.tick(s, 0.5).concat(S.tick(s, 0.5));
   expect(all.filter(e => e.kind === 'bough').length === 8 && all.at(-1).kind === 'all' && S.tick(s, 0.5).length === 0, 'the whole tree red is not said, or said twice');
