@@ -132,9 +132,9 @@ export const madeBy = p => p.real ?? p.brand;
 // How good a thing is, and so what it costs, how often it turns up and how long it lasts (first guesses, nobody has played with them): cost and wear are
 // shares of an everyday part's, often is out of 100 drops. It never changes what a part does: that is in its own numbers, as ever.
 export const GRADES = [
-  { name: 'Parts bin', colour: '#a9adb3', cost: 0.6, often: 24, wear: 1.3, caps: 0, says: 'It works. It came off something.' },
-  { name: 'Everyday', colour: '#8fd18a', cost: 1, often: 41, wear: 1, caps: 0, says: 'What good bikes are mostly made of.' },
-  { name: 'Good stuff', colour: '#5fb4ff', cost: 2, often: 25, wear: 0.8, caps: 2, says: 'You saved up, or you got lucky.' },
-  { name: 'Heirloom', colour: '#cf86ff', cost: 4, often: 8, wear: 0.6, caps: 6, says: 'Made by somebody with a name. Outlives the bike.' },
-  { name: 'Unicorn', colour: '#ffc24a', cost: 8, often: 2, wear: 0.5, caps: 15, says: 'Long gone, or one of ten. People will walk over to look.' },
+  { name: 'Parts bin', colour: '#a9adb3', cost: 0.6, often: 24, caps: 0, says: 'It works. It came off something.' },
+  { name: 'Everyday', colour: '#8fd18a', cost: 1, often: 41, caps: 0, says: 'What good bikes are mostly made of.' },
+  { name: 'Good stuff', colour: '#5fb4ff', cost: 2, often: 25, caps: 2, says: 'You saved up, or you got lucky.' },
+  { name: 'Heirloom', colour: '#cf86ff', cost: 4, often: 8, caps: 6, says: 'Made by somebody with a name. Outlives the bike.' },
+  { name: 'Unicorn', colour: '#ffc24a', cost: 8, often: 2, caps: 15, says: 'Long gone, or one of ten. People will walk over to look.' },
 ];

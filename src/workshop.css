@@ -107,9 +107,6 @@
 #workshop li.tile.pressed b { font-family: Georgia, serif; } #workshop li.tile.pressed small { font: italic 12.5px/1.2 Georgia, serif; }   /* pressed flowers (pressed.js) */
 #workshop li.tile em { font-style: normal; }
 /* How worn a part is: a line along the foot of its picture; and in figures (Wear %), green from 70%, amber from 40%, red under. */
-#workshop em.cond { display: block; height: 3px; margin: -3px 4px 0; background: linear-gradient(90deg, var(--ink) var(--c), var(--rule) 0); }
-#workshop li.tile em.wear { position: absolute; top: 6px; left: 6px; font: 800 12px/1 var(--print); color: #fff; padding: 3px 5px; border-radius: 2px; }
-#workshop em.wear.good { background: var(--yes); } #workshop em.wear.fair { background: #8f5c00; } #workshop em.wear.poor { background: var(--no); }
 /* A rim's wheel sizes, in the corners at the foot of its picture, where the round of the rim leaves room. */
 #workshop span.rim { display: block; position: relative; }
 /* The shape of what a clicking shifter or derailleur clicks with (goeson.js mark): green when it goes with your bike's. */

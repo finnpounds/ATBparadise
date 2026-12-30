@@ -26,7 +26,7 @@ import * as repairs from './repairs.js';
 import { FIRST_DAY } from './firstday.js';
 import { prize } from './loot.js';
 import * as US from './units.js';
-import { LESSONS as BENCH, ALL_PAY, ALL_KITS, ALL_SAID } from './lessons.js';
+import { LESSONS as BENCH, ALL_PAY, ALL_LUBE, ALL_SAID } from './lessons.js';
 import { quest, paid } from './pay.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
@@ -81,11 +81,11 @@ const lacks = (list, had) => (s, at) => { const [q] = list.map((q, i) => [q, i])
 const shedNear = (s, at) => { const q = lacks(WORKSHOPS.map(w => w.hidden ? w : { ...w, grail: true }), v => v.known)(s, at); if (!q) return null; const d = Math.hypot(coop.x - q.x, coop.z - q.z) || 1; return { x: q.x + (coop.x - q.x) / d * 30, z: q.z + (coop.z - q.z) / d * 30 }; };
 const NEAR_PAR = 1.15;
 const TOWN_STORY = [
-  { id: 'hello', who: '', chapter: 'New in town', goal: `Say hello at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop),
+  { id: 'hello', who: '', chapter: 'New in town', goal: `Say hello at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), lube: 1,
     say: `You've moved to town with an old bike and not much else. The co-op on the main street is where everyone starts: Hal runs it.` },
-  { id: 'chain', who: 'Hal', goal: 'Get the chain on your bike above 90%',
-    done: s => s.free || (s.owned.chain[s.build.chain] ?? 1) >= 0.9,
-    say: `New in town? Welcome. That chain's stretched like taffy. You've got a tune-up kit: press I, open Gears and chain, then the chain, and tune it up. Or buy one off my shelf.` },
+  { id: 'chain', who: 'Hal', goal: 'Oil your chain',
+    done: s => s.free || s.lubed > 0,
+    say: `New in town? Welcome. That chain's as dry as toast. I've put a bottle of oil in your bag: press I, go to Carried, and it's there: Lube the chain. A drop a link.` },
   { id: 'sprint', who: 'Hal', goal: `Ride the ${short(first.name)} sprint to the end`, where: () => ({ x: first.pts[0], z: first.pts[1] }),
     done: (s, base) => tally(s).sprints > base.sprints || s.best[first.name] != null,   // ridden already, however long ago: a best time is kept once
     say: `Better. Now go and ride something. The ${short(first.name)} has a timed sprint: ride past the wooden post with one white band and keep going to the one with two. It's marked on your map.` },
@@ -133,7 +133,7 @@ const TOWN_STORY = [
   { id: 'alleycat', who: mo ? 'Mo' : 'Hal', chapter: 'The alleycat', goal: `Win an alleycat: start it from ${coop.name}'s Shop tab`, where: () => keeper(coop),
     count: more('cats', 1),
     say: `Right. Hal runs an alleycat: four workshops for checkpoints, any order you like, then back to the co-op before the time's up. Start it from the co-op's Shop tab. See you out there.` },
-  { id: 'end', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 25, kits: 3,
+  { id: 'end', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 49,
     say: `${mo ? 'You beat Mo! Mo is telling everyone it was a fluke.' : 'You did it!'} One last thing, and this one I can't do on the phone. Come back to the co-op.` },
 ];
 // The town story as it was before the passport (2026-12-21): a save from then with no step id is moved to the same step.
@@ -263,7 +263,7 @@ const sides = s => [...(repairs.on(s) ? ORDER_SIDE : SIDE), ...TAUGHT];
 export const STORY = paid(MAP_ID === 'tutorial' ? ISLAND_STORY : VISIT_STORY ?? TOWN_STORY);
 const ISLAND_LAST = { who: 'Hal', say: `Press Enter at the station for the train to ${home}. Come back and see us some time: anything you've not done here is on the map's Missions tab.` };
 const VISIT_LAST = { who: '', say: `Every corner of ${here}, seen and stamped. Do eight different things here for the island's own stamp and the page is full. The next island is a ticket away at the station.` };
-export const LAST = MAP_ID === 'tutorial' ? ISLAND_LAST : VISIT_STORY ? VISIT_LAST : { who: 'Hal', say: `That's the town won over. Three tune-up kits, on the house. And I found this behind the counter, when I moved the counter. It's a card. Have a look out in the yard.` };
+export const LAST = MAP_ID === 'tutorial' ? ISLAND_LAST : VISIT_STORY ? VISIT_LAST : { who: 'Hal', say: `That's the town won over. The caps are from all of us. And I found this behind the counter, when I moved the counter. It's a card. Have a look out in the yard.` };
 
 // Challenges: one-off goals with a cap prize, on the Book tab. rec is state.records (the longest manual and so on),
 // ride is this ride's journal entry.
@@ -399,7 +399,7 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
     const done = to ? Math.hypot(to.x - at.x, to.z - at.z) < 4.5 : c ? c.got >= c.need : step.done(s, st.base);
     if (!done) break;
     s.caps += step.pay ?? 0;
-    s.kits += step.kits ?? 0;
+    if (step.lube) s.lube = (s.lube || 0) + step.lube;
     step.then?.(s);
     out.push({ kind: 'done', goal: step.goal, pay: step.pay ?? 0 });
     st.step++;
@@ -470,7 +470,7 @@ function taught(s, q, out) {
   if (!q.q) out.push({ kind: 'say', who: q.who, text: q.learn, goal: q.name, chapter: 'Dana’s bench', now: true });   // a question says it on its own card
   if (!TAUGHT.every(l => s.side.done.includes(l.id))) return;
   s.caps += quest(ALL_PAY);
-  s.kits += ALL_KITS;
+  s.lube = (s.lube || 0) + ALL_LUBE;
   out.push({ kind: 'side', goal: 'Everything on Dana’s bench', pay: quest(ALL_PAY) }, { kind: 'say', who: q.who, text: ALL_SAID, goal: 'That’s the lot', chapter: 'Dana’s bench' });
 }
 export const hasBench = TAUGHT.length > 0;

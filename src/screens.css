@@ -73,7 +73,6 @@ body #settings .full button.focus { background: var(--red); color: #fff; }
 body #settings input { accent-color: var(--red); }
 body #settings select { background: var(--lit); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 3px; }
 body #settings a { color: var(--red); }
-body #settings .wearfaq { color: var(--soft); } body #settings .wearfaq dt { color: var(--ink); }
 body #settings .full .saysample { color: #fff; background: rgba(43, 29, 20, .88); padding: .3em .7em; border-radius: 3px; }
 /* Down the left like the pause menu it came from. A setting is a name and its control in a column; what it does is said beside the sheet, for the one you are on. */
 body #settings:has(.full:not([hidden])) { justify-content: flex-start; align-items: stretch; background: linear-gradient(90deg, rgba(24, 15, 9, .6), rgba(24, 15, 9, .3)); }

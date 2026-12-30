@@ -66,7 +66,7 @@ import { toMenu } from './menu.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp } from './unlimited.js';
 import { createBoardBench } from './boardbench.js';
-import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
+import { rolled, LUBED_POWER, KIT_WORTH, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { take as tuckedIn } from './tucked.js';
 import { FED_POWER, SMOKES, SUGAR, coffeeLift } from './snacks.js';
@@ -3175,10 +3175,11 @@ function pointTo(p) {
   if (p) beam.position.set(p.x, world.height(p.x, p.z) + 45, p.z);
 }
 
-// How the bike rides right now: its parts, their condition, and a coffee if one is still working.
+// How the bike rides right now: its parts, how true its wheels are, oil on the chain, and a coffee if one is still working.
 function tuneNow() {
   const tune = tuneFor(state.build, conditions());
   tune.eff *= 1 + coffeeLift(state);
+  if (state.lubed > 0) tune.eff *= LUBED_POWER;     // an oiled chain
   if (state.fed > 0) tune.eff *= FED_POWER;          // a snack (snacks.js)
   if (state.rested > 0) tune.eff *= RESTED_POWER;   // a night out under the stars
   return laden(troubled(tune, state.trouble, tubeless(state)), weight(state, resolve(state.build)));   // a flat, a snapped chain, a loose stem; tubeless rolls a little easier; what you carry weighs
@@ -3467,7 +3468,7 @@ function award(p, where) {
   take(p.slot, p.id, p.condition, true, `won it: ${where.toLowerCase()}`);
   carryHome(state, p.slot, p.id);
   withSet(p.slot, p.id, p.condition, `won it: ${where.toLowerCase()}`);
-  found(title(PARTS[p.slot].find(q => q.id === p.id)), `${SLOTS[p.slot]} · ${where} · ${Math.round(p.condition * 100)}% · press I to fit it`);
+  found(title(PARTS[p.slot].find(q => q.id === p.id)), `${SLOTS[p.slot]} · ${where} · press I to fit it`);
   sound.pickup();
   save();
 }
@@ -6292,7 +6293,7 @@ function handOver(s, more = '') {
       if (had) state.caps += 2; else { state.closet.push(c.id); carryHome(state, 'cloth', c.id); }
       found(`${tier === 'iced' ? 'Iced out! ' : ''}${clothName(c)}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · wear it now on the Rider tab (press I), or it goes home to your dresser with the parts'}${paid}`);
     }
-    else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits > 1 ? `${s.kits} of them, each makes` : 'One, makes'} one part as new${more}`); }
+    else if (s.kits) { const n = s.kits * KIT_WORTH; state.caps += n; found('An old toolbox', `${n} caps in the bottom, under the rag${more}`); }
     else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
       const k = kitOf(state);
       k[s.supply] = (k[s.supply] || 0) + s.n;
@@ -6326,7 +6327,7 @@ function handOver(s, more = '') {
       const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c), s.id);   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${!inStory(state) && gradeName(s.id) ? `${gradeName(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${s.slot in SLOTS && works(s.slot, PARTS[s.slot].find(q => q.id === s.id)) ? `${works(s.slot, PARTS[s.slot].find(q => q.id === s.id))} · ` : ''}${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${its.length ? ` · with its ${its.map(([t]) => SLOTS[t].toLowerCase()).join(' and ')}` : ''}${twice}${paid}`
+        `${!inStory(state) && gradeName(s.id) ? `${gradeName(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${s.slot in SLOTS && works(s.slot, PARTS[s.slot].find(q => q.id === s.id)) ? `${works(s.slot, PARTS[s.slot].find(q => q.id === s.id))} · ` : ''}${c < 1 ? 'used' : 'new'}${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${its.length ? ` · with its ${its.map(([t]) => SLOTS[t].toLowerCase()).join(' and ')}` : ''}${twice}${paid}`
         + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it' + (s.slot !== 'frame' && PARTS[s.slot].find(q => q.id === s.id)?.says ? ` · ${PARTS[s.slot].find(q => q.id === s.id).says}` : ''));
     }
 }
@@ -6385,7 +6386,7 @@ function pausedStill() {
   }
   return from;
 }
-// Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
+// Your parts and the bike build open anywhere. At a workshop you can also buy and sell.
 // Your builds, the last one worked on first, for the card at your shed: [[bike, its place in the garage]].
 const unfinished = () => builds(state).map(b => [b, state.garage.indexOf(b)]);
 // Parcels for this workshop are handed over at the door, whether you came to talk or to shop.
@@ -8010,14 +8011,13 @@ renderer.setAnimationLoop(now => {
   bike.bob = bike.nod = 0;                              // drawn: anything else that draws the bike (parked, on a lift, in a boat) has it standing still
   updateTiles(bike.x, bike.z);
 
-  // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
-  // coffee runs down.
+  // The oil on the chain and the coffee run down; the bike's numbers are refreshed every few seconds to match.
   if (!railed) soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining, bike.tune?.keeps);
   const metres = Math.hypot(bike.vx, bike.vz) * dt;
   if (state.trouble && !breakdownsOn(state)) { state.trouble = null; bike.tune = tuneNow(); }   // turned off in settings, or free build: it's fixed
-  wear(state, metres, { braking: Math.max(input.brake, input.front, input.rear), skidding: bike.skid, surface: bike.surface });
-  // Now and then, something goes (breakdowns.js): rare, and mostly earned (perished tyres, a worn chain stood on).
-  const got = bike.grounded && !railed && rideOn(state, metres, { surface: bike.surface, pedal: input.pedal, stand: bike.stand, chatter: bike.chatter, ...(c => ({ tyres: c.tyres, chain: c.chain }))(conditions()) });
+  rolled(state, metres);
+  // Now and then, something goes (breakdowns.js): rare.
+  const got = bike.grounded && !railed && rideOn(state, metres, { surface: bike.surface, pedal: input.pedal, stand: bike.stand, chatter: bike.chatter });
   if (got?.sealed) toast(`Hiss... a thorn in the ${got.sealed} tyre. The sealant sprays and seals it: ride on.`, 5);
   else if (got) broke();
   const hadBoost = state.boost > 0, wasRested = state.rested > 0, wasFed = state.fed > 0;

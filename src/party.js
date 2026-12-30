@@ -156,7 +156,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     if (!list.length) return toast('No spare parts to drop: everything you own is on the bike.', 4);
     menu('Drop a spare part here for your friends', list.slice(0, 30).map(([slot, id, cond]) => {
       const part = PARTS[slot].find(p => p.id === id);
-      return { label: title(part), note: `${SLOTS[slot]} · ${Math.round(cond * 100)}%`, go() {
+      return { label: title(part), note: `${SLOTS[slot]} · ${cond < 1 ? 'used' : 'new'}`, go() {
         if (!net) return;
         delete state.owned[slot][id];
         const side = bike.heading + Math.PI / 2;

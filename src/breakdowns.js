@@ -42,24 +42,23 @@ export function mended(state) {
 }
 const clear = state => on(state) && !state.trouble && state.odo >= GRACE && state.odo - (state.troubleAt ?? -Infinity) >= GAP;
 
-// Riding along: metres ridden this step, and how. tyres and chain are the fitted parts' condition (0 to 1).
-// Chances are per kilometre: a puncture about one in 200 km on good tyres (Finn, 2026-12-21: "Make rear flats happen less"; it was 100) (three times as likely on perished ones, more
-// on gravel and rock, less on tarmac and grass); a loose stem one in 100 km of shaking ground; a snapped chain only on a
-// chain worn under 35%, stood on hard (one in 3 km of that), or under 20% at any pedalling (one in 10 km).
-export const PER_KM = { puncture: 1 / 200, loose: 1 / 100, chainStood: 1 / 3, chainWorn: 1 / 10 };
-export function rideOn(state, metres, { surface = 'dirt', pedal = 0, stand = 0, chatter = 0, tyres = 1, chain = 1 } = {}, rand = Math.random) {
+// Riding along: metres ridden this step, and how. 
+// Chances are per kilometre: a puncture about one in 200 km (Finn, 2026-12-21: "Make rear flats happen less"; it was 100) (more
+// on gravel and rock, less on tarmac and grass); a loose stem one in 100 km of shaking ground; a snapped chain
+// one in 150 km of standing on it hard (a guess: it used to take a worn chain, and chains don't wear now).
+export const PER_KM = { puncture: 1 / 200, loose: 1 / 100, chainStood: 1 / 150 };
+export function rideOn(state, metres, { surface = 'dirt', pedal = 0, stand = 0, chatter = 0 } = {}, rand = Math.random) {
   if (!(metres > 0) || !clear(state)) return null;
   const km = metres / 1000, ground = { gravel: 1.5, rock: 1.5, road: 0.7, grass: 0.5, mud: 0.8, water: 0, sand: 0.2, wetsand: 0.2 }[surface] ?? 1;
   const tl = tubeless(state);
   if (tl) tl.sealant = Math.max(0, tl.sealant - metres);
-  if (rand() < PER_KM.puncture * km * ground * (tyres < 0.4 ? 3 : 1)) {
+  if (rand() < PER_KM.puncture * km * ground) {
     const where = rand() < 0.6 ? 'rear' : 'front';
     if (tl && tl.sealant > 0 && rand() < SEALS) return { sealed: where };   // hiss, spray, and the sealant plugs it: ride on
     return start(state, 'flat', where);
   }
   if (chatter > 4 && rand() < PER_KM.loose * km) return start(state, 'loose');
-  const snap = chain < 0.2 && pedal > 0.3 ? PER_KM.chainWorn : chain < 0.35 && pedal > 0.5 && stand ? PER_KM.chainStood : 0;
-  if (snap && rand() < snap * km) return start(state, 'chain');
+  if (pedal > 0.5 && stand && rand() < PER_KM.chainStood * km) return start(state, 'chain');
   return null;
 }
 
@@ -127,7 +126,7 @@ export function fixes(state) {
     out.push({ id: 'link', label: 'Join it with a quick link', minutes: 5, ok: roll && k.links > 0,
       note: !roll ? need('a tool roll (the chain tool)') : k.links ? `${k.links} quick link${k.links > 1 ? 's' : ''} carried` : need('a quick link') });
     out.push({ id: 'pin', label: 'Take out the broken link and pin it', minutes: 12, ok: roll,
-      note: !roll ? need('a tool roll (the chain tool)') : 'A link shorter: the chain wears 15% more, and it holds' });
+      note: !roll ? need('a tool roll (the chain tool)') : 'A link shorter, and it holds' });
   }
   if (t.kind === 'loose') out.push({ id: 'tighten', label: 'Line up the bars and tighten the stem', minutes: 2, ok: roll, note: roll ? 'The multitool, 5 mm' : need('a tool roll (the multitool)') });
   if (t.kind === 'spoke') {
