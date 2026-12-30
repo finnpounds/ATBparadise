@@ -108,12 +108,13 @@ export function steps(D) {
     const past = () => (b.x - p.x) * s + (b.z - p.z) * c;   // how far beyond it
     for (let go = true; go;) {
       go = false; missed = false; S.dark = 1; S.par(S.fade(0, 0.7));
-      yield* D.rideTo({ way, name: 'Straight through the middle', within: 5, lesson: { after: 0.6, words: () => S.btn('pedal', 'Get some speed. Don’t go round it'), done: () => over }, until: () => missed, during: () => {
-        if (!over && (Q.through(H) || tries && past() > 0 && (Q.go(H), true))) { over = true; S.hint(); D.host.freshSky(); } else if (over) Q.holes.length && (Q.holes[0].was = true);
+      yield* D.rideTo({ way, name: 'Straight through the middle', within: 5, stop: false, lesson: { after: 0.6, words: () => S.btn('pedal', 'Get some speed. Don’t go round it'), done: () => over }, until: () => missed || over && Math.hypot(b.x - d.x, b.z - d.z) < 15, during: () => {      // (over as soon as you have seen who is there: Finn, 2026-12-30, "it wasn't triggered soon enough by seeing joan")
+        if (!over && (Q.through(H) || tries && past() > 0 && (Q.go(H), true))) { over = true; S.hint(); D.host.freshSky(); dee.see(V(b.x, b.y + 1.4, b.z)); dee.do('wave'); } else if (over) Q.holes.length && (Q.holes[0].was = true);
         if (!over && past() > 5) missed = true; } });
-      if (missed) { yield* S.fade(1, 0.4); yield* gail('In it. Not round it.'); H.kind = 3; H.was = false; tries++; go = true; }
+      S.par(S.fade(1, 0.5)); for (let t = 0; t < 0.55;) { const dt = yield; t += dt; D.ride(dt, { still: true }); D.chase(dt); } D.hush();
+      if (missed) { yield* gail('In it. Not round it.'); H.kind = 3; H.was = false; tries++; go = true; }
     }
-    void H; yield* S.wait(0.6); yield* S.fade(1, 0.6); Q.quiet();
+    void H; S.dark = 1; Q.quiet();
   }
 
   // ---- The other side. ----

@@ -1,12 +1,18 @@
 // Where Story mode happens (meters; face and heading as everywhere, 0 along +z). The book's places are Standing Water's own (src/water/places.js), with two ways more to ride; the town's are its own.
 import { WATER_PLACES } from '../water/places.js';
+import { PLACES } from '../second/places.js';
 
-const W = WATER_PLACES.homespoke;
+const W = WATER_PLACES.homespoke, HILL = PLACES.homespoke.crowd.route;
 export const YEAR_PLACES = {
   homespoke: { ...W,
     // Into the square, to where the shed is; and up the hill past Walt's, with something to hop on the way.
     road: { route: [[-117, 66], [-117, 40], [-121, 31], [-130, 32.5], [-140, 35], [-147, 35]] },
     climb: { route: [[-158, -21], [-155.5, -28], [-152, -44], [-150, -62], [-150, -80], [-150, -98], [-150, -116], [-148.4, -131], [-146, -146]] },
+    // The third pothole is at the top of the hill here, and Joan by it, so that the ride home is one way, down, and nowhere twice (Finn, 2026-12-30: "you teleport up the hill and then reach the point joan was at, back in the town?").
+    three: { x: -159, z: -308, heading: 1.33, a: 1.8, b: 2.5, deep: 0.11 }, dee: { x: -138.5, z: -304.4, face: -1.75 },
+    tothree: { route: [[-162, -338], [-170, -335], [-177, -330], [-180, -324], [-178, -318], [-172, -313], [-163, -309], [-159, -308], [-155, -307], [-146, -307], [-137, -307], [-128, -306], [-119, -304.8]] },
+    // Back through town from Emil's to the foot of the climb: the two brakes, on the way to where they are wanted.
+    feel: { route: [[-6, -24], ...HILL.slice(27, 35).reverse(), [-160, -4], [-163, -10], [-159, -19]] },
     planks: [{ x: -150, z: -97, face: Math.PI }, { x: -149.6, z: -119, face: Math.PI }] },
   tutorial: { gate: { x: -262, z: 226, face: 1.6 },
     // Down off the platform, along Harbour Street and down Lamp Lane, past the first five lamps to where the table is.
