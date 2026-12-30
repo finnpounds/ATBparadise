@@ -32,8 +32,8 @@ function kitchen() {
 }
 // Nothing of it above a height: the coat and the scarf in the glass, without a second face over the one that is there.
 function under(c, q, top) {
-  if (top > 1e4) return c; const old = q.onBeforeCompile;
-  c.onBeforeCompile = (sh, r) => { old?.call(q, sh, r); sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vTop;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvTop = (modelMatrix * vec4(transformed, 1.)).y;'); sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying float vTop;\nvoid main() {\nif (vTop > ${top.toFixed(3)}) discard;`); };
+  if (top > 1e4) return c; const patch = q.onBeforeCompile;
+  c.onBeforeCompile = (sh, r) => { patch?.call(q, sh, r); sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vTop;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvTop = (modelMatrix * vec4(transformed, 1.)).y;'); sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying float vTop;\nvoid main() {\nif (vTop > ${top.toFixed(3)}) discard;`); };
   c.customProgramCacheKey = () => `under${top}${q.customProgramCacheKey?.() ?? ''}`; return c;
 }
 // Two rows of peas on sticks.
@@ -112,7 +112,7 @@ function* poured({ D, out, wears, to, face, all, drop }) {
   out.g.traverse(m => {
     const P = m.isMesh && m.geometry.getAttribute('position'); if (!P) return; const bones = m.skeleton?.boneMatrices, I = m.geometry.getAttribute('skinIndex'), W4 = m.geometry.getAttribute('skinWeight'), M4 = new THREE.Matrix4(), a = V(0, 0, 0);      // (peopleMesh.js writes the bones' matrices itself)
     for (let i = 0; i < P.count; i += 2) { v.fromBufferAttribute(P, i); if (bones) { a.set(0, 0, 0); for (let j = 0; j < 4; j++) { const w = W4.getComponent(i, j); if (w) a.addScaledVector(V(v.x, v.y, v.z).applyMatrix4(M4.fromArray(bones, I.getComponent(i, j) * 16)), w); } v.copy(a); } pts.push(v.clone().applyMatrix4(m.matrixWorld)); }
-    const melt = q => { const c = q.clone(), old = q.onBeforeCompile; c.onBeforeCompile = (sh, r) => { old?.call(q, sh, r); sh.uniforms.meltR = R; sh.uniforms.meltTo = { value: to };
+    const melt = q => { const c = q.clone(), patch = q.onBeforeCompile; c.onBeforeCompile = (sh, r) => { patch?.call(q, sh, r); sh.uniforms.meltR = R; sh.uniforms.meltTo = { value: to };
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vMelt;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvMelt = (modelMatrix * vec4(transformed, 1.)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec3 vMelt; uniform float meltR; uniform vec3 meltTo;\nvoid main() {\nfloat mD = distance(vMelt, meltTo) + .03 * sin(vMelt.x * 41. + vMelt.y * 23.) * sin(vMelt.y * 37. + vMelt.z * 29.) - meltR; if (mD < 0.) discard;').replace(/}\s*$/, 'gl_FragColor.rgb = mix(vec3(.72, .92, 1.), gl_FragColor.rgb, smoothstep(0., .1, mD));\n}'); }; c.customProgramCacheKey = () => `melt${q.customProgramCacheKey?.() ?? ''}`; return c; };
     m.material = Array.isArray(m.material) ? m.material.map(melt) : melt(m.material);
