@@ -144,11 +144,11 @@ export const OVER = {
 // ---- The island of lifts, in December (wren.js). ----
 export const RAIN = {
   look: ['It’s summer in there.'],
-  edie: ['Edie: Have you lost something?', 'There’s summer in that puddle.', 'Edie: So there is. And I’ve got a wet foot.', 'Edie: Wren used to go right in.', 'Edie: Come on. I’ll walk you to the co-op house.'],
+  edie: ['Edie: Have you lost something?', 'There’s summer in that puddle.', 'Edie: So there is. And I’ve got a wet foot.', 'Edie: Wren used to go right in. Come on, I’ll walk you to the co-op house.'],
 };
 export const LIST3 = { head: 'LIFTS', rows: ['The gondola', 'All the other ones'], foot: 'sorry. Edie' };
 export const SNOW = {
-  edie: ['Edie: Good morning! Did you sleep?', `Like a log. It’s just like the one in ${TOWN}.`, 'Edie: There’s a co-op house on every island.', 'Edie: A bed, a fire, and bikes. Stay as long as you like.', 'Edie: Frank has some news.'], frank: ['Edie: Give him time.'],
+  edie: ['Edie: Good morning! Did you sleep?', `Like a log. It’s just like the one in ${TOWN}.`, 'Edie: There’s a co-op house on every island.', 'Edie: A bed, a fire, and bikes. Stay as long as you like.'], news: ['Edie: Frank has some news.'], frank: ['Edie: Give him time.'],
   list: ['I’m here to borrow a welder.', 'Edie: Oh. We were hoping you’d fix the lifts.'], after: ['And nobody’s fixed them?', 'Edie: We fixed the sleds.', 'Edie: Get the gondola going, and we’ll find you that welder.'],
 };
 export const HUM = {
