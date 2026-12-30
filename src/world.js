@@ -3292,6 +3292,12 @@ const LIFT_MOVES = {
 // own way: 'cask' a gondola whose cabins are whisky casks, 'rail' one that runs on a railway up the hill and not a rope, 'tractor' a T-bar with an old
 // tractor for a motor, 'creel' a chair whose seats are lobster creels. liftlooks.js draws them.
 const NEW_LIFTS = {
+  // The Big Ring's two from the beach where the sailboat lies (Finn, 2026-12-30: "more chairlifts up from the place where you fixed the boat for the west wind"): one over the river's mouth to the top of
+  // Bald Knob, one past Fog Harbor to the top of Fog Ridge. Both feet stand at the river end of the beach, clear of the story's spot by the boat.
+  fourwinds: [
+    { name: 'Fog Cove Chair', from: [-998, 398], to: [-815, 648], mid: null, top: 'Bald Knob', after: true },
+    { name: 'Headland Chair', from: [-957, 401], to: [-797, -212], mid: null, top: 'Fog Ridge', after: true },
+  ],
   // High Flange's (Finn, 2026-12-27: "probably a few more chairlifts too"): one back up from the foot of The Threads, one on the north side over the sea, one in the west.
   highflange: [
     { name: 'Threads Chair', from: [176, -234], to: [360, -420], after: true },
@@ -3967,6 +3973,8 @@ const LATE_TRAILS = {
     { name: 'Tea Garden Trail', after: true, surface: 'dirt', half: 1, pts: [1130, 652, 1129.9, 649.8, 1129.7, 646.8, 1129.4, 643.3, 1129.0, 640.0, 1128.4, 637.0, 1127.7, 634.0, 1126.9, 631.0, 1126.0, 628.0, 1125.1, 625.0, 1124.1, 621.9, 1123.1, 618.9, 1122.0, 616.0, 1120.9, 613.3, 1119.7, 610.6, 1118.4, 608.2, 1117.0, 606.0, 1114.6, 603.5, 1111.9, 601.4, 1110.0, 600.0] },
     { name: 'Maple Run', after: true, surface: 'dirt', half: 1, pts: [1307, 788, 1310, 787.7, 1312.8, 788.3, 1315.2, 789.9, 1318.1, 790.5, 1320.3, 792.4, 1322.4, 794.6, 1325.1, 795.5, 1329, 795] },
     { name: 'Sakura Riverwalk', after: true, surface: 'dirt', half: 1.2, pts: [1050.0, -320.0, 1051.4, -322.3, 1053.5, -325.5, 1056.0, -328.0, 1059.0, -329.4, 1062.4, -330.1, 1066.0, -330.0, 1068.6, -329.2, 1071.3, -327.9, 1074.1, -326.2, 1077.0, -324.0, 1079.1, -322.2, 1081.3, -320.0, 1083.6, -317.6, 1085.9, -315.2, 1088.0, -313.0, 1090.0, -311.0, 1092.6, -308.6, 1094.8, -306.6, 1096.9, -304.7, 1099.0, -303.0, 1102.0, -300.6, 1105.0, -297.6, 1107.8, -294.7] },
+    // Down from the Fog Cove Chair's top, over Bald Knob, to Knob Road (Finn, 2026-12-30: "more chairlifts"), routed by tools/latetrail.mjs.
+    { name: 'Halyard', newer: true, after: true, surface: 'dirt', half: 0.75, pts: [-817.1, 663.3, -814.1, 663.8, -811.2, 664.3, -808.3, 665.0, -805.4, 665.8, -802.5, 666.8, -799.8, 668.1, -797.4, 669.9, -795.3, 672.0, -793.4, 674.2, -791.6, 676.7, -789.9, 679.2, -788.7, 681.9, -787.6, 684.7, -786.9, 687.6, -786.4, 690.6, -786.1, 693.5, -786.0, 696.5, -786.0, 699.5, -786.1, 702.5, -786.3, 705.5, -786.7, 708.5, -787.2, 711.4, -788.1, 714.3, -789.6, 716.9, -791.5, 719.2, -793.6, 721.3, -796.0, 723.2, -798.4, 724.9, -800.9, 726.6, -803.6, 728.0, -806.3, 729.1, -809.2, 729.9, -812.2, 730.0, -815.2, 729.3, -817.9, 728.2, -820.6, 726.8, -823.1, 725.2, -825.6, 723.6, -827.9, 721.6, -830.1, 719.6, -832.3, 717.5, -834.3, 715.3, -836.2, 713.0, -838.0, 710.6, -839.8, 708.2, -841.7, 705.9, -843.7, 703.6, -845.8, 701.5, -847.9, 699.3, -850.2, 697.4, -852.6, 695.6, -855.1, 693.9, -857.7, 692.4, -860.3, 691.0, -863.0, 689.6, -865.8, 688.5, -868.6, 687.5, -871.3, 686.3, -874.0, 684.9, -876.3, 683.0, -878.4, 680.9, -880.3, 678.6, -882.0, 676.1, -883.6, 673.6, -885.3, 671.1, -887.0, 668.6, -888.6, 666.1, -890.3, 663.6, -891.9, 661.1, -893.2, 658.4, -894.3, 655.6, -895.0, 652.7, -895.5, 649.7, -895.9, 646.7, -896.0, 643.7, -896.0, 640.7, -895.9, 637.8, -895.7, 634.8, -895.4, 631.8, -894.8, 628.8, -894.0, 626.0, -892.6, 623.3, -891.2, 620.7, -889.6, 618.1, -888.0, 615.6, -886.4, 613.1, -884.7, 610.6, -883.0, 608.1, -881.4, 605.6, -879.7, 603.1, -878.0, 600.6, -876.4, 598.1, -874.7, 595.6, -873.0, 593.1, -871.3, 590.7, -869.5, 588.2, -867.8, 585.8, -866.0, 583.4, -864.2, 581.0, -862.4, 578.6, -860.5, 576.2, -858.6, 574.0, -856.5, 571.8, -854.4, 569.6, -851.5, 566.3] },
   ],
 };
 // Station yards (Finn, 2026-12-21, off the train at Alm Halt: "a little cluttered ... a little flat plateau there or something. Just

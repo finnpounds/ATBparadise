@@ -96,6 +96,12 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   rack 8, 25 s at each end). The halt card now rides it: in to Hollis Central and out, four times sped up (Space hurries, Q or ◯ is there at
   once), the camera free round the train; drawn on the minimap in dark red, tunnels dashed. A halt with a line has no railcar or ground rails.
   Since 2026-12-28 Hollis Central is a round hall of iron and glass with a clock tower, the piers iron arches, and each halt in its town's style (`loopMesh.js`; docs/stations.md, which has the other maps' railways too). Seen headless; not ridden by Finn. Not built: the outer ring, a train map, stops between.
+  **No more tunnels (Finn, 2026-12-30, riding it in Story mode: "Trains going through mountains from Hoodoo to Hollis").** The new land put a 135 m tunnel on the Hoodoo Line. The land has no hole in it for one, so the train
+  and the bike sank into the hillside with the camera out on top. `layRail` now looks for a way over the hills in the open first (`OPEN`: 8%, then 10% on wheels; a rack railway at up to 48%), a meter or more over the
+  land and the bank either side, and gives a line a tunnel only where there is none; no line has one today. The Hoodoo Line leaves Hollis at 10%, clears the ridge and crosses the canyon about 60 m up. The Headlands line
+  dipped 2 m into a bank near Driftwood and goes over it too. check.mjs fails if a rail, or the ground 1.5 m either side of it, is inside the land. The other two lines did not move. A pier keeps
+  off the Underhang's road (`NO_PIER`): towns are laid after the railway, so it can't see them. The ride's camera was never cut off by the land,
+  tried from sixteen sides at three distances. Not ridden by Finn since.
   Tours (`src/tours.js`, `state.tours`, the map's save): four, one to each country, three steps each, one step open at a time in the Missions
   tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike or on foot.
 - Station yards (Finn, 2026-12-21, off the train at Alm Halt: "a little cluttered ... a little flat plateau there or something. Just paths that make
@@ -253,8 +259,8 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   bridges; three high bridges over the canyon (`spanOver`). `drawn` in a spec draws a curve and fits it to the land, `cut` cuts it into a face; a later road leaves an earlier one's bed as it was (`LAID`).
   Went: Alpine Road, Cove Trail, Tanuki Trail, Seaward, the Föhn Trail and the ground under half the late trails. What stood by them was found again with each thing's own tool, so the finds, stamps and best times
   of the first draft start over here (Finn is fine with that). `SPARED`, `SPANS` and `TOWERS_STAY` in relaid.js are empty for this map: their spots belonged to the old trails. The nine winding trails, Redrock's four carved lines (by the same names),
-  the gully bridges (now Grünbach, Alm, Grünsee, Red Ledge and Keyway), and the mini golf, paintball, shooting club and horse courses are all in new places. The Hoodoo train now runs through two tunnels and out
-  over the canyon, about 45 m up. The tree line went up with the mountains (`BIOMES`: larch from 235 m, stunted pine from 340, bare from 430).
+  the gully bridges (now Grünbach, Alm, Grünsee, Red Ledge and Keyway), and the mini golf, paintball, shooting club and horse courses are all in new places. The Hoodoo train ran through a tunnel and out
+  over the canyon, till 2026-12-30 (below). The tree line went up with the mountains (`BIOMES`: larch from 235 m, stunted pine from 340, bare from 430).
   **Put right before it went live** (2026-12-29; Finn that day: "some hairpin networks intersect others and make traversal and biek descents brutal"), none of it felt by him yet. `RELAID` has 58 stretches where a trail folded back
   on itself or ran on another's tread; a trail with the same name in several pieces is found by both ends of the stretch. The Big Ring climbed an 85 m fin of rock in the northeast and dropped at up to 180% to eight bridges at the
   water: `HIGHER` moves those bridges' ends up onto the clifftops, and `LEVELED` cuts the road through the fin and evens out ten more short pitches (both in relaid.js, laid by `raiseSpans` at the end of `layLateTrails`; no road has more or
