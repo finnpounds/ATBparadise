@@ -2400,6 +2400,8 @@ function withNight(list) {
 }
 // In a story game the islands open as it goes (isles.js OPENS); a shut one's line says what it waits for.
 const isleOpen = id => isOpen(state, id, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
+// Where a halt or a far station's own boat or train goes. In a story, nowhere: only its trains leave the island, from the town (Finn, 2026-12-30, of Fog Cove Landing in Story mode: "It's fine for not story mode, but you know").
+const goesTo = port => SECOND ? [] : departures(MAP_ID, port).map(d => MAPS[d.id].name);
 // For the map: a far station with nowhere open yet, what its shut islands wait for, and a halt whose line stands still.
 const shutAt = port => departures(MAP_ID, port).map(d => d.id).filter(id => !isleOpen(id));
 const farShut = port => shutAt(port).length === departures(MAP_ID, port).length;
@@ -2476,7 +2478,7 @@ for (const h of LOOP) {
   q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128);
   q.fillStyle = '#f4f1e6'; q.textAlign = 'center'; q.textBaseline = 'middle';
   q.font = 'bold 50px sans-serif'; q.fillText(h.name, 256, 46);
-  q.font = '26px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 100);
+  q.font = '26px sans-serif'; q.fillText(goesTo(h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 100);
   const face = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), [bx, bz] = at(-2.6, 1.6);
   for (const turn of [0, Math.PI]) {
     const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), face);
@@ -2539,7 +2541,7 @@ function stationYard(h) {
   q.textAlign = 'center'; q.textBaseline = 'middle';
   q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128); q.fillStyle = '#f4f1e6';
   q.font = 'bold 62px sans-serif'; q.fillText(h.name, 256, 48);
-  q.font = '28px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 102);
+  q.font = '28px sans-serif'; q.fillText(goesTo(h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 102);
   if (h.end) {
     const out = HOUSE.out + 2.62;                                                // hung from the eave, clear of the roof
     face(3, 0.75, h.end[0] + l.ux * out, h.deck + 2.84, h.end[1] + l.uz * out, l.heading, 0, 128);
@@ -2592,7 +2594,7 @@ const metroCard = s => activities.menu(`${s.name}: the metro`, metro.stops(s.id)
   label: to.name, note: `${metroLegs(s.id, to.id).map(g => g.line.name).join(', then ')}, with the bike in the car`,
   go() { metro.start(s.id, to.id, () => { putBike(...to.stand, to.yaw); save(); setTimeout(() => toast(`Up the stairs at ${to.name}.`, 4), 300); }); },
 })));
-const seaward = i => !SECOND && MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length > 0;      // (in a story, only its own trains leave the island: year/trips.js)
+const seaward = i => MAP_ID === 'fourwinds' && goesTo(LOOP[i].name).length > 0;
 const loopCard = i => { const sea = seaward(i) ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the far station' : ''}`, [...loopStops(i), ...sea]); };
 // ---- Far stations that are not halts (world.FAR, isles.js FAR_PADS): the Murmelsee Helipad, a pad with a white H, a parked
 // helicopter and a sign, whose helicopter flies to Highland Isle. Looks only, like the town's helipad; Enter there is its card. ----
@@ -2626,8 +2628,8 @@ for (const h of FAR) {
   const q = c.getContext('2d');
   q.fillStyle = '#1f3b5a'; q.fillRect(0, 0, 512, 128);
   q.fillStyle = '#f4f1e6'; q.textAlign = 'center'; q.textBaseline = 'middle';
-  q.font = 'bold 46px sans-serif'; q.fillText(h.name, 256, 46);
-  q.font = '26px sans-serif'; q.fillText(`Far station · ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' · ')}`, 256, 100);
+  q.font = 'bold 46px sans-serif'; q.fillText(h.name, 256, SECOND ? 66 : 46);
+  if (!SECOND) { q.font = '26px sans-serif'; q.fillText(`Far station · ${goesTo(h.name).join(' · ')}`, 256, 100); }
   const face = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), [bx, bz] = at(-1.5, 1.2);
   for (const turn of [0, Math.PI]) {
     const board = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.48), face);
@@ -6286,8 +6288,8 @@ function mapMarks(full) {
   if (flying.homing()) marks.push({ x: flying.homing().x, z: flying.homing().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && (flying.homing().to === 'you' ? 'The helicopter, on its way to you' : 'The helicopter, flying itself home') });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : skyplay.on() ? skyplay.padSays() : 'the helicopter up to any glider launch'}` });
   marks.push(...skyplay.marks(full, H.x, H.z));
-  for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: farShut(h.name) ? '🔒' : h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` });
-  for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: haltStill(h) ? '🔒' : '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${haltStill(h) ? `, opens when the ${haltStill(h).name} is mended` : ''}${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` : ''}` });
+  if (!SECOND) for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: farShut(h.name) ? '🔒' : h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${goesTo(h.name).join(' and ')}${waitsFor(h.name)}` });
+  for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: haltStill(h) ? '🔒' : '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${haltStill(h) ? `, opens when the ${haltStill(h).name} is mended` : ''}${goesTo(h.name).length ? `, and the far station to ${goesTo(h.name).join(' and ')}${waitsFor(h.name)}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, a) ? '💬' : '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
