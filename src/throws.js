@@ -291,3 +291,11 @@ export function clayPath(up, { cross, far }, d) {
 }
 // How wide a skeet load's pattern is at d metres (its radius): a touch kinder than a real one, whose 30 inches at 21 yards is 0.38 m.
 export const patternAt = (g, d) => 0.07 + g.open * d;
+
+// The right stick as a throw being drawn: { power, tip, deep }, or null when it isn't. How far over it is from the middle is the power, wherever it points below level, and which way it points is the tip, so a disc
+// can be tipped all the way and thrown hard (it was down for the power and across for the tip, and a round stick can't do both: tipped right over it lost the pull). on: it is being drawn already.
+export const TIPPED = 1.05;                                 // radians round from straight down for all the tip there is (a guess: 60 degrees)
+export function stickPull(rx, ry, on = false) {
+  const m = Math.min(1, Math.hypot(rx, ry)); if (on ? m < 0.25 || ry < -0.25 : ry <= 0.2) return null;
+  return { power: Math.max(0, Math.min(1, (m - 0.2) / 0.75)), tip: Math.max(-1, Math.min(1, Math.atan2(rx, Math.max(0, ry)) / TIPPED)), deep: ry };
+}

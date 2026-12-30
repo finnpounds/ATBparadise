@@ -18,7 +18,7 @@ export function recast() {
 // Why it can't be learned now, in the words of its card, or ''. at sea: Walt has gone off on the boat, after New Year.
 export function shut(q, noted, part) {
   const T = TEACH[q.bough.id];
-  if (q.bough.id === 'kendama') return TREE.kendama;
+  if (q.bough.id === 'kendama') return noted('cups') ? TREE.later : TREE.kendama;      // (Dee's spare is yours: dayoff.js; nobody teaches it here yet)
   if (T.after && !noted(T.after)) return TREE.shut[T.who];
   if (T.who === 'Walt' && part === 'bridge' && noted('drawn')) return TREE.sea;
   return LESSON[q.id] ? '' : TREE.later;

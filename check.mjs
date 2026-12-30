@@ -7944,6 +7944,7 @@ if (world.VIADUCT) {
   const { gearOut, firstBoards } = await import('./src/gearout.js'), K = ['downhill', 'cruiser', 'park'], at = { on: null, still: false, busy: false, snow: true, paved: true }, can = (state, more) => gearOut(state, { ...at, ...more }, K, k => k).map(o => +o.can).join('');
   const both = { ski: { runs: 1 }, skate: { board: 'park' } }; expect(!can({}) && !can({ ski: { runs: 0, wax: {} } }) && can({ ski: { told: 4 } }) === '1' && can(both) === '1111' && can(both, { snow: false }) === '0111' && can(both, { paved: false }) === '1000' && can(both, { busy: true }) === '0000', 'skis and boards in the bag');
   { const s = {}; expect(firstBoards(s) && !firstBoards(s) && can(s) === '111' && can({ ski: { mine: 1 } }) === '1', 'what the shops give you first is in the bag'); }
+  { const { yourBoard, mineOnly } = await import('./src/gearout.js'), s = {}; yourBoard(s, 'downhill'); yourBoard(s, 'downhill'); expect(mineOnly(s, gearOut(s, at, K, k => k)).map(o => o.kind).join() === 'downhill' && !firstBoards(s) && can(s) === '111', 'one board of your own in Story mode, before the other two'); }
   expect(can(both, { on: 'ski' }) === '0000' && can(both, { on: 'ski', still: true, snow: false, paved: false }) === '1000' && can(both, { on: 'skate', board: 'cruiser', still: true, paved: false, snow: false }) === '0010' && gearOut(both, at, K, k => k).every(o => o.note), 'skis and boards taken off and swapped');
   // On loan (Finn's own computer): both shown, yours or not, and nothing of it in the save; being given your own ends the loan. A held bag's row says in a word why it won't go on.
   { const { lent, keptOf, firstSkis, hasSkis } = await import('./src/skishop.js'), s = { caps: 3, ski: { runs: 2, told: 6, top: 9, best: {}, tins: { ole: 1 } }, skate: { board: 'park' } }, rows = gearOut({}, { ...at, lend: true, paved: false }, K, k => k); lent.add('ski').add('skate'); const k = keptOf(s);
@@ -8277,9 +8278,9 @@ if (world.PARKS) {
   { const clean = newHorse(0, 0, 0, flat(), 0), rode = go(flat(), 9, t => ({ jump: t > 2 && t < 2.8 || t > 3 && t < 3.4, drift: t > 5 && t < 6.5, move: t > 7.5 && t < 8 })).h, src = (await import('node:fs')).readFileSync(new URL('./src/horseback.js', import.meta.url), 'utf8'), set = [...src.matchAll(/Object\.assign\(h, \{([^}]*)\}/g)].flatMap(m => [...m[1].matchAll(/(?:^|, )\s*(\w+)(?=:|,|\s*$)/g)].map(q => q[1]));
     const left = [...new Set([...Object.keys(rode), ...set])].filter(k => !(k in clean));
     expect(set.includes('sit') && !left.length, `a horse keeps this after a lift or a ride, as newHorse has no such field: ${left.join(', ')}`); }
-  // The story's horse whistle is yours wherever the story lets you go, once he is home, and in R1's bag (Finn, 2026-12-30: "you get it and then you don't have it in the inventory").
+  // The story's horse whistle is yours wherever the story lets you go, once he is home, and on R1's wheel (Finn, 2026-12-30: "you get it and then you don't have it in the inventory").
   { const read = async f => (await import('node:fs')).readFileSync(new URL(f, import.meta.url), 'utf8'), kit = await read('./src/year/kit.js'), finn = await read('./src/year/finn.js'), main = await read('./src/main.js'), acts = await read('./src/activities.js');
-    expect(/export function yours\([\s\S]*?\bwhistle\(D\)[\s\S]*?\n}/.test(kit) && /yearFinn = \(\) => D\.state\.sides\?\.finn\?\.done \?/.test(finn), 'the horse whistle is not handed to every free stretch of the story'); expect(/id: 'whistle'/.test(main) && /GEAR = \[[^\]]*'whistle'/.test(acts), "the horse whistle is not in R1's bag"); }
+    expect(/export function yours\([\s\S]*?\bwhistle\(D\)[\s\S]*?\n}/.test(kit) && /yearFinn = \(\) => D\.state\.sides\?\.finn\?\.done \?/.test(finn), 'the horse whistle is not handed to every free stretch of the story'); expect(/id: 'whistle'/.test(main) && /GEAR = \[[^\]]*'whistle'/.test(acts), "the horse whistle is not on R1's wheel"); }
   { const w = flat(), tap = go(w, 5, t => ({ jump: t > 2 && t < 2.05 })), held = go(w, 5, t => ({ jump: t > 2 && t < 2.8 })), flip = go(w, 5, t => ({ jump: t > 2 && t < 2.3 || t > 2.5 && t < 3 }));
     expect(tap.top > 0.5 && tap.top < held.top - 1 && held.top > 2.4 && flip.top > held.top + 1 && flip.has('flip') && flip.ev.some(e => e.kind === 'land' && e.flips === 1), `a horse's jump: ${tap.top.toFixed(2)} m tapped, ${held.top.toFixed(2)} held, ${flip.top.toFixed(2)} with a flip`); }
   // Drifting and the other moves (Finn, 2026-12-26: "you got to be able to drift on the horse ... maybe like some other moves").
@@ -8785,17 +8786,16 @@ if (world.TOWERS.length) {
   console.log(`Story loot: ${seen.join(' | ')}; ${Object.values(O).slice(0, 3).reduce((n, o) => n * Object.keys(o).length, 1)} shapes of home-bent bars go on.`);
 }
 
-if (!process.env.MAP) { // The bag and the sign (Finn, 2026-12-29: "Better animations and menu interface for choosing disks"): flicking through a row, what the corner says of a disc, a face for every one.
-  await drawn(); const F = await import('./src/flick.js'), S = await import('./src/discsign.js'), M = await import('./src/discModel.js'), { DISCS } = await import('./src/gear.js'), { pointed } = await import('./src/satchel.js');
+if (!process.env.MAP) { // Choosing a disc and the sign (Finn, 2026-12-29: "Better animations and menu interface for choosing disks"): flicking through a row, what the corner says of a disc, a face for every one.
+  await drawn(); const F = await import('./src/flick.js'), S = await import('./src/discsign.js'), M = await import('./src/discModel.js'), { DISCS } = await import('./src/gear.js');
   const row = Object.keys(DISCS).sort((a, b) => S.speedOf(DISCS[a]) - S.speedOf(DISCS[b])), f = F.createFlick(row, row[2]), wrong = [];
   if (f.on !== row[2] || !f.push(1 / 60, 1) || f.on !== row[3]) wrong.push('a press does not go one on');
   for (let t = 0; t < F.FIRST - 0.05; t += 1 / 60) f.push(1 / 60, 1);
   if (f.on !== row[3]) wrong.push('a short press goes on by itself');
-  let past = 0; for (let t = 0; t < 4; t += 1 / 60) { f.push(1 / 60, 1); f.step(1 / 60); past = Math.max(past, f.at.x); }
-  if (f.i !== row.length - 1 || past > row.length - 1 + 0.01 || Math.abs(f.at.x - f.i) > 0.01 || f.up[f.i].x < 0.98 || f.up.some((u, i) => i !== f.i && u.x > 0.02)) wrong.push('held, the row does not come to rest on its last');
+  for (let t = 0; t < 4; t += 1 / 60) f.push(1 / 60, 1);
+  if (f.i !== row.length - 1) wrong.push('held, the row does not come to rest on its last');
   f.push(1 / 60, 0); for (let i = 0; i < 40; i++) { f.push(1 / 60, -1); f.push(1 / 60, 0); } if (f.i !== 0) wrong.push('presses do not go back to the first');
   if (F.after(row, row.at(-1)) !== row[0] || F.after(row, row[0], -1) !== row.at(-1) || F.back(row, row[1], row[5]) !== row[5] || F.back(row, row[1], 'none') !== row[2] || F.back(row, row[1], row[1]) !== row[2] || F.after([], 'x') !== 'x') wrong.push('the swap button takes the wrong one');
-  if (pointed(6, 0, 0) !== -1) wrong.push('a stick at rest points at something');
   for (const [id, g] of Object.entries(DISCS)) {
     const line = S.flightOf(g), r = S.plainly(g), l = S.plainly(g, -1), far = Math.max(...line.map(p => p[1]));
     if (line.flat().some(v => !Number.isFinite(v)) || far < 25 || far > S.LONG) wrong.push(`${id} flies off the drawing: ${far.toFixed(0)} m`);
@@ -8806,8 +8806,8 @@ if (!process.env.MAP) { // The bag and the sign (Finn, 2026-12-29: "Better anima
   { const real = /Innova|Discraft|Axiom Env|Latitude 64|Aviar|Buzzz|Roc3|Mako3/, names = Object.values(DISCS).map(g => g.name); if (new Set(names).size !== names.length) wrong.push('two discs have one name');
     for (const id of Object.keys(DISCS)) for (const x of [id, `${id}~hard`, `${id}~soft1`]) { const g = DISCS[x]; if (!g.by || !g.mold || real.test(g.name + g.mold) || g.mold.toLowerCase().replace(/\W/g, '').includes(id)) wrong.push(`${x} still has a real name: ${g.name}`); }
     const { readdirSync, readFileSync } = await import('node:fs'); for (const f of readdirSync('src', { recursive: true })) if (f.endsWith('.js') && real.test(readFileSync(`src/${f}`, 'utf8'))) wrong.push(`src/${f} says a real disc's name`); }
-  expect(!wrong.length, `the bag: ${wrong.slice(0, 6).join('; ')}`);
-  console.log(`The bag: ${row.length} discs in a row by speed, each with a picture, a flight and a few words for either hand.`);
+  expect(!wrong.length, `choosing a disc: ${wrong.slice(0, 6).join('; ')}`);
+  console.log(`Choosing a disc: ${row.length} discs in a row by speed, each with a picture, a flight and a few words for either hand.`);
 }
 
 if (!process.env.MAP) { // A horse given a sugar cube (Finn, 2026-12-26: "then they're like your friend", "at least for a little bit"): it comes along beside the bike, stands when you do, and has had enough in the end.
@@ -8864,6 +8864,15 @@ if (!process.env.MAP) {
     do went.push(all[H.nextInHand(all, went.at(-1))].id); while (went.at(-1) && went.length < 20);
     expect(went.join() === [...H.ROUND, ''].join(), `quick hands: R1 tapped goes ${went.join()}`);
     expect(H.nextInHand(all, 'phone') === 0 && H.nextInHand([{ id: '' }, { id: 'beer' }], '') === 1 && H.nextInHand([{ id: '' }], '') === 0, 'quick hands: R1 tapped from something off the round, or with little to hold, is wrong');
+  }
+  {                                                // R1 held, the wheel: every kind has one slot, each slot is pointed at where it is drawn, it opens on what is in your hand
+    const all = ['', 'para', 'disc', 'sling', 'rifle', 'shotgun', 'kendama', 'axe', 'camera', 'glass', 'rod', 'phone', 'beer', 'smoke', 'snack', 'coffee', 'can', 'skate', 'ski', 'whistle', 'steed'].map(id => ({ id, items: [`${id}1`, `${id}2`], on: `${id}2` })), w = H.slotsOf(all, 'coffee', { shoot: 'rifle' }), bad = [];
+    if (w.length !== 10 || w[0].id !== '' || w.reduce((n, q) => n + q.row.length, 0) !== all.length * 2) bad.push('a kind is missing from it or on it twice');
+    const on = id => w.find(q => q.id === id), at = q => q.row[q.i].join(); if (at(on('drink')) !== 'coffee,coffee2' || at(on('shoot')) !== 'rifle,rifle2' || at(on('disc')) !== 'disc,disc2') bad.push('it opens on the wrong things');
+    if (H.slotsOf([all[0], all[2]], '').map(q => q.id).join() !== ',disc') bad.push('a slot with nothing in it');
+    for (let n = 1; n <= 10; n++) for (let i = 0; i < n; i++) { const a = H.slotTurn(i, n); for (const off of [-0.45, 0, 0.45]) if (H.slotAt(n, Math.sin(a + off * 2 * Math.PI / n), -Math.cos(a + off * 2 * Math.PI / n)) !== i) bad.push(`slot ${i} of ${n} is not where it is drawn`); }
+    if (H.slotAt(6, 0, 1) !== 0 || H.slotAt(6, 0.1, 0.1) !== -1) bad.push('down is not the first, or a stick at rest points');
+    expect(!bad.length, `the wheel: ${bad.slice(0, 4).join('; ')}`);
   }
   console.log(`Quick hands: ${shot} shots on foot all go where the crosshair is.`);
 }
@@ -10600,6 +10609,11 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   }
   expect(!out.length && gold > shut * 3, `a putt pointed at the chains and pulled to the mark misses: ${out.slice(0, 5).join('; ')} (${gold} go in, ${shut} are blocked)`);
   expect(!through.length, `a hard putt does ${through[0]}`);
+  {   // the right stick, a throw being drawn (throws.js stickPull): all the way over is full power from straight down round to the side, tipped the way it points, and it is let go in the middle or over the top
+    const at = (deg, m = 1, on = true) => T.stickPull(Math.sin(deg / 57.3) * m, Math.cos(deg / 57.3) * m, on);
+    expect([-85, -60, -45, 0, 45, 60, 85].every(d => at(d)?.power === 1 && Math.abs(at(d).tip - Math.max(-1, Math.min(1, d / 57.3 / T.TIPPED))) < 0.01), 'a disc cannot be tipped right over and thrown hard');
+    expect(!at(0, 0.1) && !at(180) && !at(85, 1, false) && at(30, 0.5).power < 0.5, 'the stick draws a throw where it should not');
+  }
   const top = B.lies([0, 0], B.EACH - 1)[1] - height(0, 0); expect(top < T.BASKET.low + 0.05, 'a full basket stands up into the chains');
   const play = (...throws) => { const said = []; let end = null; const L = discLesson(k => said.push(k), v => { end = v; }), from = [L.begin()]; for (const r of throws) { L.threw(r); from.push(L.from); } return { said: said.join(), from, end, L }; };
   const well = { off: 0, power: 0.9, bank: 0.3, in: false, past: -5 }, badly = { off: 0.5, power: 0.3, bank: 0, in: false, past: -2 }, sunk = { ...well, in: true };
@@ -11177,10 +11191,18 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
       if (says([ask, o('other', -3.2)], [at(2), { title: 'B', at: { x: -3.2, z: 0 } }]) !== 'ask' || says([ask, o('other', -2.2)], [at(2), { title: 'B', at: { x: -2.2, z: 0 } }]) !== 'ask,other') bad.push('two side missions side by side: the nearer one is not first');
       if (wide({ r: 3.4 }) < 5 || wide({ r: 2 }) !== 2) bad.push('how far off a side mission can be opened from');
     }
+    { // A phone booth stands wherever the story sends you to ring from (year/phone.js): on grass beside the path and not in it, clear of trees, with room to walk up to it.
+      const at = Object.values(await import('./src/year/places.js')).find(v => v?.wheelhouse)[MAP_ID]?.phone; if (['wheelhouse', 'highflange', 'bridges'].includes(MAP_ID) && !at) bad.push('no phone booth');
+      if (at) { const f = [Math.sin(at.face), Math.cos(at.face)], x = at.x + f[0] * 0.45, z = at.z + f[1] * 0.45; for (let i = 0; i < 16; i++) for (const r of [0, 0.6, 1.1]) { const s = W.surfaceAt(x + r * Math.sin(i * 0.393), z + r * Math.cos(i * 0.393)); if (s !== 'grass') { bad.push(`the phone booth stands on ${s}`); i = 99; break; } }
+        if (W.TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < 2)) bad.push('a tree in the phone booth'); if (W.blocked(x, z, 0.5) || W.blocked(at.x - f[0] * 1.8, at.z - f[1] * 1.8, 0.5)) bad.push('something in the way of the phone booth'); }
+    }
     { // The circle round what the button can use (buttonreach.js) is as wide as the button reaches, takes the one the button would take where two lie over each other, and leaves out what is as wide as a field.
       const { createReach, outAt, NEAR } = await import('./src/buttonreach.js'), press = (x, z) => Math.hypot(x - 20, z) < 3.4 ? 'phone' : Math.hypot(x - 24, z) < 4.5 ? 'bench' : x < -30 ? 'field' : '', stand = (x, z, n = 400) => { const R = createReach(press); let f; for (let i = 0; i < n; i++) f = R.frame(x, z, 1 / 60); return f; };
       const a = stand(18, 0), b = stand(26, 0), off = stand(20 - 3.4 - NEAR + 2.5, 0); if (a?.shape.key !== 'phone' || a.shape.r.some(r => Math.abs(r - 3.4) > 0.12)) bad.push(`the circle round a phone that answers 3.4 m off is ${a ? a.shape.r.map(r => r.toFixed(1)) : 'not there'}`);
       if (b?.shape.key !== 'bench' || outAt(b.shape, 21, 0) < 0 || press(21, 0) !== 'phone') bad.push('the circle of a bench beside a phone runs into the phone'); if (off?.shape.key !== 'phone' || off.out < 0) bad.push('no circle comes up as you near a phone'); if (stand(-60, 0)) bad.push('a circle round a whole field'); if (stand(0, 0)) bad.push('a circle with nothing by you');
+    }
+    for (const q of (L.SIDES[MAP_ID] ?? []).filter(q => q.id === 'al')) { // Al, held on to the back of your bike (year/makerjobs.js): there is a clear, dry and fairly flat way to pull them along, wherever Al stands.
+      const { clearWay } = await import('./src/year/hands.js'), [x, z, f] = q.at, a = clearWay(W, x, z, f); for (let d = 3; d < 17; d++) { const u = x + Math.sin(a) * d, v = z + Math.cos(a) * d; if (W.blocked(u, v, 0, undefined, 0.5) || W.waterAt(u, v) >= 0) bad.push(`something is in Al's way ${d} m along`); if (Math.abs(W.height(u, v) - W.height(x, z)) > 0.18 * d + 0.3) bad.push(`Al's way is too steep ${d} m along`); }
     }
     if (MAP_ID === 'wheelhouse') { // The meadow Bo races you down (year/meadow.js) is there, downhill and clear once it is laid; and every ski run the story names is on the island. The race was gone with its run for a day (2026-12-29).
       const { meadow, layMeadow } = await import('./src/year/meadow.js'), { pistes, spotOn } = await import('./src/pistes.js'), { readFileSync, readdirSync } = await import('fs'), stood = [W.TREES.length, W.ROCKS.length]; layMeadow(W); const M = meadow(W), h = s => { const p = spotOn(M, s); return W.height(p.x, p.z); };

@@ -260,6 +260,7 @@ Finn: "even like anything you do in the world, like for just use the phone or an
   So nothing is listed: a new thing offered by the button has its circle by itself. **Don't draw a ring of your own.** What changes in the order `footFrame` takes things on foot has to change in `activities.pressAt` too.
 - **None** round what reaches past 43 ft from its middle (`WIDEST`), what is good anywhere or is only a passer-by (`NO_PLACE`), or somebody walking (it lets go in about a second); nor in scenes, races, rides aboard something, menus and photo mode.
 - The edge is asked again three times a second, only the ways that read cleanly (`sure`): at the corners where two circles lie over each other it misread, and the circle went out for 3 s.
+- While it asks about somewhere else, `D.me()` says you are there (`asIf`, main.js): the train is told of wherever you stand at a station, and on foot its circle followed you about.
 - It is one draw call; frames measured the same with and without (drawing stubbed).
 - Tested headless by standing 14 in inside and outside the drawn line and reading the prompt: Story mode on Wrenchberg 44 of 44 spots on the bike and 44 of 44 on foot. In Explore on Homespoke and Wrenchberg the few that differed stand by walls.
 - Guesses: color, brightness, how near it comes up. Finn has seen two pictures, not the game.

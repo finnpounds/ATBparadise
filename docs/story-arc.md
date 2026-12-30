@@ -56,6 +56,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 
 ## Dee's kendama (2026-12-29): written, shut
 (The page Finn agreed to in whole, 10:38 pm ET 2026-12-28: "Dee lends you theirs, right after you fix the lift. This waits for you to say the kendama feels right.")
+- **Since 2026-12-30 Dee gives you their spare on High Flange**, in March, with four basic tricks to land (`cups`, dayoff.js; docs/story-islands.md, "The day off is yours to do"), at Finn's asking. So this one on Little Ringham stays shut, or they would give it twice.
 - `src/year/deeken.js`, with `OPEN = false`: nothing of it shows. Open it only on Finn's word that the kendama feels right.
 - Open, it is this: Dee stands at the top of the little lift, where the race down begins (`record` in sidelist.js), and speaks of the kendama first: three lines, and you have their spare. The first catch, whenever and wherever it comes, makes it yours. Nothing waits for it, and the race is asked for next. Dee's "I had the ball in the other one!" was there already.
 - To do as it opens: the kendama branch's card on the tree (`TREE.kendama` in words.js) still sends you to High Flange, and `TEACH.kendama` in learn.js has nobody teaching it.
