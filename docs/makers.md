@@ -22,7 +22,7 @@ The world's own bike companies, what they call their parts, and how good each pa
   - Names were looked up on the web against real bike brands on 2026-12-28 and the clashes changed (Fettle, Gnarwhal, Snaggletooth, Trigon, Molten, Tanuki). About 60 of the 94 were searched. That is not a trademark search.
   - **What people say** matches: talk, the local book, lessons, the riders' and ready-made bikes, and bike clothes say the new names. check.mjs fails when a line of talk in `src/` says a real bike maker's name. Finn's own old bikes are
     renamed too (My Moondance, My Bedrock, My Flirtateür): Claude's call.
-  - **Still real**: PDOX, Harvard Square, the Fells and other real places; clothes that are not for cycling, skis, boards, discs, kendamas, guns, rods, camping things, drinks; ids and comments in the code.
+  - **Still real**: PDOX, Harvard Square, the Fells and other real places; clothes that are not for cycling, skis, boards, kendamas, guns, rods, camping things, drinks; ids and comments in the code.
   - **Prices moved with the grades**: a complete bike at Wrenchberg Cycles was 196 to 277 caps and is 234 to 832, at the co-op 85 to 123 and now 90 to 467. A guess, not played.
   - **What still points at a real thing without its name**: the colored spokes, if Tizzy & Hush ever get them, and the paint fades: in general use. The frames that did (Threecorner's triangle, Celestino's sky color, the Lump's step-through
     and brass edges, the Avalon's cream panels, the Dune's black and yellow) were reshaped or repainted on 2026-12-28, and then every frame was drawn again the same day (`src/ownframes.js`; docs/world-frames.md).

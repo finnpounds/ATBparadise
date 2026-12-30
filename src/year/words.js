@@ -89,7 +89,7 @@ export const MO = {
     aim: 'Mo: Look at the chains. Pull back, let go.', left: 'Mo: You’re off left. Look at the chains.', right: 'Mo: You’re off right. Look at the chains.',
     power: 'Mo: Now pull it all the way back.', more: 'Mo: All the way. It can take it.',
     tip: 'Mo: Tip it sideways as you pull. It’ll bend.', tipMore: 'Mo: Sideways, while you’re pulling.',
-    putt: 'Mo: Short one. Stop at the gold line.', short: 'Mo: Short. Come closer.', long: 'Mo: Long. Come closer.',
+    putt: 'Mo: Short one. Stop at the gold mark.', short: 'Mo: Short. Come closer.', long: 'Mo: Long. Come closer.',
     in: 'Mo: That’s in. See?', skip: 'Mo: Suit yourself.', again: 'Mo: Throw me a few from the tee. I’ll watch.',
     hands: { pad: 'Right stick down, then flick it back', keys: 'Drag the mouse down, then let go', touch: 'Drag down, then let go' }, no: 'Skip Mo’s lesson',
   },

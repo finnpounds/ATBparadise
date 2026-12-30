@@ -13,15 +13,15 @@ export const STONE = { speed: 44, min: 16, drag: 0.0011 };
 //   fade:  once it slows below about 0.8 of its speed, or starts coming down (air from below tips the nose up),
 //          it rolls back towards hyzer and hooks out at the end.
 // Air drag slows a disc by about a third over its flight, so a full throw goes fast and straight, turns if the
-// disc is understable, and finishes with its fade: an S for a Leopard, a hook for a Destroyer, a little
-// finish left for an Aviar. Speeds are airspeed, so a headwind makes any disc turn more and a tailwind makes it fade sooner.
+// disc is understable, and finishes with its fade: an S for a Freckle, a hook for an Icebreaker, a little
+// finish left for a Nuthatch. Speeds are airspeed, so a headwind makes any disc turn more and a tailwind makes it fade sooner.
 // The numbers in AIR were fitted (2026-12-18) so the flat full-power throw of each disc in gear.js has the shape
 // of its flight chart for an amateur arm; check.mjs checks the shapes.
 export const flight = g => (g?.flight ?? '2 / 3 / 0 / 1').split('/').map(Number);
 export const rated = S => 14 + 1.1 * S;                     // m/s a disc of speed S wants
 export const armFor = S => 24.5 + 0.25 * S;                  // m/s at full power: a little more with a wider rim
 // A faster arm (the disc's small tree; Finn, 2026-12-28: "make it so your max shot speed increases if you want to go into the tree more", "arm speed rather"): m/s more at full power for
-// each step of it, `arm` in what launch is given. A wide rim takes far more of it than a putter, as in life: a Destroyer goes from 62 mph to 78, an Aviar from 56 to 60. Less than full power
+// each step of it, `arm` in what launch is given. A wide rim takes far more of it than a putter, as in life: an Icebreaker goes from 62 mph to 78, a Nuthatch from 56 to 60. Less than full power
 // gives any throw the old arm had. Thrown past what a disc is made for (`rated`) it turns over, as a real one does: that is what overstable discs are for. Guesses.
 export const armMore = (S, arm = 0) => arm * (0.3 + 0.18 * S);
 export const AIR = {
@@ -32,7 +32,7 @@ export const AIR = {
   drag: 0.008, rim: 0.03,                  // drag per m/s of airspeed, a little less per point of speed (a wider rim)
   lift: 0.012, glide: 0.132, cap: 1.1,     // lift per (m/s)², more per point of glide, at most cap times its weight
 };
-const STOCK_DISC = { flight: '2 / 3 / 0 / 1' };              // the stock putter (an Aviar)
+const STOCK_DISC = { flight: '2 / 3 / 0 / 1' };              // the stock putter (a Nuthatch)
 
 // A throw leaving (x, y, z) towards yaw (0 is +z, as the bike's heading) and pitch (up, radians), at
 // power 0..1. A disc's speed goes with the square root of the power, so the distance grows about evenly with it.
