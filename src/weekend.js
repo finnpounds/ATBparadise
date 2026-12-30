@@ -192,13 +192,13 @@ export function judge(i, p, th, care) {
   const work = clamp(Object.keys(PARTS).filter(s => p[s] && p[s].id !== START[s]?.id).length / 14);   // how far from the bike everyone starts on
   return { mark: Math.round(2 * (1 + 4 * th.fit(p) + 1.5 * clamp(care) + 1.5 * (like ? 1 : 0.35) + 2 * work)) / 2, like };
 }
-// Your bike's shape: the mean condition of the parts on it.
-export const care = state => { const c = Object.entries(state.build).filter(([s, id]) => typeof id === 'string' && state.owned[s]?.[id] !== undefined).map(([s, id]) => state.owned[s][id]); return state.free || !c.length ? 0.8 : c.reduce((a, b) => a + b, 0) / c.length; };
+// How well kept your bike is taken to be. It was the mean condition of its parts, until parts stopped wearing (2026-12-29).
+export const KEPT = 0.8;
 // The show judged: judges [rider indices], field [riders], your build or null. [{ r | you, marks, total }] best first; a tie goes to you.
 export function results(state, n, judges, field, you = true) {
   const th = theme(n), roll = dice(n * 53 + 7), row = (p, c) => { const marks = judges.map(i => judge(i, p, th, c).mark); return { marks, total: marks.reduce((a, b) => a + b, 0) }; };
   const out = field.map(r => ({ r, ...row(resolve(PRESETS[r.rig]), 0.55 + 0.4 * dice(n * 97 + r.i)()) }));
-  if (you) out.push({ you: true, ...row(resolve(state.build), care(state)) });
+  if (you) out.push({ you: true, ...row(resolve(state.build), KEPT) });
   return out.sort((a, b) => b.total - a.total || (b.you ? 1 : 0) - (a.you ? 1 : 0));
 }
 export const SHOW_PAY = [12, 6, 3, 1].map(quest);             // first, second, third, and something for turning up

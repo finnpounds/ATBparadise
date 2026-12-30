@@ -32,21 +32,6 @@ const SLIDERS = /^(stickDead|stickCurve|music|cardSize|saySize|strength-\w+)$/; 
 // and unstick(), for the buttons at the top that the controller can reach. Returns
 // { isOpen, open, close, frame(pad) }: frame is called every frame while open, with the controller's
 // state (or null), so the screen can be worked from the controller.
-// How parts wear (Finn, 2026-12-20: "an explanation somewhere, like in a settings FAQ, about what happens when each part
-// gets worn"). The numbers are economy.js's wear() and tune.js's tuneFor(), and breakdowns.js for chains and flats.
-const WEAR_FAQ = [
-  ['What wears', 'Riding wears the parts on the bike you ride, never below 15%. Stored bikes, wheelsets, the parts bin and spares don\'t wear. Nothing wears in free build. Frames, bars, stems, saddles, pedals, grips, hubs, spokes and the rest don\'t wear at all.'],
-  ['Chain', 'Wears with every mile: three times as fast in mud and water, a bit slower on the road, and a lubed chain (nearly 4 miles a bottle) wears at under a third of the rate. A worn-out chain wastes up to 7% of your pedalling, makes shifts slower and the drivetrain noisier. Under 35% it can snap when you stand and stomp; under 20%, any time you pedal hard.'],
-  ['Cassette, chainrings, rear derailleur', 'Wear slowly along with the chain (grit and lube count the same). A worn-out cassette wastes up to 3% of your pedalling; it and the rear derailleur make shifts slower. A worn crankset is only worth less.'],
-  ['Shift housing', 'Grit gets in: wears fastest in mud and water, and sealed housing lasts about seven times as long. Gummed-up housing makes shifts slower. A tune-up does nothing for it: get the bike recabled.'],
-  ['Brake pads (brakes)', 'Wear only while braking. Worn-out pads stop about a third weaker, and under 60% they squeal.'],
-  ['Brake housing', 'Wears like shift housing. On cable brakes it costs up to 13% of the stopping power; hydraulic brakes don\'t mind.'],
-  ['Rims and rotors', 'Rim brake pads grind the rims as they brake, nine times as fast with mud on them; disc pads grind the rotors instead, and grit hurts them less. Either way a worn-out one costs up to 13% of the stopping power.'],
-  ['Tyres', 'Barely wear rolling, but a skid eats them about seventy times as fast. Worn-out tyres grip up to 13% less, and under 40% you get three times as many flats.'],
-  ['Wheels out of true', 'Not wear, but close: landings over about 10 mph straight down knock the wheels out of true. Under 85% true a rim brake rubs once a turn: drag, a squeal and weaker brakes. Any workshop trues them, or your own stand at home, for free.'],
-  ['Putting it right', 'A tune-up kit makes any part but cable housing as new (Triangle, or Tune up on its tile). Any shop recables the bike with new housing, in the colours it has in, and the co-op and the bike shop do a full service. Lube slows chain wear. Worn parts sell for less (a part at 15% fetches under half what it would new). Tick Wear % to see each part\'s condition on its tile, or open This bike in the parts screen to see the bike you ride.'],
-];
-
 // One stamp, drawn: its shape, tilt and wear come from its place on the page, its ink from the island.
 const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 function stampSVG({ id, name, who, at }, i, page) {
@@ -185,15 +170,11 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     <label><input type="checkbox" data-opt="free"> Free build
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
     <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
-      <small>The bags hold everything, and beers, smokes, coffee, tune-up kits, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
+      <small>The bags hold everything, and beers, smokes, coffee, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
     <label><input type="checkbox" data-opt="ownedOnly"> Hide parts not found yet
       <small>The parts screen lists what you have, and how many more are out there. On by default. Off, every part is there, greyed until found. The Owned only box on the parts screen does the same.</small></label>
     <label><input type="checkbox" data-opt="hideFrames"> Hide frames not found yet
       <small>The frames listed are only the ones you have, so the ones still out there stay a surprise. On by default. Off, every frame is there, greyed until found.</small></label>
-    <label><input type="checkbox" data-opt="showWear"> Wear % on parts
-      <small>Each part's tile in the parts screen shows how worn it is: green, amber under 70%, red under 40%. The Wear % box there does the same.</small></label>
-    <button data-do="wear">How parts wear</button>
-    <dl class="wearfaq" hidden>${WEAR_FAQ.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>
     <h3>Map and save</h3>
     <label>Map <select data-opt="map">${bestFirst(OPEN).map(id => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${MAPS[id].name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
@@ -292,7 +273,6 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     opt('hideFrames').checked = state.settings.hideFrames !== false;
     opt('unlimited').checked = !!state.settings.unlimited;
     opt('storyTravel').checked = mayTravel(state.settings);
-    opt('showWear').checked = !!state.settings.showWear;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
     opt('hints').checked = state.settings.hints !== false;
@@ -543,7 +523,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
       return void Promise.resolve(navigator.clipboard?.writeText(line)).then(() => say(navigator.clipboard ? `Copied. ${line}` : line), () => say(`Click the button with the mouse to copy this. ${line}`));
     }
     if (what === 'legsReset') { delete state.settings.strength; keep(); legsShow(); return show(); }
-    if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
+
     if (what === 'fullscreen') {
       const tip = (view === 'full' ? fullEl : pauseEl).querySelector('.fulltip');
       if (!canFull()) { tip.hidden = false; tip.textContent = 'On an iPhone, Safari can\'t fill the screen for a page. Tap Share, then Add to Home Screen, and open AltBike from there: no browser round it. It keeps a save of its own, so Export save here (Settings) and Import it there.'; return; }

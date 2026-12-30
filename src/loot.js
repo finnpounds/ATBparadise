@@ -170,7 +170,7 @@ export function prize(s, id, ev) {
   if (slot) {
     gain(s, slot, part, c);
     if (slot === 'shifters') gain(s, 'frontShifter', frontOf(part), c);   // they come as a pair
-    ev.push({ kind: 'find', name: title(PARTS[slot].find(p => p.id === part)), note: `${TIERS[tierOf(slot, part, c)]} · ${Math.round(c * 100)}% · for the trouble you went to` });
+    ev.push({ kind: 'find', name: title(PARTS[slot].find(p => p.id === part)), note: `${TIERS[tierOf(slot, part, c)]} · for the trouble you went to` });
   }
   const tool = TOOL[CHAPTER_OF[MAP_ID]]?.[id];
   if (tool && !hasTrade(s, tool)) handOver(s, tool, ev);

@@ -7939,7 +7939,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       return { lift, ...openAs(state, other ? ride.what : 'smoke') };
     },
     // The same while you build (the parts screen, wherever it is open; benchhand.js draws the hand and gives at: { tip, mouth, dir, smoke }).
-    // What was going on foot goes on here, and the other way round (benchDone). T is the tune-up there, so V is a coffee too.
+    // What was going on foot goes on here, and the other way round (benchDone). V is a coffee too (T was the tune-up there, while there was one).
     benchHand(dt, press, at, hold) {
       if (!ride.bench) { opening = null; if (mode?.kind === 'foot') ride.lit = going('smoke') && (holding === 'smoke' || second === 'smoke'); }
       ride.bench = at;
