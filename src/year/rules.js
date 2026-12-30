@@ -14,13 +14,13 @@ const arrow = (i, down) => { const s = down ? -1 : 1, y0 = Y[i] + 34, y1 = Y[i +
 // Somebody, standing at the edge of the water.
 const man = (x, y, coat) => [stroke([[x, y], [x + 14, y - 40], [x + 28, y]], LEAD, 6), stroke([[x + 14, y - 40], [x + 14, y - 84]], coat ?? LEAD, coat ? 20 : 7), stroke(Array.from({ length: 16 }, (_, i) => [x + 14 + 15 * Math.cos(i * 0.42), y - 108 + 15 * Math.sin(i * 0.42)]), LEAD, 6)];
 const mid = (Y[0] + Y[1]) / 2 + 10, low = (Y[1] + Y[2]) / 2 + 10;
-// What is added, a piece at a time: chapters one and two; the glove, on Wrenchberg; chapters three and four (docs/story-islands.md, "The new shape").
+// What is added, a piece at a time: chapters one and two; the glove, on Wrenchberg; chapters three and four (docs/story-islands.md, "The new shape"). Further back waits for chapter four: nobody has gone there or said a word of it before April.
 const ADDS = [
   [text(W.head, X, 110, 50, LEAD, 'center', 700), ...puddle(0), ...puddle(1), ...arrow(0, true), text(W.ride, 146, mid - 32, 36, IN, 'left')],
-  [...W.left.map((l, i) => text(l, 146, mid + 8 + i * 38, 32, IN, 'left', 700)), ...arrow(0, false), ...W.home.map((l, i) => text(l, 606, mid - 8 + i * 40, 34, HOME, 'right', 700)), ...W.dries.map((l, i) => text(l, 606, low - 8 + i * 40, 34, HOME, 'right', 700)), ...puddle(2), ...arrow(1, true), text(W.further, 146, low + 10, 34, IN, 'left', 700), ...arrow(1, false)],
+  [...W.left.map((l, i) => text(l, 146, mid + 8 + i * 38, 32, IN, 'left', 700)), ...arrow(0, false), ...[...W.home, ...W.dries].map((l, i) => text(l, 606, mid - 42 + i * 36, 31, HOME, 'right', 700))],
   [stroke([[358, 646], [375, 680], [433, 680], [450, 646]], LEAD, 5), stroke([[358, 646], [351, 664]], LEAD, 5), stroke([[358, 646], [370, 658]], LEAD, 5), stroke([[450, 646], [457, 664]], LEAD, 5), stroke([[450, 646], [438, 658]], LEAD, 5), stroke([[391, 670], [390, 638], [396, 622], [407, 620], [414, 635], [416, 650], [424, 638], [430, 644], [417, 670], [391, 670]], '#d9a520', 7), text(W.cross, X, 1029, 40, LEAD, 'center', 700)],
   [...man(330, Y[1] - 72), ...man(402, Y[1] - 72, '#d9a520'), ...W.two.map((l, i) => text(l, X, 925 + i * 52, 40, LEAD, 'center', i ? 700 : 400))],
-  [text(W.out, X, 1081, 40, HOME, 'center', 700), stroke([[150, 1098], [390, 1104], [612, 1096]], HOME, 5), text(W.twice, X, 1144, 36, IN, 'center', 700)],
+  [...puddle(2), ...arrow(1, true), text(W.further, 146, low + 10, 34, IN, 'left', 700), ...arrow(1, false), text(W.out, X, 1081, 40, HOME, 'center', 700), stroke([[150, 1098], [390, 1104], [612, 1096]], HOME, 5), text(W.twice, X, 1144, 36, IN, 'center', 700)],
 ];
 const took = A => A.reduce((s, q) => s + q.n, 0);
 export function rulesPage(w, h) {

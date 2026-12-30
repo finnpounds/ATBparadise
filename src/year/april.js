@@ -29,7 +29,7 @@ export const start = D => D.P.gate;
 
 export function steps(D) {
   const { S, P, V, clamp, ease, height, sound, input, b } = D, K = handy(D), { talk, murmur, folk, face } = people(D, K), SKIN = { sleeve: 0x2f56a8 }, M = D.host.mended;
-  ask(() => true);
+  ask(() => true); const october = on => ask(id => !on || id !== 'bascule', true);       // the harbor's bridge stands half up again wherever it is the October you came
   const town = (lamps = 8) => { Object.assign(M.show, { lamps, door: 1, signal: true, lift: null, breaker: 3, tick: 0 }); S.par((function* () { for (;;) { M.frame(); yield; } })()); };
   const low = o => { (o.g ?? o).traverse(m => m.layers.set(MIRROR)); return o; };
   const fill = (sky, ground, k) => { const l = new THREE.HemisphereLight(sky, ground, k); S.add(l); return l; };
@@ -55,7 +55,7 @@ export function steps(D) {
   function* into() {
     town(); fill(0xd9c2ff, 0x8a6a52, 0.7); const Q = water(D, { month: MONTH, sides: { here: { ...RAIN, name: '' }, there: NIGHT } }), NOW = Q.SIDE.there; Q.set({ as: SOMEBODY, tools: false, hour: 16.5, month: MONTH }); const p = P.puddle, H = Q.hole({ ...p, heading: 0, a: 1.9, b: 1.6 }); Q.mirrored(p);
     let you = null; S.dark = 1; S.par(S.fade(0, 0.8));
-    yield* Q.into({ way: D.spread([[-117, 79], [-120, 84], [-123, 92], [-125, 101], [-126.6, 108], [p.x, p.z], [-125.8, 122], [-124.2, 128]]), H, name: W.in, easy: 5, after: 0.05 }); NOW.look = 0; D.host.month(OCT); Q.side('there');      // (the real month from here on, for the dusk that goes with it)
+    yield* Q.into({ way: D.spread([[-117, 79], [-120, 84], [-123, 92], [-125, 101], [-126.6, 108], [p.x, p.z], [-125.8, 122], [-124.2, 128]]), H, name: W.in, easy: 5, after: 0.05 }); NOW.look = 0; D.host.month(OCT); october(true); Q.side('there');      // (the real month from here on, for the dusk that goes with it)
     M.show.lamps = 3; you = D.cyclist(COAT, FIRST.bike); const L = lantern(), lay = () => { L.root.position.set(you.x + Math.sin(you.heading) * 0.8, height(you.x, you.z) + 0.75, you.z + Math.cos(you.heading) * 0.8); }; L.lit(1); S.add(L.root); L.root.scale.setScalar(0.55); you.go([[-122.6, 143], [-124.4, 134], [-126.6, 126], [-128.6, 117], [-128.8, 109], [-126.5, 101], [-123, 92]], { v: 4.6 }); you.v = 4.6; S.par((function* () { while (!you.stopped) { lay(); yield; } })());
     let said = 0, gone = 0; yield* D.rideTo({ way: D.spread([[p.x, p.z], [-125.8, 122], [-124.2, 128], [-121.6, 143], [-124.5, 151], [-128, 158.5], [-144, 160], [-172, 161]]), name: '', within: 6, until: () => gone > 5, set: false, clear: false, marks: false, stop: false, during: dt => { const d = Math.hypot(you.x - b.x, you.z - b.z); if (!said && d < 13) { said = 1; S.say(W.hello, 1.6); sound.tone({ type: 'sine', freq: 1320, len: 0.5, vol: 0.05 }); } if (said) gone += dt; if (said === 1 && gone > 2.6) { said = 2; S.say(W.me, 2.4); } } });
     yield* S.fade(1, 0.7);
@@ -63,7 +63,7 @@ export function steps(D) {
 
   // ---- Behind yourself, all the way to the green. You look round now and then: be standing still when you do. ----
   function* behind() {
-    town(); D.show('none'); D.dress(BIKE, { who: SOMEBODY, mark: null }); D.host.month(OCT); D.clock(18.25); D.sky('broken', { wind: 3 }); D.sunset('rose'); D.state.weather.wet = 0.7; fill(0xd9c2ff, 0x8a6a52, 0.95);
+    october(true); town(); D.show('none'); D.dress(BIKE, { who: SOMEBODY, mark: null }); D.host.month(OCT); D.clock(18.25); D.sky('broken', { wind: 3 }); D.sunset('rose'); D.state.weather.wet = 0.7; fill(0xd9c2ff, 0x8a6a52, 0.95);
     const way = D.spread([...P.bridge.route.slice(0, 9), ...P.bridge.route.slice(9, 15)]), you = D.cyclist(COAT, FIRST.bike), L = lantern(); L.lit(1); S.add(L.root); L.root.scale.setScalar(0.55); you.go(way, { v: 4.4, at: 34 }); you.hold = true; let back = 0, turned = 0, next = 9, look = 0, caught = 0, miss = 0, over = false, at = 0;
     // (Looking round: the lamp off the bars, held up behind.)
     S.par((function* () { for (;;) { const dt = yield; turned += ((look > 0 && you.v < 1 ? 1 : 0) - turned) * Math.min(1, dt * 7); const r = 0.8 - 1.5 * turned; L.root.position.set(you.x + Math.sin(you.heading) * r + Math.cos(you.heading) * 0.5 * turned, height(you.x, you.z) + 0.75 + 0.55 * turned, you.z + Math.cos(you.heading) * r - Math.sin(you.heading) * 0.5 * turned); L.root.scale.setScalar(0.55 + 0.5 * turned); } })());
@@ -84,8 +84,9 @@ export function steps(D) {
 
   // ---- The green is under water, with April in it. This time you go through. ----
   function* street() {
+    october(true);
     yield* green(D, K, { talk, folk, face }, { bike: BIKE, pims: PIMS, SKIN, who: SOMEBODY, *cross(A) {
-      S.dark = 1; S.par(S.fade(0, 1)); D.show('ride'); yield* D.rideTo({ way: D.spread([[-113, 161.8], [-126, 161], [-146, 160], [-163, 160.5], [-176, 161]]), name: W.street, within: 5, stop: false, clear: false }); A.Q.wash(1); A.Q.month(W.month); input.rumble(0.6, 0.9, 160); yield* S.fade(1, 0.5); D.hush();
+      S.dark = 1; S.par(S.fade(0, 1)); D.show('ride'); yield* D.rideTo({ way: D.spread([[-113, 161.8], [-126, 161], [-146, 160], [-163, 160.5], [-176, 161]]), name: W.street, within: 5, stop: false, clear: false }); october(false); A.Q.wash(1); A.Q.month(W.month); input.rumble(0.6, 0.9, 160); yield* S.fade(1, 0.5); D.hush();
     } });
   }
 
@@ -107,7 +108,7 @@ export function steps(D) {
     town(8); const hemi = fill(0xd9c2ff, 0x8a6a52, 0.6), LAST = { name: W.month, look: 0, sky: 'fair', wind: 4, hour: 10.6, wet: 0.2, air: [0.14, 0.12, 0.27, 0.94], leaf: null, leads: 'oct' }, Q = water(D, { month: MONTH, sides: { here: { ...LAST, name: '' }, oct: { ...NIGHT, hour: 18.3, leads: 'now' }, now: { ...RAIN, name: 'April', leads: 'oct', sky: 'broken' } } }); Q.set({ as: COAT, tools: false, hour: 10.6, month: MONTH }); void hemi;
     const g = { x: -125.6, z: 156, heading: 0.1, a: 2, b: 1.7 }, H = Q.hole(g), p = P.puddle; Q.mirrored(g); Q.mirrored(p);
     // The real month, once through, for the light that goes with it.
-    const turn = function* (month, side) { Q.SIDE[side].look = 0; D.host.month(month); Q.side(side); for (let u = 0; u < 1.3;) { const dt = yield; u += dt; D.ride(dt); D.chase(dt); } };
+    const turn = function* (month, side) { Q.SIDE[side].look = 0; D.host.month(month); october(month === OCT); Q.side(side); for (let u = 0; u < 1.3;) { const dt = yield; u += dt; D.ride(dt); D.chase(dt); } };
     const d = set(D, K, DRAIN, { exact: true, yaw: DRAIN.face }), you = Q.on(folk('You', d.x, d.z, d.yaw, { squat: 0.7 }), { oct: true }), dot = Q.on(folk('Dot', d.at(0.95, 1.5).x, d.at(0.95, 1.5).z, d.yaw + PI + 0.4), { oct: true }); you.see(d.v(0, 0, 1.2)); dot.see(d.v(0, 0, 1.2));
     S.dark = 1; S.par(S.fade(0, 0.8)); S.par((function* () { yield* S.wait(1); S.say(W.drain, 4); })()); yield* Q.into({ way: D.spread([[-140, 142.5], [-131, 142.7], [-124.4, 145], [-124.6, 150], [g.x, g.z], [-126.5, 162]]), H, name: W.home, easy: 5, after: 0.05 }); yield* turn(OCT, 'oct');
     S.say(W.pull, 2); S.par((function* () { yield* S.wait(2.2); sound.tone({ type: 'sine', freq: 170, to: 70, len: 2.6, vol: 0.06 }); H.dry(); S.say(W.oops, 2.2); })()); yield* S.fade(1, 0.35);

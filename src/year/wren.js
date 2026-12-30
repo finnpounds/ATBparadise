@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { solid, B, C } from '../second/solid.js';
 import { set } from '../momentStage.js';
-import { forge, bellows } from '../momentThings.js';
+import { forge, bellows, pump } from '../momentThings.js';
 import { machine, ask } from '../machines.js';
 import { STATION } from '../venues.js';
 import { LIFTS, GARAGE } from '../world.js';
@@ -96,15 +96,17 @@ export function steps(D) {
 
   // ---- The fire, woken; and a tooth. ----
   function* works() {
-    held(16.4, 'clear'); const q = set(D, K, fire, { exact: true, yaw: iron.yaw + PI }), f = forge(), be = bellows(), stand = solid([[C(0.2, 0.24, 0.5, 14), 0x7a5232, 0, 0.25, 0], [B(0.5, 0.05, 0.5), IRON, 0, 0.53, 0]]), g = gear(), h = q.at(0.95, 0.9), ferris = folk('Ferris', h.x, h.z, q.yaw + PI - 0.6), cast = { Ferris: ferris }; let heat = 0.08, air = 0, t = 0, arc = null;
+    held(16.4, 'clear'); const q = set(D, K, fire, { exact: true, yaw: iron.yaw + PI }), f = forge(), be = bellows(), stand = solid([[C(0.2, 0.24, 0.5, 14), 0x7a5232, 0, 0.25, 0], [B(0.5, 0.05, 0.5), IRON, 0, 0.53, 0]]), g = gear(), h = q.at(0.95, 0.9), ferris = folk('Ferris', h.x, h.z, q.yaw + PI - 0.6), cast = { Ferris: ferris }; let heat = 0.08, air = 1, t = 0, arc = null;
     q.put(f.root, 0, 0, 0.95); q.put(be.root, -0.42, 0.62, 0.55, 2.55); q.put(solid([[C(0.14, 0.17, 0.6, 12), 0x7a5232, 0, -0.3, 0]]), -0.42, 0.6, 0.55); q.put(stand, 0.72, 0, 0.32); g.visible = false; q.put(g, 0.72, 0.585, 0.32, 1.9); f.bar.visible = false; K.lean(q.v(-2.4, 0, -1.6), q.yaw + 0.7, 0.05);
     const { spray, step: fly } = sparks(D);
     S.par((function* () { for (;;) { const dt = yield; t += dt; f.heat(heat, t); be.open(air); const c = q.v(0, 1.35, 0.95); D.host.fire(arc ? [arc.x, arc.y + 0.1, arc.z, 0.9 + 0.5 * Math.random(), true] : [c.x, c.y, c.z, 0.1 + 1.25 * heat]); fly(dt, arc); } })());
     const mid = q.v(0.4, 1.1, 0.9); ferris.see(f.root.position.clone().setY(q.y + 0.8)); S.wide(true); S.dark = 1; S.par(S.fade(0, 0.7)); S.par(q.shot(q.cam(-2.6, 1.7, -3.6, mid), mid, 46, 7)); yield* S.wait(1.8); yield* say(FIRE.hello[0]); yield* say(FIRE.hello[1]); ferris.see(q.v(0, 1.6, -2)); yield* say(FIRE.hello[2]); yield* S.fade(1, 0.35);
     S.wide(false); const E = q.eyes(-0.05, -0.55, -0.06, { h: 1.5, pitch: -0.5, turn: [1.2, 0.6], fov: 58 }), arm = K.hand(SKIN), el = elbow(E), a = V(0, 0, 0); let blowing = true; K.eyes(E, 0.5); S.par((function* () { while (blowing) { be.root.updateMatrixWorld(true); a.set(0, be.up(air) - 0.02, 0.36); be.root.localToWorld(a); arm.grip(a, el(), V(0, 0, 1).applyQuaternion(be.root.quaternion), 0.026, 0.7); yield; } arm.hide(); })()); ferris.see(f.root.position.clone().setY(q.y + 0.8)); yield* S.fade(0, 0.4); murmur('Ferris', FIRE.how[0]); S.say(FIRE.how[0]);
-    // Hold and it fills, let go and it breathes out; a long breath does more than two short ones, and any at all will do in the end.
-    S.hint(S.btn('go', 'Hold to breathe in, let go to breathe out')); let was = false, full = 0, n = 0, quick = 0, puffs = 0; yield;
-    while (heat < 0.97) { const dt = yield; if (input.held) { if (!was) { full = 0; sound.tone({ noise: true, freq: 420, len: 0.5, vol: 0.05 }); } air = Math.min(1, air + dt); full = air; } else { if (was) { sound.tone({ noise: true, freq: 700 + 500 * full, len: 0.25 + 0.7 * full, vol: 0.05 + 0.08 * full }); heat = Math.min(1, heat + 0.04); quick = full < 0.3 ? quick + 1 : 0; if (quick > 2 && puffs < 2) { quick = 0; heat = Math.max(0.08, heat - 0.05); sound.hiss(); murmur('Ferris', FIRE.smoke[puffs]); S.say(FIRE.smoke[puffs++], 1.8); } if (full > 0.6) { spray(5, q.v(0, 0.85, 0.95), 0.7); if (n < FIRE.said.length) { murmur('Ferris', FIRE.said[n]); S.say(FIRE.said[n++], 2.2); } } } const d = Math.min(air, dt * 1.3); air -= d; heat = Math.min(1, heat + d * (0.22 + 0.12 * full)); } was = input.held; S.fill((heat - 0.08) / 0.89); }
+    // A push at a time: a full one does more than two short ones, and any at all will do in the end.
+    { let n = 0, quick = 0, puffs = 0, owed = 0; yield* pump(D, () => heat >= 0.97, full => {
+      owed += 0.03 + 0.12 * full; quick = full < 0.5 ? quick + 1 : 0; if (quick > 2 && puffs < 2) { quick = 0; owed = 0; heat = Math.max(0.08, heat - 0.05); sound.hiss(); murmur('Ferris', FIRE.smoke[puffs]); S.say(FIRE.smoke[puffs++], 1.8); }
+      if (full > 0.8) { spray(5, q.v(0, 0.85, 0.95), 0.7); if (n < FIRE.said.length) { murmur('Ferris', FIRE.said[n]); S.say(FIRE.said[n++], 2.2); } }
+    }, (a1, dt) => { air = a1; const d = Math.min(owed, dt * 0.5); owed -= d; heat = Math.min(1, heat + d); S.fill((heat - 0.08) / 0.89); }); }
     S.hint(); blowing = false; sound.stove(); spray(14, q.v(0, 0.9, 0.95)); yield* S.wait(0.8); yield* talk(E, cast, FIRE.lit);
     // The gear on the block, and the crack in it.
     yield* K.turn(E, stand.position.clone().setY(q.y + 0.6), 0.6, 56); { const p0 = E.at.clone(), to = q.v(0.42, 0, -0.12), top = q.y + 1.42; yield* S.press('Put the gear on the block'); yield* K.put(arm, E, g, g.position.clone(), { secs: 0.7, up: 0.03, r: 0.02 }); sound.clank(); for (let s = 0; s < 0.7;) { s += yield; const k = ease(s / 0.7); E.at.set(lerp(p0.x, to.x, k), lerp(p0.y, top, k), lerp(p0.z, to.z, k)); } }

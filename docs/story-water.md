@@ -58,7 +58,7 @@ Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: the
 **Does not fit yet**
 - The fireworks at New Year were in the harbor, which is sea, until 2026-12-28. They are now in the rain standing on the far half of the bridge, which dries up when they are over: the bridge is mended.
 
-**Out of the book** (2026-12-27): the last page now says "Ride in, if you left something", "Home the same way, before it dries up", "Further back", then the two of you, things crossing, people got out. In chapter two Joan's bucket over your boots is for being late, and Joan says the way home is the way you came (`PLAIN.nights`). Standing Water itself still says wet and dry.
+**Out of the book** (2026-12-27): the last page now says "Ride in, if you left something", "Home the same way, before it dries up", then things crossing, the two of you, and only in chapter four "Further back", with people got out (Finn, 2026-12-29: "not quite making sense because there's no mention of further back at that point"; and of "you can only get in if you left something back there": "I think that's great for the story"). In chapter two Joan's bucket over your boots is for being late, and Joan says the way home is the way you came (`PLAIN.nights`). Standing Water itself still says wet and dry.
 
 **Kept back, for later** (Claude's; don't tell Finn): the yellow jacket that comes out of the puddle on Lamp Lane on the first evening, says "Evening!" and rides off without a face, is you, next April: in April the puddle there shows October. The spring chapter lets you be the one who does it.
 
