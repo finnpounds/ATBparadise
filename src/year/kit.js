@@ -39,7 +39,7 @@ export function* snug(D, words, secs, each, slipped = () => {}) {
 export const OCT = 7.6;       // the middle of October: the game's year begins in March
 export const COAT = wear({ top: 'thermal', over: 'chore-coat', bottoms: 'jeans-rolled', shoes: 'boots' }, ME);
 // Who flies the seaplane that lands on Old Chainstay's lake (lake.js): in the clothes they have in Explore (newfolk.js).
-export const LINNET = { kit: { head: 'none', top: 'thermal', over: 'chore-coat', bottoms: 'work-pants', shoes: 'work-boots', carry: 'scarf' }, look: { skin: 4, hair: 'short', hairColor: 'auburn', beard: 'none', height: 177 } };
+export const LINNET = { kit: { head: 'none', top: 'thermal', over: 'detroit-jacket', bottoms: 'work-pants', shoes: 'work-boots', carry: 'scarf' }, look: { skin: 4, hair: 'short', hairColor: 'auburn', beard: 'none', height: 177 } };
 // And who is out in the rain on Topcap (topcap.js).
 export const PHILO = wear({ head: 'bucket', top: 'wool-sweater', over: 'mackinaw', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 5, hair: 'short', hairColor: 'grey', height: 164 });
 export const PEOPLE = {
