@@ -1010,7 +1010,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const mine = list.filter(t => onYou(t.at)), theirs = list.filter(t => !onYou(t.at)), bags = bagsOn(p);
       const fill = at => r(list.filter(t => t.at === at).reduce((n, t) => n + t.size, 0));
       const out = outside();
-      return (out.length ? head(out.some(o => o.id === 'steed') ? out.length > 1 ? 'Skis, boards and your steed' : 'Your steed' : 'Skis and boards') + out.map((o, i) => item(`data-out="${i}"`, o.id === 'steed' ? o.on ? 'Send home' : 'Whistle' : o.on ? 'Take off' : o.id === 'ski' ? 'Put on' : 'Get on', !!o.can, `${o.icon} ${esc(o.name)}`, o.note)).join('') : '')
+      return (out.length ? head(out.some(o => o.id === 'steed') ? out.length > 1 ? 'Skis, boards and your steed' : 'Your steed' : out.every(o => o.id === 'whistle') ? 'In your pocket' : 'Skis and boards') + out.map((o, i) => item(`data-out="${i}"`, o.use ? o.use : o.id === 'steed' ? o.on ? 'Send home' : 'Whistle' : o.on ? 'Take off' : o.id === 'ski' ? 'Put on' : 'Get on', !!o.can, `${o.icon} ${esc(o.name)}`, o.note)).join('') : '')
         + head(`On you · ${lb(t => onYou(t.at))}`)
         + (mine.length ? mine.map(thing).join('') : none('Nothing but the phone: it all rides on the bike.'))
         + head(`On the bike · ${lb(t => !onYou(t.at))}`)
