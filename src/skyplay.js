@@ -1,7 +1,7 @@
 // Bunty the pilot at work, and the paraglider's windsock: runs skyjobs.js (the rules) with skyjobsMesh.js (the looks). flying.js joins it for the pad, the phone and the flight; main.js asks it for what is here, the
 // missions, the goal line and the marks. Nothing is made till you are near it, and a job's things go when it is over. No cards: Bunty talks (a toast with a name on it is speech), the goal is on the goal line.
 import * as world from './world.js';
-import { MAPS, MAP_ID, SECOND } from './maps.js';
+import { MAPS, MAP_ID, SECOND, BARE } from './maps.js';
 import { ruled, flies, calls } from './helicall.js';
 import * as J from './skyjobs.js';
 import * as L from './skyjobsMesh.js';
@@ -150,7 +150,7 @@ export function createSkyPlay({ scene, state, flying, activities, menu, toast, s
 
   // ---- The windsock at the top, and one flight at a time ----
   let sock = null, wing = null, wp = null, again = 0, asked = null;
-  const site = () => SECOND ? null : J.wingSite();
+  const site = () => SECOND && !BARE ? null : J.wingSite();
   const wingClear = () => { if (wp) for (const o of wp.all) L.junk(o); wp = wing = null; };
   function wingStart(id) {
     const W = site();

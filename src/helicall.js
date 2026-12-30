@@ -20,8 +20,8 @@ export const ruled = s => SECOND ? !!s.pilot?.on : !story(s);
 export const flies = s => !!(s.pilot?.fly || s.heliCall), calls = s => !!(s.pilot?.call || s.heliCall);
 // A save from before there was anything to earn keeps the helicopter, called or not. `old`: this rider has been about before (main.js asks once, as the map loads).
 export function settle(s, old) { if (s.pilot || SECOND) return; s.pilot = old || s.heliCall || s.glides?.heli ? { hat: 0, fly: 1, call: 1, done: {} } : { hat: 0, done: {} }; }
-// The one call for a told story: from now on Bunty is by the pads, and what isn't earned is asked for. Nothing in a story calls it yet.
-export function openPilot(s) { (s.pilot ??= { hat: 0, done: {} }).on = 1; }
+// The one call for a told story: from now on Bunty is by the pads. free: with nothing to earn first, as in Story mode, where the helicopter was yours to fly before Bunty came (main.js, 2026-12-30).
+export function openPilot(s, free = false) { Object.assign(s.pilot ??= { hat: 0, done: {} }, { on: 1 }, free && { fly: 1, call: 1 }); }
 
 // In a story game the one flying helicopter is enough: once any island's is yours to fly, it comes on every island (`state.heliCall`, the rider's save, goes
 // with you). An island whose own is still grounded keeps its rule (helifix.js): that one is mended first.
