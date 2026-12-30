@@ -139,3 +139,6 @@ Finn, playing July: "keep combing over story for bugs and inconsistencies". Ever
 - The line about a menu (`howto.js`) stayed up over a scene that began while it was there: the story's own frames now put it away.
 - New Year's morning on Little Ringham has the evening's month, so the trees don't turn in a night.
 - Not tried: a real controller, a phone, sound by ear, how long it feels.
+
+## Why The Big Ring (Finn, 2026-12-30)
+Finn, at the end of July: "what do you mean the rain wants wind?" The line was "Rain wants wind." It is said outright now, at the train (LEAVE5, three short lines), by Linnet in July, and in the first talk under the vane (`need` in fallwords.js): Wren can't come home until it rains, the wind brings the rain, and the wind has stopped. A reason to go somewhere is said in full where you set out, even if somebody said it months before. Not yet seen by Finn.

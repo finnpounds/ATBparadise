@@ -9,7 +9,7 @@ export const PIN = {
 export const WINDS = {
   title: 'September', where: MAPS.fourwinds?.name ?? 'The Big Ring',
   vane: ['Augusta: It isn’t pointing at anything.', 'Leopold: It’s pointing at me.', 'What does it usually do?', 'Augusta: Goes round.'],
-  why: ['Leopold: The vane stopped, so the wind stopped.', 'Augusta: The wind stopped, so the vane stopped.', 'When was this?', 'Augusta: April. It hasn’t rained since, either.'],
+  why: ['Leopold: The vane stopped, so the wind stopped.', 'Augusta: The wind stopped, so the vane stopped.', 'When was this?', 'Augusta: April. It hasn’t rained since, either.'], need: ['It has to rain. Or Wren can’t come home.', 'Augusta: Then you want the wind back. It brings the rain.'],
   four: ['Where does the wind come from?', 'Augusta: Four places.'], each: ['North. There’s a horn.', 'East. There’s a fish.', 'South. There’s a keyhole.', 'West. There’s a boat.'], all: ['Are they all broken?', 'Augusta: I’ve been meaning to write to somebody.', 'I think it’s me.'], any: 'Augusta: Any order you like, dear. The train goes to all of them.',
   goals: { north: 'The north wind, at the Alm', east: 'The east wind, on Pine Beach', south: 'The south wind, at Keyhole Arch', west: 'The west wind, on the beach below Driftwood' },
   notes: { north: 'Urs has a horn forty feet long, in two pieces', east: 'Hanae has a paper fish the size of a bus, lying down', south: 'Maybelle is sitting on a rock, looking at five months of tumbleweed', west: 'Captain Purdy has a boat, and nothing to blow her along' },
@@ -30,7 +30,7 @@ export const WINDS = {
   // The rain.
   rain: 'Rain', dot: 'Dot: We followed it here! On the TRAIN!', pim: 'Pim: It’s going in my BOOTS!', walt: 'Walt: I’ll never say a word against it.', phone: 'Hal’s on the phone.', ring: 'Pick it up',
   hal: ['Hal: It’s raining on Lamp Lane.', 'How deep is it?', 'Hal: It’s up to the sign.', 'Then she can get home.'], tonight: ['Hal: There’s one more train tonight.'],
-  shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'She said it has to rain first', end: 'There’s one more train tonight.', last: { goal: 'The last train', take: 'take the last train' },
+  shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'No wind, no rain. No rain, no Wren', end: 'There’s one more train tonight.', last: { goal: 'The last train', take: 'take the last train' },
 };
 
 // The last train.

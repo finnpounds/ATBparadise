@@ -310,7 +310,7 @@ export const FAIR = {
 };
 export const LEAVE4 = { goal: `Take the train to ${MAPS.bridges?.name ?? 'Old Chainstay'}`, take: 'take the train', say: `Wren said ${MAPS.bridges?.name ?? 'Old Chainstay'}. When it rains.` };
 // July is done, and it still hasn't rained: to the island with the winds on it.
-export const LEAVE5 = { goal: `Take the train to ${MAPS.fourwinds?.name ?? 'The Big Ring'}`, take: 'take the train', say: 'Rain wants wind.' };
+export const LEAVE5 = { goal: `Take the train to ${MAPS.fourwinds?.name ?? 'The Big Ring'}`, take: 'take the train', say: ['Wren can’t come home until it rains.', `Rain blows in off ${MAPS.fourwinds?.name ?? 'The Big Ring'}. And there’s no wind.`, 'I’d better go and see why.'] };
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 // The day they went in together (peas.js), said by the two of them while it happens.
