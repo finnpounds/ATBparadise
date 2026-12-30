@@ -5,6 +5,7 @@
 //   free   (yield* D.free(...)) the whole game is yours as in Explore, HUD and all, and the story only watches: a goal on the line at the top
 //          (D.goal), things the action button offers (D.offer), people standing about (D.folk), words along the bottom (S.say).
 // D, the kit every part gets, is all here; docs/second.md says how to use it. Places come by name from places.js.
+import { MIRROR } from '../looks.js';
 import * as THREE from 'three';
 import { tuneFor } from '../tune.js';
 import { normalise } from '../catalogue.js';
@@ -120,6 +121,8 @@ export async function playWorld(host, guest = null) {
   const tmp = V(0, 0, 0);
   // 'ride' (him on it), 'stand' (parked, nobody on it) or 'none'.
   D.show = how => { shown = how; if (how !== 'none') made(); if (m) { m.visible = how === 'ride'; bare.visible = how === 'stand'; } b.onStand = how === 'stand'; };
+  // You and your bike, for a scene that wants you in the water under you (looks.js draws there only what is on the mirror's layer).
+  D.mirrored = () => { made(); const q = m; q?.layers.enable(MIRROR); S.later(() => q?.layers.disable(MIRROR)); };
   D.pose = (pedalling, dt) => { const g = shown === 'ride' ? m : bare; if (shown !== 'none') poseBike(g, b, pedalling, dt); };
   D.place = (x, z, heading) => { putBike(x, z, heading); camSet = false; yaw = 0; b.onStand = false; Object.assign(b, { looped: false, crashed: false, lean: 0, steer: 0, cruise: undefined }); host.riding.placed(); updateTiles(x, z); D.pose(false, 0.02); };
   D.park = (p, ahead = -2, left = 2, turn = 0.5) => { const q = D.off(p, ahead, left); D.place(q.x, q.z, p.face + turn); D.show('stand'); D.pose(false, 0.02); };
