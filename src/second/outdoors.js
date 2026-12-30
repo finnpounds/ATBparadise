@@ -187,6 +187,8 @@ export async function playWorld(host, guest = null) {
       off() { S.top(); chalk.removeFromParent(); g.dispose(); chalk.material.dispose(); },
     };
   };
+  // A ride with no way to keep to (a flooded square, an avenue in the rain): ridden into deep water, or a long way off, it is set down again at home ({ x, z, face }), as on one that has.
+  D.astray = function* (home, r = 130) { if (world.surfaceAt(b.x, b.z) === 'water' || Math.hypot(b.x - home.x, b.z - home.z) > r) yield* S.cut(() => D.place(home.x, home.z, home.face)); };
   // set: false: ridden on from where the bike is and as fast as it goes, with nothing set down first.
   // marks: false: no chalk on the ground, only the arrow at the top. floor: the chalk no lower than this (on a lake that is only just freezing).
   // clear: false: the way as given, over whatever lies on it (a log to hop). change(i): what the legs and hands do, changed before the bike hears of it.

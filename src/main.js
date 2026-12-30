@@ -5954,7 +5954,8 @@ let wasCovered = false;
 const covered = () => bag?.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || photo.busy();
 function subtitleFrame(now) {
   if (!speech) return;
-  if (covered()) { speech.until = now + readFor(speech.line.say[speech.line.n][1]) * 1000; return; }
+  const behind = !!second?.S.talks; subEl.style.visibility = behind ? 'hidden' : '';      // a story's words are up in the same place: what somebody about the island says waits for them
+  if (covered() || behind) { speech.until = now + readFor(speech.line.say[speech.line.n][1]) * 1000; return; }
   if (now > speech.until && !(speech.line.held && speech.line.n === speech.line.say.length - 1 && activities.talkingTo())) { nextSaid(); if (!speech) return; }
   const more = now - (speech.asked ?? -1e9) < 250;
   if (more !== subEl.classList.contains('more')) {
