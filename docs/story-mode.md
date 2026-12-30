@@ -154,8 +154,8 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - It was a circle of 5 m round `P.gate`, on the road 10 m behind the platform, and the pin was there too. Now `board` in kit.js does it for every train: the pin is on the platform, and the button is there all over the station (`AT_STATION`), on foot or on the bike. Use it for the next train as well.
 
 **What is in your hands** (Finn, 2026-12-27, of the row of held things along the bottom on foot: "For story, I don't think we need this menu anymore. If we have R1 for the select thing, and just like maybe build in some lesson in the game where you have to learn that")
-- No row in Story mode (`BARE`); Explore and the told stories keep theirs. R1 tapped is the next thing (2026-12-28, docs/on-foot.md "R1 swaps"), held the wheel as before; D-pad left and right and the number keys still change it.
-- The lesson is one line where the row was, "Tap R1 to change what's in your hands, or hold it to see everything" (with a disc that teleports, "Hold R1", since a tap is its switch), from the first time you walk about with something to hold until you have picked something that way once (`unlearned`, `learned` in activities.js; `state.wheelKnown`, which goes with the rider). So it reaches games already under way, and is not tied to a scene.
+- No row in Story mode (`BARE`); Explore and the told stories keep theirs. R1 held is the wheel, tapped what you held before (docs/on-foot.md, "The wheel"); D-pad left and right and the number keys still change it.
+- The lesson is one line where the row was, "Hold R1 to change what's in your hands", from the first time you walk about with something to hold until you have picked something that way once (`unlearned`, `learned` in activities.js; `state.wheelKnown`, which goes with the rider). So it reaches games already under way, and is not tied to a scene.
 - Whoever hands you something puts it in your pocket, not your hand: taking it out is the lesson. Mo's disc is usually the first.
 - The words are Claude's.
 

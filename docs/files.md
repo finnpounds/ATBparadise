@@ -57,7 +57,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/cargoMesh.js` | How racks, baskets and bags look, one builder a kind with a small table by part id (`FRONT`, `REAR`, `TRIM`). bikeMesh.js gives each its anchor points on the bike; `cargoAlone` draws one by itself for tiles and stashes. |
 | `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts lying on their own (as they come out of a box, on a blanket at a swap meet), the repair stand. |
-| `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
+| `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. `cutOut`: any one thing on nothing, for the wheel. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
@@ -494,8 +494,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/ownarm.js` | Your own arm as you see it: bones that never stretch, an elbow, a shoulder beside the eyes (`makeArmParts`, `bend`, `worn`), and how far the stories' picture leans after a hand (`eyes`). docs/second.md, "Your own arms". Looks only. |
 | `src/aimhands.js` | Your own two hands on what you aim in first person (slingshots, BB guns, bows, blowgun, crossbow): where each is through the draw, reload and kick as plain numbers (`aimGrip`), and drawn (`makeAimHands`). Looks only. |
 | `src/quickhands.js` | Shooting and throwing as you walk: how hard a throw is by how long it is held (`powerAt`), what the crosshair is on (`crosshairOn`) and the shot that goes there (`shotAt`), guns that work themselves (`quickGun`). activities.js runs it (`handsFirst`, `handsThen`); check.mjs shoots it. |
-| `src/flick.js` | Going through a row of things you own: a press, a press held, everything eased to its place, the next one and the one before. No drawing. |
-| `src/satchel.js` | The open bag you look down into to change what is in your hands, disc or anything else (docs/golf.md, "The bag"). |
+| `src/flick.js` | Going through a row of things you own: a press, a press held, the next one and the one before. No drawing. |
+| `src/pickwheel.js` | Draws the wheel R1 holds up to change what is in your hands (docs/on-foot.md, "The wheel"). quickhands.js says what is in its slots, activities.js runs it. |
 | `src/discsign.js` | The disc's sign in the corner: how it flies from above, power round it, a few words. `flightOf` and `plainly` need no page. |
 | `src/discModel.js` | A disc as drawn in the hand, the bag and the air: its rim by its speed, a picture of its own on top. |
 | `src/mountaim.js`, `src/mounted.js` | Shooting from whatever carries you: horse, skis, skateboard, boat, hang glider, paraglider, helicopter, bike. mountaim.js, no drawing: what can be shot from there, where the camera and the hands go (`SEATS`, `holdOf`), which buttons are the gun's meanwhile (`without`). mounted.js: up and away, aiming, the thing in your hands. `mountNow` in main.js says what you are on. |

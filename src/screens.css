@@ -215,8 +215,27 @@ body #choose button.small { color: var(--soft); font: 700 15px/1.2 var(--print);
   body .legend button.go { font-size: 14px; padding: 6px 14px 6px 10px; } body .legend button.main { font-size: 14px; } }
 @media (max-width: 640px) { body #settings .paused { width: min(360px, 100vw); } body #jobs .page h2 { font-size: 30px; } body #goal { font-size: 16px; } body #prompt, body #howto { font-size: 17px; } }
 
-/* Looking down into the bag (satchel.js): nothing else is said. */
-body.inbag :is(#footdot, #goal, #howto, #minimap, #found, #holdbar, #offchip, #swapsay, #offhelp, #offpanel, #prompt, #info) { opacity: 0 !important; transition: opacity .15s; }
+/* The wheel R1 holds up to change what is in your hands (pickwheel.js). Everything on it is sized by the wheel, --w across. */
+#pickwheel { --w: min(66vh, 86vw, 640px); position: fixed; inset: 0; z-index: 21; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s;
+  background: radial-gradient(circle at center, rgba(24, 15, 9, .5), rgba(24, 15, 9, .12) 62%); font-size: calc(var(--w) / 40); }
+#pickwheel.up { opacity: 1; visibility: visible; transition: opacity .1s; }
+#pickwheel .wheel { position: relative; width: var(--w); height: var(--w); transform: scale(.9) rotate(-9deg); transition: transform .16s cubic-bezier(.2, .9, .3, 1); } #pickwheel.up .wheel { transform: none; }
+#pickwheel svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 18px rgba(24, 15, 9, .45)); }
+#pickwheel svg circle { fill: none; } #pickwheel .tire { transform-origin: 300px 300px; transition: transform .22s cubic-bezier(.25, .9, .35, 1); }
+#pickwheel .knobs { stroke: #1b1512; stroke-width: 11; stroke-dasharray: 9 7.4; } #pickwheel .black { stroke: #241b16; stroke-width: 18; } #pickwheel .tan { stroke: #c79a62; stroke-width: 9; }
+#pickwheel .tag { fill: none; stroke: var(--red); stroke-width: 11; }
+#pickwheel svg .rim { fill: rgba(36, 25, 18, .72); stroke: #cfd2d0; stroke-width: 7; } #pickwheel .spokes { stroke: #e4e6e4; stroke-width: 1.6; opacity: .9; }
+#pickwheel .slot { fill: var(--paper); opacity: .9; transition: fill .1s; } #pickwheel .slot.on { fill: var(--lit); opacity: 1; stroke: var(--red); stroke-width: 7; stroke-linejoin: round; }
+#pickwheel svg .hub { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
+#pickwheel .thing { position: absolute; width: var(--thing); height: var(--thing); transform: translate(-50%, -50%) scale(.86); transition: transform .14s; } #pickwheel .thing.on { transform: translate(-50%, -50%) scale(1.08); }
+#pickwheel img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px rgba(24, 15, 9, .35)); } #pickwheel i { font: normal 3.2em/1 sans-serif; display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; }
+#pickwheel .middle { position: absolute; left: 50%; top: 50%; width: 32%; height: 34%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--ink); }
+#pickwheel .row { display: none; align-items: center; justify-content: center; gap: .3em; color: var(--red); font-size: .95em; } #pickwheel.many .row { display: flex; }
+#pickwheel .row span { display: flex; align-items: center; justify-content: center; gap: .1em; width: 3.4em; } #pickwheel .row span img { width: 2.1em; height: 2.1em; opacity: .75; } #pickwheel .row .big { width: 4.6em; height: 4.6em; } #pickwheel .row i { font-size: 1.6em; }
+#pickwheel strong { font: 900 italic 2.1em/1 var(--decal); text-transform: uppercase; } #pickwheel.long strong { font-size: 1.5em; } #pickwheel small { margin-top: .25em; color: var(--soft); font: 700 max(1em, 11px)/1.15 var(--print); }
+#pickwheel small span { white-space: nowrap; }
+#pickwheel p { margin: 1em 0 0; min-height: 1.4em; color: var(--page); font: 600 17px/1.3 var(--print); text-shadow: var(--shade); } #pickwheel p .cap { margin: 0 4px; text-shadow: none; }
+body.inwheel :is(#footdot, #howto, #holdbar, #offchip, #swapsay, #offhelp, #offpanel, #prompt) { opacity: 0 !important; transition: opacity .1s; }
 /* On foot, what the buttons do has no box either: it is said as you pick a thing up, and goes (settings: Button hints). */
 #offhelp, #swapsay, #holdbar.bare { background: none !important; padding: 0 !important; border: 0 !important; color: #fdf3da !important; font: 600 18px/1.3 var(--print) !important; text-shadow: 0 1px 2px rgba(24, 15, 9, .95), 0 0 10px rgba(24, 15, 9, .75), 0 0 22px rgba(24, 15, 9, .45); }
 /* The told stories' settings (second/options.js): the same rows. */
