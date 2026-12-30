@@ -240,7 +240,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
     if (best) { const b = best, deck = b.kind === 'lobster'; return { name: theOne(b), wet: true, say: swim ? `climbs aboard ${theOne(b).replace(/^The/, 'the')}` : deck ? `hops aboard ${theOne(b).replace(/^The/, 'the')}` : `takes ${theOne(b).replace(/^The/, 'the')} out`, go: () => { if (swim) { sound.splash(); water?.splash?.(x, b.y, z, 0.3); } deck ? aboard(b, p) : begin(b); } }; }
     if (!swim) return null;
     if (!(Math.hypot(seen.x - x, seen.z - z) < 0.35)) seen = { x, z, up: upOnto(x, z, pieceAt(x, z)?.y ?? y, 2.4) };
-    const up = seen.up; return up && { name: 'Out of the water', wet: true, say: up.dock ? 'climbs up onto the dock' : 'climbs out', go: () => { sound.splash(); water?.splash?.(x, pieceAt(x, z)?.y ?? y, z, 0.35); activities.climb(up, { T: 0.7, hop: 0.35 }); } };
+    const up = seen.up; return up && { name: 'Out of the water', wet: true, out: true, say: up.dock ? 'climbs up onto the dock' : 'climbs out', go: () => { sound.splash(); water?.splash?.(x, pieceAt(x, z)?.y ?? y, z, 0.35); activities.climb(up, { T: 0.7, hop: 0.35 }); } };
   }
   function fromDeck(b, at) {
     if (!at) return; if (bikeOn === b) { bikeOn = null; activities.parkAt(bikeSpot(at)); }
