@@ -13,6 +13,7 @@ import { FOLK } from '../hobbyTown.js';
 import { WINDERS } from './winders.js';
 import { horn, HORN, carp, CARP, weeds, ship, vane, rope } from './windthings.js';
 import { WINDS as W } from './fallwords.js';
+import { loop } from './trips.js';
 
 const PI = Math.PI, SEPT = 6.5, WAYS = ['north', 'east', 'south', 'west'], FROM = { north: 0, east: PI / 2, south: PI, west: 1.5 * PI };
 export const rider = { who: COAT, mark: null };
@@ -66,7 +67,7 @@ export function steps(D, wet = false) {
   function* four() {
     const g = D.P.gate; if (!got().length) D.place(36, -1, -PI / 2); else if (Math.hypot(b.x - g.x, b.z - g.z) < 3) D.place(36, -1, -PI / 2);
     yield* roam(function* (left) {
-      loose(); let pick = null; const offs = {}, who = { north: 'Urs', east: 'Hanae', south: 'Maybelle', west: 'Purdy' }, about = {};
+      loose(); loop(D); if (!got().length) S.par((function* () { yield* S.wait(1); S.say(W.trains, 6); })()); let pick = null; const offs = {}, who = { north: 'Urs', east: 'Hanae', south: 'Maybelle', west: 'Purdy' }, about = {};
       for (const k of left()) { const at = WIND_SPOTS[k]; about[k] = folk(who[k], at.x + Math.sin(at.face + 0.9) * 1.6, at.z + Math.cos(at.face + 0.9) * 1.6, at.face + PI, k === 'south' ? { sit: 1, seat: 0.5 } : {}); offs[k] = D.offer(at, W.take[k], () => { pick = k; }, 6); }
       const things = {}; if (left().includes('north')) { things.north = S.add(horn()); lay(things.north, WIND_SPOTS.north); things.north.far.position.set(1.4, 0, HORN.joint + 0.8); things.north.far.rotation.y = 0.5; } if (left().includes('east')) { things.east = S.add(carp()); beach(things.east); } if (left().includes('south')) { stuffed(); things.south = plug.M; rock(); } if (left().includes('west')) { things.west = S.add(ship()); moor(things.west); }
       while (left().length) {
