@@ -7718,7 +7718,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
     // The games and places here for the action button (main.js offersHere): [{ label, note, go, card }]. The spots answer at up to
     // 6 m/s (their card stops the bike); fishing, the Oru and a campsite's sign only when stopped.
-    offers() {
+    // felt: only feeling out how far the button reaches (main.js pressAt, seven places a frame). A shore is no place, so no search for one.
+    offers(felt = false) {
       if (mode || run || speed() > 6) return [];
       const out = [], v = venueAt(bike), m = mail?.at(bike.x, bike.z), c = gunClub.at(bike);
       if (v?.afoot) { /* a light room's seat is for whoever is on foot: from the bike the button gets you off it */ }
@@ -7726,7 +7727,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       else if (v) out.push({ label: teeHere() ? 'disc golf' : golfTeeHere() ? 'mini golf' : c === 'disc' ? CLUB.disc.name : c === 'shop' ? CLUB.shop.name : v.table ? 'dominoes' : v.name.replace(/^The /, ''), go: v.go, card: true });
       if (atStore(bike.x, bike.z)) out.push({ label: SHOP.name, note: 'The corner store', go: () => openStore(), card: true });
       if (m) out.push({ label: m.kind === 'post' ? m.name : 'mailbox', note: 'Mail your finds home', go: () => mail.open(m), card: true });
-      const fish = fishHere(), oru = speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;
+      const fish = felt ? null : fishHere(), oru = !felt && speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;
       if (fish) out.push({ label: 'go fishing', note: fish.note, where: `Off the bike: ${fish.where}`, go: () => startFishing(fish.spot) });
       for (const o of oru ? [oru, ...(oru.more ?? [])] : []) out.push({ label: o.label[0].toLowerCase() + o.label.slice(1), note: o.note, where: `Off the bike: ${o.where}`, go: o.go });
       const site = speed() < 1 && siteAt(bike.x, bike.z, 14);
