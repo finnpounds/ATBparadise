@@ -78,9 +78,10 @@ export function steps(D) {
     // s: how far along her way she is; near: how much she is your reflection yet and no more.
     let t = 0, s = 0, v = 0, mode = 0, held = 0, lost = 0; const len = way.length - 1, step = Math.hypot(way[1][0] - way[0][0], way[1][1] - way[0][1]), on = q => { const i = clamp(Math.floor(q), 0, len - 1), k = clamp(q - i); return [lerp(way[i][0], way[i + 1][0], k), lerp(way[i][1], way[i + 1][1], k)]; };
     const nearest = (from = 0, to = len) => { let m = 1e9, at = 0; way.forEach(([x, z], i) => { if (i < from || i > to) return; const d = Math.hypot(x - b.x, z - b.z); if (d < m) { m = d; at = i; } }); return at; };
-    W.heading = face0;
+    W.heading = face0; let stood = 0;
     for (;;) {
       const dt = yield; t += dt; D.ride(dt); b.puddleIce = false; D.chase(dt); const mine = Math.hypot(b.vx, b.vz), was = W.heading;
+      { const st = mine < 0.6 ? stood + dt : 0; if (st > 6 && stood <= 6) S.hint(S.btn('pedal', 'Ride on')); else if (!st && stood > 6) S.hint(); stood = st; }      // (nothing says where to: she does. But a rider who only sits there is told that it is theirs to ride.)
       if (mode === 0) { if (t > 3.5 && b.x > 27 || t > 14) { mode = 1; W.g.visible = true; W.x = b.x - Math.sin(b.heading) * 13; W.z = b.z - Math.cos(b.heading) * 13; W.heading = b.heading; W.v = mine + 3; sound.tone({ type: 'sine', freq: 392, len: 1.6, vol: 0.03 }); } continue; }
       if (mode === 1) {      // she catches up, and is where your reflection should be
         const k = 1 - Math.exp(-dt * (0.7 + held * 2)); W.x = lerp(W.x + b.vx * dt, b.x, k); W.z = lerp(W.z + b.vz * dt, b.z, k); W.heading += D.wrap(b.heading - W.heading) * k; W.v = mine + Math.hypot(W.x - b.x, W.z - b.z) * 0.8; held = Math.min(2, held + (Math.hypot(W.x - b.x, W.z - b.z) < 1 ? dt : 0));
@@ -93,6 +94,7 @@ export function steps(D) {
       }
       W.lay(dt, was, W.v > 1);
     }
+    if (stood > 6) S.hint();
     for (let q = 0; q < 2 && Math.hypot(b.vx, b.vz) > 0.3;) { const dt = yield; q += dt; D.ride(dt, { still: true }); b.puddleIce = false; D.chase(dt); } D.hush(); yield* S.fade(1, 0.5);
   }
 
