@@ -4995,6 +4995,17 @@ if (OPEN.includes(MAP_ID)) {
     { const was = told(), none = told(); C.flownElsewhere(was, () => [null, { glides: { fixed: 1 } }]); C.flownElsewhere(none, () => [null, {}, { glides: { n: 2 } }]); expect(was.heliCall && !none.heliCall, 'a helicopter already mended on another island should come when called'); }
     C.unlock(s); expect(!s.heliCall || !grounded(s), 'a grounded helicopter should not unlock the call');
     if (world.HELIPAD) { fix(s); C.unlock(s); expect(s.heliCall && C.callable(s) && !grounded(s), 'mended, the helicopter should come when called'); } else expect(C.callable(told({ heliCall: 1 })), 'unlocked on another island, the helicopter should come here too');
+    // Solid while it stands, and only then; there is room round it to get out, to stand by and mend it, and to talk to Bunty; and every way up to it is within reach of the button.
+    {
+      const pad = (await import('./src/floors.js')).heliPad(), HF = await import('./src/helifix.js'), J = await import('./src/skyjobs.js'), stand = C.createStood();
+      let [x, z] = [0, 0]; for (let k = 0; world.surfaceAt(x, z) === 'water' || world.blocked(x, z, 0, undefined, 6); k++) [x, z] = [k * 5 * Math.sin(k), k * 5 * Math.cos(k)];
+      for (const h of [{ x, y: world.height(x, z), z, heading: 1 }, ...(pad ? [{ x: pad.x, y: pad.y, z: pad.z, heading: pad.back + 0.5 }] : [])]) {
+        const s = Math.sin(h.heading), c = Math.cos(h.heading), at = (a, b) => [h.x + a * c + b * s, h.z - a * s + b * c], hit = q => world.blocked(...q, 0, h.y), mid = [at(0, 0.4), at(0, -3), at(-1.25, 0)];
+        const open = mid.every(q => !hit(q)); stand([h]); const shut = mid.every(hit), out = [at(-3.2, 0), HF.standBy(h).slice(0, 2), ...(h.x === pad?.x ? [[world.HELIPAD.x, world.HELIPAD.z], ...(J.buntyAt() ? [[J.buntyAt().x, J.buntyAt().z]] : [])] : [])].every(q => C.offHull(h, ...q) > 0.6);
+        let near = true; for (let k = 0; k < 64; k++) { let r = 0; const q = () => at(Math.sin(k / 32 * Math.PI) * r, Math.cos(k / 32 * Math.PI) * r); while (C.offHull(h, ...q()) < 0.7) r += 0.1; near &&= C.byHull(h, ...q()); }
+        stand([]); expect(open && shut && out && near && mid.every(q => !hit(q)), `the helicopter should be solid only while it stands, with room about it (open ${open}, solid ${shut}, room ${out}, button all round ${near})`);
+      }
+    }
   }
   {                           // Bunty, the helicopter's jobs and the paraglider's games (skyjobs.js), each one flown
     const { checkSky } = await import('./tools/skycheck.mjs'), { bad, said } = checkSky();

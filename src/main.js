@@ -209,7 +209,7 @@ import { createSkyPlay } from './skyplay.js';
 import { createNewFolk } from './newfolkPlay.js';
 import { createPlanes } from './planes.js';
 import { heliMesh } from './heliMesh.js';
-import { callable as heliCallable, flownElsewhere } from './helicall.js';
+import { callable as heliCallable, flownElsewhere, byHull } from './helicall.js';
 import { createSwimHoles } from './swimMesh.js';
 import { SMALL } from './smallPlaces.js';
 import { thermalSun } from './flight.js';
@@ -2553,6 +2553,7 @@ const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID,
 // helicopter and a sign, whose helicopter flies to Highland Isle. Looks only, like the town's helipad; Enter there is its card. ----
 const FAR = world.FAR;
 const farBoat = h => ({ ferry: 'harbour ferry', trawler: 'fishing boat', launch: 'island launch' })[h.boat] ?? 'sternwheeler';   // a dock's boat, as the prompts say it
+const farHelis = [];                                       // where each stands: solid, and its card anywhere round it (flying.js, helicall.js)
 for (const h of FAR) {
   const g = new THREE.Group(), back = h.face + Math.PI;
   const at = (a, b) => [h.x + Math.sin(back) * b + Math.cos(back) * a, h.z + Math.cos(back) * b - Math.sin(back) * a];
@@ -2572,7 +2573,7 @@ for (const h of FAR) {
     scene.add(bakeFlat(g));
     g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
     const { body } = heliMesh(), [px, pz] = at(0, 8);
-    body.position.set(px, y + 0.05, pz); body.rotation.y = back + 0.5; scene.add(body);
+    body.position.set(px, y + 0.05, pz); body.rotation.y = back + 0.5; scene.add(body); farHelis.push({ x: px, y, z: pz, heading: back + 0.5, far: FAR.indexOf(h) });
     body.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
   }
   const c = document.createElement('canvas');
@@ -2667,7 +2668,7 @@ function dock(h) {
   }
   scene.add(bakeFlat(g2));
 }
-const farAt = (x, z) => FAR.findIndex(h => Math.hypot(h.x - x, h.z - z) < 7);
+const farAt = (x, z) => { const i = FAR.findIndex(h => Math.hypot(h.x - x, h.z - z) < 7); return i >= 0 ? i : farHelis.find(h => byHull(h, x, z))?.far ?? -1; };
 const farHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? farAt(bike.x, bike.z) : -1;
 const farCard = i => activities.menu(`${FAR[i].name}: the far station`, crossings(FAR[i].name));
 // ---- Sending finds home (mail.js): the post office in town, blue boxes by the trails, and the phone, which calls a bike
@@ -3562,6 +3563,7 @@ const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) =
   landed: (yaw = null) => { firstFrame = true; if (yaw != null) footCamera = { yaw }; dares.touched(bike.x, bike.z); },   // rolling on, the view goes on from where it was
   sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
+flying.others(farHelis);
 // Bunty the pilot, the jobs in the air and the paraglider's windsock (skyplay.js).
 let newfolk = null;
 const skyplay = createSkyPlay({ scene, state, flying, activities, sound, menu: (...a) => activities.menu(...a), toast: (...a) => toast(...a), save: () => save(), standing: (...a) => standing(...a), putBike: (...a) => putBike(...a),
@@ -4934,13 +4936,12 @@ function placeOnFoot(x, z) {
   if (far >= 0) return carried(FAR[far].name, FAR[far].kind === 'dock' ? `takes the ${farBoat(FAR[far])} off the island` : 'takes the helicopter off the island', () => farCard(far));
   const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
   if (launch) return carried(`The ${launch.name} launch`, 'flies the hang glider', () => flying.here()?.go());
-  if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && flying.grounded()) return put(pad.name, flying.padSay(), flying.lookOver);
-  if (pad && Math.hypot(pad.x - x, pad.z - z) < 6 && skyplay.on()) return put('Bunty', skyplay.asks(), () => skyplay.meet(() => flying.heliCard(() => activities.bring())));
-  if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
+  if (flying.atPad(x, z) && flying.grounded()) return put(pad.name, flying.padSay(), flying.lookOver);
+  if (flying.atPad(x, z) && skyplay.on()) return put('Bunty', skyplay.asks(), () => skyplay.meet(() => flying.heliCard(() => activities.bring())));
+  if (flying.atPad(x, z)) return carried(pad.name, 'takes the helicopter up', () => flying.heliCard());
   const plane = planes.near(x, z);
   if (plane) return carried('The plane', 'flies it, bike and all', () => planes.start(plane));
-  const parked = flying.parked();
-  if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return put('The helicopter', 'flies it, or sends it away', () => flying.parkedCard(() => activities.bring()));
+  if (flying.nearParked(x, z)) return put('The helicopter', 'flies it, or sends it away', () => flying.parkedCard(() => activities.bring()));
   if (railbiking?.byBell(x, z)) return put('The quarry bell', 'rings it', railbiking.strike);
   const bothy = bothyAt(x, z);
   if (bothy) return put(bothy.n, 'stays the night', () => activities.bothy(bothy));
