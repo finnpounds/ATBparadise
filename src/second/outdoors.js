@@ -375,7 +375,8 @@ export async function playWorld(host, guest = null) {
   // An offer at a place (or on a person: at() is asked every time): within r meters, words like "talk to Murph", go() when taken. Returns what takes it away again.
   // v: the fastest you may be riding for it, m/s: a thing to do at a roll says so.
   // low: gives way to any other thing to do there. The train's is good all over a station, and would hide the phone on its platform.
-  D.offer = (where, words, go, r = 4, v = 2.5, low = false) => { const o = { where, words, go, r, v, low }; offers.push(o); const off = () => { offers = offers.filter(q => q !== o); }; S.later(off); return off; };
+  // idle: a thing nobody sent you to do. From a board or skis, stepping off comes before it (main.js wanted).
+  D.offer = (where, words, go, r = 4, v = 2.5, low = false, idle = false) => { const o = { where, words, go, r, v, low, idle }; offers.push(o); const off = () => { offers = offers.filter(q => q !== o); }; S.later(off); return off; };
   // D.apart: { id, words }: you are through a puddle in the middle of a free stretch (year/snowjobs.js, the lamp), and only its own things are there to do: the offers with these words, and the one mission.
   // D.sidesAt: where the side missions stand, in Story mode: one within reach comes before anything else there (year/sidefirst.js).
   D.offered = (x, z) => { const l = offers.map(o => ({ o, p: D.apart && !D.apart.words.includes(o.words) ? null : typeof o.where === 'function' ? o.where() : o.where })).map(q => ({ ...q, d: q.p ? Math.hypot(q.p.x - x, q.p.z - z) : 1e9 })).filter(({ o, d }) => d < (D.sidesAt ? wide(o) : o.r)).sort((a, b) => a.o.low - b.o.low); return D.sidesAt && l.length ? sideFirst(l, D.sidesAt(), { x, z }, goal?.target) : l.map(q => q.o); };
