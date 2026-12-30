@@ -3625,7 +3625,7 @@ const skating = createSkating({ scene, world, bike, bikeMesh: () => bikeMesh, st
 window.skating = skating;
 // Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider: on => { if (!skiing.on() && !horseback.on()) setRider(on); }, bikeMesh: () => bikeMesh, poseBike: (m, b) => skiing.on() ? skiing.stand(b) : horseback.on() ? horseback.lift.stand(b) : poseBike(m, b, false, 0.02), skis: () => skiing.on() ? skiing : horseback.on() ? horseback.lift : null,
-  seat: p => activities.liftSeat(p), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; skiing.leaves(); horseback.lift.leaves(); } });
+  seat: p => activities.liftSeat(p), save: () => save(), done: quiet => { endRace(); photo.cut(); firstFrame = true; skiing.leaves(); horseback.lift.leaves(); if (quiet) afterLift = null; else backOnBoard(); } });
 window.liftRide = liftRide; window.lifts = lifts;
 // The Thursday bus (bus.js): Loch Ring's way round, bike and all. While it carries you, `liftRide.on()` says so and it has the lifts' frame.
 const theBus = !busLine.stops().length ? null : (await import('./busMesh.js')).createBus({ scene, camera, bike, state, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), save: () => save(),
@@ -7515,11 +7515,45 @@ function myGear() {
       if (o.id === 'ski') { deskSnow = DESK && !skiing.lies(bike.x, bike.z); skisOn(onLoan('ski')); } else boardOn(o.kind, onLoan('skate'));
     }) })), ...steedRow(busy || !!on), ...his];
 }
+// A lift, from a board (Finn, 2026-12-30: "any road that ends should have a chairlift to go back up"). Small wheels don't cross the grass between a road and a station, so a lift is had from the road within NEAR_LIFT of
+// where it is got on, and at the far end you are on the board again on the nearest road that close, facing down it. A stop with no road that close isn't offered. The bike comes along on its hook, as ever.
+const NEAR_LIFT = 40;
+let afterLift = null;               // the board to be on again: [kind, lent]
+const offAt = o => { const e = o.stop.off[o.l.boards[o.j].up ? 'up' : 'down']; return !!paveBy(e.x, e.z, world.height(e.x, e.z)); };
+function liftsByRoad() {
+  const { x, z } = bike;
+  return world.LIFTS.flatMap(l => world.liftKind(l) === 'cable' ? [] : (l.boards ?? []).flatMap(q => { const d = Math.hypot(q.x - x, q.z - z); return d < NEAR_LIFT && Math.abs(q.stop.y - bike.y) < 8 ? liftsNear(q.x, q.z).filter(o => o.l.name === l.name && o.l.boards[o.j] === q && offAt(o)).map(o => ({ ...o, q, d })) : []; })).sort((a, b) => a.d - b.d);
+}
+function liftOnBoard(o) {
+  const again = [skating.board().kind, onLoan('skate')];
+  skating.stop(); setRider(true); firstFrame = true;
+  Object.assign(bike, { x: o.q.x, z: o.q.z, y: world.height(o.q.x, o.q.z), vx: 0, vz: 0, vy: 0 });
+  rideLift(o); afterLift = again;
+}
+// Where a board can be stood on nearest to (x, z), on the way outward from there: [x, z], or null. Kept for each station, since the prompt asks all the time.
+const paved = new Map();
+function paveBy(x, z, y) {
+  const key = `${x.toFixed(1)},${z.toFixed(1)}`; if (paved.has(key)) return paved.get(key);
+  let best = null;
+  for (let r = 0; r <= NEAR_LIFT && !best; r += 1.5) for (let a = 0; a < 6.28 && !best; a += 0.2) {
+    const p = [0, 1.5, 3].map(q => [x + Math.sin(a) * (r + q), z + Math.cos(a) * (r + q)]);
+    if (p.every(q => skating.rolls(...q)) && Math.abs(world.height(...p[1]) - y) < 6 && !world.blocked(...p[1])) best = p[1];
+  }
+  paved.set(key, best); return best;
+}
+function backOnBoard() {
+  const again = afterLift, best = again && paveBy(bike.x, bike.z, bike.y); afterLift = null;
+  if (!best) return;
+  const [x, z] = best, ways = Array.from({ length: 24 }, (_, i) => i * Math.PI / 12).filter(h => [3, 6, 9].every(d => skating.rolls(x + Math.sin(h) * d, z + Math.cos(h) * d)));
+  const low = h => world.height(x + Math.sin(h) * 9, z + Math.cos(h) * 9), heading = ways.sort((p, q) => low(p) - low(q))[0] ?? bike.heading;
+  Object.assign(bike, { x, z, y: world.height(x, z), heading, vx: 0, vz: 0, vy: 0 });
+  boardOn(...again);
+}
 function skateOffers() {
   if (!skating.still()) return [];
   const told = second?.offered(bike.x, bike.z); if (told?.length) return told.map(o => ({ label: o.words, go: o.go }));      // a story, from the board
   const on = skating.board().kind;
-  return [{ label: 'get off the board', note: 'And back on the bike', go: boardOff }, !SECOND && boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on && (!BARE || !state.skate?.mine || state.skate.mine.includes(k) || treeOpen(state, 'board'))).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k, onLoan('skate')); } }))];
+  return [...liftsByRoad().map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => liftOnBoard(o) })), { label: 'get off the board', note: 'And back on the bike', go: boardOff }, !SECOND && boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on && (!BARE || !state.skate?.mine || state.skate.mine.includes(k) || treeOpen(state, 'board'))).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k, onLoan('skate')); } }))];
 }
 function skiOffers() {
   const told = second?.offered(bike.x, bike.z); if (told?.length && Math.hypot(bike.vx, bike.vz) < 3) return told.map(o => ({ label: o.words, go: o.go }));      // a story you ski in

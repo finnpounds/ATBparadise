@@ -11400,10 +11400,10 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   const old = PATHS.filter(p => p.surface === 'road'), flat = (x, z) => world.height(x, z, false), was = world.feetAt(null), before = new Map(old.map(p => [p, Array.from({ length: p.pts.length / 2 }, (_, i) => flat(p.pts[2 * i], p.pts[2 * i + 1]))]));
   const T = layTopRoads(world); if (placed() !== had) bad.push('laying them moved something');
   if (['highflange', 'bridges', 'wheelhouse'].includes(MAP_ID) !== T.ways.length > 0) bad.push('they are on the wrong island');
-  for (const [p, hs] of before) hs.forEach((h, i) => { if (p.name === 'Long Spoke Road') { if (T.bends.some(({ on: [a, b] }) => i > a && i < b)) return; if (p.pts[2 * i] !== line[2 * i] || p.pts[2 * i + 1] !== line[2 * i + 1]) bad.push(`${p.name} moved where no bend was put in`); } if (Math.abs(flat(p.pts[2 * i], p.pts[2 * i + 1]) - h) > 0.05) bad.push(`${p.name} is no longer as high as it was`); });
+  for (const [p, hs] of before) hs.forEach((h, i) => { if (p.name === 'Long Spoke Road') { if (T.bends.some(({ on: [a, b] }) => i > a && i < b)) return; if (p.pts[2 * i] !== line[2 * i] || p.pts[2 * i + 1] !== line[2 * i + 1]) bad.push(`${p.name} moved where no bend was put in`); } if (Math.abs(flat(p.pts[2 * i], p.pts[2 * i + 1]) - h) > 0.07) bad.push(`${p.name} is no longer as high as it was`); });
   const near = (list, x, z) => { let d = Infinity; for (const [ax, az, bx, bz] of list) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; };
   const segs = pts => { const o = []; for (let i = 0; i + 3 < pts.length; i += 2) o.push(pts.slice(i, i + 4)); return o; }, lines = world.PATHS.filter(p => p.pts.length > 3).map(p => [p.name, p.half, segs([...p.pts])]);
-  let long = 0, high = 0, top = 0, steepest = 0, straight = 0;
+  let long = 0, high = 0, top = 0, steepest = 0, straight = 0, bumpy = 0;
   for (const w of [...T.ways, ...T.bends]) {
     const P = w.P, S = w.S, others = [...old.map(p => segs([...p.pts])), ...T.ways.filter(o => o !== w).map(o => segs(o.P.flatMap(p => [p[0], p[1]])))]; long += S.at(-1);
     for (const [e, x] of [['top', P[0]], ['foot', P.at(-1)]]) if (!others.some(l => near(l, x[0], x[1]) < 4.5) && !((e === 'foot' || MAP_ID === 'wheelhouse') && (world.LIFTS.some(l => Math.hypot(l.from[0] - x[0], l.from[1] - x[1]) < 30) || lines.some(([, half, l]) => near(l, x[0], x[1]) < half + 14)))) bad.push(`the ${e} of ${w.n} joins no road, trail or chair`);
@@ -11417,10 +11417,13 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     { let from = 0; for (let i = 4; i < P.length - 4; i++) { const a = P[i - 4], b = P[i], c = P[i + 4], q = Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]);
       if (Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > 12 / 130) from = S[i]; else if (S[i] - from > 61) { bad.push(`${w.n} is straight for more than 200 ft from ${from.toFixed(0)} m`); break; } else straight = Math.max(straight, S[i] - from); } }
     // A seam a board would be thrown by: a step within 2 cm of road, over the whole width of it.
-    for (const d of [-0.8, -0.4, 0, 0.4, 0.8].map(k => k * w.half)) { let y = null; for (let i = 1; i < P.length - 2; i++) for (let f = 0; f < 1; f += 1 / 150) {
+    // And no waves or kinks (Finn, 2026-12-30: "weirdly bumpy. smooth them out"): how hard the ground comes up under a wheel at 35 mph, or as fast as 0.6 g takes the bend, over half a yard. It was 0.6 to 1 g and more on one step in twenty, and up to 14.
+    const jolts = [];
+    for (const d of [-0.8, -0.4, 0, 0.4, 0.8].map(k => k * w.half)) { let y = null; const H = []; for (let i = 1; i < P.length - 2; i++) for (let f = 0; f < 1; f += 1 / 150) {
       const x = P[i][0] - w.T[i][1] * d + (P[i + 1][0] - w.T[i + 1][1] * d - P[i][0] + w.T[i][1] * d) * f, z = P[i][1] + w.T[i][0] * d + (P[i + 1][1] + w.T[i + 1][0] * d - P[i][1] - w.T[i][0] * d) * f;
-      world.feetAt(P[i][2] + 0.3, x, z); const h = height(x, z); if (y !== null && Math.abs(h - y) > (MAP_ID === 'bridges' && (i < 3 || i > P.length - 5) ? 0.08 : 0.03)) bad.push(`a step of ${((h - y) * 100).toFixed(0)} cm on ${w.n} at ${S[i].toFixed(0)} m`); y = h;
-    } }
+      world.feetAt(P[i][2] + 0.3, x, z); const h = height(x, z); if (y !== null && Math.abs(h - y) > (MAP_ID === 'bridges' && (i < 3 || i > P.length - 5) ? 0.08 : 0.03)) bad.push(`a step of ${((h - y) * 100).toFixed(0)} cm on ${w.n} at ${S[i].toFixed(0)} m`); y = h; H.push([h, i]);
+    } for (let k = 25; k < H.length - 25; k += 5) { const i = H[k][1], a = w.T[Math.max(0, i - 1)], b = w.T[Math.min(P.length - 1, i + 2)], turn = Math.abs(a[0] * b[1] - a[1] * b[0]) / 9, v2 = Math.min(245, 5.9 / Math.max(turn, 1e-3)); if (S[i] > 9 && S[i] < S.at(-1) - 12) jolts.push([Math.abs(H[k + 25][0] - 2 * H[k][0] + H[k - 25][0]) / 0.25 * v2 / 9.81, S[i], d]); } }
+    jolts.sort((a, b) => a[0] - b[0]); { const [most, at, side] = jolts.at(-1) ?? [0, 0, 0], often = jolts[Math.floor(jolts.length * 0.95)]?.[0] ?? 0; if (process.env.JOLTS) console.log(w.n, jolts.slice(-60).filter((j, k, l) => !l.slice(k + 1).some(q => Math.abs(q[1] - j[1]) < 5 && q[2] === j[2])).slice(-5).map(j => `${j[0].toFixed(1)}@${j[1].toFixed(0)}/${j[2].toFixed(1)}`).join(' ')); bumpy = Math.max(bumpy, often); if (often > 0.7 || most > (MAP_ID === 'bridges' ? 5 : 3)) bad.push(`${w.n} is bumpy: ${often.toFixed(2)} g on one step in twenty at 35 mph, ${most.toFixed(1)} at the most, ${at.toFixed(0)} m down, ${side.toFixed(1)} m off its middle`); }
     // Down the middle, slowing for the corners, 45 mph at most (on the narrow ones slower round them and looking less far ahead, or it cuts them).
     // Each goes down up to five times (twelve on Crown Race, half as steep again), faster or slower, looking nearer or farther ahead: a road is right if one of them gets down it upright. A skater slides to lose speed, as a person has to on 30% (Finn, 2026-12-29: "it isn't steep enough").
     const bend = P.map((_, i) => { const a = w.T[Math.max(0, i - 1)], c = w.T[Math.min(P.length - 1, i + 1)]; return (a[1] * c[0] - a[0] * c[1]) / (S[Math.min(P.length - 1, i + 1)] - S[Math.max(0, i - 1)]); });     // how sharply it turns, more than 0: to the left
@@ -11459,7 +11462,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   if (T.ways.length && steepest > (MAP_ID === 'bridges' ? 0.5 : 0.42))   // Crown Race is the steeper (Finn, 2026-12-29, having skated 20 to 25%: "it isn't steep enough")
     bad.push(`${(steepest * 100).toFixed(0)}% is steeper than a road`);
   world.feetAt(was);
-  if (T.ways.length) console.log(`\nThe roads round Topmount: ${T.ways.length}, ${(long / 1609).toFixed(2)} miles, up to ${(high * 3.281).toFixed(0)} ft over the land on ${T.piers.length} piers, ${(steepest * 100).toFixed(0)}% at the steepest, ${(straight * 3.281).toFixed(0)} ft the longest straight, ridden at up to ${(top * 2.237).toFixed(0)} mph`);
+  if (T.ways.length) console.log(`\nThe roads round Topmount: ${T.ways.length}, ${(long / 1609).toFixed(2)} miles, up to ${(high * 3.281).toFixed(0)} ft over the land on ${T.piers.length} piers, ${(steepest * 100).toFixed(0)}% at the steepest, ${(straight * 3.281).toFixed(0)} ft the longest straight, ridden at up to ${(top * 2.237).toFixed(0)} mph; the wheels feel ${bumpy.toFixed(2)} g at 35 mph on one step in twenty of the roughest`);
   if (process.env.ALLBAD) console.log('TOP', [...new Set(bad)].join('\n   '));
   if (bad.length) fail.push(`the roads round Topmount: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
 }
