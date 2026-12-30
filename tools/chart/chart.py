@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # Draws src/chart.webp, the picture of every island that the full map zooms out to, from the islands' own land laid out as src/chart.js says (docs/archipelago.md, "The chart").
-#   python3 tools/chart/chart.py        needs node, numpy, scipy and pillow; about four minutes. Run it after an island's shape or LAY changes.
+#   python3 tools/chart/chart.py        needs node, numpy, scipy and pillow; about a minute. Run it after an island's land, roads or LAY change; check.mjs says when it is owed
+#   (it holds each island against prints.json, which this writes: what every island was like when the picture was drawn).
 import json,os,subprocess,sys,tempfile
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
@@ -9,8 +11,9 @@ ROOT=os.path.abspath(os.path.dirname(__file__)+'/../..')
 D=sys.argv[1] if len(sys.argv)>1 else tempfile.mkdtemp()   # a folder with the land already written is used as it is
 lay=json.loads(subprocess.check_output(['node','--input-type=module','-e',f"import {{LAY,SHEET}} from '{ROOT}/src/chart.js';console.log(JSON.stringify([LAY,SHEET]))"]))
 POS,S0=lay;X0,Y0=S0['x'],S0['y'];X1,Y1=X0+S0['w'],Y0+S0['w']
-for i in POS:
-    if not os.path.exists(f'{D}/{i}.k'): subprocess.run(['node',ROOT+'/tools/chart/land.mjs',D],env={**os.environ,'MAP':i},check=True,stdout=subprocess.DEVNULL)
+def land_of(i):
+    if not os.path.exists(f'{D}/{i}.json'): subprocess.run(['node',ROOT+'/tools/chart/land.mjs',D],env={**os.environ,'MAP':i},check=True,stdout=subprocess.DEVNULL)
+with ThreadPoolExecutor(4) as pool: list(pool.map(land_of,POS))
 # woods, open ground, high ground
 # woods, open, high ground, height at which high starts (share of max)
 PAL=dict(tutorial=((92,128,82),(146,168,98),(150,150,120)),wheelhouse=((78,118,80),(140,164,96),(150,150,130)),highflange=((94,132,82),(150,172,98),(150,150,120)),bridges=((116,128,74),(158,164,94),(150,150,125)),
@@ -21,8 +24,8 @@ def load(i):
     j=json.load(open(f'{D}/{i}.json'));n=j['n'];return j,np.fromfile(f'{D}/{i}.h','f4').reshape(n,n),np.fromfile(f'{D}/{i}.k','u1').reshape(n,n)
 def draw(i):
     j,h,k=load(i);n=j['n'];S=j['S'];H=j['H']+j['EXT']
-    wet=k==1;a,b,c=[np.array(v,float) for v in PAL[i]]
-    lab,m=nd.label(wet);bd=np.bincount(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]]));bd[0]=0;sea=np.isin(lab,np.nonzero(bd)[0])
+    wet=(k==1)|(k==5);a,b,c=[np.array(v,float) for v in PAL[i]]
+    lab,m=nd.label(wet);bd=np.bincount(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]]));bd[0]=0;sea=np.isin(lab,np.nonzero(bd)[0])|(k==5)
     # sea also: water touching it level
     lake=wet&~sea
     lb,_=nd.label(~wet);ct=np.bincount(lb.ravel());tiny=(ct[lb]<60)&~wet;sea|=tiny;wet=wet|tiny
@@ -74,3 +77,4 @@ sea=np.array((128,190,196.))*(1-t)+np.array((58,128,152.))*t
 sh=(d<55)[...,None]*.35;sea=sea*(1-sh)+np.array((176,216,210.))*sh
 sea=np.clip(sea,0,255).astype('u1')
 im=Image.fromarray(sea).convert('RGBA');im.alpha_composite(land);im.convert('RGB').resize((1600,1600),Image.LANCZOS).save(ROOT+'/src/chart.webp',quality=80,method=6)
+json.dump({i:json.load(open(f'{D}/{i}.json'))['print'] for i in POS},open(ROOT+'/tools/chart/prints.json','w'),indent=0)

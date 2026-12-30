@@ -5,9 +5,9 @@ import { MAPS } from './maps.js';
 
 // Kilometres east and south of The Big Ring, of the middle of each island; and how far below that its shore ends, for its name to go under.
 export const LAY = {
-  fourwinds: [0, 0, 1.85], ridgegap: [-1.35, -4, 1.15], highland: [2.75, -5.7, 0.9], driftless: [-4.3, -3.05, 1.35], redwood: [-6.5, 0.35, 0.87], dropout: [-5.1, 2.75, 0.8],
+  fourwinds: [0, 0, 1.45], ridgegap: [-1.35, -4, 1.15], highland: [2.75, -5.7, 0.9], driftless: [-4.3, -3.05, 1.35], redwood: [-6.5, 0.35, 0.87], dropout: [-5.1, 2.75, 0.8],
   paradise: [-2.75, 2.95, 1.18], strade: [-2.55, 6.35, 0.9], homespoke: [-0.05, 4.1, 0.83], tutorial: [2.2, 5.45, 0.35], wheelhouse: [4.35, 4.6, 0.88], highflange: [4.15, 2.15, 0.65],
-  bridges: [4.05, -0.75, 1.35], fellsisland: [7, -2, 0.86], harvard: [6.75, 1.15, 0.9], volcano: [7.2, 3.95, 0.92], fattire: [5.85, 6.75, 0.7],
+  bridges: [4.05, -0.75, 1.2], fellsisland: [7, -2, 0.86], harvard: [6.75, 1.15, 0.9], volcano: [7.2, 3.95, 0.92], fattire: [5.85, 6.75, 0.7],
 };
 // The sheet is square: its west and north edges, and how wide it is, km.
 export const SHEET = { x: -7.9, y: -7.6, w: 16.4 };
