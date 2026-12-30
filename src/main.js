@@ -48,7 +48,7 @@ import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
 import { week, named as W_named } from './weekend.js';
 import { rideFirst, footFirst } from './views.js';
-import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, ask as askSide, hasBench, bench, startJob, watchBench, answered } from './story.js';
+import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, sideAir, ask as askSide, hasBench, bench, startJob, watchBench, answered } from './story.js';
 import { answers } from './lessons.js';
 import { picture, want as wantPictures, drawSome } from './thumbs.js';
 import { strengthOf } from './strength.js';
@@ -154,7 +154,7 @@ import { bikes as bikesFor } from './completes.js';
 import { heal, hidden, say as placeName, builds, countStands } from './stand.js';
 import { runFor, plan } from './partsrun.js';
 import { housingSet, hello } from './shopkeep.js';
-import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
+import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, lacking, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
 import { yours, canPlay } from './yours.js';
@@ -2985,7 +2985,7 @@ function missions(now = performance.now()) {
   missionsAt = now;
   if (JUST_KEN) return missionsWere = [];      // nobody asks anything of you in the kendama mode
   if (BARE) {      // Story mode's own (year/dusk.js), and what you are carrying for a shed: nothing of the older story or the locals can be done in it. What the story wants next is first, as in Explore
-    const g = second?.goalNow(), year = window.yearMissions?.() ?? [], told = m => m.group === 'Story', all = [...year.filter(told), ...parcelMissions(), ...year.filter(m => !told(m)), ...school?.missions() ?? [], ...along.line() ? [{ id: 'along', group: 'If you like', ...along.line() }] : []];
+    const g = second?.goalNow(), year = window.yearMissions?.() ?? [], told = m => m.group === 'Story', all = [...year.filter(told), ...parcelMissions(), ...year.filter(m => !told(m)), ...school?.missions() ?? [], ...troubleMission(), ...along.line() ? [{ id: 'along', group: 'If you like', ...along.line() }] : []];
     const same = g && all.find(m => told(m) && (m.title === g.goal || g.target && m.at && Math.hypot(m.at.x - g.target.x, m.at.z - g.target.z) < 2));      // on the list as well, with a note: once is enough
     const list = yearGrow.tidy([...g ? [{ id: 'story', group: 'Story', title: `${g.goal}${g.progress ?? ''}`, note: same?.note ?? '', at: g.target ?? null }] : [], ...all.filter(m => m !== same)]), was = state.waypoint?.for, go = overWith(state.waypoint, state.tracked, list, missionsSeen, now / 1000);
     const off = go.tracked !== state.tracked; state.tracked = go.tracked;
@@ -3002,6 +3002,7 @@ function missions(now = performance.now()) {
   if (!learning(state)) out.push(...repairs.missions(state));
   const club = state.roam && crewsHere() && hobbies.goal(state, MAP_ID); if (club) out.push({ id: `crew:${club.crew.id}`, group: 'Side quests', title: club.goal, note: club.crew.name, at: club.target });
   if (school) out.push(...school.missions());
+  out.push(...troubleMission());
   out.push(...sideQuests(state));
   if (bountyTown && !learning(state)) out.push(...bountyTown.missions());
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
@@ -3431,6 +3432,7 @@ function park(x, z) {
 }
 const workshop = createWorkshop(renderer, {
   gear: () => myGear(),
+  lesson: () => skills.airNow(state) ?? sideAir(state),
   friends: { on: () => party.riding(), list: () => party.friendsBin.list(), put: (...a) => party.friendsBin.put(...a), take: k => party.friendsBin.take(k) },
   getBuild: () => state.build,
   setBuild(next) { state.build = next; refit(); },
@@ -4170,14 +4172,25 @@ function groupEvent(e) {
     save();
   } else if (e.kind === 'group-home') { const caps = groupFinish(state); earn(caps, `The ${gang.ride.name}, ridden with ${gang.names}. Same time next week?`); gang = null; save(); }
 }
+// A breakdown you have looked at and have nothing to fix with: on the list of missions, and gone from it when it is put right.
+const shopNearest = (h = here()) => world.WORKSHOPS.reduce((b, w, i, L) => Math.hypot(w.x - h.x, w.z - h.z) < Math.hypot(L[b].x - h.x, L[b].z - h.z) ? i : b, 0);
+function troubleMission() {
+  const t = state.trouble, no = t?.told && lacking(state);
+  if (!no) return [];
+  const w = world.WORKSHOPS[t.shop ??= shopNearest()], pay = TROUBLE[t.kind].shop;
+  return [{ id: 'trouble', group: BARE ? 'If you like' : 'Side quests', title: `Get the ${troubleName(t)} fixed`, note: `${w.name} does it for ${pay} cap${pay > 1 ? 's' : ''}. To do it yourself, you need ${no.need}`, at: { x: w.x, z: w.z } }];
+}
 // The fixes for your own breakdown, or the help you can give a rider who has broken down, on a start card.
 let fixingUntil = 0, padSeen = false, padNow = null;   // when hands are free again after a fix; whether a controller is in use (for what to press)
 function fixMenu() {
-  const t = state.trouble, all = fixes(state), can = all.filter(o => o.ok);
-  if (!can.length) {
-    const k = kitOf(state);
-    return speak('Broken down', troubleName(t)[0].toUpperCase() + troubleName(t).slice(1),
-      `${TROUBLE[t.kind].blurb(t.where)} ${all.map(o => `${o.label}: ${o.note}.`).join(' ')}${k.roll ? '' : ' Workshops sell tool rolls.'} Or ride it gently or walk it to a workshop: they'll sort it for ${TROUBLE[t.kind].shop} cap${TROUBLE[t.kind].shop > 1 ? 's' : ''}.`, 14);
+  const t = state.trouble, can = fixes(state).filter(o => o.ok);
+  if (!can.length) {      // what you need, once, and the star to where it is sold: the button is then for other things till you have it (Finn, 2026-12-29: "it just keeps appending this thing into the top message bar. So just have something more clear")
+    const no = lacking(state), w = world.WORKSHOPS[shopNearest()], pay = TROUBLE[t.kind].shop;
+    t.told = 1; missionsAt = -1;
+    const m = missions().find(q => q.id === 'trouble');
+    if (m && state.tracked !== m.id) pickMission(m);
+    save();
+    return speak('Can’t fix it here', `You need ${no.need}`, `${no.from} Or ${w.name} will fix it for ${pay} cap${pay > 1 ? 's' : ''}. ${t.kind === 'chain' ? 'You can scoot it there' : 'You can still ride it there'}: follow the star.`, 10);
   }
   activities.menu(`Fix the ${troubleName(t)}`, can.slice(0, 3).map(o => ({ label: o.label, note: `${o.note} · about ${o.minutes} min`, go() {
     const said = fix(state, o.id);
@@ -6133,7 +6146,7 @@ function broke() {
   const t = state.trouble;
   bike.tune = tuneNow();
   sound.bonk();
-  speak('Breakdown', troubleName(t)[0].toUpperCase() + troubleName(t).slice(1), `${t.burp ? 'The tyre burped air on that landing: it is soft now.' : TROUBLE[t.kind].blurb(t.where)} Stop and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to fix it.`, 10);
+  speak('Breakdown', troubleName(t)[0].toUpperCase() + troubleName(t).slice(1), `${t.burp ? 'The tyre burped air on that landing: it is soft now.' : TROUBLE[t.kind].blurb(t.where)} Stop and press ${touch.active ? 'Act' : padSeen ? '△' : 'Enter'} to ${lacking(state) ? 'see what it needs' : 'fix it'}.`, 10);
   save();
 }
 function earn(caps, why) {
@@ -6401,6 +6414,11 @@ function talkAtCounter(w) {
 }
 const atCounter = () => talkTo() >= 0 && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
 const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return nearWorkshop(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike
+// The nearest place Story mode lets you at the bike, for a lesson that wants one: your shed or a workshop. here: you are at it.
+function benchNearest() {
+  const h = here(), G = world.GARAGE, w = world.WORKSHOPS[shopNearest(h)], home = Math.hypot(G.x - h.x, G.z - h.z) <= Math.hypot(w.x - h.x, w.z - h.z), at = home ? G : w;
+  return { x: at.x, z: at.z, name: home ? 'your shed' : w.name, here: atBench() };
+}
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
   const by = (q => q ? [q.x, q.z] : [])(activities.standing());
@@ -6493,7 +6511,7 @@ const touch = createTouch();   // on-screen controls on a phone or tablet (touch
 if (BARE) (await import('./year/pace.js')).reach(state, storySave().part, storySave().step);      // each ability opens at its place in the story
 const yearGrow = BARE ? await import('./year/growing.js') : null;           // and where there is still something to grow is on its maps
 const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      // Story mode's own people teach in it
-school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
+school = SECOND && !BARE ? null : createSchool({ bench: benchNearest, story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
 treeView = school && createTreeView({ state, scene, renderer, camera, tree: school.tree, fresh: school.fresh, still: pausedStill, day: () => daylight().day > 0.35,
   go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, trees: !SECOND || BARE, save, bought: () => { sound.coin(); sound.surge(true); }, why: school.why, where: school.where } });
@@ -7523,7 +7541,7 @@ function offersHere() {
   if (barHere()) add(`${world.BAR.name}: ask round the bar`, barMenu, { card: true });
   const crowd = !sprint && v < 1.5 && hangouts.near(bike.x, bike.z, 9);
   if (crowd && !barHere()) add(crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`, () => hubMenu(crowd), crowd.kind === 'meet' || crowd.kind === 'party' ? { card: true } : { direct: true });
-  if (state.trouble && v < 1.5 && talkTo() < 0) add(`fix the ${troubleName(state.trouble)}`, fixMenu, { card: fixes(state).some(o => o.ok) });
+  if (state.trouble && v < 1.5 && talkTo() < 0 && !(state.trouble.told && lacking(state))) add(`fix the ${troubleName(state.trouble)}`, fixMenu, { card: fixes(state).some(o => o.ok) });
   if (nearGarage() && repairs.fixed(state, 'shed')) add(toHang(state).length ? `hang ${legendNames()}` : 'your shed', () => activities.menu('Your shed', [
     ...(toHang(state).length ? [{ label: `Hang ${legendNames()}`, note: `Up on the wall in a gold frame · ${toHang(state).length * HANG_PAY} caps and a trophy${toHang(state).length > 1 ? ' each' : ''}`, go: hangUp }] : []),
     ...unfinished().map(([b, i]) => ({ label: `Carry on with the ${b.name}`, note: `Half built: still to fit ${missing(b).map(placeName).join(', ')}`, go: () => { openParts('garage'); workshop.carryOn(i); } })),

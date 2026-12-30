@@ -4309,6 +4309,8 @@ if (OPEN.includes(MAP_ID)) {
 // through junctions, and one of them breaks down and can be helped.
 {
   const B = await import('./src/breakdowns.js'), { createRiders, JUNCTIONS } = await import('./src/riders.js');
+  // What you need for it is said for every kind when you have nothing, and not once you can fix it.
+  for (const kind of Object.keys(B.TROUBLE)) { const s = { trouble: { kind, where: 'front' }, toolkit: {} }; expect(B.lacking(s)?.need && B.lacking(s).from, `nothing is said to be needed for: ${kind}`); s.toolkit = { roll: true, tubes: 1, patches: 1, links: 1, spokes: 1, plugs: 1 }; expect(!B.lacking(s), `something is still needed, with everything, for: ${kind}`); }
   const { tuneFor } = await import('./src/tune.js'), { STOCK, normalise, SLOTS } = await import('./src/catalogue.js');
   let seed = 7;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -10587,6 +10589,11 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   expect(s.caps === S.PAY, 'going over a lesson again pays again');
   for (const id of ['oil', 'true', 'flat']) { S.begin(s, id); S.handOver(s); }
   expect(s.true < 0.97 && s.trouble?.kind === 'flat', 'Dana sets nothing up to mend'); s.trouble = null; S.drop(s);
+  // Tire pressure says what is next all the way: the clicks, counted, then the ride, counted down.
+  { const a = save(), set = n => { a.build.fit = { ...a.build.fit, psi: n }; }; a.odo = 0; set(2); S.reset(); S.tick(a, 0.5); S.begin(a, 'air'); expect(!S.airNow(a), 'tire pressure is asked for before it is given'); S.watch(a); S.handOver(a);
+    set(0); expect(S.airNow(a)?.clicks === 2 && !S.airNow(a).set, 'two clicks of air are not counted'); set(-1); S.tick(a, 0.5); expect(S.airNow(a).set, 'three clicks of air are not enough');
+    const g0 = S.airNow(a).goal; a.odo = 30; S.tick(a, 0.5); expect(/197 ft/.test(g0) && /98 ft/.test(S.airNow(a).goal), `the ride on new air does not count down: ${g0}, ${S.airNow(a).goal}`);
+    a.odo = 61; S.tick(a, 0.5); expect(!S.airNow(a) && S.looks(a, S.SKILL.air) === 2, 'tire pressure is not learnt by riding on it'); S.reset(); S.tick(s, 0.5); }
   for (const q of S.SKILLS) S.hit(q.id, q.enough);
   const all = S.tick(s, 0.5).concat(S.tick(s, 0.5));
   expect(all.filter(e => e.kind === 'bough').length === 8 && all.at(-1).kind === 'all' && S.tick(s, 0.5).length === 0, 'the whole tree red is not said, or said twice');
