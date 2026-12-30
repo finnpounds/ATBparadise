@@ -10600,6 +10600,11 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   }
   expect(!out.length && gold > shut * 3, `a putt pointed at the chains and pulled to the mark misses: ${out.slice(0, 5).join('; ')} (${gold} go in, ${shut} are blocked)`);
   expect(!through.length, `a hard putt does ${through[0]}`);
+  {   // the right stick, a throw being drawn (throws.js stickPull): all the way over is full power from straight down round to the side, tipped the way it points, and it is let go in the middle or over the top
+    const at = (deg, m = 1, on = true) => T.stickPull(Math.sin(deg / 57.3) * m, Math.cos(deg / 57.3) * m, on);
+    expect([-85, -60, -45, 0, 45, 60, 85].every(d => at(d)?.power === 1 && Math.abs(at(d).tip - Math.max(-1, Math.min(1, d / 57.3 / T.TIPPED))) < 0.01), 'a disc cannot be tipped right over and thrown hard');
+    expect(!at(0, 0.1) && !at(180) && !at(85, 1, false) && at(30, 0.5).power < 0.5, 'the stick draws a throw where it should not');
+  }
   const top = B.lies([0, 0], B.EACH - 1)[1] - height(0, 0); expect(top < T.BASKET.low + 0.05, 'a full basket stands up into the chains');
   const play = (...throws) => { const said = []; let end = null; const L = discLesson(k => said.push(k), v => { end = v; }), from = [L.begin()]; for (const r of throws) { L.threw(r); from.push(L.from); } return { said: said.join(), from, end, L }; };
   const well = { off: 0, power: 0.9, bank: 0.3, in: false, past: -5 }, badly = { off: 0.5, power: 0.3, bank: 0, in: false, past: -2 }, sunk = { ...well, in: true };
