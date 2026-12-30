@@ -132,6 +132,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
       if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
     }
     const pool = pools && nearestPool(cam);
+    if (pool && BELOW.alone) { best = last = null; U.reflOn.value = 0; }      // a flooded street (year/flood.js) fills the view: the sea behind it shows the sky alone, or the town would be drawn a third time for a strip of it
     if (!best && !pool) return render(s, cam);
     // Everything is placed here, once, for both pictures: the first is handed only some of it, and what it leaves out (you, the
     // riders, whatever has just been put up) would else be drawn where it last was.
