@@ -30,6 +30,11 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
   two and a half minutes before rain the heaps build and the grey comes over; with day and night on, mornings are misty (more after
   rain). `weatherSky('fog')` in the console to try one. Cost in software GL: within the noise (fair 33-34 frames in 10 s against
   30-37 on main, grey 33-35, fog 41-45).
+- Striped lakes (Finn, 2026-12-30, with a photo of Bidon Lake on High Flange: "some bodies of water are still glitched like this"). Two faults, both older than the lake; a lake
+  this far above the sea is what showed them. The picture of the shore was made for the sea 387 ft underneath, since only the distance on the map was counted: now the
+  drop to the water counts too (`reflections` in looks.js). And the shader looked the picture up by a place 30 m off, which on water at another level ran past its top edge and
+  drew that edge down the lake in stripes: now it goes by direction alone, so water at any level lands inside the picture (`REFLECT` in sky.js). On water at the picture's own level
+  that comes to the same dot as before. Water at a very different level from it fades to the sky alone (`reflY`; how fast is a guess). One picture a frame, as before.
 - Cheap looks (Finn, 2026-12-19, after testing graphics techniques for beauty against frame time: "frame rate is crucial. implement the 5
   that are close to free"; the measurements are in project files, graphics-tests/): Neutral tone mapping (exposure 1.15; AgX washed the
   colours out); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants

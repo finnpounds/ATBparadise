@@ -10455,6 +10455,11 @@ if (world.REPAIRS || acted.length) {
   S.say(16); S.dusk(17.7); for (let i = 0; i < 40; i++) S.ease(1); { const h = S.now(true); if (!(h > 16.5 && h < 17.2) || S.now(false) !== 16) bad.push(`forty seconds of evening from four is ${h}`); } S.say(16); for (let i = 0; i < 200; i++) S.ease(1); if (S.now(true) !== 17.7) bad.push(`it ends at ${S.now(true)}`);
   S.say(10); S.dusk(null); S.ease(60); if (S.now(true) !== 10) bad.push('the evening goes on into the morning');
   expect(!bad.length, `the hour in the stories: ${bad.join('; ')}`);
+  { // No statement has slid into the comment before it on its line: that took the month, and the snow with it, out of every free stretch in the stories (2026-12-30).
+    const { readFileSync, readdirSync } = await import('node:fs'), lost = [];
+    for (const f of readdirSync('src', { recursive: true })) if (f.endsWith('.js')) readFileSync(`src/${f}`, 'utf8').split('\n').forEach((l, i) => { const at = l.trimEnd().endsWith(');') ? l.lastIndexOf(' // ') : -1; if (at > 0 && l.slice(0, at).trim() && /[).;] if \([^()]*\) [\w.?]+\([^'"`]*\);\s*$/.test(l.slice(at))) lost.push(`${f}:${i + 1}`); });
+    expect(!lost.length, `code after a comment on the same line, which never runs: ${lost.join(', ')}`);
+  }
   // Nobody is sent to bed by daylight (Finn, 2026-12-30: "it says go to bed, but like it's the day"): every free stretch in Story mode that ends in bed is after sunset, or has its evening coming.
   const { readFileSync, readdirSync } = await import('node:fs'), { climateOf } = await import('./src/climate.js'), { YEAR_MAPS } = await import('./src/maps.js'), light = [], hours = { APRIL1: 1.5, OCT: 7.6, JAN: 10.5, EVENING: 9.6 }; let beds = 0;
   for (const f of readdirSync('src/year')) for (const l of readFileSync(`src/year/${f}`, 'utf8').split('\n')) { if (!/D\.taken\(bed,|bedtime\(D, bed,/.test(l) || /function\* bedtime/.test(l)) continue; beds++; const at = /hour: ([\d.]+)(?:, dusk: ([\d.]+))?(?:, month: (\w+))?/.exec(l), t = hours[at?.[3] ?? (f === 'slope.js' ? 'JAN' : '')], h = +(at?.[2] ?? at?.[1]), on = YEAR_MAPS[f.slice(0, -3)];      // (by the sun of the island the scene is on, not of the one this runs for)
