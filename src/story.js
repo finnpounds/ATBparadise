@@ -12,7 +12,7 @@ import { WORKSHOPS, SEGMENTS, SUMMITS, STASHES, PLATES, GARAGE, LITTER } from '.
 import * as world from './world.js';
 import { PEOPLE, person } from './people.js';
 import { BOOK } from './buildbook.js';
-import { PARTS, resolve } from './catalogue.js';
+import { PARTS, resolve, fitOf } from './catalogue.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { STATION, TABLES, KENDAMA, MINIGOLF, RANGE, COURSES, CATS } from './venues.js';
 import { ACTS } from './awards.js';
@@ -26,7 +26,7 @@ import * as repairs from './repairs.js';
 import { FIRST_DAY } from './firstday.js';
 import { prize } from './loot.js';
 import * as US from './units.js';
-import { LESSONS as BENCH, ALL_PAY, ALL_KITS, ALL_SAID } from './lessons.js';
+import { LESSONS as BENCH, ALL_PAY, ALL_KITS, ALL_SAID, AIR, airGoal } from './lessons.js';
 import { quest, paid } from './pay.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
@@ -498,13 +498,20 @@ export function answered(s, id) {
   taught(s, q, out);
   return out;
 }
+// Dana's tire pressure lesson, if you are on it: { clicks, set, goal }, for the parts screen to show the way (skills.js airNow is the tree's).
+export function sideAir(s) {
+  const on = s.side?.on?.['school-air'];
+  if (!on || s.side.done.includes('school-air')) return null;
+  const clicks = Math.abs(fitOf(s.build).psi - on.psi);
+  return { clicks, set: clicks >= AIR, goal: airGoal(clicks, (s.odo ?? 0) - on.from) };
+}
 // The side quests open now, for the map's Missions tab.
 export function sideQuests(s) {
   const sd = s.side;
   if (!sd) return [];
   return sides(s).filter(q => sd.on[q.id] && !sd.done.includes(q.id)).map(q => {
     const c = q.count?.(s, fill(s, sd.on[q.id]));
-    return { id: `side:${q.id}`, group: 'Side quests', title: `${q.now?.(s) ?? q.goal}${soFar(c) || ''}`, note: `${whoOf(q)} asked${q.pay ? ` · ${q.pay} caps` : ''}`, at: q.where?.(s) ?? null };
+    return { id: `side:${q.id}`, group: 'Side quests', title: `${q.now?.(s, sd.on[q.id]) ?? q.goal}${soFar(c) || ''}`, note: `${whoOf(q)} asked${q.pay ? ` · ${q.pay} caps` : ''}`, at: q.where?.(s) ?? null };
   });
 }
 
