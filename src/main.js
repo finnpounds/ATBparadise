@@ -29,6 +29,7 @@ import { LINE, holdFor, catchOn, swingOn } from './slingline.js';
 import { createSlinglineMesh } from './slinglineMesh.js';
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH, thrown } from './ragdoll.js';
 import { createMinimap, LIFT_COLOR } from './minimap.js';
+import { createWay, lines as wayLines } from './wayto.js';
 import { freshQuiet, stepQuiet } from './quiet.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
@@ -6747,8 +6748,11 @@ function startRace(s) {
   toast(`${s.name}: go! ${parLine(s)}. Enter or d-pad ◀ ▶ gives up.`);
   sound.go();
 }
+// A story's own places are not that: Dee's race down ends on the start of another sprint, and its clock and par came up over Dee's (Finn, 2026-12-30: "there's a timer glitch").
 function meantTo(s) {
   if (lined === s) return true;
+  if (window.yearCourse?.()) return false;
+  if (second && !state.tracked?.startsWith('skill:')) return !!state.waypoint?.mine && Math.hypot(state.waypoint.x - s.pts[0], state.waypoint.z - s.pts[1]) < 10;
   const at = (q, r) => q && Math.hypot(q.x - s.pts[0], q.z - s.pts[1]) < r;
   if (at(state.waypoint, 10) || repairs.ASKS.some(q => state.tracked === `side:${q.id}` && (q.count === true || q.count === 'sprint'))) return true;
   return at(followed()?.target, 1);
@@ -6787,6 +6791,25 @@ function errand() {
   const asked = state.peteAsked || (state.waypoint && Math.hypot(state.waypoint.x - BAG.x, state.waypoint.z - BAG.z) < 1);
   return (state.pete === 'carried' || asked) && { pts: BAG.pts, color: '#d946ef' };
 }
+
+// The lines lit on both maps: the race you are in or lined up for, a course somebody has set you (year/sides.js), an activity's own, Pete's errand, and
+// the way over the roads and trails to where you are headed (wayto.js): your own waypoint if you have set one, else the ★.
+const way = createWay(), RACE_LINE = '#38bdf8', GOLD_LINE = '#facc15', WAY_LINE = '#e879f9';
+let headed = null;
+function wayGoal() {
+  if (state.settings.wayLine === false || sprint || lined || window.yearCourse?.()?.run) return null;      // a course is lit by itself
+  const w = state.waypoint, star = !alleycat && followed(), at = star?.target;
+  if (w && !star?.race && !(at && Math.hypot(w.x - at.x, w.z - at.z) < 2)) return { x: w.x, z: w.z, color: WAY_LINE };
+  return at ? { x: at.x, z: at.z, color: GOLD_LINE } : null;
+}
+function litWays(dt, from) {
+  const race = sprint ? { pts: sprint.s.pts.slice(sprint.k), color: RACE_LINE } : lined ? { pts: lined.pts, color: RACE_LINE } : null, set = window.yearCourse?.();
+  headed = wayGoal(); way.step(from, headed, dt);
+  const on = headed && way.from(from, headed);
+  return [...on ? wayLines(on, headed.color) : [], set && { pts: set.pts, color: RACE_LINE }, race, activities.route(), errand()].filter(Boolean);
+}
+// How far that is, for the full map's line.
+function wayLong() { const on = headed && way.from(here(), headed); return on ? `${US.far(on.long)} to the ${headed.color === WAY_LINE ? 'waypoint' : '★'} by road and trail · ` : ''; }
 
 // Somebody by the trail: talk to them, and then, with something in the bag they might like, give them something (likes.js).
 let talkedTo = null, talkedAt = -1e9;
@@ -7050,7 +7073,7 @@ function afterYou(dt, now, marks, speed) {
   goalFrame(now);
   activities.golfTick(dt);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
-  minimap.draw(bike, marks, [], bike.wind, stepQuiet(quiet, speed, false, dt));
+  minimap.draw(bike, marks, litWays(dt, bike), bike.wind, stepQuiet(quiet, speed, false, dt));
   mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
   renderer.render(scene, camera);
 }
@@ -7543,7 +7566,7 @@ function offersHere() {
   if (racing) return first ?? { list: all.slice(0, 1), ask: false };
   const dash = v < 6 && dares.dashAt(bike.x, bike.z);
   if (dash) add(`race to ${dash.to.n.replace(/^The /, 'the ')}`, () => { dares.start(dash); sound.go(); toast(`${dash.title}: go! ${asks(dash)}.`, 4); }, { note: state.dares?.[dash.id] ? `${asks(dash)} · your best ${state.dares[dash.id]} s` : asks(dash), direct: true });
-  if (slow) for (const gate of gatesHere(bike)) if (gate.s !== lined) add(`race the ${gate.s.name.replace(/^The /, '')}`, () => lineUp(gate), { note: parLine(gate.s) });
+  if (slow && !window.yearCourse?.()) for (const gate of gatesHere(bike)) if (gate.s !== lined) add(`race the ${gate.s.name.replace(/^The /, '')}`, () => lineUp(gate), { note: parLine(gate.s) });
   railbiking?.offers(add, slow);
   const job = trailJob();
   if (job) add(JOBS[job.kind].verb, () => workHere(job), { card: true });
@@ -7833,7 +7856,7 @@ renderer.setAnimationLoop(now => {
       mapCursor.label = bigmap.onSmall(mapCursor) ? BARE ? 'The islands' : 'Every island' : t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Follow: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
-    return bigmap.draw(here(), mapMarks(true), state.waypoint, BARE ? '★ where you’re headed · ◆ something else to do' : `Finds ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
+    return bigmap.draw(here(), mapMarks(true), state.waypoint, wayLong() + (BARE ? '★ where you’re headed · ◆ something else to do' : `Finds ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`), pad && mapCursor, litWays(dt, here()));
   }
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
   swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
@@ -7915,7 +7938,7 @@ renderer.setAnimationLoop(now => {
     promptEl.classList.remove('show');
     footCamera = activities.onFoot() ? { yaw: activities.camYaw() } : null;
     if (activities.onFoot()) footHud(dt, now);
-    minimap.draw(here(), mapMarks(false), [activities.route()].filter(Boolean));
+    minimap.draw(here(), mapMarks(false), litWays(dt, here()));
     weatherNow(dt);
     fallNow(dt);
     trailFx.frame(dt, camera.position);                // leaves go on falling round you in every game off the bike
@@ -8217,7 +8240,7 @@ renderer.setAnimationLoop(now => {
     state.waypoint && `waypoint ${US.far(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))}`,
     ...(idle ? [state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.high > 0 && `high ${clock(state.high).slice(0, -2)}`, state.fed > 0 && `fed ${clock(state.fed).slice(0, -2)}`] : []), state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     state.trouble && `⚠ ${troubleName(state.trouble)}`, rest(`${state.caps} caps`), at >= 0 && rest(world.WORKSHOPS[at].name)].filter(Boolean).join(' · ');
-  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind, stepQuiet(quiet, speed, bike.walking, dt));   // the race being ridden, lit up
+  minimap.draw(bike, marks, litWays(dt, bike), bike.wind, stepQuiet(quiet, speed, bike.walking, dt));
   mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
   photo.stand(dt);
   renderer.render(scene, school?.eye(camera) ?? camera);

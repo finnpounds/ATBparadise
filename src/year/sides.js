@@ -14,6 +14,8 @@ import { MAP_ID } from '../maps.js';
 import { height } from '../world.js';
 import { machine } from '../machines.js';
 import { routeBetween } from '../riders.js';
+import { startSprint, stepSprint } from '../runs.js';
+import { stretch } from '../wayto.js';
 import { quest } from '../pay.js';
 import { load, noted } from '../second/save.js';
 import { people, PEOPLE } from './kit.js';
@@ -134,13 +136,20 @@ export function besides(D) {
     },
 
     // ---- Down the hill against a time. It starts as you leave the top, as often as you like. ----
+    // The whole way down is lit on both maps from when you are told of it till it is beaten (Finn, 2026-12-30: "it would be nicer to have the path on the minimap the whole time"): main.js litWays, by yearCourse.
     *record(q, W) {
-      const s = all[q.id], dee = who(W.who ?? 'Dee', [q.at[0] + 2.6, q.at[1] + 1.2, q.at[2]]), [x, z] = q.at, end = { x: q.end[0], z: q.end[1] }; if (q.id === 'record') yield* lendKen(D, dee, { spot: spot(dee), chat, keep, far, list: (t, n) => aim(q, t, spot(dee)(), n) }); yield* meet(q, W, dee, W.ask(clock(q.secs))); S.say(W.go, 3);
-      S.later(() => tally()); if (!s.done) S.par(function* () { for (;;) { yield* D.taken(spot(dee), W.take, 3.4); yield* chat(dee, s.done ? W.after : [W.ask(clock(q.secs))[0], W.go]); } }());
-      while (!s.done) {
-        aim(q, W.name, { x, z }); while (far(x, z) > 12) yield; while (far(x, z) <= 14) yield; aim(q, W.goal, end); hold(true); let t = 0, over = null;
-        while (over === null) { t += yield; tally(`<b style="font-size:1.5em">${clock(t)}</b><br>${W.who ?? 'Dee'} ${clock(q.secs)}`); if (far(end.x, end.z) < 9) over = t <= q.secs; else if (far(x, z) < 8 && t > 4 || t > q.secs * 2) over = 'again'; }
-        hold(false); tally(); if (over === true) { chime(784); yield* chat(null, W.done(clock(t))); yield* finish(q, W); } else if (over === false || t > q.secs) { S.say(W.over, 3); yield* S.wait(1); }
+      const s = all[q.id], name = W.who ?? 'Dee', dee = who(name, [q.at[0] + 2.6, q.at[1] + 1.2, q.at[2]]), [x, z] = q.at, end = { x: q.end[0], z: q.end[1] }, course = { pts: stretch(q.way, q.at, q.end) };
+      if (q.id === 'record') yield* lendKen(D, dee, { spot: spot(dee), chat, keep, far, list: (t, n) => aim(q, t, spot(dee)(), n) }); yield* meet(q, W, dee, W.ask(clock(q.secs))); S.say(W.go, 3);
+      const show = t => tally(`<b style="font-size:1.5em">${clock(t)}</b><br>${name} ${clock(q.secs)}`); let run = null, set = !s.done; course.length = course.pts.reduce((l, v, i, p) => i > 1 && i % 2 === 0 ? l + Math.hypot(v - p[i - 2], p[i + 1] - p[i - 1]) : l, 0);
+      const lit = () => !set || state.tracked !== `side:${q.id}` && !run ? null : run ? { run: true, pts: course.pts.slice(run.k) } : course; window.yearCourse = lit; S.later(() => { tally(); if (window.yearCourse === lit) delete window.yearCourse; });
+      if (!s.done) S.par(function* () { for (;;) { yield* D.taken(spot(dee), W.take, 3.4); yield* chat(dee, s.done ? W.after : [W.ask(clock(q.secs))[0], W.go]); follow(q.id); } }());
+      // Ready once you have been at the top, or been told of it; off as you go out of the top down the hill. Away some other way, it waits for you to come back.
+      const down = () => { const m = D.me(); let d = 1e9; for (let i = 0; i < course.pts.length; i += 2) d = Math.min(d, Math.hypot(course.pts[i] - m.x, course.pts[i + 1] - m.z)); return d < 12; };
+      for (let ready = true; !s.done;) {
+        aim(q, W.name, { x, z }); for (let d; (d = far(x, z)) <= 14 || !ready || !down();) { ready = d <= 14 || ready && d < 60; yield; }
+        ready = false; aim(q, W.goal, end); hold(true); run = startSprint(course); let over = null;
+        while (over === null) { const how = stepSprint(run, D.b, {}, yield); show(run.t); if (how === 'done') over = run.t <= q.secs; else if (how === 'gone' || far(x, z) < 8 && run.t > 4 || run.t > q.secs * 2) over = 'again'; }
+        const { t } = run; run = null; hold(false); if (over === true) { set = false; chime(784); yield* chat(null, W.done(clock(t))); tally(); yield* finish(q, W); } else { if (over === false || t > q.secs) { S.say(W.over, 3); yield* S.wait(3); } tally(); }
       }
       yield* linger(dee, W);
     },

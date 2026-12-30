@@ -624,6 +624,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/jobs.js`, `src/jobbook.js` | The mission book. jobs.js, no rendering: its tabs (`TABS`, by mission group), what a mission's page says (`entry`) and what is done, read off the save (`finished`). jobbook.js draws it: the list, the page, the pencil map, and the order book of the story's repairs. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `src/geardial.js` | The gears seen from above, over the power bar: where the chain is (rules, run by check.mjs) and the drawing of it. |
+| `src/wayto.js` | The way over the roads and trails to your waypoint or the ★: the net of paths, the search, and the lines both maps draw. No rendering. |
 | `src/quiet.js` | Which marks the minimap shows while you roll. Rules only; minimap.js draws by it. |
 | `src/soundwake.js` | The page's one audio context, shared by all that sounds: started by a key or a click, started again if the browser stops it, and the line that asks for a key when only a controller is in use. |
 | `src/soundgate.js` | "Click to start", before a scene that begins by itself on a page the browser keeps silent. Never seen where the sound is allowed. |

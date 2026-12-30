@@ -6102,6 +6102,27 @@ if (OPEN.includes(MAP_ID)) {
   expect(MAP_ID !== 'fourwinds' || (bridges.length >= 10 && world.LINKS.some(l => l.trail === 'Lily Pond Loop')), `Four Winds: ${bridges.length} footbridges, Lily Pond Loop ${world.LINKS.some(l => l.trail === 'Lily Pond Loop') ? 'joined' : 'still joins nothing'}`);
   console.log(`\nFootbridges: ${rows.join('; ') || 'none'}. Links: ${world.LINKS.map(l => `${l.trail} to ${l.to || 'a path'} (${l.len.toFixed(0)} m)`).join('; ') || 'none'}`);
 }
+// The way on the map (wayto.js): nearly every path joins up, a way goes from anywhere to anywhere on them in steps no longer than the paths' own, wherever you turn off it goes on
+// from there, and finding it never holds a frame up. And the courses Story mode sets you run the whole of their hill.
+{
+  const W = await import('./src/wayto.js'), way = W.createWay(), bad = [], ends = world.PATHS.filter(p => p.pts.length > 20), spot = i => { const p = ends[i % ends.length].pts, k = 2 * Math.floor(p.length / 4); return { x: p[k], z: p[k + 1] }; };
+  let slowest = 0, frames = 0, ways = 0, far = 0;
+  for (let i = 0; i < 10; i++) {
+    const a = spot(i * 7 + 1), b = spot(i * 13 + 5); if (Math.hypot(a.x - b.x, a.z - b.z) < 80) continue;
+    way.step(a, null, 1); for (let n = 0; n < 4000 && !way.ready(); n++) { const t = performance.now(); way.step(a, b, 1 / 60); slowest = Math.max(slowest, performance.now() - t); frames++; }
+    const w = way.from(a, b, i * 1000); if (!w) { bad.push(`no way from ${Math.round(a.x)}, ${Math.round(a.z)} to ${Math.round(b.x)}, ${Math.round(b.z)}`); continue; }
+    ways++; const N = way.net(), main = N.sizes.indexOf(Math.max(...N.sizes)), on = q => { let d = 1e9, k = 0; for (let j = 0; j < N.n; j++) { const e = Math.hypot(N.X[j] - q.x, N.Z[j] - q.z); if (e < d) { d = e; k = j; } } return N.piece[k] === main; };
+    if (on(a) && on(b) && w.off > 12) bad.push(`the way to ${Math.round(b.x)}, ${Math.round(b.z)} stops ${Math.round(w.off)} m short`);
+    for (let k = 4; k < w.pts.length - 2; k += 2) far = Math.max(far, Math.hypot(w.pts[k] - w.pts[k - 2], w.pts[k + 1] - w.pts[k - 1]));
+    const k = 2 * Math.floor(w.pts.length / 4), half = { x: w.pts[k] + 3, z: w.pts[k + 1] + 3 }, left = w.long, on2 = way.from(half, b, i * 1000 + 500); if (on2 && on2.long > left + 20) bad.push('half way there is farther off than the start');
+  }
+  const N = way.net(), joined = Math.max(...N.sizes) / N.n, step = Math.max(...world.PATHS.flatMap(p => p.pts.map((v, i) => i > 1 && i % 2 === 0 ? Math.hypot(v - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]) : 0)));
+  if (joined < (MAP_ID === 'harvard' ? 0.8 : 0.9)) bad.push(`only ${(joined * 100).toFixed(0)}% of the paths join up`);
+  if (far > step + 10) bad.push(`a way jumps ${far.toFixed(0)} m`);
+  for (const q of (await import('./src/year/sidelist.js')).SIDES[MAP_ID] ?? []) if (q.way) { const p = W.stretch(q.way, q.at, q.end); if (Math.hypot(p[0] - q.at[0], p[1] - q.at[1]) > 12 || Math.hypot(p.at(-2) - q.end[0], p.at(-1) - q.end[1]) > 9) bad.push(`${q.id}: its course does not run from its start to its end`); }
+  expect(!bad.length, `the way on the map: ${bad.join('; ')}`);
+  console.log(`\nThe way on the map: ${ways} looked for over ${N.n} points, ${(joined * 100).toFixed(0)}% joined up, in ${frames} frames, the slowest ${slowest.toFixed(1)} ms`);
+}
 // Named ways that something built used to stand across (docs/trails.md, "Ways with something built across them"): the bike rides straight on through each, both ways.
 {
   const OPENED = { redwood: [['Bald Hills Road', 403, 20], ['Prairie Creek Trail', 403, 22]], homespoke: [['Birch Way', 279, -31]], driftless: [['Coon Prairie Road', -662, 361], ['Oxbow Trail', -860, 226]],

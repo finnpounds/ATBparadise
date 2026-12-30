@@ -16,7 +16,7 @@ export const SIDES = {
     { id: 'signs', at: [-115.6, 69.4, 0.7], open: c => (c.step === 'rest' || ['hole', 'april'].includes(c.part)) && !c.done('signs') || c.told('signs') && !c.done('signs'),
       spots: [[-88, 166, -262, 226], [-24, 16, -96, 276], [168, 252, 112, 4]] },      // each with what it ought to point at
     { id: 'gull', at: [-70, 176, 0.6], open: c => !!c.noted('lift'), spots: [[-58, 190], [-10, 208], [52, 228], [-14, 200]] },
-    { id: 'record', at: [226, -62, 2.4], end: [172, 248], secs: 90, open: c => !!c.noted('lift') },
+    { id: 'record', at: [226, -62, 2.4], end: [172, 248], way: 'Easy Does It', secs: 90, open: c => !!c.noted('lift') },
     { id: 'mail', at: [-250, 214, 2.4], open: c => !!c.noted('signal'), spots: [[-43, -10], [156, 270], [342, -187], [243, -57]] },
     { id: 'finn', at: [-262.5, 219, -0.35], home: [-283, -36, -1.571], open: () => true },      // home: his stable, which way its front looks
     { id: 'flat', at: [-240, 20, 2.2], open: c => c.tool('pump') && !evening(c) && !(c.told('signs') && !c.done('signs')) && !((c.step === 'rest' || ['hole', 'april'].includes(c.part)) && !c.done('signs')) },
@@ -38,7 +38,7 @@ export const SIDES = {
     { id: 'sketches3', words: 'sketches', open: () => true, spots: [[62, 8, 5.2], [38, -592, 2.6], [-70, -300, 0.4], [330, 150, 4.6], [612, -62, 4]] },
     { id: 'posters', at: [30, -12, 0.4], open: () => true, spots: [[-52, 8, 2.4], [64, 20, 4.4], [4, -44, 0.2], [30, 150, 3.6], [-300, 90, 1.7]] },
     { id: 'lost', at: [600, -96, 5.2], open: () => true, spots: [[575, -62], [545, -75], [565, -120], [612, -52], [628, -108]] },
-    { id: 'road', words: 'road', at: [38, -592, 0.6], end: [335, -271], secs: 115, open: () => true },
+    { id: 'road', words: 'road', at: [38, -592, 0.6], end: [335, -271], way: 'Long Spoke Road', secs: 115, open: () => true },
     { id: 'cones', at: [5, -6, 0.4], first: [-3, -14], step: [0.2, -8.5], n: 9, open: () => true },
     { id: 'pig', at: [66, 34, 3.8], pen: [74, 24, 1.83], loose: [122, 11], open: () => true },
     { id: 'maypole', at: [15, 68, 3.9], pole: [4, 60], open: () => true },

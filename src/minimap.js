@@ -87,7 +87,7 @@ export function createMinimap() {
   document.body.appendChild(el);
   const ctx = el.getContext('2d');
 
-  // routes: lines to light up, such as the sprint being ridden: [{ pts: [x, z, x, z, ...], color }].
+  // routes: lines to light up, such as the sprint being ridden: [{ pts: [x, z, x, z, ...], color, thin, dash }]. thin: the way somewhere (wayto.js), dash: where it is over open ground.
   // wind: [x, z] m/s at the bike, drawn as a white arrow below the bike, pointing the way the air is going.
   // quiet: 0 to 1, how far the marks that aren't close have faded, as you roll (quiet.js).
   const draw = (bike, marks, routes = [], wind = null, quiet = 0) => {
@@ -100,6 +100,7 @@ export function createMinimap() {
     ctx.drawImage(map, -bike.x - world.HALF, -bike.z - world.HALF);
     drawLifts(ctx, 2.6, (x, z) => [x - bike.x, z - bike.z]);
     for (const r of routes) {                        // a glowing line: a wide soft stroke under a bright one
+      if (r.thin) { drawWay(ctx, r, 5, (x, z) => [x - bike.x, z - bike.z]); continue; }
       ctx.beginPath();
       for (let i = 0; i < r.pts.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](r.pts[i] - bike.x, r.pts[i + 1] - bike.z);
       ctx.lineCap = ctx.lineJoin = 'round';
@@ -215,6 +216,15 @@ export function drawLifts(ctx, w, at) {
   ctx.restore();
 }
 export const LIFT_COLOR = '#1f3b5a';
+// A way lit on either map (wayto.js), w wide in the canvas's units: its color on a dark edge, so that it reads on a pale road and on dark woods.
+export function drawWay(ctx, r, w, at) {
+  ctx.save();
+  ctx.lineCap = ctx.lineJoin = 'round'; if (r.dash) ctx.setLineDash([w * 0.4, w * 2.2]);
+  ctx.beginPath(); for (let i = 0; i < r.pts.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](...at(r.pts[i], r.pts[i + 1]));
+  ctx.strokeStyle = 'rgba(20, 24, 22, .7)'; ctx.lineWidth = w * 1.7; ctx.stroke();
+  ctx.strokeStyle = r.color; ctx.lineWidth = w; ctx.stroke();
+  ctx.restore();
+}
 
 // The shapes that say what a mark is for (Finn, 2026-12-20: "a little star on the map or a special symbol for your story
 // objective, different symbols for the secondary objectives. Like make it not cluttered"): a gold star is what you are
