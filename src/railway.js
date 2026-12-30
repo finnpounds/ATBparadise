@@ -15,6 +15,7 @@
 // RAIL: { hub: { x, z, y, name }, lines: [{ halt, i (its index in world.LOOP), name, rack, grade, len, pts: [{ s, x, z, y, g
 // (the ground), c (y - g), kind: 'via' | 'tun' | 'low' }], piers: [{ x, z, g, y }], portals: [{ s, x, z, y, out }], heading }] }.
 import * as world from './world.js';
+import { MAP_ID } from './maps.js';
 import { layViaduct } from './viaduct.js';
 import { profile, STEP } from './profile.js';
 export { STEP };
@@ -23,8 +24,10 @@ export const PLATFORM = 34;                // metres of level platform at each e
 export const OVER = 6.5;                   // the deck's height over the ground at a platform (and the least over a road or trail)
 export const SPEED = { train: 16, rack: 8 };   // m/s, as run (a ride is sped up three times)
 const ADHESION = 0.08;                     // the steepest a train's wheels take; past it a line is a rack railway
+const OPEN = [ADHESION, 0.1];              // the grades tried to get a wheeled line over the hills in the open, before it is given a tunnel (the Pöstlingbergbahn climbs 11% on its wheels)
 export const HOUSE = { w: 7.2, d: 3.6, out: 2.1 }, FOOT = 6;   // a yard's station house, its middle `out` metres past the buffers; and the metres of stone footing under the deck
 const SPAN = 24;                           // metres between piers
+const NO_PIER = { fourwinds: [[270, 858, 12]] };   // [x, z, metres] no pier stands in: a way laid after the railway (the Underhang's road down the canyon wall, cliffStreet.js) and the runway of the plane by it
 export const RAIL = { hub: null, lines: [] };
 
 // The top of any building within 3 m of (x, z), plus 3 m: the deck goes over a roof, never through it.
@@ -56,7 +59,7 @@ export function layRail(station, clear = false) {
     const pts = [];
     for (let k = 0; k <= n; k++) {
       const s = k * step, x = hx + ux * s, z = hz + uz * s;
-      pts.push({ s, x, z, g: world.height(x, z), wet: world.surfaceAt(x, z) === 'water', roof: roofOver(x, z), path: pathGap(x, z) < 3 });
+      pts.push({ s, x, z, g: world.height(x, z), bank: Math.max(...[-3, 0, 3].map(v => world.height(x + uz * v, z - ux * v))), wet: world.surfaceAt(x, z) === 'water', roof: roofOver(x, z), path: pathGap(x, z) < 3 });
     }
     // The halt's platform level: over the ground under it.
     let end = -Infinity;
@@ -75,9 +78,12 @@ export function layRail(station, clear = false) {
       if (p.path) return c >= 5 || c <= -4.5 ? 2.4 : Infinity;   // a trail crossing: over it on a bridge, or under it with the train's roof well down
       return 25;                                           // a cutting or a low bank: only going into a tunnel
     };
-    const best = profile(pts.map(p => p.g), fixed, grade, cost);
+    // Over the hills in the open wherever that can be done (Finn, 2026-12-30: "Trains going through mountains from Hoodoo to Hollis"): the land has no hole in it for a tunnel, so a ride through one was a train
+    // sunk in the hillside, with the camera out on top. The rails stay over the ground, the bank beside them too.
+    const inOpen = (k, y) => y < pts[k].bank + 1 ? Infinity : cost(k, y), land = pts.map(p => p.g);
+    const best = (rack ? [grade, 0.48] : OPEN).reduce((got, steep) => got ?? profile(land, fixed, steep, inOpen), null) ?? profile(land, fixed, grade, cost);
     if (!best) continue;
-    pts.forEach((p, k) => { p.y = best.y[k]; p.c = p.y - p.g; p.kind = p.c >= 4 ? 'via' : p.c <= -4 ? 'tun' : 'low'; delete p.wet; delete p.roof; });
+    pts.forEach((p, k) => { p.y = best.y[k]; p.c = p.y - p.g; p.kind = p.c >= 4 ? 'via' : p.c <= -4 ? 'tun' : 'low'; delete p.wet; delete p.roof; delete p.bank; });
     // Where it goes into a hill and comes out: a portal facing out of the hill.
     const portals = [];
     for (let k = 1; k < pts.length; k++) if ((pts[k].kind === 'tun') !== (pts[k - 1].kind === 'tun')) {
@@ -96,7 +102,7 @@ export function layRail(station, clear = false) {
       for (const o of [0, 3, -3, 6, -6, 9, -9]) {
         const q = pierAt(Math.max(1, Math.min(L - 1, s + o)));
         if (q.kind !== 'via' || q.y - q.g < 2.5) break;
-        if (pathGap(q.x, q.z) > 1.4 && !world.BUILDINGS.some(b => Math.abs(b.x - q.x) < b.w / 2 + 1.5 && Math.abs(b.z - q.z) < b.d / 2 + 1.5) && !world.STASHES.some(t => Math.hypot(t.x - q.x, t.z - q.z) < 2.5)) { p = q; break; }
+        if (pathGap(q.x, q.z) > 1.4 && !NO_PIER[MAP_ID]?.some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r) && !world.BUILDINGS.some(b => Math.abs(b.x - q.x) < b.w / 2 + 1.5 && Math.abs(b.z - q.z) < b.d / 2 + 1.5) && !world.STASHES.some(t => Math.hypot(t.x - q.x, t.z - q.z) < 2.5)) { p = q; break; }
       }
       if (p) piers.push({ x: p.x, z: p.z, g: p.g, y: p.y });
     }
