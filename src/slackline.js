@@ -83,8 +83,9 @@ export function laySlack({ MOORED, TRAPS, deck, pieceAt }) {
   floor(RAMP, foot, y); for (const d of Object.values(DECKS)) floor(d);
   Object.assign(SLACK, { on: true, y, wy, foot });
 
+  // (Each has the deck for its underside, so with the lake dry it stops nobody riding or walking under the town.)
   // Solid boxes in a hut's own frame: p to the side, q toward its front.
-  const wall = (H, p, q, w, d, low, top) => { const s = Math.sin(H.a), c = Math.cos(H.a), [x, z] = at(H.u, H.v); world.addSolid(x + s * q + c * p, z + c * q - s * p, s, c, w / 2, d / 2, low, top === undefined ? y + EAVE + KEEL : y + top); };
+  const wall = (H, p, q, w, d, low, top) => { const s = Math.sin(H.a), c = Math.cos(H.a), [x, z] = at(H.u, H.v); world.addSolid(x + s * q + c * p, z + c * q - s * p, s, c, w / 2, d / 2, low, top === undefined ? y + EAVE + KEEL : y + top, y); };
   for (const H of HUTS) {
     const T = 0.16, side = (H.w - H.door) / 2;
     wall(H, 0, -H.d / 2, H.w, T); for (const k of [-1, 1]) { wall(H, k * H.w / 2, 0, T, H.d); wall(H, k * (H.w / 2 - side / 2), H.d / 2, side, T); }
@@ -92,8 +93,8 @@ export function laySlack({ MOORED, TRAPS, deck, pieceAt }) {
     wall(H, H.w / 2 - 1, H.d / 2 - 1.5, 0.95, 0.95, 0.5, 0.45);                // the curb round the fishing hole in its floor
   }
   for (const H of [...HOMES, SMOKEHOUSE]) wall(H, 0, 0, H.w, H.d);
-  for (const [u, v, w, d, h] of LOW) { const [x, z] = at(u, v); world.addSolid(x, z, 0, 1, w / 2, d / 2, h, y + h); }
-  for (const [u, v, a] of SEATS) { const [x, z] = at(u, v); world.addSolid(x, z, Math.sin(a), Math.cos(a), 0.9, 0.21, 0.55, y + 0.9); }
+  for (const [u, v, w, d, h] of LOW) { const [x, z] = at(u, v); world.addSolid(x, z, 0, 1, w / 2, d / 2, h, y + h, y); }
+  for (const [u, v, a] of SEATS) { const [x, z] = at(u, v); world.addSolid(x, z, Math.sin(a), Math.cos(a), 0.9, 0.21, 0.55, y + 0.9, y); }
   for (const [u, v] of RODS) { const [x, z] = at(u, v); world.addSolid(x, z, 0, 1, 0.22, 0.22); }
 
   // What is tied up. Each pier is to its boats what a marina is (marinas.js): a frame with its heading out.
