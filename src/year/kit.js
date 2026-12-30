@@ -39,7 +39,7 @@ export function* snug(D, words, secs, each, slipped = () => {}) {
 export const OCT = 7.6;       // the middle of October: the game's year begins in March
 export const COAT = wear({ top: 'thermal', over: 'chore-coat', bottoms: 'jeans-rolled', shoes: 'boots' }, ME);
 // Who flies the seaplane that lands on Old Chainstay's lake (lake.js): in the clothes they have in Explore (newfolk.js).
-export const LINNET = { kit: { head: 'none', top: 'thermal', over: 'chore-coat', bottoms: 'work-pants', shoes: 'work-boots', carry: 'scarf' }, look: { skin: 4, hair: 'short', hairColor: 'auburn', beard: 'none', height: 177 } };
+export const LINNET = { kit: { head: 'none', top: 'thermal', over: 'detroit-jacket', bottoms: 'work-pants', shoes: 'work-boots', carry: 'scarf' }, look: { skin: 4, hair: 'short', hairColor: 'auburn', beard: 'none', height: 177 } };
 // And who is out in the rain on Topcap (topcap.js).
 export const PHILO = wear({ head: 'bucket', top: 'wool-sweater', over: 'mackinaw', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 5, hair: 'short', hairColor: 'grey', height: 164 });
 export const PEOPLE = {
@@ -105,7 +105,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   let said = 0;
   give(st, 'hex'); if (bridge) turnedAway(st, 'bridge');      // (bridge: false before you have been to look at it. Said here as well, for a game that was past them before there was a roll)
   const eat = id => { (st.eaten ??= []).push(id); D.sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
-  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(sheetPocket(), window.yearFinn?.() ?? []);
+  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3]) && (p[3] !== 'orange' || bridge || noted('drawn') || load().part !== 'dusk')).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(sheetPocket(), window.yearFinn?.() ?? []);
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
   window.yearMissions = () => D.apart ? D.sideJobs?.() ?? [] : [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   // And where each of those stands in the world, for the marks over them (sidemarks.js) and the button there: also what nobody has told you of yet (`quiet`), which is on no list or map and shows only from close by.

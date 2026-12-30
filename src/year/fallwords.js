@@ -48,14 +48,14 @@ export const BEFORE = {
   lake: { take: 'sit by the lake with Wren', words: ['Wren: I only stayed for one more swim.', 'How many was that?', 'Wren: All of them.'], after: ['Wren: It’s a good lake.'] },
   peek: ['Wren: You fold your socks?', 'I did then.'], notyet: ['Wren: It isn’t finished.', 'It’s how I found you.'], give: 'Take the book', creep: 'Reach in while you’re not looking', put: 'Put it in the envelope', who: 'Hello?', heard: ['Hello? Is somebody there?'], cat: 'Miaow',
   meow: ['Miaow.', 'It’s only the cat.'], out: ['Wren: You’ve got a cat?', 'No. I looked for it for an hour.'],
-  list: 'The night before you came', shop: ['We’re shut. Is that you? You look older.', 'Weren’t you just in here for socks?'], shelf: 'One line left on the list', end: 'The first train’s yours. It’s at six, and Wren’s in no hurry.', board: { goal: 'The first train', take: 'take the first train', note: 'You’ll be on it. Sit behind yourself' },
+  list: 'The night before you came', shop: ['We’re shut. Is that you? You look older.', 'Weren’t you just in here for socks?'], shelf: 'One line left on the list', end: 'The first train’s yours. It’s tomorrow at noon, and Wren’s in no hurry.', board: { goal: 'The first train', take: 'take the first train', note: 'You’ll be on it. Sit behind yourself' },
 };
 
 // The first train again, from the seat behind.
 export const FIRST = {
   title: 'The first train', head: 'THE RINGHAM POST', news: ['DRAWBRIDGE', 'STILL UP'], more: ['Rain expected', 'New fix-it person', 'on the last train', 'Lost: one cat', 'Found: one glove'],
   wrong: ['Wren: It’s upside down.'], turn: 'Turn it round', look: 'Look over the top', you: ['Wren: That’s you?', 'That’s me.', 'Wren: You look dry.', 'Give it a minute.'],
-  wet: ['Wren: That’ll be the hill.'], soaked: ['Chris: You’re soaked.', 'You: I was reading. Then I was in the book.'], morning: ['Chris: Morning.'], up: 'Paper up!', who: ['You: Who was that?', 'Chris: Two newspapers.'],
+  wet: ['Wren: That’ll be the hill.'], soaked: ['Chris: You’re soaked.', 'You: I was reading. Then I was in the book.'], morning: ['Chris: Hello.'], up: 'Paper up!', who: ['You: Who was that?', 'Chris: Two newspapers.'],
   over: ['Chris: One each.'], take: 'Take the orange', thanks: ['Wren: I like Chris.'], stop: ['Conductor: Mind the gap.'], go: ['Wren: After you.', 'I’ve just gone.'],
 };
 

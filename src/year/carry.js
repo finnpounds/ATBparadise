@@ -28,13 +28,16 @@ const cool = (n, top, head = 'none') => ({ kit: { ...PEOPLE[n].kit, over: 'none'
 const CAST = { ...FOLK, ...LOCALS, Hal: cool('Hal', 'tee-cream', 'mill-cap'), Dot: cool('Dot', 'tee-sky', 'straw-hat'), Walt: cool('Walt', 'ringer-red', 'bucket'), Dee: cool('Dee', 'tee-cream'), Mo: cool('Mo', 'tee-sky'), Ines: cool('Ines', 'tee-cream', 'straw-hat'), Edie: cool('Edie', 'tee-rust', 'straw-hat'), Frank: cool('Frank', 'tee-cream', 'ushanka'), Ferris: cool('Ferris', 'tee-sky'), Nell: cool('Nell', 'tee-rust'), Wendell: cool('Wendell', 'tee-cream', 'straw-hat'), Bo: cool('Bo', 'ringer-red'), Junie: cool('Junie', 'tee-sky'), Tove: cool('Tove', 'tee-cream') };
 const BOTH = [[-0.14, 0.95, 0.42], [0.14, 0.95, 0.42]];
 
+// The sign by the puddle since March.
+export const signed = (D, two = false) => { const { S, V } = D, p = D.P.puddle, q0 = set(D, null, { x: p.x, z: p.z + 2.9 }, { exact: true, yaw: PI }), g = S.add(new THREE.Group()), c = paper(0.62, 0.36, { px: 700, bg: '#f3ecd8', ink: '#2c3a36', basic: false }), s = q0.v(1.9, 0, 3.7); c.draw([[W.sign[0], 350, 150, 88, { weight: 700, align: 'center' }], [W.sign[1], 350, 300, 120, { font: HAND, weight: 700, align: 'center' }]]); c.position.set(0, 1.12, 0.03); g.add(solid([[C(0.03, 0.03, 1.4, 8), 0x7a5232, 0, 0.7, 0], [B(0.68, 0.42, 0.03), 0x7a5232, 0, 1.12, 0]]), c); g.position.copy(s); g.rotation.y = q0.yaw + PI + 0.35; if (two) { const n = paper(0.24, 0.17, { px: 600, bg: '#f3ecd8', ink: '#2c3550', basic: false }); n.draw([[W.letter, 300, 250, 130, { font: HAND, weight: 700, align: 'center' }]]); n.position.set(0, 0.8, 0.05); g.add(n); } return g; };      // (two: with what Hal pinned up under it)
+
 export function steps(D) {
   const { S, P, V, clamp, lerp, ease, height, sound, input } = D, K = handy(D), { talk, folk, face } = people(D, K, CAST), SKIN = { sleeve: 0x2f56a8 }, M = D.host.mended, p = P.puddle, Y = height(p.x, p.z), at = V(p.x, Y, p.z);
   ask(() => true);
   const town = () => { Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 }); S.par((function* () { for (;;) { M.frame(); yield; } })()); };
   // The last puddle, k of it left, and the bare mud round it where there was more; the sign Hal put up in March.
   const hole = (Q, k) => { mud(D, p.x, p.z, 1.6); const H = Q.dark(Q.hole(p)); H.size(k); return H; };
-  const sign = () => { const g = S.add(new THREE.Group()), c = paper(0.62, 0.36, { px: 700, bg: '#f3ecd8', ink: '#2c3a36', basic: false }), s = q0.v(1.9, 0, 3.7); c.draw([[W.sign[0], 350, 150, 88, { weight: 700, align: 'center' }], [W.sign[1], 350, 300, 120, { font: HAND, weight: 700, align: 'center' }]]); c.position.set(0, 1.12, 0.03); g.add(solid([[C(0.03, 0.03, 1.4, 8), 0x7a5232, 0, 0.7, 0], [B(0.68, 0.42, 0.03), 0x7a5232, 0, 1.12, 0]]), c); g.position.copy(s); g.rotation.y = q0.yaw + PI + 0.35; return g; };
+  const sign = two => signed(D, two);
   const q0 = set(D, K, { x: p.x, z: p.z + 2.9 }, { exact: true, yaw: PI });
   const scene = (hour, k, { sky = 'fair', winter = true } = {}) => {
     town(); const Q = water(D, { month: JULY, sides: { here: { name: '', sky, wind: 2, hour, wet: 0 }, there: { look: 2, air: winter ? [0.72, 0.78, 0.86, 0.97] : [0.1, 0.12, 0.2, 0.9], leaf: winter ? LEAF.snow : null } } }); Q.set({ as: COAT, tools: false, hour, month: JULY }); D.show('none'); D.host.trailFx.dry = true; S.later(() => { D.host.trailFx.dry = false; });
@@ -56,7 +59,7 @@ export function steps(D) {
   // ---- Finn, with a bucket either side of him, and the whole road out with whatever holds water. ----
   function* finn() {
     town(); const way = D.spread(P.lamps.route.slice(0, 17)), n = way.length, lane = (k, off) => { const i = clamp(Math.round(k * (n - 1)), 1, n - 2), [x, z] = way[i], dx = way[i + 1][0] - way[i - 1][0], dz = way[i + 1][1] - way[i - 1][1], l = Math.hypot(dx, dz) || 1; return { x: x + dz / l * off, z: z - dx / l * off, face: Math.atan2(dx, dz) }; };
-    const stock = window.livestock, R = window.horseback, c = stock.keep('Finn', 'bay', -259, 221.5, 2.6), pails = [-1, 1].map(() => S.add(vessel('bucket', 1))), car = S.add(tankCar()), far = (x, z) => { const m = D.me(); return Math.hypot(m.x - x, m.z - z); }; car.position.set(-275.6, height(-275.6, 226) + 0.12, 226); D.place(-257, 224.5, -2.3);
+    const stock = window.livestock, R = window.horseback, c = stock.keep('Finn', 'bay', -259, 221.5, 2.6), pails = [-1, 1].map(() => S.add(vessel('bucket', 1))), car = S.add(tankCar()), far = (x, z) => { const m = D.me(); return Math.hypot(m.x - x, m.z - z); }; car.position.set(-275.6, height(-275.6, 226) + 0.12, 226); { const Q = water(D); hole(Q, PLATE); sign(); } D.place(-257, 224.5, -2.3);
     S.later(() => { if (R.on()) R.stop(true); stock.away(c); });
     yield* D.free(function* () {
       const road = [['Ferris', 'pot'], ['Dot', 'kettle'], ['Wendell', 'hat'], ['Casper', 'bucket'], ['Ines', 'vase'], ['Wim', 'mug'], ['Mo', 'pot'], ['Tove', 'kettle'], ['Zelda', 'boot'], ['Dee', 'bucket'], ['Roz', 'vase'], ['Walt', 'boot'], ['Nell', 'mug']].map(([who, kind], i, L) => { let k = 0.1 + 0.62 * i / (L.length - 1); const off = (i % 2 ? 1 : -1) * 2.5, o = lane(k, off), F = carries(folk(who, o.x, o.z, o.face), kind); S.par((function* () { let waved = false; for (;;) { const dt = yield, d = far(F.want.x, F.want.z); if (k < 0.93 && d < 60) { k += 0.75 * dt / (n * 0.8); const w = lane(k, off); F.want.x += (w.x - F.want.x) * Math.min(1, dt * 3); F.want.z += (w.z - F.want.z) * Math.min(1, dt * 3); F.want.face = w.face; } if (d < 7 && !waved) { waved = true; const m = D.me(); F.see(V(m.x, m.y + 2, m.z)); } } })()); return F; });
@@ -78,12 +81,12 @@ export function steps(D) {
   }
 
   // Round it, in July. [who, a, b, what they brought], as you look at it.
-  const RING = [['Pim', -1.35, 3.1, null], ['Hal', 1.5, 3.3, null], ['Dot', -2.3, 4.0, 'kettle'], ['Walt', 3.5, 3.4, 'boot'], ['Wendell', -1.2, 5.3, 'hat'], ['Dee', 0.0, 5.6, 'bucket'], ['Mo', 1.2, 5.5, 'pot'], ['Casper', -3.3, 5.0, 'bucket'], ['Ferris', -2.3, 6.2, 'pot'], ['Zelda', 3.4, 5.2, 'boot'], ['Edie', 2.4, 6.3, 'mug'], ['Ines', -0.7, 6.8, 'vase'], ['Nell', 0.9, 6.9, 'mug'], ['Wim', 4.4, 6.2, 'vase']];
+  const RING = [['Pim', -1.35, 3.1, null], ['Hal', 1.5, 3.3, null], ['Dot', -2.3, 4.0, 'kettle'], ['Walt', 3.5, 3.4, 'boot'], ['Wendell', -1.2, 5.3, 'hat'], ['Dee', 0.0, 5.6, 'bucket'], ['Mo', 1.2, 5.5, 'pot'], ['Casper', -3.3, 5.0, 'bucket'], ['Ferris', -2.3, 6.2, 'pot'], ['Zelda', 3.4, 5.2, 'boot'], ['Edie', 2.4, 6.3, 'mug'], ['Ines', -0.7, 6.8, 'vase'], ['Nell', 0.9, 6.9, 'mug'], ['Wim', 4.4, 6.2, 'vase'], ['Frank', -4.4, 6.4, null]];
   const ring = (list = RING) => Object.fromEntries(list.map(([n, a, c, kind]) => { const o = q0.at(a, c), F = folk(n, o.x, o.z, D.toward(o.x, o.z, p.x, p.z)); F.see(at); if (kind) carries(F, kind); return [n, F]; }));
 
   // ---- From a plate to a tray. ----
   function* pour() {
-    const { Q, H } = scene(11, PLATE), post = sign(), cast = ring(), E = D.eyes({ ...q0.at(0, 0.7), face: PI, h: 1.55, pitch: -0.42, turn: [1.3, 0.7], fov: 56 }), arm = K.hand(SKIN), arm2 = K.hand({ ...SKIN, s: 1 }), thin = S.add(gush()); let k = PLATE; K.eyes(E, 0.6); S.dark = 1; yield* S.fade(0, 0.8);
+    const { Q, H } = scene(11, PLATE), post = sign(), cast = ring(), tub = S.add(bathtub()), E = D.eyes({ ...q0.at(0, 0.7), face: PI, h: 1.55, pitch: -0.42, turn: [1.3, 0.7], fov: 56 }), arm = K.hand(SKIN), arm2 = K.hand({ ...SKIN, s: 1 }), thin = S.add(gush()); let k = PLATE; { const o = q0.at(-5.2, 5.4); tub.scale.setScalar(0.72); tub.position.set(o.x, height(o.x, o.z), o.z); tub.rotation.y = 0.5; } K.eyes(E, 0.6); S.dark = 1; yield* S.fade(0, 0.8);
     const from = V(0, 0, 0), run = (a, r) => { thin.run(a, V(p.x + clamp(a.x - p.x, -0.06, 0.06), Y + 0.03, p.z + clamp(a.z - p.z, -0.06, 0.06)), r); if (D.rand() < 0.25) { Q.drip(p.x, p.z, 0.5); } };
     for (const s of [1, -1]) {
       const g = S.add(vessel('bucket', left)); g.scale.setScalar(1.25); let u = 0, on = true; S.par((function* () { while (on) { u = clamp(u + (yield) * 2.2); if (!g.tip) { g.position.copy(E.p(0.16 * s, lerp(-0.95, -0.52, ease(u)), 0.78)); g.rotation.set(0, E.yaw, 0, 'YXZ'); } g.updateMatrixWorld(true); arm.grip(g.localToWorld(V(-0.15, 0.27, 0)), E.p(0.42, -0.6, 0.02), V(0, 0, 1), 0.014, 0.85); arm2.grip(g.localToWorld(V(0.13, 0.05, 0)), E.p(-0.42, -0.6, 0.02), V(0, 1, 0), 0.03, 0.7); } })());
@@ -105,7 +108,7 @@ export function steps(D) {
 
   // ---- It was Saturday. A course two feet long. ----
   function* race() {
-    const { Q } = scene(16.5, TRAY), cast = ring([['Pim', -0.95, 2.35, null]]), pim = cast.Pim, E = D.eyes({ ...q0.at(0.12, 1.3), face: PI, h: 1.5, pitch: -0.3, turn: [1.2, 0.8], fov: 52 }), arm = K.hand(SKIN); sign(); K.eyes(E, 0.6); pim.want.squat = 0.55; const mine = S.add(paperBoat()), his = S.add(paperBoat(0xbfd9e6, 0x2f5fa8)), boats = [mine, his], v = V(0, 0, 0); for (const o of boats) o.scale.setScalar(0.78); mine.visible = false; let held = true; pim.want.hands = [undefined, [0.16, 0.8, 0.4]]; S.par((function* () { while (held) { yield; pim.hand(1, v); his.position.copy(v).add(V(0, 0.03, 0)); his.rotation.y = 0.8; } })());
+    const { Q } = scene(16.5, TRAY), cast = ring([['Pim', -0.95, 2.35, null]]), pim = cast.Pim, E = D.eyes({ ...q0.at(0.12, 1.3), face: PI, h: 1.5, pitch: -0.3, turn: [1.2, 0.8], fov: 52 }), arm = K.hand(SKIN); sign(true); K.eyes(E, 0.6); pim.want.squat = 0.55; const mine = S.add(paperBoat()), his = S.add(paperBoat(0xbfd9e6, 0x2f5fa8)), boats = [mine, his], v = V(0, 0, 0); for (const o of boats) o.scale.setScalar(0.78); mine.visible = false; let held = true; pim.want.hands = [undefined, [0.16, 0.8, 0.4]]; S.par((function* () { while (held) { yield; pim.hand(1, v); his.position.copy(v).add(V(0, 0.03, 0)); his.rotation.y = 0.8; } })());
     S.dark = 1; yield* S.fade(0, 0.8); yield* talk(E, cast, W.late); yield* S.wait(0.5); pim.see(at); held = false; pim.want.hands = undefined;
     // Both of them down at the near side of it; along() is how far each has got.
     const LONG = 0.62, d = [0, 0], sp = [0, 0], lay = t => boats.forEach((o, i) => { const w = q0.v(i ? -0.1 : 0.1, 0, 2.9 - LONG / 2 + 0.05 + d[i]); o.position.set(w.x, Y + 0.034 + 0.003 * Math.sin(t * 5 + i), w.z); o.rotation.set(0.05 * Math.sin(t * 3 + i), PI + 0.12 * Math.sin(t * 1.3 + i * 2), 0.06 * Math.sin(t * 2.3 + i)); }); lay(0); mine.visible = true; E.still = true; yield* Q.move(E, { ...q0.at(0.06, 1.95), y: Y + 0.36 }, V(p.x, Y + 0.02, p.z - 0.05), 1.1, 44);
@@ -122,17 +125,19 @@ export function steps(D) {
 
   // ---- Evening. Everybody on the curb round a wet place in the road. ----
   function* stop() {
-    scene(20.6, TRAY, { sky: 'clear', winter: false }); D.host.freshSky?.(); sign(); S.wide(true); const glow = S.add(new THREE.PointLight(0xffc27a, 7, 12, 1.2)); glow.position.set(p.x, Y + 1.7, p.z);
+    scene(20.6, TRAY, { sky: 'clear', winter: false }); D.host.freshSky?.(); sign(true); S.wide(true); const glow = S.add(new THREE.PointLight(0xffc27a, 7, 12, 1.2)); glow.position.set(p.x, Y + 1.7, p.z);
     const names = [['You', 'Pim', 'Hal', 'Dot', 'Walt', 'Dee', 'Mo', 'Ines', 'Wendell'], ['Edie', 'Frank', 'Ferris', 'Nell', 'Casper', 'Zelda', 'Tove', 'Wim', 'Roz']], sat = {}, L = []; names.forEach((row, r) => row.forEach((n, i) => { const a = -PI / 2 + lerp(-1.95, 1.95, (i + (r ? 0.5 : 0)) / 8.5) + PI, d = r ? 3.5 : 2.35, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, seat = r ? 0.42 : 0.24, F = folk(n, x, z, D.toward(x, z, p.x, p.z), { sit: 1, seat, hands: [[-0.16, 0.5, 0.34], [0.16, 0.5, 0.34]] }), o = S.add(solid([[B(0.5, seat - 0.02, 0.34), [0x8a6640, 0x9a948a, 0x7a5232][i % 3], 0, (seat - 0.02) / 2, 0]])); o.position.set(x, height(x, z), z); o.rotation.y = F.want.face; F.see(at); sat[n] = F; L.push(F); }));
     const Rr = window.livestock?.keep?.('Finn', 'bay', p.x + 5.4, p.z + 3.2, -2.1); if (Rr) S.later(() => window.livestock.away(Rr));
-    S.dark = 1; S.par(S.fade(0, 1.6)); const to = V(p.x, Y + 0.6, p.z), a = V(p.x + 1.4, Y + 1.7, p.z - 6.6), c = V(p.x + 0.7, Y + 1.5, p.z - 5.2); S.par(S.shot([a, to, 50], [c, to, 48], 10)); yield* S.wait(8.6); yield* S.fade(1, 0.5);
+    S.dark = 1; S.par(S.fade(0, 1.6)); const to = V(p.x, Y + 0.6, p.z), a = V(p.x + 1.4, Y + 1.7, p.z - 6.6), c = V(p.x + 0.7, Y + 1.5, p.z - 5.2); S.par(S.shot([a, to, 50], [c, to, 48], 10)); yield* S.linger(8.6); yield* S.fade(1, 0.5);
     { const h = face(sat.Hal), f = sat.Hal.want.face, eye = h.clone().add(V(Math.sin(f + 0.5) * 1.7, -0.45, Math.cos(f + 0.5) * 1.7)); h.y -= 0.42; S.par(S.fade(0, 0.5)); S.par(S.shot([eye, h, 40], [eye, h, 38], 6)); yield* S.wait(1.8); const up = V(p.x - 3, Y + 30, p.z - 22); sat.Hal.see(up); yield* S.wait(1.8); for (const F of L) if (F !== sat.Hal) { F.see(up); yield* S.wait(0.05); } yield* S.wait(1); yield* S.fade(1, 0.5); }
-    { const eye = V(p.x + 0.6, Y + 1.1, p.z + 4.6); S.par(S.fade(0, 0.8)); S.par(S.shot([eye, V(p.x, Y + 1.6, p.z - 3), 58], [eye, V(p.x - 2, Y + 14, p.z - 12), 62], 7)); yield* S.wait(9); yield* S.fade(1, 1.6); } S.wide(false);
+    { const eye = V(p.x + 0.6, Y + 1.1, p.z + 4.6); S.par(S.fade(0, 0.8)); S.par(S.shot([eye, V(p.x, Y + 1.6, p.z - 3), 58], [eye, V(p.x - 2, Y + 14, p.z - 12), 62], 7)); yield* S.linger(9); yield* S.fade(1, 1.6); } S.wide(false);
   }
 
   function* after() {
-    town(); const Q = water(D); hole(Q, SAUCER); sign(); D.place(-124.5, 126, 0); { const s = q0.v(0.5, 0.03, 2.4), o = S.add(solid([[C(0.1, 0.06, 0.02, 20), 0xf4f1e6, 0, 0.01, 0]])); o.position.copy(s); }
+    town(); const Q = water(D); hole(Q, SAUCER); sign(true); D.place(-124.5, 126, 0); { const s = q0.v(0.5, 0.03, 2.4), o = S.add(solid([[C(0.1, 0.06, 0.02, 20), 0xf4f1e6, 0, 0.01, 0]])); o.position.copy(s); }
     island(D, { list: () => W.list, shop: W.shop, book: W.book }); yield* D.free(function* () { yield* S.wait(1); S.say(LEAVE5.say, 6); yield* board(D, LEAVE5); D.goal(null); }, { hour: 9.4, month: JULY }); yield* S.fade(1, 0.8);
   }
-  return [{ id: 'plate', run: plate }, { id: 'finn', run: finn }, { id: 'pour', run: pour }, { id: 'race', run: race }, { id: 'nail', run: nail }, { id: 'stop', run: stop }, { id: 'after', run: after }];
+  const all = [{ id: 'plate', run: plate }, { id: 'finn', run: finn }, { id: 'pour', run: pour }, { id: 'race', run: race }, { id: 'nail', run: nail }, { id: 'stop', run: stop }, { id: 'after', run: after }];
+  all.stand = (dry, up, two) => { const Q = water(D); if (dry) hole(Q, SAUCER); else Q.hole(p); if (up) sign(two); };      // (for a visit: about.js)
+  return all;
 }

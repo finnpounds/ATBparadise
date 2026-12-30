@@ -43,8 +43,9 @@ function create(d, T) {
     T, mesh: M, folk, all, hide(id, yes = true) { gone[yes ? 'add' : 'delete'](id); },
     marks: () => [{ x: T.mark[0], z: T.mark[1], color: T.color, icon: T.icon, kind: 'places', label: T.name }],
     here(x, z) { if (Math.hypot(x - T.mid[0], z - T.mid[1]) > T.r) return []; const out = []; for (const w of folk) { const q = Math.hypot(w.F.x - x, w.F.z - z); if (w.me?.visible && q < 3) out.push({ q, name: w.F.n, say: `talks to ${w.F.n}`, label: `talk to ${w.F.n}`, go: () => chat(w), ...(w.F.sign ? { shop: () => d.activities.openShop(w.F.sign) } : null) }); } return out.sort((a, b) => a.q - b.q); },
+    near: () => all.visible = Math.hypot(camera.position.x - T.mid[0], camera.position.z - T.mid[1]) < 520 + T.r,      // (as slackfolk.js)
     world(dt, now) {
-      t += dt; const away = Math.hypot(camera.position.x - T.mid[0], camera.position.z - T.mid[1]), close = away < 520 + T.r; all.visible = close; if (!close) return;
+      t += dt; if (!this.near()) return;
       const sky = d.day(), h = state.clock ?? 12, key = `${Math.floor(h * 60)}`; M.look(1 - sky.day, sky.day); H?.frame(now ?? t); M.frame?.(dt, 0.25 + 0.75 * sky.day); if (key !== shown) { shown = key; M.snow(clamp(d.snowLies())); M.year?.(d.look(...T.mid)); }
       const was = world.feetAt(null); people(dt, you(), !state.settings?.daynight || h > 6.5 && h < 22.5); world.feetAt(was);      // where there is a way under, they stay up on theirs
     },
@@ -53,5 +54,5 @@ function create(d, T) {
 // All of this island's, as one, over whatever `was` there before.
 export function createCenters(d, was) {
   const list = CENTERS.map(T => create(d, T)), base = was ?? { on: () => false, abandon() {}, here: () => [], marks: () => [], world() {}, holds: () => false, lights: () => 0 };
-  return Object.assign(Object.create(base), { centers: list, here: (x, z) => [...list.flatMap(c => c.here(x, z)), ...base.here(x, z)], marks: () => [...base.marks(), ...list.flatMap(c => c.marks())], world(dt, now) { base.world(dt, now); for (const c of list) c.world(dt, now); } });
+  return Object.assign(Object.create(base), { centers: list, here: (x, z) => [...list.flatMap(c => c.here(x, z)), ...base.here(x, z)], marks: () => [...base.marks(), ...list.flatMap(c => c.marks())], near() { base.near?.(); for (const c of list) c.near(); }, world(dt, now) { base.world(dt, now); for (const c of list) c.world(dt, now); } });
 }

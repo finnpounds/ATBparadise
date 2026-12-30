@@ -61,6 +61,7 @@ export function steps(D) {
     E2.shut = true; S.wide(true); const eye = q.cam(-2.6, 1.5, -3.6, at), up = V(p.x, y + 0.4, p.z); S.par(S.fade(0, 0.6)); yield* S.shot([eye, up, 40], [eye.clone().add(V(0, 5, 3)), V(p.x, y + 1, p.z - 6), 46], 8); yield* S.fade(1, 1.4);
   }
 
-  function* after() { island(D, { list: () => HOLE.left[0].replace('Hal: ', ''), shop: HOLE.shop, book: 'So far: a puddle dries up once what’s by it is mended, and this one is the only way back in' }); town(); water(D).hole(P.puddle); D.place(-124.5, 126, 0); yield* D.free(function* () { const bed = P.stand; D.goal(APRIL.goal, bed); S.par((function* () { yield* S.wait(1); S.say(APRIL.say, 6); })()); yield* D.taken(bed, APRIL.bed, 7); D.goal(null); }, { hour: 19, month: APRIL1 }); yield* S.fade(1, 0.8); }
+  function* after() { island(D, { list: () => HOLE.left[0].replace('Hal: ', ''), shop: HOLE.shop, book: 'So far: a puddle dries up once what’s by it is mended, and this one is the only way back in' }); town(); water(D).hole(P.puddle); { const p = P.puddle, x = p.x + 1.55, z = p.z + 1.15, L = lantern(); L.lit(1); S.add(L.root).position.set(x, height(x, z), z); } D.place(-124.5, 126, 0);      // (the lantern you have just put there)
+    yield* D.free(function* () { const bed = P.stand; D.goal(APRIL.goal, bed); S.par((function* () { yield* S.wait(1); S.say(APRIL.say, 6); })()); yield* D.taken(bed, APRIL.bed, 7); D.goal(null); }, { hour: 19, month: APRIL1 }); yield* S.fade(1, 0.8); }
   return [{ id: 'home', run: home }, { id: 'lane', run: lane }, { id: 'look', run: look }, { id: 'after', run: after }];
 }

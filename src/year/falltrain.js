@@ -63,7 +63,7 @@ export function* last(T) {
   S.par((function* () { for (;;) { const dt = yield; if (wood.visible) for (const o of wood.children) { o.position.z += T.speed() * dt; if (o.position.z > LONG / 2) o.position.z -= LONG; } } })()); const LEAVES = { hay: [0x4f9a3a, 0x86b04a], april: [0xffb3cf, 0xffe0ea], winter: [0xf2f6fa, 0xdfe8f0], night: [0x2a2420, 0x38291c] };
   let was = 'night'; for (const [next, off] of [['hay', [mo]], ['april', [walt]], ['winter', [dot, pim]], ['night', []]]) {
     swish(420, 1.6, 0.1); yield* level(low, top, 1.5, k => T.season(was, 'deep', clamp(k * 1.3))); wet = false; way = -1; for (const F of off) F.gone(); wood.visible = true; crown.color.set(LEAVES[next][0]); other.color.set(LEAVES[next][1]); snow.visible = false; sound.tone({ type: 'sine', freq: 92, to: 74, len: 1.6, vol: 0.05 }); yield* S.wait(1); if (next === 'winter') snow.visible = true;
-    swish(900, 1.2, 0.08); yield* level(top, low, 1.5, k => T.season('deep', next, clamp(k * 1.4 - 0.4))); if (next === 'night') wet = true; was = next; yield* S.wait(next === 'winter' ? 3 : 2.4);
+    swish(900, 1.2, 0.08); yield* level(top, low, 1.5, k => T.season('deep', next, clamp(k * 1.4 - 0.4))); if (next === 'night') wet = true; was = next; yield* S.linger(next === 'winter' ? 3 : 2.4);
   }
   // Nobody.
   E.still = true; yield* T.toward(V(-0.5, 0.75, -1.5), 1.6); yield* S.wait(0.8); yield* S.line(LAST.went[0]); yield* S.wait(1.2); S.par(T.toward(V(WIN.x, 1.3, z0 - 0.05), 1.2));

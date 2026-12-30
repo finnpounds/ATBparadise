@@ -24,7 +24,7 @@ const round = (x, z, r, name) => Array.from({ length: 12 }, (_, k) => spot(x + M
 // time you talk), again (asked once more, for a little pay).
 const all = [
   { id: 'linnet', name: 'Linnet', gait: 1.35, does: 'Flies the mail', here: () => plane && world.MAILBOXES.length > 2 && spot(plane.x, plane.z, 'the seaplane'), own: { thing: () => [spot(plane.x, plane.z, 'the seaplane')] },
-    look: { skin: 4, hair: 'short', hairColor: 'auburn', beard: 'none', height: 177 }, kit: { head: 'none', top: 'thermal', over: 'chore-coat', bottoms: 'work-pants', shoes: 'work-boots', carry: 'scarf' },
+    look: { skin: 4, hair: 'short', hairColor: 'auburn', beard: 'none', height: 177 }, kit: { head: 'none', top: 'thermal', over: 'detroit-jacket', bottoms: 'work-pants', shoes: 'work-boots', carry: 'scarf' },
     day: [[6, 'thing', 'coffee', 'Fog’s in. It was meant to come Tuesday.'], [9.5, 'water', 'write', 'Postcards. This one says “wish you were here.” It’s going one island over.'], [12.5, 'thing', 'nap', 'Lunch is when the wind says. The wind says now.'],
       [15.5, 'view', 'look', 'Rain, second class. Thursday, if they’ve put enough stamps on it.'], [18.5, 'thing', 'sit', 'Second post’s gone. I am the second post. I’ll go in a bit.']],
     job: { id: 'mail', title: 'Drop the mail', ask: 'Three bags, three mailboxes. Take any plane. Go low, let go early. The post forgives.', remind: 'Still three boxes. They haven’t moved. I like that about them.', thanks: 'Nobody’s complained. In the post that’s a parade.', again: 'More came in. It’s a flood of birthday cards. Three boxes, same as before.' } },

@@ -50,7 +50,7 @@ export function steps(D) {
     const haul = function* (n) { yield* S.press(W.haul); const a = far, to = FARS[n + 1]; sound.creak?.(0.4); sound.dip?.(0, 1, 0); input.rumble(0.4, 0.2, 200); for (let t = 0; t < 1.1;) { t += yield; const k = clamp(t / 1.1); pull = (k * 2) % 1; far = lerp(a, to, ease(k)); } pull = 0; if (done) S.drop(done); done = S.add(coil((n + 1) * 3)); done.position.copy(heap); };
     yield* haul(0); yield* haul(1);
     // It comes in over the far shore, sits down on the water, and comes up to the platform with its engine off.
-    const plane = seaplane(), wake = createWake(D.scene ?? S.scene); S.later(() => { wake.mesh.removeFromParent(); wake.drops.removeFromParent(); }); const A = lake(215, 340, 62), L = lake(66, 150, -DEEP), Z = lake(TIED[0], TIED[1] + 1, -DEEP), way = Math.atan2(L.x - A.x, L.z - A.z), T1 = 7, T2 = 6.5; let spin = 0, down = false, home = false; const at = V(0, 0, 0);
+    const plane = seaplane(), wake = createWake(D.scene ?? S.scene); S.later(() => { wake.mesh.removeFromParent(); wake.drops.removeFromParent(); }); const A = lake(82, 262, 34), L = lake(40, 128, -DEEP), Z = lake(TIED[0], TIED[1] + 1, -DEEP), way = Math.atan2(L.x - A.x, L.z - A.z), T1 = 4.2, T2 = 5.5; let spin = 0, down = false, home = false; const at = A.clone(); plane.put(at, way);
     S.par((function* () {
       for (let t = 0, a = 0; ;) {
         const dt = yield; t += dt; a += dt * (3 + 50 * (home ? 0 : 1 - clamp((t - T1 - T2 + 2) / 2))); spin = clamp(1 - (t - T1 - T2 + 1.5) / 1.5); plane.turn(a, spin);
@@ -59,11 +59,14 @@ export function steps(D) {
         wake.frame(dt, 1);
       }
     })());
-    sound.rotor?.(0.25, 10, 0); let watch = true; S.par((function* () { E.still = true; for (let t = 0; watch;) { const dt = yield; t += dt; const p = plane.body.position; E.yaw += D.wrap(Math.atan2(p.x - E.at.x, p.z - E.at.z) - E.yaw) * Math.min(1, dt * 3); E.pitch = lerp(E.pitch, Math.atan2(p.y + 1 - E.at.y, Math.hypot(p.x - E.at.x, p.z - E.at.z)), Math.min(1, dt * 3)); E.fov = lerp(E.fov, t < T1 ? 32 : 46, Math.min(1, dt * 2)); } E.still = false; })());
-    cast.Lottie.see(plane.body.position); yield* S.until(() => home, T1 + T2 + 2); watch = false; sound.rotor?.(0, 10, 0); yield* S.wait(0.6);
+    // You watch it touch down, and then the eyes go back to the rope while it comes in by itself; a press takes them back sooner. They used to be held on it till it was tied up, 14 seconds with nothing to press (Finn, 2026-12-30: "The camera is stuck on the airplane").
+    sound.rotor?.(0.25, 10, 0); let seen = 0; E.still = true;
+    cast.Lottie.see(plane.body.position); yield* K.turn(E, plane.body.position.clone(), 0.5, 40);
+    while (seen < T1 + 0.9 && !(seen > 0.8 && input.press)) { const dt = yield, p = plane.body.position, k = Math.min(1, dt * 6); seen += dt; E.yaw += D.wrap(Math.atan2(p.x - E.at.x, p.z - E.at.z) - E.yaw) * k; E.pitch = lerp(E.pitch, Math.atan2(p.y + 1 - E.at.y, Math.hypot(p.x - E.at.x, p.z - E.at.z)), k); E.fov = lerp(E.fov, 26, Math.min(1, dt * 1.5)); }
+    E.still = false; yield* K.turn(E, lake(1.9, far), 0.7, 52); yield* haul(2); yield* S.until(() => home, T2); sound.rotor?.(0, 10, 0); yield* S.wait(0.4);
     // Whoever flies it, up on the wing root.
     const m = SLACK.at(3.3, 77.4), F = folk('Linnet', m[0], m[1], D.toward(m[0], m[1], E.at.x, E.at.z)); F.y = F.want.y = SLACK.y; cast.Linnet = F; yield* K.turn(E, face(F), 0.6, 48); yield* talk(E, cast, W.plane); yield* S.wait(0.7);
-    yield* K.turn(E, lake(1.9, far), 0.7, 52); yield* haul(2); yield* haul(3); yield* K.turn(E, cork.position.clone(), 0.5, 40); held2 = false; arm.hide(); yield* S.wait(0.3); yield* S.line(W.cork); yield* S.wait(0.8); yield* S.fade(1, 0.7);
+    yield* K.turn(E, lake(1.9, far), 0.7, 52); yield* haul(3); yield* K.turn(E, cork.position.clone(), 0.5, 40); held2 = false; arm.hide(); yield* S.wait(0.3); yield* S.line(W.cork); yield* S.wait(0.8); yield* S.fade(1, 0.7);
   }
 
   // ---- As long as you like; and back with it. ----

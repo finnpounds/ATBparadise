@@ -333,8 +333,17 @@ export async function playWorld(host, guest = null) {
   // ---- The weather, which is what the story is about (docs/second.md, "Seasons and weather"). ----
   // sky(kind): 'clear', 'fair', 'high' (thin cloud), 'grey', 'fog', 'broken' (sun and shade), 'mackerel', 'towers', 'rain', 'shower', 'storm', 'drizzle', 'sunshower', 'thunder' or 'snow', whatever the month, until it is changed; sky() gives it back to the
   // game. wind in mph (0: dead still), from a compass heading in radians as wind.js has it. ease: true comes over in the weather's own time, a number in about so many seconds, in place of all at once.
-  let skyIs = null;
-  D.sky = (kind = null, { wind, from, ease = false } = {}) => {
+  // In Story mode a day keeps its weather (Finn, 2026-12-30: "weather continuity with the story is kind of important ... I don't know how exactly to fix that and still have days cycle"): a step later in the same day begins under
+  // the sky the last one ended with, a train ride in between or not, and its own comes over it in OVER seconds, seen. A new day, another month (a puddle) or cut: true has its own at once.
+  let skyIs = null; const OVER = 14, SKY = 'altbike.storysky', year = STORY_ID === 'year' && !guest;
+  if (year) S.ready = () => host.turned();      // (no light comes up on last month's trees)
+  const same = (l, h, m) => l && Math.abs(l.month - m) < 0.05 && h >= l.hour && h - l.hour < 9;
+  D.sky = (kind = null, { wind, from, ease = false, cut = false } = {}) => {
+    if (year && kind && !ease) {
+      const hour = host.hour(), month = state.year ?? 0; let last = null; try { last = JSON.parse(sessionStorage.getItem(SKY)); } catch { /* none */ }
+      if (!cut && same(last, hour, month) && last.kind !== kind) { if (skyIs !== last.kind) D.sky(last.kind, { wind, from, cut: true }); ease = OVER; }
+    }
+    if (year && kind) try { sessionStorage.setItem(SKY, JSON.stringify({ kind, hour: host.hour(), month: state.year ?? 0 })); } catch { /* a private window */ }
     const W = state.weather, wet = ['rain', 'shower', 'storm', 'snow', 'drizzle', 'sunshower', 'thunder'].includes(kind); skyIs = kind;
     host.flakes(kind === 'snow' ? true : wet ? false : null);
     Object.assign(W, { raining: wet, kind: wet ? { shower: 'passing', storm: 'steady', snow: 'shower', drizzle: 'drizzle', sunshower: 'sun', thunder: 'thunder' }[kind] ?? 'shower' : null, next: kind ? 1e9 : 600, plan: [] }, guest ? { next: 600 } : {}, wet ? {} : { sky: kind ?? 'fair', see: 0.9 });
@@ -396,9 +405,9 @@ export async function playWorld(host, guest = null) {
   };
   // A small scene in the middle of a free stretch: run has the frames, and then the game is yours again where the bike was put (D.place).
   D.aside = function* (run) {
-    const k = { goal }; kept.push(k); const it = run(); try { yield* S.fade(1, 0.35); S.say(''); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
+    const k = { goal }, lit = new Set(S.lights); kept.push(k); const it = run(); try { yield* S.fade(1, 0.35); S.say(''); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
     // The story may set a new goal meanwhile (a second small scene begun as the first one's black goes): that is the one there is after it, not the one there was.
-    for (let dt; ;) { let r; within++; try { r = it.next(dt); } finally { within--; } if (r.done) break; dt = yield r.value; } yield* S.fade(1, 0.4);
+    for (let dt; ;) { let r; within++; try { r = it.next(dt); } finally { within--; } if (r.done) break; dt = yield r.value; } yield* S.fade(1, 0.4); if (year) for (const l of S.lights) if (!lit.has(l)) S.drop(l);      // (the light a scene brings goes with it: two of them on a stretch and it was twice as bright)
     D.hush(); D.show('none'); D.buttons(null); S.hint(); S.wide(false); near(false); document.getElementById('shift')?.style.removeProperty('opacity'); document.getElementById('touch')?.style.removeProperty('display'); free = S.quiet = true; document.body.classList.remove('second'); hold(false); host.game(true); input.done(); goal = k.goal; } finally { kept.splice(kept.indexOf(k), 1); it.return(); } yield* S.fade(0, 0.5);
   };
   // The lost glove (glove.js), on a post a little way along from where he is, beside the nearest road; or at { x, z, face } if a scene says.
