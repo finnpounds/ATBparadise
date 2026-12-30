@@ -463,7 +463,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   function rebuild() {
     if (bike) { scene.remove(bike); disposeBike(bike); }
     const run = running();
-    bike = buildBike(run?.build ?? shown(), { rider: slot === 'kit', who: { kit: state.kit, look: state.look } });
+    bike = buildBike(run?.build ?? shown(), { rider: slot === 'kit', who: { kit: state.kit, look: state.look }, hang: true });
     const up = (home || run) && slot !== 'kit';          // at home the bike hangs in the stand by its seat tube; the rider sits on it on the floor
     bike.position.y = up ? CLAMP.y : 0;
     stand.visible = !!up;
