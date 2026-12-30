@@ -18,7 +18,7 @@ So no house after a known building, and none without a reason to be there that y
 ## Rules
 
 - Laid after everything else (`layModern`, main.js and check.mjs), with no dice. What grows on its ground goes, and pebbles in its way in; nothing placed moves. Explore and Story mode (where `IN_STORY`, ways.js); never in a told story.
-- In Story mode nobody is out, and the search keeps 60 m from the middle of a scene and 30 m from a ride (`year/places.js`, `tools/waykeep.mjs`). Little Ringham has none.
+- In Story mode their people are out too (since 2026-12-30), and the search keeps 60 m from the middle of a scene and 30 m from a ride (`year/places.js`, `tools/waykeep.mjs`). Little Ringham has none.
 - It keeps off footpaths and worn short cuts too, which are in no list of trails, and 60 m from a light room (`src/lightspots.js`, where there is one).
 - Places are kept in a file, not looked for at run time: node and a browser round `Math.sin` differently. What an island gets is `WISH` in `tools/modernspots.mjs`; `node tools/modernspots.mjs <island>` looks again, and the number at the end of a wish picks another of its best. Whoever is on main first keeps the ground; the other searches again.
 - A floor is level at the highest ground under it; every way off it is a ramp no steeper than 0.3 and up to 5.5 m long, or the place is no good.

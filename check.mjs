@@ -1005,10 +1005,10 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 // Wheels and cables. Rims fit the frame's wheel size and need a braking surface; a hub needs a rim
 // with its drilling and must fit the frame's rear spacing; tyres suit a range of rim widths; shift
 // housing is locked off the brakes; brake housing on the gears and gummed cables shift worse; a bent
-// wheel rubs, a workshop-built wheel of better parts holds true longer; mud wears rims and cables.
+// wheel rubs, a workshop-built wheel of better parts holds true longer.
 {
   const { holesOf, tyreRange, wheelStrength, WHEEL } = await import('./src/catalogue.js');
-  const { knock, wear } = await import('./src/economy.js');
+  const { knock } = await import('./src/economy.js');
   const part = (slot, id) => PARTS[slot].find(p => p.id === id);
   for (const frame of PARTS.frame) expect(options('rims', { frame: frame.id }).length > 0, `no rim fits ${title(frame)}`);
   for (const h of PARTS.hubs) expect(PARTS.rims.some(r => r.track !== false && holesOf(r, h)), `no rim is drilled for the ${title(h)}`);
@@ -1065,13 +1065,6 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(strong > 1.2 && weak < 0.8 && drops(strong, 7) > drops(1, 7) && drops(1, 7) > drops(weak, 7) && drops(1, 4) === 1, 'wheels do not hold true by their parts');
   expect(rubbing.rub > 0 && rubbing.squeal && !trueT.squeal && rideStats(STOCK, { true: 0.5 }).road < rideStats(STOCK).road, 'a bent wheel does not rub');
 
-  const fresh = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])), free: false, odo: 0, lubed: 0 });
-  const dry = fresh(), muddy = fresh(), sealedMud = fresh();
-  sealedMud.build.shiftHousing = 'gore-ride-on-shift'; sealedMud.owned.shiftHousing['gore-ride-on-shift'] = 1;
-  for (const [st, surface] of [[dry, 'dirt'], [muddy, 'mud'], [sealedMud, 'mud']]) for (let i = 0; i < 100; i++) wear(st, 100, { surface, braking: 0.2 });
-  const pc = (st, slot) => Math.round(st.owned[slot][st.build[slot]] * 100);
-  console.log(`  10 km with the brakes on a fifth of the time: rims ${pc(dry, 'rims')}% after dirt, ${pc(muddy, 'rims')}% after mud; shift cable ${pc(dry, 'shiftHousing')}% after dirt, ${pc(muddy, 'shiftHousing')}% after mud, ${pc(sealedMud, 'shiftHousing')}% sealed in mud`);
-  expect(pc(muddy, 'rims') < pc(dry, 'rims') && pc(muddy, 'shiftHousing') < pc(dry, 'shiftHousing') && pc(sealedMud, 'shiftHousing') > pc(muddy, 'shiftHousing'), 'mud does not wear rims and cables, or sealed cables wear as fast');
   expect(WHEEL.every(s => s in SLOTS), 'the wheel builder slots are not slots');
 }
 
@@ -1513,9 +1506,9 @@ if (!process.env.MAP) {
   expect(ownFrames && !saidTwice && !unfinished.length, `frames drawn again: ${saidTwice} lines said twice; something missing on ${unfinished.join(', ') || 'none'}`);
 }
 
-// Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
+// Shops: every workshop has a shelf in its specialty, a free bin and jobs; the oil on a chain goes, and nothing wears.
 {
-  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
+  const { shelf, freeBin, jobs, rolled, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
   const save = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])), free: false, odo: 0, lubed: 0,
     parcels: [], bins: {}, bought: [], jobsDone: [], known: [0] });
   const state = save();
@@ -1573,13 +1566,9 @@ if (!process.env.MAP) {
   }
   const later = { ...save(), odo: RESTOCK + 1 };
   expect(JSON.stringify(shelf(0, later)) !== JSON.stringify(shelf(0, state)) && JSON.stringify(shelf(0, state)) === JSON.stringify(shelf(0, save())), 'shelves should hold still, then change at a restock');
-  const dry = save(), oiled = { ...save(), lubed: 1e9 }, muddy = save();
-  wear(dry, 10000, { surface: 'dirt' }); wear(oiled, 10000, { surface: 'dirt' }); wear(muddy, 10000, { surface: 'mud' });
-  const chain = s => Math.round(s.owned.chain[STOCK.chain] * 100);
-  const stopper = save(); wear(stopper, 1000, { braking: 1 });
+  const oiled = { ...save(), lubed: 6000 }, was = JSON.stringify(oiled.owned); rolled(oiled, 5000); const left = oiled.lubed; rolled(oiled, 5000);
   console.log(`\nShops: ${WORKSHOPS.length} workshops, ${items} parts on their shelves, ${posted} delivery jobs posted. A new frame costs ${price('frame', 1)} caps and trades in for ${tradeIn('frame', 1)}; grips ${price('grips', 1)} and ${tradeIn('grips', 1)}.`);
-  console.log(`Wear after 10 km: the chain is at ${chain(dry)}% dry, ${chain(oiled)}% lubed, ${chain(muddy)}% after 10 km of mud. 1 km of solid braking leaves the brakes at ${Math.round(stopper.owned.brakes[STOCK.brakes] * 100)}%.`);
-  expect(chain(oiled) > chain(dry) && chain(dry) > chain(muddy) && dry.odo === 10000, 'wear and lube do not behave');
+  expect(left === 1000 && oiled.lubed === 0 && oiled.odo === 10000 && JSON.stringify(oiled.owned) === was, 'riding should use up the oil on the chain and wear nothing');
 }
 
 // Air (Finn, 2026-12-29: "you shouldn't fly quite as high off jumps"; "but you should be able to bunny hop logs well"). A tabletop at speed throws less than it does for the
@@ -1969,7 +1958,8 @@ console.log('\nRiding moves on flat pavement:');
   const putt = at(0, 5, 0, 0), wide = at(0, 20, 0.25, 0), clip = at(0, 11, 0.22, 0);
   const caught = [basket(putt, [0, 1.05, -0.04], 0, 0, 0), basket(wide, [0.25, 1.05, -0.1], 0, 0, 0), basket(clip, [0.22, 1.05, -0.05], 0, 0, 0)];
   console.log(`  basket: a 5 m/s putt in the middle ${caught[0]}, 20 m/s off-centre ${caught[1]}, 11 m/s clipping the edge ${caught[2]}`);
-  expect(caught[0] === 'chains' && caught[1] === 'through' && caught[2] === 'spit', 'the basket does not catch and spit out as it should');
+  expect(caught[0] === 'chains' && caught[1] === 'spit' && caught[2] === 'spit', 'the basket does not catch and spit out as it should');
+  { const goes = new Set(); for (const v of [3, 8, 12, 16, 20, 26, 32]) for (const off of [0, 0.1, 0.2, 0.26]) goes.add(basket(at(0, v, off, 0), [off, 1.05, -v / 120], 0, 0, 0)); expect([...goes].every(g => g === 'chains' || g === 'spit'), `a disc at the chains can go ${[...goes].join(', ')}: they stop every one`); }
 }
 
 // Mini golf: this map's own course (golfcourses.js; Four Winds' four small ones too) is played here. The plot near town is clear
@@ -3409,7 +3399,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // (XTR on a 7-speed hub, which can't take an 8-speed cassette) still goes together.
 {
   const old = { build: { ...STOCK, drivetrain: 'shimano-xtr-m950', cranks: undefined, frontMech: undefined, rearMech: undefined, cassette: undefined, chain: undefined, shifters: undefined, levers: undefined },
-    owned: { frame: { [STOCK.frame]: 1 }, drivetrain: { 'shimano-deore-lx-m550': 0.55, 'shimano-xtr-m950': 0.4 }, hubs: { [STOCK.hubs]: 1 } } };
+    owned: { frame: { [STOCK.frame]: 1 }, drivetrain: { 'shimano-deore-lx-m550': 0.55, 'shimano-xtr-m950': 0.4 }, hubs: { [STOCK.hubs]: 1 } }, caps: 5, kits: 3, story: { step: 1, id: 'chain' } };
   globalThis.location = { search: '?check' };
   globalThis.localStorage = { getItem: () => JSON.stringify(old), setItem() {}, removeItem() {} };
   const { state } = await import('./src/game.js');
@@ -3417,6 +3407,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nAn old save: XTR M950 group unpacked into ${Object.keys(state.owned).filter(s => Object.keys(state.owned[s]).some(id => id.startsWith('shimano-xtr-m950'))).join(', ')}; its bike now runs the ${b.cassette} cassette on the ${b.hubs} hub.`);
   expect(!state.owned.drivetrain && state.owned.rearMech['shimano-xtr-m950-rd'] === 0.4 && state.owned.chain['shimano-hg-chain'] === 0.55 && b.rearMech === 'shimano-xtr-m950-rd' && b.cassette === 'shimano-hg-8-11-30'
     && Object.keys(SLOTS).every(s => s === 'paint' || b[s] === 'none' || b[s] in state.owned[s]) && !why('cassette', PARTS.cassette.find(c => c.id === b.cassette), b), 'an old save does not carry over');
+  expect(state.caps === 29 && !('kits' in state) && state.lube === 1, `an old save's tune-up kits should come back as caps, and Hal's first job have its oil: ${state.caps} caps, ${state.kits} kits, ${state.lube} oil`);
   // A save from when shifters came as a pair: the front one comes with it, on the bike, on a kept one, spare and in the bin.
   const G = await import('./src/garage.js'), pairs = structuredClone(state), kept = normalise({ ...STOCK, shifters: 'shimano-xt-m735-shifters' });
   for (const o of [pairs.owned, pairs.build, kept]) delete o.frontShifter;
@@ -3535,9 +3526,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(WORKSHOPS[framer].kind === 'frames' && steel.length && steel.every(o => o.slot === 'frame' && part(o).metal === 'steel'), 'the framebuilder sells steel frames');
 }
 
-// Shops as shops (Finn, 2026-12-22): housing is replaced, not tuned up: every shop recables the bike with new housing off its own spools,
+// Shops as shops (Finn, 2026-12-22): every shop recables the bike with new housing off its own spools,
 // never the wrong kind, in several colours; clip-in pedals and shoes are at every shop but the framebuilder's, not on the shelves
-// or the clothes racks too; a service puts right what it says; every shop has something to say.
+// or the clothes racks too; every shop has something to say.
 {
   const K = await import('./src/shopkeep.js'), E = await import('./src/economy.js'), A = await import('./src/apparel.js'), { why, STOCK, PRESETS } = await import('./src/catalogue.js');
   const save = (more = {}, c = 0.4) => { const build = normalise({ ...STOCK, ...more }), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [build[s]]: c }]));
@@ -3548,25 +3539,23 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (let r = 0; r < 12; r++) {
       const st = { ...save(), odo: r * E.RESTOCK + 1 }, list = K.spools(i, st), c = K.clipIns(i, st);
       if (list.some(o => !o.ids.brakeHousing || !o.ids.shiftHousing)) wrong.push(`${w.name} sells half a set of housing`);
-      if (list.length < 4 || !list[0].again || new Set(list.map(o => o.key)).size !== list.length) few.push(w.name);
+      if (list.length < 3 || new Set(list.map(o => o.key)).size !== list.length) few.push(w.name);
       for (const o of list) {
         for (const [slot, id] of Object.entries(o.ids)) { colours.add(id); const q = PARTS[slot].find(x => x.id === id), no = !q ? 'no such part' : slot === 'shiftHousing' && q.kind === 'brake' ? 'brake housing on the gears' : why(slot, q, st.build); if (no) wrong.push(`${w.name} ${id}: ${no}`); }
         if (!(o.price > o.loose && o.loose > 0)) wrong.push(`${w.name} ${o.name} costs ${o.price}`);
       }
       if (w.kind === 'frames' ? c.pedals.length + c.shoes.length : !c.pedals.length || !c.shoes.length || !c.pedals.every(o => A.clipless(PARTS.pedals.find(q => q.id === o.id)))) few.push(`${w.name}'s clip-in corner`);
-      if (E.shelf(i, st).some(o => !K.tunable(o.slot) || (o.slot === 'pedals' && A.clipless(PARTS.pedals.find(q => q.id === o.id)))) || E.rack(i, st).some(o => A.CLOTH[o.id].slot === 'cleats')) wrong.push(`${w.name} shelves what has a place of its own`);
+      if (E.shelf(i, st).some(o => ['brakeHousing', 'shiftHousing'].includes(o.slot) || (o.slot === 'pedals' && A.clipless(PARTS.pedals.find(q => q.id === o.id)))) || E.rack(i, st).some(o => A.CLOTH[o.id].slot === 'cleats')) wrong.push(`${w.name} shelves what has a place of its own`);
       if (!K.hello(i, st) || !K.hello(i, { ...save({}, 1), true: 1, odo: st.odo })) quiet.push(w.name);
     }
   });
   const st = save(), o = K.spools(0, st).find(q => /jagwire/.test(q.ids.brakeHousing)), old = st.build.brakeHousing;
   K.recable(st, o, (slot, id) => id in st.owned[slot]);
   const done = Object.entries(o.ids).every(([slot, id]) => st.build[slot] === id && st.owned[slot][id] === 1) && st.owned.brakeHousing[old] === 0.4 && st.caps === 100 - o.price;
-  const same = save(); K.recable(same, K.spools(0, same)[0], (slot, id) => id in same.owned[slot]);
-  const renewed = K.cabled(resolve(same.build)).every(slot => same.owned[slot][same.build[slot]] === 1) && same.build.brakeHousing === old && !K.spools(0, same).some(q => q.again);
   const hydro = PARTS.brakes.find(q => q.hydraulic), only = K.cabled({ brakes: hydro, shifters: { id: 'x' }, frontShifter: { id: 'none' } }).join(), none = K.cabled({ brakes: { id: 'none' }, shifters: { id: 'none' }, frontShifter: { id: 'none' } }).length;
   // Housing is sold in full sets, brake and shift (Finn, 2026-12-22): hydraulic brakes, no gears or neither, you still get both halves.
   const kinds = new Set(), halves = Object.values(PRESETS).map(preset => {
-    const s = save(preset), on = K.cabled(resolve(s.build)), q = K.spools(0, s).find(x => /jagwire/.test(x.ids.brakeHousing) && !x.again), before = { ...s.build };
+    const s = save(preset), on = K.cabled(resolve(s.build)), q = K.spools(0, s).find(x => /jagwire/.test(x.ids.brakeHousing)), before = { ...s.build };
     if (on.length > 1 || kinds.has(on.join())) return true;
     kinds.add(on.join());
     K.recable(s, q, (slot, id) => id in s.owned[slot]);
@@ -3574,14 +3563,11 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   });
   const lone = PARTS.brakeHousing.filter(q => !(s => s && (s.brake === q.id || s.shift === q.id))(K.housingSet(q.id))).map(q => q.id);
   expect(kinds.size > 1 && halves.every(Boolean) && !lone.length, `housing is not sold in full sets: ${[...kinds].join('; ')} ${halves.join()} ${lone.slice(0, 5).join()}`);
-  const sv = save(), job = K.service(0, sv); K.serviced(sv, job);
-  const well = sv.true === 1 && sv.lubed > 0 && job.parts.every(slot => sv.owned[slot][sv.build[slot]] === 1) && sv.owned.brakeHousing[old] === 0.4 && K.service(0, sv) === null;
-  console.log(`Shop counters: ${colours.size} kinds and colours of housing over 12 restocks at ${WORKSHOPS.length} shops; a recabling is ${K.spools(0, save())[0].price} caps at the co-op, a full service of a worn-out bike ${job.price}.`);
+  console.log(`Shop counters: ${colours.size} kinds and colours of housing over 12 restocks at ${WORKSHOPS.length} shops; a recabling is ${K.spools(0, save())[0].price} caps at the co-op.`);
   expect(!wrong.length, `a shop's counter is wrong: ${wrong.slice(0, 3).join('; ')}`);
   expect(!few.length, `a shop has too little: ${[...new Set(few)].slice(0, 3).join('; ')}`);
   expect(!quiet.length && colours.size >= 20, 'a shopkeeper has nothing to say, or the shops have few colours of housing');
-  expect(done && renewed && only === 'shiftHousing' && none === 0, 'recabling does not put new housing on, loses the old, or cables a bike that has none');
-  expect(well && !K.tunable('brakeHousing') && !K.tunable('shiftHousing') && K.tunable('chain'), 'a full service leaves something out, or housing can be tuned up');
+  expect(done && only === 'shiftHousing' && none === 0, 'recabling does not put new housing on, loses the old, or cables a bike that has none');
 }
 
 // Clothes and the rider (Finn, 2026-12-19: "t-shirts and jean shorts ... jorts ... Patagonia baggies"; "hair, beard, skin tone ...
@@ -3708,7 +3694,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const G = await import('./src/garage.js'), P = await import('./src/people.js'), S = await import('./src/story.js'), { BOOK } = await import('./src/buildbook.js');
   // A save with the stock bike and one spare of every part: it can keep the stock bike in the garage and ride out on the spares.
   // With the parts of the drop-bar tourer rig as well, it can keep the stock bike in the garage and ride out on the tourer.
-  const st = { free: false, caps: 0, kits: 0, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])) };
+  const st = { free: false, caps: 0, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])) };
   st.owned.shiftHousing = st.owned.brakeHousing = { ...st.owned.brakeHousing, ...st.owned.shiftHousing };
   const lone = G.spareBike(st).lacking?.length, tourer = normalise(PRESETS['Drop-bar tourer']);
   for (const s of Object.keys(SLOTS)) if (tourer[s] !== 'none') st.owned[s][tourer[s]] ??= 0.7;
@@ -3996,7 +3982,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   }
 
   // The story, played through by making each step's goal come true; every challenge's test runs.
-  const save = { learn: S.LESSONS.length, free: false, caps: 0, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [],
+  let oiled = true;                    // Hal's first job: the oil for it is in the bag
+  const save = { learn: S.LESSONS.length, free: false, caps: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [],
     plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, tricks: 0 };
   save.owned.chain[STOCK.chain] = 0.5;
   const ride = { km: 1, climb: 0 }, said = [];
@@ -4009,7 +3996,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const g = S.current(save);
     if (!g) break;
     at = g.near ? g.near() : { x: 0, z: 0 };
-    ({ chain: () => { save.owned.chain[STOCK.chain] = 1; }, sprint: () => { save.best.x = 60; }, parcels: () => save.jobsDone.push('a', 'b'),
+    ({ chain: () => { oiled = save.lube > 0; save.lube--; save.lubed = 6000; }, sprint: () => { save.best.x = 60; }, parcels: () => save.jobsDone.push('a', 'b'),
       hidden: () => save.known.push(WORKSHOPS.findIndex(w => w.hidden)), modern: () => { const l = PARTS.light.find(q => q.year >= 2005); save.build.light = l.id; save.owned.light[l.id] = 1; },
       book: () => save.book.push('x'), garage: () => save.garage.push({}), sell: () => { save.sold.x = {}; }, stashes: () => save.found.push(1, 2, 3), summits: () => save.summits.push(0, 1),
       gold: () => save.golds.push(P.person('mo').segment), tricks: () => { save.tricks += 10; }, alleycat: () => { save.alleycat = { won: 1 }; },
@@ -4018,8 +4005,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       ...Object.fromEntries([['coffee', 'coffee'], ['cat', 'cat'], ['hang', 'hangout']].map(([step, id]) => [step, () => { const d = ((save.done ??= {})[MAP_ID] ??= {})[id] ??= { n: 0 }; d.n++; }])),
       light: () => { const l = PARTS.light.find(q => q.id !== 'none'); save.build.light = l.id; save.owned.light[l.id] = 1; } })[g.id]?.();
   }
+  expect(oiled, 'Hal sends you to oil a chain with no oil');
   const challenges = S.CHALLENGES.filter(c => { try { c.test(save, {}, ride); return false; } catch { return true; } });
-  console.log(`Story: ${S.STORY.length} steps in ${S.STORY.filter(q => q.chapter).length} chapters, ${said.length} lines said, played through to the end: ${!S.current(save) ? 'yes' : 'no, stuck at ' + S.current(save).id}, paying ${save.caps} caps and ${save.kits} kits. ${S.CHALLENGES.length} challenges.`);
+  console.log(`Story: ${S.STORY.length} steps in ${S.STORY.filter(q => q.chapter).length} chapters, ${said.length} lines said, played through to the end: ${!S.current(save) ? 'yes' : 'no, stuck at ' + S.current(save).id}, paying ${save.caps} caps. ${S.CHALLENGES.length} challenges.`);
   expect(!S.current(save) && steps === S.STORY.length && said.length === S.STORY.length + 1 && !challenges.length, 'the story can not be played through');
 
   // The alleycat: four checkpoints, a time allowed between 3 and 15 minutes, won when they're all taken and you're back.
@@ -4302,6 +4290,8 @@ if (OPEN.includes(MAP_ID)) {
   for (const n of S) {
     const clearLeg = (p, r) => { const m = Math.ceil(Math.hypot(r[0] - p[0], r[1] - p[1]) / 6); for (let i = 0; i <= m; i++) if (!Bo.afloat(p[0] + (r[0] - p[0]) * i / m, p[1] + (r[1] - p[1]) * i / m)) return false; return true; };
     expect(n.marks.length >= 4 && n.marks.every((m, i) => clearLeg(m, n.marks[(i + 1) % n.marks.length])), `boats: the ${n.name}'s round on ${n.body.name} crosses land`);
+    // Frozen, it lies up on the bank (berthFor): dry, clear, off the trails, and not on the ice.
+    const B = n.berth; world.setFrozen(true); expect(B && !['ice', 'water'].includes(surfaceAt(B.x, B.z)) && !blocked(B.x, B.z) && world.nearestPath(B.x, B.z)[0] >= 6, `boats: the ${n.name} on ${n.body.name} has nowhere good to lie once it freezes`); world.setFrozen(false);
   }
   const wind = [4, 0], at = h => Bo.sailing(h, wind).speed;    // a 4 m/s wind blowing east (from the west)
   expect(at(-Math.PI / 2) === 0 && at(0) > at(Math.PI / 2) && at(0) > 1.5 && at(Math.PI / 2) > 1, 'boats: a sailboat sails head to wind, or hardly sails across it');
@@ -4309,7 +4299,7 @@ if (OPEN.includes(MAP_ID)) {
 
 // Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders
 // "doing their own thing" who break down and can be helped, and tubeless). A cared-for bike goes tens of km between
-// troubles and never has two within GAP; a worn chain stood on snaps far sooner; a rim strike pinches a tube about a quarter
+// troubles and never has two within GAP; stood on hard, a chain can snap; a rim strike pinches a tube about a quarter
 // of the time and a tubeless tyre only burps now and then; every trouble has a fix in a stocked tool roll and none without
 // one; a snapped chain only scoots at a walk and a flat drags. The riders keep moving along the paths, out of the water,
 // through junctions, and one of them breaks down and can be helped.
@@ -4331,7 +4321,7 @@ if (OPEN.includes(MAP_ID)) {
     return [km / Math.max(1, n), gap];
   };
   const [good, gap] = between({ surface: 'dirt', pedal: 0.6, chatter: 1 }, 4000), [rough] = between({ surface: 'gravel', pedal: 0.6, chatter: 6 }, 4000);
-  const [worn] = between({ surface: 'dirt', pedal: 1, stand: 1, chain: 0.3 }, 1000);
+  const kinds = new Set(), hard = rider(); for (let i = 0; i < 60000; i++) { hard.troubleAt = -1e9; hard.trouble = null; const t = B.rideOn(hard, 100, { surface: 'dirt', pedal: 1, stand: 1, chatter: 6 }, rand); if (t?.kind) kinds.add(t.kind); }
   const strikes = (st, n, over = 2) => { let flats = 0; for (let i = 0; i < n; i++) { st.troubleAt = -1e9; st.trouble = null; if (B.landed(st, { impact: 6.4 + over, rimStrike: true, rimHit: 6.4 }, rand)?.kind === 'flat') flats++; } return flats / n; };
   const tubed = strikes(rider(), 8000), light = strikes(rider(), 2000, 1), tl = rider(); B.setTubeless(tl, 'ready');
   const burps = strikes(tl, 8000), gh = rider(); B.setTubeless(gh, 'split');
@@ -4343,8 +4333,8 @@ if (OPEN.includes(MAP_ID)) {
   const sealedSt = rider(); B.setTubeless(sealedSt, 'ready');
   let sealed = 0, flatted = 0;
   for (let i = 0; i < 40000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
-  console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${(tubed * 100).toFixed(1)}% of the time when it is well past the tyre's limit (${(light * 100).toFixed(1)}% when it isn't), burps tubeless ${(burps * 100).toFixed(1)}% (split tube ${(ghBurps * 100).toFixed(1)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
-  expect(good > 100 && good < 350 && gap >= B.GAP && rested && worn < 15 && tubed > 0.02 && tubed < 0.06 && !light && burps < 0.02 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
+  console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ridden hard: ${[...kinds].join(', ')}; a rim strike flats a tube ${(tubed * 100).toFixed(1)}% of the time when it is well past the tyre's limit (${(light * 100).toFixed(1)}% when it isn't), burps tubeless ${(burps * 100).toFixed(1)}% (split tube ${(ghBurps * 100).toFixed(1)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
+  expect(good > 100 && good < 350 && gap >= B.GAP && rested && ['flat', 'chain', 'loose'].every(k => kinds.has(k)) && tubed > 0.02 && tubed < 0.06 && !light && burps < 0.02 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
   { // a huge landing is no likelier to break a wheel than a big one, and it doesn't bend one by itself
     const st = rider(); let gone = 0; const n = 8000;
     for (let i = 0; i < n; i++) { st.troubleAt = -1e9; st.trouble = null; if (B.landed(st, { impact: 14, rimStrike: false, strength: 1 }, rand)) gone++; }
@@ -4354,7 +4344,7 @@ if (OPEN.includes(MAP_ID)) {
   }
   const fresh = rider({ odo: 2000, troubleAt: 0 }), off = rider({ settings: { breakdowns: false } }), free = rider({ free: true });
   let none = 0;
-  for (const st of [fresh, off, free]) for (let i = 0; i < 200; i++) if (B.rideOn(st, 1000, { surface: 'gravel', chain: 0.1, pedal: 1, stand: 1, chatter: 9, tyres: 0.1 }, rand) || B.landed(st, { impact: 9, rimStrike: true }, rand)) none++;
+  for (const st of [fresh, off, free]) for (let i = 0; i < 200; i++) if (B.rideOn(st, 1000, { surface: 'gravel', pedal: 1, stand: 1, chatter: 9 }, rand) || B.landed(st, { impact: 9, rimStrike: true }, rand)) none++;
   expect(!none, 'a breakdown came in a new save\'s first km, with breakdowns off, or in free build');
   // Every trouble: no fix without a tool roll; with a stocked one, the first fix clears it.
   const fixed = [['flat', 'rear'], ['chain'], ['loose'], ['spoke', 'front'], ['flat', 'front', true]].map(([kind, where, burp]) => {
@@ -4387,7 +4377,7 @@ if (OPEN.includes(MAP_ID)) {
   expect(rear < ok * 0.85 && rear > 8 && snapped < 4.5 && snapped > 3, 'a flat or a snapped chain rides wrong');
   // Unlimited inventory (a setting): an empty tool roll fixes everything, fixing takes nothing away, and off again gives back what you had.
   {
-    const st = rider({ trouble: { kind: 'flat', where: 'rear' }, beers: 2, smokes: 0, beans: 0, kits: 1, lube: 0, fishing: { lures: { worm: 3 }, lure: 'worm' } });
+    const st = rider({ trouble: { kind: 'flat', where: 'rear' }, beers: 2, smokes: 0, beans: 0, lube: 0, fishing: { lures: { worm: 3 }, lure: 'worm' } });
     const was = JSON.stringify(st.toolkit);
     U.setUnlimited(st, true);
     const f = B.fixes(st)[0]; B.fix(st, f.id); U.stockUp(st);
@@ -4409,7 +4399,7 @@ if (OPEN.includes(MAP_ID)) {
     const five = ['cargo', 'rack', 'seatbag', 'framebag', 'stembag'].every(s => all[s] !== 'none' && !why(s, PARTS[s].find(q => q.id === all[s]), all));
     const old = normalise({ ...STOCK, cargo: 'tubus-cargo' }), moved = old.cargo === 'none' && old.rack === 'tubus-cargo';
     const set = normalise({ ...all, seatbag: 'apidura-expedition' }), own = set.framebag === 'none' && set.seatbag === 'apidura-expedition';
-    const st = rider({ build: all, beers: 6, smokes: 0, beans: 0, kits: 0, lube: 0, load: [], pack: {}, parcels: [] });
+    const st = rider({ build: all, beers: 6, smokes: 0, beans: 0, lube: 0, load: [], pack: {}, parcels: [] });
     st.toolkit = { roll: true, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0 };
     const p = resolve(all), toolsAt = K.packed(st, p).find(t => t.key === 'tools').at, light = K.weight(st, p).kg;
     K.carryHome(st, 'frame', 'gt-karakoram-92'); K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'cranks', STOCK.cranks);
@@ -4995,6 +4985,17 @@ if (OPEN.includes(MAP_ID)) {
     { const was = told(), none = told(); C.flownElsewhere(was, () => [null, { glides: { fixed: 1 } }]); C.flownElsewhere(none, () => [null, {}, { glides: { n: 2 } }]); expect(was.heliCall && !none.heliCall, 'a helicopter already mended on another island should come when called'); }
     C.unlock(s); expect(!s.heliCall || !grounded(s), 'a grounded helicopter should not unlock the call');
     if (world.HELIPAD) { fix(s); C.unlock(s); expect(s.heliCall && C.callable(s) && !grounded(s), 'mended, the helicopter should come when called'); } else expect(C.callable(told({ heliCall: 1 })), 'unlocked on another island, the helicopter should come here too');
+    // Solid while it stands, and only then; there is room round it to get out, to stand by and mend it, and to talk to Bunty; and every way up to it is within reach of the button.
+    {
+      const pad = (await import('./src/floors.js')).heliPad(), HF = await import('./src/helifix.js'), J = await import('./src/skyjobs.js'), stand = C.createStood();
+      let [x, z] = [0, 0]; for (let k = 0; world.surfaceAt(x, z) === 'water' || world.blocked(x, z, 0, undefined, 6); k++) [x, z] = [k * 5 * Math.sin(k), k * 5 * Math.cos(k)];
+      for (const h of [{ x, y: world.height(x, z), z, heading: 1 }, ...(pad ? [{ x: pad.x, y: pad.y, z: pad.z, heading: pad.back + 0.5 }] : [])]) {
+        const s = Math.sin(h.heading), c = Math.cos(h.heading), at = (a, b) => [h.x + a * c + b * s, h.z - a * s + b * c], hit = q => world.blocked(...q, 0, h.y), mid = [at(0, 0.4), at(0, -3), at(-1.25, 0)];
+        const open = mid.every(q => !hit(q)); stand([h]); const shut = mid.every(hit), out = [at(-3.2, 0), ...(h.x === pad?.x ? [HF.standBy(h).slice(0, 2), [world.HELIPAD.x, world.HELIPAD.z], ...(J.buntyAt() ? [[J.buntyAt().x, J.buntyAt().z]] : [])] : [])].every(q => C.offHull(h, ...q) > 0.6);
+        let near = true; for (let k = 0; k < 64; k++) { let r = 0; const q = () => at(Math.sin(k / 32 * Math.PI) * r, Math.cos(k / 32 * Math.PI) * r); while (C.offHull(h, ...q()) < 0.7) r += 0.1; near &&= C.byHull(h, ...q()); }
+        stand([]); expect(open && shut && out && near && mid.every(q => !hit(q)), `the helicopter should be solid only while it stands, with room about it (open ${open}, solid ${shut}, room ${out}, button all round ${near})`);
+      }
+    }
   }
   {                           // Bunty, the helicopter's jobs and the paraglider's games (skyjobs.js), each one flown
     const { checkSky } = await import('./tools/skycheck.mjs'), { bad, said } = checkSky();
@@ -5979,7 +5980,7 @@ if (OPEN.includes(MAP_ID)) {
     console.log(`The first light: ${cost.join(', ')} caps at the co-op, with ${purse} paid by then`);
     expect(Math.max(...cost) <= purse && STORY.findIndex(q => q.id === 'light') === 4, 'a new rider can not buy the first light');
     // Its side quests: each opens once the story has got past the step it waits on, and each is done by doing its thing.
-    const S2 = await import('./src/story.js'), sv = { learn: 99, free: false, caps: 0, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])),
+    const S2 = await import('./src/story.js'), sv = { learn: 99, free: false, caps: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])),
       jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, tricks: 0, litter: [], done: { [MAP_ID]: {} },
       story: { step: STORY.length, id: '#done', base: {}, said: STORY.length } };
     const bump = (id, n = 1) => { const d = sv.done[MAP_ID][id] ??= { n: 0 }; d.n += n; };
@@ -5999,7 +6000,7 @@ if (OPEN.includes(MAP_ID)) {
     const L = await import('./src/lessons.js'), D = await import('./src/stand.js'), Bk = await import('./src/breakdowns.js');
     for (const l of L.LESSONS.filter(q => q.q)) { const a = L.answers(l); expect(a.length === 3 && a.filter(q => q.right).length === 1 && a.every(q => q.right || q.no.length > 5), `Dana's bench: ${l.id}: ${a.map(q => `${q.label}: ${q.no || 'goes on'}`).join('; ')}`); }
     for (const orders of [false, true, 'new']) {   // new: the first ride's lessons still going
-      const Rp = await import('./src/repairs.js'), s = { ...structuredClone(sv), side: undefined, caps: 0, kits: 0, odo: 5000, settings: {}, toolkit: undefined, lubed: 500, build: normalise(STOCK), bin: {}, ...(orders ? { story: undefined, work: { on: true, met: true, done: ['shed'], part: {}, said: null, end: 0 } } : {}), ...(orders === 'new' ? { learn: 0 } : {}) };
+      const Rp = await import('./src/repairs.js'), s = { ...structuredClone(sv), side: undefined, caps: 0, odo: 5000, settings: {}, toolkit: undefined, lubed: 500, build: normalise(STOCK), bin: {}, ...(orders ? { story: undefined, work: { on: true, met: true, done: ['shed'], part: {}, said: null, end: 0 } } : {}), ...(orders === 'new' ? { learn: 0 } : {}) };
       const go = () => S2.tick(s, { x: 0, z: 0 }, { km: 0, climb: 0 }), said = [], isDone = id => s.side.done.includes(id);
       if (orders) expect(Rp.on(s), 'Dana\'s bench was not tried on the work orders');
       const doIt = { 'school-air': () => { s.build.fit = { ...s.build.fit, psi: -4 }; go(); expect(!isDone('school-air'), 'air learnt without riding on it'); s.odo += 100; }, 'school-oil': () => { s.lube--; s.lubed = 6000; },
@@ -6615,7 +6616,7 @@ if (OPEN.includes(MAP_ID)) {
   const S = await import('./src/story.js'), A = await import('./src/awards.js'), SN = await import('./src/snacks.js'), T = await import('./src/trailwork.js'), L = await import('./src/locals.js'), R = await import('./src/repairs.js'), K = await import('./src/skills.js');
   const { PEOPLE } = await import('./src/people.js'), { BOOK } = await import('./src/buildbook.js'), { COFFEE_LASTS } = await import('./src/economy.js'), all = l => l.map((q, i) => i), light = PARTS.light.find(q => q.year >= 2005);
   const everything = (grails = true) => {
-    const s = { learn: 99, learnOn: '', free: false, odo: 90000, caps: 0, kits: 0, build: { ...normalise(STOCK), light: light.id }, owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: all(Array(30).fill(0)), known: all(WORKSHOPS),
+    const s = { learn: 99, learnOn: '', free: false, odo: 90000, caps: 0, build: { ...normalise(STOCK), light: light.id }, owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: all(Array(30).fill(0)), known: all(WORKSHOPS),
       found: all(STASHES).filter(i => grails || !STASHES[i].grail), summits: all(SUMMITS), plates: all(world.PLATES), book: BOOK.map(b => b.id), best: Object.fromEntries(SEGMENTS.map(q => [q.name, 1])), golds: SEGMENTS.map(q => q.name), garage: [{ parts: [] }], sold: Object.fromEntries(PEOPLE.map(p => [p.id, {}])), tricks: 900,
       litter: all(world.LITTER), alleycat: { won: 3 }, settings: {}, areas: {}, boost: COFFEE_LASTS * 2, catsMet: Array.from({ length: 200 }, (_, i) => `${i % 20}:${Math.floor(i / 20)}`), done: { [MAP_ID]: Object.fromEntries([...A.ACTS.map(a => a.id), 'sprint:Pump track lap'].map(id => [id, { n: 200 }])) }, pantry: { coffee: { dunkin: 9 } }, now: {} };
     for (let j; (j = T.openJobs(s)[0]);) T.trailState(s)[{ deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged', draw: 'drawn' }[j.kind]].push(j.i);
@@ -6624,7 +6625,7 @@ if (OPEN.includes(MAP_ID)) {
   };
   // Doing the thing again, the way the game does it: a cat met before, a coffee on top of all the coffee you can hold.
   const did = id => s => { A.reset(); A.tick(s, 1); ({ cat: () => A.hello(s, s.catsMet.at(-1)), coffee: () => { SN.openCoffee(s); SN.sipCoffee(s, COFFEE_LASTS); }, tricks: () => { s.tricks += 5; } }[id] ?? (() => A.did(id, id === 'boat' ? 900 : id === 'sprint' ? 1 : 9, id === 'sprint' ? 'Pump track lap' : null)))(); A.tick(s, 1); A.reset(); };
-  const AGAIN = { parcels: s => s.jobsDone.push(99), alleycat: s => s.alleycat.won++, school: s => S.bench(s), ...Object.fromEntries(Object.entries({ coffee: 'coffee', cat: 'cat', hang: 'hangout', tricks: 'tricks', dominoes: 'dominoes', minigolf: 'minigolf', discgolf: 'discgolf', range: 'shooting', biathlon: 'biathlon',
+  const AGAIN = { chain: s => { s.lubed = 6000; }, parcels: s => s.jobsDone.push(99), alleycat: s => s.alleycat.won++, school: s => S.bench(s), ...Object.fromEntries(Object.entries({ coffee: 'coffee', cat: 'cat', hang: 'hangout', tricks: 'tricks', dominoes: 'dominoes', minigolf: 'minigolf', discgolf: 'discgolf', range: 'shooting', biathlon: 'biathlon',
     pump: 'sprint', fish: 'fishing', kendama: 'kendama', canoe: 'boat', birds: 'birds', photo: 'photo', camp: 'camp' }).map(([id, act]) => [id, did(act)])) };
   const far = { x: 1e6, z: 1e6 }, ride = { km: 0, climb: 0 }, stuck = [], tick = s => S.tick(s, far, ride);
   let tried = 0, again = 0;
@@ -6964,7 +6965,7 @@ if (MAP_ID === 'homespoke') {
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
 {
   const { clickGain, teeth, voiced, ringOf, shimmer, FAMILIES, family } = await import('./src/freehub.js'), { existsSync } = await import('node:fs');
-  const gone = [...FAMILIES.map(k => `hub_${k}.wav`), 'chain_easy.mp3', 'chain_firm.mp3', 'chain_dry.mp3'].filter(f => !existsSync(new URL(`./sounds/${f}`, import.meta.url)));
+  const gone = [...FAMILIES.map(k => `hub_${k}.wav`), 'chain_easy.mp3', 'chain_firm.mp3'].filter(f => !existsSync(new URL(`./sounds/${f}`, import.meta.url)));
   expect(!gone.length, `the drivetrain's sounds are missing: ${gone.join(', ')}`);
   expect(family(tuneFor(PRESETS['Freewheel klunker']).hub) === 'freewheel' && family({ loud: 0.7 }) === 'classic' && family({ loud: 1.5 }) === 'loud', 'a hub does not click like the kind it is');
   const level = (h, v) => clickGain(h, v) * Math.sqrt(v / 2.1 * teeth(h));
@@ -8561,11 +8562,11 @@ if (world.TOWERS.length) {
   // What you carry in Story mode (yours.js): nothing of the starters every save holds, then each thing from the moment it is handed over, in a game begun before the rule too; Explore as ever.
   {
     const Y = await import('./src/yours.js'), { things } = await import('./src/packing.js'), G = await import('./src/gear.js'), { videosOf, VIDEO: VID } = await import('./src/filming.js'), { freshFishing } = await import('./src/fishing.js'), was = Y.rule.given;
-    const fresh = () => { const s = { gear: G.freshGear(), fishing: freshFishing(), kits: 1, lube: 0 }; G.camerasOf(s); G.glassesOf(s); videosOf(s); return s; }, keys = s => things(s).map(t => t.key).join(' ');
-    Y.rule.given = false; const all = keys(fresh()), KIT = 'lube rod discs slings camera video glass kendama';
+    const fresh = () => { const s = { gear: G.freshGear(), fishing: freshFishing(), lube: 0 }; G.camerasOf(s); G.glassesOf(s); videosOf(s); return s; }, keys = s => things(s).map(t => t.key).join(' ');
+    Y.rule.given = false; const all = keys(fresh()), KIT = 'rod discs slings camera video glass kendama';
     expect(all === KIT && ['disc', 'range', 'kendama', 'golf'].every(g => Y.canPlay(fresh(), g)), `Explore starts with something else: ${all}`);
     Y.rule.given = true; const S = fresh();
-    expect(keys(S) === 'lube' && !['disc', 'range', 'kendama'].some(g => Y.canPlay(S, g)) && Y.canPlay(S, 'golf'), `Story mode starts you with: ${keys(S)}`);
+    expect(keys(S) === '' && !['disc', 'range', 'kendama'].some(g => Y.canPlay(S, g)) && Y.canPlay(S, 'golf'), `Story mode starts you with: ${keys(S)}`);
     const give = [['discs', s => s.gear.discs.push('buzzz')], ['rod', s => s.fishing.rods.push('featherlight')], ['slings', s => s.gear.slings.push('b52')], ['camera', s => G.camerasOf(s).push('epic')], ['video', s => videosOf(s).push(Object.keys(VID).find(id => id !== 'hi8'))], ['glass', s => G.glassesOf(s).push('monarch')], ['kendama', s => { s.gear.kens = ['x']; }]];
     for (const [key, hand] of give) { const s = fresh(); hand(s); expect(things(s).filter(t => t.key !== 'lube').map(t => t.key).join() === key, `given a ${key} in Story mode you carry: ${keys(s)}`); hand(S); }
     expect(keys(S) === KIT && things(S).find(t => t.key === 'discs').name === '1 disc', `given everything in Story mode you carry: ${keys(S)}`);
@@ -9826,7 +9827,7 @@ function rideIt(R, s, key) {
 if (MAP_ID === 'tutorial') {
   const R = await import('./src/repairs.js'), S = await import('./src/story.js'), E = await import('./src/economy.js'), { anglers } = await import('./src/fishing.js'), { PEOPLE } = await import('./src/people.js');
   const { ROSTER } = await import('./src/riders.js'), C = R.CHAPTER, orders = C?.orders.filter(o => !o.extra) ?? [], here = PEOPLE.length;
-  const fresh = () => ({ learn: S.LESSONS.length, odo: 0, caps: 3, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0 });
+  const fresh = () => ({ learn: S.LESSONS.length, odo: 0, caps: 3, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0 });
   expect(orders.length === 8 && !!R.PLACES, `the first chapter has ${orders.length} work orders`);
   // A scene for each (moments.js, which needs a browser: read as text), and a cup on the shelf for each and one over, whatever order they were done in.
   { const { readFileSync } = await import('node:fs'), src = f => readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8'), { CUPS, shelf, EXTRA } = await import('./src/cups.js');
@@ -9986,7 +9987,7 @@ async function theirHours(R, s, away) {
 if (MAP_ID === 'wheelhouse') {
   const R = await import('./src/repairs.js'), S = await import('./src/story.js'), { PEOPLE } = await import('./src/people.js'), { ROSTER } = await import('./src/riders.js'), { MACHINES } = await import('./src/machines.js'), F = await import('./src/fills.js');
   const C = R.CHAPTER, orders = C?.orders ?? [], here = PEOPLE.length;
-  const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 2, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
+  const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, pass: true, chapter: 2, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
   expect(orders.length >= 12, `the second chapter has ${orders.length} work orders`);
   // A scene and a cup for each here too, and the cups go home to the shed: in the order they were earned, once each, over the ones from there.
   { const { readFileSync } = await import('node:fs'), src = f => readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8'), { CUPS, cupOf, shelf, bringCups } = await import('./src/cups.js'), { RIDER } = await import('./src/saves.js');
@@ -10080,7 +10081,7 @@ if (MAP_ID === 'fourwinds') {
   const R = await import('./src/repairs.js'), S = await import('./src/story.js'), { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js'), { locals } = await import('./src/locals.js'), { ROSTER } = await import('./src/riders.js'), F = await import('./src/fills.js'), { RAIL } = await import('./src/railway.js');
   const C = R.CHAPTER, orders = C?.orders ?? [], here = PEOPLE.length, folk = m => PEOPLE.find(p => p.id === m.who) ?? anglers().find(a => a.name === m.who) ?? locals().find(a => a.id === m.who);
   const homes = C.moves.map(m => folk(m) && [folk(m), { ...folk(m) }]).filter(Boolean), reset = () => { for (const [p, was] of homes) { for (const k of Object.keys(p)) if (!(k in was)) delete p[k]; Object.assign(p, was); } };
-  const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 3, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
+  const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, pass: true, chapter: 3, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
   const running = s => world.LIFTS.every(l => !R.liftStopped(s, l) && !R.middleShut(s, l)) && RAIL.lines.every(l => !R.lineStopped(s, l));
   for (const [why, old] of [['no chapter begun', { chapter: undefined }], ['the first chapter going', { chapter: 1 }], ['the second chapter going', { chapter: 2 }], ['its story here begun', { story: { id: 'x' } }], ['the third chapter over elsewhere', { chapter: 4 }]]) {
     const s = fresh(old);
@@ -10172,7 +10173,7 @@ if (MAP_ID === 'fourwinds') {
 // itself, and the Best Day Ever ride at the end of it, for both kinds of game.
 if (MAP_ID === 'fourwinds') {
   const R = await import('./src/repairs.js'), S = await import('./src/story.js'), B = await import('./src/bestride.js'), G = await import('./src/groupride.js'), { workFeel, WORK_GOLD } = await import('./src/workfeel.js'), C = R.CHAPTER;
-  const s = { learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 3, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0 };
+  const s = { learn: S.LESSONS.length, odo: 9000, caps: 3, pass: true, chapter: 3, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0 };
   const at = { x: 0, z: 0 }, go = q => { Object.assign(at, { x: q.x, z: q.z }); S.tick(s, at, { km: 0 }, {}, true, false); }, o = C.orders.find(q => q.id === 'light'), p = () => R.partOf(s, 'light');
   R.begin(s); R.settle(s); go(at); go(C.meet.where());
   s.work.said = s.work.next = 'light';                 // the one on the objective line
@@ -10217,7 +10218,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
   const R = await import('./src/repairs.js'), S = await import('./src/story.js'), { PEOPLE } = await import('./src/people.js'), { anglers } = await import('./src/fishing.js'), { locals } = await import('./src/locals.js'), { ROSTER } = await import('./src/riders.js'), F = await import('./src/fills.js'), { PRIZES } = await import('./src/loot.js');
   const C = R.CHAPTER, orders = C.orders, here = PEOPLE.length, folk = m => PEOPLE.find(p => p.id === m.who) ?? anglers().find(a => a.name === m.who) ?? locals().find(a => a.id === m.who);
   const all0 = [...PEOPLE, ...locals()].map(p => [p, { ...p }]), reset = () => { PEOPLE.length = here; for (const [p, was] of all0) { for (const k of Object.keys(p)) if (!(k in was)) delete p[k]; Object.assign(p, was); } };
-  const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, kits: 0, pass: true, chapter: 4, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
+  const fresh = more => ({ learn: S.LESSONS.length, odo: 9000, caps: 3, pass: true, chapter: 4, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, ...more });
   for (const [why, old] of [['no chapter begun', { chapter: undefined }], ['the first chapter going', { chapter: 1 }], ['the one before it going', { chapter: C.at ? 2 : 3 }], ['its story here begun', { story: { id: 'x' } }]]) {
     const s = fresh(old);
     expect(!R.begin(s) && !s.work && orders.every(o => R.fixed(s, o.id)) && !C.small.some(q => R.smallAt(s, q.where().x, q.where().z)), `a save with ${why} is put on the fourth chapter, or finds something of it`);
@@ -10586,15 +10587,19 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     if (got) caught++; else missed.push([bx, bz].map(Math.round).join());
   }
   expect(caught === all, `baskets that take no putt: ${missed.join('; ')}`);
-  // The gold mark goes in: from 13 to 40 ft of every basket, thrown straight at it from the tee's side, wherever any power does.
-  let gold = 0, out = 0, none = 0;
-  for (const c of COURSES) for (const h of c.holes) for (const d of [4, 6, 9, 12]) {
-    const back = Math.atan2(h.tee[0] - h.basket[0], h.tee[1] - h.basket[1]), x = h.basket[0] + Math.sin(back) * d, z = h.basket[1] + Math.cos(back) * d, yaw = back + Math.PI, by = height(...h.basket), y = height(x, z) + 1.25;
-    const go = p => T.launch('disc', x, y, z, yaw, Math.atan2(by + 1.05 - y, d) + 0.1, p * 0.85, DISCS.aviar), need = B.reaches(go, h.basket, d); if (need == null) { none++; continue; }
-    const p = go(need); let got = null; for (let i = 0; i < 900 && !p.done && !got; i++) { const was = [p.x, p.y, p.z]; T.step(p, 1 / 120, world); got = B.strikes(p, was)?.hit; }
-    if (got === 'chains') gold++; else if (B.sinks(go, h.basket, d, need) === null) none++; else out++;
+  // A putt goes where the target is (putting.js): from 6 to 65 ft of every basket, pointed at the chains and pulled to the mark, it goes in, unless land or a tree is in the way; pointed beside or over them, it passes there; and however hard, none goes through.
+  const Pu = await import('./src/putting.js'); let gold = 0, shut = 0, worst = 0; const out = [], through = [], lean = [[1, 0, [0, 0]], [1, 0.4, [2, 1]], [-1, -0.3, [-2, 2]]];
+  for (const c of COURSES) for (const h of c.holes) for (const [n, d] of [2, 4, 8, 13, 19.5].entries()) {
+    const back = Math.atan2(h.tee[0] - h.basket[0], h.tee[1] - h.basket[1]), by = height(...h.basket), from = [h.basket[0] + Math.sin(back) * d, 0, h.basket[1] + Math.cos(back) * d], [hand, bank, wind] = lean[n % 3], o = { hand, bank, wind }, g = n % 2 ? DISCS.destroyer : DISCS.aviar;
+    from[1] = height(from[0], from[2]) + 1.25;
+    const up = Pu.startAt(from, g, o, h.basket, by, world), s = Pu.sight(from, [h.basket[0], by + up, h.basket[1]], g, o), end = u => Pu.ends(Pu.putt(from, s, u, g, o), h.basket, by, world), p = Pu.putt(from, s, Pu.MARK, g, o);
+    let near = 9; for (let i = 0; i < 1500 && !p.done && !p.landed && !p.hitTree; i++) { T.step(p, 1 / 240, world); near = Math.min(near, Math.hypot(p.x - h.basket[0], p.y - by - up, p.z - h.basket[1])); }
+    if (near > 0.3 && (p.landed || p.hitTree || p.done)) { shut++; continue; }
+    worst = Math.max(worst, near); if (end(Pu.MARK) === 'chains') gold++; else out.push(`${Math.round(d * 3.281)} ft at ${h.basket.map(Math.round)}: ${end(Pu.MARK)}`);
+    for (const u of [0.8, 1]) if (!['chains', 'spit', 'band', 'cage', 'pole', 'short', 'long'].includes(end(u))) through.push(end(u));
   }
-  expect(!out && gold > none * 3, `the gold mark misses ${out} putts of ${gold + out + none}, and nothing goes in from ${none}`);
+  expect(!out.length && gold > shut * 3, `a putt pointed at the chains and pulled to the mark misses: ${out.slice(0, 5).join('; ')} (${gold} go in, ${shut} are blocked)`);
+  expect(!through.length, `a hard putt does ${through[0]}`);
   const top = B.lies([0, 0], B.EACH - 1)[1] - height(0, 0); expect(top < T.BASKET.low + 0.05, 'a full basket stands up into the chains');
   const play = (...throws) => { const said = []; let end = null; const L = discLesson(k => said.push(k), v => { end = v; }), from = [L.begin()]; for (const r of throws) { L.threw(r); from.push(L.from); } return { said: said.join(), from, end, L }; };
   const well = { off: 0, power: 0.9, bank: 0.3, in: false, past: -5 }, badly = { off: 0.5, power: 0.3, bank: 0, in: false, past: -2 }, sunk = { ...well, in: true };
@@ -10606,7 +10611,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   const ft = m => `${Math.round(m * 3.281)} feet`, r = { in: false, far: 30, power: 0.5, hand: 1, pitch: 0.15, bank: 0, tree: false, putt: false, out: 40, past: -10 }, say = (id, o) => S.threwSay(id, { ...r, ...o }, ft);
   expect(/All the way/.test(say('back', {})) && say('back', { far: 50 }) === null && /forehand/.test(say('back', { hand: -1 })) && /backhand/.test(say('fore', {})) && /tree/.test(say('back', { tree: true })) && say('log', {}) === null, 'a teacher says the wrong thing to a throw');
   expect(/Short/.test(say('putt', { out: 10, past: -2 })) && /Long/.test(say('putt', { out: 10, past: 2 })) && say('putt', { out: 40 }) === null && /Now from/.test(say('putt', { in: true, far: 5 })) && say('putt', { in: true, far: 10 }) === null, 'a teacher says the wrong thing to a putt');
-  console.log(`Discs: ${caught} of ${all} baskets take a putt thrown outside a round, and the gold mark is good from ${gold} of ${gold + none} spots; Mo's lesson is 4 throws done well, and ends however badly it is thrown`);
+  console.log(`Discs: ${caught} of ${all} baskets take a putt thrown outside a round, and a putt pointed at the chains goes in from ${gold} spots, ${shut} more with something in the way (within ${(worst * 39.37).toFixed(1)} in of the point aimed at); Mo's lesson is 4 throws done well, and ends however badly it is thrown`);
 }
 
 {   // The skill tree (skills.js): its 64 skills whole, what is counted, a lesson from end to end; the tree's place (treespot.js) and every lesson's, and what the teachers show ridden (schoolrides.js)
@@ -11073,6 +11078,25 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if ((q.frozen || W.surfaceAt(u, v) !== 'water') && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
   return W.surfaceAt(x, z) === 'water' !== !!q.frozen || clear < 4 ? [`${q.id} is hard to get to at ${x}, ${z}`] : [];
 });
+{ // What Story mode has over from Explore (year/fleet.js; Finn, 2026-12-30): there from the step that has room for it and never before, and nowhere the story stands somebody.
+  const F = await import('./src/year/fleet.js'), { YEAR, YEAR_STEPS } = await import('./src/year/story.js'), { keepClear } = await import('./src/year/keepclear.js'), { MOORINGS, over } = await import('./src/planeland.js'), Sk = await import('./src/skytown.js'), Pl = await import('./src/plane.js'), bad = [];
+  if (!process.env.MAP) {
+    const all = YEAR.flatMap(p => YEAR_STEPS[p.id].map(q => [p.id, q[0]])), FROM = { tutorial: 'bridge.after', wheelhouse: 'out.seat', highflange: 'out.seat', fourwinds: 'out.seat', bridges: 'lake.after', homespoke: null, harvard: null }, SHUT = ['sky.stuck', 'sky.up', 'sky.valve', 'sky.down', 'sky.full'];
+    for (const [map, from] of Object.entries(FROM)) { let yet = false; for (const [part, step] of all) { const k = `${part}.${step}`; if (k === from) yet = true; if (F.opened({ map, part, step }) !== (yet && !(map === 'bridges' && SHUT.includes(k)))) bad.push(`${map} at ${k} is ${yet ? 'without' : 'given'} its planes and boats`); } if (from && !F.opened({ map, part: 'done' })) bad.push(`${map} has none once the story is over`); }
+    for (const [part, step] of all) { const at = { map: 'bridges', part, step }, top = F.flies({ n: 'Topcap', kind: 'land', x: 0, z: 0, heading: 0 }, at), k = all.findIndex(q => q[0] === part && q[1] === step) - all.findIndex(q => q[0] === 'sky' && q[1] === 'after'); if (top !== k >= 0) bad.push(`the plane on Topcap at ${part}.${step}`); if (F.works('linnet', at) !== (k > 0)) bad.push(`Linnet flies the mail at ${part}.${step}`); }
+  }
+  if (['tutorial', 'wheelhouse', 'highflange', 'bridges', 'fourwinds'].includes(MAP_ID)) { const K = keepClear(MAP_ID); for (const q of MOORINGS) for (const [x, z, r] of K) if (Math.hypot(q.x - x, q.z - z) < r + 3) bad.push(`the ${q.kind} at ${q.n} is where the story wants ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  if (['wheelhouse', 'highflange', 'bridges', 'fourwinds'].includes(MAP_ID)) { const K = keepClear(MAP_ID), { COURSES } = await import('./src/horsecourse.js'), { GROUNDS } = await import('./src/horsegrounds.js'), { wingSite, hasPad, buntyAt } = await import('./src/skyjobs.js');      // and what is for a horse, a wing or Bunty
+    for (const [n, q] of [...COURSES.map(c => [c.name, c]), ['the horse paintball', GROUNDS[MAP_ID]], ['the windsock', wingSite()], ['Bunty', hasPad ? buntyAt() : null]]) if (q) for (const [x, z, r] of K) if (Math.hypot(q.x - x, q.z - z) < r + 20) bad.push(`${n} is where the story wants ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  for (const q of MOORINGS) if (q.kind === 'land') { const s = Math.sin(q.heading), c = Math.cos(q.heading); let was = null;      // a runway has nothing built across it: The Big Ring's had a town block 50 ft along (2026-12-30)
+    for (let t = 0, hit = false; t <= 80 && !hit; t += 2) for (const o of [0, -3, 3]) { const y = over(q.x + s * t + c * o, q.z + c * t - s * o).y; if (hit = was !== null && y - was > (o ? 1.6 : 0.9)) { bad.push(`the plane at ${q.n} has something ${t} m along its runway`); break; } if (!o) was = y; } }
+  if (Sk.SKY) for (const [y, kind, v] of [[250, 'whip', 60], [288, 'sea', 40], [400, 'brevet', 60], [500, 'quill', 45]]) for (let k = 0; k < 8; k++) {      // before the town lets you in, nothing that flies gets there, whichever way it comes
+    const a = k * Math.PI / 4, p = Pl.aloft(Sk.SKY.x + Math.sin(a) * 520, Sk.SKY.z + Math.cos(a) * 520, y, a + Math.PI, kind, v); let near = 1e9;
+    for (let t = 0; t < 1500; t++) { Pl.stepPlane(p, 1 / 60, { pitch: 0, roll: 0, power: 1 }, over, { half: world.HALF }); Sk.turnBack(p, 1 / 60); near = Math.min(near, Math.hypot(p.x - Sk.SKY.x, p.z - Sk.SKY.z)); }
+    if (near < Sk.STORM.r) bad.push(`a ${kind} at ${y} m gets to ${near.toFixed(0)} m from the middle of Topcap`);
+  }
+  expect(!bad.length, `Story mode's planes and boats: ${bad.slice(0, 8).join('; ')}`); console.log('Story mode: the planes and boats come when it has room for them');
+}
 { // Story mode (docs/story-mode.md): its table holds what its parts have, and the ways on this map can be ridden.
   const { YEAR, YEAR_TRIPS, YEAR_STEPS, TRIP_STEPS, YEAR_WRITES } = await import('./src/year/story.js'), { YEAR_PLACES } = await import('./src/year/places.js'), { WATER_PLACES } = await import('./src/water/places.js'), { YEAR_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = YEAR_PLACES[MAP_ID]; let far = 0, ways = 0;
   if (!process.env.MAP) {
@@ -11152,6 +11176,11 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
       if (says([ask, o('ask', 2.1)], [at(2)]) !== 'ask') bad.push('the same thing twice on the button by a side mission'); if (says([ask, o('story', -2)], [at(2)], { x: -2, z: 0 }) !== 'ask,story') bad.push("the story's own next thing can't be reached by a side mission"); if (says([o('leave', 0), ask], [at(2)]) !== 'leave,ask') bad.push('what you hold up can’t be put away by a side mission');
       if (says([ask, o('other', -3.2)], [at(2), { title: 'B', at: { x: -3.2, z: 0 } }]) !== 'ask' || says([ask, o('other', -2.2)], [at(2), { title: 'B', at: { x: -2.2, z: 0 } }]) !== 'ask,other') bad.push('two side missions side by side: the nearer one is not first');
       if (wide({ r: 3.4 }) < 5 || wide({ r: 2 }) !== 2) bad.push('how far off a side mission can be opened from');
+    }
+    { // The circle round what the button can use (buttonreach.js) is as wide as the button reaches, takes the one the button would take where two lie over each other, and leaves out what is as wide as a field.
+      const { createReach, outAt, NEAR } = await import('./src/buttonreach.js'), press = (x, z) => Math.hypot(x - 20, z) < 3.4 ? 'phone' : Math.hypot(x - 24, z) < 4.5 ? 'bench' : x < -30 ? 'field' : '', stand = (x, z, n = 400) => { const R = createReach(press); let f; for (let i = 0; i < n; i++) f = R.frame(x, z, 1 / 60); return f; };
+      const a = stand(18, 0), b = stand(26, 0), off = stand(20 - 3.4 - NEAR + 2.5, 0); if (a?.shape.key !== 'phone' || a.shape.r.some(r => Math.abs(r - 3.4) > 0.12)) bad.push(`the circle round a phone that answers 3.4 m off is ${a ? a.shape.r.map(r => r.toFixed(1)) : 'not there'}`);
+      if (b?.shape.key !== 'bench' || outAt(b.shape, 21, 0) < 0 || press(21, 0) !== 'phone') bad.push('the circle of a bench beside a phone runs into the phone'); if (off?.shape.key !== 'phone' || off.out < 0) bad.push('no circle comes up as you near a phone'); if (stand(-60, 0)) bad.push('a circle round a whole field'); if (stand(0, 0)) bad.push('a circle with nothing by you');
     }
     if (MAP_ID === 'wheelhouse') { // The meadow Bo races you down (year/meadow.js) is there, downhill and clear once it is laid; and every ski run the story names is on the island. The race was gone with its run for a day (2026-12-29).
       const { meadow, layMeadow } = await import('./src/year/meadow.js'), { pistes, spotOn } = await import('./src/pistes.js'), { readFileSync, readdirSync } = await import('fs'), stood = [W.TREES.length, W.ROCKS.length]; layMeadow(W); const M = meadow(W), h = s => { const p = spotOn(M, s); return W.height(p.x, p.z); };
@@ -11333,8 +11362,12 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
 // The roads round Topmount (toproads.js; Finn, 2026-12-27: "way more roads to skate near top mount ... artfully merge. Bridges and things like that"): laid with nothing placed before moved, only on High Flange and Old Chainstay's Crown Race, each one
 // joined at both ends to another road, high enough over whatever it crosses, with its piers off every way below, no step a wheel would feel (3 cm; 8 where one of Crown Race's leaves the ring at the top or meets the shore road), and ridden from top to bottom by a board and by a bike.
 {
-  const { layTopRoads, BENT } = await import('./src/toproads.js'), { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), bad = [];
-  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.name === 'Long Spoke Road' ? p.pts.length : [p.pts.length, p.pts.filter((_, k) => !BENT.some(([n, from, , at]) => n === p.name && k >= 2 * from && k < 2 * from + at.length))]), world.GRINDS.length]), had = placed(), line = PATHS.find(p => p.name === 'Long Spoke Road')?.pts;
+  const { layTopRoads } = await import('./src/toproads.js'), { BENT, SHARED } = await import('./src/oneroad.js'), { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), bad = [];
+  // What oneroad.js may move, by the points' numbers as they are before it: the ways bent, and the stretches put on another's tread, five points longer at each end.
+  const near0 = (p, [x, z]) => { let k = 0, d = Infinity; for (let i = 0; i < p.pts.length; i += 2) { const e = Math.hypot(p.pts[i] - x, p.pts[i + 1] - z); if (e < d) { d = e; k = i / 2; } } return [k, d]; }, may = new Map(PATHS.map(p => [p, []]));
+  for (const [n, from, , at] of BENT) for (const p of PATHS) if (p.name === n) may.get(p).push([from, from + at.length / 2 - 1]);
+  for (const [n, a, b] of SHARED) for (const p of PATHS) if (p.name === n && near0(p, a)[1] < 3 && near0(p, b)[1] < 3) { const u = near0(p, a)[0], v = near0(p, b)[0]; may.get(p).push([Math.min(u, v) - 6, Math.max(u, v) + 6]); }
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.name === 'Long Spoke Road' ? p.pts.length : [p.pts.length, p.pts.filter((_, k) => !may.get(p).some(([a, b]) => k >= 2 * a && k < 2 * b + 2))]), world.GRINDS.length]), had = placed(), line = PATHS.find(p => p.name === 'Long Spoke Road')?.pts;
   const old = PATHS.filter(p => p.surface === 'road'), flat = (x, z) => world.height(x, z, false), was = world.feetAt(null), before = new Map(old.map(p => [p, Array.from({ length: p.pts.length / 2 }, (_, i) => flat(p.pts[2 * i], p.pts[2 * i + 1]))]));
   const T = layTopRoads(world); if (placed() !== had) bad.push('laying them moved something');
   if (['highflange', 'bridges', 'wheelhouse'].includes(MAP_ID) !== T.ways.length > 0) bad.push('they are on the wrong island');
@@ -11508,7 +11541,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   if (did) {      // the night it floods (year/thaw.js): Wren's way, where you hold up her glove at the end of it, and what you look at there are under water
     const T = (await import('./src/year/places.js')).YEAR_PLACES.wheelhouse.thaw, dry = (x, z) => world.height(x, z) > T.level - 0.03; let n = 0;
     for (let i = 1; i < T.route.length; i++) for (let k = 0; k <= 10; k++) { const [a, b] = [T.route[i - 1], T.route[i]], x = a[0] + (b[0] - a[0]) * k / 10, z = a[1] + (b[1] - a[1]) * k / 10; if (dry(x, z)) n++; }
-    const [x, z] = T.route.at(-1); for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) if (dry(x + u, z + v)) n++; if (dry(...T.lights)) n++;
+    const [x, z] = T.route.at(-1); for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) if (dry(x + u, z + v)) n++; for (const at of [T.lights, ...T.pools]) if (dry(...at) || world.blocked(...at)) n++;
     if (n) bad.push(`the ground stands out of the thaw's water at ${n} places Wren rides or you look`);
   }
   if (did) {

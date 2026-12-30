@@ -296,7 +296,7 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
       c.lost = [p.x, p.z]; Object.assign(c, { x: p.x, z: p.z, y: world.height(p.x, p.z), yaw: p.yaw, state: 'look', t: 6, stray: true }); strays.add(c); return c;
     },
     found(c) { c.lost = null; },
-    horses: () => herds.flatMap(h => h.kind !== 'horse' || h.beasts?.[0].gone ? [] : h.beasts ? h.beasts.map(c => ({ x: c.x, z: c.z, name: c.name, away: Math.hypot(c.x - h.x, c.z - h.z) > 30, ridden: c.ridden })) : h.animals.map(([x, z], i) => ({ x, z, name: nameOf(h.hi, i) }))),
+    horses: () => herds.flatMap(h => h.kind !== 'horse' || h.beasts?.[0].gone ? [] : h.beasts ? h.beasts.map(c => ({ x: c.x, z: c.z, name: c.name, away: Math.hypot(c.x - h.x, c.z - h.z) > 30, ridden: c.ridden, own: !!c.own })) : h.animals.map(([x, z], i) => ({ x, z, name: nameOf(h.hi, i) }))),
     take(c) { c.ridden = true; c.f = null; c.stray = false; strays.delete(c); c.nod = 0; },
     leave(c, at, home) { c.ridden = false; Object.assign(c, { x: at.x, y: at.y, z: at.z, yaw: at.heading, stride: at.stride, state: 'look', t: 6, nod: 0 }); if (home) { [c.x, c.z] = base(c); c.y = world.height(c.x, c.z); c.g.visible = false; pals.delete(c); c.pal = 0; if (c.lost) { c.stray = true; strays.add(c); } return; } c.stray = true; if (pals.has(c)) c.still = 0; else strays.add(c); },
   };

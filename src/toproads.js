@@ -7,6 +7,7 @@
 import { TOP_WAYS } from './toproadspots.js';
 import { plateauWays } from './plateaus.js';
 import { MAP_ID } from './maps.js';
+import { layOneRoad } from './oneroad.js';
 
 export const SHOULDER = 0.6, THICK = 0.55, RAIL = 0.85, PIER = 0.55;       // m: kerb outside the paint; a deck's slab; how high its rail stands; half a pier's width
 const TILE = 8, HIGH = 2.2, SKIRT = 7, KEEP = 2.5, SPAN = 21, BELOW = 2.2;       // a road this far over the land is a deck; how far a bank runs out; how far off an old road its own ground is kept; between piers
@@ -142,13 +143,6 @@ const roads = {
 // A road with a guard rail all the way down (plateaus.js) has none for its first and last few metres, where it meets another.
 export const railed = (w, i) => w.S[i] > 9 && w.S[i] < w.S.at(-1) - 9;
 
-// Two ways of High Flange's own bent round what stood in them (2026-12-29): The Rim ran through the Town Gondola's hall and into a post, and goes by its front, over the end of Station Road; Cross Thread ended under the side of
-// the East Shoulder Launch's ramp, and goes round its foot and on to Radial. [which, from which of its points, how far to clear, the points]: as many as there were.
-export const BENT = MAP_ID !== 'highflange' ? [] : [
-  ['The Rim', 185, 2.3, [-10.1, -183.7, -7.8, -181.1, -5.5, -178.5, -3.1, -175.9, -0.5, -173.6, 2.5, -171.7, 5.7, -170.4, 9.1, -170, 12.6, -170.4, 15.8, -171.7, 18.8, -173.6, 21.7, -175.5]],
-  ['Cross Thread', 0, 1.25, [356.1, -435.7, 355.3, -430.8, 353, -426.5, 348.9, -423.8, 344, -423.6, 339.4, -425.4, 334.8, -427.3, 330, -428.1, 325, -428]],
-];
-
 // And the short waves in what is stored, half an inch high and 20 to 60 ft long, are taken out: each point a mean of those by it, weighed, over some 40 ft. A steady grade stays what it is to the letter.
 // Where it goes, too, is stored to 4 in, and that was enough to turn the way it faces by 2 degrees from point to point: on a steep road the outer lanes went up and down with it.
 // What a mean takes off a crest or a bend is put back (twice the mean, less the mean of the mean), so neither the grades nor the line of the road change.
@@ -189,6 +183,7 @@ function joined(w, by, bare) {
 }
 
 export function layTopRoads(world) {
+  layOneRoad(world);
   const list = TOP_WAYS[MAP_ID] ? [...TOP_WAYS[MAP_ID], ...plateauWays()] : world.TOPWAYS; if (!list || TOP.ways.length) return TOP;
   const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false);
   // Long Spoke Road's own bends: the road goes there, point for point. It is one of the island's exact shapes (parks.js), which grades the land to it and draws it, so all that is done here is to move it.
@@ -200,7 +195,6 @@ export function layTopRoads(world) {
     P.forEach((a, i) => { const b = P[i + 1]; if (b) clear.push([a[0], a[1], b[0], b[1], half + 3]); });
     TOP.bends.push({ n, half, on, P, S: along(P), T: facing(P), up: P.map(() => 0), deck: P.map(() => false), fill: P.map(() => 1) });
   }
-  for (const [n, from, half, pts] of BENT) { const p = world.PATHS.find(p => p.name === n && Math.hypot(p.pts[2 * from] - pts[0], p.pts[2 * from + 1] - pts[1]) < 11); if (p) { world.moveRoad(p, from, pts); for (let i = 0; i + 3 < pts.length; i += 2) clear.push([...pts.slice(i, i + 4), half + 1]); } }
   const newAt = long ? metres(long.pts) : oldAt; TOP.later = s => { let i = 1; while (i < oldAt.length - 1 && oldAt[i] < s) i++; return newAt[i - 1] + (newAt[i] - newAt[i - 1]) * Math.min(1, (s - oldAt[i - 1]) / (oldAt[i] - oldAt[i - 1])); };
   old = new Map();
   for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) spread(old, p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half + KEEP + 1, [p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);

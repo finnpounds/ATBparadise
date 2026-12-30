@@ -59,9 +59,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/itemMesh.js` | Found parts lying on their own (as they come out of a box, on a blanket at a swap meet), the repair stand. |
 | `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
-| `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
-| `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
-| `src/shopkeep.js` | What a shop does and has beyond its shelves: housing off the roll and recabling, the clip-in corner, the full service, which shops sell beer, what the shopkeeper says. No rendering; workshop.js shows it. |
+| `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, Play build) and, at a workshop, its Shop tab. |
+| `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, lube, beer and cigarettes. |
+| `src/shopkeep.js` | What a shop does and has beyond its shelves: housing off the roll and recabling, the clip-in corner, which shops sell beer, what the shopkeeper says. No rendering; workshop.js shows it. |
 | `src/aroundbike.js` | Going round the bike to pick a part (workshop.js "Around the bike"): where on the bike each part is pointed at (`spotAt`), dots kept apart on the screen (`apart`), which part a push of the stick goes to (`toward`). No drawing. |
 | `src/partglow.js` | The cream outline round the part you are on there. |
 | `src/workshop.css` | How the parts screen looks (docs/screens.md, "The parts screen as a catalog"). Its letters are in `vendor/fonts` (Barlow, SIL Open Font License, the licence beside them). |
@@ -202,6 +202,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/boxes.js`, `src/boxspots.js` | The boxes what you find is in (docs/finds-bags.md): what is left in one, who has the key, which to tell you of; and where they stand, laid last on the finished land. No rendering. |
 | `src/plateaus.js`, `src/plateauMesh.js` | High Flange's plateaus, lakes, pools, landing pads and their five roads: how the land is reshaped and the water poured, late, with no dice (no rendering); the stone arches, pads and strip marks as drawn (docs/plateaus.md) |
 | `src/toproads.js`, `src/toproadspots.js`, `src/toproadMesh.js` | The roads round Topmount on High Flange, over and under each other (docs/high-flange.md): how the land is graded to them, their decks, rails and piers (no rendering); their points, written by the tool; how they look |
+| `src/oneroad.js` | One road where there were two: the ways bent round what stood in them, and the stretches where a trail that lay half on a road joins it and leaves again (docs/trails.md). No rendering; laid by toproads.js |
 | `src/damaspots.js`, `src/damaMesh.js` | The kendama spots of the story's six islands, put by hand and laid last (no rendering; docs/kendama.md); how they look, one draw call. |
 | `src/shotspots.js`, `src/shotMesh.js` | The shooting stands of the story's six islands, each a scene of its own, laid last (no rendering; docs/shooting.md); how they look, one draw call a stand. |
 | `src/beachspots.js`, `src/beachMesh.js` | The swimming beach by a rope swing on each of the story's six islands, laid last (no rendering; docs/water.md); how it looks, one draw call. |
@@ -311,6 +312,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sidefirst.js` | What the button does by a side mission: the mission's own first. No drawing. |
 | `src/year/meadow.js` | The meadow Bo races you down on Wrenchberg: its line, and clearing it. No drawing. |
 | `src/sidemarks.js` | The diamonds that stand over Story mode's side missions (docs/controls.md). |
+| `src/buttonreach.js` | How far the button reaches for what it would do here, felt out from the button itself. No drawing; check.mjs runs it. |
+| `src/buttonring.js` | The soft circle on the ground drawn from it. |
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil; the post it is pinned to, and holding it up to read. |
 | `src/year/bones.js` | The dominoes table under the sixth lamp on Lamp Lane: sit down with Dot and Walt for as many games as you like, in any free stretch on Little Ringham. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
@@ -347,12 +350,13 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
 | `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
 | `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
+| `src/year/fleet.js` | From when Story mode has Explore's planes, drone lift, boats and the people who go with them. Rules only. |
 | `src/year/pace.js` | The four steps the small trees' abilities open in along Story mode. Rules only. |
 | `src/year/growing.js` | Where there is still something to grow, on Story mode's maps: a line and a small tree for each teacher and each open small tree. Rules only. |
 | `src/year/lamps.js` | The lamps of a dark town that burn in the water: bulbs along the eaves, found from the roofs as drawn, and lanterns across the way. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
-| `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
+| `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it; and the box as it stands there while the island is yours (`phoneThere`). |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
 | `src/year/lake.js` | Old Chainstay in May, with the lake full: the long rope, and a seaplane coming in (docs/story-islands.md). |
 | `src/year/topcap.js`, `src/year/skywords.js`, `src/year/wet.js` | Story mode's September on Old Chainstay: the flight to Topcap, the valve, the parachute, the lake coming back; its words; and the rain on The Big Ring after it (its scenes are in winds.js); docs/story-islands.md. |
@@ -499,6 +503,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/quickhands.js` | Shooting and throwing as you walk: how hard a throw is by how long it is held (`powerAt`), what the crosshair is on (`crosshairOn`) and the shot that goes there (`shotAt`), guns that work themselves (`quickGun`). activities.js runs it (`handsFirst`, `handsThen`); check.mjs shoots it. |
 | `src/flick.js` | Going through a row of things you own: a press, a press held, everything eased to its place, the next one and the one before. No drawing. |
 | `src/satchel.js` | The open bag you look down into to change what is in your hands, disc or anything else (docs/golf.md, "The bag"). |
+| `src/putting.js` | A putt goes where you point: the line and loft that take a disc to the target, how hard, which pulls go in. Rules only. |
 | `src/discsign.js` | The disc's sign in the corner: how it flies from above, power round it, a few words. `flightOf` and `plainly` need no page. |
 | `src/discModel.js` | A disc as drawn in the hand, the bag and the air: its rim by its speed, a picture of its own on top. |
 | `src/mountaim.js`, `src/mounted.js` | Shooting from whatever carries you: horse, skis, skateboard, boat, hang glider, paraglider, helicopter, bike. mountaim.js, no drawing: what can be shot from there, where the camera and the hands go (`SEATS`, `holdOf`), which buttons are the gun's meanwhile (`without`). mounted.js: up and away, aiming, the thing in your hands. `mountNow` in main.js says what you are on. |
