@@ -49,7 +49,7 @@ export function nextInHand(list, hand) {             // list: [{ id }], what you
   return list.indexOf(round[(round.findIndex(h => h.id === hand) + 1) % round.length]);
 }
 // R1 held: the wheel (pickwheel.js). A slot for each kind of thing, always in this order, the first at the bottom and on clockwise; what is in one slot is gone through with the d-pad. A kind you have nothing of has no slot.
-export const WHEEL = [['', ['']], ['smoke', ['smoke']], ['drink', ['beer', 'coffee', 'snack']], ['kendama', ['kendama']], ['disc', ['disc']], ['shoot', ['sling', 'rifle', 'shotgun', 'can']], ['rod', ['rod']], ['ride', ['skate', 'ski', 'para']], ['tool', ['camera', 'glass', 'axe', 'phone']]];
+export const WHEEL = [['', ['']], ['smoke', ['smoke']], ['drink', ['beer', 'coffee', 'snack']], ['kendama', ['kendama']], ['disc', ['disc']], ['shoot', ['sling', 'rifle', 'shotgun', 'can']], ['rod', ['rod']], ['ride', ['skate', 'ski', 'para']], ['whistle', ['whistle', 'steed']], ['tool', ['camera', 'glass', 'axe', 'phone']]];
 // kinds: [{ id, items, on }], what you have. hand: the kind in your hand; last: { slot: the kind picked from it last }. Returns [{ id, row: [[kind, item]], i }], i the one to begin on.
 export function slotsOf(kinds, hand, last = {}) {
   return WHEEL.map(([id, holds]) => {

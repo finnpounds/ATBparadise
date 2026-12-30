@@ -8276,6 +8276,9 @@ if (world.PARKS) {
   { const clean = newHorse(0, 0, 0, flat(), 0), rode = go(flat(), 9, t => ({ jump: t > 2 && t < 2.8 || t > 3 && t < 3.4, drift: t > 5 && t < 6.5, move: t > 7.5 && t < 8 })).h, src = (await import('node:fs')).readFileSync(new URL('./src/horseback.js', import.meta.url), 'utf8'), set = [...src.matchAll(/Object\.assign\(h, \{([^}]*)\}/g)].flatMap(m => [...m[1].matchAll(/(?:^|, )\s*(\w+)(?=:|,|\s*$)/g)].map(q => q[1]));
     const left = [...new Set([...Object.keys(rode), ...set])].filter(k => !(k in clean));
     expect(set.includes('sit') && !left.length, `a horse keeps this after a lift or a ride, as newHorse has no such field: ${left.join(', ')}`); }
+  // The story's horse whistle is yours wherever the story lets you go, once he is home, and on R1's wheel (Finn, 2026-12-30: "you get it and then you don't have it in the inventory").
+  { const read = async f => (await import('node:fs')).readFileSync(new URL(f, import.meta.url), 'utf8'), kit = await read('./src/year/kit.js'), finn = await read('./src/year/finn.js'), main = await read('./src/main.js'), acts = await read('./src/activities.js');
+    expect(/export function yours\([\s\S]*?\bwhistle\(D\)[\s\S]*?\n}/.test(kit) && /yearFinn = \(\) => D\.state\.sides\?\.finn\?\.done \?/.test(finn), 'the horse whistle is not handed to every free stretch of the story'); expect(/id: 'whistle'/.test(main) && /GEAR = \[[^\]]*'whistle'/.test(acts), "the horse whistle is not on R1's wheel"); }
   { const w = flat(), tap = go(w, 5, t => ({ jump: t > 2 && t < 2.05 })), held = go(w, 5, t => ({ jump: t > 2 && t < 2.8 })), flip = go(w, 5, t => ({ jump: t > 2 && t < 2.3 || t > 2.5 && t < 3 }));
     expect(tap.top > 0.5 && tap.top < held.top - 1 && held.top > 2.4 && flip.top > held.top + 1 && flip.has('flip') && flip.ev.some(e => e.kind === 'land' && e.flips === 1), `a horse's jump: ${tap.top.toFixed(2)} m tapped, ${held.top.toFixed(2)} held, ${flip.top.toFixed(2)} with a flip`); }
   // Drifting and the other moves (Finn, 2026-12-26: "you got to be able to drift on the horse ... maybe like some other moves").
@@ -8861,8 +8864,8 @@ if (!process.env.MAP) {
     expect(H.nextInHand(all, 'phone') === 0 && H.nextInHand([{ id: '' }, { id: 'beer' }], '') === 1 && H.nextInHand([{ id: '' }], '') === 0, 'quick hands: R1 tapped from something off the round, or with little to hold, is wrong');
   }
   {                                                // R1 held, the wheel: every kind has one slot, each slot is pointed at where it is drawn, it opens on what is in your hand
-    const all = ['', 'para', 'disc', 'sling', 'rifle', 'shotgun', 'kendama', 'axe', 'camera', 'glass', 'rod', 'phone', 'beer', 'smoke', 'snack', 'coffee', 'can', 'skate', 'ski'].map(id => ({ id, items: [`${id}1`, `${id}2`], on: `${id}2` })), w = H.slotsOf(all, 'coffee', { shoot: 'rifle' }), bad = [];
-    if (w.length !== 9 || w[0].id !== '' || w.reduce((n, q) => n + q.row.length, 0) !== all.length * 2) bad.push('a kind is missing from it or on it twice');
+    const all = ['', 'para', 'disc', 'sling', 'rifle', 'shotgun', 'kendama', 'axe', 'camera', 'glass', 'rod', 'phone', 'beer', 'smoke', 'snack', 'coffee', 'can', 'skate', 'ski', 'whistle', 'steed'].map(id => ({ id, items: [`${id}1`, `${id}2`], on: `${id}2` })), w = H.slotsOf(all, 'coffee', { shoot: 'rifle' }), bad = [];
+    if (w.length !== 10 || w[0].id !== '' || w.reduce((n, q) => n + q.row.length, 0) !== all.length * 2) bad.push('a kind is missing from it or on it twice');
     const on = id => w.find(q => q.id === id), at = q => q.row[q.i].join(); if (at(on('drink')) !== 'coffee,coffee2' || at(on('shoot')) !== 'rifle,rifle2' || at(on('disc')) !== 'disc,disc2') bad.push('it opens on the wrong things');
     if (H.slotsOf([all[0], all[2]], '').map(q => q.id).join() !== ',disc') bad.push('a slot with nothing in it');
     for (let n = 1; n <= 10; n++) for (let i = 0; i < n; i++) { const a = H.slotTurn(i, n); for (const off of [-0.45, 0, 0.45]) if (H.slotAt(n, Math.sin(a + off * 2 * Math.PI / n), -Math.cos(a + off * 2 * Math.PI / n)) !== i) bad.push(`slot ${i} of ${n} is not where it is drawn`); }

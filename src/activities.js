@@ -95,6 +95,7 @@ import { createDiscSign } from './discsign.js';
 import { makeDisc } from './discModel.js';
 import { riderScale, remarkOn, clipless } from './apparel.js';
 import { loadWords } from './packing.js';
+import { MAKE as THINGS } from './caseThings.js';
 import { lureMesh } from './tackleMesh.js';
 import { LURES, freshFishing, pieceAt, tempOf, fits as fitsRod } from './fishing.js';
 import { BARROW, pushing, woodMax, burnOf, gathered, CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, coldNight, nightLow, bagOf, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
@@ -4455,6 +4456,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   function bagThing(kind, id) {
     if (kind === 'disc') { const m = makeDisc(); if (id === 'warp') m.userData.wear(gear.disc, { plain: WARP }); else { m.userData.wear(id); m.userData.spin = m; dyed(m, gear.dyes?.[id] ?? null); stamped(m, gear.stamps?.[id] ?? null); } return m; }
     if (kind === 'ski' || kind === 'skate') return gearThing(kind, id);
+    if (kind === 'whistle' || kind === 'steed') { const g = new THREE.Group(), m = THINGS.whistle(); m.rotation.set(0.5, 0.9, 0); g.add(m); return g; }
     const g = new THREE.Group(), G2 = kind === 'sling' ? SLINGS[id] : kind === 'rifle' ? RIFLES[id] : kind === 'shotgun' ? SHOTGUNS[id] : null;
     if (kind === 'sling' && G2.type === 'sling' && !G2.whirl) {          // the forked stick and its band, whole
       put(new THREE.CylinderGeometry(0.012, 0.014, 0.13, 9), 0x6b4423, 0, -0.065, 0, g); for (const e of [-1, 1]) { put(new THREE.CylinderGeometry(0.009, 0.012, 0.1, 8), 0x6b4423, e * 0.026, 0.04, 0, g).rotation.z = -e * 0.55; const b = put(new THREE.BoxGeometry(0.075, 0.009, 0.003), G2.hue ?? 0xd8b46a, e * 0.027, 0.052, 0.012, g); b.rotation.z = e * 0.75; }
@@ -4476,8 +4478,9 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     return { id: h.id, name: h.name, items: row[0].length ? row[0] : [h.id], on: row[1] };
   }).concat(bagGear());
   // Skis and boards, last in it (Finn, 2026-12-29: "have skis and longboard equippable from r1 menu ... once you unlock them"): not held but stood on, so they are never what is in your hand. The rows are main.js's (myGear), the same as in the bag's own page.
+  const GEAR = ['skate', 'ski', 'whistle', 'steed'];          // (the whistle: Story mode's horse, year/finn.js, and Explore's flaming steed. Let go on it and he comes)
   const gearRows = kind => myGear().filter(o => o.id === kind), gearRow = (kind, id) => gearRows(kind).find(o => o.kind ? o.kind === id : id === kind);
-  const bagGear = () => mode.kind !== 'foot' ? [] : ['skate', 'ski'].map(kind => ({ kind, rows: gearRows(kind) })).filter(q => q.rows.length).map(({ kind, rows }) => { const items = rows.map(o => o.kind ?? kind), last = state.skate?.board; return { id: kind, name: rows[0].name, items, on: items.includes(last) ? last : items[0] }; });
+  const bagGear = () => mode.kind !== 'foot' ? [] : GEAR.map(kind => ({ kind, rows: gearRows(kind) })).filter(q => q.rows.length).map(({ kind, rows }) => { const items = rows.map(o => o.kind ?? kind), last = state.skate?.board; return { id: kind, name: rows[0].name, items, on: items.includes(last) ? last : items[0] }; });
   // What there is to flick through of the rest you hold: the kinds of beer, smoke, snack and coffee you carry, the lures and flies your rod throws, your kendamas. The one open now is `open`; another one picked is had after it.
   const SHELF = { beer: BEERS, smoke: SMOKES, snack: SNACKS, coffee: COFFEES }, FIRST_KEN = 'mine';
   const inOpen = kind => going(kind) ? openAs(state, kind).id : null;
@@ -4490,7 +4493,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   const short = g => g.mold;         // what its players call it
   function bagSays(kind, id) {                       // { name, more } for the middle of the wheel
     if (kind === 'disc') return id === 'warp' ? { name: 'Teleport', more: 'You go where it stops' } : { name: short(DISCS[id]), more: DISCS[id].kind };
-    const gearIs = (kind === 'ski' || kind === 'skate') && gearRow(kind, id); if (gearIs) return { name: gearIs.name, more: gearIs.go ? '' : gearIs.why };
+    const gearIs = GEAR.includes(kind) && gearRow(kind, id); if (gearIs) return { name: gearIs.name, more: !gearIs.go ? gearIs.why : kind === 'whistle' || kind === 'steed' ? gearIs.note : '' };
     const h = hotbar().find(q => q.id === kind), name = kind === 'sling' ? SLINGS[id].name : kind === 'rifle' ? RIFLES[id]?.name : kind === 'shotgun' ? SHOTGUNS[id]?.name : kind === 'rod' && LURES[id] ? LURES[id].name : id === FIRST_KEN ? 'Your first kendama' : KENS[id]?.name ?? SHELF[kind]?.[id]?.name;
     const n = HANDS.includes(kind) ? kinds(state, kind).find(([q]) => q === id)?.[1] ?? 0 : kind === 'rod' && LURES[id] ? state.fishing.lures[id] : 0, now = HANDS.includes(kind) && inOpen(kind);
     return { name: name ?? h?.name ?? '', more: now === id ? n ? `Open, and ${n} more` : 'Open' : n ? `${n} left${now ? ', after the open one' : ''}` : '' };
@@ -4501,7 +4504,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   function picture(kind, id) {                       // { src } or { icon }; {} while it is still to be drawn, and asks for it
     const key = picKey(kind, id), src = pics.get(key); if (src) return { src };
     if (src === undefined && !drawing) { drawing = true; pics.set(key, ''); cutOut(bagThing(kind, id)).catch(() => null).then(url => { pics.set(key, url); drawing = false; }); }
-    return src === null ? { icon: hotbar().find(h => h.id === kind)?.icon ?? (kind === 'ski' ? '🎿' : '🛹') } : {};
+    return src === null ? { icon: hotbar().find(h => h.id === kind)?.icon ?? gearRow(kind, id)?.icon } : {};
   }
   const NOTHING = { rx: 0, ry: 0, dpx: 0, dpy: 0, sy: 0, side: 0, tilt: 0, held: false, a: false, b: false, act: false, use: false, jump: false, style: false, r2: false, inward: false, run: false, bag: false, sipBeer: false, sipSmoke: false, eat: false, sipCoffee: false, l3: false, r3: false };
   let slots = [], slotNow = 0, slotLast = {}, mouseTo = null, mouseBy = [0, 0], wheelBag = false, picT = 0;      // slots: [{ id, row, flick }]; slotLast: the kind last taken from each; mouseTo, mouseBy: where the mouse points, let go and locked
@@ -4560,7 +4563,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   }
   function bagTake(kind, id) {
     learned();
-    if (kind === 'ski' || kind === 'skate') { const o = gearRow(kind, id); if (o?.go) o.go(); else if (o) toast(`${o.name}. ${o.why}.`, 2.5); return; }
+    if (GEAR.includes(kind)) { const o = gearRow(kind, id); if (o?.go) o.go(); else if (o) toast(`${o.name}. ${o.why}.`, 2.5); return; }
     if (kind === 'disc') takeDisc(id, true); else if (kind === 'sling') gear.sling = id; else if (kind === 'rifle' || kind === 'shotgun') locker(state)[kind] = id;
     else if (HANDS.includes(kind) && SHELF[kind][id]) (state.now.want ??= {})[kind] = id; else if (kind === 'rod' && LURES[id]) state.fishing.lure = id; else if (kind === 'kendama' && (KENS[id] || id === FIRST_KEN)) { if (KENS[id]) gear.ken = id; else delete gear.ken; if (toolOf.kendama?.userData.ken) dress(toolOf.kendama.userData.ken, kenLook(state)); }
     if (kind !== (mode.kind === 'disc' ? 'disc' : gear.hand ?? '')) { hotPick(kind); if (mode.kind === 'disc') { const y = mode.yaw; hideDisc(); getOn(); footCam = y; me.rotation.y = y; } }
