@@ -5940,6 +5940,19 @@ if (OPEN.includes(MAP_ID)) {
   const C = await import('./src/chart.js'), ids = Object.keys(C.LAY);
   expect(ids.length === OPEN.length && OPEN.every(id => C.LAY[id] && C.onSheet(id).every(v => v > 0.04 && v < 0.96) && C.isleAt(...C.onSheet(id)) === id), 'the chart and the maps there are to ride differ');
   expect(ids.every(a => ids.every(b => a === b || C.apart(a, b) > 2000)), 'two islands on the chart are on top of each other');
+  // The picture is of the island as it is (Finn, 2026-12-30: "it's also showing the old map version of Old Chainstay"): a square of 100 m counts as changed when it is sea now and was land,
+  // has a road now and had none, or is a good 12 m higher or lower, and the other way about. One in twenty may change before the picture is owed again.
+  if (C.LAY[MAP_ID]) {
+    const { execFileSync } = await import('child_process'), { readFileSync } = await import('fs'), drawn = JSON.parse(readFileSync('tools/chart/prints.json', 'utf8'))[MAP_ID] ?? '';
+    const now = execFileSync('node', ['tools/chart/land.mjs', '--print'], { env: { ...process.env, MAP: MAP_ID }, encoding: 'utf8' });
+    let land = 0, changed = 0;
+    for (let i = 0; i < now.length; i++) {
+      const a = now[i], b = drawn[i] ?? 'W'; if (a !== 'W' || b !== 'W') land++;
+      if ((a === 'W') !== (b === 'W') || a !== 'W' && ((a < 'a') !== (b < 'a') || Math.abs(a.toLowerCase().charCodeAt() - b.toLowerCase().charCodeAt()) > 1)) changed++;
+    }
+    console.log(`The picture of all the islands: ${changed} of ${land} squares have changed since it was drawn`);
+    expect(now.length === drawn.length && changed <= land / 20, `${MAPS[MAP_ID].name} has changed since the picture of all the islands was drawn (${changed} of ${land} squares): run python3 tools/chart/chart.py`);
+  }
   // Story mode's has the islands its trains go to and no others, each whole, found where it lies, and no other island's shore in its piece of the picture.
   const { YEAR_MAPS: yearMaps } = await import('./src/maps.js'), five = C.FIVE, onFive = id => C.onSheet(id, 0, 0, C.STORY_SHEET), far = (a, b) => Math.hypot(C.LAY[a][0] - C.LAY[b][0], C.LAY[a][1] - C.LAY[b][1]);
   expect([...new Set(Object.values(yearMaps))].filter(id => id !== 'homespoke').sort().join() === [...five].sort().join(), "Story mode's chart and its trains differ");
