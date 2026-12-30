@@ -249,7 +249,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
       else if (c.m) c.m.body.visible = false;
     }
   }
-  const near = (x, z, reach = REACH) => open() && fleet.find(c => c !== cur && !c.out && !c.away && !coming(c) && Math.hypot(c.p.x - x, c.p.z - z) < (c.lift ? reach + 7 : reach)) || null;
+  const near = (x, z, reach = REACH, floats = false) => open() && fleet.find(c => c !== cur && !c.out && !c.away && !coming(c) && (!floats || CRAFT[c.kind].water) && Math.hypot(c.p.x - x, c.p.z - z) < (c.lift ? reach + 7 : reach)) || null;
   const label = c => c.lift && Math.hypot(c.run.top[0] - c.p.x, c.run.top[1] - c.p.z) > 60 ? `ride the drone back up ${c.run.n}` : `fly ${NAMES[c.kind]}`;
   return {
     on: () => !!cur, frame, action, world: step, start, near, label, fleet, park, home,

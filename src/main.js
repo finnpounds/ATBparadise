@@ -4964,6 +4964,10 @@ function placeOnFoot(x, z) {
   if (qh && qh.ride) return carried("Kai's hill climb", qh.label, qh.go);
   if (qh) return put('A favour', qh.label, qh.go);
   const float = !learning(state) && motoring.offer(x, z, activities.walker()?.position.y ?? 0, activities.camYaw());
+  // In the water by a seaplane, swimming or wading (Finn, 2026-12-30: "you should be able to get in the seaplane from swimming"): it comes before climbing out, after a boat in arm's reach. There is no ground to
+  // bring the bike to, so it is put straight aboard.
+  const floatplane = (activities.walker()?.position.y ?? Infinity) < (pieceAt(x, z)?.y ?? -Infinity) - 0.1 && planes.near(x, z, undefined, true);
+  if (floatplane && (!float || float.out)) return { ...put('The seaplane', 'climbs into the seaplane', () => { if (!activities.backToBike()) return; motoring.rest(); swimHoles.splash(x, pieceAt(x, z)?.y ?? 0, z, 0.35); sound.splash(); planes.start(floatplane); }), wet: true };
   if (float) return { ...put(float.name, float.say, float.go), wet: float.wet };
   const y = activities.walker()?.position.y, up = SECOND && !BARE ? null : horseback.reach(x, y ?? 0, z), nag = horseHere(x, z, y);
   if (up) return put(up.name, up.say, up.go);
