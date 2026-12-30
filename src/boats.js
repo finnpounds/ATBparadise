@@ -7,6 +7,7 @@
 // boating.js draws and runs it.
 import * as world from './world.js';
 import { BODIES, WATER, pieceAt } from './fishing.js';
+import { CAMPSITES } from './camp.js';
 
 // top: the speed paddled flat out (m/s); push: how hard a stroke drives; turn: how fast it turns (rad/s) at speed;
 // len: hull length (m); seat: the paddler's seat over the water; drift: how much of the wind the hull takes.
@@ -221,9 +222,10 @@ export function putNow(l) {
 // round the open water: out from the middle of its stretch in sixteen directions, two thirds of the way to the bank and
 // at least 25 m short of it, with each leg between marks on open water.
 const NAMES = [['Puffin', 0xf2efe6, 0x2f5d8a], ['Kestrel', 0xe9e4d6, 0xb4372f], ['Sandpiper', 0xf4f1ea, 0x1f6f5c], ['Wren', 0xeae0c8, 0x6b4f2a], ['Osprey', 0xf2efe6, 0x334155]];
+// Looked for on open water at high tide, whatever the day: a game opened in January has the same boats as one opened in July.
 let fleetMade = null;
-export function fleet() {
-  if (fleetMade) return fleetMade;
+export const fleet = () => fleetMade ??= world.asLaidOut(findFleet);
+function findFleet() {
   const out = [];
   for (const body of BODIES.filter(b => b.kind === 'lake' && b.area >= 25000 && b.width >= 70).sort((a, b) => b.area - a.area)) {
     for (const c of openSpots(body, body.area > 500000 ? 2 : 1, 400)) {
@@ -245,13 +247,38 @@ export function fleet() {
       out.push({ name, hull, trim, body, marks: ring, get y() { return body.pieces[0].y; } });
     }
   }
-  return fleetMade = out;
+  for (const S of out) S.berth = berthFor(S);
+  return out;
+}
+// Where a sailboat spends the winter, once its water has frozen (Finn, 2026-12-30: "Sailboats still run on ice lakes"): up on the bank by its
+// round, lying along the shore on near level ground, off the trails and clear of trees and of whatever else is there. { x, z, heading } or null.
+function berthFor(S) {
+  const cx = S.marks.reduce((s, m) => s + m[0], 0) / S.marks.length, cz = S.marks.reduce((s, m) => s + m[1], 0) / S.marks.length, L = BOATS.sail.len / 2;
+  const busy = [...launches().flatMap(l => [[l.x, l.z, 9], [l.canoe[0], l.canoe[1], 9]]), ...world.STASHES.map(s => [s.x, s.z, 6]), ...world.CAPS.map(c => [c.x ?? c[0], c.z ?? c[1], 5]), ...world.SIGHTS.map(s => [s.x, s.z, 6 + (s.r ?? 2)]), ...CAMPSITES.map(c => [c.x, c.z, 12])];
+  let best = null;
+  for (let a = 0; a < 64; a++) {
+    const ang = a / 64 * Math.PI * 2, dx = Math.sin(ang), dz = Math.cos(ang), r = run(cx, cz, dx, dz);
+    if (r >= 1500) continue;
+    for (const up of [4, 6, 8]) {
+      const x = cx + (r + up) * dx, z = cz + (r + up) * dz, heading = ang + Math.PI / 2, s = Math.sin(heading), c = Math.cos(heading);
+      if (Math.abs(x) > world.HALF - 12 || Math.abs(z) > world.HALF - 12) break;
+      const at = [[0, 0], [L, 0], [-L, 0], [0, 1.2], [0, -1.2]].map(([f, w]) => [x + f * s + w * c, z + f * c - w * s]), y = at.map(p => world.height(...p));
+      if (Math.max(...y) - Math.min(...y) > 0.7 || y[0] - S.y > 3 || at.some(p => afloat(...p) || world.blocked(...p, 0, undefined, 1.6)) || busy.some(([bx, bz, br]) => Math.hypot(bx - x, bz - z) < br)) continue;
+      const [d] = world.nearestPath(x, z);
+      if (d < 6) continue;
+      const cost = r + 0.3 * d + 12 * (Math.max(...y) - Math.min(...y));      // near its water, and where somebody going by will see it
+      if (!best || cost < best.cost) best = { x, z, heading, cost };
+      break;
+    }
+  }
+  return best && { x: best.x, z: best.z, heading: best.heading };
 }
 
 // Where to step ashore from a boat at (x, z): the nearest dry, clear ground within 7 m that is not more than 2.5 m over
 // the water and has room for the bike, with a little more dry ground beyond it. { x, z, heading: facing inland } or null.
-export function landing(x, z, wy) {
-  for (let r = 1; r <= 7; r += 0.5) for (let a = 0; a < 24; a++) {
+// far: how far to look, for a boat its lake has frozen round.
+export function landing(x, z, wy, far = 7) {
+  for (let r = 1; r <= far; r += r < 7 ? 0.5 : 2) for (let a = 0; a < 24; a++) {
     const ang = a / 24 * Math.PI * 2, dx = Math.sin(ang), dz = Math.cos(ang), px = x + r * dx, pz = z + r * dz;
     if (afloat(px, pz) || world.surfaceAt(px, pz) === 'ice' || world.blocked(px, pz) || world.height(px, pz) - wy > 2.5) continue;
     const fx = px + 1.5 * dx, fz = pz + 1.5 * dz;
