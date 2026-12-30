@@ -11142,6 +11142,12 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
         for (const [s, l] of Object.entries(C.PARTS)) for (const p of l) if (p.house === 'manyhands' && s !== 'frontShifter' && !Object.values(H.GIVES).flat().some(g => g[0] === s && g.includes(p.id))) bad.push(`nobody gives ${p.id}`);
       }
     }
+    if (MAP_ID === 'wheelhouse') { // The meadow Bo races you down (year/meadow.js) is there, downhill and clear once it is laid; and every ski run the story names is on the island. The race was gone with its run for a day (2026-12-29).
+      const { meadow, layMeadow } = await import('./src/year/meadow.js'), { pistes, spotOn } = await import('./src/pistes.js'), { readFileSync, readdirSync } = await import('fs'), stood = [W.TREES.length, W.ROCKS.length]; layMeadow(W); const M = meadow(W), h = s => { const p = spotOn(M, s); return W.height(p.x, p.z); };
+      if (h(13) - h(212) < 15) bad.push(`the meadow drops ${(h(13) - h(212)).toFixed(0)} m`); for (let s = 13; s < 216; s += 2) { const p = spotOn(M, s); if (W.surfaceAt(p.x, p.z) === 'water') bad.push(`water in the meadow ${s} m down`); for (const [n, l, r] of [['a tree', W.TREES, 2.8], ['a rock', W.ROCKS, 2.8], ['a log', W.LOGS, 2.8]]) if (l.some(q => Math.hypot(q[0] - p.x, q[1] - p.z) < r)) bad.push(`${n} in the meadow ${s} m down`); if (W.BUILDINGS.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 8)) bad.push(`a building in the meadow ${s} m down`); }      // (what earlier blocks here lay for a test, or Explore alone has, is not in the story's)
+      if (stood[0] - W.TREES.length > 120) bad.push(`${stood[0] - W.TREES.length} trees out for the meadow`);
+      for (const f of readdirSync('src/year')) for (const [, n] of readFileSync(`src/year/${f}`, 'utf8').matchAll(/runOf\('([^']+)'\)/g)) if (!pistes(W).some(p => p.name === n)) bad.push(`${f} wants ${n}, which is no ski run here`);
+    }
     for (const q of [...L.SIDES[MAP_ID] ?? [], ...L.KEEPERS[MAP_ID] ?? []].filter(q => !q.dry)) bad.push(...reach(W, q));      // (what lies on the bed of a lake that has gone: at the very end)
   }
   if (bad.length) fail.push(`Story mode: ${bad.slice(0, 6).join('; ')}`);

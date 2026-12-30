@@ -262,6 +262,7 @@ import { layWays, wayTreads, createWays, SHORT, IN_STORY } from './ways.js';
 import { createWayBoards } from './wayMesh.js';
 import { layOut } from './outPlaces.js';
 import { cutRuns, onRun } from './pistes.js';
+import { layMeadow } from './year/meadow.js';
 import { layMarinas, MARINAS } from './marinas.js';
 import { layLastChair } from './lastchair.js';
 import { SLACK } from './slackline.js';
@@ -379,6 +380,7 @@ layBrass();              // the brass targets hung out in the country, at their 
 clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscene comes out (sightlines.js)
 layGrinds(bigKeep(HERDS, LAIRS));   // and last of all the rails, logs and ledges to grind, on ground nothing has wanted (grindspots.js)
 if (!SECOND || BARE && MAP_ID === 'wheelhouse') cutRuns(world);   // (Story mode skis there too: year/slope.js) and the ski runs' swaths through the woods beside the lifts are cut, after everything that looks for open ground has found its own (pistes.js)
+if (BARE && MAP_ID === 'wheelhouse') layMeadow(world);         // the meadow Bo races you down in Story mode, clear (year/meadow.js)
 if (!SECOND) layHorsePlaces(world);   // then the places only a horse gets up, beside the fields the horses graze in (horsecourse.js)
 if (!SECOND || IN_STORY) layHikes(world);   // and then the footpaths, stairs and boardwalks through the country between the trails (hikes.js)
 layBoxes();              // and last of all what there is to find goes into boxes at the places you ride to (boxspots.js)

@@ -7,7 +7,7 @@ import { sled } from '../homeSnow.js';
 import { stepSled } from '../homeWeather.js';
 import { createSeasonPools } from '../seasonPools.js';
 import { spotOn } from '../pistes.js';
-import { runOf } from './skiers.js';
+import { meadow } from './meadow.js';
 import { MAP_ID } from '../maps.js';
 import * as world from '../world.js';
 
@@ -106,7 +106,7 @@ export function* cocoa(D, q, W, H) {
 // ---- Bo, a saucer, and the toboggan for you: down the meadow by the ski run, first one to the bottom. ----
 const WIDE = 2.1, FROM = 13, TO = 212, STEEP = 1.5, PUSH = 4.5;       // the land is this much wider than the run homeWeather.js's sleds keep to; where down the ski run it starts, clear of the lift, and ends, on the flat; and how much steeper it feels, and the shove: a real sled took half a minute over the top
 export function* sledding(D, q, W, H) {
-  const { S, V, input, sound } = D, { s, aim, finish, meet, chat, far, who, spot } = H, bo = who('Bo', q.at), run = runOf('Meadow Run'), [x, z] = q.at, mine = sled('toboggan', 1), his = sled('saucer', 0); H.stand(mine, x + 1.6, z - 1.1, 3.8, 0.02); H.stand(his, x - 0.9, z - 1.3, 3.8, 0.02);
+  const { S, V, input, sound } = D, { s, aim, finish, meet, chat, far, who, spot } = H, bo = who('Bo', q.at), run = meadow(world), [x, z] = q.at, mine = sled('toboggan', 1), his = sled('saucer', 0); H.stand(mine, x + 1.6, z - 1.1, 3.8, 0.02); H.stand(his, x - 0.9, z - 1.3, 3.8, 0.02);
   const at = (s1, u) => { const o = spotOn(run, s1); return { x: o.x + o.uz * u * WIDE, z: o.z - o.ux * u * WIDE, face: Math.atan2(o.ux, o.uz) }; }, G = (s1, u) => { const p = at(s1, u); return height(p.x, p.z); }, slope = s1 => (G(s1 + 1, 0) - G(Math.max(0, s1 - 1), 0)) / 2, bend = s1 => D.wrap(at(s1 + 2, 0).face - at(Math.max(0, s1 - 2), 0).face) / 4;
   // A sled, whoever is on it: off the ground where the hill drops away faster than it falls.
   const slide = (b, steer, brake, drag, dt) => { const n = Math.ceil(dt / 0.02), h = dt / n; for (let i = 0; i < n; i++) { stepSled(b, { steer: b.air ? 0 : steer, brake, grade: slope(b.s) * STEEP, bend: bend(b.s) }, h, b.air ? 0.2 : drag); const g = G(b.s, b.u), up = (g - b.g) / h; b.vy -= 9.8 * h; b.y += b.vy * h; if (b.y <= g) { if (b.air > 0.25) { b.thud = b.air; } b.y = g; b.vy = clamp(up, -14, 14); b.air = 0; } else if (b.y > g + 0.05) b.air = (b.air || 0) + h; b.g = g; } };
