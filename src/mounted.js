@@ -89,8 +89,8 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
       const m = mount(); if (on !== shownOn) document.body.classList.toggle('aiming', shownOn = on);
       if (on && (!m || m.kind !== sat || busy())) lower();
       if ((tellT -= dt) <= 0 && card.style.display !== 'none') hush();
-      // Said now and then, a while into a ride, until you have done it.
-      if (!on && m && m.kind !== 'bike' && (state.gear.mountTold ?? 0) < 4 && hintOn !== m.kind && (hintT += dt) > 25 && !busy()) { hintOn = m.kind; hintT = 0; state.gear.mountTold = (state.gear.mountTold ?? 0) + 1; toast(`You can shoot from ${ON[m.kind]}: ${touching() ? 'Aim' : pad?.pad ? 'R3' : 'G'} brings up ${mountGun(id()).name === 'Forked stick and band' ? 'your slingshot' : `the ${mountGun(id()).name}`}.`, 6); }
+      // Said now and then, a while into a ride, until you have done it (not with the town's water on the horse: carry.js).
+      if (!on && m && m.kind !== 'bike' && !(m.kind === 'horse' && window.horseback?.horse()?.laden) && (state.gear.mountTold ?? 0) < 4 && hintOn !== m.kind && (hintT += dt) > 25 && !busy()) { hintOn = m.kind; hintT = 0; state.gear.mountTold = (state.gear.mountTold ?? 0) + 1; toast(`You can shoot from ${ON[m.kind]}: ${touching() ? 'Aim' : pad?.pad ? 'R3' : 'G'} brings up ${mountGun(id()).name === 'Forked stick and band' ? 'your slingshot' : `the ${mountGun(id()).name}`}.`, 6); }
       if (on) state.gear.mountTold = 9;
       up = clamp(up + (on ? dt / 0.22 : -dt / 0.25), 0, 1);
       if (!m || up <= 0) { if (group.visible || last) { group.visible = shaft.visible = cords[0].visible = cords[1].visible = false; last = null; m?.hold?.(null); } activities.mountHands(dt, null); return; }
