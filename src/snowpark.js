@@ -13,6 +13,7 @@ const SIDE = { up: 5.5, h: 1.15, deck: 1.4, down: 6, w: 1.5 }, RAMP = { up: 5.5,
 const RAILS = [{ kind: 'ledge', len: 6, h: 0.35, w: 0.3 }, { kind: 'rail', len: 8, h: 0.5, w: 0.05 }, { kind: 'log', len: 8, h: 0.45, w: 0.1 }, { kind: 'rail', len: 13, h: 0.55, w: 0.05 }, { kind: 'ledge', len: 10, h: 0.45, w: 0.3 }, { kind: 'rail', len: 10, h: 0.6, w: 0.05, kink: true }];
 const CELL = 8, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, key = (x, z) => Math.floor(x / CELL) * 100003 + Math.floor(z / CELL);
 
+const TREAD = new Set(['road', 'water', 'ice', 'gravel', 'dirt']);      // nothing is built here: a trail laid late (hikes.js, lifts.js) or with no name isn't found by asking for a trail
 // How high one stands over the hill, u metres past its lip and v to its side.
 export function rises(f, u, v) {
   if (u < -f.up || u > f.deck + f.down) return 0;
@@ -60,9 +61,9 @@ export function createPark(base, runs) {
       for (const w of [-f.w, f.w]) { const off = (z + uz * u + ux * w - q.z) * q.ux - (x + ux * u - uz * w - q.x) * q.uz; if (off > q.r - 0.3 || off < -q.l + 0.3) return null; }
     }
     if (!f.level && !flies(f, x, z, ux, uz)) return null;
-    for (const [u] of along) for (const w of [0, -f.w, f.w]) {
+    const side = f.w + 0.6 * f.h; for (const [u] of along) for (const w of [0, -f.w, f.w, -side, side]) {
       const X = x + ux * u - uz * w, Z = z + uz * u + ux * w;
-      if (['road', 'water', 'ice'].includes(base.surfaceAt(X, Z)) || base.trailAt(X, Z, w ? 1.2 + 0.8 * f.h : 2) || base.blocked(X, Z, 0.3, undefined, f.w > 2 ? 1.6 : 0.5)) return null;     // (nor its side on a trail that goes by) more room by a jump: you are in the air and turning
+      if (TREAD.has(base.surfaceAt(X, Z)) || Math.abs(w) <= f.w && (base.trailAt(X, Z, w ? 1.2 + 0.8 * f.h : 2) || base.blocked(X, Z, 0.3, undefined, f.w > 2 ? 1.6 : 0.5))) return null;     // not even its side on a trail that goes by; and more room by a jump: you are in the air and turning
     }
     return { ...f, p, x, z, ux, uz, s };
   }
