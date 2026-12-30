@@ -3293,6 +3293,10 @@ const NEW_LIFTS = {
     { name: 'Chainline Chair', from: [-385, -140], to: [-396, -466], after: true },
     { name: 'Derailleur Chair', from: [-653.9, -664.7], to: [-494.9, -772.6], after: true },   // from the cove up to the lake on the sea plateau (plateaus.js)
     { name: 'Crank Chair', from: [622, -476], to: [366, -497], after: true },                    // and from the foot of Crank Puller
+    // Up the back (Finn, 2026-12-30: "another chair or two up the back side of the island, just like any road that ends should have a chairlift to go back up to some extent"): from The Steerer's foot, which had none within
+    // 1,000 ft, to Long Spoke Road below Topmount; and from the top of the Derailleur Chair, on the sea plateau, over the gap to the very top.
+    { name: 'Steerer Chair', from: [613, -184], to: [185, -536], after: true },
+    { name: 'Bidon Chair', from: [-470, -743], to: [2, -604], after: true },
   ],
   highland: [
     { name: 'Cask Line', kind: 'gondola', look: 'cask', from: [-363, 45.6], to: [384, 448.2], mid: [197.7, 347.8] },
