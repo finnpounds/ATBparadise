@@ -450,7 +450,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (f || run || hf || Math.hypot(bike.vx, bike.vz) > 3) return null;
     const l = LAUNCHES.find(l => Math.hypot(l.x - bike.x, l.z - bike.z) < 6);
     if (l) return { label: `fly the hang glider off the ${l.name}`, go: () => start(l) };
-    if (parked && Math.hypot(parked.x - bike.x, parked.z - bike.z) < 8) return { label: 'the helicopter: fly it or send it away', go: () => parkedCard(), card: true };
+    if (nearParked(bike.x, bike.z)) return { label: 'the helicopter: fly it or send it away', go: () => parkedCard(), card: true };
     if (atPad(bike.x, bike.z) && helifix.grounded(state)) return helifix.buried() ? null : { label: padSay(), go: lookOver };
     if (atPad(bike.x, bike.z)) return bunty?.on() ? { label: bunty.asks(), go: () => bunty.meet(heliCard), card: true, where: 'Bunty' } : { label: `${PAD.name}: take the helicopter up`, go: heliCard };
     return null;
@@ -459,7 +459,9 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   let bunty = null, crew = false;
   const mayFly = () => !call.ruled(state) || call.flies(state);
   const seated = beside => { const b = bunty?.on() && bunty.seat(); if (!b) return; if (hm && b.parent !== hm.body) hm.body.add(b); b.visible = crew; b.position.x = beside ? -0.8 : 0; };
-  const atPad = (x, z) => PAD && Math.hypot(PAD.x - x, PAD.z - z) < 6;
+  const atPad = (x, z) => !!PAD && (Math.hypot(PAD.x - x, PAD.z - z) < 6 || padBody.visible && call.byHull(padSpot, x, z));   // by its sign, or anywhere round the helicopter stood on it (helicall.js HULL)
+  const nearParked = (x, z) => !!parked && call.byHull(parked, x, z);
+  const stood = call.createStood(); let others = [];                  // what stands about and is solid; others: the far stations' own (main.js)
   // Grounded, in a story game (helifix.js): what is wrong and how much of the island is still to see, or, that done, the mending.
   const padSay = () => helifix.ready(state, seen()) ? 'fix the helicopter' : `look over the helicopter (chart ${helifix.percent(seen())}% of ${helifix.needed}%)`;
   function lookOver() {
@@ -676,6 +678,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       else if (heli.visible) padHeli.turn(now / 1000 * 2.2, 0.1);
     }
     if (homing) homeFrame(dt);
+    stood([...others, ...(padBody?.visible ? [padSpot] : []), ...(parked ? [parked] : [])]);
     if (parked && hm) {
       const d = Math.min(...people().map(p => Math.hypot(parked.x - p[0], parked.z - p[1])));   // from you, or from your bike
       if (d > 700) { parked = null; kitty.gone(); crew = false; hm.body.visible = false; sound.rotor?.(0); if (padBody) padBody.visible = true; return; }
@@ -701,7 +704,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     grounded: () => helifix.grounded(state), padSay, lookOver,
     // What the maps and the mission book say of it while it is grounded: nothing until you have been to look, or it can be fixed.
     toFix: () => !helifix.grounded(state) ? null : helifix.ready(state, seen()) ? { ready: true } : log().looked ? { got: helifix.percent(seen()), need: helifix.needed } : null,
-    parked: () => parked, parkedCard, homing: () => homing, kitty, phoneRows, summon, sendHome, spot: () => spot,
+    parked: () => parked, atPad, nearParked, others(list) { others = list; }, parkedCard, homing: () => homing, kitty, phoneRows, summon, sendHome, spot: () => spot,
     // In the air, a cloud on the maps over each thermal that has grown.
     marks: () => thermals.list.filter(t => thermals.grown(t) > 0.3).map(t => ({ x: t.x, z: t.z, color: '#8fb8de', icon: '☁️', kind: 'places', label: 'a thermal: circle under the cloud' })),
     thermals: () => thermals.list,

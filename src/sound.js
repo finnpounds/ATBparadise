@@ -39,9 +39,9 @@ const ROLL = {
 };
 // Ground that has a recording of its own (recorded.js GROUNDS).
 const OWN = { dirt: 'dirt_packed', gravel: 'gravel_loose', road: 'pavement', grass: 'grass', mud: 'mud', sand: 'sand' };
-// The chain while pedalling: turned easily, pushed hard, and dry, each made for about this many links a second going over the teeth, and
+// The chain while pedalling: turned easily and pushed hard, each made for about this many links a second going over the teeth, and
 // played a little faster or slower to match yours. LOUD keeps it well under the freewheel, new or worn (Finn, 2026-12-24: "less loud than freehub ... by a decent amount").
-const CHAIN = { easy: 44, firm: 35, dry: 40, LOUD: 0.02 };
+const CHAIN = { easy: 44, firm: 35, LOUD: 0.02 };
 // Which crunch bank plays on each surface, and how many crunches a metre (each one holds several tiny impacts).
 const CRUNCHES = { gravel: 0.5, dirt: 0.22, rock: 0.2, grass: 0.1, mud: 0.3, ice: 0.15 };
 // Grains laid over the tyre bed, by surface: [grains per metre ridden, lowest and highest pitch in Hz,
@@ -72,9 +72,9 @@ const TRIM = { mallet: 0.55, gong: 0.4, cup: 0.4, tock: 0.47, clank: 0.6, snap: 
 export function createSound() {
   let ctx, out, world, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain;
   let hum, humTone, humGain, lastShift = -1, drift = 0, gust = 0, rolled = 0;
-  let gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, ambNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, squeakAt = 0;
+  let gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, ambNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0;
   let wasWading = false, lastSurface = '', bare = 1, clear = 1,   // how much of the ground plays the older recordings; how much isn't boards or snow
-     momentAt = 0, slid = 0, drifted = 0, splashAt = 0, railed = false, crept = 0, patch = 0, patchTo = 0, patchAt = 0, whip = 0, whipAt = 0, env = { open: 0, lubed: true };
+     momentAt = 0, slid = 0, drifted = 0, splashAt = 0, railed = false, crept = 0, patch = 0, patchTo = 0, patchAt = 0, whip = 0, whipAt = 0, env = { open: 0 };
   const amb = {};                     // the ambient loops made so far (ambience.js decides, ambient() below plays): { gain, pans, srcs } by name, or 'coming'
   const shifts = [];                  // decoded shift recordings
   const bank = {};                    // rendered one-shot variants by kind
@@ -357,7 +357,7 @@ export function createSound() {
         // The real cracks of dirt and stones take the place of soundkit's crunches.
         if (name !== 'road') todo.push(() => { bank['crunch_' + name] = pops(buffer.getChannelData(0), buffer.sampleRate, 24).map(toBuffer); });
       }
-      for (const name of ['easy', 'firm', 'dry']) chainRun.takes[name] = await get(`chain_${name}.mp3`);
+      for (const name of ['easy', 'firm']) chainRun.takes[name] = await get(`chain_${name}.mp3`);
       for (const name of FAMILIES) { const b = await get(`hub_${name}.wav`); freehub.takes[name] = split(b.getChannelData(0), b.sampleRate); }
       const names = await (await fetch('sounds/manifest.json')).json();
       for (const name of names.shift || []) shifts.push(await get(`${name}.wav`));
@@ -805,21 +805,16 @@ export function createSound() {
       if (tune.squeal && !tune.disc && pull > 0.25 && speed > 1.5 && now > squealAt && near('brake_rim_squeal', Math.sqrt(pull), { rate: rnd(0.94, 1.02) + 0.01 * speed, spread: 0 })) squealAt = now + rnd(0.75, 2.2);   // a honk, now and then
       squealGain.gain.setTargetAtTime(tune.squeal && speed > 1.5 && !(squealAt && !tune.disc) ? Math.sqrt(pull) * 0.022 * stutter : 0, now, 0.02);
 
-      // The drivetrain under power: the chain ticks over the teeth, at the rate they meet it; pushing hard, or worn, it is a
-      // little louder and brighter, and a dry worn one has a sound of its own until it gets some lube.
-      const crankRate = Math.max(0, (b.crank - lastCrank) / dt), chain = tune.chain ?? 1;
+      // The drivetrain under power: the chain ticks over the teeth, at the rate they meet it; pushing hard it has
+      // a sound of its own.
+      const crankRate = Math.max(0, (b.crank - lastCrank) / dt);
       lastCrank = b.crank;
-      const links = crankRate / (2 * Math.PI) * (tune.rings?.[b.ring] || 38), dry = chain < 0.5 && !env.lubed ? 1 : 0;
+      const links = crankRate / (2 * Math.PI) * (tune.rings?.[b.ring] || 38);
       const firm = clamp01((7.2 - crankRate) / 1.4) * (input.pedal || 0);   // turning slowly under a full push: setting off, or up a hill (rad/s: 69 turns a minute down to 55)
       const rustle = b.shifting ? 0 : b.trim || 0;   // a friction lever not quite on its gear: the chain brushes the next cog
-      const chainVol = crankRate > 0.5 ? CHAIN.LOUD * (1 + 0.35 * (1 - chain) + 1.4 * rustle) * Math.min(1, crankRate / 8) * (0.75 + 0.25 * (input.pedal || 0)) : 0;
-      chainRun.roll([['easy', (1 - firm) * (1 - dry)], ['firm', firm * (1 - dry)], ['dry', dry]].map(([take, k]) =>
-        [take, take, Math.max(0.75, Math.min(1.35, links / CHAIN[take])), 3200 + 1800 * (1 - chain) + 2200 * rustle, chainVol * Math.sqrt(k)]));
-      if (dry && !chainRun.takes.dry && crankRate > 0.5 && b.crank > squeakAt) {
-        squeakAt = b.crank + Math.PI * 2 * rnd(0.8, 1.2);
-        blip({ type: 'sine', freq: rnd(2600, 3200), to: rnd(3300, 3900), len: 0.06, vol: 0.003 * (1 - chain * 1.5) });
-      }
-      if (!crankRate) squeakAt = Math.min(squeakAt, b.crank);
+      const chainVol = crankRate > 0.5 ? CHAIN.LOUD * (1 + 1.4 * rustle) * Math.min(1, crankRate / 8) * (0.75 + 0.25 * (input.pedal || 0)) : 0;
+      chainRun.roll([['easy', 1 - firm], ['firm', firm]].map(([take, k]) =>
+        [take, take, Math.max(0.75, Math.min(1.35, links / CHAIN[take])), 3200 + 2200 * rustle, chainVol * Math.sqrt(k)]));
 
       // Freewheel: clicks whenever the bike rolls without pedalling (freehub.js), each hub its own. Starting to pedal again
       // after a coast catches the pawls with one louder clack.
@@ -909,8 +904,7 @@ export function createSound() {
 
     // Every recording of the bike's fetched, for the tools that render without a clock to wait on (tools/soundride.html).
     ready() { for (const k in ONCE) fetchTakes(ctx, k); return Promise.all([...new Set(Object.values(SKIDS)), 'skid_dirt_soft', 'skid_dirt_hard', 'skid_wood', 'skid_snow', 'skid_wet_pavement', 'brake_coaster', ...['rim', 'disc'].flatMap(k => ['', '_hard', '_wet'].map(q => `brake_${k}${q}`))].map(k => rubs.load(k))); },
-    // What is around the bike, refreshed every half second by the game: open, 0 to 1, meadow rather than woods; lubed, whether
-    // the chain is; birds, the kinds singing about here.
+    // What is around the bike, refreshed every half second by the game: open, 0 to 1, meadow rather than woods; birds, the kinds singing about here.
     setEnv(e) { Object.assign(env, e); },
     setVolume(v) { volume = v; if (master) master.gain.setTargetAtTime(loudness(v) * hushTo, ctx.currentTime, 0.02); },   // eased: a step is a click
     hush(k) { hushTo = k * k; if (master) master.gain.setTargetAtTime(loudness(volume) * hushTo, ctx.currentTime, 0.02); },   // 1 everything as it is, 0 nothing at all (fairyring.js)

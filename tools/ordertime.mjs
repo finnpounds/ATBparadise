@@ -11,7 +11,7 @@ const { routeBetween, raceSpeed } = await import('../src/riders.js'), R = await 
 (await import('../src/drawbridges.js')).layDraws(); (await import('../src/machines.js')).layMachines();
 const { STOCK, SLOTS, normalise } = await import('../src/catalogue.js'), STOCKED = normalise(STOCK);
 const C = R.CHAPTER, { height } = world, EASY = 3, TOP = 20 / 3.6;
-const s = { learn: 99, learnOn: '', odo: C.n ? 9000 : 0, caps: 30, kits: 0, lube: 2, pass: !!C.n, chapter: C.n, year: 0, clock: 12, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, settings: {} };
+const s = { learn: 99, learnOn: '', odo: C.n ? 9000 : 0, caps: 30, lube: 2, pass: !!C.n, chapter: C.n, year: 0, clock: 12, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0, settings: {} };
 let at = { ...(C.arrive ?? world.SPAWN) }, prev = null;
 const first = { x: at.x, z: at.z };
 function go(to) {

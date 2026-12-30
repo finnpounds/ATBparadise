@@ -14,6 +14,7 @@ import { MAP_ID } from '../maps.js';
 import { label } from '../pad.js';
 import { sheetPocket } from './sheet.js';
 import { STOPS } from './earlywords.js';
+import { atPhone, phoneThere } from './phone.js';
 import { islands, nextStop, whereTo } from './trips.js';
 import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET, TONIGHT, TRIP } from './words.js';
 
@@ -109,6 +110,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   window.yearMissions = () => D.apart ? D.sideJobs?.() ?? [] : [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   // And where each of those stands in the world, for the marks over them (sidemarks.js) and the button there: also what nobody has told you of yet (`quiet`), which is on no list or map and shows only from close by.
   const sides = () => [...D.apart ? [] : jobs().filter(m => m.group !== 'Story'), ...D.sideJobs?.() ?? [], ...D.apart ? [] : D.untold?.() ?? []].filter(m => m.at && !m.id.startsWith('grow:'));
+  phoneThere(D);
   let at0 = -1, were = []; const cached = () => { const t = performance.now(); if (t - at0 > 120) { at0 = t; were = sides(); } return were; };
   window.yearSides = () => D.S.quiet ? cached() : []; D.sidesAt = cached; D.S.later(() => { D.sidesAt = null; });
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
@@ -121,13 +123,13 @@ export const AT_STATION = { along: 16, front: 10, back: 14 };        // meters f
 export const atStation = (x, z) => { const s = Math.sin(STATION.facing), c = Math.cos(STATION.facing), dx = x - STATION.x, dz = z - STATION.z, a = dx * c - dz * s, b = dx * s + dz * c; return Math.abs(a) < AT_STATION.along && b < AT_STATION.front && b > -AT_STATION.back; };
 export const platform = () => ({ x: STATION.x + Math.sin(STATION.facing) * 2.7, z: STATION.z + Math.cos(STATION.facing) * 2.7 });
 export function* board(D, { goal, take }) {
-  D.goal(goal, platform()); D.boarding = true; yield* D.S.wait(1.5); do yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, take, 1, true); while (!(yield* whereTo(D, nextStop())));      // (and still boarding as it goes black, or a second press would ask where to again: yours() puts it back)
+  D.goal(goal, platform()); D.boarding = true; yield* D.S.wait(1.5); do yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) && !atPhone(D, q) ? q : null; }, take, 1, true); while (!(yield* whereTo(D, nextStop())));      // (and still boarding as it goes black, or a second press would ask where to again: yours() puts it back)
 }
 // And at any other time, where there is another island to go back to (trips.js).
 function* rails(D) {
   if (!islands(load().part).some(id => id !== MAP_ID)) return;
   do yield* D.S.wait(1); while (!D.S.quiet);      // a train that is the goal says so first: a press as the stretch begins took you “back for a visit” to the island the story was going to
-  for (;;) { yield* D.taken(() => { const q = D.me(); return !D.boarding && atStation(q.x, q.z) ? q : null; }, TRIP.take, 1, true); yield* whereTo(D); }
+  for (;;) { yield* D.taken(() => { const q = D.me(); return !D.boarding && atStation(q.x, q.z) && !atPhone(D, q) ? q : null; }, TRIP.take, 1, true); yield* whereTo(D); }
 }
 // The train goes once any three of the island's nine are on your tree (sidelist.js NINE): how many are is the goal till then, and the list of missions has the rest.
 export function* three(D) {

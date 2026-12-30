@@ -5,9 +5,10 @@
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { set } from '../momentStage.js';
+import { goalHtml } from '../second/little.js';
 import { LIFTS } from '../world.js';
 import { people, yours as island, board, platform, COAT } from './kit.js';
-import { phoneBox } from './phone.js';
+import { phoneBox, outOf } from './phone.js';
 import { wear, SOMEBODY, BIKE } from '../water/kit.js';
 import { flood as sheet, only } from './flood.js';
 import { mitten } from '../water/things.js';
@@ -20,6 +21,9 @@ import { THAW, SLOPE, CALL, SPRING } from './words.js';
 import { DONE } from './slope.js';
 import { YEAR_PLACES } from './places.js';
 
+// A soft round light, for what lies in the water.
+let glowMap = null;
+const soft = () => { if (glowMap) return glowMap; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.42)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return glowMap = new THREE.CanvasTexture(c); };
 const PI = Math.PI, SNOWY = 10.9, BARE = 0.2, P = YEAR_PLACES.wheelhouse.thaw, LEVEL = P.level, WREN = 0xe3b52e;      // the months it looks like, before the rain and after; and how high the water stands: the town's ground is level to a hand (65.8 to 66.0)
 const BOUNDS = [6, 110, -468, -398], LIGHTS = P.lights;      // LIGHTS: where you start under the northern lights: open water ahead, and the whole sky
 // (Her way through the town, and why it ends where it does: places.js.)
@@ -107,13 +111,30 @@ export function steps(D) {
     for (let t = 0; t < 2.6;) { t += yield; A.k = 1 - ease(clamp(t / 2.4)); } for (const F of A.party) F.g.visible = false; bike.g.visible = false; yield* S.wait(1.6); yield* S.fade(1, 0.8);
   }
 
-  // ---- She has gone, and it is only water: you are in it again. Then the clouds open. Nothing to do but ride about on it (Finn, 2026-12-27: "or the northern lights in a big reflected pool"). ----
+  // ---- She has gone, and it is only water: you are in it again. Then the clouds open (Finn, 2026-12-27: "or the northern lights in a big reflected pool"). ----
+  // A light lies in the water; you and your reflection ride through it, the sky answers, and the next one lies further on (Finn, 2026-12-30: "It's nighttime, it's amazing, but there's nothing really to do").
+  // After the last of them the night goes by where you stopped, and it is there, in the morning, that Edie finds you ("And then you jump back to daytime for the other scene").
   function* lights() {
     const A = flood({ hour: 23.2, sky: 'clear', up: 0 }), sky = window.sky; A.k = 0; A.pd.sky = true; BELOW.alone = false; sky.below(true); S.later(() => { sky.below(false); sky.northern = 0; });
-    const green = S.add(new THREE.HemisphereLight(0x7df0b8, 0x4a3a8c, 0)), [x, z, face] = LIGHTS; let k = 0; S.par((function* () { for (;;) { k = Math.min(1, k + (yield) / 9); sky.northern = 1.15 * ease(k); green.intensity = 0.55 * ease(k); } })());
+    const green = S.add(new THREE.HemisphereLight(0x7df0b8, 0x4a3a8c, 0)), [x, z, face] = LIGHTS; let k = 0, flare = 0, night = 1; S.par((function* () { for (;;) { const dt = yield; k = Math.min(1, k + dt / 9); flare *= Math.exp(-dt * 0.9); sky.northern = (1.15 + 0.5 * flare) * ease(k) * night; green.intensity = (0.55 + 0.6 * flare) * ease(k) * night; } })());
     D.place(x, z, face); D.show('none'); { const eye = V(x + 3.5, LEVEL + 1.2, z + 9), to = V(x - 3, LEVEL + 5, z - 30); S.wide(true); S.dark = 1; S.par(S.fade(0, 1.6)); S.par(S.shot([eye, to, 56], [eye.clone().add(V(-1, 0.5, 0)), to, 60], 9)); yield* S.wait(8); yield* S.fade(1, 0.5); S.wide(false); }
-    D.show('ride'); S.par(S.fade(0, 0.9)); for (let t = 0, still = 0, off = 0; t < 75 && !(t > 14 && still > 4) && off < 7;) { const dt = yield; t += dt; off = b.x < BOUNDS[0] || b.x > BOUNDS[1] || b.z < BOUNDS[2] || b.z > BOUNDS[3] ? off + dt : 0;      // (seven seconds off the water is a goodbye)
-      D.ride(dt); b.puddleIce = false; D.chase(dt); still = Math.hypot(b.vx, b.vz) < 0.5 ? still + dt : 0; } D.hush(); yield* S.fade(1, 1.4);
+    // The light in the water, and the ring that goes out from you when you are through it.
+    const flat = (g, color) => { const m = S.add(new THREE.Mesh(g.rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color, map: soft(), transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); m.position.y = LEVEL + 0.03; m.renderOrder = 6; return m; };
+    const pool = flat(new THREE.PlaneGeometry(9, 9), 0x6dffc0), heart = flat(new THREE.PlaneGeometry(3.4, 3.4), 0xd8ffee), ring = flat(new THREE.RingGeometry(0.93, 1, 64), 0x9dffd8); ring.material.map = null; ring.material.needsUpdate = true;
+    const put = (px, pz) => { for (const m of [pool, heart]) { m.position.x = px; m.position.z = pz; } }, shine = o => { pool.material.opacity = 0.5 * o; heart.material.opacity = 0.75 * o; }, NOTES = [392, 440, 523, 587, 659, 784];
+    let n = 0, went = 0, t = 0, off = 0, from = null, ringed = 9; const all = P.pools, over = () => off > 7 || t > 150;      // (seven seconds off the water is a goodbye)
+    D.show('ride'); D.mirrored(); S.par(S.fade(0, 0.9)); put(...all[0]); const aim = () => S.top(goalHtml(THAW.ride, n, all.length)); aim();
+    while (n < all.length && !over()) {
+      const dt = yield; t += dt; went += dt; ringed += dt; off = b.x < BOUNDS[0] || b.x > BOUNDS[1] || b.z < BOUNDS[2] || b.z > BOUNDS[3] ? off + dt : 0; D.ride(dt); b.puddleIce = false; D.chase(dt);
+      const [px, pz] = all[n], q = from ? ease(clamp(went / 1.3)) : 1; if (from) put(lerp(from[0], px, q), lerp(from[1], pz, q));      // (it runs on ahead of you through the water to where the next one lies)
+      shine(clamp(t / 2) * (0.82 + 0.18 * Math.sin(t * 2.4)) * (q < 1 ? 0.6 : 1)); ring.scale.setScalar(1 + 13 * ease(clamp(ringed / 2.6))); ring.material.opacity = 0.8 * (1 - clamp(ringed / 2.6));
+      if (q < 1 || Math.hypot(b.x - px, b.z - pz) > 4) continue;
+      sound.tone({ type: 'sine', freq: NOTES[n], len: 2.4, vol: 0.045 }); sound.tone({ type: 'sine', freq: NOTES[n] * 1.5, len: 2, vol: 0.02 }); input.rumble(0.15, 0.25, 120); ring.position.x = px; ring.position.z = pz; ringed = 0; flare = 1; from = [px, pz]; went = 0; n++; if (n < all.length) aim();
+    }
+    S.top(); shine(0); for (let e = 0; e < (n < all.length ? 0.4 : 3.2);) { const dt = yield; e += dt; ringed += dt; D.ride(dt, { still: e > 1.6 }); b.puddleIce = false; D.chase(dt); ring.scale.setScalar(1 + 13 * ease(clamp(ringed / 2.6))); ring.material.opacity = 0.8 * (1 - clamp(ringed / 2.6)); } D.hush(); yield* S.fade(1, 0.6);
+    // And the rest of the night, from beside you, till the sun is up over the street.
+    const [ex, ez, yaw] = END, q = set(D, K, { x: ex, z: ez }, { exact: true, yaw }); D.place(ex, ez, yaw); ring.visible = false; flare = 0; const eye = q.cam(1.7, 1.5, -5.4, q.v(0, 0, 6)), to = q.v(0.2, 0, 14).setY(LEVEL + 3.4); S.wide(true); D.near(false); S.par(S.shot([eye, to, 52], [eye.clone().add(V(0, 0.5, 0)), to, 50], 11)); S.par(S.fade(0, 0.7)); let eased = false;
+    for (let e = 0; e < 10.6;) { e += yield; const w = ease(clamp((e - 1.4) / 7.6)); D.clock((23.2 + 8.2 * w) % 24); night = 1 - clamp((w - 0.35) / 0.4); if (w > 0.5 && !eased) { eased = true; D.sky('fair', { wind: 2, ease: true }); } } yield* S.fade(1, 0.5);
   }
 
   // ---- And they had all seen it. ----
@@ -129,7 +150,7 @@ export function steps(D) {
     const [x, z] = ROUTE.at(-1); D.place(x, z, PI); yield* roam(function* () { D.goal(THAW.goal, D.P.phone); S.par((function* () { yield* S.wait(1); S.say(THAW.say, 4); })()); yield* D.taken(D.P.phone, THAW.at, 6); }, 9, () => [{ id: 'ring', group: 'Story', title: THAW.goal, note: THAW.note, at: D.P.phone }]); yield* S.fade(1, 0.5);
   }
   function* ring() { D.dress(D.state.build, { who: COAT, mark: null }); D.host.month(BARE); D.clock(9.6); D.sky('fair', { wind: 2 }); const { ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(THAW.hello); yield* S.wait(0.6); yield* ear(THAW.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
-  function* after() { D.place(D.P.phone.x, D.P.phone.z, D.P.phone.face + PI); yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(SPRING.say, 5); })()); yield* board(D, SPRING); }, 10, () => [{ id: 'train', group: 'Story', title: SPRING.goal, note: SPRING.note, at: platform() }]); yield* S.fade(1, 0.8); }
+  function* after() { outOf(D); yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(SPRING.say, 5); })()); yield* board(D, SPRING); }, 10, () => [{ id: 'train', group: 'Story', title: SPRING.goal, note: SPRING.note, at: platform() }]); yield* S.fade(1, 0.8); }
 
   return [{ id: 'rain', run: rain }, { id: 'out', run: out }, { id: 'two', run: two }, { id: 'lights', run: lights }, { id: 'dry', run: dry }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }];
 }

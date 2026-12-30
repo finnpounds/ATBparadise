@@ -12,7 +12,7 @@ from scipy.signal import butter, sosfiltfilt
 from make_made import db, held
 
 SR, OUT = 44100, pathlib.Path(__file__).resolve().parent.parent / 'sounds'
-CHAINS = ['chain_easy', 'chain_firm', 'chain_dry']
+CHAINS = ['chain_easy', 'chain_firm']
 HUBS = ['hub_classic', 'hub_freewheel', 'hub_loud']
 EVERY, SLOT, LEAD = 0.5, 0.06, 0.002        # s: between two clicks in ChatGPT's files; what each gets here (src/freehub.js SLOT); kept before its peak
 

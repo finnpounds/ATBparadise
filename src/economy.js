@@ -1,5 +1,5 @@
-// Shops, jobs and wear: what each workshop sells, gives away and asks for, what things cost, and
-// how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
+// Shops and jobs: what each workshop sells, gives away and asks for, what things cost, and
+// what riding does to a bike. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
 import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, pourOf, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
 import { PARTS, slotsIn, colourway, BAGS, TWIN, STOCK, why, WIDE_PART } from './catalogue.js';
@@ -11,11 +11,11 @@ import { LOCALS, inBack } from './localbook.js';
 import { cut, cutBoxes, dealer, lean } from './loot.js';
 import { quest } from './pay.js';
 import { madeBy } from './makers.js';
-import { dearer, wears } from './brands.js';
+import { dearer } from './brands.js';
 import { MORE } from './shopkinds.js';
 
 export const RESTOCK = 4000;        // metres ridden between restocks of every shelf, bin and notice board
-export const KIT_PRICE = 8, LUBE_PRICE = 4;   // caps
+export const LUBE_PRICE = 4, KIT_WORTH = 8;   // caps. KIT_WORTH: what a tune-up kit cost, while there were any: a toolbox found holds that for each it held
 export const LUBE_LASTS = 6000;     // metres one application of chain lube lasts
 
 // What a part costs new, in caps, by slot.
@@ -426,34 +426,12 @@ export function jobs(shop, state) {
   return out;
 }
 
-// Riding wears the fitted parts. The chain wears with every metre, faster in mud and water and
-// much slower when lubed, and takes the cogs, chainrings and rear derailleur with it, slowly;
-// brakes only while they are on, and the pads grind the rims' braking surface too, much faster with
-// grit on it; tyres barely, unless skidding. Grit gets into cables unless they are sealed.
-// braking is 0 to 1. Nothing wears in free build, and nothing drops below 15%.
-export function wear(state, metres, { braking = 0, skidding = false, surface = 'dirt' } = {}) {
+// Riding along: the odometer, and the oil on the chain going. Parts don't wear (Finn, 2026-12-29: "cutting the whole tune-up feature").
+export function rolled(state, metres) {
   state.odo += metres;
-  if (state.free) return;
-  const rub = (slot, perKm) => {
-    const id = state.build[slot];
-    if (id in state.owned[slot]) state.owned[slot][id] = Math.max(0.15, state.owned[slot][id] - perKm * wears(id) * metres / 1000);
-  };
-  const grit = surface === 'mud' || surface === 'water' ? 3 - 1.2 * (PARTS.fenders.find(p => p.id === state.build.fenders)?.keeps ?? 0) : surface === 'road' ? 0.7 : 1;
-  const oil = state.lubed > 0 ? 0.3 : 1;
-  rub('chain', 0.02 * grit * oil);
-  rub('cassette', 0.006 * grit * oil);
-  rub('cranks', 0.003 * grit * oil);
-  rub('rearMech', 0.004 * grit);
-  rub('brakes', 0.25 * braking);
-  // Rim brake pads grind the rims; disc pads grind the rotors instead, and grit hurts them less.
-  if (PARTS.brakes.find(p => p.id === state.build.brakes)?.type === 'disc') rub('rotors', 0.01 * braking * grit);
-  else rub('rims', 0.02 * braking * grit * grit);
-  rub('tyres', skidding ? 0.4 : 0.006);
-  const sealed = slot => PARTS[slot].find(p => p.id === state.build[slot])?.sealed ? 0.15 : 1;
-  rub('shiftHousing', 0.008 * grit * grit * sealed('shiftHousing'));
-  rub('brakeHousing', 0.008 * grit * grit * sealed('brakeHousing'));
-  state.lubed = Math.max(0, state.lubed - metres);
+  if (!state.free) state.lubed = Math.max(0, (state.lubed || 0) - metres);
 }
+export const LUBED_POWER = 1.02;       // what an oiled chain gives, beside any other (a guess): a bottle has to do something
 
 // A landing knocks the wheels out of true: nothing under 4.5 m/s, and a big drop takes a few percent (about 2% at 7 m/s
 // off a sound wheel), and no more than KNOCK_MOST's however far the fall (Finn, 2026-12-26: "fall damage is 0": a big one is not to bend a wheel by itself). strength is wheelStrength() of the build; true never drops below 30%.

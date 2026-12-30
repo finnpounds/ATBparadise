@@ -14,6 +14,8 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.h
 const mul = ([a, b, c, d], [e, f, g, h]) => [d * e + a * h + b * g - c * f, d * f - a * g + b * h + c * e, d * g + a * f - b * e + c * h, d * h - a * e - b * f - c * g];
 const turned = ([x, y, z, w], [a, b, c]) => { const p = 2 * (y * c - z * b), q = 2 * (z * a - x * c), r = 2 * (x * b - y * a); return [a + w * p + y * r - z * q, b + w * q + z * p - x * r, c + w * r + x * q - y * p]; };
 const about = (x, y, z) => { const a = Math.hypot(x, y, z); if (a < 1e-9) return [0, 0, 0, 1]; const s = Math.sin(a / 2) / a; return [x * s, y * s, z * s, Math.cos(a / 2)]; };
+// Whatever flies, brought round on the spot by `by` rad, way on and all.
+export function yaw(p, by) { const c = Math.cos(by), s = Math.sin(by); p.heading = wrap(p.heading + by); if (p.q) p.q = mul(about(0, by, 0), p.q); if (p.vx !== undefined) [p.vx, p.vz] = [p.vx * c + p.vz * s, p.vz * c - p.vx * s]; }
 export const poseOf = (heading, nose, bank) => mul(mul(about(0, heading, 0), about(-nose, 0, 0)), about(0, 0, bank));
 const go = (a, b, rate, dt) => a + (b - a) * ease(rate, dt);
 

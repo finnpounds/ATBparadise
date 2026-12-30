@@ -222,8 +222,7 @@ export function passBy(a, b, c) {
 // ---- The basket: a pole, a tray and cage at 0.53 to 0.72 m, chains hanging from 0.8 to 1.3 m, a band on top.
 // Called after each step of a disc in flight, with where the disc was before the step and the basket's foot
 // (bx, by, bz). Returns null while nothing happens, 'chains' when the disc is caught, or what it hit and
-// bounced off: 'spit' (out of the chains, too fast and off the middle), 'through' (straight through them, far
-// too fast), 'band' (the band on top), 'cage' (the cage from outside), 'pole'. A bounce turns the disc round.
+// bounced off: 'spit' (out of the chains, too fast and off the middle), 'band' (the band on top), 'cage' (the cage from outside), 'pole'. A bounce turns the disc round.
 export const BASKET = { tray: 0.53, cage: 0.72, low: 0.78, high: 1.32, r: 0.31 };
 export function basket(p, [px, py, pz], bx, by, bz) {
   const rx = p.x - bx, rz = p.z - bz, r = Math.hypot(rx, rz), up = p.y - by, was = Math.hypot(px - bx, pz - bz), wasUp = py - by;
@@ -239,8 +238,8 @@ export function basket(p, [px, py, pz], bx, by, bz) {
   if (r < BASKET.r && up >= BASKET.low && up < BASKET.high) {
     // Into the chains. How far off the pole the disc's line passes, and how fast it is going, decide it.
     const off = Math.abs(rx * p.vz - rz * p.vx) / hs;
-    if (hs > 16) { p.vx *= 0.4; p.vz *= 0.4; p.vy = Math.min(p.vy, 0); p.x += p.vx / hs * 0.7; p.z += p.vz / hs * 0.7; return 'through'; }
-    if (hs > 8.5 && off > 0.17) { bounce(0.25); return 'spit'; }
+    // Nothing goes clean through (Finn, 2026-12-29: "I just threw straight through a basket"): the harder it comes, the nearer the pole it has to be to stay.
+    if (off > (hs > 16 ? 0.1 : hs > 8.5 ? 0.17 : 1)) { bounce(Math.min(0.25, 2.6 / hs)); return 'spit'; }
     return 'chains';
   }
   // A disc dropping in from above the chains (a lob) is caught too.
@@ -292,3 +291,11 @@ export function clayPath(up, { cross, far }, d) {
 }
 // How wide a skeet load's pattern is at d metres (its radius): a touch kinder than a real one, whose 30 inches at 21 yards is 0.38 m.
 export const patternAt = (g, d) => 0.07 + g.open * d;
+
+// The right stick as a throw being drawn: { power, tip, deep }, or null when it isn't. How far over it is from the middle is the power, wherever it points below level, and which way it points is the tip, so a disc
+// can be tipped all the way and thrown hard (it was down for the power and across for the tip, and a round stick can't do both: tipped right over it lost the pull). on: it is being drawn already.
+export const TIPPED = 1.05;                                 // radians round from straight down for all the tip there is (a guess: 60 degrees)
+export function stickPull(rx, ry, on = false) {
+  const m = Math.min(1, Math.hypot(rx, ry)); if (on ? m < 0.25 || ry < -0.25 : ry <= 0.2) return null;
+  return { power: Math.max(0, Math.min(1, (m - 0.2) / 0.75)), tip: Math.max(-1, Math.min(1, Math.atan2(rx, Math.max(0, ry)) / TIPPED)), deep: ry };
+}

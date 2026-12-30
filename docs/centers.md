@@ -12,6 +12,8 @@ Each gives a town one strong idea of its own, because six islands had the same m
 
 - **All are laid** (Little Ringham's harbor ring since 2026-12-29, once Story mode had been replayed with it there). One drawn for land that isn't in the game yet waits in `NOT_YET` in `src/centers.js`.
 
+- **Ground underfoot is plain** (Finn, 2026-12-29: "The like cobblestone ground in Cable Street by the gondola looks bad on the screen. Maybe just go for gray. It's kind of like too high detail. Apply this logic sort of throughout"). No small stones or bricks drawn on the ground: big slabs, about 13 ft, of nearly one tone (3% either way), gray for stone (`PAVED` in `src/centersMesh.js`), brick red for brick. The same in Hollis and the old towns (`cityMesh.js`), Half Step, Square Taper's walks and the public squares (`publicMesh.js`). Boards keep their planks. New ground follows this.
+
 ## Little Ringham's harbor ring
 
 - The harbor was already a square basin with a quay on two sides and the drawbridge on the third. The west side was a grass bank. It now has a stone quay level with the promenade, nine tall boathouses, a café, a wool shop and a grill, and two more houses on the east side. The gap by the bar is the bar's yard: leave it open.

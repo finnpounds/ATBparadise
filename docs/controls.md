@@ -252,3 +252,15 @@ Finn, playing Story mode: "menus in the story sometimes conflict with areas wher
 - **While somebody there is talking** the button goes on to the next line (`S.saying`, `S.goOn`, stage.js). Before, a press halfway through opened the train's menu, or took you off the bike. In main.js the stage is `second.S`, not `second`.
 - One of Wren's drawings held up on the bike could not be ridden away from for 14 s (`D.me()` is the bike itself, not where it was): it is put away 16 ft on, as on foot.
 - Guesses: every distance, the size, the colors. Tried headless at the free stretches, on the bike and on foot; not with a real controller. Not yet seen by Finn.
+
+## A circle round what you can use (2026-12-30)
+Finn: "even like anything you do in the world, like for just use the phone or anything like that, like the little phone box should have a little glowing thing around it and just a circle around it where that's an option in terms of selectability."
+- **What you see** (`buttonring.js`): a thin line of light on the ground with a soft glow either side, ivory, gold round a side mission. It comes up from 33 ft off and is full once you are in it. One at a time: the one the button would take. On a deck or a platform it lies on that.
+- **How wide** (`buttonreach.js`, no drawing): exactly as wide as the button works, because it asks the button. `pressAt(x, z)` in main.js says what the button would do if you stood there (`offersHere` on the bike, `activities.pressAt` on foot, a story's own on a horse, skis or a board), and the edge is found by asking again and again, seven times a frame.
+  So nothing is listed: a new thing offered by the button has its circle by itself. **Don't draw a ring of your own.** What changes in the order `footFrame` takes things on foot has to change in `activities.pressAt` too.
+- **None** round what reaches past 43 ft from its middle (`WIDEST`), what is good anywhere or is only a passer-by (`NO_PLACE`), or somebody walking (it lets go in about a second); nor in scenes, races, rides aboard something, menus and photo mode.
+- The edge is asked again three times a second, only the ways that read cleanly (`sure`): at the corners where two circles lie over each other it misread, and the circle went out for 3 s.
+- While it asks about somewhere else, `D.me()` says you are there (`asIf`, main.js): the train is told of wherever you stand at a station, and on foot its circle followed you about.
+- It is one draw call; frames measured the same with and without (drawing stubbed).
+- Tested headless by standing 14 in inside and outside the drawn line and reading the prompt: Story mode on Wrenchberg 44 of 44 spots on the bike and 44 of 44 on foot. In Explore on Homespoke and Wrenchberg the few that differed stand by walls.
+- Guesses: color, brightness, how near it comes up. Finn has seen two pictures, not the game.

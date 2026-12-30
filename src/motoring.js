@@ -34,7 +34,7 @@ const CREW = {
     { n: 'Moss', kit: kit({ head: 'beanie', top: 'fair-isle', bottoms: 'jeans-rolled' }), look: look({ skin: 1, hair: 'bun', hairColor: 'auburn', height: 170 }), say: ['Fog’s nice. You should see it with a coffee.', 'Two shorts for every keeper, that’s the sea for you.', 'Ladder? No ladder. Just grab the rail.'] }],
   'Long Story': [
     { n: 'Posy', kit: kit({ head: 'souwester', top: 'wool-sweater', bottoms: 'overalls' }), look: look({ skin: 2, hair: 'curly', hairColor: 'grey', height: 164 }), say: ['Lobsters. In a lake. I know.', 'So who’s eating the bait?', 'Sit, sit. Not on the crackers.'] },
-    { n: 'Ansel', kit: kit({ head: 'wax-beanie', top: 'flannel-red', bottoms: 'work-pants', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'long', hairColor: 'dark', beard: 'full', height: 185 }), say: ['Six traps. Zero lobsters. Great crackers.', 'Orange floats. Haul one. Surprise us.', 'Off the back is the good jump.'] }],
+    { n: 'Barney', kit: kit({ head: 'wax-beanie', top: 'flannel-red', bottoms: 'work-pants', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'long', hairColor: 'dark', beard: 'full', height: 185 }), say: ['Six traps. Zero lobsters. Great crackers.', 'Orange floats. Haul one. Surprise us.', 'Off the back is the good jump.'] }],
   'Fresh Fran': [
     { n: 'Fran', kit: kit({ head: 'cap-green', top: 'breton', bottoms: 'jeans-rolled', shoes: 'arizona' }), look: look({ skin: 5, hair: 'bun', hairColor: 'black', height: 170 }), say: ['Take her out. I’m napping.', 'She pulls left. So do I.', 'Bring her back. Or don’t. It’s a lake.'] },
     { n: 'Rudi', kit: kit({ head: 'bucket', top: 'tee-sky', bottoms: 'jorts-knee', shoes: 'chucks-black' }), look: look({ skin: 1, hair: 'shaggy', hairColor: 'ginger', beard: 'stubble', height: 180 }), say: ['I only came to look at it.', 'That was August.', 'Beer’s in the cooler. So’s my hat.'] }],
@@ -66,7 +66,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
   const place = b => LOBSTER.seats.forEach((s, k) => { const q = (b.seats ??= [])[k] ??= { n: s.n }; [q.x, q.z] = outOf(b, s.u, s.v); q.y = b.y + s.y - 0.1; q.a = b.heading + s.a; });
   for (const b of decks) { place(b); b.seats.forEach(q => activities.seat(q)); }
 
-  let aground = null;                                    // strand(): which of them have no water left under them
+  let aground = null, held = null, bottom = null, sunk = 0;                                    // strand(): which of them have no water left under them
   let aimed = null, cur = null, left = null, bikeOn = null, ashoreAt = null, pilot = null, pilotKey = '', gone = null, near = [], nearAt = 0, hand = null, smoke = null, yaw = 0, look$ = 0, tip = 0, idle = 9, mx = 0, my = 0, fresh = true, kick = 0, job = null, shake = 0, locked = false, laid = null, t = 0, told = 0;
   shownBody(() => cur && pilot);
   const drive = e => cur && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200;
@@ -252,7 +252,11 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
   const Mx = new THREE.Matrix4();
   const B = {
     // Those that test(home) says have run out of water are gone, their decks with them, and their traps' floats lie where the bottom is (Story mode's dry July).
-    strand(test, bed) { aground = test; for (const b of boats) b.slowly = 0; for (const q of traps) if (test(q)) { q.dry = true; q.y = bed(q.x, q.z); } },
+    // keep(test): those that test(home) says are not there just now (Story mode: year/fleet.js), looked at once a second as the ice is.
+    keep(test) { held = test; for (const b of boats) b.slowly = 0; },
+    // A scene has the world: nobody is in one, and the bike is not lying in it.
+    rest() { if (cur || bikeOn) B.abandon(); },
+    strand(test, bed) { aground = test; for (const b of boats) b.slowly = 0; bottom = bed; },
     on: () => !!cur, dunk, boat: () => cur, boats, traps, docks, wake, offer, start: b => begin(b), begins(f) { begin = b => f(b); }, get bikeOn() { return bikeOn; }, choices, chat, standing: () => standing,
     set(b) { return start(b); }, smokeAt: () => smoke, yaw: () => yaw, name: () => cur ? theOne(cur) : '',
     // Beside them on the bike, stopped: [{ name, label, note, go }], the nearest first.
@@ -338,12 +342,13 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
     // ---- Every frame, however you go about. p: { x, y, z }, where you are; dark: 0 to 1; frozen(piece): whether that water is ice. ----
     world(dt, p, dark, afoot, frozen = () => false) {
       t += dt; wake.frame(dt, 1 - 0.8 * dark);
+      if (cur && cur.kind !== 'airboat' && cur.piece && !activities.angling?.() && frozen(cur.piece)) { B.abandon(); toast('The ice is coming in. You get the boat back to its dock just ahead of it.', 5); }
       if (standing && standing !== cur && !afoot) standing = null; if (afoot && p.y !== undefined) standing = deckAt(p.x, p.z, p.y);
       for (const b of boats) if (b.g) b.g.userData.lights.visible = dark > 0.4;
       for (const d of docks) { const far = Math.hypot(d.M.x - p.x, d.M.z - p.z); if (!d.g && far < SEEN) { d.g = dockMesh(d.M, null, dark); scene.add(d.g); } if (d.g) { d.g.visible = far < SEEN; const G = d.g.userData.glow; if (G) G.visible = dark > 0.4; } }
       for (const b of boats) {
         if (b === cur) continue;
-        if ((b.slowly = (b.slowly ?? Math.random()) - dt) <= 0) { b.slowly = 1; const q = pieceAt(b.x, b.z) ?? b.piece; b.piece = q; b.hide = !!aground?.(b.home) || !!q && b.kind !== 'airboat' && frozen(q); if (q || b.on !== 'water') { const y = b.on === 'water' ? q.y : Math.max(q?.y ?? -1e9, world.height(b.x, b.z) + 0.08); if (Math.abs(y - b.y) > 0.001 && standing !== b) { b.y += clamp(y - b.y, -0.05, 0.05); if (b.seats) place(b); } } }
+        if ((b.slowly = (b.slowly ?? Math.random()) - dt) <= 0) { b.slowly = 1; const q = pieceAt(b.x, b.z) ?? b.piece; b.piece = q; b.hide = !!held?.(b.home) || !!aground?.(b.home) || !!q && b.kind !== 'airboat' && frozen(q); if (q || b.on !== 'water') { const y = b.on === 'water' ? q.y : Math.max(q?.y ?? -1e9, world.height(b.x, b.z) + 0.08); if (Math.abs(y - b.y) > 0.001 && standing !== b) { b.y += clamp(y - b.y, -0.05, 0.05); if (b.seats) place(b); } } }
         const far = Math.hypot(b.x - p.x, b.z - p.z);
         if (b.moved && far > HOME) home(b);
         if (b.g) b.g.visible = far < SEEN && !b.hide; if (far > SEEN || b.hide) continue;
@@ -352,6 +357,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
       }
       if (cur?.kind === 'lobster') crewFrame(cur, dt, { x: outOf(cur, LOBSTER.helm.u, LOBSTER.helm.v)[0], y: cur.y + SOLE, z: outOf(cur, LOBSTER.helm.u, LOBSTER.helm.v)[1] });
       // Its floats, bobbing; one just hauled lies on its side a while.
+      if (float && bottom && (sunk -= dt) <= 0) { sunk = 1; for (const q of traps) { q.dry = aground(q); q.y = q.dry ? bottom(q.x, q.z) : pieceAt(q.x, q.z)?.y ?? q.y; } }
       if (float) { let any = false; traps.forEach((q, i) => { if (Math.abs(q.x - p.x) + Math.abs(q.z - p.z) < 500) any = true; Mx.makeRotationFromEuler(E.set(0.12 * Math.sin(t * 1.3 + i), i, 0.12 * Math.sin(t * 1.1 + i * 2))); Mx.setPosition(q.x, q.y + (q.dry ? 0 : 0.03 * Math.sin(t * 1.6 + i * 1.7)), q.z); float.setMatrixAt(i, Mx); }); float.visible = any; if (any) float.instanceMatrix.needsUpdate = true; }
       // The bike lying in a boat you are not driving. Called to you, it is out of it; got on somehow while it lies there, you are both back ashore.
       if (bikeOn && bikeOn !== cur && !cur) {

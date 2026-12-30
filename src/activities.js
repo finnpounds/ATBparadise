@@ -28,8 +28,8 @@ import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, l
 import { createGolfLooks } from './golfMesh.js';
 import { turnOf, dyeOf, stampOf, giveStamp, STAMPS, STAMP_NAMES, inksOf, PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, cameraOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS, LOCALS, LOCAL_IDS } from './birds.js';
-import { ahead, reaches, sinks, strikes, lies, basketBy, EACH, REACH as ARM } from './baskets.js';
-import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
+import { ahead, reaches, strikes, lies, basketBy, EACH, REACH as ARM } from './baskets.js';
+import { release, launch, step, stickPull, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { owed, giftOf, plain, LIKES } from './likes.js';
 import { treat, profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
@@ -83,15 +83,17 @@ import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked, use
 import { createKendamaMagic } from './kendamaMagic.js';
 import { quickReach } from './brass.js';
 import { armOf } from './thingtrees.js';
-import { leadOn, powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, FULL, REACH, quickGun, crosshairOn, shotAt } from './quickhands.js';
-import { after, back } from './flick.js';
-import { createSatchel, pointed } from './satchel.js';
+import { leadOn, powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, slotsOf, slotAt, FULL, REACH, quickGun, crosshairOn, shotAt } from './quickhands.js';
+import { after, back, createFlick } from './flick.js';
+import { createPickWheel } from './pickwheel.js';
+import { cutOut } from './thumbs.js';
 import { onNow as skiPair } from './skishop.js';
 import { setupOf } from './boardparts.js';
 import { buildBoard } from './boardlook.js';
 import { buildPair } from './skiMesh.js';
 import { createDiscSign } from './discsign.js';
 import { makeDisc } from './discModel.js';
+import { PUTT, MARK, sight, powerOf, good, startAt } from './putting.js';
 import { riderScale, remarkOn, clipless } from './apparel.js';
 import { loadWords } from './packing.js';
 import { MAKE as THINGS } from './caseThings.js';
@@ -143,7 +145,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ ownTrail = () => {}, myGear = () => [], boardUnder = () => false, horseUnder = () => false, cameDown = () => 0, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, snowAt = () => 0, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ homeName = () => 'Your shed', ownTrail = () => {}, myGear = () => [], boardUnder = () => false, horseUnder = () => false, cameDown = () => 0, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, snowAt = () => 0, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -1528,10 +1530,9 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // pull back (right stick down, or drag the mouse down) as far as the power you want, tip it left or right to
   // curve the throw that way (hyzer or anhyzer, on top of the release angle), and flick it back to throw. Easing
   // the stick back slowly, or dragging back to where you started, puts the throw away. Holding Space or Cross
-  // also draws the power, straight. Within PUTT metres the throw is a putt, with a finer power range. Wind is
+  // also draws the power, straight. Within PUTT metres of a basket you face it is a putt, with a view, a pull and a sign of its own (putting.js). Wind is
   // new each hole. The basket catches a disc in the chains, spits out one that comes in fast and off the
   // middle, and knocks back one that hits the band, cage or pole.
-  const PUTT = 20, PUTT_POWER = 0.85;               // m; a putt's full power
   // Stepping aside (Finn, 2026-12-21: "you should be able to take steps like side to side a little bit, because sometimes it's easy to
   // get blocked by a tree"): up to ASIDE either side of the lie, square to the line to the basket, so no nearer to it.
   const ASIDE = 1.5, ASIDE_V = 1.2, NEAR_LINE = 10;   // m, m/s; and how much of the flight the dashes out of the hand show, m
@@ -1576,8 +1577,8 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // moves the view and the crosshair says where you throw, rather than jumping to where a throw would land.
   const crosshair = document.createElement('div');
   Object.assign(crosshair.style, { position: 'fixed', left: '50%', top: '50%', width: '44px', height: '44px', margin: '-22px 0 0 -22px', pointerEvents: 'none', display: 'none', zIndex: 5 });
-  crosshair.innerHTML = '<svg viewBox="-22 -22 44 44" width="44" height="44" fill="none" stroke="#facc15" stroke-width="2.2" style="filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))">'
-    + '<circle r="11"/><circle r="2" fill="#facc15" stroke="none"/><path d="M0-21V-14M0 21V14M-21 0H-14M21 0H14"/></svg>';
+  crosshair.innerHTML = '<svg viewBox="-22 -22 44 44" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" style="filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))">'
+    + '<circle r="11"/><circle r="2" fill="currentColor" stroke="none"/><path d="M0-21V-14M0 21V14M-21 0H-14M21 0H14"/></svg>';
   const lineView = () => !!state.settings.discLine;
   // The first few metres out of the hand, in the close view (Finn, 2026-12-21: "a few dashed lines for where the disk is going to go
   // just out of the hand, not the full path ... so you can see if it's going to hit a tree or not"): dashes along the flight, red with
@@ -1612,12 +1613,16 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     background: '#f4e9cd', color: '#2b1d14', font: '600 16px var(--print)', boxShadow: '0 6px 22px rgba(24,15,9,.4)', rotate: '-.6deg', display: 'none' });
   card.id = 'scorecard';
   document.body.append(dragSvg, card, crosshair);
+  // A hobby's words and signs are only up while its frames come: a scene that takes over in the middle of one, or a screen opened on it, has them away, and they are back when it goes on.
+  let framed = 0; crosshair.id = 'offaim';
+  const awayCss = document.createElement('style'); awayCss.textContent = 'body.away :is(#discsign, #offaim, #offpanel, #offhelp, #offpower, #scorecard) { visibility: hidden !important; }'; document.head.append(awayCss);
+  setInterval(() => { document.body.classList.toggle('away', !!mode && HOBBIES.has(mode.kind) && performance.now() - framed > 400); }, 200);
   // Between holes it stays up till you stand at the next tee. A round's last card (`cardLast`) goes by itself after a few seconds, over
   // whatever you do next; any other goes as the game is left, however it is left (getOn), and all of them as another begins (getOff).
   let cardTimer = 0, cardLast = false;
   const hideCard = () => { clearTimeout(cardTimer); cardTimer = 0; cardLast = false; card.style.display = 'none'; };
   const discBar = on => { if (!on) { landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; } };
-  const hideDisc = () => { trail.visible = path.visible = circle.visible = false; crosshair.style.display = 'none'; discBar(false); };
+  const hideDisc = () => { sign.hide(); trail.visible = path.visible = circle.visible = false; crosshair.style.display = 'none'; discBar(false); };
 
   // ---- Throwing in the field: off the bike anywhere, a disc from your bag, thrown from beside the bike for as long
   // as you like. Each throw says how far it went; the longest with each disc is kept (state.fieldBest). ----
@@ -1673,17 +1678,23 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   function strike(d, was) {                          // the basket a disc has just gone into, or null; off the rest of it, it clanks and flies on
     const s = strikes(d, was); if (!s) return null;
     if (s.hit === 'chains') return s.at;
-    sound.clank(); if (s.hit === 'spit' || s.hit === 'through') sound.chains();
+    sound.clank(); if (s.hit === 'spit') sound.chains();
     return null;
   }
-  function chained(at, from, id, stays = true) {      // in it: the sound, the disc in the tray, and what to say
+  // Caught, a disc is seen to hit the chains and slide down them into the tray.
+  const DROP = 0.45, dropping = [];
+  function dropIn(mesh, d) { const p = mesh.position, k = 0.35; dropping.push({ mesh, t: 0, to: p.clone(), x: p.x + (d.x - p.x) * k, y: d.y, z: p.z + (d.z - p.z) * k, bank: -(d.bank || 0) * (d.hand || 1) }); mesh.position.set(d.x, d.y, d.z); }
+  function dropTick(dt) {
+    for (let i = dropping.length; i--;) { const q = dropping[i]; q.t += dt; const u = Math.min(1, q.t / DROP), v = u * u; q.mesh.position.set(q.x + (q.to.x - q.x) * u + 0.02 * Math.sin(u * 22) * (1 - u), q.y + (q.to.y - q.y) * v, q.z + (q.to.z - q.z) * u); q.mesh.rotation.z = q.bank * (1 - u) + 0.35 * Math.sin(u * 14) * (1 - u); if (u >= 1) dropping.splice(i, 1); }
+  }
+  function chained(at, from, id, stays = true, d = null) {      // in it: the sound, the disc in the tray, and what to say
     const far = Math.hypot(at[0] - from[0], at[1] - from[1]), T = state.things ??= { said: [] };
     sound.chains(); flownOn(far); T.chains = (T.chains ?? 0) + 1; if (far >= 9.1) skill('putt');
     if (stays) {
       const mine = inBasket(at); if (mine.length >= EACH) { scene.remove(mine[0].mesh); inside.splice(inside.indexOf(mine[0]), 1); }
       const n = Math.min(mine.length, EACH - 1), mesh = discLook(DISCS[id].color), [x, y, z, a] = lies(at, n);
       tint(mesh, DISCS[id].color, DISCS[id].glow); mesh.position.set(x, y, z); mesh.rotation.set(0.08 * Math.sin(a), a, 0.08 * Math.cos(a)); inside.push({ at, mesh });
-      inBasket(at).forEach((q, i) => { q.mesh.position.y = lies(at, i)[1]; });
+      inBasket(at).forEach((q, i) => { q.mesh.position.y = lies(at, i)[1]; }); if (d) dropIn(mesh, d);
     }
     return `In the chains, from ${US.feet(far)}`;
   }
@@ -1831,15 +1842,14 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     mode.fly = fresh ? { t: 0, len: Math.min(3.6, 2 + h.length / 60) } : null;
     mode.yaw = fresh && h.via ? h.aim : Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);   // off the tee of a hole that bends, down its fairway
     const putt = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]) <= PUTT;
-    // A putt starts aimed a little above the line from your hand to the middle of the chains, so uphill and downhill putts start right.
-    const rise = ground(...h.basket) + 1.05 - (ground(...mode.lie) + 1.25), dist = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
-    mode.pitch = putt ? Math.atan2(rise, Math.max(dist, 1)) + 0.1 : 0.15;
+    mode.pitch = 0.15;
     if (putt) mode.bank = 0;
     mode.key = mode.lineKey = null;
     mode.puttThrow = false;
     stand(...mode.lie, mode.yaw);
-    mode.putt = putt;
+    mode.putt = putt; mode.at = putt ? h.basket : null;
     aimAt(...h.basket);
+    if (putt) atChains(h.basket);
     beam.position.set(h.basket[0], ground(...h.basket) + 20, h.basket[1]);
     beam.visible = true;
     trail.visible = false;
@@ -1904,17 +1914,22 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   }
   // How a throw with the current line would fly in still air: the points of its flight, and, for short throws,
   // the power (0..1 of the bar) at which it reaches the basket's distance at the height of the middle of the chains.
+  // The putt as it is aimed now, leant by `bank`: the line and loft that take it to where the target is (putting.js).
+  const puttNow = bank => { const [x, z, up] = letGo(), from = [x, me.position.y + up, z], o = { bank, hand: mode.hand, wind: mode.wind }; return { from, o, s: sight(from, aimLook().toArray(), disc(), o) }; };
   function preview(putt, left, fresh) {
-    const p = me.position, by = mode.field && !mode.warp ? ahead(p.x, p.z, mode.yaw, 40) : null, h = mode.field ? by && { basket: by.at } : HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand, arm: armNow(putt) };
+    const p = me.position, by = mode.field && !mode.warp ? ahead(p.x, p.z, mode.yaw, 40) : null, h = mode.field ? by && { basket: by.at } : HOLES[mode.hole], o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand, arm: armNow(putt) };
     const chains = h ? ground(...h.basket) + 1.05 : 0;
     if (by) left = by.d;                            // in the field, the gold mark is for the basket you face
     let landed = null, passes = null;
-    const near = [], [rx, rz, up] = letGo(), short = Math.min(NEAR_LINE, left * 0.4);
+    if (putt && fresh) { mode.sight = puttNow(o.bank); const S = mode.sight; mode.zone = good(S.from, S.s, disc(), S.o, mode.at, ground(...mode.at), world); }
+    const S = putt ? mode.sight : null, near = [], [rx, rz, up] = letGo(), short = Math.min(NEAR_LINE, left * 0.4);
     let hit = null;
     const go = (power, pts) => {
-      const d = launch('disc', rx, p.y + up, rz, mode.yaw, mode.pitch, power * scale, disc(), o);
+      const d = S ? launch('disc', ...S.from, S.s.yaw, S.s.pitch, powerOf(S.s, power), disc(), S.o) : launch('disc', rx, p.y + up, rz, mode.yaw, mode.pitch, power, disc(), o);
       let at = -Infinity;
-      for (let k = 0; !step(d, 1 / 120, world) && !d.landed && k < 1500; k++) {
+      for (let k = 0, was = [d.x, d.y, d.z]; !step(d, 1 / 120, world) && !d.landed && k < 1500; k++) {
+        if (S && basket(d, was, mode.at[0], ground(...mode.at), mode.at[1])) break;      // the putt as far as the basket
+        was = [d.x, d.y, d.z];
         if (pts && k % 6 === 0) pts.push([d.x, d.y, d.z]);
         if (pts && !hit && Math.hypot(d.x - rx, d.z - rz) <= short) { near.push([d.x, d.y, d.z]); if (d.hitTree) hit = [d.x, d.y, d.z]; }
         if (at === -Infinity && Math.hypot(d.x - p.x, d.z - p.z) >= left) { at = d.y; if (pts) passes = [d.x, d.y, d.z]; else break; }
@@ -1922,14 +1937,13 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       if (pts) { pts.push([d.x, d.y, d.z]); landed = d.landed ?? null; }
       return at;                                    // its height as it passes the basket's distance
     };
-    let need = mode.need;
-    if (fresh) {                                    // the chains power only changes with the line, not with the pull
+    let need = S ? MARK : mode.need;
+    if (fresh && !S) {                                    // the chains power only changes with the line, not with the pull
       need = null;
       if (left <= 40 && go(1) >= chains) {
         let lo = 0, hi = 1;
         for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (go(mid) < chains) lo = mid; else hi = mid; }
         need = hi;
-        if (left <= PUTT) need = sinks(power => launch('disc', rx, p.y + up, rz, mode.yaw, mode.pitch, power * scale, disc(), o), h.basket, left, hi) ?? hi;   // a power that goes in, and not only one that gets there
       }
     }
     const pts = [];
@@ -1971,7 +1985,9 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (!mode.pull && swing > 0) swing = Math.max(0, swing - dt);
     // From walking about, a throw never holds you: walk, or let L2 go, and you are off, with the disc still on its way. L2 kept down, you watch it land and aim the next.
     if (mode.quick && !mode.warp && !(swing > 0.05) && (mode.disc || mode.wait > 0) && (Math.hypot(aim.x || 0, aim.y || 0) > 0.5 || mode.careful && !(aim.l2 || mouseAim))) return walkOff();
-    const left = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) : Infinity, putt = left <= PUTT;
+    // A basket within PUTT is putted at: the hole's, or thrown from anywhere the one you face (kept while you pull, and till you look well away).
+    if (!mode.disc && mode.wait <= 0 && !mode.pull) { const near = !h && !mode.warp && ahead(me.position.x, me.position.z, mode.yaw, PUTT, mode.at ? 0.45 : 0.25), was = mode.at; mode.at = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) <= PUTT ? h.basket : null : near ? near.at : null; if (mode.at !== was) { mode.key = mode.lineKey = null; if (!h) { mode.putt = !!mode.at; if (mode.at) atChains(mode.at); else mode.pitch = 0.15; } } }
+    const at = mode.at, putt = !!at, left = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) : at ? Math.hypot(me.position.x - at[0], me.position.z - at[1]) : Infinity;
     if (!mode.disc && mode.wait <= 0) mode.putt = putt;
     if (h && !mode.taught && aim.inward && aim.pad && !mode.wasL1 && !mode.disc && !(mode.wait > 0) && !mode.pull && !mode.fly) mode.fly = { t: 0, len: Math.min(3, 1.6 + h.length / 60) };   // L1: the hole from above once more
     mode.wasL1 = aim.inward;
@@ -2005,12 +2021,12 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
         if (hit === 'chains') return inside = true;
         if (hit) {
           sound.clank();
-          if (hit === 'spit' || hit === 'through') sound.chains();
-          toast({ spit: 'Spit out of the chains!', through: 'Straight through the chains!', band: 'Off the top band.', cage: 'Off the cage.', pole: 'Off the pole.' }[hit], 2);
+          if (hit === 'spit') sound.chains();
+          toast({ spit: 'Spit out of the chains!', band: 'Off the top band.', cage: 'Off the cage.', pole: 'Off the pole.' }[hit], 2);
         }
       });
       if (into) {
-        const from = mode.from, warp = mode.warp, said = chained(into, from, gear.disc, !warp), far = Math.hypot(into[0] - from[0], into[1] - from[1]);
+        const from = mode.from, warp = mode.warp, said = chained(into, from, gear.disc, !warp, d), far = Math.hypot(into[0] - from[0], into[1] - from[1]);
         mode.disc = null; discMesh.visible = false; mode.said = said.replace(', ', ' · '); if (scout) scout.far = Math.round(far);
         told(true, far, mode.threw?.power, mode);
         if (warp) return warpTo(Object.assign(d, { done: 'ground' }));
@@ -2019,7 +2035,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       if (inside) {
         mode.disc = null;
         discMesh.position.set(h.basket[0] + (d.x - h.basket[0]) * 0.5, by + BASKET.tray + 0.05, h.basket[1] + (d.z - h.basket[1]) * 0.5);
-        discMesh.rotation.set(0, 0, 0);
+        discMesh.rotation.set(0, 0, 0); dropIn(discMesh, d);
         if (mode.taught) { sound.chains(); return thrown(true); }
         const far = Math.hypot(h.basket[0] - mode.from[0], h.basket[1] - mode.from[1]);
         if (far >= 9.1) skill('putt');
@@ -2057,13 +2073,13 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       mode.puttThrow = putt; mode.aimed = mode.yaw; mode.tipped = bank;
       // A little scatter off the aim, more the harder you throw.
       const off = (Math.random() + Math.random() - 1) * SCATTER * pull * (putt ? 0.5 : 1) * shake(state);   // steadier after a cigarette, wilder after a beer
-      const o = { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: mode.yaw + off, pitch: mode.pitch, power: pull * (putt ? PUTT_POWER : 1), bank, hand: mode.hand, wind: mode.wind, arm: armNow(putt) };
-      sendOff(o);
+      const S = putt ? puttNow(bank).s : null, o = { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: (S?.yaw ?? mode.yaw) + off, pitch: S?.pitch ?? mode.pitch, power: S ? powerOf(S, pull) : pull, bank, hand: mode.hand, wind: mode.wind, arm: armNow(putt) };
+      sendOff(o); mode.bank = 0;                   // the next one starts flat: a tilt set on the d-pad is this throw's only
       if (mode.field) { scout = { ...o, disc: gear.disc, view: [mode.yaw, footPitch], far: 0 }; }
-      if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [rx, p.y + up, rz, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), bank, mode.hand] } });
+      if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [rx, p.y + up, rz, o.yaw, o.pitch, o.power, bank, mode.hand] } });
     }
     // The flight line for the current aim, worked out again when the aim changes (at most ten times a second).
-    if (!mode.disc && mode.wait <= 0) {
+    if (!mode.disc && mode.wait <= 0 && (!putt || mode.at)) {                          // (the next hole's tee is no putt, whatever this one was)
       // Worked out again when anything changes, at most 25 times a second; the chains power only when the line itself changes.
       const lineKey = [mode.yaw, mode.pitch, me.position.x, me.position.z, mode.bank, mode.hand, gear.disc, putt, Math.round(mode.tip * 25)].map(v => typeof v === 'number' ? v.toFixed(3) : v).join();
       const key = lineKey + (mode.pull ? Math.round(mode.pullPower * 60) : -1);
@@ -2071,19 +2087,20 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       if (key !== mode.key && mode.since > 0.04) {
         const fresh = lineKey !== mode.lineKey;
         mode.key = key; mode.lineKey = lineKey; mode.since = 0;
-        const { pts, near, hit, need, lands, at } = preview(putt, h ? Math.hypot(h.basket[0] - me.position.x, h.basket[1] - me.position.z) : left, fresh);
+        const { pts, near, hit, need, lands, at } = preview(putt, h ? Math.hypot(h.basket[0] - me.position.x, h.basket[1] - me.position.z) : left, fresh); mode.arc = pts;
         setLine(path, pts); setDashes(near, hit);
         mode.hits = hit && Math.hypot(hit[0] - me.position.x, hit[2] - me.position.z);
         mode.need = need; mode.lands = lands;
         if (at) landRing.position.set(at[0], ground(...at) + 0.05, at[1]);
       }
-      const line = lineView();
+      const line = lineView() && !putt, into = putt && mode.zone && (!mode.pull || mode.pullPower >= mode.zone[0] - 0.01 && mode.pullPower <= mode.zone[1] + 0.01);
+      crosshair.style.color = into ? mode.pull ? '#7ee787' : '#facc15' : putt ? '#fdf3da' : '#facc15';
       path.visible = line;
       landRing.visible = line && !!mode.lands;
       crosshair.style.display = line ? 'none' : 'block';
-      dashes.visible = !line; dashHit.visible = !line && mode.hits != null;
+      dashes.visible = !line && !putt; dashHit.visible = !line && mode.hits != null;
       drawDrag();
-      signNow(dt, { hand: mode.hand, bank: mode.bank - (mode.tip || 0) * TIP * mode.hand, pull: mode.pull ? mode.pullPower : null, need: mode.need ?? null, goal: h ? left : null, full: putt ? PUTT_POWER : 1 });
+      signNow(dt, { hand: mode.hand, bank: mode.bank - (mode.tip || 0) * TIP * mode.hand, pull: mode.pull ? mode.pullPower : null, need: mode.need ?? null, goal: h ? left : null, putt: putt ? { arc: mode.arc, from: [me.position.x, me.position.z], at, y: ground(...at), left, zone: mode.zone, tip: mode.tip || 0, into } : null });
     } else { sign.hide(); path.visible = landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; }
     // The camera: behind your shoulder while you aim, then after the disc. Putting, it drops to your eyes and
     // zooms in on the basket (the basket about a quarter of the screen high), and stays there while the putt flies.
@@ -2092,13 +2109,13 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (gone) meDo.moving = 0;
     meDo.throws = { hand: mode.hand, pull: mode.pullPower || 0, thru: gone ? 1 - swing / 0.25 : 0, bank: mode.bank - (mode.tip || 0) * TIP * mode.hand, disc: !gone };
     wearDisc(grip);
-    const view = putt && (!mode.disc || mode.puttThrow) && mode.next !== 'hole' && mode.next !== 'done' || mode.puttThrow && mode.wait > 0;
-    me.visible = !view;
+    const view = (mode.disc || mode.wait > 0 ? mode.puttThrow : putt) && mode.next !== 'hole' && mode.next !== 'done' || mode.puttThrow && mode.wait > 0;
+    me.visible = !view; beam.visible = !!h && !view;
     const fov = view ? Math.max(24, Math.min(58, 4 * Math.atan(1.5 / Math.max(1, left)) * 57.3)) : aim.l2 && !mode.careful && !gone ? 30 : 58;   // L2 at a tee: a closer look
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
     if (view) {
       const from = [p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3];
-      follow(...from, aimLook(), dt);
+      follow(...from, aimLook(), dt); puttHand(dt, left, gone);
     } else if (mode.warp && mode.disc) {            // teleport, in either view: along behind the disc, so you are already there when it stops
       const d = mode.disc, back = Math.min(5, 1.2 + 0.35 * Math.hypot(d.x - mode.from[0], d.z - mode.from[1]));
       if (fp()) me.visible = false;
@@ -2110,6 +2127,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     } else if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
     else if (lineView()) follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
     else follow(...closeCam(p, fx, fz), aimLook(), dt);   // close over the shoulder the disc leaves by, looking where you aim
+    if (!view) hideHand();
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
     const windWords = ws < 0.5 ? 'calm' : `wind ${US.mph(ws)} mph ${arrow}`, best = state.fieldBest?.[gear.disc];
@@ -2121,6 +2139,22 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     else if (h) tell(`${US.feet(left)}\n${[mode.friends ? `your throw · ${scores()}` : mode.throws ? `throw ${mode.throws + 1}, par ${h.par}` : '', windWords === 'calm' ? 'no wind' : windWords].filter(Boolean).join(' · ')}`, air);
     else tell(`${windWords === 'calm' ? 'No wind' : windWords}${best && !mode.warp ? `\nyour longest with this one ${US.feet(best)}` : ''}`, air);      // which disc is on the sign
   }
+  // Putting, you look from your own eyes: the disc is held up in the bottom of the view, comes back towards you as you pull and leans as you tip it, and flies from there.
+  const puttDisc = makeDisc('aviar'), heldAt = new THREE.Vector3(), heldTo = new THREE.Vector3(), flownFrom = new THREE.Vector3(); puttDisc.visible = false; scene.add(puttDisc);
+  let heldPull = 0, flownT = 1;
+  const hideHand = () => { puttDisc.visible = false; };
+  function puttHand(dt, left, gone) {
+    const pull = mode.pullPower || 0, half = Math.tan(camera.fov / 114.6); heldPull += (pull - heldPull) * Math.min(1, dt * 18);
+    puttDisc.visible = !gone; camera.updateMatrixWorld();
+    if (gone) {                                    // off from where it was held, on to its own line within a few steps of a second
+      if (mode.disc && flownT < 1) { flownT = Math.min(1, flownT + dt / 0.18); const k = 1 - flownT; discMesh.position.lerp(flownFrom, k * k); }
+      return;
+    }
+    const far = 0.9 - 0.3 * heldPull; heldAt.set((0.1 * mode.hand + 0.12 * (mode.tip || 0)) * half * far * 2, -(0.5 + 0.1 * heldPull) * half * far, -far);
+    puttDisc.position.copy(heldAt).applyMatrix4(camera.matrixWorld); flownFrom.copy(puttDisc.position); flownT = 0;
+    puttDisc.scale.setScalar(Math.min(1, half * 1.9)); wearDisc(puttDisc);
+    puttDisc.rotation.set(0.42 - Math.atan(0.55 * half), mode.yaw + Math.PI, (mode.bank - (mode.tip || 0) * TIP * mode.hand) * mode.hand, 'YXZ');   // its stamp towards you, as much of its face seen from far off as from close
+  }
   // A disc's flight in words, as its flight chart would say it, for the hand you throw with (a forehand is the mirror).
   function flies(g, hand) {
     const { far, right, end } = shapeOf(g), [r, l] = hand > 0 ? ['right', 'left'] : ['left', 'right'];
@@ -2131,12 +2165,18 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // Where the disc leaves your hand (release in throws.js), and the close view: just behind and beside the shoulder on that side, so
   // you never stand in front of the dashes. Every aiming view looks at the point the throw sets off for, as far away as the
   // basket (aimLook), so the crosshair in the middle of the screen is on the disc's own line and not beside it.
+  // A putt starts as high as the middle of the chains, up or down hill (it goes where you point: putting.js). Which way is yours.
+  function atChains(at) {
+    const [x, z, up] = letGo(), y = ground(...at), from = [x, me.position.y + up, z];
+    mode.pitch = Math.atan2(y + startAt(from, disc(), { bank: 0, hand: mode.hand, wind: mode.wind }, at, y, world) - from[1], Math.max(0.6, Math.hypot(at[0] - x, at[1] - z)));
+  }
+  const floorOf = () => mode.putt ? -1.2 : -0.2;         // how far down you can point: at a basket close by and below you, all the way
   const letGo = () => release(me.position.x, me.position.z, mode.yaw, mode.hand, mode.putt, world);
   const closeCam = (p, fx, fz) => [p.x - fx * 1.8 + fz * 0.95 * mode.hand, p.y + 1.7, p.z - fz * 1.8 - fx * 0.95 * mode.hand];
   function aimLook() {
     const h = mode.field ? null : HOLES[mode.hole], D = h ? Math.max(3, Math.min(60, Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]))) : 25;
-    const [x, z, up] = letGo(), c = Math.cos(mode.pitch) * D;
-    return new THREE.Vector3(x + Math.sin(mode.yaw) * c, me.position.y + up + Math.sin(mode.pitch) * D, z + Math.cos(mode.yaw) * c);
+    const [x, z, up] = letGo(), c = mode.at && mode.putt ? Math.max(0.6, Math.hypot(mode.at[0] - x, mode.at[1] - z)) : Math.cos(mode.pitch) * D, rise = mode.at && mode.putt ? Math.tan(mode.pitch) * c : Math.sin(mode.pitch) * D;   // putting, the point is as far off as the pole
+    return new THREE.Vector3(x + Math.sin(mode.yaw) * c, me.position.y + up + rise, z + Math.cos(mode.yaw) * c);
   }
   // Turned so the throw sets off for (x, z): the hand moves as you turn, so in a few goes.
   function aimAt(x, z) {
@@ -2184,23 +2224,27 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     }
   }
   // Aims, sets the release, and draws the power while the button is held; true on the frame it is let go.
+  // stickAt: how far over the right stick is, before anything else has had it (the bag's wheel points with it, and walking looks round with it).
+  let stickAt = 0;
   function discThrow(dt, aim, putt) {
     const slow = putt ? 0.4 : 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     if (!aim.dpx) mode.yaw -= aim.x * dt * 0.9 * slow;   // the d-pad's left and right are steps
     sidestep(dt, mode.pull ? 0 : aim.side || 0);
-    mode.pitch = clamp(mode.pitch + aim.y * dt * 0.45 * slow, -0.2, 0.75);   // up and down: W S, the stick or the d-pad
-    if (mode.quick) { mode.yaw -= mouseDX * 0.0014; mode.pitch = clamp(mode.pitch - mouseDY * 0.0011, -0.2, 0.75); mouseDX = mouseDY = 0; }   // come to on foot, the mouse goes on aiming
+    mode.pitch = clamp(mode.pitch + aim.y * dt * 0.45 * slow, floorOf(), 0.75);   // up and down: W S, the stick or the d-pad
+    if (mode.quick) { mode.yaw -= mouseDX * 0.0014; mode.pitch = clamp(mode.pitch - mouseDY * 0.0011, floorOf(), 0.75); mouseDX = mouseDY = 0; }   // come to on foot, the mouse goes on aiming
     mode.bank = clamp(mode.bank + (aim.pad ? aim.dpy || 0 : aim.tilt || 0) * dt * 0.6, -0.7, 0.7);         // the d-pad up and down: L1 and R1 did it till R1 became the bag's
     if (aim.style && !mode.wasStyle && !putt) keepAim(() => { mode.hand = -mode.hand; });
     mode.wasStyle = aim.style;
     me.rotation.y = mode.yaw;
     // The pull this frame: the right stick pulled down, a mouse drag, or Space or Cross held (power only).
     let pull = null;
-    if ((aim.ry || 0) > 0.2) pull = { power: clamp((aim.ry - 0.2) / 0.75, 0, 1), tip: clamp(aim.rx || 0, -1, 1), how: 'stick' };
+    if (!mode.pull && stickAt < 0.2) mode.centred = true;         // still over from the wheel, from looking round or from the last flick, it is no pull till it has been let go
+    const button = aim.held || aim.r2 || mode.quick && mouseHeld, stick = mode.centred && !(button && mode.pull?.how === 'button') && stickPull(aim.rx || 0, aim.ry || 0, mode.pull?.how === 'stick');
+    if (stick) pull = { ...stick, how: 'stick' };
     else if (drag.on) pull = drag.dy > 6 ? { power: clamp(drag.dy / 220, 0, 1), tip: clamp(drag.dx / 160, -1, 1), how: 'mouse' } : null;
-    else if ((aim.held || aim.r2 || (mode.quick && mouseHeld)) && (mode.pull?.how === 'button' || !wasHeld)) {
+    else if (button && (mode.pull?.how === 'button' || !wasHeld)) {
       charge = mode.pull?.how === 'button' ? Math.min(1, charge + dt) : 0;   // a second to full
-      pull = { power: charge, tip: 0, how: 'button' };
+      pull = { power: charge, tip: Math.abs(aim.rx || 0) > 0.15 ? clamp(aim.rx, -1, 1) : 0, how: 'button' };   // the stick to a side tips it here too
     }
     let threw = false;
     if (pull) {
@@ -2212,10 +2256,11 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       // way back); a stick eased back from its peak over more than FLICK seconds, or a drag back to the start,
       // puts the throw away instead.
       const now = performance.now(), hist = mode.hist ?? [], top = Math.max(0, ...hist.map(h => h.power));
-      const recent = hist.filter(h => now - h.t < 80).reduce((a, h) => (h.power >= a.power ? h : a), mode.pull);
+      const recent = hist.filter(h => now - h.t < 80).reduce((a, h) => ((h.deep ?? h.power) >= (a.deep ?? a.power) ? h : a), mode.pull);   // as far down as it was, not on its way round to the top
       const lastFull = hist.filter(h => h.power >= top * 0.8).pop();   // the last moment the pull was near its strongest
       const eased = mode.pull.how === 'stick' && (!lastFull || now - lastFull.t > FLICK * 1000);
       const back = mode.pull.how === 'mouse' && !drag.on && drag.dy <= 6;
+      mode.centred = false;
       if (!eased && !back && recent.power > 0.03) { threw = true; swing = 0.25; mode.threw = recent; }
       else toast('Throw put away.', 1.5);
       mode.pull = null; mode.hist = [];
@@ -3488,7 +3533,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       follow(p.x + Math.sin(mode.yaw) * 4.5, p.y + 1.2, p.z + Math.cos(mode.yaw) * 4.5, V3((p.x + cx) / 2, p.y + 0.2, (p.z + cz) / 2), dt);
     } else if (fp()) seatEyes(mode.yaw + Math.PI, (mode.pitch ?? 0) - 0.12, dt);
     else follow(p.x + Math.sin(mode.yaw) * 6.5, p.y + 2.3 - 2.4 * (mode.pitch ?? 0), p.z + Math.cos(mode.yaw) * 6.5, V3(p.x, p.y + 0.7, p.z), dt);
-    const where = mode.room ? mode.room.name : mode.home ? 'Your shed' : mode.site ? mode.site.name : mode.kept ? 'Your camp' : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
+    const where = mode.room ? mode.room.name : mode.home ? homeName() : mode.site ? mode.site.name : mode.kept ? 'Your camp' : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
     if (mode.sleep && !abed) {                    // on your way to bed; pressed again, you're there
       chip('', false);
       if (press('a')) { mode.turns = null; mode.sleep.abed = true; }
@@ -4395,7 +4440,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   const quick = { on: false, want: false, was: true, wasWant: true, pull: false, press: false, loose: false, hot: 0, ads: 0, up3: 0, sway: [0, 0], slow: [1, 1], pulled2: 0, time: Math.random() * 9,
     t: null, go: null, thru: 1, since: 0, draw: 0, full: 0, armed: false, cocked: true, cockT: 0, up: 0, shotT: 9, load: 1, bob: 0, pulled: 0, id: null, work: null };
   const shots = [], loosed = [], stonePool = [], discPool = [];   // in the air: { s, mesh }, and discs { d, mesh, trail, from, t }
-  let wheelOn = false, r1Tap = false;               // wheelOn: the bag is open under you (satchel.js); r1Tap: R1 was tapped, this frame only
+  let wheelOn = false, r1Tap = false;               // wheelOn: the wheel is up (pickwheel.js); r1Tap: R1 was tapped, this frame only
   // Works as you walk, so R2 is not a press that starts something. On a touch screen a disc still is: the throw needs the whole view.
   const byItself = () => !!TAKE_KEY[gear.hand] || gear.hand === 'sling' || (gear.hand === 'disc' && !quick.touch);
   // Whatever is up goes down again. A button still held does nothing till it is let go.
@@ -4403,7 +4448,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     const q = quick;
     q.was = q.wasWant = true;
     if (mode) mode.r1T = Infinity;
-    if (wheelOn || satchel.showing) { wheelOn = false; document.body.classList.remove('inbag'); satchel.lift(); satchel.gone(); }
+    wheelShut();
     if (q.on) handsDown();
   }
   function handsDown() {
@@ -4434,12 +4479,11 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     sound.click?.();
     save();
   }
-  // R1, X on the keys, Swap on a touch screen (Finn, 2026-12-28: "make it so that on foot tapping r1 quick cycles between things"): a tap is
-  // the next thing in hand, or with the disc the teleport switch ("but when you have the disc r1 is teleport on/off"). Held (Finn, 2026-12-29: "holding R1
-  // to swap the thing. Could be the button reserved for just swapping the mode that you're in"), the bag at your hip (satchel.js): along it the ones you own of
-  // what is in your hand, up and down or pointed at with the right stick the other things you could hold, and what you let go on is yours. Where you aim a disc it is the same,
-  // and there a tap is the disc you had before. On the keys and a touch screen aiming, it is the disc button held.
-  const satchel = createSatchel({ scene, camera, make: bagThing, dress: h => h.dress(state.kit, state.look) }), sign = createDiscSign();
+  // R1, X on the keys, Swap on a touch screen. Tapped, it is back to what you held before, or with the disc the teleport switch (Finn, 2026-12-28: "make it so that on foot tapping r1 quick cycles between things",
+  // "but when you have the disc r1 is teleport on/off"). Held, the wheel (pickwheel.js; Finn, 2026-12-29: "I think just like a nice-looking hot select wheel"): a slot for each kind of thing you have, pointed at with the
+  // right stick while the left goes on walking, the d-pad for which one of that kind, and what you let go on is yours. □ from there is the whole bag, ◯ closes it with nothing changed. Where you aim a disc the slots are
+  // your discs, and there a tap is the disc you had before. On the keys and a touch screen aiming, it is the disc button held.
+  const pick = createPickWheel(), sign = createDiscSign();
   const wearDisc = g => { const w = discNow() === 'warp'; g.userData.wear(gear.disc, { plain: w ? WARP : null, lit: disc().glow || w ? 0.45 * nightNow() : 0 }); };
   const DIP = 0.3; let swapT_ = 0;                  // s the hand is away down at the bag for another disc (a guess)
   // The discs you can throw here, slowest first; last the teleport disc, where that is a thing you have: it flies as the one you had.
@@ -4450,16 +4494,14 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (mode?.kind === 'disc') { mode.warp = !!mode.field && warpOn(); mode.key = null; if (dip) swapT_ = DIP; }
     sound.click?.(); save();
   }
-  const gearMade = {};                               // each pair and board is built once, and what the bag shows are copies of it
   function gearThing(kind, id) {
-    const p = kind === 'ski' ? skiPair(state) : null, set = kind === 'skate' ? setupOf(state, id) : null, key = kind === 'ski' ? `ski ${p?.id ?? ''}` : `${id} ${JSON.stringify(set)}`;
-    const made = gearMade[key] ??= kind === 'ski' ? buildPair(p) : buildBoard(id, set); made.userData = {}; const m = made.clone(); m.rotation.y = Math.PI;      // nose away from you
+    const m = kind === 'ski' ? buildPair(skiPair(state)) : buildBoard(id, setupOf(state, id)); m.userData = {}; m.rotation.y = Math.PI;      // nose away from you
     const out = new THREE.Group(); out.add(m); return out;
   }
   function bagThing(kind, id) {
-    if (kind === 'disc') { const m = makeDisc(); if (id === 'warp') m.userData.wear(gear.disc, { plain: WARP }); else { m.userData.wear(id, { lit: 0.35 * nightNow() }); m.userData.spin = m; dyed(m, gear.dyes?.[id] ?? null); stamped(m, gear.stamps?.[id] ?? null); } return m; }
+    if (kind === 'disc') { const m = makeDisc(); if (id === 'warp') m.userData.wear(gear.disc, { plain: WARP }); else { m.userData.wear(id); m.userData.spin = m; dyed(m, gear.dyes?.[id] ?? null); stamped(m, gear.stamps?.[id] ?? null); } return m; }
     if (kind === 'ski' || kind === 'skate') return gearThing(kind, id);
-    if (kind === 'whistle') { const g = new THREE.Group(), m = THINGS.whistle(); m.rotation.set(0.5, 0.9, 0); g.add(m); return g; }
+    if (kind === 'whistle' || kind === 'steed') { const g = new THREE.Group(), m = THINGS.whistle(); m.rotation.set(0.5, 0.9, 0); g.add(m); return g; }
     const g = new THREE.Group(), G2 = kind === 'sling' ? SLINGS[id] : kind === 'rifle' ? RIFLES[id] : kind === 'shotgun' ? SHOTGUNS[id] : null;
     if (kind === 'sling' && G2.type === 'sling' && !G2.whirl) {          // the forked stick and its band, whole
       put(new THREE.CylinderGeometry(0.012, 0.014, 0.13, 9), 0x6b4423, 0, -0.065, 0, g); for (const e of [-1, 1]) { put(new THREE.CylinderGeometry(0.009, 0.012, 0.1, 8), 0x6b4423, e * 0.026, 0.04, 0, g).rotation.z = -e * 0.55; const b = put(new THREE.BoxGeometry(0.075, 0.009, 0.003), G2.hue ?? 0xd8b46a, e * 0.027, 0.052, 0.012, g); b.rotation.z = e * 0.75; }
@@ -4471,18 +4513,19 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     else if (kind === 'phone') { put(new THREE.BoxGeometry(0.07, 0.01, 0.14), 0x24262a, 0, 0, 0, g); put(new THREE.BoxGeometry(0.06, 0.002, 0.12), 0x9fc6d8, 0, 0.006, 0, g); }
     else if (kind === 'para') { put(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 12).rotateZ(Math.PI / 2), 0xd9643a, 0, 0, 0, g); for (const x of [-0.08, 0.08]) put(new THREE.CylinderGeometry(0.073, 0.073, 0.025, 12).rotateZ(Math.PI / 2), 0x3a2f28, x, 0, 0, g); }
     else if (!kind) { const w = worn(state), h = makeOwnHand(1, ...w.hand); g.add(h); }
-    else { const shape = (kind === 'camera' || kind === 'glass') && toolShape(kind) || kind; makeTool[shape]?.(g); if (kind === 'can') g.rotation.set(-1.15, 0, 0); else g.rotation.set(0, Math.PI / 2, 0); }
+    else { const shape = (kind === 'camera' || kind === 'glass') && toolShape(kind) || kind; makeTool[shape]?.(g); if (kind === 'can') g.rotation.set(-1.15, 0, 0); else g.rotation.set(0, Math.PI / 2, 0);
+      if (shape === 'camera') { put(new THREE.CylinderGeometry(0.031, 0.031, 0.006, 20), 0xb9bdc2, 0.02, 0.07, 0.07, g); put(new THREE.CylinderGeometry(0.023, 0.023, 0.008, 20), 0x2f5f86, 0.02, 0.07, 0.07, g); put(new THREE.BoxGeometry(0.018, 0.004, 0.034), 0xfff6d8, -0.008, 0.024, 0.026, g); put(new THREE.BoxGeometry(0.012, 0.014, 0.024), 0xc2412a, -0.028, 0.006, 0.112, g); }   // the picture is small: its glass, its flash and the button
+      if (shape === 'glass') for (const e of [-1, 1]) for (const [x, r] of [[0.082, 0.029], [-0.05, 0.024]]) put(new THREE.CylinderGeometry(r, r, 0.014, 14).rotateZ(Math.PI / 2), 0x8d949a, x, 0, 0.055 + e * 0.032, g); }
     const out = new THREE.Group(); out.add(g); return out;
   }
-  const bagKinds = () => hotbar().filter(h => mode.kind === 'foot' || h.id === 'disc' || (mode.field && afoot)).map(h => {
+  const bagKinds = () => hotbar().filter(h => mode.kind === 'foot' || h.id === 'disc' || mode.field).map(h => {
     const L = locker(state), row = h.id === 'disc' ? [discRow(), discNow()] : h.id === 'sling' ? [owned(), slingId()] : h.id === 'rifle' ? [longGuns(state, RIFLES), inUse(longGuns(state, RIFLES), L.rifle)] : h.id === 'shotgun' ? [longGuns(state, SHOTGUNS), inUse(longGuns(state, SHOTGUNS), L.shotgun)] : rowOf(h.id);
-    return { id: h.id, name: h.name, items: row[0].length ? row[0] : [h.id], on: row[1], fit: h.id === 'disc' ? 0 : 0.2, ...(h.id === 'rod' && { face: 'rod' }) };
+    return { id: h.id, name: h.name, items: row[0].length ? row[0] : [h.id], on: row[1] };
   }).concat(bagGear());
   // Skis and boards, last in it (Finn, 2026-12-29: "have skis and longboard equippable from r1 menu ... once you unlock them"): not held but stood on, so they are never what is in your hand. The rows are main.js's (myGear), the same as in the bag's own page.
-  const GEAR = ['skate', 'ski', 'whistle'];          // (the whistle: Story mode's horse, year/finn.js. Let go on it and he comes)
+  const GEAR = ['skate', 'ski', 'whistle', 'steed'];          // (the whistle: Story mode's horse, year/finn.js, and Explore's flaming steed. Let go on it and he comes)
   const gearRows = kind => myGear().filter(o => o.id === kind), gearRow = (kind, id) => gearRows(kind).find(o => o.kind ? o.kind === id : id === kind);
-  const bagGear = () => mode.kind !== 'foot' ? [] : GEAR.map(kind => ({ kind, rows: gearRows(kind) })).filter(q => q.rows.length).map(({ kind, rows }) => { const items = rows.map(o => o.kind ?? kind), last = state.skate?.board; return { id: kind, name: rows[0].name, items, on: items.includes(last) ? last : items[0], fit: 0.24 }; });
-  let gearGo = null;                                 // [kind, id] let go on: got on once the bag is away
+  const bagGear = () => mode.kind !== 'foot' ? [] : GEAR.map(kind => ({ kind, rows: gearRows(kind) })).filter(q => q.rows.length).map(({ kind, rows }) => { const items = rows.map(o => o.kind ?? kind), last = state.skate?.board; return { id: kind, name: rows[0].name, items, on: items.includes(last) ? last : items[0] }; });
   // What there is to flick through of the rest you hold: the kinds of beer, smoke, snack and coffee you carry, the lures and flies your rod throws, your kendamas. The one open now is `open`; another one picked is had after it.
   const SHELF = { beer: BEERS, smoke: SMOKES, snack: SNACKS, coffee: COFFEES }, FIRST_KEN = 'mine';
   const inOpen = kind => going(kind) ? openAs(state, kind).id : null;
@@ -4493,68 +4536,103 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     return [[kind], kind];
   }
   const short = g => g.mold;         // what its players call it
-  function bagSays() {
-    const kind = satchel.kind, id = satchel.item, h = hotbar().find(q => q.id === kind), told = state.settings.told ??= {};
-    const name = GEAR.includes(kind) ? gearRow(kind, id)?.name ?? '' : kind === 'sling' ? SLINGS[id].name : kind === 'rifle' ? RIFLES[id]?.name ?? h.name : kind === 'shotgun' ? SHOTGUNS[id]?.name ?? h.name : kind === 'rod' && LURES[id] ? LURES[id].name : id === FIRST_KEN ? 'Your first kendama' : KENS[id]?.name ?? SHELF[kind]?.[id]?.name ?? h?.name ?? '';
+  function bagSays(kind, id) {                       // { name, more } for the middle of the wheel
+    if (kind === 'disc') return id === 'warp' ? { name: 'Teleport', more: 'You go where it stops' } : { name: short(DISCS[id]), more: DISCS[id].kind };
+    const gearIs = GEAR.includes(kind) && gearRow(kind, id); if (gearIs) return { name: gearIs.name, more: !gearIs.go ? gearIs.why : kind === 'whistle' || kind === 'steed' ? gearIs.note : '' };
+    const h = hotbar().find(q => q.id === kind), name = kind === 'sling' ? SLINGS[id].name : kind === 'rifle' ? RIFLES[id]?.name : kind === 'shotgun' ? SHOTGUNS[id]?.name : kind === 'rod' && LURES[id] ? LURES[id].name : id === FIRST_KEN ? 'Your first kendama' : KENS[id]?.name ?? SHELF[kind]?.[id]?.name;
     const n = HANDS.includes(kind) ? kinds(state, kind).find(([q]) => q === id)?.[1] ?? 0 : kind === 'rod' && LURES[id] ? state.fishing.lures[id] : 0, now = HANDS.includes(kind) && inOpen(kind);
-    const gearIs = GEAR.includes(kind) && gearRow(kind, id);
-    const more = gearIs ? gearIs.why : now === id ? n ? `Open, and ${n} more` : 'Open' : n ? `${n} left${now ? `, after the one that’s open` : ''}` : '';
-    const how = (told.bag ?? 0) <= 3 && !noHints() ? capped([satchel.many && (onPad ? '[◀ ▶] which one' : 'Left and right: which one'), bagN > 1 && (onPad ? '[▲ ▼] something else' : 'up and down: something else'), 'let go to take it'].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase())) : '';
-    satchel.label(kind === 'disc' ? how : `<b style="display:block;font:900 italic 34px/1.1 var(--decal);text-transform:uppercase">${name}</b>${more ? `<span style="display:block">${more}</span>` : ''}${how}`);       // a disc's name and line are on the sign in the corner
+    return { name: name ?? h?.name ?? '', more: now === id ? n ? `Open, and ${n} more` : 'Open' : n ? `${n} left${now ? ', after the open one' : ''}` : '' };
   }
-  const NOTHING = { x: 0, y: 0, rx: 0, ry: 0, dpx: 0, dpy: 0, sy: 0, side: 0, tilt: 0, held: false, a: false, b: false, act: false, use: false, jump: false, style: false, r2: false, inward: false, run: false, bag: false, sipBeer: false, sipSmoke: false, eat: false, sipCoffee: false, l3: false, r3: false };
+  // The pictures on the wheel: each thing's own model, drawn once (thumbs.js) as you walk about, one at a time, and again if you change how it looks.
+  const pics = new Map(); let drawing = false;
+  const picKey = (kind, id) => [kind, id, kind === 'disc' ? [gear.dyes?.[id], gear.stamps?.[id], id === 'warp' && gear.disc] : kind === 'kendama' ? kenLook(state) : kind === 'skate' ? setupOf(state, id) : kind === 'ski' ? skiPair(state)?.id : kind ? 0 : worn(state).key].map(v => JSON.stringify(v) ?? '').join('|');
+  function picture(kind, id) {                       // { src } or { icon }; {} while it is still to be drawn, and asks for it
+    const key = picKey(kind, id), src = pics.get(key); if (src) return { src };
+    if (src === undefined && !drawing) { drawing = true; pics.set(key, ''); cutOut(bagThing(kind, id)).catch(() => null).then(url => { pics.set(key, url); drawing = false; }); }
+    return src === null ? { icon: hotbar().find(h => h.id === kind)?.icon ?? gearRow(kind, id)?.icon } : {};
+  }
+  const NOTHING = { rx: 0, ry: 0, dpx: 0, dpy: 0, sy: 0, side: 0, tilt: 0, held: false, a: false, b: false, act: false, use: false, jump: false, style: false, r2: false, inward: false, run: false, bag: false, sipBeer: false, sipSmoke: false, eat: false, sipCoffee: false, l3: false, r3: false };
+  let slots = [], slotNow = 0, slotLast = {}, mouseTo = null, mouseBy = [0, 0], wheelBag = false, picT = 0;      // slots: [{ id, row, flick }]; slotLast: the kind last taken from each; mouseTo, mouseBy: where the mouse points, let go and locked
+  addEventListener('mousemove', e => { if (wheelOn && !document.pointerLockElement) mouseTo = [e.clientX, e.clientY]; });
+  // Aiming at a basket the slots are your discs, one each, or with more than there is room for a slot for each kind.
+  function slotsNow(aiming) {
+    if (!aiming || mode.field) return slotsOf(bagKinds(), aiming ? 'disc' : gear.hand ?? '', slotLast);
+    const row = discRow(), by = row.length <= 10 ? row.map(id => [id]) : grouped(DISC_GROUPS, row.filter(id => id !== 'warp')).map(([, ids]) => ids).filter(ids => ids.length).concat(row.includes('warp') ? [['warp']] : []);
+    return by.map(ids => ({ id: ids[0], row: ids.map(id => ['disc', id]), i: Math.max(0, ids.indexOf(discNow())) }));
+  }
+  function wheelShut() { if (!wheelOn) return; wheelOn = false; pick.hide(); }
+  function wheelShow() {
+    const s = slots[slotNow], [kind, id] = s.flick.on, { name, more } = bagSays(kind, id), of = s.row.length, side = q => q ? picture(...q) : null, told = state.settings.told;
+    const how = told.wheel <= 3 && !noHints() ? capped([onPad ? '[R stick] points' : fingers() ? 'Touch one' : 'The mouse points', of > 1 && (onPad ? '[◀ ▶] which one' : fingers() ? 'the middle for which one' : '[Q] [E] which one'), 'let go to take it', mode.kind === 'foot' && !fingers() && `${onPad ? '[□]' : '[I]'} the whole bag`].filter(Boolean).join(' · ')) : '';
+    pick.show(slots.map(q => picture(...q.flick.on)), slotNow, { ...picture(kind, id), before: side(s.row[s.flick.i - 1]), after: side(s.row[s.flick.i + 1]), many: of > 1, name, more: [more, of > 1 && `<span>${s.flick.i + 1} of ${of}</span>`].filter(Boolean).join(' · ') }, how);
+  }
+  function wheelPoint(aim, aiming) {                 // the slot pointed at, -1 for none
+    const n = slots.length;
+    if (aim.pad) { const p = slotAt(n, aim.rx || 0, aim.ry || 0); return p < 0 && aiming ? slotAt(n, aim.x || 0, -(aim.sy || 0)) : p; }
+    const at = finger.id != null ? [finger.x, finger.y] : mouseTo, to = at && pick.from(...at);
+    if (to) return slotAt(n, to.x, to.y, 0.38);
+    mouseBy = [mouseBy[0] + mouseDX * 0.012, mouseBy[1] + mouseDY * 0.012]; const l = Math.max(1, Math.hypot(...mouseBy)); mouseBy = mouseBy.map(v => v / l);
+    return slotAt(n, ...mouseBy);
+  }
+  let poked = null;                                  // a finger put down on the middle, to its left or right: the one before or after
+  function wheelPoke() { const was = poked; poked = finger.id; if (poked == null || was === poked) return 0; const p = pick.from(finger.x, finger.y); return p && Math.hypot(p.x, p.y) < 0.38 ? Math.sign(p.x) : 0; }
   function dip(dt, aim) {
     r1Tap = false; if (swapT_ > 0) swapT_ -= dt;
     const aiming = mode.kind === 'disc', can = aiming ? !mode.taught && !mode.disc && !(mode.wait > 0) && !mode.fly && !mode.pull : hotUp() && !vault && !mode.pitch && !bod.pet && quick.t == null;
     const down = !!(aim.r1 || (aiming ? !aim.pad && aim.b : aim.put));
-    if (satchel.on) {
-      if (!can || !down) {
-        const kind = satchel.kind, id = satchel.item; wheelOn = false; document.body.classList.remove('inbag'); satchel.shut(can); mode.r1T = 0; mode.wasB = true;
-        if (can) bagTake(kind, id);
-        return { ...aim, ...NOTHING };
+    if (wheelOn) {
+      // On foot you go on walking; only the sticks, though, for the d-pad is the wheel's.
+      const rest = { ...aim, ...NOTHING, ...(aiming ? { x: 0, y: 0 } : { run: aim.run, inward: aim.inward, l1: aim.l1, x: aim.dpx && aim.x === aim.dpx ? 0 : aim.x, y: aim.dpy && aim.y === aim.dpy ? 0 : aim.y }) }, bag = !!(aim.style || aim.bag);
+      if (!can || !down || bag && !wheelBag && !aiming) {
+        const [kind, id] = slots[slotNow].flick.on; wheelShut(); mode.r1T = down ? Infinity : 0; mode.wasB = true;
+        if (can && down) { openBag(); wasBag = true; } else if (can) { slotLast[slots[slotNow].id] = kind; bagTake(kind, id); }
+        return rest;
       }
-      const sg = v => Math.abs(v || 0) > 0.55 ? Math.sign(v) : 0, wheel = hotWheel; hotWheel = 0;
-      let moved = satchel.push(dt, sg(aim.x) || sg(aim.dpx), sg(aim.y) || sg(aim.dpy), aim.pad ? pointed(bagN, aim.rx || 0, aim.ry || 0) : -1);
-      if (wheel && satchel.by(Math.sign(wheel))) moved = 'item';
+      wheelBag = bag;
+      const p = wheelPoint(aim, aiming), wheel = Math.sign(hotWheel), s = v => Math.sign(v || 0); let moved = p >= 0 && p !== slotNow;
+      hotWheel = mouseDX = mouseDY = 0; if (moved) slotNow = p;
+      const f = slots[slotNow].flick; const poke = wheelPoke(); if (f.push(dt, aim.pad ? s(aim.dpx) : -s(aim.tilt)) || (wheel || poke) && f.go(f.i + (wheel || poke))) moved = true;
       if (moved) sound.click?.();
-      bagSays();
-      return { ...aim, ...NOTHING };
+      wheelShow();
+      return rest;
     }
+    if (mode.kind === 'foot' && (picT -= dt) < 0) { picT = 0.4; for (const q of slotsNow(false)) picture(...q.row[q.i]); }      // so they are there when the wheel first opens
     if (!down || !can) { const t = mode.r1T; if (!down) mode.r1T = 0; else mode.r1T = Infinity; r1Tap = !down && can && t > 0 && t <= WHEEL_HOLD && !(aiming && !aim.pad); return aim; }
     mode.r1T = (mode.r1T || 0) + dt;
     if (mode.r1T > (aiming && !aim.pad ? 0.35 : WHEEL_HOLD) && mode.r1T < Infinity) {
-      const list = bagKinds(), told = state.settings.told ??= {}; bagN = list.length; if (!list.length) return aim;
-      wheelOn = true; document.body.classList.add('inbag'); satchel.open(list, aiming ? 'disc' : gear.hand ?? '', me.position, aiming ? mode.yaw : footCam); told.bag = (told.bag ?? 0) + 1; sound.zip?.(); bagSays();
-      return { ...aim, ...NOTHING };
+      const told = state.settings.told ??= {}; slots = slotsNow(aiming).map(s => ({ ...s, flick: createFlick(s.row, s.row[s.i]) })); if (slots.length < 2 && !aiming) { mode.r1T = Infinity; toast('Nothing else to hold yet.', 2); return aim; }
+      slotNow = Math.max(0, slots.findIndex(s => { const [k, id] = s.flick.on; return aiming ? k === 'disc' && (mode.field || id === discNow()) : k === (gear.hand ?? ''); }));
+      wheelOn = wheelBag = true; mouseTo = null; poked = finger.id; mouseBy = [0, 0]; hotWheel = 0; told.wheel = (told.wheel ?? 0) + 1; sound.click?.(); wheelShow();
     }
     return aim;
   }
-  let bagN = 0;
   function bagTake(kind, id) {
     learned();
-    if (GEAR.includes(kind)) { gearGo = [kind, id]; return; }
-    if (kind === 'disc') takeDisc(id, false); else if (kind === 'sling') gear.sling = id; else if (kind === 'rifle' || kind === 'shotgun') locker(state)[kind] = id;
+    if (GEAR.includes(kind)) { const o = gearRow(kind, id); if (o?.go) o.go(); else if (o) toast(`${o.name}. ${o.why}.`, 2.5); return; }
+    if (kind === 'disc') takeDisc(id, true); else if (kind === 'sling') gear.sling = id; else if (kind === 'rifle' || kind === 'shotgun') locker(state)[kind] = id;
     else if (HANDS.includes(kind) && SHELF[kind][id]) (state.now.want ??= {})[kind] = id; else if (kind === 'rod' && LURES[id]) state.fishing.lure = id; else if (kind === 'kendama' && (KENS[id] || id === FIRST_KEN)) { if (KENS[id]) gear.ken = id; else delete gear.ken; if (toolOf.kendama?.userData.ken) dress(toolOf.kendama.userData.ken, kenLook(state)); }
     if (kind !== (mode.kind === 'disc' ? 'disc' : gear.hand ?? '')) { hotPick(kind); if (mode.kind === 'disc') { const y = mode.yaw; hideDisc(); getOn(); footCam = y; me.rotation.y = y; } }
     else { sound.click?.(); save(); }
   }
-  // What the sign in the corner shows (discsign.js): o the way you hold it now; id: another disc than the one in your hand, looked at in the bag.
+  // What the sign in the corner shows (discsign.js): o the way you hold it now; id: another disc than the one in your hand, pointed at on the wheel.
   function signNow(dt, o = {}, id = discNow()) {
     const row = discRow(), i = row.indexOf(id), fly = q => q === 'warp' ? gear.disc : q, warp = id === 'warp';
     sign.show(dt, { hand: 1, bank: 0, pull: null, need: null, goal: null, full: 1, ...o, id: fly(id), key: id, plain: warp ? WARP : null, before: row[i - 1] ? { g: DISCS[fly(row[i - 1])] } : null, after: row[i + 1] ? { g: DISCS[fly(row[i + 1])], plain: row[i + 1] === 'warp' ? WARP : null } : null, name: warp ? 'Teleport' : short(DISCS[id] ?? disc()) });
   }
   const noHints = () => state.settings.hints === false;
   const discSwitch = () => gear.hand === 'disc' && hasTeleport(state);   // with the disc, a tap is this
+  let handBefore = null;                             // the kind you held before this one
+  const swapTo = (list, hand) => (handBefore !== hand && list.find(h => h.id === handBefore)) || list[nextInHand(list, hand)];
   function swapHand() {
-    const list = hotbar(), h = list[nextInHand(list, gear.hand ?? '')];
+    const list = hotbar(), h = swapTo(list, gear.hand ?? '');
     if (h.id === (gear.hand ?? '')) return toast('Nothing else to hold yet.', 2);
     hotPick(h.id); swapSay(); learned();
   }
   // What is in hand now, and small beside it what comes next: up for a moment after a swap. to: held on the keys, what letting go takes.
   let swapT = 0;
   function swapSay(to) {
-    const list = hotbar(), h = to ?? list.find(o => o.id === (gear.hand ?? '')) ?? list[0], next = list[nextInHand(list, h.id)];
-    const held = !to && discSwitch(), html = `<span style="font-size:30px;line-height:1">${h.icon}</span><span>${h.name}</span>${next.id === h.id ? '' : `<span style="opacity:.7;font-size:12px;border-left:1.5px solid #fdf3da88;padding-left:10px">${held ? 'hold for' : 'next'} <span style="font-size:18px;vertical-align:-2px">${next.icon}</span></span>`}`;
+    const list = hotbar(), h = to ?? list.find(o => o.id === (gear.hand ?? '')) ?? list[0], next = swapTo(list, h.id);
+    const held = !to && discSwitch(), html = `<span style="font-size:30px;line-height:1">${h.icon}</span><span>${h.name}</span>${next.id === h.id ? '' : `<span style="opacity:.7;font-size:12px;border-left:1.5px solid #fdf3da88;padding-left:10px">${held ? 'hold for' : 'tap for'} <span style="font-size:18px;vertical-align:-2px">${next.icon}</span></span>`}`;
     if (swapEl.innerHTML !== html) swapEl.innerHTML = html;
     swapEl.style.top = innerHeight < 480 ? '80%' : '66%';   // on a phone on its side, under the help and between the thumbs
     swapEl.style.display = 'flex'; swapT = SWAP_SHOWN;
@@ -4777,7 +4855,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
           if (can) { fling(can, d); sound.clank(); note('Got it with a disc!', '#4ade80'); }
         });
         drawDisc(d, dt, L.mesh, L.trail);
-        if (into) { L.over = true; L.mesh.visible = false; L.scout.far = Math.round(Math.hypot(into[0] - L.from[0], into[1] - L.from[1])); note(`${chained(into, L.from, L.id)}!`, '#4ade80'); told(true, L.scout.far, L.power, L); }
+        if (into) { L.over = true; L.mesh.visible = false; L.scout.far = Math.round(Math.hypot(into[0] - L.from[0], into[1] - L.from[1])); note(`${chained(into, L.from, L.id, true, L.d)}!`, '#4ade80'); told(true, L.scout.far, L.power, L); }
         else if (d.done) {
           const far = Math.hypot(d.x - L.from[0], d.z - L.from[1]);
           flownOn(far); if (far >= 45.7) skill('back');
@@ -5164,7 +5242,6 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   hotEl.id = 'holdbar'; dotEl.id = 'footdot'; chipEl.id = 'offchip';
   swapEl.id = 'swapsay';
   document.body.append(hotEl, chipEl, dotEl, swapEl);
-  let bagHid = null;                                 // [you, what is in your hand]: whether each was drawn before the bag hid them
   let hotHtml = '', hotWheel = 0, hotTap = null, chipText = '';
   addEventListener('wheel', e => { if (hotUp() || mode?.kind === 'disc') hotWheel += Math.sign(e.deltaY); }, { passive: true });
   hotEl.addEventListener('pointerup', e => { const t = e.target.closest?.('[data-h]'); if (t) hotTap = t.dataset.h; });
@@ -5201,6 +5278,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     return out;
   }
   function hotPick(id) {
+    if (id !== (gear.hand ?? '')) handBefore = gear.hand ?? '';
     if (!id) delete gear.hand; else gear.hand = id;
     sound.click?.();
     save();
@@ -5218,13 +5296,13 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // Story mode has no row of them (Finn, 2026-12-27: "I don't think we need this menu anymore. If we have R1 for the select thing, and just like maybe build in some lesson in the game where you have to learn that").
   // Where the row was is one line saying how, from the first time you walk about with something you could hold till you have picked something that way once.
   const unlearned = () => BARE && !state.wheelKnown && hotbar().length > 1;
-  const lessonSays = aim => !aim.pad ? `${discSwitch() ? 'Hold' : 'Press'} ${caps('X')} to change what’s in your hands` : wheelOn ? `Go along it with the left stick, and let go` : `${discSwitch() ? 'Hold' : 'Tap'} ${caps('R1')} to change what’s in your hands${discSwitch() ? '' : ', or hold it to see everything'}`;
+  const lessonSays = aim => `Hold ${caps(aim.pad ? 'R1' : 'X')} to change what’s in your hands`;
   function learned() { if (!BARE || state.wheelKnown) return; state.wheelKnown = true; sound.pickup?.(); save(); }
   let handT = 0, handWas = null;                    // s the row and what the buttons do stay up after what is in your hand changes; HAND_SAID is a guess
   const HAND_SAID = 4;
   function hotFrame(aim, dt) {
-    if (handWas !== gear.hand) { handWas = gear.hand; handT = HAND_SAID; } else handT -= dt;
-    hotEl.style.opacity = BARE ? unlearned() ? 1 : 0 : handT > 0 && !aim.pad ? 1 : 0;   // the row is for its number keys: with a controller the bag is the menu
+    if (handWas !== (gear.hand ?? '')) { if (handWas !== null) handBefore = handWas; handWas = gear.hand ?? ''; handT = HAND_SAID; } else handT -= dt;
+    hotEl.style.opacity = BARE ? unlearned() ? 1 : 0 : handT > 0 && !aim.pad ? 1 : 0;   // the row is for its number keys: with a controller the wheel is the menu
     const list = hotbar(), at = Math.max(0, list.findIndex(h => h.id === (gear.hand ?? '')));
     const step = (aim.pad && aim.dpx && aim.dpx !== mode.wasDpx ? aim.dpx : 0) + hotWheel;
     mode.wasDpx = aim.dpx; hotWheel = 0;
@@ -7655,6 +7733,15 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       if (site && !hasKit(state)) out.push({ label: `read the sign at ${site.name}`, note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) });
       return out;
     },
+    // What △ would do for somebody on foot at (x, z): { name, say }, or null, in the order footFrame has them (main.js pressAt).
+    pressAt(x, z) {
+      const p = { x, z }, told = window.day?.offered?.(x, z).length ? nearby?.(x, z) : null, chest = !told && boxBy?.(x, z), of = told || chest || venueAt(p) || (atStore(x, z, 3.2) ? { name: SHOP.name, say: 'store' } : nearby?.(x, z));
+      if (of) return of;
+      const S = fixed(state, 'shed') && world.GARAGE?.shed; if (S) for (const at of [S.bench, S.stand, S.crates, S.frames, S.couch, S.drum, S.cooler]) if (Math.hypot(x - at[0], z - at[1]) < 1.6) return { name: 'shed', say: `${at}` };
+      if (tubBy(x, z)) return { name: 'tub', say: '' };
+      if (mail?.at(x, z, 2.4)) return { name: 'post', say: '' };
+      const seat = benchBy(x, z); return seat ? { name: 'bench', say: `${seat.x},${seat.z}` } : holeAt(x, z) ? { name: 'rope', say: '' } : null;
+    },
     // Hopping off, as words for the prompt ('' while rolling), as a card's row (always on Triangle or 2), and added to the
     // start card that is up.
     canHop: () => mode || run || (speed() >= 1 && !afootOk()) ? '' : bike.carry ? 'put the bike down' : 'hop off',
@@ -7665,7 +7752,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     giveUp() { if (!run) return false; run = null; toast('Biathlon given up.'); if (versus?.kind === 'range') forfeit(); return true; },
     // Esc or Circle: back on the bike. A round of disc golf or a biathlon is given up.
     quit({ call = false } = {}) {
-      if (satchel.on) { document.body.classList.remove('inbag'); satchel.shut(false); wheelOn = false; mode.r1T = Infinity; return true; }   // ◯ with the bag open: nothing taken
+      if (wheelOn) { wheelShut(); mode.r1T = Infinity; return true; }   // ◯ with the wheel up: nothing taken
       if (!mode) return false;
       if (cellUI.up) { cellUI.back(); return true; }
       if (mode.para) { if (call) paraBike(true); return call; }   // ◯ in the air: land on the bike (Esc is the pause menu)
@@ -7760,12 +7847,10 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     },
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
-      warpGlow(dt); gunClub.tick(dt); onPad = !!aim.pad;
-      satchel.lift(); if (bagHid) { me.visible = bagHid[0]; tools.visible = bagHid[1]; bagHid = null; }
-      if (gearGo && !satchel.showing) { const o = mode?.kind === 'foot' && gearRow(...gearGo); gearGo = null; if (o) { if (o.go) o.go(); else toast(`${o.name}. ${o.why}.`, 2.5); } }
+      framed = performance.now(); stickAt = Math.hypot(aim.rx || 0, aim.ry || 0); warpGlow(dt); gunClub.tick(dt); onPad = !!aim.pad;
       if (!mode) return false;
       if (cellUI.up && cellAway()) cellUI.hide();
-      if (cellUI.up) { mouseHeld = mouseAim = false; aim = cellUI.frame(dt, aim); wasDpy = aim.dpy; } else aim = handTakes(discTilt(handPad(dip(dt, aim))));
+      if (cellUI.up) { mouseHeld = mouseAim = false; aim = cellUI.frame(dt, aim); wasDpy = aim.dpy; } else { aim = dip(dt, aim); if (!mode) return false; aim = handTakes(discTilt(handPad(aim))); }      // (got on a board off the wheel: no longer on foot)
       if (tricks.step(!!aim.style, !!dragNow())) aim = { ...aim, style: false };   // during a drag, □ or R is the smoke tricks'
       let words = mode.room || mode.kept !== undefined ? '' : mode.kind === 'work' ? workHelp(aim.pad, fingers()) : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (mode.play?.words) words = mode.play.words(aim.pad, fingers());
@@ -7800,8 +7885,8 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       else if (mode.kind === 'camp') campFrame(dt, aim);
       else if (mode.kind === 'roll') rollFrame(dt);
       else brewFrame(dt, aim);
-      openTick(dt);
-      if (mode && HOBBIES.has(mode.kind)) whisper.frame(dt, { kind: mode.kind === 'club' ? gunClub.what() : mode.kind, words: mode.tut || mode.fly || (mode.kind === 'disc' && mode.disc) ? '' : words, ask: mode.ask, aim, beat: mode.beat ?? panel.dataset.beat, stay: mode.stay ?? panel.dataset.stay === '1', quiet: mode.taught || satchel.on, still: !!mode.disc || mode.wait > 0 || mode.watch || mode.kind === 'fish' && fishing.phase !== 'ready' || mode.kind === 'film' });
+      openTick(dt); dropTick(dt);
+      if (mode && HOBBIES.has(mode.kind)) whisper.frame(dt, { kind: mode.kind === 'club' ? gunClub.what() : mode.kind, words: mode.tut || mode.fly || (mode.kind === 'disc' && mode.disc) ? '' : words, ask: mode.ask, aim, beat: mode.beat ?? panel.dataset.beat, stay: mode.stay ?? panel.dataset.stay === '1', quiet: mode.taught || wheelOn, still: !!mode.disc || mode.wait > 0 || mode.watch || mode.kind === 'fish' && fishing.phase !== 'ready' || mode.kind === 'film' });
       else whisper.frame(dt, null);
       if (mode && handsToo()) sideFrame(dt, aim);   // L3 sips or drags everywhere; on foot L1 runs
       else if (mode?.kind !== 'break') meter.style.display = 'none';
@@ -7817,11 +7902,9 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
           else if (heldR.what === 'coffee' && heldR.k > 0.9 && heldR.shape === 'mug') smoke.steam(heldR, me.localToWorld(hotAt.setFromMatrixPosition(heldR.mesh.matrix)).add(MUG_TOP), dt, 0.45 * Math.min(1, hotMug / 30));
         }
       }
-      if (satchel.showing) {                         // looking down into the bag: over everything else this frame
-        satchel.frame(dt, fp()); if (satchel.showing) { satchel.lay(); path.visible = landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; if (satchel.near) { bagHid = [me.visible, tools.visible]; me.visible = tools.visible = false; } }
-        if (satchel.on && satchel.kind === 'disc') signNow(dt, mode.kind === 'disc' ? { hand: mode.hand, bank: mode.bank } : {}, satchel.item); else if (satchel.on) sign.hide();
-      }
-      if (mode?.kind !== 'disc' && !satchel.on) { if (mode?.kind === 'foot' && gear.hand === 'disc' && quick.t != null) signNow(dt, { pull: powerAt(quick.t) }); else sign.hide(); }
+      const [onKind, onItem] = wheelOn ? slots[slotNow].flick.on : [];
+      if (onKind === 'disc') signNow(dt, mode.kind === 'disc' ? { hand: mode.hand, bank: mode.bank } : {}, onItem); else if (wheelOn) sign.hide();
+      if (mode?.kind !== 'disc' && !wheelOn) { if (mode?.kind === 'foot' && gear.hand === 'disc' && quick.t != null) signNow(dt, { pull: powerAt(quick.t) }); else sign.hide(); }
       return true;
     },
     // Markers for the maps, and places to travel to.
@@ -7939,7 +8022,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       return { lift, ...openAs(state, other ? ride.what : 'smoke') };
     },
     // The same while you build (the parts screen, wherever it is open; benchhand.js draws the hand and gives at: { tip, mouth, dir, smoke }).
-    // What was going on foot goes on here, and the other way round (benchDone). T is the tune-up there, so V is a coffee too.
+    // What was going on foot goes on here, and the other way round (benchDone). V is a coffee too (T was the tune-up there, while there was one).
     benchHand(dt, press, at, hold) {
       if (!ride.bench) { opening = null; if (mode?.kind === 'foot') ride.lit = going('smoke') && (holding === 'smoke' || second === 'smoke'); }
       ride.bench = at;

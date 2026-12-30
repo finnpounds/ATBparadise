@@ -1,5 +1,5 @@
-// The player's progress: the build on the bike, the parts they own and what shape each is in,
-// tune-up kits, caps, and what has been found. Kept in the browser between visits.
+// The player's progress: the build on the bike, the parts they own and how used each was when they got it,
+// caps, and what has been found. Kept in the browser between visits.
 import { freshGear } from './gear.js';
 import { freshFishing } from './fishing.js';
 import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack, frontOf } from './catalogue.js';
@@ -11,6 +11,7 @@ import { bring, send } from './justken.js';
 import { keptOf } from './skishop.js';
 import { loadSaves, writeSaves, riderKey, settleLegs, settleVolume, LEGS } from './saves.js';
 import { kitOf, setPost, START_LOOK } from './apparel.js';
+import { KIT_WORTH } from './economy.js';
 import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
 import { loadBars } from './ownbars.js';
@@ -26,17 +27,15 @@ const START = normalise(STOCK);   // the stock bike, with its front shifter name
 // workshops are counted per map; the Fells keeps the original key).
 const fresh = () => ({
   build: { ...START },
-  // owned[slot][part id] = condition, 0 to 1. Your old Karakoram has seen some winters: the
-  // chain, cogs, rear derailleur and brakes want a tune-up.
+  // owned[slot][part id] = condition, 0 to 1: how used it was when you got it, which is only what it is worth. It never changes.
   owned: Object.fromEntries(Object.keys(SLOTS).map(slot =>
     [slot, { [START[slot]]: { chain: 0.55, cassette: 0.6, rearMech: 0.6, brakes: 0.5, shiftHousing: 0.7 }[slot] ?? 1 }])),
   true: 1,         // how true the wheels are, 0 to 1: landings knock them out, a workshop trues them
-  kits: 1,         // tune-up kits; one makes one part as new
   found: [],       // stashes already emptied, by index
   known: [0],      // workshops discovered, by index
   seen: '',        // the full map's fog of war: squares the bike has been near, a bit each, as hex (fog.js)
   free: false,     // free build: every part unlocked and as new
-  caps: 0,         // bottle caps: picked up on the trails, won on sprints, spent on tune-up kits
+  caps: 0,         // bottle caps: picked up on the trails, won on sprints, spent at the shops
   capsGot: [],     // caps already picked up, by index
   best: {},        // best time for each sprint, in seconds, by name
   runs: {},        // each named trail's and sprint's records, by name and way along it (runs.js remember)
@@ -51,7 +50,7 @@ const fresh = () => ({
   year: 7.5,       // the time of year, in months from 1 March (seasons.js); a new save starts in mid-October
   odo: 0,          // metres ridden; shops restock as it grows
   lube: 0,         // bottles of chain lube carried
-  lubed: 0,        // metres of protection left from the last application
+  lubed: 0,        // metres left of the last application
   boost: 0,        // seconds of coffee left
   parcels: [],     // deliveries in the saddlebag: { key, to, size, pay }
   bins: {},        // workshop index -> the restock whose free bin has been taken
@@ -240,6 +239,11 @@ export function take(slot, id, condition, remember = true, how) {
     note(state, id, id === STOCK.frame ? 'your old bike, the one you learned on. It has seen some winters' : undefined);
   settle(state);   // the hardware that parts now come with, for saves from before they did
   kitOf(state);    // clothes and looks, for saves from before them
+  // Tune-up kits are gone (2026-12-29): any in the bag are paid back in caps, once. With unlimited inventory on, the ones that were really yours.
+  const kits = state.settings?.stockWas ? state.settings.stockWas.kits : state.kits;
+  if (kits > 0) state.caps = (state.caps || 0) + kits * KIT_WORTH;
+  delete state.kits; delete state.settings?.stockWas?.kits;
+  if (state.story?.id === 'chain' && !(state.lubed > 0 || state.lube > 0)) state.lube = 1;   // Hal's first job was a tune-up, and is a bottle of oil now
   // Once, for saves from before 2026-12-29: a rider left at the old 178 cm is as tall as a new one, and saddles nobody had moved go up a little.
   if (!state.saddlesUp) {
     if (state.look.height === 178) state.look.height = START_LOOK.height;
@@ -248,9 +252,8 @@ export function take(slot, id, condition, remember = true, how) {
   state.saddlesUp = 1;
 }
 
-// How good the fitted part in each slot is, 0 to 1.
-export const conditions = () => ({ ...Object.fromEntries(Object.keys(SLOTS).map(slot =>
-  [slot, state.free ? 1 : state.owned[slot][state.build[slot]] ?? 1])), true: state.free ? 1 : state.true ?? 1 });
+// What tells on how the bike rides, for tune.js: only how true the wheels are. A used part rides as well as a new one.
+export const conditions = () => ({ true: state.free ? 1 : state.true ?? 1 });
 
 // Leaving free build: any fitted part that isn't owned goes back to one that is.
 export function keepToOwned() {

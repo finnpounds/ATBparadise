@@ -1752,7 +1752,7 @@ export const setDecks = d => { decks = d; };
 export const inTowerSolid = (x, y, z) => { const t = towerAt(x, z); return !!t && inTower(t, x, z, (u, v) => solidAt(t.T, u, y - height(t.x, t.z), v)); };
 
 // ---- Stashes: parts hidden in the woods, a little way off a trail. condition runs 0 to 1. ----
-// ['kit', n] is a stash of n tune-up kits rather than a part.
+// ['kit', n] is a stash with an old toolbox in it rather than a part: n was tune-up kits, and is caps now, KIT_WORTH for each (economy.js).
 const LOOT = [
   ['drivetrain', 'shimano-xtr-m950', 0.35], ['bars', 'magic-components-moth', 0.9], ['tyres', 'maxxis-dth', 0.7], ['kit', 2],
   ['brakes', 'shimano-xtr-m950-v', 0.3], ['saddle', 'brooks-b17', 0.5], ['cargo', 'wald-137', 0.8], ['bars', 'nitto-b353-bosco', 0.6],
@@ -1933,7 +1933,7 @@ export const GRAILS = ['fat-chance-yo-eddy-91', 'ritchey-p23-91', 'yeti-fro-91',
   'salsa-ala-carte-91', 'merlin-mountain-90', 'ibis-mojo-93', 'bontrager-privateer-93', 'cannondale-beast-of-the-east-91', 'klein-attitude-91'];
 export const rarity = s => s.bling ? 'iced' : s.kits || s.supply ? 'kit' : s.cloth ? 'common' : BRANDS && s.id && !s.gear ? BY_GRADE[gradeOf(s.id)] : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
 export const RARITY = { common: { name: 'Common', color: 0xffd23a, caps: 0 }, rare: { name: 'Rare', color: 0x3fa9ff, caps: 2 },
-  legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Kits', color: 0xff5a4a, caps: 0 },
+  legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Supplies', color: 0xff5a4a, caps: 0 },
   iced: { name: 'Iced out', color: 0xeafcff, caps: 15 } };   // the four iced-out pieces, at the end of this file
 // A find goes by how good the thing itself is (makers.js GRADES), not by which slot it is for.
 const BY_GRADE = ['bin', 'common', 'rare', 'heirloom', 'legendary'];
