@@ -7335,7 +7335,8 @@ const skisHere = lines => (!SECOND || second?.skis) && (lines.some(o => !o.l.boa
 function skiWords() {
   const how = padSeen ? 6 : 4; if ((state.ski?.told ?? 0) >= how) return;
   (state.ski ??= { runs: 0, fell: 0, top: 0, best: {} }).told = how;
-  toast(padSeen ? 'On skis. Left stick turns; ✕ skates, L2 tucks. R2 slides, a little for a little, all of it stops; so does the right stick across: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: steer a little to turn on it, all the way to spin, slide to slash; any lip throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose: over any lip it throws you up. Hold Space and let go to jump.', 11);
+  if (BARE) toast(padSeen ? 'Left stick turns. ✕ skates, L2 tucks. R2 slides, and all of it stops.' : 'A and D turn. W skates, then tucks. S stops.', 6);      // only what gets you down: the rest was seven lines over somebody talking
+  else toast(padSeen ? 'On skis. Left stick turns; ✕ skates, L2 tucks. R2 slides, a little for a little, all of it stops; so does the right stick across: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: steer a little to turn on it, all the way to spin, slide to slash; any lip throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose: over any lip it throws you up. Hold Space and let go to jump.', 11);
 }
 function skisOn(loan) {
   if (loan) lent.add('ski'); else lent.delete('ski');

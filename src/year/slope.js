@@ -112,14 +112,15 @@ export function steps(D) {
 
   // ---- Down, behind him. Yours to ski; he keeps a little way ahead, and waits. ----
   function* down() {
-    const a = spotOn(run, 6); D.place(a.x, a.z, Math.atan2(a.ux, a.uz)); const frank = skier(D, run, PEOPLE.Frank, { phase: 0.4 }), edie = skier(D, run, PEOPLE.Edie, { phase: 2.6, wide: 4, turn: 12 }), bottom = { x: foot.x, z: foot.z }; let sf = 15, se = 11, vf = 0, ve = 0, you = 6; frank.to(sf, 0.02); edie.to(se, 0.02);
+    const T = 18, a = spotOn(run, T);      // T: clear of the top station, where a chair hung right on you (2026-12-30)
+     D.place(a.x, a.z, Math.atan2(a.ux, a.uz)); const frank = skier(D, run, PEOPLE.Frank, { phase: 0.4 }), edie = skier(D, run, PEOPLE.Edie, { phase: 2.6, wide: 4, turn: 12 }), bottom = { x: foot.x, z: foot.z }; let sf = T + 9, se = T + 5, vf = 0, ve = 0, you = T; frank.to(sf, 0.02); edie.to(se, 0.02);
     yield* roam(function* () {
       D.goal(SLOPE.goal, bottom); S.par((function* () { yield* S.wait(1.2); for (const l of SLOPE.top) { if (l.startsWith('Edie')) murmur('Edie', l); S.say(l, 2.4); yield* S.wait(2.6); } })());
       let late = 0, told = 0, n = 0; for (;;) {
-        const dt = Math.min(0.1, yield), me = D.me(), was = you; you = downRun(run, me.x, me.z) ?? you; const v = clamp((you - was) / Math.max(dt, 1e-3), 0, 16), go = (s, v0, gap) => { const want = you < 9 ? 0 : clamp(v + (you + gap - s) * 0.5, 0, s < run.len - 14 ? 13 : Math.max(0, (run.len - 3 - s) * 0.8)); return v0 + clamp(want - v0, -5 * dt, 3.5 * dt); };
+        const dt = Math.min(0.1, yield), me = D.me(), was = you; you = downRun(run, me.x, me.z) ?? you; const v = clamp((you - was) / Math.max(dt, 1e-3), 0, 16), go = (s, v0, gap) => { const want = you < T + 3 ? 0 : clamp(v + (you + gap - s) * 0.5, 0, s < run.len - 14 ? 13 : Math.max(0, (run.len - 3 - s) * 0.8)); return v0 + clamp(want - v0, -5 * dt, 3.5 * dt); };
         vf = go(sf, vf, 14); ve = go(se, ve, 22); sf = Math.min(run.len - 3, sf + vf * dt); se = Math.min(run.len - 5, se + ve * dt); frank.to(sf, dt); edie.to(se, dt);
         if (n < SLOPE.way.length && you > run.len * (0.28 + 0.1 * n)) { murmur('Edie', SLOPE.way[n]); S.say(SLOPE.way[n++], 2.4); }
-        late = sf - you > 40 && you > 9 ? late + dt : 0; if (late > 8 && !told++) S.say(SLOPE.wait, 3);
+        late = sf - you > 40 && you > T + 3 ? late + dt : 0; if (late > 8 && !told++) S.say(SLOPE.wait, 3);
         if (you > run.len - 13 || Math.hypot(me.x - bottom.x, me.z - bottom.z) < 12) break;
       }
       D.goal(null); murmur('Edie', SLOPE.bottom[0]); S.say(SLOPE.bottom[0], 3); for (let t = 0, asked = false; t < 5.2;) { const dt = yield; t += dt; frank.to(sf, dt); edie.to(se, dt); if (t > 3.2 && !asked) { asked = true; S.say(SLOPE.bottom[1], 2); } }
