@@ -15,6 +15,7 @@
 // RAIL: { hub: { x, z, y, name }, lines: [{ halt, i (its index in world.LOOP), name, rack, grade, len, pts: [{ s, x, z, y, g
 // (the ground), c (y - g), kind: 'via' | 'tun' | 'low' }], piers: [{ x, z, g, y }], portals: [{ s, x, z, y, out }], heading }] }.
 import * as world from './world.js';
+import { MAP_ID } from './maps.js';
 import { layViaduct } from './viaduct.js';
 import { profile, STEP } from './profile.js';
 export { STEP };
@@ -101,7 +102,7 @@ export function layRail(station, clear = false) {
       for (const o of [0, 3, -3, 6, -6, 9, -9]) {
         const q = pierAt(Math.max(1, Math.min(L - 1, s + o)));
         if (q.kind !== 'via' || q.y - q.g < 2.5) break;
-        if (pathGap(q.x, q.z) > 1.4 && !NO_PIER[world.MAP_ID]?.some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r) && !world.BUILDINGS.some(b => Math.abs(b.x - q.x) < b.w / 2 + 1.5 && Math.abs(b.z - q.z) < b.d / 2 + 1.5) && !world.STASHES.some(t => Math.hypot(t.x - q.x, t.z - q.z) < 2.5)) { p = q; break; }
+        if (pathGap(q.x, q.z) > 1.4 && !NO_PIER[MAP_ID]?.some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r) && !world.BUILDINGS.some(b => Math.abs(b.x - q.x) < b.w / 2 + 1.5 && Math.abs(b.z - q.z) < b.d / 2 + 1.5) && !world.STASHES.some(t => Math.hypot(t.x - q.x, t.z - q.z) < 2.5)) { p = q; break; }
       }
       if (p) piers.push({ x: p.x, z: p.z, g: p.g, y: p.y });
     }
