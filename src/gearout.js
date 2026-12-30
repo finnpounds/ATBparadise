@@ -1,5 +1,5 @@
 // Skis and skateboards got out of your own bag, wherever you are (Finn, 2026-12-28: "you should be able to equip skis from inventory once you ski for the first time, same as the board"). Rules only: main.js
-// says how things are and does what is picked; R1's bag, the bag on foot (activities.js) and the parts screen's Carried tab (workshop.js) show the rows.
+// says how things are and does what is picked; R1's wheel, the bag on foot (activities.js) and the parts screen's Carried tab (workshop.js) show the rows.
 import { hasSkis, skisName, lent } from './skishop.js';
 
 export const BOARD_NOTE = { downhill: 'Long, low and steady: for the paved hills', cruiser: 'Small, with a tail: it ollies, and it carves', park: 'For the parks: pops highest, turns quickest' };

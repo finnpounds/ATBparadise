@@ -1,7 +1,7 @@
 // Quick hands on foot (Finn, 2026-12-24: "I also really like the first person shooter controls. It'd be cool to ... have something like
 // that for just the third person or the first person ... if you're able to shoot and throw and smoke and do all that stuff, like much
 // easier"): what is in hand works while you walk, the way paintball does, with no mode to go into and none to come out of. Here are the
-// sums (how hard a throw is, where the crosshair points, which slot of the wheel) and the wheel's drawing; activities.js runs it
+// sums (how hard a throw is, where the crosshair points, which slot of the wheel); pickwheel.js draws the wheel, activities.js runs it
 // (handsFirst, handsThen). The sums have no rendering, so check.mjs runs them.
 import { sightIn } from './throws.js';
 
@@ -42,12 +42,26 @@ export function shotAt(eye, to, g) {
   return { yaw: Math.atan2(dx, dz), pitch: sightIn(Math.atan2(to[1] - eye[1], far), g, far), far };
 }
 
-// What a tap of R1 goes round: empty hands and what you play with. The rest (axe, camera, phone, drinks, cans) is on the wheel and the number keys, so
-// the round stays short (Claude's pick). From one of those, a tap is empty hands. With nothing to play with, it goes round all there is.
+// What a tap of R1 falls back to with nothing you held before: the next of these. A tap is otherwise the thing you had before (`swapHand` in activities.js).
 export const ROUND = ['', 'disc', 'sling', 'rifle', 'shotgun', 'kendama', 'rod'];
 export function nextInHand(list, hand) {             // list: [{ id }], what you can hold; hand: the id now. Returns the next one's place in it.
   const short = list.filter(h => ROUND.includes(h.id)), round = short.length > 1 ? short : list;
   return list.indexOf(round[(round.findIndex(h => h.id === hand) + 1) % round.length]);
+}
+// R1 held: the wheel (pickwheel.js). A slot for each kind of thing, always in this order, the first at the bottom and on clockwise; what is in one slot is gone through with the d-pad. A kind you have nothing of has no slot.
+export const WHEEL = [['', ['']], ['smoke', ['smoke']], ['drink', ['beer', 'coffee', 'snack']], ['kendama', ['kendama']], ['disc', ['disc']], ['shoot', ['sling', 'rifle', 'shotgun', 'can']], ['rod', ['rod']], ['ride', ['skate', 'ski', 'para']], ['whistle', ['whistle', 'steed']], ['tool', ['camera', 'glass', 'axe', 'phone']]];
+// kinds: [{ id, items, on }], what you have. hand: the kind in your hand; last: { slot: the kind picked from it last }. Returns [{ id, row: [[kind, item]], i }], i the one to begin on.
+export function slotsOf(kinds, hand, last = {}) {
+  return WHEEL.map(([id, holds]) => {
+    const has = holds.map(k => kinds.find(q => q.id === k)).filter(Boolean), row = has.flatMap(q => q.items.map(it => [q.id, it])), first = has.find(q => q.id === hand) ?? has.find(q => q.id === last?.[id]) ?? has[0];
+    return { id, row, i: Math.max(0, row.findIndex(([k, it]) => k === first?.id && it === first.on)) };
+  }).filter(s => s.row.length);
+}
+export const slotTurn = (i, n) => (Math.PI + i / n * 2 * Math.PI) % (2 * Math.PI);       // the middle of slot i of n, radians clockwise from the top
+// Which slot a stick pushed to (x, y down) points at; -1 at rest.
+export function slotAt(n, x, y, least = 0.5) {
+  if (n < 1 || Math.hypot(x, y) < least) return -1;
+  return ((Math.round((Math.atan2(x, -y) - Math.PI) / (2 * Math.PI) * n) % n) + n) % n;
 }
 export const SWAP_SHOWN = 1.6;                       // s the sign of what is in hand now stays up (a guess)
 export const HOLD = 0.2;                             // s R1 is held before it is the wheel; let go sooner it is a tap

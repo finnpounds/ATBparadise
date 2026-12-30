@@ -125,3 +125,31 @@ export function drawSome(ms = 6) {
   ready = [];
   return out;
 }
+
+// Any thing at all by itself on nothing, seen from above and a little in front, its top away from you (the wheel, pickwheel.js). A long thin thing lies at a slant, to be bigger. Drawn aside, not on the game's canvas, so it can be see-through. Its shaders are made ready off to the side first, so nothing stops for it. Gives its URL, or null.
+let cut = null;
+export async function cutOut(obj, side = 200) {
+  if (!gl) return null;
+  if (!cut) {
+    const s = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-1.5, 3, -1); s.add(new THREE.HemisphereLight(0xffffff, 0x9a8f80, 2.3), sun);
+    cut = { s, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 40), at: new THREE.WebGLRenderTarget(side, side, { samples: 4 }), ramp: Uint8ClampedArray.from({ length: 256 }, (_, i) => { const v = i / 255; return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055); }) };
+  }
+  const { s, cam, at, ramp } = cut, box = new THREE.Box3(), v = new THREE.Vector3(); obj.updateMatrixWorld(true);
+  const old = gl.getRenderTarget(); gl.setRenderTarget(at); const ready = gl.compileAsync(obj, cam, s); gl.setRenderTarget(old); await ready;
+  s.add(obj); cam.position.set(0, 3, 1.5);
+  for (const roll of [0, 0.75]) {
+    cam.up.set(Math.sin(-roll), 0, -Math.cos(roll)); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); box.makeEmpty();
+    obj.traverseVisible(o => { const p = o.geometry?.attributes.position; if (p) for (let i = 0, step = Math.max(1, Math.floor(p.count / 400)); i < p.count; i += step) box.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse)); });
+    const w = box.max.x - box.min.x, h = box.max.y - box.min.y; if (Math.max(w, h) < 2.6 * Math.min(w, h)) break;
+  }
+  if (box.isEmpty()) { s.remove(obj); return null; }
+  const c = box.getCenter(new THREE.Vector3()), r = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2 * 1.06; Object.assign(cam, { left: c.x - r, right: c.x + r, top: c.y + r, bottom: c.y - r, near: 0.01, far: 40 }); cam.updateProjectionMatrix();
+  const was = gl.getRenderTarget(), col = gl.getClearColor(new THREE.Color()), a = gl.getClearAlpha(), auto = gl.autoClear, px = new Uint8Array(side * side * 4);
+  gl.autoClear = true; gl.setRenderTarget(at); gl.setClearColor(0, 0); gl.render(s, cam);
+  const got = gl.readRenderTargetPixelsAsync(at, 0, 0, side, side, px); gl.setRenderTarget(was); gl.setClearColor(col, a); gl.autoClear = auto; s.remove(obj); obj.traverse(o => o.geometry?.dispose());
+  await got; return new Promise(done => {
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), im = g.createImageData(side, side), d = im.data; cv.width = cv.height = side;
+    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) { const i = ((side - 1 - y) * side + x) * 4, o = (y * side + x) * 4, al = px[i + 3]; if (al) { for (let k = 0; k < 3; k++) d[o + k] = ramp[Math.min(255, Math.round(px[i + k] * 255 / al))]; d[o + 3] = al; } }
+    g.putImageData(im, 0, 0); cv.toBlob(b => done(b && URL.createObjectURL(b)));
+  });
+}
