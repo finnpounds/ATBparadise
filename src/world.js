@@ -1588,6 +1588,7 @@ function housesAt(x, z) {
 }
 // If (x, z) is inside a tree, rock, log or building, returns [nx, nz, depth]: the direction out and
 // how far. up is how high the bike is off the ground: anything lower than that is cleared.
+export const boxed = b => BOXED.has(b);
 const BOXED = new Set();                                // buildings of our own that are boxes among SOLIDS now, not one block
 export function blocked(x, z, up = 0, y, body = BIKE) {
   if (ROADS && (y ?? feet) !== null) { const rail = ROADS.wall(x, z, y ?? feet, body); if (rail) return rail; if (ROADS.deck(x, z, y ?? feet, null) !== null) return null; }   // up on one of Topmount's decks there is its rail and nothing else: what grows or stands is below

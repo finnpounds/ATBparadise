@@ -12,6 +12,7 @@ import { stepTyres } from './tyrespring.js';
 import { strengthOf, withLegs } from './strength.js';
 import { windAt, exposure } from './wind.js';
 import { story } from './switches.js';
+import { createRoom, keepOver, isLand } from './viewroom.js';
 
 // How hard the chase camera swings back behind the bike (the Camera follow setting; Finn, 2026-12-20: "right now it's like a
 // little strong. Maybe it should modulate with how fast you're going"): a rate per second at speed, and how much of it is left
@@ -30,6 +31,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
   let clock = 0, hopKept = -1, shifts = 0, missed = 0, landed = 0, wasDown = true, waits = [0, 0], off = false, boards = 0;
   let shelterAt = [Infinity, 0], shelterGoal = 1;
   let swing = 0, tilt = 0, slope = 0, rush = 0, slideBuzz = 0, edgeBuzz = 0;
+  const room = isLand(world) ? createRoom(camera) : null;    // it keeps out of walls and from under decks (viewroom.js); a small set of a story's own has land of its own, and the plain camera
   const R = {
     yaw: 0,                                   // the way the chase camera looks
     kick: 0,                                  // a knock to the view, dying away
@@ -162,8 +164,11 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
         if (bike.flipOver) camera.rotateX(bike.flipOver);        // over with the bike in a flip
       } else {
         const to = { x: bike.x - cx * back, y: ground + 2.8 - 0.75 * F.near * rush + down * 5 - tilt * 2, z: bike.z - cz * back };
+        const head = { x: bike.x, y: ground + 1.5, z: bike.z };
+        room?.begin(head);
         camera.position.lerp(to, fresh ? 1 : 1 - Math.exp(-5 * dt));
-        camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + clear);
+        if (room) keepOver(camera.position, head, clear, dt, world.height); else camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + clear);
+        room?.end(dt, head, 0.5, fresh);
       }
       camera.position.y -= fp ? R.kick : R.kick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)
       const lean = fp ? 0 : rush * bike.lean * 0.12;      // and tips a few degrees into a fast turn (below, once it is aimed)

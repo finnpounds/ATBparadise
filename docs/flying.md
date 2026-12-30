@@ -91,3 +91,8 @@ Hang glider, helicopter, paraglider.
   (`REACH`, 3.5 m off it on every side, a guess; the old spot by the sign works too) and what stops a bike or a walker. That goes for one on its pad, one parked or called, and the far stations' (`farHelis` in main.js).
   It is solid only while it stands (`createStood`, called from `step` in `flying.js`): one taking off, landing or away stops nobody. Anything new that parks a helicopter joins that list. `check.mjs` tries it at every pad.
   Not felt by Finn yet. Finn's note ended partway ("If you hold the right trigger before it's all the way down, you'll naturally have to see"): nothing was changed for that.
+
+**The helicopter under something (Finn, 2026-12-30: "crazy camera glitches on chains when the helicopter gets stuck underneath something").** Climbing under a deck, the deck became the ground and threw it up through, view and all.
+  Now it stops against the underside and is eased out from under by the nearest way at up to 9 mph, or up on top where it comes in just under the edge (`slip` in `src/viewroom.js`; `landUnder` is the ground without the deck overhead).
+  Flown at Chains 32 times: thrown through 16 times before, never after. The view can still pass through a deck's edge for up to a tenth of a second as it closes in (98 of 11,520 frames). The camera keeps clear as in rider-photos.md, "Cameras in tight places", but no nearer than 11 ft. Houses and trees are still nothing to the helicopter:
+  it flies through them, and inside a house the view shows the inside of it. Planes only share the camera. Guesses, not felt by Finn: how hard it pushes, how quickly.
