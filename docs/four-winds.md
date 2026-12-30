@@ -99,7 +99,8 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   **No more tunnels (Finn, 2026-12-30, riding it in Story mode: "Trains going through mountains from Hoodoo to Hollis").** The new land put a 135 m tunnel on the Hoodoo Line. The land has no hole in it for one, so the train
   and the bike sank into the hillside with the camera out on top. `layRail` now looks for a way over the hills in the open first (`OPEN`: 8%, then 10% on wheels; a rack railway at up to 48%), a meter or more over the
   land and the bank either side, and gives a line a tunnel only where there is none; no line has one today. The Hoodoo Line leaves Hollis at 10%, clears the ridge and crosses the canyon about 60 m up. The Headlands line
-  dipped 2 m into a bank near Driftwood and goes over it too. check.mjs fails if a rail, or the ground 1.5 m either side of it, is inside the land. The other two lines did not move. The ride's camera was never cut off by the land,
+  dipped 2 m into a bank near Driftwood and goes over it too. check.mjs fails if a rail, or the ground 1.5 m either side of it, is inside the land. The other two lines did not move. A pier keeps
+  off the Underhang's road (`NO_PIER`): towns are laid after the railway, so it can't see them. The ride's camera was never cut off by the land,
   tried from sixteen sides at three distances. Not ridden by Finn since.
   Tours (`src/tours.js`, `state.tours`, the map's save): four, one to each country, three steps each, one step open at a time in the Missions
   tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike or on foot.
