@@ -846,7 +846,7 @@ varying vec3 vW;
 #ifdef REFLECT
 uniform sampler2D reflTex;
 uniform mat4 reflMat;
-uniform float reflOn;
+uniform float reflOn, reflY;
 #endif
 float waves( vec2 q ) {
 	return 0.6 * wlNoise( q * 0.9 - drift * 0.35 ) + 0.4 * wlNoise( q * 2.6 + vec2( 3.1, 7.7 ) - drift * 0.6 );
@@ -867,8 +867,11 @@ void main() {
 	#ifdef REFLECT
 	if ( reflOn > 0.0 ) {   // looks.js: the shore mirrored, seen 30 m along the way the reflection leaves the water, rippled gently
 		vec3 rm = reflect( v, normalize( vec3( n.x * 0.05, 1.0, n.z * 0.05 ) ) );
-		vec4 rp = reflMat * vec4( vW + vec3( rm.x, max( rm.y, 0.0 ), rm.z ) * 30.0, 1.0 );
-		vec4 m = texture2D( reflTex, rp.xy / rp.w ) * reflOn * ( 1.0 - 0.8 * see ) * ( 1.0 - smoothstep( 300.0, 600.0, far ) );   // far water would show what is near you
+		// By its direction alone (the 0.0), so on water at any level it lands inside the picture: looked up by place, a lake far over the water the picture was
+		// made for ran off its top edge, and that edge's colors were drawn down the lake in stripes. Water at a very different level shows less of it: it isn't what stands round it.
+		vec4 rp = reflMat * vec4( vec3( v.x, - v.y, v.z ) * far + vec3( rm.x, max( rm.y, 0.0 ), rm.z ) * 30.0, 0.0 );
+		vec4 m = texture2D( reflTex, rp.xy / rp.w ) * reflOn * ( 1.0 - 0.8 * see ) * ( 1.0 - smoothstep( 300.0, 600.0, far ) )   // far water would show what is near you
+			* ( 1.0 - smoothstep( 0.15, 0.6, 2.0 * abs( vW.y - reflY ) / ( far + 30.0 ) ) );
 		sky = sky * ( 1.0 - m.a ) + m.rgb;
 	}
 	#endif

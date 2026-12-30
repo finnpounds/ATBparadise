@@ -97,7 +97,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     for (const [a, b] of w.seen) { drop.center.set(a, w.sh.position.y, b); if (frustum.intersectsSphere(drop) && --n <= 0) return true; }
     return d < HOP * 2;                       // by the water's edge its own corners may all be out of the view
   };
-  const U = Object.assign(waterMat.uniforms, { reflTex: { value: target.texture }, reflMat: { value: tm }, reflOn: { value: 0 } });
+  const U = Object.assign(waterMat.uniforms, { reflTex: { value: target.texture }, reflMat: { value: tm }, reflOn: { value: 0 }, reflY: { value: 0 } });
   waterMat.defines = { ...waterMat.defines, REFLECT: '' };
   waterMat.needsUpdate = true;
   // Puddles: a small picture of its own for the nearest one (main.js hands them over with `puddles`).
@@ -113,14 +113,15 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     const { x, y, z } = cam.position;
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     // The picture is made for the water that fills most of the view (big and near); the one it was made for keeps it
-    // until another is clearly bigger. It comes in and goes out gently with the distance to the nearest water.
+    // until another is clearly bigger. It comes in and goes out gently with the distance to the nearest water. How far down
+    // it is counts too: on a lake up on a cliff the sea under it was as near, on the map, as the lake, and got the picture.
     const m = cam.matrixWorld.elements, pr = cam.projectionMatrix.elements;
     const down = -m[9] - Math.abs(m[5]) / pr[5] - Math.abs(m[1]) / pr[0] < 0;   // looking wholly up, there is no water to see
     let best = null, most = 0, near = NEAR;
     if (down) for (const w of shores) {
       w.box.min.y = w.box.max.y = w.sh.position.y;
       if (!w.sh.visible || y <= w.sh.position.y + 0.05 || w.box.distanceToPoint(cam.position) > NEAR || !frustum.intersectsBox(w.box)) continue;
-      const d = gap(w, x, z), score = w.size / (10 + d) * (w === last ? 1.4 : 1);
+      const d = Math.hypot(gap(w, x, z), y - w.sh.position.y), score = w.size / (10 + d) * (w === last ? 1.4 : 1);
       if (d >= NEAR || !seen(w, cam.position, d)) continue;
       near = Math.min(near, d);
       if (score > most) { most = score; best = w; }
@@ -137,7 +138,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     // Everything is placed here, once, for both pictures: the first is handed only some of it, and what it leaves out (you, the
     // riders, whatever has just been put up) would else be drawn where it last was.
     s.updateMatrixWorld(); s.matrixWorldAutoUpdate = false;
-    if (best) picture(s, cam, target, tm, best.sh.position.y, null);
+    if (best) picture(s, cam, target, tm, U.reflY.value = best.sh.position.y, null);
     { const w = pool?.fine ? 1280 : 640; if (pool && poolTarget.width !== w) poolTarget.setSize(w, w / 2); }     // (fine: one that fills the view gets four times the picture)
     if (pool) picture(s, cam, poolTarget, poolMat, pool.y, pool);
     render(s, cam);
