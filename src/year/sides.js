@@ -246,5 +246,5 @@ export function besides(D) {
   }
   // What you have done on this island, for the missions' Done tab (jobs.js).
   window.yearDone = () => { const W = q => SIDE[wordsOf(q)]; return [...hung(MAP_ID, state, noted).map(id => ({ id: `done:${id}`, group: SIDE.tree, title: SIDE[id]?.name ?? DAY[id]?.title, note: '' })), ...list.filter(q => all[q.id]?.done && !NINE[MAP_ID]?.includes(q.id)).map(q => ({ id: `done:${q.id}`, group: SIDE.group, title: W(q).name, note: '' }))]; };
-  D.sideJobs = () => [...Object.entries(now).filter(([id]) => MAP_ID !== 'tutorial' || spoken(id, c)).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : MAKERS5.includes(id) ? SIDE.makers : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at, grow: growsOf(id) })), ...D.grown?.() ?? []];
+  D.sideJobs = () => [...Object.entries(now).filter(([id]) => (!D.apart || D.apart.id === id) && (MAP_ID !== 'tutorial' || spoken(id, c))).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : MAKERS5.includes(id) ? SIDE.makers : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at, grow: growsOf(id) })), ...D.apart ? [] : D.grown?.() ?? []];
 }
