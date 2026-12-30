@@ -9,6 +9,7 @@ import { past } from '../second/story.js';
 import { yours as island, noted, COAT, atStation, platform } from './kit.js';
 import { early, whereTo } from './trips.js';
 import { lakebed, LEVELS } from './lakebed.js';
+import { beside } from './dayoff.js';
 import { STORM, OUT, holdGates } from '../skytown.js';
 import { TRIP as W } from './words.js';
 
@@ -30,8 +31,9 @@ export function steps(D) {
   };
   function* about() {
     const g = gate(), main = { goal: W.goal(MAPS[mapOfPart(part)].name), note: W.note }; DRESS[MAP_ID]?.(); D.dress(state.build, { who: COAT, mark: null }); D.place(g.x, g.z, g.face);
-    island(D, { jobs: () => [{ id: 'train', group: 'Story', title: main.goal, note: main.note, at: platform() }], shop: null, bridge: false });
-    yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(D.still ? W.still : W.say, 5); })()); D.boarding = true; for (;;) { yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, W.take, 1, true); if (yield* whereTo(D)) break; } }, { hour, month });
+    const off = MAP_ID === 'highflange' && HOBBY.cup ? beside(D) : null;      // (what the day off there has had since 2026-12-30)
+    island(D, { jobs: () => [...off?.jobs() ?? [], { id: 'train', group: 'Story', title: main.goal, note: main.note, at: platform() }], shop: null, bridge: false });
+    yield* D.free(function* () { if (off) S.par(off.missed(hour)); S.par((function* () { yield* S.wait(1); S.say(D.still ? W.still : W.say, 5); })()); D.boarding = true; for (;;) { yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, W.take, 1, true); if (yield* whereTo(D)) break; } }, { hour, month });
     yield* S.fade(1, 0.8);
   }
   return [{ id: 'about', run: about }];

@@ -14,7 +14,7 @@ const PI = Math.PI, ALL = ['Marit', 'Teo', 'Pip', 'Duncan'], HALF = 3.8;
 const CORNER = TOP.later(1262), QUAY = { x: -20, z: 516 };
 
 // What every scene here has: the road, the four of them, you on a board, and places along the road.
-function kit(D, K) {
+export function kit(D, K) {
   const { S, V, b, input, height, clamp, wrap, sound, host } = D, road = lane(world.PATHS.find(p => p.name === 'Long Spoke Road').pts), sk = host.skating;
   const Q = { road, pack: [], at: (s, side = 0, up = 0) => { const p = road.at(s, side); return V(p.x, height(p.x, p.z) + up, p.z); },
     // Somebody of the four stood about, or anybody else with a look: at a place, facing a way.
@@ -105,7 +105,7 @@ export const MOMENTS = {
     };
     S.wide(true); const eye = Q.at(LINE + 9, -3.6, 1.5); S.look(eye, M.at().setY(M.want.y + 1.1), 42); yield* S.fade(0, 0.5); yield* Q.say('Marit', 'Anybody can go.', 1.6); yield* Q.say('Marit', 'Stop on the line.', 1.5); S.wide(false);
     for (let n = 0; ; n++) {
-      const r = yield* go(LINE - 68, 5, LINE, () => `<b>${Q.btn('L2', 'S', 'Brake')}</b>Drag a foot, and stop on the line`, q => q);
+      const r = yield* go(LINE - 68, 5, LINE, () => `<b>${Q.btn('□', 'S', 'Brake')}</b>Drag a foot, and stop on the line`, q => q);
       if (!r.far) { for (const F of four) F.do('cheer'); yield* Q.settle(1); yield* Q.say(Math.abs(r.off) < 2.5 ? 'Pip' : 'Marit', Math.abs(r.off) < 2.5 ? 'On the line! On the actual line!' : 'That’s stopped. That’ll do.', 2); break; }
       if (n > 1) { yield* Q.settle(1.4); yield* Q.say('Marit', 'You’ll stop when you want to.', 1.9); break; }
       yield* Q.say('Pip', ['That’s the wrong side of it.', 'I did that. I was four.'][n], 1.8);
@@ -132,7 +132,7 @@ export const MOMENTS = {
     S.wide(true); const c = Q.at(CORNER + 13, bend * 1.5, 1.5); S.look(c, T.at().setY(T.want.y + 1.1), 44); yield* S.fade(0, 0.5); yield* Q.say('Teo', 'One corner. That’s the whole film.', 2.1); yield* S.fade(1, 0.3); S.wide(false);
     let best = null, clean = false;
     for (let n = 0; n < 5; n++) {
-      Q.on(from, 7, 0); K.sun(hour); const tape = []; let t = 0, due = 0, fell = false, foot = 0, slow = 99, wide = 0, wob = 0, was = 0, most = 0; S.title(n ? `Take ${n + 1}` : 'Take 1'); S.par((function* () { yield* S.wait(1.2); S.title(''); })()); S.par(S.fade(0, 0.3)); if (!n) S.hint(`<b>${Q.btn('R2', 'W', 'Stick up')}</b>Tuck &nbsp; <b>${Q.btn('Left stick', 'A D', 'Stick')}</b>Lean, and hold it`);
+      Q.on(from, 7, 0); K.sun(hour); const tape = []; let t = 0, due = 0, fell = false, foot = 0, slow = 99, wide = 0, wob = 0, was = 0, most = 0; S.title(n ? `Take ${n + 1}` : 'Take 1'); S.par((function* () { yield* S.wait(1.2); S.title(''); })()); S.par(S.fade(0, 0.3)); if (!n) S.hint(`<b>${Q.btn('L2', 'W', 'Stick up')}</b>Tuck &nbsp; <b>${Q.btn('Left stick', 'A D', 'Stick')}</b>Lean, and hold it`);
       yield* Q.down({ to, v0: 6, name: 'Round Teo’s corner', each: (dt, s, v, side) => {
         const q = Q.board; watch = V(b.x, b.y + 1, b.z); t += dt; if (s > from + 26) S.hint(); if (q.fall) fell = true; if (s > CORNER - 45) { if (q.foot > 0.3) foot += dt; slow = Math.min(slow, v); } most = Math.max(most, v); if (Math.abs(side) > HALF) wide += dt; wob += Math.abs(q.lean - was); was = q.lean;
         if (s > CORNER - 62 && s < CORNER + 42 && (due -= dt) <= 0) { due += 0.1; tape.push([b.x, b.z, q.h, q.chi, q.tuck, q.lean, q.fall ? 1 : 0, q.glove, q.foot, q.out ? 1 : 0].map((x, i) => Math.round(x * (i < 2 ? 100 : 1000)) / (i < 2 ? 100 : 1000))); }

@@ -57,7 +57,7 @@ export const YEAR_STEPS = {
   thaw: [['rain', 'Rain in the night'], ['out', 'Wheel to wheel'], ['two', 'The other glove'], ['lights', 'Nothing but water'], ['dry', 'They all saw'], ['rest'], ['ring', 'Nearly spring'], ['after']],
   soup: [['ask', 'Lunch'], ['ride', 'Emil on the back'], ['lake', 'Something about Emil'], ['window', 'Two bowls'], ['home', 'Once round']],
   mild: [['snow', 'The last of the snow']],
-  march: [['change', 'You’re looking at it'], ['throws', 'It goes in'], ['sits', 'Sit down'], ['four', 'Four'], ['rest'], ['ring', 'No puddles'], ['after']],
+  march: [['come'], ['change', 'You’re looking at it'], ['cups', 'A spare hand'], ['east'], ['throws', 'It goes in'], ['up'], ['sits', 'Sit down'], ['stands', 'Stand up'], ['four', 'Four'], ['rest'], ['ring', 'No puddles'], ['after']],
   hole: [['home', 'There’s one left'], ['lane', 'That’s dry'], ['look', 'Not yet'], ['after']],
   april: [['light', 'Your light’s gone'], ['in', 'The night you came'], ['behind', 'Don’t let yourself see you'], ['street', 'Further back'], ['wren', 'Nice jacket'], ['back', 'Before it dries up'], ['jacket', 'Who bought it?'], ['after']],
   fair: [['axle', 'No fair'], ['towns', 'Three towns']],

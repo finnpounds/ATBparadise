@@ -12,12 +12,16 @@ import { PATHS } from '../world.js';
 import { water } from '../water/kit.js';
 import { phoneBox } from './phone.js';
 import { NOW } from './fair.js';
-import { people, yours as island, board, platform, note, COAT } from './kit.js';
+import { people, yours as island, board, platform, note, noted, COAT } from './kit.js';
+import { STATION } from '../venues.js';
+import { dayoff } from './dayoff.js';
 import { MARCH as W } from './earlywords.js';
 
+const HALFWAY = { x: -37, z: -326, face: Math.PI };      // by the foot of the Summit Chair (LIFTS, world.js)
 const PI = Math.PI, MAR = 0.5, STEEL = 0xaab2b8;
 export const rider = { who: COAT, mark: null };
-export const start = D => D.P.gate;
+const train = () => { const [x, z, face] = STATION.arrive; return { x, z, face }; };
+export const start = train;
 const hexKey = () => solid([[C(0.004, 0.004, 0.11, 6), STEEL, 0, 0, 0], [C(0.004, 0.004, 0.035, 6).rotateZ(PI / 2), STEEL, 0.016, 0.055, 0]]);
 const disc = c => solid([[C(0.106, 0.115, 0.022, 18), c, 0, 0, 0], [C(0.06, 0.06, 0.003, 18), 0xf4efe2, 0, 0.012, 0]]);
 // A longboard, its middle on the road and its nose along +z.
@@ -27,12 +31,21 @@ const longboard = c => solid([[B(0.235, 0.014, 0.78), 0xb98a52, 0, 0.115, 0], [C
 const legs = () => solid([-1, 1].flatMap(s => [[B(0.1, 0.09, 0.27), 0x5a3d28, s * 0.09, 0.17, 0.42, 0, s * 0.12], [C(0.056, 0.05, 0.4, 10), 0x3c5273, s * 0.13, 0.32, 0.3, -0.5], [C(0.075, 0.06, 0.42, 10), 0x3c5273, s * 0.13, 0.38, 0.06, 1.05]]));
 
 export function steps(D) {
-  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face, read, listPaper } = people(D, K, FOLK), SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, BALL = H.meshes.cup.ball, UP = V(cup.ball.x, cup.ball.y, cup.ball.z), DOWN = V(cup.lain.x, cup.y + cup.ball.r * 0.96, cup.lain.z);
+  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), ppl = people(D, K, FOLK), { talk, murmur, folk, face, read, listPaper } = ppl, SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, BALL = H.meshes.cup.ball, UP = V(cup.ball.x, cup.ball.y, cup.ball.z), DOWN = V(cup.lain.x, cup.y + cup.ball.r * 0.96, cup.lain.z);
   const stand = about => { H.set('cup', { whole: false, going: false }); for (const k of ['top', 'chains']) H.set(k, { whole: true, going: true }); H.folk(about); S.later(() => H.folk(true)); };
   const held = (hour, wind = 5, sky = 'fair') => { stand(false); D.dress(state.build, { who: COAT, mark: null }); D.host.month(MAR); D.clock(hour); D.sky(sky, { wind }); state.weather.wet = 0; D.show('none'); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8a7a62, 0.45)); };
   const creak = (k = 0.6) => sound.creak?.(k);
   const square = () => set(D, K, { x: -40, z: -8.6 }, { exact: true, yaw: PI });
   const wim = () => { const J = cup.folk.judge, F = folk('Wim', J.x, J.z, J.a, { sit: 1, seat: 0.44 }); F.y = J.y; return F; };
+
+  // ---- The island yours: to ride about on between one thing and the next, to where you are going; as far as the telephone, after; and then as long as you like. ----
+  const off = dayoff(D, K, ppl, held);
+  const roam = function* (run, hour, jobs, list = W.doing) { island(D, { jobs: () => [...jobs(), ...list === W.doing ? off.jobs() : []], list: () => list, shop: W.shop, book: W.book, bridge: false }); stand(true); state.weather.wet = 0; yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: MAR }); yield* S.fade(1, 0.5); };
+  // Somewhere to be, whenever you get there.
+  const going = (id, w, to, r, hour, says = () => { if (w.say) S.say(w.say, 5); }) => roam(function* () { D.goal(w.goal, to); S.par((function* () { yield* S.wait(1.2); says(); })()); yield* D.reach(to, r); }, hour, () => [{ id, group: 'Story', title: w.goal, note: w.note, at: to }], w.doing ?? W.off);
+  function* come() { const g = train(); D.place(g.x, g.z, g.face); yield* going('come', W.come, { x: -39, z: -5 }, 7, 9.6); }
+  function* east() { const T = chains.tee; D.place(-36, -3, 0.2); yield* going('east', W.east, { x: T.x, z: T.z }, 12, 10.6, () => off.told('cups')); }
+  function* up() { const w = top.wheel.stand; D.place(HALFWAY.x, HALFWAY.z, HALFWAY.face); yield* going('up', W.up, { x: w.x, z: w.z + 2 }, 12, 13.6); }
 
   // ---- Off the train, and across to where the noise ought to be coming from. In its own puddle the ball is still where it belongs. ----
   function* change() {
@@ -87,8 +100,8 @@ export function steps(D) {
       show(); D.sat = { u, bend, v, off };
     }
     S.hint(); for (let s = 0; s < 0.6;) { s += yield; v = Math.max(0, v - 4 * 0.016); show(); }
-    // Pulled up, and Dee has got up already.
-    yield* S.fade(1, 0.35); me.visible = false; const c = at(q), g = at(q + 2.4, 0.4); D.clock(15.84); Object.assign(dee.want, { sit: null, glide: false, x: g.x, z: g.z, face: g.head + PI }); dee.y = null; hers.position.set(g.x + 0.7 * Math.cos(g.head), height(g.x, g.z), g.z - 0.7 * Math.sin(g.head)); E.shut = false; E.still = false; E.at.set(c.x, height(c.x, c.z) + 1.6, c.z); E.yaw = c.head; E.fov = 50; E.face(c.head, 0); K.eyes(E, 0.6); dee.see(E.at); yield* S.fade(0, 0.45); yield* talk(E, { Dee: dee }, W.late); yield* S.fade(1, 0.6);
+    // Pulled up, and Dee has got up already. The rest of it is ridden stood up (dayoff.js).
+    yield* S.fade(1, 0.35); me.visible = false; const c = at(q), g = at(q + 2.4, 0.4); D.clock(14.9); Object.assign(dee.want, { sit: null, glide: false, x: g.x, z: g.z, face: g.head + PI }); dee.y = null; hers.position.set(g.x + 0.7 * Math.cos(g.head), height(g.x, g.z), g.z - 0.7 * Math.sin(g.head)); E.shut = false; E.still = false; E.at.set(c.x, height(c.x, c.z) + 1.6, c.z); E.yaw = c.head; E.fov = 50; E.face(c.head, 0); K.eyes(E, 0.6); dee.see(E.at); yield* S.fade(0, 0.45); yield* talk(E, { Dee: dee }, W.stand); yield* S.fade(1, 0.6);
   }
 
   // ---- Ten past four. ----
@@ -101,10 +114,8 @@ export function steps(D) {
     const o = S.add(hexKey()); dee.do('give'); yield* K.turn(E, face(dee), 0.6, 52); murmur('Dee', W.back[0].slice(5)); yield* S.line(W.back[0]); yield* K.pass(o, dee, E.p(0.14, -0.2, 0.46), { secs: 0.7 }); arm.grip(o.position.clone(), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.8); yield* S.line(W.back[1]); o.visible = false; arm.hide(); sound.horn?.(0.3); yield* S.wait(0.6); yield* talk(E, cast, W.train); note('hobbyday'); yield* S.fade(1, 0.8);
   }
 
-  // ---- The island yours, as far as the telephone; Hal's end of it, with Pim on; and as long as you like after. ----
-  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.doing, shop: W.shop, book: W.book, bridge: false }); stand(true); state.weather.wet = 0; yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: MAR }); yield* S.fade(1, 0.5); };
-  function* rest() { const p = D.P.phone; D.place(-36, -3, 0.2); yield* roam(function* () { D.goal(W.goal, p); S.par((function* () { yield* S.wait(1); S.say(W.say, 4); })()); yield* D.taken(p, W.at, 5); }, 16.4, () => [{ id: 'ring', group: 'Story', title: W.goal, note: W.note, at: p }]); }
+  function* rest() { const p = D.P.phone; D.place(-36, -3, 0.2); yield* roam(function* () { S.par(off.missed(16.4)); D.goal(W.goal, p); S.par((function* () { yield* S.wait(1); S.say(W.say, 4); if (!noted('stood')) return; yield* S.wait(5); off.told('stood'); })()); yield* D.taken(p, W.at, 5); }, 16.4, () => [{ id: 'ring', group: 'Story', title: W.goal, note: W.note, at: p }]); }
   function* ring() { held(17.4, 3, 'broken'); D.sunset('rose'); const { ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: 'Ring Hal', skin: SKIN }); yield* ear(W.hello); yield* S.wait(0.6); yield* ear(W.pim); yield* S.wait(0.3); yield* ear(W.saturday); yield* S.wait(0.5); yield* ear(W.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
-  function* after() { const p = D.P.phone, H1 = W.home; D.place(p.x + 2, p.z - 1.5, p.face); yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(H1.say, 5); })()); yield* board(D, H1); }, 9.5, () => [{ id: 'train', group: 'Story', title: H1.goal, note: H1.note, at: platform() }]); }
-  return [{ id: 'change', run: change }, { id: 'throws', run: throws }, { id: 'sits', run: sits }, { id: 'four', run: four }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }];
+  function* after() { const p = D.P.phone, H1 = W.home; D.place(p.x + 2, p.z - 1.5, p.face); yield* roam(function* () { S.par(off.missed(9.5)); S.par((function* () { yield* S.wait(1); S.say(H1.say, 5); })()); yield* board(D, H1); }, 9.5, () => [{ id: 'train', group: 'Story', title: H1.goal, note: H1.note, at: platform() }]); }
+  return [{ id: 'come', run: come }, { id: 'change', run: change }, { id: 'cups', run: () => off.cups(10.3) }, { id: 'east', run: east }, { id: 'throws', run: throws }, { id: 'up', run: up }, { id: 'sits', run: sits }, { id: 'stands', run: () => off.stands(15.1, { hour: 15.84, words: W.late }) }, { id: 'four', run: four }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }];
 }

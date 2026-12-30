@@ -17,6 +17,7 @@ import { routeBetween } from '../riders.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { water, SOMEBODY, BIKE } from '../water/kit.js';
+import { beside } from './dayoff.js';
 import { people, yours as island, three, board, note, noted, COAT, PEOPLE } from './kit.js';
 import { give } from './tools.js';
 import { FAIR as W, LEAVE4 } from './words.js';
@@ -62,7 +63,8 @@ export function steps(D, second = false) {
   // ---- The wheel and the lift, in either order; and whatever else there is to do. ----
   const roam = function* (run, hour, words) {
     const jobs = () => ['top', 'chains'].filter(k => !noted(`fair-${k}`)).map(k => ({ id: k, group: 'Story', title: W.goals[k], note: W.notes[k], at: spots[k] })).concat(noted('fair-top') && noted('fair-chains') && !noted('fair-ball') ? [{ id: 'ball', group: 'Story', title: W.goals.ball, note: W.notes.ball, at: spots.ball }] : []);
-    island(D, { jobs, list: () => words, shop: noted('fair-ball') ? W.open : W.shop, book: W.book, bridge: false }); stand(!!noted('fair-ball'), !!noted('fair-top'), !!noted('fair-chains'), true); yield* D.free(run, { hour, month: MAY });
+    const off = noted('fair-top') ? beside(D) : null;      // (Dee is at the wheel till then)
+    island(D, { jobs: () => [...jobs(), ...off?.jobs() ?? []], list: () => words, shop: noted('fair-ball') ? W.open : W.shop, book: W.book, bridge: false }); stand(!!noted('fair-ball'), !!noted('fair-top'), !!noted('fair-chains'), true); yield* D.free(function* () { if (off) S.par(off.missed(hour)); yield* run(); }, { hour, month: MAY });
   };
   const spots = { top: { x: top.wheel.x, z: top.wheel.z + 9.4 }, chains: { x: chains.lift.x + chains.lift.u[0] * 4.6, z: chains.lift.z + chains.lift.u[1] * 4.6 }, ball: { x: NOW.x, z: NOW.z + 5.5 } };
   function* towns() {
