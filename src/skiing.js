@@ -6,7 +6,7 @@
 import { FALLS } from './tumble.js';
 import { waxed, wearWax } from './lastchair.js';
 import { onNow } from './skishop.js';
-import { newSkier, newFeet, feetOf, triggerOf, stepSki, evened, snowUnder, startRun } from './ski.js';
+import { newSkier, newFeet, feetOf, triggerOf, newShoulders, shouldersOf, stepSki, evened, snowUnder, startRun } from './ski.js';
 import { createSkiMesh, createSkiSnow, createSkiRuns } from './skiMesh.js';
 import { createSkiSound } from './skisound.js';
 import { pistes, pisteAt } from './pistes.js';
@@ -66,6 +66,7 @@ export function createSkiing({ scene, world: laid, bike, bikeMesh, state, sound,
   }
   // What the skis' small tree has unlocked (can: { snow, float }): snow of your own where there is none, and in the air a held hop to come down like a flake.
   const mine = createSkiMagic({ scene, world }), own = (x, z) => can().snow && Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) < LEAST, FLAKE = 2.4;      // m/s down (a guess)
+  const hands = newShoulders();
   const level = { legs: 0, view: 0 };                       // m the body and the camera ride above (+) or below the ground just here, so that lumps go into the knees
   function evenOut(dt) {
     const on = s.grounded && !s.rail && !(s.down > 0), to = (k, secs, most, r) => { const w = on ? Math.max(-most, Math.min(most, evened(s, world, secs))) : 0; level[k] += (w - level[k]) * (1 - Math.exp(-r * dt)); };
@@ -120,6 +121,8 @@ export function createSkiing({ scene, world: laid, bike, bikeMesh, state, sound,
 
     // One frame of it. input: ski.js's. Returns { tricks: [[caps, name], ...], turned }.
     frame(dt, input, pad) {
+      const b = shouldersOf(hands, { tail: input.tail, nose: input.nose, push: input.tuck > 0.5 }, s, dt);
+      input = { ...input, press: b.press, hop: Math.max(input.hop, b.hop), legs: Math.max(input.legs || 0, b.legs), tuck: b.stay ? 0 : input.tuck };
       bikeMesh().visible = false;
       const surface = world.surfaceAt(s.x, s.z), here = pisteAt(s.x, s.z, all()), y = year(), depth = Math.max(y.snow ?? 0, world.capAt?.(s.x, s.z) ?? 0);
       const made = own(s.x, s.z); s.own = made;

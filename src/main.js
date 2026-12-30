@@ -7174,11 +7174,11 @@ function skiFrame(dt, pad, now) {
   skiing.holds(railHand(dt, pad, skiing.smokeAt(), skiing.handFree()));      // a drink, a smoke or a bite, as on the bike: L3, or V N Y T
   weatherNow(dt);
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
-  // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose.
+  // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose, and ✕ or W pops off them.
   const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0), pressed = k => pad?.pad.buttons[k]?.pressed ? 1 : 0;
   // The right stick is the feet while they are on the snow (J and L on the keys slide), and looks round and picks the grab when they are not; R2 slides by how far it is pulled, L2 tucks. As the boards have it (boarding.js).
   const feet = skiing.feet(), low = pad?.pad.buttons[6]?.value ?? 0, squeeze = skiing.squeezed(pad?.pad.buttons[7]?.value ?? 0, i.steer), asks = skiing.asks(pad?.pad.axes[2] || 0, pad?.pad.axes[3] || 0, dt), look = feet ? 0 : 1;
-  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, low, brake: Math.max(i.brake, i.front, i.rear, squeeze.brake), slide: Math.max(-1, Math.min(1, (asks.slide || squeeze.slide) + held('KeyL') - held('KeyJ'))), flick: asks.flick, ease: asks.ease, back: down, press: Math.max(held('KeyE'), pressed(5)) - Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: Math.max(+(i.hopHeld || i.hop), asks.hop), pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
+  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, low, brake: Math.max(i.brake, i.front, i.rear, squeeze.brake), slide: Math.max(-1, Math.min(1, (asks.slide || squeeze.slide) + held('KeyL') - held('KeyJ'))), flick: asks.flick, ease: asks.ease, back: down, nose: Math.max(held('KeyE'), pressed(5)), tail: Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: Math.max(+(i.hopHeld || i.hop), asks.hop), pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
   if (got.tricks.length) tricks(got.tricks);
   riding.kick = Math.max(riding.kick, got.kick);
   skiing.draw(dt, firstPerson());
@@ -7380,10 +7380,10 @@ function getDown() { if (horseback.canStop()) { horseback.stop(); firstFrame = t
 const skisHere = lines => (!SECOND || second?.skis) && (lines.some(o => !o.l.boat && o.l.kind !== 'cable') || nearGarage() || talkTo() >= 0) && skiing.season(bike.x, bike.z);
 // How to ski, said once with keys and once with a controller: the first time each is used on skis.
 function skiWords() {
-  const how = padSeen ? 6 : 4; if ((state.ski?.told ?? 0) >= how) return;
+  const how = padSeen ? 7 : 5; if ((state.ski?.told ?? 0) >= how) return;
   (state.ski ??= { runs: 0, fell: 0, top: 0, best: {} }).told = how;
   if (BARE) toast(padSeen ? 'Left stick turns. ✕ skates, L2 tucks. R2 slides, and all of it stops.' : 'A and D turn. W skates, then tucks. S stops.', 6);      // only what gets you down: the rest was seven lines over somebody talking
-  else toast(padSeen ? 'On skis. Left stick turns; ✕ skates, L2 tucks. R2 slides, a little for a little, all of it stops; so does the right stick across: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: steer a little to turn on it, all the way to spin, slide to slash; any lip throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose: over any lip it throws you up. Hold Space and let go to jump.', 11);
+  else toast(padSeen ? 'On skis. Left stick turns; ✕ skates, L2 tucks. R2 slides, a little for a little, all of it stops; so does the right stick across: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: steer a little to turn on it, all the way to spin, slide to slash, ✕ to pop off it; any lip throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose, and press W to pop off it; over any lip it throws you up. Hold Space and let go to jump.', 11);
 }
 function skisOn(loan) {
   if (loan) lent.add('ski'); else lent.delete('ski');

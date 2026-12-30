@@ -8156,7 +8156,7 @@ if (world.PARKS) {
 // moves nothing, and takes only trees and shrubs; on made-up hills a carve holds its line, the shape of the turns is what keeps the speed down, a hockey stop stops, and pops, spins, flips
 // and falls do as they say; every run on the map can be skied from top to bottom; and every rail the bike has is slid on skis.
 {
-  const { newSkier, stepSki, newFeet, feetOf, triggerOf } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
+  const { newSkier, stepSki, newFeet, feetOf, triggerOf, newShoulders, shouldersOf } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = all(), stood = TREES.length, t0 = performance.now(), cut = cutRuns(world), runs = pistes(world), ms = performance.now() - t0;
   expect(all() === had && cut === stood - TREES.length && cut < stood * 0.03, `cutting the ski runs moved something, or felled too much: ${cut} of ${stood}`);
   const hill = (f, blockedAt = () => null) => ({ height: f, surfaceAt: () => 'dirt', blocked: blockedAt, HALF: 1e5, GRINDS: [] }), slope = p => hill((x, z) => -p * z), speed = s => Math.hypot(s.vx, s.vz);
@@ -8184,6 +8184,15 @@ if (world.PARKS) {
   // Butters: held and steered it goes round, let go of it comes down forward or switch, never over, and barely slower; popped, it goes on in the air; the stick drawn back is the tail, but not in a turn.
   for (const press of [1, -1]) for (const T of [0.3, 0.55, 0.8, 1.1, 1.6]) { const { s, ev, has } = go(slope(0.2), 8, 5, t => (t < T ? { press, steer: 1 } : {})), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(!has('fall') && !s.press && !s.spun && (T < 0.5 || /butter \d{3}/.test(name)) && speed(s) > 7, `a butter ${press} held ${T} s: ${name || 'nothing'}, ${speed(s).toFixed(1)} m/s`); }
   { const { ev } = go(slope(0.2), 9, 4, t => (t < 0.6 ? { press: 1, steer: 1, hop: t > 0.2 } : { steer: t < 0.9 ? 1 : 0 })), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(/Nose butter/.test(name) && ev.some(e => e.kind === 'pop'), `popped out of a butter: ${name}`); }
+  // L1 and R1 as the hands have them: ✕ pops you off, higher the longer it was bent; let go of alone it sets you down; ✕ down from before is not a press; the button still held after it is no flip; both is flat.
+  {
+    const hands = f => { const k = newShoulders(); let flips = 0, crouch = 0, press = 0; const r = go(slope(0.15), 9, 3, (t, s) => { const b = f(t), o = shouldersOf(k, b, s, DT); flips = Math.max(flips, Math.abs(s.flip)); if (s.grounded) { crouch = Math.max(crouch, s.crouch); press = Math.max(press, s.press ? 1 : 0); } return { press: o.press, hop: o.hop, legs: o.legs, pitch: 0 }; }), l = r.ev.find(e => e.kind === 'land'); return { up: l?.air ?? 0, pops: r.ev.filter(e => e.kind === 'pop').length, fell: r.has('fall'), flips, crouch, press }; };
+    for (const end of ['tail', 'nose']) {
+      const tap = hands(t => ({ [end]: t < 0.1, push: t > 0.05 && t < 0.15 })), full = hands(t => ({ [end]: t < 1.5, push: t > 0.6 && t < 0.7 })), down = hands(t => ({ [end]: t < 0.6 })), old = hands(t => ({ [end]: t > 0.2 && t < 0.8, push: true }));
+      expect(tap.pops === 1 && full.pops === 1 && full.up > tap.up + 0.2 && !full.fell && !full.flips && down.pops === 0 && old.pops === 0 && down.press && !down.fell, `popping off the ${end}: ${JSON.stringify([tap, full, down, old])}`);
+    }
+    const both = hands(t => ({ tail: t < 0.8, nose: t < 0.8, push: t > 0.6 && t < 0.7 })); expect(both.pops === 1 && !both.press && both.crouch > 0.8 && !both.fell, `L1 and R1 together: ${JSON.stringify(both)}`);
+  }
   // Finn, 2026-12-27: "for the nose and tail butter, you can also kind of like turn in them ... nose press up around a corner a little, or ... tail slash".
   for (const press of [1, -1]) {
     const turn = way => go(slope(0.2), 9, 2.5, t => t < 2 ? { press, steer: 0.6 * way } : {}), [l, r] = [turn(-1), turn(1)], sl = go(slope(0.2), 9, 2, t => t < 1.2 ? { press, slide: t > 0.3 && t < 1 ? 1 : 0 } : {}), name = e => e.ev.find(q => q.kind === 'trick')?.name ?? 'nothing';
