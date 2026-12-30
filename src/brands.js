@@ -5,7 +5,7 @@ import { BRANDS, MAKERS, GRADES } from './makers.js';
 import { lineOf, regroup, reword, PLAIN } from './partnames.js';
 import { redraw } from './ownframes.js';
 
-// A maker's name as it is said and as it is painted on a down tube: "Dottie Rae", not "Dottie Rae Machine Works".
+// A maker's name as it is said and as it is painted on a down tube: "RAE", not "RAE Machine Works".
 const TAIL = / (& Daughters|Machine Works|Industries|Engineering|Bicycle Works|Bicycle Co\.|Cycle Works|Klunker Co\.|Hub Co\.|Grip Co\.|Rim Co\.|Cable Co\.|Tube & Wire|Works|Cycles|Rubber|Sewing|Bags|Racing|Titanium)$/;
 export const short = by => MAKERS[by].name.replace(TAIL, '');
 
@@ -55,7 +55,7 @@ export function turnsUp(list, roll) {
 
 // A save, a saved build or a shared link from before the made-up names has the old ones written in it (a kept bike, a photo, a set of wheels): the same thing by its new name, however deep.
 // What somebody typed themselves stays, unless it is a whole old name, maker and all. Finn, 2026-12-28: "No more real frame names in the game."
-const WAS = new Map();
+const WAS = new Map([['Dottie Rae Machine Works', 'RAE Machine Works'], ['Dottie Rae', 'RAE']]);      // the maker's own first name (Finn, 2026-12-30: "for dottie rae, change it to RAE")
 let old = null;
 export function renamed(v) {
   if (typeof v === 'string') return v.length > 300 || !/[A-Z0-9].* /.test(v) || !WAS.size ? v
@@ -101,11 +101,11 @@ const BIKES = {
   antelope: ['Pronghorn errand bike', 'Swept bars, a Bushel basket and Dicke Birnes. Fetches groceries.'], xo1: ['Hugs all-rounder', 'Skinny 26s and Grove Low bars: quick about town, happy on gravel.'],
   pinemtn: ['Cedar Ridge ninety', 'Ridge 90, Ember and Arrowhead. A trail bike from when that was all there was.'], zaskar: ['Quartzite with long brakes', 'A ball-burnished race hardtail on Alpine, stopped by linear-pull brakes.'], ridgerunner: ['Goat Runner commuter'],
   crisscross: ['Crosswalk town bike'], beast: ['Brute of the Basement', 'The Drainpipe, on Pincushions and twist shifters.'], sundance: ['Drop-bar Moondance'], yoeddy: ['Attaboy Murray! race build', 'Summit, radial front wheel, Fencepost. Somebody\'s whole 1996 pay packet.'],
-  merlin: ['Morgana titanium', 'Bare titanium, Whetstone hubs and the first Summit.'], p23: ['Fillet 19, Dottie\'s and Apiary', 'Cousin E cranks, Dottie Rae brakes, purple Apiary hubs.'], bridgeclub: ['Bingo Night, ready to go'], steamroller: ['Rolling Pin fixed gear'], onebyone: ['One Thing single speed'],
+  merlin: ['Morgana titanium', 'Bare titanium, Whetstone hubs and the first Summit.'], p23: ['Fillet 19, RAE and Apiary', 'Cousin E cranks, RAE brakes, purple Apiary hubs.'], bridgeclub: ['Bingo Night, ready to go'], steamroller: ['Rolling Pin fixed gear'], onebyone: ['One Thing single speed'],
   spacehorse: ['Moon Pony gravel bike', 'Gravelway, drops and hydraulic-over-cable discs. The quick one.'], clem: ['Walter Plum Jr. with a basket', 'Grove bars, a big basket, a sprung saddle. There is no hurry.'], crosscheck: ['Both Ways commuter'], stargazer: ['Moonwatcher, bags and all'],
   piolet: ['Edelweiss porteur'], krampus: ['Bogeyman trail bike', 'Big wheels, one ring, Nobbut brakes. Point it down something.'], pugsley: ['Snowplow for the snow', 'Four-inch Petes on Wanda Lites. January\'s answer.'], 'omnium-cargo': ['Flatbed Grocer'], 'omnium-mini-max': ['Flatbed Half Grocer'],
-  'boom-boat': ['Dinghy mini velo'], neutrino: ['Pip mini velo', 'Dicke Birnes, a basket and swept bars on 20-inch wheels. The best thing to park in a kitchen.'], romanceur: ['Flirtateür randonneur', 'Mitten Pass tires, Dottie Rae brakes, Whetstone cranks and hubs, a Mirabelle saddle.'],
-  appaloosa: ['Palomino, the works', 'Nickel shifters, Pelican bars, Dottie Rae brakes, a leather saddle and racks at both ends. A bike to keep.'], chunk: ['Crouton Lump, dream build', 'Apiary hubs, Dragonflies, Clampdowns, a Caboose stem. The one in the window.'],
+  'boom-boat': ['Dinghy mini velo'], neutrino: ['Pip mini velo', 'Dicke Birnes, a basket and swept bars on 20-inch wheels. The best thing to park in a kitchen.'], romanceur: ['Flirtateür randonneur', 'Mitten Pass tires, RAE brakes, Whetstone cranks and hubs, a Mirabelle saddle.'],
+  appaloosa: ['Palomino, the works', 'Nickel shifters, Pelican bars, RAE brakes, a leather saddle and racks at both ends. A bike to keep.'], chunk: ['Crouton Lump, dream build', 'Apiary hubs, Dragonflies, Clampdowns, a Caboose stem. The one in the window.'],
   loglady: ['Lumber Queen, turquoise and Apiary', 'Apiary hubs, Dragonflies, Nobbut brakes. Climbs quietly, comes down fast.'],
   'wide-beach-29-': ['Beach 29+', 'Three-inch Gnocchis on big wheels. Rolls the flats all day.'], 'wide-snow-pugsley': ['Winter Snowplow', 'Petes and a big front rack. The old hand on the glacier.'], 'wide-glacier-mukluk': ['Glacier Long Johns', 'Light and quick for a fat bike, on Bandits.'], 'wide-ice-cream-truck': ['Popsicle Van'],
 };

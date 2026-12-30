@@ -1442,6 +1442,12 @@ if (!process.env.MAP) {
     for (const f of readdirSync(dir, { recursive: true })) if (f.endsWith('.js') && !/^(catalogue|completes|brands|partnames|shopkeep)\.js$/.test(f))
       for (const [i, line] of readFileSync(new URL(f, dir), 'utf8').split('\n').entries()) if (line.length < 40000 && !/^\s*(\/\/|\*)/.test(line))
         for (const m of line.replace(/\s\/\/ .*$/, '').matchAll(/'((?:[^'\\]|\\.)*)'|"([^"]*)"|`([^`]*)`/g)) { const s = m[1] ?? m[2] ?? m[3]; if (/\w[\w’',.]* [^\s×]+ \S+/.test(s) && REAL.test(s)) says.push(`${f}:${i + 1} "${s.slice(0, 60)}"`); }
+    // The same for everything that isn't a bike part (Finn, 2026-12-30: "it's showing the old item names. Like the Helinox chair one"): camp, clothes, drinks, guns, cameras, rods, boards, skis. And the housing sets.
+    const GEAR = /\b(Helinox|REI|Flexlite|Crazy Creek|Big Agnes|Outdoor Research|ENO Double|Patagonia|Levi's|Carhartt|Converse|Chuck Taylor|Giro (?!del)|L\.L\.Bean|Dickies|Vans|Oakley|Casio|Birkenstock|Pendleton|Klättermusen|Smartwool|Pearl Izumi|Teva|Chaco|Hanes|Gramicci|Five Ten|Merrell|Red Wing|Sidi|Quoc|Darn Tough|Walz|Kinco|JanSport|Rolex|Filson|North Face|OshKosh|Crocs|Dr\. Martens|Adidas|Stetson|Ray-Ban|Landyachtz|Orangatang|Powell|Rayne|Cuei|Spitfire|Nordica|Volant|McConkey|Wrist-Rocket|SimpleShot|Barnett|Crosman|Samick|Umarex|Super Soaker|Nerf|Wham-O|Tikka T3x|Ruger|Remington|Browning|Stoeger|Benelli|Kodak|Olympus|Pentax|Nikon|Portra|Tri-X|Velvia|CineStill|Bushnell|Swarovski|Sony|Panasonic|Narragansett|Pabst|Genesee|Miller High Life|Samuel Adams|Allagash|Heady Topper|Clicquot|White Claw|Twisted Tea|Downeast|Marlboro|American Spirit|Newport|Geek Bar|Elf Bar|Crave|JUUL|Clif Bar|Snickers|Top Ramen|Quaker|Hormel|AeroPress|Dunkin|Colombe|Hario|Zig-Zag|Zebco|Ugly Stik|Rapala|Mepps|Kastmaster|Oru|Bahco|Estwing|Gränsfors|Silky|Tippmann)(?![\wà-ÿ])/, old = [];
+    for (const f of readdirSync(dir, { recursive: true })) if (f.endsWith('.js') && f !== 'catalogue.js')
+      for (const [i, line] of readFileSync(new URL(f, dir), 'utf8').split('\n').entries()) if (line.length < 40000 && !/^\s*(\/\/|\*)/.test(line) && (GEAR.test(line) || f === 'shopkeep.js'))
+        for (const m of line.replace(/\s\/\/ .*$/, '').matchAll(/'((?:[^'\\]|\\.)*)'|"([^"]*)"|`([^`]*)`/g)) { const s = m[1] ?? m[2] ?? m[3]; if (GEAR.test(s) || f === 'shopkeep.js' && /name: ['"]/.test(line) && / /.test(s) && REAL.test(s)) old.push(`${f}:${i + 1} "${s.slice(0, 60)}"`); }
+    expect(!old.length, `gear with a real maker's name: ${old.join('; ')}`);
     // Nor is one left in an old save: a kept bike, a photo and a set of wheels, by their new names; what somebody typed stays.
     const { renamed } = await import('./src/brands.js'), was = renamed({ garage: [{ name: '1992 GT Karakoram', build: { frame: 'gt-karakoram-92' } }, { name: 'My Hardrock' }], wall: [{ name: '1994 Bridgestone XO-1' }] });
     expect(was.garage[0].name === '1992 Threecorner Cordillera' && was.garage[0].build.frame === 'gt-karakoram-92' && was.garage[1].name === 'My Hardrock' && was.wall[0].name === '1994 Archway Hugs', `old names in a save: ${JSON.stringify(was)}`);
@@ -9249,6 +9255,33 @@ if (!process.env.MAP) {
     const weigh = o => { let n = 0; o?.traverse(m => { const g = m.geometry; if (g) n += (g.index ?? g.attributes.position).count / 3; }); return Math.round(n); };
     const heavy = Object.entries(KINDS).flatMap(([slot, [most, draw]]) => PARTS[slot].filter(p => p.id !== 'none').map(p => [p, P.fine(false, () => weigh(draw(p))), slot === 'cranks' && p.drilled ? 12500 : most])).filter(([, n, most]) => n > most);
     expect(!heavy.length, `a simple version for other people's bikes is too heavy: ${heavy.map(([p, n, most]) => `${p.id} ${n} of ${most}`).join(', ')}`);
+  }
+
+  // Rim brakes over the fattest tire a frame takes (Finn, 2026-12-30: "Brakes going through tires, the new thicker tires, yeah, all that stuff"): 2 mm of air between the tire's round casing and every triangle of the brake and its housing.
+  // And on drop bars with bar-ends both cables leave the tape by the stem ("have them come out of the end of the bar wrapping, by the stem"), nowhere near the bars' ends.
+  {
+    const p = [0, 1, 2].map(() => new Vector3()), q = new Vector3(), hits = [], KINDS = ['paul-mini-moto', brake('v'), PARTS.brakes.find(b => b.type === 'canti' && !b.center).id];
+    let looked = 0;
+    for (const [frame, tyres] of [['w-stoop', 'teravail-coronado'], ['surly-karate-monkey', 'teravail-ehline'], ['w-quince', 'vee-bulldozer'], ['w-marmalade', 'surly-knard']]) for (const brakes of KINDS) {
+      const b = normalise({ ...STOCK, frame, brakes, rims: 'velocity-cliffhanger', tyres, basket: 'none', cargo: 'none' });
+      if (b.brakes !== brakes || b.tyres !== tyres) continue;
+      const u = buildBike(b, { rider: false, lite: true }), { L, slots, frontWheel, rearWheel } = u.userData, w = resolve(b).tyres.width / 2000; u.updateMatrixWorld(true); looked++;
+      for (const [end, wheel, R] of [['front', frontWheel, L.Rf], ['rear', rearWheel, L.R]]) {
+        const c = wheel.getWorldPosition(new Vector3()); let near = 9;
+        for (const slot of ['brakes', 'brakeHousing']) for (const g of slots[slot] ?? []) g.traverse(m => {
+          if (!m.isMesh) return; const pos = m.geometry.attributes.position, ix = m.geometry.index, N = (ix ?? pos).count;
+          for (let k = 0; k < N; k += 3) { for (let e = 0; e < 3; e++) p[e].fromBufferAttribute(pos, ix ? ix.getX(k + e) : k + e).applyMatrix4(m.matrixWorld);
+            for (let e = 0; e < 3; e++) for (let t = 0; t < 1; t += 0.25) { q.lerpVectors(p[e], p[(e + 1) % 3], t); const r = Math.hypot(q.y - c.y, q.z - c.z); if (r < R + 0.02 && r > R - 2 * w + 0.012) near = Math.min(near, Math.hypot(r - R + w, q.x) - w); } }
+        });
+        if (near < 0.002) hits.push(`${brakes} on ${frame} ${end} ${(near * 1000).toFixed(1)} mm`);
+      }
+    }
+    expect(looked >= 9 && !hits.length, `brakes in the tire (${looked} looked at): ${hits.join('; ')}`);
+    const drop = PARTS.bars.find(b => b.type === 'drop').id, end = PARTS.shifters.find(s => s.type === 'barend').id, road = PARTS.levers.find(l => l.type === 'road').id;
+    const b = normalise({ ...STOCK, bars: drop, shifters: end, levers: road }), u = buildBike(b, { rider: false, lite: true }); u.updateMatrixWorld(true);
+    const xs = []; for (const g of u.userData.slots.shiftHousing ?? []) g.traverse(m => { if (m.isMesh) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) xs.push(Math.abs(q.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).x)); } });
+    expect(b.bars === drop && b.shifters === end && xs.length && Math.max(...xs) < 0.14, `bar-end cables on drop bars (${b.bars}, ${b.shifters}) reach ${(Math.max(0, ...xs) * 1000).toFixed()} mm out from the stem`);
+    expect(u.userData.chainAt?.r > 0.03 && u.userData.chainAt.upper, 'the gears scene in the first ride has no place for its chain (userData.chainAt)');
   }
 
   // Chainrings and chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays ... make this not happen"):

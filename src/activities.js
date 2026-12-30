@@ -6110,7 +6110,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     // What can be made of what was picked (forage.js) with what is in the bag, and what is in it to cook with.
     const wild = cookable(state).map(([id, r]) => {
       const fire = r.fire && anyFire(), why = onStove() || canCook(state, id, { fire }), tea = !!r.sips;
-      return { icon: tea ? '🍵' : '🍳', name: `${tea ? 'Brew' : 'Cook'} ${r.name[0].toLowerCase()}${r.name.slice(1)}`.replace('top Ramen', 'Top Ramen'), note: why || `${sit}${needWords(r.needs)} · ${cookTime(id)} s ${fire ? 'over the fire' : 'on the stove'}, then ${r.sips ? `${r.sips} sips` : `${r.bites} bites`}`, go: !why && go(id) };
+      return { icon: tea ? '🍵' : '🍳', name: `${tea ? 'Brew' : 'Cook'} ${r.name[0].toLowerCase()}${r.name.slice(1)}`.replace('brick Ramen', 'Brick Ramen'), note: why || `${sit}${needWords(r.needs)} · ${cookTime(id)} s ${fire ? 'over the fire' : 'on the stove'}, then ${r.sips ? `${r.sips} sips` : `${r.bites} bites`}`, go: !why && go(id) };
     });
     const larder = Object.entries(pantry(state).forage ?? {}).filter(([id, n]) => n > 0 && EDIBLE[id]).map(([id, n]) => ({ icon: patchIcon(id), name: `${EDIBLE[id].one} ×${n}`, note: `For cooking: ${recipesWith(id).map(r => r.name[0].toLowerCase() + r.name.slice(1)).slice(0, 3).join(', ') || 'something'}`, go: null }));
     const stew = state.pantry?.stewpot && (() => { const fire = !mode.seat?.stove && anyFire(), why = onStove() || canCook(state, 'stew', { fire }) || !fire && noBurner(); return { icon: '🍲', name: 'Make a stew', note: why || `${sit}two things from the bag, ${cookTime('stew')} s ${fire ? 'over the fire' : 'on the stove'}: four bowls`, go: !why && go('stew') }; })();
@@ -6642,7 +6642,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     return [
       ...ROLLS.filter(([what]) => what === 'cob' || what === 'briar' ? p[what] : what !== 'bowl' || p.pipe).map(([what, icon, name]) => ({ icon, name, note: rollSays(what), go: !canRoll(state, what) && (() => doRoll(what, () => toBag(name))) })),
       p.weed > 0 && { icon: '🌿', name: `${grams(p.weed)} of ${t.name}`, note: `${t.kick >= 1.4 ? 'Heavy stuff. ' : t.kick < 0.7 ? 'Not much to it. ' : ''}Roll it or pack a bowl` },
-      p.tobacco > 0 && { icon: '👝', name: p.shag ? 'Gold Shag tobacco' : 'Drum tobacco', note: `Enough to roll about ${p.tobacco} more: cigarettes, or half of a spliff` },
+      p.tobacco > 0 && { icon: '👝', name: p.shag ? 'Gold Shag tobacco' : 'Night Ferry tobacco', note: `Enough to roll about ${p.tobacco} more: cigarettes, or half of a spliff` },
       ...sizes.map(z => ({ icon: '🧻', name: `${PAPERS[z].name} papers ×${papersOf(state, z)}`, note: `${PAPERS[z].box}: ${PAPERS[z].mm} mm long` })),
       p.tips > 0 && { icon: '🧷', name: `Filter tips ×${p.tips}`, note: 'One goes in each thing you roll' },
       p.grinder && { icon: '⚙️', name: 'Grinder', note: 'Joints and spliffs roll in about half the time' },

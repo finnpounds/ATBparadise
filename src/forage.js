@@ -210,7 +210,7 @@ export const RECIPES = {
   risotto: R('Porcini risotto', [['bolete', 2], ['herb', 1]], 14, { legs: 0.75, fed: 900, color: 0xd9bd8a, say: 'Stir. Keep stirring. No, still stirring.' }),
   truffleeggs: R('Truffle shaved over eggs', [['truffle', 1]], 6, { legs: 0.7, fed: 900, color: 0xf0d060, say: 'You could have bought a wheelset.' }),
   matsutakerice: R('Matsutake rice', [['matsutake', 2]], 14, { legs: 0.7, fed: 900, color: 0xe6d8b4, say: 'Lift the lid and the whole hillside comes out.' }),
-  forestramen: R('Top Ramen, forest style', [['mushroom', 1], ['meal.ramen', 1], ['green', 1]], 8, { legs: 0.7, fed: 840, color: 0xc89a4c, say: 'The best thing that has ever happened to that packet.' }),
+  forestramen: R('Brick Ramen, forest style', [['mushroom', 1], ['meal.ramen', 1], ['green', 1]], 8, { legs: 0.7, fed: 840, color: 0xc89a4c, say: 'The best thing that has ever happened to that packet.' }),
   nettlesoup: R('Nettle soup', [['nettle', 2]], 8, { legs: 0.5, fed: 660, color: 0x4f8a3a, say: 'Greener than anything has a right to be.' }),
   greens: R('Spring greens in butter', [['green', 2]], 6, { legs: 0.45, fed: 600, color: 0x6aa646, say: 'They squeak. That is how you know.' }),
   trout: R('Your fish, stuffed with wild greens', [['meal.fish', 1], ['green herb', 1]], 12, { fire: true, legs: 0.75, fed: 900, color: 0xd9a066, say: 'Caught it, picked it, cooked it, all before dark.' }),
@@ -248,7 +248,7 @@ export function useUp(state, needs) {
   return true;
 }
 const TAG = { berry: 'any berries', blue: 'blueberries or the like', bramble: 'raspberries or the like', sour: 'cranberries, lingonberries or elderberries', nut: 'nuts', apple: 'wild apples or pears', chestnut: 'chestnuts', mushroom: 'any good mushrooms', onion: 'ramps or wild garlic', herb: 'a wild herb', green: 'spring greens', 'green herb': 'wild greens or a herb', tropic: 'mango, guava, banana or coconut', hip: 'rose hips', tea: 'mint, wintergreen or tea leaves', ade: 'sumac', fig: 'figs', truffle: 'a truffle' };
-export const needWords = needs => needs.map(([what, n]) => { const w = what.startsWith('meal.') ? { oats: 'oatmeal', ramen: 'Top Ramen', fish: 'a fish you caught' }[what.slice(5)] : TAG[what] ?? EDIBLE[what].one.toLowerCase(); return n > 1 ? `${n} handfuls of ${w.replace(/^any /, '')}` : w; }).join(' and ');
+export const needWords = needs => needs.map(([what, n]) => { const w = what.startsWith('meal.') ? { oats: 'oatmeal', ramen: 'Brick Ramen', fish: 'a fish you caught' }[what.slice(5)] : TAG[what] ?? EDIBLE[what].one.toLowerCase(); return n > 1 ? `${n} handfuls of ${w.replace(/^any /, '')}` : w; }).join(' and ');
 setLarder({ takes, useUp, words: needWords, edible: id => !!EDIBLE[id] });
 export const cookable = state => [...Object.entries(RECIPES), ...Object.entries(TEAS)].filter(([, r]) => takes(state, r.needs));
 

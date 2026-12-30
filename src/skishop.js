@@ -9,18 +9,18 @@
 
 // long, m; wide: tip, waist and tail in mm; price: caps, a quarter of the price in dollars on the page read on 2026-12-28 (`~`: a pair nobody sells new, a guess).
 export const SKIS = [
-  { id: 'elan-scx', brand: 'Elan', name: 'SCX', price: 80, long: 1.63, radius: 12, wide: [110, 63, 105], cut: 0.8, hold: 1.08, float: 0.8, pop: 0.92, spin: 1, top: 0xf2c744, tip: 0x2a4fa0,      // ~ (the radius is worked out from the ski's shape)
+  { id: 'elan-scx', brand: 'Sidecut', name: 'Wasp Waist', price: 80, long: 1.63, radius: 12, wide: [110, 63, 105], cut: 0.8, hold: 1.08, float: 0.8, pop: 0.92, spin: 1, top: 0xf2c744, tip: 0x2a4fa0,      // ~ (the radius is worked out from the ski's shape)
     says: 'Winter of 1993. Everybody laughed at the shape. By 1998 everybody sold it.' },
-  { id: 'atomic-s9', brand: 'Atomic', name: 'Redster S9', price: 346, long: 1.65, radius: 12.5, wide: [118, 68, 104], cut: 0.83, hold: 1.25, float: 0.75, pop: 0.95, spin: 0.92, top: 0xc8202a, tip: 0x1d1f22,
+  { id: 'atomic-s9', brand: 'Bergpost', name: 'Slalom S', price: 346, long: 1.65, radius: 12.5, wide: [118, 68, 104], cut: 0.83, hold: 1.25, float: 0.75, pop: 0.95, spin: 0.92, top: 0xc8202a, tip: 0x1d1f22,
     says: 'A slalom ski. Holds like a rail on groomed snow, even on ice, and hates everything else.' },
-  { id: 'nordica-94', brand: 'Nordica', name: 'Enforcer 94', price: 200, long: 1.79, radius: 17.1, wide: [127, 94, 115.5], cut: 1.12, hold: 1.1, float: 1.15, pop: 1, spin: 0.94, top: 0x2b3238, tip: 0xd9622b,
+  { id: 'nordica-94', brand: 'Bergpost', name: 'Constable 94', price: 200, long: 1.79, radius: 17.1, wide: [127, 94, 115.5], cut: 1.12, hold: 1.1, float: 1.15, pop: 1, spin: 0.94, top: 0x2b3238, tip: 0xd9622b,
     says: 'Wood and metal, and steady. A bit of everything, for a day that has a bit of everything.' },
-  { id: 'line-blend', brand: 'Line', name: 'Blend', price: 169, long: 1.75, radius: 18.5, wide: [129, 98, 120], cut: 1.2, hold: 0.9, float: 1.2, pop: 1.1, spin: 1.2, top: 0x7fc4b4, tip: 0xe86a8a,
+  { id: 'line-blend', brand: 'Butter Dish', name: 'Medium Butter', price: 169, long: 1.75, radius: 18.5, wide: [129, 98, 120], cut: 1.2, hold: 0.9, float: 1.2, pop: 1.1, spin: 1.2, top: 0x7fc4b4, tip: 0xe86a8a,
     says: 'Soft at both ends. For butters, the park, and landing the wrong way round.' },
-  { id: 'moment-wildcat', brand: 'Moment', name: 'Wildcat', price: 220, long: 1.84, radius: 26, wide: [143, 118, 133], cut: 1.5, hold: 0.88, float: 1.6, pop: 1.08, spin: 1.08, top: 0x4b3a78, tip: 0xf0a33c,
+  { id: 'moment-wildcat', brand: 'Late Lunch', name: 'Bobcat', price: 220, long: 1.84, radius: 26, wide: [143, 118, 133], cut: 1.5, hold: 0.88, float: 1.6, pop: 1.08, spin: 1.08, top: 0x4b3a78, tip: 0xf0a33c,
     says: 'Fat, and bent up at both ends. Floats early, and wants big turns when it’s firm.' },
-  { id: 'volant-spatula', brand: 'Volant', name: 'Spatula', price: 240, long: 1.86, radius: 0, wide: [115, 125, 117], cut: 2.4, hold: 0.72, float: 1.9, pop: 0.95, spin: 1.15, top: 0xc3c9ce, tip: 0xc3c9ce,      // ~ (tip and tail widths are guesses: widest under the boot, 125 mm)
-    says: 'Shane McConkey’s, 2002. Fattest in the middle, all steel on top. For powder. Only powder.' },
+  { id: 'volant-spatula', brand: 'Tinsmith', name: 'Pie Server', price: 240, long: 1.86, radius: 0, wide: [115, 125, 117], cut: 2.4, hold: 0.72, float: 1.9, pop: 0.95, spin: 1.15, top: 0xc3c9ce, tip: 0xc3c9ce,      // ~ (tip and tail widths are guesses: widest under the boot, 125 mm)
+    says: 'Everybody laughed at this shape too, in 2002. Fattest in the middle, all steel on top. For powder. Only powder.' },
 ];
 export const FIRST = { id: null, name: 'Berit’s old pair', says: 'Twin tips, a little of everything, and somebody else’s name on them. Yours now.', long: 1.76, radius: 15, wide: [120, 88, 114] };
 const BY = Object.fromEntries(SKIS.map(p => [p.id, p])), had = state => state.ski ??= { runs: 0, fell: 0, top: 0, best: {} };

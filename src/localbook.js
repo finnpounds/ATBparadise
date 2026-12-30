@@ -399,7 +399,7 @@ export const LOCALS = {
       leads: [
         L('Ride through the Chandelier Tree', `Ride through the Chandelier Tree. Through it. They cut the hole in the thirties and it just kept growing. That's an attitude.`, `The Chandelier Tree. You ride through a living thing, and out the other side.`, 'sight:The Chandelier Tree'),
         L('See the Stump House', `There's a couple who lived in a stump. Raised three kids in it. The Stump House. Knock on the wall, listen.`, `The Stump House. It knocks like a drum.`, 'sight:The Stump House'),
-        L('Find the Goosepen Stump and see its back room', `And there's another stump, that isn't on the map, with somebody still in it. He turns things. Dottie Rae, Apiary, Whetstone, that kind of thing.`, `The Goosepen Stump. Inside, by lamplight, a lathe.`, 'shop:Goosepen Stump', { back: 'paul' }),
+        L('Find the Goosepen Stump and see its back room', `And there's another stump, that isn't on the map, with somebody still in it. He turns things. RAE, Apiary, Whetstone, that kind of thing.`, `The Goosepen Stump. Inside, by lamplight, a lathe.`, 'shop:Goosepen Stump', { back: 'paul' }),
       ],
       bye: `Say goodnight to it on your way out. Big Trees. The ring count on the stamp is accurate.` },
     { id: 'lostcoast', name: 'The Lost Coast', who: 'Skip', at: 'shop:Black Sands Surf & Cycle',

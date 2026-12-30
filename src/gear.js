@@ -71,36 +71,36 @@ export function threw(state) {
 const BB = 0.0136;
 export const SLINGS = {
   fork: { name: 'Forked stick and band', type: 'sling', speed: 1, spread: 0.006 },
-  b52: { name: 'Daisy B52', type: 'sling', speed: 1.08, spread: 0.004 },
-  rocket: { name: 'Saunders Wrist-Rocket', type: 'sling', speed: 1.15, spread: 0.0025, price: 14 },
-  scout: { name: 'SimpleShot Scout', type: 'sling', speed: 1.2, spread: 0.002, found: true },   // found only, in the woods
-  widow: { name: 'Barnett Black Widow', type: 'sling', speed: 1.25, spread: 0.0015, price: 24 },
+  b52: { name: 'Tin Row Truant', type: 'sling', speed: 1.08, spread: 0.004 },
+  rocket: { name: 'Elm & Rubber Wrist Brace', type: 'sling', speed: 1.15, spread: 0.0025, price: 14 },
+  scout: { name: 'Elm & Rubber Pathfinder', type: 'sling', speed: 1.2, spread: 0.002, found: true },   // found only, in the woods
+  widow: { name: 'Elm & Rubber Nightshade', type: 'sling', speed: 1.25, spread: 0.0015, price: 24 },
   // BB guns (2026-12-18). Faster and flatter than any stone, but they throw wider and take their time between shots.
-  buck: { name: 'Daisy Buck', type: 'lever', muzzle: 73, drag: BB, spread: 0.002, scatter: 0.004, cock: 0.45, found: true },
-  ryder: { name: 'Daisy Red Ryder', type: 'lever', muzzle: 107, drag: BB, spread: 0.0018, scatter: 0.003, cock: 0.45, price: 20 },
-  xt15: { name: 'Daisy Powerline 15XT', type: 'pistol', muzzle: 146, drag: BB, spread: 0.005, scatter: 0.0035, cock: 0.25, found: true },
-  pump760: { name: 'Crosman 760 Pumpmaster', type: 'pump', muzzle: 190, drag: BB, spread: 0.0015, scatter: 0.0015, pump: 0.3, pumps: 10, price: 32 },
+  buck: { name: 'Tin Row Junior', type: 'lever', muzzle: 73, drag: BB, spread: 0.002, scatter: 0.004, cock: 0.45, found: true },
+  ryder: { name: 'Tin Row Cowpoke', type: 'lever', muzzle: 107, drag: BB, spread: 0.0018, scatter: 0.003, cock: 0.45, price: 20 },
+  xt15: { name: 'Tin Row Fifteen', type: 'pistol', muzzle: 146, drag: BB, spread: 0.005, scatter: 0.0035, cock: 0.25, found: true },
+  pump760: { name: 'Tin Row Ten Pump', type: 'pump', muzzle: 190, drag: BB, spread: 0.0015, scatter: 0.0015, pump: 0.3, pumps: 10, price: 32 },
   // Bows (2026-12-21, Finn: "maybe a bow and arrow"), sold only at the shooting shops (clubs.js). Hold to draw, let go to loose. muzzle is a
   // hunting-weight arrow's speed at full draw (the Legit is rated 315 fps with a light one at 70 lb); hold: seconds at full draw before the
   // arm shakes, long on a compound, whose cams let off most of the weight; draw: seconds to full draw.
-  sage: { name: 'Samick Sage', type: 'bow', muzzle: 53, drag: 0.001, blown: true, spread: 0.0032, draw: 0.9, hold: 1.8, price: 18, shop: true },
-  legit: { name: 'Bear Legit', type: 'bow', muzzle: 82, drag: 0.001, blown: true, spread: 0.0013, draw: 1.1, hold: 7, compound: true, price: 38, shop: true },
+  sage: { name: 'Quiet Limb Sapling', type: 'bow', muzzle: 53, drag: 0.001, blown: true, spread: 0.0032, draw: 0.9, hold: 1.8, price: 18, shop: true },
+  legit: { name: 'Quiet Limb Compound Interest', type: 'bow', muzzle: 82, drag: 0.001, blown: true, spread: 0.0013, draw: 1.1, hold: 7, compound: true, price: 38, shop: true },
   // More (2026-12-22, Finn: "various different weapons that could be just applied throughout the rest of the game"), sold only at the shooting
   // shops; the Peacemaker and the Recruit are also what a first win on the two bigger paintball courses gives (paintball.js). Speeds as the
   // makers print them, the BB guns' from CO2 (M1A1 435 fps, Peacemaker 410, Recruit about 300); the blowgun's is a guess at good lungs. look: how it is drawn.
-  m1a1: { name: 'Umarex Legends M1A1', type: 'auto', look: 'tommy', muzzle: 133, drag: BB, spread: 0.0035, scatter: 0.0075, cock: 0.08, price: 44, shop: true },
-  peacemaker: { name: 'Umarex Colt Peacemaker', type: 'pistol', look: 'revolver', muzzle: 125, drag: BB, spread: 0.0034, scatter: 0.0022, cock: 0.55, price: 30, shop: true },
-  recruit: { name: 'Barnett Recruit crossbow', type: 'crossbow', look: 'crossbow', muzzle: 91, drag: 0.0015, blown: true, spread: 0.0013, scatter: 0.0008, cock: 1.6, price: 42, shop: true },
-  blowgun: { name: 'Cold Steel Big Bore blowgun', type: 'blow', look: 'blowgun', muzzle: 85, drag: 0.008, blown: true, spread: 0.0022, scatter: 0.0015, draw: 0.6, price: 12, shop: true },
+  m1a1: { name: 'Matinee Chicago', type: 'auto', look: 'tommy', muzzle: 133, drag: BB, spread: 0.0035, scatter: 0.0075, cock: 0.08, price: 44, shop: true },
+  peacemaker: { name: 'Matinee Six-Shooter', type: 'pistol', look: 'revolver', muzzle: 125, drag: BB, spread: 0.0034, scatter: 0.0022, cock: 0.55, price: 30, shop: true },
+  recruit: { name: 'Quiet Limb Portcullis crossbow', type: 'crossbow', look: 'crossbow', muzzle: 91, drag: 0.0015, blown: true, spread: 0.0013, scatter: 0.0008, cock: 1.6, price: 42, shop: true },
+  blowgun: { name: 'Long Lungs blowgun', type: 'blow', look: 'blowgun', muzzle: 85, drag: 0.008, blown: true, spread: 0.0022, scatter: 0.0015, draw: 0.6, price: 12, shop: true },
   // For shooting as you ride (2026-12-26, Finn: "a charming little variety of shooting devices"): one goes with each of the target runs, which gives it to you
   // the first time you earn a medal there (mountruns.js PRIZE); the shooting shops sell them too. toy: listed with the toys; hue, big: what flies out of it;
   // grip: held like that type; says: the shop's line. The bow is a short one, quick to draw. The toys are made faster than the real ones (a Super Soaker 50 or a
   // snowball blaster is good for about 50 ft), so that they reach what the game has to shoot at. Every number is a guess.
-  skb: { name: 'Samick SKB horse bow', type: 'bow', muzzle: 50, drag: 0.001, blown: true, spread: 0.0036, draw: 0.5, hold: 1.4, price: 20, shop: true, says: 'Horse bow: short enough to swing over a saddle, and at full draw in half a second' },
-  soaker: { name: 'Super Soaker 50', type: 'auto', look: 'soaker', muzzle: 44, drag: 0.004, blown: true, spread: 0.003, scatter: 0.007, cock: 0.11, price: 10, shop: true, toy: true, hue: 0x8fd8ff, big: 1.5, sound: 'puff', says: 'Water gun: hold it and it squirts. Aim high for anything far' },
-  strongarm: { name: 'Nerf Strongarm', type: 'pistol', look: 'dart', muzzle: 48, drag: 0.006, blown: true, spread: 0.0035, scatter: 0.006, cock: 0.22, price: 8, shop: true, toy: true, hue: 0xff7a1a, big: 1.3, sound: 'snap', says: 'Foam darts from a drum of six: a shot each press, as fast as you like' },
-  snowblaster: { name: 'Wham-O Snowball Blaster', type: 'pistol', grip: 'auto', look: 'snow', muzzle: 40, drag: 0.002, blown: true, spread: 0.0025, scatter: 0.003, cock: 0.9, open: 0.02, price: 12, shop: true, toy: true, hue: 0xffffff, big: 3.4, sound: 'snap', says: 'Snowballs, one at a time, in any weather: slow and high, and near is often enough' },
-  flare: { name: 'Orion flare gun', type: 'pistol', look: 'flare', muzzle: 62, drag: 0.002, spread: 0.0035, scatter: 0.0025, cock: 1.5, price: 18, shop: true, toy: true, hue: 0xff3b1f, big: 3.2, bright: true, says: 'One red star at a time, and everybody sees where it went' },
+  skb: { name: 'Quiet Limb horse bow', type: 'bow', muzzle: 50, drag: 0.001, blown: true, spread: 0.0036, draw: 0.5, hold: 1.4, price: 20, shop: true, says: 'Horse bow: short enough to swing over a saddle, and at full draw in half a second' },
+  soaker: { name: 'Backyard Monsoon', type: 'auto', look: 'soaker', muzzle: 44, drag: 0.004, blown: true, spread: 0.003, scatter: 0.007, cock: 0.11, price: 10, shop: true, toy: true, hue: 0x8fd8ff, big: 1.5, sound: 'puff', says: 'Water gun: hold it and it squirts. Aim high for anything far' },
+  strongarm: { name: 'Backyard Flurry', type: 'pistol', look: 'dart', muzzle: 48, drag: 0.006, blown: true, spread: 0.0035, scatter: 0.006, cock: 0.22, price: 8, shop: true, toy: true, hue: 0xff7a1a, big: 1.3, sound: 'snap', says: 'Foam darts from a drum of six: a shot each press, as fast as you like' },
+  snowblaster: { name: 'Backyard Snow Day', type: 'pistol', grip: 'auto', look: 'snow', muzzle: 40, drag: 0.002, blown: true, spread: 0.0025, scatter: 0.003, cock: 0.9, open: 0.02, price: 12, shop: true, toy: true, hue: 0xffffff, big: 3.4, sound: 'snap', says: 'Snowballs, one at a time, in any weather: slow and high, and near is often enough' },
+  flare: { name: 'Mayday flare gun', type: 'pistol', look: 'flare', muzzle: 62, drag: 0.002, spread: 0.0035, scatter: 0.0025, cock: 1.5, price: 18, shop: true, toy: true, hue: 0xff3b1f, big: 3.2, bright: true, says: 'One red star at a time, and everybody sees where it went' },
   // Two from the drawn page (2026-12-28), plain names of our own, last so that nothing before them moves: one that is slow and dead true, for paper at 30 feet, and a marker of your own that shoots one ball at a time.
   target: { name: 'Target pistol', type: 'pistol', muzzle: 150, drag: BB, spread: 0.0013, scatter: 0.0004, cock: 1.3, price: 26, shop: true, says: 'Target pistol: one shot at a time, dead still, and as true as you are' },
   pumpmarker: { name: 'Pump paint marker', type: 'pistol', grip: 'auto', look: 'marker', muzzle: 62, drag: 0.003, blown: true, spread: 0.0022, scatter: 0.0025, cock: 0.75, price: 16, shop: true, toy: true, hue: 0xff5f9e, big: 1.6, sound: 'puff', says: 'Pump paint marker: one ball a pump, where the rentals spray. They respect it' },
@@ -114,20 +114,20 @@ export const SLINGS = {
 // the round's ballistic coefficient (a .22 standard velocity load loses 12% in 100 yards, a .308 match 7%); zero: metres it is sighted in
 // at; action: how the next round gets in (a bolt unless it says); bolt: seconds that takes; sway: how far the crosshair wanders (radians); scatter: what the rifle itself groups to.
 export const RIFLES = {
-  cz457: { name: 'CZ 457', round: '.22 LR', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.9, sway: 0.0011, scatter: 0.0003, kg: 2.8, loan: true, price: 26 },
-  t3x: { name: 'Tikka T3x', round: '.308', muzzle: 808, drag: 0.00081, blown: true, zero: 100, bolt: 1.2, sway: 0.0009, scatter: 0.00015, kick: 3, kg: 3, price: 60 },
+  cz457: { name: 'Far Fence bolt action', round: '.22 LR', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.9, sway: 0.0011, scatter: 0.0003, kg: 2.8, loan: true, price: 26 },
+  t3x: { name: 'Far Fence North Ridge', round: '.308', muzzle: 808, drag: 0.00081, blown: true, zero: 100, bolt: 1.2, sway: 0.0009, scatter: 0.00015, kick: 3, kg: 3, price: 60 },
   // 2026-12-22, with the new slings above. The .22s shoot the same round as the CZ, quicker and a little looser; the Sharps throws a slow, heavy one in a high arc.
-  henry: { name: 'Henry Golden Boy', round: '.22 LR', action: 'lever', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.5, sway: 0.0012, scatter: 0.0005, kg: 3.1, price: 34 },
-  r1022: { name: 'Ruger 10/22', round: '.22 LR', action: 'semi', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.16, sway: 0.0014, scatter: 0.0007, kg: 2.3, price: 30 },
-  sharps: { name: 'Shiloh Sharps 1874', round: '.45-70', action: 'single', muzzle: 405, drag: 0.0011, blown: true, zero: 100, bolt: 2.1, sway: 0.0008, scatter: 0.00025, kick: 3.6, kg: 4.6, price: 75 },
+  henry: { name: 'Brass Fiddle lever action', round: '.22 LR', action: 'lever', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.5, sway: 0.0012, scatter: 0.0005, kg: 3.1, price: 34 },
+  r1022: { name: 'Far Fence Ten Shot', round: '.22 LR', action: 'semi', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.16, sway: 0.0014, scatter: 0.0007, kg: 2.3, price: 30 },
+  sharps: { name: 'Long Meadow 1874', round: '.45-70', action: 'single', muzzle: 405, drag: 0.0011, blown: true, zero: 100, bolt: 2.1, sway: 0.0008, scatter: 0.00025, kick: 3.6, kg: 4.6, price: 75 },
   ski: { name: 'Ski rifle', round: '.22 LR', action: 'pull', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.32, sway: 0.0008, scatter: 0.0002, kg: 3.5, price: 58 },   // for the biathlon: the bolt goes straight back with one finger
 };
 // Shotguns: second: seconds between the two shots; open: how fast the pattern spreads (its radius, metres a metre).
 export const SHOTGUNS = {
-  r870: { name: 'Remington 870', kind: 'pump', second: 0.55, open: 0.021, kg: 3.2, loan: true, price: 24 },
-  citori: { name: 'Browning Citori CX', kind: 'over-under', second: 0.12, open: 0.024, kg: 3.6, price: 55 },
-  coach: { name: 'Stoeger Coach Gun', kind: 'side-by-side', second: 0.12, open: 0.028, kg: 2.95, price: 30 },
-  m2: { name: 'Benelli M2', kind: 'semi-auto', second: 0.22, open: 0.022, kg: 3.2, price: 62 },
+  r870: { name: 'Clay & Sons Pump', kind: 'pump', second: 0.55, open: 0.021, kg: 3.2, loan: true, price: 24 },
+  citori: { name: 'Clay & Sons Over-under', kind: 'over-under', second: 0.12, open: 0.024, kg: 3.6, price: 55 },
+  coach: { name: 'Clay & Sons Coach Gun', kind: 'side-by-side', second: 0.12, open: 0.028, kg: 2.95, price: 30 },
+  m2: { name: 'Clay & Sons Harvest', kind: 'semi-auto', second: 0.22, open: 0.022, kg: 3.2, price: 62 },
 };
 export const PELLETS = { muzzle: 365, drag: 0.012 };         // a skeet load of nines: 1200 fps, and it slows fast
 // How far to the side a stone goes for being let go of too early (-) or late (+), radians: none within SLIP.easy of a turn either way of the front, and SLIP.worst at most. Guesses.
@@ -176,10 +176,10 @@ export const freshGear = () => ({ discs: ['aviar'], slings: ['fork'], disc: 'avi
 // off the bike like the other gear (photo.js). Real names, as text only. mm: the lens (two numbers for a zoom), on 35 mm film;
 // look: the film's colour (photo.js's LOOKS). Everyone starts with the disposable; the rest are sold where discs are.
 export const CAMERAS = {
-  funsaver: { name: 'Kodak FunSaver', kind: 'disposable, 30 mm', mm: [30], look: 'disposable' },
-  epic: { name: 'Olympus Stylus Epic', kind: 'point and shoot, 35 mm f/2.8, Portra 400', mm: [35], look: 'portra', price: 15 },
-  k1000: { name: 'Pentax K1000', kind: 'SLR, 50 mm f/2, Tri-X black and white', mm: [50], look: 'trix', price: 22 },
-  fm2: { name: 'Nikon FM2', kind: 'SLR, 70-210 mm zoom, Velvia slide film', mm: [70, 210], look: 'velvia', price: 40 },
+  funsaver: { name: 'Good Times disposable', kind: 'disposable, 30 mm', mm: [30], look: 'disposable' },
+  epic: { name: 'Ottway Pebble', kind: 'point and shoot, 35 mm f/2.8, Soft Evening film', mm: [35], look: 'portra', price: 15 },
+  k1000: { name: 'Ottway Student', kind: 'SLR, 50 mm f/2, Coal Smoke black and white', mm: [50], look: 'trix', price: 22 },
+  fm2: { name: 'Ottway Field', kind: 'SLR, 70-210 mm zoom, Parade slide film', mm: [70, 210], look: 'velvia', price: 40 },
   // Four that make another kind of picture (2026-12-28, the drawn page; plain names of our own). ratio: the picture's width over its height (3:2 without); print: it comes out of the front, and whoever is in it keeps it;
   // waist: held low and looked down into; slow: seconds the light takes, so water goes to silk and whoever walks through is not there. shape: how it looks in the hand (activities.js).
   pinhole: { name: 'Pinhole box', kind: 'no lens, five seconds a picture: water goes soft and people disappear', mm: [22], look: 'pinhole', price: 6, slow: 5, shape: 'box' },
@@ -193,10 +193,10 @@ export const cameraOf = state => { const own = camerasOf(state); return CAMERAS[
 // like the camera (photo.js). fov: the view through them (degrees, up the screen); hold: seconds a bird must stay in the middle to
 // be named; shake: how much the view sways in the hands. Everyone starts with an old pair; the rest are sold where cameras are.
 export const BINOCULARS = {
-  tasco: { name: 'Tasco 7x35', kind: 'an old pair, 7x', fov: 6.4, hold: 1.3, shake: 1.6 },
-  bushnell: { name: 'Bushnell Legend 8x42', kind: '8x, sharp and bright', fov: 5.6, hold: 0.9, shake: 1.1, price: 12 },
-  monarch: { name: 'Nikon Monarch 7 8x42', kind: '8x, a wide, crisp view', fov: 6, hold: 0.6, shake: 0.9, price: 25 },
-  swaro: { name: 'Swarovski EL 10x42', kind: '10x, the best glass there is', fov: 4.6, hold: 0.45, shake: 0.8, price: 45 },
+  tasco: { name: 'Attic 7x35', kind: 'an old pair, 7x', fov: 6.4, hold: 1.3, shake: 1.6 },
+  bushnell: { name: 'Fieldfare 8x42', kind: '8x, sharp and bright', fov: 5.6, hold: 0.9, shake: 1.1, price: 12 },
+  monarch: { name: 'Fieldfare Kinglet 8x42', kind: '8x, a wide, crisp view', fov: 6, hold: 0.6, shake: 0.9, price: 25 },
+  swaro: { name: 'Fernblick 10x42', kind: '10x, the best glass there is', fov: 4.6, hold: 0.45, shake: 0.8, price: 45 },
   // Three that aren't a pair of binoculars. one: one round view; legs: it stands on its own, so nothing shakes and you don't walk with it, and zoom is how far in and out it goes.
   opera: { name: 'Opera glasses', kind: '3x, gilt and pearl. Hopeless in the woods, perfect at the movies', fov: 15, hold: 2.4, shake: 0.35, price: 4, shape: 'opera' },
   mono: { name: 'Pocket monocular', kind: '8x, one eye and one hand', fov: 5.6, hold: 1, shake: 1.9, price: 5, one: true, shape: 'mono' },
