@@ -1284,9 +1284,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     };
     // Bike fit: sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
     // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
-    const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
-    const fitRows = () => head('Set the bike up') + FITS.filter(([k]) => k !== 'straddle' || p.brakes?.type === 'canti').map(([k, label, unit, step]) =>
-      `<li class="none"><b>${k === 'stem' && spaced(p) ? 'Headset spacers (10 mm)' : label} <i>${fitText(at(k), unit, build, k)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
+    // A cantilever's straddles go as low as the tire and as high as the hanger lets them, on this bike as it was last drawn.
+    const yokes = k => p.brakes?.type === 'canti' && bike?.userData.straddles?.[k];
+    const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : Math.max(FIT[k][0], yokes(k)?.low ?? -Infinity), high = k => Math.max(low(k), Math.min(FIT[k][1], yokes(k)?.high ?? Infinity)), at = k => Math.max(low(k), Math.min(high(k), fitOf(build)[k]));
+    const fitRows = () => head('Set the bike up') + FITS.filter(([k]) => !k.startsWith('straddle') || p.brakes?.type === 'canti').map(([k, label, unit, step]) =>
+      `<li class="none"><b>${k === 'stem' && spaced(p) ? 'Headset spacers (10 mm)' : label} <i>${fitText(at(k), unit, build, k)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${high(k)}" step="${step}" value="${at(k)}"></li>`).join('')
       + stemRows() + spacerRow()
       + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward. The saddle tilts in the post\'s clamp, and the brake levers turn round the bar, up or down.')
       + none('Tire pressure: firm is quick on pavement; soft grips, rolls better over roots and rocks and shakes you less, but a hard landing can bottom the rim out.')
@@ -2273,7 +2275,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     el.chip.classList.add('show');
   }
   // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
-  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tire pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1], ['straddle', 'Straddle height', 'mm', 5]];
+  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tire pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1], ['straddle', 'Front straddle height', 'mm', 5], ['straddleR', 'Rear straddle height', 'mm', 5]];
   // A threadless stem on a threadless fork stands on spacers, so its height is a stack of them (10 mm, and a 5 when it needs one).
   const spaced = p => p.stem?.kind === 'threadless' && !p.frame.threaded && p.bars.type !== 'bullmoose';
   const stack = mm => { const tens = Math.floor(mm / 10), five = mm % 10 >= 5; return mm < 5 ? 'none' : `${tens || ''}${five ? '½' : ''}`; };   // tens of mm: a ½ is a 5 mm spacer

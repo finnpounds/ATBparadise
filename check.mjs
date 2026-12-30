@@ -1379,7 +1379,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     expect(SPACER_COLOURS.length === FIT.spacer[1] + 1, 'a spacer colour cannot be picked, or there is one too few');
     expect(lo.spacers === 0 && mid.spacers === SPACERS_AT && hi.spacers === SPACERS_AT + FIT.stem[1] && base.spacers === 0 && hi.hand[1] > lo.hand[1] + 0.05, 'headset spacers do not follow the stem height');
   }
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0, straddle: 0, angle: 0, flip: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0, straddle: 0, straddleR: 0, angle: 0, flip: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost, setPost, postFor, ABOVE } = await import('./src/geometry.js'), { reframed } = await import('./src/catalogue.js');
@@ -9301,7 +9301,7 @@ if (!process.env.MAP) {
     const p = [0, 1, 2].map(() => new Vector3()), q = new Vector3(), hits = [], KINDS = ['paul-mini-moto', brake('v'), PARTS.brakes.find(b => b.type === 'canti' && !b.center).id];
     let looked = 0;
     for (const [frame, tyres] of [['w-stoop', 'teravail-coronado'], ['surly-karate-monkey', 'teravail-ehline'], ['w-quince', 'vee-bulldozer'], ['w-marmalade', 'surly-knard']]) for (const brakes of KINDS) {
-      const b = normalise({ ...STOCK, frame, brakes, rims: 'velocity-cliffhanger', tyres, basket: 'none', cargo: 'none' });
+      const b = normalise({ ...STOCK, frame, brakes, rims: 'velocity-cliffhanger', tyres, basket: 'none', cargo: 'none', fit: { straddle: -20, straddleR: -20 } });
       if (b.brakes !== brakes || b.tyres !== tyres) continue;
       const u = buildBike(b, { rider: false, lite: true }), { L, slots, frontWheel, rearWheel } = u.userData, w = resolve(b).tyres.width / 2000; u.updateMatrixWorld(true); looked++;
       for (const [end, wheel, R] of [['front', frontWheel, L.Rf], ['rear', rearWheel, L.R]]) {
@@ -9317,8 +9317,18 @@ if (!process.env.MAP) {
     expect(looked >= 9 && !hits.length, `brakes in the tire (${looked} looked at): ${hits.join('; ')}`);
     const drop = PARTS.bars.find(b => b.type === 'drop').id, end = PARTS.shifters.find(s => s.type === 'barend').id, road = PARTS.levers.find(l => l.type === 'road').id;
     const b = normalise({ ...STOCK, bars: drop, shifters: end, levers: road }), u = buildBike(b, { rider: false, lite: true }); u.updateMatrixWorld(true);
-    const xs = []; for (const g of u.userData.slots.shiftHousing ?? []) g.traverse(m => { if (m.isMesh) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) xs.push(Math.abs(q.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).x)); } });
-    expect(b.bars === drop && b.shifters === end && xs.length && Math.max(...xs) < 0.14, `bar-end cables on drop bars (${b.bars}, ${b.shifters}) reach ${(Math.max(0, ...xs) * 1000).toFixed()} mm out from the stem`);
+    const pts = slot => { const out = []; for (const g of u.userData.slots[slot] ?? []) g.traverse(m => { if (m.isMesh) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) out.push(new Vector3().fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld)); } }); return out; };
+    const pod = pts('shifters');
+    const wild = pts('shiftHousing').filter(q => Math.abs(q.x) > 0.14 && !(pod.some(p => p.distanceTo(q) < 0.03) || pod.some(p => p.distanceTo(q.clone().setX(-q.x)) < 0.03)));      // all but the inch of it that shows between the pod and the tape
+    expect(b.bars === drop && b.shifters === end && pod.length && !wild.length, `bar-end cables on drop bars (${b.bars}, ${b.shifters}) hang in the air out by the bars' ends`);
+    // The shifter itself stands back out of the end of the bar, in line with it, not hung from it ("think also a little bit more about how shifters connect to drop bars").
+    const zs = pod.map(p => p.z), ys = pod.map(p => p.y), long = Math.max(...zs) - Math.min(...zs), deep = Math.max(...ys) - Math.min(...ys);
+    expect(long > 0.06 && deep < long * 0.8, `a bar-end shifter should lie along the bar: ${(long * 1000).toFixed()} mm back, ${(deep * 1000).toFixed()} mm down`);
+    // Straddle heights, front and back each on its own (Finn, 2026-12-30), inside the room there is; a bike from before they came apart has one for both.
+    const canti = PARTS.brakes.find(b => b.type === 'canti' && !b.center).id, yokes = fit => buildBike(normalise({ ...STOCK, brakes: canti, fit }), { rider: false, lite: true }).userData.straddles;
+    const as = yokes({}), up = yokes({ straddle: 40, straddleR: 0 }), back = yokes({ straddle: 0, straddleR: 80 }), low = yokes({ straddle: -20, straddleR: -20 });
+    expect(Math.abs(up.straddle.at - as.straddle.at - 0.04) < 1e-6 && up.straddleR.at === as.straddleR.at && back.straddle.at === as.straddle.at && back.straddleR.at > as.straddleR.at + 0.02 && back.straddleR.high < 80
+      && low.straddle.at <= as.straddle.at && low.straddleR.at < as.straddleR.at && normalise({ ...STOCK, fit: { straddle: 25 } }).fit.straddleR === 25, `straddle heights: ${JSON.stringify({ as, up, back, low })}`);
     expect(u.userData.chainAt?.r > 0.03 && u.userData.chainAt.upper, 'the gears scene in the first ride has no place for its chain (userData.chainAt)');
   }
 
