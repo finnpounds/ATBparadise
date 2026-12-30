@@ -31,7 +31,7 @@ export function steps(D) {
   function* full() {
     held(10.2); here('casper', 'tunde', 'enid', 'edda', 'zelda', 'solange', 'vesna'); D.show('none'); S.wide(true); S.dark = 1; S.title(W.title); S.par(S.fade(0, 1.2));
     { const eye = lake(-44, 62, 3.2), to = deck(-4, 30, 2), eye2 = lake(-36, 54, 4.4); S.par(S.shot([eye, to, 56], [eye2, to, 52], 6.5)); } yield* S.wait(3.2); S.title(''); yield* S.line(W.full); yield* S.wait(0.8); yield* S.fade(1, 0.35); S.wide(false);
-    S.par(S.fade(0, 0.5)); yield* D.rideTo({ way: D.spread([[0, -14], [0, -8], [0, -2], [0, 5], [0, 12], [0, 17]].map(([u, v]) => SLACK.at(u, v))), name: W.out, within: 3.4, clear: false, marks: false }); yield* S.fade(1, 0.35); D.show('none');
+    S.par(S.fade(0, 0.5)); yield* D.rideTo({ way: D.spread([[0, -7], [0, -4], [0, 0], [0, 5], [0, 12], [0, 17]].map(([u, v]) => SLACK.at(u, v))), name: W.out, within: 3.4, clear: false, marks: false }); yield* S.fade(1, 0.35); D.show('none');
     const [x, z] = SLACK.at(-0.2, 21.2), E = D.eyes({ x, z, face: N, h: 1.6, pitch: -0.08, turn: [1.4, 1.1], fov: 58 }), cast = D.about; E.at.y = SLACK.y + 1.6; K.eyes(E, 0.6); yield* S.fade(0, 0.5); yield* S.wait(0.5);
     yield* talk(E, cast, W.luck); yield* S.wait(0.3); yield* talk(E, cast, W.ask); yield* S.wait(0.3); yield* S.fade(1, 0.5);
   }
