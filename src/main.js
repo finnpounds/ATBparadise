@@ -2745,15 +2745,6 @@ const farCard = i => activities.menu(`${FAR[i].name}: the far station`, crossing
     box(1.2, 2.1, 0.06, 0x3b2a1a, dx + fx * 0.03, y + 1.05, dz + fz * 0.03, yaw);   // the door
     const side = [fz, -fx];
     mailbox(dx + fx * 0.6 + side[0] * 1.7, dz + fz * 0.6 + side[1] * 1.7, yaw);
-    // A flag pole by the door.
-    const px = dx + fx * 1.2 - side[0] * 2.2, pz = dz + fz * 1.2 - side[1] * 2.2, py = world.height(px, pz);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 6, 6), mat(0xd1d5db)); pole.position.set(px, py + 3, pz); scene.add(pole);
-    const fc = document.createElement('canvas'); fc.width = 76; fc.height = 40;
-    const f = fc.getContext('2d');
-    for (let i = 0; i < 13; i++) { f.fillStyle = i % 2 ? '#fff' : '#b22234'; f.fillRect(0, i * 40 / 13, 76, 40 / 13 + 0.5); }
-    f.fillStyle = '#3c3b6e'; f.fillRect(0, 0, 30, 21.5);
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.64), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(fc), side: THREE.DoubleSide }));
-    flag.position.set(px + side[0] * 0.62, py + 5.6, pz + side[1] * 0.62); flag.rotation.y = yaw + Math.PI / 2; scene.add(flag);
   }
 }
 // The counter window or a box: one card, the load sent home.
