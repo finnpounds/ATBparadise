@@ -10434,8 +10434,9 @@ if (world.REPAIRS || acted.length) {
   S.say(10); S.dusk(null); S.ease(60); if (S.now(true) !== 10) bad.push('the evening goes on into the morning');
   expect(!bad.length, `the hour in the stories: ${bad.join('; ')}`);
   // Nobody is sent to bed by daylight (Finn, 2026-12-30: "it says go to bed, but like it's the day"): every free stretch in Story mode that ends in bed is after sunset, or has its evening coming.
-  const { readFileSync, readdirSync } = await import('node:fs'), light = [], hours = { APRIL1: 1.5, OCT: 7.6, JAN: 10.5, EVENING: 9.6 }; let beds = 0;
-  for (const f of readdirSync('src/year')) for (const l of readFileSync(`src/year/${f}`, 'utf8').split('\n')) { if (!/D\.taken\(bed,|bedtime\(D, bed,/.test(l) || /function\* bedtime/.test(l)) continue; beds++; const at = /hour: ([\d.]+)(?:, dusk: ([\d.]+))?(?:, month: (\w+))?/.exec(l), t = hours[at?.[3] ?? (f === 'slope.js' ? 'JAN' : '')], h = +(at?.[2] ?? at?.[1]); if (!at || t === undefined || h < sunTimes(t).set + 0.3) light.push(`${f} at ${h}`); }
+  const { readFileSync, readdirSync } = await import('node:fs'), { climateOf } = await import('./src/climate.js'), { YEAR_MAPS } = await import('./src/maps.js'), light = [], hours = { APRIL1: 1.5, OCT: 7.6, JAN: 10.5, EVENING: 9.6 }; let beds = 0;
+  for (const f of readdirSync('src/year')) for (const l of readFileSync(`src/year/${f}`, 'utf8').split('\n')) { if (!/D\.taken\(bed,|bedtime\(D, bed,/.test(l) || /function\* bedtime/.test(l)) continue; beds++; const at = /hour: ([\d.]+)(?:, dusk: ([\d.]+))?(?:, month: (\w+))?/.exec(l), t = hours[at?.[3] ?? (f === 'slope.js' ? 'JAN' : '')], h = +(at?.[2] ?? at?.[1]), on = YEAR_MAPS[f.slice(0, -3)];      // (by the sun of the island the scene is on, not of the one this runs for)
+    if (!at || t === undefined || !on || h < sunTimes(t, climateOf(on)).set + 0.3) light.push(`${f} at ${h}`); }
   expect(beds === 4 && !light.length, `Story mode's ${beds} evenings that end in bed (4 were known); by daylight: ${light.join(', ')}`);
 }
 // Two functions of one name inside another is no error in JavaScript: the later one quietly wins (2026-12-28: the hands' work by the fire took over the trail work's). Looked for in the big ones.
