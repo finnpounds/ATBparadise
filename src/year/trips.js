@@ -23,7 +23,7 @@ export function* whereTo(D, on = null) {
   D.S.say(''); choose(W.title, '', rows, '', { back: rows.length - 1 }).then(i => { got = i; D.input.done?.(); }); while (got === null) yield;
   if (got === rows.length - 1) return false; if (main && got === 0) return true;
   const to = all[got - (main ? 1 : 0)], back = s.trip?.back ?? { map: MAP_ID, ...platformOf(D) };
-  away(D, { part: 'about', map: to, month: D.now.month, hour: D.now.hour, back }); for (;;) yield;
+  away(D, { part: 'about', map: to, month: D.now.month, hour: D.host.hour(), back }); for (;;) yield;
 }
 const platformOf = D => { const q = D.me(); return { x: q.x, z: q.z, face: D.b.heading }; };
 // The next island of the story, from the part you are at: a chapter of the book is read on the way there.

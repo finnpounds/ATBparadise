@@ -10429,7 +10429,14 @@ if (world.REPAIRS || acted.length) {
   for (let i = 0; i < 3600; i++) S.pass(1, 7.5, set); if (Math.abs(S.now(true) - (sunTimes(7.5).set - 0.4)) > 1e-6) bad.push(`an hour on it is ${S.now(true)}`);
   S.say(18.2); if (S.now(true) !== 18.2) bad.push('the story is not listened to'); for (let i = 0; i < 3600; i++) S.pass(1, 7.5, set); if (S.now(true) !== 22.5) bad.push(`an evening runs to ${S.now(true)}`);
   for (const h of [1, 3.4, 23.2]) if (until(h, 9.5) !== h) bad.push(`${h} moves`); if (HOBBIES.has('foot') || !HOBBIES.has('disc')) bad.push('walking counts, or discs do not');
+  // An evening that comes on by itself (2026-12-30), a scene in the middle of it, and nothing of it once it is called off.
+  S.say(16); S.dusk(17.7); for (let i = 0; i < 40; i++) S.ease(1); { const h = S.now(true); if (!(h > 16.5 && h < 17.2) || S.now(false) !== 16) bad.push(`forty seconds of evening from four is ${h}`); } S.say(16); for (let i = 0; i < 200; i++) S.ease(1); if (S.now(true) !== 17.7) bad.push(`it ends at ${S.now(true)}`);
+  S.say(10); S.dusk(null); S.ease(60); if (S.now(true) !== 10) bad.push('the evening goes on into the morning');
   expect(!bad.length, `the hour in the stories: ${bad.join('; ')}`);
+  // Nobody is sent to bed by daylight (Finn, 2026-12-30: "it says go to bed, but like it's the day"): every free stretch in Story mode that ends in bed is after sunset, or has its evening coming.
+  const { readFileSync, readdirSync } = await import('node:fs'), light = [], hours = { APRIL1: 1.5, OCT: 7.6, JAN: 10.5, EVENING: 9.6 }; let beds = 0;
+  for (const f of readdirSync('src/year')) for (const l of readFileSync(`src/year/${f}`, 'utf8').split('\n')) { if (!/D\.taken\(bed,|bedtime\(D, bed,/.test(l) || /function\* bedtime/.test(l)) continue; beds++; const at = /hour: ([\d.]+)(?:, dusk: ([\d.]+))?(?:, month: (\w+))?/.exec(l), t = hours[at?.[3] ?? (f === 'slope.js' ? 'JAN' : '')], h = +(at?.[2] ?? at?.[1]); if (!at || t === undefined || h < sunTimes(t).set + 0.3) light.push(`${f} at ${h}`); }
+  expect(beds === 4 && !light.length, `Story mode's ${beds} evenings that end in bed (4 were known); by daylight: ${light.join(', ')}`);
 }
 // Two functions of one name inside another is no error in JavaScript: the later one quietly wins (2026-12-28: the hands' work by the fire took over the trail work's). Looked for in the big ones.
 {
