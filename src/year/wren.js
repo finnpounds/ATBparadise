@@ -97,7 +97,7 @@ export function steps(D) {
 
   // ---- The fire, woken; and a tooth. ----
   function* works() {
-    held(16.4, 'clear'); const q = set(D, K, fire, { exact: true, yaw: iron.yaw + PI }), f = forge(), be = bellows(), stand = solid([[C(0.2, 0.24, 0.5, 14), 0x7a5232, 0, 0.25, 0], [B(0.5, 0.05, 0.5), IRON, 0, 0.53, 0]]), g = gear(), h = q.at(0.95, 0.9), ferris = folk('Ferris', h.x, h.z, q.yaw + PI - 0.6), cast = { Ferris: ferris }; let heat = 0.08, air = 1, t = 0, arc = null;
+    held(12.6, 'clear'); const q = set(D, K, fire, { exact: true, yaw: iron.yaw + PI }), f = forge(), be = bellows(), stand = solid([[C(0.2, 0.24, 0.5, 14), 0x7a5232, 0, 0.25, 0], [B(0.5, 0.05, 0.5), IRON, 0, 0.53, 0]]), g = gear(), h = q.at(0.95, 0.9), ferris = folk('Ferris', h.x, h.z, q.yaw + PI - 0.6), cast = { Ferris: ferris }; let heat = 0.08, air = 1, t = 0, arc = null;
     q.put(f.root, 0, 0, 0.95); q.put(be.root, -0.42, 0.62, 0.55, 2.55); q.put(solid([[C(0.14, 0.17, 0.6, 12), 0x7a5232, 0, -0.3, 0]]), -0.42, 0.6, 0.55); q.put(stand, 0.72, 0, 0.32); g.visible = false; q.put(g, 0.72, 0.585, 0.32, 1.9); f.bar.visible = false; K.lean(q.v(-2.4, 0, -1.6), q.yaw + 0.7, 0.05);
     const { spray, step: fly } = sparks(D);
     S.par((function* () { for (;;) { const dt = yield; t += dt; f.heat(heat, t); be.open(air); const c = q.v(0, 1.35, 0.95); D.host.fire(arc ? [arc.x, arc.y + 0.1, arc.z, 0.9 + 0.5 * Math.random(), true] : [c.x, c.y, c.z, 0.1 + 1.25 * heat]); fly(dt, arc); } })());
@@ -138,7 +138,7 @@ export function steps(D) {
   }
 
   // The far shore, and the island yours, until you take the train back with the welder (train.js, `home`).
-  function* end() { const o = l.boards.at(-1).stop.off?.up ?? { x: l.to[0], z: l.to[1], heading: l.heading }; D.place(o.x + Math.sin(o.heading) * 7, o.z + Math.cos(o.heading) * 7, o.heading); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE2.say, 6); yield* three(D); yield* board(D, LEAVE2); }, 15.4); yield* S.fade(1, 0.8); }
+  function* end() { const o = l.boards.at(-1).stop.off?.up ?? { x: l.to[0], z: l.to[1], heading: l.heading }; D.place(o.x + Math.sin(o.heading) * 7, o.z + Math.cos(o.heading) * 7, o.heading); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE2.say, 6); yield* three(D); yield* board(D, LEAVE2); }, 15.9); yield* S.fade(1, 0.8); }
 
   // The phone on the platform: when August comes round.
   function* call() {
