@@ -128,6 +128,8 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       const p = D.P.walt, a = D.off(p, 0, 0.42), c = D.off(p, 0, -0.42), put = (o, q, web, other) => { const m = S.add(T.lawnChair(web, other)); m.position.copy(q); m.rotation.y = p.face; return Q.on(m, o); };
       return { p, a, c, one: put(first, a), two: put(second, c, 0xc9603f), sat: { sit: 1, seat: 0.42, feet: [0, 0.42] } };
     },
+    // Up out of a chair and a step clear of it: standing where they sat, their legs come through the seat.
+    rise(F, d = 0.5) { if (!F.want.sit) return; F.want.sit = 0; F.want.x += Math.sin(F.want.face) * d; F.want.z += Math.cos(F.want.face) * d; },
     // Somebody on the rack behind you, their hands at your sides. lean: how they sit. Call what it gives once the bike has moved, each frame.
     aboard(F, { back = 0.6, seat = 0.84, hands = [[-0.17, 1.12, 0.4], [0.17, 1.12, 0.4]] } = {}) {
       Object.assign(F.want, { sit: 1, seat, feet: [0.34, 0.2], hands }); const p = V(0, 0, 0), lay = () => { const g = D.m; if (!g) return; g.updateMatrixWorld(); g.localToWorld(p.set(0, 0, -back)); F.g.position.copy(p); F.g.quaternion.copy(g.quaternion); F.g.updateMatrixWorld(true); };

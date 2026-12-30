@@ -135,7 +135,7 @@ export function steps(D) {
 
   function* after() {
     town(); const Q = water(D); hole(Q, SAUCER); sign(true); D.place(-124.5, 126, 0); { const s = q0.v(0.5, 0.03, 2.4), o = S.add(solid([[C(0.1, 0.06, 0.02, 20), 0xf4f1e6, 0, 0.01, 0]])); o.position.copy(s); }
-    island(D, { list: () => W.list, shop: W.shop, book: W.book }); yield* D.free(function* () { yield* S.wait(1); S.say(LEAVE5.say, 6); yield* board(D, LEAVE5); D.goal(null); }, { hour: 9.4, month: JULY }); yield* S.fade(1, 0.8);
+    island(D, { list: () => W.list, shop: W.shop, book: W.book }); yield* D.free(function* () { S.par((function* () { yield* S.wait(1); for (const s of LEAVE5.say) { S.say(s, 4.5); yield* S.wait(4.7); } })()); yield* board(D, LEAVE5); D.goal(null); }, { hour: 9.4, month: JULY }); yield* S.fade(1, 0.8);
   }
   const all = [{ id: 'plate', run: plate }, { id: 'finn', run: finn }, { id: 'pour', run: pour }, { id: 'race', run: race }, { id: 'nail', run: nail }, { id: 'stop', run: stop }, { id: 'after', run: after }];
   all.stand = (dry, up, two) => { const Q = water(D); if (dry) hole(Q, SAUCER); else Q.hole(p); if (up) sign(two); };      // (for a visit: about.js)
