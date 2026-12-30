@@ -7614,15 +7614,17 @@ function gearPick(title, list, all) {
   if (list.length === 1 || !off || list[0].now) return list[0].go();
   activities.menu(title, activities.withHop(rest, gearRow(off)));
 }
+// What a story wants of you here, from a board or skis: not what is only there to try (the phone with nobody to ring), or △ would do that and not get you off.
+const wanted = () => (second?.offered(bike.x, bike.z) ?? []).filter(o => !o.idle);
 function skateOffers(all) {
   if (!skating.still()) return [];
-  const told = second?.offered(bike.x, bike.z); if (told?.length) return told.map(o => ({ label: o.words, go: o.go }));      // a story, from the board
+  const told = wanted(); if (told.length) return told.map(o => ({ label: o.words, go: o.go }));      // a story, from the board
   const on = skating.board().kind, shop = !SECOND && boardShop(bike.x, bike.z);
   return [...liftsByRoad().map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => liftOnBoard(o) })), ...shop ? [{ label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) }] : [], offRow(),
     ...!all ? [] : [...shop ? [] : [{ label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }], ...skating.kinds.filter(k => k !== on && (!BARE || !state.skate?.mine || state.skate.mine.includes(k) || treeOpen(state, 'board'))).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { leaveAt = bikeLeft; skating.stop(); boardOn(k, onLoan('skate')); } }))]];
 }
 function skiOffers(all) {
-  const told = second?.offered(bike.x, bike.z); if (told?.length && Math.hypot(bike.vx, bike.vz) < 3) return told.map(o => ({ label: o.words, go: o.go }));      // a story you ski in
+  const told = wanted(); if (told.length && Math.hypot(bike.vx, bike.vz) < 3) return told.map(o => ({ label: o.words, go: o.go }));      // a story you ski in
   if (Math.hypot(bike.vx, bike.vz) > 3 || !bike.grounded) return [];
   const lines = liftsNear(bike.x, bike.z).filter(o => !o.l.boat && o.l.kind !== 'cable'), rides = lines.map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => rideLift(o), now: !all && lines.length === 1 }));
   return [...rides, offRow(), ...all && !SECOND && state.ski?.own?.length ? [{ label: 'change skis', note: 'Any pair you own', go: () => boardBench.open(false, 'ski') }] : []];

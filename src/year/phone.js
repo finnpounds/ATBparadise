@@ -28,7 +28,7 @@ export const phoneThere = D => { const s = D.P?.phone; if (!s) return; const q =
   const m = q.at(0, MID); addSolid(m.x, m.z, Math.cos(q.yaw), -Math.sin(q.yaw), HALF, HALF); D.S.later(() => dropSolid(m.x, m.z));
   // Picked up when nobody has sent you to: it only rings. While it is the goal the story's own offer is the one there.
   const sent = () => { const g = D.goalNow?.()?.target; return g && Math.hypot(g.x - s.x, g.z - s.z) < 1; }; let busy = false;
-  D.offer(() => sent() || busy ? null : s, 'use the phone', () => { busy = true; D.S.par((function* () { for (let i = 0; i < 2; i++) { for (const f of [425, 450]) D.sound.tone({ type: 'sine', freq: f, len: 0.8, vol: 0.025 }); yield* D.S.wait(1.3); } D.S.say('Nobody’s picking up.', 3); yield* D.S.wait(3); busy = false; })()); }, 3, 2.5, true); };
+  D.offer(() => sent() || busy ? null : s, 'use the phone', () => { busy = true; D.S.par((function* () { for (let i = 0; i < 2; i++) { for (const f of [425, 450]) D.sound.tone({ type: 'sine', freq: f, len: 0.8, vol: 0.025 }); yield* D.S.wait(1.3); } D.S.say('Nobody’s picking up.', 3); yield* D.S.wait(3); busy = false; })()); }, 3, 2.5, true, true); };
 // Where you are when you have rung: out in front of it, your back to it.
 export const outOf = D => { const s = D.P.phone; D.place(s.x - Math.sin(s.face) * 1.8, s.z - Math.cos(s.face) * 1.8, s.face + PI); };
 // From outside, then in your own eyes with the thing at your ear, rung through. ring: what picking it up is called. ear(lines): what is said; up(): hung up.
