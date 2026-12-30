@@ -90,6 +90,29 @@ export function triggerOf(t, pull, steer, s) {
   t.side ||= Math.abs(steer) > 0.15 ? Math.sign(steer) : Math.abs(s.lean) > 0.08 ? Math.sign(s.lean) : s.brakeSide;
   return t.side * Math.max(0.1, pull);
 }
+// Popping with the shoulder buttons, being tried (?pop=let or ?pop=push; Finn, 2026-12-30: "L1 and R1 should be the precursors to like jump in the ski game, like holding it and releasing
+// it, like you kind of pop off of the butter, or there's a button to pop off of the butter"). One of them held is a press on that end and bends the ski, both of them down in the knees, flat.
+// let: letting go throws you up off it, harder the longer it was held; with the legs button down as you let go it is only set down. push: ✕ throws you up, letting go sets you down.
+// b: { tail, nose, push, soak }, held or not. What comes back goes into the input. k: what the hands were doing, newShoulders().
+export const newShoulders = () => ({ held: false, both: false, spent: false, push: false, fire: false, t: 0 });
+export function shouldersOf(k, b, how, s, dt) {
+  const any = !!(b.tail || b.nose), both = !!(b.tail && b.nose), pushed = b.push && !k.push, out = { press: both ? 0 : b.nose ? 1 : b.tail ? -1 : 0, hop: 0, ease: false, byPress: true };
+  k.push = !!b.push; if (!any) k.spent = false;
+  if (k.spent) return { ...out, press: 0 };                                    // popped with one of the two still down: it is nothing till let go of
+  if (!s.grounded && !s.rail) {                                                // off the snow: for a moment letting go still counts; after that the button is a flip, as ever
+    if (k.held && s.air < 0.14) { if (any) out.hop = how === 'let' ? 1 : 0; else k.held = k.both = false; } else if (k.held) { k.held = k.both = false; out.ease = true; }
+    k.fire = false; return out;
+  }
+  if (how === 'let') {
+    if (k.both && !both) { k.both = k.held = false; k.spent = any; out.press = 0; out.ease = !!b.soak; return out; }
+    if (any) { k.held = true; k.both = both; out.hop = 1; } else { out.ease = k.held && !!b.soak; k.held = false; }
+    return out;
+  }
+  if (k.fire) { k.fire = k.held = k.both = false; k.spent = any; out.press = 0; return out; }
+  k.t = any ? k.t + dt : 0; k.held = any; out.legs = both ? 1 : 0; out.stay = any;
+  if (any && pushed) { k.fire = true; out.hop = 1; s.load = Math.min(1, k.t / SKI.load); }
+  return out;
+}
 export function feetOf(f, x, y, on, dt) {
   const dead = a => Math.abs(a) < 0.14 ? 0 : Math.sign(a) * (Math.abs(a) - 0.14) / 0.86, out = { slide: 0, hop: 0, ease: false, flick: 0 };
   if (!on) { out.ease = f.back > 0; Object.assign(f, newFeet()); return out; }
@@ -274,7 +297,7 @@ function over(s, input, dt, world, pop, f2x, f2z) {
   const falls = (here - next) / Math.max(0.05, look / Math.max(1, sp));         // how hard it bends away, m/s²
   const legs = g * (SKI.legs[0] + 1.3 * (s.crouch > 0.5 ? s.crouch : 0));              // what the legs swallow: down in the knees they follow a roll that would throw you
   // Up on the nose or the tail nothing swallows it: over any edge the bent ski lets go and throws you off, the more the longer it was bent.
-  if (s.press?.end && !pop && sp > 2.5 && falls > SKI.lip[0] * g && here - next > SKI.lip[1]) { s.y = ground; launch(s, Math.max(mix(...SKI.off, s.press.spring), input.hop ? mix(...SKI.pop, smooth(0, 1, s.load)) + 0.9 * s.press.spring : 0), world, input, here); return; }
+  if (s.press?.end && !pop && sp > 2.5 && falls > SKI.lip[0] * g && here - next > SKI.lip[1]) { s.y = ground; launch(s, Math.max(mix(...SKI.off, s.press.spring), input.hop && !input.byPress ? mix(...SKI.pop, smooth(0, 1, s.load)) + 0.9 * s.press.spring : 0), world, input, here); return; }
   if (pop) { s.y = ground; launch(s, pop, world, input, here); return; }
   if (sp > 3.5 && falls > legs && here - next > SKI.legs[1]) { s.y = ground; launch(s, 0, world, input, here); return; }
   s.vy = clamp(vy, -30, 30); s.y = ground;
@@ -313,7 +336,7 @@ function buttering(s, input, want, dt, world, pop, { v, pf, pr, fx, fz, rx, rz, 
   else {
     const off = P.goal - s.spun;
     s.spin += (clamp(off / 0.13, -7.5, 7.5) - s.spin) * Math.min(1, 16 * dt);
-    done = (Math.abs(off) < 0.15 || v < 0.3) && !input.hop && !pop;              // with a hop loaded it is off it that you are going, not down
+    done = (Math.abs(off) < 0.15 || v < 0.3) && (!input.hop || input.byPress) && !pop;              // with a hop loaded it is off it that you are going, not down
   }
   s.spun += s.spin * dt;
   const side = Math.abs(Math.sin(s.spun)), slip = 0.45 + 0.55 * side;           // pointed the way it goes the ski still tracks a little
@@ -385,7 +408,7 @@ function flying(s, input, dt, world) {
   }
   s.spun += s.spin * dt;
   // Flips: the nose's button forward and the tail's back, or as on the bike the hop button held and the stick back or forward. Once well round, the body finds the rest of it.
-  if ((input.hop || press) && Math.abs(tip) > 0.4 && left > 0.2) s.flip += clamp(tip * SKI.flip - s.flip, -15 * dt, 15 * dt);
+  if ((input.hop && !input.byPress || press) && Math.abs(tip) > 0.4 && left > 0.2) s.flip += clamp(tip * SKI.flip - s.flip, -15 * dt, 15 * dt);
   else if (over) {
     const goal = Math.round((s.flipped + Math.sign(s.flip) * 1.1) / (2 * whole)) * 2 * whole, off = goal - s.flipped;
     const rate = clamp(off / Math.max(0.08, Math.min(left, 0.45)), -7.6, 7.6);

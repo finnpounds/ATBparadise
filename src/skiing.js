@@ -6,7 +6,7 @@
 import { FALLS } from './tumble.js';
 import { waxed, wearWax } from './lastchair.js';
 import { onNow } from './skishop.js';
-import { newSkier, newFeet, feetOf, triggerOf, stepSki, evened, snowUnder, startRun } from './ski.js';
+import { newSkier, newFeet, feetOf, triggerOf, newShoulders, shouldersOf, stepSki, evened, snowUnder, startRun } from './ski.js';
 import { createSkiMesh, createSkiSnow, createSkiRuns } from './skiMesh.js';
 import { createSkiSound } from './skisound.js';
 import { pistes, pisteAt } from './pistes.js';
@@ -18,6 +18,7 @@ import { glades, gladeAt } from './glades.js';
 import * as US from './units.js';
 
 const LEAST = 0.25;                                     // of a season's snow, for the skis to be out
+const POP = { let: 'let', push: 'push' }[new URLSearchParams(location.search).get('pop')];   // the two ways of popping being tried; null: as it is
 const MARK = { green: 'a green', blue: 'a blue', black: 'a black diamond' };
 
 export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound, who, rumble, toast, year, save, did = () => {}, can = () => ({}), took = () => {} }) {
@@ -37,6 +38,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
   }
   // What the skis' small tree has unlocked (can: { snow, float }): snow of your own where there is none, and in the air a held hop to come down like a flake.
   const mine = createSkiMagic({ scene, world }), own = (x, z) => can().snow && Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) < LEAST, FLAKE = 2.4;      // m/s down (a guess)
+  const hands = newShoulders();
   const level = { legs: 0, view: 0 };                       // m the body and the camera ride above (+) or below the ground just here, so that lumps go into the knees
   function evenOut(dt) {
     const on = s.grounded && !s.rail && !(s.down > 0), to = (k, secs, most, r) => { const w = on ? Math.max(-most, Math.min(most, evened(s, world, secs))) : 0; level[k] += (w - level[k]) * (1 - Math.exp(-r * dt)); };
@@ -89,6 +91,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
 
     // One frame of it. input: ski.js's. Returns { tricks: [[caps, name], ...], turned }.
     frame(dt, input, pad) {
+      if (POP) { const b = shouldersOf(hands, { tail: input.tail, nose: input.nose, push: input.tuck > 0.5, soak: input.legs }, POP, s, dt); input = { ...input, press: b.press, byPress: b.byPress && !(input.hop > 0), hop: Math.max(input.hop, b.hop), ease: input.ease || b.ease, legs: input.legs || b.legs, tuck: b.stay || hands.spent ? 0 : input.tuck }; }
       bikeMesh().visible = false; runs.frame(s.x, s.z);
       const surface = world.surfaceAt(s.x, s.z), here = pisteAt(s.x, s.z, all()), y = year(), depth = Math.max(y.snow ?? 0, world.capAt?.(s.x, s.z) ?? 0);
       const made = own(s.x, s.z); s.own = made;

@@ -107,3 +107,8 @@
   - **The body** (`evened` in `ski.js`, `evenOut` in `skiing.js`): hips and camera follow a smoother line than the skis, 0.22 s and 0.4 s either way; the knees make up the difference, and only the skis tip over lumps. The landing's camera kick is 0.15, was 0.24.
   - **Soft snow** settles after one bounce (damping 9, was 4); in time with the turns the legs still pay.
   - check.mjs, "The groomer", holds that crests come out rounder and that no road is buried.
+
+- **Popping with L1 and R1, being tried (2026-12-30).** Finn: "I think that L1 and R1 should be the precursors to like jump in the ski game, like holding it and releasing it, like you kind of pop off of the butter, or there's a button to pop off of the butter, instead of just like the circle hold and release thing is just kind of like not that good for the skiing. Consider that and propose updates."
+  Nothing changes unless the address says `?pop=let` or `?pop=push` (`shouldersOf` in ski.js, `POP` in skiing.js). Either way L1 or R1 held is the butter, as now, and bends the ski, all of it in 0.45 s; both held is down in the knees, flat, and still carves.
+  - `let` (recommended): letting go pops you off it, small for a tap; □ held as you let go sets you down instead. `push`: ✕ pops you, letting go sets you down, and ✕ does not skate meanwhile. A lip throws you by itself in both; ◯ and the right stick still hop. On a rail, holding and letting go (or ✕) hops off.
+  - Tried by bots only: 0.6 s in the air for a tap to 1.05 for all of it on a 25% hill. When Finn has picked, the other and the switch go.
