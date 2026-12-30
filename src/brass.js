@@ -3,7 +3,7 @@
 // length of trail looks out at it. They are always there and any gun, bow or slingshot rings them from wherever you stand. No drawing
 // (brassMesh.js). The spots are stored, so nothing is searched for or rolled on loading and nothing already placed moves.
 import * as world from './world.js';
-import { MAP_ID, SECOND } from './maps.js';
+import { MAP_ID, SECOND, BARE } from './maps.js';
 import { RIFLES } from './gear.js';
 import { launch, step, sightIn, holdover, passBy } from './throws.js';
 import { towards, EYE } from './clubs.js';
@@ -33,7 +33,7 @@ export const SPOTS = {
 export const BRASS = [];                        // { i, x, y, z, facing, r, from }
 // Bushes and low plants round each plate, and in the way from its trail, come out, so that it can be seen. No tree does.
 export function layBrass() {
-  if (BRASS.length || SECOND) return BRASS;
+  if (BRASS.length || SECOND && !BARE) return BRASS;
   (SPOTS[MAP_ID] ?? []).forEach(([x, z, facing, r, fx, fz], i) => BRASS.push({ i, x, y: world.height(x, z) + HUNG, z, facing, r, from: [fx, fz] }));
   const lines = BRASS.map(b => { const dx = b.from[0] - b.x, dz = b.from[1] - b.z, d = Math.hypot(dx, dz); return [b.x, b.z, dx / d, dz / d, d]; });
   const inWay = ([x, z]) => lines.some(([bx, bz, ux, uz, d]) => {

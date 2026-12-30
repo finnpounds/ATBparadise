@@ -11060,6 +11060,25 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if ((q.frozen || W.surfaceAt(u, v) !== 'water') && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
   return W.surfaceAt(x, z) === 'water' !== !!q.frozen || clear < 4 ? [`${q.id} is hard to get to at ${x}, ${z}`] : [];
 });
+{ // What Story mode has over from Explore (year/fleet.js; Finn, 2026-12-30): there from the step that has room for it and never before, and nowhere the story stands somebody.
+  const F = await import('./src/year/fleet.js'), { YEAR, YEAR_STEPS } = await import('./src/year/story.js'), { keepClear } = await import('./src/year/keepclear.js'), { MOORINGS, over } = await import('./src/planeland.js'), Sk = await import('./src/skytown.js'), Pl = await import('./src/plane.js'), bad = [];
+  if (!process.env.MAP) {
+    const all = YEAR.flatMap(p => YEAR_STEPS[p.id].map(q => [p.id, q[0]])), FROM = { tutorial: 'bridge.after', wheelhouse: 'out.seat', highflange: 'out.seat', fourwinds: 'out.seat', bridges: 'lake.after', homespoke: null, harvard: null }, SHUT = ['sky.stuck', 'sky.up', 'sky.valve', 'sky.down', 'sky.full'];
+    for (const [map, from] of Object.entries(FROM)) { let yet = false; for (const [part, step] of all) { const k = `${part}.${step}`; if (k === from) yet = true; if (F.opened({ map, part, step }) !== (yet && !(map === 'bridges' && SHUT.includes(k)))) bad.push(`${map} at ${k} is ${yet ? 'without' : 'given'} its planes and boats`); } if (from && !F.opened({ map, part: 'done' })) bad.push(`${map} has none once the story is over`); }
+    for (const [part, step] of all) { const at = { map: 'bridges', part, step }, top = F.flies({ n: 'Topcap', kind: 'land', x: 0, z: 0, heading: 0 }, at), k = all.findIndex(q => q[0] === part && q[1] === step) - all.findIndex(q => q[0] === 'sky' && q[1] === 'after'); if (top !== k >= 0) bad.push(`the plane on Topcap at ${part}.${step}`); if (F.works('linnet', at) !== (k > 0)) bad.push(`Linnet flies the mail at ${part}.${step}`); }
+  }
+  if (['tutorial', 'wheelhouse', 'highflange', 'bridges', 'fourwinds'].includes(MAP_ID)) { const K = keepClear(MAP_ID); for (const q of MOORINGS) for (const [x, z, r] of K) if (Math.hypot(q.x - x, q.z - z) < r + 3) bad.push(`the ${q.kind} at ${q.n} is where the story wants ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  if (['wheelhouse', 'highflange', 'bridges', 'fourwinds'].includes(MAP_ID)) { const K = keepClear(MAP_ID), { COURSES } = await import('./src/horsecourse.js'), { GROUNDS } = await import('./src/horsegrounds.js'), { wingSite, hasPad, buntyAt } = await import('./src/skyjobs.js');      // and what is for a horse, a wing or Bunty
+    for (const [n, q] of [...COURSES.map(c => [c.name, c]), ['the horse paintball', GROUNDS[MAP_ID]], ['the windsock', wingSite()], ['Bunty', hasPad ? buntyAt() : null]]) if (q) for (const [x, z, r] of K) if (Math.hypot(q.x - x, q.z - z) < r + 20) bad.push(`${n} is where the story wants ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  for (const q of MOORINGS) if (q.kind === 'land') { const s = Math.sin(q.heading), c = Math.cos(q.heading); let was = null;      // a runway has nothing built across it: The Big Ring's had a town block 50 ft along (2026-12-30)
+    for (let t = 0, hit = false; t <= 80 && !hit; t += 2) for (const o of [0, -3, 3]) { const y = over(q.x + s * t + c * o, q.z + c * t - s * o).y; if (hit = was !== null && y - was > (o ? 1.6 : 0.9)) { bad.push(`the plane at ${q.n} has something ${t} m along its runway`); break; } if (!o) was = y; } }
+  if (Sk.SKY) for (const [y, kind, v] of [[250, 'whip', 60], [288, 'sea', 40], [400, 'brevet', 60], [500, 'quill', 45]]) for (let k = 0; k < 8; k++) {      // before the town lets you in, nothing that flies gets there, whichever way it comes
+    const a = k * Math.PI / 4, p = Pl.aloft(Sk.SKY.x + Math.sin(a) * 520, Sk.SKY.z + Math.cos(a) * 520, y, a + Math.PI, kind, v); let near = 1e9;
+    for (let t = 0; t < 1500; t++) { Pl.stepPlane(p, 1 / 60, { pitch: 0, roll: 0, power: 1 }, over, { half: world.HALF }); Sk.turnBack(p, 1 / 60); near = Math.min(near, Math.hypot(p.x - Sk.SKY.x, p.z - Sk.SKY.z)); }
+    if (near < Sk.STORM.r) bad.push(`a ${kind} at ${y} m gets to ${near.toFixed(0)} m from the middle of Topcap`);
+  }
+  expect(!bad.length, `Story mode's planes and boats: ${bad.slice(0, 8).join('; ')}`); console.log('Story mode: the planes and boats come when it has room for them');
+}
 { // Story mode (docs/story-mode.md): its table holds what its parts have, and the ways on this map can be ridden.
   const { YEAR, YEAR_TRIPS, YEAR_STEPS, TRIP_STEPS, YEAR_WRITES } = await import('./src/year/story.js'), { YEAR_PLACES } = await import('./src/year/places.js'), { WATER_PLACES } = await import('./src/water/places.js'), { YEAR_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = YEAR_PLACES[MAP_ID]; let far = 0, ways = 0;
   if (!process.env.MAP) {
