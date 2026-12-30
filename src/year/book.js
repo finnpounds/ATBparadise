@@ -5,6 +5,7 @@ import * as T from '../water/things.js';
 import { water, YOU, NOT_YET, WALT, BEA, DEE, BIKE } from '../water/kit.js';
 import * as HOLES from '../water/holes.js';
 import { solid, B } from '../second/solid.js';
+import { feel } from '../water/feel.js';
 import { lessons } from './lessons.js';
 import { retold } from './retold.js';
 import { PLAIN, MEET } from './words.js';
@@ -50,10 +51,13 @@ export function steps(D) {
     yield* gail('That’s one. Seven to go.', 0.3); yield* S.fade(1, 0.7);
   }
 
+  // ---- Back through town, and what each brake does, on its own (water/feel.js). The gears are the hill's: an easier one going up it, a harder one coming down. ----
+  function* brakes() { set({ hour: 11.2 }); yield* feel(D, Q, { gears: false, on: true, name: 'The hill' }); }
+
   // ---- Up to the third: the one climb there is, and two lots of planks somebody left. ----
   function* climb() {
     set({ hour: 11.5 }); const wood = P.planks.map((p, n) => { const g = S.add(boards(n)); g.position.copy(D.ground(p.x, p.z)); g.rotation.set(Math.atan2(height(p.x, p.z + 0.5) - height(p.x, p.z - 0.5), 1) * -1, 0, 0); return { ...p, over: false }; });
-    S.dark = 1; S.par(S.fade(0, 0.8)); const teach = teaching(D, [GEAR, ...HOP]), talk = Q.along([[0.08, 'Gail: Three’s up the hill.']]);
+    S.dark = 1; S.par(S.fade(0, 0.8)); const teach = teaching(D, [GEAR, ...HOP]), talk = Q.along([[0.08, 'Gail: Three’s at the top.']]);
     yield* teach.rideTo({ way: D.spread(P.climb.route), name: 'The third pothole', within: 6, during: (dt, i, k) => { talk(k / 66); for (const w of wood) if (!w.over && b.z < w.z) { w.over = true; if (b.grounded && Math.abs(b.x - w.x) < 1.9) { sound.tock(0.9); input.rumble(0.5, 0.4, 90); b.vx *= 0.8; b.vz *= 0.8; } } } });
     b.auto = D.state.settings.auto !== false; D.hush(); yield* S.fade(1, 0.6); Q.quiet();
   }
@@ -67,8 +71,10 @@ export function steps(D) {
 
   // ---- On the other side, and the whole hill to ride home down. ----
   function* down() {
-    set({ hour: 16.6, side: 'there' }); const last = P.two, list = [...P.holes, last].map(hole), w = porch(), past = [0, 0, 'Where did you go?', 'There you are.', 'Gone again.']; let n = 0;
-    S.dark = 1; S.par(S.fade(0, 1)); yield* Q.descent({ way: D.spread(P.down.route), holes: list, name: 'The puddle at the bottom', lesson: { after: 0.8, words: () => S.btn('pedal', 'Home is down. Through every one'), done: () => n > 0 }, each: k => { n = k; if (past[k]) says(past[k]); } });
+    set({ hour: 16.6, side: 'there' }); const last = P.two, list = [...P.holes, last].map(hole), w = porch(), past = [0, 0, 'Where did you go?', 'There you are.', 'Gone again.'], J = D.folk(DEE, P.dee.x, P.dee.z, P.dee.face); let n = 0, rode = 0, ups = 0; Q.on(J, { there: true }); J.do('wave');
+    // Home is down; and a harder gear to do it in. The bike sees to its own again a little after.
+    const hard = { after: 0.8, words: () => rode < 3 ? S.btn('pedal', 'Home is down. Through every one') : S.btn('up', 'A harder gear, for going down'), done: (i, dt) => { rode += dt; if (rode > 3 && i.shift > 0) ups++; if (ups < 2 && n < 2 && !(rode > 3 && input.using === 'touch')) return false; S.par((function* () { yield* S.wait(6); b.auto = D.state.settings.auto !== false; })()); return true; } };
+    S.dark = 1; S.par(S.fade(0, 1)); yield* Q.descent({ way: D.spread(P.down.route), holes: list, name: 'The puddle at the bottom', lesson: hard, each: k => { n = k; if (past[k]) says(past[k]); } });
     if (Q.there) Q.side(false); const y = height(last.x, last.z), W0 = P.walt; Q.sheet(V(last.x, y, last.z), { x: (W0.x - last.x) / 3.6, z: (W0.z - last.z) / 3.6 }, 240, 6);
     for (let t = 0; t < 2.6;) { const dt = yield; t += dt; D.ride(dt, { still: true }); D.chase(dt); } D.hush(); yield* S.fade(1, 0.6);
     Q.quiet(); const e = off(W0, 2.3, 0.5), E = D.eyes({ x: e.x, z: e.z, face: W0.face + PI - 0.1, h: 1.6, pitch: -0.18, turn: [1, 0.6], fov: 52 }); Q.eyes(E); Q.lean(off({ ...last, face: last.heading }, 3.6, 0.4), last.heading, 0.04); w.see(E.at); yield* S.fade(0, 0.7); yield* S.wait(1);
@@ -80,5 +86,5 @@ export function steps(D) {
     Q.on(walt, { here: true }); Q.on(dry, { there: true }); Q.on(bea, { there: true }); bea.see(head(dry)); dry.see(head(bea));
     const u = Q.on(S.add(T.umbrella()), { here: true }), h = V(0, 0, 0); S.par((function* () { for (;;) { yield; walt.hand(0, h); u.position.copy(h).y -= 0.06; u.rotation.set(0.1, p.face, 0.14); } })()); return walt;
   }
-  return [{ id: 'road', run: road }, { id: 'shed', run: step('shed') }, { id: 'splash', run: step('splash', teaching(D, [BRAKE])) }, { id: 'fill', run: fill }, { id: 'walt', run: step('walt') }, { id: 'climb', run: climb }, { id: 'three', run: step('three') }, { id: 'meet', run: meet }, { id: 'feel', run: step('feel') }, { id: 'down', run: down }];
+  return [{ id: 'road', run: road }, { id: 'shed', run: step('shed') }, { id: 'splash', run: step('splash', teaching(D, [BRAKE])) }, { id: 'fill', run: fill }, { id: 'walt', run: step('walt') }, { id: 'feel', run: brakes }, { id: 'climb', run: climb }, { id: 'three', run: step('three') }, { id: 'meet', run: meet }, { id: 'down', run: down }];
 }

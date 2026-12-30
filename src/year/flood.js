@@ -8,14 +8,16 @@ import { BELOW, MIRROR } from '../looks.js';
 import { COAT } from './kit.js';
 
 export const only = o => { (o.g ?? o).traverse(m => m.layers.set(MIRROR)); return o; };
-// bounds: [x0, x1, z0, z1]; level: how high it stands; look, air, leaf: the other side (water/kit.js SIDES); lit, sun, tint: that side's light; brim: how much more it mirrors than water does when you look down into it, 0 to 1; turn(k): anything else that is only on there. A.k: how much of the other side shows, 0 to 1.
-export function flood(D, { bounds: [x0, x1, z0, z1], level, month, hour, sky, set = {}, look = 5, air, leaf = null, lit, sun: day = 0.25, tint = [1, 0.8, 0.62], far = 75, turn = null, brim = 0 }) {
+// bounds: [x0, x1, z0, z1]; level: how high it stands; look, air, leaf: the other side (water/kit.js SIDES); lit, sun, tint: that side's light; brim: how much more it mirrors than water does when you look down into it, 0 to 1; turn(k): anything else that is only on there.
+// shore(x, z): how far in from the water's edge that is, in meters, less than 0 outside it: a pool with a shape of its own inside bounds, in place of a sheet as square as they are. A.shape(f): another edge from now on (it draining). A.k: how much of the other side shows, 0 to 1.
+export function flood(D, { bounds: [x0, x1, z0, z1], level, month, hour, sky, set = {}, look = 5, air, leaf = null, lit, sun: day = 0.25, tint = [1, 0.8, 0.62], far = 75, turn = null, brim = 0, shore = null }) {
   const { S, lerp } = D, Q = water(D, { month, sides: { here: { name: '', sky, wind: 0, hour, wet: 1 }, there: { look, air, leaf } } }); Q.set({ as: COAT, tools: false, hour, ...set });
-  const PW = D.host.pools, w = x1 - x0, d = z1 - z0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, g = new THREE.PlaneGeometry(w, d, Math.round(w / 2), Math.round(d / 2)).rotateX(-Math.PI / 2), p = g.attributes.position, rim = new Float32Array(p.count);
-  for (let i = 0; i < p.count; i++) rim[i] = Math.max(0, (Math.max(Math.abs(p.getX(i)) / w, Math.abs(p.getZ(i)) / d) * 2 - 0.9) * 10);
+  const PW = D.host.pools, w = x1 - x0, d = z1 - z0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, g = new THREE.PlaneGeometry(w, d, Math.round(w / (shore ? 1 : 2)), Math.round(d / (shore ? 1 : 2))).rotateX(-Math.PI / 2), p = g.attributes.position, rim = new Float32Array(p.count);
+  const BANK = 3, shape = f => { for (let i = 0; i < p.count; i++) rim[i] = Math.min(3, Math.max(0, 1 - f(p.getX(i) + mx, p.getZ(i) + mz) / BANK)); if (g.attributes.rim) g.attributes.rim.needsUpdate = true; };      // (the last 3 m of it frays, as a puddle's edge does)
+  if (shore) shape(shore); else for (let i = 0; i < p.count; i++) rim[i] = Math.max(0, (Math.max(Math.abs(p.getX(i)) / w, Math.abs(p.getZ(i)) / d) * 2 - 0.9) * 10);
   g.setAttribute('rim', new THREE.BufferAttribute(rim, 1)); g.setAttribute('wood', new THREE.BufferAttribute(new Float32Array(p.count), 1));
   const m = S.add(new THREE.Mesh(g, PW.water)), pd = { x: mx, z: mz, heading: 0, a: 62, b: 62, y: level, fine: true }, U = PW.water.uniforms; m.position.set(mx, level, mz); PW.list.push(pd); Q.mirrored({ x: mx, z: mz }, far);
-  const hemi = S.scene.children.find(o => o.isHemisphereLight), sun = S.scene.children.find(o => o.isDirectionalLight), was = {}, A = { Q, m, pd, k: 1, party: [] };
+  const hemi = S.scene.children.find(o => o.isHemisphereLight), sun = S.scene.children.find(o => o.isDirectionalLight), was = {}, A = { Q, m, pd, k: 1, party: [], shape };
   BELOW.alone = true; BELOW.turn = on => {
     if (on) { was.h = hemi.intensity; was.s = sun.intensity; was.c = hemi.color.getHex(); hemi.intensity = lerp(was.h, lit, A.k); hemi.color.setRGB(...tint.map(c => lerp(1, c, A.k))); sun.intensity = lerp(was.s, day, A.k); turn?.(A.k); }
     else { hemi.intensity = was.h; sun.intensity = was.s; hemi.color.setHex(was.c); turn?.(0); }
