@@ -603,7 +603,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/windowlight.js` | Which windows lay light on the street, on every island: a town's, a dressed house's, an inn's, Square Taper's painted ones; how far it goes and what stops it. |
 | `src/groundlook.js` | How the near ground is drawn: its layers with sharp edges (`LAYERS`, `layersFor`), how far a point is from each kind of path (`createGaps`), and the material that draws the edges and the rock's beds (`groundMaterial`). main.js `nearSteps` fills it. |
 | `src/chart.js`, `src/chart.webp` | The chart of every island the full map zooms out to: where each lies (`LAY`), what is at a place on it, the helicopter's ticket (no rendering); its picture, drawn by `tools/chart/`. |
-| `tools/chart/chart.py`, `tools/chart/land.mjs` | Draws `src/chart.webp` from the islands' own land; writes one island's land for it. |
+| `tools/chart/chart.py`, `tools/chart/land.mjs` | Draws `src/chart.webp` from the islands' own land; writes one island's land for it. `prints.json`: what each island was like when it was drawn, for check.mjs. |
 | `src/isleshapes.js` | The rough shape and color of every island as seen from far off: the far view's and the night train's. |
 | `src/night/line.js`, `src/night/walk.js` | The night train with no drawing: its line on the chart, speed, clock, stops and tunnel; where aboard you may walk. |
 | `src/night/outside.js` | What it goes through: sky, sea, islands with their lights, boats, lanterns, the trestle, its stations. A scene and a light of its own. |
