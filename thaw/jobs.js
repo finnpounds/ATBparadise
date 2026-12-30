@@ -1,4 +1,5 @@
-// The work: which probes are down, what each is worth, when the next one comes, the packs that roam about between them, and what the three nations have to say.
+// The work: which probes are down, who guards them, what each is worth, when the next one comes, a few packs that roam about between them, and what the three nations have to say.
+// Finn, 2026-12-30: "fewer enemies, but have them like clustered around the probes ... so you can take them out and then have them spawn in mini waves from the areas that need fixing".
 import { SITES, TOWNS, terrain, slopeAt, floorAt, dice, taint, nearer, KEEPERS, START } from './planet.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const FIRST = ['ford', 'canyon', 'mouth', 'tarn'];
@@ -8,29 +9,46 @@ export function createJobs({ mobs, blight, fx, sound, tell, pay }) {
   const sites = SITES.map(s => ({ s, probe: null })), state = { done: 0, next: -1, level: 1 }; let say = 0, news = 0;
   const live = () => sites.filter(q => q.probe), bounty = r => Math.round((220 + 90 * (r.level - 1)) * (r.boss ? 2.5 : 1) / 10) * 10;
   function put(q, level, more = {}) { q.probe = mobs.land(q.s, level, more); q.probe.pay = bounty(q.probe); if (more.quiet) blight.spread(q.s); return q.probe; }
-  // Packs that roam about: walkers on the land, flyers over it. One wiped out comes back a good while later, when you are not looking.
-  const packs = []; {
-    const dn = dice(77); for (let n = 0; n < 6000 && packs.length < 30; n++) { const x = (dn() * 2 - 1) * 480, z = (dn() * 2 - 1) * 480, y = terrain(x, z), [sx, sz] = slopeAt(x, z); if (y < 1.4 || y > 70 || Math.hypot(sx, sz) > 0.35 || Math.hypot(x - START.x, z - START.z) < 62 || TOWNS.some(t => Math.hypot(x - t.x, z - t.z) < t.r + 34) || packs.some(p => Math.hypot(p.x - x, p.z - z) < 74)) continue; packs.push({ x, z, y, n: packs.length, wait: 0, out: null }); }
-    for (const [x, z, y] of [[60, 120, 70], [-200, 60, 84], [230, -10, 92], [40, -230, 110], [-280, 160, 70], [260, 250, 80], [-60, 380, 60]]) packs.push({ x, z, y, air: true, n: packs.length, wait: 0, out: null });
+  // ---- The guards ---- three knots of them stood round each probe, there before you are and not looking your way. Gone, they are gone, and then the probe makes a mini wave now and then, for as long as it stands: never a second while the first is about.
+  const GUARD = [['mite', 'mite', 'mite', 'popper', 'strider'], ['warden', 'mite', 'mite', 'drone'], ['drone', 'popper', 'mite', 'mite'], ['kite', 'kite'], ['brute']], WAVE = ['mite', 'mite', 'drone', 'mite', 'popper', 'mite', 'strider', 'mite', 'drone', 'popper', 'mite', 'warden'];
+  const away = (o, you) => Math.hypot(nearer(o.x, you.x) - you.x, nearer(o.z, you.z) - you.z);
+  // Where a knot stands: as near the probe's own height as there is, that way round.
+  function knot(r, n) { const R = Math.min(27, r.site.r * 0.6); let best = null; for (let i = 0; i < 5; i++) { const a = r.t0 + n * 2.09 + (i - 2) * 0.35, x = r.x + Math.sin(a) * R, z = r.z + Math.cos(a) * R, y = floorAt(x, z, r.y + 3, 1), off = Math.abs(y - r.y); if (!best || off < best.off - 1) best = { x, y, z, off }; } return best; }
+  function station(r, d) {
+    r.t0 ??= rnd(0, 6.28); const thrown = d < 120, sets = r.left ?? GUARD.filter((g, i) => i < 3 || i === 3 && r.level > 1 || i === 4 && (r.level > 2 || r.boss)); r.post = []; r.left = null;
+    sets.forEach((kinds, n) => { const c = knot(r, n); if (thrown) { for (const m of mobs.squad(r, kinds, { post: r, set: n })) { m.home = [c.x, m.walks ? c.y : c.y + 7, c.z]; r.post.push(m); } return; }
+      kinds.forEach((k, i) => { const a = i / kinds.length * 6.28, R = 2 + kinds.length * 0.6, x = c.x + Math.sin(a) * R, z = c.z + Math.cos(a) * R, up = { drone: 6, kite: 40 }[k] ?? 0, m = mobs.add(k, x, floorAt(x, z, c.y + 3, 1) + up, z, { step: a, post: r, set: n }); if (m) { m.home = [c.x, c.y + up, c.z]; r.post.push(m); } }); });
   }
-  const MIX = [['mite', 'mite', 'mite', 'mite', 'mite', 'mite', 'popper', 'popper'], ['strider', 'strider', 'mite', 'mite', 'mite', 'drone'], ['popper', 'popper', 'popper', 'popper', 'popper', 'mite', 'mite'], ['warden', 'warden', 'strider', 'mite', 'mite', 'mite'], ['drone', 'drone', 'drone', 'drone', 'mite', 'mite'], ['brute', 'mite', 'mite', 'mite', 'mite', 'popper']];
+  function guard(r, dt, you) {
+    if (r.state === 'shut') return; const d = away(r, you); if (d > 260) { if (r.post) { if (!r.clear) { r.left = GUARD.map(() => []); for (const m of r.post) if (m.alive) { r.left[m.set].push(m.kind); mobs.drop(m); } r.left = r.left.filter(g => g.length); } r.post = null; } return; }
+    if (!r.post && !r.clear) { if (d < 230) station(r, d); return; }
+    if (!r.clear) { r.post = r.post.filter(m => m.alive); if (r.post.length) return; r.clear = true; r.rest = 12; tell.note('Guards cleared', 'Now the eye, before it makes more'); sound.play('ring'); return; }
+    if (r.wave) { r.wave = r.wave.filter(m => m.alive); if (r.wave.length) return; r.wave = null; r.rest = rnd(16, 22); }
+    if (d > 115 || !you.alive || (r.rest -= dt) > 0) return; const n = 5 + Math.min(3, r.level - 1) + (r.boss ? 3 : 0), at = Math.floor(rnd(0, WAVE.length)); r.wave = mobs.squad(r, Array.from({ length: n }, (_, i) => WAVE[(at + i) % WAVE.length]), { from: r, mad: true }); sound.play('horn', r, 0.7); tell.note('Mini wave', `${r.wave.length} out of the probe`);
+  }
+  // A few small packs out in the country between, and two in the air. One wiped out stays wiped out until another probe comes down.
+  const packs = []; {
+    const dn = dice(77), far = (x, z, L, d) => L.every(p => Math.hypot(p.x - x, p.z - z) > d); for (let n = 0; n < 6000 && packs.length < 6; n++) { const x = (dn() * 2 - 1) * 480, z = (dn() * 2 - 1) * 480, y = terrain(x, z), [sx, sz] = slopeAt(x, z); if (y < 1.4 || y > 70 || Math.hypot(sx, sz) > 0.35 || Math.hypot(x - START.x, z - START.z) < 90 || TOWNS.some(t => Math.hypot(x - t.x, z - t.z) < t.r + 34) || !far(x, z, SITES, 95) || !far(x, z, packs, 170)) continue; packs.push({ x, z, y, n: packs.length }); }
+    for (const [x, z, y] of [[-280, 160, 70], [230, -40, 96]]) packs.push({ x, z, y, air: true, n: packs.length });
+  }
+  const MIX = [['mite', 'mite', 'mite', 'mite', 'popper'], ['strider', 'strider', 'mite', 'mite', 'drone'], ['popper', 'popper', 'popper', 'mite'], ['warden', 'strider', 'mite', 'mite'], ['drone', 'drone', 'drone', 'mite'], ['brute', 'mite', 'mite', 'mite']];
   function roam(dt, you) {
     for (const p of packs) {
-      const d = Math.hypot(nearer(p.x, you.x) - you.x, nearer(p.z, you.z) - you.z); if (p.out) { p.out = p.out.filter(r => r.alive); if (!p.out.length) { p.out = null; p.wait = p.lost ? 0 : 70; p.lost = false; } else if (d > 250) { for (const r of p.out) mobs.drop(r); p.lost = true; } continue; }
-      p.wait -= dt; if (p.wait > 0 || d > (p.air ? 210 : 165) || d < (p.back ? 85 : 40) || mobs.moving().length > 44) continue; p.back = true; const kinds = p.air ? ['kite', 'kite', 'kite', ...(state.done > 1 ? ['kite'] : [])] : MIX[(p.n + state.done) % MIX.length].filter((k, i) => k !== 'brute' || state.done > 0 || p.n % 2); p.out = [];
+      if (p.done) continue; const d = away(p, you); if (p.out) { p.out = p.out.filter(r => r.alive); if (!p.out.length) { p.out = null; p.done = true; } else if (d > 250) { for (const r of p.out) mobs.drop(r); p.out = null; } continue; }
+      if (d > 215 || d < 70) continue; const kinds = p.air ? ['kite', 'kite', 'kite'] : MIX[p.n % MIX.length]; p.out = [];
       kinds.forEach((k, i) => { const a = i / kinds.length * 6.28, R = 3 + kinds.length * 0.7, x = p.x + Math.sin(a) * R, z = p.z + Math.cos(a) * R, r = mobs.add(k, x, p.air ? p.y + i * 3 : floorAt(x, z, p.y + 3, 1) + (k === 'drone' ? 6 : 0), z, { step: a }); if (r) { r.home = p.air ? [p.x, p.y + i * 4, p.z] : [p.x, r.y, p.z]; p.out.push(r); } });
     }
-    if (mobs.count('tanker') < 2) { state.tank = (state.tank ?? 0) - dt; if (state.tank < 0) { state.tank = 90; const way = mobs.count('tanker') ? -1 : 1, a = way > 0 ? 0.3 : 3.6; mobs.add('tanker', Math.sin(a) * 250, 78, Math.cos(a) * 210, { step: a, way, home: [0, 78, 0], heading: a + 1.57 * way }); } }
+    if (state.done > 0 && !mobs.count('tanker') && (state.tank = (state.tank ?? 20) - dt) < 0) { state.tank = 240; mobs.add('tanker', Math.sin(0.3) * 250, 78, Math.cos(0.3) * 210, { step: 0.3, way: 1, home: [0, 78, 0], heading: 1.87 }); }
   }
   return {
     sites, state, live, packs,
     start(saved) { if (saved) { state.done = saved.done; state.level = saved.level; for (const [id, level] of saved.up) { const q = sites.find(q => q.s.id === id); if (q) put(q, level, { quiet: true }); } if (!saved.up.length) state.next = 3; } else for (const id of FIRST) put(sites.find(q => q.s.id === id), 1, { quiet: true }); },
     save: () => ({ done: state.done, level: state.level, up: live().map(q => [q.s.id, q.probe.level]) }),
-    landed(r) { blight.spread(r.site); tell.big(r.boss ? 'A Regional Manager is here' : 'A probe is down', `${r.site.name}, ${r.pay} embers`); const n = NEW[news++ % NEW.length]; if (r.boss) tell.say('Pim, on the radio', `That is a big one. That is a Regional Manager. It has come to see where all its probes have gone.`, 8); else tell.say(n[0], n[1].replace(/^SITE/, r.site.name[0].toUpperCase() + r.site.name.slice(1)).replace('SITE', r.site.name), 7.5); },
+    landed(r) { blight.spread(r.site); const back = packs.filter(p => p.done); if (back.length) back[Math.floor(rnd(0, back.length))].done = false; tell.big(r.boss ? 'A Regional Manager is here' : 'A probe is down', `${r.site.name}, ${r.pay} embers`); const n = NEW[news++ % NEW.length]; if (r.boss) tell.say('Pim, on the radio', `That is a big one. That is a Regional Manager. It has come to see where all its probes have gone.`, 8); else tell.say(n[0], n[1].replace(/^SITE/, r.site.name[0].toUpperCase() + r.site.name.slice(1)).replace('SITE', r.site.name), 7.5); },
     killed(r) { const q = sites.find(q => q.probe === r); if (q) q.probe = null; state.done++; state.level = 1 + Math.floor(state.done / 2); state.next = live().length ? Math.min(state.next < 0 ? 1e9 : state.next, 34) : 14; },
     felled(r) { blight.bloom(r.x, r.z, r.site.r * 3.2, 42); pay(r.pay); tell.big('Probe scrapped', `${r.pay} embers paid`); const h = HAPPY[say++ % HAPPY.length]; setTimeout(() => tell.say(...h, 8), 2600); },
     update(dt, you) {
-      roam(dt, you); if (state.next > 0 && (state.next -= dt) <= 0) { state.next = -1; const free = sites.filter(q => !q.probe && Math.hypot(nearer(q.s.x, you.x) - you.x, nearer(q.s.z, you.z) - you.z) > 40); if (free.length && live().length < 4) { const boss = state.done % 4 === 3 && !live().some(q => q.probe.boss); put(free[Math.floor(rnd(0, free.length))], state.level, { boss }); if (live().length < 3) state.next = 45; } else state.next = 10; }
+      roam(dt, you); for (const q of live()) guard(q.probe, dt, you); if (state.next > 0 && (state.next -= dt) <= 0) { state.next = -1; const free = sites.filter(q => !q.probe && Math.hypot(nearer(q.s.x, you.x) - you.x, nearer(q.s.z, you.z) - you.z) > 40); if (free.length && live().length < 4) { const boss = state.done % 4 === 3 && !live().some(q => q.probe.boss); put(free[Math.floor(rnd(0, free.length))], state.level, { boss }); if (live().length < 3) state.next = 45; } else state.next = 10; }
     },
   };
 }

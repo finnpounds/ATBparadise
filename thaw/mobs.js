@@ -130,7 +130,7 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
     },
     tanker(r, dt, you, d) {
       r.leg = (r.leg ?? r.step) + dt * 0.014 * r.way; const x = Math.sin(r.leg) * 250, z = Math.cos(r.leg) * 210; const a = Math.atan2(x - r.x, z - r.z); turn(r, a, 0.4, dt); go(r, r.heading, 6.5, dt, 1); r.vy = (r.home[1] + 2 * Math.sin(clock * 0.5) - r.y) * 0.4; r.wait -= dt;
-      if (r.wait < 0 && d < 80 && you.alive) { r.wait = r.mad ? 2 : 4; const flat = Math.hypot(you.x - r.x, you.z - r.z); if (flat < 45 && you.y < r.y - 8 && moving().length < 60) { const m = add('popper', r.x, r.y - 4, r.z, { mad: true, from: r }); if (m) { m.toss = true; m.vx = (you.x - r.x) * 0.3; m.vz = (you.z - r.z) * 0.3; sound.play('lob', r); } } else if (r.mad) for (let i = -1; i < 2; i++) shoot(r.x, r.y - 3, r.z, you, 30, { off: i * 0.12, dmg: 7 }); }
+      if (r.mad && r.wait < 0 && d < 80 && you.alive) { r.wait = 3; const flat = Math.hypot(you.x - r.x, you.z - r.z); if (flat < 45 && you.y < r.y - 8 && list.filter(q => q.from === r).length < 3) { const m = add('popper', r.x, r.y - 4, r.z, { mad: true, from: r }); if (m) { m.toss = true; m.vx = (you.x - r.x) * 0.3; m.vz = (you.z - r.z) * 0.3; sound.play('lob', r); } } else for (let i = -1; i < 2; i++) shoot(r.x, r.y - 3, r.z, you, 30, { off: i * 0.12, dmg: 7 }); }
     },
   };
 
@@ -140,14 +140,13 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
   function land(site, level, { boss = false, quiet = false } = {}) {
     const k = boss ? 1.45 : 1, full = Math.round(2300 * (1 + 0.4 * (level - 1)) * (boss ? 2.1 : 1)), a = harvester(); a.root.scale.setScalar(k); scene.add(a.root);
     let solid = shells.get(site.id); if (!solid) { solid = addSolid({ k: 'cyl', x: site.x, z: site.z, r: 8, y0: site.y + 14, y1: site.y + 20, off: true }); shells.set(site.id, solid); } Object.assign(solid, { r: 5.7 * k, y0: site.y + 13.4 * k, y1: site.y + 20.2 * k });
-    const r = { kind: 'probe', site, level, boss, k, a, solid, x: site.x, y: site.y + (quiet ? 0 : 330), z: site.z, vx: 0, vy: 0, vz: 0, heading: rnd(-3, 3), hp: full, full, was: full, r: 6.4 * k, mid: 17 * k, tall: 21 * k, t: 0, flash: 0, stun: 0, wait: 4, make: 1, alive: true, state: quiet ? 'on' : 'shut', legs: 0, name: boss ? 'Regional Manager' : `Harvester probe, grade ${level}` };
+    const r = { kind: 'probe', site, level, boss, k, a, solid, x: site.x, y: site.y + (quiet ? 0 : 330), z: site.z, vx: 0, vy: 0, vz: 0, heading: rnd(-3, 3), hp: full, full, was: full, r: 6.4 * k, mid: 17 * k, tall: 21 * k, t: 0, flash: 0, stun: 0, wait: 4, alive: true, state: quiet ? 'on' : 'shut', legs: 0, name: boss ? 'Regional Manager' : `Harvester probe, grade ${level}` };
     list.push(r); if (quiet) solid.off = false; else { const g = floorAt(site.x, site.z, site.y + 2, 1); fx.ring(site.x, g + 0.4, site.z, 24, 0xff5a3c, 3.2); sound.play('horn', null, 0.6); } return r;
   }
   function touchdown(r) { r.y = r.site.y; r.state = 'on'; r.legs = 1; r.solid.off = false; sound.play('bigboom', r, 1.6); const g = floorAt(r.x, r.z, r.y + 2, 1); fx.ring(r.x, g + 0.5, r.z, 60, 0xffb27a, 1.1); fx.ring(r.x, g + 0.8, r.z, 34, 0xffffff, 0.7); fx.puff(r.x, g, r.z, 40, 3, 0xe8e0d6, 22); blast(r.x, r.y + 3, r.z, 16, 200, { skip: r }); landed(r); }
   function probe(r, dt, you, d) {
     r.t += dt; r.legs *= Math.exp(-3 * dt); if (r.state === 'shut') { r.vy = Math.max(-150, r.vy - 60 * dt); r.y += r.vy * dt; for (let i = 0; i < 2; i++) fx.glow(r.x + rnd(-4, 4), r.y + rnd(10, 40), r.z + rnd(-4, 4), rnd(2, 5), 0xff8a3c, 0.6); fx.puff(r.x + rnd(-3, 3), r.y + 26, r.z + rnd(-3, 3), 1, 3.5, 0xfff1dc, 2); if (r.y <= r.site.y) touchdown(r); return; }
-    const on = d < 120 && you.alive, mine = list.reduce((n, q) => n + (q.from === r), 0); r.wait -= dt; r.make -= dt; turn(r, on ? Math.atan2(you.x - r.x, you.z - r.z) : r.heading + 0.4, r.beam ? 0.5 : 1.1, dt); if (!on) { r.beam = 0; return; } if (!r.met) { r.met = true; sound.play('horn', r, 0.8); }
-    if (r.make < 0 && mine < Math.min(30, 15 + 2 * r.level + (r.boss ? 6 : 0)) && moving().length < 64) { r.make = rnd(3.2, 4.6); squad(r, 5 + Math.min(4, r.level), r.level); }
+    const on = d < 120 && you.alive; r.wait -= dt; turn(r, on ? Math.atan2(you.x - r.x, you.z - r.z) : r.heading + 0.4, r.beam ? 0.5 : 1.1, dt); if (!on) { r.beam = 0; return; } if (!r.met) { r.met = true; sound.play('horn', r, 0.8); }
     const [ex, ey, ez] = eyeOf(r);
     if (r.charge) { r.charge -= dt; if (Math.random() < 40 * dt) fx.glow(ex + rnd(-1, 1), ey + rnd(-1, 1), ez + rnd(-1, 1), 2.6 - r.charge, 0xff5a2c, 0.18); if (r.charge <= 0) { r.charge = 0; r.beam = r.boss ? 3.2 : 2.3; r.aim = [you.x + rnd(-1, 1) * 9, you.y + 0.5, you.z + rnd(-1, 1) * 9]; sound.play('rev', r); } }
     else if (r.beam > 0) {                                          // follows you, a little slower than you run
@@ -155,13 +154,10 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
       const hx = ex + bx / bl * far, hy = ey + by / bl * far, hz = ez + bz / bl * far; if (Math.random() < 40 * dt) { fx.puff(hx, hy, hz, 1, 0.8, 0xffc9a0, 3); fx.glow(hx, hy, hz, 1.6, 0xff7a3c, 0.15); } if (l < 1.7) hurt(13, bx / bl * 6, 4, bz / bl * 6); if (r.beam <= 0) r.wait = rnd(2.2, 3.4);
     } else if (r.wait < 0) { const n = r.turnNo = (r.turnNo ?? 0) + 1; if (n % 3 === 0 && d < 95) r.charge = 1.2; else if (n % 3 === 1) { r.wait = 3.2; for (let i = 0; i < 3 + Math.min(3, r.level); i++) lob(r, r.x, r.y + 21 * r.k, r.z, you, i ? 9 : 1.5); } else { r.wait = 2.6; for (let i = 0; i < 7; i++) shoot(ex, ey, ez, you, 26, { off: (i - 3) * 0.13, dmg: 8, lead: 0.3 }); sound.play('zap', r); } }
   }
-  // Shot out of the probe's belly, and they come down in a ring round it.
-  const MIX = { ground: ['mite', 'mite', 'mite', 'popper', 'mite', 'strider', 'mite', 'drone', 'popper', 'mite', 'warden', 'drone'], air: ['drone', 'drone', 'kite', 'drone', 'kite'] };
-  function squad(r, n, level, air = false) { const L = air ? MIX.air : MIX.ground, at = Math.floor(rnd(0, L.length)); for (let i = 0; i < n; i++) { const kind = L[(at + i) % L.length], a = i / n * 6.28 + rnd(0, 1), m = add(kind, r.x + Math.sin(a) * 3, r.y + 10 * r.k, r.z + Math.cos(a) * 3, { from: r, mad: true, t: rnd(0, 6) }); if (!m) continue; const v = rnd(7, 13); m.vx = Math.sin(a) * v; m.vz = Math.cos(a) * v; m.vy = rnd(4, 9); if (m.walks) { m.toss = true; m.leap = true; } } if (level > 1 && Math.random() < 0.16 + 0.06 * level && count('brute') < 2) { const b = add('brute', r.x + rnd(-8, 8), r.y + 12, r.z + rnd(-8, 8), { from: r, mad: true }); if (b) b.toss = true; } fx.puff(r.x, r.y + 11 * r.k, r.z, 10, 1.4); sound.play('thump', r); }
-  // A few out of the open sky, with a ring where each lands.
-  function rain(x, z, y, kinds, from) { kinds.forEach((kind, i) => { const a = i / kinds.length * 6.28 + rnd(0, 1), R = 3 + kinds.length * 0.5, X = x + Math.sin(a) * R, Z = z + Math.cos(a) * R, g = floorAt(X, Z, y + 8, 1), up = 40 + i * 5, m = add(kind, X, g + up, Z, { from, mad: true }); if (!m) return; if (m.walks) { m.toss = m.leap = true; } m.vy = -14; m.home = [X, g + (kind === 'kite' ? 40 : 5), Z]; fx.ring(X, g + 0.2, Z, 2.4, 0xff5a3c, up / 20); }); }
+  // Thrown out of the probe's belly, and they come down in a ring round it: a mini wave, after you (`from` the probe), or its guards, who have not seen you yet. jobs.js says when.
+  function squad(r, kinds, more) { const out = kinds.map((kind, i) => { const a = i / kinds.length * 6.28 + rnd(0, 1), m = add(kind, r.x + Math.sin(a) * 3, r.y + 10 * r.k, r.z + Math.cos(a) * 3, { t: rnd(0, 6), ...more }); if (!m) return null; const v = rnd(7, 13); m.vx = Math.sin(a) * v; m.vz = Math.cos(a) * v; m.vy = rnd(4, 9); if (m.walks) { m.toss = true; m.leap = true; } return m; }); fx.puff(r.x, r.y + 11 * r.k, r.z, 10, 1.4); sound.play('thump', r); return out.filter(Boolean); }
   // ---- One goes over ---- it staggers, blows up from the feet, and the head comes down into the river.
-  function topple(r) { r.dyingT = 0; r.lean = rnd(0, 6.28); falling.push(r); r.solid.off = true; sound.play('bigboom', r, 1.4); for (const b of [...list]) if (b.from === r) { b.stun = 9; b.end = rnd(0.5, 2.6); } }
+  function topple(r) { r.dyingT = 0; r.lean = rnd(0, 6.28); falling.push(r); r.solid.off = true; sound.play('bigboom', r, 1.4); for (const b of [...list]) if (b.from === r || b.post === r) { b.stun = 9; b.end = rnd(0.5, 2.6); } }
   function collapse(dt, you) {
     for (let i = falling.length; i--;) {
       const r = falling[i], a = r.a; r.dyingT += dt; const t = r.dyingT, u = clamp(t / 2.3, 0, 1), fall = u * u * u; if (Math.random() < 16 * dt) { const y = r.y + rnd(2, 20) * r.k * (1 - fall * 0.7); boom(r.x + rnd(-6, 6), y, r.z + rnd(-6, 6), rnd(1, 2.4)); fx.scrap(r.x, y, r.z, 6, 13); sound.play('boom', r); }
@@ -220,5 +216,5 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
   }
   // Where it is on the screen: the picture bends down with distance.
   const seenAt = (r, eye) => { const [x, y, z] = middle(r); return [x, y - drop(Math.hypot(x - eye.x, z - eye.z)), z]; };
-  return { list, middle, seenAt, eyeOf, touches, hit, blast, boom, kill, hen, hens, add, land, squad, rain, moving, update, draw, drop: gone, count, falling, get clock() { return clock; } };
+  return { list, middle, seenAt, eyeOf, touches, hit, blast, boom, kill, hen, hens, add, land, squad, moving, update, draw, drop: gone, count, falling, get clock() { return clock; } };
 }

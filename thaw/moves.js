@@ -1,5 +1,6 @@
 // How you move: on foot, dashing, by jetpack, wingsuit, canopy and hook, in the skiff and on the Manta. No drawing. The horse has rules of its own (robots/lib/horse.js).
 // Every number is a guess to be put right by feel.
+import { CRAFT, aloft, createPlane, poseOf, stepPlane as fly } from '../robots/lib/plane.js';
 import { groundAt, floorAt, terrain, slopeAt, blocked, inside, cast, inWater, on, DRAFTS, START, clamp, wrap } from './planet.js';
 
 export const RUN = { speed: 8.8, sprint: 12.5, up: 62, air: 26, jump: 10.4, second: 9.8, rise: 21, fall: 29, late: 0.12, early: 0.14, swim: 6 };
@@ -13,7 +14,9 @@ export const CANOPY = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.0, best: 9, k: 
 export const HOOK = { reach: 78, pull: 125, most: 37, fling: 8, least: 27, up: 6.5 };
 // Best Day Ever's helicopter, quicker off the mark: on goes along the nose, over turns, let go hovers; down and on dives, up and back swoops.
 export const SKIFF = { fast: 34, back: 12, accel: 1.4, turn: 1.8, climb: 12, sink: 11, dive: 50, plunge: 24, swoop: 0.8 };
-export const PLANE = { slow: 8, trim: 36, fast: 62, accel: 0.9, bank: 1.2, roll: 4.5, turn: 1.5, pitch: 2.8, nose: 0.95, water: 27, off: 20 };
+// The Manta flies by Best Day Ever's own plane rules (robots/lib/plane.js, its src/plane.js unchanged): only this line of numbers is ours. What each means is said over CRAFT there.
+CRAFT.manta = { name: 'The Manta', slow: 13, cruise: 36, fast: 62, dive: 84, hold: 13, push: 0.85, bank: 1.2, tight: 1.8, nose: 1.0, roll: 4.4, pitch: 3.1, yaw: 2.8, barrel: 0.9, grip: 3.0, vector: 1, quick: 7, hover: { top: 17, climb: 11, sink: 8, turn: 1.6, pull: 12, slide: 9 }, tilt: 0.7, water: true };
+const MANTA = { fast: CRAFT.manta.fast, dive: CRAFT.manta.dive, top: 195, sits: 0.55 };
 const BODY = 0.42, TALL = 1.6, STEP = 1 / 120, c01 = x => clamp(x, 0, 1);
 export const kit = { tank: 1, reach: 1, fling: 1, plane: 1 };   // what the shops have made better
 
@@ -132,29 +135,28 @@ function hover(s, w, dt) {
   if (s.vy > 0 && blocked(s.x, s.z, s.y + 1.4, s.y + 2, 0.5)) s.vy = -1;
 }
 
-// ---- The Manta ---- it never stalls and never crashes, and lifts straight off whatever it sits on. In the air: on dives, back climbs, over banks and turns; up is more engine, down is less. Slow, it all but hovers. On the water it is a boat until you ask it up.
-export const newPlane = (x, y, z) => ({ x, y, z, v: 0, vx: 0, vy: 0, vz: 0, heading: Math.PI, bank: 0, dip: 0, down: true, roll: 0, rollT: 0, side: 1, bump: 0, gun: 0 });
-export function stepPlane(s, w, dt) { const n = Math.max(1, Math.ceil(dt / STEP - 1e-6)); s.bump = 0; if (w.rollNew && !s.down && s.rollT <= 0) { s.rollT = 0.62; s.side = w.sx < -0.1 ? -1 : 1; } for (let i = 0; i < n; i++) wings(s, w, dt / n); return s.bump; }
-function wings(s, w, dt) {
-  const G = PLANE, fast = G.fast * kit.plane, sy = clamp(w.sy, -1, 1); let sx = clamp(w.sx, -1, 1); const base = floorAt(s.x, s.z, s.y, 1) + 0.55, agl = s.y - base; s.wet = base < 0.6 && s.y < 3;
-  if (s.down) {
-    const top = w.up ? fast * 0.75 : w.down ? 0 : sy > 0 ? G.water * sy : sy * 6; s.v += (top - s.v) * Math.min(1, dt * (w.down ? 2.2 : 0.5)); s.heading = wrap(s.heading - sx * 1.25 * (0.35 + 0.65 * c01(Math.abs(s.v) / 8)) * dt);
-    s.bank += (sx * 0.14 * c01(s.v / 10) - s.bank) * Math.min(1, 4 * dt); s.dip += (0.1 * c01(s.v / 14) - s.dip) * Math.min(1, 4 * dt); s.vy = 0; s.y += (base - s.y) * Math.min(1, 12 * dt);
-    s.lift = w.up ? (s.lift ?? 0) + dt : 0; if (s.lift > 0.28 || s.v > G.off && sy < -0.3) { s.down = false; s.dip = 0.62; s.v = Math.max(s.v, 24); s.y += 0.3; s.lift = 0; }
-  } else {
-    let want = -sy * G.nose; if (w.look) { sx = clamp(-wrap(w.look[0] - s.heading) * 1.9, -1, 1); want = clamp(w.look[1] + 0.14, -G.nose, G.nose); }
-    const near = c01((9 - agl) / 9); if (!w.down) want = Math.max(want, 0.3 * near); if (s.y > 190) want = Math.min(want, -0.2);
-    s.dip += (want - s.dip) * Math.min(1, dt * G.pitch); s.bank += (sx * G.bank - s.bank) * Math.min(1, dt * G.roll); s.rollT = Math.max(0, s.rollT - dt); s.roll = s.rollT > 0 ? (1 - s.rollT / 0.62) * Math.PI * 2 * s.side : 0;
-    s.v += ((w.up ? fast : w.down ? G.slow : G.trim) - s.v) * Math.min(1, dt * G.accel * (w.up ? 1.5 : 1)) - 9.81 * 1.1 * Math.sin(s.dip) * dt; s.v = clamp(s.v, G.slow * 0.9, fast * 1.25);
-    s.heading = wrap(s.heading - G.turn * Math.sin(s.bank) * (34 / Math.max(14, s.v)) ** 0.5 * dt); s.vy = Math.sin(s.dip) * s.v;
+// ---- The Manta ---- Best Day Ever's rules, on this planet: what is under it, the sides of things (which those rules do not know of), and a lid on the sky.
+// down: sat on something; wet: on water; dip: how steeply it is going; bump: how hard it hit something this step.
+export const newPlane = (x, y, z) => Object.assign(createPlane(x, z, y, Math.PI, null, 'manta'), { down: true, wet: false, dip: 0, bump: 0 });
+// On to it: sat on the water, or already flying, nose up, at v.
+export const mount = (s, x, y, z, heading, v, sat) => Object.assign(s, newPlane(x, y, z), sat ? { q: poseOf(heading, 0, 0), heading } : { ...aloft(x, z, y, heading, 'manta', v), q: poseOf(heading, 0.42, 0), nose: 0.42, down: false, vx: Math.sin(heading) * v * 0.91, vy: v * 0.41, vz: Math.cos(heading) * v * 0.91 });
+// w: { sx, sy: the stick (sy: on); power: -1 to 1; side: -1 to 1; loose: the stick let free, held; swap: hover or wing, pressed; look: [yaw, pitch] to fly toward, or null }
+export function stepPlane(s, w, dt) {
+  const C = CRAFT.manta, n = Math.max(1, Math.ceil(dt * 60 - 1e-6)), h = dt / n, heard = []; C.fast = MANTA.fast * kit.plane; C.dive = MANTA.dive * kit.plane; s.bump = 0;
+  for (let i = 0; i < n; i++) {
+    let roll = w.sx, pitch = w.sy; if (w.look && !w.loose) { roll = clamp(-wrap(w.look[0] - s.heading) * 1.9, -1, 1); if (s.mode === 'wing') pitch = -clamp((w.look[1] + 0.14) / C.nose, -1, 1); } if (s.y > MANTA.top && !w.loose && s.mode === 'wing') pitch = Math.max(pitch, 0.2);
+    const x0 = s.x, z0 = s.z, y0 = s.y, step = s.v * h + 0.5;
+    // A cliff right in front is a wall, and not ground that has come up: wall() has it.
+    const over = (x, z, y) => { const g = floorAt(x, z, y, 1), cliff = g + MANTA.sits - y0 > 1.4 && Math.abs(x - x0) < step && Math.abs(z - z0) < step && y < y0 + 2; return { y: cliff ? y0 - 1 : g + MANTA.sits, kind: g < 0.05 && inWater(x, z) ? 'water' : 'land' }; };
+    fly(s, h, { roll, pitch, power: w.power, side: w.side, free: w.loose, swap: w.swap && i === 0 }, over); heard.push(...s.events);
+    if (s.y > MANTA.top + 10) s.vy = Math.min(s.vy, (MANTA.top + 30 - s.y) * 0.8);
+    const hit = Math.max(pushOut(s, 1.4, s.y - 0.2, s.y + 1.4), wall(s, x0, z0, 1.4)); s.bump = Math.max(s.bump, hit);
+    if (hit > 5 && s.mode === 'wing') { const v = Math.hypot(s.vx, s.vz), a = v > 6 ? Math.atan2(s.vx, s.vz) : wrap(s.heading + 2), k = Math.max(v * 0.8, 14); s.q = poseOf(a, 0.5, 0); s.heading = a; s.spin = [0, 0, 0]; s.vx = Math.sin(a) * k; s.vz = Math.cos(a) * k; s.vy = Math.max(s.vy, 7); }
   }
-  const c = Math.cos(s.dip) * s.v, over = s.rollT > 0 ? 15 * s.side * Math.sin(Math.PI * s.rollT / 0.62) : 0; s.vx = Math.sin(s.heading) * c - Math.cos(s.heading) * over; s.vz = Math.cos(s.heading) * c + Math.sin(s.heading) * over;
-  const x0 = s.x, z0 = s.z; s.x += s.vx * dt; s.z += s.vz * dt; if (!s.down) s.y += s.vy * dt;
-  const hit = Math.max(pushOut(s, 1.4, s.y - 0.2, s.y + 1.4), wall(s, x0, z0, s.down ? 0.9 : 1.4)); s.bump = Math.max(s.bump, hit);
-  if (hit > 5) { if (!s.down) { s.dip = Math.max(s.dip, 0.55); s.heading = Math.atan2(s.vx, s.vz); s.y += 0.2; } s.v *= 0.75; } else if (hit > 1 && s.down) s.v *= 0.9;
-  const g = floorAt(s.x, s.z, s.y, 1) + 0.55; if (!s.down && s.y <= g) { s.y = g; const gentle = s.v < 30 && s.dip > -0.6 || g < 0.6 && s.dip > -0.45 && !w.up; if (gentle) { s.down = true; s.splash = Math.min(1, s.v / 30); } else { s.dip = 0.4; s.v *= 0.92; s.bump = Math.max(s.bump, 6); } s.vy = 0; }
-  if (s.down && g < s.y - 1.2) { s.down = false; s.dip = 0; s.v = Math.max(s.v, G.slow); }
+  s.events = heard; s.down = !!s.on; s.wet = s.on === 'water'; s.dip = s.mode === 'wing' && !s.on ? s.path : 0; return s.bump;
 }
+const still = { sx: 0, sy: 0, power: -1, side: 0, loose: false, swap: false, look: null };
+export function restPlane(s, dt) { if (s.on && s.v < 0.2) return; s.mode = 'hover'; stepPlane(s, still, dt); }     // nobody on it: down it comes, and waits
 // Where the hook would catch, looking along (dx, dy, dz) from the eye: something to pull on, or null.
 export function hookSpot(ex, ey, ez, dx, dy, dz, p) {
   const R = HOOK.reach * kit.reach, near = Math.max(0, (p.x - ex) * dx + (p.y + 1.3 - ey) * dy + (p.z - ez) * dz) + 1.5, ox = ex + dx * near, oy = ey + dy * near, oz = ez + dz * near, d = cast(ox, oy, oz, dx, dy, dz, R, 0.8); if (d >= R) return null; const y = oy + dy * d;
