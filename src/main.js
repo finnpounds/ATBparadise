@@ -3148,8 +3148,7 @@ function followed() {
 // Off the bike with it still rolling: one of the moves to learn, known once done.
 function stepOff() {
   if (railbiking?.on()) { railbiking.choices().find(o => /off/.test(o.label))?.go(); return false; }
-  if (skiing.on()) { skisOff(); return false; }
-  if (skating.on()) { boardOff(); return false; }
+  if (skiing.on() || skating.on()) return gearOff();
   if (horseback.on()) { getDown(); return false; }
   if (liftRide.on() || trains.on() || metro.on() || flying.on() || boating.on() || motoring.on() || cozy?.on() || homeDays?.on()) { doAction(); return false; }   // carried by something there is no bike under you to get off: whatever the action button does there
   const rolling = !activities.busy() && Math.hypot(bike.vx, bike.vz) > 2, off = activities.hopOff();
@@ -3546,7 +3545,7 @@ function offerStranger() {
   save();
 }
 const stomp = createStomp();
-const activities = createActivities({ homeName: () => coop() ? 'The co-op house' : 'Your shed', ownTrail: (what, at, r) => what === 'signs' ? trailWork.own.signs() : (trailWork.retile(...at, r), trailWork.own.kickers()), myGear: () => myGear(), boardUnder: w => boardUnder(w), horseUnder: air => horseUnder(air), cameDown: (drop, go) => { if (drop > FALLS.drop) took('drops'); if (fallCan().run) stomp.land(() => { go(Math.min(3, drop * 0.5)); stomped(); }); }, thingTree: SECOND && !BARE ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => !!second?.S.saying || moreSaid(free), next: () => goOn(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ homeName: () => coop() ? 'The co-op house' : 'Your shed', ownTrail: (what, at, r) => what === 'signs' ? trailWork.own.signs() : (trailWork.retile(...at, r), trailWork.own.kickers()), myGear: () => myGear(), regear: was => regear(was), boardUnder: w => boardUnder(w), horseUnder: air => horseUnder(air), cameDown: (drop, go) => { if (drop > FALLS.drop) took('drops'); if (fallCan().run) stomp.land(() => { go(Math.min(3, drop * 0.5)); stomped(); }); }, thingTree: SECOND && !BARE ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => !!second?.S.saying || moreSaid(free), next: () => goOn(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), snowAt: (x, z) => Math.max(year.snow ?? 0, world.capAt?.(x, z) ?? 0), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
@@ -5577,7 +5576,7 @@ function skidMark(x, z) {
 // names the buttons its way on screen).
 const padWas = [], padRepeat = {};
 let viewSince = 0, viewDone = false, padUndo = false;   // padUndo: the touchpad or Create held, pressed in the parts screen
-let triWas = false, triAt = 0, triSlow = false;   // the Triangle tap
+let triWas = false, triAt = 0, triSlow = false, triOff = false;   // the Triangle tap; triOff: pressed on a board or skis you could step off
 const hands = createRideHands(() => state.settings);   // what the riding itself reads off the keys, the controller and the glass (ridehands.js)
 // A controller that drops out (Finn, 2026-12-21: on an iPad over USB-C the DualSense "seems to be disconnecting ... and
 // like freezing"). The pad used last is kept by its id, so a second entry for the same controller (wired and Bluetooth
@@ -5693,7 +5692,7 @@ function readPad() {
     if (activities.game() === 'kendama' && hit(8)) kenCard.open(!kenCard.on());
     const tuning = kenCard.live(); if (tuning) kenCard.press({ up: repeat('feelUp', B(12) > 0.5), down: repeat('feelDown', B(13) > 0.5), left: repeat('feelLeft', B(14) > 0.5), right: repeat('feelRight', B(15) > 0.5) });
     const lamp14 = hit(14), lamps = B(14) > 0.5 && lampTime() && !busyScreen(); if (lamps && lamp14) lampPress();
-    if (away || hit(9)) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting)
+    if (away && !activities.gearNext() || hit(9)) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting); just off a board or skis it puts you back on them, or held brings the bike (activities.js gearNext)
     return { aim: { x: curve(pad.axes[0] || 0) || (tuning ? 0 : (B(15) > 0.5) - (B(14) > 0.5 && !lamps)), y: -curve(pad.axes[1] || 0) || (tuning ? 0 : (B(12) > 0.5) - (B(13) > 0.5)), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, jump: B(0) > 0.5, act: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, l1: B(4) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5 && !lamps), dpy: (B(12) > 0.5) - (B(13) > 0.5), sy: -curve(pad.axes[1] || 0), r3: B(11) > 0.5, l3: B(10) > 0.5, o: B(1) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
@@ -5727,14 +5726,16 @@ function readPad() {
   const tri = B(3) > 0.5 && !mounted.up(), triNow = performance.now();
   // Twice within 0.35 s while rolling (up to a jog's pace and a bit): off the bike and running, the first tap's foot already down.
   if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && stepOff()) { triWas = tri; triAt = 0; return null; }
-  if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && (Math.hypot(bike.vx, bike.vz) < 2.5 || rollingOffer()); }
+  // On a board or skis there is nothing to walk: held, △ gets you off, a lift beside you or not.
+  if (tri && triWas && triOff && triNow - triAt > 250) { triOff = false; if (!busy && !settings.isOpen() && stepOff()) { triWas = tri; triAt = 0; return null; } }
+  if (tri && !triWas) { triOff = gearLoose(); triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && (Math.hypot(bike.vx, bike.vz) < 2.5 || rollingOffer()); }
   if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || overSprint()) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
   if (nav.square && !busy && !settings.isOpen() && atCounter()) { nav.square = false; openParts('shop'); }   // Square at a counter: the shop
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
   triWas = tri;
   if (left && !busy && !settings.isOpen() && lampTime()) { lampPress(); left = nav.left = false; padRepeat.left = Infinity; }   // after dark its left is the headlamp's; the right still does the action
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
-    doAction();
+    doAction(true);
     nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,
     padRepeat.left = padRepeat.right = Infinity;        // nor, held, a run of them (a slow first frame can outlast the repeat delay)
   }
@@ -6617,11 +6618,13 @@ addEventListener('keydown', e => {
   if (activities.onFoot() && !screen && e.code === 'KeyM' && !e.repeat) return bigmap.open(here());   // walking about, the map opens as it does riding
   if (activities.onFoot() && !screen && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) activities.hotKey(e.code);   // 1 to 9 pick what is in hand
   if (e.code === 'Backslash' && !e.repeat && !screen && activities.game() === 'kendama') return kenCard.open(!kenCard.on());
+  if (e.code === 'KeyH' && !e.repeat && !screen && activities.onFoot()) { const again = activities.gearNext(); if (again) return again(); }      // H is off a board or skis, and on again
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (workshop.isOpen() && ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyU' && !e.repeat))) { e.preventDefault(); return workshop.undo(); }   // undo in the parts screen
   if (workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && workshop.key(e)) { e.preventDefault(); return; }   // the highlight, the tabs and the rest of its legend
   if ((horseback.on() || motoring.on()) && !screen && !['Escape', 'Enter', 'KeyE', 'KeyH', 'KeyM', 'KeyR', 'KeyN', 'KeyV', 'KeyY', 'KeyT'].includes(e.code)) { if (e.code === 'Space') e.preventDefault(); return; }   // on a horse the keys are the horse's, but for what is in your hand
   if ((horseback.on() || motoring.on()) && !screen && e.code === 'KeyE' && !e.repeat) return doAction();
+  if (e.code === 'Tab' && !screen && (skiing.on() || skating.on())) { e.preventDefault(); if (!e.repeat) doAction(true); return; }      // on a board or skis: all there is to do with them
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) stepOff();
   if (e.code === 'KeyT' && !e.repeat && !offTheBars() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     ringBell();
@@ -7300,7 +7303,7 @@ const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.
 const atSide = () => BARE && !!window.yearSides?.().some(m => Math.hypot(m.at.x - bike.x, m.at.z - bike.z) < 6);      // by a side mission: what is said there is its own, so the button goes on with it and does not take you off the bike
 const sayOn = list => !sprint && !alleycat && !meetups.racing() && (!!second?.S.saying && (!!list.length || atSide()) || moreSaid(!list.length && Math.hypot(bike.vx, bike.vz) > 1.5));
 const saveMe = () => (crash || skating.on() && skating.fell()) && catchSelf();
-function doAction() {
+function doAction(all = false) {               // all: on a board or skis, everything there is to do, not only getting off
   if (saveMe()) return;
   if (crash) { tap.hop = 1; return; }                 // thrown off: it gets you up, as hop does, and nothing else
   if (performance.now() - upAt < 600) { upAt = performance.now(); return; }   // still being tapped from getting up: you stay on the bike
@@ -7316,16 +7319,14 @@ function doAction() {
   }
   if (skiing.on()) {
     if (activities.busy()) return;
-    const list = skiOffers();
-    return list.length > 1 ? activities.menu('On skis', list.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))) : list[0]?.go();
+    return gearPick('On skis', skiOffers(all));
   }
   if (skating.on()) {
     if (activities.busy()) return;
     // Off a jump on the board with air under it: the paraglider, as from the bike, which is under you when you come down.
     const B = skating.board();
     if (B.air && !B.fall && B.alt - world.height(B.x, B.z) > 2 && hasWing(state)) { const kind = B.kind; skating.leap(); firstFrame = true; if (activities.paraRiding()) return; skating.catch(kind, bike.x, bike.y, bike.z, bike.vx, bike.vy, bike.vz, bike.heading); return; }
-    const list = skateOffers();
-    return list.length > 1 ? activities.menu('On the board', list.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))) : list[0]?.go();
+    return gearPick('On the board', skateOffers(all));
   }
   if (railbiking?.on()) { const c = railbiking.choices(); return c.length > 1 ? activities.menu('The rail cart', c.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), go: o.go }))) : c[0]?.go(); }
   if (homeDays?.on()) return homeDays.press();        // in one of Homespoke's own scenes
@@ -7376,26 +7377,58 @@ function skiWords() {
 function skisOn(loan) {
   if (loan) lent.add('ski'); else lent.delete('ski');
   endRace(); photo.cut(); hands.letGo();
+  leaves(); const { vx, vz } = bike;
   skiing.start(); firstFrame = true;
+  if (Math.hypot(vx, vz) > 1) Object.assign(skiing.skier(), { vx, vz, still: false });      // run onto, they are off at that pace
   skiWords();
 }
-function skisOff() {
-  if (liftRide.on() || !skiing.skier().grounded || Math.hypot(bike.vx, bike.vz) > 2.5) return;
-  skiing.stop(); deskSnow = false; firstFrame = true; setRider(true); toast('Skis off. The lift crew has brought your bike round.', 3);
+// Off either, onto your feet, from a stop or rolling as slow as you can step off the bike. The bike is where you left it (Finn, 2026-12-30: "better controls to get on/off the board and skis"; until then you were put on
+// the bike, and had to get off that too).
+const STEP_OFF = 7.5;                // m/s, as HOP_OFF in activities.js
+let bikeLeft = null, leaveAt = null; // where the bike stands while you are on a board or skis; leaveAt: said beforehand, by who fetched the bike to get you on them
+const leaves = () => { bikeLeft = leaveAt ?? { x: bike.x, z: bike.z, heading: bike.heading }; leaveAt = null; };
+const gearLoose = () => {            // could you step off just now
+  if (liftRide.on() || Math.hypot(bike.vx, bike.vz) > STEP_OFF) return false;
+  if (skiing.on()) { const s = skiing.skier(); return s.grounded && !s.rail && !(s.down > 0); }
+  const b = skating.on() && skating.board(); return !!b && !b.air && !b.rail && !b.fall;
+};
+function gearOff() {
+  if (!gearLoose()) return false;
+  const ski = skiing.on(), { vx, vz } = bike, was = ski ? { id: 'ski', name: 'skis', snow: deskSnow, loan: onLoan('ski') } : { id: 'skate', kind: skating.board().kind, name: 'board', loan: onLoan('skate') };
+  if (ski) { skiing.stop(); deskSnow = false; } else skating.stop();
+  setRider(true); firstFrame = true;
+  activities.stepDown({ x: bike.x, z: bike.z, heading: bike.heading, vx, vz }, bikeLeft, was); bikeLeft = null;
+  return true;
+}
+// Back on what you stepped off, from on foot: what does it, or null where it doesn't go. A board looks for pavement within a step or two.
+const STEPS = [[0, 0], ...[1, 2, 3].flatMap(r => [0, 1, 2, 3, 4, 5, 6, 7].map(k => [Math.sin(k * Math.PI / 4) * r, Math.cos(k * Math.PI / 4) * r]))];
+function regear(was) {
+  const me = activities.standing(); if (!me || second?.holds || !unmounted() || alleycat || meetups.racing() || dares.run() || activities.racing()) return null;
+  if (was.id === 'ski') return was.snow ? world.surfaceAt(me.x, me.z) !== 'water' && (() => fromFoot(() => { deskSnow = !skiing.lies(bike.x, bike.z); skisOn(was.loan); })) : skiing.lies(me.x, me.z) ? () => fromFoot(() => skisOn(was.loan)) : null;
+  const at = STEPS.map(([x, z]) => [me.x + x, me.z + z]).find(([x, z]) => skating.rolls(x, z) && Math.abs(world.height(x, z) - world.height(me.x, me.z)) < 0.5 && !world.blocked(x, z));
+  return at ? () => fromFoot(() => { if (!skating.rolls(bike.x, bike.z)) Object.assign(bike, { x: at[0], z: at[1], y: world.height(...at) }); boardOn(was.kind, was.loan); }) : null;
+}
+// From on foot onto one of them: the bike is fetched to be got on from, as ever, but what is left behind is where it stood.
+function fromFoot(go) {
+  const at = { x: bike.x, z: bike.z, heading: bike.heading };
+  if (!activities.bring()) return;
+  leaveAt = at; go();
 }
 // Skateboards (skating.js): yours is under your arm wherever there is pavement on an island with skateparks. The button gets you on, and off again.
 function boardOn(kind, loan) {
   if (loan) lent.add('skate'); else lent.delete('skate');
   endRace(); photo.cut(); hands.letGo();
   const first = !state.skate || state.skate.fresh; delete state.skate?.fresh;
-  skating.start(kind); firstFrame = true;
+  leaves(); const v = Math.hypot(bike.vx, bike.vz);
+  skating.start(kind); firstFrame = true; if (v > 1) skating.put(bike.x, bike.z, bike.heading, v);
   if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; L2 tucks (a little of it is low), □ drags a foot. Low or fast, ✕ puts a glove down: you corner harder, and a little R2 kicks out from there. R2 slides, as far as you squeeze it; so does the right stick across. That stick pulled back and flicked forward ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
 }
 // Falling on foot, and ✕ again: the board under your feet (activities.js footFrame, skating.js catch), where a board is to be had and rolls, once the board's tree has it.
 function boardUnder(w) {
   if (SECOND || !(mayBoard() || uses(state, 'board', 'hover')) || !state.skate || !uses(state, 'board', 'grind') || !unmounted() || alleycat || meetups.racing() || dares.run() || activities.racing()) return false;
-  if (!skating.rolls(w.x, w.z) || w.y - world.height(w.x, w.z) < 0.35 || !activities.bring()) return false;
-  endRace(); photo.cut(); hands.letGo();
+  if (!skating.rolls(w.x, w.z) || w.y - world.height(w.x, w.z) < 0.35) return false;
+  const at = { x: bike.x, z: bike.z, heading: bike.heading }; if (!activities.bring()) return false;
+  bikeLeft = at; endRace(); photo.cut(); hands.letGo();
   skating.catch(state.skate.board, w.x, w.y, w.z, w.vx, w.vy, w.vz, w.heading); firstFrame = true;
   return true;
 }
@@ -7493,10 +7526,6 @@ function lineNow(dt) {
 }
 // Whether the light behind you is moved on by the bike's own frame or the board's already.
 const lineAlone = () => !!activities.busy() || skiing.on() || horseback.on();
-function boardOff() {
-  if (!skating.still()) return;
-  skating.stop(); firstFrame = true; setRider(true); toast('Off the board, and it is under your arm. Your bike is here.', 3);
-}
 // Where parts for the boards are sold: the wall of wheels in Topmount and Roz's shed beside it, and any shop's counter on an island with a skatepark.
 const mayBoard = () => !SECOND && hobbies.mayBoard(state, inStory(state), MAP_ID, !!world.PARKS);
 const boardShop = (x, z) => mayBoard() && ((HOBBY.top && (Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 7 || Math.hypot(HOBBY.top.folk.bearings.x - x, HOBBY.top.folk.bearings.z - z) < 4.6)) || (world.PARKS && talkTo(x, z) >= 0));
@@ -7524,9 +7553,10 @@ function myGear() {
   const some = rows => mine && !DESK && !treeOpen(state, 'board') ? mineOnly(state, rows) : rows;      // (a board you were given, before all three are)
   return [...some(gearOut(state, { on, board: skating.board()?.kind, still, busy: !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && unmounted() && !alleycat && !meetups.racing() && !dares.run()), snow: skiing.lies(x, z) || DESK && world.surfaceAt(x, z) !== 'water', lend: DESK, paved: skating.rolls(x, z) }, skating.kinds, skating.name))
     .filter(o => !mine || mine.includes(o.id)).map(o => ({ ...o, go: o.can && (() => {
-      if (o.on) return o.id === 'ski' ? skisOff() : boardOff();
-      if (on === 'ski') skisOff(); else if (on) skating.stop(); else if (!activities.bring()) return;   // on foot: the bike to you first, as at a lift
-      if (o.id === 'ski') { deskSnow = DESK && !skiing.lies(bike.x, bike.z); skisOn(onLoan('ski')); } else boardOn(o.kind, onLoan('skate'));
+      if (o.on) return gearOff();
+      const put = () => { if (o.id === 'ski') { deskSnow = DESK && !skiing.lies(bike.x, bike.z); skisOn(onLoan('ski')); } else boardOn(o.kind, onLoan('skate')); };
+      if (!on) return me ? fromFoot(put) : put();
+      leaveAt = bikeLeft; if (on === 'ski') skiing.stop(); else skating.stop(); setRider(true); put();
     }) })), ...steedRow(busy || !!on), ...his];
 }
 // A lift, from a board (Finn, 2026-12-30: "any road that ends should have a chairlift to go back up"). Small wheels don't cross the grass between a road and a station, so a lift is had from the road within NEAR_LIFT of
@@ -7563,17 +7593,28 @@ function backOnBoard() {
   Object.assign(bike, { x, z, y: world.height(x, z), heading, vx: 0, vz: 0, vy: 0 });
   boardOn(...again);
 }
-function skateOffers() {
+// What △ does on a board or on skis. Getting off is all of it, but in a lift's reach or at a board shop: there it asks, with getting off on △ again, so △ twice is always off (as on the bike). The one lift you are stood at on skis is
+// taken at once, and △ held is off. all: the rest as well (d-pad, Tab): setting up, other boards, other skis.
+const offRow = () => skiing.on() ? { label: 'take the skis off', note: 'And walk about', go: gearOff, alt: true } : { label: 'get off the board', note: 'And walk about', go: gearOff, alt: true };
+const gearRow = o => ({ ...o, label: o.label[0].toUpperCase() + o.label.slice(1) });
+function gearPick(title, list) {
+  if (!list.length) return;
+  const rest = list.filter(o => !o.alt).map(gearRow), off = list.find(o => o.alt);
+  if (list.length === 1 || !off || list[0].now) return list[0].go();
+  activities.menu(title, activities.withHop(rest, gearRow(off)));
+}
+function skateOffers(all) {
   if (!skating.still()) return [];
   const told = second?.offered(bike.x, bike.z); if (told?.length) return told.map(o => ({ label: o.words, go: o.go }));      // a story, from the board
-  const on = skating.board().kind;
-  return [...liftsByRoad().map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => liftOnBoard(o) })), { label: 'get off the board', note: 'And back on the bike', go: boardOff }, !SECOND && boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on && (!BARE || !state.skate?.mine || state.skate.mine.includes(k) || treeOpen(state, 'board'))).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k, onLoan('skate')); } }))];
+  const on = skating.board().kind, shop = !SECOND && boardShop(bike.x, bike.z);
+  return [...liftsByRoad().map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => liftOnBoard(o) })), ...shop ? [{ label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) }] : [], offRow(),
+    ...!all ? [] : [...shop ? [] : [{ label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }], ...skating.kinds.filter(k => k !== on && (!BARE || !state.skate?.mine || state.skate.mine.includes(k) || treeOpen(state, 'board'))).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { leaveAt = bikeLeft; skating.stop(); boardOn(k, onLoan('skate')); } }))]];
 }
-function skiOffers() {
+function skiOffers(all) {
   const told = second?.offered(bike.x, bike.z); if (told?.length && Math.hypot(bike.vx, bike.vz) < 3) return told.map(o => ({ label: o.words, go: o.go }));      // a story you ski in
   if (Math.hypot(bike.vx, bike.vz) > 3 || !bike.grounded) return [];
-  const lines = liftsNear(bike.x, bike.z).filter(o => !o.l.boat && o.l.kind !== 'cable'), rides = lines.map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => rideLift(o) }));
-  return rides.length === 1 ? rides : [...rides, ...!SECOND && state.ski?.own?.length ? [{ label: 'change skis', note: 'Any pair you own', go: () => boardBench.open(false, 'ski') }] : [], { label: 'take the skis off', note: 'And get back on the bike', go: skisOff }];
+  const lines = liftsNear(bike.x, bike.z).filter(o => !o.l.boat && o.l.kind !== 'cable'), rides = lines.map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => rideLift(o), now: !all && lines.length === 1 }));
+  return [...rides, offRow(), ...all && !SECOND && state.ski?.own?.length ? [{ label: 'change skis', note: 'Any pair you own', go: () => boardBench.open(false, 'ski') }] : []];
 }
 // Everything the action button could do where the bike is, the shops first: { list: [{ label, note, go }], ask }. The prompt and
 // the button both read it. Finn, 2026-12-21: the evening ride's gathering hid the shops, and by a canoe or someone to talk to "I
@@ -7720,8 +7761,10 @@ function pressAt(x, z) {
 function offerWords() {
   if (motoring.on()) return motoring.prompt();
   if (horseback.on()) return horseTold()[0]?.words ?? horseReach()?.label ?? (horseLifts().length ? `ride the ${horseLifts()[0].l.name} with ${horseback.name()} · get down` : horseback.canStop() && bike.vx ** 2 + bike.vz ** 2 < 1 ? `get down from ${horseback.name()}` : '');
-  if (skiing.on()) return skiOffers().map(o => o.label).slice(0, 2).join(' · ');
-  if (skating.on()) return skateOffers().map(o => o.label).slice(0, 1).join(' · ');
+  if (skiing.on() || skating.on()) {
+    const list = skiing.on() ? skiOffers() : skateOffers(), off = list.find(o => o.alt), [first] = list; if (!off) return list.map(o => o.label).slice(0, 2).join(' · ');
+    return first === off ? off.label : `${first.label} · ${first.now ? `${padSeen ? 'held, ' : touch.active ? 'Off bike: ' : 'H: '}${off.label}` : off.label}`;
+  }
   if (railbiking?.on()) return railbiking.choices().map(o => o.label).join(' · ');
   const { list, ask } = offersHere(), by = repairs.spotAt(state, bike.x, bike.z, 4), off = by?.foot ? `hop off to ${by.label}` : 'hop off';   // a plank in the shallows is got on foot
   if (!list.length) return activities.canHop().replace(/^hop off$/, off);
@@ -8059,7 +8102,7 @@ renderer.setAnimationLoop(now => {
     const num = c => activities.hotUp() ? 0 : held(c);   // 1, 2 and 3 answer cards and games, but walking about they pick from the hotbar (3 opened the bag)
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
-      a: held('Space', 'Enter', 'NumpadEnter') || num('Digit1') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('KeyF') || num('Digit2') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || num('Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, inward: held('KeyQ', 'ShiftLeft', 'ShiftRight') || !!aim.l1, keys: [held('KeyJ'), held('KeyK'), held('KeyL')], tricks: [held('KeyZ'), held('KeyC')], stall: held('KeyE') || !!aim.r1, put: held('KeyX'), press: held('KeyI') || !!aim.o,
+      a: held('Space', 'Enter', 'NumpadEnter') || num('Digit1') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('KeyF') || num('Digit2') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || num('Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), o: !!aim.o, r1: !!aim.r1, inward: held('KeyQ', 'ShiftLeft', 'ShiftRight') || !!aim.l1, keys: [held('KeyJ'), held('KeyK'), held('KeyL')], tricks: [held('KeyZ'), held('KeyC')], stall: held('KeyE') || !!aim.r1, put: held('KeyX'), press: held('KeyI') || !!aim.o,
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');
