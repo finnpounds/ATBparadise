@@ -28,7 +28,10 @@ export const YEAR_PLACES = {
     over: { route: [[-96, 284], [-100, 286], [-115, 286], [-130, 286], [-145, 286], [-160, 286], [-175, 286], [-189, 286], [-195, 283]] },
   },
   // Wrenchberg: off the train, on the road by the platform, and out of your own garage door.
-  wheelhouse: { gate: { x: -355.3, z: 111.7, face: -0.76 }, door: { x: -404, z: 45.4, face: Math.PI }, phone: { x: -357.5, z: 114.2, face: -0.76 } },
+  wheelhouse: { gate: { x: -355.3, z: 111.7, face: -0.76 }, door: { x: -404, z: 45.4, face: Math.PI }, phone: { x: -357.5, z: 114.2, face: -0.76 },
+    // Her way through the town, from the cabins to the fire, round it, and back to open water by the cabins: clear of everything that stands there by 1.6 m. (It ended at the bottom of the East Run, where the redrawn
+    // ground stands 3 inches out of the water: Finn, 2026-12-30, of holding up her glove: "it's like blocked by land somehow".) check.mjs holds all of it under water. level: how high the water stands; lights: where you start under the northern lights.
+    thaw: { level: 66.07, lights: [96, -406, Math.PI], route: [[22, -439], [34, -439], [46, -437.3], [56.5, -434.4], [62, -432.6], [66.5, -434.4], [71, -434], [75.8, -430.5], [75.4, -425.6], [71, -422.8], [66.6, -423.8], [62.4, -427], [60.5, -431], [54, -436], [47, -439.6], [41, -443.6], [38, -447]] } },
   // High Flange: in Big Cup's square, looking at what came down in it (hobbyTowns.js).
   highflange: { gate: { x: -39, z: -8, face: Math.PI }, phone: { x: 50, z: -28.5, face: Math.PI } },
   // Old Chainstay: on the bank, where the Long Plank begins (slackline.js).
