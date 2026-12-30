@@ -241,3 +241,14 @@ Finn, 2026-12-29: "make it so you can push even harder in the game, up to a much
 - The glove is still ✕ with L2 held, so there is no clash under 28 mph: no L2, ✕ pushes. Over 28 mph ✕ is the glove without L2 as well.
 - **Guesses, unfelt:** both numbers. A strong skater pushes to the low 20s on the flat; 28 is the game's.
 
+## Side missions: a mark you can see, a button that always works (2026-12-30)
+
+Finn, playing Story mode: "menus in the story sometimes conflict with areas where you can access them. make markers for every side mission that exist in the world, so you can see them. so you can go up to them and always press a button to access them".
+
+- **The mark** (`sidemarks.js`): a small ivory diamond over each one, as on the maps, green where a small tree grows; a dark edge, faint behind trees and houses; three draw calls in all. Seen from 690 ft. One nobody has told you of yet only from 150 ft, so the first evening still sends you to two people.
+  The one you follow has the gold pin from far off, and its mark from 80 ft. None in scenes, in a sprint or in photo mode. `yearSides()` (year/kit.js) is the list: whatever is on it has a mark.
+- **The button** (`year/sidefirst.js`, no drawing; check.mjs runs it): within reach of a mission its own comes first, with no card: before the train (good all over a station), a bench, a friend, a game, a box on the ground. On foot, on the bike, on a horse, skis or a board.
+  Rolling under 10 mph is slow enough. Of two missions side by side it is the one you are nearer to by a stride. Only two just as near, or the story's own next thing beside one, give a card. Its reach is 16 ft at least, for a table may be in the way (Dot's signs could not be reached on foot).
+- **While somebody there is talking** the button goes on to the next line (`S.saying`, `S.goOn`, stage.js). Before, a press halfway through opened the train's menu, or took you off the bike. In main.js the stage is `second.S`, not `second`.
+- One of Wren's drawings held up on the bike could not be ridden away from for 14 s (`D.me()` is the bike itself, not where it was): it is put away 16 ft on, as on foot.
+- Guesses: every distance, the size, the colors. Tried headless at the free stretches, on the bike and on foot; not with a real controller. Not yet seen by Finn.

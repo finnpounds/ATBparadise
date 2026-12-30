@@ -54,6 +54,7 @@ export function lenders(D, K) {
       if (k === 'mo' && !line && !noted('discTaught')) return [{ id: k, group: 'People', title: W.lesson, note: W.lessonNote, at: at[k], grow }];      // (one in already, and never shown how)
       return line && now(k) ? [{ id: k, grow, group: NINE.tutorial.includes(k) ? SIDE.nine : 'People', title: line === 'then' ? W.then : !noted('lift') && W.early || W.title, note: line === 'then' ? W.how : W.note, at: at[k] }] : []; }),
     put(who = BOTH) {
+      D.lending = () => who.filter(k => !now(k) && lending({ told: noted(k + 'Told'), done: noted(k) }).line).map(k => ({ id: k, title: DAY[k].title, at: at[k], quiet: true })); S.later(() => { D.lending = null; });
       const st = D.state; S.par(danaOut(D, { folk, chat, hobday: () => now('hobday') }));
       if (who.includes('mo')) {
         const m = at.mo, mo = folk('Mo', m.x, m.z, toBasket + 0.5); mo.name = 'Mo'; const { busy, then } = lesson(mo);
