@@ -7878,6 +7878,15 @@ if (world.PLACES_CARRIERS.length) {
   for (const b of world.AIRBOATS) { const at = d => [b.x + Math.sin(b.heading) * d, b.z + Math.cos(b.heading) * d], k = [3, 5, 8, 11, 14].map(d => world.waterAt(...at(d))).find(k => k >= 0); if (k === undefined || [-2, 0, 2, 4, 6].some(d => height(...at(d), false) > WATERS[k].y + 0.95)) bad.push(`the airboat at ${b.x}, ${b.z} can't get off its bank`); }
   console.log(`\nOver the water: ${layCarriers().map(c => `${c.n} ${c.len.toFixed(0)} m`).join(', ')}; ${world.AIRBOATS.length} airboats`); expect(!bad.length, bad.join('; '));
 }
+// No bridge lies across another at a different height (Finn, 2026-12-30, of two on Old Chainstay: "these birdges overlap"): where two decks share ground they are level, or one is well over the other.
+{
+  const { BOARDS } = await import('./src/boardwalks.js'), bad = new Set(), decks = [...BOARDS.lines.map(l => ({ n: l.n, half: l.half, P: l.P })), ...world.BRIDGES.map(b => ({ n: b.name, half: b.w / 2, P: Array.from({ length: 9 }, (_, i) => [b.a[0] + (b.b[0] - b.a[0]) * i / 8, b.a[1] + (b.b[1] - b.a[1]) * i / 8, world.deckAt(b, b.len * i / 8)]) }))];
+  for (const A of decks) for (const B of decks) if (A !== B) for (const [x, z, y] of A.P) for (let i = 1; i < B.P.length; i++) {
+    const [a, c] = [B.P[i - 1], B.P[i]], dx = c[0] - a[0], dz = c[1] - a[1], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), up = Math.abs(a[2] + (c[2] - a[2]) * u - y);
+    if (Math.hypot(a[0] + dx * u - x, a[1] + dz * u - z) < A.half + B.half - 0.3 && up > 0.4 && up < 2.2) bad.add(`${A.n} and ${B.n} lie across each other at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  }
+  expect(!bad.size, [...bad].join('; '));
+}
 // The little bridges over Wrenchberg's bogs and lakes (boardwalks.js; Finn, 2026-12-29: "little bridges over bogs ... if you fall off it's fairly easy to ride back on with a bunny hop"): each ridden
 // end to end both ways without coming off; in a bog a hop gets back on; every ramp out of the water ridden up.
 if (world.BOARDWALKS.length) {
@@ -11426,10 +11435,10 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   for (const [n, from, , at] of BENT) for (const p of PATHS) if (p.name === n) may.get(p).push([from, from + at.length / 2 - 1]);
   for (const [n, a, b] of SHARED) for (const p of PATHS) if (p.name === n && near0(p, a)[1] < 3 && near0(p, b)[1] < 3) { const u = near0(p, a)[0], v = near0(p, b)[0]; may.get(p).push([Math.min(u, v) - 6, Math.max(u, v) + 6]); }
   const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.name === 'Long Spoke Road' ? p.pts.length : [p.pts.length, p.pts.filter((_, k) => !may.get(p).some(([a, b]) => k >= 2 * a && k < 2 * b + 2))]), world.GRINDS.length]), had = placed(), line = PATHS.find(p => p.name === 'Long Spoke Road')?.pts;
-  const old = PATHS.filter(p => p.surface === 'road'), flat = (x, z) => world.height(x, z, false), was = world.feetAt(null), before = new Map(old.map(p => [p, Array.from({ length: p.pts.length / 2 }, (_, i) => flat(p.pts[2 * i], p.pts[2 * i + 1]))]));
+  const old = PATHS.filter(p => p.surface === 'road'), flat = (x, z) => world.height(x, z, false), was = world.feetAt(null), before = new Map(old.map(p => [p, Array.from({ length: p.pts.length / 2 }, (_, i) => [p.pts[2 * i], p.pts[2 * i + 1], flat(p.pts[2 * i], p.pts[2 * i + 1])])]));
   const T = layTopRoads(world); if (placed() !== had) bad.push('laying them moved something');
   if (['highflange', 'bridges', 'wheelhouse'].includes(MAP_ID) !== T.ways.length > 0) bad.push('they are on the wrong island');
-  for (const [p, hs] of before) hs.forEach((h, i) => { if (p.name === 'Long Spoke Road') { if (T.bends.some(({ on: [a, b] }) => i > a && i < b)) return; if (p.pts[2 * i] !== line[2 * i] || p.pts[2 * i + 1] !== line[2 * i + 1]) bad.push(`${p.name} moved where no bend was put in`); } if (Math.abs(flat(p.pts[2 * i], p.pts[2 * i + 1]) - h) > 0.07) bad.push(`${p.name} is no longer as high as it was`); });
+  for (const [p, hs] of before) hs.forEach(([x, z, h], i) => { if (p.name === 'Long Spoke Road') { if (T.bends.some(({ on: [a, b] }) => i > a && i < b)) return; if (p.pts[2 * i] !== line[2 * i] || p.pts[2 * i + 1] !== line[2 * i + 1]) bad.push(`${p.name} moved where no bend was put in`); } if (Math.abs(flat(x, z) - h) > 0.07) bad.push(`${p.name} is no longer as high as it was`); });
   const near = (list, x, z) => { let d = Infinity; for (const [ax, az, bx, bz] of list) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; };
   const segs = pts => { const o = []; for (let i = 0; i + 3 < pts.length; i += 2) o.push(pts.slice(i, i + 4)); return o; }, lines = world.PATHS.filter(p => p.pts.length > 3).map(p => [p.name, p.half, segs([...p.pts])]);
   let long = 0, high = 0, top = 0, steepest = 0, straight = 0, bumpy = 0;
