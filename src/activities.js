@@ -83,6 +83,7 @@ import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked, use
 import { createKendamaMagic } from './kendamaMagic.js';
 import { quickReach } from './brass.js';
 import { armOf } from './thingtrees.js';
+import { createPress } from './gearout.js';
 import { leadOn, powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, slotsOf, slotAt, FULL, REACH, quickGun, crosshairOn, shotAt } from './quickhands.js';
 import { after, back, createFlick } from './flick.js';
 import { createPickWheel } from './pickwheel.js';
@@ -146,7 +147,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ homeName = () => 'Your shed', ownTrail = () => {}, myGear = () => [], boardUnder = () => false, horseUnder = () => false, cameDown = () => 0, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, snowAt = () => 0, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ homeName = () => 'Your shed', ownTrail = () => {}, myGear = () => [], regear = () => null, boardUnder = () => false, horseUnder = () => false, cameDown = () => 0, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, snowAt = () => 0, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -1487,7 +1488,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     firstStrap.visible = false;
     ride.lit = mode?.kind === 'foot' && holding === 'smoke' && state.cig > 0;   // a cigarette going as you walk rides on in the hand
     if (mode?.kind === 'foot') {                 // back on: the bike as it was left; the cans put down packed up; the mouse let go
-      close = false;
+      close = false; gearWas = null;
       if (bike.onStand) sound.kickstand?.(true); rolls = vault = null; setFov(58); bagShow(false); afoot = false; parkPose(null);
       if (ownFire) { ownFire = null; toast('You put the fire out before riding off.', 2.5); }
       packCans();
@@ -4360,7 +4361,22 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (now) { vault = gliding = null; snap = false; Object.assign(camAt, { x: Infinity }); parkNow(); }
     return true;
   }
-  const hopRow = () => ({ label: bike.carry ? 'Put the bike down' : 'Hop off', note: 'Park the bike and walk about; the bag has the rest', go: hopDown, alt: true }), withHop = l => l.length > 2 ? [...l, hopRow()] : [l[0], hopRow(), ...l.slice(1)];   // second, or last in a long list
+  // Off a board or a pair of skis (main.js stepOff; Finn, 2026-12-30: "better controls to get on/off the board and skis"): on your feet where it was, running it out. The bike stays where you left it (`left`), or with "Walk back to it" set is
+  // here. ◯ (B, H) puts you back on what you stepped off, held it is the bike; getting on the bike forgets it.
+  let gearWas = null, gearSaid = 0; const gearPress = createPress();
+  function stepDown(at, left, was) {
+    footCam = at.heading; footPitch = 0; glideCam(0.5);
+    toFoot(at.x, at.z, at.heading); walker.vx = at.vx * 0.85; walker.vz = at.vz * 0.85;
+    if (Math.hypot(walker.vx, walker.vz) > 1.5) Object.assign(walker, { vy: 1.8, air: true, hopped: true, off: 0 });      // rolling, a hop off it that lands you running (a guess)
+    parkPose(null); rolls = vault = null;
+    if (!left || callMode() === 'walk' || Math.hypot(left.x - at.x, left.z - at.z) < 0.9) { const side = at.heading + Math.PI / 2; left = { x: at.x + Math.sin(side) * 0.9, z: at.z + Math.cos(side) * 0.9, heading: at.heading }; }
+    Object.assign(bike, { x: left.x, z: left.z, heading: left.heading, y: world.height(left.x, left.z), vx: 0, vz: 0, vy: 0, lean: 0, pitch: 0, walking: false, carry: false });
+    afoot = true; parkBike(); drawBike(0.02); mode.wait = 0.35;      // △ tapped twice, as off the bike: the second is nothing here
+    gearWas = was; gearSaid = 6; gearPress(0, true, false);
+    sound.footstep?.(underfoot(at.x, at.z), true);
+  }
+  const gearNext = () => gearWas && hotUp() && !wheelOn && !vault && !mode.pitch && !(mode.sink > 0.3) ? regear(gearWas) : null;      // how to get back on it from here, or null: nothing you stepped off, or it doesn't go here
+  const hopRow = () => ({ label: bike.carry ? 'Put the bike down' : 'Hop off', note: 'Park the bike and walk about; the bag has the rest', go: hopDown, alt: true }), withHop = (l, row = hopRow()) => l.length > 2 ? [...l, row] : [l[0], row, ...l.slice(1)];   // second, or last in a long list
   function toFoot(x, z, yaw) {
     getOff('foot', { bag: false, sel: 0, wait: 0.2, wasY: 0, wasX: 0, wasJump: true, wasUse: true, wasR2: true, wasR3: true, wasMouse: true, wasLift: true, r1T: Infinity });
     stand(x, z, yaw);
@@ -5876,7 +5892,10 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       : hang.a ? `Now a second tree ${HANG_FT} from the first · ` : 'Walk up to a tree for the first strap · ';
     // The bike brought to you (Finn, 2026-12-20: "when you're walking, there should be a button to teleport your bike to you. Like
     // keep riding from here"): L2 or B held half a second, from more than a few metres away.
-    const callKey = (aim.l2 && !AIMS.includes(gear.hand)) || aim.bike;   // with something to aim in hand, L2 aims it
+    const again = gearNext(), pressed = gearPress(dt, !!(aim.o || aim.bike), !!again); gearSaid = Math.max(0, gearSaid - dt);
+    if (pressed === 'tap') { again(); return; }
+    if (pressed === 'hold') { if (near) mountUp(); else callBike(); return; }
+    const callKey = (aim.l2 && !AIMS.includes(gear.hand)) || aim.bike && !again;   // with something to aim in hand, L2 aims it
     mode.callT = callKey && !near && callMode() !== 'walk' ? (mode.callT || 0) + dt : 0;
     if (mode.callT > 0.5 || (aim.bike && !mode.wasCall && !near && callMode() === 'skate')) { mode.callT = 0; mode.wasCall = true; callBike(); return; }   // B tapped on keys, Skate 3 style
     mode.wasCall = !!aim.bike;
@@ -5908,7 +5927,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       nothing = !aSay;
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
       const fresh = handT > 0 && !noHints();          // what the thing in your hand does is said as you pick it up, and then goes
-      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} ${pal.shopSay ?? 'Shop'}`, useSay && (fresh || fingers()) && `${k(USE)} ${useSay}`, fresh && AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
+      const back = again && gearSaid > 0 && !noHints() && `${k(aim.pad ? '◯' : fingers() ? 'Off bike' : 'B')} Back on the ${gearWas.name}${fingers() ? '' : ', held for the bike'}`;
+      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} ${pal.shopSay ?? 'Shop'}`, useSay && (fresh || fingers()) && `${k(USE)} ${useSay}`, fresh && AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, back, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
     }
     const discs = discSwitch(), aiming = gear.hand === 'sling' && quick.want && hasShots();   // R1 or X is the disc's switch while one is in hand, a gun's while it is aimed, else the next thing,
     if (tapR1) discs ? warpSwitch() : aiming ? shotSwitch() : swapHand();                          // at once, even in the moment after a throw
@@ -7637,7 +7657,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     lampFrom: () => (!mode && !afoot || mode?.kind === 'menu' && !mode.foot ? null : me.visible ? me : mode?.sleep ? 'off' : 'eye'),
     // Settings › Back to the bike: on it from wherever you walked to.
     backToBike() { if (mode?.kind !== 'foot') return false; getOn(); return true; },
-    hopOff,
+    hopOff, stepDown, gearNext,
     // Onto a horse (horseback.js): off the bike, or out of walking about, with the bike left parked where it is and drawn there. Returns how it stands, for fromHorse; or null.
     toHorse() {
       if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return null;
