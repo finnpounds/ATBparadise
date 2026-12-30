@@ -3,7 +3,7 @@
 // stand up as pillows, one below the other. tools/skiruns.mjs finds the lines (skiruns.js LINES); an island can bring its own as places.powder, { n, w, pts } from the top
 // down, as for its runs. No rendering: skiMesh.js draws what `over` says.
 //
-// The snow is only there for skis. The land itself is as it was for everybody else: skis are given `snowWorld`, the same world with a height that has the snow on it.
+// `world` is the same land with a height that has the snow on it. It stands there for everybody while snow lies (skiing.js); a line whose snow has gone is `off`.
 import { LINES } from './skiruns.js';
 import { MAP_ID } from './maps.js';
 
@@ -30,7 +30,7 @@ export function powder(world) {
         const size = 1.8 + 1.3 * r(), v = side * (k === 0 ? 0.4 + 1.8 * r() : k === 1 ? -(3.2 + 1.2 * r()) : 4.4 + r()), on = s + 2.2 * (r() - 0.5), x = q.x - q.uz * v + q.ux * (on - s), z = q.z + q.ux * v + q.uz * (on - s), h = 0.45 + 0.6 * r();
         const grade = (world.height(x - q.ux * 2, z - q.uz * 2) - world.height(x + q.ux * 2, z + q.uz * 2)) / 4;
         if (grade < 0.22 || ['road', 'water', 'ice'].includes(world.surfaceAt(x, z)) || world.trailAt?.(x, z, 4) || world.blocked(x, z, 0.3, undefined, size) || p.pillows.some(o => Math.hypot(o.x - x, o.z - z) < (o.r + size) * 0.72)) continue;
-        const o = { x, z, r: size, y: world.height(x, z, false) + h, ux: q.ux, uz: q.uz, tilt: Math.min(0.32, grade * 0.4), s: on }, foot = o.r * 0.85;
+        const o = { x, z, r: size, y: world.height(x, z, false) + h, ux: q.ux, uz: q.uz, tilt: Math.min(0.32, grade * 0.4), s: on, p }, foot = o.r * 0.85;
         if (o.y - o.tilt * foot - world.height(x + q.ux * foot, z + q.uz * foot, false) > 2.9) continue;   // at the top of a drop: it would stand twice as tall as you
         p.pillows.push(o); put(x - size * 1.35, x + size * 1.35, z - size * 1.35, z + size * 1.35, 'pillows', o);
       }
@@ -39,23 +39,24 @@ export function powder(world) {
     return p;
   });
   // The line (x, z) is on, how far down it, and how much of the blanket lies there (0 to 1): { p, s, k }, or null.
-  function on(x, z) {
+  function on(x, z, every) {
     const c = cells.get(key(x, z)); if (!c) return null; let best = null, most = 1e9;
     for (const q of c.segs) { const t = Math.max(0, Math.min(1, ((x - q.ax) * q.dx + (z - q.az) * q.dz) / (q.l * q.l))), d = Math.hypot(x - q.ax - q.dx * t, z - q.az - q.dz * t); if (d < most) { most = d; best = q; best.t = t; } }
-    if (!best || most > best.p.half) return null;
+    if (!best || most > best.p.half || best.p.off && !every) return null;
     const s = best.s + best.l * best.t; return { p: best.p, s, k: Math.min(1, (best.p.half - most) / 1.5) * smooth(0, 5, Math.min(s, best.p.len - s) + 0.5) };
   }
   // How high the snow stands over ground that is at y.
-  function over(x, z, y) {
+  function over(x, z, y, every) {
     const c = cells.get(key(x, z)); if (!c) return 0;
-    let top = (on(x, z)?.k ?? 0) * BLANKET;
+    let top = (on(x, z, every)?.k ?? 0) * BLANKET;
     for (const o of c.pillows) {
+      if (o.p.off && !every) continue;
       const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz) / o.r; if (d > 1.32) continue;
       const h = o.y - o.tilt * (dx * o.ux + dz * o.uz) - 0.16 * d * d - y; if (h > 0) top = Math.max(top, h * smooth(1.32, 0.86, d));   // nearly level on top, and round over the edge
     }
     return top;
   }
-  const height = (x, z, ...more) => { const y = world.height(x, z, ...more); return y + over(x, z, y); };
+  const height = (x, z, ...more) => { const y = world.height(x, z, ...more); return y + over(x, z, y, true); };
   return own = { list, on, over, world: Object.create(world, { height: { value: height } }) };
 }
 const at = (p, s) => { let i = 1; while (i < p.s.length - 1 && p.s[i] < s) i++; const a = p.pts[i - 1], b = p.pts[i], l = p.s[i] - p.s[i - 1] || 1, t = (s - p.s[i - 1]) / l; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, ux: (b[0] - a[0]) / l, uz: (b[1] - a[1]) / l }; };
