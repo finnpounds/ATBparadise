@@ -2568,7 +2568,8 @@ function stationYard(h) {
   for (const m of [boards, post]) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
 }
 const haltHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? LOOP.findIndex(h => Math.hypot(h.x - bike.x, h.z - bike.z) < 6) : -1;
-// The stops but the one you are at (-1 is the town's station), as lines for a start card.
+// The stops but the one you are at (-1 is the town's station), as lines for a start card. loopNote: what a story says of a stop, instead of where it is.
+let loopNote = null;
 function loopStops(from) {
   // Ridden on the railway where there is one (trains.js: in to Hollis Central and out, sped up), else a jump as before.
   const go = (to, x, z, heading, words) => () => {
@@ -2579,7 +2580,7 @@ function loopStops(from) {
   const line = i => RAIL.lines.find(l => l.i === i), still = i => !!line(i) && repairs.lineStopped(state, line(i));
   if (from >= 0 && still(from)) return [{ label: `The ${line(from).name}`, note: 'Not running. It would like to be. Mend it and it goes to town again', go() {} }];
   const out = LOOP.map((h, i) => i !== from && (still(i) ? { label: `🔒 The Loop Line to ${h.name}`, note: `The ${line(i).name} isn't running. Mend it and it goes there again`, go() {} } : {
-    label: `The Loop Line to ${h.name}`, note: `Out in ${h.area}, with the bike in the luggage end${RAIL.lines.length ? `, by ${from >= 0 ? 'Hollis Central and ' : ''}the ${RAIL.lines.find(l => l.i === i)?.name ?? 'railway'}` : ''}`,
+    label: `The Loop Line to ${h.name}`, note: loopNote?.(h.name) ?? `Out in ${h.area}, with the bike in the luggage end${RAIL.lines.length ? `, by ${from >= 0 ? 'Hollis Central and ' : ''}the ${RAIL.lines.find(l => l.i === i)?.name ?? 'railway'}` : ''}`,
     go: go(i, h.x, h.z, h.face + Math.PI / 2, `Off the train at ${h.name}, in ${h.area}.`),
   })).filter(Boolean);
   if (from >= 0 && STATION) out.unshift({ label: `The Loop Line to ${STATION.name}`, note: RAIL.lines.length ? 'Back to town, in to Hollis Central over the station' : 'Back to town', go: go(-1, ...STATION.arrive, `Off the train at ${STATION.name}.`) });
@@ -2591,7 +2592,8 @@ const metroCard = s => activities.menu(`${s.name}: the metro`, metro.stops(s.id)
   label: to.name, note: `${metroLegs(s.id, to.id).map(g => g.line.name).join(', then ')}, with the bike in the car`,
   go() { metro.start(s.id, to.id, () => { putBike(...to.stand, to.yaw); save(); setTimeout(() => toast(`Up the stairs at ${to.name}.`, 4), 300); }); },
 })));
-const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the far station' : ''}`, [...loopStops(i), ...sea]); };
+const seaward = i => !SECOND && MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length > 0;      // (in a story, only its own trains leave the island: year/trips.js)
+const loopCard = i => { const sea = seaward(i) ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the far station' : ''}`, [...loopStops(i), ...sea]); };
 // ---- Far stations that are not halts (world.FAR, isles.js FAR_PADS): the Murmelsee Helipad, a pad with a white H, a parked
 // helicopter and a sign, whose helicopter flies to Highland Isle. Looks only, like the town's helipad; Enter there is its card. ----
 const FAR = world.FAR;
@@ -2711,7 +2713,7 @@ function dock(h) {
   }
   scene.add(bakeFlat(g2));
 }
-const farAt = (x, z) => { const i = FAR.findIndex(h => Math.hypot(h.x - x, h.z - z) < 7); return i >= 0 ? i : farHelis.find(h => byHull(h, x, z))?.far ?? -1; };
+const farAt = (x, z) => { if (SECOND) return -1; const i = FAR.findIndex(h => Math.hypot(h.x - x, h.z - z) < 7); return i >= 0 ? i : farHelis.find(h => byHull(h, x, z))?.far ?? -1; };
 const farHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? farAt(bike.x, bike.z) : -1;
 const farCard = i => activities.menu(`${FAR[i].name}: the far station`, crossings(FAR[i].name));
 // ---- Sending finds home (mail.js): the post office in town, blue boxes by the trails, and the phone, which calls a bike
@@ -6272,7 +6274,7 @@ function mapMarks(full) {
   if (trials && (full || Math.hypot(trialsMesh.who.x - H.x, trialsMesh.who.z - H.z) < 250)) marks.push({ x: trialsMesh.who.x, z: trialsMesh.who.z, color: '#6b8f3a', icon: '🐑', kind: 'places', label: full && `Sheepdog trials: Effie wants a dog${trials.best() ? ` · your best ${dogTrials.clock(trials.best())}` : ''}` });
   if (carriers) for (const c of CARRIERS) for (const e of c.ends) if (full || Math.hypot(e.x - H.x, e.z - H.z) < 200) marks.push({ x: e.x, z: e.z, color: '#5f8a6a', icon: c.icon, kind: 'lifts', label: full && `${c.n}: it ${c.says}, bike and all` });
   if (theBus && !SECOND && busLine.runs(state)) for (const q of busLine.stops()) if (full || Math.hypot(q.x - H.x, q.z - H.z) < 200) marks.push({ x: q.x, z: q.z, color: '#f2c531', icon: '🚌', kind: 'lifts', label: full && `Bus stop, ${q.name}: the ${busLine.NAME} to every other village, bike and all` });
-  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && (TRAINS ? `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` : STATION.name) });
+  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && (TRAINS ? `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` : BARE && LOOP.length ? `${STATION.name}: trains, and the Loop Line to all four corners` : STATION.name) });
   // The horses, once you have the finder: on the full map every field, and any horse out of its own; on the minimap every horse near by as a dot, and the nearest with a horse's head, at the rim when it is far.
   if (horseJobs?.finder()) {
     const all = livestock.horses().filter(c => !c.ridden), near = !full && !horseback.on() && all.reduce((a, b) => a && Math.hypot(a.x - H.x, a.z - H.z) < Math.hypot(b.x - H.x, b.z - H.z) ? a : b, null);
@@ -7590,7 +7592,7 @@ function skiOffers() {
 //   small: someone riding by, a cat: on the card if there is one, but never the reason a shop or a tee asks first.
 // Something a story wants done from a rolling bike (a disc thrown): there a tap does it, and is no foot put down.
 const rollingOffer = () => { const v = Math.hypot(bike.vx, bike.vz); return v >= 2.5 && !!second?.offered(bike.x, bike.z)?.some(o => v < o.v); };
-function offersHere() {
+function offersHere(felt = false) {                // felt: pressAt's asking, not the button's
   const going = Math.hypot(bike.vx, bike.vz), told = second?.offered(bike.x, bike.z)?.filter(o => going < o.v);        // the story Second Best Day Ever, where it wants something of you
   if (told?.length) return { list: told.map(o => ({ label: o.words, note: o.title, go: o.go, direct: true })), ask: told.length > 1 };
   const all = [], v = Math.hypot(bike.vx, bike.vz), slow = v < 1.5 || ((bike.walking || bike.carry) && v < 2.5), out = !sprint && !activities.racing();
@@ -7677,7 +7679,7 @@ function offersHere() {
   if (out && v < 3 && metroHere()) add('take the metro', () => metroCard(metroHere()), { card: true });
   if (out && atStation()) add('take a train or ferry', trainCard, { card: true });
   if (out && atStation() && !party.riding() && (suitcase.has(state) || caseWaits())) add(suitcase.has(state) ? 'look in the suitcase' : 'see whose suitcase that is', openCase, { card: true, note: suitcase.has(state) ? 'The 4:10 goes wherever a tag says' : 'It’s been on the platform all evening' });
-  else if (out && haltHere() >= 0) add(departures(MAP_ID, LOOP[haltHere()].name).length ? 'take a train or ferry' : 'take the train', () => loopCard(haltHere()), { card: true });
+  else if (out && haltHere() >= 0) add(seaward(haltHere()) ? 'take a train or ferry' : 'take the train', () => loopCard(haltHere()), { card: true });
   else if (out && far >= 0) add(`take the ${FAR[far].kind === 'dock' ? farBoat(FAR[far]) : 'helicopter'} off the island`, () => farCard(far), { card: true });
   if (box) add(box.shut ? 'try the strongbox' : box.label, box.go, { small: box.shut, direct: true });
   if (sprint) add('give up the race', () => { toast(`${sprint.s.name}: given up.`); endRace(); });
@@ -7694,7 +7696,7 @@ function offersHere() {
   if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
   const wade = repairs.spotAt(state, bike.x, bike.z, 4)?.foot;   // a job done on foot here (a plank in the shallows): hopping off is what you came for, not fishing
   if (slow && school?.yardHere(bike.x, bike.z)) add(BARE ? 'look over your tree' : 'look over your apple tree', () => openTree(true), { note: `Everything there is to learn, ${BARE ? 'a thing' : 'an apple'} each`, direct: true });
-  all.push(...activities.offers().filter(o => o.card || !(lines.length || wade || learning(state))));   // nor in the first lessons
+  all.push(...activities.offers(felt).filter(o => o.card || !(lines.length || wade || learning(state))));   // nor in the first lessons
   if (slow && second?.last) add(second.last.words, second.last.go);
   const big = all.length;
   if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
@@ -7720,7 +7722,7 @@ function pressAt(x, z) {
     try { const o = upOn() ? second?.offered(x, z)[0] : activities.pressAt(x, z); return o ? `${o.name ?? ''}|${o.say ?? o.words}` : ''; } finally { asIf = null; }
   }
   const { x: bx, z: bz, vx, vz } = bike;
-  try { Object.assign(bike, { x, z, vx: 0, vz: 0 }); const o = offersHere().list.find(o => !o.small && !NO_PLACE.test(o.label)); return o ? `${o.where ?? ''}|${o.label}` : ''; }
+  try { Object.assign(bike, { x, z, vx: 0, vz: 0 }); const o = offersHere(true).list.find(o => !o.small && !NO_PLACE.test(o.label)); return o ? `${o.where ?? ''}|${o.label}` : ''; }
   finally { Object.assign(bike, { x: bx, z: bz, vx, vz }); }
 }
 // The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
@@ -7884,7 +7886,7 @@ function lendStage() {
   const put = out => { boxMesh.away(!out); for (const o of loose) if (out) o.visible = were.get(o) ?? o.visible; else { were.set(o, o.visible); o.visible = false; } };
   // The shops' yards and your own are built by the game while it is yours, and would stand on in the scenes after it: Seven Owners has pictures of its own there.
   const yardsOut = out => { if (STORY_ID !== 'second') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
-  return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
+  return { put, trains, loop: { stops: () => LOOP.length ? loopStops(-1) : [], says: f => { loopNote = f; }, go: s => { if (!activities.standing() || activities.bring()) s.go(); } }, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { if (asIf) return asIf; const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, aloft: () => BARE && flying.on() && bike.y - world.height(bike.x, bike.z) > 5, month: m => { state.year = m; state.settings.seasons = 'still'; }, turned, mow: (x, z, r) => meadow?.mow(x, z, r),
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { { const h = storyHour.now(on); if (h !== sceneClock) { sceneClock = h; skyFresh = true; } } put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { for (let i = lines.length; i--;) if (lines[i].say.length) lines.splice(i, 1); hush(); endCrash(); if (liftRide.on()) liftRide.abandon(); if (BARE) setDown(); treeView?.close(); school?.away(); skiing.stop(); if (skating.on()) skating.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); goingAbout.away(); if (BARE) for (const g of localMade.values()) g.visible = false; } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there; what somebody about the island was saying goes too, since nothing here counts its seconds till the game is his again
