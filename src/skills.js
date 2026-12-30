@@ -9,9 +9,10 @@
 // starts by itself. Things are counted two ways: hit('id') where it happens, or `read`, a number off the save that only grows.
 import { quest } from './pay.js';
 import { MOVES } from './moves.js';
-import { LESSONS, AIR, AIR_RIDE as FAR, airGoal } from './lessons.js';
+import { LESSONS, AIR, AIR_RIDE as FAR, airGoal, apart, apartGoal } from './lessons.js';
 import { fitOf } from './catalogue.js';
-import { offOf } from './stand.js';
+import { offOf, toFit } from './stand.js';
+import { framePile } from './garage.js';
 import { hasKit } from './camp.js';
 import { on as breaks, kitOf } from './breakdowns.js';
 
@@ -64,7 +65,7 @@ export const BOUGHS = [
       how: (p, t) => `Stopped by the trail with a flat, press ${act(p, t)}. A tube or a patch and a tool roll will do it`,
       ask: 'I’m going to put a thorn in your back tire. You did ask. Here’s a tool roll and a spare tube.', keep: own('school-flat').learn },
     { id: 'apart', name: 'Take a bike apart', at: 'yard', show: 'tell', task: [1, 'Take three parts off, and put them back'], enough: 3, had: ['school-apart'], can: s => s.free ? 'Not in free build: nothing there comes off' : '',
-      how: (p, t) => `At home, ${parts(p, t)}: Bike, This bike. Take three things off, then put them back on. ${by(p, t, 'The touchpad undoes it', 'There’s an Undo', 'U is undo')}`,
+      how: (p, t) => `At home, ${parts(p, t)}: Bike, This bike. Take three things off, then put them back on: what to press next is lit up. ${by(p, t, 'The touchpad undoes it', 'There’s an Undo', 'U is undo')}`,
       ask: 'You can’t break it by taking it apart. Pedals, saddle, whatever you like. Then put them back on.', keep: own('school-apart').learn },
     { id: 'fit', name: 'Parts that fit', at: 'yard', show: 'tell', task: [2, 'Two questions over the bike in the stand'], enough: 25, quiz: ['school-tyre', 'school-stem'], had: ['school-tyre', 'school-stem'],
       how: (p, t) => `Every part’s card in ${parts(p, t)} says whether it goes on your bike, and if not, why`,
@@ -75,7 +76,7 @@ export const BOUGHS = [
     { id: 'true', name: 'True a wheel', at: 'yard', show: 'tell', task: [1, 'Get your wheels round again'], enough: 4,
       how: () => 'At the workbench at home, True the wheels. Any workshop does it too',
       ask: 'I gave your back wheel a bit of a knock. It’s for science. Go and get it round again.', keep: 'A wheel is spokes pulling against each other. If it leans left, tighten the ones on the right, a quarter turn at a time. Stop when you’re bored, not when you’re angry.' },
-    { id: 'bare', name: 'Build one from a bare frame', at: 'yard', show: 'tell', task: [1, 'Put a bare frame in the stand and finish it'], enough: 2, can: s => s.free ? 'Not in free build: every part is yours there' : '',
+    { id: 'bare', name: 'Build one from a bare frame', at: 'yard', show: 'tell', task: [1, 'Put a bare frame in the stand and finish it'], enough: 2, can: s => s.free ? 'Not in free build: every part is yours there' : framePile(s).length || offOf(s).length ? '' : 'You want a spare frame first: find one, or buy one at a workshop',
       how: (p, t) => `At home, ${parts(p, t)}, Garage: a frame off your pile, Put it in. Then fit a part to every place on it`,
       ask: 'Everyone should do this once. It takes as long as it takes. Nothing’s on fire.', keep: 'Fork, headset, wheels, cranks, then everything that pulls a cable, then the cables. Leave the bars for last, since you’ll change your mind about them.' } ] },
   { id: 'kendama', name: 'Kendama', who: 'bea', skills: [
@@ -288,11 +289,26 @@ const NIGHT = 1609;
 const BRAKING = ['brakes', 'levers', 'shifters', 'cassette', 'rearMech', 'frontMech', 'rotors'], NOT_PARTS = ['paint', 'cold', 'mods', 'fit'];
 let last = null;
 export const reset = () => { last = null; heard.length = 0; };
-const reading = s => ({ of: s.skills, n: Object.fromEntries(SKILLS.map(q => [q.id, q.read?.(s) ?? (q.is ? +!!q.is(s) : 0)])), lubed: s.lubed ?? 0, flat: s.trouble?.kind === 'flat', true: s.true ?? 1, coffee: s.coffeeHad ?? 0, build: { ...s.build }, off: offOf(s).length });
+const reading = s => ({ of: s.skills, n: Object.fromEntries(SKILLS.map(q => [q.id, q.read?.(s) ?? (q.is ? +!!q.is(s) : 0)])), lubed: s.lubed ?? 0, flat: s.trouble?.kind === 'flat', true: s.true ?? 1, coffee: s.coffeeHad ?? 0, build: { ...s.build } });
+// The bike in the stand: what has been off it, and whether it is whole again. main.js calls this while the parts screen is open too: the world waits
+// then, so tick() alone never saw a bike in bits, and those two lessons could not be finished.
+export function atStand(s) {
+  if (!last || last.of !== s.skills || s.free) return;
+  const T = tree(s), on = T.on?.step === 'try' ? T.on : null, out = toFit(s).length, frame = s.build.frame;
+  let st = last.stand;
+  if (!st || st.frame !== frame) st = last.stand = { frame, out, most: out };      // another bike in the stand, or out on the one you came on
+  st.most = Math.max(st.most, out);
+  if (on?.id === 'bare' && out >= 8) on.frame = frame;                             // it may take more than one visit
+  const whole = !out && st.out > 0;
+  if (whole && (st.most >= 8 || on?.id === 'bare' && on.frame === frame)) { heard.push(['bare', 1]); if (on?.id === 'bare') on.whole = 1; }
+  if (on?.id === 'apart') { if (apart(on, s).done && !on.whole) { on.whole = 1; heard.push(['apart', 1]); } } else if (whole && st.most >= 3 && st.most < 8) heard.push(['apart', 1]);
+  st.out = out; if (!out) st.most = 0;
+}
+
 // dark: whether it is night out; metres: ridden since the last tick.
 export function tick(s, dt, { dark = false, metres = 0 } = {}) {
   const T = tree(s), out = [];
-  if (!last || last.of !== T) { last = { ...reading(s), psi: fitOf(s.build).psi, psiAt: null, most: offOf(s).length, night: 0, cup: 1e9 }; heard.length = 0; return out; }
+  if (!last || last.of !== T) { last = { ...reading(s), psi: fitOf(s.build).psi, psiAt: null, stand: null, night: 0, cup: 1e9 }; heard.length = 0; return out; }
   const now = reading(s), up = (id, n = 1) => heard.push([id, n]);
   for (const q of SKILLS) if (now.n[q.id] > last.n[q.id] && now.n[q.id] - last.n[q.id] < 200) up(q.id, now.n[q.id] - last.n[q.id]);
   if (now.lubed > last.lubed + 100) up('oil');
@@ -304,17 +320,14 @@ export function tick(s, dt, { dark = false, metres = 0 } = {}) {
   const psi = fitOf(s.build).psi; if (T.on?.id === 'air' && T.on.psi != null) last.psi = T.on.psi;      // on the lesson, from where it was as it began
   if (Math.abs(psi - last.psi) >= AIR) { if (last.psiAt?.psi !== psi) last.psiAt = { psi, odo: s.odo ?? 0 }; else if ((s.odo ?? 0) - last.psiAt.odo > FAR) { up('air'); last.psi = psi; last.psiAt = null; } } else last.psiAt = null;
   // In the stand: how much was off it at most, and whether it is whole again.
-  if (last.build.frame !== now.build.frame) last.most = now.off;
-  last.most = Math.max(last.most, now.off);
-  if (!now.off && last.off && !s.free) { if (last.most >= 8) up('bare'); else if (last.most >= 3) up('apart'); }
-  if (!now.off) last.most = 0;
+  atStand(s);
   if (last.build.frame === now.build.frame) {
     const other = Object.keys(now.build).filter(k => !NOT_PARTS.includes(k) && typeof now.build[k] === 'string' && now.build[k] !== last.build[k]);
     if (other.length && other.length < 6) { up('fit'); if (other.some(k => BRAKING.includes(k))) up('brakes'); }
   }
   if (dark && metres < 60) { last.night += metres; if (last.night >= NIGHT) { last.night -= NIGHT; up('night'); } }
-  const { psi: was, psiAt, most, night, cup } = last;
-  last = { ...now, psi: was, psiAt, most, night, cup };
+  const { psi: was, psiAt, stand, night, cup } = last;
+  last = { ...now, psi: was, psiAt, stand, night, cup };
 
   // Learnt at Dana's bench on the starting island: that counts as her lesson, told already.
   for (const q of SKILLS) if (q.had && !T.down.includes(q.id) && q.had.every(id => s.side?.done?.includes(id))) { T.n[q.id] ||= 1; T.down.push(q.id); out.push({ kind: 'red', skill: q }); }
@@ -362,11 +375,23 @@ export function handOver(s) {
   if (!on) return;
   on.step = 'try'; on.got = 0;
   if (on.id === 'air') { on.psi = fitOf(s.build).psi; if (last) last.psiAt = null; }
+  if (on.id === 'apart') apart(on, s);
   if (on.id === 'oil') own('school-oil').begin(s);
   if (on.id === 'flat') own('school-flat').begin(s);
   if (on.id === 'true') s.true = Math.min(s.true ?? 1, 0.8);
   if (on.id === 'coffee' && !(s.beans > 0)) s.beans = 1;
   if (last) { last.lubed = s.lubed ?? 0; last.flat = s.trouble?.kind === 'flat'; last.true = s.true ?? 1; }
+}
+// A lesson done in the parts screen, once it is yours to do: { id, done, ... }, or null: what the list says and the screen points at. at: where it can be
+// done: 'home', 'wheels' (somewhere with a truing stand) or '' (your shed or any workshop).
+export function benchNow(s) {
+  const on = tree(s).on, id = on?.step === 'try' ? on.id : '';
+  if (id === 'air') { const a = airNow(s); return { id, ...a, done: a.set, at: '', way: 'Bike, Bike fit, Tire pressure', what: 'Change your tire pressure' }; }
+  if (id === 'oil') return { id, done: s.lubed > 0, at: '', way: 'Carried, Lube the chain', what: 'Oil your chain' };
+  if (id === 'true') return { id, done: (s.true ?? 1) >= 0.99, at: 'wheels', way: '', what: 'True your wheels' };
+  if (id === 'apart') { const b = { n: Array.isArray(on.off) ? on.off.length : 0, out: toFit(s).length }; return { id, ...b, done: !!on.whole, at: 'home', way: 'Bike, This bike, Take off', what: apartGoal(b) }; }
+  if (id === 'bare') { const out = toFit(s).length, begun = !!on.frame; return { id, out, begun, building: out > 0, pile: framePile(s).length, done: !!on.whole, at: 'home', way: begun ? 'Garage, Your builds, and carry on with it' : 'Garage, Frame pile', what: begun ? 'Finish the bike in your stand' : 'Build up a bare frame' }; }
+  return null;
 }
 // The tire pressure lesson, once it is yours to do: { clicks, set, goal }, or null. set: changed enough, and now to be ridden on.
 export function airNow(s) {
