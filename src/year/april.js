@@ -77,7 +77,7 @@ export function steps(D) {
         else if (next <= 0) { look = LOOKS + 0.9; you.hold = true; sound.tone({ type: 'sine', freq: 660, len: 0.25, vol: 0.06 }); S.say(W.stop, 1.4); input.rumble(0.3, 0.2, 150); }
         if (d < NEAR && back <= 0) caught = 1;
       } });
-      if (caught && miss < 4) { D.hush(); murmur('Hal', W.seen); S.say(miss ? W.again[1] : W.again[0], 2.4); miss++; yield* S.wait(1); yield* S.fade(1, 0.35); you.s = Math.max(you.s, 34); at = Math.max(0, Math.round(you.s * 0.4) - 17); look = 0; next = 5; you.hold = false; S.par(S.fade(0, 0.5)); } else over = true;
+      if (caught && miss < 4) { D.hush(); murmur('Hal', W.seen); S.say(W.again[miss] ?? W.seen, 2.4); miss++; yield* S.wait(1); yield* S.fade(1, 0.35); you.s = Math.max(you.s, 34); at = Math.max(0, Math.round(you.s * 0.4) - 17); look = 0; next = 5; you.hold = false; S.par(S.fade(0, 0.5)); } else over = true;
     }
     D.sky('rain', { wind: 2, ease: 1.5 }); S.say(W.rain, 3); for (let t = 0; t < 2.2;) { const dt = yield; t += dt; D.ride(dt); D.chase(dt); } D.hush(); yield* S.fade(1, 0.8);
   }
