@@ -1969,7 +1969,8 @@ console.log('\nRiding moves on flat pavement:');
   const putt = at(0, 5, 0, 0), wide = at(0, 20, 0.25, 0), clip = at(0, 11, 0.22, 0);
   const caught = [basket(putt, [0, 1.05, -0.04], 0, 0, 0), basket(wide, [0.25, 1.05, -0.1], 0, 0, 0), basket(clip, [0.22, 1.05, -0.05], 0, 0, 0)];
   console.log(`  basket: a 5 m/s putt in the middle ${caught[0]}, 20 m/s off-centre ${caught[1]}, 11 m/s clipping the edge ${caught[2]}`);
-  expect(caught[0] === 'chains' && caught[1] === 'through' && caught[2] === 'spit', 'the basket does not catch and spit out as it should');
+  expect(caught[0] === 'chains' && caught[1] === 'spit' && caught[2] === 'spit', 'the basket does not catch and spit out as it should');
+  { const goes = new Set(); for (const v of [3, 8, 12, 16, 20, 26, 32]) for (const off of [0, 0.1, 0.2, 0.26]) goes.add(basket(at(0, v, off, 0), [off, 1.05, -v / 120], 0, 0, 0)); expect([...goes].every(g => g === 'chains' || g === 'spit'), `a disc at the chains can go ${[...goes].join(', ')}: they stop every one`); }
 }
 
 // Mini golf: this map's own course (golfcourses.js; Four Winds' four small ones too) is played here. The plot near town is clear
@@ -10573,15 +10574,19 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     if (got) caught++; else missed.push([bx, bz].map(Math.round).join());
   }
   expect(caught === all, `baskets that take no putt: ${missed.join('; ')}`);
-  // The gold mark goes in: from 13 to 40 ft of every basket, thrown straight at it from the tee's side, wherever any power does.
-  let gold = 0, out = 0, none = 0;
-  for (const c of COURSES) for (const h of c.holes) for (const d of [4, 6, 9, 12]) {
-    const back = Math.atan2(h.tee[0] - h.basket[0], h.tee[1] - h.basket[1]), x = h.basket[0] + Math.sin(back) * d, z = h.basket[1] + Math.cos(back) * d, yaw = back + Math.PI, by = height(...h.basket), y = height(x, z) + 1.25;
-    const go = p => T.launch('disc', x, y, z, yaw, Math.atan2(by + 1.05 - y, d) + 0.1, p * 0.85, DISCS.aviar), need = B.reaches(go, h.basket, d); if (need == null) { none++; continue; }
-    const p = go(need); let got = null; for (let i = 0; i < 900 && !p.done && !got; i++) { const was = [p.x, p.y, p.z]; T.step(p, 1 / 120, world); got = B.strikes(p, was)?.hit; }
-    if (got === 'chains') gold++; else if (B.sinks(go, h.basket, d, need) === null) none++; else out++;
+  // A putt goes where the target is (putting.js): from 6 to 65 ft of every basket, pointed at the chains and pulled to the mark, it goes in, unless land or a tree is in the way; pointed beside or over them, it passes there; and however hard, none goes through.
+  const Pu = await import('./src/putting.js'); let gold = 0, shut = 0, worst = 0; const out = [], through = [], lean = [[1, 0, [0, 0]], [1, 0.4, [2, 1]], [-1, -0.3, [-2, 2]]];
+  for (const c of COURSES) for (const h of c.holes) for (const [n, d] of [2, 4, 8, 13, 19.5].entries()) {
+    const back = Math.atan2(h.tee[0] - h.basket[0], h.tee[1] - h.basket[1]), by = height(...h.basket), from = [h.basket[0] + Math.sin(back) * d, 0, h.basket[1] + Math.cos(back) * d], [hand, bank, wind] = lean[n % 3], o = { hand, bank, wind }, g = n % 2 ? DISCS.destroyer : DISCS.aviar;
+    from[1] = height(from[0], from[2]) + 1.25;
+    const up = Pu.startAt(from, g, o, h.basket, by, world), s = Pu.sight(from, [h.basket[0], by + up, h.basket[1]], g, o), end = u => Pu.ends(Pu.putt(from, s, u, g, o), h.basket, by, world), p = Pu.putt(from, s, Pu.MARK, g, o);
+    let near = 9; for (let i = 0; i < 1500 && !p.done && !p.landed && !p.hitTree; i++) { T.step(p, 1 / 240, world); near = Math.min(near, Math.hypot(p.x - h.basket[0], p.y - by - up, p.z - h.basket[1])); }
+    if (near > 0.3 && (p.landed || p.hitTree || p.done)) { shut++; continue; }
+    worst = Math.max(worst, near); if (end(Pu.MARK) === 'chains') gold++; else out.push(`${Math.round(d * 3.281)} ft at ${h.basket.map(Math.round)}: ${end(Pu.MARK)}`);
+    for (const u of [0.8, 1]) if (!['chains', 'spit', 'band', 'cage', 'pole', 'short', 'long'].includes(end(u))) through.push(end(u));
   }
-  expect(!out && gold > none * 3, `the gold mark misses ${out} putts of ${gold + out + none}, and nothing goes in from ${none}`);
+  expect(!out.length && gold > shut * 3, `a putt pointed at the chains and pulled to the mark misses: ${out.slice(0, 5).join('; ')} (${gold} go in, ${shut} are blocked)`);
+  expect(!through.length, `a hard putt does ${through[0]}`);
   const top = B.lies([0, 0], B.EACH - 1)[1] - height(0, 0); expect(top < T.BASKET.low + 0.05, 'a full basket stands up into the chains');
   const play = (...throws) => { const said = []; let end = null; const L = discLesson(k => said.push(k), v => { end = v; }), from = [L.begin()]; for (const r of throws) { L.threw(r); from.push(L.from); } return { said: said.join(), from, end, L }; };
   const well = { off: 0, power: 0.9, bank: 0.3, in: false, past: -5 }, badly = { off: 0.5, power: 0.3, bank: 0, in: false, past: -2 }, sunk = { ...well, in: true };
@@ -10593,7 +10598,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   const ft = m => `${Math.round(m * 3.281)} feet`, r = { in: false, far: 30, power: 0.5, hand: 1, pitch: 0.15, bank: 0, tree: false, putt: false, out: 40, past: -10 }, say = (id, o) => S.threwSay(id, { ...r, ...o }, ft);
   expect(/All the way/.test(say('back', {})) && say('back', { far: 50 }) === null && /forehand/.test(say('back', { hand: -1 })) && /backhand/.test(say('fore', {})) && /tree/.test(say('back', { tree: true })) && say('log', {}) === null, 'a teacher says the wrong thing to a throw');
   expect(/Short/.test(say('putt', { out: 10, past: -2 })) && /Long/.test(say('putt', { out: 10, past: 2 })) && say('putt', { out: 40 }) === null && /Now from/.test(say('putt', { in: true, far: 5 })) && say('putt', { in: true, far: 10 }) === null, 'a teacher says the wrong thing to a putt');
-  console.log(`Discs: ${caught} of ${all} baskets take a putt thrown outside a round, and the gold mark is good from ${gold} of ${gold + none} spots; Mo's lesson is 4 throws done well, and ends however badly it is thrown`);
+  console.log(`Discs: ${caught} of ${all} baskets take a putt thrown outside a round, and a putt pointed at the chains goes in from ${gold} spots, ${shut} more with something in the way (within ${(worst * 39.37).toFixed(1)} in of the point aimed at); Mo's lesson is 4 throws done well, and ends however badly it is thrown`);
 }
 
 {   // The skill tree (skills.js): its 64 skills whole, what is counted, a lesson from end to end; the tree's place (treespot.js) and every lesson's, and what the teachers show ridden (schoolrides.js)

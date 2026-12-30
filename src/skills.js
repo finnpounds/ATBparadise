@@ -155,7 +155,7 @@ export const BOUGHS = [
       how: (p, t) => `At a tee, ${by(p, t, 'Square', 'Style', 'R')} changes to a forehand. Throw it 120 ft or more. It bends the other way`,
       ask: 'Two fingers inside the rim, and flick it. Like you’re skipping a stone at somebody you like.', keep: 'It’s all wrist. A forehand curves the opposite way to a backhand, so that’s the one for a hole that bends the wrong way.' },
     { id: 'putt', name: 'A 30 ft putt', at: 'putt', show: 'throw', task: [1, 'Into the chains from 30 ft or more'], enough: 6,
-      how: () => 'From 30 ft or farther, any basket, round or not. In a round the gold mark on the ring round the disc reaches the chains: stop there',
+      how: () => 'From 30 ft or farther, any basket, round or not. Put the target on the chains, pull till the disc is in the gold, and flick',
       ask: 'Thirty feet. It’s the difference between a three and a story about a three.', keep: 'Pick one link of the chain and throw at that. If you aim at the whole basket, you’ll hit the whole pole.' },
     { id: 'mini', name: 'Mini golf', at: 'mini', show: 'tell', task: [2, 'Sink two holes'], enough: 18,
       how: (p, t) => `At the course, aim, then ${by(p, t, 'Cross', 'Hit', 'Space')} starts the meter and again hits it`,
@@ -233,7 +233,7 @@ export function threwSay(id, r, ft) {
   if (id === 'putt') {
     if (r.in) return r.far >= LONG.putt ? null : `In. Now from ${ft(LONG.putt)}.`;
     if (r.out == null || r.out < LONG.putt || r.out > 20) return null;
-    return r.past > 0 ? 'Long. Stop at the gold mark.' : 'Short. Up to the gold mark.';
+    return r.past > 0 ? 'Long. Stop in the gold.' : 'Short. Pull down into the gold.';
   }
   if (!LONG[id] || r.in || r.putt || r.far >= LONG[id] && (r.hand > 0) === (id === 'back')) return null;
   if ((r.hand > 0) !== (id === 'back')) return id === 'back' ? 'That was a forehand.' : 'That was a backhand. Other side.';
