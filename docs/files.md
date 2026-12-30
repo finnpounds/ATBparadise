@@ -311,6 +311,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sidefirst.js` | What the button does by a side mission: the mission's own first. No drawing. |
 | `src/year/meadow.js` | The meadow Bo races you down on Wrenchberg: its line, and clearing it. No drawing. |
 | `src/sidemarks.js` | The diamonds that stand over Story mode's side missions (docs/controls.md). |
+| `src/buttonreach.js` | How far the button reaches for what it would do here, felt out from the button itself. No drawing; check.mjs runs it. |
+| `src/buttonring.js` | The soft circle on the ground drawn from it. |
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil; the post it is pinned to, and holding it up to read. |
 | `src/year/bones.js` | The dominoes table under the sixth lamp on Lamp Lane: sit down with Dot and Walt for as many games as you like, in any free stretch on Little Ringham. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
@@ -352,7 +354,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/lamps.js` | The lamps of a dark town that burn in the water: bulbs along the eaves, found from the roofs as drawn, and lanterns across the way. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
-| `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
+| `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it; and the box as it stands there while the island is yours (`phoneThere`). |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
 | `src/year/lake.js` | Old Chainstay in May, with the lake full: the long rope, and a seaplane coming in (docs/story-islands.md). |
 | `src/year/topcap.js`, `src/year/skywords.js`, `src/year/wet.js` | Story mode's September on Old Chainstay: the flight to Topcap, the valve, the parachute, the lake coming back; its words; and the rain on The Big Ring after it (its scenes are in winds.js); docs/story-islands.md. |

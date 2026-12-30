@@ -7651,6 +7651,15 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       if (site && !hasKit(state)) out.push({ label: `read the sign at ${site.name}`, note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) });
       return out;
     },
+    // What △ would do for somebody on foot at (x, z): { name, say }, or null, in the order footFrame has them (main.js pressAt).
+    pressAt(x, z) {
+      const p = { x, z }, told = window.day?.offered?.(x, z).length ? nearby?.(x, z) : null, chest = !told && boxBy?.(x, z), of = told || chest || venueAt(p) || (atStore(x, z, 3.2) ? { name: SHOP.name, say: 'store' } : nearby?.(x, z));
+      if (of) return of;
+      const S = fixed(state, 'shed') && world.GARAGE?.shed; if (S) for (const at of [S.bench, S.stand, S.crates, S.frames, S.couch, S.drum, S.cooler]) if (Math.hypot(x - at[0], z - at[1]) < 1.6) return { name: 'shed', say: `${at}` };
+      if (tubBy(x, z)) return { name: 'tub', say: '' };
+      if (mail?.at(x, z, 2.4)) return { name: 'post', say: '' };
+      const seat = benchBy(x, z); return seat ? { name: 'bench', say: `${seat.x},${seat.z}` } : holeAt(x, z) ? { name: 'rope', say: '' } : null;
+    },
     // Hopping off, as words for the prompt ('' while rolling), as a card's row (always on Triangle or 2), and added to the
     // start card that is up.
     canHop: () => mode || run || (speed() >= 1 && !afootOk()) ? '' : bike.carry ? 'put the bike down' : 'hop off',
