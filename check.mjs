@@ -7878,6 +7878,15 @@ if (world.PLACES_CARRIERS.length) {
   for (const b of world.AIRBOATS) { const at = d => [b.x + Math.sin(b.heading) * d, b.z + Math.cos(b.heading) * d], k = [3, 5, 8, 11, 14].map(d => world.waterAt(...at(d))).find(k => k >= 0); if (k === undefined || [-2, 0, 2, 4, 6].some(d => height(...at(d), false) > WATERS[k].y + 0.95)) bad.push(`the airboat at ${b.x}, ${b.z} can't get off its bank`); }
   console.log(`\nOver the water: ${layCarriers().map(c => `${c.n} ${c.len.toFixed(0)} m`).join(', ')}; ${world.AIRBOATS.length} airboats`); expect(!bad.length, bad.join('; '));
 }
+// No bridge lies across another at a different height (Finn, 2026-12-30, of two on Old Chainstay: "these birdges overlap"): where two decks share ground they are level, or one is well over the other.
+{
+  const { BOARDS } = await import('./src/boardwalks.js'), bad = new Set(), decks = [...BOARDS.lines.map(l => ({ n: l.n, half: l.half, P: l.P })), ...world.BRIDGES.map(b => ({ n: b.name, half: b.w / 2, P: Array.from({ length: 9 }, (_, i) => [b.a[0] + (b.b[0] - b.a[0]) * i / 8, b.a[1] + (b.b[1] - b.a[1]) * i / 8, world.deckAt(b, b.len * i / 8)]) }))];
+  for (const A of decks) for (const B of decks) if (A !== B) for (const [x, z, y] of A.P) for (let i = 1; i < B.P.length; i++) {
+    const [a, c] = [B.P[i - 1], B.P[i]], dx = c[0] - a[0], dz = c[1] - a[1], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), up = Math.abs(a[2] + (c[2] - a[2]) * u - y);
+    if (Math.hypot(a[0] + dx * u - x, a[1] + dz * u - z) < A.half + B.half - 0.3 && up > 0.4 && up < 2.2) bad.add(`${A.n} and ${B.n} lie across each other at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  }
+  expect(!bad.size, [...bad].join('; '));
+}
 // The little bridges over Wrenchberg's bogs and lakes (boardwalks.js; Finn, 2026-12-29: "little bridges over bogs ... if you fall off it's fairly easy to ride back on with a bunny hop"): each ridden
 // end to end both ways without coming off; in a bog a hop gets back on; every ramp out of the water ridden up.
 if (world.BOARDWALKS.length) {

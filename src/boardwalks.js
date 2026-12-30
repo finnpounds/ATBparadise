@@ -3,6 +3,7 @@
 // a hand over ground that is firm to ride, so whoever comes off hops back on anywhere. Over open water they are planks half a metre over it, and there is a ramp back up out of the water by each
 // end and every EVERY metres between. No dice, nothing placed moves; what there is to stand on is a run of floors (floors.js), drawn by boardwalkMesh.js.
 import * as world from './world.js';
+import { UNBUILT } from './oneroad.js';
 import { MAP_ID } from './maps.js';
 
 const EVERY = 55, IN = 7, WIDE = 1.3, STEEP = 0.24, UP = 0.2, JOIN = 14, LONG = 12;       // m between ramps, how far in from a shore the first is, how wide one is, how steep, how long at most, and how far a bog's boards stand over it (guesses, not yet felt)
@@ -12,6 +13,7 @@ const sunk = ([x, z], g) => [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([a,
 export function layBoards() {
   if (BOARDS.lines.length) return BOARDS;
   for (const b of world.BOARDWALKS) {
+    if (UNBUILT.includes(b.n)) continue;
     const P = []; for (let i = 0; i < b.p.length; i += 3) P.push([b.p[i], b.p[i + 1], b.p[i + 2]]);
     const g = P.map(p => world.height(p[0], p[1], false)), wet = P.map(p => { for (const d of [0, b.w + 0.6]) for (const k of [0, 1, 2, 3]) if (world.waterAt(p[0] + d * Math.cos(k * 1.57), p[1] + d * Math.sin(k * 1.57)) >= 0) return true; return false; });
     // Off the ground as it came to lie once trails were benched: its ends on it, the rest at least clear of it.

@@ -6,7 +6,14 @@
 import { MAP_ID } from './maps.js';
 import { relay } from './relaid.js';
 
+// Bow Street on Old Chainstay came down the canal's bank on a bridge of its own and into the side of Ferrule Street's (Finn, 2026-12-30: "these birdges overlap"). That bridge isn't built (UNBUILT, boardwalks.js), and both its pieces go
+// over the grass as one road to Ferrule Street, before its bridge. Not done in the map's own data: a way moved there rolls every find on the island again.
+export const UNBUILT = { bridges: ['Bow Street'] }[MAP_ID] ?? [];
 const BENDS = {
+  bridges: [
+    ['Bow Street', 0, 2.6, [902.9, 76.5, 904.0, 78.9, 905.4, 81.5, 906.8, 83.6, 908.5, 85.7, 910.4, 87.8, 912.3, 89.9, 914.2, 91.7, 916.3, 93.6]],
+    ['Bow Street', 21, 3, [903.3, 51.2, 902.2, 55.4, 901.3, 59.6, 900.4, 64.0, 900.4, 68.3, 901.5, 72.4, 902.9, 76.5, 904.8, 80.5, 907.3, 84.3, 910.1, 87.4, 913.1, 90.7, 916.3, 93.6]],
+  ],
   highflange: [
     ['The Rim', 185, 2.3, [-10.1, -183.7, -7.8, -181.1, -5.5, -178.5, -3.1, -175.9, -0.5, -173.6, 2.5, -171.7, 5.7, -170.4, 9.1, -170, 12.6, -170.4, 15.8, -171.7, 18.8, -173.6, 21.7, -175.5]],
     ['Cross Thread', 0, 1.25, [356.1, -435.7, 355.3, -430.8, 353, -426.5, 348.9, -423.8, 344, -423.6, 339.4, -425.4, 334.8, -427.3, 330, -428.1, 325, -428]],
