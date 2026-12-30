@@ -381,7 +381,7 @@ export async function playWorld(host, guest = null) {
   const COZY = ['sauna', 'balloon', 'market', 'bar', 'phone', 'leaves'];
   D.extras = (on = {}) => { const all = on === 'all'; window.homeWeather?.hold?.(!(all || on.weather)); window.movie?.on?.(all || !!on.movie); window.radio?.on?.(all || !!on.radio); window.rounds?.on?.(all || !!on.rounds); window.dominoStreet?.show(all || !!on.domino); for (const k of COZY) window.cozy?.open?.(k, all || !!on.cozy?.includes(k)); };
   D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {}, bench = STORY_ID === 'second' && past('nobody', load().part), begin = null, puddle = false, dusk = null } = {}) {
-    if (hour !== undefined) clock(hour); host.dusk?.(dusk);      // (dusk: the hour the evening comes on to by itself, storyhour.js) if (month !== undefined) host.month(month);
+    if (hour !== undefined) clock(hour); if (month !== undefined) host.month(month); host.dusk?.(dusk);      // (dusk: the hour the evening comes on to by itself, storyhour.js)
     D.hush(); D.show('none'); D.cat.on = 'away'; D.buttons(null); S.hint(); S.top(); S.wide(false); near(false);
     const words = document.getElementById('touch'); words?.style.removeProperty('display');
     cross(puddle);                                          // (puddle: the free stretch is on the other side of the water, in Story mode)
