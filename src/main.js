@@ -2400,6 +2400,8 @@ function withNight(list) {
 }
 // In a story game the islands open as it goes (isles.js OPENS); a shut one's line says what it waits for.
 const isleOpen = id => isOpen(state, id, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
+// Where a halt or a far station's own boat or train goes. In a story, nowhere: only its trains leave the island, from the town (Finn, 2026-12-30, of Fog Cove Landing in Story mode: "It's fine for not story mode, but you know").
+const goesTo = port => SECOND ? [] : departures(MAP_ID, port).map(d => MAPS[d.id].name);
 // For the map: a far station with nowhere open yet, what its shut islands wait for, and a halt whose line stands still.
 const shutAt = port => departures(MAP_ID, port).map(d => d.id).filter(id => !isleOpen(id));
 const farShut = port => shutAt(port).length === departures(MAP_ID, port).length;
@@ -2476,7 +2478,7 @@ for (const h of LOOP) {
   q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128);
   q.fillStyle = '#f4f1e6'; q.textAlign = 'center'; q.textBaseline = 'middle';
   q.font = 'bold 50px sans-serif'; q.fillText(h.name, 256, 46);
-  q.font = '26px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 100);
+  q.font = '26px sans-serif'; q.fillText(goesTo(h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 100);
   const face = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), [bx, bz] = at(-2.6, 1.6);
   for (const turn of [0, Math.PI]) {
     const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), face);
@@ -2539,7 +2541,7 @@ function stationYard(h) {
   q.textAlign = 'center'; q.textBaseline = 'middle';
   q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128); q.fillStyle = '#f4f1e6';
   q.font = 'bold 62px sans-serif'; q.fillText(h.name, 256, 48);
-  q.font = '28px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 102);
+  q.font = '28px sans-serif'; q.fillText(goesTo(h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 102);
   if (h.end) {
     const out = HOUSE.out + 2.62;                                                // hung from the eave, clear of the roof
     face(3, 0.75, h.end[0] + l.ux * out, h.deck + 2.84, h.end[1] + l.uz * out, l.heading, 0, 128);
@@ -2592,7 +2594,7 @@ const metroCard = s => activities.menu(`${s.name}: the metro`, metro.stops(s.id)
   label: to.name, note: `${metroLegs(s.id, to.id).map(g => g.line.name).join(', then ')}, with the bike in the car`,
   go() { metro.start(s.id, to.id, () => { putBike(...to.stand, to.yaw); save(); setTimeout(() => toast(`Up the stairs at ${to.name}.`, 4), 300); }); },
 })));
-const seaward = i => !SECOND && MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length > 0;      // (in a story, only its own trains leave the island: year/trips.js)
+const seaward = i => MAP_ID === 'fourwinds' && goesTo(LOOP[i].name).length > 0;
 const loopCard = i => { const sea = seaward(i) ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the far station' : ''}`, [...loopStops(i), ...sea]); };
 // ---- Far stations that are not halts (world.FAR, isles.js FAR_PADS): the Murmelsee Helipad, a pad with a white H, a parked
 // helicopter and a sign, whose helicopter flies to Highland Isle. Looks only, like the town's helipad; Enter there is its card. ----
@@ -2626,8 +2628,8 @@ for (const h of FAR) {
   const q = c.getContext('2d');
   q.fillStyle = '#1f3b5a'; q.fillRect(0, 0, 512, 128);
   q.fillStyle = '#f4f1e6'; q.textAlign = 'center'; q.textBaseline = 'middle';
-  q.font = 'bold 46px sans-serif'; q.fillText(h.name, 256, 46);
-  q.font = '26px sans-serif'; q.fillText(`Far station · ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' · ')}`, 256, 100);
+  q.font = 'bold 46px sans-serif'; q.fillText(h.name, 256, SECOND ? 66 : 46);
+  if (!SECOND) { q.font = '26px sans-serif'; q.fillText(`Far station · ${goesTo(h.name).join(' · ')}`, 256, 100); }
   const face = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), [bx, bz] = at(-1.5, 1.2);
   for (const turn of [0, Math.PI]) {
     const board = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.48), face);
@@ -2660,11 +2662,20 @@ function dock(h) {
   }
   for (const a of [-1.55, 1.55]) plank(0.08, 0.08, 0xe8e2d4, a, 1);
   // The boat, moored along the head's far side, bow to the right.
-  const wy = world.height(h.x + sx * (end + 9), h.z + sz * (end + 9)), boat = (w, ht, d, color, a, b, up) => put(w, ht, d, color, a, end + 9 + b, wy + up, Math.PI / 2);
+  // (w is along the head, as a is: turned a quarter, as it was, every piece lay crossways where it stood, till Finn, 2026-12-30: "unfinished boat here".)
+  const off = end + ({ trawler: 7.6, launch: 7.3 }[h.boat] ?? 9);                                    // close in by its beam: any farther and the crab boat is up the far bank
+  const wy = world.height(h.x + sx * off, h.z + sz * off), boat = (w, ht, d, color, a, b, up) => put(w, ht, d, color, a, off + b, wy + up);
+  // The front of a hull, len forward of a to a point; and a bike stood on the deck, nose to the bow.
+  const bow = (len, ht, beam, color, a, b, up) => { boat(1, 1, 1, color, a, b, up); const m = g2.children.at(-1); m.geometry = new THREE.ExtrudeGeometry(new THREE.Shape([[0, -beam / 2], [len * 0.55, -beam * 0.33], [len, 0], [len * 0.55, beam * 0.33], [0, beam / 2]].map(q => new THREE.Vector2(...q))), { depth: ht, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -ht / 2, 0); };
+  const bikeOn = (a, b, up, color = 0xc0392b) => {
+    for (const q of [-0.52, 0.52]) { boat(1, 1, 1, 0x26282a, a + q, b, up + 0.35); g2.children.at(-1).geometry = new THREE.TorusGeometry(0.32, 0.035, 5, 14); }
+    for (const [x0, y0, x1, y1] of [[-0.52, 0.35, -0.08, 0.3], [-0.52, 0.35, -0.2, 0.78], [-0.08, 0.3, -0.24, 0.92], [-0.08, 0.3, 0.36, 0.74], [-0.2, 0.8, 0.33, 0.84], [0.32, 0.95, 0.52, 0.35]]) { boat(Math.hypot(x1 - x0, y1 - y0), 0.045, 0.045, color, a + (x0 + x1) / 2, b, up + (y0 + y1) / 2); g2.children.at(-1).rotation.set(0, dir, Math.atan2(y1 - y0, x1 - x0), 'YXZ'); }
+    boat(0.24, 0.05, 0.12, 0x26282a, a - 0.25, b, up + 0.95); boat(0.05, 0.05, 0.5, 0x26282a, a + 0.34, b, up + 0.97);
+  };
   if (h.boat === 'ferry') {
     // A harbour commuter ferry (Long Wharf, Fells Island's way): a catamaran's two hulls, a blue band, an enclosed main cabin with
     // a row of windows, an open upper deck with rails, the wheelhouse forward on it, a short mast, and a bike rack astern.
-    for (const b of [-2.6, 2.6]) { boat(20, 1.4, 2.2, 0xf4f1e6, 0, b, 0.4); boat(20.2, 0.3, 2.3, 0x1f4f8f, 0, b, 1.15); }
+    for (const b of [-2.6, 2.6]) { boat(20, 1.4, 2.2, 0xf4f1e6, 0, b, 0.4); boat(20.2, 0.3, 2.3, 0x1f4f8f, 0, b, 1.15); bow(2.6, 1.4, 2.2, 0xf4f1e6, 10, b, 0.4); bow(2.7, 0.3, 2.3, 0x1f4f8f, 10.1, b, 1.15); }
     boat(19, 0.3, 7.2, 0xe8e2d4, 0, 0, 1.45);                                                          // the main deck
     boat(13, 2.2, 6.6, 0xf4f1e6, 1, 0, 2.7); boat(13.2, 0.2, 6.8, 0x1f4f8f, 1, 0, 3.9);
     for (const side of [-3.31, 3.31]) for (let k = 0; k < 6; k++) boat(1.6, 1, 0.08, 0x1d2730, -4 + k * 2.1, side, 2.9);
@@ -2674,24 +2685,24 @@ function dock(h) {
     boat(0.4, 0.9, 4.2, 0x1d2730, 7.32, 0, 5.1);
     boat(0.12, 3, 0.12, 0xd1d5db, 4.6, 0, 7.4);                                                         // the mast and its light
     boat(0.25, 0.25, 0.25, 0xf0c040, 4.6, 0, 8.9);
-    for (const b of [-2, -0.7, 0.7, 2]) boat(0.06, 1, 1.6, 0x3a3a3a, -7.8, b, 2.1);                  // the bike rack astern
+    for (const [b, tone] of [[-2, 0xc0392b], [-0.7, 0x2f6f94], [0.7, 0xe3b23c], [2, 0x3f7a44]]) bikeOn(-7.6, b, 1.6, tone);                  // the bike rack astern
   } else if (h.boat === 'launch') {
     // An island launch: a white hull with a teal band, an open deck of benches under a red and white striped awning on posts,
     // the helm forward, a flag astern and the bike on the stern.
     boat(12, 1.4, 4, 0xf4f1e6, 0, 0, 0.4); boat(12.2, 0.3, 4.1, 0x1f7f7a, 0, 0, 0.95); boat(12.3, 0.2, 4.2, 0x9c7a52, 0, 0, 1.2);
-    boat(1.8, 0.9, 2.6, 0xf4f1e6, 5.6, 0, 1.4);                                                         // the bow
+    bow(3, 1.4, 4, 0xf4f1e6, 6, 0, 0.4); bow(3.1, 0.3, 4.1, 0x1f7f7a, 6.1, 0, 0.95); bow(3.2, 0.2, 4.2, 0x9c7a52, 6.15, 0, 1.2); boat(1.4, 0.4, 2.4, 0xf4f1e6, 5.4, 0, 1.5);      // the bow, and a locker on it
     for (const a of [-4, -1.3, 1.3, 4]) for (const b of [-1.85, 1.85]) boat(0.12, 2, 0.12, 0xd1d5db, a, b, 2.3);   // awning posts
     for (let k = 0; k < 6; k++) boat(9, 0.12, 0.66, k % 2 ? 0xf4f1e6 : 0xc0392b, 0, -1.65 + k * 0.66, 3.35);       // the awning
     for (const a of [-3, -1, 1]) for (const b of [-1.3, 1.3]) boat(1.4, 0.45, 0.6, 0x7a4b2a, a, b, 1.55);   // benches
     boat(0.9, 1, 1, 0xe8e2d4, 3.2, 0, 1.8); boat(0.1, 0.4, 0.6, 0x1d2730, 3.66, 0, 2.4);               // the helm
     boat(0.08, 2.4, 0.08, 0xd1d5db, -5.6, 0, 2.4); boat(0.06, 0.6, 0.9, 0xf0c040, -5.6, 0.45, 3.3);    // the flag
-    boat(1.8, 0.9, 0.06, 0x3a3a3a, -5, 0, 1.75);                                                       // the bike
+    bikeOn(-4.8, 1.2, 1.3);                                                       // the bike
   } else if (h.boat === 'trawler') {
     // A North Coast crab boat: a dark green hull with a red bottom stripe, a white wheelhouse forward, a mast and boom aft of it,
     // crab pots stacked on the open deck astern, orange buoys, and the bike lashed among them.
     boat(14, 1.8, 4.6, 0x24483a, 0, 0, 0.5); boat(14.2, 0.3, 4.7, 0x9a2a22, 0, 0, -0.25);
     boat(14.3, 0.2, 4.8, 0xe8e2d4, 0, 0, 1.45);                                                          // the gunwale
-    boat(2.2, 1.2, 3, 0x24483a, 6.4, 0, 1.6);                                                            // the raised bow
+    bow(3, 1.8, 4.6, 0x24483a, 7, 0, 0.5); bow(3.1, 0.3, 4.7, 0x9a2a22, 7.1, 0, -0.25); boat(1.6, 0.7, 4.6, 0x24483a, 6.35, 0, 1.75); bow(3.2, 0.7, 4.6, 0x24483a, 7.15, 0, 1.75); bow(3.3, 0.14, 4.8, 0xe8e2d4, 7.15, 0, 2.15);                                                            // the raised bow
     boat(4, 2.2, 3.6, 0xf4f1e6, 3.2, 0, 2.6); boat(4.3, 0.2, 3.9, 0x24483a, 3.2, 0, 3.8);              // the wheelhouse
     for (const side of [-1.81, 1.81]) for (let k = 0; k < 2; k++) boat(1.3, 0.8, 0.08, 0x1d2730, 2.4 + k * 1.6, side, 3);
     boat(0.08, 0.8, 3.2, 0x1d2730, 5.21, 0, 3);
@@ -2699,7 +2710,7 @@ function dock(h) {
     boat(0.25, 0.25, 0.25, 0xf0c040, 0.8, 0, 7.9);
     for (let k = 0; k < 6; k++) for (const lay of [0, 1]) boat(1.1, 0.7, 1.1, 0x4a4a3e, -6 + (k % 3) * 1.25, (k < 3 ? -1 : 1) * 0.8, 1.95 + lay * 0.72);   // crab pots
     for (const b of [-1.9, 1.9]) for (let k = 0; k < 3; k++) boat(0.45, 0.45, 0.45, 0xf07a20, -4 + k * 2, b * 1.18, 1.3);   // buoys over the side
-    boat(1.8, 0.9, 0.06, 0x3a3a3a, -2.2, 0, 2);                                                        // the bike, lashed
+    bikeOn(-1.6, 0, 1.55);                                                        // the bike, lashed
   } else {
     boat(22, 1.6, 7, 0xf4f1e6, 0, 0, 0.5);                // the hull, its rubbing strake and the main deck
     boat(22.4, 0.25, 7.3, 0x7a2420, 0, 0, 0.1);
@@ -6286,8 +6297,8 @@ function mapMarks(full) {
   if (flying.homing()) marks.push({ x: flying.homing().x, z: flying.homing().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && (flying.homing().to === 'you' ? 'The helicopter, on its way to you' : 'The helicopter, flying itself home') });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - H.x, flying.pad().z - H.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: ${flying.grounded() ? `the helicopter, grounded: ${flying.padSay()}` : skyplay.on() ? skyplay.padSays() : 'the helicopter up to any glider launch'}` });
   marks.push(...skyplay.marks(full, H.x, H.z));
-  for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: farShut(h.name) ? '🔒' : h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` });
-  for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: haltStill(h) ? '🔒' : '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${haltStill(h) ? `, opens when the ${haltStill(h).name} is mended` : ''}${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}${waitsFor(h.name)}` : ''}` });
+  if (!SECOND) for (const h of FAR) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: farShut(h.name) ? '🔒' : h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${goesTo(h.name).join(' and ')}${waitsFor(h.name)}` });
+  for (const h of LOOP) if (full || Math.hypot(h.x - H.x, h.z - H.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: haltStill(h) ? '🔒' : '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${haltStill(h) ? `, opens when the ${haltStill(h).name} is mended` : ''}${goesTo(h.name).length ? `, and the far station to ${goesTo(h.name).join(' and ')}${waitsFor(h.name)}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, a) ? '💬' : '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
