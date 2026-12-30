@@ -28,3 +28,6 @@ Finn, 2026-12-27: "the islands that go deep on the different hobbies should have
 - A roof boat's snow is worked out in the town's frame; Mrs. Plumb's is in her hut's own, or it stays behind when the hut leans.
 - Falling in beside a deck counts as deep water even over the shallows (`dunk` in motoring.js), or the bike sits on the lake bed under the town.
 - check.mjs walks and rides the whole town ("Slack Line: ..."): add new people, benches and baskets to the lists in slackline.js and it checks them too.
+- Under the town with the lake dry (Finn, 2026-12-30, playing Story mode: "riding around under the old fishing town is glitched"). Two faults. The camera did not know there was a deck over it and sat in it or on top of it in 1,584 of 5,760 frames
+  ridden by a bot (0 now: `src/viewroom.js`, rider-photos.md). And the huts, benches and boxes up on the decks were solid all the way down, so you hit walls that weren't there. Each now has the deck for its underside (the last number given to
+  `addSolid`): **anything new and solid on the decks needs it too**, and check.mjs asks. The posts still stop you. Going in under the edges nobody was lifted onto a deck (199 places tried). Not tried with a real controller.

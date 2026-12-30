@@ -76,6 +76,7 @@ What the rider wears and looks like; photo mode, replay, cameras.
   `world.height` answers with a deck only once your feet are within 2.2 m of its level, so to a camera a deck overhead was nothing at all, and then all at once the ground: it was thrown up on top. `src/viewroom.js` takes a
   deck for a slab with an underside. From your head to where the camera would like to be, it stops short of a deck, a wall, a house or a tall solid (`fit`), comes in at 66 ft/s at most and goes back out at 16, and never crosses
   from under a deck to over it. With no room at all it goes over your head. The bike (`chase` in riding.js), the helicopter and the planes use it; on foot the old rule stays, with decks added and a limit on how fast it comes in.
+  Land more than 23 ft over your head is a cliff, a wall to it: beside The Big Ring's cliffs it used to be lifted hundreds of feet to the top (`CLIFF`). A sudden step in the land lifts it quickly, not in one frame.
   Horses, chairlifts, boats, boards and caves have cameras of their own, not changed. A story's little sets (`isLand`) keep the plain one. Trees are left out on purpose: in the woods it would never sit still.
   Ridden and walked by a bot through 160 tight places on each of the six story islands, 38,400 frames each way: by bike 3,824 frames inside something before, 23 after; on foot 189 snaps before, 90 after, the worst 9.9 ft
   before and 1.8 ft after. In the open the bike's camera goes exactly where it did (check.mjs holds it to that to the last digit). About 0.02 to 0.05 ms a frame on a cloud machine.
