@@ -62,7 +62,7 @@ export function createPark(base, runs) {
     if (!f.level && !flies(f, x, z, ux, uz)) return null;
     for (const [u] of along) for (const w of [0, -f.w, f.w]) {
       const X = x + ux * u - uz * w, Z = z + uz * u + ux * w;
-      if (['road', 'water', 'ice'].includes(base.surfaceAt(X, Z)) || !w && base.trailAt(X, Z, 2) || base.blocked(X, Z, 0.3, undefined, f.w > 2 ? 1.6 : 0.5)) return null;     // more room by a jump: you are in the air and turning
+      if (['road', 'water', 'ice'].includes(base.surfaceAt(X, Z)) || base.trailAt(X, Z, w ? 1.2 + 0.8 * f.h : 2) || base.blocked(X, Z, 0.3, undefined, f.w > 2 ? 1.6 : 0.5)) return null;     // (nor its side on a trail that goes by) more room by a jump: you are in the air and turning
     }
     return { ...f, p, x, z, ux, uz, s };
   }
