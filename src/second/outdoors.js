@@ -5,6 +5,7 @@
 //   free   (yield* D.free(...)) the whole game is yours as in Explore, HUD and all, and the story only watches: a goal on the line at the top
 //          (D.goal), things the action button offers (D.offer), people standing about (D.folk), words along the bottom (S.say).
 // D, the kit every part gets, is all here; docs/second.md says how to use it. Places come by name from places.js.
+import { MIRROR } from '../looks.js';
 import * as THREE from 'three';
 import { tuneFor } from '../tune.js';
 import { normalise } from '../catalogue.js';
@@ -120,6 +121,8 @@ export async function playWorld(host, guest = null) {
   const tmp = V(0, 0, 0);
   // 'ride' (him on it), 'stand' (parked, nobody on it) or 'none'.
   D.show = how => { shown = how; if (how !== 'none') made(); if (m) { m.visible = how === 'ride'; bare.visible = how === 'stand'; } b.onStand = how === 'stand'; };
+  // You and your bike, for a scene that wants you in the water under you (looks.js draws there only what is on the mirror's layer).
+  D.mirrored = () => { made(); const q = m; q?.layers.enable(MIRROR); S.later(() => q?.layers.disable(MIRROR)); };
   D.pose = (pedalling, dt) => { const g = shown === 'ride' ? m : bare; if (shown !== 'none') poseBike(g, b, pedalling, dt); };
   D.place = (x, z, heading) => { putBike(x, z, heading); camSet = false; yaw = 0; b.onStand = false; Object.assign(b, { looped: false, crashed: false, lean: 0, steer: 0, cruise: undefined }); host.riding.placed(); updateTiles(x, z); D.pose(false, 0.02); };
   D.park = (p, ahead = -2, left = 2, turn = 0.5) => { const q = D.off(p, ahead, left); D.place(q.x, q.z, p.face + turn); D.show('stand'); D.pose(false, 0.02); };
@@ -370,7 +373,7 @@ export async function playWorld(host, guest = null) {
   D.taken = function* (where, words, r, low = false) { let hit = false; const off = D.offer(where, words, () => { hit = true; }, r, 2.5, low); while (!hit) yield; off(); };
   // Where the player is, on the bike or on foot, and getting there.
   D.me = () => host.me();
-  D.reach = function* (p, r = 8) { for (;;) { const q = D.me(); if (Math.hypot(q.x - p.x, q.z - p.z) < r) return; yield; } };
+  D.reach = function* (p, r = 8) { for (;;) { const q = D.me(); if (Math.hypot(q.x - p.x, q.z - p.z) < r && !host.aloft?.()) return; yield; } };       // (flying over the place is not being there)
   // Somebody says their lines along the bottom, looking at you, and you can ride on meanwhile.
   D.talk = function* (F, lines) { F.see(V(D.me().x, D.me().y + 1.5, D.me().z)); for (const l of [lines].flat()) yield* S.line(l); F.see(null); };
   // The side things that live on the island by themselves, each built by somebody else and each there only if its switch is: all of them off while the story has the frames,

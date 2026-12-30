@@ -28,7 +28,7 @@ import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, l
 import { createGolfLooks } from './golfMesh.js';
 import { turnOf, dyeOf, stampOf, giveStamp, STAMPS, STAMP_NAMES, inksOf, PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, cameraOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS, LOCALS, LOCAL_IDS } from './birds.js';
-import { ahead, reaches, sinks, strikes, lies, basketBy, EACH, REACH as ARM } from './baskets.js';
+import { ahead, reaches, strikes, lies, basketBy, EACH, REACH as ARM } from './baskets.js';
 import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { owed, giftOf, plain, LIKES } from './likes.js';
@@ -92,6 +92,7 @@ import { buildBoard } from './boardlook.js';
 import { buildPair } from './skiMesh.js';
 import { createDiscSign } from './discsign.js';
 import { makeDisc } from './discModel.js';
+import { PUTT, MARK, sight, powerOf, good, startAt } from './putting.js';
 import { riderScale, remarkOn, clipless } from './apparel.js';
 import { loadWords } from './packing.js';
 import { MAKE as THINGS } from './caseThings.js';
@@ -143,7 +144,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ ownTrail = () => {}, myGear = () => [], boardUnder = () => false, horseUnder = () => false, cameDown = () => 0, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, snowAt = () => 0, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ homeName = () => 'Your shed', ownTrail = () => {}, myGear = () => [], boardUnder = () => false, horseUnder = () => false, cameDown = () => 0, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, snowAt = () => 0, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -1528,10 +1529,9 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // pull back (right stick down, or drag the mouse down) as far as the power you want, tip it left or right to
   // curve the throw that way (hyzer or anhyzer, on top of the release angle), and flick it back to throw. Easing
   // the stick back slowly, or dragging back to where you started, puts the throw away. Holding Space or Cross
-  // also draws the power, straight. Within PUTT metres the throw is a putt, with a finer power range. Wind is
+  // also draws the power, straight. Within PUTT metres of a basket you face it is a putt, with a view, a pull and a sign of its own (putting.js). Wind is
   // new each hole. The basket catches a disc in the chains, spits out one that comes in fast and off the
   // middle, and knocks back one that hits the band, cage or pole.
-  const PUTT = 20, PUTT_POWER = 0.85;               // m; a putt's full power
   // Stepping aside (Finn, 2026-12-21: "you should be able to take steps like side to side a little bit, because sometimes it's easy to
   // get blocked by a tree"): up to ASIDE either side of the lie, square to the line to the basket, so no nearer to it.
   const ASIDE = 1.5, ASIDE_V = 1.2, NEAR_LINE = 10;   // m, m/s; and how much of the flight the dashes out of the hand show, m
@@ -1576,8 +1576,8 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // moves the view and the crosshair says where you throw, rather than jumping to where a throw would land.
   const crosshair = document.createElement('div');
   Object.assign(crosshair.style, { position: 'fixed', left: '50%', top: '50%', width: '44px', height: '44px', margin: '-22px 0 0 -22px', pointerEvents: 'none', display: 'none', zIndex: 5 });
-  crosshair.innerHTML = '<svg viewBox="-22 -22 44 44" width="44" height="44" fill="none" stroke="#facc15" stroke-width="2.2" style="filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))">'
-    + '<circle r="11"/><circle r="2" fill="#facc15" stroke="none"/><path d="M0-21V-14M0 21V14M-21 0H-14M21 0H14"/></svg>';
+  crosshair.innerHTML = '<svg viewBox="-22 -22 44 44" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" style="filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))">'
+    + '<circle r="11"/><circle r="2" fill="currentColor" stroke="none"/><path d="M0-21V-14M0 21V14M-21 0H-14M21 0H14"/></svg>';
   const lineView = () => !!state.settings.discLine;
   // The first few metres out of the hand, in the close view (Finn, 2026-12-21: "a few dashed lines for where the disk is going to go
   // just out of the hand, not the full path ... so you can see if it's going to hit a tree or not"): dashes along the flight, red with
@@ -1673,17 +1673,23 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   function strike(d, was) {                          // the basket a disc has just gone into, or null; off the rest of it, it clanks and flies on
     const s = strikes(d, was); if (!s) return null;
     if (s.hit === 'chains') return s.at;
-    sound.clank(); if (s.hit === 'spit' || s.hit === 'through') sound.chains();
+    sound.clank(); if (s.hit === 'spit') sound.chains();
     return null;
   }
-  function chained(at, from, id, stays = true) {      // in it: the sound, the disc in the tray, and what to say
+  // Caught, a disc is seen to hit the chains and slide down them into the tray.
+  const DROP = 0.45, dropping = [];
+  function dropIn(mesh, d) { const p = mesh.position, k = 0.35; dropping.push({ mesh, t: 0, to: p.clone(), x: p.x + (d.x - p.x) * k, y: d.y, z: p.z + (d.z - p.z) * k, bank: -(d.bank || 0) * (d.hand || 1) }); mesh.position.set(d.x, d.y, d.z); }
+  function dropTick(dt) {
+    for (let i = dropping.length; i--;) { const q = dropping[i]; q.t += dt; const u = Math.min(1, q.t / DROP), v = u * u; q.mesh.position.set(q.x + (q.to.x - q.x) * u + 0.02 * Math.sin(u * 22) * (1 - u), q.y + (q.to.y - q.y) * v, q.z + (q.to.z - q.z) * u); q.mesh.rotation.z = q.bank * (1 - u) + 0.35 * Math.sin(u * 14) * (1 - u); if (u >= 1) dropping.splice(i, 1); }
+  }
+  function chained(at, from, id, stays = true, d = null) {      // in it: the sound, the disc in the tray, and what to say
     const far = Math.hypot(at[0] - from[0], at[1] - from[1]), T = state.things ??= { said: [] };
     sound.chains(); flownOn(far); T.chains = (T.chains ?? 0) + 1; if (far >= 9.1) skill('putt');
     if (stays) {
       const mine = inBasket(at); if (mine.length >= EACH) { scene.remove(mine[0].mesh); inside.splice(inside.indexOf(mine[0]), 1); }
       const n = Math.min(mine.length, EACH - 1), mesh = discLook(DISCS[id].color), [x, y, z, a] = lies(at, n);
       tint(mesh, DISCS[id].color, DISCS[id].glow); mesh.position.set(x, y, z); mesh.rotation.set(0.08 * Math.sin(a), a, 0.08 * Math.cos(a)); inside.push({ at, mesh });
-      inBasket(at).forEach((q, i) => { q.mesh.position.y = lies(at, i)[1]; });
+      inBasket(at).forEach((q, i) => { q.mesh.position.y = lies(at, i)[1]; }); if (d) dropIn(mesh, d);
     }
     return `In the chains, from ${US.feet(far)}`;
   }
@@ -1831,15 +1837,14 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     mode.fly = fresh ? { t: 0, len: Math.min(3.6, 2 + h.length / 60) } : null;
     mode.yaw = fresh && h.via ? h.aim : Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);   // off the tee of a hole that bends, down its fairway
     const putt = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]) <= PUTT;
-    // A putt starts aimed a little above the line from your hand to the middle of the chains, so uphill and downhill putts start right.
-    const rise = ground(...h.basket) + 1.05 - (ground(...mode.lie) + 1.25), dist = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
-    mode.pitch = putt ? Math.atan2(rise, Math.max(dist, 1)) + 0.1 : 0.15;
+    mode.pitch = 0.15;
     if (putt) mode.bank = 0;
     mode.key = mode.lineKey = null;
     mode.puttThrow = false;
     stand(...mode.lie, mode.yaw);
-    mode.putt = putt;
+    mode.putt = putt; mode.at = putt ? h.basket : null;
     aimAt(...h.basket);
+    if (putt) atChains(h.basket);
     beam.position.set(h.basket[0], ground(...h.basket) + 20, h.basket[1]);
     beam.visible = true;
     trail.visible = false;
@@ -1904,17 +1909,22 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   }
   // How a throw with the current line would fly in still air: the points of its flight, and, for short throws,
   // the power (0..1 of the bar) at which it reaches the basket's distance at the height of the middle of the chains.
+  // The putt as it is aimed now, leant by `bank`: the line and loft that take it to where the target is (putting.js).
+  const puttNow = bank => { const [x, z, up] = letGo(), from = [x, me.position.y + up, z], o = { bank, hand: mode.hand, wind: mode.wind }; return { from, o, s: sight(from, aimLook().toArray(), disc(), o) }; };
   function preview(putt, left, fresh) {
-    const p = me.position, by = mode.field && !mode.warp ? ahead(p.x, p.z, mode.yaw, 40) : null, h = mode.field ? by && { basket: by.at } : HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand, arm: armNow(putt) };
+    const p = me.position, by = mode.field && !mode.warp ? ahead(p.x, p.z, mode.yaw, 40) : null, h = mode.field ? by && { basket: by.at } : HOLES[mode.hole], o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand, arm: armNow(putt) };
     const chains = h ? ground(...h.basket) + 1.05 : 0;
     if (by) left = by.d;                            // in the field, the gold mark is for the basket you face
     let landed = null, passes = null;
-    const near = [], [rx, rz, up] = letGo(), short = Math.min(NEAR_LINE, left * 0.4);
+    if (putt && fresh) { mode.sight = puttNow(o.bank); const S = mode.sight; mode.zone = good(S.from, S.s, disc(), S.o, mode.at, ground(...mode.at), world); }
+    const S = putt ? mode.sight : null, near = [], [rx, rz, up] = letGo(), short = Math.min(NEAR_LINE, left * 0.4);
     let hit = null;
     const go = (power, pts) => {
-      const d = launch('disc', rx, p.y + up, rz, mode.yaw, mode.pitch, power * scale, disc(), o);
+      const d = S ? launch('disc', ...S.from, S.s.yaw, S.s.pitch, powerOf(S.s, power), disc(), S.o) : launch('disc', rx, p.y + up, rz, mode.yaw, mode.pitch, power, disc(), o);
       let at = -Infinity;
-      for (let k = 0; !step(d, 1 / 120, world) && !d.landed && k < 1500; k++) {
+      for (let k = 0, was = [d.x, d.y, d.z]; !step(d, 1 / 120, world) && !d.landed && k < 1500; k++) {
+        if (S && basket(d, was, mode.at[0], ground(...mode.at), mode.at[1])) break;      // the putt as far as the basket
+        was = [d.x, d.y, d.z];
         if (pts && k % 6 === 0) pts.push([d.x, d.y, d.z]);
         if (pts && !hit && Math.hypot(d.x - rx, d.z - rz) <= short) { near.push([d.x, d.y, d.z]); if (d.hitTree) hit = [d.x, d.y, d.z]; }
         if (at === -Infinity && Math.hypot(d.x - p.x, d.z - p.z) >= left) { at = d.y; if (pts) passes = [d.x, d.y, d.z]; else break; }
@@ -1922,14 +1932,13 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       if (pts) { pts.push([d.x, d.y, d.z]); landed = d.landed ?? null; }
       return at;                                    // its height as it passes the basket's distance
     };
-    let need = mode.need;
-    if (fresh) {                                    // the chains power only changes with the line, not with the pull
+    let need = S ? MARK : mode.need;
+    if (fresh && !S) {                                    // the chains power only changes with the line, not with the pull
       need = null;
       if (left <= 40 && go(1) >= chains) {
         let lo = 0, hi = 1;
         for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (go(mid) < chains) lo = mid; else hi = mid; }
         need = hi;
-        if (left <= PUTT) need = sinks(power => launch('disc', rx, p.y + up, rz, mode.yaw, mode.pitch, power * scale, disc(), o), h.basket, left, hi) ?? hi;   // a power that goes in, and not only one that gets there
       }
     }
     const pts = [];
@@ -1971,7 +1980,9 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (!mode.pull && swing > 0) swing = Math.max(0, swing - dt);
     // From walking about, a throw never holds you: walk, or let L2 go, and you are off, with the disc still on its way. L2 kept down, you watch it land and aim the next.
     if (mode.quick && !mode.warp && !(swing > 0.05) && (mode.disc || mode.wait > 0) && (Math.hypot(aim.x || 0, aim.y || 0) > 0.5 || mode.careful && !(aim.l2 || mouseAim))) return walkOff();
-    const left = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) : Infinity, putt = left <= PUTT;
+    // A basket within PUTT is putted at: the hole's, or thrown from anywhere the one you face (kept while you pull, and till you look well away).
+    if (!mode.disc && mode.wait <= 0 && !mode.pull) { const near = !h && !mode.warp && ahead(me.position.x, me.position.z, mode.yaw, PUTT, mode.at ? 0.45 : 0.25), was = mode.at; mode.at = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) <= PUTT ? h.basket : null : near ? near.at : null; if (mode.at !== was) { mode.key = mode.lineKey = null; if (!h) { mode.putt = !!mode.at; if (mode.at) atChains(mode.at); else mode.pitch = 0.15; } } }
+    const at = mode.at, putt = !!at, left = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) : at ? Math.hypot(me.position.x - at[0], me.position.z - at[1]) : Infinity;
     if (!mode.disc && mode.wait <= 0) mode.putt = putt;
     if (h && !mode.taught && aim.inward && aim.pad && !mode.wasL1 && !mode.disc && !(mode.wait > 0) && !mode.pull && !mode.fly) mode.fly = { t: 0, len: Math.min(3, 1.6 + h.length / 60) };   // L1: the hole from above once more
     mode.wasL1 = aim.inward;
@@ -2005,12 +2016,12 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
         if (hit === 'chains') return inside = true;
         if (hit) {
           sound.clank();
-          if (hit === 'spit' || hit === 'through') sound.chains();
-          toast({ spit: 'Spit out of the chains!', through: 'Straight through the chains!', band: 'Off the top band.', cage: 'Off the cage.', pole: 'Off the pole.' }[hit], 2);
+          if (hit === 'spit') sound.chains();
+          toast({ spit: 'Spit out of the chains!', band: 'Off the top band.', cage: 'Off the cage.', pole: 'Off the pole.' }[hit], 2);
         }
       });
       if (into) {
-        const from = mode.from, warp = mode.warp, said = chained(into, from, gear.disc, !warp), far = Math.hypot(into[0] - from[0], into[1] - from[1]);
+        const from = mode.from, warp = mode.warp, said = chained(into, from, gear.disc, !warp, d), far = Math.hypot(into[0] - from[0], into[1] - from[1]);
         mode.disc = null; discMesh.visible = false; mode.said = said.replace(', ', ' · '); if (scout) scout.far = Math.round(far);
         told(true, far, mode.threw?.power, mode);
         if (warp) return warpTo(Object.assign(d, { done: 'ground' }));
@@ -2019,7 +2030,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       if (inside) {
         mode.disc = null;
         discMesh.position.set(h.basket[0] + (d.x - h.basket[0]) * 0.5, by + BASKET.tray + 0.05, h.basket[1] + (d.z - h.basket[1]) * 0.5);
-        discMesh.rotation.set(0, 0, 0);
+        discMesh.rotation.set(0, 0, 0); dropIn(discMesh, d);
         if (mode.taught) { sound.chains(); return thrown(true); }
         const far = Math.hypot(h.basket[0] - mode.from[0], h.basket[1] - mode.from[1]);
         if (far >= 9.1) skill('putt');
@@ -2057,13 +2068,13 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       mode.puttThrow = putt; mode.aimed = mode.yaw; mode.tipped = bank;
       // A little scatter off the aim, more the harder you throw.
       const off = (Math.random() + Math.random() - 1) * SCATTER * pull * (putt ? 0.5 : 1) * shake(state);   // steadier after a cigarette, wilder after a beer
-      const o = { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: mode.yaw + off, pitch: mode.pitch, power: pull * (putt ? PUTT_POWER : 1), bank, hand: mode.hand, wind: mode.wind, arm: armNow(putt) };
+      const S = putt ? puttNow(bank).s : null, o = { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: (S?.yaw ?? mode.yaw) + off, pitch: S?.pitch ?? mode.pitch, power: S ? powerOf(S, pull) : pull, bank, hand: mode.hand, wind: mode.wind, arm: armNow(putt) };
       sendOff(o);
       if (mode.field) { scout = { ...o, disc: gear.disc, view: [mode.yaw, footPitch], far: 0 }; }
-      if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [rx, p.y + up, rz, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), bank, mode.hand] } });
+      if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [rx, p.y + up, rz, o.yaw, o.pitch, o.power, bank, mode.hand] } });
     }
     // The flight line for the current aim, worked out again when the aim changes (at most ten times a second).
-    if (!mode.disc && mode.wait <= 0) {
+    if (!mode.disc && mode.wait <= 0 && (!putt || mode.at)) {                          // (the next hole's tee is no putt, whatever this one was)
       // Worked out again when anything changes, at most 25 times a second; the chains power only when the line itself changes.
       const lineKey = [mode.yaw, mode.pitch, me.position.x, me.position.z, mode.bank, mode.hand, gear.disc, putt, Math.round(mode.tip * 25)].map(v => typeof v === 'number' ? v.toFixed(3) : v).join();
       const key = lineKey + (mode.pull ? Math.round(mode.pullPower * 60) : -1);
@@ -2071,19 +2082,20 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       if (key !== mode.key && mode.since > 0.04) {
         const fresh = lineKey !== mode.lineKey;
         mode.key = key; mode.lineKey = lineKey; mode.since = 0;
-        const { pts, near, hit, need, lands, at } = preview(putt, h ? Math.hypot(h.basket[0] - me.position.x, h.basket[1] - me.position.z) : left, fresh);
+        const { pts, near, hit, need, lands, at } = preview(putt, h ? Math.hypot(h.basket[0] - me.position.x, h.basket[1] - me.position.z) : left, fresh); mode.arc = pts;
         setLine(path, pts); setDashes(near, hit);
         mode.hits = hit && Math.hypot(hit[0] - me.position.x, hit[2] - me.position.z);
         mode.need = need; mode.lands = lands;
         if (at) landRing.position.set(at[0], ground(...at) + 0.05, at[1]);
       }
-      const line = lineView();
+      const line = lineView() && !putt, into = putt && mode.zone && (!mode.pull || mode.pullPower >= mode.zone[0] - 0.01 && mode.pullPower <= mode.zone[1] + 0.01);
+      crosshair.style.color = into ? mode.pull ? '#7ee787' : '#facc15' : putt ? '#fdf3da' : '#facc15';
       path.visible = line;
       landRing.visible = line && !!mode.lands;
       crosshair.style.display = line ? 'none' : 'block';
-      dashes.visible = !line; dashHit.visible = !line && mode.hits != null;
+      dashes.visible = !line && !putt; dashHit.visible = !line && mode.hits != null;
       drawDrag();
-      signNow(dt, { hand: mode.hand, bank: mode.bank - (mode.tip || 0) * TIP * mode.hand, pull: mode.pull ? mode.pullPower : null, need: mode.need ?? null, goal: h ? left : null, full: putt ? PUTT_POWER : 1 });
+      signNow(dt, { hand: mode.hand, bank: mode.bank - (mode.tip || 0) * TIP * mode.hand, pull: mode.pull ? mode.pullPower : null, need: mode.need ?? null, goal: h ? left : null, putt: putt ? { arc: mode.arc, from: [me.position.x, me.position.z], at, y: ground(...at), left, zone: mode.zone, tip: mode.tip || 0, into } : null });
     } else { sign.hide(); path.visible = landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; }
     // The camera: behind your shoulder while you aim, then after the disc. Putting, it drops to your eyes and
     // zooms in on the basket (the basket about a quarter of the screen high), and stays there while the putt flies.
@@ -2092,13 +2104,13 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (gone) meDo.moving = 0;
     meDo.throws = { hand: mode.hand, pull: mode.pullPower || 0, thru: gone ? 1 - swing / 0.25 : 0, bank: mode.bank - (mode.tip || 0) * TIP * mode.hand, disc: !gone };
     wearDisc(grip);
-    const view = putt && (!mode.disc || mode.puttThrow) && mode.next !== 'hole' && mode.next !== 'done' || mode.puttThrow && mode.wait > 0;
-    me.visible = !view;
+    const view = (mode.disc || mode.wait > 0 ? mode.puttThrow : putt) && mode.next !== 'hole' && mode.next !== 'done' || mode.puttThrow && mode.wait > 0;
+    me.visible = !view; beam.visible = !!h && !view;
     const fov = view ? Math.max(24, Math.min(58, 4 * Math.atan(1.5 / Math.max(1, left)) * 57.3)) : aim.l2 && !mode.careful && !gone ? 30 : 58;   // L2 at a tee: a closer look
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
     if (view) {
       const from = [p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3];
-      follow(...from, aimLook(), dt);
+      follow(...from, aimLook(), dt); puttHand(dt, left, gone);
     } else if (mode.warp && mode.disc) {            // teleport, in either view: along behind the disc, so you are already there when it stops
       const d = mode.disc, back = Math.min(5, 1.2 + 0.35 * Math.hypot(d.x - mode.from[0], d.z - mode.from[1]));
       if (fp()) me.visible = false;
@@ -2110,6 +2122,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     } else if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
     else if (lineView()) follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
     else follow(...closeCam(p, fx, fz), aimLook(), dt);   // close over the shoulder the disc leaves by, looking where you aim
+    if (!view) hideHand();
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
     const windWords = ws < 0.5 ? 'calm' : `wind ${US.mph(ws)} mph ${arrow}`, best = state.fieldBest?.[gear.disc];
@@ -2121,6 +2134,22 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     else if (h) tell(`${US.feet(left)}\n${[mode.friends ? `your throw · ${scores()}` : mode.throws ? `throw ${mode.throws + 1}, par ${h.par}` : '', windWords === 'calm' ? 'no wind' : windWords].filter(Boolean).join(' · ')}`, air);
     else tell(`${windWords === 'calm' ? 'No wind' : windWords}${best && !mode.warp ? `\nyour longest with this one ${US.feet(best)}` : ''}`, air);      // which disc is on the sign
   }
+  // Putting, you look from your own eyes: the disc is held up in the bottom of the view, comes back towards you as you pull and leans as you tip it, and flies from there.
+  const puttDisc = makeDisc('aviar'), heldAt = new THREE.Vector3(), heldTo = new THREE.Vector3(), flownFrom = new THREE.Vector3(); puttDisc.visible = false; scene.add(puttDisc);
+  let heldPull = 0, flownT = 1;
+  const hideHand = () => { puttDisc.visible = false; };
+  function puttHand(dt, left, gone) {
+    const pull = mode.pullPower || 0, half = Math.tan(camera.fov / 114.6); heldPull += (pull - heldPull) * Math.min(1, dt * 18);
+    puttDisc.visible = !gone; camera.updateMatrixWorld();
+    if (gone) {                                    // off from where it was held, on to its own line within a few steps of a second
+      if (mode.disc && flownT < 1) { flownT = Math.min(1, flownT + dt / 0.18); const k = 1 - flownT; discMesh.position.lerp(flownFrom, k * k); }
+      return;
+    }
+    const far = 0.9 - 0.3 * heldPull; heldAt.set((0.1 * mode.hand + 0.12 * (mode.tip || 0)) * half * far * 2, -(0.5 + 0.1 * heldPull) * half * far, -far);
+    puttDisc.position.copy(heldAt).applyMatrix4(camera.matrixWorld); flownFrom.copy(puttDisc.position); flownT = 0;
+    puttDisc.scale.setScalar(Math.min(1, half * 1.9)); wearDisc(puttDisc);
+    puttDisc.rotation.set(0.42 - Math.atan(0.55 * half), mode.yaw + Math.PI, (mode.bank - (mode.tip || 0) * TIP * mode.hand) * mode.hand, 'YXZ');   // its stamp towards you, as much of its face seen from far off as from close
+  }
   // A disc's flight in words, as its flight chart would say it, for the hand you throw with (a forehand is the mirror).
   function flies(g, hand) {
     const { far, right, end } = shapeOf(g), [r, l] = hand > 0 ? ['right', 'left'] : ['left', 'right'];
@@ -2131,12 +2160,18 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // Where the disc leaves your hand (release in throws.js), and the close view: just behind and beside the shoulder on that side, so
   // you never stand in front of the dashes. Every aiming view looks at the point the throw sets off for, as far away as the
   // basket (aimLook), so the crosshair in the middle of the screen is on the disc's own line and not beside it.
+  // A putt starts as high as the middle of the chains, up or down hill (it goes where you point: putting.js). Which way is yours.
+  function atChains(at) {
+    const [x, z, up] = letGo(), y = ground(...at), from = [x, me.position.y + up, z];
+    mode.pitch = Math.atan2(y + startAt(from, disc(), { bank: 0, hand: mode.hand, wind: mode.wind }, at, y, world) - from[1], Math.max(0.6, Math.hypot(at[0] - x, at[1] - z)));
+  }
+  const floorOf = () => mode.putt ? -1.2 : -0.2;         // how far down you can point: at a basket close by and below you, all the way
   const letGo = () => release(me.position.x, me.position.z, mode.yaw, mode.hand, mode.putt, world);
   const closeCam = (p, fx, fz) => [p.x - fx * 1.8 + fz * 0.95 * mode.hand, p.y + 1.7, p.z - fz * 1.8 - fx * 0.95 * mode.hand];
   function aimLook() {
     const h = mode.field ? null : HOLES[mode.hole], D = h ? Math.max(3, Math.min(60, Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]))) : 25;
-    const [x, z, up] = letGo(), c = Math.cos(mode.pitch) * D;
-    return new THREE.Vector3(x + Math.sin(mode.yaw) * c, me.position.y + up + Math.sin(mode.pitch) * D, z + Math.cos(mode.yaw) * c);
+    const [x, z, up] = letGo(), c = mode.at && mode.putt ? Math.max(0.6, Math.hypot(mode.at[0] - x, mode.at[1] - z)) : Math.cos(mode.pitch) * D, rise = mode.at && mode.putt ? Math.tan(mode.pitch) * c : Math.sin(mode.pitch) * D;   // putting, the point is as far off as the pole
+    return new THREE.Vector3(x + Math.sin(mode.yaw) * c, me.position.y + up + rise, z + Math.cos(mode.yaw) * c);
   }
   // Turned so the throw sets off for (x, z): the hand moves as you turn, so in a few goes.
   function aimAt(x, z) {
@@ -2188,8 +2223,8 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     const slow = putt ? 0.4 : 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     if (!aim.dpx) mode.yaw -= aim.x * dt * 0.9 * slow;   // the d-pad's left and right are steps
     sidestep(dt, mode.pull ? 0 : aim.side || 0);
-    mode.pitch = clamp(mode.pitch + aim.y * dt * 0.45 * slow, -0.2, 0.75);   // up and down: W S, the stick or the d-pad
-    if (mode.quick) { mode.yaw -= mouseDX * 0.0014; mode.pitch = clamp(mode.pitch - mouseDY * 0.0011, -0.2, 0.75); mouseDX = mouseDY = 0; }   // come to on foot, the mouse goes on aiming
+    mode.pitch = clamp(mode.pitch + aim.y * dt * 0.45 * slow, floorOf(), 0.75);   // up and down: W S, the stick or the d-pad
+    if (mode.quick) { mode.yaw -= mouseDX * 0.0014; mode.pitch = clamp(mode.pitch - mouseDY * 0.0011, floorOf(), 0.75); mouseDX = mouseDY = 0; }   // come to on foot, the mouse goes on aiming
     mode.bank = clamp(mode.bank + (aim.pad ? aim.dpy || 0 : aim.tilt || 0) * dt * 0.6, -0.7, 0.7);         // the d-pad up and down: L1 and R1 did it till R1 became the bag's
     if (aim.style && !mode.wasStyle && !putt) keepAim(() => { mode.hand = -mode.hand; });
     mode.wasStyle = aim.style;
@@ -3488,7 +3523,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       follow(p.x + Math.sin(mode.yaw) * 4.5, p.y + 1.2, p.z + Math.cos(mode.yaw) * 4.5, V3((p.x + cx) / 2, p.y + 0.2, (p.z + cz) / 2), dt);
     } else if (fp()) seatEyes(mode.yaw + Math.PI, (mode.pitch ?? 0) - 0.12, dt);
     else follow(p.x + Math.sin(mode.yaw) * 6.5, p.y + 2.3 - 2.4 * (mode.pitch ?? 0), p.z + Math.cos(mode.yaw) * 6.5, V3(p.x, p.y + 0.7, p.z), dt);
-    const where = mode.room ? mode.room.name : mode.home ? 'Your shed' : mode.site ? mode.site.name : mode.kept ? 'Your camp' : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
+    const where = mode.room ? mode.room.name : mode.home ? homeName() : mode.site ? mode.site.name : mode.kept ? 'Your camp' : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
     if (mode.sleep && !abed) {                    // on your way to bed; pressed again, you're there
       chip('', false);
       if (press('a')) { mode.turns = null; mode.sleep.abed = true; }
@@ -4777,7 +4812,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
           if (can) { fling(can, d); sound.clank(); note('Got it with a disc!', '#4ade80'); }
         });
         drawDisc(d, dt, L.mesh, L.trail);
-        if (into) { L.over = true; L.mesh.visible = false; L.scout.far = Math.round(Math.hypot(into[0] - L.from[0], into[1] - L.from[1])); note(`${chained(into, L.from, L.id)}!`, '#4ade80'); told(true, L.scout.far, L.power, L); }
+        if (into) { L.over = true; L.mesh.visible = false; L.scout.far = Math.round(Math.hypot(into[0] - L.from[0], into[1] - L.from[1])); note(`${chained(into, L.from, L.id, true, L.d)}!`, '#4ade80'); told(true, L.scout.far, L.power, L); }
         else if (d.done) {
           const far = Math.hypot(d.x - L.from[0], d.z - L.from[1]);
           flownOn(far); if (far >= 45.7) skill('back');
@@ -7809,7 +7844,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       else if (mode.kind === 'camp') campFrame(dt, aim);
       else if (mode.kind === 'roll') rollFrame(dt);
       else brewFrame(dt, aim);
-      openTick(dt);
+      openTick(dt); dropTick(dt);
       if (mode && HOBBIES.has(mode.kind)) whisper.frame(dt, { kind: mode.kind === 'club' ? gunClub.what() : mode.kind, words: mode.tut || mode.fly || (mode.kind === 'disc' && mode.disc) ? '' : words, ask: mode.ask, aim, beat: mode.beat ?? panel.dataset.beat, stay: mode.stay ?? panel.dataset.stay === '1', quiet: mode.taught || satchel.on, still: !!mode.disc || mode.wait > 0 || mode.watch || mode.kind === 'fish' && fishing.phase !== 'ready' || mode.kind === 'film' });
       else whisper.frame(dt, null);
       if (mode && handsToo()) sideFrame(dt, aim);   // L3 sips or drags everywhere; on foot L1 runs
@@ -7948,7 +7983,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       return { lift, ...openAs(state, other ? ride.what : 'smoke') };
     },
     // The same while you build (the parts screen, wherever it is open; benchhand.js draws the hand and gives at: { tip, mouth, dir, smoke }).
-    // What was going on foot goes on here, and the other way round (benchDone). T is the tune-up there, so V is a coffee too.
+    // What was going on foot goes on here, and the other way round (benchDone). V is a coffee too (T was the tune-up there, while there was one).
     benchHand(dt, press, at, hold) {
       if (!ride.bench) { opening = null; if (mode?.kind === 'foot') ride.lit = going('smoke') && (holding === 'smoke' || second === 'smoke'); }
       ride.bench = at;

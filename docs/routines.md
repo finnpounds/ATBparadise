@@ -71,7 +71,7 @@ Twenty-two in `routineMesh.js` (`ACTS`), each a pose over time and what is in th
 
 ## The people behind the newest things (`newfolk.js`)
 
-- Finn, 2026-12-29: "definitely add people for the new things", to an offer of people for the planes, airboats, drone lift and Kettle, and of locals who remember the drowned village. Explore only.
+- Finn, 2026-12-29: "definitely add people for the new things", to an offer of people for the planes, airboats, drone lift and Kettle, and of locals who remember the drowned village. In Story mode too since 2026-12-30, each from when it has room (docs/story-islands.md, "What came over from Explore").
   Seven, each with a look, a day (`day`, walked by `routines.js` like the regulars), a line for each stop and one short job:
   - **Linnet** flies the mail, on every island with a plane at a mooring and three or more mailboxes: three bags to three boxes. □ or G lets a bag go from any plane. It lands about 60 ft on, and within 80 ft of a box counts. Walked or
     ridden to the box works too. Linnet is the same person in Story mode, so keep the look here and there the same.

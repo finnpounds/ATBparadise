@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Kit } from './publicMesh.js';
 import { TOP, SHOULDER, THICK, RAIL, PIER, railed, gapped } from './toproads.js';
 
-const PIECE = 130, UP = 0.045, TAR = 0x34373e, PATCH = 0x4b4f57, SEAM = 0x6a6d73, KERB = 0x9a958a, LINE = 0xf2efe4, YELLOW = 0xe8b23a, STONE = 0xd9ceb4, SHADE = 0xb9ad93, POST = 0x5b5148, STEEL = 0xc6cac8, WARM = 0xffd9a0;
+const PIECE = 130, UP = 0.045, TAR = 0x34373e, KERB = 0x9a958a, LINE = 0xf2efe4, YELLOW = 0xe8b23a, STONE = 0xd9ceb4, SHADE = 0xb9ad93, POST = 0x5b5148, STEEL = 0xc6cac8, WARM = 0xffd9a0;
 export const PAINT = { 'Non-Drive Side': 0xd8705a, 'Drive Side': 0x3f8f8a, 'Quarter Turn': 0xe3b04b, 'The Threads': 0xc4504a, 'Short Spoke': 0x7d6aa8, 'Bottom Bracket': 0x4f7fb0, 'Fishmouth Road': 0x5f8f86, 'The Steerer': 0xb5573c, Downtube: 0xd9a441, 'Toe Clip': 0x6f9a5b, 'Bidon Road': 0x4f8fa8, Derailleur: 0xc4504a, 'Upper Tarn Road': 0x3f8f8a, Spillway: 0x4f7fb0, 'Crank Puller': 0xe3843b, 'Last Chair Road': 0xc4504a, 'Causeway Road': 0x3f7d78 };
 
 export function buildTopRoads({ world }) {
@@ -44,14 +44,7 @@ export function buildTopRoads({ world }) {
           }
           quad(B[0], B[1], A[1], A[0], color, { snow: color === KERB ? 0.8 : 0 });
         }
-        // Mended places and cracks across a lane: on plain black tar 40 mph looks like 20 (Finn, 2026-12-29: "the roads feel so slow").
-        for (const s of [-1, 1]) {
-          const [r, k, l, m] = [1, 2, 3, 4].map(v => { const q = Math.sin(i * 127.1 + s * 311.7 + v * 74.7 + n) * 43758.5453; return q - Math.floor(q); }), wide = h - 0.8, on = (f, d) => { const a = at(i, d), b = at(j, d); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.004, a[2] + (b[2] - a[2]) * f]; };
-          if (r > 0.62) continue;
-          const d0 = s * (0.35 + (r < 0.2 ? k * wide * 0.4 : 0)), d1 = s * (0.35 + wide * (r < 0.2 ? 0.55 + l * 0.45 : 0.7 + l * 0.3)), [lo, hi] = d0 < d1 ? [d0, d1] : [d1, d0], f0 = r < 0.2 ? m * 0.4 : m * 0.8, f1 = r < 0.2 ? 0.6 + l * 0.4 : f0 + 0.035, q = on(f0, lo);
-          if (!up && older(q[0], q[2], q[1], w)) continue;
-          quad(on(f0, hi), on(f1, hi), on(f1, lo), on(f0, lo), r < 0.2 ? PATCH : SEAM);
-        }
+        // No mended places or cracks on the tar: they read as white lines and boxes painted across the road (Finn, 2026-12-30: "way too many random white horizontal lines on the road. and like rectangles").
         // A guard rail all the way (Finn, 2026-12-29: "and guard rails lol"): one broad steel beam on posts, each side, on the ground and up on a deck.
         if (w.rails && railed(w, i) && railed(w, j)) for (const s of [-1, 1]) {
           const u = s * (E + 0.02), a = at(i, u), b = at(j, u); if (gapped(w, i, s) || forked(a, w) || forked(b, w) || older(a[0], a[2], a[1], w) || older(b[0], b[2], b[1], w)) continue;

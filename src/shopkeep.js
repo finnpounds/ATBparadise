@@ -2,9 +2,8 @@
 // the counter says and does, beside what economy.js puts on the shelf.
 // Recabling (same message: "you can't really tune up cable housing. You kind of just have to get new cable housing. So like recable
 // bike could be an option. From various shops, and shops could carry different colors of cable and brake housing"): every shop
-// recables a bike with housing off its own spools; a tune-up kit does nothing for housing (tunable).
-// Also the clip-in corner (pedals and the shoes for them, in every shop but the framebuilder's) and a full service at the town's
-// two shops. No rendering, no dice of the world's; workshop.js shows it, check.mjs checks it.
+// recables a bike with housing off its own spools.
+// Also the clip-in corner (pedals and the shoes for them, in every shop but the framebuilder's). No rendering, no dice of the world's; workshop.js shows it, check.mjs checks it.
 import { PARTS, coloursOf, resolve, normalise } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { MAP_ID } from './maps.js';
@@ -18,7 +17,6 @@ import { MORE, remark } from './shopkinds.js';
 import { madeIn } from './making.js';
 
 const HOUSING = ['brakeHousing', 'shiftHousing'];
-export const tunable = slot => !HOUSING.includes(slot);
 const kindAt = shop => WORKSHOPS[shop].kind ?? (WORKSHOPS[shop].hidden ? 'hidden' : 'shed');
 const some = (list, n, roll) => { const left = [...list], out = []; while (out.length < n && left.length) out.push(left.splice(Math.floor(roll() * left.length), 1)[0]); return out; };
 
@@ -69,25 +67,20 @@ const SPOOLS = {
 // Which housing a bike runs: none for hydraulic brakes or no brakes, none for no shifters.
 export const cabled = p => [p.brakes.id !== 'none' && !p.brakes.hydraulic && 'brakeHousing', (p.shifters.id !== 'none' || p.frontShifter.id !== 'none') && 'shiftHousing'].filter(Boolean);
 // The spools behind a shop's counter for this bike: [{ key, name, build, ids, on, price (fitted), loose (to take home) }]. ids is the
-// whole set, on the slots of it this bike runs (none for a bike with no cables). First, what is on the bike now, new, once it has worn.
+// whole set, on the slots of it this bike runs (none for a bike with no cables).
 export function spools(shop, state) {
   const p = resolve(state.build), on = cabled(p), roll = dice(shop * 463 + restock(state) * 5051 + 19);
   const list = [...colours('plain'), ...SPOOLS[kindAt(shop)](roll).flatMap(([line, n]) => some(colours(line), n, roll))];
   const now = { brake: state.build.brakeHousing, shift: state.build.shiftHousing }, half = { brakeHousing: 'brake', shiftHousing: 'shift' };
-  const worn = on.some(slot => (state.owned[slot][state.build[slot]] ?? 1) < 0.995), same = o => on.length > 0 && on.every(slot => o[half[slot]] === now[half[slot]]);
-  if (worn) {
-    const at = list.findIndex(same), was = at >= 0 ? list.splice(at, 1)[0] : null;
-    const set = was ?? (on.length < HOUSING.length ? housingSet(now[half[on[0]]]) : null);   // one half in use: the set it is from
-    list.unshift({ ...(set ?? { ...now, more: Math.max(0, ...on.map(slot => moreOf(now[half[slot]]))) }), again: true });
-  }
-  return list.filter(o => o.again || !same(o)).map(o => {
+  const same = o => on.length > 0 && on.every(slot => o[half[slot]] === now[half[slot]]);
+  return list.filter(o => !same(o)).map(o => {
     const ids = Object.fromEntries(HOUSING.map(slot => [slot, o[half[slot]]])), metres = HOUSING.reduce((n, slot) => n + Math.max(1, charge(shop, slot, 1, undefined, ids[slot]) + o.more), 0);
-    return { key: `spool-${shop}-${o.brake}-${o.shift}`, again: !!o.again, ids, on, name: o.line ? LINES[o.line].name + (o.finish ? `, ${o.finish.toLowerCase()}` : '') : 'The same as is on it now',
+    return { key: `spool-${shop}-${o.brake}-${o.shift}`, ids, on, name: LINES[o.line].name + (o.finish ? `, ${o.finish.toLowerCase()}` : ''),
       build: { ...state.build, ...Object.fromEntries(on.map(slot => [slot, ids[slot]])) }, price: metres + LABOUR, loose: metres };
   });
 }
 const moreOf = id => { const base = housing(id)?.base ?? id; return Object.values(LINES).find(L => L.brake === base || L.shift === base)?.more ?? 0; };
-// The bike recabled: new housing on, paid for. What came off, if it was something else, is yours still, as worn as it was.
+// The bike recabled: new housing on, paid for. What came off, if it was something else, is yours still.
 // The half of the set a bike has no use for goes into your spares.
 export function recable(state, o, owns) {
   state.caps -= o.price;
@@ -113,24 +106,6 @@ export function clipIns(shop, state) {
   return { pedals: pedals.filter(o => open(o.key) && !(o.id in state.owned.pedals)), shoes: shoes.filter(o => open(o.key) && !state.closet?.includes(o.id)) };
 }
 
-// ---- A full service ----
-// At the co-op and the bike shop: everything a mechanic can put right on the bike at once: the drivetrain and brakes as new, the
-// wheels true, the chain lubed. Not rubber, rims or housing, which are replaced. null where there is no mechanic or nothing to do.
-const SERVICED = ['chain', 'cassette', 'cranks', 'rearMech', 'brakes', 'rotors'], SERVICE_LABOUR = 5;
-export function service(shop, state) {
-  if (state.free || !['coop', 'shop'].includes(kindAt(shop))) return null;
-  const parts = SERVICED.filter(slot => state.build[slot] !== 'none' && (state.owned[slot][state.build[slot]] ?? 1) < 0.95), bent = (state.true ?? 1) < 0.95;
-  if (!parts.length && !bent) return null;
-  const worth = parts.reduce((n, slot) => n + charge(shop, slot, 1, 1, state.build[slot]) - charge(shop, slot, state.owned[slot][state.build[slot]], 1, state.build[slot]), 0);
-  return { parts, bent, price: Math.max(1, Math.round((worth + SERVICE_LABOUR) * (kindAt(shop) === 'shop' ? 1.5 : 1))) };
-}
-export function serviced(state, o) {
-  state.caps -= o.price;
-  for (const slot of o.parts) state.owned[slot][state.build[slot]] = 1;
-  state.true = 1;
-  state.lubed = Math.max(state.lubed ?? 0, LUBE_LASTS);
-}
-
 // Beer and cigarettes: the co-op's fridge and the sheds'. The bike shop and the framebuilder sell neither; the corner store has the lot.
 export const fridge = shop => !['shop', 'frames'].includes(kindAt(shop)) && !MORE[kindAt(shop)];
 
@@ -144,13 +119,10 @@ const HELLO = {
   hidden: ['You found it, then. Most people ride straight past.', 'Keep it to yourself, will you? I like it quiet.'],
 };
 export function hello(shop, state) {
-  const p = resolve(state.build), c = slot => state.build[slot] === 'none' ? 1 : state.owned[slot]?.[state.build[slot]] ?? 1, mech = ['coop', 'shop'].includes(kindAt(shop));
+  const p = resolve(state.build);
   if (!state.free) {
     if (state.trouble) return 'That doesn\'t look right. Lean it here, I\'ll sort it.';
-    const cable = cabled(p).find(slot => c(slot) < 0.6);
-    if (cable) return `Your ${cable === 'brakeHousing' ? 'brake' : 'shift'} cables are dragging. You can't tune housing up, it wants replacing. I'll recable it while you wait: pick a colour.`;
     if ((state.true ?? 1) < 0.85) return 'I could hear that wheel rubbing from the road. Let me true it.';
-    if (mech && ['chain', 'cassette', 'brakes'].some(slot => c(slot) < 0.5)) return 'When was this last looked at? Leave it with me for a full service.';
   }
   if (clipless(p.pedals) && !state.closet?.some(id => CLOTHES.some(q => q.id === id && q.slot === 'cleats')) && clipIns(shop, state).shoes.length) return 'Clip-in pedals, and those shoes? I\'ve a pair with cleats on.';
   const c1 = state.work?.counter;                 // the story's people say their own (repairs.js chat), picked as you walk up

@@ -139,7 +139,7 @@ export function createCell({ renderer, sound, state, save, toast, who, calls, cl
 
   // ---- The other pages: a heading and rows; ✕ on a row does what it says. ----
   const img = o => { const src = picture(`${o.slot}|${o.id}`); return src ? `<img src="${src}" alt="">` : '<span class="pic"></span>'; };
-  const cond = c => c === 1 ? 'new' : `used, ${Math.round(c * 100)}%`;
+  const cond = c => c === 1 ? 'new' : 'used';
   const PAGES = {
     home: () => ({ head: `${clock()}<small>${dusk() ? 'golden hour' : 'no plans'}</small>`, rows: [
       { html: '<u>🎞️</u>Wheels', go: () => go('wheels') }, { html: '<u>📦</u>Long Tail Parts', go: () => go('shop') },

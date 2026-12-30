@@ -250,7 +250,7 @@ const MAKE = {
     g.add(cargoAlone(part, mat));
     if (['porteur', 'basket', 'rear'].includes(part.type)) g.rotation.z = 0.12;
   },
-  // Tune-up kits: a red toolbox.
+  // A red toolbox, with caps in it.
   kit(g) {
     block(g, 0.4, 0.2, 0.2, 0xc9463a, [0, 0.1, 0]);
     block(g, 0.42, 0.03, 0.22, 0x8f2f27, [0, 0.2, 0]);
