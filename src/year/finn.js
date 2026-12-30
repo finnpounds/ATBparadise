@@ -5,6 +5,7 @@ import { solid, B, C } from '../second/solid.js';
 import { paper } from '../owners/things.js';
 import * as world from '../world.js';
 import { roti } from './roti.js';
+import { SIDE } from './words.js';
 
 const PI = Math.PI, WOOD = 0x8a6640, DARK = 0x5f4630, PALE = 0xb98a52, ROOF = 0x4f6f63, HAY = 0xd9b65a;
 // Out of the front (+z): three walls and a roof, a rail either side, a trough, some hay and a board of how he has done.
@@ -22,9 +23,7 @@ export function* finn(D, q, W, H) {
   // Not home yet, he is on the platform; and there again for the train you come back on.
   const [x, z, f] = !s.done || !['dusk', 'day'].includes(part) ? q.at : [door.x, door.z, hf], c = stock.keep('Finn', 'bay', x, z, f), him = () => R.on() ? null : { x: c.x, z: c.z };
   S.par(roti(D, c, H));
-  // He goes round a puddle, or over it at a run; and stands and thinks about it at a walk.
-  R.shy = (u, v) => R.horse() && R.name() === 'Finn' && D.b.puddles > 0.05 && world.puddleAt(u, v) > 0.05;
-  S.later(() => { if (R.on()) R.stop(true); R.shy = null; window.yearFinn = null; stock.away(c); });
+  S.later(() => { if (R.on()) R.stop(true); stock.away(c); });
   if (!s.done) {
     if (!s.told) { const F = hal(); yield* meet(him, F, F ? W.ask : W.tag); }
     let told = 0, fast = 0;
@@ -32,9 +31,17 @@ export function* finn(D, q, W, H) {
     aim(W.goal, door); while (R.on() && !R.canStop()) yield; if (R.on()) R.stop(); c.yaw = hf; keep(); yield* S.wait(0.7); yield* chat(null, W.done); yield* finish();
     S.say(W.call, 5);
   } else if (!evening && x === q.at[0] && !s.met) S.par((function* () { while (far(c.x, c.z) > 14) yield; s.met = 1; keep(); yield* S.wait(0.6); yield* S.line(W.met); })());
-  // Whistled for out of your pocket, he comes from behind you, and along with you till he is sent home.
-  const come = () => { sound.tone({ type: 'sine', freq: 1500, to: 2300, len: 0.22, vol: 0.06 }); sound.tone({ type: 'sine', freq: 2300, to: 1700, len: 0.3, vol: 0.06, at: 0.26 }); if (R.on()) return; const m = D.me();
-    if (far(c.x, c.z) > 45) for (let r = 34, a = 0; a < 12; a++) { const t = D.b.heading + PI + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * 0.4, u = m.x + Math.sin(t) * r, v = m.z + Math.cos(t) * r; if (['grass', 'dirt', 'gravel', 'road'].includes(world.surfaceAt(u, v)) && !world.blocked(u, v)) { stock.put(c, u, v, t + PI); break; } }
-    stock.join(c); R.sound.neigh(); S.say(W.comes, 2.5); };
-  window.yearFinn = () => [{ icon: '🐴', name: W.whistle, note: W.pocket, use: 'Whistle', go: come, stay: false }];
+}
+// His whistle. Once he is home it is yours on every island and in every free stretch of the story, not only where he lives (Finn, 2026-12-30: "you get it and then you don't have it in the inventory"; docs/story-mode.md, "Finn").
+// In your pockets (pockets.js) and in the bag R1 opens (main.js myGear). It hangs on state.sides.finn.done, so a game that was given it before has it too. kit.js yours() calls this.
+export function whistle(D) {
+  const { S, sound } = D, stock = window.livestock, R = window.horseback, W = SIDE.finn; if (!stock?.keep) return;
+  const his = () => stock.herds.find(h => h.of === 'Finn')?.beasts?.[0];
+  // He goes round a puddle, or over it at a run; and stands and thinks about it at a walk.
+  R.shy = (u, v) => R.horse() && R.name() === 'Finn' && D.b.puddles > 0.05 && world.puddleAt(u, v) > 0.05;
+  // He comes from behind you, by a way that is clear, and along with you till the story goes on.
+  const come = () => { sound.tone({ type: 'sine', freq: 1500, to: 2300, len: 0.22, vol: 0.06 }); sound.tone({ type: 'sine', freq: 2300, to: 1700, len: 0.3, vol: 0.06, at: 0.26 }); if (R.on()) return;
+    const m = D.me(), from = { x: m.x, z: m.z, heading: D.b.heading + PI }; stock.comes(his() ?? stock.keep('Finn', 'bay', m.x, m.z, from.heading), from); R.sound.neigh(); S.say(W.comes, 2.5); };
+  window.yearFinn = () => D.state.sides?.finn?.done ? [{ icon: '🐴', name: W.whistle, note: W.pocket, use: 'Whistle', go: come, stay: false }] : [];
+  S.later(() => { if (R.on()) R.stop(true); R.shy = null; window.yearFinn = null; const c = his(); if (c) stock.away(c); });
 }

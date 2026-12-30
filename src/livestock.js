@@ -231,8 +231,8 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
       const px = ux + Math.cos(way) * out, pz = uz - Math.sin(way) * out, d = Math.hypot(px, pz), dx = px * 0.9 + went.vx, dz = pz * 0.9 + went.vz, v = Math.hypot(dx, dz) || 1;
       if ((c.pal -= dt) <= 0 || off > 130) { unfriend(c); if (off <= 130) bye(c); continue; }
       c.munch = Math.max(0, (c.munch || 0) - dt); c.going = !c.munch && (c.going ? d > 1 || quick > 1 : off > 6);
-      // Your steed comes when it is whistled for: held up by a house or a fence five seconds, no nearer, it comes again by a way that is clear.
-      if (c === steeds.get('me')) { if (off < 15 || !(off > c.best - 1)) { c.best = off < 15 ? Infinity : off; c.lag = 0; } else if ((c.lag += dt) > 5 && Math.abs(who.y - h.y) < 8) lost = c; }
+      // Your steed, or a story's own horse, comes when it is whistled for: held up by a house or a fence five seconds, no nearer, it comes again by a way that is clear.
+      if (c.called) { if (off < 15 || !(off > c.best - 1)) { c.best = off < 15 ? Infinity : off; c.lag = 0; } else if ((c.lag += dt) > 5 && Math.abs(who.y - h.y) < 8) lost = c; }
       c.stuck = c.going && h.grounded && h.speed < 0.6 ? (c.stuck || 0) + dt : 0;
       const was = world.feetAt?.(h.y); stepHorse(h, { dx: dx / v, dz: dz / v, m: !c.going ? 0 : v < 2.9 ? 0.4 : v < 5.5 ? 0.7 : 1, run: c.going && v > 9.5, jump: c.stuck > 0.5 }, dt, world); world.feetAt?.(was);
       Object.assign(c, { x: h.x, y: h.y, z: h.z, yaw: h.heading, stride: h.stride }); c.still = h.speed > 0.3 ? 0 : (c.still || 0) + dt;
@@ -240,7 +240,7 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
       c.nod += (nod - c.nod) * Math.min(1, dt * 2.5); c.look = (c.look ?? 0) + (Math.max(-1.1, Math.min(1.1, face)) * (1 - 0.8 * Math.min(1, c.nod)) - (c.look ?? 0)) * Math.min(1, dt * 3);
       poseHorse(c.a, { gait: h.gait, stride: h.stride, speed: h.speed, air: !h.grounded, rise: h.vy, nod: Math.max(0, Math.min(1, c.nod)), look: c.look }, dt); placeHorse(c.a, h, dt); c.g.visible = true;
     }
-    if (lost) api.whistle({ x: who.x, z: who.z, heading: way }, true);
+    if (lost) api.comes(lost, { x: who.x, z: who.z, heading: way }, true);
   }
   function unfriend(c) { pals.delete(c); c.pal = 0; c.f = null; Object.assign(c, { stray: true, state: 'look', t: 6 }); strays.add(c); }
   function put(c, x, z, yaw) { pals.delete(c); c.pal = 0; c.f = null; Object.assign(c, { x, z, y: world.height(x, z), yaw, stray: true, state: 'look', t: 6 }); strays.add(c); }
@@ -254,8 +254,10 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
   }
   const api = { frame(dt, now, who = bike) { frame(dt, now, who); straying(dt, who); following(dt, who); burning(dt, who); },
     // Whistled for: it comes at a gallop from ahead of you, off to a side, where you see it burn (from is where you are and which way you look), and stays with you till it is sent away. Already near, it just comes.
-    whistle(from, again) {
-      const c = steedOf('me', from.x, from.z, from.heading); if (c.ridden) return c;
+    whistle(from) { return api.comes(steedOf('me', from.x, from.z, from.heading), from); },
+    // The same for a story's own horse (year/finn.js).
+    comes(c, from, again) {
+      c.called = true; if (c.ridden) return c;
       const clear = (t, r) => { for (let k = 2; k <= r; k += 1.5) { const x = from.x + Math.sin(t) * k, z = from.z + Math.cos(t) * k; if (world.surfaceAt(x, z) === 'water' || world.blocked(x, z, 0) || Math.max(Math.abs(x), Math.abs(z)) > world.HALF - 10) return false; } return true; };
       if (again || !pals.has(c) || Math.hypot(c.x - from.x, c.z - from.z) > 60) {
         let r = 42, t = 0, i = 0; for (; i < 96; i++) { r = 42 - 10 * Math.floor(i / 24); t = from.heading + (i % 2 ? 1 : -1) * (0.13 + 0.26 * Math.floor((i % 24) / 2)); if (clear(t, r)) break; }

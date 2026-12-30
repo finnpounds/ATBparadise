@@ -706,7 +706,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     return { at: line[0].clone(), dir: line[1].clone().sub(line[0]).normalize() };
   };
   const barMetal = bars.color != null && !iced ? mat(bars.color) : metal;      // carbon, bamboo, black
-  const leverAt = {}, shifterAt = {}, onTube = [null, null];   // onTube: where a hand goes to shift on the down tube, right and left       // (down tube shifters: with the gear cables)
+  const leverAt = {}, shifterAt = {}, podRun = {}, onTube = [null, null];   // onTube: where a hand goes to shift on the down tube, right and left       // (down tube shifters: with the gear cables)
   // where each cable leaves the bars, by side, for the cables below
   const barTube = [];   // the bar itself as short straight pieces, for the cables to lie beside; not a drop bar's whose cables run under the tape
   const bends = {};      // each half of the bar, for its trim
@@ -731,12 +731,19 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       if (in0 > 0) wound[0] = wound[0].clone().addScaledVector(wound[1].clone().sub(wound[0]).normalize(), in0);
       const round = rounded(wound, 0.035), turns = round.getLength() / 0.021;          // each turn lies over the edge of the last
       if (isFine() && !lite) curved(tape, wrap, 0.0132, round, 108, t => 0.0126 + 0.0011 * (1 - t * turns % 1), 14); else curved(tape, wrap, 0.013, round, lite ? 24 : 40);
-      ball(tape, wrap, 0.014, end);
+      const plugged = shiftOf(s).type === 'barend';
+      if (!plugged) ball(tape, wrap, 0.014, end);
+      else if (!lite) {      // a bar-end's housing: a ridge under the tape, round the outside of the drop from the shifter up to behind the hood
+        const from = 1 - (line[6].distanceTo(line[5]) + line[5].distanceTo(line[4]) + line[4].distanceTo(line[3])) / round.getLength(), pts = [];
+        for (let i = 0; i <= 14; i++) { const u = from + (1 - from) * i / 14, t = round.getTangentAt(u), n = v(0, t.z, -t.y).normalize(); pts.push(round.getPointAt(u).addScaledVector(n, i ? 0.0108 : 0.007)); }
+        curved(tape, wrap, 0.0036, new THREE.CatmullRomCurve3(pts), 28, undefined, 6);
+      }
       part('grips', steer).add(bake(tape));
-      if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), line[2].clone().add(v(0, 0.008, -0.012))).rotation.x = leverTurn;   // hoods rolled up or down the bend
+      const hood = line[2].clone().add(v(0, -0.006, 0.008));       // where the lever's band holds it: on the front of the bend, so the tape's top runs level into the hood's (was sat on top of the bar until 2026-12-30)
+      if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), hood).rotation.x = leverTurn;   // hoods rolled up or down the bend
       const out = d => round.getPointAt(0).add(v(-s * 0.002, d ? -0.0125 : -0.006, d ? -0.004 : 0.0115));      // every cable under the tape comes out where the wrap ends, by the stem: the brake's in front, the shifter's below (Finn, 2026-12-30, of the bar-ends)
-      leverAt[s] = parts.levers.top ? line[2].clone().add(v(0, 0.036, 0.028)) : out(0);
-      if (shiftOf(s).type === 'dual') fit(shiftSlot(s), steer, shifter(shiftOf(s), mat), line[2].clone().add(v(0, 0.008, -0.012))).rotation.x = leverTurn;       // behind the brake lever's blade
+      leverAt[s] = parts.levers.top ? hood.clone().add(v(0, 0.028, 0.04).applyAxisAngle(v(1, 0, 0), leverTurn)) : out(0);
+      if (shiftOf(s).type === 'dual') fit(shiftSlot(s), steer, shifter(shiftOf(s), mat), hood).rotation.x = leverTurn;       // behind the brake lever's blade
       shifterAt[s] = out(1);
     } else {
       const a = line[g0], dir = end.clone().sub(a);
@@ -757,9 +764,14 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       }
     }
     if (shiftOf(s).type === 'barend') {     // a lever plugged into the end of the bar
-      const d = end.clone().sub(line[line.length - 2]);
-      fit(shiftSlot(s), steer, orient(shifter(shiftOf(s), mat), d, s < 0), end);
-      if (!drop) shifterAt[s] = end.clone();      // under the tape on a drop bar
+      const d = end.clone().sub(line[line.length - 2]), pod = fit(shiftSlot(s), steer, orient(shifter(shiftOf(s), mat), d, s < 0), end);
+      pod.updateMatrix();
+      podRun[s] = [v(0.013, -0.0095, -0.004), v(0.004, -0.016, -0.003)].map(p => p.applyMatrix4(pod.matrix));      // its housing: under the tape on a drop bar, or held along under the grip and past the brake lever, and only then off to the frame
+      if (drop) podRun[s].push(...[v(-0.008, -0.0148, 0), v(-0.02, -0.0105, 0)].map(p => p.applyMatrix4(pod.matrix)));
+      else {
+        podRun[s].push(...[[0.012, 0.0195], [0.06, 0.0195], [0.11, 0.0195], [0.15, 0.0185], [0.18, 0.0165]].map(([w, low]) => back(line, line.length - 1, w).at.add(v(0, -low, 0))));
+        shifterAt[s] = podRun[s].at(-1).clone().add(v(-s * 0.014, -0.001, 0.012)); podRun[s].push(shifterAt[s].clone());
+      }
     }
   }
   if (!lite) barTrim(cockpit, bars, mat, barMetal, { fat: Math.max(0.0127, (bars.clamp ?? 25.4) / 2000), at: (s, d) => bends[s].getPointAt(Math.min(1, d / bends[s].getLength())) });
@@ -945,10 +957,21 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const rearBrake = ssAt(stayAt).addScaledVector(aftR, 0.008 + STAND), bossR = onSS(1, stayAt).x - 0.004;
   const qf = basis(uF, fwd, false), qr = basis(upR, aftR, true);
   // The front straddle yoke sits low over the tyre and forward of the crown, under the hanger; the rear one stands up the stays.
-  // The Straddle height setting moves both yokes up or down, never below the arms' tips (partMesh brakeSet: 50 mm wide, 82 low)
-  // and never into the tyre, whose top is L.R from the axle where the posts are rb.
-  const tipY = brakes.center ? CENTER_TIP : CANTI_WIDE(brakes) ? 0.05 : 0.082, straddle = y => Math.max(tipY + 0.01, L.R - rb + (CANTI_WIDE(brakes) ? 0.036 : 0.024), y + (parts.fit.straddle ?? 0) / 1000);
-  const yokeF = v(0, straddle(brakes.center ? CENTER_YOKE : CANTI_WIDE(brakes) ? 0.075 : 0.095), brakes.center ? 0.012 : 0.025), yokeR = straddle(brakes.center ? CENTER_YOKE : CANTI_WIDE(brakes) ? 0.11 : 0.12);
+  // The two Straddle height settings move them up or down from there: never below the arms' tips (partMesh brakeSet: 50 mm wide, 82 low), never into
+  // the tyre, whose top is L.R from the axle where the posts are rb, and never up into the hanger the wire comes down from. YOKE_ROOM is a guess.
+  const wideC = CANTI_WIDE(brakes), tipY = brakes.center ? CENTER_TIP : wideC ? 0.05 : 0.082, lowest = Math.max(tipY + 0.01, L.R - rb + (wideC ? 0.036 : 0.024)), YOKE_ROOM = 0.03;
+  // The front hanger: a plate under the headset's top nut, reaching forward (rearHang: how far up the stays the bridge is that the back one is on).
+  const hangUp = rel(headTop).sub(rel(headBot)).normalize(), hangAt = rel(headTop).addScaledVector(hangUp, threadedHead ? 0.0155 : TOP_STACK + 0.001), hangTip = hangAt.clone().addScaledVector(squareTo(hangUp, v(0, 0, 1)), 0.045);
+  const overTire = Math.min(0.97, (L.R + 0.014 * k) / ssLen);
+  let rearHang = Math.max(overTire, Math.min(0.9, (rearBrake.distanceTo(rear) + 0.2) / ssLen));
+  while (rearHang - 0.01 > overTire && ssAt(rearHang).sub(bb).dot(squareTo(seatDir, v(0, 0, -1))) < 0.016 * k + (swoop ? 0.055 : 0.04)) rearHang -= 0.01;   // well behind the seat tube: the housing turns down in between
+  const straddles = {}, straddle = (key, base, top) => {
+    const from = Math.max(base, lowest), most = Math.max(from, top - YOKE_ROOM), at = Math.max(lowest, Math.min(most, from + parts.fit[key] / 1000));
+    straddles[key] = { low: Math.ceil((lowest - from) * 200 - 1e-6) * 5 || 0, high: Math.floor((most - from) * 200 + 1e-6) * 5, at };      // mm from as built, in the slider's steps of 5
+    return at;
+  };
+  const yokeF = v(0, straddle('straddle', brakes.center ? CENTER_YOKE : wideC ? 0.075 : 0.095, cargo ? 9 : hangTip.clone().sub(frontBrake).dot(uF)), brakes.center ? 0.012 : 0.025);
+  const yokeR = straddle('straddleR', brakes.center ? CENTER_YOKE : wideC ? 0.11 : 0.12, ssAt(rearHang).sub(rearBrake).dot(upR));
   let hoseF, hoseR;
   const capColour = parts.ferrules?.end ?? 0x9a9da3;   // the end caps on the wires' tails
   if (disc) {                       // calipers behind the fork leg and between the stays, astride the rotors
@@ -1166,8 +1189,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       else if (vb) housing(bf, 'brakeHousing', drape(leverAt[1], noodle(frontBrake, qf), uF.clone().negate()));
       else {
         // The headset hanger: a plate under the top nut reaching forward, housing in its top, wire out below.
-        const sq = perp(rel(headTop).sub(rel(headBot)).normalize(), v(0, 0, 1)), up = rel(headTop).sub(rel(headBot)).normalize();
-        const base = rel(headTop).addScaledVector(up, threadedHead ? 0.0155 : TOP_STACK + 0.001), tip = base.clone().addScaledVector(sq, 0.045);
+        const up = hangUp, base = hangAt, tip = hangTip, sq = squareTo(up, v(0, 0, 1));
         tube(hw, metal, 0.004, base.clone().addScaledVector(sq, 0.012), tip, 6);
         tube(hw, metal, 0.0045, tip.clone().addScaledVector(up, -0.006), tip.clone().addScaledVector(up, 0.008), 8);
         const seat = tip.clone().addScaledVector(up, 0.008);
@@ -1200,12 +1222,10 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
         housing(br, 'brakeHousing', [...pts.slice(0, -1), under, ...stay, ...flow([stay.at(-1), csDir], [hoseR.at, hoseR.into]).slice(1)], [false, true]);
       }
       // The seat-stay bridge, a hand above the brake.
-      const low = Math.min(0.97, (L.R + 0.014 * k) / ssLen);
-      let t = Math.max(low, Math.min(0.9, (rearBrake.distanceTo(rear) + 0.2) / ssLen));
-      while (t - 0.01 > low && ssAt(t).sub(bb).dot(perp(seatDir, v(0, 0, -1))) < 0.016 * k + (swoop ? 0.055 : 0.04)) t -= 0.01;   // well behind the seat tube: the housing turns down in between
+      let t = rearHang;
       const sx = s => onSS(s, t);
       if (look.arch) {             // an arched bridge close over the tyre
-        if (disc) t = Math.max(0, low - 0.05);
+        if (disc) t = Math.max(0, overTire - 0.05);
         const rise = stayUp.clone().multiplyScalar(0.045), a = sx(-1), b = sx(1);
         curved(fr2, paint, 0.006 * k, new THREE.CubicBezierCurve3(a, a.clone().add(rise), b.clone().add(rise), b), 16);
       } else tube(fr2, paint, 0.0065 * k, sx(-1), sx(1));
@@ -1254,6 +1274,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const rdBarrel = rdOut.barrel, rdInto = rdOut.into?.clone().negate();    // the mouth of the derailleur's barrel adjuster, behind its body, and the way the wire goes in (forward)
     const stBack = perp(seatDir, v(0, 0, -1)), stR = 0.016 * k;
     const gs = part('shiftHousing', steer), gb = part('shiftHousing', bike);
+    for (const s of [-1, 1]) if (podRun[s]) housing(gs, 'shiftHousing', podRun[s], [false, false]);
     if (full) {
       if (rdBars) {                         // under the down tube, round the bottom bracket, under the drive-side chain stay
         const pts = fullRun(gs, 'shiftHousing', shifterAt[-1], -0.008, -1);
@@ -1520,7 +1541,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const tails = new Set();
   let headBeam = null; const headLenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
-  bike.userData = { L, chainAt: { ring: cx, r: ringR, upper }, hauls, k: rk, setback: parts.pedals.look?.pedal === 'clips' || clipless(parts.pedals) ? 0.112 : 0.088, slots, housed, decks, layer, kick, kickMount: ks?.mount, perchG: falls ? perch : null, falls, seatDir, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, onTube, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, straddles, chainAt: { ring: cx, r: ringR, upper }, hauls, k: rk, setback: parts.pedals.look?.pedal === 'clips' || clipless(parts.pedals) ? 0.112 : 0.088, slots, housed, decks, layer, kick, kickMount: ks?.mount, perchG: falls ? perch : null, falls, seatDir, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, onTube, spinF: 0, spinR: 0, stand: 0, level: 0 };
   // A part under 6 cm across is about a texel of the sun's shadow map (4.4 cm): its shadow can't be seen, so it isn't drawn
   // into the map. About a fifth of a bike's shadow draw calls.
   bike.updateMatrixWorld(true);
@@ -1852,8 +1873,8 @@ export function poseBike(bike, b, pedalling, dt) {
     limb.shoe.rotation.x = tip; limb.shoe.position.set(foot.x, foot.y - 0.05 * Math.cos(tip) - 0.04 * Math.sin(tip), foot.z + 0.04 * Math.cos(tip) - 0.05 * Math.sin(tip));   // the shoe's origin is its sole
 
     // Arm: shoulder to the grip, which swings with the bars.
-    const gx = s * (L.hand[0] - 0.02), gz = L.hand[2] - L.pivotZ;
-    const grip = u.rod ? v(gx, L.hand[1] + 0.03, gz).applyMatrix4(u.steer.matrix) : v(gx * cs - gz * sn, L.hand[1] + 0.03, L.pivotZ + gx * sn + gz * cs);
+    const hoods = L.bar.gripFrom === 1 ? 0.016 : 0, gy = L.hand[1] + 0.03 - hoods, gx = s * (L.hand[0] - 0.02), gz = L.hand[2] + hoods * 0.6 - L.pivotZ;      // on a drop bar the palm is down on the hood (roadLever's place); drawn only, L.hand and the lean stay
+    const grip = u.rod ? v(gx, gy, gz).applyMatrix4(u.steer.matrix) : v(gx * cs - gz * sn, gy, L.pivotZ + gx * sn + gz * cs);
     const shoulder = onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]);
     // A sip, a drag or a bite on the way (b.smoke: { lift, what, id, left }, main.js): the left hand comes off the bar for it, down to the
     // stem bag or a pocket and up to the mouth (handheld.js makeSide). A lit smoke rides between its fingers on the bar.

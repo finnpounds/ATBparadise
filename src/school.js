@@ -31,7 +31,7 @@ const ground = (x, z) => world.height(x, z), smooth = u => u <= 0 ? 0 : u >= 1 ?
 const RIDES = ['ride', 'pump', 'hop', 'stall', 'skid', 'berm', 'track', 'wheelie', 'manual', '180', 'whip', 'nose', 'flip'];
 const SEE = 160, TALK = 6.5;                                  // metres: how near you are when a teacher is there at all, and to talk to them
 // Lessons that can be done anywhere once told: no star to ride to.
-const ANYWHERE = new Set(['air', 'oil', 'flat', 'brakes', 'fit', 'pack', 'pitch', 'fire', 'cook', 'coffee', 'night', 'name', 'photo', 'plant', 'wild', 'para']);
+const ANYWHERE = new Set(['air', 'oil', 'flat', 'pack', 'pitch', 'fire', 'cook', 'coffee', 'night', 'name', 'photo', 'plant', 'wild', 'para']);
 const MOSH = ['Moshikame', 'ken', 't n|t F|t n|t F|t n|t F', 0], BIRD = ['Bird', 'ken', 't n|s n', 0];
 
 // What each says as they hang their thing on the tree, and what they say round the fire.
@@ -50,10 +50,15 @@ const ROUND = [['june', 'Look at it. You can’t see the wires at all.'], ['kai'
   ['dez', 'Anyone going to eat those apples? No? Nobody? I’m going to eat one of those apples.']];
 
 export function createSchool({ bench = () => null, state, scene, riders, here, sound, speak, lesson, toast, save, day, night, look, talks, pad, touch, menu, quiz, retune, watching, compass, story = null, things = false }) {
-  // What to do next in the tire pressure lesson: where the bike can be worked on, the way through the parts screen there, then the ride, counted down.
-  const airTitle = () => {
-    const a = skills.airNow(state), b = things && a && !a.set ? bench() : null;
-    return !a ? null : a.set ? a.goal : b && !b.here ? `Change your tire pressure at ${b.name}` : `Open ${pad() ? 'Parts (Create)' : touch() ? 'Parts' : 'the parts (I)'}: Bike, Bike fit, Tire pressure`;
+  // What to do next in a lesson done in the parts screen: where the bike can be worked on, the way through the screen once you are there, and for the tires
+  // the ride, counted down. Explore has the parts screen wherever you are, so there only what wants a stand has a place.
+  const place2 = a => a && !(a.id === 'air' && a.set) && (things || a.at) ? bench(a.at) : null;
+  const benchTitle = a => {
+    if (!a) return null;
+    if (a.id === 'air' && a.set) return a.goal;
+    if (a.id === 'bare' && !a.pile && !a.begun && !a.building) return 'Find or buy a spare frame to build up';
+    const b = place2(a), way = a.way || (b.home ? 'Garage, Workbench, True the wheels' : 'Shop, True the wheels');
+    return b && !b.here ? `${a.what} at ${b.name}` : `${a.id === 'apart' && a.n ? `${a.what}. ` : ''}Open ${pad() ? 'Parts (Create)' : touch() ? 'Parts' : 'the parts (I)'}: ${way}`;
   };
   const V = (x, y, z) => new THREE.Vector3(x, y, z), T = () => skills.tree(state), L = () => skills.learning(state);
   const cam = tallView(new THREE.PerspectiveCamera(50, 1, 0.1, 6000)), gaze = V(0, 0, 0), at = V(0, 0, 0), low = V(0, 0, 0), m4 = new THREE.Matrix4(), UP = V(0, 1, 0), toQ = new THREE.Quaternion(), stand = V(0, 0, 0);
@@ -415,9 +420,9 @@ export function createSchool({ bench = () => null, state, scene, riders, here, s
     missions() {
       const out = [], l = L();
       if (l) {
-        const q = l.skill, who = TEACHER[q.bough.who], p = place(), doing = l.step === 'try', isle = l.from?.[0];
-        out.push({ id: `skill:${q.id}`, group: GROUP, title: doing ? airTitle() ?? label(q) : `Meet ${who}: ${q.name}`, note: !p && !doing ? isle && isle !== MAP_ID ? `${who} is waiting for you on ${MAPS[isle].name}` : `Not on ${MAPS[MAP_ID].name}: take it again on another island` : doing ? `${who} is teaching you · ${q.name}` : `${who} is waiting there, for as long as it takes`,
-          at: doing && things && (skills.airNow(state)?.set === false || q.id === 'oil') ? bench() : !p || (doing && ANYWHERE.has(q.id)) ? null : doing ? { x: p.spot[0], z: p.spot[1] } : { x: p.x, z: p.z } });
+        const q = l.skill, who = TEACHER[q.bough.who], p = place(), doing = l.step === 'try', todo = doing ? skills.benchNow(state) : null, isle = l.from?.[0];
+        out.push({ id: `skill:${q.id}`, group: GROUP, title: doing ? benchTitle(todo) ?? label(q) : `Meet ${who}: ${q.name}`, note: !p && !doing ? isle && isle !== MAP_ID ? `${who} is waiting for you on ${MAPS[isle].name}` : `Not on ${MAPS[MAP_ID].name}: take it again on another island` : doing ? `${who} is teaching you · ${q.name}` : `${who} is waiting there, for as long as it takes`,
+          at: todo ? place2(todo) : !p || (doing && ANYWHERE.has(q.id)) ? null : doing ? { x: p.spot[0], z: p.spot[1] } : { x: p.x, z: p.z } });
       }
       const ks = due();
       if (ks.length) out.push({ id: 'skill:gift', group: GROUP, title: `${TEACHER[BOUGHS[ks[0]].who]} has something for your tree`, note: 'At home, any evening', at: { x: TREE.front[0], z: TREE.front[1] } });
