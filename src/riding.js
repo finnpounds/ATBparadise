@@ -167,7 +167,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
         const head = { x: bike.x, y: ground + 1.5, z: bike.z };
         room?.begin(head);
         camera.position.lerp(to, fresh ? 1 : 1 - Math.exp(-5 * dt));
-        if (room) keepOver(camera.position, head, clear, dt, world.height); else camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + clear);
+        if (room) keepOver(camera.position, head, clear, fresh ? 1 : dt, world.height); else camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + clear);
         room?.end(dt, head, 0.5, fresh);
       }
       camera.position.y -= fp ? R.kick : R.kick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)

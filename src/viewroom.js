@@ -12,9 +12,10 @@ let at = null;                                        // whose feet the world is
 const back = was => world.feetAt(was, at?.x ?? 0, at?.z ?? 0);
 
 // The decks over (x, z), highest first: how high the top of each is. None over open water, where the bed is far under what you wade on.
-const NONE = [];
+const NONE = [], CLIFF = 7;               // m: land this far over your head is a cliff, a wall to the view and not something to be lifted on top of (The Big Ring's are 500 ft)
+let bare = 0;                                         // the land itself where decks() was last asked
 export function decks(x, z) {
-  const was = world.feetAt(1e4, x, z), low = world.height(x, z, false);
+  const was = world.feetAt(1e4, x, z), low = bare = world.height(x, z, false);
   let y = world.height(x, z), out = NONE;
   if (y > low + HIGH && !(world.waterAt(x, z) >= 0 && Math.abs(y - world.WATERS[world.waterAt(x, z)].y) < 0.7)) {
     out = [y];
@@ -33,8 +34,9 @@ function about(x, z) {
   houses = world.BUILDINGS.filter(b => !world.boxed(b) && !b.city && Math.abs(b.x - x) < b.w / 2 + LOOK && Math.abs(b.z - z) < b.d / 2 + LOOK).map(b => ({ x: b.x, z: b.z, w: b.w / 2, d: b.d / 2, top: world.height(b.x, b.z, false) + (b.h ?? 3) + ROOF }));
 }
 // Is (x, y, z) inside something, or nearer to it than `room`? The caller has said where it is looking from (about).
-function inside(x, y, z, room, walls = true) {
+function inside(x, y, z, room, walls = true, head = Infinity) {
   for (const t of decks(x, z)) if (y < t + room && y > t - SLAB - room) return true;
+  if (bare > head + CLIFF && y < bare) return true;
   if (!walls) return false;                            // you are in something yourself (the helicopter goes through houses): then only a deck counts
   for (const s of near) {
     if (y > s.y1 + room || y < s.y0 - room) continue;
@@ -51,7 +53,7 @@ export function fit(from, to) {
   let good = 0;
   for (let i = 1; i <= n; i++) {
     const t = i / n, room = Math.min(NEAR, 0.05 + t * d * 0.12);      // close by you less room will do: you may be against the wall yourself
-    if (inside(from.x + dx * t, from.y + dy * t, from.z + dz * t, room, walls)) return good;
+    if (inside(from.x + dx * t, from.y + dy * t, from.z + dz * t, room, walls, from.y)) return good;
     good = t;
   }
   return 1;
@@ -69,15 +71,15 @@ export function toward(k, want, d, dt) {
   const [rate, most] = want < k ? IN : OUT, by = (want - k) * (1 - Math.exp(-rate * dt)), cap = most * dt / d;
   return want === 1 && k > 0.995 ? 1 : k + Math.max(-cap, Math.min(cap, by));
 }
-// Keeps a camera at p `clear` over the land, as seen from `from`, your head. A deck over your head is a ceiling and not the land; one you are coming up onto lifts it a little at a time, and anything else at once, as ever.
+// Keeps a camera at p `clear` over the land, as seen from `from`, your head. A deck over your head is a ceiling and not the land; one you are coming up onto lifts it a little at a time, and so does a sudden step in the land; any slope lifts it at once, as ever.
 const LIFT = 9;                                       // m/s, a guess
 export function keepOver(p, from, clear, dt, height = world.height) {
   const h = height(p.x, p.z);
   if (p.y >= h + clear) return;
   const over = decks(p.x, p.z), deck = over.find(t => Math.abs(t - h) < 0.25);
-  if (deck === undefined) p.y = h + clear;
-  else if (from.y < deck - SLAB) p.y = Math.max(p.y, Math.max(world.height(p.x, p.z, false), ...over.filter(t => from.y >= t - SLAB)) + clear);
-  else p.y = Math.min(h + clear, p.y + LIFT * dt);
+  if (deck !== undefined && from.y >= deck - SLAB) { p.y = Math.min(h + clear, p.y + LIFT * dt); return; }
+  const land = deck === undefined ? h : Math.max(bare, ...over.filter(t => from.y >= t - SLAB));
+  if (land < from.y + CLIFF && p.y < land + clear) p.y += Math.min(land + clear - p.y, Math.max(0.35, 20 * dt));
 }
 // A camera that eases toward where it wants to be keeps that place in itself, so what is pulled in is put back first: begin() before it is moved, end() after. least: the nearest it comes, m.
 export function createRoom(camera) {
