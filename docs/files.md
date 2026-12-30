@@ -356,7 +356,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/lamps.js` | The lamps of a dark town that burn in the water: bulbs along the eaves, found from the roofs as drawn, and lanterns across the way. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
-| `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it; and the box as it stands there while the island is yours (`phoneThere`). |
+| `src/year/phone.js` | The telephone at the station: the phone booth, the receiver, a talk with Hal in it; the booth as it stands there while the island is yours (`phoneThere`), and one for a scene (`boothAt`). |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
 | `src/year/lake.js` | Old Chainstay in May, with the lake full: the long rope, and a seaplane coming in (docs/story-islands.md). |
 | `src/year/topcap.js`, `src/year/skywords.js`, `src/year/wet.js` | Story mode's September on Old Chainstay: the flight to Topcap, the valve, the parachute, the lake coming back; its words; and the rain on The Big Ring after it (its scenes are in winds.js); docs/story-islands.md. |
