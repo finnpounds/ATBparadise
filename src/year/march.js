@@ -42,7 +42,7 @@ export function steps(D) {
   const off = dayoff(D, K, ppl, held);
   const roam = function* (run, hour, jobs, list = W.doing) { island(D, { jobs: () => [...jobs(), ...list === W.doing ? off.jobs() : []], list: () => list, shop: W.shop, book: W.book, bridge: false }); stand(true); state.weather.wet = 0; yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: MAR }); yield* S.fade(1, 0.5); };
   // Somewhere to be, whenever you get there.
-  const going = (id, w, to, r, hour, says = () => { if (w.say) S.say(w.say, 5); }) => roam(function* () { D.goal(w.goal, to); S.par((function* () { yield* S.wait(1.2); says(); })()); yield* D.reach(to, r); }, hour, () => [{ id, group: 'Story', title: w.goal, note: w.note, at: to }], w.doing ?? W.off);
+  const going = (id, w, to, r, hour, says = () => { if (w.say) S.say(w.say, 5); }) => roam(function* () { D.goal(w.goal, to); S.par((function* () { yield* S.wait(1.2); says(); })()); yield* D.reach(to, r); }, hour, () => [{ id, group: 'Story', title: w.goal, note: w.note, at: to }], w.doing ?? W.day);
   function* come() { const g = train(); D.place(g.x, g.z, g.face); yield* going('come', W.come, { x: -39, z: -5 }, 7, 9.6); }
   function* east() { const T = chains.tee; D.place(-36, -3, 0.2); yield* going('east', W.east, { x: T.x, z: T.z }, 12, 10.6, () => off.told('cups')); }
   function* up() { const w = top.wheel.stand; D.place(HALFWAY.x, HALFWAY.z, HALFWAY.face); yield* going('up', W.up, { x: w.x, z: w.z + 2 }, 12, 13.6); }

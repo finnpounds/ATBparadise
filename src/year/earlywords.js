@@ -16,7 +16,7 @@ export const MARCH = {
   pim: ['Pim: There aren’t any puddles at HOME!', 'Pim: You fix a thing, and the puddle by it dries up.', 'Pim: There’s ONE. It’s on your list.'], saturday: ['Pim: Are you ever here on a Saturday?', 'When the list’s done.', 'Pim: Okay.'], so: ['Hal: Come home. We’ll look.'],
   home: { goal: 'Take the train home', take: 'take the train', note: 'There’s one puddle left', say: 'One puddle left, and it’s on your list.' },
   come: { goal: 'Ride over to Big Cup', note: 'It’s the big wooden cup you can see from the platform', say: 'It’s quiet here.', doing: 'Hal sent you on here' },
-  east: { goal: 'Meet Mo at Chains', note: 'East, in the woods. There’s no hurry' }, up: { goal: 'Meet Dee at Topmount', note: 'The Summit Chair goes all the way up, and takes bikes', say: 'Dee’s up at the top. There’s a chair.' }, off: 'A day off. The hex key is with Dee till four',
+  east: { goal: 'Meet Mo at Chains', note: 'East, in the woods. There’s no hurry' }, up: { goal: 'Meet Dee at Topmount', note: 'The Summit Chair goes all the way up, and takes bikes', say: 'Dee’s up at the top. There’s a chair.' }, day: 'A day off. The hex key is with Dee till four',
   stand: ['Dee: Now stand up.', 'On this?', 'Dee: Further down. It’s not so steep.'],
   doing: 'A day off, done. The ball wants a lot of people, in May', shop: ['No ball, no fair. Two months to go.', 'The ball came down in November. I thought it was the door.'], book: 'So far: you come home the way you went, never catch your own eye, and a puddle dries up once what’s by it is mended',
 };
