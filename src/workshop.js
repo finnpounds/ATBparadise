@@ -348,10 +348,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const front = () => standing() ? 'now' : 'round';
   // To a tab, or on the Bike tab to an area's board or a place.
   function visit(tab, to = front(), of = '', at = 0) {
-    const was = slot, page = needing;
+    const page = needing;
     needing = null;
     slot = tab; area = to; place = of; focus = at; sub = -1;
-    if (peek || page || (was === 'kit') !== (slot === 'kit')) { peek = null; rebuild(); }
+    if (peek || page || sat !== seated()) { peek = null; rebuild(); }
     if (near) { near = false; wholeBike(); }
     ui.classList.toggle('round', rounding());   // before the list is scrolled: a hidden one can't be
     refresh();
@@ -460,15 +460,18 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const rigName = build => { const all = { ...PRESETS, ...savedRigs() }, base = bikeName(build); let name = base; for (let n = 2; name in all; n++) name = `${base} ${n}`; return name; };
   const same = (a, b) => JSON.stringify(normalise(a)) === JSON.stringify(normalise(b));
 
+  // Somebody on the bike: on the Rider tab, and while you choose a headlamp, which you wear (Finn, 2026-12-30, of one hung on the bars in here: "bug?"). sat: as last built.
+  const seated = () => slot === 'kit' || slot === 'bike' && place === 'headlamp' && !guest && !needing;
+  let sat = false;
   function rebuild() {
     if (bike) { scene.remove(bike); disposeBike(bike); }
     const run = running();
-    bike = buildBike(run?.build ?? shown(), { rider: slot === 'kit', who: { kit: state.kit, look: state.look }, hang: true });
-    const up = (home || run) && slot !== 'kit';          // at home the bike hangs in the stand by its seat tube; the rider sits on it on the floor
+    bike = buildBike(run?.build ?? shown(), { rider: sat = seated(), who: { kit: state.kit, look: state.look } });
+    const up = (home || run) && !sat;          // at home the bike hangs in the stand by its seat tube; the rider sits on it on the floor
     bike.position.y = up ? CLAMP.y : 0;
     stand.visible = !!up;
     hideBare();
-    if (slot === 'kit') {                       // the rider sits on the bike, cranks level, feet on the pedals
+    if (sat) {                                  // the rider sits on the bike, cranks level, feet on the pedals
       const still = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, wheelie: 0, nose: 0, stand: 0, vx: 0, vz: 0, steer: 0, crank: 0, grounded: true, table: 0, drift: 0 };
       for (let i = 0; i < 3; i++) poseBike(bike, still, false, 1);
     }
@@ -901,7 +904,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return `
       <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" data-spec="${esc([works(of, part), detail(of, part, build)].filter(Boolean).join(' · '))}"${!stop && but ? ` data-but="${esc(but)}"` : ''} data-notes="${esc(notes.filter((q, i) => q && ![1, 4, 5].includes(i)).join(' · '))}"${pp ? ` data-papers="${esc(paperLines(pp).slice(1).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
-        ${have && of !== 'paint' && !state.free ? badge(wear) + (wear < 1 ? `<em class="cond" style="--c:${Math.round(wear * 100)}%"></em>` : '') : ''}${on ? '<em class="stamp">On the bike</em>' : ''}
+        ${have && of !== 'paint' && !state.free ? badge(wear) + (wear < 1 ? `<em class="cond" style="--c:${Math.round(wear * 100)}%"></em>` : '') : ''}${on ? `<em class="stamp">${of === 'headlamp' ? 'On your head' : 'On the bike'}</em>` : ''}
         ${have && !near && wear < 1 && tunable(of) ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
         <b>${title(part)}</b><small>${notes.filter(Boolean).join(' · ')}</small>
       </li>`;
@@ -1700,17 +1703,18 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   el.slots.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.slots.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
   // Up and down in the grid: to the tile in the row above or below nearest across. Rows that span the
-  // list (headings' notes, lacing, sliders) are stepped through one at a time.
+  // list (headings' notes, lacing, sliders) are stepped through one at a time. Measured by where the page lays them (offsetTop),
+  // not by what shows: the tile you are on is drawn a little bigger, which once put its own neighbours in "another row".
   function gridStep(list, i, dir) {
     const from = list[i];
     if (!from?.classList.contains('tile')) return i + dir;
-    const r = from.getBoundingClientRect(), x = r.left + r.width / 2;
+    const x = from.offsetLeft + from.offsetWidth / 2;
     let best = -1, top = null, gap = Infinity;
     for (let j = i + dir; j >= 0 && j < list.length; j += dir) {
-      const b = list[j].getBoundingClientRect();
-      if (top === null) { if (Math.abs(b.top - r.top) < 4) continue; top = b.top; }
-      else if (Math.abs(b.top - top) >= 4) break;
-      const d = Math.abs(b.left + b.width / 2 - x);
+      const b = list[j];
+      if (top === null) { if (b.offsetTop === from.offsetTop) continue; top = b.offsetTop; }
+      else if (b.offsetTop !== top) break;
+      const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - x);
       if (d < gap) { gap = d; best = j; }
     }
     return best < 0 ? i : best;
@@ -1984,7 +1988,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const boxes = of === 'paint' ? [] : (bike.userData.slots[of] ?? []).map(g => b3.clone().setFromObject(g)).filter(b => !b.isEmpty()), z = b => (b.min.z + b.max.z) / 2;
       if (['pedals', 'grips', 'levers'].includes(of)) boxes.length = Math.min(1, boxes.length);   // one of the two: between them is only the crank, or the stem
       if (of === 'frame') boxes.splice(0, boxes.length, ...boxes.length ? [boxes.reduce((a, b) => a.union(b))] : []);   // and its fork
-      if (!boxes.length) { if (of === 'paint' || li.querySelector('.more')) add(of === 'cargo', null); return; }
+      if (!boxes.length) { if (of === 'paint' || of === 'headlamp' && !li.classList.contains('empty') || li.querySelector('.more')) add(of === 'cargo', null); return; }   // a headlamp is on your head, and nobody is on the bike: its dot is where you would be
       const ends = [Math.min(...boxes.map(z)), Math.max(...boxes.map(z))], pair = ends[1] - ends[0] > 0.5, half = (ends[0] + ends[1]) / 2, all = list => list.reduce((a, b) => a.clone().union(b));
       if (!pair) add(z(all(boxes)) > 0.1, all(boxes));
       else if (/Housing$/.test(of)) add(true, all(boxes.filter(b => z(b) > half)));        // it runs the length of the bike: pointed at up front
@@ -3063,8 +3067,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (play.t > built + 3) stopPlay();
       }
       const w = innerWidth, h = innerHeight, aside = ui.querySelector('aside'), panel = !play && aside.offsetHeight > h * 0.6 ? aside.offsetWidth : 0;   // the list beside the bike, not under it
-      const rider = slot === 'kit' && !play;
-      if (rider !== onRider) { onRider = rider; if (!play) wholeBike(); }
+      const rider = seated() && !play;
+      if (rider !== onRider) { onRider = rider; if (!play && !rounding()) { wholeBike(); if (rider && slot === 'bike') { view.off.set(0, 0.62, 0.1); setZoom(1.5 / reach()); } } }   // up at your head, for a headlamp
       const k = 1 - Math.exp(-dt * 14);
       if (play) { now.yaw = side ?? view.yaw; now.tip = TIP; now.zoom = wide; now.off.set(0, 0, 0); now.panel = 0; }
       else {
