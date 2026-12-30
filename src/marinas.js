@@ -1,6 +1,6 @@
 // Where the boats with engines are (motors.js): a small dock at each fishing town, and by the open water of the other islands, with what is tied up at it, the lobster boat lying
 // off at anchor, and its trap buoys. `layMarinas()` (main.js and check.mjs, after everything else, no dice) finds each dock's edge of the water from a stored spot and adds its boards to
-// the floors (floors.js), so nothing placed before it moved. No rendering. Hidden in the told stories: they were written without them.
+// the floors (floors.js), so nothing placed before it moved. No rendering. Not in the told stories, which were written without them; in Story mode the docks always, the boats from when the plot allows (year/fleet.js).
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { MOTORS, fits, outOf } from './motors.js';

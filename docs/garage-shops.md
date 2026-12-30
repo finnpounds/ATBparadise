@@ -3,11 +3,19 @@
 Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home, frame papers, sharing, looking at other people's bikes.
 
 - Found and bought parts go straight to the inventory; it opens anywhere. Nothing is hauled back.
+- No more tune-ups (Finn, 2026-12-29: "just cut it if it's too much. It doesn't honestly add that much", then "I'm thinking about even just cutting the
+  whole tune-up feature. Like, it feels somewhat unnecessary"). Parts don't wear as you ride and nothing needs a tune-up. Every part rides as new, on
+  every save; `conditions()` gives `tuneFor` only how true the wheels are. The number in `owned[slot][id]` is how used a part was when you got it: it sets
+  the price and the story's gray tier, and is shown as used or new, never as a percentage. Gone: tune-up kits (an old save's are paid back once, 8 caps
+  each, `KIT_WORTH`), the full service, the condition bars, the Wear % box, the dry chain's sound. A toolbox found holds caps, in the same places.
+  Kept: truing wheels, breakdowns, washing, recabling (for the color). Chain lube is worth 2% more push for about 4 miles (`LUBED_POWER`), and a chain
+  snaps at 1 in 150 km of standing hard, worn or not. Hal's first job keeps its id, `chain`, and is now to oil the chain, with the bottle given.
+  Don't rename that step: saves stand on it. The oil's push, the snap rate and the 8 caps are guesses, not felt by Finn.
 - Shops (Finn, 2026-12-16: "build everything in with the co-ops and shops, perhaps even make more of
-  them"): nine workshops, each selling parts from its own specialty, with a free bin, supplies (kits,
-  lube, coffee at some, stash maps at some), a notice board of parcel deliveries and trade-in. Shelves,
+  them"): nine workshops, each selling parts from its own specialty, with a free bin, supplies (lube,
+  coffee at some, stash maps at some), a notice board of parcel deliveries and trade-in. Shelves,
   bins and jobs restock every 4 km ridden. Only parcels take saddlebag room (the cargo part's carry
-  number). Parts wear as you ride, down to 15% at worst; repaints cost caps at a workshop.
+  number). Repaints cost caps at a workshop.
   Saves refer to workshops by position in `WORKSHOPS`, so add new ones at the end. A parcel can go to any workshop but the
   framebuilder, found or not (Finn, 2026-12-20: "Parcel jobs should even point to places you haven't found"), and one taken is
   tracked at once: a Deliveries mission (`parcel:<key>`) marked at the workshop itself, so the ★, the objective line and the pin lead there.
@@ -26,14 +34,14 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   the bent must have three parts in each specialty), said on its For sale heading.
 - Shops as shops (Finn, 2026-12-22: "you can't really tune up cable housing ... recable bike could be an option. From various shops, and shops could carry
   different colors of cable and brake housing"; "the clip pedals like SPDs should be more widely available. Same with SPD, like shoes"; "Start thinking about
-  the shops as like I don't know, actual shops"; `src/shopkeep.js`). Housing takes no tune-up kit: worn, it is replaced. Every shop's Cables and housing
+  the shops as like I don't know, actual shops"; `src/shopkeep.js`). Housing is for its color: it doesn't wear. Every shop's Cables and housing
   has its own rolls, new colours a restock (co-op plain Shimano, hardware-store ends and three Jagwire colours; bike shop six Jagwire and six of the
   dear ones; framebuilder SimWorks, braided, Nokon; sheds three), each a matched brake and shift pair tried on by picking it: Recable fits it while you
   wait, Buy set is the housing alone. Always the full set at one price, whatever the bike runs (Finn, 2026-12-22: "housing should be sold in full sets of brake
-  and shift"): the half it has no use for goes in your spares, housing found by the trail brings its other half (`housingSet`), and brake and shift can still be two colours. The first is the same again when yours is worn. Housing is off the shelves and out of the free bins.
+  and shift"): the half it has no use for goes in your spares, housing found by the trail brings its other half (`housingSet`), and brake and shift can still be two colours. Housing is off the shelves and out of the free bins.
   Clip-in pedals and shoes have a heading of their own at every shop but the framebuilder's, never on the shelves or clothes racks as well; a new clip-in pedal has to match
   `clipless` in apparel.js. The rest was Claude's pick: the shopkeeper opens the Shop tab with what they notice about your bike; Service comes
-  next (repairs, truing, wash; a full service at the co-op and bike shop: drivetrain and brakes as new, wheels trued, chain lubed);
+  next (repairs, truing, wash);
   the bike shop and framebuilder sell no beer or cigarettes. Nothing placed moved. Prices not felt by Finn.
 - Shop aisles and parts runs (Finn, 2026-12-22: "more clear sections of, like, oh, this is the headset section ... common items ... you have a bike in your stand, you should be able to pop over to the
   different shops and grab parts really quick and come back"; and "accessible for someone just wanting to kind of play the game"; `src/partsrun.js`). The Shop tab is walked an aisle at a time (the
@@ -74,9 +82,9 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   to 8): Keep them on the Wheels tab puts the bike's rims, spokes, hubs and tyres (with lacing, wheel size, trueness and tubeless setup)
   on the rack and builds the bike wheels from spares (at a workshop for `BUILD_PRICE`, free at home); Put on swaps a kept pair with the
   bike's anywhere; Take apart returns the parts. Undo (button, Ctrl/Cmd+Z or U, the touchpad or View held on a pad) steps back any
-  change to the bike, the garage, the rack or the bin made while the parts screen is open; each part keeps its wear as it is now, and a
-  part bought, sold or found since stops it (`undos` in workshop.js). The Wear % box (`settings.showWear`, also on the settings screen)
-  badges every tile with its condition; This bike lists every part on the bike; Settings › How parts wear says what wear does to each.
+  change to the bike, the garage, the rack or the bin made while the parts screen is open; a
+  part bought, sold or found since stops it (`undos` in workshop.js). This bike lists every part on the bike.
+  The wear percentages went with the tune-ups (2026-12-29).
 - The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
   inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
   [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way
@@ -122,7 +130,7 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
 - Several builds at once (Finn, 2026-12-23: "you should totally be able to have several builds going at once"; "make it easy to grab parts off other bikes and things if you're working at your shop ... multiple stands or something. Or like you can
   buy them"). Where older entries say the one bike in your stand, this wins. Each half-built bike holds a repair stand (`stand` on it, the rode bike has none): one to start, more 15 caps each at the co-op and the bike shop (Supplies; `state.stands`, rider save).
   With none free, Bare is off and says why; Carry on always works, and builds from before got stands free (`countStands`). A part is on one bike only. In a place, "On your other bikes" lists what would go on and whose it is; an empty place offers "Take the X off the Y". Take
-  apart puts a build's parts in My parts and frees its stand. Shops, `plan` and the Errands missions go build by build (`runFor`; Shopping for picks one, or the bike you ride, which has a page of its own there: what is on it, how worn, what is sold here for each place), and what you grab is set aside for that build (`state.aside`): the other builds' lists don't
+  apart puts a build's parts in My parts and frees its stand. Shops, `plan` and the Errands missions go build by build (`runFor`; Shopping for picks one, or the bike you ride, which has a page of its own there: what is on it, what is sold here for each place), and what you grab is set aside for that build (`state.aside`): the other builds' lists don't
   count on it and Sell all leaves it, but you can still fit it anywhere. The stand rule, price and setting aside are Claude's. Seen headless; not felt by Finn.
 - The garage as a grid (Finn, 2026-12-23, of the Garage tab: "I don't like this interface. make them scrollable in the standard 3x grid with sub-options for each to do the various things"). Where older entries describe rows and buttons on the Garage tab, this wins. Your builds, Your garage (the bike you are on first),
   Frame pile and Test loop are plain tiles, three across, with no buttons on them; picking one opens a page of its own (`openPage` in workshop.js: `{ bike }`, `{ frame }`, `{ loop }`): the bike itself on screen with its numbers against yours, then what can be done (Ride it, Carry on, Into the stand, Test loop, Take apart), then its parts.

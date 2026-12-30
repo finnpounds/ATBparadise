@@ -84,10 +84,10 @@ export function halfStepMesh() {
   for (const [x, z, s] of [[3.9, 1.35, 1], [7.1, 1.35, 5]]) { box(g, 1, 0.08, 0.5, WOOD, x, 0.7, z); for (const a of [-1, 1]) { rod(g, [x + a * 0.42, 0.7, z], [x + a * 0.42, 0.14, z], 0.03, IRON); put(g, new THREE.TorusGeometry(0.11, 0.025, 4, 10), 0x23211e, x + a * 0.42, 0.13, z - 0.2); } for (let i = 0; i < 9; i++) box(g, 0.085, 0.26 + 0.1 * hash(i + s), 0.3, BOOKS[Math.floor(hash(i * 2 + s) * 8)], x - 0.42 + i * 0.105, 0.88, z, 0, 0, i > 6 ? 0.2 : 0); }
   bakeFlat(g); g.children.forEach(m => { m.castShadow = m.receiveShadow = true; });
 
-  // The brick: one picture of a yard of it, over and over, with a paler border.
-  const c = document.createElement('canvas'); c.width = c.height = 128; { const q = c.getContext('2d'); q.fillStyle = '#8b6a58'; q.fillRect(0, 0, 128, 128); for (let r = 0; r < 8; r++) for (let i = -1; i < 4; i++) { const k = 0.86 + 0.22 * hash(r * 9 + (i + 4) % 4); q.fillStyle = `rgb(${158 * k | 0},${88 * k | 0},${68 * k | 0})`; q.fillRect(i * 32 + (r % 2) * 16 + 1, r * 16 + 1, 30, 14); } }
-  const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const { x0, x1, z0, z1 } = BRICK; map.repeat.set((x1 - x0) / 1.6, (z1 - z0) / 1.6);
-  const brick = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2).translate((x0 + x1) / 2, 0.02, (z0 + z1) / 2), new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: -1 })); brick.receiveShadow = true; root.add(brick);
+  // The brick, plain, in slabs of nearly one tone (Finn, 2026-12-29, of small stones underfoot: "too high detail").
+  const { x0, x1, z0, z1 } = BRICK, nx = Math.round((x1 - x0) / 3), nz = Math.round((z1 - z0) / 3), slabs = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz).toNonIndexed(), tone = new THREE.Color(), rgb = [];
+  for (let n = 0; n < nx * nz; n++) { tone.setHex(0x9e5a46).multiplyScalar(0.97 + 0.06 * hash(n * 7 + 3)); for (let v = 0; v < 6; v++) rgb.push(tone.r, tone.g, tone.b); }
+  const brick = new THREE.Mesh(slabs.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3)).rotateX(-PI / 2).translate((x0 + x1) / 2, 0.02, (z0 + z1) / 2), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1 })); brick.receiveShadow = true; root.add(brick);
   root.add(signs.mesh()); for (const h of hands) root.add(h.m);
   const faces = glass.filter(p => p.face), panes = glass.filter(p => !p.face), lit = (list, color) => { const m = new THREE.Mesh(merge(list), new THREE.MeshBasicMaterial({ color })); root.add(m); return m; }, win = roomGlass(panes), dial = lit(faces, 0xf6efdd), lamp = lit(bulbs, 0xf3ead6); root.add(win);
   root.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)), new THREE.LineBasicMaterial({ color: 0x2a2f33 })));

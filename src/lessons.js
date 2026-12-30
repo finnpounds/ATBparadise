@@ -53,11 +53,11 @@ export const LESSONS = [
     now: (s, base) => airGoal(Math.abs(fitOf(s.build).psi - base.psi), (s.odo ?? 0) - base.from),
     say: (pad, touch) => `Start with air. It costs nothing and you’ll feel it more than any part I sell. Open ${B(pad, touch, 'Parts (Create)', 'Parts', 'the parts (I)')}: Bike, Bike fit, Tire pressure. Three clicks softer for the dirt, or three firmer for the road. Then ride up the street on it.`,
     learn: 'Soft tires wrap round stones, so they grip and stop shaking you. Too soft and the rim hits the rock. Firm ones roll quicker on pavement and skip about on dirt. A fat tire wants less air than a thin one. Nobody agrees on the number, so let some out and see.' },
-  { id: 'school-oil', name: 'Oil a chain', note: 'Two minutes, and everything lasts longer', goal: 'Oil your chain', pay: 3,
+  { id: 'school-oil', name: 'Oil a chain', note: 'Two minutes, and it runs easier', goal: 'Oil your chain', pay: 3,
     begin(s) { s.lubed = 0; s.lube = (s.lube ?? 0) + 1; },
     done: s => s.lubed > 0,
-    say: (pad, touch) => `I’ve wiped your chain down to bare metal, so it’ll squeak at you. Here’s a bottle. Open ${B(pad, touch, 'Parts (Create)', 'Parts', 'the parts (I)')}, go to Carried, and it’s there: Lube the chain.`,
-    learn: 'A drop on every roller, turn the pedals back a few times, then wipe the outside dry. The oil that works is inside. What’s left outside only picks up grit. A dry chain wears about three times as fast, and a worn chain files the cogs down with it, and those cost more than a chain.' },
+    say: (pad, touch) => `I’ve wiped your chain down to bare metal. Here’s a bottle. Open ${B(pad, touch, 'Parts (Create)', 'Parts', 'the parts (I)')}, go to Carried, and it’s there: Lube the chain.`,
+    learn: 'A drop on every roller, turn the pedals back a few times, then wipe the outside dry. The oil that works is inside. What’s left outside only picks up grit. A clean, oiled chain wastes a little less of your legs, and it’s quieter company.' },
   { id: 'school-flat', name: 'Fix a flat', note: 'So you never have to walk home', goal: 'Fix your flat tyre', pay: 3,
     can: s => !breaks(s) ? 'Breakdowns are off in this game, so nothing goes flat' : s.trouble && s.trouble.kind !== 'flat' ? `Your bike has a ${troubleName(s.trouble)}: that first` : '',
     begin(s) { const k = kitOf(s); k.roll = true; k.tubes = (k.tubes ?? 0) + 1; s.trouble ??= { kind: 'flat', where: 'rear' }; },
@@ -98,5 +98,5 @@ export function answers(l) {
 }
 const sizeOf = p => (p.fit['26'] ?? Object.values(p.fit)[0])[0];
 
-export const ALL_PAY = 10, ALL_KITS = 2;
-export const ALL_SAID = 'That’s everything I’ve got. You know more than most of the people who come in here, and some of the people who work here. Two tune-up kits, on me. And if you still just want to buy one whole and ride it, I won’t think less of you.';
+export const ALL_PAY = 10, ALL_LUBE = 2;
+export const ALL_SAID = 'That’s everything I’ve got. You know more than most of the people who come in here, and some of the people who work here. Two bottles of chain oil, on me. And if you still just want to buy one whole and ride it, I won’t think less of you.';

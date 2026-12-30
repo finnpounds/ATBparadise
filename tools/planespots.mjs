@@ -12,6 +12,7 @@ if (process.argv[2] !== 'one') {
 } else {
   const world = await import('../src/world.js'), Q = await import('./quiet.mjs'), { over } = await import('../src/planeland.js'), { BOARD } = await import('../src/venues.js').then(v => ({ BOARD: v.BOARD }));
   await Q.land();
+  (await import('../src/towns.js')).layTowns(); (await import('../src/mainstreet.js')).layMainStreet();      // (laid after what quiet.mjs lays: a block of The Big Ring's stood on a strip, 2026-12-30)
   const things = [...Q.things(), ...world.STASHES.map(s => [s.x, s.z, 6]), ...world.CAPS.map(c => [c.x ?? c[0], c.z ?? c[1], 3])], H = world.HALF, D = 5, out = [];
   const paths = []; for (const p of [...world.PATHS, ...(await import('../src/hobbyTowns.js')).hobbyWays()]) for (let i = 0; i + 3 < p.pts.length; i += 2) { const [a, b, c, d] = p.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(c - a, d - b) / 6); for (let k = 0; k < n; k++) paths.push([a + (c - a) * k / n, b + (d - b) * k / n]); }
   const near = (list, x, z) => { let d = Infinity; for (const q of list) d = Math.min(d, Math.hypot(q[0] - x, q[1] - z)); return d; }, shops = world.WORKSHOPS.map(w => [w.x, w.z]);

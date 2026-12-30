@@ -71,7 +71,7 @@ export function createMeetups(d) {
     : { ...on, theme: W.theme(on.n).name, cards: folk().filter(r => r.at.standI < 5).map(r => [...r.at.bike, r.at.heading, `${r.name}'s ${resolve(PRESETS[r.rig]).frame.name}`]) };
 
   // ---- The swap meet's cards: the blankets, one blanket, the swaps for one part. ----
-  const shape = c => `${Math.round(c * 100)}%`;
+  const shape = c => c < 1 ? 'used' : 'new';
   const wantLine = r => `after ${names(W.wants(on.n, r.i).map(s => SLOTS[s].toLowerCase()))}`;
   const lines = left => left.length ? left.map(o => title(partOf(o)).replace(/,.*$/, '')).join(' · ') : 'All swapped';
   function swapMenu() {
@@ -121,7 +121,7 @@ export function createMeetups(d) {
       state.show = { n, place, total: mine.total };
       d.toast(`Your ${bikeName(state.build)} goes in the row. The judges walk down the line...`, 4);
       judges.forEach((j, k) => after(3.5 + k * 4.5, () => {
-        const m = W.judge(j.i, p, th, W.care(state)), t = W.taste(j.i);
+        const m = W.judge(j.i, p, th, W.KEPT), t = W.taste(j.i);
         d.speak(j.name, `${m.mark} out of 10`, `“${m.like ? t.yes : t.no} ${th.fit(p) > 0.75 ? 'And right on the theme.' : th.fit(p) > 0.4 ? 'Halfway to the theme.' : 'Not sure it read the theme, mind.'}”`, 5);
       }));
       after(4 + judges.length * 4.5, () => {

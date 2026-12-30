@@ -124,23 +124,9 @@ export function buildStreet({ STREET, height }) {
   const out = new THREE.Group(), still = new THREE.Group(), lit = new THREE.Group();
   const box = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); still.add(m); return m; };
   const round = (r0, r1, h, n, color, x, y, z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), flat(color)); m.position.set(x, y, z); still.add(m); return m; };
-  // The pavings, each one mesh on the ground with its own small picture laid over and over.
+  // The pavings, each one mesh on the ground; only the boards have a picture, laid over and over.
   const LOOK = {
-    brick: { size: 1.6, draw(g, S) {                                       // a herringbone would swim at a distance: courses, every other one half a brick on
-      g.fillStyle = '#7d5a4c'; g.fillRect(0, 0, S, S);
-      const w = S / 8, h = S / 16; let r = 7;
-      for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { r = r * 1103515245 + 12345 & 0x7fffffff; const k = (r >> 8) % 100 / 100; g.fillStyle = `rgb(${150 + 34 * k | 0},${88 + 24 * k | 0},${70 + 18 * k | 0})`; g.fillRect((i + (j % 2) / 2) * w + 1, j * h + 1, w - 2, h - 2); if (i === -1 && j % 2) g.fillRect(7.5 * w + 1, j * h + 1, w - 2, h - 2); }
-    } },
-    sett: { size: 2.4, draw(g, S) {
-      g.fillStyle = '#8d8878'; g.fillRect(0, 0, S, S);
-      const w = S / 12; let r = 3;
-      for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) { r = r * 1103515245 + 12345 & 0x7fffffff; const k = (r >> 8) % 100 / 100; g.fillStyle = `rgb(${172 + 36 * k | 0},${166 + 34 * k | 0},${148 + 32 * k | 0})`; g.fillRect(i * w + 1.5, j * w + 1.5, w - 3, w - 3); }
-    } },
-    slab: { size: 3.6, draw(g, S) {                                        // big sandstone flags with red dust in the cracks
-      g.fillStyle = '#a9714c'; g.fillRect(0, 0, S, S);
-      const w = S / 3; let r = 11;
-      for (let j = 0; j < 3; j++) for (let i = -1; i < 3; i++) { r = r * 1103515245 + 12345 & 0x7fffffff; const k = (r >> 8) % 100 / 100, x = (i + j / 3) * w; g.fillStyle = `rgb(${206 + 24 * k | 0},${160 + 26 * k | 0},${118 + 26 * k | 0})`; for (const a of i === -1 ? [x, x + S] : [x]) g.fillRect(a + 3, j * w + 3, w - 6, w - 6); }
-    } },
+    brick: { hex: 0xa3634f }, sett: { hex: 0xa7a59f }, slab: { hex: 0xd0a077 },      // plain, in slabs of nearly one tone (Finn, 2026-12-29, of small stones underfoot: "too high detail")
     boards: { size: 3, draw(g, S) {                                        // a boardwalk gone silver
       g.fillStyle = '#5f594e'; g.fillRect(0, 0, S, S);
       const w = S / 12; let r = 5;
@@ -148,16 +134,18 @@ export function buildStreet({ STREET, height }) {
     } },
   };
   for (const [kind, L] of Object.entries(LOOK)) {
-    const pos = [], uv = [];
+    const pos = [], uv = [], rgb = [], tone = new THREE.Color();
     for (const [x0, z0, x1, z1, k = 'brick'] of STREET.paved) if (k === kind) {
       const nx = Math.ceil((x1 - x0) / 2), nz = Math.ceil((z1 - z0) / 2), P = (i, j) => { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; return [x, height(x, z) + 0.035, z]; };
-      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) { const p = P(i + a, j + b); pos.push(...p); uv.push(p[0] / L.size, p[2] / L.size); }
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const r = Math.sin(i * 127.1 + j * 311.7 + x0) * 43758.5453; if (L.hex) tone.setHex(L.hex).multiplyScalar(0.97 + 0.06 * (r - Math.floor(r))); for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) { const p = P(i + a, j + b); pos.push(...p); if (L.hex) rgb.push(tone.r, tone.g, tone.b); else uv.push(p[0] / L.size, p[2] / L.size); } }
     }
     if (!pos.length) continue;
-    const c = document.createElement('canvas'), S = c.width = c.height = 256; L.draw(c.getContext('2d'), S);
-    const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), look = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+    if (L.hex) { geo.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3)); look.vertexColors = true; } else {
+      const c = document.createElement('canvas'), S = c.width = c.height = 256; L.draw(c.getContext('2d'), S);
+      look.map = new THREE.CanvasTexture(c); look.map.wrapS = look.map.wrapT = THREE.RepeatWrapping; look.map.colorSpace = THREE.SRGBColorSpace; look.map.anisotropy = 8; geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    }
+    geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial(look));
     m.receiveShadow = true; out.add(m);
   }
   for (const [x0, z0, x1, z1] of STREET.kerbs) {
