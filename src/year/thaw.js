@@ -18,11 +18,13 @@ import { june } from './wren.js';
 import { lamps } from './lamps.js';
 import { THAW, SLOPE, CALL, SPRING } from './words.js';
 import { DONE } from './slope.js';
+import { YEAR_PLACES } from './places.js';
 
-const PI = Math.PI, SNOWY = 10.9, BARE = 0.2, LEVEL = 66.07, WREN = 0xe3b52e;      // the months it looks like, before the rain and after; and how high the water stands: the town's ground is level to a hand (65.8 to 66.0)
-const BOUNDS = [6, 110, -468, -398], LIGHTS = [96, -406, PI];      // LIGHTS: where you start under the northern lights: open water ahead, and the whole sky
-// Her way through the town, from the cabins round the fire to the bottom of the East Run: clear of everything that stands there by 1.6 m.
-const ROUTE = [[22, -439], [34, -439], [46, -437.3], [56.5, -434.4], [62, -432.6], [66.5, -434.4], [71, -434], [75.8, -430.5], [75.4, -425.6], [71, -422.8], [66.6, -423.8], [62.4, -427], [60.5, -431], [64, -436], [72, -441], [82, -444], [89, -446]];
+const PI = Math.PI, SNOWY = 10.9, BARE = 0.2, P = YEAR_PLACES.wheelhouse.thaw, LEVEL = P.level, WREN = 0xe3b52e;      // the months it looks like, before the rain and after; and how high the water stands: the town's ground is level to a hand (65.8 to 66.0)
+const BOUNDS = [6, 110, -468, -398], LIGHTS = P.lights;      // LIGHTS: where you start under the northern lights: open water ahead, and the whole sky
+// (Her way through the town, and why it ends where it does: places.js.)
+const ROUTE = P.route;
+const END = [...ROUTE.at(-1), 0.95];      // where she stops and you look at each other, and which way you look: up the street, at the lights
 export const rider = { who: COAT, mark: null };
 export const start = D => ({ x: ROUTE[0][0], z: ROUTE[0][1], face: PI / 2 });
 
@@ -52,7 +54,7 @@ export function steps(D) {
     const at = (x, z, a, i, more = {}) => { const F = only(D.folk(PARTY[i % PARTY.length], x, z, a, { rest: i % 3, ...more })); F.g.castShadow = false; A.party.push(F); return F; };
     SEATS.filter(s => s.k === 'fire').forEach((s, i) => { if (i % 4 !== 3) at(s.x, s.z, s.a, i, { sit: 1, seat: s.y, feet: [0, 0.46] }); }); SEATS.filter(s => s.k === 'bar').forEach((s, i) => { if (i !== 2) at(s.x, s.z, s.a + PI, i + 2, { sit: 1, seat: 0.62, feet: [0, 0.4] }); });
     for (const [k, u, v, i] of [['hut', -1.2, 4.2, 1], ['mug', -0.9, 3.0, 3], ['mug', -0.1, 3.2, 5], ['boots', 1.4, 3.2, 4], ['cabin2', 0.9, 4.4, 0]]) { const [x, z] = put(PLACES[k], u, v); at(x, z, PLACES[k].a + 0.3 * i, i); }
-    for (const [x, z] of [[40, -443.5], [66, -444], [82, -434], [57, -423.5], [30, -426]]) { const t = S.add(june(false)); t.traverse(o => o.isMesh && o.material.color.setHex(0x464b34)); t.position.set(x, height(x, z), z); t.scale.setScalar(1.5); }
+    for (const [x, z] of [[44, -451], [66, -444], [82, -434], [57, -423.5], [30, -426]]) { const t = S.add(june(false)); t.traverse(o => o.isMesh && o.material.color.setHex(0x464b34)); t.position.set(x, height(x, z), z); t.scale.setScalar(1.5); }
     const fire = only(S.add(new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.5, 7), new THREE.MeshBasicMaterial({ color: 0xffb43c, fog: false })))); fire.position.set(FIRE.x, height(FIRE.x, FIRE.z) + 0.85, FIRE.z); S.par((function* () { for (let t = 0; ;) { t += yield; fire.scale.set(1, 0.9 + 0.15 * Math.sin(t * 9) + 0.08 * Math.sin(t * 23), 1); } })());
   }
 
@@ -71,16 +73,17 @@ export function steps(D) {
     D.show('ride'); S.par(S.fade(0, 0.8));
     // s: how far along her way she is; near: how much she is your reflection yet and no more.
     let t = 0, s = 0, v = 0, mode = 0, held = 0, lost = 0; const len = way.length - 1, step = Math.hypot(way[1][0] - way[0][0], way[1][1] - way[0][1]), on = q => { const i = clamp(Math.floor(q), 0, len - 1), k = clamp(q - i); return [lerp(way[i][0], way[i + 1][0], k), lerp(way[i][1], way[i + 1][1], k)]; };
-    const nearest = () => { let m = 1e9, at = 0; way.forEach(([x, z], i) => { const d = Math.hypot(x - b.x, z - b.z); if (d < m) { m = d; at = i; } }); return at; };
+    const nearest = (from = 0, to = len) => { let m = 1e9, at = 0; way.forEach(([x, z], i) => { if (i < from || i > to) return; const d = Math.hypot(x - b.x, z - b.z); if (d < m) { m = d; at = i; } }); return at; };
     W.heading = face0;
     for (;;) {
       const dt = yield; t += dt; D.ride(dt); b.puddleIce = false; D.chase(dt); const mine = Math.hypot(b.vx, b.vz), was = W.heading;
       if (mode === 0) { if (t > 3.5 && b.x > 27 || t > 14) { mode = 1; W.g.visible = true; W.x = b.x - Math.sin(b.heading) * 13; W.z = b.z - Math.cos(b.heading) * 13; W.heading = b.heading; W.v = mine + 3; sound.tone({ type: 'sine', freq: 392, len: 1.6, vol: 0.03 }); } continue; }
       if (mode === 1) {      // she catches up, and is where your reflection should be
         const k = 1 - Math.exp(-dt * (0.7 + held * 2)); W.x = lerp(W.x + b.vx * dt, b.x, k); W.z = lerp(W.z + b.vz * dt, b.z, k); W.heading += D.wrap(b.heading - W.heading) * k; W.v = mine + Math.hypot(W.x - b.x, W.z - b.z) * 0.8; held = Math.min(2, held + (Math.hypot(W.x - b.x, W.z - b.z) < 1 ? dt : 0));
-        if (held >= 2 || t > 16) { mode = 2; s = nearest() + 1; v = mine; }
+        if (held >= 2 || t > 16) { mode = 2; s = nearest(0, len / 2) + 1; v = mine; }
       } else {               // and then she goes on, and waits when you are far behind
-        const q = nearest() + 7 / step, want = clamp(mine + (q - s) * step * 0.7, 0, 9) * (s - nearest() > 14 / step ? 0 : 1); v += clamp(want - v, -6 * dt, 4 * dt); s = Math.min(len, s + v * dt / step); const [x, z] = on(s), k = 1 - Math.exp(-dt * 5); W.x = lerp(W.x, x, k); W.z = lerp(W.z, z, k); const [fx, fz] = on(Math.min(len, s + 2 / step)); if (Math.hypot(fx - W.x, fz - W.z) > 0.4) W.heading += D.wrap(Math.atan2(fx - W.x, fz - W.z) - W.heading) * (1 - Math.exp(-dt * 7)); W.v = v;
+        const by = nearest(s - 35 / step, s + 12 / step), q = by + 7 / step, want = clamp(mine + (q - s) * step * 0.7, 0, 9) * (s - by > 14 / step ? 0 : 1);      // (only the stretch she is on: the way crosses itself)
+         v += clamp(want - v, -6 * dt, 4 * dt); s = Math.min(len, s + v * dt / step); const [x, z] = on(s), k = 1 - Math.exp(-dt * 5); W.x = lerp(W.x, x, k); W.z = lerp(W.z, z, k); const [fx, fz] = on(Math.min(len, s + 2 / step)); if (Math.hypot(fx - W.x, fz - W.z) > 0.4) W.heading += D.wrap(Math.atan2(fx - W.x, fz - W.z) - W.heading) * (1 - Math.exp(-dt * 7)); W.v = v;
         lost = Math.hypot(b.x - W.x, b.z - W.z) > 30 ? lost + dt : 0; if (lost > 12 || t > 150) break;      // (gone off some other way, or stopped to look: she finds you)
         if (s >= len - 0.5 && Math.hypot(b.x - W.x, b.z - W.z) < 7) break;
       }
@@ -91,7 +94,7 @@ export function steps(D) {
 
   // ---- She looks down, and there you are. ----
   function* two() {
-    const A = flood({ hour: 22, lit: 3.4, glow: 0xffd9a8, tint: [0.7, 0.68, 0.72] }), Q0 = A.Q; party(A); D.show('none'); const [x, z] = ROUTE.at(-1), q = set(D, K, { x, z }, { exact: true, yaw: -PI / 2 - 0.35 }), w = q.at(0, 1.15), her = only(D.folk(SOMEBODY, w.x, w.z, q.yaw + PI)), k = q.at(0.9, 1.5), bike = D.cyclist(SOMEBODY, BIKE); her.y = LEVEL + 0.01; Object.assign(bike, { x: k.x, z: k.z, heading: q.yaw + 1.2, v: 0 }); only(bike); bike.g.visible = false;
+    const A = flood({ hour: 22, lit: 3.4, glow: 0xffd9a8, tint: [0.7, 0.68, 0.72] }), Q0 = A.Q; party(A); D.show('none'); const [x, z, yaw] = END, q = set(D, K, { x, z }, { exact: true, yaw }), w = q.at(0, 1.15), her = only(D.folk(SOMEBODY, w.x, w.z, q.yaw + PI)), k = q.at(0.9, 1.5), bike = D.cyclist(SOMEBODY, BIKE); her.y = LEVEL + 0.01; Object.assign(bike, { x: k.x, z: k.z, heading: q.yaw + 1.2, v: 0 }); only(bike); bike.g.visible = false;
  const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.5, pitch: -0.5, turn: [0.5, 0.35], fov: 54 }), arm = K.hand(SKIN), G = mitten(WREN), at = V(w.x, LEVEL - 0.95, w.z), hers = only(S.add(mitten(WREN))), hv = V(0, 0, 0); K.eyes(E, 0.6); G.scale.setScalar(1.2); hers.scale.setScalar(1.9); S.add(G); G.visible = false;
     S.par((function* () { for (;;) { yield; her.hand(1, hv); hers.position.copy(hv).y -= 0.05; hers.rotation.set(her.want.hands ? 0 : PI, her.want.face, 0); her.see(V(E.at.x, 2 * LEVEL - E.at.y, E.at.z)); } })());
     yield* S.fade(0, 0.8); E.still = true; yield* Q0.move(E, { ...q.at(0, 0.1), y: LEVEL + 1.05 }, at, 1.6, 46); yield* S.wait(1.6); her.do('wave'); yield* S.wait(1.4);
@@ -99,7 +102,7 @@ export function steps(D) {
     yield* S.press(THAW.hold); let up = 0, going = true; G.visible = true; S.par((function* () { while (going) { up = Math.min(1, up + (yield) * 2.4); const e = ease(up); G.position.copy(E.p(0.15, lerp(-0.6, -0.16, e), 0.5)); G.quaternion.copy(D.camera.quaternion); G.rotateX(-0.2); arm.grip(E.p(0.15, lerp(-0.62, -0.2, e), 0.5), E.p(0.42, -0.6, 0.02), E.u, 0.03, 0.6); } })());
     yield* S.wait(1.3); her.want.hands = [null, [0.3, 1.2, 0.42]]; sound.tone({ type: 'sine', freq: 523, len: 1.8, vol: 0.04 }); yield* S.wait(2.6); her.want.hands = null; her.do('nod'); yield* S.wait(1.5);
     // Somebody calls, back there. She looks round, and goes; and the lamps in the water with her.
-    yield* S.fade(1, 0.35); going = false; arm.hide(); G.visible = false; her.g.visible = hers.visible = false; bike.g.visible = true; const a = Math.atan2(-1, -0.35), line = [...Array(16)].map((_, i) => [k.x + Math.sin(a) * i * 2.2, k.z + Math.cos(a) * i * 2.2 + Math.sin(i / 5) * 2]); bike.go(line, { v: 5 }); S.par((function* () { for (;;) bike.step(yield); })());
+    yield* S.fade(1, 0.35); going = false; arm.hide(); G.visible = false; her.g.visible = hers.visible = false; bike.g.visible = true; const line = D.spread([[k.x, k.z], [43, -442.5], [49, -437], [56.5, -434.4], [66.5, -434.4], [75, -431]]); bike.go(line, { v: 5 }); S.par((function* () { for (;;) bike.step(yield); })());
     E.shut = true; S.wide(true); D.near(false); const eye = q.cam(-1.2, 3.2, -2.8, q.v(0, 0, 3)); S.par(S.fade(0, 0.4)); S.par(S.shot([eye, V(line[4][0], LEVEL - 1, line[4][1]), 50], [eye.clone().add(V(0, 0.5, 0)), V(line[9][0], LEVEL - 1, line[9][1]), 44], 7)); yield* S.wait(4.2);
     for (let t = 0; t < 2.6;) { t += yield; A.k = 1 - ease(clamp(t / 2.4)); } for (const F of A.party) F.g.visible = false; bike.g.visible = false; yield* S.wait(1.6); yield* S.fade(1, 0.8);
   }
@@ -115,7 +118,7 @@ export function steps(D) {
 
   // ---- And they had all seen it. ----
   function* dry() {
-    const A = flood({ hour: 7.4, sky: 'fair', up: 0 }); A.k = 0; D.show('none'); const [x, z] = ROUTE.at(-1), q = set(D, K, { x, z }, { exact: true, yaw: -PI / 2 - 0.35 }), e = q.at(0.3, 1.7), cast = { Edie: folk('Edie', e.x, e.z, q.yaw + PI) };
+    const A = flood({ hour: 7.4, sky: 'fair', up: 0 }); A.k = 0; D.show('none'); const [x, z, yaw] = END, q = set(D, K, { x, z }, { exact: true, yaw }), e = q.at(0.3, 1.7), cast = { Edie: folk('Edie', e.x, e.z, q.yaw + PI) };
     for (const [n, u, v] of [['Frank', -1.7, 3.6], ['Wendell', 2.3, 4.4], ['Ferris', -0.4, 5.2]]) { const c = q.at(u, v); cast[n] = folk(n, c.x, c.z, q.yaw + PI + 0.5 * u); cast[n].see(V(c.x, LEVEL - 0.5, c.z)); }
     BELOW.alone = false; const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.6, pitch: -0.1, turn: [1, 0.5], fov: 52 }); K.eyes(E, 0.6); cast.Edie.see(V(e.x, LEVEL - 0.5, e.z)); yield* S.fade(0, 0.9); yield* S.wait(1.4); cast.Edie.see(E.at); yield* talk(E, cast, THAW.seen); yield* S.wait(0.8); yield* talk(E, cast, THAW.left); yield* S.wait(0.6); yield* S.fade(1, 1.2);
   }

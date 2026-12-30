@@ -32,7 +32,7 @@ export function cutRuns(world) {
   for (const list of [world.BUSHES, world.PLANTS]) { let n = 0; for (const p of list) if (!on(p[0], p[1]) && !thin.shrub(p[0], p[1])) list[n++] = p; list.length = n; }   // and the shrubs
   return world.clearTrees((x, z) => thin.gone(x, z) || on(x, z));
 }
-function measured(p, world) {
+export function measured(p, world) {
   p.s = [0]; for (let i = 1; i < p.pts.length; i++) p.s.push(p.s[i - 1] + Math.hypot(p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]));
   p.len = p.s.at(-1); p.drop = world.height(...p.pts[0]) - world.height(...p.pts.at(-1)); p.grade = p.drop / p.len;
   let steep = 0; for (let i = 0, j = 0; i < p.pts.length; i++) { while (j < p.pts.length - 1 && p.s[j] - p.s[i] < 30) j++; const d = p.s[j] - p.s[i]; if (d > 25) steep = Math.max(steep, (world.height(...p.pts[i]) - world.height(...p.pts[j])) / d); }
