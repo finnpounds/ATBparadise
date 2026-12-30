@@ -4371,7 +4371,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     parkPose(null); rolls = vault = null;
     if (!left || callMode() === 'walk' || Math.hypot(left.x - at.x, left.z - at.z) < 0.9) { const side = at.heading + Math.PI / 2; left = { x: at.x + Math.sin(side) * 0.9, z: at.z + Math.cos(side) * 0.9, heading: at.heading }; }
     Object.assign(bike, { x: left.x, z: left.z, heading: left.heading, y: world.height(left.x, left.z), vx: 0, vz: 0, vy: 0, lean: 0, pitch: 0, walking: false, carry: false });
-    afoot = true; parkBike(); drawBike(0.02);
+    afoot = true; parkBike(); drawBike(0.02); mode.wait = 0.35;      // △ tapped twice, as off the bike: the second is nothing here
     gearWas = was; gearSaid = 6; gearPress(0, true, false);
     sound.footstep?.(underfoot(at.x, at.z), true);
   }

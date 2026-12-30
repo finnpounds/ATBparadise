@@ -5726,9 +5726,9 @@ function readPad() {
   const tri = B(3) > 0.5 && !mounted.up(), triNow = performance.now();
   // Twice within 0.35 s while rolling (up to a jog's pace and a bit): off the bike and running, the first tap's foot already down.
   if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && stepOff()) { triWas = tri; triAt = 0; return null; }
-  // On a board or skis there is nothing to walk: held, △ gets you off, a lift beside you or not.
+  // On a board or skis there is nothing to walk: tapped, △ gets you off, rolling too, and held it does with a lift beside you.
   if (tri && triWas && triOff && triNow - triAt > 250) { triOff = false; if (!busy && !settings.isOpen() && stepOff()) { triWas = tri; triAt = 0; return null; } }
-  if (tri && !triWas) { triOff = gearLoose(); triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && (Math.hypot(bike.vx, bike.vz) < 2.5 || rollingOffer()); }
+  if (tri && !triWas) { triOff = gearLoose(); triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && (Math.hypot(bike.vx, bike.vz) < 2.5 || triOff || rollingOffer()); }
   if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || overSprint()) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
   if (nav.square && !busy && !settings.isOpen() && atCounter()) { nav.square = false; openParts('shop'); }   // Square at a counter: the shop
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
@@ -7319,14 +7319,14 @@ function doAction(all = false) {               // all: on a board or skis, every
   }
   if (skiing.on()) {
     if (activities.busy()) return;
-    return gearPick('On skis', skiOffers(all));
+    return gearPick('On skis', skiOffers(all), all);
   }
   if (skating.on()) {
     if (activities.busy()) return;
     // Off a jump on the board with air under it: the paraglider, as from the bike, which is under you when you come down.
     const B = skating.board();
     if (B.air && !B.fall && B.alt - world.height(B.x, B.z) > 2 && hasWing(state)) { const kind = B.kind; skating.leap(); firstFrame = true; if (activities.paraRiding()) return; skating.catch(kind, bike.x, bike.y, bike.z, bike.vx, bike.vy, bike.vz, bike.heading); return; }
-    return gearPick('On the board', skateOffers(all));
+    return gearPick('On the board', skateOffers(all), all);
   }
   if (railbiking?.on()) { const c = railbiking.choices(); return c.length > 1 ? activities.menu('The rail cart', c.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), go: o.go }))) : c[0]?.go(); }
   if (homeDays?.on()) return homeDays.press();        // in one of Homespoke's own scenes
@@ -7597,8 +7597,8 @@ function backOnBoard() {
 // taken at once, and △ held is off. all: the rest as well (d-pad, Tab): setting up, other boards, other skis.
 const offRow = () => skiing.on() ? { label: 'take the skis off', note: 'And walk about', go: gearOff, alt: true } : { label: 'get off the board', note: 'And walk about', go: gearOff, alt: true };
 const gearRow = o => ({ ...o, label: o.label[0].toUpperCase() + o.label.slice(1) });
-function gearPick(title, list) {
-  if (!list.length) return;
+function gearPick(title, list, all) {
+  if (!list.length) return all ? undefined : gearOff();        // rolling: off it, at a run
   const rest = list.filter(o => !o.alt).map(gearRow), off = list.find(o => o.alt);
   if (list.length === 1 || !off || list[0].now) return list[0].go();
   activities.menu(title, activities.withHop(rest, gearRow(off)));
