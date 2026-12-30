@@ -1,0 +1,190 @@
+// The little planet as plain numbers: its heights, its rivers, what floats over it and what is in the way. No drawing, so tools/check.mjs can run it in node.
+// North is -z. Metres. All water lies at height 0. Fly off one side and you come back on the other: ROUND metres is once round.
+export const ROUND = 1400, CELL = 4, HALF = 640, N = HALF * 2 / CELL, W = N + 1, NONE = -1000, DEEP = -14;
+const TAU = Math.PI * 2;
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
+export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+export function dice(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+export function noise(x, z) {                                   // -1 to 1
+  const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
+  return 2 * mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v) - 1;
+}
+// The same place, on the side of the planet nearest to `ref`.
+export const nearer = (v, ref) => v - ROUND * Math.round((v - ref) / ROUND);
+// How far the land has dropped away d metres off: the picture is bent this much (scenery.js), so anything that asks "what is under the ring" must be too.
+export const BEND = { from: 110, k: 1 / 1500 };
+export const drop = d => (d > BEND.from ? (d - BEND.from) ** 2 * BEND.k : 0);
+
+// ---- The land ----
+export const START = { x: 66, z: 286, yaw: Math.PI };
+export const LAKE = { x: 0, z: 0, r: 108 };
+export const TOWNS = [
+  { id: 'middling', name: 'Middling', x: 0, z: 0, r: 40, y: 3.4 },
+  { id: 'ossel', name: 'Ossel', x: 112, z: -262, r: 46, y: 40 },
+  { id: 'vant', name: 'Vant', x: -292, z: 226, r: 42, y: 2.4 },
+  { id: 'quorum', name: 'The Quorum', x: 306, z: -92, r: 46, y: 46 },
+];
+export const RIVERS = [
+  { w: 14, at: [[0, -90], [-42, -165], [28, -238], [-22, -312]] },
+  { w: 15, at: [[-90, 25], [-165, 62], [-212, 132], [-292, 226]] },
+  { w: 16, at: [[90, 12], [168, 52], [240, 10], [306, 62], [384, 26], [470, 90], [640, 120]] },
+  { w: 15, at: [[20, 98], [-24, 182], [36, 256], [6, 340], [60, 430], [50, 640]] },
+];
+export const POOLS = [{ x: -22, z: -318, r: 44 }, { x: -332, z: -62, r: 34 }, { x: 232, z: 246, r: 32 }];
+export function toRiver(x, z) {                                 // metres to the nearest bank line; under 0 is in the water
+  let best = 1e9;
+  for (const r of RIVERS) for (let i = 1; i < r.at.length; i++) {
+    const [ax, az] = r.at[i - 1], [bx, bz] = r.at[i], ux = bx - ax, uz = bz - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1);
+    best = Math.min(best, Math.hypot(x - ax - ux * t, z - az - uz * t) - r.w);
+  }
+  for (const p of POOLS) best = Math.min(best, Math.hypot(x - p.x, z - p.z) - p.r);
+  return best;
+}
+export const PATHS = [[[66, 292], [52, 210], [22, 150], [4, 108], [0, 30]], [[4, -36], [40, -120], [90, -170], [104, -222]], [[52, 210], [130, 150], [150, 96], [210, -40], [262, -78]], [[22, 150], [-60, 172], [-130, 160], [-190, 210], [-250, 222]]];
+export function toPath(x, z) { let best = 1e9; for (const p of PATHS) for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], ux = bx - ax, uz = bz - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1); best = Math.min(best, Math.hypot(x - ax - ux * t, z - az - uz * t)); } return best; }
+const coast = a => 492 + 46 * Math.sin(2 * a + 1) + 34 * Math.sin(3 * a + 2.1) + 20 * Math.sin(5 * a) + 12 * Math.sin(9 * a + 0.7);
+function rawHeight(x, z) {
+  const r = Math.hypot(x, z), R = coast(Math.atan2(z, x)), rough = noise(x / 13 + 9, z / 13), wob = noise(x / 34, z / 34 + 4);
+  let h = 8 + 4.5 * noise(x / 74, z / 74) + 2.2 * noise(x / 27 + 3, z / 27) + 0.6 * rough;
+  h += 26 * Math.exp(-(((x + 380) / 90) ** 2 + ((z + 60) / 110) ** 2)) + 16 * Math.exp(-(((x - 170) / 70) ** 2 + ((z - 330) / 60) ** 2));   // the west wood, the south downs
+  // The mountains in the north, in steps, as the ice left them.
+  let m = 128 * Math.exp(-(((x + 70) / 190) ** 2 + ((z + 400) / 105) ** 2)) + 74 * Math.exp(-(((x - 190) / 105) ** 2 + ((z + 330) / 80) ** 2)) + 9 * wob;
+  if (m > 8) { const s = m / 15, i = Math.floor(s); m = 15 * (i + smooth(0.62, 0.98, s - i)) + 1.2 * rough; h = Math.max(h, h * 0.45 + m); }
+  // Flat-topped hills in the east, and the river's canyon between them.
+  const e = noise(x / 80 + 2.4, z / 80 + 7.7) + 0.9 * smooth(250, 90, Math.hypot(x - 330, z + 40)) - 0.25 + 0.1 * rough; h = mix(h, 27 + 1.4 * wob, smooth(0.28, 0.36, e) * smooth(140, 190, x)); h = mix(h, 46 + 1.2 * wob, smooth(0.62, 0.7, e) * smooth(170, 220, x));
+  // The lagoon in the south-west: sand bars and blue water.
+  const g = smooth(215, 140, Math.hypot(x + 320, z - 250) + 18 * wob); h = mix(h, 1.2 + 6.5 * noise(x / 38 + 11, z / 38) - 1.2, g);
+  h = mix(h, DEEP, smooth(R - 34, R + 46, r + 14 * wob));
+  for (const t of TOWNS) if (t.id !== 'middling') h = mix(h, t.y, smooth(t.r + 20, t.r, Math.hypot(x - t.x, z - t.z)));
+  h = mix(h, 7.5, smooth(26, 14, Math.hypot(x - START.x, z - START.z)));
+  const d = toRiver(x, z) + 3 * wob, steep = 9 + 5 * smooth(20, 6, h); h = mix(h, Math.min(h, -5.5), smooth(steep, -5, d) * smooth(TOWNS[2].r - 2, TOWNS[2].r + 14, Math.hypot(x - TOWNS[2].x, z - TOWNS[2].z)));
+  h = mix(h, -8, smooth(LAKE.r + 14, LAKE.r - 14, r + 5 * wob)); h = mix(h, TOWNS[0].y, smooth(TOWNS[0].r + 9, TOWNS[0].r, r));
+  return h;
+}
+export const H = new Float32Array(W * W);
+for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) H[j * W + i] = rawHeight(i * CELL - HALF, j * CELL - HALF);
+export function terrain(x, z) {
+  const u = (x + HALF) / CELL, v = (z + HALF) / CELL; if (!(u > 0 && v > 0 && u < N && v < N)) return DEEP;
+  const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, k = j * W + i;
+  return f + g < 1 ? H[k] + f * (H[k + 1] - H[k]) + g * (H[k + W] - H[k]) : H[k + W + 1] + (1 - f) * (H[k + W] - H[k + W + 1]) + (1 - g) * (H[k + 1] - H[k + W + 1]);
+}
+export const slopeAt = (x, z) => [(terrain(x + 1.5, z) - terrain(x - 1.5, z)) / 3, (terrain(x, z + 1.5) - terrain(x, z - 1.5)) / 3];
+export const inWater = (x, z) => terrain(x, z) < -0.35;
+
+// ---- What stands on it, and floats over it ---- isle: a floating island (its top a floor); cyl: upright, round; box: turned by `rot`. top: may be stood on.
+export const solids = [], grid = new Map(), BIN = 16;
+export function addSolid(s) {
+  solids.push(s); s.reach = s.k === 'box' ? Math.hypot(s.hw, s.hd) : s.r; s.cos = Math.cos(s.rot ?? 0); s.sin = Math.sin(s.rot ?? 0); s.top ??= true;
+  for (let i = Math.floor((s.x - s.reach - 2) / BIN); i <= Math.floor((s.x + s.reach + 2) / BIN); i++) for (let j = Math.floor((s.z - s.reach - 2) / BIN); j <= Math.floor((s.z + s.reach + 2) / BIN); j++) { const key = i * 4096 + j; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(s); }
+  return s;
+}
+export const movers = [];                                       // things that carry you as they go: the sky whales' backs. Same shape as an isle, with vx, vz.
+const NOBODY = [], near = (x, z) => grid.get(Math.floor(x / BIN) * 4096 + Math.floor(z / BIN)) ?? NOBODY, way = [0, 0];
+function depth(s, x, z, y) {                                     // how far (x, z) is inside it sideways (over 0: in), and in `way` the way out
+  const dx = x - s.x, dz = z - s.z;
+  if (s.k === 'box') {
+    const a = dx * s.cos - dz * s.sin, b = dx * s.sin + dz * s.cos, pa = s.hw - Math.abs(a), pb = s.hd - Math.abs(b);
+    if (pa < 0 && pb < 0) { const l = Math.hypot(pa, pb), na = -Math.sign(a) * pa / l, nb = -Math.sign(b) * pb / l; way[0] = na * s.cos + nb * s.sin; way[1] = -na * s.sin + nb * s.cos; return -l; }
+    const na = pa < pb ? Math.sign(a) || 1 : 0, nb = pa < pb ? 0 : Math.sign(b) || 1; way[0] = na * s.cos + nb * s.sin; way[1] = -na * s.sin + nb * s.cos; return Math.min(pa, pb);
+  }
+  const d = Math.hypot(dx, dz) || 1e-6; way[0] = dx / d; way[1] = dz / d; return (s.k === 'isle' ? s.r * clamp((y - s.y0) / (s.y1 - s.y0), 0, 1) ** 0.6 : s.r) - d;
+}
+// The highest thing to stand on at (x, z) for feet at y; `on.what` is the mover it was, if it was one.
+export const on = { what: null };
+export function groundAt(x, z, y, step = 0.5) {
+  let g = terrain(x, z); on.what = null; for (const s of near(x, z)) if (!s.off && s.top && s.y1 <= y + step && s.y1 > g && depth(s, x, z, s.y1) > 0) g = s.y1;
+  for (const s of movers) if (s.y1 <= y + step + 0.6 && s.y1 > g && Math.hypot(x - s.x, z - s.z) < s.r) { g = s.y1; on.what = s; }
+  return g;
+}
+export const floorAt = (x, z, y, step = 0.5) => Math.max(0, groundAt(x, z, y, step));   // the same, the water's top being a floor too
+export function blocked(x, z, y0, y1, body) {                    // what a body of this radius is into: [nx, nz, how deep], the deepest; or null
+  let best = 0, nx = 0, nz = 0; for (const s of near(x, z)) { if (s.off || s.y1 <= y0 || s.y0 >= y1) continue; const d = depth(s, x, z, y0) + body; if (d > best) { best = d; nx = way[0]; nz = way[1]; } }
+  return best > 0 ? [nx, nz, best] : null;
+}
+export function inside(x, y, z, pad = 0) {
+  if (terrain(x, z) > y) return true; if (y > 230) return false;
+  for (const s of near(x, z)) if (!s.off && !s.thin && y < s.y1 + pad && y > s.y0 - pad && depth(s, x, z, y) > -pad) return true;
+  for (const s of movers) if (y < s.y1 && y > s.y0 && Math.hypot(x - s.x, z - s.z) < s.r) return true;
+  return false;
+}
+// Along a line until something is in the way: how far, or `far`. seen: the line is one on the screen, so it follows the planet round.
+export function cast(ox, oy, oz, dx, dy, dz, far, step = 0.7, pad = 0, seen = false) {
+  const flat = Math.hypot(dx, dz), hit = t => inside(ox + dx * t, oy + dy * t + (seen ? drop(t * flat) : 0), oz + dz * t, pad);
+  for (let t = step; t < far; t += t > 90 ? step * 1.8 : step) if (hit(t)) { let a = Math.max(0, t - step * 1.8), b = t; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (hit(m)) b = m; else a = m; } return a; }
+  return far;
+}
+let feet = 0;                                                   // as the horse asks for it (robots/lib/horse.js)
+export const horseWorld = { HALF: 1e6, GRINDS: [], feetAt(y) { feet = y; }, surfaceAt: (x, z) => (inWater(x, z) && groundAt(x, z, feet, 0.5) < -0.3 ? 'water' : 'grass'), height: (x, z) => { const g = groundAt(x, z, feet, 0.5); return g < -0.3 ? Math.max(g, -0.35) : g; }, blocked: (x, z, up, y, body) => blocked(x, z, y, y + 1.1, body) };
+
+const isle = (x, z, y, r, more) => addSolid({ k: 'isle', x, z, r, y1: y, y0: y - r * 1.35 - 2, ...more }), box = (x, z, hw, hd, y0, y1, rot = 0, more) => addSolid({ k: 'box', x, z, hw, hd, y0, y1, rot, ...more }), cyl = (x, z, r, y0, y1, more) => addSolid({ k: 'cyl', x, z, r, y0, y1, ...more });
+export const isles = [];
+{
+  const put = (...a) => isles.push(isle(...a)), rnd = dice(19);
+  for (let i = 0; i < 17; i++) { const a = 0.4 + i * 0.52, r = 62 + 8 * Math.sin(i * 1.7); put(Math.cos(a) * r, Math.sin(a) * r, 9 + i * 5.4, 4.6 + 1.6 * Math.sin(i * 2.3)); }          // the stair over the lake, up to the garden
+  put(-66, -72, 104, 42, { big: true, name: 'garden' }); put(-128, -98, 116, 13); put(-28, -128, 112, 10); put(-74, -84, 124, 11);
+  for (const [x, z, y, r] of [[96, 268, 14, 6], [108, 252, 19, 5], [124, 244, 25, 7], [138, 258, 32, 5], [128, 274, 39, 6], [108, 280, 47, 11]]) put(x, z, y, r);              // a first few by the camp
+  for (const [x, z, y, r] of [[268, -128, 54, 7], [246, -140, 62, 6], [222, -138, 70, 8], [172, -128, 82, 34, 1], [140, -170, 92, 9], [150, -92, 94, 8]]) put(x, z, y, r, { big: r > 30, name: r > 30 ? 'shelf' : undefined });
+  for (const [x, z, y, r] of [[-236, 196, 16, 7], [-222, 222, 26, 6], [-240, 252, 36, 9], [-270, 276, 46, 7], [-304, 284, 56, 14], [-342, 262, 66, 8], [-356, 226, 78, 18]]) put(x, z, y, r);
+  for (let n = 0; n < 400 && isles.length < 66; n++) { const a = rnd() * TAU, d = 150 + 390 * rnd(), x = Math.cos(a) * d, z = Math.sin(a) * d, r = 7 + 17 * rnd() ** 2, y = Math.max(terrain(x, z), 0) + r * 1.4 + 26 + 60 * rnd(); if (isles.every(s => Math.hypot(s.x - x, s.z - z) > s.r + r + 22) && TOWNS.every(t => Math.hypot(t.x - x, t.z - z) > t.r + r + 14)) put(x, z, y, r); }
+}
+// The bridge into Middling, and stone arches over the rivers to fly under.
+export const bridge = []; for (let i = 0; i < 9; i++) { const z = 118 - i * 9.6; bridge.push(box(2, z, 2.6, 4.9, 2.6 + 1.7 * Math.sin((i + 0.5) / 9 * Math.PI), 3.3 + 1.7 * Math.sin((i + 0.5) / 9 * Math.PI))); }
+export const arches = [[-8, 300, 0.2, 27], [204, 30, 1.0, 30], [345, 44, 1.2, 34], [-6, -205, 0.5, 26], [-190, 98, 1.1, 27], [430, 60, 0.7, 30], [-420, 60, 2.2, 30]].map(([x, z, rot, r]) => {
+  const y = Math.min(terrain(x + Math.cos(rot) * r, z - Math.sin(rot) * r), terrain(x - Math.cos(rot) * r, z + Math.sin(rot) * r)) - 2, thick = r * 0.17;
+  for (let i = 0; i < 15; i++) { const a = (i + 0.5) / 15 * Math.PI, u = Math.cos(a) * r, h = y + Math.sin(a) * r * 1.05, low = i === 0 || i === 14; box(x + Math.cos(rot) * u, z - Math.sin(rot) * u, r * 0.12, thick, low ? y - 8 : h - thick * (1 + 0.9 * Math.abs(Math.cos(a))), h + thick * (1 + 0.5 * Math.abs(Math.cos(a))), rot); }
+  return { x, y, z, rot, r, thick };
+});
+// Heat spires: what kept them warm in the dark. Nobody needs them now; the hook likes them.
+export const spires = [[150, 210, 58], [-120, 250, 64], [-240, -40, 72], [60, -150, 60], [250, 130, 66], [-120, -230, 78], [420, -60, 60], [330, 210, 62], [-420, 150, 58]].map(([x, z, h]) => { const y = Math.max(terrain(x, z), -4); cyl(x, z, 2.3, y - 3, y + h); return { x, y, z, h }; });
+
+// ---- The three nations, and Middling, which is nobody's ----
+export const houses = [];
+{
+  const rnd = dice(23);
+  for (const t of TOWNS) for (let n = 0, tries = 0; n < (t.id === 'middling' ? 9 : 13) && tries < 500; tries++) {
+    const a = rnd() * TAU, d = t.r * (0.42 + 0.5 * rnd()), x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, tall = t.id === 'quorum', r = tall ? 2.4 + 1.8 * rnd() : 3 + 2.2 * rnd(), h = tall ? 11 + 17 * rnd() : r * (1.1 + 0.7 * rnd());
+    if (Math.abs(terrain(x, z) - t.y) > 0.6 || Math.abs(x - 2) < 6.5 && z > 0 && t.id === 'middling' || houses.some(q => Math.hypot(q.x - x, q.z - z) < q.r + r + 3)) continue;
+    houses.push({ town: t.id, x, z, y: t.y, r, h, turn: rnd() * TAU, pick: rnd() }); cyl(x, z, r, t.y - 2, t.y + h * (tall ? 1 : 0.8)); n++;
+  }
+}
+export const KEEPERS = [
+  { id: 'pim', name: 'Pim', x: START.x - 7, z: START.z - 9 }, { id: 'office', name: 'Ondry', x: 4, z: -6 }, { id: 'ossel', name: 'Hask', x: 112, z: -256 }, { id: 'vant', name: 'Dabb', x: -288, z: 222 }, { id: 'quorum', name: 'Clerk Nine', x: 302, z: -90 },
+];
+for (const k of KEEPERS) { k.y = terrain(k.x, k.z); box(k.x, k.z - 1.5, 1.7, 0.5, k.y - 1, k.y + 1.05); }
+
+// ---- Where probes come down ---- in the water, for the water. y: what they stand on.
+export const SITES = [
+  { id: 'ford', name: 'the south ford', x: -24, z: 182 }, { id: 'canyon', name: 'the east canyon', x: 240, z: 12 }, { id: 'mouth', name: 'the lagoon mouth', x: -212, z: 132 }, { id: 'tarn', name: 'the glacier tarn', x: -22, z: -314 },
+  { id: 'wood', name: 'the west wood pool', x: -332, z: -62 }, { id: 'springs', name: 'the warm springs', x: 232, z: 246 }, { id: 'delta', name: 'the east delta', x: 462, z: 84 }, { id: 'shelf', name: 'the high shelf', x: 172, z: -128, y: 82, r: 26 },
+];
+for (const s of SITES) { s.y ??= Math.max(terrain(s.x, s.z), -2.5); s.r ??= 74; }
+export const DRAFTS = [{ x: 44, z: 236, r: 8, y: 4, top: 74 }, { x: 0, z: 62, r: 8, y: 0, top: 118 }, { x: 146, z: 40, r: 8, y: 4, top: 92 }, { x: -150, z: 110, r: 8, y: 2, top: 90 }, { x: 70, z: -190, r: 8, y: 10, top: 124 }, { x: -60, z: -260, r: 9, y: 4, top: 150 }, { x: 276, z: 20, r: 8, y: 0, top: 104 }, { x: -260, z: -20, r: 9, y: 6, top: 104 }, { x: -324, z: 190, r: 8, y: 0, top: 96 }];
+
+// ---- Poisoned ground ---- 1 where a probe has turned it black, 0 where it is well. The land, the grass and the water all read it.
+export const black = new Float32Array(W * W);
+export const cellAt = (x, z) => { const i = Math.round((x + HALF) / CELL), j = Math.round((z + HALF) / CELL); return i < 0 || j < 0 || i >= W || j >= W ? -1 : j * W + i; };
+export const blackAt = (x, z) => { const k = cellAt(x, z); return k < 0 ? 0 : black[k]; };
+// How black a probe at `s` makes the place d metres off, `river` metres from the bank: all round it, and a long way down the water.
+export const taint = (s, x, z) => { const d = Math.hypot(x - s.x, z - s.z) + 9 * noise(x / 16, z / 16); return Math.max(smooth(s.r, s.r - 14, d), smooth(s.r * 3.1, s.r * 2, d) * smooth(4, -1, toRiver(x, z) + 2.5 * noise(x / 7, z / 7))); };
+
+// ---- Trees, rocks, mushrooms ----
+export const trees = [], rocks = [], shrooms = [];
+export const clear = (x, z, y, r) => !blocked(x, z, y + 0.2, y + 5, r);
+{
+  const rnd = dice(41), bins = new Map(), key = (x, z) => Math.floor(x / 12) * 999 + Math.floor(z / 12);
+  const free = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of bins.get(key(x + i * 12, z + j * 12)) ?? []) if ((t.x - x) ** 2 + (t.z - z) ** 2 < r * r) return false; return true; };
+  const put = (x, z, y, kind, k, land) => { const t = { x, z, y, kind, k, turn: rnd() * TAU, hue: rnd(), land }; cyl(x, z, 0.32 * k, y - 1, y + 5 * k, { top: false }); trees.push(t); const q = key(x, z); if (!bins.has(q)) bins.set(q, []); bins.get(q).push(t); };
+  for (const [x, z, k] of [[-300, -140, 5], [-392, -20, 5.6], [-270, 40, 4.6], [150, 356, 4.4], [-120, 330, 4.8]]) { const y = terrain(x, z); if (y > 1) { put(x, z, y - 0.6, 'umbrella', k, 'great'); cyl(x, z, 2.4 * k, y + 7.4 * k, y + 8.6 * k); } }
+  for (let n = 0; n < 16000 && trees.length < 1020; n++) {
+    const x = (rnd() * 2 - 1) * 540, z = (rnd() * 2 - 1) * 540, y = terrain(x, z); if (y < 1.6 || y > 92) continue; const [sx, sz] = slopeAt(x, z); if (Math.hypot(sx, sz) > 0.6) continue;
+    const west = smooth(-150, -230, x) * smooth(150, 60, z), wood = noise(x / 46 + 7, z / 46 + 2) + 0.55 * west; if (wood < (rnd() < 0.1 ? -1 : 0.16) || !free(x, z, 5.4) || toPath(x, z) < 5) continue;
+    if (Math.hypot(x - START.x, z - START.z) < 24 || TOWNS.some(t => Math.hypot(x - t.x, z - t.z) < t.r + 3) || SITES.some(s => Math.hypot(x - s.x, z - s.z) < 34) || !clear(x, z, y, 3)) continue;
+    const land = west > 0.4 ? 'bloom' : z < -190 || y > 40 ? 'cold' : x < -190 && z > 90 ? 'lagoon' : x > 190 ? 'east' : 'meadow';
+    put(x, z, y, { bloom: ['round0', 'round1', 'oak'], cold: ['spruce0', 'spruce0', 'birch'], lagoon: ['umbrella', 'willow'], east: ['umbrella', 'clouds'], meadow: ['round0', 'oak', 'birch', 'round1'] }[land][Math.floor(rnd() * 9) % { bloom: 3, cold: 3, lagoon: 2, east: 2, meadow: 4 }[land]], 0.85 + 0.65 * rnd(), land);
+  }
+  for (const s of isles) if (s.r > 6) for (let n = 0, m = s.big ? 9 : s.r > 12 ? 3 : 1; n < m; n++) { const a = rnd() * TAU, r = s.r * (0.5 + 0.32 * rnd()), x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; if (clear(x, z, s.y1, 2) && !SITES.some(q => Math.hypot(q.x - x, q.z - z) < 14)) put(x, z, s.y1, rnd() < 0.5 ? 'round1' : 'birch', 0.55 + 0.4 * rnd(), rnd() < 0.5 ? 'bloom' : 'meadow'); }
+  for (let n = 0; n < 4000 && rocks.length < 210; n++) { const x = (rnd() * 2 - 1) * 530, z = (rnd() * 2 - 1) * 530, y = terrain(x, z), k = 0.5 + 2.6 * rnd() ** 2; if (y < -3 || !free(x, z, 3 + k) || toPath(x, z) < 5 || TOWNS.some(t => Math.hypot(x - t.x, z - t.z) < t.r) || !clear(x, z, y, k) || Math.hypot(x - START.x, z - START.z) < 14) continue; rocks.push({ x, z, y, k, turn: rnd() * TAU }); if (k > 0.8) cyl(x, z, k * 0.85, y - 1, y + k * 0.62); }
+  for (let n = 0; n < 4000 && shrooms.length < 34; n++) { const a = rnd() * TAU, d = 120 + 380 * rnd(), x = n < 6 ? [90, 44, 78, 20, 118, 62][n] : Math.cos(a) * d, z = n < 6 ? [278, 268, 246, 206, 232, 196][n] : Math.sin(a) * d, y = terrain(x, z), [sx, sz] = slopeAt(x, z); if (y < 1.4 || y > 70 || Math.hypot(sx, sz) > 0.3 || !clear(x, z, y, 2) || !free(x, z, 4) || shrooms.some(s => Math.hypot(s.x - x, s.z - z) < 16)) continue; shrooms.push({ x, y, z }); }
+}

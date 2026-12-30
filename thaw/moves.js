@@ -1,0 +1,162 @@
+// How you move: on foot, dashing, by jetpack, wingsuit, canopy and hook, in the skiff and in the seaplane. No drawing. The horse has rules of its own (robots/lib/horse.js).
+// Every number is a guess to be put right by feel.
+import { groundAt, floorAt, terrain, slopeAt, blocked, inside, cast, inWater, on, DRAFTS, START, clamp, wrap } from './planet.js';
+
+export const RUN = { speed: 8.8, sprint: 12.5, up: 62, air: 26, jump: 10.4, second: 9.8, rise: 21, fall: 29, late: 0.12, early: 0.14, swim: 6 };
+// secs: of fuel; then how long to fill it: standing, and in the air. rest: s after the last puff before it starts to fill.
+export const JET = { push: 48, most: 9, secs: 1.4, ground: 0.6, air: 1.7, rest: 0.25, wait: 0.18 };
+export const DASH = { speed: 27, secs: 0.17, cost: 0.28, rest: 0.42 };
+// The two wings fly by Best Day Ever's rules (its src/flight.js): speed and height are one store of energy. The stick on dives, back swoops up or slows, over banks, and the bank turns you.
+export const WING = { slow: 13, trim: 21, fast: 32, sink: 2.3, best: 17, k: 0.02, bank: 1.05, roll: 4, dive: 48, steep: 1.05, zoom: 1.05, pull: 4.8, quick: 4, grip: 0.5 };
+export const CANOPY = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.0, best: 9, k: 0.05, bank: 0.68, roll: 3, dive: 28, steep: 1.05, zoom: 1.05, pull: 3.2, quick: 4, grip: 0.5 };
+// fling: what you are thrown forward with as it lets go, and the least you leave with; up: and upward.
+export const HOOK = { reach: 78, pull: 125, most: 37, fling: 8, least: 27, up: 6.5 };
+// Best Day Ever's helicopter, quicker off the mark: on goes along the nose, over turns, let go hovers; down and on dives, up and back swoops.
+export const SKIFF = { fast: 34, back: 12, accel: 1.4, turn: 1.8, climb: 12, sink: 11, dive: 50, plunge: 24, swoop: 0.8 };
+export const PLANE = { slow: 17, trim: 36, fast: 62, accel: 0.9, bank: 1.2, roll: 4.5, turn: 1.5, pitch: 2.8, nose: 0.95, water: 27, off: 20 };
+const BODY = 0.42, TALL = 1.6, STEP = 1 / 120, c01 = x => clamp(x, 0, 1);
+export const kit = { tank: 1, reach: 1, fling: 1, plane: 1 };   // what the shops have made better
+
+export const newYou = () => ({ x: START.x, y: terrain(START.x, START.z), z: START.z, vx: 0, vy: 0, vz: 0, heading: START.yaw, grounded: true, jumps: 0, off: 0, asked: 9, held: 0, fuel: 1, dry: 9, jet: false, air: null, s: 0, dip: 0, lift: 0, bank: 0, hook: null, stride: 0, tuckT: 0, along: [0, 1], dash: 0, dashT: 0, dx: 0, dz: 1, sprint: false, swim: false, safe: [START.x, terrain(START.x, START.z), START.z], safeT: 0, land: 0, events: [] });
+const say = (p, kind, more) => p.events.push({ kind, ...more });
+export const inDraft = (x, y, z) => DRAFTS.find(d => y > d.y - 1 && y < d.top && Math.hypot(x - d.x, z - d.z) < d.r);
+
+// w: { dx, dz, m: the way to go over the ground and how hard; sx, sy: the stick itself (sy: on); jump, jumpNew, glideNew, dashNew, hook; face: the way to face while shooting, or null; look: [yaw, pitch] to fly toward, or null; ahead: [x, y, z] the way the view looks }
+export function stepYou(p, w, dt) {
+  p.asked = w.jumpNew ? 0 : p.asked + dt; if (w.jumpNew && p.jumps >= 2 && !p.grounded) p.relit = true; if (w.glideNew) glide(p); if (w.dashNew) dash(p, w);
+  const n = Math.max(1, Math.ceil(dt / STEP - 1e-6)); for (let i = 0; i < n; i++) one(p, w, dt / n);
+  p.tuckT = Math.max(0, p.tuckT - dt); p.land *= Math.exp(-8 * dt);
+}
+function dash(p, w) {
+  if (p.dashT > 0 || p.air || p.hook || p.fuel < DASH.cost) return; p.fuel -= DASH.cost; p.dry = 0; p.dash = DASH.secs; p.dashT = DASH.rest; p.sprint = true;
+  if (w.m > 0.1) { p.dx = w.dx; p.dz = w.dz; } else { p.dx = Math.sin(p.heading); p.dz = Math.cos(p.heading); } p.keep = Math.max(RUN.sprint, Math.hypot(p.vx, p.vz)); if (!p.grounded) p.vy = Math.max(p.vy, 1.5); say(p, 'dash');
+}
+// The one glide button: out of a fall the wings, out of the wings the canopy, out of that a fall.
+function glide(p) {
+  if (p.grounded || p.swim) return; p.hook = null; p.dash = 0;
+  if (p.air === 'wing') { p.air = 'canopy'; p.s = clamp(p.s * 0.6, CANOPY.best, 18); p.dip = clamp(p.dip, -0.4, 0.3); say(p, 'canopy'); }
+  else if (p.air === 'canopy') { p.air = null; say(p, 'fold'); }
+  else { p.air = 'wing'; const v = Math.hypot(p.vx, p.vy, p.vz), h = Math.hypot(p.vx, p.vz); p.s = clamp(v, 16, WING.dive); p.lift = 0; p.bank = 0; if (h > 3) p.heading = Math.atan2(p.vx, p.vz); p.dip = clamp(Math.atan2(p.vy, Math.max(h, 8)), -0.9, 0.5); p.jet = false; say(p, 'wing'); }
+}
+function one(p, w, dt) {
+  if (!p.grounded) p.off += dt; const draft = inDraft(p.x, p.y, p.z); p.dashT = Math.max(0, p.dashT - dt);
+  p.dry += dt; if (!p.jet && p.dry > JET.rest) p.fuel = Math.min(1, p.fuel + dt / (p.grounded || p.swim ? JET.ground : JET.air));                                             // it fills in the air too: on the wings, under the canopy, falling
+  if (p.dash > 0) dashing(p, dt); else if (p.hook) hooked(p, w, dt); else if (p.air) sail(p, w, dt, p.air === 'wing' ? WING : CANOPY, draft ? (p.air === 'wing' ? 14 : 10) : 0); else if (p.swim) swim(p, w, dt); else legs(p, w, dt, draft);
+  go(p, dt);
+}
+function dashing(p, dt) { p.dash -= dt; p.vx = p.dx * DASH.speed; p.vz = p.dz * DASH.speed; if (!p.grounded) p.vy *= Math.exp(-6 * dt); if (p.dash <= 0) { p.vx = p.dx * p.keep; p.vz = p.dz * p.keep; } }
+function legs(p, w, dt, draft) {
+  if (w.m < 0.3) p.sprint = false; const top = (p.sprint ? RUN.sprint : RUN.speed) * w.m, tx = w.dx * top, tz = w.dz * top, ax = tx - p.vx, az = tz - p.vz, l = Math.hypot(ax, az), fast = Math.hypot(p.vx, p.vz) > RUN.sprint * 1.05;
+  let most = (p.grounded ? RUN.up : w.m ? RUN.air : 5) * dt; if (!p.grounded && fast && tx * p.vx + tz * p.vz > 0) most *= 0.16;               // speed brought into the air is kept
+  if (l > 1e-6) { const k = Math.min(1, most / l); p.vx += ax * k; p.vz += az * k; }
+  if (w.face != null) p.heading = wrap(p.heading + clamp(wrap(w.face - p.heading), -16 * dt, 16 * dt)); else if (w.m > 0.05) p.heading = wrap(p.heading + clamp(wrap(Math.atan2(w.dx, w.dz) - p.heading), -12 * dt, 12 * dt));
+  const v = Math.hypot(p.vx, p.vz); if (p.grounded) { p.stride += v / 3.1 * dt; if (v > 0.5) { const a = Math.atan2(p.vx, p.vz) - p.heading; p.along = [Math.sin(a), Math.cos(a)]; } }
+  if (p.asked < RUN.early && (p.grounded || p.off < RUN.late && !p.jumps)) { const [sx, sz] = steep(p); jump(p, RUN.jump, 1); if (sx || sz) { p.vx = -sx * 8; p.vz = -sz * 8; } }                              // off a cliff face it kicks away from it
+  else if (p.asked < RUN.early && !p.grounded && p.jumps < 2) { jump(p, RUN.second, 2); p.tuckT = 0.42; const s = Math.max(v, w.m * RUN.speed); if (w.m > 0.2) { p.vx = w.dx * s; p.vz = w.dz * s; } }
+  p.held = w.jump ? p.held + dt : 0; if (!w.jump) p.relit = false;
+  const was = p.jet; p.jet = !p.grounded && w.jump && p.jumps >= 2 && p.fuel > (was ? 0 : 0.06) && (p.held > JET.wait || was || p.relit); if (p.jet && !was) say(p, 'jet');
+  if (p.jet) { p.fuel = Math.max(0, p.fuel - dt / (JET.secs * kit.tank)); p.dry = 0; p.vy = Math.min(Math.max(p.vy, JET.most), p.vy + (JET.push - RUN.rise) * dt); if (!p.fuel) say(p, 'empty'); }
+  else if (!p.grounded) { if (!w.jump && !p.sprung && p.jumps === 1 && p.vy > RUN.jump * 0.45) p.vy -= 40 * dt; p.vy -= (p.vy > 0 ? RUN.rise : RUN.fall) * dt; if (draft) p.vy += (6 - p.vy) * 3 * dt; p.vy = Math.max(p.vy, -48); }
+  if (p.grounded) { const [sx, sz] = steep(p); p.vx -= sx * 45 * dt; p.vz -= sz * 45 * dt; }
+}
+function swim(p, w, dt) {                                        // at the top of the water; jump gets you clean out of it, with both jumps left
+  const v = RUN.swim * w.m, k = 1 - Math.exp(-4 * dt); p.vx += (w.dx * v - p.vx) * k; p.vz += (w.dz * v - p.vz) * k; p.vy += ((-0.95 - p.y) * 30 - p.vy * 7) * dt; if (w.m > 0.05) p.heading = wrap(p.heading + clamp(wrap(Math.atan2(w.dx, w.dz) - p.heading), -6 * dt, 6 * dt)); p.stride += Math.hypot(p.vx, p.vz) / 3 * dt;
+  if (p.asked < RUN.early) { p.swim = false; p.y = Math.max(p.y, -0.5); jump(p, RUN.jump * 1.1, 1); }
+}
+// The way uphill where it is too steep to stand, or nothing.
+export function steep(p) { if (!p.grounded || p.y - terrain(p.x, p.z) > 0.1) return [0, 0]; const [x, z] = slopeAt(p.x, p.z), s = Math.hypot(x, z); return s > 1.25 ? [x / s, z / s] : [0, 0]; }
+function jump(p, up, n) { p.vy = up; p.grounded = false; p.jumps = n; p.asked = 9; p.off = 1; p.held = 0; say(p, n === 1 ? 'jump' : 'double'); }
+// Best Day Ever's glide, on the wings or under the canopy. The stick asks for a speed, and the path bends down to gain it or up to spend it. Stick alone and the view moved: it goes where you look.
+const sinkAt = (v, G) => v <= G.fast ? G.sink + G.k * (v - G.best) ** 2 : v * ((G.sink + G.k * (G.fast - G.best) ** 2) / G.fast + 0.4 * ((v - G.fast) / (G.dive - G.fast)) ** 4);
+function sail(p, w, dt, G, lift) {
+  let q = clamp(w.sy, -1, 1), sx = clamp(w.sx, -1, 1); if (w.look) { sx = clamp(-wrap(w.look[0] - p.heading) * 1.7, -1, 1); q = clamp((p.dip - w.look[1] - 0.12) * 1.8, -1, 1); }
+  p.bank += (sx * G.bank - p.bank) * Math.min(1, dt * G.roll);
+  const swooping = c01((Math.abs(p.dip) - 0.25) / 0.3) * c01((p.s - G.trim) / (G.fast - G.trim)), drag = sinkAt(p.s, G) / Math.max(0.5, Math.cos(p.bank)) ** 1.5 / p.s * (1 - 0.75 * swooping);
+  const want = q < 0 ? G.trim + (G.trim - G.slow) * q : q < 0.5 ? G.trim + (G.fast - G.trim) * q * 2 : G.fast + (G.dive - G.fast) * (q * 2 - 1);
+  const aim = Math.asin(clamp(-drag - (0.4 - 0.35 * Math.min(0, q) + G.grip * Math.abs(q)) * (want - p.s) / 9.81, -0.95, 0.95)), was = p.dip, most = G.pull * 9.81 / p.s * dt;
+  p.dip += clamp((clamp(aim, -G.steep, G.zoom) - p.dip) * Math.min(1, dt * (3 + G.quick * Math.abs(q))), -most * 0.7, most); p.s = Math.max(G.slow * 0.8, p.s - 9.81 * (Math.sin(p.dip) + drag) * dt);
+  p.heading = wrap(p.heading - (9.81 * clamp(Math.tan(p.bank), -2, 2) / p.s + Math.max(0, p.dip - was) / dt * Math.sin(p.bank)) * dt);
+  p.lift += (lift - p.lift) * Math.min(1, 2 * dt); const c = Math.cos(p.dip) * p.s; p.vx = Math.sin(p.heading) * c; p.vz = Math.cos(p.heading) * c; p.vy = Math.sin(p.dip) * p.s + p.lift;
+  if (p.asked < RUN.early) { p.air = null; p.jumps = 1; jump(p, RUN.second, 2); p.tuckT = 0.42; }                                                                         // out of it with a flip, speed kept
+}
+// Reeled in to where it caught; let go, or get there, and it flings you on the way you are looking.
+function hooked(p, w, dt) {
+  const h = p.hook, dx = h.x - p.x, dy = h.y - p.y - 1, dz = h.z - p.z, d = Math.hypot(dx, dy, dz) || 1; h.t += dt;
+  const loose = there => {
+    p.hook = null; const f = w.ahead, fl = Math.hypot(f[0], f[2]) || 1, v = Math.hypot(p.vx, p.vz), k = Math.min(1, h.t / 0.35) * kit.fling, on = v > 1 ? (p.vx * f[0] + p.vz * f[2]) / fl / v : 1, go = Math.max(HOOK.least, v + HOOK.fling) * k, gx = f[0] / fl, gz = f[2] / fl, mixIn = on > -0.2 ? 0.7 : 0.25;
+    const ux = v > 1 ? p.vx / v : gx, uz = v > 1 ? p.vz / v : gz, nx = ux * (1 - mixIn) + gx * mixIn, nz = uz * (1 - mixIn) + gz * mixIn, nl = Math.hypot(nx, nz) || 1; p.vx = nx / nl * Math.max(go, v); p.vz = nz / nl * Math.max(go, v); p.vy = Math.max(p.vy * 0.55, 0) + HOOK.up + (there ? 4.5 : 0); p.jumps = 1; p.off = 1; p.fuel = Math.max(p.fuel, 0.5); say(p, 'loose', { there });
+  };
+  if (p.asked < RUN.early) { loose(false); p.asked = 9; p.tuckT = 0.42; return; } if (!w.hook && h.t > 0.12) return loose(false); if (d < 3 || h.t > 3) return loose(true);
+  p.vx += (dx / d * HOOK.pull + w.dx * w.m * 18) * dt; p.vy += (dy / d * HOOK.pull - 6) * dt; p.vz += (dz / d * HOOK.pull + w.dz * w.m * 18) * dt;
+  const v = Math.hypot(p.vx, p.vy, p.vz); if (v > HOOK.most) { const k = HOOK.most / v; p.vx *= k; p.vy *= k; p.vz *= k; }
+  const toward = (p.vx * dx + p.vy * dy + p.vz * dz) / d, k = Math.min(1, 3 * dt); p.vx += (dx / d * toward - p.vx) * k; p.vy += (dy / d * toward - p.vy) * k; p.vz += (dz / d * toward - p.vz) * k;    // the swing goes out of it
+  p.heading = wrap(p.heading + clamp(wrap(Math.atan2(dx, dz) - p.heading), -12 * dt, 12 * dt)); if (p.grounded || p.swim) { p.grounded = p.swim = false; p.y += 0.05; p.vy = Math.max(p.vy, 3); }
+}
+// Push something round out of what it is in. Returns how hard it was stopped.
+export function pushOut(p, body, y0, y1) {
+  let hit = 0; for (let i = 0; i < 3; i++) { const b = blocked(p.x, p.z, y0, y1, body); if (!b) break; const [nx, nz, deep] = b, into = -(p.vx * nx + p.vz * nz); p.x += nx * (deep + 0.001); p.z += nz * (deep + 0.001); if (into > 0) { p.vx += nx * into; p.vz += nz * into; hit = Math.max(hit, into); } }
+  return hit;
+}
+function wall(p, x0, z0, climb) {                                // a cliff from in front
+  const h = terrain(p.x, p.z); if (h - p.y <= climb) return 0;
+  const [sx, sz] = slopeAt(p.x, p.z), l = Math.hypot(sx, sz); if (l < 0.2) return 0; const nx = -sx / l, nz = -sz / l, into = -(p.vx * nx + p.vz * nz); p.x = x0; p.z = z0; if (into > 0) { p.vx += nx * into; p.vz += nz * into; } return Math.max(0, into);
+}
+function go(p, dt) {
+  const x0 = p.x, z0 = p.z, was = p.grounded; if (was && p.rides) { p.x += p.rides.vx * dt; p.z += p.rides.vz * dt; p.y = p.rides.y1; } p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt;
+  let hit = pushOut(p, BODY, p.y + 0.45, p.y + TALL); const gone = Math.hypot(p.x - x0, p.z - z0); hit = Math.max(hit, wall(p, x0, z0, was ? 0.05 + 1.35 * gone : 0.35));
+  if (p.vy > 0 && blocked(p.x, p.z, p.y + 1.5, p.y + TALL + 0.1, 0) && !blocked(p.x, p.z, p.y + 0.45, p.y + 1.2, 0)) p.vy = 0;
+  if (p.air === 'wing' && hit > 14) { p.air = null; p.vy = 4; say(p, 'bonk', { hard: hit }); }
+  const g = groundAt(p.x, p.z, p.y, was ? 0.5 : 0.35), rides = on.what;
+  if (!p.swim && p.y < -0.9 && g < -1.1 && p.vy <= 0 && !p.hook) { const hard = -p.vy; Object.assign(p, { swim: true, grounded: false, air: null, jumps: 0, tuckT: 0, dash: 0, sprint: false, jet: false }); p.vy = Math.max(p.vy, -5); say(p, 'splash', { hard }); }
+  if (p.swim) { if (g > -0.95) { p.swim = false; p.y = Math.max(p.y, g); } else return; }
+  if (was) { if (g < p.y - 0.35 - 1.3 * gone) { p.grounded = false; p.off = 0; p.jumps = 0; p.vy = 0; if (p.rides) { p.vx += p.rides.vx; p.vz += p.rides.vz; p.rides = null; } } else { p.y = g; p.vy = 0; p.rides = rides; } }
+  else if (p.y <= g && p.vy <= 0.5) {
+    const hard = -p.vy, v = Math.hypot(p.vx, p.vz); p.y = g; p.rides = rides; Object.assign(p, { grounded: true, jumps: 0, off: 0, tuckT: 0, jet: false, land: clamp(hard / 18, 0, 1), vy: 0, bank: 0 }); if (p.air) { p.sprint = v > 10; const k = Math.min(1, 16 / (v || 1)); p.vx *= k; p.vz *= k; } p.air = p.hook = null; say(p, 'land', { hard });
+  }
+  if (p.grounded && (p.safeT += dt) > 0.5) { p.safeT = 0; if (!p.rides && !steep(p)[0]) p.safe = [p.x, p.y, p.z]; }
+}
+
+// ---- The skiff ---- flown as the helicopter in Best Day Ever is; up and down on two buttons.
+export const newSkiff = (x, y, z) => ({ x, y, z, v: 0, vx: 0, vy: 0, vz: 0, heading: Math.PI, yawRate: 0, bank: 0, nose: 0, bump: 0 });
+export function stepSkiff(s, w, dt) { const n = Math.max(1, Math.ceil(dt / STEP - 1e-6)); s.bump = 0; for (let i = 0; i < n; i++) hover(s, w, dt / n); return s.bump; }
+function hover(s, w, dt) {
+  const G = SKIFF, p = clamp(w.sy, -1, 1), r = w.look && Math.abs(w.sx) < 0.1 ? clamp(-wrap(w.look[0] - s.heading) * 1.6, -1, 1) : clamp(w.sx, -1, 1), up = (w.up ? 1 : 0) - (w.down ? 1 : 0), agl = s.y - floorAt(s.x, s.z, s.y, 1);
+  const plunge = Math.max(0, p) * Math.max(0, -up) * c01(s.v / 18) * c01((agl - 5) / 22), swoop = Math.max(0, -p) * Math.max(0, up) * c01((s.v - 6) / 10);
+  if (swoop > 0) s.v -= 9.81 * 1.25 * Math.sin(G.swoop) * swoop * dt; else s.v += ((p >= 0 ? G.fast + (G.dive - G.fast) * plunge : G.back) * p - s.v) * Math.min(1, dt * G.accel);
+  s.yawRate += (r * G.turn - s.yawRate) * Math.min(1, dt * 5); s.heading = wrap(s.heading - s.yawRate * dt);
+  s.vy += ((up > 0 ? G.climb * up : G.sink * up) * (1 - swoop) - (G.plunge - G.sink) * plunge + s.v * Math.sin(G.swoop) * swoop - s.vy) * Math.min(1, dt * 3.5);
+  const along = s.v * (1 - (1 - Math.cos(G.swoop)) * swoop); s.vx = Math.sin(s.heading) * along; s.vz = Math.cos(s.heading) * along;
+  s.nose += (0.2 * clamp(s.v / G.fast, -1, 1) + 0.4 * plunge - 0.7 * swoop - s.nose) * Math.min(1, 3 * dt); s.bank += (clamp(s.yawRate * (0.12 + s.v * 0.014), -0.6, 0.6) - s.bank) * Math.min(1, 4 * dt); if (s.y > 210) s.vy -= 40 * dt;
+  const x0 = s.x, z0 = s.z; s.x += s.vx * dt; s.z += s.vz * dt; s.y += s.vy * dt;
+  const hit = Math.max(pushOut(s, 1.5, s.y - 0.1, s.y + 1.6), wall(s, x0, z0, 1.2)); s.bump = Math.max(s.bump, hit); if (hit > 0) s.v = s.vx * Math.sin(s.heading) + s.vz * Math.cos(s.heading); const g = floorAt(s.x, s.z, s.y, 1.4) + 0.75; if (s.y < g) { s.y += (g - s.y) * Math.min(1, 14 * dt); if (s.vy < 0) s.vy = 0; }
+  if (s.vy > 0 && blocked(s.x, s.z, s.y + 1.4, s.y + 2, 0.5)) s.vy = -1;
+}
+
+// ---- The seaplane ---- it never stalls and never crashes. In the air: on dives, back climbs, over banks and turns; up is more engine, down is less. On the water it is a boat until it has the speed to go.
+export const newPlane = (x, y, z) => ({ x, y, z, v: 0, vx: 0, vy: 0, vz: 0, heading: Math.PI, bank: 0, dip: 0, down: true, roll: 0, rollT: 0, side: 1, bump: 0, gun: 0 });
+export function stepPlane(s, w, dt) { const n = Math.max(1, Math.ceil(dt / STEP - 1e-6)); s.bump = 0; if (w.rollNew && !s.down && s.rollT <= 0) { s.rollT = 0.62; s.side = w.sx < -0.1 ? -1 : 1; } for (let i = 0; i < n; i++) wings(s, w, dt / n); return s.bump; }
+function wings(s, w, dt) {
+  const G = PLANE, fast = G.fast * kit.plane, sy = clamp(w.sy, -1, 1); let sx = clamp(w.sx, -1, 1); const base = floorAt(s.x, s.z, s.y, 1) + 0.55, agl = s.y - base; s.wet = base < 0.6 && s.y < 3;
+  if (s.down) {
+    const top = w.up ? fast * 0.75 : w.down ? 0 : sy > 0 ? G.water * sy : sy * 6; s.v += (top - s.v) * Math.min(1, dt * (w.down ? 2.2 : 0.5)); s.heading = wrap(s.heading - sx * 1.25 * (0.35 + 0.65 * c01(Math.abs(s.v) / 8)) * dt);
+    s.bank += (sx * 0.14 * c01(s.v / 10) - s.bank) * Math.min(1, 4 * dt); s.dip += (0.1 * c01(s.v / 14) - s.dip) * Math.min(1, 4 * dt); s.vy = 0; s.y += (base - s.y) * Math.min(1, 12 * dt);
+    if (s.v > G.off && (w.up || sy < -0.3)) { s.down = false; s.dip = 0.32; s.y += 0.1; }
+  } else {
+    let want = -sy * G.nose; if (w.look) { sx = clamp(-wrap(w.look[0] - s.heading) * 1.9, -1, 1); want = clamp(w.look[1] + 0.14, -G.nose, G.nose); }
+    const near = c01((9 - agl) / 9); if (!w.down) want = Math.max(want, 0.3 * near); if (s.y > 190) want = Math.min(want, -0.2);
+    s.dip += (want - s.dip) * Math.min(1, dt * G.pitch); s.bank += (sx * G.bank - s.bank) * Math.min(1, dt * G.roll); s.rollT = Math.max(0, s.rollT - dt); s.roll = s.rollT > 0 ? (1 - s.rollT / 0.62) * Math.PI * 2 * s.side : 0;
+    s.v += ((w.up ? fast : w.down ? G.slow : G.trim) - s.v) * Math.min(1, dt * G.accel * (w.up ? 1.5 : 1)) - 9.81 * 1.1 * Math.sin(s.dip) * dt; s.v = clamp(s.v, G.slow * 0.9, fast * 1.25);
+    s.heading = wrap(s.heading - G.turn * Math.sin(s.bank) * (34 / Math.max(20, s.v)) ** 0.5 * dt); s.vy = Math.sin(s.dip) * s.v;
+  }
+  const c = Math.cos(s.dip) * s.v, over = s.rollT > 0 ? 15 * s.side * Math.sin(Math.PI * s.rollT / 0.62) : 0; s.vx = Math.sin(s.heading) * c - Math.cos(s.heading) * over; s.vz = Math.cos(s.heading) * c + Math.sin(s.heading) * over;
+  const x0 = s.x, z0 = s.z; s.x += s.vx * dt; s.z += s.vz * dt; if (!s.down) s.y += s.vy * dt;
+  const hit = Math.max(pushOut(s, 1.4, s.y - 0.2, s.y + 1.4), wall(s, x0, z0, s.down ? 0.9 : 1.4)); s.bump = Math.max(s.bump, hit);
+  if (hit > 5) { if (!s.down) { s.dip = Math.max(s.dip, 0.55); s.heading = Math.atan2(s.vx, s.vz); s.y += 0.2; } s.v *= 0.75; } else if (hit > 1 && s.down) s.v *= 0.9;
+  const g = floorAt(s.x, s.z, s.y, 1) + 0.55; if (!s.down && s.y <= g) { s.y = g; const gentle = s.v < 30 && s.dip > -0.6 || g < 0.6 && s.dip > -0.45 && !w.up; if (gentle) { s.down = true; s.splash = Math.min(1, s.v / 30); } else { s.dip = 0.4; s.v *= 0.92; s.bump = Math.max(s.bump, 6); } s.vy = 0; }
+  if (s.down && g < s.y - 1.2) { s.down = false; s.dip = 0; s.v = Math.max(s.v, G.slow); }
+}
+// Where the hook would catch, looking along (dx, dy, dz) from the eye: something to pull on, or null.
+export function hookSpot(ex, ey, ez, dx, dy, dz, p) {
+  const R = HOOK.reach * kit.reach, near = Math.max(0, (p.x - ex) * dx + (p.y + 1.3 - ey) * dy + (p.z - ez) * dz) + 1.5, ox = ex + dx * near, oy = ey + dy * near, oz = ez + dz * near, d = cast(ox, oy, oz, dx, dy, dz, R, 0.8); if (d >= R) return null; const y = oy + dy * d;
+  return y < 0.2 && inWater(ox + dx * d, oz + dz * d) ? null : { x: ox + dx * d, y, z: oz + dz * d, d };
+}
