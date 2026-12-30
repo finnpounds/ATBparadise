@@ -86,3 +86,6 @@ Which maps there are, their names, how islands join up, one bike on every map.
   best copy, caps and supplies summed, every garage's bikes, the bike from the most-ridden map. Every map has a train stop near
   town (`STATION` in venues.js; Ridge and Gap's is its old depot, `places.station`): Enter there offers the other three maps,
   and you get off at that map's stop. A test tab's train keeps `?test` and says the map in the address, not in `altbike.map`.
+
+## The boats at the far landings (Finn, 2026-12-30)
+Finn, with a picture of Pine Beach Pier: "unfinished boat here". Every piece of the four moored boats (`dock` in main.js: launch, ferry, crab boat, sternwheeler) was turned a quarter where it stood, so awnings, windows and wheelhouses hung crossways off the hull, in Explore and the stories alike. They lie along the hull now; the launch, ferry and crab boat have pointed bows (`bow`) and bikes with wheels on deck (`bikeOn`), and the launch and crab boat lie closer in (`off`), since the crab boat was half up the far bank at Fog Cove. Looks only: the landings, their stages and what they offer are where they were. Not yet seen by Finn.
