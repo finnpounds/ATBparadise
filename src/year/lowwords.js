@@ -15,7 +15,7 @@ export const LOW = {
   soup: ['Solange: Who hasn’t had thirds?'], cold: ['Lottie: Nine seconds!', 'Zelda: TEN!'], sun: ['Enid: Look at that.'], more: 'One more day',
   unpack: ['Dot’s jam', 'Walt’s soup jar', 'Frank’s mitten', 'Dee’s disc', 'Wim’s scorecard', 'The book'], bottom: 'What’s that at the bottom?', day: ['What day is it?', 'Mrs. Plumb: Tuesday.'],
   ring: 'Pick it up', vesna: ['Vesna: It’s for you.'], call: ['Hal: It’s Lamp Lane. It’s down to a dinner plate.'], coming: 'Hang up',
-  out: 'Out to the middle of the lake', stones: 'Tip the stones out', oh: ['Oh.'],
+  far: ['What’s that, out there?'], out: 'Out to the middle of the lake', stones: 'Tip the stones out', oh: ['Oh.'],
   fill: ['Perrin: How much do you need?', 'All of it.', 'Olive: Kettles, everybody!'], full: ['Vesna: By rail. We’ve never tried that.'],
   linnet: 'talk to Linnet', flew: [['You landed in May.', 'Linnet: I went for lunch.'], ['Can’t you take off?', 'Linnet: She wants water. Or a wind.', 'Linnet: Rain wants a wind too. There isn’t one.']],
   shop: ['No ice. Don’t ask.', 'It rained in April. We talk about it.', 'That cloud? It never comes in.'], book: 'A puddle dries up when nobody’s left who isn’t done with it', list0: 'A hut that leans, and a pump that doesn’t', list1: 'Two buckets, and a train',

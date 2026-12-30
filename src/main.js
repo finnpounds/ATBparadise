@@ -827,6 +827,9 @@ world.setFrozen(frozenNow(look));   // with the look, so the ponds freeze as the
 // The month turns over in half a minute of the night, maybe with you riding: the redrawing is spread over frames, REDRAW ms in each,
 // so none of them waits for the whole island's trees. The first thing in `seasonals` (the ground's colours) is done at once.
 const REDRAW = 3;
+// In the black of a story that has gone to another month, all of it as fast as it goes, the ground too (updateTiles): it is that month when the light comes up, which waits for turned().
+const inBlack = () => SECOND && window.second?.dark > 0.95;
+const turned = () => !redraw && Math.round(state.year * 4) / 4 === lookKey && ![...tiles].some(([key, t]) => t.look !== lookKey && offTile(...key.split(',').map(Number), bike.x, bike.z) < 150);
 let redraw = null, mapSeason = null, mapOld = false;   // the maps are painted once the night's change is done, not at every step of it
 function* redrawing(L) { for (const f of seasonals) { const more = f(L); if (more?.next) yield* more; yield; } }
 let crossed = false, monthFrom = null, monthNews = null;   // the time of year tonight's change began from; what the morning has to say of it
@@ -851,7 +854,8 @@ function seasonNow(dt) {
     movingWater?.freeze();
     redraw = redrawing(look); redraw.next(); mapOld = true;
   } else if (redraw) {
-    for (const t = performance.now(); redraw && performance.now() - t < REDRAW;) if (redraw.next().done) redraw = null;
+    const most = inBlack() ? 50 : REDRAW;
+    for (const t = performance.now(); redraw && performance.now() - t < most;) if (redraw.next().done) redraw = null;
   } else if (mapOld && state.yearTo == null) { mapOld = false; mapSeason?.(); }
   lookHere = ZONE ? seasonHere(lookKey, at.x, at.z) : look;
   const by = snowYear === null ? 6 : Math.abs(state.year - snowYear); snowYear = state.year;
@@ -1236,7 +1240,7 @@ function updateTiles(x, z, ms = 0) {
   let made = false;
   for (const j of tileJobs) if (j.now) made = build(j, Infinity) || made;
   // The one begun is finished first; then as many more as there is time for. A new place, with little round it yet, gets more.
-  const until = performance.now() + (ms || (groundTo < UNIT * BASE ? 3 : 1) * TILE_MS);
+  const until = performance.now() + (ms || (inBlack() ? 50 : (groundTo < UNIT * BASE ? 3 : 1) * TILE_MS));
   for (let rest = tileJobs.filter(j => !j.now), left; rest.length && (left = until - performance.now()) > 0;) {
     const j = rest.find(j => j.key === making?.key) ?? rest[0];
     if (!build(j, left)) break;
@@ -7876,7 +7880,7 @@ function lendStage() {
   // The shops' yards and your own are built by the game while it is yours, and would stand on in the scenes after it: Seven Owners has pictures of its own there.
   const yardsOut = out => { if (STORY_ID !== 'second') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
   return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
-    me: () => { if (asIf) return asIf; const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, aloft: () => BARE && flying.on() && bike.y - world.height(bike.x, bike.z) > 5, month: m => { state.year = m; state.settings.seasons = 'still'; }, mow: (x, z, r) => meadow?.mow(x, z, r),
+    me: () => { if (asIf) return asIf; const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, aloft: () => BARE && flying.on() && bike.y - world.height(bike.x, bike.z) > 5, month: m => { state.year = m; state.settings.seasons = 'still'; }, turned, mow: (x, z, r) => meadow?.mow(x, z, r),
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { { const h = storyHour.now(on); if (h !== sceneClock) { sceneClock = h; skyFresh = true; } } put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { endCrash(); if (liftRide.on()) liftRide.abandon(); if (BARE) setDown(); treeView?.close(); school?.away(); skiing.stop(); if (skating.on()) skating.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); goingAbout.away(); if (BARE) for (const g of localMade.values()) g.visible = false; } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
     fall: kind => { shoved = kind; }, crashed: () => !!crash, onBoard: kind => { if (!activities.standing() || activities.bring()) boardOn(kind); }, warped: () => activities.warpedAt(), dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), yard: at => updateShed(at), clock: h => { storyHour.say(h); sceneClock = h; skyFresh = true; }, dusk: h => storyHour.dusk(h), hour: () => sceneClock ?? state.clock, tide: k => { sceneTide = k; }, lake: lakeTo, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },

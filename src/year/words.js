@@ -189,6 +189,7 @@ export const EVE = {
   over: ['It’s from Wren.', 'Hal: She never left me one.'],
   look: ['Pim: Look! In the water!'], july: ['Pim: That’s the summer fireworks.', 'Pim: That’s Wren!'], gone: ['That was July.', 'Hal: Half a year behind.', 'So she’s in there.'],
   goal: 'Go to bed at the co-op house', bed: 'go to bed', say: 'Happy New Year. That’s the whole list, but for one pothole.',
+  late: ['Happy New Year. We’re shut, but go on.', 'It went up. It came down. I may cry.'],
   shop: ['Happy New Year. It’s the same bread.', 'I walked across it twice this morning. No reason.', 'Walt’s sent a postcard. It just says PERCH.'],
   list: 'Both sides of it, done, but for a pothole. It says “not yet”', book: 'So far: you only get in if you left something there, and you come home the way you went', bridge: 'The harbor drawbridge goes up and down',
 };

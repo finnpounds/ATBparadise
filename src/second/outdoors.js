@@ -336,6 +336,7 @@ export async function playWorld(host, guest = null) {
   // In Story mode a day keeps its weather (Finn, 2026-12-30: "weather continuity with the story is kind of important ... I don't know how exactly to fix that and still have days cycle"): a step later in the same day begins under
   // the sky the last one ended with, a train ride in between or not, and its own comes over it in OVER seconds, seen. A new day, another month (a puddle) or cut: true has its own at once.
   let skyIs = null; const OVER = 14, SKY = 'altbike.storysky', year = STORY_ID === 'year' && !guest;
+  if (year) S.ready = () => host.turned();      // (no light comes up on last month's trees)
   const same = (l, h, m) => l && Math.abs(l.month - m) < 0.05 && h >= l.hour && h - l.hour < 9;
   D.sky = (kind = null, { wind, from, ease = false, cut = false } = {}) => {
     if (year && kind && !ease) {
@@ -389,7 +390,7 @@ export async function playWorld(host, guest = null) {
   const COZY = ['sauna', 'balloon', 'market', 'bar', 'phone', 'leaves'];
   D.extras = (on = {}) => { const all = on === 'all'; window.homeWeather?.hold?.(!(all || on.weather)); window.movie?.on?.(all || !!on.movie); window.radio?.on?.(all || !!on.radio); window.rounds?.on?.(all || !!on.rounds); window.dominoStreet?.show(all || !!on.domino); for (const k of COZY) window.cozy?.open?.(k, all || !!on.cozy?.includes(k)); };
   D.free = function* (run, { hour, month, bike = null, daynight = false, glove = null, extras = {}, bench = STORY_ID === 'second' && past('nobody', load().part), begin = null, puddle = false, dusk = null } = {}) {
-    if (hour !== undefined) clock(hour); host.dusk?.(dusk);      // (dusk: the hour the evening comes on to by itself, storyhour.js) if (month !== undefined) host.month(month);
+    if (hour !== undefined) clock(hour); if (month !== undefined) host.month(month); host.dusk?.(dusk);      // (dusk: the hour the evening comes on to by itself, storyhour.js)
     D.hush(); D.show('none'); D.cat.on = 'away'; D.buttons(null); S.hint(); S.top(); S.wide(false); near(false);
     const words = document.getElementById('touch'); words?.style.removeProperty('display');
     cross(puddle);                                          // (puddle: the free stretch is on the other side of the water, in Story mode)
@@ -404,9 +405,9 @@ export async function playWorld(host, guest = null) {
   };
   // A small scene in the middle of a free stretch: run has the frames, and then the game is yours again where the bike was put (D.place).
   D.aside = function* (run) {
-    const k = { goal }; kept.push(k); const it = run(); try { yield* S.fade(1, 0.35); S.say(''); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
+    const k = { goal }, lit = new Set(S.lights); kept.push(k); const it = run(); try { yield* S.fade(1, 0.35); S.say(''); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
     // The story may set a new goal meanwhile (a second small scene begun as the first one's black goes): that is the one there is after it, not the one there was.
-    for (let dt; ;) { let r; within++; try { r = it.next(dt); } finally { within--; } if (r.done) break; dt = yield r.value; } yield* S.fade(1, 0.4);
+    for (let dt; ;) { let r; within++; try { r = it.next(dt); } finally { within--; } if (r.done) break; dt = yield r.value; } yield* S.fade(1, 0.4); if (year) for (const l of S.lights) if (!lit.has(l)) S.drop(l);      // (the light a scene brings goes with it: two of them on a stretch and it was twice as bright)
     D.hush(); D.show('none'); D.buttons(null); S.hint(); S.wide(false); near(false); document.getElementById('shift')?.style.removeProperty('opacity'); document.getElementById('touch')?.style.removeProperty('display'); free = S.quiet = true; document.body.classList.remove('second'); hold(false); host.game(true); input.done(); goal = k.goal; } finally { kept.splice(kept.indexOf(k), 1); it.return(); } yield* S.fade(0, 0.5);
   };
   // The lost glove (glove.js), on a post a little way along from where he is, beside the nearest road; or at { x, z, face } if a scene says.

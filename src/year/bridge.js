@@ -128,7 +128,7 @@ export function steps(D) {
   // And the island is yours, with a bridge in it, until you go to bed.
   const bed = P.stand, tidy = () => { Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 }); down(); };
   function* after() {
-    island(D, { list: () => EVE.list, shop: EVE.shop, book: EVE.book, jobs: () => [{ id: 'bed', group: 'Story', title: EVE.goal, note: 'It has been a long year', at: bed }] }); tidy(); D.place(-191, 285, EAST);
+    island(D, { list: () => EVE.list, shop: EVE.late, book: EVE.book, jobs: () => [{ id: 'bed', group: 'Story', title: EVE.goal, note: 'It has been a long year', at: bed }] }); tidy(); rails(); D.place(-191, 285, EAST);
     yield* D.free(function* () { D.goal(EVE.goal, bed); S.par((function* () { yield* S.wait(1); S.say(EVE.say, 6); })()); yield* D.taken(bed, EVE.bed, 7); D.goal(null); }, { hour: 17.8, dusk: 18.5, month: EVENING }); yield* S.fade(1, 0.8);
   }
   // ---- January, and somebody has rung. ----
@@ -138,7 +138,7 @@ export function steps(D) {
     const E = D.eyes({ x: q.x, z: q.z, face: 0, h: 1.6, pitch: -0.04, turn: [0.9, 0.5], fov: 50 }); K.eyes(E, 0.6); hal.see(E.at); yield* S.fade(0, 0.4); yield* S.wait(0.3); yield* talk(E, cast, RANG.hal); yield* S.wait(0.4); yield* S.fade(1, 0.5);
   }
   function* go() {
-    island(D, { list: () => EVE.list, shop: RANG.shop, book: EVE.book, jobs: () => [{ id: 'train', group: 'Story', title: RANG.goal, note: RANG.note, at: platform() }] }); tidy(); D.place(bed.x, bed.z, bed.face);
+    island(D, { list: () => EVE.list, shop: [...RANG.shop, ...EVE.shop], book: EVE.book, jobs: () => [{ id: 'train', group: 'Story', title: RANG.goal, note: RANG.note, at: platform() }] }); tidy(); D.place(bed.x, bed.z, bed.face);
     yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(RANG.say, 5); })()); yield* board(D, RANG); D.goal(null); }, { hour: 9.4, month: EVENING }); yield* S.fade(1, 0.8);
   }
   return [{ id: 'race', run: race }, { id: 'deck', run: deck }, { id: 'weld', run: closing }, { id: 'midnight', run: midnight }, { id: 'over', run: over }, { id: 'after', run: after }, { id: 'rang', run: rang }, { id: 'go', run: go }];

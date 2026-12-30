@@ -82,7 +82,7 @@ export function steps(D) {
 
   // ---- Down with the rain. ----
   function* down() {
-    held(14.5, 'fair'); STORM.out = OUT; D.show('ride'); const from = 330, at = { x: TOWN.x + DOWN[0] * from, z: TOWN.z + DOWN[1] * from, y: 350, heading: Math.atan2(DOWN[0], DOWN[1]) }; D.place(bed.x, bed.z, at.heading); island(D, { shop: null, book: null, bridge: false });
+    held(14.5, 'fair'); STORM.out = OUT; D.show('ride'); const from = 330, at = { x: TOWN.x + DOWN[0] * from, z: TOWN.z + DOWN[1] * from, y: 350, heading: Math.atan2(DOWN[0], DOWN[1]) }; D.place(bed.x, bed.z, at.heading); island(D, { shop: null, book: null, bridge: false }); seaplane(V(bed.x, bed.y + 0.02, bed.z), 1); { const l = side(-5.5, 3); folk('Linnet', l.x, l.z, OFF).do('wave'); }
     yield* D.free(function* () {
       D.goal(W.down, bed); let rain = false, on = 0;
       for (let t = 0; t < 150;) { const dt = yield; t += dt; if (!rain && t > 2.2) { rain = true; D.sky('rain', { wind: 8, ease: 2.5 }); S.say(W.fall, 3.5); } on = flying.on() ? 0 : on + dt; if (on > 1.6) break; }
