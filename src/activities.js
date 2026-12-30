@@ -129,6 +129,7 @@ import * as US from './units.js';
 import { fixed, smallFirst } from './repairs.js';
 import { stopped } from './daybook.js';
 import { hasWing } from './farcups.js';
+import { decks, SLAB } from './viewroom.js';
 import { workFeel, WORK_GOLD } from './workfeel.js';
 import { holes as swimHoles, holeAt, deep, grab, swing as ropeStep, entry, score as scoreSwim, swum, HANDS as ROPE_HANDS, FLOAT } from './swim.js';
 
@@ -5726,7 +5727,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   // Behind you (footwork.js, behind): close, a little to the right, looking exactly where you look, its height easing over rocks and
   // steps, and pulled in by walls and banks (quickly) and let out again (slowly). In first person, from your eyes.
   const camAt = { x: 0, y: 0, z: 0, far: 3.6, idle: 0, camp: 0 };
-  const camFree = (x, y, z) => y > world.height(x, z) + 0.3 && !world.blocked(x, z, Infinity, y, 0.25) && !world.inTowerSolid(x, y, z);
+  const camFree = (x, y, z) => y > world.height(x, z) + 0.3 && !world.blocked(x, z, Infinity, y, 0.25) && !world.inTowerSolid(x, y, z) && !decks(x, z).some(t => y < t + 0.1 && y > t - SLAB - 0.15);   // nor up into a deck overhead (viewroom.js)
   function shoulderView(dt) {
     const p = me.position, q = quick, c = footCam + q.sway[0], fx = Math.sin(c), fz = Math.cos(c), look0 = footPitch + q.sway[1], ads = q.ads;
     if (fp()) {
@@ -5753,8 +5754,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const wideC = camAt.camp, g = look0 - 0.16 - 0.14 * low - 0.2 * wideC, side = 0.42 + (AIM.side - 0.42) * ads + 0.3 * wideC, at = { x: camAt.x - Math.cos(c) * side, y: camAt.y + 1.5 - 0.55 * low - 0.1 * wideC, z: camAt.z + Math.sin(c) * side };
     if (!camFree(at.x, at.y, at.z)) { at.x = camAt.x; at.z = camAt.z; }   // no room at your shoulder: from over your head
     const spot = behind(at, c, g, (3.5 + 0.9 * run - 1.4 * low + 0.9 * wideC) * (1 - ads) + AIM.far * ads, camFree);
-    camAt.far += (spot.far - camAt.far) * (1 - Math.exp(-(spot.far < camAt.far ? 30 : 3.5) * dt));
-    const far = Math.min(camAt.far, spot.far + 0.25), r = spot.far > 0.01 ? far / spot.far : 1;
+    camAt.far += Math.max(-20 * dt, (spot.far - camAt.far) * (1 - Math.exp(-(spot.far < camAt.far ? 30 : 3.5) * dt)));   // in fast, but over a tenth of a second and not in one frame (it came in up to 3 m at a time)
+    const far = camAt.far, r = spot.far > 0.01 ? far / spot.far : 1;
     unglide();
     camera.position.set(at.x + (spot.x - at.x) * r, at.y + (spot.y - at.y) * r + Math.max(0, 1.4 - far) * 0.25, at.z + (spot.z - at.z) * r);
     look.set(camera.position.x + fx * Math.cos(g) * 6, camera.position.y + Math.sin(g) * 6, camera.position.z + fz * Math.cos(g) * 6);

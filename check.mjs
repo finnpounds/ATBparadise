@@ -5002,6 +5002,11 @@ if (OPEN.includes(MAP_ID)) {
     for (const b of bad) expect(false, b);
     if (said) console.log(`Jobs in the air, flown by a bot: ${said}`);
   }
+  {                           // The camera and the helicopter in tight places (viewroom.js): as it was in the open, never thrown from under a deck to over it
+    const { checkViews } = await import('./tools/viewcheck.mjs'), { bad, said } = checkViews();
+    for (const b of bad) expect(false, b);
+    console.log(`The camera in tight places: ${said}`);
+  }
   {                           // The people behind the newest things (newfolk.js) and the job each has
     const { checkFolk } = await import('./tools/folkcheck.mjs'), { bad, said } = checkFolk();
     for (const b of bad) expect(false, b);
