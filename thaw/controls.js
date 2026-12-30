@@ -2,7 +2,7 @@
 import { clamp } from './planet.js';
 // On the horse and in the skiff the buttons are Best Day Ever's. The controller's: 0 ✕, 1 ◯, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 9 options, 10 L3, 12 up, 13 down, 14 left, 15 right.
 const KEYS = { horse: ['KeyH'], plane: ['KeyG'], skiff: ['KeyJ'], next: ['KeyR', 'Tab'], talk: ['KeyE'], pause: ['KeyP', 'Escape'] }, SHIFT = ['ShiftLeft', 'ShiftRight'];
-for (let n = 1; n < 10; n++) KEYS[`g${n}`] = [`Digit${n}`]; KEYS.g10 = ['Digit0']; KEYS.g11 = ['Minus'];
+for (let n = 1; n < 10; n++) KEYS[`g${n}`] = [`Digit${n}`];
 const PAD = { aim: [6], horse: [14], plane: [15], skiff: [12], prev: [13], talk: [2], pause: [9] };
 const ASKS = { foot: { jump: [['Space'], [0]], glide: [['KeyF', 'KeyC'], [1]], hook: [['KeyQ'], [4]], dash: [SHIFT, [2]], run: [[], [10]], next: [[], [3, 5]] },
   horse: { jump: [['Space'], [0]], glide: [['KeyQ'], [5]], run: [SHIFT, []], gallop: [[], [4, 10]], move: [['KeyF'], [2]], stomp: [['KeyC'], [1]], next: [[], [3]] },

@@ -18,6 +18,7 @@ export const SKIFF = { fast: 34, back: 12, accel: 1.4, turn: 1.8, climb: 12, sin
 CRAFT.manta = { name: 'The Manta', slow: 13, cruise: 36, fast: 62, dive: 84, hold: 13, push: 0.85, bank: 1.2, tight: 1.8, nose: 1.0, roll: 4.4, pitch: 3.1, yaw: 2.8, barrel: 0.9, grip: 3.0, vector: 1, quick: 7, hover: { top: 17, climb: 11, sink: 8, turn: 1.6, pull: 12, slide: 9 }, tilt: 0.7, water: true };
 const MANTA = { fast: CRAFT.manta.fast, dive: CRAFT.manta.dive, top: 195, sits: 0.55 };
 const BODY = 0.42, TALL = 1.6, STEP = 1 / 120, c01 = x => clamp(x, 0, 1);
+export const strideOf = v => 1 + 0.25 * v;                         // m: two steps, longer the faster you go
 export const kit = { tank: 1, reach: 1, fling: 1, plane: 1 };   // what the shops have made better
 
 export const newYou = () => ({ x: START.x, y: terrain(START.x, START.z), z: START.z, vx: 0, vy: 0, vz: 0, heading: START.yaw, grounded: true, jumps: 0, off: 0, asked: 9, held: 0, fuel: 1, dry: 9, jet: false, air: null, s: 0, dip: 0, lift: 0, bank: 0, hook: null, stride: 0, tuckT: 0, along: [0, 1], dash: 0, dashT: 0, dx: 0, dz: 1, sprint: false, swim: false, safe: [START.x, terrain(START.x, START.z), START.z], safeT: 0, land: 0, events: [] });
@@ -53,7 +54,7 @@ function legs(p, w, dt, draft) {
   let most = (p.grounded ? RUN.up : w.m ? RUN.air : 5) * dt; if (!p.grounded && fast && tx * p.vx + tz * p.vz > 0) most *= 0.16;               // speed brought into the air is kept
   if (l > 1e-6) { const k = Math.min(1, most / l); p.vx += ax * k; p.vz += az * k; }
   if (w.face != null) p.heading = wrap(p.heading + clamp(wrap(w.face - p.heading), -16 * dt, 16 * dt)); else if (w.m > 0.05) p.heading = wrap(p.heading + clamp(wrap(Math.atan2(w.dx, w.dz) - p.heading), -12 * dt, 12 * dt));
-  const v = Math.hypot(p.vx, p.vz); if (p.grounded) { p.stride += v / 3.1 * dt; if (v > 0.5) { const a = Math.atan2(p.vx, p.vz) - p.heading; p.along = [Math.sin(a), Math.cos(a)]; } }
+  const v = Math.hypot(p.vx, p.vz); if (p.grounded) { p.stride += v / strideOf(v) * dt; if (v > 0.5) { const a = Math.atan2(p.vx, p.vz) - p.heading; p.along = [Math.sin(a), Math.cos(a)]; } }
   if (p.asked < RUN.early && (p.grounded || p.off < RUN.late && !p.jumps)) { const [sx, sz] = steep(p); jump(p, RUN.jump, 1); if (sx || sz) { p.vx = -sx * 8; p.vz = -sz * 8; } }                              // off a cliff face it kicks away from it
   else if (p.asked < RUN.early && !p.grounded && p.jumps < 2) { jump(p, RUN.second, 2); p.tuckT = 0.42; const s = Math.max(v, w.m * RUN.speed); if (w.m > 0.2) { p.vx = w.dx * s; p.vz = w.dz * s; } }
   p.held = w.jump ? p.held + dt : 0; if (!w.jump) p.relit = false;

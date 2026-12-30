@@ -22,7 +22,7 @@ export function createShop({ box, guns, wallet, sound, apply }) {
   }
   const off = (id, kind) => (WHERE[id][1] === kind ? 0.8 : 1), price = p => Math.round(p / 5) * 5;
   function rows(id) {
-    const only = WHERE[id][1], out = []; GUN.forEach((g, n) => { const l = guns.level(n); out.push({ kind: 'gun', n, name: g.name, tag: `level ${l}`, full: l >= LEVELS, what: l >= LEVELS ? g.what : g.more[l - 1], cost: l >= LEVELS ? 0 : price(g.cost[l - 1] * off(id, 'guns')), cheap: only === 'guns', tint: g.tint }); });
+    const only = WHERE[id][1], out = []; GUN.forEach((g, n) => { if (g.gone) return; const l = guns.level(n); out.push({ kind: 'gun', n, name: g.name, tag: `level ${l}`, full: l >= LEVELS, what: l >= LEVELS ? g.what : g.more[l - 1], cost: l >= LEVELS ? 0 : price(g.cost[l - 1] * off(id, 'guns')), cheap: only === 'guns', tint: g.tint }); });
     for (const t of THINGS) { const l = has[t.id], s = t.steps[l]; out.push({ kind: 'thing', id: t.id, name: t.name, tag: l ? `step ${l} of ${t.steps.length}` : 'none yet', full: !s, what: s ? s[1] : t.steps[l - 1][1], cost: s ? price(s[0] * off(id, t.at)) : 0, cheap: only === t.at }); }
     return only ? [...out.filter(r => r.cheap), ...out.filter(r => !r.cheap)] : out;
   }

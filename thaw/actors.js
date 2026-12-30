@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../robots/lib/merge.js';
 import { painted as P, merged, PAINT } from './scenery.js';
 import { clamp, mix } from './planet.js';
+import { strideOf } from './moves.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), DOWN = V(0, -1, 0), UP = V(0, 1, 0), AX = V(1, 0, 0), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d), tube = (a, b, l, n = 8) => new THREE.CylinderGeometry(a, b, l, n), basic = (color, more) => new THREE.MeshBasicMaterial({ color, ...more });
@@ -32,7 +33,11 @@ export const GUNS = [
   () => merged([P(box(0.12, 0.19, 0.52), 0xf0ebdf, 0, 0.07, 0.06), P(box(0.08, 0.07, 0.62), 0xd6cfc0, 0, 0.13, 0.6), P(box(0.05, 0.05, 0.5), 0x26343c, 0, 0.05, 0.56), P(tube(0.035, 0.045, 0.22, 8), 0x26343c, 0, 0.12, 0.98, 0, Math.PI / 2), ...[0, 1, 2].map(i => P(ball(0.042), [0.5, 2.3, 1.2], 0, 0.185, 0.36 + i * 0.16)), P(box(0.13, 0.05, 0.3), 0x2f9c98, 0, 0.18, 0.02), P(box(0.07, 0.24, 0.12), 0x26343c, 0, -0.12, 0.2, 0, -0.2), P(box(0.06, 0.17, 0.08), 0x26343c, 0, -0.09, -0.08), P(box(0.05, 0.2, 0.28), 0x2f9c98, 0, 0.03, -0.32), P(box(0.055, 0.05, 0.26), 0xf0ebdf, 0, 0.13, -0.32)]),
   // The Loose Change: short, square and mostly drum, with a fat vented snout.
   () => merged([P(box(0.15, 0.17, 0.4), 0x3b4754, 0, 0.08, 0.05), P(tube(0.075, 0.075, 0.3, 10), 0xe6e0d2, 0, 0.09, 0.38, 0, Math.PI / 2), ...[0, 1, 2].map(i => P(new THREE.TorusGeometry(0.08, 0.018, 6, 12), 0xf0785a, 0, 0.09, 0.3 + i * 0.09)), P(tube(0.05, 0.05, 0.04, 10), LAMP_, 0, 0.09, 0.54, 0, Math.PI / 2), P(tube(0.17, 0.17, 0.11, 16), 0xf6c04a, 0, -0.1, 0.17, 0, 0, Math.PI / 2), P(tube(0.11, 0.11, 0.125, 14), 0xb57a1c, 0, -0.1, 0.17, 0, 0, Math.PI / 2), P(box(0.055, 0.17, 0.075), 0x26343c, 0, -0.08, -0.08), P(box(0.03, 0.03, 0.26), 0x26343c, 0.05, 0.1, -0.26), P(box(0.03, 0.03, 0.26), 0x26343c, -0.05, 0.1, -0.26), P(box(0.14, 0.13, 0.03), 0x26343c, 0, 0.06, -0.39)]),
+  // The Ping Ping: a long octagonal barrel over a tube of rounds, a brass box, and a loop of a lever that is a piece of its own, so it can be worked.
+  () => { const g = new THREE.Group(), lever = merged([P(new THREE.TorusGeometry(0.062, 0.014, 6, 14).scale(0.6, 1, 1).rotateY(Math.PI / 2), 0xf6c04a, 0, -0.07, -0.03), P(box(0.025, 0.03, 0.16), 0xf6c04a, 0, -0.005, 0.05)]); lever.position.set(0, -0.015, 0.02); g.lever = lever; g.add(lever, merged([P(box(0.075, 0.15, 0.3), 0xf6c04a, 0, 0.07, 0.03), P(box(0.08, 0.03, 0.22), 0x26343c, 0, 0.15, 0.02), P(tube(0.034, 0.038, 0.95, 8), 0x3b4754, 0, 0.115, 0.65, 0, Math.PI / 2), P(tube(0.024, 0.024, 0.8, 8), 0xf6c04a, 0, 0.055, 0.58, 0, Math.PI / 2), P(box(0.075, 0.075, 0.36), 0x9a5a3a, 0, 0.06, 0.38), P(box(0.085, 0.085, 0.03), 0xe6e0d2, 0, 0.065, 0.57), P(box(0.014, 0.05, 0.02), LAMP_, 0, 0.17, 1.08), P(box(0.06, 0.12, 0.16), 0x9a5a3a, 0, 0.0, -0.17, 0, -0.35), P(box(0.065, 0.16, 0.26), 0x9a5a3a, 0, -0.05, -0.33, 0, -0.12), P(box(0.07, 0.17, 0.03), 0xe6e0d2, 0, -0.065, -0.465, 0, -0.12)])); return g; },
 ];
+// How far along each the left hand holds it, and where its mouth is.
+const FORE_AT = [0.46, 0.34, 0.42, 0.3, 0.3, 0.32, 0.3, 0.26, 0.5, 0.42, 0.34, 0.4], MOUTH = [1.25, 0.85, 1.65, 0.75, 0.75, 0.9, 0.75, 0.75, 1.8, 1.2, 0.65, 1.2];
 // What the last of them makes.
 export const createHen = () => { const m = merged([P(ball(0.24).scale(0.85, 0.85, 1.15), 0xfff6e2, 0, 0.36, 0), P(box(0.07, 0.24, 0.16), 0xf0e2c4, 0, 0.52, -0.27, 0, -0.5), P(box(0.05, 0.15, 0.27), 0xf0e2c4, 0.2, 0.38, -0.03), P(box(0.05, 0.15, 0.27), 0xf0e2c4, -0.2, 0.38, -0.03), P(ball(0.125), 0xfff6e2, 0, 0.63, 0.2), P(box(0.035, 0.1, 0.15), 0xd8412f, 0, 0.77, 0.19), P(box(0.05, 0.09, 0.03), 0xd8412f, 0, 0.53, 0.31), P(new THREE.ConeGeometry(0.045, 0.12, 5), 0xf2a22b, 0, 0.62, 0.36, 0, Math.PI / 2), ...[-1, 1].flatMap(s => [P(box(0.02, 0.035, 0.035), 0x1f1a1a, s * 0.105, 0.66, 0.25), P(box(0.03, 0.17, 0.03), 0xf2a22b, s * 0.08, 0.08, 0), P(box(0.07, 0.02, 0.12), 0xf2a22b, s * 0.08, 0.01, 0.04)])]); m.scale.setScalar(1.35); return m; };
 
@@ -63,9 +68,19 @@ export function createPerson({ jacket = 0x2f8f8a, trim = 0xf4e3c0, legs = 0x4a58
   // The wingsuit's cloth: hand, hip and foot on each side, and between the legs.
   const cloth = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(5 * 9), 3)), new THREE.MeshLambertMaterial({ color: scarf, side: THREE.DoubleSide, flatShading: true })); cloth.frustumCulled = false; cloth.castShadow = true; cloth.visible = false; g.add(cloth);
   const J = {}; for (const k of ['pelvis', 'neck', 'head', ...['hip', 'knee', 'foot', 'shoulder', 'elbow', 'hand'].flatMap(k => [k + 'L', k + 'R'])]) J[k] = V();
-  const spine = V(), aimL = V(), left = V(), front = V(), basis = new THREE.Matrix4(); let t = 0, guns = [], held = -1;
+  const spine = V(), aimL = V(), left = V(), front = V(), basis = new THREE.Matrix4(), gunAt = V(), gunTo = V(), gunX = V(), gunY = V(), gunQ = new THREE.Quaternion(), tmp = V(); let t = 0, guns = [], held = -1;
   if (pack) { guns = GUNS.map(f => f()); for (const m of guns) { m.visible = false; g.add(m); } }
-  const S = { run: 0, air: 0, aim: 0, wing: 0, hang: 0, ride: 0, sit: 0, fold: 0, twist: 0 };
+  // Where the gun is, before the hands: they go to it. Let be, it hangs low across you; running, it is up across the chest and rides the steps; aimed, its butt is in your shoulder.
+  const throwOf = c => Math.sin(Math.PI * clamp((c - 0.12) / 0.76, 0, 1));                 // a lever, out and home again
+  function hold(s, { aim, carry, fast, ph, run, air, breathe, kick }) {
+    const sh = tmp.copy(J.neck).addScaledVector(left, -0.185).addScaledVector(spine, -0.045), up = Math.max(fast, 0.7 * air), bob = Math.cos(2 * ph) * run, sway = Math.cos(ph) * run, at = (l, u, f, o) => o.addScaledVector(left, l).addScaledVector(spine, u).addScaledVector(front, f);
+    gunAt.copy(J.neck); at(mix(-0.13, -0.15, up) + 0.018 * sway, mix(-0.27, -0.31, up) - 0.022 * bob + breathe, mix(0.17, 0.2, up), gunAt); gunTo.set(0, 0, 0); at(mix(0.42, 0.66, up) + 0.05 * sway, mix(-0.5, 0.42, up) - 0.05 * bob, mix(0.75, 0.42, up), gunTo).normalize();
+    if (s.aim && aim > 0.01) { aimL.copy(s.aim).normalize(); sh.addScaledVector(aimL, 0.3).addScaledVector(left, 0.035); sh.y += 0.012 * bob * (1 - 0.5 * aim) + breathe; const k = carry > 0.02 || s.ride || s.canopy || s.hook ? (carry > 0.02 ? aim : 1) : 1; gunAt.lerp(sh, k); gunTo.lerp(aimL, k).normalize(); }
+    const c = throwOf(s.cycle ?? 0); gunAt.addScaledVector(gunTo, -0.16 * kick); gunX.copy(UP).addScaledVector(front, -0.25 * (1 - aim)).cross(gunTo).normalize(); gunY.copy(gunTo).cross(gunX); gunTo.addScaledVector(gunY, 0.22 * kick + 0.1 * c).normalize(); gunY.copy(gunTo).cross(gunX); gunQ.setFromRotationMatrix(basis.makeBasis(gunX, gunY, gunTo));
+  }
+  // The right hand on the grip (and out with the lever as it is worked), the left under the barrel.
+  const onGun = (q, cycle) => { const c = guns[held]?.lever ? throwOf(cycle) : 0; return q < 0 ? gunAt.clone().addScaledVector(gunY, -0.07 - 0.07 * c).addScaledVector(gunTo, -0.06 + 0.1 * c) : gunAt.clone().addScaledVector(gunY, -0.0).addScaledVector(gunTo, FORE_AT[held] ?? 0.35).addScaledVector(gunX, 0.03); };
+  const S = { carry: 0, step: 0, hips: 0, land: 0, run: 0, air: 0, aim: 0, wing: 0, hang: 0, ride: 0, sit: 0, fold: 0, twist: 0 };
   return {
     root, joints: J, flames, muzzle: V(),
     gun(n) { if (n !== held) { held = n; guns.forEach((m, i) => { m.visible = i === n; }); } },
@@ -73,40 +88,50 @@ export function createPerson({ jacket = 0x2f8f8a, trim = 0xf4e3c0, legs = 0x4a58
     pose(s, dt) {
       t += dt; const soft = r => 1 - Math.exp(-r * dt), to = (k, v, r = 12) => { S[k] += (v - S[k]) * soft(r); return S[k]; };
       const run = to('run', s.grounded && !s.ride ? clamp(s.speed / 7, 0, 1.15) : 0), air = to('air', !s.grounded && !s.ride ? 1 : 0, 16), wing = to('wing', s.wing ? 1 : 0, 9), hang = to('hang', s.canopy ? 1 : 0, 8), ride = to('ride', s.ride === 'horse' ? 1 : 0, 14), sit = to('sit', s.ride === 'skiff' || s.ride === 'plane' ? 1 : 0, 14), aim = to('aim', s.aim && !s.wing ? 1 : 0, 18);
-      const ph = s.stride * Math.PI * 2, [ax, az] = s.along ?? [0, 1], tuck = s.tuck ?? 0, breathe = Math.sin(t * 2) * 0.008 * (1 - run);
-      const lean = 0.05 + 0.3 * run * az * (1 - 0.6 * aim) + 0.12 * air * (1 - wing) + 0.12 * ride + (s.fold ?? 0) * ride - 0.05 * sit + 0.7 * tuck, side = -0.14 * run * ax * (1 - aim);
-      let py = 0.79 - 0.05 * run + 0.045 * run * Math.abs(Math.cos(ph)) - 0.03 * (1 - run) * (1 - air); if (ride) py = mix(py, 1.55, ride); if (sit) py = mix(py, 0.96, sit);
+      const armed = held >= 0 && guns.length > 0, carry = to('carry', armed && !s.wing && !s.canopy && !s.ride && !s.hook ? 1 : 0, 14), step = to('step', s.grounded && !s.ride ? clamp(s.speed / 2.5, 0, 1) : 0), fast = Math.min(1, run), dent = to('land', s.land ?? 0, 30), kick = s.kick ?? 0, frac = x => x - Math.floor(x);
+      // A stride: a foot is planted and goes back with the ground, then it is picked up behind and comes through. Quicker, it is planted for less of it.
+      const planted = mix(0.56, 0.3, fast), reach = Math.min(planted * strideOf(s.speed ?? 0) / 2, 0.52);
+      const ph = (s.stride - planted / 2) * Math.PI * 2, [ax, az] = s.along ?? [0, 1], tuck = s.tuck ?? 0, breathe = Math.sin(t * 2) * 0.008 * (1 - run);
+      const lean = 0.05 + 0.3 * run * az * (1 - 0.5 * aim) - 0.09 * kick + 0.25 * dent + 0.12 * air * (1 - wing) + 0.12 * ride + (s.fold ?? 0) * ride - 0.05 * sit + 0.7 * tuck, side = -0.14 * run * ax * (1 - aim);
+      let py = 0.79 - 0.06 * run - 0.035 * run * Math.cos(2 * ph) - 0.2 * dent - 0.03 * aim * (1 - step) - 0.03 * (1 - run) * (1 - air); if (ride) py = mix(py, 1.55, ride); if (sit) py = mix(py, 0.96, sit);
       J.pelvis.set(0, py + (s.bob ?? 0) * (ride + sit), ride ? -0.05 * ride : 0); spine.set(side, 1, Math.tan(clamp(lean, -0.6, 1.1))).normalize();
-      let turn = 0; if (s.aim) { turn = clamp(Math.atan2(s.aim.x, s.aim.z), -1.25, 1.25) * 0.75; } to('twist', turn + 0.16 * Math.sin(ph) * run * (1 - aim), 16);
+      let turn = 0; if (s.aim) { turn = clamp(Math.atan2(s.aim.x, s.aim.z), -1.25, 1.25) * 0.75; } to('twist', turn - (carry > 0.5 ? 0.12 : 0.18) * Math.cos(ph) * run * (1 - 0.7 * aim), 16);
+      // The hips go the way you run, as far as they can, while the chest stays with the gun; backwards, they run backwards.
+      { const a = Math.atan2(ax, az), b = Math.abs(a) > 1.85 ? a - Math.sign(a) * Math.PI : a; to('hips', clamp(b, -1.05, 1.05) * step, 12); } const hc = Math.cos(S.hips), hs = Math.sin(S.hips), hipwise = (x, y, z) => V(x * hc + z * hs, y, z * hc - x * hs);
       left.set(Math.cos(S.twist), 0, -Math.sin(S.twist)); left.addScaledVector(spine, -left.dot(spine)).normalize(); front.copy(left).cross(spine);
       J.neck.copy(J.pelvis).addScaledVector(spine, 0.44); J.head.copy(J.neck).addScaledVector(spine, 0.12).add(V(0, 0.12, 0.02));
       for (const [k, q] of [['L', 1], ['R', -1]]) {
-        const hip = J['hip' + k].copy(J.pelvis).add(V(0.095 * q, -0.02, 0)), foot = J['foot' + k], p = ph + (q > 0 ? 0 : Math.PI), st = Math.sin(p) * 0.42 * run, lift = Math.max(0, Math.cos(p)) * 0.3 * run;
-        foot.set(0.11 * q + ax * st, 0.09 + lift, az * st - 0.04 * run);
+        const hip = J['hip' + k].copy(J.pelvis).add(hipwise(0.095 * q, -0.02, 0)), foot = J['foot' + k], p = ph + (q > 0 ? 0 : Math.PI), u = frac(s.stride + (q > 0 ? 0 : 0.5)), c = (u - planted) / (1 - planted);
+        const st = step * (c < 0 ? reach * (1 - 2 * u / planted) : mix(-reach, reach, ease(c)) - 0.1 * fast * Math.sin(Math.PI * c)), lift = c < 0 ? 0 : step * Math.sin(Math.PI * c ** 0.72) * mix(0.1, 0.36, fast), still = (1 - step) * (0.05 * carry + 0.12 * aim) * q;
+        foot.copy(hipwise(mix(0.11, 0.065, run) * q, 0, 0)).add(V(ax * st, 0.09 + lift, az * st - 0.05 * run + still));
         if (air) { const up = clamp(s.vy / 9, -1, 1); foot.lerp(V(0.13 * q, py - 0.62 + 0.16 * (q > 0 ? 1 : 0) + 0.2 * Math.max(0, up) * (q > 0 ? 1 : 0), (q > 0 ? 0.2 : -0.22) + 0.05 * Math.sin(t * 9 + q)), air); }
         if (s.jet) foot.lerp(V(0.12 * q, py - 0.72, -0.16 + 0.05 * q), 0.7);
         if (tuck) foot.lerp(V(0.12 * q, py - 0.32, 0.3), tuck);
         if (hang) foot.lerp(V(0.12 * q, py - 0.68, 0.2 + 0.06 * Math.sin(t * 1.6 + q)), hang); if (wing) foot.lerp(V(0.3 * q, py - 0.74, -0.02), wing);
         if (ride) foot.lerp(V(0.36 * q, 0.86, 0.12 - 0.15 * (s.fold ?? 0)), ride); if (sit) foot.lerp(V(0.13 * q, 0.84, 0.6), sit);
-        solve(hip, foot, THIGH, SHIN, V(0.25 * q + 0.7 * q * ride, 0.1, 1), J['knee' + k]);
+        solve(hip, foot, THIGH, SHIN, hipwise((mix(0.25, 0.08, run) + 0.7 * ride) * q, 0.1, 1), J['knee' + k]);
+      }
+      if (armed) hold(s, { aim, carry, fast, ph, run, air, breathe, kick });
+      for (const [k, q] of [['L', 1], ['R', -1]]) {
+        const p = ph + (q > 0 ? 0 : Math.PI);
         const sh = J['shoulder' + k].copy(J.neck).addScaledVector(left, 0.185 * q).addScaledVector(spine, -0.045), hand = J['hand' + k];
-        const sw = -Math.sin(p) * run; hand.copy(sh).add(V(0.09 * q, -0.42 + 0.2 * run + breathe, 0.06 + 0.32 * sw * az + 0.12 * run));
+        const sw = -Math.cos(p) * run; hand.copy(sh).add(V(0.09 * q, -0.42 + 0.2 * run + breathe, 0.06 + 0.32 * sw * az + 0.12 * run));
         if (air) hand.lerp(sh.clone().add(V(0.36 * q, 0.05 + 0.1 * Math.sin(t * 8 + q) + 0.18 * clamp(-s.vy / 10, 0, 1), 0.04)), air * (1 - 0.4 * tuck)); if (s.jet) hand.lerp(sh.clone().add(V(0.3 * q, -0.32, 0.12)), 0.8);
         if (hang) hand.lerp(V(0.27 * q, py + 0.93, 0.1), hang); if (wing) hand.lerp(sh.clone().add(V(0.5 * q, 0.03, -0.02)), wing);
         if (ride) hand.lerp(V(0.1 * q, py + 0.16, 0.42), ride); if (sit) hand.lerp(V(0.2 * q, py + 0.2, 0.44), sit);
         if (s.hook && q > 0) hand.copy(sh).addScaledVector(aimL.copy(s.hook).sub(sh).normalize(), 0.53);
         if (s.wave && q < 0) hand.copy(sh).add(V(-0.3 + 0.12 * Math.sin(t * 9), 0.4, 0.1));
         if (s.aim && aim > 0.02 && !(s.hook && q > 0)) {
-          aimL.copy(s.aim).normalize(); const grip = J.shoulderR.clone().addScaledVector(aimL, 0.33).add(V(0.07, -0.1, 0)); if (q > 0) grip.copy(J.neck).addScaledVector(left, -0.185).addScaledVector(aimL, 0.55).add(V(0.09, -0.13, 0));
-          if (q < 0 || !s.ride) hand.lerp(grip, aim * (q > 0 && s.canopy ? 0 : 1));
+          if (!armed) { aimL.copy(s.aim).normalize(); hand.lerp(sh.clone().addScaledVector(aimL, 0.45), aim); } else if (q < 0 || !s.ride) hand.lerp(onGun(q, s.cycle ?? 0), aim * (q > 0 && s.canopy ? 0 : 1));
         }
+        if (armed && carry > 0.02 && !(s.hook && q > 0)) hand.lerp(onGun(q, s.cycle ?? 0), carry);
         solve(sh, hand, UPPER, FORE, V(0.6 * q, -0.8, -0.35), J['elbow' + k]);
-        lay(L['thigh' + k], hip, J['knee' + k]); lay(L['shin' + k], J['knee' + k], foot); lay(L['upper' + k], sh, J['elbow' + k]); lay(L['fore' + k], J['elbow' + k], hand);
+        lay(L['thigh' + k], J['hip' + k], J['knee' + k]); lay(L['shin' + k], J['knee' + k], J['foot' + k]); lay(L['upper' + k], sh, J['elbow' + k]); lay(L['fore' + k], J['elbow' + k], hand);
       }
       basis.makeBasis(left, spine, front.copy(left).cross(spine)); torso.position.copy(J.pelvis); torso.quaternion.setFromRotationMatrix(basis);
       neckband.position.copy(J.neck).addScaledVector(spine, 0.02); neckband.quaternion.copy(torso.quaternion);
-      head.position.copy(J.head); const look = s.aim ? clamp(Math.atan2(s.aim.x, s.aim.z), -1.3, 1.3) : 0, nod = s.aim ? clamp(-Math.asin(clamp(s.aim.y / s.aim.length(), -1, 1)), -0.7, 0.6) : 0.05 * run; head.quaternion.setFromEuler(new THREE.Euler(nod - wing * 1.0, look, 0, 'YXZ'));
-      const m = guns[held]; if (m) { m.visible = aim > 0.3 || run < 2 && !s.wing && !s.ride && !s.hook && !s.canopy; m.position.copy(J.handR); aimL.copy(J.handR).sub(J.elbowR).normalize(); if (s.aim) aimL.lerp(s.aim.clone().normalize(), aim).normalize(); const kick = s.kick ?? 0; m.position.addScaledVector(aimL, -0.2 * kick); m.quaternion.setFromUnitVectors(V(0, 0, 1), aimL); m.rotateX(-0.3 * kick); m.scale.setScalar(1.08); this.muzzle.copy(J.handR).addScaledVector(aimL, [1.25, 0.85, 1.65, 0.75, 0.75, 0.9, 0.75, 0.75, 1.8, 1.2, 0.65][held] ?? 0.75); }
+      head.position.copy(J.head); const look = s.aim ? clamp(Math.atan2(s.aim.x, s.aim.z), -1.3, 1.3) : 0, nod = s.aim ? clamp(-Math.asin(clamp(s.aim.y / s.aim.length(), -1, 1)), -0.7, 0.6) : 0.05 * run; head.quaternion.setFromEuler(new THREE.Euler(nod - wing * 1.0, look, 0.13 * aim * (1 - ride), 'YXZ'));
+      const m = guns[held]; if (m) { m.visible = aim > 0.3 || carry > 0.3; m.position.copy(gunAt); m.quaternion.copy(gunQ); m.scale.setScalar(1.08); if (m.lever) m.lever.rotation.x = 1.0 * throwOf(s.cycle ?? 0); this.muzzle.copy(gunAt).addScaledVector(gunTo, MOUTH[held] ?? 0.75).addScaledVector(gunY, 0.08); }
       for (const f of flames) { f.visible = !!s.jet; if (s.jet) f.scale.set(1, 0.75 + 0.5 * Math.random(), 1); }
       cloth.visible = wing > 0.15; if (cloth.visible) { const p = cloth.geometry.attributes.position; let i = 0; for (const v of [J.handL, J.shoulderL, J.hipL, J.handL, J.hipL, J.kneeL, J.shoulderR, J.handR, J.hipR, J.hipR, J.handR, J.kneeR, J.hipL, J.hipR, J.footL]) p.setXYZ(i++, v.x, v.y, v.z - 0.06); p.needsUpdate = true; cloth.geometry.computeVertexNormals(); }
     },

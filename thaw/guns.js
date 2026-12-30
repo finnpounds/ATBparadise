@@ -1,5 +1,7 @@
-// Eleven guns. All of them are yours from the start; the shops make them better, up to level 3.
-import { inside, floorAt, clamp } from './planet.js';
+// Nine guns on the rack (RACK, in the order you go through them), and three put away.
+// Finn, 2026-12-30: "Too many things that just like shoot a projectile. It's like a grenade or something": those are `gone`: nothing offers them, and what was spent on them is paid back (main.js).
+// All of them are yours from the start; the shops make them better, up to level 3.
+import { inside, floorAt, cast, clamp } from './planet.js';
 import { createRockets, LOCKS } from './rockets.js';
 import * as THREE from 'three';
 
@@ -9,19 +11,21 @@ export const GUN = [
   { id: 'door', name: 'Double Door', what: 'Shotgun. In the air it throws you backwards', gap: 0.72, dmg: 10, speed: 150, reach: 34, tint: 0xffa05a, sound: 'door', kick: 0.05, shake: 0.5, more: ['Eighteen pellets', 'A second blast right behind the first'], cost: [180, 520] },
   { id: 'goodbye', name: 'Long Goodbye', what: 'Sniper. Hold to zoom and charge, let go to fire', gap: 0.55, dmg: 75, speed: 900, reach: 420, tint: 0x9fe8f6, sound: 'snipe', kick: 0.07, shake: 0.55, more: ['Charges twice as fast', 'Whatever it goes through blows up'], cost: [200, 560] },
   { id: 'swarm', name: 'Rocket Swarm', what: 'A rack of rockets, each after a robot of its own', gap: 3.0, dmg: 20, speed: 50, reach: 90, tint: 0xff6b4a, sound: 'rack', kick: 0.03, shake: 0.4, more: ['Eighteen rockets', 'Twenty-eight rockets'], cost: [240, 640] },
-  { id: 'pinecone', name: 'Pinecone', what: 'Cluster grenade: one bang, then a lot of bangs', gap: 1.05, dmg: 70, speed: 40, g: 17, reach: 55, tint: 0x9fe06a, sound: 'thump', kick: 0.03, shake: 0.35, more: ['Ten seeds', 'Sixteen seeds, and they bounce to robots'], cost: [220, 600] },
+  { id: 'pinecone', gone: true, name: 'Pinecone', what: 'Cluster grenade: one bang, then a lot of bangs', gap: 1.05, dmg: 70, speed: 40, g: 17, reach: 55, tint: 0x9fe06a, sound: 'thump', kick: 0.03, shake: 0.35, more: ['Ten seeds', 'Sixteen seeds, and they bounce to robots'], cost: [220, 600] },
   { id: 'argument', name: 'Old Argument', what: 'Lightning. Hold it on one and it takes it up with the rest', gap: 0.09, dmg: 10, speed: 900, reach: 40, tint: 0x8ff0ff, sound: 'arc', kick: 0.001, shake: 0.03, more: ['Jumps to seven', 'Jumps to twelve, and further'], cost: [220, 600] },
-  { id: 'jar', name: 'Tumble Jar', what: 'Pulls a crowd up into a ball, then throws it', gap: 4.2, dmg: 14, speed: 34, g: 8, reach: 50, tint: 0xb7a2ff, sound: 'jar', kick: 0.02, shake: 0.2, more: ['Wider and longer', 'Wider still, and it goes off with a bang'], cost: [200, 560] },
-  { id: 'hen', name: 'Hen Maker', what: 'The robot is a hen now', gap: 1.6, dmg: 60, speed: 44, reach: 55, tint: 0xfff1d6, sound: 'hen', kick: 0.02, shake: 0.2, more: ['Hens in bunches', 'The hens go and find somebody, and explode'], cost: [240, 640] },
+  { id: 'jar', gone: true, name: 'Tumble Jar', what: 'Pulls a crowd up into a ball, then throws it', gap: 4.2, dmg: 14, speed: 34, g: 8, reach: 50, tint: 0xb7a2ff, sound: 'jar', kick: 0.02, shake: 0.2, more: ['Wider and longer', 'Wider still, and it goes off with a bang'], cost: [200, 560] },
+  { id: 'hen', gone: true, name: 'Hen Maker', what: 'The robot is a hen now', gap: 1.6, dmg: 60, speed: 44, reach: 55, tint: 0xfff1d6, sound: 'hen', kick: 0.02, shake: 0.2, more: ['Hens in bunches', 'The hens go and find somebody, and explode'], cost: [240, 640] },
   { id: 'word', name: 'Last Word', what: 'Railgun. Hold to charge, let go, and everything in line hears it', gap: 1.3, dmg: 150, speed: 900, reach: 420, tint: 0xff7ad9, sound: 'rail', kick: 0.14, shake: 1.1, more: ['Charges nearly twice as fast', 'Leaves a burning line behind it'], cost: [260, 700] },
   { id: 'wishes', name: 'Three Wishes', what: 'Burst rifle. Three rounds a pull, and they bend to find somebody', gap: 0.42, dmg: 25, speed: 105, reach: 125, tint: 0x7dffb4, sound: 'wish', kick: 0.007, shake: 0.12, more: ['They bend harder', 'Five wishes, each after a robot of its own'], cost: [200, 560] },
   { id: 'change', name: 'Loose Change', what: 'Submachine gun. Sixty rounds a second, best up close', gap: 1 / 30, dmg: 3, speed: 125, reach: 46, tint: 0xffa64d, sound: 'change', kick: 0.0012, shake: 0.05, more: ['Three at a time', 'Rounds skip off one robot and into the next'], cost: [200, 560] },
+  { id: 'ping', name: 'Ping Ping', what: 'Lever action. Every round pings off one robot into the next, and the next', gap: 0.32, dmg: 58, speed: 900, reach: 170, tint: 0xffdf7a, sound: 'lever', kick: 0.022, shake: 0.2, more: ['Four pings', 'Six pings, and they hit no softer for it'], cost: [200, 560] },
 ];
-const WISH = 9, CHANGE = 10, bullet = n => n < 2 || n >= WISH, quick = n => n === 0 || n === CHANGE;   // bullets: they hit one and are done; quick: guns that fire faster than frames come
+export const RACK = [0, 1, 2, 3, 11, 5, 9, 10, 8];
+const WISH = 9, CHANGE = 10, PING = 11, bullet = n => n < 2 || n >= WISH, quick = n => n === 0 || n === CHANGE;   // bullets: they hit one and are done; quick: guns that fire faster than frames come
 export const LEVELS = 3;
 const rnd = (a, b) => a + Math.random() * (b - a), Z = new THREE.Vector3(0, 0, 1), d3 = new THREE.Vector3(), Q = Array.from({ length: 700 }, () => new THREE.Quaternion());
 export function createGuns({ fx, sound }) {
-  const mine = [], theirs = [], jars = [], seeds = [], state = { at: 0, ready: GUN.map(() => 0), level: GUN.map(() => 1), kick: 0, charge: 0, spin: 0, n: 0, power: 1 }, charged = n => n === 2 || n === 8, rockets = createRockets({ fx, sound }), held = [], later = []; let mobs = null, hurt = null, told = null, hum = 0, qi = 0;
+  const mine = [], theirs = [], jars = [], seeds = [], state = { cycle: 1, at: 0, ready: GUN.map(() => 0), level: GUN.map(() => 1), kick: 0, charge: 0, spin: 0, n: 0, power: 1 }, charged = n => n === 2 || n === 8, rockets = createRockets({ fx, sound }), held = [], later = []; let mobs = null, hurt = null, told = null, hum = 0, qi = 0;
   const level = n => state.level[n];
   // Everything that hits a robot goes through here.
   function strike(r, dmg, away, more = {}) { const h = mobs.hit(r, dmg * state.power, away, more); if (h.did) told(r, h); return h; }
@@ -38,6 +42,15 @@ export function createGuns({ fx, sound }) {
   function shot(n, from, dx, dy, dz, more) { mine.push({ n, x: from.x, y: from.y, z: from.z, ox: from.x, oz: from.z, vx: dx * GUN[n].speed, vy: dy * GUN[n].speed, vz: dz * GUN[n].speed, t: GUN[n].g ? 5 : GUN[n].reach / GUN[n].speed, g: GUN[n].g ?? 0, ...more }); }
   const spread = (dx, dy, dz, w) => { let x = dx + rnd(-w, w), y = dy + rnd(-w, w), z = dz + rnd(-w, w); const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
   function pellets(from, dx, dy, dz, l) { const n = l > 1 ? 18 : 12; for (let i = 0; i < n; i++) shot(1, from, ...spread(dx, dy, dz, 0.062 * (0.4 + 0.6 * state.tight)), { t: 0.2 * rnd(0.85, 1.1) }); fx.puff(from.x + dx, from.y + dy, from.z + dz, 3, 0.35, 0xfff1dc, 3); fx.glow(from.x + dx * 0.5, from.y + dy * 0.5, from.z + dz * 0.5, 1.3, 0xffb45a, 0.1); }
+  // The lever action: straight there, and off whatever it hits, stone as well, into the nearest robot it can see, a beat apart so you hear each one.
+  function ping(from, dx, dy, dz, L) {
+    let end = GUN[PING].reach, hit = null; for (let t = 0.8; t < end; t += 0.45) { const x = from.x + dx * t, y = from.y + dy * t, z = from.z + dz * t; hit = first(x, y, z, 0.3); if (hit || y < 0 || inside(x, y, z)) end = t; }
+    const at = [from.x + dx * end, from.y + dy * end, from.z + dz * end], wet = at[1] < 0.1; streaks.push({ a: [from.x, from.y, from.z], b: at, t: 0, w: 0.09, tint: 0xfff0b8 }); if (end >= GUN[PING].reach) return; if (wet) { fx.puff(at[0], 0.1, at[2], 5, 0.3, 0xe8f8ff, 3); return; }
+    const most = [3, 4, 6][L - 1], been = new Set(); let n = 0; const knock = (p, b, d) => {
+      fx.glow(...p, 0.8, 0xffdf7a, 0.12); fx.ring(...p, 0.9 + 0.2 * n, 0xffdf7a, 0.22, false); sparks(...p, ...d); sound.play(`ping${Math.min(5, n)}`, { x: p[0], y: p[1], z: p[2] }); if (b) { been.add(b); strike(b, GUN[PING].dmg * (L > 2 ? 1 : 0.8 ** n), [d[0] * 6, 1.5, d[2] * 6], { at: p }); } if (++n >= most) return;
+      later.push({ t: 0.075, f: () => { let best = 17, to = null; for (const o of mobs.list) { if (been.has(o) || o.site) continue; const m = mobs.middle(o), l = Math.hypot(m[0] - p[0], m[1] - p[1], m[2] - p[2]); if (l < best && cast(p[0] - d[0] * 0.6, p[1] - d[1] * 0.6 + 0.2, p[2] - d[2] * 0.6, (m[0] - p[0]) / l, (m[1] - p[1]) / l, (m[2] - p[2]) / l, l, 0.8) >= l - o.r - 0.9) { best = l; to = o; } } if (!to) return; const m = mobs.middle(to); streaks.push({ a: p, b: m, t: 0, w: 0.08, tint: 0xffdf7a }); knock(m, to, [0, 1, 2].map(i => (m[i] - p[i]) / (best || 1))); } });
+    }; knock(at, hit, [dx, dy, dz]);
+  }
   // Who a homing round is after: whoever is nearest to the line it is on, the one under the ring first, and none that another has already if there is a choice.
   function seek(x, y, z, dx, dy, dz, wide, mark, taken = []) { let best = 1e9, to = null; for (const b of mobs.list) { if (b.state === 'shut') continue; const [mx, my, mz] = b.site ? mobs.eyeOf(b) : mobs.middle(b), ex = mx - x, ey = my - y, ez = mz - z, d = Math.hypot(ex, ey, ez) || 1; if (d > GUN[WISH].reach) continue; const a = Math.acos(clamp((ex * dx + ey * dy + ez * dz) / d, -1, 1)) - b.r / d; if (a > wide) continue; const s = a + d * 0.0015 - (b === mark ? 0.2 : 0) + (taken.includes(b) ? 1 : 0); if (s < best) { best = s; to = b; } } return to; }
   // The burst: one round after another down wherever you are pointing by then, each kicked off a little to a side, so you see it bend.
@@ -88,6 +101,7 @@ export function createGuns({ fx, sound }) {
       }
       if (!down || state.ready[n] > 0) return null; if (n === 0) state.spin = Math.min(1, state.spin + 0.045); state.ready[n] = n === 0 ? state.ready[0] + G.gap * (1.15 - 0.45 * state.spin) : n === CHANGE ? state.ready[n] + G.gap : G.gap * (n === 6 || n === 7 ? 1 - 0.14 * (L - 1) : 1); state.n++;
       if (n === 5) { hum -= G.gap; if (hum <= 0) { hum = 0.09; sound.play('arc'); } argue(from, dx, dy, dz, mark, to); return went(); }
+      if (n === PING) { state.cycle = 0; flash(from, dx, dy, dz, 1.1, G.tint); fx.puff(from.x + dx, from.y + dy, from.z + dz, 2, 0.25, 0xfff1dc, 2); sound.play('lever'); ping(from, dx, dy, dz, L); later.push({ t: 0.13, f: () => fx.scrap(from.x - dx * 0.6, from.y + 0.1, from.z - dz * 0.6, 1, 4, [0xf6c04a], 0.3) }); return went(); }
       if (n === WISH) { wish(from, mark, L); return went(); }
       fx.glow(from.x, from.y, from.z, n === CHANGE ? 0.2 : n ? 0.6 : 0.42, G.tint, 0.07); flash(from, dx, dy, dz, [0.55, 1.5, 0, 1, 0.8, 0, 0.8, 0.8, 0, 0, 0.42][n], G.tint); sound.play(G.sound, null, n ? 1 : 0.85 + 0.3 * state.spin);
       if (n === 0) { for (let i = 0; i < L; i++) { const w = 0.009 * state.tight, off = (i - (L - 1) / 2) * 0.022, [x, y, z] = spread(dx + dz * off, dy, dz - dx * off, w); shot(0, from, x, y, z, { mark, burst: L > 2 && state.n % 8 === 0 && i === 1 }); } if (state.n % 2) fx.scrap(from.x - dx * 0.4, from.y, from.z - dz * 0.4, 1, 3.5, [0xf6c04a], 0.3); }
@@ -98,8 +112,8 @@ export function createGuns({ fx, sound }) {
       return went();
     },
     update(dt, you) {
-      for (let i = 0; i < GUN.length; i++) state.ready[i] = Math.max(!quick(i) || state.ready[i] <= 0 ? 0 : -dt, state.ready[i] - dt); state.kick = Math.max(0, state.kick - dt * 6); state.spin = Math.max(0, state.spin - dt * 0.7); rockets.update(dt); burning(dt); for (let i = later.length; i--;) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].f();
-      for (let i = streaks.length; i--;) { const s = streaks[i]; s.t += dt / 0.28; if (s.t >= 1) { streaks.splice(i, 1); continue; } if (!s.rail) { line(...s.a, ...s.b, s.w * (1 - s.t), 0xc8f6ff); continue; }
+      for (let i = 0; i < GUN.length; i++) state.ready[i] = Math.max(!quick(i) || state.ready[i] <= 0 ? 0 : -dt, state.ready[i] - dt); state.kick = Math.max(0, state.kick - dt * 6); state.spin = Math.max(0, state.spin - dt * 0.7); state.cycle = Math.min(1, state.cycle + dt / 0.3); rockets.update(dt); burning(dt); for (let i = later.length; i--;) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].f();
+      for (let i = streaks.length; i--;) { const s = streaks[i]; s.t += dt / 0.28; if (s.t >= 1) { streaks.splice(i, 1); continue; } if (!s.rail) { line(...s.a, ...s.b, s.w * (1 - s.t), s.tint ?? 0xc8f6ff); continue; }
         // The rail's: a white core gone at once, and a coil of light round it that opens out as it fades.
         s.t -= dt / 0.28 * 0.62; line(...s.a, ...s.b, s.w * Math.max(0, 1 - s.t * 2.2) + 0.03, 0xffffff); line(...s.a, ...s.b, s.w * 0.55 * (1 - s.t), 0xff9ae6); const [dx, dy, dz] = s.d, l = Math.hypot(dx, dz) || 1, ux = dz / l, uz = -dx / l, vx = -dy * dx / l, vy = l, vz = -dy * dz / l, R = 0.28 + (0.5 + 1.1 * s.k) * s.t, w = 0.09 * (1 - s.t); let p = null; for (let t = 1.2, n = 0; t < s.end && n < 110; t += 0.7 + 0.004 * t, n++) { const a = t * 1.35 + s.t * 3, c = Math.cos(a) * R, h = Math.sin(a) * R, q = [s.a[0] + dx * t + ux * c + vx * h, s.a[1] + dy * t + vy * h, s.a[2] + dz * t + uz * c + vz * h]; if (p) line(...p, ...q, w, n % 3 ? 0xff7ad9 : 0xfff0fb); p = q; } }
       for (let i = flashes.length; i--;) { const f = flashes[i], k = 1 - f.t, l = 1.5 * f.s * (0.5 + 0.5 * k), F = f.from; looks(F.x + f.dx * l * 0.4, F.y + f.dy * l * 0.4, F.z + f.dz * l * 0.4, f.dx, f.dy, f.dz, 0.34 * f.s * k, l, f.color); looks(F.x + f.dx * l * 0.25, F.y + f.dy * l * 0.25, F.z + f.dz * l * 0.25, f.dx, f.dy, f.dz, 0.2 * f.s * k, l * 0.7, 0xffffff); if ((f.t += dt / 0.055) >= 1) flashes.splice(i, 1); }
