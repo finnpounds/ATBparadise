@@ -512,7 +512,7 @@ export function legendWall(scene, world, state) {
     const list = hungPics(state), G = world.GARAGE, [fx, fz] = G.face, y = world.height(G.door[0], G.door[1]), big = list.length <= 8, row = big ? 8 : Math.max(13, Math.ceil(list.length / 2)), w = big ? 0.92 : 7.5 / row, gap = big ? 1.14 : 9.2 / row;
     up = list.map((e, i) => {
       const p = framedLegend(e.thumb, w), r = Math.floor(i / row), n = Math.min(row, list.length - r * row), a = (i % row - (n - 1) / 2) * gap;
-      p.position.set(G.door[0] - fz * a + fx * 0.05, y + (big ? 3.4 : 3.75 - r * 0.6), G.door[1] + fx * a + fz * 0.05);
+      p.position.set(G.door[0] - fz * a + fx * 0.05, y + (big ? 3.55 : 3.75 - r * 0.6), G.door[1] + fx * a + fz * 0.05);
       p.rotation.y = Math.atan2(fx, fz);
       scene.add(p);
       return p;

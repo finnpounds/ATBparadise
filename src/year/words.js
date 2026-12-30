@@ -29,7 +29,7 @@ export const HAL = {
   lamps: ['Nobody’s fixed the lamps since August?', 'Hal: We go to bed earlier. It’s been lovely.', 'Hal: Start with those. Ride past one with your light on.'],
 };
 HAL.shop = ['You did the lamps. I could see it from here.', 'No train yet. It’s on the timetable, though.', 'If you’re after a welder, everybody’s after a welder.'];      // over the co-op's counter, afterwards
-export const LIST = { head: 'WREN’S LIST', rows: STOPS, first: ['Lamps, Lamp Lane', 'A bike, at your shed', 'Harbor drawbridge'], foot: 'turn over' };      // a line an island; the later ones have nothing under them yet
+export const LIST = { head: 'WREN’S LIST', rows: STOPS, first: ['Lamps, Lamp Lane', 'A bike, co-op house', 'Harbor drawbridge'], foot: 'turn over' };      // a line an island; the later ones have nothing under them yet
 // Dot and Walt, at dominoes in the dark under the sixth lamp.
 export const TABLE = {
   jacket: 'That’s the yellow jacket from the book!',
@@ -37,7 +37,7 @@ export const TABLE = {
   lit: ['Walt: It is a hole in the table.', 'Dot: You’re soaked. Sit down.'],
   puddle: ['Somebody just rode out of a puddle.', 'Dot: Out of it?', 'In a yellow jacket.', 'Dot: Wren had a yellow jacket.'],
   turn: ['Dot: Have my go. We’ve been stuck since Tuesday.', 'I’m working.', 'Dot: So are we.'], wrong: ['Dot: Lovely try.', 'Walt: That’s how I do it.'], right: ['Dot: Oh, that’s good. Do you play?', 'No.', 'Dot: You do now.'],
-  home: ['Dot: Your shed’s back up the lane. Somebody’s left you a bike to fix.'],
+  home: ['Dot: You’re staying at the co-op house, up the lane.', 'Dot: There’s a bed and a fire. And somebody’s left you a bike to fix.'],
 };
 export const NOTE = ['Make it go', 'where I point it.', '', 'Pim'];
 // Pim, who is eight, and whose bike it is.
@@ -53,7 +53,7 @@ export const STREET = { drain: { look: 'look at the drain', says: ['Blocked soli
   flooded: ['Dot: The whole square’s flooded! The drain’s backed up.', 'Dot: Come and help me clear it, would you?', 'Wait. There’s somebody riding in the water.'], when: 'Clear the drain, whenever you like', clear: 'Clear the drain',
   over: 'Dot: No rush, dear. I’ve got my boots on.', dot: ['Walt sent me. Why is it still light in there?', 'Dot: It’s April in there. The evenings are longer. I had tulips.', 'Dot: You get them where something’s broken. There’s always been the odd one.', 'Dot: They’d last a day or two, till somebody fixed it.'], pull: ['Pull out the leaves', 'And some more', 'And the last of it'],
   gone: ['Dot: Oh, good. I can get to the shops.', 'Dot: It’s a shame about the tulips.'] };
-export const HOME = { bridge: 'See about the drawbridge', loose: 'The drawbridge isn’t going anywhere. That’s what’s wrong with it.', goal: 'Bed, whenever you like', bed: 'go to bed' };
+export const HOME = { bridge: 'See about the drawbridge', loose: 'The drawbridge isn’t going anywhere. That’s what’s wrong with it.', goal: 'Bed at the co-op house, whenever you like', bed: 'go to bed' };
 // The card that goes with the first evening's bed (kit.js `tonight`): what there is to do besides, and where that is kept.
 export const TONIGHT = { head: 'You don’t have to go to bed yet', open: 'Also on the island:', more: n => `and ${n} more`, safe: 'Sleep if you like. It will all be here tomorrow.', where: { pad: 'Press Options, then Missions, for all of them.', keys: 'Press O for all of them.', touch: 'The menu, then Missions, for all of them.' } };
 
@@ -116,7 +116,7 @@ export const SIGNAL = {
 };
 export const DAY = {
   goals: { lift: 'Fix the little lift', signal: 'Fix the station signal' }, take: { lift: 'see about the lift', signal: 'open up the signal', mo: 'talk to Mo', walt: 'talk to Walt' },
-  mo: { early: 'See what Mo’s throwing', title: 'Tell Mo about the ninety', note: 'Mo is at the first tee, near your shed', then: 'Get a disc in for Mo', how: 'One hole, any hole. Mo is at the first tee', lesson: 'Throw a few with Mo', lessonNote: 'Mo is at the first tee, near your shed' }, walt: { title: 'See how Walt’s doing', note: 'Walt is fishing off half a bridge', then: 'Land a fish', how: 'Any water will do. Walt is at the drawbridge' },
+  mo: { early: 'See what Mo’s throwing', title: 'Tell Mo about the ninety', note: 'Mo is at the first tee, near the co-op house', then: 'Get a disc in for Mo', how: 'One hole, any hole. Mo is at the first tee', lesson: 'Throw a few with Mo', lessonNote: 'Mo is at the first tee, near the co-op house' }, walt: { title: 'See how Walt’s doing', note: 'Walt is fishing off half a bridge', then: 'Land a fish', how: 'Any water will do. Walt is at the drawbridge' },
   list: n => `${n ? 'The little lift, done. ' : ''}${n > 1 ? 'The station signal, done. ' : 'The station signal, not yet. '}${n ? '' : 'The little lift, not yet. '}The harbor drawbridge wants a welder`,
   shop: ['Mended anything?', 'I’ve moved the curtain. I like to know they’re on.', 'Dee was in. Ninety, apparently.'],
 };
@@ -144,11 +144,11 @@ export const OVER = {
 // ---- The island of lifts, in December (wren.js). ----
 export const RAIN = {
   look: ['It’s summer in there.'],
-  edie: ['Edie: Have you lost something?', 'There’s summer in that puddle.', 'Edie: So there is. And I’ve got a wet foot.', 'Edie: Wren used to go right in. Come on, you need some sleep.'],
+  edie: ['Edie: Have you lost something?', 'There’s summer in that puddle.', 'Edie: So there is. And I’ve got a wet foot.', 'Edie: Wren used to go right in.', 'Edie: Come on. I’ll walk you to the co-op house.'],
 };
 export const LIST3 = { head: 'LIFTS', rows: ['The gondola', 'All the other ones'], foot: 'sorry. Edie' };
 export const SNOW = {
-  edie: ['Edie: It snowed.', 'So I see.', 'Edie: Frank wanted to be the one to tell you.', `Edie: It blew in off ${MAPS.fourwinds?.name ?? 'The Big Ring'}. All the weather does.`],
+  edie: ['Edie: Good morning! Did you sleep?', `Like a log. It’s just like the one in ${TOWN}.`, 'Edie: There’s a co-op house on every island.', 'Edie: A bed, a fire, and bikes. Stay as long as you like.', 'Edie: Frank has some news.'], frank: ['Edie: Give him time.'],
   list: ['I’m here to borrow a welder.', 'Edie: Oh. We were hoping you’d fix the lifts.'], after: ['And nobody’s fixed them?', 'Edie: We fixed the sleds.', 'Edie: Get the gondola going, and we’ll find you that welder.'],
 };
 export const HUM = {
@@ -161,7 +161,7 @@ export const FIRE = {
   lit: ['Ferris: There. Good morning.'], weld: ['Ferris: Follow the crack.'], done: ['Ferris: That’s the strongest part of it now.'],
   give: ['Can I borrow the welder? There’s a drawbridge.', 'Ferris: Take it. I’ve got a fire now.'],
 };
-export const CABIN = { runs: ['Edie: Frank. FRANK. Get your hat.'], frank: ['Frank: It snowed.'], end: ['Edie: He’s been saving that all day.', 'I should get back to that bridge.', 'Edie: The bridge will keep. Look out of the window.'] };
+export const CABIN = { runs: ['Edie: Frank. FRANK. Get your hat.'], frank: ['Frank: It snowed.'], end: ['Edie: He’s been saving that all day.', `Edie: It blew in off ${MAPS.fourwinds?.name ?? 'The Big Ring'}. All our weather does.`, 'I should get back to that bridge.', 'Edie: The bridge will keep. Look out of the window.'] };
 export const WREN = {
   goals: { hum: 'Look at the gondola’s motor', fire: 'Find Ferris at the ironworks', ride: 'Take the gear back to the gondola' }, take: { hum: 'open up the motor', fire: 'talk to Ferris', ride: 'put the gear back' },
   notes: { hum: 'It’s down by the lake, and it hums', fire: 'Up the river. There’s no smoke', ride: 'The welded part is the strongest part' },
@@ -188,7 +188,7 @@ export const EVE = {
   note: ['To whoever mends this:', '', 'Keep reading.', '', 'Wren'], find: 'Read the note', keep: 'Put it in the book',
   over: ['It’s from Wren.', 'Hal: She never left me one.'],
   look: ['Pim: Look! In the water!'], july: ['Pim: That’s the summer fireworks.', 'Pim: That’s Wren!'], gone: ['That was July.', 'Hal: Half a year behind.', 'So she’s in there.'],
-  goal: 'Go home to bed', bed: 'go to bed', say: 'Happy New Year. That’s the whole list, but for one pothole.',
+  goal: 'Go to bed at the co-op house', bed: 'go to bed', say: 'Happy New Year. That’s the whole list, but for one pothole.',
   shop: ['Happy New Year. It’s the same bread.', 'I walked across it twice this morning. No reason.', 'Walt’s sent a postcard. It just says PERCH.'],
   list: 'Both sides of it, done, but for a pothole. It says “not yet”', book: 'So far: you only get in if you left something there, and you come home the way you went', bridge: 'The harbor drawbridge goes up and down',
 };
@@ -223,7 +223,7 @@ export const JULY = {
   hello: ['Hal: Station.', 'I dropped Wren’s glove in a puddle. She sent it back.', 'Hal: That was YOU?', 'Hal: She showed me that glove in July.'],
   so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: Go and see if she’s all right.'],
 };
-export const BED = { goal: 'Go to bed', at: 'go to bed', say: 'Edie lent me a cabin by the fire. It’s getting warm out.', note: 'The cabin by the fire is yours. It’s getting warm out' };
+export const BED = { goal: 'Go to bed', at: 'go to bed', say: 'The co-op house is a long way down. Edie lent me a cabin. It’s getting warm out.', note: 'The cabin by the fire is yours. It’s getting warm out' };
 // ---- A page of your own, on the back of Hal's timetable (sheet.js, sheetart.js): your months over the water, Wren's under it, half a year behind. Two of them in December, one at New Year's, one in January, and the last the night before the thaw, in the cabin. mine, hers: a month and what you saw of it. no: said when the last of hers is put under a month that has something. ----
 export const SHEET = {
   title: 'Where am I?', me: 'ME', wren: 'WREN', rule: 'Same place. Half a year under me.',
@@ -263,7 +263,7 @@ export const HOLE = {
 };
 // April (april.js), and last October in the puddle.
 export const APRIL = {
-  bed: HOME.bed, goal: 'Go home to bed', say: 'The last puddle stays open. That’s the list, for tonight.',
+  bed: HOME.bed, goal: 'Go to bed at the co-op house', say: 'The last puddle stays open. That’s the list, for tonight.',
   gone: ['Pim: Your light’s gone.', 'Pim: THAT was here instead.', 'Hal: That’s Wren’s jacket.'], look: 'Look in', there: ['Pim: It’s in THERE.'], you: ['Pim: And that’s YOU.', 'That’s the night I came.', 'Somebody rode out of here that night. I never found out who.'],
   cat: ['Hal: Don’t let yourself see you.', 'Pim: Why not?', 'Hal: Wren made me promise. Twice.'],
   give: ['Hal: If you find Wren, that’s for her.', 'What is it?', 'Hal: Goodbye. I never got to say it.'], take: 'Take the letter', coat: ['Pim: It was RAINING that night.'], wear: 'Put the jacket on',
@@ -344,7 +344,7 @@ export const SIDE = {
     bridges: DRAWINGS,
     highflange: [['May', 'You can hear all three towns from here.'], ['May', 'Top of the long road. Don’t look down.'], ['May', 'I could live up here.'], ['May', 'Same fair. Same rain. Same me.'], ['May', 'Next year I’ll stay longer.']],
     wheelhouse: [['December', 'Frank says it will snow.'], ['January', 'It snowed.'], ['January', 'Skied this backward.'], ['February', 'It’s melting.'], ['February', 'There’s summer in the puddles.']] },
-  race: { name: 'Race Pim to the pond', note: 'Pim is by your shed, on the bike you fixed', take: 'talk to Pim', again: 'race Pim', goal: 'Beat Pim to the pond', ask: ['Pim: Race you to the pond.'], count: ['Pim: Three!', 'Pim: Two!', 'Pim: Go!'],
+  race: { name: 'Race Pim to the pond', note: 'Pim is by the co-op house, on the bike you fixed', take: 'talk to Pim', again: 'race Pim', goal: 'Beat Pim to the pond', ask: ['Pim: Race you to the pond.'], count: ['Pim: Three!', 'Pim: Two!', 'Pim: Go!'],
     lost: ['Pim: Best of three!'], done: ['Pim: You’ve got longer legs.', 'Pim: Here. It’s my second best one.'], after: ['Pim: Best of five?'], thing: 'Pim’s second best marble' },
   // The table under the sixth lamp, for as many games as you like (bones.js).
   bones: { name: 'Dominoes with Dot and Walt', note: 'Under the lamp you mended. One game, win or lose', over: '✓ Dominoes with Dot and Walt', take: 'play dominoes', up: 'Get up', first: ['Dot: Seven each. Match the ends.', 'Walt: I’ll watch. I’m good at it.'], again: ['Dot: Sit. I’ve kept your place.', 'Walt: She’s been practicing.', 'Dot: Back again? Good.'], won: ['Dot: Well! Look at you.', 'Walt: She never lets me do that.', 'Dot: Again. I wasn’t looking.'], lost: ['Dot: Ha!', 'Walt: You get used to it.', 'Dot: That’s one more for me.'] },

@@ -161,3 +161,12 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   (a rider's, a person's by the trail, a shop yard's two, a friend's on your ride); on foot when you are nearer it than anyone to talk to. `bikeBy` in main.js is every such bike: a new one that stands about goes there. Looking only, with no taking parts or copying the build, is Claude's reading. Seen headless with keys, a fake pad and touch; not felt by Finn.
 - A shed keeps to its bent (2026-12-25, Claude's): never more than half of its shelf is from outside it, however the dice fall (`strays`, economy.js). About one restock in 200 used to break that, and any new part in the catalogue could bring it up, as the 1974 Raleigh's did.
 - A town shop's two house bikes never start from a frame with no derailleur hanger (2026-12-28, `shelf` in economy.js): the box of parts on its floor has a derailleur in it, so the floor did not make a bike. New parts in the catalogue move the dice and brought it up on three maps.
+
+### The co-op house (2026-12-30)
+
+Finn: "just like somehow make it clear that your house is your little house, or it's just a safe house, or like the co-op house where you can stay or sleep. And there's all the bikes and the fire and the chilling space on like all the islands". The yard was already on every map (`world.GARAGE`); it was called your shed, your garage and home by turns.
+
+- `coop()` in main.js: in Explore and Story mode it is **the co-op house**, on the map, on the card, on the parts screen, by the fire and on a board over the door. With the long story on, and in the told stories, it is still your shed. The place in the parts screen where your bikes are kept is still the Garage.
+- With fewer than three of your own in the row, the house's own bikes fill it up to three (`HOUSE_BIKES`; a guess). Looks only: nobody can take one out. They are solid to other riders like yours are (`houseRow`).
+- Where there is a porch (The Big Ring) the board stands on the edge of its roof. High Flange's was the only front with no door; it has one drawn now.
+- The legends' pictures hang 6 inches higher, over the board.
