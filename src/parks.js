@@ -140,6 +140,8 @@ export function createParks({ parks = [], ways = [], jibs = [] }) {
       if (i > 0 && off(i) < 0) i--; else if (i < w.P.length - 2 && off(i + 1) > 0) i++;
       const a = w.P[i], b = w.P[i + 1], back = off(i), ahead = -off(i + 1), t = clamp(back / (back + ahead || 1), 0, 1);
       on[1] = a[2] + (b[2] - a[2]) * t; on[2] = a[3] + (b[3] - a[3]) * t; on[3] = w.S[i] + (w.S[i + 1] - w.S[i]) * t;
+      // One that toproads.js took over goes through its points in a curve, with no kink in the grade at each.
+      if (w.curve) { const [y, d] = w.curve(i, t, x, z); on[1] = y; on[2] = 0; m = d * d; }
     }
     on[0] = Math.sqrt(m); on[5] = w.half2 === undefined ? w.half : w.half + (w.half2 - w.half) * on[3] / w.S.at(-1);
     return on;

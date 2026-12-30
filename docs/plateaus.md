@@ -1,5 +1,12 @@
 # High Flange's plateaus and its steeper roads
 
+- **The new roads ride smooth (2026-12-30).** Finn: "New roads on high flange are awesome in terms of steepness, but they're weirdly bumpy. smooth them out."
+  - What it was, measured on the ridden ground at 35 mph (or as fast as 0.6 g takes the bend), over half a yard, in five lanes: 0.5 to 1.05 g and more on one step in twenty, up to 7.9 g, where Dropout's roads have 0.1. Four causes. (1) A road's points are 10 ft apart and its height went in a straight line between them, so the grade changed at once at each: ten knocks a second. (2) Where it goes is stored to 4 in, which turned the way it faces by 2 degrees from point to point, and on a steep road the outer lanes went up and down with that. (3) Waves of half an inch, 20 to 60 ft long, in the stored heights. (4) Steps of 1 to 6 in in 5 ft where one road leaves another.
+  - Now (`toproads.js`): `lieOf` takes the height through the points in a curve, by how long each lane's own pieces are; `planed` takes the waves out and gives back what a mean takes off a crest or a bend; `joined` lays a road in the plane of the one it leaves for as long as they are side by side; `begun` fades in an end that lies on an older road. 0.13 to 0.45 g on one step in twenty, 1 g at the most, and what is left is mostly the dips and crests meant to be there.
+  - The grades are the same: mean to 0.1 in 100 on every road, the steepest 30 ft to 1.3, but Toe Clip's mouth (37 to 35).
+  - Long Spoke Road too (0.12 to 0.03 rms): parks.js asks `way.curve` where toproads.js took a road over. Dropout's four were never bumpy and are untouched.
+  - The same code lays Wrenchberg's two paved roads (up to 14 g before, 0.6 now) and Old Chainstay's Crown Race (half as rough; up to 26 g at its foot and its rim before, 4.4 now, in its hairpins at 45%).
+  - `check.mjs` holds every one to 0.7 g on one step in twenty and 3 g at most (5 on Crown Race); `JOLTS=1` prints the worst places. Not felt by Finn yet.
 - **One and a half times as tall, and what ran into what (Finn, 2026-12-29)**
   Finn: "maybe make high flange steeper? and scale it all to that?"; then, having skated it, "there look like some areas of bad overlap where the map got steeper. fun though".
   - `TALL` in `tools/build_highflange.mjs` and `T` in `src/plateaus.js` (both 1.5) are the same number: the land, waters, railway, jibs and every road's heights go by it. Topmount is 610 ft over the sea; it was 405.
