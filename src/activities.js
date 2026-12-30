@@ -7797,7 +7797,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       warpGlow(dt); gunClub.tick(dt); onPad = !!aim.pad;
       if (!mode) return false;
       if (cellUI.up && cellAway()) cellUI.hide();
-      if (cellUI.up) { mouseHeld = mouseAim = false; aim = cellUI.frame(dt, aim); wasDpy = aim.dpy; } else aim = handTakes(discTilt(handPad(dip(dt, aim))));
+      if (cellUI.up) { mouseHeld = mouseAim = false; aim = cellUI.frame(dt, aim); wasDpy = aim.dpy; } else { aim = dip(dt, aim); if (!mode) return false; aim = handTakes(discTilt(handPad(aim))); }      // (got on a board off the wheel: no longer on foot)
       if (tricks.step(!!aim.style, !!dragNow())) aim = { ...aim, style: false };   // during a drag, □ or R is the smoke tricks'
       let words = mode.room || mode.kept !== undefined ? '' : mode.kind === 'work' ? workHelp(aim.pad, fingers()) : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (mode.play?.words) words = mode.play.words(aim.pad, fingers());
