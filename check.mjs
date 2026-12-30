@@ -11127,6 +11127,11 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
       if (says([ask, o('other', -3.2)], [at(2), { title: 'B', at: { x: -3.2, z: 0 } }]) !== 'ask' || says([ask, o('other', -2.2)], [at(2), { title: 'B', at: { x: -2.2, z: 0 } }]) !== 'ask,other') bad.push('two side missions side by side: the nearer one is not first');
       if (wide({ r: 3.4 }) < 5 || wide({ r: 2 }) !== 2) bad.push('how far off a side mission can be opened from');
     }
+    { // A phone booth stands wherever the story sends you to ring from (year/phone.js): on grass beside the path and not in it, clear of trees, with room to walk up to it.
+      const at = Object.values(await import('./src/year/places.js')).find(v => v?.wheelhouse)[MAP_ID]?.phone; if (['wheelhouse', 'highflange', 'bridges'].includes(MAP_ID) && !at) bad.push('no phone booth');
+      if (at) { const f = [Math.sin(at.face), Math.cos(at.face)], x = at.x + f[0] * 0.45, z = at.z + f[1] * 0.45; for (let i = 0; i < 16; i++) for (const r of [0, 0.6, 1.1]) { const s = W.surfaceAt(x + r * Math.sin(i * 0.393), z + r * Math.cos(i * 0.393)); if (s !== 'grass') { bad.push(`the phone booth stands on ${s}`); i = 99; break; } }
+        if (W.TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < 2)) bad.push('a tree in the phone booth'); if (W.blocked(x, z, 0.5) || W.blocked(at.x - f[0] * 1.8, at.z - f[1] * 1.8, 0.5)) bad.push('something in the way of the phone booth'); }
+    }
     { // The circle round what the button can use (buttonreach.js) is as wide as the button reaches, takes the one the button would take where two lie over each other, and leaves out what is as wide as a field.
       const { createReach, outAt, NEAR } = await import('./src/buttonreach.js'), press = (x, z) => Math.hypot(x - 20, z) < 3.4 ? 'phone' : Math.hypot(x - 24, z) < 4.5 ? 'bench' : x < -30 ? 'field' : '', stand = (x, z, n = 400) => { const R = createReach(press); let f; for (let i = 0; i < n; i++) f = R.frame(x, z, 1 / 60); return f; };
       const a = stand(18, 0), b = stand(26, 0), off = stand(20 - 3.4 - NEAR + 2.5, 0); if (a?.shape.key !== 'phone' || a.shape.r.some(r => Math.abs(r - 3.4) > 0.12)) bad.push(`the circle round a phone that answers 3.4 m off is ${a ? a.shape.r.map(r => r.toFixed(1)) : 'not there'}`);

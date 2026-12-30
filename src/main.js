@@ -2974,7 +2974,7 @@ const storyPin = new THREE.Group();
   storyPin.visible = false;
   scene.add(storyPin);
 }
-const reachRing = createReachMesh(scene, world, pressAt); let reachBy = '', reachWas = 0;
+const reachRing = createReachMesh(scene, world, pressAt); let reachBy = '', reachWas = 0, asIf = null;
 const sideMarks = BARE ? createSideMarks(scene, world) : null;      // over each side mission of Story mode
 // Missions (Finn, 2026-12-19: "a menu where you can view missions and highlight them and get map waypoints"): everything there
 // is to do for someone, listed on the full map's Missions tab: the story's next step, Pete's saddlebag, Mo's sprint, the people
@@ -7622,8 +7622,10 @@ function offersHere() {
 const NO_PLACE = /^(get on your |fix the |give up|let |hang out with |join |stop with |go fishing|race )/;
 const upOn = () => horseback.on() || skiing.on() || skating.on();      // on those the button is for getting off, or a story's
 function pressAt(x, z) {
-  if (upOn()) { const o = second?.offered(x, z)[0]; return o ? `|${o.words}` : ''; }
-  if (activities.onFoot()) { const o = activities.pressAt(x, z); return o ? `${o.name}|${o.say}` : ''; }
+  if (upOn() || activities.onFoot()) {
+    asIf = { x, z, y: world.height(x, z) };         // (a train is told of wherever you stand at the station: it would come along with you)
+    try { const o = upOn() ? second?.offered(x, z)[0] : activities.pressAt(x, z); return o ? `${o.name ?? ''}|${o.say ?? o.words}` : ''; } finally { asIf = null; }
+  }
   const { x: bx, z: bz, vx, vz } = bike;
   try { Object.assign(bike, { x, z, vx: 0, vz: 0 }); const o = offersHere().list.find(o => !o.small && !NO_PLACE.test(o.label)); return o ? `${o.where ?? ''}|${o.label}` : ''; }
   finally { Object.assign(bike, { x: bx, z: bz, vx, vz }); }
@@ -7788,7 +7790,7 @@ function lendStage() {
   // The shops' yards and your own are built by the game while it is yours, and would stand on in the scenes after it: Seven Owners has pictures of its own there.
   const yardsOut = out => { if (STORY_ID !== 'second') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
   return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
-    me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; }, mow: (x, z, r) => meadow?.mow(x, z, r),
+    me: () => { if (asIf) return asIf; const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; }, mow: (x, z, r) => meadow?.mow(x, z, r),
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { { const h = storyHour.now(on); if (h !== sceneClock) { sceneClock = h; skyFresh = true; } } put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { endCrash(); treeView?.close(); school?.away(); skiing.stop(); if (skating.on()) skating.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); goingAbout.away(); if (BARE) for (const g of localMade.values()) g.visible = false; } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
     fall: kind => { shoved = kind; }, crashed: () => !!crash, onBoard: kind => { if (!activities.standing() || activities.bring()) boardOn(kind); }, warped: () => activities.warpedAt(), dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { storyHour.say(h); sceneClock = h; skyFresh = true; }, hour: () => sceneClock ?? state.clock, tide: k => { sceneTide = k; }, lake: lakeTo, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },

@@ -10,7 +10,7 @@ import { HOBBY } from '../hobbyTowns.js';
 import { FOLK } from '../hobbyTown.js';
 import { PATHS } from '../world.js';
 import { water } from '../water/kit.js';
-import { phoneBox } from './phone.js';
+import { phoneBox, outOf } from './phone.js';
 import { NOW } from './fair.js';
 import { people, yours as island, board, platform, note, COAT } from './kit.js';
 import { MARCH as W } from './earlywords.js';
@@ -105,6 +105,6 @@ export function steps(D) {
   const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.doing, shop: W.shop, book: W.book, bridge: false }); stand(true); state.weather.wet = 0; yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: MAR }); yield* S.fade(1, 0.5); };
   function* rest() { const p = D.P.phone; D.place(-36, -3, 0.2); yield* roam(function* () { D.goal(W.goal, p); S.par((function* () { yield* S.wait(1); S.say(W.say, 4); })()); yield* D.taken(p, W.at, 5); }, 16.4, () => [{ id: 'ring', group: 'Story', title: W.goal, note: W.note, at: p }]); }
   function* ring() { held(17.4, 3, 'broken'); D.sunset('rose'); const { ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: 'Ring Hal', skin: SKIN }); yield* ear(W.hello); yield* S.wait(0.6); yield* ear(W.pim); yield* S.wait(0.3); yield* ear(W.saturday); yield* S.wait(0.5); yield* ear(W.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
-  function* after() { const p = D.P.phone, H1 = W.home; D.place(p.x + 2, p.z - 1.5, p.face); yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(H1.say, 5); })()); yield* board(D, H1); }, 9.5, () => [{ id: 'train', group: 'Story', title: H1.goal, note: H1.note, at: platform() }]); }
+  function* after() { const H1 = W.home; outOf(D); yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(H1.say, 5); })()); yield* board(D, H1); }, 9.5, () => [{ id: 'train', group: 'Story', title: H1.goal, note: H1.note, at: platform() }]); }
   return [{ id: 'change', run: change }, { id: 'throws', run: throws }, { id: 'sits', run: sits }, { id: 'four', run: four }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }];
 }

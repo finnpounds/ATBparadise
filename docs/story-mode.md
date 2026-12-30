@@ -112,7 +112,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - **The glove** is where two halves meet. Hers is on the glove tree, wet. You drop it in the puddle under it, where it is July, and it comes out with her "Who's this??" on it. Hal, by phone: she showed him that glove in July. So what you do in a puddle has always happened already, and Wren knew somebody was there. The thaw stands on this; don't contradict it.
 - Where things stand comes from `SPOTS` in lastchair.js. The town's own people are put away while a scene is held (`lastChair.show`).
 - In deep winter a puddle freezes and shows nothing (`puddleIce`). A story's own water is never ice: `full` in water/kit.js. Without it the glove's puddle was blank for anybody who had just skied.
-- `phone.js` is the telephone box for every call. It stands there while the island is yours too (2026-12-30; before, it was drawn only once you had picked it up). The sleeve you see is now the color of your coat.
+- `phone.js` is the booth for every call. Finn, 2026-12-30: "You should go up to a phone booth. and you should be able to select it. Everything that's like that should be like that." It stands there, lit and solid, while the island is yours too; right at it the button is the phone's, not the train's. Any goal that names a thing: it is there, and △ uses it. The sleeve you see is now the color of your coat.
 - The words, Wendell, and that the skis and glove were Wren's are Claude's.
 
 **February: the thaw** (Claude, 2026-12-27, from the arc Finn said "sounds pretty good" to and "build this"; not yet played by Finn)
