@@ -3801,7 +3801,7 @@ if (SLACK.on) cozy = window.slack = (await import('./slackfolk.js')).createSlack
   pad: () => padSeen, touch: () => touch.active, rumble: k => rumble(padNow, k, k * 0.6, 160), done: () => { photo.cut(); firstFrame = true; } });
 // Half Step Square on the same island (halfstepfolk.js): the same hooks again, asked first; it has nothing that takes the frame, so on(), frame() and the rest stay the fishing town's.
 if (HALF.on) { const slack = cozy, sq = window.halfstep = (await import('./halfstepfolk.js')).createHalfStep({ scene, camera, bike, state, sound, activities, mirror: MIRROR, day: () => daylight(), snowLies: () => year.snow ?? 0, toast: (...a) => toast(...a), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save() });
-  cozy = Object.assign(Object.create(slack), { here: (x, z) => [...sq.here(x, z), ...slack.here(x, z)], marks: () => [...slack.marks(), ...sq.marks()], world(dt, now) { slack.world(dt, now); sq.world(dt); } }); }
+  cozy = Object.assign(Object.create(slack), { here: (x, z) => [...sq.here(x, z), ...slack.here(x, z)], marks: () => [...slack.marks(), ...sq.marks()], near() { slack.near(); sq.near(); }, world(dt, now) { slack.world(dt, now); sq.world(dt); } }); }
 // The new town centers (centersfolk.js): the same hooks once more, over whatever is there already.
 if (CENTERS.length) { cozy = (await import('./centersfolk.js')).createCenters({ scene, camera, bike, state, activities, mirror: MIRROR, day: () => daylight(), snowLies: () => year.snow ?? 0, look: (x, z) => look.at(x, z), speak: (n, words) => talkCard(n, words) }, cozy); window.centers = cozy.centers; }
 // The gardens (gardensMesh.js), in Explore and in Story mode.
@@ -7884,7 +7884,7 @@ function lendStage() {
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
       view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },
     skating, skis: () => { if (!activities.standing() || activities.bring()) skisOn(); }, board: { step: boardStep, view: boardView }, fourTen: () => fourTen, dead, mended: { show: repairMesh.show, coach: () => coach, frame: () => { repairMesh.frame(performance.now() / 1000, 1 - daylight().day, null, camera.position); drawbridges.frame(performance.now() / 1000, camera.position.x, camera.position.z); } },
-    air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); gardens?.world(dt, true); skytown?.frame(performance.now() / 1000, true); } };
+    air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); gardens?.world(dt, true); skytown?.frame(performance.now() / 1000, true); cozy?.near?.(); hobbyTowns?.near(camera.position); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
 if (SECOND) {

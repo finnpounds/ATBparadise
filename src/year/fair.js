@@ -170,9 +170,9 @@ export function steps(D, second = false) {
   // ---- Home, by both of them, the way you came. ----
   function* home() {
     fairday(); const Q = water(D, { month: MAY, sides: { ...sides(), here: { ...LAST, name: '', leads: 'nov' }, nov: { ...NOV, leads: 'now' }, now: { ...HERE, name: 'May', leads: 'nov' } } }); Q.set({ as: COAT, tools: false, hour: 13, month: MAY }); const D1 = Q.hole({ ...DENT, heading: PI / 2 }); Q.mirrored(DENT); music(0.04);
-    const way = D.spread([...WAY().reverse().slice(0, -2), [-42.6, -9.4], [-43.8, -13], [-45, -17], [DENT.x, DENT.z], [-50.5, -20.4]]); let t = 0; S.dark = 1; S.par(S.fade(0, 0.7)); const back = Q.wash; Q.wash = (...a) => { back(...a); H.set('cup', { whole: false, going: false }); H.folk(false); };
+    const way = D.spread([...WAY().reverse().slice(0, -2), [-41.4, -6], [-41.8, -10], [-43.4, -14.5], [-45, -17.6], [DENT.x, DENT.z], [-50, -21.4]]); let t = 0; S.dark = 1; S.par(S.fade(0, 0.7)); const back = Q.wash; Q.wash = (...a) => { back(...a); H.set('cup', { whole: false, going: false }); H.folk(false); };
     yield* Q.into({ way, H: D1, name: W.home, easy: 5, after: 0.05, during: dt => { t += dt; if (!D1.over) D1.size(Math.max(0.5, 1 - t / 90)); } }); Q.wash = back; D.hush(); yield* S.fade(1, 0.35); for (const F of Object.values(D.about ?? {})) if (!F.gone) F.leave?.();
-    const D2 = Q.hole(NOW); Q.mirrored(NOW); let u = 0; S.par(S.fade(0, 0.5)); yield* Q.into({ way: D.spread([[-57, -23.6], [-52, -20.6], [-49.6, -15.6], [-49.4, -10.6], [-46.4, -8], [-42.4, -8.6], [NOW.x, NOW.z + 0.6], [NOW.x + 2.6, NOW.z + 0.6], [-35, -12.4]]), H: D2, name: W.november, easy: 5, after: 0.05, during: dt => { u += dt; if (!D2.over) D2.size(Math.max(0.42, 0.8 - u / 45)); } }); D.hush(); yield* S.fade(1, 0.7);
+    const D2 = Q.hole(NOW); Q.mirrored(NOW); let u = 0; S.par(S.fade(0, 0.5)); yield* Q.into({ way: D.spread([[-57, -22.6], [-52, -21.8], [-47.4, -20.4], [-44.6, -17], [-43.4, -14.4], [NOW.x, NOW.z + 0.6], [NOW.x + 2.4, NOW.z + 0.8]]), H: D2, name: W.november, easy: 5, after: 0.05, during: dt => { u += dt; if (!D2.over) D2.size(Math.max(0.42, 0.8 - u / 45)); } }); D.hush(); yield* S.fade(1, 0.7);
   }
 
   // ---- Ten past four. ----

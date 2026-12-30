@@ -154,8 +154,9 @@ export function createHalfStep(d) {
       for (const id of ['perrin', 'olive']) { const w = by(id); add(w, 3.3, w.n, `talks to ${w.n}`, `talk to ${w.n}`, () => chat(w), { shop: () => d.activities.openShop(w.sign) }); }
       return out.sort((a, b) => a.q - b.q);
     },
+    near: () => M.root.visible = far(...MID, camera.position) < 520,      // (as slackfolk.js)
     world(dt) {
-      t += dt; const away = far(...MID, camera.position), close = away < 520; M.root.visible = close; if (!close) { for (const id of BUSKERS) stage[id].visible = false; return play(dt, away); }
+      t += dt; const away = far(...MID, camera.position), close = this.near(); if (!close) { for (const id of BUSKERS) stage[id].visible = false; return play(dt, away); }
       const sky = d.day(), h = state.clock ?? 12, key = `${Math.floor(h * 60)}`; M.look(1 - sky.day, sky.day); if (key !== shownAt) { shownAt = key; M.clock(h); M.snow(clamp(d.snowLies())); }
       people(dt, you(), !state.settings?.daynight || h > 6.5 && h < 23); play(dt, away);
     },
