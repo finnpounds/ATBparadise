@@ -31,6 +31,13 @@ const SPIN = 3.3;       // m/s per unit of gear ratio at the cadence where the l
                         // faster than that the power falls away (spun), and half as fast again they spin out
 // Legs spinning faster than SPIN make less power: 96% at 105 rpm, 90% at 110, 73% at 120, 0 at 141 (1.5 SPIN).
 const spun = (v, ratio) => { const c = v / (ratio * SPIN); return c <= 1 ? 1 : Math.max(0, 1 - ((c - 1) / 0.5) ** 2); };
+// Leverage (Finn, 2026-12-29: "the gears just need to have better leverage. Like right now, you can just rip a 42 in the front and a small gear in the back and
+// just kind of go anywhere"). The legs gave all they had from about 40 rpm to 95, so any gear in that wide middle climbed alike. Now a big gear turned slowly
+// loses its shove: `hard` is how big the gear is (nothing under LUG.from, all of it by LUG.full), `slow` how far the cranks are under 85% of SPIN (80 rpm), worst at 30%.
+// Small gears lose nothing, and a big one kept rolling has all its power. Shares are guesses, measured in docs/riding.md, "Leverage".
+const LUG = { from: 1.4, full: 3.4, turning: 0.85, bogged: 0.3 };
+const lugged = (v, ratio, most) => 1 - most * Math.max(0, Math.min(1, (ratio - LUG.from) / (LUG.full - LUG.from)))
+  * Math.max(0, Math.min(1, (LUG.turning - v / (ratio * SPIN)) / (LUG.turning - LUG.bogged)));
 // How hard a locked back wheel drags, as a share of the grip on the weight it carries (Finn, 2026-12-21: skids "skid a little too
 // far ... make some certain things conditional or more intuitive"). Standing lifts weight off it, so it still slides farthest; the
 // stick back puts the weight over it and it bites. On loose ground the tyre ploughs: kicked out sideways it scrubs as well as slides
@@ -147,9 +154,9 @@ export const LAID_WITH = { power: 1, climb: 1, torque: 1, sprint: 1, stamina: 1,
 // top speeds stay and the way back up to them is shorter. (Turning itself costs next to nothing: measured.)
 // burst: W/kg more (times the rider's power and sprint), all of it on the flat and downhill, gone by a 9% climb and by 27 mph, free (none of it from the reserve), easy pedalling too. Firm ground
 // only: sand, snow, mud, the woods' floor and a flat tyre drag as they did, so what a bike is good at still tells.
-// chatter: as CHATTER. knock: the share of a rock's or a root's knock that is felt in speed. slide: s sideways before it washes out. play: the moves added that day.
+// lug: the most a big gear turned slowly loses of its shove (LUG). chatter: as CHATTER. knock: the share of a rock's or a root's knock that is felt in speed. slide: s sideways before it washes out. play: the moves added that day.
 // The rider the maps were laid out with has none of it (LAID_WITH).
-const LAID = { burst: 0, chatter: CHATTER, knock: 1, slide: 0.45, play: false }, LIVELY = { burst: 5.4, chatter: 0.006, knock: 0.7, slide: 0.55, play: true };
+const LAID = { burst: 0, chatter: CHATTER, knock: 1, slide: 0.45, lug: 0, play: false }, LIVELY = { burst: 5.4, chatter: 0.006, knock: 0.7, slide: 0.55, lug: 0.6, play: true };
 const BURST_FULL = 8, BURST_OUT = 12;   // m/s: all of the burst up to here, none from there
 const CARVE = 0.35;     // a push of the legs (stand) in a leaned-over turn drives the bike out of it: the share of the turn's g it gives, once a turn
 const PRELOAD = 1.1;    // a hop in the third of a second after pressing stand comes off squashed legs, this much faster
@@ -159,7 +166,7 @@ const SPIN_MORE = 0.6;  // past the first half turn a held spin winds up by this
 const BONK = 0.55, BONK_UP = 2.6;   // pushing off a trunk or a wall in the air: the share of the speed into it that comes back, and the m/s upward
 const RAIL_FIRM = 2.5;   // a second: how quickly a berm that has hold already takes a firmer one. At the old 8 every kink in its line was a twitch of the bars, more of them at more speed
 const REST = 12;        // J/kg of legs that landing a trick gives back
-export const G_PUSH = { G, PUSH: PUSH * AS_IT_CAME.torque };
+export const G_PUSH = { G, PUSH: PUSH * AS_IT_CAME.torque, crawl: ratio => lugged(0, ratio, LIVELY.lug) };   // crawl: the share of the push a gear has from a crawl
 export { RESERVE };
 const STILL = 0.5;                // m/s: slower than this the bike is stopped, for the shifters
 export const NEUTRAL = { rollHard: 1, rollLoose: 1, gripHard: 1, gripLoose: 1, rings: [38],
@@ -460,7 +467,7 @@ export function stepBike(b, input, dt, world) {
   // gear is one the bike can pull away in, whoever is doing the shifting. Then the gear is left alone.
   // (2026-12-20, Finn: "getting up to speed a little bit faster from a standstill ... you get stuck and you have to shift down a
   // bunch"): it takes a fifth of a second, and goes straight to the first gear whose shove gets the bike moving on this slope.
-  const moves = ratio => push1 * (1 + 0.5 * b.stand) * (1 + SHOVE) / ratio - G * Math.sin(b.pitch) >= 3.5;
+  const moves = ratio => push1 * lugged(0, ratio, F.lug) * (1 + 0.5 * b.stand) * (1 + SHOVE) / ratio - G * Math.sin(b.pitch) >= 3.5;
   b.stalled = cadence && vf < 2 && !moves(b.ratio) ? b.stalled + dt : 0;
   if (b.stalled > 0.2 && b.shifting === 0 && b.ratio > 1.3 && (b.cog > 0 || b.ring > 0)) {
     let k = b.cog;
@@ -472,7 +479,7 @@ export function stepBike(b, input, dt, world) {
   // It follows the climb over half a second or so, so a lump in the trail is not a hill.
   b.heavy = (b.heavy ?? 1) + ((b.grounded ? heavyLegs(Math.max(0, G * Math.sin(b.pitch)) + roll, S.climb) : 1) - (b.heavy ?? 1)) * Math.min(1, dt * 2);
   const vGo = Math.max(vf, 0.3), fullW = b.heavy * (power1 + surge1 * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
-  const can = (ratio, v = vGo) => v < ratio * SPIN * 1.5 ? Math.min(fullW * spun(v, ratio), push1 * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - v / 3)) / ratio * v) : 0;
+  const can = (ratio, v = vGo) => v < ratio * SPIN * 1.5 ? Math.min(fullW * spun(v, ratio), push1 * lugged(v, ratio, F.lug) * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - v / 3)) / ratio * v) : 0;
   if (b.auto && b.shifting === 0 && cadence) {
     // A shift soft-pedals for a moment, and in heavy going the bike slows while it does: a harder gear has to be the better one at
     // the speed that leaves, or the automatic hunts up and down on a climb.
@@ -866,7 +873,7 @@ export function stepBike(b, input, dt, world) {
     const power = b.heavy * (power1 + surge1 * (b.stand ? 1 : SEATED_SURGE * dig + (1 - SEATED_SURGE * dig) * Math.max(0, 1 - Math.abs(vf) / 6)) * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
     const burst = F.burst * K.exit * S.power * S.sprint * clamp(1 - Math.sin(pitchGoal) / 0.09, 0, 1) * clamp((BURST_OUT - vf) / (BURST_OUT - BURST_FULL), 0, 1) * clamp((0.6 - roll) / 0.25, 0, 1) * spun(vf, b.ratio), full = power + burst;   // (nor in a gear spun out)
     const drive = !b.skid && !b.dropped && !T.snapped && !(b.nose > 0.08) && vf < b.ratio * SPIN * 1.5
-      ? Math.min(full * spun(vf, b.ratio) / Math.max(vf, 1), push1 * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - Math.abs(vf) / 3)) / b.ratio,   // off the line the rider throws their weight on the pedal
+      ? Math.min(full * spun(vf, b.ratio) / Math.max(vf, 1), push1 * lugged(Math.max(vf, 0), b.ratio, F.lug) * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - Math.abs(vf) / 3)) / b.ratio,   // off the line the rider throws their weight on the pedal
           grip * G * weight * (b.stand && !hard ? 0.75 : 1) * (pitchGoal > 0.04 ? T.bite ?? 1 : 1) / T.eff)   // out of the saddle the back tyre bites less on loose ground; short stays dig in climbing
         * T.eff * (b.shifting ? 0.3 : 1 - 0.06 * b.trim)
         * (1 - (T.flex ?? 0) * (b.stand ? 0.08 : 0.02)) / (T.mass ?? 1)   // a flexy frame gives under a stomp; a heavy one is slower to get going and up hills

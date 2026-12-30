@@ -2584,6 +2584,16 @@ console.log('\nHandling:');
     console.log(`  held in the second cog: ${kmh(second).toFixed(1)} km/h at ${second.rpm.toFixed(0)} rpm (${Math.round(second.gearPower * 100)}% power); the third: ${kmh(third).toFixed(1)} km/h at ${third.rpm.toFixed(0)} rpm`);
     expect(second.rpm > 100 && second.rpm < 140 && kmh(third) > kmh(second) + 1, 'spinning fast should lose power, so shifting up before the spin-out pays');
   }
+  // Leverage (Finn, 2026-12-29: "you can just rip a 42 in the front and a small gear in the back and just kind of go anywhere"): held in one gear on the stock bike, a big one is slow away and
+  // bogs on a hill it is ridden into slowly, a middling one goes most places, and each gear is as fast as it was once it is turning. The automatic never bogs.
+  {
+    const t = tuneFor(STOCK), held = (ring, cog, slope, mph0, secs = 30) => { const w = slopeW(-slope), b = createBike(0, 0, 0, w, { ...t, rings: [ring], cogs: [cog] }); b.auto = false; b.vz = mph0 / 2.237; let quick = Infinity;
+      for (let s = 0; s < secs; s += DT) { stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, w); if (quick === Infinity && b.vz * 2.237 >= 15) quick = s; } return { mph: b.vz * 2.237, quick }; };
+    const away = [[36, 20], [42, 17], [42, 15], [42, 11]].map(([r, c]) => held(r, c, 0, 0).quick), big = held(42, 11, 0.1, 15).mph, middle = held(42, 15, 0.1, 15).mph, small = held(36, 20, 0.2, 15).mph, flat = held(42, 11, 0, 15).mph;
+    const w = slopeW(-0.1), auto = createBike(0, 0, 0, w, t); run(auto, { pedal: 1, brake: 0, steer: 0 }, 30, w);
+    console.log(`  leverage: 0-15 mph in 36x20 ${away[0].toFixed(1)} s, 42x17 ${away[1].toFixed(1)}, 42x15 ${away[2].toFixed(1)}, 42x11 ${away[3].toFixed(1)}; up 10% from 15 mph 42x11 ${big.toFixed(1)} mph, 42x15 ${middle.toFixed(1)}; 36x20 up 20% ${small.toFixed(1)}; 42x11 on the flat ${flat.toFixed(1)}; automatic up 10% ${(auto.vz * 2.237).toFixed(1)}`);
+    expect(away.every((s, i) => !i || s > away[i - 1] * 1.2) && away[0] < 2 && away[3] > 6 && away[3] < 11 && big < 6 && middle > 20 && small > 14 && flat > 27 && auto.vz * 2.237 > 20, 'a gear should have leverage: small ones quick away, big ones slow away and no good up a hill from slow, all as fast once turning');
+  }
   // Beer and cigarettes (economy.js): a beer doubles trick pay and shakes the aim; a cigarette steadies the aim and
   // takes a fifth of the sprint reserve, which comes back while riding. Smoked down, the legs fade sooner on a climb.
   {
