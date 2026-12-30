@@ -10630,7 +10630,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     a.odo = 61; S.tick(a, 0.5); expect(!S.airNow(a) && S.looks(a, S.SKILL.air) === 2, 'tire pressure is not learnt by riding on it'); S.reset(); S.tick(s, 0.5); }
   // Three parts off, and a bike from a bare frame, are seen while the parts screen is open: the world, and tick(), wait then, and nobody leaves with a bike in bits.
   { const D = await import('./src/stand.js'), G = await import('./src/garage.js'), { PARTS } = await import('./src/catalogue.js');
-    const fresh = id => { const a = { ...save(), build: normalise(STOCK), owned: {} }; for (const k of Object.keys(PARTS)) a.owned[k] ??= {}; for (const k of G.REAL) if (a.build[k] && a.build[k] !== 'none') a.owned[k][a.build[k]] = 1; S.reset(); S.tick(a, 0.5); S.begin(a, id); S.watch(a); S.handOver(a); return a; };
+    const fresh = id => { const a = { ...save(), build: normalise(STOCK), owned: {} }; for (const k of Object.keys(PARTS)) a.owned[k] ??= {}; for (const k of [...G.REAL, ...G.SHARED]) if (a.build[k] && a.build[k] !== 'none') a.owned[k][a.build[k]] = 1; S.reset(); S.tick(a, 0.5); S.begin(a, id); S.watch(a); S.handOver(a); return a; };
     const a = fresh('apart'), whole = { ...a.build }, down = q => { D.unfit(a, q); S.atStand(a); };
     for (const q of ['saddle', 'pedals']) { down(q); D.fit(a, q, whole[q]); S.atStand(a); }
     expect(S.benchNow(a)?.n === 2 && !S.benchNow(a).done && !D.toFit(a).length, `two parts off, one at a time, are ${S.benchNow(a)?.n}`);
