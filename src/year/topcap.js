@@ -24,7 +24,7 @@ export function steps(D) {
   const deck = (u, v, up = 0) => { const [x, z] = SLACK.at(u, v); return V(x, SLACK.y + up, z); }, bed = floorAt(...PLANE), OFF = Math.atan2(GATE.x - bed.x, GATE.z - bed.z), side = (a, f) => ({ x: bed.x + Math.cos(OFF) * a + Math.sin(OFF) * f, z: bed.z - Math.sin(OFF) * a + Math.cos(OFF) * f });
   const wait = function* (secs, each) { for (let t = 0; t < secs;) { t += yield; each?.(Math.min(1, t / secs), t); } };
   // The dry lake as July left it, and its month.
-  const held = (h, sky = 'broken', level = LEVELS.gone) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(SEPT); D.clock(h); D.sky(sky, { wind: 8 }); state.weather.wet = 0; T.mesh.look(0, 1); T.lean(0, true); D.host.lake(level); T.dry(level > 0); holdGates(true); STORM.out = 1; S.later(() => { STORM.out = 1; }); if (level) lakebed(D, { far: false, plane: false }).pool.size(0); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8f8260, 0.4)); };
+  const held = (h, sky = 'broken', level = LEVELS.gone) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(SEPT); D.clock(h); D.sky(sky, { wind: 8, cut: true }); state.weather.wet = 0; T.mesh.look(0, 1); T.lean(0, true); D.host.lake(level); T.dry(level > 0); holdGates(true); STORM.out = 1; S.later(() => { STORM.out = 1; }); if (level) lakebed(D, { far: false, plane: false }).pool.size(0); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8f8260, 0.4)); };
   const seaplane = (p, wheels) => { const m = planeMesh('sea', PAINT.sea); m.wheels?.(wheels); m.body.rotation.order = 'YXZ'; m.body.position.copy(p); m.body.rotation.y = OFF; return S.add(m.body); };
 
   // ---- By the plane on the dry lake, under the one cloud there is. ----
@@ -82,7 +82,7 @@ export function steps(D) {
 
   // ---- Down with the rain. ----
   function* down() {
-    held(14.5, 'fair'); STORM.out = OUT; D.show('ride'); const from = 330, at = { x: TOWN.x + DOWN[0] * from, z: TOWN.z + DOWN[1] * from, y: 350, heading: Math.atan2(DOWN[0], DOWN[1]) }; D.place(bed.x, bed.z, at.heading); island(D, { shop: null, book: null, bridge: false });
+    held(14.5, 'fair'); STORM.out = OUT; D.show('ride'); const from = 330, at = { x: TOWN.x + DOWN[0] * from, z: TOWN.z + DOWN[1] * from, y: 350, heading: Math.atan2(DOWN[0], DOWN[1]) }; D.place(bed.x, bed.z, at.heading); island(D, { shop: null, book: null, bridge: false }); seaplane(V(bed.x, bed.y + 0.02, bed.z), 1); { const l = side(-5.5, 3); folk('Linnet', l.x, l.z, OFF).do('wave'); }
     yield* D.free(function* () {
       D.goal(W.down, bed); let rain = false, on = 0;
       for (let t = 0; t < 150;) { const dt = yield; t += dt; if (!rain && t > 2.2) { rain = true; D.sky('rain', { wind: 8, ease: 2.5 }); S.say(W.fall, 3.5); } on = flying.on() ? 0 : on + dt; if (on > 1.6) break; }

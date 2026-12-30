@@ -126,13 +126,16 @@ export function createHobbyTown(d) {
     tell(f, `${name}? ${throwWords(m)}, ${way}.`);
   }
 
+  const seen = (id, away) => { M[id].group.visible = away < (id === 'chains' ? 420 : 900); };
   const api = {
     HOBBY, FOLK, set, gate, on: id => ({ ...on[id] }), folk(yes) { present = yes; if (!yes) for (const n of Object.keys(folk)) part(n); }, away(name, yes = true) { yes ? lent.add(name) : lent.delete(name); if (yes) part(name); }, talk(yes) { talking = yes; }, people: folk, meshes: M,
+    // Drawn or not, by how far off the camera is: a scene asks for this by itself, as frame() is not run in one (main.js `air`).
+    near(eye) { for (const id of Object.keys(HOBBY)) seen(id, Math.hypot(HOBBY[id].at[0] - eye.x, HOBBY[id].at[1] - eye.z)); },
     // Every frame, whatever you are doing. night, clock, snowAt(x, z) as ownBuildings.js; eye: the camera's place.
     frame(dt, { night, clock, snowAt, eye }) {
       t += dt; const you = d.me(), dark = Math.round(night * 20) / 20, near = {};
       for (const id of Object.keys(HOBBY)) {
-        const T = HOBBY[id], q = M[id], away = Math.hypot(T.at[0] - eye.x, T.at[1] - eye.z); near[id] = away; q.group.visible = away < (id === 'chains' ? 420 : 900);
+        const T = HOBBY[id], q = M[id], away = Math.hypot(T.at[0] - eye.x, T.at[1] - eye.z); near[id] = away; seen(id, away);
         const snow = Math.round(snowAt(T.at[0], T.at[1]) * 10) / 10, was = (last[id] ??= {}); if (away < 900 || was.snow === undefined) { if (snow !== was.snow) { was.snow = snow; for (const p of q.parts) p.userData.snow?.(snow); } if (dark !== was.dark) { was.dark = dark; for (const p of q.parts) p.userData.night?.(dark); } }
         for (const name of WHERE[id]) { const s = folk[name]?.want ?? spot[name], r = far(s.x, s.z, you), here = present && !lent.has(name) && (clock > 6.5 && clock < 21.5 || !state.settings?.daynight); if (!folk[name] && here && r < 95) meet(name); else if (folk[name] && (!here || r > 125)) part(name); }
       }

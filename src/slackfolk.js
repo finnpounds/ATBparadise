@@ -180,8 +180,10 @@ export function createSlack(d) {
       add(0, SPOTS.cast, 2.2, 'The post', 'casts the post', 'cast the post', start); add(0.2, SPOTS.bait, 2, 'Bait, live, sort of', 'puts in 1 cap', 'bait, 1 cap', bait); add(0.2, SPOTS.landlord, 1.9, 'The landlord', 'pays the rent', 'pay the landlord', rent); add(0.4, [SPOTS.fish[0], SPOTS.fish[1] - 1.4], 2, 'The Fish', 'reads the label', 'read the label', exhibit);
       return out.sort((a, b) => a.q - b.q);
     },
+    // Drawn or not, by how far off the camera is. world() does it as you ride; a scene, which has no world(), asks for it by itself (main.js `air`).
+    near: () => home.visible = far(0, 30, camera.position) < 480,
     world(dt) {
-      t += dt; const q = camera.position, f = far(0, 30, q), close = f < 480; home.visible = close; if (!close) return;
+      t += dt; const q = camera.position, f = far(0, 30, q); if (!api.near()) return;
       const sky = d.day(), night = 1 - sky.day; dark = night; T.look(night, sky.day); T.snow(d.snowLies() > 0.35); under(dt);
       if (Math.abs(leanTo - lean) > 1e-4) lean += clamp(leanTo - lean, -dt * 0.4, dt * 0.4); T.plumb.lean(lean, lean > 0.05 ? 0.004 * Math.sin(t * 1.3) : 0);
       fires = []; if (night > 0.35 && f < 90) fires = LAMPS.map(([u, v]) => [far(u, v), ...P(u, v, 3)]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, x, y, z]) => [x, y, z, 1.5 * clamp((night - 0.35) / 0.3)]);

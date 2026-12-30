@@ -57,6 +57,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     renderer, scene, camera, sound, input, root, time: 0, el,
     // ---- things on the set ----
     add(o, parent = S.scene) { parent.add(o); props.push(o); return o; },   // taken away again when the step ends
+    get lights() { return props.filter(p => p.isLight); },
     drop(o) { o?.removeFromParent(); props = props.filter(p => p !== o); },
     later(f) { undo.push(f); },                                              // run when the step ends, however it ends
     // ---- the camera ----
@@ -76,6 +77,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     },
     // ---- time ----
     *wait(secs) { for (let t = 0; t < secs;) t += yield; },
+    *linger(secs) { for (let t = 0; t < secs && !(t > 0.8 && input.press);) t += yield; },      // a picture to look at, for as long as that or until you press
     *until(f, most = Infinity) { for (let t = 0; t < most && !f();) t += yield; },
     par(gen) { const r = { gen, done: false }; gen.next(); side.push(r); return r; },   // goes on beside the step
     *join(...rs) { while (rs.some(r => !r.done)) yield; },
@@ -123,7 +125,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     tapped(run = 0.6) { let left = 0; return dt => (left = input.held ? run : left - dt) > 0; },
     // ---- the black ----
     set dark(v) { dark = v; el.black.style.opacity = v; }, get dark() { return dark; },
-    *fade(to, secs = 0.8) { const from = dark; for (let t = 0; t < secs;) { t += yield; S.dark = from + (to - from) * Math.min(1, t / secs); } S.dark = to; },
+    *fade(to, secs = 0.8) { if (to < 0.5 && dark > 0.95 && S.ready) yield* S.until(S.ready, 2.5); const from = dark; for (let t = 0; t < secs;) { t += yield; S.dark = from + (to - from) * Math.min(1, t / secs); } S.dark = to; },
     *cut(change, secs = 0.7) { yield* S.fade(1, secs); change?.(); yield* S.wait(0.12); yield* S.fade(0, secs); },
     wide(on) { root.classList.toggle('wide', !!on); },
     title(text) { el.title.textContent = text || el.title.textContent; el.title.style.opacity = text ? 1 : 0; },

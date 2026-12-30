@@ -59,7 +59,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       const at = Q.at = typeof to === 'string' ? to : to ? 'there' : 'here', w = SIDE[at], o = SIDE[w.leads]; Q.there = w.flip;
       LIGHT.wlOther.value = w.look; BELOW.shows = o.look; U.beyond.value.set(...o.air); U.beyondGold.value = o.leaf ? 1 : 0; if (o.leaf) U.beyondLeaf.value.set(...o.leaf);
       canvas.style.transform = w.flip ? 'scaleX(-1)' : ''; input.mirror = w.flip; D.drag.x = 0;
-      D.clock(w.hour ?? Q.hour); D.sky(w.sky, { wind: w.wind }); W.wet = w.wet; if (w.sunset !== undefined) D.sunset(w.sunset); for (const f of both) f();
+      D.clock(w.hour ?? Q.hour); D.sky(w.sky, { wind: w.wind, cut: true }); W.wet = w.wet; if (w.sunset !== undefined) D.sunset(w.sunset); for (const f of both) f();
     },
     // Somebody or something that is only on some sides: seen by the eye on its own, and by the water from the side whose holes lead there.
     on(o, sides) { const g = o.g ?? o, f = () => { const now = sides[Q.at], below = sides[SIDE[Q.at].leads]; g.traverse(m => { m.layers.set(0); if (!now) m.layers.disable(0); if (below) m.layers.enable(MIRROR); }); }; both.push(f); f(); return o; },

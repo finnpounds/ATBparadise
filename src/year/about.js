@@ -3,14 +3,16 @@ import { ask } from '../drawbridges.js';
 import { HOBBY } from '../hobbyTowns.js';
 import { STATION } from '../venues.js';
 import { MAPS, MAP_ID, mapOfPart } from '../maps.js';
-import { water } from '../water/kit.js';
 import { load } from '../second/save.js';
 import { past } from '../second/story.js';
 import { yours as island, noted, COAT, atStation, platform } from './kit.js';
 import { early, whereTo } from './trips.js';
-import { lakebed, LEVELS } from './lakebed.js';
+import { LEVELS } from './lakebed.js';
 import { beside } from './dayoff.js';
 import { STORM, OUT, holdGates } from '../skytown.js';
+import { steps as carry } from './carry.js';
+import { steps as low } from './low.js';
+import { steps as winds } from './winds.js';
 import { TRIP as W } from './words.js';
 
 export const rider = { who: COAT, mark: null };
@@ -21,13 +23,13 @@ export function steps(D) {
   const { S, state } = D, { trip, part } = load(), HOME = part === 'homeward', { month, hour } = trip;
   // How each island stands.
   const DRESS = {
-    tutorial() { const M = D.host.mended; ask(() => true); Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 }); S.par((function* () { for (;;) { M.frame(); yield; } })()); if (!HOME) water(D).hole(D.P.puddle); },
+    tutorial() { const M = D.host.mended; ask(() => true); Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 }); S.par((function* () { for (;;) { M.frame(); yield; } })()); if (HOME) return; const full = part === 'wet' || past('wet', part); carry(D).stand(past('carry', part) && !full, past('hole', part), past('carry', part)); if (full) D.sky('rain', { wind: 4 }); },
     wheelhouse() { D.stopped = new Set(); ask(() => true); if (!past('thaw', part)) { D.skis = true; S.later(() => { D.skis = false; }); } },
     // (the wheel and the lift go till May, and then not till they are mended: fair.js)
     highflange() { const H = window.hobbyTowns, may = part === 'fair' || past('fair', part); if (!HOBBY.cup) return; H.set('cup', { whole: !!noted('fair-ball'), going: !!noted('fair-ball') }); for (const k of ['top', 'chains']) { const on = !may || !!noted(`fair-${k}`); H.set(k, { whole: on, going: on }); } },
-    bridges() { if (HOME || past('sky', part)) { D.full = true; STORM.out = OUT; return; } holdGates(false); S.later(() => holdGates(true)); if (!past('ball', part)) { D.full = D.may = true; return; } const T = window.slack; D.host.lake(LEVELS.gone); state.weather.wet = 0; T.dry(true); T.lean(noted('low-leg') ? 0 : 1, true); lakebed(D, { far: false }).pool.size(0); },
+    bridges() { if (HOME || past('sky', part)) { D.full = true; STORM.out = OUT; if (!HOME) Object.assign(state.weather, { wet: 1, puddles: 1 }); return; } holdGates(false); S.later(() => holdGates(true)); if (!past('ball', part)) { D.full = D.may = true; return; } D.host.lake(LEVELS.gone); state.weather.wet = 0; low(D).stand(); },
     // (July, before anybody has sent you: no wind at all, and the things to do that don't wait for September)
-    fourwinds() { if (!early('fourwinds', part)) return; D.still = true; S.par((function* () { for (;;) { if (state.wind) state.wind.speed = 0; yield; } })()); },
+    fourwinds() { if (!early('fourwinds', part)) { winds(D).stand(); return; } D.still = true; S.par((function* () { for (;;) { if (state.wind) state.wind.speed = 0; yield; } })()); },
   };
   function* about() {
     const g = gate(), main = { goal: W.goal(MAPS[mapOfPart(part)].name), note: W.note }; DRESS[MAP_ID]?.(); D.dress(state.build, { who: COAT, mark: null }); D.place(g.x, g.z, g.face);

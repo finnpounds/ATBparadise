@@ -18,6 +18,7 @@ import { rider as FIRST } from './dusk.js';
 import { along } from './before.js';
 import { theBook } from './train.js';
 import { LIST2 } from './words.js';
+import { signed } from './carry.js';
 import { HOME2 as W } from './fallwords.js';
 
 const PI = Math.PI, APRIL = 1.6, PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
@@ -67,7 +68,7 @@ export function steps(D) {
 
   // ---- Everybody. ----
   function* two() {
-    town(); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); D.host.month(OCT); D.clock(17.2); D.sky('rain', { wind: 2 }); state.weather.wet = 1; fill(0xd9d2ff, 0x8a7260, 0.75); const Q = water(D, { month: OCT }); Q.dark(Q.hole(p));
+    town(); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); D.host.month(OCT); D.clock(17.2); D.sky('rain', { wind: 2 }); state.weather.wet = 1; fill(0xd9d2ff, 0x8a7260, 0.75); const Q = water(D, { month: OCT }); Q.dark(Q.hole(p)); signed(D, true);
     const q = set(D, K, { x: -125.8, z: 105.4 }, { exact: true, yaw: PI }), who = crowd(q), w = q.at(-0.75, 0.55), wren = folk('Wren', w.x, w.z, q.yaw, { rest: 0 }), cast = { ...who, Wren: wren }, glow = S.add(new THREE.PointLight(0xffc27a, 2.6, 12, 1.2)); { const g = q.v(0.4, 2, 3.6); glow.position.copy(g); } for (const F of Object.values(who)) F.see(face(wren)); wren.see(face(who.Hal)); K.lean(q.v(1.4, 0, -0.3), q.yaw + 0.2, 0.05);
     const you = folk('You', q.at(0.15, 0.3).x, q.at(0.15, 0.3).z, q.yaw); you.see(face(who.Hal)); S.wide(true); S.dark = 1; { const mid = q.v(0, 1.2, 2.2), eye = q.cam(2.2, 2.1, -4.4, mid); S.par(S.shot([eye, mid, 50], [eye.clone().lerp(mid, 0.16), mid, 48], 6)); } S.par(S.fade(0, 0.6)); yield* S.wait(1.2); who.Pim.do('hop'); murmur('Pim', W.two[0]); yield* S.line(W.two[0]); for (const n of ['Dot', 'Mo', 'Walt']) who[n].do('wave'); yield* S.wait(1.4); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
     // Hal, who never got to say it.
@@ -79,14 +80,14 @@ export function steps(D) {
   // ---- One pothole. ----
   function* pothole() {
     town(); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); const Q = water(D, { month: OCT, sides: { here: { name: '', sky: 'fair', wind: 3, hour: 9.6, wet: 0.6 }, there: { look: 5, air: [0.7, 0.88, 1, 0.97], leaf: null } } }); Q.set({ as: COAT, tools: false, hour: 9.6, month: OCT }); fill(0xfff1dc, 0x8a7a62, 0.5); const H = Q.hole(p); Q.mirrored(p);
-    const heap = S.add(gravel(0.75, 0.42)), hv = q0.v(1.75, 0, 2.7); heap.position.set(hv.x, height(hv.x, hv.z), hv.z); const patch = Q.flat(S.add(gravel(1.5, 0, 5)), p, 0.02); patch.visible = false;
+    const post = signed(D, true), heap = S.add(gravel(0.75, 0.42)), hv = q0.v(1.75, 0, 2.7); heap.position.set(hv.x, height(hv.x, hv.z), hv.z); const patch = Q.flat(S.add(gravel(1.5, 0, 5)), p, 0.02); patch.visible = false;
     const w = q0.at(-1.9, 3.2), h = q0.at(1.3, 5.3), k = q0.at(-0.6, 5.4), wren = folk('Wren', w.x, w.z, D.toward(w.x, w.z, p.x, p.z)), hal = folk('Hal', h.x, h.z, PI * 0), pim = folk('Pim', k.x, k.z, 0), cast = { Wren: wren, Hal: hal, Pim: pim }, sh = S.add(shovel()), E = D.eyes({ ...q0.at(0, 0.85), face: PI, h: 1.62, pitch: -0.42, turn: [1.2, 0.7], fov: 58 }); wren.want.hands = [[0.12, 0.86, 0.36], [-0.05, 1.2, 0.3]]; Q.held(wren, sh, 0.75, 1); for (const F of [wren, hal, pim]) F.see(at); K.eyes(E, 0.6); K.lean(q0.v(2.6, 0, 0.2), 0.4, 0.05);
     S.dark = 1; S.title(W.morning); S.par(S.fade(0, 1)); yield* S.wait(2.4); S.title(''); yield* S.wait(0.4); yield* talk(E, cast, W.last); yield* K.turn(E, at, 0.6, 54); yield* S.press(W.look); E.still = true; yield* Q.move(E, { ...q0.at(0, 1.5), y: Y + 1 }, at, 1.3, 44); yield* S.wait(1.6); yield* S.line(W.april[0]); wren.see(at); murmur('Wren', W.april[1]); yield* S.line(W.april[1]); yield* Q.move(E, { ...q0.at(0, 0.85), y: Y + 1.62 }, at, 0.9, 58); E.still = false;
     // Yours, and hers, turn about.
     const hers = i => (function* () { yield* S.wait(0.35); wren.do(i % 2 ? 'nod' : 'laugh'); wren.want.hands = [[0.12, 0.6, 0.5], [-0.05, 0.95, 0.42]]; yield* S.wait(0.35); sound.footstep('gravel'); sound.dip(0, 2, 0); Q.drip(p.x - 0.4, p.z, 0.8); wren.want.hands = [[0.12, 0.86, 0.36], [-0.05, 1.2, 0.3]]; })();
     yield* Q.fill(E, H, { from: q0.v(1.5, 0.14, 2.5), to: q0.v(0.25, 0.05, 2.75), heap, patch, n: 3, each: i => S.par(hers(i)), colors: SKIN }); H.dry(); yield* Q.tamp(E, q0.v(0, 0.02, 2.7), { n: 2, colors: SKIN }); sound.tone({ type: 'sine', freq: 523, len: 1.6, vol: 0.05 }); yield* S.wait(0.8); yield* S.fade(1, 0.5);
     // And it is a road.
-    E.shut = true; S.wide(true); sh.visible = false; pim.leave(); const kid = D.cyclist(PEOPLE.Pim, PIMS); kid.g.scale.setScalar(0.78); kid.go([[-124, 134], [-125.4, 124], [-126.4, 118], [p.x, p.z], [-127, 108], [-126.4, 107.6]], { v: 5 }); kid.v = 5; const c = q0.at(1.9, 1.2), c2 = q0.at(-1.8, 1.4); Object.assign(wren.want, { x: c2.x, z: c2.z, hands: undefined, face: 0 }); Object.assign(hal.want, { x: c.x, z: c.z, face: 0 }); const watch = () => { const v = V(kid.x, Y + 1, kid.z); wren.see(v); hal.see(v); }; S.par((function* () { for (;;) { yield; watch(); } })()); { const eye = q0.cam(4.2, 1.5, 7.4, at.clone().add(V(0, 0.6, 0))), to = V(p.x, Y + 0.7, p.z + 1); S.par(S.fade(0, 0.5)); S.par(S.shot([eye, to, 46], [eye, V(p.x, Y + 0.7, p.z - 0.6), 46], 5)); } yield* S.until(() => kid.stopped, 9); yield* S.wait(0.4); for (const l of W.road) { murmur(/^(\w+)/.exec(l)[1], l); yield* S.line(l); } yield* S.wait(1); yield* S.fade(1, 0.8); S.wide(false);
+    E.shut = true; S.wide(true); sh.visible = post.visible = false; pim.leave(); const kid = D.cyclist(PEOPLE.Pim, PIMS); kid.g.scale.setScalar(0.78); kid.go([[-124, 134], [-125.4, 124], [-126.4, 118], [p.x, p.z], [-127, 108], [-126.4, 107.6]], { v: 5 }); kid.v = 5; const c = q0.at(1.9, 1.2), c2 = q0.at(-1.8, 1.4); Object.assign(wren.want, { x: c2.x, z: c2.z, hands: undefined, face: 0 }); Object.assign(hal.want, { x: c.x, z: c.z, face: 0 }); const watch = () => { const v = V(kid.x, Y + 1, kid.z); wren.see(v); hal.see(v); }; S.par((function* () { for (;;) { yield; watch(); } })()); { const eye = q0.cam(4.2, 1.5, 7.4, at.clone().add(V(0, 0.6, 0))), to = V(p.x, Y + 0.7, p.z + 1); S.par(S.fade(0, 0.5)); S.par(S.shot([eye, to, 46], [eye, V(p.x, Y + 0.7, p.z - 0.6), 46], 5)); } yield* S.until(() => kid.stopped, 9); yield* S.wait(0.4); for (const l of W.road) { murmur(/^(\w+)/.exec(l)[1], l); yield* S.line(l); } yield* S.wait(1); yield* S.fade(1, 0.8); S.wide(false);
   }
 
   // ---- A ticket, good any day. ----
@@ -103,6 +104,6 @@ export function steps(D) {
     hal.leave(); wren.leave(); E.shut = true; S.wide(true); D.clock(17.1); D.host.freshSky?.(); D.sunset('rose'); const a = D.cyclist(COAT, state.build), c = D.cyclist(SOMEBODY, BIKE); a.go([[-104, 286.6], [-130, 286.7], [-160, 286.7], [-189, 286.6]], { v: 4 }); c.go([[-106, 285.2], [-131, 285.2], [-160, 285.2], [-189, 285.2]], { v: 4 }); a.v = c.v = 4; const eye = V(-99, height(-104, 286) + 1.9, 288.6), to = V(-124, height(-124, 286) + 1.6, 285.6); S.par(S.fade(0, 1)); S.par(S.shot([eye, to, 44], [eye.clone().add(V(1, 6, 1)), V(-140, height(-124, 286) + 2, 285.6), 46], 13)); yield* S.wait(5.5); S.title(W.end); yield* S.wait(3); S.title(W.thanks); yield* S.wait(2.6); S.title(''); yield* S.fade(1, 1.6); S.wide(false);
   }
 
-  function* after() { island(D, { list: () => W.list, shop: W.shop, book: W.book }); town(); D.place(-124.5, 126, 0); yield* D.free(function* () { const R1 = along(D); void R1; yield* S.wait(1); S.say(W.say, 8); for (;;) yield; }, { hour: 15.5, month: OCT }); }
+  function* after() { island(D, { list: () => W.list, shop: W.shop, book: W.book }); town(); D.place(-124.5, 126, 0); yield* D.free(function* () { const R1 = along(D); void R1; yield* S.wait(1); S.say(W.say, 8); D.sky(null); for (;;) yield; }, { hour: 10, month: OCT }); }
   return [{ id: 'grass', run: grass }, { id: 'through', run: through }, { id: 'two', run: two }, { id: 'pothole', run: pothole }, { id: 'ticket', run: ticket }, { id: 'after', run: after }];
 }

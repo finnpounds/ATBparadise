@@ -189,6 +189,7 @@ export const EVE = {
   over: ['It’s from Wren.', 'Hal: She never left me one.'],
   look: ['Pim: Look! In the water!'], july: ['Pim: That’s the summer fireworks.', 'Pim: That’s Wren!'], gone: ['That was July.', 'Hal: Half a year behind.', 'So she’s in there.'],
   goal: 'Go to bed at the co-op house', bed: 'go to bed', say: 'Happy New Year. That’s the whole list, but for one pothole.',
+  late: ['Happy New Year. We’re shut, but go on.', 'It went up. It came down. I may cry.'],
   shop: ['Happy New Year. It’s the same bread.', 'I walked across it twice this morning. No reason.', 'Walt’s sent a postcard. It just says PERCH.'],
   list: 'Both sides of it, done, but for a pothole. It says “not yet”', book: 'So far: you only get in if you left something there, and you come home the way you went', bridge: 'The harbor drawbridge goes up and down',
 };
@@ -289,21 +290,22 @@ export const APRIL = {
 export const LEAVE3 = { goal: `Take the train to ${MAPS.highflange?.name ?? 'High Flange'}`, take: 'take the train', say: `It’s nearly May. There’s a train to ${MAPS.highflange?.name ?? 'High Flange'}.` };
 // ---- High Flange in May (fair.js) ----
 export const FAIR = {
-  title: 'High Flange', where: ['It’s May.', 'Wim: Then you’re on time.'], ball: ['Wim: That goes on top.', 'Wim: No ball, no fair.'], look: 'Look in the puddle', there: ['It’s dark in there.', 'Wim: That’s November. The night it fell.'],
+  title: 'High Flange', where: ['It’s May.', 'Wim: Then you’re on time.'], ball: ['Wim: That goes on top.', 'Wim: No ball, no fair.'], look: 'Look in the puddle', there: ['It’s dark in there.', 'Wim: That’s November. The day it fell.'],
   more: ['Dee: What else is broken?', 'Wim: The wheel up the hill. The lift in the trees.', 'Dee: I’ll have the wheel.', 'Mo: I’ll have the trees.'],
   goals: { top: 'Help Dee with the wheel', chains: 'Help Mo with the lift', ball: 'Back to the ball' }, take: { top: 'help Dee', chains: 'help Mo', ball: 'help with the ball' },
   notes: { top: 'At the top of the hill, in Topmount', chains: 'In the east woods, up in the trees at Chains', ball: 'Everybody’s in Big Cup, to pull' },
-  rope: ['Dee: What do we pull it up with?', `Wim: The long rope. It’s on ${MAPS.bridges?.name ?? 'Old Chainstay'}.`, 'What’s it doing there?', 'Wim: Swimming.'], fetch: { goal: `Take the train to ${MAPS.bridges?.name ?? 'Old Chainstay'}`, take: 'take the train' },
+  short: ['Dee: That won’t reach.', 'Wim: It’s the short rope.'], held: 'Dee: Go on! We’ve got it!', inside: 'Roz: Everybody in!',
+  rope: [`Wim: The long one’s on ${MAPS.bridges?.name ?? 'Old Chainstay'}.`, 'What’s it doing there?', 'Wim: Swimming.', 'I’ll go and get it.'], train: 'Wim: There’s a train now.', fetch: { goal: `Fetch the long rope from ${MAPS.bridges?.name ?? 'Old Chainstay'}`, take: 'take the train' },
   heard: ['Dee: Listen to that.', 'That’s the one I heard.', 'Dee: It’s the brown one.'], knock: 'Knock it out', press: 'Push a new one in', spin: 'Give it a push', hear: ['Dee: Hear that?', 'No.', 'Dee: Nor me.'], keep: ['Dee: Roz says keep the bearing press.'],
   lift: ['Mo: It was the link.', 'Can you get down?', 'Mo: I haven’t looked.'], chain: 'Pick up the chain', pin: 'Push the pin in', going: ['Mo: It’s going!', 'Mo: It’s going UP.'],
-  pull: ['Dee: Everybody got some rope?', 'Wim: Pull.'], heave: 'Pull', dry: ['Mo: The puddle’s going.', 'Put it down!'], first: ['I’ve got to go in first.', 'Dee: Is she in there?', 'She never missed one.', 'Dee: Go on. We’ll hold it.'],
-  into: 'Into November', month: 'November', creak: ['What’s that noise?', 'It’s the ball.'], back: 'Get back from it', dent: ['There’s a new one.', 'It’s May in there.'], again: 'Into that one', last: 'May, last year',
+  pull: ['Dee: Everybody got some rope?', 'Wim: Pull.'], heave: 'Pull', dry: ['Mo: The puddle’s going.', 'Put it down! If the ball goes up, it dries up!'], first: ['That’s my way to Wren.', 'Dee: She’s in NOVEMBER?', 'Further. Last May, two puddles back. She never missed a fair.', 'Dee: Go on, then. We’ll hold it.'],
+  into: 'Into last November', month: 'Last November', creak: ['What’s that noise?', 'It’s the ball.'], back: 'Get back from it', dent: ['There’s a new one.', 'That’s last May. That’s her fair.'], again: 'Into last May, to Wren', last: 'Last May',
   see: ['There she is.'], after: 'Go after Wren', bell: 'Wren!',
   wren: ['Wren: Quiet. I’m over there.'], two: ['That’s you?', 'Wren: Last year. Don’t wave.'], post: ['This came for you.', 'Wren: “When are you coming home?”', 'Wren: Who’s it from?', 'It doesn’t say.'], letter: ['Wren: I read Hal’s letter.', 'Then come home.', 'Wren: I was going to. After the swimming.'], stay: ['Wren: Then it snowed. Then there was this.', 'Wren: A list will keep. This won’t.'], now: ['You could come now.', 'Wren: Mine dried up behind me.'],
   list: ['Wren: Is my list done?', 'All but one.', 'Wren: Leave it open. That’s my way home.'], rain: ['Wren: It has to rain first. A lot. I went in twice.', 'Wren: When it does, I’ll be on Old Chainstay.'], yours: ['Wren: Is yours drying up?', 'Oh.'],
-  home: 'Back, before it dries up', november: 'Round the ball, and home',
-  found: ['Dee: Did you find her?', 'She’s coming home. When it rains.', 'Wim: It hasn’t rained in five weeks.'], stuck: ['Dee: It won’t go any higher.', 'Mo: We need somebody stronger.'], horn: ['Wim: Ten past four.', 'Dee: Give me that rope.'], hook: 'Throw the rope over', up: ['Wim: Ten.'],
-  top: 'The long road, all of you', ride: ['Mo: Last one down buys the cocoa!'], done: 'The fair’s open.',
+  home: 'Back to November, before it dries up', november: 'Round the ball, and home to May',
+  found: ['Dee: Did you find her?', 'She’s coming home. When it rains.', 'Wim: It hasn’t rained in five weeks.'], stuck: ['Dee: It won’t go any higher.', 'Mo: We need somebody stronger.'], now2: ['Dee: Can it go up now?', 'It can go up now.'], horn: ['Wim: That’s the ten past four.', 'Dee: The TRAIN’s stronger!', 'Dee: Hook the rope on. It goes, the ball goes up!'], hook: 'Throw the rope on the train', up: ['Wim: Ten.'], next: 'Dee: Lanterns! Top of the hill! Everybody!',
+  top: 'The long road, all of you', ride: ['Mo: Last one down buys the cocoa!'], dusk: 'That evening', done: 'The fair’s open.',
   list0: 'The ball, the wheel and the lift, not yet', list3: 'The ball, the wheel and the lift, done', shop: ['It’s May, and I’ve sold one bell all week.', 'They’re all up in Big Cup, looking at it.'], open: ['The fair’s on. I’m out of bells.', 'Yellow jacket? Every year. She never buys anything. She fixes the door.'], book: 'So far: twice in is a whole year, and both of them dry up behind you',
 };
 export const LEAVE4 = { goal: `Take the train to ${MAPS.bridges?.name ?? 'Old Chainstay'}`, take: 'take the train', say: `Wren said ${MAPS.bridges?.name ?? 'Old Chainstay'}. When it rains.` };

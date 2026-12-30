@@ -117,7 +117,7 @@ export function steps(D) {
     // Out of the chimney, and the first smoke in years.
     yield* S.fade(1, 0.4); E.shut = true; D.near(false); g.visible = false; S.wide(true); const you = folk('You', q.at(-0.5, 0.0).x, q.at(-0.5, 0.0).z, q.yaw + 0.2), hot = f.root.position.clone().setY(q.y + 0.95); you.see(hot); ferris.see(hot); for (const F of [you, ferris]) F.want.hands = [[-0.16, 1.02, 0.36], [0.16, 1.02, 0.36]]; const g0 = height(-331, -225), from = V(-332.5, g0 + 2.2, -221), to = V(-332.2, g0 + 2.6, -223); S.par((function* () { yield* S.wait(1.2); yield* S.shot([from, q.v(0.4, 1.3, 0.8), 40], [to, V(-331, g0 + 7.4, -202), 56], 4); })()); S.look(from, q.v(0.4, 1.3, 0.8), 40); yield* S.fade(0, 0.5); yield* S.wait(5.6); yield* S.fade(1, 0.6);
   }
-  function* back() { const w = set(D, K, fire, { exact: true, yaw: iron.yaw + PI }), g = w.at(-0.6, -2.6); D.place(g.x, g.z, D.toward(g.x, g.z, bay.x, bay.z)); yield* roam(function* () { const q = motorAt(); motor(q).cog.visible = false; pair(q); yield* goal('ride', bay)(); }, 14.2); }
+  function* back() { const w = set(D, K, fire, { exact: true, yaw: iron.yaw + PI }), g = w.at(-0.6, -2.6); D.place(g.x, g.z, D.toward(g.x, g.z, bay.x, bay.z)); yield* roam(function* () { const q = motorAt(); motor(q).cog.visible = false; pair(q); const f = forge(), h = w.at(0.95, 0.9); w.put(f.root, 0, 0, 0.95); f.heat(0.6, 0); folk('Ferris', h.x, h.z, w.yaw + PI - 0.6); yield* goal('ride', bay)(); }, 14.2); }
 
   // ---- It goes, and over the lake in it. ----
   function* ride() {

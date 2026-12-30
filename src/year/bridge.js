@@ -100,7 +100,7 @@ export function steps(D) {
     while (k < 0.7) { const dt = yield; if (input.held) { let0 = 0; k += dt / 11; wheel.rotation.z -= dt * 3.1; if ((beat -= dt) < 0) { beat = 0.33; sound.tock(0.45); input.rumble(0.2, 0.3, 50); } } else if (k > 0.02) { const least = Math.max(0, n - 1) * 0.1; if (k > least) { k = Math.max(least, k - dt / 14); wheel.rotation.z += dt * 2.4; } if ((let0 += dt) > 0.9 && !told) { told = true; murmur('Dot', EVE.sinks); S.say(EVE.sinks, 2); } } span.rise = 0.5 + 0.5 * k; if (n < 7 && k >= n * 0.1) tell(); grip(); S.fill(k); }
     S.hint(); arm.hide(); S.wide(true); E.shut = true; D.near(false); const you = folk('You', p.x, p.z, IN); you.see(on(40, 0, 6)); for (const F of Object.values(cast)) F.see(on(40, 0, 6)); S.par((function* () { while (k < 1) { k = Math.min(1, k + (yield) / 9.5); span.rise = 0.5 + 0.5 * k; wheel.rotation.z -= 0.05; if (n < 10 && k >= n * 0.1) tell(); } })()); yield* S.shot([on(56, -40, 1.2), on(36, 0, 5), 46], [on(54, -36, 1.4), on(37, 0, 5.4), 44], 3.4);
     // And out she goes. (span.up: it stays up behind her: coming down, for the first time since August, is the next scene.)
-    note('drawn'); D.sky('snow', { wind: 2 }); D.sunset('rose'); span.free = span.up = true; Object.assign(W, { phase: 'open', t: 0, rise: 1, gate: 1 }); Object.assign(boat(), { s: -17, v: 2.6, going: true }); S.title(''); sound.horn?.(1); sound.bridgeBell?.(0.8); [523, 659, 784, 1047].forEach((f, i) => sound.tone({ type: 'sine', freq: f, len: 1.6, vol: 0.05, at: i * 0.12 })); all(cast, 'cheer'); yield* S.shot([on(63, -13, 0.6), on(37, -9, 3), 46], [on(61, -9, 0.8), on(37, -1, 3.2), 46], 5.6);
+    note('drawn'); D.sky('snow', { wind: 2, ease: 4 }); D.sunset('rose'); span.free = span.up = true; Object.assign(W, { phase: 'open', t: 0, rise: 1, gate: 1 }); Object.assign(boat(), { s: -17, v: 2.6, going: true }); S.title(''); sound.horn?.(1); sound.bridgeBell?.(0.8); [523, 659, 784, 1047].forEach((f, i) => sound.tone({ type: 'sine', freq: f, len: 1.6, vol: 0.05, at: i * 0.12 })); all(cast, 'cheer'); yield* S.shot([on(63, -13, 0.6), on(37, -9, 3), 46], [on(61, -9, 0.8), on(37, -1, 3.2), 46], 5.6);
     for (const F of Object.values(cast)) F.see(aboard(0, 2, 0)); { let on1 = true; S.par((function* () { while (on1) { S.look(aboard(3.4, 2.7, -8.6), aboard(-0.2, 1.9, -1.2), 44); yield; } })()); yield* S.wait(0.5); walt.do('cheer'); murmur('Walt', EVE.boat[0]); yield* S.line(EVE.boat[0]); murmur('Nell', EVE.boat[1]); yield* S.line(EVE.boat[1]); yield* S.wait(0.5); on1 = false; yield; }
     all(cast, 'wave'); S.title('January'); yield* S.shot([on(47, 47, 3), on(35, 0, 4.6), 44], [on(49, 50, 3.4), on(35, 0, 5), 46], 6); S.title(''); yield* S.fade(1, 0.8); you.leave(); Object.assign(span, { free: false, up: false, rise: 1, s: 60 });
     // Ten seconds in.
@@ -128,7 +128,7 @@ export function steps(D) {
   // And the island is yours, with a bridge in it, until you go to bed.
   const bed = P.stand, tidy = () => { Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 }); down(); };
   function* after() {
-    island(D, { list: () => EVE.list, shop: EVE.shop, book: EVE.book, jobs: () => [{ id: 'bed', group: 'Story', title: EVE.goal, note: 'It has been a long year', at: bed }] }); tidy(); D.place(-191, 285, EAST);
+    island(D, { list: () => EVE.list, shop: EVE.late, book: EVE.book, jobs: () => [{ id: 'bed', group: 'Story', title: EVE.goal, note: 'It has been a long year', at: bed }] }); tidy(); rails(); D.place(-191, 285, EAST);
     yield* D.free(function* () { D.goal(EVE.goal, bed); S.par((function* () { yield* S.wait(1); S.say(EVE.say, 6); })()); yield* D.taken(bed, EVE.bed, 7); D.goal(null); }, { hour: 17.8, dusk: 18.5, month: EVENING }); yield* S.fade(1, 0.8);
   }
   // ---- January, and somebody has rung. ----
@@ -138,7 +138,7 @@ export function steps(D) {
     const E = D.eyes({ x: q.x, z: q.z, face: 0, h: 1.6, pitch: -0.04, turn: [0.9, 0.5], fov: 50 }); K.eyes(E, 0.6); hal.see(E.at); yield* S.fade(0, 0.4); yield* S.wait(0.3); yield* talk(E, cast, RANG.hal); yield* S.wait(0.4); yield* S.fade(1, 0.5);
   }
   function* go() {
-    island(D, { list: () => EVE.list, shop: RANG.shop, book: EVE.book, jobs: () => [{ id: 'train', group: 'Story', title: RANG.goal, note: RANG.note, at: platform() }] }); tidy(); D.place(bed.x, bed.z, bed.face);
+    island(D, { list: () => EVE.list, shop: [...RANG.shop, ...EVE.shop], book: EVE.book, jobs: () => [{ id: 'train', group: 'Story', title: RANG.goal, note: RANG.note, at: platform() }] }); tidy(); D.place(bed.x, bed.z, bed.face);
     yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(RANG.say, 5); })()); yield* board(D, RANG); D.goal(null); }, { hour: 9.4, month: EVENING }); yield* S.fade(1, 0.8);
   }
   return [{ id: 'race', run: race }, { id: 'deck', run: deck }, { id: 'weld', run: closing }, { id: 'midnight', run: midnight }, { id: 'over', run: over }, { id: 'after', run: after }, { id: 'rang', run: rang }, { id: 'go', run: go }];
