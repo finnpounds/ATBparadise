@@ -236,7 +236,7 @@ const ISLAND_SIDE = !isle ? [] : [
   // Fishing was two steps of the story at first (Finn, 2026-12-21: it "should not be main story quest related ... at least on the
   // Starling Island"); nothing else waits for it.
   anglers().length && { id: 'fish', who: 'Hal', after: hut ? 'hut' : 'stashes', goal: `Land a fish: ${walt().name} knows where`, where: walt, count: act('fishing'), pay: 3,
-    say: (pad, touch) => `If you fancy it, Walt's down by the water most days with a rod, and you've got that old Zebco on the bike. Stop by the water and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}: Go fishing. Hold ${B(pad, touch, 'Cross', 'Cast', 'Space')} to load the rod and let go to cast. When ${B(pad, touch, 'Square', 'Set', 'R')} comes up big in the middle, press it. Reel while it rests, not while it runs.` },
+    say: (pad, touch) => `If you fancy it, Walt's down by the water most days with a rod, and you've got that old push-button rod on the bike. Stop by the water and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}: Go fishing. Hold ${B(pad, touch, 'Cross', 'Cast', 'Space')} to load the rod and let go to cast. When ${B(pad, touch, 'Square', 'Set', 'R')} comes up big in the middle, press it. Reel while it rests, not while it runs.` },
   KENDAMA && anglers().length && { id: 'kendama', who: () => walt().name, after: 'parcels', goal: 'Land a kendama trick at the bench', where: () => KENDAMA, count: act('kendama'), pay: 2,
     say: (pad, touch) => `When they're not biting I play kendama on the bench up the bank. ${B(pad, touch, 'Triangle', 'Act', 'Enter')} there. One button tosses it, the stick turns the ken to catch: centred the big cup, back the spike.` },
   fernLaunch() && { id: 'canoe', who: () => walt().name, after: 'parcels', goal: 'Paddle a canoe 650 ft', where: () => fernLaunch(), count: act('boat', 198), pay: 3,
@@ -286,7 +286,7 @@ export const CHALLENGES = paid([
   { id: 'sold', name: 'Three bikes sold', pay: 10, test: s => Object.keys(s.sold ?? {}).length >= 3 },
   { id: 'cat', name: 'An alleycat with a minute to spare', pay: 10, test: s => s.alleycat?.spare >= 60 },
   // Iced out: the four bling pieces (world.ICED), from any maps. Owned in the rider's save, so it counts across maps.
-  { id: 'iced', name: 'Iced out: the bust-down bike, the grill, the Rolex and the diamond socks', pay: 20,
+  { id: 'iced', name: 'Iced out: the bust-down bike, the grill, the gold watch and the diamond socks', pay: 20,
     test: s => 'iced-out-bust-down' in (s.owned?.frame ?? {}) && ['grill', 'rolex', 'diamond-socks'].every(id => s.closet?.includes(id)) },
 ]);
 

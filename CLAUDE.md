@@ -129,7 +129,7 @@ A map's own file (`src/paradise.js` and the rest) is written by its `tools/build
 
 ## Rules that hold everywhere
 
-- 3D low-poly in the browser; no physics engine; no build step. Real brand and part names, as text only, no logos.
+- 3D low-poly in the browser; no physics engine; no build step. Made-up maker and part names (docs/makers.md), no logos.
 - **Nothing already placed may move.** Stashes, caps, venues and saves hang on the order dice are rolled in. New things go last, with dice of their own or none; new parts and clothes are `late: true`;
   saves count by position, so add to the end of `WORKSHOPS`, `MAPS` and the like and never take a line out. Prove it by hashing what world.js and venues.js export before and after, on every map.
 - What is laid on the finished land is laid in one order, the `lay...` calls near the top of `src/main.js`. `check.mjs` makes the same calls: keep the two alike.

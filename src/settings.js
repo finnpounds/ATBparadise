@@ -133,7 +133,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
       <small>In Homespoke. The box on the library steps lends one for the bike.</small></label>
     <label>Card size <input type="range" min="0.6" max="1.6" step="0.1" data-opt="cardSize"> <b class="cardNow"></b>
       <small>The cards at the top of the screen: what you found, a mission added.</small>
-      <div class="findcard"><i>You found</i><b>Dottie Rae Clampdown</b><span>Brakes · in the woods · 80% · press I to fit it</span></div></label>
+      <div class="findcard"><i>You found</i><b>RAE Clampdown</b><span>Brakes · in the woods · 80% · press I to fit it</span></div></label>
     <label>Subtitle size <input type="range" min="0.7" max="1.6" step="0.1" data-opt="saySize"> <b class="sayNow"></b>
       <small>What people say, along the bottom of the screen.</small>
       <div class="saysample">Nice bike. Is that the original paint?</div></label>

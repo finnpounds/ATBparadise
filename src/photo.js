@@ -27,10 +27,10 @@ const WAIST = 1.05;                   // m: a camera you look down into
 const EYE = 1.62, WALK = 1.8;         // m: eye height on foot; m/s walking
 const LOOKS = {                       // film looks: a CSS filter (the screen and the saved picture), vignette, grain, date stamp
   none: { name: 'No film look', filter: '', vignette: 0.15, grain: 0 },
-  portra: { name: 'Portra: soft and warm', filter: 'saturate(0.88) sepia(0.14) contrast(0.94) brightness(1.05)', vignette: 0.25, grain: 0.04 },
+  portra: { name: 'Soft Evening: soft and warm', filter: 'saturate(0.88) sepia(0.14) contrast(0.94) brightness(1.05)', vignette: 0.25, grain: 0.04 },
   disposable: { name: 'Disposable: punchy, a date in the corner', filter: 'saturate(1.25) contrast(1.15) sepia(0.12) brightness(1.06)', vignette: 0.5, grain: 0.07, stamp: true },
-  trix: { name: 'Tri-X: black and white', filter: 'grayscale(1) contrast(1.3) brightness(1.03)', vignette: 0.35, grain: 0.09 },
-  velvia: { name: 'Velvia: deep colour', filter: 'saturate(1.5) contrast(1.12) brightness(0.98)', vignette: 0.3, grain: 0.03 },
+  trix: { name: 'Coal Smoke: black and white', filter: 'grayscale(1) contrast(1.3) brightness(1.03)', vignette: 0.35, grain: 0.09 },
+  velvia: { name: 'Parade: deep colour', filter: 'saturate(1.5) contrast(1.12) brightness(0.98)', vignette: 0.3, grain: 0.03 },
   instant: { name: 'Instant print', filter: 'saturate(0.82) contrast(0.9) brightness(1.1) sepia(0.18) hue-rotate(-8deg)', vignette: 0.3, grain: 0.035, camera: true },   // camera: only in the camera it belongs to, not one of photo mode's
   pinhole: { name: 'Pinhole', filter: 'grayscale(1) sepia(0.3) contrast(1.12) blur(0.9px)', vignette: 0.75, grain: 0.05, camera: true },
   faded: { name: 'Faded print', filter: 'saturate(0.7) contrast(0.85) brightness(1.1) sepia(0.25)', vignette: 0.3, grain: 0.05 },

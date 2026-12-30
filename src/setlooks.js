@@ -1,6 +1,6 @@
 // The six groupsets' looks (Finn, 2026-12-28: "more groupsets, one like paul, one that's like garbaruk, one that's like shimano xtr (that blue-ish pewter) and one
 // that's like old shimano deerhead. and a sram type groupset. grx as well."). Each is what makes those good to look at, in shapes of our own; no part is a copy.
-//   rowlock   Dottie Rae: square-shouldered plate, soft corners, a big bright washer with a coin slot on everything that turns.
+//   rowlock   RAE: square-shouldered plate, soft corners, a big bright washer with a coin slot on everything that turns.
 //   lace      Koronka: whatever is not holding something up is cut away, in triangles, and the rest is dyed.
 //   pewter    Kitamori Rainshadow: one smooth swelling skin the color of rain, no edge anywhere.
 //   serow     Kitamori Kamoshika: polished silver of 1982, plain and round, with a serow's head cut in it and filled black.
@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { turned, box, ball, rod, loft, put, discX, strap, isFine } from './partMesh.js';
 import { cut, outline, smooth, circle, poly, along } from './houses.js';
 import { smoothRows } from './perches.js';
+import { rae, inkOn } from './raemark.js';
 
 export const v = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, DARK = 0x1c1c1e, STEEL = 0x8d9096, BRIGHT = 0xe2e5ea, GOLD = 0xc2a25c, PALE = 0xb4bfcb;
 const at2 = (a, r, q = 0) => [Math.cos(a) * r - Math.sin(a) * q, Math.sin(a) * r + Math.cos(a) * q];
@@ -109,6 +110,7 @@ export const SETS = {
       const m = M(part.color); armOf(g, m, [[0, 0.0186], [0.021, 0.0178], [0.032, 0.0112], [c - 0.026, 0.0108], [c - 0.016, 0.0136], [c, 0.0136]], 0.0132, 0.0022);
       cut(g, m, [[-0.0042, 0.03], [0.0042, 0.03], [0.0042, c - 0.024], [-0.0042, c - 0.024]], 0.0162, 0.0014, 'yz', [0, 0, 0], [], 2);
       turned(g, M(BRIGHT), [[0.0062, 0.0162], [0.0084, 0.0156], [0.0084, 0.0124], [0.0062, 0.0124]], [0, 0, 0], 30);
+      if (isFine()) rae(g, M(inkOn(part.color)), 0.0044, v(0.0081, c * 0.62, 0), v(0, 1, 0), v(1, 0, 0));
     },
     neck({ g, M, part, c, at, top, neck, out, down }) {
       const P = (t, k) => { const q = at(top.clone().lerp(neck, t), down, k); return [q.z, q.y]; };

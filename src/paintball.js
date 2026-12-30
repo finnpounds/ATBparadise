@@ -203,7 +203,7 @@ export function groundOf(F) {
 // kind: auto (held), semi (a press each), draw (hold, let go). v m/s, gap seconds between shots, scatter radians, mag shots before a reload
 // (seconds). balls: how many a shot; splash: metres round where it bursts that count; zoom: aims closer in.
 const G9 = 4.9, ZERO = 15;                             // paint is light: half the fall; every aim is set for 15 m
-export const MARKER = { id: 'marker', name: 'Tippmann 98 Custom', kind: 'auto', look: 'marker', v: 62, gap: 0.16, scatter: 0.018, mag: 40, reload: 1.6, note: 'the field\'s rental: hold to spray' };
+export const MARKER = { id: 'marker', name: 'Loaner 98', kind: 'auto', look: 'marker', v: 62, gap: 0.16, scatter: 0.018, mag: 40, reload: 1.6, note: 'the field\'s rental: hold to spray' };
 export function paintGun(id) {
   const S = SLINGS[id], R = RIFLES[id], B = SHOTGUNS[id];
   if (id === 'marker') return MARKER;

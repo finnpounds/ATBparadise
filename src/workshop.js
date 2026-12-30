@@ -738,7 +738,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + ['iced', 'legendary', 'heirloom', 'rare', 'common', 'bin'].filter(t => RARITY[t]).map(t => {
         const all = STASHES.map((st, i) => [st, i]).filter(([st]) => rarity(st) === t), got = all.filter(([, i]) => state.found.includes(i));
         return li(`${RARITY[t].name} finds · ${got.length}/${all.length}`, t === 'iced'
-          ? 'An iced-out bike, a bust-down grill, a Rolex and diamond socks: one on the highest summit, one past the trail that ends farthest from town, one in the deepest woods, one on the farthest bank. No map shows them'
+          ? 'An iced-out bike, a bust-down grill, a gold watch and diamond socks: one on the highest summit, one past the trail that ends farthest from town, one in the deepest woods, one on the farthest bank. No map shows them'
           + (got.length ? ': found ' + got.map(([st]) => st.spot).join(', ') : '') : t === 'legendary' ? RARITY.bin ? 'Long gone, or one of ten' : 'Grail frames, in boxes at the places farthest from town'
           + (got.length ? ': ' + got.map(([st]) => title(PARTS[st.slot].find(f => f.id === st.id))).join(', ') : '') : t === 'rare' && !RARITY.bin ? 'Frames, hubs, rims and lost gear' : 'Parts and kits, in boxes at the places you ride to', got.length === all.length);
       }).join('')
@@ -1018,7 +1018,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       });
       const cooked = meals(state).map(([id, n]) => item('', '', true, `${id === 'fish' ? '🐟' : '🍜'} ${esc(SNACKS[id].name)}${n > 1 ? ` ×${n}` : ''}`, 'Cooked off the bike: your bag, Food and smokes'));
       // The weed and the rolling things: Roll goes to the card of what can be made, off the bike (activities.openRoll).
-      const kit = [K.weed > 0 && [`🌿 ${grams(K.weed)} of ${esc(strainOf(state).name)}`, 'Roll a joint or a spliff, or pack a bowl'], K.tobacco > 0 && ['👝 Drum tobacco', `Enough to roll about ${K.tobacco} more`],
+      const kit = [K.weed > 0 && [`🌿 ${grams(K.weed)} of ${esc(strainOf(state).name)}`, 'Roll a joint or a spliff, or pack a bowl'], K.tobacco > 0 && ['👝 Night Ferry tobacco', `Enough to roll about ${K.tobacco} more`],
         ...Object.keys(PAPERS).map(z => papersOf(state, z) > 0 && [`🧻 ${PAPERS[z].name} papers ×${papersOf(state, z)}`, `${PAPERS[z].mm} mm long`]), K.tips > 0 && [`🧷 Filter tips ×${K.tips}`, 'One goes in each thing you roll'],
         K.grinder && ['⚙️ Grinder', 'Joints and spliffs roll in about half the time'], K.pipe && ['🫧 Glass pipe', 'Packs a bowl']].filter(Boolean).map(([name, note]) => item('data-roll="1"', 'Roll', true, name, `${note} · off the bike`));
       const brew = Object.entries(BREWERS).filter(([id, k]) => k.price && K[id]).map(([, k]) => item('', '', true, `${k.icon} ${k.name}`, 'Makes coffee off the bike, sat down with the stove: your bag, Food and smokes'));
@@ -1138,8 +1138,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (W.coffee ? item('data-supply="islandbeans"', `Buy · ${ISLAND_PRICE}`, state.caps >= ISLAND_PRICE, `${roastOf(`from.${MAP_ID}`).name} beans`, `${ROAST_POTS} pots · ${roastOf(`from.${MAP_ID}`).note}`) : '')
         + (W.coffee ? Object.entries(BREWERS).filter(([id, k]) => k.price && !k.sand && !pantry(state)[id]).map(([id, k]) => item(`data-supply="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.buy, brewerSays(id))).join('') : '')
         + (W.coffee || W.kind ? head('Camping') + campShop() : '')
-        + (!fridge(shop) ? '' : item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Narragansett', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
-        + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of Marlboro Reds', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`))
+        + (!fridge(shop) ? '' : item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Salt Marsh', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
+        + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of Rodeo Reds', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`))
         + item('data-supply="treats"', `Buy · ${TREATS.price}`, state.caps >= TREATS.price, `Bag of ${TREATS.name}`, `${TREATS.n} treats: stopped, a cat that comes to say hello takes one and rides along, in the basket or on your shoulders · ${state.treats || 0} carried`)
         + item('data-supply="sugar"', `Buy · ${SUGAR.price}`, state.caps >= SUGAR.price, `Box of ${SUGAR.name}`, `${SUGAR.n} cubes: a horse given one is your friend for a while, comes along and lets you ride · ${state.sugar || 0} carried`)
         + (W.hidden ? item('data-supply="weed"', `Buy · ${EIGHTH.price}`, state.caps >= EIGHTH.price, `An eighth of ${STRAINS[(shop * 5 + restock(state) * 2 + 13) % STRAINS.length].name}`, `${EIGHTH.g} g, under the counter. Roll it with papers, or pack a pipe (the corner store has both) · ${grams(pantry(state).weed || 0)} carried`) : '')

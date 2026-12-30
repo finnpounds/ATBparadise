@@ -9,12 +9,12 @@ import { LIMBS, applyOwn } from './ownTrail.js';
 
 // The tools, sold with the supplies at every workshop. One of each does for good.
 export const TOOLS = {
-  saw: { name: 'Silky Pocketboy folding saw', price: 8, note: 'Saws out deadfall lying across a trail' },
+  saw: { name: 'Nine Cords folding saw', price: 8, note: 'Saws out deadfall lying across a trail' },
   mcleod: { name: 'McLeod', price: 12, note: 'A trail crew’s rake and hoe in one: armours mud holes with stone and digs jumps' },
-  hammer: { name: 'Estwing framing hammer', price: 9, note: 'And a pouch of nails: puts new planks on a broken bridge' },
-  wrench: { name: 'Bahco adjustable wrench', price: 9, note: 'The big one, with a tin of grease: frees the machinery of a stuck drawbridge' },
+  hammer: { name: 'Stubborn framing hammer', price: 9, note: 'And a pouch of nails: puts new planks on a broken bridge' },
+  wrench: { name: 'Stubborn adjustable wrench', price: 9, note: 'The big one, with a tin of grease: frees the machinery of a stuck drawbridge' },
   // Not for a trail job: carried on foot (the bag's Axe tile, or the hotbar), it fells a tree for firewood (camp.js, activities.js).
-  axe: { name: 'Gränsfors Bruk Small Forest Axe', price: 10, note: 'Carried on foot: walk up to a tree, R2 or a click, and fell it for firewood' },
+  axe: { name: 'Nine Cords small forest axe', price: 10, note: 'Carried on foot: walk up to a tree, R2 or a click, and fell it for firewood' },
   // For a trail of your own (ownTrail.js, 2026-12-28).
   loppers: { name: 'Pair of long loppers', price: 7, note: 'Cut back what hangs into a trail, and it stays cut' },
   hatchet: { name: 'Splitting hatchet', price: 11, note: 'Splits the dead wood you pick up: your fires burn bigger and last till morning, and more sticks come home each time' },

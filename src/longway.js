@@ -41,7 +41,7 @@ export const FORK = 2.5, FIRST = ['highland', 'bridges'];
 export const TURNED = `P.S. This came for you, from the Authority, which may also be me. “Dear Tech. There is a clock on the big island, at Hollis. It has been ten past four there for some time. No rush.”`;
 // The two things the first fork gives you, one an island, and each opens places on all of them (farcups.js).
 export const giveWing = (s, p, ev) => { if (hasWing(s)) return; s.wing = true; ev.push({ kind: 'find', name: 'A paraglider', note: 'It’s a wing, in a bag. On foot, take it in your hand, face down a slope and open it. Off a jump on the bike it works too.' }); };
-export const giveBoat = (s, p, ev) => { if (s.boats?.oru) return; (s.boats ??= { oru: false, paddled: 0, sailed: 0 }).oru = true; ev.push({ kind: 'find', name: 'A folding kayak', note: 'An Oru Inlet, flat as a suitcase. It rides on the bike. Stop by any water and unfold it; the bike comes along on the bow.' }); };
+export const giveBoat = (s, p, ev) => { if (s.boats?.oru) return; (s.boats ??= { oru: false, paddled: 0, sailed: 0 }).oru = true; ev.push({ kind: 'find', name: 'A folding kayak', note: 'A Crease, flat as a suitcase. It rides on the bike. Stop by any water and unfold it; the bike comes along on the bow.' }); };
 
 // What she left, and the card with it: the last step of an island.
 export const postcard = (map, text) => (s, ev) => {

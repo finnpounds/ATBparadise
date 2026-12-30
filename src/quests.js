@@ -198,7 +198,7 @@ export function lend(state, i, who) {
 }
 // Back yet? Puts it back in the garage, its parts a little worn, and gives the gift. Returns what to say, or null.
 const GIFTS = [
-  s => { addBeer(s, 'pbr', 6); return 'a six-pack of Pabst'; },
+  s => { addBeer(s, 'pbr', 6); return 'a six-pack of Honorable Mention'; },
   s => { addTo(s, 'snack', 'whoopie', 2); return 'two whoopie pies'; },
   s => { s.beans = (s.beans || 0) + 3; return 'a bag of good coffee beans'; },
   s => { s.caps += quest(6); return `${quest(6)} caps`; },

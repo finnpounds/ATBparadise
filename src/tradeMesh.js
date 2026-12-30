@@ -62,7 +62,7 @@ function boat(k, ground) {
   for (const [u, v] of [[-5.75, 2.75], [5.5, 2.75]]) { k.tub(0.3, 0.24, 0.42, 9, 0x8d6240, u, 0.16, v); for (let i = 0; i < 9; i++) k.lump(0.13, [0xd98a4c, 0xe8c45a, 0x5c8a4a][i % 3], u + sin(i * 2.4) * 0.2, 0.44 + (i % 3) * 0.07, v + cos(i * 2.4) * 0.2); }
 }
 
-// ---- Dottie Rae's boathouse. One brake arm, `tall` high from its pivot, flat to +z: a foot, a kink, a drilled web, a hook for the cable.
+// ---- RAE's boathouse. One brake arm, `tall` high from its pivot, flat to +z: a foot, a kink, a drilled web, a hook for the cable.
 const TANKS = [0, 4, 7, 2];                                  // the four dyes that are in today, of the eleven
 function boatshed(k, ground) {
   const WALL = 0x33525e, IN = 0xc9b48f, ROOF = 0x8d9a9c, w = 4.45, d = 5, eave = 3.35, peak = 6.1, G = [[0, eave], [w, peak], [w * 2, eave]];
@@ -73,7 +73,7 @@ function boatshed(k, ground) {
   k.window1('sky', [0, 5, 0], 2, 2, 0);
   k.wall([-w, d], [w, d], 0, L => {
     k.face(L, -0.4, G, 'board', WALL, [[w - 3.4, -0.4, w + 3.4, 3.05]], { dv: 0.36 }); const m = L / 2;
-    k.text('DOTTIE RAE', m, 4.28, 0.06, 0.6, CREAM, { max: 5.2, fat: 1.1 }); k.text('MACHINE WORKS', m, 3.74, 0.06, 0.26, CREAM);
+    k.text('RAE', m, 4.24, 0.06, 0.78, CREAM, { max: 5.2, fat: 1.1 }); k.text('MACHINE WORKS', m, 3.74, 0.06, 0.26, CREAM);
     k.tub(0.42, 0.42, 0.1, 14, CREAM, m, 5.2, 0.02, { lie: true }); k.glow('up', 0.95, () => k.tub(0.32, 0.32, 0.03, 14, 0x5d7c88, m, 5.2, 0.08, { lie: true }), true); k.box(0.05, 0.64, 0.04, CREAM, m, 5.2, 0.1); k.box(0.64, 0.05, 0.04, CREAM, m, 5.2, 0.1);
     for (const e of [-1, 1]) k.box(0.14, 3.1, 0.12, CREAM, m + e * 3.47, 1.5, 0.05); k.box(7.1, 0.15, 0.12, CREAM, m, 3.1, 0.05);
     k.box(11.4, 0.07, 0.07, IRON, m, 3.24, 0.2); for (const e of [-1, 1]) k.put(m + e * 4.62, 1.6, 0.2, [], () => { k.box(1.95, 3.05, 0.07, 0x4f7580, 0, 0, 0); for (const y of [-1.42, 0, 1.42]) k.box(1.95, 0.15, 0.04, CREAM, 0, y, 0.05); k.beam([-0.88, -1.36, 0.05], [0.88, -0.06, 0.05], 0.04, 0.13, CREAM); k.beam([-0.88, 0.06, 0.05], [0.88, 1.36, 0.05], 0.04, 0.13, CREAM); });
