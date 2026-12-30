@@ -29,7 +29,7 @@ import { createGolfLooks } from './golfMesh.js';
 import { turnOf, dyeOf, stampOf, giveStamp, STAMPS, STAMP_NAMES, inksOf, PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, cameraOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS, LOCALS, LOCAL_IDS } from './birds.js';
 import { ahead, reaches, strikes, lies, basketBy, EACH, REACH as ARM } from './baskets.js';
-import { release, launch, step, TICK, FRONT, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
+import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { owed, giftOf, plain, LIKES } from './likes.js';
 import { treat, profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
@@ -1836,15 +1836,14 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     mode.fly = fresh ? { t: 0, len: Math.min(3.6, 2 + h.length / 60) } : null;
     mode.yaw = fresh && h.via ? h.aim : Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);   // off the tee of a hole that bends, down its fairway
     const putt = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]) <= PUTT;
-    // A putt starts aimed at the middle of the chains, up or down hill (it goes where you point: putting.js).
-    const hand = [mode.lie[0], ground(...mode.lie) + 1.25, mode.lie[1]], rise = ground(...h.basket) + (putt ? startAt(hand, disc(), { bank: 0, hand: mode.hand, wind: mode.wind }, h.basket, ground(...h.basket), world) : 1.05) - hand[1], dist = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
-    mode.pitch = putt ? Math.atan2(rise, Math.max(dist - FRONT, 1)) : 0.15;
+    mode.pitch = 0.15;
     if (putt) mode.bank = 0;
     mode.key = mode.lineKey = null;
     mode.puttThrow = false;
     stand(...mode.lie, mode.yaw);
     mode.putt = putt; mode.at = putt ? h.basket : null;
     aimAt(...h.basket);
+    if (putt) atChains(h.basket);
     beam.position.set(h.basket[0], ground(...h.basket) + 20, h.basket[1]);
     beam.visible = true;
     trail.visible = false;
@@ -1981,7 +1980,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     // From walking about, a throw never holds you: walk, or let L2 go, and you are off, with the disc still on its way. L2 kept down, you watch it land and aim the next.
     if (mode.quick && !mode.warp && !(swing > 0.05) && (mode.disc || mode.wait > 0) && (Math.hypot(aim.x || 0, aim.y || 0) > 0.5 || mode.careful && !(aim.l2 || mouseAim))) return walkOff();
     // A basket within PUTT is putted at: the hole's, or thrown from anywhere the one you face (kept while you pull, and till you look well away).
-    if (!mode.disc && mode.wait <= 0 && !mode.pull) { const near = !h && !mode.warp && ahead(me.position.x, me.position.z, mode.yaw, PUTT, mode.at ? 0.45 : 0.25), was = mode.at; mode.at = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) <= PUTT ? h.basket : null : near ? near.at : null; if (mode.at !== was) mode.key = mode.lineKey = null; }
+    if (!mode.disc && mode.wait <= 0 && !mode.pull) { const near = !h && !mode.warp && ahead(me.position.x, me.position.z, mode.yaw, PUTT, mode.at ? 0.45 : 0.25), was = mode.at; mode.at = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) <= PUTT ? h.basket : null : near ? near.at : null; if (mode.at !== was) { mode.key = mode.lineKey = null; if (!h) { mode.putt = !!mode.at; if (mode.at) atChains(mode.at); else mode.pitch = 0.15; } } }
     const at = mode.at, putt = !!at, left = h ? Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]) : at ? Math.hypot(me.position.x - at[0], me.position.z - at[1]) : Infinity;
     if (!mode.disc && mode.wait <= 0) mode.putt = putt;
     if (h && !mode.taught && aim.inward && aim.pad && !mode.wasL1 && !mode.disc && !(mode.wait > 0) && !mode.pull && !mode.fly) mode.fly = { t: 0, len: Math.min(3, 1.6 + h.length / 60) };   // L1: the hole from above once more
@@ -2105,12 +2104,12 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     meDo.throws = { hand: mode.hand, pull: mode.pullPower || 0, thru: gone ? 1 - swing / 0.25 : 0, bank: mode.bank - (mode.tip || 0) * TIP * mode.hand, disc: !gone };
     wearDisc(grip);
     const view = (mode.disc || mode.wait > 0 ? mode.puttThrow : putt) && mode.next !== 'hole' && mode.next !== 'done' || mode.puttThrow && mode.wait > 0;
-    me.visible = !view; beam.visible = !!h && !view; if (view) puttHand(dt, left, gone); else hideHand();
+    me.visible = !view; beam.visible = !!h && !view;
     const fov = view ? Math.max(24, Math.min(58, 4 * Math.atan(1.5 / Math.max(1, left)) * 57.3)) : aim.l2 && !mode.careful && !gone ? 30 : 58;   // L2 at a tee: a closer look
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
     if (view) {
       const from = [p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3];
-      follow(...from, aimLook(), dt);
+      follow(...from, aimLook(), dt); puttHand(dt, left, gone);
     } else if (mode.warp && mode.disc) {            // teleport, in either view: along behind the disc, so you are already there when it stops
       const d = mode.disc, back = Math.min(5, 1.2 + 0.35 * Math.hypot(d.x - mode.from[0], d.z - mode.from[1]));
       if (fp()) me.visible = false;
@@ -2122,6 +2121,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     } else if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
     else if (lineView()) follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
     else follow(...closeCam(p, fx, fz), aimLook(), dt);   // close over the shoulder the disc leaves by, looking where you aim
+    if (!view) hideHand();
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
     const windWords = ws < 0.5 ? 'calm' : `wind ${US.mph(ws)} mph ${arrow}`, best = state.fieldBest?.[gear.disc];
@@ -2159,6 +2159,12 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // Where the disc leaves your hand (release in throws.js), and the close view: just behind and beside the shoulder on that side, so
   // you never stand in front of the dashes. Every aiming view looks at the point the throw sets off for, as far away as the
   // basket (aimLook), so the crosshair in the middle of the screen is on the disc's own line and not beside it.
+  // A putt starts as high as the middle of the chains, up or down hill (it goes where you point: putting.js). Which way is yours.
+  function atChains(at) {
+    const [x, z, up] = letGo(), y = ground(...at), from = [x, me.position.y + up, z];
+    mode.pitch = Math.atan2(y + startAt(from, disc(), { bank: 0, hand: mode.hand, wind: mode.wind }, at, y, world) - from[1], Math.max(0.6, Math.hypot(at[0] - x, at[1] - z)));
+  }
+  const floorOf = () => mode.putt ? -1.2 : -0.2;         // how far down you can point: at a basket close by and below you, all the way
   const letGo = () => release(me.position.x, me.position.z, mode.yaw, mode.hand, mode.putt, world);
   const closeCam = (p, fx, fz) => [p.x - fx * 1.8 + fz * 0.95 * mode.hand, p.y + 1.7, p.z - fz * 1.8 - fx * 0.95 * mode.hand];
   function aimLook() {
@@ -2216,8 +2222,8 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     const slow = putt ? 0.4 : 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     if (!aim.dpx) mode.yaw -= aim.x * dt * 0.9 * slow;   // the d-pad's left and right are steps
     sidestep(dt, mode.pull ? 0 : aim.side || 0);
-    mode.pitch = clamp(mode.pitch + aim.y * dt * 0.45 * slow, -0.2, 0.75);   // up and down: W S, the stick or the d-pad
-    if (mode.quick) { mode.yaw -= mouseDX * 0.0014; mode.pitch = clamp(mode.pitch - mouseDY * 0.0011, -0.2, 0.75); mouseDX = mouseDY = 0; }   // come to on foot, the mouse goes on aiming
+    mode.pitch = clamp(mode.pitch + aim.y * dt * 0.45 * slow, floorOf(), 0.75);   // up and down: W S, the stick or the d-pad
+    if (mode.quick) { mode.yaw -= mouseDX * 0.0014; mode.pitch = clamp(mode.pitch - mouseDY * 0.0011, floorOf(), 0.75); mouseDX = mouseDY = 0; }   // come to on foot, the mouse goes on aiming
     mode.bank = clamp(mode.bank + (aim.pad ? aim.dpy || 0 : aim.tilt || 0) * dt * 0.6, -0.7, 0.7);         // the d-pad up and down: L1 and R1 did it till R1 became the bag's
     if (aim.style && !mode.wasStyle && !putt) keepAim(() => { mode.hand = -mode.hand; });
     mode.wasStyle = aim.style;
