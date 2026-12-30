@@ -36,6 +36,7 @@ import { awake } from '../soundwake.js';
 import { onPost } from './glove.js';
 import { sameBench } from './samebench.js';
 import { createReadying } from './readying.js';
+import { sideFirst, wide } from '../year/sidefirst.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -361,7 +362,8 @@ export async function playWorld(host, guest = null) {
   // low: gives way to any other thing to do there. The train's is good all over a station, and would hide the phone on its platform.
   D.offer = (where, words, go, r = 4, v = 2.5, low = false) => { const o = { where, words, go, r, v, low }; offers.push(o); const off = () => { offers = offers.filter(q => q !== o); }; S.later(off); return off; };
   // D.apart: { id, words }: you are through a puddle in the middle of a free stretch (year/snowjobs.js, the lamp), and only its own things are there to do: the offers with these words, and the one mission.
-  D.offered = (x, z) => offers.filter(o => { if (D.apart && !D.apart.words.includes(o.words)) return false; const p = typeof o.where === 'function' ? o.where() : o.where; return p && Math.hypot(p.x - x, p.z - z) < o.r; }).sort((a, b) => a.low - b.low);
+  // D.sidesAt: where the side missions stand, in Story mode: one within reach comes before anything else there (year/sidefirst.js).
+  D.offered = (x, z) => { const l = offers.map(o => ({ o, p: D.apart && !D.apart.words.includes(o.words) ? null : typeof o.where === 'function' ? o.where() : o.where })).map(q => ({ ...q, d: q.p ? Math.hypot(q.p.x - x, q.p.z - z) : 1e9 })).filter(({ o, d }) => d < (D.sidesAt ? wide(o) : o.r)).sort((a, b) => a.o.low - b.o.low); return D.sidesAt && l.length ? sideFirst(l, D.sidesAt(), { x, z }, goal?.target) : l.map(q => q.o); };
   // What the button has when nothing else here wants it, wherever he has stopped: D.last = { words, go }, or null. On foot, not right by the bike, where it gets on.
   D.last = null;
   // Waits until the button is pressed there.

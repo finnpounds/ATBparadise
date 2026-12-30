@@ -107,6 +107,10 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(sheetPocket(), window.yearFinn?.() ?? []);
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
   window.yearMissions = () => D.apart ? D.sideJobs?.() ?? [] : [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
+  // And where each of those stands in the world, for the marks over them (sidemarks.js) and the button there: also what nobody has told you of yet (`quiet`), which is on no list or map and shows only from close by.
+  const sides = () => [...D.apart ? [] : jobs().filter(m => m.group !== 'Story'), ...D.sideJobs?.() ?? [], ...D.apart ? [] : D.untold?.() ?? []].filter(m => m.at && !m.id.startsWith('grow:'));
+  let at0 = -1, were = []; const cached = () => { const t = performance.now(); if (t - at0 > 120) { at0 = t; were = sides(); } return were; };
+  window.yearSides = () => D.S.quiet ? cached() : []; D.sidesAt = cached; D.S.later(() => { D.sidesAt = null; });
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
   D.boarding = false; whistle(D); besides(D); D.S.par(rails(D));
   return () => at && D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);
