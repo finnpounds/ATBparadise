@@ -1778,12 +1778,13 @@ export const PRESETS = {
 // bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
 // clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
 // built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 11], slack: [-5, 5], straddle: [-20, 40], angle: [0, 40], flip: [0, 1] };
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 11], slack: [-5, 5], straddle: [-20, 80], straddleR: [-20, 80], angle: [0, 40], flip: [0, 1] };
 // A threadless stem's angle (fit.angle, degrees: one of its angles, or 0 for the one it came in) and whether it is on upside down
 // (fit.flip, 1), pointing down as far as it pointed up. Both move the grips.
 export const riseOf = (stem, fit) => stem.kind !== 'threadless' ? stem.rise : (stem.angles?.includes(fit?.angle) ? fit.angle : stem.rise) * (fit?.flip ? -1 : 1) || 0;
 // Cable slack (fit.slack): how long the housing is cut, from -5 (short, pulled close) to +5 (long, swinging loops); looks only.
-// Straddle height (fit.straddle, mm): where a cantilever's straddle yoke sits, up or down from as built; never below the arms' tips. Looks only.
+// Straddle height (fit.straddle at the front, fit.straddleR at the back, mm): where a cantilever's straddle yoke sits, up or down from as built, between the tire or
+// the arms' tips and the hanger (bikeMesh.js, straddles). Looks only. A bike set up before the two came apart (2026-12-30) has the one height at both ends.
 // Headset spacers' colours (fit.spacer is a place in this list): plain black and silver alloy, the headset's own colour, and
 // anodised ones as sold in packs. Looks only.
 // On a threadless stem the stem height is the spacer stack (geometry.js SPACERS_AT: 20 mm at 0).
@@ -1793,7 +1794,7 @@ export const SPACER_COLOURS = [['Black', 0x1c1c1e], ['Silver', 0xc4c8cf], ['As t
 // suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
 // 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.
 export const psiFor = (width, setting = 0) => Math.round(Math.max(22, Math.min(85, 120 - 1.6 * width)) * (1 + 0.035 * setting));
-export const fitOf = build => Object.fromEntries(Object.entries(FIT).map(([k, [lo, hi]]) => [k, Math.max(lo, Math.min(hi, +(build?.fit?.[k] ?? (k === 'post' ? setPost(PARTS.frame.find(f => f.id === build?.frame) ?? PARTS.frame.find(f => f.id === STOCK.frame)) : 0)) || 0))]));   // a seatpost nobody has set is where the frame wants it
+export const fitOf = build => Object.fromEntries(Object.entries(FIT).map(([k, [lo, hi]]) => [k, Math.max(lo, Math.min(hi, +(build?.fit?.[k] ?? (k === 'straddleR' ? build?.fit?.straddle : k === 'post' ? setPost(PARTS.frame.find(f => f.id === build?.frame) ?? PARTS.frame.find(f => f.id === STOCK.frame)) : 0)) || 0))]));   // a seatpost nobody has set is where the frame wants it
 
 // How the spokes are laced, front and rear. Crossing spokes over each other (3-cross) makes the
 // toughest wheel; radial spokes run straight out from the hub, look light and are weaker, and can't

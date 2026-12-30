@@ -349,29 +349,40 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // The Bike tab opens on the bike itself, up close ("Around the bike"); half built in the stand, on the list of what is still to fit.
   const front = () => standing() ? 'now' : 'round';
   // To a tab, or on the Bike tab to an area's board or a place.
-  // The way to the tire pressure while somebody is teaching you it: one line at the top, and what to press next lit up (Finn, 2026-12-29:
-  // "I want more guidance on how to get to the fit menu"). It is worked out from where you are, so a wrong turn is put right.
+  // The way through this screen to what somebody is teaching you: one line at the top, and what to press next lit up (Finn, 2026-12-29:
+  // "I want more guidance on how to get to the fit menu"; 2026-12-30: "It just didn't really walk me through the process at all"). It is worked out
+  // from where you are, so a wrong turn is put right. a: skills.js benchNow, or story.js sideBench.
+  const LESSON = { air: 'Tire pressure', oil: 'Oil a chain', true: 'True a wheel', apart: 'Take a bike apart', bare: 'From a bare frame' };
   function showGuide() {
     ui.querySelectorAll('.next').forEach(b => b.classList.remove('next'));
-    const a = !guest && !needing && !look && !play && lesson(), pad = by === 'pad', touch = by === 'touch', k = q => pad ? q : KEY[q] ?? q;
+    const a = !guest && !look && !play && lesson(), pad = by === 'pad', touch = by === 'touch', key = q => `<kbd>${pad ? q : KEY[q] ?? q}</kbd>`;
     el.guide.hidden = !a;
     if (!a) return;
-    const inFit = slot === 'bike' && area === 'fit' && !place, press = (q, what) => touch ? `Tap <b>${what}</b>` : `<kbd>${k(q)}</kbd> to <b>${what}</b>`;
-    let says, next;
-    if (a.set) { says = `That’ll do. ${touch ? 'Close this' : `<kbd>${k('◯')}</kbd> out`}, and ride on it`; next = el.bar.querySelector('.go'); }
-    else if (rounding()) { says = press('△', touch ? 'List' : 'the list'); next = el.bar.querySelector('[data-do=list]'); }
-    else if (slot !== 'bike') { says = press('L1 R1', 'Bike'); next = el.slots.querySelector('[data-slot=bike]'); }
-    else if (place) { says = touch ? 'Tap <b>Back</b>' : `<kbd>${k('◯')}</kbd> back`; next = el.subs.querySelector('[data-do=up]'); }
-    else if (!inFit) { says = press('L2 R2', 'Bike fit'); next = el.subs.querySelector('[data-area=fit]'); }
-    else { says = `${touch ? 'Slide it' : `<kbd>${k('← →')}</kbd>`} softer or firmer: <b>${a.clicks} of 3 clicks</b>`; next = el.parts.querySelector('[data-fit=psi]')?.closest('li'); }
-    next?.classList.add('next');
-    el.guide.innerHTML = `<small>Tire pressure</small> <span>${says}</span>`;
+    const go = (q, what) => touch ? `Tap <b>${what}</b>` : `${key(q)} to <b>${what}</b>`, row = q => el.parts.querySelector(q)?.closest('li'), hit = what => touch ? `Tap <b>${what}</b>` : `${key('↑ ↓')} to it, then ${key('✕')} <b>${what}</b>`;
+    const back = () => [touch ? 'Tap <b>Back</b>' : `${key('◯')} back`, el.subs.querySelector('[data-do=up]')];
+    const tab = (id, name) => slot !== id && !needing ? [go('L1 R1', name), el.slots.querySelector(`[data-slot=${id}]`)] : null;                       // the way to a tab,
+    const board = (id, name) => needing ? back() : rounding() ? [go('△', touch ? 'List' : 'the list'), el.bar.querySelector('[data-do=list]')] : tab('bike', 'Bike') ?? (place ? back() : area !== id ? [go('L2 R2', name), el.subs.querySelector(`[data-area=${id}]`)] : null);      // to a board of the Bike tab,
+    const page = (id, name, of) => needing ? back() : tab(id, name) ?? (pages[id] !== of ? [go('L2 R2', of), el.subs.querySelector(`[data-page="${of}"]`)] : null);      // and to a page of another
+    const fitOn = () => slot === 'bike' && place && !needing && S.offOf(state).includes(place) ? [`${touch ? 'Tap the one you want' : `${key('✕')} on the one you want`}: <b>${a.out} to go</b>`] : board('now', 'This bike') ?? [`Now put them on: <b>${a.out} to go</b>. ${hit('Fit')}`, row('[data-fitgap]') ?? row('[data-gap]')];
+    const step = a.done ? [`That’ll do. ${touch ? 'Close this' : `${key('◯')} out`}${a.id === 'air' ? ', and ride on it' : ''}`, el.bar.querySelector('.go')]
+      : a.id === 'air' ? board('fit', 'Bike fit') ?? [`${touch ? 'Slide it' : key('← →')} softer or firmer: <b>${a.clicks} of 3 clicks</b>`, row('[data-fit=psi]')]
+      : a.id === 'oil' ? (needing ? back() : tab('carried', 'Carried')) ?? [hit('Use'), row('[data-supply=uselube]')]
+      : a.id === 'true' ? shop >= 0 ? (needing ? back() : tab('shop', 'Shop')) ?? (aisle !== 'counter' ? [go('L2 R2', 'Counter'), el.subs.querySelector('[data-aisle=counter]')] : [hit('True'), row('[data-service=true]')])
+        : home && tooled(state, 'wheels') ? page('garage', 'Garage', 'Workbench') ?? [hit('True'), row('[data-home=true]')] : ['Any workshop can do it']
+      : a.id === 'apart' ? a.n >= 3 ? fitOn() : !home ? ['Parts come off at your shed'] : slot === 'bike' && place && !needing ? [`Fit another one here, or ${back()[0]} to take one off: <b>${a.n} of 3</b>`, back()[1]] : board('now', 'This bike') ?? [`${hit('Take off')}: <b>${a.n} of 3</b>`, el.parts.querySelector('li.focus [data-off]') ?? el.parts.querySelector('[data-off]')]
+      : a.building ? fitOn() : !home ? ['A bike is built up at your shed']
+      : a.begun ? page('garage', 'Garage', 'Your builds') ?? ['Carry on with the one you started', row('[data-kept]')]
+      : needing?.frame ? row('[data-garage^=bare]') ? [hit('Put it in'), row('[data-garage^=bare]')] : back()
+      : page('garage', 'Garage', 'Frame pile') ?? [a.pile ? 'Pick a frame' : 'No spare frame yet: find one, or buy one at a workshop', row('[data-needs]')];
+    step[1]?.classList.add('next');
+    el.guide.innerHTML = `<small>${LESSON[a.id]}</small> <span>${step[0]}</span>`;
   }
+  const untaken = () => { const a = lesson(); return a?.id === 'apart' && a.n < 3; };      // in that lesson ✕ on a part is Take off, not Change
   function visit(tab, to = front(), of = '', at = 0) {
     const page = needing;
     needing = null;
     slot = tab; area = to; place = of; focus = at; sub = -1;
-    if (to === 'fit' && tab === 'bike' && !of && !at && lesson()) toAir = true;
+    if (to === 'fit' && tab === 'bike' && !of && !at && lesson()?.id === 'air') toAir = true;
     if (peek || page || sat !== seated()) { peek = null; rebuild(); }
     if (near) { near = false; wholeBike(); }
     ui.classList.toggle('round', rounding());   // before the list is scrolled: a hidden one can't be
@@ -1284,9 +1295,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     };
     // Bike fit: sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
     // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
-    const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
-    const fitRows = () => head('Set the bike up') + FITS.filter(([k]) => k !== 'straddle' || p.brakes?.type === 'canti').map(([k, label, unit, step]) =>
-      `<li class="none"><b>${k === 'stem' && spaced(p) ? 'Headset spacers (10 mm)' : label} <i>${fitText(at(k), unit, build, k)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
+    // A cantilever's straddles go as low as the tire and as high as the hanger lets them, on this bike as it was last drawn.
+    const yokes = k => p.brakes?.type === 'canti' && bike?.userData.straddles?.[k];
+    const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : Math.max(FIT[k][0], yokes(k)?.low ?? -Infinity), high = k => Math.max(low(k), Math.min(FIT[k][1], yokes(k)?.high ?? Infinity)), at = k => Math.max(low(k), Math.min(high(k), fitOf(build)[k]));
+    const fitRows = () => head('Set the bike up') + FITS.filter(([k]) => !k.startsWith('straddle') || p.brakes?.type === 'canti').map(([k, label, unit, step]) =>
+      `<li class="none"><b>${k === 'stem' && spaced(p) ? 'Headset spacers (10 mm)' : label} <i>${fitText(at(k), unit, build, k)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${high(k)}" step="${step}" value="${at(k)}"></li>`).join('')
       + stemRows() + spacerRow()
       + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward. The saddle tilts in the post\'s clamp, and the brake levers turn round the bar, up or down.')
       + none('Tire pressure: firm is quick on pavement; soft grips, rolls better over roots and rocks and shakes you less, but a hard landing can bottom the rim out.')
@@ -1682,7 +1695,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     list.forEach((li, i) => li.classList.toggle('focus', i === focus));
     const many = choices(list[focus]);
     if (many.length < 2) sub = -1;
-    else if (sub < 0 || sub >= many.length) sub = Math.max(0, many.findIndex(b => b.classList.contains('on')));
+    else if (sub < 0 || sub >= many.length) sub = Math.max(0, many.findIndex(b => b.dataset.off && untaken() || b.classList.contains('on')));
     el.parts.querySelectorAll('.sub').forEach(b => b.classList.remove('sub'));
     if (sub >= 0 && !untried(list[focus])) many[sub].classList.add('sub');
     if (scroll && list[focus]) {            // glide the list so the highlight sits in the middle
@@ -2273,7 +2286,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     el.chip.classList.add('show');
   }
   // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
-  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tire pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1], ['straddle', 'Straddle height', 'mm', 5]];
+  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tire pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1], ['straddle', 'Front straddle height', 'mm', 5], ['straddleR', 'Rear straddle height', 'mm', 5]];
   // A threadless stem on a threadless fork stands on spacers, so its height is a stack of them (10 mm, and a 5 when it needs one).
   const spaced = p => p.stem?.kind === 'threadless' && !p.frame.threaded && p.bars.type !== 'bullmoose';
   const stack = mm => { const tens = Math.floor(mm / 10), five = mm % 10 >= 5; return mm < 5 ? 'none' : `${tens || ''}${five ? '½' : ''}`; };   // tens of mm: a ½ is a 5 mm spacer

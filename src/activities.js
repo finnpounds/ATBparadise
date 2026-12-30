@@ -872,9 +872,9 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       const out = o.reach && s === o.reachS ? shoulder.clone().add(V(Math.sin(o.reachTo) * 0.56 * k, (inEyes ? -0.1 : -0.22) * k, Math.cos(o.reachTo) * 0.56 * k)) : null;   // out to someone (handOver)
       if (s === toolS && (!tool || H.what)) showTool(null, L);
       if (H.what) {
-        const hold = inEyes ? armAt(s, shoulder, true) : inEye && o.sit && seatAt && (mode?.seat || mode?.play || mode?.kind === 'camp') ? seatHand(s) : o.wing ? hand.clone() : s < 0 ? on(-0.19 * k, 1.0 * k, 0.24 * k) : on(0.27 * k, 0.94 * k, 0.17 * k).add(V(0, 0, 0.12 * Math.sin(o.step) * o.moving)).lerp(on(0.22 * k, 0.98 * k, 0.24 * k), sat);
-        // Held in front of you, where the other hand can get at it, while it is opened.
-        if (opens && opens.kind !== 'light' && s < 0 && !inEyes) hold.lerp(on(-0.05 * k, 1.1 * k, 0.34 * k), soft(Math.min(opens.t / 0.2, (OPENING[opens.kind].secs - opens.t) / 0.2)));
+        const inSight = inEye && o.sit && seatAt && (mode?.seat || mode?.play || mode?.kind === 'camp'), hold = inEyes ? armAt(s, shoulder, true) : inSight ? seatHand(s) : o.wing ? hand.clone() : s < 0 ? on(-0.19 * k, 1.0 * k, 0.24 * k) : on(0.27 * k, 0.94 * k, 0.17 * k).add(V(0, 0, 0.12 * Math.sin(o.step) * o.moving)).lerp(on(0.22 * k, 0.98 * k, 0.24 * k), sat);
+        // Held in front of you, where the other hand can get at it, while it is opened. In your own eyes it is there already, and in sight.
+        if (opens && opens.kind !== 'light' && s < 0 && !inEyes && !inSight) hold.lerp(on(-0.05 * k, 1.1 * k, 0.34 * k), soft(Math.min(opens.t / 0.2, (OPENING[opens.kind].secs - opens.t) / 0.2)));
         const rest = hand.clone().lerp(hold, e);
         if (out) { rest.lerp(out, o.reach); pocket.lerp(out, o.reach); }
         // A smoke being lit is held at the lips till it is (openTick), whether or not a drag was asked for.
@@ -4323,6 +4323,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     else me.position.y = walker.y;                 // still where you stood (up on a rock, say)
     walker.vx = walker.vz = 0;
     wasA = wasB = wasC = wasBag = wasAct = true;
+    for (const o of [me, smoke.mesh]) renderer?.compile?.(o, camera, scene);      // what a hand can hold and the smoke off it are ready to draw now, not at the first sip, which stood still for it
   }
   // Leans the bike on a tree within reach, else puts it on its kickstand, else lays it down. Says which.
   function parkBike() {
@@ -5805,6 +5806,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     const free = !high && (!versus || versus.hub); // with someone at a hangout, everything else there is still open to you
     // Right up to a small thing (the telescope, a depot's crate, Dot's crossword), it comes before the shop, the game or the person by it.
     const small = smallFirst(state, p.x, p.z), told = free && window.day?.offered?.(p.x, p.z).length ? nearby?.(p.x, p.z) : null;   // what a told story wants of you here comes first, at a tee or a range as well (on the bike it does: offersHere)
+    const wanted = told && window.day.offered(p.x, p.z)[0]?.side;      // a side mission: before the bench you are right up to and the friend you are looking at, too
     const chest = free && !small && !told ? boxBy?.(p.x, p.z) : null, kitty = free && !bod.pet && !(mode.sink > 0.3) ? cats?.by(p.x, p.z, me.rotation.y) : null, puss = kitty?.looked && !small && !told && !chest ? { name: kitty.name, say: `pets ${kitty.name}`, place: true, go: () => petNow(kitty.take()) } : null,   // the cat you are looking at comes before the shop it lives by
       ven = free && !small && !told && !chest && !puss && venueAt(p), spot = free && (told ? told : chest ? chest : puss ? puss : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
@@ -5812,7 +5814,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null, bench = benchBy(p.x, p.z);
-    const upTo = bench && !chest && pal?.name !== 'A work order' && Math.hypot(bench.x - p.x, bench.z - p.z) < 1;   // right up to a bench: it comes before whoever stands by it, and the bike
+    const upTo = bench && !chest && !wanted && pal?.name !== 'A work order' && Math.hypot(bench.x - p.x, bench.z - p.z) < 1;   // right up to a bench: it comes before whoever stands by it, and the bike
     const seatBy = upTo || (!near && !pal && !shed && !tub) ? bench : null;
     const tent = free && !pal?.place && !mode.hang ? campBy(p.x, p.z) : null, yours = tent && (tent.d < 0.9 || !(near || pal || upTo || seatBy || shed || tub)) ? tent : null;   // your camp, or a campsite's fire: right up to it, before the bike left by it
     const crop = !pal?.place && !yours && !shed && !high && !mode.sink ? forage?.near(p.x, p.z, 1.7) : null;   // something to pick at your feet (foraging.js): it comes before the bike left by it
@@ -5822,7 +5824,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     const by = kitty && !(pal || store || post || rope || crop || near || shed || tub || seatBy) ? kitty : null;      // one round your feet, with nothing else here
     const X = actKey(aim), USE = aim.pad ? 'R2' : fingers() ? 'Use' : 'F or a click', CAN = aim.pad ? 'R1' : fingers() ? 'Swap' : 'X';
     // Hanging the hammock: the tree in reach, its strap tied with ✕; the second tree has to be HANG apart from the first.
-    const chat = mateBy && (mateBy.sure || !(pal || store || post || rope || near || shed || tub || seatBy)) ? mateBy.r : null;   // looking right at them, or nothing else here
+    const chat = mateBy && !wanted && (mateBy.sure || !(pal || store || post || rope || near || shed || tub || seatBy)) ? mateBy.r : null;   // looking right at them, or nothing else here
     const hang = mode.hang, tree = hang && treeInReach(p.x, p.z);
     if (hang?.a && Math.hypot(p.x - hang.a[0], p.z - hang.a[1]) > 40) { mode.hang = null; firstStrap.visible = false; toast('Straps put away: too far from the first tree.', 3); }
     const hangSay = !hang ? '' : tree && tree !== hang.a ? `${X} ties a strap round this tree${hang.a ? ` (${US.feet(Math.hypot(tree[0] - hang.a[0], tree[1] - hang.a[1]))} from the first)` : ''} · `

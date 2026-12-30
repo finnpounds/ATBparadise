@@ -79,7 +79,7 @@ export function besides(D) {
     *sketches(q, W) {
       const s = all[q.id], put = i => pinned(D, q.spots[i]);
       const show = function* (i, n) {
-        const m0 = D.me(), away = heldUp(D, q.spots[i], W[MAP_ID][n - 1]);
+        const { x, z } = D.me(), m0 = { x, z }, away = heldUp(D, q.spots[i], W[MAP_ID][n - 1]);
         let off = false; const un = D.offer(() => D.me(), W.keep, () => { off = true; }, 9); for (let t = 0; !off && t < 14 && Math.hypot(D.me().x - m0.x, D.me().z - m0.z) < 5;) t += yield; un(); yield* away(); if (n === 1 && q.id === 'sketches') S.say(W.first, 3);
       };
       yield* round(q, n => n ? `${W.name} · ${W.count(n)}` : W.name, W.take, 3.4, put, show); yield* S.line(W.done[0]); yield* finish(q, W);
@@ -255,5 +255,6 @@ export function besides(D) {
   }
   // What you have done on this island, for the missions' Done tab (jobs.js).
   window.yearDone = () => { const W = q => SIDE[wordsOf(q)]; return [...hung(MAP_ID, state, noted).map(id => ({ id: `done:${id}`, group: SIDE.tree, title: SIDE[id]?.name ?? DAY[id]?.title, note: '' })), ...MAP_ID === 'tutorial' && played(state) ? [{ id: 'done:bones', group: SIDE.group, title: SIDE.bones.name, note: '' }] : [], ...list.filter(q => all[q.id]?.done && !NINE[MAP_ID]?.includes(q.id)).map(q => ({ id: `done:${q.id}`, group: SIDE.group, title: W(q).name, note: '' }))]; };
+  D.untold = () => [...Object.entries(now).filter(([id]) => MAP_ID === 'tutorial' && !spoken(id, c)).map(([id, o]) => ({ id: `side:${id}`, title: o.title, at: o.at, quiet: true })), ...D.lending?.() ?? []];
   D.sideJobs = () => [...Object.entries(now).filter(([id]) => (!D.apart || D.apart.id === id) && (MAP_ID !== 'tutorial' || spoken(id, c))).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : MAKERS5.includes(id) ? SIDE.makers : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at, grow: growsOf(id) })), ...D.apart ? [] : D.grown?.() ?? []];
 }
