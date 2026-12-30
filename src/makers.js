@@ -18,7 +18,7 @@ export const MAKERS = {
   rivoire: M('Rivoire', 'strade', 'The old customs house', 1931, 0, 'Rims', 'The only people in the customs house who measured twice.', 2),
   nabenwerk: M('Nabenwerk', 'fourwinds', 'Alm', 1934, 0, 'Hubs, spokes, locks, kickstands', 'The brochure is one page. It says: hub.', 2),
   // Small American shops.
-  dottie: M('Dottie Rae Machine Works', 'wheelhouse', 'The boat shed on the lake', 1989, 0, 'Brakes, levers, small lovely clamps', 'Dottie makes the brake she wanted. Then she makes it in eleven colors.', 3),
+  dottie: M('RAE Machine Works', 'wheelhouse', 'The boat shed on the lake', 1989, 0, 'Brakes, levers, small lovely clamps', 'Dottie makes the brake she wanted. Then she makes it in eleven colors.', 3),
   apiary: M('Apiary', 'bridges', 'Hartwell', 1976, 0, 'Hubs that hum, headsets that outlive you', 'You hear one coming. Their queen headset from 1978 is still in its third bike.', 3),
   whetstone: M('Whetstone Industries', 'ridgegap', 'Gap Iron Works', 1978, 0, 'Cranks, freewheels, hubs', 'Polished by a person called Al. If it is dull, Al was on vacation.', 3),
   perpetua: M('Perpetua Hub Co.', 'fourwinds', 'Hollis Square', 1971, 0, 'Hubs, one at a time', 'Every hub comes with a card that says see you in thirty years.', 3),

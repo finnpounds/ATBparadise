@@ -13,7 +13,7 @@ Finn, 2026-12-28: "It would be kind of cool if the shops had like lots of invent
 | New Old Stock (Tobiah) | The Big Ring | The collector's one small room. Two in five of what is there isn't for sale until you've been in on three deliveries (`shy`, `KNOWN`). |
 | Every co-op there was | everywhere | "The bins": 24 loose parts, worn, at about a third of the price. |
 | Red Ferrule (Sumi), Kitamori Works (Osamu), Little Temple (Kiku) | The Big Ring | Colors and collabs; the one real factory; bells, one struck every 40 seconds. |
-| Dottie Rae (Dottie), Birchall & Daughters (Orla), Whetstone (Al), Apiary (Bertil), Grumble (Magda) | Wrenchberg, Loch Ring, Clearanceville, Old Chainstay, Driftless | Brakes, saddles, cranks, hubs, frames. |
+| RAE (Dottie), Birchall & Daughters (Orla), Whetstone (Al), Apiary (Bertil), Grumble (Magda) | Wrenchberg, Loch Ring, Clearanceville, Old Chainstay, Driftless | Brakes, saddles, cranks, hubs, frames. |
 | Dead True (Ottoline), Five Points (Pascoe), Good Clicks (Minna) | Wrenchberg, on Ring Road round downtown | **Town shops that go deep on one thing**: wheels (rims, tires, hubs, spokes: about 80 out); what you touch (bars, saddles, grips, pedals: about 95); what clicks (derailleurs, shifters, cogs, cranks, and ten groupsets of any year in boxes). |
 | Fat & Skinny (Bram) | Hollis, on Church Street | Tires: about 55, thin to fat. |
 

@@ -105,7 +105,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   const eat = id => { (st.eaten ??= []).push(id); D.sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
   window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(sheetPocket(), window.yearFinn?.() ?? []);
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
-  window.yearMissions = () => [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
+  window.yearMissions = () => D.apart ? D.sideJobs?.() ?? [] : [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
   D.boarding = false; besides(D); D.S.par(rails(D));
   return () => at && D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);

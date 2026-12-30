@@ -1557,52 +1557,12 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (l.material.isLineDashedMaterial) l.computeLineDistances();
   };
   const trail = line(200, 0xffffff, 0.75), path = line(160, 0xfacc15, 0.95, true);
-  // The throw pad, bottom middle: the pull drawn as a dot on a string from the top (down is power, sideways is the
-  // curve), lines at quarter power, a gold line at the power that reaches the chains, and under it the throw in words:
-  // power, where the gold line says it lands, and the release. A mouse drag also shows its own line on screen.
+  // How hard, where the chains are and which way it bends are on the sign in the corner (discsign.js), for putts and lessons too (Finn, 2026-12-29: "I like the new shot speed thing in the upper right, and the one of the lower left is redundant"). A mouse drag also shows its own line on screen.
   const SVG = 'http://www.w3.org/2000/svg', el = (tag, at, parent) => { const e = document.createElementNS(SVG, tag); for (const k in at) e.setAttribute(k, at[k]); parent?.append(e); return e; };
-  const PW = 220, PH = 140, TOP = 14, DEEP = 108, WIDE = 86;     // the pad, in its own pixels: rest point, full pull, full tip
-  const pad = document.createElement('div');
-  Object.assign(pad.style, { position: 'fixed', left: '24px', bottom: '64px', width: '260px', display: 'none', textAlign: 'center', opacity: 0, transition: 'opacity .25s',
-    font: '600 17px var(--print)', color: '#fdf3da', pointerEvents: 'none', textShadow: '0 1px 2px rgba(24,15,9,.95), 0 0 10px rgba(24,15,9,.7)' });
-  const padSvg = el('svg', { width: PW, height: PH, viewBox: `0 0 ${PW} ${PH}` }, pad);
-  el('line', { x1: PW / 2, y1: TOP, x2: PW / 2, y2: TOP + DEEP, stroke: 'rgba(255,255,255,.25)', 'stroke-width': 1 }, padSvg);
-  [0.25, 0.5, 0.75, 1].forEach(f => {
-    el('line', { x1: 14, x2: PW - 14, y1: TOP + DEEP * f, y2: TOP + DEEP * f, stroke: f === 1 ? 'rgba(248,113,113,.8)' : 'rgba(255,255,255,.22)', 'stroke-width': f === 1 ? 2 : 1 }, padSvg);
-    el('text', { x: PW - 8, y: TOP + DEEP * f - 3, 'text-anchor': 'end', 'font-size': 9, fill: 'rgba(255,255,255,.55)' }, padSvg).textContent = `${f * 100}%`;
-  });
-  const padNeed = el('line', { x1: 14, x2: PW - 14, stroke: '#fde047', 'stroke-width': 2.5, 'stroke-dasharray': '6 4', visibility: 'hidden' }, padSvg);
-  const padLeft = el('text', { x: 10, y: PH - 8, 'font-size': 10, fill: '#93c5fd' }, padSvg), padRight = el('text', { x: PW - 10, y: PH - 8, 'font-size': 10, fill: '#f9a8d4', 'text-anchor': 'end' }, padSvg);
-  const padString = el('line', { x1: PW / 2, y1: TOP, x2: PW / 2, y2: TOP, stroke: '#fff', 'stroke-width': 2 }, padSvg);
-  el('circle', { cx: PW / 2, cy: TOP, r: 4, fill: '#fff' }, padSvg);
-  const padDot = el('circle', { cx: PW / 2, cy: TOP, r: 9, fill: '#facc15', stroke: '#000', 'stroke-width': 1.5 }, padSvg);
-  const padText = document.createElement('div');
-  Object.assign(padText.style, { marginTop: '4px' });
-  pad.append(padText);
   const dragSvg = el('svg', { width: '100%', height: '100%' });
   Object.assign(dragSvg.style, { position: 'fixed', inset: 0, pointerEvents: 'none', display: 'none' });
   const dragLine = el('line', { stroke: '#facc15', 'stroke-width': 3, 'stroke-dasharray': '8 5' }, dragSvg), dragStart = el('circle', { r: 6, fill: '#fff' }, dragSvg);
-  const shown = { x: 0, y: 0 };                                    // the dot, eased towards the pull so it moves smoothly
-  function drawPad(dt, putt, aim) {
-    const want = mode.pull ? { x: mode.tip, y: mode.pullPower } : { x: 0, y: 0 }, k = 1 - Math.exp(-dt * (mode.pull ? 30 : 12));
-    shown.x += (want.x - shown.x) * k; shown.y += (want.y - shown.y) * k;
-    const cx = PW / 2 + shown.x * WIDE, cy = TOP + shown.y * DEEP;
-    padDot.setAttribute('cx', cx); padDot.setAttribute('cy', cy); padString.setAttribute('x2', cx); padString.setAttribute('y2', cy);
-    const need = mode.need;
-    padNeed.setAttribute('visibility', need != null ? 'visible' : 'hidden');
-    if (need != null) { padNeed.setAttribute('y1', TOP + DEEP * need); padNeed.setAttribute('y2', TOP + DEEP * need); }
-    const close = need != null && mode.pull && Math.abs(mode.pullPower - need) < 0.03;
-    padDot.setAttribute('fill', close ? '#4ade80' : '#facc15');
-    const hy = mode.hand > 0;                                        // tipping left curves left: hyzer on a backhand, anhyzer on a forehand
-    padLeft.textContent = `← ${hy ? 'hyzer' : 'anhyzer'}`; padRight.textContent = `${hy ? 'anhyzer' : 'hyzer'} →`;
-    const bank = mode.bank - mode.tip * TIP * mode.hand, deg = Math.round(Math.abs(bank) * 57.3);
-    const curve = deg < 2 ? 'flat' : `${bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`, far = mode.lands != null ? ` · lands ~${US.feet(mode.lands)}` : '';
-    padText.textContent = mode.pull ? `${Math.round(mode.pullPower * 100)}%${far} · ${curve}`
-      : `${putt ? 'Putt' : mode.hand > 0 ? 'Backhand' : 'Forehand'} · ${curve} · aim ${Math.round(mode.pitch * 57.3)}° ${mode.pitch >= 0 ? 'up' : 'down'}${need != null ? ' · gold line reaches the chains' : ''}`;
-    // Up while you pull, and for a moment when the hand or the tilt changes.
-    const held = `${mode.hand}|${Math.round(mode.bank * 57.3)}`;
-    if (mode.pull || held !== mode.padWas && mode.padWas != null) mode.padT = 1.6; else mode.padT = (mode.padT ?? 0) - dt;
-    mode.padWas = held; pad.style.opacity = mode.padT > 0 && (putt || mode.taught) ? 1 : 0;          // a drive's power and line are on the sign in the corner (discsign.js)
+  function drawDrag() {
     dragSvg.style.display = drag.on && mode.pull?.how === 'mouse' ? 'block' : 'none';
     if (drag.on) { dragLine.setAttribute('x1', drag.x); dragLine.setAttribute('y1', drag.y); dragLine.setAttribute('x2', drag.x + drag.dx); dragLine.setAttribute('y2', drag.y + drag.dy); dragStart.setAttribute('cx', drag.x); dragStart.setAttribute('cy', drag.y); }
   }
@@ -1649,13 +1609,13 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   const card = document.createElement('div');
   Object.assign(card.style, { position: 'fixed', left: '50%', top: '196px', transform: 'translateX(-50%)', padding: '14px 18px 12px', borderRadius: '3px',
     background: '#f4e9cd', color: '#2b1d14', font: '600 16px var(--print)', boxShadow: '0 6px 22px rgba(24,15,9,.4)', rotate: '-.6deg', display: 'none' });
-  pad.id = 'throwpad'; card.id = 'scorecard';
-  document.body.append(pad, dragSvg, card, crosshair);
+  card.id = 'scorecard';
+  document.body.append(dragSvg, card, crosshair);
   // Between holes it stays up till you stand at the next tee. A round's last card (`cardLast`) goes by itself after a few seconds, over
   // whatever you do next; any other goes as the game is left, however it is left (getOn), and all of them as another begins (getOff).
   let cardTimer = 0, cardLast = false;
   const hideCard = () => { clearTimeout(cardTimer); cardTimer = 0; cardLast = false; card.style.display = 'none'; };
-  const discBar = on => { pad.style.display = on ? 'block' : 'none'; if (!on) { landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; } };
+  const discBar = on => { if (!on) { landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; } };
   const hideDisc = () => { trail.visible = path.visible = circle.visible = false; crosshair.style.display = 'none'; discBar(false); };
 
   // ---- Throwing in the field: off the bike anywhere, a disc from your bag, thrown from beside the bike for as long
@@ -1946,7 +1906,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   function preview(putt, left, fresh) {
     const p = me.position, by = mode.field && !mode.warp ? ahead(p.x, p.z, mode.yaw, 40) : null, h = mode.field ? by && { basket: by.at } : HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand, arm: armNow(putt) };
     const chains = h ? ground(...h.basket) + 1.05 : 0;
-    if (by) left = by.d;                            // in the field, the gold line is for the basket you face
+    if (by) left = by.d;                            // in the field, the gold mark is for the basket you face
     let landed = null, passes = null;
     const near = [], [rx, rz, up] = letGo(), short = Math.min(NEAR_LINE, left * 0.4);
     let hit = null;
@@ -2121,7 +2081,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       landRing.visible = line && !!mode.lands;
       crosshair.style.display = line ? 'none' : 'block';
       dashes.visible = !line; dashHit.visible = !line && mode.hits != null;
-      drawPad(dt, putt, aim);
+      drawDrag();
       signNow(dt, { hand: mode.hand, bank: mode.bank - (mode.tip || 0) * TIP * mode.hand, pull: mode.pull ? mode.pullPower : null, need: mode.need ?? null, goal: h ? left : null, full: putt ? PUTT_POWER : 1 });
     } else { sign.hide(); path.visible = landRing.visible = dashes.visible = dashHit.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; }
     // The camera: behind your shoulder while you aim, then after the disc. Putting, it drops to your eyes and
@@ -2233,7 +2193,6 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (aim.style && !mode.wasStyle && !putt) keepAim(() => { mode.hand = -mode.hand; });
     mode.wasStyle = aim.style;
     me.rotation.y = mode.yaw;
-    discBar(true);
     // The pull this frame: the right stick pulled down, a mouse drag, or Space or Cross held (power only).
     let pull = null;
     if ((aim.ry || 0) > 0.2) pull = { power: clamp((aim.ry - 0.2) / 0.75, 0, 1), tip: clamp(aim.rx || 0, -1, 1), how: 'stick' };
@@ -4529,7 +4488,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (kind === 'kendama' && !state.kenTama && myKens(state).length) return [[FIRST_KEN, ...myKens(state)], KENS[gear.ken] ? gear.ken : FIRST_KEN];
     return [[kind], kind];
   }
-  const short = g => g.name.split(',')[0].replace(/^(Innova|Discraft|Axiom|MVP|Latitude 64|Dynamic Discs) /, '');         // the mold's own name, as its players say it
+  const short = g => g.mold;         // what its players call it
   function bagSays() {
     const kind = satchel.kind, id = satchel.item, h = hotbar().find(q => q.id === kind), told = state.settings.told ??= {};
     const name = kind === 'ski' || kind === 'skate' ? gearRow(kind, id)?.name ?? '' : kind === 'sling' ? SLINGS[id].name : kind === 'rifle' ? RIFLES[id]?.name ?? h.name : kind === 'shotgun' ? SHOTGUNS[id]?.name ?? h.name : kind === 'rod' && LURES[id] ? LURES[id].name : id === FIRST_KEN ? 'Your first kendama' : KENS[id]?.name ?? SHELF[kind]?.[id]?.name ?? h?.name ?? '';
@@ -6110,7 +6069,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     // What can be made of what was picked (forage.js) with what is in the bag, and what is in it to cook with.
     const wild = cookable(state).map(([id, r]) => {
       const fire = r.fire && anyFire(), why = onStove() || canCook(state, id, { fire }), tea = !!r.sips;
-      return { icon: tea ? '🍵' : '🍳', name: `${tea ? 'Brew' : 'Cook'} ${r.name[0].toLowerCase()}${r.name.slice(1)}`.replace('top Ramen', 'Top Ramen'), note: why || `${sit}${needWords(r.needs)} · ${cookTime(id)} s ${fire ? 'over the fire' : 'on the stove'}, then ${r.sips ? `${r.sips} sips` : `${r.bites} bites`}`, go: !why && go(id) };
+      return { icon: tea ? '🍵' : '🍳', name: `${tea ? 'Brew' : 'Cook'} ${r.name[0].toLowerCase()}${r.name.slice(1)}`.replace('brick Ramen', 'Brick Ramen'), note: why || `${sit}${needWords(r.needs)} · ${cookTime(id)} s ${fire ? 'over the fire' : 'on the stove'}, then ${r.sips ? `${r.sips} sips` : `${r.bites} bites`}`, go: !why && go(id) };
     });
     const larder = Object.entries(pantry(state).forage ?? {}).filter(([id, n]) => n > 0 && EDIBLE[id]).map(([id, n]) => ({ icon: patchIcon(id), name: `${EDIBLE[id].one} ×${n}`, note: `For cooking: ${recipesWith(id).map(r => r.name[0].toLowerCase() + r.name.slice(1)).slice(0, 3).join(', ') || 'something'}`, go: null }));
     const stew = state.pantry?.stewpot && (() => { const fire = !mode.seat?.stove && anyFire(), why = onStove() || canCook(state, 'stew', { fire }) || !fire && noBurner(); return { icon: '🍲', name: 'Make a stew', note: why || `${sit}two things from the bag, ${cookTime('stew')} s ${fire ? 'over the fire' : 'on the stove'}: four bowls`, go: !why && go('stew') }; })();
@@ -6642,7 +6601,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     return [
       ...ROLLS.filter(([what]) => what === 'cob' || what === 'briar' ? p[what] : what !== 'bowl' || p.pipe).map(([what, icon, name]) => ({ icon, name, note: rollSays(what), go: !canRoll(state, what) && (() => doRoll(what, () => toBag(name))) })),
       p.weed > 0 && { icon: '🌿', name: `${grams(p.weed)} of ${t.name}`, note: `${t.kick >= 1.4 ? 'Heavy stuff. ' : t.kick < 0.7 ? 'Not much to it. ' : ''}Roll it or pack a bowl` },
-      p.tobacco > 0 && { icon: '👝', name: p.shag ? 'Gold Shag tobacco' : 'Drum tobacco', note: `Enough to roll about ${p.tobacco} more: cigarettes, or half of a spliff` },
+      p.tobacco > 0 && { icon: '👝', name: p.shag ? 'Gold Shag tobacco' : 'Night Ferry tobacco', note: `Enough to roll about ${p.tobacco} more: cigarettes, or half of a spliff` },
       ...sizes.map(z => ({ icon: '🧻', name: `${PAPERS[z].name} papers ×${papersOf(state, z)}`, note: `${PAPERS[z].box}: ${PAPERS[z].mm} mm long` })),
       p.tips > 0 && { icon: '🧷', name: `Filter tips ×${p.tips}`, note: 'One goes in each thing you roll' },
       p.grinder && { icon: '⚙️', name: 'Grinder', note: 'Joints and spliffs roll in about half the time' },
@@ -7975,7 +7934,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       return { lift, ...openAs(state, other ? ride.what : 'smoke') };
     },
     // The same while you build (the parts screen, wherever it is open; benchhand.js draws the hand and gives at: { tip, mouth, dir, smoke }).
-    // What was going on foot goes on here, and the other way round (benchDone). T is the tune-up there, so V is a coffee too.
+    // What was going on foot goes on here, and the other way round (benchDone). V is a coffee too (T was the tune-up there, while there was one).
     benchHand(dt, press, at, hold) {
       if (!ride.bench) { opening = null; if (mode?.kind === 'foot') ride.lit = going('smoke') && (holding === 'smoke' || second === 'smoke'); }
       ride.bench = at;

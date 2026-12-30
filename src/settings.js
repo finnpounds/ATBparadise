@@ -112,11 +112,13 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     <button data-do="fullscreen">Full screen</button>
     <small class="fulltip" hidden></small>
     <label>Objective line <select data-opt="goalLine"><option value="on">Always there</option><option value="fade">Fades while you ride</option><option value="off">Off</option></select></label>
+    <label><input type="checkbox" data-opt="wayLine"> The way on the map
+      <small>A line along the roads and trails to your waypoint, or to the ★ when you have set none.</small></label>
     <label>The tiny radio <select data-opt="radio">${Object.entries(RADIO).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>In Homespoke. The box on the library steps lends one for the bike.</small></label>
     <label>Card size <input type="range" min="0.6" max="1.6" step="0.1" data-opt="cardSize"> <b class="cardNow"></b>
       <small>The cards at the top of the screen: what you found, a mission added.</small>
-      <div class="findcard"><i>You found</i><b>Dottie Rae Clampdown</b><span>Brakes · in the woods · 80% · press I to fit it</span></div></label>
+      <div class="findcard"><i>You found</i><b>RAE Clampdown</b><span>Brakes · in the woods · 80% · press I to fit it</span></div></label>
     <label>Subtitle size <input type="range" min="0.7" max="1.6" step="0.1" data-opt="saySize"> <b class="sayNow"></b>
       <small>What people say, along the bottom of the screen.</small>
       <div class="saysample">Nice bike. Is that the original paint?</div></label>
@@ -275,6 +277,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     opt('discLine').checked = !!state.settings.discLine;
     opt('hints').checked = state.settings.hints !== false;
     opt('farViews').checked = state.settings.farViews !== false;
+    opt('wayLine').checked = state.settings.wayLine !== false;
     opt('speedCam').checked = state.settings.speedCam !== false;
     opt('bending').checked = state.settings.bending !== false;
     opt('reflections').checked = state.settings.reflections !== false;

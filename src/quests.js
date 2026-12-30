@@ -94,7 +94,7 @@ export const photoMatches = (want, seen, fill = 0.06) => seen.some(s => (s.fill 
 
 // ---- Lost and found: a kendama or a disc dropped beside a trail 300 to 1100 m from the bar. The board says which trail and
 // roughly where; it lies 1.6 m off the trail's middle. seed picks the spot.
-export const LOST = { kendama: 'a green kendama', disc: 'a pink Aviar putter' };
+export const LOST = { kendama: 'a green kendama', disc: 'a pink Nuthatch putter' };
 export function lostSpot(seed) {
   if (!BAR) return null;
   const tries = [];
@@ -198,7 +198,7 @@ export function lend(state, i, who) {
 }
 // Back yet? Puts it back in the garage, its parts a little worn, and gives the gift. Returns what to say, or null.
 const GIFTS = [
-  s => { addBeer(s, 'pbr', 6); return 'a six-pack of Pabst'; },
+  s => { addBeer(s, 'pbr', 6); return 'a six-pack of Honorable Mention'; },
   s => { addTo(s, 'snack', 'whoopie', 2); return 'two whoopie pies'; },
   s => { s.beans = (s.beans || 0) + 3; return 'a bag of good coffee beans'; },
   s => { s.caps += quest(6); return `${quest(6)} caps`; },

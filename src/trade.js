@@ -50,7 +50,7 @@ export const SPOTS = {
   wheelhouse: [
     { id: 'slowboat', look: 'boat', kind: 'touring', name: 'Slow Boat Cycles', x: -268, z: 50, a: Math.PI,
       keep: { name: 'Merrin', kit: kit({ top: 'wool-sweater', bottoms: 'dickies-khaki', head: 'beanie' }), look: look({ skin: 3, hair: 'curly', hairColor: 'grey', beard: 'full', height: 176 }) } },
-    { id: 'dottie', story: 'Rae', look: 'boatshed', kind: 'maker', by: 'dottie', name: 'Dottie Rae Machine Works', x: -118, z: 70, a: -1.81,
+    { id: 'dottie', story: 'Rae', look: 'boatshed', kind: 'maker', by: 'dottie', name: 'RAE Machine Works', x: -118, z: 70, a: -1.81,
       keep: { name: 'Dottie', kit: kit({ top: 'thermal', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 5, hair: 'bun', hairColor: 'grey', height: 163 }) } },
     { id: 'deadtrue', next: true, look: 'wheels', kind: 'wheels', name: 'Dead True', x: -389, z: 74, a: 1.81,
       keep: { name: 'Ottoline', kit: kit({ top: 'tee-mustard', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'bun', hairColor: 'black', height: 171 }) } },

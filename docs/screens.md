@@ -2,6 +2,14 @@
 
 Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units.
 
+- The way on the map (Finn, 2026-12-30: "Add like basic navigation system on the map. Just like on the roads and trails, that'll roughly get you there"). A line on the minimap and
+  the full map, over the roads and trails, to your own waypoint (purple), or to the ★ when you have set none (gold); dashed where it leaves the trails; how far it is that way is under the full map. Gone
+  within 30 m, and in a sprint, which has a line of its own. On the bike, a horse, skis, a board and on foot; not in the air or afloat. Settings, "The way on the map". `src/wayto.js` searches once outward from
+  the place, 1.5 ms a frame, so a wrong turn needs no new search; it knows Topmount's upper roads, and goes round a drawbridge stuck open. Guesses, not felt by Finn: a metre of climbing counts as 6 along, roads a tenth shorter than trails, the colors, on by default.
+- Dee's time down Easy Does It, and Nell's down Long Spoke Road (Finn, 2026-12-30: "a little clumsy, I found the lines but it would be nicer to have the path on the minimap the whole time. there's a timer
+  glitch"). The course is lit in blue on both maps from when you are told of it till it is beaten, while it is the one you follow (`window.yearCourse`, year/sides.js; main.js `litWays`). The glitch: Dee's finish is the start of The
+  Long Way Home sprint, so crossing it began that race, its clock and par over Dee's. A story's own goal no longer starts a sprint (`meantTo`), and no other race is offered while you are on a course. The clock also starts
+  only as you leave down the hill, not when you wander off the top, and your time stays up a moment at the end. A sprint you have lined up for is lit before you start, too.
 - One look for every screen (Finn, 2026-12-28: "just do more passes on the overall menu navigation and UIs and prompts and things, just to make it all together feel very
   polished", then "a polished, gradual, chill expansion ... Menu that comes together in the right ways"). `src/screens.css` puts the parts screen's paper, ink, red ribbon and two
   letters (Decal, Print) on the main menu, pause menu, settings, map, mission book, Story's tool roll and the bar round the skill tree; its colors are variables at the top, for any new screen. It loads
@@ -40,7 +48,7 @@ Objective line, cards, subtitles, minimap and full map, mission book, pause menu
   stop, then the rest. It stays only where it counts something live: a biathlon's clock, pop-ups, pumps, tipping in a kendama balance, proving a line.
   A game says its line with `tell(words, beat, stay)` in activities.js, the first line large; clubgames.js and angling.js set `panel` and its `data-beat`. Its controls go in `CONTROLS` (or
   its `help()`) as `one · two · three`: what matters most first, how to stop last, each able to stand alone. `mode.taught` keeps both quiet while somebody teaches you.
-  Also: no scorecard between holes ("Birdie! two under after 4" instead), the last one drawn as paper with under par ringed and over it boxed; the throw pad and the
+  Also: no scorecard between holes ("Birdie! two under after 4" instead), the last one drawn as paper with under par ringed and over it boxed; the throw pad (gone since, golf.md "One throw speed") and the
   swing meter are up only while you pull or swing; toasts in a hobby have no box, nor has paintball's score; a news card goes under the line. The dominoes table keeps its panel: it is the game. Boats and gliders are as they were; seats, camp, rolling, brewing and trail work lost their box later the same day (drinks-smokes.md, "Sat down"). All the times and every word are guesses;
   seen headless with a pretend DualSense, not felt by Finn.
 - Objectives (Finn, 2026-12-20: "kind of hard to see what your objective is ... a little star on the map or a special symbol for your story
@@ -150,5 +158,8 @@ Objective line, cards, subtitles, minimap and full map, mission book, pause menu
 - **Accessories, one group** (Finn, 2026-12-29: "headlamp should be like some kind of basic category. Bike light should be easy to put on there too, like just, yeah, accessories, whatever. Think about all that."). Lights, Racks and bags, and the bell
   (which was with the bars) are one aisle in the shops and one area on the Bike tab, `extras` in `AISLES` (partsrun.js), before the frames: light, headlamp, rear light, bell, bottle, pump, fenders, kickstand, racks, bags, trailer.
   With nothing in that place and one of yours that fits, one press puts it on (`CLIPS`, `clipOn` in workshop.js: light, headlamp, rear light, bell, bottle, pump, kickstand), the brightest first; with something on, a press opens the list. Bought, it goes straight on.
-  An empty place shows faintly what would go there. In "Around the bike" the headlamp hangs on the bars by its strap (`hang` in bikeMesh.js), only there: everywhere else it is on your head.
+  An empty place shows faintly what would go there. A headlamp is on your head, never on the bike. It hung on the bars in "Around the bike" for a day (Finn, 2026-12-30: "in bike view the headlamp sits on the bars (bug?)").
+  Now its dot there is in the air over the bars, about where your head would be, and with its list open you sit on the bike and the view is up at your hat (`seated` in workshop.js). Where the dot is and how close the view comes are guesses.
+- **Every way in the grids** (Finn, 2026-12-30: "In the shop menus, you can only scroll like side to side, and you kind of just want to be able to scroll omnidirectionally in those big 5x menus."). Up and down went sideways on a big screen:
+  the tile you are on is drawn 5% bigger, and once tiles were over about 160 px tall its own neighbours no longer lined up with it and counted as another row. `gridStep` in workshop.js goes by `offsetTop` now, which no growing or gliding changes. Don't measure a grid's rows by `getBoundingClientRect`.
   Claude's: which things are in it, the order, that it comes first. Finn has been sent the picture; no word yet.

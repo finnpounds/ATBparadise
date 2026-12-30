@@ -25,26 +25,26 @@ import { freshGear } from './gear.js';
 
 // Beer. abv scales the buzz a can gives (5% is the old can). A bottle is drawn as one; its empty sets up as a target too.
 export const BEERS = {
-  gansett:   { name: 'Narragansett Lager', short: 'Gansett', abv: 5.0, body: 0xf1f1ee, band: 0xc62828, price: 7 },
-  pbr:       { name: 'Pabst Blue Ribbon', short: 'PBR', abv: 4.7, body: 0xf3f4f6, band: 0x1d4ed8, price: 6 },
-  genny:     { name: 'Genesee Cream Ale', short: 'Genny Cream', abv: 5.1, body: 0x15803d, band: 0xf5f0e0, price: 6 },
-  highlife:  { name: 'Miller High Life', short: 'High Life', abv: 4.6, bottle: 'clear', body: 0xd9a441, band: 0xf5f0e6, price: 8 },
-  samadams:  { name: 'Samuel Adams Boston Lager', short: 'Sam Adams', abv: 5.0, bottle: 'brown', body: 0x4a2a10, band: 0x1e3a8a, price: 9 },
-  allagash:  { name: 'Allagash White', short: 'Allagash', abv: 5.2, bottle: 'brown', body: 0x4a2a10, band: 0xefe6cf, price: 10 },
-  heady:     { name: 'Heady Topper', short: 'Heady', abv: 8.0, body: 0xb8bec6, band: 0x111111, price: 14 },
+  gansett:   { name: 'Salt Marsh Lager', short: 'Salt Marsh', abv: 5.0, body: 0xf1f1ee, band: 0xc62828, price: 7 },
+  pbr:       { name: 'Honorable Mention', short: 'Mention', abv: 4.7, body: 0xf3f4f6, band: 0x1d4ed8, price: 6 },
+  genny:     { name: 'Lock Keeper Cream Ale', short: 'Lock Keeper', abv: 5.1, body: 0x15803d, band: 0xf5f0e0, price: 6 },
+  highlife:  { name: 'Penny Loafer', short: 'Penny Loafer', abv: 4.6, bottle: 'clear', body: 0xd9a441, band: 0xf5f0e6, price: 8 },
+  samadams:  { name: 'Town Meeting Lager', short: 'Town Meeting', abv: 5.0, bottle: 'brown', body: 0x4a2a10, band: 0x1e3a8a, price: 9 },
+  allagash:  { name: 'Sea Smoke White', short: 'Sea Smoke', abv: 5.2, bottle: 'brown', body: 0x4a2a10, band: 0xefe6cf, price: 10 },
+  heady:     { name: 'Treeline Double', short: 'Treeline', abv: 8.0, body: 0xb8bec6, band: 0x111111, price: 14 },
   // More to drink (Finn, 2026-12-21: "add new beverages, like champagne etc"). A sparkling wine is a whole 750 ml bottle (pack 1,
   // `sips` 12), popped not cracked; glass is its colour, foil the wrap on its neck, big draws it bigger. Seltzer, hard tea and
   // cider come in six-packs of cans like the beers.
-  veuve:     { name: 'Veuve Clicquot Yellow Label', short: 'Veuve', abv: 12, bottle: 'sparkling', glass: 0x1f3d22, band: 0xf2a900, foil: 0xf2a900, sips: 12, pack: 1, price: 24, fizz: true },
-  andre:     { name: 'André Brut', short: 'André', abv: 10.5, bottle: 'sparkling', glass: 0x274d2c, band: 0xf3efe2, foil: 0xb91c1c, sips: 12, pack: 1, price: 5, fizz: true },
-  prosecco:  { name: 'La Marca Prosecco', short: 'La Marca', abv: 11, bottle: 'sparkling', glass: 0x5b7f3a, band: 0x8fd3e8, foil: 0x8fd3e8, sips: 12, pack: 1, price: 9, fizz: true },
-  whiteclaw: { name: 'White Claw Black Cherry', short: 'White Claw', abv: 5.0, body: 0xf4f4f5, band: 0x7f1d3a, price: 8 },
-  twisted:   { name: 'Twisted Tea Original', short: 'Twisted Tea', abv: 5.0, body: 0x1e3a8a, band: 0xd97706, price: 8 },
+  veuve:     { name: 'La Veuve Pressée', short: 'Veuve', abv: 12, bottle: 'sparkling', glass: 0x1f3d22, band: 0xf2a900, foil: 0xf2a900, sips: 12, pack: 1, price: 24, fizz: true },
+  andre:     { name: 'Gaston Brut', short: 'Gaston', abv: 10.5, bottle: 'sparkling', glass: 0x274d2c, band: 0xf3efe2, foil: 0xb91c1c, sips: 12, pack: 1, price: 5, fizz: true },
+  prosecco:  { name: 'La Zia Prosecco', short: 'Zia', abv: 11, bottle: 'sparkling', glass: 0x5b7f3a, band: 0x8fd3e8, foil: 0x8fd3e8, sips: 12, pack: 1, price: 9, fizz: true },
+  whiteclaw: { name: 'Cold Paw Black Cherry', short: 'Cold Paw', abv: 5.0, body: 0xf4f4f5, band: 0x7f1d3a, price: 8 },
+  twisted:   { name: 'Porch Swing Hard Tea', short: 'Porch Swing', abv: 5.0, body: 0x1e3a8a, band: 0xd97706, price: 8 },
   // Brewed in Wrenchberg and sold only over the counter there (mainstreet.js).
   dropbar:   { name: 'Drop Bar House Lager', short: 'House Lager', abv: 4.8, body: 0x2f5d62, band: 0xf3ead6, price: 5, brewed: true, say: 'the one everybody has' },
   downtube:  { name: 'Down Tube Stout', short: 'Down Tube', abv: 6.4, body: 0x2b1d16, band: 0xc99a3a, price: 7, brewed: true, pour: { fed: 240 }, say: 'dark, and it counts as lunch' },
   tailwind:  { name: 'Tailwind Pale Ale', short: 'Tailwind', abv: 5.4, body: 0xe0a13a, band: 0x35543a, price: 6, brewed: true, say: 'gone before you know it' },
-  downeast:  { name: 'Downeast Original Blend cider', short: 'Downeast', abv: 5.1, body: 0xf5ecd7, band: 0x1f2937, price: 9 },
+  downeast:  { name: 'Second Pressing cider', short: 'Second Pressing', abv: 5.1, body: 0xf5ecd7, band: 0x1f2937, price: 9 },
   // Eleven more (Finn, 2026-12-28: "a few more different kinds of beer"), each with one thing of its own: `pour`, what a whole one does besides the buzz (economy.js sip).
   //   legs: share of the sprint given back; boost, fed, steady: seconds of a coffee's lift, a snack's, a cigarette's calm; clear: seconds taken off an old buzz
   //   best: 'fire', 'sun' or 'company': there, the buzz and all of that count twice; any: it is one of the others, and you find out which
@@ -77,11 +77,11 @@ export const HOUSE_BEER = 'gansett';
 // Smokes: a cigarette's drags steady the aim and cost the legs; a joint or a bowl gets you high instead (HIGH_LASTS).
 // drags: how many it is; burn: how fast it burns away held (1 is two minutes); filter and paper are colours to draw.
 export const SMOKES = {
-  marlboro:  { name: 'Marlboro Reds', one: 'a Marlboro', drags: 8, steady: 1, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf2efe6, price: 6 },
-  camel:     { name: 'Camel Filters', one: 'a Camel', drags: 8, steady: 1, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf2efe6, price: 6 },
-  spirit:    { name: 'Natural American Spirit', one: 'an American Spirit', drags: 9, steady: 1.1, lungs: 0.9, burn: 0.75, filter: 0xdcc8a0, paper: 0xf2efe6, price: 8 },
-  parliament:{ name: 'Parliament Lights', one: 'a Parliament', drags: 7, steady: 0.8, lungs: 0.7, burn: 1, filter: 0xf4f4f4, paper: 0xf7f7f5, price: 7 },
-  newport:   { name: 'Newport Menthols', one: 'a Newport', drags: 8, steady: 0.9, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf4f6f4, price: 6 },
+  marlboro:  { name: 'Rodeo Reds', one: 'a Rodeo', drags: 8, steady: 1, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf2efe6, price: 6 },
+  camel:     { name: 'Dromedary Filters', one: 'a Dromedary', drags: 8, steady: 1, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf2efe6, price: 6 },
+  spirit:    { name: 'Plain Speakers', one: 'a Plain Speaker', drags: 9, steady: 1.1, lungs: 0.9, burn: 0.75, filter: 0xdcc8a0, paper: 0xf2efe6, price: 8 },
+  parliament:{ name: 'Upper House Lights', one: 'an Upper House', drags: 7, steady: 0.8, lungs: 0.7, burn: 1, filter: 0xf4f4f4, paper: 0xf7f7f5, price: 7 },
+  newport:   { name: 'Harbor Light Menthols', one: 'a Harbor Light', drags: 8, steady: 0.9, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf4f6f4, price: 6 },
   rollie:    { name: 'Rolled cigarettes', one: 'a rollie', drags: 7, steady: 1, lungs: 1, burn: 1.3, filter: 0xf2efe6, paper: 0xece4cc, rolled: true },
   spliff:    { name: 'Spliffs', one: 'a spliff', drags: 9, steady: 0.7, lungs: 0.7, high: 0.5, burn: 1.2, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true },
   joint:     { name: 'Joints', one: 'a joint', drags: 10, steady: 0.3, lungs: 0.4, high: 1, burn: 1.2, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true },
@@ -90,12 +90,12 @@ export const SMOKES = {
   // burns away held (burn 0); one in the bag is a session of `drags` hits, and a disposable bought is `pack` sessions. Nicotine
   // steadies a little less than a cigarette and costs the legs less; a big sweet cloud and no wisp off the end. shape: 'box' (a
   // Geek Bar or Elf Bar's flat body) 'stick' (the mango Crave or a JUUL) or 'slab' (a Crave Max, 121 x 27 x 13 mm); paper is the body's colour, filter the mouthpiece's.
-  geekbar:   { name: 'Geek Bar Pulse, Blue Razz Ice', one: 'the Geek Bar', drags: 12, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'box', paper: 0x2563eb, filter: 0x111827, pack: 10, price: 8, flavour: 'blue razz' },
-  elfbar:    { name: 'Elf Bar BC5000, Watermelon Ice', one: 'the Elf Bar', drags: 12, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'box', paper: 0xec4899, filter: 0xf5f5f5, pack: 10, price: 7, flavour: 'watermelon' },
-  krave:     { name: 'Crave disposable, Mango', one: 'the Crave', drags: 10, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'stick', paper: 0xf59e0b, filter: 0x1f2937, pack: 6, price: 4, flavour: 'mango' },
+  geekbar:   { name: 'Cloud Nerd, Blue Razz Ice', one: 'the Cloud Nerd', drags: 12, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'box', paper: 0x2563eb, filter: 0x111827, pack: 10, price: 8, flavour: 'blue razz' },
+  elfbar:    { name: 'Gnome Bar, Watermelon Ice', one: 'the Gnome Bar', drags: 12, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'box', paper: 0xec4899, filter: 0xf5f5f5, pack: 10, price: 7, flavour: 'watermelon' },
+  krave:     { name: 'Yearn disposable, Mango', one: 'the Yearn', drags: 10, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'stick', paper: 0xf59e0b, filter: 0x1f2937, pack: 6, price: 4, flavour: 'mango' },
   // Finn, 2026-12-22: "the crave is good. add the Clear 3%". Size from a review's table; its white is a guess (no photo could be opened).
-  craveclear: { name: 'Crave Max, Clear 3%', one: 'the Crave Clear', drags: 10, steady: 0.6, lungs: 0.3, burn: 0, vape: true, shape: 'slab', paper: 0xf1f5f9, filter: 0xcbd5e1, pack: 6, price: 4, flavour: 'unflavoured' },
-  juul:      { name: 'JUUL, Mint pods', one: 'the JUUL', drags: 12, steady: 0.8, lungs: 0.5, burn: 0, vape: true, shape: 'stick', paper: 0x3f3f46, filter: 0x111111, pack: 8, price: 7, flavour: 'mint', unit: 'the pen and a pack of pods' },
+  craveclear: { name: 'Yearn Max, Clear 3%', one: 'the Yearn Clear', drags: 10, steady: 0.6, lungs: 0.3, burn: 0, vape: true, shape: 'slab', paper: 0xf1f5f9, filter: 0xcbd5e1, pack: 6, price: 4, flavour: 'unflavoured' },
+  juul:      { name: 'Flint, Mint pods', one: 'the Flint', drags: 12, steady: 0.8, lungs: 0.5, burn: 0, vape: true, shape: 'stick', paper: 0x3f3f46, filter: 0x111111, pack: 8, price: 7, flavour: 'mint', unit: 'the pen and a pack of pods' },
   // Rolled in the longer papers (PAPERS below; Finn, 2026-12-23: "Add different sizes of papers for the spliffs"). size: which paper.
   spliffmid: { name: '1¼ spliffs', one: 'a 1¼ spliff', base: 'spliff', size: 'mid', drags: 13, steady: 1, lungs: 1, high: 0.7, burn: 0.85, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true, long: 1.11 },
   spliffking:{ name: 'King size spliffs', one: 'a king size spliff', base: 'spliff', size: 'king', drags: 18, steady: 1.4, lungs: 1.4, high: 1, burn: 0.6, filter: 0xe8e0c8, paper: 0xdcc9a0, rolled: true, weed: true, long: 1.55 },
@@ -124,11 +124,11 @@ export const lightWord = K => K?.vape ? 'Took out' : 'Lit';
 // Snacks: eaten in bites. A whole one gives back `legs` of the sprint reserve (a share of it) and a little extra power for
 // `fed` seconds of riding. High, a snack counts double (the munchies).
 export const SNACKS = {
-  clif:     { name: 'Clif Bar', bites: 4, legs: 0.35, fed: 300, color: 0xd8b26a, wrap: 0x1f5130, shape: 'bar', price: 3 },
-  snickers: { name: 'Snickers', bites: 3, legs: 0.3, fed: 180, color: 0x6b3e1e, wrap: 0x4a2a14, shape: 'bar', price: 2 },
+  clif:     { name: 'Ledge Bar', bites: 4, legs: 0.35, fed: 300, color: 0xd8b26a, wrap: 0x1f5130, shape: 'bar', price: 3 },
+  snickers: { name: 'Big Nougat', bites: 3, legs: 0.3, fed: 180, color: 0x6b3e1e, wrap: 0x4a2a14, shape: 'bar', price: 2 },
   jerky:    { name: 'Beef jerky', bites: 5, legs: 0.25, fed: 360, color: 0x5b2a17, wrap: 0x8a1c1c, shape: 'bag', price: 4 },
   trailmix: { name: 'Trail mix', bites: 6, legs: 0.3, fed: 300, color: 0xb98d55, wrap: 0x2f6f4f, shape: 'bag', price: 3 },
-  chips:    { name: 'Cape Cod potato chips', bites: 6, legs: 0.15, fed: 120, color: 0xe8c46a, wrap: 0xc2272d, shape: 'bag', price: 3 },
+  chips:    { name: 'Sandbar potato chips', bites: 6, legs: 0.15, fed: 120, color: 0xe8c46a, wrap: 0xc2272d, shape: 'bag', price: 3 },
   whoopie:  { name: 'Whoopie pie', bites: 3, legs: 0.3, fed: 200, color: 0x3a2214, wrap: 0xf5f0e6, shape: 'round', price: 3 },
   donut:    { name: 'Cider donut', bites: 3, legs: 0.2, fed: 180, color: 0xc08a4e, wrap: 0xc08a4e, shape: 'ring', price: 2 },
   // Pizza (Finn, 2026-12-20: "there should probably be pizza"): a slice from the hot case, the most filling thing short of camp food.
@@ -161,7 +161,7 @@ export const SNACKS = {
   sesame:   { name: 'Sesame bagel with scallion', bites: 5, legs: 0.42, fed: 480, color: 0xd9ac62, wrap: 0xf1eee6, shape: 'ring', price: 3, wild: true },
   lox:      { name: 'Bagel and lox, the works', bites: 6, legs: 0.55, fed: 660, color: 0xe58a5e, wrap: 0xf1eee6, shape: 'ring', price: 5, wild: true },
   caramel:  { name: 'Burnt caramel, two scoops', bites: 6, legs: 0.4, fed: 360, color: 0xb5712f, wrap: 0xf1eee6, shape: 'pot', price: 3, wild: true },
-  grapenut: { name: 'Grape-Nut ice cream', bites: 6, legs: 0.42, fed: 420, color: 0xe6d3a8, wrap: 0x7a4a2a, shape: 'pot', price: 3, wild: true },
+  grapenut: { name: 'Nutty barley ice cream', bites: 6, legs: 0.42, fed: 420, color: 0xe6d3a8, wrap: 0x7a4a2a, shape: 'pot', price: 3, wild: true },
   blackberry: { name: 'Blackberry sorbet', bites: 5, legs: 0.35, fed: 240, color: 0x6a2f5a, wrap: 0xf1eee6, shape: 'pot', price: 2, wild: true },
   whitepie: { name: 'Slice of white pie, garlic', bites: 5, legs: 0.45, fed: 540, color: 0xf0e2bb, wrap: 0xf1eee6, shape: 'slice', price: 3, wild: true },
   shortbread: { name: 'Shortbread', bites: 3, legs: 0.35, fed: 300, color: 0xd9c08a, wrap: 0x2f4a78, shape: 'bar', price: 0, wild: true },
@@ -186,10 +186,10 @@ export const SNACKS = {
   glowcap:  { name: 'Glowcap', bites: 3, legs: 0.06, fed: 60, color: 0x37c9bd, wrap: 0xe9efe2, shape: 'mushroom', price: 0, wild: true, trip: true },
   // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
   // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.
-  ramen:    { name: 'Top Ramen', bites: 6, legs: 0.5, fed: 600, color: 0xe9c46a, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 8 },
-  oats:     { name: 'Quaker instant oatmeal', bites: 5, legs: 0.45, fed: 540, color: 0xcaa472, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 6 },
-  mac:      { name: "Annie's mac and cheese", bites: 7, legs: 0.5, fed: 660, color: 0xf2a541, wrap: 0x9aa0a6, shape: 'pot', price: 2, meal: true, cook: 12 },
-  chili:    { name: 'Hormel chili, a can', bites: 7, legs: 0.55, fed: 720, color: 0x7a2e1a, wrap: 0x9aa0a6, shape: 'pot', price: 3, meal: true, cook: 8 },
+  ramen:    { name: 'Brick Ramen', bites: 6, legs: 0.5, fed: 600, color: 0xe9c46a, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 8 },
+  oats:     { name: 'Plain Friend instant oatmeal', bites: 5, legs: 0.45, fed: 540, color: 0xcaa472, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 6 },
+  mac:      { name: "Nellie's mac and cheese", bites: 7, legs: 0.5, fed: 660, color: 0xf2a541, wrap: 0x9aa0a6, shape: 'pot', price: 2, meal: true, cook: 12 },
+  chili:    { name: 'Cookhouse chili, a can', bites: 7, legs: 0.55, fed: 720, color: 0x7a2e1a, wrap: 0x9aa0a6, shape: 'pot', price: 3, meal: true, cook: 8 },
   // A fish you kept (angling.js: △ on a landed fish), cooked on a stick over any fire that is going (fire: true) or in the stove's pot.
   // Not sold anywhere (wild).
   fish:     { name: 'A fish you caught', bites: 6, legs: 0.55, fed: 720, color: 0xd9a066, wrap: 0x9aa0a6, shape: 'pot', meal: true, wild: true, fire: true, cook: 12 },
@@ -214,8 +214,8 @@ export const FED_POWER = 1.04;                            // a fed rider's power
 
 // Coffee to go: drunk in sips like a beer, each a share of a coffee's lift (COFFEE_LASTS in economy.js).
 export const COFFEES = {
-  dunkin:   { name: "Dunkin' iced coffee", sips: 6, kick: 1, cup: 'iced', color: 0xf5f0e6, band: 0xf26b21, price: 3 },
-  colombe:  { name: 'La Colombe draft latte', sips: 5, kick: 0.9, cup: 'can', color: 0x2b2b2b, band: 0xe9e4d6, price: 4 },
+  dunkin:   { name: "Dipper's iced coffee", sips: 6, kick: 1, cup: 'iced', color: 0xf5f0e6, band: 0xf26b21, price: 3 },
+  colombe:  { name: 'Pigeon draft latte', sips: 5, kick: 0.9, cup: 'can', color: 0x2b2b2b, band: 0xe9e4d6, price: 4 },
   coldbrew: { name: 'Cold brew', sips: 5, kick: 1.2, cup: 'can', color: 0x1e3a5f, band: 0xd4a373, price: 4 },
   stove:    { name: 'Stove coffee', sips: 6, kick: 1.25, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },   // a pot of beans, brewed sat down
   creamsoda: { name: 'Cold cream soda', sips: 5, kick: 0.6, cup: 'can', color: 0xe9d8a6, band: 0xc8553d, price: 0, wild: true },   // from the ice box at Hoodoo Halt (fills.js)
@@ -237,7 +237,7 @@ export const COFFEES = {
   coconut:  { name: 'Coconut water', sips: 5, kick: 0.6, cup: 'iced', color: 0xf4f1e6, band: 0x6b4a32, price: 2, wild: true, say: 'Five sips · opened while you watch' },
   espresso: { name: 'Espresso at the roadside bar', sips: 2, kick: 1.2, cup: 'mug', color: 0xf1eee6, band: 0x7a2f2a, price: 0, wild: true },
   // Made by hand sat down, from a pot's worth of beans (BREWERS). A friend's page knows a kind by its number (kindNumber).
-  aeropress: { name: 'AeroPress coffee', sips: 4, kick: 1.4, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
+  aeropress: { name: 'Air press coffee', sips: 4, kick: 1.4, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
   pourover: { name: 'Pour over coffee', sips: 8, kick: 1.6, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
   sachet:   { name: 'Instant coffee, in a tin cup', sips: 4, kick: 0.6, cup: 'mug', color: 0xaeb4ba, band: 0x6b4a2c, price: 1 },   // a stick and hot water, drunk standing up
   sandpot:  { name: 'Coffee from the hot sand', sips: 3, kick: 2.4, cup: 'mug', color: 0xf3ead6, band: 0xb3602c, price: 0, brewed: true },   // small, thick and strong
@@ -249,9 +249,9 @@ export const COFFEES = {
 // (AeroPress) and three (the V60), and with the sips, the kick and the prices are guesses. The quick one is four strong sips, the slow one eight.
 export const BREWERS = {
   coffee:    { name: 'Moka pot', makes: 'stove', time: 15, icon: '☕', steps: [['brew', 1, 'bubbling up']] },
-  aeropress: { name: 'AeroPress', makes: 'aeropress', time: 14, icon: '☕', price: 12, hands: true, buy: 'AeroPress, with papers and a kettle',
+  aeropress: { name: 'Air press', makes: 'aeropress', time: 14, icon: '☕', price: 12, hands: true, buy: 'Air press, with papers and a kettle',
     steps: [['heat', 0.24, 'heating the water'], ['pour', 0.24, 'pouring the water in'], ['stir', 0.14, 'giving it a stir'], ['steep', 0.14, 'the plunger in, steeping'], ['press', 0.24, 'pressing it down']] },
-  pourover:  { name: 'Pour over', makes: 'pourover', time: 26, icon: '🫖', price: 10, hands: true, buy: 'Hario V60 for pour overs, with papers and a kettle',
+  pourover:  { name: 'Pour over', makes: 'pourover', time: 26, icon: '🫖', price: 10, hands: true, buy: 'Glass cone for pour overs, with papers and a kettle',
     steps: [['heat', 0.16, 'heating the water'], ['bloom', 0.24, 'wetting the grounds, letting them bloom'], ['pour', 0.44, 'pouring, round and round'], ['drip', 0.16, 'dripping through']] },
   // No stove (Finn, 2026-12-28, of the drawn page: "Homespoke only, out on the Slabs. The sand does the cooking"): worked down into hot sand till the foam comes up. sand: only where setSand says.
   copper: { name: 'Copper pot', makes: 'sandpot', time: 20, icon: '🏜️', price: 24, hands: true, sand: true, buy: 'Long-handled copper pot, for the hot sand',
@@ -298,9 +298,9 @@ export const JOINT_G = 0.5, BOWL_G = 0.25, TOBACCO_ROLLS = 20;
 // Papers by size (real ones: 70, 78 and 108 mm long): where they are counted in the pantry, how much goes in against a single
 // wide, and the rolls of tobacco a spliff takes. `papers` was the only kind before there were sizes.
 export const PAPERS = {
-  single: { name: 'Single wide', mm: 70, at: 'papers', k: 1, tobacco: 1, leaves: 32, price: 2, box: 'Zig-Zag papers, single wide' },
-  mid:    { name: '1¼', mm: 78, at: 'papersMid', k: 1.4, tobacco: 1, leaves: 32, price: 3, box: 'Zig-Zag papers, 1¼' },
-  king:   { name: 'King size slim', mm: 108, at: 'papersKing', k: 2, tobacco: 2, leaves: 32, price: 4, box: 'RAW papers, king size slim' },
+  single: { name: 'Single wide', mm: 70, at: 'papers', k: 1, tobacco: 1, leaves: 32, price: 2, box: 'Switchback papers, single wide' },
+  mid:    { name: '1¼', mm: 78, at: 'papersMid', k: 1.4, tobacco: 1, leaves: 32, price: 3, box: 'Switchback papers, 1¼' },
+  king:   { name: 'King size slim', mm: 108, at: 'papersKing', k: 2, tobacco: 2, leaves: 32, price: 4, box: 'Unbleached Truth papers, king size slim' },
 };
 export const HIGH_LASTS = 420, HIGH_MOST = 900;          // seconds of riding a whole joint's worth keeps you high, at most
 export const GROW_G = 3.5;                               // what a plant growing wild gives, once each restock
@@ -309,10 +309,10 @@ export const ROLL_TIME = 5, ROLL_TIME_HAND = 9;           // seconds to roll one
 
 // Sugar cubes (Finn, 2026-12-26: "similar to how you have to give cats cat treats, you should have to give horses sugar cubes. And then they're like your friend ... at least for a little bit"): one, and a horse is
 // your friend for PAL seconds (livestock.js). Everybody has a few in a pocket to begin with. The price and the time are guesses.
-export const SUGAR = { name: 'Domino sugar cubes', n: 10, price: 2, first: 3 }, PAL = 600;
+export const SUGAR = { name: 'Dapple sugar cubes', n: 10, price: 2, first: 3 }, PAL = 600;
 // Cat treats (Finn, 2026-12-20: "you have to buy cat treats, and you can use one cat treat to get the cat to jump in your basket or
 // ride on your shoulders"): a bag at the corner store and every workshop; one is used each time a cat is taken along (animals.js).
-export const TREATS = { name: 'Temptations cat treats', n: 10, price: 3 };
+export const TREATS = { name: 'Good Behavior cat treats', n: 10, price: 3 };
 
 // The corner store's counter, in order: { key, name, note, price, give(state) }.
 export const STORE = [
@@ -325,10 +325,10 @@ export const STORE = [
   { key: 'cigar', group: 'Pipes and cigars', name: 'Cigars, three in a tin', note: `${SMOKES.cigar.drags} drags each: one lasts a whole hangout, and steadies the aim for up to ${5 * SMOKES.cigar.calm} minutes`, price: 9, give: s => addSmoke(s, 'cigar', 3) },
   { key: 'cob', group: 'Pipes and cigars', name: 'Cob pipe', note: `Packed from a pouch of tobacco, a pinch a time · steadies the aim for up to ${5 * SMOKES.cob.calm} minutes`, price: 3, once: s => s.pantry?.cob, give: s => { pantry(s).cob = true; } },
   { key: 'briar', group: 'Pipes and cigars', name: 'Briar pipe', note: `Slower, and the steadiest aim there is: up to ${5 * SMOKES.briar.calm} minutes`, price: 28, once: s => s.pantry?.briar, give: s => { pantry(s).briar = true; } },
-  { key: 'tobacco', group: 'Roll your own', name: 'Pouch of Drum rolling tobacco', note: `About ${TOBACCO_ROLLS} cigarettes, rolled in the bag with papers`, price: 6, give: s => { s.pantry.tobacco = (s.pantry.tobacco || 0) + TOBACCO_ROLLS; s.pantry.shag = false; } },
+  { key: 'tobacco', group: 'Roll your own', name: 'Pouch of Night Ferry rolling tobacco', note: `About ${TOBACCO_ROLLS} cigarettes, rolled in the bag with papers`, price: 6, give: s => { s.pantry.tobacco = (s.pantry.tobacco || 0) + TOBACCO_ROLLS; s.pantry.shag = false; } },
   ...Object.entries(PAPERS).map(([size, k]) => ({ key: size === 'single' ? 'papers' : `papers.${size}`, group: 'Roll your own', name: `${k.box}, a booklet`,
     note: `${k.leaves} leaves, ${k.mm} mm long · a spliff of ${SMOKES[rolledAs('spliff', size)].drags} drags or a joint of ${SMOKES[rolledAs('joint', size)].drags}`, price: k.price, give: s => { s.pantry[k.at] = (s.pantry[k.at] || 0) + k.leaves; } })),
-  { key: 'tips', group: 'Roll your own', name: 'RAW filter tips', note: '50 tips: a rollie or a joint with a tip smokes cooler', price: 2, give: s => { s.pantry.tips = (s.pantry.tips || 0) + 50; } },
+  { key: 'tips', group: 'Roll your own', name: 'Unbleached Truth filter tips', note: '50 tips: a rollie or a joint with a tip smokes cooler', price: 2, give: s => { s.pantry.tips = (s.pantry.tips || 0) + 50; } },
   { key: 'grinder', group: 'Roll your own', name: 'Four-piece grinder', note: 'Rolls a joint in half the time', price: 10, once: s => s.pantry?.grinder, give: s => { s.pantry.grinder = true; } },
   { key: 'pipe', group: 'Roll your own', name: 'Glass spoon pipe', note: `Packs a bowl from ${BOWL_G} g`, price: 12, once: s => s.pantry?.pipe, give: s => { s.pantry.pipe = true; } },
   ...Object.entries(SNACKS).filter(([, k]) => !k.meal && !k.wild).map(([id, k]) => ({ key: `snack.${id}`, group: 'Snacks', name: k.name, note: `${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, a little more power for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'snack', id, 1) })),
@@ -482,7 +482,7 @@ export function canCook(state, what, { fire = false } = {}) {
   const R = SNACKS[what]?.needs ?? COFFEES[what]?.needs;
   if (R && COFFEES[what]) return state.cup > 0 ? `Finish the ${(COFFEES[state.now.coffee] ?? COFFEES.dunkin).name.toLowerCase()} first` : larder.takes(state, R) ? '' : `It takes ${larder.words(R)}`;
   if (R && !(state.bite > 0)) return larder.takes(state, R) ? '' : `It takes ${larder.words(R)}`;
-  if (BREWERS[what] && !hasBrewer(state, what)) return `No ${BREWERS[what].name === 'AeroPress' ? 'AeroPress' : 'V60'}: the corner store and the workshops with coffee sell one`;
+  if (BREWERS[what] && !hasBrewer(state, what)) return `No ${BREWERS[what].name === 'Air press' ? 'Air press' : 'Glass cone'}: the corner store and the workshops with coffee sell one`;
   if (BREWERS[what]?.sand && sandHere()) return sandHere();
   if (BREWERS[what]) return state.cup > 0 ? 'Finish the coffee you have first' : !(state.beans > 0) ? 'Out of coffee beans' : '';
   return state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : !(pantry(state).meal[what] > 0) ? 'None of that in the bag' : '';

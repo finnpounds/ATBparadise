@@ -1,5 +1,5 @@
-// The player's progress: the build on the bike, the parts they own and what shape each is in,
-// tune-up kits, caps, and what has been found. Kept in the browser between visits.
+// The player's progress: the build on the bike, the parts they own and how used each was when they got it,
+// caps, and what has been found. Kept in the browser between visits.
 import { freshGear } from './gear.js';
 import { freshFishing } from './fishing.js';
 import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack, frontOf } from './catalogue.js';

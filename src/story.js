@@ -12,7 +12,7 @@ import { WORKSHOPS, SEGMENTS, SUMMITS, STASHES, PLATES, GARAGE, LITTER } from '.
 import * as world from './world.js';
 import { PEOPLE, person } from './people.js';
 import { BOOK } from './buildbook.js';
-import { PARTS, resolve } from './catalogue.js';
+import { PARTS, resolve, fitOf } from './catalogue.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { STATION, TABLES, KENDAMA, MINIGOLF, RANGE, COURSES, CATS } from './venues.js';
 import { ACTS } from './awards.js';
@@ -26,7 +26,7 @@ import * as repairs from './repairs.js';
 import { FIRST_DAY } from './firstday.js';
 import { prize } from './loot.js';
 import * as US from './units.js';
-import { LESSONS as BENCH, ALL_PAY, ALL_LUBE, ALL_SAID } from './lessons.js';
+import { LESSONS as BENCH, ALL_PAY, ALL_LUBE, ALL_SAID, AIR, airGoal } from './lessons.js';
 import { quest, paid } from './pay.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
@@ -236,7 +236,7 @@ const ISLAND_SIDE = !isle ? [] : [
   // Fishing was two steps of the story at first (Finn, 2026-12-21: it "should not be main story quest related ... at least on the
   // Starling Island"); nothing else waits for it.
   anglers().length && { id: 'fish', who: 'Hal', after: hut ? 'hut' : 'stashes', goal: `Land a fish: ${walt().name} knows where`, where: walt, count: act('fishing'), pay: 3,
-    say: (pad, touch) => `If you fancy it, Walt's down by the water most days with a rod, and you've got that old Zebco on the bike. Stop by the water and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}: Go fishing. Hold ${B(pad, touch, 'Cross', 'Cast', 'Space')} to load the rod and let go to cast. When ${B(pad, touch, 'Square', 'Set', 'R')} comes up big in the middle, press it. Reel while it rests, not while it runs.` },
+    say: (pad, touch) => `If you fancy it, Walt's down by the water most days with a rod, and you've got that old push-button rod on the bike. Stop by the water and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}: Go fishing. Hold ${B(pad, touch, 'Cross', 'Cast', 'Space')} to load the rod and let go to cast. When ${B(pad, touch, 'Square', 'Set', 'R')} comes up big in the middle, press it. Reel while it rests, not while it runs.` },
   KENDAMA && anglers().length && { id: 'kendama', who: () => walt().name, after: 'parcels', goal: 'Land a kendama trick at the bench', where: () => KENDAMA, count: act('kendama'), pay: 2,
     say: (pad, touch) => `When they're not biting I play kendama on the bench up the bank. ${B(pad, touch, 'Triangle', 'Act', 'Enter')} there. One button tosses it, the stick turns the ken to catch: centred the big cup, back the spike.` },
   fernLaunch() && { id: 'canoe', who: () => walt().name, after: 'parcels', goal: 'Paddle a canoe 650 ft', where: () => fernLaunch(), count: act('boat', 198), pay: 3,
@@ -286,7 +286,7 @@ export const CHALLENGES = paid([
   { id: 'sold', name: 'Three bikes sold', pay: 10, test: s => Object.keys(s.sold ?? {}).length >= 3 },
   { id: 'cat', name: 'An alleycat with a minute to spare', pay: 10, test: s => s.alleycat?.spare >= 60 },
   // Iced out: the four bling pieces (world.ICED), from any maps. Owned in the rider's save, so it counts across maps.
-  { id: 'iced', name: 'Iced out: the bust-down bike, the grill, the Rolex and the diamond socks', pay: 20,
+  { id: 'iced', name: 'Iced out: the bust-down bike, the grill, the gold watch and the diamond socks', pay: 20,
     test: s => 'iced-out-bust-down' in (s.owned?.frame ?? {}) && ['grill', 'rolex', 'diamond-socks'].every(id => s.closet?.includes(id)) },
 ]);
 
@@ -498,13 +498,20 @@ export function answered(s, id) {
   taught(s, q, out);
   return out;
 }
+// Dana's tire pressure lesson, if you are on it: { clicks, set, goal }, for the parts screen to show the way (skills.js airNow is the tree's).
+export function sideAir(s) {
+  const on = s.side?.on?.['school-air'];
+  if (!on || s.side.done.includes('school-air')) return null;
+  const clicks = Math.abs(fitOf(s.build).psi - on.psi);
+  return { clicks, set: clicks >= AIR, goal: airGoal(clicks, (s.odo ?? 0) - on.from) };
+}
 // The side quests open now, for the map's Missions tab.
 export function sideQuests(s) {
   const sd = s.side;
   if (!sd) return [];
   return sides(s).filter(q => sd.on[q.id] && !sd.done.includes(q.id)).map(q => {
     const c = q.count?.(s, fill(s, sd.on[q.id]));
-    return { id: `side:${q.id}`, group: 'Side quests', title: `${q.now?.(s) ?? q.goal}${soFar(c) || ''}`, note: `${whoOf(q)} asked${q.pay ? ` · ${q.pay} caps` : ''}`, at: q.where?.(s) ?? null };
+    return { id: `side:${q.id}`, group: 'Side quests', title: `${q.now?.(s, sd.on[q.id]) ?? q.goal}${soFar(c) || ''}`, note: `${whoOf(q)} asked${q.pay ? ` · ${q.pay} caps` : ''}`, at: q.where?.(s) ?? null };
   });
 }
 

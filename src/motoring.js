@@ -210,7 +210,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
   // What somebody says when you talk to them; and the once, a beer.
   function chat(b, k) {
     const C = b.crew; if (!C) return; const w = C.two[k]; C.last = k; C.talk = 3;
-    if (!C.gave && C.n > 0) { C.gave = true; addBeer(state, 'gansett', 1); speak(w.n, '', 'Here. Cold one.', 4); toast('A Narragansett, out of the cooler.', 3); act(C.folk[k], 'nod'); sound.pickup?.(); save(); return; }
+    if (!C.gave && C.n > 0) { C.gave = true; addBeer(state, 'gansett', 1); speak(w.n, '', 'Here. Cold one.', 4); toast('A Salt Marsh, out of the cooler.', 3); act(C.folk[k], 'nod'); sound.pickup?.(); save(); return; }
     speak(w.n, '', w.say[(C.said ??= [0, 0])[k]++ % w.say.length], 5); C.n++;
   }
 

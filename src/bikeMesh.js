@@ -13,7 +13,7 @@ import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, clipless, CLOTH, setPost } from './apparel.js';
 import { seatpost as seatpostMesh, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer as trailerMesh } from './fitments.js';
 import { barTrim } from './holds.js';
-import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, cageTo, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
+import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, cageTo, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, VEE_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { oneMesh } from './onemesh.js';
 import { lighten } from './coarse.js';
@@ -162,7 +162,7 @@ export const buildBike = (build, how = {}) => fine(!how.lite, () => { const g = 
 export function* bikeInSteps(build, how = {}) {
   for (const g = drawBike(build, how); ;) { const s = fine(!how.lite, () => g.next()); if (s.done) return s.value; yield; }
 }
-function* drawBike(build, { rider = true, who = null, lite = false, hang = false } = {}) {
+function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const rk = riderScale(who?.look?.height), parts = resolve(build);
   if (lite && who && (build.fit?.post == null || build.fit.post === setPost(parts.frame))) parts.fit.post = setPost(parts.frame, who.look?.height);   // somebody else's bike is set up for their own legs
   const L = layout(parts, rk);
@@ -734,16 +734,17 @@ function* drawBike(build, { rider = true, who = null, lite = false, hang = false
       ball(tape, wrap, 0.014, end);
       part('grips', steer).add(bake(tape));
       if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), line[2].clone().add(v(0, 0.008, -0.012))).rotation.x = leverTurn;   // hoods rolled up or down the bend
-      leverAt[s] = parts.levers.top ? line[2].clone().add(v(0, 0.036, 0.028)) : line[1].clone().lerp(line[2], 0.6).add(v(0, -0.01, 0));   // road cables run under the tape and come out by the stem
+      const out = d => round.getPointAt(0).add(v(-s * 0.002, d ? -0.0125 : -0.006, d ? -0.004 : 0.0115));      // every cable under the tape comes out where the wrap ends, by the stem: the brake's in front, the shifter's below (Finn, 2026-12-30, of the bar-ends)
+      leverAt[s] = parts.levers.top ? line[2].clone().add(v(0, 0.036, 0.028)) : out(0);
       if (shiftOf(s).type === 'dual') fit(shiftSlot(s), steer, shifter(shiftOf(s), mat), line[2].clone().add(v(0, 0.008, -0.012))).rotation.x = leverTurn;       // behind the brake lever's blade
-      shifterAt[s] = parts.levers.top ? line[1].clone().lerp(line[2], 0.6).add(v(0, -0.01, 0)) : leverAt[s];
+      shifterAt[s] = out(1);
     } else {
       const a = line[g0], dir = end.clone().sub(a);
       fit('grips', steer, orient(grip(parts.grips, mat, dir.length()), dir, s < 0), a);
       const sh = shiftOf(s), twist = sh.type === 'grip';
       if (parts.levers.id !== 'none') {             // the lever clamps inboard of the grip (and of a twist shifter)
         const at = back(line, g0, twist ? 0.068 : 0.012);
-        const lv = fit('levers', steer, orient(lever(parts.levers, mat), dir, s < 0), at.at);   // lined up with the grip, even on a bend
+        const lv = fit('levers', steer, orient(lever(parts.levers, mat, s < 0), dir, s < 0), at.at);   // lined up with the grip, even on a bend
         const turned = new THREE.Quaternion().setFromAxisAngle(v(1, 0, 0), leverTurn);              // then turned round the bar, as its clamp allows
         const round = lv.quaternion.clone().multiply(turned).multiply(lv.quaternion.clone().invert());
         lv.quaternion.multiply(turned);
@@ -758,7 +759,7 @@ function* drawBike(build, { rider = true, who = null, lite = false, hang = false
     if (shiftOf(s).type === 'barend') {     // a lever plugged into the end of the bar
       const d = end.clone().sub(line[line.length - 2]);
       fit(shiftSlot(s), steer, orient(shifter(shiftOf(s), mat), d, s < 0), end);
-      shifterAt[s] = end.clone();
+      if (!drop) shifterAt[s] = end.clone();      // under the tape on a drop bar
     }
   }
   if (!lite) barTrim(cockpit, bars, mat, barMetal, { fat: Math.max(0.0127, (bars.clamp ?? 25.4) / 2000), at: (s, d) => bends[s].getPointAt(Math.min(1, d / bends[s].getLength())) });
@@ -936,12 +937,17 @@ function* drawBike(build, { rider = true, who = null, lite = false, hang = false
   const bossF = sp.blade - 0.008;                  // the posts on the blades' inner front
   // Rear: up the stays, the posts on the back of each stay where it is at that height (the stays close in toward the top).
   const stayUp = stayTop.clone().sub(rear).normalize(), aft = v(0, stayUp.z, -stayUp.y);
-  const stayAt = rb / stayTop.distanceTo(rear), rearBrake = ssAt(stayAt).addScaledVector(aft, 0.008 + STAND), bossR = onSS(1, stayAt).x - 0.004;
-  const qf = basis(uF, fwd, false), qr = basis(stayUp, aft, true);
+  let stayAt = rb / stayTop.distanceTo(rear), upR = stayUp, aftR = aft;
+  if (look.bow) {                                  // stays that bow back: where one really is that far from the axle, and the way it runs there
+    for (let i = 0; i < 8; i++) stayAt *= rb / ssAt(stayAt).distanceTo(rear);
+    upR = ssAt(stayAt + 0.05).sub(ssAt(stayAt - 0.05)).setX(0).normalize(); aftR = v(0, upR.z, -upR.y);
+  }
+  const rearBrake = ssAt(stayAt).addScaledVector(aftR, 0.008 + STAND), bossR = onSS(1, stayAt).x - 0.004;
+  const qf = basis(uF, fwd, false), qr = basis(upR, aftR, true);
   // The front straddle yoke sits low over the tyre and forward of the crown, under the hanger; the rear one stands up the stays.
   // The Straddle height setting moves both yokes up or down, never below the arms' tips (partMesh brakeSet: 50 mm wide, 82 low)
   // and never into the tyre, whose top is L.R from the axle where the posts are rb.
-  const tipY = brakes.center ? CENTER_TIP : CANTI_WIDE(brakes) ? 0.05 : 0.082, straddle = y => Math.max(tipY + 0.01, L.R - rb + 0.013, y + (parts.fit.straddle ?? 0) / 1000);
+  const tipY = brakes.center ? CENTER_TIP : CANTI_WIDE(brakes) ? 0.05 : 0.082, straddle = y => Math.max(tipY + 0.01, L.R - rb + (CANTI_WIDE(brakes) ? 0.036 : 0.024), y + (parts.fit.straddle ?? 0) / 1000);
   const yokeF = v(0, straddle(brakes.center ? CENTER_YOKE : CANTI_WIDE(brakes) ? 0.075 : 0.095), brakes.center ? 0.012 : 0.025), yokeR = straddle(brakes.center ? CENTER_YOKE : CANTI_WIDE(brakes) ? 0.11 : 0.12);
   let hoseF, hoseR;
   const capColour = parts.ferrules?.end ?? 0x9a9da3;   // the end caps on the wires' tails
@@ -963,8 +969,8 @@ function* drawBike(build, { rider = true, who = null, lite = false, hang = false
     // The rear hose or cable comes along the chain stay and up into the caliper from in front.
     hoseR = { at: ro.stop.add(rear).add(v(rotorR, 0, 0)), into: ro.into };
   } else if (brakes.id !== 'none') {
-    fit('brakes', steer, brakeSet(brakes, mat, { boss: bossF, face, cable: false, yoke: yokeF, stand: STAND, cap: capColour, top: L.R - rb }), frontBrake).quaternion.copy(qf);
-    const rb2 = fit('brakes', bike, brakeSet(brakes, mat, { boss: bossR, face, cable: false, yoke: v(0, yokeR, 0), stand: STAND, cap: capColour, top: L.R - rb }), rearBrake);
+    fit('brakes', steer, brakeSet(brakes, mat, { boss: bossF, face, cable: false, yoke: yokeF, stand: STAND, cap: capColour, top: L.R - rb, track }), frontBrake).quaternion.copy(qf);
+    const rb2 = fit('brakes', bike, brakeSet(brakes, mat, { boss: bossR, face, cable: false, yoke: v(0, yokeR, 0), stand: STAND, cap: capColour, top: L.R - rb, track, mirrored: true }), rearBrake);
     rb2.quaternion.copy(qr);
     rb2.scale.x = -1;
   }
@@ -1070,8 +1076,8 @@ function* drawBike(build, { rider = true, who = null, lite = false, hang = false
     const cut = 1 + 0.09 * (parts.fit.slack ?? 0);   // the Cable slack setting: shorter or longer housing, so tighter or wider loops
     const drape = (from, to, inDir, slack = 1) => {
       slack *= cut;
-      const d = from.distanceTo(to), over = parts.levers.top && (from === leverAt[1] || from === leverAt[-1]), out = (over ? v(-Math.sign(from.x) * 0.45, 1, 0.1) : v(-Math.sign(from.x) * 0.28, -0.3, 1)).normalize();   // out of the top of an old road lever: up, and over the bar
-      return new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(out, d * 0.5 * slack), to.clone().addScaledVector(inDir.clone().normalize(), -d * 0.4 * slack), to).getPoints(12);
+      const d = from.distanceTo(to), taped = drop && (from === leverAt[1] || from === leverAt[-1] || from === shifterAt[1] || from === shifterAt[-1]), over = parts.levers.top && (from === leverAt[1] || from === leverAt[-1]), out = (over ? v(-Math.sign(from.x) * 0.45, 1, 0.1) : v(-Math.sign(from.x) * 0.28, -0.3, 1)).normalize();   // out of the top of an old road lever: up, and over the bar
+      return new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(out, d * (taped ? 0.8 : 0.5) * slack), to.clone().addScaledVector(inDir.clone().normalize(), -d * 0.4 * slack), to).getPoints(12);
     };
     const DOWN = v(0, -1, 0), onMid = p => p.clone().setX(0);
     const flat = d => d.clone().normalize();
@@ -1124,7 +1130,7 @@ function* drawBike(build, { rider = true, who = null, lite = false, hang = false
       housing(g, of, drape(from, at, seatDir.clone().negate(), 0.8 + up));
     };
 
-    const vb = brakes.type !== 'canti', bh = brakes.type === 'mini-v' ? 0.08 : 0.105;
+    const vb = brakes.type !== 'canti', bh = VEE_UP(brakes, L.R - rb);
     const noodle = (c, q) => onBrake(c, q, 0.05 + (q === qr ? bossR : bossF) - 0.045, bh + 0.035);
     const yoke = yokeR;   // the straddle yoke, up from the posts
     if (leverAt[1] && leverAt[-1] && brakes.id !== 'none') {
@@ -1484,9 +1490,6 @@ function* drawBike(build, { rider = true, who = null, lite = false, hang = false
   const layer = who?.kit?.layer === 'bike' && CLOTH[who.kit.over] ? { slot: 'cloth', id: who.kit.over, at: decks.cargo ? 'cargo' : decks.rack ? 'rack' : 'bars' } : null;
   if (layer?.at === 'bars') rolledUp(steer, CLOTH[layer.id], clamp.clone().add(v(0, -0.05, typeOf('barroll') ? 0.21 : 0.1)));
 
-  // Nobody on it: in the parts screen (hang) the headlamp you would wear hangs on the bars, across from the bike light, so it can be found there and picked (Finn, 2026-12-29).
-  if (hang && !rider && parts.headlamp?.lumens > 0) fit('headlamp', steer, lamp(parts.headlamp, mat), clamp.clone().add(v(-0.1, 0.035, 0.03))).rotation.x = -1.25;      // its strap hanging down behind
-
   // Rider (riderMesh.js): torso, head and hat move as one when standing; arms and legs are re-aimed every frame.
   yield;
   let limbs = null, body = null, dyed = [];
@@ -1517,7 +1520,7 @@ function* drawBike(build, { rider = true, who = null, lite = false, hang = false
   const tails = new Set();
   let headBeam = null; const headLenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
-  bike.userData = { L, hauls, k: rk, setback: parts.pedals.look?.pedal === 'clips' || clipless(parts.pedals) ? 0.112 : 0.088, slots, housed, decks, layer, kick, kickMount: ks?.mount, perchG: falls ? perch : null, falls, seatDir, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, onTube, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, chainAt: { ring: cx, r: ringR, upper }, hauls, k: rk, setback: parts.pedals.look?.pedal === 'clips' || clipless(parts.pedals) ? 0.112 : 0.088, slots, housed, decks, layer, kick, kickMount: ks?.mount, perchG: falls ? perch : null, falls, seatDir, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, onTube, spinF: 0, spinR: 0, stand: 0, level: 0 };
   // A part under 6 cm across is about a texel of the sun's shadow map (4.4 cm): its shadow can't be seen, so it isn't drawn
   // into the map. About a fifth of a bike's shadow draw calls.
   bike.updateMatrixWorld(true);

@@ -14,6 +14,7 @@ import * as world from '../world.js';
 const PI = Math.PI, { height } = world, WOOD = 0x8a6640, IRON = 0x3a3f44, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---- The lamp on the island hill. It went out in June and nobody went up, so a puddle came by it (story-water.md); you light it in June, and it has been lit since. ----
+const EDGE = 48;      // meters from the lamp: how far that summer goes. A guess
 export function* lamp(D, q, W, H) {
   const { S, input, sound } = D, { s, aim, finish, meet, chat, far, stand, keep, who, linger, spot } = H, wendell = who('Wendell', q.at), [x, z, f] = q.spots[0], pool = [x + Math.sin(f) * 4.2, z + Math.cos(f) * 4.2];
   const g = new THREE.Group(), glass = new THREE.Mesh(B(0.3, 0.42, 0.3), new THREE.MeshBasicMaterial({ color: 0xffc56b, transparent: true, opacity: 0.12, depthWrite: false })), door = new THREE.Group(), light = new THREE.PointLight(0xffb45a, 0, 26, 1.1);
@@ -24,7 +25,9 @@ export function* lamp(D, q, W, H) {
     const at = { x, z }; let june = false, here = D.state.year;
     if (!s.lit) {
       aim(q, W.goal, at); while (far(x, z) > 9) yield* S.wait(0.2); S.say(W.look, 4);
-      const pools = createSeasonPools({ scene: S.scene, world, id: MAP_ID, spots: [pool], state: D.state, water: D.host.pools.water, list: D.host.pools.list, sound, rumble: (...a) => input.rumble?.(...a), may: () => june === !!s.lit, cross: to => { june = !june; if (june) { p.mesh.scale.set(0.8, 1, 0.8); p.mesh.updateMatrix(); } D.host.month(june ? to.year : here); S.say(june ? W.june : W.home, 3); } }), [p] = pools.all; S.later(() => { if (pools.all.includes(p)) pools.dry(p); if (june) D.host.month(here); });
+      const pools = createSeasonPools({ scene: S.scene, world, id: MAP_ID, spots: [pool], state: D.state, water: D.host.pools.water, list: D.host.pools.list, sound, rumble: (...a) => input.rumble?.(...a), may: () => june === !!s.lit, cross: to => { june = !june; if (june) { p.mesh.scale.set(0.8, 1, 0.8); p.mesh.updateMatrix(); } D.host.month(june ? to.year : here); D.apart = june ? { id: q.id, words: [W.shutIt, W.light] } : null; S.say(june ? W.june : W.home, 3); } }), [p] = pools.all; S.later(() => { if (pools.all.includes(p)) pools.dry(p); D.apart = null; if (june) D.host.month(here); });
+      // That summer is only as big as the hill: a little way off you hear the lamp's door, and farther than that you are back beside it (Finn, 2026-12-29: "maybe once you get outside of a certain little zone, it just teleports you back and tells you to shut the door somehow").
+      S.par((function* () { for (let heard = 0; ;) { yield; const d = june ? far(x, z) : 0; if (d < EDGE - 18) { heard = 0; continue; } if (!heard) { heard = 1; sound.clank(); S.say(W.edge[s.lit ? 1 : 0], 3); } if (d < EDGE || D.host.activities.busy() && !D.host.activities.standing()) continue; yield* S.fade(1, 0.4); if (june) { const to = [x - Math.sin(f) * 4, z - Math.cos(f) * 4], A = D.host.activities, me = A.walker(); if (me) { me.position.set(to[0], height(...to), to[1]); me.rotation.y = f; A.bring(); } D.place(...to, f); sound.clank(); S.say(W.back2[s.lit ? 1 : 0], 3.5); } yield* S.fade(0, 0.6); } })());
       let wet = true; S.par((function* () { while (wet) pools.frame(yield, { ...D.me() }); })()); aim(q, W.goal, { x: pool[0], z: pool[1] }, W.through);
       while (!june) yield; aim(q, W.shut, at); yield* D.taken(at, W.shutIt, 3); sound.clank(); yield* H.tween(0.4, shut); yield* D.taken(at, W.light, 3); sound.tone({ noise: true, freq: 2600, len: 0.35, vol: 0.06 }); yield* S.wait(0.35); lit(true); s.lit = 1; H.chime(587); keep();
       aim(q, W.back, { x: pool[0], z: pool[1] }); S.say(W.hurry, 3); while (june) yield;

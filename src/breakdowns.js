@@ -137,6 +137,14 @@ export function fixes(state) {
   return out;
 }
 
+// What you haven't got for it, when none of the fixes can be done here: [the thing the fix is done with, what sells it], for one clear sentence.
+export function lacking(state) {
+  const t = state.trouble, k = kitOf(state);
+  if (!t || fixes(state).some(o => o.ok)) return null;
+  if (!k.roll) return { need: { flat: t.burp ? 'a pump' : 'tire levers and a pump', chain: 'a chain tool', loose: 'a multitool', spoke: 'a spoke key' }[t.kind], from: `It’s in the tool roll: ${ROLL_PRICE} caps at any workshop.` };
+  return { need: 'a spare tube or a patch kit', from: `${TUBE_PRICE} caps at any workshop.` };      // (with the roll, a flat is the only one that can still want something)
+}
+
 // Fix it: uses up what the fix takes. Returns what was done, in words, or null if it can't be.
 export function fix(state, id) {
   const f = fixes(state).find(o => o.id === id), k = kitOf(state), t = state.trouble;

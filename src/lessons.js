@@ -12,10 +12,13 @@
 import { STOCK, PARTS, normalise, resolve, why, gearing, title, fitOf } from './catalogue.js';
 import { kitOf, on as breaks, troubleName } from './breakdowns.js';
 import { offOf } from './stand.js';
+import * as US from './units.js';
 
 const B = (pad, touch, a, b, c) => touch ? b : pad ? a : c;
 export const BENCH = normalise(STOCK), BIKE = '’92 Cordillera';
-const AIR = 3;        // clicks of the tyre pressure that count as a change
+export const AIR = 3, AIR_RIDE = 60;        // clicks of the tyre pressure that count as a change, and the metres to ride on it
+// What to do next about it, for the list and the goal line. clicks: how far it is from where it was. ridden: metres on it since.
+export const airGoal = (clicks, ridden) => clicks < AIR ? `Tire pressure: three clicks softer or firmer${clicks ? ` (${clicks} of ${AIR})` : ''}` : `Ride on your new pressure: ${US.feet(Math.max(0, AIR_RIDE - ridden))} to go`;
 const APART = 3;      // parts off the bike at once
 
 const partOf = (slot, id) => PARTS[slot].find(p => p.id === id);
@@ -32,11 +35,12 @@ export const turns = ([ring, cog]) => ring / cog;
 const GEARS = [[46, 12], [24, 28], [24, 12]];
 
 export const LESSONS = [
-  { id: 'school-air', name: 'Tyre pressure', note: 'Free, and you feel it most', goal: 'Change your tyre pressure and ride on it', pay: 3,
+  { id: 'school-air', name: 'Tire pressure', note: 'Free, and you feel it most', goal: 'Change your tire pressure and ride on it', pay: 3,
     begin: s => ({ psi: fitOf(s.build).psi, from: s.odo ?? 0 }),
-    done(s, base) { if (Math.abs(fitOf(s.build).psi - base.psi) < AIR) base.from = s.odo ?? 0; return (s.odo ?? 0) - base.from > 60; },
-    say: (pad, touch) => `Start with air. It costs nothing and you’ll feel it more than any part I sell. Open ${B(pad, touch, 'Parts (Create)', 'Parts', 'the parts (I)')}: Bike, Bike fit, Tyre pressure. Three clicks softer for the dirt, or three firmer for the road. Then ride up the street on it.`,
-    learn: 'Soft tyres wrap round stones, so they grip and stop shaking you. Too soft and the rim hits the rock. Firm ones roll quicker on pavement and skip about on dirt. A fat tyre wants less air than a thin one. Nobody agrees on the number, so let some out and see.' },
+    done(s, base) { if (Math.abs(fitOf(s.build).psi - base.psi) < AIR) base.from = s.odo ?? 0; return (s.odo ?? 0) - base.from > AIR_RIDE; },
+    now: (s, base) => airGoal(Math.abs(fitOf(s.build).psi - base.psi), (s.odo ?? 0) - base.from),
+    say: (pad, touch) => `Start with air. It costs nothing and you’ll feel it more than any part I sell. Open ${B(pad, touch, 'Parts (Create)', 'Parts', 'the parts (I)')}: Bike, Bike fit, Tire pressure. Three clicks softer for the dirt, or three firmer for the road. Then ride up the street on it.`,
+    learn: 'Soft tires wrap round stones, so they grip and stop shaking you. Too soft and the rim hits the rock. Firm ones roll quicker on pavement and skip about on dirt. A fat tire wants less air than a thin one. Nobody agrees on the number, so let some out and see.' },
   { id: 'school-oil', name: 'Oil a chain', note: 'Two minutes, and it runs easier', goal: 'Oil your chain', pay: 3,
     begin(s) { s.lubed = 0; s.lube = (s.lube ?? 0) + 1; },
     done: s => s.lubed > 0,

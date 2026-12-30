@@ -44,7 +44,7 @@ export const YEAR_TRIPS = [{ id: 'about', name: 'Back for a visit', kind: 'world
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
   out: [['seat', 'The seat by the window']],
-  book: [['road', 'The first day'], ['shed', 'The jacket'], ['splash', 'The first pothole'], ['fill', 'Gravel'], ['walt', 'The second pothole'], ['climb', 'Up the hill'], ['three', 'The third pothole'], ['meet', 'Whose jacket it is'], ['feel', 'Front and back'], ['down', 'All the way down']],
+  book: [['road', 'The first day'], ['shed', 'The jacket'], ['splash', 'The first pothole'], ['fill', 'Gravel'], ['walt', 'The second pothole'], ['feel', 'Front and back'], ['climb', 'Up the hill'], ['three', 'The third pothole'], ['meet', 'Whose jacket it is'], ['down', 'All the way down']],
   in: [['stop', 'The last stop']],
   dusk: [['platform', 'Hal'], ['bike', 'Your bike'], ['lamps', 'The lamps'], ['table', 'Dominoes'], ['stand', 'Make it go'], ['tree', 'It comes with the job'], ['loose'], ['yours', 'The drawbridge'], ['wet', 'Rain'], ['street', 'April on the street'], ['after']],
   day: [['morning', 'The other side'], ['up'], ['lift', 'The little lift'], ['round'], ['signal', 'The station signal'], ['rest'], ['ask', 'Before the train']],
