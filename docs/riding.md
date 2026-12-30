@@ -132,9 +132,9 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   better", "skidding should make you slow down a little bit more ... just a little more. I like being able to skid far", "getting up to
   speed a little bit faster from a standstill ... you get stuck and you have to shift down a bunch"). A lever bites early (`bite` in
   physics.js: x(1.5 - 0.5x), so half a pull is five eighths of the brake); the back brake short of locking is 0.6 of the front (was 0.5);
-  every brake is 12% stronger (tune.js), worn pads lose at most 28% (was 40%) and wet rims 30% (was 40%). Stock bike from 30 km/h on
+  every brake is 12% stronger (tune.js), pads don't wear, and wet rims 30% (was 40%). Stock bike from 30 km/h on
   dirt: front a quarter pull 12.8 m (was 16.9), half 7.4 m (9.2), all of it 4.8 m (the tyre's limit, unchanged); rear at 80% 8.8 m
-  (11.4); a worn-out Karakoram 6.5 m (8.0); XT V-brakes soaked 6.1 m (7.9). Braking in a corner keeps more grip to turn with (at least
+  (11.4); XT V-brakes soaked 6.1 m (7.9). Braking in a corner keeps more grip to turn with (at least
   55% of it, was 45%; hard front braking on loose ground 75%, was 60%). A skid from 30 km/h runs 8.3 m seated, 12.8 standing (9.3, 14.1).
   From a standstill the first shove is 60% harder, fading by 11 km/h (`SHOVE`), and a seated rider uses the whole surge, easing to the
   seated half by 22 km/h: 0-25 km/h seated 3.1 s (3.3). Stopped in top gear with the gears by hand: 10 km/h in 1.0 s after one shift (1.4 s

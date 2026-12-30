@@ -2,6 +2,7 @@
 // weather system with gates"): a slab of country hanging over the sea, a storm that goes round it and never stops, and four gates through that, each a bicycle rim as wide as a field, each opened by itself.
 // The land up there is the map's own (tools/chainstay.mjs, `places.sky`). Rules and places here, for the drawing (skytownMesh.js), whatever flies (planesky.js) and the story; all placement is Claude's. No dice.
 import * as world from './world.js';
+import { yaw } from './plane.js';
 
 export const SKY = world.SKY;                                                           // { n, x, z, y, rim: how far the edge is, every 5 degrees from east by south } or null
 export const STORM = { r: 330, wide: 95, low: 150, high: 420, out: 1 };                         // m: the middle of the ring, how thick, from what height to what; out: how many times as far out it stands (the story lets it go)
@@ -32,6 +33,12 @@ export const sky = SKY && {
     air.x = (-dz / r * 15 + dx / r * out) * f; air.z = (dx / r * 15 + dz / r * out) * f; air.y = Math.sin(x * 0.05 + z * 0.04) * 4 * f; air.rough = f; return air;
   },
 };
+// Story mode, before the way in is open: the storm lets nothing through, over the top of it or out of a gate. Whatever flies (p: x, y, z, heading) is put back outside the ring and brought round to face away. Whether it was.
+export function turnBack(p, dt) {
+  const dx = p.x - SKY.x, dz = p.z - SKY.z, r = Math.hypot(dx, dz) || 1, R = STORM.r + STORM.wide * 0.5; if (r > R || p.y < STORM.low) return false;
+  const k = Math.min(1, dt * 2.5), out = Math.atan2(dx, dz), a = Math.atan2(Math.sin(out - p.heading), Math.cos(out - p.heading)); yaw(p, a * k);
+  p.x += dx / r * Math.min(R - r, 60 * dt); p.z += dz / r * Math.min(R - r, 60 * dt); return true;
+}
 let done = false;
 export function laySky() { if (!SKY || done) return SKY; done = true; world.addSolid(VALVE.x, VALVE.z, 0, 1, VALVE.r, VALVE.r); return SKY; }
 export const skyBoxes = () => SKY ? [[VALVE.x, VALVE.z, 0, 6, 6, VALVE.tall]] : [];

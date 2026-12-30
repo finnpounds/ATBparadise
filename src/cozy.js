@@ -338,7 +338,7 @@ export function createCozy(d) {
   // ---- The parts tables: weekend.js's swaps, without its Sunday ----
   const SELL = [['The one in the mill cap', 1], ['The one with the ponytail', 3], ['The empty table', 6]], meetNo = () => 5000 + S.day;
   function table(k) {
-    const [name, i] = SELL[k], who = { id: `market${k}`, i, name }, n = meetNo(), shape = c => `${Math.round(c * 100)}%`, says = w => d.toast(`${name}: “${w}”`, 4);
+    const [name, i] = SELL[k], who = { id: `market${k}`, i, name }, n = meetNo(), shape = c => c < 1 ? 'used' : 'new', says = w => d.toast(`${name}: “${w}”`, 4);
     if (k === 2) { const free = W.meet(state, n).free; return d.activities.menu('An honesty box and nobody there', free ? [{ label: W.named(free), note: `${SLOTS[free.slot]} · ${shape(free.c)} · the card says "take it, somebody gave it to me"`, go() { W.meet(state, n).free = null; d.get(free, 'the honesty box at the night market', 'Free'); } }] : [{ label: 'An empty tray', note: 'and a thank you, in pencil', go() {} }], { back: 'Leave it' }); }
     if (state.free) return d.toast('Free build is on: every part is yours already, so there is nothing to swap.', 4);
     const left = W.stallOf(state, n, who, false), after = W.wants(n, i).map(s => SLOTS[s].toLowerCase()).join(' and '); if (!left.length) return says("That's me cleaned out. Have some noodles.");

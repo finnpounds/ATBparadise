@@ -33,6 +33,7 @@ if (mode === 'child') {                      // the storage comes in, what was d
       for (const n in a.notes ?? {}) if (JSON.stringify(b.notes?.[n]) !== JSON.stringify(a.notes[n])) bad.push(`its note ${n}`);
     }
     const { state, save } = await import(src + 'game.js'), { PARTS, unpack } = await import(src + 'catalogue.js'), rider = was[Object.keys(was).find(k => k.startsWith('altbike.rider')) ?? 'altbike.save'];
+    const { KIT_WORTH = 0 } = await import(src + 'economy.js'); rider.caps += ((rider.settings?.stockWas ?? rider).kits ?? 0) * KIT_WORTH;      // tune-up kits are paid back in caps
     for (const k of ['caps', 'odo']) if (state[k] !== rider[k]) bad.push(`${k} ${rider[k]} became ${state[k]}`);
     if ((state.garage?.length ?? 0) !== (rider.garage?.length ?? 0)) bad.push(`${rider.garage.length} bikes in the garage became ${state.garage?.length}`);
     for (const [slot, id] of [...Object.entries(state.build), ...(state.garage ?? []).flatMap(b => Object.entries(b.build))]) if (id !== 'none' && PARTS[slot] && !PARTS[slot].some(p => p.id === id)) bad.push(`${slot} ${id} on a bike is not a part`);

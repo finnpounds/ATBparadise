@@ -20,8 +20,8 @@ export const ruled = s => SECOND ? !!s.pilot?.on : !story(s);
 export const flies = s => !!(s.pilot?.fly || s.heliCall), calls = s => !!(s.pilot?.call || s.heliCall);
 // A save from before there was anything to earn keeps the helicopter, called or not. `old`: this rider has been about before (main.js asks once, as the map loads).
 export function settle(s, old) { if (s.pilot || SECOND) return; s.pilot = old || s.heliCall || s.glides?.heli ? { hat: 0, fly: 1, call: 1, done: {} } : { hat: 0, done: {} }; }
-// The one call for a told story: from now on Bunty is by the pads, and what isn't earned is asked for. Nothing in a story calls it yet.
-export function openPilot(s) { (s.pilot ??= { hat: 0, done: {} }).on = 1; }
+// The one call for a told story: from now on Bunty is by the pads. free: with nothing to earn first, as in Story mode, where the helicopter was yours to fly before Bunty came (main.js, 2026-12-30).
+export function openPilot(s, free = false) { Object.assign(s.pilot ??= { hat: 0, done: {} }, { on: 1 }, free && { fly: 1, call: 1 }); }
 
 // In a story game the one flying helicopter is enough: once any island's is yours to fly, it comes on every island (`state.heliCall`, the rider's save, goes
 // with you). An island whose own is still grounded keeps its rule (helifix.js): that one is mended first.
@@ -127,4 +127,25 @@ export function eta(h, spot) {
 export function flyOff(h, dt, exit, x, z) {
   flyHome(h, dt, { ...exit, y: height(exit.x, exit.z) + 70 }, height, HALF);
   return Math.hypot(h.x - x, h.z - z) > 620 || Math.hypot(h.x - exit.x, h.z - exit.z) < 60;
+}
+
+// ---- The outline it stands in (Finn, 2026-12-30: "this sort of zone for where you should press a button to get in the helicopter should be a little larger ... Should be when you're around it, and it should have
+// some degree of collision"): boxes on the ground, [middle across, middle along, half as wide, half as long], nose along +z as heliMesh.js draws it: the cabin on its skids, the bike's carrier, the tail. One outline for where
+// the button works and for what stops you, whichever helicopter it is: a pad's own, one parked, a far station's. REACH: how far off the outline the button works (a guess).
+export const HULL = [[0, 0.45, 1.02, 1.8], [-1.25, 0.05, 0.3, 1.4], [0, -3.1, 0.3, 1.8]], REACH = 3.5, TALL = 2.4;
+export function offHull(h, x, z) {
+  const s = Math.sin(h.heading), c = Math.cos(h.heading), dx = x - h.x, dz = z - h.z, u = dx * c - dz * s, v = dx * s + dz * c;
+  return Math.min(...HULL.map(([a, b, w, l]) => Math.hypot(Math.max(0, Math.abs(u - a) - w), Math.max(0, Math.abs(v - b) - l))));
+}
+export const byHull = (h, x, z) => offHull(h, x, z) < REACH;
+// Solid while it stands: stand(list) makes the ones in the list the only ones that stop anybody. Each { x, y, z, heading }, the same object for as long as it stands there.
+export function createStood() {
+  const up = new Map();
+  return list => {
+    for (const [h, boxes] of up) if (!list.includes(h)) { for (const [x, z] of boxes) world.dropSolid(x, z); up.delete(h); }
+    for (const h of list) if (!up.has(h)) {
+      const s = Math.sin(h.heading), c = Math.cos(h.heading);
+      up.set(h, HULL.map(([a, b, w, l]) => { const x = h.x + a * c + b * s, z = h.z - a * s + b * c; world.addSolid(x, z, s, c, w, l, TALL, h.y + TALL); return [x, z]; }));
+    }
+  };
 }

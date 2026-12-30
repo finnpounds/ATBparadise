@@ -82,11 +82,11 @@ const patched = (mat, key, vert, frag) => {
   return mat;
 };
 const SOFT = 'float sqH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nfloat sqIn(float x, float lo, float hi, float w){ return clamp((min(x + w, hi) - max(x - w, lo)) / (2. * w), 0., 1.); }\n';
-// The ground: a patchwork of slightly different tones, as the rest of the land has; bricks where there is brick and you are near enough to see them.
+// The ground: a patchwork of slightly different tones, as the rest of the land has. The brick walks too: single bricks were too busy underfoot (Finn, 2026-12-29).
 const groundMaterial = () => patched(new THREE.MeshLambertMaterial({ vertexColors: true }), 'sqGround', ['attribute float what; varying float vWhat; varying vec2 vAt;', 'vWhat = what; vAt = position.xz;'], [SOFT + 'varying float vWhat; varying vec2 vAt;', `
   { float patch0 = sqH(floor(vAt * .5)), fine = sqH(floor(vAt * 6.)), near = 1. - smoothstep(.02, .09, length(fwidth(vAt)));
     if (vWhat > 4.5) { diffuseColor.rgb = sqGrass * (.93 + .14 * patch0) * (1. + .12 * (fine - .5) * near); }
-    else if (vWhat > .5 && vWhat < 1.5) { vec2 b = vAt * vec2(4., 8.); b.x += .5 * mod(floor(b.y), 2.); vec2 f = abs(fract(b) - .5); diffuseColor.rgb *= .95 + .08 * patch0; diffuseColor.rgb *= mix(1., (.86 + .26 * sqH(floor(b))) * (1. - .28 * max(step(.45, f.x), step(.42, f.y))), near); }
+    else if (vWhat > .5 && vWhat < 1.5) diffuseColor.rgb *= .965 + .07 * patch0;
     else diffuseColor.rgb *= .955 + .07 * patch0 + .06 * (fine - .5) * near;
     float lies = vWhat < .5 ? .25 : vWhat > 4.5 ? 1. : .55; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.77, .82, .88), clamp(sqSnow * 1.5 - .5 * patch0, 0., 1.) * lies); }`,
   'totalEmissiveRadiance += (diffuseColor.rgb + .02) * vec3(1., .72, .42) * texture2D(sqPools, (vAt - sqBox.xy) / sqBox.zw).r * smoothstep(.2, .75, sqNight) * .75;']);
