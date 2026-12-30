@@ -29,6 +29,8 @@ import { LINE, holdFor, catchOn, swingOn } from './slingline.js';
 import { createSlinglineMesh } from './slinglineMesh.js';
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH, thrown } from './ragdoll.js';
 import { createSideMarks } from './sidemarks.js';
+import { createReachMesh } from './buttonring.js';
+import { outAt } from './buttonreach.js';
 import { createMinimap, LIFT_COLOR } from './minimap.js';
 import { createWay, lines as wayLines } from './wayto.js';
 import { freshQuiet, stepQuiet } from './quiet.js';
@@ -2996,6 +2998,7 @@ const storyPin = new THREE.Group();
   storyPin.visible = false;
   scene.add(storyPin);
 }
+const reachRing = createReachMesh(scene, world, pressAt); let reachBy = '', reachWas = 0;
 const sideMarks = BARE ? createSideMarks(scene, world) : null;      // over each side mission of Story mode
 // Missions (Finn, 2026-12-19: "a menu where you can view missions and highlight them and get map waypoints"): everything there
 // is to do for someone, listed on the full map's Missions tab: the story's next step, Pete's saddlebag, Mo's sprint, the people
@@ -3193,6 +3196,12 @@ function goalFrame(now) {
   objectiveLine(g, g?.target && Math.round(Math.hypot(g.target.x - H.x, g.target.z - H.z)));
   placeStoryPin(now);
   if (BARE) sideMarks.frame(now, camera.position, H, window.yearSides?.() ?? [], g?.target, second?.S.quiet && !sprint && !photo.busy());
+  { // The circle round what the button would do here (buttonring.js): while it is yours to press.
+    const how = activities.onFoot() ? 'foot' : upOn() ? 'up' : 'bike', mine = (how === 'foot' || !activities.busy()) && !sprint && !alleycat && !crash && !meetups.racing() && !dares.run() && !activities.racing() && !photo.busy() && (!second || second.S.quiet)
+      && !(liftRide.on() || trains.on() || metro.on() || flying.on() || boating.on() || motoring.on() || cozy?.on() || homeDays?.on() || railbiking?.on()) && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen();
+    if (how !== reachBy) { reachBy = how; reachRing.reach.clear(); }
+    reachRing.frame(now, Math.min(0.1, Math.max(0, (now - reachWas) / 1000)), { x: H.x, y: H.y ?? bike.y, z: H.z }, mine, s => BARE && (window.yearSides?.() ?? []).some(m => outAt(s, m.at.x, m.at.z) < 0.5)); reachWas = now;
+  }
   const w = state.waypoint;                          // the beam of a lesson goes out as you reach the one who waits there
   if (school && w?.for?.startsWith('skill:')) beam.visible = Math.hypot(w.x - H.x, w.z - H.z) > 14 && !school.watching();
 }
@@ -7645,6 +7654,16 @@ function offersHere() {
   if (big === 1 && (all[0].direct || all[0].card)) return { list: all.slice(0, 1), ask: false };
   return { list: all, ask: all.length > 0 };
 }
+// What the button would do if you stood at (x, z), as a key, or '' (buttonreach.js feels its way round it to find how far it reaches). Stood still, whatever you are doing now. What is anywhere, or only a passer-by, is no place.
+const NO_PLACE = /^(get on your |fix the |give up|let |hang out with |join |stop with |go fishing|race )/;
+const upOn = () => horseback.on() || skiing.on() || skating.on();      // on those the button is for getting off, or a story's
+function pressAt(x, z) {
+  if (upOn()) { const o = second?.offered(x, z)[0]; return o ? `|${o.words}` : ''; }
+  if (activities.onFoot()) { const o = activities.pressAt(x, z); return o ? `${o.name}|${o.say}` : ''; }
+  const { x: bx, z: bz, vx, vz } = bike;
+  try { Object.assign(bike, { x, z, vx: 0, vz: 0 }); const o = offersHere().list.find(o => !o.small && !NO_PLACE.test(o.label)); return o ? `${o.where ?? ''}|${o.label}` : ''; }
+  finally { Object.assign(bike, { x: bx, z: bz, vx, vz }); }
+}
 // The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
 function offerWords() {
   if (motoring.on()) return motoring.prompt();
@@ -7802,7 +7821,7 @@ function lendStage() {
   // What lies about to be found is put away while a scene has the world, and out again, as it was, while the game is yours.
   // Up in the air or out on the water when a scene begins: you are back where you took it from, and what waits about for you to fly is out of the picture.
   const setDown = () => { const p = planes.plane(), h = p ? planes.from() : flying.on() ? flying.pad() ?? flying.launches()[0] : null; if (flying.on()) flying.abandon(); motoring.rest(); planes.rest(); mountGames?.quit(); if (horseback.on() && !livestock.horses().find(c => c.ridden)?.own) horseback.stop(true); if (h) Object.assign(bike, { x: h.x, z: h.z, y: world.height(h.x, h.z), vx: 0, vy: 0, vz: 0, grounded: true }); };
-  const loose = [...plates, ...litter, ...capAt.map(c => c?.[0]), beam, storyPin, sideMarks?.group].flatMap(o => o?.isObject3D ? [o] : Object.values(o ?? {}).filter(k => k?.isObject3D)), were = new Map();
+  const loose = [...plates, ...litter, ...capAt.map(c => c?.[0]), beam, storyPin, sideMarks?.group, reachRing.mesh].flatMap(o => o?.isObject3D ? [o] : Object.values(o ?? {}).filter(k => k?.isObject3D)), were = new Map();
   const put = out => { boxMesh.away(!out); for (const o of loose) if (out) o.visible = were.get(o) ?? o.visible; else { were.set(o, o.visible); o.visible = false; } };
   // The shops' yards and your own are built by the game while it is yours, and would stand on in the scenes after it: Seven Owners has pictures of its own there.
   const yardsOut = out => { if (STORY_ID !== 'second') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
