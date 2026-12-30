@@ -7447,7 +7447,8 @@ function skiCounter() {
 const DESK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const onLoan = id => DESK && (lent.has(id) || !(id === 'ski' ? hasSkis(state) : state.skate));
 function myGear() {
-  const mine = SECOND ? [BARE && !second?.holds && (DESK || treeOpen(state, 'ski')) && 'ski', BARE && !second?.holds && (DESK || treeOpen(state, 'board')) && 'skate'].filter(Boolean) : null; if (mine && !mine.length) return [];
+  const mine = SECOND ? [BARE && !second?.holds && (DESK || treeOpen(state, 'ski')) && 'ski', BARE && !second?.holds && (DESK || treeOpen(state, 'board')) && 'skate'].filter(Boolean) : null, his = BARE && !second?.holds ? (window.yearFinn?.() ?? []).map(o => ({ ...o, id: 'whistle', can: true, why: o.note })) : [];      // (Finn's whistle: year/finn.js)
+  if (mine && !mine.length) return his;
   const on = skiing.on() ? 'ski' : skating.on() ? 'skate' : null, me = activities.standing(), [x, z] = me ? [me.x, me.z] : [bike.x, bike.z];
   const still = on === 'ski' ? !liftRide.on() && skiing.skier().grounded && Math.hypot(bike.vx, bike.vz) <= 2.5 : on === 'skate' && skating.still();
   const busy = !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && (unmounted() || horseback.on() && !liftRide.on()) && !alleycat && !meetups.racing() && !dares.run());
@@ -7456,7 +7457,7 @@ function myGear() {
       if (o.on) return o.id === 'ski' ? skisOff() : boardOff();
       if (on === 'ski') skisOff(); else if (on) skating.stop(); else if (!activities.bring()) return;   // on foot: the bike to you first, as at a lift
       if (o.id === 'ski') { deskSnow = DESK && !skiing.lies(bike.x, bike.z); skisOn(onLoan('ski')); } else boardOn(o.kind, onLoan('skate'));
-    }) })), ...steedRow(busy || !!on)];
+    }) })), ...steedRow(busy || !!on), ...his];
 }
 function skateOffers() {
   if (!skating.still()) return [];
