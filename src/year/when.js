@@ -8,9 +8,9 @@ import { load } from '../second/save.js';
 const HERS = 'Wren’s year', MINE = 'Your year', CAME = 7;      // CAME: October, as the game counts its months (0 is March)
 // Trains have no clock of their own: the month, and the time of day that is out of the window. (Not the last ones, which say it themselves: nor are they here, so nothing is said over them.)
 const TRAINS = { out: ['October', 'afternoon'], in: ['October', 'evening'], over: ['November', 'evening'], arrive: ['December', 'night'],
-  mild: ['March', 'morning'], july: ['July', 'morning'], tank: ['July', 'night'], sept: ['September', 'afternoon'] };
+  aboard3: ['February', 'morning'], aboard4: ['May', 'morning'], aboard5: ['July', 'evening'], mild: ['March', 'morning'], july: ['July', 'morning'], tank: ['July', 'night'], sept: ['September', 'afternoon'] };
 const NAMED = { bridge: 'December 31', thaw: 'February' };      // where the snow or the light wanted another month than the day it is
-export const BOOK_PARTS = ['book', 'nights', 'soup', 'real', 'flat'], ITSELF = ['last', 'before', 'first', 'homeward'];
+export const TAKEN_OUT = ['aboard3', 'aboard4', 'aboard5'], BOOK_PARTS = ['book', 'nights', 'soup', 'real', 'flat'], ITSELF = ['last', 'before', 'first', 'homeward'];
 export const timeOf = h => h < 5 || h >= 21 ? 'night' : h < 8 ? 'early morning' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
 const nth = name => (MONTHS.indexOf(name) - CAME + 12) % 12;      // months since the October you came
 // part: which; now: { hour, month } of the world as it stands, where there is one. [where, when, whose] or null.

@@ -4,7 +4,7 @@ import { MAPS, MAP_ID, mapOfPart } from '../maps.js';
 import { choose } from '../cloud.js';
 import { load, noted, setOff } from '../second/save.js';
 import { after, past } from '../second/story.js';
-import { BOOK_PARTS } from './when.js';
+import { BOOK_PARTS, TAKEN_OUT } from './when.js';
 import { TRIP as W } from './words.js';
 
 // The part each island opens with, in the order of the line; and from when there is any going back at all: with the bridge up and the book's first two chapters behind you.
@@ -27,4 +27,4 @@ export function* whereTo(D, on = null) {
 }
 const platformOf = D => { const q = D.me(); return { x: q.x, z: q.z, face: D.b.heading }; };
 // The next island of the story, from the part you are at: a chapter of the book is read on the way there.
-export const nextStop = () => { let p = after(load().part); while (p && BOOK_PARTS.includes(p.id)) p = after(p.id); return p ? mapOfPart(p.id) : null; };
+export const nextStop = () => { let p = after(load().part); while (p && (BOOK_PARTS.includes(p.id) || TAKEN_OUT.includes(p.id))) p = after(p.id); return p ? mapOfPart(p.id) : null; };

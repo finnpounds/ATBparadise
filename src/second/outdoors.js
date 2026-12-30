@@ -396,7 +396,7 @@ export async function playWorld(host, guest = null) {
   };
   // A small scene in the middle of a free stretch: run has the frames, and then the game is yours again where the bike was put (D.place).
   D.aside = function* (run) {
-    const k = { goal }; kept.push(k); const it = run(); try { yield* S.fade(1, 0.35); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
+    const k = { goal }; kept.push(k); const it = run(); try { yield* S.fade(1, 0.35); S.say(''); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
     // The story may set a new goal meanwhile (a second small scene begun as the first one's black goes): that is the one there is after it, not the one there was.
     for (let dt; ;) { let r; within++; try { r = it.next(dt); } finally { within--; } if (r.done) break; dt = yield r.value; } yield* S.fade(1, 0.4);
     D.hush(); D.show('none'); D.buttons(null); S.hint(); S.wide(false); near(false); document.getElementById('shift')?.style.removeProperty('opacity'); document.getElementById('touch')?.style.removeProperty('display'); free = S.quiet = true; document.body.classList.remove('second'); hold(false); host.game(true); input.done(); goal = k.goal; } finally { kept.splice(kept.indexOf(k), 1); it.return(); } yield* S.fade(0, 0.5);

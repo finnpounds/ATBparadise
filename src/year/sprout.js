@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { solid, C } from '../second/solid.js';
 import { openTree, isOpen } from '../thingtrees.js';
-import { surfaceAt } from '../world.js';
+import { surfaceAt, blocked } from '../world.js';
 import { SPROUT as W } from './words.js';
 
 const SOFT = ['grass', 'dirt', 'sparse', 'gravel', 'marsh'], PI = Math.PI;      // where a small tree can stand
@@ -36,7 +36,7 @@ export function* sprout(D, { hush, keep }) {
   off?.();
   const s = Math.sin(b.heading), c = Math.cos(b.heading), x = b.x - s * 0.62 + c * 0.2, z = b.z - c * 0.62 - s * 0.2, T = sapling(), y = height(x, z); let shown = false;
   yield* D.aside(function* () {
-    const at = [b.x, b.z, b.heading], eye = V(x + c * 1.5 - s * 0.7, y + 0.6, z - s * 1.5 - c * 0.7), to = V(x + s * 0.1, y + 0.17, z + c * 0.1);
+    const at = [b.x, b.z, b.heading], side = blocked(x + c * 1.5 - s * 0.7, z - s * 1.5 - c * 0.7) ? -1 : 1, eye = V(x + side * c * 1.5 - s * 0.7, y + 0.6, z - side * s * 1.5 - c * 0.7), to = V(x + s * 0.1, y + 0.17, z + c * 0.1);
     eye.y = Math.max(eye.y, height(eye.x, eye.z) + 0.3); D.dress(state.build); D.place(...at); D.show('stand'); D.pose(false, 0.02); T.position.set(x, y, z); T.rotation.y = b.heading - 0.6; S.add(T); S.wide(true); shown = true;
     S.par(S.shot([eye, to, 38], [eye.clone().lerp(to, 0.22), to.clone().add(V(0, 0.05, 0)), 34], 6)); yield* S.fade(0, 0.5);
     for (let t = 0, n = 0; t < 2.6;) { t += yield; T.grow(t / 2.6); if (t > 1 + n * 0.22 && n < 7) sound.tone({ type: 'sine', freq: [523, 587, 659, 784, 880, 1047, 1319][n++], len: 0.4, vol: 0.05 }); }
