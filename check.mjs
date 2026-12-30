@@ -9376,6 +9376,26 @@ if (!process.env.MAP) {
     expect(u.userData.chainAt?.r > 0.03 && u.userData.chainAt.upper, 'the gears scene in the first ride has no place for its chain (userData.chainAt)');
   }
 
+  // Housing off the bars stays outside the headset, the stem, the frame and whatever hangs in front (Finn, 2026-12-30: "the cables end up going straight through the headset and some basket things"): measured against every triangle of them.
+  {
+    const { Triangle, Box3 } = await import('./vendor/three.module.js'), through = [], q = new Vector3(), front = t => PARTS.cargo.find(c => c.type === t && !c.base)?.id ?? 'none';
+    const DROP = { bars: 'nitto-noodle', shifters: 'rivendell-silver2-barend', levers: 'tektro-rl340', brakes: 'shimano-xt-m732-canti' }, V = { ...DROP, levers: 'tektro-rl520', brakes: 'shimano-xtr-m950-v' };
+    const BUILDS = [DROP, { ...DROP, cargo: 'wald-137' }, { ...DROP, cargo: 'wald-139', frame: 'crumbworks-chunk' }, { ...DROP, cargo: front('porteur') }, { ...V, cargo: front('barroll') }, { ...V, stembag: 'revelate-feedbag' }, {}, { frame: 'rivendell-clem-smith-jr', cargo: 'wald-139' }, { frame: 'crust-evasion', cargo: front('barroll') }];
+    for (const o of BUILDS) {
+      const b = normalise({ ...STOCK, cargo: 'none', ...o }), u = buildBike(b, { rider: false, lite: true }); u.updateMatrixWorld(true);
+      const runs = u.userData.housed.bars.map(r => ({ r: r.r, w: r.pts.map(p => p.clone().applyMatrix4(r.g.parent.matrixWorld)) })), room = new Box3();
+      for (const r of runs) for (const p of r.w) room.expandByPoint(p);
+      if (runs.length < 3) through.push(`only ${runs.length} cables on ${b.bars}`);
+      for (const slot of ['headset', 'stem', 'frame', 'cargo', 'stembag']) { let deep = 0; for (const g of u.userData.slots[slot] ?? []) g.traverse(m => {
+        if (!m.isMesh || m.isInstancedMesh) return; const pos = m.geometry.attributes.position, ix = m.geometry.index, N = (ix ?? pos).count, tb = new Box3();
+        for (let k = 0; k < N; k += 3) { const t = new Triangle(...[0, 1, 2].map(e => new Vector3().fromBufferAttribute(pos, ix ? ix.getX(k + e) : k + e).applyMatrix4(m.matrixWorld))); tb.setFromPoints([t.a, t.b, t.c]);
+          if (!tb.intersectsBox(room)) continue;
+          for (const { r, w } of runs) for (const p of w) if (tb.distanceToPoint(p) < r && p.distanceTo(w[0]) > 0.012 && p.distanceTo(w.at(-1)) > 0.022) deep = Math.max(deep, r - t.closestPointToPoint(p, q).distanceTo(p)); }
+      }); if (deep > 0.0015) through.push(`${(deep * 1000).toFixed(1)} mm into the ${slot} (${b.frame}, ${b.bars}, ${b.cargo}, ${b.stembag})`); }
+    }
+    expect(!through.length, `cables from the bars run through things: ${through.join('; ')}`);
+  }
+
   // Chainrings and chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays ... make this not happen"):
   // as drawn, nothing that turns with the cranks (teeth, bolts, arms) touches the frame or a run of housing on it, on every bike built
   // here and with every crankset and swapped set of rings each frame takes. Both are cut into rings 2 mm wide round the bottom bracket:

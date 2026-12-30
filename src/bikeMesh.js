@@ -21,7 +21,7 @@ import { FLIP_MIDDLE } from './physics.js';
 import { painted } from './brands.js';
 export { rounded };
 
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), TAPE_END = 0.08;      // where a drop bar's tape stops, out from the middle (m): by eye
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const CRANK = 0.17, THIGH = 0.44, SHIN = 0.47;
@@ -708,6 +708,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const barMetal = bars.color != null && !iced ? mat(bars.color) : metal;      // carbon, bamboo, black
   const leverAt = {}, shifterAt = {}, podRun = {}, onTube = [null, null];   // onTube: where a hand goes to shift on the down tube, right and left       // (down tube shifters: with the gear cables)
   // where each cable leaves the bars, by side, for the cables below
+  const roll = BAGS.some(q => parts[q] && placeOf(parts[q]) === q && ['barroll', 'bikepacking'].includes(parts[q].type));     // a roll strapped under the bar
   const barTube = [];   // the bar itself as short straight pieces, for the cables to lie beside; not a drop bar's whose cables run under the tape
   const bends = {};      // each half of the bar, for its trim
   const leverTurn = (parts.fit.lever ?? 0) * Math.PI / 180;   // the fit's lever angle: positive tips the blades down
@@ -727,7 +728,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const g0 = L.bar.gripFrom, end = line[line.length - 1];
     if (drop) {                     // bar tape, wound from the tops round the drops
       const tape = new THREE.Group();
-      const wound = line.slice(g0 - 1), in0 = 0.054 - Math.abs(wound[0].x - clamp.x);          // from where the bar has thinned out
+      const wound = line.slice(g0 - 1), in0 = TAPE_END - Math.abs(wound[0].x - clamp.x);          // stopped short of the stem, so its cables have room to turn down past the headset (Finn, 2026-12-30: "Maybe don't wrap the bars quite as close to the stem")
       if (in0 > 0) wound[0] = wound[0].clone().addScaledVector(wound[1].clone().sub(wound[0]).normalize(), in0);
       const round = rounded(wound, 0.035), turns = round.getLength() / 0.021;          // each turn lies over the edge of the last
       if (isFine() && !lite) curved(tape, wrap, 0.0132, round, 108, t => 0.0126 + 0.0011 * (1 - t * turns % 1), 14); else curved(tape, wrap, 0.013, round, lite ? 24 : 40);
@@ -741,7 +742,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       part('grips', steer).add(bake(tape));
       const hood = line[2].clone().add(v(0, -0.006, 0.008));       // where the lever's band holds it: on the front of the bend, so the tape's top runs level into the hood's (was sat on top of the bar until 2026-12-30)
       if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), hood).rotation.x = leverTurn;   // hoods rolled up or down the bend
-      const out = d => round.getPointAt(0).add(v(-s * 0.002, d ? -0.0125 : -0.006, d ? -0.004 : 0.0115));      // every cable under the tape comes out where the wrap ends, by the stem: the brake's in front, the shifter's below (Finn, 2026-12-30, of the bar-ends)
+      const out = d => round.getPointAt(0).add(v(-s * 0.002, d ? -0.0125 : -0.006, d ? -0.004 : roll ? -0.0115 : 0.0115));      // every cable under the tape comes out where the wrap ends, by the stem: the brake's in front (behind, with a handlebar roll there), the shifter's below (Finn, 2026-12-30, of the bar-ends)
       leverAt[s] = parts.levers.top ? hood.clone().add(v(0, 0.028, 0.04).applyAxisAngle(v(1, 0, 0), leverTurn)) : out(0);
       if (shiftOf(s).type === 'dual') fit(shiftSlot(s), steer, shifter(shiftOf(s), mat), hood).rotation.x = leverTurn;       // behind the brake lever's blade
       shifterAt[s] = out(1);
@@ -1025,7 +1026,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const runs = [];
     const housing = (g, of, pts, ends = [true, true]) => {
       const r = parts[of].beads ? 0.0032 : 0.0025, c = new THREE.CatmullRomCurve3(pts), n = Math.max(16, Math.ceil(c.getLength() * (lite ? 120 : 220)));
-      runs.push({ g, of, r, ends, pts: c.getSpacedPoints(n) });
+      runs.push({ g, of, r, ends, past: fromBars(pts[0]), pts: c.getSpacedPoints(n) });
     };
     // A ferrule over a housing end at `at` (out: the way out of the housing there): a sleeve a little fatter than the housing,
     // a rounded shoulder, and the short nose the wire comes out of, which sits in the stop or barrel.
@@ -1097,10 +1098,32 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     // easy loop ahead of the bars, and into its stop along the stop's own line (inDir: the way it travels going in).
     // A cubic curve whose handles grow with the run, so long runs swing wider and none is pulled straight.
     const cut = 1 + 0.09 * (parts.fit.slack ?? 0);   // the Cable slack setting: shorter or longer housing, so tighter or wider loops
+    // From a lever, a shifter or under a drop bar's tape a cable keeps to its own side: forward and down, past the side of the
+    // headset, and in behind it. Ahead of the bars it has only the room a basket, a rack's load or a handlebar roll leaves (`ahead`), and with none it goes
+    // down behind them (Finn, 2026-12-30: "the cables end up going straight through the headset and some basket things"). `about`: what it lies clear of (clear, below).
+    const about = [], fromBars = p => [leverAt[1], leverAt[-1], shifterAt[1], shifterAt[-1]].includes(p);
+    const bag = parts.cargo.type, bed = parts.cargo.deck ?? [360, 300, 120];
+    const ahead = (roll ? { z: clamp.z + 0.017, half: 0.21, top: clamp.y - 0.012, low: clamp.y - 0.158 } : bag === 'porteur' || bag === 'basket' ? { z: rel(front).z + 0.03 - bed[1] / 2000, half: bed[0] / 2000, top: 9, low: 2 * L.R } : null);
+    {
+      const add = (r, ...p) => p.slice(1).forEach((b, i) => about.push({ a: p[i], b, r })), rh = headUp => rel(headTop).addScaledVector(steerer, -headUp);
+      add(0.0245 * k, rel(headBot).addScaledVector(steerer, 0.012), rh(0.004)); add(0.021, rh(0), rh(0.022)); for (const x of bars.type === 'bullmoose' ? [-0.07, 0.07] : [0]) add(bars.type === 'bullmoose' ? 0.0105 : 0.0175, rh(0.02), stemTop, clamp.clone().add(v(x, 0, 0))); add(0.0175, clamp.clone().setX(-0.045), clamp.clone().setX(0.045));
+      add(0.0175 * k, ...[1, 0.9, 0.8, 0.7].map(t => rel(ttCurve ? onTop(1 - t) : along(cluster, ttEnd, t)))); add(0.0185 * k, ...[1, 0.9, 0.8, 0.7].map(t => rel(dtCurve ? onDT(t) : along(bb, dtEnd, t))));
+      for (const ex of L.bar.extra ?? []) for (const s of [-1, 1]) add(0.012, ...ex.map(p => clamp.clone().add(v(s * p[0], p[1], p[2]))));        // a loop bar's loops
+      if (bag === 'basket') for (const s of [-1, 1]) add(0.0105, clamp.clone().add(v(s * 0.034, -0.01, 0.0185)), rel(front).add(v(s * 0.034, 0, 0)).setY(2 * L.R + 0.03 + bed[2] * 0.00062).setZ(ahead.z + 0.004));        // the hooks it hangs from the bar by (cargoMesh.js)
+      if (parts.stembag.type === 'stembag') { const c = clamp.clone().add(v(0.07, -0.06, -0.05)); add(0.0475, c.clone().add(v(0, -0.02, 0)), c.clone().add(v(0, 0.02, 0))); }
+      if (parts.light.mount === 'bar') add(0.026, clamp.clone().add(v(0.06, 0, 0)), clamp.clone().add(v(0.06, 0, 0.03)));
+    }
+    const past = (from, to, inDir, slack, over) => {
+      const s = Math.sign(from.x), col = y => rel(headTop).addScaledVector(steerer, (rel(headTop).y - y) / -steerer.y), room = ahead ? ahead.z - from.z : 1;
+      const out = over ? v(-s * 0.3, 1, -0.1) : v(-s * (room < 0.04 ? 0.05 : 0.35), drop ? -0.55 : -0.3, Math.max(-0.3, Math.min(0.9, room / 0.05 - 0.6))), into = flat(inDir);
+      if (into.y < -0.85) return flow([from, out.normalize(), over ? 0.8 * slack : 0.45 * slack], [to, into, 0.35 * slack]);        // to the front brake: nothing to go round
+      const y = Math.max(rel(headBot).y + 0.02, Math.min(to.y + 0.03, from.y - 0.05)), side = col(y).setX(s * (0.0245 * k + 0.0075));
+      return flow([from, out.normalize(), 0.55 * slack], [side, flat(v(-s * 0.08, -0.7, -0.7)), 0.4], [to, into, 0.4]);
+    };
     const drape = (from, to, inDir, slack = 1) => {
       slack *= cut;
-      const d = from.distanceTo(to), taped = drop && (from === leverAt[1] || from === leverAt[-1] || from === shifterAt[1] || from === shifterAt[-1]), over = parts.levers.top && (from === leverAt[1] || from === leverAt[-1]), out = (over ? v(-Math.sign(from.x) * 0.45, 1, 0.1) : v(-Math.sign(from.x) * 0.28, -0.3, 1)).normalize();   // out of the top of an old road lever: up, and over the bar
-      return new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(out, d * (taped ? 0.8 : 0.5) * slack), to.clone().addScaledVector(inDir.clone().normalize(), -d * 0.4 * slack), to).getPoints(12);
+      const pts = past(from, to, inDir, Math.min(1.5, slack), parts.levers.top && (from === leverAt[1] || from === leverAt[-1]));
+      pts[0] = from; return pts;
     };
     const DOWN = v(0, -1, 0), onMid = p => p.clone().setX(0);
     const flat = d => d.clone().normalize();
@@ -1384,7 +1407,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const legs = [];                 // the rotor-side fork leg, as short straight pieces too, for a front disc's line
     for (let i = 0, a = blade.getPoint(0); i < 24; i++) { const b = blade.getPoint((i + 1) / 24), t = i / 24; legs.push({ a, b, r: t < 0.45 ? 0.0135 : 0.0135 - 0.0055 * (t - 0.45) / 0.55 }); a = b; }
     const clear = run => {
-      const by = run.fork ? legs : run.g.parent === bike ? solid : barTube, ends = by === barTube ? [] : [run.pts[0], run.pts.at(-1)];
+      const by = run.past ? run.fork ? [...legs, ...about] : [...about, ...barTube] : run.fork ? legs : run.g.parent === bike ? solid : barTube, ends = by === barTube ? [] : [run.pts[0], run.pts.at(-1)];
       for (let i = 2; i < run.pts.length - 2; i++) {
         const p = run.pts[i];
         if (ends.some(e => e.distanceTo(p) < 0.012)) continue;            // by its stop, which sits on the tube
@@ -1393,6 +1416,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
           const d = on.distanceTo(p), gap = r + run.r + 0.0006;
           if (d < gap && d > 1e-5) p.addScaledVector(on.sub(p).negate().divideScalar(d), gap - d);
         }
+        if (run.past && ahead && Math.abs(p.x) < ahead.half && p.y < ahead.top && p.y > ahead.low) p.z = Math.min(p.z, ahead.z - run.r - 0.004);
       }
     };
     const lay = () => {
@@ -1431,7 +1455,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     };
     lay();
     runs.forEach(drawRun);
-    housed = { runs: runs.filter(run => run.g.parent === bike).map(({ of, r, pts }) => ({ of, r, pts })), solid, low: lowStays.map(c => ({ r: 0.0075 * k, pts: c.getPoints(60) })),
+    housed = { bars: runs.filter(run => run.g.parent !== bike && !run.fork).map(({ g, of, r, pts }) => ({ g, of, r, pts })), runs: runs.filter(run => run.g.parent === bike).map(({ of, r, pts }) => ({ of, r, pts })), solid, low: lowStays.map(c => ({ r: 0.0075 * k, pts: c.getPoints(60) })),
       fork: runs.filter(run => run.fork).map(({ r, pts }) => ({ r, pts, leg: legs }))[0] };
   }
 
