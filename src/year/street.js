@@ -67,7 +67,7 @@ export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN, who = PE
     yield* S.wait(0.5); yield* S.line(STREET.flooded[2]); yield* S.wait(0.9); yield* S.fade(1, 0.35); on = false; S.wide(false); }
   D.show('ride'); D.buttons('ride'); S.par(S.fade(0, 0.7)); dot.see(null); const guide = D.guide([[START.x, START.z], [(START.x + mud.x) / 2, (START.z + mud.z) / 2], [mud.x, mud.z]], STREET.when, false); let hint = '';
   for (let t = 0, by = 0; ;) {
-    const dt = yield; t += dt; D.ride(dt); b.puddleIce = false; D.chase(dt); guide.step(2); const near = Math.hypot(b.x - mud.x, b.z - mud.z) < 5, glass = input.using === 'touch'; by = near && Math.hypot(b.vx, b.vz) < 1.5 ? by + dt : 0;
+    const dt = yield; t += dt; D.ride(dt); b.puddleIce = false; D.chase(dt); yield* D.astray(START); guide.step(2); const near = Math.hypot(b.x - mud.x, b.z - mud.z) < 5, glass = input.using === 'touch'; by = near && Math.hypot(b.vx, b.vz) < 1.5 ? by + dt : 0;
     const now = near ? glass ? `<b>Stop here</b>${STREET.clear}` : S.btn('alt', STREET.clear) : ''; if (now !== hint) S.hint(hint = now); if (near && (glass ? by > 0.6 : input.alt)) break;
     if (t > 45 && !dot.called) { dot.called = true; dot.do('wave'); S.say(STREET.over, 2.6); }
   }
