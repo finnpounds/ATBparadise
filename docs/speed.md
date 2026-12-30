@@ -2,6 +2,11 @@
 
 Draw calls, triangles, what was measured, what to do with new props.
 
+- The frame drops at the flooded square (Finn, 2026-12-29, playing Story mode: "there are some framerate drops too but it might just be my computer"). Two things of the game's own, timed on a cloud machine with drawing stubbed, not on Finn's Mac:
+  the month was not held in a story. `month` (playWorld, main.js) sets the season to 'still', which `heldYear` didn't know, so the year went on, a month in half an hour. Story mode's October is 7.6 and the land is redrawn at 7.625: 45 s after a scene set it, the whole island was
+  painted again, about 4 ms a frame more for some ten seconds, and again every seven and a half minutes. Now it stays where the story put it, in every story;
+  and the town was drawn three times: the view, the flood's reflection, and the harbor's. While a flooded street is in the view (`BELOW.alone`, looks.js) the sea mirrors the sky alone, which saves about 250,000 triangles of 1.55 million and 48 draw calls. The flood's own reflection is still about 310,000.
+- Ragdoll (Finn, same day: "Does the game run slower with ragdoll physics on?"): not while riding, 10 to 11 ms on or off on that machine. While you tumble, 2.6 s at most, 2 to 3 ms a frame more, nearly all of it asking the land what each joint touches.
 - Old Chainstay as an archipelago cost 2 to 3.5 ms more script a frame than the island before it (2026-12-29, a cloud machine with drawing stubbed: start 17.0 to 20.4, bar 19.0 to 21.3, shop 16.3 to 18.5). Now 18.9, 19.4 and 17.3 (runs differ by about 1 ms; the shop read 2 over the old island in another). What it was, and what holds for the next island:
   the boards were a mesh a piece, now one an area (`AREA`, boardwalkMesh.js), and the group is not walked for matrices; the storm's 436 puffs are placed an eighth a frame when you are well outside it (`LATE`, skytownMesh.js);
   how far the shore is (looks.js, `gap`) passes over runs of shoreline that can't be nearest, same answer; a town's people past 25 m move every other frame, past 45 m every third (`liveFar`, peopleMesh.js);

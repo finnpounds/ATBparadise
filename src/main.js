@@ -105,7 +105,7 @@ import { sinkWaters, SURFACE } from './sinkwater.js';
 import { createMovingWater, roarAt } from './waterMesh.js';
 import { isSea } from './shore.js';
 import { createDog, DOG } from './dog.js';
-import { createTrailFx } from './trailfx.js';
+import { createTrailFx, createStrips } from './trailfx.js';
 import { layCrossings } from './crossings.js';
 import * as repairs from './repairs.js';
 import * as rides from './rides.js';
@@ -806,7 +806,7 @@ function skyNow(dt, going) {
 // ?season=winter (or spring, summer, autumn) or ?month=10.5 (months from 1 March) hold it there, for testing.
 const heldYear = () => {
   const m = /[?&]month=([\d.]+)/.exec(location.search)?.[1], name = /[?&]season=(\w+)/.exec(location.search)?.[1];
-  return m ? +m : name in HOLD ? HOLD[name] : /[?&]ski\b/.test(location.search) ? HOLD.winter : HOLD[state.settings.seasons ?? 'turn'] ?? null;
+  return m ? +m : name in HOLD ? HOLD[name] : /[?&]ski\b/.test(location.search) ? HOLD.winter : state.settings.seasons === 'still' ? state.year ?? null : HOLD[state.settings.seasons ?? 'turn'] ?? null;      // 'still': a story's, whose month stays where it put it (`month`, playWorld)
 };
 state.year = heldYear() ?? state.year ?? 7.5;
 let year = seasonAt(state.year, CLIMATE), lookKey = Math.round(state.year * 4) / 4, look = seasonsAt(lookKey), lookHere = look;   // as this island has it (climate.js)
@@ -5481,24 +5481,14 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw), squeak: (x, z) => songbirds.squeak(x, z) } });
 window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.drawbridges = drawbridges; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
-// Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
-const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
-markGeo.setAttribute('position', new THREE.BufferAttribute(markAt, 3));
-{
-  const marks = new THREE.Mesh(markGeo, new THREE.MeshBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.55, depthWrite: false,
-    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
-  marks.frustumCulled = false;
-  scene.add(marks);
-}
-let markNext = 0, markFrom = null;
+// Skid marks: short dark strips laid under the back tyre, which fade and go (createStrips, trailfx.js).
+const skids = createStrips({ scene, world, n: 1500, color: 0x1a1a1a, opacity: 0.55, half: 0.035, up: 0.035 });
+let markFrom = null;
 function skidMark(x, z) {
   if (!markFrom) { markFrom = [x, z]; return; }
   const [x1, z1] = markFrom, len = Math.hypot(x - x1, z - z1);
   if (len < 0.08) return;
-  const px = -(z - z1) / len * 0.035, pz = (x - x1) / len * 0.035, y1 = world.height(x1, z1) + 0.035, y2 = world.height(x, z) + 0.035;
-  markAt.set([x1 - px, y1, z1 - pz, x1 + px, y1, z1 + pz, x + px, y2, z + pz, x1 - px, y1, z1 - pz, x + px, y2, z + pz, x - px, y2, z - pz], markNext * 18);
-  markNext = (markNext + 1) % MARKS;
-  markGeo.attributes.position.needsUpdate = true;
+  skids.lay(x1, z1, x, z, len);
   markFrom = [x, z];
 }
 

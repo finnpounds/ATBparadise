@@ -129,6 +129,7 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   0.55 s (was 0.25); the stick thrown side to side every 0.15 s at 25 km/h rocks it 7° (was 16°), a 0.12 s tap 12° (25°); the fastest
   tipping is about 90-160°/s (was 240). The bars still start the turn at once: 20° of turn in the first half second at 25 km/h (was 25°).
   A pedal strike kicks the lean up instead of jumping it.
+- Skid marks go (Finn, 2026-12-29: "skid marks should eventually vanish"): each stays a minute and a half, then fades over half a minute, and tyre tracks in loose ground the same (`createStrips`, trailfx.js). Both times are guesses, not seen by Finn. The lines a longboard's wheels leave still stay.
 - Brakes, getaway, skids (Finn, 2026-12-20: "the breaks don't really work well enough", "front brake modulation should work a little
   better", "skidding should make you slow down a little bit more ... just a little more. I like being able to skid far", "getting up to
   speed a little bit faster from a standstill ... you get stuck and you have to shift down a bunch"). A lever bites early (`bite` in
