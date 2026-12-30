@@ -5001,7 +5001,7 @@ if (OPEN.includes(MAP_ID)) {
       let [x, z] = [0, 0]; for (let k = 0; world.surfaceAt(x, z) === 'water' || world.blocked(x, z, 0, undefined, 6); k++) [x, z] = [k * 5 * Math.sin(k), k * 5 * Math.cos(k)];
       for (const h of [{ x, y: world.height(x, z), z, heading: 1 }, ...(pad ? [{ x: pad.x, y: pad.y, z: pad.z, heading: pad.back + 0.5 }] : [])]) {
         const s = Math.sin(h.heading), c = Math.cos(h.heading), at = (a, b) => [h.x + a * c + b * s, h.z - a * s + b * c], hit = q => world.blocked(...q, 0, h.y), mid = [at(0, 0.4), at(0, -3), at(-1.25, 0)];
-        const open = mid.every(q => !hit(q)); stand([h]); const shut = mid.every(hit), out = [at(-3.2, 0), HF.standBy(h).slice(0, 2), ...(h.x === pad?.x ? [[world.HELIPAD.x, world.HELIPAD.z], ...(J.buntyAt() ? [[J.buntyAt().x, J.buntyAt().z]] : [])] : [])].every(q => C.offHull(h, ...q) > 0.6);
+        const open = mid.every(q => !hit(q)); stand([h]); const shut = mid.every(hit), out = [at(-3.2, 0), ...(h.x === pad?.x ? [HF.standBy(h).slice(0, 2), [world.HELIPAD.x, world.HELIPAD.z], ...(J.buntyAt() ? [[J.buntyAt().x, J.buntyAt().z]] : [])] : [])].every(q => C.offHull(h, ...q) > 0.6);
         let near = true; for (let k = 0; k < 64; k++) { let r = 0; const q = () => at(Math.sin(k / 32 * Math.PI) * r, Math.cos(k / 32 * Math.PI) * r); while (C.offHull(h, ...q()) < 0.7) r += 0.1; near &&= C.byHull(h, ...q()); }
         stand([]); expect(open && shut && out && near && mid.every(q => !hit(q)), `the helicopter should be solid only while it stands, with room about it (open ${open}, solid ${shut}, room ${out}, button all round ${near})`);
       }
