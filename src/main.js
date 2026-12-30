@@ -3768,7 +3768,7 @@ if (lastChair) window.lastChair = lastChair;
 const trading = TRADE.length ? (await import('./trading.js')).createTrading({ scene, state, sound, mirror: MIRROR, toast: (...a) => toast(...a), card: (...a) => found(...a) }) : null;     // (trade.js)
 if (trading) window.trading = trading;
 const motoring = createMotoring({ scene, camera, bike, state, sound, activities, water: swimHoles, who: () => who(), rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), speak: (...a) => speak(...a), earn: (...a) => earn(...a), save: () => save(),
-  setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } }, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), sails: () => boating.fleet(), air: activities.smoke, land: () => { firstFrame = true; } });
+  setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } }, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), sails: () => boating.fleet().filter(n => !n.up), air: activities.smoke, land: () => { firstFrame = true; } });
 motoring.begins(takeMotor);
 window.motoring = motoring;
 if (BARE) motoring.keep(() => !!window.day?.apart || !fleetRules.opened(storyAt()));
@@ -6275,7 +6275,7 @@ function mapMarks(full) {
       label: full && `${h.kind === 'bar' ? world.BAR.name + (partyNow ? ': a party tonight' : '') : h.name}${n ? ` · ${n} here now` : ' · nobody there'}` });
   }
   for (const l of boating.racks()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 200) marks.push({ x: l.x, z: l.z, color: '#2f6b3a', icon: '🛶', kind: 'places', label: full && `Canoes: ${l.name}, free to take out` });
-  for (const n of boating.fleet()) if (full ? true : Math.hypot(n.x - H.x, n.z - H.z) < 250) marks.push({ x: n.x, z: n.z, color: '#f2efe6', icon: '⛵', kind: 'places', label: full && `The ${n.S.name}, sailing ${n.S.body.name}: paddle up alongside to climb aboard` });
+  for (const n of boating.fleet()) if (!n.up) if (full ? true : Math.hypot(n.x - H.x, n.z - H.z) < 250) marks.push({ x: n.x, z: n.z, color: '#f2efe6', icon: '⛵', kind: 'places', label: full && `The ${n.S.name}, sailing ${n.S.body.name}: paddle up alongside to climb aboard` });
   for (const m of MOTELS) if (full || Math.hypot(m.x - H.x, m.z - H.z) < 250) marks.push({ x: m.x, z: m.z, color: '#0f766e', icon: '🛏️', kind: 'places', label: full && `${m.name}: a room till morning, ${m.price} caps; a shower, ${SHOWER_PRICE}` });
   for (const s of world.SIGHTS) if ((s.gives || s.fix) && (full ? state.sights?.includes(s.n) : Math.hypot(s.x - H.x, s.z - H.z) < 200))   // on the full map once found
     marks.push({ x: s.x, z: s.z, color: s.fix ? '#ea580c' : '#be185d', icon: s.fix ? '🔧' : s.gives in SNACKS ? '🧺' : '☕', kind: 'places', label: full && `${s.n}: ${s.fix ? 'mends a breakdown and lubes the chain, free' : `${treat(s).name}, help yourself`}` });

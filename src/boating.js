@@ -112,9 +112,17 @@ function sailMesh(S) {
   add(jib, tri([0, 0, 0], [0, 4.6, -1.5], [0, 0.35, -1.55]), 0xf3ecd8, [0, 0, 0], [0, 0, 0], true).material = cloth();
   add(g, new THREE.BoxGeometry(0.04, 0.6, 0.35), 0x9a7a52, [0, -0.1, -K.len / 2 + 0.05]);                  // the rudder
   bakeFlat(g, o => o.parent === g);
+  // Laid up for the winter: the sails off, a canvas cover over the boom down to the gunwales, two stands under the hull.
+  const winter = new THREE.Group(), roof = [];
+  for (const s of [-1, 1]) roof.push([[0, 1.12, 0.7], [0, 1.12, -2.1], [s * 0.86, 0.36, -1.75]], [[0, 1.12, 0.7], [s * 0.86, 0.36, -1.75], [s * 0.88, 0.36, 0.5]]);
+  const canvas = new THREE.BufferGeometry(); canvas.setAttribute('position', new THREE.Float32BufferAttribute(roof.flat(2), 3)); canvas.computeVertexNormals();
+  add(winter, canvas, 0x5f7a6a, [0, 0, 0], [0, 0, 0], true);
+  for (const z of [-1.1, 1.1]) add(winter, new THREE.BoxGeometry(1.5, 0.14, 0.16), 0x6b5236, [0, -0.3, z]);
+  for (const z of [-1.1, 1.1]) for (const s of [-1, 1]) add(winter, new THREE.BoxGeometry(0.1, 0.62, 0.12), 0x6b5236, [s * 0.68, -0.05, z], [0, 0, -s * 0.18]);
+  winter.visible = false; g.add(winter);
   const skipper = person(S.look ?? [0x2f5d8a, 0x3a3f46, 0xe0b090, 0x6b4a2a, 0xf2efe6], 0.85);
   skipper.position.set(0.35, 0.16, -1.35); g.add(skipper);
-  g.userData = { boom, jib, skipper };
+  g.userData = { boom, jib, skipper, winter, main: boom.children[1] };
   return g;
 }
 // A seated figure from the waist up: [shirt, legs, skin, hair, cap]. Arms are set each frame by reach() (shoulder to hand).
@@ -167,6 +175,19 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     g.visible = false; scene.add(g);
     return { S, g, x, z, y: S.y, heading: Math.atan2(nx - x, nz - z), k: 1, u: 2, heel: 0, i };
   });
+  const iced = n => { const p = pieceAt(...n.S.marks[0]); return !!p && world.iced(p.i); };
+  // A sailboat whose water has frozen is hauled out onto the bank and covered till the ice goes; with nowhere to lie it is put away.
+  function layUp(n, up) {
+    const B = n.S.berth, u = n.g.userData;
+    n.up = up; u.winter.visible = up; u.main.visible = u.jib.visible = u.skipper.visible = !up;
+    if (B) { if (up) world.addSolid(B.x, B.z, Math.sin(B.heading), Math.cos(B.heading), BOATS.sail.beam / 2, BOATS.sail.len / 2, 2, world.height(B.x, B.z) + 2); else world.dropSolid(B.x, B.z); }
+    if (up) {
+      n.u = n.heel = 0; if (!B) return;
+      Object.assign(n, { x: B.x, z: B.z, heading: B.heading });
+      const s = Math.sin(B.heading), c = Math.cos(B.heading), l = 1.1, bow = world.height(B.x + l * s, B.z + l * c), aft = world.height(B.x - l * s, B.z - l * c);
+      n.g.position.set(B.x, (bow + aft) / 2 + 0.37, B.z); n.g.rotation.set(-Math.atan2(bow - aft, 2 * l), B.heading, 0, 'YXZ'); u.boom.rotation.y = 0;
+    } else { const [[x, z], [nx, nz]] = n.S.marks; Object.assign(n, { x, z, y: n.S.y, k: 1, u: 0, heading: Math.atan2(nx - x, nz - z) }); }
+  }
   // ---- Your boat ----
   let b = null;                        // afloat: { kind, x, z, y, heading, u, yawRate, piece, g (the hull), sail (the sailboat sailed, or null) }
   let paddler = null, paddle = null, phase = 0, stroke = 0, stern = 1, strokes = 0;
@@ -238,7 +259,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     if (state.weather?.raining && kind !== 'sail') toast('Raining: it\'s a wet paddle.', 3);
     save();
   }
-  function stop(spot) {
+  function stop(spot, say = null) {
     if (b.sail) leaveSail();
     const was = b;
     if (was.kind === 'canoe') {                        // the canoe is left pulled up on the bank
@@ -255,7 +276,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     Object.assign(bike, { x: spot.x, z: spot.z, y: world.height(spot.x, spot.z), heading: spot.heading, lean: 0, vx: 0, vz: 0, vy: 0, pitch: 0 });
     setRider(true);
     landed();
-    toast(was.kind === 'raft' ? 'Landed. Rolled the raft up and strapped it to the bars.' : was.kind === 'tube' ? 'Out you climb. The tubes let down flat.' : was.kind === 'oru' ? 'Landed. Folded the kayak back into its box and strapped it on the bike.' : 'Landed. Pulled the canoe up the bank: the livery comes for it.', 4);
+    toast(say ?? (was.kind === 'raft' ? 'Landed. Rolled the raft up and strapped it to the bars.' : was.kind === 'tube' ? 'Out you climb. The tubes let down flat.' : was.kind === 'oru' ? 'Landed. Folded the kayak back into its box and strapped it on the bike.' : 'Landed. Pulled the canoe up the bank: the livery comes for it.'), 4);
     save();
   }
   // Taken off the water some other way (fast travel, the train, back to a path): the boat is put away where it is.
@@ -290,11 +311,15 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
 
   // ---- Every frame: the canoes on the banks and the sailboats, whether you're afloat or not ----
   function world$(dt, now) {
+    // The water froze with you out on it: ashore at the nearest bank.
+    if (b && !fishing() && b.piece && world.iced(b.piece.i)) { if (b.sail) leaveSail(); const spot = landing(b.x, b.z, b.y, 600); if (spot) stop(spot, 'The ice is coming in. You get ashore just ahead of it.'); else abandon(); }
     for (const r of racks) r.g.visible = Math.abs(r.g.position.x - bike.x) < 400 && Math.abs(r.g.position.z - bike.z) < 400;
     for (let i = left.length - 1; i >= 0; i--) if (Math.hypot(left[i].x - bike.x, left[i].z - bike.z) > 300 && !b) { left[i].g.removeFromParent(); left.splice(i, 1); }
     for (const n of boats) {
+      if (!n.player && iced(n) !== !!n.up) layUp(n, !n.up);
       const far = Math.hypot(n.x - bike.x, n.z - bike.z);
-      n.g.visible = far < 900;
+      n.g.visible = far < 900 && !(n.up && !n.S.berth);
+      if (n.up) continue;
       const wind = (state.wind ? windAt(state.wind, n.x, n.z, 1) : [0, 0]);
       if (!n.player) {                                  // round its marks, looks only: as fast as a reach on this wind
         const [mx, mz] = n.S.marks[n.k];
@@ -356,7 +381,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     // What the action button would do here: a few times a second.
     if ((shoreAt -= dt) <= 0) {
       shoreAt = 0.3;
-      const n = b.sail ? null : boats.find(q => !q.player && Math.hypot(q.x - b.x, q.z - b.z) < 9);
+      const n = b.sail ? null : boats.find(q => !q.player && !q.up && Math.hypot(q.x - b.x, q.z - b.z) < 9);
       near = n ?? null;
       shore = b.sail ? null : landing(b.x, b.z, b.y);
       if (shore && Math.hypot(shore.edge[0] - b.x, shore.edge[1] - b.z) > 5) shore = null;
@@ -460,7 +485,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   // ---- The action button afloat ----
   function action() {
     if (b.sail) { leaveSail(); toast(`Back in your ${BOATS[b.kind].name}. The ${boats.find(n => n === b.sail)?.S.name ?? 'sailboat'} sails on.`, 3); return; }
-    const n = boats.find(q => !q.player && Math.hypot(q.x - b.x, q.z - b.z) < 9);
+    const n = boats.find(q => !q.player && !q.up && Math.hypot(q.x - b.x, q.z - b.z) < 9);
     if (n) return boardSail(n);
     const spot = landing(b.x, b.z, b.y);
     if (spot && Math.hypot(spot.edge[0] - b.x, spot.edge[1] - b.z) <= 5) return stop(spot);
@@ -470,9 +495,13 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   const fishSpot = () => b && !b.sail ? { x: b.x, z: b.z, yaw: b.heading, piece: b.piece ?? pieceAt(b.x, b.z), body: (b.piece ?? pieceAt(b.x, b.z))?.body, boat: true, seat: b.y + (b.kind === 'canoe' ? 0.95 : 0.85) } : null;
 
   // ---- On the bank: the canoe here, or the Oru ----
-  const launchHere = (x, z) => racks.find(r => Math.hypot(r.l.x - x, r.l.z - z) < 7 || Math.hypot(r.l.canoe[0] - x, r.l.canoe[1] - z) < 5)?.l
+  // Not while the water is frozen.
+  const launchHere = (x, z) => { const l = canoeBy(x, z); return l && !frozenAt(l) ? l : null; };
+  const canoeBy = (x, z) => racks.find(r => Math.hypot(r.l.x - x, r.l.z - z) < 7 || Math.hypot(r.l.canoe[0] - x, r.l.canoe[1] - z) < 5)?.l
     ?? (() => { const c = left.find(c => Math.hypot(c.x - x, c.z - z) < 5); return c && { name: 'the water', left: c }; })();
+  const frozenAt = l => { const p = l.put ? pieceAt(l.put[0], l.put[1]) : bankNear(l.left.x, l.left.z, 8)?.piece; return !!p && world.iced(p.i); };
   function takeCanoe(l) {
+    if (frozenAt(l)) return toast('The water is frozen hard. Come back when it opens up.', 3);
     let at = l.put ? putNow(l) : null;
     if (l.left) { const spot = bankNear(l.left.x, l.left.z, 8); at = spot && putIn(spot, 'canoe'); if (at) { l.left.g.removeFromParent(); left.splice(left.indexOf(l.left), 1); } }
     if (!at) return toast(world.TIDE ? 'The tide is out: no water to put in here yet.' : 'No room to put in here.', 3);

@@ -4289,6 +4289,8 @@ if (OPEN.includes(MAP_ID)) {
   for (const n of S) {
     const clearLeg = (p, r) => { const m = Math.ceil(Math.hypot(r[0] - p[0], r[1] - p[1]) / 6); for (let i = 0; i <= m; i++) if (!Bo.afloat(p[0] + (r[0] - p[0]) * i / m, p[1] + (r[1] - p[1]) * i / m)) return false; return true; };
     expect(n.marks.length >= 4 && n.marks.every((m, i) => clearLeg(m, n.marks[(i + 1) % n.marks.length])), `boats: the ${n.name}'s round on ${n.body.name} crosses land`);
+    // Frozen, it lies up on the bank (berthFor): dry, clear, off the trails, and not on the ice.
+    const B = n.berth; world.setFrozen(true); expect(B && !['ice', 'water'].includes(surfaceAt(B.x, B.z)) && !blocked(B.x, B.z) && world.nearestPath(B.x, B.z)[0] >= 6, `boats: the ${n.name} on ${n.body.name} has nowhere good to lie once it freezes`); world.setFrozen(false);
   }
   const wind = [4, 0], at = h => Bo.sailing(h, wind).speed;    // a 4 m/s wind blowing east (from the west)
   expect(at(-Math.PI / 2) === 0 && at(0) > at(Math.PI / 2) && at(0) > 1.5 && at(Math.PI / 2) > 1, 'boats: a sailboat sails head to wind, or hardly sails across it');

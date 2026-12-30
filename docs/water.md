@@ -102,6 +102,10 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
   unseen lid (`keepDry` in boating.js) that only sets the depth, drawn just before the water; a new boat's hull needs one too.
   The flow fix that came with it: a stream piece at the same level as its nearest neighbour took its current's direction from it and ran
   uphill (the top piece of Covered Bridge's Wild Branch); now the nearest piece at another level decides.
+- Boats once a water freezes (Finn, 2026-12-30: "Sailboats still run on ice lakes"). A sailboat went round its marks whatever the season. Now, when its water is ice, it lies up on the bank near its round with the sails off, a canvas cover over
+  the boom and stands under it (`berthFor` in boats.js finds the place, `layUp` in boating.js puts it there; solid, and off the map), and goes back to its round when the ice goes. Each water by itself: the Sound off Wrenchberg stays open and is sailed all winter.
+  `fleet()` is looked for inside `world.asLaidOut`: opened in January, a game used to have no sailboats till it was loaded again. Canoes are not offered on ice. Out in a canoe, a sailboat or a motorboat when it freezes, you are
+  put ashore, or back at the dock. Motorboats are gone in winter as before, and the bayou boat still goes over ice. How the covered boats look is Claude's; not yet seen by Finn.
 - The Oru, quicker and hands off (Finn, 2026-12-23: "double tap on the kayak to continue pedaling. Kayak speed should be a little faster. I'm talking about the Oru"): flat out 5.1 mph where it was 4.1. Cross twice keeps it paddling flat out, on the bike's own easy pedalling (`cruise` in `readPad`, the same setting);
   Cross again, a brake, the stick back, fishing or landing stops it. The canoes are as they were. Not felt by Finn.
 - More life in the world (Finn, 2026-12-21: "just focus on ambient sound being nice in the game. I really like the idea of the fireflies

@@ -342,6 +342,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
     // ---- Every frame, however you go about. p: { x, y, z }, where you are; dark: 0 to 1; frozen(piece): whether that water is ice. ----
     world(dt, p, dark, afoot, frozen = () => false) {
       t += dt; wake.frame(dt, 1 - 0.8 * dark);
+      if (cur && cur.kind !== 'airboat' && cur.piece && !activities.angling?.() && frozen(cur.piece)) { B.abandon(); toast('The ice is coming in. You get the boat back to its dock just ahead of it.', 5); }
       if (standing && standing !== cur && !afoot) standing = null; if (afoot && p.y !== undefined) standing = deckAt(p.x, p.z, p.y);
       for (const b of boats) if (b.g) b.g.userData.lights.visible = dark > 0.4;
       for (const d of docks) { const far = Math.hypot(d.M.x - p.x, d.M.z - p.z); if (!d.g && far < SEEN) { d.g = dockMesh(d.M, null, dark); scene.add(d.g); } if (d.g) { d.g.visible = far < SEEN; const G = d.g.userData.glow; if (G) G.visible = dark > 0.4; } }
