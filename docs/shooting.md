@@ -8,8 +8,8 @@ Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone hole
   `wild: true` (played like any course; their line must have no hidden rise, or the disc can't get there); stands are `WILD_RANGES`,
   shot by the range's code (`startShooting(practice, range)`). Each has a `prize` part no stash holds: par on the hole, or every target
   down, gives it once (`state.wild[key]`, the found card via `award` in main.js). Both show on the maps; they are not fast-travel spots.
-- Gear (Finn, 2026-12-17: "be able to find better slingshots and better discs"): four discs, putter to distance driver (Aviar, Buzzz,
-  Leopard, Destroyer), and four slingshots (forked stick, Daisy B52, Wrist-Rocket, Black Widow). Two discs lie lost in the rough by
+- Gear (Finn, 2026-12-17: "be able to find better slingshots and better discs"): four discs, putter to distance driver (Nuthatch, Beeline,
+  Freckle, Icebreaker; renamed 2026-12-29, golf.md), and four slingshots (forked stick, Daisy B52, Wrist-Rocket, Black Widow). Two discs lie lost in the rough by
   the course (`LOST` in venues.js; ride over them), the B52 is the prize for the first clean five at the range, and the rest are sold
   at every other workshop. △ or 2 changes disc in disc golf. Slingshots fly as before; discs fly on their printed flight numbers (below).
   BB guns (Finn, 2026-12-18: "find different types of slingshots and bb guns and the like") share the slingshots' list (`SLINGS`,

@@ -1,30 +1,32 @@
 // Gear for the games off the bike: golf discs and slingshots. Plain data, no rendering.
 // Discs carry their real flight numbers (speed / glide / turn / fade, as printed on the disc), and
-// those are what the game flies (throws.js says how each number moves the disc). The stock putter, an
-// Aviar, is the disc the course was tuned with. Slingshots: speed scales the stone's speed, spread is how far a shot can
-// wander off the aim (radians, either way). Real names, as text only. A disc's colour is only how it looks.
+// those are what the game flies (throws.js says how each number moves the disc). The stock putter, the
+// Nuthatch, is the disc the course was tuned with. Slingshots: speed scales the stone's speed, spread is how far a shot can
+// wander off the aim (radians, either way). The discs' names are our own (Finn, 2026-12-28: "all new names for all items"; docs/golf.md,
+// "The discs' own names"): by, who makes it, and mold, what people call it. The ids are the old ones, for the saves. A disc's colour is only how it looks.
 import * as US from './units.js';
 export const DISCS = {
-  aviar: { name: 'Innova Aviar', kind: 'putter', flight: '2 / 3 / 0 / 1', color: 0xf2c531 },
-  buzzz: { name: 'Discraft Buzzz', kind: 'midrange', flight: '5 / 4 / -1 / 1', color: 0xe0399a },
-  leopard: { name: 'Innova Leopard', kind: 'fairway driver', flight: '6 / 5 / -2 / 1', price: 12, color: 0x22b8cf },
-  destroyer: { name: 'Innova Destroyer', kind: 'distance driver', flight: '12 / 5 / -1 / 3', price: 25, color: 0xf0612a },
+  aviar: { by: 'Pie Tin', mold: 'Nuthatch', kind: 'putter', flight: '2 / 3 / 0 / 1', color: 0xf2c531 },
+  buzzz: { by: 'Crockery', mold: 'Beeline', kind: 'midrange', flight: '5 / 4 / -1 / 1', color: 0xe0399a },
+  leopard: { by: 'Pie Tin', mold: 'Freckle', kind: 'fairway driver', flight: '6 / 5 / -2 / 1', price: 12, color: 0x22b8cf },
+  destroyer: { by: 'Pie Tin', mold: 'Icebreaker', kind: 'distance driver', flight: '12 / 5 / -1 / 3', price: 25, color: 0xf0612a },
   // Found only, lying in the woods (world.js finds): never sold.
-  zone: { name: 'Discraft Zone', kind: 'putter', flight: '4 / 3 / 0 / 3', found: true, color: 0xeeeeea },
-  roc3: { name: 'Innova Roc3', kind: 'midrange', flight: '5 / 4 / 0 / 3', found: true, color: 0x8b5cf6 },
-  river: { name: 'Latitude 64 River', kind: 'fairway driver', flight: '7 / 7 / -1 / 1', found: true, color: 0x84cc16 },
+  zone: { by: 'Crockery', mold: 'Tree Ring', kind: 'putter', flight: '4 / 3 / 0 / 3', found: true, color: 0xeeeeea },
+  roc3: { by: 'Pie Tin', mold: 'Big Moth', kind: 'midrange', flight: '5 / 4 / 0 / 3', found: true, color: 0x8b5cf6 },
+  river: { by: 'Northerly', mold: 'Riffle', kind: 'fairway driver', flight: '7 / 7 / -1 / 1', found: true, color: 0x84cc16 },
   // Sold only at the disc shops (clubs.js), which have the rest too. Flight numbers as the makers rate them (infinitediscs.com, 2026-12-21).
-  pig: { name: 'Innova Pig', kind: 'putter', flight: '3 / 1 / 0 / 3', price: 9, shop: true, color: 0xf4a6b8 },
-  envy: { name: 'Axiom Envy', kind: 'putter', flight: '3 / 3 / 0 / 2', price: 10, shop: true, color: 0x14b8a6 },
-  mako3: { name: 'Innova Mako3', kind: 'midrange', flight: '5 / 5 / 0 / 0', price: 11, shop: true, color: 0x3b82f6 },
-  fox: { name: 'Innova Fox', kind: 'midrange', flight: '5 / 6 / -2 / 1', price: 11, shop: true, color: 0xea7317 },
-  eagle: { name: 'Innova Eagle', kind: 'fairway driver', flight: '7 / 4 / -1 / 3', price: 13, shop: true, color: 0xdc2626 },
-  thunderbird: { name: 'Innova Thunderbird', kind: 'fairway driver', flight: '9 / 5 / 0 / 2', price: 16, shop: true, color: 0x6366f1 },
-  saint: { name: 'Latitude 64 Saint', kind: 'fairway driver', flight: '9 / 7 / -1 / 2', price: 18, shop: true, color: 0xf5f5f0 },
-  wraith: { name: 'Innova Wraith', kind: 'distance driver', flight: '11 / 5 / -1 / 3', price: 22, shop: true, color: 0xa21caf },
+  pig: { by: 'Pie Tin', mold: 'Truffle', kind: 'putter', flight: '3 / 1 / 0 / 3', price: 9, shop: true, color: 0xf4a6b8 },
+  envy: { by: 'Two Tone', mold: 'Side Eye', kind: 'putter', flight: '3 / 3 / 0 / 2', price: 10, shop: true, color: 0x14b8a6 },
+  mako3: { by: 'Pie Tin', mold: 'Dogfish', kind: 'midrange', flight: '5 / 5 / 0 / 0', price: 11, shop: true, color: 0x3b82f6 },
+  fox: { by: 'Pie Tin', mold: 'Henhouse', kind: 'midrange', flight: '5 / 6 / -2 / 1', price: 11, shop: true, color: 0xea7317 },
+  eagle: { by: 'Pie Tin', mold: 'Old Baldy', kind: 'fairway driver', flight: '7 / 4 / -1 / 3', price: 13, shop: true, color: 0xdc2626 },
+  thunderbird: { by: 'Pie Tin', mold: 'Storm Crow', kind: 'fairway driver', flight: '9 / 5 / 0 / 2', price: 16, shop: true, color: 0x6366f1 },
+  saint: { by: 'Northerly', mold: 'Porch Light', kind: 'fairway driver', flight: '9 / 7 / -1 / 2', price: 18, shop: true, color: 0xf5f5f0 },
+  wraith: { by: 'Pie Tin', mold: 'Bedsheet', kind: 'distance driver', flight: '11 / 5 / -1 / 3', price: 22, shop: true, color: 0xa21caf },
   // The one that finishes right (2026-12-28): every other long one hooks left. Turned over on a windy day it stands up and rolls. The maker's numbers, from memory.
-  roadrunner: { name: 'Innova Roadrunner', kind: 'fairway driver', flight: '9 / 5 / -4 / 1', price: 15, shop: true, color: 0xff7f6b },
+  roadrunner: { by: 'Pie Tin', mold: 'Late Bird', kind: 'fairway driver', flight: '9 / 5 / -4 / 1', price: 15, shop: true, color: 0xff7f6b },
 };
+for (const g of Object.values(DISCS)) g.name = `${g.by} ${g.mold}`;
 // ---- Plastics (Finn, 2026-12-28, of a drawn review of the discs: "I like everything that I saw in that note"): a disc you own, made again in another plastic, sold at the disc shops. Each is a disc of its own
 // in the bag, `buzzz~glow`, kept in DISCS where nothing that lists the discs sees it (not enumerable). The disc as you first had it never changes. slick: how the ground grips it (throws.js). worn: a soft one
 // beats in as you throw it, SOFT throws to each step, and turns more and fades less each time: three of the same disc end up flying three ways. All of it is a guess.
@@ -35,8 +37,8 @@ export const PLASTICS = {
 };
 export const SOFT = [40, 110, 220], WORN = ['', ', seasoned', ', beaten in', ', flippy'];
 for (const [id, g] of Object.entries(DISCS)) {
-  const [S, Gl, T, F] = g.flight.split('/').map(Number), model = g.name.split(' ').slice(g.name.startsWith('Latitude 64') ? 2 : 1).join(' '), r1 = v => Math.round(v * 10) / 10;
-  const make = (key, more) => Object.defineProperty(DISCS, `${id}~${key}`, { value: { ...g, found: false, shop: true, of: id, ...more }, enumerable: false });
+  const [S, Gl, T, F] = g.flight.split('/').map(Number), model = g.mold, r1 = v => Math.round(v * 10) / 10;
+  const make = (key, more) => Object.defineProperty(DISCS, `${id}~${key}`, { value: { ...g, mold: `${PLASTICS[more.plastic].short} ${model}`, found: false, shop: true, of: id, ...more }, enumerable: false });
   for (const k of ['hard', 'glow']) make(k, { plastic: k, slick: PLASTICS[k].slick, name: `${PLASTICS[k].short} ${model}`, price: (g.price ?? 8) + PLASTICS[k].more, ...(k === 'glow' ? { glow: true, color: 0xc9f2b4 } : {}) });
   WORN.forEach((w, n) => make(`soft${n}`, { plastic: 'soft', worn: n, slick: PLASTICS.soft.slick, name: `Soft ${model}${w}`, price: Math.max(4, Math.round((g.price ?? 8) / 2) + PLASTICS.soft.more), flight: [S, Gl, r1(T - 0.6 * n), r1(Math.max(0, F - 0.35 * n))].join(' / ') }));
 }

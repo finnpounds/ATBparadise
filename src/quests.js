@@ -94,7 +94,7 @@ export const photoMatches = (want, seen, fill = 0.06) => seen.some(s => (s.fill 
 
 // ---- Lost and found: a kendama or a disc dropped beside a trail 300 to 1100 m from the bar. The board says which trail and
 // roughly where; it lies 1.6 m off the trail's middle. seed picks the spot.
-export const LOST = { kendama: 'a green kendama', disc: 'a pink Aviar putter' };
+export const LOST = { kendama: 'a green kendama', disc: 'a pink Nuthatch putter' };
 export function lostSpot(seed) {
   if (!BAR) return null;
   const tries = [];

@@ -1885,12 +1885,12 @@ console.log('\nRiding moves on flat pavement:');
   // The disc that finishes right, and the plastics (gear.js PLASTICS).
   {
     const { plasticsFor, threw, SOFT } = await import('./src/gear.js'), { shapeOf } = await import('./src/throws.js'), rr = shapeOf(DISCS.roadrunner);
-    expect(rr.far > 80 && rr.end < -2, `the Roadrunner does not finish right: ${JSON.stringify(rr)}`);
+    expect(rr.far > 80 && rr.end < -2, `the Late Bird does not finish right: ${JSON.stringify(rr)}`);
     const plain = Object.keys(DISCS), s = { gear: { discs: ['buzzz', 'buzzz~soft0'], disc: 'buzzz~soft0' } }, at = [];
     for (let i = 1; i <= 400; i++) if (threw(s)) at.push(i);
     const steps = [0, 1, 2, 3].map(n => shapeOf(DISCS[`buzzz~soft${n}`]).end), run = id => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 0.9, DISCS[id]); fly(p, flat); return Math.hypot(p.x - p.landed[0], p.z - p.landed[1]); };
     const slid = { soft: run('leopard~soft0'), plain: run('leopard'), hard: run('leopard~hard') };
-    console.log(`  Roadrunner ${(rr.far * 3.281).toFixed(0)} ft; a soft Buzzz is a new disc after ${at.join(', ')} throws, ending ${steps.map(e => (e * 3.281).toFixed(0)).join(', ')} ft across; after landing a Leopard runs on ${Object.entries(slid).map(([k, m]) => `${k} ${(m * 3.281).toFixed(0)}`).join(', ')} ft`);
+    console.log(`  Late Bird ${(rr.far * 3.281).toFixed(0)} ft; a soft Beeline is a new disc after ${at.join(', ')} throws, ending ${steps.map(e => (e * 3.281).toFixed(0)).join(', ')} ft across; after landing a Freckle runs on ${Object.entries(slid).map(([k, m]) => `${k} ${(m * 3.281).toFixed(0)}`).join(', ')} ft`);
     expect(!plain.some(id => id.includes('~')) && plain.every(id => ['soft0', 'soft3', 'hard', 'glow'].every(k => DISCS[`${id}~${k}`]?.name)), 'a plastic is missing, or shows in the list of discs');
     expect(at.join() === SOFT.join() && s.gear.disc === 'buzzz~soft3' && s.gear.discs[0] === 'buzzz' && plasticsFor(s.gear.discs, 'buzzz').length === 2, 'a soft disc does not beat in, or a plain one does');
     expect(steps.every((e, i) => !i || e < steps[i - 1]) && slid.soft < slid.plain && slid.plain < slid.hard, `the plastics do not differ: ${steps}, ${JSON.stringify(slid)}`);
@@ -1932,18 +1932,18 @@ console.log('\nRiding moves on flat pavement:');
   }
   const calm = ends(DISCS.leopard, {}), head = ends(DISCS.leopard, { wind: [0, -4] });
   const softD = ends(DISCS.destroyer, {}, 0.6), softL = ends(DISCS.leopard, {}, 0.6);
-  console.log(`  Destroyer at full power finishes ${[hy, fl, an].map(x => `${Math.abs(x).toFixed(0)} m ${x >= 0 ? 'left' : 'right'}`).join(', ')} (hyzer, flat, anhyzer); forehand hyzer ${Math.abs(fh).toFixed(0)} m ${fh >= 0 ? 'left' : 'right'}; Leopard ${(-calm).toFixed(0)} m right in still air, ${(-head).toFixed(0)} m into a 4 m/s headwind; at 60% power Destroyer ${softD.toFixed(1)} m left, Leopard ${(-softL).toFixed(1)} m right`);
+  console.log(`  Icebreaker at full power finishes ${[hy, fl, an].map(x => `${Math.abs(x).toFixed(0)} m ${x >= 0 ? 'left' : 'right'}`).join(', ')} (hyzer, flat, anhyzer); forehand hyzer ${Math.abs(fh).toFixed(0)} m ${fh >= 0 ? 'left' : 'right'}; Leopard ${(-calm).toFixed(0)} m right in still air, ${(-head).toFixed(0)} m into a 4 m/s headwind; at 60% power Destroyer ${softD.toFixed(1)} m left, Leopard ${(-softL).toFixed(1)} m right`);
   expect(hy > fl && fl > an, 'hyzer, flat and anhyzer do not curve in order');
   expect(Math.abs(fh + hy) < 0.5, 'a forehand is not the mirror of a backhand');
   expect(head < calm, 'a headwind does not turn a disc over');
   expect(softD > 1 && fl > 1 && calm < -5 && Math.abs(softL) < 2, 'the overstable driver does not fade, or the understable one does not turn over only when thrown hard');
   // Each disc's flat full throw has the shape of its flight chart (2026-12-18, "refine disc golf more"): it slows
   // by about a third, so an understable fairway turns right and comes back (an S), a disc with no turn never goes
-  // right, more fade hooks further left at the end (Zone past Aviar, Roc3 past Buzzz), and the Destroyer hooks hard.
+  // right, more fade hooks further left at the end (Tree Ring past Nuthatch, Big Moth past Beeline), and the Icebreaker hooks hard.
   const shape = g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); let right = 0, v0 = Math.hypot(p.vx, p.vz), v1 = v0; fly(p, flat, q => { right = Math.min(right, q.x); if (!q.landed) v1 = Math.hypot(q.vx, q.vz); }); return { right: -right, end: p.landed[0], slow: 1 - v1 / v0 }; };
   const S = Object.fromEntries(Object.keys(DISCS).map(k => [k, shape(DISCS[k])]));
-  console.log(`  flight shapes (flat, full power, backhand): ${Object.entries(S).map(([k, s]) => `${DISCS[k].name.split(' ').pop()} ${s.right >= 0.5 ? `${s.right.toFixed(0)} m right then ` : ''}ends ${Math.abs(s.end).toFixed(1)} m ${s.end >= 0 ? 'left' : 'right'}`).join(', ')}; slows by ${Math.round(Math.min(...Object.values(S).map(s => s.slow)) * 100)}-${Math.round(Math.max(...Object.values(S).map(s => s.slow)) * 100)}%`);
-  expect(S.leopard.right > 4 && S.leopard.end > -S.leopard.right + 0.5, 'the Leopard does not turn and come back');
+  console.log(`  flight shapes (flat, full power, backhand): ${Object.entries(S).map(([k, s]) => `${DISCS[k].mold} ${s.right >= 0.5 ? `${s.right.toFixed(0)} m right then ` : ''}ends ${Math.abs(s.end).toFixed(1)} m ${s.end >= 0 ? 'left' : 'right'}`).join(', ')}; slows by ${Math.round(Math.min(...Object.values(S).map(s => s.slow)) * 100)}-${Math.round(Math.max(...Object.values(S).map(s => s.slow)) * 100)}%`);
+  expect(S.leopard.right > 4 && S.leopard.end > -S.leopard.right + 0.5, 'the Freckle does not turn and come back');
   expect(['aviar', 'zone', 'roc3', 'destroyer'].every(k => S[k].right < 0.5 && S[k].end > 1), 'a disc with no turn goes right, or does not finish left');
   expect(S.zone.end > S.aviar.end && S.roc3.end > S.buzzz.end && S.destroyer.end > 10, 'more fade does not hook further');
   expect(Object.values(S).every(s => s.slow > 0.2), 'a disc does not slow down enough to fade');
@@ -8758,6 +8758,10 @@ if (!process.env.MAP) { // The bag and the sign (Finn, 2026-12-29: "Better anima
     if (!/^[A-Z][a-z, ]+$/.test(r) || r.length > 40 || r.replace(/right|left/g, w => w === 'left' ? 'right' : 'left') !== l) wrong.push(`${id} is said wrongly: ${r} / ${l}`);
     if (!M.pictured(id)) wrong.push(`${id} has no picture on it`);
   }
+  // Names of our own, on the discs and in what is said (Finn, 2026-12-29: "disc is still the buzzz"). The ids are the old ones, so they are not looked at.
+  { const real = /Innova|Discraft|Axiom Env|Latitude 64|Aviar|Buzzz|Roc3|Mako3/, names = Object.values(DISCS).map(g => g.name); if (new Set(names).size !== names.length) wrong.push('two discs have one name');
+    for (const id of Object.keys(DISCS)) for (const x of [id, `${id}~hard`, `${id}~soft1`]) { const g = DISCS[x]; if (!g.by || !g.mold || real.test(g.name + g.mold) || g.mold.toLowerCase().replace(/\W/g, '').includes(id)) wrong.push(`${x} still has a real name: ${g.name}`); }
+    const { readdirSync, readFileSync } = await import('node:fs'); for (const f of readdirSync('src', { recursive: true })) if (f.endsWith('.js') && real.test(readFileSync(`src/${f}`, 'utf8'))) wrong.push(`src/${f} says a real disc's name`); }
   expect(!wrong.length, `the bag: ${wrong.slice(0, 6).join('; ')}`);
   console.log(`The bag: ${row.length} discs in a row by speed, each with a picture, a flight and a few words for either hand.`);
 }
@@ -10502,7 +10506,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     if (got) caught++; else missed.push([bx, bz].map(Math.round).join());
   }
   expect(caught === all, `baskets that take no putt: ${missed.join('; ')}`);
-  // The gold line goes in: from 13 to 40 ft of every basket, thrown straight at it from the tee's side, wherever any power does.
+  // The gold mark goes in: from 13 to 40 ft of every basket, thrown straight at it from the tee's side, wherever any power does.
   let gold = 0, out = 0, none = 0;
   for (const c of COURSES) for (const h of c.holes) for (const d of [4, 6, 9, 12]) {
     const back = Math.atan2(h.tee[0] - h.basket[0], h.tee[1] - h.basket[1]), x = h.basket[0] + Math.sin(back) * d, z = h.basket[1] + Math.cos(back) * d, yaw = back + Math.PI, by = height(...h.basket), y = height(x, z) + 1.25;
@@ -10510,7 +10514,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     const p = go(need); let got = null; for (let i = 0; i < 900 && !p.done && !got; i++) { const was = [p.x, p.y, p.z]; T.step(p, 1 / 120, world); got = B.strikes(p, was)?.hit; }
     if (got === 'chains') gold++; else if (B.sinks(go, h.basket, d, need) === null) none++; else out++;
   }
-  expect(!out && gold > none * 3, `the gold line misses ${out} putts of ${gold + out + none}, and nothing goes in from ${none}`);
+  expect(!out && gold > none * 3, `the gold mark misses ${out} putts of ${gold + out + none}, and nothing goes in from ${none}`);
   const top = B.lies([0, 0], B.EACH - 1)[1] - height(0, 0); expect(top < T.BASKET.low + 0.05, 'a full basket stands up into the chains');
   const play = (...throws) => { const said = []; let end = null; const L = discLesson(k => said.push(k), v => { end = v; }), from = [L.begin()]; for (const r of throws) { L.threw(r); from.push(L.from); } return { said: said.join(), from, end, L }; };
   const well = { off: 0, power: 0.9, bank: 0.3, in: false, past: -5 }, badly = { off: 0.5, power: 0.3, bank: 0, in: false, past: -2 }, sunk = { ...well, in: true };
@@ -10522,7 +10526,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   const ft = m => `${Math.round(m * 3.281)} feet`, r = { in: false, far: 30, power: 0.5, hand: 1, pitch: 0.15, bank: 0, tree: false, putt: false, out: 40, past: -10 }, say = (id, o) => S.threwSay(id, { ...r, ...o }, ft);
   expect(/All the way/.test(say('back', {})) && say('back', { far: 50 }) === null && /forehand/.test(say('back', { hand: -1 })) && /backhand/.test(say('fore', {})) && /tree/.test(say('back', { tree: true })) && say('log', {}) === null, 'a teacher says the wrong thing to a throw');
   expect(/Short/.test(say('putt', { out: 10, past: -2 })) && /Long/.test(say('putt', { out: 10, past: 2 })) && say('putt', { out: 40 }) === null && /Now from/.test(say('putt', { in: true, far: 5 })) && say('putt', { in: true, far: 10 }) === null, 'a teacher says the wrong thing to a putt');
-  console.log(`Discs: ${caught} of ${all} baskets take a putt thrown outside a round, and the gold line is good from ${gold} of ${gold + none} spots; Mo's lesson is 4 throws done well, and ends however badly it is thrown`);
+  console.log(`Discs: ${caught} of ${all} baskets take a putt thrown outside a round, and the gold mark is good from ${gold} of ${gold + none} spots; Mo's lesson is 4 throws done well, and ends however badly it is thrown`);
 }
 
 {   // The skill tree (skills.js): its 64 skills whole, what is counted, a lesson from end to end; the tree's place (treespot.js) and every lesson's, and what the teachers show ridden (schoolrides.js)
