@@ -89,6 +89,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     // A press goes on to the next line, for whoever reads faster than it waits; not while a button is asked for something else, or out on the bike.
     // While the game is yours its action button does it too, and nothing else: it used to set off whatever stood by whoever was talking (main.js moreSaid).
     get saying() { return S.quiet && performance.now() - lineAt < 150; },      // a line is up, just now
+    get talks() { return saying > 0; },      // any of the story's words along the bottom, S.say's too
     goOn() { onAt = performance.now(); },
     *line(text, secs) {
       S.say(text, secs); const from = performance.now(); lineAt = from;

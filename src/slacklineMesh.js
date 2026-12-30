@@ -30,6 +30,7 @@ function boat(g, w, l, h, top, keel, inside = 0x8a6f4c, roof = true) {
   if (roof) { const m = matrixOf(g); snows.push(cap.map(q => V(...q).applyMatrix4(m).toArray())); }
   const under = [], back = [];                            // seen from inside, and the transom
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) for (const [k0, k1] of [[0, 0.5], [0.5, 1]]) { const f = q => [q[0] * 0.97, q[1] - 0.05, q[2]], a = f(p(i / n, k0, s)), b = f(p((i + 1) / n, k0, s)), d = f(p((i + 1) / n, k1, s)), e = f(p(i / n, k1, s)); s > 0 ? quad(under, a, b, d, e) : quad(under, a, e, d, b); }
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const f = q => [q[0] * 0.97, q[1] - 0.05, q[2]], a = p(i / n, 0, s), b = p((i + 1) / n, 0, s); s > 0 ? quad(under, a, b, f(b), f(a)) : quad(under, a, f(a), f(b), b); }      // the rail's own underside: with the lake gone you look up at it, and saw sky between the two
   tri(g, under, inside);
   const ks = [0, 0.25, 0.5, 0.75, 1]; for (let i = 0; i < 4; i++) { const a = p(0, ks[i], 1), b = p(0, ks[i], -1), d = p(0, ks[i + 1], -1), e = p(0, ks[i + 1], 1); quad(back, a, b, d, e); } tri(g, back, shade(top, 0.9));
   box(g, 0.1, 0.16, l * 0.9, WOOD, 0, h * 0.97 + 0.04, -l * 0.04); for (const s of [-1, 1]) box(g, 0.07, 0.07, l * 0.62, shade(top, 0.75), s * w * 0.41, h * 0.36, -l * 0.16, 0, 0, s * 0.5);
