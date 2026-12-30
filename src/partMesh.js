@@ -1551,7 +1551,7 @@ export function roadLever(part, M) {
 // tongue standing back out of it; the housing goes in underneath (bikeMesh.js, podRun). The lever turns on a bolt across the tongue: level with the bar it is slack, and it is
 // pushed down to pull wire (Microshift's sheet for theirs). Drawn part of the way down, as in a middle gear. Sizes are guesses.
 function barPod(g, M, c) {
-  turned(g, c, [[-0.002, 0], [-0.002, 0.0128], [0.0035, 0.0132], [0.0075, 0.0122], [0.012, 0.0088], [0.0125, 0]], [0, 0, 0], 20);
+  turned(g, c, [[-0.002, 0], [-0.002, 0.0141], [0.0035, 0.0143], [0.0078, 0.0128], [0.012, 0.0088], [0.0125, 0]], [0, 0, 0], 20);
   const sh = new THREE.Shape(); sh.moveTo(0.006, -0.0105); sh.lineTo(0.0225, -0.0115); sh.absarc(0.0225, -0.001, 0.0105, -Math.PI / 2, Math.PI / 2, false); sh.lineTo(0.006, 0.009); sh.closePath();
   const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 1, curveSegments: 10 });
   put(g, geo, c, [0, 0, -0.0065]);
