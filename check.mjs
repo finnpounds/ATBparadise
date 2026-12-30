@@ -11333,6 +11333,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     for (const H of Sl.HUTS) if (!walk([H.u, H.v], 0.9)) bad.push(`you cannot walk into ${H.sign ?? H.id}`);
     for (const k of ['square', 'cast', 'front']) if (!ride(S[k], 0.8)) bad.push(`you cannot ride to its ${k}`);
     for (const b of Sl.BASKETS) { const far = Math.hypot(b.u - S.cast[0], b.v - S.cast[1]); if (far < 7 || far > 21) bad.push(`the basket at ${b.who} is ${far.toFixed(0)} m off, out of a cast's range`); }
+  { const L = await import('./src/slackline.js'), S = L.SLACK; let hit = 0; for (const H of [...L.HUTS, ...L.HOMES]) for (let q = -4; q <= 4; q += 0.5) { const [x, z] = S.at(H.u + q, H.v); if (world.blocked(x, z, 0, S.y - 3) && world.solidsBy(x, z, 1).some(s => s.top > S.y)) hit++; } expect(!hit, `what stands on Slack Line's decks stops you under them, in ${hit} places`); }   // (riding under it with the lake dry: Finn, 2026-12-30)
     console.log(`\nSlack Line: ${Object.keys(Sl.FOLK).length} people, ${Sl.HUTS.length} huts, ${Sl.SEATS.length} benches and ${Sl.BASKETS.length} baskets, ${bad.length} out of reach`);
     if (bad.length) fail.push(`Slack Line: ${bad.join('; ')}`);
   }
