@@ -13,20 +13,49 @@ import { pistes, pisteAt } from './pistes.js';
 import { powder } from './powder.js';
 import { createPark } from './snowpark.js';
 import { createGroom } from './groom.js';
+import * as WORLD from './world.js';
 import { createSkiMagic } from './skiMagic.js';
 import { glades, gladeAt } from './glades.js';
 import * as US from './units.js';
 
 const LEAST = 0.25;                                     // of a season's snow, for the skis to be out
+const SOON = 0.02, CLEAR = 45, TIME = 2.5;              // of a season's snow, when the runs begin to be worked out; m from you, for a run's snow to come or go; ms a frame
 const MARK = { green: 'a green', blue: 'a blue', black: 'a black diamond' };
 
-export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound, who, rumble, toast, year, save, did = () => {}, can = () => ({}), took = () => {} }) {
+export function createSkiing({ scene, world: laid, bike, bikeMesh, state, sound, who, rumble, toast, year, snowAt, stands = () => true, moved = () => {}, save, did = () => {}, can = () => ({}), took = () => {} }) {
   let upWas = false;
-  // The land with the powder lines' snow on it, the runs' own that makes them roll, and the jumps and rails built on the runs: only skis know of them.
-  const pow = powder(land), groom = createGroom(pow.world, () => all()), park = createPark(groom.world, () => all()), world = park.world;
+  // The land with the powder lines' snow on it, the runs' own that makes them roll, and the jumps and rails built on the runs. All of it stands for everybody while snow lies
+  // (Finn, 2026-12-30: "when you ski or like equip the skis, all the ski jump stuff spawns in. Is that the best way to do it?"): it is in world.height, and the rails in world.GRINDS.
+  const land = Object.create(laid, { height: { value: laid.unsnowed } }), pow = powder(land), groom = createGroom(pow.world, () => all()), park = createPark(groom.world, () => all());
+  const cover = (x, z, y) => { const a = pow.over(x, z, y), b = groom.over(x, z, y + a); return a + b + park.over(x, z); }, world = Object.create(land, { height: { value: (x, z, ...more) => { const y = land.height(x, z, ...more); return y + cover(x, z, y); } } });
   const mesh = createSkiMesh({ scene, who, world }), snow = createSkiSnow({ scene, world }), runs = createSkiRuns({ scene, world: groom.world, land, pow, park, glades }), noise = createSkiSound(sound);
   let s = null, list = null, run = null, still = 0, lean = 0, onRun = '', aboard = false, hand = null;
   const all = () => list ??= pistes(pow.world);
+
+  // ---- The runs' snow, coming and going with the season ----
+  // It is worked out once, when the first snow is on the way, a little a frame (`laying`); each run, powder line and tree run is then there or `off` by the snow at its own middle. One comes or goes only with
+  // you well clear of it, so that the ground is never moved under you, unless you have just been put here (now) or are getting skis on.
+  let places = null, job = null, ready = false, wait = 0;
+  const middle = p => p.pts[p.pts.length >> 1], clear = (p, x, z) => p.pts.every(q => Math.hypot(q[0] - x, q[1] - z) > CLEAR + p.half);
+  function* laying() { yield* groom.laying(); yield* park.laying(); yield* runs.laying(all()); }
+  function standing(x, z, dt, now = false) {
+    if (!stands()) return;
+    if (!places) { places = [...all(), ...pow.list, ...glades()]; for (const p of places) p.off = true; }
+    if (!places.length || !now && (wait -= dt) > 0 && !job) return; wait = 1;
+    const own = (s || now === 'skis') && can().snow, deep = places.map(p => own ? 1 : snowAt(...middle(p)));      // (on snow of your own all of it is there)
+    if (!ready) {
+      if (!deep.some(d => d >= SOON)) return;
+      job ??= laying(); const t = performance.now(), all1 = now && deep.some(d => d >= LEAST);
+      while (!ready && (all1 || performance.now() - t < TIME)) if (job.next().done) { ready = true; job = null; }
+      if (!ready) return;
+    }
+    let changed = false;
+    places.forEach((p, i) => { const off = deep[i] < LEAST; if (off !== p.off && (now || clear(p, x, z))) { p.off = off; changed = true; } });
+    if (!changed) return;
+    for (let i = laid.GRINDS.length; i--;) if (park.rails.includes(laid.GRINDS[i])) laid.GRINDS.splice(i, 1);
+    laid.GRINDS.push(...park.list.filter(f => f.rail && !f.p.off).map(f => f.rail));
+    WORLD.setSnowed(places.some(p => !p.off) ? cover : null); moved();
+  }
 
   // The skier, as the rest of the game sees the bike.
   function write() {
@@ -69,17 +98,19 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     season: (x, z) => S.lies(x, z) && all().length > 0,
     lies: (x, z) => Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) >= LEAST || !!can().snow && world.surfaceAt(x, z) !== 'water',   // snow enough, runs or not: for your own skis, out of the bag
     powder: () => pow.list, park, groom, glades,
+    // Every frame, whatever you are on: the runs' snow, as the season has it, and what is near enough of it drawn. eye: the camera. now: you have just been put here.
+    standing(at, eye, dt, now) { standing(at.x, at.z, dt, now); if (ready) runs.frame(eye.x, eye.z); }, combed: (x, z) => ready && !!pisteAt(x, z, all().filter(p => !p.off)),
     start(x = bike.x, z = bike.z, heading = bike.heading) {
-      groom.lay(); park.lay();
+      standing(x, z, 0, 'skis');
       s = newSkier(x, z, heading, world); s.pair = onNow(state); settle(); run = null; still = 0; onRun = ''; aboard = false;
-      bikeMesh().visible = false; runs.show(true, all); mesh.whole(); snow.lift(); write();
+      bikeMesh().visible = false; mesh.whole(); snow.lift(); write();
       S.pose(0.02);
     },
     // Skis off: the bike again, where you are.
     stop() {
       if (!s) return; finish();
       write(); Object.assign(bike, { vx: 0, vy: 0, vz: 0, lean: 0, pitch: 0, steer: 0, grounded: true, y: world.height(s.x, s.z), chatter: 0, perch: 0 });
-      s = null; hand = null; mesh.hide(); snow.clear(); mine.clear(); runs.show(false); bikeMesh().visible = true;
+      s = null; hand = null; mesh.hide(); snow.clear(); mine.clear(); bikeMesh().visible = true;
     },
     // Taken somewhere: set down there, still on skis.
     put(x, z, heading) { if (!s) return; run = null; const at = newSkier(x, z, heading, world); Object.assign(s, at); settle(); snow.lift(); write(); },
@@ -89,7 +120,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
 
     // One frame of it. input: ski.js's. Returns { tricks: [[caps, name], ...], turned }.
     frame(dt, input, pad) {
-      bikeMesh().visible = false; runs.frame(s.x, s.z);
+      bikeMesh().visible = false;
       const surface = world.surfaceAt(s.x, s.z), here = pisteAt(s.x, s.z, all()), y = year(), depth = Math.max(y.snow ?? 0, world.capAt?.(s.x, s.z) ?? 0);
       const made = own(s.x, s.z); s.own = made;
       if (made) snowUnder(s, { depth: 0.7, kept: null, lies: 0.65, powder: 0 }, surface); else snowUnder(s, { depth, kept: here && surface !== 'road' ? 'trail' : bike.kept, lies: bike.snow, powder: state.weather.powder || 0 }, surface);

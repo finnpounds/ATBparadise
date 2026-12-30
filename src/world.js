@@ -1130,7 +1130,12 @@ export function onFloor(x, z, margin = 0) {
 export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1) || !!FLOOR_AT?.get(floorKey(x, z))?.some(f => !f.over && offFloor(f, x, z) <= 0.1);
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 // berms: false gives it without them, null without them or the jumps (what a berm is graded on).
-export function height(x, z, deck = true, berms = true) {
+// Snow heaped on it (skiing.js: the ski runs' own, their jumps and pillows, while snow lies) counts as a floor does: height is on top of it, height(x, z, false) the ground under it.
+let SNOWED = null;
+export const setSnowed = f => { SNOWED = f; };         // f(x, z, y): how deep it is over ground at y; null: none
+export const snowed = (x, z) => SNOWED ? SNOWED(x, z, unsnowed(x, z)) : 0;
+export function height(x, z, deck = true, berms = true) { const y = unsnowed(x, z, deck, berms); return deck && SNOWED ? y + SNOWED(x, z, y) : y; }
+export function unsnowed(x, z, deck = true, berms = true) {
   if (deck && LIE && lies(x, z)) { const y = LIE.deck(x, z, feet); if (y !== null) return y; }
   if (deck && ROADS) { const y = roadDeck(x, z); if (y !== null) return y; }
   if (deck && top) { const y = TOPS.top(top, x, z); if (y !== null) return Math.max(y, height(x, z, false, berms)); }
