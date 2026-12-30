@@ -51,7 +51,7 @@ import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
 import { week, named as W_named } from './weekend.js';
 import { rideFirst, footFirst } from './views.js';
-import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, sideAir, ask as askSide, hasBench, bench, startJob, watchBench, answered } from './story.js';
+import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests, sideBench, ask as askSide, hasBench, bench, startJob, watchBench, answered } from './story.js';
 import { answers } from './lessons.js';
 import { picture, want as wantPictures, drawSome } from './thumbs.js';
 import { strengthOf } from './strength.js';
@@ -115,7 +115,7 @@ import * as rides from './rides.js';
 import { createRides } from './ridesMesh.js';
 import { hasWing, reach as reachCup } from './farcups.js';
 import { createFarCups } from './farcupsMesh.js';
-import { dress, dressDrop, story as inStory, tierOf, TIERS } from './loot.js';
+import { can as canDo, dress, dressDrop, story as inStory, tierOf, TIERS } from './loot.js';
 import { BRIDGE, FIRST_DAY } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
@@ -3446,7 +3446,7 @@ function park(x, z) {
 }
 const workshop = createWorkshop(renderer, {
   gear: () => myGear(),
-  lesson: () => skills.airNow(state) ?? sideAir(state),
+  lesson: () => { skills.atStand(state); return skills.benchNow(state) ?? sideBench(state); },
   friends: { on: () => party.riding(), list: () => party.friendsBin.list(), put: (...a) => party.friendsBin.put(...a), take: k => party.friendsBin.take(k) },
   getBuild: () => state.build,
   setBuild(next) { state.build = next; refit(); },
@@ -6433,9 +6433,11 @@ function talkAtCounter(w) {
 const atCounter = () => talkTo() >= 0 && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
 const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return nearWorkshop(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike
 // The nearest place Story mode lets you at the bike, for a lesson that wants one: your shed or a workshop. here: you are at it.
-function benchNearest() {
-  const h = here(), G = world.GARAGE, w = world.WORKSHOPS[shopNearest(h)], home = Math.hypot(G.x - h.x, G.z - h.z) <= Math.hypot(w.x - h.x, w.z - h.z), at = home ? G : w;
-  return { x: at.x, z: at.z, name: home ? 'your shed' : w.name, here: atBench() };
+// what: 'home' for what is only done at your shed, 'wheels' for what wants a truing stand (yours has one, or comes to have, loot.js).
+function benchNearest(what = '') {
+  const h = here(), G = world.GARAGE, w = world.WORKSHOPS[shopNearest(h)], far = q => Math.hypot(q.x - h.x, q.z - h.z), home = what === 'home' || (what !== 'wheels' || canDo(state, 'wheels')) && far(G) <= far(w), at = home ? G : w;
+  const me = activities.standing(), p = me ? [me.x, me.z] : [];
+  return { x: at.x, z: at.z, name: home ? 'your shed' : w.name, home, here: home ? nearGarage(8, ...p) : nearWorkshop(...p) >= 0 };
 }
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
@@ -7466,7 +7468,8 @@ function skiCounter() {
 const DESK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const onLoan = id => DESK && (lent.has(id) || !(id === 'ski' ? hasSkis(state) : state.skate));
 function myGear() {
-  const mine = SECOND ? [BARE && !second?.holds && (DESK || treeOpen(state, 'ski')) && 'ski', BARE && !second?.holds && (DESK || treeOpen(state, 'board')) && 'skate'].filter(Boolean) : null; if (mine && !mine.length) return [];
+  const mine = SECOND ? [BARE && !second?.holds && (DESK || treeOpen(state, 'ski')) && 'ski', BARE && !second?.holds && (DESK || treeOpen(state, 'board')) && 'skate'].filter(Boolean) : null, his = BARE && !second?.holds ? (window.yearFinn?.() ?? []).map(o => ({ ...o, id: 'whistle', can: true, why: o.note })) : [];      // (Finn's whistle: year/finn.js)
+  if (mine && !mine.length) return his;
   const on = skiing.on() ? 'ski' : skating.on() ? 'skate' : null, me = activities.standing(), [x, z] = me ? [me.x, me.z] : [bike.x, bike.z];
   const still = on === 'ski' ? !liftRide.on() && skiing.skier().grounded && Math.hypot(bike.vx, bike.vz) <= 2.5 : on === 'skate' && skating.still();
   const busy = !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && (unmounted() || horseback.on() && !liftRide.on()) && !alleycat && !meetups.racing() && !dares.run());
@@ -7475,7 +7478,7 @@ function myGear() {
       if (o.on) return o.id === 'ski' ? skisOff() : boardOff();
       if (on === 'ski') skisOff(); else if (on) skating.stop(); else if (!activities.bring()) return;   // on foot: the bike to you first, as at a lift
       if (o.id === 'ski') { deskSnow = DESK && !skiing.lies(bike.x, bike.z); skisOn(onLoan('ski')); } else boardOn(o.kind, onLoan('skate'));
-    }) })), ...steedRow(busy || !!on)];
+    }) })), ...steedRow(busy || !!on), ...his];
 }
 function skateOffers() {
   if (!skating.still()) return [];
@@ -7850,7 +7853,7 @@ renderer.setAnimationLoop(now => {
   if (bag?.isOpen()) return bag.frame(pad?.bag ?? null, dt);
   if (jobs.isOpen()) return jobs.frame(pad?.book ?? null, dt);
   if (dayPage.isOpen()) return dayPage.frame(pad?.page ?? null);   // the world waits while you read
-  if (workshop.isOpen()) { watchBench(state); return workshop.frame(dt, pad); }   // the world waits while you build
+  if (workshop.isOpen()) { watchBench(state); skills.atStand(state); return workshop.frame(dt, pad); }   // the world waits while you build
   if (activities.busy() && screenWas && !bigmap.isOpen()) { screenWas = false; activities.hush(); }   // the button that closed a screen is not a press on foot
   if (!bigmap.isOpen()) mapCursor = null;
   else {                                              // ...and while you read the map

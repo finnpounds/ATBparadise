@@ -1503,10 +1503,10 @@ export function roadLever(part, M) {
     hs.moveTo(-0.004, -0.007); hs.lineTo(0.046, -0.006); hs.quadraticCurveTo(0.054, 0, 0.05, 0.012); hs.quadraticCurveTo(0.047, 0.021, 0.036, 0.021); hs.lineTo(-0.004, 0.017); hs.closePath();
     turned(g, c, [[-0.003, 0], [-0.003, 0.0052], [0.006, 0.0052], [0.008, 0.0038], [0.008, 0]].map(([h, q]) => [h, q]), [0, 0.0225, 0.04], 12, [0, 0, Math.PI / 2]);
   } else {
-  hs.moveTo(-0.01, -0.008); hs.lineTo(0.042, -0.008); hs.quadraticCurveTo(0.054, -0.004, 0.055, 0.014);
+  hs.moveTo(0.006, -0.008); hs.lineTo(0.042, -0.008); hs.quadraticCurveTo(0.054, -0.004, 0.055, 0.014);
   hs.quadraticCurveTo(0.057, 0.036, 0.048, 0.04); hs.quadraticCurveTo(0.04, 0.042, 0.036, 0.032);
   hs.quadraticCurveTo(0.03, 0.024, 0.014, 0.024); hs.quadraticCurveTo(-0.004, 0.024, -0.01, 0.014);
-  hs.quadraticCurveTo(-0.014, 0.004, -0.01, -0.008);
+  hs.quadraticCurveTo(-0.011, 0.004, 0.006, -0.008);      // tucked up behind, where the bar bends down through it
   }
   if (part.top) side([[-0.008, -0.009], [0.018, -0.0085], [0.014, 0.019], [-0.008, 0.018]], 0.021, 0.004, M(0x6d4a30));
   if (part.hose) hs.curves.forEach(q => { for (const p of Object.values(q)) if (p?.isVector2 && !p.up && p.y > 0.024) { p.y = 0.024 + (p.y - 0.024) * 1.4; p.up = true; } });      // the tank is in the horn, so it stands up
@@ -1547,12 +1547,22 @@ export function roadLever(part, M) {
 // its own: x out from the tube's side, y along the tube, the way the lever points.
 // A friction shifter: a barrel with a big thumbscrew on it, which is the whole works, and the maker's own lever (houses.js handle, the one on its quick releases)
 // or a plain one with a paddle this wide (part.paddle, m).
+// What a bar-end shifter is bolted to: a plug that swells up inside the open end of the bar, so all that shows is a collar against the end of the tape, a flat
+// tongue standing back out of it; the housing goes in underneath (bikeMesh.js, podRun). The lever turns on a bolt across the tongue: level with the bar it is slack, and it is
+// pushed down to pull wire (Microshift's sheet for theirs). Drawn part of the way down, as in a middle gear. Sizes are guesses.
+function barPod(g, M, c) {
+  turned(g, c, [[-0.002, 0], [-0.002, 0.0128], [0.0035, 0.0132], [0.0075, 0.0122], [0.012, 0.0088], [0.0125, 0]], [0, 0, 0], 20);
+  const sh = new THREE.Shape(); sh.moveTo(0.006, -0.0105); sh.lineTo(0.0225, -0.0115); sh.absarc(0.0225, -0.001, 0.0105, -Math.PI / 2, Math.PI / 2, false); sh.lineTo(0.006, 0.009); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 1, curveSegments: 10 });
+  put(g, geo, c, [0, 0, -0.0065]);
+  put(g, new THREE.CylinderGeometry(0.0042, 0.0042, 0.003, 10), M(STEEL), [0.0225, -0.001, -0.008], [Math.PI / 2, 0, 0]);      // the bolt's nut, on the far side of the tongue
+}
 function feelLever(g, M, part, c, type, own) {
-  const steel = M(STEEL), [at, axis, dir] = type === 'downtube' ? [v(0.006, 0, 0), v(1, 0, 0), v(0.1, 1, 0)] : type === 'barend' ? [v(0.016, 0, 0), v(0, 0, 1), v(0.24, -1, 0)] : [v(0, 0.021, 0.004), v(0, 1, 0), v(-1, 0.1, -0.82)];
+  const steel = M(STEEL), [at, axis, dir] = type === 'downtube' ? [v(0.006, 0, 0), v(1, 0, 0), v(0.1, 1, 0)] : type === 'barend' ? [v(0.0225, -0.001, 0.007), v(0, 0, 1), v(1, -0.46, 0)] : [v(0, 0.021, 0.004), v(0, 1, 0), v(-1, 0.1, -0.82)];
   const y = dir.addScaledVector(axis, type === 'thumb' ? 0 : -dir.dot(axis) * 0.4).normalize(), z = axis.clone().cross(y).normalize(), x = y.clone().cross(z), o = new THREE.Group();
   o.position.copy(at); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); g.add(o);
   if (type === 'downtube') { if (part.band) put(g, new THREE.TorusGeometry(0.0165, 0.0018, 6, 20), steel, [-0.016, 0, 0], [Math.PI / 2, 0, 0]); discX(g, steel, 0.0085, 0.006, 0.001, 0, 0, 16); }
-  else if (type === 'barend') { discX(g, c, 0.0118, 0.012, 0.006, 0, 0, 18); discX(g, c, 0.0075, 0.012, 0.016, 0, 0, 14); }
+  else if (type === 'barend') barPod(g, M, c);
   else hoopX(g, c, 0.0125, 0.0035);
   turned(o, c, [[-0.008, 0], [-0.008, 0.0108], [-0.0068, 0.0118], [0.0052, 0.0118], [0.0062, 0.0108], [0.0062, 0]], [0, 0, 0], 24);
   turned(o, M(part.accent ?? STEEL), [[0.0062, 0.0082], [0.0098, 0.0082], [0.0104, 0.0074], [0.0104, 0]], [0, 0, 0], 12);            // the thumbscrew: tighter if the lever slips, looser if it is stiff
@@ -1579,9 +1589,11 @@ export function shifter(part, M) {
     discX(g, cap, 0.0088, 0.0035, 0.0122, 0, 0, 14);                      // the friction screw's cap, and the wire loop you turn it by
     put(g, new THREE.TorusGeometry(0.0058, 0.0009, 5, 14, Math.PI), steel, [0.014, 0, 0], [0, Math.PI / 2, 0]);
   } else if (type === 'barend') {
-    discX(g, steel, 0.012, 0.014, 0.007, 0, 0, 10);
-    bar(g, c, 0.01, 0.005, v(0.014, 0, 0), v(0.02, -0.055, -0.006), v(0, 0, 1));
-    ball(g, c, 0.007, [0.02, -0.055, -0.006]);
+    barPod(g, M, c);
+    const o = new THREE.Group(); o.position.set(0.0225, -0.001, 0.002); o.rotation.z = -0.43; g.add(o);      // lever along +x
+    turned(o, c, [[-0.0005, 0], [-0.0005, 0.0112], [0.0008, 0.0122], [0.0072, 0.0122], [0.0084, 0.011], [0.0084, 0]], [0, 0, 0], 22, [0, -Math.PI / 2, 0]);      // the drum the wire winds round
+    turned(o, M(SILVER), [[0.0084, 0.0078], [0.0104, 0.0074], [0.011, 0.006], [0.011, 0]], [0, 0, 0], 14, [0, -Math.PI / 2, 0]);                                   // the bolt's cap
+    loft(o, c, [[v(0.004, 0, 0.004), 0.0062, 0.017], [v(0.02, 0, 0.004), 0.0054, 0.011], [v(0.036, -0.0005, 0.0045), 0.005, 0.0092], [v(0.05, -0.0025, 0.005), 0.0054, 0.0108], [v(0.06, -0.005, 0.005), 0.0056, 0.0112], [v(0.0665, -0.0072, 0.005), 0.0036, 0.007]], v(0, 0, 1));
   } else if (type === 'grip') {
     discX(g, c, 0.021, 0.012, 0.006, 0, 0, 12);                       // the housing
     discX(g, M(0x3a3a3e), 0.019, 0.05, 0.037, 0, 0, 12);             // the twisting part, its ribs in the accent color if it has one

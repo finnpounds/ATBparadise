@@ -9,6 +9,7 @@ import { give, turnedAway, requires } from './tools.js';
 import { music } from '../music.js';
 import { besides } from './sides.js';
 import { hung, THREE_OF } from './sidelist.js';
+import { whistle } from './finn.js';
 import { MAP_ID } from '../maps.js';
 import { label } from '../pad.js';
 import { sheetPocket } from './sheet.js';
@@ -113,7 +114,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   let at0 = -1, were = []; const cached = () => { const t = performance.now(); if (t - at0 > 120) { at0 = t; were = sides(); } return were; };
   window.yearSides = () => D.S.quiet ? cached() : []; D.sidesAt = cached; D.S.later(() => { D.sidesAt = null; });
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
-  D.boarding = false; besides(D); D.S.par(rails(D));
+  D.boarding = false; whistle(D); besides(D); D.S.par(rails(D));
   return () => at && D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);
 }
 // The goal is a train: a pin on the platform, and the button from anywhere at the station, on foot or on the bike, the platform end to end and the road behind it (Finn, 2026-12-27: "The area where you press
