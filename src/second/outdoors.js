@@ -195,12 +195,13 @@ export async function playWorld(host, guest = null) {
   D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true, change = null, marks = true, floor = -Infinity, edge = 60, lost = null, back = null }) {      // edge: how far off the way, in meters, before you are put back on it; lost(): put back now, and to where; back(k): where to, instead of the usual
    
     if (clear) way = D.clear(way);
-    const [ex, ez] = way[way.length - 1], start = (n = 0, v = 0) => { const p = way[n], q = way[Math.min(n + 3, way.length - 1)]; D.place(p[0], p[1], D.toward(p[0], p[1], q[0], q[1])); b.vx = Math.sin(b.heading) * v; b.vz = Math.cos(b.heading) * v; D.show('ride'); };
+    let foot = false;      // set down standing: a foot stays on the ground till you do something, or on a slope it rolls off backward by itself
+    const [ex, ez] = way[way.length - 1], start = (n = 0, v = 0) => { foot = !v; const p = way[n], q = way[Math.min(n + 3, way.length - 1)]; D.place(p[0], p[1], D.toward(p[0], p[1], q[0], q[1])); b.vx = Math.sin(b.heading) * v; b.vz = Math.cos(b.heading) * v; D.show('ride'); };
     D.way = way; if (set) start(); else D.show('ride'); D.buttons('ride'); D.cat.on = 'basket';
     let k = 0, t = 0, taught = !lesson, jam = 0, out = 0; const guide = D.guide(way, name, marks, floor);
     for (;;) {
       const dt = yield; t += dt;
-      const i = D.ride(dt, { change }); D.chase(dt);
+      const i = D.ride(dt, { change: i => { change?.(i); if (foot && (i.pedal > 0.05 || Math.abs(i.steer) > 0.3 || i.hop || i.hopHeld)) foot = false; if (foot) i.front = i.rear = 1; } }); if (foot) i.front = i.rear = 0; D.chase(dt);
       while (k < way.length - 1 && Math.hypot(way[k][0] - b.x, way[k][1] - b.z) < 11) k++;           // the next bit of the way
       for (let j = Math.min(way.length - 1, k + 25); j > k; j--) if (Math.hypot(way[j][0] - b.x, way[j][1] - b.z) < 8) k = j;   // swung wide past it: go by what is near, or the arrow points back
       let near1 = Infinity, by = 0; for (let j = 0; j < way.length; j += 2) { const q = Math.hypot(way[j][0] - b.x, way[j][1] - b.z); if (q < near1) { near1 = q; by = j; } }
