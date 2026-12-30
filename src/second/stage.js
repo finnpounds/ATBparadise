@@ -50,7 +50,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
   const el = Object.fromEntries(['title', 'black', 'top', 'say', 'hint', 'count'].map(c => [c, root.querySelector('.' + c)]));
   const at = new THREE.Vector3(), aim = new THREE.Vector3();
   const looked = new THREE.Vector3(), leant = new THREE.Vector3();   // where look() last put the camera, and where leaning took it from there
-  let side = [], props = [], dark = 0, saying = 0, sayT = 0, step = null, after = null, paused = false, skip = false, undo = [];
+  let lineAt = 0, onAt = 0, side = [], props = [], dark = 0, saying = 0, sayT = 0, step = null, after = null, paused = false, skip = false, undo = [];
   const lines = [];
 
   const S = {
@@ -85,9 +85,12 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
       if (text) { const [, who, words] = /^([\w .]{2,16}): ([^]*)$/.exec(text) ?? [0, '', text], name = document.createElement('small'); name.textContent = who; el.say.replaceChildren(...(who ? [name] : []), words); fitTo(el.say, el.say); }
       el.say.style.opacity = text ? 1 : 0; saying = secs || (text ? 1.3 + text.length * 0.048 : 0); sayT = 0; if (text) lines.push(text); },
     // A press goes on to the next line, for whoever reads faster than it waits; not while a button is asked for something else, or out on the bike.
+    // While the game is yours its action button does it too, and nothing else: it used to set off whatever stood by whoever was talking (main.js moreSaid).
+    get saying() { return S.quiet && performance.now() - lineAt < 150; },      // a line is up, just now
+    goOn() { onAt = performance.now(); },
     *line(text, secs) {
-      S.say(text, secs);
-      for (let t = 0, all = saying + 0.12; t < all;) { t += yield; if (t > 0.35 && input.press && !(+el.hint.style.opacity) && !S.fingers) { if (lines.at(-1) === text) S.say(''); return; } }
+      S.say(text, secs); const from = performance.now(); lineAt = from;
+      for (let t = 0, all = saying + 0.12; t < all;) { t += yield; lineAt = performance.now(); if (t > 0.35 && S.quiet && onAt > from) { lineAt = 0; if (lines.at(-1) === text) S.say(''); return; } if (t > 0.35 && input.press && !(+el.hint.style.opacity) && !S.fingers) { if (lines.at(-1) === text) S.say(''); return; } }
     },
     hint(html) { el.hint.style.opacity = html ? 1 : 0; if (html) el.hint.innerHTML = html + '<i></i>'; },
     fill(k) { const i = el.hint.querySelector('i'); if (i) i.style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`; },
