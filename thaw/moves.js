@@ -1,4 +1,4 @@
-// How you move: on foot, dashing, by jetpack, wingsuit, canopy and hook, in the skiff and in the seaplane. No drawing. The horse has rules of its own (robots/lib/horse.js).
+// How you move: on foot, dashing, by jetpack, wingsuit, canopy and hook, in the skiff and on the Manta. No drawing. The horse has rules of its own (robots/lib/horse.js).
 // Every number is a guess to be put right by feel.
 import { groundAt, floorAt, terrain, slopeAt, blocked, inside, cast, inWater, on, DRAFTS, START, clamp, wrap } from './planet.js';
 
@@ -13,7 +13,7 @@ export const CANOPY = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.0, best: 9, k: 
 export const HOOK = { reach: 78, pull: 125, most: 37, fling: 8, least: 27, up: 6.5 };
 // Best Day Ever's helicopter, quicker off the mark: on goes along the nose, over turns, let go hovers; down and on dives, up and back swoops.
 export const SKIFF = { fast: 34, back: 12, accel: 1.4, turn: 1.8, climb: 12, sink: 11, dive: 50, plunge: 24, swoop: 0.8 };
-export const PLANE = { slow: 17, trim: 36, fast: 62, accel: 0.9, bank: 1.2, roll: 4.5, turn: 1.5, pitch: 2.8, nose: 0.95, water: 27, off: 20 };
+export const PLANE = { slow: 8, trim: 36, fast: 62, accel: 0.9, bank: 1.2, roll: 4.5, turn: 1.5, pitch: 2.8, nose: 0.95, water: 27, off: 20 };
 const BODY = 0.42, TALL = 1.6, STEP = 1 / 120, c01 = x => clamp(x, 0, 1);
 export const kit = { tank: 1, reach: 1, fling: 1, plane: 1 };   // what the shops have made better
 
@@ -132,7 +132,7 @@ function hover(s, w, dt) {
   if (s.vy > 0 && blocked(s.x, s.z, s.y + 1.4, s.y + 2, 0.5)) s.vy = -1;
 }
 
-// ---- The seaplane ---- it never stalls and never crashes. In the air: on dives, back climbs, over banks and turns; up is more engine, down is less. On the water it is a boat until it has the speed to go.
+// ---- The Manta ---- it never stalls and never crashes, and lifts straight off whatever it sits on. In the air: on dives, back climbs, over banks and turns; up is more engine, down is less. Slow, it all but hovers. On the water it is a boat until you ask it up.
 export const newPlane = (x, y, z) => ({ x, y, z, v: 0, vx: 0, vy: 0, vz: 0, heading: Math.PI, bank: 0, dip: 0, down: true, roll: 0, rollT: 0, side: 1, bump: 0, gun: 0 });
 export function stepPlane(s, w, dt) { const n = Math.max(1, Math.ceil(dt / STEP - 1e-6)); s.bump = 0; if (w.rollNew && !s.down && s.rollT <= 0) { s.rollT = 0.62; s.side = w.sx < -0.1 ? -1 : 1; } for (let i = 0; i < n; i++) wings(s, w, dt / n); return s.bump; }
 function wings(s, w, dt) {
@@ -140,13 +140,13 @@ function wings(s, w, dt) {
   if (s.down) {
     const top = w.up ? fast * 0.75 : w.down ? 0 : sy > 0 ? G.water * sy : sy * 6; s.v += (top - s.v) * Math.min(1, dt * (w.down ? 2.2 : 0.5)); s.heading = wrap(s.heading - sx * 1.25 * (0.35 + 0.65 * c01(Math.abs(s.v) / 8)) * dt);
     s.bank += (sx * 0.14 * c01(s.v / 10) - s.bank) * Math.min(1, 4 * dt); s.dip += (0.1 * c01(s.v / 14) - s.dip) * Math.min(1, 4 * dt); s.vy = 0; s.y += (base - s.y) * Math.min(1, 12 * dt);
-    if (s.v > G.off && (w.up || sy < -0.3)) { s.down = false; s.dip = 0.32; s.y += 0.1; }
+    s.lift = w.up ? (s.lift ?? 0) + dt : 0; if (s.lift > 0.28 || s.v > G.off && sy < -0.3) { s.down = false; s.dip = 0.62; s.v = Math.max(s.v, 24); s.y += 0.3; s.lift = 0; }
   } else {
     let want = -sy * G.nose; if (w.look) { sx = clamp(-wrap(w.look[0] - s.heading) * 1.9, -1, 1); want = clamp(w.look[1] + 0.14, -G.nose, G.nose); }
     const near = c01((9 - agl) / 9); if (!w.down) want = Math.max(want, 0.3 * near); if (s.y > 190) want = Math.min(want, -0.2);
     s.dip += (want - s.dip) * Math.min(1, dt * G.pitch); s.bank += (sx * G.bank - s.bank) * Math.min(1, dt * G.roll); s.rollT = Math.max(0, s.rollT - dt); s.roll = s.rollT > 0 ? (1 - s.rollT / 0.62) * Math.PI * 2 * s.side : 0;
     s.v += ((w.up ? fast : w.down ? G.slow : G.trim) - s.v) * Math.min(1, dt * G.accel * (w.up ? 1.5 : 1)) - 9.81 * 1.1 * Math.sin(s.dip) * dt; s.v = clamp(s.v, G.slow * 0.9, fast * 1.25);
-    s.heading = wrap(s.heading - G.turn * Math.sin(s.bank) * (34 / Math.max(20, s.v)) ** 0.5 * dt); s.vy = Math.sin(s.dip) * s.v;
+    s.heading = wrap(s.heading - G.turn * Math.sin(s.bank) * (34 / Math.max(14, s.v)) ** 0.5 * dt); s.vy = Math.sin(s.dip) * s.v;
   }
   const c = Math.cos(s.dip) * s.v, over = s.rollT > 0 ? 15 * s.side * Math.sin(Math.PI * s.rollT / 0.62) : 0; s.vx = Math.sin(s.heading) * c - Math.cos(s.heading) * over; s.vz = Math.cos(s.heading) * c + Math.sin(s.heading) * over;
   const x0 = s.x, z0 = s.z; s.x += s.vx * dt; s.z += s.vz * dt; if (!s.down) s.y += s.vy * dt;

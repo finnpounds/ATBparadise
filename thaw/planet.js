@@ -125,7 +125,7 @@ export const isles = [];
   for (let i = 0; i < 17; i++) { const a = 0.4 + i * 0.52, r = 62 + 8 * Math.sin(i * 1.7); put(Math.cos(a) * r, Math.sin(a) * r, 9 + i * 5.4, 4.6 + 1.6 * Math.sin(i * 2.3)); }          // the stair over the lake, up to the garden
   put(-66, -72, 104, 42, { big: true, name: 'garden' }); put(-128, -98, 116, 13); put(-28, -128, 112, 10); put(-74, -84, 124, 11);
   for (const [x, z, y, r] of [[96, 268, 14, 6], [108, 252, 19, 5], [124, 244, 25, 7], [138, 258, 32, 5], [128, 274, 39, 6], [108, 280, 47, 11]]) put(x, z, y, r);              // a first few by the camp
-  for (const [x, z, y, r] of [[268, -128, 54, 7], [246, -140, 62, 6], [222, -138, 70, 8], [172, -128, 82, 34, 1], [140, -170, 92, 9], [150, -92, 94, 8]]) put(x, z, y, r, { big: r > 30, name: r > 30 ? 'shelf' : undefined });
+  for (const [x, z, y, r] of [[254, -106, 54, 7], [246, -140, 62, 6], [222, -138, 70, 8], [172, -128, 82, 34, 1], [140, -170, 92, 9], [150, -92, 94, 8]]) put(x, z, y, r, { big: r > 30, name: r > 30 ? 'shelf' : undefined });
   for (const [x, z, y, r] of [[-236, 196, 16, 7], [-222, 222, 26, 6], [-240, 252, 36, 9], [-270, 276, 46, 7], [-304, 284, 56, 14], [-342, 262, 66, 8], [-356, 226, 78, 18]]) put(x, z, y, r);
   for (let n = 0; n < 400 && isles.length < 66; n++) { const a = rnd() * TAU, d = 150 + 390 * rnd(), x = Math.cos(a) * d, z = Math.sin(a) * d, r = 7 + 17 * rnd() ** 2, y = Math.max(terrain(x, z), 0) + r * 1.4 + 26 + 60 * rnd(); if (isles.every(s => Math.hypot(s.x - x, s.z - z) > s.r + r + 22) && TOWNS.every(t => Math.hypot(t.x - x, t.z - z) > t.r + r + 14)) put(x, z, y, r); }
 }
@@ -146,13 +146,37 @@ export const houses = [];
   for (const t of TOWNS) for (let n = 0, tries = 0; n < (t.id === 'middling' ? 9 : 13) && tries < 500; tries++) {
     const a = rnd() * TAU, d = t.r * (0.42 + 0.5 * rnd()), x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, tall = t.id === 'quorum', r = tall ? 2.4 + 1.8 * rnd() : 3 + 2.2 * rnd(), h = tall ? 11 + 17 * rnd() : r * (1.1 + 0.7 * rnd());
     if (Math.abs(terrain(x, z) - t.y) > 0.6 || Math.abs(x - 2) < 6.5 && z > 0 && t.id === 'middling' || houses.some(q => Math.hypot(q.x - x, q.z - z) < q.r + r + 3)) continue;
-    houses.push({ town: t.id, x, z, y: t.y, r, h, turn: rnd() * TAU, pick: rnd() }); cyl(x, z, r, t.y - 2, t.y + h * (tall ? 1 : 0.8)); n++;
+    // A tower, or a stack of terraces, each set back from the one under it: you can climb them.
+    const q = { town: t.id, x, z, y: t.y, r, h: h * (tall ? 1.25 : 1.6), turn: rnd() * TAU, pick: rnd(), tiers: [] }; houses.push(q); n++;
+    if (tall) { cyl(x, z, r, t.y - 2, t.y + q.h); continue; } const m = q.h > 9 ? 4 : 3, lean = r * 0.09; for (let i = 0; i < m; i++) { const T = { r: r * (1 - 0.2 * i), x: x - Math.sin(q.turn) * lean * i, z: z - Math.cos(q.turn) * lean * i, y0: t.y + q.h * i / m, y1: t.y + q.h * (i + 1) / m }; q.tiers.push(T); cyl(T.x, T.z, T.r, T.y0 - (i ? 0 : 2), T.y1); }
   }
 }
 export const KEEPERS = [
   { id: 'pim', name: 'Pim', x: START.x - 7, z: START.z - 9 }, { id: 'office', name: 'Ondry', x: 4, z: -6 }, { id: 'ossel', name: 'Hask', x: 112, z: -256 }, { id: 'vant', name: 'Dabb', x: -288, z: 222 }, { id: 'quorum', name: 'Clerk Nine', x: 302, z: -90 },
 ];
 for (const k of KEEPERS) { k.y = terrain(k.x, k.z); box(k.x, k.z - 1.5, 1.7, 0.5, k.y - 1, k.y + 1.05); }
+
+// ---- What they built before the sun came ---- great plain things of poured stone, and gardens all over them since.
+// rings: stood on edge, to fly through; blocks: stepped terraces; halls: a round room with a hole in its roof; road: the one between Ossel and the Quorum, which each built half of.
+const flatAt = (x, z, r) => { const y = terrain(x, z); let d = 0; for (let i = 0; i < 8; i++) d = Math.max(d, Math.abs(terrain(x + Math.cos(i * 0.785) * r, z + Math.sin(i * 0.785) * r) - y)); return d; };
+const far = [[240, 12], [-24, 182], [-212, 132], [-22, -314], [-332, -62], [232, 246], [462, 84], [172, -128]];
+function spot(x, z, r, wide) {                                   // the flattest place near (x, z) with room for something r across
+  let best = null, least = 1e9; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const a = x + i * wide / 6, b = z + j * wide / 6, y = terrain(a, b); if (y < 2.5 || toRiver(a, b) < r + 6 || toPath(a, b) < r + 3 || Math.hypot(a - START.x, b - START.z) < r + 24 || TOWNS.some(t => Math.hypot(a - t.x, b - t.z) < t.r + r + 8) || far.some(s => Math.hypot(a - s[0], b - s[1]) < 52 + r) || DRAFT_AT.some(d => Math.hypot(a - d[0], b - d[1]) < 12 + r) || blocked(a, b, y + 0.5, y + 24, r)) continue; const d = flatAt(a, b, r) + 0.02 * Math.hypot(a - x, b - z); if (d < least) { least = d; best = [a, b]; } } return best;
+}
+const DRAFT_AT = [[44, 236], [0, 62], [146, 40], [-150, 110], [70, -190], [-60, -260], [276, 20], [-260, -20], [-324, 190]];
+export const rings = [[34, 174, 0.464, 27, 0.5], [-384, 306, 0.9, 50, 0.42], [120, -60, 2.3, 24, 0.55], [430, -190, 0.4, 40, 0.5]].map(([x, z, rot, R, up]) => {
+  const y = Math.max(terrain(x, z), -3) + R * up, n = 28, parts = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, u = Math.cos(a) * R, h = y + Math.sin(a) * R, px = x + Math.cos(rot) * u, pz = z - Math.sin(rot) * u; if (h < terrain(px, pz) - 6) continue; parts.push(a); const c = Math.abs(Math.cos(a)), t = R * 0.075; box(px, pz, R * 0.115 * Math.abs(Math.sin(a)) + t * c, R * 0.13, h - t * (1 + 0.6 * c), h + t * (1 + 0.6 * c), rot); }
+  return { x, y, z, rot, R, n, parts };
+});
+export const blocks = []; for (const [x, z, rot, w, d, n] of [[112, 206, 0.5, 30, 20, 4], [-90, 214, -0.4, 34, 22, 4], [-150, -20, 1.2, 38, 24, 5], [150, 130, 2.2, 30, 20, 3], [330, 150, -0.8, 40, 24, 5], [-60, 380, 0.2, 34, 22, 4], [220, -40, 0.9, 30, 20, 4]]) {
+  const at = spot(x, z, w * 0.5, 44); if (!at) continue; const y = terrain(...at), q = { x: at[0], z: at[1], y, rot, tiers: [] }; for (let i = 0; i < n; i++) { const hw = w / 2 * (1 - 0.13 * i), hd = d / 2 * (1 - 0.17 * i), back = d * 0.085 * i, T = { x: q.x - Math.sin(rot) * back, z: q.z - Math.cos(rot) * back, hw, hd, y0: y + 4.6 * i, y1: y + 4.6 * (i + 1) }; q.tiers.push(T); box(T.x, T.z, hw, hd, T.y0 - (i ? 0 : 9), T.y1, rot); } blocks.push(q);
+}
+export const halls = []; for (const [x, z, name] of [[20, 300, 'The Slow Room'], [-120, 120, 'The Waiting Room'], [130, -190, 'The Adjourned Room'], [250, 170, 'The Second Waiting Room']]) {
+  const at = spot(x, z, 10, 60); if (!at) continue; const y = terrain(...at) + 0.35, turn = Math.atan2(START.x - at[0], START.z - at[1]), n = 18; cyl(at[0], at[1], 9.6, y - 7, y);
+  for (let i = 0; i < n; i++) { const a = turn + (i + 0.5) / n * TAU; if (i > 0 && i < n - 1) box(at[0] + Math.sin(a) * 8.6, at[1] + Math.cos(a) * 8.6, 1.62, 0.8, y - 2, y + 8, a); else box(at[0] + Math.sin(a) * 8.6, at[1] + Math.cos(a) * 8.6, 1.62, 0.8, y + 4.6, y + 8, a); box(at[0] + Math.sin(a) * 6.4, at[1] + Math.cos(a) * 6.4, 1.5, 2.6, y + 8, y + 9, a); }
+  halls.push({ x: at[0], y, z: at[1], turn, n, name });
+}
+export const road = []; { const A = [145, 40.2, -233], B = [273, 46.2, -121], L = Math.hypot(B[0] - A[0], B[2] - A[2]), n = 14, rot = Math.atan2(-(B[2] - A[2]), B[0] - A[0]); for (let i = 0; i < n; i++) { if (i === 7 || i === 8) continue; const t = (i + 0.5) / n, x = mix(A[0], B[0], t), z = mix(A[2], B[2], t), y = mix(A[1], B[1], t), g = terrain(x, z), post = i % 2 === 0 && y - g > 5; road.push({ x, y, z, rot, half: L / n / 2 + 0.1, post: post ? g : null, end: i === 6 || i === 9 }); box(x, z, L / n / 2 + 0.1, 3.4, y - 1.1, y, rot); if (post) box(x, z, 0.9, 2.2, Math.min(g, 0) - 6, y - 1.1, rot); } }
 
 // ---- Where probes come down ---- in the water, for the water. y: what they stand on.
 export const SITES = [

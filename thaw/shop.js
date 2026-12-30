@@ -7,14 +7,14 @@ import { kit } from './moves.js';
 const THINGS = [
   { id: 'tank', name: 'Jetpack tank', at: 'vant', steps: [[140, 'Burns half as long again'], [320, 'Burns twice as long'], [620, 'Burns nearly three times as long']] },
   { id: 'hook', name: 'Hook and winch', at: 'vant', steps: [[150, 'Reaches a quarter further, throws you harder'], [380, 'Reaches half as far again, throws you harder still']] },
-  { id: 'plane', name: 'Seaplane engine', at: 'vant', steps: [[160, 'A fifth faster on the boost'], [420, 'Two fifths faster on the boost']] },
+  { id: 'plane', name: 'Manta rings', at: 'vant', steps: [[160, 'A fifth faster on the boost'], [420, 'Two fifths faster on the boost']] },
   { id: 'horse', name: 'Better oats', at: 'vant', steps: [[130, 'The horse is a sixth faster'], [360, 'The horse is a third faster']] },
   { id: 'coat', name: 'Padded coat', at: 'quorum', steps: [[130, '130 health'], [300, '165 health'], [560, '200 health']] },
   { id: 'magnet', name: 'Ember magnet', at: 'quorum', steps: [[90, 'Embers come from twice as far'], [220, 'Embers come from four times as far']] },
   { id: 'licence', name: 'Form 40-B', at: 'quorum', steps: [[200, 'All guns hit 12% harder'], [420, '24% harder'], [700, '36% harder'], [1000, '48% harder']] },
 ];
 export const WHERE = { pim: ['Post office counter', null], office: ['Joint office counter', null], ossel: ['Ossel Armoury', 'guns'], vant: ['Vant Boatyard', 'vant'], quorum: ['Quorum Permits', 'quorum'] };
-const NOTE = { pim: 'Everything, at the full price. The three nations each sell their own trade a fifth cheaper.', office: 'Everything, at the full price. The three nations each sell their own trade a fifth cheaper.', ossel: 'Guns, a fifth cheaper here.', vant: 'Tank, hook, seaplane and horse, a fifth cheaper here.', quorum: 'Coat, magnet and licence, a fifth cheaper here.' };
+const NOTE = { pim: 'Everything, at the full price. The three nations each sell their own trade a fifth cheaper.', office: 'Everything, at the full price. The three nations each sell their own trade a fifth cheaper.', ossel: 'Guns, a fifth cheaper here.', vant: 'Tank, hook, Manta and horse, a fifth cheaper here.', quorum: 'Coat, magnet and licence, a fifth cheaper here.' };
 export function createShop({ box, guns, wallet, sound, apply }) {
   const has = Object.fromEntries(THINGS.map(t => [t.id, 0])); let open = null, was = {}, at = 0;
   function put() {                                                  // what you own, made true
