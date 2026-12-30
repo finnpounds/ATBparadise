@@ -345,6 +345,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and through the flooded green to Wren the April before. |
 | `src/year/fair.js`, `ball.js` | High Flange in May: the wheel and the lift; then (the same file, asked for its second half) the ball, twice through the water, the fair open at the end. |
 | `src/year/march.js`, `earlywords.js` | High Flange in March: a day off, and its words. |
+| `src/year/dayoff.js` | What you do yourself that day: four tricks on Dee's kendama, and the longboard stood up; and both again for whoever was past them. |
 | `src/year/trips.js`, `about.js` | Story mode's open islands: "Where to?", and being back on one for a visit. |
 | `src/year/shape.js` | Where a Story mode save from before the new shape goes on. |
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |

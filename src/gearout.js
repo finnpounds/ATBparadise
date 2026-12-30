@@ -6,6 +6,9 @@ export const BOARD_NOTE = { downhill: 'Long, low and steady: for the paved hills
 
 // Your first boards, given at the board shop. `fresh` till you have been on one, so that how to ride is still said then. True if they were given just now.
 export function firstBoards(state) { if (lent.delete('skate')) delete state.skate; if (state.skate) return false; state.skate = { board: 'cruiser', tricks: 0, slides: 0, grinds: 0, top: 0, fresh: 1 }; return true; }
+// One board of your own, given to you in Story mode (year/dayoff.js): that one is in the bag from then on, whatever its tree says, and the others come with the tree (mineOnly).
+export function yourBoard(state, kind) { if (lent.delete('skate')) delete state.skate; state.skate ??= { board: kind, tricks: 0, slides: 0, grinds: 0, top: 0 }; state.skate.mine ??= []; if (!state.skate.mine.includes(kind)) state.skate.mine.push(kind); state.skate.board = kind; delete state.skate.fresh; }
+export const mineOnly = (state, rows) => rows.filter(o => o.id !== 'skate' || state.skate?.mine?.includes(o.kind));
 
 // Yours from the first time you were on either, or were at the shop for them (skishop.js; firstBoards here), and then on every island (state.ski and state.skate go with the rider). A tin of wax alone (lastchair.js) is not having skied.
 //   at: { on: 'ski', 'skate' or null, board: the kind under you, still, busy, snow, paved, lend: both shown, yours or not }
