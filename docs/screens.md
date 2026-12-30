@@ -2,6 +2,14 @@
 
 Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units.
 
+- The way on the map (Finn, 2026-12-30: "Add like basic navigation system on the map. Just like on the roads and trails, that'll roughly get you there"). A line on the minimap and
+  the full map, over the roads and trails, to your own waypoint (purple), or to the ★ when you have set none (gold); dashed where it leaves the trails; how far it is that way is under the full map. Gone
+  within 30 m, and in a sprint, which has a line of its own. On the bike, a horse, skis, a board and on foot; not in the air or afloat. Settings, "The way on the map". `src/wayto.js` searches once outward from
+  the place, 1.5 ms a frame, so a wrong turn needs no new search; it knows Topmount's upper roads, and goes round a drawbridge stuck open. Guesses, not felt by Finn: a metre of climbing counts as 6 along, roads a tenth shorter than trails, the colors, on by default.
+- Dee's time down Easy Does It, and Nell's down Long Spoke Road (Finn, 2026-12-30: "a little clumsy, I found the lines but it would be nicer to have the path on the minimap the whole time. there's a timer
+  glitch"). The course is lit in blue on both maps from when you are told of it till it is beaten, while it is the one you follow (`window.yearCourse`, year/sides.js; main.js `litWays`). The glitch: Dee's finish is the start of The
+  Long Way Home sprint, so crossing it began that race, its clock and par over Dee's. A story's own goal no longer starts a sprint (`meantTo`), and no other race is offered while you are on a course. The clock also starts
+  only as you leave down the hill, not when you wander off the top, and your time stays up a moment at the end. A sprint you have lined up for is lit before you start, too.
 - One look for every screen (Finn, 2026-12-28: "just do more passes on the overall menu navigation and UIs and prompts and things, just to make it all together feel very
   polished", then "a polished, gradual, chill expansion ... Menu that comes together in the right ways"). `src/screens.css` puts the parts screen's paper, ink, red ribbon and two
   letters (Decal, Print) on the main menu, pause menu, settings, map, mission book, Story's tool roll and the bar round the skill tree; its colors are variables at the top, for any new screen. It loads
