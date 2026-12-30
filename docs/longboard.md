@@ -96,7 +96,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
     Board along the rail is a 50-50, turned more than about 37 degrees in the air it is a boardslide; ✕ or an ollie pops off.
   - `skating.js` puts it in the main game the way ski.js puts skis there. On an island with skateparks (`world.PARKS`: Dropout), stopped on pavement,
     the action button offers the board you last rode; the menu there has all three. Left stick leans, right stick slides and (back, then forward)
-    ollies, L2 tucks, R2 slides, □ drags a foot, ✕ pushes. The same button gets you off. Which board, and counts of tricks, slides and grinds, are `skate` in the rider's save.
+    ollies, L2 tucks, R2 slides, □ drags a foot, ✕ pushes. △ gets you off (docs/skiing.md, the last entry). Which board, and counts of tricks, slides and grinds, are `skate` in the rider's save.
   - Guesses, none felt: the 2.5 ft rail catch, the kerb steepness, how much ground must fall away before the wheels leave it (more at speed, or a
     50 mph road with a kink in it throws you), the slam at 5.6 m/s square to the ground. Rolling straight off a coping at more than about 9 mph
     is a slam about one time in five; a real skater drops in or ollies in.
