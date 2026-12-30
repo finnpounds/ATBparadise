@@ -26,7 +26,7 @@ import * as repairs from './repairs.js';
 import { FIRST_DAY } from './firstday.js';
 import { prize } from './loot.js';
 import * as US from './units.js';
-import { LESSONS as BENCH, ALL_PAY, ALL_KITS, ALL_SAID, AIR, airGoal } from './lessons.js';
+import { LESSONS as BENCH, ALL_PAY, ALL_KITS, ALL_SAID, AIR, apart } from './lessons.js';
 import { quest, paid } from './pay.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
@@ -498,12 +498,13 @@ export function answered(s, id) {
   taught(s, q, out);
   return out;
 }
-// Dana's tire pressure lesson, if you are on it: { clicks, set, goal }, for the parts screen to show the way (skills.js airNow is the tree's).
-export function sideAir(s) {
-  const on = s.side?.on?.['school-air'];
-  if (!on || s.side.done.includes('school-air')) return null;
-  const clicks = Math.abs(fitOf(s.build).psi - on.psi);
-  return { clicks, set: clicks >= AIR, goal: airGoal(clicks, (s.odo ?? 0) - on.from) };
+// Dana's bench, the lessons of it done in the parts screen: what the screen has to know to show the way (skills.js benchNow is the tree's).
+export function sideBench(s) {
+  const on = id => s.side?.on?.[id] && !s.side.done.includes(id) ? s.side.on[id] : null, air = on('school-air'), oil = on('school-oil'), off = on('school-apart');
+  if (air) { const clicks = Math.abs(fitOf(s.build).psi - air.psi), set = clicks >= AIR; return { id: 'air', clicks, set, done: set }; }
+  if (oil) return { id: 'oil', done: s.lubed > 0 };
+  if (off) { const a = apart(off, s); return { id: 'apart', ...a }; }
+  return null;
 }
 // The side quests open now, for the map's Missions tab.
 export function sideQuests(s) {
