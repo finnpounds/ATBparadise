@@ -320,7 +320,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/nights.js` | The book read on: Standing Water's chapter two (`src/water/night.js`) as Story mode has it. |
 | `src/year/wren.js` | Wrenchberg in December: summer in a puddle, the gondola's cracked gear, Ferris's fire and the welder, over the lake with Edie and Frank. |
 | `src/year/soup.js` | The same for chapter three (`src/water/soup.js`), whole. |
-| `src/year/peas.js` | June at Emil and Bea's window, in the middle of chapter three |
+| `src/year/peas.js` | The day Emil and Bea went in for the peas, played, in the middle of chapter three |
 | `src/year/retold.js` | Has a scene of Standing Water's say some of its lines more plainly in Story mode, or not at all (`PLAIN` in words.js), while it runs. |
 | `src/year/flood.js` | A sheet of still water over a street or a town, with the other half of the year in it: the first evening's street and the thaw. |
 | `src/year/lessons.js` | One thing about riding after another, on a story's ride, each up till it is done: the book's rides and the first on your own bike. |

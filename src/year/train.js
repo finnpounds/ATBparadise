@@ -11,7 +11,7 @@ import { ease } from '../second/stage.js';
 import { MAPS } from '../maps.js';
 import { arrive } from './when.js';
 import { music } from '../music.js';
-import { LETTER, BOOK, BOOK2, BOOK3, MILD, STOP, TOWN, OVER, CHRIS as SAYS, RULES } from './words.js';
+import { LETTER, BOOK, BOOK2, BOOK3, BOOK4, BOOK5, ABOARD, MILD, STOP, TOWN, OVER, CHRIS as SAYS, RULES } from './words.js';
 import { rulesPage } from './rules.js';
 import { bag } from './kit.js';
 import { july, tank } from './heat.js';
@@ -34,6 +34,7 @@ export const SEASONS = {   // sky and fog, the sea, the islands near and far, th
   parched: { sky: 0xb9d6e4, sea: 0x4a8dab, near: 0xa67c46, far: 0xb7a98a, stone: 0xa3957e, sun: 0xffe9b4, day: 3.2, air: 2.2, lamp: 1.4, rain: 0 },
   september: { sky: 0xbfd2dc, sea: 0x4a7f98, near: 0xb0813c, far: 0xb79b74, stone: 0x9a8a70, sun: 0xffdca0, day: 2.8, air: 2, lamp: 2, rain: 0 },
   deep: { sky: 0x2f7f86, sea: 0x24666e, near: 0x1f5a60, far: 0x2a747a, stone: 0x235f66, sun: 0x8fe0d8, day: 0.5, air: 0.55, lamp: 1.2, rain: 0 },      // (under it, on the last train)
+  sundown: { sky: 0xe3b88f, sea: 0x8a8791, near: 0x7a5a3a, far: 0xb08f78, stone: 0x857061, sun: 0xffb877, day: 1.8, air: 1.5, lamp: 3.4, rain: 0 },      // (July, on the way home with the water)
   moon: { sky: 0x24344c, sea: 0x2f4b66, near: 0x141d28, far: 0x26364a, stone: 0x3d4a5a, sun: 0xa9c0dc, day: 0.7, air: 0.9, lamp: 5, rain: 0 },
   may: { sky: 0x9fd0ec, sea: 0x3f8fb4, near: 0x5f9a45, far: 0x8fbfa8, stone: 0x8a8d7e, sun: 0xfff2d0, day: 2.9, air: 2.1, lamp: 2, rain: 0 },
 };
@@ -117,14 +118,14 @@ function platform(TOWN) {
 
 export async function playTrain(which, { settings = {}, from, each, leave }) {
   // second: any after the first (the sleeper has his scarf on, and Chris is gone); town: on its way into a station from the start.
-  const heat = ['july', 'tank', 'sept', 'last'].includes(which), second = !['out', 'in', 'first'].includes(which), town = ['in', 'arrive', 'first'].includes(which), X = openSet({ settings, leave, fov: 58, exposure: 1.05, shadows: false }), { S, scene, camera, sound, input } = X; let t = 0, speed = town ? 15 : 19, beat = 0, glow = 1;
+  const heat = ['aboard4', 'aboard5', 'july', 'tank', 'sept', 'last'].includes(which), second = !['out', 'in', 'first'].includes(which), town = ['in', 'arrive', 'first'].includes(which), X = openSet({ settings, leave, fov: 58, exposure: 1.05, shadows: false }), { S, scene, camera, sound, input } = X; let t = 0, speed = town ? 15 : 19, beat = 0, glow = 1;
   scene.fog = new THREE.Fog(0, 60, 420); const air = new THREE.HemisphereLight(0xffffff, 0x4a3626, 1), lamp = new THREE.PointLight(0xffc98a, 1, 7, 1.5), day = new THREE.DirectionalLight(0xffffff, 1); lamp.position.set(-0.05, 1.95, -0.7); day.position.set(6, 3, -2); scene.add(air, lamp, day);
-  carriage(scene, which === 'first'); const out = outside(scene, { seed: { out: 4, in: 9, over: 6, arrive: 11, mild: 8, july: 17, tank: 19, sept: 20, last: 21, first: 4 }[which] }), pane = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.ShaderMaterial({ ...RAIN, uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } } })); pane.position.set(WIN.x + 0.03, WIN.y, WIN.z); pane.rotation.y = -PI / 2; scene.add(pane);
+  carriage(scene, which === 'first'); const out = outside(scene, { seed: { out: 4, in: 9, over: 6, arrive: 11, aboard3: 12, aboard4: 14, aboard5: 18, mild: 8, july: 17, tank: 19, sept: 20, last: 21, first: 4 }[which] }), pane = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.ShaderMaterial({ ...RAIN, uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } } })); pane.position.set(WIN.x + 0.03, WIN.y, WIN.z); pane.rotation.y = -PI / 2; scene.add(pane);
   const season = (a, z = a, k = 0) => {
     const L = {}; for (const n in SEASONS[a]) { const p = SEASONS[a][n], q = SEASONS[z][n]; L[n] = p > 255 ? new THREE.Color(p).lerp(new THREE.Color(q), k) : lerp(p, q, k); }
     scene.background = L.sky; scene.fog.color.copy(L.sky); air.color.copy(L.sky).lerp(new THREE.Color(0xffffff), 0.35); air.intensity = L.air; day.color.copy(L.sun); day.intensity = L.day; glow = L.lamp; pane.material.uniforms.wet.value = L.rain; out.paint(L);
   };
-  season({ out: 'october', in: 'dusk', over: 'november', arrive: 'night', mild: 'winter', july: 'may', tank: 'moon', sept: 'parched', last: 'night', first: 'dusk' }[which]);
+  season({ out: 'october', in: 'dusk', over: 'november', arrive: 'night', aboard3: 'winter', aboard4: 'may', aboard5: 'sundown', mild: 'winter', july: 'may', tank: 'moon', sept: 'parched', last: 'night', first: 'dusk' }[which]);
   const ride = ({ seat, who, asleep, knits }) => { const g = person(who), want = { x: SEATS[seat], y: 0, z: -1.52, face: 0, rest: 0, sit: 1, seat: SEAT + 0.02, feet: [0, 0.46], ...(knits && { hands: [[-0.09, 0.78, 0.3], [0.09, 0.78, 0.3]], look: [SEATS[seat], 0.7, -1.1] }), ...(asleep && { look: [SEATS[seat] + 0.25, 0.1, -1.1] }) }; g.traverse(o => { o.frustumCulled = false; }); scene.add(g); live(g, 0.016, want); const me = { g, want, busy: false }; X.ticks.push(dt => { if (knits && !me.busy) { const q = Math.sin(t * 7); want.hands[0][1] = 0.78 + 0.012 * q; want.hands[1][1] = 0.78 - 0.012 * q; want.hands[1][2] = 0.3 + 0.01 * Math.cos(t * 7); } live(g, dt, want); }); if (knits) g.add(knitting()); return me; };
   const chris = second ? null : ride(CHRIS); if (which !== 'last') ride(heat ? COOL : second ? ASLEEP2 : ASLEEP);
   const cup = mug(0xe9e2d0); cup.position.set(WIN.x - 0.12, 0.803, WIN.z - 0.19); scene.add(cup); const sack = bag(); sack.position.set(-0.32, SEAT, 0.06); sack.rotation.y = PI + 0.35; scene.add(sack);
@@ -160,6 +161,12 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
   function* takeOut(arm, left) {
     yield* K.choose(E, arm, [{ words: 'Take out the book', at: book.position.clone() }], { near: 0.8 }); yield* K.get(arm, E, book, { up: 0.07, r: 0.016, secs: 0.6 }); book.visible = true; E.still = true; yield* toward(V(EYE.x - 0.1, EYE.y - 0.25, EYE.z - 1), 0.6);
     hold = { up: 0, near: 0, open: 0, x: -0.06 }; inHand(left, book); S.later(() => { hold = null; }); yield* go('up', 1, 0.6); yield* reading();
+  }
+
+  // ---- On the way to each new island after that: how long there is, and the book out (Finn, 2026-12-30: "When you take the train to High Flange, definitely have a little cutscene where you pull out the book."). ----
+  function* aboard() {
+    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }); book = S.add(theBook({ aboard3: BOOK3, aboard4: BOOK4, aboard5: BOOK5 }[which])); book.position.set(-0.34, SEAT + 0.3, 0.03); book.rotation.set(-0.12, PI + 0.35, 0.05); E.yaw = PI - 0.75; E.pitch = 0; E.still = true; K.eyes(E, 0.7);
+    S.dark = 1; yield* S.fade(0, 1.2); yield* S.wait(2.2); yield* say(ABOARD[which]); E.still = false; yield* takeOut(arm, left);
   }
 
   // ---- March: the snow is behind you, and it is early for the fair. ----
@@ -231,5 +238,5 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
   // What July's trains (heat.js) are told: the carriage and what can be done in it.
   const T = { S, E, K, V, WIN, sound, hands, season, platform, toward, glass, go, bagOut, halted: stood, pullIn, out, rain, SEAT, SEATS, ticks: X.ticks, speed: v => v === undefined ? speed : (speed = v), open: () => { pane.visible = false; }, near: on => { for (const g of out.near) g.visible = on; },
     stood(who, x, y, z, face, more = {}) { const g = person(who), want = { x, y: 0, z, face, rest: 0, ...more }, o = { g, want, hand: (i, v) => { const h = g.userData.life?.hands?.[i]; if (!h) return null; g.updateMatrixWorld(true); return g.localToWorld(v.copy(h)); }, wave() { want.hands = [undefined, [0.3, 1.62, 0.2]]; } }; g.traverse(m => { m.frustumCulled = false; }); scene.add(g); live(g, 0.016, want); g.position.set(x, y, z); X.ticks.push(dt => { const p = g.position.clone(); live(g, dt, want); g.position.copy(p); }); return o; } };
-  try { await X.run([{ july: { id: 'boat', run: () => july(T) }, tank: { id: 'night', run: () => tank(T) }, sept: { id: 'pin', run: () => pinwheel(T) }, last: { id: 'under', run: () => last(T) }, first: { id: 'papers', run: () => first(T, chris) }, out: { id: 'seat', run: seat }, in: { id: 'stop', run: stop }, over: { id: 'late', run: late }, arrive: { id: 'old', run: stop }, mild: { id: 'snow', run: early } }[which]].map(q => ({ ...q, *run() { S.par(arrive(S, which, undefined, () => !hold)); yield* q.run(); } })), from, each); } finally { gone.abort(); }
+  try { await X.run([{ july: { id: 'boat', run: () => july(T) }, tank: { id: 'night', run: () => tank(T) }, sept: { id: 'pin', run: () => pinwheel(T) }, last: { id: 'under', run: () => last(T) }, first: { id: 'papers', run: () => first(T, chris) }, out: { id: 'seat', run: seat }, in: { id: 'stop', run: stop }, over: { id: 'late', run: late }, aboard3: { id: 'take3', run: aboard }, aboard4: { id: 'take4', run: aboard }, aboard5: { id: 'take5', run: aboard }, arrive: { id: 'old', run: stop }, mild: { id: 'snow', run: early } }[which]].map(q => ({ ...q, *run() { S.par(arrive(S, which, undefined, () => !hold)); yield* q.run(); } })), from, each); } finally { gone.abort(); }
 }
