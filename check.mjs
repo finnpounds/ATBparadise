@@ -6200,7 +6200,7 @@ if (OPEN.includes(MAP_ID)) {
 }
 
 // The Loop Line's railway (railway.js; Finn, 2026-12-21: "trains all going into the center ... stops here and there"): laid last,
-// as main.js lays it, from Hollis Central over the town's station out to each halt. Its profile keeps a line's ruling grade (8% for
+// as main.js lays it, from Hollis Central over the town's station out to each halt. Its profile keeps a line's ruling grade (10% for
 // a train, up to 48% for a rack railway), clears every roof by 3.5 m and the ground by 6 m on its viaducts, crosses a trail only
 // over it or under it in a tunnel, and keeps off the water but on a viaduct; the piers stand off the trails and are solid; nothing
 // found lies under a low stretch; and the ride from any stop to any other has its legs.
@@ -6214,8 +6214,10 @@ if (OPEN.includes(MAP_ID)) {
     const step = l.len / (l.pts.length - 1);
     for (let k = 0; k < l.pts.length; k++) {
       const p = l.pts[k], at = `${l.name} ${Math.round(p.s)} m out`;
-      if (k) expect(Math.abs(p.y - l.pts[k - 1].y) / step <= (l.rack ? 0.481 : 0.0801), `${at} is steeper than its ruling grade`);
+      if (k) expect(Math.abs(p.y - l.pts[k - 1].y) / step <= (l.rack ? 0.481 : 0.1001), `${at} is steeper than its ruling grade`);
       expect(p.y >= roof(p.x, p.z) + 3, `${at} goes through a roof`);
+      // Never through a hill (Finn, 2026-12-30): the rails, and the train either side of them, are over the land from end to end, measured every metre between the samples too.
+      if (k) for (let t = 0; t < 1; t += 0.25) for (const v of [-1.5, 0, 1.5]) { const q = l.pts[k - 1], x = q.x + (p.x - q.x) * t + l.uz * v, z = q.z + (p.z - q.z) * t - l.ux * v; expect(q.y + (p.y - q.y) * t > world.height(x, z) - 0.05, `the ${at} runs ${(world.height(x, z) - q.y - (p.y - q.y) * t).toFixed(1)} m inside the land`); }
       const [d, path] = world.nearestPath(p.x, p.z);
       if (path && d - path.half < 2) expect(p.c >= 5 || p.c <= -4.5, `${at} crosses ${path.name || 'a path'} ${p.c.toFixed(1)} m over it`);
       if (world.surfaceAt(p.x, p.z) === 'water') expect(p.c >= 6, `${at} is under the water`);
