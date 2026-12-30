@@ -6124,6 +6124,7 @@ if (OPEN.includes(MAP_ID)) {
 // from there, and finding it never holds a frame up. And the courses Story mode sets you run the whole of their hill.
 {
   const W = await import('./src/wayto.js'), way = W.createWay(), bad = [], ends = world.PATHS.filter(p => p.pts.length > 20), spot = i => { const p = ends[i % ends.length].pts, k = 2 * Math.floor(p.length / 4); return { x: p[k], z: p[k + 1] }; };
+  const near2 = (q, x, z) => Math.hypot(q[0] - x, q[1] - z) < 1, span = (P, k) => world.BRIDGES.some(b => b.a && b.b && [[b.a, b.b], [b.b, b.a]].some(([p, q]) => near2(p, P[k - 2], P[k - 1]) && near2(q, P[k], P[k + 1])));   // a bridge is one step, end to end, however long
   let slowest = 0, frames = 0, ways = 0, far = 0;
   for (let i = 0; i < 10; i++) {
     const a = spot(i * 7 + 1), b = spot(i * 13 + 5); if (Math.hypot(a.x - b.x, a.z - b.z) < 80) continue;
@@ -6131,7 +6132,7 @@ if (OPEN.includes(MAP_ID)) {
     const w = way.from(a, b, i * 1000); if (!w) { bad.push(`no way from ${Math.round(a.x)}, ${Math.round(a.z)} to ${Math.round(b.x)}, ${Math.round(b.z)}`); continue; }
     ways++; const N = way.net(), main = N.sizes.indexOf(Math.max(...N.sizes)), on = q => { let d = 1e9, k = 0; for (let j = 0; j < N.n; j++) { const e = Math.hypot(N.X[j] - q.x, N.Z[j] - q.z); if (e < d) { d = e; k = j; } } return N.piece[k] === main; };
     if (on(a) && on(b) && w.off > 12) bad.push(`the way to ${Math.round(b.x)}, ${Math.round(b.z)} stops ${Math.round(w.off)} m short`);
-    for (let k = 4; k < w.pts.length - 2; k += 2) far = Math.max(far, Math.hypot(w.pts[k] - w.pts[k - 2], w.pts[k + 1] - w.pts[k - 1]));
+    for (let k = 4; k < w.pts.length - 2; k += 2) if (!span(w.pts, k)) far = Math.max(far, Math.hypot(w.pts[k] - w.pts[k - 2], w.pts[k + 1] - w.pts[k - 1]));
     const k = 2 * Math.floor(w.pts.length / 4), half = { x: w.pts[k] + 3, z: w.pts[k + 1] + 3 }, left = w.long, on2 = way.from(half, b, i * 1000 + 500); if (on2 && on2.long > left + 20) bad.push('half way there is farther off than the start');
   }
   const N = way.net(), joined = Math.max(...N.sizes) / N.n, step = Math.max(...world.PATHS.flatMap(p => p.pts.map((v, i) => i > 1 && i % 2 === 0 ? Math.hypot(v - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]) : 0)));
