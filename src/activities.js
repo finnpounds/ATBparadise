@@ -870,9 +870,9 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       const out = o.reach && s === o.reachS ? shoulder.clone().add(V(Math.sin(o.reachTo) * 0.56 * k, (inEyes ? -0.1 : -0.22) * k, Math.cos(o.reachTo) * 0.56 * k)) : null;   // out to someone (handOver)
       if (s === toolS && (!tool || H.what)) showTool(null, L);
       if (H.what) {
-        const hold = inEyes ? armAt(s, shoulder, true) : inEye && o.sit && seatAt && (mode?.seat || mode?.play || mode?.kind === 'camp') ? seatHand(s) : o.wing ? hand.clone() : s < 0 ? on(-0.19 * k, 1.0 * k, 0.24 * k) : on(0.27 * k, 0.94 * k, 0.17 * k).add(V(0, 0, 0.12 * Math.sin(o.step) * o.moving)).lerp(on(0.22 * k, 0.98 * k, 0.24 * k), sat);
-        // Held in front of you, where the other hand can get at it, while it is opened.
-        if (opens && opens.kind !== 'light' && s < 0 && !inEyes) hold.lerp(on(-0.05 * k, 1.1 * k, 0.34 * k), soft(Math.min(opens.t / 0.2, (OPENING[opens.kind].secs - opens.t) / 0.2)));
+        const inSight = inEye && o.sit && seatAt && (mode?.seat || mode?.play || mode?.kind === 'camp'), hold = inEyes ? armAt(s, shoulder, true) : inSight ? seatHand(s) : o.wing ? hand.clone() : s < 0 ? on(-0.19 * k, 1.0 * k, 0.24 * k) : on(0.27 * k, 0.94 * k, 0.17 * k).add(V(0, 0, 0.12 * Math.sin(o.step) * o.moving)).lerp(on(0.22 * k, 0.98 * k, 0.24 * k), sat);
+        // Held in front of you, where the other hand can get at it, while it is opened. In your own eyes it is there already, and in sight.
+        if (opens && opens.kind !== 'light' && s < 0 && !inEyes && !inSight) hold.lerp(on(-0.05 * k, 1.1 * k, 0.34 * k), soft(Math.min(opens.t / 0.2, (OPENING[opens.kind].secs - opens.t) / 0.2)));
         const rest = hand.clone().lerp(hold, e);
         if (out) { rest.lerp(out, o.reach); pocket.lerp(out, o.reach); }
         // A smoke being lit is held at the lips till it is (openTick), whether or not a drag was asked for.
@@ -4321,6 +4321,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     else me.position.y = walker.y;                 // still where you stood (up on a rock, say)
     walker.vx = walker.vz = 0;
     wasA = wasB = wasC = wasBag = wasAct = true;
+    for (const o of [me, smoke.mesh]) renderer?.compile?.(o, camera, scene);      // what a hand can hold and the smoke off it are ready to draw now, not at the first sip, which stood still for it
   }
   // Leans the bike on a tree within reach, else puts it on its kickstand, else lays it down. Says which.
   function parkBike() {
