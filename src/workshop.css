@@ -101,9 +101,6 @@
 #workshop li.tile button + button { top: 38px; }   /* a second button under the first, not over it */
 #workshop li.tile button + button + button { top: 70px; }   /* and a third under that */
 #workshop li.tile:is([data-complete], [data-spool]) button { position: static; width: 100%; margin-top: 3px; }   /* two buttons (a complete bike, housing off the spool) stand under its words, clear of the picture */
-#workshop li.tile button[data-tune] { display: none; }
-#workshop li.tile:has(.stamp) button[data-tune] { top: 30px; }
-#workshop li.tile.focus button[data-tune], #workshop[data-by=touch] li.tile button[data-tune] { display: block; }
 #workshop li.tile.pressed b { font-family: Georgia, serif; } #workshop li.tile.pressed small { font: italic 12.5px/1.2 Georgia, serif; }   /* pressed flowers (pressed.js) */
 #workshop li.tile em { font-style: normal; }
 /* How worn a part is: a line along the foot of its picture; and in figures (Wear %), green from 70%, amber from 40%, red under. */
