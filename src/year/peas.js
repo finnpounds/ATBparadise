@@ -33,6 +33,7 @@ function kitchen() {
 // Nothing of it above a height: the coat and the scarf in the glass, without a second face over the one that is there.
 function under(c, q, top) {
   if (top > 1e4) return c; const patch = q.onBeforeCompile;
+  if (q.cut) { c.onBeforeCompile = patch; c.customProgramCacheKey = q.customProgramCacheKey; return c; } c.cut = true;      // a copy of one that is cut already: once is enough, twice doesn't compile
   c.onBeforeCompile = (sh, r) => { patch?.call(q, sh, r); sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vTop;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvTop = (modelMatrix * vec4(transformed, 1.)).y;'); sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying float vTop;\nvoid main() {\nif (vTop > ${top.toFixed(3)}) discard;`); };
   c.customProgramCacheKey = () => `under${top}${q.customProgramCacheKey?.() ?? ''}`; return c;
 }
