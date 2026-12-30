@@ -36,6 +36,6 @@ export function good(from, s, g, o, at, y, world) {
   let lo = MARK, hi = MARK; while (lo > STEP && into(lo - STEP)) lo -= STEP; while (hi < 1 && into(hi + STEP)) hi += STEP;
   return [lo, Math.min(1, hi)];
 }
-// How far up the pole to point to begin with: the middle of the chains, or lower where the line down to them is so steep that it would meet the band.
+// How far up the pole to point to begin with: the middle of the chains, or lower where the line down to them is so steep that it would meet the band, or higher where the bank above the basket is in the way of that.
 export const MIDDLE = 1.05;
-export const startAt = (from, g, o, at, y, world) => [MIDDLE, 0.97, 0.89, 0.81, 0.74].find(up => good(from, sight(from, [at[0], y + up, at[1]], g, o), g, o, at, y, world)) ?? MIDDLE;
+export const startAt = (from, g, o, at, y, world) => [MIDDLE, 0.97, 0.89, 0.81, 0.74, 1.16, 1.25, 1.33].find(up => good(from, sight(from, [at[0], y + up, at[1]], g, o), g, o, at, y, world)) ?? MIDDLE;
