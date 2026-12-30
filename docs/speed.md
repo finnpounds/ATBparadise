@@ -2,6 +2,10 @@
 
 Draw calls, triangles, what was measured, what to do with new props.
 
+- Spoke Bridge on Old Chainstay (Finn, 2026-12-30: "framerate lag on big spoke bridge on old chainstat"). With a rod or a kayak of your own, the game was looking for a shore to fish or launch from up to eight times a frame while you rode:
+  the circle round what the button can use asks the button about seven places a frame as if you stood there, and one of the things the button knows is fishing. Up on a bridge that search (`bankNear`, fishing.js) finds water all round and never a bank, and a single one took about 40 ms.
+  On a cloud machine with drawing stubbed, riding over: 287 ms a frame before, 5 after, and in Story mode with a rod 438 before, 21 after (without one it never happened); not timed on Finn's Mac. The circle no longer asks about fishing or launching (a shore is no place, so it never had one; `offers(felt)`, activities.js), and `bankNear` walks each way out once and finds the same bank (compared at over 8,000 spots on seven islands and all along this bridge).
+  What is added to `offersHere` runs eight times a frame, wherever you ride: keep it to a look at a distance, and anything that searches the land out of it when `felt`.
 - The frame drops at the flooded square (Finn, 2026-12-29, playing Story mode: "there are some framerate drops too but it might just be my computer"). Two things of the game's own, timed on a cloud machine with drawing stubbed, not on Finn's Mac:
   the month was not held in a story. `month` (playWorld, main.js) sets the season to 'still', which `heldYear` didn't know, so the year went on, a month in half an hour. Story mode's October is 7.6 and the land is redrawn at 7.625: 45 s after a scene set it, the whole island was
   painted again, about 4 ms a frame more for some ten seconds, and again every seven and a half minutes. Now it stays where the story put it, in every story;

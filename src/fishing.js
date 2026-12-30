@@ -517,28 +517,33 @@ export const headClear = (x, z) => {
   for (let r = 0.2; r <= 0.6; r += 0.2) for (let a = 0; a < 8; a++) if (world.height(x + r * Math.cos(a * 0.785), z + r * Math.sin(a * 0.785)) > eye - 0.1) return false;
   return true;
 };
+// Asked on the move, so each of the 32 ways is walked once, however many bits of water lie along it, and only as far as it goes: up on a
+// bridge, water all round and a drop at its edge, a walk for each took a third of a second (Finn, 2026-12-30: "framerate lag on big spoke bridge").
 export function bankNear(x, z, reach = 14) {
+  const ways = [], h0 = world.height(x, z), shut0 = world.blocked(x, z);
+  let open0 = null;                                // whether the head is clear where you stand
   for (let r = 1; r <= reach; r += 0.5) for (let a = 0; a < 32; a++) {
-    const ang = a / 32 * Math.PI * 2, dx = Math.sin(ang), dz = Math.cos(ang), wx = x + r * dx, wz = z + r * dz;
+    const w = ways[a] ??= { dx: Math.sin(a / 32 * Math.PI * 2), dz: Math.cos(a / 32 * Math.PI * 2), hs: [h0], wets: [], stop: 0, edge: false }, { dx, dz, hs, wets } = w, wx = x + r * dx, wz = z + r * dz;
+    if (w.edge && r - w.stop / 4 > 4.25) continue;   // over the edge, and the water too far out from it
     if (!wet(wx, wz)) continue;
     const piece = pieceAt(wx, wz);
     if (!piece) continue;
-    // Walk out toward the water, a quarter metre at a time, keeping the last good place to stand: half a metre
-    // short of the water's edge, or the top of a drop too steep to walk down.
-    let k = 0, h = world.height(x, z), sx = x, sz = z, edge = false;
-    for (k = 0.25; k < r + 0.25; k += 0.25) {
-      const px = x + k * dx, pz = z + k * dz;
-      if (wet(px, pz)) break;
+    // Walk out toward the water, a quarter metre at a time, as far as the first water, the top of a drop too steep to walk down, a trunk or a rock.
+    if (!w.stop) for (let i = 1; ; i++) {
+      const px = x + i / 4 * dx, pz = z + i / 4 * dz;
+      if (wet(px, pz)) { w.stop = i; break; }
       const ph = world.height(px, pz);
-      if (ph < h - STEEP || world.blocked(px, pz)) { edge = true; break; }   // over the edge, or into a trunk or a rock
-      h = ph;
-      if (k <= r - 0.6 || !wet(px + 0.6 * dx, pz + 0.6 * dz)) { sx = px; sz = pz; }
+      if (ph < hs[i - 1] - STEEP || world.blocked(px, pz)) { w.stop = i; w.edge = true; break; }
+      hs[i] = ph;
     }
+    // The last good place to stand: half a metre short of the water's edge, or the top of the drop.
+    let i = w.stop - 1;
+    for (; i > 0; i--) { const k = i / 4; if (k <= r - 0.6 || !(wets[i] ??= wet(x + k * dx + 0.6 * dx, z + k * dz + 0.6 * dz))) break; }
+    const sx = i ? x + i / 4 * dx : x, sz = i ? z + i / 4 * dz : z;
     // From the top of a drop the water has to be just below: a few metres out and not far down.
-    const out = Math.hypot(wx - sx, wz - sz);
-    if (edge && out > 4) continue;
-    if (world.height(sx, sz) - piece.y > HIGH || world.blocked(sx, sz) || !headClear(sx, sz)) continue;
-    return { x: sx, z: sz, yaw: ang, piece, body: piece.body };
+    if (w.edge && Math.hypot(wx - sx, wz - sz) > 4) continue;
+    if (hs[i] - piece.y > HIGH || (i ? false : shut0) || !(i ? headClear(sx, sz) : open0 ??= headClear(sx, sz))) continue;
+    return { x: sx, z: sz, yaw: a / 32 * Math.PI * 2, piece, body: piece.body };
   }
   return null;
 }

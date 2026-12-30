@@ -7590,7 +7590,7 @@ function skiOffers() {
 //   small: someone riding by, a cat: on the card if there is one, but never the reason a shop or a tee asks first.
 // Something a story wants done from a rolling bike (a disc thrown): there a tap does it, and is no foot put down.
 const rollingOffer = () => { const v = Math.hypot(bike.vx, bike.vz); return v >= 2.5 && !!second?.offered(bike.x, bike.z)?.some(o => v < o.v); };
-function offersHere() {
+function offersHere(felt = false) {                // felt: pressAt's asking, not the button's
   const going = Math.hypot(bike.vx, bike.vz), told = second?.offered(bike.x, bike.z)?.filter(o => going < o.v);        // the story Second Best Day Ever, where it wants something of you
   if (told?.length) return { list: told.map(o => ({ label: o.words, note: o.title, go: o.go, direct: true })), ask: told.length > 1 };
   const all = [], v = Math.hypot(bike.vx, bike.vz), slow = v < 1.5 || ((bike.walking || bike.carry) && v < 2.5), out = !sprint && !activities.racing();
@@ -7694,7 +7694,7 @@ function offersHere() {
   if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
   const wade = repairs.spotAt(state, bike.x, bike.z, 4)?.foot;   // a job done on foot here (a plank in the shallows): hopping off is what you came for, not fishing
   if (slow && school?.yardHere(bike.x, bike.z)) add(BARE ? 'look over your tree' : 'look over your apple tree', () => openTree(true), { note: `Everything there is to learn, ${BARE ? 'a thing' : 'an apple'} each`, direct: true });
-  all.push(...activities.offers().filter(o => o.card || !(lines.length || wade || learning(state))));   // nor in the first lessons
+  all.push(...activities.offers(felt).filter(o => o.card || !(lines.length || wade || learning(state))));   // nor in the first lessons
   if (slow && second?.last) add(second.last.words, second.last.go);
   const big = all.length;
   if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
@@ -7720,7 +7720,7 @@ function pressAt(x, z) {
     try { const o = upOn() ? second?.offered(x, z)[0] : activities.pressAt(x, z); return o ? `${o.name ?? ''}|${o.say ?? o.words}` : ''; } finally { asIf = null; }
   }
   const { x: bx, z: bz, vx, vz } = bike;
-  try { Object.assign(bike, { x, z, vx: 0, vz: 0 }); const o = offersHere().list.find(o => !o.small && !NO_PLACE.test(o.label)); return o ? `${o.where ?? ''}|${o.label}` : ''; }
+  try { Object.assign(bike, { x, z, vx: 0, vz: 0 }); const o = offersHere(true).list.find(o => !o.small && !NO_PLACE.test(o.label)); return o ? `${o.where ?? ''}|${o.label}` : ''; }
   finally { Object.assign(bike, { x: bx, z: bz, vx, vz }); }
 }
 // The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
