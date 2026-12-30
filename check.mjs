@@ -11502,6 +11502,12 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   const L = await import('./src/lastchair.js'), bad = [];
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts), world.LIFTS.map(l => [l.from, l.to])]), had = all();
   const did = L.layLastChair(); if (did !== (MAP_ID === 'wheelhouse')) bad.push(did ? 'it is laid on another island' : 'it was not laid'); if (all() !== had) bad.push('laying it moved something'); if (L.layLastChair()) bad.push('it can be laid twice');
+  if (did) {      // the night it floods (year/thaw.js): Wren's way, where you hold up her glove at the end of it, and what you look at there are under water
+    const T = (await import('./src/year/places.js')).YEAR_PLACES.wheelhouse.thaw, dry = (x, z) => world.height(x, z) > T.level - 0.03; let n = 0;
+    for (let i = 1; i < T.route.length; i++) for (let k = 0; k <= 10; k++) { const [a, b] = [T.route[i - 1], T.route[i]], x = a[0] + (b[0] - a[0]) * k / 10, z = a[1] + (b[1] - a[1]) * k / 10; if (dry(x, z)) n++; }
+    const [x, z] = T.route.at(-1); for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) if (dry(x + u, z + v)) n++; if (dry(...T.lights)) n++;
+    if (n) bad.push(`the ground stands out of the thaw's water at ${n} places Wren rides or you look`);
+  }
   if (did) {
     const boxes = Object.keys(L.SOLID).flatMap(L.boxesOf), far = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return Math.hypot(Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.hw), Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.hd)); };
     for (const b of boxes) {
