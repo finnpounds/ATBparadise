@@ -256,7 +256,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     cue.style.display = 'none';
     const name = l.name, skied = !!skis(), nag = skis()?.name?.();
     r = null;
-    done();
+    done(quiet);
     did('lift', 1, name);                           // awards.js
     if (!quiet) toast(k === 'gondola' ? `Rode the ${name} ${to}${nag ? `, ${nag} taking up most of the cabin` : skied ? '' : `, the bike on the ${{ cask: 'cask', rail: 'car' }[l.look] ?? 'cabin'}'s rack`}.` : k === 'tbar' ? `${up ? 'Pulled' : 'Let'} ${to} on the ${name}. Let go and roll on.`
       : k === 'cable' ? `The ${name} ${up ? 'pushed you up' : 'eased you down'} the hill.` : `Rode the ${name} ${to}${nag ? `, ${nag} in the other seat` : ''}.`, 4);

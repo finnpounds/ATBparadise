@@ -597,8 +597,9 @@ function skyNow(dt, going) {
     const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty(), grand: SECOND ? 0 : bigSky.amount(state, week(state).n) });
     state.clock = clockOn(state, MAP_ID, c);     // a new rider's first morning waits until they have a light (isles.js)
   }
-  if (second && !second.holds && sceneClock !== null && (HOBBIES.has(activities.game()) || boating.on() || skating.on() || skiing.on() || flying.on())) {
-    storyHour.pass(dt, state.year, state.settings); sceneClock = storyHour.now(true);
+  if (second && !second.holds && sceneClock !== null) {
+    if (HOBBIES.has(activities.game()) || boating.on() || skating.on() || skiing.on() || flying.on()) storyHour.pass(dt, state.year, state.settings);
+    storyHour.ease(dt); sceneClock = storyHour.now(true);
   }
   if (world.TIDE) tideNow(dt);
   const { h, elev, day, dusk } = daylight(), night = 1 - day, sunUp = elev * 0.94 * 180 / Math.PI;
@@ -3624,7 +3625,7 @@ const skating = createSkating({ scene, world, bike, bikeMesh: () => bikeMesh, st
 window.skating = skating;
 // Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider: on => { if (!skiing.on() && !horseback.on()) setRider(on); }, bikeMesh: () => bikeMesh, poseBike: (m, b) => skiing.on() ? skiing.stand(b) : horseback.on() ? horseback.lift.stand(b) : poseBike(m, b, false, 0.02), skis: () => skiing.on() ? skiing : horseback.on() ? horseback.lift : null,
-  seat: p => activities.liftSeat(p), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; skiing.leaves(); horseback.lift.leaves(); } });
+  seat: p => activities.liftSeat(p), save: () => save(), done: quiet => { endRace(); photo.cut(); firstFrame = true; skiing.leaves(); horseback.lift.leaves(); if (quiet) afterLift = null; else backOnBoard(); } });
 window.liftRide = liftRide; window.lifts = lifts;
 // The Thursday bus (bus.js): Loch Ring's way round, bike and all. While it carries you, `liftRide.on()` says so and it has the lifts' frame.
 const theBus = !busLine.stops().length ? null : (await import('./busMesh.js')).createBus({ scene, camera, bike, state, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), save: () => save(),
@@ -7356,7 +7357,8 @@ const skisHere = lines => (!SECOND || second?.skis) && (lines.some(o => !o.l.boa
 function skiWords() {
   const how = padSeen ? 6 : 4; if ((state.ski?.told ?? 0) >= how) return;
   (state.ski ??= { runs: 0, fell: 0, top: 0, best: {} }).told = how;
-  toast(padSeen ? 'On skis. Left stick turns; ✕ skates, L2 tucks. R2 slides, a little for a little, all of it stops; so does the right stick across: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: steer a little to turn on it, all the way to spin, slide to slash; any lip throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose: over any lip it throws you up. Hold Space and let go to jump.', 11);
+  if (BARE) toast(padSeen ? 'Left stick turns. ✕ skates, L2 tucks. R2 slides, and all of it stops.' : 'A and D turn. W skates, then tucks. S stops.', 6);      // only what gets you down: the rest was seven lines over somebody talking
+  else toast(padSeen ? 'On skis. Left stick turns; ✕ skates, L2 tucks. R2 slides, a little for a little, all of it stops; so does the right stick across: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: steer a little to turn on it, all the way to spin, slide to slash; any lip throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose: over any lip it throws you up. Hold Space and let go to jump.', 11);
 }
 function skisOn(loan) {
   if (loan) lent.add('ski'); else lent.delete('ski');
@@ -7514,11 +7516,45 @@ function myGear() {
       if (o.id === 'ski') { deskSnow = DESK && !skiing.lies(bike.x, bike.z); skisOn(onLoan('ski')); } else boardOn(o.kind, onLoan('skate'));
     }) })), ...steedRow(busy || !!on), ...his];
 }
+// A lift, from a board (Finn, 2026-12-30: "any road that ends should have a chairlift to go back up"). Small wheels don't cross the grass between a road and a station, so a lift is had from the road within NEAR_LIFT of
+// where it is got on, and at the far end you are on the board again on the nearest road that close, facing down it. A stop with no road that close isn't offered. The bike comes along on its hook, as ever.
+const NEAR_LIFT = 40;
+let afterLift = null;               // the board to be on again: [kind, lent]
+const offAt = o => { const e = o.stop.off[o.l.boards[o.j].up ? 'up' : 'down']; return !!paveBy(e.x, e.z, world.height(e.x, e.z)); };
+function liftsByRoad() {
+  const { x, z } = bike;
+  return world.LIFTS.flatMap(l => world.liftKind(l) === 'cable' ? [] : (l.boards ?? []).flatMap(q => { const d = Math.hypot(q.x - x, q.z - z); return d < NEAR_LIFT && Math.abs(q.stop.y - bike.y) < 8 ? liftsNear(q.x, q.z).filter(o => o.l.name === l.name && o.l.boards[o.j] === q && offAt(o)).map(o => ({ ...o, q, d })) : []; })).sort((a, b) => a.d - b.d);
+}
+function liftOnBoard(o) {
+  const again = [skating.board().kind, onLoan('skate')];
+  skating.stop(); setRider(true); firstFrame = true;
+  Object.assign(bike, { x: o.q.x, z: o.q.z, y: world.height(o.q.x, o.q.z), vx: 0, vz: 0, vy: 0 });
+  rideLift(o); afterLift = again;
+}
+// Where a board can be stood on nearest to (x, z), on the way outward from there: [x, z], or null. Kept for each station, since the prompt asks all the time.
+const paved = new Map();
+function paveBy(x, z, y) {
+  const key = `${x.toFixed(1)},${z.toFixed(1)}`; if (paved.has(key)) return paved.get(key);
+  let best = null;
+  for (let r = 0; r <= NEAR_LIFT && !best; r += 1.5) for (let a = 0; a < 6.28 && !best; a += 0.2) {
+    const p = [0, 1.5, 3].map(q => [x + Math.sin(a) * (r + q), z + Math.cos(a) * (r + q)]);
+    if (p.every(q => skating.rolls(...q)) && Math.abs(world.height(...p[1]) - y) < 6 && !world.blocked(...p[1])) best = p[1];
+  }
+  paved.set(key, best); return best;
+}
+function backOnBoard() {
+  const again = afterLift, best = again && paveBy(bike.x, bike.z, bike.y); afterLift = null;
+  if (!best) return;
+  const [x, z] = best, ways = Array.from({ length: 24 }, (_, i) => i * Math.PI / 12).filter(h => [3, 6, 9].every(d => skating.rolls(x + Math.sin(h) * d, z + Math.cos(h) * d)));
+  const low = h => world.height(x + Math.sin(h) * 9, z + Math.cos(h) * 9), heading = ways.sort((p, q) => low(p) - low(q))[0] ?? bike.heading;
+  Object.assign(bike, { x, z, y: world.height(x, z), heading, vx: 0, vz: 0, vy: 0 });
+  boardOn(...again);
+}
 function skateOffers() {
   if (!skating.still()) return [];
   const told = second?.offered(bike.x, bike.z); if (told?.length) return told.map(o => ({ label: o.words, go: o.go }));      // a story, from the board
   const on = skating.board().kind;
-  return [{ label: 'get off the board', note: 'And back on the bike', go: boardOff }, !SECOND && boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on && (!BARE || !state.skate?.mine || state.skate.mine.includes(k) || treeOpen(state, 'board'))).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k, onLoan('skate')); } }))];
+  return [...liftsByRoad().map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => liftOnBoard(o) })), { label: 'get off the board', note: 'And back on the bike', go: boardOff }, !SECOND && boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on && (!BARE || !state.skate?.mine || state.skate.mine.includes(k) || treeOpen(state, 'board'))).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k, onLoan('skate')); } }))];
 }
 function skiOffers() {
   const told = second?.offered(bike.x, bike.z); if (told?.length && Math.hypot(bike.vx, bike.vz) < 3) return told.map(o => ({ label: o.words, go: o.go }));      // a story you ski in
@@ -7831,8 +7867,8 @@ function lendStage() {
   return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { if (asIf) return asIf; const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, aloft: () => BARE && flying.on() && bike.y - world.height(bike.x, bike.z) > 5, month: m => { state.year = m; state.settings.seasons = 'still'; }, mow: (x, z, r) => meadow?.mow(x, z, r),
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
-    game(on, build = null) { { const h = storyHour.now(on); if (h !== sceneClock) { sceneClock = h; skyFresh = true; } } put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { endCrash(); if (BARE) setDown(); treeView?.close(); school?.away(); skiing.stop(); if (skating.on()) skating.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); goingAbout.away(); if (BARE) for (const g of localMade.values()) g.visible = false; } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
-    fall: kind => { shoved = kind; }, crashed: () => !!crash, onBoard: kind => { if (!activities.standing() || activities.bring()) boardOn(kind); }, warped: () => activities.warpedAt(), dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), yard: at => updateShed(at), clock: h => { storyHour.say(h); sceneClock = h; skyFresh = true; }, hour: () => sceneClock ?? state.clock, tide: k => { sceneTide = k; }, lake: lakeTo, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    game(on, build = null) { { const h = storyHour.now(on); if (h !== sceneClock) { sceneClock = h; skyFresh = true; } } put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { endCrash(); if (liftRide.on()) liftRide.abandon(); if (BARE) setDown(); treeView?.close(); school?.away(); skiing.stop(); if (skating.on()) skating.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); goingAbout.away(); if (BARE) for (const g of localMade.values()) g.visible = false; } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
+    fall: kind => { shoved = kind; }, crashed: () => !!crash, onBoard: kind => { if (!activities.standing() || activities.bring()) boardOn(kind); }, warped: () => activities.warpedAt(), dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), yard: at => updateShed(at), clock: h => { storyHour.say(h); sceneClock = h; skyFresh = true; }, dusk: h => storyHour.dusk(h), hour: () => sceneClock ?? state.clock, tide: k => { sceneTide = k; }, lake: lakeTo, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
       view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },

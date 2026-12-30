@@ -15,7 +15,7 @@ import { give } from './tools.js';
 import { splice, TUCKS } from './splice.js';
 import { jot, sheet } from './sheet.js';
 import { runOf, downRun, skier } from './skiers.js';
-import { people, yours as island, PEOPLE, COAT, HAND, note, noted } from './kit.js';
+import { people, yours as island, PEOPLE, COAT, HAND, note, noted, bedtime } from './kit.js';
 import { SLOPE, GLOVE, JULY, CALL, BED, SHEET } from './words.js';
 import { phoneBox, outOf } from './phone.js';
 import { june } from './wren.js';
@@ -101,24 +101,26 @@ export function steps(D) {
     D.turned = { [l.name]: 0 }; S.later(() => { D.turned = null; }); const all = () => { D.turned[l.name] = base + gone; sit('You', 0, -0.32); sit('Frank', 0, 0.32, tf); sit('Edie', 1, 0, te); }; all(); S.par((function* () { while (riding) { const dt = yield; gone += 2.6 * dt; D.b.x = who.You.want.x; D.b.z = who.You.want.z; all(); } })());
     const cam = (back, side, on, y, to, fov) => { const p = S.par((function* () { for (;;) { S.look(spot(back, side, on, y), spot(...to), fov); yield; } })()); return () => p.gen.return(); };
     let off = cam(0, -4.6, 6.5, -0.7, [0.35, 0, 0, -1.6], 44); S.par(S.fade(0, 0.6)); yield* S.wait(4.2); yield* S.fade(1, 0.35); off(); S.wide(false); who.You.g.visible = false;
-    const c0 = rp.at(base + gone), I = D.eyes({ x: c0.x, z: c0.z, face: c0.heading, h: 0, pitch: -0.12, turn: [1.9, 0.8], fov: 60 }); let free = true; const eyes = S.par((function* () { for (;;) { const dt = yield; I.at.copy(spot(0, -0.32, 0.02, -1.14)); if (free) I.aim(dt, 0.8); I.see(); } })()); D.near(true); yield* S.fade(0, 0.5); yield* S.wait(4.5);
+    const c0 = rp.at(base + gone), I = D.eyes({ x: c0.x, z: c0.z, face: c0.heading, h: 0, pitch: -0.12, turn: [1.9, 0.8], fov: 60 }); let free = true, lean = 0; const eyes = S.par((function* () { for (;;) { const dt = yield; lean += ((free ? 0 : 1) - lean) * Math.min(1, 4 * dt); I.at.copy(spot(0, -0.32, 0.02 + 0.36 * lean, -1.14));      // (forward to talk, or the chair's hanger stands in front of his face)
+      if (free) I.aim(dt, 0.8); I.see(); } })()); D.near(true); yield* S.fade(0, 0.5); yield* S.wait(4.5);
     const near = function* (lines, F) { free = false; const s = S.par((function* () { for (;;) { const p = face(F).setY(F.y + 1.2), dx = p.x - I.at.x, dz = p.z - I.at.z; I.yaw += D.wrap(Math.atan2(dx, dz) - I.yaw) * 0.1; I.pitch += (Math.atan2(p.y - I.at.y, Math.hypot(dx, dz)) - I.pitch) * 0.1; yield; } })()); for (const w of lines) { F.want.talk = /^\w+: /.test(w); yield* say(w); F.want.talk = false; } s.gen.return(); free = true; };
     tf = -0.5; who.Frank.see(I.at); yield* near(SLOPE.chair, who.Frank); yield* S.wait(0.5); eyes.gen.return(); yield* cut();
     // From in front, the both of you and her.
     who.You.g.visible = true; tf = 0; who.Frank.see(null); who.Edie.see(null); off = cam(0, 2.6, 4.6, -1.0, [0.75, 0, 0, -1.55], 40); S.par(S.fade(0, 0.3)); yield* S.wait(0.4); who.Edie.want.talk = true; yield* say(SLOPE.what[0]); who.Edie.want.talk = false; yield* say(SLOPE.what[1]); yield* S.wait(0.7); off(); off = cam(1, 1.3, 3.4, -1.1, [1, 0, 0, -1.5], 40); who.Edie.want.hands = [[-0.3, 1.35, 0.15], [0.3, 1.35, 0.15]]; who.Edie.want.talk = true; yield* say(SLOPE.what[2]); who.Edie.want.talk = false; yield* S.wait(0.9); yield* S.fade(1, 0.3); off();
-    who.You.g.visible = false; S.wide(false); D.near(true); const eyes2 = S.par((function* () { for (;;) { const dt = yield; I.at.copy(spot(0, -0.32, 0.02, -1.14)); if (free) I.aim(dt, 0.8); I.see(); } })()); tf = -0.5; who.Frank.see(I.at); yield* S.fade(0, 0.4); yield* near(SLOPE.end, who.Frank); tf = 0; who.Frank.see(null); yield* S.wait(3); yield* S.fade(1, 0.7); eyes2.gen.return(); riding = false; D.near(false);
+    who.You.g.visible = false; S.wide(false); D.near(true); const eyes2 = S.par((function* () { for (;;) { const dt = yield; lean += ((free ? 0 : 1) - lean) * Math.min(1, 4 * dt); I.at.copy(spot(0, -0.32, 0.02 + 0.36 * lean, -1.14)); if (free) I.aim(dt, 0.8); I.see(); } })()); tf = -0.5; who.Frank.see(I.at); yield* S.fade(0, 0.4); yield* near(SLOPE.end, who.Frank); tf = 0; who.Frank.see(null); yield* S.wait(3); yield* S.fade(1, 0.7); eyes2.gen.return(); riding = false; D.near(false);
   }
 
   // ---- Down, behind him. Yours to ski; he keeps a little way ahead, and waits. ----
   function* down() {
-    const a = spotOn(run, 6); D.place(a.x, a.z, Math.atan2(a.ux, a.uz)); const frank = skier(D, run, PEOPLE.Frank, { phase: 0.4 }), edie = skier(D, run, PEOPLE.Edie, { phase: 2.6, wide: 4, turn: 12 }), bottom = { x: foot.x, z: foot.z }; let sf = 15, se = 11, vf = 0, ve = 0, you = 6; frank.to(sf, 0.02); edie.to(se, 0.02);
+    const T = 18, a = spotOn(run, T);      // T: clear of the top station, where a chair hung right on you (2026-12-30)
+     D.place(a.x, a.z, Math.atan2(a.ux, a.uz)); const frank = skier(D, run, PEOPLE.Frank, { phase: 0.4 }), edie = skier(D, run, PEOPLE.Edie, { phase: 2.6, wide: 4, turn: 12 }), bottom = { x: foot.x, z: foot.z }; let sf = T + 9, se = T + 5, vf = 0, ve = 0, you = T; frank.to(sf, 0.02); edie.to(se, 0.02);
     yield* roam(function* () {
       D.goal(SLOPE.goal, bottom); S.par((function* () { yield* S.wait(1.2); for (const l of SLOPE.top) { if (l.startsWith('Edie')) murmur('Edie', l); S.say(l, 2.4); yield* S.wait(2.6); } })());
       let late = 0, told = 0, n = 0; for (;;) {
-        const dt = Math.min(0.1, yield), me = D.me(), was = you; you = downRun(run, me.x, me.z) ?? you; const v = clamp((you - was) / Math.max(dt, 1e-3), 0, 16), go = (s, v0, gap) => { const want = you < 9 ? 0 : clamp(v + (you + gap - s) * 0.5, 0, s < run.len - 14 ? 13 : Math.max(0, (run.len - 3 - s) * 0.8)); return v0 + clamp(want - v0, -5 * dt, 3.5 * dt); };
+        const dt = Math.min(0.1, yield), me = D.me(), was = you; you = downRun(run, me.x, me.z) ?? you; const v = clamp((you - was) / Math.max(dt, 1e-3), 0, 16), go = (s, v0, gap) => { const want = you < T + 3 ? 0 : clamp(v + (you + gap - s) * 0.5, 0, s < run.len - 14 ? 13 : Math.max(0, (run.len - 3 - s) * 0.8)); return v0 + clamp(want - v0, -5 * dt, 3.5 * dt); };
         vf = go(sf, vf, 14); ve = go(se, ve, 22); sf = Math.min(run.len - 3, sf + vf * dt); se = Math.min(run.len - 5, se + ve * dt); frank.to(sf, dt); edie.to(se, dt);
         if (n < SLOPE.way.length && you > run.len * (0.28 + 0.1 * n)) { murmur('Edie', SLOPE.way[n]); S.say(SLOPE.way[n++], 2.4); }
-        late = sf - you > 40 && you > 9 ? late + dt : 0; if (late > 8 && !told++) S.say(SLOPE.wait, 3);
+        late = sf - you > 40 && you > T + 3 ? late + dt : 0; if (late > 8 && !told++) S.say(SLOPE.wait, 3);
         if (you > run.len - 13 || Math.hypot(me.x - bottom.x, me.z - bottom.z) < 12) break;
       }
       D.goal(null); murmur('Edie', SLOPE.bottom[0]); S.say(SLOPE.bottom[0], 3); for (let t = 0, asked = false; t < 5.2;) { const dt = yield; t += dt; frank.to(sf, dt); edie.to(se, dt); if (t > 3.2 && !asked) { asked = true; S.say(SLOPE.bottom[1], 2); } }
@@ -166,6 +168,6 @@ export function steps(D) {
   const jobs = () => [{ id: 'ring', group: 'Story', title: GLOVE.goal, note: GLOVE.note, at: P.phone }];
   function* rest() { const g = SPOTS.gloves; D.place(g.x - Math.sin(g.a), g.z - Math.cos(g.a), g.a + PI / 2); yield* roam(function* () { D.goal(GLOVE.goal, P.phone); S.par((function* () { yield* S.wait(1); S.say(GLOVE.say, 5); })()); yield* D.taken(P.phone, GLOVE.at, 6); }, { hour: 10.5 }, jobs); yield* S.fade(1, 0.5); }
   function* ring() { held(15.8, 'fair'); D.sunset('rose'); const { E, ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(JULY.hello); yield* S.press(SHEET.add); const page = yield* jot(D, 3, 4); yield* S.wait(0.6); page.put(); yield* ear(JULY.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
-  function* after() { outOf(D); const [x, z] = put(PLACES.cabin2, 0, 3.4), bed = { x, z }; yield* roam(function* () { D.goal(BED.goal, bed); S.par((function* () { yield* S.wait(1); S.say(BED.say, 6); })()); yield* D.taken(bed, BED.at, 4); }, { hour: 16 }, () => [{ id: 'bed', group: 'Story', title: BED.goal, note: BED.note, at: bed }]); yield* S.fade(1, 0.8); }
+  function* after() { outOf(D); const [x, z] = put(PLACES.cabin2, 0, 3.4), bed = { x, z }; yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(BED.say, 6); })()); yield* bedtime(D, bed, BED, 4); }, { hour: 16, dusk: 18 }, () => [{ id: 'bed', group: 'Story', title: D.host.dark() > 0.4 ? BED.goal : BED.light, note: BED.note, at: bed }]); yield* S.fade(1, 0.8); }
   return [{ id: 'van', run: arrive }, { id: 'rope', run: rope }, { id: 'lifts', run: lifts }, { id: 'up', run: up }, { id: 'down', run: down }, { id: 'fire', run: fire }, { id: 'glove', run: glove }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }, { id: 'sheet', run: () => sheet(D) }];
 }

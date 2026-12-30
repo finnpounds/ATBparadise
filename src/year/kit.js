@@ -141,6 +141,14 @@ export function* three(D) {
 }
 export { note, noted };
 
+// A bed to go to while the evening is still coming on (D.free's `dusk`): by daylight it is somewhere to go in, and once it is dark it is bed. Either ends the day, so nobody waits for the clock
+// (Finn, 2026-12-30: "it says go to bed, but like it's the day"). words: { light, in, goal, at }.
+export function* bedtime(D, bed, words, r) {
+  for (const night of [false, true]) {
+    if (!night && D.host.dark() > 0.4) continue; let hit = false; D.goal(night ? words.goal : words.light, bed);
+    const off = D.offer(bed, night ? words.at : words.in, () => { hit = true; }, r, 2.5); while (!hit && (night || D.host.dark() <= 0.4)) yield; off(); if (hit) return;
+  }
+}
 // The first time there is a bed to go to: that there is no hurry, what else there is, and where to look it up (Finn, 2026-12-28: "it should also show you that there are other side quests you can find in the menu").
 // Up for a while, longer if you stop by the bed to think about it; in nobody's way, and once a game.
 export function* tonight(D, bed) {
