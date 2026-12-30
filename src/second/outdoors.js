@@ -368,7 +368,7 @@ export async function playWorld(host, guest = null) {
   D.taken = function* (where, words, r, low = false) { let hit = false; const off = D.offer(where, words, () => { hit = true; }, r, 2.5, low); while (!hit) yield; off(); };
   // Where the player is, on the bike or on foot, and getting there.
   D.me = () => host.me();
-  D.reach = function* (p, r = 8) { for (;;) { const q = D.me(); if (Math.hypot(q.x - p.x, q.z - p.z) < r) return; yield; } };
+  D.reach = function* (p, r = 8) { for (;;) { const q = D.me(); if (Math.hypot(q.x - p.x, q.z - p.z) < r && !host.aloft?.()) return; yield; } };       // (flying over the place is not being there)
   // Somebody says their lines along the bottom, looking at you, and you can ride on meanwhile.
   D.talk = function* (F, lines) { F.see(V(D.me().x, D.me().y + 1.5, D.me().z)); for (const l of [lines].flat()) yield* S.line(l); F.see(null); };
   // The side things that live on the island by themselves, each built by somebody else and each there only if its switch is: all of them off while the story has the frames,

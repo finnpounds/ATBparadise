@@ -19,14 +19,16 @@ const TRICKS = { loop: ['loops', 'Loop', 'Right over the top. Your first loop.']
 const SEEN = 480, REACH = 8, DRAFT = 0.36, HIGH = 45;                    // m drawn to, boarded from, how deep the hull sits, and the least height to jump from
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function createPlanes({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, who, save, putBike, afoot, landed = () => {}, leap = () => false, open = () => true, moored = () => true, day = () => 1, light, snow = () => 0 }) {
+export function createPlanes({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, who, save, putBike, afoot, landed = () => {}, leap = () => false, open = () => true, moored = () => true, has = () => true, day = () => 1, light, snow = () => 0 }) {
   const log = () => (state.glides ??= { n: 0, far: 0, long: 0, spot: 0 }).plane ??= { n: 0, far: 0, loops: 0, rolls: 0, jumps: 0 };
   const fresh0 = (kind, at) => { const g = over(at.x, at.z); return createPlane(at.x, at.z, g.low ?? g.y, at.heading, g.kind === 'water' ? 'water' : 'land', kind); };
   const wash = createWash(scene, world, light);
   // Every plane there is: { home, p, kind, livery, m (its mesh, once seen), spin, away }. away: flying itself home, nobody aboard.
   const fleet = [], wake = createWake(scene);
   const park = (kind, at, livery) => { const p = fresh0(kind, at), c = { kind, livery, home: { ...at }, p, m: null, spin: 0, a: 0, wet: 0, away: false }; fleet.push(c); return c; };
-  if (moored()) MOORINGS.forEach((q, i) => park(q.kind, q, PAINT[q.kind] ?? LIVERIES[(i + world.WORKSHOPS.length) % LIVERIES.length]));
+  if (moored()) MOORINGS.forEach((q, i) => park(q.kind, q, PAINT[q.kind] ?? LIVERIES[(i + world.WORKSHOPS.length) % LIVERIES.length]).moor = q);
+  // has(mooring), and has(null) for the drone lift: whether it is there at all just now (Story mode: year/fleet.js), looked at once a second. One somebody else parked always is.
+  let looked = 0, drone = has(null); const look = () => { looked = 1; drone = has(null); for (const c of fleet) if (c.moor) c.out = c !== cur && !has(c.moor); };
   // The drone lift: one drone, which flies in when you come to rest at the foot of a run, takes you up it by itself or is flown, and goes when you ride off. taking: where it is taking you, while it has the stick.
   let lifter = null, wait = 0, taking = null;
   const comes = (run, spot) => { const heading = Math.atan2(run.top[0] - spot.x, run.top[1] - spot.z), at = { ...spot, heading }; lifter ??= { kind: 'flatpedal', livery: PAINT.flatpedal, home: at, m: null, spin: 0, a: 0, wet: 0, away: false, lift: true };
@@ -36,7 +38,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
     const c = lifter, here = c && fleet.includes(c), v = Math.hypot(bike.vx, bike.vz);
     if (cur) return;
     if (!here) {
-      const run = open() && moored() && !afoot() && v < 4 && RUNS.find(r => Math.hypot(r.foot[0] - bike.x, r.foot[1] - bike.z) < 28);
+      const run = open() && moored() && drone && !afoot() && v < 4 && RUNS.find(r => Math.hypot(r.foot[0] - bike.x, r.foot[1] - bike.z) < 28);
       wait = run ? wait + dt : 0; if (wait < 0.8) return;
       wait = -4; const spot = clearing(bike.x, bike.z, 5, 14) ?? clearing(...run.foot); if (spot) comes(run, spot);
       return;
@@ -231,27 +233,30 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
   // ---- The rest of the time ----
   function step(dt, now) {
     dt = Math.min(dt, 0.05);
+    if ((looked -= dt) <= 0) look();
     lifts(dt);
     wake.frame(dt, 0.35 + 0.65 * day()); if (!cur) wash.step(dt, null);
     const at = afoot() ?? bike, ok = open();
     for (const c of fleet) {
       if (c === cur) continue;
       if (coming(c)) c.p.power = 0.7;
-      const d = Math.hypot(c.p.x - at.x, c.p.z - at.z), seen = ok && d < (c.away ? SEEN * 1.6 : SEEN);
+      const d = Math.hypot(c.p.x - at.x, c.p.z - at.z), seen = ok && !c.out && d < (c.away ? SEEN * 1.6 : SEEN);
       if (c.away) { if (flyAway(c.p, dt, c.home, over, { half: world.HALF, far: 760, from: at })) home(c); }
       else if (!c.lift && d > 900 && Math.hypot(c.p.x - c.home.x, c.p.z - c.home.z) > 5) home(c);              // left behind: somebody has brought it back
       if (seen) { mesh(c).body.visible = true; const rest = settled(c); if (!rest) lay(c, dt, now); hold(c, rest); shade(c, d < 30 || !c.p.on); if (c.away) sound.engine?.('plane', 0.8 * clamp(1 - d / 500, 0, 1), 0.7 * clamp(1 - d / 400, 0, 1)); }
       else if (c.m) c.m.body.visible = false;
     }
   }
-  const near = (x, z, reach = REACH) => open() && fleet.find(c => c !== cur && !c.away && !coming(c) && Math.hypot(c.p.x - x, c.p.z - z) < (c.lift ? reach + 7 : reach)) || null;
+  const near = (x, z, reach = REACH) => open() && fleet.find(c => c !== cur && !c.out && !c.away && !coming(c) && Math.hypot(c.p.x - x, c.p.z - z) < (c.lift ? reach + 7 : reach)) || null;
   const label = c => c.lift && Math.hypot(c.run.top[0] - c.p.x, c.run.top[1] - c.p.z) > 60 ? `ride the drone back up ${c.run.n}` : `fly ${NAMES[c.kind]}`;
   return {
     on: () => !!cur, frame, action, world: step, start, near, label, fleet, park, home,
     here() { const c = !cur && near(bike.x, bike.z); return c ? { label: label(c), go: () => start(c) } : null; },
     abandon() { if (!cur) return; const c = off(); home(c); setRider(true); },
     hide() { cue.style.display = 'none'; }, show() { if (cur) cue.style.display = 'block'; },
-    marks: (full, x, z) => open() ? fleet.filter(c => c !== cur && (full || Math.hypot(c.p.x - x, c.p.z - z) < 260)).map(c => ({ x: c.p.x, z: c.p.z, color: '#e8743b', icon: '🛩️', kind: 'places', label: full && `${NAMES[c.kind].replace(/^t/, 'T')}: ${c.away ? 'flying itself home' : `${WHAT[c.kind]}, to fly`}` })) : [],
-    plane: () => cur?.p ?? null,
+    marks: (full, x, z) => open() ? fleet.filter(c => c !== cur && !c.out && (full || Math.hypot(c.p.x - x, c.p.z - z) < 260)).map(c => ({ x: c.p.x, z: c.p.z, color: '#e8743b', icon: '🛩️', kind: 'places', label: full && `${NAMES[c.kind].replace(/^t/, 'T')}: ${c.away ? 'flying itself home' : `${WHAT[c.kind]}, to fly`}` })) : [],
+    plane: () => cur?.p ?? null, from: () => cur?.home ?? null,
+    // A scene has the world: none of them is in its picture. The next step() has them back, once it has looked again which there are.
+    rest() { looked = 0; if (lifter && fleet.includes(lifter)) home(lifter); for (const c of fleet) { if (c.away) home(c); if (c.m) c.m.body.visible = false; } wash.step(9, null); },
   };
 }

@@ -2,7 +2,9 @@
 // drone lift; and three from the village under Steeple Water. Who they are, their day, their words and the one quick job each has. No drawing: newfolkPlay.js runs it, routines.js walks them round.
 // Where they stand comes from the things themselves (moorings, airboats, carriers, runs), so an island drawn again takes them along. No dice, nothing laid on the land. All words and numbers are Claude's.
 import * as world from './world.js';
-import { MAP_ID, SECOND } from './maps.js';
+import { MAP_ID, SECOND, BARE } from './maps.js';
+import { load } from './second/save.js';
+import { works } from './year/fleet.js';
 import { MOORINGS, RUNS } from './planeland.js';
 import { WET } from './wetlands.js';
 import { fits } from './motors.js';
@@ -52,8 +54,8 @@ const all = [
     job: { id: 'bell', title: 'Ring the drowned bell', ask: 'The bell’s still in that steeple. Get over there and give the rope a pull, would you? I’ll be listening.', remind: 'The steeple. In the lake. You can’t miss it, it’s the steeple in the lake.', thanks: 'I heard it from here. I went all quiet. Then I had a sandwich.' } },
 ];
 export const EVERYONE = all;
-// Whoever is on this island, in Explore only: Story mode and the told stories have people of their own.
-export const folkHere = once(() => SECOND ? [] : all.filter(p => p.here()));
+// Whoever is on this island: in Explore, and in Story mode each from when the plot has room for them (year/fleet.js). The told stories have people of their own.
+export const folkHere = once(() => SECOND && !BARE ? [] : all.filter(p => (!BARE || works(p.id, { map: MAP_ID, ...load() })) && p.here()));
 
 // ---- The mail: three mailboxes near enough to each other to be one flight, not on the plane's doorstep ----
 export const MAIL = { near: 24, hand: 6, high: 3 };
