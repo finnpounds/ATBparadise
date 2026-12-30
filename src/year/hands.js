@@ -26,3 +26,10 @@ export function fit(state, who) {
 }
 export const canFit = (state, who) => GIVES[who].some(g => { const id = choose(state, g); return state.build[g[0]] !== id && goes(state, g[0], id); });
 export const handsDone = state => MAKERS5.filter(id => state.sides?.[id]?.done).length;
+// Which way is clear to pull Al along (makerjobs.js) from (x, z): the flattest, and not over Al's table, which is that way (face).
+export function clearWay({ height, blocked, waterAt }, x, z, face) {
+  let best = face + Math.PI, k = 1e9; for (let i = 0; i < 24; i++) {
+    const a = i * Math.PI / 12; if (Math.cos(a - face) > 0.5) continue; let cost = 0, was = height(x, z); for (let d = 2; d < 20; d += 1.5) { const u = x + Math.sin(a) * d, v = z + Math.cos(a) * d, y = height(u, v); cost += Math.abs(y - was) + (blocked(u, v, 0, undefined, 0.7) || waterAt(u, v) >= 0 ? 12 / d + 4 : 0); was = y; } if (cost < k) { k = cost; best = a; }
+  }
+  return best;
+}

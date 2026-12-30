@@ -2,7 +2,7 @@
 // sides.js runs them and hands each what it has itself (H); every word is in makerwords.js. None of it needs a place of its own: whoever you missed is on Little Ringham at the very end (sidelist.js, `came`), and asks the same there.
 import { solid, B, C } from '../second/solid.js';
 import { SPOTS, TRADE } from '../trade.js';
-import { MAKERS5, give, fit as putOn, canFit, handsDone } from './hands.js';
+import { MAKERS5, give, fit as putOn, canFit, handsDone, clearWay } from './hands.js';
 import { tuneFor } from '../tune.js';
 import * as world from '../world.js';
 import { LAST, HANDS_SAID } from './makerwords.js';
@@ -74,16 +74,29 @@ export function* rae(D, q, W, H) {
   yield* after(D, q, W, H, F);
 }
 
-// ---- Al has polished everything there is. ----
-const FILTH = 260;      // meters off the road that make a bike filthy (a guess)
-const WORTH = { road: 0, gravel: 0.5, grass: 1, dirt: 1, sand: 1, mud: 3, water: 3, puddle: 3 };
+// ---- Al says their crank won't bend, and holds on to the back of your bike while you try. ----
+const TOW = { far: 12.2, rope: 2.4, limp: 1.5 };      // meters to pull Al (40 ft); the rope; seconds stood still and you have to begin again (all guesses)
+const pace = m => m < 4 ? 1.7 : m < 7 ? 1 : 2.6;      // the most the rope lets you do, m/s: Al leans, digs both heels in, and then the heels go
 export function* al(D, q, W, H) {
-  const { S, sound, input } = D, { s, aim, chat, keep, stand, spot } = H, [x, z, a] = q.at, table = stand(solid([[B(1.5, 0.05, 0.6), 0xf0ece0, 0, 0.78, 0], ...[-1, 1].flatMap(i => [-1, 1].map(j => [B(0.05, 0.76, 0.05), 0x8a6640, i * 0.68, 0.38, j * 0.24])), ...[-0.5, -0.15, 0.2, 0.52].map((u, i) => [C(0.08 - 0.008 * i, 0.08 - 0.008 * i, 0.012, 22), 0xe6eaee, u, 0.815, 0.02 * (i % 2)]), [B(0.24, 0.02, 0.2), 0xffffff, 0, 0.815, -0.18]]), x + Math.sin(a) * 1, z + Math.cos(a) * 1, a);
-  void table; const F = yield* begin(D, q, W, H);
-  if (!s.done) {
-    let said = -1; while ((s.dirt ??= 0) < 1) { const dt = yield, b = D.b; if (onBike(D) && b.grounded) s.dirt += Math.hypot(b.vx, b.vz) * Math.min(dt, 0.05) * (WORTH[b.surface] ?? 1) / FILTH; const n = Math.min(100, Math.floor(s.dirt * 20) * 5); if (n !== said) { said = n; aim(q, W.goal(n), there(F)); keep(); } }
-    aim(q, W.back, there(F)); sound.pickup?.(); yield* D.taken(spot(F), W.give, 4.5); yield* chat(F, W.done.slice(0, 1));
-    yield* S.cut(() => { give(D.state, 'al'); fit(D, 'al'); for (let i = 0; i < 5; i++) sound.tone({ noise: true, freq: 2600 + 300 * i, len: 0.16, vol: 0.05, at: i * 0.17 }); }, 0.9); input.rumble?.(0.1, 0.2, 200); H.chime(1175); yield* finish(D, q, { ...W, done: W.done.slice(1) }, H, F, true);
+  const { S, sound, input, V } = D, { s, aim, chat, stand, spot } = H, [x, z, a] = q.at; if (s.dirt !== undefined) { delete s.dirt; if (!s.done) s.told = 0; }      // (Al used to want your bike filthy: a save with that under way is asked this instead)
+  stand(solid([[B(1.5, 0.05, 0.6), 0xf0ece0, 0, 0.78, 0], ...[-1, 1].flatMap(i => [-1, 1].map(j => [B(0.05, 0.76, 0.05), 0x8a6640, i * 0.68, 0.38, j * 0.24])), ...[-0.5, -0.15, 0.2, 0.52].map((u, i) => [C(0.08 - 0.008 * i, 0.08 - 0.008 * i, 0.012, 22), 0xe6eaee, u, 0.815, 0.02 * (i % 2)]), [B(0.24, 0.02, 0.2), 0xffffff, 0, 0.815, -0.18]]), x + Math.sin(a) * 1, z + Math.cos(a) * 1, a);
+  let asked = !s.told && !s.done; const F = yield* begin(D, q, W, H), b = D.b, home = [F.want.x, F.want.z, F.want.face]; let lean = 0; F.g.rotation.order = 'YXZ'; F.tick = () => { F.g.rotation.x = -lean; };
+  while (!s.done) {
+    aim(q, W.goal(0), there(F)); if (!asked) yield* D.taken(spot(F), W.tie, 3.4); asked = false;
+    const way = clearWay(world, x, z, a); yield* S.cut(() => { give(D.state, 'al'); fit(D, 'al'); sound.clank?.(); [F.want.x, F.want.z] = home; F.want.face = way; D.place(x + Math.sin(way) * TOW.rope, z + Math.cos(way) * TOW.rope, way); }, 0.8);
+    const rope = S.add(solid([[C(0.014, 0.014, 1, 6).rotateX(Math.PI / 2), 0xd9b45a, 0, 0, 0]])), p = V(0, 0, 0), h = V(0, 0, 0); F.want.hands = [[-0.08, 1.02, 0.48], [0.08, 1.02, 0.48]]; F.want.glide = true; F.see(null);
+    const tied = () => { F.hand(0, h); p.set(b.x - Math.sin(b.heading) * 0.42, b.y + 0.82, b.z - Math.cos(b.heading) * 0.42); rope.position.copy(p).add(h).multiplyScalar(0.5); rope.scale.z = p.distanceTo(h); rope.lookAt(h); };
+    S.say(W.go, 2.4); let m = 0, limp = 0, said = 0, step = -1, scrape = 0;
+    while (onBike(D) && m < TOW.far) {
+      const dt = yield, v = Math.hypot(b.vx, b.vz), top = pace(m); if (v > top) { b.vx *= top / v; b.vz *= top / v; } if (!b.pedalling) { const k = Math.exp(-3 * dt); b.vx *= k; b.vz *= k; } const go = Math.min(v, top); lean += ((go > 0.3 ? 0.42 : 0.12) - lean) * Math.min(1, dt * 5);
+      const dx = b.x - F.want.x, dz = b.z - F.want.z, d = Math.hypot(dx, dz) || 1, on = Math.max(0, d - TOW.rope); F.want.x += dx / d * on; F.want.z += dz / d * on; F.want.face = Math.atan2(dx, dz); tied(); if (go > 0.3) { m += on; limp = 0; } else if (m > 0.4) limp += dt;
+      if (go > 0.3 && (scrape -= dt) < 0) { scrape = 0.24; sound.tone({ noise: true, freq: 700 + 500 * go, len: 0.22, vol: 0.05 }); input.rumble?.(0.12, 0.05, 120); }
+      if (limp > TOW.limp) { S.say(W.slack, 2.4); m = limp = said = 0; } else if (said < 1 && m > 4) { said = 1; S.say(W.dig, 1.8); } else if (said < 2 && m > 7.4) { said = 2; S.say(W.slide, 1.8); }
+      const n = Math.min(40, Math.floor(m / TOW.far * 8) * 5); if (n !== step) { step = n; aim(q, W.goal(n), null); }
+    }
+    S.drop(rope); F.want.hands = null; F.want.glide = false; lean = 0;
+    if (m >= TOW.far) { F.want.sit = 'out'; sound.land?.(0.5); H.chime(1175); yield* S.wait(0.4); const f = F.want.face; yield* S.cut(() => { D.place(F.want.x + Math.sin(f) * 2.7 + Math.cos(f) * 1.5, F.want.z + Math.cos(f) * 2.7 - Math.sin(f) * 1.5, f + Math.PI);      /* round in front of Al, and not in the way of the view */ }, 0.6); yield* finish(D, q, W, H, F, true); F.want.sit = 0; yield* S.wait(0.8); }
+    yield* F.walk(home[0], home[1], 1.5); F.want.face = home[2];
   }
   yield* after(D, q, W, H, F);
 }
