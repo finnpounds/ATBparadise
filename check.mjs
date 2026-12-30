@@ -1379,7 +1379,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     expect(SPACER_COLOURS.length === FIT.spacer[1] + 1, 'a spacer colour cannot be picked, or there is one too few');
     expect(lo.spacers === 0 && mid.spacers === SPACERS_AT && hi.spacers === SPACERS_AT + FIT.stem[1] && base.spacers === 0 && hi.hand[1] > lo.hand[1] + 0.05, 'headset spacers do not follow the stem height');
   }
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0, straddle: 0, angle: 0, flip: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0, straddle: 0, straddleR: 0, angle: 0, flip: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost, setPost, postFor, ABOVE } = await import('./src/geometry.js'), { reframed } = await import('./src/catalogue.js');
@@ -8276,6 +8276,9 @@ if (world.PARKS) {
   { const clean = newHorse(0, 0, 0, flat(), 0), rode = go(flat(), 9, t => ({ jump: t > 2 && t < 2.8 || t > 3 && t < 3.4, drift: t > 5 && t < 6.5, move: t > 7.5 && t < 8 })).h, src = (await import('node:fs')).readFileSync(new URL('./src/horseback.js', import.meta.url), 'utf8'), set = [...src.matchAll(/Object\.assign\(h, \{([^}]*)\}/g)].flatMap(m => [...m[1].matchAll(/(?:^|, )\s*(\w+)(?=:|,|\s*$)/g)].map(q => q[1]));
     const left = [...new Set([...Object.keys(rode), ...set])].filter(k => !(k in clean));
     expect(set.includes('sit') && !left.length, `a horse keeps this after a lift or a ride, as newHorse has no such field: ${left.join(', ')}`); }
+  // The story's horse whistle is yours wherever the story lets you go, once he is home, and in R1's bag (Finn, 2026-12-30: "you get it and then you don't have it in the inventory").
+  { const read = async f => (await import('node:fs')).readFileSync(new URL(f, import.meta.url), 'utf8'), kit = await read('./src/year/kit.js'), finn = await read('./src/year/finn.js'), main = await read('./src/main.js'), acts = await read('./src/activities.js');
+    expect(/export function yours\([\s\S]*?\bwhistle\(D\)[\s\S]*?\n}/.test(kit) && /yearFinn = \(\) => D\.state\.sides\?\.finn\?\.done \?/.test(finn), 'the horse whistle is not handed to every free stretch of the story'); expect(/id: 'whistle'/.test(main) && /GEAR = \[[^\]]*'whistle'/.test(acts), "the horse whistle is not in R1's bag"); }
   { const w = flat(), tap = go(w, 5, t => ({ jump: t > 2 && t < 2.05 })), held = go(w, 5, t => ({ jump: t > 2 && t < 2.8 })), flip = go(w, 5, t => ({ jump: t > 2 && t < 2.3 || t > 2.5 && t < 3 }));
     expect(tap.top > 0.5 && tap.top < held.top - 1 && held.top > 2.4 && flip.top > held.top + 1 && flip.has('flip') && flip.ev.some(e => e.kind === 'land' && e.flips === 1), `a horse's jump: ${tap.top.toFixed(2)} m tapped, ${held.top.toFixed(2)} held, ${flip.top.toFixed(2)} with a flip`); }
   // Drifting and the other moves (Finn, 2026-12-26: "you got to be able to drift on the horse ... maybe like some other moves").
@@ -9301,7 +9304,7 @@ if (!process.env.MAP) {
     const p = [0, 1, 2].map(() => new Vector3()), q = new Vector3(), hits = [], KINDS = ['paul-mini-moto', brake('v'), PARTS.brakes.find(b => b.type === 'canti' && !b.center).id];
     let looked = 0;
     for (const [frame, tyres] of [['w-stoop', 'teravail-coronado'], ['surly-karate-monkey', 'teravail-ehline'], ['w-quince', 'vee-bulldozer'], ['w-marmalade', 'surly-knard']]) for (const brakes of KINDS) {
-      const b = normalise({ ...STOCK, frame, brakes, rims: 'velocity-cliffhanger', tyres, basket: 'none', cargo: 'none' });
+      const b = normalise({ ...STOCK, frame, brakes, rims: 'velocity-cliffhanger', tyres, basket: 'none', cargo: 'none', fit: { straddle: -20, straddleR: -20 } });
       if (b.brakes !== brakes || b.tyres !== tyres) continue;
       const u = buildBike(b, { rider: false, lite: true }), { L, slots, frontWheel, rearWheel } = u.userData, w = resolve(b).tyres.width / 2000; u.updateMatrixWorld(true); looked++;
       for (const [end, wheel, R] of [['front', frontWheel, L.Rf], ['rear', rearWheel, L.R]]) {
@@ -9317,8 +9320,18 @@ if (!process.env.MAP) {
     expect(looked >= 9 && !hits.length, `brakes in the tire (${looked} looked at): ${hits.join('; ')}`);
     const drop = PARTS.bars.find(b => b.type === 'drop').id, end = PARTS.shifters.find(s => s.type === 'barend').id, road = PARTS.levers.find(l => l.type === 'road').id;
     const b = normalise({ ...STOCK, bars: drop, shifters: end, levers: road }), u = buildBike(b, { rider: false, lite: true }); u.updateMatrixWorld(true);
-    const xs = []; for (const g of u.userData.slots.shiftHousing ?? []) g.traverse(m => { if (m.isMesh) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) xs.push(Math.abs(q.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).x)); } });
-    expect(b.bars === drop && b.shifters === end && xs.length && Math.max(...xs) < 0.14, `bar-end cables on drop bars (${b.bars}, ${b.shifters}) reach ${(Math.max(0, ...xs) * 1000).toFixed()} mm out from the stem`);
+    const pts = slot => { const out = []; for (const g of u.userData.slots[slot] ?? []) g.traverse(m => { if (m.isMesh) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) out.push(new Vector3().fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld)); } }); return out; };
+    const pod = pts('shifters');
+    const wild = pts('shiftHousing').filter(q => Math.abs(q.x) > 0.14 && !(pod.some(p => p.distanceTo(q) < 0.03) || pod.some(p => p.distanceTo(q.clone().setX(-q.x)) < 0.03)));      // all but the inch of it that shows between the pod and the tape
+    expect(b.bars === drop && b.shifters === end && pod.length && !wild.length, `bar-end cables on drop bars (${b.bars}, ${b.shifters}) hang in the air out by the bars' ends`);
+    // The shifter itself stands back out of the end of the bar, in line with it, not hung from it ("think also a little bit more about how shifters connect to drop bars").
+    const zs = pod.map(p => p.z), ys = pod.map(p => p.y), long = Math.max(...zs) - Math.min(...zs), deep = Math.max(...ys) - Math.min(...ys);
+    expect(long > 0.06 && deep < long * 0.8, `a bar-end shifter should lie along the bar: ${(long * 1000).toFixed()} mm back, ${(deep * 1000).toFixed()} mm down`);
+    // Straddle heights, front and back each on its own (Finn, 2026-12-30), inside the room there is; a bike from before they came apart has one for both.
+    const canti = PARTS.brakes.find(b => b.type === 'canti' && !b.center).id, yokes = fit => buildBike(normalise({ ...STOCK, brakes: canti, fit }), { rider: false, lite: true }).userData.straddles;
+    const as = yokes({}), up = yokes({ straddle: 40, straddleR: 0 }), back = yokes({ straddle: 0, straddleR: 80 }), low = yokes({ straddle: -20, straddleR: -20 });
+    expect(Math.abs(up.straddle.at - as.straddle.at - 0.04) < 1e-6 && up.straddleR.at === as.straddleR.at && back.straddle.at === as.straddle.at && back.straddleR.at > as.straddleR.at + 0.02 && back.straddleR.high < 80
+      && low.straddle.at <= as.straddle.at && low.straddleR.at < as.straddleR.at && normalise({ ...STOCK, fit: { straddle: 25 } }).fit.straddleR === 25, `straddle heights: ${JSON.stringify({ as, up, back, low })}`);
     expect(u.userData.chainAt?.r > 0.03 && u.userData.chainAt.upper, 'the gears scene in the first ride has no place for its chain (userData.chainAt)');
   }
 
@@ -10628,6 +10641,19 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
     set(0); expect(S.airNow(a)?.clicks === 2 && !S.airNow(a).set, 'two clicks of air are not counted'); set(-1); S.tick(a, 0.5); expect(S.airNow(a).set, 'three clicks of air are not enough');
     const g0 = S.airNow(a).goal; a.odo = 30; S.tick(a, 0.5); expect(/197 ft/.test(g0) && /98 ft/.test(S.airNow(a).goal), `the ride on new air does not count down: ${g0}, ${S.airNow(a).goal}`);
     a.odo = 61; S.tick(a, 0.5); expect(!S.airNow(a) && S.looks(a, S.SKILL.air) === 2, 'tire pressure is not learnt by riding on it'); S.reset(); S.tick(s, 0.5); }
+  // Three parts off, and a bike from a bare frame, are seen while the parts screen is open: the world, and tick(), wait then, and nobody leaves with a bike in bits.
+  { const D = await import('./src/stand.js'), G = await import('./src/garage.js'), { PARTS } = await import('./src/catalogue.js');
+    const fresh = id => { const a = { ...save(), build: normalise(STOCK), owned: {} }; for (const k of Object.keys(PARTS)) a.owned[k] ??= {}; for (const k of [...G.REAL, ...G.SHARED]) if (a.build[k] && a.build[k] !== 'none') a.owned[k][a.build[k]] = 1; S.reset(); S.tick(a, 0.5); S.begin(a, id); S.watch(a); S.handOver(a); return a; };
+    const a = fresh('apart'), whole = { ...a.build }, down = q => { D.unfit(a, q); S.atStand(a); };
+    for (const q of ['saddle', 'pedals']) { down(q); D.fit(a, q, whole[q]); S.atStand(a); }
+    expect(S.benchNow(a)?.n === 2 && !S.benchNow(a).done && !D.toFit(a).length, `two parts off, one at a time, are ${S.benchNow(a)?.n}`);
+    down('grips'); expect(S.benchNow(a).n === 3 && !S.benchNow(a).done && S.benchNow(a).out === 1, 'a bike in bits is called whole');
+    D.fit(a, 'grips', whole.grips); S.atStand(a); expect(S.benchNow(a).done, 'three parts off and back on is not done');
+    expect(S.tick(a, 0.5).some(e => e.kind === 'learnt' && e.skill.id === 'apart'), 'three parts off and back on teaches nothing once you are out of the parts screen');
+    const b = fresh('apart'); for (const q of ['saddle', 'pedals', 'grips']) b.build[q] = PARTS[q].find(p => p.id !== 'none' && p.id !== b.build[q]).id;      // other parts in their place count as well
+    S.atStand(b); expect(S.benchNow(b).done, 'three parts swapped for others do not count');
+    const c = fresh('bare'), off = D.ORDER.filter(q => c.build[q] && c.build[q] !== 'none'); c.off = [...off]; S.atStand(c); c.off = off.slice(0, 3); S.reset(); S.tick(c, 0.5); S.atStand(c); c.off = []; S.atStand(c);      // over two visits
+    expect(S.tick(c, 0.5).some(e => e.kind === 'learnt' && e.skill.id === 'bare'), 'a bike built from a bare frame over two visits teaches nothing'); S.reset(); S.tick(s, 0.5); }
   for (const q of S.SKILLS) S.hit(q.id, q.enough);
   const all = S.tick(s, 0.5).concat(S.tick(s, 0.5));
   expect(all.filter(e => e.kind === 'bough').length === 8 && all.at(-1).kind === 'all' && S.tick(s, 0.5).length === 0, 'the whole tree red is not said, or said twice');
@@ -11118,6 +11144,20 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
         }
         for (const [s, l] of Object.entries(C.PARTS)) for (const p of l) if (p.house === 'manyhands' && s !== 'frontShifter' && !Object.values(H.GIVES).flat().some(g => g[0] === s && g.includes(p.id))) bad.push(`nobody gives ${p.id}`);
       }
+    }
+    { // The button by a side mission (year/sidefirst.js): the mission's own comes first, before the train, a friend or a game; with nothing of a mission's there all is as it was.
+      const { sideFirst, wide } = await import('./src/year/sidefirst.js'), o = (words, x, more) => ({ o: { words, r: 4, v: 3, go() {}, ...more }, p: { x, z: 0 }, d: Math.abs(x) }), at = x => ({ title: 'A', at: { x, z: 0 } }), says = (l, sides, goal) => sideFirst(l, sides, { x: 0, z: 0 }, goal).map(q => q.words).join();
+      const train = o('train', 1, { low: true, r: 60 }), pal = o('pal', -3.9), ask = o('ask', 2);
+      if (says([train, pal, ask], [at(2)]) !== 'ask') bad.push(`by a side mission the button gives ${says([train, pal, ask], [at(2)])}`); if (says([pal, train], [at(30)]) !== 'pal,train') bad.push('with no side mission there the button has changed');
+      if (says([ask, o('ask', 2.1)], [at(2)]) !== 'ask') bad.push('the same thing twice on the button by a side mission'); if (says([ask, o('story', -2)], [at(2)], { x: -2, z: 0 }) !== 'ask,story') bad.push("the story's own next thing can't be reached by a side mission"); if (says([o('leave', 0), ask], [at(2)]) !== 'leave,ask') bad.push('what you hold up can’t be put away by a side mission');
+      if (says([ask, o('other', -3.2)], [at(2), { title: 'B', at: { x: -3.2, z: 0 } }]) !== 'ask' || says([ask, o('other', -2.2)], [at(2), { title: 'B', at: { x: -2.2, z: 0 } }]) !== 'ask,other') bad.push('two side missions side by side: the nearer one is not first');
+      if (wide({ r: 3.4 }) < 5 || wide({ r: 2 }) !== 2) bad.push('how far off a side mission can be opened from');
+    }
+    if (MAP_ID === 'wheelhouse') { // The meadow Bo races you down (year/meadow.js) is there, downhill and clear once it is laid; and every ski run the story names is on the island. The race was gone with its run for a day (2026-12-29).
+      const { meadow, layMeadow } = await import('./src/year/meadow.js'), { pistes, spotOn } = await import('./src/pistes.js'), { readFileSync, readdirSync } = await import('fs'), stood = [W.TREES.length, W.ROCKS.length]; layMeadow(W); const M = meadow(W), h = s => { const p = spotOn(M, s); return W.height(p.x, p.z); };
+      if (h(13) - h(212) < 15) bad.push(`the meadow drops ${(h(13) - h(212)).toFixed(0)} m`); for (let s = 13; s < 216; s += 2) { const p = spotOn(M, s); if (W.surfaceAt(p.x, p.z) === 'water') bad.push(`water in the meadow ${s} m down`); for (const [n, l, r] of [['a tree', W.TREES, 2.8], ['a rock', W.ROCKS, 2.8], ['a log', W.LOGS, 2.8]]) if (l.some(q => Math.hypot(q[0] - p.x, q[1] - p.z) < r)) bad.push(`${n} in the meadow ${s} m down`); if (W.BUILDINGS.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 8)) bad.push(`a building in the meadow ${s} m down`); }      // (what earlier blocks here lay for a test, or Explore alone has, is not in the story's)
+      if (stood[0] - W.TREES.length > 120) bad.push(`${stood[0] - W.TREES.length} trees out for the meadow`);
+      for (const f of readdirSync('src/year')) for (const [, n] of readFileSync(`src/year/${f}`, 'utf8').matchAll(/runOf\('([^']+)'\)/g)) if (!pistes(W).some(p => p.name === n)) bad.push(`${f} wants ${n}, which is no ski run here`);
     }
     for (const q of [...L.SIDES[MAP_ID] ?? [], ...L.KEEPERS[MAP_ID] ?? []].filter(q => !q.dry)) bad.push(...reach(W, q));      // (what lies on the bed of a lake that has gone: at the very end)
   }

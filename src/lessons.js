@@ -11,7 +11,8 @@
 // check.mjs fails if a question has other than one right answer. `learn` is what it comes to, and stays in the mission book.
 import { STOCK, PARTS, normalise, resolve, why, gearing, title, fitOf } from './catalogue.js';
 import { kitOf, on as breaks, troubleName } from './breakdowns.js';
-import { offOf } from './stand.js';
+import { offOf, toFit } from './stand.js';
+import { REAL } from './garage.js';
 import * as US from './units.js';
 
 const B = (pad, touch, a, b, c) => touch ? b : pad ? a : c;
@@ -19,7 +20,18 @@ export const BENCH = normalise(STOCK), BIKE = '’92 Cordillera';
 export const AIR = 3, AIR_RIDE = 60;        // clicks of the tyre pressure that count as a change, and the metres to ride on it
 // What to do next about it, for the list and the goal line. clicks: how far it is from where it was. ridden: metres on it since.
 export const airGoal = (clicks, ridden) => clicks < AIR ? `Tire pressure: three clicks softer or firmer${clicks ? ` (${clicks} of ${AIR})` : ''}` : `Ride on your new pressure: ${US.feet(Math.max(0, AIR_RIDE - ridden))} to go`;
-const APART = 3;      // parts off the bike at once
+export const APART = 3;      // different parts to have had off the bike
+// The parts that have been off your bike in a lesson: taken off, or another put in their place (Finn, 2026-12-30: "I went to the stand and
+// replaced a few parts and nothing really happened"). b is the lesson's own: { off: [places], frame, was }. Called while the parts screen is open
+// (the world waits then) as well as from the world, since a bike has to be whole before you can leave it.
+export function apart(b, s) {
+  const off = offOf(s), real = REAL.filter(k => k !== 'frame');
+  if (!Array.isArray(b.off) || b.frame !== s.build.frame) { b.off = off.filter(k => real.includes(k)); b.frame = s.build.frame; b.was = Object.fromEntries(real.filter(k => !off.includes(k)).map(k => [k, s.build[k]])); }
+  if (!s.free) for (const k of real) if (!b.off.includes(k) && (off.includes(k) || (b.was[k] ?? 'none') !== 'none' && s.build[k] !== b.was[k])) b.off.push(k);
+  const out = toFit(s).length;
+  return { n: b.off.length, out, done: b.off.length >= APART && !out };
+}
+export const apartGoal = ({ n, out }) => n < APART ? `Take three parts off your bike${n ? ` (${n} of ${APART})` : ''}` : out ? `Put the parts back on: ${out} to go` : 'Ride it out of the shed, whole';
 
 const partOf = (slot, id) => PARTS[slot].find(p => p.id === id);
 const stock = gearing(resolve(BENCH));
@@ -52,10 +64,10 @@ export const LESSONS = [
     done: s => !s.trouble,
     say: (pad, touch) => `Right, I’ve put a thorn in your back tyre. You did ask. Here’s a tool roll and a spare tube. Wheel it a few yards off from my counter, stop, and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')} to fix it. Better to do the first one here than in the rain.`,
     learn: 'One side of the tyre off, the old tube out, then run your fingers round the inside of the tyre and find the thorn. Skip that and you’ll do it twice. A patch saves the tube. Two little holes side by side is a pinch: the rim hit something, and you want more air.' },
-  { id: 'school-apart', name: 'Take a bike apart', note: 'At your own stand, at home', goal: `Take ${APART} parts off a bike at home, and put it back together`, pay: 5, home: true,
+  { id: 'school-apart', name: 'Take a bike apart', note: 'At your own stand, at home', goal: `Take ${APART} parts off a bike at home, and put it back together`, now: (s, base) => apartGoal(Array.isArray(base.off) ? { n: base.off.length, out: toFit(s).length } : { n: 0, out: 0 }), pay: 5, home: true,
     can: (s, open) => s.free ? 'Not in free build: nothing there comes off' : open ? '' : 'Once your own door opens: the shed at home is stuck shut',
-    begin: () => ({ off: 0 }),
-    done(s, base) { const n = offOf(s).length; if (n >= base.off && n) { base.off = n; base.frame = s.build.frame; } return base.off >= APART && !n && s.build.frame === base.frame; },
+    begin(s) { const b = {}; apart(b, s); return b; },
+    done: (s, base) => apart(base, s).done,
     say: (pad, touch) => `You can’t break it by taking it apart. Go home, put it in your stand, open Bike, This bike, and take three things off. Pedals, saddle, whatever you like. Then put them back on. ${B(pad, touch, 'Undo is on the touchpad', 'There’s an Undo', 'U is undo')} if you get lost.`,
     learn: 'Most of a bike is a few Allen keys. Right tightens and left loosens, except the left pedal, which is the other way round. Grease anything with a thread. And parts hang on each other: bars on the stem, tyres on the rims. Take one off and whatever hangs on it comes too.' },
 

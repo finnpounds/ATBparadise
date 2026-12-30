@@ -94,6 +94,7 @@ import { createDiscSign } from './discsign.js';
 import { makeDisc } from './discModel.js';
 import { riderScale, remarkOn, clipless } from './apparel.js';
 import { loadWords } from './packing.js';
+import { MAKE as THINGS } from './caseThings.js';
 import { lureMesh } from './tackleMesh.js';
 import { LURES, freshFishing, pieceAt, tempOf, fits as fitsRod } from './fishing.js';
 import { BARROW, pushing, woodMax, burnOf, gathered, CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, coldNight, nightLow, bagOf, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
@@ -870,9 +871,9 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       const out = o.reach && s === o.reachS ? shoulder.clone().add(V(Math.sin(o.reachTo) * 0.56 * k, (inEyes ? -0.1 : -0.22) * k, Math.cos(o.reachTo) * 0.56 * k)) : null;   // out to someone (handOver)
       if (s === toolS && (!tool || H.what)) showTool(null, L);
       if (H.what) {
-        const hold = inEyes ? armAt(s, shoulder, true) : inEye && o.sit && seatAt && (mode?.seat || mode?.play || mode?.kind === 'camp') ? seatHand(s) : o.wing ? hand.clone() : s < 0 ? on(-0.19 * k, 1.0 * k, 0.24 * k) : on(0.27 * k, 0.94 * k, 0.17 * k).add(V(0, 0, 0.12 * Math.sin(o.step) * o.moving)).lerp(on(0.22 * k, 0.98 * k, 0.24 * k), sat);
-        // Held in front of you, where the other hand can get at it, while it is opened.
-        if (opens && opens.kind !== 'light' && s < 0 && !inEyes) hold.lerp(on(-0.05 * k, 1.1 * k, 0.34 * k), soft(Math.min(opens.t / 0.2, (OPENING[opens.kind].secs - opens.t) / 0.2)));
+        const inSight = inEye && o.sit && seatAt && (mode?.seat || mode?.play || mode?.kind === 'camp'), hold = inEyes ? armAt(s, shoulder, true) : inSight ? seatHand(s) : o.wing ? hand.clone() : s < 0 ? on(-0.19 * k, 1.0 * k, 0.24 * k) : on(0.27 * k, 0.94 * k, 0.17 * k).add(V(0, 0, 0.12 * Math.sin(o.step) * o.moving)).lerp(on(0.22 * k, 0.98 * k, 0.24 * k), sat);
+        // Held in front of you, where the other hand can get at it, while it is opened. In your own eyes it is there already, and in sight.
+        if (opens && opens.kind !== 'light' && s < 0 && !inEyes && !inSight) hold.lerp(on(-0.05 * k, 1.1 * k, 0.34 * k), soft(Math.min(opens.t / 0.2, (OPENING[opens.kind].secs - opens.t) / 0.2)));
         const rest = hand.clone().lerp(hold, e);
         if (out) { rest.lerp(out, o.reach); pocket.lerp(out, o.reach); }
         // A smoke being lit is held at the lips till it is (openTick), whether or not a drag was asked for.
@@ -4321,6 +4322,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     else me.position.y = walker.y;                 // still where you stood (up on a rock, say)
     walker.vx = walker.vz = 0;
     wasA = wasB = wasC = wasBag = wasAct = true;
+    for (const o of [me, smoke.mesh]) renderer?.compile?.(o, camera, scene);      // what a hand can hold and the smoke off it are ready to draw now, not at the first sip, which stood still for it
   }
   // Leans the bike on a tree within reach, else puts it on its kickstand, else lays it down. Says which.
   function parkBike() {
@@ -4457,6 +4459,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   function bagThing(kind, id) {
     if (kind === 'disc') { const m = makeDisc(); if (id === 'warp') m.userData.wear(gear.disc, { plain: WARP }); else { m.userData.wear(id, { lit: 0.35 * nightNow() }); m.userData.spin = m; dyed(m, gear.dyes?.[id] ?? null); stamped(m, gear.stamps?.[id] ?? null); } return m; }
     if (kind === 'ski' || kind === 'skate') return gearThing(kind, id);
+    if (kind === 'whistle') { const g = new THREE.Group(), m = THINGS.whistle(); m.rotation.set(0.5, 0.9, 0); g.add(m); return g; }
     const g = new THREE.Group(), G2 = kind === 'sling' ? SLINGS[id] : kind === 'rifle' ? RIFLES[id] : kind === 'shotgun' ? SHOTGUNS[id] : null;
     if (kind === 'sling' && G2.type === 'sling' && !G2.whirl) {          // the forked stick and its band, whole
       put(new THREE.CylinderGeometry(0.012, 0.014, 0.13, 9), 0x6b4423, 0, -0.065, 0, g); for (const e of [-1, 1]) { put(new THREE.CylinderGeometry(0.009, 0.012, 0.1, 8), 0x6b4423, e * 0.026, 0.04, 0, g).rotation.z = -e * 0.55; const b = put(new THREE.BoxGeometry(0.075, 0.009, 0.003), G2.hue ?? 0xd8b46a, e * 0.027, 0.052, 0.012, g); b.rotation.z = e * 0.75; }
@@ -4476,8 +4479,9 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     return { id: h.id, name: h.name, items: row[0].length ? row[0] : [h.id], on: row[1], fit: h.id === 'disc' ? 0 : 0.2, ...(h.id === 'rod' && { face: 'rod' }) };
   }).concat(bagGear());
   // Skis and boards, last in it (Finn, 2026-12-29: "have skis and longboard equippable from r1 menu ... once you unlock them"): not held but stood on, so they are never what is in your hand. The rows are main.js's (myGear), the same as in the bag's own page.
+  const GEAR = ['skate', 'ski', 'whistle'];          // (the whistle: Story mode's horse, year/finn.js. Let go on it and he comes)
   const gearRows = kind => myGear().filter(o => o.id === kind), gearRow = (kind, id) => gearRows(kind).find(o => o.kind ? o.kind === id : id === kind);
-  const bagGear = () => mode.kind !== 'foot' ? [] : ['skate', 'ski'].map(kind => ({ kind, rows: gearRows(kind) })).filter(q => q.rows.length).map(({ kind, rows }) => { const items = rows.map(o => o.kind ?? kind), last = state.skate?.board; return { id: kind, name: rows[0].name, items, on: items.includes(last) ? last : items[0], fit: 0.24 }; });
+  const bagGear = () => mode.kind !== 'foot' ? [] : GEAR.map(kind => ({ kind, rows: gearRows(kind) })).filter(q => q.rows.length).map(({ kind, rows }) => { const items = rows.map(o => o.kind ?? kind), last = state.skate?.board; return { id: kind, name: rows[0].name, items, on: items.includes(last) ? last : items[0], fit: 0.24 }; });
   let gearGo = null;                                 // [kind, id] let go on: got on once the bag is away
   // What there is to flick through of the rest you hold: the kinds of beer, smoke, snack and coffee you carry, the lures and flies your rod throws, your kendamas. The one open now is `open`; another one picked is had after it.
   const SHELF = { beer: BEERS, smoke: SMOKES, snack: SNACKS, coffee: COFFEES }, FIRST_KEN = 'mine';
@@ -4491,9 +4495,9 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   const short = g => g.mold;         // what its players call it
   function bagSays() {
     const kind = satchel.kind, id = satchel.item, h = hotbar().find(q => q.id === kind), told = state.settings.told ??= {};
-    const name = kind === 'ski' || kind === 'skate' ? gearRow(kind, id)?.name ?? '' : kind === 'sling' ? SLINGS[id].name : kind === 'rifle' ? RIFLES[id]?.name ?? h.name : kind === 'shotgun' ? SHOTGUNS[id]?.name ?? h.name : kind === 'rod' && LURES[id] ? LURES[id].name : id === FIRST_KEN ? 'Your first kendama' : KENS[id]?.name ?? SHELF[kind]?.[id]?.name ?? h?.name ?? '';
+    const name = GEAR.includes(kind) ? gearRow(kind, id)?.name ?? '' : kind === 'sling' ? SLINGS[id].name : kind === 'rifle' ? RIFLES[id]?.name ?? h.name : kind === 'shotgun' ? SHOTGUNS[id]?.name ?? h.name : kind === 'rod' && LURES[id] ? LURES[id].name : id === FIRST_KEN ? 'Your first kendama' : KENS[id]?.name ?? SHELF[kind]?.[id]?.name ?? h?.name ?? '';
     const n = HANDS.includes(kind) ? kinds(state, kind).find(([q]) => q === id)?.[1] ?? 0 : kind === 'rod' && LURES[id] ? state.fishing.lures[id] : 0, now = HANDS.includes(kind) && inOpen(kind);
-    const gearIs = (kind === 'ski' || kind === 'skate') && gearRow(kind, id);
+    const gearIs = GEAR.includes(kind) && gearRow(kind, id);
     const more = gearIs ? gearIs.why : now === id ? n ? `Open, and ${n} more` : 'Open' : n ? `${n} left${now ? `, after the one that’s open` : ''}` : '';
     const how = (told.bag ?? 0) <= 3 && !noHints() ? capped([satchel.many && (onPad ? '[◀ ▶] which one' : 'Left and right: which one'), bagN > 1 && (onPad ? '[▲ ▼] something else' : 'up and down: something else'), 'let go to take it'].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase())) : '';
     satchel.label(kind === 'disc' ? how : `<b style="display:block;font:900 italic 34px/1.1 var(--decal);text-transform:uppercase">${name}</b>${more ? `<span style="display:block">${more}</span>` : ''}${how}`);       // a disc's name and line are on the sign in the corner
@@ -4528,7 +4532,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   let bagN = 0;
   function bagTake(kind, id) {
     learned();
-    if (kind === 'ski' || kind === 'skate') { gearGo = [kind, id]; return; }
+    if (GEAR.includes(kind)) { gearGo = [kind, id]; return; }
     if (kind === 'disc') takeDisc(id, false); else if (kind === 'sling') gear.sling = id; else if (kind === 'rifle' || kind === 'shotgun') locker(state)[kind] = id;
     else if (HANDS.includes(kind) && SHELF[kind][id]) (state.now.want ??= {})[kind] = id; else if (kind === 'rod' && LURES[id]) state.fishing.lure = id; else if (kind === 'kendama' && (KENS[id] || id === FIRST_KEN)) { if (KENS[id]) gear.ken = id; else delete gear.ken; if (toolOf.kendama?.userData.ken) dress(toolOf.kendama.userData.ken, kenLook(state)); }
     if (kind !== (mode.kind === 'disc' ? 'disc' : gear.hand ?? '')) { hotPick(kind); if (mode.kind === 'disc') { const y = mode.yaw; hideDisc(); getOn(); footCam = y; me.rotation.y = y; } }
@@ -5768,6 +5772,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const free = !high && (!versus || versus.hub); // with someone at a hangout, everything else there is still open to you
     // Right up to a small thing (the telescope, a depot's crate, Dot's crossword), it comes before the shop, the game or the person by it.
     const small = smallFirst(state, p.x, p.z), told = free && window.day?.offered?.(p.x, p.z).length ? nearby?.(p.x, p.z) : null;   // what a told story wants of you here comes first, at a tee or a range as well (on the bike it does: offersHere)
+    const wanted = told && window.day.offered(p.x, p.z)[0]?.side;      // a side mission: before the bench you are right up to and the friend you are looking at, too
     const chest = free && !small && !told ? boxBy?.(p.x, p.z) : null, kitty = free && !bod.pet && !(mode.sink > 0.3) ? cats?.by(p.x, p.z, me.rotation.y) : null, puss = kitty?.looked && !small && !told && !chest ? { name: kitty.name, say: `pets ${kitty.name}`, place: true, go: () => petNow(kitty.take()) } : null,   // the cat you are looking at comes before the shop it lives by
       ven = free && !small && !told && !chest && !puss && venueAt(p), spot = free && (told ? told : chest ? chest : puss ? puss : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
@@ -5775,7 +5780,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null, bench = benchBy(p.x, p.z);
-    const upTo = bench && !chest && pal?.name !== 'A work order' && Math.hypot(bench.x - p.x, bench.z - p.z) < 1;   // right up to a bench: it comes before whoever stands by it, and the bike
+    const upTo = bench && !chest && !wanted && pal?.name !== 'A work order' && Math.hypot(bench.x - p.x, bench.z - p.z) < 1;   // right up to a bench: it comes before whoever stands by it, and the bike
     const seatBy = upTo || (!near && !pal && !shed && !tub) ? bench : null;
     const tent = free && !pal?.place && !mode.hang ? campBy(p.x, p.z) : null, yours = tent && (tent.d < 0.9 || !(near || pal || upTo || seatBy || shed || tub)) ? tent : null;   // your camp, or a campsite's fire: right up to it, before the bike left by it
     const crop = !pal?.place && !yours && !shed && !high && !mode.sink ? forage?.near(p.x, p.z, 1.7) : null;   // something to pick at your feet (foraging.js): it comes before the bike left by it
@@ -5785,7 +5790,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const by = kitty && !(pal || store || post || rope || crop || near || shed || tub || seatBy) ? kitty : null;      // one round your feet, with nothing else here
     const X = actKey(aim), USE = aim.pad ? 'R2' : fingers() ? 'Use' : 'F or a click', CAN = aim.pad ? 'R1' : fingers() ? 'Swap' : 'X';
     // Hanging the hammock: the tree in reach, its strap tied with ✕; the second tree has to be HANG apart from the first.
-    const chat = mateBy && (mateBy.sure || !(pal || store || post || rope || near || shed || tub || seatBy)) ? mateBy.r : null;   // looking right at them, or nothing else here
+    const chat = mateBy && !wanted && (mateBy.sure || !(pal || store || post || rope || near || shed || tub || seatBy)) ? mateBy.r : null;   // looking right at them, or nothing else here
     const hang = mode.hang, tree = hang && treeInReach(p.x, p.z);
     if (hang?.a && Math.hypot(p.x - hang.a[0], p.z - hang.a[1]) > 40) { mode.hang = null; firstStrap.visible = false; toast('Straps put away: too far from the first tree.', 3); }
     const hangSay = !hang ? '' : tree && tree !== hang.a ? `${X} ties a strap round this tree${hang.a ? ` (${US.feet(Math.hypot(tree[0] - hang.a[0], tree[1] - hang.a[1]))} from the first)` : ''} · `
