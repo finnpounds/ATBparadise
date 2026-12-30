@@ -26,6 +26,7 @@ const ADHESION = 0.08;                     // the steepest a train's wheels take
 const OPEN = [ADHESION, 0.1];              // the grades tried to get a wheeled line over the hills in the open, before it is given a tunnel (the Pöstlingbergbahn climbs 11% on its wheels)
 export const HOUSE = { w: 7.2, d: 3.6, out: 2.1 }, FOOT = 6;   // a yard's station house, its middle `out` metres past the buffers; and the metres of stone footing under the deck
 const SPAN = 24;                           // metres between piers
+const NO_PIER = { fourwinds: [[270, 858, 7]] };   // [x, z, metres] no pier stands in: a way laid after the railway (the Underhang's road down the canyon wall, cliffStreet.js)
 export const RAIL = { hub: null, lines: [] };
 
 // The top of any building within 3 m of (x, z), plus 3 m: the deck goes over a roof, never through it.
@@ -100,7 +101,7 @@ export function layRail(station, clear = false) {
       for (const o of [0, 3, -3, 6, -6, 9, -9]) {
         const q = pierAt(Math.max(1, Math.min(L - 1, s + o)));
         if (q.kind !== 'via' || q.y - q.g < 2.5) break;
-        if (pathGap(q.x, q.z) > 1.4 && !world.BUILDINGS.some(b => Math.abs(b.x - q.x) < b.w / 2 + 1.5 && Math.abs(b.z - q.z) < b.d / 2 + 1.5) && !world.STASHES.some(t => Math.hypot(t.x - q.x, t.z - q.z) < 2.5)) { p = q; break; }
+        if (pathGap(q.x, q.z) > 1.4 && !NO_PIER[world.MAP_ID]?.some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r) && !world.BUILDINGS.some(b => Math.abs(b.x - q.x) < b.w / 2 + 1.5 && Math.abs(b.z - q.z) < b.d / 2 + 1.5) && !world.STASHES.some(t => Math.hypot(t.x - q.x, t.z - q.z) < 2.5)) { p = q; break; }
       }
       if (p) piers.push({ x: p.x, z: p.z, g: p.g, y: p.y });
     }
