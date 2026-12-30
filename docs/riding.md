@@ -56,14 +56,14 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   compares the bike you ride with a kept one, section by section. Ride it there to feel the other one back to back.
 - Power (2026-12-18, "more enjoyable and true to life"): the rider is a strong amateur, 6.2 W/kg all day plus a 4 W/kg surge
   from a 100 J/kg reserve (about 25 s flat out, refilling while riding easy; "legs burning" on the HUD when low), with real air drag.
-  On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
+  Cadence is about
   95 rpm (`SPIN`); spinning faster loses power (`spun`: 90% at 110 rpm, 73% at 120, none at 141), and the automatic shifts only
   to a gear that gives 4% more. A power bar over the legs bar (Finn, 2026-12-18: "a little bar that shows power so you kinda know
   when to shift") shows `b.gearPower`, this gear against the best: amber too hard, blue past 110 rpm, with an arrow the same color on the gear picture over it (docs/screens.md, "The gears from above"). Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
   braking for tight bends, plus a sixth); the made-up maps' `pace` numbers are no longer used.
   Seated vs standing (Finn, 2026-12-19: "make the stamina decrease way slower for riding, but for standing up it's pretty solid"):
   seated, the rider uses half the surge at half the cost (`SEATED_SURGE`, `SEATED_DRAIN`), so the legs bar falls a quarter as fast
-  (70 of 100 J/kg left after 30 s flat out); standing is the sprint, full surge, empty in about 20 s. Now 35 km/h flat, 18 up 10%.
+  (70 of 100 J/kg left after 30 s flat out); standing is the sprint, full surge, empty in about 20 s.
 - Wind (Finn, 2026-12-19: "a huge fan of wind and carrying the bike"): one breeze over the map (`state.wind`, `src/wind.js`), from the
   west-ish, a new goal strength every 4-10 minutes (0.5 + 5.5x² m/s over open ground, so mostly light; showers blow harder), easing in
   over a minute or two and veering slowly. Gusts (0.6-1.4x) roll downwind across the land. The woods round about cut it to about a third,
@@ -98,8 +98,7 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
 - Bouncy tyres, and stronger where it is hard (Finn, 2026-12-22: "a little faster up steep hills"; "the sand also feels a bit too slow. The snow feels
   too slow ... increase rider torque ... a little more power"; "make tires more kind of fun and bouncy and chill and tire-like with the logs and bumps and rocks").
   `POWER` 6.2, `PUSH` 4.9, and `heavyLegs`: the more a hill, sand, snow or mud takes, the harder the legs dig, up to 38% more by the drag of about a 15% climb, none
-  of it from the reserve. Sand and snow drag less, wide tyres least. Stock bike, before and after, km/h: road 39.7, 40.7; dirt 37.5, 38.6; up 10% 20.8, 24.5; up 20% 13.8, 16.8
-  (10.7, 16.5 after two minutes); sand 20, 24 (a fat bike 28, 33); deep snow 17, 21 (22, 28). Easy pedalling 42 km/h asked for, 20 up 10%. The automatic only takes a harder gear
+  of it from the reserve. Sand and snow drag less, wide tyres least. Easy pedalling asks for 42 km/h. The automatic only takes a harder gear
   that is still better at the speed the shift leaves (`harder`), or it hunts on climbs. Kai and the alleycat's riders got the same legs (`RACE_LEGS`), the group ride did not.
   `give` (tune.js; 0 a hard 28 mm tyre, 0.33 stock, 1 a fat one) is how far the tyre gives: a wide soft one loses less over rocks and logs, rolls up taller ones at a walk, and pops a hop a little higher
   off a squashed tyre (`b.stored`). The bounce itself is drawn only (tyrespring.js): the front wheel goes up a log, then the back; the camera stays level (`b.perch`); fat tyres
@@ -145,8 +144,7 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   a touch overpowered ... on flats", but "ride hard up hills if I want to"; skids "skid a little too far ... make some certain things
   conditional or more intuitive"; trails with "clearer boundaries ... but some bikes should be able to ride out"). `POWER` 6.6 to 4.9
   W/kg; seated, the surge is only `CLIMB_DIG` (a fifth) of its seated share on the flat and all of it from a 5% climb, which also drains
-  the reserve a little slower. Stock bike on dirt: flat out 35 km/h (was 39.5), road 37 (42), 30% stick 20 (25); up 10% 20 seated
-  then 17 after two minutes (22.6 / 20), standing 25 (28); 15% 12. A locked back wheel drags by `skidBite`: 0.5 seated, 0.32 standing,
+  the reserve a little slower. A locked back wheel drags by `skidBite`: 0.5 seated, 0.32 standing,
   more with the stick a little back (weight on it), and on loose ground more again kicked out sideways and as it slows (it digs in);
   on pavement and rock it just slides. Dirt from 30 km/h: 8.9 m seated (10), 12.9 standing (14.9), 7.9 weight back, a skid turn 5.8.
   Off a trail under the trees (`world.woodsAt`, grass there) the floor drags by speed (`FLOOR`, times `T.soft`²) and rattles
@@ -154,9 +152,7 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   ground just beside a trail as a darker trodden lip (since 2026-12-25 in groundlook.js's shader, see "Crisp ground" in scenery.md; looks only). The group ride
   climbs at `1 - 3.2 x grade` of its pace (13 km/h up 10%, was 10). Not felt by Finn.
   Then, the same night (Finn: "25 miles an hour" on the flat, "up to 30 if you like really sprint ... rare", "max 40 miles an hour down
-  hills", "fast through the woods is like 18 to 22"): `POWER` 5.8. Stock bike: seated flat out 40 km/h on the road (25 mph), 37 on dirt,
-  35 gravel; a standing sprint tops out at 46 on the road (the stock top gear spins out there; a taller gear goes on), 43 on dirt; up 10%
-  21 seated, 19.5 after two minutes; coasting 52 down 10% dirt, 66 down 15%, 77 down 20% (air drag only). Not felt by Finn.
+  hills", "fast through the woods is like 18 to 22"): `POWER` 5.8. Coasting 52 km/h down 10% dirt, 66 down 15%, 77 down 20% (air drag only).
 - Berms that carry you, and committing to a corner (Finn, 2026-12-22: "berms don't exactly work"; "not being able to turn sharp enough at the right time ... some maybe progressiveness of
   turn"; "slam sideways on the stick and almost always kind of like, get around it ... a little sticky to the path ... And you can skid in it"). Berms: with the stick into the turn, the bike is steered
   round the berm's own line (`bermLine`, `bermPoint` in world.js, `BERMS[i].p`), higher up the bank the faster it goes; none of it at a light touch, all from three quarters over (`b.rail`).
@@ -210,6 +206,11 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   "And then starting there and getting even stronger on the bike if you want": that is the legs' branch of the bike's small tree (docs/skill-tree.md), which multiplies this rider: with all of it 27 mph up 10%, 31 on the flat, and those climbs in 80 s. Nothing was added to it.
   The hop (Finn, 2026-12-29: "also make bunny hop a little higher overall. just a touch"): 0.9 to 1 in `AS_IT_CAME`, 11% higher everywhere, a dial or a small-tree skill on top as before. On the flat, held: 23.6 in, now 26.3; with the stick back 29.8, now 33.1; a tap 7.3, now 8.0. `HOP` and `LAID_WITH` stay, so nothing placed moves. How big a touch is Claude's pick, not yet felt by Finn.
   Found by it: a bike an inch or two off the ground from a root met a log as a dead stop, at some speeds, for the old rider too; it is ridden over now (`flying` in physics.js).
+- **Leverage** (Finn, 2026-12-29: "the gears just need to have better leverage. Like right now, you can just rip a 42 in the front and a small gear in the back and just kind of go anywhere. Maybe we need to remove the kind of center for those"; small gears to accelerate and climb,
+  big ones "for the power", middle ones, "slightly on the big end", for anything). The "center" is read as this: the legs gave all their power from about 40 rpm to 95, so every gear in that wide middle climbed alike.
+  Now a big gear turned slowly loses its shove (`LUG`, `lugged` in physics.js; `lug` 0.6 in `LIVELY`): nothing under a ratio of 1.4, all of it by 3.4; nothing from about 80 rpm up, all of it under about 30. `AS_IT_CAME` and every gear's speed once it is turning are as they were. The automatic, the stall rule, the power bar and the parts screen's steepest climb go by it. The maps' own rider has none (`LAID`), so nothing placed moves.
+  Stock bike, dirt, one gear, before and after. 0 to 15 mph: 36x20 1.6 s, 1.7; 42x17 2.1, 2.8; 42x15 2.4, 3.6; 42x13 2.8, 5.5; 42x11 3.4, 8.2. Rolling into 10% at 15 mph: 42x11 22 mph, now it bogs to a crawl; 42x13 and easier the same as before. Into 15%: 42x13 still 20.5. Into 20%: 42x13 17.6, now bogs; 42x15 the same. Automatic: 28 mph flat, 22 up 10%, 16.6 up 20%, as before.
+  A stalled rider sweeps down to a lower gear than before. One-geared bikes: a ratio of 2 hardly changes; 2.7 is slow up 20% unless you stand; 3 (and the Brakeless fixie's 3.27) will not start up 15% seated. 0.6 is Claude's pick (at 0.45 42x11 climbs 10%), not yet felt by Finn. The dial: `lug`.
 - Linked banks, `wide` (Finn, 2026-12-24, of Homespoke's desert: "lots of banked turns with the banking mechanics just absolutely perfectly dialed"): a map's `banks`, or any berm given a `wide`, is a berm `wide` times as high and as broad (Homespoke 1.5), so no steeper, and bermLine reaches as much farther.
   For these alone physics.js does two things more. The bike makes for a line at most 0.3 m (`OUT`) farther up the bank than it is now, where a dirt berm sends it straight for the riding line: coming off the last bank it is on the inside of the next, and it used to lean 22 degrees the wrong way first. And the bank never turns it against its own bend.
   A wide bank also ends where it ends. A dirt berm still answers up to 2.6 m past its end (bermLine), a jerk of the bars on one exit in seven. Taking that away from all berms was tried and put back: rides that came off on the inside went from 3% to 8% on The Big Ring.
