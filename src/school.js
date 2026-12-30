@@ -49,7 +49,12 @@ const ROUND = [['june', 'Look at it. You can’t see the wires at all.'], ['kai'
   ['remy', 'So what’s next? Kidding. Nothing’s next. That’s the good part.'], ['ola', 'This is kos. This is exactly what I mean when I say it.'], ['sam', 'I brought chips. I ate the chips.'], ['bea', 'Somebody’s going to ask you to teach them now. You know that, right?'],
   ['dez', 'Anyone going to eat those apples? No? Nobody? I’m going to eat one of those apples.']];
 
-export function createSchool({ state, scene, riders, here, sound, speak, lesson, toast, save, day, night, look, talks, pad, touch, menu, quiz, retune, watching, compass, story = null, things = false }) {
+export function createSchool({ bench = () => null, state, scene, riders, here, sound, speak, lesson, toast, save, day, night, look, talks, pad, touch, menu, quiz, retune, watching, compass, story = null, things = false }) {
+  // What to do next in the tire pressure lesson: where the bike can be worked on, the way through the parts screen there, then the ride, counted down.
+  const airTitle = () => {
+    const a = skills.airNow(state), b = things && a && !a.set ? bench() : null;
+    return !a ? null : a.set ? a.goal : b && !b.here ? `Change your tire pressure at ${b.name}` : `Open ${pad() ? 'Parts (Create)' : touch() ? 'Parts' : 'the parts (I)'}: Bike, Bike fit, Tire pressure`;
+  };
   const V = (x, y, z) => new THREE.Vector3(x, y, z), T = () => skills.tree(state), L = () => skills.learning(state);
   const cam = tallView(new THREE.PerspectiveCamera(50, 1, 0.1, 6000)), gaze = V(0, 0, 0), at = V(0, 0, 0), low = V(0, 0, 0), m4 = new THREE.Matrix4(), UP = V(0, 1, 0), toQ = new THREE.Quaternion(), stand = V(0, 0, 0);
   const cast = new Map();                                     // who is here: id -> { id, r, me, parked, x, z, face, ... }
@@ -411,8 +416,8 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
       const out = [], l = L();
       if (l) {
         const q = l.skill, who = TEACHER[q.bough.who], p = place(), doing = l.step === 'try', isle = l.from?.[0];
-        out.push({ id: `skill:${q.id}`, group: GROUP, title: doing ? label(q) : `Meet ${who}: ${q.name}`, note: !p && !doing ? isle && isle !== MAP_ID ? `${who} is waiting for you on ${MAPS[isle].name}` : `Not on ${MAPS[MAP_ID].name}: take it again on another island` : doing ? `${who} is teaching you · ${q.name}` : `${who} is waiting there, for as long as it takes`,
-          at: !p || (doing && ANYWHERE.has(q.id)) ? null : doing ? { x: p.spot[0], z: p.spot[1] } : { x: p.x, z: p.z } });
+        out.push({ id: `skill:${q.id}`, group: GROUP, title: doing ? airTitle() ?? label(q) : `Meet ${who}: ${q.name}`, note: !p && !doing ? isle && isle !== MAP_ID ? `${who} is waiting for you on ${MAPS[isle].name}` : `Not on ${MAPS[MAP_ID].name}: take it again on another island` : doing ? `${who} is teaching you · ${q.name}` : `${who} is waiting there, for as long as it takes`,
+          at: doing && things && (skills.airNow(state)?.set === false || q.id === 'oil') ? bench() : !p || (doing && ANYWHERE.has(q.id)) ? null : doing ? { x: p.spot[0], z: p.spot[1] } : { x: p.x, z: p.z } });
       }
       const ks = due();
       if (ks.length) out.push({ id: 'skill:gift', group: GROUP, title: `${TEACHER[BOUGHS[ks[0]].who]} has something for your tree`, note: 'At home, any evening', at: { x: TREE.front[0], z: TREE.front[1] } });

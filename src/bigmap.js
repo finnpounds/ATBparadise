@@ -8,7 +8,7 @@
 // small dot until you zoom in enough to part them; names show once zoomed in (most important first, none overlapping), and
 // whatever is under the pointer or cursor always gets a card with its whole name.
 import * as world from './world.js';
-import { drawIcon, drawLifts, drawShape, LIFT_COLOR, shapePicture, SHAPES } from './minimap.js';
+import { drawIcon, drawLifts, drawShape, drawWay, LIFT_COLOR, shapePicture, SHAPES } from './minimap.js';
 import { careWord } from './plows.js';
 import { legend } from './pad.js';
 import * as US from './units.js';
@@ -248,7 +248,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     zoom(step, about = seen) { zoomBy(step > 0 ? 1.5 : 1 / 1.5, about); },   // a step in (1) or out (-1), about a world point, or the bike
     look(x, z) { if (wide) overEdge(false); view.zoom = Math.max(view.zoom, 3); view.x = x; view.z = z; hold(); },   // that place, close in
     close() { open = false; el.hidden = true; },
-    draw(bike, marks, waypoint, summary, cursor) {
+    // routes: as the minimap's.
+    draw(bike, marks, waypoint, summary, cursor, routes = []) {
       seen = bike;
       const phone = innerHeight <= 480, beside = innerWidth > 640, under = !beside && innerHeight > 600;   // the missions and the key go beside the map, or under it on a phone held upright
       const css = Math.min(innerWidth - 32 - (beside ? 270 : 0), innerHeight - (phone ? 78 : 122) - (under ? 150 : 0)), px = Math.round(css * Math.min(devicePixelRatio, 2));
@@ -314,6 +315,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
           `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}${kd === ksel ? ' sel' : ''}"><i style="${shape === 'order' || shape === 'sapling' ? `background:url(${shapePicture({ shape, color, icon })}) center / 20px no-repeat;box-shadow:none;border:0` : shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] ?? '' : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('');
       }
       if (!off.has('lifts')) drawLifts(ctx, dot * 0.34, (x, z) => [(x - left) * k, (z - top) * k]);   // over the fog, under every mark
+      for (const r of routes) drawWay(ctx, r, dot * (r.thin ? 0.5 : 0.62), (x, z) => [(x - left) * k, (z - top) * k]);
       // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
       // under them until a closer zoom parts them. Then names, again most important first, none on top of another.
       const shown = marks.filter(m => !off.has(m.kind) || m.kind === 'goal' || !m.kind)

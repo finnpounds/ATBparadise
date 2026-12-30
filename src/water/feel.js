@@ -5,7 +5,9 @@ import { feet } from '../units.js';
 const FROM = 6.7, FAST = 6.9;   // m/s (15 mph): the speed both stops are given from, and the speed asked for before each. Guesses, not felt by Finn.
 export const WORDS = { go: 'Get some speed', rear: 'Back brake. Squeeze it till you stop', front: 'Now only the front', only: 'Only that one', hard: 'A harder gear, for going down', easy: 'An easier gear, for going up', name: 'Along the road', from: 'To stop from 15 mph', back: 'Back brake', fore: 'Front brake' };
 
-export function* feel(D, Q) {
+// It is one ride, and it is never ridden twice (Finn, 2026-12-30, sent back to the start of it four times: "might just be a bug where the end of the road triggers a respawn, before you learn all the things"): the road is longer than the
+// lesson, and where it ends the lesson does. gears: false: the brakes only. on: ridden to the end of the way all the same, once there is nothing more to learn. name: where to.
+export function* feel(D, Q, { gears = true, on = false, name = WORDS.name } = {}) {
   const { S, P, sound, input, b } = D, way = D.spread(P.feel.route), speed = () => Math.hypot(b.vx, b.vz), got = {};
   const row = (l, v, lit) => `<div${lit ? ' style="color:#ffe27a"' : ''}>${l} · <b>${v}</b></div>`;
   const board = () => S.count(`<div style="background:#14161acc;border-radius:12px;padding:.6em 1em;font-size:1.25em"><div style="opacity:.75;font-size:.8em">${WORDS.from}</div>${got.rear ? row(WORDS.back, feet(got.rear)) : ''}${got.front ? row(WORDS.fore, feet(got.front), true) : ''}</div>`);
@@ -15,7 +17,7 @@ export function* feel(D, Q) {
   const quick = function* (v = FAST) { while (speed() < v) { tell('pedal', WORDS.go); yield; } };
   // One brake, from speed to a stop. With the other one pulled as well: only that one, and again.
   const stop = function* (lever, other) {
-    for (let n = 0; n < 4; n++) {   // four goes, and then it is let be
+    for (let n = 0; n < 2; n++) {   // two goes, and then it is let be
       yield* quick(); let from = null, both = false;
       while (speed() > 0.5) {
         tell(lever, both ? WORDS.only : WORDS[lever]); const { i } = yield, more = i[other] > 0.3 || i.brake > 0.3;
@@ -33,11 +35,8 @@ export function* feel(D, Q) {
     for (let n = 0, t = 0; n < 2 && t < 14;) { tell(what, words); const { i, dt } = yield; t += dt; if (Math.sign(i.shift || 0) === by) n++; }
     tell(); yield* wait(2.6);
   };
-  const lesson = (function* () { yield* stop('rear', 'front'); yield* stop('front', 'rear'); if (input.using !== 'touch') { yield* gear('down', WORDS.easy, -1); yield* gear('up', WORDS.hard, 1); } })();   // (a finger has no gear levers)
+  const lesson = (function* () { yield* stop('rear', 'front'); yield* stop('front', 'rear'); if (gears && input.using !== 'touch') { yield* gear('down', WORDS.easy, -1); yield* gear('up', WORDS.hard, 1); } })();   // (a finger has no gear levers)
   let over = false; lesson.next(); S.dark = 1; S.par(S.fade(0, 0.8));
-  while (!over) {
-    yield* D.rideTo({ way, name: WORDS.name, within: 6, stop: false, marks: false, until: () => over, during: (dt, i) => { over ||= !!lesson.next({ dt, i: i ?? {} }).done; } });
-    if (!over) { yield* S.fade(1, 0.3); S.par(S.fade(0, 0.5)); }   // the end of the road, and not done yet: along it again
-  }
+  yield* D.rideTo({ way, name, within: 6, stop: on, marks: false, until: () => over && !on, during: (dt, i) => { if (!over && i && lesson.next({ dt, i }).done) { over = true; S.hint(); S.par((function* () { yield* S.wait(2.5); S.count(); })()); } } });
   S.hint(); yield* S.fade(1, 0.6); S.count(); D.hush(); b.auto = D.state.settings.auto !== false; Q.quiet();
 }

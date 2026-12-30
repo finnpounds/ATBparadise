@@ -442,6 +442,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades and the switch, which is on. docs/makers.md. |
 | `src/makerparts.js` | The parts that only the made-up makers make: Mostly Air's, Kitewright's, Swann & Spooner's, Kitewright's colors, and the new kinds (hub gears, coasters, droppers, sprung posts and stems, fenders, cages, pumps, friction shifters, trailers). Data only. |
 | `src/setparts.js`, `src/setlooks.js` | The six groupsets of our own (Rowlock, Lace, Rainshadow, Kamoshika, Landslide, Towpath): the parts, boxes and colors; how each is drawn. docs/makers.md. |
+| `src/raemark.js` | The RAE mark (three letters cut as bars), stamped on RAE's brakes, levers, stem and the Rowlock crank arm. docs/bike-looks.md. |
 | `src/yearparts.js`, `src/yearlooks.js` | The same companies' groupsets from other years: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/handparts.js`, `src/handslooks.js` | Many Hands, the groupset earned from the makers' quests: the parts; how each is drawn. docs/makers.md. |
 | `src/redone.js` | One readable mark each for two plain starter groupsets, Meadow 12 and Goodenough Ten. docs/makers.md, "The standard". |
@@ -624,6 +625,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/jobs.js`, `src/jobbook.js` | The mission book. jobs.js, no rendering: its tabs (`TABS`, by mission group), what a mission's page says (`entry`) and what is done, read off the save (`finished`). jobbook.js draws it: the list, the page, the pencil map, and the order book of the story's repairs. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `src/geardial.js` | The gears seen from above, over the power bar: where the chain is (rules, run by check.mjs) and the drawing of it. |
+| `src/wayto.js` | The way over the roads and trails to your waypoint or the ★: the net of paths, the search, and the lines both maps draw. No rendering. |
 | `src/quiet.js` | Which marks the minimap shows while you roll. Rules only; minimap.js draws by it. |
 | `src/soundwake.js` | The page's one audio context, shared by all that sounds: started by a key or a click, started again if the browser stops it, and the line that asks for a key when only a controller is in use. |
 | `src/soundgate.js` | "Click to start", before a scene that begins by itself on a page the browser keeps silent. Never seen where the sound is allowed. |

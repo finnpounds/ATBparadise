@@ -9,7 +9,7 @@
 // starts by itself. Things are counted two ways: hit('id') where it happens, or `read`, a number off the save that only grows.
 import { quest } from './pay.js';
 import { MOVES } from './moves.js';
-import { LESSONS } from './lessons.js';
+import { LESSONS, AIR, AIR_RIDE as FAR, airGoal } from './lessons.js';
 import { fitOf } from './catalogue.js';
 import { offOf } from './stand.js';
 import { hasKit } from './camp.js';
@@ -55,10 +55,10 @@ export const BOUGHS = [
       ask: 'Par on this one is mine. I wasn’t even trying. I was a little bit trying.', keep: 'Save your legs for the hard part. Most people go flat out off the line and have nothing left at the hill, which is where the time is.' } ] },
   { id: 'bikes', name: 'Bikes', who: 'dana', skills: [
     { id: 'air', name: 'Tire pressure', at: 'yard', show: 'tell', task: [1, 'Change your tire pressure and ride on it'], enough: 5, job: 'school-air', had: ['school-air'],
-      how: (p, t) => `Open ${parts(p, t)}: Bike, Bike fit, Tire pressure. Three clicks or more, then ride up the road on it`,
+      how: (p, t) => `At your shed or any workshop, open ${parts(p, t)}, then Bike, Bike fit, Tire pressure: what to press next is lit up. Three clicks or more, then ride up the road on it`,
       ask: 'Start with air. It costs nothing and you’ll feel it more than any part I sell.', keep: own('school-air').learn },
     { id: 'oil', name: 'Oil a chain', at: 'yard', show: 'tell', task: [1, 'Oil your chain'], enough: 5, job: 'school-oil', had: ['school-oil'],
-      how: (p, t) => `Open ${parts(p, t)}, go to Carried, and Lube the chain. Your workbench does it too`,
+      how: (p, t) => `At your shed or any workshop, open ${parts(p, t)}, go to Carried, and Lube the chain`,
       ask: 'I can hear that chain from here. I’ll wipe it down, and you can put it right. Here’s a bottle.', keep: own('school-oil').learn },
     { id: 'flat', name: 'Fix a flat', at: 'yard', show: 'tell', task: [1, 'Fix your flat tire'], enough: 4, job: 'school-flat', had: ['school-flat'], can: s => own('school-flat').can(s),
       how: (p, t) => `Stopped by the trail with a flat, press ${act(p, t)}. A tube or a patch and a tool roll will do it`,
@@ -155,7 +155,7 @@ export const BOUGHS = [
       how: (p, t) => `At a tee, ${by(p, t, 'Square', 'Style', 'R')} changes to a forehand. Throw it 120 ft or more. It bends the other way`,
       ask: 'Two fingers inside the rim, and flick it. Like you’re skipping a stone at somebody you like.', keep: 'It’s all wrist. A forehand curves the opposite way to a backhand, so that’s the one for a hole that bends the wrong way.' },
     { id: 'putt', name: 'A 30 ft putt', at: 'putt', show: 'throw', task: [1, 'Into the chains from 30 ft or more'], enough: 6,
-      how: () => 'From 30 ft or farther, any basket, round or not. In a round the gold line on the pull reaches the chains: stop there',
+      how: () => 'From 30 ft or farther, any basket, round or not. In a round the gold mark on the ring round the disc reaches the chains: stop there',
       ask: 'Thirty feet. It’s the difference between a three and a story about a three.', keep: 'Pick one link of the chain and throw at that. If you aim at the whole basket, you’ll hit the whole pole.' },
     { id: 'mini', name: 'Mini golf', at: 'mini', show: 'tell', task: [2, 'Sink two holes'], enough: 18,
       how: (p, t) => `At the course, aim, then ${by(p, t, 'Cross', 'Hit', 'Space')} starts the meter and again hits it`,
@@ -233,7 +233,7 @@ export function threwSay(id, r, ft) {
   if (id === 'putt') {
     if (r.in) return r.far >= LONG.putt ? null : `In. Now from ${ft(LONG.putt)}.`;
     if (r.out == null || r.out < LONG.putt || r.out > 20) return null;
-    return r.past > 0 ? 'Long. Stop at the gold line.' : 'Short. Up to the gold line.';
+    return r.past > 0 ? 'Long. Stop at the gold mark.' : 'Short. Up to the gold mark.';
   }
   if (!LONG[id] || r.in || r.putt || r.far >= LONG[id] && (r.hand > 0) === (id === 'back')) return null;
   if ((r.hand > 0) !== (id === 'back')) return id === 'back' ? 'That was a forehand.' : 'That was a backhand. Other side.';
@@ -284,7 +284,7 @@ export function kenHits(e, spot) {
 
 // ---- A tick, a couple of times a second ----
 // Returns what to show: [{ kind: 'green' | 'red' | 'step' | 'learnt' | 'bough' | 'all', skill, bough, pay }].
-const AIR = 3, NIGHT = 1609, FAR = 60;
+const NIGHT = 1609;
 const BRAKING = ['brakes', 'levers', 'shifters', 'cassette', 'rearMech', 'frontMech', 'rotors'], NOT_PARTS = ['paint', 'cold', 'mods', 'fit'];
 let last = null;
 export const reset = () => { last = null; heard.length = 0; };
@@ -301,7 +301,7 @@ export function tick(s, dt, { dark = false, metres = 0 } = {}) {
   last.cup += dt;
   if (now.coffee > last.coffee + 5) { if (last.cup > 90) up('cafe'); last.cup = 0; }
   // The air in the tires, changed by three clicks, and then ridden on.
-  const psi = fitOf(s.build).psi;
+  const psi = fitOf(s.build).psi; if (T.on?.id === 'air' && T.on.psi != null) last.psi = T.on.psi;      // on the lesson, from where it was as it began
   if (Math.abs(psi - last.psi) >= AIR) { if (last.psiAt?.psi !== psi) last.psiAt = { psi, odo: s.odo ?? 0 }; else if ((s.odo ?? 0) - last.psiAt.odo > FAR) { up('air'); last.psi = psi; last.psiAt = null; } } else last.psiAt = null;
   // In the stand: how much was off it at most, and whether it is whole again.
   if (last.build.frame !== now.build.frame) last.most = now.off;
@@ -361,11 +361,19 @@ export function handOver(s) {
   const on = tree(s).on;
   if (!on) return;
   on.step = 'try'; on.got = 0;
+  if (on.id === 'air') { on.psi = fitOf(s.build).psi; if (last) last.psiAt = null; }
   if (on.id === 'oil') own('school-oil').begin(s);
   if (on.id === 'flat') own('school-flat').begin(s);
   if (on.id === 'true') s.true = Math.min(s.true ?? 1, 0.8);
   if (on.id === 'coffee' && !(s.beans > 0)) s.beans = 1;
   if (last) { last.lubed = s.lubed ?? 0; last.flat = s.trouble?.kind === 'flat'; last.true = s.true ?? 1; }
+}
+// The tire pressure lesson, once it is yours to do: { clicks, set, goal }, or null. set: changed enough, and now to be ridden on.
+export function airNow(s) {
+  const on = tree(s).on;
+  if (on?.id !== 'air' || on.step !== 'try') return null;
+  const clicks = Math.abs(fitOf(s.build).psi - (on.psi ?? last?.psi ?? 0)), set = clicks >= AIR;
+  return { clicks, set, goal: airGoal(clicks, set && last?.psiAt ? (s.odo ?? 0) - last.psiAt.odo : 0) };
 }
 // The questions of a quiz lesson still to ask, in order (lessons.js), and one answered right.
 export const asking = s => { const on = learning(s); return on?.step === 'try' && on.skill.quiz ? LESSONS.find(l => l.id === on.skill.quiz[on.got]) ?? null : null; };

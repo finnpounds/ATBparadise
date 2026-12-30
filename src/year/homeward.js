@@ -37,7 +37,7 @@ export function steps(D) {
   // ---- In the long grass, and the lamps come on one after another up the lane. ----
   const SPOT = { x: -132.8, z: 109.6 };
   function* grass() {
-    town(0); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); fill(0xd9c2ff, 0x8a6a52, 0.8); const Q = water(D, { month: APRIL, sides: { here: THEN, there: NOW } }); Q.set({ as: COAT, tools: false, hour: 17.85, month: OCT }); D.host.month(OCT); D.sunset('rose'); Q.hole(p); Q.mirrored(p); const falling = Q.uprain(p, 110, 1.5);
+    ask(id => id !== 'bascule', true); town(0); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); fill(0xd9c2ff, 0x8a6a52, 0.8); const Q = water(D, { month: APRIL, sides: { here: THEN, there: NOW } }); Q.set({ as: COAT, tools: false, hour: 17.85, month: OCT }); D.host.month(OCT); D.sunset('rose'); Q.hole(p); Q.mirrored(p); const falling = Q.uprain(p, 110, 1.5);
     const up = Math.atan2(-123 - SPOT.x, 140 - SPOT.z), yard = height(SPOT.x, SPOT.z), E = D.eyes({ ...SPOT, face: up, h: 1.05, pitch: 0.02, turn: [1.6, 0.6], fov: 52 }), wx = SPOT.x + 1.2 * Math.sin(up - 0.95), wz = SPOT.z + 1.2 * Math.cos(up - 0.95), wren = folk('Wren', wx, wz, up, { squat: 0.8 }), cast = { Wren: wren }; wren.high = 0.68;
     // The grass you are in.
     { const blades = new THREE.InstancedMesh(new THREE.ConeGeometry(0.035, 0.8, 4), new THREE.MeshLambertMaterial({ color: 0x5f7a3c }), 220), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); for (let i = 0; i < 220; i++) { const a = up + 0.6 + 2.9 * ((i * 0.618) % 1) - 1.45, d = 1.15 + 0.7 * ((i * 0.377) % 1), x = SPOT.x + d * Math.sin(a), z = SPOT.z + d * Math.cos(a), k = 0.65 + 0.5 * ((i * 0.791) % 1); m.compose(V(x, height(x, z) + 0.34 * k, z), q.setFromEuler(e.set(0.25 * Math.sin(i), i, 0.25 * Math.cos(i * 1.7))), V(1, k, 1)); blades.setMatrixAt(i, m); } S.add(blades); }
@@ -60,7 +60,7 @@ export function steps(D) {
 
   // ---- The two of you, on one bike. ----
   function* through() {
-    town(); fill(0xd9c2ff, 0x8a6a52, 0.7); const Q = water(D, { month: APRIL, sides: { here: THEN, there: NOW } }); Q.set({ as: COAT, tools: false, hour: 17.85, month: OCT }); D.host.month(OCT); const H = Q.hole({ ...p, heading: PI, a: 2.1, b: 1.8 }); Q.mirrored(p);
+    ask(() => true, true); town(); fill(0xd9c2ff, 0x8a6a52, 0.7); const Q = water(D, { month: APRIL, sides: { here: THEN, there: NOW } }); Q.set({ as: COAT, tools: false, hour: 17.85, month: OCT }); D.host.month(OCT); const H = Q.hole({ ...p, heading: PI, a: 2.1, b: 1.8 }); Q.mirrored(p);
     const wren = folk('Wren', b.x, b.z, 0, { rest: 0 }), lay = Q.aboard(wren), beat = V(0, 0, 0); S.par((function* () { for (;;) { yield; lay(); } })()); void beat;
     S.dark = 1; S.par(S.fade(0, 0.8)); yield* Q.into({ way: D.spread([[-124.4, 152.5], [-124, 151], [-122.2, 143], [-123, 134], [-125, 126], [-126.6, 119], [p.x, p.z], [-127, 105]]), H, name: W.name, easy: 5, after: 0.05 }); Q.side('there'); for (let u = 0; u < 1.2;) { const dt = yield; u += dt; D.ride(dt); D.chase(dt); } D.hush(); yield* S.fade(1, 0.5);
   }

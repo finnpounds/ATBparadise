@@ -16,14 +16,14 @@ const { HALF, SPAWN, SNUG, many, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, s
 // Shelters, by id: room is how much of the bags it fills (a parcel's size is counted the same way); rest is how well you
 // sleep in it on a dry night, wet how much of that a night of rain leaves you.
 export const SHELTERS = {
-  bivy: { name: 'Outdoor Research Helium bivy', room: 1, price: 14, rest: 0.8, wet: 0.75, note: 'A waterproof sack round the sleeping bag. Small; a cramped night' },
-  tarp: { name: 'Mountain Laurel Designs Grace tarp', room: 1, price: 12, rest: 0.9, wet: 0.6, note: 'A tarp pitched on the bike and a stick. Airy, but the rain blows in' },
-  tent: { name: 'Big Agnes Copper Spur UL1', room: 2, price: 30, rest: 1, wet: 1, note: 'A one-person tent. Dry whatever the night does' },
+  bivy: { name: 'Dew Point Chrysalis bivy', room: 1, price: 14, rest: 0.8, wet: 0.75, note: 'A waterproof sack round the sleeping bag. Small; a cramped night' },
+  tarp: { name: 'Dew Point Lean-to tarp', room: 1, price: 12, rest: 0.9, wet: 0.6, note: 'A tarp pitched on the bike and a stick. Airy, but the rain blows in' },
+  tent: { name: 'Dew Point Room for One tent', room: 2, price: 30, rest: 1, wet: 1, note: 'A one-person tent. Dry whatever the night does' },
   // Finn, 2026-12-20: "There should be hammocks and hammock camping as well. You should be able to pitch a hammock between two trees
   // of your choice from the walking position." Hung between two trunks HANG apart (see hangable), off the ground; no tarp over it.
   // Canvas, with a stove of its own (Finn, 2026-12-28, of the drawn page: "Snow is suddenly the best time to go"). warm: its stove is worth this many degrees C; snug: the better sleep on a night of frost. Guesses.
   hot: { name: 'Canvas hot tent', room: 3, price: 58, rest: 1, wet: 1, warm: 24, snug: 0.15, note: 'Heavy canvas with its own wood stove. No night is cold in it, and a freezing one is the best sleep of all' },
-  hammock: { name: 'ENO DoubleNest hammock and Atlas straps', room: 1, price: 20, rest: 0.95, wet: 0.65, hang: true, note: 'Hung between two trees 10 to 18 ft apart: on foot, the bag\'s Hang the hammock, then a strap round each tree you pick. Light; rain gets in' },
+  hammock: { name: 'Slow Afternoon hammock and tree straps', room: 1, price: 20, rest: 0.95, wet: 0.65, hang: true, note: 'Hung between two trees 10 to 18 ft apart: on foot, the bag\'s Hang the hammock, then a strap round each tree you pick. Light; rain gets in' },
 };
 export const BAG = { name: 'Sleeping bag and pad', room: 1, price: 16 };
 // Which bag (Finn, 2026-12-28, of the drawn review of the camping gear that opened with it never getting cold: "Continue just like cooking"). camp.bag is the one packed (true: the three season one
@@ -50,9 +50,9 @@ export const shelterOf = id => id === 'bothy' ? BOTHY : SHELTERS[id] ?? STARS;
 // in anywhere on foot (camp(state).chair). seat is its height off the ground, m; without one you sit on the ground. They pack
 // small, so they take no room from parcels (packing.js packs them like the stove).
 export const CHAIRS = {
-  helinox:  { name: 'Helinox Chair One', seat: 0.34, kg: 0.9, price: 16, color: 0x1f2937, note: 'The packable camp chair: a sling on shock-corded poles, with a back' },
-  flexlite: { name: 'REI Flexlite Air', seat: 0.3, kg: 0.45, price: 14, color: 0x3f6212, note: 'Half the weight of the Helinox and a little lower' },
-  hex:      { name: 'Crazy Creek Hex 2.0', seat: 0.06, kg: 0.6, price: 9, color: 0x9a3412, note: 'A padded seat on the ground with a backrest; folds flat' },
+  helinox:  { name: 'Sitzfleisch camp chair', seat: 0.34, kg: 0.9, price: 16, color: 0x1f2937, note: 'The packable camp chair: a sling on shock-corded poles, with a back' },
+  flexlite: { name: 'Sitzfleisch Feather', seat: 0.3, kg: 0.45, price: 14, color: 0x3f6212, note: 'Half the weight of the camp chair and a little lower' },
+  hex:      { name: 'Groundling folding seat', seat: 0.06, kg: 0.6, price: 9, color: 0x9a3412, note: 'A padded seat on the ground with a backrest; folds flat' },
   // It rocks (activities.js), slowly, for as long as you sit in it. Finn, 2026-12-28, of the drawn page. A guess, all of it.
   rocker:   { name: 'Porch Rocker', seat: 0.4, kg: 6, price: 44, color: 0x9c6b3f, rocks: true, note: 'Ash and woven cord. Silly to carry, and nobody has ever been sorry they did' },
 };

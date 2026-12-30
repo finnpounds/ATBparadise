@@ -9,6 +9,40 @@ const SPRAY = 360, LEAVES = 260, DROPS = 700;
 const SHADES = [0xc8642a, 0xd9a03a, 0x9c3b22, 0xb5892f, 0x8a6a2a, 0x7d8a34, 0xe0b04a];
 const GREEN = [0x5a8a3a, 0x4f7d35, 0x6f8f3a, 0x8a7a3a], PETALS = [0xf2eeee, 0xf6e4ea, 0xece6e4], PINK = [0xf7c6d6, 0xf4b3c8, 0xfadde6, 0xf2eeee], BROWN = [0x7a5a36, 0x8a6a40, 0x6a4a2c, 0x9c7a4a];
 
+// Dark strips left lying on the ground: skid marks (main.js) and tyre tracks. Each stays STAYS s, then fades over FADES s (Finn, 2026-12-29:
+// "skid marks should eventually vanish"; both times are guesses). Past n of them the oldest are reused.
+const STAYS = 90, FADES = 30;
+export function createStrips({ scene, world, n, color, opacity, half, up }) {
+  const at = new Float32Array(n * 18), ink = new Uint8Array(n * 24).fill(255), born = new Float64Array(n).fill(-Infinity), geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(at, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(ink, 4, true));      // white, and how much of the strip is left
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  mesh.frustumCulled = mesh.visible = false;
+  scene.add(mesh);
+  const left = (i, k) => { for (let v = 3; v < 24; v += 4) ink[i * 24 + v] = k; };
+  let next = 0, looked = 0;
+  mesh.onBeforeRender = () => {            // as it is drawn, so that it happens in the stories too; twice a second is often enough
+    const now = performance.now() / 1000;
+    if (now - looked < 0.5) return;
+    looked = now;
+    let any = false, changed = false;
+    for (let i = 0; i < n; i++) {
+      const k = Math.round(255 * Math.max(0, Math.min(1, 1 - (now - born[i] - STAYS) / FADES)));
+      if (k) any = true;
+      if (k !== ink[i * 24 + 3]) { left(i, k); changed = true; }
+    }
+    if (changed) geo.attributes.color.needsUpdate = true;
+    mesh.visible = any;
+  };
+  return { mesh, lay(x1, z1, x, z, len) {
+    const px = -(z - z1) / len * half, pz = (x - x1) / len * half, y1 = world.height(x1, z1) + up, y2 = world.height(x, z) + up;
+    at.set([x1 - px, y1, z1 - pz, x1 + px, y1, z1 + pz, x + px, y2, z + pz, x1 - px, y1, z1 - pz, x + px, y2, z + pz, x - px, y2, z - pz], next * 18);
+    born[next] = performance.now() / 1000; left(next, 255); mesh.visible = true;
+    next = (next + 1) % n;
+    geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
+  } };
+}
+
 // cherries: [x, z] of the cherry trees, whose petals fall round them in blossom time wherever they stand.
 // water: what a puddle is drawn with (sky.js `puddle`), mirroring the sky.
 export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 }), cherries = [], water }) {
@@ -27,26 +61,15 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
   const leaves = [...Array(LEAVES)].map(() => ({ state: 0 }));   // 0 unused, 1 falling (or blown up), 2 lying
   let splashOwed = 0, wasIn = 0, sinceWake = 0, nextWake = 0, nextBit = 0, owed = 0, woods = 0, sinceWoods = 1, fallOwed = 0, petalOwed = 0, near = [];
 
-  // Tyre tracks: thin dark strips pressed into dirt, gravel, grass and mud, the oldest reused.
-  const TRACKS = 3000, trackAt = new Float32Array(TRACKS * 18), trackGeo = new THREE.BufferGeometry();
-  trackGeo.setAttribute('position', new THREE.BufferAttribute(trackAt, 3));
-  const trackMesh = new THREE.Mesh(trackGeo, new THREE.MeshBasicMaterial({ color: 0x2a2018, transparent: true, opacity: 0.22, depthWrite: false,
-    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
-  trackMesh.frustumCulled = false;
-  scene.add(trackMesh);
-  let trackNext = 0;
+  // Tyre tracks: thin dark strips pressed into dirt, gravel, grass and mud, which fade and go as skid marks do.
+  const tracks = createStrips({ scene, world, n: 3000, color: 0x2a2018, opacity: 0.22, half: 0.025, up: 0.03 });
   const wheels = [null, null];                    // where each tyre's track last got to: front, back
   const press = (k, x, z) => {
     const from = wheels[k];
     if (!from) { wheels[k] = [x, z]; return; }
     const [x1, z1] = from, len = Math.hypot(x - x1, z - z1);
     if (len < 0.15) return;
-    if (len < 1.5) {
-      const px = -(z - z1) / len * 0.025, pz = (x - x1) / len * 0.025, y1 = world.height(x1, z1) + 0.03, y2 = world.height(x, z) + 0.03;
-      trackAt.set([x1 - px, y1, z1 - pz, x1 + px, y1, z1 + pz, x + px, y2, z + pz, x1 - px, y1, z1 - pz, x + px, y2, z + pz, x - px, y2, z - pz], trackNext * 18);
-      trackNext = (trackNext + 1) % TRACKS;
-      trackGeo.attributes.position.needsUpdate = true;
-    }
+    if (len < 1.5) tracks.lay(x1, z1, x, z, len);
     wheels[k] = [x, z];
   };
 

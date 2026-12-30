@@ -183,7 +183,7 @@ function settle(B, world, isBike, crash, h) {
       }
       // Trees, rocks, logs and walls. world.blocked keeps the bike's own room (BIKE) round its centre;
       // a hand or a hub needs only its own radius.
-      const hit = world.blocked(p[0], p[2], p[1] - world.height(p[0], p[2]));
+      const hit = world.blocked(p[0], p[2], p[1] - (at === p ? ground : world.height(p[0], p[2])));     // (straight under it, the ground is the one just asked for)
       if (hit) {
         const [nx, nz, depth] = hit, push = depth - BIKE + Math.min(pt.r, 0.3);
         if (push > 0) {

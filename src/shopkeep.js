@@ -26,15 +26,15 @@ const some = (list, n, roll) => { const left = [...list], out = []; while (out.l
 // A line is a maker's brake and shift housing, always sold together (Finn, 2026-12-22: "housing should be sold in full sets of brake
 // and shift"), whatever the bike runs; more is what one length of it costs over plain housing, in caps.
 const LINES = {
-  plain: { name: 'Shimano housing', brake: 'shimano-brake-housing', shift: 'shimano-sis-sp', more: 0 },
-  ends: { name: 'Hardware-store brake housing, Shimano shift', brake: 'hardware-store', shift: 'shimano-sis-sp', more: -1 },
-  jagwire: { name: 'Jagwire KEB and LEX', brake: 'jagwire-keb-red', shift: 'jagwire-lex-red', more: 1 },
-  simworks: { name: 'SimWorks by Nissen', brake: 'simworks-nissen-brake', shift: 'simworks-nissen-shift', more: 3 },
+  plain: { name: 'Kitamori housing', brake: 'shimano-brake-housing', shift: 'shimano-sis-sp', more: 0 },
+  ends: { name: 'Hardware-store brake housing, Kitamori shift', brake: 'hardware-store', shift: 'shimano-sis-sp', more: -1 },
+  jagwire: { name: 'Noodle Linguine and Spaghettini', brake: 'jagwire-keb-red', shift: 'jagwire-lex-red', more: 1 },
+  simworks: { name: 'Red Ferrule × Kasumi', brake: 'simworks-nissen-brake', shift: 'simworks-nissen-shift', more: 3 },
   braided: { name: 'Braided stainless', brake: 'braided-housing', shift: 'braided-housing', more: 3 },
-  nokon: { name: 'Nokon aluminium beads', brake: 'nokon-silver', shift: 'nokon-silver', more: 5 },
-  gore: { name: 'Gore Ride-On, sealed', brake: 'gore-ride-on-brake', shift: 'gore-ride-on-shift', more: 3 },
-  flak: { name: 'Avid Flak Jacket and Gore Ride-On, sealed', brake: 'avid-flak-jacket', shift: 'gore-ride-on-shift', more: 3 },
-  yokozuna: { name: 'Yokozuna Reaction', brake: 'yokozuna-reaction', shift: 'yokozuna-reaction', more: 2 },
+  nokon: { name: 'Nabenwerk Perlen beads', brake: 'nokon-silver', shift: 'nokon-silver', more: 5 },
+  gore: { name: 'Noodle Ravioli, sealed', brake: 'gore-ride-on-brake', shift: 'gore-ride-on-shift', more: 3 },
+  flak: { name: 'Haltwell Raincoat and Noodle Ravioli, sealed', brake: 'avid-flak-jacket', shift: 'gore-ride-on-shift', more: 3 },
+  yokozuna: { name: 'Kasumi Ozeki', brake: 'yokozuna-reaction', shift: 'yokozuna-reaction', more: 2 },
   plenty: { name: 'Goodenough Plenty', brake: 'goodenough-plenty-housing', shift: 'goodenough-plenty-housing', more: 0 },
   cotton: { name: 'Noodle cotton', brake: 'noodle-cotton-brake', shift: 'noodle-cotton-shift', more: 3 },
   cane: { name: 'Red Ferrule candy cane', brake: 'redferrule-candy-cane-housing', shift: 'redferrule-candy-cane-housing', more: 3 },

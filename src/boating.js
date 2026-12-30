@@ -234,7 +234,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     camYaw = b.heading; bikeOff = null;
     cue.style.display = 'block';
     sound.plop?.(0.8);
-    toast(kind === 'raft' ? `Blew up the raft, strapped the bike on the bow and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.` : kind === 'tube' ? `In you sit. It’s cold, then it isn’t. The bike has a tube of its own.` : kind === 'oru' ? `Unfolded the Oru (a minute's work), lashed the bike on the bow and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.` : `Slid the canoe in, laid the bike across the thwarts and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.`, 5);
+    toast(kind === 'raft' ? `Blew up the raft, strapped the bike on the bow and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.` : kind === 'tube' ? `In you sit. It’s cold, then it isn’t. The bike has a tube of its own.` : kind === 'oru' ? `Unfolded the kayak (a minute's work), lashed the bike on the bow and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.` : `Slid the canoe in, laid the bike across the thwarts and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.`, 5);
     if (state.weather?.raining && kind !== 'sail') toast('Raining: it\'s a wet paddle.', 3);
     save();
   }
@@ -255,7 +255,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     Object.assign(bike, { x: spot.x, z: spot.z, y: world.height(spot.x, spot.z), heading: spot.heading, lean: 0, vx: 0, vz: 0, vy: 0, pitch: 0 });
     setRider(true);
     landed();
-    toast(was.kind === 'raft' ? 'Landed. Rolled the raft up and strapped it to the bars.' : was.kind === 'tube' ? 'Out you climb. The tubes let down flat.' : was.kind === 'oru' ? 'Landed. Folded the Oru back into its box and strapped it on the bike.' : 'Landed. Pulled the canoe up the bank: the livery comes for it.', 4);
+    toast(was.kind === 'raft' ? 'Landed. Rolled the raft up and strapped it to the bars.' : was.kind === 'tube' ? 'Out you climb. The tubes let down flat.' : was.kind === 'oru' ? 'Landed. Folded the kayak back into its box and strapped it on the bike.' : 'Landed. Pulled the canoe up the bank: the livery comes for it.', 4);
     save();
   }
   // Taken off the water some other way (fast travel, the train, back to a path): the boat is put away where it is.
@@ -484,7 +484,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     const mine = ['oru', 'raft', 'tube'].filter(k => state.boats?.[k]); if (!mine.length || b) return null;
     if (!(Math.hypot(seen.x - x, seen.z - z) <= 0.4)) seen = { x, z, spot: bankNear(x, z, 14) };
     const spot = seen.spot; if (!spot || world.iced(spot.piece.i)) return null;
-    const name = spot.body.name || `the ${WATER[spot.body.kind].name}`, WORDS = { oru: ['Launch the Oru', `Unfold the kayak, lash the bike on the bow and paddle out on ${name}`], raft: ['Launch the raft', `Blow it up, strap the bike on the bow and paddle out on ${name}`], tube: ['Float in the inner tube', spot.piece.flow ? `Sit in it and let ${name} take you` : `Sit in it and drift about on ${name}`] };
+    const name = spot.body.name || `the ${WATER[spot.body.kind].name}`, WORDS = { oru: ['Launch the folding kayak', `Unfold the kayak, lash the bike on the bow and paddle out on ${name}`], raft: ['Launch the raft', `Blow it up, strap the bike on the bow and paddle out on ${name}`], tube: ['Float in the inner tube', spot.piece.flow ? `Sit in it and let ${name} take you` : `Sit in it and drift about on ${name}`] };
     // On moving water the raft and the tube come first, on a lake the kayak.
     const out = (spot.piece.flow ? ['raft', 'tube', 'oru'] : ['oru', 'raft', 'tube']).filter(k => mine.includes(k)).map(k => { const at = putIn(spot, k); return at && { where: name, label: WORDS[k][0], note: WORDS[k][1], go: () => start(k, at) }; }).filter(Boolean);
     return out.length ? { ...out[0], more: out.slice(1) } : null;

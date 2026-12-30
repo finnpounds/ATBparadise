@@ -10,13 +10,13 @@ import * as KD from './kendama.js';
 // af: seconds the autofocus takes to come round (null: none, you turn the ring); hunt: how far it wanders past first; shake: what the
 // hands do to it (a light one more, a steadied one less); shape: the frame, width over height; fps: film runs at its own speed.
 export const VIDEO = {
-  hi8: { name: 'Sony Handycam Hi8', kind: 'camcorder, 10x zoom, slow autofocus, the date burnt in', h: 3.6, shape: 4 / 3, look: 'hi8', af: 0.9, hunt: 0.5, shake: 1, date: true, body: 'cam',
+  hi8: { name: 'Birthday Party Hi8', kind: 'camcorder, 10x zoom, slow autofocus, the date burnt in', h: 3.6, shape: 4 / 3, look: 'hi8', af: 0.9, hunt: 0.5, shake: 1, date: true, body: 'cam',
     lenses: [{ name: '10x zoom', mm: [4, 40], f: 1.6 }] },
-  super8: { name: 'Canon 514XL', kind: 'Super 8 film, 18 frames a second, focus by hand', h: 4, shape: 4 / 3, look: 'super8', af: null, shake: 0.9, fps: 18, body: 'film', price: 20,
+  super8: { name: 'Ottway Home Movie', kind: 'Super 8 film, 18 frames a second, focus by hand', h: 4, shape: 4 / 3, look: 'super8', af: null, shake: 0.9, fps: 18, body: 'film', price: 20,
     lenses: [{ name: '9-45 mm zoom', mm: [9, 45], f: 1.4 }] },
-  vx1000: { name: 'Sony VX1000', kind: 'the skate video camera, with a Century fisheye', h: 3.6, shape: 4 / 3, look: 'vx', af: 0.45, hunt: 0.25, shake: 0.6, body: 'vx', price: 35,
-    lenses: [{ name: 'Century fisheye', mm: [2.6], f: 1.6, fish: 42 }, { name: '10x zoom', mm: [5.9, 59], f: 1.6 }] },
-  gh5: { name: 'Panasonic GH5', kind: 'digital, steadied, three lenses', h: 13, shape: 16 / 9, look: 'digital', af: 0.18, hunt: 0.06, shake: 0.3, body: 'slr', price: 50,
+  vx1000: { name: 'Curbside 1000', kind: 'the skate video camera, with a Porthole fisheye', h: 3.6, shape: 4 / 3, look: 'vx', af: 0.45, hunt: 0.25, shake: 0.6, body: 'vx', price: 35,
+    lenses: [{ name: 'Porthole fisheye', mm: [2.6], f: 1.6, fish: 42 }, { name: '10x zoom', mm: [5.9, 59], f: 1.6 }] },
+  gh5: { name: 'Curbside Digital', kind: 'digital, steadied, three lenses', h: 13, shape: 16 / 9, look: 'digital', af: 0.18, hunt: 0.06, shake: 0.3, body: 'slr', price: 50,
     lenses: [{ name: '42.5 mm f/1.2', mm: [42.5], f: 1.2 }, { name: '12-60 mm zoom', mm: [12, 60], f: 2.8 }, { name: '7.5 mm fisheye', mm: [7.5], f: 2, fish: 46 }] },
 };
 export const videosOf = state => (state.gear.vids ??= ['hi8']);     // everyone starts with the camcorder; the rest are sold where cameras are

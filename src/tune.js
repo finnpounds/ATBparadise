@@ -148,8 +148,8 @@ export function rideStats(build, condition) {
   while (stopper.vz > 0) stepBike(stopper, { pedal: 0, brake: 1, steer: 0 }, DT, road);
   // The steepest dirt slope the bike can be ridden up from a crawl: what the lowest gear (or the
   // tyres' traction) can push, less rolling drag, against gravity. Beyond this the rider walks.
-  const { G, PUSH } = G_PUSH, dirtGrip = SURFACES.dirt.grip * tune.gripLoose;
-  const spare = Math.min(PUSH * tune.eff / (tune.rings[0] / tune.cogs[0] * (tune.radius ?? 0.335) / 0.335), dirtGrip * G) - SURFACES.dirt.roll * tune.rollLoose;
+  const { G, PUSH, crawl } = G_PUSH, lowest = tune.rings[0] / tune.cogs[0] * (tune.radius ?? 0.335) / 0.335, dirtGrip = SURFACES.dirt.grip * tune.gripLoose;
+  const spare = Math.min(PUSH * crawl(lowest) * tune.eff / lowest, dirtGrip * G) - SURFACES.dirt.roll * tune.rollLoose;
   return {
     road: cruise(road),                       // km/h flat out on pavement
     dirt: cruise(ground('dirt')),             // km/h flat out on singletrack

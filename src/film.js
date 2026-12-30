@@ -4,12 +4,12 @@
 // Prices, how much each changes the picture, and EXPOSURES are guesses.
 export const EXPOSURES = 36;
 export const FILMS = {
-  portra: { name: 'Kodak Portra 400', short: 'Portra', look: 'portra', price: 4, note: 'Soft and warm, kind to faces' },
-  trix: { name: 'Kodak Tri-X 400', short: 'Tri-X', look: 'trix', price: 3, note: 'Black and white, with some grain to it' },
-  velvia: { name: 'Fujifilm Velvia 50', short: 'Velvia', look: 'velvia', price: 6, note: 'Slide film: every color turned up. For leaves and evenings' },
-  night: { name: 'CineStill 800T', short: '800T', price: 7, note: 'Movie film, for after dark: sees into the night, and turns lamplight and daylight blue',
+  portra: { name: 'Soft Evening 400', short: 'Soft Evening', look: 'portra', price: 4, note: 'Soft and warm, kind to faces' },
+  trix: { name: 'Coal Smoke 400', short: 'Coal Smoke', look: 'trix', price: 3, note: 'Black and white, with some grain to it' },
+  velvia: { name: 'Parade 50', short: 'Parade', look: 'velvia', price: 6, note: 'Slide film: every color turned up. For leaves and evenings' },
+  night: { name: 'Streetlamp 800', short: 'Streetlamp', price: 7, note: 'Movie film, for after dark: sees into the night, and turns lamplight and daylight blue',
     mix: [1.15, 0, 0.05, 0.02, 0, 1.22, 0.12, 0.03, 0.1, 0.2, 1.6, 0.09], vignette: 0.35, grain: 0.08 },
-  infrared: { name: 'Kodak Aerochrome', short: 'Aerochrome', price: 14, note: 'Infrared: the woods come out pink and the sky stays blue. The last of it, out of somebody’s freezer',
+  infrared: { name: 'Rosewoods infrared', short: 'Rosewoods', price: 14, note: 'Infrared: the woods come out pink and the sky stays blue. The last of it, out of somebody’s freezer',
     mix: [0.15, 1.62, -0.95, 0.03, 0.65, -0.1, 0.25, 0, 0, 0.55, 0.45, 0.02], vignette: 0.3, grain: 0.05 },
   // Never sold: tucked in with a drop now and then (tucked.js). leak: light has got in at one side, and not till it is printed do you see where.
   expired: { name: 'A roll with no label', short: 'the roll with no label', found: true, note: 'Years old. Nobody knows what is on it, or what it does',

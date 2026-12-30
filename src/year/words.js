@@ -50,7 +50,8 @@ export const BRIDGE = { told: ['Walt: It’s been stuck since August.', 'Walt: W
 export const POCKETS = [['📖', 'Standing Water', 'So far: a puddle shows half a year ago. The next chapter is for the next train'], ['📋', 'The list', `Lamps, done. A bike, done. The harbor drawbridge, not yet: it wants a welder, and there’s one on ${MAPS.wheelhouse.name}`], ['🔵', 'A marble', 'From Pim. Paid in full'], ['🍊', 'Half an orange', 'Walt had the other half', 'orange']];
 // The street under water (street.js), on the way home from the drawbridge.
 export const STREET = { drain: { look: 'look at the drain', says: ['Blocked solid.', 'It’s not on the list.'] }, name: 'Give Dot a hand in the square', first: 'That wasn’t there before.', more: 'They’re getting bigger.',
-  over: 'Dot: Over here, dear!', dot: ['Walt sent me. Why is it still light in there?', 'Dot: It’s April in there. The evenings are longer. I had tulips.', 'Dot: You get them where something’s broken. There’s always been the odd one.', 'Dot: They’d last a day or two, till somebody fixed it.'], pull: ['Pull out the leaves', 'And some more', 'And the last of it'],
+  flooded: ['Dot: The whole square’s flooded! The drain’s backed up.', 'Dot: Come and help me clear it, would you?', 'Wait. There’s somebody riding in the water.'], when: 'Clear the drain, whenever you like', clear: 'Clear the drain',
+  over: 'Dot: No rush, dear. I’ve got my boots on.', dot: ['Walt sent me. Why is it still light in there?', 'Dot: It’s April in there. The evenings are longer. I had tulips.', 'Dot: You get them where something’s broken. There’s always been the odd one.', 'Dot: They’d last a day or two, till somebody fixed it.'], pull: ['Pull out the leaves', 'And some more', 'And the last of it'],
   gone: ['Dot: Oh, good. I can get to the shops.', 'Dot: It’s a shame about the tulips.'] };
 export const HOME = { bridge: 'See about the drawbridge', loose: 'The drawbridge isn’t going anywhere. That’s what’s wrong with it.', goal: 'Bed, whenever you like', bed: 'go to bed' };
 // The card that goes with the first evening's bed (kit.js `tonight`): what there is to do besides, and where that is kept.
@@ -89,7 +90,7 @@ export const MO = {
     aim: 'Mo: Look at the chains. Pull back, let go.', left: 'Mo: You’re off left. Look at the chains.', right: 'Mo: You’re off right. Look at the chains.',
     power: 'Mo: Now pull it all the way back.', more: 'Mo: All the way. It can take it.',
     tip: 'Mo: Tip it sideways as you pull. It’ll bend.', tipMore: 'Mo: Sideways, while you’re pulling.',
-    putt: 'Mo: Short one. Stop at the gold line.', short: 'Mo: Short. Come closer.', long: 'Mo: Long. Come closer.',
+    putt: 'Mo: Short one. Stop at the gold mark.', short: 'Mo: Short. Come closer.', long: 'Mo: Long. Come closer.',
     in: 'Mo: That’s in. See?', skip: 'Mo: Suit yourself.', again: 'Mo: Throw me a few from the tee. I’ll watch.',
     hands: { pad: 'Right stick down, then flick it back', keys: 'Drag the mouse down, then let go', touch: 'Drag down, then let go' }, no: 'Skip Mo’s lesson',
   },
@@ -155,8 +156,8 @@ export const HUM = {
   ferris: ['Edie: Ferris can weld that. Up the river, at the ironworks.'],
 };
 export const FIRE = {
-  hello: ['Ferris: The fire isn’t out. It’s resting.', 'Since when?', 'Ferris: What month is it?'], how: ['Ferris: Slowly. You’re waking it up, not winning.'], said: ['Ferris: That’s it. In.', 'Ferris: And out.', 'Ferris: It likes you.'],
-  smoke: ['Ferris: That’s only smoke.', 'Ferris: Longer. It’s not a balloon.'], miss: ['Ferris: That’s the table.', 'Ferris: Back on the crack.'],
+  hello: ['Ferris: The fire isn’t out. It’s resting.', 'Since when?', 'Ferris: What month is it?'], how: ['Ferris: Slowly. You’re waking it up, not winning.'], said: ['Ferris: That’s it. Down.', 'Ferris: And let it fill.', 'Ferris: It likes you.'],
+  smoke: ['Ferris: That’s only smoke.', 'Ferris: Let it fill. It’s not a doorbell.'], miss: ['Ferris: That’s the table.', 'Ferris: Back on the crack.'],
   lit: ['Ferris: There. Good morning.'], weld: ['Ferris: Follow the crack.'], done: ['Ferris: That’s the strongest part of it now.'],
   give: ['Can I borrow the welder? There’s a drawbridge.', 'Ferris: Take it. I’ve got a fire now.'],
 };
@@ -177,7 +178,7 @@ export const EVE = {
   spot: ['Walt: If you mend it, I’ll lose my spot.', 'Nell: There’s a spot on the back of the boat.', 'Walt: Does it move?', 'Nell: It’s about to.'],
   dot: ['Dot: Weld the crack, then wind it up. You’ve got eleven minutes.'],
   pim: ['Pim: Is it going to explode?', 'No.', 'Pim: Oh.'], ooh: ['Everybody: Ooh.', 'Everybody: Aah.', 'Everybody: Oooooh.'],
-  sparks: ['Dot: Best fireworks we’ve had.', 'Hal: Last year it was a candle.'],
+  sparks: ['Dot: Best New Year’s we’ve had.', 'Hal: Last year it was a candle.'],
   miss: ['Pim: You missed!', 'Walt: That was the bit that worked.'], sinks: 'Dot: Don’t let go! It goes back!',
   ready: ['Dot: Right. You turn, we’ll count.'], count: ['Ten!', 'Nine!', 'Eight!', 'Seven!', 'Six!', 'Five!', 'Four!', 'Three!', 'Two!', 'One!'],
   boat: ['Walt: I’ve got one! I’ve GOT one!', 'Nell: That’s the anchor.'],
@@ -346,7 +347,7 @@ export const SIDE = {
   race: { name: 'Race Pim to the pond', note: 'Pim is by your shed, on the bike you fixed', take: 'talk to Pim', again: 'race Pim', goal: 'Beat Pim to the pond', ask: ['Pim: Race you to the pond.'], count: ['Pim: Three!', 'Pim: Two!', 'Pim: Go!'],
     lost: ['Pim: Best of three!'], done: ['Pim: You’ve got longer legs.', 'Pim: Here. It’s my second best one.'], after: ['Pim: Best of five?'], thing: 'Pim’s second best marble' },
   // The table under the sixth lamp, for as many games as you like (bones.js).
-  bones: { name: 'Dominoes with Dot and Walt', note: 'Under the lamp you mended', take: 'play dominoes', up: 'Get up', first: ['Dot: Seven each. Match the ends.', 'Walt: I’ll watch. I’m good at it.'], again: ['Dot: Sit. I’ve kept your place.', 'Walt: She’s been practicing.', 'Dot: Back again? Good.'], won: ['Dot: Well! Look at you.', 'Walt: She never lets me do that.', 'Dot: Again. I wasn’t looking.'], lost: ['Dot: Ha!', 'Walt: You get used to it.', 'Dot: That’s one more for me.'] },
+  bones: { name: 'Dominoes with Dot and Walt', note: 'Under the lamp you mended. One game, win or lose', over: '✓ Dominoes with Dot and Walt', take: 'play dominoes', up: 'Get up', first: ['Dot: Seven each. Match the ends.', 'Walt: I’ll watch. I’m good at it.'], again: ['Dot: Sit. I’ve kept your place.', 'Walt: She’s been practicing.', 'Dot: Back again? Good.'], won: ['Dot: Well! Look at you.', 'Walt: She never lets me do that.', 'Dot: Again. I wasn’t looking.'], lost: ['Dot: Ha!', 'Walt: You get used to it.', 'Dot: That’s one more for me.'] },
   signs: { name: 'Turn the signs round', note: 'Dot is at the table. Walt isn’t', then: 'Three signs point the wrong way', take: 'talk to Dot', turn: 'turn the sign', goal: 'Turn the signs round', ask: ['Where’s Walt?', 'Dot: Late. He follows the signs.', 'Dot: The wind has been at them.'],
     right: ['That’s the way.', 'That’s the way.', 'That’s all of them.'], places: ['STATION', 'HARBOR', 'LIFT'], done: ['Dot: He was on time! I’d only just sat down.', 'Dot: Have the double six. It never helped me.'], after: ['Dot: He’s early now. It’s worse.'], thing: 'The double six' },
   gull: { name: 'Get Hal’s hat back', note: 'Hal is on the shore road, looking up', then: 'A gull has it', take: 'talk to Hal', goal: 'Get the hat off the gull', back: 'Take Hal his hat', ask: ['Hal: A gull’s got my hat.', 'Which gull?', 'Hal: The one in the hat.'],
@@ -365,7 +366,7 @@ export const SIDE = {
   hats: { name: 'Find the snowmen’s hats', note: 'Frank is looking at three snowmen', then: 'The wind took them down to the lake', take: 'talk to Frank', pick: 'pick up the hat', goal: n => `Find the hats · ${n} of 3`, back: 'Take the hats to Frank', give: 'give Frank the hats', ask: ['Frank: Hats.', 'What about them?', 'Frank: Gone.'], done: ['Frank: Better.'], after: ['Frank: Snowed.'], thing: 'A very small hat' },
   wood: { name: 'Bring Ferris some wood', note: 'Ferris is at the ironworks, with a small fire', then: 'Three piles, in the woods round about', take: 'talk to Ferris', pick: 'pick up the wood', goal: n => `Bring Ferris some wood · ${n} of 3`, back: 'Take the wood to Ferris', give: 'put it on the fire', ask: ['Ferris: I can’t leave the fire. It sulks.', 'Ferris: Could you bring me some birch? It likes birch.'], done: ['Ferris: Listen to that. That’s it purring.', 'Ferris: Made you something.'], after: ['Ferris: It’s asked after you.'], thing: 'An iron leaf' },
   lamp: { name: 'Light the lamp on the hill', note: 'Wendell is by the bridge over the lake', then: 'It’s up on the island, in the middle of the lake', take: 'talk to Wendell', goal: 'Light the lamp on the hill', ask: ['Wendell: That lamp went out in June.', 'Nobody lit it?', 'Wendell: Everybody thought somebody had.'],
-    look: 'It’s rusted shut. And there’s a puddle.', through: 'It’s summer in the puddle by it', june: 'Summer. It only just went out.', shut: 'Shut its little door', shutIt: 'shut the little door', light: 'light it', back: 'Back through the puddle', hurry: 'The puddle’s getting smaller.', home: 'Winter again.', tell: 'Tell Wendell', see: ['It’s lit.', 'It’s been lit since summer.'],
+    look: 'It’s rusted shut. And there’s a puddle.', through: 'It’s summer in the puddle by it', june: 'Summer. It only just went out.', shut: 'Shut its little door', shutIt: 'shut the little door', light: 'light it', back: 'Back through the puddle', hurry: 'The puddle’s getting smaller.', home: 'Winter again.', edge: ['That little door’s banging.', 'The puddle’s behind me.'], back2: ['It’s still banging. Shut the door first.', 'It’s summer out there. The puddle’s this way.'], tell: 'Tell Wendell', see: ['It’s lit.', 'It’s been lit since summer.'],
     done: ['Wendell: That one? Never goes out.', 'You said it went out in June.', 'Wendell: Did I? Lovely lamp, that.'], after: ['Wendell: I steer by it. Everybody does.'], thing: 'One burnt match' },
   sled: { name: 'Race Bo down the meadow', note: 'Bo is at the top of the meadow, with two sleds', then: 'Two sleds, at the top of the meadow', take: 'talk to Bo', again: 'race Bo', goal: 'Beat Bo down the meadow', ask: ['Bo: That one’s yours! Hold the rope! LEAN!', 'We haven’t started.', 'Bo: That’s why you’re losing!'], count: ['Bo: Three!', 'Bo: Two!', 'Bo: Go!'], air: 'Bo: AAAAAAA!',
     hint: { pad: 'Left stick steers, forward tucks you in, back digs your heels in', keys: 'A D steer, W tucks you in, S digs your heels in', touch: 'Steer, up to tuck in, down to dig your heels in' }, lost: ['Bo: You have to lean!'], done: ['Bo: You leaned.', 'Bo: It’s only a tray, you know. Mine.'], thing: 'A piece of sled rope' },

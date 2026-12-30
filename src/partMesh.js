@@ -32,6 +32,7 @@ import { PEDALS, LAMPS } from './trimshapes.js';
 import { leverSpec, bladeAt, perch, ownBlade, dimples, triggerSpec, drawTrigger } from './perches.js';
 import { CAGES } from './cages.js';
 import { PATTERNS } from './treads.js';
+import { rae, inkOn } from './raemark.js';
 import { windows, edgeOf, cutsOf, combOf, flakeOf } from './rotorlooks.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1415,7 +1416,7 @@ export function orient(group, dir, mirror = dir.x < 0, up = UP) {
 // a rounded body running forward to the blade's pivot, the barrel adjuster with its knurled locknut on the
 // inboard side, a long four-finger blade (two-finger on V-brake levers) that bows out and down and ends in
 // a ball; hydraulic levers carry a master cylinder and a reservoir with a cap on top.
-export function lever(part, M) {
+export function lever(part, M, mirrored = false) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), bright = M(0xd8dbe0), spec = PAUL[pid(part)] ? null : leverSpec(part);
   if (spec) perch(g, spec, { M, part, c });                              // a body of its own (perches.js), the blade from its groupset's look
   if (spec && !part.drilled) {
@@ -1435,6 +1436,7 @@ export function lever(part, M) {
   const bodyG = new THREE.ExtrudeGeometry(bs, { depth: 0.0125, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.0034, bevelSegments: FINE ? 4 : 2, curveSegments: FINE ? 10 : 6 });
   bodyG.translate(0.002, 0, -0.007); bodyG.rotateX(Math.PI / 2); bodyG.translate(0, 0.003, 0);
   put(g, bodyG, c);
+  if (FINE) rae(g, M(inkOn(part.color ?? SILVER)), 0.0052, v(0.0012, 0.014, 0.0205), v(mirrored ? 1 : -1, 0, 0), UP, mirrored);     // read from the saddle
   rod(g, steel, 0.0046, v(0.006, -0.0132, 0.04), v(0.006, 0.0092, 0.04), 12);                      // the pivot bolt, its head on top
   rod(g, dark, 0.0021, v(0.006, 0.009, 0.04), v(0.006, 0.0095, 0.04), 6);
   }
@@ -1689,11 +1691,12 @@ const NOWINDOW = { 'mafac-cantilever': true, 'tektro-cr720': true, 'dia-compe-98
 // Paul's rim brakes, from the maker's own photos: flat arms cut from a plate, a big polished nut round each post that sets the
 // spring, salmon pads. arm: the outlines of the right-hand arm in millimetres ([out from the middle, up, half width], for posts
 // 45 mm out); tip: where the straddle wire or the cable is held; eye: how far out the pad's post is clamped.
+// mark: where RAE is stamped (raemark.js): from, to, and how high its capitals are.
 const PAUL = {
-  'paul-touring-canti': { arm: [[[45, 0, 9], [47, 14, 9], [50, 30, 11.5], [57, 48, 8], [66, 68, 5.6], [72, 82, 5.6]]], tip: [72, 82], eye: 50 },
-  'paul-neo-retro': { arm: [[[45, 0, 9.5], [47, 14, 8.8], [49, 30, 10.5]], [[45, 1, 9.5], [60, 8, 8.4], [80, 19, 6], [98, 29, 5.6]]], tip: [98, 29], eye: 49 },
-  'paul-mini-moto': { arm: [[[45, 0, 9], [51, 14, 8.6], [56, 32, 8.4], [56, 52, 7.4], [52, 68, 6.8], [46, 80, 6.6]]], tip: [46, 80], eye: 55 },
-  'paul-motolite': { arm: [[[45, -2, 8.4], [47.5, 30, 7.4], [48.5, 70, 6.8], [48.5, 106, 6.8]]], tip: [48.5, 105], eye: 47.5, collar: true, slot: [84, 95] },
+  'paul-touring-canti': { arm: [[[45, 0, 9], [47, 14, 9], [50, 30, 11.5], [57, 48, 8], [66, 68, 5.6], [72, 82, 5.6]]], tip: [72, 82], eye: 50, mark: [[53.5, 41], [66.5, 69], 4.4] },
+  'paul-neo-retro': { arm: [[[45, 0, 9.5], [47, 14, 8.8], [49, 30, 10.5]], [[45, 1, 9.5], [60, 8, 8.4], [80, 19, 6], [98, 29, 5.6]]], tip: [98, 29], eye: 49, mark: [[62, 9], [92, 25.5], 4.8] },
+  'paul-mini-moto': { arm: [[[45, 0, 9], [51, 14, 8.6], [56, 32, 8.4], [56, 52, 7.4], [52, 68, 6.8], [46, 80, 6.6]]], tip: [46, 80], eye: 55, mark: [[56.6, 44], [52, 70], 5.6] },
+  'paul-motolite': { arm: [[[45, -2, 8.4], [47.5, 30, 7.4], [48.5, 70, 6.8], [48.5, 106, 6.8]]], tip: [48.5, 105], eye: 47.5, collar: true, slot: [84, 95], mark: [[48.5, 44], [48.5, 82], 5.8] },
 };
 
 // A flat plate in the x-y plane (points [x, y]), t thick along z, centred on z, with optional holes.
@@ -1718,9 +1721,12 @@ const shrink = (pts, k) => {               // a polygon pulled in toward its cen
 // face: how far each pad's face is from the middle (the rim's braking wall, and a millimetre to spare). cable: the straddle
 // or noodle's wire on up (the bike draws its own, to the hanger or the lever). PAD_UP: the pads sit this far up from the posts.
 export const PAD_UP = 0.03, CANTI_WIDE = part => CANTI[pid(part)] === 'wide';
+// How far up from its posts a V-brake's noodle crosses: as drawn, or on a big tyre higher, on longer arms, so it goes over and not through it
+// (Finn, 2026-12-30: "my dottie rae short story polished breaks are kind of like going through my tire in that top bit").
+export const VEE_UP = (part, top) => Math.max(part.type === 'mini-v' ? 0.08 : 0.105, top + 0.013);
 // cap: the colour of the end cap on the main wire's tail (the bike's ferrules and ends), or none drawn.
-// top: how high the tyre's top stands above the origin, which a centerpull has to reach over.
-export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = true, yoke: yokeAt = null, stand = 0, cap = null, top = 0.058 } = {}) {
+// top: how high the tyre's top stands above the origin, which every brake has to reach over. track: the braking track's radius, which the pads follow.
+export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = true, yoke: yokeAt = null, stand = 0, cap = null, top = 0.058, track = 0.278, mirrored = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), wire = M(0x55585e), bright = M(0xd8dbe0);
   if (part.center) return bake(centerpull(g, part, { c, dark, steel, wire, bright, M }, { face, cable, yoke: yokeAt ?? v(0, CENTER_YOKE, 0), stand, cap, top }));
   if (part.type === 'disc') {
@@ -1729,7 +1735,7 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
     return g;
   }
   const own = houseOf(part), paul = PAUL[pid(part)], salmon = M(0xc0604a), canti = part.type === 'canti', wide = CANTI[pid(part)] === 'wide';
-  const h = part.type === 'mini-v' ? 0.08 : 0.105;
+  const h = VEE_UP(part, top), taller = h - (part.type === 'mini-v' ? 0.08 : 0.105), tall = y => y + taller * Math.max(0, Math.min(1, (y - 0.036) / (h - taller - 0.036)));      // Paul-shaped arms are given in full, so they are stretched above the pad
   for (const s of [-1, 1]) {
     // Each arm is drawn for posts 45 mm out and moved sideways onto its post (o); the pad is placed on the rim by itself,
     // and its post reaches out through the arm's eye.
@@ -1739,7 +1745,7 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
     // The pad: a long black block in a holder, on a post through a stack of washers to the arm's eye.
     const longPad = !canti;
     // It follows the rim's curve, its ends rounded off.
-    const hl = longPad ? 0.029 : 0.021, follow = (x, w, h, l, ends = 0.72) => [-1, -0.93, -0.45, 0, 0.45, 0.93, 1].map((t, i) => [v(x, padAt.y - 1.8 * (t * l) ** 2, 0.004 + t * l), w * (i % 6 ? 1 : ends), h * (i % 6 ? 1 : ends)]);
+    const hl = longPad ? 0.029 : 0.021, follow = (x, w, h, l, ends = 0.72) => [-1, -0.93, -0.45, 0, 0.45, 0.93, 1].map((t, i) => [v(x, padAt.y - (t * l) ** 2 / 2 / track, 0.004 + t * l), w * (i % 6 ? 1 : ends), h * (i % 6 ? 1 : ends)]);
     loft(g, paul ? salmon : dark, follow(padAt.x, 0.0074, 0.0112, hl), v(1, 0, 0), 4.5, 12);
     if (longPad) loft(g, bright, follow(padAt.x + s * 0.0046, 0.0046, 0.0128, hl + 0.0015, 0.8), v(1, 0, 0), 4, 12);              // cartridge holder
     else if (own) loft(g, bright, follow(padAt.x + s * 0.0044, 0.0046, 0.0124, hl + 0.001, 0.8), v(1, 0, 0), 4, 12);              // and the open shoe a cantilever's pad sits in
@@ -1752,9 +1758,13 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
         geo.translate(0, 0, z + 0.0015);
         return put(g, geo, c);
       };
-      const m = a => a.map(p => p.map(e => e / 1000)), tx = paul.tip[0] / 1000, ty = paul.tip[1] / 1000, hook = canti && s > 0;
-      const slot = paul.slot ? [strap([[tx, paul.slot[0] / 1000, 0.003], [tx, paul.slot[1] / 1000, 0.003]], 5)] : [];
+      const m = a => a.slice(0, a === paul.mark ? 2 : undefined).map(([x, y, w]) => [x / 1000, canti ? y / 1000 : tall(y / 1000), w / 1000]), tx = paul.tip[0] / 1000, ty = canti ? paul.tip[1] / 1000 : tall(paul.tip[1] / 1000), hook = canti && s > 0;
+      const slot = paul.slot ? [strap(m(paul.slot.map(y => [paul.tip[0], y, 3])), 5)] : [];
       for (const a of paul.arm) flat(strap(m(a)), 0.0095, 0, slot);
+      if (FINE) {
+        const [[a, b], [c2, d]] = m(paul.mark), way = v(s * (c2 - a), d - b, 0); if (Math.abs(way.x) > Math.abs(way.y) && way.x < 0 !== mirrored) way.negate();   // up an upright arm, left to right along a flat one
+        rae(g, M(inkOn(part.color ?? SILVER)), paul.mark[2] / 1000, v(X(s * (a + c2) / 2), (b + d) / 2, 0.0095), way, v(0, 0, 1), mirrored);
+      }
       // The nut that sets the spring: round, polished, with flats for a spanner, and the bolt into the post through its middle.
       const turnZ = [0, -Math.PI / 2, 0], at = [boss.x, boss.y, 0];
       turned(g, dark, [[-0.004, 0], [-0.004, 0.0098], [0.0002, 0.0098], [0.0002, 0]], at, 18, turnZ);
@@ -2304,6 +2314,7 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
     const n = FINE ? 72 : 24, dial = Array.from({ length: n }, (_, i) => { const q = i / n * Math.PI * 2, r = 0.0148 - 0.0011 * Math.max(0, Math.cos(q * 12)); return [o[1] + Math.cos(q) * r, o[0] + Math.sin(q) * r]; });
     cast(k, M(0xd8652a), dial, 0.0178, 0.0226, 0.0008);
     cast(k, c, arm([[0.001, -0.001, 0.0088], [0.014, 0.0095, 0.0062], [0.028, 0.022, 0.0052]]), 0.0226, 0.0272, 0.001);
+    if (FINE) rae(k, M(inkOn(part.color ?? SILVER)), 0.0046, at(0.0272, 0.0145, 0.0192), v(0, -0.0125 * e, -0.014), v(1, 0, 0));      // on the arm, read from beside the bike
     cast(k, c, arm([[-0.003, 0.012, 0.007], [-0.015, 0.02, 0.0056], [-0.025, 0.026, 0.0052]]), 0.009, 0.014, 0.001);
     rod(k, dark, 0.0036, at(0.0175, 0.0245, -0.02), at(0.0175, 0.0275, -0.034), 12);
     rod(k, steel, 0.0022, at(0.0175, 0.024, -0.016), at(0.0175, 0.0245, -0.022), 8);
@@ -2668,6 +2679,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     if (own?.neck) own.neck({ g, M, part, c, at, top, neck, clamp, out, axis, side, down });
     else if (part.cush) hinged(g, M, part, c, e, at, side, down, out);
     else loft(g, c, [[e(0.1), 0.029, 0.036], [e(0.35), 0.0265, H], [e(0.7), 0.0265, H], [e(1.02), 0.033, H + 0.002]], side, 3.4, 18);
+    if (FINE && pid(part) === 'paul-boxcar') for (const s of [-1, 1]) rae(g, M(inkOn(part.color ?? SILVER)), 0.0054, at(e(0.545), side, s * 0.01325), out.clone().multiplyScalar(-s), side.clone().multiplyScalar(s));      // along both sides
     // The bar clamp: the stem's own half behind the bar, a separate faceplate in front with a gap above and below.
     const W = big ? 0.046 : 0.038, R = barR + 0.0025, seat = new THREE.Quaternion().setFromUnitVectors(v(0, 0, 1), out), hug = (a0, a1, r0, r1, w, x = 0) => {
       const q = [], n = FINE ? 14 : 6;

@@ -47,7 +47,7 @@ function paint(cv, id) {
   // the picture is cut out on a sheet of its own, since some have holes in them
   const s = document.createElement('canvas'); s.width = s.height = N; const p = s.getContext('2d'); p.translate(N / 2, N / 2 - 30); p.scale(72, 72); p.lineWidth = 0.06; p.lineCap = p.lineJoin = 'round'; p.fillStyle = p.strokeStyle = hot; PICTURES[g.of ?? id]?.(p);
   c.drawImage(s, -N / 2, -N / 2);
-  const name = g.name.split(',')[0].replace(/^(Innova|Discraft|Axiom|Latitude 64) /, '').toUpperCase(); c.textAlign = 'center'; c.textBaseline = 'middle';
+  const name = (g.mold ?? g.name).toUpperCase(); c.textAlign = 'center'; c.textBaseline = 'middle';
   let size = 42; do c.font = `900 italic ${size}px Decal, "Avenir Next Condensed", "Arial Narrow", sans-serif`; while (c.measureText(name).width > 176 && --size > 14);
   c.fillText(name, 0, 34);
   c.font = '700 21px Print, "Avenir Next", Arial, sans-serif'; c.fillText(g.flight.split('/').map(v => v.trim()).join('   '), 0, 70);

@@ -38,6 +38,7 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   (`state.hung`) they mark a stash 60-700 m away as the waypoint. Not offered again by the same rider for 3 minutes.
   On foot (walk-around mode), a rider going by within 6 m shows on the panel and ✕/Space hangs out with no card (`hangOnFoot`): they
   stop in front of you and chat, handing you a smoke or a beer you're out of (it goes in the bag); walk 10 m off or get on and they ride on.
+- With nothing to fix it with (Finn, 2026-12-29: "it just keeps appending this thing into the top message bar. So just have something more clear for that"), the button says it once: what you need, where it is sold, what the nearest shop asks. It goes on the list as "Get the broken front spoke fixed" with the star to that shop (`troubleMission` in main.js, `lacking` in breakdowns.js, `state.trouble.told`), and the button is free for other things until you have what it takes. NOT JUDGED.
 - Room for everyone (Finn, 2026-12-25: "there's a lot of like riders in the game and their bikes just like overlapping into each other. Just make
   sure they have their space"). `elbows.js` knows how much ground a bike (standing or laid down) and a person take. Before, in half an hour with
   a party on The Big Ring pairs of them were inside one another for 35 minutes added up; now for about 12 seconds, nearly all of it brushing by as 21

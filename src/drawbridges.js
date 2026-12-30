@@ -111,7 +111,8 @@ export const posts = D => D.gates.map((u, i) => {
 // them: mended(id) gives false for one still stuck, anything else and it works. Asked every frame, so one mended is seen to move there and then.
 export const STORY_DRAWS = DRAWS.filter(D => D.id).map(D => { const ends = [along(D, D.gates[0] - 1.5), along(D, D.gates[1] + 1.5)]; return { id: D.id, name: D.name, kind: D.kind, stuck: D.story, at: ends[0], ends }; });
 let mended = null;
-export function ask(f) { mended = f; if (laid) heed(); }
+// then: it is as it was in another month, or is again, so nothing is seen to move (year/april.js).
+export function ask(f, then = false) { mended = f; if (then) for (const D of DRAWS) D.told = false; if (laid) heed(); }
 function heed(out) {
   DRAWS.forEach((D, i) => {
     if (!D.id) return;

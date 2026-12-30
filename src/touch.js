@@ -72,7 +72,6 @@ const STYLE = `
     body.touching .lowcue { bottom: 212px !important; }
     body.touching #offpanel { top: 56px !important; }
     body.touching #offpower { bottom: 195px !important; }
-    body.touching #throwpad { bottom: 212px !important; }
     body.touching #startcard { top: calc((100vh - 142px) / 2) !important; max-height: calc(100vh - 256px) !important; }   /* between the top row and the thumbs */
     body.touching #photoTitle { top: 56px; } body.touching #photoBar { bottom: 200px; font-size: 12px; }
     body.touching #sipmeter { bottom: 230px !important; right: 14px !important; }

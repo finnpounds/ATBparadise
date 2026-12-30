@@ -133,6 +133,16 @@ export function bellows() {
   top.add(leaf(0)); root.add(leaf(0), top, skin, solid([[C(0.016, 0.03, 0.24, 10).rotateX(PI / 2), 0xc9983e, 0, 0.02, -0.32]]));
   return { root, handle: new THREE.Vector3(0, 0, 0.36), open(k) { top.position.y = 0.05 + 0.13 * k; top.rotation.x = -0.16 * k; skin.scale.y = 0.05 + 0.12 * k; skin.position.y = 0.025 + 0.06 * k; }, up: k => 0.05 + 0.13 * k + 0.057 * k };
 }
+// Pumping them (Finn, 2026-12-29: "instead of hold to breathe in ... pump the bellows"): a press pushes the handle down and it comes up again by itself, full in about half a second. Held, it goes on at that pace.
+// push(full) as each begins, full: how far up it had come, 0 to 1; each(air, dt) every frame. Till done() says so.
+export function* pump({ S, sound, input }, done, push, each) {
+  let air = 1, down = false; S.hint(S.btn('go', 'Pump the bellows')); yield;
+  while (!done()) {
+    const dt = yield; if (!down && air > 0.1 && (input.press || input.held && air >= 1)) { down = true; sound.tone({ noise: true, freq: 600 + 500 * air, len: 0.2 + 0.35 * air, vol: 0.05 + 0.08 * air }); input.rumble?.(0.15 + 0.25 * air, 0.2, 90); push(air); }
+    air = down ? Math.max(0, air - dt * 4.5) : Math.min(1, air + dt * 1.9); if (down && !air) { down = false; sound.tone({ noise: true, freq: 380, len: 0.45, vol: 0.03 }); } each(air, dt);
+  }
+  S.hint();
+}
 // A big jar with its lid off, and lights that come and go: motes(n) in all, put where each is by set(i, p, k).
 export const bigJar = () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.17, 20, 1, true).translate(0, 0.085, 0), new THREE.MeshLambertMaterial({ color: 0xdcefe8, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })), solid([[new THREE.TorusGeometry(0.06, 0.003, 6, 24).rotateX(PI / 2), 0xdcefe8, 0, 0.17, 0], [C(0.06, 0.06, 0.005, 20), 0xcfe0da, 0, 0.003, 0]])); return g; };
 export function motes(n, color = 0xd8ff6a, size = 0.05) {

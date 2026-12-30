@@ -62,7 +62,7 @@ export function things(state) {
   if (kitRoom(state)) add({ key: 'camp', name: [SHELTERS[c.shelter]?.name, c.bag && 'sleeping bag and pad'].filter(Boolean).join(', '), kind: 'camp', size: kitRoom(state), kg: (c.shelter ? 1.2 : 0) + (c.bag ? 1.1 : 0), must: true });
   if (CHAIRS[c.chair]) add({ key: 'chair', name: CHAIRS[c.chair].name, kind: 'small', size: c.chair === 'hex' ? 0.5 : 0.25, kg: CHAIRS[c.chair].kg });
   for (const q of state.parcels ?? []) add({ key: `parcel:${q.key}`, name: 'Parcel', kind: 'parcel', size: q.size, kg: 1.2 * q.size, must: true });
-  if (state.boats?.oru && !state.boats.afloat) add({ key: 'oru', name: 'Oru Inlet kayak, folded', kind: 'oru', size: 1, kg: 9.1, big: true });   // boats.js
+  if (state.boats?.oru && !state.boats.afloat) add({ key: 'oru', name: 'Crease kayak, folded', kind: 'oru', size: 1, kg: 9.1, big: true });   // boats.js
   if (state.boats?.raft) add({ key: 'raft', name: 'Packraft, rolled up', kind: 'small', size: 0.5, kg: 2.4 });
   // Hobby gear: in Story mode only what you were given or bought there (yours.js).
   const rods = yours(state, 'rods');
