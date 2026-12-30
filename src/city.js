@@ -134,11 +134,12 @@ export function createCity(C, ways = []) {               // ways: the map's name
     return ((low[k] * (1 - a) + low[k + 1] * a) * (1 - b) + (low[k + W] * (1 - a) + low[k + W + 1] * a) * b) / 1000;
   }
   // The wall, fence or lamp in the way of something `body` wide at (x, z): [nx, nz, depth] out of it, or null.
-  function blocked(x, z, body) {
+  function blocked(x, z, body, walls_only = false) {     // walls_only: buildings, and no fence or post (viewroom.js)
     const k = at(x, z);
     if (k < 0 || !near[k]) return null;
     let best = null;
     for (const o of walls.get(key(Math.floor(x / TILE), Math.floor(z / TILE))) ?? NONE) {
+      if (walls_only && !o.rings) continue;
       if (o.post) { const dx = x - o.post[0], dz = z - o.post[1], d = Math.hypot(dx, dz), r = (o.post[2] ?? 0.1) + body; if (d < r && d > 0 && (!best || r - d > best[2])) best = [dx / d, dz / d, r - d]; continue; }
       if (o.line) {
         const [ax, az, bx, bz] = o.line, ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), dx = x - ax - ex * t, dz = z - az - ez * t, d = Math.hypot(dx, dz), r = 0.06 + body;

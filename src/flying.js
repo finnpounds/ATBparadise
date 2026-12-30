@@ -18,6 +18,7 @@ import * as US from './units.js';
 import { wingMesh } from './paraglide.js';
 import * as helifix from './helifix.js';
 import * as call from './helicall.js';
+import { createRoom, landUnder, slip } from './viewroom.js';
 import { heliMesh, heliPilot, createWash } from './heliMesh.js';
 import { createHeliCat } from './helicat.js';
 
@@ -573,11 +574,12 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     poseBike(m, bike);
     M.decompose(m.position, m.quaternion, S);
   }
-  const ground = (x, z) => Math.max(world.height(x, z), bunty?.deck?.(x, z) ?? -Infinity);   // a raft is something to land on
+  const room = createRoom(camera), ground = (x, z) => Math.max(landUnder(x, (hf?.y ?? 1e9) + 0.1, z), bunty?.deck?.(x, z) ?? -Infinity);   // a raft is something to land on
   let far = 0, high = 0, sunk = 0;                                   // the camera stood off for something on a rope
   function heliFrame(dt, input) {
     dt = Math.min(dt, 0.05);
     stepHeli(hf, dt, { pitch: input.pitch, roll: input.roll, up: input.up }, ground, world.HALF);
+    slip(hf, dt, ground(hf.x, hf.z));                   // under a deck it slides out, and doesn't jump up on top of it (viewroom.js)
     bunty?.fly(dt, hf, !!input.seeds);
     heliPlace();
     spin = Math.min(1, spin + dt / 2);
@@ -590,7 +592,10 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const V = bunty?.view?.(hf), e1 = 1 - Math.exp(-1.6 * dt); far += ((V?.back ?? 0) - far) * e1; high += ((V?.up ?? 0) - high) * e1; sunk += ((V?.down ?? 0) - sunk) * e1;
     const back = 13 + far + hf.v * 0.12, cx = Math.sin(camYaw), cz = Math.cos(camYaw), gx = hf.x - cx * back, gz = hf.z - cz * back;
     tip += ((hf.pitch < -0.24 ? hf.pitch + 0.24 : Math.max(0, hf.pitch)) - tip) * (1 - Math.exp(-3 * dt));
-    camera.position.lerp(Q.set(gx, Math.max(hf.y + 4.5 + high - tilt * 4 - tip * 9, world.height(gx, gz) + 1.5), gz), 1 - Math.exp(-5 * dt));
+    P1.set(hf.x, hf.y + 2, hf.z); room.begin(P1);
+    const up = hf.y + 4.5 + high - tilt * 4 - tip * 9;
+    camera.position.lerp(Q.set(gx, Math.max(up, landUnder(gx, up, gz) + 1.5), gz), 1 - Math.exp(-5 * dt));
+    room.end(dt, P1, 3.5);
     camera.lookAt(hf.x + cx * 8, hf.y + 1.2 - sunk + tip * 7, hf.z + cz * 8);
     const agl = Math.max(0, hf.y - ground(hf.x, hf.z)), raft = bunty?.deck?.(hf.x, hf.z) > -Infinity, wet = !raft && world.surfaceAt(hf.x, hf.z) === 'water';
     const out = hf.onGround && Math.abs(hf.v) < 1.5 ? (raft ? 'On the raft' : wet ? 'On the water: find dry ground to get out' : `${input.pad ? 'Triangle or d-pad' : 'Enter'}: get out with the bike`) : '';

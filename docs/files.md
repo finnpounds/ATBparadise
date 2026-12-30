@@ -233,6 +233,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
 | `src/freefall.js` | The hang glider folded in the air, no rendering: falling (`stepFall`), folding and opening (`foldWing`, `openWing`, `stepOpen`), when it has to open by itself (`mustOpen`), whether there is room to fold it (`mayFold`). flying.js runs and draws it. |
 | `src/plane.js`, `src/planeland.js`, `src/planesky.js`, `src/planespots.js` | The planes' rules, no rendering: how one flies, takes off, lands and does its loops; what is under it; towns in the sky; where they wait (written by `tools/planespots.mjs`). |
+| `src/viewroom.js`, `tools/viewcheck.mjs` | Room for a camera and for the helicopter: decks overhead as slabs, how much of a line is open, coming in and going out. viewcheck.mjs is what check.mjs asks of it. |
 | `src/planes.js`, `src/planeMesh.js`, `src/craftMesh.js` | The planes in the game, flown in flying.js's frame, and how they look. |
 | `tools/planecheck.mjs` | Flies every plane without the game, and the drone up a hill by itself; check.mjs runs it. |
 | `tools/planespots.mjs` | Finds a bank with clear water or a level field or a clearing for each plane on every island and writes `src/planespots.js`. |
@@ -539,13 +540,13 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/zones.js` | Seasons that differ inside one map (Four Winds, slightly on Wheelhouse Island): how cold a place's year is (`chillAt`), the season there (`seasonHere`), the look to draw it in (`seasonsAt(t).at(x, z)`), which waters are frozen, the morning's extra line. No rendering. |
 | `src/plows.js`, `src/crewMesh.js` | Winter crews: which ways are salted, plowed or groomed (`ways`, `keptAt`), the snow left on them (`snowAt`), and the plow truck and trail groomer that come by. plows.js has no rendering; crewMesh.js draws the two machines. |
 | `src/ski.js` | How skis ride: leaning, carving, skidding, tucking, skating, hockey stops, loading a hop, the air, landings, falls, sliding rails. No rendering; not the bike's physics. |
-| `src/skiing.js` | Skiing put to work in the game: skis on and off, the skier written onto `bike` for the rest of the game, a run's tally, rumble, words, the lifts' side of it. main.js `skiFrame` calls it. |
+| `src/skiing.js` | Skiing put to work in the game: the runs' snow coming and going with the season (`standing`), skis on and off, the skier written onto `bike` for the rest of the game, a run's tally, rumble, words, the lifts' side of it. main.js `skiFrame` calls it. |
 | `src/skiMesh.js` | How it looks: skis, boots, poles and the body on them, spray, powder and tracks, the runs' combed snow and bamboo poles. |
 | `src/airsound.js` | The wind round a wing you hang from (hang glider, paraglider, the second story's glide), all made from noise. `sound.air`. |
 | `src/skisound.js` | Edges, skids, soft snow, a rail, wind, landings and poles, all made from noise. |
-| `src/powder.js` | Deep snow to ski: the powder lines (`LINES` in skiruns.js), the pillows on them, and `snowWorld`, the world with that snow on it, which only skis are given. |
-| `src/groom.js` | The snow the ski runs are filled with so that they roll; there for skis only, under the parks |
-| `src/snowpark.js` | What is built of snow on the ski runs: the parks' jumps and rails, the side hits; there for skis only |
+| `src/powder.js` | Deep snow to ski: the powder lines (`LINES` in skiruns.js), the pillows on them, and `world`, the land with that snow on it. |
+| `src/groom.js` | The snow the ski runs are filled with so that they roll, under the parks; there for everybody while snow lies |
+| `src/snowpark.js` | What is built of snow on the ski runs: the parks' jumps and rails, the side hits; there for everybody while snow lies |
 | `src/glades.js` | Tree runs: where the woods beside the ski runs are thinned to ski through |
 | `src/pistes.js`, `src/skiruns.js` | The ski runs: skiruns.js is the list (written by `tools/skiruns.mjs`, never by hand), pistes.js measures them, marks them green, blue or black, and fells the trees on them (`cutRuns`). |
 | `src/skishape.js` | High Flange's own ski runs given rollers and steep pitches between what crosses them (`stretch` is one free piece). Called by `layPlateaus`, no rendering. |

@@ -5002,6 +5002,11 @@ if (OPEN.includes(MAP_ID)) {
     for (const b of bad) expect(false, b);
     if (said) console.log(`Jobs in the air, flown by a bot: ${said}`);
   }
+  {                           // The camera and the helicopter in tight places (viewroom.js): as it was in the open, never thrown from under a deck to over it
+    const { checkViews } = await import('./tools/viewcheck.mjs'), { bad, said } = checkViews();
+    for (const b of bad) expect(false, b);
+    console.log(`The camera in tight places: ${said}`);
+  }
   {                           // The people behind the newest things (newfolk.js) and the job each has
     const { checkFolk } = await import('./tools/folkcheck.mjs'), { bad, said } = checkFolk();
     for (const b of bad) expect(false, b);
@@ -8191,7 +8196,7 @@ if (world.PARKS) {
     const plain = jump(() => ({})), spun = jump(s => ({ steer: s.left > 0.5 ? 1 : 0 })), stuck = jump(s => (s.air > 0.1 ? { hop: true, pitch: 1 } : { hop: false }));
     expect(plain.has('pop') && plain.has('land') && !plain.has('fall'), 'a plain jump off a kicker did not land'); expect(spun.ev.some(e => e.kind === 'trick' && /\d{3}/.test(e.name)) && !spun.has('fall'), `a spin off a kicker: ${spun.ev.map(e => e.name ?? e.why ?? e.kind).join(', ')}`); expect(stuck.has('trick') || stuck.has('fall'), 'a flip held all the way round is neither landed nor fallen'); }
   { const w = hill((x, z) => -0.25 * z + (z > 40 && z < 46 ? 0.9 * ((z - 40) / 6) ** 2 : 0)), { ev } = go(w, 13, 5, (t, s) => ({ steer: s.z > 36 ? 0.8 : 0 })); expect(ev.some(e => e.kind === 'land') && !ev.some(e => e.kind === 'trick' || e.kind === 'fall'), `a bump met in mid-turn: ${ev.map(e => e.name ?? e.why ?? e.kind).join(', ')}`); }
-  // What is built on the runs, for skis only: laying it moves nothing and is not there for the bike. Every jump and side hit throws you and lets you down on your feet, every rail is come onto from its ramp with no hop,
+  // What is built on the runs: laying it moves nothing and is not there till the snow is (setSnowed). Every jump and side hit throws you and lets you down on your feet, every rail is come onto from its ramp with no hop,
   // and the tree runs can be skied by somebody who looks for the gaps.
   const { powder, spotOnLine } = await import('./src/powder.js'), { createPark } = await import('./src/snowpark.js'), { createGroom } = await import('./src/groom.js'), { glades, gladeAt } = await import('./src/glades.js'), t1 = performance.now(), pow = powder(world), powMs = performance.now() - t1;
   const t2 = performance.now(), groom = createGroom(pow.world, () => runs), park = createPark(groom.world, () => runs); groom.lay(); const groomMs = performance.now() - t2; park.lay(); const parkMs = performance.now() - t2; expect(all() === had && park.world.GRINDS.length === world.GRINDS.length + park.rails.length, 'the park moved something');
@@ -8255,6 +8260,23 @@ if (world.PARKS) {
   expect(!stuckOn.length, `powder lines: ${stuckOn.slice(0, 6).join('; ')}`);
   expect(!pow.list.length || pillows >= pow.list.length * 6 && Math.max(...hops) > 1, `powder lines have too little on them: ${pillows} pillows on ${pow.list.length}, at most ${Math.max(...hops)} hops`);
   if (pow.list.length) console.log(`\nPowder: ${pow.list.length} lines, ${pillows} pillows (${(tall.reduce((a, b) => a + b, 0) / tall.length * 3.28).toFixed(1)} ft over the slope below on average, ${(Math.max(...tall) * 3.28).toFixed(1)} at most), ${(hops.reduce((a, b) => a + b, 0) / hops.length).toFixed(1)} hops a run down one, laid in ${powMs.toFixed(0)} ms; deep snow on 30%: ${(backed * 2.237).toFixed(0)} mph weight back, ${(level * 2.237).toFixed(0)} level, ${(dug * 2.237).toFixed(0)} on the tips.`);
+  // All of it stands for everybody while snow lies (Finn, 2026-12-30: "when you ski or like equip the skis, all the ski jump stuff spawns in. Is that the best way to do it?"): in the height the bike, feet and riders
+  // go by, never in the ground under it, and gone again with the snow. A bike goes off every jump and comes down on its wheels, and a trail over a run has no bank on it that would stop one.
+  if (runs.length) {
+    const parts = [...runs, ...pow.list], cover = (x, z, y) => { const a = pow.over(x, z, y), b = groom.over(x, z, y + a); return a + b + park.over(x, z); }, spots = [...park.list.map(f => [f.x - f.ux, f.z - f.uz]), ...parts.map(p => p.pts[p.pts.length >> 1])];
+    const were = spots.map(q => world.height(...q)), under = spots.map(q => world.height(...q, false)), full = spots.map(q => park.world.height(...q)); world.setSnowed(cover);
+    expect(spots.every((q, i) => Math.abs(world.height(...q) - full[i]) < 1e-9 && world.height(...q, false) === under[i] && world.height(...q) >= were[i]) && spots.some((q, i) => world.height(...q) > were[i] + 0.5), 'the snow on the runs is not one ground for everybody');
+    const thrown = []; let best = 0, bank = 0, where = '';
+    for (const f of park.list.filter(f => !f.rail)) for (const v of [6, 11]) {
+      const b = createBike(f.x - f.ux * (f.up + 3), f.z - f.uz * (f.up + 3), Math.atan2(f.ux, f.uz), world); b.vx = f.ux * v; b.vz = f.uz * v; let air = 0, low = 0;
+      for (let t = 0; t < 3; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, world); if (!b.grounded) best = Math.max(best, air += DT); else air = 0; low = Math.min(low, b.y - world.height(b.x, b.z)); }
+      if (b.looped || low < -0.3) thrown.push(`${f.kind} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}, ${v} m/s${b.looped ? ': over' : ` ${low.toFixed(2)} m into it`}`);
+    }
+    for (const p of PATHS) for (let i = 2; i < p.pts.length; i += 2) { const [ax, az, bx, bz] = p.pts.slice(i - 2, i + 2), n = Math.ceil(Math.hypot(bx - ax, bz - az)) || 1; let last = null; for (let k = 0; k <= n; k++) { const q = [ax + (bx - ax) * k / n, az + (bz - az) * k / n], h = world.height(...q), y = world.unsnowed(...q), steeper = last && Math.abs(h - last[0]) - Math.abs(y - last[1]); if (steeper > bank) { bank = steeper; where = p.name; } last = [h, y]; } }
+    expect(thrown.length <= park.list.length * 0.04, `a bike over the skis' jumps: ${thrown.length}: ${thrown.slice(0, 6).join('; ')}`); expect(bank < 0.75, `the snow of a run is ${bank.toFixed(2)} m a metre steeper than the ground on ${where}`);
+    for (const p of parts) p.off = true; expect(spots.every((q, i) => world.height(...q) === were[i]), 'a run\'s snow is there when it has gone'); for (const p of parts) p.off = false; world.setSnowed(null); expect(spots.every((q, i) => world.height(...q) === were[i]), 'the snow did not go');
+    console.log(`\nThe runs' snow for a bike: ${best.toFixed(1)} s in the air at most off its jumps, trails over them at most ${(bank * 100).toFixed(0)}% steeper than their own ground`);
+  }
   // The rails that were laid, from both ends, hopped onto from the snow.
   const slid = [], poor = [];
   for (const g of world.GRINDS.filter(g => g.laid)) for (const way of [1, -1]) {
@@ -10434,8 +10456,9 @@ if (world.REPAIRS || acted.length) {
   S.say(10); S.dusk(null); S.ease(60); if (S.now(true) !== 10) bad.push('the evening goes on into the morning');
   expect(!bad.length, `the hour in the stories: ${bad.join('; ')}`);
   // Nobody is sent to bed by daylight (Finn, 2026-12-30: "it says go to bed, but like it's the day"): every free stretch in Story mode that ends in bed is after sunset, or has its evening coming.
-  const { readFileSync, readdirSync } = await import('node:fs'), light = [], hours = { APRIL1: 1.5, OCT: 7.6, JAN: 10.5, EVENING: 9.6 }; let beds = 0;
-  for (const f of readdirSync('src/year')) for (const l of readFileSync(`src/year/${f}`, 'utf8').split('\n')) { if (!/D\.taken\(bed,|bedtime\(D, bed,/.test(l) || /function\* bedtime/.test(l)) continue; beds++; const at = /hour: ([\d.]+)(?:, dusk: ([\d.]+))?(?:, month: (\w+))?/.exec(l), t = hours[at?.[3] ?? (f === 'slope.js' ? 'JAN' : '')], h = +(at?.[2] ?? at?.[1]); if (!at || t === undefined || h < sunTimes(t).set + 0.3) light.push(`${f} at ${h}`); }
+  const { readFileSync, readdirSync } = await import('node:fs'), { climateOf } = await import('./src/climate.js'), { YEAR_MAPS } = await import('./src/maps.js'), light = [], hours = { APRIL1: 1.5, OCT: 7.6, JAN: 10.5, EVENING: 9.6 }; let beds = 0;
+  for (const f of readdirSync('src/year')) for (const l of readFileSync(`src/year/${f}`, 'utf8').split('\n')) { if (!/D\.taken\(bed,|bedtime\(D, bed,/.test(l) || /function\* bedtime/.test(l)) continue; beds++; const at = /hour: ([\d.]+)(?:, dusk: ([\d.]+))?(?:, month: (\w+))?/.exec(l), t = hours[at?.[3] ?? (f === 'slope.js' ? 'JAN' : '')], h = +(at?.[2] ?? at?.[1]), on = YEAR_MAPS[f.slice(0, -3)];      // (by the sun of the island the scene is on, not of the one this runs for)
+    if (!at || t === undefined || !on || h < sunTimes(t, climateOf(on)).set + 0.3) light.push(`${f} at ${h}`); }
   expect(beds === 4 && !light.length, `Story mode's ${beds} evenings that end in bed (4 were known); by daylight: ${light.join(', ')}`);
 }
 // Two functions of one name inside another is no error in JavaScript: the later one quietly wins (2026-12-28: the hands' work by the fire took over the trail work's). Looked for in the big ones.

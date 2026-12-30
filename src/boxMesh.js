@@ -55,7 +55,7 @@ export function createBoxMesh({ scene, world, state, itemFor }) {
   const glints = Array.from({ length: GLINTS }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, transparent: true, depthWrite: false, fog: false })); m.visible = false; m.scale.setScalar(0); scene.add(m); return m; }); { const map = star(); for (const g of glints) g.material.map = map; }
   let shown = [], turn = 0, gone = false;
   function make(b) {
-    const flat = b.deck ? 0 : 1, n = Math.abs(Math.round(b.x * 3 + b.z)), sh = shapes(b.style, n), g = new THREE.Group(), y = world.height(b.x, b.z, !!b.deck), nx = world.height(b.x + 0.4, b.z, false) - world.height(b.x - 0.4, b.z, false), nz = world.height(b.x, b.z + 0.4, false) - world.height(b.x, b.z - 0.4, false);
+    const flat = b.deck ? 0 : 1, n = Math.abs(Math.round(b.x * 3 + b.z)), sh = shapes(b.style, n), g = new THREE.Group(), y = world.height(b.x, b.z, !!b.deck) + (b.deck ? 0 : world.snowed(b.x, b.z)), nx = world.height(b.x + 0.4, b.z, false) - world.height(b.x - 0.4, b.z, false), nz = world.height(b.x, b.z + 0.4, false) - world.height(b.x, b.z - 0.4, false);
     const body = new THREE.Mesh(sh.body, mat), lid = new THREE.Mesh(sh.lid, mat); lid.position.set(0, sh.s.h, -sh.s.d / 2); body.castShadow = true; g.add(body, lid);
     const lock = sh.lock && locked(state, b) ? new THREE.Mesh(sh.lock, mat) : null; if (lock) g.add(lock);
     g.position.set(b.x, y - 0.02, b.z); g.scale.setScalar(BIG);

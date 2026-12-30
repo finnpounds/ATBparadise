@@ -11,6 +11,7 @@ import { createWash } from './heliMesh.js';
 import { person, live } from './peopleMesh.js';
 import { shown, shownBody } from './showing.js';
 import * as US from './units.js';
+import { fit, toward } from './viewroom.js';
 
 export const NAMES = Object.fromEntries(Object.entries(CRAFT).map(([k, c]) => [k, c.name.replace(/^T/, 't')]));       // Claude's names
 const WHAT = { sea: 'a seaplane', land: 'a plane on fat tires', quill: 'a little glider that goes straight up', brevet: 'a fast two-seater that goes straight up', dropper: 'a seaplane that goes straight up', whip: 'a swallow of a stunt plane that points its engines', adjuster: 'a gull-winged two-ended thing that points its engines', flatpedal: 'a flying platform' };
@@ -167,7 +168,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
     if (on && p.v > 5 && Math.random() < dt * 9) input.jolt?.(0.05 + 0.1 * Math.random(), 0.12, 50);
   }
   // ---- The camera: behind and over the tail, farther back the faster, leaning a little into the turn; it holds still while you go round a loop in front of it ----
-  const eye = new THREE.Vector3(), aim = new THREE.Vector3();
+  const eye = new THREE.Vector3(), aim = new THREE.Vector3(), head = {}; let clear = 1;
   function view(dt, p, input) {
     swing = ease(swing, (input.lookX || 0) * 2.7, 6, dt); tilt = ease(tilt, input.lookY || 0, 6, dt);
     const C = CRAFT[cur.kind], hover = p.mode === 'hover'; if (C.drone) swing = 0;
@@ -184,6 +185,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
     eye.lerp(Q.sub(p), 1 - Math.exp(-5 * dt)); camera.position.copy(eye).add(p);
     const floor = over(camera.position.x, camera.position.z, camera.position.y), least = floor.y + 1.1;
     if (camera.position.y < least) { camera.position.y = least; eye.y = least - p.y; }
+    head.x = p.x; head.y = p.y + 1.2; head.z = p.z; const want = fit(head, camera.position); clear = toward(clear, want, back, dt); if (clear < 1) camera.position.sub(p).multiplyScalar(Math.max(clear, 0.35)).add(p);     // something behind it: in close (viewroom.js)
     if (shake > 0) camera.position.y += Math.sin(performance.now() / 23) * shake * 0.12;
     aim.set(p.x + cx * 9, p.y + 1.9 + Math.sin(tip) * 7, p.z + cz * 9);
     camera.lookAt(aim); roll = ease(roll, p.free || hover ? 0 : clamp(p.bank, -1.2, 1.2), 3, dt); camera.rotateZ(-0.22 * roll);
