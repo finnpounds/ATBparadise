@@ -6,7 +6,7 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
   right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 200 km, more on gravel and
   rock and on perished tyres; or a pinch flat on one in 25 of the rim strikes 1.5 m/s or more past the tyre's limit: Finn, 2026-12-21, "Make rear flats happen less"; ridden hard on Four Winds,
-  a flat every 100 km or so where it was 9), a snapped chain (only a chain under 35% stood on, or under 20%),
+  a flat every 100 km or so where it was 9), a snapped chain (1 in 150 km of standing hard),
   a loose stem (shaking ground), a broken spoke (huge landings, knocks the wheel to 55% true). Never two within 8 km of the last being fixed, none in a new save's
   first 8 km, none in free build; a settings checkbox (`breakdowns`, on by default) turns them off. `state.trouble`; `troubled()` changes the
   tune (a flat drags and squirms, `snapped` in physics.js drives nothing so pedalling scoots at a walk, a loose stem slows `quick`). Fixed
@@ -127,7 +127,7 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   (`BARKEEP`: Sal, Dottie, Hal, Mags, Lefty) sells a rumour for a beer (or 2 caps): the best stash not found or marked, a grail first, as a tip. A
   regular needs a real part (`wantedPart`, half the time one you have spare; pays 3 + 2 × its trade-in, left behind the bar) or a camera photo of a
   deer, goose, rabbit, squirrel, cat or Kai (`PHOTO`; photo.js calls `shot`). Lend a whole kept bike (`state.lent`, rider save): back in the garage
-  after 4 km of your riding, its parts a few % worn, with a gift. With day and night on: the sunset ride (12:00 to 17:24; two riders wait on the
+  after 4 km of your riding, with a gift. With day and night on: the sunset ride (12:00 to 17:24; two riders wait on the
   highest top you can reach by 18:00) and, on a party night from 15:00, the party run (ice and a six-pack from the corner store, or the DJ's speaker
   from the post office, picked up by stopping there, back before 21:00). The board's lost and found: a kendama or disc lies 1.6 m off a named trail
   300-1100 m away, the star within 40 m of it. Kai's hill climb: from the lowest point in the last 1.8 km of the way from the bar to the top with the

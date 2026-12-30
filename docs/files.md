@@ -59,9 +59,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/itemMesh.js` | Found parts lying on their own (as they come out of a box, on a blanket at a swap meet), the repair stand. |
 | `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
-| `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
-| `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
-| `src/shopkeep.js` | What a shop does and has beyond its shelves: housing off the roll and recabling, the clip-in corner, the full service, which shops sell beer, what the shopkeeper says. No rendering; workshop.js shows it. |
+| `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, Play build) and, at a workshop, its Shop tab. |
+| `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, lube, beer and cigarettes. |
+| `src/shopkeep.js` | What a shop does and has beyond its shelves: housing off the roll and recabling, the clip-in corner, which shops sell beer, what the shopkeeper says. No rendering; workshop.js shows it. |
 | `src/aroundbike.js` | Going round the bike to pick a part (workshop.js "Around the bike"): where on the bike each part is pointed at (`spotAt`), dots kept apart on the screen (`apart`), which part a push of the stick goes to (`toward`). No drawing. |
 | `src/partglow.js` | The cream outline round the part you are on there. |
 | `src/workshop.css` | How the parts screen looks (docs/screens.md, "The parts screen as a catalog"). Its letters are in `vendor/fonts` (Barlow, SIL Open Font License, the licence beside them). |

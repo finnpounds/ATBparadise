@@ -33,7 +33,7 @@ The world's own bike companies, what they call their parts, and how good each pa
 - **Three makers with a look of their own** (Finn, 2026-12-28: "what would you add?"; "one bike brand that's all drillium parts would be crazy"; "different design aesthetics throughout the different ones, and maybe there's ones of
   different eras, like the older stuff's all more like" silver and drilled; brands "like Paul and White Industries, where everything is like super cool and angular and distinctive, but also like a really nice accent piece on kind of
   like an old bike"). 44 parts, `src/makerparts.js` is the data, `src/houses.js` draws what you know each maker by, and `partMesh.js` the clamps and bearings every such part has.
-  - **Mostly Air** (Dropout, 1979): one person with one drill press. A part in every slot that can take holes, 5 to 100 g lighter each. They wear 1.6 times as fast as their grade says (`FRAIL` in brands.js), and a bike with ten
+  - **Mostly Air** (Dropout, 1979): one person with one drill press. A part in every slot that can take holes, 5 to 100 g lighter each. (They wore 1.6 times as fast until wear was cut, 2026-12-29, so the holes cost only money now.) And a bike with ten
     drilled parts on it, anybody's, whistles from about 18 mph (`whistle` in tune.js, `flute` in sound.js; eight parts whistle faintly).
   - **Kitewright** (Clearanceville, 2014): flat facets, one broad chamfer, kite-shaped windows and one bright color down inside them, in seven colorways. Meant as the one new thing on an old silver bike.
   - **Swann & Spooner** (Kilbrae, 1861 to 1958): old silver. Slim waists that swell at the end, a goose-necked stem, a fine beaded edge. Heavier than anything near it, and heirlooms.
