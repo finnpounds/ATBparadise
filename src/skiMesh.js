@@ -12,6 +12,7 @@ import { buildGrinds } from './grindMesh.js';
 import * as THREE from 'three';
 import { buildRagdoll, poseRagdoll } from './bikeMesh.js';
 import { SKI, strideRate } from './ski.js';
+import { bakeFlat } from './partMesh.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), mix = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, UP = V(0, 1, 0);
@@ -349,20 +350,20 @@ export function createSkiSnow({ scene, world }) {
 
 // ---- The runs ----
 // Combed snow down each one within reach, laid over the ground a piece at a time, and bamboo down both sides, with a disc in the run's own colour (America's: green,
-// blue, black; orange tape on the bamboo so that a black one shows). Only there while you are on skis.
-const DISC = { green: 0x2f9e55, blue: 0x2f6fd0, black: 0x1c1f24, deep: 0xf2c232, park: 0xf07a1a, trees: 0xd65a9e }, PIECE = 36, SEEN = 190;
+// blue, black; orange tape on the bamboo so that a black one shows). There for everybody while snow lies (skiing.js): what has none is `off`.
+const DISC = { green: 0x2f9e55, blue: 0x2f6fd0, black: 0x1c1f24, deep: 0xf2c232, park: 0xf07a1a, trees: 0xd65a9e }, PIECE = 36, SEEN = 190, FAR = 520, TIME = 1.5;   // m: how far off the combed snow and the rails are drawn, and what is built and marked; ms a frame for making them
 export function createSkiRuns({ scene, world, land, pow, park, glades }) {
-  const group = new THREE.Group(); scene.add(group); group.visible = false;
+  const group = new THREE.Group(); scene.add(group);
   const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d');
   for (let x = 0; x < 64; x++) { const k = 0.5 + 0.5 * Math.sin(x / 64 * Math.PI * 2 * 8), v = Math.round(214 + 41 * k); g.fillStyle = `rgb(${v - 8},${v - 2},${Math.min(255, v + 4)})`; g.fillRect(x, 0, 1, 4); }
   const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.95, vertexColors: true, alphaTest: 0.03, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   const soft = new THREE.MeshLambertMaterial({ vertexColors: true });
   // A piece of a powder line: the blanket and its pillows in one skin, half a metre to a step, white on top and blue in the hollows between.
-  function heap(p, from, to) {
+  function* heap(p, from, to) {
     const D = 0.5, near = p.pts.filter((_, i) => p.s[i] > from - 9 && p.s[i] < to + 9), xs = near.map(q => q[0]), zs = near.map(q => q[1]), m = p.half + 3, x0 = Math.floor(Math.min(...xs) - m), z0 = Math.floor(Math.min(...zs) - m), nx = Math.ceil((Math.max(...xs) + m - x0) / D), nz = Math.ceil((Math.max(...zs) + m - z0) / D);
     const pos = [], col = [], idx = [], id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), over = [], down = [];
-    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    for (let j = 0; j <= nz; j++, yield) for (let i = 0; i <= nx; i++) {
       const x = x0 + i * D, z = z0 + j * D, q = pow.on(x, z), y = land.height(x, z, false), h = pow.over(x, z, y);
       const s = q ? q.p === p ? q.s : -1 : p.pillows.find(o => Math.hypot(o.x - x, o.z - z) < o.r * 1.4)?.s ?? -1; if (s < from - 1.5 || s > to + 1.5) continue;
       const dip = h - (pow.over(x + 0.9, z, land.height(x + 0.9, z, false)) + pow.over(x - 0.9, z, land.height(x - 0.9, z, false)) + pow.over(x, z + 0.9, land.height(x, z + 0.9, false)) + pow.over(x, z - 0.9, land.height(x, z - 0.9, false))) / 4, shade = clamp(0.94 + 0.55 * dip, 0.7, 1);
@@ -375,8 +376,8 @@ export function createSkiRuns({ scene, world, land, pow, park, glades }) {
   }
   // A jump or a side hit: its snow along its own lines, packed smooth, and across the lip of a jump the blue dye that is sprayed there so that it is seen.
   const packed = new THREE.MeshLambertMaterial({ vertexColors: true }), white = new THREE.Color(0xf3f7fb), dye = new THREE.Color(0x3f86dd), shadow = new THREE.Color(0xb9cbe0);
-  function shape(f) {
-    const us = [], vs = [], m = f.w + 0.5 + 0.8 * f.h, pos = [], col = [], idx = [], up = [], c = new THREE.Color(), blue = f.kind === 'jump' || f.kind === 'side';
+  function shape(f, pos, col, idx) {
+    const us = [], vs = [], m = f.w + 0.5 + 0.8 * f.h, up = [], first = pos.length / 3, c = new THREE.Color(), blue = f.kind === 'jump' || f.kind === 'side';
     for (let u = -f.up; u < f.deck + f.down + 0.01; u += u < -0.45 && u > -0.95 ? -0.4 - u : u > -0.45 && u < 0 ? -u : 0.5) us.push(u);
     for (let v = -m; v < m + 0.01; v += m / 9) vs.push(v);
     for (const u of us) for (const v of vs) {
@@ -384,7 +385,11 @@ export function createSkiRuns({ scene, world, land, pow, park, glades }) {
       c.copy(white).lerp(shadow, Math.min(1, steep * 0.75)); if (blue && u > -0.41 && u < 0.01 && Math.abs(v) < f.w + 0.15) c.copy(dye);
       pos.push(x, world.height(x, z, false) + (h > 0.03 ? h + 0.02 : -0.06), z); col.push(c.r, c.g, c.b); up.push(h);
     }
-    const n = vs.length; for (let i = 1; i < us.length; i++) for (let j = 1; j < n; j++) { const a = (i - 1) * n + j - 1, b = a + 1, d = i * n + j - 1, e = d + 1; if (up[a] + up[b] + up[d] + up[e] > 0.03) idx.push(a, b, d, b, e, d); }
+    const n = vs.length; for (let i = 1; i < us.length; i++) for (let j = 1; j < n; j++) { const a = (i - 1) * n + j - 1, b = a + 1, d = i * n + j - 1, e = d + 1; if (up[a] + up[b] + up[d] + up[e] > 0.03) idx.push(...[a, b, d, b, e, d].map(k => k + first)); }
+  }
+  // All that is built of snow on one run, in one mesh: it is seen from the lift and from town.
+  function* built(list) {
+    const pos = [], col = [], idx = []; for (const f of list) { shape(f, pos, col, idx); yield; }
     const flat = new THREE.BufferGeometry(); flat.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); flat.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); flat.setIndex(idx); flat.computeVertexNormals(); flat.computeBoundingSphere();
     const mesh = new THREE.Mesh(flat, packed); mesh.receiveShadow = true; group.add(mesh); return mesh;
   }
@@ -393,16 +398,18 @@ export function createSkiRuns({ scene, world, land, pow, park, glades }) {
     const g = f.rail, runs = g.pts.slice(1).map((q, i) => ready({ kind: g.kind, laid: true, snow: true, w: g.w, h: g.h, pts: [g.pts[i], q] })), o = buildGrinds(runs, (x, z) => world.height(x, z, false)); group.add(o); return o;
   }
   const pieces = [];
-  const stick = new THREE.CylinderGeometry(0.018, 0.022, 1.7, 5).translate(0, 0.75, 0), sticks = [], discs = {};
+  const parts = [], marks = [], poles = {}, mid = p => { const i = p.s.findIndex(q => q >= p.len / 2); return { x: p.pts[Math.max(0, i)][0], z: p.pts[Math.max(0, i)][1] }; };
+  // A stick of bamboo with orange tape round it and a disc, in one shape.
+  const pole = color => { const g = new THREE.Group(), add = (geo, c) => g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c }))); add(new THREE.CylinderGeometry(0.018, 0.022, 1.7, 5).translate(0, 0.75, 0), 0xc9a45c); add(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 5).translate(0, 1.18, 0), 0xe8742c); add(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 12).rotateX(Math.PI / 2).translate(0, 1.45, 0), color); return bakeFlat(g).children[0].geometry; };
   const spot = (p, s) => { const q = spotOn(p, s); return [q.x, q.z, q.ux, q.uz, q.l, q.r]; };
   // One piece of combed snow, on the very points the near ground is drawn by (a metre apart, cut across the same corner: main.js nearSteps), so the two never cross.
   // Where the groomer has filled it (groom.js) it is a skin of its own over the ground, laid a little low so that a hollow's corners don't stand over the skis.
   // Every point knows how far down the run it is and how far to the side (the combing runs along it); it fades out at the edges and by the lifts' stations.
-  function make(p, from, to) {
+  function* make(p, from, to) {
     const near = []; for (let i = 1; i < p.pts.length; i++) if (p.s[i] > from - 8 && p.s[i - 1] < to + 8) near.push(i);
     const xs = near.flatMap(i => [p.pts[i - 1][0], p.pts[i][0]]), zs = near.flatMap(i => [p.pts[i - 1][1], p.pts[i][1]]), m = p.half + 1, x0 = Math.floor(Math.min(...xs) - m), z0 = Math.floor(Math.min(...zs) - m), nx = Math.ceil(Math.max(...xs) + m) - x0, nz = Math.ceil(Math.max(...zs) + m) - z0;
     const pos = [], uv = [], col = [], idx = [], id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), down = [];
-    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    for (let j = 0; j <= nz; j++, yield) for (let i = 0; i <= nx; i++) {
       const x = x0 + i, z = z0 + j; let d = m * m, s = 0, v = 0, k = 0, t = 0;
       for (const q of near) { const a = p.pts[q - 1], b = p.pts[q], ux = b[0] - a[0], uz = b[1] - a[1], l = ux * ux + uz * uz || 1, u = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / l)), ex = x - a[0] - ux * u, ez = z - a[1] - uz * u, e = ex * ex + ez * ez;
         if (e < d) { d = e; k = q; t = u; s = p.s[q - 1] + (p.s[q] - p.s[q - 1]) * u; v = Math.sqrt(e) * (ez * ux - ex * uz > 0 ? 1 : -1); } }
@@ -418,36 +425,45 @@ export function createSkiRuns({ scene, world, land, pow, park, glades }) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.renderOrder = -1; group.add(mesh); return mesh;
   }
-  let made = null;
-  function lay(list) {
-    made = list;
-    const spots = { green: [], blue: [], black: [], deep: [], park: [], trees: [] };
+  // Where the bamboo stands, and what there is to make when somebody comes near.
+  function* laying(list) {
+    const spots = new Map(), stand = (p, kind, X, Z, a) => { if (world.blocked(X, Z, 0.2, undefined, 0.3)) return; const k = `${kind} ${p.name}`; if (!spots.has(k)) spots.set(k, { p, kind, at: [] }); spots.get(k).at.push([X, world.height(X, Z), Z, a]); };
     for (const p of list) {
-      for (let s = 0; s < p.len; s += PIECE) { const to = Math.min(p.len, s + PIECE), [x, z] = spot(p, (s + to) / 2); pieces.push({ p, s, to, x, z, mesh: null }); }
-      for (let s = 6; s < p.len - 4; s += 24) for (const side of [-1, 1]) { const [x, z, ux, uz, l, r] = spot(p, s), v = side * ((side < 0 ? l : r) + 0.4), X = x - uz * v, Z = z + ux * v; if (!world.blocked(X, Z, 0.2, undefined, 0.3) && world.surfaceAt(X, Z) !== 'road') spots[p.mark].push([X, world.height(X, Z), Z, Math.atan2(ux, uz)]); }
+      yield;
+      for (let s = 0; s < p.len; s += PIECE) { const to = Math.min(p.len, s + PIECE), [x, z] = spot(p, (s + to) / 2); pieces.push({ p, s, to, x, z, mesh: null, build: () => make(p, s, to) }); }
+      for (let s = 6; s < p.len - 4; s += 24) for (const side of [-1, 1]) { const [x, z, ux, uz, l, r] = spot(p, s), v = side * ((side < 0 ? l : r) + 0.4), X = x - uz * v, Z = z + ux * v; if (world.surfaceAt(X, Z) !== 'road') stand(p, p.mark, X, Z, Math.atan2(ux, uz)); }
     }
-    for (const p of pow.list) for (let s = 0; s < p.len; s += 24) { const to = Math.min(p.len, s + 24), i = p.s.findIndex(q => q >= (s + to) / 2), q = p.pts[Math.max(0, i)]; pieces.push({ p, s, to, x: q[0], z: q[1], mesh: null, heap: true }); }
+    for (const p of pow.list) for (let s = 0; s < p.len; s += 24) { const to = Math.min(p.len, s + 24), i = p.s.findIndex(q => q >= (s + to) / 2), q = p.pts[Math.max(0, i)]; pieces.push({ p, s, to, x: q[0], z: q[1], mesh: null, build: () => heap(p, s, to) }); }
     // Yellow discs either side of the top of a powder line, and down its edges further apart.
-    for (const p of pow.list) for (let s = 1.5; s < p.len - 4; s += 36) for (const side of [-1, 1]) { const q = spotOnLine(p, s), X = q.x - q.uz * side * (p.half - 0.6), Z = q.z + q.ux * side * (p.half - 0.6); if (!world.blocked(X, Z, 0.2, undefined, 0.3)) spots.deep.push([X, world.height(X, Z), Z, Math.atan2(q.ux, q.uz)]); }
+    for (const p of pow.list) for (let s = 1.5; s < p.len - 4; s += 36) for (const side of [-1, 1]) { const q = spotOnLine(p, s), X = q.x - q.uz * side * (p.half - 0.6), Z = q.z + q.ux * side * (p.half - 0.6); stand(p, 'deep', X, Z, Math.atan2(q.ux, q.uz)); }
+    yield;
     // What is built on the runs, and an orange disc, as a park is marked in America, either side of each lip.
     for (const f of park.list) {
-      pieces.push({ x: f.x, z: f.z, mesh: null, build: () => shape(f) }); if (f.rail) pieces.push({ x: f.x, z: f.z, mesh: null, build: () => jib(f) });
-      if (f.kind === 'jump') for (const side of [-1, 1]) { const v = side * (f.w + 0.9 * f.h + 0.5), X = f.x - f.uz * v, Z = f.z + f.ux * v; if (!world.blocked(X, Z, 0.2, undefined, 0.3)) spots.park.push([X, world.height(X, Z), Z, Math.atan2(f.ux, f.uz)]); }
+      if (f.rail) pieces.push({ p: f.p, x: f.x, z: f.z, mesh: null, build: function* () { return jib(f); } });
+      if (f.kind === 'jump') for (const side of [-1, 1]) { const v = side * (f.w + 0.9 * f.h + 0.5), X = f.x - f.uz * v, Z = f.z + f.ux * v; stand(f.p, 'park', X, Z, Math.atan2(f.ux, f.uz)); }
     }
+    for (const p of list) { const mine = park.list.filter(f => f.p === p); if (mine.length) parts.push({ p, r: p.len / 2, ...mid(p), mesh: null, build: () => built(mine) }); }
+    yield;
     // The way down through a tree run, in pink.
-    for (const p of glades()) for (let s = 2; s < p.len - 4; s += 40) for (const side of [-1, 1]) { const q = spotOnLine(p, s), v = side * (s < 5 ? 3 : p.half - 2), X = q.x - q.uz * v, Z = q.z + q.ux * v; if (!world.blocked(X, Z, 0.2, undefined, 0.3)) spots.trees.push([X, world.height(X, Z), Z, Math.atan2(q.ux, q.uz)]); }
-    const all = Object.values(spots).flat(), m4 = new THREE.Matrix4(), inst = (geo, color, at, up) => { if (!at.length) return; const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color }), at.length); at.forEach(([x, y, z, a], i) => m.setMatrixAt(i, m4.makeRotationY(a).setPosition(x, y + up, z))); m.computeBoundingSphere(); m.castShadow = false; group.add(m); return m; };
-    sticks.push(inst(stick, 0xc9a45c, all, 0), inst(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 5), 0xe8742c, all, 1.18));
-    for (const k in spots) discs[k] = inst(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 12).rotateX(Math.PI / 2), DISC[k], spots[k], 1.45);
+    for (const p of glades()) for (let s = 2; s < p.len - 4; s += 40) for (const side of [-1, 1]) { const q = spotOnLine(p, s), v = side * (s < 5 ? 3 : p.half - 2), X = q.x - q.uz * v, Z = q.z + q.ux * v; stand(p, 'trees', X, Z, Math.atan2(q.ux, q.uz)); }
+    yield;
+    const m4 = new THREE.Matrix4(), mats = new THREE.MeshLambertMaterial({ vertexColors: true });
+    for (const { p, kind, at } of spots.values()) { const m = new THREE.InstancedMesh(poles[kind] ??= pole(DISC[kind]), mats, at.length); at.forEach(([x, y, z, a], i) => m.setMatrixAt(i, m4.makeRotationY(a).setPosition(x, y, z))); m.computeBoundingSphere(); m.visible = false; group.add(m); marks.push({ p, r: p.len / 2, ...mid(p), mesh: m }); }
   }
+  const hide = q => { group.remove(q.mesh); q.mesh.traverse(m => m.geometry?.dispose()); q.mesh = null; };
+  let job = null, one = null;
   return {
-    show(on, list) { group.visible = on; if (on && !made) lay(list()); },
-    // One piece of snow made a frame, the nearest first; the far ones let go.
+    laying,
+    // Each frame, from where you are: what is not there yet is made, the nearest first, a few milliseconds a frame (more with nothing under your feet, just put down somewhere), and the far ones are let go.
     frame(x, z) {
-      if (!group.visible) return;
       let best = null, most = SEEN;
-      for (const q of pieces) { const d = Math.hypot(q.x - x, q.z - z); if (q.mesh) { q.mesh.visible = d < SEEN; if (d > SEEN * 2) { group.remove(q.mesh); q.mesh.traverse(m => m.geometry?.dispose()); q.mesh = null; } } else if (d < most) { most = d; best = q; } }
-      if (best) best.mesh = best.build ? best.build() : (best.heap ? heap : make)(best.p, best.s, best.to);
+      for (const q of pieces) { const d = q.p.off ? Infinity : Math.hypot(q.x - x, q.z - z); if (q.mesh) { q.mesh.visible = d < SEEN; if (d > SEEN * 2) hide(q); } else if (d < most) { most = d; best = q; } }
+      const near = q => !q.p.off && Math.hypot(q.x - x, q.z - z) < FAR + q.r;
+      for (const q of marks) q.mesh.visible = near(q);
+      let whole = null; for (const q of parts) if (q.mesh) q.mesh.visible = near(q); else if (near(q)) whole ??= q;
+      const next = () => { one = most < 60 || !whole ? best : whole; best = whole = null; job = one ? one.build() : null; };
+      if (!job) next();
+      for (const t = performance.now(), long = most < 40 ? TIME * 6 : TIME; job && performance.now() - t < long;) { const n = job.next(); if (n.done) { one.mesh = n.value; job = null; } }
     },
   };
 }

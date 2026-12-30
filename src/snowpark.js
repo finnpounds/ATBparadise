@@ -2,8 +2,8 @@
 // growing down one side and rails and boxes down the other with room to ski past between them; and on every run side hits, banks at its edges to go up and off. Found on
 // the finished runs by looking, with no dice. The trees are glades.js's. No rendering: skiMesh.js draws the snow, grindMesh.js the rails.
 //
-// Like the powder (powder.js) all of it is there for skis only: `world` is the skis' own land with the shapes on its height and the rails among its GRINDS. The land, the
-// bike and everybody else are as they were. All sizes are guesses, tried by riding them in numbers: a 25 mph skier clears the middle one without a hop.
+// Like the powder (powder.js) it is laid over the finished land, and stands there for everybody while snow lies (skiing.js): `world` is the land with the shapes on its height and
+// the rails among its GRINDS. All sizes are guesses, tried by riding them in numbers: a 25 mph skier clears the middle one without a hop.
 import { spotOn } from './pistes.js';
 import { ready } from './grind.js';
 
@@ -21,15 +21,15 @@ export function rises(f, u, v) {
   return f.h * k * bank * smooth(f.w + 0.35 + 0.8 * f.h, f.w, Math.abs(v));
 }
 
-// base: the skis' world so far (powder.js). runs(): pistes.js's. Nothing is looked for till somebody puts skis on (`lay`).
+// base: the skis' world so far (powder.js). runs(): pistes.js's. `laying` looks for it a little at a time, `lay` all at once.
 export function createPark(base, runs) {
   const cells = new Map(), list = [], rails = [], parks = []; let grinds = null, laid = false;
-  function over(x, z) { const c = cells.get(key(x, z)); let h = 0; if (c) for (const f of c) { const dx = x - f.x, dz = z - f.z; h = Math.max(h, rises(f, dx * f.ux + dz * f.uz, dz * f.ux - dx * f.uz)); } return h; }
-  const world = Object.create(base, { height: { value: (x, z, ...more) => base.height(x, z, ...more) + (laid ? over(x, z) : 0) }, GRINDS: { get: () => grinds ?? base.GRINDS } });
+  function over(x, z, every) { const c = cells.get(key(x, z)); let h = 0; if (c) for (const f of c) { if (f.p.off && !every) continue; const dx = x - f.x, dz = z - f.z; h = Math.max(h, rises(f, dx * f.ux + dz * f.uz, dz * f.ux - dx * f.uz)); } return h; }
+  const world = Object.create(base, { height: { value: (x, z, ...more) => base.height(x, z, ...more) + (laid ? over(x, z, true) : 0) }, GRINDS: { get: () => grinds ?? base.GRINDS } });
 
-  function lay() {
+  function* laying() {
     if (laid) return; laid = true;
-    const all = runs().map(p => ({ p, ...plan(p) })), count = Math.max(1, Math.round(all.length / 5));
+    const all = []; for (const p of runs()) all.push({ p, ...yield* plan(p) }); const count = Math.max(1, Math.round(all.length / 5));
     // The parks: first the run you start from off the menu (the longest blue), then the ones with room for most.
     const first = [...all].sort((a, b) => (b.p.mark === 'blue') - (a.p.mark === 'blue') || b.p.len - a.p.len)[0];
     for (const a of [first, ...all.filter(a => a !== first).sort((a, b) => b.jumps.length * 2 + b.rails.length - a.jumps.length * 2 - a.rails.length)]) if (a && parks.length < count && a.jumps.length * 2 + a.rails.length >= 5) {
@@ -38,7 +38,7 @@ export function createPark(base, runs) {
     for (const a of all) {
       const mine = a.park ? [...a.jumps, ...a.rails] : [];
       for (const f of mine) { put(f); if (f.rail) rails.push(f.rail); }
-      sides(a.p, mine);
+      yield* sides(a.p, mine);
     }
     grinds = [...base.GRINDS, ...rails];
   }
@@ -64,7 +64,7 @@ export function createPark(base, runs) {
       const X = x + ux * u - uz * w, Z = z + uz * u + ux * w;
       if (['road', 'water', 'ice'].includes(base.surfaceAt(X, Z)) || !w && base.trailAt(X, Z, 2) || base.blocked(X, Z, 0.3, undefined, f.w > 2 ? 1.6 : 0.5)) return null;     // more room by a jump: you are in the air and turning
     }
-    return { ...f, x, z, ux, uz, s };
+    return { ...f, p, x, z, ux, uz, s };
   }
   // Thrown off it at 27 mph and at 18: is there air under you, and nothing in the way where you come down and for 50 ft after?
   function flies(f, x, z, ux, uz) {
@@ -74,34 +74,34 @@ export function createPark(base, runs) {
     return true;
   }
   // The most that would go on a run as a park: jumps down one side of it and rails down the other.
-  function plan(p) {
+  function* plan(p) {
     let best = { jumps: [], rails: [] };
     for (const side of [1, -1]) {
       const jumps = [], jibs = [];
       for (let s = 30, last = -1e9; s < p.len - 30; s += 3) {
-        const J = JUMPS[GROWS[Math.min(jumps.length, GROWS.length - 1)]]; if (s - J.up < last + 16 || jumps.length >= 7) continue;
+        const J = JUMPS[GROWS[Math.min(jumps.length, GROWS.length - 1)]]; if (s - J.up < last + 16 || jumps.length >= 7) continue; yield;
         const q = spotOn(p, s), room = side > 0 ? q.r : q.l, f = fits(p, s, side * Math.min(4.6, room - J.w - 0.8), J) ?? (J === JUMPS[2] ? fits(p, s, side * Math.min(4.6, room - 3.1), JUMPS[1]) : null);
         if (f) { jumps.push({ ...f, kind: 'jump' }); last = s + f.deck + f.down; }
       }
       for (let s = 24, last = -1e9; s < p.len - 30; s += 3) {
-        const R = RAILS[jibs.length % RAILS.length]; if (s - RAMP.up < last + 13 || jibs.length >= 7) continue;
+        const R = RAILS[jibs.length % RAILS.length]; if (s - RAMP.up < last + 13 || jibs.length >= 7) continue; yield;
         const q = spotOn(p, s), room = side > 0 ? q.l : q.r, f = fits(p, s, -side * Math.min(5, room - 1.3), { ...RAMP, h: R.h, deck: 0.3 + R.len, down: 2 }); if (!f) continue;
         const on = 0.7, pt = u => { const x = f.x + f.ux * u, z = f.z + f.uz * u; return [x, 0, z]; }, a = pt(on), b = pt(on + R.len), ya = base.height(a[0], a[2]) + R.h, yb = base.height(b[0], b[2]) + R.h, pts = [[a[0], ya, a[2]], [b[0], yb, b[2]]];
         let low = 0; for (let u = 0; u <= R.len; u += 1) low = Math.max(low, base.height(...pt(on + u).filter((_, i) => i !== 1)) + 0.12 - (ya + (yb - ya) * u / R.len)); if (low > 0.1) continue;   // the hill comes up through it
         if (R.kink) { const m = pt(on + R.len / 2); pts.splice(1, 0, [m[0], (ya + yb) / 2 + 0.28, m[2]]); }                                                                                       // level first, then steeper
-        jibs.push({ ...RAMP, x: f.x, z: f.z, ux: f.ux, uz: f.uz, s, h: R.h + 0.04, kind: 'ramp', rail: ready({ kind: R.kind, laid: true, solid: true, w: R.w, h: R.h, trail: p.name, snow: true, pts }) }); last = s + on + R.len;
+        jibs.push({ ...RAMP, p, x: f.x, z: f.z, ux: f.ux, uz: f.uz, s, h: R.h + 0.04, kind: 'ramp', rail: ready({ kind: R.kind, laid: true, solid: true, w: R.w, h: R.h, trail: p.name, snow: true, pts }) }); last = s + on + R.len;
       }
       if (jumps.length * 2 + jibs.length > best.jumps.length * 2 + best.rails.length) best = { jumps, rails: jibs };
     }
     return best;
   }
   // The banks at the edges: first one side, then the other, wherever nothing else is near.
-  function sides(p, mine) {
+  function* sides(p, mine) {
     let side = 1;
     for (let s = 34, last = -1e9; s < p.len - 34; s += 4) {
-      if (s < last + 42 || mine.some(f => Math.abs(f.s - s) < 24)) continue;
+      if (s < last + 42 || mine.some(f => Math.abs(f.s - s) < 24)) continue; yield;
       for (const k of [side, -side]) { const q = spotOn(p, s), room = k > 0 ? q.r : q.l; if (room < 5) continue; let f = null; for (let v = room - SIDE.w - 0.4; v > 3 && !f; v -= 0.8) f = fits(p, s, k * v, { ...SIDE, bank: k }, -k * 0.1); if (f) { put({ ...f, kind: 'side' }); last = s; side = -k; break; } }
     }
   }
-  return { lay, list, rails, parks, over, world, on: p => parks.find(a => a.p === p) };
+  return { lay() { for (const _ of laying()); }, laying, list, rails, parks, over, world, on: p => parks.find(a => a.p === p) };
 }

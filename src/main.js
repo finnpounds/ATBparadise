@@ -846,6 +846,16 @@ function seasonNow(dt) {
     for (const t = performance.now(); redraw && performance.now() - t < REDRAW;) if (redraw.next().done) redraw = null;
   } else if (mapOld && state.yearTo == null) { mapOld = false; mapSeason?.(); }
   lookHere = ZONE ? seasonHere(lookKey, at.x, at.z) : look;
+  const by = snowYear === null ? 6 : Math.abs(state.year - snowYear); snowYear = state.year;
+  skiing.standing(at, camera.position, dt, Math.min(by, 12 - by) > 0.3);      // the ski runs' snow and what is built of it; all of it at once where a story or the start of the game has put you in its month
+}
+let snowYear = null;
+// The ski runs' snow has come or gone: what lies about to be found on them is on top of it.
+function snowMoved() {
+  const o = new THREE.Object3D();
+  world.CAPS.forEach(([x, z], i) => { if (!capAt[i] || state.capsGot.includes(i)) return; const [mesh, k] = capAt[i]; o.position.set(x, world.height(x, z) + 0.7, z); o.rotation.y = x; o.updateMatrix(); mesh.setMatrixAt(k, o.matrix); mesh.instanceMatrix.needsUpdate = true; });
+  litter.forEach((g, i) => { const l = world.LITTER[i]; g.position.y = world.height(l.x, l.z); });
+  boxMesh.show([]); dropSig = '';
 }
 
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -3574,7 +3584,8 @@ const planes = createPlanes({ scene, camera, bike, state, sound, toast: (...a) =
 flying.craft(planes); window.planes = planes;
 let deskSnow = false;      // snow of their own under skis got out where none lies: only on Finn's computer (myGear)
 // Skis, once snow lies (skiing.js): picked up at a lift, a shop or your shed; the lift crew minds the bike. On them, a frame of its own (skiFrame).
-const skiing = createSkiing({ scene, world, bike, bikeMesh: () => bikeMesh, state, sound, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), year: () => year, save: () => save(), did, can: () => ({ snow: uses(state, 'ski', 'snow') || deskSnow, float: uses(state, 'ski', 'float'), ...fallCan() }), took: k => took(k) });
+const skiing = createSkiing({ scene, world, bike, bikeMesh: () => bikeMesh, state, sound, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), year: () => year, snowAt: (x, z) => Math.max((ZONE ? seasonHere(state.year, x, z) : year).snow ?? 0, world.capAt(x, z)), stands: () => !SECOND || BARE && MAP_ID === 'wheelhouse', moved: snowMoved,
+  save: () => save(), did, can: () => ({ snow: uses(state, 'ski', 'snow') || deskSnow, float: uses(state, 'ski', 'float'), ...fallCan() }), took: k => took(k) });
 window.skiing = skiing;
 // Skateboards, wherever an island has something built to skate (skating.js): on one, a frame of its own (skateFrame).
 const skating = createSkating({ scene, world, bike, bikeMesh: () => bikeMesh, state, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), save: () => save(), volume: () => state.settings.volume ?? 0.7, can: () => ({ hover: uses(state, 'board', 'hover'), boost: uses(state, 'board', 'boost'), ...fallCan() }), took: k => took(k), stomp });
@@ -5368,7 +5379,7 @@ let skyAsk = 0;
 function underWheels(here) {
   const W = state.weather;
   bike.wet = Math.max(W.wet, year.mud);
-  bike.kept = keptAt(here.x, here.z);
+  bike.kept = keptAt(here.x, here.z) ?? (skiing.combed(here.x, here.z) ? 'trail' : null);      // (the groomer packs the ski runs)
   bike.snow = snowAt(here.x, here.z, year.snow, W, bike.kept);
   bike.puddleIce = lookHere.frozen;
   bike.puddles = lookHere.frozen ? 0.7 * (1 - 0.7 * (W.powder || 0)) * (bike.kept ? 0.3 : 1) : W.puddles || 0;   // sanded where the crews go
