@@ -109,6 +109,7 @@ Finn, playing it: "in story mode, they gotta have all the crazy aircraft and all
   Old Chainstay from `lake.after`, none in `sky` but the story's own until `sky.after`. The Tailwind on Topcap from `sky.after`. Homespoke none. The docks are always there; it is what is tied up that waits.
 - **Topcap** is shut till `sky`: `turnBack` (skytown.js) brings round whatever flies, over the top of the storm and out of any gate.
 - **The lake down:** the seaplane, the Dropper and the boats whose water has gone are away, and are back with it (`motoring.strand` asks each second; it hid them for good before, in May too).
+- **And up again** (Finn, 2026-12-31: "when the water goes up, the boats stay underwater. They should float up"): the boats on the bed are `lakebed()`'s `boats`; `boats.float(y)` rights and lifts each once the water at `y` reaches it, called as the lake fills (`full`, topcap.js). A new scene that moves the lake must call it too.
 - **The people:** Wrenchberg's from after the thaw, since their jobs want open water. Linnet, in the mail, once `sky` is behind you: one person, and that flight is the first. Fitch wherever there is a drone lift.
 - **A scene** clears the sky: none waits about in its picture, and whoever is up or out on the water is set down where they took it from (`lendStage().game(false)`). `D.reach` does not count flying over a place as getting there.
 - A lobsterman on the Long Story was called Ansel, as one of High Flange's people is: he is Barney now.

@@ -39,7 +39,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - The board (`src/board.js`): a deck on two trucks. Tipping the deck steers both axles (tan steer = tan pivot angle x sin lean: Várszegi and Takács's
   paper on the skateboard). Each axle's wheels push only along the axle, by slip angle: up to a peak, then falling to the sliding figure over `ease`.
   The front lets go 6% later than the rear would (`SOFT`), so a carve pushes wide before it spins. The left stick asks for a side force in g, the same
-  at any speed over about 18 mph (slower, it is a rate of turn: controls.md, "The longboard's lean stick"). Right over it asks for nine tenths of what the wheels hold up to 10 mph, easing to 0.55 from 40 mph (`hold`), and the deck gets there with a speed of its own (`TURN`): see "The ride itself".
+  at any speed over about 18 mph (slower, it is a rate of turn: controls.md, "The longboard's lean stick"). Right over it asks for nine tenths of what the wheels hold up to 10 mph, easing to 0.60 from 40 mph (`hold`; 0.9 and 0.55 until 2026-12-31), and the deck gets there with a speed of its own (`TURN`): see "The ride itself".
 - Speed is the hill's. Drag areas (guesses between a skier upright in a wind tunnel at 0.41 m2 and the 91 mph record needing under 0.2): tuck 0.19,
   stood 0.56, glove down 0.38; rolling 0.010; 84 kg. Top speed measured, tucked / stood: 5% 38 / 22 mph, 8% 50 / 29, 10% 57 / 33, 12% 63 / 37.
   Pushes only under 28 mph, and 28 mph on the flat (3.0 m/s in 0.9 s each since 2026-12-29; controls.md, "Harder pushes"). (Before Finn's second ride: 0.24, 0.62, 0.013, and 12% gave 55 / 34.)
@@ -74,7 +74,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   forward), sooner with a foot down or switch, later with a lower rear truck (by the root of the tangents; the size is a guess). Stood on a 16% hill the
   downhill board now never gets there (43 mph is all standing gives); the park board shows it at 38 mph and is not thrown; the cruiser never gets there; tucking cures it. The same every time.
 - Foot brake (□ since 2026-12-27, was L2): 0.27 g, stops from 16 mph in 31 ft. Grass throws you over 8 mph. Falls are light: a slide on the gloves, up again in two seconds.
-- Controls: left stick lean, L2 tuck (gloves in a slide), R2 slide by its travel, □ foot, right stick left and right slide, ✕ push, △ again, L1 R1 gate, L3 a sip or a drag (V, N; drinks-smokes.md), Options menu,
+- Controls: left stick lean, L2 tuck (gloves in a slide), R2 slide by its travel, □ foot, right stick the shoulders (controls.md, 2026-12-31; it slid until then), ✕ push, △ again, L1 R1 gate, L3 a sip or a drag (V, N; drinks-smokes.md), Options menu,
   d-pad the feel dials while riding (grip, sliding grip, how it comes back, how easily you stay on, quickness, wobble speed, drag; "Copy my settings
   as text" for sending them). Keys: A D, W, S, J L (Shift for right over), Space. Touch zones exist, untried on a phone.
 - Seen and heard: thane lines in the wheels' colour, a chase camera that follows the way you travel, wider and shakier with speed; `boardsound.js`
@@ -95,7 +95,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   - Rails are the game's own (`world.GRINDS`, through railslide.js). An ollie that comes down within 2.5 ft of one is on it, with no steering asked.
     Board along the rail is a 50-50, turned more than about 37 degrees in the air it is a boardslide; ✕ or an ollie pops off.
   - `skating.js` puts it in the main game the way ski.js puts skis there. On an island with skateparks (`world.PARKS`: Dropout), stopped on pavement,
-    the action button offers the board you last rode; the menu there has all three. Left stick leans, right stick slides and (back, then forward)
+    the action button offers the board you last rode; the menu there has all three. Left stick leans, right stick is the shoulders (it slid until 2026-12-31) and (back, then forward)
     ollies, L2 tucks, R2 slides, □ drags a foot, ✕ pushes. △ gets you off (docs/skiing.md, the last entry). Which board, and counts of tricks, slides and grinds, are `skate` in the rider's save.
   - Guesses, none felt: the 2.5 ft rail catch, the kerb steepness, how much ground must fall away before the wheels leave it (more at speed, or a
     50 mph road with a kink in it throws you), the slam at 5.6 m/s square to the ground. Rolling straight off a coping at more than about 9 mph
@@ -198,11 +198,11 @@ with slight presses working out to small slides"; his references https://youtu.b
 - **What was wrong with plain riding** (measured, `tools/boardcheck.mjs` "the lean stick alone"). Half the lean stick was 0.36 g and took 0.7 to 1 s to
   come; right over asked for 1.1 of the grip at every speed, so from 25 mph the wheels let go, the board went 12 to 25 degrees sideways and left the road.
   Everything happened in the outer half of the stick. Going straight was never the trouble (shake 0.005 to 0.08 g).
-- **Now.** Right over is a share of the grip that falls with speed (`hold`: 0.9 to 10 mph, 0.55 from 40), the stick is nearer straight (`MID` 0.7), and the
+- **Now.** Right over is a share of the grip that falls with speed (`hold`: 0.9 to 10 mph, 0.55 from 40; 0.92 and 0.60 since 2026-12-31), the stick is nearer straight (`MID` 0.7), and the
   deck answers sooner (`TURN` 9). Right over, held: cruiser 0.96 g in 0.45 s at 12 mph (0.71 g since 2026-12-28, controls.md, "The longboard's lean stick"), 0.86 g at 25, 0.68 g at 40, 0.63 g at 55; the wheels never let go
   on the lean stick alone. Letting go is the slide controls' job. The computer rider was taught the same limit (`gripAt`, 0.8 of `hold`).
 - **R2 is the slide** (`trigger` in board.js): its travel is how far round, from 12 degrees at the first of it (19 at a fifth, 32 at 0.4, 57 at 0.7, 85 right in,
-  never a 180), to the side you lean as the squeeze starts, heelside with the stick centred; the side is kept till R2 is let go. The right stick still slides.
+  never a 180), to the side you lean as the squeeze starts, heelside with the stick centred; the side is kept till R2 is let go. The right stick slid too until 2026-12-31 (controls.md, "the right stick is your shoulders").
   L2 tucks (with a slide it is hands down). □ on the ground is the foot. Skis took the same (skiing.md), without the □ brake.
 - **A slide goes where you lean** (`KEEP` 0.3, a game's rule, guess). Left to the wheels, a board held 20 degrees out is a 1 g corner: the lightest squeeze
   on a straight left a 20 ft road within a second. Now the part of the wheels' push that turns your way is kept by how far you lean into the slide: three

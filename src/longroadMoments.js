@@ -114,7 +114,7 @@ export const MOMENTS = {
     if (D.input.using === 'touch') yield* Q.say('Marit', 'Same again, from higher up.', 1.8); else { yield* Q.say('Marit', 'Faster. Then turn it sideways.', 1.9); yield* Q.say('Duncan', 'Everybody sits down once.', 1.6); }
     yield* S.fade(1, 0.3); S.drop(you.plank); you.leave(); S.wide(false); LINE = HILL; four.forEach((F, i) => shift(F, LINE + [3, 1, 5, 7][i], [4.9, 5.6, 5.3, 5.1][i], -PI / 2 - [0.5, 0.4, 0.7, 0.9][i]));
     for (let n = 0; ; n++) {
-      const touch = D.input.using === 'touch', r = yield* go(LINE - 98, 7, LINE, () => touch ? '<b>Brake</b>Drag a foot, and stop by them' : `<b>${Q.btn('Right stick', 'J or L', '')}</b>Across, and hold it: slide to a stop`, q => q), good = !r.far && (r.slid || touch);
+      const touch = D.input.using === 'touch', r = yield* go(LINE - 98, 7, LINE, () => touch ? '<b>Brake</b>Drag a foot, and stop by them' : `<b>${Q.btn('R2', 'J or L', '')}</b>Hold it: slide to a stop`, q => q), good = !r.far && (r.slid || touch);
       if (good) { yield* Q.settle(0.8); for (const F of four) F.do('cheer'); D.sound.tone({ noise: true, freq: 2400, len: 0.5, vol: 0.03 }); yield* Q.say('Teo', 'I got that. I got all of that.', 1.9); break; }
       if (n > 1) { yield* Q.settle(1.4); yield* Q.say('Marit', 'It’ll come. It comes all at once.', 2.1); break; }
       yield* Q.say(...(r.far ? ['Pip', ['Sideways! Sideways is the brake!', 'It’s a door. Open it!'][n % 2]] : ['Marit', 'That was a shoe. Use the wheels.']), 2);
