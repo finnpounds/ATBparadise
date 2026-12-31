@@ -56,7 +56,8 @@ export const BOARD = {
   // faster turn for the same thumb: measured 2026-12-28, the stick eight tenths over was 22 degrees a second at 29 mph and, held there through a slide,
   // 90 to 117 a second once the slide had you down to 9 mph, winding tighter as you slowed. Finn, a fourth time: "longboarding feels too twitchy". Under
   // about 18 mph the stick is now a rate of turn, the same thumb the same turn; over it nothing changes. (A guess: the tightest hairpin wants 44.)
-  round: 1.05,
+  round: 1.2,                    // (1.05, 60 degrees a second, until Finn, 2026-12-31: "it should like turn you more")
+  swing: 1.05,                   // rad/s: the fastest a hook-up may swing you (HOOK). It was `round` itself until that went up; hook-ups stay as calm as they were
 };
 
 // The other boards (Finn, 2026-12-26: "having a comet cruiser and being able to ollie and stuff would be super chill"; "maybe a little park board and
@@ -68,9 +69,9 @@ export const BOARD = {
 export const BOARDS = {
   downhill: { name: 'Downhill topmount', says: 'Finn\'s: 27 inch wheelbase, 46/46. Fast, steady, slides for ever. A low ollie, and a manual on either end.', wheels: ['freeride', 'race'] },
   cruiser: { name: 'Cruiser', says: '33 inches with a kicktail and soft wheels. Carves tight, pops a low ollie, steady into the 40s.', wheels: ['cruiser'],
-    wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 20.9, yaw: 2.3, twist: 150, tricks: true, pop: 0.50, spin: 5.2, pushTop: 11.6, round: 1.3 },
+    wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 20.9, yaw: 2.3, twist: 150, tricks: true, pop: 0.50, spin: 5.2, pushTop: 11.6, round: 1.3, swing: 1.3 },
   park: { name: 'Park board', says: 'A 32 inch popsicle on small hard wheels. Pops highest, flips and spins easily, twitchy past 35 mph.', wheels: ['park'],
-    wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 16.2, yaw: 1.5, twist: 130, tricks: true, pop: 0.80, spin: 7.5, pushTop: 10.7, round: 2.4 },
+    wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 16.2, yaw: 1.5, twist: 130, tricks: true, pop: 0.80, spin: 7.5, pushTop: 10.7, round: 2.4, swing: 2.4 },
 };
 export const POP = { flip: 0.40, shove: 0.36 };   // s a kickflip or a shove-it takes to come round (guesses: a flip is caught at about the top of an ollie)
 
@@ -92,6 +93,18 @@ export function trigger(st, r2, lean, b) {
   if (!st.dir) st.dir = Math.abs(lean) > 0.15 ? Math.sign(lean) : (b?.goofy ? -1 : 1) * (b && Math.cos(wrap(b.h - b.chi)) < 0 ? -1 : 1);
   return st.dir * (1 - (1 - (0.1 + 0.78 * a ** 1.2)) ** (1 / 1.6));      // from the first of its travel a drift of 12 degrees, 20 at a fifth, 42 at half, 84 right in (guesses)
 }
+// The right stick is your shoulders (Finn, 2026-12-31: "your left stick ... is kind of like your feet and hips. So you can sort of just like do chill little
+// carves back and forth ... But then the right stick is like your shoulders ... you should be able to use the shoulders type stick to like, I don't know, do
+// 180s"; of the stick and R2 both sliding, "a little bit of redundancy in the controls"). R2 is the slide. The shoulders, with it: turned the slide's way they
+// bring the board on round, right over is a 180 you drive; turned back they hold it at less of an angle. Without it: turned the way you lean they wind you into
+// the carve, which turns harder; thrown right over they still take the board round by themselves (the old flick 180), until the stick is nearly home again.
+// st is trigger()'s. stick and r2s are in slide's sense. Returns { slide, round, shoulder } for step(). (THROWN and the sizes in step: guesses.)
+const THROWN = 0.85;
+export function shoulders(st, stick, r2s) {
+  if (Math.abs(stick) > THROWN && !r2s) st.thrown = true; else if (Math.abs(stick) < 0.15 || r2s) st.thrown = false;
+  if (r2s) return { slide: r2s, round: stick, shoulder: 0 };
+  return st.thrown ? { slide: hips(stick), round: 0, shoulder: 0 } : { slide: 0, round: 0, shoulder: stick };
+}
 export const LOOSE = 32.4;       // m/s (72 mph: 24, times Finn's dial of 135%, 2026-12-27; it was 34 until Finn, 2026-12-26: "unstable at speed". A rider of his standing keeps the weight on the front truck, and what the shops say starts a wobble is weight too far back) where stood-up trucks begin to wobble; a full tuck is good for twice that (guess; 1.75 times until the hill was steepened). That is with a 46 degree rear truck: a lower one steers less for the same twitch of the deck, and the speed rises as the root of it (a guess at the size; the direction is what every downhill shop says of a split)
 
 // A board of a kind with the parts on it that are yours (boardparts.js): { kit, W }, its numbers and its wheels'. As it came, they are the standard's own objects,
@@ -100,7 +113,7 @@ export function fitted(kind, setup, wheels) {
   const base = kind === 'downhill' ? BOARD : { ...BOARD, ...BOARDS[kind] }, c = changes(kind, setup), own = BOARDS[kind].wheels;
   const id = own.includes(wheels) ? wheels : own[0];
   if (!c) return { kit: base, W: WHEELS[id], id };
-  const kit = { ...base, loose: base.loose * c.loose, snap: c.snap, pop: base.pop * c.pop, round: base.round * c.turn, swing: base.round * Math.min(1, c.turn), wheelbase: c.wheelbase ?? base.wheelbase, front: c.front ? c.front * D : base.front, rear: c.rear ? c.rear * D : base.rear };
+  const kit = { ...base, loose: base.loose * c.loose, snap: c.snap, pop: base.pop * c.pop, round: base.round * c.turn, swing: (base.swing ?? base.round) * Math.min(1, c.turn), wheelbase: c.wheelbase ?? base.wheelbase, front: c.front ? c.front * D : base.front, rear: c.rear ? c.rear * D : base.rear };
   const q = c.wheels, like = q ? q.like : id, S = WHEELS[like], roll = Math.max(0.0085, (S.roll ?? base.roll) * (q?.roll ?? 1) * c.roll);      // (nothing rolls for ever)
   return { kit, id: like, W: { ...S, ...(q && { name: `${q.brand} ${q.name}`, says: q.says, part: q.id }), grip: S.grip * (q?.grip ?? 1), slide: S.slide * (q?.slide ?? 1), ease: S.ease * (q?.ease ?? 1), roll } };
 }
@@ -203,7 +216,7 @@ const MID = 0.7;                                     // how much of a turn the f
 // 25 mph up the wheels let go, the board went 20 degrees sideways and you left the road. All of that lay in the outer half of the stick. Now the lean
 // stick alone never breaks the wheels loose on a dry road: that is the slide stick's doing. 0.9 of the grip up to 10 mph, 0.55 from 40 (guesses).
 const HAND = 0.25;                                   // how much more of the wheels' grip the stick asks for with a glove on the road (guess)
-const hold = v => 0.9 - 0.35 * clamp((v - 4.5) / 13.5, 0, 1);
+const hold = v => 0.92 - 0.32 * clamp((v - 4.5) / 13.5, 0, 1);      // (0.9 falling to 0.55 until Finn, 2026-12-31: "it should like turn you more")
 const shape = (x, v) => { const m = MID - CALM * clamp((v - 9) / 14, 0, 1); return x * (m + (1 - m) * x * x); };      // the stick's curve: at speed its middle asks for less
 const AUTO = 1.1;
 const WET = 0.38;                 // how much of their hold the wheels lose on a wet patch (guess: wet urethane on asphalt loses a third to a half)
@@ -212,6 +225,8 @@ const HOOK = 1;                    // (a guess)
 // to the nose (32 degrees of deck was a 50 degree change of direction at 107 degrees a second): now NOSE of the way. And with the lean stick centred a slide keeps
 // 0.15 of its own turning, not 0.3: let go, it swung you 11 to 16 degrees.
 const NOSE = 0.4, SETTLE = 0.35;
+const BACK = 0.6;                 // how much of a slide's angle the shoulders turned back take off (guess)
+const WIND = 0.2, WOUND = 0.3, ALONE = 0.35;      // shoulders wound into a carve: how much more of the wheels' grip the stick asks for, how much faster the fastest turn, and what they turn you by themselves, as a share of the lean stick (guesses)
 const SCRUB = 0.45;
 const KEEP = 0.15, INTO = -1;     // a slide's own turning with the lean stick centred; which way the lean stick counts as into it                                    // the computer rider reckons its line as it did when right over was 1.1 times the grip
 const BITE = 42 * D;                                 // the steepest a slide can be and still be carved out of by letting go (guess)
@@ -387,7 +402,7 @@ function sub(b, i, dt, hill, feel) {
   let twist = 0;
   if (b.out && v > 1) {
     // (the stick is not the angle: the first half of it is most of the way round, so a slide is held with the stick well over and trimmed at its end)
-    const far = 1 - (1 - Math.abs(i.slide)) ** 1.6, target = want ? b.base + Math.sign(i.slide) * far * B.reach * (1 - 0.08 * toe) : b.home, biting = !want && b.bite != null, err = biting ? wrap(b.bite - b.h) : wrap(target - beta), drive = want || b.round || biting;   // (biting: the feet hold the board where it points, and the wheels bring the way you are going round to it)
+    const far = 1 - (1 - Math.abs(i.slide)) ** 1.6, sh = want ? clamp((i.round || 0) * Math.sign(i.slide), -1, 1) : 0, on = clamp((Math.abs(sh) - 0.15) / 0.85, 0, 1), a0 = far * B.reach * (1 - 0.08 * toe), angle = sh > 0 ? a0 + on * (Math.PI - a0) : a0 * (1 - BACK * on), target = want ? b.base + Math.sign(i.slide) * angle : b.home, biting = !want && b.bite != null, err = biting ? wrap(b.bite - b.h) : wrap(target - beta), drive = want || b.round || biting;   // (biting: the feet hold the board where it points, and the wheels bring the way you are going round to it)
     const snap = want ? B.snap ?? 1 : 1;     // (a deck's own: how readily it is thrown into a slide. Never how it comes home)
     const kp = B.yaw * 150 * snap * (drive ? heelish : 0.546 * feel.back), kd = B.yaw * 22 * Math.sqrt(snap) * (drive ? 1 : 0.8 * Math.sqrt(feel.back));   // (0.42 and 0.7 until Finn's dial: bring-back 130%)
     twist = clamp(kp * err - kd * (b.r - b.turnRate), -B.twist * heelish, B.twist * heelish);
@@ -418,7 +433,7 @@ function sub(b, i, dt, hill, feel) {
   // The lean stick asks for a sideways g, not an angle: the deck tips less for the same stick as you go faster, so it is quick when slow and calm when fast.
   // Right over asks for more than the wheels hold.
   const T = Math.tan(B.front) + Math.tan(B.rear), sinMax = Math.sin(B.leanMax), per = B.wheelbase / (Math.max(v, 0.5) ** 2 * T);   // the sine of lean that makes 1 m/s2
-  const ask = clamp(i.lean, -1, 1) * (sw ? -1 : 1), curve   /* riding switch, your left is the board's right. At speed the middle of the stick asks for less, so a small hand is a small line change (Finn: "unstable at speed") */ = shape(ask, v), gMax = Math.min(Math.min(0.97, hold(v) + HAND * (b.hand ? b.glove : 0)) * W.grip * feel.grip * G * (b.foot > 0.3 ? 0.5 : 1), B.round * (1 + HAND * (b.hand ? b.glove : 0)) * Math.max(v, 0.5));      // (never a faster turn than B.round, however slow you are)
+  const lean0 = clamp(i.lean, -1, 1) * (sw ? -1 : 1), turned = b.out ? 0 : clamp(i.shoulder || 0, -1, 1) * (sw ? -1 : 1), ask = clamp(lean0 + ALONE * turned, -1, 1), wound = Math.max(0, turned * Math.sign(lean0)) * Math.abs(lean0), curve   /* riding switch, your left is the board's right. At speed the middle of the stick asks for less, so a small hand is a small line change (Finn: "unstable at speed") */ = shape(ask, v), gMax = Math.min(Math.min(0.97, hold(v) + HAND * (b.hand ? b.glove : 0) + WIND * wound) * W.grip * feel.grip * G * (b.foot > 0.3 ? 0.5 : 1), B.round * (1 + HAND * (b.hand ? b.glove : 0) + WOUND * wound) * Math.max(v, 0.5));      // (never a faster turn than B.round, however slow you are)
   // (the front wheels run at a little more slip than the rear, which the lean has to make up: at speed that is most of the lean there is)
   const makeUp = 2 / Math.PI * Math.asin(clamp(curve * gMax / (W.grip * feel.grip * G), -1, 1)) * W.peak * (SOFT - 1) / T;
   const leanTo = Math.asin(clamp(curve * gMax * per + makeUp, -sinMax, sinMax));

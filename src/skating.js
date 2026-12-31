@@ -6,7 +6,7 @@
 import { FALLS, runOut } from './tumble.js';
 import { armsRound } from './mountarms.js';
 import * as THREE from 'three';
-import { step, speed, bump, hips, trigger, BOARDS, FEEL } from './board.js';
+import { step, speed, bump, shoulders, trigger, BOARDS, FEEL } from './board.js';
 import { makeGround, boardAt } from './boardground.js';
 import { buildBoard, buildRider, poseAll, buildLines, thaneOf } from './boardlook.js';
 import { setupOf } from './boardparts.js';
@@ -102,7 +102,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
         crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK || (pop && F.full) ? 1 : 0), pop, flick: fl, scoop,
         press: (B(5) > 0.5 || held('KeyX') ? 1 : 0) - (B(4) > 0.5 || held('KeyZ') ? 1 : 0),     // R1 the nose, L1 the tail
         lean: clamp(-dead(ax(0)) + F.kl - (more.lean || 0), -1, 1),
-        slide: popping ? 0 : clamp(hips(-dead(ax(2), 0.14)) + F.ks + trigger(F, B(7), -dead(ax(0)) + F.kl, b), -1, 1),     // the right stick, the keys, or R2
+        ...(popping ? { slide: 0 } : (({ slide, round, shoulder }) => ({ slide: clamp(slide + F.ks, -1, 1), round, shoulder }))(shoulders(F, -dead(ax(2), 0.14), trigger(F, B(7), -dead(ax(0)) + F.kl, b)))),     // R2 slides (or the keys); the right stick is the shoulders (board.js shoulders)
         tuck: Math.max(B(6), held('KeyW', 'ArrowUp'), more.tuck || 0),        // L2 (it was R2 until R2 became the slide)
         brake: Math.max(b?.air ? 0 : B(2), held('KeyS', 'ArrowDown'), more.brake || 0),    // □ on the ground is a foot down
         push: B(0) > 0.5 || !!held('Space') || !!more.push,

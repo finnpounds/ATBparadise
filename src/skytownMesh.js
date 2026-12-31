@@ -85,28 +85,47 @@ export function buildSkytown({ water }) {
     const p = []; for (const [x, y, z, r, d] of [[0, 0, 0, 1, 1], [0.85, -0.12, 0.2, 0.62, 0], [-0.8, -0.05, -0.25, 0.7, 0], [0.1, 0.5, 0.6, 0.6, 0], [-0.25, 0.42, -0.7, 0.62, 0]]) { const g = new THREE.IcosahedronGeometry(r, d).attributes.position; for (let i = 0; i < g.count; i++) p.push(g.getX(i) + x, Math.max(-0.62, g.getY(i) + y), g.getZ(i) + z); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; })(), n = RING + FILL * 4, mat = new THREE.MeshLambertMaterial({ flatShading: true, emissive: 0xbfd4ff, emissiveIntensity: 0.08 });
   { const pos = puff.attributes.position, c = []; for (let i = 0; i < pos.count; i++) { const f = i - i % 3, y = (pos.getY(f) + pos.getY(f + 1) + pos.getY(f + 2)) / 3, k = 0.7 + 0.3 * Math.min(1, Math.max(0, y * 0.7 + 0.55)); c.push(k * 0.97, k * 0.985, Math.min(1, k * 1.03)); } puff.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); mat.vertexColors = true; }
-  const cloud = new THREE.InstancedMesh(puff, mat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), E = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), tint = new THREE.Color();
-  cloud.frustumCulled = false; cloud.userData.far = true; cloud.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(cloud);
-  const own = Array.from({ length: RING }, (_, i) => { const up = hash(i, 3), y = STORM.low + 22 + (STORM.high - STORM.low - 44) * up ** 1.15; return { a: (i + hash(i, 1)) / RING * 6.283185 * 3, r: STORM.r + (hash(i, 2) - 0.5) * STORM.wide * (0.62 + 0.3 * Math.sin(up * 3)), y, big: 20 + 16 * hash(i, 4) * (1.15 - up * 0.5), sp: 0.85 + 0.3 * hash(i, 5), dark: up }; });
-  own.forEach((o, i) => cloud.setColorAt(i, tint.setHSL(0.6, 0.16, 0.78 + 0.22 * o.dark))); for (let i = RING; i < n; i++) cloud.setColorAt(i, tint.setHSL(0.6, 0.14, 0.82));
-  // From well outside it the ring creeps by two feet at most in eight frames, so an eighth of the puffs are placed each frame and sent to the card together, once all are. Near it, all of them, every frame.
-  const LATE = 8, CLOSE = STORM.r + STORM.wide / 2 + 250; let away = 0, turn = 0, placed = false;
-  cloud.onBeforeRender = (r, s, cam) => { away = Math.hypot(cam.position.x - SKY.x, cam.position.z - SKY.z); };
+  // The card moves them, every one in every frame: they went by the processor an eighth at a time from far off, and the storm was seen to go round in steps (Finn, 2026-12-30: "super slow frame rate"). What each puff is
+  // stands in the sixteen numbers of its own matrix, set once, and `puffs()` makes the matrix of them: [where round the ring, how far out, how high, how big], [how fast, its turn, its bob, -1], or in a gate [where round it, how far from its middle, -, -], [-, -, -, which gate].
+  const flow = { puffT: { value: 0 }, puffOut: { value: 1 }, puffOpen: { value: new THREE.Vector4(1, 1, 1, 1) } }, f = x => x.toFixed(5);
+  mat.onBeforeCompile = function (s, r) {
+    THREE.Material.prototype.onBeforeCompile.call(this, s, r);                            // sky.js gives every material the light there
+    Object.assign(s.uniforms, flow);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      uniform float puffT, puffOut; uniform vec4 puffOpen;
+      const vec3 SKYTOWN = vec3( ${f(SKY.x)}, ${f(GATE_Y)}, ${f(SKY.z)} );
+      const vec4 GATE_A = vec4( ${GATES.map(g => f(g.a * D)).join(', ')} );
+      mat4 puffs() {
+        vec4 P = instanceMatrix[ 0 ], Q = instanceMatrix[ 1 ];
+        if ( Q.w > - 0.5 ) {
+          int j = int( Q.w + 0.5 ); float open = puffOpen[ j ], k = max( 0.001, ( 1.0 - open ) * 13.0 ), w = P.x + puffT * 0.05, d = P.y * ( 1.0 + open * 1.6 ), c = cos( GATE_A[ j ] ), s = sin( GATE_A[ j ] );
+          return mat4( k, 0.0, 0.0, 0.0, 0.0, k * 0.85, 0.0, 0.0, 0.0, 0.0, k, 0.0, SKYTOWN + vec3( c * ${f(STORM.r)} - s * cos( w ) * d, sin( w ) * d, s * ${f(STORM.r)} + c * cos( w ) * d ), 1.0 );
+        }
+        float a = P.x + puffT * 0.011 * Q.x, y = P.z + 3.0 * sin( puffT * 0.3 + Q.z ), k = P.w;
+        for ( int j = 0; j < 4; j ++ ) {
+          float d = ( mod( a - GATE_A[ j ] + PI, PI2 ) - PI ) * P.y, h = y - SKYTOWN.y, off = length( vec2( d, h ) ), want = ${f(RIM + 5)} + k + 12.0;
+          if ( off < want ) { k *= 1.0 - 0.55 * min( 1.0, ( want - off ) / 24.0 ); float need = ${f(RIM + 5)} + k - off; if ( need > 0.0 ) y += ( h < 0.0 ? - 1.1 : 1.1 ) * need; }
+        }
+        float e = a * 3.0 + Q.y, c = cos( e ) * k, s = sin( e ) * k;
+        return mat4( c, 0.0, - s, 0.0, 0.0, k * 0.8, 0.0, 0.0, s, 0.0, c, 0.0, SKYTOWN.x + cos( a ) * P.y * puffOut, y, SKYTOWN.z + sin( a ) * P.y * puffOut, 1.0 );
+      }
+      mat4 puffAt;
+      #define instanceMatrix puffAt`).replace('void main() {', 'void main() {\npuffAt = puffs();');
+  };
+  mat.customProgramCacheKey = () => 'skytown-storm';
+  const cloud = new THREE.InstancedMesh(puff, mat, n), put = (i, eight) => cloud.instanceMatrix.array.set(eight, i * 16), tint = new THREE.Color(), T = Math.PI * 2;
+  cloud.frustumCulled = false; cloud.userData.far = true; group.add(cloud);
+  for (let i = 0; i < RING; i++) {
+    const up = hash(i, 3), y = STORM.low + 22 + (STORM.high - STORM.low - 44) * up ** 1.15;
+    put(i, [(i + hash(i, 1)) / RING * 6.283185 * 3, STORM.r + (hash(i, 2) - 0.5) * STORM.wide * (0.62 + 0.3 * Math.sin(up * 3)), y, 20 + 16 * hash(i, 4) * (1.15 - up * 0.5), 0.85 + 0.3 * hash(i, 5), i % T, i % T, -1]); cloud.setColorAt(i, tint.setHSL(0.6, 0.16, 0.78 + 0.22 * up));
+  }
+  GATES.forEach((g, j) => { for (let i = 0; i < FILL; i++) { put(RING + j * FILL + i, [i ? (i - 1) / 8 * 6.283 : 0, i ? 13 : 0, 0, 0, 0, 0, 0, j]); cloud.setColorAt(RING + j * FILL + i, tint.setHSL(0.6, 0.14, 0.82)); } });
   let flash = 0, next = 6, then = -1;
   return { group, frame(t, near) {
     const dt = then < 0 ? 0 : Math.min(0.1, Math.max(0, t - then)); then = t; stepGates(dt);
     if (!near) return;
     fall?.userData.slide(t);
-    const by = placed && away > CLOSE ? LATE : 1; turn = (turn + 1) % LATE;
-    for (let i = by > 1 ? turn : 0; i < RING; i += by) {
-      const o = own[i], a = o.a + t * 0.011 * o.sp; let r = o.r * STORM.out, y = o.y + 3 * Math.sin(t * 0.3 + i), k = o.big;
-      for (const g of GATES) { let d = Math.atan2(Math.sin(a - g.a * D), Math.cos(a - g.a * D)) * o.r; const h = y - GATE_Y, off = Math.hypot(d, h), want = RIM + 5 + k; if (off < want + 12) { const w = Math.min(1, (want + 12 - off) / 24); k *= 1 - 0.55 * w; const need = RIM + 5 + k - off; if (need > 0) y += (h < 0 ? -1 : 1) * need * 1.1; } }
-      v.set(SKY.x + Math.cos(a) * r, y, SKY.z + Math.sin(a) * r); E.set(0, a * 3 + i, 0); cloud.setMatrixAt(i, M.compose(v, q.setFromEuler(E), s.set(k, k * 0.8, k)));
-    }
-    if (by === 1 || turn === LATE - 1) GATES.forEach((g, j) => { for (let i = 0; i < FILL; i++) { const w = i ? (i - 1) / 8 * 6.283 : 0, d = i ? 13 : 0, shut = 1 - g.open, k = Math.max(0.001, shut * 13), c = Math.cos(g.a * D), sn = Math.sin(g.a * D), u = Math.cos(w + t * 0.05) * d * (1 + g.open * 1.6), up = Math.sin(w + t * 0.05) * d * (1 + g.open * 1.6);
-      v.set(g.x - sn * u, GATE_Y + up, g.z + c * u); cloud.setMatrixAt(RING + j * FILL + i, M.compose(v, q.identity(), s.set(k, k * 0.85, k))); } });
-    if (by === 1 || turn === LATE - 1) cloud.instanceMatrix.needsUpdate = true;
-    placed = true;
+    flow.puffT.value = t; flow.puffOut.value = STORM.out; flow.puffOpen.value.fromArray(GATES.map(g => g.open));
     if (t > next) { flash = 1; next = t + 9 + 14 * hash(Math.floor(t), 1); } flash = Math.max(0, flash - dt * 1.6); mat.emissiveIntensity = 0.08 + 0.3 * flash * flash;   // sheet lightning, soft, seldom
   } };
 }
