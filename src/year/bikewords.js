@@ -48,7 +48,7 @@ export const DANA_POST = {
 export const SITS = { 'nitto-b352-albatross': 'Up. So I can see things.', 'nitto-b353-bosco': 'Like it’s an armchair.', 'nitto-randonneur': 'Low down. I like the road there.', 'crust-towel-rack': 'Low and wide.', other: 'Like this. Exactly like this.' };
 // What anybody says of what you have changed since she gave it you, by what it is; once each.
 export const NOTICED = {
-  frame: 'That’s a whole other bike.', bars: 'New bars? You look taller.', tyres: 'New tires. I heard you coming.', saddle: 'You’ve changed the saddle. You’re smiling.', paint: 'It was another color last time.', light: 'I saw that lamp from the hill.',
+  frame: 'That’s a whole other bike.', bars: 'New bars? You look like somebody else.', tyres: 'New tires. I heard you coming.', saddle: 'You’ve changed the saddle. You’re smiling.', paint: 'It was another color last time.', light: 'I saw that lamp from the hill.',
   rims: 'Those wheels are new. They’re still round.', cargo: 'What are you going to carry?', bell: 'Is that a bell? Ring it.', stembag: 'What’s in the little bag?', bottle: 'You’ve got a drink with you. Clever.', grips: 'New grips. Can I hold them?',
   pedals: 'Those are good pedals. Look at them.', cranks: 'Shiny.', brakes: 'New brakes? I’ll stand here, then.', shifters: 'It sounds different.', fork: 'Your front end’s new.', rack: 'You could carry a goat on that.', seatbag: 'What’s in the bag?', framebag: 'Is that where the sandwiches go?',
 };
