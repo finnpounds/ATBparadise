@@ -599,7 +599,7 @@ export function createSound() {
       tyre.gain.gain.setTargetAtTime(roller.takes[take] ? 0 : loud * moving * GROUND, now, 0.05);
       // The tyres: a dull murmur at a walk, opening up and quickening with speed. They bite harder, louder and brighter, leaning
       // into a corner, sliding, braking and pressed into a dip, and go light over a crest.
-      const press = Math.max(0.3, Math.min(1.7, b.load ?? 1)), quick = Math.min(1, speed / 10), skidOn = b.skid && b.grounded;
+      const press = Math.max(0.3, Math.min(1.7, b.load ?? 1)), quick = Math.min(1, speed / 10), skidOn = (b.skid || b.scuff) && b.grounded;
       const bite = clamp01(0.5 * Math.min(1, Math.abs(b.lean || 0) / 0.6) + Math.min(1, Math.abs(b.slide || 0) * 2) + 0.4 * Math.max(input.brake || 0, input.front || 0, input.rear || 0)) * Math.min(1, speed / 4);
       const rollVol = b.grounded && speed > 0.2 ? vol * GROUND * (1 - Math.exp(-speed / 4.5)) * (0.65 + 0.35 * press) * (1 + 0.35 * bite) : 0, rough = ROUGH[b.surface] ?? 0.4;
       // No trail is the same for long: every few metres it is a little looser or smoother than the last (patch, -1 to 1). Loudness only: a rush that

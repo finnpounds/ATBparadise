@@ -20,7 +20,7 @@ export const TRICKS = [
   ['nosemanual', 'Nose manual', 'Stick forward in the air, land on the front wheel and roll 25 ft', 'Nose manual'],
   ['180', '180', 'Hold hop with the stick right over: half a turn, landed backwards', '180'],
   ['fakie', 'Fakie', 'Roll backwards for 30 ft after a 180', 'Fakie!'],
-  ['halfcab', 'Half cab', 'Rolling fakie, a held hop with the stick over back to forwards', 'Half cab'],
+  ['halfcab', 'Half cab', 'Rolling fakie, pull the back brake and swing round, or hold a hop with the stick over', 'Half cab'],
   ['turnout', 'Fakie turnout', 'Rolling fakie, stick back and to one side', 'Fakie turnout'],
   ['rollback', 'Rollback', 'Stop in a stoppie, let the brake go with the stick back', 'Rollback'],
   ['360', '360', 'A held hop with the stick over, off something with 1.4 s of air', '360'],
@@ -55,6 +55,8 @@ export const TRICKS = [
   ['ringstall', 'Chainring stall', 'The same out of a chainring slide', 'Chainring stall'],
   ['wingover', 'Wingover', 'Under the paraglider, throw the stick from side to side in time: each swing goes higher', 'Wingover'],
   ['barrelroll', 'Barrel roll', 'Under the paraglider, well up, hold hop with the stick to one side; keep holding for another', 'Barrel roll'],
+  ['jturn', 'J-turn', 'Rolling backwards, pull the front brake: the front tire slides round to the front', 'J-turn'],
+  ['wallride', 'Wall ride', 'Ride 3 ft up the steep side of a trail and turn back down onto it', 'Wall ride'],
   ['wingloop', 'Loop', 'Under the paraglider, high up, hold hop with the stick back: over the top of your own wing', 'Loop'],
 ];
 
