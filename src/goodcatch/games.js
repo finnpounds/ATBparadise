@@ -140,8 +140,9 @@ function addon(who = 'dario') {
 }
 
 // ---- KEN ----
-// As friendgames.js has it: whoever has the set keeps it until they drop one; two tries to match it, three on the last letter; nothing is set twice.
-export const WORD = 'KEN', triesAt = n => n === WORD.length - 1 ? 3 : 2;
+// Finn's rules (2026-12-31), as friendgames.js has them: like horse, but the set changes hands every time, landed or not; three tries to match it; nothing is set twice.
+// On the last letter it is a fourth try or a prove-it: you get the try, Desta says prove it, once, and you land your own again or there is no letter.
+export const WORD = 'KEN', triesAt = n => n === WORD.length - 1 ? 4 : 3;
 // Desta juggles, and can't stand still: any stall come into out of a flip, a swap or a juggle is dropped, every time.
 export const STALLS = ['on_bird', 'on_lbird', 'on_handle', 'stilt_st', 'instilt_st'];
 export const cant = e => STALLS.includes(e.to) && /flip|swap|juggle|tap/i.test(e.name);
@@ -155,14 +156,15 @@ const HOLD = 1.1;                                 // seconds it has to sit still
 function ken(which = 'first', who = 'desta') {
   const actor = createActor(), sets = SETS[which].map(s => s && { from: s[0], moves: s[1], ...s[1].reduce((a, m) => nameOf(a.to, m), { to: s[0] }), how: s[1][0] === 't B' ? 'From the spike, {flip} and hold {B}' : HOWS[s[1].at(-1)] });
   const G = { id: which === 'first' ? 'ken' : 'rematch', who, actor, yours: false, letters: { you: 0, them: 0 }, used: [], step, hud, get turn() { return turn; }, get set() { return set; }, get tries() { return tries; } };
-  let turn = 'wait', then = 'theirSet', wait = 0.8, n = 0, set = null, tries = 0, line = [], sat = 0, over = false, begun = false;
+  let turn = 'wait', then = 'theirSet', wait = 0.8, n = 0, set = null, tries = 0, line = [], sat = 0, over = false, begun = false, asked = false;
   const go = (to, secs = 0.9) => { turn = 'wait'; then = to; wait = secs; G.yours = false; };
   function begin(out) {
     turn = then; line = []; sat = 0; begun = false;
     if (turn === 'theirSet') { do set = sets[n++ % sets.length]; while (set && G.used.includes(set.name)); if (set) actor.play(set.from, set.moves); else actor.play('ken_grip', ['t B', 'tgg B'], 1); }
     if (turn === 'yourMatch') { G.yours = true; tries = triesAt(G.letters.you); }
     if (turn === 'yourSet') { G.yours = true; out.push({ who, say: G.used.length > 3 ? 'Your set.' : 'Your set. Anything you like.' }); }
-    if (turn === 'theirMatch') { tries = triesAt(G.letters.them); theirGo(); }
+    if (turn === 'yourProve') G.yours = true;
+    if (turn === 'theirMatch') { tries = 3; theirGo(); }
   }
   const theirGo = () => actor.play(set.from, set.moves, cant(set) ? set.moves.length - 1 : -1);
   function letter(to, out, next) {
@@ -173,7 +175,7 @@ function ken(which = 'first', who = 'desta') {
     const out = [];
     for (const e of actor.step(dt)) if (e.type === 'done' && !over) {
       if (turn === 'theirSet') { if (e.ok && set) { G.used.push(set.name); out.push({ pop: `${set.name}!` }); go('yourMatch', 0.2); } else { out.push({ who, say: 'Ah! Yours.' }); go('yourSet', 0.7); } }
-      else if (turn === 'theirMatch') { if (e.ok) { out.push({ who, say: ['Got it.', 'Nice one, though.', 'Mm-hm.'][G.used.length % 3] }); go('yourSet', 0.8); } else if (--tries <= 0) letter('them', out, 'yourSet'); else theirGo(); }
+      else if (turn === 'theirMatch') { if (e.ok) { out.push({ who, say: ['Got it.', 'Nice one, though.', 'Mm-hm.'][G.used.length % 3] }); go('theirSet', 0.8); } else if (--tries > 0) theirGo(); else if (!asked && G.letters.them === WORD.length - 1) { asked = true; out.push({ who, say: 'Prove it.' }); go('yourProve', 0.6); } else letter('them', out, 'theirSet'); }
     }
     if (over) return out;
     if (turn === 'wait') { if ((wait -= dt) <= 0) begin(out); return out; }
@@ -182,11 +184,13 @@ function ken(which = 'first', who = 'desta') {
       const tape = e.type === 'land' ? tapes[nth++] : null;
       if (!G.yours) continue;
       if (e.type === 'miss') {
-        if (turn === 'yourMatch') { if (--tries <= 0) { letter('you', out, 'theirSet'); break; } }
+        if (turn === 'yourMatch') { if (--tries <= 0) { letter('you', out, 'yourSet'); break; } }
+        else if (turn === 'yourProve') { out.push({ who, say: 'Ha! No letter.' }); go('theirSet', 1.2); break; }
         else { out.push({ who, say: 'My set.' }); go('theirSet'); break; }
       } else if (e.type === 'reset') line = [];
       if (e.type !== 'land') continue;
-      if (turn === 'yourMatch') { if (e.name === set.name) { out.push({ who, say: ['Oh, okay.', 'You had that ready.', 'Fine. Fine!'][G.used.length % 3] }); go('theirSet'); break; } }
+      if (turn === 'yourMatch') { if (e.name === set.name) { out.push({ who, say: ['Oh, okay.', 'You had that ready.', 'Fine. Fine!'][G.used.length % 3] }); go('yourSet'); break; } }
+      else if (turn === 'yourProve') { if (e.name === set.name) { letter('them', out, 'theirSet'); break; } }
       else if (tape) { line.push(tape); if (line.length > 8) line.shift(); sat = 0; }
     }
     // Yours to set: what you landed last, once it has sat there a moment.
@@ -202,8 +206,8 @@ function ken(which = 'first', who = 'desta') {
   const word = c => [...WORD].map((l, i) => i < c ? l : '·').join(' ');
   function hud() {
     const now = turn === 'wait' ? then : turn, name = set?.name ?? '';
-    const how = now === 'yourMatch' ? `Match it: ${name}\n${set.how ?? ''}` : now === 'yourSet' ? 'Your set. Land anything, and hold it' : now === 'theirMatch' ? `Desta has to match\n${name}` : 'Desta is setting';
-    return { title: 'KEN', how, count: now === 'yourMatch' && turn !== 'wait' ? `${tries} ${tries === 1 ? 'try' : 'tries'}` : '', score: [['You', word(G.letters.you)], ['Desta', word(G.letters.them)]] };
+    const how = now === 'yourMatch' ? `Match it: ${name}\n${set.how ?? ''}` : now === 'yourProve' ? `Prove it: ${name}\nLand yours once more` : now === 'yourSet' ? 'Your set. Land anything, and hold it' : now === 'theirMatch' ? `Desta has to match\n${name}` : 'Desta is setting';
+    return { title: 'KEN', how, count: now === 'yourMatch' && turn !== 'wait' ? `${tries} ${tries === 1 ? 'try' : 'tries'}` : now === 'yourProve' ? '1 try' : '', score: [['You', word(G.letters.you)], ['Desta', word(G.letters.them)]] };
   }
   return G;
 }

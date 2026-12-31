@@ -262,10 +262,10 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
   function ken(at, sel = 0) {
     const how = state.settings.ken ??= { word: 'KEN', proves: PROVES[0] }, turn = (list, v) => list[(list.indexOf(v) + 1) % list.length], again = i => ken(at, i);
     menu('A game of KEN', [
-      { label: 'Start', note: 'Your friends are asked to join. Two tries to match a line, three on the last letter', go: () => ask({ game: 'dama', word: how.word, proves: how.proves, at }) },
-      { label: `Prove-its: ${how.proves || 'none'}${how.proves ? ' each' : ''}`, note: 'Out of tries, call one: whoever set the line must land it again, or there is no letter', go() { how.proves = turn([0, 1, 2, 3], how.proves); save(); again(1); } },
+      { label: 'Start', note: 'Your friends are asked to join. Three tries to match a line', go: () => ask({ game: 'dama', word: how.word, proves: how.proves, at }) },
+      { label: `Prove-its: ${how.proves || 'none'}${how.proves ? ' each' : ''}`, note: 'On your last letter, out of tries, call one: whoever set the line must land it again, or there is no letter. With none, the last letter has a fourth try', go() { how.proves = turn([0, 1, 2, 3], how.proves); save(); again(1); } },
       { label: `Playing to: ${how.word}`, note: how.word === 'KEN' ? 'Three letters' : 'Seven letters, a long one', go() { how.word = turn(['KEN', 'KENDAMA'], how.word); save(); again(2); } },
-      { label: 'Who sets', note: 'Whoever asks sets first, and keeps the set until they miss it. No line twice in a game', go: () => again(3) },
+      { label: 'Who sets', note: 'Whoever asks sets first, then it goes round, landed or not. No line twice in a game', go: () => again(3) },
     ], { sel });
   }
   // What the action button does about a game being got together: join in, or (yours) start with who's in. { label, go } or null.
