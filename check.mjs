@@ -9314,7 +9314,7 @@ if (!process.env.MAP) {
   expect(axis.every(o => o.ok), `kendama: thrown onto the tama the ken twists, or the stick does not pick the cup: ${JSON.stringify(axis.filter(o => !o.ok))}`);
   // Finn's notes on the 32 filmed tricks (2026-12-31). way: how far the ken has turned about its own axis (along it, for a barrel) or about your right, radians, as thrown. near: how far to the side of its cup the tama is in its last two inches down.
   { const film = (from, how, x, y) => {
-      const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), st = KD.STATES[from], o = { lands: '', about: { own: 0, right: 0 }, leaned: 0, near: 0, taps: [], low: 9, high: -9 }; let was = null, tapped = false;
+      const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), st = KD.STATES[from], o = { lands: '', about: { own: 0, right: 0 }, leaned: 0, near: 0, across: 0, taps: [], low: 9, high: -9 }; let was = null, tapped = false;
       Object.assign(g, { state: from, dest: from, y: st.pose ? KD.POSES[st.pose].at[1] : st.spot ? KD.KEN_SPOTS[st.spot].at : KD.HANG[st.grip], swing: 0 }); if (st.pose) { g.prev = g.pose = st.pose; g.tilt = KD.POSES[st.pose].hole; } else if (st.spot) g.tilt = KD.KEN_SPOTS[st.spot].hole;
       for (let i = 0; i < 260; i++) {
         const t = i / 60 - 0.5, n = Math.round(t / 0.1), b = t >= -1e-6 && Math.abs(t - n * 0.1) < 1e-6 ? how[n] : null;
@@ -9322,6 +9322,7 @@ if (!process.env.MAP) {
         const P = poseKen(g, G, at, 0.7, 1 / 60), up = new T.Vector3(0, 1, 0).applyQuaternion(P.kenQ);
         if (was && !o.lands && t > 0) { const d = P.kenQ.clone().multiply(was.clone().invert()), s = d.w < 0 ? -2 : 2, v = new T.Vector3(d.x, d.y, d.z).multiplyScalar(s); o.about.own += v.dot(up); o.about.right += v.dot(P.R); }
         const pose = KD.POSES[g.pose]; if (g.phase === 'fly' && !P.tamaHeld && !g.locked && g.t > 0.15 && t > 0) { const d = P.tamaAt.clone().sub(P.kenAt.clone().add(new T.Vector3(...pose.local).applyQuaternion(P.kenQ))); if (d.y < 0.05) o.near = Math.max(o.near, Math.hypot(d.x, d.z)); }
+        if (g.flip > KD.TEMPO.early && g.flip < 0.9 && !P.tamaHeld) o.across = Math.max(o.across, Math.asin(Math.min(1, Math.abs(up.dot(P.R)))) * 57.3);
         if (g.state === 'downspiked') { o.low = Math.min(o.low, P.fist.y); o.high = Math.max(o.high, P.fist.y); }
         was = P.kenQ.clone();
       }
@@ -9334,6 +9335,10 @@ if (!process.env.MAP) {
     expect(barrel.about.own < -5 && /barrel/i.test(barrel.lands), 'kendama: a lunar barrel goes round inward');
     expect(lunar.lands === 'Pressure lunar' && Math.abs(lunar.about.own) < 0.6 && Math.abs(small.about.own) < 0.6 && side.lands === 'Pressure inward lunar' && Math.abs(side.about.own) > 2.5, 'kendama: a pressure is not on axis, or not sideways from big cup to inward lunar');
     expect(chop.high - chop.low > 0.08, 'kendama: a downspike does not follow through');
+    // A kenflip from or to small cup is flipped with the ken straightened, spike away, and not round its own length ("small cup ken flips ... you straighten it, like you would do big cup").
+    const flips = [['on_small', 'f', -1], ['on_small', 'f', 0], ['on_big', 'f', -1], ['on_small', 'ff', -1], ['on_small', 'fff', -1]].map(([from, how, x]) => film(from, how, x, 0));
+    console.log(`  kenflips from and to small cup, how far the ken lies across you as it flips: ${flips.map(o => `${o.lands} ${o.across.toFixed(0)}`).join(', ')} degrees`);
+    expect(flips.every(o => /kenflip (small|big) cup$/i.test(o.lands) && o.across < 20 && o.across > 0), 'kendama: a kenflip from or to small cup goes round its own length');
     expect(cups.every(o => /cup|moshikame/i.test(o.lands) && o.near < 0.013), 'kendama: the tama comes into a cup from the side'); }
   { const s = KD.POSES.sbig, l = KD.POSES.ssmall; expect(s.y[0] < -0.8 && s.x[1] < -0.99, 'kendama: in sara grip the spike is not to the left, base cup out to the right, under big cup');
     expect(l.y[2] > 0.8 && l.x[1] > 0.99, 'kendama: in sara small cup the spike does not point away with the base cup to you (IMG_0577)'); }

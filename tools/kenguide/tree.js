@@ -222,5 +222,6 @@ export const TREE = [
   T('Double stuntplane flip', 'stunt', 'Stuntplane flip', 'stunt', 'New.'),
   T('Fast hands penguin grip', 'fast', 'Fast hands ken grip', 'stunt', 'New. The hand is a guess, from your words only.'),
   T('Penguin, fast hands ken grip', 'fast', 'Fast hands penguin grip', 'stunt', 'New.'),
+  T('Kenflip small cup', 'kenflips', 'Kenflip big cup', 'ken', 'New. Straightened as for big cup, flipped, and rolled back.', 't L|f L'),
 ];
 TREE.forEach((t, i) => { t.n = i + 1; t.id = t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'); });

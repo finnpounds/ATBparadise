@@ -88,6 +88,7 @@ export const TEMPO = {
   thrown: 0.56,                                   // seconds the tama is up after it is thrown back (0.44 to 0.68)
   wrists: { 'big base': 0.12, 'base big': 0.12, 'big small': 0.14, 'small base': 0.21, 'base small': 0.21, 'small big': 0.22, 'sbig sbase': 0.24, 'sbase sbig': 0.24 },   // seconds from one cup to another, where the clips say; TURN for the rest
   early: 0.25,                                    // turns still to go when the hand has the ken again, after a flip or a swap: the wrist does the rest
+  open: 0.11,                                     // seconds the wrist takes to straighten the ken from small cup before a kenflip (a guess)
   wrist: 0.10,                                    // seconds the wrist takes over that
   tap: 0.18,                                      // seconds from one tap to the next (0.17 to 0.19 in Finn's six taps out of a swing, from the side)
   press: 0.42,                                    // pressure: seconds all of it is in the air, turning half over (a guess: a fast kenflip's turn takes 0.19)
@@ -108,6 +109,7 @@ const STOCK = structuredClone(TEMPO);
 const BUFFER = 0.15;                              // seconds: a toss pressed this early is kept for the landing
 const SETTLE = 0.25;                              // seconds a stall has to sit before it counts
 const LEAVES = 0.13;                              // s (a guess)
+const CLEAR = 0.04;                               // seconds till the tama has left the cup, so the ken can be rolled over under it
 const SEATED = 0.1;                               // seconds the tama sits in a cup or on the spike before it is thrown again, so it is seen to land there (Finn, 2026-12-31: "it doesn't settle"; Finn's own moshikame has it there for a third of a second)
 const FASTS = 0.26;                               // seconds before the spike goes in that fast hands can be asked for, to go as it does
 const SITS = 0.3, FALLS = 0.75;                   // radians off balance: inside the first a stall settles by itself, past the second it is off
@@ -647,6 +649,7 @@ export function createKendama({ rand = Math.random } = {}) {
     roll: 0, earths: 1,                           // ken held: how far the tama has turned over in this flight, to have its hole where the spike will be; and the turns asked of an earth turn
     out: 0, out0: 0,                              // how far ahead what hangs is swung, radians, and where the swing began
     aimed: null,                                  // the stick as a button was pressed on a stall still rocking
+    open: 0,                                      // seconds till a kenflip from small cup is thrown, the ken being straightened
     flipRate: 0,                                  // turns a second a kenflip is going at, for what draws it
     holding: false, turnsHeld: 0,                 // the button that swung it is still down; and the turns that has asked for
     swung: false,                                 // this flight began as a swing
@@ -746,8 +749,11 @@ export function createKendama({ rand = Math.random } = {}) {
     return out.filter(Boolean).join(' ');
   }
   // A kenflip has come round.
+  // How far the ken is rolled over to small cup, 0 to 1.
+  const smallness = k.smallness = () => k.pose === 'small' ? k.poseT : k.prev === 'small' ? 1 - k.poseT : 0;
+  const unroll = left => { k.open = Math.max(0, Math.min(k.open, (TEMPO.open + Math.max(0, CLEAR - k.t)) * smallness(), left - 0.05 - (k.flip - TEMPO.early) * TEMPO.flip[k.asked])); };   // before it is flipped, if there is time
   function flipDone() {
-    k.flip = 0; k.rolls = 1;
+    k.flip = 0; k.open = 0; k.rolls = 1;
     const half = k.half && held() === 'ken' && k.hands.length > 0;     // its other end, in a swap or a juggle: done with, so there can be another
     if (!k.asked && !half) return;
     if (half) k.half = false;
@@ -871,7 +877,7 @@ export function createKendama({ rand = Math.random } = {}) {
     if (held() === 'ken') {
       apex = hanging() ? (high ? HANG_HIGH : HANG_TOP) : Math.min(0.42, k.y + (high ? HIGH : LIFT));
       k.tilt0 = hanging() ? k.swing / Math.PI : STATES[k.state].balance ? k.lean / 6 : (rand() - 0.5) * 0.03;
-      if (high) k.flip = k.asked = 1;
+      if (high) { k.flip = k.asked = 1; k.open = 1; unroll(0.5); }
       k.base = hanging() ? 0 : POSES[STATES[k.state].pose].hole;
     } else {
       k.dest = tamaDest({ ...(k.stay ? own : input), trick: input.trick }, high);
@@ -1286,7 +1292,7 @@ export function createKendama({ rand = Math.random } = {}) {
       // One pressed with the last one caught is a late kenflip, by itself and either way over; on the way up there is made room to see it caught and go again, and on the way down it turns as fast as it has to (TEMPO.quick).
       if (more && k.asked < MAX_FLIPS) {
         const again = k.did.length > 0, spare = again && k.vy > 0 && !k.todo.length && k.asked < MAX_FLIPS - 1, need = n => k.hands.length || again ? n * TEMPO.swap + 0.05 : flipNeeds(n, k.asked + 1);
-        if ((spare && roomFor(need(k.flip + 1) + 0.32, 0)) || roomFor(need(k.flip + 1), TEMPO.wrist / 2) || left >= (k.flip + 1 - TEMPO.early) * TEMPO.quick + 0.05) { if (again && !k.asked && k.flip <= 0) k.dir = away ? -1 : 1; if (k.rolls < 0) { k.flip = -k.flip; k.rolls = 1; } k.flip += 1; k.asked++; }      // caught with a little to go the other way (off a tap): flipped again, it goes this way from there
+        if ((spare && roomFor(need(k.flip + 1) + 0.32, 0)) || roomFor(need(k.flip + 1), TEMPO.wrist / 2) || left >= (k.flip + 1 - TEMPO.early) * TEMPO.quick + 0.05) { if (again && !k.asked && k.flip <= 0) k.dir = away ? -1 : 1; if (k.rolls < 0) { k.flip = -k.flip; k.rolls = 1; } if (k.flip <= 0) k.open = 1; k.flip += 1; k.asked++; if (k.open > 0) unroll(left); }      // caught with a little to go the other way (off a tap): flipped again, it goes this way from there
       }
       // After a change of hands, the toss button is a tap here too: the ken knocks the tama back up.
       if (doTap && k.hands.length && k.taps < WAITING && k.taps + k.tapped < TAPS && (k.taps || left >= (k.tapped ? 0.03 : TAP.late))) k.taps++;
@@ -1301,7 +1307,9 @@ export function createKendama({ rand = Math.random } = {}) {
       if (!k.next && !k.tight && !ghosted && !k.taps && !k.tapped && k.trick === 'flip' && stickWay(input) !== 'centre') reaim(input);
       turn(dt);
     }
-    if (k.flip > 0) {
+    // From small cup the ken is straightened first, and flipped from there.
+    if (k.open > 0) k.open = k.flip > 0 ? Math.max(0, k.open - dt) : 0;
+    else if (k.flip > 0) {
       // Spinning free, and then in the hand again with the wrist bringing it square. In a swap it is hurried to be caught before the tama is down.
       const free = k.flip - TEMPO.early, rate = k.other ? k.rate : free <= 0 ? TEMPO.early / TEMPO.wrist : k.hands.length ? Math.max(k.rate, 1 / (k.asked ? TEMPO.flip[k.asked] : TEMPO.swap), free / Math.max(0.05, k.timeLeft() - TEMPO.wrist)) : Math.max(1 / TEMPO.flip[k.asked || 1], free / Math.max(0.05, k.timeLeft() - 0.05));
       k.flip -= Math.min(k.flip, dt * rate); k.flipRate = rate;

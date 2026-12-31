@@ -15,7 +15,7 @@ export { kenModel, paintTama, dress, stringMesh, newRope } from './kenModel.js';
 
 export const HAND = [0.14, 1.3, 0.44];            // the playing hand: metres to the right, up and ahead of the feet (178 cm)
 
-export const kenPose = () => ({ give: 0, giveV: 0, push: 0, dip: 0, dipV: 0, left: 0, eye: 0, rope: false, q: null, lift: 0, pose: null, prev: null, poseT: 1, grasp: null, graspV: null, turns: 0, turnsV: 0, turning: { at: [0, 0], v: [0, 0] }, flipWas: null, liftV: 0,
+export const kenPose = () => ({ give: 0, giveV: 0, push: 0, dip: 0, dipV: 0, left: 0, eye: 0, rope: false, q: null, lift: 0, pose: null, prev: null, poseT: 1, grasp: null, graspV: null, turns: 0, turnsV: 0, str: 0, strV: 0, turning: { at: [0, 0], v: [0, 0] }, flipWas: null, liftV: 0,
   over: [0, 0], overV: [0, 0], on: null, onV: 0, idle: 0, idleV: 0, wrist: null, facing: null, bow: 0, bowV: 0, fl: null, low: 0, lowV: 0, tug: 0, tugV: 0, met: [0, 0], metV: [0, 0], from: null, oth: [0, 0], othV: [0, 0], path: null, settle: 0, w: 0, up: 0, upV: 0, com: 0, comV: 0, late: false, dy: 0, holdY: 0, tamaY: null, face: 0, faceV: 0, rock: 0, reach: 0, chop: { p: [0, 0, 0], v: [0, 0, 0] }, out: 0, outV: 0, belly: 0, bend: 0, bendV: 0, chopT: 9, aside: 0, asideV: 0, lay: 0, layV: 0, tapWas: false, lock: null, bar: 0, lastF: null, jolt: { ken: true, q: true, tama: true, tq: true, fist: true }, hit: false, knocked: false, roll: false,
   g: { ken: glide(), q: glide(), tama: glide(), tq: glide(), fist: glide() } });
 
@@ -156,6 +156,7 @@ const HOLD = {
 };
 // A kenflip as drawn: thrown it turns at the rules' speed, and the last quarter, in the hand, slows to a stop from that speed.
 const slowed = (left, fast) => { const u = left / KD.TEMPO.early, r = Math.max(1.5, Math.min(3, fast * KD.TEMPO.wrist / KD.TEMPO.early)); return u >= 1 ? left : KD.TEMPO.early * u * u * (3 - r + (r - 2) * u); };
+const BACK = 0.16;                                // seconds the forearm takes to roll the ken back to small cup after a kenflip (a guess)
 const PRESS = 0.135, LEANS = 0.38;                // a stuntplane: seconds the hand takes to press down, and how far the ken leans on the way up (the clip: 20 to 25 degrees)
 // A kenflip is a throw and a catch (Finn, 2026-12-29, of the triple late kenflip; IMG_0043 from the side): it goes off open fingers and turns about its own middle, as high as the time it
 // takes throws it, while the empty hand drops and lies open under it, and comes up again to have it a quarter of a turn short of round. LOW: how much further the hand drops than the ken rises, and the most (m).
@@ -290,7 +291,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     kenAt.addScaledVector(U, 4.9 * T * T * u * (1 - u)).add(H0);
     tamaAt = L.seat.clone().applyQuaternion(S.q).add(kenAt);
     for (const [g, v] of [['ken', kenAt.clone().sub(H0)], ['tama', tamaAt.clone().sub(H0)], ['q', S.q.clone()], ['tq', tama.q.clone()]]) led(G[g], v, dt);
-    S.up = tamaHeld && !stunt ? 1 : 0; S.upV = 0; S.turning = { at: [0, 0], v: [0, 0] }; S.pose = null; S.turns = 0; S.com = S.comV = 0; sits(tamaHeld ? kenAt : tamaAt);
+    S.up = tamaHeld && !stunt ? 1 : 0; S.upV = 0; S.turning = { at: [0, 0], v: [0, 0] }; S.pose = null; S.turns = S.str = S.strV = 0; S.com = S.comV = 0; sits(tamaHeld ? kenAt : tamaAt);
   } else if (!tamaHeld) {
     // Ken or sara grip: the wrist turns the ken the way the rules have it, and a kenflip spins it over the hand.
     turned(k.prev, k.pose, ease(k.poseT), f, kq);
@@ -300,6 +301,11 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     { const w = k.pose === 'sspike' ? 1 : k.prev === 'sspike' ? 1 - ease(k.poseT) : 0; if (!w) S.bar = 0; else if (S.bar) kq.multiply(kq2.setFromAxisAngle(U, S.bar * w)); }
     if (tips) kq.premultiply(kq2.setFromAxisAngle(A, tips));
     if (S.out) { [S.out, S.outV] = springTo(S.out, S.outV, 0, 9, dt); if (Math.abs(S.out) < 1e-3) S.out = 0; kq.premultiply(kq2.setFromAxisAngle(U, S.out)); }
+    // A kenflip from or to small cup goes end over end, as from big cup: the forearm straightens the ken, spike away, it flips, and the forearm rolls it back (Finn, 2026-12-31: "you straighten it ... like you would do big cup").
+    { const w = ease(k.smallness()), on = flying && k.flip > KD.TEMPO.early && !k.other && !k.locked && k.asked > 0 && !(k.open > KD.TEMPO.open);
+      if (on && !S.str && !k.open) S.str = 1;                // rolling already, or no time to wait: from there
+      if (S.str || S.strV || on) [S.str, S.strV] = reach(S.str, S.strV, on ? 1 : 0, 0, on ? Math.max(dt, k.open) : flying ? Math.max(dt, Math.min(BACK, tLeft - 0.03)) : 0.04, dt);
+      if (S.str && w) kq.premultiply(kq2.setFromAxisAngle(across(KD.FOREARM, f).normalize(), Math.PI * w * S.str)); }
     // Held flatter to be thrown in a change of hands or a kenflip after one, caught so, and stood up as the tama comes down onto the spike.
     { const on = flying && !k.locked && !k.taps && !k.next?.ghost && (k.next || (k.hands.length && ['spike', 'sbase'].includes(k.pose))), at = on && (k.next || k.other || k.flip > 0 || tLeft > 0.22) ? 1 : 0;
       if (S.lay || S.layV || at) [S.lay, S.layV] = reach(S.lay, S.layV, at, 0, k.next ? Math.max(0.05, Math.min(0.2, k.throwIn())) : at ? 0.12 : Math.max(dt, flying ? Math.min(0.2, tLeft - 0.03) : 0.05), dt); }
@@ -312,7 +318,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     // A kenflip turns at the rules' speed, and so does a ken on its way into the hand.
     S.turns = k.other ? k.flip : k.flip > 0 ? slowed(k.flip, 1 / KD.TEMPO.flip[k.asked || 1]) : 0;
     if (S.turns > 1e-4) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.dir * k.rolls * S.turns));    // regular, the spike comes over toward you; inward, away
-    const thrown = flying && !k.other && !k.locked && k.flipRate > 0 ? (k.flip - KD.TEMPO.early) / k.flipRate : 0, back = !!S.fl && !(thrown > 1e-3);   // back: in the hand again this frame, which stops it
+    const thrown = flying && !k.other && !k.locked && k.flipRate > 0 && !(k.open > 0) ? (k.flip - KD.TEMPO.early) / k.flipRate : 0, back = !!S.fl && !(thrown > 1e-3);   // back: in the hand again this frame, which stops it
     S.q = smooth(G.q, kq.clone(), dt, NEAR.q, { jolt: j.q, hit: back || (S.turns > 0 && k.flip <= KD.TEMPO.early && !k.other && !k.locked), round: R });
     // Where the hand holds it: the handle's end in ken grip, the sarado in sara grip.
     S.holdY += (KD.POSES[k.pose].hold[1] - S.holdY) * Math.min(1, 14 * dt);
@@ -321,7 +327,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     // Thrown, in a kenflip: its middle goes up and comes down to where the hand will have it.
     if (thrown > 1e-3) {
       const mid = COM, y0 = new THREE.Vector3(0, 1, 0).applyQuaternion(S.q), FL = S.fl ??= (() => { const c = (G.ken.at ?? kenAt.clone().sub(H0)).clone().addScaledVector(y0, mid); return { p: [c.dot(R), c.y, c.dot(F)], v: [0, 0], t: 0, y: c.y }; })();
-      const end = new THREE.Vector3(0, mid - S.holdY, 0).applyQuaternion(basisAt(KD.POSES[k.pose], f, kq2)).applyAxisAngle(R, -2 * Math.PI * (k.dir * KD.TEMPO.early + KD.LAID * S.lay)), to = [end.dot(R), end.y, end.dot(F)];
+      const end = new THREE.Vector3(0, mid - S.holdY, 0).applyQuaternion(basisAt(KD.POSES[k.pose === 'small' ? 'big' : k.pose], f, kq2)).applyAxisAngle(R, -2 * Math.PI * (k.dir * KD.TEMPO.early + KD.LAID * S.lay)), to = [end.dot(R), end.y, end.dot(F)];
       FL.t += dt; FL.up = 9.8 * (FL.t + thrown) ** 2 / 8; FL.u = FL.t / (FL.t + thrown);
       if (thrown <= dt) FL.p = to; else { const vy = (to[1] - FL.p[1]) / thrown + 4.9 * thrown; FL.p[1] += vy * dt - 4.9 * dt * dt; [0, 2].forEach((i, n) => { [FL.p[i], FL.v[n]] = reach(FL.p[i], FL.v[n], to[i], 0, thrown, dt); }); }
       kenAt = hf(H0, FL.p).addScaledVector(y0, -mid);
@@ -428,7 +434,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   fist.copy(glided('fist', fist, { jolt: j.fist, hit: tapping && !!k.tapped })); j.fist = false;
   // How that hand is turned: rolled with the forearm, and open and a little below while the ken spins out of it.
   const parting = (k.next && k.throwIn() < 0.03) || (k.tight && !k.next && k.handIn() < KD.TEMPO.back + 0.03), empty = !!k.other || parting, open = flying && !!L && k.timeLeft() > 0.06, flat = open || empty || !!S.fl || G.fist.place.length() > 0.04;   // flat too till it has got to the other part
-  S.held = stunt ? 'stunt' : tamaHeld ? 'tama' : k.pose;
+  S.held = stunt ? 'stunt' : tamaHeld ? 'tama' : S.str > 0.5 && k.pose === 'small' ? 'big' : k.pose;
   let h = holdOf(!tamaHeld && S.idle > 0.5 ? 'spike' : S.held), curl = flat ? 0.1 : h.curl, thumb = flat ? 0.1 : h.thumb ?? h.curl;
   if (!tamaHeld) [S.on, S.onV] = springTo(S.on ?? h.on, S.onV, h.on, 28, dt);
   if (swapping && !stunt) h = { ...h, ...ROLLED(k.next && !tamaHeld ? 35 : tamaHeld ? 70 : 55, tamaHeld ? HOLD.tama.to : [-0.5, 0.1, 0.85]) };      // palm to the left as the ken goes, then up under the tama, and up and open for the handle
