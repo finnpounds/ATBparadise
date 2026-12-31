@@ -210,7 +210,7 @@ function landedIt() {                             // the triple, or four stalls 
 function celebrate(dt) {
   if (!party) return;
   const t = party; party += dt;
-  if (t < 0.55 && party >= 0.55) { sound.cheer?.(2); buzz(0.7, 0.7, 260); pop(day.n === 2 ? 'Four stalls on a plank!' : 'Triple jumping stick!', 3.2, '#ffd166'); for (const l of day.n === 2 ? AFTER2 : AFTER) say(...l); for (const f of here()) f.look = 9; }
+  if (t < 0.55 && party >= 0.55) { sound.cheer?.(2); buzz(0.7, 0.7, 260); pop(day.n === 2 ? '1.5 swap bird!' : 'Triple jumping stick!', 3.2, '#ffd166'); for (const l of day.n === 2 ? AFTER2 : AFTER) say(...l); for (const f of here()) f.look = 9; }
   if (day.n === 2) { const u = clamp((party - 1.1) / 1.7, 0, 1); you.yaw = Math.PI * u * u * (3 - 2 * u); }   // you turn round on the plank, and there they are
   const near = STAGES[stage].up ? 0 : 0.3;
   for (const [i, f] of here().entries()) { const j = party - 0.6 - i * 0.13; f.hop = !f.calm && j > 0 && j < 2.4 ? 0.3 * Math.abs(Math.sin(j * 5.4)) * (1 - j / 3.4) : 0; const c = near * clamp(j / 1.4, 0, 1); f.want.x = f.x + (you.x - f.x) * c; f.want.z = f.z + (you.z - f.z) * c; }
@@ -233,7 +233,7 @@ function pause() {
     [ui.fps.hidden ? 'Show frame times' : 'Hide frame times', () => { kept.fps = ui.fps.hidden; ui.fps.hidden = !ui.fps.hidden; keep(); }], ['Back to AltBike', leave]]);
 }
 function done() {
-  const text = day.n === 2 ? 'Four stalls on a plank, nothing dropped.' : `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, stay = ['Stay and sesh', join], more = days();
+  const text = day.n === 2 ? 'A 1.5 swap bird, out on the plank.' : `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, stay = ['Stay and sesh', join], more = days();
   open(NAMED[day.n], text, day.n === 1 ? [more[0], stay, ...more.slice(1), ['Back to AltBike', leave]] : [stay, ...more, ['Back to AltBike', leave]]);
 }
 ui.fps.hidden = !(kept.fps || Q.has('fps'));
@@ -250,7 +250,7 @@ let dip = 0;   // a little further down while the ken hangs from the ball: it re
 function game(dt, aim) {
   const at = V(you.x, ground(you.x, you.z), you.z), step = still > 0 ? 0 : dt; still -= dt;
   const none = { x: 0, y: 0, toss: false, flip: false, alt: false }, input = you.out && idle <= 0 && !party && !walk && !scenes ? holdSpin(hold, KD.hands(h, aim, k, dt), k, step) : none;
-  const events = k.step(step, input);
+  const events = k.step(step, input), felt = day.feel(events, k, step);      // first, as it gives a trick its name here
   for (const e of events) {
     kenEvent(e, k, S); heard(e, k.state);
     if (e.type === 'land') { still = 0.06; buzz(0.35, 0.25, 60); if (e.flips || e.juggles || e.swap || e.taps || /flip|turn|jumping|whirl|bird|stall|lighthouse|lunar|airplane|stilt/i.test(e.name)) pop(`${e.name}!`, 1.1, '#ffd166'); }
@@ -258,7 +258,7 @@ function game(dt, aim) {
     else if (e.type === 'turn' || (e.type === 'miss' && !day.now?.hush)) { if (e.type === 'miss') pop(`Missed: ${e.why}`, 1.1); else buzz(0, 0.5, 35); }
   }
   let ended = null;
-  for (const o of day.feel(events, k, step)) {
+  for (const o of felt) {
     if (o.done) { line.length = 0; if (saying) saying.t = Math.min(saying.t, 0.25);                 // what was still to be said was about the last one
       kept.at = day.at; keep(); ended = o.done; if (day.now) { const all = here(), f = all[day.at % all.length]; for (const g of all) g.look = 1.6; act(f.me, f.calm || day.at % 2 ? 'nod' : 'cheer'); } }
     if (o.next) { for (const l of ended?.leave ?? []) say(...l); onward(); }
