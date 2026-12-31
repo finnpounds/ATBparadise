@@ -8,7 +8,7 @@ import { set } from '../momentStage.js';
 import { solid, C, B } from '../second/solid.js';
 import { lantern } from '../momentThings.js';
 import { people, yours as island, note, noted, board, COAT, PEOPLE } from './kit.js';
-import { flood, only } from './flood.js';
+import { flood, only, whirl } from './flood.js';
 import { FOLK } from '../hobbyTown.js';
 import { WINDERS } from './winders.js';
 import { horn, HORN, carp, CARP, weeds, ship, vane, rope } from './windthings.js';
@@ -24,8 +24,8 @@ const SPIRE = { x: 62, y: 88.1, z: -38 }, GATE = { x: 1364, z: 430 }, KEY = { x:
 // How the sky stands with so many winds back: its look, and how hard it blows (mph).
 const SKY = [['clear', 0], ['fair', 6], ['broken', 10], ['mackerel', 13], ['towers', 19]];
 
-// The last three are a part of their own (wet.js), played once the rain has been let out (topcap.js).
-const WET = ['drop', 'rain', 'after'];
+// The last four are a part of their own (wet.js), played once the rain has been let out (topcap.js).
+const WET = ['drop', 'rain', 'ebb', 'after'];
 export function steps(D, wet = false) {
   const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face } = people(D, K, { ...FOLK, ...WINDERS }), SKIN = { sleeve: 0x2f56a8 };
   const got = () => noted('winds') ?? [], has = k => got().includes(k), blow = (ease = false) => { const g = got(), [sky, mph] = SKY[g.length]; D.sky(sky, { wind: mph, from: g.length ? FROM[g.at(-1)] : 0, ease }); };
@@ -180,25 +180,41 @@ export function steps(D, wet = false) {
     yield* S.wait(0.8); sound.tone({ type: 'sine', freq: 880, to: 500, len: 0.12, vol: 0.09 }); yield* S.wait(0.7); yield* talk(G, cast, W.drop); for (let i = 0; i < 5; i++) { sound.tone({ type: 'sine', freq: 700 + 130 * (i % 3), to: 420, len: 0.09, vol: 0.05, at: i * 0.32 - i * i * 0.02 }); } yield* S.wait(1.4); yield* talk(G, cast, W.wait); yield* S.wait(0.3); yield* S.fade(1, 0.7);
   }
 
-  // ---- It rains. Everybody is out in it, the avenue stands in water, and in the water it is spring. ----
-  function* rain() {
-    D.show('none'); const A = flood(D, { bounds: AVENUE, level: STREET + 0.06, month: SEPT, hour: 17.9, sky: 'rain', air: [0.5, 0.74, 0.98, 0.95], lit: 3.2, sun: 2.2, tint: [1, 0.97, 0.9], far: 90 }); A.k = 0; D.dress(state.build, { who: COAT, mark: null }); D.sunset('gold'); fill(0xd9d2ff, 0x8a6a52, 0.7); spin(); turning = 0.35;
+  // The avenue under water, and March in it.
+  const spring = () => {
+    D.show('none'); const A = flood(D, { bounds: AVENUE, level: STREET + 0.06, month: SEPT, hour: 17.9, sky: 'rain', air: [0.5, 0.74, 0.98, 0.95], lit: 3.2, sun: 2.2, tint: [1, 0.97, 0.9], far: 90 }); D.dress(state.build, { who: COAT, mark: null }); D.sunset('gold'); fill(0xd9d2ff, 0x8a6a52, 0.7); spin(); turning = 0.35;
     // March, in there.
     const PINK = [0xffb3cf, 0xffd3e2, 0xff9dc0, 0xffe6ee], tree = (x, z, k) => { const o = only(S.add(solid([[C(0.13, 0.2, 2.2, 8), 0x6f4a33, 0, 1.1, 0], ...[[1.15, 0, 3.1, 0], [0.9, -1, 2.7, -0.2], [0.95, 1, 2.75, 0.1], [0.85, -0.35, 3.9, -0.3], [0.7, 0.55, 3.7, -0.45]].map(([r, u, v, w], i) => [new THREE.IcosahedronGeometry(r, 1), PINK[i % 4], u, v, w])]))); o.position.set(x, STREET, z); o.scale.setScalar(k); o.rotation.y = x; }; for (let i = 0; i < 9; i++) for (const s of [-1, 1]) tree(-104 + i * 23 + s * 5, s * 7.6, 1.7 + 0.4 * ((i * 0.6) % 1));
-    const kites = [[-70, 13, 0xe9b03a], [-20, 16, 0xd9543a], [35, 12, 0x3f7fd0]].map(([x, h, c]) => { const o = only(S.add(solid([[new THREE.OctahedronGeometry(0.8).scale(0.75, 1.1, 0.06), c, 0, 0, 0], ...[1, 2, 3, 4].map(i => [B(0.3, 0.12, 0.02), i % 2 ? 0xf0ece0 : c, 0.12 * Math.sin(i * 2), -0.9 - i * 0.42, 0, 0, 0, i])]))); o.scale.setScalar(1.8); o.position.set(x, STREET + h, 0); return o; }); S.par((function* () { for (let t = 0; ;) { t += yield; kites.forEach((o, i) => { o.position.z = 3 * Math.sin(t * 0.5 + i * 2); o.rotation.set(0.3, t * 0.4 + i, 0.3 * Math.sin(t * 1.9 + i)); }); } })());
+    const kites = [[-70, 13, 0xe9b03a], [-20, 16, 0xd9543a], [35, 12, 0x3f7fd0]].map(([x, h, c]) => { const o = only(S.add(solid([[new THREE.OctahedronGeometry(0.8).scale(0.75, 1.1, 0.06), c, 0, 0, 0], ...[1, 2, 3, 4].map(i => [B(0.3, 0.12, 0.02), i % 2 ? 0xf0ece0 : c, 0.12 * Math.sin(i * 2), -0.9 - i * 0.42, 0, 0, 0, i])]))); o.scale.setScalar(1.8); o.position.set(x, STREET + h, 0); return o; }); S.par((function* () { for (let t = 0; ;) { t += yield; kites.forEach((o, i) => { o.position.z = 3 * Math.sin(t * 0.5 + i * 2); o.rotation.set(0.3, t * 0.4 + i, 0.3 * Math.sin(t * 1.9 + i)); }); } })()); return A;
+  };
+  // ---- It rains. Everybody is out in it, the avenue stands in water, and in the water it is spring. ----
+  function* rain() {
+    const A = spring(); A.k = 0;
     // Everybody, with something held out to catch it in.
     const holds = [[-0.24, 1.3, 0.34], [0.24, 1.3, 0.34]], bowl = (c, r = 0.2) => solid([[C(r, r * 0.6, r * 0.55, 16), c]]), at = [['Augusta', 44, -4.6, 0.2, 0xd9b23c], ['Leopold', 46.6, -5.2, -0.3, 0x5a6a7a], ['Urs', 24, 4.8, PI, 0xb98a54], ['Hanae', 5, -4.8, 0.3, 0xf0ece0], ['Maybelle', -12, 4.9, PI + 0.3, 0xc8402f], ['Purdy', -27, -4.9, 0, 0x2f6f8f], ['Dot', -42, 4.7, PI, 0x9ab87a], ['Walt', -44.4, 5.1, PI - 0.3, 0xe9d9b4], ['Pim', -58, -4.6, 0.2, 0xe3b23c], ['Mo', -72, 4.8, PI, 0xd9543a], ['Dee', -74, 5.2, PI + 0.4, 0xf0ece0], ['Edie', -86, -4.8, 0.1, 0x8fb4c8]];
     const all = at.map(([n, x, z, a, c], i) => { const F = folk(n, x, z, a, { hands: n === 'Pim' ? null : holds }), o = S.add(bowl(c, n === 'Leopold' ? 0.3 : 0.17 + 0.02 * (i % 4))); if (n === 'Pim') { S.drop(o); return F; } const l = V(0, 0, 0), r = V(0, 0, 0); S.par((function* () { for (;;) { F.hand(0, l); F.hand(1, r); o.position.copy(l).lerp(r, 0.5).y += 0.03; yield; } })()); F.see(V(x, STREET + 30, z)); return F; }), by = Object.fromEntries(all.map(F => [F.name, F]));
     S.par((function* () { for (let t = 0; ;) { t += yield; const p = by.Pim; p.want.x = -58 + 1.6 * Math.sin(t * 0.9); p.want.z = -4.6 + 1.2 * Math.cos(t * 0.7); if (Math.random() < 0.012) { p.do('hop'); sound.dip?.(0, 1, 0.4); } } })());
-    D.place(56, 0.5, -PI / 2); { const eye = V(30, STREET + 1.3, 2.5), to = V(-40, STREET + 2.6, -1.5); S.wide(true); S.dark = 1; S.title(W.rain); S.par(S.fade(0, 1.4)); S.par((function* () { yield* wait(5, k => { A.k = ease(k); }); })()); S.par(S.shot([eye, to, 52], [eye.clone().lerp(to, 0.14), to, 48], 8)); yield* S.wait(3); S.title(''); yield* S.wait(3.6); yield* S.fade(1, 0.4); S.wide(false); }
+    D.place(56, 0.5, -PI / 2); { const eye = V(30, STREET + 1.3, 2.5), to = V(-40, STREET + 2.6, -1.5); S.wide(true); S.dark = 1; S.par(S.fade(0, 1.4)); S.par((function* () { yield* wait(5, k => { A.k = ease(k); }); })()); S.par(S.shot([eye, to, 52], [eye.clone().lerp(to, 0.14), to, 48], 8)); yield* S.wait(6.6); yield* S.fade(1, 0.4); S.wide(false); }
     D.show('ride'); D.buttons('ride'); S.par(S.fade(0, 0.7)); const says = [['Dot', W.dot], ['Pim', W.pim], ['Walt', W.walt]], booth = { x: -96, z: 6.6 }; boothAt(D, booth.x, STREET, booth.z - 0.45); let rung = 0, took = false, guide = null;      // (a ride the story holds has no goal line: the arrow at the top is D.guide's, as in the flooded street)
     for (let t = 0, by2 = 0, was = 0; ;) { const dt = yield; t += dt; D.ride(dt); b.puddleIce = false; D.chase(dt); yield* D.astray({ x: -20, z: 0.5, face: -PI / 2 }, 190); for (const s of says) if (!s.done && Math.hypot(b.x - by[s[0]].want.x, b.z - by[s[0]].want.z) < 13) { s.done = true; murmur(...s); S.say(s[1], 3); } if (t > 40 && t > rung) { rung = t + 2.6; if (!D.rang) { D.rang = true; S.say(W.phone, 3); } guide ??= D.guide([[b.x, b.z], [(b.x + booth.x) / 2, (b.z + booth.z) / 2], [booth.x, booth.z]], W.ring, false); for (const k of [0, 0.1, 0.2, 0.5, 0.6]) sound.tone({ type: 'square', freq: 1050, to: 1000, len: 0.07, vol: 0.02, at: k }); } guide?.step(2); const near = Math.hypot(b.x - booth.x, b.z - booth.z); by2 = near < 7 && t > 40 && Math.hypot(b.vx, b.vz) < 5 ? by2 + dt : 0; if (by2 && !was) S.hint(S.btn('alt', W.ring)); else if (!by2 && was) S.hint(); was = by2; if (by2 && input.alt) { took = true; break; } if (input.using === 'touch' && by2 > 0.6 || t > 170) break; } S.hint();      // (△, as anywhere; a phone has no button for it here and picks it up as you stop)
     for (let u = 0; u < 1.2;) { const dt = yield; u += dt; D.ride(dt, { still: true }); D.chase(dt); } guide?.off(); D.hush(); D.buttons(null); yield* S.fade(1, 0.45); D.show('none');
     const E = D.eyes({ x: booth.x + 1.6, z: booth.z - 1.5, face: PI / 2 + 0.2, h: 1.6, pitch: -0.05, turn: [1.4, 0.6], fov: 60 }); K.eyes(E, 0.5); yield* S.fade(0, 0.5); if (!took) yield* S.press(W.ring); sound.clank(); for (const l of W.hal) { if (/^Hal/.test(l)) murmur('Hal', l); yield* S.line(l); } yield* S.wait(0.6); murmur('Hal', W.tonight[0]); yield* S.line(W.tonight[0]); yield* S.wait(1.2); yield* S.fade(1, 1);
   }
-  function* after() { D.place(-90, 2, PI / 2); note('vane'); boothAt(D, -96, STREET, 6.15); yield* roam(function* () { loose(); Object.assign(state.weather, { wet: 1, puddles: 1 }); yield* S.wait(1); S.say(W.end, 6); yield* board(D, W.last); D.goal(null); }, 18.2, W.list, 'drizzle'); yield* S.fade(1, 1); }
+  // ---- And off it goes: the rain with the wind, to the next island, and the water down the drain, once Leopold isn't standing on it. (Finn, 2026-12-31: "It never explains how the rain clears or like the flooded bit clears, you know?") ----
+  function* ebb() {
+    note('ebb'); const A = spring(), LEVEL = STREET + 0.06, at = { x: -88.6, z: 1.2 }, leo = folk('Leopold', at.x, at.z, -PI / 2), aug = folk('Augusta', at.x + 0.5, at.z - 1.75, -PI / 2 + 0.3), cast = { Leopold: leo, Augusta: aug }, sky = V(-40, STREET + 40, 0); turning = 0; boothAt(D, -96, STREET, 6.15); D.place(-104, 3, PI / 2); D.show('none');
+    const iron = 0x3a3f44, grate = S.add(solid([[B(0.92, 0.02, 0.92), 0x0c0e10, 0, 0.004, 0], ...[-1, 1].flatMap(s => [[B(0.92, 0.05, 0.06), iron, 0, 0.024, s * 0.43], [B(0.06, 0.05, 0.92), iron, s * 0.43, 0.024, 0]]), ...Array.from({ length: 9 }, (_, i) => [B(0.045, 0.045, 0.86), iron, (i - 4) * 0.095, 0.022, 0])])); grate.position.set(at.x, STREET + 0.01, at.z);
+    const E = D.eyes({ x: -92.8, z: 0.4, face: PI / 2, h: 1.6, pitch: -0.05, turn: [1.5, 0.8], fov: 56 }); K.eyes(E, 0.6); leo.see(sky); aug.see(sky); yield* S.fade(0, 0.7); yield* S.wait(0.8);
+    D.sky('drizzle', { wind: 15, ease: 2.5 }); yield* talk(E, cast, W.ebb.slice(0, 1)); yield* K.turn(E, V(-40, STREET + 13, 0), 1.2, 60); D.sky('broken', { wind: 12, ease: 3 }); S.par((function* () { for (let t = 0; t < 4;) { t += yield; state.weather.wet = lerp(1, 0.8, clamp(t / 4)); } })()); yield* S.wait(2.4);
+    leo.see(E.at); aug.see(E.at); yield* talk(E, cast, W.ebb.slice(1, 2)); aug.see(face(leo)); yield* talk(E, cast, W.ebb.slice(2), { stay: true }); const low = V(at.x, STREET, at.z); leo.see(low); yield* K.turn(E, low, 0.6, 50); yield* S.wait(0.3);
+    // He steps off it.
+    leo.want.z = at.z + 1.5; yield* S.wait(0.9); const swirl = whirl(S, { x: at.x, y: LEVEL + 0.012, z: at.z }); sound.tone({ type: 'sine', freq: 170, to: 70, len: 3.4, vol: 0.06 }); sound.tone({ noise: true, freq: 420, len: 4.4, vol: 0.07 }); input.rumble(0.4, 0.2, 700); S.par((function* () { yield* S.wait(1.5); yield* K.turn(E, V(-60, STREET + 0.4, 0), 1.4, 58); })());
+    const [x0, x1, z0, z1] = AVENUE; for (let t = 0; t < 6.4;) { const dt = yield; t += dt; const k = clamp(t / 6.2), e = ease(k), reach = 190 * (1 - e) ** 1.4; A.k = 1 - ease(clamp((t - 3) / 3)); A.m.position.y = A.pd.y = lerp(LEVEL, LEVEL - 0.045, e); A.shape((x, z) => { const a = Math.atan2(z - at.z, x - at.x); return Math.min(x - x0, x1 - x, z - z0, z1 - z, reach * (1 + 0.12 * Math.sin(3 * a + 1) + 0.08 * Math.sin(7 * a)) - 0.4 - Math.hypot(x - at.x, z - at.z)); }); swirl.turn(dt, k, t, A.pd.y + 0.012); }
+    A.m.visible = swirl.visible = false; yield* S.wait(0.6); leo.see(E.at); yield* talk(E, cast, W.off); yield* S.wait(0.6); yield* S.fade(1, 0.7);
+  }
+  function* after() { D.place(-90, 2, PI / 2); note('vane'); boothAt(D, -96, STREET, 6.15); yield* roam(function* () { loose(); Object.assign(state.weather, { wet: 1, puddles: 1 }); yield* S.wait(1); S.say(W.end, 6); yield* board(D, W.last); D.goal(null); }, 18.2, W.list, 'broken'); yield* S.fade(1, 1); }
   // (what a step adds goes with it, so the vane is put up again for each)
-  const all = [{ id: 'still', run: still }, { id: 'four', run: four }, { id: 'tower', run: tower }, { id: 'out', run: out }, { id: 'drop', run: drop }, { id: 'rain', run: rain }, { id: 'after', run: after }].filter(q => WET.includes(q.id) === wet).map(q => ({ ...q, run: function* () { S.add(V0); yield* q.run(); } }));
+  const all = [{ id: 'still', run: still }, { id: 'four', run: four }, { id: 'tower', run: tower }, { id: 'out', run: out }, { id: 'drop', run: drop }, { id: 'rain', run: rain }, { id: 'ebb', run: ebb }, { id: 'after', run: after }].filter(q => WET.includes(q.id) === wet).map(q => ({ ...q, run: function* () { S.add(V0); yield* q.run(); } }));
   all.stand = () => { S.add(V0); if (noted('vane')) V0.top.rotation.y = OUT; else spin(); loose(); };      // (for a visit: about.js)
   return all;
 }
