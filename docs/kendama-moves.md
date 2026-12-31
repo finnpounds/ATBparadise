@@ -61,3 +61,4 @@ The newest rules of play: grip changes, downspike, fast hands, ◯, swings, taps
   - Sara base cup is held from below, the hand pointing up and away, as in Finn's own clip; between it and sara big cup the forearm rolls over with the ken. It was held flat from the right, and the hand flipped over between the two.
   - Must not break (check.mjs): a ghost turns 55 to 115 degrees in the air, the wrist the rest, a flip once or twice round, at 30, 60 and 144 frames a second.
   - Guesses, none felt by Finn: the buttons, every time in TEMPO.ghost, ghostOn, ghostStunt and stuntFlip, that a stuntplane flip goes regular and in front of the hand, and the whole of the penguin grip's hand (no clip of it).
+  - Thrown again as it landed, the tama went an inch and a half into the cup for a frame or two, in ken grip too: `S.dy` has the hand's sinking in it, and `S.w` counted it again. A pop now starts with `S.w` at 0.

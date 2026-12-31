@@ -9213,6 +9213,17 @@ if (!process.env.MAP) {
     }
     console.log(`  ghosts turn the ken ${Math.min(...outs.filter(o => o.turned < 200).map(o => o.turned)).toFixed(0)} to ${Math.max(...outs.filter(o => o.turned < 200).map(o => o.turned)).toFixed(0)} degrees, a stuntplane flip ${outs.filter(o => o.turned > 200).map(o => o.turned.toFixed(0)).join(', ')}; the hand ${Math.max(...outs.map(o => o.fist)).toFixed(1)} m/s at most`);
     expect(!outs.some(o => o.bad), `kendama: a ghost turns the ken more or less than a quarter, a stuntplane flip not once round, or one is missed: ${JSON.stringify(outs.filter(o => o.bad))}`); }
+  // Thrown again the moment it lands, moshikame style, the tama goes up off the cup and not down into it first (2026-12-31: it went in by an inch and a half). In, m.
+  { const into = [];
+    for (const fps of [30, 60, 144]) for (const grip of ['ken', 'sara']) {
+      const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), o = { fps, grip, deep: 0 }, v = loose.clone(); let since = 9;
+      Object.assign(g, { state: `${grip}_grip`, y: KD.HANG[grip], swing: 0, swingV: 0 });
+      const go = i => { since++; for (const e of g.step(1 / fps, { x: 0, y: 0, ...i })) { kenEvent(e, g, G); if (e.type === 'pop' && e.from !== `${grip}_grip`) since = 0; } const P = poseKen(g, G, at, 0.7, 1 / fps); if (since < 2) o.deep = Math.max(o.deep, P.kenAt.y + v.fromArray(KD.POSES[KD.STATES[g.from].pose].local).applyQuaternion(P.kenQ).y - P.tamaAt.y); };
+      for (let t = 0; t < fps; t++) go({});
+      for (const q of 't n!|t F!|t n!|t F!|t n!|t F'.split('|')) play(q, g, go, 1 / fps, 0.3);
+      into.push(o);
+    }
+    expect(into.every(o => o.deep < 0.006), `kendama: the tama goes into the cup as it is thrown again: ${JSON.stringify(into)}`); }
   // The kendama's own sliders (kenfeel.js): turned all the way either way, one at a time, every trick called out still lands; back at 100% it is as it came.
   { const { KEN_CARD } = await import('./src/kenfeel.js'), came = JSON.stringify([KD.TEMPO, KD.TAP, KD.TAP_AT, KD.TAP_ON]), off = [];
     const lands = (grip, how) => { const g = KD.createKendama({ rand: () => 0.5 }), l = []; Object.assign(g, { state: `${grip}_grip`, y: KD.HANG[grip], swing: 0, swingV: 0 }); const go = i => { for (const e of g.step(1 / 60, { x: 0, y: 0, ...i })) if (e.type === 'land' || e.type === 'line') l.push(e.name); return g; }; for (let i = 0; i < 60; i++) go({}); how(go); return l; };

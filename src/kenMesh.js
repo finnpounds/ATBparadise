@@ -87,7 +87,7 @@ export function kenEvent(e, k, S) {
   else if (e.type === 'pop' && e.locked) S.lock = { from: null };       // opened, not thrown: the hand goes round to the other grip (poseKen, "Let go of all at once")
   else if (e.type === 'end') j.q = true;                // to be caught at its other end
   else if (e.type === 'pop') { if (e.from === 'downspiked' && k.next) S.up = 2 * (1 - KD.POSES.sspike.hole);
-    S.push += GIVE.throw; S.dy = S.tamaY != null && KD.STATES[k.state].grip !== 'tama' ? S.tamaY - k.y : 0; }
+    S.push += GIVE.throw; S.dy = S.tamaY != null && KD.STATES[k.state].grip !== 'tama' ? S.tamaY - k.y : 0; S.w = 0; }      // dy has the hand's sinking in it already: counted twice, a toss as it landed went an inch and a half into the cup first
   else if (e.type === 'swap') {
     // What was in the air goes on to the hand; what was in the hand is in the air, from there.
     S.oth = S.over; S.othV = S.overV; S.over = S.path ? [S.path.p[0], S.path.p[2]] : [0, 0]; S.overV = [0, 0];
