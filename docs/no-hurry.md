@@ -97,4 +97,16 @@ On the same word from Finn. `src/hurry/leg4.js` has who, where and the words, `s
 
 **Guesses, not felt by Finn:** all of it: the speeds, how far, the pay, how thick the fog is, how big Bran gets. The hubs were not heard by anybody. The bot was carried along the roads; nobody rode it by hand.
 
-**Not built:** the ride home over the high pass, and the end.
+## The last leg (2026-12-31; this gives the ending away)
+
+On the same word from Finn. `src/hurry/leg5.js` has who, where and the words, `src/hurry/shed.js` the end. `done4` is the stay on Loch Ring, so a save from the fourth leg goes on.
+
+1. **Camp** on Loch Ring's high pass, 635 ft up. Bix and Hetty have swapped bikes with each other. Una is there if you got her off: a mile and a half round the world, stopped for lunch. The stump has nothing on it but a note, "your turn."
+2. **Wake** at 10:48 by the top of the Hogback Double, over home, late enough that the mist is off the town. 0.74 mi down the ski trails to the street.
+3. **Outside the store**, where the pile was, a kid called Tilly has a bike: a frame you left in the pile on the first morning, and what you left on each stump (`tillys`, from `H.pile` and `H.past[leg].gave`), each named on the card with where you left it. What doesn't fit she is saving. If you left nothing, some of it is Lyle's.
+4. **Lyle** made Violet Hour, whose parts were on the stumps. He puts them out in spring and comes round after to see what people leave: a day behind, not a day ahead.
+5. **Tilly can't stop.** You ride at 10 mph or more and stop on a chalk line, three times, up and down Main Street, and each time she tries it after you: into the leaves, then nowhere near, then right on it, sideways. It can't be failed. Lyle gives you the last of the purple, a crankset. "So. Where next?" "No hurry." The step is then `end`, and everything stays open.
+
+**Must hold:** `check.mjs` builds Tilly's bike with nothing left and with things that don't fit. On Clearanceville the morning's things are only drawn from `wake5` on, or the first day would have beds up on the ridge.
+
+**Guesses, not felt by Finn:** all of it: how near the chalk is near enough (15 ft), the speed, the order of the lines. The bot was carried; nobody has braked there by hand.

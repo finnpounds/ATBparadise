@@ -9,6 +9,7 @@ import { kit, look, rig } from './kit.js';
 import * as two from './leg2.js';
 import * as three from './leg3.js';
 import * as four from './leg4.js';
+import * as five from './leg5.js';
 
 export const FOLK = {
   Bix: { kit: kit({ top: 'flannel-green', bottoms: 'jorts-knee', head: 'mill-cap' }), look: look({ skin: 4, hairColor: 'black', height: 186 }) },
@@ -17,7 +18,7 @@ export const FOLK = {
   Odie: { kit: kit({ top: 'tee-sky', bottoms: 'jorts-black' }), look: look({ skin: 5, hairColor: 'black', height: 174 }) },
   Lorna: { kit: kit({ top: 'tee-cream', bottoms: 'cords' }), look: look({ skin: 3, hair: 'bun', hairColor: 'brown', height: 168 }) },
   Wes: { kit: kit({ top: 'wool-sweater', bottoms: 'cords' }), look: look({ skin: 2, hairColor: 'brown', beard: 'full', height: 180 }) },
-  ...two.FOLK2, ...three.FOLK3, ...four.FOLK4,
+  ...two.FOLK2, ...three.FOLK3, ...four.FOLK4, ...five.FOLK5,
   Tobin: { kit: kit({ top: 'wool-sweater', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 4, hairColor: 'black', height: 177 }) },
 };
 
@@ -58,6 +59,12 @@ export const BIKES = {
     say: 'It isn’t slow. It’s looking at things.', lend: 'Sit back. It knows the way. There’s a biscuit in the basket.', note: 'Fat tires, a basket, and a very soft saddle' },
 };
 
+// For the way home they have swapped with each other.
+export const BIKES5 = {
+  Bix: { build: BIKES.Hetty.build, say: 'I get it now. It’s looking at things.', lend: 'There’s still a biscuit. It’s a different biscuit.', note: 'Hetty’s old one. They’ve swapped' },
+  Hetty: { build: BIKES.Bix.build, say: 'I’ve braked late twice. I screamed both times.', lend: 'Don’t tell Bix, but it’s wonderful.', note: 'Bix’s old one. They’ve swapped' },
+};
+
 // ---- Places. Clearanceville, then Spindle Creek ----
 export const HOME = { pile: { x: -53, z: -115.6 }, Bix: { x: -55.4, z: -114.6, a: 2.6 }, Hetty: { x: -50.4, z: -115.2, a: -2.7 }, bikes: [[-57.8, -114.8, 0.5], [-48.6, -116.4, -0.6]] };
 export const CAMP = { x: 590, z: 628, tents: [[-4.6, -1.4, 1.2], [-2.6, -5, 0.45]], seats: { Bix: [-1.7, 0.7], Hetty: [0.6, -1.8] }, stump: [3.4, 3.2], bikes: [[4.6, -1.6, 2.2], [3.4, -4, 2.5]] };
@@ -96,15 +103,17 @@ export const STUMP = { s: 'bars', id: 'violet-dusk-bar', note: 'this is for you.
 const line = { leg: 1, camp: CAMP, stump: STUMP, steps: ['town', 'camp', 'fire', 'wake'], next: 'driftless', hello: ['Bix', 'There you are!'], sit: 'Bix: “You made it. Look at that thing.” Hetty: “It’s changed since this morning.”', thanks: [['Hetty', 'Was that you, Bix?'], ['Bix', 'I wish it was me.']], sleep: 'The fire goes out by itself.', goal: 'When you feel like it: camp at the fire tower' };
 export const NIGHTS = { ridgegap: line, driftless: { leg: 2, camp: two.CAMP2, stump: two.STUMP2, steps: ['done', 'camp2', 'fire2', 'wake2'], next: 'strade', hello: ['Hetty', 'In here! It’s dry! Most of it!'], sit: 'Hetty: “They took the trains away and left the hole.” Bix: “HELLO.” Hetty: “Don’t.” Bix: “It said hello back.”', thanks: [['Bix', 'There’s another one. Who IS that?'], ['Hetty', 'Somebody ahead of us.']], sleep: 'It drips. You get as far as forty.', goal: 'When you feel like it: camp in the old tunnel', dark: true },
   strade: { leg: 3, camp: three.CAMP3, stump: three.STUMP3, steps: ['done2', 'camp3', 'fire3', 'wake3'], next: 'redwood', host: 'Ilde', hello: ['Bix', 'Over here! There’s a boat! And a person!'], sit: 'Ilde: “I go out at four. You can sleep aboard. I’ll put you off wherever I turn round.” Hetty: “Where’s that?” Ilde: “Depends on the fish.”', thanks: [['Hetty', 'Purple again.'], ['Bix', 'They’re leaving somebody a whole bike. Slowly.']], sleep: 'It rocks. Somewhere around four, it hums.', goal: 'When you feel like it: camp by the boat', wake: 8, ahead: 'You might wake up somewhere else' },
+  highland: { leg: 5, camp: five.CAMP5, stump: five.STUMP5, steps: ['done4', 'camp5', 'fire5', 'wake5'], next: 'ridgegap', host: 'Una', only: H => H.jobs.una === 'done', hello: ['Bix', 'Up here! There’s no more up!'], sit: 'Hetty: “That’s everywhere. Everywhere we’ve been.” Bix: “Which one’s home?” Hetty: “The one with a hill on it.”', met: 'Una: “I’m doing it! I’m a mile and a half round the world!” Bix: “How is it?” Una: “Big! I stopped for lunch.”', thanks: [['Bix', 'There’s nothing on it.'], ['Hetty', 'There’s a note on it.']], sleep: 'There’s a town a long way down, with its lights on. One of them might be ours.', goal: 'When you feel like it: camp up on the pass', wake: 10.8, ahead: 'Tomorrow’s all downhill, and then it’s home' },
   redwood: { leg: 4, camp: four.CAMP4, stump: four.STUMP4, steps: ['done3', 'camp4', 'fire4', 'wake4'], next: 'highland', fog: true, hello: ['Hetty', 'Up here! Follow my voice! Not that way!'], sit: 'Bix: “You can’t see anything.” Hetty: “You can see all of the fog.” Bix: “Was the key under the mat?” Hetty: “It’s a very good mat.”', thanks: [['Bix', 'They’re one day ahead. They’re always one day ahead.'], ['Hetty', 'Somebody’s got nice taste.']], sleep: 'The tower creaks. The fog comes right up to the glass.', goal: 'When you feel like it: camp at the lookout', wake: 9.4, ahead: 'You can’t see tomorrow from here' } };
 export const DAWNS = {
   driftless: { steps: ['wake', 'down', 'done'], camp: MORNING, way: DOWN, ends: ENDS, there: ARRIVED, said: DOWN_SAID, goal: 'Ride down into Spindle Creek', hi: 'Hetty: “Morning. Come and look at this.” Bix: “It’s all downhill. I checked.”', talk: 'Bix: “Six shops here, too.” Hetty: “No hurry.”', card: ['Spindle Creek', 'Six bike shops, and four people who need something. When you feel like it, the way on is the old railway tunnel, west of town.'] },
   strade: { steps: ['wake2', 'down2', 'done2'], camp: two.MORNING2, way: two.DOWN2, ends: two.ENDS2, there: two.ARRIVED2, said: two.DOWN2_SAID, goal: 'Ride to the hill town', mound: true, hi: 'Bix: “This isn’t Spindle Creek.” Hetty: “It’s a long tunnel.”', talk: 'Bix: “Two bike shops on one street.” Hetty: “They don’t talk to each other.” Bix: “The shops?” Hetty: “No hurry.”', card: ['Monte Cassetta', 'Four bike shops, counting the bar, and three people who need something. When you feel like it, there’s a fishing boat down on the south shore.'] },
   redwood: { steps: ['wake3', 'down3', 'done3'], camp: three.MORNING3, way: three.DOWN3, ends: three.ENDS3, there: three.ARRIVED3, said: three.DOWN3_SAID, goal: 'Ride in under the big trees', go: 'ride in', hi: 'Ilde: “This is you. I’ve got fish to see.” Bix: “Where are we?” Hetty: “I think that’s a tree.”', talk: 'Bix: “It’s so quiet.” Hetty: “It was.” Bix: “Four bike shops! One’s in a tree!” Hetty: “No hurry.”', card: ['Tallstem', 'Four bike shops, one of them inside a tree, a tree that’s cold, a boat that’s lost, and a lookout who can’t get down. When you feel like it, camp up at her lookout on King Ridge.'] },
-  highland: { steps: ['wake4', 'down4', 'done4'], camp: four.MORNING4, way: four.DOWN4, ends: four.ENDS4, there: four.ARRIVED4, said: four.DOWN4_SAID, goal: 'Ride down to Kilbrae', mist: true, hi: 'Bix: “Who moved the tower?” Hetty: “The mat’s still here.”', talk: 'Bix: “Six bike shops, and one’s a boat!” Hetty: “It’s going to rain.” Bix: “When?” Hetty: “No hurry.”', card: ['Loch Ring', 'That’s the fourth leg, and it’s built as far as here. Six bike shops, a wet dog, a monster who’s late, a cow with good hearing, a fork, and Una, who is nearly leaving.'] },
+  highland: { steps: ['wake4', 'down4', 'done4'], camp: four.MORNING4, way: four.DOWN4, ends: four.ENDS4, there: four.ARRIVED4, said: four.DOWN4_SAID, goal: 'Ride down to Kilbrae', mist: true, hi: 'Bix: “Who moved the tower?” Hetty: “The mat’s still here.”', talk: 'Bix: “Six bike shops, and one’s a boat!” Hetty: “It’s going to rain.” Bix: “When?” Hetty: “No hurry.”', card: ['Loch Ring', 'Six bike shops, a wet dog, a monster who’s late, a cow with good hearing, a fork, and Una, who is nearly leaving. When you feel like it, camp up on the high pass.'] },
+  ridgegap: { steps: ['wake5', 'down5', 'done5'], camp: five.MORNING5, way: five.DOWN5, ends: five.ENDS5, there: five.ARRIVED5, said: five.DOWN5_SAID, goal: 'Ride down off the ridge', over: { x: -53, y: 40, z: -118, ex: -207.3, ez: -494.4 }, hi: 'Bix: “I know that street.” Hetty: “That’s our street.”', talk: 'Bix: “Who’s that? What’s she got?” Hetty: “Look at that frame. That was in our pile.”' },
 };
 // ---- The save, and the rules ----
-export const STEPS = ['frame', 'pile', 'plan', 'town', 'camp', 'fire', 'wake', 'down', 'done', 'camp2', 'fire2', 'wake2', 'down2', 'done2', 'camp3', 'fire3', 'wake3', 'down3', 'done3', 'camp4', 'fire4', 'wake4', 'down4', 'done4'];      // 'done' is the stay at Spindle Creek: the first leg's saves stop there, and go on from it
+export const STEPS = ['frame', 'pile', 'plan', 'town', 'camp', 'fire', 'wake', 'down', 'done', 'camp2', 'fire2', 'wake2', 'down2', 'done2', 'camp3', 'fire3', 'wake3', 'down3', 'done3', 'camp4', 'fire4', 'wake4', 'down4', 'done4', 'camp5', 'fire5', 'wake5', 'down5', 'done5', 'end'];      // 'done' is the stay at Spindle Creek: the first leg's saves stop there, and go on from it
 const at = (H, s) => STEPS.indexOf(H.step) >= STEPS.indexOf(s);
 export const fresh = () => ({ step: 'frame', picks: [], jobs: {}, dead: {}, left: [], lent: null, mine: null });
 export function begin(state) {
@@ -125,13 +134,13 @@ export function pickPart(state, i) { const H = state.hurry, o = PILE[i]; if (H.p
 export const leavable = state => Object.keys(state.owned).filter(s => !['shiftHousing', 'rack', 'seatbag', 'framebag', 'stembag', 'paint'].includes(s)).flatMap(s => Object.keys(state.owned[s]).filter(id => PARTS[s]?.some(p => p.id === id) && binnable(state, s, id)).map(id => [s, id]));
 export function leave(state, s, id) { const c = lose(state, s, id); state.hurry.left.push([s, id, c]); }
 // Who rides what: new bikes come out at each camp. Arvid is there if you built him one. camped: what they have at the camp of a leg.
-export const bikeOf = (H, who) => who === 'Arvid' ? { ...two.ARVID, build: two.arvids(H.arvid) } : (at(H, 'camp4') ? four.BIKES4 : at(H, 'camp3') ? three.BIKES3 : at(H, 'camp2') ? two.BIKES2 : BIKES)[who];
-export const camped = (H, who, leg) => who === 'Arvid' ? bikeOf(H, who) : [BIKES, two.BIKES2, three.BIKES3, four.BIKES4][leg - 1][who];
+export const bikeOf = (H, who) => who === 'Arvid' ? { ...two.ARVID, build: two.arvids(H.arvid) } : (at(H, 'camp5') ? BIKES5 : at(H, 'camp4') ? four.BIKES4 : at(H, 'camp3') ? three.BIKES3 : at(H, 'camp2') ? two.BIKES2 : BIKES)[who];
+export const camped = (H, who, leg) => who === 'Arvid' ? bikeOf(H, who) : [BIKES, two.BIKES2, three.BIKES3, four.BIKES4, BIKES5][leg - 1][who];
 export const friends = H => ['Bix', 'Hetty', ...(at(H, 'done') && H.jobs.arvid === 'done' ? ['Arvid'] : [])];
 // A night is over: the next has a stump of its own, and they ask about bikes again. What you did at each is kept in H.past, by leg, and everything you left in H.left.
 export function turn(H) {
   if (H.first) { H.past = { 1: H.first }; delete H.first; }      // a save from when there were two legs
-  const leg = ['done', 'done2', 'done3', 'done4'].indexOf(H.step) + 1; if (!leg || H.past?.[leg]) return;
+  const leg = ['done', 'done2', 'done3', 'done4', 'done5'].indexOf(H.step) + 1; if (!leg || H.past?.[leg]) return;
   (H.past ??= {})[leg] = { stump: H.stump, gave: H.gave }; delete H.stump; delete H.gave; delete H.asked; delete H.swap;
 }
 // The later legs' jobs, and where each wants you now.
@@ -143,7 +152,7 @@ export const nameOf = (s, id) => title(PARTS[s].find(p => p.id === id));
 export function goal(state, map) {
   const H = state.hurry, at = p => ({ x: p.x, z: p.z }), g = (goal, target, progress = '') => ({ goal, progress, target });
   const on = JOBS.find(j => H.jobs[j.id] === 'on'), on2 = LATER.find(j => j.map === map && H.jobs[j.id] === 'on');
-  if (map === 'ridgegap') {
+  if (map === 'ridgegap' && STEPS.indexOf(H.step) < STEPS.indexOf('wake5')) {
     if (H.step === 'frame') return g('Pick a frame out of the pile', at(HOME.pile));
     if (H.step === 'pile') return g('Pick three things off the pile', at(HOME.pile), ` (${H.picks.length}/${PICKS})`);
     if (H.step === 'plan') return g('Ask Hetty what the plan is', at(HOME.Hetty));
@@ -153,7 +162,7 @@ export function goal(state, map) {
     if (H.step === 'fire') return H.stump ? g('Go to sleep when you like', at(CAMP)) : g('See what’s on the stump', { x: CAMP.x + CAMP.stump[0], z: CAMP.z + CAMP.stump[1] });
     return null;
   }
-  const D = DAWNS[map], N = NIGHTS[map]; if (D && D.steps.slice(0, 2).includes(H.step)) return g(D.goal, D.ends);
+  const D = DAWNS[map], N = NIGHTS[map]; if (H.step === 'done5' && map === 'ridgegap') { const a = five.aim(H); return g(a.goal, at(a), a.progress); } if (D && D.steps.slice(0, 2).includes(H.step)) return g(D.goal, D.ends);
   if (on2) { const a = aim(on2, H); return g(a.goal, at(a), a.progress); }
   if (!N) return null;
   const n = N.steps.indexOf(H.step), C = N.camp;
