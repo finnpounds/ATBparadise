@@ -3945,7 +3945,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     for (const e of events) if (e.type === 'lineEnd' && e.clean && e.moves >= 5 && magic('line')) for (let i = 0, n = kenMagic.party(me.position, f, e.moves); i < n; i++) setTimeout(() => sound.firework?.(), 500 + 240 * i);
     // Your fist, and the arm back to your shoulder.
     layHand(fist, K.palm);
-    const mine = hf(me.position, [0, 1.62 + mode.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, [SHOULDER[0], SHOULDER[1], SHOULDER[2]]), pole = hf(heel, [0.2, -0.24, -0.3]).sub(shoulder);
+    const mine = hf(me.position, [0, 1.62 + mode.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, [SHOULDER[0], SHOULDER[1], SHOULDER[2]]), pole = hf(heel, K.pole).sub(shoulder);
     forearm.lay(hf(mine, [SHOULDER[0] + PAST[0], SHOULDER[1] + PAST[1], SHOULDER[2] + PAST[2]]), bend(shoulder, heel, pole), heel, K.palm.x);
 
     hangString(stringLine, rope, tie, tamaAt, dt, mode, K);
@@ -4005,14 +4005,14 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const GRIPS = { forward: ['▲', 'W', 'ken'], back: ['▼', 'S', 'sara'], right: ['▶', 'D', 'tama'], left: ['◀', 'A', 'stuntplane'] };
     const next1 = `${st.grip === 'stunt' ? '' : `${prKey} swings it out · `}${gripKey} ${st.grip === 'ken' || st.grip === 'sara' ? 'takes the tama' : 'takes the ken'} · ${reKey} ${{ ken: 'sara', sara: 'ken', tama: 'stuntplane', stunt: 'tama' }[st.grip]} grip, or with ${Object.entries(GRIPS).filter(([w]) => KD.GRIP_WAY[w] !== st.grip).map(([, [p, key, name]]) => `${stick(p, key)} ${name}`).join(', ')}`;   // hanging: where the grip button goes
     const re = KD.REGRIPS.filter(m => m.from === k.state).map((m, i) => `${reKey}${i ? ` and ${stick(...GRIPS[m.way])}` : ''} ${m.name.toLowerCase()}`).join(' · '), pr = KD.PRESSURES.filter(m => m.from === k.state).map((m, i) => `${i ? `${stick(...GRIPS[m.way])} ` : `${prKey} pressure: `}${KD.STATES[m.to].name.toLowerCase()}`).join(', or '), re1 = `${re ? ` · ${re}` : ''}${pr ? ` · ${pr}` : ''}`;          // and from here
-    const map = k.state === 'stunted' ? `${re} · ${pr} · hold ${gripKey} puts it down` : st.grip === 'stunt' ? `${btn} stuntplane · ${next1}`
-      : st.spot ? `${btn} centred lunar${k.state === 'lunar_st' ? ' again' : ''}, or ${ways}\n${flipKey} flips it (again: double, triple), pressed as it lands an insta · ${stick('right stick ◀ ▶', 'Z, C')} barrel, tre flip${stallOf(k.state)} · tap ${gripKey} trades${re1}`
+    const map = k.state === 'stunted' ? `${flipKey} flips it · ${re} · ${pr} · hold ${gripKey} puts it down` : st.grip === 'stunt' ? `${btn} stuntplane · ${next1}`
+      : st.spot ? `${btn} centred lunar${k.state === 'lunar_st' ? ' again' : ''}, or ${ways}\n${flipKey} flips it (again or held: double, triple), pressed as it lands an insta · ${stick('right stick ◀ ▶', 'Z, C')} barrel, tre flip${stallOf(k.state)} · tap ${gripKey} trades${re1}`
       : st.grip === 'tama' ? `centred lunar · ${ways} · ${flipKey} adds a turn${stallOf('lunar_st')}\n${next1}`
       : st.grip === 'sara' ? `centred big cup · ${stick('▲', 'W')} base cup · ${stick('◀', 'A')} small cup · ${stick('▼', 'S')} downspike${k.state === 'sara_grip' ? `\n${next1}` : `\ntap ${gripKey} swaps, hold puts it down${re1}`}`
       : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${stallOf(st.pose ?? 'big')}${k.state === 'ken_grip' ? `\n${next1}` : `\ntap ${gripKey} swaps, hold puts it down${re1}`}`;
     const doing = k.phase === 'swing' ? `Swinging out: ${flipKey} adds a turn · ${gripKey} swaps it on the way up · ${prKey} taps it · the stick picks what lands`
       : st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3 ? `Tipping: ${stick('stick', 'A D')} toward the way it leans`
-      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${prKey} taps` : ''} · ${reKey} catches the other end`}…` : `${st.name} · ${map}`;
+      : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${prKey} taps` : ''}${!tamaHeld && k.hands.length ? ` · ${btn} ghosts it (${stick('◀', 'A')} stuntplane)` : ''} · ${reKey} catches the other end`}…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
     const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, press: prKey, flip: flipKey, grip: gripKey, regrip: reKey, stall: stallKey, in: inKey, barrel: aim.pad ? 'right stick ◀' : 'Z', tre: aim.pad ? 'right stick ▶' : 'C', L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
     // Up when there is something new: what you just landed, the line you are on, then a trick to try. Every button from here is only for
