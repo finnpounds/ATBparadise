@@ -4886,7 +4886,7 @@ if (OPEN.includes(MAP_ID)) {
     for (const [id, K] of Object.entries(STOCK)) if (K.floor.reduce((n, q) => n + q[1], 0) < 30 || K.hello.length < 4 || !K.blurb) bad.push(`${id} is half empty`);
     for (const [name, id] of Object.entries(KEEPS)) if (!STOCK[id]) bad.push(`${name} keeps nothing`);
     for (const P of Object.values(PLACES).flat()) if (!STOCK[P.kind] || !LOOKS[P.look]) bad.push(`${P.name} is no shop`);
-    const mine = { ridgegap: 3, driftless: 4, strade: 4 }[MAP_ID] ?? 0; if (world.WORKSHOPS.filter(w => KEEPS[w.name]).length !== mine) bad.push('a shop it names has gone from the map');
+    const mine = { ridgegap: 3, driftless: 4, strade: 3 }[MAP_ID] ?? 0; if (world.WORKSHOPS.filter(w => KEEPS[w.name]).length !== mine) bad.push('a shop it names has gone from the map');      // (Marginal Gains is trade.js's own, laid later)
     if (world.WORKSHOPS.some(w => w.stock || STOCK[w.kind])) bad.push('one of them is in the game without ?hurry');
     expect(!bad.length, `No Hurry's shops: ${bad.join('; ')}`);
   }
