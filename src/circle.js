@@ -20,7 +20,7 @@ const TOGETHER = 0.13;                                   // seconds off the beat
 const STEP = 1 / 60;
 const WAY = { n: [0, 0], L: [-1, 0], R: [1, 0], F: [0, 1], B: [0, -1] };
 const PRESS = { t: 'toss', f: 'flip', g: 'alt', s: 'stall', p: 'press' };
-const PLAIN = new Set(['Big cup', 'Small cup', 'Base cup', 'Moshikame', 'Sara base cup']);   // not answered: it is what they are doing anyway
+const PLAIN = new Set(['Big cup', 'Small cup', 'Base cup', 'Moshikame', 'Ken grip moshikame', 'Sara base cup']);   // not answered: it is what they are doing anyway
 
 // What they play: where it starts from, then moves as filming.js writes them (t toss, f kenflip, g the grip button; the stick's way) and
 // how many beats after the last one each lands. hard: 0 to 1.

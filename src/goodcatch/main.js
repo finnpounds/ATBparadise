@@ -1,0 +1,274 @@
+// Good Catch, played (Finn, 2026-12-31): the park, your friends, the kendama in your hand. A page of its own at ?catch (index.html): no island is loaded, and nothing in the
+// game's own save is written, only read (your sleeves and hands). How the kendama plays is ../kendama.js, the same as everywhere. day.js is what is taught, park.js the place, lens.js the picture.
+import * as THREE from 'three';
+import * as KD from '../kendama.js';
+import { HAND, kenModel, kenPose, kenEvent, poseKen, hangString, springTo, fromFeet } from '../kenMesh.js';
+import { GROOVES, createCircle } from '../circle.js';
+import { layHand } from '../handheld.js';
+import { makeOwnHand } from '../riderMesh.js';
+import { makeArmParts, bend, worn, SHOULDER, PAST } from '../ownarm.js';
+import { person, live, act } from '../peopleMesh.js';
+import { createSound } from '../sound.js';
+import { capped, seen as padSeen } from '../pad.js';
+import { readFor } from '../subtitles.js';
+import { createPark, pathX } from './park.js';
+import { createLens } from './lens.js';
+import { AFTER, FRIENDS, LESSONS, createDay, holdSpin, newHold } from './day.js';
+
+const Q = new URLSearchParams(location.search), TEST = Q.has('test'), KEY = 'altbike.goodcatch' + (TEST ? '?test' : '');
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const kept = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') ?? {}; } catch { return {}; } })();
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* private window: this visit only */ } };
+
+// ---- The page ----
+document.title = 'AltBike · Good Catch';
+document.body.replaceChildren(); document.body.className = 'good-catch';
+const css = document.createElement('style');
+css.textContent = `
+  body.good-catch { margin: 0; overflow: hidden; background: #f2d3ac; font: 600 18px/1.35 'Avenir Next', system-ui, -apple-system, sans-serif; color: #fff8ea; user-select: none; -webkit-user-select: none; }
+  .good-catch canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .gc { position: fixed; pointer-events: none; z-index: 5; text-shadow: 0 1px 2px #0008, 0 2px 14px #0007; transition: opacity .35s; }
+  #gc-do { font-size: 22px; left: calc(34px + env(safe-area-inset-left)); top: calc(28px + env(safe-area-inset-top)); max-width: min(420px, 60vw); white-space: pre-line; }
+  #gc-do b { display: block; font-size: 30px; font-weight: 750; line-height: 1.15; margin-bottom: 6px; }
+  #gc-do i { display: block; font-style: normal; font-size: 19px; opacity: .95; margin-top: 7px; font-variant-numeric: tabular-nums; }
+  #gc-do kbd { display: inline-block; min-width: 1.25em; padding: 0 .35em; margin: 1px 1px; border-radius: .8em; background: #fff8ea; color: #3a2a1c; font-size: .86em; font-weight: 700; line-height: 1.5; text-align: center; text-shadow: none; }
+  #gc-say { left: 31%; bottom: calc(6vh + env(safe-area-inset-bottom)); transform: translateX(-50%); width: 50vw; text-align: center; font-size: clamp(22px, 2.5vw, 34px); line-height: 1.28; }
+  #gc-say b { font-weight: 750; color: #ffdf9a; margin-right: .4em; }
+  #gc-pop { left: 50%; top: 20%; transform: translate(-50%, -50%); font-size: clamp(30px, 4.4vw, 60px); font-weight: 800; white-space: nowrap; }
+  #gc-title { inset: 0; display: grid; place-content: center; text-align: center; font-size: clamp(46px, 8vw, 116px); font-weight: 800; letter-spacing: -.02em; line-height: 1; transition: opacity 1.2s; }
+  #gc-title small { display: block; font-size: .22em; font-weight: 600; letter-spacing: .02em; margin-top: .7em; }
+  #gc-fps { right: 16px; top: 12px; font: 500 13px/1.4 ui-monospace, Menlo, monospace; text-align: right; white-space: pre; }
+  #gc-card { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; background: #2a1c1055; }
+  #gc-card[hidden] { display: none; }
+  #gc-card > div { width: min(460px, 84vw); padding: 28px 30px 22px; border-radius: 22px; background: #fff8ea; color: #3a2a1c; box-shadow: 0 18px 60px #0006; }
+  #gc-card h2 { margin: 0 0 4px; font-size: 32px; line-height: 1.1; } #gc-card p { margin: 0 0 16px; font-weight: 500; }
+  #gc-card button { display: block; width: 100%; padding: 12px 16px; margin: 4px 0; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #gc-card button.on { background: #d2482a; color: #fff8ea; }
+  #gc-touch { display: none; } .touching #gc-touch { display: block; }
+  #gc-touch button { position: fixed; z-index: 6; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff8eacc; background: #3a2a1c55; color: #fff8ea; font: 700 13px system-ui; touch-action: none; }
+  #gc-stick { position: fixed; z-index: 6; left: 30px; bottom: 40px; width: 124px; height: 124px; border-radius: 50%; border: 2px solid #fff8ea99; background: #3a2a1c33; touch-action: none; }
+  #gc-stick i { position: absolute; left: 37px; top: 37px; width: 50px; height: 50px; border-radius: 50%; background: #fff8eacc; }
+  .touching #gc-say { bottom: 190px; font-size: 19px; }
+  @media (max-aspect-ratio: 1) { #gc-say { left: 50%; width: 86vw; } }
+  @media (max-height: 500px) { #gc-do { max-width: 34vw; font-size: 15px; } #gc-do b { font-size: 21px; } #gc-do i { font-size: 14px; } #gc-pop { left: 62%; top: 14%; font-size: 30px; }
+    .touching #gc-say { bottom: 18px; left: 40%; width: 36vw; } }`;
+document.head.append(css);
+const el = id => { const d = document.createElement('div'); d.id = 'gc-' + id; d.className = id === 'card' ? '' : 'gc'; document.body.append(d); return d; };
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+document.body.append(renderer.domElement);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+// How you are seen: a step back from your own eyes and a little up, looking down enough for the whole kendama, hanging ball and all (Finn, 2026-12-31: "you can't quite see the whole kendama that you're playing").
+const VIEW = { back: 0.3, up: 0.1, drop: 0.36, fov: 62 };
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.03, 4000), lens = createLens(renderer);
+const park = createPark(scene), sound = createSound();
+const ui = { do: el('do'), say: el('say'), pop: el('pop'), title: el('title'), fps: el('fps'), card: el('card') };
+ui.card.hidden = true;
+const fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = clamp(VIEW.fov + (camera.aspect < 1 ? 14 : 0), 40, 80); camera.updateProjectionMatrix(); lens.size(innerWidth, innerHeight); };
+addEventListener('resize', fit); fit();
+
+// ---- What is pressed ----
+const keys = new Set(), touch = { x: 0, y: 0, on: new Set() };
+let usingPad = false, taps = new Set();
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (!keys.has(e.code)) taps.add(e.code); keys.add(e.code); usingPad = false; if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault(); sound.start(); });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+addEventListener('pointerdown', () => sound.start());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keys.clear(); if (!card) pause(); } });
+{ const box = document.createElement('div'); box.id = 'gc-touch'; document.body.append(box);
+  const stick = document.createElement('div'); stick.id = 'gc-stick'; stick.innerHTML = '<i></i>'; box.append(stick);
+  const move = e => { const r = stick.getBoundingClientRect(), x = (e.clientX - r.left - 62) / 50, y = (e.clientY - r.top - 62) / 50, l = Math.max(1, Math.hypot(x, y)); touch.x = x / l; touch.y = -y / l; stick.firstChild.style.transform = `translate(${touch.x * 34}px, ${-touch.y * 34}px)`; };
+  stick.onpointerdown = e => { stick.setPointerCapture(e.pointerId); move(e); }; stick.onpointermove = e => { if (stick.hasPointerCapture(e.pointerId)) move(e); };
+  stick.onpointerup = stick.onpointercancel = () => { touch.x = touch.y = 0; stick.firstChild.style.transform = ''; };
+  for (const [id, label, r, b] of [['toss', 'Toss', 30, 34], ['flip', 'Flip', 112, 34], ['grip', 'Grip', 30, 116], ['stall', 'Stall', 112, 116]]) { const k = document.createElement('button'); k.textContent = label; Object.assign(k.style, { right: r + 'px', bottom: b + 'px' }); k.onpointerdown = e => { k.setPointerCapture(e.pointerId); touch.on.add(id); }; k.onpointerup = k.onpointercancel = () => touch.on.delete(id); box.append(k); }
+  addEventListener('touchstart', () => { document.body.classList.add('touching'); usingPad = false; }, { passive: true }); }
+const was = {}, soft = v => Math.abs(v) < 0.14 ? 0 : (v - Math.sign(v) * 0.14) / 0.86;
+function read() {
+  const pads = [...(navigator.getGamepads?.() ?? [])].filter(p => p?.connected), pad = pads.find(p => p.mapping === 'standard') ?? pads[0] ?? null, B = i => (pad?.buttons[i]?.value ?? 0) > 0.5, k = c => keys.has(c), t = c => touch.on.has(c);
+  padSeen(pad);
+  if (pad && (pad.buttons.some(b => b.pressed) || pad.axes.some(a => Math.abs(a) > 0.4))) { usingPad = true; document.body.classList.remove('touching'); }
+  const hit = (id, down) => { const h = down && !was[id]; was[id] = down; return h; };
+  const x = clamp(soft(pad?.axes[0] ?? 0) + B(15) - B(14) + (k('KeyD') || k('ArrowRight')) - (k('KeyA') || k('ArrowLeft')) + touch.x, -1, 1), y = clamp(-soft(pad?.axes[1] ?? 0) + B(12) - B(13) + (k('KeyW') || k('ArrowUp')) - (k('KeyS') || k('ArrowDown')) + touch.y, -1, 1);
+  const out = {
+    aim: { x, y, held: B(0) || k('Space') || t('toss'), b: B(3) || k('KeyF') || t('grip'), style: B(2) || k('KeyR') || t('flip'), stall: B(5) || k('KeyE') || t('stall'), inward: B(4) || k('KeyQ'), l2: B(6) || k('KeyX'), r2: B(7), press: B(1) || k('KeyI'), rx: pad?.axes[2] ?? 0, ry: pad?.axes[3] ?? 0, keys: [k('KeyJ'), k('KeyK'), k('KeyL')], tricks: [k('KeyZ'), k('KeyC')], pad: usingPad },
+    ok: hit('ok', B(0) || k('Space') || k('Enter')), back: hit('back', B(1)), menu: hit('menu', B(9) || taps.has('Escape') || taps.has('KeyP')), walk: hit('walk', B(8) || taps.has('Tab')), up: hit('up', y > 0.6), down: hit('down', y < -0.6), any: hit('any', pad?.buttons.some(b => b.pressed) || taps.size > 0),
+  };
+  taps = new Set();
+  return out;
+}
+const buzz = (strong, weak, ms) => { if (usingPad) for (const p of navigator.getGamepads?.() ?? []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); };
+// The buttons in use, in what is written: {toss} and the rest (day.js).
+const NAMES = { toss: ['✕', 'Space', 'Toss'], flip: ['□', 'R', 'Flip'], grip: ['△', 'F', 'Grip'], L: ['◀', 'A', '◀'], F: ['▲', 'W', '▲'], B: ['▼', 'S', '▼'], R: ['▶', 'D', '▶'], walk: ['Create', 'Tab', ''] };
+const written = s => capped(s.replace(/\{(\w+)\}/g, (_, id) => `[${NAMES[id][usingPad ? 0 : document.body.classList.contains('touching') ? 2 : 1]}]`));
+
+// ---- Your friends ----
+// Two things of theirs the circle hasn't got (circle.js): what you can't do yet. Only on this page.
+GROOVES.push({ id: 'bird flips', from: 'on_bird', moves: ['t R 2'], hard: 0.5 }, { id: 'lighthouse flips', from: 'lh_st', moves: ['f n 2'], hard: 0.7 });
+const SPOT = { dario: [-1.55, 3.3], ione: [0.75, 4.1], percy: [2.35, 3.2] };
+const circle = createCircle(), friends = Object.entries(FRIENDS).map(([id, f]) => {
+  const me = person(f.look), M = kenModel(f.tama), [x, z] = SPOT[id], face = Math.atan2(-x, -z);
+  scene.add(me, M.g); me.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); M.g.traverse(o => { o.frustumCulled = false; });
+  const J = circle.add(id, f.skill);
+  return { id, me, M, J, S: kenPose(), x, z, face, want: { x, y: park.y(x, z), z, face }, look: 0, up: 0, hop: 0 };
+});
+const by = id => friends.find(f => f.id === id);
+
+// ---- Your own hand ----
+const rider = (() => { try { return JSON.parse(localStorage.getItem('altbike.rider') || 'null') ?? {}; } catch { return {}; } })();
+const mine = kenModel(0xc8281f, true); scene.add(mine.g); mine.g.traverse(o => { o.frustumCulled = false; });
+const { arm: sleeve, hand: palms } = worn({ kit: rider.kit, look: rider.look, now: rider.now }), arm = makeArmParts(scene, sleeve), fist = makeOwnHand(1, ...palms); scene.add(fist);
+const fresh = () => Object.assign(KD.createKendama(), { state: 'ken_grip', y: KD.HANG.ken });
+let hold = newHold(), k = fresh(), S = kenPose(), h = KD.newHands();
+const you = { x: 0, z: 0, yaw: 0, pitch: -0.05, bob: 0, out: true, away: 0 };
+
+// ---- Saying things ----
+const line = [];
+let saying = null, popped = 0, day = createDay(Math.min(kept.at ?? 0, LESSONS.length)), sun = day.now?.sun ?? 1, sunTo = sun, card = null, far = null;
+const say = (who, text, soft) => { if (soft && (saying || line.length)) return; line.push({ who, text }); };
+function talk(dt) {
+  if (saying && (saying.t -= dt) <= 0) { saying = null; ui.say.style.opacity = 0; }
+  if (saying || !line.length) return;
+  const l = line.shift(); saying = { ...l, t: readFor(l.text) };
+  const b = document.createElement('b'); b.textContent = l.who === 'you' ? 'You' : FRIENDS[l.who].name; ui.say.replaceChildren(b, l.text); ui.say.style.opacity = 1;
+  const f = by(l.who); if (f) f.look = 2.2;
+}
+const pop = (text, long = 1.2, color = '#fff8ea') => { ui.pop.textContent = text; ui.pop.style.color = color; ui.pop.style.opacity = 1; popped = long; };
+let shown = '';
+function lesson() {
+  const L = day.now, count = !L ? '' : L.many ? `${Math.min(day.run.n ?? 0, L.many)} of ${L.many}` : L.id === 'usa' && (day.run.far || day.run.best) ? `${day.run.far ?? 0} of 9${day.run.best > (day.run.far ?? 0) ? ` · best ${day.run.best}` : ''}` : L.id === 'triple' && day.tries ? `Try ${day.tries + 1}` : '';
+  const html = scenes || party || (!L && document.body.classList.contains('touching')) ? '' : !L ? `<i>${written(you.out ? '{walk} puts it away, to walk about' : '{walk} gets it out again')}</i>` : `<b>${L.title}</b>${written(L.how)}${count ? `<i>${count}</i>` : ''}`;
+  if (html !== shown) { shown = html; ui.do.innerHTML = html; }
+}
+
+// ---- Pulling up, and how the day ends ----
+let scenes = { id: 'arrive', t: 0 }, party = 0, over = 0;
+function begin(from) {
+  day = createDay(from); kept.at = from; keep(); sun = sunTo = day.now?.sun ?? 1; over = 0;
+  k = fresh(); hold = newHold(); S = kenPose(); h = KD.newHands(); you.x = you.z = you.yaw = 0; you.out = true;
+  for (const f of friends) if (!circle.members.has(f.id)) { f.J = circle.add(f.id, FRIENDS[f.id].skill); f.S = kenPose(); }
+  scenes = from ? null : { id: 'arrive', t: 0 }; if (from && day.now) say(...day.now.say);
+}
+const RIDE = 7.5;
+function arrive(dt, any) {
+  const s = scenes; s.t += dt; if (any && s.t > 0.8) s.t = Math.max(s.t, RIDE);
+  ui.title.innerHTML = 'Good Catch<small>Day one</small>'; ui.title.style.opacity = s.t > 0.6 && s.t < 4.6 ? 1 : 0;
+  const u = clamp(s.t / RIDE, 0, 1), e = 1 - (1 - u) ** 2.2, z = -15 * (1 - e), on = clamp((z + 5) / 5, 0, 1), x = (pathX(z) - 0.1) * (1 - on * on * (3 - 2 * on));
+  camera.position.set(x, park.y(x, z) + 1.5 + 0.12 * on + 0.012 * Math.sin(s.t * 7) * (1 - e), z); camera.lookAt(0.3 * e + x * 0.35, 1.25, 4 + z * 0.4);
+  if (s.t > RIDE * 0.55 && !s.hi) { s.hi = true; for (const f of friends) { act(f.me, 'wave'); f.look = 3; } say('dario', 'Heyyy, there you are!'); }
+  if (s.t >= RIDE) { ui.title.style.opacity = 0; scenes = null; say(...day.now.say); }
+}
+function landedIt() {                             // the triple. Half a second of nobody believing it
+  party = 0.0001; over = 9.5; kept.done = true; kept.at = LESSONS.length; kept.tries ??= day.tries; keep(); sunTo = 1; line.length = 0; if (saying) saying.t = 0;
+}
+function celebrate(dt) {
+  if (!party) return;
+  const t = party; party += dt;
+  if (t < 0.55 && party >= 0.55) { sound.cheer?.(2); buzz(0.7, 0.7, 260); pop('Triple jumping stick!', 3.2, '#ffd166'); for (const l of AFTER) say(...l); for (const f of friends) { f.look = 9; } }
+  for (const [i, f] of friends.entries()) { const j = party - 0.6 - i * 0.13; f.hop = j > 0 && j < 2.4 ? 0.3 * Math.abs(Math.sin(j * 5.4)) * (1 - j / 3.4) : 0; f.want.x = f.x * (1 - 0.3 * clamp(j / 1.4, 0, 1)); f.want.z = f.z * (1 - 0.3 * clamp(j / 1.4, 0, 1)); }
+  if (party > 5) act(friends[Math.floor(party / 2) % 3].me, 'laugh');
+  if (over && (over -= dt) <= 0) { over = 0; party = 0; for (const f of friends) { f.hop = 0; f.want.x = f.x; f.want.z = f.z; } done(); }
+}
+
+// ---- Cards ----
+function open(title, text, rows) {
+  const box = document.createElement('div'), H = document.createElement('h2'), P = document.createElement('p'); H.textContent = title; P.textContent = text; box.append(H, P);
+  card = { rows, at: 0, el: rows.map(([label, go], i) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { shut(); go(); }; b.onpointerenter = () => { card.at = i; lit(); }; box.append(b); return b; }) };
+  ui.card.replaceChildren(box); ui.card.hidden = false; lit();
+}
+const lit = () => card.el.forEach((b, i) => b.classList.toggle('on', i === card.at)), shut = () => { card = null; ui.card.hidden = true; idle = 0.25; };
+const leave = () => { sessionStorage.removeItem('altbike.menu'); location.search = TEST ? '?test' : ''; };
+const restart = () => begin(0);
+function pause() { open('Good Catch', day.now ? `Day one: ${day.now.title.toLowerCase()}` : 'Day one is done. The sesh goes on.', [['Keep going', () => {}], ...(day.now && day.at ? [['Skip this one', () => { day.at++; day.run = {}; kept.at = day.at; keep(); if (day.now) { sunTo = day.now.sun; say(...day.now.say); } else landedIt(); }]] : []), ['Start the day again', restart], [ui.fps.hidden ? 'Show frame times' : 'Hide frame times', () => { kept.fps = ui.fps.hidden; ui.fps.hidden = !ui.fps.hidden; keep(); }], ['Back to AltBike', leave]]); }
+const done = () => open('Day one', `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, [['Stay and sesh', () => { for (const f of friends) if (!circle.members.has(f.id)) f.J = circle.add(f.id, FRIENDS[f.id].skill); }], ['Play the day again', restart], ['Back to AltBike', leave]]);
+ui.fps.hidden = !(kept.fps || Q.has('fps'));
+
+// ---- A frame ----
+let idle = 0.3, up = 0, upV = 0, still = 0;
+const SPOTS = { big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 };
+function heard(e, state, vol = 1) {
+  const spot = KD.STATES[state].spot ?? KD.STATES[state].pose;
+  if (e.type === 'land') { if (['spike', 'sspike', 'airplane'].includes(spot)) sound.ken('spike', 1, vol); else sound.ken('cup', SPOTS[spot] ?? 1, vol); }
+  else if (e.type === 'tap') sound.ken('cup', 1.4, vol); else if (e.type === 'miss') sound.ken('string', 1, vol); else if (e.type === 'swap') sound.tock(vol);
+}
+let dip = 0;   // a little further down while the ken hangs from the ball: it reaches lower than the ball does
+function game(dt, aim) {
+  const at = V(you.x, park.y(you.x, you.z), you.z), step = still > 0 ? 0 : dt; still -= dt;
+  const none = { x: 0, y: 0, toss: false, flip: false, alt: false }, input = you.out && idle <= 0 && !party ? holdSpin(hold, KD.hands(h, aim, k, dt), k, step) : none;
+  const events = k.step(step, input);
+  for (const e of events) {
+    kenEvent(e, k, S); heard(e, k.state);
+    if (e.type === 'land') { still = 0.06; buzz(0.35, 0.25, 60); if (e.flips || e.juggles || e.swap || e.taps || /flip|turn|jumping|whirl|bird|stall|lighthouse|lunar|airplane|stilt/i.test(e.name)) pop(`${e.name}!`, 1.1, '#ffd166'); }
+    else if (e.type === 'line') { pop(`${e.name}!`, 2, '#ffd166'); sound.go(); }
+    else if (e.type === 'turn' || (e.type === 'miss' && !day.now?.hush)) { if (e.type === 'miss') pop(`Missed: ${e.why}`, 1.1); else buzz(0, 0.5, 35); }
+  }
+  for (const o of day.feel(events, k)) {
+    if (o.done) { line.length = 0; if (saying) saying.t = Math.min(saying.t, 0.25);                 // what was still to be said was about the last one
+      kept.at = day.at; keep(); if (o.done.id !== 'triple') { for (const f of friends) f.look = 1.6; act(friends[day.at % 3].me, day.at % 2 ? 'nod' : 'cheer'); } }
+    if (o.next) { sunTo = o.next.sun; say(...o.next.say); }
+    if (o.say) say(o.who, o.say, o.soft);
+    if (o.over) landedIt();
+  }
+  if (!party) circle.you(dt, input, events, k);
+  you.away += ((you.out ? 0 : 1) - you.away) * Math.min(1, 7 * dt);
+  const K = poseKen(k, S, at, you.yaw, dt, { x: aim.x, hand: [HAND[0], HAND[1] - 0.75 * you.away, HAND[2]] }), hf = K.hf;
+  mine.ken.position.copy(K.kenAt); mine.ken.quaternion.copy(K.kenQ); mine.tama.position.copy(K.tamaAt); mine.tama.quaternion.copy(K.tamaQ); hangString(mine.string, mine.rope, K.tie, K.tamaAt, dt, S, K);
+  const eye = hf(at, [0, 1.62 + S.eye + you.bob, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), sh = hf(eye, SHOULDER), pole = hf(heel, [0.2, -0.24, -0.3]).sub(sh);
+  layHand(fist, K.palm); arm.lay(hf(eye, SHOULDER.map((v, i) => v + PAST[i])), bend(sh, heel, pole), heel, K.palm.x);
+  const seen = you.away < 0.97 && !scenes; mine.g.visible = fist.visible = seen; for (const m of arm.all) m.visible = seen;
+  [up, upV] = springTo(up, upV, K.look, 9, dt);
+  dip += ((KD.STATES[k.state].grip !== 'ken' && !KD.STATES[k.state].spot && k.phase === 'rest' ? 0.17 : 0) - dip) * Math.min(1, 5 * dt);
+  if (!scenes) {
+    camera.position.copy(hf(eye, [0, VIEW.up * (1 - you.away), -VIEW.back * (1 - you.away)]));
+    const play = hf(at, [-0.12, 1.52 - VIEW.drop - dip + up * 0.6 + S.eye, 1.3]), go = hf(eye, [0, Math.tan(you.pitch), 1]), look = play.lerp(go, you.away * you.away * (3 - 2 * you.away));
+    camera.lookAt(look);
+  }
+}
+function stroll(dt, aim) {
+  if (you.out || scenes || card) { you.bob += -you.bob * Math.min(1, 8 * dt); return; }
+  you.yaw -= soft(aim.rx) * 2.4 * dt + (aim.keys[2] - aim.keys[0]) * 1.8 * dt; you.pitch = clamp(you.pitch - soft(aim.ry) * 1.5 * dt, -0.7, 0.6);
+  const s = Math.sin(you.yaw), c = Math.cos(you.yaw), v = 1.9 * dt, dx = (s * aim.y - c * aim.x) * v, dz = (c * aim.y + s * aim.x) * v, ok = (x, z) => park.free(x, z) && !friends.some(f => Math.hypot(f.x - x, f.z - z) < 0.7);
+  if (ok(you.x + dx, you.z)) you.x += dx; if (ok(you.x, you.z + dz)) you.z += dz;
+  const go = Math.hypot(aim.x, aim.y); you.step = (you.step ?? 0) + go * dt * 2; you.bob = 0.018 * Math.abs(Math.sin(you.step * Math.PI)) * Math.min(1, go);
+  if (Math.floor(you.step) !== you.foot) { you.foot = Math.floor(you.step); if (go > 0.3) sound.footstep(Math.abs(you.x - pathX(you.z)) < 1 ? 'dirt' : 'grass'); }
+}
+function others(dt) {
+  const hush = day.now?.hush || party > 0;
+  // Your last one: they finish what they are doing, and watch.
+  if (hush) for (const f of friends) if (circle.members.has(f.id) && f.J.k.phase === 'rest') { circle.remove(f.id); f.k = f.J.k; f.look = 99; }
+  for (const o of circle.step(dt)) { const f = by(o.id); if (f) { kenEvent(o.e, f.J.k, f.S); heard(o.e, f.J.k.state, 0.28 / (1 + 0.12 * Math.hypot(f.x - you.x, f.z - you.z))); } else if (o.answer && o.landed) { const all = o.landed === o.of && o.of > 1; if (all) { pop('All together!', 1.4, '#ffd166'); for (const g of friends) g.up = 0.9; } } }
+  const eye = [you.x, park.y(you.x, you.z) + 1.55, you.z];
+  for (const f of friends) {
+    const K1 = f.me.userData.life.k, g = f.J.k, w = f.want; f.arms = (f.arms ?? 0) + ((party > 0.55 && party < 4.2 ? 1 : 0) - (f.arms ?? 0)) * Math.min(1, 9 * dt); f.look -= dt; f.up -= dt;
+    if (!circle.members.has(f.id)) for (const e of g.step(dt, { x: 0, y: 0, toss: false, flip: false, alt: false })) kenEvent(e, g, f.S);
+    w.y = park.y(w.x, w.z) + f.hop; w.face = Math.atan2(you.x - w.x, you.z - w.z) * 0.5 + f.face * 0.5;
+    if (Math.abs(you.x) + Math.abs(you.z) < 0.3) w.face = f.face;
+    const at = V(w.x, w.y, w.z), K = poseKen(g, f.S, at, w.face, dt, { hand: HAND.map((v, i) => (v + (i === 1 ? 0.52 : 0) * f.arms) * K1), x: f.J.x }), M = f.M;
+    M.ken.position.copy(K.kenAt); M.ken.quaternion.copy(K.kenQ); M.tama.position.copy(K.tamaAt); M.tama.quaternion.copy(K.tamaQ); hangString(M.string, M.rope, K.tie, K.tamaAt, dt, f.S, K);
+    w.hands = [fromFeet(K.fist, at, w.face, K1), f.up > 0 || f.arms > 0.05 ? [0.32, 1.3 + 0.52 * Math.max(f.arms, f.up > 0 ? 0.92 : 0), 0.24] : null]; w.look = f.look > 0 || saying?.who === f.id ? eye : K.tamaAt.toArray(); w.talk = saying?.who === f.id;
+    w.squat = hush ? 0.03 : 0.09 + 0.3 * Math.cos(2 * Math.PI * (circle.now + 0.2));
+    live(f.me, dt, w);
+  }
+}
+function frame(dt, steady) {
+  const p = read();
+  if (card) {
+    if (p.up || p.down) { card.at = (card.at + (p.down ? 1 : -1) + card.rows.length) % card.rows.length; lit(); }
+    if (p.menu || p.back) { if (!over && card.rows[0][0] === 'Keep going') shut(); } else if (p.ok) { const go = card.rows[card.at][1]; shut(); go(); }
+  } else if (p.menu) pause();
+  else {
+    idle -= dt; if (p.walk && !scenes && !party && k.phase === 'rest') { you.out = !you.out; if (you.out) idle = 0.2; }
+    if (scenes) arrive(dt, p.any && !p.menu);
+    stroll(dt, p.aim); sun += clamp((sunTo - sun) * 0.12, -0.05, 0.05) * dt;
+    celebrate(dt); others(dt); game(dt, p.aim); talk(dt); if ((popped -= dt) <= 0) ui.pop.style.opacity = 0; lesson();
+    const lap = clamp((you.z + 5) / 40, 0.1, 1);
+    sound.ambient(dt, { mix: { leaves: 0.5, lap: 0.35 * lap, meadow: 0.3 * (1 - sun), crickets: 0.35 * clamp(sun * 3 - 2, 0, 1) }, speed: 0 });
+  }
+  park.frame(card ? 0 : dt, camera, sun);
+  lens.draw(scene, camera, dt, { steady });
+  if (!ui.fps.hidden) { const i = lens.info; ui.fps.textContent = `${i.ms ? i.ms.toFixed(1) + ' ms a frame' : 'timing…'}\n${i.size} (${Math.round(i.scale * 100)}%)\n${i.calls} draws, ${(i.triangles / 1e6).toFixed(2)} M triangles`; }
+}
+if (kept.at) begin(Math.min(kept.at, LESSONS.length));
+if (kept.at >= LESSONS.length) done();
+let last = 0;
+const loop = t => { requestAnimationFrame(loop); const dt = last ? (t - last) / 1000 : 1 / 60; last = t; frame(Math.min(0.05, Math.max(0.001, dt)), false); };
+if (TEST) window.goodCatch = { frame, VIEW, fit, mine, get k() { return k; }, circle, friends, you, lens, park, camera, renderer, begin, get day() { return day; }, get card() { return card; }, get party() { return party; }, set sun(v) { sun = sunTo = v; }, get sun() { return sun; } };
+if (!Q.has('hold')) requestAnimationFrame(loop);

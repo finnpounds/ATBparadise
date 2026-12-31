@@ -50,7 +50,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [other-islands](docs/other-islands.md) | Others. [Wrenchberg's water](docs/wrenchberg-water.md). |
 | [square-taper](docs/square-taper.md) | Harvard Square's island: its shapes, how it is drawn. |
 | [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, laying exact shapes. |
-| [earth-turn](docs/earth-turn.md) | The kendama mode. |
+| [earth-turn](docs/earth-turn.md) | Kendama mode. [Good Catch](docs/good-catch.md). |
 | [high-flange](docs/high-flange.md) | The hub island: hill, railway on arches, drawn holes, ground for cutscenes. |
 | [plateaus](docs/plateaus.md) | High Flange made taller; plateaus, lakes, steep roads. |
 | [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the longboards. |
@@ -85,7 +85,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, the first off-the-bike games. |
 | [shooting](docs/shooting.md) | Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone holes and stands in the woods, gear. |
 | [golf](docs/golf.md) | How discs fly and land, throwing, the mini golf ball and courses, the dominoes table. |
-| [kendama](docs/kendama.md), [moves](docs/kendama-moves.md) | States, grips, swaps, juggles, stalls; filming each other. Basics: on-foot.md. Glowcaps. |
+| [kendama](docs/kendama.md), [moves](docs/kendama-moves.md) | States, grips, swaps, juggles; filming. Basics: on-foot.md. |
 | [water](docs/water.md) | Fishing, canoes, the Oru, sailboats, rope swings, pond life, shop dog, ambient sound. |
 | [drinks-smokes](docs/drinks-smokes.md) | Kinds, effects, rolling, sitting down with one, and how they are held and drawn. |
 | [nights](docs/nights.md) | Camping, inns, sleeping, firelight, cooking. |
