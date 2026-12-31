@@ -425,11 +425,11 @@ It rains, and the puddles in the town grow.
 
 ### 22. April on the street `dusk.street`
 
-The square is flooded, with last April in the water and Wren riding through it. You clear the drain and it goes.
+The square is flooded, with last April in the water and Wren riding through it. You clear the drain and it goes. On the back of the envelope the job came in you write “Find Wren?”
 
 Heard: Dot.
 
-Sets up: mending a thing dries its puddle; you will be in that water yourself (april.street).
+Sets up: mending a thing dries its puddle; you will be in that water yourself (april.street); the envelope (findwren.js), which gets a line an island.
 
 > **Dot:** The whole square’s flooded! The drain’s backed up.  
 > **Dot:** Come and help me clear it, would you?  
@@ -444,7 +444,10 @@ Sets up: mending a thing dries its puddle; you will be in that water yourself (a
 > ▸ *And some more*  
 > ▸ *And the last of it*  
 > **Dot:** Oh, good. I can get to the shops.  
-> **Dot:** It’s a shame about the tulips.
+> **Dot:** It’s a shame about the tulips.  
+> **You:** Find Wren?  
+> ▸ *Write it down*  
+> ▸ *Put it in the book*
 
 ### 23. Between scenes `dusk.after`
 
@@ -1549,14 +1552,20 @@ To the train.
 
 ### 95. There’s one left `hole.home`
 
-Off the train. Pim has counted: all dry.
+Off the train. Pim has counted: all dry. Every one of them dried because you mended what it stood by.
 
 Heard: Pim, Hal.
+
+Sets up: “I shut them” (hole.look).
+
+Pays off: dusk.street: mending a thing dries its puddle.
 
 > **[ April ]**  
 > **Pim:** I looked again. They’re all dry.  
 > **Pim:** That was the one by the shed.  
 > **Pim:** That was the bridge’s.  
+> **You:** I mended those.  
+> **Pim:** You mended ALL of them.  
 > **Hal:** There’s one left. It’s on your list.  
 > **Hal:** Lamp Lane. She’d never let me fill it.
 
@@ -1591,6 +1600,8 @@ Pays off: the pothole that says “not yet” (day.morning).
 > **Hal:** I brought the gravel. Fill it, and you can go home.  
 > **You:** It’s the only way in.  
 > **Hal:** Then it’s the only way out.  
+> **You:** There were more. I shut them.  
+> **Hal:** You were mending things.  
 > **Hal:** What do I put?  
 > ▸ *Not yet*  
 > **You:** Not yet.  
@@ -1612,11 +1623,11 @@ To bed.
 
 ### 99. Your light’s gone `april.light`
 
-Your light has gone and the yellow jacket lies in its place. The night you came is in the water. Hal gives you a letter for Wren.
+Your light has gone and the yellow jacket lies in its place. The night you came is in the water. Hal gives you a letter for Wren: goodbye. You never say it either.
 
 Heard: Pim, Hal.
 
-Sets up: the letter.
+Sets up: the letter; saying goodbye (homeward.ticket).
 
 Pays off: the jacket, the lamps, the “Evening!” of the first night.
 
@@ -1636,6 +1647,9 @@ Pays off: the jacket, the lamps, the “Evening!” of the first night.
 > **You:** What is it?  
 > **Hal:** Goodbye. I never got to say it.  
 > “Take the letter”  
+> **You:** I never say it.  
+> **Hal:** Why not?  
+> **You:** I’m usually on a train.  
 > **Hal:** Hold on to it. What you’re holding goes with you.  
 > **Pim:** Can I come?  
 > **You:** Did you leave anything in there?  
@@ -1761,15 +1775,15 @@ To the train.
 
 ### 107. No fair `fair.axle`
 
-May on High Flange, and no fair. No ball, no fair. The puddle under the ball has November in it.
+May on High Flange. Wim is up in the judge’s chair with an empty ring to judge: no ball, no fair. The puddle under the ball has November in it.
 
 Heard: Wim, Dee, Mo.
 
 Sets up: your way to Wren.
 
 > **[ High Flange ]**  
-> **You:** It’s May.  
-> **Wim:** Then you’re on time.  
+> **You:** What are you judging?  
+> **Wim:** Nothing. Since November.  
 > **Wim:** No ball, no fair.  
 > ▸ *Look in the puddle*  
 > **You:** It’s dark in there.  
@@ -2052,34 +2066,33 @@ Pays off: why did she go in? Hal’s letter.
 
 ### 122. The best day ever `ball.best`
 
-You are Wren. The same day three times: the spike from Dee, a disc from Mo, the long road stood up. Each time there is one more of her about.
-
-Heard: Dee, Wren, Mo, Roz.
+You are Wren, last summer: she takes the spike from Dee.
 
 Pays off: what you learned here yourself in March.
 
-> **[ The first time ]**  
-> **Dee:** You’ve never SPIKED one?  
-> **Wren:** I fix doors.  
-> **Dee:** Not today you don’t.  
-> ▸ *Take the kendama*  
-> **Dee:** She’s GOT it!  
-> **Dee:** You’ll have it by tonight. *(if you nearly do)*  
-> **[ The second time ]**  
-> **[ The third time ]**  
-> **Wren:** That’s me, learning the spike.  
-> **Wren:** And that’s me again. Dee’s taken. Mo’s taken.  
-> **Mo:** Ever thrown one?  
-> **Wren:** No.  
-> ▸ *Throw it*  
-> **Mo:** You’ve done this before!  
-> **Wren:** I’ve done TODAY before.  
-> ◎ Roz  
-> ◎ The long road  
-> **Roz:** You’re standing UP!  
-> **Wren:** I could do this forever.
+### 123. August `ball.aug1`
 
-### 123. Three of her `ball.close`
+Wren, that August, with a shovel, at the last pothole on her list. She looks in to fill it. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.
+
+Sets up: the shovel is where you found it (hole.look).
+
+Pays off: why did she go in?
+
+### 124. The second time `ball.second`
+
+The same day at the fair, and there is one more of her about. A disc from Mo.
+
+### 125. August, again `ball.aug2`
+
+August again. She watches herself ride in, and rides in again.
+
+### 126. The third time `ball.third`
+
+The same day a third time, and three of her. The long road, stood up.
+
+Pays off: march.stands
+
+### 127. Three of her `ball.close`
 
 Everything she can do now. Then one of the others comes close and she starts to go thin. You ask what happens next, and she knows all of it. There is a summer she has never seen. She will come, when it rains.
 
@@ -2119,7 +2132,7 @@ Pays off: Bea (soup.ask).
 > **Wren:** Is yours drying up?  
 > **You:** Oh.
 
-### 124. Before they dry `ball.home`
+### 128. Before they dry `ball.home`
 
 Home by both puddles before they dry.
 
@@ -2127,7 +2140,7 @@ Home by both puddles before they dry.
 > ◎ Back to November, before it dries up  
 > ◎ Round the ball, and home to May
 
-### 125. The 4:10 `ball.lift`
+### 129. The 4:10 `ball.lift`
 
 They pull again. It sticks, and the 4:10 does the rest.
 
@@ -2150,7 +2163,7 @@ Pays off: the train at ten past four.
 > **Wim:** Ten.  
 > **Dee:** Lanterns! Top of the hill! Everybody!
 
-### 126. The long road `ball.down`
+### 130. The long road `ball.down`
 
 Everybody, down the long road by lantern.
 
@@ -2163,7 +2176,7 @@ Pays off: march.stands
 > **Mo:** Last one down buys the cocoa!  
 > **[ The fair’s open. ]**
 
-### 127. Between scenes `ball.after`
+### 131. Between scenes `ball.after`
 
 The fair is on, for as long as you like. Then the train.
 
@@ -2174,7 +2187,7 @@ The fair is on, for as long as you like. Then the train.
 
 *July. The train to a dry lake.*
 
-### 128. Saturday `july.boat`
+### 132. Saturday `july.boat`
 
 Pim gives you a paper boat, for Saturday. The land outside goes brown.
 
@@ -2197,7 +2210,7 @@ Sets up: the Saturday you miss.
 
 *Old Chainstay, July. The lake is gone.*
 
-### 129. Thirteen feet up `low.stilts`
+### 133. Thirteen feet up `low.stilts`
 
 A fishing town thirteen feet up with nothing under it. The Fish goes round in what is left. The rain is all in one cloud.
 
@@ -2219,7 +2232,7 @@ Sets up: the wind and the cloud.
 > **Zelda:** There’s a jar down there. On a brick.  
 > **You:** I’ll go.
 
-### 130. A jar on a brick `low.jar`
+### 134. A jar on a brick `low.jar`
 
 In a jar on the lake bed is a drawing from Wren: her on top of the lake, you at the bottom, a year apart.
 
@@ -2230,7 +2243,7 @@ Pays off: she said she would be on Old Chainstay.
 > ▸ *Keep it*  
 > **You:** She’s right up there. Last July.
 
-### 131. Good plates `low.jobs`
+### 135. Good plates `low.jobs`
 
 You put a foot on Casper’s leaning house and prime the pump.
 
@@ -2275,7 +2288,7 @@ Sets up: the pump, for the water you take home.
 > ◎ It has leaned for years. The bottom of it was always under the lake  
 > ◎ The only water in Half Step comes out of it, and it doesn’t
 
-### 132. There goes the Fish `low.fish`
+### 136. There goes the Fish `low.fish`
 
 Everybody carries the Fish to a lake that still has water, in a bath.
 
@@ -2294,7 +2307,7 @@ Heard: Casper, Zelda.
 > **You:** Any luck?  
 > **Casper:** Any minute.
 
-### 133. For Hal `low.pool`
+### 137. For Hal `low.pool`
 
 Where the Fish was is a letter for Hal. You don’t read it.
 
@@ -2308,7 +2321,7 @@ Sets up: carry.pour
 > ▸ *Put it in your pocket*  
 > **Zelda:** Aren’t you going to read it?
 
-### 134. Just tonight `low.summer`
+### 138. Just tonight `low.summer`
 
 “Just tonight, then.” Days go by: supper, swimming, one more day.
 
@@ -2326,7 +2339,7 @@ Pays off: the bag; “I’m only here till the list’s done”.
 > **Zelda:** TEN!  
 > **Casper:** Look at that.
 
-### 135. The bottom of the bag `low.bag`
+### 139. The bottom of the bag `low.bag`
 
 You unpack your bag to the bottom, for the first time.
 
@@ -2345,11 +2358,11 @@ Pays off: the packed bag (day.morning).
 > **You:** What day is it?  
 > **Casper:** Tuesday.
 
-### 136. Between scenes `low.quay`
+### 140. Between scenes `low.quay`
 
 Another morning.
 
-### 137. A dinner plate `low.call`
+### 141. A dinner plate `low.call`
 
 Hal rings. The last puddle is down to a dinner plate. If it dries up, Wren can’t get home.
 
@@ -2362,7 +2375,7 @@ Sets up: the one thing that can still be lost.
 > **Hal:** Then that’s Wren’s way home gone.  
 > ▸ *Hang up*
 
-### 138. Two buckets `low.buckets`
+### 142. Two buckets `low.buckets`
 
 Out in the middle of the dry lake are two buckets, weighed down with stones: Wren’s, left for you.
 
@@ -2371,7 +2384,7 @@ Out in the middle of the dry lake are two buckets, weighed down with stones: Wre
 > ▸ *Tip the stones out*  
 > **You:** Oh.
 
-### 139. Kettles, everybody `low.fill`
+### 143. Kettles, everybody `low.fill`
 
 Kettles, everybody. The whole town fills a tank on a train.
 
@@ -2383,7 +2396,7 @@ Heard: Olive, Casper.
 > ▸ *Pump*  
 > **Casper:** By rail. We’ve never tried that.
 
-### 140. Between scenes `low.after`
+### 144. Between scenes `low.after`
 
 To the train, with a lake on the back.
 
@@ -2397,7 +2410,7 @@ Heard: Linnet.
 
 *The train home.*
 
-### 141. A chapter and a bit `aboard5.take5`
+### 145. A chapter and a bit `aboard5.take5`
 
 The last chapter there is.
 
@@ -2417,7 +2430,7 @@ Written there: Joan was home. Gail said to / fill them in, all of them. / She’
 
 *Inside the book, its last chapter.*
 
-### 142. Fill them in `flat.gravel`
+### 146. Fill them in `flat.gravel`
 
 Joan is home, so the potholes can go. You fill them together.
 
@@ -2425,7 +2438,7 @@ Joan is home, so the potholes can go. You fill them together.
 > ◎ The fifth pothole, with gravel  
 > ▸ *Go with Joan*
 
-### 143. The loud one `flat.five`
+### 147. The loud one `flat.five`
 
 The fifth, full of birds.
 
@@ -2435,7 +2448,7 @@ Heard: Joan.
 > **You:** I can’t hear anything.  
 > **Joan:** That’s birds.
 
-### 144. Just stood in it `flat.three`
+### 148. Just stood in it `flat.three`
 
 Joan stands in one for once.
 
@@ -2446,7 +2459,7 @@ Heard: Joan, Gail.
 > **Joan:** I like it.  
 > **Gail:** Did you step in it?
 
-### 145. After dark `flat.four`
+### 149. After dark `flat.four`
 
 The fourth, after dark. Leave it a bit open, somebody might want to find it.
 
@@ -2458,7 +2471,7 @@ Heard: Joan.
 > **Joan:** Leave it.  
 > **Joan:** Somebody might want to find it.
 
-### 146. The middle of the road `flat.mine`
+### 150. The middle of the road `flat.mine`
 
 Emil’s. There is one chair in it now, and he says do mine. He moves the chairs into the road. The seventh stays open: somebody might want it.
 
@@ -2493,7 +2506,7 @@ Pays off: book.walt; soup.home.
 
 *The slow train home, with a lake on the back.*
 
-### 147. Go easy `tank.night`
+### 151. Go easy `tank.night`
 
 Home at a walk, so as not to slop.
 
@@ -2509,7 +2522,7 @@ Heard: Conductor.
 
 *Little Ringham, July. The last puddle is the size of a plate.*
 
-### 148. A dinner plate `carry.plate`
+### 152. A dinner plate `carry.plate`
 
 The puddle is a plate. January is in it.
 
@@ -2521,7 +2534,7 @@ Heard: Hal.
 > **Hal:** How much did you bring?  
 > **You:** Most of a lake.
 
-### 149. Two buckets of lake `carry.finn`
+### 153. Two buckets of lake `carry.finn`
 
 Finn the horse carries two buckets up to Lamp Lane at a walk, and the whole road comes out with kettles.
 
@@ -2533,7 +2546,7 @@ Pays off: nights.bucket
 > **You:** He’ll walk it. Run, and it slops.  
 > **You:** Easy, Finn.
 
-### 150. From a plate to a tray `carry.pour`
+### 154. From a plate to a tray `carry.pour`
 
 Everybody pours. Hal reads Wren’s letter: “Not yet.”
 
@@ -2548,7 +2561,7 @@ Written there: Not yet.
 > **You:** January.  
 > ▸ *Give Hal the letter*
 
-### 151. It was Saturday `carry.race`
+### 155. It was Saturday `carry.race`
 
 It was Saturday, and you missed it. You and Pim blow two paper boats across the puddle.
 
@@ -2563,7 +2576,7 @@ Pays off: july.boat
 > ▸ *Blow*  
 > **Pim:** Again.
 
-### 152. The bag `carry.nail`
+### 156. The bag `carry.nail`
 
 Your bag is empty. You hang it up.
 
@@ -2571,11 +2584,11 @@ Pays off: the packed bag.
 
 > ▸ *Hang it up*
 
-### 153. The curb `carry.stop`
+### 157. The curb `carry.stop`
 
 Evening. Everybody you have met sits on the curb round a wet place in the road, looking up.
 
-### 154. Between scenes `carry.after`
+### 158. Between scenes `carry.after`
 
 To the island with the winds.
 
@@ -2588,7 +2601,7 @@ To the island with the winds.
 
 *September. The train to the island the weather comes from.*
 
-### 155. Only us `sept.pin`
+### 159. Only us `sept.pin`
 
 Nothing moves outside. A paper pinwheel in the window turns only because the train does.
 
@@ -2610,7 +2623,7 @@ Sets up: no wind anywhere.
 
 *The Big Ring, September. No wind since April.*
 
-### 156. Not a breath `winds.still`
+### 160. Not a breath `winds.still`
 
 Augusta and Leopold argue whether the vane stopped the wind or the wind the vane. The wind comes from four places and all four have stopped.
 
@@ -2641,11 +2654,13 @@ Sets up: four winds; the vane.
 > **You:** I think it’s me.  
 > **Augusta:** Any order you like, dear. The train goes to all of them.
 
-### 157. Four winds `winds.four`
+### 161. Four winds `winds.four`
 
-In any order: a horn forty feet long with Frank and Edie, a paper fish the size of a bus with Dee and Mo, a keyhole full of tumbleweed with Dot and Walt, a boat with Casper and Zelda. Each blows for good.
+In any order: a horn forty feet long with Frank and Edie, a paper fish the size of a bus with Dee and Mo, a keyhole full of tumbleweed with Dot and Walt, a boat with Casper and Zelda. Each blows for good, and at each there is a yellow tag of Wren’s, dated last September.
 
 Heard: Edie, Frank, Dee, Mo, Dot, Walt, Casper, Zelda, Everybody.
+
+Sets up: she didn’t go back in (homeward.round).
 
 > ◎ The north wind, at the Alm  
 > ◎ The east wind, on Pine Beach  
@@ -2671,6 +2686,13 @@ Heard: Edie, Frank, Dee, Mo, Dot, Walt, Casper, Zelda, Everybody.
 > ▸ *talk to Dot and Walt*  
 > ▸ *talk to Casper and Zelda*  
 > ◎ 3 of 4  
+> ▸ *Read the tag*  
+> ▸ *Leave it there*  
+> **You:** That’s Wren.  
+> **You:** In SEPTEMBER?  
+> **You:** Her again. A week later.  
+> **You:** She’s still here.  
+> **You:** She didn’t go back in!  
 > **You:** That’s the north wind.  
 > **You:** That’s the east wind.  
 > **You:** That’s the south wind.  
@@ -2726,7 +2748,7 @@ Heard: Edie, Frank, Dee, Mo, Dot, Walt, Casper, Zelda, Everybody.
 > **You:** Where are you going?  
 > **Casper:** Fishing!
 
-### 158. Which way it points `winds.tower`
+### 162. Which way it points `winds.tower`
 
 Up on the tower. It was only the nut. The vane points at a cloud, over Old Chainstay.
 
@@ -2744,7 +2766,7 @@ Heard: Augusta, Leopold.
 > **You:** I know that one. It’s over Old Chainstay.  
 > **Augusta:** Well, tell it to come here.
 
-### 159. Between scenes `winds.out`
+### 163. Between scenes `winds.out`
 
 To the train.
 
@@ -2755,7 +2777,7 @@ To the train.
 
 *Old Chainstay, September. All the rain there is, in one cloud.*
 
-### 160. Shut since April `sky.stuck`
+### 164. Shut since April `sky.stuck`
 
 Linnet’s plane is stuck on the dry lake, under the one cloud. You dig it out.
 
@@ -2777,7 +2799,7 @@ Sets up: parachute under the seat.
 > **You:** What for?  
 > **Linnet:** Getting home.
 
-### 161. Between scenes `sky.up`
+### 165. Between scenes `sky.up`
 
 You fly up through a gap in the cloud and land on a town.
 
@@ -2788,7 +2810,7 @@ You fly up through a gap in the cloud and land on a town.
 > **You:** There’s a runway. Slow down, and down.  
 > **You:** Back by the seaplane. Try that again.
 
-### 162. It takes two `sky.valve`
+### 166. It takes two `sky.valve`
 
 Philo is the only one outdoors. It has rained there since April. You open the valve together, and jump.
 
@@ -2814,7 +2836,7 @@ Pays off: it takes two (slope.rope).
 > **Philo:** Same way.  
 > ▸ *Jump*
 
-### 163. Between scenes `sky.down`
+### 167. Between scenes `sky.down`
 
 Down with the rain, under a parachute.
 
@@ -2822,7 +2844,7 @@ Down with the rain, under a parachute.
 > **You:** It’s raining.  
 > ◎ Topcap
 
-### 164. Any minute `sky.full`
+### 168. Any minute `sky.full`
 
 The lake comes back and the plane floats. Casper has not moved.
 
@@ -2838,7 +2860,7 @@ Pays off: “Any luck?” “Any minute.”
 > **You:** She said she’d be here when it rained.  
 > **You:** She’s right under that. A year down.
 
-### 165. Between scenes `sky.after`
+### 169. Between scenes `sky.after`
 
 To the train.
 
@@ -2849,7 +2871,7 @@ To the train.
 
 *The Big Ring, and it rains.*
 
-### 166. A wet thing `wet.drop`
+### 170. A wet thing `wet.drop`
 
 The first drop hits Leopold.
 
@@ -2861,7 +2883,7 @@ Heard: Augusta, Leopold.
 > **Augusta:** Leopold.  
 > **Augusta:** Get my big hat.
 
-### 167. The rain `wet.rain`
+### 171. The rain `wet.rain`
 
 It pours, and everybody is out in it. Hal rings: it is up to the sign on Lamp Lane. There is one more train.
 
@@ -2878,7 +2900,7 @@ Heard: Dot, Pim, Walt, Hal.
 > **You:** Then she can get home.  
 > **Hal:** There’s one more train tonight.
 
-### 168. Our share `wet.ebb`
+### 172. Our share `wet.ebb`
 
 The Big Ring has had its share. The wind takes the rain on.
 
@@ -2889,7 +2911,7 @@ Heard: Augusta, Leopold.
 > **Augusta:** Leopold. You’re on the drain.  
 > **Leopold:** I wondered why it was pulling.
 
-### 169. Between scenes `wet.after`
+### 173. Between scenes `wet.after`
 
 To the last train.
 
@@ -2900,13 +2922,13 @@ To the last train.
 
 *The last train of the night.*
 
-### 170. Does anybody mind? `last.under`
+### 174. Does anybody mind? `last.under`
 
-The line goes under water four times, up into summer, spring, winter, last fall. Everybody else is gone. You stop at a lamp, and Wren gets on.
+The line goes under water four times, up into summer, spring, winter, last fall. Everybody else is gone. You stop at a lamp, and Wren gets on. You cross her off the envelope.
 
 Heard: Conductor, Pim, Wren.
 
-Pays off: ball.close: “when it rains”.
+Pays off: ball.close: “when it rains”; “Find Wren?” (dusk.street).
 
 > **[ The last train ]**  
 > **Conductor:** The line’s under water.  
@@ -2921,14 +2943,18 @@ Pays off: ball.close: “when it rains”.
 > **You:** There was.  
 > **Wren:** I lost one of those.  
 > **Wren:** Where’s it going?  
-> **You:** The end of the line. Then home.
+> **You:** The end of the line. Then home.  
+> **You:** Find Wren?  
+> ▸ *Write it down*  
+> ▸ *Put it in the book*  
+> ▸ *Cross it off*
 
 
 ## The night before
 
 *Homespoke, a year ago, the night before you left.*
 
-### 171. The night before you came `before.line`
+### 175. The night before you came `before.line`
 
 Homespoke, a year ago, the night before you left. You are in there, packing. Somebody put the book in your envelope, and that is tonight. Joan is made up.
 
@@ -2950,15 +2976,24 @@ Sets up: the book.
 > **You:** And Joan?  
 > **Wren:** I made her up. I liked that they went and got her.
 
-### 172. In no hurry `before.ride`
+### 176. In no hurry `before.ride`
 
-You show Wren where you lived. You can sit by the lake.
+You show Wren where you lived. She had a bike just like yours, and what you say depends on what you have changed. You can sit by the lake.
 
 Heard: Wren.
+
+Pays off: dusk.bike: “Wren had one just like it.”
 
 > “One line left on the list”  
 > ◎ Go home, to your old house on Spoke Street  
 > **You:** Come on. I’ll show you where I lived.  
+> **Wren:** I had one just like that.  
+> **You:** Not any more. I’ve changed a few things.  
+> **Wren:** Did it hurt?  
+> **You:** Only the first one.  
+> **You:** Dana said it always came back wet.  
+> **Wren:** Did yours?  
+> **You:** Every time.  
 > ▸ *sit by the lake with Wren*  
 > **Wren:** It’s a good lake.  
 > **Wren:** I only stayed for one more swim.  
@@ -2967,7 +3002,7 @@ Heard: Wren.
 > “look in at your own window”  
 > ◎ You’re in there, a year ago, packing for Little Ringham
 
-### 173. It’s only the cat `before.window`
+### 177. It’s only the cat `before.window`
 
 You watch yourself fold socks, and slip the book into the envelope when you aren’t looking. “Miaow.”
 
@@ -2986,9 +3021,11 @@ Pays off: out.seat: how the book got there.
 > **You:** Miaow.  
 > **You:** It’s only the cat.  
 > **Wren:** You’ve got a cat?  
-> **You:** No. I looked for it for an hour.
+> **You:** No. I looked for it for an hour.  
+> **Wren:** Who’s seeing you off?  
+> **You:** Nobody. I didn’t tell anybody.
 
-### 174. Between scenes `before.after`
+### 178. Between scenes `before.after`
 
 To the first train.
 
@@ -3003,7 +3040,7 @@ Heard: Wren.
 
 *The train of the first chapter, from the seat behind.*
 
-### 175. Two newspapers `first.papers`
+### 179. Two newspapers `first.papers`
 
 The first train again, from the seat behind yourself, behind two newspapers.
 
@@ -3038,7 +3075,26 @@ Pays off: in.stop: every line of it.
 
 *Little Ringham: last October, and then this one.*
 
-### 176. From the grass `homeward.grass`
+### 180. Round it `homeward.round`
+
+Wren, the third August. Two of her go in. She knows all of it, so she goes round it, and catches the first red leaf she has seen in two years.
+
+Heard: Wren.
+
+Sets up: why there is one Wren to fetch on the last train.
+
+Pays off: the summer she has never seen past (ball.close).
+
+> **[ August, the third time ]**  
+> **Wren:** There we go.  
+> **Wren:** I know all of it.  
+> ▸ *Go round it*  
+> **[ September ]**  
+> ▸ *Catch it*  
+> **Wren:** They go RED.  
+> **Wren:** I’d forgotten.
+
+### 181. From the grass `homeward.grass`
 
 The first evening again, from the long grass. You put the lamps on. You ride out of the puddle. It is empty now, and it is the way home.
 
@@ -3066,13 +3122,13 @@ Pays off: dusk.lamps; the “Shh”.
 > **You:** Get on the bike.  
 > ▸ *Get on*
 
-### 177. Two on a bike `homeward.through`
+### 182. Two on a bike `homeward.through`
 
 Home, two on a bike.
 
 > ◎ Home
 
-### 178. You’re late `homeward.two`
+### 183. You’re late `homeward.two`
 
 Everybody who carried water is there. “You’re late.” Hal wants the goodbye back.
 
@@ -3087,7 +3143,7 @@ Pays off: Hal’s letter.
 > **Wren:** It says goodbye.  
 > **Hal:** I’d like it back.
 
-### 179. One pothole `homeward.pothole`
+### 184. One pothole `homeward.pothole`
 
 You and Wren fill the last pothole, turn about. The water only shows who is standing there.
 
@@ -3111,15 +3167,32 @@ Pays off: “not yet”; it takes two.
 > **Pim:** Where do I splash?  
 > **Hal:** It’ll rain.
 
-### 180. Saturday `homeward.saturday`
+### 185. Saturday `homeward.saturday`
 
-You race Pim to the harbor past everybody you have met, each with their own last line.
+Pim has grown, and you raise the saddle. Dana asks again how you like to sit, and this time you know: it goes by the bars on your bike. Then you race Pim to the harbor past everybody you have met, each with their own last line.
 
-Heard: Pim, Walt, Dot, Edie, Frank, Dee, Mo, Hal, Wren.
+Heard: Pim, Dana, Walt, Dot, Edie, Frank, Dee, Mo, Hal, Wren.
 
-Pays off: the Saturday; the six; ninety; Frank.
+Pays off: the Saturday; the six; ninety; Frank; dusk.bike: “I don’t mind.” “You will.”
 
 > **[ Saturday ]**  
+> **Pim:** My knees keep hitting.  
+> **You:** You’ve grown.  
+> **Pim:** I haven’t.  
+> ▸ *Undo the bolt*  
+> ▸ *Do it up*  
+> **Pim:** How much is that?  
+> **You:** About an inch.  
+> **Pim:** Since WHEN?  
+> **You:** Since October.  
+> **Dana:** Well? How do you like to sit?  
+> **You:** Not how I started.  
+> **You:** Up. So I can see things.  
+> **You:** Like it’s an armchair.  
+> **You:** Low down. I like the road there.  
+> **You:** Low and wide.  
+> **You:** Like this. Exactly like this.  
+> **Dana:** I SAID you would.  
 > **Pim:** It’s SATURDAY. And the list’s DONE.  
 > **Walt:** It WAS a six.  
 > **Dot:** Don’t start. They’re racing.  
@@ -3135,27 +3208,33 @@ Pays off: the Saturday; the six; ninety; Frank.
 > **Pim:** Best of THREE! *(if you win)*  
 > **You:** Next Saturday. *(if you win)*  
 > **You:** What happens now?  
-> **Wren:** I don’t know. I’ve never had this one.
+> **Wren:** I don’t KNOW! I’ve never had this one!
 
-### 181. Good any day `homeward.ticket`
+### 186. Good any day `homeward.ticket`
 
-A ticket home, good any day. It makes a good bookmark. There is a loose board on the bridge, and the two of you go and look.
+A ticket there and back, good any day. It makes a good bookmark. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.
 
 Heard: Hal, Wren.
 
-Pays off: “then you can go home”.
+Pays off: “then you can go home”; goodbye (april.light).
 
 > **Hal:** That’s the list. This is yours.  
 > ▸ *It makes a good bookmark*  
 > **You:** Any day?  
 > **Hal:** That’s what it says.  
+> **You:** Where are you going?  
+> **Hal:** Wrenchberg. Frank says it’ll snow.  
+> **You:** When are you back?  
+> **Hal:** Sunday.  
 > ▸ *Go and look*  
 > **You:** That wasn’t there before.  
 > **Hal:** On the bridge. It’s come loose.  
 > **Wren:** I’ll hold the other end.  
+> **You:** Goodbye, Hal.  
+> **Hal:** Goodbye. Oh. That’s not so bad.  
 > **[ The end ]**
 
-### 182. Between scenes `homeward.after`
+### 187. Between scenes `homeward.after`
 
 It is yours.
 
