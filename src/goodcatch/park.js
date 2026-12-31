@@ -7,6 +7,7 @@
 // What it costs: grass is drawn by the cell, fewer blades further off (NEAR); leaves cast their shadow by a third as many, bigger ones.
 import * as THREE from 'three';
 import { createTreehouse, TRUNK } from './treehouse.js';
+import { createDock } from './dock.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -139,7 +140,7 @@ export function createPark(scene) {
   const petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.035, 0.05), new THREE.MeshLambertMaterial({ color: 0xf2b6c4, side: THREE.DoubleSide, emissive: 0x4a2028 }), 70), falling = Array.from({ length: 70 }, () => ({ x: R(5, 17), z: R(7, 21), h: R(0, 7), s: R(0.35, 0.7), a: R(0, 6) }));
   petals.frustumCulled = false; scene.add(petals);
 
-  const house = createTreehouse(scene, y);
+  const house = createTreehouse(scene, y), dock = createDock(scene, LAKE);
 
   // ---- The hours ----
   // Each a color at mid afternoon, late afternoon, and as the sun goes down.
@@ -149,7 +150,7 @@ export function createPark(scene) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   let T = 0;
   function frame(dt, camera, day) {
-    T += dt; U.uT.value = T; house.frame(T, frame.on ?? 0);
+    T += dt; U.uT.value = T; dock.frame(T); house.frame(T, frame.on ?? 0);
     const up = (38 - 24.5 * day) * Math.PI / 180, round = 0.95 - 0.505 * day;                     // it comes down over the water, a little to the left of your friends
     U.uS.value.set(Math.sin(round) * Math.cos(up), Math.sin(up), Math.cos(round) * Math.cos(up));
     for (const [id, list] of hours) at(list, day, U[id].value);
@@ -161,5 +162,5 @@ export function createPark(scene) {
   // Shadows are only drawn round one place at a time: the lawn, or the treehouse.
   const lit = p => { sun.target.position.set(...(p ?? [0, 0, 13])); };
   const free = (x, z) => Math.abs(x) < 21 && z > -15 && y(x, z) > LAKE + 0.35 && ![...TREES, HOME].some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] * 0.06 + 0.4) && Math.hypot(x + 4.3, z - 7.7) > 1.2;
-  return { y, free, frame, sun, house, lit, stand: on => { frame.on = on; } };
+  return { y, free, frame, sun, house, dock, lit, stand: on => { frame.on = on; } };
 }

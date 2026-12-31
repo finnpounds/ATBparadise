@@ -1,16 +1,21 @@
-// Good Catch (Finn, 2026-12-31). Day one: your friends' sesh in the park, from big cup to the first triple. Day two: Gilda, grips and lighthouses, then the stall lord's treehouse. What is taught, in what order, what counts, and
+// Good Catch (Finn, 2026-12-31). Day one: your friends' sesh in the park, from big cup to the first triple. Day two: Gilda, grips and lighthouses, then the stall lord's treehouse. Day three: a clip, three games (games.js) and juggling. What is taught, in what order, what counts, and
 // what is said. No drawing: check.mjs lands both days by the kendama's own rules (../kendama.js). main.js here plays it.
 //
 //   const D = createDay(step, day)       day 1 or 2; D.now: the lesson you are on ({ id, title, how, ... }), D.at, D.over
 //   D.feel(events, k, dt)                a frame's events: [{ who, say }, { done: lesson }, { far: 'n of 9' }, { over }]
 //   holdSpin(H, input, k, dt)            the flip button held: turns are added while it is down, let go to catch
 import * as KD from '../kendama.js';
+import { GAMES } from './games.js';
 
 export const FRIENDS = {
   dario: { name: 'Dario', skill: 0.75, tama: 0x2f77c9, look: [0xe9e2cf, 0x6b5a45, 0xc58d62, 0x2a1c14, 0x3f6b4c] },
   ione: { name: 'Ione', skill: 0.55, tama: 0xf0b429, look: [0xd4663d, 0x39455a, 0x8a5a3c, 0x17110d, null], face: { beard: 'none' } },
   percy: { name: 'Percy', skill: 0.05, tama: 0x8c4fc0, look: [0x4a7f86, 0xc9b48c, 0xe8b996, 0x7a4a26, 0xe6c15a] },
   gilda: { name: 'Gilda', skill: 0.42, tama: 0xefe6d2, look: [0x7d8f6b, 0x4a4038, 0xa8704a, 0xb9b4ac, null], face: { beard: 'none', hair: 'bun' } },
+  desta: { name: 'Desta', skill: 0.8, tama: 0xe8743b, look: [0x2f3e63, 0xb98a4e, 0x6b4430, 0x14100e, null], face: { beard: 'none', hair: 'curly' } },
+  // Two who came for the day, and never say anything.
+  one: { name: '', skill: 0.4, tama: 0x6fae4a, look: [0xb5483f, 0x3c4a4a, 0xd9a47c, 0x5a3a22, 0x35506b], guest: true },
+  two: { name: '', skill: 0.6, tama: 0xd94f7a, look: [0xc9b6d6, 0x55606e, 0x9c6a48, 0x1c1512, null], face: { beard: 'none' }, guest: true },
   lord: { name: 'The stall lord', skill: 1, tama: 0x2fae8f, look: [0xe6d9b8, 0x7a5b7d, 0xb77f55, 0xd8d3c8, null] },
 };
 
@@ -72,27 +77,56 @@ export const LESSONS2 = [
   { id: 'swapbird', title: '1.5 swap bird', how: 'From airplane, tap {grip}\nstick let go, hold {stall}', at: 'plank', sun: 1, say: ['lord', "There's one more."], on: e => e.type === 'land' && e.name === '1.5 swap bird' },
 ];
 export const AFTER2 = [['percy', 'What WAS that?'], ['lord', 'Hm.'], ['percy', "That's the good hm! That's the good one!"], ['lord', "That's all of mine. Go and play somebody."]];
-export const DAYS = { 1: LESSONS, 2: LESSONS2 };
+// Day three (Finn: "filming clips", juggling somewhere, "play people in KEN, Add On, Follow"). game: played by games.js, not counted here. {clip}: what you posted.
+export const LESSONS3 = [
+  { id: 'film', game: 'film', at: 'film', sun: 0.2, say: ['lord', 'You say you landed it. Where is the clip?'] },
+  { id: 'follow', game: 'follow', at: 'three', sun: 0.32, say: ['ione', 'Everybody saw it! Come on. I do one, you do it.'], after: ['ione', "You lead better than I do."] },
+  { id: 'addon', game: 'addon', at: 'three', sun: 0.42, say: ['dario', 'Add On! We build one long trick. Watch.'], after: ['dario', 'I HAD it. I had it and then I looked at it.'] },
+  { id: 'ken', game: 'ken', at: 'three', sun: 0.52, say: ['desta', "You're the {clip} person. Play me in KEN."] },
+  { id: 'juggle', title: 'Juggle', how: '{toss}, then {grip} {grip} in the air\nstick left alone', at: 'dock', sun: 0.64, say: ['desta', 'Let go of the stick, touch the ball, and back to the stick.'], on: e => e.type === 'land' && e.juggles > 0, after: ['percy', 'You had NOTHING in your hand!'] },
+  { id: 'jspike', title: 'Juggle spike', how: '{toss}, then {grip} {grip} in the air\nand hold {B}', at: 'dock', sun: 0.72, say: ['desta', 'Same thing. End it on the point.'], on: e => e.type === 'land' && e.juggles > 0 && e.spot === 'spike', after: ['desta', 'There it is.'] },
+  { id: 'jline', title: 'Three juggles', how: 'Any three, one after another\nnothing dropped', at: 'dock', sun: 0.82, say: ['desta', "Now don't stop."], many: 3,
+    on: (e, k, run) => { if (e.type === 'miss' || e.type === 'reset') run.n = 0; else if (e.type === 'land' && e.juggles > 0) run.n = (run.n ?? 0) + 1; return run.n >= 3; }, after: ['desta', "Okay. Now it's fair."] },
+  { id: 'rematch', game: 'rematch', at: 'dock', sun: 0.96, say: ['desta', 'KEN. One more time.'] },
+];
+export const AFTER3 = [['percy', 'K! E! N!'], ['desta', 'You held still. Who taught you to hold still?'], ['percy', 'We know somebody in a tree.'], ['desta', "Be here Friday. There's a ferry."]];
+export const DAYS = { 1: LESSONS, 2: LESSONS2, 3: LESSONS3 };
 export const AFTER = [['percy', 'NO WAY.'], ['ione', 'You did NOT just do that.'], ['dario', "First day! That's your FIRST DAY!"], ['percy', 'Do it again. No, wait. Never do it again.']];
 const MISSED = [['percy', 'So close.'], ['ione', 'Again.'], ['dario', "You've got it. Wait for it."], ['ione', 'Let go a bit sooner.'], ['dario', 'One more.']];
 
 export function createDay(at = 0, n = 1) {
-  const LIST = DAYS[n], D = { n, list: LIST, at: Math.max(0, Math.min(LIST.length, at)), run: {}, tries: 0, over: at >= LIST.length, get now() { return LIST[D.at] ?? null; }, feel };
+  const LIST = DAYS[n], D = { n, list: LIST, at: Math.max(0, Math.min(LIST.length, at)), run: {}, tries: 0, over: at >= LIST.length, game: null, get now() { return LIST[D.at] ?? null; }, feel, skip };
+  const enter = () => { D.run = {}; D.game = D.now?.game ? GAMES[D.now.game]() : null; };
+  enter();
   let misses = 0;
   // One lesson is done: what is said of it, and what comes next.
   function did(L, out) {
     out.push({ done: L }); if (L.after) out.push({ who: L.after[0], say: L.after[1] });
     if (L.id === 'triple') D.tries++;
-    D.at++; D.run = {};
+    D.at++; enter();
     if (!D.now) { D.over = true; out.push({ over: true }); } else out.push({ next: D.now });
   }
-  function feel(events, k, dt = 0) {
+  function skip() { D.at++; enter(); }
+  // input and tapes: what was pressed, and your goes as others can do them (circle.js's recorder). Only the games want them.
+  function feel(events, k, dt = 0, input = null, tapes = []) {
     const out = [], S = D.now;
+    if (D.game) {
+      const G = D.game;
+      for (const o of G.step(dt, events, k, input, tapes)) {
+        out.push(o);
+        if (o.won && G.id === 'ken') out.push({ who: 'desta', say: 'Okay. OKAY. But can you juggle?' });
+        if (o.lost && G.id === 'ken') out.push({ who: 'desta', say: "It's only the juggle. Come on, I'll show you." });
+        if (o.lost && G.id === 'rematch') { out.push({ who: 'desta', say: 'Again?' }); enter(); return out; }
+        if (o.letter === 'you' && G.id === 'ken' && G.letters.you === 1) out.push({ who: 'gilda', say: "Desta can't sit still. Never could." });
+        if (o.won || o.lost) { did(S, out); return out; }
+      }
+      return out;
+    }
     // A stall that has to be stayed in: counted while it sits, from nothing again once it is left.
     if (S?.stay) { D.run.t = k.phase === 'rest' && k.state === S.in ? (D.run.t ?? 0) + dt : 0; if (D.run.t >= S.stay) did(S, out); return out; }
     for (const e of events) {
       const L = D.now;
-      if (!L || L.stay) break;
+      if (!L || L.stay || L.game) break;
       if (L.id === 'triple' && e.type === 'miss') { D.tries++; const [who, say] = MISSED[misses++ % MISSED.length]; out.push({ who, say, soft: true }); }
       const far = D.run.far;
       if (L.on(e, k, D.run)) {

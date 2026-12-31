@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as KD from '../kendama.js';
 import { HAND, kenModel, kenPose, kenEvent, poseKen, hangString, springTo, fromFeet } from '../kenMesh.js';
-import { GROOVES, createCircle } from '../circle.js';
+import { GROOVES, createCircle, recorder } from '../circle.js';
 import { layHand } from '../handheld.js';
 import { makeOwnHand } from '../riderMesh.js';
 import { makeArmParts, bend, worn, SHOULDER, PAST } from '../ownarm.js';
@@ -13,7 +13,8 @@ import { capped, seen as padSeen } from '../pad.js';
 import { readFor } from '../subtitles.js';
 import { createPark, pathX } from './park.js';
 import { createLens } from './lens.js';
-import { FRIENDS, DAYS, AFTER, AFTER2, createDay, newHold, holdSpin } from './day.js';
+import { createClip } from './clip.js';
+import { FRIENDS, DAYS, AFTER, AFTER2, AFTER3, createDay, newHold, holdSpin } from './day.js';
 
 const Q = new URLSearchParams(location.search), TEST = Q.has('test'), KEY = 'altbike.goodcatch' + (TEST ? '?test' : '');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -48,10 +49,13 @@ css.textContent = `
   #gc-touch button { position: fixed; z-index: 6; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff8eacc; background: #3a2a1c55; color: #fff8ea; font: 700 13px system-ui; touch-action: none; }
   #gc-stick { position: fixed; z-index: 6; left: 30px; bottom: 40px; width: 124px; height: 124px; border-radius: 50%; border: 2px solid #fff8ea99; background: #3a2a1c33; touch-action: none; }
   #gc-stick i { position: absolute; left: 37px; top: 37px; width: 50px; height: 50px; border-radius: 50%; background: #fff8eacc; }
+  #gc-do ol { list-style: none; margin: 6px 0 0; padding: 0; font-size: 19px; } #gc-do li { opacity: .75; } #gc-do li.did { opacity: 1; color: #ffd166; }
+  #gc-do table { margin-top: 10px; font-size: 21px; border-spacing: 0; } #gc-do td { padding: 0 14px 0 0; } #gc-do td + td { letter-spacing: .12em; font-weight: 800; color: #ffd166; }
+  #gc-card.side { place-content: center end; padding-right: 5vw; background: none; } #gc-card.side > div { width: min(280px, 34vw); }
   #gc-touch .ends { display: none; } .two #gc-touch .ends { display: block; }
   .touching #gc-say { bottom: 190px; font-size: 19px; }
   @media (max-aspect-ratio: 1) { #gc-say { left: 50%; width: 86vw; } }
-  @media (max-height: 500px) { #gc-do { max-width: 34vw; font-size: 15px; } #gc-do b { font-size: 21px; } #gc-do i { font-size: 14px; } #gc-pop { left: 62%; top: 14%; font-size: 30px; }
+  @media (max-height: 500px) { #gc-do table { font-size: 15px; margin-top: 4px; } #gc-do ol { font-size: 14px; margin-top: 4px; } #gc-card.side { padding-right: 1.5vw; } #gc-card.side > div { width: 210px; padding: 16px 18px; } #gc-do { max-width: 34vw; font-size: 15px; } #gc-do b { font-size: 21px; } #gc-do i { font-size: 14px; } #gc-pop { left: 62%; top: 14%; font-size: 30px; }
     .touching #gc-say { bottom: 18px; left: 40%; width: 36vw; } }`;
 document.head.append(css);
 const el = id => { const d = document.createElement('div'); d.id = 'gc-' + id; d.className = id === 'card' ? '' : 'gc'; document.body.append(d); return d; };
@@ -106,30 +110,36 @@ const written = s => capped(s.replace(/\{(\w+)\}/g, (_, id) => `[${NAMES[id][usi
 GROOVES.push({ id: 'bird flips', from: 'on_bird', moves: ['t R 2'], hard: 0.5 }, { id: 'lighthouse flips', from: 'lh_st', moves: ['f n 2'], hard: 0.7 });
 const PARK_PLAYS = [...GROOVES], TREE_PLAYS = [GROOVES[0], { id: 'on and off a bird', from: 'on_bird', moves: ['t n 1', 't R 2'], hard: 0.5 }, { id: 'bird flips', from: 'on_bird', moves: ['t R 2'], hard: 0.5 },
   { id: 'lighthouse to stilt', from: 'lh_st', moves: ['t R 2', 't F 2'], hard: 0.6 }, { id: 'stilt and in', from: 'planed', moves: ['t R 2', 't B 1'], hard: 0.6 }];
+const DOCK_PLAYS = [GROOVES[1], ...GROOVES.filter(g => g.id === 'juggles'), { id: 'juggles to spike', from: 'spiked', moves: ['tgg B 4'], hard: 0.6 }];
 // Who is where, and where you stand: on the lawn, on the treehouse's deck (its own metres, treehouse.js), and with you out on the plank.
-const HOUSE = park.house, STAGES = {
+const HOUSE = park.house, DOCK = park.dock, PHONE = [1.95, 0.44, -0.42], STAGES = {
   one: { you: [0, 0], dario: [-1.55, 3.3], ione: [0.75, 4.1], percy: [2.35, 3.2] },
   two: { you: [0, 0], dario: [-2.7, 3.5], gilda: [-0.8, 3.1], ione: [0.95, 4.2], percy: [2.5, 3.2] },
-  tree: { up: true, you: [0.5, -0.3], lord: [0.62, 3.1], percy: [1.75, 1.75] },
-  plank: { up: true, you: HOUSE.plank, lord: [-0.75, 1.15], percy: [1.75, 1.0] },
+  tree: { up: HOUSE, you: [0.5, -0.3], lord: [0.62, 3.1], percy: [1.75, 1.75] },
+  plank: { up: HOUSE, you: HOUSE.plank, lord: [-0.75, 1.15], percy: [1.75, 1.0] },
+  film: { up: HOUSE, you: [1.15, 1.75], to: PHONE, lord: [0.75, -0.75], percy: [1.5, -1.5] },          // your phone stood on the crate, the lake behind you
+  three: { you: [0, 0], dario: [-1.75, 3.5], ione: [-0.45, 4.3], desta: [1.05, 4], percy: [2.35, 3.5], gilda: [3.7, 5], one: [-4.6, 7], two: [-3.4, 7.7] },
+  dock: { up: DOCK, you: [0, 2.7], desta: [0.12, 5.8], percy: [-0.72, 5.1], gilda: [0.8, 7.0] },
 };
 let stage = 'one', walk = null;
-const ground = (x, z) => STAGES[stage].up ? HOUSE.floor(x, z) : park.y(x, z);
+const ground = (x, z) => STAGES[stage].up ? STAGES[stage].up.floor(x, z) : park.y(x, z);
 const circle = createCircle(), friends = Object.entries(FRIENDS).map(([id, f]) => {
   const wear = outfit(f.look); Object.assign(wear.look, f.face);
   const me = person(wear), M = kenModel(f.tama);
   scene.add(me, M.g); me.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); M.g.traverse(o => { o.frustumCulled = false; });
-  return { id, me, M, J: circle.add(id, f.skill), S: kenPose(), x: 0, z: 0, face: 0, here: false, calm: id === 'lord' || id === 'gilda', want: { x: 0, y: 0, z: 0, face: 0 }, look: 0, up: 0, hop: 0 };
+  return { id, me, M, J: circle.add(id, f.skill), S: kenPose(), x: 0, z: 0, face: 0, here: false, calm: id === 'lord' || id === 'gilda', guest: !!f.guest, want: { x: 0, y: 0, z: 0, face: 0 }, look: 0, up: 0, hop: 0 };
 });
 const by = id => friends.find(f => f.id === id), here = () => friends.filter(f => f.here);
+// What a kendama is doing, given to another: nobody's jumps when they go from playing along to playing you, or back.
+const carry = (a, b) => { for (const [id, v] of Object.entries(a)) if (typeof v !== 'function' && !Object.getOwnPropertyDescriptor(b, id)?.get) b[id] = Array.isArray(v) ? v.slice() : v && typeof v === 'object' && !(v instanceof Set) ? { ...v } : v; };
 function join() { for (const f of friends) if (f.here && !circle.members.has(f.id)) { f.J = circle.add(f.id, FRIENDS[f.id].skill); f.S = kenPose(); } else if (!f.here && circle.members.has(f.id)) circle.remove(f.id); }
 // Everybody to their places. at once, or (walked) on their feet, and you after them.
 function setStage(id, walked) {
-  stage = id; const L = STAGES[id], spot = p => { if (!L.up) return p; const [x, , z] = HOUSE.at(...p); return [x, z]; }, [yx, yz] = spot(L.you);
-  GROOVES.splice(0, GROOVES.length, ...(L.up ? TREE_PLAYS : PARK_PLAYS));
+  stage = id; const L = STAGES[id], spot = p => { if (!L.up) return p; const [x, , z] = L.up.at(...p); return [x, z]; }, [yx, yz] = spot(L.you);
+  GROOVES.splice(0, GROOVES.length, ...(L.up === DOCK ? DOCK_PLAYS : L.up ? TREE_PLAYS : PARK_PLAYS));
   for (const f of friends) { f.here = !!L[f.id]; f.me.visible = f.M.g.visible = f.here; if (!f.here) continue; [f.x, f.z] = spot(L[f.id]); f.face = Math.atan2(yx - f.x, yz - f.z); if (!walked) { f.want.x = f.x; f.want.z = f.z; f.want.face = f.face; } }
-  if (walked) walk = { t: 0, from: [you.x, you.z], to: [yx, yz], yaw: you.yaw }; else { walk = null; you.x = yx; you.z = yz; you.yaw = 0; }
-  you.home = [yx, yz]; join(); park.lit(L.up ? HOUSE.at(0, 0) : null);
+  if (walked) walk = { t: 0, from: [you.x, you.z], to: [yx, yz], yaw: you.yaw }; else { walk = null; you.x = yx; you.z = yz; you.yaw = 0; if (L.to) { const [tx, tz] = spot([L.to[0], L.to[2]]); you.yaw = Math.atan2(tx - yx, tz - yz); } }
+  you.home = [yx, yz]; join(); park.lit(L.up ? L.up.at(0, L.up === DOCK ? 4 : 0) : null);
 }
 
 // ---- Your own hand ----
@@ -137,14 +147,14 @@ const rider = (() => { try { return JSON.parse(localStorage.getItem('altbike.rid
 const mine = kenModel(0xc8281f, true); scene.add(mine.g); mine.g.traverse(o => { o.frustumCulled = false; });
 const { arm: sleeve, hand: palms } = worn({ kit: rider.kit, look: rider.look, now: rider.now }), arm = makeArmParts(scene, sleeve), fist = makeOwnHand(1, ...palms); scene.add(fist);
 const fresh = () => Object.assign(KD.createKendama(), { state: 'ken_grip', y: KD.HANG.ken });
-let hold = newHold(), k = fresh(), S = kenPose(), h = KD.newHands();
+let tapes = recorder(), hold = newHold(), k = fresh(), S = kenPose(), h = KD.newHands();
 const you = { x: 0, z: 0, yaw: 0, pitch: -0.05, bob: 0, out: true, away: 0 };
 
 // ---- Saying things ----
 const line = [];
 kept.day = DAYS[kept.day] ? kept.day : 1;
 let saying = null, popped = 0, day = createDay(kept.at ?? 0, kept.day), sun = day.now?.sun ?? 1, sunTo = sun, card = null, far = null;
-const say = (who, text, soft) => { if (soft && (saying || line.length)) return; line.push({ who, text }); };
+const say = (who, text, soft) => { text = text.replace('{clip}', (kept.clip ?? 'swap bird').replace(/^[A-Z]/, c => c.toLowerCase())); if (soft && (saying || line.length)) return; line.push({ who, text }); };
 function talk(dt) {
   if (saying && (saying.t -= dt) <= 0) { saying = null; ui.say.style.opacity = 0; }
   if (saying || !line.length) return;
@@ -155,18 +165,18 @@ function talk(dt) {
 const pop = (text, long = 1.2, color = '#fff8ea') => { ui.pop.textContent = text; ui.pop.style.color = color; ui.pop.style.opacity = 1; popped = long; };
 let shown = '';
 function lesson() {
-  const L = day.now, count = !L ? '' : L.stay ? `${Math.min(L.stay, day.run.t ?? 0).toFixed(1)} of ${L.stay} seconds` : L.many ? `${Math.min(day.run.n ?? 0, L.many)} of ${L.many}` : L.id === 'usa' && (day.run.far || day.run.best) ? `${day.run.far ?? 0} of 9${day.run.best > (day.run.far ?? 0) ? ` · best ${day.run.best}` : ''}` : L.id === 'triple' && day.tries ? `Try ${day.tries + 1}` : '';
-  const html = scenes || party || leaving || walk || (!L && document.body.classList.contains('touching')) ? '' : !L ? `<i>${written(you.out ? '{walk} puts it away, to walk about' : '{walk} gets it out again')}</i>` : `<b>${L.title}</b>${written(L.how)}${count ? `<i>${count}</i>` : ''}`;
+  const L = day.now, G = day.game?.hud(), esc = s => s.replace(/[<>&]/g, ''), count = G ? G.count : !L ? '' : L.stay ? `${Math.min(L.stay, day.run.t ?? 0).toFixed(1)} of ${L.stay} seconds` : L.many ? `${Math.min(day.run.n ?? 0, L.many)} of ${L.many}` : L.id === 'usa' && (day.run.far || day.run.best) ? `${day.run.far ?? 0} of 9${day.run.best > (day.run.far ?? 0) ? ` · best ${day.run.best}` : ''}` : L.id === 'triple' && day.tries ? `Try ${day.tries + 1}` : '';
+  const html = scenes || party || leaving || walk || (!L && document.body.classList.contains('touching')) || clip.on ? '' : !L ? `<i>${written(you.out ? '{walk} puts it away, to walk about' : '{walk} gets it out again')}</i>` : `<b>${G?.title ?? L.title}</b>${written(G?.how ?? L.how)}${count ? `<i>${count}</i>` : ''}${G?.list?.length ? `<ol>${G.list.map(c => `<li${c.done ? ' class="did"' : ''}>${esc(c.name)}</li>`).join('')}</ol>` : ''}${G?.score ? `<table>${G.score.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>` : ''}`;
   if (html !== shown) { shown = html; ui.do.innerHTML = html; }
 }
 
 // ---- Pulling up, and how the day ends ----
 let scenes = null, party = 0, over = 0, leaving = null;
-const stageFor = L => L?.at === 'tree' ? 'tree' : L?.at === 'plank' || (!L && day.n === 2) ? 'plank' : day.n === 2 ? 'two' : 'one';
+const LAST = { 1: 'one', 2: 'plank', 3: 'dock' }, stageFor = L => !L ? LAST[day.n] : !L.at ? 'one' : L.at === 'park' ? 'two' : L.at;
 function begin(from, n = kept.day) {
   day = createDay(from, n); kept.at = day.at; kept.day = n; keep(); sun = sunTo = day.now?.sun ?? 1; over = party = 0; leaving = null; line.length = 0; if (saying) saying.t = 0;
-  k = fresh(); hold = newHold(); S = kenPose(); h = KD.newHands(); you.out = true; document.body.classList.toggle('two', n === 2);
-  setStage(stageFor(day.now)); scenes = from ? null : { id: 'arrive', t: 0 }; if (from && day.now) say(...day.now.say);
+  k = fresh(); hold = newHold(); S = kenPose(); h = KD.newHands(); tapes = recorder(); clip.shut(); you.out = true; document.body.classList.toggle('two', n > 1);
+  setStage(stageFor(day.now)); scenes = from ? null : n === 3 ? { id: 'place', t: 0, to: 'film', title: 'Good Catch<small>Day three</small>' } : { id: 'arrive', t: 0 }; if (from && day.now) say(...day.now.say);
 }
 // The next lesson is somewhere else: once they have said what they were saying, off you go.
 function onward() {
@@ -174,7 +184,7 @@ function onward() {
   if (to !== stage) leaving = to; else say(...day.now.say);
 }
 function moveOn(dt) {
-  if (leaving && !saying && !line.length && k.phase === 'rest') { if (leaving === 'plank') { setStage('plank', true); say(...day.now.say); } else scenes = { id: 'climb', t: 0 }; leaving = null; }
+  if (leaving && !saying && !line.length && k.phase === 'rest') { if (leaving === 'plank') { setStage('plank', true); say(...day.now.say); } else scenes = PLACES[leaving] ? { id: 'place', t: 0, to: leaving, title: PLACES[leaving].title } : { id: 'climb', t: 0 }; leaving = null; }
   if (!walk) return;
   walk.t += dt; const u = clamp((walk.t - 1.9) / 3.4, 0, 1), e = u * u * (3 - 2 * u);
   you.x = walk.from[0] + (walk.to[0] - walk.from[0]) * Math.min(1, e * 3); you.z = walk.from[1] + (walk.to[1] - walk.from[1]) * e; you.yaw = walk.yaw * (1 - Math.min(1, walk.t)); you.bob = 0.014 * Math.abs(Math.sin(e * 6 * Math.PI)) * Math.sin(u * Math.PI);
@@ -195,6 +205,19 @@ function climb(dt, any) {
   ui.title.innerHTML = 'The stall lord'; ui.title.style.opacity = s.t > 2.6 && s.t < 6.4 ? 1 : 0;
   if (s.t >= CLIMB) { if (!s.up) setStage('tree'); ui.title.style.opacity = 0; scenes = null; idle = 0.3; say('lord', "Mind that board. And that one."); say(...day.now.say); }
 }
+// Somewhere new: seen from outside, drifting, before you are in it.
+const PLACES = {
+  film: { from: HOUSE.at(6.5, 7.5), by: [-1.6, 0.5, -0.6], up: 2.6, on: HOUSE.at(0, 0), high: 0.9 },
+  three: { title: 'Everybody came', from: [-6.5, park.y(-6.5, -4), -4], by: [2.2, 0.1, 0.6], up: 2.3, on: [0, 0, 5], high: 1 },
+  dock: { title: 'The dock', from: DOCK.at(-6.5, -3.5), by: [1.4, 0.2, 1.6], up: 2.6, on: DOCK.at(0.3, 4.6), high: 0.7 },
+}, LOOK = 5.2;
+function place(dt, any) {
+  const s = scenes, P = PLACES[s.to], O = P.from; s.t += dt; if (any && s.t > 0.8) s.t = Math.max(s.t, LOOK);
+  if (stage !== s.to || !s.up) { s.up = true; setStage(s.to); k = fresh(); hold = newHold(); S = kenPose(); h = KD.newHands(); tapes = recorder(); }
+  const u = s.t / LOOK; camera.position.set(O[0] + P.by[0] * u, O[1] + P.up + P.by[1] * u, O[2] + P.by[2] * u); camera.lookAt(P.on[0], P.on[1] + P.high, P.on[2]);
+  ui.title.innerHTML = s.title; ui.title.style.opacity = s.t > 0.4 && s.t < 3.6 ? 1 : 0;
+  if (s.t >= LOOK) { ui.title.style.opacity = 0; scenes = null; idle = 0.3; for (const f of here()) f.look = 2.5; say(...day.now.say); }
+}
 const RIDE = 7.5;
 function arrive(dt, any) {
   const s = scenes; s.t += dt; if (any && s.t > 0.8) s.t = Math.max(s.t, RIDE);
@@ -205,12 +228,12 @@ function arrive(dt, any) {
   if (s.t >= RIDE) { ui.title.style.opacity = 0; scenes = null; say(...day.now.say); }
 }
 function landedIt() {                             // the triple, or four stalls on the plank. Half a second of nobody believing it
-  party = 0.0001; over = 9.5; kept.done = true; if (day.n === 2) kept.two = true; else kept.tries ??= day.tries; kept.at = day.list.length; keep(); sunTo = 1; line.length = 0; if (saying) saying.t = 0;
+  party = 0.0001; over = 9.5; kept.done = true; if (day.n === 3) kept.three = true; else if (day.n === 2) kept.two = true; else kept.tries ??= day.tries; kept.at = day.list.length; keep(); sunTo = 1; line.length = 0; if (saying) saying.t = 0;
 }
 function celebrate(dt) {
   if (!party) return;
   const t = party; party += dt;
-  if (t < 0.55 && party >= 0.55) { sound.cheer?.(2); buzz(0.7, 0.7, 260); pop(day.n === 2 ? '1.5 swap bird!' : 'Triple jumping stick!', 3.2, '#ffd166'); for (const l of day.n === 2 ? AFTER2 : AFTER) say(...l); for (const f of here()) f.look = 9; }
+  if (t < 0.55 && party >= 0.55) { sound.cheer?.(2); buzz(0.7, 0.7, 260); pop(['Triple jumping stick!', '1.5 swap bird!', 'K E N'][day.n - 1], 3.2, '#ffd166'); for (const l of [AFTER, AFTER2, AFTER3][day.n - 1]) say(...l); for (const f of here()) f.look = 9; }
   if (day.n === 2) { const u = clamp((party - 1.1) / 1.7, 0, 1); you.yaw = Math.PI * u * u * (3 - 2 * u); }   // you turn round on the plank, and there they are
   const near = STAGES[stage].up ? 0 : 0.3;
   for (const [i, f] of here().entries()) { const j = party - 0.6 - i * 0.13; f.hop = !f.calm && j > 0 && j < 2.4 ? 0.3 * Math.abs(Math.sin(j * 5.4)) * (1 - j / 3.4) : 0; const c = near * clamp(j / 1.4, 0, 1); f.want.x = f.x + (you.x - f.x) * c; f.want.z = f.z + (you.z - f.z) * c; }
@@ -219,22 +242,26 @@ function celebrate(dt) {
 }
 
 // ---- Cards ----
-function open(title, text, rows) {
+function open(title, text, rows, side = false) {
+  ui.card.classList.toggle('side', side);
   const box = document.createElement('div'), H = document.createElement('h2'), P = document.createElement('p'); H.textContent = title; P.textContent = text; box.append(H, P);
   card = { rows, at: 0, el: rows.map(([label, go], i) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { shut(); go(); }; b.onpointerenter = () => { card.at = i; lit(); }; box.append(b); return b; }) };
   ui.card.replaceChildren(box); ui.card.hidden = false; lit();
 }
 const lit = () => card.el.forEach((b, i) => b.classList.toggle('on', i === card.at)), shut = () => { card = null; ui.card.hidden = true; idle = 0.25; };
 const leave = () => { sessionStorage.removeItem('altbike.menu'); location.search = TEST ? '?test' : ''; };
-const NAMED = { 1: 'Day one', 2: 'Day two' }, days = () => [...(kept.done && day.n === 1 ? [['Day two', () => begin(0, 2)]] : []), [`Start ${NAMED[day.n].toLowerCase()} again`, () => begin(0)], ...(day.n === 2 ? [['Day one again', () => begin(0, 1)]] : [])];
+const NAMED = { 1: 'Day one', 2: 'Day two', 3: 'Day three' }, OPENS = { 2: 'done', 3: 'two' };
+// The next day first, if you have got that far; then this one again, and the others.
+const days = () => [...(kept[OPENS[day.n + 1]] ? [[NAMED[day.n + 1], () => begin(0, day.n + 1)]] : []), [`Start ${NAMED[day.n].toLowerCase()} again`, () => begin(0)], ...[1, 2, 3].filter(n => n !== day.n && n !== day.n + 1 && (n === 1 || kept[OPENS[n]])).map(n => [`${NAMED[n]} again`, () => begin(0, n)])];
+const PLAYS = { film: 'filming a clip', follow: 'Follow', addon: 'Add On', ken: 'KEN', rematch: 'KEN again' };
 function pause() {
-  open('Good Catch', day.now ? `${NAMED[day.n]}: ${day.now.title.toLowerCase()}` : `${NAMED[day.n]} is done. The sesh goes on.`, [['Keep going', () => {}],
-    ...(day.now && day.at && !scenes && !leaving && !walk ? [['Skip this one', () => { day.at++; day.run = {}; kept.at = day.at; keep(); if (day.now) onward(); else landedIt(); }]] : []), ...days(),
+  open('Good Catch', day.now ? `${NAMED[day.n]}: ${day.now.title?.toLowerCase() ?? PLAYS[day.now.id]}` : `${NAMED[day.n]} is done. The sesh goes on.`, [['Keep going', () => {}],
+    ...(day.now && day.at && !scenes && !leaving && !walk ? [['Skip this one', () => { day.skip(); kept.at = day.at; keep(); if (day.now) onward(); else landedIt(); }]] : []), ...days(),
     [ui.fps.hidden ? 'Show frame times' : 'Hide frame times', () => { kept.fps = ui.fps.hidden; ui.fps.hidden = !ui.fps.hidden; keep(); }], ['Back to AltBike', leave]]);
 }
 function done() {
-  const text = day.n === 2 ? 'A 1.5 swap bird, out on the plank.' : `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, stay = ['Stay and sesh', join], more = days();
-  open(NAMED[day.n], text, day.n === 1 ? [more[0], stay, ...more.slice(1), ['Back to AltBike', leave]] : [stay, ...more, ['Back to AltBike', leave]]);
+  const text = day.n === 3 ? 'KEN against Desta, out on the dock.' : day.n === 2 ? 'A 1.5 swap bird, out on the plank.' : `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, stay = ['Stay and sesh', join], more = days();
+  open(NAMED[day.n], text, NAMED[day.n + 1] ? [more[0], stay, ...more.slice(1), ['Back to AltBike', leave]] : [stay, ...more, ['Back to AltBike', leave]]);
 }
 ui.fps.hidden = !(kept.fps || Q.has('fps'));
 
@@ -258,20 +285,28 @@ function game(dt, aim) {
     else if (e.type === 'turn' || (e.type === 'miss' && !day.now?.hush)) { if (e.type === 'miss') pop(`Missed: ${e.why}`, 1.1); else buzz(0, 0.5, 35); }
   }
   let ended = null;
-  for (const o of day.feel(events, k, step)) {
+  const G = day.game, own = tapes.feel(step, input, events, k), foe = G?.who ? by(G.who) : null;
+  if (stage === 'film' && G && !scenes) clip.take(step);
+  // Whoever plays you finishes what they were doing with the others first.
+  if (foe && foe.act !== G.actor && !circle.members.has(foe.id) && foe.J.k.phase === 'rest' && !scenes) { carry(foe.J.k, G.actor.k); foe.act = G.actor; }
+  for (const o of G && (scenes || walk || leaving || (foe && foe.act !== G.actor)) ? [] : day.feel(events, k, step, input, own)) {
+    if (o.pop) pop(o.pop, 1.4, o.letter === 'you' ? '#ff9a7a' : '#ffd166');
+    if (o.letter) { sound.tock(1); if (o.letter === 'them') buzz(0.5, 0.4, 160); }
+    if (o.watch) clip.play(o.watch);
     if (o.done) { line.length = 0; if (saying) saying.t = Math.min(saying.t, 0.25);                 // what was still to be said was about the last one
       kept.at = day.at; keep(); ended = o.done; if (day.now) { const all = here(), f = all[day.at % all.length]; for (const g of all) g.look = 1.6; act(f.me, f.calm || day.at % 2 ? 'nod' : 'cheer'); } }
     if (o.next) { for (const l of ended?.leave ?? []) say(...l); onward(); }
     if (o.say) say(o.who, o.say, o.soft);
     if (o.over) landedIt();
   }
-  if (!party) circle.you(dt, input, events, k);
+  if (!party && !day.game) circle.you(dt, input, events, k);
   you.away += ((you.out ? 0 : 1) - you.away) * Math.min(1, 7 * dt);
   const K = poseKen(k, S, at, you.yaw, dt, { x: aim.x, hand: [HAND[0], HAND[1] - 0.75 * you.away, HAND[2]] }), hf = K.hf;
   mine.ken.position.copy(K.kenAt); mine.ken.quaternion.copy(K.kenQ); mine.tama.position.copy(K.tamaAt); mine.tama.quaternion.copy(K.tamaQ); hangString(mine.string, mine.rope, K.tie, K.tamaAt, dt, S, K);
   const eye = hf(at, [0, 1.62 + S.eye + you.bob, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), sh = hf(eye, SHOULDER), pole = hf(heel, [0.2, -0.24, -0.3]).sub(sh);
   layHand(fist, K.palm); arm.lay(hf(eye, SHOULDER.map((v, i) => v + PAST[i])), bend(sh, heel, pole), heel, K.palm.x);
   const seen = you.away < 0.97 && !scenes; mine.g.visible = fist.visible = seen; for (const m of arm.all) m.visible = seen;
+  clip.see(K, at, events, k);
   [up, upV] = springTo(up, upV, K.look, 9, dt);
   dip += ((KD.STATES[k.state].grip !== 'ken' && !KD.STATES[k.state].spot && k.phase === 'rest' ? 0.17 : 0) - dip) * Math.min(1, 5 * dt);
   if (!scenes) {
@@ -283,25 +318,32 @@ function game(dt, aim) {
 function stroll(dt, aim) {
   if (you.out || scenes || card || walk) { you.bob += -you.bob * Math.min(1, 8 * dt); return; }
   you.yaw -= soft(aim.rx) * 2.4 * dt + (aim.keys[2] - aim.keys[0]) * 1.8 * dt; you.pitch = clamp(you.pitch - soft(aim.ry) * 1.5 * dt, -0.7, 0.6);
-  const s = Math.sin(you.yaw), c = Math.cos(you.yaw), v = 1.9 * dt, dx = (s * aim.y - c * aim.x) * v, dz = (c * aim.y + s * aim.x) * v, ok = (x, z) => (STAGES[stage].up ? HOUSE : park).free(x, z) && !here().some(f => Math.hypot(f.x - x, f.z - z) < 0.7);
+  const s = Math.sin(you.yaw), c = Math.cos(you.yaw), v = 1.9 * dt, dx = (s * aim.y - c * aim.x) * v, dz = (c * aim.y + s * aim.x) * v, ok = (x, z) => (STAGES[stage].up || park).free(x, z) && !here().some(f => Math.hypot(f.x - x, f.z - z) < 0.7);
   if (ok(you.x + dx, you.z)) you.x += dx; if (ok(you.x, you.z + dz)) you.z += dz;
   const go = Math.hypot(aim.x, aim.y); you.step = (you.step ?? 0) + go * dt * 2; you.bob = 0.018 * Math.abs(Math.sin(you.step * Math.PI)) * Math.min(1, go);
   if (Math.floor(you.step) !== you.foot) { you.foot = Math.floor(you.step); if (go > 0.3) sound.footstep(STAGES[stage].up ? 'wood' : Math.abs(you.x - pathX(you.z)) < 1 ? 'dirt' : 'grass'); }
 }
 function others(dt) {
-  const hush = day.now?.hush || party > 0;
+  const hush = day.now?.hush || party > 0, G = day.game, quiet = f => hush || (!!G && !f.guest);
   // Your last one: they finish what they are doing, and watch.
-  if (hush) for (const f of here()) if (circle.members.has(f.id) && f.J.k.phase === 'rest') { circle.remove(f.id); f.k = f.J.k; f.look = 99; }
-  for (const o of circle.step(dt)) { const f = by(o.id); if (f) { kenEvent(o.e, f.J.k, f.S); heard(o.e, f.J.k.state, 0.28 / (1 + 0.12 * Math.hypot(f.x - you.x, f.z - you.z))); } else if (o.answer && o.landed) { const all = o.landed === o.of && o.of > 1; if (all) { pop('All together!', 1.4, '#ffd166'); for (const g of here()) if (!g.calm) g.up = 0.9; } } }
-  const eye = [you.x, ground(you.x, you.z) + 1.55, you.z], up = STAGES[stage].up, lip = up ? HOUSE.at(0, 2.3)[2] : 0;
   for (const f of here()) {
-    const K1 = f.me.userData.life.k, g = f.J.k, w = f.want; f.arms = (f.arms ?? 0) + ((party > 0.55 && party < 4.2 && !f.calm ? 1 : 0) - (f.arms ?? 0)) * Math.min(1, 9 * dt); f.look -= dt; f.up -= dt;
-    if (!circle.members.has(f.id)) for (const e of g.step(dt, { x: 0, y: 0, toss: false, flip: false, alt: false })) kenEvent(e, g, f.S);
+    if (f.act && f.act !== G?.actor && f.act.k.phase === 'rest') { carry(f.act.k, f.J.k); f.act = null; }
+    if (quiet(f)) { if (circle.members.has(f.id) && f.J.k.phase === 'rest') { circle.remove(f.id); f.look = 99; } }
+    else if (!circle.members.has(f.id) && !f.act && f.J.k.phase === 'rest') { const was = f.J.k; f.J = circle.add(f.id, FRIENDS[f.id].skill); carry(was, f.J.k); f.look = 1; }
+  }
+  for (const o of circle.step(dt)) { const f = by(o.id); if (f) { kenEvent(o.e, f.J.k, f.S); heard(o.e, f.J.k.state, 0.28 / (1 + 0.12 * Math.hypot(f.x - you.x, f.z - you.z))); } else if (o.answer && o.landed) { const all = o.landed === o.of && o.of > 1; if (all) { pop('All together!', 1.4, '#ffd166'); for (const g of here()) if (!g.calm) g.up = 0.9; } } }
+  const eye = [you.x, ground(you.x, you.z) + 1.55, you.z], up = STAGES[stage].up, lip = up === HOUSE ? HOUSE.at(0, 2.3)[2] : -1e9;
+  for (const f of here()) {
+    const K1 = f.me.userData.life.k, g = f.act?.k ?? f.J.k, w = f.want; f.arms = (f.arms ?? 0) + ((party > 0.55 && party < 4.2 && !f.calm ? 1 : 0) - (f.arms ?? 0)) * Math.min(1, 9 * dt); f.look -= dt; f.up -= dt;
+    if (f.act) for (const e of f.act === G?.actor ? f.act.take() : g.step(dt, { x: 0, y: 0, toss: false, flip: false, alt: false })) { kenEvent(e, g, f.S); heard(e, g.state, 0.5); }
+    else if (!circle.members.has(f.id)) for (const e of g.step(dt, { x: 0, y: 0, toss: false, flip: false, alt: false })) kenEvent(e, g, f.S);
     // On their feet to a new place: off the plank first, then across.
     if (up && !party) { const s = 1.5 * dt; w.z += clamp(f.z - w.z, -s, s); if (w.z < lip) w.x += clamp(f.x - w.x, -s, s); }
+    // In the park whoever is playing you steps up, and back again after.
+    if (stage === 'three' && !party) { const [tx, tz] = f.act && f.act === G?.actor ? [0.3, 2.75] : [f.x, f.z], d = Math.hypot(tx - w.x, tz - w.z), s = Math.min(1, 1.3 * dt / Math.max(d, 1e-6)); w.x += (tx - w.x) * s; w.z += (tz - w.z) * s; }
     w.y = ground(w.x, w.z) + f.hop; w.face = Math.atan2(you.x - w.x, you.z - w.z) * 0.5 + f.face * 0.5;
     if (up) w.face = Math.atan2(you.x - w.x, you.z - w.z); else if (Math.abs(you.x) + Math.abs(you.z) < 0.3) w.face = f.face;
-    const at = V(w.x, w.y, w.z), K = poseKen(g, f.S, at, w.face, dt, { hand: HAND.map((v, i) => (v + (i === 1 ? 0.52 : 0) * f.arms) * K1), x: f.J.x }), M = f.M;
+    const at = V(w.x, w.y, w.z), K = poseKen(g, f.S, at, w.face, dt, { hand: HAND.map((v, i) => (v + (i === 1 ? 0.52 : 0) * f.arms) * K1), x: f.act?.x ?? f.J.x }), M = f.M;
     M.ken.position.copy(K.kenAt); M.ken.quaternion.copy(K.kenQ); M.tama.position.copy(K.tamaAt); M.tama.quaternion.copy(K.tamaQ); hangString(M.string, M.rope, K.tie, K.tamaAt, dt, f.S, K);
     w.hands = [fromFeet(K.fist, at, w.face, K1), f.up > 0 || f.arms > 0.05 ? [0.32, 1.3 + 0.52 * Math.max(f.arms, f.up > 0 ? 0.92 : 0), 0.24] : null]; w.look = f.look > 0 || saying?.who === f.id ? eye : K.tamaAt.toArray(); w.talk = saying?.who === f.id;
     w.squat = hush ? 0.03 : 0.09 + 0.3 * Math.cos(2 * Math.PI * (circle.now + 0.2));
@@ -313,23 +355,30 @@ function frame(dt, steady) {
   if (card) {
     if (p.up || p.down) { card.at = (card.at + (p.down ? 1 : -1) + card.rows.length) % card.rows.length; lit(); }
     if (p.menu || p.back) { if (!over && card.rows[0][0] === 'Keep going') shut(); } else if (p.ok) { const go = card.rows[card.at][1]; shut(); go(); }
-  } else if (p.menu) pause();
+  } else if (clip.on) { /* being watched */ }
+  else if (p.menu) pause();
   else {
     idle -= dt; if (p.walk && !scenes && !party && !walk && !leaving && k.phase === 'rest') { you.out = !you.out; if (you.out) idle = 0.2; }
-    if (scenes) (scenes.id === 'climb' ? climb : arrive)(dt, p.any && !p.menu); moveOn(dt);
+    if (scenes) (scenes.id === 'climb' ? climb : scenes.id === 'place' ? place : arrive)(dt, p.any && !p.menu); moveOn(dt);
     stroll(dt, p.aim); sun += clamp((sunTo - sun) * 0.12, -0.05, 0.05) * dt;
     celebrate(dt); others(dt); game(dt, p.aim); talk(dt); if ((popped -= dt) <= 0) ui.pop.style.opacity = 0; lesson();
     const lap = clamp((camera.position.z + 5) / 40, 0.1, 1);
     sound.ambient(dt, { mix: { leaves: 0.5, lap: 0.35 * lap, meadow: 0.3 * (1 - sun), crickets: 0.35 * clamp(sun * 3 - 2, 0, 1) }, speed: 0 });
   }
-  if (STAGES[stage].up) park.stand(clamp((Math.max(HOUSE.local(you.x, you.z)[1], ...here().map(f => HOUSE.local(f.want.x, f.want.z)[1])) - 2.5) / 3, 0, 1));
-  park.frame(card ? 0 : dt, camera, sun);
+  if (clip.on) { clip.watch(dt, p.any); talk(dt); }
+  if (STAGES[stage].up === HOUSE) park.stand(clamp((Math.max(HOUSE.local(you.x, you.z)[1], ...here().map(f => HOUSE.local(f.want.x, f.want.z)[1])) - 2.5) / 3, 0, 1));
+  park.frame(card && !clip.on ? 0 : dt, camera, sun);
   lens.draw(scene, camera, dt, { steady });
   if (!ui.fps.hidden) { const i = lens.info; ui.fps.textContent = `${i.ms ? i.ms.toFixed(1) + ' ms a frame' : 'timing…'}\n${i.size} (${Math.round(i.scale * 100)}%)\n${i.calls} draws, ${(i.triangles / 1e6).toFixed(2)} M triangles`; }
 }
+// ---- Your phone ----
+const clip = createClip({ scene, camera, mine, rider, spot: HOUSE.at(PHONE[0], PHONE[2]), high: PHONE[1], hands: v => { mine.g.visible = v; fist.visible = v; for (const m of arm.all) m.visible = v; }, heard, buzz, sound,
+  zoom: fov => { popped = 0; ui.pop.style.opacity = 0; if (saying) saying.t = 0; if (fov) { camera.fov = fov; camera.updateProjectionMatrix(); } else fit(); },
+  ask: () => open('Post it?', day.game.clip, [['Post it', () => { kept.clip = day.game.clip; keep(); clip.post(kept.clip); }], ['Film another', () => { clip.shut(); day.game.again(); }]], true),
+  done: () => { clip.shut(); day.game?.post(); } });
 begin(kept.at ?? 0);
 if (!day.now) done();
 let last = 0;
 const loop = t => { requestAnimationFrame(loop); const dt = last ? (t - last) / 1000 : 1 / 60; last = t; frame(Math.min(0.05, Math.max(0.001, dt)), false); };
-if (TEST) window.goodCatch = { frame, VIEW, fit, mine, scene, get stage() { return stage; }, get scenes() { return scenes; }, get walk() { return walk; }, get k() { return k; }, circle, friends, you, lens, park, camera, renderer, begin, get day() { return day; }, get card() { return card; }, get party() { return party; }, set sun(v) { sun = sunTo = v; }, get sun() { return sun; } };
+if (TEST) window.goodCatch = { frame, VIEW, fit, mine, scene, clip, get stage() { return stage; }, get scenes() { return scenes; }, get walk() { return walk; }, get k() { return k; }, circle, friends, you, lens, park, camera, renderer, begin, get day() { return day; }, get card() { return card; }, get party() { return party; }, set sun(v) { sun = sunTo = v; }, get sun() { return sun; } };
 if (!Q.has('hold')) requestAnimationFrame(loop);
