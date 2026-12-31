@@ -348,7 +348,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
       for (const d of docks) { const far = Math.hypot(d.M.x - p.x, d.M.z - p.z); if (!d.g && far < SEEN) { d.g = dockMesh(d.M, null, dark); scene.add(d.g); } if (d.g) { d.g.visible = far < SEEN; const G = d.g.userData.glow; if (G) G.visible = dark > 0.4; } }
       for (const b of boats) {
         if (b === cur) continue;
-        if ((b.slowly = (b.slowly ?? Math.random()) - dt) <= 0) { b.slowly = 1; const q = pieceAt(b.x, b.z) ?? b.piece; b.piece = q; b.hide = !!held?.(b.home) || !!aground?.(b.home) || !!q && b.kind !== 'airboat' && frozen(q); if (q || b.on !== 'water') { const y = b.on === 'water' ? q.y : Math.max(q?.y ?? -1e9, world.height(b.x, b.z) + 0.08); if (Math.abs(y - b.y) > 0.001 && standing !== b) { b.y += clamp(y - b.y, -0.05, 0.05); if (b.seats) place(b); } } }
+        if ((b.slowly = (b.slowly ?? Math.random()) - dt) <= 0) { b.slowly = 1; const q = pieceAt(b.x, b.z) ?? b.piece; b.piece = q; b.hide = !!held?.(b.home) || !!aground?.(b.home) || !!q && b.kind !== 'airboat' && frozen(q); if (q || b.on !== 'water') { const y = b.on === 'water' ? q.y : Math.max(q?.y ?? -1e9, world.height(b.x, b.z) + 0.08); if (Math.abs(y - b.y) > 0.001 && standing !== b) { b.y += b.hide || Math.abs(y - b.y) > 0.5 ? y - b.y : clamp(y - b.y, -0.05, 0.05); if (b.seats) place(b); } } }
         const far = Math.hypot(b.x - p.x, b.z - p.z);
         if (b.moved && far > HOME) home(b);
         if (b.g) b.g.visible = far < SEEN && !b.hide; if (far > SEEN || b.hide) continue;
