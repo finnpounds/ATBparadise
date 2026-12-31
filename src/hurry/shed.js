@@ -48,11 +48,11 @@ export function createShed(k) {
     const G = kid.go; let drift = 0;
     if (G) {
       G.t += dt; const left = (G.stop - kid.x) * G.dir, hard = [2.2, 5, 5.5][G.n], brake = kid.v * kid.v / (2 * hard); kid.a += ((G.dir > 0 ? PI / 2 : -PI / 2) - kid.a) * min(1, dt * 4);
-      if (G.t > 0.8 && !G.out) { if (left <= brake + 0.1) { if (!G.said) { G.said = true; if (G.n !== 1) say('Tilly', five.SAID.tries[G.n][0], 3); if (G.n === 2) { G.from = kid.x; d.sound.skid?.(0.8); } } kid.v = max(0, kid.v - hard * dt); } else kid.v = min(7, kid.v + 2.6 * dt); }
+      if (G.t > 0.8 && !G.out) { if (left <= brake + 0.1) { if (!G.said) { G.said = true; if (G.n === 0) say('Tilly', five.SAID.tries[0][0], 3); if (G.n === 2) { G.from = kid.x; d.sound.skid?.(0.8); } } kid.v = max(0, kid.v - hard * dt); } else kid.v = min(7, kid.v + 2.6 * dt); }
       kid.x += G.dir * kid.v * dt; if (G.n === 2 && G.said) { drift = min(1, (kid.x - G.from) * G.dir / 3) * 0.9; kid.z = G.z - 0.7 * min(1, abs(kid.x - G.from) / 4) ** 2; }
       if (G.n === 0 && !leaves && dist(kid, PILE) < 1.8) { leaves = 1; d.sound.rustle?.(); }
       if (G.said && kid.v < 0.05 && !G.out) {
-        G.out = true; k.hold(3.6); if (G.n === 1) say('Tilly', five.SAID.tries[1][0], 3); if (G.n === 2) { H.mark = [G.from, kid.x]; for (const q of ['Bix', 'Hetty', 'Lyle', 'Arvid']) act(folk.get(q), 'cheer'); }
+        G.out = true; k.hold(3.6); if (G.n) say('Tilly', five.SAID.tries[G.n][0], 3); if (G.n === 2) { H.mark = [G.from, kid.x]; for (const q of ['Bix', 'Hetty', 'Lyle', 'Arvid']) act(folk.get(q), 'cheer'); }
         setTimeout(() => { say('Lyle', five.SAID.tries[G.n][1], 5); if (G.n === 2) kid.a += G.dir * 0.8; kid.go = null; H.lesson = G.n + 1; top = 0; busy = false; keep(); if (H.lesson < five.TRIES) setTimeout(() => say('Tilly', G.n ? 'Again! Back the other way!' : 'Again! That way!', 4), 4200); }, 2600);
       }
     }
