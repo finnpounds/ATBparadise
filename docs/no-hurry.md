@@ -22,8 +22,12 @@ A preview, not in the game: only the address `?hurry` opens it (`HURRY` in `src/
 | | Hegg Ridge Harness Shop | leather |
 | | Dead True (a second one, Ottoline) | wheels |
 | | Grumble | as it was |
+| Monte Cassetta | Marginal Gains (Lucio) | race parts from 2016 on, weighed |
+| | Cicli del Corso (Fiamma) | nine small makers of the hills |
+| | Officina Gino | silver race parts, 1950 to 1991 |
+| | Bar La Piana | tires, tape, bottles, a pump |
 
-Which shop has what, the prices, the names, the places and every line are Claude's. Finn has not played it or said yes to the route (Clearanceville, Spindle Creek, Monte Cassetta, Tallstem, Loch Ring). The last three islands' shops are designed and not built.
+Which shop has what, the prices, the names, the places and every line are Claude's. Finn has not played it or said yes to the route (Clearanceville, Spindle Creek, Monte Cassetta, Tallstem, Loch Ring). Tallstem's and Loch Ring's shops are designed and not built.
 
 **Must hold:** without `?hurry` every shelf in the game is what it was (compared on Clearanceville, every shop, the first delivery). New shops go at the end of `PLACES`, because saves count workshops by position.
 
@@ -43,4 +47,17 @@ Which shop has what, the prices, the names, the places and every line are Claude
 
 **Guesses, not felt by Finn:** all of it: the jobs, the words, the names, 18 mph, Mr. Purcell's pace, the pay, how fast friends ride down. Tried only by a bot that was carried between places: nobody has ridden it by hand.
 
-**Not built:** anything after Spindle Creek's first evening: the other three islands, their shops, the end.
+## The second leg (2026-12-31)
+
+Finn asked how it was coming ("progress on bike story?", 2026-12-31) and had said "okay nice, keep going with it all" of the shops and the route. `src/hurry/leg2.js` has who, where and the words, `src/hurry/creek.js` the jobs; the nights and mornings of both legs are tables in `leg.js` (`NIGHTS`, `DAWNS`, by map), which `play.js` runs alike. The step `done` is the stay at Spindle Creek, so a save from the first leg goes on by itself (`turn` puts the first stump's flags in `H.first`).
+
+1. **Spindle Creek**, four jobs, none of which can be failed. Twelve ducks to herd back to the creek: they walk away from you, a little toward the water, and your bell brings them back over. Two wheels of cheese that roll 0.3 mi down Sugar Bush Trail: they wait for you at the top and stop at the bottom, and riding alongside catches one. Standing still for 18 s where the scarecrow was. A bike to build for Arvid: frame, tires, bars, saddle, basket, seen going together, and then he rides away on it.
+2. **Camp** at the west mouth of Tunnel No. 3. Bix and Hetty have brought other bikes (an old Italian racer, a paper route bike). Arvid is there on yours if you built it, lends it, and rides down with you. The stump has violet pedals.
+3. **Wake** at "the other end", a stone mouth in a bank high on Monte Cassetta (drawn by `play.js` at 540, -672, on that map only with `?hurry`), then a mile down the white road and up to the hill town.
+4. **Monte Cassetta**, one job: carry five messages between Lucio and Fiamma, who don't speak. They have supper in the alley afterwards.
+
+**Must hold:** `check.mjs` builds every bike Arvid could get, and both friends' second bikes. "It's Behind the Fence" stands at 545, -640: the tunnel's mouth keeps clear of it. The long grass is kept short where things stand in it (`MOWN` in `shops.js`).
+
+**Guesses, not felt by Finn:** all of it, and most of all how the ducks steer and how fast the cheese goes (caught at 16 mph after about 0.1 and 0.2 mi by the bot). No sound was made for any of it. Tried by a bot, carried between places.
+
+**Not built:** Tallstem, Loch Ring, the ride home and the end.

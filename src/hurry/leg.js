@@ -5,8 +5,9 @@ import { quest } from '../pay.js';
 import { STOCK, PARTS, normalise, withPart, why, reframed, title } from '../catalogue.js';
 import { gain, lose } from '../spares.js';
 import { binnable } from '../garage.js';
+import { kit, look, rig } from './kit.js';
+import * as two from './leg2.js';
 
-const kit = o => ({ head: 'none', socks: 'darn-tough', shoes: 'boots', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 172, ...o });
 export const FOLK = {
   Bix: { kit: kit({ top: 'flannel-green', bottoms: 'jorts-knee', head: 'mill-cap' }), look: look({ skin: 4, hairColor: 'black', height: 186 }) },
   Hetty: { kit: kit({ top: 'tee-mustard', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 1, hair: 'bun', hairColor: 'ginger', height: 160 }) },
@@ -14,6 +15,7 @@ export const FOLK = {
   Odie: { kit: kit({ top: 'tee-sky', bottoms: 'jorts-black' }), look: look({ skin: 5, hairColor: 'black', height: 174 }) },
   Lorna: { kit: kit({ top: 'tee-cream', bottoms: 'cords' }), look: look({ skin: 3, hair: 'bun', hairColor: 'brown', height: 168 }) },
   Wes: { kit: kit({ top: 'wool-sweater', bottoms: 'cords' }), look: look({ skin: 2, hairColor: 'brown', beard: 'full', height: 180 }) },
+  ...two.FOLK2,
   Tobin: { kit: kit({ top: 'wool-sweater', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 4, hairColor: 'black', height: 177 }) },
 };
 
@@ -47,7 +49,6 @@ export function fit(state, s, id, c = 0.8) {
 export const fits = (state, s, id) => !why(s, PARTS[s].find(p => p.id === id), state.build);
 
 // ---- Your two friends, and what they ride ----
-const rig = o => normalise({ ...reframed({ ...STOCK, ...o }, o.frame), ...o });
 export const BIKES = {
   Bix: { build: rig({ frame: 'kona-explosif-93', tyres: 'wtb-velociraptor', brakes: 'paul-motolite-purple', levers: 'paul-canti-lever-purple', bars: 'answer-hyperlite', grips: 'kuma-paw-grips-red', saddle: 'wtb-sst' }),
     say: 'Purple brakes. I ate rice for a month.', lend: 'Brake late. Later than that.', note: 'Purple brakes, big tires, all the gears' },
@@ -89,8 +90,16 @@ export const DEAD = [
 // ---- The stump ----
 export const STUMP = { s: 'bars', id: 'violet-dusk-bar', note: 'this is for you.' };
 
+// ---- The two nights and the two mornings, by map ----
+const line = { leg: 1, camp: CAMP, stump: STUMP, steps: ['town', 'camp', 'fire', 'wake'], next: 'driftless', hello: ['Bix', 'There you are!'], sit: 'Bix: “You made it. Look at that thing.” Hetty: “It’s changed since this morning.”', thanks: [['Hetty', 'Was that you, Bix?'], ['Bix', 'I wish it was me.']], sleep: 'The fire goes out by itself.', goal: 'When you feel like it: camp at the fire tower' };
+export const NIGHTS = { ridgegap: line, driftless: { leg: 2, camp: two.CAMP2, stump: two.STUMP2, steps: ['done', 'camp2', 'fire2', 'wake2'], next: 'strade', hello: ['Hetty', 'In here! It’s dry! Most of it!'], sit: 'Hetty: “They took the trains away and left the hole.” Bix: “HELLO.” Hetty: “Don’t.” Bix: “It said hello back.”', thanks: [['Bix', 'There’s another one. Who IS that?'], ['Hetty', 'Somebody ahead of us.']], sleep: 'It drips. You get as far as forty.', goal: 'When you feel like it: camp in the old tunnel', dark: true } };
+export const DAWNS = {
+  driftless: { steps: ['wake', 'down', 'done'], camp: MORNING, way: DOWN, ends: ENDS, there: ARRIVED, said: DOWN_SAID, goal: 'Ride down into Spindle Creek', hi: 'Hetty: “Morning. Come and look at this.” Bix: “It’s all downhill. I checked.”', talk: 'Bix: “Six shops here, too.” Hetty: “No hurry.”', card: ['Spindle Creek', 'Six bike shops, and four people who need something. When you feel like it, the way on is the old railway tunnel, west of town.'] },
+  strade: { steps: ['wake2', 'down2', 'done2'], camp: two.MORNING2, way: two.DOWN2, ends: two.ENDS2, there: two.ARRIVED2, said: two.DOWN2_SAID, goal: 'Ride to the hill town', mound: true, hi: 'Bix: “This isn’t Spindle Creek.” Hetty: “It’s a long tunnel.”', talk: 'Bix: “Two bike shops on one street.” Hetty: “They don’t talk to each other.” Bix: “The shops?” Hetty: “No hurry.”', card: ['Monte Cassetta', 'That’s the second leg, and it’s built as far as here. The shops and the trails are open, and Nino, in the street, has a job he’d like to give away.'] },
+};
 // ---- The save, and the rules ----
-export const STEPS = ['frame', 'pile', 'plan', 'town', 'camp', 'fire', 'wake', 'down', 'done'];
+export const STEPS = ['frame', 'pile', 'plan', 'town', 'camp', 'fire', 'wake', 'down', 'done', 'camp2', 'fire2', 'wake2', 'down2', 'done2'];      // 'done' is the stay at Spindle Creek: the first leg's saves stop there, and go on from it
+const at = (H, s) => STEPS.indexOf(H.step) >= STEPS.indexOf(s);
 export const fresh = () => ({ step: 'frame', picks: [], jobs: {}, dead: {}, left: [], lent: null, mine: null });
 export function begin(state) {
   if (state.hurry) return false;
@@ -109,13 +118,19 @@ export function pickPart(state, i) { const H = state.hurry, o = PILE[i]; if (H.p
 // What you could leave on the stump: anything spare that comes off a bike.
 export const leavable = state => Object.keys(state.owned).filter(s => !['shiftHousing', 'rack', 'seatbag', 'framebag', 'stembag', 'paint'].includes(s)).flatMap(s => Object.keys(state.owned[s]).filter(id => PARTS[s]?.some(p => p.id === id) && binnable(state, s, id)).map(id => [s, id]));
 export function leave(state, s, id) { const c = lose(state, s, id); state.hurry.left.push([s, id, c]); }
-export function borrow(state, who) { const H = state.hurry; H.mine = structuredClone(state.build); H.lent = who; state.build = structuredClone(BIKES[who].build); }
+// Who rides what: the second leg's bikes come out at the tunnel. Arvid is there if you built him one.
+export const bikeOf = (H, who) => who === 'Arvid' ? { ...two.ARVID, build: two.arvids(H.arvid) } : (at(H, 'camp2') ? two.BIKES2 : BIKES)[who];
+export const camped = (H, who) => who === 'Arvid' ? bikeOf(H, who) : two.BIKES2[who];
+export const friends = H => ['Bix', 'Hetty', ...(at(H, 'done') && H.jobs.arvid === 'done' ? ['Arvid'] : [])];
+// The first night is over: the next has a stump of its own, and they ask about bikes again. What was left is kept, in H.left.
+export function turn(H) { if (H.first) return; H.first = { stump: H.stump, gave: H.gave }; delete H.stump; delete H.gave; delete H.asked; delete H.swap; }
+export function borrow(state, who) { const H = state.hurry; H.mine = structuredClone(state.build); H.lent = who; state.build = structuredClone(bikeOf(H, who).build); }
 export function giveBack(state) { const H = state.hurry; if (!H.lent) return null; const who = H.lent; state.build = H.mine; H.mine = H.lent = null; return who; }
 export const nameOf = (s, id) => title(PARTS[s].find(p => p.id === id));
 // The line at the top: { goal, progress, target }.
 export function goal(state, map) {
   const H = state.hurry, at = p => ({ x: p.x, z: p.z }), g = (goal, target, progress = '') => ({ goal, progress, target });
-  const on = JOBS.find(j => H.jobs[j.id] === 'on');
+  const on = JOBS.find(j => H.jobs[j.id] === 'on'), on2 = two.JOBS2.find(j => j.map === map && H.jobs[j.id] === 'on');
   if (map === 'ridgegap') {
     if (H.step === 'frame') return g('Pick a frame out of the pile', at(HOME.pile));
     if (H.step === 'pile') return g('Pick three things off the pile', at(HOME.pile), ` (${H.picks.length}/${PICKS})`);
@@ -126,12 +141,16 @@ export function goal(state, map) {
     if (H.step === 'fire') return H.stump ? g('Go to sleep when you like', at(CAMP)) : g('See what’s on the stump', { x: CAMP.x + CAMP.stump[0], z: CAMP.z + CAMP.stump[1] });
     return null;
   }
-  if (H.step === 'wake' || H.step === 'down') return g('Ride down into Spindle Creek', ENDS);
-  return null;
+  const D = DAWNS[map], N = NIGHTS[map]; if (D && D.steps.slice(0, 2).includes(H.step)) return g(D.goal, D.ends);
+  if (on2) { const a = two.aim(on2, H); return g(a.goal, at(a), a.progress); }
+  if (N?.leg !== 2) return null;
+  const n = N.steps.indexOf(H.step), C = N.camp;
+  return n === 0 ? g(N.goal, at(C)) : n === 1 ? g('Sit down at the fire', at(C)) : n === 2 ? H.stump ? g('Go to sleep when you like', at(C)) : g('See what’s on the stump', { x: C.x + C.stump[0], z: C.z + C.stump[1] }) : null;
 }
 export function missions(state, map) {
   const H = state.hurry, out = [], g = goal(state, map);
   if (g) out.push({ id: 'hurry', group: 'No Hurry', title: `${g.goal}${g.progress}`, note: '', at: g.target });
   if (map === 'ridgegap' && STEPS.indexOf(H.step) >= 3) for (const j of JOBS) if (H.jobs[j.id] !== 'done') { const on = H.jobs[j.id] === 'on'; if (!on || g?.goal !== j.title) out.push({ id: `hurry:${j.id}`, group: 'Jobs', title: on ? j.title : j.near, note: `${[j.pay].flat()[0]} caps`, at: on ? j.to ?? j.at : j.at }); }
+  if (at(H, map === 'driftless' ? 'done' : 'plan')) for (const j of two.JOBS2) if (j.map === map && H.jobs[j.id] !== 'done') { const a = two.aim(j, H); if (g?.goal !== a.goal) out.push({ id: `hurry:${j.id}`, group: 'Jobs', title: a.goal, note: `${j.pay} caps`, at: { x: a.x, z: a.z } }); }
   return out;
 }
