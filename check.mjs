@@ -2149,7 +2149,7 @@ if (!process.env.MAP) {
   // Whirlwind: a kenflip off the spike back onto it.
   const whirl = play('back', { flip: true });
   console.log(`  ${lunarFlip}; ${saraBase}, ${saraBig}; ${juggle}; ${swapLH}, then ${trade}; ${whirl}; small cup's spike points ${K.POSES.small.y[0] < 0 ? 'left' : 'not left'}`);
-  expect(lunarFlip === 'Lunar flip' && saraBase === 'Sara base cup' && saraBig === 'Sara big cup' && juggle === 'Juggle big cup' && swapLH === 'Swap lighthouse'
+  expect(lunarFlip === 'Lunar flip' && saraBase === 'Sara base cup' && saraBig === 'Sara moshikame' && juggle === 'Juggle big cup' && swapLH === 'Swap lighthouse'
     && trade === 'Trade spike' && whirl === 'Whirlwind' && K.POSES.small.y[0] < 0 && K.CALLS.every(c => K.CALLS.filter(d => d.name === c.name).length === 1),
     'kendama: a lunar flip, a sara grip catch, a juggle, a swap, a trade or a whirlwind cannot be landed, or small cup is not the fist rolled over');
   console.log(`\nKendama: ${said.join('; ')}; moshikame on a kept press ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${flip}; ${flip2};`
@@ -9196,6 +9196,23 @@ if (!process.env.MAP) {
     }
     console.log(`  off the last tap and into the hand the ken turns ${Math.min(...offs.map(o => o.on)).toFixed(0)} to ${Math.max(...offs.map(o => o.on)).toFixed(0)} degrees, and ${Math.max(...offs.map(o => o.back)).toFixed(0)} back at most`);
     expect(offs.every(o => o.on > 270 && o.on < 330 && o.back < 10), `kendama: off a tap the ken turns back, or too far, on its way to the hand: ${JSON.stringify(offs.filter(o => !(o.on > 270 && o.on < 330 && o.back < 10)).slice(0, 8))}`); }
+  // Ghosts and stuntplane flips (Finn, 2026-12-31: "it just pops up that just tiny little quarter turn ... it's not doing a flip"): a ghost turns the ken a quarter and no more, thrown lying flat; a flip a whole turn each; and the hand is over the ken as the hole goes on.
+  { const outs = [];
+    for (const fps of [30, 60, 144]) for (const [how, grip, least, most] of [['tggt F', 'ken', 55, 115], ['tggt L', 'ken', 55, 115], ['tggtg n', 'ken', 55, 115], ['tggtgtg B', 'ken', 55, 115], ['tggt L|f n', 'ken', 330, 390], ['t n|f n', 'stunt', 330, 390], ['t n|ff n', 'stunt', 690, 750]]) {
+      const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), o = { how, fps, turned: 0, miss: '', fist: 0, near: 9 }, spike = loose.clone(), fist = loose.clone(), steps = how.split('|'); let was = null, last = false, has = false;
+      Object.assign(g, { state: `${grip}_grip`, y: KD.HANG[grip], swing: 0, swingV: 0 });
+      const go = i => {
+        for (const e of g.step(1 / fps, { x: 0, y: 0, ...i })) { kenEvent(e, g, G); if (e.type === 'miss') o.miss = e.why; if (last && e.type === 'swap' && e.to === 'tama') { o.turned = 0; was = null; } }
+        const P = poseKen(g, G, at, 0.7, 1 / fps); spike.set(0, 1, 0).applyQuaternion(P.kenQ); const a = Math.atan2(spike.dot(P.F), spike.y), up = last && g.phase === 'fly' && P.tamaHeld;
+        if (up && was != null) o.turned += Math.abs(Math.atan2(Math.sin(a - was), Math.cos(a - was))) * 180 / Math.PI; was = up ? a : null;
+        if (last && has) o.fist = Math.max(o.fist, fist.distanceTo(P.fist) * fps); fist.copy(P.fist); has = true;
+      };
+      for (let t = 0; t < fps; t++) go({});
+      steps.forEach((q, i) => { last = i === steps.length - 1; play(q, g, go, 1 / fps, 0.45); });
+      outs.push(o); if (o.miss || o.turned < least || o.turned > most || o.fist > 4.5) o.bad = true;
+    }
+    console.log(`  ghosts turn the ken ${Math.min(...outs.filter(o => o.turned < 200).map(o => o.turned)).toFixed(0)} to ${Math.max(...outs.filter(o => o.turned < 200).map(o => o.turned)).toFixed(0)} degrees, a stuntplane flip ${outs.filter(o => o.turned > 200).map(o => o.turned.toFixed(0)).join(', ')}; the hand ${Math.max(...outs.map(o => o.fist)).toFixed(1)} m/s at most`);
+    expect(!outs.some(o => o.bad), `kendama: a ghost turns the ken more or less than a quarter, a stuntplane flip not once round, or one is missed: ${JSON.stringify(outs.filter(o => o.bad))}`); }
   // The kendama's own sliders (kenfeel.js): turned all the way either way, one at a time, every trick called out still lands; back at 100% it is as it came.
   { const { KEN_CARD } = await import('./src/kenfeel.js'), came = JSON.stringify([KD.TEMPO, KD.TAP, KD.TAP_AT, KD.TAP_ON]), off = [];
     const lands = (grip, how) => { const g = KD.createKendama({ rand: () => 0.5 }), l = []; Object.assign(g, { state: `${grip}_grip`, y: KD.HANG[grip], swing: 0, swingV: 0 }); const go = i => { for (const e of g.step(1 / 60, { x: 0, y: 0, ...i })) if (e.type === 'land' || e.type === 'line') l.push(e.name); return g; }; for (let i = 0; i < 60; i++) go({}); how(go); return l; };

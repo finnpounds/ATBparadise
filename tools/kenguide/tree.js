@@ -215,5 +215,13 @@ export const TREE = [
   T('Swing 3 turn airplane', 'swing', 'Swing 2 turn airplane', 'tama', 'New.'),
   T('Swing 2 turn lunar', 'swing', 'Swing 1 turn lunar', 'tama', 'New.'),
   T('Swing 2 turn spike', 'swing', 'Swing spike', 'ken', 'New. The tama goes twice over.'),
+  T('Juggle ghost lighthouse', 'juggles', 'Juggle spike', 'ken', 'New. ✕ with the ken in your hand: let go of flat, a quarter turn, no flip.'),
+  T('Juggle ghost juggle spike', 'juggles', 'Juggle ghost lighthouse', 'ken', 'New. ✕ △: the ken is ghosted and caught by the handle again.'),
+  T('Juggle ghost stuntplane', 'juggles', 'Juggle ghost lighthouse', 'ken', 'New. Then L2 for the fast hands: juggle, ghost, stunt, fast.'),
+  T('Sara moshikame', 'sara', 'Sara base cup', 'sara', 'New, with a new hand for base cup and a wrist that rolls between the two. Does it flow right now?'),
+  T('Stuntplane flip', 'stunt', 'Stuntplane', 'stunt', 'New. Which way over it goes, and that it goes round in front of the hand, are guesses.'),
+  T('Double stuntplane flip', 'stunt', 'Stuntplane flip', 'stunt', 'New.'),
+  T('Fast hands penguin grip', 'fast', 'Fast hands ken grip', 'stunt', 'New. The hand is a guess, from your words only.'),
+  T('Penguin, fast hands ken grip', 'fast', 'Fast hands penguin grip', 'stunt', 'New.'),
 ];
 TREE.forEach((t, i) => { t.n = i + 1; t.id = t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'); });
