@@ -93,7 +93,7 @@ On the same word from Finn. `src/hurry/leg4.js` has who, where and the words, `s
 3. **Loch Ring**, five jobs, from when you have ridden in. Be the loch's monster: 148 ft along Kilbrae's sand under 9 mph with a neck on the bike. Ride Bran the wet dog dry: 1,476 ft at 14 mph or more, and he puffs up till you can't see round him. A fork from the smith that was meant for a pie, and one bent for your own bike. Flora the cow, who comes only to a clicking wheel, so only while you coast. And the big one, Una, who has been leaving to ride round the world for two years: a hub picked by its sound (`sound.spinHub`), five things of eight to pack, and the ride to the corner.
 4. Two old bikes in the woods.
 
-**Must hold:** `check.mjs` builds everybody's bikes, Una's with each hub, and Rory's forks for the first bikes. `H.left` and `H.past[leg]` are kept for the end. On a morning on a hill the brakes are held until you first pedal (`holding`, asked by main.js beside the school's own), or you roll off while waking.
+**Must hold:** `check.mjs` builds everybody's bikes, Una's with each hub, and Rory's forks for the first bikes. `H.left` and `H.past[leg]` are kept for the end. On a morning on a hill the bike is kept in its place, brakes held, until you first pedal: brakes alone slid 110 ft down Loch Ring's wet grass (`holding`, asked by main.js beside the school's own), or you roll off while waking.
 
 **Guesses, not felt by Finn:** all of it: the speeds, how far, the pay, how thick the fog is, how big Bran gets. The hubs were not heard by anybody. The bot was carried along the roads; nobody rode it by hand.
 
