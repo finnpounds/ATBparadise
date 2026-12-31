@@ -67,7 +67,7 @@ const VOICE = { Linnet: 150, Philo: 168, Bertil: 102, Hobday: 116, Rae: 188, Al:
 // Hal's timetable: the front of it. On the back is the page you fill in (sheet.js).
 export function timetable() {
   const c = paper(0.15, 0.2, { px: 600, bg: '#efe6cf', ink: '#2f5d46', basic: true }); c.material.side = THREE.DoubleSide;
-  c.draw([[ASK.card[0], 60, 130, 66, { weight: 700 }], ...STOPS.map((n, i) => [n, 60, 302 + i * 62, 36, { weight: 600 }]), [ASK.card[1], 60, 200, 36, {}], [ASK.card[3], 60, 612, 36, { weight: 600 }], [ASK.card[4], 350, 612, 40, { font: HAND, ink: '#3a3f44' }], [ASK.card[2], 110, 712, 60, { font: HAND, ink: '#3a3f44' }]], x => { x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = '#2f5d4677'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(350, 290 + i * 62); x.lineTo(540, 290 + i * 62); x.stroke(); } });
+  c.draw([[ASK.card[0], 60, 130, 66, { weight: 700 }], ...STOPS.map((n, i) => [n, 60, 302 + i * 62, 36, { weight: 600 }]), [ASK.card[1], 60, 200, 36, {}], [ASK.sky[0], 60, 612, 36, { weight: 600 }], [ASK.sky[1], 350, 612, 40, { font: HAND, ink: '#3a3f44' }], [ASK.card[2], 110, 712, 60, { font: HAND, ink: '#3a3f44' }]], x => { x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = '#2f5d4677'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(350, 290 + i * 62); x.lineTo(540, 290 + i * 62); x.stroke(); } });
   return c;
 }
 // as: what somebody has on for this part of the story, by name, where it isn't what they always wear.

@@ -93,7 +93,7 @@ export const SKYFALL_SIDES = {
   bridges: [{ id: 'basket', dry: true, at: [688, -776, -1.8], post: [684, -780], end: [520, -780], open: () => true },
     { id: 'storm', at: [1052, -1012, -2.4], open: afterSky, spots: [[976, -993.6, 0], [1068, -993.6, 0], [1104, -993.6, 0], [1026, -983.4, Math.PI]] },
     { id: 'dropped', at: [944, -978, 2.2], house: [988, -995.3, 0], open: afterSky, spots: [[1024, -993.6], [988, -993.4], [1000, -993.6], [1070, -983.4], [1080, -993.6]] }],
-  fourwinds: [{ id: 'brollies', at: [182, -300, 1.57], mid: [240, -300], r: 50, open: c => c.part !== 'winds' || c.noted('winds')?.length > 0 }],
+  fourwinds: [{ id: 'brollies', at: [-9, 132, -1.57], mid: [-48, 146], r: 38, open: c => c.part !== 'winds' || c.noted('winds')?.length > 0 }],
 };
 for (const [map, l] of Object.entries(SKYFALL_SIDES)) SIDES[map].push(...l);
 // Where the small trees grow (Finn, 2026-12-28: "in the story there are people who teach you all these? ... maybe places to go on the map to unpack skills could be cool"; docs/skill-tree.md, "Places and people"): each at a

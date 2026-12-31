@@ -128,7 +128,7 @@ export const LEAVE = { goal: 'Take the train to ' + MAPS.wheelhouse.name, take: 
 export const ASK = {
   think: ['In Wren’s book, Joan has the job, and she goes missing.', 'Hal: Like Wren did.', 'I saw somebody ride out of a puddle. I think Wren rode into one.', 'Hal: She did always come back wet.'],
   give: ['Hal: Take a timetable. My number’s on it.', 'Hal: If you see any sign of her, ring me.'],
-  card: ['TIMETABLE', TOWN.toUpperCase(), 'Hal, 4-1-0', 'Topcap', 'look up'],
+  card: ['TIMETABLE', TOWN.toUpperCase(), 'Hal, 4-1-0'], sky: ['Topcap', 'look up'],
 };
 export const CALL = {
   ring: 'Ring Hal', hello: ['Hal: Station.', 'I saw summer in a puddle.', 'Hal: Wren said they run half a year behind.'],
