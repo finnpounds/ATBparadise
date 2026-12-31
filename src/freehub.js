@@ -67,6 +67,10 @@ export function shimmer(y, sr, pitch, share = 0.4, random = Math.random) {
   return out;
 }
 
+// Is the wheel going round under the pawls? Down to a crawl, so the clicks slow with the wheel and stop when it does (0.15 m/s is a click or two a second).
+// At a crawl only forwards: pushed backwards, the wheel turns the cranks and nothing clicks.
+export const wheelGoes = b => Math.hypot(b.vx, b.vz) > 1 || b.vx * Math.sin(b.heading || 0) + b.vz * Math.cos(b.heading || 0) > 0.15;
+
 // The ratchet ring: for each tooth, which click it makes, how loud, and how far off its even place (in teeth).
 export function ringOf(hub, clicks, random = Math.random) {
   return Array.from({ length: teeth(hub) }, () => [Math.floor(random() * clicks), 0.7 + 0.6 * random(), 0.08 * (random() - 0.5)]);

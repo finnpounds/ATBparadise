@@ -5,7 +5,7 @@
 // What a part changes is a share of the board as it came (1 is no change), never a number of its own, so when board.js is tuned every part follows. A part never
 // touches how the hands reach the board (the lean's speed, the stick's curve, the twist, the feel dials): how twitchy a board is, is board.js's business alone.
 // The one near it is `turn`, how fast it comes round when slow: a little quicker at most (TURN_MOST), and never quicker out of a slide (`swing` in board.js).
-// The longboard's own thread set the span (2026-12-28), that of the four stock sets: ease 0.9 to 2.8, peak 5.5 to 9 degrees, grip 0.87 to 1.6, slide 0.52 to 1.0 and at most 0.65 of the grip.
+// The longboard's own thread set the span (2026-12-28), that of the four stock sets: ease 0.9 to 2.8, peak 5.5 to 9 degrees, grip 0.9 to 1.66 (0.87 to 1.6 until 2026-12-31), slide 0.52 to 1.0 and at most 0.65 of the grip.
 
 export const SLOTS = [
   { id: 'deck', name: 'Deck' }, { id: 'front', name: 'Front truck' }, { id: 'rear', name: 'Rear truck' }, { id: 'wheels', name: 'Wheels' }, { id: 'bearings', name: 'Bearings' },

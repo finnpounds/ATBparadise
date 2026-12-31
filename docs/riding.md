@@ -145,7 +145,7 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   W/kg; seated, the surge is only `CLIMB_DIG` (a fifth) of its seated share on the flat and all of it from a 5% climb, which also drains
   the reserve a little slower. A locked back wheel drags by `skidBite`: 0.5 seated, 0.32 standing,
   more with the stick a little back (weight on it), and on loose ground more again kicked out sideways and as it slows (it digs in);
-  on pavement and rock it just slides. Dirt from 30 km/h: 8.9 m seated (10), 12.9 standing (14.9), 7.9 weight back, a skid turn 5.8.
+  on pavement and rock it just slides. Retuned by ground and by weight 2026-12-31: skids-walls.md.
   Off a trail under the trees (`world.woodsAt`, grass there) the floor drags by speed (`FLOOR`, times `T.soft`²) and rattles
   (`b.chatter`), with a little less grip: stock 19 km/h flat out (open grass 27), thin hard tyres 15.5; `b.offTrail`. main.js draws the
   ground just beside a trail as a darker trodden lip (since 2026-12-25 in groundlook.js's shader, see "Crisp ground" in scenery.md; looks only). The group ride

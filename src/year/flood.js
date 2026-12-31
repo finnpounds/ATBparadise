@@ -26,3 +26,9 @@ export function flood(D, { bounds: [x0, x1, z0, z1], level, month, hour, sky, se
   // (The puddle nearest the eye is the one that is drawn: this one is wherever you are.)
   S.par((function* () { for (;;) { yield; const c = D.camera.position; pd.x = c.x; pd.z = c.z; U.ripple.value = 0.12; U.beyond.value.w = 0.95 * A.k; U.brim.value = brim * A.k; } })()); return A;
 }
+// What water does over a drain as it goes down it. turn(seconds, how far gone 0 to 1, since it began, how high the water stands).
+export function whirl(S, at) {
+  const swirl = S.add(new THREE.Group()), PI = Math.PI, clamp = v => Math.max(0, Math.min(1, v)), foam = new THREE.MeshBasicMaterial({ color: 0x9db1c6, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }); swirl.position.set(at.x, at.y, at.z); S.later(() => foam.dispose());
+  for (let i = 0; i < 9; i++) { const N = 30, long = 0.55 + 0.45 * ((i * 0.618) % 1), pos = [], idx = []; for (let j = 0; j <= N; j++) { const k = j / N, a = i * 0.7 + 0.3 * Math.sin(i * 4) + k * 4.4 * long, r = 0.09 + 1.05 * long * k ** 1.3, w = (0.006 + 0.006 * ((i * 3) % 4) / 3) * Math.sin(Math.min(1, k * 1.15) * PI); for (const e of [-w, w]) pos.push(Math.cos(a) * (r + e), 0, Math.sin(a) * (r + e)); if (j < N) idx.push(2 * j, 2 * j + 1, 2 * j + 2, 2 * j + 1, 2 * j + 3, 2 * j + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); swirl.add(new THREE.Mesh(g, foam)); S.later(() => g.dispose()); }
+  swirl.turn = (dt, k, t, y) => { swirl.rotation.y += dt * (2 + 5 * k); swirl.scale.setScalar(1.15 - 0.6 * k); swirl.position.y = y; foam.opacity = 0.3 * clamp(t / 0.6) * clamp((5 - t) / 0.8); }; return swirl;
+}

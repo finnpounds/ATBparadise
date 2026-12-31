@@ -249,8 +249,15 @@ Finn, 2026-12-29: "make it so you can push even harder in the game, up to a much
   - **Thrown right over alone** (past `THROWN` 0.85) they still take the board round, the old flick 180, and that slide lasts until the stick is nearly home. So the right stick held part way no longer slides: that is R2's.
   - The keys (J, L), touch, the skis and the computer rider are as they were.
 - **More turn.** `hold` is 0.92 easing to 0.60 from 40 mph (0.9 to 0.55), `round` on the downhill board 1.2 rad/s (1.05). Lean right over at 30 mph: 0.92 g (0.86); at 40, 0.82 (0.71); slow, 69 degrees a second (60). Hook-ups keep the old limit (`swing` 1.05 on the board; the Cruiser's and park board's are their `round` as before).
-- **Grip:** the wheels' own numbers are unchanged. Raising them 4% made let-go slides on race and freeride wheels throw you (boardcheck); what you feel as grip in a carve is `hold`, which went up. If Finn meant grip in a slide, that is `slide` on the wheel: ask.
+- **Grip:** first left alone, since 4% more made let-go slides on race and freeride wheels throw you; raised the same night, below.
 - **Not changed:** the hook-up ("I don't know"). Guesses, unfelt: every size here; whether the shoulders should wind a carve or only work in slides.
+
+## The longboard: slide to a stop, more grip, harder to be thrown (2026-12-31)
+- Finn, of the entry above: "Maybe then change the tolerance for getting thrown. Like, I just want the slides to ... slow you down a little more sometimes ... I want to be able to do those quick little 180s. But also, like, slide to a stop."
+- **Found:** a held slide was already a hard brake on the flat (R2 right in, 30 mph to 3 mph in 1.7 s and 45 ft) and a flicked 180 kept 75% of the speed. But a slide let go by itself under 5 mph (2.2 m/s), so down 20% the board rolled off again, slid again, and hung between 1 and 5 mph for as long as R2 was held. You could not slide to a stop on a hill.
+- **Now** (`want`, `STAND` 9 in board.js): once sliding, a held slide goes down to nothing and stands you across the hill: from 30 mph, stopped in 1.9, 2.3 and 3.6 s down 10, 20 and 30%. Let go there and the board is stepped round to the way you were going (`b.way`) and rolls off. Starting a slide still needs 5 mph. A flicked 180 still keeps 75%.
+- **Grip:** every wheel's `grip` is 4% up (freeride 1.34, cruiser 1.25, park 0.90, race 1.66); what they hold sliding is unchanged. **Thrown:** `STAYS` 0.44 (0.38) is how much of a sudden push you ride out stood up, so the harder hook-ups do not throw you; boardcheck's let-go slides at 47 mph on race wheels pass as before.
+- Guesses, unfelt: all three numbers; the step round at a standstill is a snap, not drawn as a move.
 
 ## Side missions: a mark you can see, a button that always works (2026-12-30)
 

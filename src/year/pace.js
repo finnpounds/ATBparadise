@@ -2,6 +2,7 @@
 // up at some point. I mean, you can get kind of whichever ones you want ... by the time you're at, I don't know, the big ring or something, you should be able to do everything ... Or maybe even by the longboard ski island, getting
 // some better traversal options would be really cool", and then "make it all open up in a clean, structured way, and then you can go for whatever you want. Yeah, perfect. High flange, big ring, good." Before that: "You also learn
 // double jump like way too early", "I don't want there to be cheat codes for the game", "Flower's ability should be way later". Doing the thing counts from the start; the ability waits for its step. Explore has none of this.
+// Stronger legs and the sprint come one a step (Finn, 2026-12-30: "the [riding] strength upgrades and stuff, and the little boost, they come pretty early"); before that night most were October's (EARLIER, below).
 // To move one, move it here (and, if somebody teaches it, see that the `open` of its line in KEEPERS, sidelist.js, is no earlier). Rules only.
 import { YEAR, YEAR_STEPS } from './story.js';
 import { story, notOff } from '../switches.js';
@@ -14,15 +15,15 @@ import { firstBoards } from '../gearout.js';
 // Each step: the part of the story it begins with, the trees that come up with it, and the abilities that can open from there on.
 export const STEPS = [
   // October. What a good rider can do. (The disc's tree and the rod's come up once you have one: Mo's, Walt's.)
-  { part: 'dusk', trees: ['bike'], opens: ['bike.start', 'bike.man', 'bike.bar', 'bike.tail', 'bike.spin', 'bike.over', 'bike.sprint', 'bike.climber', 'you.up', 'disc.arm1', 'disc.arm2', 'rod.lamp', 'horse.trick'] },
+  { part: 'dusk', trees: ['bike'], opens: ['bike.start', 'bike.man', 'bike.bar', 'bike.tail', 'bike.spin', 'bike.over', 'you.up', 'disc.arm1', 'rod.lamp', 'horse.trick'] },
   // New Year's morning, at home. A little more than anybody can.
-  { part: 'bridge', from: 'after', trees: ['you', 'disc', 'rod', 'horse', 'sling'], opens: ['bike.manual', 'bike.engine', 'you.bones', 'you.bounce', 'sling.row', 'sling.farther'] },
-  // January, Wrenchberg. What there is to do in the snow, and indoors.
-  { part: 'slope', trees: ['ski', 'ken'], opens: ['ski.snow', 'ken.spike', 'ken.comet', 'ken.line'] },
+  { part: 'bridge', from: 'after', trees: ['you', 'disc', 'rod', 'horse', 'sling'], opens: ['bike.climber', 'you.bones', 'you.bounce', 'sling.row', 'sling.farther'] },
+  // January, Wrenchberg. What there is to do in the snow, and indoors; and the sprint, Ferris's.
+  { part: 'slope', trees: ['ski', 'ken'], opens: ['bike.sprint', 'ski.snow', 'ken.spike', 'ken.comet', 'ken.line'] },
   // May, High Flange. Better ways to get around, and every tree is up.
-  { part: 'fair', trees: ['board', 'wing'], opens: ['bike.hop2', 'bike.skim', 'bike.tireless', 'board.hover', 'board.grind', 'disc.warp', 'disc.fore', 'horse.float', 'horse.cloud', 'sling.warp', 'sling.eight', 'wing.wind', 'you.run', 'rod.star', 'ken.bird', 'ken.moons'] },
+  { part: 'fair', trees: ['board', 'wing'], opens: ['bike.engine', 'bike.manual', 'bike.hop2', 'bike.skim', 'board.hover', 'board.grind', 'disc.arm2', 'disc.warp', 'disc.fore', 'horse.float', 'horse.cloud', 'sling.warp', 'sling.eight', 'wing.wind', 'you.run', 'rod.star', 'ken.bird', 'ken.moons'] },
   // September, The Big Ring. Everything.
-  { part: 'sept', trees: [], opens: ['bike.line', 'bike.light', 'board.boost', 'disc.arm3', 'disc.steer', 'horse.water', 'horse.flame', 'ski.float', 'sling.seek', 'wing.hold', 'you.back', 'ken.fast3', 'ken.moon'] },
+  { part: 'sept', trees: [], opens: ['bike.tireless', 'bike.line', 'bike.light', 'board.boost', 'disc.arm3', 'disc.steer', 'horse.water', 'horse.flame', 'ski.float', 'sling.seek', 'wing.hold', 'you.back', 'ken.fast3', 'ken.moon'] },
   // And the day it rains there: flowers.
   { part: 'wet', from: 'after', trees: [], opens: ['bike.bloom'] },
 ];
@@ -53,6 +54,9 @@ export const shutMoves = state => Object.fromEntries(SHUT.map(id => {
   return [id, !(open && notOff(state, key)) && !(LESSON[id] && state.skills?.on?.id === LESSON[id])];
 }));
 
+// The step each of these opened at till 2026-12-30.
+const EARLIER = { 'bike.sprint': 0, 'bike.climber': 0, 'disc.arm2': 0, 'bike.manual': 1, 'bike.engine': 1, 'bike.tireless': 3 };
+
 // The furthest you have been, kept with the rider (state.things.step), so a scene watched again takes nothing away.
 export function reach(state, part, step) {
   const T = state.things ??= { said: [] }; firstMoves(); story.shutMoves = () => shutMoves(state);
@@ -60,9 +64,14 @@ export function reach(state, part, step) {
   if (T.said.includes('bike.over') && !T.given?.includes('bike.over')) (T.given ??= []).push('bike.over');      // flips came with a 180 for a few hours
   if (!T.paced) {                                          // a game from before 2026-12-29 keeps every ability it had by then
     for (const t of openTrees(state)) for (const q of t.skills) if (q.gives && lit(state, t, q.id) && !T.given?.includes(`${t.id}.${q.id}`)) (T.given ??= []).push(`${t.id}.${q.id}`);
-    T.paced = 2; T.told = stepOf(part, step);
+    T.paced = 3; T.told = stepOf(part, step);
   }
   if (T.paced === 1) { T.paced = 2; if (T.step > 0) T.step++; if (T.told > 0) T.told++; if (T.said.includes('bike.bloom') && !T.given?.includes('bike.bloom')) (T.given ??= []).push('bike.bloom'); }      // New Year was one step for a night, and the flowers came with September's
+  if (T.paced === 2) {                                     // what was moved later keeps on for whoever had it (and what somebody showed you, before that was kept, is what was given)
+    T.paced = 3; T.taught ??= [...T.given ?? []]; story.ahead = (s, key) => Math.max(0, (EARLIER[key] ?? opensAt(key)) - (T.step ?? 0));
+    for (const key of Object.keys(EARLIER).filter(key => { const [t, id] = key.split('.'); return isOpen(state, t) && lit(state, t, id); })) if (!T.given?.includes(key)) (T.given ??= []).push(key);
+  }
+  T.taught ??= [...T.given ?? []];
   T.step = Math.max(T.step ?? 0, stepOf(part, step)); story.ahead = (s, key) => Math.max(0, opensAt(key) - (s.things?.step ?? 0));
 }
 // The trees that have come up since last asked: this step's and those before it, and the disc's and the rod's as soon as you have one of your own; but the bike's first, which has a scene of its own (sprout.js). With a tree up you have

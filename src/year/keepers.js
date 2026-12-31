@@ -1,6 +1,6 @@
 // Where the small trees grow in Story mode, and who looks after them (sidelist.js KEEPERS; docs/skill-tree.md, "Places and people"). Finn, 2026-12-28: "in the story there are people who teach you all these? maybe? or you
 // unlock them? maybe places to go on the map to unpack skills could be cool". Each beside whatever free stretch the story is in (sides.js besides). You stop, they do it, you do it with them, and the tree there opens with that one
-// lit. It grows with every other you light, and its page can be looked at there from then on. What is done is what is lit (state.things): nothing more is kept.
+// lit. It grows with every other you light, and its page can be looked at there from then on. What is done is what is lit and shown to you (state.things, `taught`): nothing more is kept.
 import * as THREE from 'three';
 import { solid } from '../second/solid.js';
 import { buildBike, buildRagdoll, poseRagdoll } from '../bikeMesh.js';
@@ -24,6 +24,7 @@ const PI = Math.PI, TALL = 2.1, MORE = 0.22;      // how big it is with one lit,
 export function* keepers(D, H) {
   const { S, b, state, sound, height, V, input } = D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween } = H, list = KEEPERS[MAP_ID] ?? [], going = new Set(), trees = new Map();
   const has = (t, q) => isOpen(state, t) && lit(state, treeOf(t), q), more = { ...c, get part() { return c.part; }, get step() { return c.step; }, lit: has, tree: t => isOpen(state, t) };
+  const key = k => `${k.tree}.${k.skill}`, done = k => has(k.tree, k.skill) && !!state.things.taught?.includes(key(k));      // what you lit by yourself they still have a word about: it is done when they have shown you (state.things.taught, seeded in pace.js)
   const riding = () => { const m = D.me(); return Math.hypot(m.x - b.x, m.z - b.z) < 0.4 && !b.crashed; }, speed = () => Math.hypot(b.vx, b.vz);
   const how = k => { const W = KEEP[k.id].how; if (W) return label(W[input.using] ?? W.keys); const q = treeOf(k.tree).skills.find(q => q.id === k.skill); return label(`${q.how(input.using === 'pad', input.using === 'touch')}.`); };
 
@@ -35,7 +36,7 @@ export function* keepers(D, H) {
     P.size(); T.grow(has(k.tree, k.skill) ? 1 : 0.5); stand(g, k.at[0], k.at[1], k.at[2]); return P;
   };
   // It is yours, wherever you are by then: and the tree is to be seen, when you like. (Its page doesn't come up by itself: you are most likely riding.)
-  const grown = (k, P) => { openTree(state, k.tree, k.skill); keep(); P.fresh = k; now[k.id] = { group: KEEP.group, title: KEEP.see, at: { x: k.at[0], z: k.at[1] }, note: treeOf(k.tree).skills.find(q => q.id === k.skill).name }; };
+  const grown = (k, P) => { openTree(state, k.tree, k.skill); const l = state.things.taught ??= []; if (!l.includes(key(k))) l.push(key(k)); keep(); P.fresh = k; now[k.id] = { group: KEEP.group, title: KEEP.see, at: { x: k.at[0], z: k.at[1] }, note: treeOf(k.tree).skills.find(q => q.id === k.skill).name }; };
   const beside = (k, a, d) => [k.at[0] + Math.sin(k.at[2] + a) * d, k.at[1] + Math.cos(k.at[2] + a) * d];
   const keeper = k => (FOLK[k.who] && (window.hobbyTowns?.away(k.who), S.later(() => window.hobbyTowns?.away(k.who, false))), who(k.who, [...beside(k, 0.6, 1.2), k.at[2]], undefined, FOLK[k.who])), aim = (k, title, at) => { now[k.id] = { group: KEEP.group, title, at, note: how(k) }; };
 
@@ -61,7 +62,7 @@ export function* keepers(D, H) {
     *fall(k, W, P) {
       const pile = heap(k.heap); if (!state.settings.ragdoll) return;
       const dot = keeper(k), [hx, hz] = k.heap, parts = H.bike(); let hidden = false; S.par((function* () { for (;;) { yield; if (hidden) dot.g.visible = false; } })());
-      if (!has(k.tree, k.skill)) {
+      if (!done(k)) {
         aim(k, W.name, { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(dot), W.take, 3.6); yield* chat(dot, W.ask);
         // Seen from beside the leaves, whichever way you were looking.
         yield* D.aside(function* () {
@@ -82,18 +83,18 @@ export function* keepers(D, H) {
       }
       // Into the leaves again whenever you like, once she has taught you.
       S.par((function* () { for (;;) { yield; if (!riding() || speed() < 3 || Math.hypot(b.x - hx, b.z - hz) > 1.6) continue; pile.burst(b.vx, b.vz); while (Math.hypot(b.x - hx, b.z - hz) < 4) yield; } })());
-      if (list.some(q => q.id === 'hop' && !has(q.tree, q.skill) && q.open(more))) return; yield* after(k, dot, W);
+      if (list.some(q => q.id === 'hop' && !done(q) && q.open(more))) return; yield* after(k, dot, W);
     },
     // ---- And hops again off nothing at all. ----
     *hop(k, W, P) {
-      const dot = keeper(k); if (has(k.tree, k.skill)) return;
+      const dot = keeper(k); if (done(k)) return;
       aim(k, W.name, { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(dot), W.take, 3.6); yield* chat(dot, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(how(k), 5);
       const M = window.bikeMagic; let nag = 0; while (!(M?.used && riding())) { nag += yield; if (nag > 25) { nag = 0; S.say(how(k), 4); } } while (!b.grounded) yield;
       delete now[k.id]; chime(988); yield* S.wait(0.6); yield* chat(dot, W.done); grown(k, P); yield* after(k, dot, W);
     },
     // ---- By Finn's trough. Nobody is there but the two of you. ----
     *catch(k, W, P) {
-      if (has(k.tree, k.skill)) return; const at = { x: k.at[0], z: k.at[1] };
+      if (done(k)) return; const at = { x: k.at[0], z: k.at[1] };
       aim(k, W.name, at); now[k.id].note = W.note; yield* D.taken(at, W.take, 3); yield* chat(null, W.ask); ((state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} }).can ??= {}).trick = 1; openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null);      // (can: so the card that tells it in Explore doesn't come up)
       S.say(W.goal + '.', 4); const n = () => state.horse?.caught ?? 0, n0 = n(); let nag = 0;
       while (n() === n0) { nag += yield; if (nag > 6 && nag < 7 && !riding()) { nag = 7; S.say(how(k), 5); } if (nag > 30) nag = 0; }
@@ -105,7 +106,7 @@ export function* keepers(D, H) {
       Object.assign(mo.want, { hands: [[-0.04, 1.95, 0.14], [0.06, 1.88, 0.14]] }); const disc = stand(solid([[new THREE.CylinderGeometry(0.11, 0.12, 0.025, 14), 0xe05a3a, 0, 0, 0]]), top.x + 0.35, top.z, 0); disc.position.y = top.y + 0.15;
       S.par((function* () { for (;;) { t += yield; const w = 0.35 * Math.sin(t * 1.1); mo.want.x = x + Math.cos(a) * w; mo.want.z = z - Math.sin(a) * w; mo.want.face = a + 0.3 * Math.sin(t * 0.5); mo.y = height(x, z) + 1.35 + 0.1 * Math.abs(w); mo.hand(1, h); rope.position.copy(h); rope.scale.y = h.distanceTo(top); rope.quaternion.setFromUnitVectors(up, h.clone().subVectors(top, h).normalize()); rope.visible = mo.g.visible; } })());
       const here = () => mo.g.visible ? { x, z } : null;
-      if (!has(k.tree, k.skill)) {
+      if (!done(k)) {
         aim(k, W.name, { x, z }); now[k.id].note = W.note; yield* D.taken(here, W.take, 4); yield* chat(mo, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(how(k), 5);
         const n = () => state.things?.lines ?? 0, n0 = n(); let nag = 0; while (n() === n0) { nag += yield; if (nag > 25) { nag = 0; S.say(how(k), 4); } } delete now[k.id]; chime(988); yield* S.wait(1.6); yield* hush(); yield* chat(mo, W.done); grown(k, P);
       }
@@ -114,17 +115,17 @@ export function* keepers(D, H) {
     // ---- On the stones, by itself. ----
     // ---- And over the water on Finn, who doesn't like getting his feet wet. ----
     *gallop(k, W, P) {
-      if (has(k.tree, k.skill)) return; const at = { x: k.at[0], z: k.at[1] }, wet = () => state.horse?.skim ?? 0; aim(k, W.name, at); now[k.id].note = W.note; yield* D.taken(at, W.take, 3); yield* chat(null, W.ask); ((state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} }).can ??= {}).water = state.horse.can.swim = 1; openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(W.goal + '.', 5);
+      if (done(k)) return; const at = { x: k.at[0], z: k.at[1] }, wet = () => state.horse?.skim ?? 0; aim(k, W.name, at); now[k.id].note = W.note; yield* D.taken(at, W.take, 3); yield* chat(null, W.ask); ((state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} }).can ??= {}).water = state.horse.can.swim = 1; openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(W.goal + '.', 5);
       for (const w0 = wet(); wet() < w0 + 18;) yield; delete now[k.id]; chime(988); yield* chat(null, W.done); grown(k, P);
     },
     *skim(k, W, P) {
-      if (has(k.tree, k.skill)) return; const at = { x: k.at[0], z: k.at[1] }, M = window.bikeMagic; aim(k, W.name, at); now[k.id].note = W.note; yield* D.taken(at, W.take, 3); yield* chat(null, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(W.goal + '.', 5);
+      if (done(k)) return; const at = { x: k.at[0], z: k.at[1] }, M = window.bikeMagic; aim(k, W.name, at); now[k.id].note = W.note; yield* D.taken(at, W.take, 3); yield* chat(null, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(W.goal + '.', 5);
       let on = 0; while (on < 1.2) { const dt = yield; on = M?.skimming && world.surfaceAt(b.x, b.z) === 'water' ? on + dt : 0; } delete now[k.id]; chime(988); yield* chat(null, W.done); grown(k, P);
     },
     // ---- Ferris, and a lazy fire. ----
     *puff(k, W, P) {
       const ferris = keeper(k), M = window.bikeMagic;
-      if (!has(k.tree, k.skill)) {
+      if (!done(k)) {
         aim(k, W.name, spot(ferris)() ?? { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(ferris), W.take, 4); yield* chat(ferris, W.ask); sound.tone({ noise: true, freq: 420, len: 1.4, vol: 0.1 }); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(how(k), 5);
         let on = 0, nag = 0; while (on < 0.9) { const dt = yield; on = M?.sprint > 0 && speed() > 4 ? on + dt : 0; nag += dt; if (nag > 25) { nag = 0; S.say(how(k), 4); } } delete now[k.id]; chime(988); yield* S.wait(1.4); yield* chat(ferris, W.done); grown(k, P);
       }
@@ -143,7 +144,7 @@ export function* keepers(D, H) {
         for (let t = 0; t < 0.12;) { t += yield; const u = Math.min(1, t / 0.12); board.rotation.x = -tip + 2 * tip * u; junie.y = base + 1.21 - 0.95 * u; }
         let was = b.y, top = b.y; while (on && !b.grounded) { yield; top = Math.max(top, b.y); } yield* S.wait(0.8); S.par(tween(0.5, u => { board.rotation.x = tip - 2 * tip * u; })); for (let t = 0; t < 0.6;) { t += yield; const u = Math.min(1, t / 0.6); junie.want.x = far1[0] + (up[0] - far1[0]) * u; junie.want.z = far1[1] + (up[1] - far1[1]) * u; junie.y = base + 0.26 + 1.5 * u + 0.8 * u * (1 - u) * 2; } busy = false; return on && top - was > 2;
       };
-      if (!has(k.tree, k.skill)) {
+      if (!done(k)) {
         aim(k, W.name, low); now[k.id].note = W.note; yield* D.taken(at, W.take, 4.2); yield* chat(junie, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, low);
         for (let ok = false; !ok;) { while (!lowEnd()) yield; S.say(W.ready, 0.9); yield* S.wait(0.7); ok = yield* fling(); } delete now[k.id]; chime(988); yield* chat(junie, W.done); grown(k, P);
       }
@@ -152,7 +153,7 @@ export function* keepers(D, H) {
     // ---- Frank, by the station, in all his ski things. ----
     *snow(k, W, P) {
       const frank = keeper(k), f = frank.want, own = stand(solid([-1, 1].flatMap(i => [[new THREE.BoxGeometry(0.09, 0.02, 1.7), 0x3f6b8a, i * 0.13, 0.03, 0.12], [new THREE.BoxGeometry(0.085, 0.02, 0.2), 0xe9dfc6, i * 0.13, 0.07, 1.04, -0.4], [new THREE.CylinderGeometry(0.01, 0.01, 1.15, 5), 0x3a3f44, i * 0.42, 0.57, 0.24, 0.12]])), f.x, f.z, f.face); own.position.y += 0.1; S.par((function* () { for (;;) { own.visible = frank.g.visible; yield; } })());
-      if (!has(k.tree, k.skill)) {
+      if (!done(k)) {
         aim(k, W.name, { x: f.x, z: f.z }); now[k.id].note = W.note; yield* D.taken(spot(frank), W.take, 3.6); yield* chat(frank, W.ask); firstSkis(state); openTree(state, k.tree, k.skill); keep(); const from = [b.x, b.z]; D.host.skis(); aim(k, W.goal, null); S.say(how(k), 5);
         let far0 = 0; while (far0 < 22) { yield; far0 = Math.max(far0, Math.hypot(b.x - from[0], b.z - from[1])); } delete now[k.id]; chime(988); yield* chat(frank, W.done); yield* S.wait(1); S.say(W.bag, 5); grown(k, P);
       }
@@ -161,7 +162,7 @@ export function* keepers(D, H) {
     // ---- Roz, and a board that hasn't been told. ----
     *hover(k, W, P) {
       const roz = keeper(k);
-      if (!has(k.tree, k.skill)) {
+      if (!done(k)) {
         aim(k, W.name, { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(roz), W.take, 3.6); yield* chat(roz, W.ask); firstBoards(state); if (state.skate) delete state.skate.fresh; openTree(state, k.tree, k.skill); keep(); const from = [b.x, b.z]; D.host.onBoard('cruiser'); aim(k, W.goal, null); S.say(how(k), 5);
         let far0 = 0; while (far0 < 25) { yield; far0 = Math.max(far0, Math.hypot(b.x - from[0], b.z - from[1])); } delete now[k.id]; chime(988); yield* chat(roz, W.done); yield* S.wait(1); S.say(W.bag, 5); grown(k, P);
       }
@@ -170,7 +171,7 @@ export function* keepers(D, H) {
     // ---- Gil, who throws, and is there. ----
     *warp(k, W, P) {
       const gil = keeper(k), home = { x: gil.want.x, z: gil.want.z };
-      if (!has(k.tree, k.skill)) {
+      if (!done(k)) {
         aim(k, W.name, { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(gil), W.take, 3.6); yield* chat(gil, W.ask);
         // He shows you: there, and back again.
         const a = Math.atan2(D.me().x - gil.want.x, D.me().z - gil.want.z) + PI, there = [home.x + Math.sin(a) * 24, home.z + Math.cos(a) * 24], disc = S.add(solid([[new THREE.CylinderGeometry(0.11, 0.12, 0.025, 14), 0xa78bfa, 0, 0, 0]])), ring = S.add(new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, depthWrite: false, side: THREE.DoubleSide }))); ring.visible = false;
@@ -186,7 +187,7 @@ export function* keepers(D, H) {
       away(D, 'Tunde'); const tunde = keeper(k), A = D.host.activities; tunde.see(V(k.at[0] + Math.sin(k.at[2]) * 60, height(k.at[0], k.at[1]) + 50, k.at[1] + Math.cos(k.at[2]) * 60));
       // Up you go, and he stands there and watches. up: how high a whistle took you.
       const off = function* () { state.gear.hand = 'para'; if (!A.wingUp(k.at[2])) return 0; S.say(how(k), 5); let y0 = null, up = 0; while (A.para()) { yield; const g = A.para()?.g; if (!g) continue; if (A.para().call > 0) y0 ??= g.y; if (y0 !== null) up = Math.max(up, g.y - y0); if (up > 9) return up; } return up; };
-      if (!has(k.tree, k.skill)) {
+      if (!done(k)) {
         aim(k, W.name, { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(tunde), W.take, 3.6); yield* chat(tunde, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, { x: k.at[0], z: k.at[1] });
         while ((yield* off()) < 9) { while (A.para()) yield; yield* D.taken(spot(tunde), W.again, 4); }
         delete now[k.id]; chime(988); yield* S.wait(0.8); yield* chat(null, W.done); grown(k, P); while (A.para()) yield;
@@ -198,7 +199,7 @@ export function* keepers(D, H) {
       away(D, 'Enid'); const enid = keeper(k), A = D.host.activities, x = k.at[0], z = k.at[1], DARK = 21.4, n = () => state.fishing?.stars ?? 0, fishing = () => A.game() === 'fish', gone = () => !fishing() && Math.hypot(D.me().x - x, D.me().z - z) > 45; enid.see(V(x - 40, height(x, z) + 9, z - 10)); let night = false;
       // The night goes by behind you as you ride away from it.
       const dawn = function* () { if (!night) return; night = false; for (let t = 0, w = 0; t < 14;) { t += yield; if ((w += 1) % 6 === 0 || t >= 14) D.clock((DARK + (33.4 - DARK) * Math.min(1, t / 14)) % 24); } };
-      if (!has(k.tree, k.skill)) while (!has(k.tree, k.skill) || !n()) {
+      if (!done(k)) while (!done(k) || !n()) {
         aim(k, W.name, { x, z }); now[k.id].note = W.note; yield* D.taken(spot(enid), W.take, 3.6);
         yield* D.aside(function* () { const p = beside(k, -1.9, 2.2); D.dress(state.build); D.clock(DARK); D.place(p[0], p[1], k.at[2]); D.show('stand'); yield* S.wait(0.2); }); night = true; yield* chat(enid, W.ask);
         if ((state.fishing?.rods.length ?? 0) < 2) { state.fishing.rods.push('featherlight'); state.fishing.rod = 'featherlight'; } openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, { x, z }); A.fishAt(D.me().x, D.me().z, true); S.say(how(k), 5);
@@ -212,7 +213,7 @@ export function* keepers(D, H) {
   // Come back to it and look at what is on it: right by the tree, on foot or stopped beside it. The first time it comes up as you look.
   const pages = function* (at, P) {
     for (;;) {
-      const on = () => P.fresh ?? list.filter(k => k.at.join() === at.join() && has(k.tree, k.skill)).at(-1); yield* D.taken(() => on() ? { x: at[0], z: at[1] } : null, KEEP.look, 1.9); const k = on(), T = P.T;
+      const on = () => P.fresh ?? list.filter(k => k.at.join() === at.join() && done(k)).at(-1); yield* D.taken(() => on() ? { x: at[0], z: at[1] } : null, KEEP.look, 1.9); const k = on(), T = P.T;
       if (P.fresh) { P.fresh = null; delete now[k.id]; T.grow(0.5); for (let t = 0, n = 0; t < 1.5;) { t += yield; T.grow(0.5 + 0.5 * Math.min(1, t / 1.5)); if (t > n * 0.2 && n < 6) sound.tone({ type: 'sine', freq: [523, 659, 784, 880, 1047, 1319][n++], len: 0.4, vol: 0.05 }); } P.size(); yield* S.wait(0.5); }
       window.treeView?.things(k.tree, k.skill); yield; while (window.treeView?.isOpen()) yield;
     }

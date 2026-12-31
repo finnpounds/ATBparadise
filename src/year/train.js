@@ -15,7 +15,7 @@ import { LETTER, BOOK, BOOK2, BOOK3, BOOK4, BOOK5, ABOARD, MILD, STOP, TOWN, OVE
 import { rulesPage } from './rules.js';
 import { bag } from './kit.js';
 import { july, tank } from './heat.js';
-import { pinwheel, last, first } from './falltrain.js';
+import { pinwheel, last, first, papers } from './falltrain.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const SERIF = 'Georgia,"Times New Roman",serif', TYPE = '"Courier New",Courier,monospace', PAPER = '#efe6cf', INK = '#2c261c';
@@ -76,7 +76,7 @@ function letter() {
 
 // What Chris is knitting: two needles, and a scarf that has got as far as the floor.
 const knitting = () => solid([[C(0.004, 0.004, 0.3, 6).rotateZ(1.05), 0xd9c9a0, -0.05, 0.86, 0.36], [C(0.004, 0.004, 0.3, 6).rotateZ(-1.05), 0xd9c9a0, 0.05, 0.86, 0.36], ...Array.from({ length: 14 }, (_, i) => { const low = Math.max(0, (i - 5) / 8); return [B(0.17, 0.018, 0.085), i % 4 < 2 ? 0xe0b13a : 0x3f6f7a, 0, i < 6 ? 0.8 - i * 0.035 : 0.6 - low * 0.56, i < 6 ? 0.36 + i * 0.035 : 0.55, i < 6 ? 0.6 : 1.5]; }), [new THREE.SphereGeometry(0.055, 10, 8), 0xe0b13a, 0.21, 0.52, 0.2]]);
-function carriage(scene, low = false) {      // low: the back of your bench only as high as a shoulder, to be seen over from the one behind (falltrain.js, first)
+function carriage(scene, low = 0) {      // low: the back of your bench only so much of its height: as high as a shoulder, to be seen over from the one behind (falltrain.js, first)
   const L = [], wood = 0x6d4528, dark = 0x4e301c, green = 0x35604f, deep = 0x2a4c40, cream = 0xd8cba8, brass = 0xb98f3e, { x, z, y, w, h } = WIN;
   L.push([B(2.1, 0.05, 4), 0x3a2c22, -0.1, -0.025, -0.7], [B(2.1, 0.05, 4), cream, -0.1, 2.3, -0.7]);
   // The wall with the window in it.
@@ -86,7 +86,7 @@ function carriage(scene, low = false) {      // low: the back of your bench only
   // A curtain tied back at each side.
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) L.push([C(0.022, 0.026, h + 0.1, 7), i % 2 ? 0x9a4a35 : 0x8a3f2d, x - 0.05, y, z + s * (w / 2 + 0.03 + i * 0.036)]); L.push([C(0.009, 0.009, w + 0.5, 8).rotateX(PI / 2), brass, x - 0.05, y1 + 0.09, z]);
   // Two benches, facing. Yours is behind the picture; what is seen of it is its edge and the seat beside.
-  for (const [zz, s] of [[0.12, 1], [-1.72, -1]]) { const t = low && s > 0 ? 0.58 : 1; L.push([B(1.75, 0.15, 0.56), green, -0.05, SEAT - 0.075, zz], [B(1.75, 0.32, 0.5), dark, -0.05, 0.16, zz], [B(1.75, 0.86 * t, 0.13), green, -0.05, SEAT + 0.43 * t, zz + s * 0.33, s * 0.1], [B(1.75, 0.07, 0.16), wood, -0.05, SEAT + 0.9 * t, zz + s * 0.38]); for (const xx of [-0.34, 0.24]) L.push([B(0.012, 0.8 * t, 0.134), deep, xx, SEAT + 0.43 * t, zz + s * 0.327, s * 0.1], [B(0.012, 0.152, 0.562), deep, xx, SEAT - 0.075, zz]); for (const xx of [-0.63, -0.05, 0.53]) for (const yy of [0.3 * t, 0.56 * t]) L.push([new THREE.SphereGeometry(0.014, 7, 5), deep, xx, SEAT + yy, zz + s * (0.257 + (yy - 0.43) * 0.1)]); }
+  for (const [zz, s] of [[0.12, 1], [-1.72, -1]]) { const t = low && s > 0 ? low : 1; L.push([B(1.75, 0.15, 0.56), green, -0.05, SEAT - 0.075, zz], [B(1.75, 0.32, 0.5), dark, -0.05, 0.16, zz], [B(1.75, 0.86 * t, 0.13), green, -0.05, SEAT + 0.43 * t, zz + s * 0.33, s * 0.1], [B(1.75, 0.07, 0.16), wood, -0.05, SEAT + 0.9 * t, zz + s * 0.38]); for (const xx of [-0.34, 0.24]) L.push([B(0.012, 0.8 * t, 0.134), deep, xx, SEAT + 0.43 * t, zz + s * 0.327, s * 0.1], [B(0.012, 0.152, 0.562), deep, xx, SEAT - 0.075, zz]); for (const xx of [-0.63, -0.05, 0.53]) for (const yy of [0.3 * t, 0.56 * t]) L.push([new THREE.SphereGeometry(0.014, 7, 5), deep, xx, SEAT + yy, zz + s * (0.257 + (yy - 0.43) * 0.1)]); }
   L.push([B(2.1, 1.0, 0.06), wood, -0.1, 1.85, -2.2], [B(2.1, 1.0, 0.06), wood, -0.1, 0.5, -2.2]);
   // The rack over the other bench, somebody's hatbox left on it.
   for (let i = 0; i < 6; i++) L.push([C(0.007, 0.007, 1.7, 6).rotateZ(PI / 2), brass, -0.05, 1.78, -2.12 + i * 0.07]); for (const xx of [-0.8, 0, 0.7]) L.push([B(0.02, 0.05, 0.4), brass, xx, 1.76, -1.96]); L.push([C(0.15, 0.15, 0.17, 18), 0xb5563c, -0.5, 1.87, -1.94], [C(0.156, 0.156, 0.03, 18), 0xe6d7b0, -0.5, 1.96, -1.94]);
@@ -120,7 +120,7 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
   // second: any after the first (the sleeper has his scarf on, and Chris is gone); town: on its way into a station from the start.
   const heat = ['aboard4', 'aboard5', 'july', 'tank', 'sept', 'last'].includes(which), second = !['out', 'in', 'first'].includes(which), town = ['in', 'arrive', 'first'].includes(which), X = openSet({ settings, leave, fov: 58, exposure: 1.05, shadows: false }), { S, scene, camera, sound, input } = X; let t = 0, speed = town ? 15 : 19, beat = 0, glow = 1;
   scene.fog = new THREE.Fog(0, 60, 420); const air = new THREE.HemisphereLight(0xffffff, 0x4a3626, 1), lamp = new THREE.PointLight(0xffc98a, 1, 7, 1.5), day = new THREE.DirectionalLight(0xffffff, 1); lamp.position.set(-0.05, 1.95, -0.7); day.position.set(6, 3, -2); scene.add(air, lamp, day);
-  carriage(scene, which === 'first'); const out = outside(scene, { seed: { out: 4, in: 9, over: 6, arrive: 11, aboard3: 12, aboard4: 14, aboard5: 18, mild: 8, july: 17, tank: 19, sept: 20, last: 21, first: 4 }[which] }), pane = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.ShaderMaterial({ ...RAIN, uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } } })); pane.position.set(WIN.x + 0.03, WIN.y, WIN.z); pane.rotation.y = -PI / 2; scene.add(pane);
+  carriage(scene, { first: 0.58, in: 0.69 }[which]); const out = outside(scene, { seed: { out: 4, in: 9, over: 6, arrive: 11, aboard3: 12, aboard4: 14, aboard5: 18, mild: 8, july: 17, tank: 19, sept: 20, last: 21, first: 4 }[which] }), pane = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.ShaderMaterial({ ...RAIN, uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } } })); pane.position.set(WIN.x + 0.03, WIN.y, WIN.z); pane.rotation.y = -PI / 2; scene.add(pane);
   const season = (a, z = a, k = 0) => {
     const L = {}; for (const n in SEASONS[a]) { const p = SEASONS[a][n], q = SEASONS[z][n]; L[n] = p > 255 ? new THREE.Color(p).lerp(new THREE.Color(q), k) : lerp(p, q, k); }
     scene.background = L.sky; scene.fog.color.copy(L.sky); air.color.copy(L.sky).lerp(new THREE.Color(0xffffff), 0.35); air.intensity = L.air; day.color.copy(L.sun); day.intensity = L.day; glow = L.lamp; pane.material.uniforms.wet.value = L.rain; out.paint(L);
@@ -213,9 +213,12 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     const brake = pullIn(second ? MAPS.wheelhouse.name : TOWN, second ? 120 : 170, second ? 62 : 112, second ? 1.7 : 1.05);      // (less is said on the later trains, so they stop sooner)
     yield* lastPage(left, second ? 2 : 1, brake);
     if (second) return yield* old(arm, left);
+    papers(S, { WIN, SEAT });
     // Something runs out of it. Nobody says so.
     const wet = S.add(new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 6).scale(1, 1.3, 1), new THREE.MeshBasicMaterial({ color: 0xcfe2ea }))), foot = () => book.localToWorld(V(0.03, -0.097, 0.004)); for (let n = 0; n < 3; n++) { const p = foot(); wet.position.copy(p); wet.visible = true; for (let q = 0; q < 0.35;) { q += yield; wet.position.copy(foot()); wet.scale.setScalar(ease(q / 0.35)); } let v = 0; while (wet.position.y > 0.72) { const dt = yield; v += 9.8 * dt; wet.position.y -= v * dt; } wet.visible = false; sound.dip(0, 2, 0); yield* S.wait(0.16 + 0.1 * n); }
-    yield* S.wait(0.2); chris.want.look = [EYE.x, EYE.y, EYE.z]; S.par((function* () { const p0 = E.pitch, y0 = E.yaw; for (let q = 0; q < 0.9;) { q += yield; E.pitch = lerp(p0, -0.06, ease(q / 0.9)); E.yaw = lerp(y0, PI + 0.22, ease(q / 0.9)); } })()); yield* go('up', 0, 0.45); hold = null; book.visible = false; left.hide(); music.met('Chris'); for (const l of SAYS.leak) yield* S.line(l);
+    yield* S.wait(0.2); chris.want.look = [EYE.x, EYE.y, EYE.z]; S.par((function* () { const p0 = E.pitch, y0 = E.yaw; for (let q = 0; q < 0.9;) { q += yield; E.pitch = lerp(p0, -0.06, ease(q / 0.9)); E.yaw = lerp(y0, PI + 0.22, ease(q / 0.9)); } })()); yield* go('up', 0, 0.45); hold = null; book.visible = false; left.hide(); music.met('Chris'); for (const l of SAYS.leak.slice(0, 2)) yield* S.line(l);
+    // Hello, to somebody behind you; and by the time you look, there are two newspapers. (It is all seen again from there, falltrain.js `first`: the same words in the same order.)
+    chris.want.look = [0.34, 1.2, 1.98]; yield* S.wait(0.4); yield* S.line(SAYS.leak[2]); yield* toward(V(0.06, 1.12, 1.5), 0.8); sound.page(); yield* S.wait(0.5); yield* S.line(SAYS.leak[3]); yield* S.line(SAYS.leak[4]); chris.want.look = [EYE.x, EYE.y, EYE.z]; yield* toward(V(SEATS[1], 1.15, -1.5), 0.8); for (const l of SAYS.leak.slice(5)) yield* S.line(l);
     yield* orangeAnd(arm); yield* bagOut(arm);
   }
   // An orange, out of a pocket. He still has some.
