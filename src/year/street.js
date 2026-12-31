@@ -6,7 +6,7 @@ import { set } from '../momentStage.js';
 import { solid, B, C } from '../second/solid.js';
 import { TREES } from '../world.js';
 import { treeOf } from '../flora.js';
-import { flood, only } from './flood.js';
+import { flood, only, whirl } from './flood.js';
 import { PARTY } from './thaw.js';
 import { PEOPLE, OCT } from './kit.js';
 import { STREET } from './words.js';
@@ -80,11 +80,10 @@ export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN, who = PE
     S.par((function* () { for (let t = 0; t < 0.75;) { t += yield; const k = ease(clamp(t / 0.75)); o.position.lerpVectors(from, side, k); o.position.y += 0.45 * Math.sin(k * PI); arm.grip(o.position.clone().add(V(0, 0.05, 0)), E.p(0.42, -0.5, 0.05), V(0, 1, 0), 0.05, 0.6); } arm.hide(); })()); yield* S.wait(0.8);
   }
   // It goes: round and down the drain, what was adrift with it, the edge of the pool coming in after it from all over the square; and April with it.
-  const deep = LEVEL + 0.012, swirl = S.add(new THREE.Group()), foam = new THREE.MeshBasicMaterial({ color: 0x9db1c6, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }); swirl.position.set(mud.x, deep, mud.z); S.later(() => foam.dispose());
-  for (let i = 0; i < 9; i++) { const N = 30, long = 0.55 + 0.45 * ((i * 0.618) % 1), pos = [], idx = []; for (let j = 0; j <= N; j++) { const k = j / N, a = i * 0.7 + 0.3 * Math.sin(i * 4) + k * 4.4 * long, r = 0.09 + 1.05 * long * k ** 1.3, w = (0.006 + 0.006 * ((i * 3) % 4) / 3) * Math.sin(Math.min(1, k * 1.15) * PI); for (const e of [-w, w]) pos.push(Math.cos(a) * (r + e), 0, Math.sin(a) * (r + e)); if (j < N) idx.push(2 * j, 2 * j + 1, 2 * j + 2, 2 * j + 1, 2 * j + 3, 2 * j + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); swirl.add(new THREE.Mesh(g, foam)); S.later(() => g.dispose()); }
+  const swirl = whirl(S, { x: mud.x, y: LEVEL + 0.012, z: mud.z });
   sound.tone({ type: 'sine', freq: 170, to: 70, len: 3.4, vol: 0.06 }); sound.tone({ noise: true, freq: 420, len: 4.4, vol: 0.07 }); input.rumble(0.4, 0.2, 700); const wide = q.v(0, 0.2, 12); dot.see(low); S.par((function* () { yield* S.wait(2); dot.see(wide); yield* K.turn(E, wide, 1.6, 56); })());
   for (let t = 0; t < 5.4;) { const dt = yield; t += dt; const k = clamp(t / 5.2), e = ease(k), reach = 62 * (1 - e) ** 1.2; A.k = 1 - ease(clamp((t - 2.2) / 3)); A.m.position.y = A.pd.y = lerp(LEVEL, LEVEL - 0.045, e); A.shape((x, z) => { const a = Math.atan2(z - mud.z, x - mud.x); return Math.min(shore(x, z), reach * (1 + 0.12 * Math.sin(3 * a + 1) + 0.08 * Math.sin(7 * a)) - 0.4 - Math.hypot(x - mud.x, z - mud.z)); });
-    swirl.rotation.y += dt * (2 + 5 * k); swirl.scale.setScalar(1.15 - 0.6 * k); swirl.position.y = A.pd.y + 0.012; foam.opacity = 0.3 * clamp(t / 0.6) * clamp((5 - t) / 0.8);
+    swirl.turn(dt, k, t, A.pd.y + 0.012);
     for (const o of adrift) { o.a -= dt * (0.6 + 2.6 * k) / Math.max(0.35, o.r); o.r = Math.max(0, o.r - dt * (0.08 + 0.5 * k)); o.position.set(mud.x + Math.cos(o.a) * o.r, A.pd.y + 0.01 - 0.05 * clamp(1 - o.r / 0.3), mud.z + Math.sin(o.a) * o.r); o.rotation.y -= dt * 2; if (o.r < 0.12) o.visible = false; } }
   A.m.visible = swirl.visible = false; D.state.weather.wet = 0.7;
   yield* S.wait(0.8); dot.see(E.at); yield* K.turn(E, face(dot), 0.7, 52); yield* talk(E, cast, STREET.gone); yield* S.wait(0.6); yield* S.fade(1, 0.8);

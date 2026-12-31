@@ -48,7 +48,7 @@ export function steps(D) {
   };
   function* ride() {
     if (Math.hypot(b.x - D.P.gate.x, b.z - D.P.gate.z) < 3) D.place(platform().x, platform().z, D.P.gate.face);
-    yield* roam(function* (R) { yield* S.wait(1); D.goal(W.goal, H); yield* until(R, 18.1, H, W.take, 6); D.goal(null); }, 18.1, () => [{ id: 'house', group: 'Story', title: W.goal, note: W.note, at: H }]); yield* S.fade(1, 0.6);
+    yield* roam(function* (R) { yield* S.wait(1); D.goal(W.goal, H); S.say(W.mine, 6); yield* until(R, 18.1, H, W.take, 6); D.goal(null); }, 18.1, () => [{ id: 'house', group: 'Story', title: W.goal, note: W.note, at: H }]); yield* S.fade(1, 0.6);
   }
   function* lake() {
     D.show('none'); D.dress(state.build, { who: COAT, mark: null }); D.clock(Math.max(17.9, D.host.hour())); D.sunset('rose'); const q = set(D, K, L, { exact: true, yaw: L.face }), w = q.at(-0.62, 0.5), y = q.at(0.55, 0.5), wren = folk('Wren', w.x, w.z, L.face, { sit: 1, seat: 0.08, rest: 0 }), you = D.folk(COAT, y.x, y.z, L.face, { sit: 1, seat: 0.08, rest: 0 }), to = q.v(0, 1.4, 14); wren.see(q.v(-3, 0.4, 30)); you.see(q.v(2, 0.4, 30));
