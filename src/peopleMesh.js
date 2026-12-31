@@ -12,6 +12,7 @@
 // world, or null to look about), sesh what they have going (sesh.js), beat the music's beat (counting up) and dance which way they
 // dance, squat 0 to 1 down by a broken bike, rest how the arms hang (REST), off getting off a bike ({ x, z, heading, t } 0 to 1).
 import * as THREE from 'three';
+import { sendBones } from './bones.js';
 import { dressRider } from './riderMesh.js';
 import { makeHeld } from './handheld.js';
 import { riderScale } from './apparel.js';
@@ -407,7 +408,7 @@ function lay(me, k) {
   bendHips(mats, k);
   const out = me.skeleton.boneMatrices;
   for (let i = 0; i < BONES; i++) mats[i].toArray(out, i * 16);
-  me.skeleton.boneTexture.needsUpdate = true;
+  sendBones(me.skeleton);
 }
 // Laid just as somebody else's figure is (P: openBody in showing.js), a friend's as they move. live() takes over again from where this leaves them.
 export function posed(me, P) {
@@ -437,8 +438,8 @@ export function posed(me, P) {
 
 // Seen from their own eyes: no head, once live() has posed them this frame.
 // And no arms, when what you aim with is drawn with hands of its own (aimhands.js).
-export function noArms(me) { for (const b of [LIMB, LIMB + PER]) me.skeleton.boneMatrices.fill(0, (b + UPPER_B) * 16, (b + THUMB_B + 1) * 16); for (const j of [2, 3]) me.skeleton.boneMatrices.fill(0, (JOINT_B + j) * 16, (JOINT_B + j + 1) * 16); me.skeleton.boneTexture.needsUpdate = true; }
-export function noHead(me) { me.skeleton.boneMatrices.fill(0, HEAD * 16, HEAD * 16 + 15); me.skeleton.boneTexture.needsUpdate = true; }
+export function noArms(me) { for (const b of [LIMB, LIMB + PER]) me.skeleton.boneMatrices.fill(0, (b + UPPER_B) * 16, (b + THUMB_B + 1) * 16); for (const j of [2, 3]) me.skeleton.boneMatrices.fill(0, (JOINT_B + j) * 16, (JOINT_B + j + 1) * 16); sendBones(me.skeleton); }
+export function noHead(me) { me.skeleton.boneMatrices.fill(0, HEAD * 16, HEAD * 16 + 15); sendBones(me.skeleton); }
 
 // Shooting a slingshot (a can match, activities.js): the fork held out at eye height in the left hand, the pouch drawn back to the cheek in
 // the right, draw 0 to 1. One slingshot does for everyone: there is one match at a time.
