@@ -5940,6 +5940,19 @@ if (OPEN.includes(MAP_ID)) {
   const C = await import('./src/chart.js'), ids = Object.keys(C.LAY);
   expect(ids.length === OPEN.length && OPEN.every(id => C.LAY[id] && C.onSheet(id).every(v => v > 0.04 && v < 0.96) && C.isleAt(...C.onSheet(id)) === id), 'the chart and the maps there are to ride differ');
   expect(ids.every(a => ids.every(b => a === b || C.apart(a, b) > 2000)), 'two islands on the chart are on top of each other');
+  // The picture is of the island as it is (Finn, 2026-12-30: "it's also showing the old map version of Old Chainstay"): a square of 100 m counts as changed when it is sea now and was land,
+  // has a road now and had none, or is a good 12 m higher or lower, and the other way about. One in twenty may change before the picture is owed again.
+  if (C.LAY[MAP_ID]) {
+    const { execFileSync } = await import('child_process'), { readFileSync } = await import('fs'), drawn = JSON.parse(readFileSync('tools/chart/prints.json', 'utf8'))[MAP_ID] ?? '';
+    const now = execFileSync('node', ['tools/chart/land.mjs', '--print'], { env: { ...process.env, MAP: MAP_ID }, encoding: 'utf8' });
+    let land = 0, changed = 0;
+    for (let i = 0; i < now.length; i++) {
+      const a = now[i], b = drawn[i] ?? 'W'; if (a !== 'W' || b !== 'W') land++;
+      if ((a === 'W') !== (b === 'W') || a !== 'W' && ((a < 'a') !== (b < 'a') || Math.abs(a.toLowerCase().charCodeAt() - b.toLowerCase().charCodeAt()) > 1)) changed++;
+    }
+    console.log(`The picture of all the islands: ${changed} of ${land} squares have changed since it was drawn`);
+    expect(now.length === drawn.length && changed <= land / 20, `${MAPS[MAP_ID].name} has changed since the picture of all the islands was drawn (${changed} of ${land} squares): run python3 tools/chart/chart.py`);
+  }
   // Story mode's has the islands its trains go to and no others, each whole, found where it lies, and no other island's shore in its piece of the picture.
   const { YEAR_MAPS: yearMaps } = await import('./src/maps.js'), five = C.FIVE, onFive = id => C.onSheet(id, 0, 0, C.STORY_SHEET), far = (a, b) => Math.hypot(C.LAY[a][0] - C.LAY[b][0], C.LAY[a][1] - C.LAY[b][1]);
   expect([...new Set(Object.values(yearMaps))].filter(id => id !== 'homespoke').sort().join() === [...five].sort().join(), "Story mode's chart and its trains differ");
@@ -7960,6 +7973,9 @@ if (world.VIADUCT) {
   { const s = {}; expect(firstBoards(s) && !firstBoards(s) && can(s) === '111' && can({ ski: { mine: 1 } }) === '1', 'what the shops give you first is in the bag'); }
   { const { yourBoard, mineOnly } = await import('./src/gearout.js'), s = {}; yourBoard(s, 'downhill'); yourBoard(s, 'downhill'); expect(mineOnly(s, gearOut(s, at, K, k => k)).map(o => o.kind).join() === 'downhill' && !firstBoards(s) && can(s) === '111', 'one board of your own in Story mode, before the other two'); }
   expect(can(both, { on: 'ski' }) === '0000' && can(both, { on: 'ski', still: true, snow: false, paved: false }) === '1000' && can(both, { on: 'skate', board: 'cruiser', still: true, paved: false, snow: false }) === '0010' && gearOut(both, at, K, k => k).every(o => o.note), 'skis and boards taken off and swapped');
+  // ◯ on foot after a board or skis: tapped, held, once each, and nothing for a button already down.
+  { const { createPress, HELD } = await import('./src/gearout.js'), run = (downs, live = () => true) => { const p = createPress(); return downs.flatMap(([down, secs], k) => Array.from({ length: Math.round(secs * 60) }, () => p(1 / 60, down, live(k)))).filter(Boolean).join(); };
+    expect(run([[true, 1], [false, 0.1]]) === '' && run([[false, 0.1], [true, 0.1], [false, 0.1]]) === 'tap' && run([[false, 0.1], [true, HELD + 1], [false, 0.1]]) === 'hold' && run([[false, 0.1], [true, 0.1], [true, 1], [false, 0.1]], k => k !== 1) === '', 'the button that gets you back on a board or skis'); }
   // On loan (Finn's own computer): both shown, yours or not, and nothing of it in the save; being given your own ends the loan. A held bag's row says in a word why it won't go on.
   { const { lent, keptOf, firstSkis, hasSkis } = await import('./src/skishop.js'), s = { caps: 3, ski: { runs: 2, told: 6, top: 9, best: {}, tins: { ole: 1 } }, skate: { board: 'park' } }, rows = gearOut({}, { ...at, lend: true, paved: false }, K, k => k); lent.add('ski').add('skate'); const k = keptOf(s);
     expect(rows.length === 4 && rows[0].can && !rows[0].why && rows.slice(1).every(o => !o.can && o.why) && !('skate' in k) && !hasSkis(k) && k.ski.tins.ole && k.caps === 3 && s.skate, 'skis and boards on loan');
@@ -9374,6 +9390,26 @@ if (!process.env.MAP) {
     expect(Math.abs(up.straddle.at - as.straddle.at - 0.04) < 1e-6 && up.straddleR.at === as.straddleR.at && back.straddle.at === as.straddle.at && back.straddleR.at > as.straddleR.at + 0.02 && back.straddleR.high < 80
       && low.straddle.at <= as.straddle.at && low.straddleR.at < as.straddleR.at && normalise({ ...STOCK, fit: { straddle: 25 } }).fit.straddleR === 25, `straddle heights: ${JSON.stringify({ as, up, back, low })}`);
     expect(u.userData.chainAt?.r > 0.03 && u.userData.chainAt.upper, 'the gears scene in the first ride has no place for its chain (userData.chainAt)');
+  }
+
+  // Housing off the bars stays outside the headset, the stem, the frame and whatever hangs in front (Finn, 2026-12-30: "the cables end up going straight through the headset and some basket things"): measured against every triangle of them.
+  {
+    const { Triangle, Box3 } = await import('./vendor/three.module.js'), through = [], q = new Vector3(), front = t => PARTS.cargo.find(c => c.type === t && !c.base)?.id ?? 'none';
+    const DROP = { bars: 'nitto-noodle', shifters: 'rivendell-silver2-barend', levers: 'tektro-rl340', brakes: 'shimano-xt-m732-canti' }, V = { ...DROP, levers: 'tektro-rl520', brakes: 'shimano-xtr-m950-v' };
+    const BUILDS = [DROP, { ...DROP, cargo: 'wald-137' }, { ...DROP, cargo: 'wald-139', frame: 'crumbworks-chunk' }, { ...DROP, cargo: front('porteur') }, { ...V, cargo: front('barroll') }, { ...V, stembag: 'revelate-feedbag' }, {}, { frame: 'rivendell-clem-smith-jr', cargo: 'wald-139' }, { frame: 'crust-evasion', cargo: front('barroll') }];
+    for (const o of BUILDS) {
+      const b = normalise({ ...STOCK, cargo: 'none', ...o }), u = buildBike(b, { rider: false, lite: true }); u.updateMatrixWorld(true);
+      const runs = u.userData.housed.bars.map(r => ({ r: r.r, w: r.pts.map(p => p.clone().applyMatrix4(r.g.parent.matrixWorld)) })), room = new Box3();
+      for (const r of runs) for (const p of r.w) room.expandByPoint(p);
+      if (runs.length < 3) through.push(`only ${runs.length} cables on ${b.bars}`);
+      for (const slot of ['headset', 'stem', 'frame', 'cargo', 'stembag']) { let deep = 0; for (const g of u.userData.slots[slot] ?? []) g.traverse(m => {
+        if (!m.isMesh || m.isInstancedMesh) return; const pos = m.geometry.attributes.position, ix = m.geometry.index, N = (ix ?? pos).count, tb = new Box3();
+        for (let k = 0; k < N; k += 3) { const t = new Triangle(...[0, 1, 2].map(e => new Vector3().fromBufferAttribute(pos, ix ? ix.getX(k + e) : k + e).applyMatrix4(m.matrixWorld))); tb.setFromPoints([t.a, t.b, t.c]);
+          if (!tb.intersectsBox(room)) continue;
+          for (const { r, w } of runs) for (const p of w) if (tb.distanceToPoint(p) < r && p.distanceTo(w[0]) > 0.012 && p.distanceTo(w.at(-1)) > 0.022) deep = Math.max(deep, r - t.closestPointToPoint(p, q).distanceTo(p)); }
+      }); if (deep > 0.0015) through.push(`${(deep * 1000).toFixed(1)} mm into the ${slot} (${b.frame}, ${b.bars}, ${b.cargo}, ${b.stembag})`); }
+    }
+    expect(!through.length, `cables from the bars run through things: ${through.join('; ')}`);
   }
 
   // Chainrings and chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays ... make this not happen"):

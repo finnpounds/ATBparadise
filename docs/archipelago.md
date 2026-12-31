@@ -20,7 +20,9 @@ Which maps there are, their names, how islands join up, one bike on every map.
   island on the full map and it is every island there is. Point at one for how far it is and what it is like; the first press picks it, a second flies there by helicopter, set down at that island's station.
   Zoom in, or press your own island, for its map again. Explore only: a story game and the told stories have no chart (their islands open as they go). A game with the long story switched on counts as a story game.
   Where each island lies is `LAY` in `src/chart.js` (km from The Big Ring), nowhere else; the other islands on the horizon stand the same way (`farland.js`), and `at` in isles.js says it in words, so
-  change all three together. The told stories keep the horizon they had (`WAS` in farland.js). After an island is redrawn or moved, run `tools/chart/chart.py` for the picture.
+  change all three together. The told stories keep the horizon they had (`WAS` in farland.js).
+  The picture (`chart.webp`, one for the corner, the chart and Story mode's five) was left behind when the islands were redrawn (Finn, 2026-12-30: "I think it's also showing the old map version of Old Chains Day"). Now check.mjs fails when more than one in twenty of an island's
+  100 m squares have changed since it was drawn (`tools/chart/prints.json`), and `python3 tools/chart/chart.py` draws it again, all 17 islands, in about a minute (needs scipy). The one in twenty is Claude's guess.
   The arrangement is Claude's: uneven, with loners and close groups, after the lower right corner Finn liked. Tried headless with a mouse, a phone and a made-up controller; not played by Finn.
   Not built: the ends of each island that lead to its neighbours (28 crossings are drawn on the page Finn saw, eight of them run today, some to other islands than the page has them), and the puddles that change the season ("maybe a few puddle portals here and there").
 - The original Fells is retired (Finn, 2026-12-22: "The original Fells map can get cut"): `retired: true` in `MAPS`. Its line stays there because a
@@ -86,3 +88,6 @@ Which maps there are, their names, how islands join up, one bike on every map.
   best copy, caps and supplies summed, every garage's bikes, the bike from the most-ridden map. Every map has a train stop near
   town (`STATION` in venues.js; Ridge and Gap's is its old depot, `places.station`): Enter there offers the other three maps,
   and you get off at that map's stop. A test tab's train keeps `?test` and says the map in the address, not in `altbike.map`.
+
+## The boats at the far landings (Finn, 2026-12-30)
+Finn, with a picture of Pine Beach Pier: "unfinished boat here". Every piece of the four moored boats (`dock` in main.js: launch, ferry, crab boat, sternwheeler) was turned a quarter where it stood, so awnings, windows and wheelhouses hung crossways off the hull, in Explore and the stories alike. They lie along the hull now; the launch, ferry and crab boat have pointed bows (`bow`) and bikes with wheels on deck (`bikeOn`), and the launch and crab boat lie closer in (`off`), since the crab boat was half up the far bank at Fog Cove. Looks only: the landings, their stages and what they offer are where they were. Not yet seen by Finn.
