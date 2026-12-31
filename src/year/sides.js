@@ -18,7 +18,7 @@ import { startSprint, stepSprint } from '../runs.js';
 import { stretch } from '../wayto.js';
 import { quest } from '../pay.js';
 import { load, noted } from '../second/save.js';
-import { people, PEOPLE } from './kit.js';
+import { people, PEOPLE, PHILO } from './kit.js';
 import { has } from './tools.js';
 import { SIDES, wordsOf, NINE, hung, THREE_OF, sends, spoken } from './sidelist.js';
 import { pinned, heldUp } from './sketch.js';
@@ -31,6 +31,8 @@ import { posters, lost, cones, pig, maypole, express, rolls } from './fairjobs.j
 import * as JULY from './lowjobs.js';
 import * as SEPT from './septjobs.js';
 import { hobday, rae, al, bertil, osamu } from './makerjobs.js';
+import * as SKYFALL from './skyfall.js';
+import { gossip } from './gossip.js';
 import { MAKERS5 } from './hands.js';
 import { HARVESTERS } from './septfolk.js';
 import { bones, played } from './bones.js';
@@ -45,7 +47,7 @@ const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
 
 export function besides(D) {
-  const { S, V, sound, input, state } = D, all = state.sides ??= {}, list = (SIDES[MAP_ID] ?? []).filter(q => !(q.dry && D.full) && (q.may || !D.may) && (q.early || !D.still)), now = {}, kit = people(D, null, { ...LOCALS, ...HARVESTERS });
+  const { S, V, sound, input, state } = D, all = state.sides ??= {}, list = (SIDES[MAP_ID] ?? []).filter(q => !(q.dry && D.full) && (q.may || !D.may) && (q.early || !D.still)), now = {}, kit = people(D, null, { ...LOCALS, ...HARVESTERS, ...SKYFALL.SKYFOLK, Philo: PHILO });
   const at = id => load()[id], c = { noted, done: id => !!all[id]?.done, told: id => !!all[id]?.told, tool: id => has(state, id), get part() { return at('part'); }, get step() { return at('step'); } };
   const hush = function* () { for (let t = 0; t < 0.8;) { const dt = yield; t = +S.el.say.style.opacity > 0 ? 0 : t + dt; } };      // till nobody is speaking, and not only between two lines
   const tally = html => { Object.assign(S.el.count.style, html ? { right: 'auto', left: '50%', bottom: 'auto', top: '15vh', transform: 'translateX(-50%)', textAlign: 'center' } : {}); S.count(html); };      // up by the goal: the minimap has the corner
@@ -53,14 +55,15 @@ export function besides(D) {
   const keep = () => D.host.save?.(), far = (x, z) => { const m = D.me(); return Math.hypot(m.x - x, m.z - z); }, stand = (o, x, z, turn = 0, up = 0) => { S.add(o); o.position.set(x, height(x, z) + up, z); o.rotation.y = turn; return o; };
   const follow = id => { state.tracked = `side:${id}`; }, unfollow = id => { if (state.tracked === `side:${id}`) state.tracked = null; };
 
+  const talk = gossip(D, { c, murmur: kit.murmur, far, keep });      // what they have heard of the other islands
   // ---- Who is there. Somebody the scene has already put on the island is asked where they are; and while they are teaching you something they are only there. ----
-  const who = (name, [x, z, face], more, as) => { const was = D.about?.[name]; if (was && !was.gone && was.g.parent) return was; const F = as ? D.folk(as, x, z, face, { rest: 0, ...more }) : kit.folk(name, x, z, face, more); if (as) { F.name = name; F.high = as.look.height / 174; (D.about ??= {})[name] = F; } S.par((function* () { for (;;) { F.g.visible = !window.school?.here?.(name); yield; } })()); return F; };
+  const who = (name, [x, z, face], more, as) => { const was = D.about?.[name]; if (was && !was.gone && was.g.parent) { talk.passing(was, name); return was; } const F = as ? D.folk(as, x, z, face, { rest: 0, ...more }) : kit.folk(name, x, z, face, more); if (as) { F.name = name; F.high = as.look.height / 174; (D.about ??= {})[name] = F; } talk.passing(F, name); S.par((function* () { for (;;) { F.g.visible = !window.school?.here?.(name); yield; } })()); return F; };
   const spot = F => () => F.g.visible ? { x: F.want.x, z: F.want.z } : null;
   const chat = function* (F, lines) { for (const w of lines) { const m = D.me(), n = /^(\w+): /.exec(w)?.[1]; F?.see(V(m.x, m.y + 1.5, m.z)); if (n) kit.murmur(n, w); yield* S.line(w); } F?.see(null); };
   const meet = function* (q, W, F, lines = W.ask) { const s = all[q.id]; if (s.told) return; now[q.id] = { title: W.name, note: W.note, at: spot(F)() ?? { x: F.want.x, z: F.want.z } }; yield* D.taken(spot(F), W.take, 3.4); yield* chat(F, lines); s.told = 1; follow(q.id); keep(); };
   const aim = (q, title, at, note) => { now[q.id] = { title, at, note: note ?? SIDE[wordsOf(q)].then ?? SIDE[wordsOf(q)].note }; };
   const finish = function* (q, W) { const s = all[q.id]; if (s.done) return; s.done = 1; delete now[q.id]; unfollow(q.id); state.caps += PAY; sound.coin?.(); keep(); if (!NINE[MAP_ID]?.includes(q.id)) { S.say(`${W.thing}. It’s on the shelf by your shed. +${PAY} caps`, 4.5); yield* S.wait(1); } };
-  const linger = function* (F, W) { if (W.after) for (;;) { yield* D.taken(spot(F), W.take, 3.4); yield* chat(F, W.after); } };
+  const linger = function* (F, W) { if (W.after) for (let n = 0; ; n++) { yield* D.taken(spot(F), W.take, 3.4); yield* chat(F, n && talk.again(F.name) || W.after); } };
   // Each of some places in any order: made(i) draws what is there; got(i, n) happens at it, and is done with.
   const round = function* (q, title, words, r, made, got) {
     const s = all[q.id], G = s.got ??= []; let busy = false;
@@ -235,7 +238,7 @@ export function besides(D) {
   RUN.sketches2 = RUN.sketches3 = RUN.sketches4 = RUN.sketches; RUN.road = RUN.record;
   // ---- Wrenchberg's other five (snowjobs.js). ----
   const more = q => ({ s: all[q.id], aim: (_, ...a) => aim(q, ...a), finish, meet, chat, far, stand, keep, who, linger, spot, tween, chime, tally, murmur: kit.murmur, people: PEOPLE, iced: c.part === 'slope', done: c.done, open: id => !!list.find(o => o.id === id)?.open(c) });
-  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans, ...JULY, ...SEPT, hobday, rae, al, bertil, osamu })) RUN[id] = (q, W) => f(D, q, W, more(q));
+  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans, ...JULY, ...SEPT, hobday, rae, al, bertil, osamu, ...Object.fromEntries(['cup', 'door', 'cloud', 'basket', 'brollies', 'storm', 'dropped'].map(id => [id, SKYFALL[id]])) })) RUN[id] = (q, W) => f(D, q, W, more(q));
 
   // Whoever has begun to teach you since you were last told, said once.
   const news = function* () { const known = state.teachers ??= teaching(noted); for (;;) { if (window.school?.shows?.()) for (const n of teaching(noted)) if (!known.includes(n)) { known.push(n); yield* S.wait(6); yield* hush(); S.say(TREE.opened(n), 4.5); keep(); yield* S.wait(5); } yield* S.wait(2); } };

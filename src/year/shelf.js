@@ -62,6 +62,13 @@ const THINGS = {
   skips: [[new THREE.SphereGeometry(0.06, 14, 8).scale(1.15, 0.26, 0.9), 0x6f7a80, 0, 0.02, 0]],
   cranes: [[new THREE.ConeGeometry(0.03, 0.07, 4), 0xc8352b, 0, 0.04, 0, PI / 2], [B(0.09, 0.003, 0.05), 0xd9543a, 0.045, 0.075, 0, 0, 0, 0.55], [B(0.09, 0.003, 0.05), 0xd9543a, -0.045, 0.075, 0, 0, 0, -0.55], [B(0.006, 0.07, 0.01), 0xc8352b, 0, 0.075, 0.05, 0.6]],
   leaf: [[new THREE.ConeGeometry(0.055, 0.09, 5).scale(1, 1, 0.08), 0xc8352b, 0, 0.09, 0], ...[-1, 1].map(k => [new THREE.ConeGeometry(0.03, 0.07, 4).scale(1, 1, 0.08), 0xd9543a, k * 0.04, 0.075, 0, 0, 0, -k]), [B(0.005, 0.05, 0.005), 0x8a4a30, 0, 0.025, 0]],
+  cup: [[C(0.045, 0.03, 0.055, 16), 0xf0ece0, 0, 0.045, 0], [C(0.046, 0.045, 0.01, 16), 0x2f6f9f, 0, 0.068, 0], [new THREE.TorusGeometry(0.018, 0.005, 6, 12), 0xf0ece0, 0.052, 0.045, 0], [C(0.065, 0.045, 0.01, 18), 0xf0ece0, 0, 0.007, 0]],
+  door: [[new THREE.TorusGeometry(0.022, 0.006, 6, 14), 0xc99a3f, 0, 0.115, 0], [B(0.01, 0.08, 0.01), 0xc99a3f, 0, 0.055, 0], ...[0.02, 0.036].map(y => [B(0.026, 0.009, 0.009), 0xc99a3f, 0.013, y, 0])],
+  cloud: [[C(0.005, 0.005, 0.1, 6), 0x5d8f4a, 0, 0.05, 0], [new THREE.SphereGeometry(0.024, 10, 8).scale(0.85, 1.3, 0.85), 0xc8402f, 0, 0.115, 0], [new THREE.ConeGeometry(0.014, 0.07, 4).scale(1, 1, 0.3), 0x6fa055, 0.018, 0.04, 0, 0, 0, -0.35]],
+  basket: [[B(0.04, 0.09, 0.022), 0xc8402f, 0, 0.075, 0], [B(0.042, 0.018, 0.024), 0xf0ece0, 0, 0.12, 0], [B(0.07, 0.032, 0.024), 0xc8402f, 0.015, 0.018, 0]],
+  brollies: [[new THREE.ConeGeometry(0.018, 0.085, 8).rotateX(Math.PI), 0x2f6f8f, 0, 0.06, 0, 0, 0, 0.25], [C(0.003, 0.003, 0.05, 5), 0x5a4030, -0.018, 0.12, 0, 0, 0, 0.7]],
+  storm: [[B(0.13, 0.09, 0.004), 0xf3ecd8, 0, 0.055, 0, -0.16], [B(0.114, 0.074, 0.006), 0x8d9499, 0, 0.055, 0, -0.16]],
+  dropped: [[C(0.036, 0.036, 0.09, 16), 0xcfe3ea, 0, 0.045, 0], [C(0.03, 0.03, 0.016, 14), 0xb98a52, 0, 0.097, 0], ...[[-0.012, 0.045, 0.03], [0.014, 0.052, 0.028], [0, 0.06, 0.03]].map(([x, y, z]) => [new THREE.SphereGeometry(0.02, 8, 6), 0xffffff, x, y, z])],
 };
 export const SHELF = { off: [3.0, 0.9], w: 1.5 };      // from the shed's own spot, across and out of its front
 const OVER = ALL_SIDES.filter(q => !Object.values(NINE).flat().includes(q.id));
@@ -70,7 +77,7 @@ export const strung = state => Object.values(NINE).flatMap(l => l.map(id => isDo
 export function shelf(D, all) {
   const { S, height } = D, s = REPAIRS.shed; if (!s) return; const [a, b] = SHELF.off, x = s.x + a, z = s.z + b, w = SHELF.w, g = S.add(new THREE.Group()); g.position.set(x, height(x, z), z);
   g.add(solid([...[-1, 1].flatMap(k => [[B(0.05, 1.5, 0.26), 0x7a5a38, k * w / 2, 0.75, 0]]), ...[0.45, 0.88, 1.31].map(y => [B(w, 0.03, 0.28), 0xa57b4c, 0, y, 0]), [B(w, 1.2, 0.015), 0x8a6640, 0, 0.88, -0.13]]));
-  const on = new Set(), put = () => OVER.forEach((q, i) => { if (!all[q.id]?.done || on.has(q.id)) return; on.add(q.id); const o = solid(THINGS[q.id]); o.scale.setScalar(1.35); o.position.set(-w / 2 + 0.2 + i % 5 * (w - 0.4) / 4, 1.325 - Math.floor(i / 5) * 0.43, 0.02); g.add(o); });
+  const on = new Set(), put = () => OVER.forEach((q, i) => { if (!all[q.id]?.done || on.has(q.id)) return; on.add(q.id); const o = solid(THINGS[q.id]); o.scale.setScalar(1.35); o.position.set(-w / 2 + 0.2 + i % 6 * (w - 0.4) / 5, 1.325 - Math.floor(i / 6) * 0.43, 0.02); g.add(o); });
   S.par((function* () { for (;;) { put(); yield* S.wait(2); } })());
 }
 export const HAS_THING = Object.keys(THINGS);
