@@ -14,7 +14,7 @@ The rider the maps are laid out with (`LAID_WITH`) rides as before to the last d
 ## Corners
 
 - "it feels good now, but you kind of have to skid around like every corner ... a little more grip, a little more progressive, like grippy turns sometimes ... It's such a tough balance." `HOOK`: hold a lean and over about half a second the tyres bite, more grip and a tighter line.
-  It is strongest at part stick and small at full stick, so what was tight already hardly changed. A tap or a flick stays calm. Off on a berm that carries you, and in fakie.
+  It is strongest at part stick, less at full: at 29 km/h on dirt the tightest circle at 60, 80 and 100% stick is 14.4, 8.9 and 6.4 m (17.4, 11.9, 7.4). A tap or a flick stays calm. Off on a berm that carries you, and in fakie.
 - On Paradise Valley's bends held without skidding: 29 km/h 38% to 47%, 21 km/h 58% to 66%. Too much grip: lower `HOOK.turn` first.
 
 ## Walls
