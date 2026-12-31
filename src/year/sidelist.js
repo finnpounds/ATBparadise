@@ -84,6 +84,18 @@ export const MAKER_SIDES = {
   fourwinds: [{ id: 'osamu', at: [859.7, 120.3, 2.26], open: () => true }],
 };
 for (const [map, l] of Object.entries(MAKER_SIDES)) SIDES[map].push(...l);
+// What falls out of the sky (skyfall.js; docs/story-islands.md): Topcap's lost things, one on each island, and on Topcap, once the storm round it has gone, two more. Not among anybody's nine.
+const afterSky = c => c.part === 'sky' ? c.step === 'after' : ['wet', 'last', 'before', 'first', 'homeward'].includes(c.part);
+export const SKYFALL_SIDES = {
+  tutorial: [{ id: 'cup', at: [-160, 20, 0.6], drift: [[8, -5], [-7, 9]], open: c => !evening(c) }],
+  wheelhouse: [{ id: 'door', at: [-331, 65, 0.9], open: c => c.part !== 'wren' }],
+  highflange: [{ id: 'cloud', at: [-62, 42, 2.6], cloud: [-82, -66], open: c => c.part !== 'march', spots: [[-68, 36, 0.4], [-58, 33, -0.2], [-52, 41, -1.2]] }],
+  bridges: [{ id: 'basket', dry: true, at: [688, -776, -1.8], post: [684, -780], end: [520, -780], open: () => true },
+    { id: 'storm', at: [1052, -1012, -2.4], open: afterSky, spots: [[976, -993.6, 0], [1068, -993.6, 0], [1104, -993.6, 0], [1026, -983.4, Math.PI]] },
+    { id: 'dropped', at: [944, -978, 2.2], house: [988, -995.3, 0], open: afterSky, spots: [[1024, -993.6], [988, -993.4], [1000, -993.6], [1070, -983.4], [1080, -993.6]] }],
+  fourwinds: [{ id: 'brollies', at: [-9, 132, -1.57], mid: [-48, 146], r: 38, open: c => c.part !== 'winds' || c.noted('winds')?.length > 0 }],
+};
+for (const [map, l] of Object.entries(SKYFALL_SIDES)) SIDES[map].push(...l);
 // Where the small trees grow (Finn, 2026-12-28: "in the story there are people who teach you all these? ... maybe places to go on the map to unpack skills could be cool"; docs/skill-tree.md, "Places and people"): each at a
 // place of its own, looked after by somebody who loves that thing. They do the first ability with you, and the tree opens with it lit. In nobody's way: nothing in the story asks for one. tree, skill: which (thingtrees.js);
 // at: where the tree is, and which way its keeper looks; who: null and nobody is there but you. open(c), as above, and c.lit(tree, skill), c.tree(tree). Words: KEEP in words.js; played in keepers.js. An id is never kept in a save.
@@ -110,6 +122,16 @@ export const KEEPERS = {
     { id: 'gone', tree: 'wing', skill: 'wind', who: 'Tunde', dry: true, at: [372, -727, 2.6], open: c => c.part === 'low' },
     { id: 'late', tree: 'rod', skill: 'star', who: 'Enid', at: [-359.6, -253.4, -1.82], open: c => c.part === 'low' && c.step === 'after' },      // (once the Fish is in there)
   ],
+};
+// Small missions that each teach a newer riding move, if you like (Finn, 2026-12-30; docs/skill-tree.md, "Learn a move"), in nobody's nine and over and above the small trees. step: which of pace.js's steps it is there from, and on every visit after; skill: what
+// it lights on the bike's tree, if you haven't, so that it can be done; tricks: which on the trick list count (tricklist.js); at, who: as above; end: where you do it. Words: DRILL in words.js; played in drills.js. Done is kept (state.things.drills): add, never rename.
+export const DRILLS = {
+  tutorial: [{ id: 'candle', step: 1, who: 'Nell', at: [-95.6, 199.5, 1.6], end: [-92.5, 203], candle: [-93.4, 190.4], tricks: ['grind', 'slide', 'longgrind', 'fakiegrind'] },
+    { id: 'kettle', step: 2, who: 'Dee', at: [138.7, -56.5, -2.41], end: [143.4, -66.2], tricks: ['jturn', 'halfcab'] }],
+  wheelhouse: [{ id: 'snowman', step: 2, who: null, at: [-300.7, 45, 3.14], end: [-300.7, 40], skill: 'bar', tricks: ['barspin', 'doublebar'] }],
+  highflange: [{ id: 'pancake', step: 3, who: 'Otto', at: [-29, -581, 1.5], end: [-12.3, -580.3], skill: 'over', tricks: ['backflip', 'frontflip', 'doubleback', 'doublefront'] },
+    { id: 'noroad', step: 3, who: null, at: [79, -745, -1.57], end: [87, -747], tricks: ['wallride'] }],
+  fourwinds: [{ id: 'going', step: 4, who: 'Tunde', at: [54.1, -861.7, -2.6], end: [57.6, -865.8] }],
 };
 // Any THREE of an island's nine send the train on (Finn, 2026-12-27: "make it so that maybe you only have to fill out like 3 things on the tree, but there are 9 to do or something. and they're all really good and you can
 // do them all if you want"). Mo's disc and Walt's rod are two of them (lenders.js: note()d, not kept here). Wren's drawings and Dot's flat are over and above.

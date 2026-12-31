@@ -127,3 +127,9 @@
   - **The rest** (set up, other boards, other skis) is the d-pad's ▶, or Tab, or Bag on a touch screen: `doAction(true)`.
   - From on foot the first time is R1's wheel, as it was; from the bike the racks and pavement, as they were. How they ride is untouched.
   - Must not break: a scene of a story that takes you off them itself (`skiing.stop`, `skating.stop`) still leaves you on the bike; `regear` gives nothing while a story holds you. Played headless with a made-up controller and keys: on Dropout, Four Winds and in Story mode's January on Wrenchberg.
+
+- **✕ pops off a butter (2026-12-31).** Finn, 2026-12-30: "I think that L1 and R1 should be the precursors to like jump in the ski game, like holding it and releasing it, like you kind of pop off of the butter, or there's a button to pop off of the butter, instead of just like the circle hold and release thing is just kind of like not that good for the skiing." Shown both ways, Finn picked "✕ pops" over letting go.
+  - L1 or R1 held (Q or E) is the butter and bends the ski, all of it in 0.45 s. **✕ (W) pops you off it**, the higher the longer it was held; letting go only sets you down. Both held is down in the knees, flat, and still carves, and ✕ pops from there too. On a rail it hops you off (`shouldersOf` in ski.js, read in `frame` in skiing.js).
+  - ✕ does not skate while either is held, and ✕ already down from skating has to be pressed again. After the pop the held button is nothing till it is let go of, so it does not turn into a flip.
+  - A lip still throws you off a butter by itself; ◯ (Space) and the right stick still hop, on a butter or off it.
+  - Tried by bots: 0.6 s in the air for a tap to 1.05 for all of it on a 25% hill. The numbers are guesses, the feel is not confirmed by Finn.

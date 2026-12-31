@@ -90,6 +90,20 @@ export function triggerOf(t, pull, steer, s) {
   t.side ||= Math.abs(steer) > 0.15 ? Math.sign(steer) : Math.abs(s.lean) > 0.08 ? Math.sign(s.lean) : s.brakeSide;
   return t.side * Math.max(0.1, pull);
 }
+// Popping off a butter (Finn, 2026-12-30: "L1 and R1 should be the precursors to like jump in the ski game ... or there's a button to pop off of the butter"; then picked "✕ pops").
+// One of the two held is a press on that end and bends the ski, both of them down in the knees, flat. ✕ pressed then throws you up off it, harder the longer it was held; let go of, it is
+// only set down. b: { tail, nose, push }, held or not. What comes back goes into the input (stay: ✕ is not skating). k: what the hands were doing, newShoulders().
+export const newShoulders = () => ({ push: false, fire: false, spent: false, t: 0 });
+export function shouldersOf(k, b, s, dt) {
+  const any = !!(b.tail || b.nose), both = !!(b.tail && b.nose), pushed = b.push && !k.push, out = { press: both ? 0 : b.nose ? 1 : b.tail ? -1 : 0, hop: 0, legs: 0, stay: any };
+  k.push = !!b.push; if (!any) k.spent = false;
+  if (k.fire) { k.fire = false; k.spent = any; }
+  if (k.spent) return { ...out, press: 0 };                                    // popped with the button still down: it is nothing, not a flip, till let go of
+  if (!s.grounded && !s.rail) { k.t = 0; return out; }                         // off the snow the buttons are flips, as ever
+  k.t = any ? k.t + dt : 0; out.legs = both ? 1 : 0;
+  if (any && pushed) { k.fire = true; out.hop = 1; s.load = Math.min(1, k.t / SKI.load); }      // a hop held for this one frame, as far loaded as the ski is bent
+  return out;
+}
 export function feetOf(f, x, y, on, dt) {
   const dead = a => Math.abs(a) < 0.14 ? 0 : Math.sign(a) * (Math.abs(a) - 0.14) / 0.86, out = { slide: 0, hop: 0, ease: false, flick: 0 };
   if (!on) { out.ease = f.back > 0; Object.assign(f, newFeet()); return out; }

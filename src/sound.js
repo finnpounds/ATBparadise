@@ -24,7 +24,7 @@ import { context, awake, fed } from './soundwake.js';
 import { TAKES, createRoller, pops } from './tyres.js';
 import { PROPS, make as makeProp } from './foley.js';
 import { createAir } from './airsound.js';
-import { FAMILIES, createFreehub, split } from './freehub.js';
+import { FAMILIES, createFreehub, split, wheelGoes } from './freehub.js';
 import { ONCE, GROUNDS, ground, LEVER_TAKES, SKIDS, BELLS, FITTING, take, fetchTakes, fetchSoon, forBike, createPlaces } from './recorded.js';
 
 // Made-up tyre noise by surface, for when there are no recordings: [pitch of the rumble in Hz, loudness].
@@ -591,7 +591,8 @@ export function createSound() {
       dt = Math.max(dt, 0.001);
       const now = ctx.currentTime, speed = Math.hypot(b.vx, b.vz), moving = b.grounded ? Math.min(1, speed / 7) : 0;
       const [pitch, loud] = TYRE[b.surface] || TYRE.dirt, [take, rate, bright, vol] = ROLL[b.surface] || ROLL.dirt;
-      const hub = tune.hub || { points: 18, pitch: 4200, loud: 1 }, coasting = !input.pedal && speed > 1;
+      const hub = tune.hub || { points: 18, pitch: 4200, loud: 1 };
+      const turning = wheelGoes(b), coasting = !input.pedal && turning;
       ridden = true; fed(ride.gain, 1, now, 0.015);
       const far = reach(now), ahead = now + far, soon = now + SOON;   // grains and clicks are scheduled this far ahead on the audio clock
       if (hullBed) hullBed.gain.gain.setTargetAtTime(0, now, 0.3);    // ashore: no water along a hull
@@ -599,7 +600,7 @@ export function createSound() {
       tyre.gain.gain.setTargetAtTime(roller.takes[take] ? 0 : loud * moving * GROUND, now, 0.05);
       // The tyres: a dull murmur at a walk, opening up and quickening with speed. They bite harder, louder and brighter, leaning
       // into a corner, sliding, braking and pressed into a dip, and go light over a crest.
-      const press = Math.max(0.3, Math.min(1.7, b.load ?? 1)), quick = Math.min(1, speed / 10), skidOn = b.skid && b.grounded;
+      const press = Math.max(0.3, Math.min(1.7, b.load ?? 1)), quick = Math.min(1, speed / 10), skidOn = (b.skid || b.scuff) && b.grounded;
       const bite = clamp01(0.5 * Math.min(1, Math.abs(b.lean || 0) / 0.6) + Math.min(1, Math.abs(b.slide || 0) * 2) + 0.4 * Math.max(input.brake || 0, input.front || 0, input.rear || 0)) * Math.min(1, speed / 4);
       const rollVol = b.grounded && speed > 0.2 ? vol * GROUND * (1 - Math.exp(-speed / 4.5)) * (0.65 + 0.35 * press) * (1 + 0.35 * bite) : 0, rough = ROUGH[b.surface] ?? 0.4;
       // No trail is the same for long: every few metres it is a little looser or smoother than the last (patch, -1 to 1). Loudness only: a rush that
@@ -820,7 +821,7 @@ export function createSound() {
       // after a coast catches the pawls with one louder clack.
       if ((tune.lever ?? null) !== leverKind) levers(tune.lever ?? null);
       if (bikeIs !== tune) { if (bikeIs?.clicks !== tune.clicks || bikeIs?.cogset !== tune.cogset) forBike(ctx, tune.clicks, tune.cogset); bikeIs = tune; }
-      if (coasting || (b.walking && speed > 0.6)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
+      if (coasting || (b.walking && turning)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
       if (coasting) coastFor += dt;
       else { if (input.pedal && coastFor > 0.3 && hub.loud && hub.points && !near('hub_catch', Math.pow(hub.loud, 1.25))) freehub.catch(hub); coastFor = 0; }
 

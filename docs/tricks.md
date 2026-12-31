@@ -9,7 +9,7 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   Whips and skids (Finn, 2026-12-18: "throw a little whip skid... the controls aren't super intuitive"): steering in the air kicks
   the bike up to about 50° across its flight and letting go brings it back in line (it no longer turns the bike for good); landed
   crossed up it drifts out straight over about 0.8 s, scrubbing speed (`landDrift`), and past 57° it goes down. Skid kicks (Finn, 2026-12-19:
-  "kick a skid out a little bit more... counter steer, but make it feel nice"): the back steps out about 37° seated, 46° standing, on a
+  "kick a skid out a little bit more... counter steer, but make it feel nice"): the back steps out about 37° seated, 48° standing, 24° weight back, on a
   spring with its own swing (`b.driftRate`, a little overshoot); stick centred it holds a moment and drags in; countersteered it is caught
   briskly and swings only a few degrees past straight; let go of the brake crossed up and it snaps in line (`b.letGo`), not a washout. A whip over 34° pays
   a cap. A skid throws the hips in about a quarter of a second. Dirt, gravel, grit or splash fly from a sliding back tyre, and
@@ -44,7 +44,7 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   or backwards is nearer; a tapped hop with the same stick is still the whip. Landed within 28 degrees of backwards it rides fakie
   (`b.fakie`): to the physics the heading is the way it rolls, so steering, grip, brakes and the camera carry on, and the bike is drawn
   turned by `b.flip` (bikeMesh.js `face`; net.js sends the drawn facing). In fakie the pedals do nothing, the cranks wind backwards,
-  steering is 0.7 as strong and the front brake is capped short of a stoppie. It ends at a stop or a walk (the bike stays facing as it
+  steering is 0.7 as strong and the front brake is capped short of a stoppie. (Since 2026-12-31 a full pull of one brake swings you round: skids-walls.md.) It ends at a stop or a walk (the bike stays facing as it
   was), with a half cab (another 180), or a turnout: the stick back and to one side swings the front round. Rollback: stopped in a
   stoppie, the brake let go with the stick back rolls it away backwards at 9 km/h. Each pays a cap (180!, Half cab!, 360!, 540!, Fakie!
   after 10 m, Fakie turnout!, Rollback!). Step three, stalls: landed from a hop on a log or rock of 15 cm or more (under the bike's middle

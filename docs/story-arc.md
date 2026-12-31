@@ -66,7 +66,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 (Finn, 12:22 am ET, of a plot audit: "wren made it up is good. it's partially autobiographical. but not wholly"; and "everything else looks good".)
 - **Nobody says February before the thaw.** Hal's calls and New Year's Eve stop a step short (`CALL.so`, `EVE.gone`, `JULY.so`), so it's worked out on your own page (sheet.js), which grows from December's call on. Don't write a line that does the sum for them.
 - The back page of Wren's book says how the water works and no longer has a calendar: its puddles are "Here", "Before" and "Before that" (`RULES.places`).
-- **Wren's book is made up, partly from her own life.** She says so late on (`BEFORE.joan`): the potholes and Walt's cat are real, Joan isn't. Nobody on the islands has met Joan, and nothing may treat the book as Wren's real year.
+- **Wren's book is made up, partly from her own life.** She says so late on (`BEFORE.joan`): the potholes and what happened to Bea are real, Joan isn't (it was Walt's cat till 2026-12-31; Finn: "It's no longer the cat, since it's now his wife who vanishes"). Nobody on the islands has met Joan, and nothing may treat the book as Wren's real year.
 - **What she'd forgotten** (`THAW.left`) was the last pothole on her list: Hal says so in March (`HOLE.forgot`). And she was back in September with the shovel out, and went in again (`HOLE.where`). It used to say the summer dried the water up behind her.
 - The letter says "all down the line", not "every island": the story has five.
 - The words are Claude's. Not decided, so not built: whether new rain on a dried-up puddle starts its half year again, and a puddle that is only a puddle once you've finished there.

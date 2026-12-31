@@ -354,6 +354,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
 | `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
 | `src/year/fleet.js` | From when Story mode has Explore's planes, drone lift, boats and the people who go with them. Rules only. |
+| `src/year/drills.js` | Story mode's small missions that each teach a riding move: the rail and its candle, the tin snowman, the pancake, the J-turn, the wall, bike to paraglider. |
 | `src/year/pace.js` | The four steps the small trees' abilities open in along Story mode. Rules only. |
 | `src/year/growing.js` | Where there is still something to grow, on Story mode's maps: a line and a small tree for each teacher and each open small tree. Rules only. |
 | `src/year/lamps.js` | The lamps of a dark town that burn in the water: bulbs along the eaves, found from the roofs as drawn, and lanterns across the way. |
@@ -376,6 +377,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window, the last one, under the water, and the first one again (docs/story-islands.md). |
 | `src/year/homeward.js` | The last of Story mode: the first evening from the grass, home through the last puddle, and filling it in (docs/story-islands.md). |
 | `src/year/before.js` | Homespoke a year back: the ride through town with Wren, the lake, your own window (docs/story-islands.md). |
+| `src/year/reach.js` | The reach in at that window: both your hands, the book, the envelope that swells over it, and the you inside, packing socks (docs/story-islands.md). |
 | `src/year/winds.js` | September on The Big Ring: four winds, the vane, the rain (docs/story-islands.md). |
 | `src/year/windthings.js` | The horn, the carp, tumbleweeds, the boat, the vane and ropes, for winds.js. |
 | `src/year/winders.js` | How the people of September look, and where they stand. |
@@ -384,6 +386,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/makerwords.js` | Every word they say. |
 | `src/year/hands.js` | Who gives which piece of Many Hands, and putting on as much of it as goes on your bike. Rules only. |
 | `src/year/septjobs.js` | The nine things to do besides on The Big Ring in September (docs/story-islands.md). |
+| `src/year/skyfall.js` | What falls off Topcap onto the other islands, and its lost and found (docs/story-islands.md, "What falls out of the sky"). |
+| `src/year/skyfallwords.js` | Their words, and the news people have of the other islands (`NEWS`). |
+| `src/year/gossip.js` | Who says which piece of news, and when: as you ride by, or the second time you talk. |
 | `src/year/septwords.js` | Their words. |
 | `src/year/septfolk.js` | How the people in them look. |
 | `src/train/story.js`, `src/train/places.js`, `src/train/line.js`, `src/train/kit.js`, `src/train/things.js` | The 8:15 (docs/train.md), told by the machinery in src/second/: its chapters and steps, where it starts, the rules of a horse on rails (no rendering), what every chapter uses, and its props. |
