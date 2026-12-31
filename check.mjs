@@ -4870,6 +4870,32 @@ if (OPEN.includes(MAP_ID)) {
     if (c >= 0) { const v = { odo: 0, known: [0] }; E.visit(c, v); writeSaves(s, MAP_ID, v); if (E.known(c, loadSaves(s, MAP_ID)) !== 1) bad.push('the collector forgets you'); }
     expect(!bad.length, `the shops you have found: ${bad.join('; ')}`);
   }
+  // No Hurry's shops (hurry/shops.js, only with ?hurry): each keeps something, says something, its door is on the map, and no shop here has been given its shelves without it.
+  {
+    const { STOCK, KEEPS, PLACES } = await import('./src/hurry/shops.js'), { LOOKS } = await import('./src/trade.js'), bad = [];
+    for (const [id, K] of Object.entries(STOCK)) if (K.floor.reduce((n, q) => n + q[1], 0) < 30 || K.hello.length < 4 || !K.blurb) bad.push(`${id} is half empty`);
+    for (const [name, id] of Object.entries(KEEPS)) if (!STOCK[id]) bad.push(`${name} keeps nothing`);
+    for (const P of Object.values(PLACES).flat()) if (!STOCK[P.kind] || !LOOKS[P.look]) bad.push(`${P.name} is no shop`);
+    const mine = { ridgegap: 3, driftless: 4 }[MAP_ID] ?? 0; if (world.WORKSHOPS.filter(w => KEEPS[w.name]).length !== mine) bad.push('a shop it names has gone from the map');
+    if (world.WORKSHOPS.some(w => w.stock || STOCK[w.kind])) bad.push('one of them is in the game without ?hurry');
+    expect(!bad.length, `No Hurry's shops: ${bad.join('; ')}`);
+  }
+  // Its first leg (hurry/leg.js): every bike in it goes together, whichever frame and three things you pick; it can be begun, borrowed from and given back; and everybody stands on dry land you can get to.
+  {
+    const L = await import('./src/hurry/leg.js'), { CLOTHES } = await import('./src/apparel.js'), { why } = await import('./src/catalogue.js'), bad = [];
+    const whole = (n, b) => { for (const [k, v] of Object.entries(b)) if (typeof v === 'string' && PARTS[k] && v !== 'none') { const p = PARTS[k].find(q => q.id === v), no = p ? why(k, p, b) : 'no such part'; if (no) bad.push(`${n}: ${v} (${no})`); } };
+    for (const [n, B] of Object.entries(L.BIKES)) whole(n, B.build); for (const q of L.DEAD) whole(q.id, q.build);
+    for (const [n, F] of Object.entries(L.FOLK)) for (const v of Object.values(F.kit)) if (v !== 'none' && !CLOTHES.some(q => q.id === v)) bad.push(`${n} has no ${v}`);
+    const owned = () => Object.fromEntries(Object.keys(PARTS).map(k => [k, {}]));
+    for (const f of L.FRAMES) for (let a = 0; a < L.PILE.length; a++) for (let b = a + 1; b < L.PILE.length; b++) for (let c = b + 1; c < L.PILE.length; c++) {
+      const s = { owned: owned(), settings: {}, weather: {}, caps: 0 }; L.begin(s); L.pickFrame(s, f.id); for (const i of [a, b, c]) if (!L.fits(s, L.PILE[i].s, L.PILE[i].id) || !L.pickPart(s, i)) bad.push(`${f.id} won't take ${L.PILE[i].label}`);
+      whole(`${f.id} ${a}${b}${c}`, s.build); if (s.hurry.step !== 'plan') bad.push('three picks and no plan');
+      if (a + b + c === 3) { const mine = JSON.stringify(s.build); L.borrow(s, 'Bix'); if (L.giveBack(s) !== 'Bix' || JSON.stringify(s.build) !== mine || s.hurry.lent) bad.push('your bike does not come back'); }
+    }
+    const stood = { ridgegap: [L.HOME.pile, L.HOME.Bix, L.HOME.Hetty, L.CAMP, ...L.JOBS.flatMap(j => [j.at, j.to, j.from].filter(Boolean)), ...L.DEAD], driftless: [L.MORNING, L.MORNING.start, L.ENDS, ...[...L.DOWN, ...L.ARRIVED].map(([x, z]) => ({ x, z }))] }[MAP_ID] ?? [];
+    for (const p of stood) if (world.surfaceAt(p.x, p.z) === 'water' || world.nearestPath(p.x, p.z)[0] > 45) bad.push(`nobody gets to ${p.x}, ${p.z}`);
+    expect(!bad.length, `No Hurry's first leg: ${[...new Set(bad)].slice(0, 6).join('; ')}`);
+  }
   const { STATION } = await import('./src/venues.js');
   const back = STATION?.arrive;
   const far = STATION ? Math.hypot(STATION.x - SPAWN.x, STATION.z - SPAWN.z) : Infinity, path = STATION ? world.nearestPath(STATION.x, STATION.z)[0] : Infinity;
