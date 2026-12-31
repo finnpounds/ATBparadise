@@ -770,4 +770,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/play.js` | The same on screen: the pile, your friends, the jobs, old bikes, the camp, the ride down, and what the button does there. |
 | `src/hurry/leg2.js` | No Hurry's second leg: who, where, every word, five jobs, the bike for Arvid, the tunnel, the ride over Monte Cassetta. No drawing. |
 | `src/hurry/creek.js` | Those five jobs on screen: the ducks, the cheese, the crows, Arvid's bike, the notes between two shops. |
-| `src/hurry/kit.js` | Clothes, a face and a whole bike from a few parts, for both legs. |
+| `src/hurry/leg3.js` | No Hurry's third leg: who, where, every word, five jobs, Lettie's brakes, the night by the boat, the ride in to Tallstem, old bikes in the woods. No drawing. |
+| `src/hurry/woods.js` | Those five jobs on screen: the ladder, the grapes, the sweater, the lost boat, the lookout. |
+| `src/hurry/kit.js` | Clothes, a face and a whole bike from a few parts, for every leg. |
