@@ -199,7 +199,7 @@ export function checkBoard(say = () => {}) {
         return pk; };
       const pks = ['race', 'freeride'].flatMap(w => [0, 0.8].map(lean => ({ w, lean, pk: fastest(w, lean) })));
       say('Letting go of a full R2 slide from 30 mph, the fastest your way swings: ' + pks.map(r => `${r.w} wheels${r.lean ? ', leaning' : ''} ${r.pk.toFixed(0)}`).join('; ') + ' degrees a second');
-      for (const r of pks) want(r.pk < 76, `the ${r.w} wheels gripping after a full slide${r.lean ? ', leaning' : ''} swing you at ${r.pk.toFixed(0)} degrees a second`);
+      for (const r of pks) want(r.pk < 66, `the ${r.w} wheels gripping after a full slide${r.lean ? ', leaning' : ''} swing you at ${r.pk.toFixed(0)} degrees a second`);
     }
     // a road laid in straight pieces (Finn, 2026-12-29, of High Flange's roads: "still feels a little twitchy"): where two meet at another grade, the wheels' load must not jump
     {

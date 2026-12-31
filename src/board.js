@@ -56,7 +56,8 @@ export const BOARD = {
   // faster turn for the same thumb: measured 2026-12-28, the stick eight tenths over was 22 degrees a second at 29 mph and, held there through a slide,
   // 90 to 117 a second once the slide had you down to 9 mph, winding tighter as you slowed. Finn, a fourth time: "longboarding feels too twitchy". Under
   // about 18 mph the stick is now a rate of turn, the same thumb the same turn; over it nothing changes. (A guess: the tightest hairpin wants 44.)
-  round: 1.2,                    // (1.05, 60 degrees a second, until Finn, 2026-12-31: "it should like turn you more")  swing: 1.05,                   // rad/s: the fastest a hook-up may swing you (HOOK). It was `round` itself until that went up; hook-ups stay as calm as they were
+  round: 1.2,                    // (1.05, 60 degrees a second, until Finn, 2026-12-31: "it should like turn you more")
+  swing: 1.05,                   // rad/s: the fastest a hook-up may swing you (HOOK). It was `round` itself until that went up; hook-ups stay as calm as they were
 };
 
 // The other boards (Finn, 2026-12-26: "having a comet cruiser and being able to ollie and stuff would be super chill"; "maybe a little park board and
