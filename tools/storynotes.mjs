@@ -166,7 +166,7 @@ export const NOTES = {
   'lake.after': R('Back to the train with the rope.'),
   'ball.ball': R('Everybody pulls, and the puddle starts to go. If the ball goes up you lose your way to Wren. They hold it.', '', 'mending a thing dries its puddle.'),
   'ball.storm': R('Last November, in the storm that brings the ball down behind you. In its dent is a second puddle, with the fair in it.'),
-  'ball.before': R('Last May, and the whole fair going. You find Wren, with another Wren a little way off. She says why she went in: she looked, and there was the whole summer, still to come.', '', 'why did she go in? Hal’s letter.'),
+  'ball.before': R('Last May, and the whole fair going. You find Wren, with another Wren a little way off. You ask why she went in, and she only meant to look.', 'why did she go in? You are about to see (ball.aug1).', 'Hal’s letter.'),
   'ball.best': R('You are Wren, last summer: she takes the spike from Dee.', '', 'what you learned here yourself in March.'),
   'ball.aug1': R('Wren, that August, with a shovel, at the last pothole on her list. She looks in to fill it. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.', 'the shovel is where you found it (hole.look).', 'why did she go in?'),
   'ball.second': R('The same day at the fair, and there is one more of her about. A disc from Mo.'),
