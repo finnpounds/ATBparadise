@@ -63,10 +63,13 @@ export const FIRST = {
 
 // The first evening again, from the grass; and home (homeward.js).
 export const HOME2 = {
-  title: 'The first evening', dark: ['Wren: The lamps are out.', 'Wait.'], who: ['Wren: Who’s doing that?', 'Me.', 'Wren: Are you in a hurry?', 'I was.'], hello: 'Somebody: Evening!', coat: ['Wren: That’s my jacket.', 'That’s me as well.', 'Wren: How many of you are out tonight?', 'Three.'],
+  title: 'The first evening', dark: ['Wren: The lamps are out.', 'Wait.'], who: ['Wren: Who’s doing that?', 'Me.', 'Wren: Are you in a hurry?', 'I was.'], hello: 'Somebody: Evening!', shh: 'Shh.', coat: ['Wren: That’s my jacket.', 'That’s me as well.', 'Wren: How many of you are out tonight?', 'Three.'],
   go: 'Go to the puddle', rain: ['Wren: It’s raining in there.', 'It’s raining at home.'], hold: ['Wren: How do I get in?', 'Get on the bike.'], on: 'Get on', name: 'Home', now: 'October',
   two: ['Pim: THERE’S TWO! THERE’S TWO OF THEM!'], hal: ['Hal: You’re late.', 'Wren: I stopped for a swim.'], letter: ['Hal: Did you get my letter?', 'Wren: It says goodbye.', 'Hal: I’d like it back.'], give: 'Hold the lantern up',
   morning: 'The next morning', first: 'Wren: One pothole left. The first one.', fill: 'Fill the first pothole', last: ['It’s the last thing on your list.', 'Hal: It only takes one.', 'Wren: Two’s quicker.'], look: 'Look in', april: ['Pim: Is there another you in there?', 'No. That’s just us.', 'Wren: Then we’re all home.'], shut: ['Hal: That was the last way in.', 'Wren: I was the last one out.'], road: ['Pim: I didn’t feel ANYTHING.', 'Pim: Where do I splash?', 'Hal: It’ll rain.'],
+  // Saturday: Pim asked in March. Everybody's line is something of theirs come round: the six (dusk.js), ninety catches (day.js), Frank, who says one word, and Hal's curtain (MORNING).
+  race: { title: 'Saturday', line: ['Pim: It’s SATURDAY. And the list’s DONE.', 'Walt: It WAS a six.', 'Dot: Don’t start. They’re racing.', 'Edie: Frank’s going to say it.'], go: ['Frank: Go.', 'Edie: WHAT DID HE SAY?'], name: 'Race Pim to the harbor', dee: 'Dee: NINETY-ONE!', mo: 'Mo: I make it forty.', hal: 'Hal: Come on! COME ON!',
+    lost: ['Pim: I WON! On a SATURDAY!', 'Best of three?'], won: ['Pim: Best of THREE!', 'Next Saturday.'], now: ['What happens now?', 'Wren: I don’t know. I’ve never had this one.'] },
   ticket: ['Hal: That’s the list. This is yours.'], one: ['ONE WAY', 'Homespoke', 'GOOD ANY DAY'], any: ['Any day?', 'Hal: That’s what it says.'], mark: 'It makes a good bookmark', extra: 'A loose board', new_: ['That wasn’t there before.', 'Hal: On the bridge. It’s come loose.', 'Wren: I’ll hold the other end.'], fold: 'Go and look',
   end: 'The end', list: 'A loose board, the bridge', shop: ['She’s had three coffees and she’s paid for none of them.', 'That ticket’s good any day. No hurry.'], book: 'Finished. There’s a train ticket in it', say: 'That’s the story. It’s October, and nobody’s in a hurry.',
 };

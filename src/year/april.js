@@ -2,6 +2,7 @@
 // is you. You follow yourself through the town, unseen, to the flooded green (street.js), and through that to the April before, where Wren still is, by her tree. Then home the same way, before both of them dry up.
 // Nothing here may disagree with dusk.js: the hour, where you ride, what is said. All the words are in words.js.
 import * as THREE from 'three';
+import { REPAIRS } from '../world.js';
 import { handy } from '../owners/scene.js';
 import { set } from '../momentStage.js';
 import { lantern } from '../momentThings.js';
@@ -56,7 +57,7 @@ export function steps(D) {
     town(); fill(0xd9c2ff, 0x8a6a52, 0.7); const Q = water(D, { month: MONTH, sides: { here: { ...RAIN, name: '' }, there: NIGHT } }), NOW = Q.SIDE.there; Q.set({ as: SOMEBODY, tools: false, hour: 16.5, month: MONTH }); const p = P.puddle, H = Q.hole({ ...p, heading: 0, a: 1.9, b: 1.6 }); Q.mirrored(p);
     let you = null; S.dark = 1; S.par(S.fade(0, 0.8));
     yield* Q.into({ way: D.spread([[-117, 79], [-120, 84], [-123, 92], [-125, 101], [-126.6, 108], [p.x, p.z], [-125.8, 122], [-124.2, 128]]), H, name: W.in, easy: 5, after: 0.05 }); NOW.look = 0; D.host.month(OCT); october(true); Q.side('there');      // (the real month from here on, for the dusk that goes with it)
-    M.show.lamps = 3; you = D.cyclist(COAT, FIRST.bike); const L = lantern(), lay = () => { L.root.position.set(you.x + Math.sin(you.heading) * 0.8, height(you.x, you.z) + 0.75, you.z + Math.cos(you.heading) * 0.8); }; L.lit(1); S.add(L.root); L.root.scale.setScalar(0.55); you.go([[-122.6, 143], [-124.4, 134], [-126.6, 126], [-128.6, 117], [-128.8, 109], [-126.5, 101], [-123, 92]], { v: 4.6 }); you.v = 4.6; S.par((function* () { while (!you.stopped) { lay(); yield; } })());
+    M.show.lamps = 2; you = D.cyclist(COAT, FIRST.bike); const L = lantern(), lay = () => { L.root.position.set(you.x + Math.sin(you.heading) * 0.8, height(you.x, you.z) + 0.75, you.z + Math.cos(you.heading) * 0.8); }; L.lit(1); S.add(L.root); L.root.scale.setScalar(0.55); you.go([[-122.6, 139], [-124.4, 133], [-126.6, 126], [-128.6, 117], [-128.8, 109], [-126.5, 101], [-123, 92]], { v: 4.6 }); you.v = 4.6; S.par((function* () { while (!you.stopped) { lay(); if (M.show.lamps < 4) { const l = REPAIRS.lamps[M.show.lamps]; if (Math.hypot(l.x - you.x, l.z - you.z) < 9) { M.show.lamps++; sound.tock(0.4); } } yield; } })());      // (you light the lane as you go by, as you did: dusk.js)
     let said = 0, gone = 0; yield* D.rideTo({ way: D.spread([[p.x, p.z], [-125.8, 122], [-124.2, 128], [-121.6, 143], [-124.5, 151], [-128, 158.5], [-144, 160], [-172, 161]]), name: '', within: 6, until: () => gone > 5, set: false, clear: false, marks: false, stop: false, during: dt => { const d = Math.hypot(you.x - b.x, you.z - b.z); if (!said && d < 13) { said = 1; S.say(W.hello, 1.6); sound.tone({ type: 'sine', freq: 1320, len: 0.5, vol: 0.05 }); } if (said) gone += dt; if (said === 1 && gone > 2.6) { said = 2; S.say(W.me, 2.4); } } });
     yield* S.fade(1, 0.7);
   }
