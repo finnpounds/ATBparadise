@@ -6,6 +6,7 @@
 //
 // What it costs: grass is drawn by the cell, fewer blades further off (NEAR); leaves cast their shadow by a third as many, bigger ones.
 import * as THREE from 'three';
+import { createTreehouse, TRUNK } from './treehouse.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -18,6 +19,9 @@ const G0 = land(0, 0), y = (x, z) => land(x, z) - G0;
 const GREEN = 0x7f9a35, LIME = 0x98a83c, GOLD = 0xc79a35, DEEP = 0x5f8238, PINK = 0xe7a3b2;
 const TREES = [[-6.2, 11, 11, GREEN, 1.3, 0.12], [12.5, 15, 10, PINK, 1.2, -0.1], [-15, 21, 13, LIME], [-12, 6, 10, DEEP], [19, 24, 12, GREEN], [15, 6.5, 9, LIME], [-22, 32, 13, GOLD], [27, 33, 13, DEEP], [-9.5, 31, 9, LIME, 0.8],
   [-30, 22, 14, GREEN, 0.8], [33, 20, 14, LIME, 0.8], [-6, -9, 12, GREEN], [9, -10, 12, LIME], [-14, -20, 13, DEEP, 0.8], [13, -26, 13, GOLD, 0.8]];
+
+// The stall lord's, last and with dice of its own (the tenth number), so that nothing else in the park moves: finer leaves, and more of them, since you stand among them.
+const HOME = [TRUNK[0], TRUNK[1], TRUNK[2], GREEN, 1.2, 0.06, 4711];
 
 const SKY = `
 uniform vec3 uS, uLow, uMid, uHigh, uTop, uGlow, uCloud, uShade; uniform float uT;
@@ -88,7 +92,8 @@ export function createPark(scene) {
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const bark = new THREE.MeshLambertMaterial({ vertexColors: true }), leaf = through({ map: tex, alphaTest: 0.42 }, 0.42, false, 'leaf'), ghost = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, colorWrite: false, depthWrite: false });
     const DAY = V(0.42, 0.4, 0.82).normalize();
-    for (const [x, z, size, hue, dense = 1, lean = 0] of TREES) {
+    for (const [x, z, size, hue, dense = 1, lean = 0, own] of [...TREES, HOME]) {
+      const dice = seed; if (own) seed = own;
       const bp = [], bn = [], bc = [], bi = [], lp = [], ln = [], luv = [], lc = [], li = [], sp = [], suv = [], si = [], ends = [], base = V(x, y(x, z) - 0.15, z), b0 = C(0x6a5240), b1 = C(0x8d745a);
       const limb = (a, b, r0, r1) => { const d = b.clone().sub(a).normalize(), u = V(0.31, 0.2, 0.93).cross(d).normalize(), v = d.clone().cross(u), n = bp.length / 3, S = 9;
         for (const [p, r] of [[a, r0], [b, r1]]) for (let i = 0; i <= S; i++) { const t = i / S * 6.283, o = u.clone().multiplyScalar(Math.cos(t)).addScaledVector(v, Math.sin(t)), at = p.clone().addScaledVector(o, r); bp.push(at.x, at.y, at.z); bn.push(o.x, o.y, o.z); const k = b0.clone().lerp(b1, 0.5 + 0.5 * Math.sin(i * 7.3 + p.y)); bc.push(k.r, k.g, k.b); }
@@ -97,9 +102,9 @@ export function createPark(scene) {
         if (!lvl) return; const n = lvl > 2 ? 4 : 3, t0 = R(0, 6.28); for (let i = 0; i < n; i++) { const t = t0 + i / n * 6.283 + R(-0.4, 0.4); grow(a, d.clone().multiplyScalar(lvl > 2 ? 0.75 : 0.7).add(V(Math.cos(t), 0, Math.sin(t)).multiplyScalar(R(0.6, 0.95))).normalize(), len * R(0.62, 0.8), r * 0.62, lvl - 1); } };
       limb(base, base.clone().add(V(0, 0.5, 0)), size * 0.062, size * 0.042); grow(base.clone().add(V(0, 0.4, 0)), V(lean, 1, 0).normalize(), size * 0.3, size * 0.04, 3);
       const mid = V(); ends.forEach(e => mid.add(e)); mid.divideScalar(ends.length); mid.y -= size * 0.12;
-      const c0 = C(hue), k = C(), far = Math.hypot(x, z) > 24; let nth = 0;
-      for (const e of ends) for (let i = 0, m = Math.round((far ? 7 : 13) * dense); i < m; i++) {
-        const p = e.clone().add(V(R(-1, 1), R(-0.8, 0.8), R(-1, 1)).multiplyScalar(size * 0.085)), s = size * R(0.040, 0.062) * (far ? 1.35 : 1), N = p.clone().sub(mid).normalize(), u = V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(), v = V(R(-1, 1), R(-1, 1), R(-1, 1)).cross(u).normalize(), n = lp.length / 3;
+      const c0 = C(hue), k = C(), far = !own && Math.hypot(x, z) > 24; let nth = 0;
+      for (const e of ends) for (let i = 0, m = Math.round((far ? 7 : own ? 34 : 13) * dense); i < m; i++) {
+        const p = e.clone().add(V(R(-1, 1), R(-0.8, 0.8), R(-1, 1)).multiplyScalar(size * 0.085)), s = size * R(0.040, 0.062) * (far ? 1.35 : own ? 0.5 : 1), N = p.clone().sub(mid).normalize(), u = V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(), v = V(R(-1, 1), R(-1, 1), R(-1, 1)).cross(u).normalize(), n = lp.length / 3;
         k.copy(c0).offsetHSL(R(-0.018, 0.018), R(-0.05, 0.05), R(-0.03, 0.04)).multiplyScalar(0.5 + 0.6 * Math.min(1, p.distanceTo(mid) / (size * 0.38)));
         const casts = nth++ % 3 === 0, sn = sp.length / 3;
         for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -109,7 +114,7 @@ export function createPark(scene) {
         li.push(n, n + 1, n + 2, n, n + 2, n + 3); if (casts) si.push(sn, sn + 1, sn + 2, sn, sn + 2, sn + 3);
       }
       const t = new THREE.Mesh(geo(bp, bn, bc, bi), bark), l = new THREE.Mesh(geo(lp, ln, lc, li, luv), leaf), s = new THREE.Mesh(geo(sp, null, null, si, suv), ghost);
-      t.castShadow = t.receiveShadow = l.receiveShadow = s.castShadow = true; scene.add(t, l, s);
+      t.castShadow = t.receiveShadow = l.receiveShadow = s.castShadow = true; scene.add(t, l, s); if (own) seed = dice;
     } }
 
   // ---- The sky, the hills over the water, the lake ----
@@ -134,6 +139,8 @@ export function createPark(scene) {
   const petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.035, 0.05), new THREE.MeshLambertMaterial({ color: 0xf2b6c4, side: THREE.DoubleSide, emissive: 0x4a2028 }), 70), falling = Array.from({ length: 70 }, () => ({ x: R(5, 17), z: R(7, 21), h: R(0, 7), s: R(0.35, 0.7), a: R(0, 6) }));
   petals.frustumCulled = false; scene.add(petals);
 
+  const house = createTreehouse(scene, y);
+
   // ---- The hours ----
   // Each a color at mid afternoon, late afternoon, and as the sun goes down.
   const HOURS = { uLow: [0xcfe0ea, 0xf0dcc0, 0xfccb9c], uMid: [0xb4d2ea, 0xe0d2c6, 0xefcfbf], uHigh: [0x7fb2e0, 0x88b0d8, 0xa2bfdf], uTop: [0x3f7fc8, 0x4378b8, 0x6d99ce], uGlow: [0x5a5040, 0xa8764a, 0xffcf90], uCloud: [0xffffff, 0xfff0dc, 0xffdcc2], uShade: [0xb4c0d0, 0xb8b0bc, 0xbcb3c8], uHaze: [0xc4d6e2, 0xecd2b0, 0xffd3a8] };
@@ -142,7 +149,7 @@ export function createPark(scene) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   let T = 0;
   function frame(dt, camera, day) {
-    T += dt; U.uT.value = T;
+    T += dt; U.uT.value = T; house.frame(T, frame.on ?? 0);
     const up = (38 - 24.5 * day) * Math.PI / 180, round = 0.95 - 0.505 * day;                     // it comes down over the water, a little to the left of your friends
     U.uS.value.set(Math.sin(round) * Math.cos(up), Math.sin(up), Math.cos(round) * Math.cos(up));
     for (const [id, list] of hours) at(list, day, U[id].value);
@@ -151,6 +158,8 @@ export function createPark(scene) {
     for (const c of cells) { const d = Math.max(0, camera.position.distanceTo(c.mid) - CELL * 0.6), i = NEAR.findIndex(n => d < n[0]); let k = 0; if (i >= 0) { const a = i ? NEAR[i - 1] : [0, 1]; k = a[1] + (NEAR[i][1] - a[1]) * (d - a[0]) / (NEAR[i][0] - a[0]); } c.g.count = Math.ceil(c.n * k); c.g.visible = k > 0; }
     falling.forEach((p, i) => { p.h -= p.s * dt; if (p.h < 0) p.h = 7; const x = p.x - (7 - p.h) * 0.9 + 0.3 * Math.sin(T + p.a), z = p.z - (7 - p.h) * 0.5 + 0.3 * Math.cos(T * 0.8 + p.a); M.compose(V(x, y(x, z) + 0.02 + p.h, z), Q.setFromEuler(E.set(T * 1.7 + p.a, p.a, T + p.a)), V(1, 1, 1)); petals.setMatrixAt(i, M); }); petals.instanceMatrix.needsUpdate = true;
   }
-  const free = (x, z) => Math.abs(x) < 21 && z > -15 && y(x, z) > LAKE + 0.35 && !TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] * 0.06 + 0.4) && Math.hypot(x + 4.3, z - 7.7) > 1.2;
-  return { y, free, frame, sun };
+  // Shadows are only drawn round one place at a time: the lawn, or the treehouse.
+  const lit = p => { sun.target.position.set(...(p ?? [0, 0, 13])); };
+  const free = (x, z) => Math.abs(x) < 21 && z > -15 && y(x, z) > LAKE + 0.35 && ![...TREES, HOME].some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] * 0.06 + 0.4) && Math.hypot(x + 4.3, z - 7.7) > 1.2;
+  return { y, free, frame, sun, house, lit, stand: on => { frame.on = on; } };
 }
