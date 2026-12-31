@@ -5,7 +5,7 @@
 import './unspeckle.js';
 import * as THREE from 'three';
 import { makeHill, makeStreet, makeLand, HALF, SHOULDER, START } from './boardhill.js';
-import { newBoard, step, speed, angle, switched, heelside, autopilot, hips, trigger, fitted, WHEELS, FEEL, BOARD, BOARDS } from './board.js';
+import { newBoard, step, speed, angle, switched, heelside, autopilot, shoulders, trigger, fitted, WHEELS, FEEL, BOARD, BOARDS } from './board.js';
 import { buildBoard, buildRider, poseAll, buildLines, boardFrame, thaneOf } from './boardlook.js';
 import { setupOf, part } from './boardparts.js';
 const bestKey = () => (set.place === 'street' ? 'street ' : '') + (b?.W.part ?? b?.wheels ?? set.wheels);
@@ -377,7 +377,7 @@ function readInput(dt) {
     crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK || (pop && S.full) ? 1 : 0), pop, flick, scoop,
     press: (B(5) > 0.5 || k('KeyX') ? 1 : 0) - (B(4) > 0.5 || k('KeyZ') ? 1 : 0),     // R1 the nose, L1 the tail
     lean: clamp(-dead(pad?.axes[0] ?? 0) + keyLean - touch.lean, -1, 1),
-    slide: popping ? 0 : clamp(hips(-dead(pad?.axes[2] ?? 0, 0.14)) + keySlide - touch.slide + trigger(S, B(7), -dead(pad?.axes[0] ?? 0) + keyLean, b), -1, 1),     // the right stick, the keys, or R2
+    ...(popping ? { slide: 0 } : (({ slide, round, shoulder }) => ({ slide: clamp(slide + keySlide - touch.slide, -1, 1), round, shoulder }))(shoulders(S, -dead(pad?.axes[2] ?? 0, 0.14), trigger(S, B(7), -dead(pad?.axes[0] ?? 0) + keyLean, b)))),     // R2 slides (or the keys, or touch); the right stick is the shoulders (board.js shoulders)
     tuck: Math.max(B(6), k('KeyW') || k('ArrowUp') ? 1 : 0, touch.tuck),        // L2 (it was R2 until R2 became the slide)
     brake: Math.max(b?.air ? 0 : B(2), k('KeyS') || k('ArrowDown') ? 1 : 0, touch.foot),    // □ on the ground is a foot down
     push: B(0) > 0.5 || k('Space') || t('Space'),
@@ -599,7 +599,7 @@ function frame(dt, pad, i, ui) {
   hud.wobble.style.opacity = b.shake > 0.3 && !b.fall ? 1 : 0;
   const [id, name] = DIALS[set.dial];
   hud.dial.innerHTML = `${name} <b>${pct(set.feel[id])}</b><br><span style="opacity:.8">${usingPad ? 'D-pad ↑ ↓ picks, ← → turns' : '- = turns it, more in the menu'}</span>`;
-  const keysText = usingPad ? 'L stick  lean      L2  tuck, a little is low      R2  slide: a little is a little      □  foot down      L3  a sip, or a drag\nR stick  slide either way: push it over, ease it back\n✕  push; with L2, or fast: glove down, to corner harder      △  again      L1 R1  another bend      Options  menu' + (b.kit.pop ? '\nR stick back, then flick forward  ollie      flick off to a side  flip      back to a side first  shove-it      L stick in the air  spin' : '')
+  const keysText = usingPad ? 'L stick  lean      L2  tuck, a little is low      R2  slide: a little is a little      □  foot down      L3  a sip, or a drag\nR stick  shoulders: into a carve turns harder; in a slide, round to a 180 or back; thrown right over alone, a 180\n✕  push; with L2, or fast: glove down, to corner harder      △  again      L1 R1  another bend      Options  menu' + (b.kit.pop ? '\nR stick back, then flick forward  ollie      flick off to a side  flip      back to a side first  shove-it      L stick in the air  spin' : '')
     : 'A D  lean      W  tuck      S  foot down      V  a sip      N  a drag\nJ L  slide (hold; Shift for right round)      Space  push\nR  again      [ ]  another bend      Esc  menu' + (b.kit.pop ? '\nK  ollie (hold, let go)' + (b.kit.tricks === false ? '' : '      K with J or L  flip      K with Shift  shove-it      A D in the air  spin') : '');
   if (hud.keys.textContent !== keysText) hud.keys.textContent = keysText;
   if (drawing) renderer.render(scene, camera);

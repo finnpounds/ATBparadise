@@ -145,7 +145,7 @@ Finn, 2026-12-28, a fourth time: "longboarding feels too twitchy, but the body m
   the Cruiser: the stick eight tenths over was 22 degrees a second at 29 mph; held there through an R2 slide it was 129 a second as the wheels came back
   into line at 10 mph, then 90 to 117 for as long as it was held, winding tighter as the board slowed. Right over at 8 mph was 167 degrees a second, and a
   flick of 0.15 s turned you 25 degrees. So the same thumb did five times as much out of every slide, and at pushing speed.
-- **Now** (`round` on each board in board.js): the stick never asks for a faster turn than `round`: 60 degrees a second on the downhill board, 74 on the
+- **Now** (`round` on each board in board.js): the stick never asks for a faster turn than `round`: 60 degrees a second on the downhill board (69 since 2026-12-31), 74 on the
   Cruiser, 137 on the park board (which is as it was, near enough). Under about 18 mph the stick is so a rate of turn, the same at 6, 10 and 15 mph;
   over it nothing has changed. And a slide never swings your way round faster than that either (`HOOK` 1), so a hook-up at 10 mph is 75 degrees a
   second at most. The same slide as above: 23 degrees a second before, never over 75 after. A flick at 8 mph turns you 11 degrees.
@@ -240,6 +240,17 @@ Finn, 2026-12-29: "make it so you can push even harder in the game, up to a much
   the park board. ✕ held from a stop on the flat: 14 mph in 2 s, 24 in 4, 27 in 6, 28 at most (it was 10, 16, 18 and 18). Each push is still 0.9 s.
 - The glove is still ✕ with L2 held, so there is no clash under 28 mph: no L2, ✕ pushes. Over 28 mph ✕ is the glove without L2 as well.
 - **Guesses, unfelt:** both numbers. A strong skater pushes to the low 20s on the flat; 28 is the game's.
+
+## The longboard: the right stick is your shoulders, and more turn (2026-12-31)
+- Finn, having ridden the downhill topmount: "your left stick ... is kind of like your feet and hips. So you can sort of just like do chill little carves back and forth if you just do the left stick. But then the right stick is like your shoulders ... you should be able to use the shoulders type stick to like, I don't know, do 180s or something. I think that the current thing is good ... but it's like a little bit of redundancy in the controls somehow, and like you don't feel like you have a ton of control. Like I think the wheels should have just a touch more grip. And it should like turn you more. And the hookup, yeah, I don't know."
+- **The redundancy** was the right stick across and R2 doing the same slide. Now R2 is the slide and the right stick is the shoulders (`shoulders` in board.js, read by skating.js and boarding.js; `i.round` and `i.shoulder` for `step`):
+  - **In a slide (R2 held):** turned the slide's way they bring the board on round, right over is a 180 you drive and ride away from switch; turned back they take up to `BACK` 0.6 off its angle (R2 at 0.6: 48 degrees, 20 turned back).
+  - **In a carve (no R2):** turned the way you lean they wind you in: the stick asks `WIND` 0.2 more of the wheels' grip and `round` is `WOUND` 0.3 faster. At 30 mph the lean stick right over is 0.92 g, wound in 1.12; at 9 mph 0.49 and 0.61. By themselves they turn you a little (`ALONE`, 0.17 g). They never break the wheels loose.
+  - **Thrown right over alone** (past `THROWN` 0.85) they still take the board round, the old flick 180, and that slide lasts until the stick is nearly home. So the right stick held part way no longer slides: that is R2's.
+  - The keys (J, L), touch, the skis and the computer rider are as they were.
+- **More turn.** `hold` is 0.92 easing to 0.60 from 40 mph (0.9 to 0.55), `round` on the downhill board 1.2 rad/s (1.05). Lean right over at 30 mph: 0.92 g (0.86); at 40, 0.82 (0.71); slow, 69 degrees a second (60). Hook-ups keep the old limit (`swing` 1.05 on the board; the Cruiser's and park board's are their `round` as before).
+- **Grip:** the wheels' own numbers are unchanged. Raising them 4% made let-go slides on race and freeride wheels throw you (boardcheck); what you feel as grip in a carve is `hold`, which went up. If Finn meant grip in a slide, that is `slide` on the wheel: ask.
+- **Not changed:** the hook-up ("I don't know"). Guesses, unfelt: every size here; whether the shoulders should wind a carve or only work in slides.
 
 ## Side missions: a mark you can see, a button that always works (2026-12-30)
 
