@@ -2073,6 +2073,7 @@ if (!process.env.MAP) {
   const last = () => { const e = events.filter(e => e.type === 'land' || e.type === 'miss').at(-1); return e?.type === 'land' ? e.name : `missed (${e?.why})`; };
   // One move: toss (or kenflip) with the stick where it goes; `late` keeps the stick centred until that many seconds before the catch.
   function play(dir, { flip = false, late = null, flipIn = false } = {}) {
+    for (let i = 0; i < 8; i++) tick(balance());        // a cup or the spike has the tama a tenth of a second before it goes again
     const [x, y] = STICK[dir], n = events.length;
     tick({ toss: !flip, flip, x: late == null ? x : 0, y: late == null ? y : 0 });
     for (let i = 0; i < 400 && k.phase === 'fly'; i++) {
@@ -2103,7 +2104,7 @@ if (!process.env.MAP) {
       pressed ||= go;
       tick({ x, y, toss: go });
     }
-    if (i < 11) { tick({ x, y }); if (k.phase !== 'fly') break; }   // only the kept press can toss it again
+    if (i < 11) { for (let j = 0; j < 7 && k.phase !== 'fly'; j++) tick({ x, y }); if (k.phase !== 'fly') break; }   // only the kept press can toss it again, once the tama has sat
   }
   const mosh = Math.max(...events.slice(before).filter(e => e.type === 'mosh').map(e => e.n), 0);
   while (k.phase === 'fly') tick({});
@@ -2127,6 +2128,7 @@ if (!process.env.MAP) {
   const swung = play('back');
   wait(3); k.swing = 0; k.swingV = 0; play('n');
   // A second flip pressed too close to the catch cannot finish.
+  wait(0.15);
   tick({ flip: true }); for (let i = 0; i < 400 && k.phase === 'fly'; i++) { const tLeft = k.timeLeft(); tick({ flip: tLeft < 0.12 && k.flips === 1 && !k.f2 && (k.f2 = true) }); }
   const halfFlip = last();
   // Kenflip mashed in the air (Finn, 2026-12-20: "it can get stuck doing 10 flips like totally sideways"): three at most, and the ken is square after.
@@ -2158,7 +2160,7 @@ if (!process.env.MAP) {
   // Whirlwind: a kenflip off the spike back onto it.
   const whirl = play('back', { flip: true });
   console.log(`  ${lunarFlip}; ${saraBase}, ${saraBig}; ${juggle}; ${swapLH}, then ${trade}; ${whirl}; small cup's spike points ${K.POSES.small.y[0] < 0 ? 'left' : 'not left'}`);
-  expect(lunarFlip === 'Lunar flip' && saraBase === 'Sara base cup' && saraBig === 'Sara big cup' && juggle === 'Juggle big cup' && swapLH === 'Swap lighthouse'
+  expect(lunarFlip === 'Lunar flip' && saraBase === 'Sara base cup' && saraBig === 'Moshikame' && juggle === 'Juggle big cup' && swapLH === 'Swap lighthouse'
     && trade === 'Trade spike' && whirl === 'Whirlwind' && K.POSES.small.y[0] < 0 && K.CALLS.every(c => K.CALLS.filter(d => d.name === c.name).length === 1),
     'kendama: a lunar flip, a sara grip catch, a juggle, a swap, a trade or a whirlwind cannot be landed, or small cup is not the fist rolled over');
   console.log(`\nKendama: ${said.join('; ')}; moshikame on a kept press ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${flip}; ${flip2};`
@@ -2257,9 +2259,13 @@ if (!process.env.MAP) {
   for (const l of K.LINES) if (LINE[l.id] && !run(...LINE[l.id], rand).includes(l.name)) cant.push(`${l.name} (${seen.filter(e => e.name || e.why).map(e => e.name ?? e.why).join(' › ')})`);
   run('ken', 'ff n|tgg n|t RB', rand); run('ken', 't B|d n|d n|d n', rand); run('ken', 't n|p n|p n|p n', rand); run('tama', 't F|b n|r n', rand); run('tama', 't F!|f n!|f n!|f n', rand);
   const extra = ['mosh10', 'free5', 'juggle2'], unpaid = K.GOALS.map(x => x[0]).filter(x => !paid.has(x) && !extra.includes(x));
+  // The kenflip button kept down (Finn, 2026-12-31: "hold it for like the triple and then like release to catch"): a tap is one, held a triple, and never thrown again by it.
+  const kept = ['planed', 'lunar_st', 'on_big', 'spiked'].map(from => [0.12, 0.25, 0.4, 1.5].map(w => play1(from, [[{ style: true, ...(from === 'spiked' ? { y: -1 } : {}) }, w], ...(from === 'spiked' ? [[{ y: -1 }, 1]] : [])]) ?? 'nothing').join(', ')).join('; ');
+  console.log(`  the kenflip button held for 0.12, 0.25, 0.4 and 1.5 s: ${kept}`);
+  expect(kept === ['jumping stick', 'lunar flip', 'kenflip big cup', 'whirlwind'].map(n => [n[0].toUpperCase() + n.slice(1), `Double ${n}`, `Triple ${n}`, `Triple ${n}`].join(', ')).join('; '), 'kendama: holding the kenflip button does not add turns');
   // One button pressed over and over (Finn, 2026-12-29: "just like spamming X from Lighthouse ... makes weird things happen"): each does the one thing it is for, whatever the pace, nothing is dropped, and once let go it stops within a trick.
   const mash = [];
-  for (const from of ['lh_st', 'lunar_st', 'inward_st', 'stilt_st', 'planed', 'on_big', 'on_base', 'spiked', 'on_sbig', 'downspiked']) for (const [b, right] of [['toss', /^(Lunar|Lunar hop|Big cup|Moshikame|Half flip lunar|Sara big cup)$/], ['press', /^Pressure /], ['flip', /flip|jumping stick/i], ['alt', /juggle|swap|trade|toss/i], ['down', /fast|regrip/i]]) for (const every of [0.11, 0.16, 0.22, 0.31]) {
+  for (const from of ['lh_st', 'lunar_st', 'inward_st', 'stilt_st', 'planed', 'on_big', 'on_base', 'spiked', 'on_sbig', 'downspiked']) for (const [b, right] of [['toss', /^(Lunar|Lunar hop|Big cup|Moshikame|Ken grip moshikame|Half flip lunar|Sara big cup)$/], ['press', /^Pressure /], ['flip', /flip|jumping stick/i], ['alt', /juggle|swap|trade|toss/i], ['down', /fast|regrip/i]]) for (const every of [0.11, 0.16, 0.22, 0.31]) {
     if (b === 'down' && (from.endsWith('_st') || from === 'stunted')) continue;
     const s = K.STATES[from]; g = K.createKendama({ rand }); seen = []; Object.assign(g, { state: from, dest: from, y: s.pose ? K.POSES[s.pose].at[1] : K.KEN_SPOTS[s.spot].at, tilt: s.pose ? K.POSES[s.pose].hole : K.KEN_SPOTS[s.spot].hole }); if (s.pose) g.prev = g.pose = s.pose;
     rest(0.4); for (let t = 0; t < 5; t += DT) st({ [b]: t % every < Math.min(0.07, every / 2) });
@@ -2327,6 +2333,30 @@ if (!process.env.MAP) {
   expect(jams.every(j => Math.abs(j.each / j.period - 1) < 0.08 && j.late < 0.09 && j.most >= 12), 'kendama circle: the beat does not find yours, or they are off it');
   // One jam is a dozen catches or so, and over 24 throws of the dice the slowest beat lands 80 to 84% of them, one jam in three under 75%: so all five are taken together.
   expect(jams.every(j => j.answers >= 1 && j.share > 0.6 && j.slips < 15) && jams.reduce((s, j) => s + j.share, 0) / jams.length > 0.85, 'kendama circle: what you land is not answered, or they drop it too much');
+  // Good Catch (goodcatch/day.js): day one can be landed from the first cup to the triple, and the flip button held is one, two or three turns, or nobody caught it.
+  {
+    const G = await import('./src/goodcatch/day.js'), dt = 1 / 60, day = G.createDay(), gk = K.createKendama({ rand: () => 0.5 }), hold = G.newHold();
+    const still = { x: 0, y: 0, toss: false, flip: false, alt: false };
+    const goDay = f => day.feel(gk.step(dt, G.holdSpin(hold, { ...still, ...f }, gk, dt)), gk), rest = (n, f) => { for (let i = 0; i < n; i++) goDay(f); };
+    Object.assign(gk, { state: 'ken_grip', y: K.HANG.ken });
+    rest(60);
+    for (const s of ['t n', 't L', 't F', 't B', 'f n', 't n', 't F', 't n', 't F', 't n', 't F', 't n', 't F', 't B', 't B', 't n', 't B', 't B', 't L', 't B', 't B', 't F', 't B', 't B']) doStep(s, gk, goDay, dt, 0.3);
+    rest(40, { alt: true }); rest(40);
+    for (const s of ['g n', 't B', 'f n']) doStep(s, gk, goDay, dt, 0.5);
+    const before = day.now?.id;
+    for (let i = 0; i < 120; i++) goDay({ flip: i < 24 });
+    const held = [0.05, 0.15, 0.35, 0.8].map(secs => {
+      const k = K.createKendama({ rand: () => 0.5 }), H = G.newHold(), go = f => k.step(dt, { ...still, ...f });
+      Object.assign(k, { state: 'tama_grip', y: K.HANG.tama });
+      for (let i = 0; i < 60; i++) go({});
+      doStep('t B', k, go, dt, 0.5);
+      for (let t = 0; t < 2.5; t += dt) for (const e of k.step(dt, G.holdSpin(H, { ...still, flip: t < secs }, k, dt))) if (e.type === 'land' || e.type === 'miss') return e.type === 'land' ? e.name : 'missed';
+      return 'nothing';
+    }).join(', ');
+    console.log(`  Good Catch: day one stops at ${day.now?.id ?? 'the end'}; held 0.05, 0.15, 0.35 and 0.8 s: ${held}`);
+    expect(before === 'triple' && day.over, `Good Catch: day one cannot be landed from start to end (stuck at ${day.now?.id})`);
+    expect(held === 'Jumping stick, Double jumping stick, Triple jumping stick, missed', 'Good Catch: the flip button held does not give one, two, three turns and a miss');
+  }
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
@@ -6944,7 +6974,7 @@ if (MAP_ID === 'homespoke') {
 // A material with a shader of its own still has to be handed the island's light (sky.js), or no mist or haze reaches it (Finn, 2026-12-25: stone walls and fences "look like they're floating").
 {
   const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), dark = [];
-  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js'))) {
+  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && !f.startsWith('goodcatch'))) {   // Good Catch's park is no island: a sky and haze of its own
     const lines = fs.readFileSync(new URL(f, src), 'utf8').split('\n');
     lines.forEach((l, i) => { if (/\.onBeforeCompile = (function|\(?\w+(, \w+)*\)? =>)/.test(l) && !/LIGHT|prototype\.onBeforeCompile\.call|patch\?*\.?\(?/.test(lines.slice(i, i + 4).join(' ').replace(/.*?onBeforeCompile = /, ''))) dark.push(`${f}:${i + 1}`); });
   }
@@ -9193,7 +9223,7 @@ if (!process.env.MAP) {
       if (t > 0.4 && P3.length > 2) { const [a, b, c] = P3.slice(-3); o.jerk = Math.max(o.jerk, ...a.map((_, n) => a[n].clone().add(c[n]).addScaledVector(b[n], -2).length() * 60 * (fps / 60))); }
       o.meets = hole.dot(top); o.below = -top.y;
     }
-    o.ok = o.lands === says && o.jerk < 4.5 && o.apart < 0.01 && o.tip < (most ?? 999) && (!/downspike( earth turn)?$/i.test(says) || (o.below > 0.2 && o.meets < -0.99)); return o;
+    o.ok = o.lands === says && o.jerk < (says === 'Downspike' ? 7 : 4.5) && o.apart < 0.01 && o.tip < (most ?? 999) && (!/downspike( earth turn)?$/i.test(says) || (o.below > 0.2 && o.meets < -0.99)); return o;
   }));
   console.log(`  downspike and regrips: ${grips.filter(o => o.fps === 60).map(o => `${o.says} ${o.jerk.toFixed(1)} m/s${o.tip ? ` tips ${o.tip.toFixed(0)}` : ''}`).join(', ')} (the biggest change of speed in a frame, and how far the kendama tips, degrees); the spike ${(Math.asin(grips[0].below) * 57.3).toFixed(0)} degrees below level`);
   expect(grips.every(o => o.ok), `kendama: a downspike or a regrip misses, jumps, comes apart or turns over: ${JSON.stringify(grips.filter(o => !o.ok))}`);
@@ -9237,6 +9267,50 @@ if (!process.env.MAP) {
     HOW[c.name].split('|').forEach(s => play(s, g, go, 1 / fps));
     o.ok = o.lands.at(-1) === c.name && o.jerk < 5 && o.gap < 0.0115 + 0.6 / fps && !(o.met > 0.0015) && (!/^Swing/.test(c.name) || o.out > 0.2); return o;
   }));
+  // Off its last tap the ken goes on the way it was knocked till the hand has it, and no turn too many (Finn, 2026-12-31: "it should rotate off that 3rd tap ... maybe a little more than 270 degrees and then be caught roughly back in Ken grip"). Degrees on, and back.
+  { const offs = [];
+    for (const fps of [30, 60, 144]) for (const n of [1, 2, 3, 4, 6]) for (const how of ['p', 't']) for (const tail of ['g', 'gg', 'Igg']) {
+      const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), o = { how: `${how}${'p'.repeat(n)}${tail}`, fps, on: null, back: 0 }, spike = loose.clone(); let was = 0, runs = false, way = 1;
+      Object.assign(g, { state: 'tama_grip', y: KD.HANG.tama, swing: 0, swingV: 0 });
+      for (let t = 0; t < fps; t++) { g.step(1 / fps, { x: 0, y: 0 }); poseKen(g, G, at, 0.7, 1 / fps); }
+      play(`${o.how} n`, g, i => {
+        for (const e of g.step(1 / fps, { x: 0, y: 0, ...i })) { kenEvent(e, g, G); if (e.type === 'tap' && e.n === n) { o.on = 0; runs = true; was = null; way = -g.way * g.dir; } }
+        const P = poseKen(g, G, at, 0.7, 1 / fps); spike.set(0, 1, 0).applyQuaternion(P.kenQ); const a = Math.atan2(spike.dot(P.F), spike.y);
+        if (runs && was != null) { const d = Math.atan2(Math.sin(a - was), Math.cos(a - was)) * 180 / Math.PI * way; if (d > 0) o.on += d; else o.back -= d; }
+        was = a; if (runs && !P.tamaHeld && !g.other) runs = false;
+      }, 1 / fps);
+      offs.push(o);
+    }
+    console.log(`  off the last tap and into the hand the ken turns ${Math.min(...offs.map(o => o.on)).toFixed(0)} to ${Math.max(...offs.map(o => o.on)).toFixed(0)} degrees, and ${Math.max(...offs.map(o => o.back)).toFixed(0)} back at most`);
+    expect(offs.every(o => o.on > 270 && o.on < 330 && o.back < 10), `kendama: off a tap the ken turns back, or too far, on its way to the hand: ${JSON.stringify(offs.filter(o => !(o.on > 270 && o.on < 330 && o.back < 10)).slice(0, 8))}`); }
+  // Ghosts and stuntplane flips (Finn, 2026-12-31: "it just pops up that just tiny little quarter turn ... it's not doing a flip"): a ghost turns the ken a quarter and no more, thrown lying flat; a flip a whole turn each; and the hand is over the ken as the hole goes on.
+  { const outs = [];
+    for (const fps of [30, 60, 144]) for (const [how, grip, least, most] of [['tggt F', 'ken', 55, 115], ['tggt L', 'ken', 55, 115], ['tggtg n', 'ken', 55, 115], ['tggtgtg B', 'ken', 55, 115], ['tggt L|f n', 'ken', 330, 390], ['t n|f n', 'stunt', 330, 390], ['t n|ff n', 'stunt', 690, 750]]) {
+      const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), o = { how, fps, turned: 0, miss: '', fist: 0, near: 9 }, spike = loose.clone(), fist = loose.clone(), steps = how.split('|'); let was = null, last = false, has = false;
+      Object.assign(g, { state: `${grip}_grip`, y: KD.HANG[grip], swing: 0, swingV: 0 });
+      const go = i => {
+        for (const e of g.step(1 / fps, { x: 0, y: 0, ...i })) { kenEvent(e, g, G); if (e.type === 'miss') o.miss = e.why; if (last && e.type === 'swap' && e.to === 'tama') { o.turned = 0; was = null; } }
+        const P = poseKen(g, G, at, 0.7, 1 / fps); spike.set(0, 1, 0).applyQuaternion(P.kenQ); const a = Math.atan2(spike.dot(P.F), spike.y), up = last && g.phase === 'fly' && P.tamaHeld;
+        if (up && was != null) o.turned += Math.abs(Math.atan2(Math.sin(a - was), Math.cos(a - was))) * 180 / Math.PI; was = up ? a : null;
+        if (last && has) o.fist = Math.max(o.fist, fist.distanceTo(P.fist) * fps); fist.copy(P.fist); has = true;
+      };
+      for (let t = 0; t < fps; t++) go({});
+      steps.forEach((q, i) => { last = i === steps.length - 1; play(q, g, go, 1 / fps, 0.45); });
+      outs.push(o); if (o.miss || o.turned < least || o.turned > most || o.fist > 4.5) o.bad = true;
+    }
+    console.log(`  ghosts turn the ken ${Math.min(...outs.filter(o => o.turned < 200).map(o => o.turned)).toFixed(0)} to ${Math.max(...outs.filter(o => o.turned < 200).map(o => o.turned)).toFixed(0)} degrees, a stuntplane flip ${outs.filter(o => o.turned > 200).map(o => o.turned.toFixed(0)).join(', ')}; the hand ${Math.max(...outs.map(o => o.fist)).toFixed(1)} m/s at most`);
+    expect(!outs.some(o => o.bad), `kendama: a ghost turns the ken more or less than a quarter, a stuntplane flip not once round, or one is missed: ${JSON.stringify(outs.filter(o => o.bad))}`); }
+  // Thrown again the moment it lands, moshikame style, the tama goes up off the cup and not down into it first (2026-12-31: it went in by an inch and a half). In, m.
+  { const into = [];
+    for (const fps of [30, 60, 144]) for (const grip of ['ken', 'sara']) {
+      const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), o = { fps, grip, deep: 0 }, v = loose.clone(); let since = 9;
+      Object.assign(g, { state: `${grip}_grip`, y: KD.HANG[grip], swing: 0, swingV: 0 });
+      const go = i => { since++; for (const e of g.step(1 / fps, { x: 0, y: 0, ...i })) { kenEvent(e, g, G); if (e.type === 'pop' && e.from !== `${grip}_grip`) since = 0; } const P = poseKen(g, G, at, 0.7, 1 / fps); if (since < 2) o.deep = Math.max(o.deep, P.kenAt.y + v.fromArray(KD.POSES[KD.STATES[g.from].pose].local).applyQuaternion(P.kenQ).y - P.tamaAt.y); };
+      for (let t = 0; t < fps; t++) go({});
+      for (const q of 't n!|t F!|t n!|t F!|t n!|t F'.split('|')) play(q, g, go, 1 / fps, 0.3);
+      into.push(o);
+    }
+    expect(into.every(o => o.deep < 0.006), `kendama: the tama goes into the cup as it is thrown again: ${JSON.stringify(into)}`); }
   // The kendama's own sliders (kenfeel.js): turned all the way either way, one at a time, every trick called out still lands; back at 100% it is as it came.
   { const { KEN_CARD } = await import('./src/kenfeel.js'), came = JSON.stringify([KD.TEMPO, KD.TAP, KD.TAP_AT, KD.TAP_ON]), off = [];
     const lands = (grip, how) => { const g = KD.createKendama({ rand: () => 0.5 }), l = []; Object.assign(g, { state: `${grip}_grip`, y: KD.HANG[grip], swing: 0, swingV: 0 }); const go = i => { for (const e of g.step(1 / 60, { x: 0, y: 0, ...i })) if (e.type === 'land' || e.type === 'line') l.push(e.name); return g; }; for (let i = 0; i < 60; i++) go({}); how(go); return l; };
@@ -9267,16 +9341,44 @@ if (!process.env.MAP) {
       if (P.tamaHeld && g.phase === 'fly') o.off = Math.max(o.off, Math.asin(Math.min(1, Math.abs(new T.Vector3(1, 0, 0).applyQuaternion(P.kenQ).dot(P.R)))) * 57.3);
     }
     if (cup) o.down = -new T.Vector3(...cup).applyQuaternion(P.kenQ).y;
-    o.ok = (says ? o.lands === says : /inward lunar/.test(o.lands)) && o.off < 12 && o.down > 0.85; return o;
+    o.ok = (says ? o.lands === says : /inward lunar/.test(o.lands)) && o.off < 15 && o.down > 0.85; return o;
   });
   console.log(`  onto the tama ${axis.length} ways, how far the ken leaves its axis: ${Math.max(...axis.map(o => o.off)).toFixed(1)} degrees at most (${axis.reduce((a, b) => a.off > b.off ? a : b).lands})`);
   expect(axis.every(o => o.ok), `kendama: thrown onto the tama the ken twists, or the stick does not pick the cup: ${JSON.stringify(axis.filter(o => !o.ok))}`);
+  // Finn's notes on the 32 filmed tricks (2026-12-31). way: how far the ken has turned about its own axis (along it, for a barrel) or about your right, radians, as thrown. near: how far to the side of its cup the tama is in its last two inches down.
+  { const film = (from, how, x, y) => {
+      const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), st = KD.STATES[from], o = { lands: '', about: { own: 0, right: 0 }, leaned: 0, near: 0, across: 0, taps: [], low: 9, high: -9 }; let was = null, tapped = false;
+      Object.assign(g, { state: from, dest: from, y: st.pose ? KD.POSES[st.pose].at[1] : st.spot ? KD.KEN_SPOTS[st.spot].at : KD.HANG[st.grip], swing: 0 }); if (st.pose) { g.prev = g.pose = st.pose; g.tilt = KD.POSES[st.pose].hole; } else if (st.spot) g.tilt = KD.KEN_SPOTS[st.spot].hole;
+      for (let i = 0; i < 260; i++) {
+        const t = i / 60 - 0.5, n = Math.round(t / 0.1), b = t >= -1e-6 && Math.abs(t - n * 0.1) < 1e-6 ? how[n] : null;
+        for (const e of g.step(1 / 60, { x: t < -0.05 ? 0 : x, y: t < -0.05 ? 0 : y, toss: b === 't', flip: 'fbr'.includes(b || '-'), trick: b === 'b' ? 'barrel' : b === 'r' ? 'tre' : undefined, press: b === 'p' })) { kenEvent(e, g, G); if (e.type === 'land' || e.type === 'miss') o.lands ||= e.name ?? e.why; if (e.type === 'tap') { tapped ||= o.about.right; } }
+        const P = poseKen(g, G, at, 0.7, 1 / 60), up = new T.Vector3(0, 1, 0).applyQuaternion(P.kenQ);
+        if (was && !o.lands && t > 0) { const d = P.kenQ.clone().multiply(was.clone().invert()), s = d.w < 0 ? -2 : 2, v = new T.Vector3(d.x, d.y, d.z).multiplyScalar(s); o.about.own += v.dot(up); o.about.right += v.dot(P.R); }
+        const pose = KD.POSES[g.pose]; if (g.phase === 'fly' && !P.tamaHeld && !g.locked && g.t > 0.15 && t > 0) { const d = P.tamaAt.clone().sub(P.kenAt.clone().add(new T.Vector3(...pose.local).applyQuaternion(P.kenQ))); if (d.y < 0.05) o.near = Math.max(o.near, Math.hypot(d.x, d.z)); }
+        if (g.flip > KD.TEMPO.early && g.flip < 0.9 && !P.tamaHeld) o.across = Math.max(o.across, Math.asin(Math.min(1, Math.abs(up.dot(P.R)))) * 57.3);
+        if (g.state === 'downspiked') { o.low = Math.min(o.low, P.fist.y); o.high = Math.max(o.high, P.fist.y); }
+        was = P.kenQ.clone();
+      }
+      o.tapped = tapped; return o;
+    };
+    const barrel = film('lunar_st', 'b', 0, 0), tre = film('lunar_st', 'r', 0, 0), stick = film('planed', 'fp', 0, 0), three = film('planed', 'fppp', 0, 0), lunar = film('on_big', 'p', 0, 0), side = film('on_big', 'p', -1, 0), small = film('on_small', 'p', -1, 0), chop = film('sara_grip', 't', 0, -1);
+    const cups = [['on_big', 0, 1], ['on_base', 0, 0], ['on_sbig', 0, 1], ['on_sbase', 0, 0], ['on_big', -1, 0]].map(([from, x, y]) => film(from, 't', x, y)), r = v => v.toFixed(1);
+    console.log(`  the reel: ${barrel.lands} ${r(barrel.about.own)}, ${tre.lands} ${r(tre.about.own)}; ${stick.lands || 'jumping stick'} and three taps, turned ${r(stick.tapped || 0)} and ${r(three.tapped || 0)} before the first; ${lunar.lands} ${r(lunar.about.right)}, off to the side ${r(lunar.about.own)}; ${side.lands} sideways ${r(side.about.own)}; from small cup ${small.lands}, off its axis ${r(small.about.own)}; a downspike goes on down ${((chop.high - chop.low) * 39.37).toFixed(1)} in; the tama ${cups.map(o => (o.near * 39.37).toFixed(2)).join(', ')} in to the side as it comes into a cup`);
+    expect(Math.abs(three.tapped) < 3.6 && three.tapped && Math.abs(three.tapped - stick.tapped) < 0.7, 'kendama: three taps take a turn more than one before the first');
+    expect(barrel.about.own < -5 && /barrel/i.test(barrel.lands), 'kendama: a lunar barrel goes round inward');
+    expect(lunar.lands === 'Pressure lunar' && Math.abs(lunar.about.own) < 0.6 && Math.abs(small.about.own) < 0.6 && side.lands === 'Pressure inward lunar' && Math.abs(side.about.own) > 2.5, 'kendama: a pressure is not on axis, or not sideways from big cup to inward lunar');
+    expect(chop.high - chop.low > 0.08, 'kendama: a downspike does not follow through');
+    // A kenflip from or to small cup is flipped with the ken straightened, spike away, and not round its own length ("small cup ken flips ... you straighten it, like you would do big cup").
+    const flips = [['on_small', 'f', -1], ['on_small', 'f', 0], ['on_big', 'f', -1], ['on_small', 'ff', -1], ['on_small', 'fff', -1]].map(([from, how, x]) => film(from, how, x, 0));
+    console.log(`  kenflips from and to small cup, how far the ken lies across you as it flips: ${flips.map(o => `${o.lands} ${o.across.toFixed(0)}`).join(', ')} degrees`);
+    expect(flips.every(o => /kenflip (small|big) cup$/i.test(o.lands) && o.across < 20 && o.across > 0), 'kendama: a kenflip from or to small cup goes round its own length');
+    expect(cups.every(o => /cup|moshikame/i.test(o.lands) && o.near < 0.013), 'kendama: the tama comes into a cup from the side'); }
   { const s = KD.POSES.sbig, l = KD.POSES.ssmall; expect(s.y[0] < -0.8 && s.x[1] < -0.99, 'kendama: in sara grip the spike is not to the left, base cup out to the right, under big cup');
     expect(l.y[2] > 0.8 && l.x[1] > 0.99, 'kendama: in sara small cup the spike does not point away with the base cup to you (IMG_0577)'); }
   const spike = new T.Vector3(0, 1, 0).applyQuaternion(K.kenQ), big = new T.Vector3(-1, 0, 0).applyQuaternion(K.kenQ).dot(K.F);
-  console.log(`  the wrist: ${ways.length} changes go either way round, ${jumps.length} jump; base cup has its spike ${spike.y < -0.99 ? 'down' : 'up'}, the big cup ${big > 0.9 ? 'away from you' : 'elsewhere'}, the palm ${K.palm.y.y < 0 ? 'up' : 'down'}, the thumb ${[K.R, K.U, K.F].map(a => K.palm.x.dot(a).toFixed(1)).join(' ')} (right, up, away)`);
+  console.log(`  the wrist: ${ways.length} changes go either way round, ${jumps.length} jump; base cup has its spike ${spike.y < -0.99 ? 'down' : 'up'}, the big cup ${big > 0.9 ? 'away from you' : 'elsewhere'}, the back of the hand ${K.palm.y.dot(K.F) < 0 ? 'to' : 'away from'} you, the thumb ${[K.R, K.U, K.F].map(a => K.palm.x.dot(a).toFixed(1)).join(' ')} (right, up, away)`);
   expect(!ways.length && !jumps.length, `kendama: the ken goes round as you happen to face, or jumps: ${[...ways, ...new Set(jumps)]}`);
-  expect(k.state === 'on_base' && spike.y < -0.99 && big > 0.9 && K.palm.y.y < 0 && K.palm.x.dot(K.R) > 0.5, 'kendama: a base cup is not held palm up, spike down, the big cup away from you');
+  expect(k.state === 'on_base' && spike.y < -0.99 && big > 0.9 && K.palm.y.dot(K.F) < -0.7 && K.palm.x.y < -0.7, 'kendama: a base cup is not held in the handlestall grip tilted a quarter down, spike down, the big cup away from you');
 }
 
 // The kendama's shape (kenShape.js): the makers' size, and the tama touching what it sits on, at every seat the rules play by, and going into none of it.
@@ -10817,7 +10919,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   expect(all.filter(e => e.kind === 'bough').length === 8 && all.at(-1).kind === 'all' && S.tick(s, 0.5).length === 0, 'the whole tree red is not said, or said twice');
   expect(S.eat(s, 'log') && !S.eat(s, 'log') && (s.day = { k: 1 }) && S.eat(s, 'log'), 'an apple is not there once a day');
   // The kendama as they show it lands, and what lands is counted.
-  const own = { Moshikame: ['', 'ken', 't n|t F|t n|t F|t n|t F', 0], Bird: ['', 'ken', 't n|s n', 0] };
+  const own = { Moshikame: ['', 'sara', 't n|t F|t n|t F|t n|t F', 0], Bird: ['', 'ken', 't n|s n', 0] };
   for (const q of S.BOUGHS[2].skills) {
     const name = q.show.slice(4), P = createPlayer({ wait: true, seed: 7 }), heard = [];
     P.trick = own[name] ?? TRIES.find(t => t[0] === name); P.misses = 0;

@@ -68,7 +68,7 @@ export const YEAR_STEPS = {
   aboard4: [['take4', 'One chapter']],
   real: [['heat', 'Ninety-six'], ['up', 'Snow, coming up'], ['cones', 'Her cones'], ['found', 'Sitting down for a minute'], ['ice', 'Over the ice'], ['july', 'Late']],
   lake: [['full', 'To the brim'], ['rope', 'Out to the end of it'], ['after']],
-  ball: [['ball', 'All together'], ['storm', 'The night it came down'], ['before', 'The whole fair'], ['home', 'Before they dry'], ['lift', 'The 4:10'], ['down', 'The long road'], ['after']],
+  ball: [['ball', 'All together'], ['storm', 'The night it came down'], ['before', 'The whole fair'], ['best', 'The best day ever'], ['close', 'Three of her'], ['home', 'Before they dry'], ['lift', 'The 4:10'], ['down', 'The long road'], ['after']],
   july: [['boat', 'Saturday']],
   low: [['stilts', 'Thirteen feet up'], ['jar', 'A jar on a brick'], ['jobs', 'Good plates'], ['fish', 'There goes the Fish'], ['pool', 'For Hal'], ['summer', 'Just tonight'], ['bag', 'The bottom of the bag'], ['quay'], ['call', 'A dinner plate'], ['buckets', 'Two buckets'], ['fill', 'Kettles, everybody'], ['after']],
   aboard5: [['take5', 'A chapter and a bit']],
@@ -82,7 +82,7 @@ export const YEAR_STEPS = {
   last: [['under', 'Does anybody mind?']],
   before: [['line', 'The night before you came'], ['ride', 'In no hurry'], ['window', 'It’s only the cat'], ['after']],
   first: [['papers', 'Two newspapers']],
-  homeward: [['grass', 'From the grass'], ['through', 'Two on a bike'], ['two', 'You’re late'], ['pothole', 'One pothole'], ['ticket', 'Good any day'], ['after']],
+  homeward: [['grass', 'From the grass'], ['through', 'Two on a bike'], ['two', 'You’re late'], ['pothole', 'One pothole'], ['saturday', 'Saturday'], ['ticket', 'Good any day'], ['after']],
 };
 // And of what is beside it.
 export const TRIP_STEPS = {

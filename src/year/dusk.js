@@ -72,7 +72,7 @@ export function steps(D) {
       if (!out && Math.hypot(p.x - b.x, p.z - b.z) < 14) {
         out = true; S.hint(); const y = height(p.x, p.z); who = D.cyclist(SOMEBODY, BIKE); const to = [[p.x, p.z], [p.x + 1.1, p.z + 9], [-124.2, 128], [-121.2, 143], [-125, 158]]; who.go(to, { v: 9.5 }); who.v = 9.5; const g = who.g; Q.sheet(V(p.x, y, p.z), { x: 0.05, z: 1 }, 260, 6); sound.dip(0, 1, 1); sound.footstep('water'); S.say('Somebody: Evening!', 1.6);
         S.par((function* () { for (let t = 0; t < 3.6;) { t += yield; g.position.y += t < 0.45 ? -1.5 * (1 - t / 0.45) ** 2 + 0.55 * Math.sin(t / 0.45 * PI) : 0; } S.drop(g); g.visible = false; })());
-        S.par((function* () { yield* S.wait(0.85); Q.wash(0.6); input.rumble(0.5, 0.7, 160); H.kind = 0; yield* S.wait(1.6); S.say(TABLE.jacket, 2.6); })());
+        S.par((function* () { yield* S.wait(0.85); Q.wash(0.6); input.rumble(0.5, 0.7, 160); H.kind = 0; yield* S.wait(1.6); S.say(TABLE.jacket, 2.6); yield* S.wait(2.8); S.say(TABLE.shh, 1.4); sound.tone({ noise: true, freq: 2400, len: 0.5, vol: 0.03 }); })());      // (the long grass: that is you as well, with Wren, homeward.js)
       }
     } });
     teach.over(); while (n < 4) { lampOn(++n); yield* S.wait(0.3); } D.hush(); yield* S.fade(1, 0.5);
@@ -157,6 +157,8 @@ export function steps(D) {
   function* loose() {
     const lend = lenders(D, K), look = island(D, { shop: HAL.shop, bridge: false, jobs: () => lend.jobs(['mo']) }); D.host.mended.show.lamps = 8; D.place(...YARD ? YARD.at(0.3, 5.2) : [P.stand.x, P.stand.z], (YARD?.face ?? 0) + PI);
     yield* D.free(function* () { look(); lend.put(['mo']); S.par((function* () { yield* S.wait(0.7); if (YARD && !D.state.skills?.on) { window.treeView?.open(true); while (window.treeView?.isOpen()) yield; } for (const w of [TREE.then, HOME.loose]) { yield* S.wait(1); while (+S.el.say.style.opacity > 0) yield; S.say(w, 5); yield* S.wait(6); } })()); const { mud } = drain(D); water(D).hole({ x: mud.x, z: mud.z, heading: PI / 2, a: 0.75, b: 0.5, small: true }); D.offer(mud, STREET.drain.look, () => { S.par((function* () { for (const l of STREET.drain.says) yield* S.line(l); })()); }, 3);
+      // Somebody is behind you, some of the way, and stops when you look: april.js, `behind`.
+      S.par((function* () { let on = 0; while (on < 5 || Math.hypot(b.x - P.quay.x, b.z - P.quay.z) > 130 || Math.hypot(b.x - P.quay.x, b.z - P.quay.z) < 40 || +S.el.say.style.opacity > 0) { const dt = yield; if (Math.hypot(b.vx, b.vz) > 2) on += dt; } sound.tone({ noise: true, freq: 3200, len: 0.6, vol: 0.03 }); yield* S.wait(0.5); for (const l of HOME.behind) { S.say(l, 2.2); yield* S.wait(2.8); } })());
       D.goal(HOME.bridge, P.quay); yield* D.taken(P.quay, LOCKED.bridge.look, 7); D.goal(null); }, { bike: rider.bike, hour: EVENING, month: OCT });
   }
 

@@ -18,6 +18,7 @@ import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { water, SOMEBODY, BIKE } from '../water/kit.js';
 import { beside } from './dayoff.js';
+import { best } from './best.js';
 import { people, yours as island, three, board, note, noted, COAT, PEOPLE } from './kit.js';
 import { give } from './tools.js';
 import { FAIR as W, LEAVE4 } from './words.js';
@@ -30,7 +31,7 @@ export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 
 export function steps(D, second = false) {
-  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face } = people(D, K, FOLK), SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, M = H.meshes;
+  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face, read } = people(D, K, FOLK), SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, M = H.meshes;
   // How the three towns stand; and all of it as it was when the step is over.
   const stand = (ball, wheel, lift, about = false) => { H.set('cup', { whole: ball, going: ball }); H.set('top', { whole: wheel, going: wheel }); H.set('chains', { whole: lift, going: lift }); H.folk(about); S.later(() => H.folk(true)); };
   const low = o => { (o.g ?? o).traverse(m => m.layers.set(MIRROR)); return o; };
@@ -160,10 +161,11 @@ export function steps(D, second = false) {
     yield* D.rideTo({ way: [[-43.6, -13], [-42.4, -11], ...way.slice(3)], name: W.after, within: 7, clear: false, stop: false, during: dt => { t += dt; const lead = (her.x - b.x) * Math.sin(her.heading) + (her.z - b.z) * Math.cos(her.heading); her.top = clamp(Math.hypot(b.vx, b.vz) + (11 - lead) * 0.4, 2.6, 13); if (!her.stopped) her.v += clamp(her.top - her.v, -4 * dt, 4 * dt);      // always a little way ahead, never behind you
        if (!rung && t > 4) { rung = true; S.say(W.bell, 1.6); sound.bell?.(3000); } } }); D.hush(); yield* S.fade(1, 0.5); her.stop?.(); S.drop(her.g);
     // On the station's forecourt, with the other one of her a little way off.
-    const q = set(D, K, STATION, { exact: true, yaw: STATION.facing }), w = q.at(-0.6, 5.2), e = q.at(0.3, 3.2), F = D.folk(SOMEBODY, w.x, w.z, q.yaw + PI, { rest: 0 }), o = q.at(-6.4, 9.6), o2 = q.at(-5.2, 9.9), other = D.folk(SOMEBODY, o.x, o.z, q.yaw + PI / 2, { rest: 0 }), pal = folk('Edie', o2.x, o2.z, q.yaw - PI / 2), cast = { Wren: F, Edie: pal }; F.high = other.high = 0.99; other.see(face(pal)); pal.see(face(other)); other.want.talk = true;
+    const q = set(D, K, STATION, { exact: true, yaw: STATION.facing }), w = q.at(-0.6, 5.2), e = q.at(0.3, 3.2), F = D.folk(SOMEBODY, w.x, w.z, q.yaw + PI, { rest: 0 }), o = q.at(-5.2, 9.6), o2 = q.at(-6.5, 9.9), other = D.folk(SOMEBODY, o.x, o.z, q.yaw - PI / 2, { rest: 0 }), pal = folk('Edie', o2.x, o2.z, q.yaw + PI / 2), cast = { Wren: F, Edie: pal }; F.high = other.high = 0.99; other.see(face(pal)); pal.see(face(other)); other.want.talk = true;
     K.lean(q.v(1.8, 0, 4.4), q.yaw + 0.6, 0.05); const E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: -0.02, turn: [1.3, 0.6], fov: 52 }); K.eyes(E, 0.6); F.see(E.at); yield* S.fade(0, 0.5); yield* S.wait(0.5); yield* talk(E, cast, W.wren); F.see(face(other)); yield* K.turn(E, face(other), 0.8, 34); yield* S.wait(1.1); yield* S.line(W.two[0]); F.see(E.at); yield* K.turn(E, face(F), 0.7, 50); yield* talk(E, cast, W.two[1]); yield* S.wait(0.5);
-    if (state.sides?.mail?.done) { yield* talk(E, cast, W.post); yield* S.wait(0.3); } yield* talk(E, cast, W.why); yield* S.wait(0.6); yield* talk(E, cast, W.letter); other.do?.('wave'); F.see(face(other)); yield* K.turn(E, face(other), 0.9, 30); murmur('Wren', W.stay[0]); yield* S.line(W.stay[0]); yield* S.wait(0.9); F.see(E.at); yield* K.turn(E, face(F), 0.8, 50); yield* talk(E, cast, W.stay[1]); yield* S.wait(0.6); yield* talk(E, cast, W.now); yield* S.wait(0.5); yield* talk(E, cast, W.list); yield* S.wait(0.6); yield* talk(E, cast, W.rain); sound.horn?.(0.4); yield* S.wait(1); yield* talk(E, cast, W.yours); yield* S.wait(0.4); yield* S.fade(1, 0.5);
+    if (state.sides?.mail?.done) { yield* talk(E, cast, W.post); yield* S.wait(0.3); } yield* talk(E, cast, W.why); yield* S.wait(0.6); yield* talk(E, cast, W.letter); other.do?.('wave'); F.see(face(other)); yield* K.turn(E, face(other), 0.9, 30); murmur('Wren', W.stay[0]); yield* S.line(W.stay[0]); yield* S.wait(0.9); F.see(E.at); yield* K.turn(E, face(F), 0.8, 50); yield* talk(E, cast, W.stay[1]); yield* S.wait(0.6); yield* S.fade(1, 0.5);
   }
+  // (Then her best day, and why it can't go on: best.js.)
   // The fair, from the square: a few bars of it, over and over, for as long as the step lasts.
   const music = vol => S.par((function* () { const T = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 880, 698, 587, 494]; for (let i = 0; ; i++) { const d = Math.hypot(D.camera.position.x - cup.at[0], D.camera.position.z - cup.at[1]), v = vol * clamp(1.15 - d / 90); if (v > 0.002) { sound.tone({ type: 'triangle', freq: T[i % 16], len: 0.26, vol: v }); if (i % 2 === 0) sound.tone({ type: 'sine', freq: T[(i >> 2) * 4 % 16] / 2, len: 0.3, vol: v }); } yield* S.wait(0.27); } })());
 
@@ -196,7 +198,8 @@ export function steps(D, second = false) {
     D.show('none'); D.clock(20.1); D.sky('clear', { wind: 1 }); flags(); crowd(); H.folk(true); for (const p of pals) { S.drop(p.C1.g); S.drop(p.L.root); } b.x = -41; b.z = -4; S.wide(true); music(0.05); S.title(W.done); S.par(S.fade(0, 0.9)); const eye = V(-41.8, cup.y + 3.2, 3), to = V(-40.5, cup.y + 6.4, -24); yield* S.shot([eye, to, 56], [V(-42.5, cup.y + 10, 10), V(-41, cup.y + 6, -20), 54], 7.5); S.title(''); yield* S.fade(1, 1.2);
   }
 
+  const hers = best(D, K, { talk, murmur, folk, face, read }, { fairday, music });
   function* after() { note('fair-top'); note('fair-chains'); note('fair-ball'); flags(); D.place(-37, 0, 0.2); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE4.say, 6); yield* three(D); yield* board(D, LEAVE4); }, 9.4, W.list3); yield* S.fade(1, 0.8); }
   // (part `fair`, and part `ball`, ball.js: the second half of it, with the rope)
-  return !second ? [{ id: 'axle', run: axle }, { id: 'towns', run: towns }] : [{ id: 'ball', run: ball }, { id: 'storm', run: storm }, { id: 'before', run: before }, { id: 'home', run: home }, { id: 'lift', run: lift }, { id: 'down', run: down }, { id: 'after', run: after }];
+  return !second ? [{ id: 'axle', run: axle }, { id: 'towns', run: towns }] : [{ id: 'ball', run: ball }, { id: 'storm', run: storm }, { id: 'before', run: before }, { id: 'best', run: hers.day }, { id: 'close', run: hers.close }, { id: 'home', run: home }, { id: 'lift', run: lift }, { id: 'down', run: down }, { id: 'after', run: after }];
 }

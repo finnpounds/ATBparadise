@@ -348,6 +348,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/fair.js`, `ball.js` | High Flange in May: the wheel and the lift; then (the same file, asked for its second half) the ball, twice through the water, the fair open at the end. |
 | `src/year/march.js`, `earlywords.js` | High Flange in March: a day off, and its words. |
 | `src/year/dayoff.js` | What you do yourself that day: four tricks on Dee's kendama, and the longboard stood up; and both again for whoever was past them. |
+| `src/year/best.js` | Wren's best day ever, played as her three times over, and why she comes home from it (May, High Flange). |
 | `src/year/trips.js`, `about.js` | Story mode's open islands: "Where to?", and being back on one for a visit. |
 | `src/year/shape.js` | Where a Story mode save from before the new shape goes on. |
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
@@ -755,3 +756,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/cavern.js` | A mountain with a cave in it, as rules only: what is rock and what is air on one grid, the trail through it, walls, rails, how far the camera may go. A trial for The Big Ring (docs/four-winds.md, "The cave trial"). |
 | `src/caving.js` | Draws that and rides it: the rock's one mesh, the daylight that seeps in, the lake, the gondola. Opened by `cave.html`, on localhost only. |
 | `tools/cavecheck.mjs` | Rides the cave top to bottom at three speeds without a browser: headroom, floor, walls, room for the camera. |
+| `src/goodcatch/day.js` | Good Catch (docs/good-catch.md), day one as rules only: who is there, the lessons and what counts as each, what is said, and the flip button held for more turns. check.mjs lands the whole day. |
+| `src/goodcatch/park.js` | Its park: grass, flowers, trees, lake, sky and the hours of the afternoon. |
+| `src/goodcatch/lens.js` | How it is photographed: glow, far things soft, tones; draws fewer pixels by itself when frames are slow. |
+| `src/goodcatch/main.js` | The page, `?catch`: controls, your hand, the friends, words, cards, sound, its own save. |
