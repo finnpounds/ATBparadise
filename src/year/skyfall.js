@@ -83,7 +83,7 @@ export function* cloud(D, q, W, H) {
       const l = q.spots.map((p, i) => [p, i]).filter(([, i]) => !G.includes(i)).sort((a, b) => Math.hypot(a[0][0] - x, a[0][1] - z) - Math.hypot(b[0][0] - x, b[0][1] - z))[0]; aim(q, W.lead(G.length), d < 40 ? { x: l[0][0], z: l[0][1] } : { x, z }, W.follow);
       if (Math.hypot(l[0][0] - x, l[0][1] - z) < 3.6) { const i = l[1]; stop = l[0]; yield* S.wait(0.9); G.push(i); s.at = [l[0][0], l[0][1]]; keep(); sound.tone({ noise: true, freq: 1900, len: 1.4, vol: 0.05 }); yield* tween(1.5, k => { beds[i].up.scale.y = 0.24 + 0.76 * k; }); H.chime(587 + 110 * G.length, 0.9); S.say(W.up[G.length - 1], 2); yield* S.wait(0.6); stop = null; }
     }
-    s.at = undefined; aim(q, W.name, there(hy)); yield* D.taken(spot(hy), W.take, 5); yield* chat(hy, W.done); yield* finish(q, W);
+    s.at = undefined; aim(q, W.name, there(hy), W.note); yield* D.taken(spot(hy), W.take, 5); yield* chat(hy, W.done); yield* finish(q, W);
   }
   yield* linger(hy, W);
 }
@@ -107,7 +107,7 @@ export function* basket(D, q, W, H) {
       if (rung && k < 0.03 && far(px, pz) < 8) break;
     }
     H.tally(); mine.visible = false; if (gone) { S.say(W.off, 2.4); yield* H.tween(1.2, u => { k *= 1 - u; hang(0.016); }); continue; }
-    sound.pickup(); aim(q, W.name, there(ho)); yield* D.taken(spot(ho), W.take, 5); sock.visible = false; yield* chat(ho, W.done); yield* finish(q, W);
+    sound.pickup(); aim(q, W.name, there(ho), W.note); yield* D.taken(spot(ho), W.take, 5); sock.visible = false; yield* chat(ho, W.done); yield* finish(q, W);
   }
   yield* linger(ho, W);
 }
@@ -124,7 +124,7 @@ export function* brollies(D, q, W, H) {
   yield* meet(q, W, pr); on = true;
   if (!s.done) {
     while (G.length < 6) { yield; const left = all.filter(o => !o.home).sort((a, b) => far(a.x, a.z) - far(b.x, b.z)), o = left[0]; if (far(o.x, o.z) < 2.5) { G.push(o.i); keep(); home(o); sound.pickup(); H.chime(523 + 60 * G.length, 0.6); if (W.got[G.length - 1]) S.say(W.got[G.length - 1], 2.2); } if (left.length) aim(q, W.goal(G.length), { x: o.x, z: o.z }); }
-    aim(q, W.back, there(pr)); yield* D.taken(spot(pr), W.take, 5); yield* chat(pr, W.done); yield* finish(q, W);
+    aim(q, W.back, there(pr), W.note); yield* D.taken(spot(pr), W.take, 5); yield* chat(pr, W.done); yield* finish(q, W);
   }
   yield* linger(pr, W);
 }
@@ -137,7 +137,7 @@ export function* storm(D, q, W, H) {
   if (!s.done) {
     let busy = false; q.spots.forEach(([x, z], i) => { if (G.includes(i)) return; const off = D.offer(() => busy ? null : { x, z }, W.drop, () => { off(); busy = true; S.par((function* () { for (let k = 0; k < 3; k++) { sound.tock?.(0.9); yield* S.wait(0.2); } yield* S.wait(0.5); yield* S.line(W.doors[G.length]); G.push(i); keep(); come(i); sound.tone({ type: 'sawtooth', freq: 220, to: 320, len: 0.4, vol: 0.015 }); busy = false; })()); }, 3.6); });
     while (G.length < q.spots.length || busy) { const n = q.spots.filter((p, i) => !G.includes(i)).sort((a, b) => far(...a) - far(...b))[0]; if (n) aim(q, W.goal(G.length), { x: n[0], z: n[1] }); yield* S.wait(0.4); }
-    aim(q, W.name, there(ph)); yield* D.taken(spot(ph), W.take, 5); yield* chat(ph, W.done); yield* finish(q, W);
+    aim(q, W.name, there(ph), W.note); yield* D.taken(spot(ph), W.take, 5); yield* chat(ph, W.done); yield* finish(q, W);
   }
   yield* linger(ph, W);
 }
@@ -159,6 +159,6 @@ export function* dropped(D, q, W, H) {
     if (have.length) { const n = have.map(at).sort((a, b) => far(...a) - far(...b))[0]; aim(q, W.goal(G.length, wants().length), { x: n[0], z: n[1] }); } else aim(q, W.still(...W.what[left[0]]), null, W.stillNote);
     yield* S.wait(0.4);
   }
-  if (!s.done) { yield* S.wait(1); aim(q, W.back, there(cu)); yield* D.taken(spot(cu), W.take, 5); yield* chat(cu, W.done); yield* finish(q, W); }
+  if (!s.done) { yield* S.wait(1); aim(q, W.back, there(cu), W.note); yield* D.taken(spot(cu), W.take, 5); yield* chat(cu, W.done); yield* finish(q, W); }
   yield* linger(cu, W);
 }
