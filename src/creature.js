@@ -1,6 +1,7 @@
 // How the game's small animals are made and posed (looks only): the frame they all share, the cat, and posing. animals.js has the deer
 // and rabbits and what every one of them does; this part knows nothing of any map, so a room with no world round it can have a cat too.
 import * as THREE from 'three';
+import { easyBones } from './bones.js';
 import { bake } from './partMesh.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -91,7 +92,7 @@ export function make(key, build) {
   const t = clones.get(key), root = t.root.clone();
   const get = n => root.getObjectByName(n), torso = get('torso'), head = get('head'), tail = get('tail'), legs = [0, 1, 2, 3].map(i => get('leg' + i));
   const me = new THREE.SkinnedMesh(t.skin, hide), limbs = [torso, head, tail, ...legs];
-  me.bind(new THREE.Skeleton(limbs, limbs.map(() => new THREE.Matrix4())), new THREE.Matrix4());
+  me.bind(easyBones(new THREE.Skeleton(limbs, limbs.map(() => new THREE.Matrix4()))), new THREE.Matrix4());
   me.boundingSphere = t.skin.boundingSphere; me.castShadow = true;
   root.add(me);
   return { ...t, root, torso, head, tail, legs };

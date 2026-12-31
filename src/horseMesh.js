@@ -5,6 +5,7 @@
 import { armsRound } from './mountarms.js';
 import { shown, shownBody } from './showing.js';
 import * as THREE from 'three';
+import { easyBones } from './bones.js';
 import { horse, coatOf, shaper, clock } from './legendMesh.js';
 import { LIGHT } from './sky.js';
 import { HORSES } from './herds.js';
@@ -68,7 +69,7 @@ function oneSkin(a, key) {
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(B, 4)); g.setIndex(I); skins.set(key, g);
   }
   for (const m of parts) { m.parent.remove(m); m.geometry.dispose(); }
-  const skin = new THREE.SkinnedMesh(g, parts[0].material); a.root.add(skin); skin.updateMatrixWorld(true); skin.bind(new THREE.Skeleton(bones)); skin.castShadow = true;
+  const skin = new THREE.SkinnedMesh(g, parts[0].material); a.root.add(skin); skin.updateMatrixWorld(true); skin.bind(easyBones(new THREE.Skeleton(bones))); skin.castShadow = true;
   skin.boundingSphere = new THREE.Sphere(V(0, 1.2, 0), 2.3); skin.boundingBox = new THREE.Box3(V(-1.6, -0.5, -2.2), V(1.6, 3.2, 2.2));
   return skin;
 }
