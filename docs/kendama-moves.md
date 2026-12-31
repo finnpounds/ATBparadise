@@ -80,3 +80,5 @@ The newest rules of play: grip changes, downspike, fast hands, ◯, swings, taps
   - `k.open` counts down before the ken is thrown; with no time for it (a late one) the ken is flipped from where the forearm has it. `S.str` is how far it is straightened.
   - Must not break (check.mjs): the ken lies under 20 degrees across you while it flips, one, two and three times.
   - Guesses, not felt by Finn: the times. Sara big cup, whose spike also points left, is flipped as it was: ask Finn.
+- A trade bird from an airplane is a 1.5 swap bird (Finn, 2026-12-31: "1.5 means like the rotations of the ken. So you start airplane, flip 1.5, swap, and instead of catching spike, you catch bird"). Only the name is new: the grip button on an airplane, the stick let go, the stall button held.
+  Its id is still `trade_bird`, which is what saves hold. From any other stall it is still a trade bird. With another turn it is a double trade bird, which is 2.5 by the same count and not renamed: ask Finn first.

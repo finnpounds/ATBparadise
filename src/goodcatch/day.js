@@ -49,6 +49,7 @@ const inTurn = (...moves) => (e, k, run) => {
   const n = run.n ?? 0; run.n = is(n) ? n + 1 : n > 1 && is(n - 1) ? n : is(0) ? 1 : 0;           // the same one twice is no harm
   return run.n === moves.length;
 };
+// Finn's own (2026-12-31): "1.5 means like the rotations of the ken. So you start airplane, flip 1.5, swap, and instead of catching spike, you catch bird."
 export const LESSONS2 = [
   { id: 'grips', title: 'Grip switches', how: '{grip} takes the other part\n{ends} takes the other end of it', at: 'park', sun: 0.05, say: ['gilda', "Don't throw anything yet. Just move your hand."], many: 4,
     on: (e, k, run) => { run.seen ??= new Set(['ken']); if (e.type === 'grip') run.seen.add(KD.STATES[k.state].grip); run.n = run.seen.size; return run.n >= 4; }, after: ['gilda', 'Little moves. Everything is in there.'] },
@@ -67,9 +68,10 @@ export const LESSONS2 = [
   { id: 'over', title: 'Lighthouse, stilt, in', how: 'Lighthouse, {toss} with {R}\n{toss} with {B}', at: 'tree', sun: 0.78, say: ['lord', 'Lighthouse, stilt, in. One thought.'], many: 3, on: inTurn('lh_st', 'stilt_st', /stilt, in$/i), after: ['percy', "Okay, that's sick."] },
   { id: 'swapstilt', title: 'Swap stilt', how: 'From ken grip, {toss}, tap {grip}\nthen {stall}', at: 'tree', sun: 0.86, say: ['lord', 'Gilda showed you a swap. So.'], on: e => e.type === 'land' && /swap stilt$/i.test(e.name), after: ['lord', 'Hm. Get on the plank.'] },
   { id: 'plank', title: 'The plank', how: 'Four different stalls, nothing dropped', at: 'plank', sun: 0.97, say: ['percy', 'The PLANK?'], hush: true, many: 4,
-    on: (e, k, run) => { run.seen ??= new Set(); if (e.type === 'miss') run.seen.clear(); if (e.type === 'land' && STALLS.includes(k.state)) run.seen.add(k.state); run.n = run.seen.size; return run.n >= 4; } },
+    on: (e, k, run) => { run.seen ??= new Set(); if (e.type === 'miss') run.seen.clear(); if (e.type === 'land' && STALLS.includes(k.state)) run.seen.add(k.state); run.n = run.seen.size; return run.n >= 4; }, after: ['percy', "YOU'RE ON A PLANK!"] },
+  { id: 'swapbird', title: '1.5 swap bird', how: 'From airplane, tap {grip}\nstick let go, hold {stall}', at: 'plank', sun: 1, say: ['lord', "There's one more."], on: e => e.type === 'land' && e.name === '1.5 swap bird' },
 ];
-export const AFTER2 = [['percy', "YOU'RE ON A PLANK!"], ['lord', 'Hm.'], ['percy', "That's the good hm! That's the good one!"], ['lord', "There's one more. Come back for it."]];
+export const AFTER2 = [['percy', 'What WAS that?'], ['lord', 'Hm.'], ['percy', "That's the good hm! That's the good one!"], ['lord', "That's all of mine. Go and play somebody."]];
 export const DAYS = { 1: LESSONS, 2: LESSONS2 };
 export const AFTER = [['percy', 'NO WAY.'], ['ione', 'You did NOT just do that.'], ['dario', "First day! That's your FIRST DAY!"], ['percy', 'Do it again. No, wait. Never do it again.']];
 const MISSED = [['percy', 'So close.'], ['ione', 'Again.'], ['dario', "You've got it. Wait for it."], ['ione', 'Let go a bit sooner.'], ['dario', 'One more.']];
