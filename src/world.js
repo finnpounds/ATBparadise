@@ -1281,7 +1281,7 @@ function bankLift(x, z) {
 let settled = false;
 const RUN_IN = 10;
 function approach(x, z, h) {
-  for (const br of BRIDGES) {
+  for (const br of bridgesBy(x, z)) {
     if (br.style === 'foot' || br.high) continue;
     const dx = x - br.a[0], dz = z - br.a[1];
     if (Math.abs(dx) > br.len + 20 || Math.abs(dz) > br.len + 20) continue;
@@ -1325,10 +1325,25 @@ function openTrusses() {
     }
   }
 }
+// Those with any part in or near the 32 m square (x, z) is in, in the order of BRIDGES: every point of ground drawn, stood on or walked over asks, and going through all 48 of The Big Ring's was the dearest thing
+// in a frame there (2026-12-31). The list only grows; whatever moves one that is in it sets byCount to -1 (check.mjs looks).
+const BY = 3, NONE_BY = [];                              // BY: the widest margin the squares are good for
+let bySquare = new Map(), byCount = 0;
+export function bridgesBy(x, z) {
+  if (byCount !== BRIDGES.length) {
+    bySquare = new Map(); byCount = BRIDGES.length;
+    for (const br of BRIDGES) {
+      const sx = Math.abs(Math.sin(br.heading)), cz = Math.abs(Math.cos(br.heading)), long = br.len / 2 + RUN_IN, wide = br.w / 2 + BY + 0.1, X = sx * long + cz * wide, Z = cz * long + sx * wide;
+      const mx = br.a[0] + Math.sin(br.heading) * br.len / 2, mz = br.a[1] + Math.cos(br.heading) * br.len / 2;
+      for (let i = Math.floor((mx - X) / 32); i <= Math.floor((mx + X) / 32); i++) for (let k = Math.floor((mz - Z) / 32); k <= Math.floor((mz + Z) / 32); k++) { const key = i * 4096 + k; if (!bySquare.has(key)) bySquare.set(key, []); bySquare.get(key).push(br); }
+    }
+  }
+  return bySquare.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32)) ?? NONE_BY;
+}
 // The bridge at (x, z), if any, within `margin` metres of its walls, with the deck height there:
 // { bridge, u (metres along from a), v (metres across, + to the right going a to b), y }.
 function onBridge(x, z, margin = 0) {
-  for (const br of BRIDGES) {
+  for (const br of margin > BY ? BRIDGES : bridgesBy(x, z)) {
     const dx = x - br.a[0], dz = z - br.a[1], far = br.len + br.w / 2 + margin;
     if (Math.abs(dx) > far || Math.abs(dz) > far) continue;   // no part of it is that far from its end a (asked for every point of the ground drawn)
     const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
@@ -4161,7 +4176,7 @@ function raiseSpans() {
       return at;
     });
     const [p0, p1] = to, len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), n = deck.pts.length / 2, flip = Math.hypot(deck.pts[0] - a[0], deck.pts[1] - a[1]) > 5;
-    Object.assign(br, { a: p0, b: p1, len, heading: Math.atan2(p1[0] - p0[0], p1[1] - p0[1]), ya: height(...p0, false), yb: height(...p1, false), under: true });
+    Object.assign(br, { a: p0, b: p1, len, heading: Math.atan2(p1[0] - p0[0], p1[1] - p0[1]), ya: height(...p0, false), yb: height(...p1, false), under: true }); byCount = -1;      // (bridgesBy: it has moved)
     deck.pts = Array.from({ length: n }, (_, i) => { const t = flip ? 1 - i / (n - 1) : i / (n - 1); return [0, 1].map(c => +(p0[c] + (p1[c] - p0[c]) * t).toFixed(2)); }).flat();
     for (let s = 0; s <= len; s += 0.5) stamp(grid, p0[0] + (p1[0] - p0[0]) * s / len, p0[1] + (p1[1] - p0[1]) * s / len, deck.half, road);
     box(deck); indexPath(deck); lines.push([...p0, ...p1, br.w / 2 + 1.6]);
