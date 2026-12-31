@@ -8170,7 +8170,7 @@ renderer.setAnimationLoop(now => {
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   feelCard.riding();
   if (fixingNow) for (const k in input) input[k] = 0;
-  if (school?.holding() && !(input.pedal > 0)) input.front = input.rear = Math.max(input.front || 0, input.rear || 0, 0.7);   // stood listening, a hand on each lever: the hill doesn't take you off
+  if ((school?.holding() || hurry?.holding(input.pedal > 0)) && !(input.pedal > 0)) input.front = input.rear = Math.max(input.front || 0, input.rear || 0, 0.7);   // stood listening, a hand on each lever: the hill doesn't take you off
   const [fromX, fromZ] = [bike.x, bike.z];
   const railed = !!railbiking?.on();
   const { grounded: wasGrounded, speed: speedBefore, v: v0, looped: loopedBefore } = yourRide(input, dt, pad?.pad, railed ? () => railbiking.ride(input, dt) : null);

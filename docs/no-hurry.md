@@ -30,8 +30,14 @@ A preview, not in the game: only the address `?hurry` opens it (`HURRY` in `src/
 | | Goosepen Stump | tires of 50 mm and up, wide rims, pumps, in a hollow tree |
 | | Big Tree Bike Co-op | klunkers: coaster hubs, 26 inch frames, cruiser bars, before 1990 |
 | | Black Sands Surf & Cycle | six small makers of the coast, purple first |
+| Loch Ring | Slow Boat Cycles (new, Merrin) | racks, lights, fenders, big quiet tires, on the deck of a ferry |
+| | Kilbrae Bike Co-op | three-speeds and old saddles, before 1986 |
+| | Camus Boat Shed | eight small makers, nearly all silver |
+| | Balnain Smiddy (Rory) | forks, racks, fenders, trailers |
+| | Birchall & Daughters (Orla) | as it was, saddles |
+| | Apiary (a second one, Bertil) | hubs that hum |
 
-Which shop has what, the prices, the names, the places and every line are Claude's. Finn has not played it or said yes to the route (Clearanceville, Spindle Creek, Monte Cassetta, Tallstem, Loch Ring). Loch Ring's shops are designed and not built.
+Which shop has what, the prices, the names, the places and every line are Claude's. Finn has not played it or said yes to the route (Clearanceville, Spindle Creek, Monte Cassetta, Tallstem, Loch Ring).
 
 **Must hold:** without `?hurry` every shelf in the game is what it was (compared on Clearanceville, every shop, the first delivery). New shops go at the end of `PLACES`, because saves count workshops by position.
 
@@ -78,4 +84,17 @@ On the same word from Finn ("keep going with it all"), without notes yet on the 
 
 **Guesses, not felt by Finn:** all of it: how many rings, laps and feet of skid, the pay, how fast Lettie comes down, how thick the fog is. The bot skidded by having the bike's skid switched on; nobody has skidded there by hand. No sound was made for any of it but the boat's horn, which the game had.
 
-**Not built:** Loch Ring (its night is to be up in Lettie's lookout), the ride home and the end.
+## The fourth leg (2026-12-31)
+
+On the same word from Finn. `src/hurry/leg4.js` has who, where and the words, `src/hurry/glen.js` the jobs. `done3` is the stay on Tallstem, so a save from the third leg goes on.
+
+1. **Camp** up at the King Ridge lookout on Tallstem, in fog (`NIGHTS.redwood.fog`: the story sets the weather while you are near, and clears it when you leave). New bikes: a loud one for Bix, a very long one for Hetty. The stump has a violet hub.
+2. **Wake** on Loch Ring's high road, 545 ft up, over a sea of cloud, with the tower gone and its doormat still there. You ride down 1.2 mi into the mist, and it lifts as you go.
+3. **Loch Ring**, five jobs, from when you have ridden in. Be the loch's monster: 148 ft along Kilbrae's sand under 9 mph with a neck on the bike. Ride Bran the wet dog dry: 1,476 ft at 14 mph or more, and he puffs up till you can't see round him. A fork from the smith that was meant for a pie, and one bent for your own bike. Flora the cow, who comes only to a clicking wheel, so only while you coast. And the big one, Una, who has been leaving to ride round the world for two years: a hub picked by its sound (`sound.spinHub`), five things of eight to pack, and the ride to the corner.
+4. Two old bikes in the woods.
+
+**Must hold:** `check.mjs` builds everybody's bikes, Una's with each hub, and Rory's forks for the first bikes. `H.left` and `H.past[leg]` are kept for the end. On a morning on a hill the brakes are held until you first pedal (`holding`, asked by main.js beside the school's own), or you roll off while waking.
+
+**Guesses, not felt by Finn:** all of it: the speeds, how far, the pay, how thick the fog is, how big Bran gets. The hubs were not heard by anybody. The bot was carried along the roads; nobody rode it by hand.
+
+**Not built:** the ride home over the high pass, and the end.

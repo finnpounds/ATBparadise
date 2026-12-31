@@ -72,7 +72,7 @@ const TRIM = { mallet: 0.55, gong: 0.4, cup: 0.4, tock: 0.47, clank: 0.6, snap: 
 export function createSound() {
   let ctx, out, world, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain;
   let hum, humTone, humGain, lastShift = -1, drift = 0, gust = 0, rolled = 0;
-  let gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, ambNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0;
+  let gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, ambNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, trying = null;
   let wasWading = false, lastSurface = '', bare = 1, clear = 1,   // how much of the ground plays the older recordings; how much isn't boards or snow
      momentAt = 0, slid = 0, drifted = 0, splashAt = 0, railed = false, crept = 0, patch = 0, patchTo = 0, patchAt = 0, whip = 0, whipAt = 0, env = { open: 0 };
   const amb = {};                     // the ambient loops made so far (ambience.js decides, ambient() below plays): { gain, pans, srcs } by name, or 'coming'
@@ -821,7 +821,8 @@ export function createSound() {
       // after a coast catches the pawls with one louder clack.
       if ((tune.lever ?? null) !== leverKind) levers(tune.lever ?? null);
       if (bikeIs !== tune) { if (bikeIs?.clicks !== tune.clicks || bikeIs?.cogset !== tune.cogset) forBike(ctx, tune.clicks, tune.cogset); bikeIs = tune; }
-      if (coasting || (b.walking && turning)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
+      if (trying && (trying.left -= dt) > 0) freehub.roll(trying.hub, 7 * Math.min(1, trying.left / 1.6), far + 0.02);      // a wheel spun in the hand (spinHub)
+      else if (coasting || (b.walking && turning)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
       if (coasting) coastFor += dt;
       else { if (input.pedal && coastFor > 0.3 && hub.loud && hub.points && !near('hub_catch', Math.pow(hub.loud, 1.25))) freehub.catch(hub); coastFor = 0; }
 
@@ -1085,6 +1086,7 @@ export function createSound() {
         blip({ type: 'triangle', at, freq: pitch * 5.4, len: 0.05, vol: 0.03 });
       }
     },
+    spinHub(hub, s = 2.6) { trying = { hub, left: s }; },      // hear a hub that isn't on your bike (hurry/glen.js): flicked, and left to run down
     ting(freq, vol = 0.1, box = false) {   // one small bell of a row struck by a rider going by, or (box) a tooth of a music box's comb plucked (smallPlay.js; made here, no recording)
       if (vol < 0.002) return;
       blip({ type: 'sine', freq, to: freq * 0.999, len: box ? 1.3 : 1.7, vol, wet: 0.35 });
