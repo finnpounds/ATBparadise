@@ -2333,7 +2333,7 @@ if (!process.env.MAP) {
   expect(jams.every(j => Math.abs(j.each / j.period - 1) < 0.08 && j.late < 0.09 && j.most >= 12), 'kendama circle: the beat does not find yours, or they are off it');
   // One jam is a dozen catches or so, and over 24 throws of the dice the slowest beat lands 80 to 84% of them, one jam in three under 75%: so all five are taken together.
   expect(jams.every(j => j.answers >= 1 && j.share > 0.6 && j.slips < 15) && jams.reduce((s, j) => s + j.share, 0) / jams.length > 0.85, 'kendama circle: what you land is not answered, or they drop it too much');
-  // Good Catch (goodcatch/day.js): day one can be landed from the first cup to the triple, and the flip button held is one, two or three turns, or nobody caught it.
+  // Good Catch (goodcatch/day.js): both days can be landed from start to end, the first cup to the triple and the grips to the plank, and the flip button held is one, two or three turns, or nobody caught it.
   {
     const G = await import('./src/goodcatch/day.js'), dt = 1 / 60, day = G.createDay(), gk = K.createKendama({ rand: () => 0.5 }), hold = G.newHold();
     const still = { x: 0, y: 0, toss: false, flip: false, alt: false };
@@ -2355,6 +2355,16 @@ if (!process.env.MAP) {
     }).join(', ');
     console.log(`  Good Catch: day one stops at ${day.now?.id ?? 'the end'}; held 0.05, 0.15, 0.35 and 0.8 s: ${held}`);
     expect(before === 'triple' && day.over, `Good Catch: day one cannot be landed from start to end (stuck at ${day.now?.id})`);
+    {
+      const k = K.createKendama({ rand: () => 0.5 }), two = G.createDay(0, 2), H = G.newHold(), go = f => two.feel(k.step(dt, G.holdSpin(H, { ...still, ...f }, k, dt)), k, dt);
+      const sit = (secs, f) => { for (let i = 0; i < secs * 60; i++) go(f); }, tricks = s => { for (const x of s.split('|')) doStep(x, k, go, dt, 0.4); }, down = () => { sit(0.7, { alt: true }); sit(0.6); if (K.STATES[k.state].grip !== 'ken') tricks('g n'); };
+      Object.assign(k, { state: 'ken_grip', y: K.HANG.ken });
+      sit(1); tricks('d n|g n|d n|g n|g n|t F|t B|t F|f n|t B|t F|f n|t B'); down(); tricks('tg F'); down();
+      tricks('t n|s n'); sit(3.2); tricks('t F|s n'); sit(3.2); tricks('t L|s n'); sit(3.2); tricks('t n'); down(); tricks('g n|t R'); sit(3.2); down();
+      tricks('fs n|t R|t n'); down(); tricks('g n|t F|t R|t B'); down(); tricks('tgs n'); down(); tricks('t n|s n|t F|s n|t L|s n|t n|g n|s n');
+      console.log(`  Good Catch: day two stops at ${two.now?.id ?? 'the end'}`);
+      expect(two.over, `Good Catch: day two cannot be landed from start to end (stuck at ${two.now?.id})`);
+    }
     expect(held === 'Jumping stick, Double jumping stick, Triple jumping stick, missed', 'Good Catch: the flip button held does not give one, two, three turns and a miss');
   }
 }

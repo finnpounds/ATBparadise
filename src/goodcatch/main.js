@@ -7,13 +7,13 @@ import { GROOVES, createCircle } from '../circle.js';
 import { layHand } from '../handheld.js';
 import { makeOwnHand } from '../riderMesh.js';
 import { makeArmParts, bend, worn, SHOULDER, PAST } from '../ownarm.js';
-import { person, live, act } from '../peopleMesh.js';
+import { person, outfit, live, act } from '../peopleMesh.js';
 import { createSound } from '../sound.js';
 import { capped, seen as padSeen } from '../pad.js';
 import { readFor } from '../subtitles.js';
 import { createPark, pathX } from './park.js';
 import { createLens } from './lens.js';
-import { AFTER, FRIENDS, LESSONS, createDay, holdSpin, newHold } from './day.js';
+import { FRIENDS, DAYS, AFTER, AFTER2, createDay, newHold, holdSpin } from './day.js';
 
 const Q = new URLSearchParams(location.search), TEST = Q.has('test'), KEY = 'altbike.goodcatch' + (TEST ? '?test' : '');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -48,6 +48,7 @@ css.textContent = `
   #gc-touch button { position: fixed; z-index: 6; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff8eacc; background: #3a2a1c55; color: #fff8ea; font: 700 13px system-ui; touch-action: none; }
   #gc-stick { position: fixed; z-index: 6; left: 30px; bottom: 40px; width: 124px; height: 124px; border-radius: 50%; border: 2px solid #fff8ea99; background: #3a2a1c33; touch-action: none; }
   #gc-stick i { position: absolute; left: 37px; top: 37px; width: 50px; height: 50px; border-radius: 50%; background: #fff8eacc; }
+  #gc-touch .ends { display: none; } .two #gc-touch .ends { display: block; }
   .touching #gc-say { bottom: 190px; font-size: 19px; }
   @media (max-aspect-ratio: 1) { #gc-say { left: 50%; width: 86vw; } }
   @media (max-height: 500px) { #gc-do { max-width: 34vw; font-size: 15px; } #gc-do b { font-size: 21px; } #gc-do i { font-size: 14px; } #gc-pop { left: 62%; top: 14%; font-size: 30px; }
@@ -79,7 +80,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { key
   const move = e => { const r = stick.getBoundingClientRect(), x = (e.clientX - r.left - 62) / 50, y = (e.clientY - r.top - 62) / 50, l = Math.max(1, Math.hypot(x, y)); touch.x = x / l; touch.y = -y / l; stick.firstChild.style.transform = `translate(${touch.x * 34}px, ${-touch.y * 34}px)`; };
   stick.onpointerdown = e => { stick.setPointerCapture(e.pointerId); move(e); }; stick.onpointermove = e => { if (stick.hasPointerCapture(e.pointerId)) move(e); };
   stick.onpointerup = stick.onpointercancel = () => { touch.x = touch.y = 0; stick.firstChild.style.transform = ''; };
-  for (const [id, label, r, b] of [['toss', 'Toss', 30, 34], ['flip', 'Flip', 112, 34], ['grip', 'Grip', 30, 116], ['stall', 'Stall', 112, 116]]) { const k = document.createElement('button'); k.textContent = label; Object.assign(k.style, { right: r + 'px', bottom: b + 'px' }); k.onpointerdown = e => { k.setPointerCapture(e.pointerId); touch.on.add(id); }; k.onpointerup = k.onpointercancel = () => touch.on.delete(id); box.append(k); }
+  for (const [id, label, r, b] of [['toss', 'Toss', 30, 34], ['flip', 'Flip', 112, 34], ['grip', 'Grip', 30, 116], ['stall', 'Stall', 112, 116], ['ends', 'Ends', 194, 34]]) { const k = document.createElement('button'); k.textContent = label; k.className = id; Object.assign(k.style, { right: r + 'px', bottom: b + 'px' }); k.onpointerdown = e => { k.setPointerCapture(e.pointerId); touch.on.add(id); }; k.onpointerup = k.onpointercancel = () => touch.on.delete(id); box.append(k); }
   addEventListener('touchstart', () => { document.body.classList.add('touching'); usingPad = false; }, { passive: true }); }
 const was = {}, soft = v => Math.abs(v) < 0.14 ? 0 : (v - Math.sign(v) * 0.14) / 0.86;
 function read() {
@@ -89,7 +90,7 @@ function read() {
   const hit = (id, down) => { const h = down && !was[id]; was[id] = down; return h; };
   const x = clamp(soft(pad?.axes[0] ?? 0) + B(15) - B(14) + (k('KeyD') || k('ArrowRight')) - (k('KeyA') || k('ArrowLeft')) + touch.x, -1, 1), y = clamp(-soft(pad?.axes[1] ?? 0) + B(12) - B(13) + (k('KeyW') || k('ArrowUp')) - (k('KeyS') || k('ArrowDown')) + touch.y, -1, 1);
   const out = {
-    aim: { x, y, held: B(0) || k('Space') || t('toss'), b: B(3) || k('KeyF') || t('grip'), style: B(2) || k('KeyR') || t('flip'), stall: B(5) || k('KeyE') || t('stall'), inward: B(4) || k('KeyQ'), l2: B(6) || k('KeyX'), r2: B(7), press: B(1) || k('KeyI'), rx: pad?.axes[2] ?? 0, ry: pad?.axes[3] ?? 0, keys: [k('KeyJ'), k('KeyK'), k('KeyL')], tricks: [k('KeyZ'), k('KeyC')], pad: usingPad },
+    aim: { x, y, held: B(0) || k('Space') || t('toss'), b: B(3) || k('KeyF') || t('grip'), style: B(2) || k('KeyR') || t('flip'), stall: B(5) || k('KeyE') || t('stall'), inward: B(4) || k('KeyQ'), l2: B(6) || k('KeyX') || t('ends'), r2: B(7), press: B(1) || k('KeyI'), rx: pad?.axes[2] ?? 0, ry: pad?.axes[3] ?? 0, keys: [k('KeyJ'), k('KeyK'), k('KeyL')], tricks: [k('KeyZ'), k('KeyC')], pad: usingPad },
     ok: hit('ok', B(0) || k('Space') || k('Enter')), back: hit('back', B(1)), menu: hit('menu', B(9) || taps.has('Escape') || taps.has('KeyP')), walk: hit('walk', B(8) || taps.has('Tab')), up: hit('up', y > 0.6), down: hit('down', y < -0.6), any: hit('any', pad?.buttons.some(b => b.pressed) || taps.size > 0),
   };
   taps = new Set();
@@ -97,20 +98,39 @@ function read() {
 }
 const buzz = (strong, weak, ms) => { if (usingPad) for (const p of navigator.getGamepads?.() ?? []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); };
 // The buttons in use, in what is written: {toss} and the rest (day.js).
-const NAMES = { toss: ['✕', 'Space', 'Toss'], flip: ['□', 'R', 'Flip'], grip: ['△', 'F', 'Grip'], L: ['◀', 'A', '◀'], F: ['▲', 'W', '▲'], B: ['▼', 'S', '▼'], R: ['▶', 'D', '▶'], walk: ['Create', 'Tab', ''] };
+const NAMES = { toss: ['✕', 'Space', 'Toss'], flip: ['□', 'R', 'Flip'], grip: ['△', 'F', 'Grip'], L: ['◀', 'A', '◀'], F: ['▲', 'W', '▲'], B: ['▼', 'S', '▼'], R: ['▶', 'D', '▶'], ends: ['L2', 'X', 'Ends'], stall: ['R1', 'E', 'Stall'], walk: ['Create', 'Tab', ''] };
 const written = s => capped(s.replace(/\{(\w+)\}/g, (_, id) => `[${NAMES[id][usingPad ? 0 : document.body.classList.contains('touching') ? 2 : 1]}]`));
 
 // ---- Your friends ----
 // Two things of theirs the circle hasn't got (circle.js): what you can't do yet. Only on this page.
 GROOVES.push({ id: 'bird flips', from: 'on_bird', moves: ['t R 2'], hard: 0.5 }, { id: 'lighthouse flips', from: 'lh_st', moves: ['f n 2'], hard: 0.7 });
-const SPOT = { dario: [-1.55, 3.3], ione: [0.75, 4.1], percy: [2.35, 3.2] };
+const PARK_PLAYS = [...GROOVES], TREE_PLAYS = [GROOVES[0], { id: 'on and off a bird', from: 'on_bird', moves: ['t n 1', 't R 2'], hard: 0.5 }, { id: 'bird flips', from: 'on_bird', moves: ['t R 2'], hard: 0.5 },
+  { id: 'lighthouse to stilt', from: 'lh_st', moves: ['t R 2', 't F 2'], hard: 0.6 }, { id: 'stilt and in', from: 'planed', moves: ['t R 2', 't B 1'], hard: 0.6 }];
+// Who is where, and where you stand: on the lawn, on the treehouse's deck (its own metres, treehouse.js), and with you out on the plank.
+const HOUSE = park.house, STAGES = {
+  one: { you: [0, 0], dario: [-1.55, 3.3], ione: [0.75, 4.1], percy: [2.35, 3.2] },
+  two: { you: [0, 0], dario: [-2.7, 3.5], gilda: [-0.8, 3.1], ione: [0.95, 4.2], percy: [2.5, 3.2] },
+  tree: { up: true, you: [0.5, -0.3], lord: [0.62, 3.1], percy: [1.75, 1.75] },
+  plank: { up: true, you: HOUSE.plank, lord: [-0.75, 1.15], percy: [1.75, 1.0] },
+};
+let stage = 'one', walk = null;
+const ground = (x, z) => STAGES[stage].up ? HOUSE.floor(x, z) : park.y(x, z);
 const circle = createCircle(), friends = Object.entries(FRIENDS).map(([id, f]) => {
-  const me = person(f.look), M = kenModel(f.tama), [x, z] = SPOT[id], face = Math.atan2(-x, -z);
+  const wear = outfit(f.look); Object.assign(wear.look, f.face);
+  const me = person(wear), M = kenModel(f.tama);
   scene.add(me, M.g); me.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); M.g.traverse(o => { o.frustumCulled = false; });
-  const J = circle.add(id, f.skill);
-  return { id, me, M, J, S: kenPose(), x, z, face, want: { x, y: park.y(x, z), z, face }, look: 0, up: 0, hop: 0 };
+  return { id, me, M, J: circle.add(id, f.skill), S: kenPose(), x: 0, z: 0, face: 0, here: false, calm: id === 'lord' || id === 'gilda', want: { x: 0, y: 0, z: 0, face: 0 }, look: 0, up: 0, hop: 0 };
 });
-const by = id => friends.find(f => f.id === id);
+const by = id => friends.find(f => f.id === id), here = () => friends.filter(f => f.here);
+function join() { for (const f of friends) if (f.here && !circle.members.has(f.id)) { f.J = circle.add(f.id, FRIENDS[f.id].skill); f.S = kenPose(); } else if (!f.here && circle.members.has(f.id)) circle.remove(f.id); }
+// Everybody to their places. at once, or (walked) on their feet, and you after them.
+function setStage(id, walked) {
+  stage = id; const L = STAGES[id], spot = p => { if (!L.up) return p; const [x, , z] = HOUSE.at(...p); return [x, z]; }, [yx, yz] = spot(L.you);
+  GROOVES.splice(0, GROOVES.length, ...(L.up ? TREE_PLAYS : PARK_PLAYS));
+  for (const f of friends) { f.here = !!L[f.id]; f.me.visible = f.M.g.visible = f.here; if (!f.here) continue; [f.x, f.z] = spot(L[f.id]); f.face = Math.atan2(yx - f.x, yz - f.z); if (!walked) { f.want.x = f.x; f.want.z = f.z; f.want.face = f.face; } }
+  if (walked) walk = { t: 0, from: [you.x, you.z], to: [yx, yz], yaw: you.yaw }; else { walk = null; you.x = yx; you.z = yz; you.yaw = 0; }
+  you.home = [yx, yz]; join(); park.lit(L.up ? HOUSE.at(0, 0) : null);
+}
 
 // ---- Your own hand ----
 const rider = (() => { try { return JSON.parse(localStorage.getItem('altbike.rider') || 'null') ?? {}; } catch { return {}; } })();
@@ -122,7 +142,8 @@ const you = { x: 0, z: 0, yaw: 0, pitch: -0.05, bob: 0, out: true, away: 0 };
 
 // ---- Saying things ----
 const line = [];
-let saying = null, popped = 0, day = createDay(Math.min(kept.at ?? 0, LESSONS.length)), sun = day.now?.sun ?? 1, sunTo = sun, card = null, far = null;
+kept.day = DAYS[kept.day] ? kept.day : 1;
+let saying = null, popped = 0, day = createDay(kept.at ?? 0, kept.day), sun = day.now?.sun ?? 1, sunTo = sun, card = null, far = null;
 const say = (who, text, soft) => { if (soft && (saying || line.length)) return; line.push({ who, text }); };
 function talk(dt) {
   if (saying && (saying.t -= dt) <= 0) { saying = null; ui.say.style.opacity = 0; }
@@ -134,37 +155,66 @@ function talk(dt) {
 const pop = (text, long = 1.2, color = '#fff8ea') => { ui.pop.textContent = text; ui.pop.style.color = color; ui.pop.style.opacity = 1; popped = long; };
 let shown = '';
 function lesson() {
-  const L = day.now, count = !L ? '' : L.many ? `${Math.min(day.run.n ?? 0, L.many)} of ${L.many}` : L.id === 'usa' && (day.run.far || day.run.best) ? `${day.run.far ?? 0} of 9${day.run.best > (day.run.far ?? 0) ? ` · best ${day.run.best}` : ''}` : L.id === 'triple' && day.tries ? `Try ${day.tries + 1}` : '';
-  const html = scenes || party || (!L && document.body.classList.contains('touching')) ? '' : !L ? `<i>${written(you.out ? '{walk} puts it away, to walk about' : '{walk} gets it out again')}</i>` : `<b>${L.title}</b>${written(L.how)}${count ? `<i>${count}</i>` : ''}`;
+  const L = day.now, count = !L ? '' : L.stay ? `${Math.min(L.stay, day.run.t ?? 0).toFixed(1)} of ${L.stay} seconds` : L.many ? `${Math.min(day.run.n ?? 0, L.many)} of ${L.many}` : L.id === 'usa' && (day.run.far || day.run.best) ? `${day.run.far ?? 0} of 9${day.run.best > (day.run.far ?? 0) ? ` · best ${day.run.best}` : ''}` : L.id === 'triple' && day.tries ? `Try ${day.tries + 1}` : '';
+  const html = scenes || party || leaving || walk || (!L && document.body.classList.contains('touching')) ? '' : !L ? `<i>${written(you.out ? '{walk} puts it away, to walk about' : '{walk} gets it out again')}</i>` : `<b>${L.title}</b>${written(L.how)}${count ? `<i>${count}</i>` : ''}`;
   if (html !== shown) { shown = html; ui.do.innerHTML = html; }
 }
 
 // ---- Pulling up, and how the day ends ----
-let scenes = { id: 'arrive', t: 0 }, party = 0, over = 0;
-function begin(from) {
-  day = createDay(from); kept.at = from; keep(); sun = sunTo = day.now?.sun ?? 1; over = 0;
-  k = fresh(); hold = newHold(); S = kenPose(); h = KD.newHands(); you.x = you.z = you.yaw = 0; you.out = true;
-  for (const f of friends) if (!circle.members.has(f.id)) { f.J = circle.add(f.id, FRIENDS[f.id].skill); f.S = kenPose(); }
-  scenes = from ? null : { id: 'arrive', t: 0 }; if (from && day.now) say(...day.now.say);
+let scenes = null, party = 0, over = 0, leaving = null;
+const stageFor = L => L?.at === 'tree' ? 'tree' : L?.at === 'plank' || (!L && day.n === 2) ? 'plank' : day.n === 2 ? 'two' : 'one';
+function begin(from, n = kept.day) {
+  day = createDay(from, n); kept.at = day.at; kept.day = n; keep(); sun = sunTo = day.now?.sun ?? 1; over = party = 0; leaving = null; line.length = 0; if (saying) saying.t = 0;
+  k = fresh(); hold = newHold(); S = kenPose(); h = KD.newHands(); you.out = true; document.body.classList.toggle('two', n === 2);
+  setStage(stageFor(day.now)); scenes = from ? null : { id: 'arrive', t: 0 }; if (from && day.now) say(...day.now.say);
+}
+// The next lesson is somewhere else: once they have said what they were saying, off you go.
+function onward() {
+  const to = stageFor(day.now); sunTo = day.now.sun;
+  if (to !== stage) leaving = to; else say(...day.now.say);
+}
+function moveOn(dt) {
+  if (leaving && !saying && !line.length && k.phase === 'rest') { if (leaving === 'plank') { setStage('plank', true); say(...day.now.say); } else scenes = { id: 'climb', t: 0 }; leaving = null; }
+  if (!walk) return;
+  walk.t += dt; const u = clamp((walk.t - 1.9) / 3.4, 0, 1), e = u * u * (3 - 2 * u);
+  you.x = walk.from[0] + (walk.to[0] - walk.from[0]) * Math.min(1, e * 3); you.z = walk.from[1] + (walk.to[1] - walk.from[1]) * e; you.yaw = walk.yaw * (1 - Math.min(1, walk.t)); you.bob = 0.014 * Math.abs(Math.sin(e * 6 * Math.PI)) * Math.sin(u * Math.PI);
+  const foot = Math.floor(e * 6); if (foot !== walk.foot) { walk.foot = foot; if (e > 0 && e < 1) sound.footstep('wood'); }
+  if (u >= 1) walk = null;
+}
+// Along the shore and up the ladder: where your eyes are, and what they are on, one after another.
+const CLIMB = 9.5, WAY = (() => {
+  const g = (x, z, h = 1.62) => V(x, park.y(x, z) + h, z), d = (x, z, h) => { const p = HOUSE.at(x, z); return V(p[0], p[1] + h, p[2]); }, top = d(0.62, 3.1, 1.2);
+  return { at: new THREE.CatmullRomCurve3([g(0, 0), g(1.6, 8), g(3.2, 17), g(1.9, 25), g(0.6, 30.5), d(3.5, -0.2, -3.2), d(3.3, -0.2, 0.4), d(1.8, -0.35, 1.7), d(0.5, -0.3, 1.72)]), on: new THREE.CatmullRomCurve3([V(0, 1.2, 6), d(1, 0, 0.5), d(0.5, 0, 0.8), d(0.5, 0, 0.9), d(0.6, 0, 0.6), d(0.3, -0.2, 0.2), d(0, 0.4, 1), top, top]) };
+})();
+function climb(dt, any) {
+  const s = scenes; s.t += dt; if (any && s.t > 0.8) s.t = Math.max(s.t, CLIMB);
+  const u = clamp(s.t / CLIMB, 0, 1), e = u < 0.12 ? u * u / 0.24 : u > 0.88 ? 1 - (1 - u) ** 2 / 0.24 : u - 0.06, t = clamp(u < 0.12 ? e / 0.88 : u > 0.88 ? 1 - (1 - u) ** 2 / 0.24 / 0.88 : e / 0.88, 0, 1);
+  if (t > 0.3 && !s.up) { s.up = true; setStage('tree'); k = fresh(); hold = newHold(); S = kenPose(); h = KD.newHands(); }
+  camera.position.copy(WAY.at.getPoint(t)); camera.position.y += 0.02 * Math.sin(s.t * 8) * Math.sin(u * Math.PI); camera.lookAt(WAY.on.getPoint(t));
+  const foot = Math.floor(t * 26); if (foot !== s.foot && t < 0.95) { s.foot = foot; sound.footstep(t > 0.55 ? 'wood' : 'grass'); }
+  ui.title.innerHTML = 'The stall lord'; ui.title.style.opacity = s.t > 2.6 && s.t < 6.4 ? 1 : 0;
+  if (s.t >= CLIMB) { if (!s.up) setStage('tree'); ui.title.style.opacity = 0; scenes = null; idle = 0.3; say('lord', "Mind that board. And that one."); say(...day.now.say); }
 }
 const RIDE = 7.5;
 function arrive(dt, any) {
   const s = scenes; s.t += dt; if (any && s.t > 0.8) s.t = Math.max(s.t, RIDE);
-  ui.title.innerHTML = 'Good Catch<small>Day one</small>'; ui.title.style.opacity = s.t > 0.6 && s.t < 4.6 ? 1 : 0;
+  ui.title.innerHTML = `Good Catch<small>Day ${day.n === 2 ? 'two' : 'one'}</small>`; ui.title.style.opacity = s.t > 0.6 && s.t < 4.6 ? 1 : 0;
   const u = clamp(s.t / RIDE, 0, 1), e = 1 - (1 - u) ** 2.2, z = -15 * (1 - e), on = clamp((z + 5) / 5, 0, 1), x = (pathX(z) - 0.1) * (1 - on * on * (3 - 2 * on));
   camera.position.set(x, park.y(x, z) + 1.5 + 0.12 * on + 0.012 * Math.sin(s.t * 7) * (1 - e), z); camera.lookAt(0.3 * e + x * 0.35, 1.25, 4 + z * 0.4);
-  if (s.t > RIDE * 0.55 && !s.hi) { s.hi = true; for (const f of friends) { act(f.me, 'wave'); f.look = 3; } say('dario', 'Heyyy, there you are!'); }
+  if (s.t > RIDE * 0.55 && !s.hi) { s.hi = true; for (const f of here()) { act(f.me, 'wave'); f.look = 3; } say('dario', day.n === 2 ? 'You came back! This is Gilda.' : 'Heyyy, there you are!'); }
   if (s.t >= RIDE) { ui.title.style.opacity = 0; scenes = null; say(...day.now.say); }
 }
-function landedIt() {                             // the triple. Half a second of nobody believing it
-  party = 0.0001; over = 9.5; kept.done = true; kept.at = LESSONS.length; kept.tries ??= day.tries; keep(); sunTo = 1; line.length = 0; if (saying) saying.t = 0;
+function landedIt() {                             // the triple, or four stalls on the plank. Half a second of nobody believing it
+  party = 0.0001; over = 9.5; kept.done = true; if (day.n === 2) kept.two = true; else kept.tries ??= day.tries; kept.at = day.list.length; keep(); sunTo = 1; line.length = 0; if (saying) saying.t = 0;
 }
 function celebrate(dt) {
   if (!party) return;
   const t = party; party += dt;
-  if (t < 0.55 && party >= 0.55) { sound.cheer?.(2); buzz(0.7, 0.7, 260); pop('Triple jumping stick!', 3.2, '#ffd166'); for (const l of AFTER) say(...l); for (const f of friends) { f.look = 9; } }
-  for (const [i, f] of friends.entries()) { const j = party - 0.6 - i * 0.13; f.hop = j > 0 && j < 2.4 ? 0.3 * Math.abs(Math.sin(j * 5.4)) * (1 - j / 3.4) : 0; f.want.x = f.x * (1 - 0.3 * clamp(j / 1.4, 0, 1)); f.want.z = f.z * (1 - 0.3 * clamp(j / 1.4, 0, 1)); }
-  if (party > 5) act(friends[Math.floor(party / 2) % 3].me, 'laugh');
+  if (t < 0.55 && party >= 0.55) { sound.cheer?.(2); buzz(0.7, 0.7, 260); pop(day.n === 2 ? 'Four stalls on a plank!' : 'Triple jumping stick!', 3.2, '#ffd166'); for (const l of day.n === 2 ? AFTER2 : AFTER) say(...l); for (const f of here()) f.look = 9; }
+  if (day.n === 2) { const u = clamp((party - 1.1) / 1.7, 0, 1); you.yaw = Math.PI * u * u * (3 - 2 * u); }   // you turn round on the plank, and there they are
+  const near = STAGES[stage].up ? 0 : 0.3;
+  for (const [i, f] of here().entries()) { const j = party - 0.6 - i * 0.13; f.hop = !f.calm && j > 0 && j < 2.4 ? 0.3 * Math.abs(Math.sin(j * 5.4)) * (1 - j / 3.4) : 0; const c = near * clamp(j / 1.4, 0, 1); f.want.x = f.x + (you.x - f.x) * c; f.want.z = f.z + (you.z - f.z) * c; }
+  if (party > 5) { const c = here().filter(f => !f.calm); act(c[Math.floor(party / 2) % c.length].me, 'laugh'); }
   if (over && (over -= dt) <= 0) { over = 0; party = 0; for (const f of friends) { f.hop = 0; f.want.x = f.x; f.want.z = f.z; } done(); }
 }
 
@@ -176,9 +226,16 @@ function open(title, text, rows) {
 }
 const lit = () => card.el.forEach((b, i) => b.classList.toggle('on', i === card.at)), shut = () => { card = null; ui.card.hidden = true; idle = 0.25; };
 const leave = () => { sessionStorage.removeItem('altbike.menu'); location.search = TEST ? '?test' : ''; };
-const restart = () => begin(0);
-function pause() { open('Good Catch', day.now ? `Day one: ${day.now.title.toLowerCase()}` : 'Day one is done. The sesh goes on.', [['Keep going', () => {}], ...(day.now && day.at ? [['Skip this one', () => { day.at++; day.run = {}; kept.at = day.at; keep(); if (day.now) { sunTo = day.now.sun; say(...day.now.say); } else landedIt(); }]] : []), ['Start the day again', restart], [ui.fps.hidden ? 'Show frame times' : 'Hide frame times', () => { kept.fps = ui.fps.hidden; ui.fps.hidden = !ui.fps.hidden; keep(); }], ['Back to AltBike', leave]]); }
-const done = () => open('Day one', `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, [['Stay and sesh', () => { for (const f of friends) if (!circle.members.has(f.id)) f.J = circle.add(f.id, FRIENDS[f.id].skill); }], ['Play the day again', restart], ['Back to AltBike', leave]]);
+const NAMED = { 1: 'Day one', 2: 'Day two' }, days = () => [...(kept.done && day.n === 1 ? [['Day two', () => begin(0, 2)]] : []), [`Start ${NAMED[day.n].toLowerCase()} again`, () => begin(0)], ...(day.n === 2 ? [['Day one again', () => begin(0, 1)]] : [])];
+function pause() {
+  open('Good Catch', day.now ? `${NAMED[day.n]}: ${day.now.title.toLowerCase()}` : `${NAMED[day.n]} is done. The sesh goes on.`, [['Keep going', () => {}],
+    ...(day.now && day.at && !scenes && !leaving && !walk ? [['Skip this one', () => { day.at++; day.run = {}; kept.at = day.at; keep(); if (day.now) onward(); else landedIt(); }]] : []), ...days(),
+    [ui.fps.hidden ? 'Show frame times' : 'Hide frame times', () => { kept.fps = ui.fps.hidden; ui.fps.hidden = !ui.fps.hidden; keep(); }], ['Back to AltBike', leave]]);
+}
+function done() {
+  const text = day.n === 2 ? 'Four stalls on a plank, nothing dropped.' : `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, stay = ['Stay and sesh', join], more = days();
+  open(NAMED[day.n], text, day.n === 1 ? [more[0], stay, ...more.slice(1), ['Back to AltBike', leave]] : [stay, ...more, ['Back to AltBike', leave]]);
+}
 ui.fps.hidden = !(kept.fps || Q.has('fps'));
 
 // ---- A frame ----
@@ -191,8 +248,8 @@ function heard(e, state, vol = 1) {
 }
 let dip = 0;   // a little further down while the ken hangs from the ball: it reaches lower than the ball does
 function game(dt, aim) {
-  const at = V(you.x, park.y(you.x, you.z), you.z), step = still > 0 ? 0 : dt; still -= dt;
-  const none = { x: 0, y: 0, toss: false, flip: false, alt: false }, input = you.out && idle <= 0 && !party ? holdSpin(hold, KD.hands(h, aim, k, dt), k, step) : none;
+  const at = V(you.x, ground(you.x, you.z), you.z), step = still > 0 ? 0 : dt; still -= dt;
+  const none = { x: 0, y: 0, toss: false, flip: false, alt: false }, input = you.out && idle <= 0 && !party && !walk && !scenes ? holdSpin(hold, KD.hands(h, aim, k, dt), k, step) : none;
   const events = k.step(step, input);
   for (const e of events) {
     kenEvent(e, k, S); heard(e, k.state);
@@ -200,10 +257,11 @@ function game(dt, aim) {
     else if (e.type === 'line') { pop(`${e.name}!`, 2, '#ffd166'); sound.go(); }
     else if (e.type === 'turn' || (e.type === 'miss' && !day.now?.hush)) { if (e.type === 'miss') pop(`Missed: ${e.why}`, 1.1); else buzz(0, 0.5, 35); }
   }
-  for (const o of day.feel(events, k)) {
+  let ended = null;
+  for (const o of day.feel(events, k, step)) {
     if (o.done) { line.length = 0; if (saying) saying.t = Math.min(saying.t, 0.25);                 // what was still to be said was about the last one
-      kept.at = day.at; keep(); if (o.done.id !== 'triple') { for (const f of friends) f.look = 1.6; act(friends[day.at % 3].me, day.at % 2 ? 'nod' : 'cheer'); } }
-    if (o.next) { sunTo = o.next.sun; say(...o.next.say); }
+      kept.at = day.at; keep(); ended = o.done; if (day.now) { const all = here(), f = all[day.at % all.length]; for (const g of all) g.look = 1.6; act(f.me, f.calm || day.at % 2 ? 'nod' : 'cheer'); } }
+    if (o.next) { for (const l of ended?.leave ?? []) say(...l); onward(); }
     if (o.say) say(o.who, o.say, o.soft);
     if (o.over) landedIt();
   }
@@ -223,24 +281,26 @@ function game(dt, aim) {
   }
 }
 function stroll(dt, aim) {
-  if (you.out || scenes || card) { you.bob += -you.bob * Math.min(1, 8 * dt); return; }
+  if (you.out || scenes || card || walk) { you.bob += -you.bob * Math.min(1, 8 * dt); return; }
   you.yaw -= soft(aim.rx) * 2.4 * dt + (aim.keys[2] - aim.keys[0]) * 1.8 * dt; you.pitch = clamp(you.pitch - soft(aim.ry) * 1.5 * dt, -0.7, 0.6);
-  const s = Math.sin(you.yaw), c = Math.cos(you.yaw), v = 1.9 * dt, dx = (s * aim.y - c * aim.x) * v, dz = (c * aim.y + s * aim.x) * v, ok = (x, z) => park.free(x, z) && !friends.some(f => Math.hypot(f.x - x, f.z - z) < 0.7);
+  const s = Math.sin(you.yaw), c = Math.cos(you.yaw), v = 1.9 * dt, dx = (s * aim.y - c * aim.x) * v, dz = (c * aim.y + s * aim.x) * v, ok = (x, z) => (STAGES[stage].up ? HOUSE : park).free(x, z) && !here().some(f => Math.hypot(f.x - x, f.z - z) < 0.7);
   if (ok(you.x + dx, you.z)) you.x += dx; if (ok(you.x, you.z + dz)) you.z += dz;
   const go = Math.hypot(aim.x, aim.y); you.step = (you.step ?? 0) + go * dt * 2; you.bob = 0.018 * Math.abs(Math.sin(you.step * Math.PI)) * Math.min(1, go);
-  if (Math.floor(you.step) !== you.foot) { you.foot = Math.floor(you.step); if (go > 0.3) sound.footstep(Math.abs(you.x - pathX(you.z)) < 1 ? 'dirt' : 'grass'); }
+  if (Math.floor(you.step) !== you.foot) { you.foot = Math.floor(you.step); if (go > 0.3) sound.footstep(STAGES[stage].up ? 'wood' : Math.abs(you.x - pathX(you.z)) < 1 ? 'dirt' : 'grass'); }
 }
 function others(dt) {
   const hush = day.now?.hush || party > 0;
   // Your last one: they finish what they are doing, and watch.
-  if (hush) for (const f of friends) if (circle.members.has(f.id) && f.J.k.phase === 'rest') { circle.remove(f.id); f.k = f.J.k; f.look = 99; }
-  for (const o of circle.step(dt)) { const f = by(o.id); if (f) { kenEvent(o.e, f.J.k, f.S); heard(o.e, f.J.k.state, 0.28 / (1 + 0.12 * Math.hypot(f.x - you.x, f.z - you.z))); } else if (o.answer && o.landed) { const all = o.landed === o.of && o.of > 1; if (all) { pop('All together!', 1.4, '#ffd166'); for (const g of friends) g.up = 0.9; } } }
-  const eye = [you.x, park.y(you.x, you.z) + 1.55, you.z];
-  for (const f of friends) {
-    const K1 = f.me.userData.life.k, g = f.J.k, w = f.want; f.arms = (f.arms ?? 0) + ((party > 0.55 && party < 4.2 ? 1 : 0) - (f.arms ?? 0)) * Math.min(1, 9 * dt); f.look -= dt; f.up -= dt;
+  if (hush) for (const f of here()) if (circle.members.has(f.id) && f.J.k.phase === 'rest') { circle.remove(f.id); f.k = f.J.k; f.look = 99; }
+  for (const o of circle.step(dt)) { const f = by(o.id); if (f) { kenEvent(o.e, f.J.k, f.S); heard(o.e, f.J.k.state, 0.28 / (1 + 0.12 * Math.hypot(f.x - you.x, f.z - you.z))); } else if (o.answer && o.landed) { const all = o.landed === o.of && o.of > 1; if (all) { pop('All together!', 1.4, '#ffd166'); for (const g of here()) if (!g.calm) g.up = 0.9; } } }
+  const eye = [you.x, ground(you.x, you.z) + 1.55, you.z], up = STAGES[stage].up, lip = up ? HOUSE.at(0, 2.3)[2] : 0;
+  for (const f of here()) {
+    const K1 = f.me.userData.life.k, g = f.J.k, w = f.want; f.arms = (f.arms ?? 0) + ((party > 0.55 && party < 4.2 && !f.calm ? 1 : 0) - (f.arms ?? 0)) * Math.min(1, 9 * dt); f.look -= dt; f.up -= dt;
     if (!circle.members.has(f.id)) for (const e of g.step(dt, { x: 0, y: 0, toss: false, flip: false, alt: false })) kenEvent(e, g, f.S);
-    w.y = park.y(w.x, w.z) + f.hop; w.face = Math.atan2(you.x - w.x, you.z - w.z) * 0.5 + f.face * 0.5;
-    if (Math.abs(you.x) + Math.abs(you.z) < 0.3) w.face = f.face;
+    // On their feet to a new place: off the plank first, then across.
+    if (up && !party) { const s = 1.5 * dt; w.z += clamp(f.z - w.z, -s, s); if (w.z < lip) w.x += clamp(f.x - w.x, -s, s); }
+    w.y = ground(w.x, w.z) + f.hop; w.face = Math.atan2(you.x - w.x, you.z - w.z) * 0.5 + f.face * 0.5;
+    if (up) w.face = Math.atan2(you.x - w.x, you.z - w.z); else if (Math.abs(you.x) + Math.abs(you.z) < 0.3) w.face = f.face;
     const at = V(w.x, w.y, w.z), K = poseKen(g, f.S, at, w.face, dt, { hand: HAND.map((v, i) => (v + (i === 1 ? 0.52 : 0) * f.arms) * K1), x: f.J.x }), M = f.M;
     M.ken.position.copy(K.kenAt); M.ken.quaternion.copy(K.kenQ); M.tama.position.copy(K.tamaAt); M.tama.quaternion.copy(K.tamaQ); hangString(M.string, M.rope, K.tie, K.tamaAt, dt, f.S, K);
     w.hands = [fromFeet(K.fist, at, w.face, K1), f.up > 0 || f.arms > 0.05 ? [0.32, 1.3 + 0.52 * Math.max(f.arms, f.up > 0 ? 0.92 : 0), 0.24] : null]; w.look = f.look > 0 || saying?.who === f.id ? eye : K.tamaAt.toArray(); w.talk = saying?.who === f.id;
@@ -255,20 +315,21 @@ function frame(dt, steady) {
     if (p.menu || p.back) { if (!over && card.rows[0][0] === 'Keep going') shut(); } else if (p.ok) { const go = card.rows[card.at][1]; shut(); go(); }
   } else if (p.menu) pause();
   else {
-    idle -= dt; if (p.walk && !scenes && !party && k.phase === 'rest') { you.out = !you.out; if (you.out) idle = 0.2; }
-    if (scenes) arrive(dt, p.any && !p.menu);
+    idle -= dt; if (p.walk && !scenes && !party && !walk && !leaving && k.phase === 'rest') { you.out = !you.out; if (you.out) idle = 0.2; }
+    if (scenes) (scenes.id === 'climb' ? climb : arrive)(dt, p.any && !p.menu); moveOn(dt);
     stroll(dt, p.aim); sun += clamp((sunTo - sun) * 0.12, -0.05, 0.05) * dt;
     celebrate(dt); others(dt); game(dt, p.aim); talk(dt); if ((popped -= dt) <= 0) ui.pop.style.opacity = 0; lesson();
-    const lap = clamp((you.z + 5) / 40, 0.1, 1);
+    const lap = clamp((camera.position.z + 5) / 40, 0.1, 1);
     sound.ambient(dt, { mix: { leaves: 0.5, lap: 0.35 * lap, meadow: 0.3 * (1 - sun), crickets: 0.35 * clamp(sun * 3 - 2, 0, 1) }, speed: 0 });
   }
+  if (STAGES[stage].up) park.stand(clamp((Math.max(HOUSE.local(you.x, you.z)[1], ...here().map(f => HOUSE.local(f.want.x, f.want.z)[1])) - 2.5) / 3, 0, 1));
   park.frame(card ? 0 : dt, camera, sun);
   lens.draw(scene, camera, dt, { steady });
   if (!ui.fps.hidden) { const i = lens.info; ui.fps.textContent = `${i.ms ? i.ms.toFixed(1) + ' ms a frame' : 'timing…'}\n${i.size} (${Math.round(i.scale * 100)}%)\n${i.calls} draws, ${(i.triangles / 1e6).toFixed(2)} M triangles`; }
 }
-if (kept.at) begin(Math.min(kept.at, LESSONS.length));
-if (kept.at >= LESSONS.length) done();
+begin(kept.at ?? 0);
+if (!day.now) done();
 let last = 0;
 const loop = t => { requestAnimationFrame(loop); const dt = last ? (t - last) / 1000 : 1 / 60; last = t; frame(Math.min(0.05, Math.max(0.001, dt)), false); };
-if (TEST) window.goodCatch = { frame, VIEW, fit, mine, get k() { return k; }, circle, friends, you, lens, park, camera, renderer, begin, get day() { return day; }, get card() { return card; }, get party() { return party; }, set sun(v) { sun = sunTo = v; }, get sun() { return sun; } };
+if (TEST) window.goodCatch = { frame, VIEW, fit, mine, scene, get stage() { return stage; }, get scenes() { return scenes; }, get walk() { return walk; }, get k() { return k; }, circle, friends, you, lens, park, camera, renderer, begin, get day() { return day; }, get card() { return card; }, get party() { return party; }, set sun(v) { sun = sunTo = v; }, get sun() { return sun; } };
 if (!Q.has('hold')) requestAnimationFrame(loop);
