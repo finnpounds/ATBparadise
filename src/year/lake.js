@@ -9,7 +9,7 @@ import { planeMesh, PAINT } from '../planeMesh.js';
 import { createWake } from '../motorMesh.js';
 import { people, yours as island, board, platform, COAT, LINNET } from './kit.js';
 import { LOCALS } from './locals.js';
-import { holdGates } from '../skytown.js';
+import { holdGates, SKY } from '../skytown.js';
 import { LAKE as W } from './earlywords.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI, N = PI, MAY = 2.6, TIED = [15, 75.4], DEEP = 0.36;      // TIED: where the plane lies, beside the swimming platform. DEEP: how far its hull sits in (planes.js DRAFT)
@@ -65,7 +65,9 @@ export function steps(D) {
     while (seen < T1 + 0.9 && !(seen > 0.8 && input.press)) { const dt = yield, p = plane.body.position, k = Math.min(1, dt * 6); seen += dt; E.yaw += D.wrap(Math.atan2(p.x - E.at.x, p.z - E.at.z) - E.yaw) * k; E.pitch = lerp(E.pitch, Math.atan2(p.y + 1 - E.at.y, Math.hypot(p.x - E.at.x, p.z - E.at.z)), k); E.fov = lerp(E.fov, 26, Math.min(1, dt * 1.5)); }
     E.still = false; yield* K.turn(E, lake(1.9, far), 0.7, 52); yield* haul(2); yield* S.until(() => home, T2); sound.rotor?.(0, 10, 0); yield* S.wait(0.4);
     // Whoever flies it, up on the wing root.
-    const m = SLACK.at(3.3, 77.4), F = folk('Linnet', m[0], m[1], D.toward(m[0], m[1], E.at.x, E.at.z)); F.y = F.want.y = SLACK.y; cast.Linnet = F; yield* K.turn(E, face(F), 0.6, 48); yield* talk(E, cast, W.plane); yield* S.wait(0.7);
+    const m = SLACK.at(3.3, 77.4), F = folk('Linnet', m[0], m[1], D.toward(m[0], m[1], E.at.x, E.at.z)); F.y = F.want.y = SLACK.y; cast.Linnet = F; yield* K.turn(E, face(F), 0.6, 48); yield* talk(E, cast, W.plane); yield* S.wait(0.4);
+    // The town in the sky, a good while before you go (docs/story-islands.md, "What falls out of the sky"): Linnet points, and you look.
+    yield* S.line(W.cloud[0]); yield* K.turn(E, V(SKY.x, SKY.y + 30, SKY.z), 0.9, 50); yield* S.line(W.cloud[1]); yield* S.wait(1);
     yield* K.turn(E, lake(1.9, far), 0.7, 52); yield* haul(3); yield* K.turn(E, cork.position.clone(), 0.5, 40); held2 = false; arm.hide(); yield* S.wait(0.3); yield* S.line(W.cork); yield* S.wait(0.8); yield* S.fade(1, 0.7);
   }
 
