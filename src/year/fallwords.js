@@ -17,7 +17,7 @@ export const WINDS = {
   take: { north: 'talk to Urs', east: 'talk to Hanae', south: 'talk to Maybelle', west: 'talk to Captain Purdy' }, of: n => `${n} of 4`,
   came: { north: 'That’s the north wind.', east: 'That’s the east wind.', south: 'That’s the south wind.', west: 'That’s the west wind.' },
   // The horn.
-  urs: ['Urs: I blow it every evening. The cows like it.', 'And you?', 'Urs: I was going to move to the city once. Then it was evening.'], two: ['It’s in two pieces.', 'Urs: It’s been a quiet summer.'], slide: 'Push it together', strap: 'Pull the strap tight', blow: ['Take a breath. Let go to blow', 'A bigger one', 'All the breath you’ve got'], parp: 'Urs: That’s how everybody starts.', cow: 'Urs: She heard you.', wait: 'Urs: Wait for it.', cold: ['Urs: There you are.'],
+  urs: ['Urs: I blow it every evening. The cows like it.', 'And you?', 'Urs: I was going to move to the city once. Then it was evening.'], two: ['It’s in two pieces.', 'Urs: It’s been a quiet summer.'], slide: 'Push it together', strap: 'Pull the strap tight', blow: ['Take a breath. Let go to blow', 'A bigger one', 'All the breath you’ve got'], parp: 'Urs: That’s how everybody starts.', cow: 'Urs: She heard you.', soon: ['Urs: Wait for it.'], cold: ['Urs: There you are.'],
   // The fish.
   hanae: ['Hanae: He’s supposed to be in the sky.', 'How do you get him up?', 'Hanae: I used to run. I’m seventy-one.', 'Hanae: I only came for a week, you know.'], tie: 'Tie him on', tow: 'Down the beach, as fast as you like', up: 'Hanae: FASTER!', flies: 'Hanae: LET HIM GO!', loose: 'Let him go', swim: ['Hanae: Through the gate! He always goes through the gate!'], supper: ['Where’s he going?', 'Hanae: He’ll be back for supper.'],
   // The keyhole.
@@ -31,7 +31,7 @@ export const WINDS = {
   // The rain.
   dot: 'Dot: We followed it here! On the TRAIN!', pim: 'Pim: It’s going in my BOOTS!', walt: 'Walt: I’ll never say a word against it.', phone: 'Hal’s on the phone.', ring: 'Pick it up',
   hal: ['Hal: It’s raining on Lamp Lane.', 'How deep is it?', 'Hal: It’s up to the sign.', 'Then she can get home.'], tonight: ['Hal: There’s one more train tonight.'],
-  ebb: [`Augusta: That’s our share. The wind’s taking it on to ${MAPS.tutorial.name}.`, 'And all this?', 'Augusta: Leopold. You’re on the drain.'], off: ['Leopold: I wondered why it was pulling.'],
+  ebb: [`Augusta: That’s our share. The wind’s taking it on to ${MAPS.tutorial.name}.`, 'And all this?', 'Augusta: Leopold. You’re on the drain.'], stepped: ['Leopold: I wondered why it was pulling.'],
   shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'No wind, no rain. No rain, no Wren', end: 'There’s one more train tonight.', last: { goal: 'The last train', take: 'take the last train' },
 };
 

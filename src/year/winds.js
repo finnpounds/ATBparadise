@@ -96,7 +96,7 @@ export function steps(D, wet = false) {
       const long = [0.7, 1.8, 4.2][i], f = [87, 116, 116][i]; sound.tone({ type: 'sawtooth', freq: f * (i ? 1 : 1.3), to: f, len: long, vol: 0.07 + 0.02 * i }); sound.tone({ type: 'triangle', freq: f * 2, len: long, vol: 0.05 }); if (i === 2) { sound.tone({ type: 'sawtooth', freq: 174, len: 2.6, vol: 0.06, at: 1.4 }); sound.tone({ type: 'triangle', freq: 232, len: 2.4, vol: 0.05, at: 2.2 }); } input.rumble(0.3 + 0.2 * i, 0.3, long * 600);
       yield* wait(long, k => S.look(back.clone().add(V(0.012 * Math.sin(k * 90), 0.012 * Math.cos(k * 77), 0)), down, 53 + 5 * k)); yield* S.wait(0.5);
       if (i === 0) yield* S.line(W.parp); else if (i === 1) { sound.tone({ type: 'sawtooth', freq: 150, to: 98, len: 1.3, vol: 0.035 }); yield* S.wait(1.1); yield* S.line(W.cow); }
-      else { for (let e = 0; e < 3; e++) { sound.tone({ type: 'sine', freq: 116, len: 1.8, vol: 0.03 / (1 + e), at: 0.7 + e * 1.1 }); } yield* S.wait(2.6); for (const l of W.wait) yield* S.line(l); }
+      else { for (let e = 0; e < 3; e++) { sound.tone({ type: 'sine', freq: 116, len: 1.8, vol: 0.03 / (1 + e), at: 0.7 + e * 1.1 }); } yield* S.wait(2.6); for (const l of W.soon) yield* S.line(l); }
     }
     yield* arrive('north', V(at.x + 3, height(at.x, at.z - 4) + 2.1, at.z - 5), V(at.x - 14, height(at.x, at.z + 40) + 2, at.z + 60)); you.leave(); S.wide(false); yield* S.line(W.cold[0]);
   }
@@ -210,7 +210,7 @@ export function steps(D, wet = false) {
     // He steps off it.
     leo.want.z = at.z + 1.5; yield* S.wait(0.9); const swirl = whirl(S, { x: at.x, y: LEVEL + 0.012, z: at.z }); sound.tone({ type: 'sine', freq: 170, to: 70, len: 3.4, vol: 0.06 }); sound.tone({ noise: true, freq: 420, len: 4.4, vol: 0.07 }); input.rumble(0.4, 0.2, 700); S.par((function* () { yield* S.wait(1.5); yield* K.turn(E, V(-60, STREET + 0.4, 0), 1.4, 58); })());
     const [x0, x1, z0, z1] = AVENUE; for (let t = 0; t < 6.4;) { const dt = yield; t += dt; const k = clamp(t / 6.2), e = ease(k), reach = 190 * (1 - e) ** 1.4; A.k = 1 - ease(clamp((t - 3) / 3)); A.m.position.y = A.pd.y = lerp(LEVEL, LEVEL - 0.045, e); A.shape((x, z) => { const a = Math.atan2(z - at.z, x - at.x); return Math.min(x - x0, x1 - x, z - z0, z1 - z, reach * (1 + 0.12 * Math.sin(3 * a + 1) + 0.08 * Math.sin(7 * a)) - 0.4 - Math.hypot(x - at.x, z - at.z)); }); swirl.turn(dt, k, t, A.pd.y + 0.012); }
-    A.m.visible = swirl.visible = false; yield* S.wait(0.6); leo.see(E.at); yield* talk(E, cast, W.off); yield* S.wait(0.6); yield* S.fade(1, 0.7);
+    A.m.visible = swirl.visible = false; yield* S.wait(0.6); leo.see(E.at); yield* talk(E, cast, W.stepped); yield* S.wait(0.6); yield* S.fade(1, 0.7);
   }
   function* after() { D.place(-90, 2, PI / 2); note('vane'); boothAt(D, -96, STREET, 6.15); yield* roam(function* () { loose(); Object.assign(state.weather, { wet: 1, puddles: 1 }); yield* S.wait(1); S.say(W.end, 6); yield* board(D, W.last); D.goal(null); }, 18.2, W.list, 'broken'); yield* S.fade(1, 1); }
   // (what a step adds goes with it, so the vane is put up again for each)
