@@ -250,7 +250,7 @@ let dip = 0;   // a little further down while the ken hangs from the ball: it re
 function game(dt, aim) {
   const at = V(you.x, ground(you.x, you.z), you.z), step = still > 0 ? 0 : dt; still -= dt;
   const none = { x: 0, y: 0, toss: false, flip: false, alt: false }, input = you.out && idle <= 0 && !party && !walk && !scenes ? holdSpin(hold, KD.hands(h, aim, k, dt), k, step) : none;
-  const events = k.step(step, input), felt = day.feel(events, k, step);      // first, as it gives a trick its name here
+  const events = k.step(step, input);
   for (const e of events) {
     kenEvent(e, k, S); heard(e, k.state);
     if (e.type === 'land') { still = 0.06; buzz(0.35, 0.25, 60); if (e.flips || e.juggles || e.swap || e.taps || /flip|turn|jumping|whirl|bird|stall|lighthouse|lunar|airplane|stilt/i.test(e.name)) pop(`${e.name}!`, 1.1, '#ffd166'); }
@@ -258,7 +258,7 @@ function game(dt, aim) {
     else if (e.type === 'turn' || (e.type === 'miss' && !day.now?.hush)) { if (e.type === 'miss') pop(`Missed: ${e.why}`, 1.1); else buzz(0, 0.5, 35); }
   }
   let ended = null;
-  for (const o of felt) {
+  for (const o of day.feel(events, k, step)) {
     if (o.done) { line.length = 0; if (saying) saying.t = Math.min(saying.t, 0.25);                 // what was still to be said was about the last one
       kept.at = day.at; keep(); ended = o.done; if (day.now) { const all = here(), f = all[day.at % all.length]; for (const g of all) g.look = 1.6; act(f.me, f.calm || day.at % 2 ? 'nod' : 'cheer'); } }
     if (o.next) { for (const l of ended?.leave ?? []) say(...l); onward(); }

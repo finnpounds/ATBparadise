@@ -49,8 +49,7 @@ const inTurn = (...moves) => (e, k, run) => {
   const n = run.n ?? 0; run.n = is(n) ? n + 1 : n > 1 && is(n - 1) ? n : is(0) ? 1 : 0;           // the same one twice is no harm
   return run.n === moves.length;
 };
-// Finn's own (2026-12-31): "1.5 means like the rotations of the ken. So you start airplane, flip 1.5, swap, and instead of catching spike, you catch bird." The rules turn it that far already, and call it a trade bird.
-const SWAP_BIRD = '1.5 swap bird';
+// Finn's own (2026-12-31): "1.5 means like the rotations of the ken. So you start airplane, flip 1.5, swap, and instead of catching spike, you catch bird."
 export const LESSONS2 = [
   { id: 'grips', title: 'Grip switches', how: '{grip} takes the other part\n{ends} takes the other end of it', at: 'park', sun: 0.05, say: ['gilda', "Don't throw anything yet. Just move your hand."], many: 4,
     on: (e, k, run) => { run.seen ??= new Set(['ken']); if (e.type === 'grip') run.seen.add(KD.STATES[k.state].grip); run.n = run.seen.size; return run.n >= 4; }, after: ['gilda', 'Little moves. Everything is in there.'] },
@@ -70,7 +69,7 @@ export const LESSONS2 = [
   { id: 'swapstilt', title: 'Swap stilt', how: 'From ken grip, {toss}, tap {grip}\nthen {stall}', at: 'tree', sun: 0.86, say: ['lord', 'Gilda showed you a swap. So.'], on: e => e.type === 'land' && /swap stilt$/i.test(e.name), after: ['lord', 'Hm. Get on the plank.'] },
   { id: 'plank', title: 'The plank', how: 'Four different stalls, nothing dropped', at: 'plank', sun: 0.97, say: ['percy', 'The PLANK?'], hush: true, many: 4,
     on: (e, k, run) => { run.seen ??= new Set(); if (e.type === 'miss') run.seen.clear(); if (e.type === 'land' && STALLS.includes(k.state)) run.seen.add(k.state); run.n = run.seen.size; return run.n >= 4; }, after: ['percy', "YOU'RE ON A PLANK!"] },
-  { id: 'swapbird', title: SWAP_BIRD, how: 'From airplane, tap {grip}\nstick let go, hold {stall}', at: 'plank', sun: 1, say: ['lord', "There's one more."], on: e => e.type === 'land' && e.name === SWAP_BIRD },
+  { id: 'swapbird', title: '1.5 swap bird', how: 'From airplane, tap {grip}\nstick let go, hold {stall}', at: 'plank', sun: 1, say: ['lord', "There's one more."], on: e => e.type === 'land' && e.name === '1.5 swap bird' },
 ];
 export const AFTER2 = [['percy', 'What WAS that?'], ['lord', 'Hm.'], ['percy', "That's the good hm! That's the good one!"], ['lord', "That's all of mine. Go and play somebody."]];
 export const DAYS = { 1: LESSONS, 2: LESSONS2 };
@@ -79,7 +78,7 @@ const MISSED = [['percy', 'So close.'], ['ione', 'Again.'], ['dario', "You've go
 
 export function createDay(at = 0, n = 1) {
   const LIST = DAYS[n], D = { n, list: LIST, at: Math.max(0, Math.min(LIST.length, at)), run: {}, tries: 0, over: at >= LIST.length, get now() { return LIST[D.at] ?? null; }, feel };
-  let misses = 0, from = null;
+  let misses = 0;
   // One lesson is done: what is said of it, and what comes next.
   function did(L, out) {
     out.push({ done: L }); if (L.after) out.push({ who: L.after[0], say: L.after[1] });
@@ -89,7 +88,6 @@ export function createDay(at = 0, n = 1) {
   }
   function feel(events, k, dt = 0) {
     const out = [], S = D.now;
-    for (const e of events) { if (e.type === 'swap') from = e.from; else if (e.move === 'trade_bird' && from === 'planed') e.name = SWAP_BIRD; }
     // A stall that has to be stayed in: counted while it sits, from nothing again once it is left.
     if (S?.stay) { D.run.t = k.phase === 'rest' && k.state === S.in ? (D.run.t ?? 0) + dt : 0; if (D.run.t >= S.stay) did(S, out); return out; }
     for (const e of events) {

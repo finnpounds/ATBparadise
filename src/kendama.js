@@ -783,6 +783,7 @@ export function createKendama({ rand = Math.random } = {}) {
       const most = Math.max(...hands.map(h => h.turns)), same = hands.every(h => h.dir === hands[0].dir);
       name = `${chain()} ${dest}`;
       name = name[0].toUpperCase() + name.slice(1); id = slug(name);
+      if (id === 'trade_bird' && k.from === 'planed') name = '1.5 swap bird';     // Finn's name for it (2026-12-31): "1.5 means like the rotations of the ken". Its id stays, for what is saved
       if (juggles && k.did[0].flip) goals.push('flip_juggle');
       if (k.did.some((d, i) => d.tap && k.did[i - 1]?.turns)) goals.push('swap_tap');
       if (juggles) goals.push('juggle'); if (juggles > 1) goals.push('juggle2');
