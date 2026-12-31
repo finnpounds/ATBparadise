@@ -111,7 +111,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       if (bike.shiftsDone !== landed) { landed = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
       waits = [bike.queued.rear, bike.queued.front];
       if (!!bike.dropped !== off) { off = !!bike.dropped; sound.chainOff(!off); }
-      if (bike.skid || !wasDown || clock > boards) { boards = clock + 0.1; sound.onWood(!!(world.bridgeBy?.(bike.x, bike.z) || world.onSkinny?.(bike.x, bike.z))); }   // boards sound like boards, ridden, slid on or landed on
+      if (bike.skid || bike.scuff || !wasDown || clock > boards) { boards = clock + 0.1; sound.onWood(!!(world.bridgeBy?.(bike.x, bike.z) || world.onSkinny?.(bike.x, bike.z))); }   // boards sound like boards, ridden, slid on or landed on
       dial?.(bike, dt);
       let down = null;
       if (bike.grounded && !wasDown && R.air > 0.15) {    // a real landing, not a wheel skipping over a lump
@@ -181,7 +181,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       }
       // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
       // bike slides sideways toward a washout (b.slide runs up to 0.45 s), so the hands know before the eyes do.
-      const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && bike.skid ? 0.3 : 0, bike.grind ? 0.25 : 0);
+      const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && (bike.skid || bike.scuff) ? 0.3 : 0, bike.grind ? 0.25 : 0);
       // The front tyre at its limit (Finn picked it, 2026-12-21): the front brake asking for all the grip there is, or the back
       // wheel coming up. The front lever pulses: through the adaptive trigger with Brake lever feel on (main.js
       // levers), and on pads whose triggers have motors of their own (Xbox, in Chrome and Edge) as a trigger rumble.

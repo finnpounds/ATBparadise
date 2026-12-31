@@ -2818,11 +2818,37 @@ console.log('\nHandling:');
     const faceOne = one.face(), rolling = Math.hypot(one.b.vx, one.b.vz), ran = one.b.fakieRun;
     one.hop(); one.go({}, 1); const cab = one.tricks.join(' '), faceCab = one.face(), fakieCab = one.b.fakie;
     const out = spin(1, 1, 1); out.go({ lean: 1, steer: 1 }, 0.1); out.go({}, 0.6); const outFace = out.face();
-    const stop = spin(1, 1, 1), drawn = stop.b.heading + stop.b.flip; stop.go({ rear: 0.8 }, 6); const stopTurn = Math.cos(stop.b.heading + stop.b.flip - drawn);
+    const stop = spin(1, 1, 1), drawn = stop.b.heading + stop.b.flip; stop.go({ rear: 0.5 }, 6); const stopTurn = Math.cos(stop.b.heading + stop.b.flip - drawn);
     console.log(`  180: hop held, stick over at 22 km/h: ${cab}; rolled ${ran.toFixed(0)} m backwards, still doing ${(rolling * 3.6).toFixed(0)} km/h after 3 s; tapped hop with the same stick: ${whip.tricks.join(' ') || 'nothing'}, ${whip.b.fakie ? 'fakie' : 'forwards'}${whip.b.looped ? ', down' : ''}; turnout: ${out.tricks.join(' ')}; braked to a stop in fakie it ${stop.b.fakie ? 'is still fakie' : 'ends, facing as it was'}`);
     expect(cab === '180! Fakie! Half cab!' && faceOne < -0.9 && faceCab > 0.9 && !fakieCab && rolling > 3 && !one.b.looped, 'a held hop with the stick over should land a 180 rolling backwards, and a second one should land forwards');
     expect(!whip.b.fakie && !whip.tricks.includes('180!') && whip.face() > 0.9 && !whip.b.looped, 'a tapped hop with the stick over should stay a whip');
     expect(out.tricks.includes('Fakie turnout!') && !out.b.fakie && outFace > 0.9 && !stop.b.fakie && stopTurn > 0.9 && Math.hypot(stop.b.vx, stop.b.vz) < 1, 'fakie should end with a turnout (facing forwards) or at a stop (still facing back)');
+    // Out of fakie on a brake (Finn, 2026-12-31): the front one slides the front tyre round to straight, the back one swings the bike round its back wheel; a tap of either swings back, both together stop it, still backwards.
+    // Rolled back down a hill is fakie too. A lever still held when it comes round is not a grab at the brake.
+    {
+      const roll = (v, plan, secs = 2.5, w = flat('dirt'), fakie = true) => { const b = createBike(0, 0, 0, w); b.vz = v; if (fakie) { b.fakie = true; b.flip = Math.PI; } const got = []; let jump = 0, was = b.heading + b.flip, at = 0, out = 0, back = false;
+        for (let t = 0; t < secs; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, ...plan(t) }, DT, w); if (b.trick) { got.push(b.trick); at = t; out = Math.hypot(b.vx, b.vz); b.trick = ''; } back ||= b.fakie; const f = b.heading + b.flip; jump = Math.max(jump, Math.abs(Math.atan2(Math.sin(f - was), Math.cos(f - was)))); was = f; }
+        return { b, got: got.join(' '), at, out, jump: jump * 57.3, back, down: !!b.looped, path: Math.abs(Math.atan2(b.vx, b.vz)) * 57.3, face: Math.cos(b.heading + b.flip - Math.atan2(b.vx, b.vz)) }; };
+      const J = roll(4, t => ({ front: t < 1 ? 1 : 0 })), H = roll(4, t => ({ rear: t < 1 ? 1 : 0 })), tap = roll(4, t => ({ front: t < 0.12 ? 1 : 0 })), both = roll(4, () => ({ front: 1, rear: 1 })), hill = roll(5, () => ({}), 3, { ...flat('dirt'), height: (x, z) => z * 0.4 }, false);
+      const popped = roll(4, t => ({ rear: t < 0.4 ? 1 : 0, steer: t < 0.9 ? 1 : 0, hop: t >= 0.3 && t < 0.3 + DT ? 1 : 0, hopHeld: t >= 0.3 && t < 0.95 ? 1 : 0 }));
+      console.log(`  rolling backwards at 14 km/h: front brake ${J.got} in ${J.at.toFixed(2)} s, off at ${(J.out * 3.6).toFixed(0)} km/h, the way it rolls bent ${J.path.toFixed(0)}°; back brake ${H.got} in ${H.at.toFixed(2)} s at ${(H.out * 3.6).toFixed(0)} km/h, or hopped on the way ${popped.got}; rolled back down a hill ${hill.back ? 'it rides fakie' : 'nothing'}`);
+      expect(J.got === 'J-turn!' && !J.down && J.face > 0.95 && J.at > 0.5 && J.at < 1.1 && J.out > 2 && J.path < 25 && J.jump < 12, 'the front brake rolling backwards should slide the front round to straight and roll on');
+      expect(H.got === 'Half cab!' && !H.down && H.face > 0.95 && H.at > 0.6 && H.at < 1.3 && H.out > 2 && H.jump < 12 && popped.got === 'Half cab!' && !popped.down, 'the back brake rolling backwards should swing the bike round its back wheel, and a hop on the way take it into the air');
+      expect(!tap.got && tap.b.fakie && Math.abs(tap.b.flip - Math.PI) < 0.05 && !both.got && Math.hypot(both.b.vx, both.b.vz) < 0.1 && hill.back && !hill.down, 'a tap of a brake or both together should not swing the bike round, and rolling back down a hill should be fakie');
+      // Skids by the ground and by where the weight is; a corner that hooks up; a wall beside a trail.
+      const skidOn = (s, i) => { const w = flat(s), b = createBike(0, 0, 0, w); b.vz = 8; let far = 0, x = 0, z = 0, kick = 0; for (let t = 0; t < 20 && Math.hypot(b.vx, b.vz) > 0.1; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, rear: 1, ...i }, DT, w); far += Math.hypot(b.x - x, b.z - z); x = b.x; z = b.z; kick = Math.max(kick, Math.abs(b.drift) * 57.3); } return [far, kick]; };
+      const grounds = ['rock', 'road', 'dirt', 'gravel', 'grass'].map(s => [s, skidOn(s, {})[0]]), fore = skidOn('dirt', { stand: 1 }), aft = skidOn('dirt', { lean: 1 }), foreK = skidOn('dirt', { stand: 1, steer: 1 }), aftK = skidOn('dirt', { lean: 1, steer: 1 });
+      console.log(`  skids from 29 km/h: ${grounds.map(([s, d]) => `${s} ${d.toFixed(1)} m`).join(', ')}; on dirt standing ${fore[0].toFixed(1)} m and ${foreK[1].toFixed(0)}° out, weight back ${aft[0].toFixed(1)} m and ${aftK[1].toFixed(0)}°`);
+      expect(fore[0] > aft[0] * 1.8 && fore[0] < aft[0] * 2.7 && foreK[1] > aftK[1] + 15 && grounds[4][1] > grounds[2][1] * 1.2, 'a skid should differ by the ground, and by whether the weight is forward or back');
+      const tight = steer => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.vz = 8; const r = []; for (let t = 0; t < 1.6; t += DT) { stepBike(b, { pedal: 0.5, brake: 0, steer }, DT, w); r.push(Math.hypot(b.vx, b.vz) / Math.max(1e-3, Math.abs(b.turning))); } return Math.min(...r); };
+      const bends = [0.6, 0.8, 1].map(tight); console.log(`  at 29 km/h on dirt the stick 60, 80 and 100% over turns inside ${bends.map(r => r.toFixed(1)).join(', ')} m (17.4, 11.9, 7.4 before the tyres hooked up)`);
+      expect(bends[0] < 15.5 && bends[0] > bends[1] && bends[1] < 10 && bends[1] > 7 && bends[1] / bends[2] < 1.5, 'a corner should tighten evenly with the stick, not all at the end of it');
+      const side = { ...flat('dirt'), height: (x, z) => { const k = Math.max(0, Math.min(1, (-x - 1) / 5)); return 3 * k * k * (3 - 2 * k); } };   // a wall 3 m high on the right
+      const W = createBike(0, 0, 0, side); W.vz = 7; let top = 0, flew = 0, ride = '';
+      for (let t = 0, turned = false; t < 4; t += DT) { const h = W.heading; if (h < -0.75) turned = true; stepBike(W, { pedal: 0.5, brake: 0, steer: !turned ? 0.8 : h < -0.1 && t < 3 ? -1 : 0 }, DT, side); top = Math.max(top, W.y); if (!W.grounded) flew += DT; if (W.trick) { ride = W.trick; W.trick = ''; } }
+      console.log(`  the wall beside a trail at 25 km/h: ${top.toFixed(1)} m up it and back down, ${flew.toFixed(2)} s in the air, ${ride || 'no trick'}, rolling out at ${kmh(W).toFixed(0)} km/h`);
+      expect(top > 1 && ride === 'Wall ride!' && !W.looped && kmh(W) > 20 && flew < 0.2, 'a steep side of a trail should be ridden up and back down');
+    }
     // Stalls (2026-12-20): hopped onto a log with both brakes held the bike stops on it and balances; a hop pops off, with the
     // stick back into fakie; without the brakes the same hop rides on over.
     const logAt = 10, logWorld = { ...flat('dirt'), rockUnder: (x, z) => { const d = Math.abs(z - logAt); return d < 0.3 ? [0.34, 0.34 * (1 - (d / 0.3) ** 2)] : [0, 0]; } };
