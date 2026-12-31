@@ -285,7 +285,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     if (st.balance && !flying) kq.premultiply(kq2.setFromAxisAngle(F, k.lean));   // a bird or a handlestall, rocking
     // A kenflip turns at the rules' speed, and so does a ken on its way into the hand.
     S.turns = k.other ? k.flip : k.flip > 0 ? slowed(k.flip, 1 / KD.TEMPO.flip[k.asked || 1]) : 0;
-    if (S.turns > 1e-4) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.dir * S.turns));    // regular, the spike comes over toward you; inward, away
+    if (S.turns > 1e-4) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.dir * k.rolls * S.turns));    // regular, the spike comes over toward you; inward, away
     const thrown = flying && !k.other && !k.locked && k.flipRate > 0 ? (k.flip - KD.TEMPO.early) / k.flipRate : 0, back = !!S.fl && !(thrown > 1e-3);   // back: in the hand again this frame, which stops it
     S.q = smooth(G.q, kq.clone(), dt, NEAR.q, { jolt: j.q, hit: back || (S.turns > 0 && k.flip <= KD.TEMPO.early && !k.other && !k.locked), round: R });
     // Where the hand holds it: the handle's end in ken grip, the sarado in sara grip.

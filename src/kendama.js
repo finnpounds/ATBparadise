@@ -587,6 +587,7 @@ export function createKendama({ rand = Math.random } = {}) {
     pose: 'big', prev: 'big', poseT: 1,           // ken or sara grip: the cup up, the one before, how far round (0 to 1)
     flip: 0, asked: 0, flips: 0,                  // the ken in the hand: turns still to go; kenflips being turned, and done, this flight
     dir: 1,                                       // which way the ken turns: 1 regular, -1 inward
+    rolls: 1,                                     // -1: what is left of its turn in k.flip goes the other way than dir, as an odd tap sent it
     hands: [], home: 'ken',                       // each change of hands this flight, { atRest, turns, dir }; the grip a juggle comes back to
     base: 0, turnBy: 0, turned: 0, turns: 0,      // tama grip: the turns the ken starts from, the part turn over to where it lands, done so far; whole turns on top
     trick: 'flip', spun: 0, spinTo: 0,            // what the whole turns are (flip, barrel or tre), how much of them is done, and where this stretch of the flight takes it
@@ -666,7 +667,7 @@ export function createKendama({ rand = Math.random } = {}) {
     k.line = []; k.names = []; k.landed = []; k.mosh = 0; k.score = 0;
   }
   function clearFlight() {
-    k.flip = 0; k.asked = 0; k.flips = 0; k.dir = 1; k.hands = []; k.altHeld = false;
+    k.flip = 0; k.rolls = 1; k.asked = 0; k.flips = 0; k.dir = 1; k.hands = []; k.altHeld = false;
     k.base = 0; k.turnBy = 0; k.turned = 0; k.turns = 0; k.trick = 'flip'; k.spun = 0; k.spinTo = 0; k.queued = -1;
     k.taps = 0; k.tapped = 0; k.way = 1; k.stall = false; k.stay = null; k.did = []; k.todo = []; k.locked = false; k.next = k.other = null; k.tight = k.stallToo = false;
     k.roll = 0; k.earths = 1; k.half = false; k.swung = false; k.turnsHeld = 0; k.insta = false; k.folded = null;
@@ -706,7 +707,7 @@ export function createKendama({ rand = Math.random } = {}) {
   }
   // A kenflip has come round.
   function flipDone() {
-    k.flip = 0;
+    k.flip = 0; k.rolls = 1;
     const half = k.half && held() === 'ken' && k.hands.length > 0;     // its other end, in a swap or a juggle: done with, so there can be another
     if (!k.asked && !half) return;
     if (half) k.half = false;
@@ -723,7 +724,7 @@ export function createKendama({ rand = Math.random } = {}) {
     const hole = KEN_SPOTS[STATES[to].spot]?.hole ?? (k.hands.length ? 0 : POSES[STATES[to].pose].hole), lock = k.locked, half = k.half && held() === 'ken' && !k.hands.length;
     const off = wrap(k.tilt - hole), kens = hands0(), n = kens[0]?.flip || k.turns, times = ['', '', 'Double ', 'Triple '][n] ?? `${n} `;
     k.state = to; k.phase = 'rest'; k.y = k.contact(); k.vy = 0; k.tilt = Math.round(k.tilt - hole) + hole;
-    k.flip = 0; k.asked = 0;
+    k.flip = 0; k.rolls = 1; k.asked = 0;
     // The name: what changed hands, kenflips (from the spike back onto it, a whirlwind), turns of the ken in tama grip.
     let name = m.name, id = m.id, goal = m.goal ?? m.id;
     const goals = [], hands = k.hands, juggles = hands.length >> 1, odd = hands.length % 2, inward = (kens[0]?.dir ?? k.dir) < 0, late = kens.slice(1).map(d => `${['', '', 'double ', 'triple '][d.flip]}late ${d.dir < 0 ? 'inward ' : ''}kenflip `).join('');
@@ -892,7 +893,7 @@ export function createKendama({ rand = Math.random } = {}) {
   // (GROUND_TRUTH: "each half turn brings the other end to the hand"). Out of a kenflip, or a plain toss, at once, and with the ken caught again and the tama up; in a swap or a juggle, when the ken is caught.
   function otherEnd(ev, input) {
     const to = k.home === 'sara' ? 'ken' : 'sara';
-    if (held() === 'tama') { k.home = to; k.half = !k.half; if (k.next) k.turnBy += k.dir * 0.5; }
+    if (held() === 'tama') { k.home = to; k.half = !k.half; if (k.next) { if (k.tapped) k.spinTo += k.way * (k.way * (k.spinTo - k.spun) > 0.6 ? -0.5 : 0.5); else k.turnBy += k.dir * 0.5; } }
     else if (k.next || k.todo.some(a => a.do === 'swap')) { k.home = to; k.half = !k.half; return; }
     else if (k.half || k.stall || !roomFor(flipNeeds(k.flip + 0.5, k.asked || 1), TEMPO.wrist / 2)) return;
     else { k.half = true; k.home = to; k.flip += 0.5; k.state = HANGING[to]; k.prev = k.pose = wantPose(input, unstale(input)); k.poseT = 1; }
@@ -911,8 +912,11 @@ export function createKendama({ rand = Math.random } = {}) {
     // Asked for just after a high throw (to a lunar): it does not go so high after all, or a juggle to small cup would be up there for ever.
     if (held() === 'tama' && k.hands.length && !k.tapped && k.t < 0.25 && k.t + k.handIn() > TEMPO.juggle[1] + 0.1 + TEMPO.more * k.turns) { const T = TEMPO.juggle[1] + 0.1 + TEMPO.more * k.turns - k.t; k.vy = (level('ken') - k.y) / T + G * T / 2; }
     if (held() === 'ken') { if (!k.swung && (k.spin || k.base)) { k.spin = k.base = k.roll = 0; k.tilt = k.tilt0 = 0; } return; }
+    // Off a tap it goes on the way that knocked it, and only as far as it takes to stand up for the hand: 297 degrees from the tap (Finn, 2026-12-31: "it should rotate off that 3rd tap ... maybe a little more than 270 degrees and then be caught roughly back in Ken grip").
+    // It went by k.dir alone, which is the other way after an odd tap, and a turn too many after an even one.
+    if (k.tapped) { const way = k.way * k.dir, by = round(k.base + k.turned + k.dir * k.spun, POSES[homePose()].tip, way, 0); k.turnBy = k.turned; k.spinTo = k.spun + k.way * (by > 0.98 ? 0 : by); return; }
     // The ken now has to come round standing up for the hand: on the way it is turning, half a turn or more from here.
-    const now = k.base + k.turned, tip = POSES[homePose()].tip, by = round(now, tip, k.dir, k.hands.length && !k.tapped ? 0.1 : 0.45);
+    const now = k.base + k.turned, tip = POSES[homePose()].tip, by = round(now, tip, k.dir, k.hands.length ? 0.1 : 0.45);
     k.turnBy = k.turned + k.dir * by;
   }
   function change(ev, input) {
@@ -923,9 +927,9 @@ export function createKendama({ rand = Math.random } = {}) {
     k.hands.push({ atRest, turns, dir, to: toTama ? 'tama' : 'ken', half: !toTama && k.half }); if (!toTama) k.half = false;
     k.roll = 0; k.did.push(k.hands.at(-1));
     k.stall = (!!input.stall || k.stallToo) && k.home !== 'sara'; k.stay = null; k.queued = -1; k.spin = 0;
-    const tip = toTama ? POSES[k.poseT < 0.5 ? k.prev : k.pose].tip - k.dir * k.flip : 0;
-    const rest = toTama ? 0 : Math.max(0, k.dir * (k.turnBy - k.turned) + (k.trick === 'flip' ? k.spinTo - k.spun : 0));
-    k.asked = 0; k.flip = 0; k.turned = 0; k.trick = 'flip'; k.spun = 0; k.taps = 0; k.tapped = 0; k.way = 1; k.hit = 0;
+    const tip = toTama ? POSES[k.poseT < 0.5 ? k.prev : k.pose].tip - k.dir * k.rolls * k.flip : 0;
+    const rolls = !toTama && k.tapped ? k.way : 1, rest = toTama ? 0 : Math.max(0, rolls * (k.dir * (k.turnBy - k.turned) + (k.trick === 'flip' ? k.spinTo - k.spun : 0)));
+    k.asked = 0; k.flip = 0; k.rolls = 1; k.turned = 0; k.trick = 'flip'; k.spun = 0; k.taps = 0; k.tapped = 0; k.way = 1; k.hit = 0;
     k.tilt0 = (rand() - 0.5) * 0.03;
     let T;
     if (toTama) {
@@ -940,7 +944,7 @@ export function createKendama({ rand = Math.random } = {}) {
     } else {
       k.state = HANGING[k.home]; k.prev = k.pose = homePose(); k.poseT = 1; k.tight = false;
       k.base = 0; k.turnBy = 0; k.turns = k.spinTo = 0;
-      k.flip = rest; k.rate = rest / Math.max(0.03, left);
+      k.flip = rest; k.rolls = rolls; k.rate = rest / Math.max(0.03, left);
       const flips = k.todo.findIndex(a => a.do !== 'flip'), kens = flips < 0 ? k.todo.length : flips;     // late kenflips already asked for: it is thrown as high as they need
       T = Math.max(TEMPO.thrown, kens ? 0.3 + 0.13 * kens : 0); k.y = 0; k.vy = POSES[wantPose(input, input)].at[1] / T + G * T / 2;
     }
@@ -955,11 +959,11 @@ export function createKendama({ rand = Math.random } = {}) {
   const turning = () => k.next && (held() === 'ken' || !k.hands.length) ? k.next : k.hands.at(-1);   // the change of hands the ken is turning for
   function swapTurn(ev) {
     if (k.next && held() === 'ken') { if (k.next.turns < MAX_FLIPS) ev.push({ type: 'turn', n: ++k.next.turns }); return; }   // not thrown yet: it is thrown that much higher
-    const h = turning(), left = (held() === 'tama' ? k.spinTo - k.spun + Math.abs(k.turnBy - k.turned) : k.flip) + (h.turns < MAX_FLIPS - 1 ? 2 : 1);
+    const h = turning(), left = (held() === 'tama' ? Math.abs(k.spinTo - k.spun) + Math.abs(k.turnBy - k.turned) : k.flip) + (h.turns < MAX_FLIPS - 1 ? 2 : 1);
     const juggle = held() === 'tama' && (k.next || k.tight);      // caught in the hand, not balanced: no time to spare, or it goes out of sight
     if (h.turns >= MAX_FLIPS || !roomFor(juggle ? (left - (h.turns < MAX_FLIPS - 1 ? 1 : 0)) * TEMPO.swap : left * TEMPO.swap + 0.08, juggle ? 0.05 : 0)) return;
     h.turns++;
-    if (held() === 'tama') { k.turns++; k.spinTo++; } else k.flip += 1;
+    if (held() === 'tama') { k.turns++; k.spinTo += k.way; } else k.flip += 1;
     ev.push({ type: 'turn', n: h.turns });
   }
 
@@ -996,7 +1000,7 @@ export function createKendama({ rand = Math.random } = {}) {
     k.stall = !k.stall;
     if (held() !== 'tama') return;
     const to = STALLED[k.dest] ?? UNSTALLED[k.dest], by = wrap(KEN_SPOTS[STATES[to].spot].hole - KEN_SPOTS[STATES[k.dest].spot].hole);
-    k.dest = to; k.turnBy += Math.abs(by) > 0.49 ? k.dir * 0.5 : by;
+    k.dest = to; k.turnBy += Math.abs(by) > 0.49 ? k.dir * (k.tapped ? k.way : 1) * 0.5 : by;
   }
   // A tap asked for while the ken is up: this stretch now ends with the base cup coming down on the tama (TAP_AT), and not where it was going to land.
   const nextTap = (from, way, least) => { const goal = (TAP_AT[way * k.dir] - k.base) * k.dir, part = ((way * (goal - from)) % 1 + 1) % 1; return from + way * (part < least ? part + 1 : part); };
@@ -1180,7 +1184,7 @@ export function createKendama({ rand = Math.random } = {}) {
     const next = k.next || k.other ? null : k.todo[0], caught = k.flip <= TEMPO.early, ready = !k.taps && (left < 0.13 || ((!k.asked || caught) && (!k.tapped || k.t >= GAP)));
     if (next?.do === 'swap' && ready) {
       k.todo.shift();
-      if (caught) { const rest = k.flip; flipDone(); k.flip = rest; }   // the hand has it: the flip counts, and it goes on from however it is turned
+      if (caught) { const { flip, rolls } = k; flipDone(); k.flip = flip; k.rolls = rolls; }   // the hand has it: the flip counts, and it goes on from however it is turned
       ask({ ...input, inward: next.inward }, false); k.altHeld = !!input.alt && !k.todo.some(a => a.do === 'swap');
     }
     const doTap = next?.do === 'tap' || (press && !later && (k.taps || k.tapped || left >= (k.hands.length ? TAP.late : BUFFER))), doFlip = next?.do === 'flip' || (pressF && !later);
@@ -1198,7 +1202,7 @@ export function createKendama({ rand = Math.random } = {}) {
       // One pressed with the last one caught is a late kenflip, by itself and either way over; on the way up there is made room to see it caught and go again, and on the way down it turns as fast as it has to (TEMPO.quick).
       if (more && k.asked < MAX_FLIPS) {
         const again = k.did.length > 0, spare = again && k.vy > 0 && !k.todo.length && k.asked < MAX_FLIPS - 1, need = n => k.hands.length || again ? n * TEMPO.swap + 0.05 : flipNeeds(n, k.asked + 1);
-        if ((spare && roomFor(need(k.flip + 1) + 0.32, 0)) || roomFor(need(k.flip + 1), TEMPO.wrist / 2) || left >= (k.flip + 1 - TEMPO.early) * TEMPO.quick + 0.05) { if (again && !k.asked && k.flip <= 0) k.dir = away ? -1 : 1; k.flip += 1; k.asked++; }
+        if ((spare && roomFor(need(k.flip + 1) + 0.32, 0)) || roomFor(need(k.flip + 1), TEMPO.wrist / 2) || left >= (k.flip + 1 - TEMPO.early) * TEMPO.quick + 0.05) { if (again && !k.asked && k.flip <= 0) k.dir = away ? -1 : 1; if (k.rolls < 0) { k.flip = -k.flip; k.rolls = 1; } k.flip += 1; k.asked++; }      // caught with a little to go the other way (off a tap): flipped again, it goes this way from there
       }
       // After a change of hands, the toss button is a tap here too: the ken knocks the tama back up.
       if (doTap && k.hands.length && k.taps < WAITING && k.taps + k.tapped < TAPS && (k.taps || left >= (k.tapped ? 0.03 : TAP.late))) k.taps++;

@@ -9180,6 +9180,22 @@ if (!process.env.MAP) {
     HOW[c.name].split('|').forEach(s => play(s, g, go, 1 / fps));
     o.ok = o.lands.at(-1) === c.name && o.jerk < 5 && o.gap < 0.0115 + 0.6 / fps && !(o.met > 0.0015) && (!/^Swing/.test(c.name) || o.out > 0.2); return o;
   }));
+  // Off its last tap the ken goes on the way it was knocked till the hand has it, and no turn too many (Finn, 2026-12-31: "it should rotate off that 3rd tap ... maybe a little more than 270 degrees and then be caught roughly back in Ken grip"). Degrees on, and back.
+  { const offs = [];
+    for (const fps of [30, 60, 144]) for (const n of [1, 2, 3, 4, 6]) for (const how of ['p', 't']) for (const tail of ['g', 'gg', 'Igg']) {
+      const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), o = { how: `${how}${'p'.repeat(n)}${tail}`, fps, on: null, back: 0 }, spike = loose.clone(); let was = 0, runs = false, way = 1;
+      Object.assign(g, { state: 'tama_grip', y: KD.HANG.tama, swing: 0, swingV: 0 });
+      for (let t = 0; t < fps; t++) { g.step(1 / fps, { x: 0, y: 0 }); poseKen(g, G, at, 0.7, 1 / fps); }
+      play(`${o.how} n`, g, i => {
+        for (const e of g.step(1 / fps, { x: 0, y: 0, ...i })) { kenEvent(e, g, G); if (e.type === 'tap' && e.n === n) { o.on = 0; runs = true; was = null; way = -g.way * g.dir; } }
+        const P = poseKen(g, G, at, 0.7, 1 / fps); spike.set(0, 1, 0).applyQuaternion(P.kenQ); const a = Math.atan2(spike.dot(P.F), spike.y);
+        if (runs && was != null) { const d = Math.atan2(Math.sin(a - was), Math.cos(a - was)) * 180 / Math.PI * way; if (d > 0) o.on += d; else o.back -= d; }
+        was = a; if (runs && !P.tamaHeld && !g.other) runs = false;
+      }, 1 / fps);
+      offs.push(o);
+    }
+    console.log(`  off the last tap and into the hand the ken turns ${Math.min(...offs.map(o => o.on)).toFixed(0)} to ${Math.max(...offs.map(o => o.on)).toFixed(0)} degrees, and ${Math.max(...offs.map(o => o.back)).toFixed(0)} back at most`);
+    expect(offs.every(o => o.on > 270 && o.on < 330 && o.back < 10), `kendama: off a tap the ken turns back, or too far, on its way to the hand: ${JSON.stringify(offs.filter(o => !(o.on > 270 && o.on < 330 && o.back < 10)).slice(0, 8))}`); }
   // The kendama's own sliders (kenfeel.js): turned all the way either way, one at a time, every trick called out still lands; back at 100% it is as it came.
   { const { KEN_CARD } = await import('./src/kenfeel.js'), came = JSON.stringify([KD.TEMPO, KD.TAP, KD.TAP_AT, KD.TAP_ON]), off = [];
     const lands = (grip, how) => { const g = KD.createKendama({ rand: () => 0.5 }), l = []; Object.assign(g, { state: `${grip}_grip`, y: KD.HANG[grip], swing: 0, swingV: 0 }); const go = i => { for (const e of g.step(1 / 60, { x: 0, y: 0, ...i })) if (e.type === 'land' || e.type === 'line') l.push(e.name); return g; }; for (let i = 0; i < 60; i++) go({}); how(go); return l; };
