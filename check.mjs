@@ -492,6 +492,15 @@ expect(CAPS.length > (MAP_ID === 'highflange' ? 130 : 200) * SNUG && SEGMENTS.le
   }
   if (over) console.log(`${over} points of named paths cross water on bridges, causeways or boardwalks, all above it`);
 }
+{ // The bridges by squares (bridgesBy, world.js) are those a plain search finds, wherever one has been moved to since it was listed: in on the road, out past its ends and sides.
+  let n = 0, off = new Set();
+  for (const br of world.BRIDGES) for (let u = -9; u < br.len + 9; u += 3) for (const v of [0, br.w / 2 + 0.7, -br.w / 2 - 0.7, br.w / 2 + 2, -br.w / 2 - 2]) {
+    const s = Math.sin(br.heading), c = Math.cos(br.heading), x = br.a[0] + s * u + c * v, z = br.a[1] + c * u - s * v;
+    const by = world.BRIDGES.filter(b => { const dx = x - b.a[0], dz = z - b.a[1], S = Math.sin(b.heading), C = Math.cos(b.heading), U = dx * S + dz * C, V = dx * C - dz * S; return U > -10 && U < b.len + 10 && Math.abs(V) < b.w / 2 + 3; });
+    n++; if (by.some(b => !world.bridgesBy(x, z).includes(b))) off.add(br.name);
+  }
+  expect(!off.size, `bridgesBy (world.js) has lost ${[...off].join(', ')}: what moved it has to set byCount to -1`); if (n) console.log(`Bridges by squares: right at ${n} spots`);
+}
 // Covered bridges: the deck stands above the water; a bike pedalled on from 15 m back rides straight across
 // and off the far end without dropping off the deck; and riding into a wall from inside stops at it.
 for (const br of world.BRIDGES) {

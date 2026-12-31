@@ -2,6 +2,7 @@
 // own clothes (peopleMesh.js: one skinned mesh) in a harness. Where every joint goes is pilotpose.js's; this puts the bones there and the hands
 // round the bar. flying.js flies it.
 import * as THREE from '../vendor/three.module.js';
+import { sendBones } from './bones.js';
 import { bakeFlat } from './partMesh.js';
 import { person, bendHips, BONES } from './peopleMesh.js';
 import { joint } from './riderMesh.js';
@@ -165,7 +166,7 @@ export function createPilot(who, colours = [0x3c4246, 0, 0xe0b090]) {
     if (sip.up) for (let n = 3; n < PER; n++) mats[L + n].copy(NONE);
     bendHips(mats, k);
     mats.forEach((m, i) => m.toArray(me.skeleton.boneMatrices, i * 16));
-    me.skeleton.boneTexture.needsUpdate = true;
+    sendBones(me.skeleton);
     // The harness's lines, up to where it hangs.
     const hang = V(0, -0.02, -0.03).applyMatrix4(wing), ends = [V(0, 0.4 * k, -0.12).applyMatrix4(mats[CHEST]), V(0, 0.08 * k, -0.14).applyMatrix4(mats[CHEST])];
     straps.forEach((m, i) => { const d = hang.clone().sub(ends[i]), l = d.length(); m.visible = strapped && l > 0.05; m.scale.y = l; m.position.copy(ends[i]).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); });
