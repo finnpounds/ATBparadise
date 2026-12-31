@@ -376,6 +376,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window, the last one, under the water, and the first one again (docs/story-islands.md). |
 | `src/year/homeward.js` | The last of Story mode: the first evening from the grass, home through the last puddle, and filling it in (docs/story-islands.md). |
 | `src/year/before.js` | Homespoke a year back: the ride through town with Wren, the lake, your own window (docs/story-islands.md). |
+| `src/year/reach.js` | The reach in at that window: both your hands, the book, the envelope that swells over it, and the you inside, packing socks (docs/story-islands.md). |
 | `src/year/winds.js` | September on The Big Ring: four winds, the vane, the rain (docs/story-islands.md). |
 | `src/year/windthings.js` | The horn, the carp, tumbleweeds, the boat, the vane and ropes, for winds.js. |
 | `src/year/winders.js` | How the people of September look, and where they stand. |
