@@ -61,7 +61,7 @@ function cellOf(m, under = null) {
 
 // ---- Building one ----
 // Someone given as five colours: a plain outfit of the right cut, in those colours. The same colours always dress the same.
-function outfit([shirt, legs, skin, hair, cap]) {
+export function outfit([shirt, legs, skin, hair, cap]) {
   const n = Math.abs((shirt * 31 + legs * 17 + (hair || 0) * 7) % 9973), pick = (list, k) => list[Math.floor(n / k) % list.length];
   return {
     kit: { head: cap == null ? 'none' : pick(['cap-green', 'five-panel', 'cap-flipped', 'beanie'], 1), top: pick(['tee-rust', 'thermal', 'pocket-tee-navy', 'tee-sky'], 3), bottoms: pick(['jeans-rolled', 'carhartt-shorts', 'work-pants', 'g-shorts'], 5),

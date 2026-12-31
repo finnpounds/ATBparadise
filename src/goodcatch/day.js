@@ -1,15 +1,17 @@
-// Good Catch, day one (Finn, 2026-12-31): your friends' sesh in the park, from big cup to the first triple. What is taught, in what order, what counts, and
-// what is said. No drawing: check.mjs lands the whole day by the kendama's own rules (../kendama.js). main.js here plays it.
+// Good Catch (Finn, 2026-12-31). Day one: your friends' sesh in the park, from big cup to the first triple. Day two: Gilda, grips and lighthouses, then the stall lord's treehouse. What is taught, in what order, what counts, and
+// what is said. No drawing: check.mjs lands both days by the kendama's own rules (../kendama.js). main.js here plays it.
 //
-//   const D = createDay(step)            D.now: the lesson you are on ({ id, title, how, ... }), D.at, D.over
-//   D.feel(events, k)                    a frame's events: [{ who, say }, { done: lesson }, { far: 'n of 9' }, { over }]
+//   const D = createDay(step, day)       day 1 or 2; D.now: the lesson you are on ({ id, title, how, ... }), D.at, D.over
+//   D.feel(events, k, dt)                a frame's events: [{ who, say }, { done: lesson }, { far: 'n of 9' }, { over }]
 //   holdSpin(H, input, k, dt)            the flip button held: turns are added while it is down, let go to catch
 import * as KD from '../kendama.js';
 
 export const FRIENDS = {
   dario: { name: 'Dario', skill: 0.75, tama: 0x2f77c9, look: [0xe9e2cf, 0x6b5a45, 0xc58d62, 0x2a1c14, 0x3f6b4c] },
-  ione: { name: 'Ione', skill: 0.55, tama: 0xf0b429, look: [0xd4663d, 0x39455a, 0x8a5a3c, 0x17110d, null] },
+  ione: { name: 'Ione', skill: 0.55, tama: 0xf0b429, look: [0xd4663d, 0x39455a, 0x8a5a3c, 0x17110d, null], face: { beard: 'none' } },
   percy: { name: 'Percy', skill: 0.05, tama: 0x8c4fc0, look: [0x4a7f86, 0xc9b48c, 0xe8b996, 0x7a4a26, 0xe6c15a] },
+  gilda: { name: 'Gilda', skill: 0.42, tama: 0xefe6d2, look: [0x7d8f6b, 0x4a4038, 0xa8704a, 0xb9b4ac, null], face: { beard: 'none', hair: 'bun' } },
+  lord: { name: 'The stall lord', skill: 1, tama: 0x2fae8f, look: [0xe6d9b8, 0x7a5b7d, 0xb77f55, 0xd8d3c8, null] },
 };
 
 // {toss} and the rest are the buttons in use, put in by main.js. sun: how far the day has gone, 0 afternoon to 1 the sun going down.
@@ -36,24 +38,63 @@ export const LESSONS = [
   { id: 'jump', title: 'Jumping stick', how: 'From airplane, tap {flip}', sun: 0.8, say: ['dario', 'From there, pop it. Once round, back in.'], on: e => e.type === 'land' && /^((double|triple) )?jumping stick$/i.test(e.name), after: ['dario', 'Getting late. Last ones?'] },
   { id: 'triple', title: 'The triple', how: 'From airplane, hold {flip}\nlet go to catch it', sun: 0.95, say: ['you', 'Let me try a triple.'], hush: true, on: e => e.type === 'land' && e.name === 'Triple jumping stick' },
 ];
+// Day two (Finn, the same day: "bike back, someone new teaches grip switches, lighthouse, in, lighthouse flips, a basic swap", then "the stall lord" in a treehouse: stalls mixed with all you know).
+// at: where it is learned, the park or the treehouse. stay: seconds the stall is held. The 1.5 swap bird belongs after the last of these; how it goes is Finn's to say.
+const STALLS = ['on_bird', 'on_lbird', 'on_handle', 'stilt_st', 'instilt_st'];
+// These catches, one after another with nothing dropped between.
+const inTurn = (...moves) => (e, k, run) => {
+  if (e.type === 'miss') run.n = 0;
+  if (e.type !== 'land') return false;
+  const is = (i, m = moves[i]) => typeof m === 'string' ? k.state === m : m.test(e.name);
+  const n = run.n ?? 0; run.n = is(n) ? n + 1 : n > 1 && is(n - 1) ? n : is(0) ? 1 : 0;           // the same one twice is no harm
+  return run.n === moves.length;
+};
+export const LESSONS2 = [
+  { id: 'grips', title: 'Grip switches', how: '{grip} takes the other part\n{ends} takes the other end of it', at: 'park', sun: 0.05, say: ['gilda', "Don't throw anything yet. Just move your hand."], many: 4,
+    on: (e, k, run) => { run.seen ??= new Set(['ken']); if (e.type === 'grip') run.seen.add(KD.STATES[k.state].grip); run.n = run.seen.size; return run.n >= 4; }, after: ['gilda', 'Little moves. Everything is in there.'] },
+  { id: 'lighthouse', title: 'Lighthouse', how: '{grip} to hold the ball, then {toss} and hold {F}', at: 'park', sun: 0.1, say: ['gilda', 'Now stand it up. Then leave it alone.'], on: e => e.type === 'land' && e.move === 'lighthouse', after: ['percy', "It's just STANDING there."] },
+  { id: 'in', title: 'Lighthouse, in', how: 'From lighthouse, {toss} and hold {B}', at: 'park', sun: 0.16, say: ['gilda', "Let it fall. You're only there to meet it."], on: e => e.type === 'land' && /fall in$/i.test(e.name), after: ['gilda', 'Yes.'] },
+  { id: 'lhflip', title: 'Lighthouse flip', how: 'From lighthouse, tap {flip}', at: 'park', sun: 0.22, say: ['dario', 'Oh, do the flip one. I love the flip one.'], on: e => e.type === 'land' && /lighthouse flip$/i.test(e.name), after: ['ione', 'So clean.'] },
+  { id: 'lhline', title: 'Lighthouse, flip, in', how: 'All three, nothing dropped', at: 'park', sun: 0.28, say: ['gilda', 'Now make it one thing.'], many: 3, on: inTurn('lh_st', /lighthouse flip$/i, /fall in$/i), after: ['dario', "That's a LINE."] },
+  { id: 'swap', title: 'Swap lighthouse', how: 'From ken grip, {toss}, tap {grip}\nand hold {F}', at: 'park', sun: 0.36, say: ['gilda', "Let go of the stick. Catch the ball. That's all a swap is."], on: e => e.type === 'land' && /swap lighthouse$/i.test(e.name), after: ['gilda', "You're listening to it. Good."],
+    leave: [['gilda', 'If you really want to learn kendama, go see the stall lord.'], ['percy', 'The WHAT?']] },
+  { id: 'bird', title: 'Bird', how: 'Big cup, then {stall}\nstay three seconds', at: 'tree', sun: 0.46, say: ['lord', 'Everybody lands it. Nobody stays. Bird.'], stay: 3, in: 'on_bird', after: ['percy', 'I was holding MY breath.'] },
+  { id: 'handle', title: 'Handlestall', how: 'Base cup, then {stall}\nstay three seconds', at: 'tree', sun: 0.5, say: ['lord', 'Handlestall. Stay.'], stay: 3, in: 'on_handle', after: ['lord', 'Better.'] },
+  { id: 'night', title: 'Nightingale', how: 'Small cup, then {stall}\nstay three seconds', at: 'tree', sun: 0.54, say: ['lord', 'Nightingale. Breathe out.'], stay: 3, in: 'on_lbird', after: ['percy', "It's so TINY up there."] },
+  { id: 'stilt', title: 'Stilt', how: 'Hold the ball, then {toss} and hold {R}\nstay three seconds', at: 'tree', sun: 0.6, say: ['lord', 'Stilt. Stop helping it.'], stay: 3, in: 'stilt_st', after: ['lord', 'Now you can stand still. So move.'] },
+  { id: 'flipbird', title: 'Kenflip bird', how: '{flip}, then {stall} in the air', at: 'tree', sun: 0.66, say: ['lord', 'Arrive from somewhere.'], on: e => e.type === 'land' && e.spot === 'bird' && e.flips > 0, after: ['percy', 'WHAT.'] },
+  { id: 'birdflip', title: 'Bird flip', how: 'On the bird, {toss} and hold {R}', at: 'tree', sun: 0.72, say: ['lord', 'Leave. Come back to the same place.'], on: e => e.type === 'land' && e.move === 'bird_flip', after: ['lord', 'Like you never left.'] },
+  { id: 'over', title: 'Lighthouse, stilt, in', how: 'Lighthouse, {toss} with {R}\n{toss} with {B}', at: 'tree', sun: 0.78, say: ['lord', 'Lighthouse, stilt, in. One thought.'], many: 3, on: inTurn('lh_st', 'stilt_st', /stilt, in$/i), after: ['percy', "Okay, that's sick."] },
+  { id: 'swapstilt', title: 'Swap stilt', how: 'From ken grip, {toss}, tap {grip}\nthen {stall}', at: 'tree', sun: 0.86, say: ['lord', 'Gilda showed you a swap. So.'], on: e => e.type === 'land' && /swap stilt$/i.test(e.name), after: ['lord', 'Hm. Get on the plank.'] },
+  { id: 'plank', title: 'The plank', how: 'Four different stalls, nothing dropped', at: 'plank', sun: 0.97, say: ['percy', 'The PLANK?'], hush: true, many: 4,
+    on: (e, k, run) => { run.seen ??= new Set(); if (e.type === 'miss') run.seen.clear(); if (e.type === 'land' && STALLS.includes(k.state)) run.seen.add(k.state); run.n = run.seen.size; return run.n >= 4; } },
+];
+export const AFTER2 = [['percy', "YOU'RE ON A PLANK!"], ['lord', 'Hm.'], ['percy', "That's the good hm! That's the good one!"], ['lord', "There's one more. Come back for it."]];
+export const DAYS = { 1: LESSONS, 2: LESSONS2 };
 export const AFTER = [['percy', 'NO WAY.'], ['ione', 'You did NOT just do that.'], ['dario', "First day! That's your FIRST DAY!"], ['percy', 'Do it again. No, wait. Never do it again.']];
 const MISSED = [['percy', 'So close.'], ['ione', 'Again.'], ['dario', "You've got it. Wait for it."], ['ione', 'Let go a bit sooner.'], ['dario', 'One more.']];
 
-export function createDay(at = 0) {
-  const D = { at: Math.max(0, Math.min(LESSONS.length, at)), run: {}, tries: 0, over: at >= LESSONS.length, get now() { return LESSONS[D.at] ?? null; }, feel };
+export function createDay(at = 0, n = 1) {
+  const LIST = DAYS[n], D = { n, list: LIST, at: Math.max(0, Math.min(LIST.length, at)), run: {}, tries: 0, over: at >= LIST.length, get now() { return LIST[D.at] ?? null; }, feel };
   let misses = 0;
-  function feel(events, k) {
-    const out = [];
+  // One lesson is done: what is said of it, and what comes next.
+  function did(L, out) {
+    out.push({ done: L }); if (L.after) out.push({ who: L.after[0], say: L.after[1] });
+    if (L.id === 'triple') D.tries++;
+    D.at++; D.run = {};
+    if (!D.now) { D.over = true; out.push({ over: true }); } else out.push({ next: D.now });
+  }
+  function feel(events, k, dt = 0) {
+    const out = [], S = D.now;
+    // A stall that has to be stayed in: counted while it sits, from nothing again once it is left.
+    if (S?.stay) { D.run.t = k.phase === 'rest' && k.state === S.in ? (D.run.t ?? 0) + dt : 0; if (D.run.t >= S.stay) did(S, out); return out; }
     for (const e of events) {
       const L = D.now;
-      if (!L) break;
+      if (!L || L.stay) break;
       if (L.id === 'triple' && e.type === 'miss') { D.tries++; const [who, say] = MISSED[misses++ % MISSED.length]; out.push({ who, say, soft: true }); }
       const far = D.run.far;
       if (L.on(e, k, D.run)) {
-        out.push({ done: L }); if (L.after) out.push({ who: L.after[0], say: L.after[1] });
-        if (L.id === 'triple') D.tries++;
-        D.at++; D.run = {};
-        if (!D.now) { D.over = true; out.push({ over: true }); } else out.push({ next: D.now });
+        did(L, out);
       } else if (L.id === 'usa' && D.run.far === undefined ? false : D.run.far !== far) out.push({ far: D.run.far, of: USA.length });
     }
     return out;
