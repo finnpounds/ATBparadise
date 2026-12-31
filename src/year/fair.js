@@ -201,5 +201,5 @@ export function steps(D, second = false) {
   const hers = best(D, K, { talk, murmur, folk, face, read }, { fairday, music });
   function* after() { note('fair-top'); note('fair-chains'); note('fair-ball'); flags(); D.place(-37, 0, 0.2); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE4.say, 6); yield* three(D); yield* board(D, LEAVE4); }, 9.4, W.list3); yield* S.fade(1, 0.8); }
   // (part `fair`, and part `ball`, ball.js: the second half of it, with the rope)
-  return !second ? [{ id: 'axle', run: axle }, { id: 'towns', run: towns }] : [{ id: 'ball', run: ball }, { id: 'storm', run: storm }, { id: 'before', run: before }, { id: 'best', run: hers.day }, { id: 'close', run: hers.close }, { id: 'home', run: home }, { id: 'lift', run: lift }, { id: 'down', run: down }, { id: 'after', run: after }];
+  return !second ? [{ id: 'axle', run: axle }, { id: 'towns', run: towns }] : [{ id: 'ball', run: ball }, { id: 'storm', run: storm }, { id: 'before', run: before }, { id: 'best', run: hers.day }, { id: 'aug1', run: hers.aug1 }, { id: 'second', run: hers.second }, { id: 'aug2', run: hers.aug2 }, { id: 'third', run: hers.third }, { id: 'close', run: hers.close }, { id: 'home', run: home }, { id: 'lift', run: lift }, { id: 'down', run: down }, { id: 'after', run: after }];
 }

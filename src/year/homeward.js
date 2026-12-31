@@ -9,13 +9,17 @@ import { solid, B, C } from '../second/solid.js';
 import { REPAIRS } from '../world.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
+import { buildBike } from '../bikeMesh.js';
 import { ask } from '../drawbridges.js';
 import { MIRROR } from '../looks.js';
 import { water, SOMEBODY, BIKE } from '../water/kit.js';
 import { gravel, shovel, umbrella } from '../water/things.js';
-import { people, yours as island, PEOPLE, COAT, OCT, HAND } from './kit.js';
+import { people, porch, yours as island, PEOPLE, COAT, OCT, HAND } from './kit.js';
 import { rider as FIRST } from './dusk.js';
+import { august } from './august.js';
 import { along } from './before.js';
+import { sits } from './dana.js';
+import { DANA_POST } from './bikewords.js';
 import { theBook } from './train.js';
 import { LIST2 } from './words.js';
 import { signed } from './carry.js';
@@ -34,6 +38,9 @@ export function steps(D) {
   const q0 = set(D, K, { x: p.x, z: p.z + 2.9 }, { exact: true, yaw: PI });
   // A lamp comes on: a note up from the one before (dusk.js).
   const NOTES = [392, 440, 494, 587, 659, 784], lampOn = n => { M.show.lamps = n; const f = NOTES[Math.min(NOTES.length, n) - 1]; sound.tone({ type: 'sine', freq: f, len: 1.5, vol: 0.07 }); sound.tone({ type: 'sine', freq: f * 2, len: 0.9, vol: 0.025, at: 0.02 }); sound.tock(0.4); };
+
+  // The third August, before that evening (august.js): the lamps were all lit then.
+  const nights = august(D, { p, way: [[-116, 77], [-120, 84], [-123, 92], [-125, 101], [-125.4, 107]], town: () => town() });
 
   // ---- In the long grass, and the lamps come on one after another up the lane. ----
   const SPOT = { x: -132.8, z: 109.6 };
@@ -103,11 +110,22 @@ export function steps(D) {
     town(); D.dress(state.build, { who: COAT, mark: null }); D.host.month(OCT); D.clock(11); D.sky('fair', { wind: 3 }); state.weather.wet = 0; fill(0xfff1dc, 0x8a7a62, 0.5); D.show('none'); const way = D.spread(RACE), head = D.toward(...RACE[0], ...RACE[1]), W1 = W.race, L = set(D, K, { x: RACE[0][0], z: RACE[0][1] }, { exact: true, yaw: head });
     // Who is where, and what they have got to say as you go by. t: Dot and Walt's table (dusk.js).
     const t = P.table, seat = s => { const a = t.face + s * PI / 2; return { x: t.x + Math.sin(a) * 0.95, z: t.z + Math.cos(a) * 0.95 }; }, by = (n, x, z, look, more) => { const F = folk(n, x, z, D.toward(x, z, ...look), more); return F; }, sd = seat(1), sw = seat(-1), fg = L.at(2.0, 2.2), eg = L.at(3.0, 1.6), all = { Dot: by('Dot', sd.x, sd.z, [t.x, t.z], { sit: 1, seat: 0.45 }), Walt: by('Walt', sw.x, sw.z, [t.x, t.z], { sit: 1, seat: 0.45 }), Frank: by('Frank', fg.x, fg.z, RACE[0]), Edie: by('Edie', eg.x, eg.z, RACE[0]), Dee: by('Dee', -119.5, 150.5, [-124, 151]), Mo: by('Mo', -118.7, 152.4, [-124, 151]), Hal: by('Hal', -93.2, 243, [-90, 232]) };
-    all.Dee.want.hands = [undefined, [0.14, 1.12, 0.36]]; const heard = new Set(), wren = along(D), kid = D.cyclist(PEOPLE.Pim, PIMS); kid.g.scale.setScalar(0.78); const lane = way.map(([x, z], i) => { const n = way[Math.min(way.length - 1, i + 1)], o = way[Math.max(0, i - 1)], l = Math.hypot(n[0] - o[0], n[1] - o[1]) || 1; return [x - (n[1] - o[1]) / l * 1.2, z + (n[0] - o[0]) / l * 1.2]; });
+    all.Dee.want.hands = [undefined, [0.14, 1.12, 0.36]]; const heard = new Set(), wren = along(D), kid = D.cyclist(PEOPLE.Pim, PIMS); wren.g.visible = kid.g.visible = false; porch(D); kid.g.scale.setScalar(0.78); const lane = way.map(([x, z], i) => { const n = way[Math.min(way.length - 1, i + 1)], o = way[Math.max(0, i - 1)], l = Math.hypot(n[0] - o[0], n[1] - o[1]) || 1; return [x - (n[1] - o[1]) / l * 1.2, z + (n[0] - o[0]) / l * 1.2]; });
+    // First, his bike: it was the right size a year ago. The same bike with the post a bit higher each time, and only one of them to be seen.
+    {
+      const up = [0, 10, 20, 30].map(u => { const g = S.add(buildBike({ ...PIMS, fit: { ...PIMS.fit, post: PIMS.fit.post + u } }, { rider: false })), s = L.at(0.15, 1.75); g.scale.setScalar(0.78); g.position.set(s.x, height(s.x, s.z), s.z); g.rotation.set(0, head + PI / 2, 0.04, 'YXZ'); g.visible = !u; for (const k of g.userData.kick ?? []) k.rotation.set(0.08, 0, 0.3); return g; }); let at = 0; const show = n => { if (n === at) return false; up[at].visible = false; up[at = n].visible = true; return true; };
+      const g = L.at(-0.95, 1.9), pim = folk('Pim', g.x, g.z, head + PI), cast = { Pim: pim }, E = D.eyes({ ...L.at(0.1, 0.35), face: head, h: 1.45, pitch: -0.25, turn: [1.1, 0.6], fov: 54 }), arm = K.hand(SKIN), seat = () => { up[at].updateMatrixWorld(true); return up[at].localToWorld(V(...up[at].userData.L.saddle)); }, key = S.add(solid([[B(0.012, 0.09, 0.012), 0x9aa0a6, 0, -0.045, 0], [B(0.05, 0.012, 0.012), 0x9aa0a6, 0.02, 0, 0]])); key.visible = false; D.show('none'); K.eyes(E, 0.6); pim.see(E.at);
+      S.dark = 1; S.title(W1.title); yield* S.fade(0, 0.9); yield* S.wait(1.8); S.title(''); yield* talk(E, cast, W1.knees); const s0 = seat(), bolt = s0.clone().add(V(0, -0.17, 0)); pim.see(s0); const step = function* (to, secs) { const a = E.at.clone(); for (let t = 0; t < secs;) { t += yield; E.at.lerpVectors(a, to, ease(clamp(t / secs))); } }, was = E.at.clone(), near = V(s0.x - Math.sin(head) * 0.62, was.y - 0.12, s0.z - Math.cos(head) * 0.62); S.par(step(near, 0.7)); yield* K.turn(E, s0.clone().add(V(0, -0.2, 0)), 0.7, 54);
+      const turnKey = function* (way) { key.visible = true; for (let t = 0; t < 0.7;) { t += yield; const a = way * 1.6 * ease(clamp(t / 0.7)); key.position.copy(bolt).addScaledVector(E.r, 0.04); key.quaternion.copy(D.camera.quaternion); key.rotateZ(a); arm.grip(key.localToWorld(V(0.03, 0, 0)), E.p(0.42, -0.5, 0.02), V(0, 1, 0), 0.008, 0.7); } sound.tock?.(0.6); input.rumble(0.3, 0.2, 60); key.visible = false; arm.hide(); };
+      yield* S.press(W1.loose); yield* turnKey(1); yield* S.hold(W1.up, 1.5, k => { if (show(Math.min(3, Math.floor(k * 3.99)))) { sound.tock?.(0.4); input.rumble(0.2, 0.1, 40); } const c = seat(); arm.grip(c, E.p(0.42, -0.5, 0.02), V(0, 1, 0), 0.05, 0.8); }); show(3); arm.hide(); yield* S.press(W1.tight); yield* turnKey(-1);
+      S.par(step(was, 0.6)); pim.see(was); yield* K.turn(E, face(pim), 0.6, 50); yield* talk(E, cast, W1.grown); yield* S.wait(0.4);
+      // And Dana, who asked you something on the first evening (firstbike.js).
+      const d = L.at(1.9, 1.7), dana = folk('Dana', d.x, d.z, head + PI - 0.5); dana.see(E.at); yield* K.turn(E, face(dana), 0.7, 50); yield* talk(E, { Dana: dana }, DANA_POST.end); yield* S.wait(0.5); for (const l of sits(state)) yield* S.line(l); dana.do('laugh'); yield* talk(E, { Dana: dana }, DANA_POST.told); yield* S.wait(0.5); yield* S.fade(1, 0.4); dana.leave(); pim.leave(); for (const o of up) S.drop(o); E.shut = true;
+    }
     // On the line.
-    D.place(...RACE[0], head); { const s = L.at(-1.2, 0.4), r = L.at(1.4, -0.6); Object.assign(kid, { x: s.x, z: s.z, heading: head, v: 0 }); kid.lay(0.016, head, false); wren.hold = true; Object.assign(wren, { x: r.x, z: r.z, heading: head, v: 0 }); wren.lay(0.016, head, false); }
+    wren.g.visible = kid.g.visible = true; D.place(...RACE[0], head); { const s = L.at(-1.2, 0.4), r = L.at(1.4, -0.6); Object.assign(kid, { x: s.x, z: s.z, heading: head, v: 0 }); kid.lay(0.016, head, false); wren.hold = true; Object.assign(wren, { x: r.x, z: r.z, heading: head, v: 0 }); wren.lay(0.016, head, false); }
     const me = D.cyclist(COAT, state.build); { const s = L.at(0.1, 0.1); Object.assign(me, { x: s.x, z: s.z, heading: head, v: 0 }); me.lay(0.016, head, false); }
-    S.wide(true); S.title(W1.title); S.dark = 1; S.par(S.fade(0, 0.9)); { const mid = L.v(0.4, 1.1, 0.6), eye = L.cam(0.9, 1.7, 7.2, mid); S.par(S.shot([eye, mid, 46], [eye.clone().lerp(mid, 0.2), mid, 44], 9)); } yield* S.wait(2.4); S.title(''); const says = function* (l) { murmur(l.slice(0, l.indexOf(':')), l); yield* S.line(l); }; for (const l of W1.line) yield* says(l); all.Frank.do('wave'); yield* S.wait(0.3); yield* says(W1.go[0]); yield* S.fade(1, 0.25); S.wide(false); S.drop(me.g);
+    S.wide(true); S.dark = 1; S.par(S.fade(0, 0.9)); { const mid = L.v(0.4, 1.1, 0.6), eye = L.cam(0.9, 1.7, 7.2, mid); S.par(S.shot([eye, mid, 46], [eye.clone().lerp(mid, 0.2), mid, 44], 9)); } yield* S.wait(1.4); const says = function* (l) { murmur(l.slice(0, l.indexOf(':')), l); yield* S.line(l); }; for (const l of W1.line) yield* says(l); all.Frank.do('wave'); yield* S.wait(0.3); yield* says(W1.go[0]); yield* S.fade(1, 0.25); S.wide(false); S.drop(me.g);
     // Off. Pim is never far off, either way; whoever is first is first.
     D.show('ride'); D.buttons('ride'); sound.tone({ type: 'square', freq: 660, len: 0.25, vol: 0.04 }); S.par(S.fade(0, 0.3)); S.say(W1.go[1], 1.4); wren.hold = false; kid.go(lane, { v: 5 }); let mine = 0, ahead = false; const N = way.length;
     const passed = [[-123, 134, 'Dee', W1.dee], [-124, 151, 'Mo', W1.mo], [-92, 196, 'Hal', W1.hal]];
@@ -125,16 +143,16 @@ export function steps(D) {
   function* ticket() {
     town(); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); D.host.month(OCT); D.clock(16.6); D.sky('fair', { wind: 3 }); D.sunset('gold'); state.weather.wet = 0.3; fill(0xffe2c0, 0x8a7260, 0.55); const q = set(D, K, { x: P.quay.x, z: P.quay.z }, { exact: true, yaw: P.quay.face }), h = q.at(0.75, 2.2), w = q.at(-0.7, 2.3), hal = folk('Hal', h.x, h.z, q.yaw + PI), wren = folk('Wren', w.x, w.z, q.yaw + PI), cast = { Hal: hal, Wren: wren }, E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.6, pitch: -0.05, turn: [1.3, 0.6], fov: 50 }), arm = K.hand(SKIN), left = K.hand({ ...SKIN, s: 1 }); K.eyes(E, 0.6); hal.see(E.at); wren.see(E.at);
     const card = () => { const c = paper(0.15, 0.075, { px: 700, bg: '#e8c98a', ink: '#3a2c1c', basic: true }), f = { font: 'Georgia,serif', align: 'center' }; c.draw([[W.one[0], 350, 90, 58, { ...f, weight: 700 }], [W.one[1], 350, 190, 92, { ...f, weight: 700 }], [W.one[2], 350, 290, 44, f]], x => { x.strokeStyle = '#3a2c1c'; x.lineWidth = 6; x.strokeRect(24, 22, 652, 304); }); c.material.side = THREE.DoubleSide; return c; };
-    S.dark = 1; yield* S.fade(0, 0.9); yield* S.wait(0.6); yield* talk(E, cast, W.ticket); const t = card(); yield* read(E, arm, t, W.mark); yield* S.line(W.any[0]); yield* talk(E, cast, W.any.slice(1));
+    S.dark = 1; yield* S.fade(0, 0.9); yield* S.wait(0.6); yield* talk(E, cast, W.ticket); const t = card(); yield* read(E, arm, t, W.mark); yield* S.line(W.any[0]); yield* talk(E, cast, W.any.slice(1)); hal.want.hands = [undefined, [0.16, 1.18, 0.36]]; const its = S.add(card()), hand = V(0, 0, 0); S.par((function* () { while (its.parent) { yield; if (hal.hand(1, hand)) { its.position.copy(hand).y += 0.05; its.rotation.set(-0.2, hal.g.rotation.y, 0.1, 'YXZ'); } } })()); yield* S.wait(0.4); yield* talk(E, cast, W.his); hal.want.hands = undefined; S.drop(its); yield* S.wait(0.2);
     // Into the book with it.
     const book = S.add(theBook()), slip = S.add(card()); slip.scale.setScalar(0.62); let k = 0, open = 0, inn = 0, on = true; S.par((function* () { while (on) { const dt = yield; k = Math.min(1, k + dt / 0.5); book.position.copy(E.p(0, lerp(-0.5, -0.05, ease(k)), 0.38)); book.quaternion.copy(D.camera.quaternion); book.rotateX(-0.2); book.open(ease(clamp(open))); left.grip(book.localToWorld(V(-0.1, -0.09, 0)), E.p(-0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.7); slip.visible = inn < 1.05; const a = E.p(0.24, -0.2, 0.36), z = book.localToWorld(V(0.02, 0.05, 0.012)); slip.position.lerpVectors(a, z, ease(clamp(inn))); slip.quaternion.copy(book.quaternion); slip.rotateZ(PI / 2); if (inn < 1.05) arm.grip(slip.position.clone().add(V(0, -0.03, 0)), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.006, 0.7); else arm.hide(); } S.drop(book); S.drop(slip); arm.hide(); left.hide(); })());
     const ramp = function* (f, secs) { for (let u = 0; u < secs;) { u += yield; f(clamp(u / secs)); } }; yield* S.wait(0.4); sound.page(); yield* ramp(v => { open = v; }, 0.7); yield* ramp(v => { inn = v; }, 0.8); inn = 1.2; yield* S.wait(0.3); yield* ramp(v => { open = 1 - v; }, 0.5); sound.tock?.(0.6); yield* S.wait(1); on = false; yield;
     // And the list, with one more thing on it.
-    yield* S.wait(0.4); const list = listPaper(3, { ...LIST2, foot: '' , rows: [...LIST2.rows, W.extra] }); yield* read(E, arm, list, W.fold); yield* S.line(W.new_[0]); yield* talk(E, cast, W.new_.slice(1)); yield* S.wait(0.8); yield* S.fade(1, 0.7);
+    yield* S.wait(0.4); const list = listPaper(3, { ...LIST2, foot: '' , rows: [...LIST2.rows, W.extra] }); yield* read(E, arm, list, W.fold); yield* S.line(W.new_[0]); yield* talk(E, cast, W.new_.slice(1)); yield* S.wait(0.5); yield* talk(E, cast, W.bye); hal.do('wave'); yield* S.wait(0.9); yield* S.fade(1, 0.7);
     // Over the bridge, the two of you.
     hal.leave(); wren.leave(); E.shut = true; S.wide(true); D.clock(17.1); D.host.freshSky?.(); D.sunset('rose'); const a = D.cyclist(COAT, state.build), c = D.cyclist(SOMEBODY, BIKE); a.go([[-104, 286.6], [-130, 286.7], [-160, 286.7], [-189, 286.6]], { v: 4 }); c.go([[-106, 285.2], [-131, 285.2], [-160, 285.2], [-189, 285.2]], { v: 4 }); a.v = c.v = 4; const eye = V(-99, height(-104, 286) + 1.9, 288.6), to = V(-124, height(-124, 286) + 1.6, 285.6); S.par(S.fade(0, 1)); S.par(S.shot([eye, to, 44], [eye.clone().add(V(1, 6, 1)), V(-140, height(-124, 286) + 2, 285.6), 46], 13)); yield* S.wait(5.5); S.title(W.end); yield* S.wait(4.6); S.title(''); yield* S.fade(1, 1.6); S.wide(false);
   }
 
   function* after() { island(D, { list: () => W.list, shop: W.shop, book: W.book }); town(); D.place(-124.5, 126, 0); yield* D.free(function* () { const R1 = along(D); void R1; yield* S.wait(1); S.say(W.say, 8); D.sky(null); for (;;) yield; }, { hour: 10, month: OCT }); }
-  return [{ id: 'grass', run: grass }, { id: 'through', run: through }, { id: 'two', run: two }, { id: 'pothole', run: pothole }, { id: 'saturday', run: saturday }, { id: 'ticket', run: ticket }, { id: 'after', run: after }];
+  return [{ id: 'round', run: nights.third }, { id: 'grass', run: grass }, { id: 'through', run: through }, { id: 'two', run: two }, { id: 'pothole', run: pothole }, { id: 'saturday', run: saturday }, { id: 'ticket', run: ticket }, { id: 'after', run: after }];
 }

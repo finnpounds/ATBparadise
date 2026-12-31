@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { paper } from '../owners/things.js';
 import { solid, B, C } from '../second/solid.js';
 import { wear } from '../water/kit.js';
+import { umbrella } from '../water/things.js';
 import { STATION } from '../venues.js';
 import { load, note, noted } from '../second/save.js';
 import { give, turnedAway, requires } from './tools.js';
@@ -13,6 +14,8 @@ import { whistle } from './finn.js';
 import { MAP_ID } from '../maps.js';
 import { label } from '../pad.js';
 import { sheetPocket } from './sheet.js';
+import { parcel } from './dana.js';
+import { findPocket, findMission, jotting } from './findwren.js';
 import { STOPS } from './earlywords.js';
 import { atPhone, phoneThere } from './phone.js';
 import { islands, nextStop, whereTo } from './trips.js';
@@ -98,6 +101,11 @@ export function people(D, K, as = {}) {
   const fishing = F => { const pole = S.add(solid([[C(0.004, 0.014, 2.6, 8).rotateX(PI / 2), 0x6a4b32, 0, 0, 1.0], [C(0.02, 0.02, 0.24, 8).rotateX(PI / 2), 0x2c2f33, 0, 0, -0.2]])), v = V(0, 0, 0); F.want.hands = [[-0.06, 1.0, 0.36], [0.08, 1.06, 0.42]]; S.par((function* () { while (pole.parent) { F.hand(1, v); pole.position.copy(v); pole.rotation.set(-0.32, F.g.rotation.y, 0, 'YXZ'); yield; } })()); return pole; };
   return { talk, murmur, face, folk, listPaper, read, fishing };
 }
+// The first purple house along the harbor road on Little Ringham: a chair on its porch, two bowls and a jar beside it, and an umbrella left open. Nobody says whose it is (Wren, on the last night before: what happened to Bea is true).
+export function porch(D) {
+  const x = -83.7, z = 193.3, o = D.S.add(solid([[B(0.5, 0.05, 0.46), 0x4f7f86, 0, 0.44, 0], [B(0.05, 0.62, 0.46), 0x4f7f86, 0.24, 0.72, 0, 0, -0.14], ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [B(0.05, 0.44, 0.05), 0x3b6067, a * 0.21, 0.22, b * 0.19]), [B(0.4, 0.42, 0.34), 0x9a7348, -0.05, 0.21, 0.62], [C(0.085, 0.05, 0.06, 12), 0xf0ead8, -0.12, 0.45, 0.55], [C(0.085, 0.05, 0.06, 12), 0xf0ead8, 0.02, 0.45, 0.71], [C(0.045, 0.045, 0.13, 10), 0x7fa05a, 0.09, 0.485, 0.53]])), u = D.S.add(umbrella());
+  const y = D.height(-78, 196) + 0.28; o.position.set(x, y, z); u.position.set(x + 0.45, y + 0.5, z - 0.85); u.rotation.set(0.2, 0, 1.75);
+}
 // While the island is yours to ride about on: what is in your pockets, what is on the list of missions, and what Hal says over the counter. `list`: how far the list in your pocket says you are;
 // `jobs`: missions besides the drawbridge; `shop`: Hal's lines, one after another.
 export function yours(D, { list = null, jobs = () => [], shop = null, book = null, bridge = true }) {
@@ -105,16 +113,16 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   let said = 0;
   give(st, 'hex'); if (bridge) turnedAway(st, 'bridge');      // (bridge: false before you have been to look at it. Said here as well, for a game that was past them before there was a roll)
   const eat = id => { (st.eaten ??= []).push(id); D.sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
-  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3]) && (p[3] !== 'orange' || bridge || noted('drawn') || load().part !== 'dusk')).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(sheetPocket(), window.yearFinn?.() ?? []);
+  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3]) && (p[3] !== 'orange' || bridge || noted('drawn') || load().part !== 'dusk')).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(findPocket(), sheetPocket(), window.yearFinn?.() ?? []);
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
-  window.yearMissions = () => D.apart ? D.sideJobs?.() ?? [] : [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
+  window.yearMissions = () => D.apart ? D.sideJobs?.() ?? [] : [...jobs(), ...D.post ? [D.post] : [], ...findMission(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   // And where each of those stands in the world, for the marks over them (sidemarks.js) and the button there: also what nobody has told you of yet (`quiet`), which is on no list or map and shows only from close by.
   const sides = () => [...D.apart ? [] : jobs().filter(m => m.group !== 'Story'), ...D.sideJobs?.() ?? [], ...D.apart ? [] : D.untold?.() ?? []].filter(m => m.at && !m.id.startsWith('grow:'));
   phoneThere(D);
   let at0 = -1, were = []; const cached = () => { const t = performance.now(); if (t - at0 > 120) { at0 = t; were = sides(); } return were; };
   window.yearSides = () => D.S.quiet ? cached() : []; D.sidesAt = cached; D.S.later(() => { D.sidesAt = null; });
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
-  D.boarding = false; whistle(D); besides(D); D.S.par(rails(D));
+  D.boarding = false; if (MAP_ID === 'tutorial') porch(D); whistle(D); besides(D); D.S.par(rails(D)); D.S.par(jotting(D)); D.S.par(parcel(D));
   return () => at && D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);
 }
 // The goal is a train: a pin on the platform, and the button from anywhere at the station, on foot or on the bike, the platform end to end and the road behind it (Finn, 2026-12-27: "The area where you press
