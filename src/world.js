@@ -208,7 +208,7 @@ for (const surface of ['rock', 'dirt', 'gravel', 'road']) {  // wider kinds pain
 
 // Mud: boggy patches in the flat stretches of singletrack. Narrow slick tyres hate them.
 // Each patch is kept (MUD_HOLES: { x, z, r, cells: [cell, what it was before] }) so trail work can armour it.
-const MUD_HOLES = [];
+export const MUD_HOLES = [];
 for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
   for (let i = 0; i < p.pts.length - 2; i += 2) {
     const x = p.pts[i], z = p.pts[i + 1], flatHere = Math.abs(ground(p.pts[i + 2], p.pts[i + 3]) - ground(x, z)) < 0.15;
@@ -365,13 +365,42 @@ export function treadWays(ways) {
   }
 }
 // A road's corners from a on moved late (toproads.js, oldline.js), as many as there were, so that whatever counts along it still counts right: it is looked up and paved where it is now, and what was paving is whatever else runs there, or grass.
+// Where ways were moved over and past each other, each cell so touched is painted as the widest thing there now: a road over gravel, gravel over a trail.
+const TOUCHED = new Set(), RANK = { road: 3, gravel: 2 };
+export function paintTouched() {
+  const near = new Map(), SQ = 8; if (!TOUCHED.size) return;
+  for (const c of TOUCHED) { const x = (c % N + 0.5) / 2 - HALF, z = (Math.floor(c / N) + 0.5) / 2 - HALF, k = Math.floor(x / SQ) * 65536 + Math.floor(z / SQ); (near.get(k) ?? near.set(k, []).get(k)).push([c, x, z, 0]); }
+  for (const p of PATHS) if (!p.gap) for (let i = 0; i + 3 < p.pts.length; i += 2) {
+    const [ax, az, bx, bz] = p.pts.slice(i, i + 4), r = p.half + 0.2, rank = RANK[p.surface] ?? 1, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    for (let u = Math.floor((Math.min(ax, bx) - r) / SQ); u <= Math.floor((Math.max(ax, bx) + r) / SQ); u++) for (let v = Math.floor((Math.min(az, bz) - r) / SQ); v <= Math.floor((Math.max(az, bz) + r) / SQ); v++) for (const q of near.get(u * 65536 + v) ?? []) {
+      if (q[3] >= rank || grid[q[0]] >= WATER0) continue;
+      const t = Math.max(0, Math.min(1, ((q[1] - ax) * dx + (q[2] - az) * dz) / L2)); if (Math.hypot(ax + dx * t - q[1], az + dz * t - q[2]) > r) continue;
+      q[3] = rank; grid[q[0]] = NAMES.indexOf(p.surface);
+    }
+  }
+  // What no way covers any more is the ground beside it again: rock on a slab, sand on a beach.
+  const bare = new Set(['grass', 'rock', 'sand'].map(n => NAMES.indexOf(n))), grass = NAMES.indexOf('grass'), back = [];
+  for (const list of near.values()) for (const [c, x, z, rank] of list) if (!rank && grid[c] === grass) for (let r = 1; r < 9; r++) {
+    const n = {}; for (let k = 0; k < 12; k++) { const X = x + r * Math.cos(k * Math.PI / 6), Z = z + r * Math.sin(k * Math.PI / 6); if (!inside(X, Z)) continue; const d = cell(X, Z); if (!TOUCHED.has(d) && bare.has(grid[d])) n[grid[d]] = (n[grid[d]] ?? 0) + 1; }
+    const e = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; if (e && e[1] > 2) { back.push([c, +e[0]]); break; }
+  }
+  for (const [c, v] of back) grid[c] = v;
+  TOUCHED.clear();
+}
+// A mud hole goes with the trail it is on (oneroad.js): the same hole, as far on as the trail went. Before paintTouched, which puts the ground back where it was.
+export function moveMud(m, dx, dz) {
+  const MUDDY = NAMES.indexOf('mud'), i = Math.round(dx * 2), j = Math.round(dz * 2), old = m.cells.filter(([c]) => grid[c] === MUDDY); if (!old.length) return;
+  for (const [c] of old) { grid[c] = NAMES.indexOf('grass'); TOUCHED.add(c); }
+  m.x += i / 2; m.z += j / 2; m.cells = old.map(([c, was]) => [c + i + j * N, was]).filter(([c]) => grid[c] < WATER0 && NAMES[grid[c]] !== 'road');
+}
+export function paintMud(list) { for (const m of list) { m.cells = m.cells.map(([c]) => [c, ['dirt', 'gravel', 'rock'].includes(NAMES[grid[c]]) ? 1 : 0]); for (const [c] of m.cells) grid[c] = NAMES.indexOf('mud'); } }
 export function moveRoad(p, a, pts) {
   const was = p.pts.slice(2 * a, 2 * a + pts.length), road = NAMES.indexOf(p.surface), empty = NAMES.indexOf('grass'); p.pts = [...p.pts]; pts.forEach((v, i) => { p.pts[2 * a + i] = v; });
   const xs = p.pts.filter((_, i) => i % 2 === 0), zs = p.pts.filter((_, i) => i % 2); BOXES.set(p, [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]);
   NEAR.clear(); ORDER.clear(); for (const q of PATHS) indexPath(q);
   const by = (line, r, each) => { for (let i = 0; i + 3 < line.length; i += 2) for (let k = 0; k <= 6; k++) { const x = line[i] + (line[i + 2] - line[i]) * k / 6, z = line[i + 1] + (line[i + 3] - line[i + 1]) * k / 6; for (let cx = x - r; cx <= x + r; cx += 0.5) for (let cz = z - r; cz <= z + r; cz += 0.5) if ((cx - x) ** 2 + (cz - z) ** 2 <= r * r && inside(cx, cz) && grid[cell(cx, cz)] < WATER0) each(cx, cz); } };
-  by(was, p.half + 0.5, (x, z) => { const c = cell(x, z); if (grid[c] !== road) return; const [d, q, i] = nearestPath(x, z, q => q !== p); grid[c] = q && d < halfAt(q, i) ? NAMES.indexOf(q.surface) : empty; });
-  by(p.pts.slice(Math.max(0, 2 * a - 2), 2 * a + pts.length + 2), p.half + 0.2, (x, z) => { grid[cell(x, z)] = road; });
+  by(was, p.half + 0.5, (x, z) => { const c = cell(x, z); if (grid[c] !== road) return; TOUCHED.add(c); const [d, q, i] = nearestPath(x, z, q => q !== p); grid[c] = q && d < halfAt(q, i) ? NAMES.indexOf(q.surface) : empty; });
+  by(p.pts.slice(Math.max(0, 2 * a - 2), 2 * a + pts.length + 2), p.half + 0.2, (x, z) => { const c = cell(x, z); grid[c] = road; TOUCHED.add(c); });
 }
 export function treadHikes(hikes) {
   if (!hikes.length) return;
@@ -885,68 +914,13 @@ let benchKeep = [];
 export function benchTrails(keep = []) {
   if (benched) return;
   benchKeep = keep;
-  for (const p of PATHS) {
-    if (p.street) continue;
-    if (p.grade) continue;                                      // a station yard's way has a line of its own (wayGround)
-    const pts = [], from = [];                                  // the line in steps of 3 m or less (the Fells' real trails have corners far apart); from: which of the path's points each is at
-    for (let i = 0; i < p.pts.length; i += 2) {
-      if (i) for (let k = 1, x0 = p.pts[i - 2], z0 = p.pts[i - 1], m = Math.ceil(Math.hypot(p.pts[i] - x0, p.pts[i + 1] - z0) / 3); k < m; k++) { pts.push(x0 + (p.pts[i] - x0) * k / m, z0 + (p.pts[i + 1] - z0) * k / m); from.push(i / 2 - 1 + k / m); }
-      pts.push(p.pts[i], p.pts[i + 1]); from.push(i / 2);
-    }
-    const n = pts.length / 2, F = Float32Array.from({ length: n }, (_, i) => Math.max(1.3, wideAt(p, from[i]) + 0.6)), cap = OUTSLOPE[p.surface] ?? 0.045;
-    const y = new Float32Array(n), tip = new Float32Array(n), bank = new Float32Array(n), on = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const x = pts[2 * i], z = pts[2 * i + 1], a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
-      const dx = pts[2 * b] - pts[2 * a], dz = pts[2 * b + 1] - pts[2 * a + 1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, f = F[i];
-      y[i] = ground(x, z) + lumps(x, z);
-      const fall = (ground(x + nx * f, z + nz * f) + lumps(x + nx * f, z + nz * f) - ground(x - nx * f, z - nz * f) - lumps(x - nx * f, z - nz * f)) / (2 * f);
-      tip[i] = Math.max(-cap, Math.min(cap, fall * KEEP));
-      bank[i] = Math.max(2, Math.min(7, 1.5 + 2.5 * Math.abs(fall) * f));
-      on[i] = !inside(x, z) || grid[cell(x, z)] >= WATER0 || (BRIDGES.length && onBridge(x, z, 1)) ? 0 : 1;
-    }
-    // full strength only FADE metres along the trail from water or a bridge
-    for (const dir of [1, -1]) for (let i = dir > 0 ? 1 : n - 2, run = 0; i >= 0 && i < n; i += dir) {
-      const step = Math.hypot(pts[2 * i] - pts[2 * (i - dir)], pts[2 * i + 1] - pts[2 * (i - dir) + 1]);
-      on[i] = Math.min(on[i], on[i - dir] + step / FADE);
-    }
-    // A road or a gravel road is graded along its length too (Finn, 2026-12-22: no "sharp bumps that would cause you to fly up in the
-    // air"): sharp creases are eased out over some 7 m either way, by 35 cm at the most, so long hills stay. Its ends, and wherever it is not benched, hold.
-    const gaps = new Float32Array(n);
-    for (let i = 1; i < n; i++) gaps[i] = Math.hypot(pts[2 * i] - pts[2 * i - 2], pts[2 * i + 1] - pts[2 * i - 1]);
-    if (GRADED[p.surface]) y.set(graded(y, gaps, i => on[i] > 0, 0.35));
-    // Every bend but a rock trail's is smooth ground too (Finn, 2026-12-22: corners "kind of like lumpy and too sharp ... at least switchback
-    // ones"): its lumps are planed off, and where it was opened out (openTrails) the turn is cut and filled to an even climb, as a switchback's platform is.
-    if (p.surface !== 'rock') {
-      const R = radii(pts), bend = Uint8Array.from(R, (_, i) => { for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) if (R[k] < BEND) return 1; return 0; });
-      let flat = graded(y, gaps, i => on[i] >= 1 && bend[i], 0.35, 12);
-      if (p.eased) flat = graded(flat, gaps, i => on[i] >= 1 && p.eased[Math.round(from[i])], EVEN, 40);
-      for (let i = 0; i < n; i++) { bank[i] = Math.min(7, bank[i] + 1.5 * Math.abs(flat[i] - y[i])); y[i] = flat[i]; }
-    }
-    if (SMOOTHED && p.surface !== 'rock') {                    // The Big Ring's are smoothed all along (planed, trailshape.js)
-      const flat = planed(y, gaps, i => on[i] >= 1, 0.9, 24);
-      for (let i = 0; i < n; i++) { bank[i] = Math.min(7, bank[i] + 1.5 * Math.abs(flat[i] - y[i])); y[i] = flat[i]; }
-    }
-    p.bench = { pts, F, y, tip, bank, on, gaps, along: p.along && Uint8Array.from(from, i => p.along[Math.floor(i)] && p.along[Math.ceil(i)] ? 1 : 0) };
-  }
+  for (const p of PATHS) benchLine(p);
   if (SMOOTHED) {
     const lines = PATHS.filter(p => p.bench && !(p.groomed && !p.name));
     for (const p of PATHS) if (p.bench && p.groomed && !p.name && p.bench.on.length < 80) { const host = lines.filter(q => q.groomed || q.surface === 'dirt').find(q => boxGap(q, p.pts[0], p.pts[1]) < 3 && lineGap(q, p.pts[0], p.pts[1]) < 3 && lineGap(q, p.pts.at(-2), p.pts.at(-1)) < 3); p.bench.paint = !!host; }
     meetLevel();
   }
-  for (const p of PATHS) {
-    if (!p.bench || p.bench.paint) continue;
-    const { pts, F, bank, on, along } = p.bench, n = on.length;
-    for (let i = 0; i < n - 1; i++) {
-      if (!on[i] && !on[i + 1] || along?.[i] && along[i + 1]) continue;
-      const x0 = pts[2 * i], z0 = pts[2 * i + 1], x1 = pts[2 * i + 2], z1 = pts[2 * i + 3], r = Math.max(F[i], F[i + 1]) + Math.max(bank[i], bank[i + 1]) + 1;
-      for (let ti = Math.floor((Math.min(x0, x1) - r) / BENCH_TILE); ti <= Math.floor((Math.max(x0, x1) + r) / BENCH_TILE); ti++) {
-        for (let tj = Math.floor((Math.min(z0, z1) - r) / BENCH_TILE); tj <= Math.floor((Math.max(z0, z1) + r) / BENCH_TILE); tj++) {
-          const k = benchKey(ti, tj);
-          benchSegs.has(k) ? benchSegs.get(k).push(p, i) : benchSegs.set(k, [p, i]);
-        }
-      }
-    }
-  }
+  benchIndex();
   // A skinny stands on the tread as it is now, its deck as far over the ground at its lowest as it was.
   const over = SKINNIES.map(s => {
     const at = u => [s.a[0] + Math.sin(s.heading) * u, s.a[1] + Math.cos(s.heading) * u], line = u => s.ya + (s.yb - s.ya) * (u - s.ramp) / (s.len - 2 * s.ramp);
@@ -964,16 +938,104 @@ export function benchTrails(keep = []) {
     for (let u = s.ramp; u <= s.len - s.ramp; u += 0.5) s.H = Math.max(s.H, +(height(...at(u), false) + least - (s.ya + (s.yb - s.ya) * (u - s.ramp) / (s.len - 2 * s.ramp))).toFixed(2));
   });
 }
+// One way's own ground: the height of its line, how it tips and how far its banks go.
+function benchLine(p) {
+  if (p.street) return;
+  if (p.grade) return;                                        // a station yard's way has a line of its own (wayGround)
+  const pts = [], from = [];                                  // the line in steps of 3 m or less (the Fells' real trails have corners far apart); from: which of the path's points each is at
+  for (let i = 0; i < p.pts.length; i += 2) {
+    if (i) for (let k = 1, x0 = p.pts[i - 2], z0 = p.pts[i - 1], m = Math.ceil(Math.hypot(p.pts[i] - x0, p.pts[i + 1] - z0) / 3); k < m; k++) { pts.push(x0 + (p.pts[i] - x0) * k / m, z0 + (p.pts[i + 1] - z0) * k / m); from.push(i / 2 - 1 + k / m); }
+    pts.push(p.pts[i], p.pts[i + 1]); from.push(i / 2);
+  }
+  const n = pts.length / 2, F = Float32Array.from({ length: n }, (_, i) => Math.max(1.3, wideAt(p, from[i]) + 0.6)), cap = OUTSLOPE[p.surface] ?? 0.045;
+  const y = new Float32Array(n), tip = new Float32Array(n), bank = new Float32Array(n), on = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = pts[2 * i], z = pts[2 * i + 1], a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+    const dx = pts[2 * b] - pts[2 * a], dz = pts[2 * b + 1] - pts[2 * a + 1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, f = F[i];
+    y[i] = ground(x, z) + lumps(x, z);
+    const fall = (ground(x + nx * f, z + nz * f) + lumps(x + nx * f, z + nz * f) - ground(x - nx * f, z - nz * f) - lumps(x - nx * f, z - nz * f)) / (2 * f);
+    tip[i] = Math.max(-cap, Math.min(cap, fall * KEEP));
+    bank[i] = Math.max(2, Math.min(7, 1.5 + 2.5 * Math.abs(fall) * f));
+    on[i] = !inside(x, z) || grid[cell(x, z)] >= WATER0 || (BRIDGES.length && onBridge(x, z, 1)) ? 0 : 1;
+  }
+  // full strength only FADE metres along the trail from water or a bridge
+  for (const dir of [1, -1]) for (let i = dir > 0 ? 1 : n - 2, run = 0; i >= 0 && i < n; i += dir) {
+    const step = Math.hypot(pts[2 * i] - pts[2 * (i - dir)], pts[2 * i + 1] - pts[2 * (i - dir) + 1]);
+    on[i] = Math.min(on[i], on[i - dir] + step / FADE);
+  }
+  // A road or a gravel road is graded along its length too (Finn, 2026-12-22: no "sharp bumps that would cause you to fly up in the
+  // air"): sharp creases are eased out over some 7 m either way, by 35 cm at the most, so long hills stay. Its ends, and wherever it is not benched, hold.
+  const gaps = new Float32Array(n);
+  for (let i = 1; i < n; i++) gaps[i] = Math.hypot(pts[2 * i] - pts[2 * i - 2], pts[2 * i + 1] - pts[2 * i - 1]);
+  if (GRADED[p.surface]) y.set(graded(y, gaps, i => on[i] > 0, 0.35));
+  // Every bend but a rock trail's is smooth ground too (Finn, 2026-12-22: corners "kind of like lumpy and too sharp ... at least switchback
+  // ones"): its lumps are planed off, and where it was opened out (openTrails) the turn is cut and filled to an even climb, as a switchback's platform is.
+  if (p.surface !== 'rock') {
+    const R = radii(pts), bend = Uint8Array.from(R, (_, i) => { for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) if (R[k] < BEND) return 1; return 0; });
+    let flat = graded(y, gaps, i => on[i] >= 1 && bend[i], 0.35, 12);
+    if (p.eased) flat = graded(flat, gaps, i => on[i] >= 1 && p.eased[Math.round(from[i])], EVEN, 40);
+    for (let i = 0; i < n; i++) { bank[i] = Math.min(7, bank[i] + 1.5 * Math.abs(flat[i] - y[i])); y[i] = flat[i]; }
+  }
+  if (SMOOTHED && p.surface !== 'rock') {                    // The Big Ring's are smoothed all along (planed, trailshape.js)
+    const flat = planed(y, gaps, i => on[i] >= 1, 0.9, 24);
+    for (let i = 0; i < n; i++) { bank[i] = Math.min(7, bank[i] + 1.5 * Math.abs(flat[i] - y[i])); y[i] = flat[i]; }
+  }
+  if (p.climb) {                                              // moved ways that may climb no steeper than this where they run now (oneroad.js): halfway between the lowest and the highest line that keeps to it
+    const s = [0]; for (let i = 1; i < n; i++) s.push(s[i - 1] + gaps[i]);
+    const g = i => p.climb[Math.floor(from[i])] || 9, lo = Float32Array.from(y), hi = Float32Array.from(y);
+    for (const dir of [1, -1]) for (let i = dir > 0 ? 1 : n - 2; i >= 0 && i < n; i += dir) { const e = Math.min(g(i), g(i - dir)) * Math.abs(s[i] - s[i - dir]); lo[i] = Math.min(lo[i], lo[i - dir] + e); hi[i] = Math.max(hi[i], hi[i - dir] - e); }
+    for (let i = 0; i < n; i++) if (on[i] > 0) { const v = (lo[i] + hi[i]) / 2; bank[i] = Math.min(7, bank[i] + 1.5 * Math.abs(v - y[i])); y[i] = v; }
+  }
+  p.bench = { pts, F, y, tip, bank, on, gaps, along: p.along && Uint8Array.from(from, i => p.along[Math.floor(i)] && p.along[Math.ceil(i)] ? 1 : 0) };
+}
+function benchIndex() {
+  benchSegs.clear(); benchTiles.clear();
+  for (const p of PATHS) {
+    if (!p.bench || p.bench.paint) continue;
+    const { pts, F, bank, on, along } = p.bench, n = on.length;
+    for (let i = 0; i < n - 1; i++) {
+      if (!on[i] && !on[i + 1] || along?.[i] && along[i + 1]) continue;
+      const x0 = pts[2 * i], z0 = pts[2 * i + 1], x1 = pts[2 * i + 2], z1 = pts[2 * i + 3], r = Math.max(F[i], F[i + 1]) + Math.max(bank[i], bank[i + 1]) + 1;
+      for (let ti = Math.floor((Math.min(x0, x1) - r) / BENCH_TILE); ti <= Math.floor((Math.max(x0, x1) + r) / BENCH_TILE); ti++) {
+        for (let tj = Math.floor((Math.min(z0, z1) - r) / BENCH_TILE); tj <= Math.floor((Math.max(z0, z1) + r) / BENCH_TILE); tj++) {
+          const k = benchKey(ti, tj);
+          benchSegs.has(k) ? benchSegs.get(k).push(p, i) : benchSegs.set(k, [p, i]);
+        }
+      }
+    }
+  }
+}
 // Where two treads cross or run into each other they come to one height, half the way each, and the change fades along both over MEET metres: a
 // trail comes over a road, or on to another's tread, without a step.
 // Side by side, near enough that their treads touch, they come together as far as they touch. A
 // bike park's nameless dirt pads (under its jumps and berms) are only paint there: the trail they lie by makes the ground.
 const MEET = 25;
-function meetLevel() {
+// A leveled piece (LEVELED) lies on its road, which has had its corners opened since, or been moved: point for point where the road goes now.
+export function fitLeveled() {
+  const fitted = [];
+  for (const p of YARD_WAYS) if (p.of) {
+    const [q, a, back] = p.of, n = p.pts.length / 2, pts = [];
+    for (let i = 0; i < n; i++) { const k = 2 * (a + (back ? n - 1 - i : i)); pts.push(q.pts[k], q.pts[k + 1]); }
+    if (pts.some((v, i) => Math.abs(v - p.pts[i]) > 0.3)) { moveRoad(p, 0, pts); fitted.push(p); }
+  }
+  if (fitted.length) tileWays();
+  return fitted;
+}
+// Ways moved after the benching (oneroad.js) get ground of their own where they run now, level with whatever they cross or join; the shelf cut for the old line goes.
+export function benchAgain(ways) {
+  if (!benched) return;
+  const stood = standing();
+  for (const b of BERMS) b.others = b.crossed = null;         // what a banked corner knew of the treads beside it
+  for (const p of ways) if (p.bench) benchLine(p);
+  meetLevel(ways); benchIndex();
+  const gone = stood.map(([x, z, r, y, too]) => [x, z, r, y - height(x, z, false), too]).filter(p => Math.abs(p[3]) > 0.1);
+  if (gone.length) { PINS.push(...gone); benchTiles.clear(); }
+}
+function meetLevel(only = null) {
 
   const SQ = 8, at = new Map(), all = PATHS.filter(p => p.bench && !p.bench.paint);
   for (const p of all) { const { pts, along } = p.bench; for (let i = 0; i < pts.length / 2 - 1; i++) { if (along?.[i] && along[i + 1]) continue; const k = Math.floor(pts[2 * i] / SQ) * 65536 + Math.floor(pts[2 * i + 1] / SQ); at.has(k) ? at.get(k).push(p, i) : at.set(k, [p, i]); } }
-  const pairs = new Map(all.map(p => {                         // for each point on another's tread: [point, the other, its piece, how far along that, share of the way it goes]
+  const pairs = new Map((only ? all.filter(p => only.has(p)) : all).map(p => {                         // for each point on another's tread: [point, the other, its piece, how far along that, share of the way it goes]
     const { pts, on, F, along } = p.bench, out = [];
     for (let i = 0; i < on.length; i++) {
       const x = pts[2 * i], z = pts[2 * i + 1], a = Math.floor(x / SQ), b = Math.floor(z / SQ);
@@ -997,9 +1059,21 @@ function meetLevel() {
     for (const [B, by] of next) for (let i = 0; i < by.length; i++) if (by[i] && B.on[i] >= 1) { B.y[i] += by[i]; B.bank[i] = Math.min(7, B.bank[i] + 1.5 * Math.abs(by[i])); }
   }
 }
+// Where a step, a stair or the end of a bridge stood before the ways beside it were moved, the ground keeps its height: [x, z, radius, how far it had gone, on a tread too].
+const PINS = [], PIN_OUT = 4;
+function pinned(x, z, tread) {
+  let sum = 0, all = 0;
+  for (const [px, pz, r, up, too] of PINS) { const d = Math.hypot(x - px, z - pz); if (d < r + PIN_OUT) { const w = ease(Math.min(1, (r + PIN_OUT - d) / PIN_OUT)) * (too ? 1 : 1 - tread); sum += w * up; all += w; } }
+  return all ? sum / Math.max(1, all) : 0;
+}
+function standing() {                          // [x, z, radius, height now, on a tread too]
+  const at = (x, z, r, too) => [x, z, r, height(x, z, false), too], out = FLOORS.filter(f => f.k === 'hike' || f.k === 'tee').map(f => at(f.x, f.z, f.r ?? f.hd, false));
+  for (const b of BRIDGES) if (b.style === 'foot') for (const [p, q] of [[b.a, b.b], [b.b, b.a]]) out.push(at(p[0] + (p[0] - q[0]) / b.len * 1.5, p[1] + (p[1] - q[1]) / b.len * 1.5, 1.5, true));
+  return out;
+}
 // What benching adds to the ground at each corner of a 32 m square's 1 m grid, in millimetres; made when first asked for.
 function benchTile(k, ti, tj) {
-  const segs = benchSegs.get(k), M = BENCH_TILE + 1;
+  const segs = benchSegs.get(k) ?? (PINS.length ? [] : null), M = BENCH_TILE + 1;
   if (!segs) { benchTiles.set(k, null); return null; }
   const out = new Int16Array(M * M);
   let any = false;
@@ -1025,13 +1099,13 @@ function benchTile(k, ti, tj) {
       y1 = B.y[i] + (B.y[i + 1] - B.y[i]) * t + side * (B.tip[i] + (B.tip[i + 1] - B.tip[i]) * t);
     }
     count();
-    if (!top) continue;
+    if (!top) { if (PINS.length) { const up = pinned(x, z, 0); if (up) { out[cj * M + ci] = Math.round(up * 1000); any = true; } } continue; }
     for (const [ax, az, bx, bz, r] of benchKeep) {
       const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
       top *= 1 - ease(Math.max(0, Math.min(1, (r + 3 - Math.hypot(x - ax - dx * t, z - az - dz * t)) / 3)));
     }
     if (!top) continue;
-    out[cj * M + ci] = Math.max(-32000, Math.min(32000, Math.round(top * (sumY / sum - ground(x, z) - lumps(x, z)) * 1000)));
+    out[cj * M + ci] = Math.max(-32000, Math.min(32000, Math.round((top * (sumY / sum - ground(x, z) - lumps(x, z)) + pinned(x, z, top)) * 1000)));
     any = true;
   }
   benchTiles.set(k, any ? out : null);
@@ -4101,10 +4175,11 @@ function raiseSpans() {
   for (const [name, a, b] of LEVELED[MAP_ID] || []) {
     const p = PATHS.filter(q => q.name === name).sort((q, r) => by(q, a)[1] + by(q, b)[1] - by(r, a)[1] - by(r, b)[1])[0], [i0] = by(p, a), [i1] = by(p, b), pts = p.pts.slice(2 * Math.min(i0, i1), 2 * Math.max(i0, i1) + 2);
     const lip = moved.some(m => [m[2], m[3]].some(e => Math.hypot(e[0] - b[0], e[1] - b[1]) < 1)), run = [0];
-    if (lip && Math.hypot(pts[0] - b[0], pts[1] - b[1]) > 5) for (let i = 0, j = pts.length - 2; i < j; i += 2, j -= 2) [pts[i], pts[i + 1], pts[j], pts[j + 1]] = [pts[j], pts[j + 1], pts[i], pts[i + 1]];   // a way with a lip begins at it (wayGround)
+    const back = lip && Math.hypot(pts[0] - b[0], pts[1] - b[1]) > 5;
+    if (back) for (let i = 0, j = pts.length - 2; i < j; i += 2, j -= 2) [pts[i], pts[i + 1], pts[j], pts[j + 1]] = [pts[j], pts[j + 1], pts[i], pts[i + 1]];   // a way with a lip begins at it (wayGround)
     for (let i = 2; i < pts.length; i += 2) { run.push(run.at(-1) + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1])); lines.push([pts[i - 2], pts[i - 1], pts[i], pts[i + 1], p.half + 5]); }
     const y0 = height(pts[0], pts[1], false), y1 = height(pts.at(-2), pts.at(-1), false);
-    const way = latePath(name, pts, { surface: p.surface, half: p.half, late: true, leveled: true, lip, grade: run.map(r => (lip ? y1 : y0) + (lip ? 0 : y1 - y0) * r / run.at(-1)) });   // (level from a lip)
+    const way = latePath(name, pts, { surface: p.surface, half: p.half, late: true, leveled: true, of: [p, Math.min(i0, i1), back], lip, grade: run.map(r => (lip ? y1 : y0) + (lip ? 0 : y1 - y0) * r / run.at(-1)) });   // (level from a lip)
     YARD_WAYS.push(way);
   }
   clearLines(lines);
@@ -4858,11 +4933,14 @@ export function layCrossings(list, broke = null) {
     });
   }
   YARD_WAYS.push(...graded);
-  const round = YARD_WAYS.map(p => { const [x0, z0, x1, z1] = BOXES.get(p); return [(x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + p.half + 0.6 + WAY_BANK, p]; });
-  WAY_TILES = new Map([...tiles(round, o => o[2])].map(([k, list]) => [k, list.map(o => o[3])]));
+  tileWays();
   clearLines(lines);
   CROSSINGS.forEach((c, i) => { if (!c.broken) mendCrossing(i); });
   return CROSSINGS;
+}
+function tileWays() {
+  const round = YARD_WAYS.map(p => { const [x0, z0, x1, z1] = BOXES.get(p); return [(x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + p.half + 0.6 + WAY_BANK, p]; });
+  WAY_TILES = new Map([...tiles(round, o => o[2])].map(([k, list]) => [k, list.map(o => o[3])]));
 }
 function latePath(name, pts, more) {
   const p = { name, surface: 'dirt', half: 0.7, pts, ...more }, xs = pts.filter((_, i) => !(i % 2)), zs = pts.filter((_, i) => i % 2);
