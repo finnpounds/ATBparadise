@@ -1,8 +1,9 @@
 // Small missions beside Story mode that teach a newer riding move (sidelist.js DRILLS; docs/skill-tree.md, "Learn a move"). Finn, 2026-12-30: "there probably should be little missions to teach you to use all the new kind of like
-// features if you want". Somebody has a silly reason for the move, you do it, and it is done: a birthday candle at the end of a rail, a tin snowman your handlebars wind up, a pancake that turns over when you do, a wing off a moving
+// features if you want". Somebody has a silly reason for the move, you do it, and it is done: a birthday candle at the end of a rail, a tin snowman your handlebars wind up, a pancake that turns over when you do, a sign about a wall, a wing off a moving
 // bike. Any time from its step on (pace.js), and never asked for. Done: state.things.drills. What the move needs lit on the bike's tree is lit when you ask, so it can always be done. How anything rides is not touched here.
 import * as THREE from 'three';
 import { solid } from '../second/solid.js';
+import { sign } from '../second/props.js';
 import { openTree, isOpen } from '../thingtrees.js';
 import { quest } from '../pay.js';
 import { MAP_ID } from '../maps.js';
@@ -43,6 +44,18 @@ export function* drills(D, H) {
       const dance = function* () { while (busy) yield; const tune = [523, 659, 784, 1047, 784, 1047, 1319]; S.par((function* () { for (const f of tune) { chime(f, 0.6, 0.05); yield* S.wait(0.3); } })()); yield* tween(2.4, u => { g.rotation.y = q.at[2] + 6 * PI * u; g.position.y = height(q.at[0], q.at[1]) + 0.12 * Math.abs(Math.sin(u * 16)); key.rotation.z = -6 * PI * u; }); yield* tween(0.5, u => { g.rotation.x = 0; body.rotation.x = 0.45 * u; }); yield* S.wait(0.6); yield* tween(0.5, u => { body.rotation.x = 0.45 * (1 - u); }); };
       if (!done(q)) { yield* begin(q, W, null); yield* till(q, W, 3, n => { wind(n); if (n < 3) aim(q, W.count(n), q.end ?? q.at, how(W)); }); yield* S.wait(0.4); delete now[q.id]; yield* dance(); yield* finish(q, W, null); }
       for (;;) { yield* till(q, { how: { keys: '' } }, 3, wind); yield* dance(); }
+    },
+    // ---- Dee, who was nearly home, and goes round when you do. ----
+    *kettle(q, W, F) {
+      const round = () => { S.par((function* () { const a = F.want.face; yield* tween(0.8, u => { F.want.face = a + 2 * PI * u; }); F.want.face = a; })()); };
+      if (!done(q)) { yield* begin(q, W, F); yield* till(q, W, 1, round); yield* finish(q, W, F); }
+      S.par((function* () { for (;;) yield* till(q, { how: { keys: '' } }, 1, round); })()); yield* after(F, W);
+    },
+    // ---- A sign that says a wall is not a road, on three boards. Ride it, and one of them falls off. ----
+    *noroad(q, W) {
+      const g = new THREE.Group(), boards = W.sign.map((t, i) => { const b0 = sign(t, i === 1 ? 0.5 : 1.15, 0.24, { fg: '#3a2c1c', bg: i === 1 ? '#e0b04a' : '#e9dfc6', font: '700 {}px Georgia, serif', lit: false }); b0.position.set(0, 1.62 - 0.27 * i, 0.06); return b0; }); g.add(solid([[new THREE.BoxGeometry(0.09, 1.85, 0.07), 0x8a6640, 0, 0.92, 0]]), ...boards); stand(g, ...q.at);
+      const no = boards[1], down = u => { no.position.y = 1.35 - 1.27 * u * u; no.position.z = 0.06 + 0.4 * u; no.rotation.x = -PI / 2 * u; no.rotation.z = 0.5 * u; }; if (done(q)) return down(1);
+      yield* begin(q, W, null); yield* till(q, W, 1); yield* tween(0.5, down); down(1); sound.tock(1); yield* finish(q, W, null);
     },
     // ---- A pancake that watches how you do it. ----
     *pancake(q, W, F) {

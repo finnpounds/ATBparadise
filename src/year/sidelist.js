@@ -114,9 +114,11 @@ export const KEEPERS = {
 // Small missions that each teach a newer riding move, if you like (Finn, 2026-12-30; docs/skill-tree.md, "Learn a move"), in nobody's nine and over and above the small trees. step: which of pace.js's steps it is there from, and on every visit after; skill: what
 // it lights on the bike's tree, if you haven't, so that it can be done; tricks: which on the trick list count (tricklist.js); at, who: as above; end: where you do it. Words: DRILL in words.js; played in drills.js. Done is kept (state.things.drills): add, never rename.
 export const DRILLS = {
-  tutorial: [{ id: 'candle', step: 1, who: 'Nell', at: [-95.6, 199.5, 1.6], end: [-92.5, 203], candle: [-93.4, 190.4], tricks: ['grind', 'slide', 'longgrind', 'fakiegrind'] }],
+  tutorial: [{ id: 'candle', step: 1, who: 'Nell', at: [-95.6, 199.5, 1.6], end: [-92.5, 203], candle: [-93.4, 190.4], tricks: ['grind', 'slide', 'longgrind', 'fakiegrind'] },
+    { id: 'kettle', step: 2, who: 'Dee', at: [138.7, -56.5, -2.41], end: [143.4, -66.2], tricks: ['jturn', 'halfcab'] }],
   wheelhouse: [{ id: 'snowman', step: 2, who: null, at: [-300.7, 45, 3.14], end: [-300.7, 40], skill: 'bar', tricks: ['barspin', 'doublebar'] }],
-  highflange: [{ id: 'pancake', step: 3, who: 'Otto', at: [-29, -581, 1.5], end: [-12.3, -580.3], skill: 'over', tricks: ['backflip', 'frontflip', 'doubleback', 'doublefront'] }],
+  highflange: [{ id: 'pancake', step: 3, who: 'Otto', at: [-29, -581, 1.5], end: [-12.3, -580.3], skill: 'over', tricks: ['backflip', 'frontflip', 'doubleback', 'doublefront'] },
+    { id: 'noroad', step: 3, who: null, at: [79, -745, -1.57], end: [87, -747], tricks: ['wallride'] }],
   fourwinds: [{ id: 'going', step: 4, who: 'Tunde', at: [54.1, -861.7, -2.6], end: [57.6, -865.8] }],
 };
 // Any THREE of an island's nine send the train on (Finn, 2026-12-27: "make it so that maybe you only have to fill out like 3 things on the tree, but there are 9 to do or something. and they're all really good and you can
