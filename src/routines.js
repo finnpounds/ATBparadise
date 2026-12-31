@@ -175,6 +175,7 @@ function* findLocal(p, a, taken, keep) {
 function* findRegular(p, R, taken, keep) {
   // (the nearest water can be off on trails of its own: then the next one)
   for (let n = 0; n < (R.by ? 5 : 1) && p.stops.length < 4; n++) { const had = taken.length, was = { stops: p.stops, lost: p.lost }; Object.assign(p, { stops: [], lost: [] }); yield* roundOf(p, R, taken, n, keep); if (was.stops.length > p.stops.length) Object.assign(p, was); else taken.splice(had - was.stops.length, was.stops.length); }
+  if (R.near && p.stops.slice(1).reduce(([t, n], q) => { t = Math.max(t, q.h) + q.long / (R.gait * 50); return [t, n + (t < 22)]; }, [6, 0])[1] < 2) { taken.splice(taken.length - p.stops.length); Object.assign(p, { stops: [], lost: [] }); yield* roundOf(p, { ...R, own: { ...R.own, ...R.near } }, taken, 0, keep); }      // too far to be there and back in a day (75 s an hour, with stops on the way): round about their own place then (newfolk.js)
   p.ready = p.stops.length > 1;
 }
 function* roundOf(p, R, taken, n, keep) {
@@ -196,7 +197,7 @@ function* roundOf(p, R, taken, n, keep) {
     }
     if (!best) { p.lost.push(kind); continue; }
     const { at, spot } = best;
-    p.stops.push({ h, act, say, ref: kind, ...spot, face: facing(spot.x, spot.z, at, act, h), name: at.name }); taken.push(spot); used.push(at); from = at; last = spot;
+    p.stops.push({ h, act, say, ref: kind, ...spot, face: facing(spot.x, spot.z, at, act, h), name: at.name, long: best.long }); taken.push(spot); used.push(at); from = at; last = spot;
   }
 }
 

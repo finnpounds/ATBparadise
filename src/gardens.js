@@ -175,7 +175,7 @@ export function layGardens(world, told = false) {
     world.clearLanes([[...o.at(0, -L), ...o.at(0, L), 3.6]]); o.ways = [-1, 1].map(e => lane(...o.at(0, e * L), e > 0 ? o.a : o.a + PI)); for (let i = 0; i < HOOPS.n; i++) for (const e of [-1, 1]) world.addSolid(...o.at(e * HOOPS.w, (i - (HOOPS.n - 1) / 2) * HOOPS.gap), Math.sin(o.a), Math.cos(o.a), 0.05, 0.05);
   }
   if (MAP_ID === 'wheelhouse') {
-    const o = small('thaw', { x: -326, z: -52, a: 0 }); world.clearLanes([[o.x - 0.5, o.z, o.x + 0.5, o.z, 9]]); o.ways = [lane(...o.at(0, 5), o.a)];      // (0 is south: the sun is on it all day)
+    const o = small('thaw', { x: -424, z: -60, a: 0 }); world.clearLanes([[o.x - 0.5, o.z, o.x + 0.5, o.z, 9]]); o.ways = [lane(...o.at(0, 5), o.a)];      // (0 is south: the sun is on it all day)
     const n = 14; for (let i = 0; i < n; i++) { const a = PI + ((i + 0.5) / n - 0.5) * 2 * THAW.wide; world.addSolid(...o.at(Math.sin(a) * THAW.r, Math.cos(a) * THAW.r), Math.sin(o.a + a), Math.cos(o.a + a), THAW.r * THAW.wide / n + 0.06, 0.3, THAW.high, o.y + THAW.high); }
     o.seats = [-2, -1, 0, 1, 2].map(k => { const a = PI + k * 0.33, [x, z] = o.at(Math.sin(a) * 5.75, Math.cos(a) * 5.75); return { x, z, a: o.a + a - PI, y: g(x, z) + 0.45, n: 'First to Thaw' }; }); for (const q of o.seats) world.addSolid(q.x, q.z, Math.sin(q.a), Math.cos(q.a), 0.95, 0.24, 0.45, q.y);
   }
