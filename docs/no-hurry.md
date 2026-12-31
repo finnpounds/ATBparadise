@@ -26,8 +26,12 @@ A preview, not in the game: only the address `?hurry` opens it (`HURRY` in `src/
 | | Cicli del Corso (Fiamma) | nine small makers of the hills |
 | | Officina Gino | silver race parts, 1950 to 1991 |
 | | Bar La Piana | tires, tape, bottles, a pump |
+| Tallstem | Tanbark Cyclery | hydraulic brakes, dropper posts, one ring up front, from 2012 on |
+| | Goosepen Stump | tires of 50 mm and up, wide rims, pumps, in a hollow tree |
+| | Big Tree Bike Co-op | klunkers: coaster hubs, 26 inch frames, cruiser bars, before 1990 |
+| | Black Sands Surf & Cycle | six small makers of the coast, purple first |
 
-Which shop has what, the prices, the names, the places and every line are Claude's. Finn has not played it or said yes to the route (Clearanceville, Spindle Creek, Monte Cassetta, Tallstem, Loch Ring). Tallstem's and Loch Ring's shops are designed and not built.
+Which shop has what, the prices, the names, the places and every line are Claude's. Finn has not played it or said yes to the route (Clearanceville, Spindle Creek, Monte Cassetta, Tallstem, Loch Ring). Loch Ring's shops are designed and not built.
 
 **Must hold:** without `?hurry` every shelf in the game is what it was (compared on Clearanceville, every shop, the first delivery). New shops go at the end of `PLACES`, because saves count workshops by position.
 
@@ -49,7 +53,7 @@ Which shop has what, the prices, the names, the places and every line are Claude
 
 ## The second leg (2026-12-31)
 
-Finn asked how it was coming ("progress on bike story?", 2026-12-31) and had said "okay nice, keep going with it all" of the shops and the route. `src/hurry/leg2.js` has who, where and the words, `src/hurry/creek.js` the jobs; the nights and mornings of both legs are tables in `leg.js` (`NIGHTS`, `DAWNS`, by map), which `play.js` runs alike. The step `done` is the stay at Spindle Creek, so a save from the first leg goes on by itself (`turn` puts the first stump's flags in `H.first`).
+Finn asked how it was coming ("progress on bike story?", 2026-12-31) and had said "okay nice, keep going with it all" of the shops and the route. `src/hurry/leg2.js` has who, where and the words, `src/hurry/creek.js` the jobs; the nights and mornings of every leg are tables in `leg.js` (`NIGHTS`, `DAWNS`, by map), which `play.js` runs alike. The step `done` is the stay at Spindle Creek, so a save from the first leg goes on by itself (`turn` puts away what you did at each camp's stump, by leg, in `H.past`).
 
 1. **Spindle Creek**, four jobs, none of which can be failed. Twelve ducks to herd back to the creek: they walk away from you, a little toward the water, and your bell brings them back over. Two wheels of cheese that roll 0.3 mi down Sugar Bush Trail: they wait for you at the top and stop at the bottom, and riding alongside catches one. Standing still for 18 s where the scarecrow was. A bike to build for Arvid: frame, tires, bars, saddle, basket, seen going together, and then he rides away on it.
 2. **Camp** at the west mouth of Tunnel No. 3. Bix and Hetty have brought other bikes (an old Italian racer, a paper route bike). Arvid is there on yours if you built it, lends it, and rides down with you. The stump has violet pedals.
@@ -60,4 +64,18 @@ Finn asked how it was coming ("progress on bike story?", 2026-12-31) and had sai
 
 **Guesses, not felt by Finn:** all of it, and most of all how the ducks steer and how fast the cheese goes (caught at 16 mph after about 0.1 and 0.2 mi by the bot). No sound was made for any of it. Tried by a bot, carried between places.
 
-**Not built:** Tallstem, Loch Ring, the ride home and the end.
+## The third leg (2026-12-31)
+
+On the same word from Finn ("keep going with it all"), without notes yet on the first two. `src/hurry/leg3.js` has who, where and the words, `src/hurry/woods.js` the jobs. `done2` is the stay on Monte Cassetta, so a save from the second leg goes on.
+
+1. **Monte Cassetta**, two more jobs. A long ladder up the Corso on your shoulder: it goes through three lines of washing and takes it along, and then the cat it was for gets on. Skid on a floor of grapes near the south shore: any 52 feet of skidding does it, and what is under the wheel goes flat.
+2. **Camp** on the south beach by the lobster boat at the Tyrrhenian dock, with Ilde, who goes out at four. New bikes again: fat tires for Bix, a small front wheel for Hetty. The stump has a violet saddle. You sleep aboard.
+3. **Wake** at Tallstem's crab dock at 8, her boat going out again, and 0.7 mi in under the big trees to Tanbark.
+4. **Tallstem**, three jobs, from when you have ridden in. A sweater for a tree: six times round it with the wool tied to your bike, a stripe each time. A bell for a boat lost in the fog (the job brings the fog, and lends you a bell if you have none): about five rings. And the big one, Lettie, who has been up in the King Ridge lookout for four years because her bike has no brakes: pick her some, and ride the 1.75 mi down with her.
+5. Two old bikes in the woods on each of Spindle Creek, Monte Cassetta and Tallstem, as on Clearanceville: one thing off each, or the frame.
+
+**Must hold:** `check.mjs` builds everybody's third bikes, Lettie's with each brake, and the old bikes. Two seaplanes wait on that beach at -220, 660 and -205, 660: the camp is east of them. A trunk is drawn wider than what you bump into, so the sweater is measured to the drawing.
+
+**Guesses, not felt by Finn:** all of it: how many rings, laps and feet of skid, the pay, how fast Lettie comes down, how thick the fog is. The bot skidded by having the bike's skid switched on; nobody has skidded there by hand. No sound was made for any of it but the boat's horn, which the game had.
+
+**Not built:** Loch Ring (its night is to be up in Lettie's lookout), the ride home and the end.
