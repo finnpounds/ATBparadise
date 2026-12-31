@@ -69,7 +69,7 @@ export function steps(D, wet = false) {
     const g = D.P.gate; if (!got().length) D.place(36, -1, -PI / 2); else if (Math.hypot(b.x - g.x, b.z - g.z) < 3) D.place(36, -1, -PI / 2);
     yield* roam(function* (left) {
       loose(); loop(D); if (!got().length) S.par((function* () { yield* S.wait(1); S.say(W.trains, 6); })()); let pick = null; const offs = {}, who = { north: ['Frank', 'Edie'], east: ['Dee', 'Mo'], south: ['Walt', 'Dot'], west: ['Casper', 'Zelda'] }, about = {};
-      for (const k of left()) { const at = WIND_SPOTS[k]; about[k] = who[k].map((n, i) => folk(n, at.x + Math.sin(at.face + 0.9 + 0.55 * i) * (1.6 + 0.5 * i), at.z + Math.cos(at.face + 0.9 + 0.55 * i) * (1.6 + 0.5 * i), at.face + PI, k === 'south' && !i ? { sit: 1, seat: 0.5 } : {})); offs[k] = D.offer(at, W.take[k], () => { pick = k; }, 6); }
+      for (const k of left()) { const at = WIND_SPOTS[k]; about[k] = who[k].map((n, i) => folk(n, ...beside(k, i), at.face + PI, k === 'south' && !i ? { sit: 1, seat: 0.5 } : {})); offs[k] = D.offer(at, W.take[k], () => { pick = k; }, 6); }
       const things = {}; if (left().includes('north')) { things.north = S.add(horn()); lay(things.north, WIND_SPOTS.north); things.north.far.position.set(1.4, 0, HORN.joint + 0.8); things.north.far.rotation.y = 0.5; } if (left().includes('east')) { things.east = S.add(carp()); beach(things.east); } if (left().includes('south')) { stuffed(); things.south = plug.M; rock(); } if (left().includes('west')) { things.west = S.add(ship()); moor(things.west); }
       while (left().length) {
         const near = left().sort((p, q) => Math.hypot(WIND_SPOTS[p].x - D.me().x, WIND_SPOTS[p].z - D.me().z) - Math.hypot(WIND_SPOTS[q].x - D.me().x, WIND_SPOTS[q].z - D.me().z))[0]; D.goal(W.goals[near], WIND_SPOTS[near], W.of(got().length));
@@ -80,7 +80,9 @@ export function steps(D, wet = false) {
     }, 11); yield* S.fade(1, 0.5);
   }
   const loose1 = k => { const was = noted('winds'); note('winds', [k]); loose(); note('winds', was); };      // (only what this one brings: the others are about already)
-  const rock = () => { const at = WIND_SPOTS.south, x = at.x + Math.sin(at.face + 0.9) * 1.6, z = at.z + Math.cos(at.face + 0.9) * 1.6, o = S.add(solid([[new THREE.IcosahedronGeometry(0.62, 1).scale(1.2, 0.7, 1), 0xa85a3a, 0, 0.06, 0]])); o.position.set(x, height(x, z), z); return o; };
+  // The two at each, beside you. At the keyhole the ground falls away on the left: Walt's rock is nearly ahead there and Dot a little up on the right, or you talk to the tops of their hats.
+  const beside = (k, i) => { const at = WIND_SPOTS[k], [a, r] = k === 'south' ? [[0.4, 1.7], [-0.32, 2.3]][i] : [0.9 + 0.55 * i, 1.6 + 0.5 * i]; return [at.x + Math.sin(at.face + a) * r, at.z + Math.cos(at.face + a) * r]; };
+  const rock = () => { const at = WIND_SPOTS.south, [x, z] = beside('south', 0), o = S.add(solid([[new THREE.IcosahedronGeometry(0.62, 1).scale(1.2, 0.7, 1), 0xa85a3a, 0, 0.06, 0]])); o.position.set(x, height(x, z), z); return o; };
 
   // ---- North: a horn in two pieces, and the breath to fill it. ----
   function* north([frank, edie], H) {
@@ -125,7 +127,7 @@ export function steps(D, wet = false) {
 
   // ---- South: five months of tumbleweed in a keyhole. Ride at it. ----
   function* south([walt, dot]) {
-    const at = WIND_SPOTS.south, q = set(D, K, at, { exact: true, yaw: at.face }), E = q.eyes(0.3, 0, 0.5, { h: 1.6, pitch: 0, turn: [1.3, 0.6], fov: 50 }), cast = { Walt: walt, Dot: dot }, mid = V(KEY.x, height(KEY.x, KEY.z) + 1.9, KEY.z); K.eyes(E, 0.6); walt.see(mid); dot.see(mid); walt.want.face = dot.want.face = at.face; yield* S.fade(0, 0.5); yield* S.wait(0.8); yield* K.turn(E, mid, 0.8, 44); walt.see(E.at); dot.see(E.at); yield* talk(E, cast, W.keyhole); walt.see(mid); dot.see(mid); yield* K.turn(E, mid, 0.7, 30); yield* talk(E, cast, W.names, { stay: true }); yield* S.fade(1, 0.4); E.shut = true;
+    const at = WIND_SPOTS.south, q = set(D, K, at, { exact: true, yaw: at.face }), E = q.eyes(0.3, 0, 0.5, { h: 1.6, pitch: 0, turn: [1.3, 0.6], fov: 50 }), cast = { Walt: walt, Dot: dot }, mid = V(KEY.x, height(KEY.x, KEY.z) + 1.9, KEY.z); K.eyes(E, 0.6); walt.see(mid); dot.see(mid); walt.want.face = dot.want.face = at.face; yield* S.fade(0, 0.5); yield* S.wait(0.8); yield* K.turn(E, mid, 0.8, 44); walt.see(E.at); dot.see(E.at); walt.want.face = dot.want.face = at.face + PI; yield* talk(E, cast, W.keyhole); walt.see(mid); dot.see(mid); yield* K.turn(E, mid, 0.7, 30); yield* talk(E, cast, W.names, { stay: true }); yield* S.fade(1, 0.4); E.shut = true;
     const from = { x: KEY.x - U[0] * 62, z: KEY.z - U[1] * 62 }, face0 = Math.atan2(U[0], U[1]); let go = false, first = true, wide = false;
     // (The slope puts you off to one side, and the gap is only as wide as a road: so the bike is turned a little toward it for you, more the further off you point, as long as you are pointing at it at all. Stopped against the rock is a go over at once.)
     const lead = dt => { const s = (KEY.x - b.x) * U[0] + (KEY.z - b.z) * U[1]; if (s < 3) return; const e = D.wrap(Math.atan2(KEY.x - b.x, KEY.z - b.z) - b.heading), v = Math.hypot(b.vx, b.vz); if (Math.abs(e) > 0.9 || v < 1.5) return; const k = e * Math.min(1, dt * 1.6), c = Math.cos(k), n = Math.sin(k), vx = b.vx; b.heading += k; b.vx = vx * c + b.vz * n; b.vz = b.vz * c - vx * n; };
