@@ -31,3 +31,11 @@ The rider the maps are laid out with (`LAID_WITH`) rides as before to the last d
 - The stick picks the side. Let go in the first 57° or so and it swings back. A half pull, or both together, still just stops you, facing backwards. A lever still held as it comes round doesn't grab the brake.
 - Rolling back down a hill faster than 1.4 m/s off the pedals is fakie too (`ROLLBACK`), not on a fixed gear.
 - The front tyre leaves its own mark, dirt, sound and rumble (`b.scuff`). Tried in the browser with C and X; not on a real controller.
+
+## Reverse manual and pop around
+
+- Finn, the same night: "it should be able to like 180 sort of like into like reverse manual for a second to do that like pop around thing" (`REVERSE`, `SWING.pop`, `b.rev`).
+  The stick back as a 180 lands, or while rolling fakie, holds the front wheel up about 23° for 1.3 s, then it sinks. The stick to a side pops the bike round its back wheel to forwards. Ids `reversemanual`, `poparound`.
+- With the stick held back and over all the way from the spin it hangs 0.45 s and then pops round by itself, 1.2 s from landing to forwards, 13 mph in and 10 out. R2 or a hop out of it is still the half cab.
+- It is an extra, never in the way: "you should still be able to ... just pop the 180 normally. But yeah, if you want to land in a manual or something, you should probably be able to". Without the stick a third of the way back, a 180 rolls on fakie as before. Back and over at once from flat fakie is still the turnout.
+- Not felt by Finn, not tried on a real controller.

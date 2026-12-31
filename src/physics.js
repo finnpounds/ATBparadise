@@ -65,7 +65,10 @@ const WALL = { from: 0.28, full: 0.5, flat: 0.2, last: 1.6, gone: 3, lift: 0.22,
 // Swinging round out of fakie on a brake (the same message: "when you are going backwards, you should be able to like pull the front brake, like L2, and skid the front ... the little J-turn", and "if you hit the right brake,
 // you could like start that little like half cab"). Pulled past `pull`: the front brake lets the front tyre slide round behind you and you roll away forwards; the back brake plants the back wheel and the front comes up and round it, and a hop on the
 // way takes the turn it has already into the air. rate: rad/s in the middle of it; drag: the share of the grip it costs, [always, sideways]; bend: how much the way you roll turns with it; keep: rad from which it goes on by itself, short of that let go it swings back.
-const SWING = { front: { rate: 6.4, drag: [0.08, 0.22], bend: 0.06 }, rear: { rate: 5.2, drag: [0.1, 0.14], bend: 0.14, up: 0.26 }, pull: 0.6, keep: 1, slow: 1.2, hold: 0.35 };
+const SWING = { front: { rate: 6.4, drag: [0.08, 0.22], bend: 0.06 }, rear: { rate: 5.2, drag: [0.1, 0.14], bend: 0.14, up: 0.26 }, pop: { rate: 5.6, drag: [0.04, 0.1], bend: 0.12, up: 0.36 }, pull: 0.6, keep: 1, slow: 1.2, hold: 0.35 };
+// The reverse manual (Finn, the same night: "it should be able to like 180 sort of like into like reverse manual for a second to do that like pop around thing"). The stick back as a 180 comes down, or while rolling fakie, keeps the
+// front wheel up (`up`, rad) for `last` s and then it sinks; the stick to a side pops the bike round its back wheel to forwards (SWING.pop). Held over all the way from the spin it hangs there `wait` s first and then goes, so one held stick does the lot.
+const REVERSE = { up: 0.42, back: 0.35, last: 1.3, sink: 0.6, wait: 0.45, soon: 0.12, named: 0.35 };
 const ROLLBACK = 1.4;   // m/s backwards, off the pedals, at which rolling back down something is riding fakie
 const HOP = 3.7;        // m/s upward from a bunny hop
 export const WHIP_AIR = 1;   // seconds in the air before a whip counts as a trick (Finn, 2026-12-23): a held hop on the flat is about 0.75, so it takes a jump
@@ -221,7 +224,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     rail: 0, railYaw: 0, railHeld: false, railOn: null, turning: 0,   // carried round a berm: how much, how fast it turns the bike, held up the bank, by which; and how fast the bike is turning (rad/s)
     poise: 0, hook: 0, hookSide: 0,   // in a skid, where the weight is (1 forward, -1 back); how far the tyres have bitten into this corner, and which way it goes
     wall: 0, wallT: 9, wallFrom: 0, wallTop: 0, wallWait: 0,   // on the wall beside a trail: how much, s since gentler ground, how high that was, the most above it, and s till another counts
-    around: '', aroundWay: 1, aroundAt: 0, aroundRate: 0, scuff: false, leverHeld: '', leverFor: 0,   // swinging round out of fakie on the 'front' or 'rear' brake: which way, how far (rad), how fast; the front tyre sliding; the lever that did it, still held, and for how long
+    around: '', aroundWay: 1, aroundAt: 0, aroundRate: 0, scuff: false, leverHeld: '', leverFor: 0, rev: 0, revFree: false, revDone: false,   // (rev: s in a reverse manual; the stick has been let go sideways since it began; it has sunk, and the stick has to come forward for another) swinging round out of fakie on the 'front' or 'rear' brake: which way, how far (rad), how fast; the front tyre sliding; the lever that did it, still held, and for how long
     drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
     grind: null, past: null,   // sliding along a rail, a log, a ledge or a wall (grind.js); and the one just left
@@ -326,15 +329,28 @@ export function stepBike(b, input, dt, world) {
     const l = b.leverHeld; b.leverFor += dt;
     if (!(input[l] > 0.3)) b.leverHeld = ''; else input = { ...input, [l]: b.leverFor < SWING.hold ? 0 : Math.min(input[l], 0.5) };
   }
+  if (b.fakie && F.play && b.grounded && !b.around && !b.looped && !input.walk) {   // the reverse manual, and popping round out of it
+    const sp = Math.hypot(b.vx, b.vz), st = input.steer || 0, back = (input.lean ?? 0) > REVERSE.back, was = b.rev;
+    if (!back) b.revDone = false;
+    if (b.rev || back && !b.revDone && sp > 2 && (b.fakieRun === 0 || (input.lean ?? 0) > 0.5 && Math.abs(st) < 0.35)) {
+      if (!was) b.revFree = false;
+      b.rev += dt; if (Math.abs(st) < 0.35) b.revFree = true;
+      const goal = back ? REVERSE.up * clamp01((sp - 1) / 1.5) * clamp01(1 - (b.rev - REVERSE.last) / REVERSE.sink) : 0;
+      b.wheelie += (goal - b.wheelie) * Math.min(1, dt * 11); b.wheelieRate = 0;
+      if (was < REVERSE.named && b.rev >= REVERSE.named && back && !b.trick) b.trick = 'Reverse manual!';
+      if (back && Math.abs(st) > 0.5 && sp > SWING.slow && b.rev > (b.revFree ? REVERSE.soon : REVERSE.wait)) { b.around = 'pop'; b.aroundWay = Math.sign(st); b.aroundAt = b.aroundRate = 0; b.rev = 0; }
+      else if (goal < 0.02 && b.wheelie < 0.05) { b.rev = 0; b.revDone = back; }
+    }
+  } else if (!b.fakie || !b.grounded || b.looped) b.rev = 0;
   if (b.fakie && F.play && !b.leverHeld) {
     const sp = Math.hypot(b.vx, b.vz), st = input.steer || 0, fr = input.front || 0, re = input.rear || 0;
     if (!b.around && b.grounded && !b.looped && !input.walk && sp > SWING.slow && (fr > SWING.pull && re < 0.4 || re > SWING.pull && fr < 0.4)) {
-      b.around = fr > re ? 'front' : 'rear'; b.aroundWay = Math.abs(st) > 0.2 ? Math.sign(st) : b.spinWay || 1; b.aroundAt = b.aroundRate = 0;
+      b.around = fr > re ? 'front' : 'rear'; b.aroundWay = Math.abs(st) > 0.2 ? Math.sign(st) : b.spinWay || 1; b.aroundAt = b.aroundRate = 0; b.rev = 0;
     }
     if (b.around && !b.grounded) {                       // off the ground on the way round: a spin, begun already (a half cab)
-      b.heading -= b.aroundWay * b.aroundAt; b.spun = b.aroundAt; b.spinWay = b.aroundWay; b.flip = Math.PI; b.leverHeld = b.around; b.leverFor = 0; b.around = '';
+      b.heading -= b.aroundWay * b.aroundAt; b.spun = b.aroundAt; b.spinWay = b.aroundWay; b.flip = Math.PI; b.leverHeld = b.around === 'pop' ? '' : b.around; b.leverFor = 0; b.around = '';
     } else if (b.around) {
-      const S = SWING[b.around], pull = clamp01((input[b.around] - 0.3) / 0.5), on = b.aroundAt > SWING.keep ? Math.max(0.75, pull) : pull, side = Math.sin(b.aroundAt);
+      const S = SWING[b.around], pull = b.around === 'pop' ? st * b.aroundWay > 0.3 ? 1 : 0 : clamp01((input[b.around] - 0.3) / 0.5), on = b.aroundAt > SWING.keep ? Math.max(0.75, pull) : pull, side = Math.sin(b.aroundAt);
       const goal = on > 0 ? S.rate * on * (0.35 + 0.65 * side) * Math.min(1.15, 0.7 + sp / 12) : -5 * b.aroundAt;
       b.aroundRate += (goal - b.aroundRate) * Math.min(1, dt * 14);
       b.aroundAt = Math.max(0, b.aroundAt + b.aroundRate * dt);
@@ -344,8 +360,8 @@ export function stepBike(b, input, dt, world) {
       b.scuff = b.around === 'front' && b.aroundAt > 0.05;
       if (S.up) { b.wheelie = Math.max(b.wheelie, S.up * Math.min(1, b.aroundAt / 0.5) * Math.min(1, (Math.PI - b.aroundAt) / 0.5)); b.wheelieRate = 0; }
       if (b.aroundAt > Math.PI - 0.08) {
-        b.fakie = false; b.flip = 0; b.leverHeld = b.around; b.leverFor = 0; b.around = '';
-        if (!b.trick) b.trick = S.up ? 'Half cab!' : 'J-turn!';
+        const was = b.around; b.fakie = false; b.flip = 0; b.leverHeld = b.around === 'pop' ? '' : b.around; b.leverFor = 0; b.around = '';
+        if (!b.trick) b.trick = was === 'pop' ? 'Pop around!' : S.up ? 'Half cab!' : 'J-turn!';
       } else if (!b.aroundAt && on === 0) b.around = '';
       input = { ...input, front: 0, rear: 0, brake: 0, skid: 0, steer: st * 0.4 };
     }
@@ -353,7 +369,7 @@ export function stepBike(b, input, dt, world) {
   if (b.fakie) {
     const sp = Math.hypot(b.vx, b.vz), st = input.steer || 0;
     if (b.around && b.grounded && !b.looped && !input.walk && sp >= 0.8) { b.flip = b.aroundWay * (Math.PI - b.aroundAt); input = { ...input, pedal: 0, lean: 0, wheelie: 0 }; }
-    else if (b.grounded && (input.lean ?? 0) > 0.5 && Math.abs(st) > 0.5) { b.fakie = false; b.flip = Math.sign(st) * Math.PI; if (!b.trick) b.trick = 'Fakie turnout!'; }
+    else if (b.grounded && !b.rev && (input.lean ?? 0) > 0.5 && Math.abs(st) > 0.5) { b.fakie = false; b.flip = Math.sign(st) * Math.PI; if (!b.trick) b.trick = 'Fakie turnout!'; }
     else if (b.looped || b.grounded && (sp < 0.8 || input.walk)) { b.fakie = false; b.flip = b.around && b.aroundAt > Math.PI / 2 ? 0 : (b.heading += Math.PI, 0); b.around = ''; }
     else if (F.play && b.grounded && b.fakieReady && input.pedal > 0.6) {   // a fresh push on the pedals rides away: the front swings round by itself
       b.fakie = false; b.flip = (st ? Math.sign(st) : b.spinWay || 1) * Math.PI;

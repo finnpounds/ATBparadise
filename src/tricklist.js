@@ -56,6 +56,8 @@ export const TRICKS = [
   ['wingover', 'Wingover', 'Under the paraglider, throw the stick from side to side in time: each swing goes higher', 'Wingover'],
   ['barrelroll', 'Barrel roll', 'Under the paraglider, well up, hold hop with the stick to one side; keep holding for another', 'Barrel roll'],
   ['jturn', 'J-turn', 'Rolling backwards, pull the front brake: the front tire slides round to the front', 'J-turn'],
+  ['reversemanual', 'Reverse manual', 'Stick back as a 180 lands, or while rolling backwards: the front wheel stays up', 'Reverse manual'],
+  ['poparound', 'Pop around', 'In a reverse manual, stick to one side: the bike pops round to forwards', 'Pop around'],
   ['wallride', 'Wall ride', 'Ride 3 ft up the steep side of a trail and turn back down onto it', 'Wall ride'],
   ['wingloop', 'Loop', 'Under the paraglider, high up, hold hop with the stick back: over the top of your own wing', 'Loop'],
 ];
