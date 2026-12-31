@@ -121,6 +121,7 @@ const LEAST = 0.6;                                // turns: a single swap turns 
 // A swing (Finn, 2026-12-29: "I want to be able to do swing spike and swing airplane"): what hangs is drawn back a little, let swing out ahead, and tugged from there. Seconds back and out, radians back and out (guesses).
 // off: how fast it leaves, against the swing's own mean speed.
 export const SWING = { back: 0.13, out: 0.25, drawn: -0.35, far: 1.0, off: 1.3 };
+const HOLD_MORE = 0.12;                           // and the kenflip button for a third (a guess: with 0.2 again a kenflip off a cup was on its way down by then)
 const HOLD_SWING = 0.16;                          // seconds the swing's button is kept down after it leaves for a second turn, and as long again for a third (a guess)
 const INSTA = 0.25, TOUCH = 0.05;                 // seconds a stall may be touched for and still be an insta (GROUND_TRUTH, the KWC's number), and at the least, so it is seen to land
 const LIFT = 0.16, HIGH = 0.34;                   // how far above where it sits a toss, or a high toss, sends it
@@ -652,6 +653,7 @@ export function createKendama({ rand = Math.random } = {}) {
     insta: false, instas: 0, sat: 9,              // thrown again off a stall with no pause; how many in a row; seconds since the last landing
     folded: null,                                    // tama grip: turns the first tap took from the tip over into the whole ones (kenMesh.js)
     half: false,                                  // the ken goes half a turn further, to be caught at its other end: ken grip to sara grip or back
+    flipT: -1, flipHeld: 0,                       // seconds the kenflip button has been down, and the turns that has asked for, 0 if it was not what threw it
     altHeld: false,                               // the grip button still down from the swap in the air
   };
   const grip = () => STATES[k.state].grip;
@@ -1142,8 +1144,11 @@ export function createKendama({ rand = Math.random } = {}) {
   // One frame. input: { x, y: the stick, -1..1; toss, flip, alt: the three buttons, inward: the one that turns the ken the other way, held; stall: the stall button;
   // down: puts it down, or hanging takes the next grip }.
   k.step = (dt, input) => {
-    const ev = [], pressT = input.toss && !k.wasToss, pressF = input.flip && !k.wasFlip, alt = input.alt && !k.wasAlt, altUp = !input.alt && k.wasAlt, down = !!input.down && !k.wasDown, press = !!input.press && !k.wasPress, pressS = input.stall && !k.wasStall && grip() !== 'sara';
-    k.wasToss = input.toss; k.wasFlip = input.flip; k.wasAlt = input.alt; k.wasStall = input.stall; k.wasDown = !!input.down; k.wasPress = !!input.press;
+    k.flipT = input.flip ? (k.wasFlip ? k.flipT + dt : 0) : -1; if (!input.flip) k.flipHeld = 0;
+    // The kenflip button kept down is another turn, and another HOLD_MORE after, and let go of to catch it (Finn, 2026-12-31: "hold it for like the triple and then like release to catch").
+    const kept = k.flipHeld > 0 && k.phase === 'fly' && !k.locked && !k.hands.length && !k.next && !k.taps && !k.tapped && !k.todo.length && k.flipHeld < MAX_FLIPS && k.flipT >= HOLD_TURN + HOLD_MORE * (k.flipHeld - 1) && k.timeLeft() > BUFFER; if (kept) k.flipHeld++;
+    const ev = [], pressT = input.toss && !k.wasToss, pressF = input.flip && !k.wasFlip || kept, alt = input.alt && !k.wasAlt, altUp = !input.alt && k.wasAlt, down = !!input.down && !k.wasDown, press = !!input.press && !k.wasPress, pressS = input.stall && !k.wasStall && grip() !== 'sara';
+    k.wasToss = input.toss; if (input.flip && !k.wasFlip && k.phase !== 'fly') k.flipHeld = 1; k.wasFlip = input.flip; k.wasAlt = input.alt; k.wasStall = input.stall; k.wasDown = !!input.down; k.wasPress = !!input.press;
     if (alt) { k.altT = 0; k.altUsed = false; k.altArmed = false; }
     if (input.alt) k.altT += dt; else k.altHeld = false;
     k.t += dt; k.sat += dt;

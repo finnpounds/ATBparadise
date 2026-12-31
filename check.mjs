@@ -2250,6 +2250,10 @@ if (!process.env.MAP) {
   for (const l of K.LINES) if (LINE[l.id] && !run(...LINE[l.id], rand).includes(l.name)) cant.push(`${l.name} (${seen.filter(e => e.name || e.why).map(e => e.name ?? e.why).join(' › ')})`);
   run('ken', 'ff n|tgg n|t RB', rand); run('ken', 't B|d n|d n|d n', rand); run('ken', 't n|p n|p n|p n', rand); run('tama', 't F|b n|r n', rand); run('tama', 't F!|f n!|f n!|f n', rand);
   const extra = ['mosh10', 'free5', 'juggle2'], unpaid = K.GOALS.map(x => x[0]).filter(x => !paid.has(x) && !extra.includes(x));
+  // The kenflip button kept down (Finn, 2026-12-31: "hold it for like the triple and then like release to catch"): a tap is one, held a triple, and never thrown again by it.
+  const kept = ['planed', 'lunar_st', 'on_big', 'spiked'].map(from => [0.12, 0.25, 0.4, 1.5].map(w => play1(from, [[{ style: true, ...(from === 'spiked' ? { y: -1 } : {}) }, w], ...(from === 'spiked' ? [[{ y: -1 }, 1]] : [])]) ?? 'nothing').join(', ')).join('; ');
+  console.log(`  the kenflip button held for 0.12, 0.25, 0.4 and 1.5 s: ${kept}`);
+  expect(kept === ['jumping stick', 'lunar flip', 'kenflip big cup', 'whirlwind'].map(n => [n[0].toUpperCase() + n.slice(1), `Double ${n}`, `Triple ${n}`, `Triple ${n}`].join(', ')).join('; '), 'kendama: holding the kenflip button does not add turns');
   // One button pressed over and over (Finn, 2026-12-29: "just like spamming X from Lighthouse ... makes weird things happen"): each does the one thing it is for, whatever the pace, nothing is dropped, and once let go it stops within a trick.
   const mash = [];
   for (const from of ['lh_st', 'lunar_st', 'inward_st', 'stilt_st', 'planed', 'on_big', 'on_base', 'spiked', 'on_sbig', 'downspiked']) for (const [b, right] of [['toss', /^(Lunar|Lunar hop|Big cup|Moshikame|Ken grip moshikame|Half flip lunar|Sara big cup)$/], ['press', /^Pressure /], ['flip', /flip|jumping stick/i], ['alt', /juggle|swap|trade|toss/i], ['down', /fast|regrip/i]]) for (const every of [0.11, 0.16, 0.22, 0.31]) {
