@@ -33,7 +33,7 @@ HAL.shop = ['You did the lamps. I could see it from here.', 'No train yet. It’
 export const LIST = { head: 'WREN’S LIST', rows: STOPS, first: ['Lamps, Lamp Lane', 'A bike, co-op house', 'Harbor drawbridge'], foot: 'turn over' };      // a line an island; the later ones have nothing under them yet
 // Dot and Walt, at dominoes in the dark under the sixth lamp.
 export const TABLE = {
-  jacket: 'That’s the yellow jacket from the book!',
+  jacket: 'That’s the yellow jacket from the book!', shh: 'Somebody: Shh.',
   dark: ['Dot: Is that a six?', 'Walt: That’s a hole in the table.'],
   lit: ['Walt: It is a hole in the table.', 'Dot: You’re soaked. Sit down.'],
   puddle: ['Somebody just rode out of a puddle.', 'Dot: Out of it?', 'In a yellow jacket.', 'Dot: Wren had a yellow jacket.'],
@@ -54,7 +54,7 @@ export const STREET = { drain: { look: 'look at the drain', says: ['Blocked soli
   flooded: ['Dot: The whole square’s flooded! The drain’s backed up.', 'Dot: Come and help me clear it, would you?', 'Wait. There’s somebody riding in the water.'], when: 'Clear the drain, whenever you like', clear: 'Clear the drain',
   over: 'Dot: No rush, dear. I’ve got my boots on.', dot: ['Walt sent me. Why is it still light in there?', 'Dot: It’s April in there. The evenings are longer. I had tulips.', 'Dot: You get them where something’s broken. There’s always been the odd one.', 'Dot: They’d last a day or two, till somebody fixed it.'], pull: ['Pull out the leaves', 'And some more', 'And the last of it'],
   gone: ['Dot: Oh, good. I can get to the shops.', 'Dot: It’s a shame about the tulips.'] };
-export const HOME = { bridge: 'See about the drawbridge', loose: 'The drawbridge isn’t going anywhere. That’s what’s wrong with it.', goal: 'Bed at the co-op house, whenever you like', bed: 'go to bed' };
+export const HOME = { behind: ['Hello? Is somebody there?', 'It’s only a cat.'], bridge: 'See about the drawbridge', loose: 'The drawbridge isn’t going anywhere. That’s what’s wrong with it.', goal: 'Bed at the co-op house, whenever you like', bed: 'go to bed' };
 // The card that goes with the first evening's bed (kit.js `tonight`): what there is to do besides, and where that is kept.
 export const TONIGHT = { head: 'You don’t have to go to bed yet', open: 'Also on the island:', more: n => `and ${n} more`, safe: 'Sleep if you like. It will all be here tomorrow.', where: { pad: 'Press Options, then Missions, for all of them.', keys: 'Press O for all of them.', touch: 'The menu, then Missions, for all of them.' } };
 
@@ -290,6 +290,16 @@ export const APRIL = {
 };
 export const LEAVE3 = { goal: `Take the train to ${MAPS.highflange?.name ?? 'High Flange'}`, take: 'take the train', say: `It’s nearly May. There’s a train to ${MAPS.highflange?.name ?? 'High Flange'}.` };
 // ---- High Flange in May (fair.js) ----
+// Wren's best day ever, three times over, and why she comes home from it (best.js). At most she says what it is; what it is like is played.
+export const BEST = {
+  times: ['The first time', 'The second time', 'The third time'], again: ['Wren: That’s me, learning the spike.', 'Wren: And that’s me again. Dee’s taken. Mo’s taken.'],
+  never: ['Dee: You’ve never SPIKED one?', 'Wren: I fix doors.', 'Dee: Not today you don’t.'], got: 'Dee: She’s GOT it!', near: 'Dee: You’ll have it by tonight.',
+  chain: ['Mo: Ever thrown one?', 'Wren: No.'], throw: 'Throw it', before: ['Mo: You’ve done this before!', 'Wren: I’ve done TODAY before.'], road: 'The long road', stood: 'Roz: You’re standing UP!', forever: 'Wren: I could do this forever.',
+  only: ['Wren: And that’s only the fair.'], page: 'What I can do|The spike|The chains|The long road|Skis. Backward|The long swim|One fish', back: 'Give it back', summer: ['You learned all that in one summer?', 'Wren: Three. It’s always the same one.'],
+  hey: ['Wren: Is somebody there?', 'Edie: Who is it?', 'Wren: Nobody. I thought I knew them.'], pull: 'Pull Wren out of sight', thin: ['I can see through you.', 'Wren: It does that when I’m close.'], bea: ['That’s what happened to Bea.', 'Wren: She only looked once.'],
+  lose: ['There are three of you here. Next time it’s four.', 'You’ll lose yourself in here, Wren.', 'Wren: It’s the best day I ever had.'], next: ['What happens next?', 'Wren: The train. Then Walt drops his pie.', 'And after that?', 'Wren: I know all of it.'], new_: ['There’s a summer out there you’ve never seen.', 'Wren: Nor have you.', 'So come and see it.'],
+  list: ['Wren: Mine dried up behind me. Is my list done?', 'All but one.', 'Wren: Leave it open. That’s my way home.'], rain: ['Wren: It has to rain first. A lot. I went in twice.', 'Wren: When it does, I’ll be on Old Chainstay.'], yours: ['Wren: Is yours drying up?', 'Oh.'],
+};
 export const FAIR = {
   title: 'High Flange', where: ['It’s May.', 'Wim: Then you’re on time.'], ball: ['Wim: That goes on top.', 'Wim: No ball, no fair.'], look: 'Look in the puddle', there: ['It’s dark in there.', 'Wim: That’s November. The day it fell.'],
   more: ['Dee: What else is broken?', 'Wim: The wheel up the hill. The lift in the trees.', 'Dee: I’ll have the wheel.', 'Mo: I’ll have the trees.'],
@@ -302,8 +312,7 @@ export const FAIR = {
   pull: ['Dee: Everybody got some rope?', 'Wim: Pull.'], heave: 'Pull', dry: ['Mo: The puddle’s going.', 'Put it down! If the ball goes up, it dries up!'], first: ['That’s my way to Wren.', 'Dee: She’s in NOVEMBER?', 'Further. Last May, two puddles back. She never missed a fair.', 'Dee: Go on, then. We’ll hold it.'],
   into: 'Into last November', month: 'Last November', creak: ['What’s that noise?', 'It’s the ball.'], back: 'Get back from it', dent: ['There’s a new one.', 'That’s last May. That’s her fair.'], again: 'Into last May, to Wren', last: 'Last May',
   see: ['There she is.'], after: 'Go after Wren', bell: 'Wren!',
-  wren: ['Wren: Quiet. I’m over there.'], two: ['That’s you?', 'Wren: Last year. Don’t wave.'], post: ['This came for you.', 'Wren: “When are you coming home?”', 'Wren: Who’s it from?', 'It doesn’t say.'], why: ['Why did you go in?', 'Wren: I went back to fill the last one. I looked in, and it was snowing.', 'Wren: In August. I only meant to look.', 'Wren: And there was the whole summer, still to come.'], letter: ['Wren: I read Hal’s letter.', 'Then come home.', 'Wren: I was going to. After the swimming.'], stay: ['Wren: Then there was this.', 'Wren: A list will keep. This won’t.'], now: ['You could come now.', 'Wren: Mine dried up behind me.'],
-  list: ['Wren: Is my list done?', 'All but one.', 'Wren: Leave it open. That’s my way home.'], rain: ['Wren: It has to rain first. A lot. I went in twice.', 'Wren: When it does, I’ll be on Old Chainstay.'], yours: ['Wren: Is yours drying up?', 'Oh.'],
+  wren: ['Wren: Quiet. I’m over there.'], two: ['That’s you?', 'Wren: The first time I was here. Don’t wave.'], post: ['This came for you.', 'Wren: “When are you coming home?”', 'Wren: Who’s it from?', 'It doesn’t say.'], why: ['Why did you go in?', 'Wren: I went back to fill the last one. I looked in, and it was snowing.', 'Wren: In August. I only meant to look.', 'Wren: And there was the whole summer, still to come.'], letter: ['Wren: I read Hal’s letter.', 'Then come home.', 'Wren: I was going to. After the swimming.'], stay: ['Wren: Then there was this.', 'Wren: A list will keep. This won’t.'],
   home: 'Back to November, before it dries up', november: 'Round the ball, and home to May',
   found: ['Dee: Did you find her?', 'She’s coming home. When it rains.', 'Wim: It hasn’t rained in five weeks.'], stuck: ['Dee: It won’t go any higher.', 'Mo: We need somebody stronger.'], now2: ['Dee: Can it go up now?', 'It can go up now.'], horn: ['Wim: That’s the ten past four.', 'Dee: The TRAIN’s stronger!', 'Dee: Hook the rope on. It goes, the ball goes up!'], hook: 'Throw the rope on the train', up: ['Wim: Ten.'], next: 'Dee: Lanterns! Top of the hill! Everybody!',
   top: 'The long road, all of you', ride: ['Mo: Last one down buys the cocoa!'], dusk: 'That evening', done: 'The fair’s open.',
