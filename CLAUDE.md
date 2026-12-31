@@ -47,7 +47,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [screens](docs/screens.md) | Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units. |
 | [archipelago](docs/archipelago.md) | The maps, names, how they join up, one bike on all. |
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
-| [other-islands](docs/other-islands.md) | Others. [Wrenchberg's water](docs/wrenchberg-water.md). |
+| [other-islands](docs/other-islands.md) | [Wrenchberg's water](docs/wrenchberg-water.md). |
 | [square-taper](docs/square-taper.md) | Harvard Square's island: its shapes, how it is drawn. |
 | [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, laying exact shapes. |
 | [earth-turn](docs/earth-turn.md) | Kendama mode. [Good Catch](docs/good-catch.md). |
@@ -79,7 +79,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [makers](docs/makers.md), [frames](docs/world-frames.md) | Bike makers. |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
-| [trade](docs/trade.md), [bounties](docs/bounties.md) | Shops, jobs. |
+| [trade](docs/trade.md), [bounties](docs/bounties.md), [hurry](docs/no-hurry.md) | Shops, jobs. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
 | [awards-passport](docs/awards-passport.md) | What counts what you do, and pays. |
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, the first off-the-bike games. |

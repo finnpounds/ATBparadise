@@ -75,7 +75,7 @@ import * as drops from './drops.js';
 import { take as tuckedIn } from './tucked.js';
 import { FED_POWER, SMOKES, SUGAR, coffeeLift } from './snacks.js';
 import { clearSights } from './sightlines.js';
-import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, mayTravel, AGAIN, goVisit, JUST_KEN } from './maps.js';
+import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, mayTravel, AGAIN, goVisit, JUST_KEN, HURRY } from './maps.js';
 import * as suitcase from './suitcase.js';
 import { choose } from './cloud.js';
 import { seen as storySeen, load as storySave } from './second/save.js';
@@ -591,7 +591,7 @@ function skyNow(dt, going) {
   if (dt) glowcap.frame(dt);
   firesNow();
   (window.cozy ?? window.slack)?.glow();
-  window.livestock?.glow(nightNow, performance.now()); window.magicMesh?.glow(nightNow, performance.now());
+  window.hurry?.glow(); window.livestock?.glow(nightNow, performance.now()); window.magicMesh?.glow(nightNow, performance.now());
   if (state.settings.daynight && !activities.asleep()) {
     // A day of the settings' length, slow while the sun is low and quick in the small hours (clock.js); a party you're at goes on longer.
     const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty(), grand: SECOND ? 0 : bigSky.amount(state, week(state).n) });
@@ -3033,6 +3033,7 @@ const parcelMissions = () => (state.parcels ?? []).filter(q => world.WORKSHOPS[q
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
+  if (hurry) return missionsWere = [...hurry.missions(), ...parcelMissions(), ...troubleMission(), ...bountyTown?.missions() ?? []];      // No Hurry's own, and the job boards
   if (JUST_KEN) return missionsWere = [];      // nobody asks anything of you in the kendama mode
   if (BARE) {      // Story mode's own (year/dusk.js), and what you are carrying for a shed: nothing of the older story or the locals can be done in it. What the story wants next is first, as in Explore
     const g = second?.goalNow(), year = window.yearMissions?.() ?? [], told = m => m.group === 'Story', all = [...year.filter(told), ...parcelMissions(), ...year.filter(m => !told(m)), ...school?.missions() ?? [], ...troubleMission(), ...window.day?.apart ? [] : [...newfolk?.missions() ?? [], ...[...skyplay.missions(), ...horseJobs?.missions(here(), horseback.on()) ?? []].filter(m => m.id === state.tracked || m.at && Math.hypot(m.at.x - here().x, m.at.z - here().z) < 200)], ...along.line() ? [{ id: 'along', group: 'If you like', ...along.line() }] : []];
@@ -3144,6 +3145,7 @@ function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   if (dares.run()) { const { to } = dares.run().d; return { goal: `Race to ${to.n.replace(/^The /, 'the ')}`, progress: '', target: { x: to.x, z: to.z }, race: true }; }
   if (trials?.run()) return trials.goal();
+  if (hurry) { const m = state.tracked && missions().find(q => q.id === state.tracked); return m && m.id !== 'hurry' ? { goal: m.title, progress: '', target: m.at } : hurry.goal(); }
   const aloft = skyplay.goal();
   if (aloft) return aloft;
   const m = state.tracked && missions().find(q => q.id === state.tracked);
@@ -3399,6 +3401,7 @@ function rideSkills(dt, v) {
 const kept = () => { if (SECOND) rememberSettings(state.settings); };   // what you set in a story is kept in your own save too
 const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: () => padSeen });   // tuning the feel as you ride
 sayAt(state.settings);
+let hurry = null;                    // No Hurry (?hurry, hurry/play.js), made there too
 let kenMode = null;                  // the start menu's Kendama (kenmode.js), made at the end of this file
 const kenCard = createFeelCard({ state, save: () => save(), pad: () => padSeen, of: KEN_CARD });      // and the kendama's, as you play
 const settings = createSettings({ bike, sound, triggers, feelCard, kenCard, actions: { kept,
@@ -4136,6 +4139,7 @@ window.meetups = meetups;   // for poking at from the browser console
 if (WEEK) { const w = week(state); state.settings.daynight = false; w.n = ['dig', 'show', 'swap'].indexOf(WEEK); w.in = 0; w.said = -1; }
 state.groupRiding = false;
 function groupFrame(dt) {
+  if (HURRY) return;                                  // you have two friends already
   groupTick(state, dt);
   const gat = !gang?.riding && gathering(state), W = world.WORKSHOPS[0];
   if (gang?.waiting && gat?.ride.id === 'best' && gang.ride.id !== 'best') { for (const r of gang.members) riders.join(r, false); gang = null; }   // the big one is called while another was gathering
@@ -4509,7 +4513,7 @@ function storyFrame(dt, at) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
       sound.coin(); missionsAt = -1; save();
     }
-    if (!second && !JUST_KEN) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
+    if (!second && !JUST_KEN && !HURRY) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
     const isles = openIsles(state, MAP_ID, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
     if (isles.length) { const w = openedWords(isles, MAP_ID); speak('New on the departures board', w.head, w.text, 8); save(); }
     const keys = !isles.length && inStory(state) && !cutscene.on() && keysFound(state, repairs.outer(state)); if (keys) { speak(keys.who, keys.head, keys.text, 14); save(); }
@@ -4924,6 +4928,7 @@ function placeOnFoot(x, z) {
   const wants = second?.offered(x, z) ?? [], [told] = wants;
   if (wants.length > 1 && told.side) return put('', [...new Set(wants.map(o => o.words))].slice(0, 2).join(' · '), () => activities.menu('Right here', wants.map(storyRow)));
   if (told) return put('', told.words, told.go);
+  const hurried = hurry?.here(x, z)[0]; if (hurried) return put(hurried.name, hurried.say, hurried.go);
   const lent = townNights?.offered(x, z);              // the box of radios on the library steps
   if (lent) return put('', lent.words, lent.go);
   const taught = school?.offer(x, z);
@@ -6116,7 +6121,7 @@ function daresNow(dt) {
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
   if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); if (BARE) thingsNow(); kenMode?.tell(); awardT = 0; }      // the trees are Story mode's too, and the big one ?kendama's
-  if (!awardsReady || SECOND || JUST_KEN) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
+  if (!awardsReady || SECOND || JUST_KEN || HURRY) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
   legendsNow(dt);
@@ -6498,6 +6503,7 @@ function benchNearest(what = '') {
 }
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
+  if (hurry?.lent()) return toast(`This is ${hurry.lent()}’s bike. Yours is right in front of you.`, 4);
   const by = (q => q ? [q.x, q.z] : [])(activities.standing());
   if (workshop.isOpen()) return workshop.close();
   if (bag && !tab && !atHome && nearWorkshop(...by) < 0 && !nearGarage(8, ...by)) { looked('roll'); return bag.open(); }   // Story mode: away from a bench, the parts button is the tool roll
@@ -7645,6 +7651,7 @@ function offersHere(felt = false) {                // felt: pressAt's asking, no
   const racing = !out || alleycat || meetups.racing() || dares.run(), pals = party.invite();
   if (pals) return { list: [{ label: pals.label, go: pals.go }], ask: false };          // friends getting a game together: in
   // A work order comes before all else, the lift or ferry it is about too.
+  const hurried = v < 2.5 && out && hurry?.here(bike.x, bike.z)[0]; if (hurried) return { list: [{ ...hurried, direct: true }], ask: false };
   const order = slow && !activities.racing() && orderHere(bike.x, bike.z);
   if (order) add(order.label, () => doOrder(order), { note: 'A work order', where: repairs.orderBook(state).find(o => o.id === order.order)?.name ?? 'Right here', direct: true });
   const van = slow && out && repairs.vanAt(state, bike.x, bike.z);
@@ -8067,7 +8074,7 @@ renderer.setAnimationLoop(now => {
   window.winterPlay.world(bike.x, bike.z);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
-  skyplay.frame(dt); newfolk.frame(dt);
+  skyplay.frame(dt); newfolk.frame(dt); hurry?.frame(dt);
   cozy?.world(dt, now);
   gardens?.world(dt);
   if (HORSE_PLACES.length) horseback.world(dt, now, here());
@@ -8133,7 +8140,7 @@ renderer.setAnimationLoop(now => {
     if (activities.game() === 'menu') benchPictures();
     mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
     photo.stand(dt, activities.walker()?.position ?? null);
-    if (!activities.film.render()) renderer.render(scene, school?.eye(camera) ?? camera);
+    if (!activities.film.render()) renderer.render(scene, hurry?.eye(camera) ?? school?.eye(camera) ?? camera);
     activities.cell.draw();
     return;
   }
@@ -8427,7 +8434,7 @@ renderer.setAnimationLoop(now => {
   minimap.draw(bike, marks, litWays(dt, bike), bike.wind, stepQuiet(quiet, speed, bike.walking, dt));
   mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
   photo.stand(dt);
-  renderer.render(scene, school?.eye(camera) ?? camera);
+  renderer.render(scene, hurry?.eye(camera) ?? school?.eye(camera) ?? camera);
 });
 
 // ?steed: straight onto the flaming steed (horsetree.js), on a save of its own, to look at and ride. &map= picks the island, &night the dark.
@@ -8443,6 +8450,12 @@ if (/[?&]ski\b/.test(location.search)) {
 }
 // ?kendama (the start menu's "Kendama", menu.js): a morning in Big Cup, the kendama town, the ken in your hand. You stand at the edge of its square with
 // the statue and Wim's chair before you (he holds up a card for your lines), the bike left behind you.
+if (HURRY) {
+  skipLessons(state);
+  hurry = window.hurry = (await import('./hurry/play.js')).createHurry({ state, scene, bike, sound, map: MAP_ID, you: () => here(), menu: (...a) => activities.menu(...a), menuUp: () => activities.game() === 'menu', say: (who, words, s) => answer(who, who, `“${words}”`, s, null, false, { spoken: true }),
+    talk: words => say(lineOf('Bix', 'Bix', words, 9, { spoken: true })), card: (head, text) => speak('No Hurry', head, text, 14), toast: (...a) => toast(...a), earn: (...a) => earn(...a), take: (...a) => take(...a), changed: () => { missionsAt = -1; }, refit, save, putBike,
+    checkOut: (...a) => checkOut(...a), crash: () => !!crash, dark: () => nightNow, chooseMap, hour(h) { state.clock = h; skyFresh = true; } });
+}
 if (JUST_KEN && HOBBY.cup) {
   const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };
   state.clock = 17; skipLessons(state); document.body.classList.add('just-kendama');

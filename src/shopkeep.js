@@ -13,11 +13,11 @@ import { gain } from './spares.js';
 import { ofLastNight } from './skytalk.js';
 import { dice, restock, charge, NEW_FROM, OLD_BEFORE, LUBE_LASTS } from './economy.js';
 import { BRANDS } from './makers.js';
-import { MORE, remark } from './shopkinds.js';
+import { MORE, remark, keeps } from './shopkinds.js';
 import { madeIn } from './making.js';
 
 const HOUSING = ['brakeHousing', 'shiftHousing'];
-const kindAt = shop => WORKSHOPS[shop].kind ?? (WORKSHOPS[shop].hidden ? 'hidden' : 'shed');
+const kindAt = shop => keeps(WORKSHOPS[shop]) ?? (WORKSHOPS[shop].hidden ? 'hidden' : 'shed');
 const some = (list, n, roll) => { const left = [...list], out = []; while (out.length < n && left.length) out.push(left.splice(Math.floor(roll() * left.length), 1)[0]); return out; };
 
 // ---- Cables and housing ----

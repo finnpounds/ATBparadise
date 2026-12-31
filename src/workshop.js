@@ -73,6 +73,7 @@ import { roastOf, addBeans, ROAST_POTS, ISLAND_PRICE } from './roasts.js';
 import { SHELTERS, SLEEPING, bagId, bagOf, ownsBag, takeBag, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { WIDE_SHOPS, shelf, bins, shy, known as seenBy, visit as dropIn, backRoom, backOf, groupsets, dealt, rack, RACKS, lightRack, brakeRack, forkRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, DIMPLE_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER } from './economy.js';
+import { keeps } from './shopkinds.js';
 import { spools, recable, clipIns, fridge, hello } from './shopkeep.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, mended, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
@@ -1215,7 +1216,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         ['counter', 'Counter', () => head(W.name) + none(`“${hello(shop, state)}”`)
           + going.map(b => { const n = plan(state, runFor(state, b).at, shop).filter(q => !q.have).length;
             return `<li class="lace" data-aisle="run" data-build="${b.build.frame}"><b>The ${esc(b.name)}, half built at home</b><button data-aisle="run">See what it needs</button><small>${n ? `${n} part${n === 1 ? '' : 's'} still to get` : 'You have every part it needs'}</small></li>`; }).join('')
-          + none(KINDS[W.kind]?.blurb ?? `${W.sells.map(of => TABS[of] ?? SLOTS[of]).join(', ')} · ${lean(state, shop)?.blurb ?? BENTS[bentOf(shop)].blurb}`)
+          + none(KINDS[keeps(W)]?.blurb ?? `${W.sells.map(of => TABS[of] ?? SLOTS[of]).join(', ')} · ${lean(state, shop)?.blurb ?? BENTS[bentOf(shop)].blurb}`)
           + (dealer(state, shop) ? none(dealer(state, shop).open(state) ? `The only place about that sells ${dealer(state, shop).brand} frames.` : dealer(state, shop).shut) : '')
           + desk + outlook + (shop === 0 ? alley() : '')
           + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`, bin.slot, bin.id) : none('Empty. It fills again after a couple of miles of riding.'))

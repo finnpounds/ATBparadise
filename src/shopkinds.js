@@ -8,6 +8,11 @@ const wide = (p, mm) => Object.values(p.fit ?? {}).some(([, w]) => w >= mm);
 const has = (p, ...words) => { const s = `${p.brand} ${p.name} ${p.type ?? ''} ${p.power ?? ''} ${p.style ?? ''} ${p.kind ?? ''}`.toLowerCase(); return words.some(w => s.includes(w)); };
 const YOUNG = 2012, OLD = 1997;
 
+import { HURRY } from './maps.js';
+import { STOCK } from './hurry/shops.js';
+// What a workshop keeps its shelves by: a kind of its own that a story gave it (hurry/shops.js), else the kind it is.
+export const keeps = W => W?.stock ?? W?.kind;
+
 export const MORE = {
   // Racks, bags, dynamos, wide tires, sit-up bars. Nothing is old or new here, only sound or not.
   touring: {
@@ -72,6 +77,7 @@ export const MORE = {
   },
   // A maker's own shed: only what is made in it (making.js has the rest).
   maker: { fits: () => false, condition: () => 1, mark: 0.95, blurb: 'Made here, sold here', floor: [], hello: ['Mind the belts.'], looks: [] },
+  ...(HURRY ? STOCK : {}),
 };
 // The first thing about the bike you came on that this kind of shop can't leave alone, every other delivery; else null.
 export const remark = (kind, build, n) => n % 2 ? null : MORE[kind]?.looks.find(([is]) => is(build))?.[1] ?? null;

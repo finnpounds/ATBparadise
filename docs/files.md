@@ -764,3 +764,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/goodcatch/park.js` | Its park: grass, flowers, trees, lake, sky and the hours of the afternoon. |
 | `src/goodcatch/lens.js` | How it is photographed: glow, far things soft, tones; draws fewer pixels by itself when frames are slow. |
 | `src/goodcatch/main.js` | The page, `?catch`: controls, your hand, the friends, words, cards, sound, its own save. |
+| `src/hurry/shops.js` | No Hurry (docs/no-hurry.md, `?hurry` only): what each of its bike shops keeps, says and is called, and where the new ones stand. |
+| `src/hurry/leg.js` | No Hurry's first leg: who, where, every word, the first bike, the pile, the jobs, the steps, the rules. No drawing. |
+| `src/hurry/play.js` | The same on screen: the pile, your friends, the jobs, old bikes, the camp, the ride down, and what the button does there. |
