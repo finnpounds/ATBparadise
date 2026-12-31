@@ -6,6 +6,7 @@
 // Left as they are: cloth with a print, lettering and tyre knobs. With a crowd in view (CROWD, coarse.js) the last two are only
 // drawn from near enough to be seen (`fine`). Otherwise a bike looks the same as it did, to the pixel. Looks only.
 import * as THREE from 'three';
+import { sendBones } from './bones.js';
 import { lightenOne } from './coarse.js';
 
 const NOTHING = new THREE.BufferGeometry();
@@ -111,7 +112,7 @@ export function oneMesh(bike, movers) {
       for (let k = o; k !== bike; k = k.parent) if (!k || !k.visible) { shown = false; break; }
       if (shown) rel.multiplyMatrices(inv, o.matrixWorld).toArray(out, i * 16); else out.fill(0, i * 16, i * 16 + 16);
     });
-    skeleton.boneTexture.needsUpdate = true;
+    sendBones(skeleton);
   };
   me.bindMode = 'detached';
   me.bind(skeleton, new THREE.Matrix4());
