@@ -46,11 +46,21 @@ export const STOCK = {
     ['A horse complains sooner than you do. I listen to the horse.', 'It’ll hurt for a week and then it’s yours.', 'Same stitch as a bridle. Nobody ever fell out of a bridle.', 'Orla taught me that edge. Loch Ring. Tell her it’s still holding.']),
   deadtrue: shop('Wheels, and only wheels', 1.3, fresh, is('rims', 'hubs', 'spokes', 'nipples', 'skewers', 'rotors'),
     ['Spin it. Now look at the gap, not the wheel.', 'It’s off by the width of a hair. No, you can’t have it.', 'I opened here because it’s flat. You can hear better.', 'I do round. For soft, there’s a fellow in a tree on Tallstem.']),
+  // ---- Monte Cassetta: race things, new and old, two rivals on one street, and a bar.
+  gains: shop('The newest of everything. All of it weighed', 1.6, fresh, (p, s) => p.year >= 2016 && g(p) >= 1 && !is('cargo', 'kickstand', 'bell', 'trailer', 'fenders')(p, s),
+    ['Eleven pounds. Don’t breathe on it.', 'No kickstands. It leans on you, or it leans on nothing.', 'You took the bell off? Good. You’re faster already.', 'You like antiques? Gino. Out by the olives. He’ll cry, and then he’ll sell you one.'], { forks: [3, p => p.year >= 2016] }),
+  corso: shop('Nine small makers of these hills', 1.35, fresh, (p, s) => HILLS(p),
+    ['First, who made it. Then, how much.', 'He makes them in his kitchen. That’s flour, that’s not dust.', 'You don’t need it. Nobody needed the ceiling in the church.', 'Go and think about it at the bar. Everybody does. Then they come back.'], { forks: [2, HILLS] }),
+  gino: shop('Silver, 1950 to 1991', 1.7, worn(0.8, 0.1), (p, s) => old(1992)(p) && g(p) >= 2 && is('cranks', 'rearMech', 'frontMech', 'brakes', 'levers', 'hubs', 'rims', 'shifters', 'stem', 'bars', 'saddle', 'pedals', 'headset', 'post', 'frame')(p, s),
+    ['I raced on that one. I lost on that one, too.', 'It’s not old. It’s finished.', 'Polish it on Sundays. On Mondays, ride it in the rain.', 'Too much? There’s a co-op in Kilbrae. Same thing, more rust, half the crying.'], { forks: [3, old(1992)] }),
+  lapiana: shop('Tires, tape, bottles, and a pump by the coffee', 1.1, fresh, (p, s) => is('bottle', 'pump')(p, s) || s === 'grips' && says(p, /tape|cloth|cork|leather/i) || s === 'tyres' && by('tasso', 'oxcart', 'belleroute')(p),
+    ['Coffee first. Then we look at the tire.', 'The pump’s free. The advice, you’ll hear it anyway.', 'White tape? On this road? You’re brave.', 'Those two on the Corso? Six years. Over a bell.'], { coffee: true }),
 };
 // Which shop keeps which, by the name on its door, for those that were there before.
 export const KEEPS = {
   'Gap Mills Cycle Works': 'gapmills', 'Main Street Cycles': 'mainstreet', 'Base Lodge Rentals': 'baselodge',
   'Esofea Feed Mill': 'esofea', 'Norskedal Bicycle Works': 'norskedal', 'Ridgeville Implement': 'ridgeville', 'Hegg Ridge Harness Shop': 'heggridge',
+  'Marginal Gains': 'gains', 'Cicli del Corso': 'corso', 'Officina Gino': 'gino', 'Bar La Piana': 'lapiana',
 };
 const kit = o => ({ head: 'none', socks: 'darn-tough', shoes: 'boots', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 172, ...o });
 // And those that are new here, as trade.js SPOTS. Found with tools/tradespots.mjs.
@@ -66,3 +76,5 @@ export const PLACES = {
       keep: { name: 'Ottoline', kit: kit({ top: 'tee-mustard', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'bun', hairColor: 'black', height: 171 }) } },
   ],
 };
+// Where the long grass is kept short for it (main.js, as a map's `mown`): under Arvid's new bike, round the fire by the tunnel, and in the tunnel's far mouth. [x, z, how far]
+export const MOWN = { driftless: [[-117.5, -634, 4], [-218, 190.5, 5]], strade: [[543, -672, 4], [549, -672, 4], [555, -672, 4]] };
