@@ -91,3 +91,25 @@ Finn, 2026-12-31, of the whole story: "definitely too many people". Shown who wo
 **The puddle rules, said just before they are needed** (Finn, 2026-12-31: "some well-placed redundancy on the puddle rules would be good"). January: "You only get in if you've left something there.", as your hand stops on the bottom (`GLOVE.only`). April, before you ride in: what you're holding goes with you (`APRIL.hold`), Pim can't come, having left nothing in there (`APRIL.way`), and home is the way you went in, before it dries up (`APRIL.home2`); in there, that a puddle in it goes back half a year more (`APRIL.more`). July, on the phone: if Lamp Lane dries up, Wren's way home is gone (`LOW.call`). March (Pim) and May (the ball) had theirs. Nobody says two of them in a row anywhere else.
 
 **The side quests' openings** (Finn, 2026-12-31, of varying them: "yes, that's all correct"). About half were the same joke: an odd line, your short question, a deadpan answer. Fourteen of those open another way now: you speak first, or nobody asks anything. Keep that shape for one in four at most.
+
+## Wren's loop (2026-12-31)
+
+Finn, 2026-12-31, 2:05 am ET: "what is wren's full arc? how does she stay in the past ... does she keep going through the puddle over and over again in the fall? this is a little weak but it's on the right track. so you move on, and never enjoy anything, and the puddles lead you through a story where you learn to over time." Then "yes. do it" to what follows, and "Build all seven" on the audit's card.
+- **She can't let a day end; you never let one start.** She has had three summers: the real one, and two more by riding into the last pothole each August. She goes in twice. The third August she goes round it, and has the first fall she has had in two years; in October you fetch her on the last train. It is all one line of time, and nothing you did changed anything.
+- **You see those three nights as her** (`august.js`, words `AUGUST`): `ball.aug1` and `ball.aug2` between the three times she has the same day at the fair (which are now steps of their own: `best`, `second`, `third`), and `homeward.round` before the first evening. Each August there is one more of her about. "I know all of it" is why she goes round; "I don't KNOW! I've never had this one!" (`race.now`) is the same thing, glad.
+- They are played on the island you are on, since a scene can't change maps: the first two on a gravel path on High Flange (`LANE` in best.js) made up like the lane at home, close in, at night.
+- **Goodbyes.** Hal's letter says goodbye because Hal never got to; you say you never do (`APRIL.never`), and nobody saw you off (`BEFORE.out`). At the end the ticket is there and back, Hal has one too, till Sunday, and the two of you say it (`HOME2.bye`).
+- **At each of the four winds is a yellow tag of Wren's**, dated in last September, read once that wind is back (`tagged` in winds.js; `WINDS.tags`, in the order you go, whichever that is). It is how you find out she didn't go back in.
+- Pim has outgrown the bike you mended (`race.knees`), and you raise the saddle about an inch.
+- On Little Ringham a porch has one chair, two bowls, a jar and an open umbrella (`porch` in kit.js). It is Bea's. Nobody says so, and nobody should.
+- May opens on Wim up in the judge's chair over an empty ring (`FAIR.where`), so it isn't March's scene over again.
+- Claude's: all the words, the dates, where, how long. Not seen by Finn.
+
+## Find Wren (2026-12-31)
+
+Finn, 2026-12-31: "there should be better notes you take on "where is wren" and maybe one of your tasks when you get to the island is find wren? but that might not make sense with the plot? or maybe it does."
+- You start it at the end of the first evening, once you have seen her in the square: the back of the envelope the job came in, in your own hand (`findwren.js`, `FIND` in words.js). Each line is written once the step it comes from is behind you (`after`), and crossed out once the step that shows it was wrong is (`not`). In your pockets, on the list of missions with the last thing you still believe, and ticked on the last train.
+- A new line is written where you can see it, small and to the right, when you next have the island to yourself and nobody has spoken for six seconds. The first and the last are held up in the middle, with a button.
+- The list and the search pull against each other: every repair dries a way in to her, and you find that out in March ("I shut all the others").
+- It doesn't take the place of your page of months (sheet.js): that is when, this is where. Neither says February before the thaw.
+- A save from before it has the lines it ought to at its next free stretch, all at once.

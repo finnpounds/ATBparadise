@@ -14,10 +14,12 @@ import { label } from '../pad.js';
 import { SOMEBODY } from '../water/kit.js';
 import { paper } from '../owners/things.js';
 import { HAND, COAT } from './kit.js';
+import { august } from './august.js';
 import { DAYOFF } from './earlywords.js';
 import { BEST as W } from './words.js';
 
 const PI = Math.PI, YELLOW = { sleeve: 0xe3b52e, skin: 0xc99468 }, OURS = { sleeve: 0x2f56a8 }, ENOUGH = 6;      // misses at the spike before it is let go
+const LANE = { p: { x: 154, z: 137, heading: -0.26, a: 1.5, b: 1.15 }, yaw: -0.26, way: [[148.6, 157], [150.4, 150.5], [152.4, 143]], lamp: true };
 const ROAD = { from: 1425, to: 1690 };      // along Long Spoke Road, meters from the top: past the two pairs of tight bends (dayoff.js), and before it goes flat
 
 // What she can do now, with a drawing by each. pen: a canvas with the middle of the drawing at 0, 0, about 60 across.
@@ -81,8 +83,9 @@ export function best(D, K, ppl, { fairday, music }) {
     } });
     S.hint(); yield* Q.settle(1.8); yield* S.fade(1, 0.6); Q.off(); roz.away();
   }
-  function* day() { const about = fairday(), q = q0(), c = q.at(0.3, 1.6); D.show('none'); for (const F of about) if (Math.hypot(F.want.x - c.x, F.want.z - c.z) < 5.4) F.leave();      // (the middle of the square is kept for them)
-    music(0.045); yield* spike(); yield* chain(); yield* road(); }
+  const fair = () => { const about = fairday(), q = q0(), c = q.at(0.3, 1.6); D.show('none'); for (const F of about) if (Math.hypot(F.want.x - c.x, F.want.z - c.z) < 5.4) F.leave(); music(0.045); };      // (the middle of the square is kept for them)
+  // Between one and the next, the night each of her summers ended (august.js): on Lamp Lane, which isn't on this island, so it is a stretch of road here with nothing round it, in the dark.
+  const nights = august(D, LANE);
 
   // ---- By the station again: all she can do now; and herself, coming over. ----
   function* close() {
@@ -100,5 +103,6 @@ export function best(D, K, ppl, { fairday, music }) {
     yield* talk(E, cast, W.next.slice(0, 2)); sound.horn?.(0.4); yield* S.wait(1.6); yield* talk(E, cast, W.next.slice(2)); yield* S.wait(0.8); yield* S.line(W.new_[0]); F.see(face(other)); yield* S.wait(1.4); F.see(E.at); to = 0; yield* talk(E, cast, W.new_.slice(1)); yield* S.wait(0.4);
     yield* talk(E, cast, W.list); yield* S.wait(0.5); yield* talk(E, cast, W.rain); yield* S.wait(0.6); yield* talk(E, cast, W.yours); yield* S.wait(0.4); yield* S.fade(1, 0.5);
   }
-  return { day, close };
+  const day = f => function* () { fair(); yield* f(); };
+  return { day: day(spike), aug1: nights.first, second: day(chain), aug2: nights.second, third: day(road), close };
 }

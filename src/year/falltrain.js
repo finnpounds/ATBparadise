@@ -8,6 +8,8 @@ import { SOMEBODY } from '../water/kit.js';
 import { paper } from '../owners/things.js';
 import { PEOPLE, COAT } from './kit.js';
 import { theBook, CHRIS } from './train.js';
+import { jotFind } from './findwren.js';
+import { FIND } from './words.js';
 import { PIN as W, LAST, FIRST as F1 } from './fallwords.js';
 
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k;
@@ -74,7 +76,7 @@ export function* last(T) {
   // In she comes.
   const c = T.stood(SOMEBODY, -0.8, 0, -1.9 + 0.95, 0.8, {}); S.par(T.toward(V(-0.4, 1.25, -1.2), 0.9)); sound.tock?.(0.4); yield* S.wait(1); c.want.look = [E.at.x, E.at.y, E.at.z]; yield* S.line(LAST.wren[0]); yield* S.line(LAST.wren[1]); yield* S.fade(1, 0.35); c.g.position.set(T.SEATS[1], 0, -1.52); Object.assign(c.want, { x: T.SEATS[1], z: -1.52, face: 0, sit: 1, seat: SEAT + 0.02, feet: [0, 0.46] }); E.yaw = PI - 0.05; E.pitch = -0.1; on = false; yield* S.wait(0.3); yield* S.fade(0, 0.4);
   yield* S.wait(0.6); yield* S.line(LAST.wren[2]); yield* S.line(LAST.was[0]); sound.whistle?.(); S.par((function* () { for (let q = 0; q < 6;) { q += yield; T.speed(14 * ease(clamp(q / 6))); } })()); { let gone = 0; S.par((function* () { for (;;) { const dt = yield; gone += T.speed() * dt; P.position.z = z0 - 0.6 + gone; if (gone > 40) T.near(true); if (gone > 140) { P.visible = false; return; } } })()); }
-  sea.position.y = -1.4; yield* S.wait(2.4); c.want.look = [w.g.position.x, 1.2, w.g.position.z]; yield* S.wait(1); yield* S.line(LAST.pin[0]); yield* S.wait(1.2); c.want.look = [E.at.x, E.at.y, E.at.z]; for (const l of LAST.where) yield* S.line(l); yield* T.toward(T.glass, 1.4); yield* S.wait(2.6); yield* S.fade(1, 1.4);
+  sea.position.y = -1.4; yield* S.wait(2.4); c.want.look = [w.g.position.x, 1.2, w.g.position.z]; yield* S.wait(1); yield* S.line(LAST.pin[0]); yield* S.wait(1.2); c.want.look = [E.at.x, E.at.y, E.at.z]; for (const l of LAST.where) yield* S.line(l); yield* S.wait(0.6); yield* jotFind(T, { big: true, words: FIND.tick, now: { part: 'before' } }); yield* T.toward(T.glass, 1.4); yield* S.wait(2.6); yield* S.fade(1, 1.4);
 }
 
 // The bench behind yours on the first train, with a window of its own; and what is held up by whoever sits there.

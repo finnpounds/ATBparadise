@@ -376,6 +376,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/flat.js` | Chapter seven of the book as Story mode plays it (docs/story-islands.md). |
 | `src/year/carry.js` | Back on Little Ringham in July: the last puddle, and everybody with something that holds water (docs/story-islands.md). |
 | `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window, the last one, under the water, and the first one again (docs/story-islands.md). |
+| `src/year/august.js` | The night Wren's summer ends, played as her three times: in, in again, and round it (docs/story-arc.md, "Wren's loop"). |
+| `src/year/findwren.js` | "Find Wren?": your own notes on where she is, on the back of an envelope (docs/story-arc.md). |
+| `src/year/dana.js` | Your bike through Story mode's year: Dana's parcels, what people say of what you changed, how you like to sit (docs/first-bike.md). |
 | `src/year/homeward.js` | The last of Story mode: the first evening from the grass, home through the last puddle, and filling it in (docs/story-islands.md). |
 | `src/year/before.js` | Homespoke a year back: the ride through town with Wren, the lake, your own window (docs/story-islands.md). |
 | `src/year/reach.js` | The reach in at that window: both your hands, the book, the envelope that swells over it, and the you inside, packing socks (docs/story-islands.md). |

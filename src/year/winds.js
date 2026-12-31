@@ -6,8 +6,9 @@ import { boothAt } from './phone.js';
 import { handy } from '../owners/scene.js';
 import { set } from '../momentStage.js';
 import { solid, C, B } from '../second/solid.js';
+import { paper } from '../owners/things.js';
 import { lantern } from '../momentThings.js';
-import { people, yours as island, note, noted, board, COAT, PEOPLE } from './kit.js';
+import { people, yours as island, note, noted, board, COAT, PEOPLE, HAND } from './kit.js';
 import { flood, only, whirl } from './flood.js';
 import { FOLK } from '../hobbyTown.js';
 import { WINDERS } from './winders.js';
@@ -28,7 +29,7 @@ const SKY = [['clear', 0], ['fair', 6], ['broken', 10], ['mackerel', 13], ['towe
 // The last four are a part of their own (wet.js), played once the rain has been let out (topcap.js).
 const WET = ['drop', 'rain', 'ebb', 'after'];
 export function steps(D, wet = false) {
-  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face } = people(D, K, { ...FOLK, ...WINDERS, Casper: LOCALS.Casper, Zelda: LOCALS.Zelda }), SKIN = { sleeve: 0x2f56a8 };
+  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face, read } = people(D, K, { ...FOLK, ...WINDERS, Casper: LOCALS.Casper, Zelda: LOCALS.Zelda }), SKIN = { sleeve: 0x2f56a8 };
   const got = () => noted('winds') ?? [], has = k => got().includes(k), blow = (ease = false) => { const g = got(), [sky, mph] = SKY[g.length]; D.sky(sky, { wind: mph, from: g.length ? FROM[g.at(-1)] : 0, ease }); };
   const held = (hour = 14, sky = null) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(SEPT); D.clock(hour); if (sky) D.sky(sky, { wind: 0 }); else blow(); state.weather.wet = 0; fill(0xfff1dc, 0x8a7a62, 0.35); };
   const fill = (sky, ground, k) => S.add(new THREE.HemisphereLight(sky, ground, k)), wait = function* (secs, each) { for (let t = 0; t < secs;) { t += yield; each?.(Math.min(1, t / secs), t); } };
@@ -70,10 +71,10 @@ export function steps(D, wet = false) {
     yield* roam(function* (left) {
       loose(); loop(D); if (!got().length) S.par((function* () { yield* S.wait(1); S.say(W.trains, 6); })()); let pick = null; const offs = {}, who = { north: ['Frank', 'Edie'], east: ['Dee', 'Mo'], south: ['Walt', 'Dot'], west: ['Casper', 'Zelda'] }, about = {};
       for (const k of left()) { const at = WIND_SPOTS[k]; about[k] = who[k].map((n, i) => folk(n, ...beside(k, i), at.face + PI, k === 'south' && !i ? { sit: 1, seat: 0.5 } : {})); offs[k] = D.offer(at, W.take[k], () => { pick = k; }, 6); }
-      const things = {}; if (left().includes('north')) { things.north = S.add(horn()); lay(things.north, WIND_SPOTS.north); things.north.far.position.set(1.4, 0, HORN.joint + 0.8); things.north.far.rotation.y = 0.5; } if (left().includes('east')) { things.east = S.add(carp()); beach(things.east); } if (left().includes('south')) { stuffed(); things.south = plug.M; rock(); } if (left().includes('west')) { things.west = S.add(ship()); moor(things.west); }
+      for (const k of WAYS) stakes[k] = stake(k); const things = {}; if (left().includes('north')) { things.north = S.add(horn()); lay(things.north, WIND_SPOTS.north); things.north.far.position.set(1.4, 0, HORN.joint + 0.8); things.north.far.rotation.y = 0.5; } if (left().includes('east')) { things.east = S.add(carp()); beach(things.east); } if (left().includes('south')) { stuffed(); things.south = plug.M; rock(); } if (left().includes('west')) { things.west = S.add(ship()); moor(things.west); }
       while (left().length) {
         const near = left().sort((p, q) => Math.hypot(WIND_SPOTS[p].x - D.me().x, WIND_SPOTS[p].z - D.me().z) - Math.hypot(WIND_SPOTS[q].x - D.me().x, WIND_SPOTS[q].z - D.me().z))[0]; D.goal(W.goals[near], WIND_SPOTS[near], W.of(got().length));
-        if (pick) { const k = pick; pick = null; if (!has(k)) { yield* D.aside(function* () { held(clamp(D.host.hour(), 14, 16.4)); yield* { north, east, south, west }[k](about[k], things[k]); note('winds', [...got(), k]); offs[k](); yield* S.fade(1, 0.4); for (const F of about[k]) F.leave(); if (things[k].parent) S.drop(things[k]); }); D.goal(null); blow(4); S.say(W.came[k], 4); loose1(k); } }
+        if (pick) { const k = pick; pick = null; if (!has(k)) { yield* D.aside(function* () { held(clamp(D.host.hour(), 14, 16.4)); yield* { north, east, south, west }[k](about[k], things[k]); yield* tagged(k); note('winds', [...got(), k]); offs[k](); yield* S.fade(1, 0.4); for (const F of about[k]) F.leave(); if (things[k].parent) S.drop(things[k]); }); D.goal(null); blow(4); S.say(W.came[k], 4); loose1(k); } }
         yield* S.wait(0.3);
       }
       yield* S.wait(3); S.say(W.back.say, 5); D.goal(W.back.goal, TALK); yield* D.reach(TALK, 11); D.goal(null);
@@ -83,6 +84,14 @@ export function steps(D, wet = false) {
   // The two at each, beside you. At the keyhole the ground falls away on the left: Walt's rock is nearly ahead there and Dot a little up on the right, or you talk to the tops of their hats.
   const beside = (k, i) => { const at = WIND_SPOTS[k], [a, r] = k === 'south' ? [[0.4, 1.7], [-0.32, 2.3]][i] : [0.9 + 0.55 * i, 1.6 + 0.5 * i]; return [at.x + Math.sin(at.face + a) * r, at.z + Math.cos(at.face + a) * r]; };
   const rock = () => { const at = WIND_SPOTS.south, [x, z] = beside('south', 0), o = S.add(solid([[new THREE.IcosahedronGeometry(0.62, 1).scale(1.2, 0.7, 1), 0xa85a3a, 0, 0.06, 0]])); o.position.set(x, height(x, z), z); return o; };
+
+  // Something of Wren's, at each of them: a tag with her initial and a day in last September, on a stick. She was out here a year ago, after August (docs/story-arc.md, "Wren's loop").
+  const stake = k => { const at = WIND_SPOTS[k], x = at.x + Math.sin(at.face - 1.9) * 2.2, z = at.z + Math.cos(at.face - 1.9) * 2.2, o = S.add(solid([[C(0.018, 0.024, 1.1, 7), 0x8a6a46, 0, 0.5, 0], [B(0.15, 0.1, 0.006), 0xf0c040, 0, 0.94, 0.028]])); o.position.set(x, height(x, z), z); o.rotation.set(0.05, at.face - 1.9 + PI, 0.07); return o; };
+  const stakes = {};
+  function* tagged(k) {
+    yield* S.fade(1, 0.4); S.wide(false); D.show('none'); const at = WIND_SPOTS[k], o = stakes[k], n = got().length, by = at.face - 1.9, t = V(o.position.x, o.position.y + 0.94, o.position.z), E = D.eyes({ x: at.x + Math.sin(by) * 1.2, z: at.z + Math.cos(by) * 1.2, face: by, h: 1.6, pitch: -0.3, turn: [1, 0.6], fov: 46 }), arm = K.hand(SKIN); D.place(at.x, at.z, at.face); D.show('none'); K.eyes(E, 0.6); yield; yield* K.turn(E, t, 0.05, 40); yield* S.fade(0, 0.4); yield* S.wait(0.5); yield* S.press(W.tag);
+    const c = paper(0.15, 0.1, { px: 700, bg: '#f0c040', ink: '#24355e', basic: true }); c.draw(W.tags[n].map((l, i) => [l, 60, 130 + i * 125, i ? 74 : 104, { font: HAND, weight: i ? 400 : 700 }])); c.material.side = THREE.DoubleSide; o.visible = false; yield* read(E, arm, c, W.untie); o.visible = true; for (const l of W.wrote[n]) yield* S.line(l); yield* S.wait(0.3); yield* S.fade(1, 0.4); arm.hide(); E.shut = true;
+  }
 
   // ---- North: a horn in two pieces, and the breath to fill it. ----
   function* north([frank, edie], H) {

@@ -14,3 +14,14 @@
 - Claude's: Dana being the one, all the words, which four bars and which 1x, the hour (17:36), how fast the lever goes, what the ride asks and when. Not played or heard by Finn. The rattle was never heard by anybody.
 - **A headlamp** (Finn, 2026-12-29: "Needs to be way easier to find headlamps"): before you ask what you owe her, Dana says there is one in your bag, and there is (`lampInBag`, lamplight.js; docs/weather-seasons.md). It is the last line of `W.more`, so that Wren's bike stays the last thing she says.
 - **The chain in the friction or index scene** (Finn, 2026-12-30: "when you're feeling the gears ... the chain looks crazy, fix that"): it ran to the floor. The scene draws its own chain and took the rear derailleur's place from a part whose place is baked in and reads 0 0 0. It now uses `bike.userData.chainAt` (the ring's place and size, the upper pulley), which bikeMesh.js sets.
+
+## And then the year (2026-12-31)
+
+Finn, 2026-12-31: "and in the main story, make a little more emphasis on the bike. it's very customizable, so there should be some proportional focus on that".
+- Dana asks how you like to sit, you don't mind, and she says you will. That is now a line through the whole story (`dana.js`, words at the end of `bikewords.js`), and putting anything on is always up to you.
+- **Little Ringham**: tell her how it went and she gives you a bell, and puts it on if you like.
+- **A parcel from Dana on each of the other four**, by the road where you set out the first time you have the island to yourself in the story's own months there (`POST`): tires with teeth, a pouch for the ball on a string, a bottle, a storm lantern. A note with it, in her hand, asks again. Open it, and then put it on there or keep it with your parts. Not opened, it is there again next time.
+- **People remark on what you really have changed**, against the bike she gave you: whoever you ride past and has something to say (gossip.js), one thing a free stretch, each kind of part once in the whole story (`NOTICED`). Changed nothing, and nobody says anything.
+- **Wren sees it** on the last night, riding beside you (`HERS`): what you say goes by whether you have changed more than one thing.
+- **Dana asks once more** before the Saturday race, right after Pim's saddle, and what you say goes by the bars that are on your bike by then (`SITS`).
+- Claude's: which pieces, all the words. Not seen or ridden by Finn.

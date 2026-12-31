@@ -22,7 +22,7 @@ export const DANA = {
   more: ['Can I do it again?', 'Dana: All the way to the lamps, if you like.', 'Dana: There’s a headlamp in your bag. It gets dark early.'],
   owe: ['What do I owe you?', 'Dana: Come back and tell me how it went.', 'Dana: Wren had one just like it. It always came back wet.'],
   // Afterwards, by the shop, on the evening that is yours and the day after.
-  told: ['It’s very quiet.', 'Dana: ISN’T it?'], after: ['Dana: Go on, then. It doesn’t like standing about.'], take: 'tell Dana how it went', again: 'talk to Dana',
+  told: ['It’s very quiet.', 'Dana: ISN’T it?', 'Dana: Take a bell. Pim rides in the middle.'], fit: 'have the bell put on', rung: 'Dana: Go on. Ring it.', after: ['Dana: Go on, then. It doesn’t like standing about.'], take: 'tell Dana how it went', again: 'talk to Dana',
   hobday: ['Dana: You want to meet Hobday. Harbour Street, with a clock in pieces.'],      // only where Hobday is about (sidelist.js)
 };
 // On the way to the lamps: what is different about yours, a button at a time.
@@ -32,3 +32,25 @@ export const LEARN = {
   index: { up: 'A harder gear. One click each', down: 'And an easier one' },
   rings: 'The front rings: small for hills, big for the flat', stand: 'Stand up on the pedals',
 };
+// And then the year (dana.js): a parcel an island, and the same question.
+export const DANA_POST = {
+  title: 'A parcel from Dana', where: 'It’s by the road, where you set out', open: 'open the parcel', fold: 'Fold it up', put: 'put it on', either: 'Put it on now, or keep it with your parts.', kept: 'It’s with your parts.',
+  notes: {
+    wheelhouse: ['Teeth, for the snow.', 'How do you like to sit?'], highflange: ['For the ball on a string.', 'Is it the bars?'],
+    bridges: ['Fill this before you go.', 'Is it the saddle?'], fourwinds: ['It’s dark by seven.', 'You must know by now.'],
+  },
+  think: { wheelhouse: 'I still don’t mind.', highflange: 'What ball on a string?', bridges: 'I moved the saddle once. I moved it back.', fourwinds: 'I might, actually.' },
+  on: { wheelhouse: 'They’ve got a lot of teeth.', highflange: 'It’s the right size for something.', bridges: 'It sloshes.', fourwinds: 'That’s a proper lamp.' },
+  // Two Octobers on, by the start of the race (homeward.js).
+  end: ['Dana: Well? How do you like to sit?'], told: ['Dana: I SAID you would.'], moved: 'Not how I started.',
+};
+// How you like to sit, by the bars that are on your bike by then.
+export const SITS = { 'nitto-b352-albatross': 'Up. So I can see things.', 'nitto-b353-bosco': 'Like it’s an armchair.', 'nitto-randonneur': 'Low down. I like the road there.', 'crust-towel-rack': 'Low and wide.', other: 'Like this. Exactly like this.' };
+// What anybody says of what you have changed since she gave it you, by what it is; once each.
+export const NOTICED = {
+  frame: 'That’s a whole other bike.', bars: 'New bars? You look taller.', tyres: 'New tires. I heard you coming.', saddle: 'You’ve changed the saddle. You’re smiling.', paint: 'It was another color last time.', light: 'I saw that lamp from the hill.',
+  rims: 'Those wheels are new. They’re still round.', cargo: 'What are you going to carry?', bell: 'Is that a bell? Ring it.', stembag: 'What’s in the little bag?', bottle: 'You’ve got a drink with you. Clever.', grips: 'New grips. Can I hold them?',
+  pedals: 'Those are good pedals. Look at them.', cranks: 'Shiny.', brakes: 'New brakes? I’ll stand here, then.', shifters: 'It sounds different.', fork: 'Your front end’s new.', rack: 'You could carry a goat on that.', seatbag: 'What’s in the bag?', framebag: 'Is that where the sandwiches go?',
+};
+// Wren, on the last night, riding beside you (before.js): she had one just like it. n: how many things you have changed.
+export const HERS = { same: ['Wren: I had one just like that.', 'Dana said it always came back wet.', 'Wren: Did yours?', 'Every time.'], other: ['Wren: I had one just like that.', 'Not any more. I’ve changed a few things.', 'Wren: Did it hurt?', 'Only the first one.'] };
