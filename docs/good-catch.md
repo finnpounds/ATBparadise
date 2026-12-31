@@ -2,7 +2,7 @@
 
 - **What it is (2026-12-31).** Finn: "pull up to your friend's little sesh in a beautiful park"; day one is "cups, spike, kenflip big cup, chill cup flow, Around USA", then airplane and jumping stick,
   and it ends on a triple with everybody stoked. "Maybe this just like deserves its own project where I try to make the world like much more beautifully rendered." Asked how, Finn picked "Own world, same kendama".
-  Days one and two are built. It opens at `?catch` and from Tales on the start menu, a page and a world of its own.
+  Days one, two and three are built. It opens at `?catch` and from Tales on the start menu, a page and a world of its own.
 - **The kendama is the game's.** `src/kendama.js` and the hand are used as they are, never changed from here. The friends are the kendama circle (`src/circle.js`), so they play on your beat and land what you land.
 - **Hold to spin.** Finn: "just one jumping stick is just like tap once, and then to do a triple, you hold and then ... release to catch it". `holdSpin` in `day.js` adds the presses the rules already know: 0.1 s held for each turn more, up to three.
   Still held 0.05 s before it lands, it is missed. Only from a stall with the ball in your hand, and only on this page. AltBike's own hold (kendama.js, docs/kendama-moves.md) is slower: 0.2 s for the second turn, 0.12 for the third. Finn was asked which feels right (2026-12-31) and has not said.
@@ -14,10 +14,16 @@
   Whoever finished day two before this lesson opens on it.
 - **The treehouse (`treehouse.js`)** is part of the same park, and can be seen from the lawn on day one. Its tree is the last one and has dice of its own, so no other tree or flower moved. `STAGES` in main.js says who stands where: the lawn on each day, the deck, the plank.
   Shadows are drawn round one place at a time (`park.lit`). At 1280 by 720 the deck looking out is about 330,000 triangles and 85 draws, turned round on the plank 710,000 and 225.
+- **Day three (2026-12-31).** Finn: filming clips, "juggling somewhere", and playing people in "KEN, Add On, Follow"; then "kendama game is going great. keep working on it." The stall lord wants to see a clip; the phone films you on the deck, plays it back from the front, and you post it or film another.
+  Everybody comes to the park: Follow with Ione, Add On with Dario, KEN with Desta, who juggles. Win or lose, Desta shows you juggles on the dock, and there you play KEN once more until you win it.
+  - The rules (`games.js`), as Claude understood them: **Follow**, five tricks one at a time, copied, then you lead three. **Add On**, the whole chain in order and one more each; Dario drops the one after six. **KEN**, a set has to be held 1.1 s; the other has two tries to match it, three on the last letter; a miss is a letter; whoever's set is missed sets again.
+  - Nobody rolls dice. Desta lands everything except what comes into a stall out of a flip, a swap, a juggle or a tap. Gilda says so when you get your first letter.
+  - What others do is played through the same rules as your own kendama (`createActor`), and the clip is the real recording of your hands (`recorder` in circle.js).
+  - At 1280 by 720 the park with seven people is about 890,000 triangles and 236 draws, turned round 954,000 and 248; the dock 280,000 and 95.
 - **The view (`VIEW` in main.js).** Finn, having played it: "the field of view is going to be a little bit back. Like you can't quite see the whole kendama that you're playing. But it's feeling better, feeling pretty good."
   So you are seen from a foot behind your eyes and looking further down: the ken and the hanging ball are both whole on the screen in every grip, wide or on a phone sideways, and speech sits to the left of them.
 - **Its save** is `altbike.goodcatch` in the browser: which day, which lesson, tries, frame times on or off. It is not in the cloud save or a save file. What you wear comes from your AltBike rider; nothing goes back.
-- **Must not break.** A lesson is counted by what the kendama rules call the landing: `Jumping stick`, `Triple jumping stick`, `airplane`. Rename one in kendama.js and the day stops there; check.mjs lands both days to catch it.
+- **Must not break.** A lesson is counted by what the kendama rules call the landing: `Jumping stick`, `Triple jumping stick`, `airplane`. Rename one in kendama.js and the day stops there; check.mjs lands all three days to catch it.
   What was still to be said is dropped when a lesson is done, or the friends talk about the last one.
-- **Guesses, not felt by Finn:** all of day two, its order, three seconds, four stalls; the hold's 0.1 and 0.05 s, the order after Around USA, every word said, the names, the camera, how fast the sun goes. Sound not heard. A real controller and a phone not tried.
+- **Guesses, not felt by Finn:** all of day three, its rules, who drops what, 1.1 s; all of day two, its order, three seconds, four stalls; the hold's 0.1 and 0.05 s, the order after Around USA, every word said, the names, the camera, how fast the sun goes. Sound not heard. A real controller and a phone not tried.
 - **Test:** `?catch&test` (a save of its own; `window.goodCatch`), `&hold` stops the clock so frames can be stepped, `&fps` shows frame times.
