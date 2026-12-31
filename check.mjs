@@ -11943,6 +11943,18 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   }
   world.feetAt(was); if (bad.length) fail.push(`the town centers: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
 }
+// And the planes keep out of all of that (Finn, 2026-12-30: "all like parked behind the buildings. There's one parked in the botanical garden"): none within 30 m of a house, 50 m of a garden, nor under a lift; and no garden beside a helipad.
+{
+  const { MOORINGS } = await import('./src/planeland.js'), { CENTERS } = await import('./src/centers.js'), { GARDENS } = await import('./src/gardens.js'), { layModern } = await import('./src/modern.js'), LC = await import('./src/lastchair.js'), bad = [], hyp = Math.hypot, h = world.HELIPAD;
+  const walls = [...world.BUILDINGS.map(b => [b.x, b.z, Math.min(b.w, b.d) / 2]), ...CENTERS.flatMap(T => T.houses.map(q => [q.x, q.z, Math.min(q.w, q.d) / 2])), ...layModern(world).list.map(b => [b.x, b.z, b.r]), ...(LC.HERE ? Object.values(LC.PLACES).map(p => [p.x, p.z, 3]) : [])], beds = Object.values(GARDENS).filter(g => g?.x);
+  for (const q of MOORINGS) {
+    const near = walls.find(b => hyp(b[0] - q.x, b[1] - q.z) - b[2] < 30); if (near) bad.push(`the ${q.kind} at ${q.x.toFixed(0)}, ${q.z.toFixed(0)} is behind the house at ${near[0].toFixed(0)}, ${near[1].toFixed(0)}`);
+    if (beds.some(g => hyp(g.x - q.x, g.z - q.z) < 50)) bad.push(`the ${q.kind} at ${q.x.toFixed(0)}, ${q.z.toFixed(0)} is in a garden`);
+    for (const l of world.LIFTS) { const [a, b] = [l.from, l.to], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((q.x - a[0]) * dx + (q.z - a[1]) * dz) / (dx * dx + dz * dz))); if (hyp(a[0] + dx * t - q.x, a[1] + dz * t - q.z) < 12) bad.push(`the ${q.kind} at ${q.x.toFixed(0)}, ${q.z.toFixed(0)} is under ${l.name}`); }
+  }
+  if (h) for (const g of beds) if (hyp(g.x - h.x, g.z - h.z) < 50) bad.push(`a garden is beside the helipad at ${h.x.toFixed(0)}, ${h.z.toFixed(0)}`);
+  expect(!bad.length, `the planes: ${bad.slice(0, 8).join('; ')}`); console.log(`\nThe planes: ${MOORINGS.length}, none by a house or a garden or under a lift`);
+}
 // The stations and their railways (stations.js), laid last of all: nothing moved, a line on every map that has one, nothing on it, ways crossed at their own level or well over, a deck you can ride out on, and the train stopped where it must be.
 {
   const T = await import('./src/stations.js'), V = await import('./src/venues.js'), { CAMPSITES } = await import('./src/camp.js'), { HUBS } = await import('./src/hangouts.js'), bad = [], S0 = V.STATION, L = T.LINES[MAP_ID], H = T.HOUSES[MAP_ID];

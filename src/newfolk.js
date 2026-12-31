@@ -23,7 +23,7 @@ const round = (x, z, r, name) => Array.from({ length: 12 }, (_, k) => spot(x + M
 // here: where their thing is on this island, or nothing. own: places of theirs, beside the kinds in routines.js. day: as REGULARS in routinebook.js. job: ask (said once, and it is on), remind, thanks (the next
 // time you talk), again (asked once more, for a little pay).
 const all = [
-  { id: 'linnet', name: 'Linnet', gait: 1.35, does: 'Flies the mail', here: () => plane && world.MAILBOXES.length > 2 && spot(plane.x, plane.z, 'the seaplane'), own: { thing: () => [spot(plane.x, plane.z, 'the seaplane')] },
+  { id: 'linnet', name: 'Linnet', gait: 1.35, does: 'Flies the mail', here: () => plane && world.MAILBOXES.length > 2 && spot(plane.x, plane.z, 'the seaplane'), own: { thing: () => [spot(plane.x, plane.z, 'the seaplane')] }, near: Object.fromEntries(['water', 'view'].map(k => [k, () => round(plane.x, plane.z, 60, 'the seaplane')])),      // (near: where the plane is a long way from anywhere, these instead of the island's own)
     look: { skin: 4, hair: 'short', hairColor: 'auburn', beard: 'none', height: 177 }, kit: { head: 'none', top: 'thermal', over: 'detroit-jacket', bottoms: 'work-pants', shoes: 'work-boots', carry: 'scarf' },
     day: [[6, 'thing', 'coffee', 'Fog’s in. It was meant to come Tuesday.'], [9.5, 'water', 'write', 'Postcards. This one says “wish you were here.” It’s going one island over.'], [12.5, 'thing', 'nap', 'Lunch is when the wind says. The wind says now.'],
       [15.5, 'view', 'look', 'Rain, second class. Thursday, if they’ve put enough stamps on it.'], [18.5, 'thing', 'sit', 'Second post’s gone. I am the second post. I’ll go in a bit.']],
