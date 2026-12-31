@@ -20,7 +20,7 @@ export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', found: ['There w
 export const RULES = { turn: 'Turn to the back', head: 'HOW THE WATER WORKS', places: ['Here', 'Before', 'Before that'], ride: 'Ride in', left: ['if you left', 'something'], home: ['Home the', 'same way,'], dries: ['before it', 'dries up'], further: 'Further back', two: ['Your past self is in there.', 'Never catch your own eye.'], cross: 'What you’re holding comes with you.', twice: 'Twice in is a whole year. Twice home.', out: 'People can be got out.' };
 // The passenger across from you on the first train, who knits, and is only a passenger (Finn, 2026-12-27: "a little too on the nose. And the fact that he's on every train ride is a little weird"). You say
 // here, once and outright, what the book does.
-export const CHRIS = { leak: ['Chris: You’re soaked.', 'I was reading. Then I was in the book.', 'Chris: In it?', 'I was Wren. I met Joan. She’s missing.', 'Chris: I’ll stick to knitting.', 'Chris: Have an orange.'], orange: 'Take the orange' };
+export const CHRIS = { leak: ['Chris: You’re soaked.', 'I was reading. Then I was in the book.', 'Chris: Hello.', 'Who was that?', 'Chris: Two newspapers.', 'Chris: You were in the book?', 'I was Wren. I met Joan. She’s missing.', 'Chris: I’ll stick to knitting.', 'Chris: Have an orange.'], orange: 'Take the orange' };
 export const STOP = [`Conductor: ${TOWN}. Last stop.`, 'Conductor: Mind the gap.'];
 // Hal, on the platform. The list is all there is to the job, so far as anybody has said.
 export const HAL = {
