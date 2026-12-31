@@ -6984,7 +6984,7 @@ if (MAP_ID === 'homespoke') {
 
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
 {
-  const { clickGain, teeth, voiced, ringOf, shimmer, FAMILIES, family } = await import('./src/freehub.js'), { existsSync } = await import('node:fs');
+  const { clickGain, teeth, voiced, ringOf, shimmer, FAMILIES, family, wheelGoes } = await import('./src/freehub.js'), { existsSync } = await import('node:fs');
   const gone = [...FAMILIES.map(k => `hub_${k}.wav`), 'chain_easy.mp3', 'chain_firm.mp3'].filter(f => !existsSync(new URL(`./sounds/${f}`, import.meta.url)));
   expect(!gone.length, `the drivetrain's sounds are missing: ${gone.join(', ')}`);
   expect(family(tuneFor(PRESETS['Freewheel klunker']).hub) === 'freewheel' && family({ loud: 0.7 }) === 'classic' && family({ loud: 1.5 }) === 'loud', 'a hub does not click like the kind it is');
@@ -6992,6 +6992,8 @@ if (MAP_ID === 'homespoke') {
   const lx = { points: 16, pitch: 3000, loud: 0.7 }, hope = { points: 44, pitch: 4600, loud: 1.5 }, king = { points: 72, pitch: 5200, loud: 1.2 };
   expect([4, 8, 12].every(v => level(hope, v) > level(king, v) && level(king, v) > level(lx, v)), 'the freehubs are not as loud as each other\'s `loud` says');
   expect([lx, hope, king].every(h => level(h, 12) > level(h, 6) && level(h, 6) > level(h, 3)), 'a freehub gets quieter as you go faster');
+  const at = (v, heading = 2) => ({ vx: v * Math.sin(heading), vz: v * Math.cos(heading), heading });
+  expect([0.2, 0.5, 0.95, 1.1, 8].every(v => wheelGoes(at(v))) && !wheelGoes(at(0)) && !wheelGoes(at(0.05)) && !wheelGoes(at(-0.6)), 'a freehub does not click all the way down to a crawl, or clicks stopped or waddled backwards');
   expect(ringOf(king, 24).length === 72 && ringOf(king, 24).every(([i]) => i >= 0 && i < 24), 'a freehub has not a click for each of its teeth');
   const x = Float32Array.from({ length: 1058 }, (_, i) => Math.exp(-i / 100) * Math.sin(i)), energy = y => y.reduce((a, v) => a + v * v, 0) / 44100;
   expect([0.6, 0.9, 1.1].every(r => Math.abs(energy(voiced(x, 44100, r, 5000)) - 1) < 0.01), 'a freehub click changes loudness with its pitch');

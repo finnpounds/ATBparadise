@@ -24,7 +24,7 @@ import { context, awake, fed } from './soundwake.js';
 import { TAKES, createRoller, pops } from './tyres.js';
 import { PROPS, make as makeProp } from './foley.js';
 import { createAir } from './airsound.js';
-import { FAMILIES, createFreehub, split } from './freehub.js';
+import { FAMILIES, createFreehub, split, wheelGoes } from './freehub.js';
 import { ONCE, GROUNDS, ground, LEVER_TAKES, SKIDS, BELLS, FITTING, take, fetchTakes, fetchSoon, forBike, createPlaces } from './recorded.js';
 
 // Made-up tyre noise by surface, for when there are no recordings: [pitch of the rumble in Hz, loudness].
@@ -591,7 +591,8 @@ export function createSound() {
       dt = Math.max(dt, 0.001);
       const now = ctx.currentTime, speed = Math.hypot(b.vx, b.vz), moving = b.grounded ? Math.min(1, speed / 7) : 0;
       const [pitch, loud] = TYRE[b.surface] || TYRE.dirt, [take, rate, bright, vol] = ROLL[b.surface] || ROLL.dirt;
-      const hub = tune.hub || { points: 18, pitch: 4200, loud: 1 }, coasting = !input.pedal && speed > 1;
+      const hub = tune.hub || { points: 18, pitch: 4200, loud: 1 };
+      const turning = wheelGoes(b), coasting = !input.pedal && turning;
       ridden = true; fed(ride.gain, 1, now, 0.015);
       const far = reach(now), ahead = now + far, soon = now + SOON;   // grains and clicks are scheduled this far ahead on the audio clock
       if (hullBed) hullBed.gain.gain.setTargetAtTime(0, now, 0.3);    // ashore: no water along a hull
@@ -820,7 +821,7 @@ export function createSound() {
       // after a coast catches the pawls with one louder clack.
       if ((tune.lever ?? null) !== leverKind) levers(tune.lever ?? null);
       if (bikeIs !== tune) { if (bikeIs?.clicks !== tune.clicks || bikeIs?.cogset !== tune.cogset) forBike(ctx, tune.clicks, tune.cogset); bikeIs = tune; }
-      if (coasting || (b.walking && speed > 0.6)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
+      if (coasting || (b.walking && turning)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
       if (coasting) coastFor += dt;
       else { if (input.pedal && coastFor > 0.3 && hub.loud && hub.points && !near('hub_catch', Math.pow(hub.loud, 1.25))) freehub.catch(hub); coastFor = 0; }
 
