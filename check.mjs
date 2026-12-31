@@ -12165,7 +12165,7 @@ if (!process.env.MAP) {
     failed ||= bad.length > 0;
   }
   if (!process.env.CI) {      // the notes: CLAUDE.md short, everything in docs/ findable; never a reason not to publish the game
-    const { checkNotes } = await import('./tools/notes.mjs'), bad = checkNotes();
+    const { checkNotes } = await import('./tools/notes.mjs'), { checkStory } = await import('./tools/storybook.mjs'), bad = [...checkNotes(), ...await checkStory()];
     console.log(bad.length ? `\nFAILED, the notes:\n  ${bad.join('\n  ')}` : '\nNotes in order');
     failed ||= bad.length > 0;
   }

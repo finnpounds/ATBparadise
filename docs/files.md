@@ -679,6 +679,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/sightMesh.js` | How each kind of sight (landmark) looks, one mesh each. Looks only. |
 | `src/spares.js` | Duplicates: `gain` and `lose` a part, the pile at home, selling them. No rendering. |
 | `src/touch.js` | On-screen controls: the stick, brake strips and each game's own buttons, mostly sent as key presses. |
+| `STORY.md`, `tools/storybook.mjs`, `tools/storynotes.mjs` | All of Story mode in the order it is played, every scene and every line. Written by `node tools/storybook.mjs`, which reads the lines out of `src/year/`; what each scene does, sets up and pays off is by hand in `storynotes.mjs`. After changing a line or a scene run it again (`check.mjs` says if it is behind); two branches that both changed it: run it again on the joined code. |
 | `tools/notes.mjs` | The notes themselves: checks that CLAUDE.md stays short and `docs/` is all listed, and finds every entry about a word or a file (`node tools/notes.mjs berm`). |
 | `src/homespoke.js`, `tools/build_homespoke.mjs` | Homespoke, the map of "Second Best Day Ever", and what writes it (about 15 s; `stat` prints every trail, `places FILE` the story's spots). Change the tool, never the map. |
 | `src/harvard.js`, `tools/build_harvard.mjs` | Square Taper, the island with Harvard Square on it, and what writes it (about 12 s; `stat` prints every trail). Change the tool, never the map. |
