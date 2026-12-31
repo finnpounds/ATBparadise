@@ -29,7 +29,7 @@ export const TREE = [
   T('Base cup', 'cups', 'Big cup', 'ken', 'Redrawn from your clip, big cup facing away from you. The hand is now your handlestall grip, tilted a quarter down.'),
   T('Ken grip moshikame', 'cups', 'Base cup', 'ken'),
   T('Spike', 'cups', 'Big cup', 'ken'),
-  T('Earth turn', 'cups', 'Spike', 'ken', 'The tama always turns the same way round, and one turn only.'),
+  T('Earth turn', 'cups', 'Spike', 'ken', 'The tama goes over away from you; toward you with L1 held.'),
   T('Kenflip big cup', 'kenflips', 'Big cup', 'ken'),
   T('Kenflip spike', 'kenflips', 'Kenflip big cup', 'ken'),
   T('Double kenflip big cup', 'kenflips', 'Kenflip big cup', 'ken', '', 'ff n'),
@@ -223,5 +223,6 @@ export const TREE = [
   T('Fast hands penguin grip', 'fast', 'Fast hands ken grip', 'stunt', 'New. The hand is a guess, from your words only.'),
   T('Penguin, fast hands ken grip', 'fast', 'Fast hands penguin grip', 'stunt', 'New.'),
   T('Kenflip small cup', 'kenflips', 'Kenflip big cup', 'ken', 'New. Straightened as for big cup, flipped, and rolled back.', 't L|f L'),
+  T('Inward earth turn', 'cups', 'Earth turn', 'ken', 'New. L1 held.'),
 ];
 TREE.forEach((t, i) => { t.n = i + 1; t.id = t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'); });

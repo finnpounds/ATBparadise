@@ -20,7 +20,7 @@ export const HOW = { 'Kenflip juggle big cup': 'fgg n', 'Kenflip juggle spike': 
   'Triple lunar flip': 't n|fff n', '1-2-3 lunar flips': 't n|f n|ff n|fff n', 'Lunar flip, in': 't n|f B', 'Jumping stick': 't B|f n', 'Trade spike': 't F|g B', 'Swap spike': 'tg B', 'Juggle small cup': 'tgg L', 'Inward juggle small cup': 'tIgg L', 'Double flip juggle base cup': 'tgfg F', 'Triple flip juggle small cup': 'tgffg L', 'Swap lunar': 'tg n',
   Stuntplane: 't n', 'Fast hands ken grip': 't n|d n',
   Downspike: 't B', 'Downspike earth turn': 't B|t B', 'Downspike whirlwind': 't B|f B', 'Kenflip downspike': 'f B', 'Juggle downspike': 'tgg B', '1.5 kenflip big cup': 'fd n', 'Regrip big cup': 't n|d n', 'Regrip sara big cup': 't n|d n',
-  'Regrip sara base cup': 't F|d n', '1.5 kenflip downspike': 'fd B', '1.5 juggle downspike': 'tggd B', 'Double earth turn': 't B|tt B', 'Fast hands stuntplane': 't B|d n', 'Fast hands airplane': 't B|d n', 'Downspike, fast ken grip': 't B|d F',
+  'Regrip sara base cup': 't F|d n', '1.5 kenflip downspike': 'fd B', '1.5 juggle downspike': 'tggd B', 'Double earth turn': 't B|tt B', 'Inward earth turn': 't B|It B', 'Fast hands stuntplane': 't B|d n', 'Fast hands airplane': 't B|d n', 'Downspike, fast ken grip': 't B|d F',
   'Fast hands downspike': 't B|d n', 'Airplane, fast ken grip': 't B|d F', 'Swap downspike': 'tdg B',
   'Pressure lunar': 't n|p n', 'Pressure inward lunar': 't L|p n', 'Pressure lighthouse': 't F|p n', 'Pressure airplane': 't B|p n', 'Pressure stilt': 't R|p n', 'Pressure sara big cup': 't n|p B', 'Pressure big cup': 't n|p n', 'Pressure base cup': 't F|p n',
   'Pressure spike': 't B|p n', 'Pressure stuntplane': 't B|p n', 'Pressure downspike': 't n|p B', 'Lunar hop': 't n|t n',
