@@ -2361,7 +2361,7 @@ if (!process.env.MAP) {
       Object.assign(k, { state: 'ken_grip', y: K.HANG.ken });
       sit(1); tricks('d n|g n|d n|g n|g n|t F|t B|t F|f n|t B|t F|f n|t B'); down(); tricks('tg F'); down();
       tricks('t n|s n'); sit(3.2); tricks('t F|s n'); sit(3.2); tricks('t L|s n'); sit(3.2); tricks('t n'); down(); tricks('g n|t R'); sit(3.2); down();
-      tricks('fs n|t R|t n'); down(); tricks('g n|t F|t R|t B'); down(); tricks('tgs n'); down(); tricks('t n|s n|t F|s n|t L|s n|t n|g n|s n');
+      tricks('fs n|t R|t n'); down(); tricks('g n|t F|t R|t B'); down(); tricks('tgs n'); down(); tricks('t n|s n|t F|s n|t L|s n|t n|g n|s n'); down(); tricks('g n|t B|gs n');
       console.log(`  Good Catch: day two stops at ${two.now?.id ?? 'the end'}`);
       expect(two.over, `Good Catch: day two cannot be landed from start to end (stuck at ${two.now?.id})`);
     }
