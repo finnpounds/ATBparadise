@@ -166,7 +166,7 @@ const LATER = 0.32, OVER = 0.6;                                 // m/s: how much
 const BOW = 0.18;                                  // m (a guess)
 // A downspike is a chop (Finn, 2026-12-31; IMG_0577, frames 7442 to 7520): while the tama floats the hand goes up over it, comes down along the spike, and goes on down with the tama on it, and slowly up again.
 // WIND: seconds before the spike is in that it starts down, how far it is drawn back along the spike by then, m, and how fast it goes in, m/s; THROUGH: where it ends up, m right, up and ahead of where it is held, in how many seconds, and the seconds till it is back up; ASIDE: how far out to the right it goes by the tama on its way up, m; TIPS: radians the spike tips further down on the way (guesses, by those frames).
-const WIND = [0.1, 0.17, 3], THROUGH = [[0.02, -0.15, 0.04], 0.19, 0.8], ASIDE = 0.1, TIPS = 0.4;
+const WIND = [0.1, 0.17, 3], THROUGH = [[0.02, -0.06, 0.04], 0.17, 0.8], ASIDE = 0.06, TIPS = 0.4;
 const CUPS = { big: [-1, 0, 0], small: [1, 0, 0], base: [0, -1, 0], sbig: [-1, 0, 0], ssmall: [1, 0, 0], sbase: [0, -1, 0] }, HOP = [0.005, 0.07];   // the way each cup opens, and how far and for how long the tama hops in it as it lands (m, s; a guess)
 const ELBOW = [[0.2, -0.24, -0.3], [0.34, 0.1, -0.12]];     // m right, up and ahead of the heel of the hand: as a rule, and under a base cup (a guess)
 const holdOf = p => HOLD[p === 'sspike' ? 'down' : p] ?? (p === 'handle' ? HOLD.big : HOLD.spike);

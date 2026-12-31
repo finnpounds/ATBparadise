@@ -44,7 +44,7 @@ export function play(step, g, go, dt, after = 0.8) {
     for (let t = 0; t < (LONG[b] ?? dt); t += dt) go({ x, y, inward, ...PRESS[b], button: b });
     go({ x, y, inward }); first = false;
   }
-  for (let i = 0; i < 0.08 / dt && g.pending && g.queued >= 0; i++) go({ x, y });      // an insta: the stall is touched before it goes again
+  for (let i = 0; i < 0.15 / dt && g.phase === 'rest' && g.queued >= 0; i++) go({ x, y });      // pressed right as it landed: the stall is touched, or the tama sits, before it goes again
   for (let i = 0; i < 7 / dt && (g.phase === 'fly' || g.phase === 'swing'); i++) go({ x, y });
   if (way0.endsWith('!')) return;
   for (let t = 0; t < after; t += dt) go({});
