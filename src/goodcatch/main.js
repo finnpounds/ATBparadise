@@ -174,6 +174,7 @@ function lesson() {
 let scenes = null, party = 0, over = 0, leaving = null;
 const LAST = { 1: 'one', 2: 'plank', 3: 'dock' }, stageFor = L => !L ? LAST[day.n] : !L.at ? 'one' : L.at === 'park' ? 'two' : L.at;
 function begin(from, n = kept.day) {
+  if (card) shut();
   day = createDay(from, n); kept.at = day.at; kept.day = n; keep(); sun = sunTo = day.now?.sun ?? 1; over = party = 0; leaving = null; line.length = 0; if (saying) saying.t = 0;
   k = fresh(); hold = newHold(); S = kenPose(); h = KD.newHands(); tapes = recorder(); clip.shut(); you.out = true; document.body.classList.toggle('two', n > 1);
   setStage(stageFor(day.now)); scenes = from ? null : n === 3 ? { id: 'place', t: 0, to: 'film', title: 'Good Catch<small>Day three</small>' } : { id: 'arrive', t: 0 }; if (from && day.now) say(...day.now.say);
@@ -305,7 +306,7 @@ function game(dt, aim) {
   mine.ken.position.copy(K.kenAt); mine.ken.quaternion.copy(K.kenQ); mine.tama.position.copy(K.tamaAt); mine.tama.quaternion.copy(K.tamaQ); hangString(mine.string, mine.rope, K.tie, K.tamaAt, dt, S, K);
   const eye = hf(at, [0, 1.62 + S.eye + you.bob, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), sh = hf(eye, SHOULDER), pole = hf(heel, [0.2, -0.24, -0.3]).sub(sh);
   layHand(fist, K.palm); arm.lay(hf(eye, SHOULDER.map((v, i) => v + PAST[i])), bend(sh, heel, pole), heel, K.palm.x);
-  const seen = you.away < 0.97 && !scenes; mine.g.visible = fist.visible = seen; for (const m of arm.all) m.visible = seen;
+  const seen = you.away < 0.97 && !scenes; mine.g.visible = seen; fist.visible = seen && !clip.on; for (const m of arm.all) m.visible = seen && !clip.on;
   clip.see(K, at, events, k);
   [up, upV] = springTo(up, upV, K.look, 9, dt);
   dip += ((KD.STATES[k.state].grip !== 'ken' && !KD.STATES[k.state].spot && k.phase === 'rest' ? 0.17 : 0) - dip) * Math.min(1, 5 * dt);
