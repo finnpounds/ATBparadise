@@ -210,7 +210,7 @@ export function steps(D, wet = false) {
     // He steps off it.
     leo.want.z = at.z + 1.5; yield* S.wait(0.9); const swirl = whirl(S, { x: at.x, y: LEVEL + 0.012, z: at.z }); sound.tone({ type: 'sine', freq: 170, to: 70, len: 3.4, vol: 0.06 }); sound.tone({ noise: true, freq: 420, len: 4.4, vol: 0.07 }); input.rumble(0.4, 0.2, 700); S.par((function* () { yield* S.wait(1.5); yield* K.turn(E, V(-60, STREET + 0.4, 0), 1.4, 58); })());
     const [x0, x1, z0, z1] = AVENUE; for (let t = 0; t < 6.4;) { const dt = yield; t += dt; const k = clamp(t / 6.2), e = ease(k), reach = 190 * (1 - e) ** 1.4; A.k = 1 - ease(clamp((t - 3) / 3)); A.m.position.y = A.pd.y = lerp(LEVEL, LEVEL - 0.045, e); A.shape((x, z) => { const a = Math.atan2(z - at.z, x - at.x); return Math.min(x - x0, x1 - x, z - z0, z1 - z, reach * (1 + 0.12 * Math.sin(3 * a + 1) + 0.08 * Math.sin(7 * a)) - 0.4 - Math.hypot(x - at.x, z - at.z)); }); swirl.turn(dt, k, t, A.pd.y + 0.012); }
-    A.m.visible = swirl.visible = false; yield* S.wait(0.6); leo.see(E.at); yield* talk(E, cast, W.off); yield* S.wait(0.6); yield* S.fade(1, 0.7);
+    A.m.visible = swirl.visible = false; yield* S.wait(0.6); leo.see(E.at); yield* talk(E, cast, W.stepped); yield* S.wait(0.6); yield* S.fade(1, 0.7);
   }
   function* after() { D.place(-90, 2, PI / 2); note('vane'); boothAt(D, -96, STREET, 6.15); yield* roam(function* () { loose(); Object.assign(state.weather, { wet: 1, puddles: 1 }); yield* S.wait(1); S.say(W.end, 6); yield* board(D, W.last); D.goal(null); }, 18.2, W.list, 'broken'); yield* S.fade(1, 1); }
   // (what a step adds goes with it, so the vane is put up again for each)
