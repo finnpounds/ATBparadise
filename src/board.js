@@ -24,13 +24,14 @@ const near = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 // cruiser's wheels with them; that the others want the same is a guess. 1.6 g on a race wheel is more than any real urethane holds.)
 // The numbers are guesses fitted to that: grip and slide are g, peak is the slip angle where grip is all used, ease is how many m/s of sideways slip
 // it takes to fall from grip to slide (small: it lets go, and hooks up, all at once).
+// (every grip went up by 4% on 2026-12-31, Finn: "the wheels should have just a touch more grip", and of the throws that brought, "maybe then change the tolerance for getting thrown". What they hold sliding did not.)
 export const WHEELS = {
-  freeride: { name: 'Freeride', says: '70 mm, 80a, round lips, stone-ground. Lets go early and gently, slides far.', grip: 1.29, slide: 0.73, peak: 8 * D, ease: 2.4 },
+  freeride: { name: 'Freeride', says: '70 mm, 80a, round lips, stone-ground. Lets go early and gently, slides far.', grip: 1.34, slide: 0.73, peak: 8 * D, ease: 2.4 },
   // The other boards' wheels. Sizes are the common ones; the numbers are guesses: a soft 78a cruiser wheel grips and drifts, a small hard park wheel
   // lets go easily on asphalt, rolls slower and rattles.
-  cruiser: { name: 'Cruiser', says: '65 mm, 78a. Soft and grippy, rolls over anything, drifts more than it slides.', grip: 1.20, slide: 0.78, peak: 8 * D, ease: 1.7 },
-  park: { name: 'Park', says: '54 mm, 99a. Small and hard: quick to push, easy to powerslide, slow on rough road.', grip: 0.87, slide: 0.52, peak: 9 * D, ease: 2.8, roll: 0.022 },
-  race: { name: 'Race', says: '73 mm, 76a, square lips, fresh skin. Holds hard, lets go late and all at once, stops you fast.', grip: 1.60, slide: 0.99, peak: 5.5 * D, ease: 0.9 },
+  cruiser: { name: 'Cruiser', says: '65 mm, 78a. Soft and grippy, rolls over anything, drifts more than it slides.', grip: 1.25, slide: 0.78, peak: 8 * D, ease: 1.7 },
+  park: { name: 'Park', says: '54 mm, 99a. Small and hard: quick to push, easy to powerslide, slow on rough road.', grip: 0.90, slide: 0.52, peak: 9 * D, ease: 2.8, roll: 0.022 },
+  race: { name: 'Race', says: '73 mm, 76a, square lips, fresh skin. Holds hard, lets go late and all at once, stops you fast.', grip: 1.66, slide: 0.99, peak: 5.5 * D, ease: 0.9 },
 };
 
 export const BOARD = {
@@ -225,6 +226,8 @@ const HOOK = 1;                    // (a guess)
 // to the nose (32 degrees of deck was a 50 degree change of direction at 107 degrees a second): now NOSE of the way. And with the lean stick centred a slide keeps
 // 0.15 of its own turning, not 0.3: let go, it swung you 11 to 16 degrees.
 const NOSE = 0.4, SETTLE = 0.35;
+const STAYS = 0.44;               // how much of a sudden push you ride out stood up (0.38 until the wheels' grip went up, 2026-12-31; a guess)
+const STAND = 9;                  // 1/s: how fast the last 5 mph of a held slide goes
 const BACK = 0.6;                 // how much of a slide's angle the shoulders turned back take off (guess)
 const WIND = 0.2, WOUND = 0.3, ALONE = 0.35;      // shoulders wound into a carve: how much more of the wheels' grip the stick asks for, how much faster the fastest turn, and what they turn you by themselves, as a share of the lean stick (guesses)
 const SCRUB = 0.45;
@@ -375,7 +378,13 @@ function sub(b, i, dt, hill, feel) {
 
   // The slide stick: a twist through the feet, toward an angle off the way you are going. Let go and the deck is brought back to whichever end is nearer
   // to leading, which is how a slide taken past square comes out as a 180.
-  const want = Math.abs(i.slide) > 0.1 && v > 2.2 && !offRoad && !b.air;
+  // A slide held is held to a standstill (Finn, 2026-12-31: "slide to a stop"). It used to let go at 5 mph, so down anything steep the board rolled off again,
+  // slid again, and hung between 1 and 5 mph for as long as you held it. Now, once sliding, it goes on down to nothing and stands you there across the hill;
+  // let go and you step the board round to the way you were going. Starting one still needs 5 mph. (STAND: a guess.)
+  const want = Math.abs(i.slide) > 0.1 && (v > 2.2 || b.slideOn && b.out) && !offRoad && !b.air;
+  if (v > 2.2 && !b.out) b.way = b.chi;
+  if (want && v < 2.2) { const k = v < 0.4 ? 0.02 / Math.max(v, 0.02) : Math.max(0, 1 - STAND * dt); b.vx *= k; b.vz *= k; b.r *= Math.max(0, 1 - STAND * dt); }
+  else if (!want && b.out && v < 1 && !b.air && b.way != null) { b.h = wrap(b.way + (b.base ? Math.PI : 0)); b.chi = b.way; b.vx = Math.sin(b.way) * 0.3; b.vz = Math.cos(b.way) * 0.3; b.r = 0; b.out = b.round = b.slideOn = false; b.bite = null; }
   if (want) b.bite = null;
   if (want && !b.slideOn) {
     b.base = sw ? Math.PI : 0; b.out = true; b.most = 0; b.home = b.base; b.round = false;
@@ -534,7 +543,7 @@ function sub(b, i, dt, hill, feel) {
   b.bx = near(b.bx, gx, follow, dt); b.bz = near(b.bz, gz, follow, dt);
   b.off = near(b.off, Math.hypot(gx - b.bx, gz - b.bz) / G / Math.max(1, p.load ?? 1), 14, dt);    // pressed into a transition, you are braced by as much more
   // A glove on the road is a third leg; toeside standing up there is less to lean on; slow, you can step out of anything.
-  const stays = 1.45 * (0.38 + 0.30 * b.glove + 0.2 * b.tuck - 0.03 * toe * (1 - b.glove) + 0.3 * clamp((11 - v) / 7, 0, 1)) * feel.catch;   // (1.45: Finn's dial, staying on 145%)
+  const stays = 1.45 * (STAYS + 0.30 * b.glove + 0.2 * b.tuck - 0.03 * toe * (1 - b.glove) + 0.3 * clamp((11 - v) / 7, 0, 1)) * feel.catch;   // (1.45: Finn's dial, staying on 145%)
   if (b.air) { b.bx = gx; b.bz = gz; b.off = 0; }
   if (b.off > stays && v > 3.5) return fell(b, b.out || slipping || b.skid ? 'hook' : 'slip');
 
