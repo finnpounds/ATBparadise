@@ -108,6 +108,8 @@ export const SAVE_TAG = SECOND ? storyTag(STORY_NOW) : TEST || slotTag(SLOT);
 // ?kendama (the start menu's "Kendama", justken.js): nothing but kendama, on a save of its own. KEN_HOME: the ending of the Explore save's keys its tricks go home to (?test&kendama has ?test's).
 export const JUST_KEN = /[?&]kendama\b/.test(search);
 export const KEN_HOME = JUST_KEN && unmapped.replace(/([?&])kendama\b[^&]*&?/, '$1').replace(/[?&]$/, '') || slotTag(SLOTS.includes(lastSlot) ? lastSlot : 1);
+// ?hurry: No Hurry, the story that is all bikes, as far as it is built (src/hurry/, docs/no-hurry.md). A preview: nothing in the game leads to it, and the address gives it a save of its own. Node: HURRY=1.
+export const HURRY = /[?&]hurry\b/.test(search) || !page && !!globalThis.process?.env?.HURRY;
 export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }
 
 export const mapKey = tag => 'altbike.map' + tag;
@@ -121,7 +123,7 @@ export function mapOf(tag) {
   const picked = local.getItem(mapKey(tag));
   return OPEN.includes(picked) || MAPS[picked]?.alone ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
 }
-const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'earthturn' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
+const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'earthturn' : /[?&]hurry\b/.test(search) ? 'ridgegap' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
 const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
 export const MAP_ID = asked ?? (SECOND ? saveNow()?.trip?.map ?? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? (query.get('owners') ?? query.get('year'))?.split('.')[0]) : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.

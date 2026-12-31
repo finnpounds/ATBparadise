@@ -1,0 +1,270 @@
+// No Hurry's first leg on screen (leg.js has who, where, the words and the rules): the pile, your friends, four jobs, bikes left in the woods, the camp by the fire tower, and the ride down. Made only with ?hurry.
+// Nothing is drawn until you are near it, and it goes again when you leave.
+import * as THREE from 'three';
+import * as world from '../world.js';
+import * as L from './leg.js';
+import { PARTS, title } from '../catalogue.js';
+import { bakeFlat, still } from '../partMesh.js';
+import { buildBike, disposeBike, poseBike, fuse } from '../bikeMesh.js';
+import { buildItem } from '../itemMesh.js';
+import { person, live, act } from '../peopleMesh.js';
+import { catProp } from '../creature.js';
+import { alsoFire } from '../sky.js';
+import * as rides from '../rides.js';
+
+const { hypot: hyp, sin, cos, PI, min, max } = Math, lam = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+const put = (g, geo, c, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, lam(c)); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
+const box = (g, w, h, d, c, x, y, z, ...r) => put(g, new THREE.BoxGeometry(w, h, d), c, x, y, z, ...r), rod = (g, a, b, l, c, x, y, z, ...r) => put(g, new THREE.CylinderGeometry(a, b, l, 9), c, x, y, z, ...r);
+const flat = draw => { const g = new THREE.Group(); draw(g); return bakeFlat(g); };
+
+// ---- Things ----
+function bareFrame(id) {
+  const b = buildBike(L.firstBike(id), { rider: false, lite: true });
+  for (const [s, list] of Object.entries(b.userData.slots)) if (!['frame', 'fork', 'headset'].includes(s)) for (const o of list) o.removeFromParent();
+  return still(b, true);
+}
+function crate() { return flat(g => { for (const s of [-1, 1]) { box(g, 1.1, 0.36, 0.04, 0xb98d55, 0, 0.2, s * 0.32); box(g, 0.04, 0.36, 0.64, 0xa87c47, s * 0.55, 0.2, 0); } box(g, 1.1, 0.04, 0.64, 0x8d6636, 0, 0.03, 0); }); }
+function tent(c, d) {
+  const g = new THREE.Group(), q = (a, b, e, f, col) => { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...e, ...a, ...e, ...f], 3)); G.computeVertexNormals(); const m = new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide }); g.add(new THREE.Mesh(G, m)); };
+  q([-1, 0, -1.2], [-1, 0, 1.2], [0, 1.25, 1.2], [0, 1.1, -1.2], c); q([1, 0, 1.2], [1, 0, -1.2], [0, 1.1, -1.2], [0, 1.25, 1.2], c); q([-1, 0, -1.2], [0, 1.1, -1.2], [1, 0, -1.2], [1, 0, -1.2], d); q([-1, 0, 1.2], [-0.5, 0, 1.25], [0, 1.25, 1.2], [0, 1.25, 1.2], d);
+  return g;
+}
+function hearth() {
+  const g = new THREE.Group(); g.add(flat(k => { for (let i = 0; i < 9; i++) put(k, new THREE.DodecahedronGeometry(0.17), [0x8d8a82, 0x77746c, 0x9a968c][i % 3], 0.62 * sin(i * 0.698), 0.07, 0.62 * cos(i * 0.698), i, i * 2, 0); for (let i = 0; i < 4; i++) rod(k, 0.055, 0.065, 0.85, 0x4b3626, 0, 0.16, 0, PI / 2 - 0.3, i * 1.571, 0); }));
+  const lit = new THREE.Group(); for (const [c, r, h, y] of [[0xf0622a, 0.24, 0.75, 0.42], [0xf6a83a, 0.17, 0.55, 0.36], [0xffe9a0, 0.09, 0.32, 0.28]]) { const o = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: c })); o.position.y = y; lit.add(o); } g.add(lit); g.userData.lit = lit; return g;
+}
+const logSeat = () => flat(g => { rod(g, 0.23, 0.25, 1.7, 0x6b4e35, 0, 0.23, 0, 0, 0, PI / 2); for (const s of [-1, 1]) rod(g, 0.2, 0.2, 0.02, 0xc9a574, s * 0.856, 0.23, 0, 0, 0, PI / 2); });
+function stump() { return flat(g => { rod(g, 0.36, 0.46, 0.56, 0x6b4e35, 0, 0.28, 0); rod(g, 0.34, 0.34, 0.02, 0xd3b07c, 0, 0.57, 0); rod(g, 0.2, 0.2, 0.024, 0xbf9a66, 0, 0.571, 0); }); }
+function noteMesh() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const k = c.getContext('2d'); k.fillStyle = '#fbf6e6'; k.fillRect(0, 0, 256, 128); k.fillStyle = '#2f3438'; k.font = 'italic 600 40px Georgia, serif'; k.textAlign = 'center'; k.fillText('this is', 128, 54); k.fillText('for you.', 128, 100);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.22), new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }));
+}
+function cakeMesh() { const g = new THREE.Group(); [[0.21, 0], [0.165, 0.13], [0.12, 0.26], [0.075, 0.39]].forEach(([r, y], i) => { const t = flat(k => { rod(k, r, r, 0.13, i % 2 ? 0xf7d9d6 : 0xfdf8ee, 0, y + 0.065, 0); for (let n = 0; n < 8; n++) put(k, new THREE.SphereGeometry(0.018, 5, 4), 0xe58a9a, r * sin(n * 0.785), y + 0.13, r * cos(n * 0.785)); }); g.add(t); }); return g; }
+function kiteMesh() { const g = new THREE.Group(), s = new THREE.Shape([[0, 0.9], [0.62, 0.2], [0, -0.9], [-0.62, 0.2]].map(p => new THREE.Vector2(...p))); g.add(new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshLambertMaterial({ color: 0xe0522f, side: THREE.DoubleSide }))); for (let i = 0; i < 4; i++) { const o = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.1), new THREE.MeshLambertMaterial({ color: [0xf4efe0, 0x3a7ab8][i % 2], side: THREE.DoubleSide })); o.position.y = -1.1 - i * 0.3; g.add(o); } return g; }
+// A part by itself, its middle over the ground it stands on (mid: its middle at the middle).
+function item(slot, id, mid = false, most = 9) {
+  const m = buildItem(slot, PARTS[slot].find(p => p.id === id)), b = new THREE.Box3().setFromObject(m), size = b.getSize(new THREE.Vector3()), g = new THREE.Group(), k = min(1, most / max(size.x, size.y, size.z, 0.01));   // measured before it is made one mesh
+  const h = new THREE.Group(); h.add(still(m, true)); h.position.set(-(b.min.x + b.max.x) / 2, mid ? -(b.min.y + b.max.y) / 2 : -b.min.y, -(b.min.z + b.max.z) / 2); g.add(h); g.scale.setScalar(k); return g;
+}
+const junk = g => { g.removeFromParent(); g.traverse(o => { o.geometry?.dispose(); }); };
+
+// d: what main.js lends. map, state, scene, bike, sound, you() where you are { x, z }, menu(title, rows), say(who, words), talk(text of two), toast, earn(caps, why), changed(), refit(), save(), putBike, checkOut(build, whose), crash() thrown off,
+// mesh() your bike as drawn, chooseMap(id), hour(h) sets the clock.
+export function createHurry(d) {
+  const { state, scene, bike, map } = d, home = map === 'ridgegap', gone = map === 'driftless', first = L.begin(state), H = state.hurry, ground = (x, z) => world.height(x, z), dist = (p, x, z) => hyp((p.x ?? p[0]) - x, (p.z ?? p[1]) - z);
+  state.settings.openTold = true; state.settings.daynight = true;
+  let view = null, viewW = 0, tick = 0, T = 0, roll = 0, cooked = false, race = null, down = null, asleep = false, fell = 0, wasUp = true, pass = 0, kite = 0, met = 0, cakeAt = null, catAt = 0;
+  if (H.lent) state.build = structuredClone(L.BIKES[H.lent].build);       // what the save's check for parts you own did to a bike that isn't yours
+  const fair = () => Object.assign(state.weather, { raining: false, kind: null, sky: 'fair', see: 0.7, next: max(state.weather.next ?? 0, 1200) });
+  if (first) fair();
+  const keep = () => { d.changed(); d.save(); };
+
+  // ---- What stands about: made when you are near, gone when you are not ----
+  const props = new Map();
+  function prop(key, want, make) { let o = props.get(key); if (o && !want) { junk(o); props.delete(key); return null; } if (!o && want) { o = make(); props.set(key, o); scene.add(o); } return o ?? null; }
+  const lay = (o, x, z, a = 0, y = 0) => { o.position.set(x, ground(x, z) + y, z); o.rotation.order = 'YXZ'; o.rotation.y = a; return o; };
+  const parked = (key, want, build, x, z, a, lean = 0.1) => prop(key, want, () => { const b = still(buildBike(build, { rider: false, lite: true }), true), g = new THREE.Group(); g.add(b); lay(g, x, z, a); const f = 0.53, tilt = -Math.atan2(ground(x + sin(a) * f, z + cos(a) * f) - ground(x - sin(a) * f, z - cos(a) * f), 2 * f); g.rotation.set(tilt, a, lean); return g; });
+  const drop = key => { const o = props.get(key); if (o) { junk(o); props.delete(key); } };
+  const folk = new Map();
+  let speaking = null, till = 0;
+  const say = (who, words, s = 7) => { speaking = who; till = T + min(s, 1.6 + words.length * 0.055); d.say(who, words, s); };
+  // Somebody standing, sitting (sit: seat height) or not there (at null).
+  function stand(who, at, dt, more = {}) {
+    let me = folk.get(who); const u = d.you(), far = at ? dist(at, u.x, u.z) : 1e9;
+    if (far > 130) { if (me) { junk(me); folk.delete(who); } return null; }
+    if (!me) { me = person(L.FOLK[who]); scene.add(me); folk.set(who, me); }
+    const close = far < 14; live(me, dt, { x: at.x, y: at.y ?? ground(at.x, at.z), z: at.z, face: close && !more.sit ? Math.atan2(u.x - at.x, u.z - at.z) : at.a ?? 0, look: close ? [u.x, ground(u.x, u.z) + 1.5, u.z] : null, talk: speaking === who && T < till, ...more }); return me;
+  }
+
+  // ---- The start ----
+  const frameMenu = () => (look(), d.menu)('Pick a frame', L.FRAMES.map(f => ({ label: title(PARTS.frame.find(p => p.id === f.id)), note: f.say, go() { look(); L.pickFrame(state, f.id); d.refit(); d.sound.pickup?.(); drop('frames'); keep(); say('Bix', 'Good. It’s got one gear, and to stop you pedal backwards. Take three things off the pile.', 9); } })), { talk: {} });
+  const pileMenu = () => (look(), d.menu)(`Take three things (${H.picks.length} of ${L.PICKS})`, L.PILE.map((o, i) => ({ o, i })).filter(({ o, i }) => !H.picks.includes(i) && L.fits(state, o.s, o.id)).map(({ o, i }) => ({ label: o.label, note: o.say, go() {
+    look(); L.pickPart(state, i); d.refit(); d.sound.pickup?.(); d.sound.ting?.(520 + 120 * H.picks.length, 0.1); drop('pile'); keep(); d.toast(`${o.label}: on.`, 2.5);
+    if (H.step === 'pile') setTimeout(pileMenu, 1100); else say('Hetty', 'Look at that. That’s a bike.', 5);
+  } })), { talk: {} });
+  function plan() { H.step = 'town'; keep(); d.talk('Hetty: “We’re camping at the fire tower. Tomorrow we ride down the other side.” Bix: “What’s on the other side?” Hetty: “Spindle Creek.” Bix: “When do we leave?” Hetty: “When you feel like it. There’s six bike shops here, and everybody needs something carried.”'); act(folk.get('Bix'), 'nod'); }
+
+  // ---- Jobs ----
+  const J = id => H.jobs[id], set = (id, v) => { H.jobs[id] = v; keep(); };
+  function pay(j, n, words) { set(j.id, 'done'); say(words[0], words[1], 8); setTimeout(() => d.earn(n, j.title), 900); }
+  function ask(j) {
+    if (j.id === 'cat') return cat(j);
+    say(j.who, j.ask, 9); set(j.id, 'on');
+    if (j.id === 'cake') { H.cake = 4; setTimeout(() => say(j.who, j.on, 5), 6500); }
+    if (j.id === 'race') setTimeout(() => startRace(j), 4200);
+  }
+  function cat(j) {
+    set('cat', 'on'); H.tried ??= []; if (!H.tried.length && !met) { met = 1; say(j.who, j.ask, 8); }
+    const bx = j.at.x - 1.2, bz = j.at.z - 1.6; look({ x: bx - 0.55, y: ground(bx, bz) + 0.75, z: bz, ex: bx - 1.7, ez: bz + 3.5 });
+    d.menu('Waldo, which one?', [...j.seats.map((q, i) => ({ label: L.nameOf('saddle', q.id), note: H.tried.includes(i) ? 'Asked' : 'Put him by it', go() { if (!H.tried.includes(i)) H.tried.push(i); catAt = i + 1; d.toast(q.say, 4); view && (view.until = T + 9); keep(); if (H.tried.length === 3) setTimeout(() => { catAt = 4; d.toast(j.box, 4); setTimeout(() => { say(j.who, j.done, 7); prize(j); }, 2600); }, 3200); else setTimeout(() => cat(j), 2600); } }))], { talk: {} });
+  }
+  const prize = j => d.menu('Take a saddle', j.seats.map(q => ({ label: L.nameOf('saddle', q.id), note: 'On the bike now, or change it back at any shop', go() { look(); L.fit(state, 'saddle', q.id, 1); d.refit(); set('cat', 'done'); d.earn(j.pay, j.title); } })), { talk: {} });
+  function startRace(j) { if (race) return; say(j.who, j.off, 3); race = { j, way: rides.track(j.from, j.to), u: 0, v: 0, b: poseOf(), bus: false, g: null }; }
+  const poseOf = () => ({ x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0, steer: 0, crank: 0, foot: 0, vx: 0, vz: 0 });
+  // Somebody riding, at u along a way.
+  function ridden(b, w, v, dt, g) {
+    const f = 0.55, s = sin(w.a), c = cos(w.a), up = ground(w.x + s * f, w.z + c * f), dn = ground(w.x - s * f, w.z - c * f), turn = Math.atan2(sin(w.a - b.heading), cos(w.a - b.heading));
+    Object.assign(b, { x: w.x, z: w.z, y: (up + dn) / 2, heading: w.a, pitch: Math.atan2(up - dn, 2 * f), lean: b.lean + (max(-0.35, min(0.35, turn / max(dt, 0.01) * v * 0.09)) - b.lean) * min(1, dt * 5), vx: s * v, vz: c * v, foot: v < 0.4 ? -1 : 0 });
+    const going = v > 0.4 && Math.atan2(up - dn, 2 * f) > -0.05; if (going) b.crank += dt * (3 + v * 0.7); poseBike(g, b, going, dt);
+  }
+  function raceNow(dt) {
+    const R = race, j = R.j, u = d.you(); R.v = min(j.pace, R.v + dt * 2.5); if (!R.bus) R.u += R.v * dt;
+    R.g ??= (g => (scene.add(g), g))(fuse(buildBike(L.DEAD[1].build, { rider: true, who: L.FOLK[j.who], lite: true }), true));
+    if (R.u > R.way.long * 0.45 && dist(R.way.at(R.u), u.x, u.z) > 22 || R.u > R.way.long * 0.8) { R.bus = true; }      // the bus
+    R.g.visible = !R.bus; if (!R.bus) ridden(R.b, R.way.at(R.u), R.v, dt, R.g);
+    if (dist(j.to, u.x, u.z) < 12) { junk(R.g); race = null; H.raced = true; set('race', 'done'); say(j.who, j.done[0], 6); setTimeout(() => { say(j.who, j.done[1], 6); d.earn(j.pay, j.title); }, 4200); }
+  }
+
+  // ---- A bike left in the woods ----
+  const deadMenu = q => (lookAt(q, 0.6, 3.4, 0.5), d.menu)('An old bike', [...q.take.map(slots => ({ label: L.nameOf(slots[0], q.build[slots[0]]) + (slots[1] ? ', and its levers' : ''), note: slots[0] === 'frame' ? 'Just the frame. It wants a new life' : L.fits(state, slots[0], q.build[slots[0]]) ? 'Fits your bike. On it goes' : 'Doesn’t fit yours. Into the bag', go() {
+    H.dead[q.id] = slots[0]; for (const s of slots) if (s !== 'frame' && L.fits(state, s, q.build[s])) L.fit(state, s, q.build[s], 0.5); else d.take(s, q.build[s], 0.5);
+    look(); d.refit(); d.sound.pickup?.(); drop(q.id); keep(); d.toast(slots[0] === 'frame' ? 'You take the frame, and leave the rest for whoever’s next.' : 'You take that, and leave the rest for whoever’s next.', 5);
+  } }))], { talk: {} });
+
+  // ---- The camp ----
+  const spot = ([x, z]) => ({ x: CAMP.x + x, z: CAMP.z + z }), CAMP = home ? L.CAMP : L.MORNING;
+  function sitDown() { H.step = 'fire'; keep(); lookFire(); view.until = T + 7; if (state.clock > 5 && state.clock < 20.4) roll = 1; d.talk('Bix: “You made it. Look at that thing.” Hetty: “It’s changed since this morning.”'); setTimeout(swapMenu, 6500); }
+  const swapMenu = () => { if (H.lent || H.asked) return; lookFire(); d.menu('Swap bikes for the ride down?', [...['Bix', 'Hetty'].map(who => ({ label: `Ride ${who}’s`, note: L.BIKES[who].note, go() { H.asked = who; H.swap = who; keep(); say(who, L.BIKES[who].lend, 6); } })), { label: 'Ride mine', note: 'You’ve only just finished it', go() { H.asked = 'mine'; keep(); say('Hetty', 'Fair.', 3); } }], { talk: {} }); };
+  // The view at the camp: over the fire, or down at the stump with the fire behind it.
+  const lookFire = () => lookAt(CAMP, 0.8, 7, 2);
+  const lookStump = () => { const [x, z] = CAMP.stump, k = hyp(x, z), S = spot(CAMP.stump), [a, b] = [x / k, z / k]; look({ x: S.x + b * -0.7, y: ground(S.x, S.z) + 0.62, z: S.z + a * 0.7, ex: S.x + a * 2.7, ez: S.z + b * 2.7 }); };
+  // From beside you, not through you: a little to your right. left: how far to its left to look, so that the card covers nothing.
+  const lookAt = (q, up, off, left = 0) => { const u = d.you(), k = hyp(u.x - q.x, u.z - q.z) || 1, a = (u.x - q.x) / k, b = (u.z - q.z) / k, X = a + b * 0.8, Z = b - a * 0.8, n = hyp(X, Z), dx = X / n, dz = Z / n; look({ x: q.x - dz * left, y: ground(q.x, q.z) + up, z: q.z + dx * left, ex: q.x + dx * off, ez: q.z + dz * off }); };
+  const stumpMenu = () => (lookStump(), d.menu)('“this is for you.”', [
+    ...(L.fits(state, L.STUMP.s, L.STUMP.id) ? [{ label: 'Put it on', note: `${L.nameOf(L.STUMP.s, L.STUMP.id)}. Nobody knows who left it`, go() { look(); L.fit(state, L.STUMP.s, L.STUMP.id, 1); d.refit(); took(); } }] : []),
+    { label: 'Keep it in the bag', note: L.nameOf(L.STUMP.s, L.STUMP.id), go() { d.take(L.STUMP.s, L.STUMP.id, 1); took(); } }], { talk: {} });
+  function took() { H.stump = 1; d.sound.pickup?.(); drop('gift'); keep(); say('Hetty', 'Was that you, Bix?', 4); setTimeout(() => { say('Bix', 'I wish it was me.', 4); setTimeout(leaveMenu, 2600); }, 2600); }
+  function leaveMenu() {
+    const all = L.leavable(state); if (!all.length || H.left.length) return;
+    lookStump(); d.menu('Leave something for the next person?', [...all.slice(0, 9).map(([s, id]) => ({ label: L.nameOf(s, id), note: 'Off your spares', go() { L.leave(state, s, id); H.gave = [s, id]; keep(); d.toast('It looks good there.', 4); } })), { label: 'Not tonight', note: 'The stump will be here', go() {} }], { talk: {} });
+  }
+  function sleep() {
+    if (asleep) return; asleep = true;
+    H.step = 'wake'; if (H.swap && !H.lent) L.borrow(state, H.swap); state.rested = 900; state.clock = 9.2; fair(); d.save();      // slept in: at half past seven the valley is still under its mist, and the ride down is for the view
+    const el = document.createElement('div'), stars = Array.from({ length: 90 }, (_, i) => `${(i * 61.8 % 100).toFixed(1)}vw ${(i * i * 7.3 % 74).toFixed(1)}vh ${i % 7 ? 0 : 1}px ${i % 5 ? '#cfd8ea' : '#fff'}`).join(',');
+    el.style.cssText = 'position:fixed;inset:0;z-index:98;background:linear-gradient(#0a1026,#1c2747 70%,#33406a);opacity:0;transition:opacity 1.6s;color:#e9e2cf;font:italic 500 22px Georgia,serif;display:flex;align-items:center;justify-content:center';
+    el.innerHTML = `<i style="position:absolute;left:0;top:0;width:2px;height:2px;border-radius:2px;box-shadow:${stars}"></i><span>The fire goes out by itself.</span>`; document.body.append(el); requestAnimationFrame(() => { el.style.opacity = 1; });
+    setTimeout(() => { sessionStorage.setItem('altbike.hurry', 'night'); d.chooseMap('driftless'); }, 3600);
+  }
+
+  // ---- The ride down ----
+  const joined = pts => { const legs = pts.slice(1).map((p, i) => rides.track({ x: pts[i][0], z: pts[i][1] }, { x: p[0], z: p[1] })), long = legs.reduce((n, l) => n + l.long, 0); return { long, at(u) { for (const l of legs) { if (u <= l.long) return l.at(u); u -= l.long; } return legs.at(-1).at(1e9); } }; };
+  function setOff() {
+    H.step = 'down'; keep(); say('Bix', 'Go!', 3); const way = joined(L.DOWN);
+    down = { way, said: 0, quiet: T + 6, all: ['Hetty', 'Bix'].map((who, i) => { const R = { kind: 'after', pace: 6.5, top: 13, gap: 9 + i * 9 }, k = { ride: R }, l = rides.begin(k, {}, 0, { x: L.DOWN[0][0], z: L.DOWN[0][1] }, L.ENDS); l.way = way; l.r.u = 4 + i * 9; l.r.off = true; Object.assign(l, way.at(l.r.u)); return { who, l, b: poseOf(), g: null }; }) };
+  }
+  function downNow(dt) {
+    const at = { x: bike.x, z: bike.z, vx: bike.vx, vy: bike.vy, vz: bike.vz, grounded: bike.grounded, bike: true };
+    let far = 0;
+    for (const f of down.all) {
+      const build = H.lent === f.who ? H.mine : L.BIKES[f.who].build;
+      f.g ??= (g => (scene.add(g), g))(fuse(buildBike(build, { rider: true, who: L.FOLK[f.who], lite: true }), true));
+      rides.step(f.l, at, dt, []); ridden(f.b, f.l.way.at(f.l.r.u), f.l.v, dt, f.g); far = max(far, f.l.r.u / down.way.long); f.g.visible = dist(f.l, at.x, at.z) < 260;
+    }
+    const lines = L.DOWN_SAID.filter(q => !q[2] || q[2] === H.lent), n = min(lines.length, Math.floor(far * (lines.length + 0.5)) + 1);
+    if (down.said < n && T > down.quiet && dist(down.all[0].l, at.x, at.z) < 60) { say(...lines[down.said++], 5); down.quiet = T + 9; }
+    if (dist(L.ENDS, at.x, at.z) < 16 && hyp(at.vx, at.vz) < 6) end();
+  }
+  function end() {
+    for (const f of down.all) if (f.g) { scene.remove(f.g); disposeBike(f.g); } down = null; H.step = 'done'; const who = L.giveBack(state); if (who) d.refit(); keep();
+    d.talk(`${who ? `${who}: “Give it back.” Hetty: “They don’t want to.” ` : ''}Bix: “Six shops here, too.” Hetty: “No hurry.”`.replace('Hetty: “Give it back.” Hetty: “They don’t want to.”', 'Hetty: “I’ll have her back now. You can visit.”'));
+    setTimeout(() => d.card('That’s the first leg', 'It’s built as far as here. The shops, the job board and the trails are open, so stay and ride if you like.'), 9000);
+  }
+
+  // ---- What the button does here ----
+  function here(x, z) {
+    const out = [], add = (name, label, say, go) => out.push({ name, label, say, go }), by = (p, r) => dist(p, x, z) < r;
+    if (home) {
+      if (H.step === 'frame' && by(L.HOME.pile, 8)) add('The pile', 'pick a frame', 'picks a frame', frameMenu);
+      if (H.step === 'pile' && by(L.HOME.pile, 8)) add('The pile', 'pick something off the pile', 'picks something', pileMenu);
+      if (H.step === 'plan' && by(L.HOME.Hetty, 9)) add('Hetty', 'ask what the plan is', 'asks what the plan is', plan);
+      if (L.STEPS.indexOf(H.step) >= 3) for (const j of L.JOBS) if (J(j.id) !== 'done' && (J(j.id) !== 'on' || j.id === 'cat' || j.id === 'race' && !race) && by(j.at, 6)) add(j.who, J(j.id) === 'on' && j.id === 'race' ? 'race Mr. Purcell again' : `talk to ${j.who}`, `talks to ${j.who}`, () => ask(j));
+      if (J('cake') === 'on' && by(L.jobFor('cake').to, 6)) add('Tobin', 'hand over the cake', 'hands over the cake', () => { const j = L.jobFor('cake'), i = 4 - H.cake; pay(j, j.pay[i], ['Tobin', j.done[i]]); });
+      for (const q of L.DEAD) if (!H.dead[q.id] && by(q, 5)) add('An old bike', 'see what’s still good', 'sees what’s still good', () => { d.toast(q.say, 5); deadMenu(q); });
+      if (['town', 'camp'].includes(H.step) && by(CAMP, 7)) add('The fire', 'sit down with them', 'sits down', sitDown);
+      if (H.step === 'fire' && !roll) {
+        if (!H.stump && by(spot(CAMP.stump), 3.2)) add('A stump', 'read the note', 'reads the note', stumpMenu);
+        else if (H.stump && !H.left.length && by(spot(CAMP.stump), 2.6) && L.leavable(state).length) add('The stump', 'leave something', 'leaves something', leaveMenu);
+        else if (by(CAMP, 7)) add('The fire', 'go to sleep', 'goes to sleep', () => (lookFire(), d.menu)('By the fire', [{ label: 'Go to sleep', note: H.stump ? 'It’s downhill tomorrow' : 'You haven’t looked at the stump', go: sleep }, ...(!H.asked ? [{ label: 'Swap bikes for the morning', note: 'They’re both asking', go: swapMenu }] : []), ...['Bix', 'Hetty'].map(who => ({ label: `Look at ${who}’s bike`, note: L.BIKES[who].note, go() { say(who, L.BIKES[who].say, 5); d.checkOut(L.BIKES[who].build, `${who}’s bike`); } }))], { talk: {} }));
+      }
+    } else if (gone && H.step === 'wake' && by(L.MORNING.start, 9)) add('Hetty', 'ride down', 'is ready', setOff);
+    return out;
+  }
+
+  // ---- Every frame ----
+  function frame(dt) {
+    if (!dt) return; T += dt; tick = dt; const u = d.you(), near = (p, r) => dist(p, u.x, u.z) < r, k = L.STEPS.indexOf(H.step);
+    if (home) homeNow(dt, u, near, k); else if (gone && (H.step === 'wake' || H.step === 'down')) morning(dt, near);
+    else if (gone && H.step === 'done') ['Bix', 'Hetty'].forEach((who, i) => { const [x, z] = L.ARRIVED[i]; stand(who, { x, z, a: PI }, dt); parked(`${who}t`, near(L.ENDS, 130), L.BIKES[who].build, x + 1, z + 1, 1.3 + 0.3 * i); });      // in town, by the road
+    if (down) downNow(dt);
+  }
+  function homeNow(dt, u, near, k) {
+    const town = k < 4 && near(L.HOME.pile, 130), P = L.HOME.pile;
+    prop('frames', town && k === 0, () => { const g = new THREE.Group(); L.FRAMES.forEach((f, i) => { const o = bareFrame(f.id), h = new THREE.Group(); h.add(o); h.position.set(-1.5 + i * 1.5, -0.1, 0.5); h.rotation.set(0, 1.25 + 0.2 * i, 0.16); g.add(h); }); g.add(flat(b => { for (const x of [-2.6, 2.6]) for (const s of [-1, 1]) rod(b, 0.035, 0.035, 1.05, 0x9a7a52, x, 0.48, 0.85 + s * 0.2, s * 0.38); rod(b, 0.04, 0.04, 5.6, 0xb98d55, 0, 0.93, 0.85, 0, 0, PI / 2); })); return lay(g, P.x, P.z, PI); });
+    prop('pile', town && k <= 1, () => { const g = new THREE.Group(); const c = crate(); g.add(c); const c2 = crate(); c2.position.set(1.3, 0, 0.1); c2.rotation.y = 0.3; g.add(c2);
+      L.PILE.forEach((o, i) => { if (H.picks.includes(i)) return; const h = item(o.s, o.id, true, 0.75); h.position.set([0, -0.9, 1.3, 0.2, 1.4, -0.25, 1][i], [0.45, 0.34, 0.5, 0.52, 0.42, 0.5, 0.45][i], [0, 0.2, 0, 0.15, -0.55, -0.1, 0.2][i]); if (o.s === 'tyres') h.rotation.z = 0.3; g.add(h); });
+      return lay(g, P.x, P.z - 1.7, PI); });
+    for (const [i, who] of ['Bix', 'Hetty'].entries()) {
+      const atCamp = k >= 4 || k === 3 && !near(L.HOME.pile, 135), at = atCamp ? { ...spot(CAMP.seats[who]), a: Math.atan2(-CAMP.seats[who][0], -CAMP.seats[who][1]) } : L.HOME[who];
+      stand(who, at, dt, atCamp ? { sit: 1, seat: 0.46 } : {});
+      const b = atCamp ? [CAMP.x + CAMP.bikes[i][0], CAMP.z + CAMP.bikes[i][1], CAMP.bikes[i][2]] : L.HOME.bikes[i], key = `${who}${atCamp ? 'c' : 'h'}`; drop(`${who}${atCamp ? 'h' : 'c'}`);
+      parked(key, near(b, 130), L.BIKES[who].build, ...b);
+    }
+    for (const j of L.JOBS) {
+      const there = k >= 3 && (J(j.id) !== 'done' || near(j.at, 60)) && !(j.id === 'race' && (race || H.raced)); stand(j.who, j.id === 'race' && (H.raced || race?.bus) ? { ...j.to, a: 0 } : there ? j.at : null, dt);
+    }
+    const C = L.jobFor('cake'), K = L.jobFor('kite'), W = L.jobFor('cat'); stand('Tobin', J('cake') ? C.to : null, dt);
+    // The cake: a layer goes with each hard landing, and with a fall.
+    if (J('cake') === 'on') {
+      const g = prop('cake', true, cakeMesh), up = !bike.grounded; g.children.forEach((t, i) => { t.visible = i < H.cake; });
+      if (up) fell = min(fell, bike.vy); const hard = !up && wasUp && fell < -3.6 || d.crash() && !cakeAt; if (hard && H.cake > 1) { H.cake--; d.toast(['', 'One layer. It’s the best one.', 'Two layers. Still a cake.', 'Three layers. The bottom one was too big anyway.'][H.cake], 4); d.sound.splash?.(0.3); d.save(); } cakeAt = d.crash(); if (!up) fell = 0; wasUp = up;
+      const s = sin(bike.heading), c = cos(bike.heading), y = 0.78; g.position.set(bike.x - s * 0.52, bike.y + y + 0.52 * sin(bike.pitch ?? 0) * -1, bike.z - c * 0.52); g.rotation.set(-(bike.pitch ?? 0) + 0.03 * sin(T * 7), bike.heading, -(bike.lean ?? 0), 'YXZ');
+    } else prop('cake', false);
+    // The kite: flat on the grass until somebody is the wind.
+    { const want = k >= 3 && near(K.at, 160), g = prop('kite', want, kiteMesh); if (g) { kite = max(0, kite - dt * 0.12); const e = min(1, kite) ** 0.5, x = K.at.x + 1.8 + 3 * e, z = K.at.z - 1.5 - 5 * e; g.position.set(x, ground(x, z) + 0.12 + 7 * e, z); g.scale.setScalar(1 + 0.6 * e); g.rotation.set(-1.5 * (1 - e) + 0.2 * sin(T * 3) * e, 0.4 + 0.9 * e, 0.25 * sin(T * 2.1) * e); }
+      if (J('kite') === 'on' && near(K.at, K.r)) { const v = hyp(bike.vx, bike.vz); if (v >= K.fast) { kite = 2.2; act(folk.get('Odie'), 'cheer'); pay(K, K.pay, ['Odie', K.done]); d.sound.camera?.(); } else if (v > 4 && T > pass) { pass = T + 8; kite = max(kite, 0.25); say('Odie', K.slow, 4); } } }
+    // Waldo, three saddles and a box.
+    { const g = prop('cat', k >= 3 && near(W.at, 100), () => { const g = new THREE.Group(), x = W.at.x, z = W.at.z; g.add(flat(b => { box(b, 2.5, 0.06, 0.4, 0xb98d55, 0, 0.46, 0); for (const s of [-1, 1]) box(b, 0.07, 0.44, 0.34, 0x8d6636, s * 1.05, 0.22, 0); for (const [w, h, dd, px, pz] of [[0.5, 0.26, 0.03, 0, 0.2], [0.5, 0.26, 0.03, 0, -0.2], [0.03, 0.26, 0.4, 0.25, 0], [0.03, 0.26, 0.4, -0.25, 0]]) box(b, w, h, dd, 0xc79a5e, px + 1.75, 0.14, pz + 0.3); }));
+        W.seats.forEach((q, i) => { const h = item('saddle', q.id); h.position.set(-0.85 + i * 0.8, 0.49, 0); g.add(h); }); const c = catProp('tuxedo'); g.add(c.root); g.userData.c = c; return lay(g, x - 1.2, z - 1.6, 0.3); });
+      if (g) { const c = g.userData.c, at = J('cat') === 'done' ? 4 : catAt, [x, y, z] = [[-1.9, 0, 0.5], [-0.85, 0.56, 0], [-0.05, 0.56, 0], [0.75, 0.56, 0], [1.75, 0.03, 0.3]][at], e = min(1, dt * 5); c.root.position.x += (x - c.root.position.x) * e; c.root.position.y += (y - c.root.position.y) * e; c.root.position.z += (z - c.root.position.z) * e; c.pose({ sit: 0, lie: at === 4 ? 1 : 0, pitch: 0, headDown: 0, headYaw: 0.5 * sin(T * 0.8), tail: 1 + 0.2 * sin(T * 2.4) }); } }
+    if (race) raceNow(dt);
+    for (const q of L.DEAD) parked(q.id, H.dead[q.id] !== 'frame' && near(q, 110), q.build, q.x, q.z, q.a, 0.24);
+    camp(dt, near(CAMP, 150), true);
+    if (H.step === 'town' && near(CAMP, 40)) { H.step = 'camp'; keep(); say('Bix', 'There you are!', 4); act(folk.get('Bix'), 'wave'); }
+    if (roll) { const h = state.clock + dt * 2.6; if (h >= 20.4 || h < 5) { roll = 0; d.hour(20.4); } else d.hour(h); }
+  }
+  function camp(dt, want, lit) {
+    CAMP.tents.forEach(([x, z, a], i) => prop(`tent${i}`, want, () => lay(tent([0xd98a3a, 0x3f7f86][i], [0xc0742a, 0x33686f][i]), CAMP.x + x, CAMP.z + z, a)));
+    if (!home) return;
+    const f = prop('fire', want, () => lay(hearth(), CAMP.x, CAMP.z)); if (f) { const flame = f.userData.lit; flame.scale.set(1 + 0.1 * sin(T * 11), 1 + 0.18 * sin(T * 9.1) + 0.1 * sin(T * 17), 1); flame.rotation.y = T * 1.7; }
+    for (const who of ['Bix', 'Hetty']) { const [x, z] = CAMP.seats[who]; prop(`log${who}`, want, () => lay(logSeat(), CAMP.x + x, CAMP.z + z, Math.atan2(-x, -z))); }
+    const S = spot(CAMP.stump); prop('stump', want, () => lay(stump(), S.x, S.z));
+    const gift = H.stump ? H.gave : [L.STUMP.s, L.STUMP.id]; prop('gift', want && !!gift, () => { const g = new THREE.Group(), h = item(...gift, false, 0.8); h.position.y = 0.6; g.add(h); if (!H.stump) { const n = noteMesh(); n.position.set(0.08, 0.42, 0.47); n.rotation.set(-0.12, 0.2, 0); g.add(n); } return lay(g, S.x, S.z, Math.atan2(S.x - CAMP.x, S.z - CAMP.z)); });
+  }
+  function morning(dt, near) {
+    camp(dt, near(CAMP, 150), false);
+    if (H.step !== 'wake') { for (const who of ['Bix', 'Hetty']) { stand(who, null, dt); drop(`${who}m`); } return; }
+    ['Bix', 'Hetty'].forEach((who, i) => { const [x, z] = CAMP.stand[who], at = { x: CAMP.x + x, z: CAMP.z + z, a: -2 }; stand(who, at, dt); parked(`${who}m`, near(CAMP, 130), H.lent === who ? H.mine : L.BIKES[who].build, at.x - 1, at.z + 0.9, -1.4 + 0.2 * i); });
+  }
+  // The fire's light on everything about it (sky.js), after the other fires there are.
+  const glow = () => { if (home && props.has('fire')) alsoFire([CAMP.x, ground(CAMP.x, CAMP.z) + 0.7, CAMP.z, (0.3 + 2.3 * d.dark()) * (0.93 + 0.07 * sin(T * 13))]); };
+  // While you pick, the view stands beside the bike, so that you see each thing go on. The card goes to the left of it.
+  const seen = new THREE.PerspectiveCamera(), aim = new THREE.Vector3(), to = new THREE.Vector3(), q = new THREE.Quaternion(), turned = new THREE.Matrix4();
+  let was = null;
+  function eye(cam) {
+    const on = view && (d.menuUp() || T < view.until); if (view && on && d.menuUp()) view.until = T + 1.6; if (view && !on) { was = view.at; view = null; }
+    viewW += ((on ? 1 : 0) - viewW) * min(1, tick * 4.5); if (viewW < 0.01) return null;
+    seen.copy(cam, false); const s = sin(bike.heading), c = cos(bike.heading), at = (r, f) => [bike.x - c * r + s * f, bike.z + s * r + c * f];      // r: to its right, f: ahead of it
+    const [ex, ez] = at(2.9, 1.1), [ax, az] = at(0, -0.42), k = viewW * viewW * (3 - 2 * viewW); const A = view?.at ?? was; was = viewW < 0.02 && !view ? null : A;
+    if (A) { to.set(A.ex, ground(A.ex, A.ez) + 1.5, A.ez); aim.set(A.x, A.y, A.z); } else { to.set(ex, max(bike.y, ground(ex, ez)) + 1.15, ez); aim.set(ax, bike.y + 0.68, az); }
+    q.setFromRotationMatrix(turned.lookAt(to, aim, THREE.Object3D.DEFAULT_UP)); seen.position.lerp(to, k); seen.quaternion.slerp(q, k); seen.updateMatrixWorld(); return seen;
+  }
+  const look = (at = null) => { view = { until: T + 2, at }; };      // at: { x, y, z, ex, ez } something else to look at, and from where
+  // Where this page begins: at the pile, or over Spindle Creek in the morning.
+  if (first && home) { d.putBike(-53, -121.4, 0); d.refit(); setTimeout(() => { say('Bix', 'You need a bike. Pick a frame. Any of those.', 8); act(folk.get('Bix'), 'wave'); }, 2500); }
+  if (H.lent) d.refit();
+  if (gone && H.step === 'down') H.step = 'wake';
+  if (gone && H.step === 'wake') { const s = L.MORNING.start; d.hour(7.4); d.putBike(s.x, s.z, s.heading); setTimeout(() => d.talk('Hetty: “Morning. Come and look at this.” Bix: “It’s all downhill. I checked.”'), 2500); }
+  sessionStorage.removeItem('altbike.hurry');
+  return { here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
+}

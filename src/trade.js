@@ -7,8 +7,9 @@
 // `next`, in the order they came. Nothing is ever taken out or put in between: a new place has `next` and goes at the end of its island's list.
 // Metres; u runs along the front, v out of it, a is the heading the front looks.
 import * as world from './world.js';
-import { MAP_ID } from './maps.js';
+import { MAP_ID, HURRY } from './maps.js';
 import { BRANDS } from './makers.js';
+import { PLACES as NEW, KEEPS } from './hurry/shops.js';
 
 const kit = o => ({ head: 'none', socks: 'darn-tough', shoes: 'boots', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 172, ...o });
 const box = (u, v, w, d, h) => ({ u, v, w, d, h });
@@ -92,7 +93,7 @@ export const SPOTS = {
       keep: { name: 'Magda', kit: kit({ top: 'flannel-red', bottoms: 'carhartt-shorts', shoes: 'work-boots', head: 'bandana' }), look: look({ skin: 3, hair: 'ponytail', hairColor: 'brown', height: 177 }) } },
   ],
 };
-const PLACES = SPOTS[MAP_ID] ?? [];
+const PLACES = [...SPOTS[MAP_ID] ?? [], ...(HURRY ? NEW[MAP_ID] ?? [] : []).map(P => ({ ...P, next: true }))];
 export const place = (P, u, v) => [P.x + Math.cos(P.a) * u + Math.sin(P.a) * v, P.z - Math.sin(P.a) * u + Math.cos(P.a) * v];
 const EVERYTHING = ['frame', 'tyres', 'bars', 'grips', 'drivetrain', 'brakes', 'saddle', 'pedals', 'cargo'];
 
@@ -117,6 +118,7 @@ export function layTrade(told = false, made = BRANDS, story = false) {      // m
     world.WORKSHOPS.push({ name: P.name, x, z, hidden: false, kind: P.kind, late: true, by: P.by, who: P.keep.name, sells: EVERYTHING, coffee: P.kind === 'touring', maps: P.kind === 'touring',
       door: at(L.at[0], L.D / 2), face: [s, c], keeper: at(...L.keeper), stand: at(-1.5, L.D / 2 + 1), parked: at(-3, L.D / 2 + 1) });
   }
+  if (HURRY) for (const W of world.WORKSHOPS) if (KEEPS[W.name]) W.stock = KEEPS[W.name];   // and the shops that were there keep what No Hurry has them keep (hurry/shops.js)
   if (floors.length) world.setFloors(floors);
   world.feetAt(was);
   return TRADE;
