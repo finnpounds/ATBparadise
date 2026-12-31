@@ -153,7 +153,7 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     }
     // Riding through a puddle throws water up off both wheels and out to both sides, more the faster and deeper, with a
     // splash as each goes in or a jump lands in it. A back wheel sliding through one throws far more (throwWater).
-    const wetIn = riding ? bike.inPuddle || 0 : 0, dragging = riding && bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05);
+    const wetIn = riding ? bike.inPuddle || 0 : 0, dragging = riding && bike.grounded && speed > 1.5 && (bike.skid || bike.scuff || bike.landDrift > 0 || bike.slide > 0.05);
     if (wetIn > 0.05 && speed > 1.2) {
       const deep = 0.3 + 0.7 * wetIn;
       if (wasIn <= 0.05) for (const k of [0.53, -0.53]) throwWater(Math.min(70, speed * 11 * deep), k, speed, false);
@@ -178,13 +178,13 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     } else wheels[0] = wheels[1] = null;
     // Spray: a locked or sliding back wheel, or one spinning on loose ground, throws the ground up behind
     // it, more the faster it is going. Pavement gives a little grey grit, water a splash; in a puddle it is mostly water (above).
-    const sliding = riding && bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
+    const sliding = riding && bike.grounded && speed > 1.5 && (bike.skid || bike.scuff || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
     if (sliding) {
       const surf = bike.surface, color = surf === 'water' || surf === 'ice' || ((bike.snow > 0.3 || bike.snow > 0.05 && bike.kept === 'trail') && surf !== 'road') ? 0xdfeef0 : surf === 'road' ? 0x6a6a6e : world.SURFACES[surf]?.color ?? 0x8a6a4a;
       // Kicked out on a berm it digs into the bank: far more dirt, thrown up and out over the top, most of it as the back steps out.
       const bank = bike.bankKick && bike.skid && surf !== 'road' ? Math.max(0.3, 1 - (bike.skidFor || 0) / 0.6) : 0;
       owed += dt * (Math.min(90, speed * (surf === 'road' ? 2 : 9)) + 330 * bank) * (wetIn > 0.05 ? 0.3 : 1);
-      const rx = bike.x - fx * 0.5, rz = bike.z - fz * 0.5, side = Math.sign(bike.drift || bike.steer || 1);
+      const face = bike.heading + bike.flip, rx = bike.x + (bike.scuff ? Math.sin(face) : -fx) * 0.5, rz = bike.z + (bike.scuff ? Math.cos(face) : -fz) * 0.5, side = Math.sign(bike.scuff ? bike.aroundWay : bike.drift || bike.steer || 1);   // the tyre that is sliding: the front one in a J-turn
       for (; owed >= 1; owed--) {
         const out = (Math.random() - 0.2) * side * (1.6 + 3 * bank), back = 0.25 + Math.random() * 0.4;
         kick(rx + (Math.random() - 0.5) * 0.2, rz + (Math.random() - 0.5) * 0.2, world.height(rx, rz) + 0.05,

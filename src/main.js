@@ -7174,11 +7174,11 @@ function skiFrame(dt, pad, now) {
   skiing.holds(railHand(dt, pad, skiing.smokeAt(), skiing.handFree()));      // a drink, a smoke or a bite, as on the bike: L3, or V N Y T
   weatherNow(dt);
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
-  // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose.
+  // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose, and ✕ or W pops off them.
   const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0), pressed = k => pad?.pad.buttons[k]?.pressed ? 1 : 0;
   // The right stick is the feet while they are on the snow (J and L on the keys slide), and looks round and picks the grab when they are not; R2 slides by how far it is pulled, L2 tucks. As the boards have it (boarding.js).
   const feet = skiing.feet(), low = pad?.pad.buttons[6]?.value ?? 0, squeeze = skiing.squeezed(pad?.pad.buttons[7]?.value ?? 0, i.steer), asks = skiing.asks(pad?.pad.axes[2] || 0, pad?.pad.axes[3] || 0, dt), look = feet ? 0 : 1;
-  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, low, brake: Math.max(i.brake, i.front, i.rear, squeeze.brake), slide: Math.max(-1, Math.min(1, (asks.slide || squeeze.slide) + held('KeyL') - held('KeyJ'))), flick: asks.flick, ease: asks.ease, back: down, press: Math.max(held('KeyE'), pressed(5)) - Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: Math.max(+(i.hopHeld || i.hop), asks.hop), pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
+  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, low, brake: Math.max(i.brake, i.front, i.rear, squeeze.brake), slide: Math.max(-1, Math.min(1, (asks.slide || squeeze.slide) + held('KeyL') - held('KeyJ'))), flick: asks.flick, ease: asks.ease, back: down, nose: Math.max(held('KeyE'), pressed(5)), tail: Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: Math.max(+(i.hopHeld || i.hop), asks.hop), pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
   if (got.tricks.length) tricks(got.tricks);
   riding.kick = Math.max(riding.kick, got.kick);
   skiing.draw(dt, firstPerson());
@@ -7380,10 +7380,10 @@ function getDown() { if (horseback.canStop()) { horseback.stop(); firstFrame = t
 const skisHere = lines => (!SECOND || second?.skis) && (lines.some(o => !o.l.boat && o.l.kind !== 'cable') || nearGarage() || talkTo() >= 0) && skiing.season(bike.x, bike.z);
 // How to ski, said once with keys and once with a controller: the first time each is used on skis.
 function skiWords() {
-  const how = padSeen ? 6 : 4; if ((state.ski?.told ?? 0) >= how) return;
+  const how = padSeen ? 7 : 5; if ((state.ski?.told ?? 0) >= how) return;
   (state.ski ??= { runs: 0, fell: 0, top: 0, best: {} }).told = how;
   if (BARE) toast(padSeen ? 'Left stick turns. ✕ skates, L2 tucks. R2 slides, and all of it stops.' : 'A and D turn. W skates, then tucks. S stops.', 6);      // only what gets you down: the rest was seven lines over somebody talking
-  else toast(padSeen ? 'On skis. Left stick turns; ✕ skates, L2 tucks. R2 slides, a little for a little, all of it stops; so does the right stick across: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: steer a little to turn on it, all the way to spin, slide to slash; any lip throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose: over any lip it throws you up. Hold Space and let go to jump.', 11);
+  else toast(padSeen ? 'On skis. Left stick turns; ✕ skates, L2 tucks. R2 slides, a little for a little, all of it stops; so does the right stick across: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: steer a little to turn on it, all the way to spin, slide to slash, ✕ to pop off it; any lip throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose, and press W to pop off it; over any lip it throws you up. Hold Space and let go to jump.', 11);
 }
 function skisOn(loan) {
   if (loan) lent.add('ski'); else lent.delete('ski');
@@ -7867,7 +7867,9 @@ function yourRide(input, dt, pad, drive = null) {
   magic.after(dt);
   magicMesh.frame(dt, { flowers: can('bloom') });
   sparks(bike, dt);
-  if (bike.skid) skidMark(bike.x - Math.sin(bike.heading) * 0.46, bike.z - Math.cos(bike.heading) * 0.46); else markFrom = null;
+  if (bike.skid) skidMark(bike.x - Math.sin(bike.heading) * 0.46, bike.z - Math.cos(bike.heading) * 0.46);
+  else if (bike.scuff) skidMark(bike.x + Math.sin(bike.heading + bike.flip) * 0.5, bike.z + Math.cos(bike.heading + bike.flip) * 0.5);   // the front tyre's, in a J-turn
+  else markFrom = null;
   inTheSaddle = true;
   return was;
 }
@@ -7921,7 +7923,7 @@ function rideView(dt, pad, mesh, fresh, from = null, who = state) {
 function levers(on) {
   if (!triggers.connected()) return;
   on = on && state.settings.leverFeel && !bike.tune?.brakeless;
-  const rearT = on ? (bike.skid && bike.grounded && Math.hypot(bike.vx, bike.vz) > 1 ? 'buzz' : 'lever') : 'off', frontT = on ? (riding.frontEdge > 0.6 ? 'buzz' : 'lever') : 'off';
+  const rearT = on ? (bike.skid && bike.grounded && Math.hypot(bike.vx, bike.vz) > 1 ? 'buzz' : 'lever') : 'off', frontT = on ? (riding.frontEdge > 0.6 || bike.scuff ? 'buzz' : 'lever') : 'off';
   state.settings.swapBrakes ? triggers.frame(frontT, rearT) : triggers.frame(rearT, frontT);
 }
 // What of this world is lent to whoever directs a scene on the stories' stage (second/outdoors.js): the second story, and the repairs' own scenes (moments.js).
@@ -8364,7 +8366,7 @@ renderer.setAnimationLoop(now => {
   seasonNow(dt);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
-  if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
+  if (bike.wheelie > 0.15 && !bike.around && !bike.rev) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
     // A manual (front up with no pedalling the whole way) pays every 50 ft; a wheelie every 80.
     const each = (pedalledUp ? 80 : 50) / US.FT, kind = pedalledUp ? 'Wheelie' : 'Manual';
@@ -8394,7 +8396,7 @@ renderer.setAnimationLoop(now => {
     backRun = 0;
   }
   const doing = bike.looped ? bike.crash : bike.grind ? `${bike.grind.back || bike.fakie ? 'fakie grind' : bike.grind.kind.toLowerCase()} ${US.feet(bike.grind.run)}` : riding.air > 0.15 ? (bike.twirl ? bike.twirl === 'bar' ? 'barspin!' : 'tailwhip!' : bike.pose ? bike.pose.toLowerCase() : bike.flipDir ? bike.flipDir > 0 ? 'backflip!' : 'front flip!' : Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
-    : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.stall ? bike.stall.replace('!', '').toLowerCase() : bike.fakie ? 'fakie' : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
+    : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.stall ? bike.stall.replace('!', '').toLowerCase() : bike.fakie ? bike.around ? bike.around === 'front' ? 'J-turn' : bike.around === 'pop' ? 'pop around' : 'half cab' : bike.rev ? 'reverse manual' : 'fakie' : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${US.feet(backRun)}` : bike.skid ? (skidRun >= 3 ? `skid ${US.feet(skidRun)}` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.

@@ -78,7 +78,7 @@ export const YEAR_STEPS = {
   sept: [['pin', 'Only us']],
   winds: [['still', 'Not a breath'], ['four', 'Four winds'], ['tower', 'Which way it points'], ['out']],
   sky: [['stuck', 'Shut since April'], ['up'], ['valve', 'It takes two'], ['down'], ['full', 'Any minute'], ['after']],
-  wet: [['drop', 'A wet thing'], ['rain', 'The rain'], ['after']],
+  wet: [['drop', 'A wet thing'], ['rain', 'The rain'], ['ebb', 'Our share'], ['after']],
   last: [['under', 'Does anybody mind?']],
   before: [['line', 'The night before you came'], ['ride', 'In no hurry'], ['window', 'It’s only the cat'], ['after']],
   first: [['papers', 'Two newspapers']],

@@ -38,6 +38,7 @@ import { LOCALS } from './locals.js';
 import { SIDE, TREE, DAY, GROW } from './words.js';
 import { mapped, growsOf } from './growing.js';
 import { reach, up, STEPS } from './pace.js';
+import { drills } from './drills.js';
 
 const PI = Math.PI, WOOD = 0x8a6640, PALE = 0xb98a52, IRON = 0x3a3f44, PAY = quest(4);
 const bikeFor = () => normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
@@ -243,7 +244,7 @@ export function besides(D) {
   const strung = function* () { const seen = new Set(hung(MAP_ID, state, noted)); for (;;) { const l = hung(MAP_ID, state, noted), id = l.find(k => !seen.has(k)); if (id) { seen.add(id); const n = l.length; yield* S.wait(0.6); yield* hush(); S.say(SIDE.strung(SIDE[id]?.thing ?? SIDE.lent[id], n, n < THREE_OF && sends(MAP_ID) ? THREE_OF : NINE[MAP_ID].length), 5); keep(); yield* S.wait(2); } yield* S.wait(0.5); } };
   const going = new Set();
   S.par((function* () {
-    while (!S.quiet) yield; if (MAP_ID === 'tutorial') { shelf(D, all); bones(D, { at: list.find(q => q.id === 'signs').at, signs: () => all.signs, folk: kit.folk, who, murmur: kit.murmur, stand, keep, part: c.part, mission: m => { if (m) now.bones = m; else { delete now.bones; unfollow('bones'); } } }); window.yearEvening = c.part === 'dusk'; } S.par(news()); if (spoken('sprout', c)) S.par(sprout(D, { hush, keep })); S.par(keepers(D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween, bike: bikeFor })); reach(state, c.part, c.step); S.par(mapped(D, { c, hush, keep })); S.par(lending()); if (NINE[MAP_ID]) S.par(strung());
+    while (!S.quiet) yield; if (MAP_ID === 'tutorial') { shelf(D, all); bones(D, { at: list.find(q => q.id === 'signs').at, signs: () => all.signs, folk: kit.folk, who, murmur: kit.murmur, stand, keep, part: c.part, mission: m => { if (m) now.bones = m; else { delete now.bones; unfollow('bones'); } } }); window.yearEvening = c.part === 'dusk'; } S.par(news()); if (spoken('sprout', c)) S.par(sprout(D, { hush, keep })); S.par(keepers(D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween, bike: bikeFor })); reach(state, c.part, c.step); S.par(drills(D, { now, who, spot, chat, stand, keep, hush, chime, tween })); S.par(mapped(D, { c, hush, keep })); S.par(lending()); if (NINE[MAP_ID]) S.par(strung());
     for (;;) { for (const q of list) if (!going.has(q.id) && (all[q.id]?.done ? q.open(c) && wordsOf(q) !== 'sketches' : q.open(c))) { going.add(q.id); all[q.id] ??= {}; S.par(RUN[q.id](q, SIDE[wordsOf(q)])); } yield* S.wait(1); }
   })());
   // Trees come up as the story goes on (pace.js), all that do at once said once; and a new step that opens more in the ones you have.

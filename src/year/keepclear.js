@@ -13,6 +13,6 @@ export function keepClear(map) {
     else if (Array.isArray(v)) { if (key === 'route') way(v); else for (const q of v) look(q, key, room); }
     else if (v && typeof v === 'object') { if (typeof v.x === 'number' && typeof v.z === 'number') add(v.x, v.z, v.r ?? room); for (const [k, q] of Object.entries(v)) look(q, k, v.r ?? room); }
   };
-  look(YEAR_PLACES[map]); look(list.SIDES[map]); look(list.KEEPERS?.[map]);
+  look(YEAR_PLACES[map]); look(list.SIDES[map]); look(list.KEEPERS?.[map]); look(list.DRILLS?.[map]);
   return out;
 }
