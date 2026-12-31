@@ -75,7 +75,8 @@ export function* cloud(D, q, W, H) {
       if (Math.random() < dt * 1.5 && d < 30) sound.tone({ noise: true, freq: 2400, len: 0.5, vol: 0.012 * (1 - d / 30) });
     }
   })());
-  yield* meet(q, W, hy);
+  // It rains nowhere from April to September, but under this one.
+  yield* meet(q, W, hy, ['fair', 'ball', 'low', 'carry', 'winds', 'sky'].includes(H.part) ? [W.dry, ...W.ask.slice(1)] : W.ask);
   if (!s.done) {
     let said = 0; while (!mine && G.length < 3) { yield; aim(q, W.goal, { x, z }); if (far(x, z) < 5.5) { mine = true; H.chime(740, 0.8); S.say(W.hello, 2.6); } }
     while (G.length < 3) {
