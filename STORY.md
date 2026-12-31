@@ -14,18 +14,31 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 
 ## Who is in it
 
-| Who | What they want | Where they end |
-|---|---|---|
-| You | To fix everything and go home | You have a ticket home and no hurry to use it |
-| Wren | One more day of the best summer there was | Home, on a day nobody has seen yet |
-| Hal, station | To have said goodbye | Gets to say "you're late", and wants the goodbye back |
-| Pim, 8 | To race you on a Saturday | Races you on a Saturday |
-| Dot and Walt | A game of dominoes, a fish, no fuss | It was a six |
-| Edie and Frank, Wrenchberg | The lifts going. Frank says one word at a time | Frank starts the race |
-| Dee and Mo, High Flange | One more catch, one more throw | Ninety-one, and "I make it forty" |
-| Casper and Zelda, Old Chainstay | The Fish. The straight house | The lake back under them |
-| Augusta and Leopold, The Big Ring | To be right about the vane | Rained on |
-| In the book: Joan, Gail, Emil, Bea | Joan has the job and goes missing; Emil wants one more lunch with Bea | Joan is fetched home; Emil has the lunch and lets the puddle be filled |
+| Who | Wants | Why | Where you see the why | Where they end |
+|---|---|---|---|---|
+| You | To fix everything and go | Once it all works, nobody needs you, so you leave first. You did the same at home | `day.morning`, `before.window` | Nothing left to fix, and Pim wants to know about next Saturday |
+| Wren | One more day of the best summer there was | The last pothole filled is the end of summer, and all of it is still there in the water | `ball.best`, `ball.aug1` | Home, on a day nobody has seen yet |
+| Hal, station | To have said goodbye | Wren left one night without a word: "She never left me one" | `bridge.over`, `april.light` | Wants the goodbye back, and goes away till Sunday |
+| Pim, 8 | You, on a Saturday | You fixed the bike. Wren said "when the list's done" too, and then was gone | `dusk.stand`, `march.ring` | Races you on a Saturday |
+| Dana | Somebody to ride the bike she saved, and to know how they like to sit | A bike just wants to go out, and nobody had asked for one | `dusk.platform`, `dusk.bike` | "I SAID you would" |
+| Dot | Her tulips, and a game that gets finished | It has been stuck since Tuesday; the drain keeps the water in and the shops out | `dusk.table`, `dusk.street` | "Don't start. They're racing" |
+| Walt | His spot on the bridge | It is the one place where nothing moves | `dusk.yours`, `bridge.deck` | It was a six |
+| Nell | Her boat out | She came in for bread in August | `bridge.deck` | Out |
+| Edie | The lifts going | Frank was the champion, three times, and there is snow | `slope.down` | Hears him |
+| Frank | One more run | It is snowing | `slope.fire` | Says "Go" |
+| Ferris | His fire back | Without it he has nothing to do and no idea what month it is | `wren.fire` | Brings the fire |
+| Dee | One more catch, and somebody to teach | It is the best day there is, and she has a spare | `day.lift`, `march.cups` | Ninety-one |
+| Mo | To see it go IN | It goes IN | `march.throws` | "I make it forty" |
+| Wim | The ball back up | He was sat there when it fell, and there is nothing to judge without it | `march.change`, `fair.axle` | The fair is open |
+| Casper | To fish for the Fish, not to catch him | Nineteen years: "Hello, you" | `low.fish` | "Any minute" |
+| Zelda | The house straight | Everybody else's is | `low.jobs` | It is |
+| Olive | Water in the pump | No water, no coffee. No coffee, no town | `low.jobs` | On the house |
+| Linnet | Her plane off the ground | She landed for lunch in May and the lake went | `low.jobs`, `sky.stuck` | Floating |
+| Philo | Somebody for the other handle | It takes two, and everybody else went in out of the rain | `sky.valve` | The sun |
+| Augusta and Leopold | To be right about the vane | The wind has stopped, and each of them knows why | `winds.still` | Rained on |
+| Emil, in the book | One more lunch with Bea | She was lost while they were out for the peas, and he never got the last one | `soup.ask` | Has it, and lets the puddle be filled |
+| Joan, in the book | To get everybody home | She digs the holes and lights them so people can find the way, and sat down in the snow putting the cones out | `real.found`, `flat.four` | Fetched home |
+| Gail, in the book | Joan back, then the road closed | It is her crew | `real.heat`, `flat.gravel` | All but one |
 
 ## The rules of the water
 
@@ -476,6 +489,8 @@ Written there: not yet
 > **Hal:** I could see your lamps from my bed. I’ve had to put up a curtain.  
 > **Hal:** Your bag’s still packed.  
 > **You:** I’m only here till the list’s done.  
+> **Hal:** And then?  
+> **You:** Then it all works. Nobody needs me.  
 > **Hal:** Here. These came with the job.  
 > ▸ *Take the wrenches*  
 > **Hal:** Now turn your list over.  
@@ -1533,7 +1548,7 @@ Sets up: mending dries them; the Saturday race.
 > **Pim:** There’s ONE. It’s on your list.  
 > **Pim:** Are you ever here on a Saturday?  
 > **You:** When the list’s done.  
-> **Pim:** Okay.  
+> **Pim:** Wren said that.  
 > **Hal:** Come home. We’ll look.  
 > ▸ *Hang up*
 
@@ -1902,6 +1917,7 @@ Heard: Joan.
 Sets up: somebody went and got her: what you do for Wren.
 
 > **You:** Joan?  
+> **Joan:** I came to put the cones out. Then I sat down for a minute.  
 > **Joan:** You came in after me.  
 > **You:** Where’s your coat?  
 > **Joan:** You’ve got it on.  
@@ -2706,7 +2722,9 @@ In any order: a horn forty feet long with Frank and Edie, a paper fish the size 
 
 Heard: Edie, Frank, Dee, Mo, Dot, Walt, Casper, Zelda, Everybody.
 
-Sets up: she didn’t go back in (homeward.round).
+Sets up: she didn’t go back in (homeward.round), and is looking for the rain that gets her home.
+
+Written there: W. / September 2 / Looking for rain / W. / September 9 / Sweater on! / W. / September 17 / LEAVES / W. / September 30 / Never been this late
 
 > ◎ The north wind, at the Alm  
 > ◎ The east wind, on Pine Beach  
@@ -3069,7 +3087,9 @@ Pays off: out.seat: how the book got there.
 > **Wren:** You’ve got a cat?  
 > **You:** No. I looked for it for an hour.  
 > **Wren:** Who’s seeing you off?  
-> **You:** Nobody. I didn’t tell anybody.
+> **You:** Nobody. I didn’t tell anybody.  
+> **Wren:** Why not?  
+> **You:** There was nothing left to fix.
 
 ### 178. Between scenes `before.after`
 
@@ -3268,6 +3288,8 @@ Pays off: “then you can go home”; goodbye (april.light).
 > ▸ *It makes a good bookmark*  
 > **You:** Any day?  
 > **Hal:** That’s what it says.  
+> **You:** There’s nothing left to fix.  
+> **Hal:** No. Pim wants to know about next Saturday.  
 > **You:** Where are you going?  
 > **Hal:** Wrenchberg. Frank says it’ll snow.  
 > **You:** When are you back?  
