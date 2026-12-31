@@ -2538,7 +2538,7 @@ export function rimWalls(part, R, hw, M, { n = 32, words = true } = {}) {
       for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const k = from + i * 3 + j; idx.push(k, k + 3, k + 1, k + 1, k + 3, k + 4); }
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide })); m.userData.keep = true; g.add(m);
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide, forceSinglePass: true })); m.userData.keep = true; g.add(m);
   }
   return g;
 }
