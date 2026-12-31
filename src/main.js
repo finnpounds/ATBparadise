@@ -249,6 +249,7 @@ import { layBeach } from './beachspots.js';
 import { layCamps } from './campspots.js';
 import { MODERN, layModern, modernWays } from './modern.js';
 import { layTrade, TRADE } from './trade.js';
+import { MOWN as HURRY_MOWN } from './hurry/shops.js';
 import { layBoards } from './bounties.js';
 import { layArt, ART } from './art.js';
 import { createKenMode } from './kenmode.js';
@@ -1269,7 +1270,7 @@ function retile(x, z, r) {
   for (const p of PATCHES) keep.push([p.x, p.z, 0.9]);   // nothing worth picking is lost in tall grass (forage.js)
   for (const B of world.BOGS) for (let u = B.d / 2 - B.w / 2; u <= B.w / 2 - B.d / 2 + 4; u += 4) keep.push([B.x + Math.sin(B.a ?? 0) * u, B.z + Math.cos(B.a ?? 0) * u, B.d / 2 + 2]);   // the cranberry beds
   for (const F of FIELDS) for (let u = -F.c.hx; u <= F.c.hx; u += 6) for (let v = -F.c.hz; v <= F.c.hz; v += 5) keep.push([...toWorld(F, u, v), 5]);   // the paintball fields are mown
-  keep.push(...world.MOWN);
+  keep.push(...world.MOWN); if (HURRY) keep.push(...HURRY_MOWN[MAP_ID] ?? []);
   keep.push(...ART.mown);
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
 }
@@ -2849,7 +2850,7 @@ window.bells = bells;
 function ringBell(say = true) {
   const b = PARTS.bell.find(p => p.id === state.build.bell), t = performance.now() / 1000, at = here();
   if (!b || b.id === 'none') { if (railbiking?.on()) railbiking.ring(); else if (say) toast('No bell on this bike: Parts › Bike › Accessories.', 3); return; }
-  sound.ring(b.id, b.pitch); railbiking?.rang(b.pitch); trials?.bell(at.x, at.z);
+  sound.ring(b.id, b.pitch); hurry?.rang(); railbiking?.rang(b.pitch); trials?.bell(at.x, at.z);
   bells.ring(t, at.x, at.z, b.pitch, !(sprint || alleycat || activities.racing() || meetups.racing() || dares.run() || atParty() || shower > 0.6 || Math.hypot(bike.vx, bike.vz) > 7));
 }
 function bellFrame() {

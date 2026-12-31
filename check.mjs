@@ -4886,7 +4886,7 @@ if (OPEN.includes(MAP_ID)) {
     for (const [id, K] of Object.entries(STOCK)) if (K.floor.reduce((n, q) => n + q[1], 0) < 30 || K.hello.length < 4 || !K.blurb) bad.push(`${id} is half empty`);
     for (const [name, id] of Object.entries(KEEPS)) if (!STOCK[id]) bad.push(`${name} keeps nothing`);
     for (const P of Object.values(PLACES).flat()) if (!STOCK[P.kind] || !LOOKS[P.look]) bad.push(`${P.name} is no shop`);
-    const mine = { ridgegap: 3, driftless: 4 }[MAP_ID] ?? 0; if (world.WORKSHOPS.filter(w => KEEPS[w.name]).length !== mine) bad.push('a shop it names has gone from the map');
+    const mine = { ridgegap: 3, driftless: 4, strade: 3 }[MAP_ID] ?? 0; if (world.WORKSHOPS.filter(w => KEEPS[w.name]).length !== mine) bad.push('a shop it names has gone from the map');      // (Marginal Gains is trade.js's own, laid later)
     if (world.WORKSHOPS.some(w => w.stock || STOCK[w.kind])) bad.push('one of them is in the game without ?hurry');
     expect(!bad.length, `No Hurry's shops: ${bad.join('; ')}`);
   }
@@ -4902,9 +4902,15 @@ if (OPEN.includes(MAP_ID)) {
       whole(`${f.id} ${a}${b}${c}`, s.build); if (s.hurry.step !== 'plan') bad.push('three picks and no plan');
       if (a + b + c === 3) { const mine = JSON.stringify(s.build); L.borrow(s, 'Bix'); if (L.giveBack(s) !== 'Bix' || JSON.stringify(s.build) !== mine || s.hurry.lent) bad.push('your bike does not come back'); }
     }
-    const stood = { ridgegap: [L.HOME.pile, L.HOME.Bix, L.HOME.Hetty, L.CAMP, ...L.JOBS.flatMap(j => [j.at, j.to, j.from].filter(Boolean)), ...L.DEAD], driftless: [L.MORNING, L.MORNING.start, L.ENDS, ...[...L.DOWN, ...L.ARRIVED].map(([x, z]) => ({ x, z }))] }[MAP_ID] ?? [];
+    // The second leg (hurry/leg2.js): friends' bikes, every bike you could build for Arvid, the jobs' people, and the two maps' places.
+    const two = await import('./src/hurry/leg2.js'); for (const [n, B] of Object.entries(two.BIKES2)) whole(n, B.build);
+    { let n = 0; const go = picks => { const c = two.choices(picks); if (picks.length === two.BUILD.length) { n++; whole(`Arvid's ${picks}`, two.arvids(picks)); return; } if (c.length < 2) bad.push(`one choice for Arvid after ${picks}`); for (const o of c) go([...picks, o.id]); }; go([]); if (n < 100) bad.push('few bikes for Arvid'); }
+    { const s = { owned: owned(), settings: {}, weather: {}, caps: 0 }; L.begin(s); const H = s.hurry; Object.assign(H, { step: 'done', stump: 1, gave: ['bell', 'x'], asked: 'mine', left: [['bell', 'x', 1]] }); L.turn(H); L.turn(H); if (H.stump || H.gave || H.asked || !H.first?.stump || H.left.length !== 1) bad.push('the second night does not start clean');
+      if (L.goal(s, 'driftless')?.target.x !== two.CAMP2.x) bad.push('a finished first leg has nowhere to go'); for (const j of two.JOBS2) { H.jobs = { [j.id]: 'on' }; if (!L.goal(s, j.map) || !L.missions(s, j.map).length) bad.push(`${j.id} has no goal`); } H.jobs = { arvid: 'done' }; H.arvid = two.BUILD.map(q => q.ids[0]); H.step = 'wake2'; for (const who of L.friends(H)) { const mine = JSON.stringify(s.build); L.borrow(s, who); if (L.giveBack(s) !== who || JSON.stringify(s.build) !== mine) bad.push(`${who}'s bike does not go back`); } }
+    const stood = { ridgegap: [L.HOME.pile, L.HOME.Bix, L.HOME.Hetty, L.CAMP, ...L.JOBS.flatMap(j => [j.at, j.to, j.from].filter(Boolean)), ...L.DEAD], driftless: [L.MORNING, L.MORNING.start, L.ENDS, ...[...L.DOWN, ...L.ARRIVED].map(([x, z]) => ({ x, z })), two.CAMP2, ...two.JOBS2.filter(j => j.map === 'driftless').flatMap(j => [j.at, j.from, j.to, j.post, j.stand].filter(Boolean))],
+      strade: [two.MORNING2, two.MORNING2.start, two.ENDS2, ...[...two.DOWN2, ...two.ARRIVED2].map(([x, z]) => ({ x, z })), ...two.JOBS2.filter(j => j.map === 'strade').flatMap(j => [j.at, j.table])] }[MAP_ID] ?? [];
     for (const p of stood) if (world.surfaceAt(p.x, p.z) === 'water' || world.nearestPath(p.x, p.z)[0] > 45) bad.push(`nobody gets to ${p.x}, ${p.z}`);
-    expect(!bad.length, `No Hurry's first leg: ${[...new Set(bad)].slice(0, 6).join('; ')}`);
+    expect(!bad.length, `No Hurry's two legs: ${[...new Set(bad)].slice(0, 6).join('; ')}`);
   }
   const { STATION } = await import('./src/venues.js');
   const back = STATION?.arrive;
