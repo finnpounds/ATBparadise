@@ -55,12 +55,22 @@ export const STOCK = {
     ['I raced on that one. I lost on that one, too.', 'It’s not old. It’s finished.', 'Polish it on Sundays. On Mondays, ride it in the rain.', 'Too much? There’s a co-op in Kilbrae. Same thing, more rust, half the crying.'], { forks: [3, old(1992)] }),
   lapiana: shop('Tires, tape, bottles, and a pump by the coffee', 1.1, fresh, (p, s) => is('bottle', 'pump')(p, s) || s === 'grips' && says(p, /tape|cloth|cork|leather/i) || s === 'tyres' && by('tasso', 'oxcart', 'belleroute')(p),
     ['Coffee first. Then we look at the tire.', 'The pump’s free. The advice, you’ll hear it anyway.', 'White tape? On this road? You’re brave.', 'Those two on the Corso? Six years. Over a bell.'], { coffee: true }),
+  // ---- Tallstem: things for going downhill, soft tires in a hollow tree, klunkers, and color by the beach.
+  tanbark: shop('Hydraulic brakes, dropper posts, one ring up front', 1.4, fresh, (p, s) => p.year >= 2012 && g(p) >= 1 && g(p) <= 3 && (s === 'brakes' && !!p.hydraulic || s === 'levers' && !!p.hose || s === 'post' && !!p.drop || s === 'frame' && by('fogline', 'larry', 'ferris')(p) || is('rotors', 'hubs', 'rims', 'cassette', 'rearMech', 'shifters', 'cranks', 'rings', 'stem', 'bars', 'grips', 'pedals', 'saddle', 'chain', 'bottle')(p, s)),
+    ['One finger. You only need the one finger.', 'Push the button and the seat goes away. You’ll giggle. Everybody giggles.', 'Three rings up front? What do you do with the other two?', 'Bigger tires than mine? There’s a man in a tree.'], { forks: [4, p => p.year >= 2012], clip: true }),
+  goosepen: shop('Fat tires, inside a hollow tree', 1.15, fresh, (p, s) => s === 'tyres' && wide(p, 50) || s === 'rims' && p.inner >= 27 || s === 'pump',
+    ['Seventy-odd tires. Smell them all.', 'Squeeze it. No, lower. Like a peach.', 'The roof’s nine hundred years old. It leaks a bit in the middle.', 'The wheel isn’t round? Spindle Creek. Dead True. I just do soft.']),
+  bigtree: shop('Klunkers. Coaster brakes and cruiser bars', 0.7, worn(0.45, 0.3), (p, s) => old(1990)(p) && (s === 'hubs' && !!p.coaster || s === 'frame' && p.wheel === '26' || is('cranks', 'bars', 'stem', 'tyres', 'saddle', 'brakes', 'pedals')(p, s)) || by('marblehill', 'oddduck')(p),
+    ['It’s built to be dropped. Go on, drop it.', 'If the brake’s smoking, that’s how you know it’s working.', 'We rode these down that hill before anybody said you couldn’t.', 'You want it purple, go to the beach.'], { forks: [2, old(1990)] }),
+  blacksands: shop('Six small makers of this coast, and wax', 1.35, fresh, (p, s) => COAST(p),
+    ['Purple first. Then ask what it fits.', 'That’s not a scratch. That’s sand. It’s a feature.', 'It looks faster wet.', 'You hate purple? Camus, on Loch Ring. All silver. Very sad.']),
 };
 // Which shop keeps which, by the name on its door, for those that were there before.
 export const KEEPS = {
   'Gap Mills Cycle Works': 'gapmills', 'Main Street Cycles': 'mainstreet', 'Base Lodge Rentals': 'baselodge',
   'Esofea Feed Mill': 'esofea', 'Norskedal Bicycle Works': 'norskedal', 'Ridgeville Implement': 'ridgeville', 'Hegg Ridge Harness Shop': 'heggridge',
   'Marginal Gains': 'gains', 'Cicli del Corso': 'corso', 'Officina Gino': 'gino', 'Bar La Piana': 'lapiana',
+  'Tanbark Cyclery': 'tanbark', 'Goosepen Stump': 'goosepen', 'Big Tree Bike Co-op': 'bigtree', 'Black Sands Surf & Cycle': 'blacksands',
 };
 const kit = o => ({ head: 'none', socks: 'darn-tough', shoes: 'boots', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 172, ...o });
 // And those that are new here, as trade.js SPOTS. Found with tools/tradespots.mjs.
@@ -76,5 +86,5 @@ export const PLACES = {
       keep: { name: 'Ottoline', kit: kit({ top: 'tee-mustard', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'bun', hairColor: 'black', height: 171 }) } },
   ],
 };
-// Where the long grass is kept short for it (main.js, as a map's `mown`): under Arvid's new bike, round the fire by the tunnel, and in the tunnel's far mouth. [x, z, how far]
-export const MOWN = { driftless: [[-117.5, -634, 4], [-218, 190.5, 5]], strade: [[543, -672, 4], [549, -672, 4], [555, -672, 4]] };
+// Where the long grass is kept short for it (main.js, as a map's `mown`): under Arvid's new bike, round the fire by the tunnel, and in the tunnel's far mouth, under the grapes, and round Wynn's tree. [x, z, how far]
+export const MOWN = { driftless: [[-117.5, -634, 4], [-218, 190.5, 5]], strade: [[543, -672, 4], [549, -672, 4], [555, -672, 4], [-188.5, 661.5, 6], [-250, 548, 4.5], [-246, 548, 4.5], [-242, 548, 4.5]], redwood: [[231.3, 475, 6]] };
