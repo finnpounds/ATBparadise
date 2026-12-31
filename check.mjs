@@ -2327,6 +2327,30 @@ if (!process.env.MAP) {
   expect(jams.every(j => Math.abs(j.each / j.period - 1) < 0.08 && j.late < 0.09 && j.most >= 12), 'kendama circle: the beat does not find yours, or they are off it');
   // One jam is a dozen catches or so, and over 24 throws of the dice the slowest beat lands 80 to 84% of them, one jam in three under 75%: so all five are taken together.
   expect(jams.every(j => j.answers >= 1 && j.share > 0.6 && j.slips < 15) && jams.reduce((s, j) => s + j.share, 0) / jams.length > 0.85, 'kendama circle: what you land is not answered, or they drop it too much');
+  // Good Catch (goodcatch/day.js): day one can be landed from the first cup to the triple, and the flip button held is one, two or three turns, or nobody caught it.
+  {
+    const G = await import('./src/goodcatch/day.js'), dt = 1 / 60, day = G.createDay(), gk = K.createKendama({ rand: () => 0.5 }), hold = G.newHold();
+    const still = { x: 0, y: 0, toss: false, flip: false, alt: false };
+    const goDay = f => day.feel(gk.step(dt, G.holdSpin(hold, { ...still, ...f }, gk, dt)), gk), rest = (n, f) => { for (let i = 0; i < n; i++) goDay(f); };
+    Object.assign(gk, { state: 'ken_grip', y: K.HANG.ken });
+    rest(60);
+    for (const s of ['t n', 't L', 't F', 't B', 'f n', 't n', 't F', 't n', 't F', 't n', 't F', 't n', 't F', 't B', 't B', 't n', 't B', 't B', 't L', 't B', 't B', 't F', 't B', 't B']) doStep(s, gk, goDay, dt, 0.3);
+    rest(40, { alt: true }); rest(40);
+    for (const s of ['g n', 't B', 'f n']) doStep(s, gk, goDay, dt, 0.5);
+    const before = day.now?.id;
+    for (let i = 0; i < 120; i++) goDay({ flip: i < 24 });
+    const held = [0.05, 0.15, 0.35, 0.8].map(secs => {
+      const k = K.createKendama({ rand: () => 0.5 }), H = G.newHold(), go = f => k.step(dt, { ...still, ...f });
+      Object.assign(k, { state: 'tama_grip', y: K.HANG.tama });
+      for (let i = 0; i < 60; i++) go({});
+      doStep('t B', k, go, dt, 0.5);
+      for (let t = 0; t < 2.5; t += dt) for (const e of k.step(dt, G.holdSpin(H, { ...still, flip: t < secs }, k, dt))) if (e.type === 'land' || e.type === 'miss') return e.type === 'land' ? e.name : 'missed';
+      return 'nothing';
+    }).join(', ');
+    console.log(`  Good Catch: day one stops at ${day.now?.id ?? 'the end'}; held 0.05, 0.15, 0.35 and 0.8 s: ${held}`);
+    expect(before === 'triple' && day.over, `Good Catch: day one cannot be landed from start to end (stuck at ${day.now?.id})`);
+    expect(held === 'Jumping stick, Double jumping stick, Triple jumping stick, missed', 'Good Catch: the flip button held does not give one, two, three turns and a miss');
+  }
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
@@ -6944,7 +6968,7 @@ if (MAP_ID === 'homespoke') {
 // A material with a shader of its own still has to be handed the island's light (sky.js), or no mist or haze reaches it (Finn, 2026-12-25: stone walls and fences "look like they're floating").
 {
   const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), dark = [];
-  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js'))) {
+  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && !f.startsWith('goodcatch'))) {   // Good Catch's park is no island: a sky and haze of its own
     const lines = fs.readFileSync(new URL(f, src), 'utf8').split('\n');
     lines.forEach((l, i) => { if (/\.onBeforeCompile = (function|\(?\w+(, \w+)*\)? =>)/.test(l) && !/LIGHT|prototype\.onBeforeCompile\.call|patch\?*\.?\(?/.test(lines.slice(i, i + 4).join(' ').replace(/.*?onBeforeCompile = /, ''))) dark.push(`${f}:${i + 1}`); });
   }

@@ -122,12 +122,14 @@ const TALES = [['second', 'Second Best Day Ever', 'Twelve chapters, one winter',
   ...(OWNERS_ON ? [['owners', 'Seven Owners', 'Seven chapters, one bike, from 1974 to now', 'One bike, from 1974 to now, and everybody who had it.']] : []),
   ...(STUDY_ON ? [['study', 'Independent Study', 'Eight problem sets, one bike, September to May', 'You need one more class, and there is only one left.']] : []),
   ...(WATER_ON ? [['water', 'Standing Water', 'Eight chapters, eight potholes, and what is in them', 'A job with the road crew. It has rained all week.']] : []),
-  ...(TRAIN_ON ? [['train', 'The 8:15', 'Six chapters, on a horse, on the railway', 'You are the new conductor. The morning train is a horse.']] : [])];
+  ...(TRAIN_ON ? [['train', 'The 8:15', 'Six chapters, on a horse, on the railway', 'You are the new conductor. The morning train is a horse.']] : []),
+  ['catch', 'Good Catch', 'Day one: kendama with your friends in the park']];   // a page and a world of its own (goodcatch/main.js), with its own save
 async function stories() {
   for (let at = Math.max(0, TALES.findIndex(t => t[0] === STORY_ID)); ;) {
     if (TALES.length > 1) {
       at = await choose('Tales', '', [...TALES.map(t => [t[1], t[2]]), ['Back']], '', { start: at, back: TALES.length });
       if (at === TALES.length) return;
+      if (TALES[at][0] === 'catch') { location.search = '?catch'; await new Promise(() => {}); }
       tellStory(TALES[at][0]);
     }
     await tale(`${TALES[at][3]} A controller is best.`);

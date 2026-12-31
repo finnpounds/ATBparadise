@@ -586,6 +586,6 @@ window.loading = (() => {
 <div id="settings" hidden></div>
 <!-- cloudboot.js first, and wholly (it may bring a newer cloud save down), before the game reads the save. -->
 <!-- ?board in the address is the downhill longboard hill (src/boarding.js), by itself: no island is loaded and no save of the game's is touched. -->
-<script type="module">if (new URLSearchParams(location.search).has('board')) await import('./src/boarding.js'); else { await import('./src/cloudboot.js'); await import('./src/main.js'); }</script>
+<script type="module">const at = new URLSearchParams(location.search); if (at.has('board')) await import('./src/boarding.js'); else if (at.has('catch')) await import('./src/goodcatch/main.js'); else { await import('./src/cloudboot.js'); await import('./src/main.js'); }</script>
 </body>
 </html>
