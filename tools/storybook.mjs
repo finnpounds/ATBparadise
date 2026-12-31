@@ -92,7 +92,9 @@ function read(F, [a, b], out, seen, swap) {
 // ---- The steps of a part, and the code each one is. ----
 const words = loaded.get(join(SRC, 'year', 'words.js')), { YEAR, YEAR_STEPS } = await import(pathToFileURL(join(SRC, 'year', 'story.js')));
 const FILE = { ball: 'fair', wet: 'winds' }, BESIDE = /\/(kit|train|things|sheetart|places|lenders|keepers|sides|disclesson|learn|locals|gossip|teachers|street|firstbike)\.js$/;      // (a part that is the second half of another's file; and what is there the whole time and isn't the step itself)
-const ALSO = { 'winds.four': ['north', 'east', 'south', 'west'], 'fair.towns': ['wheel', 'lifted'] };      // scenes a step picks out of a table by their name, which reading can't follow
+const ALSO = { 'winds.four': ['north', 'east', 'south', 'west'], 'fair.towns': ['wheel', 'lifted'],
+  'ball.best': ['best:spike'], 'ball.aug1': ['august:first'], 'ball.second': ['best:again', 'best:chain'], 'ball.aug2': ['august:second'], 'ball.third': ['best:again', 'best:road'] };      // scenes a step picks out of a table by their name, which reading can't follow; file:name where they are another's
+const NOT = { 'ball.second': [words.BEST.times[0], words.BEST.times[2], words.BEST.again[1]], 'ball.third': [words.BEST.times[0], words.BEST.times[1], words.BEST.again[0]] };      // (one scene twice over, a line each: the other time's)
 const WATER = { book: 'holes', nights: 'night', soup: 'soup', real: 'real', flat: 'flat' };
 const TRAIN = { july: ['year/heat.js', 'july'], tank: ['year/heat.js', 'tank'], sept: ['year/falltrain.js', 'pinwheel'], last: ['year/falltrain.js', 'last'], first: ['year/falltrain.js', 'first'], out: 'seat', in: 'stop', over: 'late', arrive: 'stop', aboard3: 'aboard', aboard4: 'aboard', aboard5: 'aboard', mild: 'early' };
 export function lines(part, step) {
@@ -102,7 +104,8 @@ export function lines(part, step) {
   const m = [...F.code.matchAll(new RegExp(`\\{ id: '${step}', run: `, 'g'))].at(-1); if (!m) return null; const a = at + m.index + m[0].length, b = end(F, a, ','), src = F.code.slice(a, b).trim();
   const wet = WATER[part], swap = wet && words.PLAIN[part]; if (wet) { const G = file(join(SRC, 'water', `${wet}.js`)), g = G.fn.get(step === 'feel' && part === 'book' ? 'feel1' : step), own = F.fn.get(src), mine = own && /^\s*(?:function|\{|\)?\s*\{)/.test(F.code.slice(own[0], own[0] + 12)); if (mine) read(F, own, out, seen, swap); if (g && (!mine || /run\(|find\(q|of\(|step\(/.test(F.code.slice(...own)))) read(G, g, out, seen, swap); if (out.length) return tidy(out); }
   if (F.fn.has(src)) read(F, F.fn.get(src), out, seen, swap); else read(F, [a, b], out, seen, swap);
-  for (const id of ALSO[`${part}.${step}`] ?? []) { const f = F.fn.get(id); if (!f) return null; if (!seen.has(F.path + id)) { seen.add(F.path + id); read(F, f, out, seen, swap); } }
+  for (const id of ALSO[`${part}.${step}`] ?? []) { const [at, fn] = id.includes(':') ? id.split(':') : ['', id], G = at ? file(join(SRC, 'year', `${at}.js`)) : F, f = G.fn.get(fn); if (!f) return null; if (!seen.has(G.path + fn)) { seen.add(G.path + fn); read(G, f, out, seen, swap); } }
+  const not = NOT[`${part}.${step}`]; if (not) out.splice(0, out.length, ...out.filter(o => !not.includes(o.t)));
   return tidy(out);
 }
 // The same carriage does for every train: only what belongs to the one asked for.
