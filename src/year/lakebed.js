@@ -45,12 +45,13 @@ function pool(P = POOL) {
   g.size = k => { g.visible = k > 0.01; if (!g.visible) return; for (const s of parts) { const a = s.m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = s.base[i * 3] * P.a * s.k * k * (1 + 0.05 * Math.sin(5 * Math.atan2(s.base[i * 3], s.base[i * 3 + 2]) + P.u)), z = s.base[i * 3 + 2] * P.b * s.k * k; a.setXYZ(i, x0 + x, world.bedAt(x0 + x, z0 + z) + s.up, z0 + z); } a.needsUpdate = true; s.m.geometry.computeVertexNormals(); } };
   g.size(1); return g;
 }
-// The boats, where they were when it went out from under them: down on the bottom beside their piers, over on one side.
+// The boats, where they were when it went out from under them: down on the bottom beside their piers, over on one side. float(y): with the lake at y, each that has water enough is up on it, level, where it was tied; the rest lie as they lay.
 function aground(solids) {
-  const g = new THREE.Group(); MOORED.forEach((m, i) => {
+  const g = new THREE.Group(), all = []; MOORED.forEach((m, i) => {
     if (!world.lakeBed(m.x, m.z)) return; const o = motorMesh({ ...m, tied: true }), M = MOTORS[m.kind], side = i % 2 ? 1 : -1, big = m.kind === 'lobster';
-    o.position.set(m.x, world.bedAt(m.x, m.z) + (big ? 0.62 : 0.2), m.z); o.rotation.set(big ? -0.05 : 0.06, m.heading + 0.12 * side, (big ? 0.24 : 0.2) * side); g.add(o); solids.push([m.x, m.z, Math.sin(m.heading), Math.cos(m.heading), M.beam / 2, M.len / 2, big ? 2 : 1]);
-  }); g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); return g;
+    const rest = world.bedAt(m.x, m.z) + (big ? 0.62 : 0.2);
+    all.push(y => { const k = clamp((y - rest) / 0.5 + 1, 0, 1), over = 1 - k; o.position.set(m.x, Math.max(rest, y), m.z); o.rotation.set((big ? -0.05 : 0.06) * over, m.heading + 0.12 * side * over, (big ? 0.24 : 0.2) * side * over); o.updateMatrix(); }); g.add(o); solids.push([m.x, m.z, Math.sin(m.heading), Math.cos(m.heading), M.beam / 2, M.len / 2, big ? 2 : 1]);
+  }); g.float = y => { for (const f of all) f(y); }; g.float(-Infinity); g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); return g;
 }
 // The seaplane that came down on it in May (lake.js), on its wheels, with one wing low.
 export const PLANE = [15, 75.4];
@@ -67,7 +68,7 @@ export function theFish() {
 let hard = false;
 // far: whether there is still any water out in the middle. plane: the seaplane, stuck. but: [u, v] of a pile that a scene draws itself.
 export function lakebed(D, { far = true, but = null, plane = true } = {}) {
-  const { S } = D, P = piles(but), solids = [], boats = aground(solids), out = { posts: P.at, mud: S.add(cracks()), piles: S.add(P.mesh), boats: S.add(boats), plane: plane ? S.add(stranded(solids)) : null, pool: S.add(pool()), far: S.add(pool(FAR)) }; out.far.visible = far;
+  const { S } = D, P = piles(but), solids = [], boats = aground(solids), out = { posts: P.at, mud: S.add(cracks()), piles: S.add(P.mesh), boats: S.add(boats), plane: plane ? S.add(stranded(solids)) : null, pool: S.add(pool()), far: S.add(pool(FAR)) }; out.far.visible = far; boats.float(world.WATERS.find(w => w.name === 'Big Lake').y);
   if (!hard) { hard = true; for (const [u, v, y] of P.at) { const [x, z] = SLACK.at(u, v); world.addSolid(x, z, 0, 1, 0.16, 0.16, Infinity, SLACK.y - 0.25); } for (const [x, z, s, c, w, d, h] of solids) world.addSolid(x, z, s, c, w, d, Infinity, world.bedAt(x, z) + h); }
   return out;
 }

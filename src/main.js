@@ -3788,7 +3788,7 @@ window.pondlife = pondlife; window.shopDog = shopDog;
 if (!SECOND || BARE) layMarinas();      // not in the told stories, written without them
 // And there it is a dry July: the lake it stands in goes down as the story says (host.lake: metres).
 const parched = PARCHED ? world.dryLake('Big Lake') : -1;
-function lakeTo(drop) { if (parched < 0) return; world.setLake(drop); waterSheets[parched].position.y = world.WATERS[parched].y - SURFACE; movingWater.sink(parched, drop); }
+function lakeTo(drop) { if (parched < 0) return; world.setLake(drop); waterSheets[parched].position.y = world.WATERS[parched].y - SURFACE; movingWater.sink(parched, drop); boating.settle(); }
 if (parched >= 0) { retile(517, -725, 260); lakeTo(0); }
 // Last Chair, the ski town on Wrenchberg (lastchair.js): laid here too, with nothing after it that looks for open ground. In Explore and in Story mode.
 const lastChair = (!SECOND || BARE) && layLastChair() ? (await import('./lastchairTown.js')).createLastChair({ scene, state, bike, sound, mirror: MIRROR, toast: (...a) => toast(...a), activities: () => activities, talkCard: (...a) => talkCard(...a), save: () => save(), story: SECOND,
