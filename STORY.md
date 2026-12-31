@@ -384,8 +384,12 @@ The evening is yours. There is a card for what else there is to do.
 
 Sets up: the “cat” at the window: you, being followed (april.behind).
 
+> **You:** Help somebody, and they’ll teach you what they know.  
+> **You:** The drawbridge isn’t going anywhere. That’s what’s wrong with it.  
 > ▸ *Blocked solid.*  
-> ▸ *It’s not on the list.*
+> ▸ *It’s not on the list.*  
+> **You:** Hello? Is somebody there?  
+> **You:** It’s only a cat.
 
 ### 20. The drawbridge `dusk.yours`
 
@@ -1582,7 +1586,7 @@ Pays off: the pothole that says “not yet” (day.morning).
 > **You:** That’s October. That’s before I came.  
 > **You:** She left her shovel.  
 > **Pim:** So where is she?  
-> **You:** She was here, last fall. Then she went in again.  
+> **You:** She came to fill it. Then she looked in.  
 > **Hal:** One pothole. So that’s what she’d forgotten.  
 > **Hal:** I brought the gravel. Fill it, and you can go home.  
 > **You:** It’s the only way in.  

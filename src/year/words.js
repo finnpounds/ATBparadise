@@ -266,7 +266,7 @@ export const HOLE = {
   left: ['Hal: There’s one left. It’s on your list.'], lane: ['Hal: Lamp Lane. She’d never let me fill it.'],
   race: ['Pim: That one’s dry.', 'Pim: Dry.', 'Pim: That was a GOOD one. Dry.'], name: 'The last puddle',
   ask: ['Pim: Is she in there?'], look: 'Look in', see: ['That’s October. That’s before I came.', 'She left her shovel.'],
-  where: ['Pim: So where is she?', 'She was here, last fall. Then she went in again.'], forgot: ['Hal: One pothole. So that’s what she’d forgotten.'],
+  where: ['Pim: So where is she?', 'She came to fill it. Then she looked in.'], forgot: ['Hal: One pothole. So that’s what she’d forgotten.'],
   fill: ['Hal: I brought the gravel. Fill it, and you can go home.', 'It’s the only way in.', 'Hal: Then it’s the only way out.', 'Hal: What do I put?'], not: 'Not yet', said: ['Not yet.', 'Hal: That’s what she said.'],
   lamp: 'Leave a light on', so: ['So she can find it.'],
   shop: ['No puddles. I walked here in a straight line.', 'I can see your light from my bed. I’ve left the curtain open.'],

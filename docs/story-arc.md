@@ -27,7 +27,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 
 **A question for every chapter** (Finn, 2026-12-28, "okay good. do that", to: February to May keep their length and all four chapters, and each gets a question of its own, where all four used to end by sending you on after Wren.)
 - February: is she all right? Hal asks it in January (`JULY.so`), and you tell him in `THAW.hello`.
-- March: then why isn't she back? Asked at the end of February (`THAW.so`), answered at the pothole (`HOLE.where`): she was, in September, and went in again.
+- March: then why isn't she back? Asked at the end of February (`THAW.so`), answered at the pothole (`HOLE.where`): she came to fill it, looked in, and never filled it.
 - April: who rode out of the puddle on your first night? Asked as you look in (`APRIL.you`), answered by riding.
 - May: does she want to come home? Asked at the end of April (`APRIL.end`), answered by Wren (`FAIR.letter`, `FAIR.stay`).
 - The book's chapter seven no longer ends on March's "Not yet": Gail says the one that is left had better be watered, which is what July is about (`PLAIN.flat`).
@@ -67,7 +67,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - **Nobody says February before the thaw.** Hal's calls and New Year's Eve stop a step short (`CALL.so`, `EVE.gone`, `JULY.so`), so it's worked out on your own page (sheet.js), which grows from December's call on. Don't write a line that does the sum for them.
 - The back page of Wren's book says how the water works and no longer has a calendar: its puddles are "Here", "Before" and "Before that" (`RULES.places`).
 - **Wren's book is made up, partly from her own life.** She says so late on (`BEFORE.joan`): the potholes and what happened to Bea are real, Joan isn't (it was Walt's cat till 2026-12-31; Finn: "It's no longer the cat, since it's now his wife who vanishes"). Nobody on the islands has met Joan, and nothing may treat the book as Wren's real year.
-- **What she'd forgotten** (`THAW.left`) was the last pothole on her list: Hal says so in March (`HOLE.forgot`). And she was back in September with the shovel out, and went in again (`HOLE.where`). It used to say the summer dried the water up behind her.
+- **What she'd forgotten** (`THAW.left`) was the last pothole on her list: Hal says so in March (`HOLE.forgot`). And there is her shovel, still stood where she left it in August (`HOLE.where`; until 2026-12-31 you said she had been back in September and gone in again, which is not what she tells you at the fair). It used to say the summer dried the water up behind her.
 - The letter says "all down the line", not "every island": the story has five.
 - The words are Claude's. Not decided, so not built: whether new rain on a dried-up puddle starts its half year again, and a puddle that is only a puddle once you've finished there.
 
