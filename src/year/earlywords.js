@@ -24,8 +24,8 @@ export const MARCH = {
 export const LAKE = {
   title: 'May', full: 'That’s a lot of lake.', out: 'Out along the plank',
   luck: ['Any luck?', 'Casper: Any minute.'], ask: ['The fair needs a long rope.', 'Casper: End of the pier.', 'Zelda: It’s the LONGEST!'],
-  hers: ['Lottie: That’s Wren’s! She swims out to the end of it and back!', 'When?', 'Lottie: After the fair! Every year!', 'We need it for the ball.'], take: 'Pick up the rope', haul: 'Haul it in',
-  plane: ['Linnet: Is this lake always here?', 'Lottie: It’s never been anywhere ELSE!'], cloud: ['Linnet: And that?', 'Lottie: That’s TOPCAP! It’s a whole TOWN!'], cork: 'There’s a W cut in it.',
+  hers: ['Zelda: That’s Wren’s! She swims out to the end of it and back!', 'When?', 'Zelda: After the fair! Every year!', 'We need it for the ball.'], take: 'Pick up the rope', haul: 'Haul it in',
+  plane: ['Linnet: Is this lake always here?', 'Zelda: It’s never been anywhere ELSE!'], cloud: ['Linnet: And that?', 'Zelda: That’s TOPCAP! It’s a whole TOWN!'], cork: 'There’s a W cut in it.',
   goal: `Take the rope to ${MAPS.highflange.name}`, board: 'take the train', note: 'Everybody’s in Big Cup, and now there’s a rope', say: 'That’s the rope. No rush. They can’t start without it.', shop: ['It’s in the lake. Most things are.', 'It was up to the door in April, that lake.', 'That cloud came in April. It hasn’t moved.'],
 };
 // The five islands on Hal's line, in the order the train comes to them: on the front of Wren's list and of the timetable (kit.js). Hers, by the part of the story that brings you there; what was never written down stays blank.
