@@ -9412,6 +9412,15 @@ if (!process.env.MAP) {
     expect(barrel.about.own < -5 && /barrel/i.test(barrel.lands), 'kendama: a lunar barrel goes round inward');
     expect(lunar.lands === 'Pressure lunar' && Math.abs(lunar.about.own) < 0.6 && Math.abs(small.about.own) < 0.6 && side.lands === 'Pressure inward lunar' && Math.abs(side.about.own) > 2.5, 'kendama: a pressure is not on axis, or not sideways from big cup to inward lunar');
     expect(chop.high - chop.low > 0.08, 'kendama: a downspike does not follow through');
+    // An earth turn, a bird flip and a downspike's go over away from you, as a swing spike does, and toward you only with the inward button held (Finn, 2026-12-31).
+    const over = [['spiked', 0, -1, 1], ['spiked', 0, -1, 2], ['on_bird', 1, 0, 1], ['downspiked', 0, -1, 1]].flatMap(([from, x, y, n]) => [30, 60, 144].flatMap(fps => [false, true].map(inward => {
+      const st = KD.STATES[from], g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), o = { from, n, fps, inward, name: '', turned: 0 }; let was = null; Object.assign(g, { state: from, dest: from, prev: st.pose, pose: st.pose, y: KD.POSES[st.pose].at[1], tilt: KD.POSES[st.pose].hole });
+      for (let i = 0; i < 1.6 * fps; i++) { const t = i / fps, press = i === Math.round(0.4 * fps) || n > 1 && i === Math.round(0.52 * fps);
+        for (const e of g.step(1 / fps, { x: t > 0.3 ? x : 0, y: t > 0.3 ? y : 0, toss: press, inward: inward && t > 0.3 })) { kenEvent(e, g, G); if (e.type === 'land' || e.type === 'miss') o.name ||= e.name ?? e.why; }
+        const q = poseKen(g, G, at, 0.7, 1 / fps); if (was && !o.name) { const d = q.tamaQ.clone().multiply(was.invert()); o.turned += (d.w < 0 ? -2 : 2) * new T.Vector3(d.x, d.y, d.z).dot(q.R); } was = q.tamaQ.clone(); }
+      o.ok = (inward ? o.turned < -1.9 * n : o.turned > 1.9 * n) && /(earth turn|bird flip)$/i.test(o.name) && /^inward/i.test(o.name) === inward; return o; })));
+    console.log(`  earth turns, bird flips and downspike earth turns: ${over.length} go over away from you, or toward you with inward held`);
+    expect(over.every(o => o.ok), `kendama: an earth turn goes the wrong way over: ${JSON.stringify(over.filter(o => !o.ok))}`);
     // A kenflip from or to small cup is flipped with the ken straightened, spike away, and not round its own length ("small cup ken flips ... you straighten it, like you would do big cup").
     const flips = [['on_small', 'f', -1], ['on_small', 'f', 0], ['on_big', 'f', -1], ['on_small', 'ff', -1], ['on_small', 'fff', -1]].map(([from, how, x]) => film(from, how, x, 0));
     console.log(`  kenflips from and to small cup, how far the ken lies across you as it flips: ${flips.map(o => `${o.lands} ${o.across.toFixed(0)}`).join(', ')} degrees`);
