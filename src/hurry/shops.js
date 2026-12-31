@@ -64,6 +64,15 @@ export const STOCK = {
     ['It’s built to be dropped. Go on, drop it.', 'If the brake’s smoking, that’s how you know it’s working.', 'We rode these down that hill before anybody said you couldn’t.', 'You want it purple, go to the beach.'], { forks: [2, old(1990)] }),
   blacksands: shop('Six small makers of this coast, and wax', 1.35, fresh, (p, s) => COAST(p),
     ['Purple first. Then ask what it fits.', 'That’s not a scratch. That’s sand. It’s a feature.', 'It looks faster wet.', 'You hate purple? Camus, on Loch Ring. All silver. Very sad.']),
+  // ---- Loch Ring: things for a long way in bad weather, three-speeds, silver, and a blacksmith.
+  slowboat: shop('Racks, lights and big quiet tires, on a car deck', 1.25, fresh, (p, s) => is('cargo', 'fenders', 'light', 'headlamp', 'tail', 'bottle', 'pump', 'trailer')(p, s) && g(p) >= 1 || s === 'tyres' && wide(p, 40) && g(p) >= 1 && !(p.knob > 0.5) || is('hubs', 'rims')(p, s) && holes(p) && (s === 'rims' || g(p) >= 2) || s === 'shifters' && !!p.friction,
+    ['Where are you going first? Then we’ll do the second bit.', 'It’ll rain. Then it’ll stop. Then that was summer.', 'I had a ferry, and then I had a shop. Same boat.', 'Rack doesn’t fit? Rory, at the smiddy. He’ll hit it till it does.'], { coffee: true, forks: [2] }),
+  kilbrae: shop('Three-speeds, and what a teacher rode in 1962', 0.7, worn(0.45, 0.3), (p, s) => by('pemberton')(p) || s === 'hubs' && !!p.gears || old(1986)(p) && !SMALL.includes(s) && g(p) <= 2,
+    ['Three gears. Up, along, and home.', 'She rode that to school for forty-one years. She was the teacher.', 'It clicks when you coast and it clicks when you don’t. That’s two clicks for the price of one.', 'You want a saddle that’ll outlive you? Orla. Past the end of the street.'], { forks: [3, old(1986)] }),
+  camus: shop('Eight small makers, nearly all silver', 1.35, fresh, (p, s) => SILVER(p),
+    ['Look at your face in it. That’s how you know it’s done.', 'I don’t know what that one’s for, either. Isn’t it lovely?', 'Silver goes with everything. It goes with rain.', 'Hear that hum? That’s Bertil, up the road. He says he can’t hear it.'], { forks: [2, SILVER] }),
+  smiddy: shop('Forks, racks and anything else you can hit', 1, fresh, (p, s) => is('kickstand', 'fenders', 'trailer', 'bell')(p, s) || s === 'cargo' && says(p, /rack|rail|porteur|rear/i),
+    ['A fork’s a fork. Unless it’s for a pie. I know that now.', 'Hold that end. The other end.', 'I can bend it. I can’t bend it back.', 'Your brakes want moving? Give me ten minutes and stand over there.'], { forks: [12] }),
 };
 // Which shop keeps which, by the name on its door, for those that were there before.
 export const KEEPS = {
@@ -71,6 +80,7 @@ export const KEEPS = {
   'Esofea Feed Mill': 'esofea', 'Norskedal Bicycle Works': 'norskedal', 'Ridgeville Implement': 'ridgeville', 'Hegg Ridge Harness Shop': 'heggridge',
   'Marginal Gains': 'gains', 'Cicli del Corso': 'corso', 'Officina Gino': 'gino', 'Bar La Piana': 'lapiana',
   'Tanbark Cyclery': 'tanbark', 'Goosepen Stump': 'goosepen', 'Big Tree Bike Co-op': 'bigtree', 'Black Sands Surf & Cycle': 'blacksands',
+  'Kilbrae Bike Co-op': 'kilbrae', 'Camus Boat Shed': 'camus', 'Balnain Smiddy': 'smiddy',
 };
 const kit = o => ({ head: 'none', socks: 'darn-tough', shoes: 'boots', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 172, ...o });
 // And those that are new here, as trade.js SPOTS. Found with tools/tradespots.mjs.
@@ -85,6 +95,12 @@ export const PLACES = {
     { id: 'deadtrue2', look: 'wheels', kind: 'deadtrue', name: 'Dead True', x: 156, z: 110, a: -1.43,
       keep: { name: 'Ottoline', kit: kit({ top: 'tee-mustard', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'bun', hairColor: 'black', height: 171 }) } },
   ],
+  highland: [
+    { id: 'slowboat2', look: 'boat', kind: 'slowboat', name: 'Slow Boat Cycles', x: -432, z: 67, a: Math.PI,
+      keep: { name: 'Merrin', kit: kit({ top: 'fair-isle', bottoms: 'work-pants', shoes: 'work-boots', head: 'beanie' }), look: look({ skin: 1, hair: 'bun', hairColor: 'grey', height: 167 }) } },
+    { id: 'apiary2', look: 'apiary', kind: 'maker', by: 'apiary', name: 'Apiary', x: 793, z: -187, a: -0.74,
+      keep: { name: 'Bertil', kit: kit({ top: 'tee-mustard', bottoms: 'work-pants', head: 'straw-hat' }), look: look({ skin: 1, hairColor: 'blond', beard: 'full', height: 185 }) } },
+  ],
 };
 // Where the long grass is kept short for it (main.js, as a map's `mown`): under Arvid's new bike, round the fire by the tunnel, and in the tunnel's far mouth, under the grapes, and round Wynn's tree. [x, z, how far]
-export const MOWN = { driftless: [[-117.5, -634, 4], [-218, 190.5, 5]], strade: [[543, -672, 4], [549, -672, 4], [555, -672, 4], [-188.5, 661.5, 6], [-250, 548, 4.5], [-246, 548, 4.5], [-242, 548, 4.5]], redwood: [[231.3, 475, 6]] };
+export const MOWN = { driftless: [[-117.5, -634, 4], [-218, 190.5, 5]], strade: [[543, -672, 4], [549, -672, 4], [555, -672, 4], [-188.5, 661.5, 6], [-250, 548, 4.5], [-246, 548, 4.5], [-242, 548, 4.5]], redwood: [[231.3, 475, 6]], highland: [[793, -187, 11], [460, -80, 6.5], [466, -79, 3], [-416.4, 60.6, 2.5], [-556.5, 34, 3]] };

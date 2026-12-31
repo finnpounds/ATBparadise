@@ -1,10 +1,12 @@
-// No Hurry on screen (leg.js and leg2.js have who, where, the words and the rules): the pile, your friends, Clearanceville's four jobs, bikes left in the woods, the two camps, and the rides down from them. creek.js has the second leg's jobs, woods.js the third's. Made only with ?hurry.
+// No Hurry on screen (leg.js to leg5.js have who, where, the words and the rules): the pile, your friends, Clearanceville's four jobs, bikes left in the woods, the two camps, and the rides down from them. creek.js has the second leg's jobs, woods.js the third's, glen.js the fourth's, shed.js the end. Made only with ?hurry.
 // Nothing is drawn until you are near it, and it goes again when you leave.
 import * as THREE from 'three';
 import * as world from '../world.js';
 import * as L from './leg.js';
 import { createCreek } from './creek.js';
 import { createWoods } from './woods.js';
+import { createGlen } from './glen.js';
+import { createShed } from './shed.js';
 import { PARTS, title } from '../catalogue.js';
 import { bakeFlat, still } from '../partMesh.js';
 import { buildBike, disposeBike, poseBike, fuse } from '../bikeMesh.js';
@@ -32,6 +34,7 @@ function tent(c, d) {
   return g;
 }
 const bedroll = c => flat(g => { box(g, 0.66, 0.05, 1.9, 0x5c6b4a, 0, 0.03, 0); box(g, 0.58, 0.13, 1.45, c, 0, 0.11, -0.16); box(g, 0.6, 0.15, 0.22, 0xf0e8d6, 0, 0.12, 0.42); rod(g, 0.12, 0.12, 0.44, 0xe9dfc8, 0, 0.16, 0.74, 0, 0, PI / 2); });
+const doormat = () => flat(g => { box(g, 1, 0.05, 0.62, 0x5a4028, 0, 0.05, 0); box(g, 0.9, 0.05, 0.52, 0xb98a4e, 0, 0.06, 0); for (const z of [-0.12, 0, 0.12]) box(g, z ? 0.42 : 0.6, 0.05, 0.05, 0x3a2a1c, 0, 0.066, z); });
 // The far end of the tunnel: a grassy bank with a stone mouth looking west (its own -x), the vault behind it going into the dark.
 function mound(x, z) {
   const y0 = world.height(x, z), lie = (u, v) => world.height(x + u, z + v) - y0;
@@ -52,8 +55,8 @@ function hearth() {
 }
 const logSeat = () => flat(g => { rod(g, 0.23, 0.25, 1.7, 0x6b4e35, 0, 0.23, 0, 0, 0, PI / 2); for (const s of [-1, 1]) rod(g, 0.2, 0.2, 0.02, 0xc9a574, s * 0.856, 0.23, 0, 0, 0, PI / 2); });
 function stump() { return flat(g => { rod(g, 0.36, 0.46, 0.56, 0x6b4e35, 0, 0.28, 0); rod(g, 0.34, 0.34, 0.02, 0xd3b07c, 0, 0.57, 0); rod(g, 0.2, 0.2, 0.024, 0xbf9a66, 0, 0.571, 0); }); }
-function noteMesh() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const k = c.getContext('2d'); k.fillStyle = '#fbf6e6'; k.fillRect(0, 0, 256, 128); k.fillStyle = '#2f3438'; k.font = 'italic 600 40px Georgia, serif'; k.textAlign = 'center'; k.fillText('this is', 128, 54); k.fillText('for you.', 128, 100);
+function noteMesh(words = 'this is|for you.') {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const k = c.getContext('2d'); k.fillStyle = '#fbf6e6'; k.fillRect(0, 0, 256, 128); k.fillStyle = '#2f3438'; k.font = 'italic 600 40px Georgia, serif'; k.textAlign = 'center'; words.split('|').forEach((w, i, all) => k.fillText(w, 128, (all.length > 1 ? 54 : 77) + 46 * i));
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.22), new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }));
 }
 function cakeMesh() { const g = new THREE.Group(); [[0.21, 0], [0.165, 0.13], [0.12, 0.26], [0.075, 0.39]].forEach(([r, y], i) => { const t = flat(k => { rod(k, r, r, 0.13, i % 2 ? 0xf7d9d6 : 0xfdf8ee, 0, y + 0.065, 0); for (let n = 0; n < 8; n++) put(k, new THREE.SphereGeometry(0.018, 5, 4), 0xe58a9a, r * sin(n * 0.785), y + 0.13, r * cos(n * 0.785)); }); g.add(t); }); return g; }
@@ -141,19 +144,20 @@ export function createHurry(d) {
 
   // ---- The camp ----
   const CAMP = N?.camp, STUMP = N?.stump, spot = ([x, z]) => ({ x: CAMP.x + x, z: CAMP.z + z }), night = i => !!N && H.step === N.steps[i], kept = () => H.past?.[N.leg] ?? H;      // kept: what you did at this camp's stump
-  function sitDown() { H.step = N.steps[2]; keep(); lookFire(); view.until = T + 7; if (state.clock > 5 && state.clock < 20.4) roll = 1; d.talk(N.sit); setTimeout(swapMenu, 6500); }
+  function sitDown() { H.step = N.steps[2]; keep(); lookFire(); view.until = T + 7; if (state.clock > 5 && state.clock < 20.4) roll = 1; d.talk(N.sit); const met = hosted() && N.met; if (met) setTimeout(() => d.talk(met), 7000); setTimeout(swapMenu, met ? 14000 : 6500); }
   const swapMenu = () => { if (H.lent || H.asked) return; lookFire(); d.menu(`Swap bikes for the ${N.leg === 3 ? 'morning' : 'ride down'}?`, [...L.friends(H).map(who => ({ label: `Ride ${who}’s`, note: L.bikeOf(H, who).note, go() { H.asked = who; H.swap = who; keep(); say(who, L.bikeOf(H, who).lend, 6); } })), { label: 'Ride mine', note: N.leg === 1 ? 'You’ve only just finished it' : 'It’s how you like it', go() { H.asked = 'mine'; keep(); say('Hetty', 'Fair.', 3); } }], { talk: {} }); };
   // The view at the camp: over the fire, or down at the stump with the fire behind it.
   const lookFire = () => lookAt(CAMP, 0.8, 7, 2);
   const lookStump = () => { const [x, z] = CAMP.stump, k = hyp(x, z), S = spot(CAMP.stump), [a, b] = [x / k, z / k]; look({ x: S.x + b * -0.7, y: ground(S.x, S.z) + 0.62, z: S.z + a * 0.7, ex: S.x + a * 2.7, ez: S.z + b * 2.7 }); };
   // From beside you, not through you: a little to your right. left: how far to its left to look, so that the card covers nothing.
   const lookAt = (q, up, off, left = 0) => { const u = d.you(), k = hyp(u.x - q.x, u.z - q.z) || 1, a = (u.x - q.x) / k, b = (u.z - q.z) / k, X = a + b * 0.8, Z = b - a * 0.8, n = hyp(X, Z), dx = X / n, dz = Z / n; look({ x: q.x - dz * left, y: ground(q.x, q.z) + up, z: q.z + dx * left, ex: q.x + dx * off, ez: q.z + dz * off }); };
-  const stumpMenu = () => (lookStump(), d.menu)('“this is for you.”', [
+  const hosted = () => N.host && (!N.only || N.only(H));
+  const stumpMenu = () => !STUMP.s ? (lookStump(), d.toast(`“${STUMP.note}”`, 3), setTimeout(took, 1800)) : (lookStump(), d.menu)('“this is for you.”', [
     ...(L.fits(state, STUMP.s, STUMP.id) ? [{ label: 'Put it on', note: `${L.nameOf(STUMP.s, STUMP.id)}. Nobody knows who left it`, go() { look(); L.fit(state, STUMP.s, STUMP.id, 1); d.refit(); took(); } }] : []),
     { label: 'Keep it in the bag', note: L.nameOf(STUMP.s, STUMP.id), go() { d.take(STUMP.s, STUMP.id, 1); took(); } }], { talk: {} });
   function took() { H.stump = 1; d.sound.pickup?.(); drop('gift'); keep(); say(...N.thanks[0], 4); setTimeout(() => { say(...N.thanks[1], 4); setTimeout(leaveMenu, 2600); }, 2600); }
   function leaveMenu() {
-    const all = L.leavable(state); if (!all.length || H.gave) return;
+    const all = L.leavable(state); if (H.gave) return; if (!all.length) return STUMP.s ? undefined : say('Hetty', 'You haven’t got anything spare. Pat it.', 4);
     lookStump(); d.menu('Leave something for the next person?', [...all.slice(0, 9).map(([s, id]) => ({ label: L.nameOf(s, id), note: 'Off your spares', go() { L.leave(state, s, id); H.gave = [s, id]; keep(); d.toast('It looks good there.', 4); } })), { label: 'Not tonight', note: 'The stump will be here', go() {} }], { talk: {} });
   }
   function sleep() {
@@ -169,7 +173,7 @@ export function createHurry(d) {
   const joined = pts => { const legs = pts.slice(1).map((p, i) => rides.track({ x: pts[i][0], z: pts[i][1] }, { x: p[0], z: p[1] })), long = legs.reduce((n, l) => n + l.long, 0); return { long, at(u) { for (const l of legs) { if (u <= l.long) return l.at(u); u -= l.long; } return legs.at(-1).at(1e9); } }; };
   // Company on the way: whoever is in list ({ who, build }) goes ahead by the paths, waits for you, and talks. end: when you are all there.
   function escort({ way, list, from, to, lines, end }) {
-    down = { way, lines, to, end, said: 0, quiet: T + 6, all: list.map(({ who, build }, i) => { const R = { kind: 'after', pace: 6.5, top: 13, gap: 9 + i * 9 }, k = { ride: R }, l = rides.begin(k, {}, 0, from, to); l.way = way; l.r.u = 4 + i * 9; l.r.off = true; Object.assign(l, way.at(l.r.u)); return { who, build, l, b: poseOf(), g: null }; }) };
+    down = { way, lines, to, end, said: 0, quiet: T + 6, all: list.map(({ who, build, dress }, i) => { const R = { kind: 'after', pace: 6.5, top: 13, gap: 9 + i * 9 }, k = { ride: R }, l = rides.begin(k, {}, 0, from, to); l.way = way; l.r.u = 4 + i * 9; l.r.off = true; Object.assign(l, way.at(l.r.u)); return { who, build, dress, l, b: poseOf(), g: null }; }) };
   }
   const apart = () => { for (const f of down.all) if (f.g) { scene.remove(f.g); disposeBike(f.g); } down = null; };
   function setOff() {
@@ -180,7 +184,7 @@ export function createHurry(d) {
     const at = { x: bike.x, z: bike.z, vx: bike.vx, vy: bike.vy, vz: bike.vz, grounded: bike.grounded, bike: true }, { lines, to } = down;
     let far = 0;
     for (const f of down.all) {
-      f.g ??= (g => (scene.add(g), g))(fuse(buildBike(f.build, { rider: true, who: L.FOLK[f.who], lite: true }), true));
+      f.g ??= (g => (f.dress?.(g), scene.add(g), g))(fuse(buildBike(f.build, { rider: true, who: L.FOLK[f.who], lite: true }), true));
       rides.step(f.l, at, dt, []); ridden(f.b, f.l.way.at(f.l.r.u), f.l.v, dt, f.g); far = max(far, f.l.r.u / down.way.long); f.g.visible = dist(f.l, at.x, at.z) < 260;
     }
     const n = min(lines.length, Math.floor(far * (lines.length + 0.5)) + 1);
@@ -189,7 +193,7 @@ export function createHurry(d) {
   }
   function end() {
     apart(); H.step = D.steps[2]; const who = L.giveBack(state); if (who) d.refit(); L.turn(H); keep();
-    d.talk(`${who ? `${who}: “I’ll have her back now. You can visit.” ` : ''}${D.talk}`); setTimeout(() => d.card(...D.card), 9000);
+    d.talk(`${who ? `${who}: “I’ll have her back now. You can visit.” ` : ''}${D.talk}`); if (D.card) setTimeout(() => d.card(...D.card), 9000);
   }
 
   // ---- What the button does here ----
@@ -203,8 +207,8 @@ export function createHurry(d) {
       if (J('cake') === 'on' && by(L.jobFor('cake').to, 6)) add('Tobin', 'hand over the cake', 'hands over the cake', () => { const j = L.jobFor('cake'), i = 4 - H.cake; pay(j, j.pay[i], ['Tobin', j.done[i]]); });
     }
     for (const q of L.DEAD) if (q.map === map && !H.dead[q.id] && by(q, 5)) add('An old bike', 'see what’s still good', 'sees what’s still good', () => { d.toast(q.say, 5); deadMenu(q); });
-    if (D && H.step === D.steps[0] && by(D.camp.start, 9)) add('Hetty', D.go ?? 'ride down', 'is ready', setOff);
-    creek?.here(add, by); woods?.here(add, by);
+    if (D && H.step === D.steps[0] && by(D.camp.start, 9)) add('Hetty', D.go ?? 'ride down', 'rides down', setOff);
+    creek?.here(add, by); woods?.here(add, by); glen?.here(add, by); shed?.here(add, by);
     if (N) {
       if ((night(0) || night(1)) && by(CAMP, 7)) add('The fire', 'sit down with them', 'sits down', sitDown);
       if (night(2) && !roll) {
@@ -219,7 +223,7 @@ export function createHurry(d) {
   // ---- Every frame ----
   function frame(dt) {
     if (!dt) return; T += dt; if (view?.first && hyp(bike.vx, bike.vz) > 1) view.until = 0; tick = dt; const u = d.you(), near = (p, r) => dist(p, u.x, u.z) < r, k = L.STEPS.indexOf(H.step);
-    if (home) homeNow(dt, u, near, k); if (D) morning(dt, near, D.steps.indexOf(H.step)); if (N) evening(dt, near, k); creek?.frame(dt); woods?.frame(dt);
+    if (home) homeNow(dt, u, near, k); if (D && (!home || k >= L.STEPS.indexOf('wake5'))) morning(dt, near, H.step === 'end' ? 2 : D.steps.indexOf(H.step)); if (N) evening(dt, near, k); creek?.frame(dt); woods?.frame(dt); glen?.frame(dt); shed?.frame(dt);
     for (const q of L.DEAD) if (q.map === map) parked(q.id, H.dead[q.id] !== 'frame' && near(q, 110), q.build, q.x, q.z, q.a, 0.24);
     if (down) downNow(dt);
   }
@@ -257,17 +261,23 @@ export function createHurry(d) {
     beds(CAMP, 'n', want);
     const f = prop('fire', want, () => lay(hearth(), CAMP.x, CAMP.z)); if (f) { const flame = f.userData.lit; flame.scale.set(1 + 0.1 * sin(T * 11), 1 + 0.18 * sin(T * 9.1) + 0.1 * sin(T * 17), 1); flame.rotation.y = T * 1.7; }
     for (const [who, [x, z]] of Object.entries(CAMP.seats)) prop(`log${who}`, want, () => lay(logSeat(), CAMP.x + x, CAMP.z + z, Math.atan2(-x, -z)));
-    const S = spot(CAMP.stump), F = kept(), gift = F.stump ? F.gave : [STUMP.s, STUMP.id]; prop('stump', want, () => lay(stump(), S.x, S.z));
-    prop('gift', want && !!gift, () => { const g = new THREE.Group(), h = item(...gift, false, 0.8); h.position.y = 0.6; g.add(h); if (!F.stump) { const n = noteMesh(); n.position.set(0.08, 0.42, 0.47); n.rotation.set(-0.12, 0.2, 0); g.add(n); } return lay(g, S.x, S.z, Math.atan2(S.x - CAMP.x, S.z - CAMP.z)); });
+    const S = spot(CAMP.stump), F = kept(), gift = F.stump ? F.gave : STUMP.s ? [STUMP.s, STUMP.id] : 0; prop('stump', want, () => lay(stump(), S.x, S.z));
+    prop('gift', want && (!!gift || gift === 0), () => { const g = new THREE.Group(); if (gift) { const h = item(...gift, false, 0.8); h.position.y = 0.6; g.add(h); } if (!F.stump) { const n = noteMesh(STUMP.s ? undefined : STUMP.note); n.position.set(0.08, 0.42, 0.47); n.rotation.set(-0.12, 0.2, 0); g.add(n); } return lay(g, S.x, S.z, Math.atan2(S.x - CAMP.x, S.z - CAMP.z)); });
     mates.forEach((who, i) => { if (they && !(who === 'Arvid' && map === 'driftless')) stand(who, seat(who), dt, { sit: 1, seat: 0.46 }); const b = CAMP.bikes[i]; parked(`${who}c`, they && want, L.camped(H, who, N.leg).build, CAMP.x + b[0], CAMP.z + b[1], b[2]); });
-    if (N.host) stand(N.host, L.STEPS.indexOf(H.step) <= L.STEPS.indexOf(N.steps[2]) ? seat(N.host) : null, dt, { sit: 1, seat: 0.46 });
+    if (N.host && hosted()) stand(N.host, L.STEPS.indexOf(H.step) <= L.STEPS.indexOf(N.steps[2]) ? seat(N.host) : null, dt, { sit: 1, seat: 0.46 });
     if (night(0) && near(CAMP, 40)) { H.step = N.steps[1]; keep(); say(...N.hello, 4); act(folk.get(N.hello[0]), 'wave'); }
+    if (N.fog && !asleep) fogged((night(0) || night(1) || night(2)) && near(CAMP, murk ? 170 : 110) && they);
     if (roll) { const h = state.clock + dt * 2.6; if (h >= 20.4 || h < 5) { roll = 0; d.hour(20.4); } else d.hour(h); }
   }
+  // The fog at the lookout: in from when you sit down, there if you ride about near it, gone with the night (sleep) or when you are well away.
+  let murk = false;
+  function fogged(on) { if (murk === on) return; murk = on; if (on) Object.assign(state.weather, { raining: false, kind: null, sky: 'fog', next: 1800 }); else fair(); d.hour(state.clock); }
   const beds = (C, key, want) => { C.tents.forEach(([x, z, a], i) => prop(`tent${key}${i}`, want, () => lay(tent([0xd98a3a, 0x3f7f86][i], [0xc0742a, 0x33686f][i]), C.x + x, C.z + z, a))); (C.beds ?? []).forEach(([x, z, a], i) => prop(`bed${key}${i}`, want, () => lay(bedroll([0xd98a3a, 0x3f7f86, 0x8d4a5e][i]), C.x + x, C.z + z, a))); };
   // The morning over the next island, and your friends in its town after the ride. at: 0 waking, 1 riding, 2 arrived.
   function morning(dt, near, at) {
-    const C = D.camp, all = L.friends(H); beds(C, 'd', near(C, 150)); if (D.mound) prop('mound', near(C, 420), () => lay(mound(C.x, C.z), C.x, C.z, 0)); woods?.leaving(D.camp.boat, at);
+    const C = D.camp, all = L.friends(H); beds(C, 'd', near(C, 150)); if (D.mist && murk && (at !== 0 || T > 11)) fogged(false);      // it lifts, and there is an island under it
+    if (C.mat) prop('mat', near(C, 90), () => lay(doormat(), C.x + C.mat[0], C.z + C.mat[1], C.mat[2]));      // the lookout's, though the lookout isn't
+    if (D.mound) prop('mound', near(C, 420), () => lay(mound(C.x, C.z), C.x, C.z, 0)); woods?.leaving(D.camp.boat, at);
     if (at === 0) all.forEach((who, i) => { const [x, z] = C.stand[who], p = { x: C.x + x, z: C.z + z, a: -2 }; stand(who, p, dt); parked(`${who}m`, near(C, 130), H.lent === who ? H.mine : L.bikeOf(H, who).build, p.x - 1, p.z + 0.9, -1.4 + 0.2 * i); });
     else { for (const who of all) drop(`${who}m`); if (at === 1) for (const who of all) stand(who, null, dt); }
     const town = at === 2 && !(N && atCamp(L.STEPS.indexOf(H.step))); all.forEach((who, i) => { if (who === 'Arvid' && map === 'driftless') return; const [x, z] = D.there[i]; if (town) stand(who, { x, z, a: PI }, dt); parked(`${who}t`, town && near(D.ends, 130), L.bikeOf(H, who).build, x + 1, z + 1, 1.3 + 0.3 * i); });
@@ -288,12 +298,14 @@ export function createHurry(d) {
   const look = (at = null) => { view = { until: T + 2, at }; };      // at: { x, y, z, ex, ez } something else to look at, and from where
   const lends = { d: { ...d, bike }, H, map, scene, prop, lay, stand, parked, drop, say, look, lookAt, keep, pay, folk, act, junk, put, box, rod, cakeMesh, joined, ridden, poseOf, fair, item, escort, apart, busy: () => !!down, hold: s => { if (view) view.until = T + s; },
     camped: who => atCamp(L.STEPS.indexOf(H.step)) && L.friends(H).includes(who) ? seat(who) : null, seat: () => ({ sit: 1, seat: 0.46 }) };
-  const creek = map === 'driftless' || map === 'strade' ? createCreek(lends) : null, woods = map === 'strade' || map === 'redwood' ? createWoods(lends) : null;
+  const creek = map === 'driftless' || map === 'strade' ? createCreek(lends) : null, woods = map === 'strade' || map === 'redwood' ? createWoods(lends) : null, glen = map === 'highland' ? createGlen(lends) : null, shed = home ? createShed(lends) : null;
   // Where this page begins: at the pile, or over Spindle Creek in the morning.
   if (first && home) { d.putBike(-53, -121.4, 0); d.refit(); setTimeout(() => { say('Bix', 'You need a bike. Pick a frame. Any of those.', 8); act(folk.get('Bix'), 'wave'); }, 2500); }
   if (H.lent) d.refit();
   if (D && H.step === D.steps[1]) H.step = D.steps[0];
-  if (D && H.step === D.steps[0]) { const s = D.camp.start; d.putBike(s.x, s.z, s.heading); setTimeout(() => d.talk(D.hi), 2500); if (D.mound) { look({ x: s.x - 8, y: ground(s.x, s.z) + 1.5, z: s.z, ex: s.x + 6.5, ez: s.z + 0.6 }); view.until = T + 9; view.first = true; viewW = 1; } }      // out of the dark, until you ride
+  if (D?.mist && H.step === D.steps[0]) fogged(true);
+  let off = false;      // you have pedaled: until then, on these hilltop mornings, a hand on each lever
+  if (D && H.step === D.steps[0]) { const s = D.camp.start; d.putBike(s.x, s.z, s.heading); setTimeout(() => d.talk(D.hi), 2500); if (D.mound) { look({ x: s.x - 8, y: ground(s.x, s.z) + 1.5, z: s.z, ex: s.x + 6.5, ez: s.z + 0.6 }); view.until = T + 9; view.first = true; viewW = 1; } if (D.over) { look(D.over); view.until = T + 9; view.first = true; viewW = 1; } }      // out of the dark, until you ride
   sessionStorage.removeItem('altbike.hurry');
-  return { creek, rang() { creek?.rang(); woods?.rang(); }, woods, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
+  return { holding: going => !(off ||= going) && !!D && H.step === D.steps[0], creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
 }
