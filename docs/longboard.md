@@ -55,8 +55,8 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   the measure is `b.off` against `stays` (0.38 standing). Eased home, you are with the board until it is straight (`b.with`); only stick let go
   faster than 2.2 a second counts as dumped. Gloves down or soft wheels keep you on too. Dumping the stick from four fifths on race wheels at 47 mph
   stood up is one and a half times as rough as easing it home, and since Finn's dials (third ride) you ride it out; with staying on at 70% it puts you down. Nothing is rolled on dice.
-- Wheels, guesses fitted to what shops say (round lip and stone ground lets go early and smoothly; square lip grips and snaps): freeride grip 1.29,
-  sliding 0.73, peak 8 degrees, ease 2.4; race 1.60, 0.99, 5.5, 0.9; cruiser 1.20, 0.78; park 0.87, 0.52 (each 1.4 and 1.3 times what it was before Finn's dials, third ride). Four fifths of the lean stick carves at 0.82 g and 1.03 g. A held stand-up slide
+- Wheels, guesses fitted to what shops say (round lip and stone ground lets go early and smoothly; square lip grips and snaps): freeride grip 1.34,
+  sliding 0.73, peak 8 degrees, ease 2.4; race 1.66, 0.99, 5.5, 0.9; cruiser 1.25, 0.78; park 0.90, 0.52 (grips 4% up on 2026-12-31, controls.md; each 1.4 and 1.3 times what it was before Finn's dials, third ride). Four fifths of the lean stick carves at 0.82 g and 1.03 g. A held stand-up slide
   from 34 mph for 1.2 s: freeride 53 ft and 20 mph off, race 45 ft and 30 mph off; a check 34 ft and 6 mph.
 - The feet (Finn, 2026-12-26: "bug with the longboarders foot being off the board"): a foot in the stance table is its ankle, and the rig draws the
   shoe's sole 5 cm under that with the toe out the way the knee points. So `poseAll` stands every ankle 5 cm over the deck and 4.5 cm back toward the

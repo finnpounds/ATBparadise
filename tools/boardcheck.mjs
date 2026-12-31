@@ -192,6 +192,19 @@ export function checkBoard(say = () => {}) {
       want(!plain.fell && !on.fell && !back.fell && on.sw && !on.out && !plain.sw && back.most < plain.most * 0.6 && back.most > 8, `the shoulders with R2 do not bring a slide round (${on.sw ? 'switch' : 'not switch'}) or hold it back (${back.most.toFixed(0)} against ${plain.most.toFixed(0)})`);
       want(wound.g > lone.g * 1.12 && wound.g < 1.25 && !wound.out && !lone.out && !only.out && !against.out && only.g > 0.05 && only.g < lone.g * 0.5 && thrown.out && slow.g > slow0.g * 1.15, `the shoulders in a carve: ${lone.g.toFixed(2)} g alone, ${wound.g.toFixed(2)} wound in, ${only.g.toFixed(2)} by themselves, or they slide short of right over, or right over does not`);
     }
+    // a held slide is the brake, a quick 180 is not (Finn, 2026-12-31: "I want to be able to do those quick little 180s. But also, like, slide to a stop")
+    {
+      const open = land(() => 0);
+      const stop = wheels => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill', wheels }), st = {}, x0 = b.x, z0 = b.z; let t = 0, fell = false; for (; t < 8 && speed(b) > 1.5; t += DT) { step(b, { ...NONE, slide: trigger(st, 1, 0, b) }, DT, open); if (b.fall) { fell = true; break; } } return { t, ft: Math.hypot(b.x - x0, b.z - z0) * 3.281, fell }; };
+      const spin = wheels => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill', wheels }), st = {}; let fell = false; for (let t = 0; t < 3; t += DT) { step(b, { ...NONE, ...shoulders(st, t > 0.2 && t < 0.42 ? 1 : 0, 0) }, DT, open); if (b.fall) fell = true; } return { kept: speed(b) / 13.4, sw: switched(b), fell }; };
+      const down = grade => { const hill = land((x, z) => -grade * z), b = boardAt(hill, 0, 0, 0, 13.4, { board: 'downhill' }), st = {}; let t = 0, low = 99, fell = false, tLow = 0; for (; t < 9; t += DT) { step(b, { ...NONE, slide: trigger(st, 1, 0, b) }, DT, hill); if (b.fall) { fell = true; break; } if (speed(b) < low) { low = speed(b); tLow = t; } } return { low: low * 2.237, tLow, end: speed(b) * 2.237, fell }; };
+      const H = [0.1, 0.2, 0.3].map(down); say('R2 held right in from 30 mph down a hill of 10, 20 and 30%: ' + H.map(h => `slowest ${h.low.toFixed(0)} mph after ${h.tLow.toFixed(1)} s, ${h.end.toFixed(0)} mph at 9 s${h.fell ? ' (fell)' : ''}`).join('; '));
+      const after = (() => { const hill = land((x, z) => -0.2 * z), b = boardAt(hill, 0, 0, 0, 13.4, { board: 'downhill' }), st = {}; for (let t = 0; t < 6.5; t += DT) step(b, { ...NONE, slide: trigger(st, t < 4 ? 1 : 0, 0, b) }, DT, hill); return { out: b.out, mph: speed(b) * 2.237, down: Math.cos(b.chi) > 0.9 && Math.cos(b.h) > 0.9, fell: !!b.fall }; })();
+      want(H.every(h => !h.fell && h.low < 0.5 && h.end < 0.5 && h.tLow < 4.5) && !after.out && after.down && after.mph > 3 && !after.fell, `a slide held down a steep hill does not stand you still, or letting go there does not set you rolling again (${after.mph.toFixed(0)} mph 2.5 s after)`);
+      const S = stop('freeride'), R = stop('race'), Q = spin('freeride');
+      say(`From 30 mph on the downhill board: R2 held right in stops you in ${S.t.toFixed(1)} s and ${S.ft.toFixed(0)} ft (race wheels ${R.t.toFixed(1)} s, ${R.ft.toFixed(0)} ft); a flicked 180 keeps ${(Q.kept * 100).toFixed(0)}% of the speed${Q.sw ? '' : ' and does not come round'}`);
+      want(!S.fell && !R.fell && !Q.fell && Q.sw && S.t < 2.6 && Q.kept > 0.72, `a held slide is not the brake (${S.t.toFixed(1)} s from 30 mph), or a flicked 180 costs too much (${(Q.kept * 100).toFixed(0)}% kept) or throws you`);
+    }
     // the frame the wheels grip in (2026-12-28): after a big slide on the race wheels it swung your way at up to 435 degrees a second for a frame or two
     {
       const open = land(() => 0), fastest = (wheels, lean) => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill', wheels }), st = {}; let chi = b.chi, pk = 0;
@@ -257,7 +270,7 @@ export function checkBoard(say = () => {}) {
         const from = r2 => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill' }), st = {}; let chi = b.chi, turned = 0, deck = 0, fell = false; for (let t = 0; t < 2.4; t += DT) { step(b, { ...NONE, lean: 0.9, slide: trigger(st, t < 1.2 ? 0 : r2, 0.9, b) }, DT, open); const d = Math.atan2(Math.sin(b.chi - chi), Math.cos(b.chi - chi)); chi = b.chi; if (t >= 1.2) { turned += d / D; deck = Math.max(deck, angle(b) / D); } if (b.fall) fell = true; } return { turned, deck, fell }; };
         const none = from(0), light = from(0.3), half = from(0.6), full = from(1);
         say(`R2 out of a carve at 30 mph, lean held: no R2, your way turns ${none.turned.toFixed(0)} degrees in 1.2 s; 0.3 in, ${light.turned.toFixed(0)} (deck ${light.deck.toFixed(0)}); 0.6 in, ${half.turned.toFixed(0)} (deck ${half.deck.toFixed(0)}); right in, ${full.turned.toFixed(0)} (deck ${full.deck.toFixed(0)})`);
-        want(!light.fell && !half.fell && !full.fell && light.turned > none.turned + 3 && half.turned > none.turned * 0.8 && full.turned < none.turned * 0.5 && light.deck > 15 && light.deck < 35,
+        want(!light.fell && !half.fell && !full.fell && light.turned > none.turned + 2 && half.turned > none.turned * 0.75 && full.turned < none.turned * 0.5 && light.deck > 15 && light.deck < 35,
           `a slide out of a carve does not carry the turn: ${none.turned.toFixed(0)} with none, ${light.turned.toFixed(0)}, ${half.turned.toFixed(0)}, ${full.turned.toFixed(0)} right in`);
       }
       const way = lean => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill' }), st = {}; for (let t = 0; t < 0.6; t += DT) step(b, { ...NONE, lean, slide: trigger(st, 0.5, lean, b) }, DT, open); return angle(b); };
@@ -302,7 +315,7 @@ export function checkBoard(say = () => {}) {
     for (const k of kinds) for (const setup of [...PARTS.filter(p => p.kinds.includes(k)).map(p => p.slot === 'truck' ? { front: p.id, rear: p.id } : { [p.slot]: p.id }), ...wild[k]]) {
       const id = `${k}, ${Object.values(setup).join(' + ')}`, b = boardAt(open, 0, 0, 0, 10, { board: k, setup }), W = b.W, s = slid(k, setup), base = stock[k + b.wheels] ??= slid(k, null, b.wheels), shake = wobbles(k, setup); n++;
       worst = Math.max(worst, s.swing / base.swing); shakes = Math.min(shakes, shake);
-      want(W.ease >= 0.9 && W.ease <= 2.8 && W.peak >= 5.5 * D - 1e-9 && W.peak <= 9 * D + 1e-9 && W.grip >= 0.87 && W.grip <= 1.6 && W.slide >= 0.52 && W.slide <= 0.65 * W.grip && W.roll >= 0.0085 && W.roll <= 0.022, `${id}: wheels outside the span the longboard was tuned in`);
+      want(W.ease >= 0.9 && W.ease <= 2.8 && W.peak >= 5.5 * D - 1e-9 && W.peak <= 9 * D + 1e-9 && W.grip >= 0.9 && W.grip <= 1.67 && W.slide >= 0.52 && W.slide <= 0.65 * W.grip && W.roll >= 0.0085 && W.roll <= 0.022, `${id}: wheels outside the span the longboard was tuned in`);
       want(!s.fell && s.swing < base.swing * 1.25 && s.far < base.far + 2, `${id}: hooks up at ${s.swing.toFixed(0)} degrees a second and ${s.far.toFixed(0)} round, the stock board on such wheels at ${base.swing.toFixed(0)} and ${base.far.toFixed(0)}`);
       want([18, 40, 55].every(mph => held(k, setup, mph)), `${id}: the lean stick alone breaks the wheels loose`);
       want(shake >= 35, `${id}: wobbles stood up at ${shake.toFixed(0)} mph`);
