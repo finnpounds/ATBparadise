@@ -11,6 +11,8 @@ import { buildStand, CLAMP } from '../itemMesh.js';
 import { note, noted } from './kit.js';
 import { lampInBag } from '../lamplight.js';
 import { lessons } from './lessons.js';
+import { gain } from '../spares.js';
+import { canPut, putOn } from './dana.js';
 import { bikeOf, PICKS, PLAIN } from './bikepicks.js';
 import { DANA as W, LEARN } from './bikewords.js';
 
@@ -120,8 +122,10 @@ export function onTheWay(D) {
   return { frame(i, dt) { rest -= dt; teach(i, dt, 0); }, over() { D.teaching = false; b.auto = D.state.settings.auto !== false; } };
 }
 // Afterwards, outside the shop whenever the island is yours: go back and say how it went, once, and a word after that. chat(name, F, lines): lenders.js.
+const BELL = 'crane-suzu-riten';
 export function* danaOut(D, { folk, chat, hobday }) {
   if (!noted('bars')) return; const shop = WORKSHOPS.findIndex(w => w.kind === 'shop'), w = WORKSHOPS[shop], at = { x: w.keeper[0], z: w.keeper[1] }, F = folk('Dana', at.x, at.z, Math.atan2(w.face[0], w.face[1])); F.name = 'Dana'; D.keeper = shop; D.S.later(() => { D.keeper = -1; });      // in the place of the shop's own keeper, who is her (main.js leaves that one undrawn)
-  if (!noted('danaTold')) { yield* D.taken(at, W.take, 4.5); note('danaTold'); yield* chat('Dana', F, [...W.told, ...hobday() ? W.hobday : []]); D.host.save?.(); }
+  if (!noted('danaTold')) { yield* D.taken(at, W.take, 4.5); note('danaTold'); yield* chat('Dana', F, [...W.told, ...hobday() ? W.hobday : []]); if (D.state.owned.bell?.[BELL] === undefined) gain(D.state, 'bell', BELL, 1); D.host.save?.(); }
+  if (canPut(D.state, 'bell', BELL) && !noted('rung')) { yield* D.taken(at, W.fit, 4.5); note('rung'); yield* D.S.cut(() => { putOn(D.state, 'bell', BELL); D.host.refit(); D.host.save?.(); }, 0.6); D.sound.bell?.(3000); yield* D.S.wait(0.6); yield* chat('Dana', F, [W.rung]); }
   for (;;) { yield* D.taken(at, W.again, 4.5); yield* chat('Dana', F, W.after); }
 }

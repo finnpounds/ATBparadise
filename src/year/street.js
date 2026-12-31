@@ -9,6 +9,7 @@ import { treeOf } from '../flora.js';
 import { flood, only, whirl } from './flood.js';
 import { PARTY } from './thaw.js';
 import { PEOPLE, OCT } from './kit.js';
+import { jotFind } from './findwren.js';
 import { STREET } from './words.js';
 
 const PI = Math.PI, IRON = 0x3a3f44;
@@ -86,5 +87,5 @@ export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN, who = PE
     swirl.turn(dt, k, t, A.pd.y + 0.012);
     for (const o of adrift) { o.a -= dt * (0.6 + 2.6 * k) / Math.max(0.35, o.r); o.r = Math.max(0, o.r - dt * (0.08 + 0.5 * k)); o.position.set(mud.x + Math.cos(o.a) * o.r, A.pd.y + 0.01 - 0.05 * clamp(1 - o.r / 0.3), mud.z + Math.sin(o.a) * o.r); o.rotation.y -= dt * 2; if (o.r < 0.12) o.visible = false; } }
   A.m.visible = swirl.visible = false; D.state.weather.wet = 0.7;
-  yield* S.wait(0.8); dot.see(E.at); yield* K.turn(E, face(dot), 0.7, 52); yield* talk(E, cast, STREET.gone); yield* S.wait(0.6); yield* S.fade(1, 0.8);
+  yield* S.wait(0.8); dot.see(E.at); yield* K.turn(E, face(dot), 0.7, 52); yield* talk(E, cast, STREET.gone); yield* S.wait(0.6); yield* jotFind(D, { big: true, now: { part: 'dusk', step: 'after' } }); yield* S.wait(0.3); yield* S.fade(1, 0.8);
 }
