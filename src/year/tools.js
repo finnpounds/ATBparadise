@@ -8,7 +8,7 @@ export const TOOLS = [
   { id: 'hex', name: 'Three hex keys', a: 'hex keys', does: 'Loose bolts, brakes and signs.' },
   { id: 'pump', name: 'Pump and tire levers', a: 'a pump and tire levers', by: 'helping Mo', map: 'tutorial', does: 'Flats. Anybody’s, anywhere.' },
   { id: 'wrench', name: 'Authority wrenches', a: 'the Authority’s wrenches', by: 'helping Hal at the station', map: 'tutorial', does: 'Lifts, lamp posts and gates.' },
-  { id: 'splice', name: 'Cable splicing kit', a: 'a splicing kit', by: 'helping Wendell at the lifts', map: 'wheelhouse', does: 'Lift cables, rope bridges and phone lines.' },
+  { id: 'splice', name: 'Cable splicing kit', a: 'a splicing kit', by: 'helping Frank at the lifts', map: 'wheelhouse', does: 'Lift cables, rope bridges and phone lines.' },
   { id: 'welder', name: 'Welder', a: 'a welder', by: 'helping Ferris at the ironworks', map: 'wheelhouse', does: 'Cracked iron. Drawbridges, railings, old gates.' },
   { id: 'press', name: 'Bearing press', a: 'a bearing press', by: 'helping the board crew', map: 'highflange', does: 'Anything that ought to spin.' },
   { id: 'winch', name: 'Come-along', a: 'a come-along', by: 'helping the anglers', map: 'bridges', does: 'Anything stuck. Boats, trees, a leaning hut.' },

@@ -101,7 +101,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [music](docs/music.md) | Little tunes. |
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
-| [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed. |
+| [moments](docs/moments.md) | The repairs' scenes, the cups in the shed. |
 | [rides](docs/rides.md) | Steps in the repairs' story that are done by riding: chasing, following, carrying level. |
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
 | [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories; a told story's chapter from your own game. |
@@ -110,7 +110,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [owners](docs/owners.md) | Seven Owners, one bike from 1974 to now: its chapters, what they must agree on, its scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: chapters, rules for its words. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: how a puddle is made. |
-| [story-mode](docs/story-mode.md), [arc](docs/story-arc.md), [first bike](docs/first-bike.md) | Story mode: chapters, side quests, talk. |
+| [story-mode](docs/story-mode.md), [arc](docs/story-arc.md), [first bike](docs/first-bike.md) | Story mode: chapters, talk. Every line, in order: STORY.md. |
 | [story-islands](docs/story-islands.md) | Past April. |
 | [story-water](docs/story-water.md) | Its puddles. Read before any water scene. |
 | [train](docs/train.md) | The 8:15, where the morning train is a horse: rules, chapters, riding the rails. |

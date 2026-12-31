@@ -130,7 +130,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 **March: the last hole** (Claude, 2026-12-27, on Finn's "build this" to why there are puddles at all; not yet played by Finn)
 - `thaw.after` ends at the train. Winter goes to spring past the window (`mild`), chapter five of the book (`real.js`: Joan is got out of January), and its line on the rules page is "People can be got out." On the way in (`dry`) you shake the book and nothing falls out: the water is going.
 - `hole.js`, on Little Ringham: Pim has been counting and says it outright, "You fix a thing, and the puddle by it dries up", with a dry patch by your shed and by the drawbridge to see it (`home`); you ride after Pim past more of them (`lane`); and the last puddle is the third line on the list, "A hole, Lamp Lane" (`look`), the same one the rider burst out of on the first evening.
-- **What it settles:** it is September in there, with Wren's shovel stood in a heap of gravel, and no Wren: she was back that month, and went in again. Hal has brought gravel; fill it and the list is done and she can't get out. So you say "Not yet", which is what she said. You leave a light by it. **It stays open from here on**; nothing may fill it.
+- **What it settles:** it is last fall in there, with Wren's shovel stood in a heap of gravel, and no Wren: she came to fill it, and looked in. Hal has brought gravel; fill it and the list is done and she can't get out. So you say "Not yet", which is what she said. You leave a light by it. **It stays open from here on**; nothing may fill it.
 - The land's own puddles are not drawn in these scenes (`trailFx.dry`). In the free stretch after them they come and go with the rain as ever: say so if Finn minds.
 - The words are Claude's.
 

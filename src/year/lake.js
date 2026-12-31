@@ -38,7 +38,7 @@ export function steps(D) {
 
   // ---- Hauling it in; and what comes down meanwhile. ----
   function* rope() {
-    held(11); D.show('none'); const cast = here('lottie'), [x, z] = SLACK.at(1.7, 76.2), E = D.eyes({ x, z, face: N, h: 1.6, pitch: -0.12, turn: [1.7, 0.9], fov: 58 }), arm = K.hand(SKIN), other = K.hand({ ...SKIN, left: true }); E.at.y = SLACK.y + 1.6; K.eyes(E, 0.6);
+    held(11); D.show('none'); const [lu, lv, la] = AT.lottie.at, [lx, lz] = SLACK.at(lu, lv), zelda = folk('Zelda', lx, lz, la), cast = { Zelda: zelda }, [x, z] = SLACK.at(1.7, 76.2), E = D.eyes({ x, z, face: N, h: 1.6, pitch: -0.12, turn: [1.7, 0.9], fov: 58 }), arm = K.hand(SKIN), other = K.hand({ ...SKIN, left: true }); E.at.y = SLACK.y + 1.6; zelda.y = zelda.want.y = SLACK.y; K.eyes(E, 0.6);
     // From the hands to where it goes into the water, and the cork on the far end of it, a long way out.
     const post = S.add(solid([[C(0.09, 0.1, 0.62, 10), 0x7a5a3c, 0, 0.31, 0], [C(0.11, 0.11, 0.05, 10), 0xc8402f, 0, 0.62, 0]])); post.position.copy(deck(1.5, 77.7)); const heap = deck(2.5, 77.3); let done = null;
     const legs = Array.from({ length: 9 }, () => S.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 6).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0xc9ac74 }))));
@@ -61,7 +61,7 @@ export function steps(D) {
     })());
     // You watch it touch down, and then the eyes go back to the rope while it comes in by itself; a press takes them back sooner. They used to be held on it till it was tied up, 14 seconds with nothing to press (Finn, 2026-12-30: "The camera is stuck on the airplane").
     sound.rotor?.(0.25, 10, 0); let seen = 0; E.still = true;
-    cast.Lottie.see(plane.body.position); yield* K.turn(E, plane.body.position.clone(), 0.5, 40);
+    zelda.see(plane.body.position); yield* K.turn(E, plane.body.position.clone(), 0.5, 40);
     while (seen < T1 + 0.9 && !(seen > 0.8 && input.press)) { const dt = yield, p = plane.body.position, k = Math.min(1, dt * 6); seen += dt; E.yaw += D.wrap(Math.atan2(p.x - E.at.x, p.z - E.at.z) - E.yaw) * k; E.pitch = lerp(E.pitch, Math.atan2(p.y + 1 - E.at.y, Math.hypot(p.x - E.at.x, p.z - E.at.z)), k); E.fov = lerp(E.fov, 26, Math.min(1, dt * 1.5)); }
     E.still = false; yield* K.turn(E, lake(1.9, far), 0.7, 52); yield* haul(2); yield* S.until(() => home, T2); sound.rotor?.(0, 10, 0); yield* S.wait(0.4);
     // Whoever flies it, up on the wing root.
