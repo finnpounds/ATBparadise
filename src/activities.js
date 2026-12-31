@@ -3945,7 +3945,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     for (const e of events) if (e.type === 'lineEnd' && e.clean && e.moves >= 5 && magic('line')) for (let i = 0, n = kenMagic.party(me.position, f, e.moves); i < n; i++) setTimeout(() => sound.firework?.(), 500 + 240 * i);
     // Your fist, and the arm back to your shoulder.
     layHand(fist, K.palm);
-    const mine = hf(me.position, [0, 1.62 + mode.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, [SHOULDER[0], SHOULDER[1], SHOULDER[2]]), pole = hf(heel, [0.2, -0.24, -0.3]).sub(shoulder);
+    const mine = hf(me.position, [0, 1.62 + mode.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, [SHOULDER[0], SHOULDER[1], SHOULDER[2]]), pole = hf(heel, K.pole).sub(shoulder);
     forearm.lay(hf(mine, [SHOULDER[0] + PAST[0], SHOULDER[1] + PAST[1], SHOULDER[2] + PAST[2]]), bend(shoulder, heel, pole), heel, K.palm.x);
 
     hangString(stringLine, rope, tie, tamaAt, dt, mode, K);

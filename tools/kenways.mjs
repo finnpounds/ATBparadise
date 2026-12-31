@@ -6,10 +6,10 @@
 export const GO = { n: [0, 0], L: [-1, 0], R: [1, 0], F: [0, 1], B: [0, -1], RF: [0.71, 0.71], RB: [0.71, -0.71] };
 export const HOW = { 'Kenflip juggle big cup': 'fgg n', 'Kenflip juggle spike': 'fgg B', 'Kenflip swap lighthouse': 'fg F', 'Kenflip juggle late kenflip juggle big cup': 'fggfgg n', 'Swap single tap lighthouse': 'tgp F',
   'Swap double tap airplane': 'tgpp B', 'Juggle single tap big cup': 'tggp n', 'Juggle single tap lighthouse': 'tggp F', 'Single tap juggle lighthouse': 'tpgg F', 'Single tap swap spike': 'tpg B',
-  'Small cup': 't L', 'Base cup': 't F', Spike: 't B', Moshikame: 't n|t F', 'Kenflip big cup': 'f n', 'Kenflip spike': 'f B', 'Juggle big cup': 'tgg n', 'Juggle spike': 'tgg B',
+  'Small cup': 't L', 'Base cup': 't F', Spike: 't B', 'Ken grip moshikame': 't n|t F', 'Kenflip big cup': 'f n', 'Kenflip spike': 'f B', 'Juggle big cup': 'tgg n', 'Juggle spike': 'tgg B',
   'Juggle bird': 'tggs n', 'Double flip juggle spike': 'tgfg B', 'Juggle swap lighthouse': 'tggg F', 'Double swap lighthouse': 'tgf F', 'Triple swap lighthouse': 'tK F', 'Double swap airplane': 'tgf B',
   'Inward kenflip big cup': 'If n', 'Inward kenflip spike': 'If B', 'Inward whirlwind': 't B|If B', 'Inward swap lighthouse': 'tIg F', 'Inward swap lunar': 'tIg n', 'Inward juggle spike': 'tIgg B',
-  'Regular-inward juggle spike': 'tgIg B', 'Juggle sara base cup': 'tgg F', 'Inward stilt': 't L|s n', 'Single tap jumping stick': 't B|fp n', 'Double tap jumping stick': 't B|fpp n',
+  'Juggle sara base cup': 'tgg F', 'Inward stilt': 't L|s n', 'Single tap jumping stick': 't B|fp n', 'Double tap jumping stick': 't B|fpp n',
   'Triple tap jumping stick': 't B|fppp n', '6 tap jumping stick': 't B|fpppppp n', '6 tap juggle lighthouse': 'tppppppgg F', 'Single tap lighthouse flip': 't F|fp n', 'Single tap lighthouse': 'tp F', 'Double swap spike': 'tH B', 'Inward swap spike': 'tIg B', 'Juggle lighthouse': 'tgg F',
   'Juggle lunar': 'tgg n', 'Inward juggle airplane': 'tIgg B', 'Inward 1 turn lighthouse': 'If F', 'Lunar inward flip': 't n|If n', 'Lighthouse inward flip': 't F|If n',
   'Earth turn': 't B|t B', Whirlwind: 't B|f B', 'Triple kenflip big cup': 'fff n', Bird: 's n', 'Bird, in': 't R|t B', 'Bird flip': 't R|t R', Handlestall: 't F|s n', Nightingale: 't L|s n',
@@ -29,7 +29,7 @@ export const HOW = { 'Kenflip juggle big cup': 'fgg n', 'Kenflip juggle spike': 
   'Swing 2 turn lighthouse': 'P F', 'Swing 2 turn airplane': 'Q B', 'Swing 3 turn airplane': 'W B', 'Swing 2 turn lunar': 'Q n', 'Swing 2 turn spike': 'P B', 'Swing swap spike': 'pg B', 'Swing juggle lunar': 'pgg n', 'Swing triple tap airplane': 'pppp B', 'Swing juggle spike': 'pgg B', 'Swing downspike': 'p B',
   'Insta lighthouse flip': 't F!|f n', 'Insta lunar flip': 't n!|f n', 'Insta fall in': 't F!|t B', 'Insta trade spike': 't F!|g B', 'Kenflip late kenflip spike': 'f.f B', 'Juggle late kenflip spike': 'tggf B', 'Juggle double late kenflip spike': 'tggff B', 'Juggle triple late kenflip spike': 'tggfff B',
   'Juggle late kenflip late kenflip spike': 'tggf.f B', 'Swing triple tap swap juggle triple late kenflip juggle swap triple tap swap juggle handlestall': 'ppppgggfffgggpppgggs F',
-  'Juggle ghost lighthouse': 'tggt F', 'Juggle ghost juggle spike': 'tggtg B', 'Juggle ghost stuntplane': 'tggt L', 'Sara moshikame': 't n|t F', 'Stuntplane flip': 't n|f n', 'Double stuntplane flip': 't n|ff n', 'Fast hands penguin grip': 't n|d B', 'Penguin, fast hands ken grip': 't n|d B|d n' };
+  'Juggle ghost lighthouse': 'tggt F', 'Juggle ghost juggle spike': 'tggtg B', 'Juggle ghost stuntplane': 'tggt L', Moshikame: 't n|t F', 'Stuntplane flip': 't n|f n', 'Double stuntplane flip': 't n|ff n', 'Fast hands penguin grip': 't n|d B', 'Penguin, fast hands ken grip': 't n|d B|d n' };
 
 export const PRESS = { t: { toss: true }, f: { flip: true }, g: { alt: true }, H: { alt: true }, K: { alt: true }, s: { stall: true }, d: { down: true }, p: { press: true }, P: { press: true }, Q: { press: true }, W: { press: true }, b: { flip: true, trick: 'barrel' }, r: { flip: true, trick: 'tre' } };
 const LONG = { H: 0.24, K: 0.5, P: 0.45, Q: 0.61, W: 0.78 };                  // seconds those are held

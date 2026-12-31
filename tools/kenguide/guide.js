@@ -48,7 +48,7 @@ function film(t) {
     [up, upV] = springTo(up, upV, K.look, 9, dt);
     hangString(model.string, model.rope, K.tie, K.tamaAt, dt, S, K);
     if (!keep) return;
-    const mine = hf(feet, [0, 1.62 + S.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, SHOULDER), pole = hf(heel, [0.2, -0.24, -0.3]).sub(shoulder);
+    const mine = hf(feet, [0, 1.62 + S.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, SHOULDER), pole = hf(heel, K.pole).sub(shoulder);
     const elbow = bend(shoulder, heel, pole).clone();
     if (i.button && F.presses.at(-1)?.b !== i.button || i.button && at - F.presses.at(-1).to > 1) F.presses.push({ at, to: at, b: i.button, inward: !!i.inward }); else if (i.button) F.presses.at(-1).to = at;
     F.frames.push({ ken: K.kenAt.clone(), kq: K.kenQ.clone(), tama: K.tamaAt.clone(), tq: K.tamaQ.clone(), rope: model.rope.map(r => r.p.clone()), palm: { at: K.palm.at.clone(), x: K.palm.x.clone(), y: K.palm.y.clone(), z: K.palm.z.clone(), curl: K.palm.curl, ends: K.palm.ends, thumb: K.palm.thumb, over: K.palm.over },

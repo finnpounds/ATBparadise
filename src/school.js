@@ -32,7 +32,7 @@ const RIDES = ['ride', 'pump', 'hop', 'stall', 'skid', 'berm', 'track', 'wheelie
 const SEE = 160, TALK = 6.5;                                  // metres: how near you are when a teacher is there at all, and to talk to them
 // Lessons that can be done anywhere once told: no star to ride to.
 const ANYWHERE = new Set(['air', 'oil', 'flat', 'pack', 'pitch', 'fire', 'cook', 'coffee', 'night', 'name', 'photo', 'plant', 'wild', 'para']);
-const MOSH = ['Moshikame', 'ken', 't n|t F|t n|t F|t n|t F', 0], BIRD = ['Bird', 'ken', 't n|s n', 0];
+const MOSH = ['Moshikame', 'sara', 't n|t F|t n|t F|t n|t F', 0], BIRD = ['Bird', 'ken', 't n|s n', 0];
 
 // What each says as they hang their thing on the tree, and what they say round the fire.
 const GIFT = {
