@@ -32,7 +32,7 @@ css.textContent = `
   #gc-do b { display: block; font-size: 30px; font-weight: 750; line-height: 1.15; margin-bottom: 6px; }
   #gc-do i { display: block; font-style: normal; font-size: 19px; opacity: .95; margin-top: 7px; font-variant-numeric: tabular-nums; }
   #gc-do kbd { display: inline-block; min-width: 1.25em; padding: 0 .35em; margin: 1px 1px; border-radius: .8em; background: #fff8ea; color: #3a2a1c; font-size: .86em; font-weight: 700; line-height: 1.5; text-align: center; text-shadow: none; }
-  #gc-say { left: 50%; bottom: calc(6vh + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(880px, 86vw); text-align: center; font-size: clamp(22px, 2.5vw, 34px); line-height: 1.28; }
+  #gc-say { left: 31%; bottom: calc(6vh + env(safe-area-inset-bottom)); transform: translateX(-50%); width: 50vw; text-align: center; font-size: clamp(22px, 2.5vw, 34px); line-height: 1.28; }
   #gc-say b { font-weight: 750; color: #ffdf9a; margin-right: .4em; }
   #gc-pop { left: 50%; top: 20%; transform: translate(-50%, -50%); font-size: clamp(30px, 4.4vw, 60px); font-weight: 800; white-space: nowrap; }
   #gc-title { inset: 0; display: grid; place-content: center; text-align: center; font-size: clamp(46px, 8vw, 116px); font-weight: 800; letter-spacing: -.02em; line-height: 1; transition: opacity 1.2s; }
@@ -49,19 +49,22 @@ css.textContent = `
   #gc-stick { position: fixed; z-index: 6; left: 30px; bottom: 40px; width: 124px; height: 124px; border-radius: 50%; border: 2px solid #fff8ea99; background: #3a2a1c33; touch-action: none; }
   #gc-stick i { position: absolute; left: 37px; top: 37px; width: 50px; height: 50px; border-radius: 50%; background: #fff8eacc; }
   .touching #gc-say { bottom: 190px; font-size: 19px; }
+  @media (max-aspect-ratio: 1) { #gc-say { left: 50%; width: 86vw; } }
   @media (max-height: 500px) { #gc-do { max-width: 34vw; font-size: 15px; } #gc-do b { font-size: 21px; } #gc-do i { font-size: 14px; } #gc-pop { left: 62%; top: 14%; font-size: 30px; }
-    .touching #gc-say { bottom: 18px; left: 40%; width: 40vw; } }`;
+    .touching #gc-say { bottom: 18px; left: 40%; width: 36vw; } }`;
 document.head.append(css);
 const el = id => { const d = document.createElement('div'); d.id = 'gc-' + id; d.className = id === 'card' ? '' : 'gc'; document.body.append(d); return d; };
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 document.body.append(renderer.domElement);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+// How you are seen: a step back from your own eyes and a little up, looking down enough for the whole kendama, hanging ball and all (Finn, 2026-12-31: "you can't quite see the whole kendama that you're playing").
+const VIEW = { back: 0.3, up: 0.1, drop: 0.36, fov: 62 };
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.03, 4000), lens = createLens(renderer);
 const park = createPark(scene), sound = createSound();
 const ui = { do: el('do'), say: el('say'), pop: el('pop'), title: el('title'), fps: el('fps'), card: el('card') };
 ui.card.hidden = true;
-const fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = clamp(62 + (camera.aspect < 1 ? 14 : 0), 40, 80); camera.updateProjectionMatrix(); lens.size(innerWidth, innerHeight); };
+const fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = clamp(VIEW.fov + (camera.aspect < 1 ? 14 : 0), 40, 80); camera.updateProjectionMatrix(); lens.size(innerWidth, innerHeight); };
 addEventListener('resize', fit); fit();
 
 // ---- What is pressed ----
@@ -186,6 +189,7 @@ function heard(e, state, vol = 1) {
   if (e.type === 'land') { if (['spike', 'sspike', 'airplane'].includes(spot)) sound.ken('spike', 1, vol); else sound.ken('cup', SPOTS[spot] ?? 1, vol); }
   else if (e.type === 'tap') sound.ken('cup', 1.4, vol); else if (e.type === 'miss') sound.ken('string', 1, vol); else if (e.type === 'swap') sound.tock(vol);
 }
+let dip = 0;   // a little further down while the ken hangs from the ball: it reaches lower than the ball does
 function game(dt, aim) {
   const at = V(you.x, park.y(you.x, you.z), you.z), step = still > 0 ? 0 : dt; still -= dt;
   const none = { x: 0, y: 0, toss: false, flip: false, alt: false }, input = you.out && idle <= 0 && !party ? holdSpin(hold, KD.hands(h, aim, k, dt), k, step) : none;
@@ -211,9 +215,10 @@ function game(dt, aim) {
   layHand(fist, K.palm); arm.lay(hf(eye, SHOULDER.map((v, i) => v + PAST[i])), bend(sh, heel, pole), heel, K.palm.x);
   const seen = you.away < 0.97 && !scenes; mine.g.visible = fist.visible = seen; for (const m of arm.all) m.visible = seen;
   [up, upV] = springTo(up, upV, K.look, 9, dt);
+  dip += ((KD.STATES[k.state].grip !== 'ken' && !KD.STATES[k.state].spot && k.phase === 'rest' ? 0.17 : 0) - dip) * Math.min(1, 5 * dt);
   if (!scenes) {
-    camera.position.copy(eye);
-    const play = hf(at, [-0.12, 1.52 + up * 0.75 + S.eye, 1.3]), go = hf(eye, [0, Math.tan(you.pitch), 1]), look = play.lerp(go, you.away * you.away * (3 - 2 * you.away));
+    camera.position.copy(hf(eye, [0, VIEW.up * (1 - you.away), -VIEW.back * (1 - you.away)]));
+    const play = hf(at, [-0.12, 1.52 - VIEW.drop - dip + up * 0.6 + S.eye, 1.3]), go = hf(eye, [0, Math.tan(you.pitch), 1]), look = play.lerp(go, you.away * you.away * (3 - 2 * you.away));
     camera.lookAt(look);
   }
 }
@@ -265,5 +270,5 @@ if (kept.at) begin(Math.min(kept.at, LESSONS.length));
 if (kept.at >= LESSONS.length) done();
 let last = 0;
 const loop = t => { requestAnimationFrame(loop); const dt = last ? (t - last) / 1000 : 1 / 60; last = t; frame(Math.min(0.05, Math.max(0.001, dt)), false); };
-if (TEST) window.goodCatch = { frame, get k() { return k; }, circle, friends, you, lens, park, camera, renderer, begin, get day() { return day; }, get card() { return card; }, get party() { return party; }, set sun(v) { sun = sunTo = v; }, get sun() { return sun; } };
+if (TEST) window.goodCatch = { frame, VIEW, fit, mine, get k() { return k; }, circle, friends, you, lens, park, camera, renderer, begin, get day() { return day; }, get card() { return card; }, get party() { return party; }, set sun(v) { sun = sunTo = v; }, get sun() { return sun; } };
 if (!Q.has('hold')) requestAnimationFrame(loop);
