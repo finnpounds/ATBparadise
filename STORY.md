@@ -2037,11 +2037,13 @@ Heard: Dee, Roz.
 
 ### 121. The whole fair `ball.before`
 
-Last May, and the whole fair going. You find Wren, with another Wren a little way off. She says why she went in: she looked, and there was the whole summer, still to come.
+Last May, and the whole fair going. You find Wren, with another Wren a little way off. You ask why she went in, and she only meant to look.
 
 Heard: Wren.
 
-Pays off: why did she go in? Hal’s letter.
+Sets up: why did she go in? You are about to see (ball.aug1).
+
+Pays off: Hal’s letter.
 
 > **[ Last May ]**  
 > **You:** There she is.  
@@ -2055,9 +2057,7 @@ Pays off: why did she go in? Hal’s letter.
 > **Wren:** Who’s it from?  
 > **You:** It doesn’t say.  
 > **You:** Why did you go in?  
-> **Wren:** I went back to fill the last one. I looked in, and it was snowing.  
-> **Wren:** In August. I only meant to look.  
-> **Wren:** And there was the whole summer, still to come.  
+> **Wren:** I only meant to look.  
 > **Wren:** I read Hal’s letter.  
 > **You:** Then come home.  
 > **Wren:** I was going to. After the swimming.  
@@ -2068,29 +2068,75 @@ Pays off: why did she go in? Hal’s letter.
 
 You are Wren, last summer: she takes the spike from Dee.
 
+Heard: Dee, Wren.
+
 Pays off: what you learned here yourself in March.
+
+> **[ The first time ]**  
+> **Dee:** You’ve never SPIKED one?  
+> **Wren:** I fix doors.  
+> **Dee:** Not today you don’t.  
+> ▸ *Take the kendama*  
+> **Dee:** She’s GOT it!  
+> **Dee:** You’ll have it by tonight. *(if you nearly do)*
 
 ### 123. August `ball.aug1`
 
 Wren, that August, with a shovel, at the last pothole on her list. She looks in to fill it. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.
 
+Heard: Wren.
+
 Sets up: the shovel is where you found it (hole.look).
 
 Pays off: why did she go in?
+
+> **[ August ]**  
+> **Wren:** The last one on the list.  
+> **Wren:** Then that’s summer.  
+> ▸ *Look in*  
+> **Wren:** It’s snowing.  
+> **Wren:** It’s all still to come.  
+> ▸ *Put the shovel down*  
+> ▸ *Ride in*
 
 ### 124. The second time `ball.second`
 
 The same day at the fair, and there is one more of her about. A disc from Mo.
 
+Heard: Wren, Mo.
+
+> **[ The second time ]**  
+> **Wren:** That’s me, learning the spike.  
+> **Mo:** Ever thrown one?  
+> **Wren:** No.  
+> ▸ *Throw it*  
+> **Mo:** You’ve done this before!  
+> **Wren:** I’ve done TODAY before.
+
 ### 125. August, again `ball.aug2`
 
 August again. She watches herself ride in, and rides in again.
+
+Heard: Wren.
+
+> **[ August, again ]**  
+> **Wren:** There I go.  
+> ▸ *Ride in again*
 
 ### 126. The third time `ball.third`
 
 The same day a third time, and three of her. The long road, stood up.
 
+Heard: Wren, Roz.
+
 Pays off: march.stands
+
+> **[ The third time ]**  
+> **Wren:** And that’s me again. Dee’s taken. Mo’s taken.  
+> ◎ Roz  
+> ◎ The long road  
+> **Roz:** You’re standing UP!  
+> **Wren:** I could do this forever.
 
 ### 127. Three of her `ball.close`
 
@@ -2105,7 +2151,7 @@ Pays off: Bea (soup.ask).
 > **Wren:** And that’s only the fair.  
 > ▸ *Give it back*  
 > **You:** You learned all that in one summer?  
-> **Wren:** Three. It’s always the same one.  
+> **Wren:** It’s always the same one.  
 > **Wren:** Is somebody there?  
 > ▸ *Pull Wren out of sight*  
 > **Edie:** Who is it?  
