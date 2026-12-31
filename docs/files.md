@@ -386,6 +386,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/makerwords.js` | Every word they say. |
 | `src/year/hands.js` | Who gives which piece of Many Hands, and putting on as much of it as goes on your bike. Rules only. |
 | `src/year/septjobs.js` | The nine things to do besides on The Big Ring in September (docs/story-islands.md). |
+| `src/year/skyfall.js` | What falls off Topcap onto the other islands, and its lost and found (docs/story-islands.md, "What falls out of the sky"). |
+| `src/year/skyfallwords.js` | Their words, and the news people have of the other islands (`NEWS`). |
+| `src/year/gossip.js` | Who says which piece of news, and when: as you ride by, or the second time you talk. |
 | `src/year/septwords.js` | Their words. |
 | `src/year/septfolk.js` | How the people in them look. |
 | `src/train/story.js`, `src/train/places.js`, `src/train/line.js`, `src/train/kit.js`, `src/train/things.js` | The 8:15 (docs/train.md), told by the machinery in src/second/: its chapters and steps, where it starts, the rules of a horse on rails (no rendering), what every chapter uses, and its props. |
