@@ -1,5 +1,5 @@
 // The last page of the book: how the water works, drawn by you, in pencil, a piece more after each chapter (docs/story-mode.md, "How the water works"). Three puddles, one under another, each further
-// back: in on the left, if you left something there, and home the same way, on the right. Drawn in a space 760 wide. The words are in words.js (RULES).
+// back: in on the left, if you said you’d fix it, and home the same way, on the right. Drawn in a space 760 wide. The words are in words.js (RULES).
 import * as THREE from 'three';
 import { paper } from '../owners/things.js';
 import { RULES as W } from './words.js';

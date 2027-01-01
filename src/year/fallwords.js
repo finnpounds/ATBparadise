@@ -40,7 +40,7 @@ export const WINDS = {
 // The last train.
 export const LAST = {
   title: 'The last train', under: ['Conductor: The line’s under water.', 'Conductor: Does anybody mind?', 'Pim: No.'], look: 'Look out', went: ['Hello?'],
-  wave: 'Wave', wren: ['Wren: You said when it rains.', 'YOU said when it rains.', 'Wren: Is there nobody else on this?'], was: ['There was.'], pin: ['Wren: I lost one of those.'], where: ['Wren: Where’s it going?', 'The end of the line. Then home.'],
+  wave: 'Wave', wren: ['Wren: You said when it rains.', 'YOU said when it rains.', 'Wren: Is there nobody else on this?'], was: ['There was.', 'I’m the one who said I’d find you.'], pin: ['Wren: I lost one of those.'], where: ['Wren: Where’s it going?', 'The end of the line. Then home.'],
 };
 
 // The night before you came: Homespoke, last October (before.js).
@@ -66,7 +66,7 @@ export const FIRST = {
 // The first evening again, from the grass; and home (homeward.js).
 export const HOME2 = {
   title: 'The first evening', dark: ['Wren: The lamps are out.', 'Wait.'], who: ['Wren: Who’s doing that?', 'Me.', 'Wren: Are you in a hurry?', 'I was.'], hello: 'Somebody: Evening!', shh: 'Shh.', coat: ['Wren: That’s my jacket.', 'That’s me as well.', 'Wren: How many of you are out tonight?', 'Three.'],
-  go: 'Go to the puddle', rain: ['Wren: It’s raining in there.', 'That’s April. Home’s the one after.'], hold: ['Wren: How do I get in?', 'Get on the bike.'], on: 'Get on', name: 'Home', now: 'October', half: 'April',
+  go: 'Go to the puddle', rain: ['Wren: It’s raining in there.', 'That’s April. Home’s the one after.'], hold: ['Wren: Have you got room?', 'Get on the back.'], on: 'Get on', name: 'Home', now: 'October', half: 'April',
   two: ['Pim: THERE’S TWO! THERE’S TWO OF THEM!'], hal: ['Hal: You’re late.', 'Wren: I stopped for a swim.'], letter: ['Hal: Did you get my letter?', 'Wren: It says goodbye.', 'Hal: I’d like it back.'], give: 'Hold the lantern up',
   morning: 'The next morning', first: 'Wren: One pothole left. The first one.', fill: 'Fill the first pothole', last: ['It’s the last thing on your list.', 'Hal: It only takes one.', 'Wren: Two’s quicker.'], look: 'Look in', april: ['Pim: Is there another you in there?', 'No. That’s just us.', 'Wren: Then we’re all home.'], shut: ['Hal: That was the last way in.', 'Wren: I was the last one out.'], road: ['Pim: I didn’t feel ANYTHING.', 'Pim: Where do I splash?', 'Hal: It’ll rain.'],
   // Saturday: Pim asked in March. Everybody's line is something of theirs come round: the six (dusk.js), ninety catches (day.js), Frank, who says one word, and Hal's curtain (MORNING).

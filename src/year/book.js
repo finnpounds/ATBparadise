@@ -24,7 +24,7 @@ function teaching(D, list) {
 }
 
 export function steps(D) {
-  const { S, P, V, off, sound, input, b, height } = D, Q = water(D), { set, hole, gail, says, lines, head, move } = Q, step = (id, E = D) => retold(D, PLAIN.book, HOLES.steps(E).find(q => q.id === id).run);
+  const { S, P, V, off, sound, input, b, height } = D, Q = water(D), { set, hole, gail, says, lines, head, move } = Q, step = (id, E = D) => retold(D, PLAIN.book, HOLES.steps(E, { look: true }).find(q => q.id === id).run);
   let turned = 0, held = 0;
   const PEDAL = { when: () => true, start() { held = 0; }, words: () => S.btn('pedal', 'Pedal'), done: (i, dt, v) => (held += i.pedal > 0.4 ? dt : 0) > 0.8 && v > 2.4, most: 99 };
   const STEER = { when: left => left < 40, start() { turned = 0; }, words: () => S.btn('stick', 'Steer'), done: (i, dt) => (turned += Math.abs(i.steer) > 0.2 ? dt : 0) > 0.7 };

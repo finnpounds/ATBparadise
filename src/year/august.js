@@ -1,6 +1,6 @@
-// The night a summer ends (docs/story-arc.md, "Wren's loop"): the last pothole on Wren's list, in August, with February in it. Played as Wren three times: at last May's fair (best.js), the first time she looks in
-// to fill it and rides in, and the second she only rides in; and before the first evening home (homeward.js), the third, when she goes round it and has the first fall she has had in two years.
-// Every time there is one more of her about, as at the fair. Nothing can be failed. The words are AUGUST in words.js.
+// The night a summer ends (docs/story-arc.md, "Wren's loop"): the last pothole on Wren's list, in August, with February in it. Played as Wren twice: at last May's fair (best.js), when she looks in
+// to fill it and rides in; and before the first evening home (homeward.js), the same night again, when there is another of her who does, and she goes round it and has a fall. (Three of her until 2026-12-31: Finn, "two wrens sounds good", "three is crazy".)
+// Nothing can be failed. The words are AUGUST in words.js.
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { set } from '../momentStage.js';
@@ -43,14 +43,9 @@ export function august(D, { p, yaw = PI, way, lamp = false, town = () => {} }) {
     S.title(W.title[0]); S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1.6); S.title(''); yield* S.line(W.last[0]); yield* S.line(W.last[1]); yield* S.wait(0.5); yield* S.line(W.last[2]); yield* S.line(W.last[3]); yield* S.wait(0.3); yield* S.press(W.look); E.still = true; yield* Q.move(E, { ...q0.at(0, 1.1), y: Y + 1.05 }, at, 1.3, 44); yield* S.wait(1.3); yield* S.line(W.snow[0]); yield* S.wait(0.7); yield* S.line(W.snow[1]); yield* S.wait(0.4); yield* Q.move(E, { ...q0.at(0, 0), y: Y + 1.6 }, at, 0.9, 56); E.still = false;
     yield* S.press(W.down); held = false; for (let t = 0; t < 0.5;) { t += yield; down = clamp(t / 0.5); } down = 1; sound.clank(); sound.footstep('gravel'); yield* S.wait(0.8); yield* S.press(W.in_); yield* rides(Q, E);
   }
-  // ---- The next one. She has been in once, and there she goes. ----
+  // ---- The same night again. She has been in once, and there she goes. Then it is only a puddle, and there is a road round it. ----
   function* second() {
-    const Q = night(); tools(); const E = eyes(), e = q0.at(-3.6, 0.2); Object.assign(E.at, { x: e.x, z: e.z }); E.yaw = D.toward(e.x, e.z, p.x, p.z); E.pitch = -0.1; S.title(W.title[1]); S.dark = 1; S.par(S.fade(0, 0.8)); yield* S.wait(1); S.par((function* () { yield* S.wait(1.4); S.title(''); })()); yield* goes(Q); yield* S.wait(1.2); yield* S.line(W.there); yield* S.wait(0.3);
-    yield* Q.move(E, { ...q0.at(0, 0), y: Y + 1.6 }, at, 1.4, 56); yield* S.press(W.again); yield* rides(Q, E);
-  }
-  // ---- And the last. Two of her go in. Then it is only a puddle, and there is a road round it. ----
-  function* third() {
-    const Q = night(); tools(); const E = eyes(), e = q0.at(-3.6, 0.2); Object.assign(E.at, { x: e.x, z: e.z }); E.yaw = D.toward(e.x, e.z, p.x, p.z); E.pitch = -0.1; S.title(W.title[2]); S.dark = 1; S.par(S.fade(0, 1)); yield* S.wait(1.2); S.par(goes(Q)); yield* S.wait(2); S.title(''); yield* goes(Q); yield* S.wait(1.4); yield* S.line(W.both); yield* S.wait(0.4);
+    const Q = night(); tools(); const E = eyes(), e = q0.at(-3.6, 0.2); Object.assign(E.at, { x: e.x, z: e.z }); E.yaw = D.toward(e.x, e.z, p.x, p.z); E.pitch = -0.1; S.title(W.title[1]); S.dark = 1; S.par(S.fade(0, 1)); yield* S.wait(2.2); S.title(''); yield* goes(Q); yield* S.wait(1.4); yield* S.line(W.there); yield* S.wait(0.4);
     yield* Q.move(E, { ...q0.at(0, 0), y: Y + 1.6 }, at, 1.6, 56); yield* S.wait(1.4); yield* S.line(W.know); yield* S.wait(0.3); yield* S.press(W.round); E.still = true;
     const step = () => sound.footstep('gravel'), far = q0.v(-0.8, 1.5, 16); step(); yield* Q.move(E, { ...q0.at(-1.9, 2.6), y: Y + 1.58 }, far, 1.7, 56); step(); yield* Q.move(E, { ...q0.at(-1.2, 5.4), y: height(q0.at(-1.2, 5.4).x, q0.at(-1.2, 5.4).z) + 1.6 }, far, 1.7, 56); step(); yield* S.fade(1, 1.2);
     // And there is something after August.
@@ -58,9 +53,9 @@ export function august(D, { p, yaw = PI, way, lamp = false, town = () => {} }) {
     const HUES = [0xd9692b, 0xe3b23c, 0xb8442f, 0xc98a2b], leaf = new THREE.CircleGeometry(0.045, 5), N = 90, g = S.add(new THREE.InstancedMesh(leaf, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), N)), m = new THREE.Matrix4(), r = new THREE.Quaternion(), eu = new THREE.Euler(), one = V(1, 1, 1), fx = q0.v(0, 0, 9); g.frustumCulled = false;
     const L = Array.from({ length: N }, (_, i) => { g.setColorAt(i, new THREE.Color(HUES[i % 4])); return [(D.rand() - 0.5) * 12, D.rand() * 7, (D.rand() - 0.5) * 12, 0.5 + 0.5 * D.rand(), D.rand() * 6]; }); let t0 = 0; S.par((function* () { for (;;) { const dt = yield; t0 += dt; L.forEach((o, i) => { o[1] -= o[3] * dt; if (o[1] < 0) o[1] += 7; m.compose(V(fx.x + o[0] + 0.5 * Math.sin(t0 * 1.3 + o[4]), y + o[1], fx.z + o[2] + 0.4 * Math.cos(t0 + o[4])), r.setFromEuler(eu.set(t0 * 2 + o[4], o[4], t0 * 1.4)), one); g.setMatrixAt(i, m); }); g.instanceMatrix.needsUpdate = true; } })());
     // One of them comes down where you can catch it.
-    const big = S.add(new THREE.Mesh(new THREE.CircleGeometry(0.035, 6).scale(0.8, 1.15, 1), new THREE.MeshLambertMaterial({ color: 0xd9512b, side: THREE.DoubleSide }))), arm = K.hand(HERS); big.visible = false; E.still = true; yield* Q.move(E, { x, z, y: y + 1.6 }, far.clone().add(V(0, 2.2, 0)), 0.1, 56); S.title(W.title[3]); S.par(S.fade(0, 1.4)); yield* S.wait(2.6); S.title(''); big.visible = true; let k = 0, got = 0;
+    const big = S.add(new THREE.Mesh(new THREE.CircleGeometry(0.035, 6).scale(0.8, 1.15, 1), new THREE.MeshLambertMaterial({ color: 0xd9512b, side: THREE.DoubleSide }))), arm = K.hand(HERS); big.visible = false; E.still = true; yield* Q.move(E, { x, z, y: y + 1.6 }, far.clone().add(V(0, 2.2, 0)), 0.1, 56); S.title(W.title[2]); S.par(S.fade(0, 1.4)); yield* S.wait(2.6); S.title(''); big.visible = true; let k = 0, got = 0;
     S.par((function* () { for (;;) { const dt = yield; if (!got) k = Math.min(1, k + dt / 3.4); big.position.copy(E.p(0.06 + 0.14 * Math.sin(k * 9) * (1 - k), lerp(0.42, -0.1, k), 0.46)); big.quaternion.copy(D.camera.quaternion); big.rotateZ(Math.sin(k * 11) * (1 - k) + 0.3); big.rotateY(0.9 * Math.sin(k * 14) * (1 - k)); if (got) arm.grip(big.position.clone().addScaledVector(E.u, -0.03), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.005, 0.7); } })());
     yield* S.until(() => k > 0.75, 5); yield* S.press(W.catch_); got = 1; sound.pickup?.(); yield* S.wait(0.8); yield* S.line(W.red[0]); yield* S.wait(0.5); yield* S.line(W.red[1]); yield* S.wait(1.4); yield* S.fade(1, 1.4);
   }
-  return { first, second, third };
+  return { first, second };
 }
