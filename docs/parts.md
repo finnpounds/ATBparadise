@@ -213,6 +213,7 @@ Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding
     the maker's own, the one on its quick releases (`handle` in houses.js), or a plain one as wide as `paddle` (`feelLever`, partMesh.js).
   - **Trailers** (slot `trailer`, last in `SLOTS`): a flatbed on two wheels, a long low one on one wheel that leans with the bike, and a willow cart with a cushion, which is where a cat sits if it rides along. Room for 6 to 10, so what you carry goes
     there before your backpack. Skis and a board you own are lashed on top (`lashed`, packing.js): looks only, they still come out of your bag anywhere. `src/towing.js` says where it goes, `trailer` in fitments.js draws it.
+    Twice the price since 2027-01-01 (Finn: "Make the trailer more expensive."; how much is Claude's guess): `BASE.trailer` in economy.js is 60, was 30. New at a town bike shop the flatbed and the one-wheeler are 180 caps, the willow cart 90.
   - **The top grade** had no hubs, bars, saddles or pedals: two hubs, three bars, two saddles, two pedals. Three more tail lights, three bells, two headlamps.
 - **The world of parts makes sense** (Finn, 2026-12-28: "are the compatibilities too intricate? or imbalanced? I want the world of parts to make sense"; of the seven fixes offered: "I like all your ideas"). `src/goeson.js`. The rules of what fits are
   as they were: joining most of the clicking standards gained a tenth of a percent. What changed is around them:
