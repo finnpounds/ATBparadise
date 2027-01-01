@@ -385,6 +385,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const page = needing;
     needing = null;
     slot = tab; area = to; place = of; focus = at; sub = -1;
+    if (rounding() && !at) focus = ROUND.indexOf('frame');      // the ring comes back to the frame, not to the first thing on the list
     if (to === 'fit' && tab === 'bike' && !of && !at && lesson()?.id === 'air') toAir = true;
     if (peek || page || sat !== seated()) { peek = null; rebuild(); }
     if (near) { near = false; wholeBike(); }
@@ -419,7 +420,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (q) { clip(of, q); return say(of === 'headlamp' ? 'On your head' : 'On the bike', title(q)); }
     const from = rounding() && spots?.[lit];
     if (from) roundCam = { off: free || ptr ? null : view.off.clone(), zoom: view.zoom, tip: view.tip };
-    if (slot !== 'bike' || !place) back = { area: slot === 'bike' ? area : areaOf(of), focus };
+    if (slot !== 'bike' || !place) back = { area: slot === 'bike' ? area : areaOf(of), focus, aisle: slot === 'shop' ? aisle : '' };      // aisle: opened from the shop's page for your bike, and back to it
     visit('bike', areaOf(of), of);
     const list = rows(), tile = is => list.findIndex(li => li.classList.contains('tile') && is(li)), on = tile(li => li.classList.contains('on'));
     focus = Math.max(0, on >= 0 && !S.offOf(state).includes(of) ? on : tile(li => !li.classList.contains('locked')));
@@ -440,6 +441,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (slot === 'bike' && !place && !guest && area !== front()) { visit('bike'); return true; }   // from the list back to the bike
     if (slot !== 'bike' || !place) return false;
     const of = place, was = ['now', 'round'].includes(back?.area) ? back : null;
+    if (back?.aisle && shop >= 0) { aisle = back.aisle; visit('shop', front(), '', back.focus); return true; }
     visit('bike', was ? was.area : areaOf(of), '', was?.focus ?? placesIn(areaOf(of)).indexOf(of));
     return true;
   }
@@ -1808,7 +1810,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       : PAGED.includes(slot) ? leaves.map(name => ['page', name, name, name === pages[slot]]) : null;
     if (strip) {
       el.subs.hidden = false;
-      el.subs.innerHTML = (place && slot === 'bike' ? `<button data-do="up">‹ ${AREAS.find(([id]) => id === (['now', 'round'].includes(back?.area) ? back.area : area))[1]}</button>` : '')
+      el.subs.innerHTML = (place && slot === 'bike' ? `<button data-do="up">‹ ${back?.aisle ? 'Shop' : AREAS.find(([id]) => id === (['now', 'round'].includes(back?.area) ? back.area : area))[1]}</button>` : '')
         + strip.map(([kind, id, name, on]) => `<button data-${kind}="${esc(id)}" class="${on ? 'on' : ''}">${esc(name)}</button>`).join('');
       return centreSub();
     }
@@ -1984,7 +1986,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     } else if ((n.left || n.right) && !pile && many.length > 1 && !row.classList.contains('tile')) {   // move along the row's choices; Cross picks one
       if (along(row, many, dir)) choose(dir);
     } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, inView(el.parts, list, focus) + (n.right ? 1 : -1))));   // along the grid
-    if (n.cross && row && !slider) (many.length > 1 && sub >= 0 && !untried(row) ? many[sub] : row).click();
+    if (n.cross && row && !slider) (many.length > 1 && sub >= 0 && !untried(row) ? many[sub] : many.length === 1 && !Object.keys(row.dataset).length ? many[0] : row).click();   // a row with nothing of its own to press is its one button
     // L2 and R2 jump between a tab's subcategories (or change tab where it has none).
     if ((n.l2 || n.r2) && !jumpSection(n.r2 ? 1 : -1)) nextTab(n.r2 ? 1 : -1);
     if (n.r3) return setLook(true);
@@ -3042,7 +3044,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       down.clear(); tap = null;
       setStill(still);
       setHome(garage && atWorkshop < 0);
-      if (tab) slot = tab === 'round' ? 'bike' : tab;
+      slot = !tab || tab === 'round' || tab === 'shop' && shop < 0 || tab === 'garage' && !garage ? 'bike' : tab;   // on the bike, unless what you pressed says otherwise: never the tab of the last visit
       area = guest ? 'now' : front(); place = ''; back = null; near = false; spots = last = null; lit = 0; roundCam = null; free = false; ptr = null;
       delete pages.garage;
       if (shop >= 0) {                       // a shop with parts for the bike in your stand opens on those

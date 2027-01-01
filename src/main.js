@@ -6577,24 +6577,24 @@ function talkAtCounter(w) {
   save();
 }
 const atCounter = () => (talkTo() >= 0 || !!dealAt()) && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
-const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return nearWorkshop(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike
+const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return talkTo(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike: a shop's counter, or your garage
 // The nearest place Story mode lets you at the bike, for a lesson that wants one: your shed or a workshop. here: you are at it.
 // what: 'home' for what is only done at your shed, 'wheels' for what wants a truing stand (yours has one, or comes to have, loot.js).
 function benchNearest(what = '') {
-  const h = here(), G = world.GARAGE, w = world.WORKSHOPS[shopNearest(h)], far = q => Math.hypot(q.x - h.x, q.z - h.z), home = what === 'home' || (what !== 'wheels' || canDo(state, 'wheels')) && far(G) <= far(w), at = home ? G : w;
+  const h = here(), G = world.GARAGE, w = world.WORKSHOPS[shopNearest(h)], far = q => Math.hypot(q.x - h.x, q.z - h.z), home = what === 'home' || (what !== 'wheels' || canDo(state, 'wheels')) && far(G) <= far(w), at = home ? G : { x: w.keeper[0], z: w.keeper[1] };
   const me = activities.standing(), p = me ? [me.x, me.z] : [];
-  return { x: at.x, z: at.z, name: home ? coop() ? homeName() : 'your shed' : w.name, home, here: home ? nearGarage(8, ...p) : nearWorkshop(...p) >= 0 };
+  return { x: at.x, z: at.z, name: home ? coop() ? homeName() : 'your shed' : w.name, home, here: home ? nearGarage(8, ...p) : talkTo(...p) >= 0 };
 }
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
   if (hurry?.lent()) return toast(`This is ${hurry.lent()}’s bike. Yours is right in front of you.`, 4);
   const by = (q => q ? [q.x, q.z] : [])(activities.standing());
   if (workshop.isOpen()) return workshop.close();
-  if (bag && !tab && !atHome && nearWorkshop(...by) < 0 && !nearGarage(8, ...by)) { looked('roll'); return bag.open(); }   // Story mode: away from a bench, the parts button is the tool roll
-  const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to
+  if (bag && !tab && !atHome && !atBench()) { looked('roll'); return bag.open(); }   // Story mode: away from a bench, the parts button is the tool roll
+  // One place at a time: your garage, or the shop whose counter you are at (where the Square button says "shop"), or neither.
+  const home = tab !== 'shop' && (atHome ?? nearGarage(8, ...by)), at = home ? -1 : talkTo(...by);      // on foot, from where you stand
   handParcels(at);
   if (tab === 'shop' && at >= 0) counterWords(at);
-  const home = atHome ?? (me ? nearGarage(8, me.x, me.z) : nearGarage(8));                  // at your garage (or walked up to its workbench): its tab, and the wheel builder
   workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? coop() ? 'The co-op house' : world.GARAGE.name : 'Trailside', at, tab, home, home ? null : pausedStill());
 }
 
