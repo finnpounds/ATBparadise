@@ -27,6 +27,7 @@ export function createHorseRing({ scene, world, state, ground, mounted, sound, h
   const post = (() => { let at = null, low = Infinity; for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283, x = c.x + (R + 5) * Math.sin(a), z = c.z + (R + 5) * Math.cos(a); if (!rideable(world, x, z)) continue; const d = world.nearestPath(x, z)[0]; if (d > 3 && d < low) { low = d; at = [x, z, a + Math.PI]; } } return at; })();
   const mine = () => ['marker', ...mountGuns(state)], pick = () => mine().includes(state.gear.paintMount) ? state.gear.paintMount : 'marker';
 
+  const door = post ? { x: post[0], z: post[1] } : { x: c.x, z: c.z };      // where the maps send you: the flag, not the middle of the field
   const AT = 5;      // m round the spare horse that the button plays from. A guess
   function raise() {
     if (!post) return; if (!pole) { const [x, z, yaw] = post, s = Math.cos(yaw) * 2.4, c2 = -Math.sin(yaw) * 2.4, q = world.blocked(x + s, z + c2, 0, undefined, 0.3) ? -1 : 1, at = [x + s * q, z + c2 * q]; pole = flag({ kind: 'ring', flag: at, heading: yaw }, world.height(...at)); scene.add(shown(pole)); }
@@ -88,8 +89,8 @@ export function createHorseRing({ scene, world, state, ground, mounted, sound, h
     // Who will be there (routines: somebody you met who asked you along): a list as bots gives, up to four; the ones there now are sent off if you are not near enough to see it.
     expect(list, here) { if (G && Math.hypot(here.x - c.x, here.z - c.z) < SEEN) return false; end(); const more = bots(4).filter(b => !list.some(q => q.name === b.name)); asked = [...list, ...more].slice(0, 4); return true; },
     // On the minimap: where it is, from near by; and once you are in it, everybody else, in their colours.
-    dots: h => G?.in ? G.M.players.filter(p => !p.me).map(p => ({ x: p.x, z: p.z, color: '#' + p.color.toString(16).padStart(6, '0'), guide: true, kind: 'places' })) : Math.hypot(h.x - c.x, h.z - c.z) < 300 ? [{ x: c.x, z: c.z, color: '#ff4fa3', icon: '🐎', kind: 'places' }] : [],
-    mark: () => ({ x: c.x, z: c.z, color: '#ff4fa3', icon: '🐎', kind: 'places', label: 'Horse paintball: ride in with something to shoot up' }),
+    dots: h => G?.in ? G.M.players.filter(p => !p.me).map(p => ({ x: p.x, z: p.z, color: '#' + p.color.toString(16).padStart(6, '0'), guide: true, kind: 'places' })) : Math.hypot(h.x - c.x, h.z - c.z) < 300 ? [{ ...door, color: '#ff4fa3', icon: '🐎', kind: 'places' }] : [],
+    mark: () => ({ ...door, color: '#ff4fa3', icon: '🐎', kind: 'places', label: 'Horse paintball: a horse is ready at the pink flag' }),
     // m: what you are on (main.js mountNow) or null; at: your eyes on it; here: where you are however you go; free: nothing else going on; hold: a speed course has your hands (galloping.js): they play on, and what you hold is left alone.
     frame(dt, m, at, here, free, hold = false) {
       const d = Math.hypot(here.x - c.x, here.z - c.z); if ((sayT -= dt) <= 0) line.style.opacity = 0;
