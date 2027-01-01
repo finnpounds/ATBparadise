@@ -6,7 +6,7 @@ import { solid, B, C } from '../second/solid.js';
 import { load, note, noted } from '../second/save.js';
 import { past } from '../second/story.js';
 import { book } from '../momentThings.js';
-import { mitten } from '../water/things.js';
+import { tagged } from './glove.js';
 import { SIZE, WATER, COLS, LATER, across, blank, page1, page2, secs, through, upto } from './sheetart.js';
 import { SHEET as W } from './words.js';
 
@@ -57,7 +57,7 @@ export function* sheet(D) {
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.62), new THREE.MeshBasicMaterial({ color: 0x1d2c4a })); pane.position.set(0, 1.48, -0.64); R.add(pane);
   const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.05, 0.17, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffdf9a, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })), flame = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10).scale(1, 2.1, 1), new THREE.MeshBasicMaterial({ color: 0xfff0b8 })), LAMP = V(0.52, T + 0.13, -0.22), lampG = new THREE.Group(); lampG.position.copy(LAMP); glass.position.y = 0.04; lampG.add(glass, flame); R.add(lampG);
   const fire = new THREE.PointLight(0xffcf9a, 1.0, 6, 1.4); fire.position.copy(LAMP).add(V(-0.05, 0.16, 0.08)); R.add(fire, new THREE.HemisphereLight(0xaab4e0, 0x7a6450, 0.6));
-  { const o = book(); o.position.set(-0.5, T + 0.02, 0.2); o.rotation.set(-PI / 2, 0, 0.3); R.add(o); const m = mitten(0xe3b52e); m.position.set(0.55, T + 0.03, 0.16); m.rotation.set(-PI / 2, 0, -0.5); R.add(m); }
+  { const o = book(); o.position.set(-0.5, T + 0.02, 0.2); o.rotation.set(-PI / 2, 0, 0.3); R.add(o); const m = tagged(); m.position.set(0.55, T + 0.03, 0.16); m.rotation.set(-PI / 2, 0, -0.5); R.add(m); }
   const E = D.eyes({ x: at.x, z: at.z + 0.72, face: PI, h: 1.3, pitch: -0.42, turn: [0.9, 0.5], fov: 54 }), arm = K.hand({ sleeve: 0x2f56a8 }), w = (x, y, z) => R.localToWorld(V(x, y, z)); E.at.y = Y + 1.42; R.updateMatrixWorld(true); K.eyes(E, 0.45);
   let t0 = 0; S.par((function* () { for (;;) { t0 += yield; const k = 1 + 0.05 * Math.sin(t0 * 9) + 0.04 * Math.sin(t0 * 23); fire.intensity = 1.0 * k; flame.scale.set(1, k, 1); } })());
   let drips = true; S.par((function* () { while (drips) { yield* S.wait(1.7 + D.rand() * 1.2); sound.dip(0, 2, 0); } })());
