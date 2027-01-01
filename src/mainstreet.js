@@ -26,6 +26,7 @@ import { MATT, counter, says } from './bespoke.js';
 import { miles } from './units.js';
 import { LURES, RODS, freshFishing } from './fishing.js';
 import { madeBy } from './makers.js';
+import { SIZED, sizesAt, sizeWord, sizeName, wheelFor } from './sizes.js';
 
 const CUT = 2;                                             // caps: a haircut, a shave or a colour
 const seed = name => [...name].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(0) | 0, 7);
@@ -39,7 +40,13 @@ function parts(sign, state, slots, n, fits = () => true) {
     const id = colourway(slot, pool[Math.floor(pick * pool.length)].id, tint), key = `${restock(state)}-${sign}-${slot}-${id}`;
     if (id in (state.owned[slot] ?? {}) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
     const p = PARTS[slot].find(q => q.id === id);
-    out.push({ part: [slot, id], key, name: title(p), note: `${SLOTS[placeOf(p) ?? slot]}${p.year ? ` · ${p.year}` : ''} · new`, price: price(slot, 1, id) });
+    const o = { part: [slot, id], key, name: title(p), note: `${SLOTS[placeOf(p) ?? slot]}${p.year ? ` · ${p.year}` : ''} · new`, price: price(slot, 1, id) };
+    if (SIZED.includes(slot)) {                           // the sizes this shop has it in: one is named, more are looked through (`more`)
+      const mine = wheelFor(state.build), sizes = sizesAt({ key, slot, id }, sign).sort((a, b) => (b === mine) - (a === mine)), one = w => ({ ...o, size: w, note: w === mine ? 'Your wheel size' : `For ${sizeName(w)} wheels: yours are ${sizeName(mine)}` });
+      if (sizes.length > 1) Object.assign(o, { title: o.name, note: `${o.note} · ${sizes.map(w => sizeWord(slot, p, w)).join(', ')}`, more: () => sizes.map(w => ({ ...one(w), name: sizeWord(slot, p, w) })) });
+      else { o.size = sizes[0]; o.note += ` · ${sizeWord(slot, p, sizes[0])}${sizes[0] === mine ? '' : ` only: yours are ${sizeName(mine)}`}`; }
+    }
+    out.push(o);
   }
   return out;
 }

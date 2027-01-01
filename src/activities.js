@@ -5191,9 +5191,9 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       else {
         state.caps -= o.price;
         if (o.key) state.bought.push(o.key);
-        if (o.part) take(...o.part, 1, true, `bought it at ${d.sign}`); else o.give(state);
+        if (o.part) take(...o.part, 1, true, `bought it at ${d.sign}`, o.size); else o.give(state);
         if (o.chart) chart?.();
-        sound.pickup?.(); toast(o.part ? `Bought: ${o.name}. In My parts.` : o.done ? o.done : o.note === 'Hop up, two minutes' ? 'Very nice.' : `Bought: ${o.name}.`, 2); save();
+        sound.pickup?.(); toast(o.part ? `Bought: ${o.title ? `${o.title}, ` : ''}${o.name}. In My parts.` : o.done ? o.done : o.note === 'Hop up, two minutes' ? 'Very nice.' : `Bought: ${o.name}.`, 2); save();
         if (d.shop.pours) matchbook(d.sign, 2200);
       }
       openStreetShop(d, up ? 0 : i, true);
