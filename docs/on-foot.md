@@ -113,7 +113,7 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   activities.js, shared with the bike's `action()`), the group ride gathering or its halfway stop, a rider playing a game, a favour
   (a bonked rider's snack; Kai's climb brings the bike), a cat (petted since 2026-12-28: wildlife.md, "Petting the cats"), and a trail job. A game walked up to starts there and ends
   with you on foot, and leaves the bike where you left it (`park` is skipped while afoot); the biathlon brings the bike. While you walk,
-  the world goes on as when riding (`footWorld` in main.js: riders, hangouts, the group ride, favours, the messenger, animals, birds,
+  the world goes on as when riding (`footWorld` in main.js: riders, hangouts, the group ride, favours, animals, birds,
   yards built as you near them), and caps, litter, plates, summits, Pete's bag, hidden workshops and the map's fog
   are picked up or cleared where you walk (`collect`, shared with riding). A start card on foot whose choice starts nothing leaves you
   standing.
@@ -162,7 +162,7 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
 - The phone: Wheels and parts by post (Finn, 2026-12-24: "when you pull out the phone in the game, you can scroll reels ... maybe not exactly Instagram Reels for the name ... Just making like a bunch of
   silly little videos could be a fun little project to be watched on the phone screen, so that you can like post up and sit at a sunset and scroll reels, or like order bike parts online and just like drink and smoke and chill").
   On foot or sat down: G, d-pad left when sat, the hotbar's 📱 (R2, click, F) or the bag. It is held up at the right of the screen (the left on a touch screen, clear of the buttons) with the world going on beside it. From the saddle
-  it is still a card (`phone()` in main.js); its two new rows get you off first. Its pages: Wheels, Long Tail Parts, Calls (`calls()`: the messenger, helicopter and mailbox rows as before, dead until the story's phone box is mended;
+  it is still a card (`phone()` in main.js); its two new rows get you off first. Its pages: Wheels, Long Tail Parts, Calls (`calls()`: the helicopter; the messenger and mailbox rows went on 2027-01-01; dead until the story's phone box is mended;
   Wheels and the shop work without it), and sound on or off.
   Buttons with it out (`cell.frame` takes them and hands back the rest): stick, d-pad, arrows, wheel or swipe for the next; ✕ or Space likes, or picks; △ or F the comments; ◯ or Esc back. Looking round (right stick), R3, L3 and V N Y T
   still work, so you sip and smoke with it out. □ and L3 held together stay the smoke tricks'. It lies in the free hand (`cellHeld`, posed as `calling` when dialling): with a drink and a smoke both going the smoke is only drawn coming up for a drag.
