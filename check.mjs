@@ -12435,7 +12435,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   const A = await import('./src/airfield.js'), V = await import('./src/venues.js'), { HUBS } = await import('./src/hangouts.js'), { PATCHES } = await import('./src/forage.js'), { keepClear } = await import('./src/year/keepclear.js'), { MOORINGS } = await import('./src/planeland.js'), bad = [], was = world.feetAt(null);
   const things = () => [world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, HUBS, V.COURSES, V.TABLES], had = JSON.stringify(things()), T = A.layStrips(world);
   if (JSON.stringify(things()) !== had) bad.push('laying it moved something');
-  if (!T && MAP_ID !== 'bridges') bad.push('there is none');
+  if (!T && MAP_ID !== 'bridges' && !TINY) bad.push('there is none');      // Old Chainstay has Long Reach; the kendama island has no room for one
   if (T) {
     const s = Math.sin(T.a), c = Math.cos(T.a), at = (u, v) => [T.x + c * u + s * v, T.z - s * u + c * v], inside = (x, z) => Math.abs((x - T.x) * c - (z - T.z) * s) < 6.5 && Math.abs((x - T.x) * s + (z - T.z) * c) < 6;
     for (const o of [...things().flat(), ...PATCHES.flatMap(p => p.plants)].filter(Boolean)) { const x = o.x ?? o[0], z = o.z ?? o[1]; if (typeof x === 'number' && inside(x, z)) bad.push(`the hangar stands on ${o.n ?? o.name ?? o.spot ?? 'something'}`); }
