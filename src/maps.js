@@ -123,9 +123,10 @@ export function mapOf(tag) {
   const picked = local.getItem(mapKey(tag));
   return OPEN.includes(picked) || MAPS[picked]?.alone ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
 }
-const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'earthturn' : /[?&]hurry\b/.test(search) ? 'ridgegap' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
+const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'earthturn' : HURRY ? local?.getItem(mapKey(TEST)) ?? 'ridgegap' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
 const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
 export const MAP_ID = asked ?? (SECOND ? saveNow()?.trip?.map ?? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? (query.get('owners') ?? query.get('year'))?.split('.')[0]) : mapOf(slotTag(SLOT)));
+if (HURRY && page) local?.setItem(mapKey(TEST), MAP_ID);      // ?hurry alone comes back to the island you were on
 // The retired map this save was last on, if it was: main.js says where they have come to instead.
 const last = local?.getItem(mapKey(slotTag(SLOT)));
 export const CAME_FROM = !TEST && !SECOND && MAPS[last]?.retired ? last : null;

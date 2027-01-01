@@ -296,13 +296,14 @@ function solve(me, dt, want) {
   const beat = want.beat ?? 0, pb = Math.PI * beat, way = want.dance ?? 0;
   // Hips: over the leg that bears the weight, bobbing with the stride, down to squat, going with the music.
   const w = S.weight * still, laugh = g === 'laugh' ? on : 0, breath = Math.sin(t * 1.55), shuffle = S.turning * (1 - go) * (1 - D);
-  const stood = HIP * k + 0.03 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0), hy0 = stood + (SIT.hip * k - stood) * sit, low = (HIP - SIT.hip) * k * sit;
+  const stood = HIP * k + 0.03 * still - 0.012 * Math.abs(w) - G.bob * go * Math.abs(Math.sin(S.step)) - 0.02 * go - D * (0.03 + 0.06 * Math.abs(Math.sin(pb))) - 0.44 * k * sq - (o < 1 ? 0.02 : 0) - (want.drop ?? 0) * k, hy0 = stood + (SIT.hip * k - stood) * sit, low = (HIP - SIT.hip) * k * sit;
   const hX = 0.035 * w * k + D * 0.045 * Math.sin(pb), hipYaw = D * 0.22 * Math.sin(pb / 2) + 0.05 * w, hipRoll = 0.055 * w - D * 0.06 * Math.sin(pb);
-  set(HIPS, hX, hy0, -0.12 * sq * k, 0.1 * sq + SIT.tip * sit, hipYaw + 0.5 * G.twist * Math.sin(S.step) * go, hipRoll);
+  const back = -0.12 * sq * k - 0.55 * Math.sin(want.lean ?? 0) * k;       // bent over something (want.lean, the knees giving by want.drop: a putt), the hips go back
+  set(HIPS, hX, hy0, back, 0.1 * sq + SIT.tip * sit, hipYaw + 0.5 * G.twist * Math.sin(S.step) * go, hipRoll);
   // Chest: on the hips, level again over them; breathing, leaning into a walk, turned a little to what they look at.
-  const lookY = S.lookYaw, lean = G.lean * go + 0.012 * breath - 0.02 * still + 0.42 * sq + SIT.lean * sit + D * 0.05 * Math.cos(pb * 2) - 0.1 * laugh + 0.05 * laugh * Math.sin(gt * 26) + (g === 'offer' || g === 'give' || g === 'take' ? 0.09 * on : 0) + 0.03 * S.talk * Math.sin(t * 2.3);
+  const lookY = S.lookYaw, lean = (want.lean ?? 0) + G.lean * go + 0.012 * breath - 0.02 * still + 0.42 * sq + SIT.lean * sit + D * 0.05 * Math.cos(pb * 2) - 0.1 * laugh + 0.05 * laugh * Math.sin(gt * 26) + (g === 'offer' || g === 'give' || g === 'take' ? 0.09 * on : 0) + 0.03 * S.talk * Math.sin(t * 2.3);
   const chestYaw = 0.25 * lookY - G.twist * Math.sin(S.step) * go - hipYaw * 0.6 * D + 0.04 * S.talk * Math.sin(t * 1.7);
-  set(CHEST, hX, hy0, -0.12 * sq * k, lean, chestYaw, -0.7 * hipRoll);
+  set(CHEST, hX, hy0, back, lean, chestYaw, -0.7 * hipRoll);
   // Head: the rest of the look, and what it says: a nod, a tilt.
   const nod = (g === 'nod' ? 0.22 * on * Math.sin(gt * 11) : 0) + S.talk * (0.045 * Math.sin(t * 6.1) + 0.04 * Math.sin(t * 3.7)) + D * 0.12 * Math.sin(pb * 2) * (way % 2 ? 1 : 0.5);
   const tilt = 0.08 * Math.sin(t * 0.43 + S.seed) * still + (g === 'shrug' || g === 'wave' ? 0.16 * on : 0) + S.talk * 0.05 * Math.sin(t * 1.9);

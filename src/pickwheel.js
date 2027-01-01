@@ -29,10 +29,10 @@ export function createPickWheel() {
   }
   return {
     get on() { return on; },
-    // things: [{ src, icon }], a slot each, the first at the bottom and on clockwise. i: the one you are on. mid: { src, icon, before, after: the ones either side of it or null, many, name, more }. how: the buttons, or ''.
+    // things: [{ src, icon, off: shown pale, it can't be had now }], a slot each, the first at the bottom and on clockwise. i: the one you are on. mid: { src, icon, before, after: the ones either side of it or null, many, name, more }. how: the buttons, or ''.
     show(things, i, mid, how) {
       if (made !== `${things.length}`) { made = `${things.length}`; build(things.length); }
-      things.forEach((o, k) => { set(pics[k], face(o)); slots[k].classList.toggle('on', k === i); pics[k].classList.toggle('on', k === i); });
+      things.forEach((o, k) => { set(pics[k], face(o)); slots[k].classList.toggle('on', k === i); slots[k].classList.toggle('off', !!o.off); pics[k].classList.toggle('off', !!o.off); pics[k].classList.toggle('on', k === i); });
       if (i !== wasAt) {                                   // the tire rolls the short way round
         const to = slotTurn(i, things.length) * 180 / Math.PI, by = ((to - turn) % 360 + 540) % 360 - 180; turn += by; wasAt = i;
         root.querySelector('.tire').style.transform = `rotate(${turn}deg)`;

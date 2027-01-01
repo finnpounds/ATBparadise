@@ -39,7 +39,7 @@ export function steps(D) {
   // A lamp comes on: a note up from the one before (dusk.js).
   const NOTES = [392, 440, 494, 587, 659, 784], lampOn = n => { M.show.lamps = n; const f = NOTES[Math.min(NOTES.length, n) - 1]; sound.tone({ type: 'sine', freq: f, len: 1.5, vol: 0.07 }); sound.tone({ type: 'sine', freq: f * 2, len: 0.9, vol: 0.025, at: 0.02 }); sound.tock(0.4); };
 
-  // The third August, before that evening (august.js): the lamps were all lit then.
+  // That August night again, before that evening (august.js): the lamps were all lit then.
   const nights = august(D, { p, way: [[-116, 77], [-120, 84], [-123, 92], [-125, 101], [-125.4, 107]], town: () => town() });
 
   // ---- In the long grass, and the lamps come on one after another up the lane. ----
@@ -165,5 +165,5 @@ export function steps(D) {
   }
 
   function* after() { island(D, { list: () => W.list, shop: W.shop, book: W.book }); town(); D.place(-124.5, 126, 0); yield* D.free(function* () { const R1 = along(D); void R1; yield* S.wait(1); S.say(W.say, 8); D.sky(null); for (;;) yield; }, { hour: 10, month: OCT }); }
-  return [{ id: 'round', run: nights.third }, { id: 'grass', run: grass }, { id: 'through', run: through }, { id: 'two', run: two }, { id: 'pothole', run: pothole }, { id: 'saturday', run: saturday }, { id: 'ticket', run: ticket }, { id: 'after', run: after }];
+  return [{ id: 'round', run: nights.second }, { id: 'grass', run: grass }, { id: 'through', run: through }, { id: 'two', run: two }, { id: 'pothole', run: pothole }, { id: 'saturday', run: saturday }, { id: 'ticket', run: ticket }, { id: 'after', run: after }];
 }

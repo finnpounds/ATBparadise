@@ -116,7 +116,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [train](docs/train.md) | The 8:15, where the morning train is a horse: rules, chapters, riding the rails. |
 | [night-train](docs/night-train.md) | A train to live aboard, Explore. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
-| [longboard](docs/longboard.md) | Downhill longboarding (`?board`): the board's physics, slides, the hill. |
+| [longboard](docs/longboard.md), [switch](docs/getting-about.md) | Downhill longboarding (`?board`), switching. |
 | [board-parts](docs/board-parts.md) | Board parts to buy, what each does. |
 | [board-rider](docs/board-rider.md) | The longboard rider's body from real clips. |
 

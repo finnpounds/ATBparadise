@@ -111,7 +111,7 @@ const GAMES = {
   pitch: [['◀ Turn', 'KeyZ', 'z'], ['Turn ▶', 'KeyX', 'x'], null, null, null, null, ['Move', 'KeyE', 'e'], ['Done', 'Escape', 'Escape'], ['Put', 'KeyF', 'f']],   // setting up camp by hand (pitching.js)
   camp: [null, null, null, ['View', 'KeyC', 'c'], null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
 };
-const TOP = [['Map', 'KeyM', 'm'], ...BARE ? [['Bag', 'KeyI', 'i']] : [['Parts', 'KeyI', 'i']], ['Off bike', 'KeyH', 'h'], ...BARE ? [] : [['Bag', 'Tab', 'Tab'], ['Aim', 'KeyG', 'g']], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
+const TOP = [['Map', 'KeyM', 'm'], ...BARE ? [['Bag', 'KeyI', 'i']] : [['Parts', 'KeyI', 'i']], ['Off bike', 'KeyH', 'h'], ...BARE ? [['Switch', 'Tab', 'Tab']] : [['Bag', 'Tab', 'Tab'], ['Aim', 'KeyG', 'g']], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
 
 export function createTouch() {
   const style = document.createElement('style');

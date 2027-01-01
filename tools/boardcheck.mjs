@@ -306,6 +306,13 @@ export function checkBoard(say = () => {}) {
       return { swing, far, trace, fell };
     };
     const kinds = ['downhill', 'cruiser', 'park'];
+    // Pushing (Finn, 2026-12-31: "you should kind of like always be able to push"): held down from a stop, on each ground; and what the mountain board is for. docs/getting-about.md.
+    { const on = (surface, grade, board, strong, secs = 20) => { const G = makeGround({ height: (x, z) => grade * z, surfaceAt: () => surface, GRINDS: [], HALF: 1e5 }); G.fat = !!BOARDS[board].fat; const b = boardAt(G, 0, 0, 0, 0, { board }); b.strong = strong; for (let t = 0; t < secs && !b.fall; t += DT) step(b, { ...NONE, push: true }, DT, G); return b.fall || b.falls ? NaN : speed(b) * Math.sign(b.vz) * MPH; };
+      const road = on('road', 0, 'downhill'), strong = on('road', 0, 'downhill', [1.5, 1.1]), up = on('road', 0.1, 'downhill'), dirt = on('dirt', 0, 'downhill'), grass = on('grass', 0, 'cruiser'), fat = ['road', 'dirt', 'gravel', 'grass'].map(s => on(s, 0, 'mountain')), climb = on('grass', 0.1, 'mountain');
+      say(`Pushing for 20 s: ${road.toFixed(0)} mph on the flat (${strong.toFixed(0)} with the strongest legs), ${up.toFixed(0)} up 10%, ${dirt.toFixed(0)} on dirt, the Cruiser ${grass.toFixed(0)} on grass; the mountain board ${fat.map(v => v.toFixed(0)).join(', ')} on road, dirt, gravel, grass, ${climb.toFixed(0)} up a 10% field`);
+      want(road > 27 && road < 33 && strong > road + 2 && strong < 38 && up > 18, 'pushing on the road is not what it was made');
+      want(dirt > 6 && grass > 1, 'small wheels cannot be pushed off the pavement, or pushing there throws you');
+      want(fat[0] < road - 4 && fat[1] > dirt + 3 && fat.every((v, k) => !k || v < fat[k - 1] + 0.5) && fat[3] > 10 && climb > 6, `the mountain board's speeds are ${fat.map(v => v.toFixed(1))}, ${climb.toFixed(1)} uphill`); }
     for (const k of kinds) want(slid(k).trace === slid(k, {}).trace && changes(k, {}) === null, `${BOARDS[k].name}: a board with nothing bought on it does not ride as the standard`);
     const held = (board, setup, mph) => { const b = boardAt(open, 0, 0, 0, mph / MPH, { board, setup }); let loose = false; for (let t = 0; t < 1.5; t += DT) { step(b, { ...NONE, lean: 1 }, DT, open); if (b.events.some(e => e.loose)) loose = true; } return !loose; };
     const wobbles = (board, setup) => { const b = newBoard(steep, 20, 3, { board, setup }); for (let t = 0; t < 40 && !b.fall; t += DT) { step(b, NONE, DT, steep); if (b.shake > 0.3) return speed(b) * MPH; } return 99; };
