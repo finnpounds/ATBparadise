@@ -100,6 +100,7 @@ export function seasonsAt(t) {
   const own = all[HALFWAY];
   own.all = all;
   own.at = (x, z) => all[levelAt(x, z)];
+  if (!ZONE && world.topSnow()) { const tops = Array.from({ length: 9 }, (_, i) => ({ ...base, snow: Math.max(base.snow, i / 8) })); own.all = [base, ...tops]; own.at = (x, z) => tops[Math.min(8, Math.floor(world.capAt(x, z) * 8 + deal(x, z) * 0.99))]; }      // snow on the tops only: the trees and roofs up there have it, the leaves stay as they were
   return own;
 }
 
