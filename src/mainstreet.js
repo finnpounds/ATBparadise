@@ -11,7 +11,7 @@ import { MAP_ID } from './maps.js';
 import { front, works } from './machines.js';
 import { PARTS, SLOTS, colourway, title, resolve, bagRoom, placeOf } from './catalogue.js';
 import { kept } from './resting.js';
-import { price, dice, restock, TRUE_PRICE, MAP_PRICE, BEANS_PRICE, BEANS_POTS, BEERS_IN } from './economy.js';
+import { price, dice, restock, had, gone, TRUE_PRICE, MAP_PRICE, BEANS_PRICE, BEANS_POTS, BEERS_IN } from './economy.js';
 import { TOOLS } from './trailwork.js';
 import { BEERS, inSeason, SNACKS, COFFEES, STORE, TOBACCO_ROLLS, STRAINS, EIGHTH, addBeer, addTo, addWeed, pantry } from './snacks.js';
 import { KIT as FIELD_KIT, hasKit, giveKit } from './fieldkit.js';
@@ -33,12 +33,12 @@ const seed = name => [...name].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(
 // n new parts of a restock out of these slots, taking turns, of the kinds `fits` lets by and you don't have.
 function parts(sign, state, slots, n, fits = () => true) {
   const roll = dice(seed(sign) + restock(state) * 104729), out = [];
-  const pools = slots.map(slot => cut(state, null, slot, PARTS[slot]).filter(p => p.id !== 'none' && !p.base && !p.custom && !p.bling && kept(p) && p.brand !== undefined && fits(p, slot) && !(p.id in (state.owned[slot] ?? {}))));
+  const pools = slots.map(slot => cut(state, null, slot, PARTS[slot]).filter(p => p.id !== 'none' && !p.base && !p.custom && !p.bling && kept(p) && p.brand !== undefined && fits(p, slot) && !had(state, slot, p.id)));
   for (let k = 0, tries = 0; out.length < n && tries < n * 12; tries++, k++) {
     const slot = slots[k % slots.length], pool = pools[k % slots.length], pick = roll(), tint = roll() * 97;
     if (!pool.length) continue;
     const id = colourway(slot, pool[Math.floor(pick * pool.length)].id, tint), key = `${restock(state)}-${sign}-${slot}-${id}`;
-    if (id in (state.owned[slot] ?? {}) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
+    if (had(state, slot, id) || out.some(o => o.key === key)) continue;
     const p = PARTS[slot].find(q => q.id === id);
     const o = { part: [slot, id], key, name: title(p), note: `${SLOTS[placeOf(p) ?? slot]}${p.year ? ` · ${p.year}` : ''} · new`, price: price(slot, 1, id) };
     if (SIZED.includes(slot)) {                           // the sizes this shop has it in: one is named, more are looked through (`more`)
@@ -48,19 +48,19 @@ function parts(sign, state, slots, n, fits = () => true) {
     }
     out.push(o);
   }
-  return out;
+  return out.filter(o => !gone(state, { key: o.key, slot: o.part[0], id: o.part[1] }));   // what you have got since it was dealt leaves a gap (economy.js had)
 }
 const kit = (state, name, note, cost, key, n) => ({ name, note: `${note} · you have ${kitOf(state)[key]}`, price: cost, give: s => { kitOf(s)[key] += n; } });
 const eat = (id, note) => ({ name: SNACKS[id].name, note: note ?? `${SNACKS[id].bites} bites · back ${Math.round(SNACKS[id].legs * 100)}% of the sprint legs`, price: SNACKS[id].price || 2, give: s => addTo(s, 'snack', id, 1) });
 const cup = id => ({ name: COFFEES[id].name, note: COFFEES[id].say ?? `${COFFEES[id].sips} sips · a little more power for a few minutes`, price: COFFEES[id].price, give: s => addTo(s, 'coffee', id, 1) });
 const off = key => STORE.find(o => o.key === key);         // the same thing the corner store has
 const cloth = (state, sign, n, fits) => {
-  const roll = dice(seed(sign) + restock(state) * 3253), pool = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && fits(c) && !state.closet?.includes(c.id)), out = [];
+  const roll = dice(seed(sign) + restock(state) * 3253), pool = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && fits(c) && !had(state, 'closet', c.id)), out = [];
   for (let tries = 0; out.length < n && tries < 60 && pool.length; tries++) {
     const c = pool[Math.floor(roll() * pool.length)];
     if (!out.some(o => o.id === c.id)) out.push({ id: c.id, name: `${c.brand ? `${c.brand} ` : ''}${c.name}`, note: `${KIT[c.slot]} · put on as you leave`, price: Math.max(1, c.price), give: s => { (s.closet ??= []).push(c.id); s.kit = { ...s.kit, [c.slot]: c.id }; } });
   }
-  return out;
+  return out.filter(o => !state.closet?.includes(o.id));
 };
 // Camp kit rides on the bike if there is room for it, and waits at the workshops if not (as when a workshop sells it).
 const pack = s => { const c = camp(s), carry = roomOf(s, bagRoom(resolve(s.build))); c.left = kitSize(s) + s.parcels.reduce((n, q) => n + q.size, 0) > carry; };
