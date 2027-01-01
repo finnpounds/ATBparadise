@@ -248,7 +248,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     poise: 0, hook: 0, hookSide: 0,   // in a skid, where the weight is (1 forward, -1 back); how far the tyres have bitten into this corner, and which way it goes
     wall: 0, wallT: 9, wallFrom: 0, wallTop: 0, wallWait: 0,   // on the wall beside a trail: how much, s since gentler ground, how high that was, the most above it, and s till another counts
     around: '', aroundWay: 1, aroundAt: 0, aroundRate: 0, scuff: 0, leverHeld: '', leverFor: 0, rev: 0, revFree: false, revDone: false,   // (rev: s in a reverse manual; the stick has been let go sideways since it began; it has sunk, and the stick has to come forward for another) swinging round out of fakie on the 'front' or 'rear' brake: which way, how far (rad), how fast; the tyre sliding, 1 the front, -1 the back in a skid 180; the lever that did it, still held, and for how long
-    plough: 0, shut: false, round: 0, roundAt: 0, roundRate: 0, roundFor: 0, roundSoon: 0, roundStick: 0, roundRest: 0,   // the front tyre skidding down a hill (see PLOUGH), and no pedalling till that lever is let go; a skid 180 (see ROUND): which way, how far (rad), how fast, how long the skid has been straight, s left to whip the stick in, the side the stick is still held over to since, and for how much longer that is no turn
+    plough: 0, braced: false, round: 0, roundAt: 0, roundRate: 0, roundFor: 0, roundSoon: 0, roundStick: 0, roundRest: 0,   // the front tyre skidding down a hill (see PLOUGH), and no pedalling till that lever is let go; a skid 180 (see ROUND): which way, how far (rad), how fast, how long the skid has been straight, s left to whip the stick in, the side the stick is still held over to since, and for how much longer that is no turn
     drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
     grind: null, past: null,   // sliding along a rail, a log, a ledge or a wall (grind.js); and the one just left
@@ -524,8 +524,8 @@ export function stepBike(b, input, dt, world) {
   // The front tyre skidding, down a hill (PLOUGH). A lever that can't reach the tyre's limit (wet rims, a weak brake on rock) doesn't lock the wheel, and only brakes as hard as it can.
   const locks = F.play && !b.fakie && b.grounded && !b.looped && !input.walk && front > PLOUGH.pull && b.pitch < -PLOUGH.steep && vf > (b.plough ? PLOUGH.until : PLOUGH.from) && !b.endo && !b.noseFwd && !(b.rail > 0.3) && frontBite * brakeMax > 0.6 * grip * G * weight;
   b.plough = locks ? Math.min(1, b.plough + dt * 12) : 0;
-  if (locks) { b.scuff = 1; b.shut = true; } else if (front < 0.5) b.shut = false;
-  if (b.shut) input = { ...input, pedal: 0 };          // the stick is often still forward from pedalling as the lever goes in: nobody pedals against a locked front wheel
+  if (locks) { b.scuff = 1; b.braced = true; } else if (front < 0.5) b.braced = false;
+  if (b.braced) input = { ...input, pedal: 0 };          // the stick is often still forward from pedalling as the lever goes in: nobody pedals against a locked front wheel
   const frontSkid = locks ? b.plough * Math.max(0, Math.min(PLOUGH.most * brakeMax, (PLOUGH.drag + PLOUGH.more * clamp01((-b.pitch - PLOUGH.steep) / (PLOUGH.full - PLOUGH.steep))) * grip * G * weight) - frontBite * stopMax) : 0;   // m/s², over what the brake alone does
   b.frontEdge = b.plough ? 1 : b.grounded ? clamp((frontBite * brakeMax / (grip * G * weight) - 0.85) / 0.15, 0, 1) : 0;   // how near the front tyre's limit the lever is: only reported (main.js pulses the lever)
   // What the coaster brake does, m/s²: about what a back hand brake would, and hardly less in the wet. All of it goes into one small hub: held down a long steep
@@ -729,7 +729,7 @@ export function stepBike(b, input, dt, world) {
     const rolling = !holding && b.nose > 0.08 && lean < -0.3 && vf > 1.5 && (!F.play || b.noseFwd);
     b.noseRun = rolling ? b.noseRun + vf * dt : 0;
     if (rolling && b.noseRun >= NOSE && b.noseRun - vf * dt < NOSE) b.trick = 'Nose manual!';
-    const calm = b.plough || b.shut && !b.endo && !b.noseFwd && Math.abs(input.steer || 0) < 0.4;   // a front skid ends with both wheels down; the stick to a side or pushed forward brings the back up, for a nose pivot
+    const calm = b.plough || b.braced && !b.endo && !b.noseFwd && Math.abs(input.steer || 0) < 0.4;   // a front skid ends with both wheels down; the stick to a side or pushed forward brings the back up, for a nose pivot
     const target = calm ? PLOUGH.dip : holding ? Math.min(F.play ? ENDO.most : 0.75, Math.max(caught ? ENDO.up : 0, Math.max(0, (decel - tip) / 6) + (vf < 0.5 ? b.nose * (1 - 0.8 * dt) : 0) + forward * 0.4))
       : balanced ? ENDO.roll : rolling ? F.play ? ENDO.roll * Math.min(1, -1.5 * lean) : 0.3 * Math.min(1, -lean) * Math.min(1, (vf - 1) / 2) : 0;
     b.noseRate += (40 * (target - b.nose) - 9 * b.noseRate) * dt;

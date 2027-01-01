@@ -56,7 +56,7 @@ The rider the maps are laid out with (`LAID_WITH`) rides as before to the last d
 - The hard stop: all of L2 on anything over 22%, faster than 11 mph, was over the bars, 70% of the speed gone in one step. Nobody who plays goes over the bars from the brake now; only the maps' own rider (`LAID_WITH`) does.
 - Now past 85% of the lever, on a slope over 13%, from 8 mph up, the front tyre skids (`PLOUGH`, `b.plough`): its own mark, dirt, sound and buzz (`b.scuff` 1), both wheels down. It bites again at 5 mph and stops you with the wheels down.
   From 20 mph on dirt: down 20% about 21 ft (back brake 99), down 30% about 23 ft (back brake 150 or more). Gentler hills, the flat and a part pull are as they were.
-- The stick is usually still forward from pedalling as L2 goes in: the pedals do nothing until the lever is let go (`b.shut`), or you would pedal against the locked wheel.
+- The stick is usually still forward from pedalling as L2 goes in: the pedals do nothing until the lever is let go (`b.braced`), or you would pedal against the locked wheel.
 - Stoppies: push the stick forward after L2 is in and the back wheel comes up as before; so does a part pull, or the stick to a side once stopped. Under 13% L2 alone still does it.
 - A hard braked turn to a stop snapped the bike 35° round in one step as the back wheel came up; it comes round over a moment (`slid` in the `ENDO` turning).
 
