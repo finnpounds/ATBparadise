@@ -57,6 +57,7 @@ import { answers } from './lessons.js';
 import { picture, want as wantPictures, drawSome, cutOut } from './thumbs.js';
 import { strengthOf } from './strength.js';
 import { createFeelCard } from './feelcard.js';
+import { createHold, createWayOut } from './wayout.js';
 import { KEN_CARD } from './kenfeel.js';
 import { tune as tuneKen } from './kendama.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
@@ -5647,16 +5648,9 @@ function pickPad() {
   return pad;
 }
 let r3Since = 0;
-// ◯ is a trick on the kendama (kendama.js, "Pressure"), so there it puts it away only held (a tap swings it out), and only pressed while it hangs with no line going: a line played with it never ends in the bag. Held through a swing it adds turns (0.8 s for three), so it takes 1.2 s.
-let kenHeld = null;
-function kenAway(down) {
-  const now = performance.now();
-  if (!down) { kenHeld = activities.kenHangs() ? Infinity : null; return false; }
-  if (kenHeld === null) return false;
-  if (kenHeld === Infinity) kenHeld = now;
-  if (now - kenHeld < 1200) return false;
-  kenHeld = null; return true;
-}
+// ◯ held puts the kendama away, and the sign for it (wayout.js).
+const kenHold = createHold(), wayOut = createWayOut(() => activities.quit({ call: true })); let kenFull = 0;
+const kenAway = down => (kenFull = kenHold(down, activities.kenHangs(), performance.now() / 1000)) === 1;
 function readPad() {
   const pad = swap.pad(gripPad(pickPad()), swapLive());      // (hotswap.js: d-pad right held is the switch, and the wheel has the right stick)
   padKindSeen(pad);
@@ -5722,7 +5716,8 @@ function readPad() {
     // Back on the bike: this frame rides with no controller input. (Returning the aim here used to hand
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
     triWas = B(3) > 0.5; triSlow = false; hands.cruise = false;   // a Triangle held in a game is not a tap on the bike afterwards
-    if (hit(9) && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
+    const options = hit(9);                             // asked once: the second time it would say no
+    if (options && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
     if (footNow) screenButtons();                       // and Create and the touchpad open the parts and the map, as they do riding
     if (busyScreen()) return null;
     if (activities.paraMount() && hit(11)) mounted.toggle(true);      // under the paraglider: something to shoot with, up or away (mounted.js)
@@ -5730,7 +5725,7 @@ function readPad() {
     if (activities.game() === 'kendama' && hit(8)) kenCard.open(!kenCard.on());
     const tuning = kenCard.live(); if (tuning) kenCard.press({ up: repeat('feelUp', B(12) > 0.5), down: repeat('feelDown', B(13) > 0.5), left: repeat('feelLeft', B(14) > 0.5), right: repeat('feelRight', B(15) > 0.5) });
     const lamp14 = hit(14), lamps = B(14) > 0.5 && lampTime() && !busyScreen(); if (lamps && lamp14) lampPress();
-    if (away && !activities.gearNext() || hit(9)) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting); just off a board or skis it puts you back on them, or held brings the bike (activities.js gearNext)
+    if (away && (activities.game() === 'kendama' || !activities.gearNext()) || options) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting); just off a board or skis it puts you back on them, or held brings the bike (activities.js gearNext)
     return { aim: { x: curve(pad.axes[0] || 0) || (tuning ? 0 : (B(15) > 0.5) - (B(14) > 0.5 && !lamps)), y: -curve(pad.axes[1] || 0) || (tuning ? 0 : (B(12) > 0.5) - (B(13) > 0.5)), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, jump: B(0) > 0.5, act: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, l1: B(4) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5 && !lamps), dpy: (B(12) > 0.5) - (B(13) > 0.5), sy: -curve(pad.axes[1] || 0), r3: B(11) > 0.5, l3: B(10) > 0.5, o: B(1) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
@@ -8140,7 +8135,7 @@ renderer.setAnimationLoop(now => {
   //   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   seeing.took(now - last);
   feelCard.tick(); kenCard.tick(); music.notice(dt, goingOn);
-  if (activities.game() === 'kendama') { const own = !activities.kenFriends(); tuneKen(own ? kenCard.feel() : {}); if (own) kenCard.riding(); }      // a game with friends is as it came: both have to have the same
+  if (activities.game() === 'kendama') { const own = !activities.kenFriends(); tuneKen(own ? kenCard.feel() : {}); if (own) kenCard.riding(); wayOut(padSeen ? 'pad' : touch.active ? 'touch' : 'keys', kenFull, !own); kenFull = 0; } else { wayOut(null, 0); kenHold(null); }      // a game with friends is as it came: both have to have the same
   if (trailWork.own.tick(dt, bike.x, bike.z, Math.hypot(bike.vx, bike.vz) > 1.5 && !activities.standing())) sound.rustle?.();
   last = now;
   inTheSaddle = false;

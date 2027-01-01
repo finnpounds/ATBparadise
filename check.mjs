@@ -1750,6 +1750,12 @@ console.log('\nRiding moves on flat pavement:');
   expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
 }
 
+// The way out of the kendama (wayout.js): mashing ◯ for a minute never leaves, nor three turns or a press begun before it was in your hand; held, it always does, whatever the kendama is doing.
+{ const { createHold } = await import('./src/wayout.js'), run = (on, hangs, s, h = createHold(), first = false) => { h(first, hangs, 0); let n = 0; for (let t = 1; t < s; t += 1 / 60) n += h(on(t - 1), hangs, t) === 1; return n; };
+  for (const hangs of [true, false]) {
+    for (const [d, u] of [[0.05, 0.07], [0.15, 0.1], [0.5, 0.2]]) expect(run(t => t % (d + u) < d, hangs, 60) === 0, `mashing circle at ${d} s puts the kendama away`);
+    expect(run(() => true, hangs, 9) === 1, 'circle held does not put the kendama away once'); expect(run(() => true, hangs, 9, createHold(), true) === 0, 'a circle held from before puts the kendama away'); }
+  expect(run(t => t < 0.85, false, 9) === 0, 'three turns put the kendama away'); }
 // The words while a hobby is played (whisper.js): one tip at a time, each told twice by itself and no more, gone in between, and back for
 // somebody who has stopped; the line at the top up when it has something new, then gone.
 {
