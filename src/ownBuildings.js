@@ -34,7 +34,7 @@ const PIECES = {
   corner: (o, _, x, z) => M.corner?.({ path: o.path, at: { x, z }, height: bare, half: o.half }),
   busSign: () => M.busSign?.(),
   greatOak: o => M.greatOak?.(o), boulders: o => M.boulders?.(o), picnicTable: o => M.picnicTable?.(o), kites: o => M.kites?.(o), topFlags: o => M.topFlags?.(o),
-  flowerDrift: (o, _, x, z) => M.flowerDrift?.({ ...o, ground: (dx, dz) => bare(x + dx, z + dz) - bare(x, z) }),
+  flowerDrift: (o, _, x, z) => M.flowerDrift?.({ ...o, ground: (dx, dz) => bare(x + dx, z + dz) - bare(x, z), road: (dx, dz) => ['road', 'paving', 'gravel'].includes(world.surfaceAt(x + dx, z + dz)) }),
   boulderPile: o => M.boulderPile?.(o), badlandRidge: (o, _, x, z) => M.badlandRidge?.({ ...o, ground: (u, v) => bare(x + u * Math.cos(o.yaw) + v * Math.sin(o.yaw), z - u * Math.sin(o.yaw) + v * Math.cos(o.yaw)) - bare(x, z) }),
   dryLake: (o, _, x, z) => M.dryLake?.({ ...o, ground: (u, v) => bare(x + u, z + v) - bare(x, z) }),
   heather: (o, _, x, z) => M.heather?.({ ...o, ground: (dx, dz) => bare(x + dx, z + dz) - bare(x, z) }),
