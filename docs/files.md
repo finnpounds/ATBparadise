@@ -791,6 +791,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/goodcatch/lens.js` | How it is photographed: glow, far things soft, tones; draws fewer pixels by itself when frames are slow. |
 | `src/goodcatch/main.js` | The page, `?catch`: controls, your hand, the friends, words, cards, sound, its own save. |
 | `src/hurry/shops.js` | No Hurry (docs/no-hurry.md, `?hurry` only): what each of its bike shops keeps, says and is called, and where the new ones stand. |
+| `src/hurry/guide.js` | What each shop in No Hurry is good for, which are here, what goes on your bike, and what Bix or Hetty would say of one. No drawing. |
+| `src/shopguide.js` | No Hurry's shops on screen, to look over from anywhere: the list, and every part one has out today. |
+| `src/onshelves.js` | Everything a shop has out today, in one list: the counter (workshop.js) and the shop guide read the same one. |
 | `src/hurry/leg.js` | No Hurry's first leg: who, where, every word, the first bike, the pile, the jobs, the steps, the rules. No drawing. |
 | `src/hurry/play.js` | The same on screen: the pile, your friends, the jobs, old bikes, the camp, the ride down, and what the button does there. |
 | `src/hurry/lap.js` | No Hurry's first ride, round the block: where each thing is learned, what is said, what to press. No drawing. |

@@ -5197,6 +5197,20 @@ if (OPEN.includes(MAP_ID)) {
     if (world.WORKSHOPS.some(w => w.stock || STOCK[w.kind])) bad.push('one of them is in the game without ?hurry');
     expect(!bad.length, `No Hurry's shops: ${bad.join('; ')}`);
   }
+  // Finding out about them (hurry/guide.js): each of them has its few words and its line, by name on any island; what can be looked over is what the counter has, each thing once, and looking changes nothing; and what Bix and Hetty say of a shop is so, never twice, and comes to an end.
+  if (['ridgegap', 'driftless', 'strade', 'redwood', 'highland'].includes(MAP_ID)) {
+    const G = await import('./src/hurry/guide.js'), { STOCK, PLACES, KEEPS } = await import('./src/hurry/shops.js'), { onShelves } = await import('./src/onshelves.js'), L = await import('./src/hurry/leg.js'), bad = [];
+    for (const id in STOCK) if (!G.GOOD[id]) bad.push(`nothing says what ${id} is good for`);
+    for (const n of [...Object.keys(KEEPS), ...Object.values(PLACES).flat().map(P => P.name)]) if (!G.specialty(n)) bad.push(`${n} has no line`);
+    const s = { owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), settings: {}, weather: {}, parcels: [], caps: 0, known: world.WORKSHOPS.map((w, i) => i).filter(i => !world.WORKSHOPS[i].hidden), bought: [], garage: [], odo: 0, jobsDone: [], book: [] }; L.begin(s); L.pickFrame(s, L.FRAMES[0].id);
+    const all = G.shopsHere(s, { x: 0, z: 0 }); G.lookOver(0, s); const was = JSON.stringify(s);      // (the first shop asked after a delivery notes what you own: economy.js had)
+    if (all.some(q => !q.line || !q.good || /undefined/.test(q.line + q.good) || (q.at ? !q.name.includes(world.WORKSHOPS[q.shop].name) : q.name.includes(world.WORKSHOPS[q.shop].name)))) bad.push('a shop without words, or one that gives itself away');
+    for (const q of all) { const l = G.lookOver(q.shop, s), ids = new Set(l.map(o => `${o.slot}|${o.id}`)), out = new Set(onShelves(q.shop, s).filter(o => o.price > 0).map(o => `${o.slot}|${o.id}`)); if (ids.size !== l.length || ids.size !== out.size) bad.push(`${q.name} shows ${l.length} of ${out.size}`); }
+    if (JSON.stringify(s) !== was) bad.push('looking changes the save');
+    const said = []; for (let q; said.length < 60 && G.hasTip(s, MAP_ID, 'Bix') && (q = G.tip(s, MAP_ID, said.length % 2 ? 'Hetty' : 'Bix')); said.push(q[1])) if (!world.WORKSHOPS.some(w => q[1].includes(w.name)) || /[{}]|undefined/.test(q[1])) bad.push(`“${q[1]}”`);
+    if (said.length < 3 || said.length > 30 || new Set(said).size !== said.length || G.tip(s, MAP_ID, 'Una') || G.hasTip(s, MAP_ID, 'Hetty')) bad.push(`${said.length} tips`);
+    expect(!bad.length, `No Hurry's shop guide: ${bad.join('; ')}`);
+  }
   // Its first leg (hurry/leg.js): every bike in it goes together, whichever frame and three things you pick; it can be begun, borrowed from and given back; and everybody stands on dry land you can get to.
   {
     const L = await import('./src/hurry/leg.js'), { CLOTHES } = await import('./src/apparel.js'), { why } = await import('./src/catalogue.js'), bad = [];

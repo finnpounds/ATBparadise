@@ -43,6 +43,20 @@ Which shop has what, the prices, the names, the places and every line are Claude
 
 **Must hold:** without `?hurry` every shelf in the game is what it was (compared on Clearanceville, every shop, the first delivery). New shops go at the end of `PLACES`, because saves count workshops by position.
 
+## Finding out about the shops (2027-01-01)
+
+**Finn, 2027-01-01:** "maybe like just more like interface for like discovering shops and like knowing what the shops specialize in and looking at their part. Yeah, I like the new view with all the parts at once ... a little more guiding, but like you're also free to just explore and find parts and build and stuff."
+
+- **On the map** a tab, Shops, between Missions and Key: every shop here, nearest first, with its line. A shop's mark has its name and a few words (`GOOD`, hurry/guide.js). Picking either opens its page; travel is a button on that page, so a shop's mark no longer takes you there at one press.
+- **Its page** (`src/shopguide.js`): how far, a line of its keeper's, and a picture and price of everything out today, what goes on your bike first, then frames, then the rest with why it doesn't go on. For looking only: you buy at the counter, which reads the same list (`src/onshelves.js`). Show the way puts the light on it.
+- **Riding up to one** shows its name and line low in the middle, once in ten minutes.
+- **A shop not found yet** (Goosepen Stump) is listed by what it keeps, with no name and no place.
+- **Bix and Hetty** can name a shop: `tip(state, map, who)` takes something your bike lacks and the shop here with most of it, then shops you haven't been to. They say it in town, between schemes: after "Not now", and with a button of its own ("ask about shops") once the town's scheme is done, which is gone when there is nothing left to say (`hasTip`, hurry/crewplay.js). `specialty(name)` is a shop's line by name.
+
+**Must hold:** nothing in it is a job, a count or a gate. A new kind in `STOCK` needs its words in `GOOD`. No row on the pause menu (kept at nine, with Finn's yes). Only with `?hurry`.
+
+Every word and the order of the page are Claude's. Seen headless with keys, a made-up controller and phone sizes; not yet felt by Finn.
+
 ## Money (2027-01-01)
 
 **Finn, 2027-01-01:** "you get money at kind of the correct rate at first"; then "I just immediately had $3,000 caps. After playing for a half hour or something, and I could just buy almost anything that I wanted." And before, 2026-12-31: jobs "plentiful and silly and simple", and a progression that isn't "way too slow".

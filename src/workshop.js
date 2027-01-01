@@ -2,6 +2,7 @@
 // parts for each slot, and saved rigs. It opens anywhere; picking a part flies the old one off and
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
+import { onShelves } from './onshelves.js';
 import { MAP_ID, MAPS, OPEN, SECOND, HURRY } from './maps.js';
 import { caps, glide, inView, legend } from './pad.js';
 import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, SUGAR, BEERS, SMOKES, SNACKS, COFFEES, kinds, meals, strainOf, PAPERS, papersOf, BREWERS, brewerSays, hadCoffee } from './snacks.js';
@@ -668,7 +669,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (gearsOut.of !== of) gearsOut = { of, here: gears(forSale()), all: WORKSHOPS.flatMap((W, i) => i === shop || W.hidden ? [] : [{ at: W.name, has: gears([...staples(i, state), ...shelf(i, state)]) }]) };
     return matchSays(PARTS.cassette.find(p => p.id === o.id), resolve(getBuild()), gearsOut.here, gearsOut.all);
   };
-  const forSale = () => [...broughtIn(shop, state), ...madeHere(shop, state), ...seconds(shop, state), tagged(shop, state), ...shelf(shop, state), ...bins(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...forkRack(shop, state), ...dealt(shop, state), ...backRoom(shop, state), ...clipIns(shop, state).pedals, ...staples(shop, state), ...gotIn(state, shop)].filter(Boolean).map(inPlace);
+  const forSale = () => onShelves(shop, state).map(inPlace);
   const shown = () => guest ? guest.build : peek && !peek.alone ? tryOn() : getBuild();
   // The shop is laid out in aisles (Finn, 2026-12-22: "more clear sections of, like, oh, this is the headset section"), one shown at a time.
   // aisles: [id, name] of those this shop has; aisle: the one you are in. With a bike left half built in your stand (partsrun.js), the

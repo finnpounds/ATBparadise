@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as world from '../world.js';
 import * as C from './crew.js';
 import * as L from './leg.js';
+import { tip, hasTip } from './guide.js';
 import { bakeFlat, still } from '../partMesh.js';
 import { buildBike } from '../bikeMesh.js';
 import { REAL, swap } from '../garage.js';
@@ -20,8 +21,11 @@ export function createCrew(k) {
 
   // ---- In town: what have they got going? ----
   function offer() {
-    d.menu(`${S.who}: “${S.ask}”`, [{ label: S.yes, note: S.note, go() { H.jobs[S.id] = 'on'; keep(); d.card(S.title, `${S.sub}.`); d.sound.pickup?.(); } }, { label: 'Not now', note: 'It’ll keep. So will they', go() { H.jobs[S.id] = 'later'; keep(); say(S.who, 'No hurry.', 3); } }], { talk: {} });
+    d.menu(`${S.who}: “${S.ask}”`, [{ label: S.yes, note: S.note, go() { H.jobs[S.id] = 'on'; keep(); d.card(S.title, `${S.sub}.`); d.sound.pickup?.(); } }, { label: 'Not now', note: 'It’ll keep. So will they', go() { H.jobs[S.id] = 'later'; keep(); say(S.who, 'No hurry.', 3); setTimeout(shops, 3200, S.who); } }], { talk: {} });
   }
+
+  // Nothing on: a shop worth knowing (guide.js).
+  function shops(who) { const q = tip(state, map, who); if (!q) return; keep(); act(folk.get(who), 'nod'); say(...q, 6); }
 
   // ---- At each place ----
   function press() {
@@ -76,6 +80,7 @@ export function createCrew(k) {
     if (!S || !C.here(H, map)) return;
     if (on()) { const b = C.beatOf(S, H), p = C.spotOf(b); if (by(p, 6)) add(S.who, b.press, b.press, press); return; }
     if (H.jobs[S.id] !== 'done' && by(town[S.who], 5)) add(S.who, `see what ${S.who} is up to`, `talks to ${S.who}`, offer);
+    if (H.jobs[S.id] === 'done') for (const who of ['Bix', 'Hetty']) if (by(town[who], 5) && hasTip(state, map, who)) { add(who, `ask ${who} about the shops`, `asks ${who} about the shops`, () => shops(who)); break; }
   }
   function frame(dt) {
     T += dt; prop('hay', lost() && near(P0, 190), inHay); if (!S) return;
