@@ -25,7 +25,7 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
 - Fuller shops (Finn, 2026-12-20: the town's bike shops "should have like pretty much everything you need there to build a bike in
   different various categories ... more fleshed out inventory" at the others; `shelf` in economy.js). The co-op and the bike shop lay
   their shelf out by department (`DEPTS`: Frames, Wheels and tyres, Drivetrain, Brakes, Cockpit, Saddles and pedals, Bags and racks;
-  the Shop tab's aisles are partsrun.js's now, below) and stock by `FLOOR` (bike shop about 57 parts, co-op 38): a slot's first
+  the Shop tab's aisles are partsrun.js's now, below) and stock by `FLOOR` (bike shop about 130 parts, co-op 86): a slot's first
   part is picked to go on a house bike built from the ones before it (`why`), its second on a second house bike round the second
   frame, each drivetrain from one groupset where it can, so one of everything on the floor builds a bike (check.mjs builds it). The
   bike shop sells new parts (2005 on) and the undated classics still made (Nitto, Brooks, MKS: it used to have no bars, grips,
@@ -63,7 +63,7 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   as they were when you rode up. Racks and bags in the four newer places had no price (NaN), which also broke what a buyer paid for a racked
   bike: they now cost as cargo. Nothing placed moved. Prices not felt by Finn.
 - Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
-  stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
+  stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I opens parts anywhere, and the Shop tab is on them only here (screens.md, 2027-01-01).
 - Shops, people and story (Finn, 2026-12-18: "missions and story mode... challenges... a bike shop where you can buy newer parts and
   groupsets, a bike co-op with old parts... more NPC's... ones who want bikes... your own garage"). The town's workshop (`WORKSHOPS[0]`)
   is a co-op (`kind: 'coop'`): eight used parts from before 2000 (or undated), cheap. A bike shop (`kind: 'shop'`, appended after the
@@ -162,6 +162,9 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
 - A shed keeps to its bent (2026-12-25, Claude's): never more than half of its shelf is from outside it, however the dice fall (`strays`, economy.js). About one restock in 200 used to break that, and any new part in the catalogue could bring it up, as the 1974 Raleigh's did.
 - A town shop's two house bikes never start from a frame with no derailleur hanger (2026-12-28, `shelf` in economy.js): the box of parts on its floor has a derailleur in it, so the floor did not make a bike. New parts in the catalogue move the dice and brought it up on three maps.
 
+- **What you buy leaves a gap; fuller shelves (2026-12-31).** Finn: "breaks, break levers, everything, they only show 5, and when you buy something, a new one appears. Is that a glitch?" It was: shelves were dealt from what you don't own, so a part bought (or found, or sold) dealt them again.
+  Now every shelf, rack, bin and street counter goes by what you had when the restock came in (`had` in economy.js, `state.stocked`, which goes with the rider) and leaves out what you have got since (`gone`). The next restock (2.5 miles) fills the gaps. Anything new that deals from unowned parts must use both; `check.mjs` buys six parts in each shop and compares.
+  The town bike shop has about 130 parts on its floor (was about 65) and the co-op 86: brakes went from 9 to 14, levers the same. `FLOOR`, and brakes and levers in shopkinds.js. How many of each is a guess; sheds keep their seven. The common items never sell out. Not yet judged by Finn.
 - **Rims and tires in sizes (2027-01-01).** Finn: "for the tires and the wheels ... have the tire widths and stuff, like the same way the rims have their sizes"; of rims "saying like 4 different things on them. Like what that mean?"; then "different shops should have them in like different sizes ... you should be able to select it and like look through what sizes they got".
   - On a picture: a tire as it is sold (26 × 2.1), a rim's wheel and its inside width, a hub's width. **One size, the one for the bike on screen**, in red if it isn't to be had in it (`sizeMarks` in workshop.js). A cargo bike's small front wheel is added with a +.
   - A shop has some of the sizes a rim or tire is made in, its own each delivery (`sizesAt`, sizes.js, dice of their own, so no shelf changed). Each leans to one wheel size. Bins, seconds and the free bin have one. What is always in stock, got in for your build or made to order comes in all, so nobody is stuck.

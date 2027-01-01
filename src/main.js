@@ -235,7 +235,7 @@ import * as busLine from './bus.js';
 import { CARRIERS, carrierAt } from './carriers.js';
 import { layWetlands } from './wetlands.js';
 import { laySky, nearSky, float, SKY as SKYTOWN, turnBack } from './skytown.js';
-import { FIELD } from './airfield.js';
+import { FIELD, STRIP, layStrips, stripWays } from './airfield.js';
 import * as dogTrials from './sheepdog.js';
 import { fitLifts, inTheWay } from './liftlines.js';
 import { createSkiing } from './skiing.js';
@@ -423,10 +423,11 @@ if (!SECOND || BARE) layLeft(world);   // and last, what people left: a bench, a
 if (!SECOND || BARE) layCenters(world);   // and the new town centers, on what ground all of that left (centers.js); the told stories were written without them
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
+layStrips(world, SECOND && !BARE);   // and the small airstrips out of town, where the planes wait (airfield.js)
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
 if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
 layLogGrinds();          // and every log bridge can be ground along: the logs beside the trails, the timber bridges' rails (grindspots.js)
-const TROD = [...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays()];   // the lines drawn as trodden that are no paths of the map's
+const TROD = [...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays(), ...(!SECOND || BARE ? stripWays() : [])];   // the lines drawn as trodden that are no paths of the map's
 tidyLand(TROD);          // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
@@ -1626,7 +1627,7 @@ if (world.BOARDWALKS.length) { const B = (await import('./boardwalkMesh.js')).bu
 const wetlands = !layWetlands() ? null : (await import('./wetlandsMesh.js')).buildWetlands({ world });
 const skytown = !laySky() ? null : (await import('./skytownMesh.js')).buildSkytown({ water: skyThings.water });   // Topcap's rock, its storm, gates and valve
 if (skytown) scene.add(skytown.group);
-const airfield = !FIELD ? null : (await import('./airfieldMesh.js')).buildAirfield();   // Long Reach's hangars, tower and old planes, and the runways' paint
+const airfield = !FIELD && !(STRIP && (!SECOND || BARE)) ? null : (await import('./airfieldMesh.js')).buildAirfield();   // Long Reach's hangars, tower and old planes, and the runways' paint; or a small airstrip's
 if (airfield) scene.add(airfield.group);
 if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(wetlands.group); seasonals.push(wetlands.dress); wetlands.dress(look); }
 // The roads round Topmount (toproads.js).
@@ -6576,24 +6577,24 @@ function talkAtCounter(w) {
   save();
 }
 const atCounter = () => (talkTo() >= 0 || !!dealAt()) && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
-const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return nearWorkshop(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike
+const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return talkTo(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike: a shop's counter, or your garage
 // The nearest place Story mode lets you at the bike, for a lesson that wants one: your shed or a workshop. here: you are at it.
 // what: 'home' for what is only done at your shed, 'wheels' for what wants a truing stand (yours has one, or comes to have, loot.js).
 function benchNearest(what = '') {
-  const h = here(), G = world.GARAGE, w = world.WORKSHOPS[shopNearest(h)], far = q => Math.hypot(q.x - h.x, q.z - h.z), home = what === 'home' || (what !== 'wheels' || canDo(state, 'wheels')) && far(G) <= far(w), at = home ? G : w;
+  const h = here(), G = world.GARAGE, w = world.WORKSHOPS[shopNearest(h)], far = q => Math.hypot(q.x - h.x, q.z - h.z), home = what === 'home' || (what !== 'wheels' || canDo(state, 'wheels')) && far(G) <= far(w), at = home ? G : { x: w.keeper[0], z: w.keeper[1] };
   const me = activities.standing(), p = me ? [me.x, me.z] : [];
-  return { x: at.x, z: at.z, name: home ? coop() ? homeName() : 'your shed' : w.name, home, here: home ? nearGarage(8, ...p) : nearWorkshop(...p) >= 0 };
+  return { x: at.x, z: at.z, name: home ? coop() ? homeName() : 'your shed' : w.name, home, here: home ? nearGarage(8, ...p) : talkTo(...p) >= 0 };
 }
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
   if (hurry?.lent()) return toast(`This is ${hurry.lent()}’s bike. Yours is right in front of you.`, 4);
   const by = (q => q ? [q.x, q.z] : [])(activities.standing());
   if (workshop.isOpen()) return workshop.close();
-  if (bag && !tab && !atHome && nearWorkshop(...by) < 0 && !nearGarage(8, ...by)) { looked('roll'); return bag.open(); }   // Story mode: away from a bench, the parts button is the tool roll
-  const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to
+  if (bag && !tab && !atHome && !atBench()) { looked('roll'); return bag.open(); }   // Story mode: away from a bench, the parts button is the tool roll
+  // One place at a time: your garage, or the shop whose counter you are at (where the Square button says "shop"), or neither.
+  const home = tab !== 'shop' && (atHome ?? nearGarage(8, ...by)), at = home ? -1 : talkTo(...by);      // on foot, from where you stand
   handParcels(at);
   if (tab === 'shop' && at >= 0) counterWords(at);
-  const home = atHome ?? (me ? nearGarage(8, me.x, me.z) : nearGarage(8));                  // at your garage (or walked up to its workbench): its tab, and the wheel builder
   workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? coop() ? 'The co-op house' : world.GARAGE.name : 'Trailside', at, tab, home, home ? null : pausedStill());
 }
 
