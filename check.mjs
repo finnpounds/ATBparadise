@@ -977,11 +977,12 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const noFront = ride('front derailleur taken off', { frontMech: 'none' });
   const noRear = ride('rear derailleur taken off', { rearMech: 'none' });
   const ss = ride('single-speed chain', { chain: 'kmc-z1' });
-  const shortRd = ride('MegaRange 14–34 on a 28-tooth derailleur', { hubs: 'shimano-deore-freewheel-hub', cassette: 'shimano-megarange-7', cold: { [STOCK.frame]: 126 } });
+  const mega = { hubs: 'shimano-deore-freewheel-hub', cassette: 'shimano-megarange-7', cold: { [STOCK.frame]: 126 } };
+  const shortRd = ride('MegaRange 14–34 on a 28-tooth derailleur, clicking', { ...mega, shifters: 'shimano-xt-m737-shifters' }), feltRd = ride('the same, by friction', mega);
   const vShort = ride('V-brakes on the short-pull levers', { brakes: 'shimano-xtr-m950-v' });
   const vLong = ride('V-brakes with long-pull levers', { brakes: 'shimano-xtr-m950-v', levers: 'shimano-xtr-m950-levers' });
   expect(base.gears === 21 && ninespeed.shift > thumbs.shift && thumbs.shift > base.shift && silver.shift > base.shift && sram.shift > base.shift, 'mismatched shifters do not shift worse');
-  expect(noFront.gears === 7 && noRear.gears === 1 && ss.shift > base.shift && shortRd.gears === 18, 'missing or mismatched drivetrain parts do not lose gears');
+  expect(noFront.gears === 7 && noRear.gears === 1 && ss.shift > base.shift && shortRd.gears === 18 && feltRd.gears === 21, 'missing or mismatched drivetrain parts do not lose gears');
   const cues = ride('CUES on a double', { hubs: 'shimano-fh-m950', cranks: 'shimano-deore-m6000-2x-cranks', frontMech: 'shimano-deore-m6025-fd', rearMech: 'shimano-cues-u6000-rd',
     cassette: 'shimano-cues-lg400-11-50', chain: 'shimano-linkglide-chain', shifters: 'shimano-cues-u6000-shifter' });
   expect(cues.gears === 22, 'CUES shifters do not shift a double in front (Finn, 2026-12-23)');
@@ -1004,7 +1005,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
       const { samePull, PAST } = await import('./src/catalogue.js'), bad = /between cogs|can't reach/, twelve = 'shimano-deore-m6100-rd', P = (s, id) => PARTS[s].find(p => p.id === id);
       expect(!says({ ...eleven, rearMech: twelve }, bad) && !says({ ...eleven, rearMech: 'shimano-deore-m6000-rd' }, bad), '11-speed clicks should work a 10- or 12-speed mountain derailleur');
       expect(!samePull('dynasys', 'shimano12') && !samePull('shimano12', 'knurl12') && !samePull('shimano', 'dynasys') && !samePull('road11', 'dynasys11') && samePull('sram', 'sram'), 'clicks that do not go together mix');
-      const reach = (rd, k) => gearing({ ...resolve(STOCK), rearMech: P('rearMech', rd), cassette: P('cassette', k) }).notes.some(n => /can't reach/.test(n));
+      const reach = (rd, k) => gearing({ ...resolve(STOCK), shifters: P('shifters', 'shimano-xt-m737-shifters'), rearMech: P('rearMech', rd), cassette: P('cassette', k) }).notes.some(n => /can't reach/.test(n));
       expect(PAST === 4 && !reach('shimano-xt-m735-rd', 'shimano-hg-9-11-34') && reach('shimano-xt-m735-rd', 'manyhands-11-36'), 'a derailleur should reach 4 teeth past its limit and no more');
       // Friction goes with more than clicks do (Finn, 2027-01-01: "wider compatibility with derailleurs than their indexed click shift equivalents"): every clickless lever works whatever a clicking one does, and reaches further, behind and in front.
       const { FEEL, TRIM } = await import('./src/catalogue.js'), { mark } = await import('./src/goeson.js'), bare = resolve(STOCK), wrong = /between cogs|can't reach|drifts off|rough|rubs|goes unused|out of the front/, feel = PARTS.shifters.filter(p => p.friction && !p.speeds), rough = o => gearing({ ...bare, ...o }).notes.find(n => wrong.test(n));

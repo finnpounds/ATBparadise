@@ -2105,8 +2105,8 @@ export const samePull = (a, b) => a === b || !!MIXES[a]?.includes(b);
 export const PAST = 4;
 // And with a friction lever (Finn, 2027-01-01: "I more so want the friction shifters to have wider compatibility with derailleurs than their indexed click shift equivalents"). Hung that low, on a long B-screw or a hanger
 // extender, a derailleur is too far from the cogs to click well, but a hand can trim it. FEEL: teeth past its biggest cog. TRIM: teeth a big ring may be over or under what a front derailleur is shaped for, as a friction lever
-// moves the cage by as little as you like (sheldonbrown.com/front-derailers.html: mismatched ones can be fine with friction). Both 8s are guesses.
-export const FEEL = 8, TRIM = 8;
+// moves the cage by as little as you like (sheldonbrown.com/front-derailers.html: mismatched ones can be fine with friction). Finn: 8 "is even a little much"; 6 is the coordinator's pick.
+export const FEEL = 6, TRIM = 6;
 const an = words => `${/^(8|11|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
 export function gearing(p) {
   const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes, hubs: hubs0 } = p, notes = [];
