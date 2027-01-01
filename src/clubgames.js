@@ -10,7 +10,8 @@ import { CULL } from './farland.js';
 import { BRASS, inSight } from './brass.js';
 import { createBrass } from './brassMesh.js';
 import { MAP_ID } from './maps.js';
-import { gunShape } from './gunshapes.js';
+import { buildHeld, isLong, LOWERED } from './heldgun.js';
+import { aimGrip, makeAimHands } from './aimhands.js';
 import { SLINGS, RIFLES, SHOTGUNS, locker, longGuns, inUse, trigger, drift, shotSound, isGun, isArrow, reloads } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, CLAY, patternAt } from './throws.js';
 import * as US from './units.js';
@@ -155,32 +156,20 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
 
   // ---- In your hands: a bow, a rifle, a shotgun, built when a game starts and carried before the camera. ----
   const hands = new THREE.Group(); hands.visible = false; scene.add(shown(hands));
-  const steel = flat(0x24262a), wood = flat(0x7a4d26), black = flat(0x161616);
-  const piece = (w, h, d, m, x, y, z, parent = hands) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); parent.add(q); return q; };
+  const aimHands = makeAimHands(scene);          // your own two on it (aimhands.js)
   let slide = null;
   function hold(g, what) {
     hands.clear(); slide = null;
-    const X = 0.06, Y = -0.1, tube = (r, len, x, y, z, m = steel) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m); q.rotation.x = Math.PI / 2; q.position.set(x, y, z); hands.add(q); return q; };
-    if (what === 'shotgun') {
-      if (g.kind === 'pump') { tube(0.011, 0.75, X, Y, -0.85); tube(0.012, 0.5, X, Y - 0.026, -0.72); slide = shown(tube(0.019, 0.17, X, Y - 0.026, -0.68, wood)); }
-      else if (g.kind === 'semi-auto') { tube(0.011, 0.75, X, Y, -0.85); piece(0.036, 0.04, 0.3, black, X, Y - 0.024, -0.66); }
-      else { const side = g.kind === 'side-by-side' ? 0.012 : 0, len = side ? 0.55 : 0.75; for (const s of [-1, 1]) tube(0.011, len, X + s * side, Y - 0.008 + (side ? 0 : s * 0.012), -0.475 - len / 2); piece(0.036, 0.03, 0.22, wood, X, Y - 0.04, -0.62); }
-      piece(0.034, 0.055, 0.2, g.kind === 'pump' || g.kind === 'semi-auto' ? steel : flat(0xb9bcc0), X, Y - 0.015, -0.4);
-      piece(0.032, 0.06, 0.26, g.kind === 'semi-auto' ? black : wood, X, Y - 0.05, -0.18).rotation.x = 0.22;
-      piece(0.005, 0.005, 0.005, flat(0xffffff), X, Y + 0.02, -1.22);
-    } else if (g.toy) { const q = new THREE.Group(), long = g.grip || g.type === 'auto'; gunShape(q, g.look, g.hue); q.rotation.y = Math.PI; if (long) q.scale.set(0.5, 0.5, 1.25); q.position.set(long ? X : 0.01, long ? Y - 0.015 : -0.12, long ? -0.46 : -0.64); hands.add(shown(q));
-    } else if (g.look === 'blowgun') { tube(0.011, 1.5, 0, -0.075, -0.95, black); tube(0.018, 0.05, 0, -0.075, -0.22, wood);
-    } else if (g.look === 'crossbow') {
-      piece(0.03, 0.035, 0.6, black, X - 0.04, Y, -0.5); piece(0.034, 0.07, 0.2, black, X - 0.04, Y - 0.025, -0.22);
-      for (const s of [-1, 1]) piece(0.24, 0.022, 0.03, steel, X - 0.04 + s * 0.12, Y + 0.01, -0.73).rotation.y = -s * 0.28;
-      piece(0.006, 0.006, 0.42, wood, X - 0.04, Y + 0.022, -0.72);
-    } else if (g.type === 'pistol') {              // held out: the slide or the barrel and cylinder, and the grip
-      const six = g.look === 'revolver'; piece(six ? 0.016 : 0.026, 0.024, 0.2, six ? steel : black, 0.01, -0.085, -0.76); if (six) piece(0.036, 0.036, 0.045, steel, 0.01, -0.092, -0.68);
-      piece(0.025, 0.08, 0.035, six ? wood : black, 0.01, -0.135, -0.64).rotation.x = -0.3;
-    } else if (g.look === 'tommy') { tube(0.01, 0.5, X, Y, -0.78); piece(0.034, 0.05, 0.3, steel, X, Y - 0.015, -0.45); piece(0.022, 0.16, 0.04, steel, X, Y - 0.11, -0.5); piece(0.034, 0.05, 0.24, wood, X, Y - 0.05, -0.2);
-    } else if (what === 'rifle') {
-      tube(0.01, 0.6, X, Y, -0.85); piece(0.035, 0.045, 0.7, wood, X, Y - 0.03, -0.4); tube(0.02, 0.3, X, Y + 0.05, -0.45, black);
-    }
+    if (!what) return;
+    const moves = buildHeld(hands, { ...g, id: G.id, type: what === 'shotgun' ? what : g.type });
+    if (what === 'shotgun') slide = moves;
+    aimHands.dress(state.kit, state.look);
+  }
+  // After the view is set: your hands where the gun is, the left one going back and forth with a pump.
+  function grips() {
+    const g = G.gun, pull = slide && G.gap > 0 ? Math.sin(Math.min(1, G.gap / g.second) * Math.PI) * 0.13 : 0;
+    if (slide) slide.position.z = pull;
+    aimHands.show(hands.visible && !hands.userData.mine && hands.children.length ? hands : null, aimGrip(g.look === 'revolver' ? 'revolver' : g.grip ?? g.type, { slide: pull }));
   }
   // Arrows: the one in flight, and those standing in the target or the ground.
   const arrows = [...Array(ENDS + 2)].map(() => { const a = buildArrow(); a.visible = false; scene.add(shown(a)); return a; });
@@ -303,7 +292,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     if (field) standAt(...G.pos, G.yaw);         // back walking the way you were looking
     G = null;
     trap.visible = false;
-    hands.visible = bow.group.visible = tracer.visible = false;
+    hands.visible = bow.group.visible = tracer.visible = false; aimHands.hide();
     glassEl.style.display = shout.style.display = bar.style.display = 'none';
     arrows.forEach(a => { a.visible = false; }); clays.forEach(c => { c.visible = false; }); bits.count = 0; bitList.length = 0;
     for (const p of pops) { p.up = 0; p.want = 0; p.hinge.rotation.x = Math.PI / 2; hide(p); }
@@ -397,7 +386,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       look(yaw, pitch);
       overlay(scoped ? 'scope' : 'pins', `${camera.fov.toFixed(1)}|${G.id}`);
       hands.userData.mine = scoped;                        // through the scope you don't see it; your friends do
-      hands.visible = !scoped && type !== 'bow' && type !== 'sling';
+      hands.visible = !scoped && type !== 'bow' && type !== 'sling'; grips();
       bow.group.visible = type === 'bow'; if (type === 'bow') bow.set(camera, d, !G.shots.some(s => !s.done) && G.left > 0);
       fill.style.width = `${d * 100}%`;
       words = kind === 'long' ? longWords(dt, live) : kind === 'steel' ? steelWords(dt) : kind === 'archery' ? archeryWords(dt, live) : popFrame(dt, live);
@@ -413,7 +402,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     const [x, z] = G.pos, y = world.height(x, z) + EYE, p = pitch + G.kick, c = Math.cos(p);
     camera.position.set(x, y, z); camera.lookAt(x + Math.sin(yaw) * c * 10, y + Math.sin(p) * 10, z + Math.cos(yaw) * c * 10);
     hands.position.copy(camera.position); hands.quaternion.copy(camera.quaternion);
-    if (slide) slide.position.z = -0.68 + (G.gap > 0 ? Math.sin(Math.min(1, G.gap / G.gun.second) * Math.PI) * 0.13 : 0);
+    if (isLong({ type: '', ...G.gun }) && G.gun.type !== 'crossbow') { const k = 0.6; hands.translateX(LOWERED.x * k).translateY(LOWERED.y * k); hands.rotateY(LOWERED.yaw * k).rotateX(LOWERED.pitch * k); }   // a little from its side, so you see how long it is
   }
   function shoot(yaw, pitch, power) {
     const g = G.gun, [x, z] = G.pos, r = (g.scatter ?? 0) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
@@ -599,7 +588,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       return '';
     }
     look(yaw, pitch);
-    hands.visible = true;
+    hands.visible = true; hands.userData.mine = false; grips();
     const per = innerHeight / 2 / Math.tan(camera.getEffectiveFOV() * Math.PI / 360);
     overlay('bead', (patternAt(G.gun, 20) / 20 * per).toFixed(0));       // the ring is the pattern at 20 m
     if (open) return [G.results.length ? `${G.score} of ${G.results.length} broken\n${G.results.slice(-20).map(h => h ? '●' : '✕').join('')}${G.run > 1 ? ` · ${G.run} in a row` : ''}` : G.gun.name, `${G.results.length}|${G.gun.name}`];
