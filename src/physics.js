@@ -260,6 +260,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     wet: 0,             // how wet the trails are, 0 dry to 1 soaked; the game sets it
     snow: 0,            // how deep the snow lies, 0 bare to 1 (seasons.js); the game sets it
     queued: { rear: 0, front: 0 },   // shifter clicks made while coasting, waiting for the cranks to turn
+    shuffle: 0,         // rad/s it is being turned round on the spot, feet down
     foot: 0,            // stopped: which foot is down, -1 left, 1 right, 0 none (riding, or track standing)
     track: 0, trackLean: 0, trackRate: 0, trackT: 0,   // a track stand: seconds held, the bike's tip (rad) and how fast it is tipping
     strength: AS_IT_CAME,   // how strong the rider is (the settings; the game sets it)
@@ -462,7 +463,7 @@ export function stepBike(b, input, dt, world) {
   b.skidWait = pushBack > 0.9 && !b.skidLock && b.grounded;          // for the HUD: waiting for the pedals to come level
   const heat = b.hubHeat ?? 0, lockAt = T.coaster ? 0.78 + 0.16 * heat : 0.9;   // a leg locks a wheel sooner than a finger does, but not a hub cooked on a long descent
   const locked = T.brakeless && T.fixed ? b.skidLock : (!!input.skid || rear > lockAt || (input.rear || 0) > lockAt * Math.min(1, rearLoad)) && b.grounded;
-  b.skid = locked && Math.abs(vf) > 0.5;               // rear wheel locked and sliding
+  b.skid = locked && vf > 0.5;                         // rear wheel locked and sliding, forwards: stepped or rolling backwards it only stops (taken for a skid, that was one 180 degrees crossed up, and it flung the bike round)
   // A locked wheel does not brake like a turning one: it slides (the skid's own drag, below), and that stops the bike
   // more slowly than the brake held just short of locking.
   // How a lever bites (Finn, 2026-12-20: "the brakes don't really work well enough ... front brake modulation should work
@@ -868,7 +869,8 @@ export function stepBike(b, input, dt, world) {
   const leads = b.grounded && !walking ? (barShare + (0.9 - barShare) * commit) * (want - Math.tan(b.lean)) : 0;
   // Shuffling round on the spot turns the bike about its middle, feet on the ground; only the rolling turn swings round the back wheel.
   if (Math.abs(input.steer || 0) < 0.3) b.pivotHeld = false;   // (the stick still over from a pivot doesn't go on turning the bike once its back wheel is down)
-  const shuffle = b.track || b.endo || b.pivotHeld ? 0 : input.steer * 1.5 * Math.max(0, 1 - v);   // track standing, the stick balances instead
+  const shuffleTo = b.track || b.endo || b.pivotHeld ? 0 : input.steer * 1.5 * Math.max(0, 1 - v);   // track standing, the stick balances instead
+  const shuffle = b.shuffle = shuffleTo ? b.shuffle + (shuffleTo - b.shuffle) * Math.min(1, dt * 12) : 0;   // the feet get it going over a moment, not at once
   // The edge of grip (2026-12-20): asked for more than the tyres can hold, the bike does not keep turning as if they
   // did. The front pushes: the turn opens out to what the ground gives, the bike runs wide with both tyres sliding a
   // little (more the further past the edge: 6 degrees for a fifth too much, washing out only when far past it for a
@@ -888,7 +890,9 @@ export function stepBike(b, input, dt, world) {
   b.turning = yaw;
   // The front wheel, for drawing: the angle that makes this turn, less a flick the other way while
   // the bike is tipping in (the countersteer that starts every real turn).
-  b.steer = v > 0.3 ? Math.atan(yaw * WB / v) - 0.01 * (b.lean - leanWas) / dt : input.steer * 0.6;
+  // At a crawl the bars are where the hands hold them, and the turn has them by a walk.
+  const crawl = clamp((v - 0.3) / 0.7, 0, 1);
+  b.steer = (crawl ? (Math.atan((yaw - shuffle) * WB / v) - 0.01 * (b.lean - leanWas) / dt) * crawl : 0) + input.steer * 0.6 * (1 - crawl);
   if (b.track) b.steer = 0.45 + 0.15 * (input.steer || 0);   // the front wheel cocked across, as track stands are done
   // Nose-pivot: up on the front wheel and nearly stopped, steering swings the back round the front
   // tyre. The bike's middle sits half a wheelbase behind it, so it moves as the bike turns.
@@ -1002,7 +1006,8 @@ export function stepBike(b, input, dt, world) {
       // carrying on round the way it was sliding. Out of a whipped landing there is no throw: the tyres pull it in line.
       const reach = (F.play ? 0.6 + (poise > 0 ? POISE.throwAhead : POISE.throwBehind) * poise : b.stand ? 0.75 : 0.6) * swings * Math.min(1, v0 / 3), st = input.steer || 0;
       const catching = b.skid && st && drift && Math.sign(-st) !== Math.sign(drift);
-      const hips = !b.skid ? 0 : catching ? -st * reach * 0.2 : -st * reach;
+      let hips = !b.skid ? 0 : catching ? -st * reach * 0.2 : -st * reach;
+      if (F.play && b.skid && st && !catching && v0 < 3 && Math.abs(drift) > Math.abs(hips)) hips = drift;   // running out of speed, the back stays out where it got to: it used to come back in just before the stop, and then the turn on the spot took it out again
       const spring = !b.skid ? (b.letGo ? (b.bankKick ? 80 : 45) : 12) : catching ? 45 : st ? 70 + 20 * poise : 6 * (1 - 0.5 * poise), damp = !b.skid ? (b.letGo ? (b.bankKick ? 17 : 13) : 7) : catching ? 12 : st ? 10 : 5;
       b.driftRate = (b.driftRate || 0) + (spring * (hips - drift) - damp * (b.driftRate || 0)) * dt;
       drift += b.driftRate * dt;
@@ -1098,7 +1103,8 @@ export function stepBike(b, input, dt, world) {
     // Brakeless, pushing back on the pedals at a stop pedals it backwards (unless the legs are locked in a skid).
     const backPedal = T.fixed ? Math.max(back, T.brakeless && !b.skidLock ? pushBack : 0) : 0;
     // Only the stick back or the both-brakes key backs it up: a brake lever held at a stop (L2, R2, C, X) holds the bike still.
-    if (((input.brake || 0) > 0.1 && vf <= 0 || back > 0 && vf <= 1.5 || backPedal > 0.1 && vf <= 0.3) && !asked && b.nose < 0.05 && !b.track) {   // at a crawl the stick puts the feet down first
+    const held = Math.max(input.front || 0, input.rear || 0) > 0.1;   // (the stick back and to a side with a lever in turns it on the spot, it doesn't step back against the brake)
+    if ((!held && ((input.brake || 0) > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) || backPedal > 0.1 && vf <= 0.3) && !asked && b.nose < 0.05 && !b.track) {   // at a crawl the stick puts the feet down first
       // stopped, with the stick back or the brake key held: waddle it backwards. On a fixed gear the stick back pedals it backwards, twice as fast, feet still on.
       vf = Math.max(vf - 3 * dt, T.fixed && backPedal ? -WADDLE * 2 * backPedal : -WADDLE * (back || 1));
       b.backing = vf < -0.05 && !(T.fixed && backPedal);    // feet down, for the animation

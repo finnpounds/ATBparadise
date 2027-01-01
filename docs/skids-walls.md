@@ -39,3 +39,13 @@ The rider the maps are laid out with (`LAID_WITH`) rides as before to the last d
 - With the stick held back and over all the way from the spin it hangs 0.45 s and then pops round by itself, 1.2 s from landing to forwards, 13 mph in and 10 out. R2 or a hop out of it is still the half cab.
 - It is an extra, never in the way: "you should still be able to ... just pop the 180 normally. But yeah, if you want to land in a manual or something, you should probably be able to". Without the stick a third of the way back, a 180 rolls on fakie as before. Back and over at once from flat fakie is still the turnout.
 - Not felt by Finn, not tried on a real controller.
+
+## Turning on the spot with a brake held
+
+- Finn, 2027-01-01: "when you hold the rear brake and you're stopped and you turn, there's some glitchy behavior there". What it looked like wasn't said; these were found by measuring, and the result is not yet felt by Finn.
+- The big one: with the stick partly back as well as over, the bike stepped backwards against the locked wheel. Past 1 mph that counted as a skid, 180° crossed up, and the skid's spring flung it round at up to 10 rad/s and off at any speed (381 mph in the worst test).
+  Now a lever in (over 10%) means no stepping back, and `b.skid` is only ever forwards. The stick back with no brake backs up as before.
+- A skid turned to a stop brought the back in again just before it stopped, then the turn on the spot took it out the other way. The back now stays out where it got to (`hips`, under 7 mph), and the chest straightens over a moment (`u.aside`, bikeMesh.js).
+- The turn on the spot (`b.shuffle`) is still 1.5 rad/s, but comes in over about 0.1 s. At a crawl the bars stay where the hands have them: they used to jump to 77° as it began to roll. The rider takes little steps round, where a planted foot used to skate.
+- The same fling came of holding S (both brakes) as a wall stopped you: 7 m/s in, and away backwards at far more.
+- In first person the view turns with the bike at a stop (riding.js `chase`): it lagged 71° behind, now 6°. Third person is as it was.
