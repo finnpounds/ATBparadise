@@ -184,7 +184,7 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
       // Kicked out on a berm it digs into the bank: far more dirt, thrown up and out over the top, most of it as the back steps out.
       const bank = bike.bankKick && bike.skid && surf !== 'road' ? Math.max(0.3, 1 - (bike.skidFor || 0) / 0.6) : 0;
       owed += dt * (Math.min(90, speed * (surf === 'road' ? 2 : 9)) + 330 * bank) * (wetIn > 0.05 ? 0.3 : 1);
-      const face = bike.heading + bike.flip, rx = bike.x + (bike.scuff ? Math.sin(face) : -fx) * 0.5, rz = bike.z + (bike.scuff ? Math.cos(face) : -fz) * 0.5, side = Math.sign(bike.scuff ? bike.aroundWay : bike.drift || bike.steer || 1);   // the tyre that is sliding: the front one in a J-turn
+      const face = bike.heading + bike.flip, rx = bike.x + (bike.scuff ? Math.sin(face) * bike.scuff : -fx) * 0.5, rz = bike.z + (bike.scuff ? Math.cos(face) * bike.scuff : -fz) * 0.5, side = Math.sign(bike.round || (bike.around ? bike.aroundWay : 0) || bike.drift || bike.steer || 1);   // the tyre that is sliding: the front one in a J-turn
       for (; owed >= 1; owed--) {
         const out = (Math.random() - 0.2) * side * (1.6 + 3 * bank), back = 0.25 + Math.random() * 0.4;
         kick(rx + (Math.random() - 0.5) * 0.2, rz + (Math.random() - 0.5) * 0.2, world.height(rx, rz) + 0.05,
