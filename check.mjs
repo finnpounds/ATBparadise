@@ -7385,6 +7385,11 @@ if (MAP_ID === 'homespoke') {
   // A hop asked for just before the wheels touch down goes as they do; asked for sooner, it is let go.
   const { createRiding } = await import('./src/riding.js'), { feelOf } = await import('./src/feel.js'), { createBike: made } = await import('./src/physics.js'), { SURFACES: grounds } = await import('./src/surfaces.js');
   const flat = { SURFACES: grounds, HALF: Infinity, height: () => 0, surfaceAt: () => 'dirt', blocked: () => null }, quiet = new Proxy({}, { get: () => () => {} });
+  // One bad number on the bike used to break every ride after it, in the stories and out, till the page was loaded again: a gear it hasn't got, or anything else that isn't a number.
+  for (const [what, harm] of [['a gear the bike has not got', b => { b.ring = 9; b.cog = 40; }], ['no speed', b => { b.vx = NaN; }], ['no legs', b => { b.reserve = b.burst = b.legsFull = NaN; }], ['no place', b => { b.x = b.z = NaN; for (const t of b.tyres) t.u = t.v = NaN; }]]) {
+    const b = made(0, 0, 0, flat, tuneFor(STOCK)), R = createRiding({ bike: b, world: flat, sound: quiet, settings: () => ({}), feel: () => feelOf({}), rumble: () => {} }), on = n => { for (let k = 0; k < n; k++) { const i = { pedal: 1, brake: 0, steer: 0 }; R.step(i, 1 / 60); R.heard(i, 1 / 60); } }, say = console.error; console.error = () => {}; on(120); harm(b); on(240); console.error = say;
+    const nan = Object.keys(b).filter(k => Number.isNaN(b[k])), v = Math.hypot(b.vx, b.vz); expect(!nan.length && v > 3, `a bike with ${what} is not mended: ${v.toFixed(1)} m/s, not numbers: ${nan}`);
+  }
   const again = early => {
     const b = made(0, 0, 0, flat, tuneFor(STOCK)), R = createRiding({ bike: b, world: flat, sound: quiet, settings: () => ({}), feel: () => feelOf({}), rumble: () => {} }), at = [];
     Object.assign(b, { y: 1, vy: 0, vz: 5, grounded: false });

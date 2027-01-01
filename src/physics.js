@@ -311,6 +311,8 @@ export function cruisePedal(b, dt, pace = CRUISE) {
 export const CLIP_V = 3, SQUARE = 0.8;
 const CLIP_KEEP = 0.9;
 export function stepBike(b, input, dt, world) {
+  // A gear the bike hasn't got (another bike under you, with fewer) is its last one. Left alone, the gearing was not a number, and nor then was anything else about the bike, for good.
+  b.ring = Math.max(0, Math.min(b.ring, b.tune.rings.length - 1)); b.cog = Math.max(0, Math.min(b.cog, b.tune.cogs.length - 1));
   const laid = b.strength === LAID_WITH, F = laid ? LAID : LIVELY, K = laid ? LAID_FEEL : b.feel;
   // The walk button pressed with the front wheel up: the bars (below), and no foot down, however long it is held.
   const press = !!input.walk && !b.walkWas; b.walkWas = !!input.walk;
