@@ -5,7 +5,7 @@ import { glide, inView, legend } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import * as cloud from './cloud.js';
 import { copy, EXPLORE } from './backups.js';
-import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG, SLOT, SECOND, BARE, mayTravel } from './maps.js';
+import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG, SLOT, SECOND, BARE, mayTravel, HURRY, TEST } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { sunTimes, hhmm } from './climate.js';
 import { isOpen, mayLeave, bestFirst } from './isles.js';
@@ -56,7 +56,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="ken">Kendama</button><button data-do="map">Map</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="round">Swap parts on the bike</button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button class="apart" data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="ken">Kendama</button><button data-do="map">Map</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="round">Swap parts on the bike</button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button class="apart" data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="newGame" class="over">Start No Hurry over</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <div class="menu notes" hidden><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button><button data-do="pause">Back</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
@@ -213,7 +213,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     const old = actions.scenes.any();
     el.querySelector('[data-do="scenes"]').hidden = !old;
     el.querySelector('.scenesNote').textContent = old ? 'The cutscenes and story scenes you have seen. Nothing in one changes your story.' : 'Once you have seen a cutscene, or a scene of Second Best Day Ever, it can be watched again from here.';
-    el.querySelector('[data-do="newGame"]').hidden = SECOND;      // the story is started again from the main menu, under Tales
+    el.querySelector('.over').hidden = !HURRY; el.querySelector('.do [data-do="newGame"]').hidden = SECOND;      // the story is started again from the main menu, under Tales
     const map = fullEl.querySelector('[data-opt="map"]'); map.hidden = map.closest('label').hidden = SECOND || !!actions.ken;   // and so are the other islands
     const jump = opt('storyTravel'); jump.hidden = jump.closest('label').hidden = !BARE;
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
@@ -501,9 +501,9 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     if (what === 'export') return exportFile();
     if (what === 'newGame') {
       const signed = cloud.status().signedIn && cloud.usable();
-      if (!confirm(`Start a new game? It replaces this save; to keep it, go to the Main menu and start one of your other saves instead. Your progress here is downloaded to you as a file first (Import save brings it back).${signed ? ' It is replaced on your Google account too.' : ''} Your settings and saved rigs stay.`)) return;
+      if (!confirm(HURRY ? 'Start No Hurry over, from the opening? It replaces your progress in it. That is downloaded to you as a file first, and your other saves are not touched.' : `Start a new game? It replaces this save; to keep it, go to the Main menu and start one of your other saves instead. Your progress here is downloaded to you as a file first (Import save brings it back).${signed ? ' It is replaced on your Google account too.' : ''} Your settings and saved rigs stay.`)) return;
       save(); freeze(); cloud.newGame();
-      return void setTimeout(() => { location.href = location.pathname + location.search; }, 600);
+      return void setTimeout(() => { location.href = location.pathname + (HURRY ? TEST : location.search); }, 600);
     }
     if (what === 'import') return importFile();
     if (what === 'scenes') { picking = true; save(); return void actions.scenes.pick().then(play => { picking = false; if (play) { api.close(); play(); } else show(); }); }   // play: what starts the one picked, if it is on this island

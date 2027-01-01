@@ -4,21 +4,26 @@
 //
 // The ball is Tiki Golf's (Finn's rebuild, its physics.js, measured frame by frame), at a third of the size: its ball is
 // 9.1 cm, this one 3, and every speed, drag and pull is scaled by the same third (TIKI), so a shot here takes as long
-// and looks the same as that one does there. Two numbers are not its: a full shot leaves 1.2 times as fast and the felt
-// drags 1.8 times as hard (Finn, 2026-12-23, having played it: "harder shot and slower greens"), so the ball sets off
-// quicker and stops sooner. It loses a constant amount of speed a second right down to a stop, feels
+// and looks the same as that one does there. Two numbers are not its: a full shot leaves 1.56 times as fast (Finn, 2027-01-01:
+// "a higher end on power") and the felt drags 1.8 times as hard (Finn, 2026-12-23: "harder shot and slower greens"), so the
+// ball sets off quicker and stops sooner. It loses a constant amount of speed a second right down to a stop, feels
 // 0.76 of the slope's pull, keeps 0.9 of its speed off a rail and all of it along the rail, bounces up at 0.45 of what
-// it lands with, and a bumper kicks it out at 1.25 times the speed it came in with, never less than a set kick. Its cup
-// is wide and takes a ball at any speed. The swing is a power meter that runs up and down.
+// it lands with, and a bumper kicks it out at 1.25 times the speed it came in with, never less than a set kick.
+// The cup is not its: a real hole the ball falls into (Finn, 2027-01-01: "better hole physics (actual hole)"). See inCup.
+// The swing is a power meter that runs up and down.
 //
 // Each hole is in its own frame: u across (metres, right positive), v along from the tee end (0) to the back.
 // A heading (yaw) of 0 points along +v, and a larger yaw turns toward +u.
 
 export const BALL_R = 0.03;        // a bit bigger than a real ball (21 mm) so it can be seen from behind
 const TIKI = BALL_R / 9.13;        // metres here to one of its units
-export const CUP_R = 30 * TIKI;    // the cup, 10 cm: wide for the ball, as its is, since the ball runs far past a miss
-export const MAX_SPEED = 1.2 * 1800 * TIKI; // 7.1 m/s at a full meter: about 24 m of roll on flat felt, in 6.7 s
-export const METER_SWEEP = 1.0;   // s from empty to full (a guess; the original's is 1.55. Finn, 2026-12-24: "should go up and down faster")
+export const CUP_R = 30 * TIKI;    // the cup's radius, 10 cm: wide for the ball, since the ball runs far past a miss
+export const CUP_DEEP = 0.11;      // and how deep it is
+const PIN_R = 0.006;               // the flagstick in the middle of it
+export const MAX_SPEED = 1.56 * 1800 * TIKI; // 9.2 m/s at a full meter: about 40 m of roll on flat felt
+const SOFT = 0.77;                 // the bottom of the meter is as it was before the top went up: a touch is this much of its share of a full hit
+export const speedOf = power => { const p = Math.max(0, Math.min(1, power)); return MAX_SPEED * p * (SOFT + (1 - SOFT) * p * p); };
+export const METER_SWEEP = 0.85;  // s from empty to full (a guess; the original's is 1.55, ours was 1.0. Finn, 2027-01-01: "a touch faster")
 const GRAV = 2400 * TIKI;          // 7.9 m/s², what a ball in the air falls with
 const G = 0.76 * GRAV;             // the slope's pull on a rolling one
 const AIR = 180 * TIKI, ROLL = 1.8 * AIR, SAND = 1000 * TIKI; // 0.59, 1.06 and 3.3 m/s² lost in the air, on felt and in a sand trap
@@ -46,6 +51,10 @@ const LOOP_KEEP = 0.85;            // speed kept through a loop-the-loop
 // sails shut some of the time. pipes: a mouth that swallows a slow ball and lets it out somewhere else, or, with lift,
 // a chair or a cabin that carries it there. loops: a loop-the-loop, only got round at speed. kicks: a kicker across the lane
 // from u0 to u1 with its lip at v (dir 1 or -1 along v), that throws the ball into the air. belts: felt that carries the ball along.
+// spins: a round plate let into the felt, turning at w rad/s, that carries the ball round. pads: a round trampoline that throws
+// whatever rolls onto it up at `up` m/s, and `push` times as fast along. A pipe with `loft` is a cannon: it fires the ball out of
+// its far end, `high` over the felt, at `speed` along and `loft` up; `max` is how fast a ball a mouth can catch;
+// `sway` [radians, seconds] swings a cannon to and fro, so when it goes off matters.
 // look: what a post, a mover, a mill or a scenery gate (gates) is drawn as. way: the line of play, for the first aim.
 export function prep(h) {
   if (h.lane) {
@@ -144,6 +153,7 @@ export function moverAt(m, t) {
   const w = 2 * Math.PI / m.T, a = w * t + (m.phase ?? 0), s = Math.sin(a), c = Math.cos(a) * w;
   return [m.u + (m.du ?? 0) * s, m.v + (m.dv ?? 0) * s, (m.du ?? 0) * c, (m.dv ?? 0) * c];
 }
+export const pipeYaw = (p, t) => p.yaw + (p.sway ? p.sway[0] * Math.sin(2 * Math.PI * t / p.sway[1]) : 0);
 // A mill's sails (four of them): how far round they are, and whether one is in the doorway.
 export const millTurn = (m, t) => t * m.w;
 export const millShut = (m, t) => { const q = Math.PI / 2, a = ((millTurn(m, t) % q) + q) % q; return Math.min(a, q - a) < (m.shut ?? 0.32); };
@@ -169,10 +179,10 @@ export function ballY(h, ball) {
   const k = across(p, ball);
   return heightAt(h, p.u, p.v) * (1 - k) + heightAt(h, ...p.out) * k + ball.up;
 }
-export const moving = ball => ball.state === 'roll' || ball.state === 'pipe' || ball.state === 'air' || ball.state === 'loop';
+export const moving = ball => ball.state === 'roll' || ball.state === 'pipe' || ball.state === 'air' || ball.state === 'loop' || ball.state === 'cup';
 // Hits it toward yaw at power 0..1 of a full meter.
 export function hit(ball, yaw, power) {
-  const s = Math.max(0, Math.min(1, power)) * MAX_SPEED;
+  const s = speedOf(power);
   Object.assign(ball, { vu: Math.sin(yaw) * s, vv: Math.cos(yaw) * s, state: 'roll', time: 0, up: 0, mark: null, rest: [ball.u, ball.v] });
 }
 
@@ -205,17 +215,72 @@ function knock(ball, cu, cv, r, keep, vu = 0, vv = 0, kick = false) {
   return -vn;
 }
 
+// In the hole: the ball is a ball of its own size over a round hole with a hard edge, a wall and a floor, and falls as it would. Rolled at
+// gently it drops; faster, it hits the far edge and hops, or runs round the edge and comes out again (a lip-out). Let in
+// by its middle it drops up to about 2.4 m/s, and knocks off the flagstick above that. ball.up is its foot over the felt, below 0 in the hole.
+const EDGE = 0.35, WALL = 0.45, CUP_FALL = 1.15;            // bounce kept off the edge and the wall; how much harder than in the air it falls (a guess, to be kind)
+function inCup(ball, h, dt, ev) {
+  const [cu, cv] = h.cup, n = Math.ceil(dt / 0.0008), k = dt / n;
+  for (let i = 0; i < n; i++) {
+    ball.vy -= CUP_FALL * GRAV * k; ball.up += ball.vy * k; ball.u += ball.vu * k; ball.v += ball.vv * k;
+    let du = ball.u - cu, dv = ball.v - cv, d = Math.hypot(du, dv) || 1e-6, nu = du / d, nv = dv / d;
+    const y = ball.up + BALL_R;                            // its middle, over the felt
+    if (d < BALL_R + PIN_R) {                              // the flagstick
+      const vn = ball.vu * nu + ball.vv * nv;
+      if (vn < 0) { ball.vu -= (1 + 0.3) * vn * nu; ball.vv -= (1 + 0.3) * vn * nv; if (vn < -0.3) ev.push('pin'); }
+      d = BALL_R + PIN_R; ball.u = cu + nu * d; ball.v = cv + nv * d;
+    }
+    if (y < 0) {                                           // down inside: the wall
+      if (d > CUP_R - BALL_R) {
+        const vn = ball.vu * nu + ball.vv * nv;
+        ball.u = cu + nu * (CUP_R - BALL_R); ball.v = cv + nv * (CUP_R - BALL_R);
+        if (vn > 0) { ball.vu -= (1 + WALL) * vn * nu; ball.vv -= (1 + WALL) * vn * nv; if (vn > 0.25) ev.push('rim'); }
+      }
+      if (ball.up < -CUP_DEEP) {
+        if (ball.vy < -0.7) { ball.up = -CUP_DEEP; ball.vy *= -0.3; ev.push('rim'); continue; }   // it rattles once on the bottom
+        Object.assign(ball, { vu: 0, vv: 0, vy: 0, up: -CUP_DEEP, state: 'holed' }); ev.push('cup'); return;
+      }
+    } else if (d < CUP_R) {                                // the edge, a ring round it
+      const out = CUP_R - d, far = Math.hypot(out, y);
+      if (far < BALL_R) {
+        const a = -out / (far || 1e-6), b = y / (far || 1e-6), vn = (ball.vu * nu + ball.vv * nv) * a + ball.vy * b, push = BALL_R - far;   // the way off the edge: in, and up
+        ball.u += nu * a * push; ball.v += nv * a * push; ball.up += b * push;
+        if (vn < 0) { const j = -(1 + (vn < -0.25 ? EDGE : 0)) * vn; ball.vu += j * a * nu; ball.vv += j * a * nv; ball.vy += j * b; if (vn < -0.35) ev.push('rim'); }
+      }
+    } else {                                               // and out again
+      ev.push('lip');
+      if (ball.up > 0.002 || ball.vy > LAND_MIN) { ball.up = Math.max(0, ball.up); ball.state = 'air'; } else { ball.up = ball.vy = 0; ball.state = 'roll'; }
+      return;
+    }
+  }
+}
+const overCup = (h, ball) => Math.hypot(ball.u - h.cup[0], ball.v - h.cup[1]) < CUP_R;
+
+// Two balls on one hole: they knock as real ones do. b may be at rest; true if they touched.
+export function clack(a, b) {
+  const on = q => q.state === 'roll' || q.state === 'rest', du = b.u - a.u, dv = b.v - a.v, d = Math.hypot(du, dv);
+  if (!on(a) || !on(b) || d >= 2 * BALL_R || d < 1e-6) return false;
+  const nu = du / d, nv = dv / d, vn = (a.vu - b.vu) * nu + (a.vv - b.vv) * nv;
+  if (vn <= 0) return false;
+  const j = 0.95 * vn;
+  a.vu -= j * nu; a.vv -= j * nv; b.vu += j * nu; b.vv += j * nv;
+  a.u -= nu * (2 * BALL_R - d); a.v -= nv * (2 * BALL_R - d);
+  if (b.state === 'rest') Object.assign(b, { state: 'roll', time: 0, up: 0, mark: null });
+  return true;
+}
+
 // Moves the ball on by dt seconds; t is the hole's clock (for what moves). Returns what happened, for the sounds: a list
 // of 'rail', 'tyre', 'post', 'crank', 'mover', 'mill', 'pipe', 'lift', 'out' (of either), 'kick', 'land', 'loop',
-// 'short' (of getting round one), 'cup', 'water', 'rest'.
+// 'short' (of getting round one), 'pad', 'fire' (a cannon), 'rim', 'pin', 'lip' (out of the cup again), 'cup' (down it), 'water', 'rest'.
 export function roll(ball, h, dt, t = 0) {
   const ev = [];
   if (ball.state === 'pipe') {
     const p = ball.via, k = 1 - Math.max(0, ball.pipe -= dt) / (p.time ?? 0.7);
     if (p.lift) { ball.u = p.u + (p.out[0] - p.u) * ease(k); ball.v = p.v + (p.out[1] - p.v) * ease(k); ball.up = 0.05 + p.lift * Math.sin(Math.PI * k); }
     if (ball.pipe > 0) return ev;
-    Object.assign(ball, { u: p.out[0], v: p.out[1], vu: Math.sin(p.yaw) * p.speed, vv: Math.cos(p.yaw) * p.speed, state: 'roll', up: 0 });
-    ev.push('out');
+    const yaw = pipeYaw(p, t + dt);
+    Object.assign(ball, { u: p.out[0], v: p.out[1], vu: Math.sin(yaw) * p.speed, vv: Math.cos(yaw) * p.speed, state: p.loft ? 'air' : 'roll', up: p.loft ? p.high ?? 0.25 : 0, vy: p.loft ?? 0 });
+    ev.push(p.loft ? 'fire' : 'out');
   }
   if (ball.state === 'loop') {
     const l = ball.via, k = Math.min(1, 1 - (ball.pipe -= dt) / ball.took), a = 2 * Math.PI * k;
@@ -224,7 +289,8 @@ export function roll(ball, h, dt, t = 0) {
     const s = Math.hypot(ball.vu, ball.vv);
     Object.assign(ball, { u: ball.from[0] + ball.vu / s * 0.05, v: ball.from[1] + ball.vv / s * 0.05, vu: ball.vu * LOOP_KEEP, vv: ball.vv * LOOP_KEEP, state: 'roll', up: 0 });
   }
-  if (ball.state !== 'roll' && ball.state !== 'air') return ev;
+  if (ball.state === 'cup') inCup(ball, h, dt, ev);
+  if (ball.state !== 'roll' && ball.state !== 'air') { if (ball.state === 'cup') ball.time += dt; return ev; }
   const n = Math.max(1, Math.ceil(Math.hypot(ball.vu, ball.vv) * dt / 0.008));
   const k = dt / n;
   for (let i = 0; i < n && (ball.state === 'roll' || ball.state === 'air'); i++) {
@@ -237,6 +303,8 @@ export function roll(ball, h, dt, t = 0) {
       belt = h.belts?.find(b => within(b, ball.u, ball.v));
       if (belt) { const f = Math.min(1, 2.5 * k); ball.vu += ((belt.vu ?? 0) - ball.vu) * f; ball.vv += ((belt.vv ?? 0) - ball.vv) * f; pull = drag; }
       else if (surface(h, ball.u, ball.v) === 'sand') drag = SAND;
+      for (const q of h.spins ?? []) { const a = ball.u - q.u, b = ball.v - q.v; if (Math.hypot(a, b) < q.r) { const f = Math.min(1, 3 * k); ball.vu += (q.w * b - ball.vu) * f; ball.vv += (-q.w * a - ball.vv) * f; pull = drag; } }
+      for (const q of h.pads ?? []) if (Math.hypot(ball.u - q.u, ball.v - q.v) < q.r) { ball.state = 'air'; ball.up = 0.005; ball.vy = q.up; ball.vu *= q.push ?? 1; ball.vv *= q.push ?? 1; ev.push('pad'); break; }
     }
     if (!belt) { const sp = Math.hypot(ball.vu, ball.vv); if (sp > 0) { const f = Math.max(0, sp - drag * k) / sp; ball.vu *= f; ball.vv *= f; } }
     ball.u += ball.vu * k; ball.v += ball.vv * k;
@@ -249,10 +317,13 @@ export function roll(ball, h, dt, t = 0) {
     if (air) {
       ball.vy -= GRAV * k;
       ball.up += ball.vy * k + ground - heightAt(h, ball.u, ball.v);
+      if (ball.up < BALL_R / 2 && overCup(h, ball)) { ball.state = 'cup'; break; }          // down into the hole from above
       if (ball.up <= 0) {
         ball.up = 0;
         ev.push('land');
-        if (ball.vy < -LAND_MIN) ball.vy *= -LAND; else { ball.vy = 0; ball.state = 'roll'; }
+        const pad = h.pads?.find(q => Math.hypot(ball.u - q.u, ball.v - q.v) < q.r);
+        if (pad) { ball.vy = pad.up; ev.push('pad'); }
+        else if (ball.vy < -LAND_MIN) ball.vy *= -LAND; else { ball.vy = 0; ball.state = 'roll'; }
         if (surface(h, ball.u, ball.v) === 'water') { ball.state = 'water'; ev.push('water'); break; }
       }
     }
@@ -276,10 +347,9 @@ export function roll(ball, h, dt, t = 0) {
       if (h.mills) for (const m of h.mills) if (millShut(m, now) && bounce(ball, [m.u - m.gap, m.v], [m.u + m.gap, m.v], BALL_R + 0.02, 0.6) > 0.1) ev.push('mill');
     }
     if (ball.state === 'air') continue;
-    // The cup takes a ball at any speed.
-    if (Math.hypot(ball.u - h.cup[0], ball.v - h.cup[1]) < CUP_R) { Object.assign(ball, { u: h.cup[0], v: h.cup[1], vu: 0, vv: 0, state: 'holed' }); ev.push('cup'); break; }
+    if (overCup(h, ball)) { ball.state = 'cup'; ball.up = ball.vy = 0; break; }               // over the edge: what happens next is inCup's
     const sp2 = Math.hypot(ball.vu, ball.vv);
-    const mouth = h.pipes && sp2 < PIPE_MAX && h.pipes.find(p => Math.hypot(ball.u - p.u, ball.v - p.v) < p.r);
+    const mouth = h.pipes && h.pipes.find(p => sp2 < (p.max ?? PIPE_MAX) && Math.hypot(ball.u - p.u, ball.v - p.v) < p.r);
     if (mouth) { Object.assign(ball, { state: 'pipe', pipe: mouth.time ?? 0.7, via: mouth, vu: 0, vv: 0, u: mouth.u, v: mouth.v }); ev.push(mouth.lift ? 'lift' : 'pipe'); break; }
     // A loop-the-loop stands across the way through a gap: over the line at its foot, round it, or back down it.
     if (h.loops) for (const l of h.loops) {

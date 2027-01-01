@@ -68,7 +68,7 @@ export const YEAR_STEPS = {
   aboard4: [['take4', 'One chapter']],
   real: [['heat', 'Ninety-six'], ['up', 'Snow, coming up'], ['cones', 'Her cones'], ['found', 'Sitting down for a minute'], ['ice', 'Over the ice'], ['july', 'Late']],
   lake: [['full', 'To the brim'], ['rope', 'Out to the end of it'], ['after']],
-  ball: [['ball', 'All together'], ['storm', 'The night it came down'], ['before', 'The whole fair'], ['best', 'The best day ever'], ['aug1', 'August'], ['second', 'The second time'], ['aug2', 'August, again'], ['third', 'The third time'], ['close', 'Three of her'], ['home', 'Before they dry'], ['lift', 'The 4:10'], ['down', 'The long road'], ['after']],
+  ball: [['ball', 'All together'], ['storm', 'The night it came down'], ['before', 'The whole fair'], ['best', 'The best day ever'], ['aug1', 'August'], ['second', 'The second time'], ['aug2'], ['third', 'All the way down'], ['close', 'Two of her'], ['home', 'Before they dry'], ['lift', 'The 4:10'], ['down', 'The long road'], ['after']],
   july: [['boat', 'Saturday']],
   low: [['stilts', 'Thirteen feet up'], ['jar', 'A jar on a brick'], ['jobs', 'Good plates'], ['fish', 'There goes the Fish'], ['pool', 'For Hal'], ['summer', 'Just tonight'], ['bag', 'The bottom of the bag'], ['quay'], ['call', 'A dinner plate'], ['buckets', 'Two buckets'], ['fill', 'Kettles, everybody'], ['after']],
   aboard5: [['take5', 'A chapter and a bit']],
