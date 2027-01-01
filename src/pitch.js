@@ -4,7 +4,8 @@
 // and has the buttons. The standing camp is camp(state).pitched = { map, pieces: [{ k, x, z, a, n, s? }] }: a the way its front faces, n the
 // steps done, s which shelter.
 import * as world from './world.js';
-import { camp, CHAIRS, SHELTERS, FIRE_WOOD, SIT_GROUND, fireable, firewood, siteAt, hasKit } from './camp.js';
+import { camp, CHAIRS, SHELTERS, FIRE_WOOD, SIT_GROUND, fireable, firewood, siteAt, hasKit, bagHere } from './camp.js';
+import { withYou } from './athome.js';
 import { LAMPS, STRING, lampOf, hasString } from './fireside.js';
 
 // How a thing goes up: [id, how, seconds, what you do, times]. hold: the trigger held till it is done (raise sags again if let go); tap: a press
@@ -37,10 +38,10 @@ export const PIECES = {
 export const SPREAD = 16;                           // the camp stays within this of its first piece, metres
 const OPEN = 0.7;                                   // clear ground between a bed and a fire
 
-export const bedOf = state => { const c = camp(state), s = c.shelter; return hasKit(state) && !c.left && SHELTERS[s] && !SHELTERS[s].hang ? s : c.bag && !c.left ? 'roll' : 'leaves'; };
+export const bedOf = state => { const c = camp(state), s = c.shelter; return hasKit(state) && withYou('shelter') && SHELTERS[s] && !SHELTERS[s].hang && bagHere(state) ? s : bagHere(state) ? 'roll' : 'leaves'; };
 export const lookOf = (k, state) => k === 'bed' ? bedOf(state) : k === 'lantern' ? lampOf(state) : k;
 export const nameOf = (k, state, s = null) => k === 'bed' ? { tent: 'Tent', hot: 'Hot tent', tarp: 'Tarp', bivy: 'Bivy', roll: 'Sleeping bag', leaves: 'Bed of leaves' }[s ?? bedOf(state)] : k === 'chair' ? CHAIRS[camp(state).chair]?.name ?? 'Chair' : k === 'lantern' ? LAMPS[s ?? lampOf(state)]?.name ?? 'Lantern' : PIECES[k].name;
-export const kinds = state => Object.keys(PIECES).filter(k => k === 'chair' ? CHAIRS[camp(state).chair] : k === 'string' ? hasString(state) : true);
+export const kinds = state => Object.keys(PIECES).filter(k => k === 'chair' ? CHAIRS[camp(state).chair] && withYou('chair') : k === 'string' ? hasString(state) : true);
 export const look = p => LOOKS[p.s ?? p.k];
 
 // The steps one by one: { id, how, secs, say, of (which of its id), n (how many of them) }.

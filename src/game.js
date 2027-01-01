@@ -62,7 +62,7 @@ const fresh = () => ({
   discBest: null,  // fewest throws for a full round of disc golf
   biathlonBest: null,   // fastest biathlon, seconds, penalties included
   stove: false,    // a camp stove, for coffee outside
-  camp: { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 },   // overnighters (camp.js): the shelter and bag, whether left at a workshop, nights out, campsites slept at
+  camp: { shelter: null, bag: false, nights: 0, sites: [], wild: 0 },   // overnighters (camp.js): the shelter and bag, nights out, campsites slept at
   rested: 0,       // seconds of riding left of a night's sleep (a little more power)
   gear: freshGear(),  // discs and slingshots (gear.js)
   fishing: freshFishing(),   // rods, lures and bait, and what has been caught (fishing.js)

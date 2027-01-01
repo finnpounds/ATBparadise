@@ -4,6 +4,8 @@ A preview, not in the game: only the address `?hurry` opens it (`HURRY` in `src/
 
 **Finn, 2026-12-31:** "really think about what shops stock what. and maybe take a few islands that aren't used in the big story and work them over for this story"; "various types of bike shops. some that only sell newer models and standard components. and some that are like that but sell fancier parts. full variety. some little boutiques, that sell collections of the small factory shops. like real life"; "feel free to just look at all the assets and pop them wherever ... it's fine if there are two apiary locations in explore". On pace, the same night: "more bike progression opportunities in no hurry. that progression is way too slow".
 
+**Packing (2027-01-01).** Only here, trip gear with no space on the bike stays at your house: no tent packed, no camp. docs/finds-bags.md, "Pack".
+
 ## Shops (2026-12-31)
 
 `src/hurry/shops.js`: `STOCK` is a kind of shop each, in the shape of `shopkinds.js`; `KEEPS` gives one to a workshop that was there already (`W.stock`, and `keeps(W)` reads it); `PLACES` are new shops, laid at the end of the island's list by `layTrade`. How many of each part is out is worked out from the catalogue (`laid`), so a new part is on the shelves the day it fits.

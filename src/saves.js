@@ -117,7 +117,7 @@ export function mergeRiders(saves, here) {
   };
   // The camp kit: the best shelter any map's rider had, a sleeping bag if any had one, the nights and campsites of all.
   const camps = list.map(([, s]) => s.camp).filter(Boolean);
-  if (camps.length) rider.camp = { shelter: ['tent', 'tarp', 'bivy'].find(k => camps.some(c => c.shelter === k)) ?? null, bag: camps.some(c => c.bag), left: false,
+  if (camps.length) rider.camp = { shelter: ['tent', 'tarp', 'bivy'].find(k => camps.some(c => c.shelter === k)) ?? null, bag: camps.some(c => c.bag),
     nights: camps.reduce((n, c) => n + (c.nights || 0), 0), sites: union2(camps.map(c => c.sites)), wild: camps.reduce((n, c) => n + (c.wild || 0), 0),
     ...(camps.find(c => c.pitched) ? { pitched: camps.find(c => c.pitched).pitched } : {}) };
   rider.rested = most.rested;

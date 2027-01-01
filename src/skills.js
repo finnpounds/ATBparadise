@@ -13,7 +13,7 @@ import { LESSONS, AIR, AIR_RIDE as FAR, airGoal, apart, apartGoal } from './less
 import { fitOf } from './catalogue.js';
 import { offOf, toFit } from './stand.js';
 import { framePile } from './garage.js';
-import { hasKit } from './camp.js';
+import { hasKit, packed } from './camp.js';
 import { on as breaks, kitOf } from './breakdowns.js';
 
 export const GROUP = 'Skills to learn', PAY = quest(3);
@@ -124,8 +124,8 @@ export const BOUGHS = [
       how: () => 'Start the next trick within 3 seconds of the last one. Hops, manuals, skids and wheelies all count',
       ask: 'One trick is a trick. Five in a row is a conversation.', keep: 'Pick the last one first, then work back. If you know how it ends you don’t panic in the middle.' } ] },
   { id: 'camp', name: 'Camp', who: 'ola', skills: [
-    { id: 'pack', name: 'Pack the bike', at: 'camp', show: 'tell', task: [1, 'Have a shelter and a sleeping bag packed on it'], enough: 4, is: s => hasKit(s) && !s.camp?.left,
-      how: () => 'Any workshop sells a tarp or a tent, and a sleeping bag. They need room: a rack, a basket or a bag on the bike',
+    { id: 'pack', name: 'Pack the bike', at: 'camp', show: 'tell', task: [1, 'Have a shelter and a sleeping bag packed on it'], enough: 4, is: s => hasKit(s) && !packed(s),
+      how: () => 'Any workshop sells a tarp or a tent, and a sleeping bag. They go in a bag, a basket or on a rack: Pack, on the parts screen',
       ask: 'People bring too much. I brought a waffle iron once. I’d do it again.', keep: 'Heavy things low and near the middle, soft things up high, and the rain jacket on top. You’ll want it first, and in a hurry.' },
     { id: 'pitch', name: 'Pitch the shelter', at: 'camp', show: 'tell', task: [1, 'Put it up, out of town'], enough: 4,
       how: (p, t) => `On foot out on open grass, open the bag (${bag(p, t)}): Camp, then Set up camp. Put the tent down where you like it and raise it`,

@@ -8,6 +8,7 @@ import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putIn, putNow, afloat } from './boats.js';
 import { pieceAt, bankNear, WATER } from './fishing.js';
+import { withYou } from './athome.js';
 import { windAt } from './wind.js';
 import { CLOTH } from './apparel.js';
 import { hat } from './riderMesh.js';
@@ -515,7 +516,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   // The hop-off card's option, stopped by water with the Oru on the bike: { label, note, go } or null.
   let seen = { x: NaN, z: NaN, spot: null };
   function offer(x, z) {
-    const mine = ['oru', 'raft', 'tube'].filter(k => state.boats?.[k]); if (!mine.length || b) return null;
+    const mine = ['oru', 'raft', 'tube'].filter(k => state.boats?.[k] && withYou(k)); if (!mine.length || b) return null;
     if (!(Math.hypot(seen.x - x, seen.z - z) <= 0.4)) seen = { x, z, spot: bankNear(x, z, 14) };
     const spot = seen.spot; if (!spot || world.iced(spot.piece.i)) return null;
     const name = spot.body.name || `the ${WATER[spot.body.kind].name}`, WORDS = { oru: ['Launch the folding kayak', `Unfold the kayak, lash the bike on the bow and paddle out on ${name}`], raft: ['Launch the raft', `Blow it up, strap the bike on the bow and paddle out on ${name}`], tube: ['Float in the inner tube', spot.piece.flow ? `Sit in it and let ${name} take you` : `Sit in it and drift about on ${name}`] };
