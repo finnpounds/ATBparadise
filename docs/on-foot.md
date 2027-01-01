@@ -67,7 +67,10 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   arms and the knees at the top of the stroke show at the bottom of the view, and the figure's arms (`list.cut` in `bone2`: the top third,
   since 2026-12-26 all of it, see below; Finn, same day: "the shoulders still look like they're a little bit in the way ... just the arms").
   Your arms since 2026-12-26 (Finn: "no floating arms, no nonsense ... something I want to fix across the game"): the camera is over and behind the head, so the figure's upper arms ended in mid-air. `seenByYou` in bikeMesh.js
-  puts ownarm.js arms in their place, which go back past the elbow and out of the bottom of the picture, and a real hand (`makeOwnHand`) when one is off the bar for a wave or a sip. On foot `ownLimb` in activities.js does the same over the figure's own pose. Seen in stills only. On foot only the head is hidden.
+  puts ownarm.js arms in their place, which go back past the elbow and out of the bottom of the picture, and a real hand (`makeOwnHand`) when one is off the bar for a wave or a sip. On the bike the legs end in the whole of
+  your shorts and a plain middle in your shirt's color, which runs to a point straight under your eyes (`makeMiddle` in ownarm.js, `underEyes` in bikeMesh.js; Finn, 2027-01-01: "legs need to extend down a little bit more in first person
+  mode. It's still disembodied legs effect"). Before, they were cut off at the saddle, which showed whenever the front wheel came up. It is below the picture on level ground (check.mjs), so the belly is still not in the way. Your upper arms come from there
+  too with the front wheel well up or when you look round to a side. Its width is a guess; seen in stills only. On foot `ownLimb` in activities.js does the same over the figure's own pose. Seen in stills only. On foot only the head is hidden.
   Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
   thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
   your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes.
