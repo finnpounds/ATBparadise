@@ -80,20 +80,20 @@ export function createPerson({ jacket = 0x2f8f8a, trim = 0xf4e3c0, legs = 0x4a58
   }
   // The right hand on the grip (and out with the lever as it is worked), the left under the barrel.
   const onGun = (q, cycle) => { const c = guns[held]?.lever ? throwOf(cycle) : 0; return q < 0 ? gunAt.clone().addScaledVector(gunY, -0.07 - 0.07 * c).addScaledVector(gunTo, -0.06 + 0.1 * c) : gunAt.clone().addScaledVector(gunY, -0.0).addScaledVector(gunTo, FORE_AT[held] ?? 0.35).addScaledVector(gunX, 0.03); };
-  const S = { carry: 0, step: 0, hips: 0, land: 0, run: 0, air: 0, aim: 0, wing: 0, hang: 0, ride: 0, sit: 0, fold: 0, twist: 0 };
+  const S = { carry: 0, step: 0, hips: 0, land: 0, run: 0, air: 0, aim: 0, wing: 0, hang: 0, ride: 0, sit: 0, fold: 0, rail: 0, twist: 0 };
   return {
     root, joints: J, flames, muzzle: V(),
     gun(n) { if (n !== held) { held = n; guns.forEach((m, i) => { m.visible = i === n; }); } },
     // s: { speed, stride, along: [x, z] the way it goes in its own space, grounded, vy, tuck, wing, canopy, hook: V in its own space or null, jet, ride: 'horse' | 'skiff' | null, bob, aim: V in its own space or null, wave, slide }
     pose(s, dt) {
       t += dt; const soft = r => 1 - Math.exp(-r * dt), to = (k, v, r = 12) => { S[k] += (v - S[k]) * soft(r); return S[k]; };
-      const run = to('run', s.grounded && !s.ride ? clamp(s.speed / 7, 0, 1.15) : 0), air = to('air', !s.grounded && !s.ride ? 1 : 0, 16), wing = to('wing', s.wing ? 1 : 0, 9), hang = to('hang', s.canopy ? 1 : 0, 8), ride = to('ride', s.ride === 'horse' ? 1 : 0, 14), sit = to('sit', s.ride === 'skiff' || s.ride === 'plane' ? 1 : 0, 14), aim = to('aim', s.aim && !s.wing ? 1 : 0, 18);
+      const rail = to('rail', s.rail ? 1 : 0, 14), run = to('run', s.grounded && !s.ride ? clamp(s.speed / 7, 0, 1.15) : 0), air = to('air', !s.grounded && !s.ride ? 1 : 0, 16), wing = to('wing', s.wing ? 1 : 0, 9), hang = to('hang', s.canopy ? 1 : 0, 8), ride = to('ride', s.ride === 'horse' ? 1 : 0, 14), sit = to('sit', s.ride === 'skiff' || s.ride === 'plane' ? 1 : 0, 14), aim = to('aim', s.aim && !s.wing ? 1 : 0, 18);
       const armed = held >= 0 && guns.length > 0, carry = to('carry', armed && !s.wing && !s.canopy && !s.ride && !s.hook ? 1 : 0, 14), step = to('step', s.grounded && !s.ride ? clamp(s.speed / 2.5, 0, 1) : 0), fast = Math.min(1, run), dent = to('land', s.land ?? 0, 30), kick = s.kick ?? 0, frac = x => x - Math.floor(x);
       // A stride: a foot is planted and goes back with the ground, then it is picked up behind and comes through. Quicker, it is planted for less of it.
       const planted = mix(0.56, 0.3, fast), reach = Math.min(planted * strideOf(s.speed ?? 0) / 2, 0.52);
       const ph = (s.stride - planted / 2) * Math.PI * 2, [ax, az] = s.along ?? [0, 1], tuck = s.tuck ?? 0, breathe = Math.sin(t * 2) * 0.008 * (1 - run);
-      const lean = 0.05 + 0.3 * run * az * (1 - 0.5 * aim) - 0.09 * kick + 0.25 * dent + 0.12 * air * (1 - wing) + 0.12 * ride + (s.fold ?? 0) * ride - 0.05 * sit + 0.7 * tuck, side = -0.14 * run * ax * (1 - aim);
-      let py = 0.79 - 0.06 * run - 0.035 * run * Math.cos(2 * ph) - 0.2 * dent - 0.03 * aim * (1 - step) - 0.03 * (1 - run) * (1 - air); if (ride) py = mix(py, 1.55, ride); if (sit) py = mix(py, 0.96, sit);
+      const lean = 0.05 + 0.3 * run * az * (1 - 0.5 * aim) - 0.09 * kick + 0.25 * dent + 0.12 * air * (1 - wing) + 0.12 * ride + (s.fold ?? 0) * ride - 0.05 * sit + 0.7 * tuck + 0.22 * rail, side = -0.14 * run * ax * (1 - aim);
+      let py = 0.79 - 0.06 * run - 0.035 * run * Math.cos(2 * ph) - 0.2 * dent - 0.03 * aim * (1 - step) - 0.03 * (1 - run) * (1 - air); py -= 0.17 * rail; if (ride) py = mix(py, 1.55, ride); if (sit) py = mix(py, 0.96, sit);
       J.pelvis.set(0, py + (s.bob ?? 0) * (ride + sit), ride ? -0.05 * ride : 0); spine.set(side, 1, Math.tan(clamp(lean, -0.6, 1.1))).normalize();
       let turn = 0; if (s.aim) { turn = clamp(Math.atan2(s.aim.x, s.aim.z), -1.25, 1.25) * 0.75; } to('twist', turn - (carry > 0.5 ? 0.12 : 0.18) * Math.cos(ph) * run * (1 - 0.7 * aim), 16);
       // The hips go the way you run, as far as they can, while the chest stays with the gun; backwards, they run backwards.
@@ -106,6 +106,7 @@ export function createPerson({ jacket = 0x2f8f8a, trim = 0xf4e3c0, legs = 0x4a58
         foot.copy(hipwise(mix(0.11, 0.065, run) * q, 0, 0)).add(V(ax * st, 0.09 + lift, az * st - 0.05 * run + still));
         if (air) { const up = clamp(s.vy / 9, -1, 1); foot.lerp(V(0.13 * q, py - 0.62 + 0.16 * (q > 0 ? 1 : 0) + 0.2 * Math.max(0, up) * (q > 0 ? 1 : 0), (q > 0 ? 0.2 : -0.22) + 0.05 * Math.sin(t * 9 + q)), air); }
         if (s.jet) foot.lerp(V(0.12 * q, py - 0.72, -0.16 + 0.05 * q), 0.7);
+        if (rail) foot.lerp(V(0.05 * q, 0.07, 0.3 * q), rail);
         if (tuck) foot.lerp(V(0.12 * q, py - 0.32, 0.3), tuck);
         if (hang) foot.lerp(V(0.12 * q, py - 0.68, 0.2 + 0.06 * Math.sin(t * 1.6 + q)), hang); if (wing) foot.lerp(V(0.3 * q, py - 0.74, -0.02), wing);
         if (ride) foot.lerp(V(0.36 * q, 0.86, 0.12 - 0.15 * (s.fold ?? 0)), ride); if (sit) foot.lerp(V(0.13 * q, 0.84, 0.6), sit);

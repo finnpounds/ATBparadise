@@ -2,6 +2,7 @@
 // Every number is a guess to be put right by feel.
 import { CRAFT, aloft, createPlane, poseOf, stepPlane as fly } from '../robots/lib/plane.js';
 import { groundAt, floorAt, terrain, slopeAt, blocked, inside, cast, inWater, on, DRAFTS, START, clamp, wrap } from './planet.js';
+import { railNear, railAt } from './ways.js';
 
 export const RUN = { speed: 8.8, sprint: 12.5, up: 62, air: 26, jump: 10.4, second: 9.8, rise: 21, fall: 29, late: 0.12, early: 0.14, swim: 6 };
 // secs: of fuel; then how long to fill it: standing, and in the air. rest: s after the last puff before it starts to fill.
@@ -10,6 +11,8 @@ export const DASH = { speed: 27, secs: 0.17, cost: 0.28, rest: 0.42 };
 // The two wings fly by Best Day Ever's rules (its src/flight.js): speed and height are one store of energy. The stick on dives, back swoops up or slows, over banks, and the bank turns you.
 export const WING = { slow: 13, trim: 21, fast: 32, sink: 2.3, best: 17, k: 0.02, bank: 1.05, roll: 4, dive: 48, steep: 1.05, zoom: 1.05, pull: 4.8, quick: 4, grip: 0.5 };
 export const CANOPY = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.0, best: 9, k: 0.05, bank: 0.68, roll: 3, dive: 28, steep: 1.05, zoom: 1.05, pull: 3.2, quick: 4, grip: 0.5 };
+// The rails: pull is what brings you up to speed, either way along them; down a slope you gain more.
+export const GRIND = { slow: 13, cruise: 21, most: 50, pull: 16, hill: 17, hop: 10.4, side: 8, boost: 15 };
 // fling: what you are thrown forward with as it lets go, and the least you leave with; up: and upward.
 export const HOOK = { reach: 78, pull: 125, most: 37, fling: 8, least: 27, up: 6.5 };
 // Best Day Ever's helicopter, quicker off the mark: on goes along the nose, over turns, let go hovers; down and on dives, up and back swoops.
@@ -21,23 +24,24 @@ const BODY = 0.42, TALL = 1.6, STEP = 1 / 120, c01 = x => clamp(x, 0, 1);
 export const strideOf = v => 1 + 0.25 * v;                         // m: two steps, longer the faster you go
 export const kit = { tank: 1, reach: 1, fling: 1, plane: 1 };   // what the shops have made better
 
-export const newYou = () => ({ x: START.x, y: terrain(START.x, START.z), z: START.z, vx: 0, vy: 0, vz: 0, heading: START.yaw, grounded: true, jumps: 0, off: 0, asked: 9, held: 0, fuel: 1, dry: 9, jet: false, air: null, s: 0, dip: 0, lift: 0, bank: 0, hook: null, stride: 0, tuckT: 0, along: [0, 1], dash: 0, dashT: 0, dx: 0, dz: 1, sprint: false, swim: false, safe: [START.x, terrain(START.x, START.z), START.z], safeT: 0, land: 0, events: [] });
+export const newYou = () => ({ x: START.x, y: terrain(START.x, START.z), z: START.z, vx: 0, vy: 0, vz: 0, heading: START.yaw, grounded: true, jumps: 0, off: 0, asked: 9, held: 0, fuel: 1, dry: 9, jet: false, air: null, s: 0, dip: 0, lift: 0, bank: 0, hook: null, stride: 0, tuckT: 0, along: [0, 1], dash: 0, dashT: 0, dx: 0, dz: 1, sprint: false, swim: false, rail: null, railT: 9, lob: null, safe: [START.x, terrain(START.x, START.z), START.z], safeT: 0, land: 0, events: [] });
 const say = (p, kind, more) => p.events.push({ kind, ...more });
 export const inDraft = (x, y, z) => DRAFTS.find(d => y > d.y - 1 && y < d.top && Math.hypot(x - d.x, z - d.z) < d.r);
 
 // w: { dx, dz, m: the way to go over the ground and how hard; sx, sy: the stick itself (sy: on); jump, jumpNew, glideNew, dashNew, hook; face: the way to face while shooting, or null; look: [yaw, pitch] to fly toward, or null; ahead: [x, y, z] the way the view looks }
 export function stepYou(p, w, dt) {
   p.asked = w.jumpNew ? 0 : p.asked + dt; if (w.jumpNew && p.jumps >= 2 && !p.grounded) p.relit = true; if (w.glideNew) glide(p); if (w.dashNew) dash(p, w);
+  p.railT += dt; if (!p.rail) catchRail(p, w); if (p.rail && w.dashNew && p.fuel > DASH.cost) { p.fuel -= DASH.cost; p.dry = 0; p.rail.v = Math.min(GRIND.most, p.rail.v + GRIND.boost); say(p, 'dash'); }
   const n = Math.max(1, Math.ceil(dt / STEP - 1e-6)); for (let i = 0; i < n; i++) one(p, w, dt / n);
   p.tuckT = Math.max(0, p.tuckT - dt); p.land *= Math.exp(-8 * dt);
 }
 function dash(p, w) {
-  if (p.dashT > 0 || p.air || p.hook || p.fuel < DASH.cost) return; p.fuel -= DASH.cost; p.dry = 0; p.dash = DASH.secs; p.dashT = DASH.rest; p.sprint = true;
+  if (p.rail) return; if (p.lob) p.lob = null; if (p.dashT > 0 || p.air || p.hook || p.fuel < DASH.cost) return; p.fuel -= DASH.cost; p.dry = 0; p.dash = DASH.secs; p.dashT = DASH.rest; p.sprint = true;
   if (w.m > 0.1) { p.dx = w.dx; p.dz = w.dz; } else { p.dx = Math.sin(p.heading); p.dz = Math.cos(p.heading); } p.keep = Math.max(RUN.sprint, Math.hypot(p.vx, p.vz)); if (!p.grounded) p.vy = Math.max(p.vy, 1.5); say(p, 'dash');
 }
 // The one glide button: out of a fall the wings, out of the wings the canopy, out of that a fall.
 function glide(p) {
-  if (p.grounded || p.swim) return; p.hook = null; p.dash = 0;
+  if (p.grounded || p.swim) return; p.hook = p.lob = null; p.dash = 0; if (p.rail) leaveRail(p, 7);
   if (p.air === 'wing') { p.air = 'canopy'; p.s = clamp(p.s * 0.6, CANOPY.best, 18); p.dip = clamp(p.dip, -0.4, 0.3); say(p, 'canopy'); }
   else if (p.air === 'canopy') { p.air = null; say(p, 'fold'); }
   else { p.air = 'wing'; const v = Math.hypot(p.vx, p.vy, p.vz), h = Math.hypot(p.vx, p.vz); p.s = clamp(v, 16, WING.dive); p.lift = 0; p.bank = 0; if (h > 3) p.heading = Math.atan2(p.vx, p.vz); p.dip = clamp(Math.atan2(p.vy, Math.max(h, 8)), -0.9, 0.5); p.jet = false; say(p, 'wing'); }
@@ -45,8 +49,29 @@ function glide(p) {
 function one(p, w, dt) {
   if (!p.grounded) p.off += dt; const draft = inDraft(p.x, p.y, p.z); p.dashT = Math.max(0, p.dashT - dt);
   p.dry += dt; if (!p.jet && p.dry > JET.rest) p.fuel = Math.min(1, p.fuel + dt / (p.grounded || p.swim ? JET.ground : JET.air));                                             // it fills in the air too: on the wings, under the canopy, falling
+  if (p.hook) p.rail = p.lob = null; if (p.rail) return grind(p, w, dt); if (p.lob) return lobbed(p, w, dt);
   if (p.dash > 0) dashing(p, dt); else if (p.hook) hooked(p, w, dt); else if (p.air) sail(p, w, dt, p.air === 'wing' ? WING : CANOPY, draft ? (p.air === 'wing' ? 14 : 10) : 0); else if (p.swim) swim(p, w, dt); else legs(p, w, dt, draft);
   go(p, dt);
+}
+// ---- The rails ---- come down on one, or walk into the end of one, and you slide. Jump leaves it, with the stick for which side; the far end throws you on.
+function catchRail(p, w) {
+  if (p.railT < 0.35 || p.swim || p.air || p.hook || p.lob || p.vy > 7) return; const q = railNear(p.x, p.y, p.z, p.grounded ? 1.3 : 1.7); if (!q) return; const r = q.r, end = Math.min(q.s, r.len - q.s);
+  if (p.grounded ? end > 5 || w.m < 0.3 : end < 0.5 && p.y > q.y) return; const [, , , tx, ty, tz] = railAt(r, q.s), v = p.vx * tx + p.vz * tz, dir = p.grounded ? (q.s < r.len / 2 ? 1 : -1) : Math.abs(v) > 2.5 ? Math.sign(v) : Math.sign(w.ahead[0] * tx + w.ahead[2] * tz) || 1; if (p.grounded && v * dir < 0.5) return;
+  p.rail = { r, s: q.s, dir, v: clamp(Math.hypot(p.vx, p.vz), GRIND.slow, GRIND.most), t: 0 }; Object.assign(p, { grounded: false, jumps: 0, jet: false, dash: 0, rides: null, sprint: false }); say(p, 'rail');
+}
+function leaveRail(p, up) { p.rail = null; p.railT = 0; p.grounded = false; p.jumps = 1; p.off = 1; p.vy = Math.max(p.vy, 0) * 0.6 + up; p.asked = 9; p.held = 0; }
+function grind(p, w, dt) {
+  const g = p.rail, [, , , tx, ty, tz] = railAt(g.r, g.s), flat = Math.hypot(tx, tz) || 1, on = w.m * (w.dx * tx + w.dz * tz) / flat * g.dir; g.t += dt; g.v += (-ty * g.dir * GRIND.hill + on * 8 + (g.v < GRIND.cruise ? GRIND.pull : 0) - Math.max(0, g.v - 32) * 0.55) * dt; g.v = clamp(g.v, GRIND.slow, GRIND.most); g.s += g.v * g.dir * dt;
+  const over = g.s <= 0 || g.s >= g.r.len; g.s = clamp(g.s, 0, g.r.len); const [x, y, z, ux, uy, uz] = railAt(g.r, g.s), k = Math.min(1, 16 * dt), was = Math.atan2(p.vx, p.vz); p.x += (x - p.x) * k; p.z += (z - p.z) * k; p.y += (y + 0.12 - p.y) * k; if (g.t > 0.25) { p.x = x; p.y = y + 0.12; p.z = z; } p.vx = ux * g.dir * g.v; p.vy = uy * g.dir * g.v; p.vz = uz * g.dir * g.v;
+  g.a = Math.atan2(p.vx, p.vz); p.bank += (clamp(wrap(g.a - was) / dt * 0.35, -0.6, 0.6) - p.bank) * Math.min(1, 5 * dt); p.dip = Math.asin(clamp(uy * g.dir, -1, 1)); p.heading = wrap(p.heading + clamp(wrap((w.face ?? g.a) - p.heading), -14 * dt, 14 * dt)); p.stride += g.v / 30 * dt;
+  if (p.asked < RUN.early) { const s = w.m * (w.dx * uz - w.dz * ux) / (Math.hypot(ux, uz) || 1); leaveRail(p, GRIND.hop); p.vx += uz * s * GRIND.side; p.vz -= ux * s * GRIND.side; say(p, 'jump'); } else if (over) { leaveRail(p, 6.5); say(p, 'loose', { there: true }); }
+}
+// Thrown by one of the big flowers: along its curve to where it was going, unless you do something else on the way.
+export function throwTo(p, f) { Object.assign(p, { lob: { f, t: 0 }, grounded: false, rail: null, hook: null, air: null, jet: false, dash: 0, rides: null, jumps: 1, off: 1, tuckT: 0.42, asked: 9 }); }
+export function lobAt(f, u) { return [f.x + (f.to[0] - f.x) * u, f.y + 1 + (f.to[1] - f.y - 1) * u + 4 * f.up * u * (1 - u), f.z + (f.to[2] - f.z) * u]; }
+function lobbed(p, w, dt) {
+  const l = p.lob, [x0, y0, z0] = lobAt(l.f, l.t); l.t = Math.min(1, l.t + dt / l.f.secs); const [x, y, z] = lobAt(l.f, l.t); p.vx = (x - x0) / dt; p.vy = (y - y0) / dt; p.vz = (z - z0) / dt; p.x = x; p.y = y; p.z = z; p.heading = Math.atan2(p.vx, p.vz);
+  if (p.asked < RUN.early || l.t >= 1) { p.lob = null; const v = Math.hypot(p.vx, p.vz), k = l.t >= 1 ? Math.min(1, 7 / v) : Math.min(1, 40 / v); p.vx *= k; p.vz *= k; p.vy = clamp(p.vy, -14, 20); if (l.t < 1) { jump(p, Math.max(RUN.second, p.vy), 2); } }
 }
 function dashing(p, dt) { p.dash -= dt; p.vx = p.dx * DASH.speed; p.vz = p.dz * DASH.speed; if (!p.grounded) p.vy *= Math.exp(-6 * dt); if (p.dash <= 0) { p.vx = p.dx * p.keep; p.vz = p.dz * p.keep; } }
 function legs(p, w, dt, draft) {
@@ -80,6 +105,7 @@ function sail(p, w, dt, G, lift) {
   const aim = Math.asin(clamp(-drag - (0.4 - 0.35 * Math.min(0, q) + G.grip * Math.abs(q)) * (want - p.s) / 9.81, -0.95, 0.95)), was = p.dip, most = G.pull * 9.81 / p.s * dt;
   p.dip += clamp((clamp(aim, -G.steep, G.zoom) - p.dip) * Math.min(1, dt * (3 + G.quick * Math.abs(q))), -most * 0.7, most); p.s = Math.max(G.slow * 0.8, p.s - 9.81 * (Math.sin(p.dip) + drag) * dt);
   p.heading = wrap(p.heading - (9.81 * clamp(Math.tan(p.bank), -2, 2) / p.s + Math.max(0, p.dip - was) / dt * Math.sin(p.bank)) * dt);
+  if (w.wind) { const [a, , c] = w.wind.t, k = Math.min(1, 1.6 * dt); p.s += Math.max(0, 58 - p.s) * 1.1 * dt; if (Math.abs(sx) < 0.5) p.heading = wrap(p.heading + wrap(Math.atan2(a, c) - p.heading) * k * 2); p.dip += (Math.asin(w.wind.t[1]) - p.dip) * k * 2; p.x += w.wind.off[0] * k; p.y += w.wind.off[1] * k; p.z += w.wind.off[2] * k; }
   p.lift += (lift - p.lift) * Math.min(1, 2 * dt); const c = Math.cos(p.dip) * p.s; p.vx = Math.sin(p.heading) * c; p.vz = Math.cos(p.heading) * c; p.vy = Math.sin(p.dip) * p.s + p.lift;
   if (p.asked < RUN.early) { p.air = null; p.jumps = 1; jump(p, RUN.second, 2); p.tuckT = 0.42; }                                                                         // out of it with a flip, speed kept
 }
@@ -90,7 +116,7 @@ function hooked(p, w, dt) {
     p.hook = null; const f = w.ahead, fl = Math.hypot(f[0], f[2]) || 1, v = Math.hypot(p.vx, p.vz), k = Math.min(1, h.t / 0.35) * kit.fling, on = v > 1 ? (p.vx * f[0] + p.vz * f[2]) / fl / v : 1, go = Math.max(HOOK.least, v + HOOK.fling) * k, gx = f[0] / fl, gz = f[2] / fl, mixIn = on > -0.2 ? 0.7 : 0.25;
     const ux = v > 1 ? p.vx / v : gx, uz = v > 1 ? p.vz / v : gz, nx = ux * (1 - mixIn) + gx * mixIn, nz = uz * (1 - mixIn) + gz * mixIn, nl = Math.hypot(nx, nz) || 1; p.vx = nx / nl * Math.max(go, v); p.vz = nz / nl * Math.max(go, v); p.vy = Math.max(p.vy * 0.55, 0) + HOOK.up + (there ? 4.5 : 0); p.jumps = 1; p.off = 1; p.fuel = Math.max(p.fuel, 0.5); say(p, 'loose', { there });
   };
-  if (p.asked < RUN.early) { loose(false); p.asked = 9; p.tuckT = 0.42; return; } if (!w.hook && h.t > 0.12) return loose(false); if (d < 3 || h.t > 3) return loose(true);
+  if (p.asked < RUN.early) { loose(false); p.asked = 9; p.tuckT = 0.42; return; } if (!w.hook && h.t > 0.12) return loose(false); if (d < 3 || h.t > 3) { if (h.rail) { const q = railNear(h.x, h.y, h.z, 3); p.hook = null; if (q) { const [, , , tx, , tz] = railAt(q.r, q.s), v = p.vx * tx + p.vz * tz; p.rail = { r: q.r, s: q.s, dir: Math.abs(v) > 2 ? Math.sign(v) : Math.sign(w.ahead[0] * tx + w.ahead[2] * tz) || 1, v: clamp(Math.hypot(p.vx, p.vz), GRIND.slow, GRIND.most), t: 0 }; p.jumps = 0; say(p, 'rail'); return; } } return loose(true); }
   p.vx += (dx / d * HOOK.pull + w.dx * w.m * 18) * dt; p.vy += (dy / d * HOOK.pull - 6) * dt; p.vz += (dz / d * HOOK.pull + w.dz * w.m * 18) * dt;
   const v = Math.hypot(p.vx, p.vy, p.vz); if (v > HOOK.most) { const k = HOOK.most / v; p.vx *= k; p.vy *= k; p.vz *= k; }
   const toward = (p.vx * dx + p.vy * dy + p.vz * dz) / d, k = Math.min(1, 3 * dt); p.vx += (dx / d * toward - p.vx) * k; p.vy += (dy / d * toward - p.vy) * k; p.vz += (dz / d * toward - p.vz) * k;    // the swing goes out of it

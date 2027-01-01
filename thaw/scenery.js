@@ -7,6 +7,7 @@ import { FORMS } from '../robots/lib/treeshapes.js';
 import { rockShape } from '../robots/lib/looks.js';
 import * as I from './planet.js';
 import { buildWorks, collar, barge, glows, shining, SLAB } from './concrete.js';
+import { buildGrown } from './grow.js';
 
 const { HALF, CELL, N, W, H, ROUND, clamp, mix, smooth, noise, dice } = I, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, C = h => new THREE.Color(h);
 // The planet is small and you can see it is: everything drawn falls away with distance. Set into three's own shaders, after sky.js has set its things there.
@@ -238,7 +239,7 @@ const draftMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false
 const MOONLIT = V(0.75, 0.45, 0.4);
 export function buildScenery(scene, { small = false } = {}) {
   const tiles = land(scene), sea = water(), round = [], here = m => { m.userData.home = m.position.clone(); round.push(m); scene.add(m); return m; }; scene.add(sea);
-  I.isles.forEach((s, i) => { const m = new THREE.Mesh(isletShape(s.r * 1.015, 100 + i, s.big), PAINT); m.castShadow = m.receiveShadow = true; m.position.set(s.x, s.y1, s.z); here(m); }); for (const s of I.isles) if (s.r > 11) { const m = merged(collar(s), SLAB); m.position.set(s.x, s.y1, s.z); here(m); } for (const m of [...arches(), ...buildWorks()]) here(m); for (const d of I.DRAFTS) for (const m of draft(d)) here(m);
+  I.isles.forEach((s, i) => { const m = new THREE.Mesh(isletShape(s.r * 1.015, 100 + i, s.big), PAINT); m.castShadow = m.receiveShadow = true; m.position.set(s.x, s.y1, s.z); here(m); }); for (const s of I.isles) if (s.r > 11) { const m = merged(collar(s), SLAB); m.position.set(s.x, s.y1, s.z); here(m); } for (const m of [...arches(), ...buildWorks(), ...buildGrown(U.clock)]) here(m); for (const d of I.DRAFTS) for (const m of draft(d)) here(m);
   const grass = patch(bladeShape(), small ? 9000 : 26000, small ? 74 : 108, null, 8), flowers = patch(flowerShape(), small ? 1100 : 3000, small ? 74 : 108, [0xfff6e0, 0xf7c948, 0xf08fb0, 0xb79bf0, 0xf27a5a, 0x8fb8ff], 9); scene.add(grass, flowers);
   const wood = forest(scene, small), o = new THREE.Object3D(), inst = (g, mat, list, put) => { const m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((q, i) => { put(q, i); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
   inst(rockShape(), new THREE.MeshLambertMaterial({ color: 0xd9bba6, flatShading: true }), I.rocks, r => { o.position.set(r.x, r.y, r.z); o.rotation.set(0, r.turn, 0); o.scale.setScalar(r.k); }); const cap = mushroom(), shrooms = inst(cap.geometry, cap.material, I.shrooms, (s, i) => { o.position.set(s.x, s.y - 0.05, s.z); o.rotation.set(0, i * 1.7, 0); o.scale.setScalar(1.2); });

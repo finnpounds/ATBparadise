@@ -139,6 +139,10 @@ export const arches = [[-8, 300, 0.2, 27], [204, 30, 1.0, 30], [345, 44, 1.2, 34
 // Heat spires: what kept them warm in the dark. Nobody needs them now; the hook likes them.
 export const spires = [[150, 210, 58], [-120, 250, 64], [-240, -40, 72], [60, -150, 60], [250, 130, 66], [-120, -230, 78], [420, -60, 60], [330, 210, 62], [-420, 150, 58]].map(([x, z, h]) => { const y = Math.max(terrain(x, z), -4); cyl(x, z, 2.3, y - 3, y + h); return { x, y, z, h }; });
 
+// The Thaw Tree: what came up the week the ice went, and has not stopped. Leaves to climb go round it, and there is a floor in the top that every long rail starts from (ways.js).
+export const TREE = { x: -22, z: 268, r: 6.5, leaves: [] }; { const T = TREE; T.y = terrain(T.x, T.z); T.top = T.y + 118; cyl(T.x, T.z, T.r, T.y - 4, T.top - 2); cyl(T.x, T.z, 17, T.top - 3, T.top);
+  for (let i = 0; i < 17; i++) { const a = 0.6 + i * 0.82, R = 13 + 2.4 * (i % 2), q = { x: T.x + Math.sin(a) * R, z: T.z + Math.cos(a) * R, y: T.y + 5 + i * 6.4, r: 4.6, a }; T.leaves.push(q); cyl(q.x, q.z, q.r, q.y - 0.8, q.y); } }
+
 // ---- The three nations, and Middling, which is nobody's ----
 export const houses = [];
 {
