@@ -7,6 +7,7 @@ import { PARTS, STOCK, baseOf } from './catalogue.js';
 import { instead } from './resting.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { launch, step, passBy, sightIn, holdover } from './throws.js';
+import { baseAt, inside } from './minigolf.js';
 import { SLINGS } from './gear.js';
 import { stage } from './loading.js';
 import * as US from './units.js';
@@ -568,12 +569,13 @@ function laySite(course, x, z, yaw, room = PLOT_W) {
   const holes = H.map((h, i) => {
     const ox = o - h.min[0];
     o += widths[i] + gap;
-    let top = -Infinity, low = Infinity;
+    let top = -Infinity, low = Infinity, sunk = Math.max(0, -baseAt(h, ...h.cup));   // sunk: how far its felt goes below its own level, so that a bowl is no lower than the ground
+    for (const c of h.cones ?? []) for (let k = 0; k < 24; k++) { const u = c.u + Math.sin(k) * c.r * k / 24, v = c.v + Math.cos(k) * c.r * k / 24; if (inside(h, u, v)) sunk = Math.max(sunk, -baseAt(h, u, v)); }
     for (let u = h.min[0]; u <= h.max[0] + 0.01; u += 0.5) for (let v = h.min[1]; v <= h.max[1] + 0.01; v += 0.5) {
       const y = height(x + rx * (ox + u) + fx * v, z + rz * (ox + u) + fz * v);
       top = Math.max(top, y); low = Math.min(low, y);
     }
-    return { ox, y: top + 0.12, low };
+    return { ox, y: top + 0.12 + sunk, low };
   });
   return { course, x, z, yaw, width: W, length: L, holes, toWorld: (i, u, v) => [x + rx * (holes[i].ox + u) + fx * v, z + rz * (holes[i].ox + u) + fz * v] };
 }
@@ -589,10 +591,11 @@ export const onGolf = (x, z, m = 0) => GOLF_SITES.some(g => {
 // nearest level ground to `near` that is clear all over, 6 to 30 m from a path, and well away from everything in `keep`
 // ([x, z, metres]). One whose ground is no longer clear after a rebuild of the map is looked for again.
 const GOLF_GAP = 1.4;
+export const golfWidth = c => c.holes.reduce((n, h) => n + h.max[0] - h.min[0], 0) + GOLF_GAP * (c.holes.length - 1);
 export function layGolf(keep = [], search = false) {
   for (const c of Object.values(GOLF_COURSES)) {
-    if (c.map !== MAP_ID || c.id === MAP_ID) continue;
-    const W = c.holes.reduce((n, h) => n + h.max[0] - h.min[0], 0) + GOLF_GAP * (c.holes.length - 1), L = Math.max(...c.holes.map(h => h.max[1]));
+    if (c.map !== MAP_ID || c.id === MAP_ID || c.late) continue;
+    const W = golfWidth(c), L = Math.max(...c.holes.map(h => h.max[1]));
     const others = [...keep, ...GOLF_SITES.map(s => [s.x, s.z, 60])];
     const fits = (x, z, yaw) => {                          // the ground's rise and fall over the plot, or null if something is in the way
       const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), mx = x + fx * L / 2, mz = z + fz * L / 2;
@@ -627,11 +630,19 @@ export function layGolf(keep = [], search = false) {
     if (!at) continue;
     GOLF_SITES.push(laySite(c, ...at, W));
   }
-  // No fern or bush grows up through the felt.
+  noGrowth();
+  return GOLF_SITES;
+}
+// The big courses, laid last of everything there is (main.js) at the spots tools/latespots.mjs found, so nothing older moved for them.
+export function layGolfLate() {
+  for (const c of Object.values(GOLF_COURSES)) if (c.late && c.map === MAP_ID && c.at && !GOLF_SITES.some(s => s.course === c)) GOLF_SITES.push(laySite(c, ...c.at, golfWidth(c)));
+  noGrowth();
+}
+// No fern or bush grows up through the felt.
+function noGrowth() {
   for (const { x: gx, z: gz, yaw, width, length } of GOLF_SITES) {
     const s = Math.sin(yaw), k = Math.cos(yaw);
     const off = ([x, z]) => { const a = (x - gx) * k - (z - gz) * s, b = (x - gx) * s + (z - gz) * k; return Math.abs(a) > width / 2 + 0.6 || b < -1.5 || b > length + 0.6; };
     for (const list of [world.PLANTS, world.BUSHES]) { let n = 0; for (const p of list) if (off(p)) list[n++] = p; list.length = n; }
   }
-  return GOLF_SITES;
 }
