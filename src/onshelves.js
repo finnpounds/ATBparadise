@@ -1,4 +1,4 @@
-// Everything a shop has out today, in one list: what its counter sells from (workshop.js) and what you can look over from anywhere (shopguide.js). No drawing, and it changes nothing.
+// Everything a shop has out today, in one list: what its counter sells from (workshop.js) and what you can look over from anywhere (shopguide.js). No drawing, and it changes nothing (but for the note of what you own that the first shop asked after a delivery makes, economy.js had).
 import { shelf, bins, groupsets, lightRack, brakeRack, forkRack, dealt, backRoom } from './economy.js';
 import { madeHere, seconds, tagged } from './making.js';
 import { broughtIn } from './freight.js';
