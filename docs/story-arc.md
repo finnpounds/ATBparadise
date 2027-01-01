@@ -63,10 +63,11 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - Played once with it open: being lent it, the catch (set by hand, not caught), and the race after. Not judged by Finn.
 
 ## Wren's story adds up (2026-12-29)
-(Finn, 12:22 am ET, of a plot audit: "wren made it up is good. it's partially autobiographical. but not wholly"; and "everything else looks good".)
+(Finn, 12:22 am ET, of a plot audit: "everything else looks good".)
 - **Nobody says February before the thaw.** Hal's calls and New Year's Eve stop a step short (`CALL.so`, `EVE.gone`, `JULY.so`), so it's worked out on your own page (sheet.js), which grows from December's call on. Don't write a line that does the sum for them.
 - The back page of Wren's book says how the water works and no longer has a calendar: its puddles are "Here", "Before" and "Before that" (`RULES.places`).
-- **Wren's book is made up, partly from her own life.** She says so late on (`BEFORE.joan`): the potholes and what happened to Bea are real, Joan isn't (it was Walt's cat till 2026-12-31; Finn: "It's no longer the cat, since it's now his wife who vanishes"). Nobody on the islands has met Joan, and nothing may treat the book as Wren's real year.
+- **The book is true, all of it** (Finn, 2026-12-31: "The book should also just be true. It's confusing to have parts of it be made up"; this replaces "partially autobiographical, but not wholly"). It is the year before Wren came to Little Ringham, on Homespoke: Joan had the job and was lost, Wren went in and got her, and you do the same for Wren. You lived on that street and never noticed (`BEFORE.street`). Emil goes by there on his evening walk (`emil` in before.js). Dates hold: in chapter one Wren gives Joan her jacket back, so has none here; nobody on the other islands has met Joan. Claude's words.
+- **How the book reaches you** (Finn, 2026-12-31, of the first two: "that's perfect"). There are two copies. Wren has a clean one on her lap on the last train (`last` in falltrain.js). At your window she writes "For whoever's next." in the front (`BOOK.front`, `sign` in train.js), holds on to it a moment, and lets go; those words are in the front of yours from the first train on. She says "It isn't finished": on the last Saturday she writes the last page in yours, in one shot with no words (`lastPage` in homeward.js). That last shot is Claude's idea and Finn hasn't said yes to it; it comes out by taking away that function and its one call.
 - **What she'd forgotten** (`THAW.left`) was the last pothole on her list: Hal says so in March (`HOLE.forgot`). And there is her shovel, still stood where she left it in August (`HOLE.where`; until 2026-12-31 you said she had been back in September and gone in again, which is not what she tells you at the fair). It used to say the summer dried the water up behind her.
 - The letter says "all down the line", not "every island": the story has five.
 - The words are Claude's. Not decided, so not built: whether new rain on a dried-up puddle starts its half year again, and a puddle that is only a puddle once you've finished there.
@@ -102,7 +103,6 @@ Finn, 2026-12-31, 2:05 am ET: "what is wren's full arc? how does she stay in the
 - **Goodbyes.** Hal's letter says goodbye because Hal never got to; you say you never do (`APRIL.never`), and nobody saw you off (`BEFORE.off`). At the end the ticket is there and back, Hal has one too, till Sunday, and the two of you say it (`HOME2.bye`).
 - **At each of the four winds is a yellow tag of Wren's**, dated in last September, read once that wind is back (`tagged` in winds.js; `WINDS.tags`, in the order you go, whichever that is). It is how you find out she didn't go back in.
 - Pim has outgrown the bike you mended (`race.knees`), and you raise the saddle about an inch.
-- On Little Ringham a porch has one chair, two bowls, a jar and an open umbrella (`porch` in kit.js). It is Bea's. Nobody says so, and nobody should.
 - May opens on Wim up in the judge's chair over an empty ring (`FAIR.where`), so it isn't March's scene over again.
 - Claude's: all the words, the dates, where, how long. Not seen by Finn.
 
@@ -122,4 +122,6 @@ Finn, 2026-12-31: "every character needs to have a why for their motivations, is
 - **Pim** asks about Saturday because Wren said "when the list's done" as well, and went (`march.ring`).
 - **Joan**, in the book, was putting the cones out in the snow, and sat down for a minute (`PLAIN.real`; Standing Water itself is as it was).
 - **Wren** is on The Big Ring that September looking for the rain that gets her home (the first of `WINDS.tags`).
+- **Wren is scared of what comes next** (Finn, 2026-12-31: "Wren represents someone who like just wants to live in the past and have the same summer over and over again, and is sort of like scared of moving forward"). Said once, over the last pothole: "What if that was the good one?" (`AUGUST.last`). October answers it with "I've never had this one!"
+- **How Wren knows the rule** (the same message: "it's never, like, said how Wren figures that out"): "Emil told me." (`BEST.bea`). Bea's own why: story-water.md, "Emil and Bea".
 - Claude's words, not yet seen by Finn.

@@ -14,7 +14,7 @@ export const LETTER = {
   lines: ['You start today, on', `${TOWN}.`, '', 'Wren had the job before', 'you. She left in August.', '', 'Fix what’s broken all', 'down the line. Then you', 'can go home.'],
   then: ['Fix everything, go home. Shouldn’t take long.'],
 };
-export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', found: ['There was a book in the envelope, too.', 'It’s by Wren. It’s about this job.'], n: '1', name: 'Eight potholes',
+export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', front: 'For whoever’s next.', found: ['There was a book in the envelope, too.', 'It’s by Wren. It’s about this job.'], n: '1', name: 'Eight potholes',
   first: ['My first day on the road', 'crew it rained, and I was', 'late. Nobody had told me', 'where the shed was.'],
   last: ['“Was she in the chair?”', 'he said.', '', 'I said yes.'] };
 // What you draw on the book's last page, a piece at a time (rules.js).
@@ -293,7 +293,7 @@ export const LEAVE3 = { goal: `Take the train to ${MAPS.highflange?.name ?? 'Hig
 // Wren's best day ever, three times over, and why she comes home from it (best.js). At most she says what it is; what it is like is played.
 // The last pothole on her list, in August, each time a summer ends (august.js).
 export const AUGUST = {
-  title: ['August', 'August, again', 'August, the third time', 'September'], last: ['Wren: The last one on the list.', 'Wren: Then that’s summer.'], look: 'Look in', snow: ['Wren: It’s snowing.', 'Wren: It’s all still to come.'], down: 'Put the shovel down', in_: 'Ride in',
+  title: ['August', 'August, again', 'August, the third time', 'September'], last: ['Wren: The last one on the list.', 'Wren: Then that’s summer.', 'Wren: What if that was the good one?'], look: 'Look in', snow: ['Wren: It’s snowing.', 'Wren: It’s all still to come.'], down: 'Put the shovel down', in_: 'Ride in',
   there: 'Wren: There I go.', again: 'Ride in again', both: 'Wren: There we go.', know: 'Wren: I know all of it.', round: 'Go round it', catch_: 'Catch it', red: ['Wren: They go RED.', 'Wren: I’d forgotten.'],
 };
 export const BEST = {
@@ -301,7 +301,7 @@ export const BEST = {
   never: ['Dee: You’ve never SPIKED one?', 'Wren: I fix doors.', 'Dee: Not today you don’t.'], got: 'Dee: She’s GOT it!', near: 'Dee: You’ll have it by tonight.',
   chain: ['Mo: Ever thrown one?', 'Wren: No.'], throw: 'Throw it', before: ['Mo: You’ve done this before!', 'Wren: I’ve done TODAY before.'], road: 'The long road', stood: 'Roz: You’re standing UP!', forever: 'Wren: I could do this forever.',
   only: ['Wren: And that’s only the fair.'], page: 'What I can do|The spike|The chains|The long road|Skis. Backward|The long swim|One fish', back: 'Give it back', summer: ['You learned all that in one summer?', 'Wren: It’s always the same one.'],
-  hey: ['Wren: Is somebody there?', 'Edie: Who is it?', 'Wren: Nobody. I thought I knew them.'], pull: 'Pull Wren out of sight', thin: ['I can see through you.', 'Wren: It does that when I’m close.'], bea: ['That’s what happened to Bea.', 'Wren: She only looked once.'],
+  hey: ['Wren: Is somebody there?', 'Edie: Who is it?', 'Wren: Nobody. I thought I knew them.'], pull: 'Pull Wren out of sight', thin: ['I can see through you.', 'Wren: It does that when I’m close.'], bea: ['That’s what happened to Bea.', 'Wren: I know. Emil told me.', 'Wren: She only looked once.'],
   lose: ['There are three of you here. Next time it’s four.', 'You’ll lose yourself in here, Wren.', 'Wren: It’s the best day I ever had.'], next: ['What happens next?', 'Wren: The train. Then Walt drops his pie.', 'And after that?', 'Wren: I know all of it.'], new_: ['There’s a summer out there you’ve never seen.', 'Wren: Nor have you.', 'So come and see it.'],
   list: ['Wren: Mine dried up behind me. Is my list done?', 'All but one.', 'Wren: Leave it open. That’s my way home.'], rain: ['Wren: It has to rain first. A lot. I went in twice.', 'Wren: When it does, I’ll be on Old Chainstay.'], yours: ['Wren: Is yours drying up?', 'Oh.'],
 };
@@ -329,7 +329,7 @@ export const LEAVE5 = { goal: `Take the train to ${MAPS.fourwinds?.name ?? 'The 
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 // The day they went in together (peas.js), said by the two of them while it happens.
-export const PEAS = { up: 'Bea: Look. The peas are up.', pick: 'Pick some peas', who: 'Bea: Who’s that in my kitchen?', me: 'Bea: Emil. That’s me.', reach: 'Reach for her', coat: 'Bea: Emil? What’s the coat for?' };
+export const PEAS = { up: ['Bea: I wanted peas for the soup.', 'Bea: Look. They’re up, in there.', 'Emil: Can you just go in?', 'Bea: It’s only peas.'], pick: 'Pick some peas', who: 'Bea: Who’s that in my kitchen?', me: 'Bea: Emil. That’s me.', reach: 'Reach for her', coat: 'Bea: Emil? What’s the coat for?' };
 export const TWO = ['Emil, from May', 'Emil, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")
 // The first time you meet her, in chapter one (book.js).
 export const MEET = ['Joan: That’s my jacket.', 'You’re Joan. You’re missing.', 'Joan: Not yet. It’s only October.', 'Joan: That puddle’s drying up. You’d better get home.', 'How?', 'Joan: Down the hill. Through every puddle there is.'];
@@ -348,7 +348,7 @@ export const PLAIN = {
     'What’s that for?': 'What was that for?', 'Joan: Wet, the water takes you home.': 'Joan: Being late.', 'And dry?': 'How do I get home?', 'Joan: Further back.': 'Joan: The way you came. Go on, it’s drying up.', 'Home, before the sun dries you': 'Home, before the sun dries it up',
   },
   soup: {
-    'Emil: Last November I came in from the lake. She said, You’ve had your soup.': ['Emil: We went in together, for the peas.', 'Emil: I came out on my own.', 'Emil: Last November I came in for lunch. She said I’d already had it.'], 'Emil: I hadn’t.': null, 'So who ate it?': 'So who ate it?', 'Emil: I think I did.': 'Emil: Me. Today.',
+    'Emil: Last November I came in from the lake. She said, You’ve had your soup.': ['Emil: We went in together, for the peas.', 'Emil: I came out on my own.', 'Emil: Nobody told us you can’t look at yourself in there.', 'Emil: So I’m telling you.'], 'Emil: I hadn’t.': 'Emil: Last November I came in for lunch. She said I’d already had it.', 'So who ate it?': 'So who ate it?', 'Emil: I think I did.': 'Emil: Me. Today.',
     'Emil: You keep the other me at the lake.': ['Emil: I want one more lunch.', 'Emil: You keep last fall’s me at the lake.', 'What if he sees you?', 'Emil: I’ve thought about it.'],
     'Emil: She knew all along.': 'Emil: She knew it was me.',
     'Emil: Once round. Before we dry.': 'Emil: Home the way we came. Before it dries up.',
