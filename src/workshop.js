@@ -3260,7 +3260,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   };
   ui.addEventListener('pointerup', lifted);
   ui.addEventListener('pointercancel', lifted);
-  ui.addEventListener('contextmenu', e => { if (e.target === ui) e.preventDefault(); });
+  ui.addEventListener('contextmenu', e => { if (e.target === ui || holding) e.preventDefault(); });      // a finger held on a tile to sell would open the phone's own menu
   ui.addEventListener('wheel', e => {
     if (e.target !== ui) return;
     e.preventDefault();
