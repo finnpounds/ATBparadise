@@ -5350,7 +5350,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const show = on && !touchOnly && (!BARE || unlearned());
     if (show !== footUIOn) { footUIOn = show; hotEl.style.display = show ? 'flex' : 'none'; if (!show) { chipEl.style.display = dotEl.style.display = 'none'; chipText = ''; } }
     if (swapT && (!on || swapT < 0)) { swapT = 0; swapEl.style.display = 'none'; }
-    if (!on && !keep && chipText) chip('', false);          // on touch the chip shows with no hotbar, so it is put away by itself
+    if (!on && !keep && (chipText || dotEl.style.display !== 'none')) chip('', false);   // these two show without the hotbar on touch and in Story mode, and the dot without words just after a throw: each is put away by itself
   }
   function chip(text, dot, mid = dot) {              // mid: under the middle of the view, not down over the hotbar
     if (text !== chipText) { chipText = text; chipEl.innerHTML = text; chipEl.style.display = text ? 'block' : 'none'; }
