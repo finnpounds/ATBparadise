@@ -28,7 +28,7 @@ import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { fixed, orderBook } from './repairs.js';
 import { story, can as tooled, dealer, lean, tierOf, TIERS } from './loot.js';
 import * as OB from './ownbars.js';
-import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
+import { buildBike, bikeInSteps, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, setPost, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
 import { createBenchHand } from './benchhand.js';
 import { spotAt, apart, toward, SMALL } from './aroundbike.js';
@@ -540,12 +540,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     now.yaw = view.yaw; now.tip = view.tip; now.zoom = view.zoom; now.off.copy(view.off);   // another thing altogether: no gliding from one to the other
   }
   const frameLone = () => { view.off.set(0, 0, 0); view.zoom = (look ? LONE_UP : LONE) / 4.36; };
-  function rebuild() {
+  // What the bike on screen is built from, now.
+  const plan3d = () => [running()?.build ?? shown(), { rider: seated(), who: { kit: state.kit, look: state.look } }];
+  // ready: the bike, where it has been built already (a few pieces a frame, `making`).
+  function rebuild(ready = null) {
+    making = null;
     if (peek?.alone) setLone(peek.slot, peek.id); else if (lone) setLone();
     ui.classList.toggle('alone', !!lone);
     if (bike) { scene.remove(bike); disposeBike(bike); }
     const run = running();
-    bike = buildBike(run?.build ?? shown(), { rider: sat = seated(), who: { kit: state.kit, look: state.look } });
+    sat = seated();
+    bike = ready ?? buildBike(...plan3d());
     const up = (home || run) && !sat;          // at home the bike hangs in the stand by its seat tube; the rider sits on it on the floor
     bike.position.y = up ? CLAMP.y : 0;
     stand.visible = !!up;
@@ -754,20 +759,41 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (d.part && !d.why && (d.in === 'paint' || REAL.includes(d.in)) && getBuild()[d.in] !== d.part) return { key: `part|${d.in}|${d.part}`, slot: d.in, id: d.part };
     if (!d.part || d.why) return loneOf(li);
   }
+  // making: the bike with the part on that the highlight rests on, built a few pieces a frame so that the list never stops for it: { to, steps }. Whatever redraws the bike, or moving on, drops it.
+  let making = null, tell = 0;   // tell: frames till the numbers of the bike just put up are worked out (they are ridden for), 0 for none owed
+  const MAKE_MS = 7;
+  function makeSome() {
+    if (tell && !--tell) showStats(shown());
+    if (play || look || fly) making = null;
+    if (!making) return false;
+    const until = performance.now() + MAKE_MS;
+    let s;
+    do s = making.steps.next(); while (!s.done && performance.now() < until);
+    if (s.done) putUp(making.to, s.value);
+    return true;
+  }
+  function putUp(to, ready) {
+    peek = to ? { ...to, rest: true } : null;
+    el.parts.querySelector('.peek')?.classList.remove('peek');
+    rebuild(ready);
+    showName();
+    showBar();
+    tell = 2;
+  }
   function preview() {
     clearTimeout(pausing);
+    making = null;
     if (!rested || by === 'touch') return;
     pausing = setTimeout(() => {
       if (!open || play || look) return;
       if (fly) return preview();              // a part is on its way to the bike: after it
       const see = previewOf(rows()[focus]), to = standing() && !see?.alone ? undefined : see;   // in the stand nothing is tried on
       if (to?.key === peek?.key || peek && !peek.rest && (!to || peek.key === 'draft')) return;   // it is up already, or what you picked stays
+      if (to?.alone) return putUp(to);
+      const was = peek;                       // built as it will be with the part on, while the screen stays as it is
       peek = to ? { ...to, rest: true } : null;
-      el.parts.querySelector('.peek')?.classList.remove('peek');
-      rebuild();
-      showName();
-      showStats(shown());
-      showBar();
+      making = { to, steps: bikeInSteps(...plan3d()) };
+      peek = was;
     }, 250);
   }
 
@@ -1891,8 +1917,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     say(`Bought ${list.length} part${list.length > 1 ? 's' : ''} for the ${run.bike.name}`, more ? `${more} more to get` : 'That is all of it. Home to put it together');
   }
   function walk(to, of) {                  // to another aisle of the shop, and to the first of one kind of part there
+    const was = peek || running();
     aisle = to; focus = 0; sub = -1; peek = null; needing = null;
-    rebuild();
+    if (was || running()) rebuild();         // else it is your own bike before and after
     refresh();
     if (rows()[0]?.dataset.for) { focus = 1; showFocus(false); }   // on the first part, past which bike it is for
     el.parts.scrollTop = 0;
@@ -3146,7 +3173,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     frame(dt, pad) {
       steer(pad, dt);
       if (!open) return;
-      if (drawSome().length) for (const img of ui.querySelectorAll('img[data-thumb]:not([src])')) { const src = picture(img.dataset.thumb); if (src) img.src = src; }
+      if (!makeSome() && drawSome().length) for (const img of ui.querySelectorAll('img[data-thumb]:not([src])')) { const src = picture(img.dataset.thumb); if (src) img.src = src; }
       if (fly?.leaving) {
         fly.t = Math.min(1, fly.t + dt / 0.28);
         flyAway(movers(fly.name), fly.name, fly.t * fly.t);
