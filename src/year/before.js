@@ -5,7 +5,7 @@ import { handy } from '../owners/scene.js';
 import { set } from '../momentStage.js';
 import { solid, B, C } from '../second/solid.js';
 import { paper } from '../owners/things.js';
-import { SOMEBODY, BIKE } from '../water/kit.js';
+import { SOMEBODY, BIKE, WALT } from '../water/kit.js';
 import { people, yours as island, note, noted, platform, atStation, COAT, HAND } from './kit.js';
 import { theBook } from './train.js';
 import { roomed } from './low.js';
@@ -18,7 +18,7 @@ const PI = Math.PI, OCT = 7.4;
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 // Your house on Spoke Street: where you stand to look in at the window; and the bench of ground by the lake.
-export const BEFORE_SPOTS = { house: { x: -60, z: -17.6, face: PI }, lake: { x: 144, z: 115.4, face: 0.12 } };
+export const BEFORE_SPOTS = { house: { x: -60, z: -17.6, face: PI }, lake: { x: 144, z: 115.4, face: 0.12 } }, EMIL = { x: -78, z: -5, face: PI / 2 + 0.23 };
 
 // She rides where you rode, a few lengths back or beside you, and stops when you do.
 export const along = D => {
@@ -38,12 +38,18 @@ export function steps(D) {
   function* line() {
     held(17.5); D.sunset('gold'); const p = platform(), a = D.P.gate.face, q = set(D, K, p, { exact: true, yaw: a }), w = q.at(-0.75, 2.0), wren = folk('Wren', w.x, w.z, a + PI, { rest: 0 }), cast = { Wren: wren };
     S.wide(true); S.dark = 1; S.title(W.title); { const eye = q.cam(6, 3.2, -9, q.v(0, 1.2, 3)), to = q.v(0, 2.2, 14); S.par(S.shot([eye, to, 50], [eye.clone().lerp(to, 0.08), to, 48], 7)); } yield* S.fade(0, 1.4); yield* S.wait(2); S.title(W.month); yield* S.wait(2.4); S.title(''); yield* S.fade(1, 0.4); S.wide(false);
-    const E = q.eyes(0, 0, 0, { h: 1.6, pitch: -0.05, turn: [1.6, 0.9], fov: 48 }); K.eyes(E, 0.6); wren.want.face = a; wren.see(q.v(0, 2.4, 20)); yield* S.fade(0, 0.5); yield* S.wait(1); yield* S.line(W.here[0]); wren.want.face = a + PI; wren.see(E.at); yield* talk(E, cast, W.here.slice(1)); yield* S.wait(0.5); yield* talk(E, cast, W.book); yield* S.wait(0.6); yield* talk(E, cast, W.joan); wren.see(q.v(6, 1.5, 12)); yield* S.wait(1.6); yield* S.fade(1, 0.6);
+    const E = q.eyes(0, 0, 0, { h: 1.6, pitch: -0.05, turn: [1.6, 0.9], fov: 48 }); K.eyes(E, 0.6); wren.want.face = a; wren.see(q.v(0, 2.4, 20)); yield* S.fade(0, 0.5); yield* S.wait(1); yield* S.line(W.here[0]); wren.want.face = a + PI; wren.see(E.at); yield* talk(E, cast, W.here.slice(1)); yield* S.wait(0.5); yield* talk(E, cast, W.book); yield* S.wait(0.6); yield* talk(E, cast, W.joan); yield* S.wait(0.5); yield* talk(E, cast, W.street); wren.see(q.v(6, 1.5, 12)); yield* S.wait(1.6); yield* S.fade(1, 0.6);
   }
 
   // ---- The evening. One thing to do in it, and no hurry. ----
-  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.list, shop: W.shop, book: W.shelf, bridge: false }); yield* D.free(function* () { state.weather.wet = 0.6; D.sky('clear', { wind: 2 }); yield* run(along(D)); }, { hour, month: OCT, puddle: true }); };
+  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.list, shop: W.shop, book: W.shelf, bridge: false }); yield* D.free(function* () { state.weather.wet = 0.6; D.sky('clear', { wind: 2 }); S.par(emil()); yield* run(along(D)); }, { hour, month: OCT, puddle: true }); };
   // Until where you are asked to be is taken; the lake is there meanwhile, any number of times.
+  // Emil, out for a walk down your street, on his way home: the book is true (Finn, 2026-12-31: "The book should also just be true.").
+  const emil = function* () {
+    const F = D.folk(WALT, EMIL.x, EMIL.z, EMIL.face, {}); let d = 99; const look = () => { const q = D.me(); d = Math.hypot(q.x - F.g.position.x, q.z - F.g.position.z); return V(q.x, height(q.x, q.z) + 1.4, q.z); };
+    for (;;) { yield; const at = look(); F.see(d < 26 ? at : null); if (d < 13 && S.quiet) break; }
+    F.do('wave'); for (const l of W.emil) { const n = /^(\w+):/.exec(l)?.[1]; if (n) murmur(n, l); S.say(l, 2.2); F.see(look()); yield* S.wait(2.4); } F.see(null); yield* F.walk(EMIL.x + 32, EMIL.z - 7.5, 1.1);
+  };
   const until = function* (R, hour, at, words, r) {
     let hit = false, sit = false; const off = at && D.offer(at, words, () => { hit = true; }, r); D.offer(L, W.lake.take, () => { sit = true; }, 9);
     while (!hit) { yield; if (!sit) continue; sit = false; yield* D.aside(function* () { R.hold = true; R.g.visible = false; yield* lake(); D.clock(hour); D.place(L.x - 1, L.z - 6, L.face + PI); R.hold = false; R.g.visible = true; }); }
@@ -70,7 +76,16 @@ export function steps(D) {
     const y0 = p(-0.62, 0, -0.55), you = D.folk(COAT, y0.x, y0.z, Math.atan2(U.bagAt.x - y0.x, U.bagAt.z - y0.z), { rest: 0 }); you.y = p(0, 0, 0).y; const him = packing(D, { you, bagAt: U.bagAt, seat: y0.clone().setY(you.y), eye: () => E.at });
     { const g = S.add(solid([[B(40, 0.1, 40), 0x3c4a34, 0, -0.42, 21], [B(40, 1.7, 0.8), 0x2c3f30, 0, 0.4, 6.4], [B(0.8, 1.7, 14), 0x2c3f30, 4.6, 0.4, 7], [B(3.4, 3.4, 0.16), 0xc9c2b0, 2.86, 0.9, 1.02], ...[0, 1, 2, 3, 4].map(i => [B(3.4, 0.03, 0.04), 0xa9a290, 2.86, -0.3 + i * 0.55, 1.12])])); g.position.copy(p(0, 0, 0)); g.rotation.y = R.rotation.y; }      // (the garden, and the wall you are up against)
     const w = p(0.95, 0, 1.55), wren = folk('Wren', w.x, w.z, R.rotation.y + PI, { rest: 0 }); wren.y = p(0, 0, 0).y - 0.35; wren.see(face(you)); S.dark = 1; yield* S.fade(0, 0.9); yield* S.wait(2.2); yield* S.line(W.peek[0]); yield* S.line(W.peek[1]); yield* K.turn(E, face(wren), 0.8); wren.see(E.at); yield* S.wait(0.3);
-    const book = S.add(theBook()); wren.want.hands = [undefined, [0.05, 1.2, 0.42]]; book.rotation.set(-0.5, R.rotation.y + 0.75, 0); { const h = V(0, 0, 0); for (let u = 0; u < 0.7;) { u += yield; if (wren.hand(1, h)) book.position.copy(h).add(V(0, 0.1, 0)); } } yield* S.line(W.notyet[0]); yield* S.line(W.notyet[1]); yield* K.choose(E, arm, [{ at: book.position.clone(), words: W.give }], { near: 0.9 }); yield* K.get(arm, E, book, { up: 0.02, r: 0.03, secs: 0.6 }); wren.want.hands = undefined; yield* K.turn(E, p(0.15, 0.97, 0), 0.8, 62);
+    const book = S.add(theBook()); wren.want.hands = [undefined, [0.05, 1.2, 0.42]]; book.rotation.set(-0.5, R.rotation.y + 0.75, 0); { const h = V(0, 0, 0); for (let u = 0; u < 0.7;) { u += yield; if (wren.hand(1, h)) book.position.copy(h).add(V(0, 0.1, 0)); } } yield* S.line(W.notyet[0]); yield* S.line(W.notyet[1]); yield* S.wait(0.3);
+    // She opens it on the sill and writes in the front of it: you have read that, on the first train. (Finn, 2026-12-31: "that's perfect.") Then held out to you, and not let go of straight away.
+    book.sign(0); yield* (function* () {
+      const a0 = book.position.clone(), a1 = p(0.66, 1.0, 1.2), y0 = book.rotation.y, face0 = face(wren), tip = V(0, 0, 0), dir = V(0, 0, 0), local = v => wren.g.worldToLocal(v).toArray(), pen = S.add(solid([[C(0.0042, 0.0042, 0.13, 6), 0xe0a92e, 0, 0.083, 0], [C(0.0042, 0.0008, 0.018, 6), 0xe9d3a8, 0, 0.009, 0]])); let k = 0, off = 0; book.rotation.order = 'YXZ'; wren.see(a1);
+      const lay = () => { book.updateMatrixWorld(true); book.localToWorld(tip.set(-0.113 + 0.1 * k + 0.13 * off, 0.019 - 0.1 * off + 0.004 * Math.sin(k * 90), 0.002 + 0.02 * off)); dir.set(0.5, -0.4, 0.75).normalize().transformDirection(book.matrixWorld); pen.position.copy(tip); pen.quaternion.setFromUnitVectors(V(0, 1, 0), dir); wren.want.hands = [local(book.localToWorld(V(-0.085 + 0.088 * k + 0.13 * off, 0.03 - 0.1 * off, 0.05 + 0.02 * off))), local(book.localToWorld(V(-0.1, -0.1, 0)))]; };
+      S.par(K.turn(E, a1.clone().add(V(0, 0.02, 0)), 0.8, 27)); sound.page(); for (let u = 0; u < 0.8;) { u += yield; const e = ease(clamp(u / 0.8)); book.position.lerpVectors(a0, a1, e); book.rotation.set(lerp(-0.5, -0.85, e), lerp(y0, R.rotation.y - 0.42, e), 0); book.open(e); lay(); } yield* S.wait(0.5);
+      for (let u = 0, s = 0; u < 2.6;) { const dt = yield; u += dt; book.sign(k = clamp(u / 2.6)); lay(); if ((s += dt) > 0.1 && Math.sin(u * 9) > -0.5) { s = 0; sound.tone({ noise: true, freq: 3200, len: 0.05, vol: 0.012 }); } } for (let u = 0; u < 2.1;) { u += yield; off = ease(clamp(u / 0.5)); lay(); }
+      S.drop(pen); S.par(K.turn(E, face0, 0.8, 56)); sound.page(); for (let u = 0; u < 0.7;) { u += yield; const e = ease(clamp(u / 0.7)); book.position.lerpVectors(a1, a0, e); book.rotation.set(lerp(-0.85, -0.5, e), lerp(R.rotation.y - 0.42, y0, e), 0); book.open(1 - e); wren.want.hands = [undefined, local(book.localToWorld(V(0, -0.09, 0)))]; } book.rotation.order = 'XYZ'; book.rotation.set(-0.5, y0, 0); wren.see(E.at); yield* S.wait(0.3);
+    })();
+    yield* K.choose(E, arm, [{ at: book.position.clone(), words: W.give }], { near: 0.9 }); { const g0 = book.position.clone(), way = E.at.clone().sub(g0).normalize(); wren.see(g0); for (let u = 0; u < 1.9;) { u += yield; if (u > 1.2) wren.see(E.at); book.position.copy(g0).addScaledVector(way, 0.022 * Math.max(0, Math.sin(u * 4.2)) * (u < 1.5 ? 1 : 0)); arm.grip(book.position.clone().add(V(0, 0.02, 0)), E.p(0.42, -0.5, 0.06), V(0, 1, 0), 0.03, 0.62); } } wren.want.hands = undefined; yield* K.get(arm, E, book, { up: 0.02, r: 0.03, secs: 0.6, reach: 0 }); yield* K.turn(E, p(0.15, 0.97, 0), 0.8, 62);
     // Held out over the sill while you are busy; down behind it when you look round. Nobody is ever caught.
     const reach = reaching(D, { R, E, arm: right, left, book, env, cup, him, words: W }); yield* reach.creep(); yield* S.press(W.put); yield* reach.slip(); him.mind = 'stir'; yield* S.wait(0.45); him.mind = 'look'; yield* reach.hide();
     S.par(K.turn(E, face(wren).add(V(0, -0.3, 0)), 0.6)); wren.y -= 0.35; yield* S.line(W.heard[0]); yield* S.wait(0.7); wren.see(E.at); yield* S.press(W.cat); sound.tone({ type: 'sawtooth', freq: 620, to: 430, len: 0.45, vol: 0.03 }); yield* S.line(W.meow[0]); yield* S.wait(0.9); yield* S.line(W.meow[1]); yield* S.wait(0.8); note('envelope'); yield* S.fade(1, 0.5); E.shut = him.gone = true; you.leave(); wren.leave();
