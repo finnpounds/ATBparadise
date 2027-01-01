@@ -42,7 +42,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   at any speed over about 18 mph (slower, it is a rate of turn: controls.md, "The longboard's lean stick"). Right over it asks for nine tenths of what the wheels hold up to 10 mph, easing to 0.60 from 40 mph (`hold`; 0.9 and 0.55 until 2026-12-31), and the deck gets there with a speed of its own (`TURN`): see "The ride itself".
 - Speed is the hill's. Drag areas (guesses between a skier upright in a wind tunnel at 0.41 m2 and the 91 mph record needing under 0.2): tuck 0.19,
   stood 0.56, glove down 0.38; rolling 0.010; 84 kg. Top speed measured, tucked / stood: 5% 38 / 22 mph, 8% 50 / 29, 10% 57 / 33, 12% 63 / 37.
-  Pushes only under 28 mph, and 28 mph on the flat (3.0 m/s in 0.9 s each since 2026-12-29; controls.md, "Harder pushes"). (Before Finn's second ride: 0.24, 0.62, 0.013, and 12% gave 55 / 34.)
+  Pushing: getting-about.md (2026-12-31; 30 mph on the flat). (Before Finn's second ride: 0.24, 0.62, 0.013, and 12% gave 55 / 34.)
 - Finn's first verdict, 2026-12-26, after riding the first build: "totally on the right track with mechanics, refine more"; furthest from real was
   "sliding overall, make 180's a little easier, hills steeper, more grip on the wheels". What was changed for it is in the next four entries; the
   numbers before it were freeride 0.80 g and race 1.02 g, a stick whose angle was linear to 112 degrees, and a 180 only if the deck was past square.
