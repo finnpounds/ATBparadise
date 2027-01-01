@@ -284,3 +284,4 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   - Cost: about 1.5 s to make, 130,000 triangles, two draw calls for all of the rock and what stands on it, one for the water. The shadow map draws them once more each frame. Frame time on a real graphics card is not measured.
   - Checked by `node tools/cavecheck.mjs`: ridden at 11, 16 and 20 mph with no wall hit and the camera clear. Every size, colour and slope is a guess.
   - For the island: a cave like this is a box of its own, made when you come near, and world.js needs asking with a height there. Nothing of that is written yet.
+- **Hollis Field** (Finn, 2027-01-01: "hollis could have a little airstrip with all that extra land around it"): a red hangar, a gravel strip and a windsock in the meadow north of town, where the trail from town comes out of the woods; docs/planes.md, "The airstrips".

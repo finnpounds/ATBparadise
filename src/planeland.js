@@ -32,9 +32,9 @@ let sea;
 function open() { if (sea === undefined) { const n = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => waterAt(a * (HALF - 4), b * (HALF - 4))).find(i => i >= 0); sea = n ?? -1; } return sea >= 0 ? WATERS[sea].y : null; }
 
 // Where they wait on this map: { n, x, z, heading, kind: 'sea' | 'land' }, drawn up on the bank or by a strip, nose to the water or down it (tools/planespots.mjs).
-// On High Flange some wait up on the plateaus too (plateaus.js; Finn, 2026-12-29: "some of those aircraft on high flange too, with some cool plateau style"): one on each flat top a road goes to, nose to the open side,
+// On High Flange some wait up on the plateaus too (plateaus.js; Finn, 2026-12-29: "some of those aircraft on high flange too, with some cool plateau style"): two on flat tops a road goes to, nose to the open side (one on each of the four till he wanted fewer, 2027-01-01),
 // the Tailwind at the head of the strip that ends at the edge, the Mudguard on the bank of Bidon Lake. The two stacks in the sea are left empty: they are there to be landed on.
-const UP = !STRIP ? [] : [['whip', 0, 0], ['quill', 3, 0], ['adjuster', 4, 0], ['brevet', 5, 0]].map(([kind, i, heading]) => ({ kind, n: 'plateau', x: PADS[i].x, z: PADS[i].z, heading }))
+const UP = !STRIP ? [] : [['whip', 0, 0], ['quill', 3, 0]].map(([kind, i, heading]) => ({ kind, n: 'plateau', x: PADS[i].x, z: PADS[i].z, heading }))
   .concat({ kind: 'land', n: 'the edge', x: STRIP.a[0], z: STRIP.a[1], heading: Math.atan2(STRIP.b[0] - STRIP.a[0], STRIP.b[1] - STRIP.a[1]) }, { kind: 'sea', n: 'Bidon Lake', x: -461, z: -821, heading: 1.863 });
 export const MOORINGS = (PLANES[MAP_ID] ?? []).concat(UP);
 // Dry ground to step off onto beside a plane at (x, z): { x, z }, or null this far from any.
