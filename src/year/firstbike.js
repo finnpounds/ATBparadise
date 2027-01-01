@@ -69,7 +69,7 @@ export function* firstBike(D, K, { set0, warmAt, talk, face, folk, SKIN }) {
   // What it is: the picture goes to each thing as it is named.
   const see = [[0.25, 1.35, 1.1, at(0, L.bb[1] + 0.27, (L.bb[2] + L.stemTop[2]) / 2 - 0.05), 44], [-0.75, 0.95, 0.62, at(0, 0.36, L.rear[2]), 46], [-0.55, 0.95, 1.3, part('saddle'), 40]];
   for (const [i, l] of W.parts.entries()) { S.par(step(...see[i].slice(0, 4), 1, see[i][4])); yield* talk(E, cast, l, { stay: true }); }
-  yield* step(-0.1, 2.35, 1.55, mid, 0.9, 54); yield* talk(E, cast, W.met); yield* S.fade(1, 0.35);
+  yield* step(-0.1, 2.35, 1.55, mid, 0.9, 54); yield* S.fade(1, 0.35);
 
   // Up in the stand, and the bars: left and right goes from one to the next, and what is on the screen is the bike with them on.
   sheet.visible = false; up(true); const bars = q.v(0.36, CLAMP.y + 0.9, 0); yield* step(1.3, 1.3, 1.9, bars, 0.02, 40); { const g = q.at(-1.25, -0.1); dana.want.x = g.x; dana.want.z = g.z; dana.g.userData.life.placed = false; } yield* S.fade(0, 0.4);

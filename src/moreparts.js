@@ -48,7 +48,7 @@ export const MORE_PARTS = {
     { ...BLEU, id: 'mirabelle-bleuet-fd', name: 'Bleuet front derailleur', top: [44, 50], capacity: 18, says: 'Older ones worked by a lever at your knee. This is the modern one.' },
   ],
   rearMech: [
-    { ...DUSK, id: 'violet-dusk-rd', name: 'Dusk rear derailleur', pull: 'shimano', maxCog: 32, capacity: 42, cage: 'long', shift: 0.8, saves: 70, says: 'They only ever wanted to make it purple. That it shifts was a surprise to everybody.' },
+    { ...DUSK, id: 'violet-dusk-rd', name: 'Dusk rear derailleur', pull: 'shimano', maxCog: 40, capacity: 46, long: true, cage: 'long', shift: 0.8, saves: 70, says: 'They only ever wanted to make it purple. That it shifts was a surprise to everybody.' },
     { ...GRIT, id: 'nobbut-gritstone-rd', name: 'Gritstone rear derailleur, 12-speed', pull: 'nobbut12', maxCog: 52, capacity: 42, cage: 'shadow', shift: 0.94, saves: 10, says: 'Every pin in it comes out with one hex key. They send you the key.' },
     { ...VOL, id: 'rondella-volata-rd', name: 'Volata rear derailleur', pull: 'friction', maxCog: 28, capacity: 28, cage: 'medium', shift: 0.86, saves: 30, says: 'No bolts to be seen. They are round the back, being ashamed of themselves.' },
     { ...BLEU, id: 'mirabelle-bleuet-rd', name: 'Bleuet rear derailleur', pull: 'friction', maxCog: 30, capacity: 34, cage: 'long', shift: 0.7, saves: 20, says: 'A cornflower on each joint. One drop of oil under each flower, on Sundays.' },
