@@ -102,7 +102,7 @@ export function best(D, K, ppl, { fairday, music }) {
     // Nothing in it is new any more.
     yield* talk(E, cast, W.next.slice(0, 2)); sound.horn?.(0.4); yield* S.wait(1.6); yield* talk(E, cast, W.next.slice(2)); yield* S.wait(0.8); yield* S.line(W.new_[0]); F.see(face(other)); yield* S.wait(1.4); F.see(E.at); to = 0; yield* talk(E, cast, W.new_.slice(1)); yield* S.wait(0.8);
     // What you have picked up on the way. (Finn, 2026-12-31: "having gained more perspective on being excited for what's next, reassure her based on what you've learned".)
-    yield* talk(E, cast, W.llama); yield* S.wait(1); yield* talk(E, cast, W.discs); yield* S.wait(0.5); yield* talk(E, cast, W.pim); yield* S.wait(1.4); yield* talk(E, cast, W.fifty); yield* S.wait(1.4);
+    yield* talk(E, cast, W.hubs); yield* S.wait(0.8); yield* talk(E, cast, W.planes); yield* S.wait(0.6); yield* talk(E, cast, W.discs); yield* S.wait(0.5); yield* talk(E, cast, W.pim); yield* S.wait(1.4); yield* talk(E, cast, W.fifty); yield* S.wait(1.4);
     yield* talk(E, cast, W.list); yield* S.wait(0.5); yield* talk(E, cast, W.rain); yield* S.wait(0.6); yield* talk(E, cast, W.yours); yield* S.wait(0.4); yield* S.fade(1, 0.5);
   }
   const day = f => function* () { fair(); yield* f(); };

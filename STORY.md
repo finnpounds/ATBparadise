@@ -2196,7 +2196,10 @@ Pays off: Bea (soup.ask); “Wren said that” (march.ring).
 > **Wren:** I know all of it.  
 > **You:** There’s a summer out there you’ve never seen.  
 > **Wren:** What if it’s all uphill from here?  
-> **You:** What if there’s llama archery on the next island?  
+> **You:** Have you tried the new Fennimore hubs?  
+> **Wren:** What new hubs?  
+> **You:** They came out this spring.  
+> **You:** What if there’s airplane racing on the next island?  
 > **Wren:** I’ve never done that.  
 > **You:** There’s disc golf on every island I’ve been to.  
 > **You:** Do you ever get sick of the same courses?  
@@ -2272,7 +2275,7 @@ The fair is on, for as long as you like. Then the train.
 
 ### 132. Saturday `july.boat`
 
-Pim is fast now and wants a race. You just want to get this over with. So Pim gives you a paper boat, for Saturday. The land outside goes brown.
+Pim is fast now and wants a race. You want to finish the job first, so you say Saturday, and Pim gives you a paper boat for it. The land outside goes brown.
 
 Heard: Pim, Conductor.
 
@@ -2282,8 +2285,8 @@ Pays off: ball.close: what you told Wren to come home for.
 
 > **[ July ]**  
 > **Pim:** I’m FAST now! Race me!  
-> **You:** When I’m back. Let me just get this over with.  
-> **Pim:** Saturday, then.  
+> **You:** Let me finish this job first. Saturday?  
+> **Pim:** SATURDAY!  
 > ▸ *Take the boat*  
 > **You:** It hasn’t rained since April.  
 > **Conductor:** Ice?  
@@ -2650,7 +2653,7 @@ Written there: Not yet.
 
 ### 155. It was Saturday `carry.race`
 
-It was Saturday, and you missed it. You and Pim blow two paper boats across the puddle. Pim has got faster without you.
+You said Saturday, and you missed it. You and Pim blow two paper boats across the puddle. Pim has got faster without you.
 
 Heard: Pim.
 
@@ -2658,7 +2661,7 @@ Sets up: the real race.
 
 Pays off: july.boat
 
-> **Pim:** It was Saturday.  
+> **Pim:** You said Saturday.  
 > **You:** I know.  
 > **You:** Are you still fast?  
 > **Pim:** FASTER.  
@@ -3315,7 +3318,7 @@ Pays off: “It isn’t finished” (before.window); the Saturday; the six; nine
 
 ### 186. Good any day `homeward.ticket`
 
-A ticket there and back, good any day. It makes a good bookmark. Wren asks about llamas. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.
+A ticket there and back, good any day. It makes a good bookmark. Wren asks about a jungle. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.
 
 Heard: Hal, Wren.
 
@@ -3325,8 +3328,8 @@ Pays off: “then you can go home”; goodbye (april.light).
 > ▸ *It makes a good bookmark*  
 > **You:** Any day?  
 > **Hal:** That’s what it says.  
-> **Wren:** Does it go anywhere with llamas?  
-> **Hal:** Not yet.  
+> **Wren:** Does it go anywhere with a jungle?  
+> **Hal:** Eventually.  
 > **You:** There’s nothing left to fix.  
 > **Hal:** No. Pim wants to know about next Saturday.  
 > **You:** Where are you going?  
