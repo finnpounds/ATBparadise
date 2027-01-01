@@ -123,7 +123,7 @@ const TALES = [['second', 'Second Best Day Ever', 'Twelve chapters, one winter',
   ...(STUDY_ON ? [['study', 'Independent Study', 'Eight problem sets, one bike, September to May', 'You need one more class, and there is only one left.']] : []),
   ...(WATER_ON ? [['water', 'Standing Water', 'Eight chapters, eight potholes, and what is in them', 'A job with the road crew. It has rained all week.']] : []),
   ...(TRAIN_ON ? [['train', 'The 8:15', 'Six chapters, on a horse, on the railway', 'You are the new conductor. The morning train is a horse.']] : []),
-  ['catch', 'Good Catch', 'Three days: your friends in the park, the stall lord, then KEN']];   // a page and a world of its own (goodcatch/main.js), with its own save
+  ['catch', 'Good Catch', 'Five days: your friends in the park, the stall lord, KEN, a comp, a box']];   // a page and a world of its own (goodcatch/main.js), with its own save
 async function stories() {
   for (let at = Math.max(0, TALES.findIndex(t => t[0] === STORY_ID)); ;) {
     if (TALES.length > 1) {
