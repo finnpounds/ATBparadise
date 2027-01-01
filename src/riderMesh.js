@@ -818,11 +818,11 @@ export function dressRider(bike, L, who, pedal, k) {
   const thick = coat ? { cape: 0.02, puffer: 0.02, pile: 0.017, robe: 0.017, fleece: 0.017 }[coat.kind] ?? 0.012 : 0, sheath = coat && cutOf(coat.sleeve ?? 0, thick, coat.kind === 'cape' ? 0.02 : 0.004);
   // Shorts and trousers (figure.js trouser): from the waist (t0 0) or partway down the thigh. `hips` is how the body is turned, and where its own hip is.
   const bends = (list, m, s, r, t0, t1, how) => {
-    const { geometry, level, legs } = r ? trouser(s, r, t0, t1, k, how) : skirt(s, t1, k, how), o = mesh(bike, geometry, m), used = [];
+    const { geometry, level } = r ? trouser(s, r, t0, t1, k, how) : skirt(s, t1, k, how), o = mesh(bike, geometry, m), used = [];
     geometry.boundingSphere = new THREE.Sphere(v(0, 0, 0), 0.62 * k); geometry.boundingBox = new THREE.Box3().setFromCenterAndSize(v(0, 0, 0), v(1, 1, 1).multiplyScalar(1.1 * k));
     for (const l of level) used[l] ??= (() => { const q = new THREE.Object3D(); q.matrixAutoUpdate = false; o.add(q); return q; })();
     o.userData.t = [t0, t1];
-    o.userData.bend = { level, legs, levels: used, rest: geometry.attributes.position.array.slice(), was: geometry.attributes.normal.array.slice(), body, turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(1, 0, 0), spine, ahead)), hip: hip.clone().add(v(s * HIP_X * k, 0, 0)), long: FEMUR * k };
+    o.userData.bend = { level, levels: used, rest: geometry.attributes.position.array.slice(), was: geometry.attributes.normal.array.slice(), body, turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(1, 0, 0), spine, ahead)), hip: hip.clone().add(v(s * HIP_X * k, 0, 0)), long: FEMUR * k };
     if (used[LEVELS]) o.userData.bend.knee = { first: level.indexOf(LEVELS), n: level.length - level.indexOf(LEVELS), rest: o.userData.bend.rest, was: o.userData.bend.was, levels: [o, used[LEVELS]] };   // trousers: the ring at the knee
     list.push(o); return o;
   };

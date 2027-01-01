@@ -44,6 +44,8 @@ export const FITTING = { tyres: 'tire_on', rims: 'wheel_true', spokes: 'wheel_tr
   ferrules: 'cable_cut', frame: 'stand_clamp' };
 // Small moments of riding (Finn's fourth lot, 2026-12-29).
 Object.assign(ONCE, { push_off: [6, 0.032], roll_stop: [6, 0.032], pebble_pop: [6, 0.07], twig_snap: [6, 0.07], puddle_through: [6, 0.067], stream_cross: [6, 0.077], berm_load: [6, 0.055], drift_gravel: [6, 0.071], grip_back: [6, 0.063] });
+// A bottle cap dropped and settling, which Finn recorded (2027-01-01): caps coming in (sound.js `caps`).
+Object.assign(ONCE, { cap_get: [1, 0.42] });
 // Tyres rolling: how loud. Each is two files, slow and fast, which tyres.js plays in pieces.
 // The field recordings (sounds/roll_*.mp3) play till these are here, and still do for rock, wet sand and ice.
 export const GROUNDS = { dirt_packed: 1.2, gravel_loose: 1, pavement: 0.5, pine_needles: 1.3, grass: 0.85, mud: 0.9, sand: 0.88, snow_fresh: 1.05, snow_packed: 1.15, boardwalk: 1.6, leaves: 1.3 };
@@ -62,7 +64,7 @@ export function forBike(ctx, clicks, cogs) {      // this bike's shifter first, 
   [...new Set([...(LEVER_TAKES[clicks] ?? []), `climb_${cogs}`, cogs === 'old' ? 'drop_old' : 'drop_ramped', ...RIDING])].forEach((k, i) => setTimeout(() => fetchTakes(ctx, k), i * 150));
 }
 // Those in your own hands, fetched soon after the start, so the first one is already the real one.
-const SOON = ['ken_cup', 'ken_spike', 'ken_string', 'can', 'pour_coffee', 'cat_meow', 'dog', 'splash_big', 'zip', 'door'];
+const SOON = ['cap_get', 'ken_cup', 'ken_spike', 'ken_string', 'can', 'pour_coffee', 'cat_meow', 'dog', 'splash_big', 'zip', 'door'];
 // Going on: [how loud with all of it there, whether it draws back while you ride fast, as birds and brooks do].
 export const PLACES = {
   lift_ride: [0.19], lift_station: [0.12, true], train_ride: [0.25], market_night: [0.19, true], room_bar: [0.15, true], room_cafe: [0.13, true], street_day: [0.12, true], street_square: [0.17, true],

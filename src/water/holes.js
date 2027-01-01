@@ -25,8 +25,7 @@ export function steps(D, { look = false } = {}) {
 
   // ---- The lean-to in the square. Three things on three nails, in any order. ----
   function* shed() {
-    set({ hour: 9.2, as: NOT_YET }); const p = P.shed, o = S.add(T.shed()); o.position.copy(D.ground(p.x, p.z)); o.rotation.y = p.face; const at = (x, y, z) => o.localToWorld(V(x, y, z)); o.updateMatrixWorld(true);
-    const hang = (t, x, y, z = -0.52) => { S.add(t); t.position.copy(at(x, y, z)); t.rotation.y = p.face; return t; }, jacket = hang(T.jacket(), -0.75, 1.68), radio = hang(T.radio(), -0.02, 1.6), list = hang(T.list(), 0.6, 1.53);
+    set({ hour: 9.2, as: NOT_YET }); const p = P.shed, { at, jacket, radio, list } = Q.leanto();
     const g = Q.lean(V(at(1.75, 0, 0.5).x, 0, at(1.75, 0, 0.5).z), p.face + PI / 2 + 0.2, 0.05); void g;
     const e = at(-0.06, 0, 0.72), E = D.eyes({ x: e.x, z: e.z, face: p.face + PI, h: 1.6, pitch: -0.02, turn: [0.9, 0.5], fov: 60 }), bare = Q.hand({ sleeve: 0xd8ccb0, skin: SLEEVE.skin }), wet = Q.hand(SLEEVE); let arm = bare; Q.eyes(E);
     S.title('April'); S.dark = 1; yield* S.fade(0, 1.2); yield* S.wait(1.3); S.title(''); yield* S.wait(0.5); yield* gail('You found the shed.');
@@ -35,7 +34,7 @@ export function steps(D, { look = false } = {}) {
         yield* Q.get(arm, E, jacket, { up: -0.12, r: 0.05 }); for (let i = 0; i < 3; i++) { sound.footstep('leaves'); yield* S.wait(0.22); } arm = wet;
         yield* lines('It says Joan on it.'); yield* gail('She went out in January. Didn’t come in.'); } },
       { o: list, words: 'Take the list', at: at(0.6, 1.5, -0.45), *go() {
-        yield* Q.get(arm, E, list, { up: -0.1, r: 0.012 }); const c = T.list(); yield* Q.read(E, arm, c, 'Fold it up', { far: 0.4, half: 0.135 });
+        yield* Q.get(arm, E, list, { up: -0.1, r: 0.012 }); const c = T.list('new hire', P.threeIs); yield* Q.read(E, arm, c, 'Fold it up', { far: 0.4, half: 0.135 });
         yield* lines('I asked for these?'); yield* gail('Clerical.'); } },
       { o: radio, words: 'Take the radio', at: at(-0.02, 1.6, -0.45), *go() {
         yield* Q.get(arm, E, radio, { up: 0, r: 0.03 }); Q.hiss(); yield* lines('Hello?'); yield* gail('Copy.', 0.3); } }];
@@ -43,20 +42,30 @@ export function steps(D, { look = false } = {}) {
     yield* gail('Gravel’s by the pothole.'); yield* S.fade(1, 0.8); Q.quiet();
   }
 
-  // ---- Along Spoke Street, in the rain; and somebody who doesn't go round. ----
+  // ---- Along Spoke Street, in the rain; and somebody who doesn't go round: up out of the hole, past you, and off. ----
+  // Seen through your own eyes, all of it, since it is the first strange thing there is. Until 2027-01-01 it was a speck 50 feet off, a white screen and nobody there after it (Finn: "first chapter of standing water is a little glitchy").
+  // You stand where chapter eight sees you standing (`last` in eight.js), and they come the way they go there: out of the hole, toward the square.
   function* splash() {
-    set({ hour: 9.6 }); const h = hole(P.one), way = D.spread(P.out.route), heap = S.add(T.gravel(0.62, 0.36)), q = off({ ...P.one, face: P.one.heading }, 0.4, 2.1); heap.position.copy(q);
-    const C = D.cyclist(SOMEBODY, BIKE), lane = D.spread([[5.4, -27.2], [-12.1, -23], [-29.6, -18.6], [-47.1, -14.4], [-52.5, -13.2], [-64.6, -10.2], [-82.3, -6.6], [-101, -4.2], [-114, 3.4], [-119, 13], [-128, 26], [-138, 34]]); C.go([lane[0], lane[1]]); C.hold = true; C.g.visible = false;
-    let gone = false, wet = false, t = 0; S.dark = 1; S.par(S.fade(0, 0.8));
-    yield* D.rideTo({ way: way.slice(0, -2), name: 'The first pothole', within: 5, during: dt => {
-      const d = Math.hypot(b.x - P.one.x, b.z - P.one.z);
-      if (!gone && d < 34) { gone = true; C.hold = false; C.g.visible = true; C.go(lane.slice(lane.findIndex(a => Math.hypot(a[0] - P.one.x, a[1] - P.one.z) < 32)), { v: 10 }); C.v = 10; sound.bell?.(); }
-      if (gone && !wet && Math.hypot(C.x - P.one.x, C.z - P.one.z) < 1.2) { wet = true; const dx = b.x - P.one.x, dz = b.z - P.one.z, l = Math.hypot(dx, dz) || 1; Q.sheet(V(P.one.x, height(P.one.x, P.one.z), P.one.z), { x: dx / l, z: dz / l }, 260, clamp(l * 1.1, 6, 11)); t = 0.34; }
-      if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); C.g.visible = false; S.say('Somebody: Sorry! You’ll dry off!', 2.4); }
-    } });
-    // Whoever rode so slowly that nobody had come yet waits for it here.
-    while (!wet || t > 0) { const dt = yield; D.ride(dt, { still: true }); D.chase(dt); if (!gone) { gone = true; C.hold = false; C.g.visible = true; C.go(lane.slice(12), { v: 10 }); C.v = 10; } if (!wet && Math.hypot(C.x - P.one.x, C.z - P.one.z) < 1.2) { wet = true; Q.sheet(V(P.one.x, height(P.one.x, P.one.z), P.one.z), { x: -0.95, z: 0.2 }, 260, 7); t = 0.34; } if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); C.g.visible = false; S.say('Somebody: Sorry! You’ll dry off!', 2.4); } }
-    D.hush(); void h; yield* S.wait(2); yield* lines('Somebody in a yellow jacket.'); yield* gail('You’ve got the yellow jacket.'); yield* lines('I know.', 0.5); yield* S.fade(1, 0.7); Q.quiet();
+    set({ hour: 9.6 }); Q.leanto(false); const p = P.one, y = height(p.x, p.z), way = D.spread(P.out.route), heap = S.add(T.gravel(0.62, 0.36)), far = () => Math.hypot(b.x - p.x, b.z - p.z); hole(p); heap.position.copy(off({ ...p, face: p.heading }, 0.4, 2.1)); let slow = 0;
+    S.dark = 1; S.par(S.fade(0, 0.8));
+    yield* D.rideTo({ way: way.slice(0, -2), name: 'The first pothole', within: 5, stop: false, until: () => far() < 13 || slow > 0.5, during: dt => { slow = far() < 34 && speed() < 1.2 ? slow + dt : 0; } });      // (braked early, and it is as good as there)
+    for (let t = 0; t < 0.45;) { const dt = yield; t += dt; D.ride(dt, { still: true }); D.chase(dt); if (t > 0.15) S.dark = Math.min(1, (t - 0.15) / 0.28); } D.hush(); Q.quiet(); Q.mirrored(p);
+    const ux = -Math.sin(p.heading), uz = -Math.cos(p.heading), spot = (f, side, up = 0) => { const x = p.x + ux * f - uz * side, z = p.z + uz * f + ux * side; return V(x, height(x, z) + up, z); };      // f: out of the hole, toward the square; side: of their way
+    const e = spot(6.6, -0.75), E = D.eyes({ x: e.x, z: e.z, face: p.heading, h: 1.6, pitch: -0.2, turn: [1, 0.5], fov: 62 }); E.still = true; Q.eyes(E); yield* S.fade(0, 0.35); yield* S.wait(0.5);
+    for (const [x, z, k] of [[0, 0, 0.5], [0.4, 0.2, 0.8], [-0.2, -0.1, 1]]) { Q.drip(p.x + x, p.z + z, k); yield* S.wait(0.28); }      // it stirs
+    // s: how far they have come, in meters, from under the middle of the water; side: wide of you as they pass.
+    const C = D.cyclist(SOMEBODY, BIKE), wide = s => lerp(0, 0.85, ease(clamp(s / 5, 0, 1))), rise = s => s < 2.1 ? lerp(-1.75, 0.5, Math.sin(clamp(s / 2.1, 0, 1) * PI / 2)) : 0.5 * Math.max(0, 1 - ((s - 2.1) / 2.6) ** 2);
+    let s = -0.2, wet = false, up = false, down = false, on = true; C.line = null; C.heading = Math.atan2(ux, uz); C.g.visible = true;
+    S.par((function* () { while (on) { const dt = yield, was = C.heading, v = s < 2 ? 4.2 : Math.min(9.5, 4.2 + (s - 2) * 1.1); s += v * dt; const a = spot(s, wide(s)), c = spot(s + 0.5, wide(s + 0.5)); C.x = a.x; C.z = a.z; C.v = v; C.heading = Math.atan2(c.x - a.x, c.z - a.z); C.lay(dt, was, s > 6, rise(s)); C.g.rotateX(s < 4.7 ? -0.5 * (1 - clamp(s / 3.4, 0, 1)) : 0); } })());
+    while (s < 7.4) {
+      yield; E.pitch = lerp(E.pitch, -0.12, 0.06);
+      if (!up && s > 0.2) { up = true; Q.sheet(V(p.x, y, p.z), { x: ux, z: uz }, 300, 4.5); sound.dip(0, 1, 1); sound.bell?.(); }
+      if (!down && s > 4.6) { down = true; sound.footstep('water'); input.rumble(0.5, 0.3, 90); }
+      if (!wet && s > 5.6) { wet = true; Q.wash(1, 0.7); input.rumble(0.7, 0.9, 200); }
+    }
+    S.say('Somebody: Sorry! You’ll dry off!', 2.4);
+    for (let t = 0; t < 2.5;) { const dt = yield; t += dt; const k = 1 - Math.exp(-dt * 7), d = Math.hypot(C.x - E.at.x, C.z - E.at.z); E.yaw += D.wrap(Math.atan2(C.x - E.at.x, C.z - E.at.z) - E.yaw) * k; E.pitch += (Math.atan2(-0.5, d) - E.pitch) * k; E.fov += (46 - E.fov) * Math.min(1, dt * 1.2); }
+    yield* Q.turn(E, V(p.x, y + 0.2, p.z), 1, 58); on = false; C.g.visible = false; yield* S.wait(0.3); yield* lines('Somebody in a yellow jacket.'); yield* gail('You’ve got the yellow jacket.'); yield* lines('I know.', 0.5); yield* S.fade(1, 0.7); Q.quiet();
   }
 
   // ---- Hole one: what is in it, and then gravel. ----
@@ -121,14 +130,14 @@ export function steps(D, { look = false } = {}) {
   // ---- The other side. ----
   function* dee() {
     set({ hour: 15.4, side: 'there' }); hole(P.three); const d = P.dee, e = off(d, 2.3, 0.15), E = D.eyes({ x: e.x, z: e.z, face: d.face + PI, h: 1.6, pitch: -0.05, turn: [1.6, 0.6], fov: 56 }), arm = Q.hand(SLEEVE); Q.eyes(E); const dk = off(d, 2.5, 1.9); Q.lean(dk, d.face + 1.2, 0.05);
-    const F = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }), sh = Q.held(F, S.add(T.shovel()), 0.62), lamp = pin(F, BONE.head, T.headlamp(), [0, 0.265, 0.0]); void sh; void lamp; const pit = S.add(T.gravel(0.7, 0.3, 9)); pit.position.copy(off(d, 0.2, -1.6)); face(F, E.at);
+    const F = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }), sh = Q.held(F, S.add(T.shovel()), 0.62), lamp = pin(F, BONE.head, T.headlamp(), [0, 0.265, 0.0]); void sh; void lamp; const pit = S.add(T.gravel(0.7, 0.3, 9)); pit.position.copy(off(d, 0.2, -1.6)); face(F, E.at); Q.level(E, F);
     S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1); yield* lines('Joan: That’s my jacket.', 'It was on the nail.', 0.5, 'Joan: What month have you got?', 'April.', 0.5); F.see(V(d.x + 3, E.at.y + 4, d.z)); yield* S.wait(1.1); F.see(E.at);
     F.do('give'); yield* S.line('Joan: Read it at home.'); yield* S.press('Take it'); const c = T.slip(); yield* Q.read(E, arm, c, 'Give up'); yield* lines('It’s backward.', 'Joan: You’re backward.', 0.5);
     F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* S.line('Joan: Yours is drying up.'); F.see(E.at); yield* lines('Joan: Go down from the top. Wet, it takes you home.', 0.6); yield* S.fade(1, 0.9);
   }
 
-  // ---- Back down to the road, and what the brakes and the gears do, before the hill is asked of them. ----
-  function* feel1() { set({ hour: 15.8, side: 'there' }); yield* feel(D, Q); }
+  // ---- Back through town from Emil's, to the road the third is on: what the brakes and the gears do, before the hill is asked of them. (It came after Joan until 2027-01-01: down the hill into town, and then put back at its top to ride the same road again.) ----
+  function* feel1() { set({ hour: 11.2 }); yield* feel(D, Q); }
 
   // ---- From the top of the hill to Emil's hole, and the year changing under you. ----
   function* down() {
@@ -144,5 +153,5 @@ export function steps(D, { look = false } = {}) {
     S.wide(true); const from = off(W0, 7.5, 3.2, 1.7), to = off(W0, 9.5, 4.2, 2.6), aim = off(W0, 0.6, -0.1, 0.55); D.near(false); E.shut = true; yield; const you = D.folk(YOU, e.x, e.z, W0.face + PI); you.see(V(last.x, y, last.z)); Q.on(you, { here: true }); yield* S.shot([from, aim, 40], [to, aim, 38], 6.5); yield* S.fade(1, 1.4); void lerp;
   }
 
-  return [{ id: 'shed', run: shed }, { id: 'splash', run: splash }, { id: 'fill', run: fill }, { id: 'walt', run: walt }, { id: 'three', run: three }, { id: 'dee', run: dee }, { id: 'feel', run: feel1 }, { id: 'down', run: down }];
+  return [{ id: 'shed', run: shed }, { id: 'splash', run: splash }, { id: 'fill', run: fill }, { id: 'walt', run: walt }, { id: 'feel', run: feel1 }, { id: 'three', run: three }, { id: 'dee', run: dee }, { id: 'down', run: down }];
 }

@@ -67,7 +67,7 @@ export const NOTES = {
   'book.fill': R('You look in the first pothole, see last fall, and fill it with gravel.', 'the first rule: half a year behind.'),
   'book.walt': R('Emil sits by his pothole and won’t have it filled. His wife is in it.', 'Emil’s lunch (chapter three) and his pothole (chapter five).'),
   'book.feel': R('A ride down, learning front and back brakes.'),
-  'book.climb': R('A climb, learning gears and hopping two planks.'),
+  'book.climb': R('Two planks to hop on the flat, then the hill in an easier gear, up to a pothole with water in it.'),
   'book.three': R('You can’t see the bottom of this one. You said you’d fix it, so you can get in. You go through.', 'the rule: you get in if you said you’d fix it; Edie says it again in January, and you tell Pim in April.'),
   'book.meet': R('October. Joan, not missing yet, says it is her jacket and that the puddle is drying.', 'come home before it dries; the jacket that goes round.'),
   'book.down': R('Down the hill through every puddle, and home. Emil asks whether she was in the chair.', 'Emil and Bea.'),

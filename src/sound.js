@@ -194,6 +194,7 @@ export function createSound() {
     play(pick('prop_' + kind), ctx.currentTime + at, { rate: rate * rnd(1 - spread, 1 + spread), vol: vol * (TRIM[kind] ?? 1) * rnd(0.88, 1.06), pan, wet });
     return true;
   }
+  let capAt = -1;
   const mallet = (freq, vol, at = 0, wet = 0.15) => prop('mallet', vol, { rate: freq / 880, at, wet, spread: 0 });
   // One of the made recordings (recorded.js), out in the world with its own brightness. False while there is none: what comes after it stands in.
   // dist, in metres, makes it softer, duller and more of an echo.
@@ -1135,6 +1136,8 @@ export function createSound() {
       });
     },
     ding() { if (mallet(1760, 0.13)) return; blip({ type: 'sine', freq: 1760, len: 0.16, vol: 0.12, wet: 0.15 }); },   // a stroke of work that landed just right
+    // Caps coming in: the cap Finn recorded, dropped and settling (2027-01-01). Two at once are one; till it is here, the two notes it was.
+    caps() { const t = ctx?.currentTime ?? 0; if (t - capAt < 0.3 && t >= capAt) return; capAt = t; if (!made('cap_get', 1, { spread: 0.02, wet: 0.1 })) this.coin(); },
     coin() { if (mallet(1320, 0.12)) return void mallet(1980, 0.12, 0.07); blip({ type: 'sine', freq: 1320, to: 1980, len: 0.12, vol: 0.16, wet: 0.15 }); },
     go() { [0, 0.14].forEach(at => blip({ type: 'square', at, freq: 880, len: 0.09, vol: 0.12 })); },
     bonk() {        // riding into something: a thud and the whole bike clanking

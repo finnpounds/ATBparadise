@@ -71,7 +71,7 @@ import { toMenu } from './menu.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp, roomOf } from './unlimited.js';
 import { createBoardBench } from './boardbench.js';
-import { rolled, LUBED_POWER, KIT_WORTH, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
+import { rolled, LUBED_POWER, KIT_WORTH, knock, wearOff, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { take as tuckedIn } from './tucked.js';
 import { FED_POWER, SMOKES, SUGAR, coffeeLift } from './snacks.js';
@@ -3712,7 +3712,7 @@ const mountGames = SECOND && !IN_STORY ? null : window.mountGames = createMountG
 const horseJobs = SECOND && !IN_STORY ? null : createHorseJobs({ world, herds: HERDS, courses: HORSE_PLACES, state, stock: livestock,
   tell: (kind, n) => { missionsAt = -1; sound.coin(); toast(kind === 'post' ? `Letter ${n} in the box, ${3 - n} to go.` : `Showing off: ${n} of 3.`, 3); save(); },
   done(job, n, finder) {
-    missionsAt = -1; state.caps += HORSE_PAY; sound.coin(); save();
+    missionsAt = -1; state.caps += HORSE_PAY; sound.caps(); save();
     if (finder) return speak('Horses', 'You have the horse finder', `That's ${n} horse missions done. From now on every horse shows on your map and minimap, on every island. +${HORSE_PAY} caps`, 11);
     speak('Horses', `Done: ${job.name}`, `+${HORSE_PAY} caps.${n < FINDER ? ` ${FINDER - n} more horse mission${FINDER - n > 1 ? 's' : ''} and you get the horse finder.` : ''}`, 8);
   } }), letterbox = horseJobs && createLetterbox(scene, world);
@@ -4497,7 +4497,7 @@ function storyFrame(dt, at) {
     moveOn();
     if (!BARE) for (const e of tours.reach(state, world.TOURS, at.x, at.z)) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
-      sound.coin(); missionsAt = -1; save();
+      sound.caps(); missionsAt = -1; save();
     }
     if (!second && !JUST_KEN && !HURRY) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
     const isles = openIsles(state, MAP_ID, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
@@ -4572,7 +4572,7 @@ function storyEvents(list) {
     else if (e.kind === 'ring') { if (!sceneHolds()) sound.bell(1500); }
     else if (e.kind === 'board') toast(`New on the board: ${e.names.join(', ')}.`, 5);
     else if (e.kind === 'train') ghostTrain.call(1);
-    else afterScene(() => { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); });
+    else afterScene(() => { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.caps(); });
   }
   if (list.length) { missionsAt = -1; save(); }
 }
@@ -4834,7 +4834,7 @@ function collect(px, pz, v, marks = []) {
     state.capsGot.push(i);
     state.caps++;
     hideCap(i);
-    sound.coin();
+    sound.caps();
     save();
   });
   // Litter: ride or walk over it, not too fast, to pick it up. A cap for every fifth piece, more for the lot; a can
@@ -4850,7 +4850,7 @@ function collect(px, pz, v, marks = []) {
     if (l.kind === 'can') state.empties = (state.empties || 0) + 1;
     state.caps += pay;
     toast(`Picked up ${world.LITTER_KINDS[l.kind]} · ${n}/${world.LITTER.length}${all ? ', every last piece!' : ''}${pay ? ` · +${pay} cap${pay > 1 ? 's' : ''}` : ` · a cap every ${world.LITTER_EVERY}`}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
-    sound.pickup();
+    pay ? sound.caps() : sound.pickup();
     save();
   });
   // And what a good time left behind, where a repair has brought someone (repairs.js): the same, and a cap when the spot is tidy.
@@ -4858,7 +4858,7 @@ function collect(px, pz, v, marks = []) {
     const tidy = repairs.pickUp(state, l);
     activities.reachDown();
     toast(`Picked up ${world.LITTER_KINDS[l.kind]}${tidy ? ' · that’s the last of it here · +1 cap' : ''}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
-    sound.pickup();
+    tidy ? sound.caps() : sound.pickup();
     save();
   }
   // Race plates on the trees: ride up to the trunk to take one down.
@@ -4872,7 +4872,7 @@ function collect(px, pz, v, marks = []) {
     const all = state.plates.length === world.PLATES.length, pay = world.PLATE_PAY + (all ? world.PLATE_SET : 0);
     state.caps += pay;
     found(`Race plate #${p.n}`, `${p.race} · ${state.plates.length} of ${world.PLATES.length} plates${all ? `, the whole set! +${pay} caps` : ` · +${pay} caps`}`);
-    sound.pickup();
+    sound.caps();
     save();
   });
   world.SUMMITS.forEach((s, i) => {
@@ -5135,7 +5135,7 @@ function hangUp() {
   earn(pay, `${list.length > 1 ? `${list.length} legends` : list[0].name} up on the wall`);
   speak('Home', list.length > 1 ? `${list.length} legends on the wall` : `${list[0].name}, on the wall`, n === LEGENDS.length ? `That is every legend there is, ${n} of ${n}, in gold frames. +${pay} caps, ${SET_PAY} of them for the set.`
     : `In a gold frame on the front of the garage, and on the wall inside. +${pay} caps. ${n} of ${LEGENDS.length} legends hung.`, 9);
-  sound.aura(); sound.coin();
+  sound.aura(); sound.caps();
   legendPics();
   missionsAt = -1;
   save();
@@ -5422,7 +5422,7 @@ function helpMenu(r) {
       thanks += ` And take this ${title(part)}, it's been rattling about in my bag.`;
     }
     speak(r.name, `Helped ${r.name}: +${pay} caps`, `“${thanks}”`, 8);
-    sound.coin();
+    sound.caps();
     save();
   } })).concat(theirBike(r)));
 }
@@ -6075,7 +6075,7 @@ const dareEl = document.getElementById('dare'), takeoff = [0, 0];
 let dareSaid = '';
 const dares = createDares({ world, map: MAP_ID, state, say: words => toast(words, 5),
   won(d, { pay, side, n, of, said, t }) {
-    sound.coin();
+    sound.caps();
     found(d.title, `${said ? `${said}. ` : ''}${d.won} · ${n} of ${of} dares · +${pay} caps${side ? `, every one in ${side} done` : ''}`);
     save();
   } });
@@ -6086,7 +6086,7 @@ window.dares = dares;
 // The sheepdog trials (sheepdog.js), on a map that has them: you on the bike are the dog.
 const trials = !dogTrials.FIELD || SECOND ? null : dogTrials.createTrials({ state, left: why => toast(why, 5), gate: n => { sound.coin(); toast(n < dogTrials.GATES.length ? 'Through the first. Now the other.' : 'Both gates. Now the pen, and slowly.', 4); },
   won({ t, first, beat, pay, best }) {
-    sound.coin();
+    pay ? sound.caps() : sound.coin();
     found('That’ll do', `${dogTrials.clock(t)}, all five in the pen${best && t < best ? `, ${(best - t).toFixed(1)} s better than you were` : ''}${pay ? ` · +${pay} caps` : ''}`);
     talkCard('Effie', beat ? 'That’s faster than Fly. Don’t tell her. She’s got the tractor.' : first ? 'That’ll do. That’s the highest thing you can say to a dog.' : t < dogTrials.FLY ? 'You’re getting worse at being a person, you know.' : 'That’ll do.');
     save();
@@ -6149,14 +6149,14 @@ function awardsNow(dt) {
   gathered(state);
   for (const e of out) {
     if (e.kind === 'did') awardLines.push(`Today ✓ ${e.act.icon} ${e.act.name} · ${e.n}/${e.all}`);
-    else if (e.kind === 'trophy') { awardLines.push(`Trophy ${e.trophy.medal} ${e.trophy.name}${e.pay ? ` +${e.pay} caps` : ''}`); sound.coin(); }
+    else if (e.kind === 'trophy') { awardLines.push(`Trophy ${e.trophy.medal} ${e.trophy.name}${e.pay ? ` +${e.pay} caps` : ''}`); sound.caps(); }
     else if (e.kind === 'case') speak('Trophies', `The trophy case is open`, `${e.n} trophies already, for what you've done so far: +${e.pay} caps. The Book tab has the case, and today's sheet.`, 9);
     else if (e.kind === 'lost') awardLines.push(e.text);
-    else if (e.kind === 'daily') { speak('Today', e.award.name, `${e.award.how}. +${e.pay} caps`, 7); sound.coin(); }
+    else if (e.kind === 'daily') { speak('Today', e.award.name, `${e.award.how}. +${e.pay} caps`, 7); sound.caps(); }
     else if (e.kind === 'step') {
       speak('Today', `${e.step.medal} ${e.step.name}!`, e.step.id === 'true' ? `Every single thing there is to do here, in one day: ${e.n} of ${e.all}. +${e.pay} caps.`
         : `${e.n} things done today. +${e.pay} caps.${(n => n ? ` ${n.name} at ${Math.min(n.need, e.all)}.` : '')(AWARD_STEPS[AWARD_STEPS.indexOf(e.step) + 1])}`, 9);
-      sound.coin();
+      sound.caps();
     } else if (e.kind === 'day') {
       const page = closePage(state, e.sheet, pageMore({ n: e.n, all: e.all, clifford: e.clifford, place: e.place }));
       if (page && e.why === 'sleep') pageDue = performance.now() + 2500;   // read in the morning, once the sun is up
@@ -6202,7 +6202,7 @@ function localsNow(dt) {
       speak(a.name, `Done: ${e.lead.go}`, `${e.lead.ok} +${e.pay} caps`, 8);
       if (e.next) mission(a.who, e.next.go, e.next.say);
       else speak(a.who, `Back to ${a.who}`, `That's all three. ${a.who} has your ${a.name} stamp.`, 7);
-      sound.coin();
+      sound.caps();
       const w = want(state, a);
       if (w && state.tracked === `local:${a.id}` && (!state.waypoint || state.waypoint.for === state.tracked)) setWaypoint(w.x === undefined ? null : { x: w.x, z: w.z });
     }
@@ -6212,24 +6212,23 @@ function localsNow(dt) {
 }
 // Which way (dx, dz) points, as a compass word: north is -z, east +x (as the maps have it).
 const compass = (dx, dz) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8];
-// A trick's caps: double with a beer in you.
-// Several in one jump: each is its own trick on the list and in the line, all on one card, and every one after the first pays a cap more.
+// Tricks pay no caps (Finn, 2027-01-01: "no caps for tricks. that makes it farmable"): a card, the trick list and the line. The number each comes with is how big it was; nothing reads it.
+// Several in one jump: each is its own trick on the list and in the line, all on one card.
 function tricks(done) {
   if (done.length === 1) return trick(...done[0]);
-  let caps = done.length - 1, more = '';
-  for (const [c, why] of done) {
+  let more = '';
+  for (const [, why] of done) {
     state.tricks = (state.tricks || 0) + 1;
-    const m = trickLanded(state, why);
-    caps += c + m.extra; more = more.replace(/ Line of \d+\./, '') + m.say;
+    more = more.replace(/ Line of \d+\./, '') + trickLanded(state, why);
     dares.trick(why, bike.x, bike.z);
   }
-  earn(trickPay(state, caps), `${done.map(([, why]) => why.replace('!', '')).join(' + ')}!${state.buzz > 0 ? ' Double, with the beer.' : ''}${more}`);
+  toast(`${done.map(([, why]) => why.replace('!', '')).join(' + ')}!${more}`); save();
 }
 function trick(caps, why) {
   state.tricks = (state.tricks || 0) + 1;            // counted for the story
-  const more = trickLanded(state, why);              // the trick list (first time pays more) and the line it joins
+  const more = trickLanded(state, why);              // the trick list and the line it joins
   dares.trick(why, bike.x, bike.z);
-  earn(trickPay(state, caps + more.extra), (state.buzz > 0 ? `${why} Double, with the beer.` : why) + more.say);
+  toast(why + more); save();
 }
 // Something broke on your bike: say what, and how it rides now.
 function broke() {
@@ -6242,7 +6241,7 @@ function broke() {
 function earn(caps, why) {
   state.caps += caps;
   toast(`${why} +${caps} cap${caps === 1 ? '' : 's'}`);
-  sound.coin();
+  sound.caps();
   save();
 }
 // What both maps show: workshops found, sprint starts (blue; grey once ridden; gold under par),
@@ -6443,6 +6442,7 @@ function openBox(b) {
   const cards = opened = [], was = state.caps;
   for (const s of things) handOver(s, b.drop ? `${tuckedIn(state, b.drop)} · more turn up as you ride` : '');
   opened = null;
+  if (b.lock || state.caps > was) setTimeout(() => sound.caps(), 700);      // and the caps in it, after the lid and the find
   if (cards.length === 1) found(...cards[0]);
   else {                                  // each with what it is and how good, and the caps for the lot
     const brief = note => { const w = note.split(' · '), k = w.findIndex(q => q.endsWith('%')); return w.slice(0, k < 0 ? 1 : k + 1).filter(q => !/makes/.test(q)).join(', '); };
@@ -6645,7 +6645,7 @@ const yearGrow = BARE ? await import('./year/growing.js') : null;           // a
 const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      // Story mode's own people teach in it
 school = SECOND && !BARE || HURRY ? null : createSchool({ bench: benchNearest, story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
-treeView = (school || HURRY) && createTreeView({ state, scene, renderer, camera, tree: school?.tree ?? (() => null), fresh: school?.fresh ?? (() => new THREE.Group()), still: pausedStill, day: () => daylight().day > 0.35,
+treeView = !(school || HURRY) ? null : createTreeView({ state, scene, renderer, camera, tree: school?.tree ?? (() => null), fresh: school?.fresh ?? (() => new THREE.Group()), still: pausedStill, day: () => daylight().day > 0.35,
   go: { learn: learnSkill, drop: q => { school?.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school?.eat, told: yearFolk, things: BARE, trees: !SECOND || BARE, save, bought: () => { sound.coin(); sound.surge(true); }, why: school?.why ?? (() => ''), where: school?.where ?? (() => null) } });
 window.school = school; window.treeView = treeView;
 // Decks, trucks, wheels and bearings for the boards (boardbench.js).
@@ -6866,7 +6866,7 @@ function crashFrame(dt, pad) {
   minimap.draw(bike, mapMarks(false), []);
   renderer.render(scene, camera);
 }
-const PAID_ROLL = 30 / US.FT;             // a skid, or pedalling backwards on a fixed gear, pays a cap for each of these
+const PAID_ROLL = 30 / US.FT;             // a skid, or pedalling backwards on a fixed gear, counts as a trick from here
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, slow = 0, trail = '';
 let sinceTune = 0, sinceSave = 0;
 let footCamera = null;   // the way the camera looked on foot, for the first frame back on the bike
@@ -6913,7 +6913,7 @@ function sprintDone(run, raced, hush) {
   const pay = (best == null ? 5 : t < best ? 2 : 0) + (gold ? 5 : 0) || 1;
   if (!raced) {
     state.caps += pay;
-    if (r.fastest || gold) sound.coin();
+    sound.caps();
     save();
     return hush || runSign(s.name, t, r, `${par ? 'under par · ' : ''}+${pay} cap${pay === 1 ? '' : 's'}`);
   }
@@ -8203,7 +8203,7 @@ renderer.setAnimationLoop(now => {
   if (farCups) {
     farCups.frame(now / 1000, camera.position);
     const w = activities.para() && activities.walker()?.position, c = reachCup(state, w || { ...here(), y: 0 }, w ? 'wing' : boating.on() ? 'boat' : '');
-    if (c) { sound.coin(); speak('', c.head, `${c.text} +${c.pay} caps`, 8); save(); }
+    if (c) { sound.caps(); speak('', c.head, `${c.text} +${c.pay} caps`, 8); save(); }
   }
   if (!wrenSeat && repairs.on(state) && wrenHere(state)) wrenSeat = activities.seat({ x: YOURS.x, z: YOURS.z, y: world.height(YOURS.x, YOURS.z) + SEAT - 0.1, a: YOURS.yaw, n: 'the chair by Wren' });   // (wren.js)
   atWork(activities.game() === 'work');
@@ -8303,7 +8303,7 @@ renderer.setAnimationLoop(now => {
     riding.yaw += Math.PI;
     toast(handed, 6);
   }
-  // A skinny ridden from one end to the other without coming off pays like a trick.
+  // A skinny ridden from one end to the other without coming off is a trick.
   {
     const on = bike.grounded && world.SKINNIES.length ? world.onSkinny(bike.x, bike.z) : null;
     if (on && on.u > on.skinny.ramp + 0.3 && on.u < on.skinny.len - on.skinny.ramp - 0.3) {
@@ -8317,10 +8317,9 @@ renderer.setAnimationLoop(now => {
     }
   }
   const done = [];
-  if (bike.trick) {                                   // a trick landed: a cap for each
-    const caps = t => /flip!$/.test(t) ? /^Double/.test(t) ? 6 : 3 : /^Double/.test(t) || t === 'Tailwhip!' ? 2 : 1;
+  if (bike.trick) {                                   // a trick landed
     const name = t => t === 'tabletop' ? 'Tabletop!' : t === 'nose-pivot' ? 'Nose-pivot!' : t === 'whip' ? 'Whip!' : t;
-    done.push(...[...(bike.combo ?? []), bike.trick].map(t => [caps(t), name(t)]));
+    done.push(...[...(bike.combo ?? []), bike.trick].map(t => [1, name(t)]));
     bike.trick = ''; bike.combo = [];
   }
   if (bike.grounded && !wasGrounded && riding.air >= 0.9) done.push([1, `Big air, ${riding.air.toFixed(1)} s!`]);
@@ -8511,14 +8510,14 @@ renderer.setAnimationLoop(now => {
     if (done >= 3) toast(`Line of ${done} tricks.`);
     if (done >= 5) skills.hit('line5');
   }
-  // A skid (straight, or thrown out sideways) pays a cap for every 10 m it lasts, up to three.
+  // A skid (straight, or thrown out sideways) is a trick from 10 m.
   if (bike.skid && bike.grounded && speed > 1) skidRun += speed * dt;
   else if (!bike.skid) {
     if (skidRun && !bike.looped) record(state, 'skid', skidRun);
     if (skidRun >= PAID_ROLL && !bike.looped) trick(Math.min(3, Math.floor(skidRun / PAID_ROLL)), `Skid, ${US.feet(skidRun)}!`);
     skidRun = 0;
   }
-  // Pedalling a fixed gear backwards (the stick pulled back while stopped) pays a cap for every 10 m, up to three.
+  // Pedalling a fixed gear backwards (the stick pulled back while stopped) is a trick from 10 m.
   const backwards = T.fixed && bike.grounded && bike.vx * Math.sin(bike.heading) + bike.vz * Math.cos(bike.heading) < -0.5 && !bike.backing;
   if (backwards) backRun += speed * dt;
   else {

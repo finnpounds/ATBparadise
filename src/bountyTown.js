@@ -70,7 +70,7 @@ export function createBountyTown({ scene, state, sound, menu, award, speak, toas
         else if (e.kind === 'step') { sound.pickup(); speak('', e.job.title, e.step.ok, 7); toast(`${e.next.goal}.${e.next.gentle ? ' Easy on the landings.' : ''}`, 6); if (was === idOf(e.key)) track(was, true); }
         else {
           const b = B.boardOf(e.key), [slot, id] = e.keep; award({ slot, id, condition: 1 }, `${b.name} board`); if (e.key.startsWith(`${MAP_ID}/`)) redraw(b);
-          speak('', e.job.title, `${e.step.ok} +${e.pay} caps${e.half ? ', half of it' : ''}`, 10); sound.coin();
+          speak('', e.job.title, `${e.step.ok} +${e.pay} caps${e.half ? ', half of it' : ''}`, 10); sound.caps();
           if (was === idOf(e.key)) { const far = q => q.at ? Math.hypot(q.at.x - x, q.at.z - z) : 1e9, next = B.open(state).sort((p, q) => far(p) - far(q))[0]; letGo(was, e.at); if (next) track(idOf(next.key), true); }      // on to the nearest other you took
         }
       }

@@ -195,7 +195,7 @@ export function createHurry(d) {
 
   // ---- The camp ----
   const CAMP = N?.camp, spot = ([x, z]) => ({ x: CAMP.x + x, z: CAMP.z + z }), night = i => !!N && H.step === N.steps[i];
-  function sitDown() { const bare = N.leg === 1 && ready.on(H) && (ready.missing(state).some(n => n.id !== 'room') || !!packed(state)); H.step = N.steps[2]; keep(); asked(() => film('camp', () => { if (state.clock > 5 && state.clock < 20.4) d.hour(20.4); lookFire(); if (bare) say(...ready.LENT, 6); setTimeout(swapMenu, bare ? 5000 : 1100); })); }
+  function sitDown() { const bare = N.leg === 1 && ready.on(H) && !!packed(state); H.step = N.steps[2]; keep(); asked(() => film('camp', () => { if (state.clock > 5 && state.clock < 20.4) d.hour(20.4); lookFire(); if (bare) say(...ready.LENT, 6); setTimeout(swapMenu, bare ? 5000 : 1100); })); }
   const swapMenu = () => { if (H.lent || H.asked) return; lookFire(); flip(`Swap bikes for the ${N.leg === 3 || N.stay ? 'morning' : 'ride down'}?`, [...L.friends(H).map(who => ({ bike: L.bikeOf(H, who).build, label: `Ride ${who}’s`, note: L.bikeOf(H, who).note, go() { H.asked = who; H.swap = who; keep(); say(who, L.bikeOf(H, who).lend, 6); } })), { bike: state.build, label: 'Ride mine', note: N.leg === 1 ? 'You’ve only just finished it' : 'It’s how you like it', go() { H.asked = 'mine'; keep(); say('Hetty', 'Fair.', 3); } }], { take: 'Ride this one' }); };
   const lookFire = () => lookAt(CAMP, 0.8, 7, 2);
   // From beside you, not through you: a little to your right. left: how far to its left to look, so that the card covers nothing.

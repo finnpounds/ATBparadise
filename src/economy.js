@@ -22,7 +22,7 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 6, frontShifter: 4,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3,
   rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, adapter: 3, light: 10, kickstand: 5,
-  rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10, post: 9, fenders: 8, bottle: 3, pump: 4, trailer: 30, fork: 14 };
+  rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10, post: 9, fenders: 8, bottle: 3, pump: 4, trailer: 60, fork: 14 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6, DECAL_PRICE = 2;   // a paint job is paid once a visit to a workshop; decals alone cost less
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
 // The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing, or the wheel size), truing the wheels.
@@ -33,8 +33,7 @@ export const COFFEE_LASTS = 180;    // seconds of extra power from one coffee
 
 // Beer and cigarettes, sold with the other supplies at the co-op and the sheds (shopkeep.js fridge), used when stopped (Enter) or from the
 // parts screen. Timers run only while riding, as coffee's does.
-// A beer: tricks (wheelies, manuals, skids, tabletops, nose-pivots, big air) pay double while the buzz lasts,
-// and a thrown disc or a slingshot's aim wobbles more. Each beer adds four minutes, up to ten.
+// A beer: while the buzz lasts a thrown disc or a slingshot's aim wobbles more. Each beer adds four minutes, up to ten.
 // A cigarette: the aim is steadier for five minutes (half the slingshot's drift, less disc scatter, a slower
 // mini golf meter), but each one takes a fifth off the legs' sprint reserve, up to half of it, and that comes
 // back over five minutes of riding per cigarette.
@@ -101,9 +100,8 @@ export function wearOff(state, dt) {
   state.lungs = Math.max(0, (state.lungs || 0) - LUNGS_BACK * dt);
   wearOffMore(state, dt);                              // high and fed (snacks.js)
 }
-// How much the aim shakes (1 is sober and smoke-free), and what a trick pays.
+// How much the aim shakes (1 is sober and smoke-free).
 export const shake = state => (state.steady > 0 ? 0.5 : 1) * (state.buzz > 0 ? 1.6 : 1);
-export const trickPay = (state, caps) => Math.round(caps * (state.buzz > 0 ? 2 : 1) * (state.high > 0 ? 1.5 : 1));   // high, half as much again
 
 // A repeatable run of "random" numbers from a seed, so a shelf is the same every time you look at it.
 export function dice(seed) {

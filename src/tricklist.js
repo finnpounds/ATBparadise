@@ -1,11 +1,11 @@
 // The trick list and lines (Finn, 2026-12-20: jibs and tricks as "a really natural extension of the controls"). No rendering.
-// Every trick the riding pays for is on the list with how it is done; the first of each pays FIRST caps more. Tricks strung
+// Every trick the riding counts is on the list with how it is done. None pays caps (Finn, 2027-01-01). Tricks strung
 // together without a foot down are a line, as in kendama: each move after the first within GAP seconds of the last one
-// (the clock stops while the bike is in the air, on one wheel, in a stall or rolling fakie) makes it longer, and a line
-// pays a cap more at each of LINE_PAYS moves. main.js calls landed() where a trick is paid and tick() every frame.
-export const FIRST = 2, GAP = 3, LINE_PAYS = [3, 5, 8, 12];
+// (the clock stops while the bike is in the air, on one wheel, in a stall or rolling fakie) makes it longer.
+// main.js calls landed() where a trick is landed and tick() every frame.
+export const GAP = 3;
 
-// [id, name, how it is done with a controller, what its payout's words start with]
+// [id, name, how it is done with a controller, what its card's words start with]
 export const TRICKS = [
   ['wheelie', 'Wheelie', 'Stick back while pedalling, 80 ft', 'Wheelie'],
   ['manual', 'Manual', 'Stick back while coasting, 50 ft', 'Manual'],
@@ -64,7 +64,7 @@ export const TRICKS = [
   ['stoppieturn', 'Stoppie turn', 'Rolling in a stoppie, ease the front brake to a light pull and steer: round the corner on the front wheel', 'Stoppie turn'],
 ];
 
-// Which trick a payout's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").
+// Which trick a card's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").
 export function which(why) {
   let best = null;
   for (const t of TRICKS) if (why.startsWith(t[3]) && (!best || t[3].length > best[3].length)) best = t;
@@ -74,22 +74,21 @@ export function which(why) {
 const line = { n: 0, idle: 0, ids: [] };
 export const lineNow = () => line.n;
 
-// A trick was landed. Returns what more it pays and what to say after its name.
+// A trick was landed. Returns what to say after its name.
 export function landed(state, why) {
   const t = which(why);
-  let extra = 0, say = '';
+  let say = '';
   if (t) {
     const list = state.trickList ??= {};
-    if (!list[t[0]]) { extra += FIRST; say += ` New trick: ${t[1]}.`; }
+    if (!list[t[0]]) say += ` New trick: ${t[1]}.`;
     list[t[0]] = (list[t[0]] || 0) + 1;
   }
   line.n++; line.idle = 0; if (t) line.ids.push(t[0]);
   if (line.n >= 2) {
     say += ` Line of ${line.n}.`;
-    if (LINE_PAYS.includes(line.n)) extra++;
     if (line.n > (state.trickLine || 0)) state.trickLine = line.n;
   }
-  return { extra, say };
+  return say;
 }
 
 // Every frame: `busy` while a move is going on (in the air, on one wheel, stalled, fakie, skidding), `broke` for a foot

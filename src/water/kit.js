@@ -123,6 +123,11 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
         if (on > 0 && on < 14 && side < 16 || k > at[n] + 9) { missed.add(H); pull = back(at[n] - 14); Q.says(words); }      // round it, or across a bend and past it
       } });
     },
+    // The crew's lean-to in the square, with what hangs in it: there on the way to it and on the way from it too, not only once you stand in it. full: false: what was on the nails is taken.
+    leanto(full = true) {
+      const p = D.P.shed, o = S.add(T.shed()); o.position.copy(D.ground(p.x, p.z)); o.rotation.y = p.face; o.updateMatrixWorld(true); const at = (x, y, z) => o.localToWorld(V(x, y, z));
+      const hang = (t, x, y, z = -0.52) => { S.add(t); t.position.copy(at(x, y, z)); t.rotation.y = p.face; return t; }; return full ? { o, at, jacket: hang(T.jacket(), -0.75, 1.68), radio: hang(T.radio(), -0.02, 1.6), list: hang(T.list('new hire', D.P.threeIs), 0.6, 1.53) } : { o, at };
+    },
     // The two chairs by the second hole. first, second: which sides each is on; who sits is the scene's.
     chairs(first = { here: true, there: true }, second = { there: true }) {
       const p = D.P.walt, a = D.off(p, 0, 0.42), c = D.off(p, 0, -0.42), put = (o, q, web, other) => { const m = S.add(T.lawnChair(web, other)); m.position.copy(q); m.rotation.y = p.face; return Q.on(m, o); };
@@ -206,6 +211,8 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     // Something long held in somebody's two hands, as they hold it: from the lower hand up through the other.
     held(F, o, along = 0.4, dir = 1) { const p = V(0, 0, 0), q = V(0, 0, 0), up = V(0, 1, 0); S.par((function* () { for (;;) { yield; F.hand(0, p); F.hand(1, q); const d = q.clone().sub(p).multiplyScalar(dir).normalize(); o.quaternion.setFromUnitVectors(up, d); o.position.copy(dir > 0 ? p : q).addScaledVector(d, -along); } })()); return o; },
     face(F, p) { F.want.face = D.toward(F.want.x, F.want.z, p.x, p.z); F.see(p); },
+    // Eyes that have somebody's face a little above the middle, on a slope too: looked over, they stood behind their own words.
+    level(E, F, k = 0.13) { const h = Q.head(F), p = Math.atan2(h.y - E.at.y, Math.hypot(h.x - E.at.x, h.z - E.at.z)) - k; E.pitch = p; E.face(E.yaw, p); },
     head: F => V(F.want.x, (F.y ?? height(F.want.x, F.want.z)) + (F.want.sit ? 1.2 : 1.5), F.want.z),
     tag(F, words) { return pin(F, BONE.chest, nameTag(words), [-0.07, 0.36, 0.2], [-0.08, 0, 0]); },
   };
