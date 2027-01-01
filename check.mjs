@@ -1814,13 +1814,13 @@ console.log('\nRiding moves on flat pavement:');
 // Learning the map and the menus (howto.js): one line in a calm moment, never for something already opened, never over something else, gone for good once done, and twice at most if it is left alone.
 {
   const { createLessons, MENUS, TIMES } = await import('./src/howto.js'), knows = { jobs: 1 }, told = {}, seen = [];
-  const next = createLessons(Object.keys(MENUS), { knows: () => knows, told: () => told, can: id => id !== 'lamp' && (!['roll', 'isles'].includes(id) || knows.map) });
+  const next = createLessons(Object.keys(MENUS), { knows: () => knows, told: () => told, can: id => id !== 'lamp' && (!['bike', 'roll', 'isles'].includes(id) || knows.map) });
   let was = null; const run = (s, quiet, f) => { for (let t = 0; t < s; t += DT) { const id = next(DT, quiet); if (id && id !== was) seen.push(id); was = id; if (id && f?.(id)) return; } };
   run(60, false); const loud = seen.length; run(600, true); const alone = seen.filter(i => i === 'map').length, others = seen.filter(i => i !== 'map').length;
-  told['menu:map'] = 0; for (let k = 0; k < 3; k++) run(600, true, id => (knows[id] = 1)); const after = seen.length; run(600, true);
+  told['menu:map'] = 0; for (let k = 0; k < 4; k++) run(600, true, id => (knows[id] = 1)); const after = seen.length; run(600, true);
   console.log(`  learning the menus: ${seen.join(', ')}`);
   expect(!loud && alone === TIMES && !others, 'a line about the map comes over something else, too often, or for what is not open yet');
-  expect(seen.slice(-3).join() === 'map,isles,roll' && seen.length === after && !seen.includes('jobs'), 'a line about a screen comes back once it has been opened, or never comes');
+  expect(seen.slice(-4).join() === 'map,isles,bike,roll' && seen.length === after && !seen.includes('jobs'), 'a line about a screen comes back once it has been opened, or never comes');
 }
 
 // Learning a thing by doing it (coach.js): one control at a time, each in the words of what you hold, up till it is done, never for something already known, and let be after a few goes.
@@ -4713,6 +4713,16 @@ if (OPEN.includes(MAP_ID)) {
     console.log(`  cat treats: ${bag ? `${bag.name} at the corner store, ${bag.price} caps for ${cat.treats}` : 'NOT SOLD'}; one gets a cat in the basket or on your shoulders`);
     expect(bag && cat.treats === SN.TREATS.n && RIDER.includes('treats') && st.treats === 0, 'cat treats are not sold, not in the rider save, or left behind by unlimited inventory');
   }
+  // A stem bag straps to any bar (Finn, 2027-01-01: "the Loon Lake nosebags should work on most bars"): on every bar, in the stand too, and on a bike whose other parts don't go together. And lists that deal
+  // racks and bags as one slot ask about each in its own place (slotFor): the mail, the swap meet and finds said no to every bag that doesn't go at the front.
+  { const { slotFor } = await import('./src/catalogue.js'), S = await import('./src/stand.js'), D = await import('./src/drops.js'), M = await import('./src/mailorder.js'), stems = PARTS.stembag.filter(q => q.type === 'stembag' && !q.base), no = [];
+    for (const [i, bar] of PARTS.bars.entries()) { const on = normalise({ ...STOCK, bars: bar.id }), odd = { ...normalise(STOCK), bars: bar.id };
+      for (const q of stems) if (why(slotFor('cargo', q.id), q, on) || normalise({ ...on, stembag: q.id }).stembag !== q.id) no.push(`${q.name} on the ${bar.name}`);
+      if (i % 20 === 0) for (const b of [on, odd]) { const at = { build: b, off: [] }; if (!S.goesOn(at, 'stembag', stems[0].id) || S.put(at, 'stembag', stems[0].id)?.build.stembag !== stems[0].id) no.push(`${stems[0].name} in the stand with the ${bar.name}`); } }
+    const has = (s, id) => STOCK[s] === id || slotFor(s, id) === 'stembag', found = stems.every(q => D.suits([normalise(STOCK)], 'cargo', q.id, has));
+    let bags = 0, sent = 0; for (let day = 0; day < 120; day++) for (const o of M.listing({ ...rider({ build: normalise(STOCK) }), owned: Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])), odo: day * 1e4, mailorder: undefined })) if (slotFor(o.slot, o.id) === 'stembag') { bags++; if (!o.fits) sent++; }
+    console.log(`  stem bags: ${stems.length} on ${PARTS.bars.length} bars, ${no.length} refused; as finds they ${found ? 'suit' : 'DO NOT SUIT'} a bike; ${sent} of ${bags} in the post fit`);
+    expect(!no.length && found && sent === bags, `a stem bag doesn't go on: ${no.slice(0, 3).join(', ') || 'found or by post'}`); }
   // Racks and bags (packing.js): five places at once, an old save's rear rack moved to the back, a bikepacking set's own frame bag;
   // found parts are seen riding along and weigh nothing, little things go in the little bags, a chosen place is kept, and the pile is left at a workshop.
   {
@@ -7325,6 +7335,7 @@ if (MAP_ID === 'homespoke') {
   expect(!own.length, `${own.join(', ')} rides a bike by itself: go through riding.js, or it won't feel as Explore does`);
   expect(/host\.riding\.step\(/.test(text('second/outdoors.js')) && /riding: \{ step: yourRide,/.test(text('main.js')) && /= yourRide\(/.test(text('main.js')), "Explore and the stories no longer ride by the same step");
   expect(/at = home \? -1 : talkTo\(/.test(text('main.js')) && !/nearWorkshop/.test(text('main.js').match(/function openParts[^]*?\n}/)[0]) && /slot = !tab \|\|/.test(text('workshop.js')), 'the parts screen has a Shop tab away from a counter, or opens on the tab of the last visit');
+  expect(!/bag/.test(text('main.js').match(/function openParts[^]*?\n}/)[0]) && /toBike\(\)/.test(text('year/bag.js')) && /\['tools', 'Tools'\]/.test(text('workshop.js')), 'in Story mode the parts button opens something other than your bike, or the tools have no tab there');
   { const shop = text('workshop.js'), block = shop.slice(shop.indexOf('const SHARED = {'), shop.indexOf('const pageOf')), rest = shop.replace(block, '') + text('apparel.js');
     const gone = [...block.matchAll(/\[([^\]]*)\]/g)].flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(q => q[1])).filter(q => !rest.includes(q));
     expect(block.length > 200 && !gone.length, `the parts screen's pages (SHARED) name headings that are not there: ${gone}`); }

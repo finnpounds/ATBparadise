@@ -2,7 +2,7 @@
 // what it has today, what it costs, and the post it comes in. No rendering: cell.js draws the shop, main.js counts the post on and hands the
 // parcel over (`tick`). It sells a part at a time, used or new, and no better than a story game has reached (loot.js cut); dearer than the
 // counter in town, as it comes to you. The list changes when every shop's shelf does (economy.js restock).
-import { PARTS, colourway, title, why } from './catalogue.js';
+import { PARTS, colourway, title, why, slotFor } from './catalogue.js';
 import { kept } from './resting.js';
 import { dice, price, restock } from './economy.js';
 import { clipless } from './apparel.js';
@@ -29,7 +29,7 @@ export function listing(state) {
     const id = colourway(slot, part.id, shade * 97), condition = wear < 0.3 ? 1 : Math.round((0.45 + 0.5 * roll()) * 100) / 100, own = part.id in state.owned[slot] || id in state.owned[slot];
     if (own || coming.some(o => o.slot === slot && o.id === id)) continue;
     const p = PARTS[slot].find(q => q.id === id), kind = condition === 1 ? 'new' : condition > 0.7 ? 'good' : 'worn';
-    out.push({ slot, id, condition, name: title(p), price: Math.max(1, Math.round(price(slot, condition, id) * MARK)) + POSTAGE, blurb: BLURB[kind][Math.floor(line * 4)], fits: why(slot, p, state.build) });
+    out.push({ slot, id, condition, name: title(p), price: Math.max(1, Math.round(price(slot, condition, id) * MARK)) + POSTAGE, blurb: BLURB[kind][Math.floor(line * 4)], fits: why(slotFor(slot, id), p, state.build) });
   }
   return out;
 }

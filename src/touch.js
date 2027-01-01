@@ -32,6 +32,7 @@ const STYLE = `
   body.touching.in-game #goal { display: none !important; }   /* in a game off the bike that line, two or three rows deep, lies where the objective was */
   body[data-pad]:not([data-pad="foot"], [data-pad="little"], [data-pad="seat"], [data-pad="glide"], [data-pad="horse"], [data-pad="motor"], [data-pad="ski"], [data-pad="skate"], [data-pad="aim"]) #touch .top button:not(:last-child) { visibility: hidden; }   /* a game off the bike: Menu (Esc) is the way out, the rest do nothing there */
   #touch .pad button.out { visibility: hidden; }
+  body[data-pad] #touch .top button[data-code="KeyB"] { display: none; }   /* Story mode's Parts: on the bike only */
   body:not(.can-aim) #touch .top button[data-code="KeyG"] { display: none; }   /* on a mount, with something to shoot (mounted.js) */
   body.in-workshop #touch.on { display: none; }   /* the parts screen is tapped itself, and Ride it closes it: the buttons lay over its numbers */
   body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad, .ride) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
@@ -111,7 +112,7 @@ const GAMES = {
   pitch: [['◀ Turn', 'KeyZ', 'z'], ['Turn ▶', 'KeyX', 'x'], null, null, null, null, ['Move', 'KeyE', 'e'], ['Done', 'Escape', 'Escape'], ['Put', 'KeyF', 'f']],   // setting up camp by hand (pitching.js)
   camp: [null, null, null, ['View', 'KeyC', 'c'], null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
 };
-const TOP = [['Map', 'KeyM', 'm'], ...BARE ? [['Bag', 'KeyI', 'i']] : [['Parts', 'KeyI', 'i']], ['Off bike', 'KeyH', 'h'], ...BARE ? [['Switch', 'Tab', 'Tab']] : [['Bag', 'Tab', 'Tab'], ['Aim', 'KeyG', 'g']], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
+const TOP = [['Map', 'KeyM', 'm'], ...BARE ? [['Parts', 'KeyB', 'b'], ['Bag', 'KeyI', 'i']] : [['Parts', 'KeyI', 'i']], ['Off bike', 'KeyH', 'h'], ...BARE ? [['Switch', 'Tab', 'Tab']] : [['Bag', 'Tab', 'Tab'], ['Aim', 'KeyG', 'g']], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
 
 export function createTouch() {
   const style = document.createElement('style');
