@@ -8561,6 +8561,7 @@ if (HURRY) {
   hurry = window.hurry = (await import('./hurry/play.js')).createHurry({ state, scene, bike, sound, map: MAP_ID, you: () => here(), menu: (...a) => activities.menu(...a), menuUp: () => activities.game() === 'menu', say: (who, words, s) => answer(who, who, `“${words}”`, s, null, false, { spoken: true }),
     talk: words => say(lineOf('Bix', 'Bix', words, 9, { spoken: true })), card: (head, text) => speak('No Hurry', head, text, 14), toast: (...a) => toast(...a), earn: (...a) => earn(...a), take: (...a) => take(...a), changed: () => { missionsAt = -1; }, refit, save, putBike,
     checkOut: (...a) => checkOut(...a), crash: () => !!crash, dark: () => nightNow, chooseMap, who, keeper: (name, out) => { for (const q of trading?.all ?? []) if (q.P.keep.name === name) q.P.out = out; }, mesh: () => bikeMesh, films: more => cutscene.add(more), film: (id, then) => cutscene.play(id, then, true), pose: q => cutscene.pose(q), hour(h) { state.clock = h; skyFresh = true; } });
+  bountyTown?.settle();
 }
 if (JUST_KEN && HOBBY.cup) {
   const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };
