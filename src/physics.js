@@ -799,7 +799,7 @@ export function stepBike(b, input, dt, world) {
   let firm = 1;                                          // over 1: the front pushes back (SET); under 1: it helps the bike up
   if (K.set && b.grounded && !b.fakie && !b.skid && v > SET.from) {
     const nose = T.front ?? 0.42, now = clamp(nose + SET.high * (braking * stopMax / G - b.pitch) - SET.shift * lean + (b.stand ? SET.stand : 0), 0.1, 0.9);   // the share of the weight on the front wheel
-    const over = Math.min(1.3, Math.abs(Math.tan(b.lean) / SET.deep) ** 1.5), push = K.set * SET.much * (T.heft ?? 1) * now / nose * weight * over * Math.min(1, (v - SET.from) / (SET.full - SET.from)) * (1 - rail);
+    const over = Math.min(1.3, Math.abs(Math.tan(b.lean) / SET.deep) ** 1.5), push = K.set * SET.much * (T.heft ?? 1) * now / nose * weight * over * Math.min(1, (v - SET.from) / (SET.full - SET.from)) * (1 - rail) * Math.max(0, 1 - 4 * b.slide);   // (on a berm the bank turns the bike; a tyre already sliding has no push left to give)
     firm = (Math.atan(want) - b.lean) * b.lean > 0 ? 1 + push : 1 / (1 + SET.up * push);
   }
   if (b.grounded && !walking && !b.track && !b.foot) {
