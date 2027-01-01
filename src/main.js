@@ -262,7 +262,7 @@ import { layCamps } from './campspots.js';
 import { MODERN, layModern, modernWays } from './modern.js';
 import { layTrade, TRADE } from './trade.js';
 import { MOWN as HURRY_MOWN } from './hurry/shops.js';
-import { snowOn } from './hurry/snow.js';
+import { snowOn, monthOn } from './hurry/snow.js';
 import { layBoards } from './bounties.js';
 import { layArt, ART } from './art.js';
 import { createKenMode } from './kenmode.js';
@@ -831,7 +831,7 @@ function skyNow(dt, going) {
 // ?season=winter (or spring, summer, autumn) or ?month=10.5 (months from 1 March) hold it there, for testing.
 const heldYear = () => {
   const m = /[?&]month=([\d.]+)/.exec(location.search)?.[1], name = /[?&]season=(\w+)/.exec(location.search)?.[1];
-  return m ? +m : name in HOLD ? HOLD[name] : /[?&]ski\b/.test(location.search) ? HOLD.winter : state.settings.seasons === 'still' ? state.year ?? null : HOLD[state.settings.seasons ?? 'turn'] ?? null;      // 'still': a story's, whose month stays where it put it (`month`, playWorld)
+  return m ? +m : name in HOLD ? HOLD[name] : /[?&]ski\b/.test(location.search) ? HOLD.winter : state.settings.seasons === 'still' ? state.year ?? null : HOLD[state.settings.seasons ?? 'turn'] ?? (HURRY ? monthOn(state.hurry?.step) : null);      // (No Hurry's goes on with the trip.) 'still': a story's, whose month stays where it put it (`month`, playWorld)
 };
 state.year = heldYear() ?? state.year ?? 7.5;
 if (HURRY) world.setSnowline(snowOn(MAP_ID, state.hurry?.step));
