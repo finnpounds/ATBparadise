@@ -19,7 +19,7 @@ import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, sp
 import * as S from './stand.js';
 import { AISLES, SHELF, PLAIN, staples, runFor, misfit, badly, boxed, plan, gotIn, buyFor, frameNeeds } from './partsrun.js';
 import { bikes as bikesFor, buyBike } from './completes.js';
-import { dupes, lose } from './spares.js';
+import { dupes, gain, lose } from './spares.js';
 import { matchSays } from './gearmatch.js';
 import { SIZED, sizesAt, sizeWord, sizeName, comesIn, sizedAs, wrongSize, misSized, reSized, settleSizes, wheelFor } from './sizes.js';
 import { papers } from './provenance.js';
@@ -674,6 +674,35 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // aisles: [id, name] of those this shop has; aisle: the one you are in. With a bike left half built in your stand (partsrun.js), the
   // aisles with parts in are walked for it: it is the bike on screen, and each part says whether it goes on it. forStand: that, or the bike you came on.
   // forBike: which of your builds, by its frame (several can be going at once); the last one worked on until you pick another.
+  // One folded part of a long shop page open at a time (Finn, 2027-01-01: yes to "folded up by kind"): its name, or ''.
+  let folded = '';
+  const fold = (id, name, note, rows = () => '') => `<li class="lace" data-fold="${id}"><b>${name}</b><button>${folded === id ? 'Close' : 'Open'}</button><small>${note}</small></li>${folded === id ? rows() : ''}`;
+  // What you sold stays on that shop's counter, for what you got for it, until you are at a shop on another island: state.onCounter = { at: map, list: [{ shop, caps, parts: [[slot, id, condition]] }] }, the last first.
+  const soldHere = () => state.onCounter?.at === MAP_ID ? state.onCounter.list.filter(o => o.shop === shop) : [];
+  function putOut(parts, caps) {
+    if (state.onCounter?.at !== MAP_ID) state.onCounter = { at: MAP_ID, list: [] };
+    state.onCounter.list.unshift({ shop, caps, parts });
+    state.caps += caps;
+    say(`Sold for ${caps} cap${caps === 1 ? '' : 's'}`, `${parts.length > 1 ? `${parts.length} duplicates` : title(partAt(parts[0][0], parts[0][1]))} · on the counter here till you leave the island`);
+  }
+  // Selling is held, not pressed (Finn, 2027-01-01: one Cross sold a frame, and Undo can't bring it back). holding: { li, by: 'pad', 'keys' or 'point', timer }; let go early and it only says so.
+  const SELL_HOLD = 550;                       // ms, a guess: the fill in workshop.css takes as long
+  let holding = null, sure = false, spent = false;   // sure: the click that sells is the hold's own; spent: the click after a pointer's finished hold is nothing
+  const sells = li => !!li && ('sell' in li.dataset || 'selldupe' in li.dataset);
+  function hold(li, by) {
+    letGo();
+    li.classList.add('holding');
+    ui.classList.add('holding');
+    holding = { li, by, timer: setTimeout(() => { letGo(); spent = by === 'point'; sure = true; li.click(); sure = false; }, SELL_HOLD) };
+  }
+  function letGo(early = false) {
+    if (!holding) return;
+    clearTimeout(holding.timer);
+    holding.li.classList.remove('holding');
+    ui.classList.remove('holding');
+    holding = null;
+    if (early) say('Hold it down to sell', 'A tap sells nothing');
+  }
   let dye = null, aisle = 'counter', aisles = [], forStand = true, forBike = '';
   const runNow = () => runFor(state, S.builds(state).find(b => b.build.frame === forBike) ?? S.waiting(state));
   const WALKED = ['run', 'back', ...AISLES.map(([id]) => id)];
@@ -1268,8 +1297,22 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const stock = [...broughtIn(shop, state).map(inPlace), ...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...forkRack(shop, state), ...dealt(shop, state)].map(inPlace).filter(o => !always.has(`${o.slot}|${o.id}`))];
       const board = (fixed(state, 'phone') ? jobs(shop, state) : []).map(j => item(`data-job="${j.key}"`, 'Take it', roomFor(state, j, carry - used + state.parcels.reduce((n, q) => n + q.size, 0)),
         `${nameIt(j)[0].toUpperCase()}${nameIt(j).slice(1)} for ${nameOf(j.to, state)}`, `size ${j.size} · pays ${j.pay} caps · ${US.miles(j.metres)} miles away`));
-      const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).filter(id => !Object.keys(SLOTS).some(s => (TWIN[s] ?? s) === of && build[s] === id) && id !== 'none')
-        .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id], id)}`, true, title(partOf(of, id)), [SLOTS[of], pct(state.owned[of][id]), aside(of, id)].filter(Boolean).join(' · '), of, id)));
+      // What you could sell: every spare of yours, what goes on no bike of yours first, as tiles, and the rest folded up by kind. A folded kind's rows are not
+      // written at all: every tile of 900 spares took half a second.
+      const spare = Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).filter(id => !Object.keys(SLOTS).some(s => (TWIN[s] ?? s) === of && build[s] === id) && id !== 'none').map(id => [of, id]));
+      const spareRow = ([of, id]) => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id], id)}`, true, title(partOf(of, id)), [SLOTS[of], pct(state.owned[of][id]), aside(of, id)].filter(Boolean).join(' · '), of, id);
+      const sellPage = () => {
+        const bikes = [getBuild(), ...(state.garage ?? []).map(b => b.build)].map(b => [b, wheelFor(b)]), sold = soldHere();
+        const useless = ([of, id]) => of !== 'frame' && !aside(of, id) && (q => !bikes.some(([b, w]) => !why(placed(of, q), q, b) && !wrongSize(state, of, id, w)))(partOf(of, id));
+        const none_ = spare.filter(useless), out = new Set(none_), rest = spare.filter(q => !out.has(q)), kinds = [...AISLES.map(([id, name, slots]) => [id, name, rest.filter(([of]) => slots.includes(of))]), ['other', 'Cables and the rest', rest.filter(([of]) => !AISLES.some(([, , slots]) => slots.includes(of)))]].filter(([, , l]) => l.length);
+        const twos = dupes(state).length;
+        return (sold.length ? head('Sold here today') + sold.slice(0, folded === 'sold' ? undefined : 3).map((o, i) => item(`data-buyback="${i}"`, `Buy back · ${o.caps}`, state.caps >= o.caps, o.parts.length > 1 ? `${o.parts.length} duplicates` : title(partOf(o.parts[0][0], o.parts[0][1])),
+            `${o.parts.length > 1 ? '' : `${SLOTS[o.parts[0][0]]} · `}sold for ${o.caps} cap${o.caps === 1 ? '' : 's'}, and still on the counter`)).join('') + (sold.length > 3 ? fold('sold', 'Sold before those', `${sold.length - 3} more`) : '') : '')
+          + (none_.length ? head(`Goes on none of your bikes · ${none_.length}`) + none_.slice(0, folded === 'none' ? undefined : 15).map(spareRow).join('') + (none_.length > 15 ? fold('none', 'The rest of these', `${none_.length - 15} more`) : '') : '')
+          + (rest.length || twos ? head(none_.length ? 'The rest, by kind' : 'Your spares, by kind') : none_.length ? '' : head('Trade in') + none('You have nothing spare to sell.'))
+          + kinds.map(([id, name, l]) => fold(id, name, `${l.length} of yours`, () => l.map(spareRow).join(''))).join('')
+          + (twos ? fold('twos', 'Duplicates', `${twos} second cop${twos === 1 ? 'y' : 'ies'} of parts you have`, () => dupeRows(true).replace(/^<li class="head">.*?<\/li>/, '')) : '');
+      };
       // Cables and housing off the spool, and the clip-in corner (shopkeep.js).
       const reels = spools(shop, state), clips = clipIns(shop, state);
       const cables = reels.map(o => { const fit = o.on.length > 0, can = state.caps >= (fit ? o.price : o.loose), [of, id] = Object.entries(o.ids)[0];
@@ -1291,7 +1334,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (state.dirt > 0.08 ? item('data-service="wash"', `Wash · ${WASH_PRICE}`, state.caps >= WASH_PRICE, 'Hose off and wash your kit', `Your clothes are ${Math.round(state.dirt * 100)}% muddy`) : '')
         + none(`Rims, spokes, hubs, lacing and wheel size are changed under Bike › Wheels and tires: ${BUILD_PRICE} caps a wheel build.`
           + (W.kind === 'frames' || !FRAMER ? '' : ` Frames are bent and brazed at ${FRAMER.name}.`));
-      const supplies = head('Supplies')
+      // Supplies on shelves, each folded to one row (Finn, 2027-01-01, yes to it: it was 90 rows, twelve screens). What gets you home stands open, and first.
+      const shelf_ = (id, name, html) => { const at = [...html.matchAll(/· (\d+)<\/button>/g)].map(q => +q[1]), n = html.split('<button').length - 1; return n ? fold(id, name, `${n} thing${n === 1 ? '' : 's'}${at.length ? `, from ${Math.min(...at)} cap${Math.min(...at) === 1 ? '' : 's'}` : ''}`, () => html) : ''; };
+      const supplies = head('For the road')
         + (kitOf(state).roll ? '' : item('data-supply="roll"', `Buy · ${ROLL_PRICE}`, state.caps >= ROLL_PRICE, 'Tool roll', 'Multitool, tire levers, a mini pump, a chain tool and a spoke key: fix breakdowns by the trail'))
         + item('data-supply="tube"', `Buy · ${TUBE_PRICE}`, state.caps >= TUBE_PRICE, 'Spare tube', `Fixes a flat in eight minutes, or helps a rider who has one · ${kitOf(state).tubes} carried`)
         + item('data-supply="patches"', `Buy · ${PATCH_PRICE}`, state.caps >= PATCH_PRICE, 'Patch kit', `${PATCHES_IN} patches and glue: slower than a tube · ${kitOf(state).patches} left`)
@@ -1302,37 +1347,39 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (tubeless(state) ? item('data-supply="plugs"', `Buy · ${PLUG_PRICE}`, state.caps >= PLUG_PRICE, 'Tire plugs', `${PLUGS_IN} sticky strings for a hole the sealant can't close: stays tubeless · ${kitOf(state).plugs} left`) : '')
         + (W.kind === 'coop' || W.kind === 'shop' ? item('data-supply="stand"', `Buy · ${S.STAND_PRICE}`, state.caps >= S.STAND_PRICE, 'Repair stand', `For your garage: each holds one more bike you are building · you have ${S.stands(state)}, ${Math.min(S.standsUsed(state), S.stands(state))} in use`) : '')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use makes the bike a little easier to pedal for ${US.miles(LUBE_LASTS)} miles`)
+        + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Box map', 'Marks the five nearest boxes you have not opened') : '')
+        + shelf_('coffee', 'Coffee', ''
         + (W.coffee ? item('data-supply="coffee"', `Buy · ${COFFEE_PRICE}`, state.caps >= COFFEE_PRICE, 'Coffee', `12% more power for ${COFFEE_LASTS / 60} minutes`) : '')
         + (W.coffee && !state.stove ? item('data-supply="stove"', `Buy · ${STOVE_PRICE}`, state.caps >= STOVE_PRICE, 'Camp stove, pot and moka pot', 'For coffee outside: stop anywhere and press Enter. Twice as long at a summit or by the water') : '')
         + (W.coffee ? item('data-supply="beans"', `Buy · ${BEANS_PRICE}`, state.caps >= BEANS_PRICE, 'Bag of coffee beans', `${BEANS_POTS} pots${state.stove ? '' : ', for a camp stove'} · ${state.beans} in the bag`) : '')
         + (W.coffee ? item('data-supply="islandbeans"', `Buy · ${ISLAND_PRICE}`, state.caps >= ISLAND_PRICE, `${roastOf(`from.${MAP_ID}`).name} beans`, `${ROAST_POTS} pots · ${roastOf(`from.${MAP_ID}`).note}`) : '')
-        + (W.coffee ? Object.entries(BREWERS).filter(([id, k]) => k.price && !k.sand && !pantry(state)[id]).map(([id, k]) => item(`data-supply="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.buy, brewerSays(id))).join('') : '')
-        + (W.coffee || W.kind ? head('Camping') + campShop() : '')
+        + (W.coffee ? Object.entries(BREWERS).filter(([id, k]) => k.price && !k.sand && !pantry(state)[id]).map(([id, k]) => item(`data-supply="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.buy, brewerSays(id))).join('') : ''))
+        + shelf_('camping', 'Camping', W.coffee || W.kind ? campShop() : '')
+        + shelf_('treats', fridge(shop) ? 'Beer, smokes and treats' : 'Treats for animals', ''
         + (!fridge(shop) ? '' : item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Salt Marsh', `A bit of buzz for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
         + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of Rodeo Reds', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`))
         + item('data-supply="treats"', `Buy · ${TREATS.price}`, state.caps >= TREATS.price, `Bag of ${TREATS.name}`, `${TREATS.n} treats: stopped, a cat that comes to say hello takes one and rides along, in the basket or on your shoulders · ${state.treats || 0} carried`)
         + item('data-supply="sugar"', `Buy · ${SUGAR.price}`, state.caps >= SUGAR.price, `Box of ${SUGAR.name}`, `${SUGAR.n} cubes: a horse given one is your friend for a while, comes along and lets you ride · ${state.sugar || 0} carried`)
-        + (W.hidden ? item('data-supply="weed"', `Buy · ${EIGHTH.price}`, state.caps >= EIGHTH.price, `An eighth of ${STRAINS[(shop * 5 + restock(state) * 2 + 13) % STRAINS.length].name}`, `${EIGHTH.g} g, under the counter. Roll it with papers, or pack a pipe (the corner store has both) · ${grams(pantry(state).weed || 0)} carried`) : '')
-        + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
+        + (W.hidden ? item('data-supply="weed"', `Buy · ${EIGHTH.price}`, state.caps >= EIGHTH.price, `An eighth of ${STRAINS[(shop * 5 + restock(state) * 2 + 13) % STRAINS.length].name}`, `${EIGHTH.g} g, under the counter. Roll it with papers, or pack a pipe (the corner store has both) · ${grams(pantry(state).weed || 0)} carried`) : ''))
+        + shelf_('discs', 'Discs and slingshots', (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, slingNote(g), state.gear.slings.includes(id)])]
-          .filter(([, , g, , owned]) => g.price && !g.shop && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
-        + (() => {                            // tackle: nightcrawlers everywhere; rods, lures and flies at every other workshop
+          .filter(([, , g, , owned]) => g.price && !g.shop && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : ''))
+        + shelf_('fishing', sellsTackle(shop) ? 'Fishing and the water' : 'Fishing', (() => {                            // tackle: nightcrawlers everywhere; rods, lures and flies at every other workshop
           const fs = state.fishing ??= freshFishing(), n = id => fs.lures[id] ?? 0;
           return item('data-tackle="lure|worm"', `Buy · ${LURES.worm.price}`, state.caps >= LURES.worm.price, `${LURES.worm.name}, a dozen`, `${LURES.worm.note} · ${n('worm')} in the can`)
             + (sellsTackle(shop) ? Object.entries(RODS).filter(([id, r]) => r.price && !fs.rods.includes(id)).map(([id, r]) => item(`data-tackle="rod|${id}"`, `Buy · ${r.price}`, state.caps >= r.price, r.name, `${{ spin: 'Spinning rod', fly: 'Fly rod', tenkara: 'Tenkara rod' }[r.kind]}: ${r.note}`)).join('')
               + (hasOru(state) ? '' : item('data-tackle="oru|oru"', `Buy · ${ORU.price}`, state.caps >= ORU.price, ORU.name, `${ORU.note}. Stopped by water, the action button offers to launch it · ${US.pounds(ORU.kg)}`))
               + CLOTHES.filter(c => c.polar && !hasCloth(state, c.id)).map(c => item(`data-tackle="shades|${c.id}"`, `Buy · ${c.price}`, state.caps >= c.price, `${c.brand} ${c.name}`, 'Polarized: they cut the glare off the water, so you can see the fish and watch them come to the lure. On they go')).join('')
               + Object.entries(LURES).filter(([id, l]) => id !== 'worm').map(([id, l]) => item(`data-tackle="lure|${id}"`, `Buy · ${l.price}`, state.caps >= l.price, `${l.name}${l.pack > 1 ? ` ×${l.pack}` : ''}`, `${l.on === 'fly' ? 'Fly' : 'Lure'}: ${l.note} · ${n(id)} carried`)).join('') : '');
-        })()
-        + (sellsGear(shop) ? Object.entries(CAMERAS).filter(([id, c]) => c.price && !camerasOf(state).includes(id))
+        })())
+        + shelf_('cameras', 'Cameras and binoculars', (sellsGear(shop) ? Object.entries(CAMERAS).filter(([id, c]) => c.price && !camerasOf(state).includes(id))
           .map(([id, c]) => item(`data-camera="${id}"`, `Buy · ${c.price}`, state.caps >= c.price, c.name, `Camera: ${c.kind}. Hop off and take pictures; it replaces the camera you carry`)).join('')
           + Object.entries(VIDEO).filter(([id, c]) => c.price && !videosOf(state).includes(id))
             .map(([id, c]) => item(`data-video="${id}"`, `Buy · ${c.price}`, state.caps >= c.price, c.name, `Video camera: ${c.kind}. For filming riders on the kendama: talk to one of them`)).join('')
           + Object.entries(BINOCULARS).filter(([id, g]) => g.price && !glassesOf(state).includes(id))
           .map(([id, g]) => item(`data-glass="${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, `Binoculars: ${g.kind}. From the bag on foot, hold a bird in the middle to name it for your life list`)).join('')
-          + Object.entries(FIELD_KIT).filter(([id]) => !hasKit(state, id)).map(([id, k]) => item(`data-fieldkit="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.name, k.note)).join('') : '')
-        + Object.entries(TOOLS).filter(([id]) => !state.tools?.[id]).map(([id, t]) => item(`data-supply="tool" data-tool="${id}"`, `Buy · ${t.price}`, state.caps >= t.price, t.name, `Trail tool, kept for good. ${t.note}`)).join('')
-        + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Box map', 'Marks the five nearest boxes you have not opened') : '');
+          + Object.entries(FIELD_KIT).filter(([id]) => !hasKit(state, id)).map(([id, k]) => item(`data-fieldkit="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.name, k.note)).join('') : ''))
+        + shelf_('tools', 'Trail tools', Object.entries(TOOLS).filter(([id]) => !state.tools?.[id]).map(([id, t]) => item(`data-supply="tool" data-tool="${id}"`, `Buy · ${t.price}`, state.caps >= t.price, t.name, `Trail tool, kept for good. ${t.note}`)).join(''));
       // The bike in your stand: what it still needs that is here, all of it at one press, and where the rest is.
       const runAisle = () => {
         const mine = wanted(waits), can = afford(mine), cost = l => l.reduce((n, o) => n + o.price, 0), name = esc(waits.bike.name), elsewhere = list.filter(q => q.offer && q.shop !== shop), have = list.filter(q => q.have), none_ = list.filter(q => !q.offer && !q.have);
@@ -1395,7 +1442,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           clothName(CLOTH[o.id]), `${KIT[CLOTH[o.id].slot]} · ${RACKS[W.kind].blurb === 'Thrift rack' ? 'used' : 'new'}`, 'kit', o.id)).join('') || none('Nothing your size until the next delivery.'))],
         loose.length && ['bins', 'The bins', () => forWhich() + head('The bins') + none('Loose parts, a third of the price, wipe your hands after.') + loose.map(o => goods(o, `Buy · ${o.price}`, `${fits(o)}${SLOTS[o.slot]} · ${pct(o.condition)}`)).join('')],
         ['supplies', 'Supplies', () => supplies],
-        ['sell', 'Sell', () => head('Trade in') + (mine.join('') || none('You have nothing spare to sell.')) + dupeRows(true)],
+        ['sell', 'Sell', sellPage],
       ].filter(Boolean).filter(([id]) => !shed || ['counter', 'run', 'sell'].includes(id));
       if (shed) all.splice(1, 0, ...sheds);
       aisles = all;
@@ -1979,7 +2026,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   }
   function walk(to, of) {                  // to another aisle of the shop, and to the first of one kind of part there
     const was = peek || running();
-    aisle = to; focus = 0; sub = -1; peek = null; needing = null;
+    aisle = to; focus = 0; sub = -1; peek = null; needing = null; folded = '';
     if (was || running()) rebuild();         // else it is your own bike before and after
     refresh();
     if (rows()[0]?.dataset.for) { focus = 1; showFocus(false); }   // on the first part, past which bike it is for
@@ -2042,7 +2089,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     else if (d.rig) cross = 'Ride it';
     else if (many.length > 1 && sub >= 0) cross = many[sub].textContent.trim() || many[sub].title.replace(/^./, c => c.toUpperCase());
     else if (d.buy || 'bin' in d) cross = picked(d.buy ?? d.bin) ? (button?.textContent.trim() ?? 'Buy') : 'Pick it';
-    else if (button) cross = button.textContent.trim();
+    else if (button) cross = button.textContent.trim().replace(/^Sell( all)?/, (q, all) => all ? 'Hold to sell all' : 'Hold to sell');
     else if (d.part && d.in === 'frame' && row.classList.contains('locked') && !standing()) cross = 'What it needs';
     else if (d.part) cross = row.classList.contains('on') ? '' : !row.classList.contains('locked') ? 'Fit it' : d.why ? 'Why not?' : 'Not found yet';
     else if (d.lace) cross = 'Next lacing';
@@ -2073,9 +2120,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // Circle closes. Free build is on the settings screen. The button bar spells it out.
   function steer(pad, dt) {
     if (!by) using(pad ? 'pad' : document.body.classList.contains('touching') ? 'touch' : 'keys');
-    if (!pad) { if (by === 'pad') using('keys'); return; }
-    const n = { ...pad.nav, l3: false };  // L3 is the sip or drag, as everywhere (main.js); Owned only is a row in the list
-    if (Object.values(n).some(Boolean) || Math.abs(pad.lookX) + Math.abs(pad.lookY) > 0.3) using('pad');
+    if (!pad) { if (holding?.by === 'pad') letGo(); if (by === 'pad') using('keys'); return; }
+    if (holding?.by === 'pad' && !(pad.pad?.buttons[0]?.value > 0.5)) letGo(true);
+    const n = { ...pad.nav, l3: false, by: 'pad' };  // L3 is the sip or drag, as everywhere (main.js); Owned only is a row in the list
+    if (Object.values(pad.nav).some(Boolean) || Math.abs(pad.lookX) + Math.abs(pad.lookY) > 0.3) using('pad');
     if (guest?.fresh > 0) { guest.fresh--; return; }   // the press that picked it off a card is not one in here too
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
     if (look) return steerLook(pad, n, dt);
@@ -2096,7 +2144,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     using('keys');
     if (e.repeat && !['up', 'down', 'left', 'right'].includes(what)) return true;
     if (play) { if (what === 'cross') stopPlay(); return true; }
-    if (look) steerLook({ lookX: 0, lookY: 0, steer: 0, lean: 0 }, { [what]: true }, 0); else press({ [what]: true });
+    if (look) steerLook({ lookX: 0, lookY: 0, steer: 0, lean: 0 }, { [what]: true }, 0); else press({ [what]: true, by: 'keys' });
     return true;
   }
   // One press, from the controller or the keys.
@@ -2121,6 +2169,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     } else if ((n.left || n.right) && !pile && many.length > 1 && !row.classList.contains('tile')) {   // move along the row's choices; Cross picks one
       if (along(row, many, dir)) choose(dir);
     } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, inView(el.parts, list, focus) + (n.right ? 1 : -1))));   // along the grid
+    if (n.cross && sells(row)) { if (n.by) hold(row, n.by); return; }
     if (n.cross && row && !slider) (many.length > 1 && sub >= 0 && !untried(row) ? many[sub] : many.length === 1 && !Object.keys(row.dataset).length ? many[0] : row).click();   // a row with nothing of its own to press is its one button
     // L2 and R2 jump between a tab's subcategories (or change tab where it has none).
     if ((n.l2 || n.r2) && !jumpSection(n.r2 ? 1 : -1)) nextTab(n.r2 ? 1 : -1);
@@ -2800,8 +2849,29 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       refresh();
       return say(home ? 'Bought · in your spares' : 'Recabled', home ? o.name : `${o.name}: new cables all round`);
     }
+    const part_ = e.target.closest('[data-fold]');
+    if (part_) {                         // a folded part of the page, opened or shut, at the top of what shows
+      const id = part_.dataset.fold;
+      folded = folded === id ? '' : id;
+      refresh();
+      const at = rows().findIndex(li => li.dataset.fold === id);
+      if (at >= 0) { focus = at; showFocus(false); rows()[at].scrollIntoView({ block: folded ? 'start' : 'nearest' }); }
+      return;
+    }
+    const again = e.target.closest('[data-buyback]');
+    if (again) {
+      const o = soldHere()[+again.dataset.buyback];
+      if (!o || state.caps < o.caps) return;
+      state.caps -= o.caps;
+      state.onCounter.list.splice(state.onCounter.list.indexOf(o), 1);
+      for (const [of, id, c] of o.parts) gain(state, of, id, c);
+      say('Yours again', o.parts.length > 1 ? `${o.parts.length} duplicates` : title(partAt(o.parts[0][0], o.parts[0][1])));
+      sound.coin();
+      changed();
+      return refresh();
+    }
     // The shop counter: buying, the free bin, supplies, jobs and selling.
-    const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-selldupe], [data-service], [data-gear], [data-tackle], [data-camera], [data-video], [data-glass], [data-camp]');
+    const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-selldupe], [data-service], [data-gear], [data-tackle], [data-camera], [data-video], [data-glass], [data-fieldkit], [data-camp]');
     // A part for sale, picked on its row rather than its button, is tried on first.
     const offer = deal?.dataset.buy ? forSale().find(q => q.key === deal.dataset.buy) : deal && 'bin' in deal.dataset ? inPlace(freeBin(shop, state)) : null;
     const key = deal?.dataset.buy ?? (offer && deal.dataset.bin);
@@ -2816,6 +2886,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
     if (deal) {
       if (deal.classList.contains('locked')) return;
+      if (sells(deal) && !sure) { if (spent) return; focus = rows().indexOf(deal); showFocus(false); return say('Hold it down to sell', 'A tap sells nothing'); }
+      const next = sells(deal) && (l => l[l.indexOf(deal) + 1] ?? l[l.indexOf(deal) - 1])(rows())?.dataset;      // the highlight goes on to the one after
       if (several && !sizesHere(offer).includes(wheelFor((runHere()?.at ?? state).build))) return say('Which size?', 'None here are your bike’s: pick one of its sizes to have it anyway');
       if (offer) peek = null;               // bought: it is on the bike only if you fit it
       const d = deal.dataset; let sold = false;   // caps came in, not out
@@ -2877,11 +2949,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         for (const o of untold(state, W.x, W.z).slice(0, 5)) reveal(state, o.i);
       }
       if (d.job) { const j = jobs(shop, state).find(q => q.key === d.job); onJob(aboard(state, j)); }
-      if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id], id); lose(state, of, id); sold = true; }
+      if (d.sell) { const [of, id] = d.sell.split('|'); const caps = tradeIn(of, state.owned[of][id], id); putOut([[of, id, lose(state, of, id)]], caps); sold = true; }
       if (d.selldupe) {                     // duplicates kept at home (spares.js): one, or the lot
         const list = dupes(state), gone = d.selldupe === 'all' ? S.toSell(state).map(q => list.splice(list.indexOf(q), 1)[0]) : list.splice(+d.selldupe, 1), got = gone.reduce((n, [of, id, c]) => n + tradeIn(of, c, id), 0);
-        state.caps += got; sold = true;
-        say(gone.length === 1 ? 'Sold a duplicate' : `Sold ${gone.length} duplicates`, `${got} cap${got === 1 ? '' : 's'}`);
+        putOut(gone, got); sold = true;
       }
       if (d.service === 'true') { state.caps -= TRUE_PRICE; state.true = 1; sound.trued?.(); }
       if (d.service === 'wash') { state.caps -= WASH_PRICE; state.dirt = 0; }
@@ -2903,6 +2974,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       sold ? sound.caps() : sound.coin();
       changed();
       refresh();
+      if (next) { const at = rows().findIndex(li => next.sell ? li.dataset.sell === next.sell : next.fold ? li.dataset.fold === next.fold : false); if (at >= 0) focus = at; showFocus(true); }
       return;
     }
     const st = e.target.closest('[data-angle], [data-flip]');
@@ -3142,6 +3214,20 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     refresh();
   });
 
+  // A tile to sell, or its name on the bar, held down by mouse or finger.
+  let heldAt = null;
+  ui.addEventListener('pointerdown', e => {
+    spent = false;
+    const li = e.target.closest('[data-do=act]') ? rows()[focus] : e.target.closest('li');
+    if (e.button !== 0 || !sells(li)) return;
+    heldAt = [e.clientX, e.clientY];
+    hold(li, 'point');
+  });
+  ui.addEventListener('pointermove', e => { if (holding?.by === 'point' && Math.hypot(e.clientX - heldAt[0], e.clientY - heldAt[1]) > 10) letGo(); });
+  for (const what of ['pointerup', 'pointercancel']) addEventListener(what, () => { if (holding?.by === 'point') letGo(); });
+  addEventListener('keyup', () => { if (holding?.by === 'keys') letGo(true); });
+  addEventListener('blur', () => letGo());
+
   // The view, by mouse or finger, on the empty part of the screen: drag goes round the bike and over it, the wheel or a pinch
   // zooms where it points, a right-drag or two fingers move across, a click or tap goes to that part.
   const down = new Map();              // the pointers held, by id: { x, y }
@@ -3196,7 +3282,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       benchHand?.clear();
       undos.length = 0;   // undo covers this visit to the parts screen
       booth = -1;   // a new visit: a new paint job is paid for again
-      shop = atWorkshop; if (shop >= 0) dropIn(shop, state);
+      shop = atWorkshop; folded = ''; letGo(); if (shop >= 0) { dropIn(shop, state); if (state.onCounter && state.onCounter.at !== MAP_ID) delete state.onCounter; }
       garage = inGarage;
       wide = garage && atWorkshop < 0 ? 0.86 : 1;
       setLook(false);

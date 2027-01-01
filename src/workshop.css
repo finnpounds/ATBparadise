@@ -99,6 +99,10 @@
 #workshop li.tile button { position: absolute; top: 6px; right: 6px; float: none; margin: 0; font-size: 12.5px; padding: 3px 8px; }
 #workshop li.tile button:not(.price) { background: var(--paper); }
 #workshop li.tile:not([data-complete], [data-spool]) button.price { top: 0; right: 0; padding: 4px 8px 5px; border: 0; border-radius: 0 4px 0 6px; }   /* a price tab in the corner */
+/* Held down to sell: the price, and its name on the bar, fill up in red over as long as it takes (SELL_HOLD in workshop.js). */
+#workshop li.holding button.price, #workshop.holding .legend [data-do=act] { background-image: linear-gradient(var(--red), var(--red)); background-repeat: no-repeat; animation: sellhold .55s linear both; }
+@keyframes sellhold { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
+#workshop li:is([data-sell], [data-selldupe]) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #workshop li.tile button + button { top: 38px; }   /* a second button under the first, not over it */
 #workshop li.tile button + button + button { top: 70px; }   /* and a third under that */
 #workshop li.tile:is([data-complete], [data-spool]) button { position: static; width: 100%; margin-top: 3px; }   /* two buttons (a complete bike, housing off the spool) stand under its words, clear of the picture */

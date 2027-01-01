@@ -90,6 +90,7 @@ import { leadOn, powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, next
 import { after, back, createFlick } from './flick.js';
 import { createPickWheel } from './pickwheel.js';
 import { cutOut } from './thumbs.js';
+import { gear as tripGear } from './tripgear.js';
 import { onNow as skiPair } from './skishop.js';
 import { setupOf } from './boardparts.js';
 import { buildBoard } from './boardlook.js';
@@ -4522,6 +4523,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   function bagThing(kind, id) {
     if (kind === 'disc') { const m = makeDisc(); if (id === 'warp') m.userData.wear(gear.disc, { plain: WARP }); else { m.userData.wear(id); m.userData.spin = m; dyed(m, gear.dyes?.[id] ?? null); stamped(m, gear.stamps?.[id] ?? null); } return m; }
     if (kind === 'ski' || kind === 'skate') return gearThing(kind, id);
+    if (kind === 'trip') return tripGear(id);
     if (kind === 'whistle' || kind === 'steed') { const g = new THREE.Group(), m = THINGS.whistle(); m.rotation.set(0.5, 0.9, 0); g.add(m); return g; }
     const g = new THREE.Group(), G2 = kind === 'sling' ? SLINGS[id] : kind === 'rifle' ? RIFLES[id] : kind === 'shotgun' ? SHOTGUNS[id] : null;
     if (kind === 'sling' && G2.type === 'sling' && !G2.whirl) {          // the forked stick and its band, whole
@@ -6185,14 +6187,14 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const stew = state.pantry?.stewpot && (() => { const fire = !mode.seat?.stove && anyFire(), why = onStove() || canCook(state, 'stew', { fire }) || !fire && noBurner(); return { icon: '🍲', name: 'Make a stew', note: why || `${sit}two things from the bag, ${cookTime('stew')} s ${fire ? 'over the fire' : 'on the stove'}: four bowls`, go: !why && go('stew') }; })();
     return [...wild, ...larder, ...(stew ? [stew] : []), ...meals(state).map(([id, n]) => {
       const K = SNACKS[id], fire = K.fire && anyFire(), why = onStove() || (K.fire && !fire && !stoveHere() ? 'It takes a fire that is going, yours or anyone\'s, or a camp stove' : canCook(state, id, { fire }) || !fire && noBurner());
-      return { icon: id === 'fish' ? '🐟' : '🍜', name: `Cook ${id === 'fish' ? 'a fish' : K.name.replace(/, a can$/, '')}${n > 1 ? ` ×${n}` : ''}`,
+      return { icon: id === 'fish' ? '🐟' : '🍜', pic: ['snack', id], name: `Cook ${id === 'fish' ? 'a fish' : K.name.replace(/, a can$/, '')}${n > 1 ? ` ×${n}` : ''}`,
         note: why || `${sit}${K.cook} s ${fire ? id === 'fish' && state.pantry?.skillet ? 'in the skillet over the fire' : 'on a stick over the fire' : id === 'fish' && state.pantry?.skillet ? 'in the skillet' : 'on the stove'}, then ${K.bites} bites`, go: !why && go(id) };
     })];
   }
   // The sitting menu's tiles, first in the bag: get up, the stove, coffee, each camp food in the bag. Standing, a tile to sit.
   function seatTiles() {
     const ch = withYou('chair') && CHAIRS[camp(state).chair];
-    if (!mode?.seat) return [{ icon: '🪑', name: 'Sit down', note: ch ? `In your ${ch.name}, right here (C or R3 any time)` : 'On the ground, right here (C or R3 any time). Packable chairs: the workshops with camping gear', go: sitHere },
+    if (!mode?.seat) return [{ icon: '🪑', pic: ch && ['trip', 'chair'], name: 'Sit down', note: ch ? `In your ${ch.name}, right here (C or R3 any time)` : 'On the ground, right here (C or R3 any time). Packable chairs: the workshops with camping gear', go: sitHere },
       ...(picnics ? [{ icon: '🧺', name: 'Have a picnic', note: picnics.mine() ? 'Moves yours here' : 'The blanket and the basket, right here. Somebody usually turns up', go: layPicnicOut }] : []), ...fireTiles()];
     const s = mode.seat, food = meals(state), cooking = onStove();
     const couch = s.couch ? [
@@ -6206,7 +6208,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     return [
       ...couch, ...spread,
       { icon: '🧍', name: s.couch ? 'Get up off the couch' : 'Get up', note: 'Back on your feet (Space or ✕)', go: standUp },
-      !stoveHere() ? { icon: '♨️', name: 'Camp stove', note: state.stove ? 'At your house: there was no room on the bike' : 'None: the corner store and the workshops with coffee sell one', go: null }
+      !stoveHere() ? { icon: '♨️', pic: ['trip', 'stove'], name: 'Camp stove', note: state.stove ? 'At your house: there was no room on the bike' : 'None: the corner store and the workshops with coffee sell one', go: null }
         : s.stove ? { icon: '🔥', name: 'Put the stove away', note: cooking || 'Packed back in the bag', go: !s.cook && (() => { stove.visible = false; s.stove = false; }) }
         : { icon: '🔥', name: 'Set out the stove', note: `Your ${STOVES[burnerOf(state)].name.toLowerCase()} and the moka pot, on the ground beside you`, go: () => { stoveOut(); sound.stove?.(STOVES[burnerHere() ?? burnerOf(state)].roar); } },
       ...(stoveHere() ? brewTiles() : []),
@@ -6678,7 +6680,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       for (const [id, n] of list) {
         const K = KINDS[what][id] ?? {}, isOpen = id === open, nm = K.short ?? K.name ?? id;
         const icon = what === 'beer' && K.flask ? '🥃' : what === 'beer' && K.fizz ? '🍾' : what === 'beer' && K.bottle ? '🍺' : what === 'smoke' && K.vape ? '💨' : what === 'smoke' && K.pipe ? (K.tobacco ? '💨' : '🫧') : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.foraged ? patchIcon(id) : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
-        out.push({ sub: SUB[what], icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%${K.pour ? `, ${K.say}` : ''}` : ''}${K.weed ? ' · gets you high: snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
+        out.push({ sub: SUB[what], icon, pic: [what, id], name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%${K.pour ? `, ${K.say}` : ''}` : ''}${K.weed ? ' · gets you high: snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
           go: () => {
             (state.now.want ??= {})[what] = id;
             if (going(what) && !isOpen) {
@@ -6765,14 +6767,14 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       (here && pitching.bed() || (site && mode?.seat?.camp)) && night && { icon: '🌙', name: 'Turn in', note: 'To bed in your camp, till morning', go: turnIn },
       { icon: '🏕️', name: here ? 'Move camp about' : 'Set up camp', note: here ? 'Pick things up, put them down somewhere better, or add to it' : `By hand, where you like: ${pitching.pieces().length ? 'the camp you left standing is packed up when you put the first thing down' : 'tent, fire, log, blanket, lantern'}. It stays up till you pack it`, go: () => { if (own && !here) { strikeOld(); save(); } setCamp(); } },
       own && { icon: '🎒', name: 'Pack up camp', note: here ? 'All of it, back in the bags' : 'The camp you left standing on this island', go: () => pitching.packUp() },
-      kit && { icon: '⛺', name: 'Quick camp', note: tent.why || `${site?.name ?? 'Right here'}: pitch the ${SHELTERS[kit].name}${tent.wood ? ', a fire going' : ''}, sleep till morning. ${tonight(kit, tent.wood)}`, go: !tent.why && (() => startCamp()) },
-      !kit && hasKit(state) && packed(state) && { icon: '⛺', name: 'Quick camp', note: `${packed(state)} By hand you can still set it up` },
+      kit && { icon: '⛺', pic: ['trip', 'tent'], name: 'Quick camp', note: tent.why || `${site?.name ?? 'Right here'}: pitch the ${SHELTERS[kit].name}${tent.wood ? ', a fire going' : ''}, sleep till morning. ${tonight(kit, tent.wood)}`, go: !tent.why && (() => startCamp()) },
+      !kit && hasKit(state) && packed(state) && { icon: '⛺', pic: ['trip', 'tent'], name: 'Quick camp', note: `${packed(state)} By hand you can still set it up` },
       { icon: '🌌', name: 'Sleep under the stars', note: stars.why || `${bagHere(state) ? 'In your sleeping bag' : 'On a bed of leaves'} by ${stars.own ? 'your fire' : stars.wood ? 'a fire' : 'no fire (no wood)'}: a rougher night than a tent. ${tonight(null, stars.own || stars.wood)}`, go: !stars.why && (() => startCamp({ stars: true })) },
       !ownFire && { icon: '🔥', name: 'Make a fire', note: (state.wood || 0) >= FIRE_WOOD ? `${FIRE_WOOD} armfuls of your ${state.wood}, in front of you · ${fireable(p.x + Math.sin(me.rotation.y) * 1.5, p.z + Math.cos(me.rotation.y) * 1.5) || 'sit by it to cook a fish and sleep'}` : `It takes ${FIRE_WOOD} armfuls of wood: you have ${state.wood || 0}`, go: (state.wood || 0) >= FIRE_WOOD && lightFire },
       ownFire && !ownFire.kept && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire },
       ownFire && byFire(6) && { icon: '💧', name: 'Put the fire out', note: 'Drowned and stirred: leave no trace', go: () => putOutFire('Fire out, drowned and stirred.') },
       { icon: '🌿', name: 'Pick up sticks', note: (state.wood || 0) >= woodMax(state) ? `The bag is full of wood (${woodMax(state)})` : firewood(p.x, p.z) ? `Dead wood under the trees: ${gathered(state)} armfuls · ${woodSay()} now` : 'None here: sticks lie under the trees', go: firewood(p.x, p.z) && (state.wood || 0) < WOOD_MAX && gatherWood },
-      state.tools?.axe && { icon: '🪓', name: 'Axe', note: 'In hand, walk up to a tree and use it (R2, F or a click) to fell it for firewood', hand: () => { gear.hand = 'axe'; }, on: gear.hand === 'axe', go: () => { gear.hand = 'axe'; chopTree(); } },
+      state.tools?.axe && { icon: '🪓', pic: ['trip', 'axe'], name: 'Axe', note: 'In hand, walk up to a tree and use it (R2, F or a click) to fell it for firewood', hand: () => { gear.hand = 'axe'; }, on: gear.hand === 'axe', go: () => { gear.hand = 'axe'; chopTree(); } },
     ].filter(Boolean);
     return out;
   }
@@ -6807,15 +6809,15 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     return [[
       !mode.seat && afoot && inRoom(me.position) && (inRoom(bike) ? { icon: '🚲', here: true, name: 'Put your bike out', note: 'By the door again', go: () => { mode.bag = false; bagShow(false); bikeOut(); } }
         : { icon: '🚲', here: true, name: 'Bring your bike in', note: 'Stood in the light in front of you, to look at and photograph', go: () => { mode.bag = false; bagShow(false); bikeIn(); } }),
-      !mode.seat && hasWing(state) && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
+      !mode.seat && hasWing(state) && { icon: '🪂', pic: ['para'], name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
-      phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: heliCalls() ? 'Watch Wheels, order parts, call the helicopter' : 'Watch Wheels, order parts', go: () => { mode.wait = 0.3; phone(); } },
-      takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
-      takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).shape ? glassOf(state).name.toLowerCase() : glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
+      phone && { icon: '📱', pic: ['phone'], name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: heliCalls() ? 'Watch Wheels, order parts, call the helicopter' : 'Watch Wheels, order parts', go: () => { mode.wait = 0.3; phone(); } },
+      takeCamera && { icon: '📷', pic: ['camera'], name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
+      takeCamera && { icon: '🔭', pic: ['glass'], name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).shape ? glassOf(state).name.toLowerCase() : glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
-      (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
+      (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', pic: ['rod'], name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       cats?.aboard() && { icon: '🐈', name: `Let ${cats.aboard()} down`, note: 'Off your shoulders. It finds its own way home', go: () => toast(cats.letDown(), 3) },
-      { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
+      { icon: '🪀', pic: ['kendama', 'kendama'], name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
       myKens(state).length && !state.kenTama && { icon: '🎨', name: 'Your kendamas', note: `${KENS[state.gear.ken]?.name ?? 'Your first'} in hand · ${myKens(state).length + 1} of them`, go: pickKen },
       ...(mode.seat ? [] : myGear()),                    // skis and boards, once you have been on them
     ], [
@@ -6824,18 +6826,18 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       ...kindTiles(),
       ...mealTiles().map(o => ({ ...o, sub: 'Food' })),
     ], [
-      ...grouped(DISC_GROUPS, [...myDiscs()].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${DISCS[id].made ? `, ${DISCS[id].flight}` : ''}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
+      ...grouped(DISC_GROUPS, [...myDiscs()].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', pic: ['disc', id], name: DISCS[id].name, note: `${DISCS[id].kind}${DISCS[id].made ? `, ${DISCS[id].flight}` : ''}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && (() => { const t = treeOf('disc'), q = nextIn(state, t); return { icon: '🌱', name: `Disc skills · ${litCount(state, t)}/${t.skills.length}`, note: q ? `Next: ${q.say}${soFar(state, q) ? ` · ${soFar(state, q)}` : ''}` : 'All of it, done', go: () => thingTree('disc') }; })(),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && unlocked(state, 'disc', 'warp') && !isOn(state, 'disc', 'warp') && { icon: '🌀', name: 'Teleport disc · off', note: 'Yours, and switched off. Its skill tree switches it on', go: () => thingTree('disc', 'warp') },
       thingTree && treeOpen(state, 'disc') && gear.discs.length && !unlocked(state, 'disc', 'warp') && { icon: '🔒', name: 'Teleport disc', note: `${leafLit(state, 'disc', 'throw') ? '' : 'First throw one 100 ft. '}Throw a disc 150 ft and it opens: then you are where it stops${price(state, treeOf('disc'), treeOf('disc').skills.find(q => q.id === 'warp')) ? '. Or buy it with caps' : ''}`, go: () => thingTree('disc', 'warp') },
-      hasTeleport(state) && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Swap' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
+      hasTeleport(state) && gear.discs.length && { icon: '🌀', pic: ['disc', 'warp'], name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Swap' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
         hand: () => { gear.hand = 'disc'; gear.warp = true; }, on: gear.hand === 'disc' && warpOn(), go: () => warpSwitch(true) },
     ], [
-      ...grouped(ARM_GROUPS, owned()).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } }))),
-      ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { sub: 'Rifles', icon: '🎯', name: RIFLES[id].name, note: 'Comes up where you are looking. Brass out in the country, ranges, cans: anything you can see', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
-      ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', name: SHOTGUNS[id].name, note: `Anything close by, and ${onPad ? 'L2' : fingers() ? 'Zoom' : 'the right button'} throws a clay${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
+      ...grouped(ARM_GROUPS, owned()).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: slingIcon(SLINGS[id]), pic: ['sling', id], name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } }))),
+      ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { sub: 'Rifles', icon: '🎯', pic: ['rifle', id], name: RIFLES[id].name, note: 'Comes up where you are looking. Brass out in the country, ranges, cans: anything you can see', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
+      ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', pic: ['shotgun', id], name: SHOTGUNS[id].name, note: `Anything close by, and ${onPad ? 'L2' : fingers() ? 'Zoom' : 'the right button'} throws a clay${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
       hasShots() && { icon: '🌀', name: `Teleport shots: ${shotWarp() ? 'on' : 'off'}`, note: `With a rifle, BB gun, bow or slingshot, you go where the shot lands.${fingers() ? '' : ` ${onPad ? 'R1' : 'X'} while you aim switches it too`}`, on: shotWarp(), go: () => shotSwitch() },
-      { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets to shoot at` : 'None yet: drink a beer, or pick up cans', hand: () => { gear.hand = 'can'; }, on: gear.hand === 'can', go: state.empties > 0 && startCans },
+      { icon: '🥫', pic: ['can'], name: 'Empties', note: state.empties ? `${state.empties} · set up as targets to shoot at` : 'None yet: drink a beer, or pick up cans', hand: () => { gear.hand = 'can'; }, on: gear.hand === 'can', go: state.empties > 0 && startCans },
       // What is in the slingshot's pouch, and what you have to stake out (pouch.js).
       ...(Object.keys(AMMO).some(id => ammoLeft(gear, id)) && owned().some(id => SLINGS[id].type === 'sling') ? [{ icon: '🪨', name: 'Stones in the pouch', note: 'Off the ground, for ever', on: !inPouch(gear), go: () => { gear.pouch = null; save(); toast('Stones in the pouch.', 2); } },
         ...Object.keys(AMMO).filter(id => ammoLeft(gear, id)).map(id => ({ icon: '🔮', name: `${AMMO[id].name} in the pouch`, note: `${ammoLeft(gear, id)} left · ${AMMO[id].note}`, on: inPouch(gear) === id, go: () => { gear.pouch = id; save(); toast(`${AMMO[id].name} in the pouch.`, 2); } }))] : []),
@@ -6843,11 +6845,13 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     ], [
       ...(night ? nightTiles() : []),
       ...seatTiles(),
-      hasKit(state) && SHELTERS[camp(state).shelter]?.hang && { icon: '🪢', name: mode.hang ? 'Stop hanging the hammock' : 'Hang the hammock', note: packed(state) || (mode.hang ? 'Put the straps away' : `Walk up to a tree and press ${'✕ or Space'} to tie the first strap, then to a second tree ${HANG_FT} from it`),
+      hasKit(state) && SHELTERS[camp(state).shelter]?.hang && { icon: '🪢', pic: ['trip', 'hammock'], name: mode.hang ? 'Stop hanging the hammock' : 'Hang the hammock', note: packed(state) || (mode.hang ? 'Put the straps away' : `Walk up to a tree and press ${'✕ or Space'} to tie the first strap, then to a second tree ${HANG_FT} from it`),
         go: !packed(state) && (() => { if (mode.hang) { mode.hang = null; firstStrap.visible = false; } else mode.hang = { a: null }; }) },
       ...(night || mode.seat?.couch ? [] : nightTiles()),
     ]].map(page => page.filter(Boolean));
   }
+  // A thing with a model of its own is a picture of it, the wheel's (`picture`); what you do (sit down, pick up sticks) keeps its sign.
+  const tileFace = o => { const of = o.pic || GEAR.includes(o.id) && [o.id, o.kind ?? o.id], p = of ? picture(...of) : {}; return p.src ? `<img alt="" src="${p.src}">` : `<i>${of && !('icon' in p) ? '' : o.icon}</i>`; };
   const bagLeft = {};      // the thing each page and group was left on: the bag opens where you were
   const leftOn = () => `${bagPage}.${subNow() ?? ''}`;
   function turnBag(to) { bagPage = (to + BAG.length) % BAG.length; mode.sel = bagLeft[leftOn()] ?? 0; mode.shown = null; }
@@ -6881,7 +6885,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const tapping = fingers() && !aim.pad;
     const it = items[mode.sel], k = (pad, key) => tapping ? '' : aim.pad ? pad : key;
     const html = `<nav class="pages">${caps(k('L1', 'Q'))}${BAG.map((b, i) => `<button data-do="page${i}" class="${i === bagPage ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R1', 'E'))}</nav>`
-      + (subs.length > 1 ? `<nav class="subs">${caps(k('L2', 'Z'))}${subs.map((b, i) => `<button data-do="sub${i}" class="${b === sub ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R2', 'C'))}</nav>` : '') + '<div class="grid">' + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}"><i>${o.icon}</i>${o.name}</div>`).join('')
+      + (subs.length > 1 ? `<nav class="subs">${caps(k('L2', 'Z'))}${subs.map((b, i) => `<button data-do="sub${i}" class="${b === sub ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R2', 'C'))}</nav>` : '') + '<div class="grid">' + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}">${tileFace(o)}${o.name}</div>`).join('')
       + `</div><div class="about"><b>${it.name}</b><small>${it.note}</small></div>`;
     const bar = legend([(it.go || !it.hand && !it.have) && { k: k('✕', 'Space'), what: 'Use it', act: 'use', main: true, off: !it.go }, it.hand && { k: k('△', 'F'), what: it.on ? 'Put it away' : 'Carry it', act: 'carry', main: true },
       !tapping && { k: k('L1 R1', 'Q E'), what: 'Pages' }, !tapping && subs.length > 1 && { k: k('L2 R2', 'Z C'), what: 'Groups' }, !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, '|', { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
