@@ -4476,7 +4476,7 @@ function leaveLoad(dt, x, z, v = 0) {
 // explained, and like you just have that one in every map"). In Story mode Dot and Edie say it, in the long story Hal gives you the shed; the told stories have none.
 function meetHouse() {
   const T = state.settings.told ??= {}, long = repairs.on(state);
-  if (SECOND || T.house2 || !T.house && long && !repairs.fixed(state, 'shed') || T.house === MAP_ID) return;
+  if (SECOND || !HURRY && learning(state) || T.house2 || !T.house && long && !repairs.fixed(state, 'shed') || T.house === MAP_ID) return;
   const bikes = state.garage?.length ? ' Your bikes came over on the early boat.' : '';
   if (long) found('Your shed', T.house ? `The Authority put one on every island. It only ever had the one plan.${bikes}` : 'A bed, a fire, and a stand to build bikes on. It’s yours.', 9);
   else found('The co-op house', T.house ? `There’s one on every island. Same key, same couch.${bikes}` : 'A bed, a fire, and a stand to build bikes on. Riders put one on every island, so nobody has to ride home in the dark. Stay as long as you like.', 11);
