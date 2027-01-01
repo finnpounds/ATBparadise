@@ -252,4 +252,38 @@ function free(who = 'bex') {
   }
   return G;
 }
-export const GAMES = { film, follow, addon, free, ...Object.fromEntries(Object.keys(FOES).map(id => [id, () => ken(id)])) };
+// ---- Day five: the box ----
+export const FRESH = [['Cherry', { c: 0xc8281f }], ['Butter', { c: 0xf2c94c }], ['Lake', { c: 0x2f77c9 }], ['Moss', { c: 0x5f8f3e }], ['Plum', { c: 0x7b3f9a }], ['Tangerine', { c: 0xf0772b }],
+  ['Milk', { c: 0xf4efe4 }], ['Ink', { c: 0x20242c }], ['Sunset', { c: 0xe0406a, fade: 0xf7b23c }], ['Mint', { c: 0x7fd1b0 }], ['Rose', { c: 0xea8fa8 }], ['Shallows', { c: 0x1f5fa8, fade: 0x7fe0d0 }]];
+const SHARE = ['percy', 'ione', 'dario', 'gilda', 'desta'];
+// One for you, one each for your friends, and one for the kid who has been watching. G.hand, set before each step: { left, right, ok, near } this frame.
+function gift() {
+  const actor = createActor(), G = { id: 'gift', who: 'kid', actor, yours: false, at: 'shut', on: 5, taken: new Set(), mine: null, kids: null, hand: {}, get picking() { return G.at === 'mine' || G.at === 'kids'; }, step, hud };
+  let t = 0, n = 0;
+  const to = at => { G.at = at; t = 0; }, next = way => { do G.on = (G.on + way + FRESH.length) % FRESH.length; while (G.taken.has(G.on)); };
+  function step(dt) {
+    const out = [], H = G.hand, said = actor.step(dt); t += dt;
+    if (G.at === 'shut') { if (H.ok && t > 0.4) { to('open'); out.push({ opened: true }); } }
+    else if (G.at === 'open') { if (t > 1.1) { to('mine'); out.push({ who: 'dario', say: "That's... a lot of kendamas." }); } }
+    else if (G.picking) {
+      if (H.left || H.right) { next(H.right ? 1 : -1); out.push({ turned: true }); }
+      if (H.ok && t > 0.3) { G.taken.add(G.on); if (G.at === 'mine') { G.mine = G.on; out.push({ mine: G.on }, { who: 'percy', say: 'Can we... is it okay if we...' }, { who: 'you', say: 'Take one. Everybody take one.' }); n = 0; to('share'); } else { G.kids = G.on; out.push({ kids: G.on }); to('carry'); } }
+    } else if (G.at === 'share') {
+      if (t > 3.4 + n * 0.55 && n < SHARE.length) { next(1 + n * 2 % 3); G.taken.add(G.on); out.push({ gets: SHARE[n++], look: G.on }); }
+      if (n === SHARE.length && t > 7.2) { next(1); to('kids'); out.push({ who: 'percy', say: 'Hey. That kid has been watching all week.' }); }
+    } else if (G.at === 'carry') { if (H.near && H.ok) { to('give'); out.push({ given: G.kids }, { who: 'kid', say: 'For me?' }, { who: 'you', say: "Big cup first. It's the easy one." }); } }
+    else if (G.at === 'give') { if (t > 4.6) { to('tries'); n = 0; actor.play('ken_grip', ['t n'], 0); } }
+    else if (G.at === 'tries') {
+      const d = said.find(e => e.type === 'done');
+      if (d?.ok) out.push({ won: true }); else if (d) { n++; if (n === 1) out.push({ who: 'kid', say: 'Aw.' }); if (n === 2) out.push({ who: 'you', say: 'Bend your knees a bit.' }); t = -1.6; }
+      else if (!actor.busy && t > 0 && n) { actor.play('ken_grip', ['t n'], n < 2 ? 0 : -1); t = -99; }
+    }
+    return out;
+  }
+  function hud() {
+    return G.at === 'shut' ? { title: 'It came', how: '{toss} to open it' } : G.picking ? { title: G.at === 'mine' ? 'Yours' : 'One for the kid', how: '{L} {R} to look\n{toss} to take it', count: FRESH[G.on][0] }
+      : G.at === 'carry' ? { title: 'Give it away', how: G.hand.near ? '{toss} to hand it over' : 'Walk over to the kid' } : { title: '', how: '' };
+  }
+  return G;
+}
+export const GAMES = { film, follow, addon, free, gift, ...Object.fromEntries(Object.keys(FOES).map(id => [id, () => ken(id)])) };

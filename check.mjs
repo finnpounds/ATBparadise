@@ -2401,6 +2401,13 @@ if (!process.env.MAP) {
       expect(told, 'Good Catch: somebody sets something nobody says how to do');
     }
     {
+      // Day five: one for you, one each for five friends, one for the kid, who lands it on the third try; and nobody gets one that is gone.
+      const five = G.createDay(0, 5), g = five.game, k = K.createKendama(), did = []; let gets = [], t = 0;
+      for (; t < 90 && !five.over; t += dt) { g.hand = { ok: Math.floor(t / dt) % 30 === 0, right: Math.floor(t / dt) % 50 === 7, near: true }; for (const o of five.feel([], k, dt, still, [])) { if (o.gets) gets.push(o.look); if (o.mine ?? o.kids) gets.push(o.mine ?? o.kids); if (o.say) did.push(o.say); } }
+      console.log(`  Good Catch: day five ${five.over ? 'ends' : 'stops'} after ${t.toFixed(0)} s, ${gets.length} given out`);
+      expect(five.over && new Set(gets).size === 7 && did.includes('Aw.'), 'Good Catch: day five cannot be played from start to end, or the same kendama is given twice');
+    }
+    {
       // Levels (goodcatch/levels.js): the latest the stick can come and the trick is still caught, at level one and at the top; level one is the kendama as it is.
       const V = await import('./src/goodcatch/levels.js'), { createActor } = await import('./src/goodcatch/games.js'), { recorder } = await import('./src/circle.js'), fine = 1 / 240;
       const go = (level, btn, x, y, late, grip) => {

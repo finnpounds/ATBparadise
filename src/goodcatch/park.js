@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { createTreehouse, TRUNK } from './treehouse.js';
 import { createDock } from './dock.js';
 import { createJam } from './jam.js';
+import { createBox } from './box.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -141,7 +142,7 @@ export function createPark(scene) {
   const petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.035, 0.05), new THREE.MeshLambertMaterial({ color: 0xf2b6c4, side: THREE.DoubleSide, emissive: 0x4a2028 }), 70), falling = Array.from({ length: 70 }, () => ({ x: R(5, 17), z: R(7, 21), h: R(0, 7), s: R(0.35, 0.7), a: R(0, 6) }));
   petals.frustumCulled = false; scene.add(petals);
 
-  const house = createTreehouse(scene, y), dock = createDock(scene, LAKE), jam = createJam(scene, y, LAKE);
+  const house = createTreehouse(scene, y), dock = createDock(scene, LAKE), jam = createJam(scene, y, LAKE), box = createBox(scene, y);
 
   // ---- The hours ----
   // Each a color at mid afternoon, late afternoon, and as the sun goes down.
@@ -163,5 +164,5 @@ export function createPark(scene) {
   // Shadows are only drawn round one place at a time: the lawn, or the treehouse.
   const lit = p => { sun.target.position.set(...(p ?? [0, 0, 13])); };
   const free = (x, z) => Math.abs(x) < 21 && z > -15 && y(x, z) > LAKE + 0.35 && ![...TREES, HOME].some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] * 0.06 + 0.4) && Math.hypot(x + 4.3, z - 7.7) > 1.2;
-  return { y, free, frame, sun, house, dock, jam, lit, stand: on => { frame.on = on; } };
+  return { y, free: (x, z) => free(x, z) && box.free(x, z), frame, sun, house, dock, jam, box, lit, stand: on => { frame.on = on; } };
 }
