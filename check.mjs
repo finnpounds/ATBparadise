@@ -1814,13 +1814,13 @@ console.log('\nRiding moves on flat pavement:');
 // Learning the map and the menus (howto.js): one line in a calm moment, never for something already opened, never over something else, gone for good once done, and twice at most if it is left alone.
 {
   const { createLessons, MENUS, TIMES } = await import('./src/howto.js'), knows = { jobs: 1 }, told = {}, seen = [];
-  const next = createLessons(Object.keys(MENUS), { knows: () => knows, told: () => told, can: id => id !== 'lamp' && (!['roll', 'isles'].includes(id) || knows.map) });
+  const next = createLessons(Object.keys(MENUS), { knows: () => knows, told: () => told, can: id => id !== 'lamp' && (!['bike', 'roll', 'isles'].includes(id) || knows.map) });
   let was = null; const run = (s, quiet, f) => { for (let t = 0; t < s; t += DT) { const id = next(DT, quiet); if (id && id !== was) seen.push(id); was = id; if (id && f?.(id)) return; } };
   run(60, false); const loud = seen.length; run(600, true); const alone = seen.filter(i => i === 'map').length, others = seen.filter(i => i !== 'map').length;
-  told['menu:map'] = 0; for (let k = 0; k < 3; k++) run(600, true, id => (knows[id] = 1)); const after = seen.length; run(600, true);
+  told['menu:map'] = 0; for (let k = 0; k < 4; k++) run(600, true, id => (knows[id] = 1)); const after = seen.length; run(600, true);
   console.log(`  learning the menus: ${seen.join(', ')}`);
   expect(!loud && alone === TIMES && !others, 'a line about the map comes over something else, too often, or for what is not open yet');
-  expect(seen.slice(-3).join() === 'map,isles,roll' && seen.length === after && !seen.includes('jobs'), 'a line about a screen comes back once it has been opened, or never comes');
+  expect(seen.slice(-4).join() === 'map,isles,bike,roll' && seen.length === after && !seen.includes('jobs'), 'a line about a screen comes back once it has been opened, or never comes');
 }
 
 // Learning a thing by doing it (coach.js): one control at a time, each in the words of what you hold, up till it is done, never for something already known, and let be after a few goes.
@@ -7325,6 +7325,7 @@ if (MAP_ID === 'homespoke') {
   expect(!own.length, `${own.join(', ')} rides a bike by itself: go through riding.js, or it won't feel as Explore does`);
   expect(/host\.riding\.step\(/.test(text('second/outdoors.js')) && /riding: \{ step: yourRide,/.test(text('main.js')) && /= yourRide\(/.test(text('main.js')), "Explore and the stories no longer ride by the same step");
   expect(/at = home \? -1 : talkTo\(/.test(text('main.js')) && !/nearWorkshop/.test(text('main.js').match(/function openParts[^]*?\n}/)[0]) && /slot = !tab \|\|/.test(text('workshop.js')), 'the parts screen has a Shop tab away from a counter, or opens on the tab of the last visit');
+  expect(!/bag/.test(text('main.js').match(/function openParts[^]*?\n}/)[0]) && /toBike\(\)/.test(text('year/bag.js')) && /\['tools', 'Tools'\]/.test(text('workshop.js')), 'in Story mode the parts button opens something other than your bike, or the tools have no tab there');
   { const shop = text('workshop.js'), block = shop.slice(shop.indexOf('const SHARED = {'), shop.indexOf('const pageOf')), rest = shop.replace(block, '') + text('apparel.js');
     const gone = [...block.matchAll(/\[([^\]]*)\]/g)].flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(q => q[1])).filter(q => !rest.includes(q));
     expect(block.length > 200 && !gone.length, `the parts screen's pages (SHARED) name headings that are not there: ${gone}`); }

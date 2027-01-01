@@ -25,7 +25,8 @@ export const MENUS = {
   map: { pad: 'Hold [Create] for the map', keys: '[M] for the map', touch: '[Map] is along the top' },
   isles: { pad: 'Off this island: [L3] on the map', keys: 'Off this island: [E] on the map', touch: 'Off this island: every island is in the corner of the map' },
   jobs: { pad: '[Options] then Missions: what there is to do', keys: '[O] for what there is to do', touch: '[Menu] then Missions: what there is to do' },
-  roll: { pad: '[Create] for your tools', keys: '[I] for your tools', touch: '[Bag] has your tools in it' },
+  bike: { pad: '[Create] to change or adjust your bike', keys: '[B] to change or adjust your bike', touch: '[Parts] to change or adjust your bike' },
+  roll: { pad: '[Create] then [L1] for your tools', keys: '[I] for your tools', touch: '[Bag] has your tools in it' },
 };
 
 // words: { map: { pad, keys, touch } }, buttons in [square brackets]; a function is asked each time it comes up. using(): which of the three.

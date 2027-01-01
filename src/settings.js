@@ -229,7 +229,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     pauseEl.querySelector('[data-do="tricks"]').hidden = !actions.toLearn?.();
     const filled = isFull() || !canFull() && !iPhone();
     fullEl.querySelector('[data-do="fullscreen"]').hidden = filled; menuEl.querySelector('[data-do="fullscreen"]').hidden = filled || !document.body.classList.contains('touching');   // nothing to offer a page already filling the screen
-    pauseEl.querySelector('[data-do="round"]').hidden = !!actions.ken || !actions.canRound?.();
+    pauseEl.querySelector('[data-do="round"]').hidden = !!actions.ken;
     pauseEl.querySelector('[data-do="parts"]').textContent = actions.bagName?.() ?? 'Bike and parts';
     for (const t of el.querySelectorAll('.fulltip')) t.hidden = true;
     all.pause = shown(menuEl); all.notes = shown(notesEl);
