@@ -22,9 +22,9 @@ export const flick = t => t < 0 || t > 0.5 ? 0 : 0.075 * Math.exp(-t * 11) * Mat
 export const sway = (step, moving) => [0.006 * moving * Math.sin(step), -0.008 * moving * Math.abs(Math.sin(step))];
 
 // Where the hands hold it. kind: the thing's type (gear.js) or 'revolver'. s: { drawn, load (0 the right hand is fetching, 1 it is on it), work (0 to 1 through the
-// lever's or bolt's throw), pump: the pump arm's angle, string: [x, y, z] what the right hand holds, the pouch or the arrow's nock }.
+// lever's or bolt's throw), pump: the pump arm's angle, slide: how far back a shotgun's is pulled (m), string: [x, y, z] what the right hand holds, the pouch or the arrow's nock }.
 // Each hand is { at: the middle of what it holds, along: the way its thumb points, back: the way the back of the hand faces, curl, elbow }.
-export function aimGrip(kind, { drawn = 0, load = 1, work = 0, pump = 0, string = [0, -0.05, -0.5] } = {}) {
+export function aimGrip(kind, { drawn = 0, load = 1, work = 0, pump = 0, slide = 0, string = [0, -0.05, -0.5] } = {}) {
   const l = soft(load), w = Math.sin(Math.PI * clamp(work));
   const pull = (back, off, elbow) => ({ at: mix(BAG, [string[0] + off[0], string[1] + off[1], string[2] + off[2]], l), along: [-0.35, 0.93, 0.1], back, curl: 0.55 + 0.25 * l, elbow: mix([0.3, -0.75, 0.1], elbow, l) });
   if (kind === 'sling') return {
@@ -44,7 +44,7 @@ export function aimGrip(kind, { drawn = 0, load = 1, work = 0, pump = 0, string 
     left: { at: [0, -0.077, -0.62], along: [-0.3, 0.1, -0.95], back: [-0.5, -0.86, 0], curl: 0.8, elbow: [-0.16, -0.5, -0.45] } };
   // Shouldered: the right hand on the wrist of the stock, the left under the fore-end (or on the pump, which it works).
   const x = kind === 'crossbow' ? 0.02 : 0.045, y = kind === 'crossbow' ? -0.12 : -0.1;
-  const c = Math.cos(pump), sn = Math.sin(pump), fore = kind === 'pump' ? [x, y + 0.007 - 0.012 * c - 0.16 * sn, -1 - 0.012 * sn + 0.16 * c] : [x, y - 0.004, kind === 'crossbow' ? -0.56 : -0.66];
+  const c = Math.cos(pump), sn = Math.sin(pump), fore = kind === 'pump' ? [x, y + 0.007 - 0.012 * c - 0.16 * sn, -1 - 0.012 * sn + 0.16 * c] : [x, y - 0.004, (kind === 'crossbow' ? -0.56 : -0.66) + slide];
   return {
     left: { at: fore, along: [-0.3, 0.12, -0.94], back: [-0.42, -0.9, 0], curl: 0.72, elbow: [-0.17, -0.38, fore[2] + 0.33] },
     right: { at: [x + 0.004, y - 0.025 - 0.07 * w, -0.36 - 0.03 * w], along: [-0.15, 0.85, 0.5], back: [0.97, 0.1, 0], curl: 0.82, elbow: [0.24, -0.33, -0.08] } };
