@@ -6,43 +6,12 @@
 // Here too: how anybody stands over a putt, you included (puttAt, holdClub), and the putter. activities.js plays the round and draws you.
 import * as THREE from 'three';
 import { BALL_R, ballAt, ballY, baseAt, clack, heightAt, hit, inside, lookFrom, moving, play, roll } from './minigolf.js';
-import { shaky, think, togo } from './golfbrain.js';
+import { shaky, think, togo, REGULARS, regularAt } from './golfbrain.js';
 import { act, live, person } from './peopleMesh.js';
 import { someone } from './apparel.js';
 import { bakeFlat } from './partMesh.js';
 
-// ---- Who is at each course: clothes by a number (apparel.js someone), what else is theirs, how good they are, their ball, and what only they say. ----
-// hi as you come up, win and lose at the end of a round (theirs), ask on the card. Names and words are made up; no name is used anywhere else in the game.
-const R = (name, n, look, skill, ball, hi, win, lose) => ({ name, n, look: { beard: 'none', ...look }, skill, ball, hi, win, lose });
-export const REGULARS = {
-  fells: R('Quincy', 11, { hair: 'short', hairColor: 'grey', height: 181 }, 0.6, 0xf2b134, 'Nine holes. I’ve been on the seventh since spring.', 'Spring finally paid off.', 'Back to the seventh, then.'),
-  tutorial: R('Maude', 23, { hair: 'bun', hairColor: 'white', height: 158 }, 0.35, 0xf06aa6, 'I only play the easy ones, dear. These are the easy ones.', 'Oh! I’ve won. Is that allowed?', 'Lovely. Now show me how you did that.'),
-  fourwinds: R('Dashiell', 31, { hair: 'shaggy', hairColor: 'dark', height: 185 }, 0.75, 0x4fb3ff, 'I have a theory about the third hole. It’s wrong so far.', 'The theory holds!', 'New theory: you’re good.'),
-  paradise: R('Kirby', 5, { hair: 'curly', hairColor: 'bleached', height: 172 }, 0.7, 0xff7a3c, 'Same lines as a bike. Look where you want to go.', 'Looked where I wanted to go!', 'You looked harder.'),
-  ridgegap: R('Trudy', 47, { hair: 'ponytail', hairColor: 'brown', height: 169 }, 0.55, 0x8fd14f, 'Thirty years at the mill. Now I play it.', 'Shift’s over. I win.', 'Docked again.'),
-  bridges: R('Jasper', 52, { hair: 'short', hairColor: 'ginger', beard: 'full', height: 179 }, 0.6, 0xe5533d, 'The beaver cheats. Otherwise it’s a fair course.', 'Beat you and the beaver.', 'You and the beaver are working together.'),
-  driftless: R('Sunniva', 61, { hair: 'long', hairColor: 'blond', height: 175 }, 0.65, 0xffe066, 'You betcha I’ll play.', 'Uff da. Sorry about that.', 'Well, that’s different.'),
-  fellsisland: R('Pascal', 71, { hair: 'buzz', hairColor: 'black', height: 176 }, 0.8, 0xb388ff, 'Puddingstone. Forty kinds of bounce.', 'Forty-one.', 'You found the good bounce.'),
-  highland: R('Mungo', 83, { hair: 'mullet', hairColor: 'ginger', beard: 'big', height: 183 }, 0.7, 0xf4f1e8, 'Nae wind today. Well. Nae much.', 'It was the wind.', 'It was the wind!'),
-  redwood: R('Calla', 97, { hair: 'long', hairColor: 'grey', height: 167 }, 0.5, 0xff9db0, 'Go slowly. The trees do.', 'Slowly did it.', 'You were slower. I respect that.'),
-  volcano: R('Vito', 103, { hair: 'bald', hairColor: 'grey', beard: 'moustache', height: 171 }, 0.65, 0x66e0c2, 'I lost a ball in the lava once. It’s still going.', 'The mountain is pleased.', 'The mountain wants a word.'),
-  strade: R('Umberto', 113, { hair: 'short', hairColor: 'white', beard: 'moustache', height: 174 }, 0.75, 0xd94f4f, 'First we play. Then we argue about it. Then lunch.', 'Lunch is on you.', 'Lunch is on me. Small lunch.'),
-  fattire: R('Koji', 127, { hair: 'bun', hairColor: 'black', height: 177 }, 0.6, 0x4fd1ff, 'Tide’s out. We’ve got about a round.', 'Just before the tide.', 'Washed out.'),
-  wheelhouse: R('Hedda', 131, { hair: 'bun', hairColor: 'auburn', height: 173 }, 0.8, 0xffc233, 'Built half of these holes. The fair half.', 'I know where it’s buried.', 'I’m moving that hole.'),
-  homespoke: R('Ramona', 139, { hair: 'curly', hairColor: 'dark', height: 166 }, 0.5, 0xff8a5c, 'It ends up where it starts. Most things do.', 'And I end up ahead!', 'And I end up buying.'),
-  harvard: R('Cecily', 149, { hair: 'short', hairColor: 'black', height: 164 }, 0.85, 0x9e1b32, 'I’m meant to be writing. Don’t tell anyone.', 'This counts as research.', 'Revise and resubmit.'),
-  dropout: R('Zeke', 151, { hair: 'mullet', hairColor: 'bleached', height: 180 }, 0.45, 0x39e07a, 'No holes barred. That’s a joke. Hit it.', 'No way. NO way.', 'Yeah, that tracks.'),
-  highflange: R('Soren', 157, { hair: 'shaggy', hairColor: 'blond', beard: 'stubble', height: 186 }, 0.7, 0xff6b6b, 'Listen for the 4:10. Then putt.', 'Right on time.', 'Delayed. Again.'),
-  alm: R('Ursula', 163, { hair: 'ponytail', hairColor: 'grey', height: 170 }, 0.7, 0xd62828, 'The cows have right of way.', 'The cows saw that.', 'The cows saw that.'),
-  hoodoo: R('Dimitri', 167, { hair: 'long', hairColor: 'dark', beard: 'goatee', height: 182 }, 0.55, 0x2ec4b6, 'Hot felt. It rolls forever, or it doesn’t.', 'It rolled forever!', 'It didn’t.'),
-  momiji: R('Uma', 173, { hair: 'short', hairColor: 'black', height: 162 }, 0.8, 0xffffff, 'Breathe out, then putt.', 'Breathed out.', 'I held my breath. My mistake.'),
-  headlands: R('Eamon', 179, { hair: 'curly', hairColor: 'white', beard: 'full', height: 178 }, 0.6, 0xf2a33a, 'Aim for the lamp. Everybody does.', 'Home safe.', 'On the rocks.'),
-  arcade: R('Yolanda', 181, { hair: 'afro', hairColor: 'black', height: 171 }, 0.75, 0x39ffea, 'No tilting. I’m watching your hip.', 'High score! Mine.', 'Put your initials in.'),
-  bobrun: R('Stellan', 191, { hair: 'buzz', hairColor: 'blond', height: 188 }, 0.7, 0xff5a3c, 'Four people used to sit in this. Now it’s just a ball.', 'Gold.', 'Silver is a nice color.'),
-  dockside: R('Freya', 193, { hair: 'ponytail', hairColor: 'ginger', height: 168 }, 0.65, 0xffd23f, 'If it smells of fish, you’re on line.', 'Hauled it in.', 'The one that got away.'),
-  toybox: R('Jocasta', 197, { hair: 'bun', hairColor: 'pink', height: 161 }, 0.55, 0xff4fa0, 'Everything goes back in the box after.', 'My toys, my rules.', 'You can borrow it again.'),
-};
-export const regularAt = site => REGULARS[site.course.id] ?? REGULARS.fells;
+export { REGULARS, regularAt };
 
 // What any of them says: of their own shots, and of yours.
 const SAYS = {
