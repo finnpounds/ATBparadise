@@ -269,7 +269,7 @@
 #workshop .guide[hidden] { display: none; }
 #workshop .guide small { margin-right: 10px; font: 900 italic 17px/1 var(--decal); text-transform: uppercase; opacity: .85; }
 #workshop .guide kbd { padding: 1px 8px; border: 1.5px solid rgba(255, 255, 255, .8); border-radius: 4px; font: inherit; }
-#workshop .next { outline: 3px solid #ffc95e; outline-offset: -3px; animation: next 1.1s ease-in-out infinite alternate; }
+#workshop .next:not(dl) { outline: 3px solid #ffc95e; outline-offset: -3px; animation: next 1.1s ease-in-out infinite alternate; }
 @keyframes next { to { outline-color: rgba(255, 201, 94, .35); } }
 #workshop:not(.round) .guide { left: calc(var(--panel) + 28px); transform: none; }                        /* beside the paper, the bike's name moved down for it */
 #workshop:not(.round):has(.guide:not([hidden])) header { top: calc(var(--top) + 76px); }
