@@ -5,6 +5,7 @@ import * as world from '../world.js';
 import * as L from './leg.js';
 import * as lapped from './lap.js';
 import * as ready from './ready.js';
+import { withYou } from '../athome.js';
 import { createBoxes } from './box.js';
 import { createCreek } from './creek.js';
 import { createWoods } from './woods.js';
@@ -22,7 +23,7 @@ import { person, live, act } from '../peopleMesh.js';
 import { catProp } from '../creature.js';
 import { alsoFire } from '../sky.js';
 import * as rides from '../rides.js';
-import { camp } from '../camp.js';
+import { camp, packed } from '../camp.js';
 
 const { hypot: hyp, sin, cos, PI, min, max } = Math, lam = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
 const put = (g, geo, c, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, lam(c)); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
@@ -194,7 +195,7 @@ export function createHurry(d) {
 
   // ---- The camp ----
   const CAMP = N?.camp, spot = ([x, z]) => ({ x: CAMP.x + x, z: CAMP.z + z }), night = i => !!N && H.step === N.steps[i];
-  function sitDown() { const bare = N.leg === 1 && ready.on(H) && ready.missing(state).some(n => n.id !== 'room'); H.step = N.steps[2]; keep(); asked(() => film('camp', () => { if (state.clock > 5 && state.clock < 20.4) d.hour(20.4); lookFire(); if (bare) say(...ready.LENT, 6); setTimeout(swapMenu, bare ? 5000 : 1100); })); }
+  function sitDown() { const bare = N.leg === 1 && ready.on(H) && (ready.missing(state).some(n => n.id !== 'room') || !!packed(state)); H.step = N.steps[2]; keep(); asked(() => film('camp', () => { if (state.clock > 5 && state.clock < 20.4) d.hour(20.4); lookFire(); if (bare) say(...ready.LENT, 6); setTimeout(swapMenu, bare ? 5000 : 1100); })); }
   const swapMenu = () => { if (H.lent || H.asked) return; lookFire(); flip(`Swap bikes for the ${N.leg === 3 || N.stay ? 'morning' : 'ride down'}?`, [...L.friends(H).map(who => ({ bike: L.bikeOf(H, who).build, label: `Ride ${who}’s`, note: L.bikeOf(H, who).note, go() { H.asked = who; H.swap = who; keep(); say(who, L.bikeOf(H, who).lend, 6); } })), { bike: state.build, label: 'Ride mine', note: N.leg === 1 ? 'You’ve only just finished it' : 'It’s how you like it', go() { H.asked = 'mine'; keep(); say('Hetty', 'Fair.', 3); } }], { take: 'Ride this one' }); };
   const lookFire = () => lookAt(CAMP, 0.8, 7, 2);
   // From beside you, not through you: a little to your right. left: how far to its left to look, so that the card covers nothing.
@@ -302,7 +303,7 @@ export function createHurry(d) {
   const seat = who => ({ ...spot(CAMP.seats[who]), a: Math.atan2(-CAMP.seats[who][0], -CAMP.seats[who][1]) });
   function evening(dt, near, k) {
     const want = near(CAMP, 150), they = atCamp(k), mates = L.friends(H).filter(q => CAMP.seats[q]);
-    beds(CAMP, 'n', want); if (N.leg === 1 && ready.on(H)) { const c = camp(state), own = they && want && c.bag; prop('tentyou', own && /tent|hot/.test(c.shelter), () => lay(tent(0x6f8f4e, 0x566f3c), CAMP.x + ready.PITCH[0], CAMP.z + ready.PITCH[1], ready.PITCH[2])); prop('bedyou', own && !/tent|hot/.test(c.shelter), () => lay(bedroll(0x6f8f4e), CAMP.x + ready.PITCH[0], CAMP.z + ready.PITCH[1], ready.PITCH[2])); }      // what you bought, put up with theirs
+    beds(CAMP, 'n', want); if (N.leg === 1 && ready.on(H)) { const c = camp(state), own = they && want && c.bag && withYou('bed'), roof = withYou('shelter') && /tent|hot/.test(c.shelter); prop('tentyou', own && roof, () => lay(tent(0x6f8f4e, 0x566f3c), CAMP.x + ready.PITCH[0], CAMP.z + ready.PITCH[1], ready.PITCH[2])); prop('bedyou', own && !roof, () => lay(bedroll(0x6f8f4e), CAMP.x + ready.PITCH[0], CAMP.z + ready.PITCH[1], ready.PITCH[2])); }      // what you bought, put up with theirs
     const f = prop('fire', want, () => lay(hearth(), CAMP.x, CAMP.z)); if (f) { const flame = f.userData.lit; flame.scale.set(1 + 0.1 * sin(T * 11), 1 + 0.18 * sin(T * 9.1) + 0.1 * sin(T * 17), 1); flame.rotation.y = T * 1.7; }
     for (const [who, [x, z]] of Object.entries(CAMP.seats)) prop(`log${who}`, want, () => lay(logSeat(), CAMP.x + x, CAMP.z + z, Math.atan2(-x, -z)));
     mates.forEach((who, i) => { if (they && !(who === 'Arvid' && map === 'driftless')) stand(who, seat(who), dt, { sit: 1, seat: 0.46 }); const b = CAMP.bikes[i]; parked(`${who}c`, they && want, L.camped(H, who, N.leg).build, CAMP.x + b[0], CAMP.z + b[1], b[2]); });
