@@ -2,6 +2,10 @@
 
 Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units.
 
+- **The Shop tab only at a counter** (Finn, 2027-01-01: "shop pops up as a tab a lot when it shouldn't"). Any workshop within 16 m (`REACH`) gave the parts screen a Shop tab, which was up to a fifth of a town's road, and the screen came back on the tab of the last visit, so often on Shop.
+  Now (`openParts`) the tab is there only within 4.5 m of the keeper, where the prompt says shop, and never with Garage: one place at a time. The screen always opens on the bike unless the button pressed was the shop's, the garage's or the dresser's. Wheel building, paint and, in Story mode, the
+  parts screen itself want the counter or your garage too; a lesson's star is on the keeper. Found at the same time, by a bot pressing buttons at random: Change on the shop's Your bike page went to the Bike tab and ◯ never came back (`back.aisle`); ✕ did nothing on a row there with only a Change button;
+  and after the shop or another tab the ring was on a light or a rim, not the frame. Headless with a pretend DualSense, not felt by Finn.
 - **Lessons stay till they are done** (Finn, 2027-01-01: "I think the tutorial portions might be lacking"). Played through as somebody new: what to press was only ever in a card or a toast that went after 8 to 11
   seconds, and the first go on skis, a board or a horse put up to ten controls in one paragraph. Now `src/coach.js` has one control at a time at the foot of the picture, its button drawn (`#howto`, the same line howto.js uses):
   - *Skis, board, horse, motor boats*: the next thing you don't know, at a moment it is of use, up till you do it, then a tick. What you do unasked counts as known (`state.knows['ski.turn']`). Not done, it goes after 14 s and comes on a later
