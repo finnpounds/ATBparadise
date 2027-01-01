@@ -101,3 +101,6 @@ Finn, 2026-12-28: "You should also maybe have your own note throughout the game 
 Finn: "he's sitting in the chair weird" (Emil, in `flat.mine`). A loop beside a scene, `while (on) { yield; ... }`, runs its body once more after `on` goes false, so the chair he had put down went back up to where he was carrying it. What is set down and stays needs `for (;;) { yield; if (!on) return; ... }`.
 Whoever gets up out of a chair does it with `Q.rise(F)` (kit.js), which steps them clear of it; with `sit = 0` alone they stood through the seat (Emil at the lake with the stones, `soup.home`, `twice.peas`).
 Not yet seen again by Finn.
+
+## The whole kendama in the puddle (Finn, 2027-01-01)
+Finn: "it's only the Tama, not the Ken". Water is handed only what in the scene itself is on layer MIRROR, and the hobby towns' groups weren't, just their meshes: so no part of the towns was ever in any water, and the scene put in a copy of the ball alone. Now the group is on the layer (`hobbyTown.js`; about 4 draw calls and 30,000 triangles more in Big Cup's puddle), and `ballBelow(D)` in `fair.js` puts the real ball on its spike, or back on the ground, only while a puddle's picture is drawn: March, May, the storm and the ride home. Don't add a copy of the ball again. The look into the water tips down a little further, so the words don't cover the ball. Not yet seen by Finn.

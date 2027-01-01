@@ -5,13 +5,12 @@ import { handy } from '../owners/scene.js';
 import { paper } from '../owners/things.js';
 import { set } from '../momentStage.js';
 import { solid, C, B } from '../second/solid.js';
-import { MIRROR } from '../looks.js';
 import { HOBBY } from '../hobbyTowns.js';
 import { FOLK } from '../hobbyTown.js';
 import { PATHS } from '../world.js';
 import { water } from '../water/kit.js';
 import { phoneBox, outOf } from './phone.js';
-import { NOW } from './fair.js';
+import { NOW, ballBelow } from './fair.js';
 import { people, yours as island, board, platform, note, noted, COAT } from './kit.js';
 import { STATION } from '../venues.js';
 import { dayoff } from './dayoff.js';
@@ -31,7 +30,7 @@ const longboard = c => solid([[B(0.235, 0.014, 0.78), 0xb98a52, 0, 0.115, 0], [C
 const legs = () => solid([-1, 1].flatMap(s => [[B(0.1, 0.09, 0.27), 0x5a3d28, s * 0.09, 0.17, 0.42, 0, s * 0.12], [C(0.056, 0.05, 0.4, 10), 0x3c5273, s * 0.13, 0.32, 0.3, -0.5], [C(0.075, 0.06, 0.42, 10), 0x3c5273, s * 0.13, 0.38, 0.06, 1.05]]));
 
 export function steps(D) {
-  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), ppl = people(D, K, FOLK), { talk, murmur, folk, face, read, listPaper } = ppl, SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, BALL = H.meshes.cup.ball, UP = V(cup.ball.x, cup.ball.y, cup.ball.z), DOWN = V(cup.lain.x, cup.y + cup.ball.r * 0.96, cup.lain.z);
+  const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), ppl = people(D, K, FOLK), { talk, murmur, folk, face, read, listPaper } = ppl, SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, UP = V(cup.ball.x, cup.ball.y, cup.ball.z), DOWN = V(cup.lain.x, cup.y + cup.ball.r * 0.96, cup.lain.z);
   const stand = about => { H.set('cup', { whole: false, going: false }); for (const k of ['top', 'chains']) H.set(k, { whole: true, going: true }); H.folk(about); S.later(() => H.folk(true)); };
   const held = (hour, wind = 5, sky = 'fair') => { stand(false); D.dress(state.build, { who: COAT, mark: null }); D.host.month(MAR); D.clock(hour); D.sky(sky, { wind }); state.weather.wet = 0; D.show('none'); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8a7a62, 0.45)); };
   const creak = (k = 0.6) => sound.creak?.(k);
@@ -50,11 +49,11 @@ export function steps(D) {
   // ---- Off the train, and across to where the noise ought to be coming from. In its own puddle the ball is still where it belongs. ----
   function* change() {
     held(9.8); const Q = water(D, { month: MAR, sides: { here: { name: '', look: 0, sky: 'fair', wind: 5, hour: 9.8, wet: 0, air: [0.5, 0.6, 0.76, 0.92], leaf: null }, there: { look: 4 } } }); Q.set({ as: COAT, tools: false, hour: 9.8, month: MAR }); D.show('none'); Q.hole(NOW); Q.mirrored({ x: cup.at[0], z: cup.at[1] });
-    BALL.traverse(m => m.layers.disable(MIRROR)); S.later(() => BALL.traverse(m => m.layers.enable(MIRROR))); { const ghost = BALL.clone(true); ghost.position.copy(UP); ghost.rotation.set(0, 0, 0); ghost.traverse(m => m.layers.set(MIRROR)); S.add(ghost); }
+    ballBelow(D);
     const q = square(), W0 = wim(), e = q.at(0.4, 0), g = { x: e.x, z: e.z }, d = q.at(-0.9, 2.1), m = q.at(1.5, 2.3), cast = { Wim: W0 }, you = folk('You', e.x, e.z, q.yaw), mid = V(-40.4, cup.y + 2.4, -18); you.see(mid); W0.see(face(you)); K.lean(q.v(-1.7, 0, -0.6), q.yaw + 0.5, 0.05);
     S.wide(true); S.dark = 1; S.par(S.fade(0, 1.2)); { const eye = V(-41.6, cup.y + 5.2, 5), to = V(-40.6, cup.y + 4.8, -20); S.par(S.shot([eye, to, 52], [eye.clone().lerp(to, 0.2), to, 50], 7)); } yield* S.wait(5.4); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
     const E = D.eyes({ ...g, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); W0.see(E.at); yield* K.turn(E, DOWN, 0.01, 54); yield* S.fade(0, 0.4); yield* S.wait(0.4); yield* S.line(W.what[0]); yield* K.turn(E, face(W0), 0.8, 26); yield* talk(E, cast, W.what[1], { stay: true }); yield* K.turn(E, UP, 0.8, 50); yield* S.wait(0.4); yield* talk(E, cast, W.what[2], { stay: true });
-    yield* K.turn(E, V(NOW.x, cup.y, NOW.z), 0.7, 54); yield* S.press(W.look); E.still = true; yield* Q.move(E, { x: NOW.x + 0.1, z: NOW.z + 2.6, y: cup.y + 1.15 }, V(NOW.x, cup.y - 0.4, NOW.z - 0.7), 1.3, 52); yield* S.wait(1); for (const l of W.there) { if (l.startsWith('Wim')) murmur('Wim', l.slice(5)); yield* S.line(l); } yield* S.wait(0.4);
+    yield* K.turn(E, V(NOW.x, cup.y, NOW.z), 0.7, 54); yield* S.press(W.look); E.still = true; yield* Q.move(E, { x: NOW.x + 0.1, z: NOW.z + 2.6, y: cup.y + 1.15 }, V(NOW.x, cup.y - 0.4, NOW.z + 0.5), 1.3, 52); yield* S.wait(1); for (const l of W.there) { if (l.startsWith('Wim')) murmur('Wim', l.slice(5)); yield* S.line(l); } yield* S.wait(0.4);
     yield* Q.move(E, { ...g, y: cup.y + 1.6 }, face(W0), 1, 26); E.still = false; yield* talk(E, cast, W.who, { stay: true }); yield* S.wait(0.3); yield* talk(E, cast, W.when, { stay: true }); E.fov = 54;
     // And nothing on the list for it.
     const d0 = q.at(4.4, -1.6), m0 = q.at(5.4, -2.0), dee = folk('Dee', d0.x, d0.z, 0), mo = folk('Mo', m0.x, m0.z, 0); Object.assign(cast, { Dee: dee, Mo: mo }); S.par(mo.walk(m.x, m.z, 1.6)); S.par(dee.walk(d.x, d.z, 1.6)); yield* K.turn(E, V(d.x, cup.y + 1.5, d.z), 0.8, 54); yield* S.wait(2); for (const F of [dee, mo]) { F.want.face = D.toward(F.want.x, F.want.z, e.x, e.z); F.see(E.at); }
