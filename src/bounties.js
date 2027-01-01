@@ -62,15 +62,16 @@ export const boardOf = key => { const [map, id] = key.split('/'); return BOARDS[
 const mapOf = (key, st) => st.map ?? key.split('/')[0];
 export const read = (s, B) => { const b = book(s), k = `${MAP_ID}/${B.id}`, was = b.seen[k]; b.seen[k] = 1; return !was; };
 export const seen = (s, B) => !!s.bounty?.seen?.[`${MAP_ID}/${B.id}`];
-export function take(s, B, j, x, z) { const o = book(s).on[keyOf(B, j)] = { k: 0, ...(j.turn && { job: j }) }; begin(s, keyOf(B, j), o, x, z); return keyOf(B, j); }
+export function take(s, B, j) { const o = book(s).on[keyOf(B, j)] = { k: 0, ...(j.turn && { job: j }) }; begin(s, keyOf(B, j), o); return keyOf(B, j); }
 export function drop(s, key) { delete book(s).on[key]; }
-function begin(s, key, o, x, z) {
+function begin(s, key, o) {
   const st = jobOf(key, o).steps[o.k];
   for (const k of ['left', 'base', 'been', 'whole']) delete o[k];
   if (st.gentle) o.whole = WHOLE;
   if (st.kind === 'act') o.base = countOf(s, key, st);
-  if (st.clock) { const p = place(st.at, { x, z }); o.left = p ? Math.round(Math.hypot(p.x - x, p.z - z) / PACE + SLACK) : 120; }
 }
+// A clock waits until the job is the one you follow and you are off from the board: you can take every job there is, and they don't all run at once (Finn, 2026-12-31).
+const wind = (o, st, x, z) => { const p = place(st.at, { x, z }); o.left = p ? Math.round(Math.hypot(p.x - x, p.z - z) / PACE + SLACK) : 120; };
 const countOf = (s, key, st) => doneOn(s, mapOf(key, st), st.id)?.n ?? 0;
 
 // Where the thing you look for lies: on clear ground beside its place, always the same.
@@ -89,18 +90,19 @@ export function open(s) {
     return { key, job, step: st, k: o.k, of: job.steps.length, at, r: st.kind === 'find' ? FOUND : Math.max(6, Math.min(12, at?.r ?? 6)), away: here ? null : map, left: o.left, whole: o.whole, been: o.been, got: st.kind === 'act' && here ? countOf(s, key, st) - o.base : 0 };
   }).filter(Boolean);
 }
-// A few times a second, with where you are: [{ kind: 'step' | 'done' | 'late', ...open, next, pay, half, keep }]. main.js hands the part over and says it.
-export function tick(s, x, z, dt, dark = false) {
+// A few times a second, with where you are: [{ kind: 'step' | 'done' | 'late', ...open, next, pay, half, keep }]. main.js hands the part over and says it. on: the key of the one you follow.
+export function tick(s, x, z, dt, dark = false, on = null) {
   const out = [];
   for (const q of open(s)) {
     const o = s.bounty.on[q.key], st = q.step;
+    if (st.clock && o.left === undefined && q.key === on && !q.away && !near(x, z)) wind(o, st, x, z);
     if (o.left > 0 && (o.left -= dt) <= 0) { o.left = 0; out.push({ kind: 'late', ...q }); }
     if (q.away) continue;
     if (st.kind === 'act') { if (q.got < st.n) continue; }
     else { if (!q.at || Math.hypot(q.at.x - x, q.at.z - z) > q.r) { delete o.been; continue; } if (st.dark && !dark) { if (!o.been) { o.been = dt; out.push({ kind: 'early', ...q }); } continue; } if (st.stay && (o.been = (o.been ?? 0) + dt) < st.stay) { if (o.been === dt) out.push({ kind: 'stay', ...q }); continue; } }
     if (o.left === 0 || o.whole === 0) o.half = 1;
     const next = q.job.steps[++o.k];
-    if (next) { begin(s, q.key, o, x, z); out.push({ kind: 'step', ...q, next }); continue; }
+    if (next) { begin(s, q.key, o); out.push({ kind: 'step', ...q, next }); continue; }
     delete s.bounty.on[q.key]; tidy(s); s.bounty.done[q.key] = 1;
     const pay = Math.round(quest(q.job.pay) * (o.half ? 0.5 : 1)); s.caps += pay;
     out.push({ kind: 'done', ...q, pay, half: !!o.half, keep: q.job.keep });
@@ -115,7 +117,7 @@ export function thump(s, impact) {
 // What the mission book lists. station: where the trains go from, or null.
 export function missions(s, station) {
   const out = open(s).map(q => ({ id: `bounty:${q.key}`, group: GROUP, title: q.away ? `${q.step.goal}` : q.step.goal + (q.step.n > 1 ? ` ${Math.min(q.got, q.step.n)}/${q.step.n}` : ''),
-    note: [q.away && `By train, from ${station?.name ?? 'the station'}`, q.step.dark && 'After dark', q.whole !== undefined && (q.whole ? 'Easy on the landings' : 'It didn’t survive. Take it anyway'), q.left !== undefined && (q.left ? `${Math.ceil(q.left)} s` : 'Late, but take it anyway')].filter(Boolean).join(' · ') || q.job.title,
+    note: [q.away && `By train, from ${station?.name ?? 'the station'}`, q.step.dark && 'After dark', q.whole !== undefined && (q.whole ? 'Easy on the landings' : 'It didn’t survive. Take it anyway'), q.step.clock && q.left === undefined && 'The clock starts when you follow it and set off', q.left !== undefined && (q.left ? `${Math.ceil(q.left)} s` : 'Late, but take it anyway')].filter(Boolean).join(' · ') || q.job.title,
     at: q.away ? station && { x: station.x, z: station.z } : q.at && { x: q.at.x, z: q.at.z }, page: { where: `${boardOf(q.key).name} board`, say: q.job.note, pay: quest(q.job.pay), steps: q.job.steps.map((t, i) => [t.goal, i < q.k ? 'done' : i === q.k ? 'now' : 'later']) } }));
   for (const B of boards()) if (!seen(s, B)) out.push({ id: `bounty:board:${B.id}`, group: GROUP, title: `Read the board in ${B.name}`, note: 'Small jobs. You keep a part from each', at: { x: B.at[0], z: B.at[1] }, page: {} });
   return out;

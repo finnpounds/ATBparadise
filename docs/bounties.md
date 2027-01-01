@@ -26,6 +26,17 @@ A board in the main town of every island and in five towns on The Big Ring, 21 i
 - Boards are laid last of all (`layBoards`), solid, no dice. `MAP=... NEAR=x,z,r node tools/bountyspots.mjs` finds a place for one.
 - `MAP=... node tools/bountycheck.mjs` plays every job by the rules, half a minute a map; check.mjs runs it too.
 
+## Taking several
+
+Finn, 2026-12-31: "make it so you can like accept them all. Just like click accept and scroll over, click accept, and then they go to your missions thing. You can scroll through them and target them."
+
+- ✕ accepts and you stay at the board, on the same paper, marked "On your list". △ (2) goes to the mission book, at its "From the boards" list; ✕ on a job you have follows it or pins it back up.
+- The first job taken is followed only if nothing else is. A step done on a job you don't follow leaves the star where it is. The followed one done, the star goes to the nearest other job you have.
+- **A clock doesn't start with the job.** It starts once you follow that job and are away from the board, and then runs whatever you follow. Otherwise taking them all would make most of them late.
+- Several fragile things can be carried at once: a hard landing hurts them all, and is told in one line.
+- No Hurry's own jobs are on the same tab of the book as these. A job taken is listed even before the first lessons are over.
+- Claude's calls, not yet felt by Finn: staying on the same paper and not moving on to the next; the clock's rule.
+
 ## Not judged or felt by Finn yet
 
 The words, the pay (15 to 50 caps), how fragile things are, the time allowed (4.4 m/s as the crow flies and 30 s), whether medium should open at two.
