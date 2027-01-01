@@ -804,6 +804,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/sea.js` | No Hurry's seaplane: the camp beside it, borrowing it, friends and bikes on its wings, through the cloud to Loch Ring. |
 | `src/hurry/snow.js` | Where the first snow lies in No Hurry, and when. |
 | `src/hurry/boxes.js` | Where No Hurry's boxes of parts stand and what is in them. No drawing. |
+| `src/hurry/show.js`, `src/hurry/pals.js` | No Hurry: Bix and Hetty show you a trick on the trail, or the basics of a hobby: the words and rules, and the drawing. docs/no-hurry.md |
 | `src/hurry/box.js` | Those boxes on screen: a little house on a post, take one, leave one. |
 | `src/hurry/shelf.js` | Picking a thing by looking at it, No Hurry only: the frame, part or bike big and turning over the darkened world. |
 | `src/hurry/films.js` | No Hurry's cutscenes as data: shots, words, where people stand. No drawing. |
