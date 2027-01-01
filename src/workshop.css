@@ -110,7 +110,7 @@
 #workshop svg.clicks { position: absolute; left: 5px; bottom: 5px; width: 20px; height: 20px; fill: var(--ink); stroke: var(--lit); stroke-width: 2; pointer-events: none; } #workshop svg.clicks.yes { fill: var(--yes); } #workshop li.fitted svg.clicks { width: 14px; height: 14px; left: 1px; bottom: 1px; }
 #workshop span.sizes { position: absolute; left: 5px; right: 5px; bottom: 5px; display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 2px; pointer-events: none; }
 #workshop span.sizes em { justify-self: start; font: 800 12px/1 var(--print); font-style: normal; color: var(--ink); }
-#workshop span.sizes em { white-space: nowrap; } #workshop span.sizes em:nth-child(even) { justify-self: end; }
+#workshop span.sizes em { white-space: nowrap; padding: 2px 3px; margin: -2px -3px; border-radius: 3px; background: var(--tile); }   /* on a bit of the tile, to be read over a black rim */ #workshop span.sizes em:nth-child(even) { justify-self: end; }
 #workshop span.sizes em.no { color: var(--no); }
 /* The sizes a shop has a rim or a tire in, one under the other, once it is picked. */
 #workshop li.tile .has { display: grid; gap: 3px; margin: 3px 4px 0; } #workshop li.tile .has button { position: static; width: 100%; font-variant-numeric: tabular-nums; }
