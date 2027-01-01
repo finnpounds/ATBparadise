@@ -18,7 +18,7 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   number). Repaints cost caps at a workshop.
   Saves refer to workshops by position in `WORKSHOPS`, so add new ones at the end. A parcel can go to any workshop but the
   framebuilder, found or not (Finn, 2026-12-20: "Parcel jobs should even point to places you haven't found"), and one taken is
-  tracked at once: a Deliveries mission (`parcel:<key>`) marked at the workshop itself, so the ★, the objective line and the pin lead there.
+  tracked at once (who sends what since 2027-01-01: [deliveries](deliveries.md)): a Deliveries mission (`parcel:<key>`) marked at the workshop itself, so the ★, the objective line and the pin lead there.
   Fog of war (same message: "a slight fog of war on the map"): `src/fog.js`. The full map is cut into 40 m squares, each cleared once
   the bike has been within 130 m (`state.seen`, the map's save, a hex bitset); the rest wears a soft grey haze under the marks.
   A save from before it starts with the town, the workshops on the map, found stashes and reached summits cleared. Not on the minimap.

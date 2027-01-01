@@ -18,6 +18,7 @@ import { DISCS, SLINGS, RIFLES, SHOTGUNS } from './gear.js';
 import { yours, hasKendama, rule } from './yours.js';
 import { hasSkis, onNow } from './skishop.js';
 import * as US from './units.js';
+import { nameIt } from './freight.js';
 
 // Places, in the order things are packed when they have no place of their own, and what to call each.
 export const PLACES = ['rack', 'cargo', 'seatbag', 'framebag', 'stembag', 'pocket', 'trailer', 'back'];
@@ -61,7 +62,7 @@ export function things(state) {
   const c = camp(state);
   if (kitRoom(state)) add({ key: 'camp', name: [SHELTERS[c.shelter]?.name, c.bag && 'sleeping bag and pad'].filter(Boolean).join(', '), kind: 'camp', size: kitRoom(state), kg: (c.shelter ? 1.2 : 0) + (c.bag ? 1.1 : 0), must: true });
   if (CHAIRS[c.chair]) add({ key: 'chair', name: CHAIRS[c.chair].name, kind: 'small', size: c.chair === 'hex' ? 0.5 : 0.25, kg: CHAIRS[c.chair].kg });
-  for (const q of state.parcels ?? []) add({ key: `parcel:${q.key}`, name: 'Parcel', kind: 'parcel', size: q.size, kg: 1.2 * q.size, must: true });
+  for (const q of state.parcels ?? []) add({ key: `parcel:${q.key}`, name: nameIt(q)[0].toUpperCase() + nameIt(q).slice(1), kind: 'parcel', size: q.size, kg: 1.2 * q.size, must: true });
   if (state.boats?.oru && !state.boats.afloat) add({ key: 'oru', name: 'Crease kayak, folded', kind: 'oru', size: 1, kg: 9.1, big: true });   // boats.js
   if (state.boats?.raft) add({ key: 'raft', name: 'Packraft, rolled up', kind: 'small', size: 0.5, kg: 2.4 });
   // Hobby gear: in Story mode only what you were given or bought there (yours.js).
