@@ -21,7 +21,7 @@ const style = `
   #startcard.pins .paper .pay { margin-top: 5px; text-align: center; font: 700 13.5px system-ui; }
   #startcard.pins .paper .on { background: #f07a24; color: #fff; padding: 3px 7px; margin: 0 0 6px; font: 700 13px/1.25 system-ui; }
   #startcard.pins .paper.done { opacity: .5; } 
-  #startcard.pins .foot { margin-top: 14px; display: flex; justify-content: center; gap: 28px; color: #2a1c0e; font: 600 15px system-ui; } #startcard.pins .foot [data-back] { cursor: pointer; }
+  #startcard.pins .foot { margin-top: 14px; display: flex; justify-content: center; gap: 28px; color: #2a1c0e; font: 600 15px system-ui; } #startcard.pins .foot :is([data-back], [data-do]) { cursor: pointer; }
   @media (max-height: 480px) { #startcard.pins h2 { font-size: 17px; padding: 5px; margin-bottom: 8px; } #startcard.pins .paper { width: 150px; padding: 16px 8px 6px; } #startcard.pins .paper b { font-size: 16px; } #startcard.pins .paper p { font-size: 12.5px; margin: 3px 0; } #startcard.pins .paper :is(img, .none) { width: 70px; height: 50px; } #startcard.pins .foot { margin-top: 8px; } }
   @media (max-width: 480px) { #startcard.pins .paper { width: 44%; } #startcard.pins .papers { gap: 14px 10px; padding: 4px 8px; } }`;
 let styled = false;
@@ -30,9 +30,9 @@ export const keyFor = ([slot, id]) => `${slot}|${id}`;
 export function pinned(cards) {
   if (!styled) { styled = true; document.head.appendChild(document.createElement('style')).textContent = style; }
   want(cards.filter(c => c.keep).map(c => keyFor(c.keep)));
-  return (title, options, sel, pick, back) => {
+  return (title, options, sel, pick, back, other) => {
     drawSome(4);
-    return `<h2>${title}</h2><div class="papers">${options.map((o, i) => paper(cards[i], i, i === sel)).join('')}</div><div class="foot"><span>${pick}</span><span data-back>${back}</span></div>`;
+    return `<h2>${title}</h2><div class="papers">${options.map((o, i) => paper(cards[i], i, i === sel)).join('')}</div><div class="foot"><span>${pick}</span>${other ? `<span data-do="other">${other}</span>` : ''}<span data-back>${back}</span></div>`;
   };
 }
 function paper(c, i, sel) {

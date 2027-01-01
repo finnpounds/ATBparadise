@@ -2,6 +2,15 @@
 
 Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units.
 
+- **Lessons stay till they are done** (Finn, 2027-01-01: "I think the tutorial portions might be lacking"). Played through as somebody new: what to press was only ever in a card or a toast that went after 8 to 11
+  seconds, and the first go on skis, a board or a horse put up to ten controls in one paragraph. Now `src/coach.js` has one control at a time at the foot of the picture, its button drawn (`#howto`, the same line howto.js uses):
+  - *Skis, board, horse, motor boats*: the next thing you don't know, at a moment it is of use, up till you do it, then a tick. What you do unasked counts as known (`state.knows['ski.turn']`). Not done, it goes after 14 s and comes on a later
+    go, three times at most; four new ones a go. An older save knows the basics. The toast that is left says only what is special about that boat or how to get off that horse.
+  - *Explore's first ride* (`firstRide`): what to press is up the whole time, and the card over it is one line of why. "Hop off" is not offered till the last lesson, which is that.
+  - *A trick from Learn tricks, a skill from the tree*: how it is done is up 13 s, and comes back whenever you stop.
+  - *Double ✕* is offered once to whoever has held ✕ for six seconds and never done it, in Story mode too, where nothing taught it. On foot the first tip is that the right stick looks round.
+  It gives way to anybody speaking, a scene, a sprint and any screen, not to a card or a toast at the top (the first ride stays under speech too); Hints off in the settings turns it off. Claude's words, order and times, not felt by Finn; tried with a simulated controller, keys and touch, not real ones.
+  Still as it was: games on foot with help of their own (kendama, discs, fishing), flying, canoes.
 - The way on the map (Finn, 2026-12-30: "Add like basic navigation system on the map. Just like on the roads and trails, that'll roughly get you there"). A line on the minimap and
   the full map, over the roads and trails, to your own waypoint (purple), or to the ★ when you have set none (gold); dashed where it leaves the trails; how far it is that way is under the full map. Gone
   within 30 m, and in a sprint, which has a line of its own. On the bike, a horse, skis, a board and on foot; not in the air or afloat. Settings, "The way on the map". `src/wayto.js` searches once outward from
@@ -60,7 +69,7 @@ Objective line, cards, subtitles, minimap and full map, mission book, pause menu
   getting about calls each frame: flying, boats, lifts and trains didn't, so the pin kept its size from take-off and filled the screen (Finn, 2026-12-22). A rider's stash tip is a mission of its own (`state.tips`, Tips group) and is
   tracked at once. The objective line sits top middle: ★, the goal, how far and which compass way, and an arrow
   turned to point at it from the camera's view (gone within 25 m).
-- First ride (same batch): six lessons before the story (`LESSONS` in story.js: ride 100 m, stand 4 s, pump three times, hop twice, brake to a
+- First ride (same batch; what it says changed 2027-01-01, above): six lessons before the story (`LESSONS` in story.js: ride 100 m, stand 4 s, pump three times, hop twice, brake to a
   stop from 15 km/h, hop off and back on; 3 caps), on the objective line and the found card, counted by main.js (`learnEv`). Once per rider
   (`state.learn`, rider save); a rider with 300 m ridden when it came in skips them, and so does Skip on the pause menu.
 - Pause menu (same batch): Esc or Options opens Paused (Resume, Map, Missions, Parts, Settings and controls, Stuck/Back to the bike, Skip the

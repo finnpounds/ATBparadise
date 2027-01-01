@@ -14,8 +14,11 @@ body #howto .cap { margin-right: 5px; }
 body #prompt button { margin: 0 0 0 26px; padding: 0; background: none; color: inherit; text-shadow: inherit; }
 #howto { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); width: max-content; max-width: 88vw; box-sizing: border-box; text-align: center; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .4s; }
 #howto.up { opacity: 1; }
+body #howto.long { max-width: min(88vw, 760px); font-size: 18px; }
+#howto i { font-style: normal; color: var(--green, #a9d08a); margin-right: 4px; }
 body #howto.plainwords::first-line { font: inherit; text-transform: none; }
 body.touching #howto { bottom: auto; top: 104px; }
+@media (max-height: 480px) { body.touching #howto:not(.long) { top: 164px; max-width: 350px; } }   /* under a card, between the stick and the buttons */
 /* What there is to do where you stand on foot, and what is said low down on a lift, a boat, a train. */
 body #offchip, body .lowcue, body:not(.hobby) #offhelp { padding: 0 !important; background: none !important; color: var(--page) !important; font: 600 20px/1.35 var(--print) !important; text-shadow: var(--shade) !important; }
 body #swapsay { background: var(--paper) !important; color: var(--ink) !important; border-radius: 3px !important; font: 700 17px/1.2 var(--print) !important; }
@@ -175,6 +178,13 @@ body #startcard.shop nav button.on { background: var(--red); color: #fff; clip-p
 body #startcard.shop .rows { flex: 1; min-height: 0; margin: 0 -10px; overflow-y: auto; scrollbar-width: none; } body #startcard.shop .row { align-items: baseline; padding: 9px 12px; border-radius: 0; border-bottom: 1px solid var(--rule); font-size: 18px; }
 body #startcard.shop .row span { flex: 1; } body #startcard.shop .row em { flex: none; min-width: 34px; text-align: right; font: 800 19px/1 var(--print); } body #startcard.shop .row.dear:not(.sel) { opacity: .7; } body #startcard.shop .row.dear:not(.sel) em { color: var(--soft); font-weight: 600; }
 body #startcard.shop .legend { position: fixed; left: 0; right: 0; bottom: 0; height: var(--foot, 54px); box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 0 14px; } body #startcard.shop .legend .gap { flex: 1; } body #startcard.shop .legend button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 8px; background: none; cursor: pointer; } body #startcard.shop .legend button.go { padding: 9px 20px 9px 14px; background: var(--red); } body #startcard.shop .legend .off { opacity: .6; }
+/* The bench where you build a disc: a dial a row, and the flights drawn beside the card (discbench.js). */
+#discbench { display: none; position: fixed; right: 0; top: 0; bottom: var(--foot, 54px); left: min(440px, 52vw); z-index: 5; } #discbench canvas { width: 100%; height: 100%; display: block; }
+body:has(#startcard.bench[style*="display: block"]) #discbench { display: block; } body #startcard.shop.bench { width: min(440px, 52vw) !important; }
+body #startcard.bench .row { align-items: center; padding: min(8px, .9vh) 12px; } body #startcard.bench .dial { flex: none; display: flex; align-items: center; } body #startcard.bench .dial em { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 118px; text-align: center; font: 800 17px/1.1 var(--print); } body #startcard.bench .dial i { width: 15px; height: 15px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(43, 29, 20, .5); }
+body #startcard.bench .dial button { padding: 6px 7px; border: 0; background: none; color: inherit; font: 700 13px/1 var(--print); opacity: .55; cursor: pointer; } body #startcard.bench .sel .dial button { opacity: 1; }
+@media (max-height: 560px), (max-aspect-ratio: 1/1) { body #startcard.bench .row:not(.sel) small { display: none; } }
+@media (max-aspect-ratio: 1/1) { #discbench { left: 0; bottom: 56vh; } body #startcard.shop.bench { width: 100vw !important; top: 44vh !important; padding-top: 10px !important; } }
 body:has(#startcard.shop[style*="display: block"]) :is(#goal, #prompt, #hud, #info, #legs, #power, #shift, #minimap, #howto) { visibility: hidden; }
 
 /* News that comes while a sheet is up stands beside it. */

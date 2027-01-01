@@ -1845,7 +1845,7 @@ export function poseBike(bike, b, pedalling, dt) {
   const legs = 0.3 + 0.7 * Math.max(u.stand, u.level);
   const soak = Math.max(-0.11, Math.min(0.13, u.floatY - rideY)) * legs;
   const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle - 0.06 * u.footK - 0.1 * Math.abs(Math.sin((b.flipOver || 0) / 2)) + 0.16 * fly + 0.1 * free + 0.12 * offFeet;   // tucked in a flip
-  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle + 0.09 * u.footK - 0.16 * fly;
+  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle + 0.09 * u.footK - 0.16 * fly - 0.2 * Math.min(0.5, b.nose || 0);   // up on the front wheel, the hips hang back
   const side = 0.05 * sway + 0.05 * (u.footX || 0) * u.footK;   // the waddle shifts the rider's weight from foot to foot
   if (u.body) {
     u.body.position.set(side, up, fwd);

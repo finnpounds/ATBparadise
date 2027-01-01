@@ -18,3 +18,5 @@ Finn, 2026-12-31: "you should be able to push like way more, and be like pushing
 **Must not break.** `boardcheck.mjs`, "Pushing for 20 s": pushing never throws you, the mountain board slower than the others on the road and better everywhere else. `check.mjs`: the switch's rules (a tap is still the tap; time always comes back; the stick that pointed is not the ride's until it is let go). A switch in the air gives no speed (`soft: 'plain'`): `soft` alone turned the drop into 9 mph.
 
 **Guesses, unfelt by Finn:** every number here; 0.2 s and a tenth; the mountain board altogether; that it comes free with the others. Tried headless with a made-up controller, keys and touch, and by a bot pressing everything on three islands. Not tried: a real controller, a phone.
+
+**How it is told** (2027-01-01): a line of the coach's (`swap` in `src/coach.js`), on a board or skis, in every story where there is something to change to, till the wheel has been opened once. The long first-time cards that named it are gone (docs/screens.md, "Lessons stay till they are done").
