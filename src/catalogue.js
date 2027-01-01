@@ -742,8 +742,8 @@ export const PARTS = {
     { id: 'simplex-prestige-fd', road: true, late: true, brand: 'Simplex', name: 'Prestige front derailleur', year: 1974, top: [46, 54], capacity: 14, color: 0x202023 },
   ],
 
-  // pull: which shifters index it (they must share a pull). maxCog: the biggest cog it reaches
-  // cleanly (two teeth more still works); capacity: the slack it can take up, big-ring-to-small-ring
+  // pull: which shifters index it (they must share a pull, or mix: samePull). maxCog: the biggest cog it reaches
+  // cleanly (PAST teeth more still works); capacity: the slack it can take up, big-ring-to-small-ring
   // plus big-cog-to-small-cog. shift: how crisp it is, 0 to 1.
   rearMech: [
     { id: 'none', brand: '', name: 'No rear derailleur', shift: 1 },
@@ -2097,6 +2097,12 @@ export function resolve(build) {
 // What the parts add up to: the chainrings (smallest first) and cogs (largest first) the rider can
 // actually use, how crisply it shifts (0 to 1), how much of the brakes' power gets through (0 to 1),
 // and a note for everything that fits but works badly. p is what resolve() returns.
+// Which clicks work which derailleurs: a shifter's own pull, and one generation over among Shimano's mountain 10, 11 and 12 speed, which riders mix without trouble (bikegremlin.com has 10 and 11
+// at nearly one ratio, 1.2 and 1.1, and both working in practice; 11 and 12 from riders' own reports on singletrackworld.com). The number of cogs must still be the shifter's.
+const MIXES = { dynasys: ['dynasys11'], dynasys11: ['dynasys', 'shimano12'], shimano12: ['dynasys11'] };
+export const samePull = (a, b) => a === b || !!MIXES[a]?.includes(b);
+// How many teeth past its rated biggest cog a derailleur still reaches, with the screw that holds it off the cogs turned in. 4 is a guess (Finn, 2027-01-01: "more comparability ... but not too much more"); it was 2.
+export const PAST = 4;
 const an = words => `${/^(8|11|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
 export function gearing(p) {
   const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes, hubs: hubs0 } = p, notes = [];
@@ -2149,9 +2155,9 @@ export function gearing(p) {
       cogs = [middle(cogs)];
       notes.push(rd.id === 'none' ? `No rear derailleur: one cog only, the ${cogs[0]}` : tensioner ? `A chain tensioner doesn't shift: one cog only, the ${cogs[0]}` : `No rear shifter: stuck on the ${cogs[0]} cog`);
     } else {
-      const far = cogs.filter(c => c > rd.maxCog + 2);
+      const far = cogs.filter(c => c > rd.maxCog + PAST);
       if (far.length) {
-        cogs = cogs.filter(c => c <= rd.maxCog + 2);
+        cogs = cogs.filter(c => c <= rd.maxCog + PAST);
         notes.push(`The rear derailleur can't reach the ${far.join(' or ')} cog`);
       }
       if ((rings[rings.length - 1] - rings[0]) + (cogs[0] - cogs[cogs.length - 1]) > rd.capacity) notes.push('The chain hangs a little loose in the small ring with the smallest cogs. It rides fine');   // over its capacity: a quiet word, not one of goeson.js's BAD (Finn, 2027-01-01)
@@ -2159,8 +2165,8 @@ export function gearing(p) {
         lever = sh.ratchet ? 'ratchet' : 'friction';
         shift *= 0.8;
         notes.push('Friction shifting: works with anything, but you find each gear by feel');
-      } else if (sh.pull !== rd.pull || sh.speeds !== n || (sh.pull === 'cues') !== (cs.spacing === 'linkglide')) {
-        const what = sh.pull !== rd.pull ? `${An(PULL[sh.pull])} shifter pulls the wrong amount of cable for ${an(PULL[rd.pull])} derailleur`
+      } else if (!samePull(sh.pull, rd.pull) || sh.speeds !== n || (sh.pull === 'cues') !== (cs.spacing === 'linkglide')) {
+        const what = !samePull(sh.pull, rd.pull) ? `${An(PULL[sh.pull])} shifter pulls the wrong amount of cable for ${an(PULL[rd.pull])} derailleur`
           : sh.speeds !== n ? `${An(`${sh.speeds}-speed`)} shifter on ${n} cogs` : cs.spacing ? 'CUES cogs stand farther apart than this shifter clicks' : 'A CUES shifter clicks for CUES cogs, which stand farther apart than these';
         if (sh.friction) { shift *= 0.8; lever = sh.ratchet ? 'ratchet' : 'friction'; notes.push(`${what}: shifting in friction mode`); }
         else if (sh.pull === rd.pull && sh.pull === 'shimano' && sh.speeds + n === 15) {   // 7 and 8: about a quarter of a millimetre out a click
@@ -2170,7 +2176,7 @@ export function gearing(p) {
         } else {
           shift *= 0.45;
           if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
-          notes.push(`${what}: it clicks between cogs (match the ${sh.pull !== rd.pull ? 'make and generation' : sh.speeds !== n ? 'number of speeds' : 'cassette'}, or shift by friction)`);
+          notes.push(`${what}: it clicks between cogs (match the ${!samePull(sh.pull, rd.pull) ? 'make and generation' : sh.speeds !== n ? 'number of speeds' : 'cassette'}, or shift by friction)`);
         }
       }
     }

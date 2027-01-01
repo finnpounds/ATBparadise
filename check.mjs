@@ -999,6 +999,14 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     expect(gears(lone).gears === 3 && gears({ ...lone, frontMech: 'shimano-deore-m6025-fd', cranks: 'shimano-deore-m6000-2x-cranks' }).gears === 2, `3x1 and 2x1 with a derailleur for the slack: ${gears(lone).gears}, ${gears(lone).notes}`);
     expect(gears({ ...lone, rearMech: 'surly-singleator' }).gears === 1 && gears({ ...lone, rearMech: 'paul-melvin' }).gears >= 2, 'a one-ring tensioner takes up a triple, or the Melvin none');
     expect(says({ ...eleven, shifters: 'shimano-deore-m6000-shifters' }, /10-speed|clicks between cogs/) && says({ ...eleven, rearMech: 'shimano-105-r7000-rd', shifters: 'shimano-xt-m8000-shifters' }, /./), 'the wrong clicks go unsaid');
+    // Cassettes and derailleurs a little freer (Finn, 2027-01-01: "more comparability ... but not too much more"): mountain clicks mix one generation over, and a cog 4 teeth past the limit is reached; 10 with 12, other makers and 6 teeth are not.
+    {
+      const { samePull, PAST } = await import('./src/catalogue.js'), bad = /between cogs|can't reach/, twelve = 'shimano-deore-m6100-rd', P = (s, id) => PARTS[s].find(p => p.id === id);
+      expect(!says({ ...eleven, rearMech: twelve }, bad) && !says({ ...eleven, rearMech: 'shimano-deore-m6000-rd' }, bad), '11-speed clicks should work a 10- or 12-speed mountain derailleur');
+      expect(!samePull('dynasys', 'shimano12') && !samePull('shimano12', 'knurl12') && !samePull('shimano', 'dynasys') && !samePull('road11', 'dynasys11') && samePull('sram', 'sram'), 'clicks that do not go together mix');
+      const reach = (rd, k) => gearing({ ...resolve(STOCK), rearMech: P('rearMech', rd), cassette: P('cassette', k) }).notes.some(n => /can't reach/.test(n));
+      expect(PAST === 4 && !reach('shimano-xt-m735-rd', 'shimano-hg-9-11-34') && reach('shimano-xt-m735-rd', 'manyhands-11-36'), 'a derailleur should reach 4 teeth past its limit and no more');
+    }
     expect(says({ shifters: 'shimano-xt-m737-shifters' }, /nearly the same/) && gears({ shifters: 'shimano-xt-m737-shifters' }).shift < gears({ shifters: 'shimano-xt-m735-shifters' }).shift, '8-speed clicks on 7 cogs should nearly work');
     expect(no('cassette', 'shimano-105-r7000-11-30', { hubs: 'shimano-fh-m950' }) && !no('cassette', 'shimano-105-r7000-11-32', { hubs: 'shimano-fh-m950' }) && !no('cassette', 'shimano-105-r7000-11-30', { hubs: 'shimano-fh-cx75' }), 'road 11-speed cassettes and the hubs they go on');
     expect(no('rearMech', 'shimano-lx-m550-rd', { frame: 'surly-steamroller' }) && normalise({ ...STOCK, frame: 'surly-steamroller' }).rearMech === 'none', 'a track frame took a rear derailleur');

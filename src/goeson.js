@@ -1,7 +1,7 @@
 // What comes with a part, whether it works on a bike as well as goes on it, and how well a part does its job beside others of its kind (Finn, 2026-12-28: "are the
 // compatibilities too intricate? or imbalanced? I want the world of parts to make sense", then "I like all your ideas"). The rules of what goes on what are why() and
 // gearing() in catalogue.js, and are as they were: this only reads them. No rendering, no dice. docs/parts.md, "The world of parts makes sense".
-import { PARTS, needs, withPart, resolve, gearing } from './catalogue.js';
+import { PARTS, needs, withPart, resolve, gearing, samePull } from './catalogue.js';
 import { gain } from './spares.js';
 
 const partOf = (s, id) => PARTS[s]?.find(p => p.id === id), plain = s => PARTS[s].filter(p => p.id !== 'none' && !p.base);
@@ -68,7 +68,7 @@ export function works(slot, p) {
 
 // ---- What clicks with what ----
 // A shape for each amount of cable a clicking shifter pulls: the rear derailleur with the same shape moves one cog a click. Friction shifters go with all of them, so they have none, and
-// so has a derailleur from before clicks. (The number of cogs must still match.) Drawn in a 20 × 20 box.
+// so has a derailleur from before clicks. Two shapes that mix (samePull in catalogue.js) fill in too. (The number of cogs must still match.) Drawn in a 20 × 20 box.
 const SHAPE = {
   shimano: '<circle cx="10" cy="10" r="8"/>', suntour: '<path d="M10 1 19 18H1Z"/>', sram: '<path d="M2 2H18V18H2Z"/>', advent: '<path d="M10 0 20 10 10 20 0 10Z"/>',
   cues: '<path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6Z"/>', shimano12: '<path d="M10 0l2.9 6.6 7.1.7-5.4 4.7 1.6 7L10 15.3 3.8 19l1.6-7L0 7.3l7.1-.7Z"/>', dynasys: '<path d="M5 1.5H15L20 10 15 18.5H5L0 10Z"/>',
@@ -78,7 +78,7 @@ const clicks = (slot, p) => (slot === 'rearMech' || (slot === 'shifters' && p?.s
 // The mark for a part's picture, or ''. other: the part at the far end of the cable on your bike; the mark is filled in when the two go together.
 export function mark(slot, p, other) {
   const k = clicks(slot, p); if (!k) return '';
-  const yes = other && clicks(slot === 'shifters' ? 'rearMech' : 'shifters', other) === k;
+  const far = other && clicks(slot === 'shifters' ? 'rearMech' : 'shifters', other), yes = far && samePull(k, far);
   return `<svg class="clicks${yes ? ' yes' : ''}" viewBox="-2 -2 24 24" aria-label="${yes ? 'Clicks with yours' : 'Clicks with parts that have this shape'}">${SHAPE[k]}</svg>`;
 }
 export const shapes = Object.keys(SHAPE);
