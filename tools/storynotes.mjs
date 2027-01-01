@@ -81,7 +81,7 @@ export const NOTES = {
   'dusk.loose': R('The evening is yours. There is a card for what else there is to do.', 'the “cat” at the window: you, being followed (april.behind).'),
   'dusk.yours': R('The drawbridge is stuck half up. Walt fishes off it. You need a welder, and he says where. You can share your orange.', 'the welder; the storm drain in the square.'),
   'dusk.wet': R('It rains, and the puddles in the town grow.'),
-  'dusk.street': R('The square is flooded, with last April in the water and Wren riding through it. You clear the drain and it goes. On the back of the envelope the job came in you write “Find Wren?”', 'mending a thing dries its puddle; you will be in that water yourself (april.street); the envelope (findwren.js), which gets a line an island.'),
+  'dusk.street': R('The square is flooded, with last April in the water and a kid riding through it with a kite. You clear the drain and it goes. On the back of the envelope the job came in you write “Find Wren?”', 'mending a thing dries its puddle; you will be in that water yourself (april.street); the envelope (findwren.js), which gets a line an island.'),
   'dusk.after': R('To bed.'),
   'day.morning': R('Hal wakes you, gives you wrenches and has you turn the list over. The last thing on it says “not yet”.', 'the last pothole; the packed bag.', '', ['LIST2.rows', 'LIST2.foot']),
   'day.up': R('You ride up to the lift, with Pim racing you to a corner nobody named.', 'the race.'),

@@ -109,7 +109,7 @@ Finn, 2026-12-31, 2:05 am ET: "what is wren's full arc? how does she stay in the
 ## Find Wren (2026-12-31)
 
 Finn, 2026-12-31: "there should be better notes you take on "where is wren" and maybe one of your tasks when you get to the island is find wren? but that might not make sense with the plot? or maybe it does."
-- You start it at the end of the first evening, once you have seen her in the square: the back of the envelope the job came in, in your own hand (`findwren.js`, `FIND` in words.js). Each line is written once the step it comes from is behind you (`after`), and crossed out once the step that shows it was wrong is (`not`). In your pockets, on the list of missions with the last thing you still believe, and ticked on the last train.
+- You start it at the end of the first evening, once the square has shown you last April: the back of the envelope the job came in, in your own hand (`findwren.js`, `FIND` in words.js). Each line is written once the step it comes from is behind you (`after`), and crossed out once the step that shows it was wrong is (`not`). In your pockets, on the list of missions with the last thing you still believe, and ticked on the last train.
 - A new line is written where you can see it, small and to the right, when you next have the island to yourself and nobody has spoken for six seconds. The first and the last are held up in the middle, with a button.
 - The list and the search pull against each other: every repair dries a way in to her, and you find that out in March ("I shut all the others").
 - It doesn't take the place of your page of months (sheet.js): that is when, this is where. Neither says February before the thaw.

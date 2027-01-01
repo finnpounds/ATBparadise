@@ -439,7 +439,7 @@ It rains, and the puddles in the town grow.
 
 ### 22. April on the street `dusk.street`
 
-The square is flooded, with last April in the water and Wren riding through it. You clear the drain and it goes. On the back of the envelope the job came in you write “Find Wren?”
+The square is flooded, with last April in the water and a kid riding through it with a kite. You clear the drain and it goes. On the back of the envelope the job came in you write “Find Wren?”
 
 Heard: Dot.
 
@@ -1736,9 +1736,9 @@ Pays off: you have been looking for Wren since New Year.
 > **Wren:** What’s it like?  
 > **You:** Quiet. You’re missing.  
 > **Wren:** Since when?  
-> **You:** August.  
-> **Wren:** Then I’ll be at the fair first.  
-> **Wren:** I’ve never missed one.  
+> **You:** August. You ride into a puddle.  
+> **Wren:** I know about puddles. You just come home before they dry up.  
+> **Wren:** I’ll be at the fair first. I’ve never missed one.  
 > **You:** This is from Hal.  
 > **Wren:** Hal’s right there.  
 > **You:** It’s for later.  

@@ -281,7 +281,7 @@ export const APRIL = {
   later: 'An hour later', behind: 'Don’t let yourself see you', how: 'That’s you, going to see the bridge. When the light swings round, stop.', stop: 'Stop!', seen: 'Hello?', again: ['Hello? Is somebody there?', 'I remember that. I thought it was a cat.'], rain: 'It rained, that night.',
   street: 'Across the green, and further back', more: 'A puddle in here goes back half a year more.', month: 'April, last year',
   wren: ['Wren: Nice jacket.', 'It’s yours.', 'Wren: Is it? I haven’t got one.'], coatFor: 'Give Wren the jacket',
-  from: ['I’m from next April.', 'Wren: What’s it like?', 'Quiet. You’re missing.', 'Wren: Since when?'], since: ['August.', 'Wren: Then I’ll be at the fair first.', 'Wren: I’ve never missed one.'],
+  from: ['I’m from next April.', 'Wren: What’s it like?', 'Quiet. You’re missing.', 'Wren: Since when?'], since: ['August. You ride into a puddle.', 'Wren: I know about puddles. You just come home before they dry up.', 'Wren: I’ll be at the fair first. I’ve never missed one.'],
   letter: ['This is from Hal.', 'Wren: Hal’s right there.', 'It’s for later.'], give2: 'Give Wren the letter', keep: ['Wren: Then I’ll keep it till later.', 'Wren: Do you finish books?', 'I’m trying to finish yours.', 'Wren: Keep reading.'],
   drain: 'I’m about to clear that drain.', home: 'Home, before it dries up', pull: 'Dot: Go on. Pull.', oops: 'There goes the green.',
   bought: ['Hal: Where’s the jacket?', 'I gave it back to Wren.'], who: ['Pim: Where did SHE get it?', 'From me.', 'Pim: Where did YOU get it?', 'From her.'], buy: ['Pim: Then who BOUGHT it?'],
