@@ -11,6 +11,7 @@ import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 
 const SIZE = 240;
 const VIEW = { pressed: [0, 0, 2.9], fork: [-1.35, 0.25, 1.3], frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6], kit: [-0.35, 1.6, 0.75] };   // clothes from above, as they lie   // frames nearly side on, bars from in front and above
+const SEEN = [-1.5, 0.6, 1.25];   // any other part: from the drive side, a little above
 const FAR = { frame: 0.95, fork: 0.82, bars: 0.95, kit: 1.05, cargo: 0.85, rack: 0.85 };   // how far back, by the part's size: long thin parts need more room
 const done = new Map();      // 'slot|id' -> image URL (a short blob: URL, so lists of them stay small)
 let wanted = [], ready = [], gl = null, own = false, scene, camera;
@@ -54,12 +55,10 @@ function draw(key) {
   done.set(key, '');          // drawn; its image URL follows
   if (!scene) setup();
   // A frame is drawn as the bike draws it, side on, with everything bolted to it hidden.
-  const frame = slot === 'frame' || !!photo, who = worn.get(key), model = made ?? (photo ? buildBike(photo, { rider: !!who, who, lite: !!who }) : frame ? bare(id) : slot === 'kit' ? buildItem('cloth', part) : partModel(slot, part, true)), obj = frame || model.children.length ? model : buildItem(slot, part);
+  const frame = slot === 'frame' || !!photo, who = worn.get(key), model = made ?? (photo ? buildBike(photo, { rider: !!who, who, lite: !!who }) : slot === 'kit' ? buildItem('cloth', part) : modelOf(slot, part)), obj = frame || model.children.length ? model : buildItem(slot, part);
   for (const s of empty.get(key) ?? []) for (const g of model.userData.slots[s] ?? []) g.visible = false;
   if (who) for (let i = 0; i < 3; i++) poseBike(model, { x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, wheelie: 0, nose: 0, stand: 0, vx: 0, vz: 0, steer: 0, crank: 0, grounded: true, table: 0, drift: 0 }, false, 1);   // sat on it, hands on the bars
-  const box = new THREE.Box3();         // round what is shown only (a frame's hidden parts don't count)
-  obj.updateMatrixWorld(true);
-  obj.traverseVisible(o => { if (o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+  const box = boxOf(obj);
   const size = box.getSize(new THREE.Vector3()).length() || 0.3, centre = box.getCenter(new THREE.Vector3());
   if (who) centre.y += size * 0.1;      // the clothes more than the wheels
   obj.position.sub(centre);
@@ -71,7 +70,7 @@ function draw(key) {
     camera.position.copy(at).add(new THREE.Vector3(...close.from));
     camera.lookAt(at);
   } else {
-    const view = VIEW[photo && !who ? 'frame' : slot] ?? [-1.5, 0.6, 1.25];   // from the drive side, a little above
+    const view = VIEW[photo && !who ? 'frame' : slot] ?? SEEN;
     camera.position.set(...view.map(k => k * size * (who ? 0.72 : FAR[photo ? 'frame' : slot] ?? 0.62)));
     camera.lookAt(0, 0, 0);
   }
@@ -92,8 +91,46 @@ function draw(key) {
   }
   out.toBlob(blob => { done.set(key, URL.createObjectURL(blob)); ready.push(key); });
   scene.remove(obj);
-  if (frame) disposeBike(obj);
+  discard(obj, frame);
+}
+// A frame is drawn as the bike draws it, with everything bolted to it hidden; any other part by itself.
+const modelOf = (slot, part) => slot === 'frame' ? bare(part.id) : partModel(slot, part, true);
+function boxOf(obj) {                   // round what is shown only (a frame's hidden parts don't count)
+  const box = new THREE.Box3();
+  obj.updateMatrixWorld(true);
+  obj.traverseVisible(o => { if (o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+  return box;
+}
+function discard(obj, bike) {
+  if (bike) disposeBike(obj);
   else obj.traverse(o => o.geometry?.dispose());   // materials are shared with the rest of the game
+}
+// A part by itself to look at close up (workshop.js): the model its picture was taken of, its middle at the origin and made `across` metres over
+// its longest way, whatever its size. { obj, yaw, tip (where its picture was taken from), free() }, or null for nothing to see ("No rotors").
+export function alone(slot, id, across = 1) {
+  const part = PARTS[slot]?.find(q => q.id === id);
+  if (!part || id === 'none') return null;
+  let model = modelOf(slot, part);
+  if (!model.children.length) model = buildItem(slot, part);
+  // Measured by its points, not by the boxes round its pieces: a tire lies at a slant, and the box round its box made it half the size.
+  const box = new THREE.Box3(), all = [], v = new THREE.Vector3();
+  model.updateMatrixWorld(true);
+  model.traverseVisible(o => {
+    const p = o.geometry?.attributes.position, each = new THREE.Matrix4();
+    for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {      // a tire's knobs are one knob, many times over
+      if (o.isInstancedMesh) o.getMatrixAt(k, each);
+      for (let i = 0; i < (p?.count ?? 0); i++) { v.fromBufferAttribute(p, i).applyMatrix4(each).applyMatrix4(o.matrixWorld); box.expandByPoint(v); all.push(v.x, v.y, v.z); }
+    }
+  });
+  if (box.isEmpty()) { discard(model, slot === 'frame'); return null; }
+  const mid = box.getCenter(new THREE.Vector3());
+  let far = 0;
+  for (let i = 0; i < all.length; i += 3) far = Math.max(far, mid.distanceTo(v.set(all[i], all[i + 1], all[i + 2])));
+  const obj = new THREE.Group(), [x, y, z] = VIEW[slot] ?? SEEN;
+  model.position.sub(mid);
+  obj.add(model);
+  obj.scale.setScalar(across / (2 * far));
+  return { obj, yaw: Math.atan2(z, -x), tip: Math.atan2(y, Math.hypot(x, z)), free: () => discard(model, slot === 'frame') };
 }
 function bare(id) {
   const bike = buildBike({ ...Object.values(PRESETS)[0], frame: id, paint: 'factory' }, { rider: false });
