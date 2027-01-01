@@ -20,6 +20,7 @@ import * as S from './stand.js';
 import { AISLES, SHELF, PLAIN, staples, runFor, misfit, badly, boxed, plan, gotIn, buyFor, frameNeeds } from './partsrun.js';
 import { bikes as bikesFor, buyBike } from './completes.js';
 import { dupes, lose } from './spares.js';
+import { matchSays } from './gearmatch.js';
 import { SIZED, sizesAt, sizeWord, sizeName, comesIn, sizedAs, wrongSize, misSized, reSized, settleSizes, wheelFor } from './sizes.js';
 import { papers } from './provenance.js';
 import { PEOPLE } from './people.js';
@@ -561,6 +562,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (asked.of !== of) asked = { of, all: WORKSHOPS.flatMap((W, i) => i === shop || W.hidden ? [] : [...staples(i, state), ...shelf(i, state)].filter(q => SIZED.includes(q.slot)).map(q => ({ q, at: W.name, has: sizesAt(q, W.name) }))) };
     const base = id => PARTS[o.slot].find(q => q.id === id).base ?? id, all = asked.all.filter(e => e.q.slot === o.slot && e.has.includes(wheel)), same = all.find(e => base(e.q.id) === base(o.id)), other = same || all.find(e => !why(o.slot, PARTS[o.slot].find(q => q.id === e.q.id), b));
     return same ? `. ${same.at} has it in ${sizeName(wheel)}` : other ? `. ${other.at} has others that are` : '';
+  };
+  // What shifts a cassette for sale, here or in another shop (gearmatch.js).
+  let gearsOut = { of: '', all: [] };
+  const matchNote = o => {
+    if (o.slot !== 'cassette') return '';
+    const of = [restock(state), shop, state.bought.length, Object.keys(state.owned.rearMech).length, Object.keys(state.owned.shifters).length].join(), gears = l => l.filter(q => q && (q.slot === 'rearMech' || q.slot === 'shifters')).map(q => [q.slot, PARTS[q.slot].find(p => p.id === q.id)]);
+    if (gearsOut.of !== of) gearsOut = { of, here: gears(forSale()), all: WORKSHOPS.flatMap((W, i) => i === shop || W.hidden ? [] : [{ at: W.name, has: gears([...staples(i, state), ...shelf(i, state)]) }]) };
+    return matchSays(PARTS.cassette.find(p => p.id === o.id), resolve(getBuild()), gearsOut.here, gearsOut.all);
   };
   const forSale = () => [...broughtIn(shop, state), ...madeHere(shop, state), ...seconds(shop, state), tagged(shop, state), ...shelf(shop, state), ...bins(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...forkRack(shop, state), ...dealt(shop, state), ...backRoom(shop, state), ...clipIns(shop, state).pedals, ...staples(shop, state), ...gotIn(state, shop)].filter(Boolean).map(inPlace);
   const shown = () => guest ? guest.build : peek ? tryOn() : getBuild();
@@ -1129,7 +1138,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       };
       const common = staples(shop, state), extra = gotIn(state, shop), always = new Set(common.map(o => `${o.slot}|${o.id}`));
       const stockNote = o => { const q = partOf(o.slot, o.id), tier = story(state) && o.slot !== 'drivetrain' && tierOf(o.slot, o.id, o.condition);
-        return [tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.brought ? 'came in by bike' : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot !== 'drivetrain' && works(o.slot, q), { brakes: 'needs disc mounts, comes with its levers', frame: 'comes with a headset' }[comesWith(o.slot, o.id).some(([t]) => t === 'levers' || t === 'headset') ? o.slot : '']].filter(Boolean).join(' · '); };
+        return [esc(matchNote(o)), tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.brought ? 'came in by bike' : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot !== 'drivetrain' && works(o.slot, q), { brakes: 'needs disc mounts, comes with its levers', frame: 'comes with a headset' }[comesWith(o.slot, o.id).some(([t]) => t === 'levers' || t === 'headset') ? o.slot : '']].filter(Boolean).join(' · '); };
       // A part for sale. A rim or tire, once picked, has a button for each size they have here, the bike's own first.
       const goods = (o, button, note) => {
         const has = sizesHere(o), can = state.caps >= o.price, mine = has && wheelFor(run ? run.at.build : build), html = item(`data-buy="${o.key}"`, button, can, title(partOf(o.slot, o.id)), note, o.slot, o.id, null, run && has ? resolve(run.at.build).frame : undefined, has);

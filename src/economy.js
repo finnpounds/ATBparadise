@@ -10,6 +10,7 @@ import { MAP_ID } from './maps.js';
 import { LOCALS, inBack } from './localbook.js';
 import { cut, cutBoxes, dealer, lean } from './loot.js';
 import { madeBy } from './makers.js';
+import { pairFor, chained } from './gearmatch.js';
 import { dearer } from './brands.js';
 import { MORE, keeps } from './shopkinds.js';
 
@@ -265,6 +266,20 @@ export function shelf(shop, state) {
       const all = cut(state, shop, slot, plain(slot).filter(p => p.id !== 'none')), bent = own ? all.filter(p => own.fits(p, slot)) : cut(state, shop, slot, inBent(slot, name));
       const part = from(bent.length && (roll() < 0.8 || strays >= Math.floor(size / 2)) ? bent : all, roll);
       if (offer(slot, part, (B.condition(roll) + (W.hidden ? 0.1 : 0)), B.mark)) { k++; if (!bent.includes(part)) strays++; }
+    }
+  }
+  // A cassette is finished where it is sold (Finn, 2026-12-31: "a lot of 12-speed cassettes, and then not a lot of derailleurs that fit them"): a shop that keeps derailleurs and shifters puts out a pair that clicks with each of
+  // its cassettes, and a chain narrow enough, out of what it would ever stock. By feel will do where nothing it keeps clicks. Not the sheds in the woods, which are seven odd things. Last, so the rest of the shelf is as it was.
+  const keepsSlots = (!W.stock && FLOOR[W.kind] || K?.floor || []).map(([slot]) => slot);
+  if (keepsSlots.includes('cassette') && keepsSlots.includes('rearMech') && keepsSlots.includes('shifters')) {
+    const all = Object.fromEntries(['rearMech', 'shifters', 'chain'].map(slot => [slot, keepsSlots.includes(slot) ? cut(state, shop, slot, stock(shop, slot)).filter(p => p.id !== 'none' && !had(state, slot, p.id)) : []]));
+    const isOut = (slot, p) => out.some(o => o.key === `${restock(state)}-${shop}-${slot}-${p.id}`), add = (slot, p) => { if (p && !isOut(slot, p)) offer(slot, p, K.condition(roll)); };
+    const turned = l => { const n = l.length ? (shop + restock(state) * 7) % l.length : 0; return [...l.slice(n), ...l.slice(0, n)]; };   // not the same pair every time
+    for (const { id } of out.filter(o => o.slot === 'cassette')) {
+      const cs = PARTS.cassette.find(p => p.id === id); if (cs.cogs.length < 2) continue;
+      const pair = pairFor(cs, turned(all.rearMech), turned(all.shifters), isOut); if (!pair) continue;
+      add('rearMech', pair[0]); add('shifters', pair[1]);
+      if (!all.chain.some(c => chained(cs, c) && isOut('chain', c))) add('chain', turned(all.chain).find(c => chained(cs, c)));
     }
   }
   return out.filter(o => !o.sold && !gone(state, o)).sort((a, b) => deptRank(a.slot) - deptRank(b.slot));
