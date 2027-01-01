@@ -100,7 +100,7 @@
   @media (max-height: 480px) { #subtitle { left: 190px; right: 190px; bottom: max(14px, var(--low, 0px) + 6px); } #subtitle div { padding: 5px 14px 6px; } }
   body.touching:has(#subtitle.show) :is(#hud, #info, #legs, #power, #shift) { opacity: 0; }   /* on a phone the words are where the speed is */
   @media (max-height: 480px) { body:has(#subtitle.show) :is(#hud, #info, #legs, #power, #shift) { opacity: 0; } }
-  body.in-workshop :is(#subtitle, #discsign), body:has(:is(#bigmap, #settings):not([hidden])) :is(#subtitle, #discsign), body.watching #subtitle { visibility: hidden; }
+  body.in-workshop :is(#subtitle, #discsign, #jot), body:has(:is(#bigmap, #settings, #roll):not([hidden])) :is(#subtitle, #discsign, #jot), body.watching #subtitle { visibility: hidden; }
   @media (min-height: 481px) { body.in-workshop #toast { top: 150px; bottom: auto; } }   /* under the bike's name, not on it */
   @media (max-height: 480px) { body:has(#bigmap:not([hidden])) #toast { top: 6px; bottom: auto; padding: 5px 12px; font-size: 13px; } }   /* not over the map's middle */
   /* The trail sign: the name and grade of the trail you have just rolled onto, for a few seconds, low in the middle. */

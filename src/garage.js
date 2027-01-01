@@ -186,7 +186,7 @@ export function spareWheels(state) {
     if (r.build) return r;
   }
   const short = WHEELSET.filter(s => !best(s).length);
-  return { no: short.length ? `No spare ${short.map(s => SLOTS[s].toLowerCase()).join(', ')} to ride on while these are kept.` : 'Your spare rims, spokes, hubs and tyres don\'t make a pair of wheels that go on this bike.' };
+  return { no: short.length ? `No spare ${short.map(s => SLOTS[s].toLowerCase()).join(', ')} to ride on while these are kept.` : 'Your spare rims, spokes, hubs and tires don\'t make a pair of wheels that go on this bike.' };
 }
 export function keepWheels(state) {
   if (state.free) return 'Not in free build.';

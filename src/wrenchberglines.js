@@ -32,7 +32,7 @@ export const LINES = {
     rain: 'I don’t like them going out in this. I know. That’s what they’re for.',
     after: [
       ['gondola', 'First frames up from the harbour since the gondola went. Nice ones. I opened the box and just stood there for a bit.'],
-      ['north', 'There’s a queue for wide tyres. Somebody told them the North Gondola was going. I think it was the North Gondola.'],
+      ['north', 'There’s a queue for wide tires. Somebody told them the North Gondola was going. I think it was the North Gondola.'],
       ['metro', 'A fellow came in off the metro and bought a bike to go home on. I didn’t like to say anything.']],
     before: { north: 'I’ve a bike in the window that’s only for going down. Nobody can get it up. It’s a very peaceful bike.' },
     subject: [
@@ -210,7 +210,7 @@ export const LINES = {
       'Somebody’s cutting the third switchback. I put a log there. Then a second log. I’ve got more logs.',
       'The best trail I ever built, nobody’s found. That’s how good it is.'],
     likes: [['Mo', 'Mo said nice drain to me once. A drain. I think about it a lot.'], ['Sunny', 'Sunny’s ditch wanted a lip on it. I couldn’t help it. It was right there.']],
-    bike: [[['tyres'], 'New tyres. The trail says thanks. It says it quietly.'], [null, 'That’s clean. You’ll want to do something about that.']],
+    bike: [[['tyres'], 'New tires. The trail says thanks. It says it quietly.'], [null, 'That’s clean. You’ll want to do something about that.']],
   },
   Anselm: {
     first: 'Anselm. I keep the summit hut. I’m down here. You see the difficulty.',

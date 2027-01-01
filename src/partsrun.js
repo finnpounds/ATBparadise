@@ -30,7 +30,7 @@ export const PLAIN = {
   rotors: 'The metal discs that disc brakes squeeze. Rim brakes need none.',
   hubs: 'The middle of each wheel: the axle, the bearings and the click when you coast.',
   spokes: 'The wires between hub and rim. Any spokes go in any wheel; thicker ones hold up better.',
-  rims: 'The hoop the tyre sits on. It has to be the wheel size of the frame.',
+  rims: 'The hoop the tire sits on. It has to be the wheel size of the frame.',
   tyres: 'Your grip and most of your comfort. Fat and knobbly for dirt, slimmer and smoother for road.',
   nipples: 'The little nuts on the ends of the spokes. Only for looks.',
   skewers: 'What holds the wheels in the frame. Only for looks.',
@@ -57,7 +57,7 @@ export const PLAIN = {
 // The part of the shop each slot is sold in, and what its shelf is called there.
 export const AISLES = [
   ['extras', 'Accessories', ['light', 'headlamp', 'tail', 'bell', 'bottle', 'pump', 'fenders', 'kickstand', 'cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'trailer']],
-  ['frame', 'Frames and forks', ['frame', 'fork']], ['wheels', 'Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
+  ['frame', 'Frames and forks', ['frame', 'fork']], ['wheels', 'Wheels and tires', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
   ['gears', 'Gears and chain', ['drivetrain', 'cranks', 'rings', 'cassette', 'chain', 'rearMech', 'frontMech', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
   ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'adapter', 'headset', 'grips']],
   ['seat', 'Saddles and pedals', ['saddle', 'post', 'pedals', 'collar']],

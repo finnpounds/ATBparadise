@@ -107,7 +107,7 @@ const TOWN_STORY = [
     done: s => Object.values(resolve(s.build)).some(p => p?.year >= 2005 && p.id !== 'none'),
     say: `Hal's lovely, but his shelf is older than both of us. Put one part on that bike made this century. Just one. I won't tell him.` },
   { id: 'book', who: 'Hal', goal: 'Build a bike from the build book', where: () => ({ x: GARAGE.x, z: GARAGE.z }), count: more('book', 1, BOOK.length), pay: 6,
-    say: `Saw what Dana put on you. Fine. Now build something with a bit of soul. The build book (I, then the Book tab) has kinds of bike worth building. Build any one of them. Your garage is a good place to think about it. So's anywhere.` },
+    say: `Saw what Dana put on you. Fine. Now build something with a bit of soul. The build book (in the Book, on the pause menu) has kinds of bike worth building. Build any one of them. Your garage is a good place to think about it. So's anywhere.` },
 
   { id: 'garage', who: 'Hal', chapter: 'A garage of your own', goal: 'Keep a bike in your garage', where: () => ({ x: GARAGE.x, z: GARAGE.z }),
     done: s => (s.garage?.length ?? 0) > 0, pay: 5,
@@ -219,7 +219,7 @@ const ISLAND_SIDE = !isle ? [] : [
     done: s => s.free || Object.values(resolve(s.build)).some(p => p?.year >= 2005 && p.id !== 'none'),
     say: `Hi! Dana, ${shop.name}, two doors along from Hal. His shelf is older than both of us. Put one part on that bike made this century: mine's the shelf with new stuff. I won't tell him.` },
   shop && { id: 'school', who: 'Dana', after: 'back1', goal: `Ask at Dana's bench how bikes work, if you like`, where: dana, pay: 2, done: s => !!s.side?.bench,
-    say: `There's a bench at the side of my shop, and I'll show anybody anything on it. Tyres, brakes, why your gears won't click. Or buy a whole one off the floor and never think about it. It rides exactly the same.` },
+    say: `There's a bench at the side of my shop, and I'll show anybody anything on it. Tires, brakes, why your gears won't click. Or buy a whole one off the floor and never think about it. It rides exactly the same.` },
   TABLES[0] && { id: 'dominoes', who: TABLES[0].rival, after: 'coffee', goal: `Play ${TABLES[0].rival} at dominoes`, where: () => TABLES[0], count: act('dominoes'), pay: 3,
     say: (pad, touch) => `New face! I'm ${TABLES[0].rival}, I'm outside the café most days with a box of bones. Sit down for a game: ${B(pad, touch, 'Triangle', 'Act', 'Enter')} by the table. Seven each, match the ends, first out wins.` },
   MINIGOLF && shop && { id: 'minigolf', who: 'Dana', after: 'cat', goal: 'Sink a hole of mini golf', where: () => MINIGOLF, count: act('minigolf'), pay: 2,
@@ -380,7 +380,7 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
       s.caps += l.pay ?? 0;
       out.push({ kind: 'done', goal: l.goal, pay: l.pay ?? 0 });
       nextLesson(s);
-      if (lessonsDone(s)) out.push({ kind: 'say', who: '', chapter: 'First ride done', goal: 'That is all you need', text: 'Wheelies, spins and flips are under Learn tricks, in the notebook on the pause menu, whenever you feel like it.' + (s.roam ? ' Every island is open. The passport, on the pause menu, says what is on each and takes you there.' : '') });
+      if (lessonsDone(s)) out.push({ kind: 'say', who: '', chapter: 'First ride done', goal: 'That is all you need', text: 'Wheelies, spins and flips are under Learn tricks, in the Book on the pause menu, whenever you feel like it.' + (s.roam ? ' Every island is open. The passport, in the Book too, says what is on each and takes you there.' : '') });
       s.learnBase = { odo: s.odo ?? 0 };
       for (const k in ev) ev[k] = 0;        // the next lesson counts from here
     }

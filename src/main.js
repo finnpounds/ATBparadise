@@ -2840,7 +2840,7 @@ function crewFrame(dt, now) {
   if (met && !crewMet.has(met.kind)) {
     crewMet.add(met.kind);
     const M = MACHINES[met.kind];
-    speak(M.who, M.what, met.kind === 'plow' ? '“Roads are salted and the gravel\'s plowed. Tuck in behind me if it\'s coming down.”' : '“The trails are groomed, any tyre will do. A few we leave deep, for the fat bikes.”', 6);
+    speak(M.who, M.what, met.kind === 'plow' ? '“Roads are salted and the gravel\'s plowed. Tuck in behind me if it\'s coming down.”' : '“The trails are groomed, any tire will do. A few we leave deep, for the fat bikes.”', 6);
   }
   for (const m of crews.out) {
     if (!machines.has(m)) { const mesh = buildMachine(m.kind); scene.add(mesh.g); machines.set(m, mesh); }
@@ -3161,7 +3161,7 @@ function moveOn() {
   const left = toLearn(state, padSeen, touch.active), all = moves(state, padSeen, touch.active), next = left.find(q => all.indexOf(q) > all.indexOf(m)) ?? left[0];
   state.tracked = null;
   if (next) pickMission({ id: `move:${next.id}`, at: null });
-  else { missionsAt = -1; save(); lesson({ chapter: 'How to', goal: 'That is every one of them', text: 'The whole trick list, with the harder ones, is in the Book tab on the parts screen.' }); }
+  else { missionsAt = -1; save(); lesson({ chapter: 'How to', goal: 'That is every one of them', text: 'The whole trick list, with the harder ones, is in the Book, on the pause menu.' }); }
 }
 function placeStoryPin(now) {
   const H = here(), g = !alleycat && followed()?.target, y = g && world.height(g.x, g.z), d = g ? Math.hypot(g.x - H.x, y - (H.y ?? y), g.z - H.z) : 0;
@@ -3302,8 +3302,8 @@ const orders = () => repairs.orderBook(state);
 const jobs = createJobBook({ jobs: () => missions().map(m => jobEntry(m, { state, ride, pad: padSeen, touch: document.body.classList.contains('touching'), orders: orders() })), done: () => finished(state, orders()), orders,
   followed: () => state.tracked ?? (missions().some(m => m.id === 'story') ? 'story' : null), here: () => ({ ...here(), heading: bike.heading }),
   // With nothing picked the story is what is followed, so picking the story lets go of whatever else was.
-  follow: m => { const p = m.id === 'story' ? missions().find(q => q.id === state.tracked) : m; if (p) pickMission(p); },
-  opened: () => looked('jobs'), map: m => { bigmap.open(here()); bigmap.look(m.at.x, m.at.z); mapCursor = { x: m.at.x, z: m.at.z }; } });
+  follow: m => { reading = ''; const p = m.id === 'story' ? missions().find(q => q.id === state.tracked) : m; if (p) pickMission(p); },
+  opened: () => looked('jobs'), map: m => { reading = ''; bigmap.open(here()); bigmap.look(m.at.x, m.at.z); mapCursor = { x: m.at.x, z: m.at.z }; } });
 window.jobs = jobs;
 let outOfIt = null;                    // you and your bike, out of the picture while the tree is looked at close up
 function treeAside(on) {
@@ -3316,6 +3316,7 @@ function openTree(near = false) {
 }
 // Picked off the tree: its teacher heads there, and the star with them.
 function learnSkill(q) {
+  reading = '';
   school.learn(q); missionsAt = -1;
   const m = missions().find(o => o.id === `skill:${q.id}`);
   state.tracked = null;
@@ -3379,15 +3380,16 @@ sayAt(state.settings);
 let hurry = null;                    // No Hurry (?hurry, hurry/play.js), made there too
 let kenMode = null;                  // the start menu's Kendama (kenmode.js), made at the end of this file
 const kenCard = createFeelCard({ state, save: () => save(), pad: () => padSeen, of: KEN_CARD });      // and the kendama's, as you play
+let reading = '';                    // the page of the Book that is open (settings.js): closed, the Book comes back, unless what was picked in it takes you somewhere
 const settings = createSettings({ bike, sound, triggers, feelCard, kenCard, actions: { kept,
-  map: () => bigmap.open(here()), parts: () => bag ? openRoll() : openParts(), round: () => openParts('round'), hasMissions: () => missions().length > 0, unstick, free: on => workshop.setFree(on),
+  map: () => bigmap.open(here()), parts: () => openParts(), hasMissions: () => missions().length > 0, unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); }, ...(JUST_KEN && { ken: () => kenMode?.open() }),
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
-  bagName: () => bag ? 'Tools and pockets' : 'Bike and parts',
+  records: () => workshop.open('The Book', -1, 'book', false, pausedStill()), reading: page => { reading = page; },
   missions: () => jobs.open(), tree: () => openTree(), hasTree: () => HURRY || !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
-  learning: () => learning(state), skip: () => { skipLessons(state); save(); toast(`Lessons skipped. ${state.roam ? 'Every island is open: the passport, on the pause menu, goes to any of them.' : 'The story starts at the co-op.'} Learn tricks, in the notebook on the pause menu, has the rest whenever you like.`, 6); },
+  learning: () => learning(state), skip: () => { skipLessons(state); save(); toast(`Lessons skipped. ${state.roam ? 'Every island is open: the passport, in the Book on the pause menu, goes to any of them.' : 'The story starts at the co-op.'} Learn tricks, in the Book on the pause menu, has the rest whenever you like.`, 6); },
   tally: () => SECOND ? `${state.caps} caps · ${US.miles(state.odo ?? 0)} miles ridden` : `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} finds · ${US.miles(state.odo ?? 0)} miles ridden`
     + (d => ` · Today ${d.n}/${d.all}${d.next ? ` (${d.next.name} at ${d.nextNeed})` : ' 💎'}${d.clifford === 'gone' ? '' : ' · Matt Clifford on'}`)(daySummary(state, awardCan())) } });
 window.sound = sound;
@@ -5405,7 +5407,7 @@ function questHere(x = bike.x, z = bike.z) {
 function helpMenu(r) {
   const can = helps(state, r.broken.need, r.wheel);
   if (!can.length) {
-    const what = { flat: 'a spare tube, or patches and a tool roll', chain: 'a quick link and a tool roll, or a spare chain', tyre: `a spare ${r.wheel}" tyre, or a patch to boot it`, loose: 'a tool roll' }[r.broken.need];
+    const what = { flat: 'a spare tube, or patches and a tool roll', chain: 'a quick link and a tool roll, or a spare chain', tyre: `a spare ${r.wheel}" tire, or a patch to boot it`, loose: 'a tool roll' }[r.broken.need];
     return speak(r.name, 'Broken down', `“${NEEDS[r.broken.need].says}” You'd need ${what}. Workshops have them.`, 10);
   }
   activities.menu(`Help ${r.name}`, can.slice(0, 3).map(h => ({ label: h.label, note: h.note, go() {
@@ -5442,7 +5444,7 @@ function weatherNow(dt) {
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search), when: whenItIs(state) });
   if (turned && !(turned === 'start' && year.snowing)) music.cue(turned === 'start' ? 'rain' : 'stopped');
-  if (turned) toast(turned === 'start' ? (year.snowing ? `Snow is coming in: ${rainName(W.kind, true)}. Fresh powder is slow going until the plows and groomers are round: wide tyres float on it.` : `Rain is coming in: ${rainName(W.kind)}. The trails will get slick: knobby tyres help.`)
+  if (turned) toast(turned === 'start' ? (year.snowing ? `Snow is coming in: ${rainName(W.kind, true)}. Fresh powder is slow going until the plows and groomers are round: wide tires float on it.` : `Rain is coming in: ${rainName(W.kind)}. The trails will get slick: knobby tires help.`)
     : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.', broken: ' The sun is breaking through.', mackerel: ' A mackerel sky.' }[W.sky] ?? ''));
   const snowing = W.raining && year.snowing;
   if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
@@ -6150,7 +6152,7 @@ function awardsNow(dt) {
   for (const e of out) {
     if (e.kind === 'did') awardLines.push(`Today ✓ ${e.act.icon} ${e.act.name} · ${e.n}/${e.all}`);
     else if (e.kind === 'trophy') { awardLines.push(`Trophy ${e.trophy.medal} ${e.trophy.name}${e.pay ? ` +${e.pay} caps` : ''}`); sound.caps(); }
-    else if (e.kind === 'case') speak('Trophies', `The trophy case is open`, `${e.n} trophies already, for what you've done so far: +${e.pay} caps. The Book tab has the case, and today's sheet.`, 9);
+    else if (e.kind === 'case') speak('Trophies', `The trophy case is open`, `${e.n} trophies already, for what you've done so far: +${e.pay} caps. The Book, on the pause menu, has the case and today's sheet.`, 9);
     else if (e.kind === 'lost') awardLines.push(e.text);
     else if (e.kind === 'daily') { speak('Today', e.award.name, `${e.award.how}. +${e.pay} caps`, 7); sound.caps(); }
     else if (e.kind === 'step') {
@@ -6161,7 +6163,7 @@ function awardsNow(dt) {
       const page = closePage(state, e.sheet, pageMore({ n: e.n, all: e.all, clifford: e.clifford, place: e.place }));
       if (page && e.why === 'sleep') pageDue = performance.now() + 2500;   // read in the morning, once the sun is up
       speak('The day', `Day ${e.day} done${e.step ? `: ${e.step.medal} ${e.step.name}` : ''}`,
-      `${e.n} of ${e.all} things to do.${e.clifford ? ` And not a drop or a drag all day: the Matt Clifford Award, +${e.pay} caps.` : ''} ${e.why === 'sleep' ? 'A new day starts when you wake.' : 'Two hours on the go without a sleep: a new day starts now.'}${page && e.why !== 'sleep' ? ' Its page is in the day book, on the pause menu.' : ''}`, 10);
+      `${e.n} of ${e.all} things to do.${e.clifford ? ` And not a drop or a drag all day: the Matt Clifford Award, +${e.pay} caps.` : ''} ${e.why === 'sleep' ? 'A new day starts when you wake.' : 'Two hours on the go without a sleep: a new day starts now.'}${page && e.why !== 'sleep' ? ' Its page is in the day book: pause, then Book.' : ''}`, 10);
     }
   }
   if (out.length) save();
@@ -6170,7 +6172,7 @@ function awardsNow(dt) {
 // next one, a stamp in the book.
 function stampCard(r) {
   const page = passportPages(state).find(p => p.map === r.map), t = passportTotal(state);
-  if (r.map === START_ISLE) speak('Passport', 'Your first stamp', `The rail pass, stamped. ${t.of - 1} more to get, on ${t.all - 1} islands: the locals give them out. The passport is on the pause menu.`, 9);
+  if (r.map === START_ISLE) speak('Passport', 'Your first stamp', `The rail pass, stamped. ${t.of - 1} more to get, on ${t.all - 1} islands: the locals give them out. The passport is in the Book, on the pause menu.`, 9);
   else speak('Passport', r.book ? 'The whole passport, stamped' : r.page ? `${page.name}: every stamp` : `Stamped: ${r.stamp}`,
     `${r.book ? `All ${t.of} stamps, on ${t.all} islands. There is nobody out here who doesn't know you.` : r.page ? `The ${page.name} page is full. ${t.got} of ${t.of} stamps in the book.`
       : `${page.got} of ${page.stamps.length} on the ${page.name} page.`}${r.pay ? ` +${r.pay} caps.` : ''}`, r.page ? 12 : 8);
@@ -6235,7 +6237,7 @@ function broke() {
   const t = state.trouble;
   bike.tune = tuneNow();
   sound.bonk();
-  speak('Breakdown', troubleName(t)[0].toUpperCase() + troubleName(t).slice(1), `${t.burp ? 'The tyre burped air on that landing: it is soft now.' : TROUBLE[t.kind].blurb(t.where)} Stop and press ${touch.active ? 'Act' : padSeen ? '△' : 'Enter'} to ${lacking(state) ? 'see what it needs' : 'fix it'}.`, 10);
+  speak('Breakdown', troubleName(t)[0].toUpperCase() + troubleName(t).slice(1), `${t.burp ? 'The tire burped air on that landing: it is soft now.' : TROUBLE[t.kind].blurb(t.where)} Stop and press ${touch.active ? 'Act' : padSeen ? '△' : 'Enter'} to ${lacking(state) ? 'see what it needs' : 'fix it'}.`, 10);
   save();
 }
 function earn(caps, why) {
@@ -6389,7 +6391,7 @@ function handOver(s, more = '') {
       k[s.supply] = (k[s.supply] || 0) + s.n;
       found(world.SUPPLIES[s.supply], {
         sealant: 'Sets the wheels up tubeless at a workshop or at home, or tops the sealant up by the trail',
-        valves: 'For tubeless-ready rims and tyres: with a bottle of sealant, any workshop or your workbench sets them up',
+        valves: 'For tubeless-ready rims and tires: with a bottle of sealant, any workshop or your workbench sets them up',
         tubes: `For a flat by the trail${k.roll ? '' : ', with a tool roll\'s levers and pump'}, or for a rider who has one`,
       }[s.supply] + ` · ${k[s.supply]} carried${more}`);
     }
@@ -6418,7 +6420,7 @@ function handOver(s, more = '') {
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
         `${!inStory(state) && gradeName(s.id) ? `${gradeName(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${s.slot in SLOTS && works(s.slot, PARTS[s.slot].find(q => q.id === s.id)) ? `${works(s.slot, PARTS[s.slot].find(q => q.id === s.id))} · ` : ''}${c < 1 ? 'used' : 'new'}${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${its.length ? ` · with its ${its.map(([t]) => SLOTS[t].toLowerCase()).join(' and ')}` : ''}${twice}${paid}`
-        + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it' + (s.slot !== 'frame' && PARTS[s.slot].find(q => q.id === s.id)?.says ? ` · ${PARTS[s.slot].find(q => q.id === s.id).says}` : ''));
+        + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are in the Book` : '') + ' · press I to fit it' + (s.slot !== 'frame' && PARTS[s.slot].find(q => q.id === s.id)?.says ? ` · ${PARTS[s.slot].find(q => q.id === s.id).says}` : ''));
     }
 }
 // The box or parcel in reach that has something in it for you, as what the button would do; one that is locked says who has the key.
@@ -7010,7 +7012,7 @@ function talk(p) {
     if (state.pete === 'carried') {
       state.pete = 'returned';
       earn(BAG_PAY, `Gave Pete back the saddlebag.`);
-      return say(p.name, 'You found it! My keys, my wallet, my good tyre levers. Here, have this for your trouble.');
+      return say(p.name, 'You found it! My keys, my wallet, my good tire levers. Here, have this for your trouble.');
     }
     if (state.pete === 'returned') return say(p.name, 'Thanks again. Never riding with a rubber-band saddlebag again.');
     state.peteAsked = true;
@@ -7960,7 +7962,7 @@ function offerWords() {
   // A game from before Explore was opened up is told once what has changed, and where its story went.
   if (state.roam && !state.settings.openTold) {
     state.settings.openTold = true;
-    if (!learning(state)) setTimeout(() => speak('Explore', 'Everything is open', `Every island, every lift and every line. The passport, on the pause menu, says what is on each and goes there. ${state.workWas?.met || state.chapter >= 2 || state.story ? 'The long story is where you left it: Settings has a switch for it. ' : ''}Nothing you have earned has gone.`, 14), 2500);
+    if (!learning(state)) setTimeout(() => speak('Explore', 'Everything is open', `Every island, every lift and every line. The passport, in the Book on the pause menu, says what is on each and goes there. ${state.workWas?.met || state.chapter >= 2 || state.story ? 'The long story is where you left it: Settings has a switch for it. ' : ''}Nothing you have earned has gone.`, 14), 2500);
   }
   // This save was last on a map that has been retired: said once, and Four Winds is where it is from now on.
   if (CAME_FROM) {
@@ -8118,6 +8120,7 @@ renderer.setAnimationLoop(now => {
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || bag?.isOpen()) screenWas = true;
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || bag?.isOpen()) sound.quiet();   // a paused world makes no noise
   hearWorld(dt);                                      // but the woods, the water and the weather are heard whatever you are doing
+  if (reading && !settings.isOpen() && !workshop.isOpen() && !jobs.isOpen() && !dayPage.isOpen() && !treeView?.isOpen() && !bigmap.isOpen()) { const page = reading; reading = ''; return settings.open('notes', page); }
   if (settings.isOpen()) return settings.frame(pad, dt);
   if (treeView?.isOpen()) return treeView.frame(pad?.tree ?? null, dt);
   if (boardBench?.isOpen()) return boardBench.frame(pad?.bench ?? null, dt);
@@ -8355,7 +8358,7 @@ renderer.setAnimationLoop(now => {
   rolled(state, metres);
   // Now and then, something goes (breakdowns.js): rare.
   const got = bike.grounded && !railed && rideOn(state, metres, { surface: bike.surface, pedal: input.pedal, stand: bike.stand, chatter: bike.chatter });
-  if (got?.sealed) toast(`Hiss... a thorn in the ${got.sealed} tyre. The sealant sprays and seals it: ride on.`, 5);
+  if (got?.sealed) toast(`Hiss... a thorn in the ${got.sealed} tire. The sealant sprays and seals it: ride on.`, 5);
   else if (got) broke();
   const hadBoost = state.boost > 0, wasRested = state.rested > 0, wasFed = state.fed > 0;
   state.boost = Math.max(0, state.boost - dt);

@@ -23,12 +23,12 @@ export const on = state => !state.free && state.settings?.breakdowns !== false;
 
 // The troubles: what they are called and what a workshop charges to put them right.
 export const TROUBLE = {
-  flat: { name: where => `${where} flat`, shop: 2, blurb: where => `The ${where} tyre is flat. It still rolls, slowly and squirming, and a hard landing on it will dent the rim.` },
+  flat: { name: where => `${where} flat`, shop: 2, blurb: where => `The ${where} tire is flat. It still rolls, slowly and squirming, and a hard landing on it will dent the rim.` },
   chain: { name: () => 'snapped chain', shop: 2, blurb: () => 'The chain has snapped: the pedals spin and nothing happens. You can scoot it along at a walk.' },
   loose: { name: () => 'loose stem', shop: 1, blurb: () => 'The stem bolts have rattled loose: the bars twist in it and the steering goes vague.' },
   spoke: { name: where => `broken ${where} spoke`, shop: 3, blurb: where => `A ${where} spoke has snapped and the wheel has gone out of true: it rubs the brakes.` },
 };
-export const troubleName = t => t && (t.burp ? `${t.where} tyre burped soft` : TROUBLE[t.kind].name(t.where));
+export const troubleName = t => t && (t.burp ? `${t.where} tire burped soft` : TROUBLE[t.kind].name(t.where));
 
 function start(state, kind, where) {
   state.trouble = { kind, where };
@@ -115,7 +115,7 @@ export function fixes(state) {
     return out;
   }
   if (t.kind === 'flat' && tubeless(state)) out.push({ id: 'plug', label: 'Plug the hole and pump it up', minutes: quick(4), ok: (roll || big) && k.plugs > 0,
-    note: !roll && !big ? need('a tool roll or a frame pump') : k.plugs ? `${k.plugs} plug${k.plugs > 1 ? 's' : ''} left · stays tubeless` : need('tyre plugs') });
+    note: !roll && !big ? need('a tool roll or a frame pump') : k.plugs ? `${k.plugs} plug${k.plugs > 1 ? 's' : ''} left · stays tubeless` : need('tire plugs') });
   if (t.kind === 'flat') {
     out.push({ id: 'tube', label: 'Put in a spare tube', minutes: big ? 6 : 8, ok: roll && k.tubes > 0,
       note: !roll ? need('a tool roll (levers and a pump)') : k.tubes ? `${k.tubes} tube${k.tubes > 1 ? 's' : ''} carried` : need('a spare tube') });
@@ -254,7 +254,7 @@ export function helps(state, need, wheel) {
   }
   if (need === 'tyre') {
     const t = spare(state, 'tyres', p => !!p?.fit?.[wheel])[0];
-    if (t) out.push({ id: 'part', slot: 'tyres', part: t, label: `Give them a tyre: your ${PARTS.tyres.find(p => p.id === t).name}`, note: `A ${wheel}" tyre from your parts` });
+    if (t) out.push({ id: 'part', slot: 'tyres', part: t, label: `Give them a tire: your ${PARTS.tyres.find(p => p.id === t).name}`, note: `A ${wheel}" tire from your parts` });
     if (k.patches > 0) out.push({ id: 'boot', label: 'Boot the slash with a patch', note: 'It gets them home' });
   }
   if (need === 'loose' && roll) out.push({ id: 'tool', label: 'Lend them your multitool', note: 'Two minutes and they are off' });
