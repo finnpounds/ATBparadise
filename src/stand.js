@@ -9,6 +9,7 @@
 import { SLOTS, PARTS, STOCK, BAGS, placeOf, normalise, why, resolve, gearing, title, reframed } from './catalogue.js';
 import { SHARED, REAL, LIGHTS, pile, onBike, putAway, lightsOff, missing, whole, swap, takeOff, bikeName, framePile, bin, fromBin } from './garage.js';
 import { gain } from './spares.js';
+import { SIZED, wrongSize, misSized, wheelFor } from './sizes.js';
 
 const partOf = (s, id) => PARTS[s].find(p => p.id === id);
 export const say = s => s === 'bars' ? 'bars' : SLOTS[s].toLowerCase();   // the bars' slot is called Cockpit on its tab
@@ -79,6 +80,8 @@ const looseOf = state => new Set([...offOf(state), ...SHARED.filter(s => s !== '
 // Why a part can't go on the bike in the stand as it is, or ''. Kept until the bike changes: parts alike to the rules get one answer.
 let told = { bike: '', of: new Map() };
 export function stops(state, s, id) {
+  const size = s === 'frame' ? misSized(state, { ...state.build, frame: id }, offOf(state))?.join(': ') : id !== 'none' && wrongSize(state, s, id, wheelFor(state.build));
+  if (size) return size;
   const bike = JSON.stringify([state.build, offOf(state)]), k = `${s}|${KEYS[s] ? keyOf(s, partOf(s, id)) : id}`;
   if (told.bike !== bike) told = { bike, of: new Map() };
   if (!told.of.has(k)) told.of.set(k, stopped(state, s, id));
@@ -242,7 +245,7 @@ export function unfit(state, s) {
 }
 
 // The bike in the stand with 26" or 650b wheels, or null when the parts on it don't allow it.
-export const resize = (state, want) => complete({ ...state.build, wheel: want === '650b' ? '650b' : undefined }, looseOf(state));
+export const resize = (state, want) => { const next = complete({ ...state.build, wheel: want === '650b' ? '650b' : undefined }, looseOf(state)); return next && misSized(state, next, offOf(state)) ? null : next; };
 
 // A wheelset off the rack, onto a bike with no wheels in it yet. '' or why not.
 export function wheelsIn(state, i) {
@@ -262,7 +265,7 @@ export function wheelsIn(state, i) {
 // Fill every empty place from My parts and the parts bin: the part that was there if you still have it, or else the best
 // kept ones that all go together. '' or why not.
 export function fitRest(state) {
-  const off = offOf(state), at = (s, id) => source(state, s, id), has = (s, id) => ['mine', 'bin'].includes(at(s, id)?.from) && !asideFor(state, s, id, state.build.frame);
+  const off = offOf(state), at = (s, id) => source(state, s, id), has = (s, id) => ['mine', 'bin'].includes(at(s, id)?.from) && !asideFor(state, s, id, state.build.frame) && !(SIZED.includes(s) && wrongSize(state, s, id, wheelFor(state.build)));
   const shape = (s, id) => state.owned[s][id] ?? bin(state)[at(s, id)?.slot]?.[id] ?? 0;
   const allowed = (s, id) => SHARED.includes(s) ? id === 'none' || id in state.owned[s] : WITHOUT.includes(s) || !off.includes(s) || (s === 'brakes' && id === 'none' ? state.build.brakes === 'none' : has(s, id));
   const loose = looseOf(state), next = complete(state.build, loose, allowed, shape);

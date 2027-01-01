@@ -30,6 +30,7 @@ export const RIDER = ['build', 'hurry', 'owned', 'boxed', 'true', 'kits', 'free'
   'roll', 'wants', 'eaten', 'wheelKnown', 'tonight',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
   'lampOff',   // the headlamp switched off by you (lamplight.js)
   'bounty', // the jobs off the towns' boards: on, done, boards read (bounties.js)
+  'sized',  // the sizes your rims and tires are in (sizes.js)
   'made',   // what was made for you in a maker's shed (making.js)
   'along',  // where people have asked you along to, and you went (comealong.js)
   'regular',  // how often the collector has seen you (economy.js `visit`)

@@ -13,6 +13,7 @@ import { SHARED, onBike, pile } from './garage.js';
 import { toFit, bare, bench, goesOn, clashes, put, source, complete, waiting, builds, asideOf, asideFor, WITHOUT } from './stand.js';
 import { gain, dupes } from './spares.js';
 import { cut } from './loot.js';
+import { wrongSize, wheelFor } from './sizes.js';
 
 // ---- Plain words ----
 export const PLAIN = {
@@ -141,14 +142,14 @@ export function badly(at, slot, id) {
 // no common item suits (a fat bike's wheels, say) is met by the bike shop, which has the plainest part that does go on got in (here for you).
 const planned = new Map();   // the last few answers: one for each build you have going, and each shop
 export function plan(state, at, shop = -1) {
-  const of = JSON.stringify([at.build, at.off, shop, state.owned, state.build, state.dupes ?? 0, state.bin ?? 0, state.aside ?? 0, (state.garage ?? []).map(b => [b.build.frame, b.parts.length, b.rode])]);
+  const of = JSON.stringify([at.build, at.off, shop, state.owned, state.build, state.dupes ?? 0, state.bin ?? 0, state.aside ?? 0, state.sized ?? 0, (state.garage ?? []).map(b => [b.build.frame, b.parts.length, b.rode])]);
   if (planned.has(of)) return planned.get(of);
   const list = [], done = new Set();
   const town = [...TOWN].sort((a, b) => (b === shop) - (a === shop));
   for (let s; (s = toFit(at).find(q => !done.has(q)));) {
     done.add(s);
     const fits = id => goesOn(at, s, id), best = (all, id) => all.map(o => ({ o, at: put(at, s, id(o)) })).filter(q => q.at).map((q, i) => ({ ...q, n: GEARS.includes(s) ? notes(q.at) : 0, i })).sort((x, y) => x.n - y.n || x.i - y.i)[0];
-    const mine = PARTS[s].filter(p => p.id !== 'none' && spare(state, s, p.id, at.build.frame)).sort((x, y) => (y.id === at.build[s]) - (x.id === at.build[s]) || (state.owned[s][y.id] ?? 0) - (state.owned[s][x.id] ?? 0));
+    const mine = PARTS[s].filter(p => p.id !== 'none' && spare(state, s, p.id, at.build.frame) && !wrongSize(state, s, p.id, wheelFor(at.build))).sort((x, y) => (y.id === at.build[s]) - (x.id === at.build[s]) || (state.owned[s][y.id] ?? 0) - (state.owned[s][x.id] ?? 0));
     const have = best(mine, p => p.id);
     if (have) { list.push({ slot: s, have: have.o.id }); at = have.at; continue; }
     let buy = best(town.flatMap(i => staples(i).filter(o => o.slot === s).map(o => ({ ...o, shop: i }))), o => o.id);

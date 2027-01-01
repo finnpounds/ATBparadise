@@ -686,6 +686,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/saves.js` | The save's two parts (`RIDER` lists the fields that travel with the rider; the rest is each map's own), and saves written to and read from a file. No rendering. |
 | `src/share.js` | A build as a link (`#bike=`) and as a picture card. |
 | `src/sightMesh.js` | How each kind of sight (landmark) looks, one mesh each. Looks only. |
+| `src/sizes.js` | The wheel sizes rims and tires are sold in: which a shop has, which yours are, whether that fits (no rendering; docs/garage-shops.md). |
 | `src/spares.js` | Duplicates: `gain` and `lose` a part, the pile at home, selling them. No rendering. |
 | `src/touch.js` | On-screen controls: the stick, brake strips and each game's own buttons, mostly sent as key presses. |
 | `STORY.md`, `tools/storybook.mjs`, `tools/storynotes.mjs` | All of Story mode in the order it is played, every scene and every line. Written by `node tools/storybook.mjs`, which reads the lines out of `src/year/`; what each scene does, sets up and pays off is by hand in `storynotes.mjs`. After changing a line or a scene run it again (`check.mjs` says if it is behind); two branches that both changed it: run it again on the joined code. |
