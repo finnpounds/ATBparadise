@@ -22,8 +22,8 @@ Camping, inns, sleeping, firelight, cooking, and how towns are lit after dark.
 
 - Bikepacking overnighters (Finn, 2026-12-19: "bike packing overnighters ... packing a tent and making fires at night"): a shelter
   (Big Agnes Copper Spur UL1 tent, 2 room; MLD Grace tarp or OR Helium bivy, 1) and a sleeping bag and pad (1) are sold under Camping at the
-  co-op, the bike shop and the workshops with coffee (`state.camp`). The kit rides in the bags and takes their room like a parcel, or is left at
-  any workshop to free it (`left`). Bikepacking bags are cargo parts (seat pack, bar roll, frame bag, or all three as `bikepacking`; a
+  co-op, the bike shop and the workshops with coffee (`state.camp`). The kit takes spaces on the bike, and with none it is on your back, or in No Hurry at
+  your house (docs/finds-bags.md, Pack). Bikepacking bags are cargo parts (seat pack, bar roll, frame bag, or all three as `bikepacking`; a
   Carradice `saddlebag`), drawn by bikeMesh. Stopped on flat grass out of town (`campable`), Enter offered Make camp (since 2026-12-28 Quick camp, in the bag; "Set up camp by hand" below): the shelter goes up
   beside the bike, a fire if there is wood under the trees near (`firewood`), and you sit by it. ✕/1 sleeps from 19:00 to 04:00 (any
   time with day and night off) and the night plays as a time-lapse to 06:30; hold △/2 to let the evening go by; □/3 a beer or coffee;

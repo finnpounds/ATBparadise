@@ -43,7 +43,8 @@ import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { TRICKS as RIDE_TRICKS, FIRST as TRICK_FIRST } from './tricklist.js';
 import { SMOKE_TRICKS } from './smoketricks.js';
 import { roomOf } from './unlimited.js';
-import { packed, bagsOn, nextPlace, packAt, placeName, summary, onYou, otherSide } from './packing.js';
+import { packed, placeName, summary, onYou } from './packing.js';
+import { createPackView } from './packview.js';
 import { outlook as forecast } from './outlook.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
 import { courses, records, faultWords } from './runs.js';
@@ -72,7 +73,7 @@ import { LEGENDS, HERE as LEGENDS_HERE, stage as legendStage, hungOnes } from '.
 import { legendRoom } from './legendMesh.js';
 import { COURSES as PAINT_COURSES, recKey } from './paintball.js';
 import { roastOf, addBeans, ROAST_POTS, ISLAND_PRICE } from './roasts.js';
-import { SHELTERS, SLEEPING, bagId, bagOf, ownsBag, takeBag, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
+import { SHELTERS, SLEEPING, bagId, ownsBag, takeBag, CHAIRS, CAMPSITES, camp } from './camp.js';
 import { jobs, roomFor, aboard, broughtIn, nameOf, nameIt } from './freight.js';
 import { WIDE_SHOPS, shelf, bins, shy, known as seenBy, visit as dropIn, backRoom, backOf, groupsets, dealt, rack, RACKS, lightRack, brakeRack, forkRack, KINDS, BENTS, bentOf, freeBin, restock, tradeIn, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, DIMPLE_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER } from './economy.js';
@@ -99,7 +100,7 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // meetups: { race(), board() }: an alleycat against other riders, and what's on at the weekend (meetups.js).
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
-export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, sound, onJob, onAlleycat, meetups = null, friends = null, hand = null, gear: outside = () => [], lesson = () => null }) {   // hand: a sip or a drag while you build (main.js): { frame(dt, pad, at), press(), word(), look(), done() }
+export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, reload = () => {}, sound, onJob, onAlleycat, meetups = null, friends = null, hand = null, gear: outside = () => [], lesson = () => null }) {   // hand: a sip or a drag while you build (main.js): { frame(dt, pad, at), press(), word(), look(), done() }
   useRenderer(renderer);   // the tiles' pictures are drawn by the game's renderer (thumbs.js)
   // Undo (Finn, 2026-12-20: "an option to like undo ... undo step"): each change to the bike, the garage, the wheel rack
   // keeps how things were just before, while the parts screen is open. Undo puts the bike, the garage,
@@ -348,6 +349,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   let needing = null;
   function openPage(page) { needing = { ...page, focus, from: needing }; focus = 0; sub = -1; peek = null; rebuild(); refresh(); el.parts.scrollTop = 0; }
   const keptHere = () => needing?.bike >= 0 ? state.garage?.[needing.bike] : null;   // the kept bike whose page is open: it is the one on screen
+  let listing = false;                    // the Pack tab: the list of all you carry, in place of the bags on the bike (packview.js)
+  const packing = () => open && slot === 'carried' && !listing && !needing && !guest && !look && !play;
   const offBike = () => !guest && !needing && ['carried', 'book'].includes(slot);      // pages that are not about the bike: no ride numbers, and no buttons for it
   const placesIn = id => AREAS.find(([q]) => q === id)[2], areaOf = of => AREAS.find(([, , all]) => all.includes(of))?.[0];
   const placeLabel = of => of === 'bars' ? 'Handlebar' : SLOTS[of];
@@ -376,7 +379,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const fitOn = () => slot === 'bike' && place && !needing && S.offOf(state).includes(place) ? [`${touch ? 'Tap the one you want' : `${key('✕')} on the one you want`}: <b>${a.out} to go</b>`] : board('now', 'This bike') ?? [`Now put them on: <b>${a.out} to go</b>. ${hit('Fit')}`, row('[data-fitgap]') ?? row('[data-gap]')];
     const step = a.done ? [`That’ll do. ${touch ? 'Close this' : `${key('◯')} out`}${a.id === 'air' ? ', and ride on it' : ''}`, el.bar.querySelector('.go')]
       : a.id === 'air' ? board('fit', 'Bike fit') ?? [`${touch ? 'Slide it' : key('← →')} softer or firmer: <b>${a.clicks} of 3 clicks</b>`, row('[data-fit=psi]')]
-      : a.id === 'oil' ? (needing ? back() : tab('carried', 'Carried')) ?? [hit('Use'), row('[data-supply=uselube]')]
+      : a.id === 'oil' ? (needing ? back() : tab('carried', 'Pack')) ?? (packing() ? [go('□', touch ? 'List' : 'the list'), el.bar.querySelector('[data-do=packlist]')] : null) ?? [hit('Use'), row('[data-supply=uselube]')]
       : a.id === 'true' ? shop >= 0 ? (needing ? back() : tab('shop', 'Shop')) ?? (aisle !== 'counter' ? [go('L2 R2', 'Counter'), el.subs.querySelector('[data-aisle=counter]')] : [hit('True'), row('[data-service=true]')])
         : home && tooled(state, 'wheels') ? page('garage', 'Garage', 'Workbench') ?? [hit('True'), row('[data-home=true]')] : ['Any workshop can do it']
       : a.id === 'apart' ? a.n >= 3 ? fitOn() : !home ? ['Parts come off at home'] : slot === 'bike' && place && !needing ? [`Fit another one here, or ${back()[0]} to take one off: <b>${a.n} of 3</b>`, back()[1]] : board('now', 'This bike') ?? [`${hit('Take off')}: <b>${a.n} of 3</b>`, el.parts.querySelector('li.focus [data-off]') ?? el.parts.querySelector('[data-off]')]
@@ -391,12 +394,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   function visit(tab, to = front(), of = '', at = 0) {
     const page = needing;
     needing = null;
+    if (tab !== 'carried' || slot !== 'carried') listing = false;
     slot = tab; area = to; place = of; focus = at; sub = -1;
     if (rounding() && !at) focus = ROUND.indexOf('frame');      // the ring comes back to the frame, not to the first thing on the list
     if (to === 'fit' && tab === 'bike' && !of && !at && lesson()?.id === 'air') toAir = true;
     if (peek || page || sat !== seated()) { peek = null; rebuild(); }
     if (near) { near = false; wholeBike(); }
-    ui.classList.toggle('round', rounding());   // before the list is scrolled: a hidden one can't be
+    ui.classList.toggle('round', rounding() || packing());   // before the list is scrolled: a hidden one can't be
     refresh();
     el.parts.scrollTop = 0;
     if (at) rows()[focus]?.scrollIntoView({ block: 'nearest' });
@@ -445,6 +449,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       rows()[focus]?.scrollIntoView({ block: 'nearest' });
       return true;
     }
+    if (packing()) return pack.back();
+    if (slot === 'carried' && listing) { listing = false; visit('carried'); return true; }      // from the list back to the bags
     if (slot === 'bike' && !place && !guest && area !== front()) { visit('bike'); return true; }   // from the list back to the bike
     if (slot !== 'bike' || !place) return false;
     const of = place, was = ['now', 'round'].includes(back?.area) ? back : null;
@@ -944,7 +950,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if ((slot === 'shop' && shop < 0) || (slot === 'garage' && !garage)) slot = 'bike';
     // Fitting a part can reorder a list: the highlight stays on the part it was on.
     const held = drawnAt === spot() && rows()[focus]?.classList.contains('tile') ? rows()[focus].dataset : null;
-    el.slots.innerHTML = [['bike', 'Bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ['kit', 'Rider'], ['carried', 'Carried'], ['book', 'Book']].map(([id, label]) =>
+    el.slots.innerHTML = [['bike', 'Bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ['kit', 'Rider'], ['carried', 'Pack'], ['book', 'Book']].map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
     ui.dataset.tab = slot;
     ui.dataset.page = slot === 'bike' ? area : '';
@@ -978,7 +984,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       </li>`;
     };
     // The saddlebag: what is being carried. Parcels take room, set by the rack or basket.
-    const carry = roomOf(state, bagRoom(p)), used = state.parcels.reduce((n, q) => n + q.size, 0) + kitRoom(state), pct = c => c < 1 ? 'used' : 'new';
+    const carry = roomOf(state, bagRoom(p)), used = state.parcels.reduce((n, q) => n + q.size, 0), pct = c => c < 1 ? 'used' : 'new';
     const partOf = (of, id) => PARTS[of]?.find(q => q.id === id);
     // A row at the counter; one with a part (of, id) is a tile with its picture.
     const item = (attrs, button, can, name, note, of, id, cond, on, has) =>
@@ -993,18 +999,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (k.sealant || k.valves ? ` · ${k.sealant || 0} bottle${k.sealant === 1 ? '' : 's'} of sealant, ${k.valves || 0} pair${k.valves === 1 ? '' : 's'} of tubeless valves` : '')
         + (tl ? ` · Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split tube'}), sealant ${tl.sealant > 0 ? `good for ${US.miles(tl.sealant, 0)} miles` : 'dried out: get it topped up'}` : '');
     };
-    // Packing (packing.js): where each thing rides, on the Accessories page. A row's button (or Cross) moves it to the next place that takes it.
-    const packRows = () => {
-      const list = packed(state, p), bags = bagsOn(p), fill = at => list.filter(t => t.at === at).reduce((n, t) => n + t.size, 0), r = x => +x.toFixed(2);
-      const where = [...bags.map(b => `${title(b.part)} ${r(fill(b.slot))}/${b.room}`), `pockets ${r(fill('pocket'))}/0.5`, fill('back') ? `backpack ${r(fill('back'))}` : null].filter(Boolean).join(' · ');
-      return head(`Packing${summary(state, p) ? ' · ' + summary(state, p) : ''}`) + none(where)
-        + (list.length ? list.map(t => item(`data-pack="${esc(t.key)}"`, 'Move', true, t.name,
-          `${t.at === 'back' ? 'In the backpack' : t.at === 'pocket' ? 'In your pockets' : `In the ${placeName(t.at)}: ${title(p[t.at])}`} · ${r(t.size)} room · ${t.part ? 'found by the trail, weighs nothing' : US.pounds(t.kg, 1)}${t.must ? ' · needs room in a bag' : ''}`)).join('')
-          : none('Nothing to carry yet. What you find shows in the racks and bags for a while.'));
-    };
     // Carried (Finn, 2026-12-21: "an option for just like on the person versus the bike. Like I should be able to look at my camera and
     // fishing rods and stuff"): everything you carry, on you (pockets, backpack) and on the bike (each rack and bag), each thing opened
-    // out into what it holds. A thing's button swaps it between you and the bike; picking a camera, binoculars, rod, lure, disc or
+    // out into what it holds. Where each rides is the Pack view's (packview.js), which opens first; picking a camera, binoculars, rod, lure, disc or
     // slingshot makes it the one you use.
     const carriedRows = () => {
       const list = packed(state, p), g = { ...state.gear, discs: yours(state, 'discs'), slings: yours(state, 'slings') }, fs = state.fishing ?? freshFishing(), vids = yours(state, 'vids'), r = x => +x.toFixed(2);
@@ -1036,21 +1033,19 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         : t.key === 'slings' && g.slings?.length === 1 && SLINGS[g.slings[0]] ? SLINGS[g.slings[0]].name
         : t.key === 'longguns' && gun ? gun.name
         : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['hammer', 'Hammer'], ['wrench', 'Wrench'], ['axe', 'Small Forest Axe'], ['loppers', 'Loppers'], ['spade', 'Spade'], ['hatchet', 'Hatchet']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
-      const emoji = t => t.part ? t.part.slot === 'cloth' ? '👕' : '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', video: '📹', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
+      const emoji = t => t.part ? t.part.slot === 'cloth' ? '👕' : '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', video: '📹', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', shelter: '⛺', bed: '🛏️', water: '🚰', food: '🍜', cooler: '🧊', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
       const thing = t => {
-        const to = otherSide(state, p, t.key), here = t.at === 'back' ? 'Backpack' : t.at === 'pocket' ? 'Pocket' : cap(placeName(t.at));
-        return item(`data-hold="${esc(t.key)}"`, to ? onYou(t.at) ? 'Onto the bike' : 'Carry it' : '', true, `${emoji(t)} ${esc(label(t))}`,
-          `${here} · ${US.pounds(t.kg, 1)}${t.part ? ' · found: left at the next workshop or home' : ''}${to ? '' : ' · no bag on the bike takes it'}`) + inside(t);
+        const here = t.at === 'back' ? 'Backpack' : t.at === 'pocket' ? 'Pocket' : cap(placeName(t.at));
+        return item('', '', true, `${emoji(t)} ${esc(label(t))}`, `${here}${t.size ? ` · ${t.size} space${t.size > 1 ? 's' : ''}` : ''}${t.kg ? ` · ${US.pounds(t.kg, 1)}` : ''}${t.part ? ' · found: off the bike at the next workshop or home' : ''}`) + inside(t);
       };
-      const mine = list.filter(t => onYou(t.at)), theirs = list.filter(t => !onYou(t.at)), bags = bagsOn(p);
-      const fill = at => r(list.filter(t => t.at === at).reduce((n, t) => n + t.size, 0));
+      const mine = list.filter(t => onYou(t.at)), theirs = list.filter(t => !onYou(t.at) && t.at !== 'house'), away = list.filter(t => t.at === 'house');
       const out = outside();
       return (out.length ? head(out.some(o => o.id === 'steed') ? out.length > 1 ? 'Skis, boards and your steed' : 'Your steed' : out.every(o => o.id === 'whistle') ? 'In your pocket' : 'Skis and boards') + out.map((o, i) => item(`data-out="${i}"`, o.use ? o.use : o.id === 'steed' ? o.on ? 'Send home' : 'Whistle' : o.on ? 'Take off' : o.id === 'ski' ? 'Put on' : 'Get on', !!o.can, `${o.icon} ${esc(o.name)}`, o.note)).join('') : '')
         + head(`On you · ${lb(t => onYou(t.at))}`)
         + (mine.length ? mine.map(thing).join('') : none('Nothing but the phone: it all rides on the bike.'))
-        + head(`On the bike · ${lb(t => !onYou(t.at))}`)
-        + (bags.length ? none(bags.map(b => `${title(b.part)} ${fill(b.slot)}/${b.room}`).join(' · ')) + (theirs.map(thing).join('') || none('Nothing in the bags.'))
-          : none('No racks or bags on this bike: everything rides on you. Bike › Accessories puts bags on.'));
+        + head(`On the bike · ${lb(t => !onYou(t.at) && t.at !== 'house')}`)
+        + (theirs.map(thing).join('') || none('Nothing in the bags.'))
+        + (away.length ? head('At your house') + away.map(t => item('', '', true, `${emoji(t)} ${esc(label(t))}`, 'No room on the bike, or left there by you')).join('') : '');
     };
     // Everything to drink, smoke or eat, a row a kind. Its button has it in your own hand here (benchhand.js), a sip or a drag at a
     // time as everywhere; what is cooked says where that is done.
@@ -1078,19 +1073,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         ? item('data-supply="topup"', 'Use', kitOf(state).roll, 'Top up the sealant', kitOf(state).roll ? `A bottle from the bag: good for ${US.miles(SEALANT_LASTS, 0)} miles again · ${kitOf(state).sealant} carried` : 'You need a tool roll (the pump and a valve core tool)') : '')
       + (state.lubed > 0 ? none(`Chain lubed for another ${US.miles(state.lubed)} miles.`)
         : state.lube ? item('data-supply="uselube"', 'Use', true, 'Lube the chain', `A little easier to pedal for ${US.miles(LUBE_LASTS)} miles`) : '')
-      + (kitSize(state) ? item('', '', true, `Camp kit: ${[SHELTERS[camp(state).shelter]?.name, bagOf(state)?.name.toLowerCase()].filter(Boolean).join(', ')}`,
-        camp(state).left ? 'Left at a workshop to make room. Any workshop hands it back.' : `Takes ${kitSize(state)} of the bags' room${SHELTERS[camp(state).shelter] && camp(state).bag ? ' · stop off the trail and press Enter to make camp' : ''}`) : '')
       + state.parcels.map(q => item('', '', true, `${nameIt(q)[0].toUpperCase()}${nameIt(q).slice(1)} for ${nameOf(q.to, state)}`, `size ${q.size} · pays ${q.pay} caps on delivery`)).join('');
-    // Camping (overnighters): a shelter and a sleeping bag, and the kit left here or packed again. Something that won't fit
-    // the bags now is still sold: it waits at the workshop until bigger bags go on.
+    // Camping (overnighters): a shelter, a sleeping bag, a chair. In No Hurry what won't fit the bags now is still sold, and waits at your house until bigger ones go on.
     const campShop = () => {
-      const c = camp(state), fits = extra => used - kitRoom(state) + kitSize(state) + extra <= carry;
+      const c = camp(state), fits = (key, more) => packed({ ...state, pack: {}, camp: { ...c, ...more } }, p).find(t => t.key === key)?.at !== 'house', wait = ' · no room for it on the bike now: it would wait at your house';
       return Object.entries(SHELTERS).filter(([id]) => id !== c.shelter).map(([id, sh]) => item(`data-camp="${id}"`, `Buy · ${sh.price}`, state.caps >= sh.price, sh.name,
-          `${sh.note} · takes ${sh.room} room${c.shelter ? `; your ${SHELTERS[c.shelter].name} goes back on the shelf` : ''}${fits(sh.room - (SHELTERS[c.shelter]?.room ?? 0)) ? '' : ' · too big for your bags now: it waits here'}`)).join('')
+          `${sh.note} · takes ${sh.room} space${sh.room > 1 ? 's' : ''}${c.shelter ? `; your ${SHELTERS[c.shelter].name} goes back on the shelf` : ''}${fits('shelter', { shelter: id }) ? '' : wait}`)).join('')
         + Object.entries(SLEEPING).filter(([id]) => id !== bagId(state)).map(([id, b]) => item(`data-camp="bag:${id}"`, ownsBag(state, id) ? 'Pack it' : `Buy · ${b.price}`, ownsBag(state, id) || state.caps >= b.price, b.name,
-          `${ownsBag(state, id) ? 'Yours, in place of the one you have with you' : b.note} · takes ${b.room || 'no'} room${fits(b.room - (bagOf(state)?.room ?? 0)) ? '' : ' · too big for your bags now: it waits here'}`)).join('')
-        + (kitSize(state) ? c.left ? item('data-camp="pack"', 'Pack it', fits(0), 'Your camp kit, left here', fits(0) ? `Takes ${kitSize(state)} room` : `Takes ${kitSize(state)} room; your bags have ${carry - used} free`)
-          : item('data-camp="leave"', 'Leave it', true, 'Your camp kit', `Leave it here to free ${kitSize(state)} room for parcels; any workshop hands it back`) : '')
+          `${ownsBag(state, id) ? 'Yours, in place of the one you have with you' : b.note} · takes ${b.room || 'no'} space${b.room === 1 ? '' : 's'}${fits('bed', { bag: id }) ? '' : wait}`)).join('')
         + Object.entries(CHAIRS).filter(([id]) => id !== c.chair).map(([id, ch]) => item(`data-camp="chair:${id}"`, `Buy · ${ch.price}`, state.caps >= ch.price, ch.name,
           `${ch.note} · ${US.pounds(ch.kg, 1)}, packs small · sit down anywhere on foot (C or R3)${c.chair ? `; your ${CHAIRS[c.chair].name} goes back on the shelf` : ''}`)).join('')
         + none(`${CAMPSITES.length} campsites are marked on the map, far out by the water or up high. Anywhere flat off the trail will do too.`);
@@ -1673,7 +1663,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (kept.length ? '' : none('Build a pair of wheels here, keep them, and put them back on whenever: a set for gravel, a set for the woods.'));
     };
     // The Bike tab: This bike, an area's board with what is set there besides parts, or one place.
-    const board = () => placesIn(area).map(placeTile).join('') + (area === 'wheels' ? laceRows() + wheelsetRows() : area === 'gears' ? warnings() : area === 'extras' ? packRows() : '');
+    const board = () => placesIn(area).map(placeTile).join('') + (area === 'wheels' ? laceRows() + wheelsetRows() : area === 'gears' ? warnings() : area === 'extras' ? head('Packing') + item('data-do="pack"', 'Pack', true, 'Pack the bike', summary(state, p) || 'What goes in which bag') : '');
     const bikeTab = () => area === 'round' ? ROUND.map(placeTile).join('') : area === 'now' ? bikeRows() : area === 'fit' ? fitRows() : area === 'rigs' ? rigRows() : !place ? board()
       : (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : place === 'stem' ? stemRows() + spacerRow() : '') + slotRows(place);
     el.parts.innerHTML = needing ? 'bike' in needing ? bikePage(needing.bike) : 'loop' in needing ? loopPage(needing.loop) : needRows(needing.frame) : slot === 'kit' ? kitRows() : slot === 'carried' ? carriedRows() + larder() + bag() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p) : bikeTab();
@@ -1689,6 +1679,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (held?.part) { const at = rows().findIndex(li => li.dataset.part === held.part && li.dataset.in === held.in); if (at >= 0) focus = at; }
     showFocus(false);
     wantPictures();
+    ui.classList.toggle('round', rounding() || packing());
+    pack.show(packing()); pack.draw();
   }
 
   // One heading of a long tab at a time: the rest leave the list, their names stay on the strip.
@@ -1902,7 +1894,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         : touch ? [['Drag', 'Look round'], ['Pinch', 'Zoom'], ['Tap', 'Go to a part'], ['Two-fingers', 'Move']] : [['Drag', 'Look round'], ['Wheel', 'Zoom'], ['Click', 'Go to a part'], ['Right-drag', 'Move'], ['Q E', 'Next part']];
       return void (el.bar.innerHTML = legend([...how.map(([q, what]) => ({ k: q, what })), '|', sip, own && { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
     }
-    const out = { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() ? 'Ride on' : peek ? 'Ride yours' : 'Ride it', act: 'ride', go: true };
+    const out = { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() ? 'Ride on' : peek ? 'Ride yours' : slot === 'carried' && listing ? 'Back to the bags' : 'Ride it', act: 'ride', go: true };
+    if (packing()) return pack.bar();
     if (rounding()) return void (el.bar.innerHTML = legend([!touch && { k: k('✕'), what: clipOn(rows()[focus]?.dataset.place) ? 'Put on' : 'Open', act: 'open', main: true }, ...(touch ? [['Tap', 'Pick a part, again to open'], ['Drag', 'Turn'], ['Pinch', 'Zoom']] : pad ? [['L stick', 'Move'], ['R stick', 'Turn'], ['L2 R2', 'Zoom'], ['D-pad', 'Part to part']] : [['Point', 'Pick a part'], ['Arrows', 'Part to part'], ['Drag', 'Turn'], ['Wheel', 'Zoom']]).map(([q, what]) => ({ k: q, what })),
       '|', sip, { k: k('△'), what: 'List, fit, saved builds', act: 'list' }, { k: k('R3'), what: 'Whole bike', act: 'whole', wide: true }, { k: k('□'), what: 'Play build', act: 'play', wide: true }, { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length, wide: true }, out]));
     const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]');
@@ -1954,6 +1947,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
     if (look) return steerLook(pad, n, dt);
     if (rounding()) return steerRound(pad, n, dt);
+    if (packing()) { turn(-pad.lookX * 2.4 * dt, pad.lookY * 1.8 * dt); return press(n); }
     view.yaw -= pad.lookX * 2.4 * dt;
     glide(el.parts, pad.lookY, dt);       // the right stick, up or down, scrolls the list; the highlight stays where it is
     press(n);
@@ -1977,6 +1971,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (n.circle) return void (up() || api.close());
     if (n.undo) undo();
     if (rounding()) return pressRound(n);
+    if (packing()) return n.l1 || n.r1 ? nextTab(n.r1 ? 1 : -1) : pack.press(n);
     if (n.l3) return unfound();
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
@@ -2011,6 +2006,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     showFocus(true);
     say('Showing', (frames ? set.hideFrames : mineOnly) ? 'What you have' : 'Everything, found or not');
   }
+
+  // The Pack tab as it opens: the bike, its bags see-through (packview.js).
+  const pack = createPackView({ ui, camera, state, sound, say, build: () => resolve(getBuild()), bike: () => bike, home: () => garage || shop >= 0, by: () => by, yaw: () => now.yaw,
+    k: q => by === 'touch' ? '' : by === 'pad' ? q : KEY[q] ?? q, bar: html => { el.bar.innerHTML = html; }, changed: words => { save(); reload(); say(...words); },
+    list: () => { listing = true; visit('carried'); }, racks: () => visit('bike', areaOf('rack')) });
 
   // The next rig, saved or stock.
   function nextRig() {
@@ -2136,12 +2136,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const on = rounding();
     if (on !== wasRound) {
       wasRound = on;
-      ui.classList.toggle('round', on);
+      ui.classList.toggle('round', on || packing());
       if (on && roundCam) { near = false; if (roundCam.off) view.off.copy(roundCam.off); else if (last) view.off.copy(last.at).sub(middle(new THREE.Vector3())); view.zoom = roundCam.zoom; view.tip = roundCam.tip; roundCam = null; }
       else if (on || !place && !look && !play) wholeBike();
       tagAt = null;
       if (!on) ui.style.cursor = '';
     }
+    const bag = packing() && pack.glowing();
+    if (bag) { const gs = bike.userData.slots[bag] ?? []; glow.of(gs, new Set(), `${bike.uuid}|pack|${bag}`); glow.draw(camera, beat += dt); }
     if (!on || fly) return;
     if (!spots || spotsOf !== bike) { spotsOf = bike; findSpots(); }
     const v = new THREE.Vector3();
@@ -2191,7 +2193,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (['frame', 'paint'].includes(q.of)) view.off.multiplyScalar(0.2);
     setZoom(big / reach());
   }
-  function wholeBike() { if (guest) guest.at = ''; view.off.set(0, 0, 0); view.zoom = rounding() ? wide * ROOMY : wide; view.tip = Math.max(0, Math.min(0.6, view.tip)); }
+  // The place on the bike whose part is at a point of the screen.
+  function slotAt(x, y) {
+    ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
+    const slots = Object.entries(bike.userData.slots);
+    for (const h of ray.intersectObject(bike, true)) for (let o = h.object; o && o !== bike; o = o.parent) { const of = slots.find(([, gs]) => gs.includes(o))?.[0]; if (of) return of; }
+    return null;
+  }
+  function wholeBike() { if (guest) guest.at = ''; view.off.set(0, 0, 0); view.zoom = packing() ? wide * (tall() ? 1.1 : 0.86) : rounding() ? wide * ROOMY : wide; view.tip = Math.max(0, Math.min(0.6, view.tip)); }
   // How far out the camera is at zoom 1: farther on narrow screens, and for the rider.
   const reach = () => (onRider ? 4.94 : 4.36) * Math.max(1, 1.15 / (innerWidth / innerHeight));
   const setZoom = z => { view.zoom = Math.max(NEAREST / reach(), Math.min(1.25, z)); };
@@ -2212,11 +2221,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     } else if (view.zoom > was) view.off.multiplyScalar(Math.max(0, 1 - (view.zoom - was) / Math.max(0.001, wide - was)));
   }
   const tall = () => innerWidth <= 720 && innerHeight > innerWidth;   // a phone held upright: the list under the bike
-  const drop = () => look || rounding() ? 0 : tall() ? (play ? 0 : -0.17) : innerHeight <= 480 && innerWidth > innerHeight ? 0.02 : onRider ? -0.03 : place && slot === 'bike' ? -0.1 : -0.06;   // how far under the middle the bike sits (a phone on its side: under the numbers)
+  const drop = () => packing() ? -pack.shelfTall() / innerHeight / (tall() ? 1 : 2) : look || rounding() ? 0 : tall() ? (play ? 0 : -0.17) : innerHeight <= 480 && innerWidth > innerHeight ? 0.02 : onRider ? -0.03 : place && slot === 'bike' ? -0.1 : -0.06;   // how far under the middle the bike sits (a phone on its side: under the numbers)
   const middle = to => to.copy(MID).setY((onRider ? 0.85 : MID.y) + bike.position.y);
   const drawn = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   // A tap or click on the bike goes to that spot, closer each time; off the bike, back to the whole of it.
   function tapped(x, y) {
+    if (packing()) return pack.tapped(slotAt(x, y));
     if (rounding()) {                       // a finger lights a part, and opens it the second time; a click opens what the pointer has lit
       const i = spots ? under(x, y) : -1, again = i === lit || by !== 'touch';
       if (i < 0) return;
@@ -2415,6 +2425,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
 
   ui.addEventListener('click', e => {
     if (play) return stopPlay();
+    if (packing() && pack.click(e)) return;
+    if (e.target.closest('[data-do=pack]')) return visit('carried');
     if (e.target.closest('button')) document.activeElement?.blur?.();   // Enter and Space are the highlight's, not the last button clicked
     // On the legend: the highlighted row's own two, as ✕ and △ do them, and the rest by name.
     const said = e.target.closest('.legend [data-do]')?.dataset.do, does = { act: 'cross', mine: 'l3' }[said];
@@ -2543,15 +2555,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       refresh();
       return say('Bought · on the Rider tab', CLOTH[o.id].name);
     }
-    // Carried: swap a thing between you and the bike, or pick the camera, binoculars, rod, lure, disc or slingshot you use.
-    const hold = e.target.closest('[data-hold]');
-    if (hold) {
-      const key = hold.dataset.hold, p = resolve(getBuild()), t = packed(state, p).find(q => q.key === key), to = t && otherSide(state, p, key);
-      if (!to) return t && say(t.name, 'No bag on the bike has room for it');
-      packAt(state, key, to);
-      save(); changed?.(); refresh();
-      return say(t.name, onYou(to) ? `On you now: ${placeName(to) === 'pockets' ? 'in your pockets' : 'in the backpack'}` : `On the bike now, in the ${placeName(to)}: ${title(p[to])}`);
-    }
+    // The list behind Pack: pick the camera, binoculars, rod, lure, disc or slingshot you use.
     const having = e.target.closest('[data-have]');
     if (having) {
       const [what, id] = having.dataset.have.split('|');
@@ -2572,16 +2576,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const name = set();
       save(); refresh();
       return say(name, what === 'lure' ? `Tied on, on the ${RODS[fs.rod].name}` : what === 'rod' ? `The rod you fish with${fs.lure ? `, a ${LURES[fs.lure].name} tied on` : ''}` : 'The one you take out off the bike');
-    }
-    // Packing: move a thing to the next bag that takes it (packing.js).
-    const pk = e.target.closest('[data-pack]');
-    if (pk) {
-      const key = pk.dataset.pack, p = resolve(getBuild());
-      const at = nextPlace(state, p, key), t = packed(state, p).find(q => q.key === key);
-      if (!t) return;
-      packAt(state, key, at);
-      save(); changed?.(); refresh();
-      return say(t.name, at === t.at ? `Nowhere else takes it: it stays in the ${placeName(at)}` : `Now in the ${placeName(at)}${p[at] ? `: ${title(p[at])}` : ''}`);
     }
     // The photo wall: hang a photo of this bike, or take one down.
     const wall = e.target.closest('[data-wall]');
@@ -2684,13 +2678,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (BREWERS[d.supply]?.price) { state.caps -= BREWERS[d.supply].price; pantry(state)[d.supply] = true; }
       if (d.supply === 'islandbeans') { state.caps -= ISLAND_PRICE; addBeans(state, `from.${MAP_ID}`); }
       if (d.supply === 'beans') { state.caps -= BEANS_PRICE; state.beans += BEANS_POTS; }
-      if (d.camp) {                           // camping: a shelter or bag bought (left here if the bags are too small), or the kit left or packed
-        const c = camp(state), carry = roomOf(state, bagRoom(resolve(getBuild()))), others = state.parcels.reduce((n, q) => n + q.size, 0);
+      if (d.camp) {                           // camping: a shelter, a bag or a chair bought; a new one goes where there is room
+        const c = camp(state);
         if (SHELTERS[d.camp]) { state.caps -= SHELTERS[d.camp].price; c.shelter = d.camp; }
         if (d.camp.startsWith('bag:') && SLEEPING[d.camp.slice(4)]) { const id = d.camp.slice(4); if (!ownsBag(state, id)) state.caps -= SLEEPING[id].price; takeBag(state, id); }
         if (d.camp.startsWith('chair:') && CHAIRS[d.camp.slice(6)]) { const id = d.camp.slice(6); state.caps -= CHAIRS[id].price; c.chair = id; }
-        if (d.camp === 'leave') c.left = true;
-        else c.left = kitSize(state) + others > carry;
+        if (state.pack) delete state.pack[SHELTERS[d.camp] ? 'shelter' : d.camp.startsWith('bag:') ? 'bed' : 'chair'];
       }
       if (d.gear) {                           // a disc goes in the bag and into your hand; a slingshot or BB gun into your hand at the range
         const [kind, id] = d.gear.split('|'), g = (kind === 'disc' ? DISCS : SLINGS)[id];
@@ -2928,7 +2921,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       stood();
       say('Finished', `The ${bikeName(getBuild())} is whole. Ride it, or keep changing parts.`);
     }
-    if (t.dataset.do === 'ride') api.close();
+    if (t.dataset.do === 'ride') { if (slot === 'carried' && listing) { listing = false; visit('carried'); } else api.close(); }
     if ((t.dataset.do === 'save' || t.dataset.do === 'share') && standing()) return say('Not finished', 'Once the bike is whole');
     if (t.dataset.do === 'save' && el.name.value.trim()) {
       localStorage.setItem(RIGS_KEY, JSON.stringify({ ...savedRigs(), [el.name.value.trim()]: getBuild() }));
@@ -3025,6 +3018,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (!play) zoomBy(Math.exp(Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX, e.clientY);   // ctrlKey: a trackpad's pinch
   }, { passive: false });
 
+  ui.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && packing()) pack.over(e); });
+
   const benchHand = hand && createBenchHand(renderer);
   let beside = 0;                                  // how much of the right the numbers take
   const api = {
@@ -3057,7 +3052,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         forBike = b?.build.frame ?? '';
         aisle = b ? 'run' : 'counter';
       }
-      open = true;
+      open = true; listing = false;
       by = '';
       ui.hidden = false;
       document.body.classList.add('in-workshop');
@@ -3089,7 +3084,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     frame(dt, pad) {
       steer(pad, dt);
       if (!open) return;
-      if (drawSome().length) for (const img of el.parts.querySelectorAll('img[data-thumb]:not([src])')) { const src = picture(img.dataset.thumb); if (src) img.src = src; }
+      if (drawSome().length) for (const img of ui.querySelectorAll('img[data-thumb]:not([src])')) { const src = picture(img.dataset.thumb); if (src) img.src = src; }
       if (fly?.leaving) {
         fly.t = Math.min(1, fly.t + dt / 0.28);
         flyAway(movers(fly.name), fly.name, fly.t * fly.t);
@@ -3139,6 +3134,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       camera.lookAt(at);
       renderer.render(scene, camera);
       drawRound(dt);
+      pack.frame(dt);
       if (!benchHand) return;
       const has = hand.frame(dt, pad, benchHand.at);
       if (has) {                                     // clear of the numbers where they stand at the right, and the meter in the corner by the list
@@ -3147,7 +3143,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         document.body.style.setProperty('--bikeside', `${Math.round((panel && aside.getBoundingClientRect().right) + 18)}px`);
       }
       benchHand.frame(dt, has, hand.look(), beside);
-      if (slot === 'carried' && larderWas !== (larderWas = larderSays())) refresh();
+      if (slot === 'carried' && listing && larderWas !== (larderWas = larderSays())) refresh();
       if (by && hand.word() !== handWas) showBar();
     },
   };

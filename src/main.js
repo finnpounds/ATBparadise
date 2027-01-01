@@ -15,7 +15,7 @@ import { lamp, still, bakeFlat } from './partMesh.js';
 import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
-import { packed, lashed, weight, laden, carryHome, dropOff, settle } from './packing.js';
+import { packed, stow, drinkIn, lashed, weight, laden, carryHome, dropOff, settle, onTop } from './packing.js';
 import { tick as postIn } from './mailorder.js';
 import { tint } from './riderMesh.js';
 import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf, remarkOn } from './apparel.js';
@@ -3213,16 +3213,17 @@ function tuneNow() {
   if (state.lubed > 0) tune.eff *= LUBED_POWER;     // an oiled chain
   if (state.fed > 0) tune.eff *= FED_POWER;          // a snack (snacks.js)
   if (state.rested > 0) tune.eff *= RESTED_POWER;   // a night out under the stars
+  tune.drink ||= drinkIn(state, resolve(state.build));   // a bottle in a bag, where a frame bag has its place
   return laden(troubled(tune, state.trouble, tubeless(state)), weight(state, resolve(state.build)));   // a flat, a snapped chain, a loose stem; tubeless rolls a little easier; what you carry weighs
 }
 // What rides on the bike, drawn on its racks and in a backpack (packing.js, bikeMesh.js packLoad). Checked twice a second; drawn and
 // weighed again only when it changes.
 let loadKey = '', loadCheck = 0, handing = null;   // handing: parcels on their way from hand to hand (freightMesh.js), not on the bike yet
 function stackLoad(force) {
-  const p = resolve(state.build), list = [...packed(state, p).filter(t => t.kind === 'parcel' ? !handing?.flying(t.key.slice(7)) : !state.free), ...lashed(state, p)], key = list.map(t => `${t.key}@${t.at}`).join('|');
+  const p = resolve(state.build), list = [...stow(state, p).filter(t => t.kind === 'parcel' ? !handing?.flying(t.key.slice(7)) : !state.free), ...lashed(state, p)], key = list.map(t => `${t.key}@${t.at}`).join('|');
   if (!force && key === loadKey) return;
   loadKey = key;
-  packLoad(bikeMesh, list);
+  packLoad(bikeMesh, p.rack?.type === 'panniers' ? list.filter(t => t.at !== 'rack' || onTop(t)) : list);      // the rest is inside the panniers
   if (!force) bike.tune = tuneNow();
 }
 world.WORKSHOPS.forEach((w, i) => { if (!w.hidden && !state.known.includes(i)) state.known.push(i); });   // shops that are on the map from the start
@@ -3467,7 +3468,7 @@ const workshop = createWorkshop(renderer, {
   friends: { on: () => party.riding(), list: () => party.friendsBin.list(), put: (...a) => party.friendsBin.put(...a), take: k => party.friendsBin.take(k) },
   getBuild: () => state.build,
   setBuild(next) { state.build = next; refit(); },
-  changed: refit,
+  changed: refit, reload: () => stackLoad(),
   told: text => toast(text, 6),
   sound,
   // A delivery taken: it is tracked at once (the ★ on the minimap, the objective line and the pin over the workshop) and the

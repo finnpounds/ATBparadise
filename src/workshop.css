@@ -273,3 +273,70 @@
 #workshop:not(.round) .guide { left: calc(var(--panel) + 28px); transform: none; }                        /* beside the paper, the bike's name moved down for it */
 #workshop:not(.round):has(.guide:not([hidden])) header { top: calc(var(--top) + 76px); }
 @media (max-width: 720px), (max-height: 480px) { #workshop:not(.round) .guide { left: 50%; transform: translateX(-50%); } #workshop .guide { top: calc(var(--top) + 6px); padding: 6px 12px 7px; font-size: 15px; } #workshop .guide small { display: none; } #workshop:not(.round):has(.guide:not([hidden])) header { top: calc(var(--top) + 46px); } }
+
+/* The Pack tab (packview.js): the bike with its bags see-through, a paper tag tied to each, the shelf of what isn't on it along the foot, the card of what a night out takes. */
+#workshop .pack { display: none; }
+#workshop.pack-on .pack { display: block; position: absolute; inset: var(--top) 0 var(--foot); pointer-events: none; color: var(--ink); }
+#workshop.pack-on :is(header, .around) { display: none; }
+#workshop.pack-on .chip { bottom: auto; top: calc(var(--top) + 96px); }
+#workshop .pack button { border: 0; color: inherit; text-align: left; pointer-events: auto; }
+#workshop .pack svg { position: absolute; left: 0; top: calc(-1 * var(--top)); width: 100vw; height: 100vh; }
+#workshop .pack line { stroke: var(--cream); stroke-width: 2; opacity: .75; }
+#workshop .pack line.hot { stroke-width: 3.5; opacity: 1; }
+#workshop .pack circle { fill: var(--cream); }
+#workshop .pack circle.ring { fill: none; stroke: var(--cream); stroke-width: 4; }
+#workshop .pack .say0 { position: absolute; left: 28px; top: 18px; color: var(--cream); text-shadow: 0 1px 12px rgba(24, 15, 9, .6); }
+#workshop .pack .say0 b { display: block; font: 900 italic clamp(26px, 2.8vw, 42px)/.95 var(--decal); text-transform: uppercase; }
+#workshop .pack .say0 span { display: block; margin-top: 5px; font-size: 17px; }
+#workshop .pack .col { position: absolute; display: flex; flex-direction: column; gap: 14px; }
+#workshop .pack .col.l { left: 28px; top: 104px; align-items: flex-start; } #workshop .pack .col.r { right: 28px; top: 212px; align-items: flex-end; }
+#workshop .pack .tag { display: block; min-width: 148px; max-width: 250px; padding: 9px 14px 10px; border-radius: 0; background: var(--paper); box-shadow: 0 5px 18px rgba(24, 15, 9, .35); cursor: pointer; }
+#workshop .pack .tag > b { display: block; font: 900 italic 22px/1 var(--decal); text-transform: uppercase; white-space: nowrap; }
+#workshop .pack em { display: block; margin-top: 6px; font: 800 16px/1.1 var(--print); } #workshop .pack .yes em { color: var(--yes); } #workshop .pack .no em { color: var(--no); }
+#workshop .pack .tag.no { background: #d8cbab; }
+#workshop .pack .tag.lit { background: var(--lit); box-shadow: 0 0 0 4px #ffc95e, 0 6px 22px rgba(24, 15, 9, .45); }
+#workshop .pack .pips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+#workshop .pack .pips i { width: 22px; height: 12px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 3px; transform: skewX(-12deg); }
+#workshop .pack .pips .f { background: var(--ink); } #workshop .pack .pips .n { background: var(--red); border-color: var(--red); } #workshop .pack .pips .x { border: 2px dashed var(--no); }
+#workshop .pack .in { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; } #workshop .pack .in small { font-size: 14px; color: var(--soft); }
+#workshop .pack .in i { width: 58px; height: 50px; background: var(--tile); border-radius: 4px; overflow: hidden; }
+#workshop .pack .in i.lit { background: var(--lit); box-shadow: 0 0 0 3px var(--red); }
+#workshop .pack img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transform: scale(1.14); mask-image: radial-gradient(closest-side, #000 84%, transparent); }
+#workshop .pack img:not([src]) { visibility: hidden; }
+#workshop .pack .night { position: absolute; right: 28px; top: 18px; width: 310px; padding: 12px 16px 11px; background: var(--paper); box-shadow: 0 5px 18px rgba(24, 15, 9, .35); pointer-events: auto; }
+#workshop .pack .night > b { font: 900 italic 25px/1 var(--decal); text-transform: uppercase; } #workshop .pack .night p { margin: 8px 0 0; font-size: 14.5px; }
+#workshop .pack .night div { display: flex; gap: 8px; margin-top: 9px; }
+#workshop .pack .night span { position: relative; flex: 1; text-align: center; font-size: 14px; font-weight: 800; color: var(--soft); }
+#workshop .pack .night i { display: block; height: 54px; margin-bottom: 3px; border: 2px dashed rgba(43, 29, 20, .35); border-radius: 4px; overflow: hidden; } #workshop .pack .night span:not(.on) img { opacity: .3; filter: grayscale(1); }
+#workshop .pack .night .on { color: var(--ink); } #workshop .pack .night .on i { border: 2px solid var(--ink); background: var(--lit); }
+#workshop .pack .night .on::after { content: '✓'; position: absolute; right: -5px; top: -7px; width: 20px; height: 20px; border-radius: 50%; background: var(--yes); color: #fff; font: 900 13px/20px var(--print); }
+#workshop .pack .night.done { background: #e3ecd0; }
+#workshop .pack .shelf { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 28px; background: var(--paper); box-shadow: 0 0 30px rgba(24, 15, 9, .45); pointer-events: auto; }
+#workshop .pack .shelf.lit { box-shadow: inset 0 0 0 4px #ffc95e; background: var(--lit); }
+#workshop .pack .row { display: flex; align-items: center; gap: 12px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+#workshop .pack .row > b { flex: none; width: 112px; font: 900 italic 25px/.95 var(--decal); text-transform: uppercase; } #workshop .pack .row > b.clear { width: auto; padding: 8px 0; }
+#workshop .pack .thing { flex: none; width: 122px; padding: 4px 6px 8px; box-sizing: border-box; border-radius: 4px; background: var(--tile); text-align: center; cursor: pointer; }
+#workshop .pack .thing img { height: 66px; width: 92px; margin: 0 auto; }
+#workshop .pack .thing span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 14px; } #workshop .pack .thing .pips { justify-content: center; margin-top: 5px; } #workshop .pack .thing .pips i { width: 15px; height: 9px; }
+#workshop .pack .thing.lit { background: var(--lit); box-shadow: 0 0 0 3px var(--red); } #workshop .pack .thing.far { opacity: .55; } #workshop .pack .thing.ghost { opacity: .5; outline: 2px dashed var(--soft); outline-offset: -2px; background: none; }
+#workshop .pack .shelf p { margin: 5px 4px 0; font-size: 14px; color: var(--soft); } #workshop .pack .shelf p:empty { display: none; }
+#workshop .pack .inhand { position: absolute; left: 0; top: calc(-1 * var(--top)); width: 128px; height: 104px; overflow: hidden; background: var(--lit); border-radius: 8px; box-shadow: 0 0 0 4px #ffc95e, 0 14px 22px rgba(24, 15, 9, .5); transition: transform .14s ease-out; }
+#workshop .pack .wont { position: absolute; left: 50%; bottom: 196px; transform: translateX(-50%); width: max-content; max-width: 480px; padding: 15px 22px; background: var(--lit); box-shadow: 0 0 0 4px var(--no), 0 10px 30px rgba(24, 15, 9, .5); }
+#workshop .pack .wont b { display: block; font: 900 italic 29px/1 var(--decal); text-transform: uppercase; color: var(--no); } #workshop .pack .wont p { margin: 7px 0 0; font-size: 17px; font-weight: 700; }
+@media (max-height: 700px) { #workshop .pack .thing img { height: 48px; } #workshop .pack .col.r { top: 196px; } #workshop .pack .col { gap: 9px; } #workshop .pack .wont { bottom: 166px; } }
+@media (max-width: 720px) and (min-height: 481px) {   /* upright: the tags in two columns under the bike */
+  #workshop .pack .say0 { left: 14px; top: 10px; } #workshop .pack .say0 b { font-size: 24px; } #workshop .pack .say0 span { font-size: 14px; margin-top: 2px; }
+  #workshop .pack .night { right: 8px; left: 8px; top: 62px; width: auto; padding: 7px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; } #workshop .pack .night > b { font-size: 18px; width: 82px; } #workshop .pack .night div { flex: 1; margin: 0; } #workshop .pack .night i { height: 34px; } #workshop .pack .night p { display: none; } #workshop .pack .night span { font-size: 12px; }
+  #workshop .pack .col { top: auto !important; bottom: 142px; width: calc(50% - 12px); gap: 6px; } #workshop .pack .col.l { left: 8px; } #workshop .pack .col.r { right: 8px; align-items: stretch; } #workshop .pack .col.l { align-items: stretch; }
+  #workshop .pack .tag { min-width: 0; max-width: none; padding: 6px 9px 7px; } #workshop .pack .tag > b { font-size: 18px; } #workshop .pack .pips { margin-top: 4px; } #workshop .pack .pips i { width: 16px; height: 9px; } #workshop .pack .in { margin-top: 5px; } #workshop .pack .in i { width: 44px; height: 36px; } #workshop .pack em { margin-top: 4px; font-size: 14px; }
+  #workshop .pack .shelf { padding: 6px 10px; } #workshop .pack .row > b { width: 84px; font-size: 19px; } #workshop .pack .thing { width: 92px; } #workshop .pack .thing img { height: 44px; } #workshop .pack .thing span { font-size: 12.5px; } #workshop .pack .shelf p { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #workshop .pack .inhand { width: 78px; height: 62px; } #workshop .pack .wont { bottom: 150px; width: calc(100vw - 60px); padding: 11px 15px; } #workshop .pack .wont b { font-size: 22px; } #workshop .pack .wont p { font-size: 14.5px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #workshop .pack .say0 { left: 12px; top: 6px; } #workshop .pack .say0 b { font-size: 20px; } #workshop .pack .say0 span { font-size: 12.5px; margin-top: 1px; }
+  #workshop .pack .night { right: 8px; top: 6px; width: 190px; padding: 5px 8px; } #workshop .pack .night > b { font-size: 15px; } #workshop .pack .night div { margin-top: 5px; gap: 5px; } #workshop .pack .night i { height: 26px; margin-bottom: 1px; } #workshop .pack .night span { font-size: 11px; } #workshop .pack .night p { display: none; } #workshop .pack .night .on::after { width: 14px; height: 14px; font: 900 9px/14px var(--print); }
+  #workshop .pack .col { gap: 5px; } #workshop .pack .col.l { left: 12px; top: 48px; } #workshop .pack .col.r { right: 8px; top: 86px; }
+  #workshop .pack .tag { min-width: 104px; padding: 4px 8px 5px; display: grid; grid-template-columns: auto auto; gap: 0 8px; align-items: center; } #workshop .pack .tag > b { font-size: 14px; } #workshop .pack .pips .x { border-width: 1px; } #workshop .pack .pips { margin-top: 0; gap: 2px; } #workshop .pack .pips i { width: 11px; height: 7px; border-width: 1.5px; } #workshop .pack .in { grid-column: 1 / 3; margin-top: 3px; } #workshop .pack .in i { width: 32px; height: 22px; } #workshop .pack .in small { font-size: 11px; } #workshop .pack em { grid-column: 1 / 3; margin-top: 2px; font-size: 12px; }
+  #workshop .pack .shelf { padding: 3px 12px; } #workshop .pack .row { gap: 7px; } #workshop .pack .row > b { width: 74px; font-size: 15px; } #workshop .pack .thing { width: auto; max-width: 150px; padding: 2px 8px 2px 2px; display: grid; grid-template-columns: 38px auto; align-items: center; text-align: left; } #workshop .pack .thing img { width: 36px; height: 28px; grid-row: 1 / 3; } #workshop .pack .thing span { font-size: 12px; } #workshop .pack .thing .pips { justify-content: flex-start; margin-top: 2px; } #workshop .pack .shelf p { display: none; }
+  #workshop .pack .inhand { width: 60px; height: 46px; } #workshop .pack .wont { bottom: 52px; padding: 8px 14px; } #workshop .pack .wont b { font-size: 18px; } #workshop .pack .wont p { font-size: 13px; margin-top: 3px; }
+}
