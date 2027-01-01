@@ -112,13 +112,13 @@ export function films(C, H, map) {
   };
 
   if (home) {
-    const P = L.HOME, z0 = -121.2, y = ground(-53, z0), bix = P.Bix, het = P.Hetty, stood = (t, dt, watch) => { C.dt = dt; for (const [n, q] of [['Bix', bix], ['Hetty', het]]) C.who(n, watch ? { ...q, a: atan2(watch.x - q.x, watch.z - q.z), see: watch } : q); };
+    const P = L.HOME, z0 = -121.2, y = ground(-53, z0), bix = P.Bix, het = P.Hetty, stood = (t, dt, watch) => { C.airy = false; C.dt = dt; for (const [n, q] of [['Bix', bix], ['Hetty', het]]) C.who(n, watch ? { ...q, a: atan2(watch.x - q.x, watch.z - q.z), see: watch } : q); };
     // ---- The opening: how you come to need a bike ----
     out.open = S => {
       const roll = t => -20 - 5.2 * t, stop = -47.5, wheel = t => { const u = t < 2.4 ? 5.6 * t - 0.95 * t * t : 5.6 * 2.4 - 0.95 * 5.76 + 0.35 * (1 - Math.exp(-(t - 2.4) * 2)); return { x: stop - 0.6 - u, z: z0 + 0.9 * smooth(t / 2.4) + (t > 2.2 ? 0.25 * sin((t - 2.2) * 5) * Math.exp(-(t - 2.2)) : 0), over: smooth((t - 2.5) / 1.1), u }; }; let went = 0, fell = 0;
       const end = (t, dt) => { const w = wheel(t); C.wheel(w, dt); return w; };
       return { black: true, sun: 11, shots: [
-        { s: 5.6, from: [40, y + 34, -205], to: [33, y + 31, -194], look: [-70, y + 8, -100], lookTo: [-46, y + 3, -119], near: 20, fov: 50, title: 'No Hurry', sub: 'It’s mostly about bikes', start: () => S.sound('bell', 620), frame(t, dt) { stood(t, dt); C.you(S, { x: 0 - 2 * t, z: z0, heading: -PI / 2, v: 4 }, true); } },
+        { s: 5.6, far: true, from: [40, y + 46, -205], to: [33, y + 42, -194], look: [-70, y + 8, -100], lookTo: [-46, y + 3, -119], near: 20, fov: 50, title: 'No Hurry', sub: 'It’s mostly about bikes', start: () => S.sound('bell', 620), frame(t, dt) { stood(t, dt); C.airy = true; C.you(S, { x: 0 - 2 * t, z: z0, heading: -PI / 2, v: 4 }, true); } },
         { s: 3.9, from: [-40, y + 0.75, z0 - 3.6], to: [-43.5, y + 0.8, z0 - 3.3], look: [-26, y + 0.9, z0], lookTo: [-39.5, y + 0.8, z0], near: 2.6, fov: 44, frame(t, dt) { stood(t, dt); C.you(S, { x: roll(t), z: z0 + 0.07 * sin(t * 9), heading: -PI / 2 + 0.05 * sin(t * 9), v: 5.2 }, true); if (t > went * 0.55) { went++; S.sound('ting', 300 + 90 * (went % 2), 0.05); } } },
         { s: 4.4, from: [-52.5, y + 1.25, z0 - 6.2], to: [-54, y + 1.2, z0 - 5.8], look: [-49, y + 0.8, z0 + 1], lookTo: [-55.5, y + 0.75, z0 + 1.6], near: 3, fov: 50, start() { S.sound('clank'); }, frame(t, dt) { const w = end(t, dt); stood(t, dt, w); C.you(S, { x: stop + 1.6 * max(0, 1 - t / 0.5), z: z0, heading: -PI / 2, v: t < 0.5 ? 3 : 0, foot: t > 0.3 ? 1 : 0, drop: smooth(t / 0.35) }, false); if (t > 2.9 && !fell) { fell = 1; S.sound('clank'); } } },
         { s: 2.9, ...(f => ({ from: f.from, look: f.look }))(face({ ...bix, a: atan2(-47.5 - bix.x, z0 - bix.z) }, 1.5, 2.3, -0.3)), near: 0.9, fov: 38, say: ['Bix', 'You need a bike.'], frame(t, dt) { end(9, dt); stood(t, dt, { x: -47.5, z: z0 }); C.you(S, { x: stop, z: z0, heading: -PI / 2, v: 0, foot: 1, drop: 1 }, false); } },
