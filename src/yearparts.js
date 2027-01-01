@@ -27,10 +27,10 @@ export const YEAR_PARTS = {
   ],
   rearMech: [
     { ...S86, id: 'kitamori-kamoshika-86-rd', name: 'Kamoshika rear derailleur, indexed (1986)', pull: 'shimano', maxCog: 32, capacity: 38, cage: 'long', shift: 0.84, saves: 5, says: 'The first one that clicked. Shops kept a bike on a stand by the door so that you could come in and do it.' },
-    { ...R03, id: 'kitamori-rainshadow-03-rd', name: 'Rainshadow rear derailleur (2003)', pull: 'shimano', maxCog: 34, capacity: 45, cage: 'long', shift: 0.93, saves: 30, says: 'There are more of these on real mountains than of anything else ever made.' },
+    { ...R03, id: 'kitamori-rainshadow-03-rd', name: 'Rainshadow rear derailleur (2003)', pull: 'shimano', maxCog: 42, capacity: 47, long: true, cage: 'long', shift: 0.93, saves: 30, says: 'There are more of these on real mountains than of anything else ever made.' },
     { ...R19, id: 'kitamori-rainshadow-19-rd', name: 'Rainshadow rear derailleur, 12-speed (2019)', pull: 'shimano12', maxCog: 51, capacity: 41, cage: 'shadow', shift: 0.98, saves: 45, says: 'Shifts with your full weight on the pedals. You flinch the first few times, waiting for the bang.' },
-    { ...SCREE, id: 'knurl-scree-rd', name: 'Scree rear derailleur', pull: 'sram', maxCog: 32, capacity: 42, cage: 'long', shift: 0.72, saves: 10, says: 'Plastic, they said. Glass-filled, said Knurl. It is still going.' },
-    { ...CAVA, id: 'rondella-cavalcata-rd', name: 'Cavalcata rear derailleur', pull: 'friction', maxCog: 32, capacity: 40, cage: 'long', shift: 0.7, saves: -60, says: 'A cavalcata is a long ride out on horseback, with lunch in the middle. It shifts like that.' },
+    { ...SCREE, id: 'knurl-scree-rd', name: 'Scree rear derailleur', pull: 'sram', maxCog: 40, capacity: 46, long: true, cage: 'long', shift: 0.72, saves: 10, says: 'Plastic, they said. Glass-filled, said Knurl. It is still going.' },
+    { ...CAVA, id: 'rondella-cavalcata-rd', name: 'Cavalcata rear derailleur', pull: 'friction', maxCog: 42, capacity: 46, long: true, cage: 'long', shift: 0.7, saves: -60, says: 'A cavalcata is a long ride out on horseback, with lunch in the middle. It shifts like that.' },
     { ...KOGA, id: 'harukaze-kogarashi-rd', name: 'Kogarashi rear derailleur', pull: 'suntour', maxCog: 30, capacity: 40, cage: 'long', shift: 0.9, saves: 20, says: 'Kogarashi is the first cold wind of winter. Two years after this one they closed the doors.' },
     { ...TSU, id: 'harukaze-tsubame-rd', name: 'Tsubame rear derailleur', pull: 'friction', maxCog: 28, capacity: 30, cage: 'medium', shift: 0.8, saves: 55, says: 'The good idea was the slant. Everybody has it now. Nobody says where they got it.' },
   ],
