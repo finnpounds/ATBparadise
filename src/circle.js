@@ -36,9 +36,9 @@ export const GROOVES = [
 ];
 
 // ---- One move, by the rules ----
-const isDone = e => e.type === 'land' || e.type === 'reset' || e.type === 'grip';
+export const isDone = e => e.type === 'land' || e.type === 'reset' || e.type === 'grip';
 // Its input, a frame at a time, until the ken or tama is on its way.
-function* pressing(m, k) {
+export function* pressing(m, k) {
   if (m.tape) { yield* m.tape.frames; return; }
   if (m.keys === 'down') { for (let i = 0; i < 40; i++) yield { alt: true }; return; }        // held: put down
   if (m.keys === 'grip') { yield KD.toGrip(m.way); yield {}; return; }
@@ -47,13 +47,13 @@ function* pressing(m, k) {
   for (const b of inAir) { for (let i = 0; i < (b === 'f' ? 2 : 7); i++) yield { x, y }; yield { x, y, [PRESS[b]]: true }; yield { x, y }; }
   while (k.phase === 'fly') yield { x, y };
 }
-const frameOf = i => ({ x: 0, y: 0, toss: false, flip: false, alt: false, inward: false, stall: false, press: false, down: false, ...i });
+export const frameOf = i => ({ x: 0, y: 0, toss: false, flip: false, alt: false, inward: false, stall: false, press: false, down: false, ...i });
 // Before your own go is played over: the buttons as they were the frame before it.
-function wind(m, k) { if (m.tape) Object.assign(k, m.tape.was); }
+export function wind(m, k) { if (m.tape) Object.assign(k, m.tape.was); }
 // Nothing held down (kendama.js starts as if everything were, so a button still down from getting off the bike doesn't toss).
 const fresh = rand => Object.assign(KD.createKendama({ rand }), { wasToss: false, wasFlip: false, wasAlt: false, wasStall: false, wasPress: false, wasDown: false });
 // A game standing in a state, to try things from.
-function at(state) {
+export function at(state) {
   const k = fresh(() => 0.5), s = KD.STATES[state];
   k.state = state; k.phase = 'rest';
   if (s.pose) { k.prev = k.pose = s.pose; k.y = KD.POSES[s.pose].at[1]; }
@@ -79,7 +79,7 @@ export function timed(from, m) {
   if (key) known.set(key, out);
   return out;
 }
-const move = s => { const [keys, way, beats] = s.split(' '); return { keys, way, beats: +beats || 1 }; };
+export const move = s => { const [keys, way, beats] = s.split(' '); return { keys, way, beats: +beats || 1 }; };
 const WAYS_ON = ['t n', 't L', 't F', 't B', 't R', 'g n', 'g L', 'g F', 'g B', 's n', 's L', 's F', 'down n', 'p n'].map(move).concat(['ken', 'sara', 'tama', 'stunt'].map(way => ({ ...move('grip n'), way })));
 const ways = new Map();
 // The fewest moves from one state to another.
@@ -177,10 +177,33 @@ function createJammer({ id, skill, n, rand, C }) {
   return J;
 }
 
+// ---- What you did, kept ----
+// Every go of yours, from the press to the catch, as something others can do again: feel() gives one for each landing of this frame, { from, frames, was, name, to }, or null.
+export function recorder() {
+  let rec = null, was = frameOf(), queued = -1, stale = null;
+  function feel(dt, input, events, k) {
+    const got = [];
+    const f = frameOf({ x: input.x, y: input.y, toss: !!input.toss, flip: !!input.flip, alt: !!input.alt, inward: !!input.inward, trick: input.trick, stall: !!input.stall, down: !!input.down, press: !!input.press }), off = events.find(e => e.type === 'pop' || (e.type === 'swap' && e.atRest));
+    if (off) {
+      // It is on its way: from here on what you press is kept. A press held over from the landing before is written in as one now.
+      const own = { toss: f.toss && !was.toss, flip: f.flip && !was.flip, stall: f.stall && !was.stall, down: f.down && !was.down, press: f.press && !was.press };
+      const by = off.type === 'swap' ? null : own.flip ? 'flip' : own.toss ? 'toss' : own.stall ? 'stall' : own.down ? 'down' : own.press ? 'press' : ['toss', 'flip', 'stall', 'down', 'press'][queued] ?? 'toss';
+      rec = { from: off.from, frames: [{ ...f, ...(by && { [by]: true }), dt }],
+        was: { wasToss: by === 'toss' ? false : was.toss, wasFlip: by === 'flip' ? false : was.flip, wasStall: by === 'stall' ? false : f.stall, wasDown: by === 'down' ? false : !!was.down, wasPress: by === 'press' ? false : was.press, wasAlt: by ? was.alt : true, altArmed: true, altUsed: false, altT: 0.1, stale } };
+      if (off.type === 'swap') rec.frames[0].alt = false;
+    } else if (rec && dt > 0) rec.frames.push({ ...f, dt });
+    for (const e of events) if (e.type === 'land') { got.push(rec && { ...rec, name: e.name, to: k.state }); rec = null; } else if (e.type === 'miss' || e.type === 'reset') rec = null;
+    was = f; queued = k.queued; stale = k.stale;
+    return got;
+  }
+  return { feel };
+}
+
 // ---- The circle ----
 export function createCircle({ rand = Math.random } = {}) {
   const C = { period: BEAT, now: 0, members: new Map(), together: 0, most: 0, tape: null, answer: null, add, remove, you, step };
-  let n = 0, clock = 0, lastLand = null, gapWas = Infinity, rec = null, was = frameOf(), queued = -1, stale = null, restUntil = 0, out = [], music = null;
+  const mine = recorder();
+  let n = 0, clock = 0, lastLand = null, gapWas = Infinity, restUntil = 0, out = [], music = null;
   function add(id, skill = 0.5) { const J = createJammer({ id, skill, n: n++, rand, C }); C.members.set(id, J); return J; }
   function remove(id) { C.members.delete(id); }
 
@@ -200,23 +223,14 @@ export function createCircle({ rand = Math.random } = {}) {
   }
   function you(dt, input, events, k) {
     clock += dt;
-    const f = frameOf({ x: input.x, y: input.y, toss: !!input.toss, flip: !!input.flip, alt: !!input.alt, inward: !!input.inward, trick: input.trick, stall: !!input.stall, down: !!input.down, press: !!input.press }), off = events.find(e => e.type === 'pop' || (e.type === 'swap' && e.atRest));
-    if (off) {
-      // It is on its way: from here on what you press is kept. A press held over from the landing before is written in as one now.
-      const own = { toss: f.toss && !was.toss, flip: f.flip && !was.flip, stall: f.stall && !was.stall, down: f.down && !was.down, press: f.press && !was.press };
-      const by = off.type === 'swap' ? null : own.flip ? 'flip' : own.toss ? 'toss' : own.stall ? 'stall' : own.down ? 'down' : own.press ? 'press' : ['toss', 'flip', 'stall', 'down', 'press'][queued] ?? 'toss';
-      rec = { from: off.from, frames: [{ ...f, ...(by && { [by]: true }), dt }],
-        was: { wasToss: by === 'toss' ? false : was.toss, wasFlip: by === 'flip' ? false : was.flip, wasStall: by === 'stall' ? false : f.stall, wasDown: by === 'down' ? false : !!was.down, wasPress: by === 'press' ? false : was.press, wasAlt: by ? was.alt : true, altArmed: true, altUsed: false, altT: 0.1, stale } };
-      if (off.type === 'swap') rec.frames[0].alt = false;
-    } else if (rec && dt > 0) rec.frames.push({ ...f, dt });
+    const tapes = mine.feel(dt, input, events, k);
     for (const e of events) {
       if (e.type === 'land') {
         catchOf();
-        const tape = rec; rec = null;
-        if (tape && !PLAIN.has(e.name) && C.members.size && !C.answer && C.now > restUntil) call({ ...tape, name: e.name, to: k.state });
-      } else if (e.type === 'miss' || e.type === 'reset') { rec = null; if (e.type === 'miss') C.together = 0; }
+        const tape = tapes.shift();
+        if (tape && !PLAIN.has(e.name) && C.members.size && !C.answer && C.now > restUntil) call(tape);
+      } else if (e.type === 'miss') C.together = 0;
     }
-    was = f; queued = k.queued; stale = k.stale;
   }
   // What you just landed, to be done by all of them at once, at the start of a bar they can all get to.
   function call(tape) {

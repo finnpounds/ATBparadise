@@ -63,7 +63,7 @@ export const LIST2 = { head: 'OTHER SIDE', rows: ['The little lift', 'Station si
 export const MORNING = {
   knock: ['Hal: I knocked. Then I felt bad about it.'],
   hal: ['Hal: I could see your lamps from my bed. I’ve had to put up a curtain.'],
-  bag: ['Hal: Your bag’s still packed.', 'I’m only here till the list’s done.'],
+  bag: ['Hal: Your bag’s still packed.', 'I’m only here till the list’s done.', 'Hal: And then?', 'Then it all works. Nobody needs me.'],
   tools: ['Hal: Here. These came with the job.'],
   list: ['Hal: Now turn your list over.'], after: ['This pothole says “not yet”.', 'Hal: Wren said that every time I asked.', 'Hal: Fix the signal and you can take a train to that welder.', 'Hal: But do the lift first. It finally stopped this morning, with Dee on it.'],
 };
@@ -354,7 +354,7 @@ export const PLAIN = {
     'Emil: Once round. Before we dry.': 'Emil: Home the way we came. Before it dries up.',
   },
   real: {
-    'Gail: That’s when she went out.': 'Gail: That’s when she went missing.', 'Joan: You wanted one you could hear.': 'Joan: You came in after me.', 'I heard it.': null, 'Joan: On the nail. You needed it.': 'Joan: You’ve got it on.',
+    'Gail: That’s when she went out.': 'Gail: That’s when she went missing.', 'Joan: You wanted one you could hear.': ['Joan: I came to put the cones out. Then I sat down for a minute.', 'Joan: You came in after me.'], 'I heard it.': null, 'Joan: On the nail. You needed it.': 'Joan: You’ve got it on.',
   },
   flat: {
     'Gail: Road inspection Friday. Fill them.': 'Gail: Fill them in. All of them.', 'Joan: Everybody’s home. We can close them.': 'Joan: I’m home. They can go.',

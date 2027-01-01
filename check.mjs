@@ -1186,28 +1186,29 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (let i = 0; i < 60; i++) alone.ref.tick(1);
   expect(alone.last().why === 'nobody', 'a game nobody joined should be called off');
 
-  // KEN: one try to set, two to match, three on the last letter, prove-its, the set kept until it is missed, no line twice, the winner.
-  const k = table(three); start(k, { game: 'dama', word: 'KEN', proves: 1, at: [0, 0, 0] });
+  // KEN: one try to set, three to match, the set going round landed or not, a prove-it on the last letter (or a fourth try, without them), no line twice, the winner.
+  const k = table(three), at = (turn, step, tries) => { const S = k.last(); return S.turn === turn && S.step === step && (!tries || S.tries === tries); }, miss3 = id => { for (let i = 0; i < 3; i++) k.hear(id, { a: 'miss' }); };
+  start(k, { game: 'dama', word: 'KEN', proves: 1, at: [0, 0, 0] });
   k.hear('h', { a: 'set', names: ['Big cup'] });
   k.hear('b', { a: 'miss' });
-  const second = k.last().turn === 'b' && k.last().tries === 1 && k.last().letters.b === 0;
-  k.hear('b', { a: 'made' }); k.hear('c', { a: 'miss' }); k.hear('c', { a: 'miss' });
-  const asks = k.last().step === 'choose' && k.last().turn === 'c' && k.last().letters.c === 0 && !k.hear('c', { a: 'made' });
-  k.hear('c', { a: 'prove' });
-  const called = k.last().step === 'prove' && k.last().turn === 'h' && k.last().left.c === 0;
-  k.hear('h', { a: 'miss' });
-  const spared = k.last().letters.c === 0 && k.last().step === 'set' && k.last().turn === 'h' && !k.hear('h', { a: 'set', names: ['Big cup'] });
-  k.hear('h', { a: 'set', names: ['Big cup', 'Small cup'] }); k.hear('b', { a: 'miss' }); k.hear('b', { a: 'miss' }); k.hear('b', { a: 'prove' }); k.hear('h', { a: 'made' });
-  const proved = k.last().letters.b === 1 && k.last().turn === 'c' && k.last().tries === 2;
-  k.hear('c', { a: 'miss' }); k.hear('c', { a: 'miss' });
-  const noneLeft = k.last().letters.c === 1 && k.last().step === 'set' && k.last().turn === 'h';
-  k.hear('h', { a: 'miss' });
-  const passed = k.last().turn === 'b' && k.last().step === 'set';
-  let turns = 0, three3 = 0;
-  while (k.ref.S && turns++ < 90) { const S = k.ref.S, id = S.turn; if (S.step === 'try' && S.tries === 3) three3++; k.hear(id, S.step === 'set' ? id === 'c' ? { a: 'set', names: [`Line ${turns}`] } : { a: 'miss' } : { a: id === 'c' ? 'made' : 'miss' }); }
+  const second = at('b', 'try', 2) && k.last().letters.b === 0;
+  k.hear('b', { a: 'made' }); miss3('c');
+  const round = k.last().letters.c === 1 && at('b', 'set') && !k.hear('b', { a: 'set', names: ['Big cup'] });
+  k.hear('b', { a: 'set', names: ['Small cup'] }); miss3('c'); k.hear('h', { a: 'made' });
+  const goes = k.last().letters.c === 2 && at('c', 'set');
+  k.hear('c', { a: 'miss' }); const passed = at('h', 'set');
+  k.hear('h', { a: 'set', names: ['Spike'] }); k.hear('b', { a: 'made' }); const last = at('c', 'try', 3);
+  miss3('c'); const asks = at('c', 'choose') && !k.hear('c', { a: 'made' });
+  k.hear('c', { a: 'prove' }); const called = at('h', 'prove') && k.last().left.c === 0;
+  k.hear('h', { a: 'miss' }); const spared = k.last().letters.c === 2 && at('b', 'set');
+  k.hear('b', { a: 'set', names: ['Bird'] }); miss3('c'); const noneLeft = k.last().letters.c === 3 && at('h', 'try', 3);
+  let turns = 0;
+  while (k.ref.S && turns++ < 90) { const S = k.ref.S, id = S.turn; k.hear(id, S.step === 'set' ? id === 'h' ? { a: 'set', names: [`Line ${turns}`] } : { a: 'miss' } : S.step === 'choose' ? { a: 'prove' } : { a: id === 'h' ? 'made' : 'miss' }); }
   const outs = k.said.filter(S => S.did?.what === 'out').length, T = k.last().tally;
-  expect(second && asks && called && spared && proved && noneLeft && passed && three3 === 2 && outs === 1 && k.last().winners.join() === 'c' && T.c.saved === 1 && T.h.asked === 2 && T.h.proved === 1 && T.b.called === 1,
-    `KEN with friends: tries, letters, prove-its, the set or the winner are wrong (${[second, asks, called, spared, proved, noneLeft, passed, three3, outs]})`);
+  const f = table(three); start(f, { game: 'dama', word: 'KEN', proves: 0, at: [0, 0, 0] });
+  let four = 0; for (let i = 0; f.ref.S && i < 90; i++) { const S = f.ref.S; if (S.step === 'try' && S.tries === 4) four++; f.hear(S.turn, S.step === 'set' ? S.turn === 'h' ? { a: 'set', names: [`Line ${i}`] } : { a: 'miss' } : { a: S.turn === 'h' ? 'made' : 'miss' }); }
+  expect(second && round && goes && passed && last && asks && called && spared && noneLeft && four === 2 && outs === 1 && k.last().winners.join() === 'h' && T.c.saved === 1 && T.h.asked === 2 && T.h.proved === 1 && T.b.called === 1,
+    `KEN with friends: tries, letters, prove-its, the set or the winner are wrong (${[second, round, goes, passed, last, asks, called, spared, noneLeft, four, outs, JSON.stringify(T)]})`);
   // Everybody leaving at every step, and nobody choosing: it always goes on, or ends.
   let stuck = 0;
   for (let seed = 1; seed < 400; seed++) {
@@ -2364,6 +2365,31 @@ if (!process.env.MAP) {
       tricks('fs n|t R|t n'); down(); tricks('g n|t F|t R|t B'); down(); tricks('tgs n'); down(); tricks('t n|s n|t F|s n|t L|s n|t n|g n|s n'); down(); tricks('g n|t B|gs n');
       console.log(`  Good Catch: day two stops at ${two.now?.id ?? 'the end'}`);
       expect(two.over, `Good Catch: day two cannot be landed from start to end (stuck at ${two.now?.id})`);
+    }
+    // Day three: the clip, each game played by its own rules, the juggles; KEN lost by somebody who drops everything, and won by swaps and flips into stalls, which Desta always drops.
+    {
+      const { recorder } = await import('./src/circle.js'), { SETS, HOWS } = await import('./src/goodcatch/games.js');
+      const playDay = good => {
+        const k = K.createKendama({ rand: () => 0.5 }), D = G.createDay(0, 3), H = G.newHold(), R = recorder(), went = [], mine = new Map(); let T = 0;
+        const go = f => { T += dt; const i = G.holdSpin(H, { ...still, ...f }, k, dt), ev = k.step(dt, i); for (const o of D.feel(ev, k, dt, i, R.feel(dt, i, ev, k))) { if (o.watch) D.game.post(); if (o.done) went.push(`${o.done.id} ${Math.round(T)}`); if (o.lost) went.push('lost'); } };
+        const sit = (secs, f) => { for (let i = 0; i < secs * 60; i++) go(f); }, tricks = s => { for (const x of s.split('|')) doStep(x, k, go, dt, 0.3); }, down = () => { sit(0.7, { alt: true }); sit(0.7); if (K.STATES[k.state].grip !== 'ken') tricks('g n'); };
+        Object.assign(k, { state: 'ken_grip', y: K.HANG.ken }); sit(1);
+        for (let n = 0, nth = 0; n < 900 && !D.over && !(went.includes('lost')); n++) {
+          const L = D.now, g = D.game;
+          if (L.id === 'film') { tricks('f n|s n'); sit(1.2); } else if (!g) { if (L.id === 'jspike') { down(); tricks('tgg B'); } else tricks('tgg n'); }
+          else if (!g.yours) sit(0.2);
+          else if (L.id === 'follow') { const h = g.hud(), at = parseInt(h.count); tricks(h.title === 'You lead' ? ['t B', 'f n', 's n'][at] : g.list[at].m); }
+          else if (L.id === 'addon') { down(); const list = g.chain.slice(); for (const c of list) tricks(mine.get(c) ?? c.m); const add = { on_big: 's n', spiked: 'f B', on_small: 'f n', on_base: 's n' }[k.state] ?? 't F'; tricks(add); if (g.chain[list.length]) mine.set(g.chain[list.length], add); }
+          else if (!good) { go({ toss: true, x: -1 }); for (let i = 0; i < 90 && k.phase !== 'rest'; i++) go(k.timeLeft() < 0.1 ? { y: 1 } : { x: -1 }); sit(0.3); }
+          else { down(); if (g.turn === 'yourMatch') { if (g.set.from === 'tama_grip') tricks('g n'); tricks(g.set.moves.join('|')); } else { const sets = ['f n', 'fs n', 'tgs n', 'g n|t B|gs n', 'ffs n']; if (g.turn === 'yourProve') { went.push('proved'); tricks(sets[(nth + 4) % 5]); } else { tricks(sets[nth++ % 5]); sit(1.4); } } }
+        }
+        return [D, went];
+      };
+      const [won, went] = playDay(true), [, lost] = playDay(false), told = Object.values(SETS).flat().filter(Boolean).every(([, m]) => m[0] === 't B' || HOWS[m.at(-1)]);
+      console.log(`  Good Catch: day three stops at ${won.now?.id ?? 'the end'}: ${went.join(' s, ')} s; dropping everything: ${lost.slice(-2).join(', ')}`);
+      expect(won.over && went.filter(w => w !== 'proved').length === 8 && went.filter(w => w === 'proved').length === 2, `Good Catch: day three cannot be played from start to end (stuck at ${won.now?.id})`);
+      expect(lost.includes('lost') && lost.some(s => s.startsWith('ken ')), 'Good Catch: KEN cannot be lost, or losing it stops the day');
+      expect(told, 'Good Catch: Desta sets something nobody says how to do');
     }
     expect(held === 'Jumping stick, Double jumping stick, Triple jumping stick, missed', 'Good Catch: the flip button held does not give one, two, three turns and a miss');
   }
