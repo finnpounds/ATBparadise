@@ -262,7 +262,7 @@ import { layCamps } from './campspots.js';
 import { MODERN, layModern, modernWays } from './modern.js';
 import { layTrade, TRADE } from './trade.js';
 import { MOWN as HURRY_MOWN } from './hurry/shops.js';
-import { snowOn } from './hurry/snow.js';
+import { snowOn, monthOn } from './hurry/snow.js';
 import { layBoards } from './bounties.js';
 import { layArt, ART } from './art.js';
 import { createKenMode } from './kenmode.js';
@@ -831,7 +831,7 @@ function skyNow(dt, going) {
 // ?season=winter (or spring, summer, autumn) or ?month=10.5 (months from 1 March) hold it there, for testing.
 const heldYear = () => {
   const m = /[?&]month=([\d.]+)/.exec(location.search)?.[1], name = /[?&]season=(\w+)/.exec(location.search)?.[1];
-  return m ? +m : name in HOLD ? HOLD[name] : /[?&]ski\b/.test(location.search) ? HOLD.winter : state.settings.seasons === 'still' ? state.year ?? null : HOLD[state.settings.seasons ?? 'turn'] ?? null;      // 'still': a story's, whose month stays where it put it (`month`, playWorld)
+  return m ? +m : name in HOLD ? HOLD[name] : /[?&]ski\b/.test(location.search) ? HOLD.winter : state.settings.seasons === 'still' ? state.year ?? null : HOLD[state.settings.seasons ?? 'turn'] ?? (HURRY ? monthOn(state.hurry?.step) : null);      // (No Hurry's goes on with the trip.) 'still': a story's, whose month stays where it put it (`month`, playWorld)
 };
 state.year = heldYear() ?? state.year ?? 7.5;
 if (HURRY) world.setSnowline(snowOn(MAP_ID, state.hurry?.step));
@@ -8579,7 +8579,7 @@ if (/[?&]ski\b/.test(location.search)) {
 // the statue and Wim's chair before you (he holds up a card for your lines), the bike left behind you.
 if (HURRY) {
   skipLessons(state);
-  hurry = window.hurry = (await import('./hurry/play.js')).createHurry({ state, scene, bike, sound, map: MAP_ID, you: () => here(), menu: (...a) => activities.menu(...a), menuUp: () => activities.game() === 'menu', say: (who, words, s) => answer(who, who, `“${words}”`, s, null, false, { spoken: true }),
+  hurry = window.hurry = (await import('./hurry/play.js')).createHurry({ state, scene, bike, sound, map: MAP_ID, you: () => here(), menu: (...a) => activities.menu(...a), menuUp: () => activities.game() === 'menu', game: () => activities.game(), say: (who, words, s) => answer(who, who, `“${words}”`, s, null, false, { spoken: true }),
     talk: words => say(lineOf('Bix', 'Bix', words, 9, { spoken: true })), card: (head, text) => speak('No Hurry', head, text, 14), toast: (...a) => toast(...a), earn: (...a) => earn(...a), take: (...a) => take(...a), changed: () => { missionsAt = -1; }, refit, save, putBike,
     planes, mount: () => activities.bring(), checkOut: (...a) => checkOut(...a), crash: () => !!crash, dark: () => nightNow, chooseMap, who, keeper: (name, out) => { for (const q of trading?.all ?? []) if (q.P.keep.name === name) q.P.out = out; }, mesh: () => bikeMesh, films: more => cutscene.add(more), film: (id, then) => cutscene.play(id, then, true), pose: q => cutscene.pose(q), hour(h) { state.clock = h; skyFresh = true; } });
   bountyTown?.settle();
