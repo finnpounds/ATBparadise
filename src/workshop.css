@@ -177,7 +177,7 @@
 /* The ride numbers: a bar each, and what the part you are on would change. */
 #workshop dl { position: absolute; right: 24px; bottom: calc(var(--foot) + 22px); width: 212px; box-sizing: border-box; margin: 0; font-size: 14.5px; text-shadow: 0 1px 6px rgba(24, 15, 9, .7); }
 #workshop:is(.offbike, .alone) dl { display: none; }
-#workshop.alone:has(.card:not([hidden])) header { display: none; }   /* a part by itself: its card names it */
+#workshop:is(.alone:has(.card:not([hidden])), .unnamed:not(.round)) header { display: none; }   /* a part by itself: its card names it */
 #workshop dl div { position: relative; display: flex; align-items: baseline; gap: 6px; padding: 4px 0 7px; }
 #workshop dl div.ttl { padding: 0 0 3px; font: 900 italic 20px/1.1 var(--decal); text-transform: uppercase; }
 #workshop dl .ttl button { margin: 0 -8px 0 auto; padding: 3px 8px; border: 0; color: var(--faint); font: 600 14px/1 var(--print); text-transform: none; }

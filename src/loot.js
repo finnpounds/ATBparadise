@@ -62,7 +62,7 @@ const LEAN = {
   'Momiji Corners Store': { tabs: [['bars', 'stem'], ['tyres', 'rims'], ['pedals'], ['cargo'], ['cranks', 'headset', 'bell']], fits: p => JAPAN.includes(madeBy(p)), blurb: 'Japanese parts: Tsuru, Fumi, Kuma, Red Ferrule' },
   'Kasumi Tea House': { tabs: [['bars', 'stem'], ['pedals'], ['tyres']], fits: p => JAPAN.includes(madeBy(p)), blurb: 'Japanese parts, put by for years' },
   'Alm Bike Station': { tabs: [['tyres'], ['brakes', 'rotors', 'levers'], ['cassette', 'rearMech', 'cranks'], ['pedals']], fits: p => (p.year ?? 0) >= 2005 && p.type !== 'drop', blurb: 'what you need to get up a mountain, and to stop coming down' },
-  'Redrock Trading Post': { tabs: [['tyres'], ['rims'], ['pedals', 'brakes']], fits: (p, slot) => slot === 'tyres' ? Object.values(p.fit).some(f => f[1] >= 54) : slot !== 'rims' || p.inner >= 25, blurb: 'Burnt Toast frames, big tyres and wide rims' },
+  'Redrock Trading Post': { tabs: [['tyres'], ['rims'], ['pedals', 'brakes']], fits: (p, slot) => slot === 'tyres' ? Object.values(p.fit).some(f => f[1] >= 54) : slot !== 'rims' || p.inner >= 25, blurb: 'Burnt Toast frames, big tires and wide rims' },
 };
 export const lean = (s, shop) => story(s) ? LEAN[WORKSHOPS[shop].name] ?? null : null;
 

@@ -2840,7 +2840,7 @@ function crewFrame(dt, now) {
   if (met && !crewMet.has(met.kind)) {
     crewMet.add(met.kind);
     const M = MACHINES[met.kind];
-    speak(M.who, M.what, met.kind === 'plow' ? '“Roads are salted and the gravel\'s plowed. Tuck in behind me if it\'s coming down.”' : '“The trails are groomed, any tyre will do. A few we leave deep, for the fat bikes.”', 6);
+    speak(M.who, M.what, met.kind === 'plow' ? '“Roads are salted and the gravel\'s plowed. Tuck in behind me if it\'s coming down.”' : '“The trails are groomed, any tire will do. A few we leave deep, for the fat bikes.”', 6);
   }
   for (const m of crews.out) {
     if (!machines.has(m)) { const mesh = buildMachine(m.kind); scene.add(mesh.g); machines.set(m, mesh); }
@@ -5405,7 +5405,7 @@ function questHere(x = bike.x, z = bike.z) {
 function helpMenu(r) {
   const can = helps(state, r.broken.need, r.wheel);
   if (!can.length) {
-    const what = { flat: 'a spare tube, or patches and a tool roll', chain: 'a quick link and a tool roll, or a spare chain', tyre: `a spare ${r.wheel}" tyre, or a patch to boot it`, loose: 'a tool roll' }[r.broken.need];
+    const what = { flat: 'a spare tube, or patches and a tool roll', chain: 'a quick link and a tool roll, or a spare chain', tyre: `a spare ${r.wheel}" tire, or a patch to boot it`, loose: 'a tool roll' }[r.broken.need];
     return speak(r.name, 'Broken down', `“${NEEDS[r.broken.need].says}” You'd need ${what}. Workshops have them.`, 10);
   }
   activities.menu(`Help ${r.name}`, can.slice(0, 3).map(h => ({ label: h.label, note: h.note, go() {
@@ -5442,7 +5442,7 @@ function weatherNow(dt) {
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search), when: whenItIs(state) });
   if (turned && !(turned === 'start' && year.snowing)) music.cue(turned === 'start' ? 'rain' : 'stopped');
-  if (turned) toast(turned === 'start' ? (year.snowing ? `Snow is coming in: ${rainName(W.kind, true)}. Fresh powder is slow going until the plows and groomers are round: wide tyres float on it.` : `Rain is coming in: ${rainName(W.kind)}. The trails will get slick: knobby tyres help.`)
+  if (turned) toast(turned === 'start' ? (year.snowing ? `Snow is coming in: ${rainName(W.kind, true)}. Fresh powder is slow going until the plows and groomers are round: wide tires float on it.` : `Rain is coming in: ${rainName(W.kind)}. The trails will get slick: knobby tires help.`)
     : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.', broken: ' The sun is breaking through.', mackerel: ' A mackerel sky.' }[W.sky] ?? ''));
   const snowing = W.raining && year.snowing;
   if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
@@ -6235,7 +6235,7 @@ function broke() {
   const t = state.trouble;
   bike.tune = tuneNow();
   sound.bonk();
-  speak('Breakdown', troubleName(t)[0].toUpperCase() + troubleName(t).slice(1), `${t.burp ? 'The tyre burped air on that landing: it is soft now.' : TROUBLE[t.kind].blurb(t.where)} Stop and press ${touch.active ? 'Act' : padSeen ? '△' : 'Enter'} to ${lacking(state) ? 'see what it needs' : 'fix it'}.`, 10);
+  speak('Breakdown', troubleName(t)[0].toUpperCase() + troubleName(t).slice(1), `${t.burp ? 'The tire burped air on that landing: it is soft now.' : TROUBLE[t.kind].blurb(t.where)} Stop and press ${touch.active ? 'Act' : padSeen ? '△' : 'Enter'} to ${lacking(state) ? 'see what it needs' : 'fix it'}.`, 10);
   save();
 }
 function earn(caps, why) {
@@ -6389,7 +6389,7 @@ function handOver(s, more = '') {
       k[s.supply] = (k[s.supply] || 0) + s.n;
       found(world.SUPPLIES[s.supply], {
         sealant: 'Sets the wheels up tubeless at a workshop or at home, or tops the sealant up by the trail',
-        valves: 'For tubeless-ready rims and tyres: with a bottle of sealant, any workshop or your workbench sets them up',
+        valves: 'For tubeless-ready rims and tires: with a bottle of sealant, any workshop or your workbench sets them up',
         tubes: `For a flat by the trail${k.roll ? '' : ', with a tool roll\'s levers and pump'}, or for a rider who has one`,
       }[s.supply] + ` · ${k[s.supply]} carried${more}`);
     }
@@ -7010,7 +7010,7 @@ function talk(p) {
     if (state.pete === 'carried') {
       state.pete = 'returned';
       earn(BAG_PAY, `Gave Pete back the saddlebag.`);
-      return say(p.name, 'You found it! My keys, my wallet, my good tyre levers. Here, have this for your trouble.');
+      return say(p.name, 'You found it! My keys, my wallet, my good tire levers. Here, have this for your trouble.');
     }
     if (state.pete === 'returned') return say(p.name, 'Thanks again. Never riding with a rubber-band saddlebag again.');
     state.peteAsked = true;
@@ -8355,7 +8355,7 @@ renderer.setAnimationLoop(now => {
   rolled(state, metres);
   // Now and then, something goes (breakdowns.js): rare.
   const got = bike.grounded && !railed && rideOn(state, metres, { surface: bike.surface, pedal: input.pedal, stand: bike.stand, chatter: bike.chatter });
-  if (got?.sealed) toast(`Hiss... a thorn in the ${got.sealed} tyre. The sealant sprays and seals it: ride on.`, 5);
+  if (got?.sealed) toast(`Hiss... a thorn in the ${got.sealed} tire. The sealant sprays and seals it: ride on.`, 5);
   else if (got) broke();
   const hadBoost = state.boost > 0, wasRested = state.rested > 0, wasFed = state.fed > 0;
   state.boost = Math.max(0, state.boost - dt);

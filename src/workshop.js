@@ -2,7 +2,7 @@
 // parts for each slot, and saved rigs. It opens anywhere; picking a part flies the old one off and
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
-import { MAP_ID, MAPS, OPEN } from './maps.js';
+import { MAP_ID, MAPS, OPEN, SECOND, HURRY } from './maps.js';
 import { caps, glide, inView, legend } from './pad.js';
 import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, SUGAR, BEERS, SMOKES, SNACKS, COFFEES, kinds, meals, strainOf, PAPERS, papersOf, BREWERS, brewerSays, hadCoffee } from './snacks.js';
 import { ROSTER } from './riders.js';
@@ -333,10 +333,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // Bike fit is next to This bike and not under Frames (Finn, 2026-12-23: "bike fit should be easier to find in the menu").
   const PAGED = ['garage', 'kit', 'book'];
   // Which headings share a page (Finn, 2027-01-01: "the whole thing could just be simpler"): the strip had 22 names on the Book, 15 on Rider and 8 in the garage. A heading named in none of these has a page to itself.
+  const TOLD = SECOND || HURRY;      // a told story, Story mode or No Hurry: Explore's own story is not in its Book (its missions are on the pause menu)
   const SHARED = {
     garage: { Bikes: ['Your garage', 'Your builds', 'Test loop'], Duplicates: ['Duplicates'] },
     kit: { Outfits: ['Outfits', 'Newest'], You: ['The rider'], Head: ['Head', 'Eyes', 'Mouth'], Tops: ['Top', 'Over the top'], 'Legs and feet': ['Bottoms', 'Socks', 'Shoes for flat pedals', 'Shoes for clipless pedals'], 'Hands and bag': ['Hands', 'Wrist', 'Carried'] },
-    book: { Story: ['Story', 'Challenges', 'People who want bikes'], Today: ['Today', 'Ride journal'], Passport: ['Passport', 'Legends', 'Riders you know'], Bikes: ['Build book', 'Frame papers', 'Finds'], Riding: ['Trail times', 'Trail work', 'Tricks'],
+    book: { [TOLD ? 'Challenges' : 'Story']: ['Story', 'Challenges', 'People who want bikes'], Today: ['Today', 'Ride journal'], Passport: ['Passport', 'Legends', 'Riders you know'], Bikes: ['Build book', 'Frame papers', 'Finds'], Riding: ['Trail times', 'Trail work', 'Tricks'],
       Games: ['Off the bike', 'Smoke tricks'], Birds: ['Birds', 'Birds of one island', 'Farther birds'], Plants: ['Field guide', 'Pressed'] },
   };
   const pageOf = (tab, name) => Object.entries(SHARED[tab] ?? {}).find(([, all]) => all.includes(name))?.[0] ?? name;
@@ -778,11 +779,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const head = text => `<li class="head">${text}</li>`;
     const story = current(state), done = STORY.slice(0, state.story?.step ?? 0).filter(q => q.chapter).map(q => q.chapter);
     const told = typeof story?.say === 'function' ? story.say([...(navigator.getGamepads?.() ?? [])].some(Boolean)) : story?.say;   // a first-ride lesson words itself for keys or a controller
-    return head(story ? `Story · ${story.n < 0 ? story.chapter : STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
+    return (TOLD ? '' : head(story ? `Story · ${story.n < 0 ? story.chapter : STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
       + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${told}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
-      + orderBook(state).map(o => li(o.name, o.done ? [o.on, o.page && `“${o.page}”`].filter(Boolean).join(' · ') : 'Still to do', o.done || null)).join('')
-      + (() => {                              // the passport (locals.js): a row a page
+      + orderBook(state).map(o => li(o.name, o.done ? [o.on, o.page && `“${o.page}”`].filter(Boolean).join(' · ') : 'Still to do', o.done || null)).join(''))
+      + (() => {                              // the passport (locals.js): a row a page. Explore's and No Hurry's, as on the pause menu
+        if (SECOND) return '';
         const T = passportTotal(state);
         return head(`Passport · ${T.got}/${T.of} stamps`) + li('Talk to the locals on every island', `Each has three things to send you to, then a stamp. Do ${LOCAL_ACTS} different things on an island for its own stamp (${Math.min(LOCAL_ACTS, actsHere(state).length)} here so far). The pause menu opens the passport itself.`, null)
           + passportPages(state).map(p => li(`${p.name} · ${p.got}/${p.stamps.length}`, p.stamps.map(q => (q.at ? '✓ ' : '') + q.name).join(' · '), p.full || null)).join('');
@@ -996,6 +998,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     ui.dataset.page = slot === 'bike' ? area : '';
     ui.classList.toggle('offbike', offBike() || slot === 'kit' && !needing && !guest);      // clothes are looks only: no ride numbers there either
     ui.classList.toggle('placed', slot === 'bike' && !!place && !needing);
+    ui.classList.toggle('unnamed', !guest && !needing && (slot === 'kit' || slot === 'bike' && place === 'frame'));      // the bike's name would lie on your head, or on the saddle over the frame's own card
     showTab();
     // One row of the list. Parts not found yet are greyed out, and so are parts that can't go on this
     // bike (wrong wheel size, hub fitting or bar) or would need another part you haven't found; the
@@ -1139,7 +1142,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return item(`${at}tubeless"`, label('Set up', cost), state.caps >= cost && !miss.length, kind === 'ready' ? 'Set the wheels up tubeless' : 'Split-tube tubeless',
         (kind === 'ready' ? `The ${p.rims.name} and ${p.tyres.name} are tubeless-ready: tape, your valves and your sealant. No pinch flats, most thorns seal themselves, a little faster off-road`
           : `The ${p.rims.name} and ${p.tyres.name} aren't ${p.rims.tubeless ? 'both ' : ''}tubeless-ready: a split 20" tube as rim strip (its own valve) and your sealant. It works, but it burps air on hard hits more readily`)
-        + (miss.length ? ` · you need ${miss.join(' and ')}: ${where}` : ` · uses ${kind === 'ready' ? 'a bottle of sealant and a pair of valves' : 'a bottle of sealant'}`) + ' · goes if you change rims or tyres');
+        + (miss.length ? ` · you need ${miss.join(' and ')}: ${where}` : ` · uses ${kind === 'ready' ? 'a bottle of sealant and a pair of valves' : 'a bottle of sealant'}`) + ' · goes if you change rims or tires');
     };
     // Complete bikes (completes.js): each a tile of the whole bike. Picking it tries it on; its buttons ride it out or send it home.
     const completeRows = () => {
@@ -1202,17 +1205,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + item('data-service="true"', `True · ${TRUE_PRICE}`, state.caps >= TRUE_PRICE && trueNow < 0.995, 'True the wheels', `They are ${Math.round(trueNow * 100)}% true`)
         + tubelessRows()
         + (state.dirt > 0.08 ? item('data-service="wash"', `Wash · ${WASH_PRICE}`, state.caps >= WASH_PRICE, 'Hose off and wash your kit', `Your clothes are ${Math.round(state.dirt * 100)}% muddy`) : '')
-        + none(`Rims, spokes, hubs, lacing and wheel size are changed under Bike › Wheels and tyres: ${BUILD_PRICE} caps a wheel build.`
+        + none(`Rims, spokes, hubs, lacing and wheel size are changed under Bike › Wheels and tires: ${BUILD_PRICE} caps a wheel build.`
           + (W.kind === 'frames' || !FRAMER ? '' : ` Frames are bent and brazed at ${FRAMER.name}.`));
       const supplies = head('Supplies')
-        + (kitOf(state).roll ? '' : item('data-supply="roll"', `Buy · ${ROLL_PRICE}`, state.caps >= ROLL_PRICE, 'Tool roll', 'Multitool, tyre levers, a mini pump, a chain tool and a spoke key: fix breakdowns by the trail'))
+        + (kitOf(state).roll ? '' : item('data-supply="roll"', `Buy · ${ROLL_PRICE}`, state.caps >= ROLL_PRICE, 'Tool roll', 'Multitool, tire levers, a mini pump, a chain tool and a spoke key: fix breakdowns by the trail'))
         + item('data-supply="tube"', `Buy · ${TUBE_PRICE}`, state.caps >= TUBE_PRICE, 'Spare tube', `Fixes a flat in eight minutes, or helps a rider who has one · ${kitOf(state).tubes} carried`)
         + item('data-supply="patches"', `Buy · ${PATCH_PRICE}`, state.caps >= PATCH_PRICE, 'Patch kit', `${PATCHES_IN} patches and glue: slower than a tube · ${kitOf(state).patches} left`)
         + item('data-supply="links"', `Buy · ${LINK_PRICE}`, state.caps >= LINK_PRICE, 'Quick links', `${LINKS_IN} of them, for a snapped chain · ${kitOf(state).links} carried`)
         + item('data-supply="spokes"', `Buy · ${SPOKE_PRICE}`, state.caps >= SPOKE_PRICE, 'Spare spokes', `${SPOKES_IN}, taped to the chainstay · ${kitOf(state).spokes} carried`)
-        + item('data-supply="sealant"', `Buy · ${SEALANT_PRICE}`, state.caps >= SEALANT_PRICE, 'Tubeless sealant', `A bottle: sets up both tyres, or tops them up for another ${US.miles(SEALANT_LASTS, 0)} miles · ${kitOf(state).sealant || 0} carried`)
-        + (sellsValves(W.kind) ? item('data-supply="valves"', `Buy · ${VALVES_PRICE}`, state.caps >= VALVES_PRICE, 'Tubeless valves', `A pair of valve stems, for tubeless-ready rims and tyres · ${kitOf(state).valves || 0} carried`) : '')
-        + (tubeless(state) ? item('data-supply="plugs"', `Buy · ${PLUG_PRICE}`, state.caps >= PLUG_PRICE, 'Tyre plugs', `${PLUGS_IN} sticky strings for a hole the sealant can't close: stays tubeless · ${kitOf(state).plugs} left`) : '')
+        + item('data-supply="sealant"', `Buy · ${SEALANT_PRICE}`, state.caps >= SEALANT_PRICE, 'Tubeless sealant', `A bottle: sets up both tires, or tops them up for another ${US.miles(SEALANT_LASTS, 0)} miles · ${kitOf(state).sealant || 0} carried`)
+        + (sellsValves(W.kind) ? item('data-supply="valves"', `Buy · ${VALVES_PRICE}`, state.caps >= VALVES_PRICE, 'Tubeless valves', `A pair of valve stems, for tubeless-ready rims and tires · ${kitOf(state).valves || 0} carried`) : '')
+        + (tubeless(state) ? item('data-supply="plugs"', `Buy · ${PLUG_PRICE}`, state.caps >= PLUG_PRICE, 'Tire plugs', `${PLUGS_IN} sticky strings for a hole the sealant can't close: stays tubeless · ${kitOf(state).plugs} left`) : '')
         + (W.kind === 'coop' || W.kind === 'shop' ? item('data-supply="stand"', `Buy · ${S.STAND_PRICE}`, state.caps >= S.STAND_PRICE, 'Repair stand', `For your garage: each holds one more bike you are building · you have ${S.stands(state)}, ${Math.min(S.standsUsed(state), S.stands(state))} in use`) : '')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use makes the bike a little easier to pedal for ${US.miles(LUBE_LASTS)} miles`)
         + (W.coffee ? item('data-supply="coffee"', `Buy · ${COFFEE_PRICE}`, state.caps >= COFFEE_PRICE, 'Coffee', `12% more power for ${COFFEE_LASTS / 60} minutes`) : '')
@@ -1332,7 +1335,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (!canDimple(f) ? '' : m.dimple ? none('Chainstays dimpled: it takes tires up to 2.8" wide.')
           : item('data-service="dimple"', `Dimple · ${DIMPLE_PRICE}`, state.caps >= DIMPLE_PRICE, 'Dimple the chainstays',
             'Squeezes the stays in beside the back tire, with the paint touched up. The fork already has the room, so tires up to 2.8" wide then go on, or about 2.1" on 650b wheels'))
-        + none('650b wheels go in under Bike › Wheels and tyres, at any wheel builder.'))
+        + none('650b wheels go in under Bike › Wheels and tires, at any wheel builder.'))
         + bench();
     };
     // The drawing board: a steel frame of your own, made to your choices. Picking a choice puts the drawing on the bike
@@ -1426,7 +1429,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + all.map((o, i) => `<li data-outfit="${i}" class="tile ${i === now ? 'on' : ''}">${pic('outfit', outfitPic(o.kit))}<b>${esc(o.name)}</b><small>${[CLOTH[o.kit.over]?.name, CLOTH[o.kit.top]?.name].filter(Boolean).slice(0, 1).map(esc).join('')}</small></li>`).join('')
         + (all.length ? '' : none('Nothing kept yet. Dress on the pages after this one, then keep it here.'))
         + head('Newest') + newest.map(c => clothRow(c.slot, c)).join('')
-        + none('Clothes you find ride along until you stop at a workshop or home, or post them, like parts. You can put them on any time.');
+        + none('Clothes you find ride along until you stop at a workshop or home. You can put them on any time.');
     };
     // Where the layer over your top is: on you, round your waist, or on the bike.
     const layerRow = () => { const ways = Object.keys(LAYER); return kit.over === 'none' ? '' : `<li class="lace look" data-layer="${ways[(ways.indexOf(kit.layer) + 1) % ways.length]}"><b>Where it is</b> ${ways.map(w => `<button data-layer="${w}" class="${kit.layer === w ? 'on' : ''}">${LAYER[w]}</button>`).join('')}</li>`; };
@@ -1454,14 +1457,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return `<li class="lace" data-lace="${end}|${next}"><b>${end === 'front' ? 'Front' : 'Rear'}</b> ${kinds.map(k =>
         `<button data-lace="${end}|${k}" class="${lacing[end] === k ? 'on' : ''}">${LACING[k].name}</button>`).join(' ')}</li>`;
     }).join('')
-      + none(`${p.holes} spokes a wheel. ${shop >= 0 || ownWheels() || state.free ? `Rims, spokes, hubs and lacing are built here: ${state.free ? 'free in free build' : garage && shop < 0 ? 'free, on your own bench' : BUILD_PRICE + ' caps a wheel build'}.` : 'Rims, spokes, hubs and lacing are changed by a wheel builder, at any workshop. Tyres change anywhere.'}`);
+      + none(`${p.holes} spokes a wheel. ${shop >= 0 || ownWheels() || state.free ? `Rims, spokes, hubs and lacing are built here: ${state.free ? 'free in free build' : garage && shop < 0 ? 'free, on your own bench' : BUILD_PRICE + ' caps a wheel build'}.` : 'Rims, spokes, hubs and lacing are changed by a wheel builder, at any workshop. Tires change anywhere.'}`);
     // Wheel size, for a 26" frame: 26" or 650b (a conversion; see wheelOf in catalogue.js). A wheel build, like a rim.
     const sizeRows = () => {
       const f = partOf('frame', build.frame), now = build.wheel === '650b' ? '650b' : '26';
       if (f.wheel !== '26' || f.fatTyres) return '';   // a fat bike's frame is built round its own fat wheels
       return head('Wheel size') + `<li class="lace" data-wheel="${now === '26' ? '650b' : '26'}"><b>Wheels</b> ${['26', '650b'].map(w =>
         `<button data-wheel="${w}" class="${now === w ? 'on' : ''}">${w === '26' ? '26"' : '650b'}</button>`).join(' ')}</li>`
-        + none(`A 26" frame takes 650b wheels with tyres up to ${mostOn650(dimpled(f, build))} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
+        + none(`A 26" frame takes 650b wheels with tires up to ${mostOn650(dimpled(f, build))} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
     };
     // A place's parts, in the order you want them (Finn, 2026-12-22: "I love having a ton of items, but scrolling through all of them is a
     // little redundant"): what goes on this bike, the rest of yours, then what you have not found, folded away until asked for. A part
@@ -1636,7 +1639,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + item('data-home="lube"', 'Lube', !(state.lubed > 0), 'Lube the chain', state.lubed > 0 ? `Lubed for another ${US.miles(state.lubed)} miles` : `From the bottle on the bench: free · a little easier to pedal for ${US.miles(LUBE_LASTS)} miles`)
         + (state.trouble ? item('data-home="fix"', 'Fix', true, `Sort out the ${troubleName(state.trouble)}`, 'With the tools on the pegboard: free') : '')
         + tubelessRows(true)
-        + (tooled(state, 'wheels') ? none('Rims, spokes, hubs and lacing are built here for nothing: pick them under Bike › Wheels and tyres.') : '')
+        + (tooled(state, 'wheels') ? none('Rims, spokes, hubs and lacing are built here for nothing: pick them under Bike › Wheels and tires.') : '')
         // Riding with friends: the friends' bin, shared by everyone on the ride (party.js). First to take a part gets it.
         + (friends?.on() ? head(`Friends' bin · ${friends.list().length} in it`)
           + (friends.list().map(it => item(`data-home="fget|${it.key}"`, 'Take', true, title(partOf(it.slot, it.id)), `${SLOTS[it.slot]} · ${pct(it.cond ?? 1)} · put in by ${esc(it.from)}`, it.slot, it.id)).join('')
@@ -1697,7 +1700,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return head(`Wheelsets · ${kept.length} kept`)
         + item('data-wset="keep"', 'Keep them', can, 'Keep these wheels as a set', state.free ? 'Not in free build.' : standing() ? 'Finish the bike in the stand first.'
           : !bench ? garage ? `${NO_STAND}.` : 'Spare wheels are built at a workshop or in your garage. Kept wheels go on anywhere.' : kept.length >= WHEELSETS ? 'The wheel rack is full.' : spare.no ? spare.no
-          : `Tyres on, lacing and all. The bike gets wheels built from your spares: ${title(partOf('rims', spare.build.rims))} on ${title(partOf('hubs', spare.build.hubs))}, ${title(partOf('tyres', spare.build.tyres))} · ${garage && shop < 0 ? 'free on your own bench' : `${BUILD_PRICE} caps`}.`, 'rims', build.rims)
+          : `Tires on, lacing and all. The bike gets wheels built from your spares: ${title(partOf('rims', spare.build.rims))} on ${title(partOf('hubs', spare.build.hubs))}, ${title(partOf('tyres', spare.build.tyres))} · ${garage && shop < 0 ? 'free on your own bench' : `${BUILD_PRICE} caps`}.`, 'rims', build.rims)
         + kept.map((w, i) => `<li class="lace wset"><b>${esc(w.name)}</b><small>${title(partIn(w, 'tyres'))} · ${title(partIn(w, 'spokes'))}${w.wheel === '650b' ? ' · 650b' : ''} · ${Math.round((w.true ?? 1) * 100)}% true${w.tubeless ? ' · tubeless' : ''}${w.parts.some(([, , c]) => c < 1) ? ` · most worn ${Math.round(worst(w) * 100)}%` : ''}</small>`
           + `<button data-wset="on|${i}" class="${state.free ? 'locked' : ''}">Put on</button> <button data-wset="apart|${i}">Take apart</button></li>`).join('')
         + (kept.length ? '' : none('Build a pair of wheels here, keep them, and put them back on whenever: a set for gravel, a set for the woods.'));
@@ -1788,7 +1791,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (!tile) return;
     const d = li.dataset, note = 'spec' in d && 'notes' in d ? d.notes : li.querySelector('small').innerHTML;
     el.card.innerHTML = `${at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : ''}<b>${d.place ? d.name : li.querySelector('b').innerHTML}</b>${specs(d.spec)}<small>${d.why ? `<em class="no">✗ ${esc(d.why)}</em>` : d.but ? `<em class="but">Goes on, but not well.</em> ${esc(d.but)}` : d.place ? d.more : note}</small>`
-      + (d.papers ? `<div class="papers">${d.papers}</div>` : '') + (d.lore ? `<div class="papers">${d.lore}</div>` : '');
+      + (d.papers ? `<div class="papers">${d.papers}</div>` : '') + (d.lore && !`${d.spec} · ${note} · ${d.papers ?? ''}`.includes(d.lore) ? `<div class="papers">${d.lore}</div>` : '');   // not what is over it already
   }
   // What a part measures, each figure on its own: "580 mm · 5° sweep" as two.
   const specs = text => text ? `<span class="specs">${esc(text).split(' · ').map(q => `<i>${q}</i>`).join('')}</span>` : '';
@@ -2538,7 +2541,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       save();
       refresh();
       return say(what === 'keep' ? `Kept the ${state.wheelsets.at(-1).name}` : what === 'on' ? 'Wheels on' : 'Taken apart',
-        what === 'apart' ? 'Rims, spokes, hub and tyres back in your spares' : `Riding on ${title(partAt('rims', state.build.rims))} wheels`);
+        what === 'apart' ? 'Rims, spokes, hub and tires back in your spares' : `Riding on ${title(partAt('rims', state.build.rims))} wheels`);
     }
     const nd = e.target.closest('button[data-needs]') ?? (e.target.closest('button') ? null : e.target.closest('li[data-needs]'));
     if (nd) { focus = Math.max(0, rows().indexOf(nd.closest('li'))); return openPage({ frame: nd.dataset.needs }); }
@@ -2790,7 +2793,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         const b = getBuild();
         setBuild(normalise({ ...b, mods: { ...b.mods, [b.frame]: { ...b.mods?.[b.frame], [d.service]: true } } }, owns));
         rebuild();
-        d.service === 'dimple' ? say('Chainstays dimpled', 'Tires up to 2.8" wide go on now, under Bike › Wheels and tyres') : say(d.service === 'disc' ? 'Disc tabs brazed on' : 'Brake posts moved up', d.service === 'disc' ? 'Fit disc brakes, a disc hub and a rotor under Bike › Brakes and Wheels and tyres' : 'V-brakes now reach 650b rims');
+        d.service === 'dimple' ? say('Chainstays dimpled', 'Tires up to 2.8" wide go on now, under Bike › Wheels and tires') : say(d.service === 'disc' ? 'Disc tabs brazed on' : 'Brake posts moved up', d.service === 'disc' ? 'Fit disc brakes, a disc hub and a rotor under Bike › Brakes and Wheels and tires' : 'V-brakes now reach 650b rims');
       }
       if (d.service === 'cold') {           // bend the stays: the frame now takes hubs of the new width
         state.caps -= COLDSET_PRICE;
@@ -2910,7 +2913,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if ((b.wheel === '650b' ? '650b' : '26') === want) return;
       if (standing()) {
         const next = S.resize(state, want);
-        if (!next) return say('Does not fit', `The parts that are on don't go with ${want === '650b' ? '650b' : '26"'} wheels: take the tyres, rims or brakes off first`);
+        if (!next) return say('Does not fit', `The parts that are on don't go with ${want === '650b' ? '650b' : '26"'} wheels: take the tires, rims or brakes off first`);
         remember('Changed the wheel size');
         state.build = next;
         return stood();
@@ -2918,7 +2921,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const next = reSized(state, normalise({ ...b, wheel: want === '650b' ? '650b' : undefined }, owns)), size = misSized(state, next);
       if (size) return say('Wheel builder', `Your ${SLOTS[size[0]].toLowerCase()}: ${size[1]}`);
       const swapped = Object.keys(SLOTS).filter(s => next[s] !== b[s]), lacking = swapped.filter(s => !owns(s, next[s]));
-      if (lacking.length) return say('Wheel builder', `${want === '650b' ? '650b' : '26"'} wheels need ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found${lacking.includes('tyres') && want === '650b' ? ` (a tyre no wider than ${mostOn650(PARTS.frame.find(q => q.id === b.frame))} mm)` : ''}`);
+      if (lacking.length) return say('Wheel builder', `${want === '650b' ? '650b' : '26"'} wheels need ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found${lacking.includes('tyres') && want === '650b' ? ` (a tire no wider than ${mostOn650(PARTS.frame.find(q => q.id === b.frame))} mm)` : ''}`);
       if (!state.free && shop < 0 && ownWheels()) state.true = 1;   // built on your own bench at home: free
       else if (!state.free) {
         if (shop < 0) return say('Wheel builder', garage ? NO_STAND : 'Wheels are built at a workshop or in your garage');

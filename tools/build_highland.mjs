@@ -997,7 +997,7 @@ const PLACES = {
     off('table', 'Machair Picnic Table', 'Machair Trail', 0.2, -1, 6, 'A picnic table in the dunes, out of the wind if the wind is from the east, which it never is.'),
     off('signpost', 'Achadh Fingerpost', 'Achadh Track', 0.3, 1, 5, 'Kilbrae 4, the Lighthouse 3, the Shepherd\'s Bothy 2, and on the back: "Please close the gate".'),
     off('cross', 'Clach Ùrnaigh', 'Glen Brae Trail', 0.6, -1, 6, 'A cross cut in a boulder by the river, where the funerals rested on the way down the glen to the church.'),
-    off('hayhut', 'The Peat Stack', 'Moor Road', 0.55, 1, 9, 'Peats cut from the bank behind it and stacked to dry, herringbone, under a tarpaulin and three tyres. They\'ll burn all winter.'),
+    off('hayhut', 'The Peat Stack', 'Moor Road', 0.55, 1, 9, 'Peats cut from the bank behind it and stacked to dry, herringbone, under a tarpaulin and three tires. They\'ll burn all winter.'),
   ];
 }
 
