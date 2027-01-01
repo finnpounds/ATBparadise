@@ -2717,7 +2717,7 @@ console.log('\nHandling:');
     // The feel card (feel.js): with every dial at 100% the ride is the very same, to the last digit; each corner dial does what it says; the maps' own rider hears nothing of it; a silly save is brought into range.
     {
       const { FEELS, PLAIN, feelOf, feelLine } = await import('./src/feel.js'), { AS_IT_FEELS, LAID_WITH } = await import('./src/physics.js');
-      const T = (await import('./src/tune.js')).tuneFor((await import('./src/catalogue.js')).STOCK), one = (id, v) => feelOf({ feel: { [id]: v } }), hundred = feelOf({ feel: Object.fromEntries(FEELS.map(f => [f[0], 1])) });
+      const T = (await import('./src/tune.js')).tuneFor((await import('./src/catalogue.js')).STOCK), one = (id, v) => feelOf({ feel: { [id]: v } }), hundred = feelOf({ feel: Object.fromEntries(FEELS.map(f => [f[0], f[6] ?? 1])) });
       const ride = (feel, rider) => {                    // up to 20 mph, then the stick right over for a second
         const w = flat('dirt'), b = createBike(0, 0, 0, w, T); if (feel) b.feel = feel; if (rider) b.strength = rider;
         let up = 0, leant = null; while (b.vz < 8.94 && up < 40) { stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, w); up += DT; }
@@ -2729,6 +2729,19 @@ console.log('\nHandling:');
       expect(ride(one('grip', 1.6), LAID_WITH).end === ride(null, LAID_WITH).end, 'the feel dials should not touch the rider the maps were laid out with');
       expect(e0.up > base.up * 1.4 && e2.up < base.up * 0.9 && g0.turned < base.turned * 0.75 && g2.turned > base.turned * 1.25 && t0.leant > base.leant * 1.4 && t2.leant < base.leant * 0.75, 'a corner dial on the feel card does not do what it says');
       expect(![e0, e2, g0, g2, t0, t2].some(r => r.crashed), 'a corner dial turned all the way crashes a plain turn');
+      // Push back in turns (Finn, 2027-01-01; docs/turning.md): off as it came; on, the last of the lean comes later and the first of it does not, the bike ends up as far over, and frames differ.
+      {
+        const { PARTS, STOCK } = await import('./src/catalogue.js'), { tuneFor } = await import('./src/tune.js'), push = one('set', 1);
+        const lay = feel => {     // rolling at 18 mph, the stick right over: [s to a third of the lean, s to nine tenths, the lean]
+          const w = flat('dirt'), b = createBike(0, 0, 0, w, T), at = []; b.feel = feel; b.vz = 8;
+          for (let i = 0; i < 108; i++) { stepBike(b, { pedal: 0, brake: 0, steer: 1 }, DT, w); at.push(Math.abs(b.lean)); }
+          const s = q => at.findIndex(l => l >= q * at.at(-1)) * DT; return [s(0.3), s(0.9), at.at(-1), b.looped];
+        };
+        const off = lay(PLAIN), on = lay(push), most = lay(one('set', 2)), tuned = PARTS.frame.map(f => tuneFor({ ...STOCK, frame: f.id })), ends = tuned.map(t => t.heft);
+        expect(PLAIN.set === 0 && Math.abs(on[0] - off[0]) < 0.04 && on[1] > off[1] + 0.1 && most[1] > on[1] && Math.abs(most[2] / off[2] - 1) < 0.08 && !most[3], 'push back in turns should slow only the last of the lean, and change little where it ends');
+        expect(Math.abs(T.heft - 1) < 1e-3 && ends.every(h => h >= 0.2 && h < 2) && Math.max(...ends) > 2 * Math.min(...ends), 'how hard the front pushes back should be 1 on the stock bike and differ from frame to frame');
+        console.log(`  push back in turns, off, on, all the way up: nine tenths of the lean in ${[off, on, most].map(r => r[1].toFixed(2)).join(', ')} s, a third of it in ${[off, on, most].map(r => r[0].toFixed(2)).join(', ')}; frames push ${Math.min(...ends).toFixed(2)} to ${Math.max(...ends).toFixed(2)} of the stock one`);
+      }
       const wild = feelOf({ feel: { exit: 99, hold: -4, roam: 'x', near: NaN } });
       expect(wild.exit === 2 && wild.hold === 0.5 && wild.roam === 1 && wild.near === 1 && /Berm hold 120%/.test(feelLine({ feel: { hold: 1.2, tip: 1 } })) && !/Lean/.test(feelLine({ feel: { hold: 1.2, tip: 1 } })), 'feel dials out of range should be brought back, and the line should name only what was changed');
       console.log(`  feel card, all the way down, as it came, all the way up: 20 mph in ${[e0, base, e2].map(r => r.up.toFixed(1)).join(', ')} s; a second of full stick turns ${[g0, base, g2].map(r => (r.turned * 57.3).toFixed(0)).join(', ')} degrees; leant over in ${[t0, base, t2].map(r => r.leant.toFixed(2)).join(', ')} s`);

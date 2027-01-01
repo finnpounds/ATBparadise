@@ -11,7 +11,7 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 
 // condition: how good each fitted part is, 0 to 1, by slot, and how true the wheels are (true). Missing means as new.
 // How much more each frame's own steering is made to differ from the stock frame's, and the stock frame's own (its raw number).
-const FEEL = 1.7, QUICK_STOCK = 0.7994;   // the stock build's raw steering (Karakoram, stock stem)
+const FEEL = 1.7, QUICK_STOCK = 0.7994, HEFT_STOCK = 0.03113;   // the stock build's raw steering (Karakoram, stock stem)
 export function tuneFor(build, condition = {}) {
   const p = resolve(build), c = slot => condition[slot] ?? 1, gear = gearing(p);
   const drive = (c('chain') + c('cassette') + c('rearMech') + c('shiftHousing')) / 4;   // how clean and straight the shifting parts and cable are
@@ -51,6 +51,9 @@ export function tuneFor(build, condition = {}) {
   // of each other. The Karakoram itself steers exactly as before.
   const raw = 0.07 / Math.max(0.03, trail) * 1.07 / wheelbase * clampTo((100 / L.stemLength) ** 0.25, 0.85, 1.2);
   const quick = clampTo(QUICK_STOCK + FEEL * (raw - QUICK_STOCK), 0.7, 1.4);
+  // How hard the front pushes back in a turn (physics.js SET): the weight on the front wheel times the trail, 1 on the stock bike. The rider's middle is taken between
+  // the hips, the hands and the pedals, so a longer stem, lower bars or a saddle moved puts more on the front; the shares are guesses.
+  const front = clampTo((0.47 * L.hip[2] + 0.21 * L.hand[2] + 0.32 * L.bb[2] - L.rear[2]) / wheelbase, 0.25, 0.65), heft = clampTo(front * trail * Math.sin(ha) / HEFT_STOCK, 0.2, 2);
   const lift = p.frame.bed ? 0.6 : clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4);   // a metre of bike out in front hardly comes up
   return {
     rollHard: Math.max(0.4, 1 + knob + 0.3 * float) * (1 - 0.15 * psi) * (1 + 0.8 * rub)        // knobs and width drag on pavement,
@@ -83,6 +86,7 @@ export function tuneFor(build, condition = {}) {
     wheel: wheelStrength(p),                                 // how well the wheels hold true
     // A short stem quickens the steering and a long one calms it (a 100 mm stem is neutral).
     quick,
+    front, heft,                                             // the share of the weight on the front wheel, and how hard it pushes back in a turn
     lift,
     radius: small ? L.R : undefined, radiusF: smallF ? L.Rf : undefined,   // 20" wheels meet a rock steeper and turn the cranks faster (physics.js WHEEL otherwise)
     wheelbase,

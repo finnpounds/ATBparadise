@@ -41,7 +41,7 @@ This file is loaded into every session, so it holds only what every change needs
 | Notes | What is in it |
 |---|---|
 | [files](docs/files.md) | Every source file and tool, a row each |
-| [riding](docs/riding.md), [skids](docs/skids-walls.md) | Handling, power, brakes, berms as ridden, rocks, logs, wind, carrying, strength. Skids, walls. |
+| [riding](docs/riding.md), [skids](docs/skids-walls.md), [turning](docs/turning.md) | Handling, power, brakes, berms as ridden, rocks, logs, wind, carrying, strength. |
 | [tricks](docs/tricks.md) | Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes. |
 | [controls](docs/controls.md) | Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck. |
 | [screens](docs/screens.md) | Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units. |
