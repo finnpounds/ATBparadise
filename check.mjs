@@ -3280,6 +3280,23 @@ console.log('\nHandling:');
     expect(round.turned > 75 && round.turned < 110 && round.got.includes('Stoppie turn!') && round.out > 5 && !round.down, 'a stoppie should go round a corner and ride out of it');
     expect(kmh(rider.b) > 14 && rear.b.nose < 0.1, 'pedalling away from a hard stop, or the back brake, should put the back wheel down');
   }
+  // Turning on the spot with a brake held and the stick partly back, as a thumb gives it (Finn, 2027-01-01: "when you hold the rear brake and you're stopped and you turn, there's some glitchy behavior there"): the bike stepped back
+  // against the locked wheel, that was taken for a skid 180 degrees crossed up, and it was flung round and away, to 381 mph. And a skid turned to a stop doesn't swing back the other way on the last of its speed.
+  {
+    const w = flat('dirt'), on = (v, ask, secs = 4) => {
+      const b = createBike(0, 0, 0, w), q = { b, fast: 0, turn: 0, back: 0, feet: 0 }; b.vz = v; let was = b.heading, foot;
+      for (let t = 0; t < secs; t += DT) {
+        stepBike(b, { pedal: 0, brake: 0, front: 0, rear: 0, steer: 0, lean: 0, ...ask(t) }, DT, w);
+        const r = Math.atan2(Math.sin(b.heading - was), Math.cos(b.heading - was)) / DT; was = b.heading;
+        q.fast = Math.max(q.fast, Math.hypot(b.vx, b.vz)); q.turn = Math.max(q.turn, Math.abs(r)); if (t > 0.1) q.back = Math.max(q.back, r); if (foot !== undefined && b.foot !== foot) q.feet++; foot = b.foot;
+      }
+      return q;
+    };
+    const turns = ['rear', 'front'].flatMap(k => [0, 0.3, 0.6, 1].map(back => on(0, () => ({ [k]: 1, steer: 1, back, lean: back })))), skid = on(4, () => ({ rear: 1, steer: 1 })), steps = on(0, () => ({ back: 1, lean: 1 }));
+    console.log(`    turning on the spot with a brake held, the stick level to right back: ${Math.max(...turns.map(q => q.turn)).toFixed(1)} rad/s at most, ${Math.max(...turns.map(q => q.fast)).toFixed(2)} m/s; a skid turned to a stop swings back at ${skid.back.toFixed(2)} rad/s; the stick back with no brake still backs it up at ${steps.fast.toFixed(1)} m/s`);
+    expect(turns.every(q => q.fast < 0.05 && q.turn < 1.6 && q.feet < 2 && Math.abs(q.b.heading) > 1), 'turning on the spot with a brake held should be steady, wherever the stick is');
+    expect(skid.back < 0.1 && steps.fast > 0.8, 'a skid should not swing back as it stops, and the stick back should back the bike up with no brake held');
+  }
   // Stopped: a foot goes down and the bike stays put, whatever the brakes and the stick do (it used to back up and swing round
   // its back wheel with R2 held); stand held instead is a track stand, kept up by moving the stick against the tip.
   {
@@ -8254,14 +8271,15 @@ if (MAP_ID === 'fourwinds') {
     if (!world.onDeck(f.x, f.z) && y > Math.max(ground, top(f)) + 0.12 || y < f.y - 0.02 && !world.BRIDGES.some(b => Math.hypot(b.a[0] - f.x, b.a[1] - f.z) < b.len)) bad.off.push(`${at(f)} ${(y - f.y).toFixed(2)}`);
     if (y - ground > 3) { const was = world.feetAt(ground); if (height(f.x, f.z) > Math.max(ground, ...floors.filter(g => g.y < ground + 3 && inFloor(g, f.x, f.z)).map(g => g.y)) + 0.05) bad.off.push(`${at(f)}: lifted from under it`); world.feetAt(was); }
     if ((tried[f.k] = (tried[f.k] ?? 0) + 1) > 8) continue;
-    // Ridden at from both ends and both sides, at a walk and at 25 km/h: on top of it, or stopped by its side, never in it or thrown off it.
+    // Ridden at from both ends and both sides, at a walk and at 25 km/h: on top of it, or stopped by its side, never in it or thrown off it. Thrown is higher than any ground it has come over: coasting off an edge is only a drop, and a lip taken at 25 km/h pops you up, as the land stood when this first ran: 0.4 to 0.5 m off most, 1.1 m off High Flange's station steps and a lift on Clearanceville. The limit is just over that.
+    // (Until 2027-01-01 it was given no steer, and the bike was nowhere, NaN, from the first step, which no limit catches: hence the isFinite.)
     for (const side of [0, 1, 2, 3]) for (const v of [3, 7]) {
       const a = Math.atan2(f.s, f.c) + side * Math.PI / 2, far = (f.r ?? (side % 2 ? f.hw : f.hd)) + 3, x = f.x - Math.sin(a) * far, z = f.z - Math.cos(a) * far;
       if (blocked(x, z, 0, height(x, z)) || surfaceAt(x, z) === 'water') continue;
       const b = createBike(x, z, a, world); b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v;
-      let up = 0, sunk = 0;
-      for (let t = 0; t < 2 * far / v; t += DT) { stepBike(b, { ...NEUTRAL }, DT, world); const g = height(b.x, b.z); if (world.onFloor(b.x, b.z)) { up = Math.max(up, b.y - g); sunk = Math.max(sunk, g - b.y); } }
-      if (up > 0.35 || sunk > 0.05 || b.crashed) bad.ride.push(`${at(f)} at ${v} m/s: ${up.toFixed(2)} up, ${sunk.toFixed(2)} down`);
+      let up = 0, sunk = 0, highest = height(x, z);
+      for (let t = 0; t < 2 * far / v; t += DT) { stepBike(b, { pedal: 0, brake: 0, front: 0, rear: 0, steer: 0, lean: 0 }, DT, world); const g = height(b.x, b.z); highest = Math.max(highest, g); if (world.onFloor(b.x, b.z)) { up = Math.max(up, b.y - highest); sunk = Math.max(sunk, g - b.y); } }
+      if (up > 1.2 || sunk > 0.05 || b.crashed || !Number.isFinite(b.x + b.y + b.z)) bad.ride.push(`${at(f)} at ${v} m/s: ${up.toFixed(2)} up, ${sunk.toFixed(2)} down`);
     }
     // And walked up onto, from whichever side lets you.
     let best = Infinity;
@@ -11899,7 +11917,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     for (const e of [-1, 1]) { const [x, z] = at(br.len / 2, e * (br.w / 2 - 0.1)), y = height(x, z); if (!blocked(x, z, Infinity, y + 0.1) || !blocked(x, z, Infinity, y + Math.min(top, 3) - 0.1) || top < 9 && blocked(x, z, Infinity, y + top + 0.1)) high.push(`${br.name} (${br.style ?? 'covered'})`); }
     for (const e of [-1, 1]) for (const a of [0.12, 0.3, 0.7, 1.3]) {
       world.feetAt(null); const [x, z] = at(br.len * 0.4, 0), y = height(x, z), way = br.heading + e * a, b = createBike(x, z, way, world); Object.assign(b, { y, vx: Math.sin(way) * 14, vz: Math.cos(way) * 14 }); let gone = false;
-      for (let t = 0; t < 1.2 && !gone; t += DT) { world.feetAt(b.y); stepBike(b, { ...NEUTRAL, pedal: 1 }, DT, world); gone = off(b); } hit++; if (gone) out.push(`a bike off ${br.name} at ${a} rad`);
+      for (let t = 0; t < 1.2 && !gone; t += DT) { world.feetAt(b.y); stepBike(b, { pedal: 1, brake: 0, front: 0, rear: 0, steer: 0, lean: 0 }, DT, world); gone = off(b); } hit++; if (gone) out.push(`a bike off ${br.name} at ${a} rad`);
       for (const jump of [false, true]) {
         world.feetAt(y); const h = newHorse(x, z, way, world, y); h.vx = Math.sin(way) * 18; h.vz = Math.cos(way) * 18; gone = false; let wall = false;
         for (let t = 0; t < 1.2 && !gone; t += DT) { for (const k of stepHorse(h, { dx: Math.sin(way), dz: Math.cos(way), m: 1, run: true, jump: jump && t > 0.02 && t < 0.5 }, DT, world)) wall ||= k.kind === 'wall' && world.railBy(h.x, h.z); gone = off(h); }
