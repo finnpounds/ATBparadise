@@ -7424,7 +7424,7 @@ function feedHorse(c) {
   toast(`${c.name} crunches it up. You are friends for a while: ${c.name} comes along, and you can ride. ${state.sugar ? `${state.sugar} sugar cube${state.sugar === 1 ? '' : 's'} left` : 'That was your last sugar cube'}.`, 5);
 }
 const horseLifts = () => horseback.canStop() ? liftsNear(bike.x, bike.z).filter(o => !o.l.boat) : [];
-const horseTold = () => SECOND && Math.hypot(bike.vx, bike.vz) < 3 ? second?.offered(bike.x, bike.z) ?? [] : [];      // what a story wants of you, from the saddle
+const horseTold = () => SECOND && Math.hypot(bike.vx, bike.vz) < 3 ? (second?.offered(bike.x, bike.z) ?? []).filter(o => !o.low) : [];      // what a story wants of you, from the saddle. Getting down comes before a train (`low`), whose button is good all over a station: there you could not get off
 const horseReach = () => horseback.canStop() ? horseback.reach(bike.x, bike.y, bike.z) : null;
 let ownWords = false;                // the horse you are on is a game's own, which says how itself
 function rideHorse(c, under = null) {
@@ -7894,7 +7894,7 @@ const upOn = () => horseback.on() || skiing.on() || skating.on();      // on tho
 function pressAt(x, z) {
   if (upOn() || activities.onFoot()) {
     asIf = { x, z, y: world.height(x, z) };         // (a train is told of wherever you stand at the station: it would come along with you)
-    try { const o = upOn() ? second?.offered(x, z)[0] ?? (horseback.on() ? mountGames?.offer(x, z) : null) : activities.pressAt(x, z); return o ? `${o.name ?? ''}|${o.say ?? o.words ?? o.label}` : ''; } finally { asIf = null; }
+    try { const o = upOn() ? second?.offered(x, z).filter(o => !horseback.on() || !o.low)[0] ?? (horseback.on() ? mountGames?.offer(x, z) : null) : activities.pressAt(x, z); return o ? `${o.name ?? ''}|${o.say ?? o.words ?? o.label}` : ''; } finally { asIf = null; }
   }
   const { x: bx, z: bz, vx, vz } = bike;
   try { Object.assign(bike, { x, z, vx: 0, vz: 0 }); const o = offersHere(true).list.find(o => !o.small && !NO_PLACE.test(o.label)); return o ? `${o.where ?? ''}|${o.label}` : ''; }
