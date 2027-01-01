@@ -25,6 +25,7 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 
 **Guesses, and what nobody has judged**
 - The hours (17:21 at the platform to 18:15 at the bridge) were picked from stills, for faces that can be read against the sunset. Two lights of the story's own help, a violet fill and one warm lamp.
+- No ball of light on the bike (Finn, 2027-01-01: "little orb of light floating in front of the bike after you do the dominoes"): the first evening's bike light (`bikeLight` in dusk.js) is only the pool on the road now, on all three of its rides.
 - Nobody has heard the murmurs, the lamps' notes or the rain. Nobody has played it on a real controller or a phone. A bot played it whole.
 - In a browser with no save at all the game opens straight on Little Ringham with no menu, so Story is first seen on the second visit.
 

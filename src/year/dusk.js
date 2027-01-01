@@ -58,7 +58,7 @@ export function steps(D) {
   // A lamp comes on: a note up from the one before.
   const NOTES = [392, 440, 494, 587, 659, 784], lampOn = n => { D.host.mended.show.lamps = n; const f = NOTES[Math.min(NOTES.length, n) - 1]; sound.tone({ type: 'sine', freq: f, len: 1.5, vol: 0.07 }); sound.tone({ type: 'sine', freq: f * 2, len: 0.9, vol: 0.025, at: 0.02 }); sound.tock(0.4); };
   // Your bike light, as seen on the road in front of you.
-  const bikeLight = () => { const h = glow(0xfff0c8, 0.5), pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: h.material.map, color: 0xffe2a8, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending })); S.add(h); S.add(pool); return on => { h.visible = pool.visible = on !== false; const x = Math.sin(b.heading), z = Math.cos(b.heading); h.position.set(b.x + x * 0.75, b.y + 0.95, b.z + z * 0.75); pool.position.set(b.x + x * 4.6, height(b.x + x * 4.6, b.z + z * 4.6) + 0.1, b.z + z * 4.6); }; };
+  const bikeLight = () => { const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: glow(0xffffff, 1).material.map, color: 0xffe2a8, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending })); S.add(pool); return on => { pool.visible = on !== false; const x = Math.sin(b.heading), z = Math.cos(b.heading); pool.position.set(b.x + x * 4.6, height(b.x + x * 4.6, b.z + z * 4.6) + 0.1, b.z + z * 4.6); }; };
 
   // ---- Down to the lane, and a lamp for every one you pass. Somebody comes out of a puddle. ----
   function* lamps() {
