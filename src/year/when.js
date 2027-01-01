@@ -19,8 +19,8 @@ export function whereWhen(part, now) {
   if (TRAINS[part]) return ['On the train', ...TRAINS[part], MINE];
   return [MAPS[part === 'about' ? MAP_ID : mapOfPart(part)].name, NAMED[part] ?? MONTHS[Math.floor(((now.month % 12) + 12) % 12)], timeOf(now.hour), BOOK_PARTS.includes(part) ? HERS : MINE];
 }
-// Whose year a month in a puddle is in, seen from a part of the story in month `now`: back from there, never more than a year.
-export const whose = (part, name, now) => BOOK_PARTS.includes(part) || nth(now) < (nth(now) - nth(name) + 12) % 12 ? HERS : MINE;
+// Whose year a month in a puddle is in, seen from a part of the story in month `now`: back from there, never more than a year. On the way home it is the other way: up into your own April, and your own October.
+export const whose = (part, name, now) => part !== 'homeward' && (BOOK_PARTS.includes(part) || nth(now) < (nth(now) - nth(name) + 12) % 12) ? HERS : MINE;
 
 const line = (S, big, small) => { const o = document.createElement('div'); o.className = 'whenwhere'; o.style.cssText = 'position:absolute;left:5vw;top:12vh;font-size:clamp(24px,4.6vh,48px);font-weight:700;line-height:1.2;text-align:left;text-shadow:0 1px 3px #000a,0 2px 18px #000a;opacity:0;pointer-events:none';
   const s = document.createElement('div'); o.textContent = big; s.textContent = small; s.style.cssText = 'font-size:.62em;font-weight:600'; o.append(s); S.root.append(o); S.later(() => o.remove()); return o; };
