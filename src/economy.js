@@ -121,7 +121,10 @@ export const restock = state => Math.floor(state.odo / RESTOCK);   // how many r
 // (Finn, 2026-12-31: "they only show 5, and when you buy something, a new one appears. Is that a glitch?"). state.stocked = { turn, has: { slot: [ids] } }, noted the first time any shop is asked.
 export function had(state, slot, id) {
   const turn = restock(state);
-  if (state.stocked?.turn !== turn) state.stocked = { turn, has: { ...Object.fromEntries(Object.entries(state.owned ?? {}).map(([s, q]) => [s, Object.keys(q ?? {})])), closet: [...state.closet ?? []] } };
+  if (state.stocked?.turn !== turn) {
+    const now = (state.bought ?? []).filter(k => k.startsWith(`${turn}-`)), fresh = (s, q) => now.some(k => k.endsWith(`-${s}-${q}`));   // bought since it came in, by a save from before this was noted
+    state.stocked = { turn, has: { ...Object.fromEntries(Object.entries(state.owned ?? {}).map(([s, q]) => [s, Object.keys(q ?? {}).filter(i => !fresh(s, i))])), closet: (state.closet ?? []).filter(i => !fresh('cloth', i)) } };
+  }
   return state.stocked.has[slot]?.includes(id) ?? false;
 }
 export const gone = (state, o) => state.bought.includes(o.key) || (o.slot ? o.id in (state.owned[o.slot] ?? {}) : !!state.closet?.includes(o.id));
