@@ -9,7 +9,6 @@ import { CLOTHES, clipless } from './apparel.js';
 import { MAP_ID } from './maps.js';
 import { LOCALS, inBack } from './localbook.js';
 import { cut, cutBoxes, dealer, lean } from './loot.js';
-import { quest } from './pay.js';
 import { madeBy } from './makers.js';
 import { dearer } from './brands.js';
 import { MORE, keeps } from './shopkinds.js';
@@ -185,6 +184,8 @@ const kindOf = shop => KINDS[keeps(WORKSHOPS[shop])];
 // Housing is sold off the spool and clip-in pedals from their own corner (shopkeep.js), so neither is on a shelf.
 const suits = (slot, p) => !(slot === 'pedals' && clipless(p));
 const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && kept(p) && suits(slot, p) && here(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p, slot)));
+// Everything a workshop could have on its shelves in one slot: what the parcels between shops go by (freight.js).
+export const stocks = (shop, slot) => WORKSHOPS[shop].kind === 'maker' || !sells(shop).includes(slot) ? [] : stock(shop, slot);
 const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom && kept(p) && suits(slot, p) && (p.id === 'none' || here(slot, p)));   // the iced-out frame is never sold
 export const charge = (shop, slot, condition, mark = kindOf(shop)?.mark ?? 1, id) => Math.max(1, Math.round(price(slot, condition, id) * mark));
 const shedSlots = shop => sells(shop).filter(slot => !['light', 'headlamp', 'brakeHousing', 'shiftHousing'].includes(slot) && plain(slot).some(p => p.id !== 'none'));   // lights are on their own rack, housing on its spools
@@ -406,24 +407,6 @@ export function freeBin(shop, state) {
   let slot, part;
   do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech', 'rims', 'spokes', 'stem', 'rotors', 'headset', 'ringBolts', 'crankCaps'], roll); part = from(cut(state, shop, slot, plain(slot)), roll); } while (part.id === 'none');
   return { slot, id: colourway(slot, part.id, roll() * 97), condition: Math.round((0.25 + roll() * 0.25) * 100) / 100 };
-}
-
-// The notice board: parcels wanting carrying to other workshops. size is how much saddlebag room a
-// parcel takes; pay grows with the distance and the size. [{ key, from, to, size, pay, metres }]
-export function jobs(shop, state) {
-  const roll = dice(shop * 613 + restock(state) * 4099 + 1), out = [];
-  // Any workshop, found or not (Finn, 2026-12-20: "Parcel jobs should even point to places you haven't found"): the one taken is
-  // tracked at once, so the star leads there. Never the framebuilder, last of all, which takes no parcels.
-  const N = WORKSHOPS.filter(w => w.kind !== 'frames' && !w.late).length;   // (nor those of trade.js, laid after it)
-  for (let n = 0; n < 2; n++) {
-    let to = Math.floor(roll() * N);
-    if (to === shop) to = (to + 1) % N;
-    const size = 1 + Math.floor(roll() * 3), key = `${restock(state)}-${shop}-${n}`;
-    const metres = Math.hypot(WORKSHOPS[to].x - WORKSHOPS[shop].x, WORKSHOPS[to].z - WORKSHOPS[shop].z);
-    if (state.jobsDone.includes(key) || state.parcels.some(p => p.key === key)) continue;
-    out.push({ key, from: shop, to, size, metres, pay: quest((5 + metres / 90) * (0.7 + 0.3 * size)) });
-  }
-  return out;
 }
 
 // Riding along: the odometer, and the oil on the chain going. Parts don't wear (Finn, 2026-12-29: "cutting the whole tune-up feature").

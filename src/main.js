@@ -36,7 +36,7 @@ import { createWay, lines as wayLines } from './wayto.js';
 import { freshQuiet, stepQuiet } from './quiet.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
-import { PARTS, SLOTS, PRESETS, WIDE, title, frontOf } from './catalogue.js';
+import { PARTS, SLOTS, PRESETS, WIDE, title, frontOf, bagRoom } from './catalogue.js';
 import { buildItem, buildStand, CLAMP } from './itemMesh.js';
 import { keyOf, plain } from './likes.js';
 import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
@@ -68,7 +68,7 @@ import { owns, state, save, freeze, conditions, take, dayTurnedOn } from './game
 import { start as cloudStart } from './cloud.js';
 import { toMenu } from './menu.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
-import { stockUp } from './unlimited.js';
+import { stockUp, roomOf } from './unlimited.js';
 import { createBoardBench } from './boardbench.js';
 import { rolled, LUBED_POWER, KIT_WORTH, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
@@ -143,6 +143,10 @@ import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seas
 import { during } from './routines.js';
 import { createGoingAbout } from './goingabout.js';
 import { createRounds } from './rounds.js';
+import * as freight from './freight.js';
+import { createFreightMesh } from './freightMesh.js';
+import { createFreightCard } from './freightCard.js';
+import { createCouriers } from './couriers.js';
 import { createComeAlong, ringed } from './comealong.js';
 import * as poses from './routineMesh.js';
 import { createStoryHour, HOBBIES } from './storyhour.js';
@@ -3028,9 +3032,9 @@ const sideMarks = BARE ? createSideMarks(scene, world) : null;      // over each
 let missionsAt = -1, missionsWere = []; const missionsSeen = {};
 const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.toLowerCase()}`;   // "an early '90s period piece"
 // The parcels you carry, each a mission to the shed it is for.
-const parcelMissions = () => (state.parcels ?? []).filter(q => world.WORKSHOPS[q.to]).map(q => {
-  const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
-  return { id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery`, at: { x: w.x, z: w.z } };
+const parcelMissions = () => (state.parcels ?? []).filter(q => freight.placeOf(q.to)).map(q => {
+  const w = freight.placeOf(q.to), what = freight.nameIt(q);   // marked exactly, found or not
+  return { id: `parcel:${q.key}`, group: 'Deliveries', title: `${what[0].toUpperCase()}${what.slice(1)} to ${freight.nameOf(q.to, state)}`, note: `${q.pay} caps on delivery`, at: { x: w.x, z: w.z } };
 });
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
@@ -3248,9 +3252,9 @@ function tuneNow() {
 }
 // What rides on the bike, drawn on its racks and in a backpack (packing.js, bikeMesh.js packLoad). Checked twice a second; drawn and
 // weighed again only when it changes.
-let loadKey = '', loadCheck = 0;
+let loadKey = '', loadCheck = 0, handing = null;   // handing: parcels on their way from hand to hand (freightMesh.js), not on the bike yet
 function stackLoad(force) {
-  const p = resolve(state.build), list = [...state.free ? [] : packed(state, p), ...lashed(state, p)], key = list.map(t => `${t.key}@${t.at}`).join('|');
+  const p = resolve(state.build), list = [...packed(state, p).filter(t => t.kind === 'parcel' ? !handing?.flying(t.key.slice(7)) : !state.free), ...lashed(state, p)], key = list.map(t => `${t.key}@${t.at}`).join('|');
   if (!force && key === loadKey) return;
   loadKey = key;
   packLoad(bikeMesh, list);
@@ -3304,7 +3308,7 @@ const openChart = () => { if (SECOND || inStory(state)) return bigmap.open(here(
 }
 // Story mode kept every mission's waypoint for good till 2026-12-28, with nothing on it to say whose it was: one with no name goes, unless it is where a parcel you have is going.
 if (BARE && state.waypoint && !state.waypoint.for && !state.waypoint.mine) {
-  const { x, z } = state.waypoint, q = (state.parcels ?? []).find(q => world.WORKSHOPS[q.to]?.x === x && world.WORKSHOPS[q.to].z === z);
+  const { x, z } = state.waypoint, q = (state.parcels ?? []).find(q => freight.placeOf(q.to)?.x === x && freight.placeOf(q.to).z === z);
   state.waypoint = q ? { x, z, for: `parcel:${q.key}` } : null;
 }
 setWaypoint(state.waypoint);
@@ -3503,12 +3507,7 @@ const workshop = createWorkshop(renderer, {
   sound,
   // A delivery taken: it is tracked at once (the ★ on the minimap, the objective line and the pin over the workshop) and the
   // waypoint goes there (Finn, 2026-12-20: "Parcel delivery missions should actually send you somewhere").
-  onJob(job) {
-    const to = world.WORKSHOPS[job.to];
-    state.tracked = `parcel:${job.key}`;
-    missionsAt = -1;
-    setWaypoint({ x: to.x, z: to.z });
-  },
+  onJob: q => onParcel(q),
   // A sip, a drag or a bite while you build, on the buttons it has everywhere (benchhand.js draws it).
   hand: {
     frame(dt, pad, at) {
@@ -3861,6 +3860,7 @@ const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
 windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? [], ...gapLine?.spills() ?? [], ...railStation ? [railStation.parts[0]] : []], [...townLights, ...harbour, motelLooks].flatMap(t => t.glints ?? []));
 scene.add(windowLight.group, windowLight.small.group); window.windowLight = windowLight;
+const couriers = window.couriers = createCouriers({ riders, state, on: () => !SECOND && (HURRY || !learning(state)) && repairs.fixed(state, 'phone') });      // riders who run parcels from shop to shop
 const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)
 // Somebody who is off to something and would like you to come (Finn, 2026-12-29; comealong.js): said when you talk to them, now and then, and one plain mark on the map if you say yes.
 // In Story mode never on the first evening, and only what is there from the start (`story` in KINDS).
@@ -3882,6 +3882,7 @@ let alongWith = null;                           // said yes to on the card, set 
 let hourWas = null;
 function hubFrame(dt, now) {
   rounds.step(dt, activities.standing() ?? bike);
+  freightFrame(dt);
   if (alongWith && (activities.onFoot() || !activities.busy())) { const r = alongWith; alongWith = null; goAlong(r); }
   { const you = activities.standing() ?? bike, met = along.frame(dt, you, () => askers(you)); if (met) { missionsAt = -1; if (state.tracked === 'along') pickMission({ id: 'along', at: null }); if (met.say) speak(met.p.name, met.p.name, `“${met.say}”`, 7, met.at); save(); } }
   if (rideWith && (activities.onFoot() || !activities.busy())) { const w = rideWith; rideWith = null; rideOut(w); }
@@ -4032,6 +4033,11 @@ function makeRider(i, down, now, atOnce) {              // null until it is read
   underway = null;
   return s.value;
 }
+// The parcel somebody is running for a shop (couriers.js), on their rack or basket, else in a pack on their back.
+function boxOn(r, d) {
+  const q = r.run?.boxed ? r.run.q : null; if ((d.boxed ?? null) === q) return;
+  d.boxed = q; packLoad(d.ride, q ? [{ key: q.key, kind: 'parcel', at: ['rack', 'cargo'].find(s => d.ride.userData.decks?.[s]) ?? 'back', size: q.size, kg: 1 }] : []);
+}
 function drawRiders(dt) {
   const now = performance.now(), you = activities.standing() ?? bike;
   activities.circle.fresh(dt);
@@ -4088,7 +4094,7 @@ function drawRiders(dt) {
     if (down === 'at') {                                // off the bike at a venue: it stands where they left it, they walk about
       const a = r.at;
       const [x, z] = a.walk, youFar = Math.hypot(you.x - x, you.z - z), t = offBike(a), held = activities.holding(r), S = d.me.userData.life, aim = activities.shooting(r);
-      leant(a, d.ride);
+      leant(a, d.ride); boxOn(r, d);
       const toYou = Math.atan2(you.x - x, you.z - z), going = S.speed > 0.5 || a.leaving, dancing = a.dance && partyNow && Math.hypot(x - a.stand[0], z - a.stand[1]) < 0.2;
       const yours = !going && !a.dance && youFar < 6 && (a.hub ? activities.eyeing(r) || !!held : a.face == null);
       // What they watch: you when it's you they have to do with; whoever is talking; else, by turns, you if you're by them, and what is about.
@@ -4117,7 +4123,7 @@ function drawRiders(dt) {
     d.pose.wave = wt < 1.7 ? Math.min(1, wt / 0.3, (1.7 - wt) / 0.35) : 0; d.pose.waveT = wt;
     Object.assign(d.pose, { x: r.x, y: r.y, z: r.z, heading: r.heading, pitch: r.pitch, lean: r.lean, steer: r.steer, crank: r.crank,
       vx: Math.sin(r.heading) * r.v, vz: Math.cos(r.heading) * r.v, stand: r.pitch > 0.08 && r.pedalling ? 1 : 0 });
-    poseBike(d.ride, d.pose, r.pedalling, dt);
+    poseBike(d.ride, d.pose, r.pedalling, dt); boxOn(r, d);
   });
   activities.film.tidy();
 }
@@ -4484,7 +4490,7 @@ function riderEvents(list) {
     if (meetups.event(e)) continue;
     if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') e.r.waveAt = performance.now();
-    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || (MAP_ID === 'fourwinds' && Math.random() < 0.08 && GOSSIP[Math.floor(Math.random() * GOSSIP.length)]) || e.text}”`, 3);   // now and then it's your clothes they notice
+    if (e.kind === 'say') toast(`${e.r.name}: “${(e.r.run?.boxed && freight.ridingWords(e.r.run.q, Math.floor(Math.random() * 3))) || (Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || (MAP_ID === 'fourwinds' && Math.random() < 0.08 && GOSSIP[Math.floor(Math.random() * GOSSIP.length)]) || e.text}”`, 3);   // now and then it's your clothes they notice
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
     questRiderEvent(e);
@@ -4958,11 +4964,13 @@ function placeOnFoot(x, z) {
   if (theirs) return put(theirs.whose, 'checks it out', () => checkOut(theirs.build, theirs.whose));
   const G = world.GARAGE;
   if (toHang(state).length && [G.door, G.shed.bench, G.shed.couch].some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 2.6)) return put('Home', `hangs ${legendNames()}`, hangUp);
-  const w = talkTo(x, z);
+  const w = talkTo(x, z), deal = dealAt(x, z), does = deal && `${deal.job ? 'picks' : 'hands'}${deal.label.slice(4)}`;
   if (benchAt(w)) return { ...put(world.WORKSHOPS[w].name, 'talks to Dana', () => activities.menu(world.WORKSHOPS[w].name, [
+    deal && { label: deal.label[0].toUpperCase() + deal.label.slice(1), go: deal.go },
     !state.trouble && { label: `Talk to ${keeperName(w)}`, go: () => talkAtCounter(w) },
     { label: state.trouble ? `Get the ${troubleName(state.trouble)} sorted` : 'The shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }, { ...BENCH_ROW, go: danasBench }].filter(Boolean))), shop: () => openParts('shop') };
-  if (w >= 0) return { ...put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : state.parcels.some(q => q.to === w) ? `hands the parcel to ${keeperName(w)}` : `talks to ${keeperName(w)}`, () => state.trouble ? openParts('shop') : talkAtCounter(w)), shop: () => openParts('shop') };
+  if (deal) return { ...put(freight.placeOf(deal.id).name, does, deal.go), shop: deal.into, shopSay: 'Go into the shop' };
+  if (w >= 0) return { ...put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : `talks to ${keeperName(w)}`, () => state.trouble ? openParts('shop') : talkAtCounter(w)), shop: () => openParts('shop') };
   const folk = nearFolk(x, z);
   if (folk) { const o = folkOffer(folk); return put(folk.name, o.says, o.go); }
   const o = stranger();
@@ -5749,7 +5757,7 @@ function readPad() {
   if (tri && triWas && triOff && triNow - triAt > 250) { triOff = false; if (!busy && !settings.isOpen() && stepOff()) { triWas = tri; triAt = 0; return null; } }
   if (tri && !triWas) { triOff = gearLoose(); triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && (Math.hypot(bike.vx, bike.vz) < 2.5 || triOff || rollingOffer()); }
   if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || overSprint()) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
-  if (nav.square && !busy && !settings.isOpen() && atCounter()) { nav.square = false; openParts('shop'); }   // Square at a counter: the shop
+  if (nav.square && !busy && !settings.isOpen() && atCounter()) { nav.square = false; intoShop(); }   // Square at a counter: the shop
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
   triWas = tri;
   if (left && !busy && !settings.isOpen() && lampTime()) { lampPress(); left = nav.left = false; padRepeat.left = Infinity; }   // after dark its left is the headlamp's; the right still does the action
@@ -5766,6 +5774,10 @@ function readPad() {
     drag, l3Held: B(10) > 0.5, squareHeld: B(2) > 0.5, pad };
 }
 const rumble = createRumble(() => state.settings);
+handing = createFreightMesh({ scene, bike, bikeMesh: () => bikeMesh, me: () => activities.walker(), at: key => packed(state, resolve(state.build)).find(t => t.key === `parcel:${key}`)?.at,
+  keeper: w => yards[w]?.keeper ?? trading?.all.find(q => q.P.shop === w)?.me ?? null, ground: (x, z) => world.height(x, z), sound, bump: () => rumble(padNow, 0.35, 0.5, 90), landed: () => stackLoad() });
+activities.setParcels((x, z) => { const o = dealAt(x, z); return o && typeof o.id !== 'number' ? { name: freight.placeOf(o.id).name, say: `${o.job ? 'picks' : 'hands'}${o.label.slice(4)}`, place: true, go: o.go, shop: o.into, shopSay: 'Go into the shop' } : null; });
+const freightCard = createFreightCard({ map: minimap.map, fog, state });
 
 // The headlamp after dark (lamplight.js): d-pad left, L, or a tap on the line that says so, on the bike and walking about. Not in a told story, whose scenes have lights of their own.
 const lampTime = () => nightNow > DARK && !JUST_KEN && (!second || BARE && !second.holds) && !crash && !mounted.up() && !skating.on() && (activities.strolling() || !activities.busy());
@@ -5773,15 +5785,16 @@ function lampPress() {
   looked('lamp'); sound.tick?.();
   if (switchLamp(state) && !activities.busy()) refit(); else save();
 }
-const promptEl = document.getElementById('prompt'), shopBtn = Object.assign(document.createElement('button'), { onclick: () => atCounter() && openParts('shop') });
+const promptEl = document.getElementById('prompt'), shopBtn = Object.assign(document.createElement('button'), { onclick: () => atCounter() && intoShop() });
+const intoShop = () => talkTo() >= 0 ? openParts('shop') : dealAt()?.into();
 // The prompt's words, and at a counter the shop beside them, on a button of its own (which can be tapped or clicked too).
 let promptWas = '';
 function promptSays(words, shop) {
-  const talking = shop && speech && sayOn(offersHere().list), key = `${words}|${shop && (padSeen ? 'Square' : touch.active ? '' : 'I')}|${talking}`;
+  const talking = shop && speech && sayOn(offersHere().list), key = `${words}|${shop && (padSeen ? 'Square' : touch.active ? '' : 'I')}|${!!shop?.into}|${talking}`;
   if (key === promptWas) return;
   promptWas = key;
   promptEl.innerHTML = talking ? '' : promptly(words);           // while they talk, the button goes on with that and its name is there
-  if (shop) { shopBtn.innerHTML = promptly(padSeen ? 'Square: shop' : touch.active ? 'Shop' : 'I: shop'); shopBtn.className = talking ? 'solo' : ''; promptEl.append(shopBtn); }
+  if (shop) { shopBtn.innerHTML = promptly((w => padSeen ? `Square: ${w}` : touch.active ? w[0].toUpperCase() + w.slice(1) : `I: ${w}`)(shop.into ? 'go into the shop' : 'shop')); shopBtn.className = talking ? 'solo' : ''; promptEl.append(shopBtn); }
 }
 const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
 const powerEl = document.getElementById('power'), powerFill = powerEl.querySelector('i'), shiftEl = document.getElementById('shift');
@@ -6476,14 +6489,55 @@ function pausedStill() {
 // Your builds, the last one worked on first, for the card at your shed: [[bike, its place in the garage]].
 const unfinished = () => builds(state).map(b => [b, state.garage.indexOf(b)]);
 // Parcels for this workshop are handed over at the door, whether you came to talk or to shop.
-function handParcels(at) {
-  const here = state.parcels.filter(q => q.to === at);
-  if (!here.length) return;
+function handParcels(at, show = false) {                // show: seen done, where you stand (freightMesh.js)
+  const here = state.parcels.filter(q => q.to === at), P = freight.placeOf(at);
+  if (!here.length || !P) return;
+  if (show) { const on = packed(state, resolve(state.build)); here.forEach((q, n) => handing.take(q, at, on.find(t => t.key === `parcel:${q.key}`)?.at, n)); }
   const pay = here.reduce((n, q) => n + q.pay, 0);
   state.parcels = state.parcels.filter(q => q.to !== at);
   state.jobsDone.push(...here.map(q => q.key));
-  earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
-  if (Math.floor(state.jobsDone.length / 2) > Math.floor((state.jobsDone.length - here.length) / 2)) thanks(BARE ? keeperName(at) : world.WORKSHOPS[at].name);   // every second one
+  for (const q of here) freight.arrived(state, q);             // and it goes on their shelf
+  stackLoad();
+  earn(pay, `Delivered ${here.length === 1 ? freight.nameIt(here[0]) : here.length + ' parcels'} to ${P.name}.`);
+  if (Math.floor(state.jobsDone.length / 2) > Math.floor((state.jobsDone.length - here.length) / 2)) thanks(BARE && P.keeper ? keeperName(at) : P.name);   // every second one
+}
+function onParcel(job) {
+  const to = freight.placeOf(job.to);
+  state.tracked = `parcel:${job.key}`;
+  missionsAt = -1;
+  setWaypoint({ x: to.x, z: to.z });
+}
+// Parcels at a counter (freight.js): with one waiting, the button picks it up and the shop is a button of its own beside it (Finn, 2027-01-01: "there should be a button like that's like pick up parcel, and another button that's
+// like go into shop is what I mean"). The bike shops, and the corner store, the disc shop and the slingshot shop too. Off in the stories that aren't about riding round as you like.
+const freightOn = () => (!SECOND || BARE) && !JUST_KEN && !state.trouble && repairs.fixed(state, 'phone') && (HURRY || BARE || !learning(state));
+const counterBy = (x = bike.x, z = bike.z) => { const w = talkTo(x, z); return w >= 0 ? w : freightOn() ? freight.specialAt(x, z) ?? -1 : -1; };
+let holdsAt = -1, holdsNow = 0;
+const freightRoom = () => { const now = performance.now(); if (now - holdsAt > 400) { holdsAt = now; holdsNow = roomOf(state, bagRoom(resolve(state.build))); } return holdsNow; };
+// What there is to do with parcels where you are: { id, label, go, job (one to pick up) }, or null.
+function dealAt(x = bike.x, z = bike.z) {
+  const id = counterBy(x, z); if (id === -1 || !freightOn()) return null;
+  const here = state.parcels.filter(q => q.to === id), into = () => typeof id === 'number' ? openParts('shop') : (handParcels(id), activities.openShop(id === 'store' ? undefined : id === 'disc' ? 'discs' : 'club'));
+  if (here.length) return { id, into, label: `hand over ${here.length > 1 ? `${here.length} parcels` : here[0].what ? `the ${freight.nameIt(here[0]).replace(/^a /, '')}` : 'the parcel'}`, go: () => { handParcels(id, true); keeperSays(id, freight.gotWords(here[0])); } };
+  const job = freight.jobs(id, state).find(j => freight.roomFor(state, j, freightRoom()));
+  return job ? { id, into, job, label: `pick up ${freight.nameIt(job)} for ${freight.nameOf(job.to, state)}`, go: () => pickUp(id, job) } : null;
+}
+function keeperSays(id, text) {
+  const P = freight.placeOf(id), name = P.keeper ? keeperName(id) : 'whoever’s on the till', [x, z] = P.keeper ?? P.door;
+  answer(name[0].toUpperCase() + name.slice(1), P.name, text, 6, { x, z }, false, { spoken: true });
+}
+function pickUp(id, job) {
+  const q = freight.aboard(state, job);
+  handing.give(q, id); onParcel(q); keeperSays(id, freight.givenWords(q, state)); stackLoad(); save();
+}
+function freightFrame(dt) {
+  const me = activities.standing(), x = me?.x ?? bike.x, z = me?.z ?? bike.z;
+  handing.frame(dt, x, z); activities.armful(handing.armful());
+  couriers.step(dt, { x, z });
+}
+// The little map of where it goes, while the button offers one. Every frame, whatever is open: a menu over it puts it away.
+function freightMap() {
+  const me = activities.standing(), x = me?.x ?? bike.x, z = me?.z ?? bike.z, free = !speech && !bigmap.isOpen() && !settings.isOpen() && !workshop.isOpen() && !photo.busy() && (me ? activities.strolling() : atCounter());
+  freightCard.show(free && dealAt(x, z)?.job || null, x, z);
 }
 // What the shopkeeper says this time (shopkeep.js hello): a story's own people have lines of their own.
 function counterWords(at) { if (repairs.on(state)) { const who = repairs.CHAPTER.counters?.[at]; state.work.counter = who ? { shop: at, text: repairs.chat(state, who, true) } : null; } }
@@ -6495,7 +6549,7 @@ function talkAtCounter(w) {
   answer(name[0].toUpperCase() + name.slice(1), world.WORKSHOPS[w].name, `“${window.yearCounter?.(w) ?? hello(w, state)}”`, 11, { x, z }, false, { spoken: true });
   save();
 }
-const atCounter = () => talkTo() >= 0 && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
+const atCounter = () => (talkTo() >= 0 || !!dealAt()) && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
 const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return nearWorkshop(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike
 // The nearest place Story mode lets you at the bike, for a lesson that wants one: your shed or a workshop. here: you are at it.
 // what: 'home' for what is only done at your shed, 'wheels' for what wants a truing stand (yours has one, or comes to have, loot.js).
@@ -6649,7 +6703,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT' && !e.repeat && !offTheBars() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     ringBell();
   }
-  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts(atCounter() && !workshop.isOpen() ? 'shop' : undefined);
+  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) { if (atCounter() && !workshop.isOpen()) intoShop(); else openParts(); }
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
   if (bigmap.isOpen() && !bigmap.wide() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
   if (bigmap.isOpen() && !bigmap.wide() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
@@ -7694,8 +7748,10 @@ function offersHere(felt = false) {                // felt: pressAt's asking, no
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
-  const till = talkTo();
-  if (till >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : state.parcels.some(q => q.to === till) ? `hand the parcel to ${keeperName(till)}` : `talk to ${keeperName(till)}`, () => state.trouble ? openParts('shop') : talkAtCounter(till), { note: world.WORKSHOPS[till].name, direct: true, counter: !state.trouble });
+  const till = talkTo(), deal = slow && out ? dealAt() : null;
+  if (deal && !all.length && !benchAt(till)) return { list: [{ label: deal.label, go: deal.go, direct: true, counter: true }], ask: false };
+  if (deal) add(deal.label, deal.go, { note: freight.placeOf(deal.id).name, direct: true, counter: true });
+  else if (till >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : `talk to ${keeperName(till)}`, () => state.trouble ? openParts('shop') : talkAtCounter(till), { note: world.WORKSHOPS[till].name, direct: true, counter: !state.trouble });
   if (benchAt(talkTo())) add(BENCH_ROW.label, danasBench, { note: BENCH_ROW.note, card: true });
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
   if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
@@ -7976,6 +8032,7 @@ if (SECOND || HURRY && /^(frame|wake|down)/.test(state.hurry?.step ?? 'frame') |
 if (awake()) sound.start();
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
+  freightMap();
   { const c = !!covered(); if (c !== wasCovered) document.body.classList.toggle('covered', wasCovered = c); }      // a screen is up: what the ride and the story say waits under it (screens.css)
   { const up = activities.walker()?.position ?? bike; world.feetAt(up.y, up.x, up.z); }   // up on a bridge over a gap, or down in the gully under it
   sharpen();
@@ -8338,7 +8395,7 @@ renderer.setAnimationLoop(now => {
   stuckFor = bike.surface === 'water' && !magic.skimming || (trying && !railed && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const stuck = stuckFor > 3, offer = offerWords();
   promptSays(offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
-    : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '', !!offer && atCounter());
+    : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '', !!offer && atCounter() && (dealAt() ?? true));
   promptEl.classList.toggle('show', (!!offer && (!((speech || second?.S.saying) && sayOn(offersHere().list)) || atCounter())) || stuck);   // the button goes on with what is being said: its name is there
   moveChairs(now);
 

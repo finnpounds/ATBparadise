@@ -28,10 +28,11 @@ import { prize } from './loot.js';
 import * as US from './units.js';
 import { LESSONS as BENCH, ALL_PAY, ALL_LUBE, ALL_SAID, AIR, apart } from './lessons.js';
 import { quest, paid } from './pay.js';
+import { placeOf } from './freight.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
 const coop = WORKSHOPS[0], shop = WORKSHOPS[SHOP], mo = person('mo');
-const keeper = w => ({ x: w.keeper[0], z: w.keeper[1] });
+const keeper = w => w.keeper ? { x: w.keeper[0], z: w.keeper[1] } : { x: w.x, z: w.z };
 // The sprint nearest the co-op: the first one Hal sends you down.
 const first = SEGMENTS.filter(s => !s.lap).sort((a, b) => Math.hypot(a.pts[0] - coop.x, a.pts[1] - coop.z) - Math.hypot(b.pts[0] - coop.x, b.pts[1] - coop.z))[0];
 const short = name => name.replace(/ sprint$/, '');
@@ -93,8 +94,8 @@ const TOWN_STORY = [
     say: `Hal here, on the phone. Not bad for a first go, I could see the dust. Don't come back. Look in your bag: I put a passport in it while you were doing your chain. Every corner of these islands has somebody who knows it, and they'll send you to the good bits: what's hidden, who sells what, where to sit. See three things for one of them and they stamp it. Start with whoever's nearest, the star knows.` },
 
   { id: 'parcels', who: 'Hal', chapter: 'Odd jobs', goal: 'Deliver a parcel', count: more('jobs', 1),
-    where: (s, at) => { const p = s.parcels?.[0], w = p ? WORKSHOPS[p.to] : [...WORKSHOPS].filter((w, i) => !w.hidden || s.known.includes(i)).sort((a, b) => Math.hypot(a.x - (at?.x ?? 0), a.z - (at?.z ?? 0)) - Math.hypot(b.x - (at?.x ?? 0), b.z - (at?.z ?? 0)))[0]; return keeper(w); },
-    say: `Me again. Any workshop has parcels on the notice board, on its Shop tab. Take one that's going your way. The star's on the nearest board, and then on whoever's waiting. It's how I got to know everybody. It's mostly how they got to know each other.` },
+    where: (s, at) => { const p = s.parcels?.[0], w = p ? placeOf(p.to) ?? WORKSHOPS[0] : [...WORKSHOPS].filter((w, i) => !w.hidden || s.known.includes(i)).sort((a, b) => Math.hypot(a.x - (at?.x ?? 0), a.z - (at?.z ?? 0)) - Math.hypot(b.x - (at?.x ?? 0), b.z - (at?.z ?? 0)))[0]; return keeper(w); },
+    say: `Me again. Any shop has a parcel for some other shop. Ride up and they'll hand you one. The star's on the nearest shop, and then on whoever's waiting. It's how I got to know everybody. It's mostly how they got to know each other.` },
   { id: 'hidden', who: 'Hal', goal: 'Discover a hidden workshop', count: more('hidden', 1, WORKSHOPS.filter(w => w.hidden).length), where: shedNear, pay: 8,
     say: `Half the sheds out there aren't on any map. Old builders, hiding from their landlords. The landlords died years ago. Nobody's told them, because nobody can find them. I've put the star about where I'd look.` },
 
@@ -189,7 +190,7 @@ const ISLAND_STORY = !isle ? [] : [
   ...(hut ? [{ id: 'hut', who: 'Hal', goal: `Look in at ${hut.name}`, where: () => keeper(hut), near: () => keeper(hut), pay: 2,
     say: (pad, touch) => `While you're up there, ${hut.name} is just off the top. Every shed out on the trails sells something different, and their Shop tab has the weather coming. ${B(pad, touch, 'Triangle', 'Act', 'Enter')} by the shopkeeper.` }] : []),
   { id: 'parcels', who: 'Hal', goal: 'Deliver a parcel', count: more('jobs', 1),
-    say: `Caps don't grow on trees. The notice board on my Shop tab has parcels for the shacks round the island. Take one, and the star shows you where it goes.` },
+    say: `Caps don't grow on trees. There's always a parcel at my counter for one of the shacks round the island. Take it, and the star shows you where it goes.` },
   ...(kiosk ? [{ id: 'hidden', who: 'Hal', chapter: 'Off the map', goal: 'Find the hidden kiosk on Ledge Point', count: more('hidden', 1, 1), pay: 4,
     where: () => ({ x: kiosk.x + (coop.x - kiosk.x) * 0.1, z: kiosk.z + (coop.z - kiosk.z) * 0.1 }),
     say: `Not every shed is on the map. There's a kiosk out on Ledge Point, on the slickrock, that sells hubs and brakes to whoever finds it. Ride round out there till you do.` }] : []),

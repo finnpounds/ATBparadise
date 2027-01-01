@@ -1518,7 +1518,8 @@ if (!process.env.MAP) {
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; the oil on a chain goes, and nothing wears.
 {
-  const { shelf, freeBin, jobs, rolled, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
+  const { jobs, routes, placeOf, aboard, arrived, broughtIn, hobbyShelf, roomFor, nameIt, givenWords, SPECIAL } = await import('./src/freight.js');
+  const { stocks, shelf, freeBin, rolled, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
   const save = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])), free: false, odo: 0, lubed: 0,
     parcels: [], bins: {}, bought: [], jobsDone: [], known: [0] });
   const state = save();
@@ -1529,8 +1530,23 @@ if (!process.env.MAP) {
     expect(sale.length >= 2 && sale.every(o => sells(i).includes(o.slot) && o.price > 0 && ALL[o.slot].some(q => q.id === o.id)), `${w.name} has a bad shelf`);
     expect(bin && ALL[bin.slot].some(q => q.id === bin.id), `${w.name} has no free bin`);
     for (let a = 0; a < 16; a++) for (const r of [6, 10, 14]) expect(surfaceAt(w.x + r * Math.sin(a * Math.PI / 8), w.z + r * Math.cos(a * Math.PI / 8)) !== 'water', `${w.name} is on the water's edge`);
-    expect(board.every(j => j.to !== i && WORKSHOPS[j.to] && j.pay > 0 && j.size >= 1 && j.size <= 3), `${w.name} has a bad job`);
+    expect(board.every(j => j.to !== i && placeOf(j.to) && j.pay > 0 && j.size >= 1 && j.size <= 3), `${w.name} has a bad job`);
   });
+  // Parcels (Finn, 2027-01-01): a shop sends another only what that one stocks, what a hobby shop sends the store is for sale there, what arrives is on the shelf, and a parcel out of an older save is still good.
+  {
+    const ids = [...WORKSHOPS.keys(), ...SPECIAL].filter(placeOf), bare = ids.filter(i => !routes(i).length).map(i => placeOf(i).name), s = { ...save(), gear: { discs: [], slings: [] } }; let sent = 0;
+    expect(!bare.length, `nothing to carry from ${bare.join(', ')}`);
+    for (const i of ids) for (const o of routes(i)) { sent++;
+      if (typeof o.to === 'number' && o.pick.length) expect(WORKSHOPS[o.to].kind !== 'maker' && o.pick.every(p => stocks(o.to, o.slot).includes(p)), `${placeOf(i).name} sends ${WORKSHOPS[o.to].name} ${o.what} it doesn't stock`); }
+    for (const i of ids) for (const j of jobs(i, s)) {
+      expect(roomFor({ parcels: [] }, j, 0) && j.what && givenWords(j, s).length < 130, `a parcel from ${placeOf(i).name} can't be taken`);
+      const q = aboard(s, j); s.parcels = []; arrived(s, q);
+      if (q.parts.length && typeof q.to === 'number') expect(q.parts.every(([, id]) => broughtIn(q.to, s).some(o => o.id === id && o.price > 0)), `${q.what} brought to ${placeOf(q.to).name} isn't on the shelf`);
+      if (q.parts.length && q.to === 'store') expect(q.parts.every(([, id]) => hobbyShelf(s).some(h => h[1] === id)), `${q.what} brought to the store isn't on the shelf`);
+    }
+    const old = { key: '3-0-1', to: 0, size: 2, pay: 9 }; arrived(s, old); expect(nameIt(old) === 'a parcel' && placeOf(old.to) === WORKSHOPS[0], 'a parcel from an older save should still be good');
+    console.log(`Parcels: ${sent} ways to send one between ${ids.length} places.`);
+  }
   // Lights (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights"): every
   // light is drawn with a lens and a beam, some workshop sells them, and five are lost in the woods on every map.
   {

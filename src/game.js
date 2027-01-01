@@ -52,7 +52,7 @@ const fresh = () => ({
   lube: 0,         // bottles of chain lube carried
   lubed: 0,        // metres left of the last application
   boost: 0,        // seconds of coffee left
-  parcels: [],     // deliveries in the saddlebag: { key, to, size, pay }
+  parcels: [],     // deliveries in the saddlebag: freight.js says what is in one
   bins: {},        // workshop index -> the restock whose free bin has been taken
   bought: [],      // shelf items already bought, by key
   jobsDone: [],    // deliveries made, by key

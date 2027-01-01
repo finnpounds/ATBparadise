@@ -26,6 +26,7 @@ import { SHOTS } from './shotspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
+import { hobbyShelf } from './freight.js';
 import { turnOf, dyeOf, stampOf, giveStamp, STAMPS, STAMP_NAMES, inksOf, PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, cameraOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS, LOCALS, LOCAL_IDS } from './birds.js';
 import { ahead, reaches, strikes, lies, basketBy, EACH, REACH as ARM } from './baskets.js';
@@ -858,6 +859,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       if (F && s < 0) { hand.lerp(shoulder.clone().add(V(...F.at).multiplyScalar(k)), F.w); if (tossed.held) me.localToWorld(tossed.from.copy(hand)); }
       // A slingshot or gun up on foot (handsFirst): the left hand out along the aim with it, the right back at the bands or on the stock.
       if (o.barrow && !o.sit) hand.lerp(V(s * 0.27 * k, 0.8 * k, 0.4 * k), 1);
+      if (o.box && !o.sit) hand.lerp(V(s * 0.16 * k, 1.04 * k, 0.4 * k), 1);      // a parcel in both arms (freightMesh.js)
       const G2 = o.aims && !inEyes && !o.sit && !(s > 0 ? o.left : o.what) ? o.aims : null;
       if (G2) {
         const u = Math.sin(G2.pitch), c = Math.cos(G2.pitch), out = s > 0 ? 0.56 : G2.sling ? 0.46 - 0.34 * G2.drawn : 0.2, drop = s > 0 ? 0.1 : G2.sling ? 0.05 : 0.17;
@@ -1205,6 +1207,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   // and chat; if they carry a smoke or a beer you're out of, they hand you one. ✕ by them opens the sesh card (seshCard). Walk off, or
   // get back on, and they ride on.
   let cored = null;                  // main.js: an apple eaten down to the core
+  let parcelBy = null;                // a parcel to pick up or hand over at one of the hobby counters, in place of going in (main.js dealAt)
   let boxBy = null;                  // main.js: (x, z) => what opens the box at your feet (boxes.js), before anything else that is there
   let nearby = null;                 // main.js: (x, z) => { name, go(x, z, yaw) } for a rider you could hang out with here
   let crowd = null;                  // main.js: (x, z) => { name, folk } at a hangout here, the riders within a few metres, or null
@@ -5121,9 +5124,12 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     give: s => { const fs = s.fishing ??= freshFishing(); fs.lures[id] = (fs.lures[id] ?? 0) + l.pack; } })));
   // Two kendamas on a hook by the till; the rest are at Big Cup (kendamas.js).
   const HOOK = Object.entries(KENS).filter(([, k]) => k.where.includes('store')).map(([id, k]) => ({ key: `ken.${id}`, group: 'Kendamas', name: k.name, note: `${k.note} · plays like yours`, price: k.price, once: s => myKens(s).includes(id), give: s => getKen(s, id) }));
+  // Discs and slingshots that somebody, you or a rider, has brought over from the shops that make a living of them (freight.js): a shelf each, while there are any.
+  const broughtHere = () => hobbyShelf(state).map(([kind, id]) => kind === 'disc' ? { key: `in.disc.${id}`, group: 'Discs', name: DISCS[id].name, note: `${DISCS[id].flight ?? ''} · came in by bike`, price: DISCS[id].price, give: s => { s.gear.discs.push(id); } }
+    : { key: `in.sling.${id}`, group: 'Slingshots', name: SLINGS[id].name, note: `${slingNote(SLINGS[id])} · came in by bike`, price: SLINGS[id].price, give: s => { s.gear.slings.push(id); } });
   // A brand of smokes says which island it comes from (snacks.js home); this island's own is first on the shelf.
   const from = o => !o.home ? o : { ...o, note: `${o.home === MAP_ID ? `From right here on ${MAPS[MAP_ID].name}` : `From ${MAPS[o.home].name}`} · ${o.note}` };
-  const stock = a => [...COUNTER, ...TACKLE, ...HOOK].filter(o => a.groups.includes(o.group) && !o.once?.(state)).sort((p, q) => (q.home === MAP_ID) - (p.home === MAP_ID)).map(from);
+  const stock = a => [...COUNTER, ...TACKLE, ...HOOK, ...broughtHere()].filter(o => a.groups.includes(o.group) && !o.once?.(state)).sort((p, q) => (q.home === MAP_ID) - (p.home === MAP_ID)).map(from);
   // In at the door and you are looking at a shelf; L1 and R1 walk to the next one (it was a list of the aisles first, then the aisle, and back out again for another).
   let storeAt = 0;
   function openStore(k = storeAt, sel = 0, again = false) {
@@ -5869,7 +5875,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const small = smallFirst(state, p.x, p.z), told = free && window.day?.offered?.(p.x, p.z).length ? nearby?.(p.x, p.z) : null;   // what a told story wants of you here comes first, at a tee or a range as well (on the bike it does: offersHere)
     const wanted = told && window.day.offered(p.x, p.z)[0]?.side;      // a side mission: before the bench you are right up to and the friend you are looking at, too
     const chest = free && !small && !told ? boxBy?.(p.x, p.z) : null, kitty = free && !bod.pet && !(mode.sink > 0.3) ? cats?.by(p.x, p.z, me.rotation.y) : null, puss = kitty?.looked && !small && !told && !chest ? { name: kitty.name, say: `pets ${kitty.name}`, place: true, go: () => petNow(kitty.take()) } : null,   // the cat you are looking at comes before the shop it lives by
-      ven = free && !small && !told && !chest && !puss && venueAt(p), spot = free && (told ? told : chest ? chest : puss ? puss : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
+      box = free && !small && !told && !chest && !puss ? parcelBy?.(p.x, p.z) : null, ven = free && !small && !told && !chest && !puss && !box && venueAt(p), spot = free && (told ? told : chest ? chest : puss ? puss : box ? box : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
     // couch, the drum or the cooler, it sits you down by the fire.
     const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
@@ -7594,7 +7600,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding, watchPara: w => { paraWatch = w; },   // the paraglider (paraFrame)
     setSmall: s => { small = s; }, playing: () => mode?.play?.name ?? null,   // smallPlay.js
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
-    openShop: sign => { if (!sign) return openStore(); if (sign === 'discs') return openDiscShop(); const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js); none is the corner store, 'discs' the disc shop
+    openShop: sign => { if (!sign) return openStore(); if (sign === 'discs') return openDiscShop(); if (sign === 'club') return openGunShop(); const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js); none is the corner store, 'discs' the disc shop, 'club' the slingshot and bow shop
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     teach: c => { coach = c; },   // whoever has a lesson to give at hole 1's tee, or null (year/lenders.js)
     discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
@@ -7660,6 +7666,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     angling: () => mode?.kind === 'fish',
     smokeEnd: () => me.visible ? meSmoke?.tip ?? null : (window.horseback?.smokeAt() ?? window.skiing?.smokeAt())?.tip ?? null,
     talkingTo: () => mode?.kind === 'menu' && !!mode.who,   // the card you talk to somebody with is up
+    armful: on => { meDo.box = on; },
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
     body: () => (afoot ? me : null),          // the same, seen or not: from your own eyes there is nobody to see
     rising: () => !!mode?.turns?.length, asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)
@@ -7707,7 +7714,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
-    setPicnics: q => { picnics = q; }, sitAtPicnic, hangOnFoot, setNearby: f => { nearby = f; }, setBox: f => { boxBy = f; }, setCats: c => { cats = c; }, petting: () => bod.pet?.cat ?? null, setCored: f => { cored = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setAlong: (f, who) => { comeWith = f; cameWith = who; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
+    setPicnics: q => { picnics = q; }, sitAtPicnic, hangOnFoot, setNearby: f => { nearby = f; }, setBox: f => { boxBy = f; }, setParcels: f => { parcelBy = f; }, setCats: c => { cats = c; }, petting: () => bod.pet?.cat ?? null, setCored: f => { cored = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setAlong: (f, who) => { comeWith = f; cameWith = who; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     circle: jam, setCircle: o => { circleAbout = o; },
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera

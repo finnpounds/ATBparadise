@@ -14,6 +14,13 @@ body #howto .cap { margin-right: 5px; }
 body #prompt button { margin: 0 0 0 26px; padding: 0; background: none; color: inherit; text-shadow: inherit; }
 #howto { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); width: max-content; max-width: 88vw; box-sizing: border-box; text-align: center; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .4s; }
 #howto.up { opacity: 1; }
+/* ---- Where a parcel is going, over the button that picks it up (freightCard.js). ---- */
+#freight { position: fixed; right: 18px; bottom: 218px; transform: translateY(8px); width: 176px; text-align: center; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .25s, transform .25s; font: 600 17px/1.3 var(--print); color: var(--page); text-shadow: var(--shade); }
+#freight.up { opacity: 1; transform: none; }
+#freight canvas { width: 176px; height: 176px; margin-bottom: 4px; border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, .4); }
+#freight b, #freight span, #freight i { display: block; font-style: normal; } #freight b { font-size: 21px; } #freight i { color: #ffd98a; }
+body.in-workshop #freight, body.inwheel #freight { opacity: 0; }
+@media (max-width: 640px), (max-height: 480px) { #freight { right: auto; left: 12px; bottom: auto; top: 76px; width: 116px; font-size: 13px; } #freight canvas { width: 116px; height: 116px; } #freight b { font-size: 16px; } }
 body #howto.plainwords::first-line { font: inherit; text-transform: none; }
 body.touching #howto { bottom: auto; top: 104px; }
 /* What there is to do where you stand on foot, and what is said low down on a lift, a boat, a train. */
