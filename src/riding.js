@@ -138,9 +138,9 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       swing += (lookX * 2.6 - swing) * Math.min(1, dt * 6);
       tilt += (lookY - tilt) * Math.min(1, dt * 6);
       if (from != null) { R.yaw = from; fresh = false; }          // just back on: the chase camera starts where the one on foot was, and swings round behind
-      let turn = travel - bike.steer * 0.5 - swing - R.yaw;
+      let turn = travel + bike.steer * (bike.endo && going > 2 ? 0.7 : -0.5) - swing - R.yaw;   // (round a corner on the front wheel the bars point back out of it: look where the bike does)
       turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
-      const [pull, still] = FOLLOW[settings().follow] ?? FOLLOW.soft, rate = pull * (still + (1 - still) * Math.min(1, going / 8));
+      const [pull, still] = FOLLOW[settings().follow] ?? FOLLOW.soft, rate = Math.max(bike.endo ? 2 : 0, pull * (still + (1 - still) * Math.min(1, going / 8)));   // (a pivot is quicker than it would follow at a stop: more than half a turn behind, it would go back the other way)
       R.yaw = fresh ? bike.heading : R.yaw + turn * (1 - Math.exp(-rate * dt));
       // The view goes by the slope of the hill, not each lump in it: the bike tips over every one, and a gaze that copied it nodded all the
       // way down a rough descent (Finn, 2026-12-22: "a little too much camera shake going down bumpy terrain"). Eased over about a sixth of a second.

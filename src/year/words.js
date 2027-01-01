@@ -65,7 +65,7 @@ export const MORNING = {
   hal: ['Hal: I could see your lamps from my bed. I’ve had to put up a curtain.'],
   bag: ['Hal: Your bag’s still packed.', 'I’m only here till the list’s done.', 'Hal: And then?', 'Then it all works. Nobody needs me.'],
   tools: ['Hal: Here. These came with the job.'],
-  list: ['Hal: Now turn your list over.'], after: ['This pothole says “not yet”.', 'Hal: Wren said that every time I asked.', 'Hal: Fix the signal and you can take a train to that welder.', 'Hal: But do the lift first. It finally stopped this morning, with Dee on it.'],
+  list: ['Hal: Now turn your list over.'], after: ['This pothole says “not yet”.', 'Hal: Wren said that every time I asked.', 'Hal: Leave that one. She said she’d do it herself.'], next: ['Hal: Fix the signal and you can take a train to that welder.', 'Hal: But do the lift first. It finally stopped this morning, with Dee on it.'],
 };
 export const PIM2 = ['Pim: Race you to the corner!', 'Pim: Which corner?'];
 export const DEE = {
@@ -150,9 +150,10 @@ export const RAIN = {
 export const LIST3 = { head: 'LIFTS', rows: ['The gondola', 'All the other ones'], foot: 'sorry. Edie' };
 export const SNOW = {
   edie: ['Edie: Good morning! Did you sleep?', `Like a log. It’s just like the one in ${TOWN}.`, 'Edie: There’s a co-op house on every island.', 'Edie: A bed, a fire, and bikes. Stay as long as you like.'], news: ['Edie: Frank has some news.'], frank: ['Edie: Give him time.'],
-  list: ['I’m here to borrow a welder.', 'Edie: Oh. We were hoping you’d fix the lifts.'], after: ['And nobody’s fixed them?', 'Edie: We fixed the sleds.', 'Edie: Get the gondola going, and we’ll find you that welder.'],
+  list: ['I’m here to borrow a welder.', 'Edie: Oh. We were hoping you’d fix the lifts.'], after: ['And nobody’s fixed them?', 'Edie: We fixed the sleds.', 'Edie: Get the gondola going, and we’ll find you that welder.', 'I’ll fix it.'],
 };
 export const HUM = {
+  step: 'Go up to it', deep: ['There’s no bottom to it!', 'Edie: There is for me.'],
   hum: ['Edie: Hear that? It wants to go.'], tooth: ['One of the teeth is cracked.', 'Edie: Oh, good. We thought it was Frank.'],
   ferris: ['Edie: Ferris can weld that. Up the river, at the ironworks.'],
 };
