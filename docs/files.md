@@ -518,6 +518,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/pickwheel.js` | Draws the wheel R1 holds up to change what is in your hands (docs/on-foot.md, "The wheel"). quickhands.js says what is in its slots, activities.js runs it. |
 | `src/putting.js` | A putt goes where you point: the line and loft that take a disc to the target, how hard, which pulls go in. Rules only. |
 | `src/discsign.js` | The disc's sign in the corner: how it flies from above, power round it, a few words. `flightOf` and `plainly` need no page. |
+| `src/discbuild.js`, `src/discbench.js` | Building a disc at a disc shop (docs/golf.md): the dials, and the numbers that fly the way you ask, no drawing; and the field from above with its hyzer, flat and anhyzer lines. |
 | `src/discModel.js` | A disc as drawn in the hand, the bag and the air: its rim by its speed, a picture of its own on top. |
 | `src/mountaim.js`, `src/mounted.js` | Shooting from whatever carries you: horse, skis, skateboard, boat, hang glider, paraglider, helicopter, bike. mountaim.js, no drawing: what can be shot from there, where the camera and the hands go (`SEATS`, `holdOf`), which buttons are the gun's meanwhile (`without`). mounted.js: up and away, aiming, the thing in your hands. `mountNow` in main.js says what you are on. |
 | `src/mountarms.js`, `src/gunshapes.js` | Both arms round it on a body with joints out in the world (`armsRound`: skier, horse rider, skater), and the shapes of the slingshots, bows and guns as others see them (`gunShape`, paintball's too). |
