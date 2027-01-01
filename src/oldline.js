@@ -44,6 +44,8 @@ export function stepSignal(sig, clear, dt) {
 }
 export const armAt = sig => 0.86 * sig.k + (sig.bounce > 0 ? 0.1 * Math.sin(sig.bounce * 32) * sig.bounce : 0);      // radians below level
 
+// Bottom Road by the river: [x, z, how high it is there], eased from each to the next; without a height, as the land is.
+const RIVER = [[355, 351], [369, 348.5, 3.9], [384, 348, 3.9], [400, 355, 3.75], [448, 376, 3.6], [476, 384.6, 3.2], [521, 355.5]];
 export const ARCH = { R: 14.4 };                     // the viaduct's one arch
 
 // ---- laying it ----
@@ -74,6 +76,24 @@ export function layOldLine(world) {
     // Under the arch the dry ground is a low bank at its foot, and to either side the gorge is opened out from there up to where it was: any higher and it comes through the stone.
     OLD.bridge = world.layOver(br, (x, z, h, deck, u, v) => { const w = wet(x, z), out = Math.max(0, v - 4.6), inside = Math.abs(u - mid) - ARCH.R - 1.6; if (w) return w.y - 0.6; const bank = rivers[0].y + 0.5 + (out + Math.max(0, inside) * 1.5) * 2.6; return v < 4.6 ? Math.min(h, inside < 0 ? bank : deck - 1.1) : Math.min(h, bank); });
     br.water = rivers[0]?.y ?? 2; clear.push([...br.a, ...br.b, 4.2]);
+  }
+  // Bottom Road goes under it (Finn, 2027-01-01, of this island's tangles: docs/old-line.md; it used to climb the bank and weave over the line): over a shallow ford, along the foot of the bank by the water, through the arch, and up to the farm stand.
+  {
+    const R = world.PATHS.find(p => p.name === 'Bottom Road').pts, near = (x, z) => { let d = Infinity, k = 0; for (let i = 0; i < R.length; i += 2) { const e = Math.hypot(R[i] - x, R[i + 1] - z); if (e < d) [d, k] = [e, i]; } return k; };
+    const i0 = near(...RIVER[0]), i1 = near(...RIVER.at(-1)), pts = [], run = [0]; for (let i = i0; i <= i1; i += 2) { pts.push([R[i], R[i + 1]]); if (i > i0) run.push(run.at(-1) + Math.hypot(R[i] - R[i - 2], R[i + 1] - R[i - 1])); }
+    const marks = RIVER.map(([x, z, y]) => [run[(near(x, z) - i0) / 2], y ?? bare(x, z)]), high = r => { let k = 1; while (k < marks.length - 1 && marks[k][0] < r) k++; const [r0, y0] = marks[k - 1], [r1, y1] = marks[k]; return y0 + (y1 - y0) * ease(clamp((r - r0) / (r1 - r0))); };
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]), WALL = 2.6, EDGE = 2.9, OUT = 13;
+    const by = (x, z) => { let d = Infinity, r = 0, end = false, hill = false; for (let i = 0; i + 1 < pts.length; i++) { const [ax, az] = pts[i], dx = pts[i + 1][0] - ax, dz = pts[i + 1][1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)), e = Math.hypot(x - ax - dx * t, z - az - dz * t); if (e < d) { d = e; r = run[i] + (run[i + 1] - run[i]) * t; hill = (x - ax) * dz - (z - az) * dx > 0; end = i === 0 && t === 0 || i === pts.length - 2 && t === 1; } } return [d, r, end, hill]; };   // how far off it, how far along, past its end, on the bank's side and not the river's
+    const box = [Math.min(...xs) - OUT, Math.min(...zs) - OUT, Math.max(...xs) + OUT, Math.max(...zs) + OUT];
+    world.fillBank(...box.map(Math.floor), (x, z) => { const [d, r, , hill] = by(x, z); return d < EDGE + (hill ? 4 : 0.6) && r > marks[2][0]; });
+    world.shapeLand(...box, (x, z, h) => {
+      const [d, r, end, hill] = by(x, z), wall = hill || r > marks[5][0]; if (d > (wall ? OUT : EDGE + 3) || end && d > 0.5) return null;
+      const o = along(x, z), over = o.s > 1616 && o.s < 1648, hold = over ? 1 : ease(clamp((Math.abs(o.v) - 3.1) / 1.2)); if (!hold) return null;      // the line's own bed stays, but where the line is a bridge
+      const y = high(r), cut = y + Math.max(0, d - EDGE) * (wall ? WALL : -0.6);
+      if (!wall && r > marks[2][0]) return [hold, cut];
+      return h > cut ? [hold, cut] : d < EDGE + 2 ? [hold * ease(clamp((EDGE + 2 - d) / 2)), y] : null;
+    });
+    for (let i = 0; i + 1 < pts.length; i++) clear.push([...pts[i], ...pts[i + 1], 5]);
   }
 
   // A place beside the line: its own frame has x along the line (east to west when it is on the right, going east) and z toward the line, y from the line's own height there.

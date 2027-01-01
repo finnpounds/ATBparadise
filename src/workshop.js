@@ -325,7 +325,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // The tree (Finn, 2026-12-22: "a few trees of the inventory that are super deep and a few that are really shallow ... more balance and just
   // intuitivity of navigating"). The Bike tab is an area of the bike, then a place on it, then what you have for that place: each area
   // (the strip; AREAS) is a board with a tile a place, showing what is on, and a place (open) lists its parts alone. AREAS go as the
-  // shop's aisles do. The long tabs in PAGED show one heading at a time, by the same strip.
+  // shop's aisles do. The long tabs in PAGED show one page at a time, by the same strip: a heading, or the few that share one (SHARED).
   const EXTRA = { frame: ['paint'], gears: ['shiftHousing'], brakes: ['brakeHousing'] };
   const AREAS = [['round', 'Around the bike', []], ['now', 'This bike', []], ['fit', 'Bike fit', []], ...AISLES.map(([id, name, of]) => [id, name, [...of.filter(q => q !== 'drivetrain'), ...(EXTRA[id] ?? [])]]), ['rigs', 'Saved builds', []]];
   // Bike fit is next to This bike and not under Frames (Finn, 2026-12-23: "bike fit should be easier to find in the menu").
@@ -792,7 +792,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + li(`Cardboard boxes opened · ${state.dropsGot ?? 0}`, `Besides the boxes, ${DROPS} cardboard ones stand about the island at any time, with a part, a kit or a spare in each. Every ${US.feet(EVERY / DROPS)} you ride, one moves on to somewhere else with something else, so going back somewhere is always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
       + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in boxes, from the co-op\'s thrift rack and the bike shop. Wear them on the Rider tab.', (state.closet ?? []).length === CLOTHES.length)
       + head('Trail work')
-      + Object.entries(tally(state)).filter(([k, [, of]]) => k !== 'draw' || of).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended', draw: 'Drawbridges freed' }[k]} · ${done}/${of}`,
+      + Object.entries(tally(state)).filter(([k, [, of]]) => k !== 'draw' || of).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended', draw: 'Drawbridges freed', limb: 'Branches cut back' }[k]} · ${done}/${of}`,
         { deadfall: `Trees down across the trails. A ${TOOLS.saw.name} saws them out; ${JOBS.deadfall.pay} caps each`,
           mud: `Boggy holes in the singletrack. A ${TOOLS.mcleod.name} lays them with stone; ${JOBS.mud.pay} caps each`,
           dig: `Spots flagged for a jump. Dig a table with the ${TOOLS.mcleod.name}; ${JOBS.dig.pay} caps each`,
