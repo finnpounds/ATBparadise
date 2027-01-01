@@ -2023,6 +2023,13 @@ const golfPlot = (site, G) => {
   }
 }
 
+// Nothing in activities.js may take the name of something it imports (2027-01-01: a list named `inside` hid mini golf's `inside`, and a round stopped the game at its first frame; `strike` and `lit` were hidden the same way).
+if (!process.env.MAP) {
+  const code = (await import('node:fs')).readFileSync(new URL('./src/activities.js', import.meta.url), 'utf8'), took = new Set([...code.matchAll(/^import\s[^{;]*\{([^}]*)\}/gm)].flatMap(m => m[1].split(',').map(n => n.trim().split(/\s+as\s+/).pop())).filter(Boolean));
+  const hid = [...code.matchAll(/^ {2}(?:const|let|var|(?:async )?function\*?)\s+(.*)/gm)].flatMap(m => m[0].includes('function') && /^\w+\(/.test(m[1]) ? [m[1].match(/^\w+/)[0]] : [...m[1].matchAll(/(?:^|, )(\w+)(?= = |, \w+ = |;)/g)].map(d => d[1])).filter(n => took.has(n));
+  expect(took.size > 300 && !hid.length, `activities.js hides what it imports: ${hid.join(', ')} (${took.size} names)`);
+}
+
 // Dominoes at the café (BoneSim's rules): the table stands clear outside the café; games always end, no
 // tile is lost or doubled, and Dot (playing out 50 random games per move, without seeing your hand) beats
 // someone who lays a random legal tile well over half the time.

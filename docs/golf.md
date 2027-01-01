@@ -84,6 +84,8 @@ How discs fly and land, throwing, the mini golf ball and courses, the dominoes t
   only ferns and bushes on a plot are taken out. After a Four Winds rebuild run golfspots.mjs again. The camera lifts over a raised lane
   between it and the ball. check.mjs plays the map's own courses. Bikes still ride through the decks. Not felt by Finn: how hard the
   holes are for a person is a guess from a shaky computer player.
+- Mini golf stopped the game at its first frame from about 2026-12-30 to 2027-01-01: the discs left in a basket were kept in a list called `inside` in activities.js, which hid the `inside` that golfFrame gets from minigolf.js. Striking an old camp and the teleport disc's hint were broken the same way.
+  check.mjs now fails if anything at the top of activities.js takes the name of something it imports.
 - Mini golf courses are mown (Finn, 2026-12-23: "Make sure the tall grass doesn't get drawn where the mini golf courses are"): `onGolf(x, z, m)` in venues.js says what is on any course. No meadow grass within 3 m of one, no wildflowers within 1.5. Anything else drawn growing should ask it. Nothing placed moved.
 - Courses drawn by hand (Finn, 2026-12-28, of Story mode's islands: "like are disc courses thought about? there are so many hobbies and that could add real richness to the game"). They were not: but for High Flange's nine, every course came
   from one search (`layCourse` in venues.js), six holes of 45 to 85 m zigzagging over an open field, and of the 30 by the towns one had a tree within 8 m of its line. Now one course on each of the story's six islands is drawn a hole at a time in `discholes.js` (`DRAWN`):

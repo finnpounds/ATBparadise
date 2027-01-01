@@ -21,7 +21,7 @@ import { BEACH } from './beachspots.js';
 import { drawCamps } from './campMesh.js';
 import { CAMPS } from './campspots.js';
 import { createPitching } from './pitching.js';
-import { siteSeats, standing as campHere, strike, woodBy } from './pitch.js';
+import { siteSeats, standing as campHere, strike as strikeCamp, woodBy } from './pitch.js';
 import { SHOTS } from './shotspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
@@ -79,7 +79,7 @@ import { PET, hand as petHand, spine } from './petting.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst, seatFirst } from './views.js';
 import { hasTeleport, canSteer, steer, landAt, onLine, FLIES } from './teleport.js';
-import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked, uses, onHold, isOn, price } from './thingtrees.js';
+import { litCount, nextIn, soFar, treeOf, lit as leafLit, isOpen as treeOpen, unlocked, uses, onHold, isOn, price } from './thingtrees.js';
 import { createKendamaMagic } from './kendamaMagic.js';
 import { quickReach } from './brass.js';
 import { armOf } from './thingtrees.js';
@@ -1675,8 +1675,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     save();
   }
   // ---- Any basket, any time (baskets.js): it catches what you throw in the field or on foot, round or no round, and there it lies till you take it out: on foot with the button, on the bike by riding past it.
-  let inside = [];                                   // { at: the basket, mesh }
-  const inBasket = b => inside.filter(q => q.at === b);
+  let inBaskets = [];                                   // { at: the basket, mesh }
+  const inBasket = b => inBaskets.filter(q => q.at === b);
   function strike(d, was) {                          // the basket a disc has just gone into, or null; off the rest of it, it clanks and flies on
     const s = strikes(d, was); if (!s) return null;
     if (s.hit === 'chains') return s.at;
@@ -1693,18 +1693,18 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const far = Math.hypot(at[0] - from[0], at[1] - from[1]), T = state.things ??= { said: [] };
     sound.chains(); flownOn(far); T.chains = (T.chains ?? 0) + 1; if (far >= 9.1) skill('putt');
     if (stays) {
-      const mine = inBasket(at); if (mine.length >= EACH) { scene.remove(mine[0].mesh); inside.splice(inside.indexOf(mine[0]), 1); }
+      const mine = inBasket(at); if (mine.length >= EACH) { scene.remove(mine[0].mesh); inBaskets.splice(inBaskets.indexOf(mine[0]), 1); }
       const n = Math.min(mine.length, EACH - 1), mesh = discLook(DISCS[id].color), [x, y, z, a] = lies(at, n);
-      tint(mesh, DISCS[id].color, DISCS[id].glow); mesh.position.set(x, y, z); mesh.rotation.set(0.08 * Math.sin(a), a, 0.08 * Math.cos(a)); inside.push({ at, mesh });
+      tint(mesh, DISCS[id].color, DISCS[id].glow); mesh.position.set(x, y, z); mesh.rotation.set(0.08 * Math.sin(a), a, 0.08 * Math.cos(a)); inBaskets.push({ at, mesh });
       inBasket(at).forEach((q, i) => { q.mesh.position.y = lies(at, i)[1]; }); if (d) dropIn(mesh, d);
     }
     return `In the chains, from ${US.feet(far)}`;
   }
   function takeOut(b) {
     for (const q of inBasket(b)) { scene.remove(q.mesh); q.mesh.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
-    inside = inside.filter(q => q.at !== b); sound.pickup();
+    inBaskets = inBaskets.filter(q => q.at !== b); sound.pickup();
   }
-  const discsAt = (x, z) => { const b = inside.length ? basketBy(x, z, ARM) : null, n = b ? inBasket(b).length : 0; return n ? { name: 'The basket', label: n > 1 ? `take your ${n} discs` : 'take your disc', say: 'takes the disc out', small: true, go: () => takeOut(b) } : null; };
+  const discsAt = (x, z) => { const b = inBaskets.length ? basketBy(x, z, ARM) : null, n = b ? inBasket(b).length : 0; return n ? { name: 'The basket', label: n > 1 ? `take your ${n} discs` : 'take your disc', say: 'takes the disc out', small: true, go: () => takeOut(b) } : null; };
   // Lets go of the disc on a line { from, at, yaw, pitch, power, bank, hand, wind }.
   // Steps of arm speed (thingtrees.js): on your own throws; never in a game with or against anybody, nor on a putt.
   const armNow = (putt = false) => putt || versus || fg || mode?.friends ? 0 : armOf(state);
@@ -3330,7 +3330,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   // A shelter that can go up from here, or null for a night under the stars (no kit, or it doesn't fit the bags, or a hammock).
   const pitchable = () => hasKit(state) && !packed(state, carry()) && !SHELTERS[camp(state).shelter]?.hang ? camp(state).shelter : null;
   // Your standing camp somewhere else comes down when you make another.
-  function strikeOld() { if (!camp(state).pitched) return; strike(state); pitching.clear(); }
+  function strikeOld() { if (!camp(state).pitched) return; strikeCamp(state); pitching.clear(); }
   function startCamp({ stars = false, lent = null } = {}) {      // lent: a shelter somebody hands you there, whatever your bags hold
     const kit = stars ? null : lent ?? pitchable();
     const why = !stars && !kit ? packed(state, carry()) : '', spot = !why && campSpot(undefined, !!kit);
@@ -6821,7 +6821,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       ...grouped(DISC_GROUPS, [...myDiscs()].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && (() => { const t = treeOf('disc'), q = nextIn(state, t); return { icon: '🌱', name: `Disc skills · ${litCount(state, t)}/${t.skills.length}`, note: q ? `Next: ${q.say}${soFar(state, q) ? ` · ${soFar(state, q)}` : ''}` : 'All of it, done', go: () => thingTree('disc') }; })(),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && unlocked(state, 'disc', 'warp') && !isOn(state, 'disc', 'warp') && { icon: '🌀', name: 'Teleport disc · off', note: 'Yours, and switched off. Its skill tree switches it on', go: () => thingTree('disc', 'warp') },
-      thingTree && treeOpen(state, 'disc') && gear.discs.length && !unlocked(state, 'disc', 'warp') && { icon: '🔒', name: 'Teleport disc', note: `${lit(state, 'disc', 'throw') ? '' : 'First throw one 100 ft. '}Throw a disc 150 ft and it opens: then you are where it stops${price(state, treeOf('disc'), treeOf('disc').skills.find(q => q.id === 'warp')) ? '. Or buy it with caps' : ''}`, go: () => thingTree('disc', 'warp') },
+      thingTree && treeOpen(state, 'disc') && gear.discs.length && !unlocked(state, 'disc', 'warp') && { icon: '🔒', name: 'Teleport disc', note: `${leafLit(state, 'disc', 'throw') ? '' : 'First throw one 100 ft. '}Throw a disc 150 ft and it opens: then you are where it stops${price(state, treeOf('disc'), treeOf('disc').skills.find(q => q.id === 'warp')) ? '. Or buy it with caps' : ''}`, go: () => thingTree('disc', 'warp') },
       hasTeleport(state) && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Swap' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
         hand: () => { gear.hand = 'disc'; gear.warp = true; }, on: gear.hand === 'disc' && warpOn(), go: () => warpSwitch(true) },
     ], [
@@ -7854,7 +7854,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     ride(dt) {
       if (state.pantry?.pushing) takeBarrow(false);            // nobody pushes a barrow from the saddle
       golfClock += dt; gunClub.tick(dt); rightTargets(dt);
-      if (inside.length) { const b = basketBy(bike.x, bike.z, ARM); if (b && inBasket(b).length) takeOut(b); }   // a hand out as you ride by
+      if (inBaskets.length) { const b = basketBy(bike.x, bike.z, ARM); if (b && inBasket(b).length) takeOut(b); }   // a hand out as you ride by
       if (versus?.kind === 'hang' && versus.foot && !afoot) forfeit();   // back on the bike some other way: they ride on
       nearWeed(bike.x, bike.z, dt);
       nearCap(bike.x, bike.z, dt);
