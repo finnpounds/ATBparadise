@@ -50,9 +50,15 @@ export function complete(build, loose, allowed = () => true, first = () => 0) {
   const b = { ...build };
   const fine = s => s === 'rearMech' ? b.rearMech === 'none' || partOf('frame', b.frame).hanger !== false : s === 'brakes' && b.brakes === 'none' ? true   // both depend on the cassette, which comes later
     : !why(s, partOf(s, b[s]), b) && (s !== 'cassette' || !why('brakes', partOf('brakes', b.brakes), b));
-  const tries = s => {
-    const seen = new Set(), rank = p => (p.id === build[s] ? 1e6 : p.id === 'none' ? -1e6 : first(s, p.id));
-    return PARTS[s].filter(p => allowed(s, p.id)).sort((x, y) => rank(y) - rank(x)).filter(p => { if (!KEYS[s]) return true; const k = keyOf(s, p); return !seen.has(k) && seen.add(k); }).map(p => p.id);
+  // The one the bike has comes first, and mostly goes on: only when it won't are all the others put in order.
+  const tries = function* (s) {
+    const own = PARTS[s].find(p => p.id === build[s] && allowed(s, p.id));
+    if (own) yield own.id;
+    yield* others(s, own);
+  };
+  const others = (s, own) => {
+    const seen = new Set(own && KEYS[s] ? [keyOf(s, own)] : []), rank = p => (p.id === build[s] ? 1e6 : p.id === 'none' ? -1e6 : first(s, p.id));
+    return PARTS[s].filter(p => p !== own && allowed(s, p.id)).sort((x, y) => rank(y) - rank(x)).filter(p => { if (!KEYS[s]) return true; const k = keyOf(s, p); return !seen.has(k) && seen.add(k); }).map(p => p.id);
   };
   const solve = (list, i) => {
     const s = list[i];
@@ -80,12 +86,14 @@ const withOne = (b, s, id, loose, allowed) => complete(b, loose, allowed) ?? (s 
 // Slots free to change: the empty ones, the small hardware, and levers or rotors that aren't there because the brakes had no use for them.
 const looseOf = state => new Set([...offOf(state), ...SHARED.filter(s => s !== 'headlamp'), ...['levers', 'rotors'].filter(s => state.build[s] === 'none')]);
 
+// One name for all the parts of a slot that are alike to the rules (a brake in eleven colors), so that what goes on is asked once for them.
+export const alike = (s, id) => `${s}|${KEYS[s] ? keyOf(s, partOf(s, id)) : id}`;
 // Why a part can't go on the bike in the stand as it is, or ''. Kept until the bike changes: parts alike to the rules get one answer.
 let told = { bike: '', of: new Map() };
 export function stops(state, s, id) {
   const size = s === 'frame' ? misSized(state, { ...state.build, frame: id }, offOf(state))?.join(': ') : id !== 'none' && wrongSize(state, s, id, wheelFor(state.build));
   if (size) return size;
-  const bike = JSON.stringify([state.build, offOf(state)]), k = `${s}|${KEYS[s] ? keyOf(s, partOf(s, id)) : id}`;
+  const bike = JSON.stringify([state.build, offOf(state)]), k = alike(s, id);
   if (told.bike !== bike) told = { bike, of: new Map() };
   if (!told.of.has(k)) told.of.set(k, stopped(state, s, id));
   return told.of.get(k);
