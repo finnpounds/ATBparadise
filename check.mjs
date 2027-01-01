@@ -2010,16 +2010,35 @@ const golfPlot = (site, G) => {
     console.log(`  ${c.name}, the best shot each time: ${line.join(', ')}; ${total} against par ${c.par}`);
     console.log(`    ${shots} shots from the tees: ${(aces / shots * 100).toFixed(1)}% go in, ${(wet / shots * 100).toFixed(0)}% in the water, ${lost} off the felt; the longest a ball stood still before the next shot ${wait.toFixed(1)} s`);
     expect(lost === 0, `a mini golf ball got off the felt at ${c.name}`);
+    // Whoever you play here with (golfbrain.js) gets round, three times over, no wizard and no duffer.
+    { const { REGULARS, think, shaky, togo } = await import('./src/golfbrain.js'), who = REGULARS[c.id], stuck = []; let seed = 11, strokes = 0; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      c.holes.forEach((h, i) => { const left = togo(h); for (let k = 0; k < 3; k++) {
+        let lie = h.tee, n = 0, t = k * 3, done = false;
+        while (!done && n < 12) { n++; const mind = think(h, lie, t, left, who.skill, dice); let b; while (!(b = mind.step(1e3))); const q = shaky(b, who.skill, dice), { ball, t: at } = G.play(h, lie, q.yaw, q.power, t); done = ball.state === 'holed'; if (ball.state === 'water') n++; else lie = [ball.u, ball.v]; t = at + 2; }
+        if (!done) stuck.push(i + 1); strokes += n / 3;
+      } });
+      console.log(`    ${who.name} goes round in ${strokes.toFixed(1)} on average${stuck.length ? `; not in 12 strokes at ${stuck.join(', ')}` : ''}`);
+      expect(stuck.length < 2 && strokes < c.par * 1.45 && strokes > c.par * 0.6, `${who.name} at ${c.name} is hopeless, or never misses: ${strokes.toFixed(1)} on a par of ${c.par}, stuck at ${stuck.join(', ')}`); }
     expect(aces / shots < 0.1, `too many random mini golf shots go in at ${c.name}`);
   }
   if (!process.env.MAP) {
-    // A full meter leaves hard and the felt slows it (Finn, 2026-12-23: "harder shot and slower greens"): 24 m on flat felt in 6.7 s; the cup takes it at any speed.
+    // A full meter leaves hard (Finn, 2027-01-01: "a higher end on power"): 40 m on flat felt in 8.6 s. The cup is a hole (Finn: "actual hole"): a ball at a fair pace
+    // drops to its floor, one hit much too hard jumps it, and one over its edge can ride the rim out again.
     const flatH = { ...CLASSIC[0], hills: [], outline: [[-50, -50], [50, -50], [50, 50], [-50, 50]], cup: [99, 99] };
     const felt = o => G.prep({ ...flatH, ...o });
     const { ball: { v: full }, t: took } = G.play(felt({}), [0, 0], 0, 1);
-    const drop = s => { const h = felt({ cup: [0, 0.3] }), b = G.ballAt(h, [0, 0]); b.state = 'roll'; b.vv = s; for (let k = 0; k < 400 && b.state === 'roll'; k++) G.roll(b, h, 1 / 120); return b.state; };
-    console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt in ${took.toFixed(1)} s; over the cup at 1 m/s the ball is ${drop(1)}, flat out ${drop(G.MAX_SPEED)}`);
-    expect(full > 23 && full < 25 && took > 6.2 && took < 7.2 && drop(1) === 'holed' && drop(G.MAX_SPEED) === 'holed', 'the mini golf ball rolls too far or too short, or the cup lets one go over it');
+    const drop = (s, off = 0) => { const h = felt({ cup: [0, 0.3] }), b = G.ballAt(h, [off, 0]), ev = []; b.state = 'roll'; b.vv = s; for (let k = 0; k < 400 && b.v < 1.2 && G.moving(b); k++) ev.push(...G.roll(b, h, 1 / 120)); return { in: b.state === 'holed', ev }; };
+    const edges = Array.from({ length: 24 }, (_, k) => drop(0.4 + k * 0.1, 0.07));
+    console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt in ${took.toFixed(1)} s; over the cup it drops at 0.8, 1, 2 and 3 m/s (${[0.8, 1, 2, 3].filter(s => drop(s).in).length} of 4) and not flat out; over its edge it ${edges.filter(e => e.in).length ? 'falls in' : 'never falls in'} or lips out (${edges.filter(e => !e.in && e.ev.includes('lip')).length} of ${edges.length} speeds)`);
+    expect(full > 38 && full < 42 && took > 7.8 && took < 9.4, 'the mini golf ball rolls too far or too short');
+    expect([0.8, 1, 2, 3].every(s => drop(s).in && drop(s).ev.includes('cup')) && !drop(G.MAX_SPEED).in && edges.some(e => e.in) && edges.some(e => !e.in && e.ev.includes('lip')), 'the mini golf cup does not take a fair putt, takes one hit far too hard, or never lips one out');
+    // What moves a ball about (golfcourses.js, the big four): a turntable carries one round, a trampoline throws one up and over water, a cannon fires it.
+    const roll = (o, lie, yaw, p) => G.play(felt(o), lie, yaw, p, 0), calm = roll({}, [-0.5, 0], 0, 0.3).ball, spun = roll({ spins: [{ u: 0, v: 2, r: 1, w: 2.6 }] }, [-0.5, 0], 0, 0.3).ball;
+    const over = pads => roll({ water: [{ u0: -5, v0: 2.6, u1: 5, v1: 3.6 }], pads }, [0, 0], 0, 0.5).ball, shot = roll({ pipes: [{ u: 0, v: 2, r: 0.3, max: 12, out: [0, 4], yaw: 0, speed: 3, loft: 3, high: 0.4, time: 1, look: 'cannon' }], water: [{ u0: -5, v0: 3, u1: 5, v1: 5.4 }] }, [0, 0], 0, 0.4).ball;
+    expect(Math.hypot(spun.u - calm.u, spun.v - calm.v) > 0.3 && over([]).state === 'water' && over([{ u: 0, v: 2, r: 0.5, up: 3.4, push: 1 }]).state !== 'water' && shot.v > 5.4 && shot.state !== 'water', 'a turntable, a trampoline or the cannon does not do its work');
+    // Everybody there is to play a round with (golfmate.js): one at each course, no two of a name.
+    const { REGULARS } = await import('./src/golfbrain.js'), names = Object.values(REGULARS).map(r => r.name);
+    expect(Object.keys(GOLF_COURSES).every(id => REGULARS[id]) && new Set(names).size === names.length && Object.values(REGULARS).every(r => r.hi && r.win && r.lose && r.ball), 'a mini golf course has nobody to play with, or two regulars share a name');
   }
 }
 
@@ -6654,7 +6673,7 @@ if (OPEN.includes(MAP_ID)) {
 {
   const { layGolf } = await import('./src/venues.js'), { golfKeep } = await import('./src/golfkeep.js'), { GOLF_COURSES } = await import('./src/golfcourses.js');
   const G = await import('./src/minigolf.js'), sites = layGolf(golfKeep()).slice(1);
-  expect(sites.length === Object.values(GOLF_COURSES).filter(c => c.at && c.map === MAP_ID).length, 'a small mini golf course has no plot');
+  expect(sites.length === Object.values(GOLF_COURSES).filter(c => c.at && !c.late && c.map === MAP_ID).length, 'a small mini golf course has no plot');
   for (const s of sites) {
     const { clear, lift } = golfPlot(s, G), [d, path] = world.nearestPath(s.x, s.z);
     expect(clear && lift < 1.5, `the mini golf course ${s.course.name} is not on clear, level ground`);
@@ -12329,6 +12348,18 @@ for (const [p, ...ends] of JOINTS) expect(ends.every(e => PATHS.some(q => q !== 
 { // The branches over the trails, where the trails and everything else lie in the end (main.js lays them last too).
   const { layLimbs } = await import('./src/ownTrail.js'), l = layLimbs(), was = JSON.stringify(l);
   expect(l.every(b => !world.blocked(b.x, b.z) && surfaceAt(b.x, b.z) === 'dirt') && JSON.stringify(layLimbs()) === was, 'a branch hangs where nothing should, or somewhere else each time');
+}
+{ // The big mini golf courses (golfcourses.js, late), laid last of all as main.js lays them: on clear, level ground, off everything there is, and nothing moved for them.
+  const V = await import('./src/venues.js'), { GOLF_COURSES } = await import('./src/golfcourses.js'), G = await import('./src/minigolf.js'), { bigKeep } = await import('./src/golfkeep.js');
+  const things = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, world.TREES.length, world.ROCKS, world.LOGS, V.GOLF_SITES.map(s => [s.x, s.z, s.yaw])]), had = things(), n = V.GOLF_SITES.length, keep = bigKeep([], []);
+  V.layGolfLate(); const late = V.GOLF_SITES.splice(n); expect(things() === had, 'laying the big mini golf courses moved something'); V.GOLF_SITES.push(...late);
+  expect(late.length === Object.values(GOLF_COURSES).filter(c => c.late && c.map === MAP_ID).length, 'a big mini golf course has no plot');
+  for (const s of late) {
+    const { clear, lift } = golfPlot(s, G), sin = Math.sin(s.yaw), cos = Math.cos(s.yaw), on = (x, z, m) => { const a = (x - s.x) * cos - (z - s.z) * sin, b = (x - s.x) * sin + (z - s.z) * cos; return Math.hypot(Math.max(0, Math.abs(a) - s.width / 2), Math.max(0, -b, b - s.length)) < m; };
+    const hit = [...keep.filter(k => on(k[0], k[1], Math.min(k[2], 8))), ...world.TREES.filter(t => on(t[0], t[1], 2)), ...world.FLOORS.filter(f => on(f.x, f.z, f.r ?? Math.hypot(f.hw, f.hd))).map(f => [f.x, f.z]), ...world.STASHES.filter(q => on(q.x ?? q[0], q.z ?? q[1], 1)).map(q => [q.x ?? q[0], q.z ?? q[1]])];
+    console.log(`\nMini golf: ${s.course.name}, ${s.width.toFixed(0)} by ${s.length.toFixed(0)} m, decks up to ${lift.toFixed(2)} m above the ground, ${hit.length} things on it`);
+    expect(clear && lift < 1.5 && !hit.length, `${s.course.name} is not on clear, level ground: ${hit.slice(0, 4).map(h => h.slice(0, 2).map(v => v.toFixed?.(0))).join(' / ')}`);
+  }
 }
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }

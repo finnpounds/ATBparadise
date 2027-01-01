@@ -42,6 +42,7 @@ import { keyOf, plain } from './likes.js';
 import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
 import { person, keeper as buildKeeper, live, act, letGo as putAway, doing, smokeAt } from './peopleMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
+import { REGULARS } from './golfmate.js';
 import { createStudents } from './students.js';
 import { createSquareLife } from './squareLife.js';
 import * as tours from './tours.js';
@@ -423,6 +424,7 @@ const TROD = [...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...
 tidyLand(TROD);          // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
+if (!SECOND || BARE) venues.layGolfLate();   // and last of all the big mini golf courses, on ground nothing else has wanted (golfcourses.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
@@ -4104,8 +4106,8 @@ function drawRiders(dt) {
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
-      live(d.me, dt, rounds.dress(r, d.me, picnics.seat(r, d.me, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
-        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me), dt), youFar, dt)); rounds.after(d.me, youFar);
+      live(d.me, dt, activities.golfer.dress(r, rounds.dress(r, d.me, picnics.seat(r, d.me, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
+        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me), dt), youFar, dt))); rounds.after(d.me, youFar);
       if (showing && !a.picnic && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), still: !going, lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
       return;
     }
@@ -6000,7 +6002,7 @@ function subtitleFrame(now) {
 function talkCard(name, words) { hush(); speech = { line: lineOf(name, '', words, 9, { passing: true, spoken: true, held: true }) }; sayPiece(); }
 // Somebody's words in a toast ("Dez: “Nice bike.”") are speech too: along the bottom at once if nobody is speaking or only another such
 // was, else let go, since it was only in passing. What is left of it (who hands you what, the button) stays a toast.
-const NAMES = [...ROSTER.map(r => r.name), MATT.name, ...Object.keys(hobbyTowns?.FOLK ?? {}), ...Object.keys(sculpture?.FOLK ?? {}), 'Bunty'].sort((a, b) => b.length - a.length);
+const NAMES = [...ROSTER.map(r => r.name), MATT.name, ...Object.values(REGULARS).map(r => r.name), ...Object.keys(hobbyTowns?.FOLK ?? {}), ...Object.keys(sculpture?.FOLK ?? {}), 'Bunty'].sort((a, b) => b.length - a.length);
 function toast(text, seconds = 4) {
   const h = workshop.isOpen() ? null : wordsIn(text, NAMES);
   if (h) {

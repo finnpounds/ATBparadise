@@ -26,6 +26,7 @@ import { SHOTS } from './shotspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
+import { STANCE, STICK, backswing, createMates, holdClub, holdStick, putterMesh, puttAt } from './golfmate.js';
 import { turnOf, dyeOf, stampOf, giveStamp, STAMPS, STAMP_NAMES, inksOf, PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, cameraOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS, LOCALS, LOCAL_IDS } from './birds.js';
 import { ahead, reaches, strikes, lies, basketBy, EACH, REACH as ARM } from './baskets.js';
@@ -297,8 +298,10 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   // built now; Four Winds' others when they come into sight. ----
   let site = GOLF_SITES[0] ?? null;
   const golfAt = (i, u, v, lift = 0) => { const [x, z] = site.toWorld(i, u, v); return new THREE.Vector3(x, site.holes[i].y + heightAt(site.course.holes[i], u, v) + lift, z); };
+  const ballUp = (i, h, ball) => site.holes[i].y + BALL_R + (ball.state === 'cup' || ball.state === 'holed' ? heightAt(h, ...h.cup) + ball.up : ballY(h, ball));   // how high its middle is; down in the cup, ball.up is under the felt
   const golfLooks = createGolfLooks(scene, GOLF_SITES, ground);
   if (site) golfLooks.now(site);
+  const mates = createMates({ scene, sites: GOLF_SITES, ground, sound, say: (name, words) => toast(`${name}: “${words}”`, 3.2) });
   let golfClock = 0;                                       // the courses' clock, which the ball's maths uses too
   // Your best at a course: { holes: { hole: strokes }, best }. Each course has its own; the Fells' first nine keep what they had.
   const golfRec = (c = site.course) => (state.golf ??= {})[c.id] ??= c.id === 'fells' ? { holes: { ...state.golfHoles }, best: state.golfBest ?? null } : { holes: {}, best: null };
@@ -348,13 +351,10 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   let meDo = { step: 0, moving: 0, sit: false, what: null, lift: 0 };
   const lifted = { t: null, k: 0, seat: null, stand: null };   // sitting down on a chairlift and getting up (liftSeat)
   const meIdle = () => { meDo = { step: 0, moving: 0, sit: false, what: null, lift: 0, full: null }; };
-  // A putter for mini golf, from the hand down to the ball 35 cm in front of the feet.
-  const putter = new THREE.Group();
-  put(new THREE.CylinderGeometry(0.009, 0.009, 0.83, 6), 0x9aa0a6, 0, -0.975, 0.175, putter).rotation.x = -0.437;
-  put(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 6), 0x1e1e1e, 0, -0.66, 0.03, putter).rotation.x = -0.437;   // the grip
-  put(new THREE.BoxGeometry(0.03, 0.03, 0.1), 0x3b3f44, 0, -1.35, 0.35, putter);
+  // A putter for mini golf, held in both hands over the ball (golfmate.js), and whoever you play with.
+  const putter = putterMesh(0x2f5a3a);
   putter.visible = false;
-  arm.add(forFriends(putter));
+  me.add(forFriends(putter));
   const golfBall = put(new THREE.SphereGeometry(BALL_R, 12, 8), 0xffffff, 0, 0, 0);
   golfBall.visible = false; forFriends(golfBall);
   // The kendama (kenMesh.js).
@@ -765,6 +765,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (down) bow(KNEEL.lean * down, KNEEL.drop * down);
     const W = mode?.kind === 'work' ? o.work : null;
     if (W) { bow(W.lean, W.drop, W.z); body.rotation.y += W.turn; }
+    if (o.putt && !inEyes) bow(STANCE.lean * o.over, STANCE.drop * o.over);      // over a putt
     // Dancing at the party (hangouts.js): the knees give on every beat, the hips sway and the shoulders turn with the bar.
     const beatNow = (performance.now() / 1000 * 116 / 60) % 1, dancing = o.dance && !o.sit;
     if (dancing) { body.position.y -= 0.07 * Math.abs(Math.sin(Math.PI * beatNow)); body.rotation.z = 0.09 * Math.sin(Math.PI * (performance.now() / 1000 * 116 / 60) / 2); body.rotation.y = 0.25 * Math.sin(Math.PI * (performance.now() / 1000 * 116 / 60) / 4); }
@@ -826,6 +827,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       if (down) { at(KNEEL.foot[s], down); toe += (s < 0 ? 1.1 : 0) * down; }
       if (T && go < 0.1 && !air && !inEyes) { const A = thrower(s, throwS < 0 ? T.hand : 1, T.pull, T.thru, body.rotation.y); foot.set(A.foot[0] * k, A.foot[1], A.foot[2] * k); toe = A.toe; }
       if (W) foot.set(s * 0.17 * k, 0.07, (s > 0 ? 0.14 : -0.12) * k);
+      if (o.putt) foot.set(s * 0.17 * k, 0.07, 0);
       if (sat) { foot.lerp(V(s * 0.15 * k, 0.07, (0.5 + Math.max(0, 0.46 - seatY) * 0.6) * k), sat); toe *= 1 - sat; }   // sat with the feet out in front
       if (o.kick?.s === s) { foot.lerp(V(o.kick.at[0] * k, o.kick.at[1] * k, o.kick.at[2] * k), o.kick.w); toe *= 1 - o.kick.w; }   // the footbag (pocketPlay.js)
       const flat = bod.lie ? lying(s, bod.lie) : null;
@@ -864,6 +866,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
         hand.lerp(V((s > 0 ? 0.02 : G2.sling ? -0.05 : -0.1) * k, (1.52 + out * u - drop * c) * k, (0.06 + out * c + drop * u) * k), G2.up);
         if (G2.whirl != null && s < 0) hand.lerp(V((-0.12 + 0.05 * Math.sin(G2.whirl * 6.28)) * k, 1.93 * k, (0.08 + 0.05 * Math.cos(G2.whirl * 6.28)) * k), G2.up);
       }
+      if (o.putt?.[s > 0 ? 1 : 0] && !(s > 0 ? o.left : o.what)) hand.set(...o.putt[s > 0 ? 1 : 0]).multiplyScalar(k);
       if (brewed?.[s].w) hand.lerp(brewed[s].at.clone().sub(shoulder).clampLength(0, 0.98 * (UPPER + FORE) * k).add(shoulder), brewed[s].w);   // making a coffee by hand (brewing.js)
       const busy = rolling || s === throwS || rope, meet = o.reach > 0.85 && s === o.reachS;   // meet: at the moment it changes hands, no pocket
       if (rolling) hand = rolling[s > 0 ? 0 : 1];
@@ -1429,7 +1432,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   function playWith(rival, kind, done, from = 0) {
     versus = { name: rival.name, skill: rival.skill, kind, done };
     if (kind === 'disc') { useCourse(0); versus.holes = rivalHoles(HOLES.map(h => h.par), rival.skill); startRound(Math.min(from, HOLES.length - 1)); }
-    if (kind === 'golf') { const { holes } = GOLF_SITES[0].course; versus.holes = rivalHoles(holes.map(h => h.par), rival.skill); startGolf(Math.min(from, holes.length - 1), GOLF_SITES[0]); }
+    if (kind === 'golf') startGolf(Math.min(from, GOLF_SITES[0].course.holes.length - 1), GOLF_SITES[0], { name: rival.name, skill: rival.skill, ball: 0xffe14a, r: rival });
     if (kind === 'range') {
       const lap = 2.6 * Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]);
       versus.time = Math.round(lap / (rival.pace * 0.85) + 5 * (5 - 2 * rival.skill) + Math.round((1 - rival.skill) * 2.5 * Math.random()) * MISS);
@@ -1505,7 +1508,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (mode?.kind === 'club') gunClub.stop();
     if (mode?.kind === 'paint') { paint.stop(); if (afoot) stand(...paintSpot()); }   // back by its sign
     held.material.color.setHex(0xf2c531);
-    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfArrow.visible = false; swingEl.style.display = 'none'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'golf') { mates.end(); putter.visible = golfBall.visible = golfArrow.visible = false; swingEl.style.display = 'none'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     chairG.visible = false;
     tools.visible = false;
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = spit.visible = stove.visible = kd.visible = saw.visible = mcleod.visible = hammer.visible = axe.visible = wrench.visible = loppers.visible = spade.visible = false;
@@ -1874,7 +1877,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   // A hole done, on the line at the top: how it went, and the round so far, against whoever is playing you too.
   function holeSaid(n, par, how) {
     const golf = mode.kind === 'golf', holes = golf ? site.course.holes : HOLES, to = mode.first + mode.strokes.length, sum = l => l.reduce((a, b) => a + b, 0), vs = sum(mode.strokes) - sum(holes.slice(mode.first, to).map(h => h.par));
-    const them = versus?.holes && versus.kind === mode.kind ? `you ${sum(mode.strokes)}, ${versus.name} ${sum(versus.holes.slice(mode.first, to))}` : '';
+    const them = versus?.holes && versus.kind === mode.kind ? golf && versus.holes[to - 1] == null ? `${versus.name} is still putting` : `you ${sum(mode.strokes)}, ${versus.name} ${sum(versus.holes.slice(mode.first, to))}` : '';
     mode.told = `${n === 1 && golf ? 'Hole in one' : word(n, par)}${n <= par ? '!' : ''}\n${[how, mode.strokes.length > 1 || them ? them || `${vs === 0 ? 'level' : vs > 0 ? `${vs} over` : `${-vs} under`} after ${mode.strokes.length}` : ''].filter(Boolean).join(' · ')}`.trimEnd();
     mode.toldT = 4;
   }
@@ -4088,6 +4091,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   }
   // What the buttons do now, along the bottom: only what works at this moment, as the original's prompts do.
   function golfHelp(pad, touch) {
+    if (mode.wait > 0 && mates.on && !mates.on.done) return touch && !pad ? 'Hit: on to the next hole' : `${pad ? '✕' : 'Space'} on to the next hole`;
     if (mode.wait > 0 || mode.ball.state !== 'rest') return '';
     if (touch && !pad) return mode.over ? 'Preview again: back to the ball' : mode.meter ? 'Hit again to hit · Menu cancels' : 'Stick aims · drag to look round';   // the buttons say the rest
     const [hit, back, look, home, aim] = pad ? ['✕', '◯', '△', 'L2', 'Left stick'] : ['Space', 'Esc', '2', 'C', 'A D'];
@@ -4095,15 +4099,21 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (mode.meter) return `${hit} hits · ${back} cancels`;
     return `${hit} starts the swing, again to hit · ${aim} aim${pad ? 's' : ''} (${pad ? 'L1' : 'Q'} fine) · ${pad ? 'the right stick looks' : 'drag to look'} round · ${look} shows the whole hole · ${home} looks along the arrow · ${back} gives up the round`;
   }
-  function startGolf(first, at = site) {
+  // who: somebody to play it with, the course's regular or a rider ({ name, skill, ball }, golfmate.js), against you stroke for stroke.
+  function startGolf(first, at = site, who = null) {
     site = at;
     golfLooks.now(site);
     const { course } = site, { holes } = course;
-    golfAside(first);
     getOff('golf', { first, hole: first, strokes: [], n: 0, wait: 0, next: null, said: '', meter: null, last: null, over: false, wasA: true, wasB: true, step: 0, turn: 0 });
+    if (who) {
+      if (versus && versus.kind !== 'golf') dropHang();
+      versus ??= { name: who.name, skill: who.skill, kind: 'golf' };
+      versus.holes = [];
+      mates.begin(site, who, who.r ? { r: who.r, at: who.r.at?.walk } : null);
+    }
     toGolfHole();
   }
-  const golfAside = hole => park(...site.toWorld(hole, site.course.holes[hole].tee[0], -1.6));   // the bike, in front of a tee
+  const golfAside = hole => park(...site.toWorld(hole, site.course.holes[hole].tee[0] + 2.3, -1.1));   // the bike, to one side of a tee, out of the way of the view up the hole
   // The camera round the ball: the way it looks (yaw, a heading on the hole), raised (rad), how far out (times), and whether it is
   // swinging in behind the arrow (home). The right stick, J L I K or a mouse drag move it; R1 with the stick, U O or the wheel zoom.
   const golfCam = { yaw: 0, up: 0, zoom: 1, drag: null, home: false };
@@ -4121,6 +4131,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   addEventListener('wheel', e => { if (mode?.kind === 'golf') golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(e.deltaY * 0.001))); }, { passive: true });
   function toGolfHole() {
     const h = site.course.holes[mode.hole];
+    golfAside(mode.hole);                          // the bike comes along
     mode.ball = ballAt(h, h.tee);
     mode.n = 0;
     mode.yaw = lookFrom(h, h.tee);
@@ -4128,6 +4139,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     mode.meter = null;
     mode.said = '';
     golfBall.visible = me.visible = putter.visible = true;
+    meDo.putt = puttAt(mode.a = 0); meDo.over = 1;
+    if (mates.on) mates.hole(mode.hole);
     held.visible = false;
     snap = true;
     if (!cardTimer) hideCard();
@@ -4138,9 +4151,10 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     holes[mode.hole] = Math.min(holes[mode.hole] ?? Infinity, n);
     did('minigolf', 1, h.name); skill('mini');
     holeSaid(n, h.par, (how ?? '').replace(/\.$/, ''));
+    if (mates.on) mates.remark(n === 1 ? 'ace' : diff < 0 ? 'under' : how ? 'picked' : null);
     if (n === 1) earn(3, 'Hole in one!');
     else if (diff < 0) earn(1, 'Under par.');
-    mode.wait = 2.4;
+    mode.wait = 2.4; mode.how = (how ?? '').replace(/\.$/, '');
     mode.next = mode.hole + 1 < site.course.holes.length ? 'hole' : 'done';
   }
   function finishGolf() {
@@ -4152,13 +4166,13 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       earn(best == null ? 5 : total < best ? 3 : 1, `${site.course.name}: ${said}.${best == null ? '' : total < best ? ' A new best.' : ` Your best is ${best}.`}`);
     } else toast(`Done: ${said}. Start from hole 1 for a round that counts.`, 6);
     showCard(full ? (best == null || total < best ? 'A new best round!' : `Round done. Best ${rec.best}.`) : 'Start from hole 1 for a round that counts.');
-    if (versus?.kind === 'golf') settle(total, versus.holes.slice(mode.first).reduce((a, b) => a + b, 0), false, 'strokes');
+    if (versus?.kind === 'golf') { const theirs = versus.holes.slice(mode.first).reduce((a, b) => a + b, 0); mates.final(total < theirs ? 'won' : total > theirs ? 'lost' : 'tie'); settle(total, theirs, false, 'strokes'); }
     golfAside(mode.hole);
     getOn();
   }
   const meterPower = m => { const u = (m.t / (METER_SWEEP * meterPace())) % 2; return u <= 1 ? u : 2 - u; };
   // How far a putt may stray, by its power: the strength by 2% either way, and the line by a few degrees when hit hard.
-  const STRAY = [[0.9, 3], [0.75, 1.5], [0.5, 0.75]], either = () => Math.random() * 2 - 1;
+  const STRAY = [[0.9, 1.5], [0.75, 0.7], [0.5, 0.3]], either = () => Math.random() * 2 - 1;
   function golfFrame(dt, aim) {
     const i = mode.hole, h = site.course.holes[i], ball = mode.ball, deg = Math.PI / 180;
     golfClock += dt;
@@ -4166,8 +4180,16 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const pressA = tap('wasA', aim.held), pressB = tap('wasB', aim.b);
     if (pressB && !mode.meter) mode.over = !mode.over;
     const sounds = { rail: () => sound.rail(Math.hypot(ball.vu, ball.vv) / 2), crank: () => sound.clank(), tyre: () => sound.boing(), pipe: () => sound.whoosh(), out: () => sound.whoosh(),
-      post: () => sound.tock(), mover: () => sound.tock(), mill: () => sound.tock(), lift: () => sound.clank(), kick: () => sound.whoosh(), land: () => sound.tock(), loop: () => sound.whoosh(), short: () => sound.tock(), water: () => sound.splash(), cup: () => sound.cup() };
-    if (mode.wait > 0) {
+      post: () => sound.tock(), mover: () => sound.tock(), mill: () => sound.tock(), lift: () => sound.clank(), kick: () => sound.whoosh(), land: () => sound.tock(), loop: () => sound.whoosh(), short: () => sound.tock(), water: () => sound.splash(), cup: () => sound.cup(),
+      rim: () => sound.tock(0.5), pin: () => sound.clank(), pad: () => sound.boing(), fire: () => { sound.boomBeat(3); sound.whoosh(); }, lip: () => { mode.lipped = true; } };
+    const out = mode.wait > 0;                     // you are in, and the hole is over once they are too
+    if (mates.on) {
+      const { knocked } = mates.round(dt, golfClock, ball, { n: mode.n, done: out, yaw: mode.yaw }, camera.position), M = mates.on;
+      if (knocked) { mode.meter = null; mode.bumped = true; }
+      if (M.done && versus?.holes && versus.holes[i] == null) { versus.holes[i] = M.n; if (out) holeSaid(mode.strokes.at(-1), h.par, mode.how); }
+      if (out && !M.done) { mode.wait = Math.max(mode.wait, 1.4); if (pressA) mates.hurry(); }
+    }
+    if (out) {
       bar.style.display = 'none';
       if ((mode.wait -= dt) <= 0) {
         if (mode.next === 'done') return finishGolf();
@@ -4180,15 +4202,17 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       let played = 0;
       for (const e of roll(ball, h, dt, golfClock)) if (sounds[e] && played++ < 3) sounds[e]();
       if (ball.state === 'holed') { golfHoled(mode.n); }
+      else if (ball.state === 'water' && mode.bumped) Object.assign(ball, { u: ball.rest[0], v: ball.rest[1], vu: 0, vv: 0, up: 0, state: 'rest' });   // knocked in: no stroke of yours
       else if (ball.state === 'water') {
-        mode.n++;
+        mode.n++; if (mates.on) mates.remark('water');
         const wet = site.course.id === 'volcano' ? 'In the lava' : 'In the water';
         mode.said = `${wet.toLowerCase()}: one stroke penalty`;
         Object.assign(ball, { u: ball.rest[0], v: ball.rest[1], vu: 0, vv: 0, up: 0, state: 'rest' });
       }
       if (ball.state === 'rest') {
-        const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v);
+        const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v), lipped = mode.lipped; mode.lipped = mode.bumped = false;
         if (!mode.said.startsWith('in the ')) mode.said = `${US.feet(Math.hypot(ball.u - ball.rest[0], ball.v - ball.rest[1]))}, ${US.gap(left)} left`;
+        if (lipped && left < 3) { mode.said = `Lipped out, ${US.gap(left)} left`; if (mates.on) mates.remark('lip'); }
         if (mode.n >= h.par + 3) golfHoled(h.par + 3, 'Picked up.');
         else { mode.yaw = lookFrom(h, [ball.u, ball.v]); camHome(); }   // a fresh aim, at the cup or up the lane to it, and the view in behind it
       }
@@ -4231,16 +4255,27 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const at = golfAt(i, ball.u, ball.v);
     if (!moving(ball) || !mode.base) mode.base = at.clone();
     const b = mode.base;
-    me.position.set(b.x - 0.24 * F[0] - 0.35 * P[0], b.y, b.z - 0.24 * F[1] - 0.35 * P[1]);
-    me.rotation.y = W - Math.PI / 2;
-    me.visible = !fp();                           // crouched behind the ball in first person, not stood beside it
-    if (mode.meter) arm.rotation.z = -meterPower(mode.meter) * 0.75;
-    else if (mode.swing > 0) { mode.swing -= dt; arm.rotation.z = 0.35 * Math.sin((1 - mode.swing / 0.3) * Math.PI / 2); }
-    else arm.rotation.z *= 0.9;
+    const K = riderScale(state.look?.height);
+    const watch = out && mode.wait > 0 && mates.on && !mates.on.done ? mates.on : null;   // in, and they aren't: you step off the felt and look on
+    if (watch) {
+      const [x, z] = site.toWorld(i, h.max[0] + 0.55, Math.max(0.3, h.cup[1] - 0.6)), to = golfAt(i, watch.ball.u, watch.ball.v);
+      me.position.set(x, ground(x, z), z); me.rotation.y = Math.atan2(to.x - x, to.z - z);
+    } else {
+      me.position.set(b.x - STANCE.side * K * F[0] - STANCE.off * K * P[0], b.y, b.z - STANCE.side * K * F[1] - STANCE.off * K * P[1]);
+      me.rotation.y = W - Math.PI / 2;
+    }
+    // Crouched behind the ball in first person, not stood beside it; and not seen when the view goes by right over them.
+    me.visible = !fp() && Math.hypot(camera.position.x - me.position.x, camera.position.z - me.position.z) > 1.7;
+    if (mode.meter) mode.a += (backswing(meterPower(mode.meter)) - mode.a) * (1 - Math.exp(-25 * dt));
+    else if (mode.swing > 0) { mode.swing -= dt; mode.a = 0.5 * Math.sin((1 - Math.max(0, mode.swing) / 0.3) * Math.PI / 2); mode.held = 0.5; }
+    else if (mode.held > 0) mode.held -= dt;
+    else mode.a *= Math.exp(-6 * dt);
+    meDo.putt = watch ? STICK : puttAt(mode.a); meDo.over = watch ? 0 : 1;
+    if (watch) holdStick(putter, K); else holdClub(putter, mode.a, K);
     golfBall.visible = ball.state !== 'pipe' || !!ball.via.lift;   // out of sight in a pipe, but not on a lift
     golfBall.position.copy(at);
-    golfBall.position.y = site.holes[i].y + (ball.state === 'holed' ? heightAt(h, ...h.cup) - 0.04 : ballY(h, ball) + BALL_R);
-    golfLooks.frame(golfClock, dt, camera.position, { site, hole: i, ball });
+    golfBall.position.y = ballUp(i, h, ball);
+    golfLooks.frame(golfClock, dt, camera.position, { site, hole: i, ball, other: mates.on?.ball }); mates.frame(dt, me.position);
     // The meter on the left, with a notch at the last shot's power, and the arrow.
     const aiming = ball.state === 'rest' && mode.wait <= 0 && !mode.over, power = mode.meter ? meterPower(mode.meter) : 0;
     swingEl.style.display = aiming ? 'block' : 'none'; swingEl.style.opacity = mode.meter ? 1 : 0;   // up for the swing
@@ -4286,6 +4321,10 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       // you stay there and watch it roll.
       const rolling = moving(ball);
       follow(b.x - Math.sin(V) * 1.6, b.y + 0.7, b.z - Math.cos(V) * 1.6, rolling ? golfBall.position : before(ball.u, ball.v, 1.1, 0), dt);
+    } else if (watch) {                            // the view goes round behind them
+      const to = golfAt(i, watch.ball.u, watch.ball.v), off = Math.atan2(Math.sin(watch.aim - golfCam.yaw), Math.cos(watch.aim - golfCam.yaw));
+      if (watch.ball.state === 'rest') golfCam.yaw += off * (1 - Math.exp(-3 * dt));
+      orbit(to, to.clone().add(new THREE.Vector3(Math.sin(V) * 0.6, 0.45, Math.cos(V) * 0.6)));
     } else if (moving(ball)) orbit(golfBall.position, golfBall.position.clone().add(new THREE.Vector3(Math.sin(V) * 0.6, 0.35, Math.cos(V) * 0.6)));
     else orbit(at, at.clone().add(new THREE.Vector3(Math.sin(V) * 0.6, 0.45, Math.cos(V) * 0.6)));
     if (mode.toldT > 0) mode.toldT -= dt;
@@ -7100,6 +7139,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       const { at, hole } = g, { course } = at, n = course.holes.length, best = golfRec(course).best;
       return { name: `${course.name}, hole ${hole + 1}`, say: 'plays mini golf', go: () => openGame(`${course.name} · hole ${hole + 1} of ${n}, ${course.holes[hole].name}`, [
         { label: hole ? `Play from hole ${hole + 1}` : `Play the course (par ${course.par})`, note: best != null ? `Best round ${best}` : hole ? 'Aim the arrow, ✕ or Space starts the swing, again to hit' : course.blurb, go: () => startGolf(hole, at) },
+        { label: `Play with ${mates.regular(at).name}`, note: 'A round against the regular here, stroke for stroke', go: () => startGolf(hole, at, mates.regular(at)) },
         ...(hole ? [{ label: `Play all ${n} from hole 1`, note: 'Only a full round counts as a best', go: () => startGolf(0, at) }] : [])]) };
     }
     const ring = BARE || !KENDAMA ? null : near([KENDAMA.x, KENDAMA.z], 5, P) ? { ...KENDAMA, title: DAMA.spot?.title } : DAMA.more.filter(q => near([q.x, q.z], 5, P)).map(q => ({ ...standAt(q), title: q.title }))[0];
@@ -7830,7 +7870,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
         // ◯ or Esc with the meter running cancels the shot (no stroke). Otherwise it gives up the round, but only on a
         // second press within 2.5 s, so a press meant to cancel that lands a moment late doesn't end the round.
         if (mode.over) { mode.over = false; mode.quitAt = performance.now(); return true; }
-        if (mode.meter) { mode.meter = null; arm.rotation.z = 0; mode.quitAt = performance.now(); toast('Shot cancelled. No stroke counted.', 1.5); return true; }
+        if (mode.meter) { mode.meter = null; mode.quitAt = performance.now(); toast('Shot cancelled. No stroke counted.', 1.5); return true; }
         if (mode.ball.state === 'rest' && performance.now() - (mode.giveUpAt ?? -1e9) > 2500) {
           if (performance.now() - (mode.quitAt ?? -1e9) < 600) return true;   // the same press that cancelled, held or bounced
           mode.giveUpAt = performance.now();
@@ -7850,7 +7890,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     },
     // Every frame while riding: the biathlon clock and the flag. Returns words for the HUD, or ''.
     golfLooks,                    // for poking at from the browser console
-    golfTick(dt) { golfClock += dt; gunClub.tick(dt); golfLooks.frame(golfClock, dt, camera.position); turnMills(dt); },   // on a lift, in the air or afloat, where neither ride nor frame is called
+    golfer: mates,                 // the regulars at the mini golf, and a rider's figure while they play it with you
+    golfTick(dt) { golfClock += dt; gunClub.tick(dt); golfLooks.frame(golfClock, dt, camera.position); mates.frame(dt, bike); turnMills(dt); },   // on a lift, in the air or afloat, where neither ride nor frame is called
     ride(dt) {
       if (state.pantry?.pushing) takeBarrow(false);            // nobody pushes a barrow from the saddle
       golfClock += dt; gunClub.tick(dt); rightTargets(dt);
@@ -7860,7 +7901,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       nearCap(bike.x, bike.z, dt);
       nearRuler(bike.x, bike.z);
       nearSight(bike.x, bike.z);
-      golfLooks.frame(golfClock, dt, camera.position);
+      golfLooks.frame(golfClock, dt, camera.position); mates.frame(dt, bike);
       turnMills(dt);
       LOST.forEach((l, i) => {                     // a lost disc in the rough: ride over it to pick it up
         if (gear.lost.includes(i) || !near([l.x, l.z], 1.8)) return;
@@ -7901,7 +7942,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       if (afoot) help.style.display = walks ? 'block' : 'none';
       else if (!hobby) help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play || mode.pitch || mode.seat?.camp || mode.seat?.work)) && !((fingers() && !aim.pad || mode.kind === 'foot') && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       turnMills(dt);
-      if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
+      if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); mates.frame(dt, mode.kind === 'foot' ? me.position : bike); }
       if (mode.kind !== 'foot') footUI(false, null, mode.kind === 'camp');
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'foot') footFrame(dt, aim);
