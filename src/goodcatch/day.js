@@ -1,7 +1,7 @@
-// Good Catch (Finn, 2026-12-31). Day one: your friends' sesh in the park, from big cup to the first triple. Day two: Gilda, grips and lighthouses, then the stall lord's treehouse. Day three: a clip, three games (games.js) and juggling. What is taught, in what order, what counts, and
+// Good Catch (Finn, 2026-12-31). Day one: your friends' sesh in the park, from big cup to the first triple. Day two: Gilda, grips and lighthouses, then the stall lord's treehouse. Day three: a clip, three games (games.js) and juggling. Day four: the comp. Day five: a box. What is taught, in what order, what counts, and
 // what is said. No drawing: check.mjs lands both days by the kendama's own rules (../kendama.js). main.js here plays it.
 //
-//   const D = createDay(step, day)       day 1 or 2; D.now: the lesson you are on ({ id, title, how, ... }), D.at, D.over
+//   const D = createDay(step, day)       day 1 to 5; D.now: the lesson you are on ({ id, title, how, ... }), D.at, D.over
 //   D.feel(events, k, dt)                a frame's events: [{ who, say }, { done: lesson }, { far: 'n of 9' }, { over }]
 //   holdSpin(H, input, k, dt)            the flip button held: turns are added while it is down, let go to catch
 import * as KD from '../kendama.js';
@@ -16,6 +16,12 @@ export const FRIENDS = {
   // Two who came for the day, and never say anything.
   one: { name: '', skill: 0.4, tama: 0x6fae4a, look: [0xb5483f, 0x3c4a4a, 0xd9a47c, 0x5a3a22, 0x35506b], guest: true },
   two: { name: '', skill: 0.6, tama: 0xd94f7a, look: [0xc9b6d6, 0x55606e, 0x9c6a48, 0x1c1512, null], face: { beard: 'none' }, guest: true },
+  // Four off the ferry, who do this for a living.
+  mako: { name: 'Mako', skill: 1, tama: 0xf4f1ea, look: [0x23272e, 0x8b8f7a, 0xb98058, 0x16110e, 0xd2482a], face: { beard: 'none' } },
+  bex: { name: 'Bex', skill: 0.9, tama: 0xe0407a, look: [0xf0b429, 0x2b3a55, 0xe2b28e, 0xb5532f, null], face: { beard: 'none', hair: 'bun' } },
+  oke: { name: 'Oke', skill: 0.9, tama: 0x3aa655, look: [0x3f8f6b, 0x3a3532, 0x5d3a28, 0x120d0b, null] },
+  inka: { name: 'Inka', skill: 0.9, tama: 0x5b7fd0, look: [0xe9dcc8, 0x5a4a6a, 0xe3b594, 0xd9b370, null], face: { beard: 'none', hair: 'curly' } },
+  kid: { name: 'Kid', skill: 0.05, tama: 0xc8281f, look: [0x6aa9c9, 0x8a5b3d, 0xc98f63, 0x2b1b12, null], face: { beard: 'none', hair: 'short', height: 126 }, bare: true },      // nothing in their hands till day five
   lord: { name: 'The stall lord', skill: 1, tama: 0x2fae8f, look: [0xe6d9b8, 0x7a5b7d, 0xb77f55, 0xd8d3c8, null] },
 };
 
@@ -90,7 +96,21 @@ export const LESSONS3 = [
   { id: 'rematch', game: 'rematch', at: 'dock', sun: 0.96, say: ['desta', 'KEN. One more time.'] },
 ];
 export const AFTER3 = [['percy', 'K! E! N!'], ['desta', 'You held still. Who taught you to hold still?'], ['percy', 'We know somebody in a tree.'], ['desta', "Be here Friday. There's a ferry."]];
-export const DAYS = { 1: LESSONS, 2: LESSONS2, 3: LESSONS3 };
+// Day four (Finn: "the pros come", "a little comp"): the ferry, a run against the clock, KEN with Bex, KEN with Mako.
+export const LESSONS4 = [
+  { id: 'warm', title: 'Warm up', how: 'Five different tricks\nnothing dropped', at: 'ferry', sun: 0.14, say: ['percy', "They're on that boat. ALL of them."], many: 5,
+    on: (e, k, run) => { run.seen ??= new Set(); if (e.type === 'miss') run.seen.clear(); if (e.type === 'land') run.seen.add(e.name); run.n = run.seen.size; return run.n >= 5; }, after: ['dario', "You're warm. Come on, it's starting."] },
+  { id: 'free', game: 'free', at: 'jam', sun: 0.32, say: ['gilda', "Forty-five seconds. Show them what you like."], after: ['percy', "You're THROUGH!"] },
+  { id: 'semi', game: 'semi', at: 'jam', sun: 0.56, say: ['bex', 'I have every flip there is. KEN?'], after: ['bex', 'Go get Mako.'] },
+  { id: 'final', game: 'final', at: 'jam', sun: 0.88, say: ['mako', 'I saw your clip.'] },
+];
+export const AFTER4 = [['percy', 'YOU BEAT MAKO!'], ['mako', 'Nobody films those. Who taught you?'], ['lord', 'Hm.'], ['mako', 'Somebody should be sending you kendamas. Let me make a call.']];
+// Day five, the last (Finn: "a bunch of kendamas ... you just like give bro a freshie").
+export const LESSONS5 = [{ id: 'gift', game: 'gift', at: 'box', sun: 0.3, say: ['percy', "There's a BOX. It's for YOU."] }];
+export const AFTER5 = [['percy', 'THIRD TRY? That took me a DAY.'], ['kid', 'Again.']];
+// What somebody tells you at your first lost letter: what the one you play always drops.
+const HINTS = { ken: ['gilda', "Desta can't sit still. Never could."], semi: ['desta', 'Bex never lets go of it. Never.'], final: ['lord', 'Mako has seen every clip. Nobody films the small ones.'] };
+export const DAYS = { 1: LESSONS, 2: LESSONS2, 3: LESSONS3, 4: LESSONS4, 5: LESSONS5 };
 export const AFTER = [['percy', 'NO WAY.'], ['ione', 'You did NOT just do that.'], ['dario', "First day! That's your FIRST DAY!"], ['percy', 'Do it again. No, wait. Never do it again.']];
 const MISSED = [['percy', 'So close.'], ['ione', 'Again.'], ['dario', "You've got it. Wait for it."], ['ione', 'Let go a bit sooner.'], ['dario', 'One more.']];
 
@@ -98,7 +118,7 @@ export function createDay(at = 0, n = 1) {
   const LIST = DAYS[n], D = { n, list: LIST, at: Math.max(0, Math.min(LIST.length, at)), run: {}, tries: 0, over: at >= LIST.length, game: null, get now() { return LIST[D.at] ?? null; }, feel, skip };
   const enter = () => { D.run = {}; D.game = D.now?.game ? GAMES[D.now.game]() : null; };
   enter();
-  let misses = 0;
+  let misses = 0, beaten = 0;
   // One lesson is done: what is said of it, and what comes next.
   function did(L, out) {
     out.push({ done: L }); if (L.after) out.push({ who: L.after[0], say: L.after[1] });
@@ -117,7 +137,8 @@ export function createDay(at = 0, n = 1) {
         if (o.won && G.id === 'ken') out.push({ who: 'desta', say: 'Okay. OKAY. But can you juggle?' });
         if (o.lost && G.id === 'ken') out.push({ who: 'desta', say: "It's only the juggle. Come on, I'll show you." });
         if (o.lost && G.id === 'rematch') { out.push({ who: 'desta', say: 'Again?' }); enter(); return out; }
-        if (o.letter === 'you' && G.id === 'ken' && G.letters.you === 1) out.push({ who: 'gilda', say: "Desta can't sit still. Never could." });
+        if (o.lost && (G.id === 'semi' || G.id === 'final')) { const n = beaten++; out.push(n ? { who: 'dario', say: 'Shake it off. Run it back.' } : { who: 'percy', say: "It's double elimination! You get ANOTHER ONE!" }); enter(); return out; }
+        if (o.letter === 'you' && G.letters.you === 1 && HINTS[G.id]) out.push({ who: HINTS[G.id][0], say: HINTS[G.id][1] });
         if (o.won || o.lost) { did(S, out); return out; }
       }
       return out;
