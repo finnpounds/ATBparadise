@@ -3809,6 +3809,20 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(['brakes', 'levers'].every(t => shelf(shopNo, { ...empty() }).filter(o => o.slot === t).length >= (E.WIDE_SHOPS ? 2 : 6)), 'the bike shop has hardly any brakes or levers');
     console.log(`Buying ${n} parts one by one: every shelf keeps the rest as it was.`);
   }
+  {   // A cassette is finished in the town shop that sells it (gearmatch.js; Finn, 2026-12-31: "a lot of 12-speed cassettes, and then not a lot of derailleurs that fit them"), and what the parts screen says of it is true.
+    const G = await import('./src/gearmatch.js'), C = await import('./src/catalogue.js'), bad = []; let n = 0, wide = 0;
+    for (const i of ['coop', 'shop'].map(k => WORKSHOPS.findIndex(w => w.kind === k))) for (let r = 0; r < 8; r++) {
+      const l = shelf(i, { ...empty(), odo: r * 4000 + 1 }), of = s => l.filter(o => o.slot === s).map(part);
+      for (const cs of of('cassette').filter(c => c.cogs.length > 1)) { n++; if (cs.cogs.length > 8) wide++; const q = G.pairFor(cs, of('rearMech'), of('shifters')); if (!q || cs.cogs.length > 8 && !G.clicks(cs, ...q) && i === shopNo || !of('chain').some(c => G.chained(cs, c))) bad.push(`${WORKSHOPS[i].name} ${cs.id}`); }
+    }
+    expect(!bad.length, `a cassette with no derailleur, shifter or chain for it in the shop that sells it: ${bad.slice(0, 4).join(', ')}`);
+    // The same as gearing() has it: a pair that clicks here has no complaint there.
+    const wrong = PARTS.cassette.filter(c => c.cogs.length > 1 && !c.base).flatMap(c => PARTS.rearMech.filter(d => !d.base && G.reaches(c, d)).flatMap(d => PARTS.shifters.filter(s => !s.base && !s.friction && s.speeds).filter(s => G.clicks(c, d, s) !== !C.gearing({ ...C.resolve(C.normalise(STOCK)), cassette: c, rearMech: d, shifters: s }).notes.some(t => /clicks between|nearly the same/.test(t))).map(s => `${c.id} ${d.id} ${s.id}`)));
+    expect(!wrong.length, `the shops and the bike disagree on what clicks: ${wrong.slice(0, 2).join('; ')}`);
+    const cs = PARTS.cassette.find(c => c.cogs.length === 12), b = C.resolve(C.normalise(STOCK)), q = G.pairFor(cs, PARTS.rearMech, PARTS.shifters), has = [['rearMech', q[0]], ['shifters', q[1]]];
+    expect(/both here/.test(G.matchSays(cs, b, has, [])) && /^Over There has/.test(G.matchSays(cs, b, [], [{ at: 'Over There', has }])) && /^Nobody/.test(G.matchSays(cs, b, [], [])) && G.matchSays(cs, { ...b, rearMech: q[0], shifters: q[1] }, [], []) === '', 'what is said of a cassette on sale is wrong');
+    console.log(`Gears: ${n} cassettes in the town's two shops over eight deliveries, ${wide} of 9 speeds or more, each with what shifts it.`);
+  }
   const framer = WORKSHOPS.length - 1, steel = shelf(framer, empty());
   console.log(`Framebuilder: ${WORKSHOPS[framer].name}, ${Math.round(Math.hypot(WORKSHOPS[framer].x - WORKSHOPS[0].x, WORKSHOPS[framer].z - WORKSHOPS[0].z))} m from the co-op, by ${world.trailAt(WORKSHOPS[framer].x, WORKSHOPS[framer].z) || 'an unnamed path'}; shelf: ${steel.map(o => `${o.id} ${o.price}c`).join(', ')}`);
   expect(WORKSHOPS[framer].kind === 'frames' && steel.length && steel.every(o => o.slot === 'frame' && part(o).metal === 'steel'), 'the framebuilder sells steel frames');
