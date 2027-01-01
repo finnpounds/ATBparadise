@@ -1,7 +1,7 @@
 // No Hurry's last leg (docs/no-hurry.md, ?hurry only): a night on Loch Ring's high pass, down off Hogback Ridge into Clearanceville, and who has been leaving things on stumps. Who, where, what is said and the rules;
 // shed.js draws and runs the end of it, play.js the night and the ride. Every name, line, place and number is Claude's.
 import { PARTS, title, why, withPart } from '../catalogue.js';
-import { kit, look } from './kit.js';
+import { kit, look, rig } from './kit.js';
 
 export const FOLK5 = {
   Lyle: { kit: kit({ top: 'pocket-tee-navy', bottoms: 'overalls', shoes: 'boston-clogs' }), look: look({ skin: 4, hairColor: 'grey', beard: 'full', height: 178 }) },
@@ -21,6 +21,8 @@ export const STUMP5 = { note: 'your turn.' };
 
 // ---- Who is outside the store, where the pile was ----
 export const SHED = { Tilly: { x: -56.2, z: -116.4, a: 2.9 }, bike: { x: -54, z: -117.4, a: 1.35 }, Lyle: { x: -50.2, z: -115, a: -2.8 }, z: -120.2, lines: [-90, -36], fast: 10 / 2.23694, near: 4.5 };
+// What Lyle rides: all the purple there is.
+export const LYLES = rig({ frame: 'ritchey-commando-86', tyres: 'schwalbe-fat-frank', brakes: 'paul-motolite-purple', levers: 'paul-canti-lever-purple', bars: 'violet-dusk-bar', saddle: 'violet-dusk-saddle', cargo: 'none' });
 export const WHERE = { 1: 'You left it at the fire tower', 2: 'You left it in the tunnel', 3: 'You left it by the fishing boat', 4: 'You left it at the lookout', 5: 'You left it up on the pass' };
 // Tilly's bike: a frame you left in the pile on the first morning, and whatever you left on the stumps. { build, list: [{ s, id, note, on }] }. If you left nothing, some of it is Lyle's.
 export function tillys(H, first, name) {

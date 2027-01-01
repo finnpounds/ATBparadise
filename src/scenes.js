@@ -3,6 +3,7 @@
 //
 // An island's scenes are one object, picked by the map at the end of this file. SCENES[id] is a function of the stage S, called as the scene starts. It gives { sun?, black?, shots }, or null where it can't be set here.
 //   id: a work order's id plays when that order is done (repairs.js finish); any other when something pushes { kind: 'scene', id } to storyEvents.
+//   end: called when it is over or skipped, to put its own things away.
 //   sun: the hour it is played at by the sun (18 is sunset), whatever the clock says. black: it opens on black, with no view before it.
 //   A shot: { s, from, to?, look, lookTo?, near? (metres round what it looks at where something may stand in front), fov?, title?, sub?, say?: [who, words], start?(), frame?(t, dt) }. from and look are [x, y, z] in the
 //   world; the camera eases from `from` to `to` over its s seconds. t is the time into the shot.

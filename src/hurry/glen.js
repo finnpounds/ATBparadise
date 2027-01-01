@@ -86,7 +86,7 @@ export function createGlen(k) {
   function smithy(j) {
     const list = L.forksFor(state.build); look(); say('Rory', j.back, 8);
     const done = () => { look(); H.forked = 1; drop('fork1'); keep(); setTimeout(() => say('Rory', j.give, 5), 900); };
-    setTimeout(() => d.menu('A fork, bent while you wait', [...list.map(p => ({ label: title(p), note: p.says ?? 'It fits', go() { base.fit(state, 'fork', p.id, 1); d.refit(); d.sound.clank?.(); setTimeout(() => d.sound.clank?.(), 350); d.toast(`${title(p)}: on. It’s still warm.`, 4); done(); } })), { label: 'I like mine', note: 'He understands', go: done }], { talk: {} }), 5200);
+    setTimeout(() => k.flip('A fork, bent while you wait', [...list.map(p => ({ part: ['fork', p.id], label: title(p), note: p.says ?? 'It fits', go() { base.fit(state, 'fork', p.id, 1); d.refit(); d.sound.clank?.(); setTimeout(() => d.sound.clank?.(), 350); d.toast(`${title(p)}: on. It’s still warm.`, 4); done(); } })), { bike: state.build, label: 'I like mine', note: 'He understands', go: done }], { take: 'Take it', other: 'See it on your bike' }), 5200);
   }
 
   // ---- Flora, who comes to a wheel clicking ----
