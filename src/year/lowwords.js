@@ -18,7 +18,7 @@ export const LOW = {
   far: ['What’s that, out there?'], out: 'Out to the middle of the lake', stones: 'Tip the stones out', oh: ['Oh.'],
   fill: ['Olive: How much do you need?', 'All of it.', 'Olive: Kettles, everybody!'], full: ['Casper: By rail. We’ve never tried that.'],
   linnet: 'talk to Linnet', flew: [['You landed in May.', 'Linnet: I went for lunch.'], ['Can’t you take off?', 'Linnet: She wants water. Or a wind.', 'Linnet: The wind brings the rain. No wind, no rain.']],
-  shop: ['No ice. Don’t ask.', 'It rained in April. We talk about it.', 'That cloud? It never comes in.'], book: 'A puddle dries up when nobody’s left who isn’t done with it', list0: 'A hut that leans, and a pump that doesn’t', list1: 'Two buckets, and a train',
+  shop: ['No ice. Don’t ask.', 'It rained in April. We talk about it.', 'That cloud? It never comes in.'], book: 'So far: fix it, and it closes. And a puddle dries up, if it never rains', list0: 'A hut that leans, and a pump that doesn’t', list1: 'Two buckets, and a train',
   goal: `Take the water home to ${MAPS.tutorial.name}`, board: 'take the train', leave: 'The train’s in, and it has a tank on the back.',
 };
 // What Wren drew: the same place a year apart (low.js drawing()).
@@ -49,6 +49,6 @@ export const CARRY = {
   plate: ['Hal: It was a bath on Monday.'], look: 'Look in', there: ['That’s January.', 'Hal: How much did you bring?', 'Most of a lake.'],
   sign: ['LAMP LANE', 'not yet'], to: 'Take the water to Lamp Lane', on: 'Get on Finn', easy: 'He’ll walk it. Run, and it slops.', slops: 'Easy, Finn.',
   pour: 'Pour', where: ['Pim: Where’s it all GOING?', 'January.'], give: 'Give Hal the letter', letter: 'Not yet.',
-  late: ['Pim: You said Saturday.', 'I know.'], blow: 'Blow', again: ['Pim: Again.'], fast: ['Are you still fast?', 'Pim: FASTER.'], hang: 'Hang it up',
-  list: 'A pothole, Lamp Lane. Not yet', shop: ['I’ve got a kettle on. It’s not for tea.', 'No rain. I looked.'], book: 'A puddle dries up when nobody’s left who isn’t done with it',
+  late: ['Pim: You said Saturday.', 'I know.', 'Pim: That’s how you get puddles.'], blow: 'Blow', again: ['Pim: Again.'], fast: ['Are you still fast?', 'Pim: FASTER.'], hang: 'Hang it up',
+  list: 'A pothole, Lamp Lane. Not yet', shop: ['I’ve got a kettle on. It’s not for tea.', 'No rain. I looked.'], book: 'So far: fix it, and it closes. And a puddle dries up, if it never rains',
 };

@@ -50,7 +50,7 @@ export function steps(D) {
     S.wide(false); const E = D.eyes({ x: q.x, z: q.z, face: 0, h: 1.6, pitch: -0.04, turn: [0.9, 0.5], fov: 52 }), arm = K.hand(SKIN), W = S.add(wrench()), v = V(0, 0, 0); let his = true; hal.see(E.at); W.visible = false; K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* talk(E, cast, MORNING.hal); hal.see(sack); S.par(K.turn(E, sack, 0.7)); yield* talk(E, cast, MORNING.bag.slice(0, 1)); hal.see(E.at); yield* K.turn(E, face(hal), 0.6); yield* talk(E, cast, MORNING.bag.slice(1));
     W.visible = true; hal.want.hands = [null, [-0.04, 1.3, 0.42]]; S.par((function* () { while (his) { hal.hand(1, v); W.position.copy(v); W.rotation.set(0, 0, PI / 2); yield; } })()); yield* S.wait(0.4); yield* talk(E, cast, MORNING.tools); yield* K.choose(E, arm, [{ at: W.position.clone(), words: 'Take the wrenches' }], { near: 0.85, follow: 0.6 }); his = false; yield* K.get(arm, E, W, { up: 0, r: 0.02, secs: 0.5, reach: 0.3 }); hal.want.hands = null;
     if (window.yearBag) { let shut = false; window.yearBag.open({ given: 'wrench', done: () => { shut = true; } }); while (!shut) yield; } else give(D.state, 'wrench');
-    yield* talk(E, cast, MORNING.list); yield* read(E, arm, listPaper(0, LIST2), 'Turn it back'); yield* talk(E, cast, MORNING.after); yield* S.fade(1, 0.5);
+    yield* talk(E, cast, MORNING.list); yield* read(E, arm, listPaper(0, LIST2), 'Turn it back'); yield* talk(E, cast, MORNING.after); yield* S.wait(0.5); yield* talk(E, cast, MORNING.next); yield* S.fade(1, 0.5);
   }
 
   // ---- The island, with a goal on it. Two people with something to lend, for as long as you want to stop (lenders.js). ----
