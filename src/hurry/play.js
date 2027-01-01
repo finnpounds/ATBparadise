@@ -322,7 +322,8 @@ export function createHurry(d) {
     camped: who => atCamp(L.STEPS.indexOf(H.step)) && L.friends(H).includes(who) ? seat(who) : null, seat: () => ({ sit: 1, seat: 0.46 }) };
   const creek = map === 'driftless' || map === 'strade' ? createCreek(lends) : null, woods = map === 'strade' || map === 'redwood' ? createWoods(lends) : null, glen = map === 'highland' ? createGlen(lends) : null, shed = home ? createShed(lends) : null;
   // Where this page begins: at the pile, or over Spindle Creek in the morning.
-  if (first && home) { d.putBike(-53, -121.4, 0); d.refit(); soon = () => film('open', () => { say('Bix', 'Pick a frame. Any of those.', 8); act(folk.get('Bix'), 'wave'); }); }
+  // (every time until a frame is picked, and not only on a new save: a visit that was cut short, or the page getting itself afresh, would lose the opening. Finn, 2026-12-31.)
+  if (home && H.step === 'frame') { d.putBike(-53, -121.4, 0); d.refit(); soon = () => film('open', () => { say('Bix', 'Pick a frame. Any of those.', 8); act(folk.get('Bix'), 'wave'); }); }
   if (H.lent) d.refit();
   if (D && H.step === D.steps[1]) H.step = D.steps[0];
   if (D?.mist && H.step === D.steps[0]) fogged(true);

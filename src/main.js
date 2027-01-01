@@ -7972,7 +7972,7 @@ if (!SECOND && (repairs.on(state) || crewsHere())) moments = window.moments = cr
     moveChairs(now); repairMesh.frame(now / 1000, 1 - daylight().day, null, camera.position); buildNear(bike.x, bike.z); } });
 if (crewsHere()) longRoad = window.longRoad = (await import('./longroad.js')).createLongRoad({ scene, world, state, me: () => activities.standing() ?? bike, onBike: () => !activities.busy() && bike.grounded, day: () => daylight().day, play: (id, then) => moments.play(id, () => { sceneOver(); then?.(); save(); }), skating });
 cupsHome();
-if (SECOND || repairs.opens(state) && !party.riding()) await soundGate(state.settings.volume);   // a scene is about to begin by itself: not in silence
+if (SECOND || HURRY && /^(frame|wake|down)/.test(state.hurry?.step ?? 'frame') || repairs.opens(state) && !party.riding()) await soundGate(state.settings.volume);   // a scene is about to begin by itself: not in silence
 if (awake()) sound.start();
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
