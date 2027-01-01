@@ -5,7 +5,7 @@ import { firstRide } from '../coach.js';
 
 export const WAY = [[-47, -121], [-180, -123], [-292, -164], [-199, -167], [-54, -176]], HOME = { x: -54, z: -121 };      // out by the road and back by the gravel, then over the grass to the pile
 export const SPRINT = 120, SIGN = 205, HOSE = 345, CHALK = 34;      // m along it: where Bix goes, the sign, the hose; and how far before the end of the gravel the line is
-export const PACE = 7.4, OFF = 70, AWAY = 130;      // m/s Bix sprints at; m from both of them when you have gone your own way; m from home when you have, unasked
+export const PACE = 9.5, OFF = 70, AWAY = 130;      // m/s Bix sprints at; m from both of them when you have gone your own way; m from home when you have, unasked
 export const ASK = ['Bix: “It’s held together by hope. Round the block first?”', { label: 'Ride round the block with them', note: 'A couple of minutes: what the buttons do, as you need them' }, { label: 'Skip it', note: 'You know how to ride. Straight to the jobs' }];
 export const SAY = {
   go: ['Hetty', 'Follow me. If anything falls off, shout.'], sprint: ['Bix', 'First to the town sign!'], won: ['Bix', 'I had a stone in my shoe.'], lost: ['Bix', 'Undefeated. Since breakfast.'],

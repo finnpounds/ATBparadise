@@ -12,7 +12,7 @@ export const NEEDS = [
 export const PITCH = [-3.6, 4.2, 2.45];      // where your own goes up, off the first camp's fire
 export const LENT = ['Bix', 'No bed? Have half of my tent. It’s the damp half.'], ALL = ['Ready when you are', 'Bed, roof and a bike to carry them. The fire tower is up on Ledge Ridge. Stay in town as long as you like first.'];
 export const on = H => Array.isArray(H.ready);
-export const missing = state => NEEDS.filter(n => !n.got(state));
+export const missing = state => NEEDS.filter(n => !state.hurry.ready.includes(n.id) && !n.got(state));      // once you have had it, you have: a parcel in the bags doesn't send you shopping again
 // The line at the top while you are getting ready, or null. The first thing you haven't got is the one it names.
 export function goal(state) {
   if (!on(state.hurry)) return null; const left = missing(state); if (!left.length) return null;
