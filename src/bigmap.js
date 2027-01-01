@@ -29,20 +29,22 @@ const RANK = Object.fromEntries(KINDS.map(([k], i) => [k, i]));
 // when a controller is in use, is { x, z, label }, label saying what Cross would do there.
 // ridden(name) adds your times on a trail to its name.
 // quests: { list() -> [{ id, group, title, note, at }], pick(mission), tracked() -> id }, the Missions tab (main.js missions()).
+// shops() -> the same rows for No Hurry's Shops tab, look(row) opens that shop's page (shopguide.js); without them there is no such tab.
 // chart: { on() -> whether zooming out past the whole island shows all of them (chart.js), go(id): flies there, five: Story mode's, its five islands to look at and no flying }.
 export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: () => [], pick() {}, tracked: () => null }, veil = null, ridden = () => '', chart = { on: () => false, go() {} }) {
   const el = document.getElementById('bigmap');
-  el.innerHTML = '<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button><button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><nav class="legend"></nav>';
+  el.innerHTML = `<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button>${quests.shops ? '<button data-tab="shops">Shops</button>' : ''}<button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><nav class="legend"></nav>`;
   const keyEl = el.querySelector('.key'), questEl = el.querySelector('.quests'), sideEl = el.querySelector('.side'), hidden = () => new Set(prefs().mapHide ?? []);
   // What you are in the middle of comes first, whatever order main.js lists them in.
-  const FIRST = ['Racing now', 'Story', 'Side quests'], place = m => (FIRST.indexOf(m.group) + 1) || 9, missions = () => { const l = quests.list(), groups = [...new Set(l.map(m => m.group))]; return l.slice().sort((a, b) => place(a) - place(b) || groups.indexOf(a.group) - groups.indexOf(b.group)); };
+  const FIRST = ['Racing now', 'Story', 'Side quests'], place = m => (FIRST.indexOf(m.group) + 1) || 9, missions = () => { if (tab === 'shops') return quests.shops(); const l = quests.list(), groups = [...new Set(l.map(m => m.group))]; return l.slice().sort((a, b) => place(a) - place(b) || groups.indexOf(a.group) - groups.indexOf(b.group)); };
   let tab = 'missions', questsWere = '', sel = -1;   // sel: the mission highlighted from the controller or the arrow keys
-  const showTab = t => { tab = t; for (const b of sideEl.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === t); questEl.hidden = t !== 'missions'; keyEl.hidden = t !== 'key'; };
+  const showTab = t => { if (t !== tab) { sel = -1; questsWere = ''; } tab = t; for (const b of sideEl.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === t); questEl.hidden = t === 'key'; keyEl.hidden = t !== 'key'; };
   showTab(tab);
   sideEl.querySelector('nav').addEventListener('click', e => { const t = e.target.closest('[data-tab]')?.dataset.tab; if (t) showTab(t); });
   questEl.addEventListener('click', e => {
     const id = e.target.closest('[data-quest]')?.dataset.quest, m = missions().find(q => q.id === id);
     if (!m) return;
+    if (tab === 'shops') return quests.look(m);
     quests.pick(m);
     if (m.at && quests.tracked() === m.id) {          // and the map goes to it
       view.x = m.at.x; view.z = m.at.z; view.zoom = Math.max(view.zoom, 2.5); hold();
@@ -231,7 +233,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       }
       const list = missions();
       if (!list.length) return;
-      if (tab !== 'missions') showTab('missions');
+      if (tab === 'key') showTab('missions');
       sel = sel < 0 ? (dir > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, sel + dir));
       questsWere = '';
       requestAnimationFrame(() => questEl.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
@@ -239,12 +241,12 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     choose() {
       if (tab === 'key') { if (ksel) toggleKind(ksel); else this.step(1); return true; }   // hide or show the highlighted kind
       const m = missions()[sel];
-      if (!m) return false;
+      if (!m) { if (tab === 'shops') this.step(1); return tab === 'shops'; }
       questEl.querySelector('.sel')?.click();
       return true;
     },
-    side: () => tab,                               // which side tab shows: 'missions' or 'key'
-    show(t) { showTab(t ?? (tab === 'missions' ? 'key' : 'missions')); },   // a side tab, or the other one
+    side: () => tab,                               // which side tab shows: 'missions', 'shops' or 'key'
+    show(t) { showTab(t ?? (tab === 'key' ? 'missions' : tab === 'missions' && quests.shops ? 'shops' : 'key')); },   // a side tab, or the next one
     zoom(step, about = seen) { zoomBy(step > 0 ? 1.5 : 1 / 1.5, about); },   // a step in (1) or out (-1), about a world point, or the bike
     look(x, z) { if (wide) overEdge(false); view.zoom = Math.max(view.zoom, 3); view.x = x; view.z = z; hold(); },   // that place, close in
     close() { open = false; el.hidden = true; },
@@ -307,7 +309,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         let group = '';
         questEl.innerHTML = list.map(m => (m.group !== group ? `<li class="group">${(group = m.group)}</li>` : '')
           + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}${list.indexOf(m) === sel ? ' sel' : ''}"><b>${m.at ? (m.mark ? `<img class="glyph tree" src="${shapePicture(m.mark)}" alt="">` : m.repair ? `<img class="glyph" src="${shapePicture({ shape: 'order', now: m.id === on || (!on && m.id === 'story') })}" alt="">` : m.id === on || (!on && m.id === 'story') ? '<i class="glyph now">★</i>' : `<i class="glyph${m.id === 'story' ? ' story' : ''}">◆</i>`) : ''}${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
-          + `<li class="note">${list.length ? 'Follow one and the ★ goes to it.' : 'Nothing to do for anyone right now.'}</li>`;
+          + `<li class="note">${tab === 'shops' ? 'Pick one to look over its parts.' : list.length ? 'Follow one and the ★ goes to it.' : 'Nothing to do for anyone right now.'}</li>`;
       }
       if (keyNow !== keyWas) {
         keyWas = keyNow;
@@ -410,15 +412,15 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       caption.textContent = [signed(cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover), !phone && summary, view.zoom > 1.01 && `${view.zoom.toFixed(1)}×`].filter(Boolean).join(' · ');
       // The legend along the foot, as on the parts screen (pad.js): for the controller, the keys or a finger.
       const touch = document.body.classList.contains('touching'), pad = cursor && !touch, k2 = (p, key) => touch ? '' : pad ? p : key;
-      const lit = tab === 'missions' ? missions()[sel] : null, off2 = tab === 'key' && ksel && hidden().has(ksel);
+      const lit = tab !== 'key' ? missions()[sel] : null, off2 = tab === 'key' && ksel && hidden().has(ksel);
       const barNow = legend([
         pad && { k: '✕', what: cursor.label ?? '', main: true },
-        !pad && { what: mayTravel(prefs()) ? `${touch ? 'Tap' : 'Click'} a mark to travel, anywhere else for a waypoint` : `${touch ? 'Tap' : 'Click'} for a waypoint` },
-        beside && !touch && { k: k2('□', 'Enter'), what: tab === 'key' ? (off2 ? 'Show it' : 'Hide it') : lit && lit.id === on ? 'Stop following' : 'Follow', act: 'choose', main: true, off: tab === 'key' ? !ksel : !lit && !pad },
+        !pad && { what: mayTravel(prefs()) ? `${touch ? 'Tap' : 'Click'} a ${quests.shops ? 'shop to look in, another ' : ''}mark to travel, anywhere else for a waypoint` : `${touch ? 'Tap' : 'Click'} for a waypoint` },
+        beside && !touch && { k: k2('□', 'Enter'), what: tab === 'key' ? (off2 ? 'Show it' : 'Hide it') : tab === 'shops' ? 'See its parts' : lit && lit.id === on ? 'Stop following' : 'Follow', act: 'choose', main: true, off: tab === 'key' ? !ksel : !lit && !pad },
         '|',
         { k: k2('R3', 'O'), what: 'Missions', act: 'book' },
         beside && !touch && { k: k2('R stick', '↑ ↓'), what: 'List' },
-        beside && pad && { k: '△', what: tab === 'key' ? 'List of missions' : 'Key', act: 'side' },
+        beside && pad && { k: '△', what: tab === 'key' ? 'List of missions' : tab === 'missions' && quests.shops ? 'Shops' : 'Key', act: 'side' },
         pad && mayTravel(prefs()) && { k: 'L1 R1', what: 'Next place', wide: true },
         { k: k2('L2 R2', '− +'), what: touch ? 'Closer' : 'Zoom', act: 'in' }, touch && { what: 'Farther', act: 'out' }, chart.on() && { k: k2('L3', 'E'), what: chart.five ? 'The islands' : 'Every island', act: 'chart' },
         { k: k2('◯', 'M'), what: 'Close', act: 'close', go: true },

@@ -34,6 +34,8 @@ import { createMinimap, LIFT_COLOR } from './minimap.js';
 import { createWay, lines as wayLines } from './wayto.js';
 import { freshQuiet, stepQuiet } from './quiet.js';
 import { createBigMap } from './bigmap.js';
+import { createShopGuide } from './shopguide.js';
+import { shopsHere, lineOf as shopLine, goodFor, visited } from './hurry/guide.js';
 import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, WIDE, title, frontOf, bagRoom } from './catalogue.js';
 import { buildItem, buildStand, CLAMP } from './itemMesh.js';
@@ -3252,7 +3254,7 @@ if (!state.seen) {
 }
 const quiet = freshQuiet();                            // the minimap's, while you roll
 const looked = what => { (state.knows ??= {})[what] = 1; };      // a screen looked at once is a screen you know (howto.js)
-const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open(), opened: () => looked('map') }, () => fog.canvas(),
+const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open(), opened: () => looked('map'), ...(HURRY && { shops: () => shopsHere(state, here()).map(q => ({ id: `shop:${q.shop}`, shop: q.shop, group: q.group, title: q.name, note: q.line, at: q.at })), look: m => lookIn(m.shop, true) }) }, () => fog.canvas(),
   name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''),
   { on: () => BARE ? FIVE.includes(MAP_ID) : !SECOND && !inStory(state) && !MAPS[MAP_ID].alone, five: BARE, go: flyTo, opened: () => looked('isles') });
 // Every island, from anywhere (Finn, 2026-12-29, on Loch Ring: "I literally can't get off"): the full map, already out at all of them.
@@ -3305,6 +3307,12 @@ const jobs = createJobBook({ jobs: () => missions().map(m => jobEntry(m, { state
   follow: m => { reading = ''; const p = m.id === 'story' ? missions().find(q => q.id === state.tracked) : m; if (p) pickMission(p); },
   opened: () => looked('jobs'), map: m => { reading = ''; bigmap.open(here()); bigmap.look(m.at.x, m.at.z); mapCursor = { x: m.at.x, z: m.at.z }; } });
 window.jobs = jobs;
+// No Hurry's shops, each with a page to look over its parts from anywhere (shopguide.js). Opened off the map, closing it is back to the map.
+let offMap = false;
+const shopSpot = i => travelSpots().find(s => s.shop === i);
+const shopGuide = HURRY ? window.shopGuide = createShopGuide({ state, here, canGo: i => { const s = shopSpot(i); return !!s && mayTravel(state.settings) && canJump(s); }, go: i => travelTo(shopSpot(i)),
+  point: i => { const W = world.WORKSHOPS[i]; setWaypoint({ x: W.x, z: W.z, mine: true }); toast(`The pink light is at ${W.name}.`, 4); }, shut: () => { if (offMap) bigmap.open(); } }) : null;
+function lookIn(i, fromMap = false) { offMap = fromMap; bigmap.close(); shopGuide.open(i); }
 let outOfIt = null;                    // you and your bike, out of the picture while the tree is looked at close up
 function treeAside(on) {
   school?.aside(on);
@@ -3692,7 +3700,7 @@ const mountNow = () => {
   return { kind: 'bike', facing: bike.heading, speed: v, look: to => { riding.yaw = to; }, eye: bikeEye, hold: H => holdOnBike(bikeMesh, H) };
 };
 const mounted = window.mounted = createMounted({ scene, camera, world, state, activities, sound, toast: (...a) => toast(...a), rumble: (...a) => rumble(...a), firstPerson: () => firstPerson(), touching: () => touch.active, mount: mountNow,
-  busy: () => bag?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || !!treeView?.isOpen() || !!boardBench?.isOpen(), save: () => save() });
+  busy: () => bag?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || !!shopGuide?.isOpen() || dayPage.isOpen() || !!treeView?.isOpen() || !!boardBench?.isOpen(), save: () => save() });
 // What Story mode has beside its plot (docs/story-islands.md): not while a scene is on or you are in another year, and no course where the story stands somebody.
 const besideStory = () => !!window.day && !window.day.holds && !window.day.apart, besides = c => !yearKeep.some(([x, z, r]) => Math.hypot(c.x - x, c.z - z) < r + 12);
 // Target runs and paintball from a mount (mountgames.js), and getting you to the next leg of the big one: there, onto what it is ridden on.
@@ -5673,7 +5681,7 @@ function readPad() {
     const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
     return { tree: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), triangle: hit(3), l1: hit(4), r1: hit(5), close: hit(1) | hit(9) } };
   }
-  if (jobs.isOpen() && !settings.isOpen()) {         // the mission book
+  if ((jobs.isOpen() || shopGuide?.isOpen()) && !settings.isOpen()) {         // the mission book, and the shops'
     const sy = pad.axes[1] || 0;
     return { book: { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), l1: hit(4), r1: hit(5), l2: hit(6), r2: hit(7), close: hit(1) | hit(9) | hit(11), scroll: curve(pad.axes[3] || 0) } };
   }
@@ -5977,7 +5985,7 @@ function moreSaid(free) {
 // and the words kept over whatever else is down there: the prompt, the hotbar, a game's own line.
 let subLook = 0;
 let wasCovered = false;
-const covered = () => bag?.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || photo.busy();
+const covered = () => bag?.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || shopGuide?.isOpen() || dayPage.isOpen() || photo.busy();
 function subtitleFrame(now) {
   if (!speech) return;
   const behind = !!second?.S.talks; subEl.style.visibility = behind ? 'hidden' : '';      // a story's words are up in the same place: what somebody about the island says waits for them
@@ -6036,6 +6044,15 @@ function trailSign(name, dt, speed, racing) {
   signEl.innerHTML = `<b style="color:${t.colour}">${t.mark}</b>${name}<span>${US.far(t.length)}${t.jumps ? ` · ${t.jumps} jump${t.jumps === 1 ? '' : 's'}` : ''}${careWord(t) && ` · ${careWord(t)}`}${bestOn(name)}</span>`;
   signEl.classList.add('show');
   signUntil = now + 4000;
+}
+// No Hurry: a shop's own sign as you come by it, with what it is good for, the same way (shopguide.js has its parts). Once in ten minutes each. The first time up to it, it counts as one you've been to.
+let signShop = -1;
+function shopSign(speed) {
+  const i = nearShop(40); if (i < 0) { signShop = -1; return; }
+  if (i === signShop || speed < 1) return;
+  const now = performance.now(), W = world.WORKSHOPS[i], id = `shop:${i}`; signShop = i; visited(state, i);
+  if (W.hidden && !state.known.includes(i) || now - (signSeen.get(id) ?? -Infinity) < 600000) return;
+  signSeen.set(id, now); signEl.innerHTML = `<b>${W.name}</b><span>${shopLine(i)}</span>`; signEl.classList.add('show'); signUntil = now + 4500;
 }
 // What you have done on it before, the way you are going: on the end of its sign.
 function bestOn(name) {
@@ -6250,7 +6267,7 @@ function earn(caps, why) {
 // summits reached, and the waypoint. full adds labels, for the big map.
 function mapMarks(full) {
   const H = here();
-  const marks = state.known.map(i => ({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#e8742c', kind: 'shop', label: full && world.WORKSHOPS[i].name }));
+  const marks = state.known.map(i => ({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#e8742c', kind: 'shop', label: full && (HURRY ? `${world.WORKSHOPS[i].name}: ${goodFor(i)}` : world.WORKSHOPS[i].name) }));
   if (cozy) marks.push(...cozy.marks());
   if (gardens) marks.push(...gardens.marks().filter(m => full ? fog.seen(m.x, m.z) : Math.hypot(m.x - H.x, m.z - H.z) < 250));
   if (hobbyTowns && (!SECOND || BARE)) marks.push(...hobbyTowns.marks());
@@ -6457,9 +6474,10 @@ function openBox(b) {
 
 // The workshop within reach, if any.
 // The nearest, since the co-op and the bike shop face each other across the street.
-const nearWorkshop = (x = bike.x, z = bike.z) => {
+const nearWorkshop = (x = bike.x, z = bike.z) => nearShop(world.REACH, x, z);
+const nearShop = (within, x = bike.x, z = bike.z) => {
   const far = w => Math.hypot(w.x - x, w.z - z), i = world.WORKSHOPS.reduce((b, w, k) => b < 0 || far(w) < far(world.WORKSHOPS[b]) ? k : b, -1);
-  return far(world.WORKSHOPS[i]) < world.REACH ? i : -1;
+  return far(world.WORKSHOPS[i]) < within ? i : -1;
 };
 
 // The parts screen's backdrop (Finn, 2026-12-21: "the background of all of the menus for bike building was just like a
@@ -6569,7 +6587,7 @@ function openParts(tab, atHome) {
 // Fast travel: every marker on the full map is somewhere you can jump to; in a story game, once you have been by it (the fog has cleared).
 const canJump = s => !inStory(state) || fog.seen(...(s.mark ?? [s.x, s.z]));
 function travelSpots() {
-  const spots = state.known.map(i => world.WORKSHOPS[i]).map(w => ({ x: w.door[0] + w.face[0] * 6, z: w.door[1] + w.face[1] * 6, heading: Math.atan2(-w.face[0], -w.face[1]), name: w.name }));   // in the yard, facing the door
+  const spots = state.known.map(i => [world.WORKSHOPS[i], i]).map(([w, shop]) => ({ shop, x: w.door[0] + w.face[0] * 6, z: w.door[1] + w.face[1] * 6, heading: Math.atan2(-w.face[0], -w.face[1]), name: w.name }));   // in the yard, facing the door
   for (const s of world.SEGMENTS) {             // a little way before the start, facing down the trail
     const heading = Math.atan2(s.pts[2] - s.pts[0], s.pts[3] - s.pts[1]);
     spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name.replace(/^The /, '')}`, mark: [s.pts[0], s.pts[1]], gate: s });
@@ -6594,6 +6612,10 @@ function mapClick(p) {
   if (clear) return setWaypoint(null);
   if (mission) { if (!(BARE && mission.id === 'story')) state.tracked = null; return pickMission(mission); }
   if (!spot) { setWaypoint({ x: p.x, z: p.z, mine: true }); if (shut) toast(`Waypoint set at ${shut.name}. Get there once and you can jump back to it from the map.`, 5); return; }
+  if (HURRY && spot.shop !== undefined) return lookIn(spot.shop, true);      // a shop's mark: its page, which has the way there on it
+  travelTo(spot);
+}
+function travelTo(spot) {
   const foot = activities.backToBike();               // walking about: the bike comes too, and you are stood by it there
   putBike(spot.x, spot.z, spot.heading);
   lined = spot.gate ?? null;                          // gone to a sprint's start: to race it
@@ -6667,7 +6689,8 @@ addEventListener('keydown', e => {
   if (treeView?.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return treeView.key(e); }
   if (boardBench?.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return boardBench.key(e); }
   if (jobs.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return jobs.key(e); }
-  if (e.repeat && (bag?.justClosed() || boardBench?.justClosed() || treeView?.justClosed() || dayPage.justClosed() || jobs.justClosed())) return;
+  if (shopGuide?.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return shopGuide.key(e); }
+  if (e.repeat && (shopGuide?.justClosed() || bag?.justClosed() || boardBench?.justClosed() || treeView?.justClosed() || dayPage.justClosed() || jobs.justClosed())) return;
   if (!workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {     // what is up on a mount has some of the keys (mounted.js); G brings it up, on the bike once the gears are automatic
     if (mounted.key(e, true)) return e.preventDefault();
     if (e.code === 'KeyG' && !e.repeat) { const m = mountNow(); if (m && (m.kind !== 'bike' || bike.auto) && mounted.raise(false)) return; }
@@ -6781,7 +6804,7 @@ function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
   const { h, day } = daylight(), off = activities.busy() || crash;
   sound.ambient(dt, { mix: mix({ ...heard, leaves: lookHere.leaves, rain: falling, snowing: year.snowing, frozen: lookHere.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
-    side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || boardBench?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
+    side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || boardBench?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || shopGuide?.isOpen() || photo.busy() });
   const p = camera.position, own = secondFire ? [secondFire[0], secondFire[2]] : null, mine = activities.fireAt(), roof = workshop.isOpen() ? 'roof' : activities.under();
   earshot.frame(Math.min(dt, 0.2), { x: p.x, y: p.y, z: p.z, e: camera.matrixWorld.elements, bike, day, h, rain: year.snowing ? 0 : falling, ice: heard.ice && lookHere.frozen && !workshop.isOpen(), told: !!SECOND,
     lift: liftRide.on() && !theBus?.on() && !carriers?.on(), train: trains.on() || metro.on(), shop: workshop.isOpen(), roof, folk: world.BAR ? barFolk() : 0,
@@ -8117,15 +8140,16 @@ renderer.setAnimationLoop(now => {
   padSeen = !!pad; padNow = pad?.pad;
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
-  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || bag?.isOpen()) screenWas = true;
-  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || bag?.isOpen()) sound.quiet();   // a paused world makes no noise
+  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || shopGuide?.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || bag?.isOpen()) screenWas = true;
+  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || shopGuide?.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || bag?.isOpen()) sound.quiet();   // a paused world makes no noise
   hearWorld(dt);                                      // but the woods, the water and the weather are heard whatever you are doing
-  if (reading && !settings.isOpen() && !workshop.isOpen() && !jobs.isOpen() && !dayPage.isOpen() && !treeView?.isOpen() && !bigmap.isOpen()) { const page = reading; reading = ''; return settings.open('notes', page); }
+  if (reading && !settings.isOpen() && !workshop.isOpen() && !jobs.isOpen() && !shopGuide?.isOpen() && !dayPage.isOpen() && !treeView?.isOpen() && !bigmap.isOpen()) { const page = reading; reading = ''; return settings.open('notes', page); }
   if (settings.isOpen()) return settings.frame(pad, dt);
   if (treeView?.isOpen()) return treeView.frame(pad?.tree ?? null, dt);
   if (boardBench?.isOpen()) return boardBench.frame(pad?.bench ?? null, dt);
   if (bag?.isOpen()) return bag.frame(pad?.bag ?? null, dt);
   if (jobs.isOpen()) return jobs.frame(pad?.book ?? null, dt);
+  if (shopGuide?.isOpen()) return shopGuide.frame(pad?.book ?? null, dt);
   if (dayPage.isOpen()) return dayPage.frame(pad?.page ?? null);   // the world waits while you read
   if (workshop.isOpen()) { watchBench(state); skills.atStand(state); return workshop.frame(dt, pad); }   // the world waits while you build
   if (activities.busy() && screenWas && !bigmap.isOpen()) { screenWas = false; activities.hush(); }   // the button that closed a screen is not a press on foot
@@ -8163,13 +8187,14 @@ renderer.setAnimationLoop(now => {
         const list = missions().filter(m => m.at), i = list.findIndex(m => m.id === state.tracked), m = list[(i + 1) % list.length];
         if (m) { if (state.tracked !== m.id) pickMission(m); bigmap.show('missions'); }
       }
-      if (pad.nav.square && bigmap.side() !== 'key') { const m = missions().find(q => q.id === state.tracked); if (m?.at) mapCursor = { x: m.at.x, z: m.at.z }; }
+      if (!bigmap.isOpen()) return;                    // a shop looked into
+      if (pad.nav.square && bigmap.side() === 'missions') { const m = missions().find(q => q.id === state.tracked); if (m?.at) mapCursor = { x: m.at.x, z: m.at.z }; }
       if (pad.nav.triangle) bigmap.show();            // Triangle swaps the side panel between the missions and the key
       if (pad.nav.cross) mapClick({ ...mapCursor });
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
       const t = mapTarget(mapCursor);
-      mapCursor.label = bigmap.onSmall(mapCursor) ? BARE ? 'The islands' : 'Every island' : t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Follow: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
+      mapCursor.label = bigmap.onSmall(mapCursor) ? BARE ? 'The islands' : 'Every island' : t.spot ? HURRY && t.spot.shop !== undefined ? `See what ${t.spot.name} has` : `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Follow: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
     return bigmap.draw(here(), mapMarks(true), state.waypoint, wayLong() + (BARE ? '★ where you’re headed · ◆ something else to do' : `Finds ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`), pad && mapCursor, litWays(dt, here()));
@@ -8548,7 +8573,7 @@ renderer.setAnimationLoop(now => {
   powerEl.classList.toggle('coast', !bike.pedalling);
   hud.textContent = `${US.mph(speed)} mph · ${railed ? 'rails' : bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
-  trailSign(trail, dt, speed, !!sprint);
+  trailSign(trail, dt, speed, !!sprint); if (HURRY) shopSign(speed);
   goalFrame(now);
   // Rolling, only what is going on; where you are, the date, your caps and what is in your blood are for when you stop, as the minimap's far marks are (quiet.js).
   const idle = quiet.k < 0.5, rest = words => idle ? words : null;
