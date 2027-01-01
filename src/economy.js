@@ -33,8 +33,7 @@ export const COFFEE_LASTS = 180;    // seconds of extra power from one coffee
 
 // Beer and cigarettes, sold with the other supplies at the co-op and the sheds (shopkeep.js fridge), used when stopped (Enter) or from the
 // parts screen. Timers run only while riding, as coffee's does.
-// A beer: tricks (wheelies, manuals, skids, tabletops, nose-pivots, big air) pay double while the buzz lasts,
-// and a thrown disc or a slingshot's aim wobbles more. Each beer adds four minutes, up to ten.
+// A beer: while the buzz lasts a thrown disc or a slingshot's aim wobbles more. Each beer adds four minutes, up to ten.
 // A cigarette: the aim is steadier for five minutes (half the slingshot's drift, less disc scatter, a slower
 // mini golf meter), but each one takes a fifth off the legs' sprint reserve, up to half of it, and that comes
 // back over five minutes of riding per cigarette.
@@ -101,9 +100,8 @@ export function wearOff(state, dt) {
   state.lungs = Math.max(0, (state.lungs || 0) - LUNGS_BACK * dt);
   wearOffMore(state, dt);                              // high and fed (snacks.js)
 }
-// How much the aim shakes (1 is sober and smoke-free), and what a trick pays.
+// How much the aim shakes (1 is sober and smoke-free).
 export const shake = state => (state.steady > 0 ? 0.5 : 1) * (state.buzz > 0 ? 1.6 : 1);
-export const trickPay = (state, caps) => Math.round(caps * (state.buzz > 0 ? 2 : 1) * (state.high > 0 ? 1.5 : 1));   // high, half as much again
 
 // A repeatable run of "random" numbers from a seed, so a shelf is the same every time you look at it.
 export function dice(seed) {

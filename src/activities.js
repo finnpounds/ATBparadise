@@ -2828,7 +2828,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   const tricks = createPicker(state);
   const dragNow = () => { const k = ride.bench ? null : !mode ? ride.t >= 0 ? ride.take : null : mode.kind === 'break' ? mode.take : handsToo() ? sipping : null; return k?.what === 'smoke' && k.down < 0 ? k : null; };
   let hoopThrown = null;
-  // A disc from a to b: through a big O hanging there, it breaks it up. One pay a ring.
+  // A disc from a to b: through a big O hanging there, it breaks it up. Counted, not paid: it is a trick.
   function throughRing(d, a) {
     const hit = smoke.through(a, [d.x, d.y, d.z]);
     if (!hit) return;
@@ -2837,7 +2837,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const n = hoopThrown === d ? 2 : 1, b = state.smokeTricks ??= {};
     hoopThrown = d;
     b.through = (b.through || 0) + 1;
-    earn(b.through === 1 ? 5 : n, n > 1 ? 'Through two rings with one disc!' : 'Through the smoke ring!');
+    toast(n > 1 ? 'Through two rings with one disc!' : 'Through the smoke ring!'); save();
   }
   const takeLift = k => { const u = k.down < 0 ? Math.min(1, k.t / UP) : Math.max(0, 1 - (k.t - k.down) / DOWN); return u * u * (3 - 2 * u); };
   // A drag breathed out, `took` drags' worth: a long one, a joint or a vape is a bigger cloud. First the trick picked, if any; stood
@@ -2996,8 +2996,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     meter.style.display = 'block';
     const K = smokeKind(state);
     const B = BEERS[state.now.beer] ?? BEERS[HOUSE_BEER];
-    toast(what === 'beer' ? (had ? 'Back to that beer.' : B.fizz ? `Pop! ${B.name}, the whole bottle: ${B.sips} sips, and every one a bit of buzz.` : `Cracked a ${B.short}. Each sip is a bit of buzz: tricks pay double, but the aim wobbles.`)
-      : what === 'smoke' ? (had ? `${lightWord(K)} the rest of ${K.one}.` : K.vape ? `Took out ${K.one}. Each hit steadies the aim a little, and costs the legs less than a cigarette.` : K.weed ? `Lit ${K.one}. Each drag gets you a little higher: tricks pay more, the snacks count double.` : `Lit ${K.one}. Each drag steadies the aim, and costs the legs a little sprint.`)
+    toast(what === 'beer' ? (had ? 'Back to that beer.' : B.fizz ? `Pop! ${B.name}, the whole bottle: ${B.sips} sips, and every one a bit of buzz.` : `Cracked a ${B.short}. Each sip is a bit of buzz, and the aim wobbles.`)
+      : what === 'smoke' ? (had ? `${lightWord(K)} the rest of ${K.one}.` : K.vape ? `Took out ${K.one}. Each hit steadies the aim a little, and costs the legs less than a cigarette.` : K.weed ? `Lit ${K.one}. Each drag gets you a little higher: the snacks count double.` : `Lit ${K.one}. Each drag steadies the aim, and costs the legs a little sprint.`)
       : what === 'snack' ? `${(SNACKS[state.now.snack] ?? SNACKS.clif).name}. Each bite gives the legs back a little.` : `${(COFFEES[state.now.coffee] ?? COFFEES.dunkin).name}. Each sip, a little more power for a while.`, 4);
   }
   // Either stick, J L I K, the mouse or a finger turns the view round you (mode.yaw, mode.pitch) and tips it.
@@ -5101,7 +5101,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     rulerMesh.visible = false;
     const n = OPEN.filter(id => rulerAt().includes(id)).length, last = n >= MAP_COUNT, pay = last ? 13 : 1;
     state.caps += pay;
-    sound.pickup?.();
+    sound.caps();
     found('A mysterious ruler', (last ? 'The middle of every map, measured. The pencil on the back: "that\'s all of them. thank you." Something drops out of the hinge'
       : PENCIL[Math.min(n, PENCIL.length) - 1]) + ` · +${pay} cap${pay > 1 ? 's' : ''}`);
     save();
@@ -5133,7 +5133,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     seen.push(s.n);
     const all = seen.length >= SIGHTS.length, pay = 1 + (all ? SIGHT_SET : 0);
     state.caps += pay;
-    sound.pickup?.();
+    sound.caps();
     const dare = dares.at(s.n);
     found(s.n, `${s.say}${dare ? ` ${dare}.` : ''} · Sight ${seen.length} of ${SIGHTS.length}${all ? ': every one of them' : ''} · +${pay} cap${pay > 1 ? 's' : ''}`);
     save();
@@ -5692,7 +5692,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (mode) { mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasUse = aim.use; mode.wasR3 = aim.r3; mode.r1T = Infinity; mode.wasJump = !!aim.jump; mode.wait = 0.15; }
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = true;
   }
-  // A roll, a loop or a first big wingover (acro.js): on the trick list and in the line, as the bike's are; the first of each pays more. One after another without letting go counts up.
+  // A roll, a loop or a first big wingover (acro.js): on the trick list and in the line, as the bike's are, and pays no caps, as they don't. One after another without letting go counts up.
   let paraWatch = null;                                // skyplay.js: told of each trick and each landing
   function paraTrick(g) {
     if (g.low) { g.low = false; toast('Too low to go over. Get some height first.', 2.5); }
@@ -5701,7 +5701,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     g.done = null;
     const words = { roll: 'Barrel roll', loop: 'Loop', wingover: 'Wingover' }[d.kind], more = trickLanded(state, words);
     paraWatch?.trick(d.kind);
-    earn(1 + more.extra, `${words}${d.row > 1 ? ` ×${d.row}` : ''}!${more.say}`);
+    toast(`${words}${d.row > 1 ? ` ×${d.row}` : ''}!${more}`); save();
   }
   // Behind and a little over you, the wing in the top of the view; in first person, from your eyes (on the bike, always from behind).
   function paraView(s, dt) {
@@ -6715,7 +6715,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       for (const [id, n] of list) {
         const K = KINDS[what][id] ?? {}, isOpen = id === open, nm = K.short ?? K.name ?? id;
         const icon = what === 'beer' && K.flask ? '🥃' : what === 'beer' && K.fizz ? '🍾' : what === 'beer' && K.bottle ? '🍺' : what === 'smoke' && K.vape ? '💨' : what === 'smoke' && K.pipe ? (K.tobacco ? '💨' : '🫧') : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.foraged ? patchIcon(id) : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
-        out.push({ sub: SUB[what], icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%${K.pour ? `, ${K.say}` : ''}` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
+        out.push({ sub: SUB[what], icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%${K.pour ? `, ${K.say}` : ''}` : ''}${K.weed ? ' · gets you high: snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
           go: () => {
             (state.now.want ??= {})[what] = id;
             if (going(what) && !isOpen) {

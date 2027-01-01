@@ -63,7 +63,7 @@ export function besides(D) {
   const chat = function* (F, lines) { for (const w of lines) { const m = D.me(), n = /^(\w+): /.exec(w)?.[1]; F?.see(V(m.x, m.y + 1.5, m.z)); if (n) kit.murmur(n, w); yield* S.line(w); } F?.see(null); };
   const meet = function* (q, W, F, lines = W.ask) { const s = all[q.id]; if (s.told) return; now[q.id] = { title: W.name, note: W.note, at: spot(F)() ?? { x: F.want.x, z: F.want.z } }; yield* D.taken(spot(F), W.take, 3.4); yield* chat(F, lines); s.told = 1; follow(q.id); keep(); };
   const aim = (q, title, at, note) => { now[q.id] = { title, at, note: note ?? SIDE[wordsOf(q)].then ?? SIDE[wordsOf(q)].note }; };
-  const finish = function* (q, W) { const s = all[q.id]; if (s.done) return; s.done = 1; delete now[q.id]; unfollow(q.id); state.caps += PAY; sound.coin?.(); keep(); if (!NINE[MAP_ID]?.includes(q.id)) { S.say(`${W.thing}. It’s on the shelf by your shed. +${PAY} caps`, 4.5); yield* S.wait(1); } };
+  const finish = function* (q, W) { const s = all[q.id]; if (s.done) return; s.done = 1; delete now[q.id]; unfollow(q.id); state.caps += PAY; sound.caps?.(); keep(); if (!NINE[MAP_ID]?.includes(q.id)) { S.say(`${W.thing}. It’s on the shelf by your shed. +${PAY} caps`, 4.5); yield* S.wait(1); } };
   const linger = function* (F, W) { if (W.after) for (let n = 0; ; n++) { yield* D.taken(spot(F), W.take, 3.4); yield* chat(F, n && talk.again(F.name) || W.after); } };
   // Each of some places in any order: made(i) draws what is there; got(i, n) happens at it, and is done with.
   const round = function* (q, title, words, r, made, got) {

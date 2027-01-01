@@ -319,7 +319,7 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     if (what === 'beer') G.M.took(G.M.players[0], 'beer', n);
     else if (what === 'smoke') {
       if (!bag.weed()) G.M.took(G.M.players[0], 'smoke', n);
-      else { const caps = G.M.took(G.M.players[0], 'smoke', n, true); if (caps) { state.caps = (state.caps ?? 0) + caps; G.caps = (G.caps ?? 0) + caps; sound.coin?.(); G.feed.push([`🌿 +${caps} cap${caps > 1 ? 's' : ''}${G.M.hits >= HIT_CAPS ? ' · that\'s the most a match pays' : ''}`, '#7ddc3a', 3]); } }
+      else { const caps = G.M.took(G.M.players[0], 'smoke', n, true); if (caps) { state.caps = (state.caps ?? 0) + caps; G.caps = (G.caps ?? 0) + caps; sound.caps?.(); G.feed.push([`🌿 +${caps} cap${caps > 1 ? 's' : ''}${G.M.hits >= HIT_CAPS ? ' · that\'s the most a match pays' : ''}`, '#7ddc3a', 3]); } }
     }
   }
   function swap(by = 1) {

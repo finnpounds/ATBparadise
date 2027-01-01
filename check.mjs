@@ -2790,18 +2790,24 @@ console.log('\nHandling:');
     console.log(`  leverage: 0-15 mph in 36x20 ${away[0].toFixed(1)} s, 42x17 ${away[1].toFixed(1)}, 42x15 ${away[2].toFixed(1)}, 42x11 ${away[3].toFixed(1)}; up 10% from 15 mph 42x11 ${big.toFixed(1)} mph, 42x15 ${middle.toFixed(1)}; 36x20 up 20% ${small.toFixed(1)}; 42x11 on the flat ${flat.toFixed(1)}; automatic up 10% ${(auto.vz * 2.237).toFixed(1)}`);
     expect(away.every((s, i) => !i || s > away[i - 1] * 1.2) && away[0] < 2 && away[3] > 6 && away[3] < 11 && big < 6 && middle > 20 && small > 14 && flat > 27 && auto.vz * 2.237 > 20, 'a gear should have leverage: small ones quick away, big ones slow away and no good up a hill from slow, all as fast once turning');
   }
-  // Beer and cigarettes (economy.js): a beer doubles trick pay and shakes the aim; a cigarette steadies the aim and
+  // Tricks pay no caps (Finn, 2027-01-01: "that makes it farmable"): where they are landed, main.js and the wing give a card and no caps.
+  {
+    const { readFileSync } = await import('node:fs'), at = (f, from, to) => { const t = readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8'), i = t.indexOf(from); return i < 0 ? 'earn(' : t.slice(i, t.indexOf(to, i)); };
+    const where = [at('main.js', 'function tricks(done)', '// Something broke'), at('activities.js', 'function paraTrick(', '// Behind and a little'), at('activities.js', 'function throughRing(', 'const takeLift')];
+    expect(where.every(t => !/earn\(|\.caps\b/.test(t)), 'a trick should pay no caps');
+  }
+  // Beer and cigarettes (economy.js): a beer shakes the aim; a cigarette steadies the aim and
   // takes a fifth of the sprint reserve, which comes back while riding. Smoked down, the legs fade sooner on a climb.
   {
     const E = await import('./src/economy.js');
     const st = { beers: 6, smokes: 2, buzz: 0, steady: 0, lungs: 0 };
     E.drink(st); E.drink(st); E.drink(st);
-    const sober = E.shake({}), buzzed = E.shake(st), pay = E.trickPay(st, 2);
+    const sober = E.shake({}), buzzed = E.shake(st);
     E.smoke(st); E.smoke(st); const smoked = st.lungs, steadyBuzzed = E.shake(st), noMore = E.smoke(st);
     const calm = E.shake({ steady: 1 });
     E.wearOff(st, 300);
-    console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), tricks pay ${pay} for 2, aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
-    expect(sober === 1 && buzzed > 1 && calm < 1 && pay === 4 && E.trickPay({}, 2) === 2 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
+    console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
+    expect(sober === 1 && buzzed > 1 && calm < 1 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
       'beer and cigarettes should do what the shop says');
     // A sip or a drag at a time: a whole can's sips are worth one can, a whole cigarette's drags one cigarette; a half is kept.
     const sp = { beers: 1, smokes: 1 };
@@ -3106,9 +3112,9 @@ console.log('\nHandling:');
       ...[...(await import('node:fs')).readFileSync(new URL('./src/physics.js', import.meta.url), 'utf8').matchAll(/'([A-Z0-9][^']*!)'/g)].map(m => m[1])];
     const unlisted = paid.filter(w => !which(w)), unpaid = LIST.filter(t => !paid.some(w => which(w) === t)).map(t => t[1]);
     const save0 = {}, a1 = listLanded(save0, '180!'), a2 = listLanded(save0, 'Fakie!'), a3 = listLanded(save0, 'Half cab!'), a4 = (listTick(1, true, false), listTick(1, false, false), listLanded(save0, '180!')), ended = listTick(1, false, true);
-    console.log(`  foot off: off and back on in the air: ${offOn.name || 'nothing'}; still off at the landing: ${offStill.name || 'no trick'}, ${offStill.dabbed ? 'a foot down' : 'no foot down'}. Trick list: ${LIST.length} tricks, every paid trick on it${unlisted.length ? ' but ' + unlisted.join(', ') : ''}; a first 180 pays ${a1.extra} more, the third move of a line ${a3.extra} more, a repeat ${a4.extra}; the line ends at ${ended} with a foot down, best ${save0.trickLine}`);
+    console.log(`  foot off: off and back on in the air: ${offOn.name || 'nothing'}; still off at the landing: ${offStill.name || 'no trick'}, ${offStill.dabbed ? 'a foot down' : 'no foot down'}. Trick list: ${LIST.length} tricks, every paid trick on it${unlisted.length ? ' but ' + unlisted.join(', ') : ''}; a first 180 says "${a1.trim()}", the third move of a line "${a3.trim()}", a repeat "${a4.trim()}"; the line ends at ${ended} with a foot down, best ${save0.trickLine}`);
     expect(offOn.name === 'Foot off!' && !offStill.name && offStill.dabbed, 'a foot off in the air should pay when it is back on before the landing, and be a foot down when it is not');
-    expect(!unlisted.length && !unpaid.length && a1.extra === 2 && a2.extra === 2 && a3.extra === 3 && a4.extra === 0 && ended === 4 && save0.trickLine === 4 && which('Fakie turnout!')[0] === 'turnout', `the trick list should hold every paid trick${unpaid.length ? ' (never paid: ' + unpaid.join(', ') + ')' : ''}, pay a first time and count lines`);
+    expect(!unlisted.length && !unpaid.length && a1 === ' New trick: 180.' && a3 === ' New trick: Half cab. Line of 3.' && a4 === ' Line of 4.' && ended === 4 && save0.trickLine === 4 && which('Fakie turnout!')[0] === 'turnout', `the trick list should hold every paid trick${unpaid.length ? ' (never paid: ' + unpaid.join(', ') + ')' : ''}, say a first time and count lines`);
     // Livelier (Finn, 2026-12-25: "still feels a little slow. and more tricks and better handling ... more jibs and stuff"). Quick back up to speed, no faster flat out;
     // the bumpers in the air, the poses, several tricks in a jump, pushing off a trunk, a slash; a hop just after the lip, out of squashed legs, and out of fakie on the pedals.
     {
