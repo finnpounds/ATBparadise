@@ -439,7 +439,7 @@ export function createSchool({ bench = () => null, state, scene, riders, here, s
         if (e.kind === 'learnt') {
           const y = here(), near = c && Math.hypot(c.x - y.x, c.z - y.z) < 60;
           if (c) { act(c.me, 'cheer'); seen = c; lately = 25; }
-          sound.coin(); toast(`${q.name}: learnt.${e.pay ? ` +${e.pay} caps` : ''}`, 4);
+          e.pay ? sound.caps() : sound.coin(); toast(`${q.name}: learnt.${e.pay ? ` +${e.pay} caps` : ''}`, 4);
           said(q, q.keep, near ? '' : '📱 A text');
         }
         if (e.kind === 'bough') toast(`Every ${things ? 'thing' : 'apple'} on the ${e.bough.name.toLowerCase()} branch is ${things ? 'painted' : 'red'}. +${e.pay} caps. ${TEACHER[e.bough.who]} says they’ll come by one evening.`, 7);

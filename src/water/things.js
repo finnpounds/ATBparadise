@@ -13,6 +13,7 @@ export function shed() {
   for (let i = 0; i < 13; i++) L.push([B(0.196, 2.25, 0.035), wall[i % 3], -1.2 + i * 0.2, 1.12, -0.62, 0, 0, (r() - 0.5) * 0.006]);
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) L.push([B(0.035, 2.2 + i * 0.03, 0.196), wall[(i + 1) % 3], s * 1.3, 1.1 + i * 0.015, -0.5 + i * 0.2]);
   L.push([B(2.9, 0.05, 1.7), 0x4a4f4c, 0, 2.38, 0.02, -0.12], [B(2.6, 0.05, 1.2), 0x5b5148, 0, 0.02, 0], [B(2.5, 0.07, 0.05), 0x4b3b2c, 0, 1.72, -0.585], [B(1, 0.04, 0.26), 0x8a6b47, 0.72, 1.02, -0.47], ...[0.35, 1.1].map(x => [B(0.04, 0.2, 0.2), 0x4b3b2c, x, 0.9, -0.5]));
+  L.push([B(2.56, 2.2, 0.01), 0x59625b, 0, 1.11, -0.645]);      // behind the boards, or the day shows through between them
   for (const x of [-0.75, -0.02, 0.6]) L.push([C(0.006, 0.006, 0.09, 6).rotateX(PI / 2), 0x2a2a2c, x, 1.72, -0.53]);
   for (let i = 0; i < 4; i++) L.push([C(0.03, 0.15, 0.42, 12), i % 2 ? 0xe8e4da : 0xe2662a, -1.0, 0.27 + i * 0.09, 0.2]);                 // cones, one in another
   for (let i = 0; i < 5; i++) L.push([C(0.17, 0.19, 0.2, 9).scale(1.35, 0.62, 0.85), 0xb9a888, 0.62 + (i % 3) * 0.24 + (i > 2 ? 0.12 : 0), 0.11 + (i > 2 ? 0.13 : 0), -0.24, 0, i]);   // sandbags
@@ -28,11 +29,11 @@ export function jacket() {
 }
 export const radio = () => solid([[B(0.062, 0.15, 0.036), 0x26282a, 0, 0, 0], [C(0.006, 0.008, 0.13, 7), 0x17181a, 0.02, 0.135, 0], [C(0.011, 0.011, 0.022, 9), 0x3a3d40, -0.018, 0.085, 0], [B(0.046, 0.05, 0.004), 0x141516, 0, -0.03, 0.019], [B(0.03, 0.016, 0.004), 0xe2a13a, 0, 0.035, 0.019], [C(0.004, 0.004, 0.01, 6).rotateX(PI / 2), 0xd8352a, 0.022, 0.066, 0.018]]);
 // The list, on its board. by: who has signed for it.
-export function list(by = 'new hire') {
+export function list(by = 'new hire', three = 'foot of the gondola') {      // three: where the third is (Story mode's is at the top of the hill)
   const w = 0.215, h = 0.3, c = paper(w, h, { px: 860, bg: '#f1ecdc', ink: '#24355e', basic: true });
   const row = (n, words, y) => [[`${n}.`, 70, y, 50, { font: HAND }], [words, 140, y, 50, { font: HAND }]];
   c.draw([['ROAD CREW', 60, 90, 54, { font: TYPE, weight: 700, ink: '#20242a' }], ['WORK ORDER', 60, 146, 40, { font: TYPE, ink: '#20242a' }], ['HOLES TO FILL: 8', 60, 214, 40, { font: TYPE, ink: '#20242a' }],
-    ...row(1, 'Spoke St, by the pine', 330), ...row(2, 'Spoke St, by the chair', 420), ...row(3, 'foot of the gondola', 510), ...row(4, 'you’ll see it', 600), ...row(5, 'you’ll hear it', 690), ...row(6, 'same as 2', 780), ...row(7, 'not yet', 870), ...row(8, 'last', 960),
+    ...row(1, 'Spoke St, by the pine', 330), ...row(2, 'Spoke St, by the chair', 420), ...row(3, three, 510), ...row(4, 'you’ll see it', 600), ...row(5, 'you’ll hear it', 690), ...row(6, 'same as 2', 780), ...row(7, 'not yet', 870), ...row(8, 'last', 960),
     ['REQUESTED BY', 60, 1080, 34, { font: TYPE, ink: '#20242a' }], [by, 372, 1084, 56, { font: HAND }]], x => { x.strokeStyle = '#20242a55'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 240); x.lineTo(800, 240); x.stroke(); });
   c.position.z = 0.006; const g = new THREE.Group(); g.add(solid([[B(w + 0.02, h + 0.03, 0.007), 0x7a5a38, 0, 0.004, 0], [B(0.09, 0.03, 0.012), 0xb9bcc0, 0, h / 2, 0.006]]), c); return g;
 }

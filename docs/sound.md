@@ -2,6 +2,9 @@
 
 How sounds are made, how loud, Finn's verdicts.
 
+- **Getting caps is a real cap** (Finn, 2027-01-01, with a recording: "this should be the cap acquisition sound (make sure to crop)... make sure to master it a little"). `sounds/made/cap_get.mp3`, half a second: the cap lands, lands again and settles.
+  Cut from 1.84 s of the recording, the room's hiss and rumble taken down, the settling brought up towards the two hits (2.5 to 1), the top over about 11 kHz eased 6 dB and its ring at 4.6 kHz up 3, peak at -3 dB. `sound.caps()` plays it wherever caps come in
+  (finds, quests, sights, awards, selling a part); two within 0.3 s are one. `sound.coin()`, the two notes, is for paying and for gates and steps with no caps in them. As loud as the coin was, by `tools/soundlevels.mjs` (about -42). Not heard by ear from here.
 - One loudness (Finn, 2026-12-27: "Need some work on like sound balancing in the game, but that'll all be done once all these new sound clips come in"; done 2026-12-29, when the tyres had). Every sound was set by itself, by peak or by plain level, so a prize's three notes were 20 dB over the riding and a train you ride was 10 under it.
   `node tools/soundlevels.mjs` plays all of them at one volume and prints how loud each is as an ear weighs it (A-weighted). What each kind is held to, with packed dirt at 12 mph at -55: what goes on round you -50 to -60; skids -48 to -51; a shift -45 to -47, the chain crossing -47 to -50; workshop tools about -46; landings -41 to -45; prizes, bells, dogs, the kendama's spike, a big splash about -41, and nothing much over that. The tunes come to about -46.
   Down: rain, surf and rain on water (4 to 6 dB: steady rushes), the longboard rolling, bells, dog, cat, gong, prize and coin notes, headset press, tunes (2.5). Up: riding a lift or a train, the pawls catching, gravel skids starting. Untouched: tyres, chain, hubs, brakes, birds.

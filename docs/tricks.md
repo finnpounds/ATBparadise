@@ -2,10 +2,13 @@
 
 Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
 
+- **Tricks pay no caps** (Finn, 2027-01-01: "no caps for tricks. that makes it farmable"). Nothing landed on the bike, a board, skis, a horse, a boat with an engine or under the wing pays, nor a first time, a line, several in one jump, or a disc
+  through a smoke ring. The card, the trick list, lines, dares and the awards' counts go on as they were. `trick`, `tricks` in main.js and `paraTrick`, `throughRing` in activities.js; check.mjs fails if one of them pays. So a beer and a joint no longer raise what tricks pay:
+  a beer only shakes the aim now, a joint still doubles snacks. Left alone, as each pays only once: kendama's goals, entries off a rope swing, dares, and quests and awards that count tricks. "Paid" further down means counted.
 - Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots (since 2027-01-01 as in the last entry of this file); holding stand
   in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
-  speed and catches a slide; a slide crossed up past 22° for a little over half a second (0.55 s) washes out. Tricks pay a cap (`b.trick`).
+  speed and catches a slide; a slide crossed up past 22° for a little over half a second (0.55 s) washes out. Tricks are `b.trick`.
   Whips and skids (Finn, 2026-12-18: "throw a little whip skid... the controls aren't super intuitive"): steering in the air kicks
   the bike up to about 50° across its flight and letting go brings it back in line (it no longer turns the bike for good); landed
   crossed up it drifts out straight over about 0.8 s, scrubbing speed (`landDrift`), and past 57° it goes down. Skid kicks (Finn, 2026-12-19:
@@ -35,9 +38,9 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   built so far is its first step, weight in the air, all in physics.js. A hop with the front already up or the stick back (`BUNNY`) leaves
   12% faster: 0.84 m against 0.67 m. In the air the stick back keeps the front up (`b.airTip`) and lands back wheel first, in a manual
   while it is held; the stick forward lands front wheel first and, kept forward with the brake off, rolls a nose manual (`rolling` in the
-  stoppie's block; no drive while the back wheel is up; 8 m pays a cap), also out of a stoppie. Forward counts only once the stick has
+  stoppie's block; no drive while the back wheel is up; 8 m counts), also out of a stoppie. Forward counts only once the stick has
   been off forward since take-off (`b.airArmed`), so pedalling with the stick over a lip changes nothing. Rear pivot: the front up past
-  17 degrees under 8 km/h, steering swings the bike round its back wheel (`b.swung`, a cap for 80 degrees), the mirror of the nose-pivot.
+  17 degrees under 8 km/h, steering swings the bike round its back wheel (`b.swung`, counted at 80 degrees), the mirror of the nose-pivot.
   A hop with the stick centred, and every other riding number in check.mjs, is unchanged. Keys have no weight forward (Z only leans
   back). Step two, spins and fakie: in the air with the hop still held and the stick more than 80% over, the bike keeps turning at
   `SPIN_RATE` (4.6 rad/s: a held hop's 0.75 s is a 180; a 360 needs about 1.4 s of air) and, let go, settles to whichever of straight
@@ -46,7 +49,7 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   turned by `b.flip` (bikeMesh.js `face`; net.js sends the drawn facing). In fakie the pedals do nothing, the cranks wind backwards,
   steering is 0.7 as strong and the front brake is capped short of a stoppie. (Since 2026-12-31 a full pull of one brake swings you round: skids-walls.md.) It ends at a stop or a walk (the bike stays facing as it
   was), with a half cab (another 180), or a turnout: the stick back and to one side swings the front round. Rollback: stopped in a
-  stoppie, the brake let go with the stick back rolls it away backwards at 9 km/h. Each pays a cap (180!, Half cab!, 360!, 540!, Fakie!
+  stoppie, the brake let go with the stick back rolls it away backwards at 9 km/h. Each counts (180!, Half cab!, 360!, 540!, Fakie!
   after 10 m, Fakie turnout!, Rollback!). Step three, stalls: landed from a hop on a log or rock of 15 cm or more (under the bike's middle
   or either wheel) with both brakes held and under 25 km/h, the bike stops there (`b.stall`, its name: Stall!, Front wheel stall!, Rear
   wheel stall!; with the weight thrown the other way in the air, Nose pick! or Back wheel stall!, the far wheel hanging) and balances
@@ -54,27 +57,27 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   the spin), the brakes let go roll it off, past 17 degrees a foot goes down. Paid after 0.6 s held. Skinnies' decks are not stallable
   yet (only what `rockUnder` sees). Step four: Triangle (F) in the air takes a foot off (`b.footOut`, drawn; Foot off! if it is back
   on before the landing, a foot down if not). `src/tricklist.js`: the trick list (27, each with how it is done; Book tab, Tricks;
-  `state.trickList`, rider save; a first time pays 2 caps more) and lines (tricks within 3 s of each other with no foot down, the
-  clock stopped in the air, on one wheel, stalled, fakie or skidding; a cap more at 3, 5, 8 and 12 moves; `state.trickLine`); a new
+  `state.trickList`, rider save) and lines (tricks within 3 s of each other with no foot down, the
+  clock stopped in the air, on one wheel, stalled, fakie or skidding; `state.trickLine`); a new
   paid trick must be added to `TRICKS` there (check.mjs reads physics.js's trick names and fails otherwise). Seen in a headless
   browser: fakie, the foot off, the list. Not checked: a 360 (no test has the air), a stall entered with real buttons in a browser.
   Not built: a lesson for any of it, stalls on skinnies. Not felt by anyone yet.
 - Flips (Finn, 2026-12-22: "an option to do flips? like when you hold circle you can also go back and forward?"; physics.js, `FLIP_RATE`): in the air with Circle (Space) still held, the stick right back is a backflip and right forward a
   front flip; hard over to the side is still the spin. One starts only after 0.1 s of asking and only if the bike will stay up long enough to get round (`airFor`: about a second of air left), so a hop on the flat never flips, and forward counts only once
   the stick has been centred since take-off, as for the nose landing. Most park jumps have the air if you hop at the lip at 16 mph or more. Let go in the first 70 degrees and it comes back level; let go later it opens up and turns slower, and landed over 35 degrees short it is a crash
-  ("not quite round!", "landed upside down!"). About two seconds of air held is a double. 3 caps, a double 6; four lines in the trick list. Keys: Space held with Z back, W pressed forward. `b.flipOver` is how far over it is (+ back; never `b.over`, the corner's own timer): drawn about
+  ("not quite round!", "landed upside down!"). About two seconds of air held is a double; four lines in the trick list. Keys: Space held with Z back, W pressed forward. `b.flipOver` is how far over it is (+ back; never `b.over`, the corner's own timer): drawn about
   the middle of bike and rider (bikeMesh.js, ragdoll.js), sent to friends in the spare flag bits, and the first-person view goes round with it. Seen headless; not felt by Finn: the turning speed, how much air it asks for.
 - Easy pedalling taught, tricks to learn, front flips fixed (Finn, 2026-12-23: "Gotta be things in the tutorial to teach people about like double X to ride indefinitely ... Maybe some of the tricks. Also, front flips don't seem to work"; `src/moves.js`). Where the First ride and Flips entries
   differ, this wins. The first-ride lessons are seven on a controller: the double tap of Cross comes second, and is left out on keys, on touch and with Easy pedalling off. The save keeps the lesson by id (`state.learnOn`, '' when done; `learn` was a count, carried over), so a lesson can be added without sending anyone back.
   Everything else is by choice: Learn tricks on the pause menu opens the mission book's Tricks to learn (Challenges tab): easy pedalling, stepping off rolling, calling the bike, wheelie, manual, 180, stall, whip, backflip, front flip. Pick one and its how-to shows; once done, the next is picked by itself. The ones that
-  want air put the star on the nearest big tabletop. Anything done before counts, nothing opens by itself, and the pay is the trick list's own. A new trick to teach is a line in `MOVES`. Front flips: forward counted only once the stick had been centred in the air, so pushing at the lip never flipped (0 of 41 jumps on Paradise
+  want air put the star on the nearest big tabletop. Anything done before counts, nothing opens by itself, and nothing is paid. A new trick to teach is a line in `MOVES`. Front flips: forward counted only once the stick had been centred in the air, so pushing at the lip never flipped (0 of 41 jumps on Paradise
   Valley; now 35). Now the stick must have gone forward within the last half second before take-off (`FRESH`, physics.js), or after it; held forward to pedal it still never flips, nor does a nose landing change. Which moves, and their words, are Claude's. Not felt by Finn.
-- Whips need air (Finn, same day: "turn off a cap for whips unless they're over a certain airtime"): a whip counts as a trick, with its cap, only after `WHIP_AIR` (1 s, physics.js) off the ground; a held hop on the flat is about 0.75. Shorter ones still kick out and land the same, with no card
+- Whips need air (Finn, same day: "turn off a cap for whips unless they're over a certain airtime"): a whip counts as a trick only after `WHIP_AIR` (1 s, physics.js) off the ground; a held hop on the flat is about 0.75. Shorter ones still kick out and land the same, with no card
   and no place in a line. The second is Claude's pick.
 - More jibs (Finn, 2026-12-25: "more tricks and better handling would be sweet. more jibs and stuff. more playable"; physics.js). The feel of the tricks there were is as it was (Finn, 2026-12-23: "the trick controls feel really good right now"). No new buttons:
   in the air there is no gear to change, so R1 (E) is a barspin and L1 (Q) a tailwhip (`b.twirl`, 0.42 and 0.56 s; press again for another), only where there is the air left for it, so neither can be crashed by asking late; a held flat hop has time for one. In a new Story mode game both, the manual, spins and flips wait for the bike's small tree (skill-tree.md, "The first moves").
   Triangle (F) held in the air with the stick back is a no-hander, forward a superman, to a side a can-can (`b.pose`); with the stick centred, the foot off as before. Hop at a tree or a wall and the wheels push off it: Bonk! (`BONK`). A short kicked skid let go is a Slash! (at most one every 4 s).
-  Several in one jump all count, on one card with the big air ("Barspin + Big air, 1.8 s!"), a cap more for each after the first (`b.combo`; `tricks` in main.js). Landing any gives a little of the legs back (`REST`).
+  Several in one jump all count, on one card with the big air ("Barspin + Big air, 1.8 s!") (`b.combo`; `tricks` in main.js). Landing any gives a little of the legs back (`REST`).
   More forgiving: a hop still goes 0.13 s after riding off a lip (`LATE`), is 10% stronger just after pressing stand (`PRELOAD`), a held spin stops by itself at the half turn when there is no air for the next and winds up quicker past it (a 360 in about 1.1 s of air),
   and a fresh push on the pedals rides out of fakie. Nine more on the trick list, four more under Learn tricks. Each is ridden in check.mjs ("livelier"), and the five in the air were looked at from behind and from the eyes. Not felt by Finn. Friends in a shared ride do not see the bars or the bike go round yet.
 - Grinding (Finn, 2026-12-25: "you should probably also be able to grind rails"; "more jibs and stuff ... more playable"). Hop beside or over a

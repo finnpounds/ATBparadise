@@ -161,8 +161,9 @@ A ride down, learning front and back brakes.
 
 ### 8. Up the hill `book.climb`
 
-A climb, learning gears and hopping two planks.
+Two planks to hop on the flat, then the hill in an easier gear, up to a pothole with water in it.
 
+> ◎ The hill  
 > ◎ The third pothole
 
 ### 9. The third pothole `book.three`

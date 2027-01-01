@@ -2790,18 +2790,24 @@ console.log('\nHandling:');
     console.log(`  leverage: 0-15 mph in 36x20 ${away[0].toFixed(1)} s, 42x17 ${away[1].toFixed(1)}, 42x15 ${away[2].toFixed(1)}, 42x11 ${away[3].toFixed(1)}; up 10% from 15 mph 42x11 ${big.toFixed(1)} mph, 42x15 ${middle.toFixed(1)}; 36x20 up 20% ${small.toFixed(1)}; 42x11 on the flat ${flat.toFixed(1)}; automatic up 10% ${(auto.vz * 2.237).toFixed(1)}`);
     expect(away.every((s, i) => !i || s > away[i - 1] * 1.2) && away[0] < 2 && away[3] > 6 && away[3] < 11 && big < 6 && middle > 20 && small > 14 && flat > 27 && auto.vz * 2.237 > 20, 'a gear should have leverage: small ones quick away, big ones slow away and no good up a hill from slow, all as fast once turning');
   }
-  // Beer and cigarettes (economy.js): a beer doubles trick pay and shakes the aim; a cigarette steadies the aim and
+  // Tricks pay no caps (Finn, 2027-01-01: "that makes it farmable"): where they are landed, main.js and the wing give a card and no caps.
+  {
+    const { readFileSync } = await import('node:fs'), at = (f, from, to) => { const t = readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8'), i = t.indexOf(from); return i < 0 ? 'earn(' : t.slice(i, t.indexOf(to, i)); };
+    const where = [at('main.js', 'function tricks(done)', '// Something broke'), at('activities.js', 'function paraTrick(', '// Behind and a little'), at('activities.js', 'function throughRing(', 'const takeLift')];
+    expect(where.every(t => !/earn\(|\.caps\b/.test(t)), 'a trick should pay no caps');
+  }
+  // Beer and cigarettes (economy.js): a beer shakes the aim; a cigarette steadies the aim and
   // takes a fifth of the sprint reserve, which comes back while riding. Smoked down, the legs fade sooner on a climb.
   {
     const E = await import('./src/economy.js');
     const st = { beers: 6, smokes: 2, buzz: 0, steady: 0, lungs: 0 };
     E.drink(st); E.drink(st); E.drink(st);
-    const sober = E.shake({}), buzzed = E.shake(st), pay = E.trickPay(st, 2);
+    const sober = E.shake({}), buzzed = E.shake(st);
     E.smoke(st); E.smoke(st); const smoked = st.lungs, steadyBuzzed = E.shake(st), noMore = E.smoke(st);
     const calm = E.shake({ steady: 1 });
     E.wearOff(st, 300);
-    console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), tricks pay ${pay} for 2, aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
-    expect(sober === 1 && buzzed > 1 && calm < 1 && pay === 4 && E.trickPay({}, 2) === 2 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
+    console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
+    expect(sober === 1 && buzzed > 1 && calm < 1 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
       'beer and cigarettes should do what the shop says');
     // A sip or a drag at a time: a whole can's sips are worth one can, a whole cigarette's drags one cigarette; a half is kept.
     const sp = { beers: 1, smokes: 1 };
@@ -3106,9 +3112,9 @@ console.log('\nHandling:');
       ...[...(await import('node:fs')).readFileSync(new URL('./src/physics.js', import.meta.url), 'utf8').matchAll(/'([A-Z0-9][^']*!)'/g)].map(m => m[1])];
     const unlisted = paid.filter(w => !which(w)), unpaid = LIST.filter(t => !paid.some(w => which(w) === t)).map(t => t[1]);
     const save0 = {}, a1 = listLanded(save0, '180!'), a2 = listLanded(save0, 'Fakie!'), a3 = listLanded(save0, 'Half cab!'), a4 = (listTick(1, true, false), listTick(1, false, false), listLanded(save0, '180!')), ended = listTick(1, false, true);
-    console.log(`  foot off: off and back on in the air: ${offOn.name || 'nothing'}; still off at the landing: ${offStill.name || 'no trick'}, ${offStill.dabbed ? 'a foot down' : 'no foot down'}. Trick list: ${LIST.length} tricks, every paid trick on it${unlisted.length ? ' but ' + unlisted.join(', ') : ''}; a first 180 pays ${a1.extra} more, the third move of a line ${a3.extra} more, a repeat ${a4.extra}; the line ends at ${ended} with a foot down, best ${save0.trickLine}`);
+    console.log(`  foot off: off and back on in the air: ${offOn.name || 'nothing'}; still off at the landing: ${offStill.name || 'no trick'}, ${offStill.dabbed ? 'a foot down' : 'no foot down'}. Trick list: ${LIST.length} tricks, every paid trick on it${unlisted.length ? ' but ' + unlisted.join(', ') : ''}; a first 180 says "${a1.trim()}", the third move of a line "${a3.trim()}", a repeat "${a4.trim()}"; the line ends at ${ended} with a foot down, best ${save0.trickLine}`);
     expect(offOn.name === 'Foot off!' && !offStill.name && offStill.dabbed, 'a foot off in the air should pay when it is back on before the landing, and be a foot down when it is not');
-    expect(!unlisted.length && !unpaid.length && a1.extra === 2 && a2.extra === 2 && a3.extra === 3 && a4.extra === 0 && ended === 4 && save0.trickLine === 4 && which('Fakie turnout!')[0] === 'turnout', `the trick list should hold every paid trick${unpaid.length ? ' (never paid: ' + unpaid.join(', ') + ')' : ''}, pay a first time and count lines`);
+    expect(!unlisted.length && !unpaid.length && a1 === ' New trick: 180.' && a3 === ' New trick: Half cab. Line of 3.' && a4 === ' Line of 4.' && ended === 4 && save0.trickLine === 4 && which('Fakie turnout!')[0] === 'turnout', `the trick list should hold every paid trick${unpaid.length ? ' (never paid: ' + unpaid.join(', ') + ')' : ''}, say a first time and count lines`);
     // Livelier (Finn, 2026-12-25: "still feels a little slow. and more tricks and better handling ... more jibs and stuff"). Quick back up to speed, no faster flat out;
     // the bumpers in the air, the poses, several tricks in a jump, pushing off a trunk, a slash; a hop just after the lip, out of squashed legs, and out of fakie on the pedals.
     {
@@ -10125,6 +10131,29 @@ if (!process.env.MAP) {
   }
   console.log(`Joints: ${worn.length} tops, coats and trousers, every joint closed.`);
   expect(!bad.length, `joints left open: ${bad.slice(0, 6).join('; ')}`);
+}
+// Your own middle in first person on the bike (Finn, 2027-01-01: "legs need to extend down a little bit more in first person mode. It's still disembodied legs effect"): from the waist of
+// your shorts to under your eyes, its end never in the picture, whichever way you look and however far the front wheel is up. And out of the picture altogether on level ground.
+if (!process.env.MAP) {
+  await drawn();
+  const THREE = await import('three'), { buildBike, poseBike, seenByYou, disposeBike } = await import('./src/bikeMesh.js'), { PRESETS } = await import('./src/catalogue.js'), { FP } = await import('./src/riding.js');
+  const bad = [], cam = new THREE.PerspectiveCamera(FP.fov, 16 / 9, 0.05, 100), p = new THREE.Vector3(); let views = 0;
+  for (const height of [160, 178, 195]) {
+    const who = { kit: {}, look: { height } }, bike = buildBike(Object.values(PRESETS)[0], { who }); seenByYou(bike, true, who);
+    const { mesh } = bike.userData.middle, P = mesh.geometry.attributes.position, ring = 17, seen = from => { let n = 0; for (let i = from; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld).project(cam); if (Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1) n++; else if (Number.isNaN(p.x)) bad.push('not a number'); } return n; };
+    for (const [name, b] of Object.entries({ level: {}, standing: { stand: 1 }, wheelie: { wheelie: 0.5 }, 'high wheelie': { wheelie: 0.9 }, air: { grounded: false, pitch: 0.4 }, tailwhip: { grounded: false, pitch: 0.3, twirl: 'tail', twirlWay: 1, twirlAt: 0.4 }, flip: { grounded: false, flipOver: 2 }, fakie: { flip: Math.PI } })) for (const yaw of b.flipOver ? [0] : [0, 0.8, -1.6, 3.1]) {
+      bike.userData.looks = yaw;
+      const st = { x: 0, y: 0, z: 0, heading: 0.7, steer: 0, lean: 0, pitch: 0, wheelie: 0, nose: 0, crank: 0.6, stand: 0, vx: 0, vz: 0, vy: 0, grounded: true, cog: 0, ring: 0, table: 0, drift: 0, ...b }; for (let i = 0; i < 40; i++) poseBike(bike, st, false, 1 / 30);
+      bike.updateMatrixWorld(true); bike.userData.eye.getWorldPosition(cam.position); const a = 0.7 + yaw, d = Math.cos(FP.pitch);
+      cam.lookAt(cam.position.x + Math.sin(a) * d, cam.position.y + Math.sin(FP.pitch), cam.position.z + Math.cos(a) * d); if (b.flipOver) cam.rotateX(b.flipOver); cam.updateMatrixWorld(true); views++;
+      if (seen(P.count - ring)) bad.push(`${name}, looking ${yaw}: the end of your middle is in the picture`);
+      if (!yaw && (name === 'level' || name === 'standing') && seen(0)) bad.push(`${name}: your middle is in the way`);
+      if (!yaw && name === 'high wheelie' && !seen(0)) bad.push(`${name}: nothing above the legs`);
+    }
+    seenByYou(bike, false, who); if (bike.userData.middle || mesh.parent) bad.push('your middle stays on in third person'); disposeBike(bike);
+  }
+  console.log(`First person on the bike: your middle joins the legs in ${views} views, its end never seen.`);
+  expect(!bad.length, `first person on the bike: ${bad.slice(0, 6).join('; ')}`);
 }
 // People you meet (Finn, 2026-12-22: "solid animations"): a rider's last metres to a hangout, off the bike, back on and away, with no
 // jumps; and the figure they are drawn as poses with real numbers through every gesture. The same on every map.

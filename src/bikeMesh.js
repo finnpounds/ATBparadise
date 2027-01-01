@@ -7,7 +7,7 @@ import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut, 
 import { moreTubes, strung } from './moretubes.js';
 import { CROWNS, drawCrown, plateEnd, bossAt } from './forkcrown.js';
 import { dressRider, bone, bone2, joint as bend, clothMaterial, makeOwnHand } from './riderMesh.js';
-import { makeArmParts, worn } from './ownarm.js';
+import { makeArmParts, makeMiddle, worn } from './ownarm.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, clipless, CLOTH, setPost } from './apparel.js';
@@ -136,12 +136,13 @@ function decal(parent, text, a, b, r, t, out, color, cap = 0.6, edge = null, ser
 }
 
 // First person on the bike (main.js): no head, no torso, and your own arms (ownarm.js) in place of the figure's. The camera is over and behind the head, so
-// the figure's own upper arms ended in the picture, at a shoulder that wasn't there (seen 2026-12-26).
+// the figure's own upper arms ended in the picture, at a shoulder that wasn't there (seen 2026-12-26). The legs end in the whole of your shorts and your own middle
+// (makeMiddle), below the picture on level ground and seen when the front wheel comes up.
 export function seenByYou(bike, on, who) {
   const u = bike.userData;
   for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = !on;
+  if (u.limbs && !!u.middle !== on) { if (on) u.middle = makeMiddle(bike, worn(who).body); else { u.middle.dispose(); u.middle = null; } }
   for (const l of u.limbs || []) {
-    l.seat.geometry.setDrawRange(0, on ? l.seat.userData.bend.legs : Infinity);   // the legs' half of the shorts stays
     if (!!l.own === on) continue;
     if (on) {
       const w = worn(who); l.own = makeArmParts(bike, { ...w.arm, shadow: true }); l.own.size = l.hand.scale.clone();
@@ -1777,6 +1778,17 @@ function haul(o, bike, b, dt) {
   for (const w of o.userData.wheels) w.o.rotation.x += v0 * dt / w.r;
 }
 const MIDDLE = new THREE.Vector3(), TAIL = new THREE.Quaternion(), UPWARD = new THREE.Vector3(0, 1, 0);
+// A point straight down from your eyes, x to the left, in the bike's space: out of the picture in first person however far the bike is tipped up and whichever way you look, for the
+// gaze never goes lower than FP (riding.js chase), and goes round with a flip. Returns 0 to 1: how much the upper arms have to come from there too, as their own end would be
+// seen: with the front wheel up (from about 23 to 43 degrees) or looking well round to a side (u.looks, set by chase).
+const under = new THREE.Vector3(), LEVEL = new THREE.Quaternion(), TILT = new THREE.Euler();
+function underEyes(bike, b, x) {
+  const u = bike.userData, tilt = u.tilted ?? bike.rotation, rx = tilt.x + (b.flipOver || 0), looks = (u.looks || 0) - (b.flip || 0);   // (riding fakie you look over the back wheel)
+  const up = Math.max(0, Math.min(1, Math.max((-rx - 0.4) / 0.35, (Math.acos(Math.cos(looks)) - 0.5) / 0.4)));
+  under.set(x, -0.6, 0).multiplyScalar(u.k).applyQuaternion(LEVEL.setFromEuler(TILT.set(rx, 0, tilt.z, 'YXZ')).invert()).add(MIDDLE.copy(u.eye.position).applyMatrix4(u.body.matrix));
+  return up * up * (3 - 2 * up);
+}
+
 export function poseBike(bike, b, pedalling, dt) {
   const u = bike.userData, L = u.L;
   if (u.held) { for (const [o, q] of u.held) o.quaternion.copy(q); u.held = null; }   // out of a tailwhip's turn (below)
@@ -1826,6 +1838,7 @@ export function poseBike(bike, b, pedalling, dt) {
   u.frontWheel.rotation.x = u.spinF;
   u.rearWheel.rotation.x = u.spinR;
   turnBars(u, -b.steer + bars - tail);                  // (in a tailwhip the bars and fork stay with the rider)
+  u.tilted = tail ? bike.rotation.clone() : null;        // as the rider still is (underEyes)
   if (tail) {                                            // and the rest of the bike goes round the head tube
     const head = MIDDLE.set(0, 0, L.pivotZ), at = head.clone().applyEuler(bike.rotation).add(bike.position);
     bike.quaternion.multiply(TAIL.setFromAxisAngle(UPWARD, tail));
@@ -1928,7 +1941,8 @@ export function poseBike(bike, b, pedalling, dt) {
     limb.hand.position.copy(hand);
     if (limb.own) {                              // your own, from your eyes (seenByYou): past the elbow it goes back and down out of the picture
       const e = u.eye.position; for (const m of limb.own.all) { m.position.set(0, 0, 0); m.quaternion.identity(); }
-      limb.own.lay(onBody(s * (L.shoulder[0] + 0.05), e.y - 0.5 * u.k, e.z - 0.2 * u.k), elbow, hand.clone().addScaledVector(v(0, 0, 0).copy(hand).sub(elbow).normalize(), raise > 0.05 ? 0 : wave > 0.05 ? -0.052 : -0.03), v(-s, 0, 0));
+      const from = onBody(s * (L.shoulder[0] + 0.05), e.y - 0.5 * u.k, e.z - 0.2 * u.k), up = underEyes(bike, b, s * 0.14);
+      limb.own.lay(from.lerp(under, up), elbow, hand.clone().addScaledVector(v(0, 0, 0).copy(hand).sub(elbow).normalize(), raise > 0.05 ? 0 : wave > 0.05 ? -0.052 : -0.03), v(-s, 0, 0));
     }
     if (i === 1) {
       const up = raise > 0.05;
@@ -1965,9 +1979,14 @@ export function poseBike(bike, b, pedalling, dt) {
   });
   u.joints = joints;
   if (u.carryK > 0.002) carryPose(bike, b, u, L, joints, dt);
+  if (u.middle) {
+    const B = u.limbs[0].seat.userData.bend; u.middle.mesh.position.set(0, 0, 0); u.middle.mesh.quaternion.identity(); underEyes(bike, b, 0);
+    TAIL.copy(u.body.quaternion).multiply(B.turn);
+    u.middle.lay(v(0, B.hip.y, B.hip.z).applyMatrix4(u.body.matrix), v(1, 0, 0).applyQuaternion(TAIL), v(0, 1, 0).applyQuaternion(TAIL), under, u.k);
+  }
   if (tail && u.body) {                                  // the rider hangs off the bike, so is turned back by as much as it has gone round
     TAIL.setFromAxisAngle(UPWARD, -tail); u.held = [];
-    const parts = [u.body, ...u.limbs.flatMap(l => [...l.thigh, ...l.shin, ...l.arm, l.elbow, l.knee, l.hand, l.grip, l.shoe, ...(l.own?.all ?? [])])];
+    const parts = [u.body, ...u.limbs.flatMap(l => [...l.thigh, ...l.shin, ...l.arm, l.elbow, l.knee, l.hand, l.grip, l.shoe, ...(l.own?.all ?? [])]), ...(u.middle ? [u.middle.mesh] : [])];
     for (const o of parts) {
       u.held.push([o, o.quaternion.clone()]);
       o.position.z -= L.pivotZ; o.position.applyQuaternion(TAIL); o.position.z += L.pivotZ;

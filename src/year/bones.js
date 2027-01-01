@@ -28,7 +28,7 @@ export function bones(D, { at: [x, z, f], signs, folk, who: there, murmur, stand
     let on = true; S.par((function* () { while (on) { for (const F of gone) F.g.visible = false; yield; } })());
     const rec = state.dominoes ??= { won: 0, lost: 0, drawn: 0 }, games = () => played(state), [ex, ez] = side(0, 1.7), eye = V(ex, y + 0.95, ez), to = V(x, y - 0.32, z); D.show('none'); yours.visible = false;      // (the stool you are on)
     S.par((function* () { while (on) { S.look(eye, to, 56); yield; } })());
-    const G = openTable({ rival: 'Dot', state, earn: n => { state.caps += n; sound.coin?.(); }, sound: { clack: () => sound.tock(0.8) } }), up = document.createElement('div'); let off = false, n = games(), won = rec.won, lost = rec.lost;
+    const G = openTable({ rival: 'Dot', state, earn: n => { state.caps += n; sound.caps?.(); }, sound: { clack: () => sound.tock(0.8) } }), up = document.createElement('div'); let off = false, n = games(), won = rec.won, lost = rec.lost;
     up.style.cssText = 'position:fixed;z-index:62;right:max(3vw,env(safe-area-inset-right));top:12vh;padding:1.4vh 2.4vh;border-radius:9px;background:#24355ee0;color:#fff;font:600 clamp(15px,2.4vh,22px) system-ui,sans-serif;cursor:pointer'; up.addEventListener('click', () => { off = true; }); document.body.append(up); const shut = () => { on = false; up.remove(); G.close(); }; S.later(shut);
     let using = ''; yield* S.fade(0, 0.5); const lines = n ? [W.again[n % W.again.length]] : W.first; S.par((function* () { for (const l of lines) { say(l, who); yield* S.wait(2.8); } })());
     while (!off) {

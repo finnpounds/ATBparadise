@@ -163,7 +163,6 @@ export function trouser(s, r, t0, t1, k, { ease = 0.006, hem = false } = {}) {
   rows.forEach((row, i) => row.forEach(([x, y, z], j) => { pos.push(s * (x - HIP_X) * k, y * k, z * k); uv.push(j / n * 0.5, Math.max(0, 0.95 - (0.1 - y) / 0.58)); level.push(Math.round(share[i](j) * (LEVELS - 1))); }));
   const strip = (i, to) => { if (rows[i] !== rows[i + 1]) for (let j = 0; j < to; j++) { const a = (i + 1) * (n + 1) + j, b = a - n - 1; if (s > 0) idx.push(a, a + 1, b, a + 1, b + 1, b); else idx.push(a, b, a + 1, a + 1, b, b + 1); } };
   for (let i = Math.max(0, seat - 1); i < rows.length - 1; i++) strip(i, n);
-  const legs = idx.length;                                 // what is left when the body is out of sight, in first person on the bike
   for (let i = 0; i < seat - 1; i++) strip(i, ROUND);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
@@ -176,7 +175,7 @@ export function trouser(s, r, t0, t1, k, { ease = 0.006, hem = false } = {}) {
     for (const j of [a, b]) put(j, x, y, z);
   });
   if (knee) for (let j = 0, i = (rows.length - 1) * (n + 1); j <= n; j++, i++) put(i, N.getX(i), 0, N.getZ(i));
-  return { geometry: g, level, legs };
+  return { geometry: g, level };
 }
 // Half of a skirt (a kilt, the tails of a long coat), the same way: from the waist to t1 down the thigh, `ease` off the body, flaring to `wide` and `deep` (half) at
 // the hem (`front`: less in front, so that it lies on the lap), `pleat` deep in its pleats (none across the front). Behind it hangs from the hips; the sides and the lap go with
@@ -200,7 +199,7 @@ export function skirt(s, t1, k, { ease = 0.008, wide = 0.2, deep = 0.15, pleat =
   g.computeVertexNormals();
   const N = g.attributes.normal;
   rows.forEach((_, i) => { { const q = i * (n + 1) + n, l = Math.hypot(N.getY(q), N.getZ(q)) || 1; N.setXYZ(q, 0, N.getY(q) / l, N.getZ(q) / l); } });
-  return { geometry: g, level, legs: 0 };
+  return { geometry: g, level };
 }
 // The corners of the lower leg of trousers, to match (sleeve's sides and at): the same ring, seen from a bone that is the other way up.
 export const CALF = s => ({ sides: ROUND + UNDER, at: j => s > 0 ? Math.PI - ((1 - j / (ROUND + UNDER)) * 2 - 0.25) * Math.PI : Math.PI + (j / (ROUND + UNDER) * 2 - 0.25) * Math.PI });

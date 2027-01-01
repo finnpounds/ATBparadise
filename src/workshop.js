@@ -40,7 +40,7 @@ import { linkFor, cardFor } from './share.js';
 import { rideStats, testLoop, LOOP, STOP_FROM, feelOf, tuneFor } from './tune.js';
 import { lowestPost, layout, SPACERS_AT } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
-import { TRICKS as RIDE_TRICKS, FIRST as TRICK_FIRST } from './tricklist.js';
+import { TRICKS as RIDE_TRICKS } from './tricklist.js';
 import { SMOKE_TRICKS } from './smoketricks.js';
 import { roomOf } from './unlimited.js';
 import { packed, placeName, summary, onYou } from './packing.js';
@@ -824,7 +824,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + done.map(([c, rs]) => li(c.name, rs.map(r => `${r.word[0].toUpperCase()}${r.word.slice(1)}: ${clock(r.t)}${r.c ? `. Cleanest: ${faultWords(r.c)}, ${clock(r.c[2])}` : ''}`).join(' · '), rs.some(r => r.c && !r.c[0] && !r.c[1]) || null)).join('');
       })()
       + head('Tricks')
-      + li(`Trick list · ${RIDE_TRICKS.filter(t => state.trickList?.[t[0]]).length}/${RIDE_TRICKS.length}`, `Each one's first time pays ${TRICK_FIRST} caps more. Longest line (tricks strung together with no foot down): ${state.trickLine || 0}`, RIDE_TRICKS.every(t => state.trickList?.[t[0]]))
+      + li(`Trick list · ${RIDE_TRICKS.filter(t => state.trickList?.[t[0]]).length}/${RIDE_TRICKS.length}`, `What you have landed, and how each is done. Longest line (tricks strung together with no foot down): ${state.trickLine || 0}`, RIDE_TRICKS.every(t => state.trickList?.[t[0]]))
       + RIDE_TRICKS.map(t => li(t[1] + (state.trickList?.[t[0]] ? ` · ${state.trickList[t[0]]}` : ''), t[2], !!state.trickList?.[t[0]])).join('')
       + head('Smoke tricks')
       + SMOKE_TRICKS.map(t => { const n = state.smokeTricks?.done?.[t.id]; return li(t.name + (n ? ` · ${n}` : ''), `${t.note}. Hold a drag (L3 or N), tap □ or R to pick it, let go`, !!n); }).join('')
@@ -1056,7 +1056,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         const list = kinds(state, what), open = state[left] > 0 ? state.now?.[what] : null;
         if (open && !list.some(([id]) => id === open)) list.unshift([open, 0]);
         return list.map(([id, n]) => { const k = all[id] ?? {};
-          return item(`data-have="${what}|${id}"`, verb, true, `${k.vape ? '💨' : k.weed ? '🌿' : e} ${esc(k.short ?? k.name ?? id)}${n ? ` ×${n}` : ''}`, `${id === open ? `Open now, ${Math.round(state[left] * 100)}% left · ` : ''}${k.weed ? 'Gets you high: tricks pay more, snacks count double' : what === 'beer' ? `${k.abv}% · ${k.pour ? k.say : 'tricks pay double while buzzed, the aim wobbles'}` : what === 'smoke' ? 'A steadier aim, a little less sprint' : what === 'snack' ? `${k.bites} bites · sprint legs back` : `${k.sips} sips · more power for a few minutes`}`); });
+          return item(`data-have="${what}|${id}"`, verb, true, `${k.vape ? '💨' : k.weed ? '🌿' : e} ${esc(k.short ?? k.name ?? id)}${n ? ` ×${n}` : ''}`, `${id === open ? `Open now, ${Math.round(state[left] * 100)}% left · ` : ''}${k.weed ? 'Gets you high: snacks count double' : what === 'beer' ? `${k.abv}% · ${k.pour ? k.say : 'a bit of buzz, the aim wobbles'}` : what === 'smoke' ? 'A steadier aim, a little less sprint' : what === 'snack' ? `${k.bites} bites · sprint legs back` : `${k.sips} sips · more power for a few minutes`}`); });
       });
       const cooked = meals(state).map(([id, n]) => item('', '', true, `${id === 'fish' ? '🐟' : '🍜'} ${esc(SNACKS[id].name)}${n > 1 ? ` ×${n}` : ''}`, 'Cooked off the bike: your bag, Food and smokes'));
       // The weed and the rolling things: Roll goes to the card of what can be made, off the bike (activities.openRoll).
@@ -1182,7 +1182,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (W.coffee ? item('data-supply="islandbeans"', `Buy · ${ISLAND_PRICE}`, state.caps >= ISLAND_PRICE, `${roastOf(`from.${MAP_ID}`).name} beans`, `${ROAST_POTS} pots · ${roastOf(`from.${MAP_ID}`).note}`) : '')
         + (W.coffee ? Object.entries(BREWERS).filter(([id, k]) => k.price && !k.sand && !pantry(state)[id]).map(([id, k]) => item(`data-supply="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.buy, brewerSays(id))).join('') : '')
         + (W.coffee || W.kind ? head('Camping') + campShop() : '')
-        + (!fridge(shop) ? '' : item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Salt Marsh', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
+        + (!fridge(shop) ? '' : item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Salt Marsh', `A bit of buzz for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
         + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of Rodeo Reds', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`))
         + item('data-supply="treats"', `Buy · ${TREATS.price}`, state.caps >= TREATS.price, `Bag of ${TREATS.name}`, `${TREATS.n} treats: stopped, a cat that comes to say hello takes one and rides along, in the basket or on your shoulders · ${state.treats || 0} carried`)
         + item('data-supply="sugar"', `Buy · ${SUGAR.price}`, state.caps >= SUGAR.price, `Box of ${SUGAR.name}`, `${SUGAR.n} cubes: a horse given one is your friend for a while, comes along and lets you ride · ${state.sugar || 0} carried`)
@@ -2657,7 +2657,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (deal.classList.contains('locked')) return;
       if (several && !sizesHere(offer).includes(wheelFor((runHere()?.at ?? state).build))) return say('Which size?', 'None here are your bike’s: pick one of its sizes to have it anyway');
       if (offer) peek = null;               // bought: it is on the bike only if you fit it
-      const d = deal.dataset;
+      const d = deal.dataset; let sold = false;   // caps came in, not out
       const ours = d.buy && buy(offer, size) ? runNow() : null;   // set when it was bought for the bike in the stand
       if ('bin' in d) { const b = inPlace(freeBin(shop, state)); take(b.slot, b.id, b.condition, true, `took it from the free bin at ${WORKSHOPS[shop].name}`, sizesHere({ ...b, key })?.[0]); state.bins[shop] = restock(state); }
       if (d.supply === 'stand') { state.caps -= S.STAND_PRICE; state.stands = S.stands(state) + 1; say('Repair stand', `It will be in your garage. That makes ${state.stands}: room for ${state.stands} builds at once`); }
@@ -2716,10 +2716,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         for (const o of untold(state, W.x, W.z).slice(0, 5)) reveal(state, o.i);
       }
       if (d.job) { const j = jobs(shop, state).find(q => q.key === d.job); onJob(aboard(state, j)); }
-      if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id], id); lose(state, of, id); }
+      if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id], id); lose(state, of, id); sold = true; }
       if (d.selldupe) {                     // duplicates kept at home (spares.js): one, or the lot
         const list = dupes(state), gone = d.selldupe === 'all' ? S.toSell(state).map(q => list.splice(list.indexOf(q), 1)[0]) : list.splice(+d.selldupe, 1), got = gone.reduce((n, [of, id, c]) => n + tradeIn(of, c, id), 0);
-        state.caps += got;
+        state.caps += got; sold = true;
         say(gone.length === 1 ? 'Sold a duplicate' : `Sold ${gone.length} duplicates`, `${got} cap${got === 1 ? '' : 's'}`);
       }
       if (d.service === 'true') { state.caps -= TRUE_PRICE; state.true = 1; sound.trued?.(); }
@@ -2739,7 +2739,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         setBuild(normalise({ ...b, cold: { ...b.cold, [b.frame]: +d.width } }, owns));
         rebuild();
       }
-      sound.coin();
+      sold ? sound.caps() : sound.coin();
       changed();
       refresh();
       return;
