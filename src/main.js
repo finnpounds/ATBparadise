@@ -422,7 +422,12 @@ if (!SECOND || BARE) layOldLine(world);   // and Clearanceville's old railway ge
 if (!SECOND || BARE) layLeft(world);   // and last, what people left: a bench, a boot, a doorway (leftThings.js)
 if (!SECOND || BARE) layCenters(world);   // and the new town centers, on what ground all of that left (centers.js); the told stories were written without them
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
+if (HURRY) boxes.fill(boxes.BOXES.filter(b => b.lock?.by !== 'local'));   // (nor, in No Hurry, those a local has the key of: nobody there keeps count of what you do for the locals)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
+const hurryLoot = HURRY ? await import('./hurry/loot.js') : null;
+if (hurryLoot) { const { HOME, DAWNS } = await import('./hurry/leg.js'); hurryLoot.deal(MAP_ID, world.STASHES, MAP_ID === 'ridgegap' ? HOME.pile : DAWNS[MAP_ID]?.ends ?? world.GARAGE); }   // each of No Hurry's islands has parts of its own
+const calmer = BARE && MAP_ID === 'tutorial' ? await import('./year/boxes.js') : null;
+calmer?.calm(world.STASHES);   // and on Story mode's first island there is no frame but the one Dana gives you
 layStrips(world, SECOND && !BARE);   // and the small airstrips out of town, where the planes wait (airfield.js)
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
 if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
@@ -2088,7 +2093,7 @@ function showDrops() {
   dropSig = sig;
   state.drops = drops.prune(state.odo, state.drops ?? []);
   parcels = parcels.filter(p => p.taken && Math.hypot(p.x - at.x, p.z - at.z) <= 60);
-  dropsNow = drops.live(state.odo, state.drops).map(d => dressDrop(state, state.free ? d : drops.suited(d, [state.build, ...(state.garage ?? []).map(b => b.build)], owns))).map(d => ({ id: `drop:${d.key}`, no: d.k * 7 + d.g, style: 'parcel', x: d.x, z: d.z, a: d.a ?? 0, spot: `in a cardboard box ${d.spot}`, drop: d, tint: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') }));
+  dropsNow = drops.live(state.odo, state.drops).map(d => dressDrop(state, state.free ? d : drops.suited(d, [state.build, ...(state.garage ?? []).map(b => b.build)], owns))).map(d => calmer?.plain(d, d.k * 31 + d.g) ?? d).map(d => ({ id: `drop:${d.key}`, no: d.k * 7 + d.g, style: 'parcel', x: d.x, z: d.z, a: d.a ?? 0, spot: `in a cardboard box ${d.spot}`, drop: d, tint: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') }));
   boxMesh.show([...boxes.BOXES, ...dropsNow, ...parcels]);
   return dropsNow;
 }
@@ -6131,6 +6136,7 @@ function daresNow(dt) {
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
   if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); if (BARE) thingsNow(); kenMode?.tell(); awardT = 0; }      // the trees are Story mode's too, and the big one ?kendama's
+  if (HURRY && awardsReady) keysNow();      // (two strongboxes an island are still there: the bar's and the post office's)
   if (!awardsReady || SECOND || JUST_KEN || HURRY) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
@@ -6433,18 +6439,25 @@ function openBox(b) {
     if (!state.tried?.includes(b.id)) { (state.tried ??= []).push(b.id); save(); }
     return toast(`Locked. ${boxes.lockOf(b).say(state)}`, 6);
   }
-  const things = b.drop ? [b.drop] : boxes.left(state, b).map(s => b.lock ? dressDrop(state, s) : s);
+  let things = b.drop ? [b.drop] : boxes.left(state, b).map(s => b.lock ? dressDrop(state, s) : s);
   if (!things.length) return;
+  let show = [];                          // No Hurry: the parts new to you are not a card but the thing itself, big and turning, and on your bike if you like (hurry/play.js `finds`)
+  if (hurryLoot && hurry?.quiet()) {
+    if (!b.drop && !b.lock) things = hurryLoot.suited(things, [hurry.H.mine ?? state.build, ...(state.garage ?? []).map(q => q.build)], owns);
+    things = things.map(s => { if (s.slot !== 'levers') return s; const [slot, id] = wholeSet(s.slot, s.id); return { ...s, slot, id }; });
+    show = things.filter(s => hurryLoot.shown(s) && state.owned[s.slot]?.[s.id] === undefined);
+  }
   boxMesh.open(b, things); sound.creak(1); setTimeout(() => sound.pickup(), 380);  music.cue('found');
   if (b.drop) { b.taken = true; parcels.push(b); (state.drops ??= []).push(b.drop.key); state.dropsGot = (state.dropsGot ?? 0) + 1; }
   else if (b.lock) { (state.unlocked ??= []).push(b.id); state.caps += boxes.LOCK_CAPS; }
   else state.found.push(...b.holds.filter(i => !state.found.includes(i)));
   const cards = opened = [], was = state.caps;
-  for (const s of things) handOver(s, b.drop ? `${tuckedIn(state, b.drop)} · more turn up as you ride` : '');
+  for (const s of things) { const n = cards.length; handOver(s, b.drop ? `${tuckedIn(state, b.drop)} · more turn up as you ride` : ''); if (show.includes(s)) cards.length = n; }
   opened = null;
+  if (show.length) hurry.finds(`In the ${boxes.nameOf(b)}`, show.map(s => { const p = PARTS[s.slot].find(q => q.id === s.id); return { part: [s.slot, s.id], c: s.condition ?? 1, label: title(p), facts: [gradeName(s.id), SLOTS[s.slot], works(s.slot, p)].filter(Boolean).join(' · ') }; }));
   if (b.lock || state.caps > was) setTimeout(() => sound.caps(), 700);      // and the caps in it, after the lid and the find
   if (cards.length === 1) found(...cards[0]);
-  else {                                  // each with what it is and how good, and the caps for the lot
+  else if (cards.length) {                                  // each with what it is and how good, and the caps for the lot
     const brief = note => { const w = note.split(' · '), k = w.findIndex(q => q.endsWith('%')); return w.slice(0, k < 0 ? 1 : k + 1).filter(q => !/makes/.test(q)).join(', '); };
     const caps = state.caps - was + (b.lock ? boxes.LOCK_CAPS : 0), said = cards.map(([n, note]) => { const w = brief(note); return w && w.length < 60 ? `${n} (${w.toLowerCase().replace(/, (\d)/, ' $1')})` : n; });
     found(`${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][cards.length] ?? cards.length} things in the ${boxes.nameOf(b)}`, `${said.join(' · ')}${caps ? ` · +${caps} caps` : ''}`, 6 + cards.length * 2);

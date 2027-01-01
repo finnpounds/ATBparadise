@@ -330,6 +330,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil; the post it is pinned to, and holding it up to read. |
 | `src/year/bones.js` | The dominoes table under the sixth lamp on Lamp Lane: sit down with Dot and Walt for as many games as you like, in any free stretch on Little Ringham. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
+| `src/year/boxes.js` | What lies about on Little Ringham in Story mode: no loose frames, nothing of the top two grades. No drawing. |
 | `src/year/snowjobs.js` | Five of Wrenchberg's side jobs in Story mode: the lamp that went out in June, the sled race, snowballs at cans, a fish with Otto, the cocoa. |
 | `src/year/roti.js` | Roti, the horse Finn's cat: on his back, down by his nose, petted. |
 | `src/year/finn.js` | Finn, the horse on Little Ringham's platform: his stable, the ride home, the whistle, and that he won't step in a puddle. |
@@ -808,6 +809,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/show.js`, `src/hurry/pals.js` | No Hurry: Bix and Hetty show you a trick on the trail, or the basics of a hobby: the words and rules, and the drawing. docs/no-hurry.md |
 | `src/hurry/crew.js`, `src/hurry/crewplay.js` | No Hurry: what Bix and Hetty have going in each town, and the bike you lost: the words, places and rules, and the drawing. docs/no-hurry.md |
 | `src/hurry/box.js` | Those boxes on screen: a little house on a post, take one, leave one. |
+| `src/hurry/loot.js` | What is in the game's own boxes in No Hurry: each island's parts, how many are the best, and what is changed for one that suits your bike. No drawing. |
 | `src/hurry/shelf.js` | Picking a thing by looking at it, No Hurry only: the frame, part or bike big and turning over the darkened world. |
 | `src/hurry/films.js` | No Hurry's cutscenes as data: shots, words, where people stand. No drawing. |
 | `src/hurry/filmcast.js` | Who and what is in those cutscenes, put there and taken away again. |

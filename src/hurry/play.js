@@ -18,7 +18,7 @@ import { createSea } from './sea.js';
 import { createShelf } from './shelf.js';
 import { films } from './films.js';
 import { createCast } from './filmcast.js';
-import { PARTS, title, withPart } from '../catalogue.js';
+import { PARTS, SLOTS, title, withPart } from '../catalogue.js';
 import { bakeFlat, still } from '../partMesh.js';
 import { buildBike, disposeBike, poseBike, fuse } from '../bikeMesh.js';
 import { buildItem } from '../itemMesh.js';
@@ -27,6 +27,7 @@ import { catProp } from '../creature.js';
 import { alsoFire } from '../sky.js';
 import * as rides from '../rides.js';
 import { camp, packed } from '../camp.js';
+import { doing } from '../goeson.js';
 
 const { hypot: hyp, sin, cos, PI, min, max } = Math, lam = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
 const put = (g, geo, c, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, lam(c)); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
@@ -121,6 +122,17 @@ export function createHurry(d) {
     return { ...r, bike: !!(r.frame || r.bike), facts: r.facts ?? (r.frame ? `${p.year} · ${p.metal} · ${p.wheel} inch wheels` : ''), see: r.bike ? () => whole(r.bike) : r.frame ? () => bareFrame(r.frame, false) : s === 'frame' ? () => bareFrame(id, false) : p && id !== 'none' ? () => item(s, id, true) : null,
       built: r.built ? () => whole(r.built()) : r.frame ? () => whole(L.firstBike(r.frame)) : s && s !== 'frame' && on && L.fits({ build: on }, s, id) ? () => whole(withPart(on, s, id)) : null }; });
   const flip = (name, rows, o = {}) => shelf.open(name, partsOf(rows, o.base), o);
+
+  // What a box had in it that is new to you (main.js openBox): yours already, in the bag, whatever you press. One goes on the bike if it will, and then the rest go by.
+  const quiet = () => !down && !lap && !race && !asleep && !d.menuUp() && !/^(frame|pile|plan)$/.test(H.step);
+  function finds(name, list) { setTimeout(() => {
+    if (!quiet()) return d.toast(`In the bag: ${list.map(q => q.label).join(', ')}.`, 5);
+    const has = (k, v) => v in (state.owned[k] ?? {}), how = ([s, id]) => s === 'frame' ? 'Just the frame. It wants a new life' : H.lent ? 'For when you’re back on your own bike' : !L.fits(state, s, id) ? 'Doesn’t fit this bike'
+      : (({ need, but }) => need.length ? `Wants another ${need.map(k => (SLOTS[k] ?? k).toLowerCase()).join(' and ')} to go on` : but ? `Goes on, but: ${but}` : '')(doing(state.build, s, id, has));
+    flip(name, list.map(q => ({ q, no: how(q.part) })).sort((a, b) => !!a.no - !!b.no).map(({ q, no }) => { const [s, id] = q.part, on = !no;
+      return { part: q.part, label: q.label, facts: q.facts, take: on ? 'Put it on' : 'Into the bag', note: no || 'Fits your bike',
+        go() { if (on) { L.fit(state, s, id, q.c); d.refit(); keep(); d.toast(`${q.label}: on.`, 2.5); } d.sound.pickup?.(); const rest = list.filter(o => o !== q); if (rest.length) finds(name, rest); } }; }), { other: 'See it on your bike', back: list.length > 1 ? 'All in the bag' : 'Into the bag', base: H.lent ? H.mine : undefined });
+  }, 800); }
 
   // ---- The start ----
   const frameMenu = () => flip('Pick a frame', L.FRAMES.map(f => ({ frame: f.id, label: title(PARTS.frame.find(p => p.id === f.id)), note: f.say, go() { look(); L.pickFrame(state, f.id); d.refit(); d.sound.pickup?.(); drop('frames'); keep(); say('Bix', 'Good. It’s got one gear, and to stop you pedal backwards. Take three things off the pile.', 9); } })), { take: 'This one', other: 'See it as a bike', plain: 'Just the frame', from: PI / 2 + 0.35 });
@@ -362,5 +374,5 @@ export function createHurry(d) {
   let off = false;      // you have pedaled: until then, on these hilltop mornings, a hand on each lever
   if (D && H.step === D.steps[0]) { const s = D.camp.start; d.putBike(s.x, s.z, s.heading); soon = () => film('dawn', () => { if (D.mound || D.over) { view.until = T + (D.over ? 6 : 4); viewW = 1; } }); if (D.mound) { look({ x: s.x - 8, y: ground(s.x, s.z) + 1.5, z: s.z, ex: s.x + 6.5, ez: s.z + 0.6 }); view.until = T + 9; view.first = true; viewW = 1; } if (D.over) { look(D.over); view.until = T + 9; view.first = true; viewW = 1; } }      // out of the dark, until you ride
   sessionStorage.removeItem('altbike.hurry');
-  return { airy: () => cast.airy, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, crew, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Bix and Hetty', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
+  return { airy: () => cast.airy, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, crew, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Bix and Hetty', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), quiet, finds, lent: () => H.lent, H, state };
 }
