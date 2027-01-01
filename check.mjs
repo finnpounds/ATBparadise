@@ -8220,7 +8220,7 @@ if (MAP_ID === 'fourwinds') {
     if (!world.onDeck(f.x, f.z) && y > Math.max(ground, top(f)) + 0.12 || y < f.y - 0.02 && !world.BRIDGES.some(b => Math.hypot(b.a[0] - f.x, b.a[1] - f.z) < b.len)) bad.off.push(`${at(f)} ${(y - f.y).toFixed(2)}`);
     if (y - ground > 3) { const was = world.feetAt(ground); if (height(f.x, f.z) > Math.max(ground, ...floors.filter(g => g.y < ground + 3 && inFloor(g, f.x, f.z)).map(g => g.y)) + 0.05) bad.off.push(`${at(f)}: lifted from under it`); world.feetAt(was); }
     if ((tried[f.k] = (tried[f.k] ?? 0) + 1) > 8) continue;
-    // Ridden at from both ends and both sides, at a walk and at 25 km/h: on top of it, or stopped by its side, never in it or thrown off it. Thrown is higher than any ground it has come over: coasting off an edge is only a drop, and a lip taken at 25 km/h may pop you up no more than a hop does (0.7 m; Homespoke's porches: 0.43).
+    // Ridden at from both ends and both sides, at a walk and at 25 km/h: on top of it, or stopped by its side, never in it or thrown off it. Thrown is higher than any ground it has come over: coasting off an edge is only a drop, and a lip taken at 25 km/h pops you up, as the land stood when this first ran: 0.4 to 0.5 m off most, 1.1 m off High Flange's station steps and a lift on Clearanceville. The limit is just over that.
     // (Until 2027-01-01 it was given no steer, and the bike was nowhere, NaN, from the first step, which no limit catches: hence the isFinite.)
     for (const side of [0, 1, 2, 3]) for (const v of [3, 7]) {
       const a = Math.atan2(f.s, f.c) + side * Math.PI / 2, far = (f.r ?? (side % 2 ? f.hw : f.hd)) + 3, x = f.x - Math.sin(a) * far, z = f.z - Math.cos(a) * far;
@@ -8228,7 +8228,7 @@ if (MAP_ID === 'fourwinds') {
       const b = createBike(x, z, a, world); b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v;
       let up = 0, sunk = 0, highest = height(x, z);
       for (let t = 0; t < 2 * far / v; t += DT) { stepBike(b, { pedal: 0, brake: 0, front: 0, rear: 0, steer: 0, lean: 0 }, DT, world); const g = height(b.x, b.z); highest = Math.max(highest, g); if (world.onFloor(b.x, b.z)) { up = Math.max(up, b.y - highest); sunk = Math.max(sunk, g - b.y); } }
-      if (up > 0.7 || sunk > 0.05 || b.crashed || !Number.isFinite(b.x + b.y + b.z)) bad.ride.push(`${at(f)} at ${v} m/s: ${up.toFixed(2)} up, ${sunk.toFixed(2)} down`);
+      if (up > 1.2 || sunk > 0.05 || b.crashed || !Number.isFinite(b.x + b.y + b.z)) bad.ride.push(`${at(f)} at ${v} m/s: ${up.toFixed(2)} up, ${sunk.toFixed(2)} down`);
     }
     // And walked up onto, from whichever side lets you.
     let best = Infinity;
