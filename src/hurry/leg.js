@@ -10,6 +10,8 @@ import * as two from './leg2.js';
 import * as three from './leg3.js';
 import * as four from './leg4.js';
 import * as five from './leg5.js';
+import * as ready from './ready.js';
+import { WORKSHOPS } from '../world.js';
 
 export const FOLK = {
   Bix: { kit: kit({ top: 'flannel-green', bottoms: 'jorts-knee', head: 'mill-cap' }), look: look({ skin: 4, hairColor: 'black', height: 186 }) },
@@ -63,6 +65,10 @@ export const BIKES = {
   Hetty: { build: rig({ frame: 'w-long-acre', tyres: 'schwalbe-fat-frank', bars: 'tsuru-moon-viewing-bar', saddle: 'porch-glider-saddle', cargo: 'wald-137', bell: 'crane-suzu-riten-gold', grips: 'cork' }),
     say: 'It isn’t slow. It’s looking at things.', lend: 'Sit back. It knows the way. There’s a biscuit in the basket.', note: 'Fat tires, a basket, and a very soft saddle' },
 };
+
+// Packed for the trip, as they stand about in Clearanceville: nothing on them you could borrow.
+const PACKED = { Bix: { seatbag: 'revelate-viscacha', framebag: 'revelate-tangle', cargo: 'revelate-sweetroll' }, Hetty: { seatbag: 'carradice-camper', framebag: 'revelate-tangle' } };
+export const loaded = who => Object.entries(PACKED[who]).reduce((b, [s, id]) => withPart(b, s, id), BIKES[who].build);
 
 // For the way home they have swapped with each other.
 export const BIKES5 = {
@@ -170,6 +176,8 @@ export function goal(state, map) {
     if (H.step === 'pile') return g('Pick three things off the pile', at(HOME.pile), ` (${H.picks.length}/${PICKS})`);
     if (H.step === 'plan') return g('Ask Hetty what the plan is', at(HOME.Hetty));
     if (on) return g(on.title, at(on.to ?? on.at));
+    if (H.step === 'town' && H.lap === 'ask') return g('Round the block with Bix and Hetty', at(HOME.Hetty));
+    if (H.step === 'town' && ready.goal(state)) { const r = ready.goal(state), W = WORKSHOPS.filter(w => w.kind).sort((a, b) => Math.hypot(a.x - HOME.pile.x, a.z - HOME.pile.z) - Math.hypot(b.x - HOME.pile.x, b.z - HOME.pile.z))[0]; return { ...g(r.goal, W && at(W), r.progress), note: r.note }; }
     if (H.step === 'town') return g('When you feel like it: camp at the fire tower', at(CAMP));
     if (H.step === 'camp') return g('Sit down at the fire', at(CAMP));
     if (H.step === 'fire') return H.stump ? g('Go to sleep when you like', at(CAMP)) : g('See what’s on the stump', { x: CAMP.x + CAMP.stump[0], z: CAMP.z + CAMP.stump[1] });
@@ -183,7 +191,7 @@ export function goal(state, map) {
 }
 export function missions(state, map) {
   const H = state.hurry, out = [], g = goal(state, map);
-  if (g) out.push({ id: 'hurry', group: 'No Hurry', title: `${g.goal}${g.progress}`, note: '', at: g.target });
+  if (g) out.push({ id: 'hurry', group: 'No Hurry', title: `${g.goal}${g.progress}`, note: g.note ?? '', at: g.target });
   if (map === 'ridgegap' && STEPS.indexOf(H.step) >= 3) for (const j of JOBS) if (H.jobs[j.id] !== 'done') { const on = H.jobs[j.id] === 'on'; if (!on || g?.goal !== j.title) out.push({ id: `hurry:${j.id}`, group: 'Jobs', title: on ? j.title : j.near, note: `${[j.pay].flat()[0]} caps`, at: on ? j.to ?? j.at : j.at }); }
   if (at(H, { driftless: 'done', redwood: 'done3', highland: 'done4' }[map] ?? 'plan')) for (const j of LATER) if (j.map === map && H.jobs[j.id] !== 'done') { const a = aim(j, H); if (g?.goal !== a.goal) out.push({ id: `hurry:${j.id}`, group: 'Jobs', title: a.goal, note: `${j.pay} caps`, at: { x: a.x, z: a.z } }); }
   return out;

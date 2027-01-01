@@ -9,7 +9,7 @@ import { legend, label, caps } from './pad.js';
 import { MAP_ID, MAPS } from './maps.js';
 import * as US from './units.js';
 import { thingName } from './treethings.js';
-import { openTrees } from './thingtrees.js';
+import { openTrees, story } from './thingtrees.js';
 import { createThingView } from './thingview.js';
 import { createOrchard } from './orchard.js';
 
@@ -96,10 +96,11 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   }
   const px = p => { v.set(...p).applyMatrix4(on().matrixWorld).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
 
+  const one = () => story.small && openTrees(state).length < 2;
   const toApple = () => { pages.close(); size = ''; apple(true); words(); };
   // The way out to all of them, along the top of every page (Finn, 2026-12-29: "when you select the skill tree, you see the apple tree, but then where's the other skill tree?").
   function ways() {
-    waysEl.hidden = !pages || !openTrees(state).length || hill.isOpen(); if (waysEl.hidden) return;
+    waysEl.hidden = !pages || !openTrees(state).length || one() || hill.isOpen(); if (waysEl.hidden) return;
     waysEl.innerHTML = `${touch() ? '' : `<span class="key">${caps(pad ? '△' : 'T')}</span>`}<button type="button" tabindex="-1" data-do="all">All the trees<i>${openTrees(state).slice(0, 3).map(t => t.icon).join(' ')}</i></button>`;
   }
   function words() {
@@ -165,7 +166,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   const api = {
     // All the trees, on their hill (orchard.js): what Skill tree opens on once you have a small one. By itself it is only the apple tree.
     all() {
-      if (!hill || !openTrees(state).length) return;
+      if (!hill || !openTrees(state).length) return; if (one()) return void (pages.isOpen() || api.things(openTrees(state)[0].id));      // one tree is no hill
       const at = el.hidden ? undefined : pages.isOpen() ? pages.at() : hill.isOpen() ? undefined : 'apple'; aside(); pages.close(); hill.open(at); ways();
     },
     // The small trees: over the same blurred picture of where you are, with the apple tree put aside.
