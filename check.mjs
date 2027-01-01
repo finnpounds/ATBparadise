@@ -2369,27 +2369,36 @@ if (!process.env.MAP) {
     // Day three: the clip, each game played by its own rules, the juggles; KEN lost by somebody who drops everything, and won by swaps and flips into stalls, which Desta always drops.
     {
       const { recorder } = await import('./src/circle.js'), { SETS, HOWS } = await import('./src/goodcatch/games.js');
-      const playDay = good => {
-        const k = K.createKendama({ rand: () => 0.5 }), D = G.createDay(0, 3), H = G.newHold(), R = recorder(), went = [], mine = new Map(); let T = 0;
+      const MINE = { semi: ['tgs n', 'tg F', 'tgg n', 'tgg B', 'tgg L', 'tggs n'], final: ['t F|s n', 't L|s n', 'g n|t R', 'fs F', 'fs L', 'tgs n'] }, ALL = ['t n', 't L', 't F', 't B|t B', 'f n', 'f B', 'f L', 'fs n|t R|t B', 'tgg n', 'tgg B', 'g n|t B|f B|t F|f n|t R', 'tg F', 'ff n', 'fs F', 'fs L'];
+      const playDay = (good, day = 3, from = 0) => {
+        const k = K.createKendama({ rand: () => 0.5 }), D = G.createDay(from, day), H = G.newHold(), R = recorder(), went = [], mine = new Map(); let T = 0;
         const go = f => { T += dt; const i = G.holdSpin(H, { ...still, ...f }, k, dt), ev = k.step(dt, i); for (const o of D.feel(ev, k, dt, i, R.feel(dt, i, ev, k))) { if (o.watch) D.game.post(); if (o.done) went.push(`${o.done.id} ${Math.round(T)}`); if (o.lost) went.push('lost'); } };
         const sit = (secs, f) => { for (let i = 0; i < secs * 60; i++) go(f); }, tricks = s => { for (const x of s.split('|')) doStep(x, k, go, dt, 0.3); }, down = () => { sit(0.7, { alt: true }); sit(0.7); if (K.STATES[k.state].grip !== 'ken') tricks('g n'); };
         Object.assign(k, { state: 'ken_grip', y: K.HANG.ken }); sit(1);
         for (let n = 0, nth = 0; n < 900 && !D.over && !(went.includes('lost')); n++) {
           const L = D.now, g = D.game;
-          if (L.id === 'film') { tricks('f n|s n'); sit(1.2); } else if (!g) { if (L.id === 'jspike') { down(); tricks('tgg B'); } else tricks('tgg n'); }
+          if (L.id === 'warm') tricks('t n|t L|t F|t B|f n');
+          else if (L.id === 'free') { if (!g.yours) sit(0.2); else if (good) { down(); if (g.yours) tricks(ALL[nth++ % ALL.length]); } else { tricks('t n'); } }
+          else if (L.id === 'film') { tricks('f n|s n'); sit(1.2); } else if (!g) { if (L.id === 'jspike') { down(); tricks('tgg B'); } else tricks('tgg n'); }
           else if (!g.yours) sit(0.2);
           else if (L.id === 'follow') { const h = g.hud(), at = parseInt(h.count); tricks(h.title === 'You lead' ? ['t B', 'f n', 's n'][at] : g.list[at].m); }
           else if (L.id === 'addon') { down(); const list = g.chain.slice(); for (const c of list) tricks(mine.get(c) ?? c.m); const add = { on_big: 's n', spiked: 'f B', on_small: 'f n', on_base: 's n' }[k.state] ?? 't F'; tricks(add); if (g.chain[list.length]) mine.set(g.chain[list.length], add); }
           else if (!good) { go({ toss: true, x: -1 }); for (let i = 0; i < 90 && k.phase !== 'rest'; i++) go(k.timeLeft() < 0.1 ? { y: 1 } : { x: -1 }); sit(0.3); }
-          else { down(); if (g.turn === 'yourMatch') { if (g.set.from === 'tama_grip') tricks('g n'); tricks(g.set.moves.join('|')); } else { const sets = ['f n', 'fs n', 'tgs n', 'g n|t B|gs n', 'ffs n']; if (g.turn === 'yourProve') { went.push('proved'); tricks(sets[(nth + 4) % 5]); } else { tricks(sets[nth++ % 5]); sit(1.4); } } }
+          else { down(); if (g.turn === 'yourMatch') { if (g.set.from === 'tama_grip') tricks('g n'); tricks(g.set.moves.join('|')); } else { const sets = MINE[L.id] ?? ['f n', 'fs n', 'tgs n', 'g n|t B|gs n', 'ffs n']; if (g.turn === 'yourProve') { went.push('proved'); tricks(sets[(nth - 1) % sets.length]); } else { tricks(sets[nth++ % sets.length]); sit(1.4); } } }
         }
         return [D, went];
       };
-      const [won, went] = playDay(true), [, lost] = playDay(false), told = Object.values(SETS).flat().filter(Boolean).every(([, m]) => m[0] === 't B' || HOWS[m.at(-1)]);
+      const [won, went] = playDay(true), [, lost] = playDay(false), told = Object.values(SETS).flat().filter(Boolean).every(([, m, how]) => how || m[0] === 't B' || HOWS[m.at(-1)]);
       console.log(`  Good Catch: day three stops at ${won.now?.id ?? 'the end'}: ${went.join(' s, ')} s; dropping everything: ${lost.slice(-2).join(', ')}`);
       expect(won.over && went.filter(w => w !== 'proved').length === 8 && went.filter(w => w === 'proved').length === 2, `Good Catch: day three cannot be played from start to end (stuck at ${won.now?.id})`);
       expect(lost.includes('lost') && lost.some(s => s.startsWith('ken ')), 'Good Catch: KEN cannot be lost, or losing it stops the day');
-      expect(told, 'Good Catch: Desta sets something nobody says how to do');
+      // Day four: a run of fifteen tricks gets through and the same one over and over does not, and both games of KEN are won by what each of them always drops.
+      const [four, went4] = playDay(true, 4), [out4] = playDay(false, 4), [again4, lost4] = playDay(false, 4, 2);
+      console.log(`  Good Catch: day four stops at ${four.now?.id ?? 'the end'}: ${went4.join(' s, ')} s; one trick over and over: stops at ${out4.now?.id}, ${out4.game?.pts} points`);
+      expect(four.over, `Good Catch: day four cannot be played from start to end (stuck at ${four.now?.id})`);
+      expect(lost4.includes('lost') && again4.now?.id === 'semi' && again4.game?.letters.you === 0, 'Good Catch: KEN lost at the comp does not start again');
+      expect(out4.now?.id === 'free' && !out4.over, 'Good Catch: one trick over and over wins the freestyle');
+      expect(told, 'Good Catch: somebody sets something nobody says how to do');
     }
     expect(held === 'Jumping stick, Double jumping stick, Triple jumping stick, missed', 'Good Catch: the flip button held does not give one, two, three turns and a miss');
   }

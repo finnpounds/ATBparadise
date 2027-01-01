@@ -14,7 +14,7 @@ import { readFor } from '../subtitles.js';
 import { createPark, pathX } from './park.js';
 import { createLens } from './lens.js';
 import { createClip } from './clip.js';
-import { FRIENDS, DAYS, AFTER, AFTER2, AFTER3, createDay, newHold, holdSpin } from './day.js';
+import { FRIENDS, DAYS, AFTER, AFTER2, AFTER3, AFTER4, createDay, newHold, holdSpin } from './day.js';
 
 const Q = new URLSearchParams(location.search), TEST = Q.has('test'), KEY = 'altbike.goodcatch' + (TEST ? '?test' : '');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -112,13 +112,15 @@ const PARK_PLAYS = [...GROOVES], TREE_PLAYS = [GROOVES[0], { id: 'on and off a b
   { id: 'lighthouse to stilt', from: 'lh_st', moves: ['t R 2', 't F 2'], hard: 0.6 }, { id: 'stilt and in', from: 'planed', moves: ['t R 2', 't B 1'], hard: 0.6 }];
 const DOCK_PLAYS = [GROOVES[1], ...GROOVES.filter(g => g.id === 'juggles'), { id: 'juggles to spike', from: 'spiked', moves: ['tgg B 4'], hard: 0.6 }];
 // Who is where, and where you stand: on the lawn, on the treehouse's deck (its own metres, treehouse.js), and with you out on the plank.
-const HOUSE = park.house, DOCK = park.dock, PHONE = [1.95, 0.44, -0.42], STAGES = {
+const HOUSE = park.house, DOCK = park.dock, JAM = park.jam, PHONE = [1.95, 0.44, -0.42], STAGES = {
   one: { you: [0, 0], dario: [-1.55, 3.3], ione: [0.75, 4.1], percy: [2.35, 3.2] },
   two: { you: [0, 0], dario: [-2.7, 3.5], gilda: [-0.8, 3.1], ione: [0.95, 4.2], percy: [2.5, 3.2] },
   tree: { up: HOUSE, you: [0.5, -0.3], lord: [0.62, 3.1], percy: [1.75, 1.75] },
   plank: { up: HOUSE, you: HOUSE.plank, lord: [-0.75, 1.15], percy: [1.75, 1.0] },
   film: { up: HOUSE, you: [1.15, 1.75], to: PHONE, lord: [0.75, -0.75], percy: [1.5, -1.5] },          // your phone stood on the crate, the lake behind you
   three: { you: [0, 0], dario: [-1.75, 3.5], ione: [-0.45, 4.3], desta: [1.05, 4], percy: [2.35, 3.5], gilda: [3.7, 5], one: [-4.6, 7], two: [-3.4, 7.7] },
+  ferry: { up: DOCK, you: [0, 2.2], desta: [0.62, 5.9], percy: [-0.62, 5.0], dario: [0.55, 4.5] },
+  jam: { up: JAM, you: [0, -0.95], mako: [-1.3, 1.5], bex: [-2.15, 1.05], oke: [2.0, 3.3], inka: [1.15, 3.9], percy: [-0.75, 3.5], ione: [0.3, 4.3], dario: [-1.9, 3.9], gilda: [2.7, 4.5], lord: [3.7, 4.2], desta: [-2.9, 4.8], one: [-0.9, 5.6], two: [1.1, 5.7] },
   dock: { up: DOCK, you: [0, 2.7], desta: [0.12, 5.8], percy: [-0.72, 5.1], gilda: [0.8, 7.0] },
 };
 let stage = 'one', walk = null;
@@ -136,10 +138,10 @@ function join() { for (const f of friends) if (f.here && !circle.members.has(f.i
 // Everybody to their places. at once, or (walked) on their feet, and you after them.
 function setStage(id, walked) {
   stage = id; const L = STAGES[id], spot = p => { if (!L.up) return p; const [x, , z] = L.up.at(...p); return [x, z]; }, [yx, yz] = spot(L.you);
-  GROOVES.splice(0, GROOVES.length, ...(L.up === DOCK ? DOCK_PLAYS : L.up ? TREE_PLAYS : PARK_PLAYS));
+  GROOVES.splice(0, GROOVES.length, ...(L.up === DOCK ? DOCK_PLAYS : L.up === HOUSE ? TREE_PLAYS : PARK_PLAYS));
   for (const f of friends) { f.here = !!L[f.id]; f.me.visible = f.M.g.visible = f.here; if (!f.here) continue; [f.x, f.z] = spot(L[f.id]); f.face = Math.atan2(yx - f.x, yz - f.z); if (!walked) { f.want.x = f.x; f.want.z = f.z; f.want.face = f.face; } }
   if (walked) walk = { t: 0, from: [you.x, you.z], to: [yx, yz], yaw: you.yaw }; else { walk = null; you.x = yx; you.z = yz; you.yaw = 0; if (L.to) { const [tx, tz] = spot([L.to[0], L.to[2]]); you.yaw = Math.atan2(tx - yx, tz - yz); } }
-  you.home = [yx, yz]; join(); park.lit(L.up ? L.up.at(0, L.up === DOCK ? 4 : 0) : null);
+  you.home = [yx, yz]; join(); JAM.show(day.n === 4); JAM.ferry(id === 'ferry' ? 0 : 1); park.lit(L.up && L.up !== JAM ? L.up.at(0, L.up === DOCK ? 4 : 0) : null);
 }
 
 // ---- Your own hand ----
@@ -172,12 +174,12 @@ function lesson() {
 
 // ---- Pulling up, and how the day ends ----
 let scenes = null, party = 0, over = 0, leaving = null;
-const LAST = { 1: 'one', 2: 'plank', 3: 'dock' }, stageFor = L => !L ? LAST[day.n] : !L.at ? 'one' : L.at === 'park' ? 'two' : L.at;
+const LAST = { 1: 'one', 2: 'plank', 3: 'dock', 4: 'jam' }, stageFor = L => !L ? LAST[day.n] : !L.at ? 'one' : L.at === 'park' ? 'two' : L.at;
 function begin(from, n = kept.day) {
   if (card) shut();
   day = createDay(from, n); kept.at = day.at; kept.day = n; keep(); sun = sunTo = day.now?.sun ?? 1; over = party = 0; leaving = null; line.length = 0; if (saying) saying.t = 0;
   k = fresh(); hold = newHold(); S = kenPose(); h = KD.newHands(); tapes = recorder(); clip.shut(); you.out = true; document.body.classList.toggle('two', n > 1);
-  setStage(stageFor(day.now)); scenes = from ? null : n === 3 ? { id: 'place', t: 0, to: 'film', title: 'Good Catch<small>Day three</small>' } : { id: 'arrive', t: 0 }; if (from && day.now) say(...day.now.say);
+  setStage(stageFor(day.now)); scenes = from ? null : n > 2 ? { id: 'place', t: 0, to: stage, title: `Good Catch<small>${NAMED[n]}</small>` } : { id: 'arrive', t: 0 }; if (from && day.now) say(...day.now.say);
 }
 // The next lesson is somewhere else: once they have said what they were saying, off you go.
 function onward() {
@@ -210,6 +212,8 @@ function climb(dt, any) {
 const PLACES = {
   film: { from: HOUSE.at(6.5, 7.5), by: [-1.6, 0.5, -0.6], up: 2.6, on: HOUSE.at(0, 0), high: 0.9 },
   three: { title: 'Everybody came', from: [-6.5, park.y(-6.5, -4), -4], by: [2.2, 0.1, 0.6], up: 2.3, on: [0, 0, 5], high: 1 },
+  ferry: { from: DOCK.at(-7.5, -1), by: [1.2, 0.3, 2], up: 2.4, on: DOCK.at(3, 16), high: 0.6 },
+  jam: { title: 'Friday jam', from: JAM.at(-4.6, 8.8), by: [1.5, 0.1, -0.9], up: 2.5, on: JAM.at(0.2, 0), high: 1.1 },
   dock: { title: 'The dock', from: DOCK.at(-6.5, -3.5), by: [1.4, 0.2, 1.6], up: 2.6, on: DOCK.at(0.3, 4.6), high: 0.7 },
 }, LOOK = 5.2;
 function place(dt, any) {
@@ -229,12 +233,12 @@ function arrive(dt, any) {
   if (s.t >= RIDE) { ui.title.style.opacity = 0; scenes = null; say(...day.now.say); }
 }
 function landedIt() {                             // the triple, or four stalls on the plank. Half a second of nobody believing it
-  party = 0.0001; over = 9.5; kept.done = true; if (day.n === 3) kept.three = true; else if (day.n === 2) kept.two = true; else kept.tries ??= day.tries; kept.at = day.list.length; keep(); sunTo = 1; line.length = 0; if (saying) saying.t = 0;
+  party = 0.0001; over = 9.5; kept.done = true; if (day.n > 2) kept[day.n === 3 ? 'three' : 'four'] = true; else if (day.n === 2) kept.two = true; else kept.tries ??= day.tries; kept.at = day.list.length; keep(); sunTo = 1; line.length = 0; if (saying) saying.t = 0;
 }
 function celebrate(dt) {
   if (!party) return;
   const t = party; party += dt;
-  if (t < 0.55 && party >= 0.55) { sound.cheer?.(2); buzz(0.7, 0.7, 260); pop(['Triple jumping stick!', '1.5 swap bird!', 'K E N'][day.n - 1], 3.2, '#ffd166'); for (const l of [AFTER, AFTER2, AFTER3][day.n - 1]) say(...l); for (const f of here()) f.look = 9; }
+  if (t < 0.55 && party >= 0.55) { sound.cheer?.(2); buzz(0.7, 0.7, 260); pop(['Triple jumping stick!', '1.5 swap bird!', 'K E N', 'K E N'][day.n - 1], 3.2, '#ffd166'); for (const l of [AFTER, AFTER2, AFTER3, AFTER4][day.n - 1]) say(...l); for (const f of here()) f.look = 9; }
   if (day.n === 2) { const u = clamp((party - 1.1) / 1.7, 0, 1); you.yaw = Math.PI * u * u * (3 - 2 * u); }   // you turn round on the plank, and there they are
   const near = STAGES[stage].up ? 0 : 0.3;
   for (const [i, f] of here().entries()) { const j = party - 0.6 - i * 0.13; f.hop = !f.calm && j > 0 && j < 2.4 ? 0.3 * Math.abs(Math.sin(j * 5.4)) * (1 - j / 3.4) : 0; const c = near * clamp(j / 1.4, 0, 1); f.want.x = f.x + (you.x - f.x) * c; f.want.z = f.z + (you.z - f.z) * c; }
@@ -251,17 +255,17 @@ function open(title, text, rows, side = false) {
 }
 const lit = () => card.el.forEach((b, i) => b.classList.toggle('on', i === card.at)), shut = () => { card = null; ui.card.hidden = true; idle = 0.25; };
 const leave = () => { sessionStorage.removeItem('altbike.menu'); location.search = TEST ? '?test' : ''; };
-const NAMED = { 1: 'Day one', 2: 'Day two', 3: 'Day three' }, OPENS = { 2: 'done', 3: 'two' };
+const NAMED = { 1: 'Day one', 2: 'Day two', 3: 'Day three', 4: 'Day four' }, OPENS = { 2: 'done', 3: 'two', 4: 'three' };
 // The next day first, if you have got that far; then this one again, and the others.
-const days = () => [...(kept[OPENS[day.n + 1]] ? [[NAMED[day.n + 1], () => begin(0, day.n + 1)]] : []), [`Start ${NAMED[day.n].toLowerCase()} again`, () => begin(0)], ...[1, 2, 3].filter(n => n !== day.n && n !== day.n + 1 && (n === 1 || kept[OPENS[n]])).map(n => [`${NAMED[n]} again`, () => begin(0, n)])];
-const PLAYS = { film: 'filming a clip', follow: 'Follow', addon: 'Add On', ken: 'KEN', rematch: 'KEN again' };
+const days = () => [...(kept[OPENS[day.n + 1]] ? [[NAMED[day.n + 1], () => begin(0, day.n + 1)]] : []), [`Start ${NAMED[day.n].toLowerCase()} again`, () => begin(0)], ...[1, 2, 3, 4].filter(n => n !== day.n && n !== day.n + 1 && (n === 1 || kept[OPENS[n]])).map(n => [`${NAMED[n]} again`, () => begin(0, n)])];
+const PLAYS = { film: 'filming a clip', follow: 'Follow', addon: 'Add On', ken: 'KEN', rematch: 'KEN again', free: 'freestyle', semi: 'KEN with Bex', final: 'KEN with Mako' };
 function pause() {
   open('Good Catch', day.now ? `${NAMED[day.n]}: ${day.now.title?.toLowerCase() ?? PLAYS[day.now.id]}` : `${NAMED[day.n]} is done. The sesh goes on.`, [['Keep going', () => {}],
     ...(day.now && day.at && !scenes && !leaving && !walk ? [['Skip this one', () => { day.skip(); kept.at = day.at; keep(); if (day.now) onward(); else landedIt(); }]] : []), ...days(),
     [ui.fps.hidden ? 'Show frame times' : 'Hide frame times', () => { kept.fps = ui.fps.hidden; ui.fps.hidden = !ui.fps.hidden; keep(); }], ['Back to AltBike', leave]]);
 }
 function done() {
-  const text = day.n === 3 ? 'KEN against Desta, out on the dock.' : day.n === 2 ? 'A 1.5 swap bird, out on the plank.' : `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, stay = ['Stay and sesh', join], more = days();
+  const text = day.n === 4 ? 'You won the Friday jam.' : day.n === 3 ? 'KEN against Desta, out on the dock.' : day.n === 2 ? 'A 1.5 swap bird, out on the plank.' : `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, stay = ['Stay and sesh', join], more = days();
   open(NAMED[day.n], text, NAMED[day.n + 1] ? [more[0], stay, ...more.slice(1), ['Back to AltBike', leave]] : [stay, ...more, ['Back to AltBike', leave]]);
 }
 ui.fps.hidden = !(kept.fps || Q.has('fps'));
@@ -292,6 +296,7 @@ function game(dt, aim) {
   if (foe && foe.act !== G.actor && !circle.members.has(foe.id) && foe.J.k.phase === 'rest' && !scenes) { carry(foe.J.k, G.actor.k); foe.act = G.actor; }
   for (const o of G && (scenes || walk || leaving || (foe && foe.act !== G.actor)) ? [] : day.feel(events, k, step, input, own)) {
     if (o.pop) pop(o.pop, 1.4, o.letter === 'you' ? '#ff9a7a' : '#ffd166');
+    if (o.cheer || (o.letter === 'them' && stage === 'jam')) crowd();
     if (o.letter) { sound.tock(1); if (o.letter === 'them') buzz(0.5, 0.4, 160); }
     if (o.watch) clip.play(o.watch);
     if (o.done) { line.length = 0; if (saying) saying.t = Math.min(saying.t, 0.25);                 // what was still to be said was about the last one
@@ -316,6 +321,9 @@ function game(dt, aim) {
     camera.lookAt(look);
   }
 }
+// The crowd, at something good: a few hands up, and heard.
+let cheers = 0;
+function crowd() { sound.cheer?.(5); const all = here().filter(f => !f.calm && f.act !== day.game?.actor); for (let i = 0; i < 4; i++) { const f = all[(cheers * 3 + i * 2) % all.length]; f.up = 1 + 0.15 * i; f.look = 2; } cheers++; }
 function stroll(dt, aim) {
   if (you.out || scenes || card || walk) { you.bob += -you.bob * Math.min(1, 8 * dt); return; }
   you.yaw -= soft(aim.rx) * 2.4 * dt + (aim.keys[2] - aim.keys[0]) * 1.8 * dt; you.pitch = clamp(you.pitch - soft(aim.ry) * 1.5 * dt, -0.7, 0.6);
@@ -325,7 +333,7 @@ function stroll(dt, aim) {
   if (Math.floor(you.step) !== you.foot) { you.foot = Math.floor(you.step); if (go > 0.3) sound.footstep(STAGES[stage].up ? 'wood' : Math.abs(you.x - pathX(you.z)) < 1 ? 'dirt' : 'grass'); }
 }
 function others(dt) {
-  const hush = day.now?.hush || party > 0, G = day.game, quiet = f => hush || (!!G && !f.guest);
+  const hush = day.now?.hush || party > 0, G = day.game, quiet = f => hush || stage === 'jam' || (!!G && !f.guest);
   // Your last one: they finish what they are doing, and watch.
   for (const f of here()) {
     if (f.act && f.act !== G?.actor && f.act.k.phase === 'rest') { carry(f.act.k, f.J.k); f.act = null; }
@@ -339,9 +347,9 @@ function others(dt) {
     if (f.act) for (const e of f.act === G?.actor ? f.act.take() : g.step(dt, { x: 0, y: 0, toss: false, flip: false, alt: false })) { kenEvent(e, g, f.S); heard(e, g.state, 0.5); }
     else if (!circle.members.has(f.id)) for (const e of g.step(dt, { x: 0, y: 0, toss: false, flip: false, alt: false })) kenEvent(e, g, f.S);
     // On their feet to a new place: off the plank first, then across.
-    if (up && !party) { const s = 1.5 * dt; w.z += clamp(f.z - w.z, -s, s); if (w.z < lip) w.x += clamp(f.x - w.x, -s, s); }
+    if (up && up !== JAM && !party) { const s = 1.5 * dt; w.z += clamp(f.z - w.z, -s, s); if (w.z < lip) w.x += clamp(f.x - w.x, -s, s); }
     // In the park whoever is playing you steps up, and back again after.
-    if (stage === 'three' && !party) { const [tx, tz] = f.act && f.act === G?.actor ? [0.3, 2.75] : [f.x, f.z], d = Math.hypot(tx - w.x, tz - w.z), s = Math.min(1, 1.3 * dt / Math.max(d, 1e-6)); w.x += (tx - w.x) * s; w.z += (tz - w.z) * s; }
+    if ((stage === 'three' || stage === 'jam') && !party) { const s0 = stage === 'jam' ? JAM.at(0.3, 1.45) : [0.3, 0, 2.75], [tx, tz] = f.act && f.act === G?.actor ? [s0[0], s0[2]] : [f.x, f.z], d = Math.hypot(tx - w.x, tz - w.z), s = Math.min(1, 1.3 * dt / Math.max(d, 1e-6)); w.x += (tx - w.x) * s; w.z += (tz - w.z) * s; }
     w.y = ground(w.x, w.z) + f.hop; w.face = Math.atan2(you.x - w.x, you.z - w.z) * 0.5 + f.face * 0.5;
     if (up) w.face = Math.atan2(you.x - w.x, you.z - w.z); else if (Math.abs(you.x) + Math.abs(you.z) < 0.3) w.face = f.face;
     const at = V(w.x, w.y, w.z), K = poseKen(g, f.S, at, w.face, dt, { hand: HAND.map((v, i) => (v + (i === 1 ? 0.52 : 0) * f.arms) * K1), x: f.act?.x ?? f.J.x }), M = f.M;
@@ -361,6 +369,7 @@ function frame(dt, steady) {
   else {
     idle -= dt; if (p.walk && !scenes && !party && !walk && !leaving && k.phase === 'rest') { you.out = !you.out; if (you.out) idle = 0.2; }
     if (scenes) (scenes.id === 'climb' ? climb : scenes.id === 'place' ? place : arrive)(dt, p.any && !p.menu); moveOn(dt);
+    if (stage === 'ferry') JAM.ferry(Math.min(1, JAM.sea + dt / 50));
     stroll(dt, p.aim); sun += clamp((sunTo - sun) * 0.12, -0.05, 0.05) * dt;
     celebrate(dt); others(dt); game(dt, p.aim); talk(dt); if ((popped -= dt) <= 0) ui.pop.style.opacity = 0; lesson();
     const lap = clamp((camera.position.z + 5) / 40, 0.1, 1);

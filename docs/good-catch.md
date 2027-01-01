@@ -2,7 +2,7 @@
 
 - **What it is (2026-12-31).** Finn: "pull up to your friend's little sesh in a beautiful park"; day one is "cups, spike, kenflip big cup, chill cup flow, Around USA", then airplane and jumping stick,
   and it ends on a triple with everybody stoked. "Maybe this just like deserves its own project where I try to make the world like much more beautifully rendered." Asked how, Finn picked "Own world, same kendama".
-  Days one, two and three are built. It opens at `?catch` and from Tales on the start menu, a page and a world of its own.
+  Days one to four are built. It opens at `?catch` and from Tales on the start menu, a page and a world of its own.
 - **The kendama is the game's.** `src/kendama.js` and the hand are used as they are, never changed from here. The friends are the kendama circle (`src/circle.js`), so they play on your beat and land what you land.
 - **Hold to spin.** Finn: "just one jumping stick is just like tap once, and then to do a triple, you hold and then ... release to catch it". `holdSpin` in `day.js` adds the presses the rules already know: 0.1 s held for each turn more, up to three.
   Still held 0.05 s before it lands, it is missed. Only from a stall with the ball in your hand, and only on this page. AltBike's own hold (kendama.js, docs/kendama-moves.md) is slower: 0.2 s for the second turn, 0.12 for the third. Finn was asked which feels right (2026-12-31) and has not said.
@@ -20,10 +20,14 @@
   - Nobody rolls dice. Desta lands everything except what comes into a stall out of a flip, a swap, a juggle or a tap. Gilda says so when you get your first letter.
   - What others do is played through the same rules as your own kendama (`createActor`), and the clip is the real recording of your hands (`recorder` in circle.js).
   - At 1280 by 720 the park with seven people is about 890,000 triangles and 236 draws, turned round 954,000 and 248; the dock 280,000 and 95.
+- **Day four (2026-12-31).** Finn: "pros come, a little comp", "sponsored"; "keep working on it." A ferry comes in while you warm up on the dock, then the Friday jam: a stage on the grass by the lake (`jam.js`, there only on day four).
+  Freestyle, 45 seconds from your first throw: every different trick counts once, one point and more for flips, swaps, juggles, taps, stalls and points (`points` in games.js); over 18 gets you through, and you go again until you do. What is in the air when the time is up counts.
+  Then KEN with Bex, who has every flip and never lets go of the ken, and KEN with Mako, who has seen every clip and drops any stall but the bird. `FOES` has who always drops what, and what they say; somebody tells you at your first letter. Lose and you start that game again.
+  At 1280 by 720 the stage is 750,000 triangles and 208 draws in play, 1,010,000 and 284 at the most as it is first seen.
 - **The view (`VIEW` in main.js).** Finn, having played it: "the field of view is going to be a little bit back. Like you can't quite see the whole kendama that you're playing. But it's feeling better, feeling pretty good."
   So you are seen from a foot behind your eyes and looking further down: the ken and the hanging ball are both whole on the screen in every grip, wide or on a phone sideways, and speech sits to the left of them.
 - **Its save** is `altbike.goodcatch` in the browser: which day, which lesson, tries, frame times on or off. It is not in the cloud save or a save file. What you wear comes from your AltBike rider; nothing goes back.
-- **Must not break.** A lesson is counted by what the kendama rules call the landing: `Jumping stick`, `Triple jumping stick`, `airplane`. Rename one in kendama.js and the day stops there; check.mjs lands all three days to catch it.
+- **Must not break.** A lesson is counted by what the kendama rules call the landing: `Jumping stick`, `Triple jumping stick`, `airplane`. Rename one in kendama.js and the day stops there; check.mjs lands all four days to catch it.
   What was still to be said is dropped when a lesson is done, or the friends talk about the last one.
-- **Guesses, not felt by Finn:** all of day three, its rules, who drops what, 1.1 s; all of day two, its order, three seconds, four stalls; the hold's 0.1 and 0.05 s, the order after Around USA, every word said, the names, the camera, how fast the sun goes. Sound not heard. A real controller and a phone not tried.
+- **Guesses, not felt by Finn:** all of day four, its points, 45 seconds, 18, who drops what; all of day three, its rules, who drops what, 1.1 s; all of day two, its order, three seconds, four stalls; the hold's 0.1 and 0.05 s, the order after Around USA, every word said, the names, the camera, how fast the sun goes. Sound not heard. A real controller and a phone not tried.
 - **Test:** `?catch&test` (a save of its own; `window.goodCatch`), `&hold` stops the clock so frames can be stepped, `&fps` shows frame times.
