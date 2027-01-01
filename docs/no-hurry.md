@@ -119,7 +119,7 @@ On the same word from Finn. `src/hurry/leg5.js` has who, where and the words, `s
 
 - **Where:** the eight frames (built up: with the parts your first bike gets), the pile (on your bike), the cat's saddles, the old bikes in the woods, whose bike to ride, what to leave on a stump, Arvid's bike, Rory's forks, Lettie's brakes. Shops keep the game's own parts screen.
 - **Must hold:** it is drawn after the world, in both places `main.js` renders (a menu has its own), with a scene and lights of its own. What `still()` has made one mesh can't be measured: a thing carries `userData.size`.
-- **Guesses:** how fast it turns, how dark the world goes, which five frames came in beside the first three and what is said of them. Tried with keys by a bot, not on a controller or a phone.
+- **Guesses:** how fast it turns, how dark the world goes, which five frames came in beside the first three and what is said of them. Tried by a bot with keys and a pretend controller; not in the hand, and not on a phone.
 
 ## Its cutscenes (2026-12-31; the last of them is the end)
 
