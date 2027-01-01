@@ -126,6 +126,7 @@ On the same word from Finn. `src/hurry/leg5.js` has who, where and the words, `s
 On the same words. `src/hurry/films.js` has them as data, in the shape `src/scenes.js` has; `src/hurry/filmcast.js` puts the people, bikes and things in and takes them away again; `src/cutscene.js` plays them. Any button skips one, nothing in the save waits on them, and what happens next happens either way.
 
 - **Once:** `open` (a wheel gets away from you on Main Street, and you need a bike), `built` (your bike put together a part at a time, then where you'll camp), `kite`, `race`, `last`.
+- **`open` plays on every load until a frame is picked** (Finn, 2026-12-31: "when I load hurry, it doesn't show that first cutscene"). It used to play on a new save only, so a second visit never had it. Pause has "Start No Hurry over", and `?hurry` alone comes back to the island you were last on (maps.js).
 - **Each camp:** `camp`, sitting down as the sun goes. **After a night you left something:** `later`, the next day at the stump: a bike, boots, and your part goes up and away. Her face is never in the picture, and nobody says who it is before the end.
 - **Each morning:** `dawn`, the island's name over its town, then your friends.
 - **In the towns** (Finn, 2026-12-31, evening ET: "scene at every camp and morning is nice, maybe some in the towns? just to keep the story going"), three on each of the four islands after Clearanceville:
