@@ -155,6 +155,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
         // First person (a setting): from the rider's eyes, which ride on the body as it moves on the bike. The
         // gaze is the chase camera's (where the bike is going, a little into the corner, the right stick looks
         // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
+        eyes.userData.looks = Math.atan2(Math.sin(R.yaw - bike.heading), Math.cos(R.yaw - bike.heading));   // where your arms come from goes by it (bikeMesh.js underEyes)
         eyes.updateMatrixWorld(true);
         eyes.userData.eye.getWorldPosition(camera.position);
         // The right stick back looks well up into the sky (to about 45 degrees; it used to stop near level), forward looks down.

@@ -62,7 +62,7 @@ export function createSkyPlay({ scene, state, flying, activities, menu, toast, s
   const hint = () => say(['It came down by a fence. Then I stopped looking, because of the flying.', 'Still going? It’s got more hours up than I have.', 'A sheep. Right. Don’t run at it.'][Math.min(2, step())]);
   function meet(card) {
     const p = P();
-    if (step() === 3) { p.hat = 4; p.fly = 1; state.caps += J.HAT_PAY; sound.coin(); changed(); save(); return say(p.kept ? `That’s the one. Here’s ${J.HAT_PAY} caps, and don’t tell the sheep.` : 'That’s the one. Take the helicopter up whenever you like. Same number of blades when it comes back, please.', 9); }
+    if (step() === 3) { p.hat = 4; p.fly = 1; state.caps += J.HAT_PAY; sound.caps(); changed(); save(); return say(p.kept ? `That’s the one. Here’s ${J.HAT_PAY} caps, and don’t tell the sheep.` : 'That’s the one. Take the helicopter up whenever you like. Same number of blades when it comes back, please.', 9); }
     if (!p.met && !flies(state)) return ask();
     card();
   }
@@ -112,7 +112,7 @@ export function createSkyPlay({ scene, state, flying, activities, menu, toast, s
   const WELL = { geese: ['Beautiful. They’ll be back tomorrow.', 'Nigel says he did it.'], sow: ['Look at that. You can see it from here. Well, you can.', 'Bees by Thursday, I should think.'], ball: ['And that’s a hole in one. More or less.', 'In! Mind the duck.'], lunch: ['Three lunches, no soup spilled. I didn’t say there was soup.', 'All fed. I’ve eaten mine.'], wash: ['That’s all of it. Peg it back and we were never here.', 'Eight. I had seven. Don’t ask.'], piano: ['Down in one piece. Listen to that.', 'Best concert I’ve ever been under.'] };
   function finish() {
     const g = game, r = J.record(state, g.id, g.score), best = r.better ? ', your best yet' : ''; over = 25;
-    state.caps += r.pay; sound.coin(); if (g.id === 'piano') chord(14, false);
+    state.caps += r.pay; sound.caps(); if (g.id === 'piano') chord(14, false);
     changed(); save();
     toast(`${J.JOBS.find(j => j.id === g.id).name}: ${J.showScore(g.id, g.score)}${best}${r.pay ? ` · +${r.pay} caps` : ''}`, 5); say(one(g.id, WELL[g.id]), 6);
     if (r.number) setTimeout(() => {
@@ -188,7 +188,7 @@ export function createSkyPlay({ scene, state, flying, activities, menu, toast, s
       const r = wing.land(g); again = AGAIN; changed();
       const near = Math.round(r.score * 3.28084);
       if (!r.ok) return toast(r.id === 'rug' ? `${near} ft from the teapot. It’s still warm.` : r.id === 'seeds' ? 'Not many flowers. Hold the button the whole way.' : 'The ribbon wants all three.', 5);
-      const c = J.record(state, r.id, r.score); state.caps += c.pay; save(); sound.coin();
+      const c = J.record(state, r.id, r.score); state.caps += c.pay; save(); sound.caps();
       toast(`${r.id === 'rug' ? r.score < J.RUG.gold ? `On the rug. Milk? ${near} ft from the teapot` : `${near} ft from the teapot. Somebody waves a biscuit` : r.id === 'seeds' ? `${Math.round(r.sown * 3.28084)} ft of flowers` : 'All three in one go. The ribbon’s in a knot'}${c.better ? ', your best yet' : ''}.${c.pay ? ` +${c.pay} caps` : ''}`, 7);
     },
   };

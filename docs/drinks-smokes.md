@@ -14,10 +14,10 @@ Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
   for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at the co-op, the sheds and the corner store
   (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start
   cards with up to three options put them on Space/1, 2, 3 or Cross, Triangle, Square; more than three are a list, d-pad or W S to move, Cross or Space picks) or from the saddlebag list, and a smoke is offered on the range, tee and
-  mini golf cards. A beer (`state.buzz`, 4 min a can, up to 10) doubles every trick's caps and makes the aim wobble (x1.6); a cigarette
+  mini golf cards. A beer (`state.buzz`, 4 min a can, up to 10) makes the aim wobble (x1.6; it doubled tricks' caps until tricks stopped paying, 2027-01-01); a cigarette
   (`state.steady`, 5 min) halves the slingshot drift and disc scatter and slows the mini golf meter, and takes 20% of the sprint reserve
-  (`state.lungs`, up to half, back over 5 min of riding each; `b.lungs` in physics.js). Timers run only while riding (and, since 2026-12-26, on a horse, skis or a board; there they stood still). Skids now pay a cap
-  per 10 m (up to 3). The legs bar over the speed (`#legs`) is the sprint reserve; its dark end is what the cigarettes took. Rules in economy.js.
+  (`state.lungs`, up to half, back over 5 min of riding each; `b.lungs` in physics.js). Timers run only while riding (and, since 2026-12-26, on a horse, skis or a board; there they stood still).
+  The legs bar over the speed (`#legs`) is the sprint reserve; its dark end is what the cigarettes took. Rules in economy.js.
   Sips and drags (Finn, 2026-12-19: "a button where you take a drag or take a sip and a little capacity meter"; "smoke and drink when you
   play dominoes and golf and disc golf"): a break no longer runs itself: ✕/Space takes a sip (a can is `SIPS` 6) or a drag (a cigarette is
   `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
@@ -74,7 +74,7 @@ Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
   Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names"; his thirteen, from Silver Headband Kush to Khalifa Kush, and
   twenty-one more in the same spirit, `STRAINS` in snacks.js): the bag's weed is the strain got last (`pantry.strain`); each wild plant and each
   hidden shed has a strain of its own a restock, and `kick` scales how high a drag gets you (Mids 0.5, Couch Lock 3000 1.8). A joint gets you high
-  (`state.high`): tricks pay 1.5x and snacks count double; less steady than tobacco. Snacks and coffee are had anywhere a beer is: Y bites,
+  (`state.high`): snacks count double; less steady than tobacco. Snacks and coffee are had anywhere a beer is: Y bites,
   T sips (on a pad, L3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
 - Bubbly and vapes (Finn, 2026-12-21: "add new beverages, like champagne etc ... and vapes lol, like a geek bar and a crave and stuff").
   More `BEERS` in snacks.js: three sparkling wines (Veuve Clicquot, André, La Marca; `fizz`, a whole bottle, `sips` 12, `pack` 1, sold
@@ -127,7 +127,7 @@ Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
   and in the games; riding, a trick is blown ahead at the bike's own speed, so you ride through it. With none picked, a long drag stood still still goes out in three O's by itself (first person too now). People stood about blow O's one drag in five.
   `state.smokeTricks` (RIDER): how many times each was done, the last one, discs through a ring. Listed on the Book tab.
   A disc through a ring (Finn, 2026-12-24: "throw the disc through the smoke ring is cool"): a big O takes the whole breath, opens to about 16 in across the middle and hangs seven seconds, hardly minding the wind. `smoke.through(a, b)`, asked for every step of your own disc in `flyOn`, says 'through' or
-  'clip' and breaks it up along the way the disc went. Pays 5 caps the first time, 1 after, 2 for a second ring with the same disc. The numbers are guesses.
+  'clip' and breaks it up along the way the disc went. It pays nothing since 2027-01-01 (tricks.md).
   A disc thrown walking (Quick hands on foot, on-foot.md) leaves the right hand and only meets the crosshair about 14 m out, so it went wide of the ring: looked at through a ring, it is thrown at that spot instead (`smoke.ringOn`, in `discHand`).
 - Steam and light (Finn, 2026-12-24: "Maybe just have the steam happen in the pour over. Steam is a lovely little concept. Smoke and steam and things like that catching the light ... maybe that's too computationally intensive"). Steam is puffs of smoke.js's now (`steam`), so it goes off down the wind: off the pour over's cone once the
   water is on, off anything else on the camp stove (it was eight balls, eight draw calls), and faintly off a mug you have just made for 75 s. Smoke and steam catch the light in the one draw call there was: gold with a low sun behind them, dark in a trunk's shadow (looked up in the sun's shadow map per corner,

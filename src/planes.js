@@ -145,7 +145,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
     const L = log();
     if (e === 'splash') { sound.splash?.(); shake = 0.25; input.jolt?.(0.35, 0.4, 180); burst(cur.p, 26); }
     if (e === 'down') { sound.land?.(0.4); shake = 0.2; input.jolt?.(0.4, 0.2, 140); }
-    if (e === 'splash' || e === 'down') { L.n++; L.far = Math.max(L.far, Math.round(Math.hypot(cur.p.x - from[0], cur.p.z - from[1]))); if (L.n === 1) { state.caps += 3; sound.coin?.(); toast('Down in one piece · +3 caps for a first landing', 5); } save(); }
+    if (e === 'splash' || e === 'down') { L.n++; L.far = Math.max(L.far, Math.round(Math.hypot(cur.p.x - from[0], cur.p.z - from[1]))); if (L.n === 1) { state.caps += 3; sound.caps?.(); toast('Down in one piece · +3 caps for a first landing', 5); } save(); }
     if (e === 'skip') { sound.splash?.(); shake = 0.25; input.jolt?.(0.4, 0.3, 140); if (over(cur.p.x, cur.p.z).kind === 'water') burst(cur.p, 18); }
     if (e === 'hover' || e === 'wing') { sound.unfurl?.(); input.jolt?.(0.15, 0.3, 200); told[e] = (told[e] ?? 0) + 1; }
     if (e === 'brush') { sound.gust?.(0.8); sound.whoosh?.(); shake = 0.5; input.jolt?.(0.7, 0.5, 220); }

@@ -11,11 +11,11 @@ export const WATER_PLACES = { homespoke: {
   one: hole(-52.5, -13.2, 1.8, 1.5, 1.25), two: hole(5.4, -26.8, 1.8, 1.9, 2.6), three: hole(-112, -171, -1.6, 1.8, 2.5),
   walt: { x: 7.6, z: -23.9, face: 3.9 },
   tothree: { route: [[-61, -169.4], [-80, -170], [-96, -170.5], [-112, -171], [-126, -171.2], [-136, -170.8], [-141, -166.5], [-143, -158], [-144.7, -151], [-146.6, -141]] },
-  feel: { route: [[-144, -151], [-148, -133], [-150, -115], [-150, -97], [-149, -79], [-150, -61], [-152, -43], [-156, -26], [-163, -10], ...HILL.slice(26, 34)] },   // on along the road past three and into town, all but level: more road than the lesson needs
+  feel: { route: [[-6, -24], ...HILL.slice(26, 35).reverse(), [-160, -4], [-163, -10], [-157, -24], [-152.2, -43.7], [-150.1, -61.5], [-149.7, -79.5], [-150.2, -97.5], [-150.1, -115.5], [-148.1, -133.3]] },   // back from Emil's through town and up the road the third is on: more road than the lesson needs
   dee: { x: -148.8, z: -135.5, face: 2.9 },
   // All the way down: the holes on it, each with how the world is past it. The last is Emil's.
   down: { route: [...HILL.slice(0, 13), [-109, -224], ...HILL.slice(13, 15), [-128, -192.3], [-130.1, -186], [-131.6, -181], [-133.2, -177], [-136, -172.8], [-140.8, -166.6], ...HILL.slice(17, 37)] },   // a little wide of the gondola's walls
-  holes: [hole(-135.7, -271.5, -1.46, 1.8, 2.2), hole(-137, -236.1, 1.6, 1.8, 2.2), hole(-147.3, -137.5, -0.18, 1.9, 2.6), hole(-149.8, -84, 0.03, 1.9, 2.6)],
+  holes: [hole(-135.7, -271.5, -1.46, 1.8, 2.2), hole(-137, -236.1, 1.6, 1.8, 2.2), hole(-147.3, -137.5, -0.18, 1.9, 2.6), hole(-149.8, -84, 0.03, 1.9, 2.6), hole(-140, -2.65, 1.6, 1.9, 2.4), hole(-74, -8.2, 1.76, 1.9, 2.4)],
   // ---- Chapter 2: up the loop road at dusk to four; along Spoke Street with a bucket; down off the hill ahead of the sun, to four again ----
   four: hole(52, -145.4, -1.45, 1.8, 2.3),
   tofour: { route: [[30, -33], [42, -33.3], [51, -35.7], [66, -36.3], [78, -39], [105, -39], [129, -39], [137.7, -40.4], [141.7, -45], [146.9, -66], [143, -81], [137.7, -90], [126, -104.7], [108, -119], [96, -127.6], [66, -140.3], [59, -144.6], [51, -145.5], [36, -150]] },

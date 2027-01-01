@@ -17,7 +17,7 @@
   - **Lifts on skis**: you sit on the chair with them on, stand them in the gondola's rack, and are towed standing by the T-bar (`skis` in lifts.js). At the top you slide off.
   - **Rails.** Skis slide every rail, log, ledge and wall in `world.GRINDS`, the same set as the bike (`railslide.js`): hop on, stick to one side to turn across it, hop or run off the end.
   - **One frame.** `skiFrame` in main.js, and `bike` is where the skier is, so the map, the riders, picking things up and saving all go on as they were. The bike itself is never stepped (`check.mjs` fails if anything but riding.js does). A run's best time, the fastest
-    and the count are `state.ski`, which goes with the rider. No caps for a run; tricks pay as the bike's do.
+    and the count are `state.ski`, which goes with the rider. No caps for a run or a trick (tricks.md).
   - Photographed headless; the sound was measured only (a hockey stop is the loudest thing, about three times a clean carve). check.mjs "Skiing" rides every run and rail.
   - Not built: moguls, a halfpipe, other skiers, choosing skis, ski clothes, touring up.
 - **After Finn's first runs (2026-12-26).** Finn: "I really like the overall mechanics. It feels clean. I just need a little bit more functionality, ergonomic movability, just like snow feel. And be able to skate ski a little faster when you get off the

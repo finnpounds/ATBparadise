@@ -55,7 +55,7 @@ export function boulders({ at = [[0, 0, 2.4], [2.1, 0.8, 1.3], [-1.6, 1.5, 0.9]]
 }
 
 // A drift of flowers, r across: lupine, daisies and poppies from May, asters and goldenrod once those are over. ground(dx, dz): the land's height there over the origin's.
-export function flowerDrift({ n = 260, r: wide = 9, seed = 1, ground = () => 0 } = {}) {
+export function flowerDrift({ n = 260, r: wide = 9, seed = 1, ground = () => 0, road = () => false } = {}) {
   const r = dice(seed * 911 + 1), rnd = (a, b) => a + (b - a) * r(), g = new THREE.Group();
   const stem = l => { const q = new THREE.BufferGeometry(), w = 0.014; q.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0, l, 0, w, 0, 0, -w, 0, 0, 0, l, 0], 3)); q.computeVertexNormals(); return q; };
   const bunch = (list, k) => {
@@ -64,6 +64,7 @@ export function flowerDrift({ n = 260, r: wide = 9, seed = 1, ground = () => 0 }
       const [hx, hz, kind] = hubs[i % 5], a = r() * 6.283, d = Math.sqrt(r()) * wide * 0.48, x = hx + Math.cos(a) * d, z = hz + Math.sin(a) * d, y = ground(x, z), { h, colors, spike } = list[kind], l = h * rnd(0.75, 1.2), c = colors[Math.floor(r() * colors.length)];
       out.push([stem(l), 0x6f8a42, x, y, z, rnd(-0.12, 0.12), rnd(0, 3), 0]);
       if (spike) out.push([new THREE.ConeGeometry(0.055, l * 0.5, 5), c, x, y + l * 0.86, z]); else out.push([new THREE.OctahedronGeometry(rnd(0.05, 0.085)).scale(1, 0.55, 1), c, x, y + l, z, rnd(-0.3, 0.3), rnd(0, 3), rnd(-0.3, 0.3)]);
+      if (road(x, z)) out.length -= 2;                         // none on the tarmac; its dice are still rolled, so the rest stay where they were
     }
     const q = made(out, false); g.add(q); return q;
   };

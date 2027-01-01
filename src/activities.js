@@ -37,7 +37,6 @@ import { owed, giftOf, plain, LIKES } from './likes.js';
 import { treat, profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
 import { bringUp } from './skytalk.js';
 import { week, onNow } from './weekend.js';
-import { roomOf } from './unlimited.js';
 import { caps, capped, glide, legend } from './pad.js';
 import * as KD from './kendama.js';
 import * as KS from './kenstats.js';
@@ -67,7 +66,7 @@ import { createPaintGame } from './paintgame.js';
 import { FIELDS, MODES as PAINT_MODES } from './paintball.js';
 import { ROSTER } from './riders.js';
 import { JOBS, TOOLS } from './trailwork.js';
-import { resolve, bagRoom } from './catalogue.js';
+import { resolve } from './catalogue.js';
 import { shown as forFriends } from './showing.js';
 import { dressRider, bone, bone2, joint, makeOwnHand, setHand } from './riderMesh.js';
 import { makeHeld, makeLighter, layHand, openAs, propMesh, dressProp } from './handheld.js';
@@ -103,7 +102,8 @@ import { riderScale, remarkOn, clipless } from './apparel.js';
 import { MAKE as THINGS } from './caseThings.js';
 import { lureMesh } from './tackleMesh.js';
 import { LURES, freshFishing, pieceAt, tempOf, fits as fitsRod } from './fishing.js';
-import { BARROW, pushing, woodMax, burnOf, gathered, CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, coldNight, nightLow, bagOf, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
+import { withYou } from './athome.js';
+import { BARROW, pushing, woodMax, burnOf, gathered, CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, coldNight, nightLow, bagHere, bagOf, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
 import { nightHours, sunAt, sunHour, lightAt } from './climate.js';
 import { createCell } from './cell.js';
@@ -2828,7 +2828,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   const tricks = createPicker(state);
   const dragNow = () => { const k = ride.bench ? null : !mode ? ride.t >= 0 ? ride.take : null : mode.kind === 'break' ? mode.take : handsToo() ? sipping : null; return k?.what === 'smoke' && k.down < 0 ? k : null; };
   let hoopThrown = null;
-  // A disc from a to b: through a big O hanging there, it breaks it up. One pay a ring.
+  // A disc from a to b: through a big O hanging there, it breaks it up. Counted, not paid: it is a trick.
   function throughRing(d, a) {
     const hit = smoke.through(a, [d.x, d.y, d.z]);
     if (!hit) return;
@@ -2837,7 +2837,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const n = hoopThrown === d ? 2 : 1, b = state.smokeTricks ??= {};
     hoopThrown = d;
     b.through = (b.through || 0) + 1;
-    earn(b.through === 1 ? 5 : n, n > 1 ? 'Through two rings with one disc!' : 'Through the smoke ring!');
+    toast(n > 1 ? 'Through two rings with one disc!' : 'Through the smoke ring!'); save();
   }
   const takeLift = k => { const u = k.down < 0 ? Math.min(1, k.t / UP) : Math.max(0, 1 - (k.t - k.down) / DOWN); return u * u * (3 - 2 * u); };
   // A drag breathed out, `took` drags' worth: a long one, a joint or a vape is a bigger cloud. First the trick picked, if any; stood
@@ -2996,8 +2996,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     meter.style.display = 'block';
     const K = smokeKind(state);
     const B = BEERS[state.now.beer] ?? BEERS[HOUSE_BEER];
-    toast(what === 'beer' ? (had ? 'Back to that beer.' : B.fizz ? `Pop! ${B.name}, the whole bottle: ${B.sips} sips, and every one a bit of buzz.` : `Cracked a ${B.short}. Each sip is a bit of buzz: tricks pay double, but the aim wobbles.`)
-      : what === 'smoke' ? (had ? `${lightWord(K)} the rest of ${K.one}.` : K.vape ? `Took out ${K.one}. Each hit steadies the aim a little, and costs the legs less than a cigarette.` : K.weed ? `Lit ${K.one}. Each drag gets you a little higher: tricks pay more, the snacks count double.` : `Lit ${K.one}. Each drag steadies the aim, and costs the legs a little sprint.`)
+    toast(what === 'beer' ? (had ? 'Back to that beer.' : B.fizz ? `Pop! ${B.name}, the whole bottle: ${B.sips} sips, and every one a bit of buzz.` : `Cracked a ${B.short}. Each sip is a bit of buzz, and the aim wobbles.`)
+      : what === 'smoke' ? (had ? `${lightWord(K)} the rest of ${K.one}.` : K.vape ? `Took out ${K.one}. Each hit steadies the aim a little, and costs the legs less than a cigarette.` : K.weed ? `Lit ${K.one}. Each drag gets you a little higher: the snacks count double.` : `Lit ${K.one}. Each drag steadies the aim, and costs the legs a little sprint.`)
       : what === 'snack' ? `${(SNACKS[state.now.snack] ?? SNACKS.clif).name}. Each bite gives the legs back a little.` : `${(COFFEES[state.now.coffee] ?? COFFEES.dunkin).name}. Each sip, a little more power for a while.`, 4);
   }
   // Either stick, J L I K, the mouse or a finger turns the view round you (mode.yaw, mode.pitch) and tips it.
@@ -3303,9 +3303,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     dusk: () => { const h = sunHour(state.clock ?? 12, state.year); return !!state.settings.daynight && h > 16.8 && h < 18.7; } });
   const hhmm = h => { const m = Math.floor(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
   const nightNow = () => state.settings.daynight ? 1 - lightAt(sunAt(state.clock, state.year).up) : 0;
-  // How much the bags carry, worked out again only when the build changes.
-  let carryOf = { build: null, n: 1 };
-  const carry = () => { if (carryOf.build !== state.build) carryOf = { build: state.build, n: bagRoom(resolve(state.build)) }; return roomOf(state, carryOf.n); };
+  const stoveHere = () => state.stove && withYou('coffee');      // in No Hurry it may be at your house (athome.js)
   // Where a camp would go from here: at a campsite, its ring; otherwise beside the bike, on whichever side is flat and clear.
   // o: where from (the bike, or you on foot: { x, z, heading }). tent: false sleeps under the stars, with no shelter to pitch.
   // A fire of your own already lit near (ownFire) is the camp's fire.
@@ -3335,12 +3333,12 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     return { why: 'No room for a tent here: trees or rocks in the way. Try a more open spot.' };
   }
   // A shelter that can go up from here, or null for a night under the stars (no kit, or it doesn't fit the bags, or a hammock).
-  const pitchable = () => hasKit(state) && !packed(state, carry()) && !SHELTERS[camp(state).shelter]?.hang ? camp(state).shelter : null;
+  const pitchable = () => hasKit(state) && !packed(state) && !SHELTERS[camp(state).shelter]?.hang ? camp(state).shelter : null;
   // Your standing camp somewhere else comes down when you make another.
   function strikeOld() { if (!camp(state).pitched) return; strikeCamp(state); pitching.clear(); }
   function startCamp({ stars = false, lent = null } = {}) {      // lent: a shelter somebody hands you there, whatever your bags hold
     const kit = stars ? null : lent ?? pitchable();
-    const why = !stars && !kit ? packed(state, carry()) : '', spot = !why && campSpot(undefined, !!kit);
+    const why = !stars && !kit ? packed(state) : '', spot = !why && campSpot(undefined, !!kit);
     if (why || spot.why) { toast(why || spot.why, 5); return; }
     if (kit) skill('pitch');
     if (!lent) strikeOld();
@@ -3363,7 +3361,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       sh.userData.lie(tx, tz, Math.atan2(fx - tx, fz - tz));
       sh.userData.raise(); sh.visible = true;
       if (kit === 'tent' || kit === 'hot' || kit === 'bivy') sound.zip?.();
-    } else if (camp(state).bag) { bedroll.position.set(tx, ground(tx, tz), tz); bedroll.rotation.y = Math.atan2(fx - tx, fz - tz); bedroll.visible = true; tuck(false); }
+    } else if (bagHere(state)) { bedroll.position.set(tx, ground(tx, tz), tz); bedroll.rotation.y = Math.atan2(fx - tx, fz - tz); bedroll.visible = true; tuck(false); }
     else { leafBed.position.set(tx, ground(tx, tz), tz); leafBed.rotation.y = Math.atan2(fx - tx, fz - tz); leafBed.visible = true; }
     // Sat beside the fire, a quarter of the way round from the tent; on a bench at a campsite.
     const sa = Math.atan2(tx - fx, tz - fz) + Math.PI / 2, sx = fx + Math.sin(sa) * 1.9, sz = fz + Math.cos(sa) * 1.9;
@@ -3371,13 +3369,13 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     sitDown();
     snap = true;
     sound.stove?.();
-    toast(`${spot.site ? `Camp at ${spot.site.name}.` : 'Camp made.'} ${kit ? `${SHELTERS[kit].name} up` : camp(state).bag ? 'The sleeping bag rolled out under the stars' : 'A bed of leaves under the stars (a sleeping bag and a shelter sleep better)'}${spot.wood ? ', a fire going' : '; no dead wood about and none in the bag, so no fire tonight'}. ${tonight(kit, spot.wood)}`
+    toast(`${spot.site ? `Camp at ${spot.site.name}.` : 'Camp made.'} ${kit ? `${SHELTERS[kit].name} up` : bagHere(state) ? 'The sleeping bag rolled out under the stars' : 'A bed of leaves under the stars (a sleeping bag and a shelter sleep better)'}${spot.wood ? ', a fire going' : '; no dead wood about and none in the bag, so no fire tonight'}. ${tonight(kit, spot.wood)}`
       + (state.settings.daynight ? '' : ' Day and night is off in settings, so it stays just after noon.'), 6);
   }
   // Hammock camping: the hammock hung between the two trees picked on foot, a fire beside it if there's dead wood (there is
   // under trees, nearly always), and you sat by the fire; asleep, you lie in the hammock.
   function startHammock(a, b) {
-    const why = packed(state, carry()) || hangable(a, b);
+    const why = packed(state) || hangable(a, b);
     if (why) { toast(why, 5); return; }
     strikeOld();
     did('camp', 1, 'hammock'); skill('hammock');
@@ -3486,7 +3484,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     } else {
       const yaw = mode.door ?? Math.atan2(p.x - tx, p.z - tz);
       s.bed = mode.shelter === 'tarp' ? null : [tx - Math.sin(yaw) * 0.75, tz - Math.cos(yaw) * 0.75];
-      mode.turns = [() => strollTo(tx, tz, yaw), ...down(!mode.shelter && camp(state).bag ? 0.17 : 0.13)];
+      mode.turns = [() => strollTo(tx, tz, yaw), ...down(!mode.shelter && bagHere(state) ? 0.17 : 0.13)];
     }
   }
   // Up in the morning: sat up, over to the log by what is left of the fire, and down with the coffee if there is one.
@@ -3575,7 +3573,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       const cup = (what, t = 0) => { mode.cup = { what, t }; };
       if (state.beers > 0 && drink(state)) { opening = { what: 'beer', kind: 'drink', t: 0, sound: BEERS[state.now?.beer]?.fizz ? sound.cork : sound.can }; cup('beer', -0.7); toast(`A beer by the fire. ${state.beers} left.`, 3); }
       else if (mode.home) { cup('coffee'); hadCoffee(state, COFFEE_LASTS * 1.25); toast(`Coffee from the kitchen. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
-      else if (state.stove && state.beans > 0) { cup('coffee'); hadCoffee(state, COFFEE_LASTS * 1.25, useBeans(state)); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
+      else if (stoveHere() && state.beans > 0) { cup('coffee'); hadCoffee(state, COFFEE_LASTS * 1.25, useBeans(state)); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
       else toast('Nothing to drink: beer and coffee beans are at the workshops.', 3);
     }
     // The beer or the mug in hand, brought up for a sip every few seconds, a slow pull at a time, until it is done.
@@ -3638,7 +3636,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (s.rain) { W.wet = 1; W.raining = false; W.next = 480; }
     let coffee = '';
     if (mode.room) { hadCoffee(state, COFFEE_LASTS); coffee = ' Coffee in the lobby.'; }
-    else if (state.stove && state.beans > 0) { hadCoffee(state, COFFEE_LASTS * 2, useBeans(state)); coffee = ` Coffee on the stove: ${Math.round(state.boost / 60)} minutes of it.`; }
+    else if (stoveHere() && state.beans > 0) { hadCoffee(state, COFFEE_LASTS * 2, useBeans(state)); coffee = ` Coffee on the stove: ${Math.round(state.boost / 60)} minutes of it.`; }
     const said = mode.room ? `${state.settings.daynight ? 'Morning' : 'Up again'} at ${mode.room.name}, clean from top to toe. ${s.rain ? 'It rained in the night; the trails are wet.' : 'A clear night.'} ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
       : mode.home ? `${state.settings.daynight ? 'Morning' : 'Up again'}, in your own bed. ${s.rain ? 'It rained in the night; the trails are wet.' : 'A clear night.'} Slept 100%: ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
       : `${state.settings.daynight ? 'Morning' : 'Up again'}${mode.site ? ` at ${mode.site.name}` : ''}. ${s.rain ? `It rained in the night${mode.bothy ? ', drumming on the bothy\'s roof' : shelterOf(mode.shelter).wet >= 1 ? ', but the tent kept you dry' : mode.shelter ? ', and it got in' : ', and you got soaked'}; the trails are wet.` : mode.hammock ? 'A clear night, swinging in the trees.' : mode.shelter ? 'A clear night.' : 'A clear night under the stars.'}`
@@ -3808,7 +3806,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     fireG.position.set(fx, ground(fx, fz), fz); fireG.visible = !!fire; ownRing.visible = false; flames.forEach(q => { q.visible = !!fire; });
     if (mine && (kit === null)) pitching.hide(mine, true);                                     // the bag that is drawn with you in it
     if (kit && !mine) { const sh = shelters[kit]; sh.userData.lie(tx, tz, door); sh.userData.raise(); sh.visible = true; sound.zip?.(); }
-    if (!kit) { const b = mine ? mine.s === 'roll' : camp(state).bag, bedG = b ? bedroll : leafBed; bedG.position.set(tx, ground(tx, tz), tz); bedG.rotation.y = door; bedG.visible = true; tuck(false); }
+    if (!kit) { const b = mine ? mine.s === 'roll' : bagHere(state), bedG = b ? bedroll : leafBed; bedG.position.set(tx, ground(tx, tz), tz); bedG.rotation.y = door; bedG.visible = true; tuck(false); }
     sitter.position.set(from.x, ground(from.x, from.z), from.z); sitter.rotation.y = from.a; sitter.children.forEach(c => { c.visible = false; }); sitter.visible = true;
     held.visible = false; me.visible = true; meDo.sit = false; meDo.seatY = null;
     snap = true;
@@ -5103,7 +5101,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     rulerMesh.visible = false;
     const n = OPEN.filter(id => rulerAt().includes(id)).length, last = n >= MAP_COUNT, pay = last ? 13 : 1;
     state.caps += pay;
-    sound.pickup?.();
+    sound.caps();
     found('A mysterious ruler', (last ? 'The middle of every map, measured. The pencil on the back: "that\'s all of them. thank you." Something drops out of the hinge'
       : PENCIL[Math.min(n, PENCIL.length) - 1]) + ` · +${pay} cap${pay > 1 ? 's' : ''}`);
     save();
@@ -5135,7 +5133,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     seen.push(s.n);
     const all = seen.length >= SIGHTS.length, pay = 1 + (all ? SIGHT_SET : 0);
     state.caps += pay;
-    sound.pickup?.();
+    sound.caps();
     const dare = dares.at(s.n);
     found(s.n, `${s.say}${dare ? ` ${dare}.` : ''} · Sight ${seen.length} of ${SIGHTS.length}${all ? ': every one of them' : ''} · +${pay} cap${pay > 1 ? 's' : ''}`);
     save();
@@ -5694,7 +5692,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (mode) { mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasUse = aim.use; mode.wasR3 = aim.r3; mode.r1T = Infinity; mode.wasJump = !!aim.jump; mode.wait = 0.15; }
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = true;
   }
-  // A roll, a loop or a first big wingover (acro.js): on the trick list and in the line, as the bike's are; the first of each pays more. One after another without letting go counts up.
+  // A roll, a loop or a first big wingover (acro.js): on the trick list and in the line, as the bike's are, and pays no caps, as they don't. One after another without letting go counts up.
   let paraWatch = null;                                // skyplay.js: told of each trick and each landing
   function paraTrick(g) {
     if (g.low) { g.low = false; toast('Too low to go over. Get some height first.', 2.5); }
@@ -5703,7 +5701,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     g.done = null;
     const words = { roll: 'Barrel roll', loop: 'Loop', wingover: 'Wingover' }[d.kind], more = trickLanded(state, words);
     paraWatch?.trick(d.kind);
-    earn(1 + more.extra, `${words}${d.row > 1 ? ` ×${d.row}` : ''}!${more.say}`);
+    toast(`${words}${d.row > 1 ? ` ×${d.row}` : ''}!${more}`); save();
   }
   // Behind and a little over you, the wing in the top of the view; in first person, from your eyes (on the bike, always from behind).
   function paraView(s, dt) {
@@ -6046,7 +6044,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (mode?.kind !== 'foot' || mode.seat) return;
     const p = me.position;
     if (world.surfaceAt(p.x, p.z) === 'water') { toast('Not in the water.', 2); return; }
-    const id = CHAIRS[camp(state).chair] ? camp(state).chair : null;
+    const id = CHAIRS[camp(state).chair] && withYou('chair') ? camp(state).chair : null;
     const by = anyFire(4);
     if (by) fromHere();
     if (by) me.rotation.y = footCam = Math.atan2(by.x - p.x, by.z - p.z);   // by a fire: sat facing it
@@ -6223,14 +6221,14 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const larder = Object.entries(pantry(state).forage ?? {}).filter(([id, n]) => n > 0 && EDIBLE[id]).map(([id, n]) => ({ icon: patchIcon(id), name: `${EDIBLE[id].one} ×${n}`, note: `For cooking: ${recipesWith(id).map(r => r.name[0].toLowerCase() + r.name.slice(1)).slice(0, 3).join(', ') || 'something'}`, go: null }));
     const stew = state.pantry?.stewpot && (() => { const fire = !mode.seat?.stove && anyFire(), why = onStove() || canCook(state, 'stew', { fire }) || !fire && noBurner(); return { icon: '🍲', name: 'Make a stew', note: why || `${sit}two things from the bag, ${cookTime('stew')} s ${fire ? 'over the fire' : 'on the stove'}: four bowls`, go: !why && go('stew') }; })();
     return [...wild, ...larder, ...(stew ? [stew] : []), ...meals(state).map(([id, n]) => {
-      const K = SNACKS[id], fire = K.fire && anyFire(), why = onStove() || (K.fire && !fire && !state.stove ? 'It takes a fire that is going, yours or anyone\'s, or a camp stove' : canCook(state, id, { fire }) || !fire && noBurner());
+      const K = SNACKS[id], fire = K.fire && anyFire(), why = onStove() || (K.fire && !fire && !stoveHere() ? 'It takes a fire that is going, yours or anyone\'s, or a camp stove' : canCook(state, id, { fire }) || !fire && noBurner());
       return { icon: id === 'fish' ? '🐟' : '🍜', name: `Cook ${id === 'fish' ? 'a fish' : K.name.replace(/, a can$/, '')}${n > 1 ? ` ×${n}` : ''}`,
         note: why || `${sit}${K.cook} s ${fire ? id === 'fish' && state.pantry?.skillet ? 'in the skillet over the fire' : 'on a stick over the fire' : id === 'fish' && state.pantry?.skillet ? 'in the skillet' : 'on the stove'}, then ${K.bites} bites`, go: !why && go(id) };
     })];
   }
   // The sitting menu's tiles, first in the bag: get up, the stove, coffee, each camp food in the bag. Standing, a tile to sit.
   function seatTiles() {
-    const ch = CHAIRS[camp(state).chair];
+    const ch = withYou('chair') && CHAIRS[camp(state).chair];
     if (!mode?.seat) return [{ icon: '🪑', name: 'Sit down', note: ch ? `In your ${ch.name}, right here (C or R3 any time)` : 'On the ground, right here (C or R3 any time). Packable chairs: the workshops with camping gear', go: sitHere },
       ...(picnics ? [{ icon: '🧺', name: 'Have a picnic', note: picnics.mine() ? 'Moves yours here' : 'The blanket and the basket, right here. Somebody usually turns up', go: layPicnicOut }] : []), ...fireTiles()];
     const s = mode.seat, food = meals(state), cooking = onStove();
@@ -6245,13 +6243,13 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     return [
       ...couch, ...spread,
       { icon: '🧍', name: s.couch ? 'Get up off the couch' : 'Get up', note: 'Back on your feet (Space or ✕)', go: standUp },
-      !state.stove ? { icon: '♨️', name: 'Camp stove', note: 'None: the corner store and the workshops with coffee sell one', go: null }
+      !stoveHere() ? { icon: '♨️', name: 'Camp stove', note: state.stove ? 'At your house: there was no room on the bike' : 'None: the corner store and the workshops with coffee sell one', go: null }
         : s.stove ? { icon: '🔥', name: 'Put the stove away', note: cooking || 'Packed back in the bag', go: !s.cook && (() => { stove.visible = false; s.stove = false; }) }
         : { icon: '🔥', name: 'Set out the stove', note: `Your ${STOVES[burnerOf(state)].name.toLowerCase()} and the moka pot, on the ground beside you`, go: () => { stoveOut(); sound.stove?.(STOVES[burnerHere() ?? burnerOf(state)].roar); } },
-      ...(state.stove ? brewTiles() : []),
+      ...(stoveHere() ? brewTiles() : []),
       ...mealTiles(),
       ...fireTiles(),
-      state.stove && !food.some(([id]) => id !== 'fish') && { icon: '🍜', name: 'Camp food', note: 'None in the bag: ramen, oatmeal, chili and mac and cheese at the corner store', go: null },
+      stoveHere() && !food.some(([id]) => id !== 'fish') && { icon: '🍜', name: 'Camp food', note: 'None in the bag: ramen, oatmeal, chili and mac and cheese at the corner store', go: null },
       ...(s.couch ? [] : [!ownFire && { icon: '🔥', name: 'Make a fire', note: (state.wood || 0) >= FIRE_WOOD ? `${FIRE_WOOD} armfuls of your ${state.wood}` : `It takes ${FIRE_WOOD} armfuls of wood: you have ${state.wood || 0}`, go: (state.wood || 0) >= FIRE_WOOD && lightFire },
         ownFire && !ownFire.kept && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire }]),
     ].filter(Boolean);
@@ -6291,7 +6289,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   const fireKit = makeFireside(me), half = {};       // half: seconds a carving has had so far, by what it is
   const woodsHere = () => firewood(me.position.x, me.position.z) || (state.wood || 0) > 0;
   const burnerHere = () => lights(state, { woods: woodsHere(), rain: !!state.weather?.raining });
-  const noBurner = () => !state.stove || burnerHere() ? '' : state.weather?.raining ? 'The twigs are too wet to burn' : 'No twigs here for the stove, and no wood in the bag';
+  const noBurner = () => !stoveHere() || burnerHere() ? '' : state.weather?.raining ? 'The twigs are too wet to burn' : 'No twigs here for the stove, and no wood in the bag';
   const panFor = what => what === 'stew' ? 'stew' : what === 'fish' && state.pantry?.skillet ? 'skillet' : null;
   // Whoever is there with you, near enough to hear.
   const byYou = () => { const p = me.position; return [...new Set([...(crowd?.(p.x, p.z)?.folk ?? []), versus?.kind === 'hang' ? versus.r : null])].filter(r => r?.at?.walk && Math.hypot(r.at.walk[0] - p.x, r.at.walk[1] - p.z) < 9); };
@@ -6717,7 +6715,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       for (const [id, n] of list) {
         const K = KINDS[what][id] ?? {}, isOpen = id === open, nm = K.short ?? K.name ?? id;
         const icon = what === 'beer' && K.flask ? '🥃' : what === 'beer' && K.fizz ? '🍾' : what === 'beer' && K.bottle ? '🍺' : what === 'smoke' && K.vape ? '💨' : what === 'smoke' && K.pipe ? (K.tobacco ? '💨' : '🫧') : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.foraged ? patchIcon(id) : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
-        out.push({ sub: SUB[what], icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%${K.pour ? `, ${K.say}` : ''}` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
+        out.push({ sub: SUB[what], icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%${K.pour ? `, ${K.say}` : ''}` : ''}${K.weed ? ' · gets you high: snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
           go: () => {
             (state.now.want ??= {})[what] = id;
             if (going(what) && !isOpen) {
@@ -6805,8 +6803,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       { icon: '🏕️', name: here ? 'Move camp about' : 'Set up camp', note: here ? 'Pick things up, put them down somewhere better, or add to it' : `By hand, where you like: ${pitching.pieces().length ? 'the camp you left standing is packed up when you put the first thing down' : 'tent, fire, log, blanket, lantern'}. It stays up till you pack it`, go: () => { if (own && !here) { strikeOld(); save(); } setCamp(); } },
       own && { icon: '🎒', name: 'Pack up camp', note: here ? 'All of it, back in the bags' : 'The camp you left standing on this island', go: () => pitching.packUp() },
       kit && { icon: '⛺', name: 'Quick camp', note: tent.why || `${site?.name ?? 'Right here'}: pitch the ${SHELTERS[kit].name}${tent.wood ? ', a fire going' : ''}, sleep till morning. ${tonight(kit, tent.wood)}`, go: !tent.why && (() => startCamp()) },
-      !kit && hasKit(state) && packed(state, carry()) && { icon: '⛺', name: 'Quick camp', note: `${packed(state, carry())} By hand you can still set it up` },
-      { icon: '🌌', name: 'Sleep under the stars', note: stars.why || `${camp(state).bag ? 'In your sleeping bag' : 'On a bed of leaves'} by ${stars.own ? 'your fire' : stars.wood ? 'a fire' : 'no fire (no wood)'}: a rougher night than a tent. ${tonight(null, stars.own || stars.wood)}`, go: !stars.why && (() => startCamp({ stars: true })) },
+      !kit && hasKit(state) && packed(state) && { icon: '⛺', name: 'Quick camp', note: `${packed(state)} By hand you can still set it up` },
+      { icon: '🌌', name: 'Sleep under the stars', note: stars.why || `${bagHere(state) ? 'In your sleeping bag' : 'On a bed of leaves'} by ${stars.own ? 'your fire' : stars.wood ? 'a fire' : 'no fire (no wood)'}: a rougher night than a tent. ${tonight(null, stars.own || stars.wood)}`, go: !stars.why && (() => startCamp({ stars: true })) },
       !ownFire && { icon: '🔥', name: 'Make a fire', note: (state.wood || 0) >= FIRE_WOOD ? `${FIRE_WOOD} armfuls of your ${state.wood}, in front of you · ${fireable(p.x + Math.sin(me.rotation.y) * 1.5, p.z + Math.cos(me.rotation.y) * 1.5) || 'sit by it to cook a fish and sleep'}` : `It takes ${FIRE_WOOD} armfuls of wood: you have ${state.wood || 0}`, go: (state.wood || 0) >= FIRE_WOOD && lightFire },
       ownFire && !ownFire.kept && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire },
       ownFire && byFire(6) && { icon: '💧', name: 'Put the fire out', note: 'Drowned and stirred: leave no trace', go: () => putOutFire('Fire out, drowned and stirred.') },
@@ -6858,8 +6856,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       myKens(state).length && !state.kenTama && { icon: '🎨', name: 'Your kendamas', note: `${KENS[state.gear.ken]?.name ?? 'Your first'} in hand · ${myKens(state).length + 1} of them`, go: pickKen },
       ...(mode.seat ? [] : myGear()),                    // skis and boards, once you have been on them
     ], [
-      !(mode.seat && state.stove) && { sub: 'Drinks', icon: '☕', name: state.stove ? BREWERS.coffee.name : 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
-      ...(state.stove ? brewTiles().filter(o => mode.seat || o.name !== BREWERS.coffee.name) : brewTiles().filter(o => o.name === BREWERS.copper.name)).map(o => ({ ...o, sub: 'Drinks' })),
+      !(mode.seat && stoveHere()) && { sub: 'Drinks', icon: '☕', name: stoveHere() ? BREWERS.coffee.name : 'Coffee', note: !stoveHere() ? state.stove ? 'The stove is at your house: there was no room on the bike' : 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: stoveHere() && state.beans > 0 && startBrew },
+      ...(stoveHere() ? brewTiles().filter(o => mode.seat || o.name !== BREWERS.coffee.name) : brewTiles().filter(o => o.name === BREWERS.copper.name)).map(o => ({ ...o, sub: 'Drinks' })),
       ...kindTiles(),
       ...mealTiles().map(o => ({ ...o, sub: 'Food' })),
     ], [
@@ -6882,8 +6880,8 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     ], [
       ...(night ? nightTiles() : []),
       ...seatTiles(),
-      hasKit(state) && SHELTERS[camp(state).shelter]?.hang && { icon: '🪢', name: mode.hang ? 'Stop hanging the hammock' : 'Hang the hammock', note: packed(state, carry()) || (mode.hang ? 'Put the straps away' : `Walk up to a tree and press ${'✕ or Space'} to tie the first strap, then to a second tree ${HANG_FT} from it`),
-        go: !packed(state, carry()) && (() => { if (mode.hang) { mode.hang = null; firstStrap.visible = false; } else mode.hang = { a: null }; }) },
+      hasKit(state) && SHELTERS[camp(state).shelter]?.hang && { icon: '🪢', name: mode.hang ? 'Stop hanging the hammock' : 'Hang the hammock', note: packed(state) || (mode.hang ? 'Put the straps away' : `Walk up to a tree and press ${'✕ or Space'} to tie the first strap, then to a second tree ${HANG_FT} from it`),
+        go: !packed(state) && (() => { if (mode.hang) { mode.hang = null; firstStrap.visible = false; } else mode.hang = { a: null }; }) },
       ...(night || mode.seat?.couch ? [] : nightTiles()),
     ]].map(page => page.filter(Boolean));
   }

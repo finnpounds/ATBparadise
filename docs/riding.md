@@ -27,7 +27,7 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   beside it) and the bike stays put on the flat; brakes held at a stop hold it still (only the stick back, or S, backs it up).
   Stand held while stopped is a track stand (`b.track`): the bike tips like an upside-down pendulum (slowed to about half a second)
   with a little wobble of its own, the stick throws the weight against it (tipping left, push right), past 17° the foot comes down;
-  5 s pays a cap. The on-the-spot turn (stick, stopped) turns about the bike's middle, not round the back wheel (that swing scooted it).
+  5 s counts as a trick. The on-the-spot turn (stick, stopped) turns about the bike's middle, not round the back wheel (that swing scooted it).
   The hands ease the stick in (`STEER_EASE`, about 0.2 s at a walk, quicker with speed), so flicking the stick is a wiggle, not a wobble.
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
   `ROLL` rad/s (scaled by the frame's `quick`, from trail and wheelbase), and the lean sets the turn. Braking and cornering share one

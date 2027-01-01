@@ -2790,18 +2790,24 @@ console.log('\nHandling:');
     console.log(`  leverage: 0-15 mph in 36x20 ${away[0].toFixed(1)} s, 42x17 ${away[1].toFixed(1)}, 42x15 ${away[2].toFixed(1)}, 42x11 ${away[3].toFixed(1)}; up 10% from 15 mph 42x11 ${big.toFixed(1)} mph, 42x15 ${middle.toFixed(1)}; 36x20 up 20% ${small.toFixed(1)}; 42x11 on the flat ${flat.toFixed(1)}; automatic up 10% ${(auto.vz * 2.237).toFixed(1)}`);
     expect(away.every((s, i) => !i || s > away[i - 1] * 1.2) && away[0] < 2 && away[3] > 6 && away[3] < 11 && big < 6 && middle > 20 && small > 14 && flat > 27 && auto.vz * 2.237 > 20, 'a gear should have leverage: small ones quick away, big ones slow away and no good up a hill from slow, all as fast once turning');
   }
-  // Beer and cigarettes (economy.js): a beer doubles trick pay and shakes the aim; a cigarette steadies the aim and
+  // Tricks pay no caps (Finn, 2027-01-01: "that makes it farmable"): where they are landed, main.js and the wing give a card and no caps.
+  {
+    const { readFileSync } = await import('node:fs'), at = (f, from, to) => { const t = readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8'), i = t.indexOf(from); return i < 0 ? 'earn(' : t.slice(i, t.indexOf(to, i)); };
+    const where = [at('main.js', 'function tricks(done)', '// Something broke'), at('activities.js', 'function paraTrick(', '// Behind and a little'), at('activities.js', 'function throughRing(', 'const takeLift')];
+    expect(where.every(t => !/earn\(|\.caps\b/.test(t)), 'a trick should pay no caps');
+  }
+  // Beer and cigarettes (economy.js): a beer shakes the aim; a cigarette steadies the aim and
   // takes a fifth of the sprint reserve, which comes back while riding. Smoked down, the legs fade sooner on a climb.
   {
     const E = await import('./src/economy.js');
     const st = { beers: 6, smokes: 2, buzz: 0, steady: 0, lungs: 0 };
     E.drink(st); E.drink(st); E.drink(st);
-    const sober = E.shake({}), buzzed = E.shake(st), pay = E.trickPay(st, 2);
+    const sober = E.shake({}), buzzed = E.shake(st);
     E.smoke(st); E.smoke(st); const smoked = st.lungs, steadyBuzzed = E.shake(st), noMore = E.smoke(st);
     const calm = E.shake({ steady: 1 });
     E.wearOff(st, 300);
-    console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), tricks pay ${pay} for 2, aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
-    expect(sober === 1 && buzzed > 1 && calm < 1 && pay === 4 && E.trickPay({}, 2) === 2 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
+    console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
+    expect(sober === 1 && buzzed > 1 && calm < 1 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
       'beer and cigarettes should do what the shop says');
     // A sip or a drag at a time: a whole can's sips are worth one can, a whole cigarette's drags one cigarette; a half is kept.
     const sp = { beers: 1, smokes: 1 };
@@ -3106,9 +3112,9 @@ console.log('\nHandling:');
       ...[...(await import('node:fs')).readFileSync(new URL('./src/physics.js', import.meta.url), 'utf8').matchAll(/'([A-Z0-9][^']*!)'/g)].map(m => m[1])];
     const unlisted = paid.filter(w => !which(w)), unpaid = LIST.filter(t => !paid.some(w => which(w) === t)).map(t => t[1]);
     const save0 = {}, a1 = listLanded(save0, '180!'), a2 = listLanded(save0, 'Fakie!'), a3 = listLanded(save0, 'Half cab!'), a4 = (listTick(1, true, false), listTick(1, false, false), listLanded(save0, '180!')), ended = listTick(1, false, true);
-    console.log(`  foot off: off and back on in the air: ${offOn.name || 'nothing'}; still off at the landing: ${offStill.name || 'no trick'}, ${offStill.dabbed ? 'a foot down' : 'no foot down'}. Trick list: ${LIST.length} tricks, every paid trick on it${unlisted.length ? ' but ' + unlisted.join(', ') : ''}; a first 180 pays ${a1.extra} more, the third move of a line ${a3.extra} more, a repeat ${a4.extra}; the line ends at ${ended} with a foot down, best ${save0.trickLine}`);
+    console.log(`  foot off: off and back on in the air: ${offOn.name || 'nothing'}; still off at the landing: ${offStill.name || 'no trick'}, ${offStill.dabbed ? 'a foot down' : 'no foot down'}. Trick list: ${LIST.length} tricks, every paid trick on it${unlisted.length ? ' but ' + unlisted.join(', ') : ''}; a first 180 says "${a1.trim()}", the third move of a line "${a3.trim()}", a repeat "${a4.trim()}"; the line ends at ${ended} with a foot down, best ${save0.trickLine}`);
     expect(offOn.name === 'Foot off!' && !offStill.name && offStill.dabbed, 'a foot off in the air should pay when it is back on before the landing, and be a foot down when it is not');
-    expect(!unlisted.length && !unpaid.length && a1.extra === 2 && a2.extra === 2 && a3.extra === 3 && a4.extra === 0 && ended === 4 && save0.trickLine === 4 && which('Fakie turnout!')[0] === 'turnout', `the trick list should hold every paid trick${unpaid.length ? ' (never paid: ' + unpaid.join(', ') + ')' : ''}, pay a first time and count lines`);
+    expect(!unlisted.length && !unpaid.length && a1 === ' New trick: 180.' && a3 === ' New trick: Half cab. Line of 3.' && a4 === ' Line of 4.' && ended === 4 && save0.trickLine === 4 && which('Fakie turnout!')[0] === 'turnout', `the trick list should hold every paid trick${unpaid.length ? ' (never paid: ' + unpaid.join(', ') + ')' : ''}, say a first time and count lines`);
     // Livelier (Finn, 2026-12-25: "still feels a little slow. and more tricks and better handling ... more jibs and stuff"). Quick back up to speed, no faster flat out;
     // the bumpers in the air, the poses, several tricks in a jump, pushing off a trunk, a slash; a hop just after the lip, out of squashed legs, and out of fakie on the pedals.
     {
@@ -4718,20 +4724,41 @@ if (OPEN.includes(MAP_ID)) {
     const st = rider({ build: all, beers: 6, smokes: 0, beans: 0, lube: 0, load: [], pack: {}, parcels: [] });
     st.toolkit = { roll: true, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0 };
     const p = resolve(all), toolsAt = K.packed(st, p).find(t => t.key === 'tools').at, light = K.weight(st, p).kg;
-    K.carryHome(st, 'frame', 'gt-karakoram-92'); K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'cranks', STOCK.cranks);
+    K.carryHome(st, 'frame', PARTS.frame[0].id); K.carryHome(st, 'frame', 'gt-karakoram-92'); const frames = st.load.filter(f => f.slot === 'frame').map(f => f.id).join(); K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'cranks', STOCK.cranks);
     const heavy = K.weight(st, p), tune = K.laden(tuneFor(all), heavy), m0 = tuneFor(all).mass;
     K.packAt(st, 'tools', 'framebag'); const kept = K.packed(st, p).find(t => t.key === 'tools').at;
     const frameAt = K.packed(st, p).find(t => t.part?.slot === 'frame').at, n = K.dropOff(st);
     console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg, six beers and the tools make the mass ${m0.toFixed(3)} ${tune.mass.toFixed(3)}, the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
-    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg === light && light > 2 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
+    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg === light && light > 2 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && frames === 'gt-karakoram-92' && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, finds that should weigh nothing, or taking them off the racks is wrong');
-    // On you or on the bike (the Carried tab): the camera swaps from a bag onto you and back, and with no bags it can't go on the bike.
-    const camAt = () => K.packed(st, p).find(t => t.key === 'camera').at, was = camAt();
-    K.packAt(st, 'camera', K.otherSide(st, p, 'camera')); const worn = camAt();
-    K.packAt(st, 'camera', K.otherSide(st, p, 'camera')); const back = camAt();
-    const bare = K.otherSide(st, resolve(STOCK), 'camera'), them = K.packed(st, p).filter(t => ['camera', 'glass', 'kendama'].includes(t.key)).length;
-    console.log(`  on you or the bike: camera in the ${K.placeName(was)}, then ${K.placeName(worn)}, then ${K.placeName(back)}; with no bags it goes ${bare === null ? 'nowhere else' : bare}; camera, binoculars and kendama ${them === 3 ? 'all have a place' : 'NOT all packed'}`);
-    expect(!K.onYou(was) && K.onYou(worn) && !K.onYou(back) && them === 3, 'the Carried tab cannot swap gear between you and the bike');
+    // The Pack tab (packview.js): whole spaces. What fits goes in, nothing is ever in a bag over its room, a thing put somewhere moves nothing
+    // else, and only in No Hurry does what has no place wait at your house. Tried at random on every kind of bag.
+    const { house, withYou } = await import('./src/athome.js'), CA = await import('./src/camp.js'), bad = [], kit = () => ({ ...st, pack: {}, parcels: [], beans: 2, stove: true, boats: { raft: true }, pantry: { meal: { ramen: 2 }, cooler: true }, camp: { shelter: 'tent', bag: true, chair: 'helinox', nights: 0, sites: [], wild: 0 }, owned: { ...st.owned, bottle: { ...st.owned?.bottle, 'goodenough-cage': 1 } } });
+    const big = normalise({ ...STOCK, cargo: 'wagtail-sausage-dog-brick', seatbag: 'burnttoast-burrito', framebag: 'drywash-wash-day', stembag: 'loonlake-nest', rack: 'none', bottle: 'none' }), bareBike = normalise({ ...STOCK, cargo: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none', trailer: 'none', bottle: 'none' });
+    const over = (s, p) => K.placesOn(s, p).find(b => K.packed(s, p).filter(t => t.at === b.slot).reduce((n, t) => n + t.size, 0) > b.room)?.slot, where = (s, p) => Object.fromEntries(K.packed(s, p).map(t => [t.key, t.at])), pick = (a, n) => a[(n * 2654435761 >>> 7) % a.length];
+    let puts = 0, offs = 0, rooms = 0, atHome = 0;
+    for (const on of [true, false]) { house.on = on;
+      for (const q of [...PARTS.cargo.filter(c => c.id !== 'none'), null]) { const b = q ? normalise({ ...bareBike, [C_place(q)]: q.id }) : bareBike, pp = resolve(b), s = { ...kit(), build: b }; K.stow(s, pp);
+        for (let n = 1; n <= 12; n++) {
+          const all = K.packed(s, pp).filter(t => t.size), on_ = all.filter(t => K.placesOn(s, pp).some(o => o.slot === t.at)), was = where(s, pp);
+          const may = all.map(t => [t, K.fitting(s, pp, t.key).find(f => f.ok && f.slot !== t.at)]).filter(q => q[1]);
+          if (n % 4 === 1 && on_.length) { const t = pick(on_, n + q?.id.length); K.put(s, pp, t.key, K.offAt(s, t)); offs++; if (K.placesOn(s, pp).some(o => o.slot === where(s, pp)[t.key])) bad.push(`${t.key} will not come off ${q?.id}`); }
+          else if (may.length && n % 4) { const [t, to] = pick(may, n); K.put(s, pp, t.key, to.slot); puts++; const now = where(s, pp), moved = Object.keys(was).find(k => k !== t.key && was[k] !== now[k]); if (now[t.key] !== to.slot) bad.push(`${t.name} put in the ${to.slot} of ${q?.id} is in the ${now[t.key]}`); if (moved) bad.push(`packing ${t.key} moved ${moved} on ${q?.id}`); }
+          else for (const t of all.filter(t => !on_.includes(t)).slice(0, 2)) { const m = K.makeRoom(s, pp, t.key, true); if (!m) continue; rooms++; if (!m.out.length) bad.push('room made by taking nothing out'); m.out.forEach((o, i) => K.put(s, pp, o.key, m.to[i])); K.put(s, pp, t.key, m.slot); if (where(s, pp)[t.key] !== m.slot) bad.push(`room made for ${t.key} on ${q?.id}, and it is not there`); }
+          const o = over(s, pp); if (o) bad.push(`${o} of ${q?.id} is over full`);
+          if (!on && Object.values(where(s, pp)).includes('house')) bad.push('something left at the house outside No Hurry');
+        }
+        K.packAll(s, true); if (over(s, pp)) bad.push(`${q?.id} over full after packing it all`); K.stow(s, pp); atHome += house.away.size;
+      } }
+    // A night out on a full set of bags has all four; a bare bike in No Hurry takes the bed on the bars, and cannot camp without the tent.
+    house.on = true; const s1 = { ...kit(), build: big }, s2 = { ...kit(), build: bareBike }; K.stow(s1, resolve(big)); const four = K.nightOut(s1, resolve(big)).filter(o => o.on).length, camps = C_say(s1);
+    K.stow(s2, resolve(bareBike)); const one = where(s2, resolve(bareBike)), held = C_say(s2), stove = withYou('coffee'); house.on = false; K.stow(s2, resolve(bareBike)); const free = C_say(s2), oldSave = { ...kit(), build: big, pack: { camp: 'cargo', tools: 'rack', camera: 'framebag' } }; oldSave.camp.left = true; K.stow(oldSave, resolve(big));
+    function C_say(s) { return CA.packed(s); }
+    function C_place(q) { return ['cargo', 'rack', 'seatbag', 'framebag', 'stembag'].find(slot => normalise({ ...bareBike, [slot]: q.id })[slot] === q.id); }
+    console.log(`  the Pack tab: ${puts} things put in bags, ${offs} taken out and ${rooms} times room made, on ${PARTS.cargo.length} bags and a bare bike; a full set of bags has ${four} of 4 for a night out; a bare bike in No Hurry has the bed in the ${K.placeName(one.bed)} and "${held}"`);
+    if (four !== 4 || camps || one.bed !== 'strap' || one.shelter !== 'house' || !held || stove || free || house.away.size || CA.packed(oldSave)) bad.push(`a night out: ${four} of 4, "${camps}", bare bike ${one.bed} ${one.shelter} "${held}", elsewhere "${free}", an old save "${CA.packed(oldSave)}"`);
+    if (puts < 100 || !rooms || !atHome) bad.push('too little was tried');
+    expect(!bad.length, `packing the bike: ${[...new Set(bad)].slice(0, 5).join('; ')}`);
   }
   // Winter crews (plows.js): roads salted, gravel plowed, nearly every trail groomed, so the stock bike gets around in deep winter; a few
   // are left deep for fat tyres. Fresh snow is off the crews' ways long before it packs down elsewhere, at once behind the machine.
@@ -4921,7 +4948,7 @@ if (OPEN.includes(MAP_ID)) {
   }
   const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
   const bags = P.cargo.filter(q => q.type === 'bikepacking');
-  expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
+  expect(C.packed(s) === '' && C.packed({ ...s, camp: { ...s.camp, shelter: null, bag: false } }) !== '' && bags.length > 0, 'you can camp with no kit, or not with it');      // what fits in which bag: the Pack tab's check, above
   expect(C.sleepy(22, true, 9) && C.sleepy(2, true, 3.6) && !C.sleepy(15, true, 9.6) && C.sleepy(15, false) && Math.abs(C.nightLength(22, 0.63) - 8.5) < 0.01 && Math.abs(C.nightLength(1, 0.63) - 5.5) < 0.01, 'bed time or the length of the night is wrong');
   const rest = (shelter, rain) => C.sleep({ ...s, camp: { ...s.camp, nights: 1, sites: [] } }, { shelter, fire: false, rain, site: null }).rest;
   const night = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] }), again = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] });
@@ -6137,7 +6164,7 @@ if (OPEN.includes(MAP_ID)) {
   const axe = st('tent', { tools: { hatchet: true } }); expect(C.coldNight(axe, { shelter: 'tent', fire: true, t: cold }).off <= C.coldNight(st('tent'), { shelter: 'tent', fire: true, t: cold }).off && C.burnOf(axe) > C.burnOf(st('tent')) && C.gathered(axe) === C.GATHER.wood + 1, 'a hatchet does nothing for a fire');
   expect(PI.stepsOf('hot').length === 7 && PI.bedOf(st('hot')) === 'hot' && PI.nameOf('bed', st('hot')) === 'Hot tent', 'the hot tent does not go up by hand');
   // The wheelbarrow takes the camp whatever the bags hold.
-  const small = st('hot'); expect(/room/.test(C.packed(small, 1)), 'a hot tent fits in a small bag'); small.pantry.pushing = true; expect(C.packed(small, 1) === '' && C.kitRoom(small) === 0 && C.woodMax(small) === 36 && !PK.things({ ...small, owned: {}, build: {} }).some(o => o.key === 'camp'), 'the wheelbarrow does not carry the camp');
+  const small = st('hot'); small.pantry.pushing = true; expect(C.packed(small) === '' && C.woodMax(small) === 36 && !PK.things({ ...small, owned: {}, build: {} }).some(o => ['shelter', 'bed'].includes(o.key)), 'the wheelbarrow does not carry the camp');
   // The copper pot wants hot sand, and no stove. The cooler: a cold drink lasts longer on a warm day only.
   const pot = { beans: 1, pantry: { copper: true } }; SN.setSand(() => 'cold'); expect(SN.canCook(pot, 'copper') === 'cold', 'the copper pot works anywhere'); SN.setSand(() => ''); expect(SN.cook(pot, 'copper') && pot.now.coffee === 'sandpot', 'the copper pot wants a stove');
   const iced = Object.keys(SN.COFFEES).find(k => SN.COFFEES[k].cup === 'iced'), drink = (cooler, warm) => { const s = { pantry: { cooler } }; SN.pantry(s); s.now = { coffee: iced }; s.cup = 1; SN.setWarm(() => warm); SN.sipCoffee(s, 100, 1); return s.boost; };
@@ -10103,6 +10130,29 @@ if (!process.env.MAP) {
   }
   console.log(`Joints: ${worn.length} tops, coats and trousers, every joint closed.`);
   expect(!bad.length, `joints left open: ${bad.slice(0, 6).join('; ')}`);
+}
+// Your own middle in first person on the bike (Finn, 2027-01-01: "legs need to extend down a little bit more in first person mode. It's still disembodied legs effect"): from the waist of
+// your shorts to under your eyes, its end never in the picture, whichever way you look and however far the front wheel is up. And out of the picture altogether on level ground.
+if (!process.env.MAP) {
+  await drawn();
+  const THREE = await import('three'), { buildBike, poseBike, seenByYou, disposeBike } = await import('./src/bikeMesh.js'), { PRESETS } = await import('./src/catalogue.js'), { FP } = await import('./src/riding.js');
+  const bad = [], cam = new THREE.PerspectiveCamera(FP.fov, 16 / 9, 0.05, 100), p = new THREE.Vector3(); let views = 0;
+  for (const height of [160, 178, 195]) {
+    const who = { kit: {}, look: { height } }, bike = buildBike(Object.values(PRESETS)[0], { who }); seenByYou(bike, true, who);
+    const { mesh } = bike.userData.middle, P = mesh.geometry.attributes.position, ring = 17, seen = from => { let n = 0; for (let i = from; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld).project(cam); if (Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1) n++; else if (Number.isNaN(p.x)) bad.push('not a number'); } return n; };
+    for (const [name, b] of Object.entries({ level: {}, standing: { stand: 1 }, wheelie: { wheelie: 0.5 }, 'high wheelie': { wheelie: 0.9 }, air: { grounded: false, pitch: 0.4 }, tailwhip: { grounded: false, pitch: 0.3, twirl: 'tail', twirlWay: 1, twirlAt: 0.4 }, flip: { grounded: false, flipOver: 2 }, fakie: { flip: Math.PI } })) for (const yaw of b.flipOver ? [0] : [0, 0.8, -1.6, 3.1]) {
+      bike.userData.looks = yaw;
+      const st = { x: 0, y: 0, z: 0, heading: 0.7, steer: 0, lean: 0, pitch: 0, wheelie: 0, nose: 0, crank: 0.6, stand: 0, vx: 0, vz: 0, vy: 0, grounded: true, cog: 0, ring: 0, table: 0, drift: 0, ...b }; for (let i = 0; i < 40; i++) poseBike(bike, st, false, 1 / 30);
+      bike.updateMatrixWorld(true); bike.userData.eye.getWorldPosition(cam.position); const a = 0.7 + yaw, d = Math.cos(FP.pitch);
+      cam.lookAt(cam.position.x + Math.sin(a) * d, cam.position.y + Math.sin(FP.pitch), cam.position.z + Math.cos(a) * d); if (b.flipOver) cam.rotateX(b.flipOver); cam.updateMatrixWorld(true); views++;
+      if (seen(P.count - ring)) bad.push(`${name}, looking ${yaw}: the end of your middle is in the picture`);
+      if (!yaw && (name === 'level' || name === 'standing') && seen(0)) bad.push(`${name}: your middle is in the way`);
+      if (!yaw && name === 'high wheelie' && !seen(0)) bad.push(`${name}: nothing above the legs`);
+    }
+    seenByYou(bike, false, who); if (bike.userData.middle || mesh.parent) bad.push('your middle stays on in third person'); disposeBike(bike);
+  }
+  console.log(`First person on the bike: your middle joins the legs in ${views} views, its end never seen.`);
+  expect(!bad.length, `first person on the bike: ${bad.slice(0, 6).join('; ')}`);
 }
 // People you meet (Finn, 2026-12-22: "solid animations"): a rider's last metres to a hangout, off the bike, back on and away, with no
 // jumps; and the figure they are drawn as poses with real numbers through every gesture. The same on every map.

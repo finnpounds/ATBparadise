@@ -11,7 +11,7 @@ const GROUPS = {
   places: Object.keys(R.PLACES).map(k => [k, 'place', k]), weather: Object.keys(K.AMBIENT).map(k => [k, 'amb', k]),
   // the bike's go through near(), the rest through made(): the bike's are those listed after the first lot
   bike: Object.keys(R.ONCE).slice(Object.keys(R.ONCE).indexOf('trigger_pull')).map(k => [k, 'near', k]), world: Object.keys(R.ONCE).slice(0, Object.keys(R.ONCE).indexOf('trigger_pull')).map(k => [k, 'made', k]),
-  small: [['clack'], ['tock'], ['thunk'], ['stone'], ['snap'], ['creak', 1], ['clank'], ['gong'], ['chains'], ['cup'], ['whoosh'], ['furl'], ['unfurl'], ['splash'], ['plop', 0.2], ['plop', 0.9], ['meow'], ['chirrup'], ['ding'], ['coin'], ['pickup'], ['click'], ['tick'],
+  small: [['clack'], ['tock'], ['thunk'], ['stone'], ['snap'], ['creak', 1], ['clank'], ['gong'], ['chains'], ['cup'], ['whoosh'], ['furl'], ['unfurl'], ['splash'], ['plop', 0.2], ['plop', 0.9], ['meow'], ['chirrup'], ['ding'], ['coin'], ['caps'], ['pickup'], ['click'], ['tick'],
     ['page'], ['go'], ['crack'], ['cork'], ['lighter'], ['stove'], ['trickle'], ['saw', true], ['axe'], ['chop'], ['timber'], ['rifle', 1], ['shotgun'], ['puff'], ['splat'], ['slip'], ['snort'], ['honk'], ['bonk'], ['flush'], ['tuneUp'], ['ratchet'], ['forage'], ['bell'], ['hoofbeat'], ['frog', 'bull', 0, 5], ['frog', 'green', 0, 5]].map(([k, ...a]) => [[k, ...a].join(' '), 'call', k, a]),
   birds: ['chickadee', 'robin', 'cardinal', 'bluejay', 'woodthrush', 'dove', 'gull', 'raven', 'owl', 'loon', 'hawk', 'swallow', 'mallard', 'whippoorwill', 'goldfinch', 'waxwing', 'phoebe', 'oriole', 'crane', 'turkey', 'hummingbird'].map(k => [k, 'call', 'song', [k, 0, 8]]),
 };
@@ -23,7 +23,7 @@ window.AudioContext = class extends Real { constructor() { super(2, ${SR} * end,
 const s = createSound(); s.setVolume(0.775); s.start(); s.setEnv({ open: 1, lubed: true, birds: [] });
 for (let i = 0; i < 200 && !(s.recordings().rolls === 3 && s.recordings().hub >= 2); i++) await new Promise(r => setTimeout(r, 50));
 const kinds = SHOTS.filter(q => q[1] === 'near' || q[1] === 'made').map(q => q[2]), load = {};
-for (const k of kinds) R.fetchTakes(ctx, k); if (SHOTS.some(q => q[1] === 'ride')) for (const k in R.GROUNDS ?? {}) R.ground(ctx, k);
+for (const k of [...kinds, 'cap_get']) if (R.ONCE[k]) R.fetchTakes(ctx, k); if (SHOTS.some(q => q[1] === 'ride')) for (const k in R.GROUNDS ?? {}) R.ground(ctx, k);
 for (const [, how, k] of SHOTS) if (how === 'place') s.test('load', k);
 await new Promise(r => setTimeout(r, 6000));
 const each = (t0, t1, step, f) => { for (let t = Math.ceil(t0 / 0.004) * 0.004; t < t1; t += step) ctx.suspend(t).then(() => { f(); ctx.resume(); }); };

@@ -12,7 +12,7 @@ export const WATER = [
 ];
 // Every step, with its name for watching it again, and which notes are left where (as src/second/seen.js has them for the second story).
 export const WATER_STEPS = {
-  holes: [['shed', 'The jacket'], ['splash', 'The first pothole'], ['fill', 'Gravel'], ['walt', 'The second pothole'], ['three', 'The third pothole'], ['dee', 'Work order'], ['feel', 'Front and back'], ['down', 'All the way down']],
+  holes: [['shed', 'The jacket'], ['splash', 'The first pothole'], ['fill', 'Gravel'], ['walt', 'The second pothole'], ['feel', 'Front and back'], ['three', 'The third pothole'], ['dee', 'Work order'], ['down', 'All the way down']],
   night: [['light', 'You’ll see it'], ['shift', 'The other shift'], ['dig', 'By the pine'], ['bucket', 'The bucket'], ['pour', 'Eight'], ['sunrise', 'Before the sun'], ['since', 'Since the fall']],
   soup: [['ask', 'Lunch'], ['ride', 'Emil on the back'], ['lake', 'Something about Emil'], ['window', 'Two bowls'], ['home', 'Once round']],
   asked: [['first', 'Since Christmas'], ['both', 'Whichever is open'], ['lunch', 'Shift meeting']],

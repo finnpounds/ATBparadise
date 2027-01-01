@@ -7,7 +7,7 @@ import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut, 
 import { moreTubes, strung } from './moretubes.js';
 import { CROWNS, drawCrown, plateEnd, bossAt } from './forkcrown.js';
 import { dressRider, bone, bone2, joint as bend, clothMaterial, makeOwnHand } from './riderMesh.js';
-import { makeArmParts, worn } from './ownarm.js';
+import { makeArmParts, makeMiddle, worn } from './ownarm.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, clipless, CLOTH, setPost } from './apparel.js';
@@ -136,12 +136,13 @@ function decal(parent, text, a, b, r, t, out, color, cap = 0.6, edge = null, ser
 }
 
 // First person on the bike (main.js): no head, no torso, and your own arms (ownarm.js) in place of the figure's. The camera is over and behind the head, so
-// the figure's own upper arms ended in the picture, at a shoulder that wasn't there (seen 2026-12-26).
+// the figure's own upper arms ended in the picture, at a shoulder that wasn't there (seen 2026-12-26). The legs end in the whole of your shorts and your own middle
+// (makeMiddle), below the picture on level ground and seen when the front wheel comes up.
 export function seenByYou(bike, on, who) {
   const u = bike.userData;
   for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = !on;
+  if (u.limbs && !!u.middle !== on) { if (on) u.middle = makeMiddle(bike, worn(who).body); else { u.middle.dispose(); u.middle = null; } }
   for (const l of u.limbs || []) {
-    l.seat.geometry.setDrawRange(0, on ? l.seat.userData.bend.legs : Infinity);   // the legs' half of the shorts stays
     if (!!l.own === on) continue;
     if (on) {
       const w = worn(who); l.own = makeArmParts(bike, { ...w.arm, shadow: true }); l.own.size = l.hand.scale.clone();
@@ -1532,6 +1533,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
 
   // The layer packed on the bike (apparel.js LAYER; Finn, 2026-12-22: "maybe you can have like a jacket on your bike or something, or like a
   // hoodie"): folded on the front rack or in the basket, else on the rear rack (packLoad), else rolled up and strapped to the bars.
+  if (!carriers.length) decks.strap = { parent: steer, at: clamp.clone().add(v(0, -0.13, 0.1)), w: 0.2, l: 0.01, walls: 0, narrow: true };   // no bag at all: one thing strapped to the bars (packing.js)
   const layer = who?.kit?.layer === 'bike' && CLOTH[who.kit.over] ? { slot: 'cloth', id: who.kit.over, at: decks.cargo ? 'cargo' : decks.rack ? 'rack' : 'bars' } : null;
   if (layer?.at === 'bars') rolledUp(steer, CLOTH[layer.id], clamp.clone().add(v(0, -0.05, typeOf('barroll') ? 0.21 : 0.1)));
 
@@ -1675,7 +1677,12 @@ export function thingMesh(t) {
     add(new THREE.BoxGeometry(0.21, 0.07, 0.14), 0x9b6a35, [0, 0.035, 0]);
     h = 0.12;
   } else if (t.kind === 'roll') { add(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 8), 0x1f1f22, [0, 0.035, 0], [0, 0, Math.PI / 2]); h = 0.07; }
-  else if (t.kind === 'camp') { add(new THREE.CylinderGeometry(0.07, 0.07, 0.32, 10), 0x3d6b3a, [0, 0.07, 0.05], [0, 0, Math.PI / 2]); add(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 10), 0xc4562c, [0, 0.08, -0.1], [0, 0, Math.PI / 2]); h = 0.16; }
+  else if (t.kind === 'shelter' || t.kind === 'bed') {         // rolled up, a strap round each end
+    const s = t.kind === 'shelter', r = 0.045 + 0.018 * Math.min(3, t.size), l = s ? 0.34 : 0.26;
+    add(new THREE.CylinderGeometry(r, r, l, 12), { hot: 0xe6dcc0, tarp: 0x5f7a4a, hammock: 0xc2412a, bivy: 0x56657a, winter: 0x8a2f3c, flannel: 0x7a4a2a, quilt: 0x5f8a7a }[t.look] ?? (s ? 0xd9852b : 0x35618e), [0, r, 0], [0, 0, Math.PI / 2]);
+    for (const x of [-1, 1]) add(new THREE.CylinderGeometry(r * 1.04, r * 1.04, 0.018, 12), 0x2b1d14, [x * l * 0.27, r, 0], [0, 0, Math.PI / 2]);
+    h = 2 * r;
+  } else if (t.kind === 'bottle') { add(new THREE.CylinderGeometry(0.036, 0.036, 0.18, 12), 0xf1ead6, [0, 0.036, 0], [0, 0, Math.PI / 2]); add(new THREE.CylinderGeometry(0.02, 0.026, 0.03, 10), 0x2b1d14, [0.105, 0.036, 0], [0, 0, Math.PI / 2]); h = 0.072; }
   else if (t.kind === 'parcel') {
     const k = Math.min(1.6, 0.7 + 0.3 * t.size);
     add(new THREE.BoxGeometry(0.22 * k, 0.12 * k, 0.18 * k), 0xb8925e, [0, 0.06 * k, 0]);
@@ -1747,7 +1754,7 @@ export function packLoad(bike, list) {
   const back = list.filter(t => t.at === 'back');
   if (back.length && u.body) {                                   // the backpack, sized by what is in it, with a frame strapped across
     const L = u.L, k = u.k ?? 1, hip = V(L.hip), neck = V(L.shoulder).setX(0), spine = neck.clone().sub(hip).normalize(), out = v(0, spine.z, -spine.y);
-    const fill = back.reduce((n, t) => n + t.size, 0), d = Math.min(0.2, 0.08 + 0.04 * fill) * k;
+    const fill = back.reduce((n, t) => n + (t.size || 0.4), 0), d = Math.min(0.2, 0.08 + 0.04 * fill) * k;
     const pack = new THREE.Group();
     pack.position.copy(hip).addScaledVector(spine, 0.3 * k).addScaledVector(out, 0.125 * k + d / 2);
     pack.quaternion.setFromUnitVectors(v(0, 1, 0), spine);
@@ -1771,6 +1778,17 @@ function haul(o, bike, b, dt) {
   for (const w of o.userData.wheels) w.o.rotation.x += v0 * dt / w.r;
 }
 const MIDDLE = new THREE.Vector3(), TAIL = new THREE.Quaternion(), UPWARD = new THREE.Vector3(0, 1, 0);
+// A point straight down from your eyes, x to the left, in the bike's space: out of the picture in first person however far the bike is tipped up and whichever way you look, for the
+// gaze never goes lower than FP (riding.js chase), and goes round with a flip. Returns 0 to 1: how much the upper arms have to come from there too, as their own end would be
+// seen: with the front wheel up (from about 23 to 43 degrees) or looking well round to a side (u.looks, set by chase).
+const under = new THREE.Vector3(), LEVEL = new THREE.Quaternion(), TILT = new THREE.Euler();
+function underEyes(bike, b, x) {
+  const u = bike.userData, tilt = u.tilted ?? bike.rotation, rx = tilt.x + (b.flipOver || 0), looks = (u.looks || 0) - (b.flip || 0);   // (riding fakie you look over the back wheel)
+  const up = Math.max(0, Math.min(1, Math.max((-rx - 0.4) / 0.35, (Math.acos(Math.cos(looks)) - 0.5) / 0.4)));
+  under.set(x, -0.6, 0).multiplyScalar(u.k).applyQuaternion(LEVEL.setFromEuler(TILT.set(rx, 0, tilt.z, 'YXZ')).invert()).add(MIDDLE.copy(u.eye.position).applyMatrix4(u.body.matrix));
+  return up * up * (3 - 2 * up);
+}
+
 export function poseBike(bike, b, pedalling, dt) {
   const u = bike.userData, L = u.L;
   if (u.held) { for (const [o, q] of u.held) o.quaternion.copy(q); u.held = null; }   // out of a tailwhip's turn (below)
@@ -1820,6 +1838,7 @@ export function poseBike(bike, b, pedalling, dt) {
   u.frontWheel.rotation.x = u.spinF;
   u.rearWheel.rotation.x = u.spinR;
   turnBars(u, -b.steer + bars - tail);                  // (in a tailwhip the bars and fork stay with the rider)
+  u.tilted = tail ? bike.rotation.clone() : null;        // as the rider still is (underEyes)
   if (tail) {                                            // and the rest of the bike goes round the head tube
     const head = MIDDLE.set(0, 0, L.pivotZ), at = head.clone().applyEuler(bike.rotation).add(bike.position);
     bike.quaternion.multiply(TAIL.setFromAxisAngle(UPWARD, tail));
@@ -1922,7 +1941,8 @@ export function poseBike(bike, b, pedalling, dt) {
     limb.hand.position.copy(hand);
     if (limb.own) {                              // your own, from your eyes (seenByYou): past the elbow it goes back and down out of the picture
       const e = u.eye.position; for (const m of limb.own.all) { m.position.set(0, 0, 0); m.quaternion.identity(); }
-      limb.own.lay(onBody(s * (L.shoulder[0] + 0.05), e.y - 0.5 * u.k, e.z - 0.2 * u.k), elbow, hand.clone().addScaledVector(v(0, 0, 0).copy(hand).sub(elbow).normalize(), raise > 0.05 ? 0 : wave > 0.05 ? -0.052 : -0.03), v(-s, 0, 0));
+      const from = onBody(s * (L.shoulder[0] + 0.05), e.y - 0.5 * u.k, e.z - 0.2 * u.k), up = underEyes(bike, b, s * 0.14);
+      limb.own.lay(from.lerp(under, up), elbow, hand.clone().addScaledVector(v(0, 0, 0).copy(hand).sub(elbow).normalize(), raise > 0.05 ? 0 : wave > 0.05 ? -0.052 : -0.03), v(-s, 0, 0));
     }
     if (i === 1) {
       const up = raise > 0.05;
@@ -1959,9 +1979,14 @@ export function poseBike(bike, b, pedalling, dt) {
   });
   u.joints = joints;
   if (u.carryK > 0.002) carryPose(bike, b, u, L, joints, dt);
+  if (u.middle) {
+    const B = u.limbs[0].seat.userData.bend; u.middle.mesh.position.set(0, 0, 0); u.middle.mesh.quaternion.identity(); underEyes(bike, b, 0);
+    TAIL.copy(u.body.quaternion).multiply(B.turn);
+    u.middle.lay(v(0, B.hip.y, B.hip.z).applyMatrix4(u.body.matrix), v(1, 0, 0).applyQuaternion(TAIL), v(0, 1, 0).applyQuaternion(TAIL), under, u.k);
+  }
   if (tail && u.body) {                                  // the rider hangs off the bike, so is turned back by as much as it has gone round
     TAIL.setFromAxisAngle(UPWARD, -tail); u.held = [];
-    const parts = [u.body, ...u.limbs.flatMap(l => [...l.thigh, ...l.shin, ...l.arm, l.elbow, l.knee, l.hand, l.grip, l.shoe, ...(l.own?.all ?? [])])];
+    const parts = [u.body, ...u.limbs.flatMap(l => [...l.thigh, ...l.shin, ...l.arm, l.elbow, l.knee, l.hand, l.grip, l.shoe, ...(l.own?.all ?? [])]), ...(u.middle ? [u.middle.mesh] : [])];
     for (const o of parts) {
       u.held.push([o, o.quaternion.clone()]);
       o.position.z -= L.pivotZ; o.position.applyQuaternion(TAIL); o.position.z += L.pivotZ;

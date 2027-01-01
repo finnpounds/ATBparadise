@@ -11,6 +11,7 @@
 // (state.cig), and of the snack being eaten (state.bite) and the coffee being drunk (state.cup), each 0 to 1 left.
 // Names are real, as text only.
 
+import { withYou } from './athome.js';
 import { FUN_STORE } from './pockets.js';
 import { WATER_SNOW_STORE } from './winterKit.js';
 import { WING_STORE } from './flight.js';
@@ -316,7 +317,7 @@ export const TREATS = { name: 'Good Behavior cat treats', n: 10, price: 3 };
 
 // The corner store's counter, in order: { key, name, note, price, give(state) }.
 export const STORE = [
-  ...Object.entries(BEERS).filter(([, b]) => !b.fizz && !b.brewed && !b.flask).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: b.one ? b.name : `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.say ?? (b.abv >= 7 ? 'a strong one: more buzz a can' : 'tricks pay double while buzzed')}`, price: b.price, give: s => addBeer(s, id, b.one ? 1 : 6) })),
+  ...Object.entries(BEERS).filter(([, b]) => !b.fizz && !b.brewed && !b.flask).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: b.one ? b.name : `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.say ?? (b.abv >= 7 ? 'a strong one: more buzz a can' : 'a bit of buzz')}`, price: b.price, give: s => addBeer(s, id, b.one ? 1 : 6) })),
   ...Object.entries(BEERS).filter(([, b]) => b.fizz).map(([id, b]) => ({ key: `beer.${id}`, group: 'Bubbly', name: `${b.name}, a bottle`, note: `${b.abv}% · ${b.sips} sips, popped, not cracked · ${b.say ?? "a bottle's buzz is two or three cans"}`, price: b.price, give: s => addBeer(s, id, 1) })),
   { key: 'flask', group: 'Flask', name: 'Hip flask, leather and steel', note: 'Holds three sips of a ten year old. Full when you buy it', price: 14, once: s => s.pantry?.flask, give: s => { pantry(s).flask = true; addBeer(s, 'flask', 1); } },
   { key: 'fill', group: 'Flask', name: 'Fill the flask', note: 'Three more sips of the ten year old', price: 4, once: s => !s.pantry?.flask || s.pantry.beer?.flask > 0 || s.can > 0 && s.now?.beer === 'flask', give: s => addBeer(s, 'flask', 1) },
@@ -478,7 +479,7 @@ export const meals = state => Object.entries(pantry(state).meal).filter(([, n]) 
 let larder = null;
 export const setLarder = l => { larder = l; };
 export function canCook(state, what, { fire = false } = {}) {
-  if (!state.stove && !BREWERS[what]?.sand && !(fire && SNACKS[what]?.fire)) return 'No camp stove: the corner store and the workshops with coffee sell one';
+  if (!(state.stove && withYou('coffee')) && !BREWERS[what]?.sand && !(fire && SNACKS[what]?.fire)) return state.stove ? 'Your stove is at your house: there was no room on the bike' : 'No camp stove: the corner store and the workshops with coffee sell one';
   if (what === 'stew') return state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : !state.pantry?.stewpot ? 'No stew pot: the corner store sells one' : potLuck(state, larder?.edible) ? '' : 'It takes two things from the bag: fish, camp food, or what you have picked';
   const R = SNACKS[what]?.needs ?? COFFEES[what]?.needs;
   if (R && COFFEES[what]) return state.cup > 0 ? `Finish the ${(COFFEES[state.now.coffee] ?? COFFEES.dunkin).name.toLowerCase()} first` : larder.takes(state, R) ? '' : `It takes ${larder.words(R)}`;
