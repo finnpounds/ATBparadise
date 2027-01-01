@@ -3057,7 +3057,7 @@ function missions(now = performance.now()) {
   if (school) out.push(...school.missions());
   out.push(...troubleMission());
   out.push(...sideQuests(state));
-  if (bountyTown && !learning(state)) out.push(...bountyTown.missions());
+  if (bountyTown) out.push(...bountyTown.missions().filter(m => !learning(state) || !m.id.startsWith('bounty:board:')));      // a job you took is listed from the first
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
     const w = want(state, a);
     if (w && !(state.roam && w.goal === g?.goal)) out.push({ id: `local:${a.id}`, group: 'Locals', title: w.goal, note: w.lead ? `${a.who} in ${a.name} · ${a.leads.indexOf(w.lead) + 1} of ${a.leads.length}` : w.back ? 'A passport stamp' : 'They know what there is round there',
@@ -3577,7 +3577,9 @@ const hobbyTowns = HOBBY.cup ? (await import('./hobbyTown.js')).createHobbyTown(
 if (hobbyTowns) window.hobbyTowns = hobbyTowns;
 // The boards in the towns, with small jobs that have you meet what is made on the islands (bountyTown.js).
 const bountyTown = SECOND ? null : (await import('./bountyTown.js')).createBountyTown({ scene, state, sound, station: STATION, menu: (...a) => activities.menu(...a), award: (...a) => award(...a), speak: (...a) => speak(...a), toast: (...a) => toast(...a), save: () => save(),
-  track: (id, again) => { missionsAt = -1; const m = missions().find(q => q.id === id); if (!m) return; if (again) state.tracked = null; if (state.tracked !== id) pickMission(m); } });
+  track: (id, again, ifFree) => { missionsAt = -1; const all = missions(), m = all.find(q => q.id === id); if (!m || ifFree && all.some(q => q.id === state.tracked && q.id !== 'hurry')) return; if (again) state.tracked = null; if (state.tracked !== id) pickMission(m); },
+  letGo: (id, at) => { missionsAt = -1; if (hurry && state.tracked === id) pickMission({ id, at }); },      // elsewhere the waypoint goes on by itself (carryOn)
+  book: group => jobs.open(group) });
 if (bountyTown) window.bountyTown = bountyTown;
 // The concrete, glass and turf buildings, and who lives in one (modernLife.js).
 const modern = MODERN.list.length ? (await import('./modernLife.js')).createModernLife({ scene, activities, mirror: MIRROR, folk: !SECOND || BARE, daynight: () => !!state.settings?.daynight, say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05), me: () => activities.walker()?.position ?? { x: bike.x, y: bike.y, z: bike.z } }) : null;

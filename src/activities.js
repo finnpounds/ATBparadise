@@ -6918,16 +6918,16 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   // `up`: where Esc, ◯ or the back row goes instead of closing the card (a store's aisle goes back to the aisles).
   // `shop`: a counter, down the whole left side: { say, tabs, at, turn(k) }, the tabs being its shelves, L1 and R1 the next one. An option's `price` stands in a column of its own, and what you
   // can't pay for is faint; `more` opens another list.
-  // `pins`: the options are papers pinned on cork, as on a town's board (bountyCards.js draws each: `paper(on)`), in rows, moved through sideways too.
+  // `pins`: the options are papers pinned on cork, as on a town's board (bountyCards.js draws each: `paper(on)`), in rows, moved through sideways too. An option's `verb` is what ✕ does to it; `other`: { what, go }, off the card to somewhere else, on △.
   // `flip`: one at a time along the bottom, left and right going through them, the thing itself shown over it by whoever opened it: { other (what △ does), turn(sel), swap() △, spin(x, dt) the right stick }.
   function flipHtml(F, aim, tap) {
     const o = mode.options[mode.sel], n = mode.options.length, k = (pad, key) => tap ? '' : aim.pad ? pad : key;
     return `<h3>${mode.title}<em>${mode.sel + 1} of ${n}</em></h3><div class="one"><button type="button" tabindex="-1" data-flip="-1">◀</button><div><b>${o.label}</b>${o.facts ? `<i>${o.facts}</i>` : ''}<small>${o.note ?? ''}</small></div><button type="button" tabindex="-1" data-flip="1">▶</button></div>`
       + `<div class="legend">${legend([{ k: k('✕', 'Space'), what: o.take ?? F.take ?? 'Pick this one', main: true, act: 'pick' }, !tap && { k: k('◀ ▶', 'A D'), what: 'The others' }, o.other !== null && (o.other ?? F.other) && { k: k('△', '2'), what: F.swapped() ? F.plain : o.other ?? F.other, act: 'other' }, '|', { k: k('◯', 'Esc'), what: mode.back ?? 'Not now', act: 'back', go: true }])}</div>`;
   }
-  function openMenu(title, options, { sel = 0, back, up, talk: who = null, pins = null, shop = null, flip = null } = {}) {
+  function openMenu(title, options, { sel = 0, back, up, talk: who = null, pins = null, shop = null, flip = null, other = null } = {}) {
     const foot = afoot, seat = mode?.kind === 'foot' ? mode.seat : null;
-    getOff('menu', { options, wait: 0.25, sel, wasY: 0, wasX: 0, back, foot, seat, up, who, pins, shop, flip, wasTurn: null });
+    getOff('menu', { options, wait: 0.25, sel, wasY: 0, wasX: 0, back, foot, seat, up, who, pins, shop, flip, other, wasTurn: null });
     menuEl.classList.toggle('pins', !!pins); menuEl.classList.toggle('shop', !!shop); menuEl.classList.toggle('flip', !!flip);
     Object.assign(menuEl.style, who ? { left: '20px', top: 'auto', bottom: '20px', transform: 'none', maxHeight: '80vh', width: 'min(400px, 42vw)', boxSizing: 'border-box' } : { left: '50%', width: '', boxSizing: '', top: '50%', bottom: 'auto', transform: 'translate(-50%, -50%)', maxHeight: '82vh' });   // talking to someone: down the left, them on the right
     if (!foot) { me.visible = false; setRider(true); }   // still on the bike while choosing (on foot, still standing there)
@@ -6948,7 +6948,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const alt = mode.options.findIndex(o => o.alt);
     const glyph = i => list && i === alt && !tap ? (aim.pad ? '△' : '2') : list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
     const key = g => g === '▶' || !g ? '' : g === 'Tap' ? '' : caps(g);
-    const html = flip ? flipHtml(flip, aim, tap) : shop ? counterHtml(shop, aim, tap) : mode.pins ? mode.pins(mode.title, mode.options, mode.sel, `${tap ? '<b>Tap a card</b>' : caps(aim.pad ? '✕' : 'Space')} ${tap ? '' : 'picks'}`, `${tap ? '<b>Tap</b>' : caps(back)} ${mode.back ?? 'Not now'}`) : `<h3>${mode.title}</h3>`
+    const html = flip ? flipHtml(flip, aim, tap) : shop ? counterHtml(shop, aim, tap) : mode.pins ? mode.pins(mode.title, mode.options, mode.sel, `${tap ? '<b>Tap a card</b>' : caps(aim.pad ? '✕' : 'Space')} ${tap ? '' : mode.options[mode.sel]?.verb ?? 'picks'}`, `${tap ? '<b>Tap</b>' : caps(back)} ${mode.back ?? 'Not now'}`, mode.other && `${tap ? '<b>Tap</b>' : caps(aim.pad ? '△' : '2')} ${mode.other.what}`) : `<h3>${mode.title}</h3>`
       + mode.options.map((o, i) => `<div class="row${list && i === mode.sel ? ' sel' : ''}" data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}><b>${key(glyph(i))}</b><span>${o.label}${o.note ? `<small>${o.note}</small>` : ''}</span></div>`).join('')
       + `<div class="row out" data-back><b>${tap ? '' : caps(back)}</b><span>${mode.back ?? 'Not now'}</span></div>`;
     if (html !== mode.html) { const down = menuEl.querySelector('.rows')?.scrollTop; menuEl.innerHTML = mode.html = html; if (down && mode.shown != null) menuEl.querySelector('.rows').scrollTop = down; }   // written only when it changes: every frame was a layout every frame, and no row lived long enough to click
@@ -6960,6 +6960,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if ((mode.wait -= dt) > 0 && !hop) { tapped = null; wasAct = true; wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
     const tap1 = tapped; tapped = null;
     if (tap1 === 'back') { menuUp(); return; }
+    if (mode.other && (aim.b && !wasB || tap1 === 'other')) { const { go } = mode.other; wasB = wasAct = true; getOn(); go(); return; }
     if (shop?.tabs?.length > 1) { const n = shop.tabs.length, to = typeof tap1 === 'string' ? +tap1.slice(3) : turn && was === 0 ? (shop.at - turn + n) % n : null; if (to != null) { menuEl.style.display = 'none'; mode = null; shop.turn(to); return; } }
     let pick = -1;
     if (flip) {
