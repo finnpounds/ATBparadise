@@ -4,6 +4,7 @@
 export const MOST = 14, REST = 1.2, NICE = 0.8, AGO = 4, TIMES = 3;      // s a line stays if it is not done; s between two; s the tick shows; new lines on one go; goes it is offered on (all guesses)
 
 const abs = Math.abs, by = (pad, keys, touch) => ({ pad, keys, touch });
+const swap = { id: 'swap', words: by('Hold [D-pad ▶] to change what you ride', 'Hold [Tab] to change what you ride', 'Hold [Bag] to change what you ride'), when: m => m.canSwap && m.v > 3, done: m => m.swap };      // (hotswap.js)
 // { id, words, when(m, w): there is a use for it now, done(m, w): it is being done, secs: for how long in all }. m: what is ridden, as its own file keeps it, with `v` (m/s) and `pad`; w: notes of this go.
 export const COACH = {
   bike: [
@@ -14,6 +15,7 @@ export const COACH = {
     { id: 'turn', words: by('[L stick] turns you', '[A] [D] turn you', 'The stick turns you'), when: m => m.v > 2, done: m => m.s.grounded && abs(m.s.lean) > 0.15, secs: 0.8 },
     { id: 'stop', words: by('All of [R2] to stop', '[S] to stop', '[Stop] to stop'), when: m => m.v > 4, done: m => m.s.grounded && !m.s.press && (abs(m.s.swing) > 1 || m.s.wedge > 0.5), secs: 0.3 },
     { id: 'tuck', words: by('Hold [L2] to tuck: faster', 'Keep [W] held to tuck: faster', 'Stick up to tuck: faster'), when: m => m.v > 6, done: m => m.s.tuck > 0.5, secs: 1 },
+    swap,
     { id: 'jump', words: by('[◯] to jump', 'Hold [Space], then let go to jump', 'Hold [Jump], then let go to jump'), when: m => m.v > 4, done: m => !m.s.grounded && m.s.popped },
     { id: 'slide', words: by('A little of [R2] slides the skis', 'Tap [J] or [L] to slide the skis'), when: m => !m.touch && m.v > 6, done: m => m.s.grounded && !m.s.press && abs(m.s.swing) > 0.3, secs: 0.3 },
     { id: 'butter', words: by('Hold [L1] or [R1] to ride on the tails or the tips', 'Hold [Q] or [E] to ride on the tails or the tips', 'Hold [Tail] or [Nose] to ride on the tails or the tips'), when: m => m.v > 5, done: m => m.s.press && !m.s.press.over, secs: 0.6 },
@@ -24,6 +26,7 @@ export const COACH = {
     { id: 'foot', words: by('Hold [□] to drag a foot and slow down', 'Hold [S] to drag a foot and slow down', 'Hold [Foot] to drag a foot and slow down'), when: m => m.v > 3.5, done: m => m.s.foot > 0.4, secs: 0.5 },
     { id: 'tuck', words: by('Hold [L2] to tuck: faster', 'Hold [W] to tuck: faster', 'Stick up to tuck: faster'), when: m => m.v > 5, done: m => m.s.tuck > 0.5, secs: 1 },
     { id: 'slide', words: by('[R2] slides it: a big slide slows you down', '[J] or [L] slides it: a big slide slows you down', '[Slide ◀] [Slide ▶] slide it, and slow you down'), when: m => m.v > 6, done: m => m.s.out, secs: 0.3 },
+    swap,
     { id: 'ollie', words: by('[◯] to ollie', 'Hold [K], then let go to ollie', 'Hold [Ollie], then let go'), when: m => m.v > 2.5, done: m => m.s.air && m.s.trick?.pop },
     { id: 'press', words: by('Hold [L1] or [R1]: up on the tail or the nose', 'Hold [Z] or [X]: up on the tail or the nose'), when: m => !m.touch && m.v > 5 && m.v < 11, done: m => abs(m.s.press) > 0.5, secs: 0.5 },
     { id: 'glove', words: by('Tucked, [✕] puts a glove down: a harder corner'), when: m => m.pad && m.v > 7, done: m => m.s.glove > 0.5, secs: 0.4 },

@@ -517,6 +517,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/quickhands.js` | Shooting and throwing as you walk: how hard a throw is by how long it is held (`powerAt`), what the crosshair is on (`crosshairOn`) and the shot that goes there (`shotAt`), guns that work themselves (`quickGun`). activities.js runs it (`handsFirst`, `handsThen`); check.mjs shoots it. |
 | `src/flick.js` | Going through a row of things you own: a press, a press held, the next one and the one before. No drawing. |
 | `src/pickwheel.js` | Draws the wheel R1 holds up to change what is in your hands (docs/on-foot.md, "The wheel"). quickhands.js says what is in its slots, activities.js runs it. |
+| `src/hotswap.js` | The switch: a button held slows time and brings up the wheel of what you ride. When it opens, what it points at, how time slows, what each board can be got on over. Rules only; main.js does it (docs/getting-about.md). |
 | `src/putting.js` | A putt goes where you point: the line and loft that take a disc to the target, how hard, which pulls go in. Rules only. |
 | `src/discsign.js` | The disc's sign in the corner: how it flies from above, power round it, a few words. `flightOf` and `plainly` need no page. |
 | `src/discModel.js` | A disc as drawn in the hand, the bag and the air: its rim by its speed, a picture of its own on top. |

@@ -1773,7 +1773,7 @@ console.log('\nRiding moves on flat pavement:');
 {
   const { createCoach, coachSeeds, COACH, TIMES, firstRide, marked } = await import('./src/coach.js'), { LESSONS } = await import('./src/story.js'), { MOVES } = await import('./src/moves.js');
   const still = { skate: 0, lean: 0, swing: 0, wedge: 0, tuck: 0, grounded: true }, doing = { go: { skate: 1 }, turn: { lean: 0.4 }, stop: { swing: 1.3 }, tuck: { tuck: 1 }, jump: { grounded: false, popped: true }, slide: { swing: 0.5 }, butter: { press: { over: false } } };
-  const ride = (knows, told, secs, good, quiet = true) => { const coach = createCoach({ knows: () => knows, told: () => told }), seen = []; let was = '', s = still, v = 0; for (let t = 0; t < secs; t += DT) { const c = coach(DT, 'ski', { s, v, pad: true }, quiet); if (c && !c.done && c.line.id !== was) seen.push(was = c.line.id); if (!c) was = ''; s = good && c && !c.done ? { ...still, ...doing[c.line.id] } : still; v = Math.min(9, v + DT); } return seen; };
+  const ride = (knows, told, secs, good, quiet = true) => { const coach = createCoach({ knows: () => knows, told: () => told }), seen = []; let was = '', s = still, v = 0; for (let t = 0; t < secs; t += DT) { const c = coach(DT, 'ski', { s, v, pad: true, canSwap: true, swap: good && was === 'swap' }, quiet); if (c && !c.done && c.line.id !== was) seen.push(was = c.line.id); if (!c) was = ''; s = good && c && !c.done ? { ...still, ...doing[c.line.id] } : still; v = Math.min(9, v + DT); } return seen; };
   const K = {}, T = {}, one = ride(K, T, 200, true), two = ride(K, T, 200, true), three = ride(K, T, 200, true), alone = {}, lazy = [1, 2, 3, 4, 5].map(() => ride({}, alone, 300, false)).flat(), loud = ride({}, {}, 60, true, false);
   console.log(`  learning to ski: ${one.join(', ')}; then ${two.join(', ')}`);
   expect([...one, ...two].join() === COACH.ski.map(l => l.id).filter(i => i !== 'slide').join() && one.length === 4 && !three.length && !loud.length, 'the ski lines do not come one at a time (a stop is a slide too, so that one is known by then), or come back once done, or come over somebody talking');
@@ -2037,6 +2037,13 @@ const golfPlot = (site, G) => {
     console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt in ${took.toFixed(1)} s; over the cup at 1 m/s the ball is ${drop(1)}, flat out ${drop(G.MAX_SPEED)}`);
     expect(full > 23 && full < 25 && took > 6.2 && took < 7.2 && drop(1) === 'holed' && drop(G.MAX_SPEED) === 'holed', 'the mini golf ball rolls too far or too short, or the cup lets one go over it');
   }
+}
+
+// Nothing in activities.js may take the name of something it imports (2027-01-01: a list named `inside` hid mini golf's `inside`, and a round stopped the game at its first frame; `strike` and `lit` were hidden the same way).
+if (!process.env.MAP) {
+  const code = (await import('node:fs')).readFileSync(new URL('./src/activities.js', import.meta.url), 'utf8'), took = new Set([...code.matchAll(/^import\s[^{;]*\{([^}]*)\}/gm)].flatMap(m => m[1].split(',').map(n => n.trim().split(/\s+as\s+/).pop())).filter(Boolean));
+  const hid = [...code.matchAll(/^ {2}(?:const|let|var|(?:async )?function\*?)\s+(.*)/gm)].flatMap(m => m[0].includes('function') && /^\w+\(/.test(m[1]) ? [m[1].match(/^\w+/)[0]] : [...m[1].matchAll(/(?:^|, )(\w+)(?= = |, \w+ = |;)/g)].map(d => d[1])).filter(n => took.has(n));
+  expect(took.size > 300 && !hid.length, `activities.js hides what it imports: ${hid.join(', ')} (${took.size} names)`);
 }
 
 // Dominoes at the café (BoneSim's rules): the table stands clear outside the café; games always end, no
@@ -8156,6 +8163,19 @@ if (world.VIADUCT) {
   // ◯ on foot after a board or skis: tapped, held, once each, and nothing for a button already down.
   { const { createPress, HELD } = await import('./src/gearout.js'), run = (downs, live = () => true) => { const p = createPress(); return downs.flatMap(([down, secs], k) => Array.from({ length: Math.round(secs * 60) }, () => p(1 / 60, down, live(k)))).filter(Boolean).join(); };
     expect(run([[true, 1], [false, 0.1]]) === '' && run([[false, 0.1], [true, 0.1], [false, 0.1]]) === 'tap' && run([[false, 0.1], [true, HELD + 1], [false, 0.1]]) === 'hold' && run([[false, 0.1], [true, 0.1], [true, 1], [false, 0.1]], k => k !== 1) === '', 'the button that gets you back on a board or skis'); }
+  // The switch (hotswap.js): tapped it is the button it was, held it opens and letting go takes what is pointed at, ◯ backs out, time slows and comes all the way back, and the ride never sees the stick that points.
+  { const { createHotSwap, landing, boardStops, TAP, SLOW } = await import('./src/hotswap.js'), pad = (over = {}, axes = [0, 0, 0, 0]) => ({ id: 'x', axes, buttons: Array.from({ length: 17 }, (_, k) => ({ pressed: !!over[k], touched: !!over[k], value: +!!over[k] })) });
+    const run = (S, secs, i) => { const out = []; for (let t = 0; t < secs - 1e-6; t += 1 / 60) { const e = S.frame(1 / 60, { n: 6, live: true, x: null, y: null, ...i }); if (e) out.push(e); } return out.join(); };
+    let S = createHotSwap(); run(S, 0.02, { down: false }); expect(run(S, 0.1, { down: true }) === '' && S.pad(pad({ 15: 1 }), true).buttons[15].value === 0 && run(S, 0.02, { down: false }) === 'tap' && S.pad(pad(), true).buttons[15].value === 1 && S.pad(pad(), true).buttons[15].value === 0 && S.rate === 1, 'the switch tapped is not the button it was');
+    S = createHotSwap(); run(S, 0.02, { down: false }); const opened = run(S, TAP + 0.3, { down: true }), slow = S.rate, seen = S.pad(pad({ 15: 1, 1: 1 }, [0.5, 0, 1, 0]), true); run(S, 0.05, { down: true, x: 0, y: -1 }); const at = S.at;
+    expect(opened === 'open' && Math.abs(slow - SLOW) < 1e-9 && seen.axes.join() === '0.5,0,0,0' && !seen.buttons[1].value && at > 0 && run(S, 0.02, { down: false }) === 'take' && S.at === at, 'the switch held does not open, slow time and take what is pointed at');
+    expect(S.pad(pad({}, [0, 0, 1, 0]), true).axes[2] === 0 && S.pad(pad(), true).axes[2] === 0 && S.pad(pad({}, [0, 0, 1, 0]), true).axes[2] === 1 && (run(S, 0.5, { down: false }), S.rate === 1), 'the stick that pointed is the ride\'s before it is let go, or time stays slow');
+    S = createHotSwap(); run(S, 0.02, { down: false }); run(S, 0.5, { down: true }); expect(run(S, 0.02, { down: true, cancel: true }) === 'cancel' && !S.open && run(S, 1, { down: true }) === '' && run(S, 0.02, { down: false }) === '', 'backed out of, the switch does something');
+    S = createHotSwap(); expect(run(S, 1, { down: true, live: false }) === '' && run(S, 1, { down: true }) === '' && !S.open, 'the switch opens from a press begun where it could not');
+    S = createHotSwap(); run(S, 0.02, { down: false }); run(S, 0.5, { down: true }); expect(run(S, 0.02, { down: true, live: false }) === 'cancel' && (run(S, 0.5, { down: false, live: false }), S.rate === 1), 'time stays slow when a scene begins');
+    expect(Math.abs(landing({ x: 0, z: 0, vx: 10, vy: 0, vz: 0 }, 4.905).x - 10) < 1e-6 && boardStops('mountain', 'grass', 12) === '' && boardStops('mountain', 'water', 2) && boardStops('park', 'dirt', 3) === '' && boardStops('park', 'dirt', 12) && boardStops('park', 'grass', 1) && boardStops('park', 'water', 9, true) === '' && !boardStops('cruiser', 'road', 20), 'what a board can be switched to over');
+    const { pushLegs, flick, isOn } = await import('./src/thingtrees.js'), legs = [0, 50, 200, 500].map(pushes => { const s = { skate: { board: 'park', top: 9, pushes } }; for (const k of ['push1', 'push2', 'push3']) if (!isOn(s, 'board', k)) flick(s, 'board', k); return pushLegs(s, 'board'); });
+    expect(legs[0] === null && legs[1]?.[0] < legs[2]?.[0] && legs[2]?.[0] < legs[3]?.[0], `pushing does not make your legs stronger: ${JSON.stringify(legs)}`); }
   // On loan (Finn's own computer): both shown, yours or not, and nothing of it in the save; being given your own ends the loan. A held bag's row says in a word why it won't go on.
   { const { lent, keptOf, firstSkis, hasSkis } = await import('./src/skishop.js'), s = { caps: 3, ski: { runs: 2, told: 6, top: 9, best: {}, tins: { ole: 1 } }, skate: { board: 'park' } }, rows = gearOut({}, { ...at, lend: true, paved: false }, K, k => k); lent.add('ski').add('skate'); const k = keptOf(s);
     expect(rows.length === 4 && rows[0].can && !rows[0].why && rows.slice(1).every(o => !o.can && o.why) && !('skate' in k) && !hasSkis(k) && k.ski.tins.ole && k.caps === 3 && s.skate, 'skis and boards on loan');

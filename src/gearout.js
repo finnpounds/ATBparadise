@@ -2,7 +2,7 @@
 // says how things are and does what is picked; R1's wheel, the bag on foot (activities.js) and the parts screen's Carried tab (workshop.js) show the rows.
 import { hasSkis, skisName, lent } from './skishop.js';
 
-export const BOARD_NOTE = { downhill: 'Long, low and steady: for the paved hills', cruiser: 'Small, with a tail: it ollies, and it carves', park: 'For the parks: pops highest, turns quickest' };
+export const BOARD_NOTE = { downhill: 'Long, low and steady: for the paved hills', cruiser: 'Small, with a tail: it ollies, and it carves', park: 'For the parks: pops highest, turns quickest', mountain: 'Air in its tires: rolls on dirt, gravel and grass too' };
 
 // Your first boards, given at the board shop. `fresh` till you have been on one, so that how to ride is still said then. True if they were given just now.
 export function firstBoards(state) { if (lent.delete('skate')) delete state.skate; if (state.skate) return false; state.skate = { board: 'cruiser', tricks: 0, slides: 0, grinds: 0, top: 0, fresh: 1 }; return true; }
@@ -32,6 +32,6 @@ export function gearOut(state, at, boards, name) {
   const add = (o, on, lies, missing, about, why) => out.push({ ...o, on, can: !first && (on || lies), why: first || (on || lies ? '' : why),
     note: on ? first ? 'Under your feet. Stop first to take them off' : 'Under your feet. Take them off and walk about' : first || (lies ? about : missing) });
   if (hasSkis(state) || at.lend) add({ id: 'ski', icon: '⛷️', name: skisName(state) }, at.on === 'ski', at.snow, 'No snow here now. They work anywhere it lies: in winter, and all year on a glacier', 'Put them on right here', 'No snow here now');
-  if (state.skate || at.lend) for (const kind of boards) add({ id: 'skate', kind, icon: '🛹', name: name(kind) }, at.on === 'skate' && at.board === kind, at.paved, `${BOARD_NOTE[kind]}. It needs pavement under it, till it hovers (its skill tree): there is none right here`, BOARD_NOTE[kind], 'It needs pavement under it');
+  if (state.skate || at.lend) for (const kind of boards) { const fat = kind === 'mountain'; add({ id: 'skate', kind, icon: '🛹', name: name(kind) }, at.on === 'skate' && at.board === kind, typeof at.paved === 'function' ? at.paved(kind) : at.paved, fat ? `${BOARD_NOTE[kind]}, but not on water` : `${BOARD_NOTE[kind]}. It needs firm ground under it, till it hovers (its skill tree), and this is too soft`, BOARD_NOTE[kind], fat ? 'Not on water' : 'Too soft here'); }
   return out.map(o => o.id === 'skate' ? { ...o, note: o.note.replace('take them off', 'get off').replace('Take them off', 'Get off') } : o);
 }
