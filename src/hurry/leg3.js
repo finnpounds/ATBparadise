@@ -11,7 +11,7 @@ export const FOLK3 = {
   Ilde: { kit: kit({ top: 'wool-sweater', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 3, hair: 'ponytail', hairColor: 'grey', height: 170 }) },
   Wynn: { kit: kit({ top: 'wool-sweater', bottoms: 'cords', head: 'straw-hat' }), look: look({ skin: 5, hairColor: 'grey', beard: 'full', height: 176 }) },
   Roscoe: { kit: kit({ top: 'thermal', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 4, hairColor: 'black', beard: 'full', height: 188 }) },
-  Lettie: { kit: kit({ top: 'flannel-green', bottoms: 'jorts-knee', shoes: 'work-boots' }), look: look({ skin: 2, hair: 'ponytail', hairColor: 'ginger', height: 167 }) },
+  Lettie: { kit: kit({ top: 'flannel-red', bottoms: 'jorts-knee', shoes: 'work-boots' }), look: look({ skin: 2, hair: 'ponytail', hairColor: 'brown', height: 167 }) },
 };
 
 // ---- Jobs: none can be failed ----
