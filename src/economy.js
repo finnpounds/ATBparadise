@@ -208,12 +208,12 @@ const inBent = (slot, bent) => plain(slot).filter(p => p.id !== 'none' && BENTS[
 // framebuilder four steel frames. [{ key, slot, id, condition, price, dept }]
 export function shelf(shop, state) {
   const roll = dice(shop * 7919 + restock(state) * 104729 + 13), out = [], K = kindOf(shop), W = WORKSHOPS[shop];
-  const offer = (slot, part, condition, mark) => {
+  const offer = (slot, part, condition, mark, want) => {   // want: the wheel size it must be in stock in, for the house bike it goes on (sizes.js)
     if (!part) return false;                               // a story game's shop may have none of these yet (loot.js)
     const id = colourway(slot, part.id, roll() * 97), key = `${restock(state)}-${shop}-${slot}-${part.id}`;
     if (part.id === 'none' || part.id in state.owned[slot] || id in state.owned[slot] || state.bought.includes(key) || out.some(o => o.key === key)) return false;
     condition = Math.round(Math.min(1, condition) * 100) / 100;
-    out.push({ key, slot, id, condition, price: charge(shop, slot, condition, mark, id), dept: deptOf(slot) });
+    out.push({ key, slot, id, condition, price: charge(shop, slot, condition, mark, id), dept: deptOf(slot), ...(want && { want }) });
     return true;
   };
   if (!W.stock && FLOOR[W.kind]) {
@@ -229,7 +229,7 @@ export function shelf(shop, state) {
         const house = houses[i];   // the first two of a slot go on the two house bikes, which take gears: the groupset's part if it goes on, else any that does
         const fit = house && pool.filter(p => !why(slot, p, house.build) && !(slot === 'frame' && (p.fatTyres && !WIDE_SHOPS || p.hanger === false || !rolls(p, house.build))) && !(slot === 'rims' && !shod(p, house.build)));
         const part = fit?.length ? fit.find(p => p.id === house.group[slot]) ?? from(fit, roll) : from(pool, roll);
-        if (!offer(slot, part, K.condition(roll))) continue;
+        if (!offer(slot, part, K.condition(roll), undefined, house && (slot === 'rims' || slot === 'tyres') ? PARTS.frame.find(f => f.id === house.build.frame).wheel : undefined)) continue;
         if (house) house.build[slot] = part.id;
         i++;
       }

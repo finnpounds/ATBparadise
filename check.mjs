@@ -3664,6 +3664,25 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(depts, 'a town shop is missing a department');
     expect(sheds, 'a shed has a thin shelf, misses a specialty, or strays from its bent');
   }
+  {   // Rims and tires come in the sizes a shop has (sizes.js): its own few, never none, and yours is the size you bought.
+    const Z = await import('./src/sizes.js'), S = await import('./src/stand.js'), { gain } = await import('./src/spares.js'), { staples } = await import('./src/partsrun.js'), { RIDER } = await import('./src/saves.js'), C = await import('./src/catalogue.js');
+    let n = 0, few = 0, bad = []; const seen = new Map();
+    WORKSHOPS.forEach((w, i) => { for (let r = 0; r < 6; r++) for (const o of shelf(i, { ...empty(), odo: r * 4000 + 1 }).filter(q => Z.SIZED.includes(q.slot))) {
+      const all = Z.comesIn(o.slot, part(o)), has = Z.sizesAt(o, w.name); n++;
+      if (!has.length || has.some(z => !all.includes(z)) || o.want && all.includes(o.want) && !has.includes(o.want) || Z.sizesAt(o, w.name, true).length !== 1) bad.push(`${w.name} ${o.id}`);
+      if (has.length < all.length) few++; const k = part(o).base ?? o.id; seen.set(k, (seen.get(k) ?? new Set()).add(has.join()));
+    } });
+    expect(!bad.length, `a rim or tire in no size, or one it isn't made in: ${bad.slice(0, 3).join(', ')}`);
+    expect(!n || few && (seen.size < 8 || [...seen.values()].some(v => v.size > 1)), 'every shop has every size of every rim and tire');
+    const town = WORKSHOPS.flatMap((w, i) => staples(i).filter(o => Z.SIZED.includes(o.slot)).map(o => [o.slot, Z.sizesAt(o, w.name)]));
+    if (town.length) for (const slot of Z.SIZED) expect(['26', '650b', '700c'].every(z => town.some(([t, l]) => t === slot && l.includes(z))), `town has no ${slot} always in, in one of the wheel sizes`);
+    const s = { ...empty(), build: C.normalise(STOCK), off: ['rims', 'tyres'], garage: [], dupes: [] }, mine = Z.wheelFor(s.build), other = mine === '26' ? '700c' : '26';
+    const r = PARTS.rims.find(p => p.sizes.includes(mine) && p.sizes.includes(other) && !why('rims', p, s.build)), put = z => { Z.arrives(s, 'rims', r.id, z); gain(s, 'rims', r.id, 1); };
+    put(other); const no = S.stops(s, 'rims', r.id); put(mine); const yes = S.stops(s, 'rims', r.id); s.sized[`rims|${r.id}`] = [other]; put(); const any = S.stops(s, 'rims', r.id);
+    expect(no && !yes && !any && RIDER.includes('sized'), `a rim bought in ${other} goes on ${mine} wheels, or one that is the right size, or found, does not`);
+    const worn = { ...s, off: [], sized: { [`rims|${s.build.rims}`]: [other] } }; Z.settleSizes(worn); expect(!Z.misSized(worn, worn.build), 'a rim on the bike you ride is the wrong size for it');
+    console.log(`Sizes: ${n} rims and tires on shelves over six deliveries, ${few} of them not in every size.`);
+  }
   const framer = WORKSHOPS.length - 1, steel = shelf(framer, empty());
   console.log(`Framebuilder: ${WORKSHOPS[framer].name}, ${Math.round(Math.hypot(WORKSHOPS[framer].x - WORKSHOPS[0].x, WORKSHOPS[framer].z - WORKSHOPS[0].z))} m from the co-op, by ${world.trailAt(WORKSHOPS[framer].x, WORKSHOPS[framer].z) || 'an unnamed path'}; shelf: ${steel.map(o => `${o.id} ${o.price}c`).join(', ')}`);
   expect(WORKSHOPS[framer].kind === 'frames' && steel.length && steel.every(o => o.slot === 'frame' && part(o).metal === 'steel'), 'the framebuilder sells steel frames');

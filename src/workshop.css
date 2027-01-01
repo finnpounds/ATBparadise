@@ -110,7 +110,10 @@
 #workshop svg.clicks { position: absolute; left: 5px; bottom: 5px; width: 20px; height: 20px; fill: var(--ink); stroke: var(--lit); stroke-width: 2; pointer-events: none; } #workshop svg.clicks.yes { fill: var(--yes); } #workshop li.fitted svg.clicks { width: 14px; height: 14px; left: 1px; bottom: 1px; }
 #workshop span.sizes { position: absolute; left: 5px; right: 5px; bottom: 5px; display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 2px; pointer-events: none; }
 #workshop span.sizes em { justify-self: start; font: 800 12px/1 var(--print); font-style: normal; color: var(--ink); }
-#workshop span.sizes em:nth-child(even) { justify-self: end; }
+#workshop span.sizes em { white-space: nowrap; } #workshop span.sizes em:nth-child(even) { justify-self: end; }
+#workshop span.sizes em.no { color: var(--no); }
+/* The sizes a shop has a rim or a tire in, one under the other, once it is picked. */
+#workshop li.tile .has { display: grid; gap: 3px; margin: 3px 4px 0; } #workshop li.tile .has button { position: static; width: 100%; font-variant-numeric: tabular-nums; }
 #workshop li.fitted span.sizes { left: 1px; bottom: 1px; justify-content: start; } #workshop li.fitted span.sizes em { font-size: 9px; }
 /* A place on the bike: how many more of yours would go on; an empty one is an outline. */
 #workshop li.tile em.more { position: absolute; top: 0; right: 0; padding: 0 1px 4px 7px; background: var(--paper); border-bottom-left-radius: 5px; font: 900 italic 18px/1 var(--decal); color: var(--no); pointer-events: none; }
