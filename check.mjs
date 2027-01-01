@@ -3186,6 +3186,30 @@ console.log('\nHandling:');
   run(sb, { pedal: 0, brake: 0, steer: 0 }, 0.6, sw, () => { pivotTrick ||= sb.trick; });
   console.log(`  stoppie from 15 km/h, front brake and weight forward: back wheel up ${(noseTop * 57.3).toFixed(0)}°; steering pivots it ${(Math.abs(sb.heading - h0) * 57.3).toFixed(0)}° round the front wheel (${pivotTrick || 'no trick'})`);
   expect(noseTop > 0.15 && Math.abs(sb.heading - h0) > 1.4 && pivotTrick === 'nose-pivot' && !sb.looped, 'a stoppie should lift the back wheel and pivot on the front');
+  // Honed (Finn, 2027-01-01: "if you nose wheelie to a stop, you should be able to do that little nose pivot hop thing ... also turning around corners in a stoppie"), on dirt, as a controller gives it.
+  {
+    const w = flat('dirt'), nose = (from, ask, secs = 4) => {
+      const b = createBike(0, 0, 0, w), q = { b, got: [], top: 0, turned: 0, out: 0 }; b.vz = from;
+      for (let t = 0; t < secs; t += DT) {
+        const i = { pedal: 0, brake: 0, front: 0, rear: 0, steer: 0, lean: 0, hop: 0, hopHeld: 0, ...ask(t, b, q) }; stepBike(b, { ...i, pedal: Math.max(0, -i.lean), back: Math.max(0, i.lean) }, DT, w);
+        q.turned = Math.abs(b.heading) * 57.3; q.top = Math.max(q.top, b.y); if (b.looped) q.down = true;
+        q.got.push(...(b.combo ?? []), b.trick); b.trick = ''; b.combo = []; q.got = q.got.filter(Boolean);
+      }
+      return q;
+    };
+    const roll = nose(5.4, (t, b, q) => { if (t > 0.5 && Math.hypot(b.vx, b.vz) < 0.05) q.perched ??= b.nose; return t < 0.45 ? { front: 1, lean: t > 0.3 ? -1 : 0 } : { lean: q.perched ? 0 : -1 }; });
+    const half = nose(5.4, (t, b, q) => { if (Math.abs(b.heading) > 2.7) q.off ??= t; return q.off ? { front: t < q.off + 0.3 ? 1 : 0 } : { front: 1, steer: t > 1 ? 1 : 0 }; });
+    const loose = nose(5.4, (t, b, q) => { if (Math.abs(b.heading) > 2.8) q.off ??= t; return q.off ? {} : { front: t < 0.9 ? 1 : 0, steer: t > 0.9 ? 1 : 0 }; });
+    const hops = nose(5.4, (t, b, q) => { if (Math.abs(b.heading) > 2.8) q.off ??= t; return { front: q.off && t > q.off + 0.4 ? 0 : 1, steer: t > 1 && !q.off ? 1 : 0, hop: !q.off && [1.1, 1.6].some(s => Math.abs(t - s) < DT / 2) ? 1 : 0 }; });
+    const round = nose(6.3, (t, b, q) => { if (Math.abs(b.heading) > 1.3) q.off ??= t; if (q.off && !b.endo) q.out ||= kmh(b); return q.off ? { lean: -1 } : { front: t < 0.3 ? 1 : 0.35, steer: t > 0.3 ? 0.9 : 0 }; }, 2);
+    const rider = nose(6.3, t => ({ front: t < 0.5 ? 1 : 0, lean: -1 }), 1.6), rear = nose(5.4, t => ({ front: t < 0.5 ? 1 : 0.5, rear: t > 0.5 ? 0.6 : 0 }), 0.9);
+    console.log(`    a nose wheelie with the stick forward to a stop: back wheel still up ${((roll.perched ?? 0) * 57.3).toFixed(0)}°; flicked round and let go at 155° it sets down at ${half.turned.toFixed(0)}° (${half.got}), brake let go as it is flicked ${loose.turned.toFixed(0)}° (${loose.got}), hopped round ${hops.turned.toFixed(0)}° and ${(hops.top * 100).toFixed(0)} cm up (${hops.got})`);
+    console.log(`    a 90° corner in a stoppie from 23 km/h: ${round.turned.toFixed(0)}° (${round.got}), out at ${round.out.toFixed(0)} km/h ${round.b.z.toFixed(1)} m on from the brake; a rider who kept the stick forward through the braking is back to ${kmh(rider.b).toFixed(0)} km/h; the back brake sets the wheel down to ${(rear.b.nose * 57.3).toFixed(0)}°`);
+    expect(roll.perched > 0.2 && !roll.down, 'a nose wheelie should last to a stop');
+    expect([half, loose].every(q => Math.abs(q.turned - 180) < 12 && q.got.includes('nose-pivot') && !q.down) && Math.abs(hops.turned - 180) < 20 && hops.got.includes('Pivot hop!') && hops.top > 0.12 && hops.top < 0.35 && !hops.down, 'a flick at the top of a stoppie should swing the back round half a turn, hopping or not');
+    expect(round.turned > 75 && round.turned < 110 && round.got.includes('Stoppie turn!') && round.out > 5 && !round.down, 'a stoppie should go round a corner and ride out of it');
+    expect(kmh(rider.b) > 14 && rear.b.nose < 0.1, 'pedalling away from a hard stop, or the back brake, should put the back wheel down');
+  }
   // Stopped: a foot goes down and the bike stays put, whatever the brakes and the stick do (it used to back up and swing round
   // its back wheel with R2 held); stand held instead is a track stand, kept up by moving the stick against the tip.
   {

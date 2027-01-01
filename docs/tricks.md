@@ -3,7 +3,7 @@
 Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
 
 - Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
-  the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
+  the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots (since 2027-01-01 as in the last entry of this file); holding stand
   in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
   speed and catches a slide; a slide crossed up past 22° for a little over half a second (0.55 s) washes out. Tricks pay a cap (`b.trick`).
   Whips and skids (Finn, 2026-12-18: "throw a little whip skid... the controls aren't super intuitive"): steering in the air kicks
@@ -103,3 +103,11 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   Across it (a chainring slide) the wheels come up level at the end to roll down the ramp; along it you drop off beside. Going sideways over 0.8 m/s is hopping off. Uphill at 9 mph many stop short and put a foot down beside, as rails do. A bowed bridge's rail wants about 18 mph to get over the hump.
   Skis, boards and horses take the same list; a horse that hops a log by itself does not slide it. `tools/logcheck.mjs` (in check.mjs; alone, `MAP=redwood node tools/logcheck.mjs`) grinds every one from both ends at 9, 13 and 18 mph, straight and from each side, and steers off each edge from the top.
   Not felt by Finn. Guesses: `OFF_IT`, `OVER_IT`, `EDGE`, `SWERVE`, the extra reach up to a bridge's rail.
+- **Up on the front wheel** (Finn, 2027-01-01: "nose pivots got to be honed in. Like if you like nose wheelie to a stop, like you should be able to do that little like nose pivot hop thing ... also like turning around corners in a stoppy, which should be lit"; `ENDO`, `b.endo` in physics.js).
+  Before: with the brake eased or the stick held forward the back wheel sank before you stopped, the pivot turned like a turntable and stopped dead, a hop ended it, and a stoppie braked so hard that a corner got about a third of the way round.
+  - **It stays up.** Once the back wheel is up, a light pull of L2 (15%) holds it, rolling or stopped. Or push the stick forward while L2 is in and let L2 go: it rolls on the front wheel to a stop and balances there 1.3 s. R2 sets it down.
+    Stick forward all through the braking, or pushed after L2 is let go, is pedalling: the wheel drops and you ride off (sooner than before, when it hung at 7° with no drive).
+  - **Nose pivot.** Stopped, the stick to a side swings the back round the front tyre, half a turn in about 0.8 s. It slows near 180° and, let go within 25° of it, settles on it. L2 can be let go as you flick. The stick still over once the wheel is down doesn't go on shuffling the bike round.
+  - **Pivot hop** (`pivothop`). Circle there is a small hop on the front wheel, 9 inches, that turns faster; as many as you like.
+  - **Stoppie turn** (`stoppieturn`, past 60°). Rolling, steering swings the back out (52° at most) and the way you go follows as fast as the front tyre holds. Steering takes up to half the brake off. 14 mph into a 90° corner comes out at about 6 mph, in 13 ft.
+  - The chase camera looks where the bike does, and keeps up with a pivot. The maps' own rider (`LAID_WITH`) has none of it. Every number is a guess, not felt by Finn, not tried on a real controller.
