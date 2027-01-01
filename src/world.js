@@ -295,7 +295,10 @@ const bare = (w, x, z) => w.tidal && ground(x, z) > w.y - 0.2;
 export const alwaysWet = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 && WATERS[g - WATER0] !== LAKE && !(WATERS[g - WATER0].tidal && ground(x, z) > WATERS[g - WATER0].high - TIDE - 0.7); };
 // Snow that never melts: a glacier (MAP.cap, the heights it begins at and is whole by). 0 bare to 1 deep, whatever the month.
 export const CAP = MAP.cap ?? null, CRAGS = MAP.crags ?? null, LEDGE = MAP.ledge ?? null, VERGE = MAP.verge ?? 0.75;   // and a map's rock faces (crags.js), its bare ledges, and how dark its road verges are cut (main.js)
-export function capAt(x, z) { return MAP.cap ? Math.max(0, Math.min(1, (ground(x, z) - MAP.cap[0]) / (MAP.cap[1] - MAP.cap[0]))) : 0; }
+let snowline = null;      // [none below, deep above], metres up: a story's first snow on the tops (hurry/snow.js), set once the land is made, so nothing placed hangs on it
+export const setSnowline = v => { snowline = v; };
+export const topSnow = () => !!snowline;
+export function capAt(x, z) { const C = MAP.cap ?? snowline; return C ? Math.max(0, Math.min(1, (ground(x, z) - C[0]) / (C[1] - C[0]))) : 0; }
 export const setFrozen = on => { frozen = Array.isArray(on) ? on.some(Boolean) && on : !!on; };
 // Whatever is laid out once must come out the same whenever the game is opened: f run at high water with no ice, and then both as they were.
 export const asLaidOut = f => { const ice = frozen, out = ebb, lake = LAKE?.y; frozen = false; setTide(0); if (LAKE) LAKE.y = LAKE.high; try { return f(); } finally { frozen = ice; setTide(out); if (LAKE) LAKE.y = lake; } };

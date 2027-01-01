@@ -797,10 +797,14 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/creek.js` | Those five jobs on screen: the ducks, the cheese, the crows, Arvid's bike, the notes between two shops. |
 | `src/hurry/leg3.js` | No Hurry's third leg: who, where, every word, five jobs, Lettie's brakes, the night by the boat, the ride in to Tallstem, old bikes in the woods. No drawing. |
 | `src/hurry/woods.js` | Those five jobs on screen: the ladder, the grapes, the sweater, the lost boat, the lookout. |
-| `src/hurry/leg4.js` | No Hurry's fourth leg: who, where, every word, five jobs, Una's hubs and packing, the night in the fog, the ride down to Kilbrae, old bikes in the woods. No drawing. |
+| `src/hurry/leg4.js` | No Hurry's fourth leg: who, where, every word, five jobs, Una's hubs and packing, the night by the lagoon, the seaplane's places and talk, old bikes in the woods. No drawing. |
 | `src/hurry/glen.js` | Those five jobs on screen: the monster, the wet dog, the forks, the cow, Una. |
-| `src/hurry/leg5.js` | No Hurry's last leg: who, where, every word, the night on the pass, the ride home, the bike made of what you left. No drawing. |
+| `src/hurry/leg5.js` | No Hurry's last leg: who, where, every word, the night on the pass, the ride home, the bike made of what you left in the pile. No drawing. |
 | `src/hurry/shed.js` | The end of it on screen, outside the store in Clearanceville. |
+| `src/hurry/sea.js` | No Hurry's seaplane: the camp beside it, borrowing it, friends and bikes on its wings, through the cloud to Loch Ring. |
+| `src/hurry/snow.js` | Where the first snow lies in No Hurry, and when. |
+| `src/hurry/boxes.js` | Where No Hurry's boxes of parts stand and what is in them. No drawing. |
+| `src/hurry/box.js` | Those boxes on screen: a little house on a post, take one, leave one. |
 | `src/hurry/shelf.js` | Picking a thing by looking at it, No Hurry only: the frame, part or bike big and turning over the darkened world. |
 | `src/hurry/films.js` | No Hurry's cutscenes as data: shots, words, where people stand. No drawing. |
 | `src/hurry/filmcast.js` | Who and what is in those cutscenes, put there and taken away again. |

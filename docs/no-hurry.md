@@ -59,7 +59,7 @@ Which shop has what, the prices, the names, the places and every line are Claude
 
 1. **Asked along** (`open` in films.js): you come down the street on foot, Bix and Hetty are packing, you say yes, and you haven't got a bike. Then the frame and the three parts, as before. Their bikes have bags on from the start (`loaded` in leg.js), never on the one you borrow.
 2. **Round the block** (`lap.js`, drawn in play.js; `hurry.lap`: 'ask', 'on', 'done'): offered after Hetty's list, and "Skip it" is one press. 0.32 mi, by the road and back by the gravel: pedal and steer, sprint Bix to the town sign, hop a hose, stop on a chalk line, change any one thing on the bike. The hint for each is at the foot of the picture until it is done (`coachNow` in main.js). Nothing in it can be failed: what you ride past is passed, and 230 ft from both of them it is over. Cut short by a reload, it is offered again. The chalk line is there again at the very end.
-3. **Getting ready** (`ready.js`; `hurry.ready`, what you have been told you have): a roof, a bed, and room on the bike for both, whichever kinds, from any bike shop's Camping shelf. It reads `camp(state)` and `packed()` in camp.js and keeps nothing of its own. What you bought is pitched at the first camp. Nothing is locked: without it Bix has half a tent.
+3. **Getting ready** (`ready.js`; `hurry.ready`, what you have been told you have): a roof, a bed, and room on the bike for both, whichever kinds, from any bike shop's Camping shelf. It reads `camp(state)` and `packed()` in camp.js and keeps nothing of its own. What there is no room for stays at your house (finds-bags.md, "Pack"), and then it isn't at the camp either. What you bought is pitched at the first camp. Nothing is locked: without it Bix has half a tent.
 
 **Skill trees** (`story.small` in switches.js, `findTrees` in thingtrees.js): the bike's is there from the start. Another comes when you have lit two skills on it, or one that gives something, and a card says so once. The apple tree, its lessons and its eight teachers are not in No Hurry (`school` is null).
 
@@ -69,15 +69,23 @@ Which shop has what, the prices, the names, the places and every line are Claude
 
 **Which way it goes (Finn, 2027-01-01, a little later; wins over anything above or below that reads as plot):** "the best realization of the initial dream before too much story was introduced. Just like make the world fun and have the story gently guide you through it ... this one should just be chill and kind of about going around and upgrading your bike and being immersed in this fun world. So you should have some things that you can just like discover. For transport, maybe one night you and your crew camp on a lake and you like steal a seaplane and fly to some other island". So: no mystery, no backstories, no gates; what a road wants of a bike is a friend's tip.
 
+- **Taken out for it:** the stump at every camp and the violet parts on it, who was leaving them (Lyle), the scene with the older man at the end, and the `later` film. Finn had played the first camp: the part exchange "is ... just weak". An older save with `H.stump` or `H.gave` in it goes on; nothing reads them.
+- **The way across, five of them:** over a pass and down, through a tunnel, asleep on a boat, by seaplane (`sea.js`), and home over a ridge in the first snow.
+- **The seaplane** (`sea.js`, `leg4.js`): you camp by Elk Lagoon on Tallstem beside a seaplane with a note on it ("Back Thursday. Please don't."). You wake where you slept (`NIGHTS.redwood.stay`), leave a note, and fly it with your friends sitting on the lower wing and the bikes on the top one. Past the edge of the map, over water, is a big cloud, and out of it you are in the air over Loch Ring (`arrive`). Land on the water by Kilbrae, or anywhere: within 230 ft of the town's end, off the plane and slow, and you have arrived. It is moored there afterward. It is one of the game's own planes (`planes.park`) and flies as they all do.
+- **Snow on the tops** (`snow.js`, `setSnowline` in world.js, `topSnow` in zones.js): on Loch Ring's high pass always in this story, and on Hogback Ridge on the morning you come home. Physics, ground, trees, roofs and the minimap all have it, through `capAt`. Studded tires are sold at Slow Boat. Never a gate: you can slither or push. It is set after the land is laid, so nothing placed hangs on it.
+- **The co-op house** (`HOUSE` in leg.js; `hurry.house`, the islands where you have looked in): the first goal on each new island, 16 to 210 ft from where you ride in. Finn, 2027-01-01: "on every island there's like a, you know, the safe house ... your bikes are always transferred between them". Come within 30 ft, one of them says a line, and the goal is the next camp. An older save gets it on the island it is staying on. Nothing waits for it.
+- **Boxes of parts** (`box.js`, `boxes.js`): a little house on a post beside a trail, two on each island. Take one; after that, leave one before you take another. What you leave stays in it. They are on no map or list, and nobody tells of them.
+- **Guesses, not seen or felt by Finn:** all of it: the places, the heights the snow starts at, what is in the boxes, the words. The plane was flown across by a bot; the last stretch down to the water and the step ashore were done in pieces, not in one go.
+
 ## The first leg (2026-12-31)
 
-**Finn, 2026-12-31:** "make the jobs to get money plentiful and silly and simple. I want to move from island to island working on the bike and doing little quests. or like you go over a mountain pass that's on the far top of one map, sleep, and then the next map is over the pass and you ride downhill"; and earlier, of the stump, "yeah, like they do with breaks. I like the stump. I like the friends idea."
+**Finn, 2026-12-31:** "make the jobs to get money plentiful and silly and simple. I want to move from island to island working on the bike and doing little quests. or like you go over a mountain pass that's on the far top of one map, sleep, and then the next map is over the pass and you ride downhill"; and earlier, "I like the friends idea."
 
 `src/hurry/leg.js` has who, where, the words and the rules; `src/hurry/play.js` draws it. `state.hurry.step` goes through `STEPS`:
 
 1. **Frame, pile.** Eight frames by a fence in Clearanceville ("Picking a thing by looking at it" below), then three things off a pile of seven, each seen going on (the view stands beside the bike). One gear, a coaster brake.
 2. **Town.** Nothing has to be done. Four jobs: a wedding cake that loses a layer with each hard landing, a kite that needs you past at 18 mph, a cat choosing a saddle, a race with Mr. Purcell, who takes the bus. None can be failed. What they pay goes through `quest()`. Three old bikes lean in the woods on the way up: one thing off each, or the frame.
-3. **Camp**, by the fire tower on Ledge Ridge. Sitting down brings the evening on. Swap bikes for the morning or don't; the stump has a violet bar and a note; leave something of your own.
+3. **Camp**, by the fire tower on Ledge Ridge. Sitting down brings the evening on. Swap bikes for the morning or don't; what you bought is pitched, or Bix has half a tent.
 4. **Wake** over Spindle Creek at 10:36 on a fair morning, tents and all. The night is the change of map (`chooseMap('driftless')`), on a dark loading page. Two mornings in five the valley is under thick mist until about 10:30 and you can't see the town, so you sleep in until it is off.
 5. **Down**, 1.4 mi, Bix and Hetty ahead of you (`rides.js`, as in the repairs), then the bike goes back to whoever's it is.
 
@@ -87,10 +95,10 @@ Which shop has what, the prices, the names, the places and every line are Claude
 
 ## The second leg (2026-12-31)
 
-Finn asked how it was coming ("progress on bike story?", 2026-12-31) and had said "okay nice, keep going with it all" of the shops and the route. `src/hurry/leg2.js` has who, where and the words, `src/hurry/creek.js` the jobs; the nights and mornings of every leg are tables in `leg.js` (`NIGHTS`, `DAWNS`, by map), which `play.js` runs alike. The step `done` is the stay at Spindle Creek, so a save from the first leg goes on by itself (`turn` puts away what you did at each camp's stump, by leg, in `H.past`).
+Finn asked how it was coming ("progress on bike story?", 2026-12-31) and had said "okay nice, keep going with it all" of the shops and the route. `src/hurry/leg2.js` has who, where and the words, `src/hurry/creek.js` the jobs; the nights and mornings of every leg are tables in `leg.js` (`NIGHTS`, `DAWNS`, by map), which `play.js` runs alike. The step `done` is the stay at Spindle Creek, so a save from the first leg goes on by itself (`turn` starts each night clean).
 
 1. **Spindle Creek**, four jobs, none of which can be failed. Twelve ducks to herd back to the creek: they walk away from you, a little toward the water, and your bell brings them back over. Two wheels of cheese that roll 0.3 mi down Sugar Bush Trail: they wait for you at the top and stop at the bottom, and riding alongside catches one. Standing still for 18 s where the scarecrow was. A bike to build for Arvid: frame, tires, bars, saddle, basket, seen going together, and then he rides away on it.
-2. **Camp** at the west mouth of Tunnel No. 3. Bix and Hetty have brought other bikes (an old Italian racer, a paper route bike). Arvid is there on yours if you built it, lends it, and rides down with you. The stump has violet pedals.
+2. **Camp** at the west mouth of Tunnel No. 3. Bix and Hetty have brought other bikes (an old Italian racer, a paper route bike). Arvid is there on yours if you built it, lends it, and rides down with you.
 3. **Wake** at "the other end", a stone mouth in a bank high on Monte Cassetta (drawn by `play.js` at 540, -672, on that map only with `?hurry`), then a mile down the white road and up to the hill town.
 4. **Monte Cassetta**, one job: carry five messages between Lucio and Fiamma, who don't speak. They have supper in the alley afterwards.
 
@@ -103,7 +111,7 @@ Finn asked how it was coming ("progress on bike story?", 2026-12-31) and had sai
 On the same word from Finn ("keep going with it all"), without notes yet on the first two. `src/hurry/leg3.js` has who, where and the words, `src/hurry/woods.js` the jobs. `done2` is the stay on Monte Cassetta, so a save from the second leg goes on.
 
 1. **Monte Cassetta**, two more jobs. A long ladder up the Corso on your shoulder: it goes through three lines of washing and takes it along, and then the cat it was for gets on. Skid on a floor of grapes near the south shore: any 52 feet of skidding does it, and what is under the wheel goes flat.
-2. **Camp** on the south beach by the lobster boat at the Tyrrhenian dock, with Ilde, who goes out at four. New bikes again: fat tires for Bix, a small front wheel for Hetty. The stump has a violet saddle. You sleep aboard.
+2. **Camp** on the south beach by the lobster boat at the Tyrrhenian dock, with Ilde, who goes out at four. New bikes again: fat tires for Bix, a small front wheel for Hetty. You sleep aboard.
 3. **Wake** at Tallstem's crab dock at 8, her boat going out again, and 0.7 mi in under the big trees to Tanbark.
 4. **Tallstem**, three jobs, from when you have ridden in. A sweater for a tree: six times round it with the wool tied to your bike, a stripe each time. A bell for a boat lost in the fog (the job brings the fog, and lends you a bell if you have none): about five rings. And the big one, Lettie, who has been up in the King Ridge lookout for four years because her bike has no brakes: pick her some, and ride the 1.75 mi down with her.
 5. Two old bikes in the woods on each of Spindle Creek, Monte Cassetta and Tallstem, as on Clearanceville: one thing off each, or the frame.
@@ -116,12 +124,12 @@ On the same word from Finn ("keep going with it all"), without notes yet on the 
 
 On the same word from Finn. `src/hurry/leg4.js` has who, where and the words, `src/hurry/glen.js` the jobs. `done3` is the stay on Tallstem, so a save from the third leg goes on.
 
-1. **Camp** up at the King Ridge lookout on Tallstem, in fog (`NIGHTS.redwood.fog`: the story sets the weather while you are near, and clears it when you leave). New bikes: a loud one for Bix, a very long one for Hetty. The stump has a violet hub.
-2. **Wake** on Loch Ring's high road, 545 ft up, over a sea of cloud, with the tower gone and its doormat still there. You ride down 1.2 mi into the mist, and it lifts as you go.
+1. **Camp** by Elk Lagoon on Tallstem, beside the seaplane ("Which way it goes", above). New bikes: a loud one for Bix, a very long one for Hetty. Until 2027-01-01 this was the King Ridge lookout in fog.
+2. **Morning** at the same camp, late enough that the mist is off, and then the flight to Loch Ring.
 3. **Loch Ring**, five jobs, from when you have ridden in. Be the loch's monster: 148 ft along Kilbrae's sand under 9 mph with a neck on the bike. Ride Bran the wet dog dry: 1,476 ft at 14 mph or more, and he puffs up till you can't see round him. A fork from the smith that was meant for a pie, and one bent for your own bike. Flora the cow, who comes only to a clicking wheel, so only while you coast. And the big one, Una, who has been leaving to ride round the world for two years: a hub picked by its sound (`sound.spinHub`), five things of eight to pack, and the ride to the corner.
 4. Two old bikes in the woods.
 
-**Must hold:** `check.mjs` builds everybody's bikes, Una's with each hub, and Rory's forks for the first bikes. `H.left` and `H.past[leg]` are kept for the end. On a morning on a hill the bike is kept in its place, brakes held, until you first pedal: brakes alone slid 110 ft down Loch Ring's wet grass (`holding`, asked by main.js beside the school's own), or you roll off while waking.
+**Must hold:** `check.mjs` builds everybody's bikes, Una's with each hub, and Rory's forks for the first bikes. On a morning on a hill the bike is kept in its place, brakes held, until you first pedal: brakes alone slid 110 ft down Loch Ring's wet grass (`holding`, asked by main.js beside the school's own), or you roll off while waking.
 
 **Guesses, not felt by Finn:** all of it: the speeds, how far, the pay, how thick the fog is, how big Bran gets. The hubs were not heard by anybody. The bot was carried along the roads; nobody rode it by hand.
 
@@ -129,13 +137,12 @@ On the same word from Finn. `src/hurry/leg4.js` has who, where and the words, `s
 
 On the same word from Finn. `src/hurry/leg5.js` has who, where and the words, `src/hurry/shed.js` the end. `done4` is the stay on Loch Ring, so a save from the fourth leg goes on.
 
-1. **Camp** on Loch Ring's high pass, 635 ft up. Bix and Hetty have swapped bikes with each other. Una is there if you got her off: a mile and a half round the world, stopped for lunch. The stump has nothing on it but a note, "your turn."
+1. **Camp** on Loch Ring's high pass, 635 ft up. Bix and Hetty have swapped bikes with each other. Una is there if you got her off: a mile and a half round the world, stopped for lunch. There is snow on it.
 2. **Wake** at 10:48 by the top of the Hogback Double, over home, late enough that the mist is off the town. 0.74 mi down the ski trails to the street.
-3. **Outside the store**, where the pile was, a kid called Tilly has a bike: a frame you left in the pile on the first morning, and what you left on each stump (`tillys`, from `H.pile` and `H.past[leg].gave`), each named on the card with where you left it. What doesn't fit she is saving. If you left nothing, some of it is Lyle's.
-4. **Lyle** made Violet Hour, whose parts were on the stumps. He puts them out in spring and comes round after to see what people leave: a day behind, not a day ahead.
-5. **Tilly can't stop.** You ride at 10 mph or more and stop on a chalk line, three times, up and down Main Street, and each time she tries it after you: into the leaves, then nowhere near, then right on it, sideways. It can't be failed. Lyle gives you the last of the purple, a crankset. "So. Where next?" "No hurry." The step is then `end`, and everything stays open.
+3. **Outside the store**, where the pile was, a kid called Tilly has a bike made of what you left in it on the first morning: a frame, and the parts you didn't pick (`tillys`, from `H.pile` and `H.picks`). What doesn't fit she is saving.
+4. **Tilly can't stop.** You ride at 10 mph or more and stop on a chalk line, three times, up and down Main Street, and each time she tries it after you: into the leaves, then nowhere near, then right on it, sideways. It can't be failed. "Where are you going next?" "No hurry." The step is then `end`, and everything stays open.
 
-**Must hold:** `check.mjs` builds Tilly's bike with nothing left and with things that don't fit. On Clearanceville the morning's things are only drawn from `wake5` on, or the first day would have beds up on the ridge.
+**Must hold:** `check.mjs` builds Tilly's bike from every frame and several picks. On Clearanceville the morning's things are only drawn from `wake5` on, or the first day would have beds up on the ridge.
 
 **Guesses, not felt by Finn:** all of it: how near the chalk is near enough (15 ft), the speed, the order of the lines. The bot was carried; nobody has braked there by hand.
 
@@ -145,7 +152,7 @@ On the same word from Finn. `src/hurry/leg5.js` has who, where and the words, `s
 
 `src/hurry/shelf.js` draws it: the real frame, part or whole bike, big and turning, the ones before and after it smaller at the sides, over the game darkened down. The card under it is `openMenu`'s in `src/activities.js` with `flip`: left stick, d-pad, A D, L1 R1 or the card's arrows go along, the right stick turns it, and △ (2) changes between the thing alone and the thing on a bike. Going back leaves everything as it was.
 
-- **Where:** the eight frames (built up: with the parts your first bike gets), the pile (on your bike), the cat's saddles, the old bikes in the woods, whose bike to ride, what to leave on a stump, Arvid's bike, Rory's forks, Lettie's brakes. Shops keep the game's own parts screen.
+- **Where:** the eight frames (built up: with the parts your first bike gets), the pile (on your bike), the cat's saddles, the old bikes in the woods, whose bike to ride, what is in a box of parts, Arvid's bike, Rory's forks, Lettie's brakes. Shops keep the game's own parts screen.
 - **Must hold:** it is drawn after the world, in both places `main.js` renders (a menu has its own), with a scene and lights of its own. What `still()` has made one mesh can't be measured: a thing carries `userData.size`.
 - **Guesses:** how fast it turns, how dark the world goes, which five frames came in beside the first three and what is said of them. Tried by a bot with keys and a pretend controller; not in the hand, and not on a phone.
 
@@ -155,14 +162,14 @@ On the same words. `src/hurry/films.js` has them as data, in the shape `src/scen
 
 - **Once:** `open` (a wheel gets away from you on Main Street, and you need a bike), `built` (your bike put together a part at a time, then where you'll camp), `kite`, `race`, `last`.
 - **`open` plays on every load until a frame is picked** (Finn, 2026-12-31: "when I load hurry, it doesn't show that first cutscene"). It used to play on a new save only, so a second visit never had it. Pause has "Start No Hurry over", and `?hurry` alone comes back to the island you were last on (maps.js). The opening and the mornings wait at "Click to start" (soundgate.js) where the browser holds the sound back (Finn, the same evening: "prompts you to click the screen to turn the sound on before the cutscene happens"); that press doesn't skip the scene.
-- **Each camp:** `camp`, sitting down as the sun goes. **After a night you left something:** `later`, the next day at the stump: a bike, boots, and your part goes up and away. Her face is never in the picture, and nobody says who it is before the end.
+- **Each camp:** `camp`, sitting down as the sun goes.
 - **Each morning:** `dawn`, the island's name over its town, then your friends.
 - **In the towns** (Finn, 2026-12-31, evening ET: "scene at every camp and morning is nice, maybe some in the towns? just to keep the story going"), three on each of the four islands after Clearanceville:
   - `town`: you all ride in and stop, at the end of the ride down.
-  - `asked`: Bix and Hetty ask a shopkeeper who makes purple parts (`ASKED` in leg.js). Each answer is a step nearer him and has to agree with the last leg (leg5.js). It comes 7.5 s after your second favor there, once you have slowed down; a favor with a scene of its own doesn't bring it on. If that never happened, it comes as you sit down at the camp. Once an island: `H.heard`.
+  - `asked`: Bix and Hetty ask somebody what the next road is like, and what to ride on it (`ASKED` in leg.js): a tip about your bike, never a rule. It comes 7.5 s after your second favor there, once you have slowed down; a favor with a scene of its own doesn't bring it on. If that never happened, it comes as you sit down at the camp. Once an island: `H.heard`.
   - A favor paying off: `arvid`, `notes` (eight o'clock that evening, and then it is your own time again), `lookout`, `una`. The pay comes after.
 - A shopkeeper who has come out of the shop for a scene is taken from behind the counter with `C.keeper(name)`, or there are two.
 - **A shot with `far: true`** is somewhere else on the map: it stays black until the land there is made (about 0.6 s of work here, 4 s at most), or the town is seen to pop up.
-- **`airy`** thins the mist for the shot with the name only, in the mornings and in the opening. The fog at Tallstem and Loch Ring is meant and is there when you ride.
+- **`airy`** thins the mist for the shot with the name only, in the mornings and in the opening. The fog on the lost boat's job is meant and is there when you ride.
 - **Must hold:** `check.mjs` flies every camera on the five maps. Your own bike is hidden in `camp`, or there are two of you.
 - **Guesses, not seen by Finn:** all of it: the words, how long each is, the town scenes below. No sound was heard, only asked for.

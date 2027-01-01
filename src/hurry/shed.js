@@ -1,4 +1,4 @@
-// The end of No Hurry on screen (leg5.js has who, where and the words): Tilly, her bike made of what you left, Lyle on the step, and learning to stop. Made only with ?hurry, on Clearanceville.
+// The end of No Hurry on screen (leg5.js has who, where and the words): Tilly, her bike made of what you left in the pile, and learning to stop. Made only with ?hurry, on Clearanceville.
 import * as THREE from 'three';
 import * as world from '../world.js';
 import * as L from './leg.js';
@@ -11,7 +11,7 @@ export function createShed(k) {
   const { d, H, scene, prop, lay, stand, parked, drop, say, lookAt, look, keep, folk, act, box, rod, put, ridden, poseOf } = k, { bike, state } = d, S = five.SHED, ground = (x, z) => world.height(x, z);
   const flat = draw => { const g = new THREE.Group(); draw(g); return bakeFlat(g); }, dist = (p, q) => hyp(p.x - q.x, p.z - q.z), near = (p, r) => dist(p, d.you()) < r, pace = () => hyp(bike.vx, bike.vz), at = s => L.STEPS.indexOf(H.step) >= L.STEPS.indexOf(s);
   let T = 0, top = 0, hush = 0, busy = false, kid = null, leaves = 0;
-  const hers = () => five.tillys(H, L.firstBike);
+  const hers = () => five.tillys(H, L.firstBike, L.PILE);
   // One after another, each when the last has been read.
   function chat(lines, then) { let t = 0; for (const [who, words] of lines) { setTimeout(() => say(who, words, 7), t); t += 1500 + words.length * 58; } setTimeout(then, t); }
 
@@ -22,14 +22,10 @@ export function createShed(k) {
   let seen = new Set();
   function parts() {
     const { list } = hers(); look({ x: S.bike.x + 0.85, y: ground(S.bike.x, S.bike.z) + 0.55, z: S.bike.z, ex: S.bike.x + 0.35, ez: S.bike.z - 3.1 }); k.hold(3);
-    d.menu('Tilly’s bike', [...list.map((q, i) => ({ label: q.label, note: q.note, go() { seen.add(i); say('Tilly', i === 0 ? five.SAID.frame : q.on ? five.SAID.other[(i - 1) % 4] : five.SAID.saved, 4); setTimeout(parts, 2600); } })), { label: 'Who made this?', note: 'She points at the step', go: reveal }], { talk: {} });
+    d.menu('Tilly’s bike', [...list.map((q, i) => ({ label: q.label, note: q.note, go() { seen.add(i); say('Tilly', i === 0 ? five.SAID.frame : q.on ? five.SAID.other[(i - 1) % 4] : five.SAID.saved, 4); setTimeout(parts, 2600); } })), { label: 'How does it ride?', note: 'She’s been waiting for somebody to ask', go: reveal }], { talk: {} });
   }
-  function reveal() { busy = true; k.hold(0); act(folk.get('Lyle'), 'wave'); chat(five.SAID.reveal, () => { busy = false; H.lesson = 0; keep(); say('Tilly', five.SAID.go, 7); }); }
-  function gift() {
-    const { s, id } = five.GIFT; say('Lyle', five.SAID.gift, 7);
-    const done = () => { H.step = 'end'; H.gift = 1; d.sound.pickup?.(); keep(); setTimeout(() => chat(five.SAID.last, () => k.film('last', () => d.card('No Hurry', 'That’s the whole way round. The shops are open, the ridge is still there, and so are the stumps.'))), 1800); };
-    setTimeout(() => d.menu('The last of the purple', [...(L.fits(state, s, id) ? [{ label: 'Put it on', note: L.nameOf(s, id), go() { look(); L.fit(state, s, id, 1); d.refit(); done(); } }] : []), { label: 'Keep it in the bag', note: L.nameOf(s, id), go() { d.take(s, id, 1); done(); } }], { talk: {} }), 5200);
-  }
+  function reveal() { busy = true; k.hold(0); chat(five.SAID.reveal, () => { busy = false; H.lesson = 0; keep(); say('Tilly', five.SAID.go, 7); }); }
+  function finish() { busy = true; H.step = 'end'; keep(); chat(five.SAID.last, () => k.film('last', () => { busy = false; d.card('No Hurry', 'That’s the whole way round. The shops are open, and the ridge is still there.'); })); }
 
   // ---- Stopping. You go first, then she does: into the leaves, then nowhere near, then right on it, sideways ----
   const chalk = () => flat(g => { for (const x of S.lines) for (let i = 0; i < 9; i++) box(g, 0.15 + 0.05 * (i % 3), 0.012, 0.6, 0xf4f1e6, x + 0.03 * (i % 2), ground(x, S.z) + 0.022, S.z - 2.6 + i * 0.65, 0, 0.05 * (i % 3 - 1), 0); });
@@ -52,8 +48,8 @@ export function createShed(k) {
       kid.x += G.dir * kid.v * dt; if (G.n === 2 && G.said) { drift = min(1, (kid.x - G.from) * G.dir / 3) * 0.9; kid.z = G.z - 0.7 * min(1, abs(kid.x - G.from) / 4) ** 2; }
       if (G.n === 0 && !leaves && dist(kid, PILE) < 1.8) { leaves = 1; d.sound.rustle?.(); }
       if (G.said && kid.v < 0.05 && !G.out) {
-        G.out = true; k.hold(3.6); if (G.n) say('Tilly', five.SAID.tries[G.n][0], 3); if (G.n === 2) { H.mark = [G.from, kid.x]; for (const q of ['Bix', 'Hetty', 'Lyle', 'Arvid']) act(folk.get(q), 'cheer'); }
-        setTimeout(() => { say('Lyle', five.SAID.tries[G.n][1], 5); if (G.n === 2) kid.a += G.dir * 0.8; kid.go = null; H.lesson = G.n + 1; top = 0; busy = false; keep(); if (H.lesson < five.TRIES) setTimeout(() => say('Tilly', G.n ? 'Again! Back the other way!' : 'Again! That way!', 4), 4200); }, 2600);
+        G.out = true; k.hold(3.6); if (G.n) say('Tilly', five.SAID.tries[G.n][0], 3); if (G.n === 2) { H.mark = [G.from, kid.x]; for (const q of ['Bix', 'Hetty', 'Arvid']) act(folk.get(q), 'cheer'); }
+        setTimeout(() => { say(...five.SAID.tries[G.n][1], 5); if (G.n === 2) kid.a += G.dir * 0.8; kid.go = null; H.lesson = G.n + 1; top = 0; busy = false; keep(); if (H.lesson < five.TRIES) setTimeout(() => say('Tilly', G.n ? 'Again! Back the other way!' : 'Again! That way!', 4), 4200); else setTimeout(() => { if (H.step === 'done5' && !busy) finish(); }, 5200); }, 2600);
       }
     }
     const face = kid.a + (G?.n === 2 ? G.dir * drift * 0.9 : 0) , bb = kid.b; ridden(bb, { x: kid.x, z: kid.z, a: face }, kid.v, dt, kid.g);
@@ -70,12 +66,11 @@ export function createShed(k) {
   function here(add, by) {
     if (H.step !== 'done5' || busy) return;
     if (H.lesson === undefined) { if (by(S.Tilly, 6)) add('Tilly', 'see what she’s built', 'sees what she’s built', meet); }
-    else if (H.lesson >= five.TRIES && by(S.Lyle, 7)) add('Lyle', 'talk to Lyle', 'talks to Lyle', () => { busy = true; gift(); });
+    else if (H.lesson >= five.TRIES && by(S.Tilly, 9)) add('Tilly', 'talk to Tilly', 'talks to Tilly', finish);
   }
   function frame(dt) {
-    T += dt; const on = at('down5') && near(S.Tilly, 150); if (!on) { for (const n of ['hers', 'step', 'chalk', 'heap', 'mark']) drop(n); for (const q of ['Tilly', 'Lyle']) stand(q, null, dt); if (kid?.g) { scene.remove(kid.g); disposeBike(kid.g); kid.g = null; } return; }
+    T += dt; const on = at('down5') && near(S.Tilly, 150); if (!on) { for (const n of ['hers', 'chalk', 'heap', 'mark']) drop(n); stand('Tilly', null, dt); if (kid?.g) { scene.remove(kid.g); disposeBike(kid.g); kid.g = null; } return; }
     const learning = H.lesson !== undefined && H.step !== 'end';
-    prop('step', true, () => lay(flat(g => { box(g, 0.95, 0.44, 0.5, 0x8d6636, 0, 0.22, 0); for (const y of [0.1, 0.24, 0.38]) box(g, 0.97, 0.09, 0.52, 0xb98d55, 0, y, 0); }), S.Lyle.x, S.Lyle.z, S.Lyle.a)); stand('Lyle', S.Lyle, dt, { sit: 1, seat: 0.46 });
     stand('Tilly', learning ? null : S.Tilly, dt); parked('hers', !learning, hers().build, S.bike.x, S.bike.z, S.bike.a);
     prop('chalk', H.lesson !== undefined, chalk); const M = H.mark; prop('mark', !!M, () => mark(M[0], M[1], S.z - 1.5));
     const h = prop('heap', H.lesson !== undefined, () => lay(heap(), PILE.x, PILE.z)); if (h && leaves > 0 && leaves < 3) { leaves += dt; h.scale.set(1 + 0.35 * min(1, leaves - 1), max(0.35, 1.5 - 0.6 * leaves), 1 + 0.35 * min(1, leaves - 1)); }

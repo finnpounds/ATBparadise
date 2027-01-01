@@ -52,14 +52,13 @@ export const BIKES2 = {
 export const ARVID = { say: 'You built it. You tell me.', lend: 'Nope. Well. Go on, then.', note: 'The one you built' };
 
 // ---- The night in Tunnel No. 3, and the morning over Monte Cassetta ----
-export const CAMP2 = { x: -219, z: 190.5, tents: [], beds: [[21, -2.9, 1.57], [24, -3, 1.5], [21.5, -7, 1.6]], seats: { Bix: [-1.9, 0.4], Hetty: [0.5, 1.9], Arvid: [1.9, 0.2] }, stump: [4.6, -0.6], bikes: [[-4.4, -1.4, 1.3], [-7, -1, 1.7], [-9.6, -1.2, 1.2]] };
+export const CAMP2 = { x: -219, z: 190.5, tents: [], beds: [[21, -2.9, 1.57], [24, -3, 1.5], [21.5, -7, 1.6]], seats: { Bix: [-1.9, 0.4], Hetty: [0.5, 1.9], Arvid: [1.9, 0.2] }, bikes: [[-4.4, -1.4, 1.3], [-7, -1, 1.7], [-9.6, -1.2, 1.2]] };
 export const MORNING2 = { x: 540, z: -672, a: -Math.PI / 2, start: { x: 545, z: -672, heading: -Math.PI / 2 }, tents: [], beds: [[9.5, -1.7, 1.57], [10.5, 1.7, 1.5]], stand: { Bix: [-6, -5], Hetty: [-7, 3.6], Arvid: [-3.2, 5.6] } };
 export const DOWN2 = [[531, -672], [136, -834], [-170, -238], [-84, -181]], ENDS2 = { x: -84, z: -181 }, ARRIVED2 = [[-78, -176.6], [-75.4, -177], [-72.6, -176.4]];
 export const DOWN2_SAID = [
   ['Hetty', 'This isn’t the end we went in.'], ['Bix', 'It’s warm. Why’s it warm?'], ['Bix', 'The road’s white.'], ['Hetty', 'Everybody comes here to get dusty. They frame the shirt.'],
   ['Arvid', 'I haven’t stopped smiling. My face hurts.', 'arvid'], ['Bix', 'Is that the sea?'], ['Hetty', 'That’s the town. On the hill. They’re always on the hill.'], ['Bix', 'So it’s down, and then it’s up.'], ['Hetty', 'That’s where the coffee is.'],
 ];
-export const STUMP2 = { s: 'pedals', id: 'violet-last-batch-pedals', note: 'this is for you.' };
 
 // Where a job wants you now, and how far along it is: { x, z, progress, goal }.
 export function aim(j, H) {

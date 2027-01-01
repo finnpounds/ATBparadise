@@ -1,4 +1,4 @@
-// No Hurry's cutscenes (docs/no-hurry.md, ?hurry only), as data, in the shape scenes.js has them: the opening, your bike coming together, sitting down at each camp, what happens at a stump when you have gone, the first look at each island, three jobs, and the end.
+// No Hurry's cutscenes (docs/no-hurry.md, ?hurry only), as data, in the shape scenes.js has them: the opening, your bike coming together, sitting down at each camp, the first look at each island, three jobs, and the end.
 // Finn, 2026-12-31: "We're going to need some more cutscenes". Looks only: any button skips one, and nothing in the save waits on them. cutscene.js plays them; who and what is in them is put there through the cast C (filmcast.js). check.mjs flies every camera.
 import * as world from '../world.js';
 import { clear, seat, way } from '../scenes.js';
@@ -25,25 +25,14 @@ export function films(C, H, map) {
   if (N) {
     const P = N.camp, at = ([x, z]) => ({ x: P.x + x, z: P.z + z, a: atan2(-x, -z), sit: 1 });
     // You sit where there is most room.
-    const taken = Object.values(P.seats), yours = Array.from({ length: 24 }, (_, i) => [1.95 * sin(i * PI / 12), 1.95 * cos(i * PI / 12)]).reduce((a, q) => { const room = s => min(...taken.map(o => hyp(o[0] - s[0], o[1] - s[1])), hyp(P.stump[0] - s[0], P.stump[1] - s[1]) - 0.6); return room(q) > room(a) ? q : a; });
+    const taken = Object.values(P.seats), yours = Array.from({ length: 24 }, (_, i) => [1.95 * sin(i * PI / 12), 1.95 * cos(i * PI / 12)]).reduce((a, q) => { const room = s => min(...taken.map(o => hyp(o[0] - s[0], o[1] - s[1]))); return room(q) > room(a) ? q : a; });
     const spots = () => ({ ...Object.fromEntries([...L.friends(H()), ...(N.host && (!N.only || N.only(H())) ? [N.host] : [])].filter(w => P.seats[w]).map(w => [w, at(P.seats[w])])), you: at(yours) });
     out.camp = S => {
       const who = spots(), all = (t, dt) => { C.dt = dt; C.fire(); C.you(S, null); for (const [n, p] of Object.entries(who)) C.who(n, p); C.log('youlog', who.you); }, y = ground(P.x, P.z), out = N.dark ? 0 : atan2(-(yours[0]), -(yours[1])), look = [P.x, y + 0.8, P.z];
       const far = N.dark ? seat(look, 7, 1.7, PI / 2, 2) : seat(look, 15, 5.5, out + 0.5, 3), nearer = N.dark ? seat(look, 4.6, 1.4, PI / 2, 2) : seat(look, 6.5, 2, out + 0.25, 2), ok = [0.25, 0.5, 0.75].every(k => clear(far.map((v, i) => v + (nearer[i] - v) * k), look, 2)); let was = 0;
       return { sun: 17.2, shots: [
-        { s: 5.4, from: ok ? far : nearer, to: nearer, look, near: 2, fov: 52, start() { S.sound('pickup'); C.hide(['gift']); }, frame(t, dt) { all(t, dt); if (t - was > 0.2) { was = t; S.sun(17.2 + 2.6 * smooth(t / 5.2)); } } },
+        { s: 5.4, from: ok ? far : nearer, to: nearer, look, near: 2, fov: 52, start() { S.sound('pickup'); }, frame(t, dt) { all(t, dt); if (t - was > 0.2) { was = t; S.sun(17.2 + 2.6 * smooth(t / 5.2)); } } },
         ...talk(S, N.sit, who, 0.98, all, 2), ...(who[N.host] && N.met ? talk(S, N.met, who, 0.98, all, 2) : []).slice(0, 2),
-      ], end: C.end };
-    };
-    // Somebody comes along when you have gone. You never see who: wheels that don't stop where they meant to, then boots, and what you left goes up and away.
-    if (N.leg < 5) out.later = S => {
-      const [sx, sz] = P.stump, k = hyp(sx, sz), Q = { x: P.x + sx, z: P.z + sz }, y = ground(Q.x, Q.z), base = N.dark ? 0 : atan2(sx, sz), side = N.dark ? -1 : 1;
-      const cam = seat([Q.x, y + 0.45, Q.z], N.dark ? 2.1 : 3.5, 0.62, base, 0.8), c = atan2(cam[0] - Q.x, cam[2] - Q.z), X = -cos(c), Z = sin(c), along = (u, off) => ({ x: Q.x + X * u + sin(c) * off, z: Q.z + Z * u + cos(c) * off });       // X, Z: across the picture
-      const near = [Q.x + (cam[0] - Q.x) * 0.72, 0, Q.z + (cam[2] - Q.z) * 0.72], a = atan2(X, Z); near[1] = max(y + 0.72, ground(near[0], near[2]) + 0.45); let hit = 0, took = 0;
-      const boots = t => { const u = 2.9 - 2.35 * smooth((t - 3.3) / 1.5); if (t > 3.3) C.who('Tilly', { ...along(u, -0.75 * side), a: t > 4.8 ? c : a + PI }); };
-      return { black: true, sun: 14, shots: [
-        { s: 5.4, from: cam, look: [Q.x, y + 0.42, Q.z], near: 0.9, fov: N.dark ? 40 : 27, title: 'The next day', start() { C.gone(); }, frame(t, dt) { C.dt = dt; const u = -7 + 4.4 * t; if (u < 6) C.ride('kid', C.kids(), { ...along(u, -0.95 * side), a }, 4.4, 'Tilly'); else C.away('kid'); if (t > 2.9 && !hit) { hit = 1; S.sound('clank'); S.sound('rustle'); S.sound('ting', 700, 0.1); } boots(t); } },
-        { s: 3.6, from: near, to: near.map((v, i) => i === 1 ? v + 0.08 : v), look: [Q.x, y + 0.55, Q.z], near: 0.9, fov: N.dark ? 36 : 26, frame(t, dt) { C.dt = dt; boots(9); const u = smooth((t - 1.1) / 1); if (u > 0 && !took) { took = 1; S.sound('pickup'); } C.lift(u); } },
       ], end: C.end };
     };
   }
@@ -51,7 +40,8 @@ export function films(C, H, map) {
   // ---- A morning: the island, and its name; then your friends by you ----
   if (D) out.dawn = S => {
     const P = D.camp, s = P.start, e = D.ends, a = atan2(e.x - s.x, e.z - s.z), spots = Object.fromEntries(L.friends(H()).concat(P.stand.Ilde ? ['Ilde'] : []).filter(w => P.stand[w]).map(w => { const x = P.x + P.stand[w][0], z = P.z + P.stand[w][1]; return [w, { x, z, a: atan2(s.x - x, s.z - z) }]; }));
-    const all = (t, dt) => { C.dt = dt; C.airy = false; C.yours(S, { x: s.x, z: s.z, heading: s.heading }); for (const [n, p] of Object.entries(spots)) C.who(n, p); };
+    const all = (t, dt) => { C.dt = dt; C.airy = false; if (D.fly) C.you(S, null); else C.yours(S, { x: s.x, z: s.z, heading: s.heading });      // (by seaplane you are still in the air)
+      for (const [n, p] of Object.entries(spots)) C.who(n, p); };
     // Over its town, from the side you will come in by.
     const g = ground(e.x, e.z), up = (r, h) => { const q = [e.x - sin(a - 0.35) * r, 0, e.z - cos(a - 0.35) * r]; q[1] = max(g + h, ...[-20, 0, 20].map(k => ground(q[0] + sin(a) * k, q[2] + cos(a) * k) + 27)); return q; }, back = up(150, 48), over = up(105, 36), town = [e.x, g + 4, e.z];
     return { black: true, sun: D.sun ?? 9.5, shots: [
@@ -71,7 +61,7 @@ export function films(C, H, map) {
       ], end: C.end };
     };
   }
-  // ---- While you were busy: who leaves purple parts on stumps? ----
+  // ---- While you were busy: what is the next road like? ----
   const A = L.ASKED[map];
   if (A) out.asked = S => {
     const P = [...PLACES[map] ?? [], ...SPOTS[map] ?? []].find(p => p.keep?.name === A.who), K = P && LOOKS[P.look], s = P && sin(P.a), c = P && cos(P.a), v = P && K.D / 2 + 1.5, q = A.at ?? { x: P.x + c * K.at[0] + s * v, z: P.z - s * K.at[0] + c * v, a: P.a };
@@ -104,7 +94,7 @@ export function films(C, H, map) {
     ], end: C.end };
   };
   if (job('una')) out.una = S => {           // off round the world
-    const j = job('una'), way = track(j.to, { x: L.DAWNS[map].way.at(-3)[0], z: L.DAWNS[map].way.at(-3)[1] }), q0 = way.at(3), m = way.at(1), look = [q0.x, ground(q0.x, q0.z) + 1.2, q0.z], from = seat(look, 6.5, 1.7, m.a + PI - 0.35, 3), e = way.at(44), st = way.at(0), P = { x: st.x, z: st.z, a: st.a };
+    const j = job('una'), way = track(j.to, { x: 62, z: -158 }), q0 = way.at(3), m = way.at(1), look = [q0.x, ground(q0.x, q0.z) + 1.2, q0.z], from = seat(look, 6.5, 1.7, m.a + PI - 0.35, 3), e = way.at(44), st = way.at(0), P = { x: st.x, z: st.z, a: st.a };
     return { shots: [
       { s: 4.6, ...(f => ({ from: f.from, look: f.look }))(face(P, 1.35, 3.2, 0.35)), near: 2, fov: 42, say: ['Una', j.done], frame(t, dt) { C.dt = dt; C.you(S, null); C.ride('Una', C.bikeOf('Una'), P, 0); C.load('Una'); } },
       { s: 6.6, from, look, lookTo: [e.x, ground(e.x, e.z) + 1.5, e.z], near: 3, fov: 44, title: 'Nineteen thousand miles', sub: 'to go', start: () => S.sound('bell', 620), frame(t, dt) { C.dt = dt; C.you(S, null); const v = min(6, 2 + t * 1.5); C.ride('Una', C.bikeOf('Una'), way.at(2 * t + (t < 2.7 ? 0.75 * t * t : 5.47 + 4 * (t - 2.7))), v); C.load('Una'); } },
@@ -147,7 +137,7 @@ export function films(C, H, map) {
       ], end: C.end }; };
     // ---- The end: everybody out of town, together ----
     out.last = S => {
-      const crew = ['Tilly', 'Hetty', 'Bix', 'Lyle', ...L.friends(H()).filter(w => w === 'Arvid')], x0 = -70, u = (i, t) => x0 + 4.6 * t - i * 2.4;
+      const crew = ['Tilly', 'Hetty', 'Bix', ...L.friends(H()).filter(w => w === 'Arvid')], x0 = -70, u = (i, t) => x0 + 4.6 * t - i * 2.4;
       return { black: true, sun: 16.4, shots: [
         { s: 5.2, from: [-58, y + 1.1, z0 - 5.2], to: [-52, y + 1.2, z0 - 5.4], look: [-66, y + 1, z0], lookTo: [-52, y + 1, z0], near: 4, fov: 50, start: () => S.sound('bell', 620), frame(t, dt) { C.dt = dt; crew.forEach((w, i) => C.ride(w, C.bikeOf(w), { x: u(i + 1, t), z: z0 + 0.8 * (i % 2 ? 1 : -1), a: PI / 2 }, 4.6)); C.you(S, { x: u(0, t), z: z0, heading: PI / 2, v: 4.6 }, true); } },
         { s: 8.4, from: [-60, y + 2.4, z0 + 0.4], to: [-72, y + 24, z0 - 10], look: [-40, y + 1.4, z0], lookTo: [30, y + 10, z0 + 20], near: 14, fov: 54, title: 'No Hurry', sub: 'That’s the whole way round', frame(t, dt) { C.dt = dt; const T = 5.2 + t; crew.forEach((w, i) => C.ride(w, C.bikeOf(w), { x: u(i + 1, T), z: z0 + 0.8 * (i % 2 ? 1 : -1), a: PI / 2 }, 4.6)); C.you(S, { x: u(0, T), z: z0, heading: PI / 2, v: 4.6 }, true); } },
