@@ -633,7 +633,7 @@ export function layGolf(keep = [], search = false) {
   noGrowth();
   return GOLF_SITES;
 }
-// The big courses, laid last of everything there is (main.js) at the spots tools/latespots.mjs found, so nothing older moved for them.
+// The big courses, laid last of everything there is (main.js) at the spots tools/golflate.js found, so nothing older moved for them.
 export function layGolfLate() {
   for (const c of Object.values(GOLF_COURSES)) if (c.late && c.map === MAP_ID && c.at && !GOLF_SITES.some(s => s.course === c)) GOLF_SITES.push(laySite(c, ...c.at, golfWidth(c)));
   noGrowth();
