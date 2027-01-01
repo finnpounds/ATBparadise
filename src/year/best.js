@@ -1,5 +1,5 @@
-// Wren's best day ever (fair.js; docs/story-islands.md, "Why Wren went in"): last May's fair, played three times over as Wren, who has been to it three times and learned something new at each: a spike, a disc in the chains, the long road
-// stood up. Each time there is one more of her about. Then what it is doing to her, and why she comes home. Finn, 2026-12-31: "Make it clear why wren went in. and like really emphasized that she was like in there having the best day ever, and
+// Wren's best day ever (fair.js; docs/story-islands.md, "Why Wren went in"): last May's fair, played twice over as Wren, who has been to it twice: a spike the first time, and then a disc in the chains and the long road
+// stood up, with her first self about. (Three times until 2026-12-31: Finn, "three is crazy".) Then what it is doing to her, and why she comes home. Finn, 2026-12-31: "Make it clear why wren went in. and like really emphasized that she was like in there having the best day ever, and
 // like learned so many different things"; "Maybe convince her it's too dangerous and that it's not worth losing yourself to the past." Nothing here can be failed. The words are BEST in words.js.
 import * as THREE from 'three';
 import { set } from '../momentStage.js';
@@ -44,14 +44,11 @@ export function best(D, K, ppl, { fairday, music }) {
   // Her, still at it with Dee's kendama, where you left her: the ball goes up, and onto the spike.
   const spiking = F => { const ken = S.add(solid([[C(0.013, 0.011, 0.17, 8), 0xc99a5b, 0, 0, 0], [C(0.03, 0.03, 0.07, 10).rotateZ(PI / 2), 0xc99a5b, 0, 0.05, 0]])), ball = S.add(solid([[new THREE.SphereGeometry(0.034, 12, 9), KENS.blue.c, 0, 0, 0]])), v = V(0, 0, 0); F.want.hands = [undefined, [0.14, 1.12, 0.36]];
     S.par((function* () { for (let t = 0; !F.gone; t += yield) { const u = t % 1.7, k = clamp(u / 0.8), up = u < 0.8 ? 4 * k * (1 - k) : 0; F.want.hands[1][1] = 1.12 + 0.05 * Math.sin(u * 4) * (u < 0.8 ? 1 : 0); F.hand(1, v); ken.position.copy(v); ball.position.copy(v).y += 0.13 + 0.42 * up; F.see(ball.position); } })()); };
-  // Her with a disc, about to go over to Chains with Mo.
-  const holding = F => { const o = S.add(solid([[C(0.105, 0.105, 0.018, 20), 0xe05a3a, 0, 0, 0]])), v = V(0, 0, 0); F.want.hands = [undefined, [0.2, 1.05, 0.34]]; S.par((function* () { for (;;) { F.hand(1, v); o.position.copy(v); o.rotation.set(0.3, 0, 0.2); yield; } })()); };
-  // The square again, from the same place at the same hour, with everybody of her that is there so far. n: which time it is.
-  function* again(n) {
+  // The square again, from the same place at the same hour, with her first time there as well.
+  function* again() {
     const q = q0(), dee = folk('Dee', q.at(-2.9, 1.7).x, q.at(-2.9, 1.7).z, 0), one = hers(q.at(-1.6, 1.4).x, q.at(-1.6, 1.4).z, 0); dee.want.face = D.toward(dee.want.x, dee.want.z, one.want.x, one.want.z); one.want.face = D.toward(one.want.x, one.want.z, dee.want.x, dee.want.z) * 0.5; dee.see(face(one)); dee.want.talk = true; spiking(one);
-    if (n > 2) { const m = q.at(3.7, 2.2), t = q.at(2.6, 1.5), mo = folk('Mo', m.x, m.z, 0), two = hers(t.x, t.z, D.toward(t.x, t.z, m.x, m.z)); mo.want.face = D.toward(m.x, m.z, t.x, t.z); mo.want.talk = true; holding(two); }
     // The one you are, with her back to you, looking on.
-    const y = q.at(0.75, -1.4), me = hers(y.x, y.z, q.yaw); me.see(face(one)); S.wide(true); S.title(W.times[n - 1]); const eye = q.cam(0.6, 2.0, -5.6, q.v(0.2, 1.3, 2)), to = q.v(0.2, 1.35, 2); S.par(S.fade(0, 0.6)); S.par((function* () { yield* S.wait(2.4); S.title(''); murmur('Wren', W.again[n - 2]); S.say(W.again[n - 2], 2.8); })()); yield* S.shot([eye, to, 48], [eye.clone().lerp(to, 0.18), to, 45], 5.6); yield* S.fade(1, 0.35); S.wide(false);
+    const y = q.at(0.75, -1.4), me = hers(y.x, y.z, q.yaw); me.see(face(one)); S.wide(true); S.title(W.times[1]); const eye = q.cam(0.6, 2.0, -5.6, q.v(0.2, 1.3, 2)), to = q.v(0.2, 1.35, 2); S.par(S.fade(0, 0.6)); S.par((function* () { yield* S.wait(2.4); S.title(''); murmur('Wren', W.again); S.say(W.again, 2.8); })()); yield* S.shot([eye, to, 48], [eye.clone().lerp(to, 0.18), to, 45], 5.6); yield* S.fade(1, 0.35); S.wide(false);
   }
 
   // ---- The first time: Dee's kendama. ----
@@ -66,14 +63,14 @@ export function best(D, K, ppl, { fairday, music }) {
   }
   // ---- The second: Mo, and a disc. ----
   function* chain() {
-    yield* again(2); const T = chains.tee, G = chains.basket, e = { x: lerp(T.x, G.x, 0.12), z: lerp(T.z, G.z, 0.12) }, f = D.toward(e.x, e.z, G.x, G.z), c = Math.cos(f), s = Math.sin(f), mo = folk('Mo', e.x + c * 1.5 + s * 1.6, e.z - s * 1.5 + c * 1.6, f + PI), aim = V(G.x, height(G.x, G.z) + 0.95, G.z), E = D.eyes({ ...e, face: f, h: 1.6, pitch: 0, turn: [1.1, 0.6], fov: 50 }), arm = K.hand(YELLOW); K.eyes(E, 0.6); mo.see(E.at); yield* S.fade(0, 0.4);
+    yield* again(); const T = chains.tee, G = chains.basket, e = { x: lerp(T.x, G.x, 0.12), z: lerp(T.z, G.z, 0.12) }, f = D.toward(e.x, e.z, G.x, G.z), c = Math.cos(f), s = Math.sin(f), mo = folk('Mo', e.x + c * 1.5 + s * 1.6, e.z - s * 1.5 + c * 1.6, f + PI), aim = V(G.x, height(G.x, G.z) + 0.95, G.z), E = D.eyes({ ...e, face: f, h: 1.6, pitch: 0, turn: [1.1, 0.6], fov: 50 }), arm = K.hand(YELLOW); K.eyes(E, 0.6); mo.see(E.at); yield* S.fade(0, 0.4);
     const o = S.add(solid([[C(0.105, 0.105, 0.018, 20), 0xe05a3a, 0, 0, 0]])); let on = true; S.par((function* () { while (on) { o.position.copy(E.p(0.2, -0.17, 0.44)); o.quaternion.copy(D.camera.quaternion); o.rotateX(0.25); arm.grip(E.p(0.25, -0.19, 0.4), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.8); yield; } arm.hide(); })());
     yield* talk(E, { Mo: mo }, W.chain); yield* K.turn(E, aim.clone().add(V(0, 0.3, 0)), 0.6, 46); mo.see(aim); yield* S.press(W.throw); on = false; yield; sound.whoosh?.(); const a = o.position.clone(), r = E.r.clone(); for (let t = 0; t < 0.9;) { t += yield; const k = clamp(t / 0.9); o.position.lerpVectors(a, aim, k).addScaledVector(r, 1.1 * Math.sin(k * PI) * (1 - k * 0.4)); o.position.y += 0.5 * Math.sin(k * PI); o.rotation.set(0.08, t * 26, 0.16 * (1 - k)); }
     sound.clank(); for (let i = 0; i < 6; i++) sound.tone({ type: 'triangle', freq: 1700 + 260 * (i * 7 % 5), len: 0.12, vol: 0.05, at: i * 0.05 }); input.rumble(0.7, 0.5, 160); o.position.copy(aim).y -= 0.36; o.rotation.set(0.2, 0, 0.1); mo.do('hop'); yield* S.wait(0.5); mo.see(E.at); yield* talk(E, { Mo: mo }, W.before); yield* S.wait(0.4); yield* S.fade(1, 0.4); E.shut = true; mo.leave();
   }
-  // ---- The third: nobody's free, so up the hill. The long road, stood up. ----
+  // ---- And after it, up the hill. The long road, stood up. ----
   function* road() {
-    yield* again(3); const Q = boards(D, { ...K, from: { bike: () => D.bare ?? {}, you: () => SOMEBODY } }), { kit, look } = state, had = state.skate && { ...state.skate }; S.later(() => { if (had) state.skate = had; else delete state.skate; });
+    const Q = boards(D, { ...K, from: { bike: () => D.bare ?? {}, you: () => SOMEBODY } }), { kit, look } = state, had = state.skate && { ...state.skate }; S.later(() => { if (had) state.skate = had; else delete state.skate; });
     Object.assign(state, { kit: SOMEBODY.kit, look: SOMEBODY.look }); try { Q.on(ROAD.from, 6, 0.4); } finally { Object.assign(state, { kit, look }); }      // (her clothes, only while whoever is on the board is made: they are never saved)
     const roz = Q.roll({ name: 'Roz', ...FOLK.Roz }, { s: ROAD.from + 10, side: -0.4, v: 7 }); let out = 0, said = 0, u = ''; S.par(S.fade(0, 0.5));
     yield* Q.down({ to: ROAD.to, v0: 6, name: W.road, each: (dt, s, v) => {
@@ -84,7 +81,7 @@ export function best(D, K, ppl, { fairday, music }) {
     S.hint(); yield* Q.settle(1.8); yield* S.fade(1, 0.6); Q.off(); roz.away();
   }
   const fair = () => { const about = fairday(), q = q0(), c = q.at(0.3, 1.6); D.show('none'); for (const F of about) if (Math.hypot(F.want.x - c.x, F.want.z - c.z) < 5.4) F.leave(); music(0.045); };      // (the middle of the square is kept for them)
-  // Between one and the next, the night each of her summers ended (august.js): on Lamp Lane, which isn't on this island, so it is a stretch of road here with nothing round it, in the dark.
+  // Between the two, the night her summer ended (august.js): on Lamp Lane, which isn't on this island, so it is a stretch of road here with nothing round it, in the dark.
   const nights = august(D, LANE);
 
   // ---- By the station again: all she can do now; and herself, coming over. ----
@@ -103,8 +100,8 @@ export function best(D, K, ppl, { fairday, music }) {
     yield* talk(E, cast, W.next.slice(0, 2)); sound.horn?.(0.4); yield* S.wait(1.6); yield* talk(E, cast, W.next.slice(2)); yield* S.wait(0.8); yield* S.line(W.new_[0]); F.see(face(other)); yield* S.wait(1.4); F.see(E.at); to = 0; yield* talk(E, cast, W.new_.slice(1)); yield* S.wait(0.8);
     // What you have picked up on the way. (Finn, 2026-12-31: "having gained more perspective on being excited for what's next, reassure her based on what you've learned".)
     yield* talk(E, cast, W.hubs); yield* S.wait(0.8); yield* talk(E, cast, W.planes); yield* S.wait(0.6); yield* talk(E, cast, W.discs); yield* S.wait(0.5); yield* talk(E, cast, W.pim); yield* S.wait(1.4); yield* talk(E, cast, W.fifty); yield* S.wait(1.4);
-    yield* talk(E, cast, W.list); yield* S.wait(0.5); yield* talk(E, cast, W.rain); yield* S.wait(0.6); yield* talk(E, cast, W.yours); yield* S.wait(0.4); yield* S.fade(1, 0.5);
+    yield* talk(E, cast, W.back2); yield* S.wait(0.6); yield* talk(E, cast, W.list); yield* S.wait(0.5); yield* talk(E, cast, W.rain); yield* S.wait(0.6); yield* talk(E, cast, W.yours); yield* S.wait(0.4); yield* S.fade(1, 0.5);
   }
   const day = f => function* () { fair(); yield* f(); };
-  return { day: day(spike), aug1: nights.first, second: day(chain), aug2: nights.second, third: day(road), close };
+  return { day: day(spike), aug1: nights.first, second: day(chain), aug2: function* () {}, third: day(road), close };
 }

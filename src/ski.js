@@ -227,7 +227,7 @@ function one(s, input, dt, world) {
   s.skid += (Math.min(1, Math.max(slid / 2.2, Math.abs(s.swing) * 0.7 * smooth(1, 4, v), washing ? 0.8 : 0)) - s.skid) * Math.min(1, 12 * dt);
 
   // Along them.
-  const top = mix(SKI.skate[1], SKI.skate[0], smooth(0.05, 0.2, -up)), fast = smooth(top * 0.75, top, v);
+  const top = mix(SKI.skate[1], SKI.skate[0], smooth(0.05, 0.2, -up)) * (s.strong?.[1] ?? 1), fast = smooth(top * 0.75, top, v);
   s.tuck += ((Math.max(go * fast, clamp(input.low || 0, 0, 1) * smooth(1, 3, v)) * (1 - thrown)) - s.tuck) * Math.min(1, 4 * dt);
   let drag = SKI.friction * (s.wax ?? 1) * g * (ice ? 0.35 : 1);
   drag += s.deep * g * (mix(SKI.plough[0], SKI.plough[1] / K.float, s.float / (s.deep || 1)) + 0.045 * Math.max(0, s.fore));   // soft snow: a plod, till there is speed enough to float
@@ -237,7 +237,7 @@ function one(s, input, dt, world) {
   drag += mix(SKI.air, SKI.tucked, s.tuck) * v * v;
   let push = 0;
   if (go > 0.05 && v < top && !thrown) {                                 // skating, or with a hill in the way a herringbone: strides, each a push
-    const strength = Math.min(4.6, SKI.push / Math.max(0.9, v)) * go * (1 - smooth(top * 0.75, top, v)) * (s.back ? 0.5 : 1);
+    const strength = Math.min(4.6, SKI.push / Math.max(0.9, v)) * (s.strong?.[0] ?? 1) * go * (1 - smooth(top * 0.75, top, v)) * (s.back ? 0.5 : 1);
     const foot = Math.floor(s.stride); s.skate += (1 - smooth(top * 0.8, top, v) - s.skate) * Math.min(1, 6 * dt); s.stride += dt * strideRate(v);   // quick short steps to get going, then long ones
     if (Math.floor(s.stride) !== foot) say(s, 'stride', { hard: s.skate });
     push = strength * (0.75 + 0.5 * Math.abs(Math.sin(s.stride * Math.PI)));

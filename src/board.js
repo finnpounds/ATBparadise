@@ -31,6 +31,7 @@ export const WHEELS = {
   // lets go easily on asphalt, rolls slower and rattles.
   cruiser: { name: 'Cruiser', says: '65 mm, 78a. Soft and grippy, rolls over anything, drifts more than it slides.', grip: 1.25, slide: 0.78, peak: 8 * D, ease: 1.7 },
   park: { name: 'Park', says: '54 mm, 99a. Small and hard: quick to push, easy to powerslide, slow on rough road.', grip: 0.90, slide: 0.52, peak: 9 * D, ease: 2.8, roll: 0.022 },
+  mountain: { name: 'Mountain', says: '8 inch tires with air in them. Roll over anything, hold on dirt, drift on grass.', grip: 1.12, slide: 0.70, peak: 9 * D, ease: 2.6, roll: 0.017 },      // (all guesses)
   race: { name: 'Race', says: '73 mm, 76a, square lips, fresh skin. Holds hard, lets go late and all at once, stops you fast.', grip: 1.66, slide: 0.99, peak: 5.5 * D, ease: 0.9 },
 };
 
@@ -47,7 +48,8 @@ export const BOARD = {
   twist: 170,                    // N m the rider can put through the feet (guess)
   reach: 96 * D,                 // the slide stick right over: square across the road, and a touch more
   foot: 0.27,                    // g a dragged sole takes off (guess)
-  push: 3.0, pushTop: 12.5,       // m/s a push gives; the speed (28 mph) past which there is nothing to push on (2.18 and 17 mph until Finn, 2026-12-29: "make it so you can push even harder in the game, up to a much higher speed"; 1.5 in 0.62 s until 2026-12-28: the same speed held down, in longer pushes; 1.15 and 15 mph until Finn found it slow)
+  // m/s a push gives; the speed (28 mph) up to which it gives most of it, fading past that (pushed). 3.0 until Finn, 2026-12-31: "you should be able to push like way more"
+  push: 3.4, pushTop: 12.5,       // (before that 2.18 and 17 mph until Finn, 2026-12-29: "make it so you can push even harder in the game, up to a much higher speed"; 1.5 in 0.62 s until 2026-12-28: the same speed held down, in longer pushes; 1.15 and 15 mph until Finn found it slow)
   wobble: 3.4,                   // Hz
   loose: 32.4, rear0: 46 * D,      // m/s where stood-up trucks begin to wobble (see LOOSE), with the rear truck at this angle
   pop: 0.2,                      // m an ollie lifts the wheels (Finn, 2026-12-28: "option to ollie and manual on longboard"; none until then). Off a flat deck with no tail: a guess
@@ -73,7 +75,18 @@ export const BOARDS = {
     wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 20.9, yaw: 2.3, twist: 150, tricks: true, pop: 0.50, spin: 5.2, pushTop: 11.6, round: 1.3, swing: 1.3 },
   park: { name: 'Park board', says: 'A 32 inch popsicle on small hard wheels. Pops highest, flips and spins easily, twitchy past 35 mph.', wheels: ['park'],
     wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 16.2, yaw: 1.5, twist: 130, tricks: true, pop: 0.80, spin: 7.5, pushTop: 10.7, round: 2.4, swing: 2.4 },
+  // The mountain board (Finn, 2026-12-31: "maybe put a mountain board in there or something"): `fat` tyres with air in them, so it rolls on anything but water
+  // (boardground.js FAT), slower than the others on pavement and than a bike anywhere. Long and heavy, with straps. Every number a guess.
+  mountain: { name: 'Mountain board', says: 'Air in its tires and straps for your feet: dirt, gravel and grass are all road to it. Slower than the others on pavement.', wheels: ['mountain'], fat: true,
+    wheelbase: 0.94, front: 35 * D, rear: 35 * D, rear0: 35 * D, leanMax: 0.42, loose: 26, yaw: 4.2, twist: 210, tricks: false, pop: 0.45, spin: 4.2, slam: 8, push: 3.0, pushTop: 8.8, round: 1.5, swing: 1.2 },
 };
+// Off the pavement, to small hard wheels: [drag in m/s², more of it per m/s, the share of the wheels' grip left, the speed in m/s past which they stop dead
+// and you do not]. Until 2026-12-31 everything was the grass's 4 + 0.3v with no pushing in it; Finn: "you should kind of like always be able to push". (Guesses.)
+export const OFF = { grass: [2.4, 0.3, 0.35, 3.5], dirt: [1, 0.25, 0.5, 7], gravel: [1.7, 0.3, 0.4, 5], rock: [0.5, 0.1, 0.8, 9], wetsand: [1.5, 0.3, 0.4, 5], ice: [0.2, 0, 0.12, 9], sand: [3.2, 0.4, 0.35, 3.5], mud: [3.2, 0.4, 0.35, 3.5], water: [4, 0.3, 0.35, 3.5] };
+const offAt = (b, hill) => OFF[hill.free && hill.surface?.(b.x, b.z)] ?? OFF.grass;
+// What is left of a push at speed v, as a share: most of it up to pushTop, less and less past it, never nothing. In soft ground it fades out short of the
+// speed that would throw you.
+export const pushed = (v, top, off) => { const q = v / top; return (q < 1 ? 1 - 0.7 * q * q : 0.3 / q ** 4) * (off ? clamp((0.85 * off[3] - v) / 1.2, 0, 1) : 1); };
 export const POP = { flip: 0.40, shove: 0.36 };   // s a kickflip or a shove-it takes to come round (guesses: a flip is caught at about the top of an ollie)
 
 // One push, from stepping off the deck to stepping on again or swinging into the next, seconds. The foot is on the road from 0.14 s in (boardlook.js pushAt).
@@ -162,7 +175,7 @@ export function step(b, i, dt, hill, feel = FEEL) {
   const v = speed(b);
   if (hill.free) {                                   // open ground (boardground.js): no road to be on or off, only what is hard enough to roll on
     b.v = v; if (!b.fall) b.top = Math.max(b.top, v);
-    if (!b.air && !b.rail && !hill.hard(b.x, b.z)) { b.grass += dt; if (!b.fall && v > 3.5 && b.grass > 0.12) fell(b, 'grass'); } else b.grass = 0;
+    if (!b.air && !b.rail && !hill.hard(b.x, b.z)) { b.grass += dt; if (!b.fall && v > offAt(b, hill)[3] && b.grass > 0.12) fell(b, 'grass'); } else b.grass = 0;
     return b;
   }
   const f = hill.find(b.x, b.z, b.s), q = hill.at(f.s);
@@ -316,8 +329,8 @@ function lift(b, i, dt, hill, feel, v) {
   }                     // (you are ready for the ground you come down on)
   if (b.sure && ((b.flipDir && b.flip < 0.86) || (b.shoveDir && b.shove < 0.86))) { b.flipDir = b.shoveDir = 0; b.trick = null; b.vx *= b.sure.flat; b.vz *= b.sure.flat; }        // (b.sure: the skill called Rubber bones, tumble.js; no trick for it, and some speed gone)
   if ((b.flipDir && b.flip < 0.86) || (b.shoveDir && b.shove < 0.86)) { b.flipDir = b.shoveDir = 0; fell(b, 'flip'); return true; }   // the board was not round yet
-  if (b.soft) { const v = Math.hypot(b.vx, b.vz) || 1, k = 1 + 0.5 * down / v; b.vx *= k; b.vz *= k; b.soft = false; }      // the board that comes under you as you fall (skating.js catch): the drop is not a slam, half of it is speed
-  else if (!b.sure && (free ? down > 5.6 : fellFrom > 1.5)) { fell(b, 'slam'); return true; }
+  if (b.soft) { const v = Math.hypot(b.vx, b.vz) || 1, k = b.soft === 'plain' ? 1 : 1 + 0.5 * down / v; b.vx *= k; b.vz *= k; b.soft = false; }      // the board that comes under you as you fall (skating.js catch): the drop is not a slam, half of it is speed (plain: switched to in the air, hotswap.js, it is only not a slam)
+  else if (!b.sure && (free ? down > (B.slam ?? 5.6) : fellFrom > 1.5)) { fell(b, 'slam'); return true; }
   if (b.shoveDir) b.tailFirst = !b.tailFirst;
   const spun = Math.round(Math.abs(b.turned) / Math.PI) * 180;
   const name = [spun ? `${spun}` : '', T.flip ? ((T.flip > 0) !== b.goofy ? 'kickflip' : 'heelflip') : T.shove ? 'shove-it' : T.butter ? (T.butter > 0 ? 'nose butter' : 'tail butter') : T.pop ? 'ollie' : 'drop'].filter(Boolean).join(' ');
@@ -329,7 +342,7 @@ function lift(b, i, dt, hill, feel, v) {
 function sub(b, i, dt, hill, feel) {
   const B = b.kit, W = b.W, v = speed(b), free = hill.free, p = free ? hill.at(b.x, b.z, b) : hill.at(b.s);
   if (v > 0.6) b.chi = Math.atan2(b.vx, b.vz);
-  const tx = Math.sin(p.h), tz = Math.cos(p.h), offRoad = free ? !hill.hard(b.x, b.z) : Math.abs(b.side) > HALF + SHOULDER, pull = free && b.air ? 0 : G * (p.pull ?? 1);     // (in the air over open ground, the ground under you is not pulling you anywhere)
+  const tx = Math.sin(p.h), tz = Math.cos(p.h), offRoad = free ? !hill.hard(b.x, b.z) : Math.abs(b.side) > HALF + SHOULDER, off = offRoad ? offAt(b, hill) : null, pull = free && b.air ? 0 : G * (p.pull ?? 1);     // (in the air over open ground, the ground under you is not pulling you anywhere)
 
   // On a rail or a ledge: along it till it ends, you step off it, or you pop off it.
   if (b.rail && !b.fall) {
@@ -424,9 +437,9 @@ function sub(b, i, dt, hill, feel) {
   // How you stand. The tuck comes up for a slide; low in a slide is a glove on the road.
   b.tuck = near(b.tuck, b.out || i.brake > 0.3 || b.pushT > 0 ? 0 : i.tuck, 5.5, dt);      // up out of it to push, or to put a foot down
   // A glove down in a carve (Finn, 2026-12-29: "a button to put a glove down. so you can be in a tuck, and then press a button to put a glove down, and
-  // then that makes you corner harder"; "and you can kick out a little from there if needed"): the push button, when you are low (L2) or going too fast to
-  // push. The hand on the road lets you hang further inside: the stick's turn goes up by HAND of the wheels' grip, so right over is close to all of it.
-  b.hand = !!(i.glove || i.push && v > 4 && (i.tuck > 0.3 || Math.abs(b.vx * Math.sin(b.h) + b.vz * Math.cos(b.h)) >= B.pushTop)) && !b.air && b.foot < 0.2 && !(b.pushT > 0) && !offRoad;
+  // then that makes you corner harder"; "and you can kick out a little from there if needed"): the push button, when you are low (L2) or leaning with more
+  // speed on than a push is made for (pushTop); stood up straight it is a push at any speed. The hand on the road lets you hang further inside: the stick's turn goes up by HAND of the wheels' grip, so right over is close to all of it.
+  b.hand = !!(i.glove || i.push && v > 4 && (i.tuck > 0.3 || Math.abs(i.lean) > (b.hand ? 0.2 : 0.4) && Math.abs(b.vx * Math.sin(b.h) + b.vz * Math.cos(b.h)) >= B.pushTop)) && !b.air && b.foot < 0.2 && !(b.pushT > 0) && !offRoad;
   b.glove = near(b.glove, b.out && i.tuck > 0.4 || b.hand ? 1 : 0, 7, dt);
   // A press: your weight on one truck and the other end of the board up off the road. On the tail it is a manual, on the nose a nose manual; turned
   // while you hold it, a butter. The truck in the air steers nothing, so the board comes round easily under you.
@@ -471,14 +484,14 @@ function sub(b, i, dt, hill, feel) {
   // The wheels. Each axle is steered by the lean, and pushes along itself against being dragged that way. Your weight sits between the trucks by its share
   // on each, and the front wheels take a touch more slip to give their all, so the board pushes wide before it spins: it is steady by itself.
   let Fx = 0, Fz = 0, torque = 0, slipping = 0;
-  const dry = 1 - WET * (b.wet = !free && hill.wetAt && !b.air ? hill.wetAt(b.s, b.side) : 0);
+  const dry = 1 - WET * (b.wet = !free && hill.wetAt && !b.air ? hill.wetAt(b.s, b.side) : 0), keeps = free && p.hold || 1;
   const weight = B.mass * G * (b.unweight > 0 ? 0.45 : 1) * (free && b.air ? 0 : p.load ?? 1), share0 = 0.5 + 0.08 * b.tuck, share = share0 + (1 - share0) * Math.max(0, b.press) - share0 * Math.max(0, -b.press);
   for (let k = 0; k < 2; k++) {
     const at = (k ? -share : 1 - share) * B.wheelbase, peak = W.peak * (k ? 1 : SOFT), steer = (k ? -1 : 1) * Math.atan(Math.tan(k ? B.rear : B.front) * sinLean);
     const cs = Math.cos(steer), sn = Math.sin(steer), wl = w + b.r * at;
     const rolling = Math.abs(u * cs + wl * sn) + 0.6, slip = -u * sn + wl * cs, a = Math.atan2(Math.abs(slip), rolling);
     const beyond = Math.max(0, Math.abs(slip) - rolling * Math.tan(peak));
-    const mu = (W.slide * feel.slide + (W.grip * feel.grip - W.slide * feel.slide) * Math.exp(-beyond / W.ease)) * dry;
+    const mu = (W.slide * feel.slide + (W.grip * feel.grip - W.slide * feel.slide) * Math.exp(-beyond / W.ease)) * dry * keeps;
     const used = a < peak ? Math.sin(Math.PI / 2 * a / peak) : 1, load = weight * (k ? 1 - share : share);
     const F = -Math.sign(slip) * mu * used * load, nx = -fx * sn + lx * cs, nz = -fz * sn + lz * cs;
     Fx += F * nx; Fz += F * nz; torque += at * F * cs;
@@ -504,7 +517,7 @@ function sub(b, i, dt, hill, feel) {
     const along = (Fx * b.vx + Fz * b.vz) / v, off = Math.abs(Math.sin(wrap(b.h - b.chi))), less = along < 0 && b.out ? (1 - SCRUB) * (1 - clamp(off / Math.sin(75 * D), 0, 1) ** 2) : 0;
     lineX += along * b.vx / v * less / B.mass; lineZ += along * b.vz / v * less / B.mass;
   }
-  if (offRoad) { Fx *= 0.35; Fz *= 0.35; torque *= 0.35; }
+  if (offRoad) { Fx *= off[2]; Fz *= off[2]; torque *= off[2]; }
   if (b.air) Fx = Fz = torque = 0;                                 // nothing to push on
   if (v < 0.4) torque = 0;
 
@@ -515,14 +528,14 @@ function sub(b, i, dt, hill, feel) {
   const air = 0.5 * RHO * area * v / B.mass;
   ax -= air * b.vx; az -= air * b.vz;
   if (v > 0.05) {
-    const drag = b.air ? 0 : (W.roll ?? B.roll) * (p.smooth ? SMOOTH : 1) * G * Math.abs(Math.cos(lead)) + B.foot * G * b.foot * Math.min(1, v / 1.5) + (offRoad ? 4 + 0.3 * v : 0) + 0.04 * G * b.glove;
+    const drag = b.air ? 0 : (W.roll ?? B.roll) * (p.smooth ? SMOOTH : 1) * G * Math.abs(Math.cos(lead)) + B.foot * G * b.foot * Math.min(1, v / 1.5) + (offRoad ? off[0] + off[1] * v : 0) + (free && p.drag || 0) + 0.04 * G * b.glove;
     const take = Math.min(drag, v / dt);
     ax -= b.vx / v * take; az -= b.vz / v * take;
   }
   b.pushAgain = !!i.push;                              // (for the drawing: the foot swings on into the next push, or back to the deck)
   if (b.pushT > 0) b.pushT -= dt;
-  else if (i.push && !b.hand && Math.abs(u) < B.pushTop && !b.out && b.foot < 0.2 && !offRoad && !b.air && !(i.crouch > 0.3)) { b.pushT = PUSH; b.events.push({ push: true }); }
-  if (b.pushT > PUSH - 0.42 && b.pushT < PUSH - 0.1) { const a = B.push / 0.32 * (1 - (v / B.pushTop) ** 2 * 0.7) * (sw ? -1 : 1); ax += fx * a; az += fz * a; }
+  else if (i.push && !b.hand && !b.out && b.foot < 0.2 && !b.air && !(i.crouch > 0.3)) { b.pushT = PUSH; b.events.push({ push: true }); }
+  if (b.pushT > PUSH - 0.42 && b.pushT < PUSH - 0.1) { const a = B.push * (b.strong?.[0] ?? 1) / 0.32 * pushed(v, B.pushTop * (b.strong?.[1] ?? 1) * (free && p.hold || 1), off) * (sw ? -1 : 1);   /* (strong: how strong your legs have got, skating.js) */ ax += fx * a; az += fz * a; }
 
   b.turnRate = v > 1 ? (b.vx * az - b.vz * ax) / (v * v) * -1 : 0;        // how fast the way it is going is turning (+ left)
   b.vx += ax * dt; b.vz += az * dt;

@@ -75,7 +75,7 @@ export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN, who = PE
   S.hint(); guide.off(); for (let u = 0; u < 1.5 && Math.hypot(b.vx, b.vz) > 0.3;) { const dt = yield; u += dt; D.ride(dt, { still: true }); D.chase(dt); } D.hush(); D.buttons(null); yield* S.fade(1, 0.45);
 
   // ---- Clearing it. ----
-  D.show('none'); fill.intensity = 1.5; const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.55, pitch: -0.12, turn: [1, 0.6], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); dot.see(V(q.at(0, 4).x, LEVEL, q.at(0, 4).z)); yield* S.fade(0, 0.5); yield* S.wait(1); yield* talk(E, cast, STREET.dot); const low = V(mud.x, LEVEL, mud.z); dot.see(low); yield* K.turn(E, low, 0.7, 48);
+  D.show('none'); fill.intensity = 1.5; const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.55, pitch: -0.12, turn: [1, 0.6], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); dot.see(V(q.at(0, 4).x, LEVEL, q.at(0, 4).z)); yield* S.fade(0, 0.5); yield* S.wait(1); yield* talk(E, cast, STREET.dot); yield* S.wait(0.4); yield* talk(E, cast, STREET.wait); const low = V(mud.x, LEVEL, mud.z); dot.see(low); yield* K.turn(E, low, 0.7, 48);
   for (let i = 0; i < 3; i++) {
     yield* S.press(STREET.pull[i]); const o = leaves[i], from = o.position.clone(), side = q.v(i % 2 ? 1.6 : -1.5, 0.3, 1.4); sound.dip?.(0, 1, 0.5); input.rumble(0.3, 0.4, 120);
     S.par((function* () { for (let t = 0; t < 0.75;) { t += yield; const k = ease(clamp(t / 0.75)); o.position.lerpVectors(from, side, k); o.position.y += 0.45 * Math.sin(k * PI); arm.grip(o.position.clone().add(V(0, 0.05, 0)), E.p(0.42, -0.5, 0.05), V(0, 1, 0), 0.05, 0.6); } arm.hide(); })()); yield* S.wait(0.8);
