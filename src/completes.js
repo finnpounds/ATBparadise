@@ -136,7 +136,7 @@ export function bikes(shop, state) {
   if (!F) return [];
   const W = WORKSHOPS[shop], roll = dice(shop * 947 + restock(state) * 5381 + 29), shape = (KINDS[keeps(W)] ?? BENTS[bentOf(shop)]).condition;
   const deck = cutBikes(state, shop, stockOf(shop), c => PARTS.frame.find(p => p.id === BUILDS.get(c.id).frame)).map(c => ({ c, k: roll() - (c.always && W.kind === 'shop' ? 1 : 0), seed: Math.floor(roll() * 2 ** 31) })).sort((a, b) => a.k - b.k);
-  const mine = id => id in state.owned.frame || id in (state.bin?.frame ?? {}) || (state.garage ?? []).some(b => b.build.frame === id);
+  const mine = id => id in state.owned.frame || (state.garage ?? []).some(b => b.build.frame === id);
   const out = [];
   let left = F.n;
   for (const { c, seed } of deck) {

@@ -196,21 +196,6 @@ for (const id of Object.keys(VENUES)) routeTo(id);
 export function* readyWay(id, at) { VENUES[id] ??= { name: 'hanging out', spots: [at], each: Infinity, hub: true }; if (!NEXT[id]) yield* finding(id); }
 // A stuck drawbridge has been freed: every way is worked out again, when next wanted, with the road over it.
 export function replan() { for (const id in NEXT) delete NEXT[id]; }
-// A way in to (x, z) over the paths from about `len` metres off along them (mail.js's messenger): the farthest spot in a straight
-// line among those that far along, then the paths to the point nearest (x, z), then straight across to it. [[x, z]...] or null.
-export function inbound(x, z, len) {
-  const [a, off] = nearestNode(x, z);
-  if (a == null || off > 80) return null;
-  const out = search(a), fits = [];
-  for (const [n, d] of out.dist) { const [px, pz] = xz(n); if (d > len * 0.7 && d < len * 1.3) fits.push([Math.hypot(px - x, pz - z), n]); }
-  if (!fits.length) for (const [n, d] of out.dist) fits.push([d, n]);   // a small island of paths: from its far end
-  fits.sort((p, q) => q[0] - p[0]);
-  const way = walkBack(out.from, a, fits[0][1]);
-  if (!way) return null;
-  const pts = way.reverse().map(xz);
-  if (off > 1.5) pts.push([x, z]);
-  return pts;
-}
 // The way over the paths from near (ax, az) to near (bx, bz): [[x, z, surface]...] from the path point nearest a to the one
 // nearest b, or null if either is more than `off` metres from a path or the paths don't join (quests.js: Kai's hill climb).
 export function routeBetween(ax, az, bx, bz, off = 80) {

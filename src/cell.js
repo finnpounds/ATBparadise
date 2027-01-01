@@ -144,11 +144,11 @@ export function createCell({ renderer, sound, state, save, toast, who, calls, cl
     home: () => ({ head: `${clock()}<small>${dusk() ? 'golden hour' : 'no plans'}</small>`, rows: [
       { html: '<u>🎞️</u>Wheels', go: () => go('wheels') }, { html: '<u>📦</u>Long Tail Parts', go: () => go('shop') },
       { html: '<u>📞</u>Calls', go: () => go('calls') }, { html: watched(state).mute ? '<u>🔕</u>Sound off' : '<u>🔔</u>Sound on', go() { const W = watched(state); W.mute = !W.mute; save(); fx('ding'); } }] }),
-    calls: () => ({ head: 'Calls', rows: calls().map(r => ({ html: `<span>${r.label}<small>${r.note ?? ''}</small></span>`, go() { if (r.dead) { toast(r.note, 4); return; } hide(); r.go(); } })) }),
+    calls: () => ({ head: 'Calls', rows: (calls().length ? calls() : [{ label: 'Nobody to call', note: 'They all said they’d rather see you in person', dead: true }]).map(r => ({ html: `<span>${r.label}<small>${r.note ?? ''}</small></span>`, go() { if (r.dead) { toast(r.note, 4); return; } hide(); r.go(); } })) }),
     shop: () => {
       const on = parcels(state), list = listing(state);
       return { head: `Long Tail Parts<small>${state.caps} caps · new things most days · Larry’s in most days</small>`, pics: list, rows: [
-        ...on.map(o => ({ html: `${img(o)}<span>${o.name}<small class="yes">${o.says}</small></span>`, go: () => toast(`${o.name}: ${o.says}. It goes to your shelf at home when it comes.`, 3.5) })),
+        ...on.map(o => ({ html: `${img(o)}<span>${o.name}<small class="yes">${o.says}</small></span>`, go: () => toast(`${o.name}: ${o.says}. It goes with your parts when it comes.`, 3.5) })),
         ...list.map(o => ({ html: `${img(o)}<span>${o.name}<small>${thing(o.slot)}, ${cond(o.condition)}</small></span><em>${o.price}</em>`, go() { item = o; go('item'); } }))] };
     },
     item: () => ({ head: `${item.name}<small>${thing(item.slot)}, ${cond(item.condition)}</small>`, pics: [item], big: item, rows: [

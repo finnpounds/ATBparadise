@@ -103,9 +103,9 @@ export function staples(shop, state) {
 }
 
 // ---- The bike in your stand ----
-// Whether you have a copy of a part to spare for the bike on this frame: in My parts and not on the bike you ride (or a second copy at
-// home), or in the bin, and not set aside for another build.
-const spare = (state, s, id, frame) => { const from = source(state, s, id)?.from; return !asideFor(state, s, id, frame) && (from === 'bin' || (from === 'mine' && (!onBike(state).some(([t, u]) => pile(t) === pile(s) && u === id) || dupes(state).some(([t, u]) => t === pile(s) && u === id)))); };
+// Whether you have a copy of a part to spare for the bike on this frame: in My parts and not on the bike you ride (or a second copy),
+// and not set aside for another build.
+const spare = (state, s, id, frame) => { const from = source(state, s, id)?.from; return !asideFor(state, s, id, frame) && from === 'mine' && (!onBike(state).some(([t, u]) => pile(t) === pile(s) && u === id) || dupes(state).some(([t, u]) => t === pile(s) && u === id)); };
 // { bike, at } for one of your builds, or null. at is the bike with the parts set aside for it counted as on, so the next one you pick goes with those.
 export function runFor(state, bike = waiting(state)) {
   if (!bike) return null;
@@ -142,7 +142,7 @@ export function badly(at, slot, id) {
 // no common item suits (a fat bike's wheels, say) is met by the bike shop, which has the plainest part that does go on got in (here for you).
 const planned = new Map();   // the last few answers: one for each build you have going, and each shop
 export function plan(state, at, shop = -1) {
-  const of = JSON.stringify([at.build, at.off, shop, state.owned, state.build, state.dupes ?? 0, state.bin ?? 0, state.aside ?? 0, state.sized ?? 0, (state.garage ?? []).map(b => [b.build.frame, b.parts.length, b.rode])]);
+  const of = JSON.stringify([at.build, at.off, shop, state.owned, state.build, state.dupes ?? 0, state.aside ?? 0, state.sized ?? 0, (state.garage ?? []).map(b => [b.build.frame, b.parts.length, b.rode])]);
   if (planned.has(of)) return planned.get(of);
   const list = [], done = new Set();
   const town = [...TOWN].sort((a, b) => (b === shop) - (a === shop));

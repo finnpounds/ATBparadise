@@ -15,9 +15,8 @@ import { lamp, still, bakeFlat } from './partMesh.js';
 import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
-import { packed, lashed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
+import { packed, lashed, weight, laden, carryHome, dropOff, settle } from './packing.js';
 import { tick as postIn } from './mailorder.js';
-import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
 import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf, remarkOn } from './apparel.js';
 // A rider's clothes and looks as the colours the simpler figures are drawn in (paintball, boats, gliders).
@@ -60,7 +59,7 @@ import { createFeelCard } from './feelcard.js';
 import { createHold, createWayOut } from './wayout.js';
 import { KEN_CARD } from './kenfeel.js';
 import { tune as tuneKen } from './kendama.js';
-import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
+import { worth, sell as sellBike, hang, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -1661,12 +1660,13 @@ function* buildYard(i) {
   return { g, keeper, bikes: [[sale[0] ?? RIGS[i % RIGS.length], w.stand, 'in the stand'], [sale[1] ?? RIGS[(i + 3) % RIGS.length], w.parked, 'by the wall']], who: { me: keeper, name: w.name, x, z, shop: true, facing: keeper.rotation.y } };
 }
 // Your shed yard, along the garage's front wall (world.GARAGE.shed): a workbench with a vise and a pegboard, milk crates
-// holding what is in the parts bin, a repair stand with the bike you stored last, a couch, a cooler and a fire drum, and
-// string lights under the eaves that glow from dusk. Built as the rider nears, and again when the bin or the garage changes.
+// holding your second copies of parts, a repair stand with the bike you stored last, a couch, a cooler and a fire drum, and
+// string lights under the eaves that glow from dusk. Built as the rider nears, and again when those or the garage change.
 let shed = null;
 // The yard and the house behind it are the co-op house (Finn, 2026-12-30: "like the co-op house where you can stay or sleep. And there's all the bikes and the fire
 // and the chilling space on like all the islands"): one on every island, told and named the same everywhere, but in the long story and the told ones, where it is your own shed.
-const coop = () => BARE || !SECOND && !repairs.on(state), homeName = () => coop() ? 'the co-op house' : 'your garage';
+// (Not repairs.on: open Explore counts as on, with every order done, wherever an island has a chapter, and the house was "your shed" on those until 2027-01-01.)
+const coop = () => BARE || !SECOND && !LONG, homeName = () => coop() ? 'the co-op house' : 'your garage';
 const HOUSE_BIKES = 3, houseRow = kept => coop() ? Math.max(kept, HOUSE_BIKES) : kept;      // with few of your own in the row, the house's own bikes fill it up to this many
 let coopBoard = null;
 function coopSign() {
@@ -1694,10 +1694,10 @@ function buildShed() {
   box(1.6, 0.8, 0.02, 0xb58d5a, 0, 1.45, -0.3, bench);                                   // pegboard
   for (let k = 0; k < 7; k++) box(0.03, 0.18 + (k % 3) * 0.06, 0.02, [0xd23b2a, 0x9ca3af, 0x2f5d8a, 0xe8b53a][k % 4], -0.66 + k * 0.22, 1.42, -0.28, bench);
   box(0.3, 0.12, 0.2, 0xd23b2a, -0.6, 0.99, 0.05, bench);                                // a toolbox
-  // The parts bin: milk crates, the binned parts in and on them.
-  const crates = place(S.crates, out), inBin = binned(state);
+  // Milk crates, the last few duplicates (spares.js) in and on them.
+  const crates = place(S.crates, out), spare = state.dupes ?? [];
   [[-0.2, 0.17], [0.2, 0.17], [0, 0.51]].forEach(([x, y], k) => box(0.36, 0.32, 0.36, [0x2f6fa8, 0xd23b2a, 0x2f6fa8][k], x, y, 0, crates));
-  inBin.slice(-4).forEach(([slot, id], k) => {
+  spare.slice(-4).forEach(([slot, id], k) => {
     const m = buildItem(slot, PARTS[slot].find(q => q.id === id) ?? {});
     m.scale.setScalar(0.45);
     m.position.set([-0.2, 0.2, 0, -0.05][k], [0.36, 0.36, 0.69, 0.75][k], [0, 0, 0, 0.05][k]);
@@ -1785,7 +1785,7 @@ function buildShed() {
   return { g, bulbs, embers, todo, key: shedKey() };
 }
 const SHOWN = 8;   // kept bikes drawn at home: one in the stand, seven in the row
-const shedKey = () => `${coop()}|${binned(state).length}|${state.garage?.length ?? 0}|${(state.garage ?? []).slice(-SHOWN).map(q => q.build.frame + (q.build.paint ?? '') + q.parts.length).join()}|${framePile(state).slice(-5).join()}`;
+const shedKey = () => `${coop()}|${(state.dupes ?? []).slice(-4).join()}|${state.garage?.length ?? 0}|${(state.garage ?? []).slice(-SHOWN).map(q => q.build.frame + (q.build.paint ?? '') + q.parts.length).join()}|${framePile(state).slice(-5).join()}`;
 function updateShed(H = here()) {
   const far = Math.hypot(world.GARAGE.x - H.x, world.GARAGE.z - H.z);
   if (shed) shed.g.visible = far < 200;      // from the far side of town it is a few dots
@@ -2744,8 +2744,8 @@ function dock(h) {
 const farAt = (x, z) => { if (SECOND) return -1; const i = FAR.findIndex(h => Math.hypot(h.x - x, h.z - z) < 7); return i >= 0 ? i : farHelis.find(h => byHull(h, x, z))?.far ?? -1; };
 const farHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? farAt(bike.x, bike.z) : -1;
 const farCard = i => activities.menu(`${FAR[i].name}: the far station`, crossings(FAR[i].name));
-// ---- Sending finds home (mail.js): the post office in town, blue boxes by the trails, and the phone, which calls a bike
-// messenger out to wherever you are, and the helicopter (helicall.js). ----
+// ---- The post office in town (parcels and errands start there) and the blue mailboxes by the trails, which are looks only but for Linnet's job (newfolk.js). Finds
+// were mailed home from them, or went with a bike messenger, until 2027-01-01. ----
 {
   const mat = c => new THREE.MeshLambertMaterial({ color: c });
   const box = (w, h, d, c, x, y, z, yaw = 0, g = scene) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.rotation.y = yaw; m.castShadow = true; g.add(m); return m; };
@@ -2769,7 +2769,7 @@ const farCard = i => activities.menu(`${FAR[i].name}: the far station`, crossing
     const [fx, fz] = P.face, [dx, dz] = P.door, yaw = Math.atan2(fx, fz), y = world.height(dx, dz);
     const c = document.createElement('canvas'); c.width = 512; c.height = 96;
     const g = c.getContext('2d'); g.fillStyle = '#1d3f8f'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = 'bold 40px Georgia, serif';
-    g.textAlign = 'center'; g.fillText(P.name.toUpperCase().replace(' POST OFFICE', ''), 256, 46); g.font = 'bold 26px Georgia, serif'; g.fillStyle = '#facc15'; g.fillText('POST OFFICE · MAIL IT HOME', 256, 82);
+    g.textAlign = 'center'; g.fillText(P.name.toUpperCase().replace(' POST OFFICE', ''), 256, 46); g.font = 'bold 26px Georgia, serif'; g.fillStyle = '#facc15'; g.fillText('POST OFFICE', 256, 82);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.75), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
     sign.position.set(dx + fx * 0.06, y + 2.55, dz + fz * 0.06); sign.rotation.y = yaw; scene.add(sign);
     box(1.2, 2.1, 0.06, 0x3b2a1a, dx + fx * 0.03, y + 1.05, dz + fz * 0.03, yaw);   // the door
@@ -2777,17 +2777,6 @@ const farCard = i => activities.menu(`${FAR[i].name}: the far station`, crossing
     mailbox(dx + fx * 0.6 + side[0] * 1.7, dz + fz * 0.6 + side[1] * 1.7, yaw);
   }
 }
-// The counter window or a box: one card, the load sent home.
-function openPost(spot) {
-  const how = spot.kind === 'post' ? 'post' : 'box', o = mailOffer(state, how);
-  activities.menu(`${spot.name} · ${state.caps} caps`, [{ label: 'Mail your finds home', note: o.note, go() {
-    const sent = loadWords(state), n = mailPost(state, how);
-    if (n) { sound.pickup?.(); toast(`Mailed ${sent} home: the bike is lighter.`, 4); save(); stackLoad(); }
-    else toast(o.note, 3);
-  } }]);
-}
-// The phone: call a messenger out, or find the nearest place to post from.
-let messenger = null, courier = null;
 // Off the bike it comes out in your hand (cell.js); from the saddle it is a card, and Wheels and the parts shop get you off first.
 function phone() {
   if (Math.hypot(bike.vx, bike.vz) > 2 && !activities.standing()) { toast('Stop to use the phone.', 2.5); return; }
@@ -2798,54 +2787,19 @@ function phone() {
 // Who can be rung. dead: a row that only says why not.
 function calls() {
   if (!repairs.fixed(state, 'phone')) return [{ label: 'No signal for calls', note: 'The line goes through the phone box, and it has no handset.', dead: true, go() { toast('No answer. The line goes through the phone box, and it has no handset.', 4); } }];
-  const at = activities.standing() ?? bike, o = mailOffer(state, 'messenger'), near = nearestMail(at.x, at.z);
-  const busy = messenger && messenger.phase !== 'gone';
-  return [
-    ...(BARE && !state.settings.storyTravel ? [] : flying.phoneRows(at, () => activities.phoned())),   // in Story it comes with "fast travel", which is off till you ask for it (Finn, 2026-12-28)
-    { label: busy ? `${MESSENGER.name} is ${messenger.phase === 'coming' ? 'on the way' : 'here'}` : `Call a bike messenger (${MAIL_PRICE.messenger} caps)`,
-      note: busy ? (messenger.phase === 'coming' ? `About ${messenger.eta()} s out. Wait where you called from.` : 'Ride or walk up to them.') : o.ok ? `${MESSENGER.name} from ${MESSENGER.outfit} rides out, takes your ${o.note.replace(/ ·.*/, '')}` : o.note,
-      go() {
-        if (busy) return;
-        if (!o.ok) { toast(o.note, 3); return; }
-        const m = callMessenger(state, at.x, at.z);
-        if (!m) { toast(`${MESSENGER.outfit}: “Can't get a bike out to you there. Get to a trail and call back.”`, 5); return; }
-        messenger = m; activities.phoned();
-        speak(MESSENGER.name, MESSENGER.outfit, `“On my way, about ${m.eta()} seconds. Stay put.” ${MAIL_PRICE.messenger} caps when they take it.`, 6);
-      } },
-    ...(near ? [{ label: `Nearest ${near.kind === 'post' ? 'post office' : 'mailbox'}: ${US.far(Math.hypot(near.x - at.x, near.z - at.z))} ${compass(near.x - at.x, near.z - at.z)}`,
-      note: `Mark it as the waypoint · ${near.kind === 'post' ? 'free' : `${MAIL_PRICE.box} cap`} to mail finds home`, go() { setWaypoint({ x: near.x, z: near.z, mine: true }); save(); toast('Waypoint set.', 2); } }] : []),
-  ];
+  return BARE && !state.settings.storyTravel ? [] : flying.phoneRows(activities.standing() ?? bike, () => activities.phoned());   // in Story it comes with "fast travel", which is off till you ask for it (Finn, 2026-12-28)
 }
-// The messenger: rides in on a track bike with a bag on their back, waits, takes the load, rides off.
-function messengerFrame(dt) {
-  for (const p of postIn(state, dt)) { take(p.slot, p.id, p.condition, true, 'came in the post from Long Tail Parts'); sound.pickup?.(); toast(`Post: ${p.name} is on your shelf at home, from Long Tail Parts.`, 6); save(); }
-  if (!messenger) return;
-  const carrying = loadWords(state), me = activities.standing() ?? bike, ev = messenger.tick(dt, me);
-  if (ev === 'here') speak(MESSENGER.name, MESSENGER.outfit, `“Here. Hand it over.” Come up to ${MESSENGER.name}.`, 5);
-  if (ev === 'took') { sound.pickup?.(); toast(`${MESSENGER.name} took ${carrying || 'the lot'} home for ${MAIL_PRICE.messenger} caps.`, 5); save(); stackLoad(); }
-  if (ev === 'gaveup') toast(`${MESSENGER.name}: “Couldn't find you. No charge.”`, 4);
-  if (ev === 'gone' || messenger.phase === 'gone') {
-    if (courier) { scene.remove(courier.g); disposeBike(courier.ride); courier = null; }
-    messenger = null; return;
-  }
-  if (!courier) {
-    const ride = fuse(buildBike(PRESETS[MESSENGER.rig], { who: someone(7), lite: true }), true), g = new THREE.Group();
-    packLoad(ride, [{ key: 'satchel', kind: 'parcel', at: 'back', size: 1, kg: 1 }]);
-    g.add(ride); scene.add(g);
-    courier = { g, ride, pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0 } };
-  }
-  const m = messenger;
-  Object.assign(courier.pose, { x: m.x, y: m.y, z: m.z, heading: m.heading, pitch: m.pitch, lean: 0, steer: 0, crank: m.crank,
-    vx: Math.sin(m.heading) * m.v, vz: Math.cos(m.heading) * m.v, stand: 0 });
-  poseBike(courier.ride, courier.pose, m.v > 0.3, dt);
+// Parts ordered on the phone, as they come (mailorder.js).
+function postFrame(dt) {
+  for (const p of postIn(state, dt)) { take(p.slot, p.id, p.condition, true, 'came in the post from Long Tail Parts'); sound.pickup?.(); toast(`Post: ${p.name}, from Long Tail Parts. It's with your parts.`, 6); save(); }
 }
 // The bridges that raise and lower (drawbridges.js), wherever you are and whatever you're doing: a span opens only with nobody on it (you, your bike,
-// other riders, friends, the messenger, the winter crews), and never while you race. Its bell, its gears and the boats' horns are heard from 260 m.
+// other riders, friends, the winter crews), and never while you race. Its bell, its gears and the boats' horns are heard from 260 m.
 const belled = new Set(), drawBeat = [];
 function drawbridgeFrame(dt, now) {
   if (!DRAWS.length) return;
   const at = activities.walker()?.position ?? bike, near = o => DRAWS.some(D => Math.abs(o.x - D.x) < D.br.len && Math.abs(o.z - D.z) < D.br.len);
-  const bodies = [bike, at, ...riders.riders, ...crews.out, ...party.marks(false), ...(messenger ? [messenger] : [])].filter(o => o && near(o)).map(o => [o.x, o.z, o.y]);
+  const bodies = [bike, at, ...riders.riders, ...crews.out, ...party.marks(false)].filter(o => o && near(o)).map(o => [o.x, o.z, o.y]);
   const events = stepDraws(dt, { bodies, you: { x: at.x, z: at.z, sail: boating.on() && boating.sailing() }, hush: !!(sprint || alleycat || activities.racing() || meetups.racing() || dares.run()) });
   for (const { kind, D } of events) {
     if (kind === 'freed' || kind === 'stuck') { replan(); continue; }   // the story's doing: other riders think again
@@ -3572,7 +3526,7 @@ function offerStranger() {
 }
 const stomp = createStomp();
 const activities = createActivities({ homeName: () => coop() ? 'The co-op house' : 'Your shed', ownTrail: (what, at, r) => what === 'signs' ? trailWork.own.signs() : (trailWork.retile(...at, r), trailWork.own.kickers()), myGear: () => myGear(), regear: was => regear(was), boardUnder: w => boardUnder(w), horseUnder: air => horseUnder(air), cameDown: (drop, go) => { if (drop > FALLS.drop) took('drops'); if (fallCan().run) stomp.land(() => { go(Math.min(3, drop * 0.5)); stomped(); }); }, thingTree: SECOND && !BARE ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => !!second?.S.saying || moreSaid(free), next: () => goOn(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
-    marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), snowAt: (x, z) => Math.max(year.snow ?? 0, world.capAt?.(x, z) ?? 0), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
+    marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), boatOffer: (x, z) => boating.offer(x, z), snowAt: (x, z) => Math.max(year.snow ?? 0, world.capAt?.(x, z) ?? 0), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
 const smallPlay = ourTown && world.PIECES.some(p => SMALL[p[0]]) ? (await import('./smallPlay.js')).createSmallPlay({ scene, state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pieces: ourTown.pieces }) : null;
@@ -4510,19 +4464,26 @@ function riderEvents(list) {
   }
 }
 // On foot (Finn, 2026-12-21: "can you interact with everything that you can interact with on the bike, just on foot"): the world
-// goes on as it does while you ride (the riders, the hangouts, the group ride, favours, the messenger, the animals and birds), and
+// goes on as it does while you ride (the riders, the hangouts, the group ride, favours, the animals and birds), and
 // what you walk up to is picked up as if ridden over. You are the one the riders swing round and say hello to.
 function leaveLoad(dt, x, z, v = 0) {
   if ((loadCheck -= dt) <= 0) {
     loadCheck = 0.5;
-    if (state.load?.length && v < 1.5 && (nearWorkshop(x, z) >= 0 || nearGarage(8, x, z))) {
-      const words = loadWords(state); dropOff(state);
-      const at = nearWorkshop(x, z) >= 0 ? world.WORKSHOPS[nearWorkshop(x, z)].name : 'home';
-      toast(`Left ${words} ${at === 'home' ? 'at home' : `at ${at}, to be sent home`}: the bike is lighter.`);
-      save();
-    }
+    if (state.load?.length && v < 1.5 && (nearWorkshop(x, z) >= 0 || nearGarage(8, x, z))) { dropOff(state); save(); }      // the latest finds off the racks: you have them as you did before
+    if (v < 3 && nearGarage(8, x, z)) meetHouse();
     stackLoad();
   }
+}
+// The house, introduced as you first come up to it, and once more on the next island you find it on (Finn, 2027-01-01: "your whole house thing isn't
+// explained, and like you just have that one in every map"). In Story mode Dot and Edie say it, in the long story Hal gives you the shed; the told stories have none.
+function meetHouse() {
+  const T = state.settings.told ??= {}, long = !coop();
+  if (SECOND || !HURRY && learning(state) || T.house2 || !T.house && long && !repairs.fixed(state, 'shed') || T.house === MAP_ID) return;
+  const bikes = state.garage?.length ? ' Your bikes came over on the early boat.' : '';
+  if (long) found('Your shed', T.house ? `The Authority put one on every island. It only ever had the one plan.${bikes}` : 'A bed, a fire, and a stand to build bikes on. It’s yours.', 9);
+  else found('The co-op house', T.house ? `There’s one on every island. Same key, same couch.${bikes}` : 'A bed, a fire, and a stand to build bikes on. Riders put one on every island, so nobody has to ride home in the dark. Stay as long as you like.', 11);
+  T[T.house ? 'house2' : 'house'] = MAP_ID;
+  save();
 }
 // at: the bike, or where you stand on foot.
 function storyFrame(dt, at) {
@@ -4793,7 +4754,7 @@ function footWorld(dt, now) {
   questFrame(dt);
   riderEvents(riders.step(dt, { x: w.x, z: w.z, v: 0, heading: w.yaw }));
   drawRiders(dt);
-  messengerFrame(dt);
+  postFrame(dt);
   crewFrame(dt, now);
   buildNear(w.x, w.z);
   if (activities.para()) fog.step(w.x, w.z);          // up under the paraglider, what lies below is out of reach
@@ -6365,9 +6326,7 @@ function mapMarks(full) {
     marks.push({ x: s.x, z: s.z, color: s.fix ? '#ea580c' : '#be185d', icon: s.fix ? '🔧' : s.gives in SNACKS ? '🧺' : '☕', kind: 'places', label: full && `${s.n}: ${s.fix ? 'mends a breakdown and lubes the chain, free' : `${treat(s).name}, help yourself`}` });
   for (const p of forage.remembered()) if (full || p.ready && Math.hypot(p.x - H.x, p.z - H.z) < 200) marks.push({ x: p.x, z: p.z, color: p.ready ? '#4d7c0f' : '#a8a29e', icon: patchIcon(p.id), kind: 'places', label: full && `${EDIBLE[p.id].one}: your patch${p.ready ? '' : ', nothing on it just now'}` });   // a patch you have picked before
   if (full) for (const d of dares.list) if (state.sights?.includes(d.id)) marks.push({ x: d.x, z: d.z, color: dares.open(d) ? '#c026d3' : '#a8a29e', icon: '🚩', kind: 'dares', label: `${d.title}: ${dares.open(d) ? asks(d) : 'done'}` });
-  if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
-  for (const m of world.MAILBOXES) if (full || Math.hypot(m.x - H.x, m.z - H.z) < 160) marks.push({ x: m.x, z: m.z, color: '#1d3f8f', kind: 'places', label: full && `Mailbox: mail your finds home, ${MAIL_PRICE.box} cap` });
-  if (messenger) marks.push({ x: messenger.x, z: messenger.z, color: '#22d3ee', kind: 'riders', label: full && `${MESSENGER.name}, the bike messenger` });
+  if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}` });
   for (const a of locals()) if (stamped(state, a) || want(state, a).lead) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)   // the rest have a mission's diamond on them
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', label: full && `${a.who}, ${a.name}${stamped(state, a) ? ' (stamped)' : ''}` });
   marks.push(...goingAbout.marks(full, H.x, H.z));        // the ones who cross the island in a day
@@ -6417,7 +6376,7 @@ function handOver(s, more = '') {
     if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
       const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
       if (had) state.caps += 2; else { state.closet.push(c.id); carryHome(state, 'cloth', c.id); }
-      found(`${tier === 'iced' ? 'Iced out! ' : ''}${clothName(c)}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · wear it now on the Rider tab (press I), or it goes home to your dresser with the parts'}${paid}`);
+      found(`${tier === 'iced' ? 'Iced out! ' : ''}${clothName(c)}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · wear it now on the Rider tab (press I), or any time'}${paid}`);
     }
     else if (s.kits) { const n = s.kits * KIT_WORTH; state.caps += n; found('An old toolbox', `${n} caps in the bottom, under the rag${more}`); }
     else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
@@ -6450,8 +6409,8 @@ function handOver(s, more = '') {
       const extra = take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40))), its = extra.filter(([t]) => t === 'levers' || t === 'headset');
       if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
       const both = withSet(s.slot, s.id, c, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
-      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c), s.id);   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
-      const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
+      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c), s.id);   // two of one part: the worse one is kept with the duplicates (spares.js), worth its trade-in at any workshop
+      const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
         `${!inStory(state) && gradeName(s.id) ? `${gradeName(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${s.slot in SLOTS && works(s.slot, PARTS[s.slot].find(q => q.id === s.id)) ? `${works(s.slot, PARTS[s.slot].find(q => q.id === s.id))} · ` : ''}${c < 1 ? 'used' : 'new'}${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${its.length ? ` · with its ${its.map(([t]) => SLOTS[t].toLowerCase()).join(' and ')}` : ''}${twice}${paid}`
         + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it' + (s.slot !== 'frame' && PARTS[s.slot].find(q => q.id === s.id)?.says ? ` · ${PARTS[s.slot].find(q => q.id === s.id).says}` : ''));
@@ -7234,7 +7193,7 @@ function roundYou(dt, pad, now) {
   birdFrame(dt, null); animals.frame(dt, now); catRounds?.frame(dt);
   groupFrame(dt); meetups.frame(dt, now); hubFrame(dt, now); questFrame(dt);
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
-  drawRiders(dt); messengerFrame(dt); crewFrame(dt, now);
+  drawRiders(dt); postFrame(dt); crewFrame(dt, now);
   boxMesh.frame(dt, now, camera.position.x, camera.position.z);
   wearOff(state, dt);                                 // the buzz, the calm and the lungs, as riding
   const marks = mapMarks(false), speed = Math.hypot(bike.vx, bike.vz);
@@ -7866,7 +7825,7 @@ function offersHere(felt = false) {                // felt: pressAt's asking, no
     ...unfinished().map(([b, i]) => ({ label: `Carry on with the ${b.name}`, note: `Half built: still to fit ${missing(b).map(placeName).join(', ')}`, go: () => { openParts('garage'); workshop.carryOn(i); } })),
     ...(repairs.orderBook(state).length ? [{ label: 'The order wall', note: `${state.work.done.length} of ${repairs.orderBook(state).length} work orders done`, go: () => setTimeout(orderWall) }] : []),
     { label: 'Your dresser', note: `${state.closet?.length ?? 0} things to wear${state.outfits?.length ? `, ${state.outfits.length} outfit${state.outfits.length > 1 ? 's' : ''} kept` : ''}`, go: () => openParts('kit') },
-    { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
+    { label: 'Work on your bikes', note: `The repair stand, the workbench and the ${state.garage?.length ?? 0} bikes you keep`, go: () => openParts('garage') },
     { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
   ]), { card: true });
   const bothy = v < 1.5 && bothyAt(bike.x, bike.z), inn = motelHere(), canoe = canoeHere(), air = out && flying.here(), far = farHere();
@@ -8433,7 +8392,7 @@ renderer.setAnimationLoop(now => {
   drawRiders(dt);
   picnicking(dt);
   if (visit) campVisit(dt);                            // camp packed up: a friend at the fire heads off
-  messengerFrame(dt);
+  postFrame(dt);
   crewFrame(dt, now);
   trailFx.frame(dt);
   // The journal: distance, climbing, top speed, time and trails of this ride.

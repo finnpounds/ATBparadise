@@ -24,7 +24,7 @@ export function wholeSet(slot, id) {
   const p = partOf(slot, id), set = slot === 'levers' && p?.hose && near(PARTS.brakes.filter(b => b.hydraulic && b.hose === p.hose), p);
   return set ? ['brakes', set.id] : [slot, id];
 }
-// They go to your parts with it. A bike of its own keeps its headset and levers, so a second set goes home to the duplicates; caps and adapters are never kept twice (garage.js SHARED).
+// They go to your parts with it. A bike of its own keeps its headset and levers, so a second set goes to the duplicates; caps and adapters are never kept twice (garage.js SHARED).
 const LOOSE = ['crankCaps', 'adapter'];
 export function bring(state, slot, id, c) {
   if (state.free) return [];
