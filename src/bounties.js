@@ -4,7 +4,7 @@
 //
 // state.bounty (rider save) = { on: { 'map/board/job': { k, left?, whole?, base?, been? } }, done: { key: 1 }, seen: { 'map/board': 1 } }. k: the step you are on. Nothing can be failed: late or broken pays half.
 import * as world from './world.js';
-import { MAP_ID } from './maps.js';
+import { MAP_ID, MAPS, HURRY } from './maps.js';
 import { BOARDS } from './bountybook.js';
 import { place, clear } from './locals.js';
 import { PARTS } from './catalogue.js';
@@ -50,12 +50,19 @@ export function swap(s, B, q) {                                 // gives the pil
 // What changed long ago is forgotten, so the save doesn't grow.
 function tidy(s) { const b = book(s), n = restock(s); for (const k in b.done) { const m = k.match(/\/(?:lost|swap)(\d+)$/); if (m && +m[1] < n) delete b.done[k]; } }
 
+// In No Hurry you ride from one island to the next, and not back (Finn, 2026-12-31, sent from Clearanceville to Monte Cassetta: "I feel like it's not in the game"). A job for another island is not pinned up,
+// and one you have on already waits: kept, but not listed or followed, till you are on its island. Everywhere else there are trains to all of them.
+let apart = HURRY;
+export const oneByOne = on => { apart = on; };                  // for bountycheck.mjs
+const beyond = (key, st) => apart && mapOf(key, st) !== MAP_ID;
+export const waiting = (s, key) => { const o = s.bounty?.on?.[key], st = o && jobOf(key, o)?.steps[o.k]; return !!st && beyond(key, st); };
+
 // ---- The cards ----
 // Everything on a board: [{ key, job, on (the step's words, or undefined), done }], what is done last.
 export function cards(s, B) {
   const b = book(s), turn = lost(s, B), held = Object.entries(b.on).filter(([k, o]) => o.job && k.startsWith(`${MAP_ID}/${B.id}/`)).map(([, o]) => o.job);     // one from an older delivery that you still have on
   const two = B.jobs.filter(j => !j.big && b.done[keyOf(B, j)]).length >= 2;                    // the big one is pinned up once you've shown willing
-  return [...B.jobs.filter(j => !j.big || two || b.on[keyOf(B, j)]), ...held, ...(turn && !held.length ? [turn] : [])].map(j => { const key = keyOf(B, j), o = b.on[key]; return { key, job: j, on: o && j.steps[o.k].goal, done: !!b.done[key] }; }).filter(c => !(c.done && c.job.turn)).sort((p, q) => p.done - q.done);
+  return [...B.jobs.filter(j => !j.big || two || b.on[keyOf(B, j)]), ...held, ...(turn && !held.length ? [turn] : [])].map(j => { const key = keyOf(B, j), o = b.on[key]; const st = o && j.steps[o.k], waits = !!st && beyond(key, st); return { key, job: j, on: waits ? `it waits till you get to ${MAPS[st.map].name}` : st?.goal, waits, done: !!b.done[key] }; }).filter(c => !(c.done && c.job.turn) && (c.on || c.done || !c.job.steps.some(t => beyond(c.key, t)))).sort((p, q) => p.done - q.done);
 }
 const jobOf = (key, o) => { const [map, id, j] = key.split('/'); return o?.job ?? BOARDS[map]?.find(b => b.id === id)?.jobs.find(q => q.id === j); };
 export const boardOf = key => { const [map, id] = key.split('/'); return BOARDS[map]?.find(b => b.id === id); };
@@ -85,7 +92,7 @@ export function lieOf(at) {
 // The jobs you have on, as things to do here: [{ key, job, step, k, of, at (or null: anywhere), away (the island it is on, if not this), left, whole }].
 export function open(s) {
   return Object.entries(s.bounty?.on ?? {}).map(([key, o]) => {
-    const job = jobOf(key, o); if (!job?.steps[o.k]) return null;
+    const job = jobOf(key, o); if (!job?.steps[o.k] || beyond(key, job.steps[o.k])) return null;
     const st = job.steps[o.k], map = mapOf(key, st), here = map === MAP_ID, at = here && st.at ? st.kind === 'find' ? lieOf(st.at) : place(st.at) : null;
     return { key, job, step: st, k: o.k, of: job.steps.length, at, r: st.kind === 'find' ? FOUND : Math.max(6, Math.min(12, at?.r ?? 6)), away: here ? null : map, left: o.left, whole: o.whole, been: o.been, got: st.kind === 'act' && here ? countOf(s, key, st) - o.base : 0 };
   }).filter(Boolean);

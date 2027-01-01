@@ -1639,7 +1639,7 @@ function rolledUp(to, item, at) {
     add(new THREE.CylinderGeometry(0.023, 0.023, 0.02, 8), t, s * 0.143, -puff - 0.103, 0.012, s * 0.12);
   }
 }
-function thingMesh(t) {
+export function thingMesh(t) {
   const g = new THREE.Group(), add = (geo, c, at = [0, 0, 0], turn = [0, 0, 0]) => { const m = new THREE.Mesh(geo, lmat(c)); m.position.set(...at); m.rotation.set(...turn); m.castShadow = true; g.add(m); return m; };
   let h = 0.06, flat = false;
   const part = t.part && PARTS[t.part.slot]?.find(q => q.id === t.part.id);
