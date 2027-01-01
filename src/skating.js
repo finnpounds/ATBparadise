@@ -129,7 +129,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
         acc -= 1 / 120;
         step(b, input, 1 / 120, ground, FEEL);
         // (no height is given, so a rail's or a coping's own side does not stop a board that is rolling over it)
-        if (!b.fall && !b.rail) { const hit = world.blocked?.(b.x, b.z, b.alt - ground.height(b.x, b.z), undefined, 0.22); if (hit) bump(b, hit); }
+        if (!b.fall && !b.rail) { const up = b.alt - ground.height(b.x, b.z), hit = ground.fat && ground.lift <= 0 && world.bikeBlocked ? world.bikeBlocked(b.x, b.z, up) : world.blocked?.(b.x, b.z, up, undefined, 0.22); if (hit) bump(b, hit); }      // (fat tyres roll over what a bike's do)
         for (const e of b.events) {
           if (e.kick) sound.kick();
           if (e.pop) { sound.kick(); kick = Math.max(kick, 0.35); }
