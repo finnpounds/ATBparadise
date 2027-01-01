@@ -57,6 +57,10 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   (Finn, 2026-12-20, loaded: "a little too slow climbing up the gravel"; 40 kg up 10% gravel went from 15.5 to 20.3 km/h, unloaded 21.2); none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
   a bungee over the pile) and puts a backpack on the rider.
+- Stem bags go on any bar (Finn, 2027-01-01: "the Loon Lake nosebags should work on most bars and stuff"). No rule ever said otherwise, but the phone's ads, the swap meet and the finds
+  lying on trails hold racks and bags as one slot, `cargo`, and asked whether a nosebag goes on the front rack's place: always no, and the same for rear racks, seat bags and frame bags. Ask
+  `why()` about `slotFor(slot, id)` (catalogue.js) wherever a part comes from such a list. In the stand a stem bag also goes on a bike whose other parts don't go together (`withOne` in
+  stand.js), where every part used to be refused. check.mjs tries each on all the bars. Which screen Finn saw it on is a guess.
 - On you or on the bike (Finn, 2026-12-21: "an option for just like on the person versus the bike. Like I should be able to look at my,
   camera and fishing rods and stuff like that"): the parts screen's Carried tab (after Kit; `carriedRows` in workshop.js) lists all that
   `packed()` carries, On you (pockets, backpack) and On the bike (each rack and bag, with its room), and lists under each thing what it holds (a plain list, Finn, 2026-12-21: "just go for like list format ... keep some emojis, keep some stats for the disks"; only two headings, each row saying which bag or pocket):

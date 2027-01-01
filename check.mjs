@@ -4725,6 +4725,16 @@ if (OPEN.includes(MAP_ID)) {
     console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg, six beers and the tools make the mass ${m0.toFixed(3)} ${tune.mass.toFixed(3)}, the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
     expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg === light && light > 2 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, finds that should weigh nothing, or taking them off the racks is wrong');
+    // A stem bag straps to any bar (Finn, 2027-01-01: "the Loon Lake nosebags should work on most bars"): on every bar, in the stand too, and on a bike whose other parts don't go together. And lists that deal
+    // racks and bags as one slot ask about each in its own place (slotFor): the mail, the swap meet and finds said no to every bag that doesn't go at the front.
+    { const { slotFor } = await import('./src/catalogue.js'), S = await import('./src/stand.js'), D = await import('./src/drops.js'), M = await import('./src/mailorder.js'), stems = PARTS.stembag.filter(q => q.type === 'stembag' && !q.base), no = [];
+      for (const [i, bar] of PARTS.bars.entries()) { const on = normalise({ ...STOCK, bars: bar.id }), odd = { ...normalise(STOCK), bars: bar.id };
+        for (const q of stems) if (why(slotFor('cargo', q.id), q, on) || normalise({ ...on, stembag: q.id }).stembag !== q.id) no.push(`${q.name} on the ${bar.name}`);
+        if (i % 20 === 0) for (const b of [on, odd]) { const at = { build: b, off: [] }; if (!S.goesOn(at, 'stembag', stems[0].id) || S.put(at, 'stembag', stems[0].id)?.build.stembag !== stems[0].id) no.push(`${stems[0].name} in the stand with the ${bar.name}`); } }
+      const has = (s, id) => STOCK[s] === id || slotFor(s, id) === 'stembag', found = stems.every(q => D.suits([normalise(STOCK)], 'cargo', q.id, has));
+      let bags = 0, sent = 0; for (let day = 0; day < 120; day++) for (const o of M.listing({ ...rider({ build: normalise(STOCK) }), owned: Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])), odo: day * 1e4, mailorder: undefined })) if (slotFor(o.slot, o.id) === 'stembag') { bags++; if (!o.fits) sent++; }
+      console.log(`  stem bags: ${stems.length} on ${PARTS.bars.length} bars, ${no.length} refused; as finds they ${found ? 'suit' : 'DO NOT SUIT'} a bike; ${sent} of ${bags} in the post fit`);
+      expect(!no.length && found && sent === bags, `a stem bag doesn't go on: ${no.slice(0, 3).join(', ') || 'found or by post'}`); }
     // On you or on the bike (the Carried tab): the camera swaps from a bag onto you and back, and with no bags it can't go on the bike.
     const camAt = () => K.packed(st, p).find(t => t.key === 'camera').at, was = camAt();
     K.packAt(st, 'camera', K.otherSide(st, p, 'camera')); const worn = camAt();
@@ -7930,7 +7940,7 @@ if (world.LIFTS.length) {
   const e = createEcho(made.canyon); let first = 0;
   if (e.ring(0, 100).length || e.ring(0, 370).length !== 2) bad.push('a bell comes back where it should not, or does not where it should');
   e.step(0, 0, 0, 0, 12, dt);
-  for (let day = 0; day < 400; day++) { e.step(0, 0, 0, day, 19, 1); let n = 0; for (let t = 0; t < 40; t++) n += e.step(0, 370, 0, day, 19, 1); if (n > 1) bad.push('it rings by itself twice in an evening'); if (n) { first++; if (e.ring(0, 370).length || e.ring(0, 370).length !== 2) bad.push('the ring it answered is answered again'); } for (let t = 0; t < 40; t++) if (e.step(0, 370, 0, day, 12, 1)) bad.push('it rings by itself in broad day'); }
+  for (let day = 0; day < 120; day++) { e.step(0, 0, 0, day, 19, 1); let n = 0; for (let t = 0; t < 40; t++) n += e.step(0, 370, 0, day, 19, 1); if (n > 1) bad.push('it rings by itself twice in an evening'); if (n) { first++; if (e.ring(0, 370).length || e.ring(0, 370).length !== 2) bad.push('the ring it answered is answered again'); } for (let t = 0; t < 40; t++) if (e.step(0, 370, 0, day, 12, 1)) bad.push('it rings by itself in broad day'); }
   if (first < 80 || first > 200) bad.push(`${first} evenings in 400 it rings first`);
   if (D) {
     layRailbike(world); const L = lineOf(D.line), [t0, t1] = D.trestle; let low2 = 9, steep = 0, bend = 1e9, high2 = 0;

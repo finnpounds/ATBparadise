@@ -7,7 +7,7 @@
 //
 // What lies where is a pure function of the map, the drop's number and its generation (from the distance ridden), so
 // anyone with the same numbers sees the same drops: a shared world only needs the generation and the keys taken.
-import { PARTS, colourway, why } from './catalogue.js';
+import { PARTS, colourway, why, slotFor } from './catalogue.js';
 import { kept } from './resting.js';
 import { DROP_SPOTS, GRAILS } from './world.js';
 import { MAPS, MAP_ID } from './maps.js';
@@ -89,7 +89,7 @@ export function drop(k, g) {
 // Half of them suit a bike of yours (Finn, the same day): with dice of its own, a part that would not go on any of them, or would work badly, is changed for another of its kind that does,
 // and one you don't have yet where there is one. The other half stay what they were, so odd things still turn up and start new builds. bikes: builds; has: owns(). Frames, grails and the rest are left alone.
 export const SUITS = 0.5;
-export const suits = (bikes, slot, id, has) => bikes.some(b => { if (b[slot] === id) return true; if (why(slot, PARTS[slot].find(p => p.id === id), b)) return false; const d = doing(b, slot, id, (s, q) => b[s] === q || has(s, q)); return !d.need.length && !d.but; });
+export const suits = (bikes, kind, id, has, slot = slotFor(kind, id)) => bikes.some(b => { if (b[slot] === id) return true; if (why(slot, PARTS[slot].find(p => p.id === id), b)) return false; const d = doing(b, slot, id, (s, q) => b[s] === q || has(s, q)); return !d.need.length && !d.but; });
 // It tries things as they come, TRIES of them at most, and each drop is settled once: asking about every part on every bike takes far too long while you ride.
 const TRIES = 14, BIKES = 4, settled = new Map();
 export function suited(d, bikes, has) {
