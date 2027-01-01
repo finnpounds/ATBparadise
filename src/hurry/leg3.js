@@ -53,14 +53,13 @@ export const BIKES3 = {
 };
 
 // ---- The night by the boat, and the morning at the crab dock ----
-export const CAMP3 = { x: -188.5, z: 661.5, tents: [], seats: { Bix: [-1.9, 0.3], Hetty: [0.3, -1.9], Arvid: [-1.3, -1.6], Ilde: [1.8, -0.7] }, stump: [3.8, 2.4], bikes: [[-4.4, -1.2, 1.2], [-4.8, 1, 1.5], [-3.4, -3.4, 0.9]] };
+export const CAMP3 = { x: -188.5, z: 661.5, tents: [], seats: { Bix: [-1.9, 0.3], Hetty: [0.3, -1.9], Arvid: [-1.3, -1.6], Ilde: [1.8, -0.7] }, bikes: [[-4.4, -1.2, 1.2], [-4.8, 1, 1.5], [-3.4, -3.4, 0.9]] };
 export const MORNING3 = { x: 412, z: 833, start: { x: 412.5, z: 833, heading: -2.9 }, tents: [], stand: { Bix: [-3.6, -3.4], Hetty: [2.2, -5], Arvid: [-5.4, -1] }, boat: [[443, 836], [600, 822]] };
 export const DOWN3 = [[411, 830], [414, 560], [345, 330], [290, 12]], ENDS3 = { x: 290, z: 12 }, ARRIVED3 = [[296, 15.6], [299.4, 14.8], [302.4, 15.8]];
 export const DOWN3_SAID = [
   ['Bix', 'Is that a tree, or did somebody build it?'], ['Hetty', 'Tree.'], ['Bix', 'What about that one?'], ['Hetty', 'Also a tree.'], ['Arvid', 'You’d need a lot of tractor.', 'arvid'],
   ['Hetty', 'There’s one you can ride through. Somebody cut a door in it.'], ['Bix', 'Why’s nobody talking loud?'], ['Hetty', 'You just did.'], ['Bix', 'There’s a shop inside a tree. I’m going to live in it.'],
 ];
-export const STUMP3 = { s: 'saddle', id: 'violet-dusk-saddle', note: 'this is for you.' };
 
 // ---- Bikes left in the woods on the way to things, one thing off each (as leg.js DEAD) ----
 const dead = (id, map, tree, at, build, take, say) => ({ id, map, x: at[0], z: at[1], a: Math.atan2(tree[1] * -1 + at[1], tree[0] - at[0]), tree, build: rig(build), take, say });

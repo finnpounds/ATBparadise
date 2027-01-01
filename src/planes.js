@@ -85,7 +85,7 @@ export function createPlanes({ scene, camera, bike, state, sound, toast, setRide
     camYaw = c.p.heading; swing = tilt = tip = shake = roll = wild = 0; fresh = true;
     cue.style.display = 'block'; sound.engineOn?.('plane');
     const n = log().n, C = CRAFT[c.kind];
-    toast(taking ? `It takes you up ${c.run.n} by itself. Take the stick to fly it.` : C.drone ? 'Hold on to the bars. Climb to lift off.' : C.hover ? `Aboard ${NAMES[c.kind]}. Climb, straight up, then switch to the wings and go.` : n < 2 ? c.kind === 'sea' && c.p.on === 'water' ? 'Give it the power and let it run out over the water. It lifts off by itself.' : 'Give it the power and hold it straight. It lifts off by itself.' : `Aboard ${NAMES[c.kind]}, the bike along the side.`, 6);
+    if (c.p.on) toast(taking ? `It takes you up ${c.run.n} by itself. Take the stick to fly it.` : C.drone ? 'Hold on to the bars. Climb to lift off.' : C.hover ? `Aboard ${NAMES[c.kind]}. Climb, straight up, then switch to the wings and go.` : n < 2 ? c.kind === 'sea' && c.p.on === 'water' ? 'Give it the power and let it run out over the water. It lifts off by itself.' : 'Give it the power and hold it straight. It lifts off by itself.' : `Aboard ${NAMES[c.kind]}, the bike along the side.`, 6);
     return true;
   }
   // Parked on land with its rotor stopped, it lies as it did: laid again only once it has been moved.

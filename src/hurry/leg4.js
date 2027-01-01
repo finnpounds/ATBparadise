@@ -1,4 +1,4 @@
-// No Hurry's fourth leg (docs/no-hurry.md, ?hurry only): a night up at Lettie's lookout in the fog, and Loch Ring. Who, where, what is said and the rules, as leg2.js has them for the second;
+// No Hurry's fourth leg (docs/no-hurry.md, ?hurry only): a night by the lagoon on Tallstem, a borrowed seaplane, and Loch Ring. Who, where, what is said and the rules, as leg2.js has them for the second;
 // glen.js draws and runs the jobs, play.js the night and the ride. Every name, line, place and number is Claude's.
 import { quest } from '../pay.js';
 import { PARTS, why, title } from '../catalogue.js';
@@ -56,15 +56,16 @@ export const BIKES4 = {
     say: 'It’s so long it arrives twice.', lend: 'Start turning now, for later.', note: 'The longest bike either of you has seen' },
 };
 
-// ---- The night at the lookout, and the morning over the loch ----
-export const CAMP4 = { x: -372.5, z: -109.5, tents: [], seats: { Bix: [-1.9, 0.4], Hetty: [0.4, -1.9], Arvid: [-1.3, -1.7] }, stump: [3.6, 2.6], bikes: [[-4.2, -1.4, 1.2], [-4.7, 0.8, 1.5], [-3.2, -3.6, 0.9]] };
-export const MORNING4 = { x: 460, z: -80, start: { x: 459, z: -79, heading: -1.75 }, tents: [], beds: [[5.2, 1.6, 0.4], [6.6, 1, 0.7]], mat: [0.6, 1.9, 1.4], stand: { Bix: [-3.4, -3.2], Hetty: [-3.6, 3], Arvid: [0.6, -4.4] } };
-export const DOWN4 = [[460, -80], [150, -270], [62, -158], [-70, -66], [-474, 56]], ENDS4 = { x: -474, z: 56 }, ARRIVED4 = [[-478, 61.5], [-474.4, 62], [-470.8, 61.5]];
-export const DOWN4_SAID = [
-  ['Bix', 'Is that a sheep or a rock?'], ['Hetty', 'Rock.'], ['Bix', 'It’s moving.'], ['Hetty', 'Sheep.'], ['Arvid', 'That’s good grass. That’s wet, good grass.', 'arvid'],
-  ['Bix', 'That’s a big lake.'], ['Hetty', 'It’s a loch.'], ['Bix', 'Has it got a monster?'], ['Hetty', 'It’s on the mugs.'], ['Bix', 'I can smell fries.'], ['Hetty', 'Chips.'],
-];
-export const STUMP4 = { s: 'hubs', id: 'violet-dusk-hub', note: 'this is for you.' };
+// ---- The night by the lagoon on Tallstem, under the lighthouse, and the seaplane somebody has tied up there (sea.js) ----
+export const CAMP4 = { x: -620, z: -627, tents: [], seats: { Bix: [-1.9, 0.4], Hetty: [0.4, -1.9], Arvid: [-1.3, -1.7] }, bikes: [[-4.2, 1.4, 1.2], [-4.7, 3.6, 1.5], [-3.2, 5.4, 0.9]], beds: [[4.4, 2.6, 0.3], [6, 1.6, 0.5]] };
+export const PLANE = { x: -616, z: -649, heading: 3.5 }, BANK = { x: -618.5, z: -640.5 }, OUT = { x: -600, z: -930 };
+export const NOTE = 'A note on the propeller: “Back Thursday. Please don’t.”', LEFT = 'borrowed it.|back Thursday.';
+export const OVER_TREES = [['Bix', 'We’re stealing a plane!'], ['Hetty', 'Borrowing.'], ['Bix', 'We’re borrowing a plane!'], ['Hetty', 'There’s the big trees. They’re still big.'], ['Bix', 'Go under the clouds! Go over the clouds!'], ['Hetty', 'Out to sea, when you’re ready. No hurry.']];
+export const CLOUD = 'It’s a big cloud. It goes on for a while.';
+// Loch Ring: in from the sea at its far corner, over the hills and the loch, and down by Kilbrae's beach.
+export const SKY = { x: 820, z: -860, y: 165 }, WATER = { x: -480, z: 90, heading: 4.9 };
+export const FLY_SAID = [['Bix', 'Land!'], ['Hetty', 'Not yet.'], ['Bix', 'No, I mean there’s land.'], ['Arvid', 'That’s good grass. That’s wet, good grass.', 'arvid'], ['Bix', 'Has that lake got a monster?'], ['Hetty', 'It’s a loch. It’s on the mugs.'], ['Hetty', 'That’s Kilbrae, by the beach. Anywhere wet will do.']];
+export const DOWN4 = [[-70, -66], [-474, 56]], ENDS4 = { x: -474, z: 56 }, ARRIVED4 = [[-478, 61.5], [-474.4, 62], [-470.8, 61.5]];
 
 // ---- Two more bikes left in the woods ----
 const dead = (id, map, tree, at, build, take, say) => ({ id, map, x: at[0], z: at[1], a: Math.atan2(tree[1] * -1 + at[1], tree[0] - at[0]), tree, build: rig(build), take, say });
