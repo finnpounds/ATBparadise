@@ -107,6 +107,12 @@ export function createSkiing({ scene, world: laid, bike, bikeMesh, state, sound,
       bikeMesh().visible = false; mesh.whole(); snow.lift(); write();
       S.pose(0.02);
     },
+    // Just got on, going as you were (hotswap.js): g is the bike as it was, in the air or not.
+    going(g) {
+      if (Math.hypot(g.vx, g.vz) > 0.5) Object.assign(s, { vx: g.vx, vz: g.vz, still: false, heading: Math.atan2(g.vx, g.vz) });
+      if (!g.grounded && g.y > s.y + 0.15) Object.assign(s, { y: g.y, vy: g.vy, grounded: false, air: 0.2, from: g.y, still: false });
+      write(); S.pose(0.02);
+    },
     // Skis off: the bike again, where you are.
     stop() {
       if (!s) return; finish();
@@ -132,7 +138,7 @@ export function createSkiing({ scene, world: laid, bike, bikeMesh, state, sound,
       const wood = !here && !line && v0() > 1.5 && gladeAt(s.x, s.z); if (wood && wood.p.name !== onRun) { onRun = wood.p.name; if (wood.s < wood.p.len * 0.4) toast(`${onRun}: down through the woods, ${US.feet(wood.p.drop)}. Look at the gaps, not the trees.`, 5); }
       if (surface === 'water') s.snow = 0;
       if (can().float && !s.grounded && !s.rail && input.hop >= 0.9 && Math.abs(input.pitch || 0) < 0.4 && Math.abs(s.flipped) < 0.3 && s.vy < -FLAKE) { s.vy = -FLAKE; s.floats = true; } else s.floats = false;
-      s.wax = waxed(state); s.pair = onNow(state); const C = can(), up = input.hop > 0.5; s.sure = C.sure; s.bounces = C.bounce; s.upNow = !!C.up && s.down > 0 && up && !upWas; upWas = up; const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz); if (s.grounded) wearWax(state, v * dt);
+      s.wax = waxed(state); s.pair = onNow(state); const C = can(), up = input.hop > 0.5; s.sure = C.sure; s.strong = C.legs; s.bounces = C.bounce; s.upNow = !!C.up && s.down > 0 && up && !upWas; upWas = up; const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz); if (s.grounded) wearWax(state, v * dt);
       if (!run && v > 2 && !(s.down > 0)) { run = startRun(s); run.on = new Map(); still = 0; }
       if (run && here) {                                  // which run, and how much of it
         const n = here.p.name, o = run.on.get(n); if (o) { o[0] = Math.min(o[0], here.s); o[1] = Math.max(o[1], here.s); } else run.on.set(n, [here.s, here.s, here.p]);
@@ -143,7 +149,7 @@ export function createSkiing({ scene, world: laid, bike, bikeMesh, state, sound,
       if (s.floats) s.floated = true;
       for (const e of events) {
         if (e.kind === 'turn') { mesh.turned(Math.sign(s.lean) * (s.back ? -1 : 1) || 1); noise.turn(e.kick); noise.pole(); if (e.kick > 0.25) rumble(pad, 0.15 + 0.35 * e.kick, 0.2, 60); }
-        if (e.kind === 'stride') { noise.stride(e.hard); rumble(pad, 0.12 * e.hard, 0.3 * e.hard, 60); }
+        if (e.kind === 'stride') { K.strides = (K.strides || 0) + 1; noise.stride(e.hard); rumble(pad, 0.12 * e.hard, 0.3 * e.hard, 60); }
         if (e.kind === 'bite') { noise.bite(e.hard); rumble(pad, 0.1, 0.25 + 0.35 * e.hard, 50); }
         if (e.kind === 'bottom') { noise.bottom(e.hard); rumble(pad, 0.2 + 0.3 * e.hard, 0, 120); snow.burst(s, 0.05 * e.hard); }
         if (e.kind === 'press') { noise.pole(); rumble(pad, 0.1, 0.35, 60); }

@@ -6,7 +6,7 @@
 import { FALLS, runOut } from './tumble.js';
 import { armsRound } from './mountarms.js';
 import * as THREE from 'three';
-import { step, speed, bump, shoulders, trigger, BOARDS, FEEL } from './board.js';
+import { step, speed, bump, shoulders, trigger, BOARDS, FEEL, OFF } from './board.js';
 import { makeGround, boardAt } from './boardground.js';
 import { buildBoard, buildRider, poseAll, buildLines, thaneOf } from './boardlook.js';
 import { setupOf } from './boardparts.js';
@@ -15,7 +15,7 @@ import { createSideHand } from './sidehand.js';
 import * as US from './units.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const SAID = { grass: 'Off the pavement', wobble: 'Speed wobbles', hook: 'Hooked up', slip: 'Slipped out', kerb: 'Caught an edge', flip: 'Not round yet', slam: 'Too far down' };
+const SAID = { grass: 'Too soft for the wheels', wobble: 'Speed wobbles', hook: 'Hooked up', slip: 'Slipped out', kerb: 'Caught an edge', flip: 'Not round yet', slam: 'Too far down' };
 export const SKATE_BOARDS = Object.keys(BOARDS);
 
 export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble, toast, save, volume = () => 0.7, did = () => {}, can = () => ({}), took = () => {}, stomp = null }) {
@@ -41,12 +41,13 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
   const S = {
     on: () => !!b, board: () => b, ground, kinds: SKATE_BOARDS, name: k => BOARDS[k].name,
     // Is this somewhere a board rolls? Paved. Whether one is to be had here at all is mayBoard in crews.js.
-    rolls: (x, z) => ground.hard(x, z) || floating() && world.surfaceAt(x, z) !== 'water', hovering: () => ground.lift > 0.01,
+    // A kind named: whether that one can be got on there. Fat tyres want only dry land, the others anything firm enough to push along (board.js OFF).
+    rolls: (x, z, kind) => (kind ? BOARDS[kind].fat ? world.surfaceAt(x, z) !== 'water' : world.surfaceAt(x, z) === 'road' || OFF[world.surfaceAt(x, z)]?.[3] >= 5 : world.surfaceAt(x, z) === 'road') || floating() && world.surfaceAt(x, z) !== 'water', hovering: () => ground.lift > 0.01,
     start(kind = state.skate?.board, x = bike.x, z = bike.z, heading = bike.heading) {
       kind = BOARDS[kind] ? kind : 'park';
       (state.skate ??= { board: kind, tricks: 0, slides: 0, grinds: 0, top: 0 }).board = kind;
       parked = { x: bike.x, z: bike.z, heading: bike.heading };
-      ground.lift = floating() ? LIFT : 0;
+      ground.lift = floating() ? LIFT : 0; ground.fat = !!BOARDS[kind].fat;
       b = boardAt(ground, x, z, heading, 0, { board: kind, setup: setupOf(state, kind), goofy: !!state.skate.goofy });
       if (board) scene.remove(board); board = buildBoard(kind, b.setup); scene.add(board);
       if (!rider) rider = buildRider({ kit: { ...who().kit, head: 'pro-tec' }, look: who().look });
@@ -60,6 +61,12 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       S.start(kind, x, z, heading); const v = Math.max(2.5, Math.hypot(vx, vz));
       Object.assign(b, { vx: Math.sin(heading) * v, vz: Math.cos(heading) * v, alt: Math.max(b.alt + 0.05, y), vy: Math.min(0, vy), air: true, airT: 0, turned: 0, soft: true, trick: { from: b.gnd } }); b.peak = b.alt;
       sound.kick(); write(); S.draw(0.02);
+    },
+    // Just got on, going as you were (hotswap.js): g is the bike as it was. In the air, up there still, and the landing is a soft one.
+    going(g) {
+      const v = Math.hypot(g.vx, g.vz); if (v > 0.5) { b.h = b.chi = Math.atan2(g.vx, g.vz); b.vx = g.vx; b.vz = g.vz; }
+      if (!g.grounded && g.y > b.gnd + 0.15) { Object.assign(b, { alt: g.y, vy: g.vy, air: true, airT: 0, turned: 0, soft: 'plain', trick: { from: b.gnd } }); b.peak = b.alt; }
+      write(); S.draw(0.02);
     },
     // Off it in the air, onto what comes next (the paraglider): the bike under you, going as the board was.
     leap() { const g = { x: b.x, y: b.alt, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz }, h = bike.heading; b.air = false; S.stop(); Object.assign(bike, g, { heading: h, grounded: false }); },
@@ -113,7 +120,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
     frame(dt, input, pad) {
       bikeMesh().visible = false;
       const tricks = [], K = state.skate;
-      const C = can(), was = ground.lift, up = !!(input.push || input.pop); b.sure = C.sure; b.bounces = C.bounce; b.upNow = !!C.up && !!b.fall && up && !upWas; upWas = up;
+      const C = can(), was = ground.lift, up = !!(input.push || input.pop); b.sure = C.sure; b.strong = C.legs; b.bounces = C.bounce; b.upNow = !!C.up && !!b.fall && up && !upWas; upWas = up;
       ground.lift = clamp(was + (C.hover ? 1 : -1) * dt * 0.4, 0, LIFT);      // up off its wheels, or down onto them, in a third of a second
       if (!b.air && !b.fall) b.alt += ground.lift - was;
       if (C.boost && C.hover && input.push && !b.air && !b.fall && !b.rail && !b.out) { const v = speed(b), a = v > 0.5 ? b.chi : b.h; if (v < FLAT_OUT) { b.vx += Math.sin(a) * SHOVE * dt; b.vz += Math.cos(a) * SHOVE * dt; } S.shoving = true; } else S.shoving = false;
@@ -126,7 +133,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
         for (const e of b.events) {
           if (e.kick) sound.kick();
           if (e.pop) { sound.kick(); kick = Math.max(kick, 0.35); }
-          if (e.push) sound.push();
+          if (e.push) { sound.push(); K.pushes = (K.pushes || 0) + 1; }
           if (e.bump) { sound.hay(); kick = Math.max(kick, 0.4); }
           if (e.rail) { sound.hook(0.5); kick = Math.max(kick, 0.5); }
           if (e.railEnd && e.railEnd.run > 1) { const r = e.railEnd; K.grinds++; tricks.push([1, `${r.across ? 'Boardslide' : '50-50'}, ${US.feet(r.run)}`]); did('grind', r.run); }
@@ -150,7 +157,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       }
       // Into the water, or off the island: back to the last good pavement.
       const on = world.surfaceAt(b.x, b.z);
-      if (on === 'water' && !ground.lift || Math.abs(b.x) > world.HALF - 4 || Math.abs(b.z) > world.HALF - 4) { S.put(safe.x, safe.z, safe.h); say('Back on the pavement', 2); }
+      if (on === 'water' && !ground.lift || Math.abs(b.x) > world.HALF - 4 || Math.abs(b.z) > world.HALF - 4) { S.put(safe.x, safe.z, safe.h); say(ground.fat ? 'Back on dry land' : 'Back on the pavement', 2); }
       else if ((sinceSafe += dt) > 0.5 && !b.air && !b.fall && !b.rail && on !== 'water' && ground.hard(b.x, b.z)) { sinceSafe = 0; safe = { x: b.x, z: b.z, h: b.h }; }
       const v = speed(b); if (!b.fall && v > (K.top || 0)) K.top = Math.round(v * 10) / 10;
       if (saidFor > 0) saidFor -= dt;

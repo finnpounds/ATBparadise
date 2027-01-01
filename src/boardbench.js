@@ -13,7 +13,7 @@ import { legend, inView } from './pad.js';
 import { MPH } from './units.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const KINDS = Object.keys(BOARDS), D = Math.PI / 180;
+const KINDS = Object.keys(BOARDS).filter(k => !BOARDS[k].fat), D = Math.PI / 180;
 const steady = k => k.loose * Math.sqrt(Math.tan(k.rear0) / Math.tan(k.rear)) * MPH, inches = k => k.pop * 39.4;
 // What the bars show, by slot: [name, how much of it a board has, how far a doubling moves the bar, the number beside it].
 const GRIP = ['Grip', f => f.W.grip, 0.9], FAR = ['Slides far', f => 1 / f.W.slide, 0.9], SOFT = ['Gentle hook-ups', f => f.W.ease / (f.W.grip - f.W.slide), 0.3], ROLLS = ['Keeps rolling', f => 1 / (f.W.roll ?? f.kit.roll), 0.7];

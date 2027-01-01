@@ -117,6 +117,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [night-train](docs/night-train.md) | A train to live aboard, Explore. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
 | [longboard](docs/longboard.md) | Downhill longboarding (`?board`): the board's physics, slides, the hill. |
+| [getting-about](docs/getting-about.md) | Switching rides; pushing. |
 | [board-parts](docs/board-parts.md) | Board parts to buy, what each does. |
 | [board-rider](docs/board-rider.md) | The longboard rider's body from real clips. |
 
