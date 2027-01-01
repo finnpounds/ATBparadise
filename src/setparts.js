@@ -37,12 +37,12 @@ export const SET_PARTS = {
     { ...TOW, id: 'kitamori-towpath-fd', road: true, name: 'Towpath front derailleur', top: [46, 50], capacity: 17, says: 'Clears a tire that has no business being on this sort of bike.' },
   ],
   rearMech: [
-    { ...ROW, id: 'dottie-rowlock-rd', name: 'Rowlock rear derailleur', year: 1995, pull: 'shimano', maxCog: 34, capacity: 34, cage: 'long', shift: 0.9, saves: 5, says: 'Six months to draw, and one week to sell all of them. She made more. She complained about it.' },
+    { ...ROW, id: 'dottie-rowlock-rd', name: 'Rowlock rear derailleur', year: 1995, pull: 'shimano', maxCog: 42, capacity: 44, long: true, cage: 'long', shift: 0.9, saves: 5, says: 'Six months to draw, and one week to sell all of them. She made more. She complained about it.' },
     { ...LACE, id: 'koronka-lace-rd', name: 'Lace rear derailleur, 12-speed', year: 2021, pull: 'shimano12', maxCog: 52, capacity: 42, cage: 'shadow', shift: 0.93, saves: 60, says: 'Mud goes in one side and out the other.' },
     { ...RAIN, id: 'kitamori-rainshadow-rd', name: 'Rainshadow rear derailleur', pull: 'shimano', maxCog: 32, capacity: 43, cage: 'medium', shift: 0.96, saves: 55, says: 'The one the others were measured against. Quietest thing on any bike it was ever on.' },
-    { ...SEROW, id: 'kitamori-kamoshika-rd', name: 'Kamoshika rear derailleur', pull: 'friction', maxCog: 32, capacity: 36, cage: 'long', shift: 0.66, saves: 10, says: 'A serow is a goat that thinks it is an antelope. It goes up things for no reason. They chose well.' },
+    { ...SEROW, id: 'kitamori-kamoshika-rd', name: 'Kamoshika rear derailleur', pull: 'friction', maxCog: 40, capacity: 44, long: true, cage: 'long', shift: 0.66, saves: 10, says: 'A serow is a goat that thinks it is an antelope. It goes up things for no reason. They chose well.' },
     { ...SLIDE, id: 'knurl-landslide-rd', name: 'Landslide rear derailleur, 12-speed', year: 2019, pull: 'knurl12', maxCog: 52, capacity: 42, cage: 'shadow', shift: 0.95, saves: 20, says: 'Clacks like a garden gate. You will miss it when you ride something quieter.' },
-    { ...TOW, id: 'kitamori-towpath-rd', name: 'Towpath rear derailleur', pull: 'road11', maxCog: 36, capacity: 41, cage: 'shadow', shift: 0.93, saves: 25, says: 'Has a little switch on it that stops the chain slapping. Leave it on. Everybody asks.' },
+    { ...TOW, id: 'kitamori-towpath-rd', name: 'Towpath rear derailleur', pull: 'road11', maxCog: 42, capacity: 46, long: true, cage: 'shadow', shift: 0.93, saves: 25, says: 'Has a little switch on it that stops the chain slapping. Leave it on. Everybody asks.' },
   ],
   cassette: [
     { ...LACE, id: 'koronka-lace-10-52', name: 'Lace 12-speed 10–52', year: 2020, kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52], fits: ['microspline'], saves: 150, says: 'A nine pound block goes in. This comes out. The shavings are sold by weight.' },
