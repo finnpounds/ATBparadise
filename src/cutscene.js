@@ -7,7 +7,7 @@ import { person, live, act } from './peopleMesh.js';
 import { catProp } from './creature.js';
 import { bakeFlat } from './partMesh.js';
 
-const FADE = 0.35, GRACE = 0.7, PATIENCE = 8, BLACK = 2.5;      // seconds: to black and back; before a press skips (the last stroke of a repair is not one); waiting for a good moment to start; the longest black between two scenes
+const FADE = 0.35, GRACE = 0.7, PATIENCE = 8, BLACK = 2.5, LAND = 4;      // seconds: to black and back; before a press skips (the last stroke of a repair is not one); waiting for a good moment to start; the longest black between two scenes
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 const box = (g, w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
 const ease = t => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
@@ -96,7 +96,7 @@ export function createCutscene({ scene, camera, from }) {
     return {
       show: from.show, here: from.here(), done: from.done(), kits: from.kits(), night: from.night(), tide: from.tide,
       sound: (name, ...args) => from.sound[name]?.(...args),
-      you: from.you, train: from.train, ghost: from.ghost, draw: from.draw, rail: from.rail,
+      you: from.you, train: from.train, ghost: from.ghost, draw: from.draw, rail: from.rail, sun: from.sun,
       // Someone: 'Hal', or a name and their colours; size under 1 for a child. along() walks or runs them, stand() has them stay, watching q.
       person(name, colours, size = 1) {
         const me = name === 'Hal' ? from.keeper() : person(colours), g = new THREE.Group(), p = { me, name, hands: null, look: true };
@@ -131,12 +131,15 @@ export function createCutscene({ scene, camera, from }) {
     from.hide(actors.map(p => p.name).filter(Boolean));
     from.sun(def.sun ?? null);
     next();
-    dark.style.transition = `opacity ${FADE}s`; dark.style.opacity = 0;
+    if (!now.hold) fadeUp();
   }
+  const fadeUp = () => { dark.style.transition = `opacity ${FADE}s`; dark.style.opacity = 0; };
   function next() {
     const s = now.shot = now.def.shots[++now.n];
     now.st = 0;
     if (!s) return finish();
+    now.hold = s.far && from.land ? LAND : 0;            // far: a shot somewhere else on the map stays black until the land there is made (LAND s at most)
+    if (now.hold) { dark.style.transition = 'none'; dark.style.opacity = 1; }
     s.start?.();
     camera.fov = s.fov ?? 50; camera.near = 0.08; camera.updateProjectionMatrix();
     titleEl.innerHTML = '<b></b><span></span>'; titleEl.children[0].textContent = s.title ?? ''; titleEl.children[1].textContent = s.sub ?? ''; titleEl.classList.toggle('show', !!s.title);
@@ -145,6 +148,7 @@ export function createCutscene({ scene, camera, from }) {
   function finish() {
     const was = now;
     now = null;
+    was.def?.end?.();
     for (const g of groups) { scene.remove(g); g.traverse(o => { o.geometry?.dispose(); o.skeleton?.dispose?.(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); }
     actors = []; groups = [];
     for (const k in from.show) from.show[k] = null;
@@ -169,6 +173,8 @@ export function createCutscene({ scene, camera, from }) {
     on: () => !!now,
     due: () => !!waiting,
     has: playable,
+    pose: q => from.you(q),
+    add: more => Object.assign(SCENES, more),      // scenes kept in a file of their own (hurry/films.js)
     id: () => now?.id ?? null,
     // Play it as soon as there is a good moment (tick), then `then()`: that is called whether it is seen, skipped or dropped. at_once: now. into: says when a scene that follows has gone black itself.
     play(id, then, at_once = false, into = null) {
@@ -199,6 +205,7 @@ export function createCutscene({ scene, camera, from }) {
       look.copy(a.set(...s.look)); if (s.lookTo) look.lerp(b.set(...s.lookTo), k);
       camera.position.copy(at); camera.lookAt(look); camera.updateMatrixWorld();
       from.view(look.x, look.y, look.z, dt);
+      if (now.hold) { if ((now.hold = Math.max(0, now.hold - dt)) && from.land()) return; now.hold = 0; fadeUp(); }
       if ((now.st += dt) >= s.s) next();
     },
   };

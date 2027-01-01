@@ -27,7 +27,7 @@ export function createShed(k) {
   function reveal() { busy = true; k.hold(0); act(folk.get('Lyle'), 'wave'); chat(five.SAID.reveal, () => { busy = false; H.lesson = 0; keep(); say('Tilly', five.SAID.go, 7); }); }
   function gift() {
     const { s, id } = five.GIFT; say('Lyle', five.SAID.gift, 7);
-    const done = () => { H.step = 'end'; H.gift = 1; d.sound.pickup?.(); keep(); setTimeout(() => chat(five.SAID.last, () => d.card('No Hurry', 'That’s the whole way round. The shops are open, the ridge is still there, and so are the stumps.')), 1800); };
+    const done = () => { H.step = 'end'; H.gift = 1; d.sound.pickup?.(); keep(); setTimeout(() => chat(five.SAID.last, () => k.film('last', () => d.card('No Hurry', 'That’s the whole way round. The shops are open, the ridge is still there, and so are the stumps.'))), 1800); };
     setTimeout(() => d.menu('The last of the purple', [...(L.fits(state, s, id) ? [{ label: 'Put it on', note: L.nameOf(s, id), go() { look(); L.fit(state, s, id, 1); d.refit(); done(); } }] : []), { label: 'Keep it in the bag', note: L.nameOf(s, id), go() { d.take(s, id, 1); done(); } }], { talk: {} }), 5200);
   }
 

@@ -47,13 +47,13 @@ Which shop has what, the prices, the names, the places and every line are Claude
 
 `src/hurry/leg.js` has who, where, the words and the rules; `src/hurry/play.js` draws it. `state.hurry.step` goes through `STEPS`:
 
-1. **Frame, pile.** Three frames by a fence in Clearanceville, then three things off a pile of seven, each seen going on (the view stands beside the bike). One gear, a coaster brake.
+1. **Frame, pile.** Eight frames by a fence in Clearanceville ("Picking a thing by looking at it" below), then three things off a pile of seven, each seen going on (the view stands beside the bike). One gear, a coaster brake.
 2. **Town.** Nothing has to be done. Four jobs: a wedding cake that loses a layer with each hard landing, a kite that needs you past at 18 mph, a cat choosing a saddle, a race with Mr. Purcell, who takes the bus. None can be failed. What they pay goes through `quest()`. Three old bikes lean in the woods on the way up: one thing off each, or the frame.
 3. **Camp**, by the fire tower on Ledge Ridge. Sitting down brings the evening on. Swap bikes for the morning or don't; the stump has a violet bar and a note; leave something of your own.
-4. **Wake** over Spindle Creek at 9:12 on a fair morning, tents and all. The night is the change of map (`chooseMap('driftless')`), on a dark loading page. At 7:30 the valley is under its mist and you can't see the town.
+4. **Wake** over Spindle Creek at 10:36 on a fair morning, tents and all. The night is the change of map (`chooseMap('driftless')`), on a dark loading page. Two mornings in five the valley is under thick mist until about 10:30 and you can't see the town, so you sleep in until it is off.
 5. **Down**, 1.4 mi, Bix and Hetty ahead of you (`rides.js`, as in the repairs), then the bike goes back to whoever's it is.
 
-**Must hold:** `check.mjs` builds all 105 first bikes (three frames, every three of the seven) and each friend's and old bike. A borrowed bike is never in `owned`: `H.mine` keeps your own, the parts screen stays shut while you are on it, and a load puts the borrowed build back. `d.menu` while the view is lent wants `{ talk: {} }`, which puts the card at the left.
+**Must hold:** `check.mjs` builds all 280 first bikes (eight frames, every three of the seven) and each friend's and old bike. A borrowed bike is never in `owned`: `H.mine` keeps your own, the parts screen stays shut while you are on it, and a load puts the borrowed build back. `d.menu` while the view is lent wants `{ talk: {} }`, which puts the card at the left.
 
 **Guesses, not felt by Finn:** all of it: the jobs, the words, the names, 18 mph, Mr. Purcell's pace, the pay, how fast friends ride down. Tried only by a bot that was carried between places: nobody has ridden it by hand.
 
@@ -110,3 +110,25 @@ On the same word from Finn. `src/hurry/leg5.js` has who, where and the words, `s
 **Must hold:** `check.mjs` builds Tilly's bike with nothing left and with things that don't fit. On Clearanceville the morning's things are only drawn from `wake5` on, or the first day would have beds up on the ridge.
 
 **Guesses, not felt by Finn:** all of it: how near the chalk is near enough (15 ft), the speed, the order of the lines. The bot was carried; nobody has braked there by hand.
+
+## Picking a thing by looking at it (2026-12-31)
+
+**Finn, 2026-12-31:** "We're going to need some more cutscenes, and the pick a frame thing. You should be able to actually like scroll between the frames and see them and stuff."
+
+`src/hurry/shelf.js` draws it: the real frame, part or whole bike, big and turning, the ones before and after it smaller at the sides, over the game darkened down. The card under it is `openMenu`'s in `src/activities.js` with `flip`: left stick, d-pad, A D, L1 R1 or the card's arrows go along, the right stick turns it, and △ (2) changes between the thing alone and the thing on a bike. Going back leaves everything as it was.
+
+- **Where:** the eight frames (built up: with the parts your first bike gets), the pile (on your bike), the cat's saddles, the old bikes in the woods, whose bike to ride, what to leave on a stump, Arvid's bike, Rory's forks, Lettie's brakes. Shops keep the game's own parts screen.
+- **Must hold:** it is drawn after the world, in both places `main.js` renders (a menu has its own), with a scene and lights of its own. What `still()` has made one mesh can't be measured: a thing carries `userData.size`.
+- **Guesses:** how fast it turns, how dark the world goes, which five frames came in beside the first three and what is said of them. Tried by a bot with keys and a pretend controller; not in the hand, and not on a phone.
+
+## Its cutscenes (2026-12-31; the last of them is the end)
+
+On the same words. `src/hurry/films.js` has them as data, in the shape `src/scenes.js` has; `src/hurry/filmcast.js` puts the people, bikes and things in and takes them away again; `src/cutscene.js` plays them. Any button skips one, nothing in the save waits on them, and what happens next happens either way.
+
+- **Once:** `open` (a wheel gets away from you on Main Street, and you need a bike), `built` (your bike put together a part at a time, then where you'll camp), `kite`, `race`, `last`.
+- **Each camp:** `camp`, sitting down as the sun goes. **After a night you left something:** `later`, the next day at the stump: a bike, boots, and your part goes up and away. Her face is never in the picture, and nobody says who it is before the end.
+- **Each morning:** `dawn`, the island's name over its town, then your friends.
+- **A shot with `far: true`** is somewhere else on the map: it stays black until the land there is made (about 0.6 s of work here, 4 s at most), or the town is seen to pop up.
+- **`airy`** thins the mist for the shot with the name only. The fog at Tallstem and Loch Ring is meant and is there when you ride.
+- **Must hold:** `check.mjs` flies every camera on the five maps. Your own bike is hidden in `camp`, or there are two of you.
+- **Guesses, not seen by Finn:** all of it: the words, how long each is, whether one at every camp and every morning is too many. No sound was heard, only asked for.
