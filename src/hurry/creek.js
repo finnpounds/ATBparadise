@@ -99,7 +99,7 @@ export function createCreek(k) {
     const j = job('arvid'), q = L.BUILD[(H.arvid ??= []).length]; if (!q || d.menuUp() || !near(j.at, 14)) return; yard(0.62);
     k.flip(q.title, L.choices(H.arvid).map(o => ({ ...(q.s === 'frame' ? { frame: o.id, built: () => L.arvids([o.id]) } : { part: [q.s, o.id], built: () => L.arvids([...H.arvid, o.id]) }), label: o.label, note: o.id === 'none' ? '' : 'What do you think, for Arvid?', go() { H.arvid.push(o.id); yard(0.62); d.sound.pickup?.(); d.sound.ting?.(480 + 90 * H.arvid.length, 0.1); drop('arvids'); keep(); say(j.who, q.say, 4); if (H.arvid.length < L.BUILD.length) setTimeout(build, 2300); else setTimeout(ride, 2600); } })), { take: 'That one', other: 'See it on his bike', swapped: q.s !== 'frame', from: q.s === 'frame' ? PI / 2 + 0.35 : 0.5 });
   }
-  function ride() { if (off || J('arvid') === 'done') return; const j = job('arvid'), S = j.stand; drop('arvids'); off = { way: rides.track(S, { x: -124, z: -560 }), u: 0, v: 0, b: k.poseOf(), g: null }; look(); pay(j, j.pay, [j.who, j.done]); }
+  function ride() { if (off || J('arvid') === 'done') return; const j = job('arvid'), S = j.stand; drop('arvids'); k.film('arvid', () => { off = { way: rides.track(S, { x: -124, z: -560 }), u: 38, v: 4, b: k.poseOf(), g: null }; look(); pay(j, j.pay); }); }
   function arvid(dt, j) {
     const n = (H.arvid ?? []).length, there = J('arvid') !== 'done' && !off; stand('Arvid', there ? j.at : k.camped ? k.camped('Arvid') : null, dt, there ? {} : k.seat?.('Arvid') ?? {});
     if (there && n) parked('arvids', near(j.at, 90), L.arvids(H.arvid), j.stand.x, j.stand.z, j.stand.a, 0.02); else drop('arvids');
@@ -126,7 +126,7 @@ export function createCreek(k) {
       if (s !== 'on') continue;
       if (j.id === 'cheese' && (H.cheese ?? 0) > 1 && by(j.to, 6)) add('Halvor', 'hand over the cheese', 'hands over the cheese', () => { pay(j, j.pay, ['Halvor', j.done]); setTimeout(() => say('Halvor', j.end, 5), 5200); });
       if (j.id === 'arvid' && by(j.at, 9)) add('Arvid', 'build Arvid’s bike', 'builds Arvid’s bike', () => (H.arvid ?? []).length < L.BUILD.length ? build() : ride());
-      if (j.id === 'notes') { const n = j.words[H.note ?? 0]; if (n && by(j.doors[n[0]], 5)) add(n[0], `tell ${n[0]}`, `tells ${n[0]}`, () => tell(j)); if (!n && by(j.at, 6)) add('Nino', 'tell Nino it’s done', 'tells Nino', () => pay(j, j.pay, ['Nino', j.done])); }
+      if (j.id === 'notes') { const n = j.words[H.note ?? 0]; if (n && by(j.doors[n[0]], 5)) add(n[0], `tell ${n[0]}`, `tells ${n[0]}`, () => tell(j)); if (!n && by(j.at, 6)) add('Nino', 'tell Nino it’s done', 'tells Nino', () => { H.supper = 1; notes(0, j); k.film('notes', () => pay(j, j.pay, ['Nino', j.done])); }); }
     }
   }
   return { frame, here, flock: () => flock, rang() { rung = T; if (flock && J('ducks') === 'on' && flock.some(q => !q.wet)) say('Gunhild', 'What did I say about the bell?', 4); } };
