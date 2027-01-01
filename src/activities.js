@@ -3890,7 +3890,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
         : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. The stick is the same: centred big cup, forward base cup, left small cup, back downspike' : 'Ken grip', 3);
     }
 
-    // Whoever is about comes over and plays too, on your beat (circling.js): not while you are filmed, in a game with friends or against somebody's best.
+    // Whoever is about comes over and plays too (circling.js): not while you are filmed, in a game with friends or against somebody's best.
     let ringed = null;
     if (!mode.friends && !mode.filmed && !mode.watch && versus?.kind !== 'kendama') {
       ringed = jam.frame(dt, { at: me.position, facing: mode.facing, k, events, input });
@@ -3990,7 +3990,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const line = lineNames.length ? `${lineNames.slice(-4).join(' › ')}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts` : ''}` : '';
     if (mode.friends) tell(damaSays(said), `${fg.S.seq}|${fg.S.step}|${lineNames.length}`, fg.S.step === 'choose');
     else if (tips) tell(`Tipping\n${stick('stick', 'A D')} toward the way it leans`, 'tips', true);
-    else if (withMe.length) tell(`${said || line || 'In the circle'}\n${withMe.join(', ').replace(/, ([^,]*)$/, ' and $1')}${jam.together() > 3 ? ` · together ×${jam.together()}` : ''}${k.score ? ` · ${k.score} pts` : ''}`, `${said}|${lineNames.length}|${withMe.length}`);
+    else if (withMe.length) tell(`${said || line || 'In the circle'}\n${withMe.join(', ').replace(/, ([^,]*)$/, ' and $1')}${jam.together() > 3 ? ` · in rhythm ×${jam.together()}` : ''}${k.score ? ` · ${k.score} pts` : ''}`, `${said}|${lineNames.length}|${withMe.length}`);
     else if (said || line) tell(said ? `${said}\n${line}`.trimEnd() : line.replace(' · ', '\n'), `${said}|${lineNames.length}`);
     else if (k.call) tell(`Try: ${k.call.name}\n${how(k.call.how)}`, k.call.name);
     else tell(next ? `Next: ${next[1]}\n${done.length} of ${KD.GOALS.length} learned` : `Best line ${best.line}\nbest score ${best.score ?? 0} · best moshikame ${best.mosh}`, 'next');

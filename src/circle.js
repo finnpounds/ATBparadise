@@ -1,17 +1,17 @@
-// A kendama circle (Finn, 2026-12-24: "The kendama circle is really, really good"): start playing near people and one by one they join
-// in, all in rhythm. No rendering: the beat everyone keeps, what each of them plays on it, and the answer. circling.js brings the people
-// over, draws them and says who can come.
+// A kendama circle (Finn, 2026-12-24: "The kendama circle is really, really good"): start playing near people and one by one they join in. No rendering: what each of them plays and when. circling.js brings the
+// people over, draws them and says who can come.
+// Everybody keeps their own time (Finn, 2027-01-01: "the kendama players all bending their knees at the same time is weird, have them have different rhythms corresponding to different tricks they're doing. only
+// have the sync for when people are filming doubles tricks"). Until then it was one beat for all of them, yours, and they all did at once what you had landed.
 //
-//   const C = createCircle()                 C.period: seconds a beat; C.now: beats gone by
+//   const C = createCircle({ where })        where(id): [x, z], so that two who stand together do the doubles; C.period, C.now: your own beat, by your catches
 //   C.add(id, skill), C.remove(id)           somebody joins, or has had enough
-//   C.you(dt, input, events, k)              your own game's frame: the beat follows your catches, and what you land may be answered
-//   C.step(dt, music)                        everyone else, a frame on: [{ id, e }...] and { answer }, { together }
+//   C.you(dt, input, events, k)              your own game's frame: what you land one of them may try
+//   C.step(dt, music)                        everyone else, a frame on: [{ id, e }...], { copy, who } and { copied, who, landed }, { doubles, who, landed }, { together }
+//   C.doubles                                { a, b, by, going }: two doing one trick at once, and who films it, or null
+//   knees(k, soon, deep)                     how far down somebody's knees are for what their kendama is doing; J.knees() for somebody in the circle
 //
-// The beat is yours: it starts at BEAT and eases toward the gaps between your catches, so nobody has to keep time for it to be in time.
-// The others know how long each move takes from the press to the catch (`timed`: played through once by the same rules, kendama.js), so
-// they press that much before the beat they want to land on.
-// The answer: land something with a bit of show to it, and on the start of a bar the whole circle does the same thing at once. It is
-// your own go played over again (what you pressed, as friends watch each other's, friendgames.js), so whatever you can do, they can answer.
+// How long each move takes from the press to the catch is known (`timed`: played through once by the same rules, kendama.js), so they press that much before they want to land it.
+// What they copy is your own go played over again (what you pressed, as friends watch each other's, friendgames.js), so whatever you can do, they can.
 import * as KD from './kendama.js';
 
 export const BEAT = 0.52, SLOW = 0.82, QUICK = 0.42;     // seconds a beat: to begin with, and the ends it can be led to (guesses)
@@ -23,17 +23,25 @@ const PRESS = { t: 'toss', f: 'flip', g: 'alt', s: 'stall', p: 'press' };
 const PLAIN = new Set(['Big cup', 'Small cup', 'Base cup', 'Moshikame', 'Ken grip moshikame', 'Sara base cup']);   // not answered: it is what they are doing anyway
 
 // What they play: where it starts from, then moves as filming.js writes them (t toss, f kenflip, g the grip button; the stick's way) and
-// how many beats after the last one each lands. hard: 0 to 1.
+// how many beats after the last one each lands. hard: 0 to 1. pace: seconds a beat of it, so that each has a rhythm of its own (guesses).
 export const GROOVES = [
-  { id: 'moshikame', from: 'on_base', moves: ['t n 1', 't F 1'], hard: 0 },
-  { id: 'cups', from: 'on_small', moves: ['t n 1', 't L 1'], hard: 0 },
-  { id: 'world', from: 'spiked', moves: ['t n 1', 't L 1', 't F 1', 't B 1'], hard: 0.1 },
-  { id: 'earth turns', from: 'spiked', moves: ['t B 2'], hard: 0.2 },
-  { id: 'kenflips', from: 'on_big', moves: ['f n 2'], hard: 0.35 },
-  { id: 'lighthouse and in', from: 'planed', moves: ['t F 2', 't B 2'], hard: 0.4 },
-  { id: 'whirlwinds', from: 'spiked', moves: ['f B 2'], hard: 0.5 },
-  { id: 'juggles', from: 'on_big', moves: ['tgg n 4'], hard: 0.6 },
+  { id: 'moshikame', from: 'on_base', moves: ['t n 1', 't F 1'], hard: 0, pace: 0.5 },
+  { id: 'cups', from: 'on_small', moves: ['t n 1', 't L 1'], hard: 0, pace: 0.66 },
+  { id: 'world', from: 'spiked', moves: ['t n 1', 't L 1', 't F 1', 't B 1'], hard: 0.1, pace: 0.74 },
+  { id: 'earth turns', from: 'spiked', moves: ['t B 2'], hard: 0.2, pace: 0.58 },
+  { id: 'kenflips', from: 'on_big', moves: ['f n 2'], hard: 0.35, pace: 0.5 },
+  { id: 'lighthouse and in', from: 'planed', moves: ['t F 2', 't B 2'], hard: 0.4, pace: 0.7 },
+  { id: 'whirlwinds', from: 'spiked', moves: ['f B 2'], hard: 0.5, pace: 0.62 },
+  { id: 'juggles', from: 'on_big', moves: ['tgg n 4'], hard: 0.6, pace: 0.45 },
 ];
+// What two of them do at once while somebody films it (Finn: "filming doubles tricks (they do the same trick at the same time)"). Which, how often and how long are guesses.
+export const DOUBLES = [
+  { name: 'earth turns and a whirlwind', from: 'spiked', moves: ['t B 2', 'f B 3', 't B 2'] },
+  { name: 'lighthouse and in, twice', from: 'planed', moves: ['t F 3', 't B 2', 't F 3', 't B 2'] },
+  { name: 'two kenflips and a juggle', from: 'on_big', moves: ['f n 3', 'f n 2', 'tgg n 4'] },
+], PAIR = 0.5, FILM = { first: 16, every: [30, 50], up: 1.8 };      // seconds a beat; till the first, from one to the next, and for the phone to come up
+// The knees: down before it is thrown, up with it, down again to meet it, and easy between. soon: seconds till it is thrown.
+export function knees(k, soon = Infinity, deep = 0.4) { return k.phase === 'fly' ? k.due() < 0.2 ? deep : 0 : soon < 0.26 || k.sat < 0.1 ? deep : 0.1; }
 
 // ---- One move, by the rules ----
 export const isDone = e => e.type === 'land' || e.type === 'reset' || e.type === 'grip';
@@ -102,11 +110,11 @@ export function wayTo(from, to) {
 // ---- Somebody in the circle ----
 function createJammer({ id, skill, n, rand, C }) {
   const k = fresh(rand);
-  // off: half a beat for one of them, so there is something between the beats.
-  const J = { id, k, x: 0, n, skill, off: n % 5 === 3 ? 0.5 : 0, groove: null, answering: null, step };
-  let plan = [], going = null, act = null, last = -Infinity, sit = 0, owed = 0, left = 0;
+  // now, period: their own beats and how long one is. tempo: quicker or slower than most by nature. wait: nothing of their own for now (doubles).
+  const J = { id, k, x: 0, n, skill, now: 4 * rand(), period: BEAT, tempo: 0.88 + 0.3 * rand(), groove: null, answering: null, wait: false, step, knees: () => knees(k, going && !act ? (going.at - J.now) * J.period - going.t : Infinity, 0.26 + 0.4 * Math.min(1, Math.max(0, ((going?.t ?? last2) - 0.35) / 0.55))) };
+  let plan = [], going = null, act = null, last = -Infinity, last2 = 0.5, sit = 0, owed = 0, left = 0;
   function pick() {
-    const can = GROOVES.filter(g => g !== J.groove && g.hard <= skill && (!J.off || g.moves.every(m => move(m).beats > 1)));
+    const can = GROOVES.filter(g => g !== J.groove && g.hard <= skill);
     return can[Math.floor(rand() * can.length)] ?? GROOVES[0];
   }
   const cycle = () => J.groove.moves.map(move);
@@ -114,48 +122,54 @@ function createJammer({ id, skill, n, rand, C }) {
   function refill() {
     if (!J.groove || left <= 0) {
       J.groove = pick();
-      left = 8 * (1 + Math.floor(rand() * 2));
+      left = 8 * (1 + Math.floor(rand() * 2)); J.period = (J.groove.pace ?? BEAT) * J.tempo; sit = 0.2 + 1.4 * rand();
       const on = cycle(); on[0].bar = true;
       plan = [...(wayTo(k.state, J.groove.from) ?? []), ...on];
     } else plan = k.state === J.groove.from ? cycle() : [...(wayTo(k.state, J.groove.from) ?? []), ...cycle()];
     left -= J.groove.moves.reduce((s, m) => s + move(m).beats, 0);
   }
   // Your go, to be landed at beat `on`: what they were about to play gives way to getting there.
-  J.answer = (tape, on) => {
+  J.answer = tape => {
     const there = wayTo(going ? going.to : k.state, tape.from);
     if (!there) return false;
-    plan = [...there, { tape, on }];
+    plan = [...there, { tape, beats: 2 }];
     if (!going) act = null;
     J.answering = tape; J.groove = null;
     return true;
   };
+  // For doubles: to where it starts, and no further; then these moves, on the one beat both of them have; and then back to their own.
+  J.ready = from => { const there = from ? wayTo(going ? going.to : k.state, from) : []; if (!there) return false; J.wait = true; J.answering = J.groove = null; plan = [...there]; return true; };
+  J.still = from => !going && k.phase === 'rest' && !plan.length && (!from || k.state === from);
+  J.pair = moves => { J.now = 0; J.period = PAIR; last = 0; let on = 2; plan = moves.map(s => { const m = move(s); on += m.beats; return { ...m, on }; }); };
+  J.free = () => { J.wait = false; J.groove = null; if (!going) plan = []; };
   function begin() {
-    if (!plan.length) refill();
+    if (!plan.length && J.wait) return;
+    if (!plan.length) { refill(); if (sit > 0) return; }
     const m = plan[0], r = timed(k.state, m);
     if (!r) { plan = []; J.answering = null; J.groove = null; return; }
-    const soonest = C.now + (r.t + 0.012) / C.period;
+    const soonest = J.now + (r.t + 0.012) / J.period;
     if (m.on != null) {
       if (soonest > m.on + 0.12) { plan = []; J.answering = null; return; }                       // not there in time: on with their own
       m.at = m.on;
     } else {
-      const grid = m.bar ? BAR : 1, off = m.keys === 'down' || m.keys === 'grip' ? 0 : J.off, by = m.beats;
-      m.at = Math.ceil((soonest - off) / grid - 1e-6) * grid + off;
-      if (!m.bar && last > C.now - 8) while (m.at < last + by - 0.3) m.at += 1;
+      const grid = m.bar ? BAR : 1, by = m.beats;
+      m.at = Math.ceil(soonest / grid - 1e-6) * grid;
+      if (!m.bar && last > J.now - 8) while (m.at < last + by - 0.3) m.at += 1;
     }
     going = { m, at: m.at, t: r.t, to: r.to };
     plan.shift();
   }
   function step(dt) {
-    const out = [];
+    const out = []; J.now += dt / J.period;
     for (owed = Math.min(owed + dt, 0.25); owed > 1e-9;) {
       let f = null;
       if (sit > 0) sit -= STEP;
       else {
         if (!going && k.phase === 'rest') begin();
         // Pressed so long before the beat as the move takes. What is left of this frame is still to be played.
-        if (going && !act && (going.at - C.now) * C.period <= going.t - (dt - owed)) {
+        if (going && !act && (going.at - J.now) * J.period <= going.t - (dt - owed)) {
           act = pressing(going.m, k); wind(going.m, k);
-          going.slip = !going.m.tape && k.phase === 'rest' && rand() < 0.012 * (1.2 - skill);
+          going.slip = !going.m.tape && !J.wait && k.phase === 'rest' && rand() < 0.012 * (1.2 - skill);
         }
         f = act?.next().value ?? null;
         if (f && going.slip && k.phase === 'fly' && k.timeLeft() < 0.1 && KD.STATES[k.state].grip === 'ken') f = { x: 0, y: f.y ? 0 : 1 };   // the wrist goes the wrong way, now and then
@@ -164,11 +178,11 @@ function createJammer({ id, skill, n, rand, C }) {
       J.x = f?.x ?? 0;
       for (const e of k.step(h, frameOf(f))) {
         if (going && isDone(e)) {
-          out.push(e.type === 'land' ? { ...e, off: (C.now - going.at) * C.period - (owed - h), answer: !!going.m.tape } : e);
-          last = going.at; if (going.m.tape) J.answering = null;
+          out.push(e.type === 'land' ? { ...e, off: (J.now - going.at) * J.period - (owed - h), answer: !!going.m.tape } : e);
+          last = going.at; last2 = going.t; if (going.m.tape) J.answering = null;
           going = act = null;
         } else out.push(e);
-        if (e.type === 'miss') { going = act = null; plan = []; J.groove = null; J.answering = null; sit = BAR * C.period; }   // a laugh, and in again on a bar
+        if (e.type === 'miss') { going = act = null; plan = []; J.groove = null; J.answering = null; sit = BAR * J.period; }   // a laugh, and in again
       }
       owed -= h;
     }
@@ -200,12 +214,12 @@ export function recorder() {
 }
 
 // ---- The circle ----
-export function createCircle({ rand = Math.random } = {}) {
-  const C = { period: BEAT, now: 0, members: new Map(), together: 0, most: 0, tape: null, answer: null, add, remove, you, step };
+export function createCircle({ rand = Math.random, where = null } = {}) {
+  const C = { period: BEAT, now: 0, members: new Map(), together: 0, most: 0, answer: null, doubles: null, add, remove, you, step };
   const mine = recorder();
-  let n = 0, clock = 0, lastLand = null, gapWas = Infinity, restUntil = 0, out = [], music = null;
+  let n = 0, clock = 0, lastLand = null, gapWas = Infinity, restUntil = 0, out = [], music = null, filmed = FILM.first;
   function add(id, skill = 0.5) { const J = createJammer({ id, skill, n: n++, rand, C }); C.members.set(id, J); return J; }
-  function remove(id) { C.members.delete(id); }
+  function remove(id) { C.members.delete(id); if (C.answer?.who === id) C.answer = null; const D = C.doubles; if (D && [D.a, D.b, D.by].includes(id)) part(); }
 
   // Your catch: how near the beat it was, and the beat eased toward you.
   function catchOf() {
@@ -232,25 +246,43 @@ export function createCircle({ rand = Math.random } = {}) {
       } else if (e.type === 'miss') C.together = 0;
     }
   }
-  // What you just landed, to be done by all of them at once, at the start of a bar they can all get to.
+  // What you just landed, tried by one of them, when they get to it.
   function call(tape) {
     const r = timed(tape.from, { tape });
     if (!r || r.to !== tape.to || r.t > 2.6) return;
-    const on = Math.ceil((C.now + 3 + r.t / C.period) / BAR) * BAR, who = [...C.members.values()].filter(J => J.answer(tape, on)).map(J => J.id);
-    if (!who.length) return;
-    C.answer = { name: tape.name, on, who, landed: 0, missed: 0 };
-    out.push({ call: tape.name, who });
+    const can = [...C.members.values()].filter(J => !J.wait), J = can[Math.floor(rand() * can.length)];
+    if (!J?.answer(tape)) return;
+    C.answer = { name: tape.name, tape, who: J.id };
+    out.push({ copy: tape.name, who: J.id });
+  }
+  // Doubles: two who stand by each other, and a third across from them with a phone up. They get to where it starts, wait for each other, and go.
+  function pair() {
+    const free = [...C.members.values()].filter(J => !J.wait && !J.answering); if (free.length < 3) return;
+    const at = J => where?.(J.id) ?? [J.n, 0], gap = (a, b) => Math.hypot(at(a)[0] - at(b)[0], at(a)[1] - at(b)[1]); let best = null;
+    for (const a of free) for (const b of free) if (a.n < b.n) { const far = gap(a, b) * (0.5 + rand()); if (!best || far < best[2]) best = [a, b, far]; }
+    const [a, b] = best, by = free.filter(J => J !== a && J !== b).sort((p, q) => gap(q, a) + gap(q, b) - gap(p, a) - gap(p, b))[0], what = DOUBLES[Math.floor(rand() * DOUBLES.length)];
+    if (!a.ready(what.from) | !b.ready(what.from) | !by.ready(null)) { for (const J of [a, b, by]) J.free(); return; }
+    C.doubles = { a: a.id, b: b.id, by: by.id, what, going: false, t: 0, n: 0 };
+  }
+  function part() { const D = C.doubles; C.doubles = null; filmed = FILM.every[0] + (FILM.every[1] - FILM.every[0]) * rand(); for (const id of [D.a, D.b, D.by]) C.members.get(id)?.free(); }
+  function film(dt) {
+    const D = C.doubles; if (!D) { if ((filmed -= dt) <= 0) { filmed = 5; pair(); } return; }
+    const a = C.members.get(D.a), b = C.members.get(D.b); D.t += dt;
+    if (!D.going) { if (D.t > FILM.up && a.still(D.what.from) && b.still(D.what.from)) { D.going = true; D.t = 0; a.pair(D.what.moves); b.pair(D.what.moves); } else if (D.t > 12) part(); return; }
+    if (D.n >= 2 * D.what.moves.length) { if (D.over === undefined) { D.over = D.t; out.push({ doubles: D.what.name, who: [D.a, D.b], by: D.by, landed: true }); } if (D.t > D.over + 1) part(); } else if (D.t > 14) part();
   }
   // music: beats gone by of whatever is playing, and its seconds a beat, or null.
   function step(dt, tune = null) {
     music = tune;
     if (tune) { C.period = tune.period; C.now = tune.beats; } else C.now += dt / C.period;
+    film(dt);
     const got = out; out = [];
-    for (const J of C.members.values()) for (const e of J.step(dt)) {
+    for (const J of [...C.members.values()]) for (const e of J.step(dt)) {
       got.push({ id: J.id, e });
-      if (e.answer && C.answer) C.answer.landed++; else if (e.type === 'miss' && C.answer?.who.includes(J.id)) C.answer.missed++;
+      const D = C.doubles; if (D?.going && (J.id === D.a || J.id === D.b)) { if (e.type === 'land') D.n++; else if (e.type === 'miss') { got.push({ doubles: D.what.name, who: [D.a, D.b], by: D.by, landed: false }); part(); } }
+      if (C.answer?.who === J.id && (e.answer || e.type === 'miss')) { got.push({ copied: C.answer.name, who: J.id, landed: !!e.answer }); C.answer = null; restUntil = C.now + 2 * BAR; }
     }
-    if (C.answer && C.now > C.answer.on + 0.5) { got.push({ answer: C.answer.name, landed: C.answer.landed, of: C.answer.who.length }); C.answer = null; restUntil = C.now + 2 * BAR; }
+    if (C.answer && C.members.get(C.answer.who)?.answering !== C.answer.tape) C.answer = null;
     return got;
   }
   return C;
