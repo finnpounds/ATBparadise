@@ -151,8 +151,10 @@ export function seenByYou(bike, on, who) {
     l.arm.cut = on ? 1.01 : 0; l.elbow.visible = !on;
   }
 }
+// Its materials are left to go by themselves: they hold nothing on the graphics card but a share in their shaders, and with the last share given up the
+// shaders go too. The next bike, a moment later, then had all six compiled again: a freeze at every part you rested on in a shop (Finn, 2027-01-01: "the shops are really slow now").
 export function disposeBike(bike) {
-  bike.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+  bike.traverse(o => { o.geometry?.dispose(); });
 }
 
 // build: one part id per slot. Returns a group; userData.slots lists the groups that make up each
