@@ -10,7 +10,7 @@ import * as three from './leg3.js';
 import * as four from './leg4.js';
 import * as five from './leg5.js';
 import * as ready from './ready.js';
-import { WORKSHOPS } from '../world.js';
+import { WORKSHOPS, GARAGE } from '../world.js';
 
 export const FOLK = {
   Bix: { kit: kit({ top: 'flannel-green', bottoms: 'jorts-knee', head: 'mill-cap' }), look: look({ skin: 4, hairColor: 'black', height: 186 }) },
@@ -127,6 +127,8 @@ export const ASKED = {
   redwood: { who: 'Wynn', at: three.JOBS3.find(j => j.who === 'Wynn').at, said: 'Hetty: “What’s Loch Ring like?” Wynn: “It’s steep. Then it rains. Then it’s steep.” Bix: “What do we need?” Wynn: “A low gear. And socks. I have socks.”' },
   highland: { who: 'Merrin', said: 'Bix: “Which way’s home?” Merrin: “Over the pass. There’s snow on it.” Hetty: “Already?” Merrin: “It’s a high pass.” Bix: “Can you ride on snow?” Merrin: “With studs. Or with a lot of falling off.”' },
 };
+// ---- The co-op house: the first place to look in on a new island, and what one of them says there ----
+export const HOUSE = { driftless: ['Hetty', 'All your bikes came over. Take whichever one you like.'], strade: ['Bix', 'I already put the kettle on.'], redwood: ['Hetty', 'Same house. Somebody swept.'], highland: ['Bix', 'It’s even got the same dent in the door.'] };
 // ---- The save, and the rules ----
 export const STEPS = ['frame', 'pile', 'plan', 'town', 'camp', 'fire', 'wake', 'down', 'done', 'camp2', 'fire2', 'wake2', 'down2', 'done2', 'camp3', 'fire3', 'wake3', 'down3', 'done3', 'camp4', 'fire4', 'wake4', 'down4', 'done4', 'camp5', 'fire5', 'wake5', 'down5', 'done5', 'end'];      // 'done' is the stay at Spindle Creek: the first leg's saves stop there, and go on from it
 const at = (H, s) => STEPS.indexOf(H.step) >= STEPS.indexOf(s);
@@ -180,6 +182,7 @@ export function goal(state, map) {
   }
   const D = DAWNS[map], N = NIGHTS[map]; if (H.step === 'done5' && map === 'ridgegap') { const a = five.aim(H); return g(a.goal, at(a), a.progress); } if (D && D.steps.slice(0, 2).includes(H.step)) return g(D.goal, D.ends);
   if (on2) { const a = aim(on2, H); return g(a.goal, at(a), a.progress); }
+  if (HOUSE[map] && H.step === D.steps[2] && H.house && !H.house[map]) return { ...g('Look in at the co-op house', at(GARAGE)), note: 'A bed, a stand, and all your bikes. There’s one on every island.' };
   if (!N) return null;
   const n = N.steps.indexOf(H.step), C = N.camp;
   return n === 0 ? g(N.goal, at(C)) : n === 1 ? g('Sit down at the fire', at(C)) : n === 2 ? g('Go to sleep when you like', at(C)) : null;

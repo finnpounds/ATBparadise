@@ -86,6 +86,7 @@ export function createHurry(d) {
   state.settings.openTold = true; state.settings.daynight = true;
   let view = null, viewW = 0, tick = 0, T = 0, roll = 0, cooked = false, race = null, down = null, asleep = false, fell = 0, wasUp = true, pass = 0, kite = 0, flown = false, met = 0, cakeAt = null, catAt = 0;
   L.turn(H);           // a save from when this leg, or the last, was all there was
+  H.house ??= {};      // the islands whose co-op house you have looked in at
   if (H.lent) state.build = structuredClone(L.bikeOf(H, H.lent).build);       // what the save's check for parts you own did to a bike that isn't yours
   const fair = () => Object.assign(state.weather, { raining: false, kind: null, sky: 'fair', see: 0.7, next: max(state.weather.next ?? 0, 1200) });
   if (first) fair();
@@ -270,6 +271,7 @@ export function createHurry(d) {
     if (home) homeNow(dt, u, near, k); if (D && (!home || k >= L.STEPS.indexOf('wake5'))) morning(dt, near, H.step === 'end' ? 2 : D.steps.indexOf(H.step)); if (N) evening(dt, near, k); creek?.frame(dt); woods?.frame(dt); glen?.frame(dt); shed?.frame(dt); sea?.frame(dt);
     boxes.frame(near); for (const q of L.DEAD) if (q.map === map) parked(q.id, H.dead[q.id] !== 'frame' && near(q, 110), q.build, q.x, q.z, q.a, 0.24);
     if (down) downNow(dt);
+    if (L.HOUSE[map] && H.step === D.steps[2] && !H.house[map] && !view && near(world.GARAGE, 9)) { H.house[map] = 1; keep(); say(...L.HOUSE[map], 5); }
   }
   function homeNow(dt, u, near, k) {
     const town = k < 4 && near(L.HOME.pile, 130), P = L.HOME.pile;
