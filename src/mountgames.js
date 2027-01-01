@@ -31,7 +31,7 @@ function target(kind, i, down) {
   return bakeFlat(g);
 }
 // Where one begins: a pole with a pennant in its own colour and a round sign on it (a float under it on the water).
-const SIGN = { horse: 0xb4372f, boat: 0x2f6fb0, ski: 0x2f6fb0, air: 0xf08a24, bike: 0x3b7d58 };
+const SIGN = { ring: 0xff4fa3, horse: 0xb4372f, boat: 0x2f6fb0, ski: 0x2f6fb0, air: 0xf08a24, bike: 0x3b7d58 };
 function flag(c, y) {
   const g = new THREE.Group(), col = SIGN[c.kind]; put(g, new THREE.CylinderGeometry(0.035, 0.045, 3, 7), 0xf1ece0, 0, 1.5, 0);
   const p = put(g, new THREE.ConeGeometry(0.34, 0.95, 3).rotateZ(-Math.PI / 2), col, 0.5, 2.7, 0); p.scale.z = 0.06;
@@ -41,7 +41,7 @@ function flag(c, y) {
 }
 
 // list(): the courses. place(c): takes you to one and onto what it is ridden on; true once you are there. snow(c): enough of it for skis just now?
-export function createMountGames({ scene, world, state, mounted, mount, sound, toast, earn, save, list, place, snow, here, padded, touching, bots, clear = () => true, day = () => true, spare, speak, hush, hoof, rumble, horse = () => null }) {
+export function createMountGames({ scene, world, state, mounted, mount, sound, toast, earn, save, list, place, snow, here, padded, touching, bots, clear = () => true, day = () => true, spare, waits, ride, speak, hush, hoof, rumble, horse = () => null }) {
   let R = null, near = null, told = '', flags = null, lost = 0, spent = false;   // spent: put it away and bring it up again for another go
   const best = () => ((state.club ??= {}).mounts ??= { runs: {}, medley: {}, paint: {} }), at = new THREE.Vector3(), one = new THREE.Object3D(), tint = new THREE.Color();
   const panel = document.createElement('div'); panel.className = 'foot-ui plainwords'; panel.style.cssText = 'position:fixed;left:50%;top:26px;transform:translateX(-50%);text-align:center;white-space:pre-line;display:none;pointer-events:none;z-index:6';
@@ -56,8 +56,8 @@ export function createMountGames({ scene, world, state, mounted, mount, sound, t
     bitList.forEach((b, i) => { one.position.set(b.x, b.y, b.z); one.rotation.set(b.t * 9, i, b.t * 7); one.scale.setScalar(b.s * (1 - b.t / 0.95)); one.updateMatrix(); bits.setMatrixAt(i, one.matrix); bits.setColorAt(i, tint.setHex(b.color)); });
     bits.instanceMatrix.needsUpdate = true; if (bits.instanceColor) bits.instanceColor.needsUpdate = true;
   }
-  const ring = createHorseRing({ scene, world, state, ground: GROUNDS[MAP_ID], mounted, sound, hoof, toast, earn, save, burst, best, bots, padded, touching, day, spare, speak, hush, rumble });
-  const gallop = createGalloping({ scene, world, id: MAP_ID, state, mounted, sound, earn, save, burst, best, padded, touching, day, spare, speak, hush, rumble, horse });
+  const ring = createHorseRing({ scene, world, state, ground: GROUNDS[MAP_ID], mounted, sound, hoof, toast, earn, save, burst, best, bots, padded, touching, day, spare, waits, ride, flag, speak, hush, rumble });
+  const gallop = createGalloping({ scene, world, id: MAP_ID, state, mounted, sound, earn, save, burst, best, padded, touching, day, spare, waits, speak, hush, rumble, horse });
   const paint = createMountPaint({ open: () => !!ring, scene, world, state, mounted, sound, toast, earn, save, burst, say, best, bots, padded, touching });
 
   // The flags: made once, stood to the side of where you go, shown from 260 m.
@@ -119,6 +119,14 @@ export function createMountGames({ scene, world, state, mounted, mount, sound, t
     quit() { clearUp(); go = null; paint.stop(); ring?.end(); gallop?.quit(); },
     marks: () => [...(ring ? [ring.mark()] : []), ...(gallop ? [gallop.mark()] : []), ...list().map(c => ({ x: c.x, z: c.z, color: '#e5484d', icon: KIND[c.kind].icon, kind: 'places', label: `${KIND[c.kind].name}, ${KIND[c.kind].on}: ${c.by ?? ''}`.replace(/: $/, '') }))],
     courses: () => list(),
+    // What the action button does at a flag (main.js), on foot, on the bike or on a horse: { name, label, say, note, go }, or null.
+    offer(x, z) {
+      if (!clear() || R || go || paint.on() || gallop?.busy()) return null;
+      const m = mount(), kind = m ? RIDES[m.kind] : null, o = ring?.offer(x, z, kind === 'horse'); if (o) return o;
+      if (mounted.up() || kind !== 'bike' && kind !== 'horse') return null;
+      const c = list().find(q => q.kind === kind && Math.hypot(q.x - x, q.z - z) < 5); if (!c) return null;
+      return { at: { x: c.x, z: c.z }, name: KIND[kind].name, label: `start the ${KIND[kind].name.toLowerCase()}`, say: 'starts it', note: `${c.n} ${KIND[kind].what}, against the clock`, go: () => { spent = false; lost = 0; mounted.raise(padded()); } };
+    },
     frame(dt) {
       if (!clear()) { if (R || go || paint.on() || ring?.on() || gallop?.on()) this.quit(); if (flags) for (const f of flags) f.g.visible = false; bits.visible = false; return; }
       bitsFrame(dt);
