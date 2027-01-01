@@ -327,7 +327,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // The tree (Finn, 2026-12-22: "a few trees of the inventory that are super deep and a few that are really shallow ... more balance and just
   // intuitivity of navigating"). The Bike tab is an area of the bike, then a place on it, then what you have for that place: each area
   // (the strip; AREAS) is a board with a tile a place, showing what is on, and a place (open) lists its parts alone. AREAS go as the
-  // shop's aisles do. The long tabs in PAGED show one heading at a time, by the same strip.
+  // shop's aisles do. The long tabs in PAGED show one page at a time, by the same strip: a heading, or the few that share one (SHARED).
   const EXTRA = { frame: ['paint'], gears: ['shiftHousing'], brakes: ['brakeHousing'] };
   const AREAS = [['round', 'Around the bike', []], ['now', 'This bike', []], ['fit', 'Bike fit', []], ...AISLES.map(([id, name, of]) => [id, name, [...of.filter(q => q !== 'drivetrain'), ...(EXTRA[id] ?? [])]]), ['rigs', 'Saved builds', []]];
   // Bike fit is next to This bike and not under Frames (Finn, 2026-12-23: "bike fit should be easier to find in the menu").
