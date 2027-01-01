@@ -118,7 +118,9 @@ export function createHurry(d) {
 
   // ---- Jobs ----
   const J = id => H.jobs[id], set = (id, v) => { H.jobs[id] = v; keep(); };
-  function pay(j, n, words) { set(j.id, 'done'); say(words[0], words[1], 8); setTimeout(() => d.earn(n, j.title), 900); }
+  function pay(j, n, words) { set(j.id, 'done'); if (words) say(words[0], words[1], 8); setTimeout(() => d.earn(n, j.title), 900); if (!shows[j.id] && L.LATER.filter(q => q.map === map && J(q.id) === 'done').length > 1) setTimeout(asked, 7500); }
+  // Once in each town, after the second favor that has no scene of its own, once you have slowed down, or at the latest when you sit down at the camp: Bix and Hetty have been asking about the purple parts.
+  function asked(then) { const H0 = H.heard ??= {}; if (H0[map] || !shows.asked || !then && (down || race || !night(0) && !night(1))) return then?.(); if (!then && (d.menuUp() || Math.hypot(bike.vx, bike.vz) > 2.5)) return void setTimeout(asked, 2500); H0[map] = 1; keep(); film('asked', then); }
   function ask(j) {
     if (j.id === 'cat') return cat(j);
     say(j.who, j.ask, 9); set(j.id, 'on');
@@ -155,7 +157,7 @@ export function createHurry(d) {
 
   // ---- The camp ----
   const CAMP = N?.camp, STUMP = N?.stump, spot = ([x, z]) => ({ x: CAMP.x + x, z: CAMP.z + z }), night = i => !!N && H.step === N.steps[i], kept = () => H.past?.[N.leg] ?? H;      // kept: what you did at this camp's stump
-  function sitDown() { H.step = N.steps[2]; keep(); film('camp', () => { if (state.clock > 5 && state.clock < 20.4) d.hour(20.4); lookFire(); setTimeout(swapMenu, 1100); }); }
+  function sitDown() { H.step = N.steps[2]; keep(); asked(() => film('camp', () => { if (state.clock > 5 && state.clock < 20.4) d.hour(20.4); lookFire(); setTimeout(swapMenu, 1100); })); }
   const swapMenu = () => { if (H.lent || H.asked) return; lookFire(); flip(`Swap bikes for the ${N.leg === 3 ? 'morning' : 'ride down'}?`, [...L.friends(H).map(who => ({ bike: L.bikeOf(H, who).build, label: `Ride ${who}’s`, note: L.bikeOf(H, who).note, go() { H.asked = who; H.swap = who; keep(); say(who, L.bikeOf(H, who).lend, 6); } })), { bike: state.build, label: 'Ride mine', note: N.leg === 1 ? 'You’ve only just finished it' : 'It’s how you like it', go() { H.asked = 'mine'; keep(); say('Hetty', 'Fair.', 3); } }], { take: 'Ride this one' }); };
   // The view at the camp: over the fire, or down at the stump with the fire behind it.
   const lookFire = () => lookAt(CAMP, 0.8, 7, 2);
@@ -205,7 +207,8 @@ export function createHurry(d) {
   }
   function end() {
     apart(); H.step = D.steps[2]; const who = L.giveBack(state); if (who) d.refit(); L.turn(H); keep();
-    d.talk(`${who ? `${who}: “I’ll have her back now. You can visit.” ` : ''}${D.talk}`); if (D.card) setTimeout(() => d.card(...D.card), 9000);
+    const words = 'I’ll have her back now. You can visit.'; if (home) return d.talk(`${who ? `${who}: “${words}” ` : ''}${D.talk}`);
+    film('town', () => { if (who) say(who, words, 5); setTimeout(() => d.card(...D.card), who ? 4500 : 600); });
   }
 
   // ---- What the button does here ----
@@ -312,9 +315,10 @@ export function createHurry(d) {
   const fly = (g, e, t) => { const K = L.jobFor('kite'), x = K.at.x + 1.8 + 3 * e, z = K.at.z - 1.5 - 5 * e; g.position.set(x, ground(x, z) + 0.12 + 7 * e, z); g.scale.setScalar(1 + 0.6 * e); g.rotation.set(-1.5 * (1 - e) + 0.2 * sin(t * 3) * e, 0.4 + 0.9 * e, 0.25 * sin(t * 2.1) * e); };
   // The cutscenes (films.js). film(id, then): then comes when it is over, or skipped, or at once if there is none of that name here.
   const iceCream = () => flat(g => { put(g, new THREE.ConeGeometry(0.035, 0.13, 8), 0xd9a55a, 0, 0, 0, PI); put(g, new THREE.SphereGeometry(0.045, 8, 6), 0xf6d9de, 0, 0.09, 0); });
-  const cast = createCast({ d, H, scene, props, folk, logSeat, fly, ridden, poseOf, junk, cone: iceCream }), shows = films(cast, () => H, map); d.films(shows);
+  const pieMesh = () => flat(g => { rod(g, 0.17, 0.12, 0.05, 0xb9b3a4, 0, 0, 0); rod(g, 0.165, 0.165, 0.035, 0xd9a14e, 0, 0.035, 0); rod(g, 0.11, 0.11, 0.01, 0x8d2433, 0, 0.055, 0); for (const i of [-1, 0, 1]) for (const t of [0, 1]) box(g, t ? 0.03 : 0.3, 0.012, t ? 0.3 : 0.03, 0xe6b566, t ? i * 0.08 : 0, 0.062, t ? 0 : i * 0.08); });
+  const cast = createCast({ d, H, scene, props, folk, logSeat, fly, ridden, poseOf, junk, cone: iceCream, pie: pieMesh }), shows = films(cast, () => H, map); d.films(shows);
   const film = (id, then) => shows[id] ? d.film(id, then) : then?.();
-  const lends = { d: { ...d, bike }, film, flip, H, map, scene, prop, lay, stand, parked, drop, say, look, lookAt, keep, pay, folk, act, junk, put, box, rod, cakeMesh, joined, ridden, poseOf, fair, item, escort, apart, busy: () => !!down, hold: s => { if (view) view.until = T + s; },
+  const lends = { cast, d: { ...d, bike }, film, flip, H, map, scene, prop, lay, stand, parked, drop, say, look, lookAt, keep, pay, folk, act, junk, put, box, rod, cakeMesh, joined, ridden, poseOf, fair, item, escort, apart, busy: () => !!down, hold: s => { if (view) view.until = T + s; },
     camped: who => atCamp(L.STEPS.indexOf(H.step)) && L.friends(H).includes(who) ? seat(who) : null, seat: () => ({ sit: 1, seat: 0.46 }) };
   const creek = map === 'driftless' || map === 'strade' ? createCreek(lends) : null, woods = map === 'strade' || map === 'redwood' ? createWoods(lends) : null, glen = map === 'highland' ? createGlen(lends) : null, shed = home ? createShed(lends) : null;
   // Where this page begins: at the pile, or over Spindle Creek in the morning.

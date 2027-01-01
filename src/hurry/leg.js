@@ -117,6 +117,14 @@ export const DAWNS = {
   highland: { steps: ['wake4', 'down4', 'done4'], camp: four.MORNING4, way: four.DOWN4, ends: four.ENDS4, there: four.ARRIVED4, said: four.DOWN4_SAID, goal: 'Ride down to Kilbrae', mist: true, hi: 'Bix: “Who moved the tower?” Hetty: “The mat’s still here.”', talk: 'Bix: “Six bike shops, and one’s a boat!” Hetty: “It’s going to rain.” Bix: “When?” Hetty: “No hurry.”', card: ['Loch Ring', 'Six bike shops, a wet dog, a monster who’s late, a cow with good hearing, a fork, and Una, who is nearly leaving. When you feel like it, camp up on the high pass.'] },
   ridgegap: { steps: ['wake5', 'down5', 'done5'], camp: five.MORNING5, way: five.DOWN5, ends: five.ENDS5, there: five.ARRIVED5, said: five.DOWN5_SAID, goal: 'Ride down off the ridge', over: { x: -53, y: 34, z: -118, ex: -204, ez: -481 }, hi: 'Bix: “I know that street.” Hetty: “That’s our street.”', talk: 'Bix: “Who’s that? What’s she got?” Hetty: “Look at that frame. That was in our pile.”' },
 };
+// ---- In each town, while you are busy: Bix and Hetty ask about the purple parts ----
+// It has to agree with leg5.js: he puts them out in spring, and comes round after with a girl who can't stop. They take it that he is ahead. Who answers is at the door of a shop, or at `at`.
+export const ASKED = {
+  driftless: { who: 'Ottoline', said: 'Bix: “Who makes purple parts?” Ottoline: “I didn’t get his name. He had purple thumbs.” Hetty: “When was he here?” Ottoline: “April.” Bix: “April! He’s miles ahead.”' },
+  strade: { who: 'Lucio', said: 'Hetty: “We’re looking for a man with purple thumbs.” Lucio: “He had a coffee. He asked what I’d leave on a stump.” Bix: “What did you say?” Lucio: “I said, what’s a stump?”' },
+  redwood: { who: 'Wynn', at: three.JOBS3.find(j => j.who === 'Wynn').at, said: 'Wynn: “Purple thumbs? I knitted him mittens.” Hetty: “Did he say where he was going?” Wynn: “Round. He had a shop once. He didn’t like to talk about it.” Hetty: “I hope he’s wearing the mittens.”' },
+  highland: { who: 'Merrin', said: 'Merrin: “Purple thumbs? He was in this morning.” Bix: “This morning?” Merrin: “Him and a wee girl. She rode into my boat.” Hetty: “She rode into it?” Merrin: “She’s not much for stopping.” Bix: “We’re catching up!”' },
+};
 // ---- The save, and the rules ----
 export const STEPS = ['frame', 'pile', 'plan', 'town', 'camp', 'fire', 'wake', 'down', 'done', 'camp2', 'fire2', 'wake2', 'down2', 'done2', 'camp3', 'fire3', 'wake3', 'down3', 'done3', 'camp4', 'fire4', 'wake4', 'down4', 'done4', 'camp5', 'fire5', 'wake5', 'down5', 'done5', 'end'];      // 'done' is the stay at Spindle Creek: the first leg's saves stop there, and go on from it
 const at = (H, s) => STEPS.indexOf(H.step) >= STEPS.indexOf(s);
