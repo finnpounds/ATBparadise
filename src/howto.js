@@ -35,8 +35,12 @@ export function createHowto({ state, words, can, using }) {
   let was = '';
   return {
     el, now: null,      // now: the one that is up
-    frame(dt, quiet) {
-      const id = this.now = state.settings.hints === false ? null : next(dt, quiet); el.classList.toggle('up', !!id); el.style.pointerEvents = id === 'lamp' ? 'auto' : ''; if (!id) return;
+    // say: { text, done, long } from whoever is teaching you something just now (coach.js), which goes before the menus; done: you have done it, and it goes with a tick.
+    frame(dt, quiet, say = null) {
+      if (state.settings.hints === false && !say?.must) say = null;      // must: the first ride, which has nowhere else to say it
+      const id = this.now = state.settings.hints === false || say ? null : next(dt, quiet); el.classList.toggle('up', !!(id || say)); el.classList.toggle('done', !!say?.done); if (id || say) el.classList.toggle('long', !!say?.long);
+      if (say) { el.style.pointerEvents = ''; const html = (say.done ? '<i>✓</i> ' : '') + capped(say.text); if (html !== was) el.innerHTML = was = html; return; }
+      el.style.pointerEvents = id === 'lamp' ? 'auto' : ''; if (!id) return;
       const w = words[id], q = typeof w === 'function' ? w() : w, html = capped(q[using()] ?? q.keys); if (html !== was) el.innerHTML = was = html;
     },
   };

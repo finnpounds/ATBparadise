@@ -22,7 +22,7 @@ export const TABS = [
   ['done', 'Done', []],
 ];
 // Explore, open: there is no story to have a tab for. What leads you round is the passport, so the locals are with it, on the first.
-export function openTabs() { TABS[0].splice(1, 2, 'Quests', ['Racing now', 'Passport', 'From the boards', 'Side quests', 'Locals']); }
+export function openTabs() { TABS[0].splice(1, 2, 'Quests', ['Racing now', 'Passport', 'No Hurry', 'Jobs', 'From the boards', 'Side quests', 'Locals']); }
 export const tabOf = group => (TABS.find(t => t[2].includes(group)) ?? TABS[1])[0];
 
 const call = (f, ...a) => typeof f === 'function' ? f(...a) : f;

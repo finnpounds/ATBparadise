@@ -195,6 +195,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/chickens.js` | Hens by the houses that keep them (a building's `hens`): they peck, wander and run from the bike. Looks only. |
 | `src/whisper.js` | The words while a hobby is played: tips one at a time, each told twice, and the line at the top that comes and goes (`createTips`, `createFact`, no page needed); `createWhisper` shows them, with their look. |
 | `src/lamplight.js` | Your headlamp after dark: that you have one (`lampInBag`), and the switch (`switchLamp`, `lampOn`). No page needed. |
+| `src/coach.js` | Learning by doing: the controls of skis, the board, a horse and a motor boat, one at a time till each is done (`COACH`, `createCoach`), what an older save knows already (`coachSeeds`), what to press in the first ride's lessons (`firstRide`), a how-to's buttons marked to be drawn (`marked`). No page needed. |
 | `src/howto.js` | The lines that teach the map, the missions and the tools: when one comes and when it is gone for good (`createLessons`, no page needed), the words (`MENUS`), and `createHowto`, which shows them. |
 | `src/subtitles.js` | What people say, as subtitles: telling speech from the rest of a line or a toast (`parts`, `heard`), cutting it into pieces of about two lines (`pieces`), how long each stays. No rendering; main.js (`nextLine`, `sayPiece`) shows them. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. Off the bike (games, on foot, lifts, flights, boats, a crash) `frame(dt, at)` keeps them falling round the camera. |
@@ -523,6 +524,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hotswap.js` | The switch: a button held slows time and brings up the wheel of what you ride. When it opens, what it points at, how time slows, what each board can be got on over. Rules only; main.js does it (docs/getting-about.md). |
 | `src/putting.js` | A putt goes where you point: the line and loft that take a disc to the target, how hard, which pulls go in. Rules only. |
 | `src/discsign.js` | The disc's sign in the corner: how it flies from above, power round it, a few words. `flightOf` and `plainly` need no page. |
+| `src/discbuild.js`, `src/discbench.js` | Building a disc at a disc shop (docs/golf.md): the dials, and the numbers that fly the way you ask, no drawing; and the field from above with its hyzer, flat and anhyzer lines. |
 | `src/discModel.js` | A disc as drawn in the hand, the bag and the air: its rim by its speed, a picture of its own on top. |
 | `src/mountaim.js`, `src/mounted.js` | Shooting from whatever carries you: horse, skis, skateboard, boat, hang glider, paraglider, helicopter, bike. mountaim.js, no drawing: what can be shot from there, where the camera and the hands go (`SEATS`, `holdOf`), which buttons are the gun's meanwhile (`without`). mounted.js: up and away, aiming, the thing in your hands. `mountNow` in main.js says what you are on. |
 | `src/mountarms.js`, `src/gunshapes.js` | Both arms round it on a body with joints out in the world (`armsRound`: skier, horse rider, skater), and the shapes of the slingshots, bows and guns as others see them (`gunShape`, paintball's too). |
@@ -685,6 +687,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/saves.js` | The save's two parts (`RIDER` lists the fields that travel with the rider; the rest is each map's own), and saves written to and read from a file. No rendering. |
 | `src/share.js` | A build as a link (`#bike=`) and as a picture card. |
 | `src/sightMesh.js` | How each kind of sight (landmark) looks, one mesh each. Looks only. |
+| `src/sizes.js` | The wheel sizes rims and tires are sold in: which a shop has, which yours are, whether that fits (no rendering; docs/garage-shops.md). |
 | `src/spares.js` | Duplicates: `gain` and `lose` a part, the pile at home, selling them. No rendering. |
 | `src/touch.js` | On-screen controls: the stick, brake strips and each game's own buttons, mostly sent as key presses. |
 | `STORY.md`, `tools/storybook.mjs`, `tools/storynotes.mjs` | All of Story mode in the order it is played, every scene and every line. Written by `node tools/storybook.mjs`, which reads the lines out of `src/year/`; what each scene does, sets up and pays off is by hand in `storynotes.mjs`. After changing a line or a scene run it again (`check.mjs` says if it is behind); two branches that both changed it: run it again on the joined code. |

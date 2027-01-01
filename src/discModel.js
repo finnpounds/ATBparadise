@@ -34,18 +34,30 @@ const PICTURES = {
   saint: c => { c.beginPath(); c.ellipse(0, -0.22, 0.4, 0.13, 0, 0, TAU); c.stroke(); for (let i = 0; i < 7; i++) { const a = Math.PI * (0.14 + i * 0.12); c.beginPath(); c.moveTo(Math.cos(a) * 0.2, 0.02 + Math.sin(a) * 0.1); c.lineTo(Math.cos(a) * 0.56, 0.02 + Math.sin(a) * 0.4); c.stroke(); } },
   wraith: c => { c.beginPath(); c.moveTo(-0.34, 0.42); c.quadraticCurveTo(-0.44, -0.56, 0.02, -0.54); c.quadraticCurveTo(0.44, -0.52, 0.34, 0.42); c.lineTo(0.18, 0.26); c.lineTo(0, 0.42); c.lineTo(-0.18, 0.26); c.fill(); c.globalCompositeOperation = 'destination-out'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 0.12, -0.22, 0.06, 0, TAU); c.fill(); } c.globalCompositeOperation = 'source-over'; },
   roadrunner: c => { c.beginPath(); c.moveTo(0.1, -0.1); c.lineTo(0.52, -0.44); c.lineTo(0.78, -0.38); c.lineTo(0.5, -0.28); c.quadraticCurveTo(0.4, 0.14, -0.02, 0.12); c.lineTo(-0.78, -0.18); c.fill(); c.beginPath(); c.moveTo(0.06, 0.1); c.lineTo(-0.14, 0.42); c.moveTo(0.14, 0.1); c.lineTo(0.36, 0.4); c.stroke(); },
+  // The stamps to choose from for a disc of your own (gear.js MADE_STAMPS).
+  sun: c => { c.beginPath(); c.arc(0, 0, 0.26, 0, TAU); c.fill(); for (let i = 0; i < 12; i++) { const a = i * TAU / 12, r = i % 2 ? 0.5 : 0.62; c.beginPath(); c.moveTo(Math.cos(a) * 0.37, Math.sin(a) * 0.37); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); c.stroke(); } },
+  cat: c => { c.beginPath(); c.ellipse(0.02, 0.22, 0.34, 0.28, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(-0.16, -0.16, 0.21, 0, TAU); c.fill(); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(-0.16 + s * 0.2, -0.16); c.lineTo(-0.16 + s * 0.17, -0.47); c.lineTo(-0.16 + s * 0.02, -0.33); c.fill(); } c.lineWidth = 0.1; c.beginPath(); c.moveTo(0.3, 0.4); c.quadraticCurveTo(0.74, 0.42, 0.6, 0); c.stroke(); },
+  egg: c => { c.beginPath(); c.moveTo(-0.6, 0.06); c.bezierCurveTo(-0.66, -0.5, -0.1, -0.34, 0.1, -0.44); c.bezierCurveTo(0.6, -0.6, 0.76, 0.06, 0.48, 0.24); c.bezierCurveTo(0.2, 0.4, 0.1, 0.34, -0.1, 0.42); c.bezierCurveTo(-0.4, 0.5, -0.56, 0.4, -0.6, 0.06); c.stroke(); c.beginPath(); c.arc(0.04, -0.04, 0.2, 0, TAU); c.fill(); },
+  boat: c => { c.beginPath(); c.moveTo(-0.66, 0.08); c.lineTo(0.66, 0.08); c.lineTo(0.38, 0.4); c.lineTo(-0.38, 0.4); c.fill(); c.beginPath(); c.moveTo(0, -0.5); c.lineTo(0.34, 0.02); c.lineTo(-0.34, 0.02); c.closePath(); c.stroke(); },
+  toadstool: c => { c.beginPath(); c.arc(0, -0.02, 0.5, Math.PI, TAU); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-0.13, 0.04); c.lineTo(-0.17, 0.46); c.lineTo(0.17, 0.46); c.lineTo(0.13, 0.04); c.stroke(); c.globalCompositeOperation = 'destination-out'; for (const [x, y, r] of [[-0.22, -0.18, 0.08], [0.06, -0.33, 0.07], [0.26, -0.13, 0.07]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } c.globalCompositeOperation = 'source-over'; },
+  pine: c => { for (const [y, w] of [[-0.56, 0.24], [-0.32, 0.34], [-0.06, 0.44]]) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + 0.38); c.lineTo(-w, y + 0.38); c.fill(); } c.fillRect(-0.05, 0.3, 0.1, 0.2); },
+  moon: c => { c.beginPath(); c.arc(0, 0, 0.48, 0, TAU); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(0.2, -0.1, 0.4, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; for (const [x, y] of [[0.24, -0.2], [0.46, 0.12]]) { c.beginPath(); c.arc(x, y, 0.045, 0, TAU); c.fill(); } },
+  wheel: c => { c.lineWidth = 0.09; c.beginPath(); c.arc(0, 0, 0.5, 0, TAU); c.stroke(); c.lineWidth = 0.025; for (let i = 0; i < 16; i++) { const a = i * TAU / 16, b = a + (i % 2 ? 0.9 : -0.9); c.beginPath(); c.moveTo(Math.cos(b) * 0.08, Math.sin(b) * 0.08); c.lineTo(Math.cos(a) * 0.46, Math.sin(a) * 0.46); c.stroke(); } c.beginPath(); c.arc(0, 0, 0.1, 0, TAU); c.fill(); },
+  peaks: c => { c.beginPath(); c.moveTo(-0.74, 0.36); c.lineTo(-0.2, -0.46); c.lineTo(0.08, -0.04); c.lineTo(0.26, -0.26); c.lineTo(0.74, 0.36); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(-0.2, -0.46); c.lineTo(-0.02, -0.18); c.lineTo(-0.16, -0.24); c.lineTo(-0.26, -0.12); c.lineTo(-0.4, -0.16); c.fill(); },
+  fish: c => { c.beginPath(); c.moveTo(-0.6, 0); c.quadraticCurveTo(-0.1, -0.46, 0.36, 0); c.quadraticCurveTo(-0.1, 0.46, -0.6, 0); c.fill(); c.beginPath(); c.moveTo(0.28, 0); c.lineTo(0.68, -0.28); c.lineTo(0.56, 0); c.lineTo(0.68, 0.28); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(-0.38, -0.06, 0.05, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; },
 };
-export const pictured = id => !!PICTURES[(DISCS[id]?.of ?? id)];
+const pictureOf = (g, id) => PICTURES[g?.pic ?? g?.of ?? id];
+export const pictured = id => !!pictureOf(DISCS[id], id);
 const bright = hex => (0.299 * (hex >> 16) + 0.587 * (hex >> 8 & 255) + 0.114 * (hex & 255)) / 255;
 const tops = new Map(), N = 256;
 let lettered = false;                                      // drawn again once the page has its letters
 if (typeof document !== 'undefined') document.fonts?.load?.('900 italic 30px Decal').then(() => { lettered = true; for (const [id, t] of tops) { paint(t.image, id); t.needsUpdate = true; } }).catch(() => {});
-function paint(cv, id) {
-  const g = DISCS[id] ?? { color: 0x9a7bff, name: 'Teleport', flight: '' }, c = cv.getContext('2d'), ink = bright(g.color) > 0.55 ? '#23303f' : '#fbf1d6', hot = bright(g.color) > 0.55 ? '#b5302a' : '#ffd35c';
+export function paint(cv, id, g = DISCS[id] ?? { color: 0x9a7bff, name: 'Teleport', flight: '' }) {
+  const c = cv.getContext('2d'), ink = bright(g.color) > 0.55 ? '#23303f' : '#fbf1d6', hot = bright(g.color) > 0.55 ? '#b5302a' : '#ffd35c';
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, N, N); c.translate(N / 2, N / 2);
   c.strokeStyle = ink; c.fillStyle = ink; c.globalAlpha = 0.9; c.lineCap = c.lineJoin = 'round';
   // the picture is cut out on a sheet of its own, since some have holes in them
-  const s = document.createElement('canvas'); s.width = s.height = N; const p = s.getContext('2d'); p.translate(N / 2, N / 2 - 30); p.scale(72, 72); p.lineWidth = 0.06; p.lineCap = p.lineJoin = 'round'; p.fillStyle = p.strokeStyle = hot; PICTURES[g.of ?? id]?.(p);
+  const s = document.createElement('canvas'); s.width = s.height = N; const p = s.getContext('2d'); p.translate(N / 2, N / 2 - 30); p.scale(72, 72); p.lineWidth = 0.06; p.lineCap = p.lineJoin = 'round'; p.fillStyle = p.strokeStyle = hot; pictureOf(g, id)?.(p);
   c.drawImage(s, -N / 2, -N / 2);
   const name = (g.mold ?? g.name).toUpperCase(); c.textAlign = 'center'; c.textBaseline = 'middle';
   let size = 42; do c.font = `900 italic ${size}px Decal, "Avenir Next Condensed", "Arial Narrow", sans-serif`; while (c.measureText(name).width > 176 && --size > 14);

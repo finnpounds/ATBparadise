@@ -4,6 +4,7 @@
 import { SLOTS, PARTS, STOCK, BAGS, TWIN, placeOf, normalise, title, resolve, why, reframed } from './catalogue.js';
 import { price } from './economy.js';
 import { gain, lose } from './spares.js';
+import { wrongSize, wheelFor } from './sizes.js';
 
 export const ROOM = Infinity;        // bikes the garage holds, besides the one being ridden: no limit (Finn, 2026-12-20: "unlimited inventory for the workshop garage"; it was 6)
 // The slots a bike takes parts from. Paint is not a part; cable housing (a coil, cut to length), chainring bolts and crank
@@ -128,7 +129,7 @@ export function takeOff(state, i, s) {
 export const pile = s => TWIN[s] ?? s;   // slots that share one pile of parts (the bags' places, the housings)
 const riding = (state, s, id) => Object.keys(state.build).some(t => !state.off?.includes(t) && pile(t) === pile(s) && state.build[t] === id);
 export const fitsGap = (state, bike, s, id) => missing(bike).includes(s) && id !== 'none' && id in state.owned[s] && !riding(state, s, id)
-  && !why(s, PARTS[s].find(p => p.id === id), { ...bike.build, [s]: id });
+  && !why(s, PARTS[s].find(p => p.id === id), { ...bike.build, [s]: id }) && !wrongSize(state, s, id, wheelFor(bike.build));
 export function putOn(state, i, s, id) {
   const bike = state.garage?.[i];
   if (!bike || !fitsGap(state, bike, s, id)) return false;
@@ -146,7 +147,7 @@ function fillGaps(state, bike, mine = false) {
   const build = { ...bike.build }, lacking = [];
   for (const s of missing(bike)) {
     if (has(s, build[s])) continue;                // the part it had is a spare again: it goes back on
-    const fit = PARTS[s].filter(p => p.id !== 'none' && has(s, p.id) && !why(s, p, build)).sort((a, b) => state.owned[s][b.id] - state.owned[s][a.id])[0];
+    const fit = PARTS[s].filter(p => p.id !== 'none' && has(s, p.id) && !why(s, p, build) && !wrongSize(state, s, p.id, wheelFor(build))).sort((a, b) => state.owned[s][b.id] - state.owned[s][a.id])[0];
     if (fit) build[s] = fit.id;
     else if (PARTS[s].some(p => p.id === 'none')) build[s] = 'none';
     else lacking.push(s);

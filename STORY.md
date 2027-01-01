@@ -481,7 +481,7 @@ To bed.
 
 ### 24. The other side `day.morning`
 
-Hal wakes you, gives you wrenches and has you turn the list over. The last thing on it says “not yet”.
+Hal wakes you, gives you wrenches and has you turn the list over. The last thing on it says “not yet”. Hal says to leave it: Wren said she’d do it herself.
 
 Heard: Hal.
 
@@ -503,6 +503,7 @@ Written there: not yet
 > ▸ *Turn it back*  
 > **You:** This pothole says “not yet”.  
 > **Hal:** Wren said that every time I asked.  
+> **Hal:** Leave that one. She said she’d do it herself.  
 > **Hal:** Fix the signal and you can take a train to that welder.  
 > **Hal:** But do the lift first. It finally stopped this morning, with Dee on it.
 
@@ -760,7 +761,8 @@ Written there: The gondola / All the other ones
 > **Edie:** Oh. We were hoping you’d fix the lifts.  
 > **You:** And nobody’s fixed them?  
 > **Edie:** We fixed the sleds.  
-> **Edie:** Get the gondola going, and we’ll find you that welder.
+> **Edie:** Get the gondola going, and we’ll find you that welder.  
+> **You:** I’ll fix it.
 
 ### 41. Between scenes `wren.out`
 
@@ -772,11 +774,16 @@ Down to the lake, to a motor that hums.
 
 ### 42. It hums `wren.hum`
 
-You open the motor and take out a gear with a cracked tooth.
+The puddle by the motor has no bottom for you, who said you’d fix it. It has for Edie. You open the motor and take out a gear with a cracked tooth.
 
 Heard: Edie.
 
+Sets up: the rule, seen before it is said (slope.glove).
+
 > **Edie:** Hear that? It wants to go.  
+> ▸ *Go up to it*  
+> **You:** There’s no bottom to it!  
+> **Edie:** There is for me.  
 > ▸ *Take the lid off*  
 > **You:** One of the teeth is cracked.  
 > **Edie:** Oh, good. We thought it was Frank.  
@@ -2661,6 +2668,7 @@ Pays off: july.boat
 
 > **Pim:** You said Saturday.  
 > **You:** I know.  
+> **Pim:** That’s how you get puddles.  
 > **You:** Are you still fast?  
 > **Pim:** FASTER.  
 > ▸ *Blow*  
@@ -3316,11 +3324,11 @@ Pays off: “It isn’t finished” (before.window); the Saturday; the six; nine
 
 ### 186. Good any day `homeward.ticket`
 
-A ticket there and back, good any day. It makes a good bookmark. Wren asks about a jungle. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.
+A ticket there and back, good any day. It makes a good bookmark. Wren asks about a jungle. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge. “When?” “Now.” The two of you go and look.
 
 Heard: Hal, Wren.
 
-Pays off: “then you can go home”; goodbye (april.light).
+Pays off: “not yet”; “then you can go home”; goodbye (april.light).
 
 > **Hal:** That’s the list. This is yours.  
 > ▸ *It makes a good bookmark*  
@@ -3337,6 +3345,9 @@ Pays off: “then you can go home”; goodbye (april.light).
 > ▸ *Go and look*  
 > **You:** That wasn’t there before.  
 > **Hal:** On the bridge. It’s come loose.  
+> **You:** I’ll fix it.  
+> **Hal:** When?  
+> **You:** Now.  
 > **Wren:** I’ll hold the other end.  
 > **You:** Goodbye, Hal.  
 > **Hal:** Goodbye. Oh. That’s not so bad.  

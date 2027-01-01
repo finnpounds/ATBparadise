@@ -15,9 +15,9 @@ export const TRICKS = [
   ['whip', 'Whip', 'Off a jump with a second or more of air, steer, and let it come back before landing', 'Whip'],
   ['table', 'Tabletop', 'Hold stand in the air and steer', 'Tabletop'],
   ['footoff', 'Foot off', 'Triangle in the air, foot back on before landing', 'Foot off'],
-  ['nosepivot', 'Nose-pivot', 'Front brake alone, steer while the back wheel is up', 'Nose-pivot'],
+  ['nosepivot', 'Nose-pivot', 'Front brake alone to a stop with the back wheel up, then steer: the back swings round', 'Nose-pivot'],
   ['rearpivot', 'Rear pivot', 'Front up at a crawl, steer round the back wheel', 'Rear pivot'],
-  ['nosemanual', 'Nose manual', 'Stick forward in the air, land on the front wheel and roll 25 ft', 'Nose manual'],
+  ['nosemanual', 'Nose manual', 'Roll 25 ft on the front wheel: stick forward in the air to land on it, or forward in a stoppie as you let the brake go', 'Nose manual'],
   ['180', '180', 'Hold hop with the stick right over: half a turn, landed backwards', '180'],
   ['fakie', 'Fakie', 'Roll backwards for 30 ft after a 180', 'Fakie!'],
   ['halfcab', 'Half cab', 'Rolling fakie, pull the back brake and swing round, or hold a hop with the stick over', 'Half cab'],
@@ -60,6 +60,8 @@ export const TRICKS = [
   ['poparound', 'Pop around', 'In a reverse manual, stick to one side: the bike pops round to forwards', 'Pop around'],
   ['wallride', 'Wall ride', 'Ride 3 ft up the steep side of a trail and turn back down onto it', 'Wall ride'],
   ['wingloop', 'Loop', 'Under the paraglider, high up, hold hop with the stick back: over the top of your own wing', 'Loop'],
+  ['pivothop', 'Pivot hop', 'Stopped on the front wheel, hop with the stick to one side: round in little hops', 'Pivot hop'],
+  ['stoppieturn', 'Stoppie turn', 'Rolling in a stoppie, ease the front brake to a light pull and steer: round the corner on the front wheel', 'Stoppie turn'],
 ];
 
 // Which trick a payout's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").
