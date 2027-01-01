@@ -12,14 +12,14 @@ Every scene of Story mode in the order it is played, with every line. Finn, 2026
 
 ## The story in one page
 
-You take a job on Little Ringham because Wren, who had it, rode off one night in August. You mean to fix five islands' worth of things and go home. Wren also wrote a book about the job, and a puddle shows the same place half a year earlier. You fix the lamps, the lift, the signal, the drawbridge and fourteen ski lifts, and in puddles you keep seeing Wren, last summer, having a lovely time. What you mend dries up the puddle beside it, so by spring one way in is left: the last pothole on Wren's list, marked "not yet". You go in through it, find Wren before any of it happened, and then again at the fair, on the best day of the year, which Wren has now lived three times. Wren agrees to come home, but it takes a lot of rain and there has been none since April. So you stop fixing for a while, keep the last puddle alive with buckets, find out where the wind went and then the rain, and let it out. Wren gets on the last train. The two of you go back past your own first day, plant the book that brought you, and ride home through the last puddle. You fill it in together. Then there is a ticket home, good any day, and a loose board on the bridge.
+You take a job on Little Ringham because Wren, who had it, rode off one night in August. You mean to fix five islands' worth of things and go home. Wren also wrote a book, and all of it happened: Joan had the job on Homespoke, and was lost, and Wren went in and got her. In the book and out of it, a puddle shows the same place half a year earlier. You fix the lamps, the lift, the signal, the drawbridge and fourteen ski lifts, and in puddles you keep seeing Wren, last summer, having a lovely time. What you mend dries up the puddle beside it, so by spring one way in is left: the last pothole on Wren's list, marked "not yet". You go in through it, find Wren before any of it happened, and then again at the fair, on the best day of the year, which Wren has now lived three times. Wren agrees to come home, but it takes a lot of rain and there has been none since April. So you stop fixing for a while, keep the last puddle alive with buckets, find out where the wind went and then the rain, and let it out. Wren gets on the last train. The two of you go back past your own first day, plant the book that brought you, and ride home through the last puddle. You fill it in together. Then there is a ticket home, good any day, and a loose board on the bridge.
 
 ## Who is in it
 
 | Who | Wants | Why | Where you see the why | Where they end |
 |---|---|---|---|---|
 | You | To fix everything and go | Once it all works, nobody needs you, so you leave first. You did the same at home | \`day.morning\`, \`before.window\` | Nothing left to fix, and Pim wants to know about next Saturday |
-| Wren | One more day of the best summer there was | The last pothole filled is the end of summer, and all of it is still there in the water | \`ball.best\`, \`ball.aug1\` | Home, on a day nobody has seen yet |
+| Wren | One more day of the best summer there was | The last pothole filled is the end of summer. “What if that was the good one?” And all of it is still there in the water | \`ball.best\`, \`ball.aug1\` | Home, on a day nobody has seen yet |
 | Hal, station | To have said goodbye | Wren left one night without a word: "She never left me one" | \`bridge.over\`, \`april.light\` | Wants the goodbye back, and goes away till Sunday |
 | Pim, 8 | You, on a Saturday | You fixed the bike. Wren said "when the list's done" too, and then was gone | \`dusk.stand\`, \`march.ring\` | Races you on a Saturday |
 | Dana | Somebody to ride the bike she saved, and to know how they like to sit | A bike just wants to go out, and nobody had asked for one | \`dusk.platform\`, \`dusk.bike\` | "I SAID you would" |
@@ -38,7 +38,8 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 | Linnet | Her plane off the ground | She landed for lunch in May and the lake went | \`low.jobs\`, \`sky.stuck\` | Floating |
 | Philo | Somebody for the other handle | It takes two, and everybody else went in out of the rain | \`sky.valve\` | The sun |
 | Augusta and Leopold | To be right about the vane | The wind has stopped, and each of them knows why | \`winds.still\` | Rained on |
-| Emil, in the book | One more lunch with Bea | She was lost while they were out for the peas, and he never got the last one | \`soup.ask\` | Has it, and lets the puddle be filled |
+| Bea, in the book | Peas for the soup | It was December, and there they were in the puddle. “It’s only peas.” Nobody had told her the rule | \`soup.ask\` | Nowhere: there is only the Bea of that June |
+| Emil, in the book | One more lunch with Bea | They only went in for peas, and nobody had told them the rule. He came out on his own | \`soup.ask\` | Has it, and lets the puddle be filled |
 | Joan, in the book | To get everybody home | She digs the holes and lights them so people can find the way, and sat down in the snow putting the cones out | \`real.found\`, \`flat.four\` | Fetched home |
 | Gail, in the book | Joan back, then the road closed | It is her crew | \`real.heat\`, \`flat.gravel\` | All but one |
 
@@ -59,7 +60,7 @@ export const PARTS = {
 };
 const R = (doing, sets, pays, reads) => ({ do: doing, ...sets && { sets }, ...pays && { pays }, ...reads && { reads } });
 export const NOTES = {
-  'out.seat': R('Rain on the window. You read a letter that gives you the job, take out a book by Wren that was in the same envelope, open it and fall into it.', 'who put the book in the envelope; the two newspapers in the seat behind; “then you can go home”.', '', ['LETTER.lines', 'BOOK.first']),
+  'out.seat': R('Rain on the window. You read a letter that gives you the job, take out a book by Wren that was in the same envelope, open it and fall into it. In the front somebody has written “For whoever’s next.”', 'who wrote that, and who put the book in the envelope; the two newspapers in the seat behind; “then you can go home”.', '', ['LETTER.lines', 'BOOK.first']),
   'book.road': R('You are Wren, late, on a bike in the rain. You learn to pedal and steer.'),
   'book.shed': R('A jacket, a list and a radio on three nails. You take all three.', 'the yellow jacket; Joan, who had the job before and is missing, as Wren is for you.'),
   'book.splash': R('Somebody in a yellow jacket rides out of a puddle and soaks you.', 'that people can ride out of puddles; the same thing happens to you tonight for real.'),
@@ -135,7 +136,7 @@ export const NOTES = {
   'thaw.ring': R('Hal works out her way home that night, and asks why she isn’t back. High Flange: she went every year.', 'why isn’t she back?'),
   'thaw.after': R('To the train.'),
   'aboard3.take3': R('One chapter to go before High Flange. You read.', '', '', ['BOOK3.first']),
-  'soup.ask': R('Emil tells you how he lost Bea: they went in together for the first peas, she looked at herself through her own window, and was gone. He wants one more lunch with her, and there is a last November to have it in.', 'why you never catch your own eye; why nobody should stay.', 'book.walt'),
+  'soup.ask': R('Emil tells you how he lost Bea: she wanted peas for the soup, it was December, and there were peas in the puddle. Neither of them knew the rule. She looked at herself through her own window, and was gone. Now he tells you: you can’t look at yourself in there. He wants one more lunch with her, and there is a last November to have it in.', 'why you never catch your own eye; why nobody should stay.', 'book.walt'),
   'soup.ride': R('Emil on the back, through the puddle by the Mill Pond.'),
   'soup.lake': R('You keep last November’s Emil at the lake, skipping stones, so that May’s can have his lunch. He guesses, and lets him.'),
   'soup.window': R('Through the window, Emil and Bea have lunch. She knows which one he is.'),
@@ -181,11 +182,11 @@ export const NOTES = {
   'ball.storm': R('Last November, in the storm that brings the ball down behind you. In its dent is a second puddle, with the fair in it.'),
   'ball.before': R('Last May, and the whole fair going. You find Wren, with another Wren a little way off. You ask why she went in, and she only meant to look.', 'why did she go in? You are about to see (ball.aug1).', 'Hal’s letter.'),
   'ball.best': R('You are Wren, last summer: she takes the spike from Dee.', '', 'what you learned here yourself in March.'),
-  'ball.aug1': R('Wren, that August, with a shovel, at the last pothole on her list. She looks in to fill it. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.', 'the shovel is where you found it (hole.look).', 'why did she go in?'),
+  'ball.aug1': R('Wren, that August, with a shovel, at the last pothole on her list. Filled, that is the end of summer, and the next might not be as good. She looks in. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.', 'the shovel is where you found it (hole.look).', 'why did she go in?'),
   'ball.second': R('The same day at the fair, and there is one more of her about. A disc from Mo.'),
   'ball.aug2': R('August again. She watches herself ride in, and rides in again.'),
   'ball.third': R('The same day a third time, and three of her. The long road, stood up.', '', 'march.stands'),
-  'ball.close': R('Everything she can do now. Then one of the others comes close and she starts to go thin. You ask what happens next, and she knows all of it. There is a summer she has never seen. She will come, when it rains.', 'it has to rain, a lot.', 'Bea (soup.ask).'),
+  'ball.close': R('Everything she can do now. Then one of the others comes close and she starts to go thin. She knows why: Emil told her about Bea. You ask what happens next, and she knows all of it. There is a summer she has never seen. She will come, when it rains.', 'it has to rain, a lot.', 'Bea (soup.ask).'),
   'ball.home': R('Home by both puddles before they dry.'),
   'ball.lift': R('They pull again. It sticks, and the 4:10 does the rest.', '', 'the train at ten past four.'),
   'ball.down': R('Everybody, down the long road by lantern.', '', 'march.stands'),
@@ -232,10 +233,10 @@ export const NOTES = {
   'wet.rain': R('It pours, and everybody is out in it. Hal rings: it is up to the sign on Lamp Lane. There is one more train.'),
   'wet.ebb': R('The Big Ring has had its share. The wind takes the rain on.'),
   'wet.after': R('To the last train.'),
-  'last.under': R('The line goes under water twice, half a year each time: up into April, and into last October. Everybody else is gone. You stop at a lamp, and Wren gets on. You cross her off the envelope.', '', 'ball.close: “when it rains”; “Find Wren?” (dusk.street).'),
-  'before.line': R('Homespoke, a year ago, the night before you left. You are in there, packing. Somebody put the book in your envelope, and that is tonight. Joan is made up.', 'the book.'),
-  'before.ride': R('You show Wren where you lived. She had a bike just like yours, and what you say depends on what you have changed. You can sit by the lake.', '', 'dusk.bike: “Wren had one just like it.”'),
-  'before.window': R('You watch yourself fold socks, and slip the book into the envelope when you aren’t looking. “Miaow.”', '', 'out.seat: how the book got there.'),
+  'last.under': R('The line goes under water twice, half a year each time: up into April, and into last October. Everybody else is gone. You stop at a lamp, and Wren gets on. You cross her off the envelope. She has a copy of the book on her lap, and nobody mentions it.', '', 'ball.close: “when it rains”; “Find Wren?” (dusk.street).'),
+  'before.line': R('Homespoke, a year ago, the night before you left. You are in there, packing. Somebody put the book in your envelope, and that is tonight. The book is true, all of it, and it was your own street.', 'the book.'),
+  'before.ride': R('You show Wren where you lived. She had a bike just like yours, and what you say depends on what you have changed. Emil from the book goes by on his evening walk. You can sit by the lake.', '', 'dusk.bike: “Wren had one just like it.”'),
+  'before.window': R('You watch yourself fold socks. Wren has a clean copy of the book. She writes “For whoever’s next.” in the front, and holds on to it a moment before she lets go. You slip it into the envelope when you aren’t looking. “Meow.”', 'the last page (homeward.saturday).', 'out.seat: how the book got there, and who wrote in the front of it.'),
   'before.after': R('To the first train.'),
   'first.papers': R('The first train again, from the seat behind yourself, behind two newspapers.', '', 'in.stop: every line of it.'),
   'homeward.round': R('Wren, the third August. Two of her go in. She knows all of it, so she goes round it, and catches the first red leaf she has seen in two years.', 'why there is one Wren to fetch on the last train.', 'the summer she has never seen past (ball.close).'),
@@ -243,7 +244,7 @@ export const NOTES = {
   'homeward.through': R('Two on a bike, and two puddles: up into April, and in again, home.'),
   'homeward.two': R('Everybody who carried water is there. “You’re late.” Hal wants the goodbye back.', '', 'Hal’s letter.'),
   'homeward.pothole': R('You and Wren fill the last pothole, turn about. The water only shows who is standing there.', '', '“not yet”; it takes two.'),
-  'homeward.saturday': R('Pim has grown, and you raise the saddle. Dana asks again how you like to sit, and this time you know: it goes by the bars on your bike. Then you race Pim to the harbor past everybody you have met, each with their own last line.', '', 'the Saturday; the six; ninety; Frank; dusk.bike: “I don’t mind.” “You will.”'),
+  'homeward.saturday': R('Pim has grown, and you raise the saddle. Dana asks again how you like to sit, and this time you know: it goes by the bars on your bike. Then you race Pim to the harbor past everybody you have met, each with their own last line. Afterward, on the quay, Wren writes the last page in your copy of the book. Nobody says anything.', '', '“It isn’t finished” (before.window); the Saturday; the six; ninety; Frank; dusk.bike: “I don’t mind.” “You will.”'),
   'homeward.ticket': R('A ticket there and back, good any day. It makes a good bookmark. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.', '', '“then you can go home”; goodbye (april.light).'),
   'homeward.after': R('It is yours.'),
 };

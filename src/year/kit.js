@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { paper } from '../owners/things.js';
 import { solid, B, C } from '../second/solid.js';
 import { wear } from '../water/kit.js';
-import { umbrella } from '../water/things.js';
 import { STATION } from '../venues.js';
 import { load, note, noted } from '../second/save.js';
 import { give, turnedAway, requires } from './tools.js';
@@ -101,11 +100,6 @@ export function people(D, K, as = {}) {
   const fishing = F => { const pole = S.add(solid([[C(0.004, 0.014, 2.6, 8).rotateX(PI / 2), 0x6a4b32, 0, 0, 1.0], [C(0.02, 0.02, 0.24, 8).rotateX(PI / 2), 0x2c2f33, 0, 0, -0.2]])), v = V(0, 0, 0); F.want.hands = [[-0.06, 1.0, 0.36], [0.08, 1.06, 0.42]]; S.par((function* () { while (pole.parent) { F.hand(1, v); pole.position.copy(v); pole.rotation.set(-0.32, F.g.rotation.y, 0, 'YXZ'); yield; } })()); return pole; };
   return { talk, murmur, face, folk, listPaper, read, fishing };
 }
-// The first purple house along the harbor road on Little Ringham: a chair on its porch, two bowls and a jar beside it, and an umbrella left open. Nobody says whose it is (Wren, on the last night before: what happened to Bea is true).
-export function porch(D) {
-  const x = -83.7, z = 193.3, o = D.S.add(solid([[B(0.5, 0.05, 0.46), 0x4f7f86, 0, 0.44, 0], [B(0.05, 0.62, 0.46), 0x4f7f86, 0.24, 0.72, 0, 0, -0.14], ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [B(0.05, 0.44, 0.05), 0x3b6067, a * 0.21, 0.22, b * 0.19]), [B(0.4, 0.42, 0.34), 0x9a7348, -0.05, 0.21, 0.62], [C(0.085, 0.05, 0.06, 12), 0xf0ead8, -0.12, 0.45, 0.55], [C(0.085, 0.05, 0.06, 12), 0xf0ead8, 0.02, 0.45, 0.71], [C(0.045, 0.045, 0.13, 10), 0x7fa05a, 0.09, 0.485, 0.53]])), u = D.S.add(umbrella());
-  const y = D.height(-78, 196) + 0.28; o.position.set(x, y, z); u.position.set(x + 0.45, y + 0.5, z - 0.85); u.rotation.set(0.2, 0, 1.75);
-}
 // While the island is yours to ride about on: what is in your pockets, what is on the list of missions, and what Hal says over the counter. `list`: how far the list in your pocket says you are;
 // `jobs`: missions besides the drawbridge; `shop`: Hal's lines, one after another.
 export function yours(D, { list = null, jobs = () => [], shop = null, book = null, bridge = true }) {
@@ -122,7 +116,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   let at0 = -1, were = []; const cached = () => { const t = performance.now(); if (t - at0 > 120) { at0 = t; were = sides(); } return were; };
   window.yearSides = () => D.S.quiet ? cached() : []; D.sidesAt = cached; D.S.later(() => { D.sidesAt = null; });
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
-  D.boarding = false; if (MAP_ID === 'tutorial') porch(D); whistle(D); besides(D); D.S.par(rails(D)); D.S.par(jotting(D)); D.S.par(parcel(D));
+  D.boarding = false; whistle(D); besides(D); D.S.par(rails(D)); D.S.par(jotting(D)); D.S.par(parcel(D));
   return () => at && D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);
 }
 // The goal is a train: a pin on the platform, and the button from anywhere at the station, on foot or on the bike, the platform end to end and the road behind it (Finn, 2026-12-27: "The area where you press

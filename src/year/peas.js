@@ -39,7 +39,8 @@ function under(c, q, top) {
 }
 // Two rows of peas on sticks.
 const peas = () => solid([-1, 1].flatMap(r => Array.from({ length: 7 }, (_, i) => { const x = r * 0.55 + 0.06 * Math.sin(i * 5), z = i * 0.42; return [[C(0.012, 0.012, 1.25, 5), WOOD, x, 0.62, z, 0.05 * r], [new THREE.IcosahedronGeometry(0.15, 1).scale(0.8, 1.7, 0.9), i % 2 ? 0x5f9438 : 0x74a845, x, 0.42, z], [new THREE.IcosahedronGeometry(0.1, 1).scale(0.8, 1.9, 0.9), 0x6aa03e, x, 0.8, z], [new THREE.IcosahedronGeometry(0.028, 0).scale(1, 1.2, 0.5), 0xf6f2ea, x + 0.13, 0.7 + 0.05 * (i % 3), z - 0.1]]; }).flat()));
-const basket = () => solid([[C(0.17, 0.13, 0.15, 14), 0xb98a55, 0, 0.075, 0], [new THREE.TorusGeometry(0.15, 0.011, 6, 16, PI), 0x9a7040, 0, 0.14, 0], ...Array.from({ length: 9 }, (_, i) => [B(0.09, 0.022, 0.022), 0x74a845, 0.08 * Math.sin(i * 2.4), 0.155 + 0.01 * (i % 2), 0.08 * Math.cos(i * 2.4), 0, i])]);
+const basket = () => solid([[C(0.17, 0.13, 0.15, 14), 0xb98a55, 0, 0.075, 0], [new THREE.TorusGeometry(0.15, 0.011, 6, 16, PI), 0x9a7040, 0, 0.14, 0]]);
+const pods = () => solid([...Array.from({ length: 9 }, (_, i) => [B(0.09, 0.022, 0.022), 0x74a845, 0.08 * Math.sin(i * 2.4), 0.155 + 0.01 * (i % 2), 0.08 * Math.cos(i * 2.4), 0, i])]);
 
 export const HOUSE = { x: 15.7, z: -13.2, face: PI };       // the window: on the side of their house (Homespoke's, 10, -13.8), looking at the road
 // back(): puts the scene that this one interrupts as it was.
@@ -47,7 +48,7 @@ export function* seen(D, back) {
   const { S, V, off, sound, height, input, lerp, b } = D, K = handy(D), p = HOUSE, y0 = height(p.x, p.z), canvas = S.renderer.domElement, at = (f, s, h = 0) => { const v = off(p, f, s); v.y = y0 + h; return v; }, all = [], folk = [], U = D.host.pools.water.uniforms;
   const put = (o, f, s, turn = 0, h = 0) => { o.position.copy(at(f, s, h)); o.rotation.y = p.face + turn; S.add(o); all.push(o); return o; }, step = (f, s) => { const v = at(f, s); return [v.x, v.z]; }, who = (...a) => { const F = D.folk(...a); folk.push(F); return F; };
   const was = { other: LIGHT.wlOther.value, shows: BELOW.shows, beyond: U.beyond.value.clone(), gold: U.beyondGold.value, leaf: U.beyondLeaf.value.clone(), wet: D.state.weather.wet, mirror: input.mirror, x: b.x, z: b.z };
-  let on = true; const h = V(0, 0, 0), bas = S.add(basket()); all.push(bas); let holds = null;      // holds: whose basket it is just now
+  let on = true; const h = V(0, 0, 0), bas = S.add(basket()), full = pods(); bas.add(full); full.visible = false; all.push(bas); let holds = null;      // holds: whose basket it is just now
   S.par((function* () { while (on) { if (holds) { holds.hand(0, h); bas.position.copy(h).y -= 0.3; bas.rotation.y = holds.want.face; } yield; } })());
 
   // ---- December, by the puddle in front of the house, and there is June in it. ----
@@ -58,7 +59,7 @@ export function* seen(D, back) {
     for (const [f, s2] of [[2.5, -0.9], [2.5, 0.35], [2.5, 1.6]]) { const o2 = S.add(peas()); all.push(o2); o2.position.copy(g(f, s2)); o2.rotation.y = home; o2.scale.setScalar(1.35); o2.traverse(m => m.layers.set(MIRROR)); }      // only in the water
     S.par((function* () { while (up) { e.hand(0, h); um.position.copy(h).y -= 0.06; um.rotation.set(0.06, e.want.face, 0.12); yield; } })()); e.see(mid); w.see(mid);
     S.dark = 1; S.par(S.fade(0, 0.7)); S.title('December'); S.par(e.walk(...xz(1.75, 0.34), 0.95)); S.par(w.walk(...xz(1.75, -0.34), 0.95)); yield* S.shot([g(-3.5, 1.6, 1.9), g(1.2, 0, 0.75), 46], [g(-2.9, 1.3, 1.95), g(1.0, 0, 0.6), 44], 4.2); S.title('');
-    S.par(S.shot([g(-2.9, 1.3, 1.95), g(1.0, 0, 0.6), 44], [g(-1.7, 0.7, 2.1), g(0.5, 0, 0.1), 42], 2.8)); yield* S.line(W.up); w.see(e.at().setY(e.at().y + 1.6)); yield* S.wait(0.7);
+    S.par(S.shot([g(-2.9, 1.3, 1.95), g(1.0, 0, 0.6), 44], [g(-1.7, 0.7, 2.1), g(0.5, 0, 0.1), 42], 7.5)); const top = F => F.at().setY(F.at().y + 1.6); w.see(top(e)); e.see(top(w)); yield* S.line(W.up[0]); w.see(mid); e.see(mid); yield* S.line(W.up[1]); e.see(top(w)); yield* S.line(W.up[2]); w.see(top(e)); yield* S.line(W.up[3]); w.see(mid); yield* S.wait(0.3);
     S.par(e.walk(...xz(0.1, 0.3), 1.2)); S.par(w.walk(...xz(0.1, -0.3), 1.2)); yield* S.wait(1.1); sound.dip(0, 1, 0.9); sound.whoosh?.(); input.rumble(0.4, 0.7, 160); yield* S.fade(1, 0.35); up = false; for (const F of [e, w]) F.leave(); S.drop(um); um.visible = false;
   }
 
@@ -78,6 +79,7 @@ export function* seen(D, back) {
   inn.see(pan); inn.g.visible = false; const e0 = at(5.0, 0.15), E = D.eyes({ x: e0.x, z: e0.z, face: D.toward(e0.x, e0.z, ...step(3.3, -1.35)), h: 1.66, pitch: -0.24, turn: [1.1, 0.6], fov: 56 }), arm = K.hand({ sleeve: 0x7a5230, skin: 0xe8bc98 }); K.eyes(E, 0.7); out.want.face = p.face + 0.4; out.see(E.at);
   S.wide(false); S.title('June'); yield* S.fade(0, 0.8); yield* S.wait(0.9);
   const pod = put(solid([[B(0.03, 0.12, 0.03), 0x74a845, 0, 0.06, 0], [B(0.022, 0.1, 0.022), 0x5f9438, 0.014, 0.05, 0.02, 0, 0, 0.3]]), 4.25, -0.75, 0, 0.92); out.see(pod.position); yield* K.choose(E, arm, [{ words: W.pick, at: pod.position.clone().add(V(0, 0.08, 0)) }], { near: 0.92, follow: 0.7 }); S.title(''); yield* K.get(arm, E, pod, { up: 0.07, r: 0.012, secs: 0.5, reach: 0.4 }); sound.tone({ noise: true, freq: 1700, len: 0.05, vol: 0.05 });
+  full.visible = true;
   // A lid goes on a pot, in there.
   yield* S.wait(0.35); inn.g.visible = true; for (const q of [0, 0.16]) sound.tone({ type: 'triangle', freq: 1240, to: 1100, len: 0.18, vol: 0.05, at: q }); out.see(eyeIn(LEFT)); out.want.face = p.face + PI; yield* K.turn(E, at(0, -0.1, 1.5), 0.8, 44); yield* S.line(W.who); yield* out.walk(...step(1.15, -0.05), 1.15);
   E.shut = true; yield; D.near(false); S.wide(true);
