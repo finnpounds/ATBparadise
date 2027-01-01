@@ -9143,6 +9143,28 @@ if (!process.env.MAP) { // Choosing a disc and the sign (Finn, 2026-12-29: "Bett
   console.log(`Choosing a disc: ${row.length} discs in a row by speed, each with a picture, a flight and a few words for either hand.`);
 }
 
+if (!process.env.MAP) { // Building a disc (Finn, 2027-01-01: "there should be a disk builder"): every dial, every path at every distance, what the save keeps of one, and that it flies as it was drawn.
+  await drawn(); const B = await import('./src/discbuild.js'), G = await import('./src/gear.js'), M = await import('./src/discModel.js'), { launch, step } = await import('./src/throws.js'), wrong = [], listed = Object.keys(G.DISCS).join(), said = [];
+  const field = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e6 }, flown = id => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, G.DISCS[id]); while (!step(p, 1 / 60, field) && !p.landed); return [-p.x, p.z]; };
+  let d = B.fresh(), last = 0; while (d.speed > 2) B.turnDial(d, 'reach', -1);
+  for (const [S] of B.REACH) {                                // from the nearest to the farthest, each farther than the last, and every path it offers is the one it flies
+    const can = B.pathsAt(d.speed, d.glide), far = Math.hypot(...B.pathOf(d).at(-1).slice(0, 2)); if (d.speed !== S || far <= last) wrong.push(`speed ${d.speed} goes ${far.toFixed(0)} m`); last = far; said.push(`${Math.round(far * 3.281)} (${Object.keys(can).length})`);
+    for (const [id, n] of Object.entries(can)) { const e = { ...d, ...n }, g = G.DISCS[G.madeId(e)]; if (B.pathNow(e) !== id) wrong.push(`${id} at speed ${S} flies ${B.pathNow(e)}`); const a = flown(G.madeId(e)), b = B.pathOf(e).at(-1); if (!g || Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.01) wrong.push(`${g?.flight} does not fly as drawn`); }
+    for (let i = 0; i < 6; i++) B.turnDial(d, 'path', -1); const first = B.pathNow(d); let seen = new Set([first]); for (let i = 0; i < 6; i++) { B.turnDial(d, 'path', 1); seen.add(B.pathNow(d)); } if (seen.size !== Object.keys(can).length) wrong.push(`the path dial skips one at speed ${S}`);
+    const hy = B.pathOf(d, B.LEAN).at(-1)[0], an = B.pathOf(d, -B.LEAN).at(-1)[0], fh = B.pathOf(d, 0, 0, -1).at(-1)[0]; if (!(hy < an) || Math.abs(fh + B.pathOf(d).at(-1)[0]) > 0.01) wrong.push(`hyzer and anhyzer at speed ${S}: ${hy}, ${an}`);
+    B.turnDial(d, 'reach', 1);
+  }
+  const dice = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(7); d = B.fresh();   // any dial, any way, many times: always a disc there is
+  for (let i = 0; i < 1500; i++) { B.turnDial(d, ['speed', 'glide', 'turn', 'fade', 'color', 'stamp', 'reach', 'path'][Math.floor(dice() * 8)], dice() < 0.5 ? -1 : 1); const g = G.madeOf(G.madeId(d)); if (!g || g.flight !== B.flightText(d) || g.color !== G.MADE_COLORS[d.color][1]) { wrong.push(`the dials make no disc: ${JSON.stringify(d)}`); break; } }
+  const id = G.madeId(d), s = { gear: { discs: [id, `${id}~soft0`], disc: `${id}~soft0` } }; for (let i = 0; i < G.SOFT[0]; i++) G.threw(s);
+  if (s.gear.disc !== `${id}~soft1` || !G.DISCS[`${id}~glow`]?.glow || G.plasticsFor([id], id).length !== 3 || G.grouped(G.DISC_GROUPS, [id])[0]?.[1].length !== 1) wrong.push('a made disc does not come in the plastics, or is in no group');
+  for (const bad of ['made.99.5.10.20.1.0', 'made.13.7.0.0.0.0', 'made.7.5.13.20.1.0', 'made.7.5.10.20.99.0', 'made.7.5.10.20.1.99', 'made.', 'made.7.5.10.20.1.0~gold', 'nothing']) if (G.DISCS[bad]) wrong.push(`${bad} is taken for a disc`);
+  G.MADE_STAMPS.forEach((n, i) => { if (!M.pictured(G.madeId({ ...B.fresh(), stamp: i }))) wrong.push(`the stamp ${n[1]} has no picture`); });
+  if (Object.keys(G.DISCS).join() !== listed) wrong.push('a made disc shows in the list of discs');
+  expect(!wrong.length, `building a disc: ${wrong.slice(0, 6).join('; ')}`);
+  console.log(`Building a disc: thrown flat, ${said.join(', ')} ft (flight paths to pick from at each), ${G.MADE_COLORS.length} colors, ${G.MADE_STAMPS.length} stamps; each flies as drawn.`);
+}
+
 if (!process.env.MAP) { // A horse given a sugar cube (Finn, 2026-12-26: "then they're like your friend", "at least for a little bit"): it comes along beside the bike, stands when you do, and has had enough in the end.
   await drawn(); const T = await import('./vendor/three.module.js'), { createLivestock } = await import('./src/livestock.js'), { PAL, SUGAR } = await import('./src/snacks.js');
   const flat = { height: () => 0, onFloor: () => null, feetAt: () => null, surfaceAt: () => 'grass', blocked: () => null, HALF: 1e5, inTowerSolid: () => false, SOLIDS: [], LOGS: [] }, b = { x: 0, z: 0, vx: 0, vz: 0 }, gone = [];

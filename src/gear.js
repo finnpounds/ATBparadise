@@ -36,12 +36,35 @@ export const PLASTICS = {
   glow: { name: 'glow plastic', short: 'Glow', more: 5, slick: 1, note: 'Lit up all night, so you can see where it went' },
 };
 export const SOFT = [40, 110, 220], WORN = ['', ', seasoned', ', beaten in', ', flippy'];
-for (const [id, g] of Object.entries(DISCS)) {
+function inPlastics(id, g) {
   const [S, Gl, T, F] = g.flight.split('/').map(Number), model = g.mold, r1 = v => Math.round(v * 10) / 10;
   const make = (key, more) => Object.defineProperty(DISCS, `${id}~${key}`, { value: { ...g, mold: `${PLASTICS[more.plastic].short} ${model}`, found: false, shop: true, of: id, ...more }, enumerable: false });
   for (const k of ['hard', 'glow']) make(k, { plastic: k, slick: PLASTICS[k].slick, name: `${PLASTICS[k].short} ${model}`, price: (g.price ?? 8) + PLASTICS[k].more, ...(k === 'glow' ? { glow: true, color: 0xc9f2b4 } : {}) });
   WORN.forEach((w, n) => make(`soft${n}`, { plastic: 'soft', worn: n, slick: PLASTICS.soft.slick, name: `Soft ${model}${w}`, price: Math.max(4, Math.round((g.price ?? 8) / 2) + PLASTICS.soft.more), flight: [S, Gl, r1(T - 0.6 * n), r1(Math.max(0, F - 0.35 * n))].join(' / ') }));
 }
+for (const [id, g] of Object.entries(DISCS)) inPlastics(id, g);
+// ---- A disc you design yourself, at the disc shops' bench (Finn, 2027-01-01: "there should be a disk builder ... pick the speed ... and then pick the flight path"; docs/golf.md, "Building a disc"; discbuild.js, discbench.js).
+// Everything about it is in its id, `made.9.5.15.20.3.4`: speed, glide, turn and fade (in tenths, the turn without its minus), color, stamp. So the bag in the save holds all there is to know, and so does a throw seen on a friend's screen.
+// DISCS makes one up the first time it is asked for it, in all its plastics, where nothing that lists the discs sees it. MADE: the least and most of each number, and how finely. Only add to the ends of the colors and the stamps: the ids count them.
+export const MADE = { speed: [1, 13, 1], glide: [1, 7, 1], turn: [-5, 0, 0.5], fade: [0, 5, 0.5] };
+export const MADE_COLORS = [['Butter', 0xf2d35a], ['Tomato', 0xe2472f], ['Peach', 0xffa66b], ['Bubblegum', 0xff7fb0], ['Plum', 0x8a3f8f], ['Denim', 0x3f6fb5], ['Sky', 0x7cc8ee], ['Mint', 0x8fdcb4], ['Fern', 0x4f9a4a], ['Lime', 0xb9e04a], ['Chalk', 0xf3f0e6], ['Ink', 0x2a3040]];
+export const MADE_STAMPS = [['sun', 'Good Weather'], ['cat', 'Porch Cat'], ['egg', 'Runny Yolk'], ['boat', 'Paper Boat'], ['toadstool', 'Damp Log'], ['pine', 'Lone Pine'], ['moon', 'Slow Moon'], ['wheel', 'Wobbly Rim'], ['peaks', 'Far Hill'], ['fish', 'Creek Chub']];
+export const mostGlide = S => S >= 13 ? 5 : S >= 11 ? 6 : 7;      // nothing that fast floats like a putter, or one disc would beat all of them
+export const kindAt = S => S <= 4 ? 'putter' : S <= 5 ? 'midrange' : S <= 9 ? 'fairway driver' : 'distance driver';
+export const madeId = d => `made.${[d.speed, d.glide, Math.round(-d.turn * 10), Math.round(d.fade * 10), d.color, d.stamp].map(Math.abs).join('.')}`;
+// The disc an id stands for, or null: a number off the bench's own steps is nobody's disc (they come from other people's games too).
+export function madeOf(id) {
+  const m = /^made((?:\.\d{1,3}){6})$/.exec(id); if (!m) return null;
+  const [speed, glide, t, f, c, n] = m[1].slice(1).split('.').map(Number), d = { speed, glide, turn: t ? -t / 10 : 0, fade: f / 10 }, color = MADE_COLORS[c], stamp = MADE_STAMPS[n];
+  if (!color || !stamp || glide > mostGlide(speed) || Object.entries(MADE).some(([k, [lo, hi, by]]) => d[k] < lo || d[k] > hi || d[k] % by)) return null;
+  return { by: 'Homemade', mold: stamp[1], name: `Homemade ${stamp[1]}`, pic: stamp[0], kind: kindAt(speed), flight: [speed, glide, d.turn, d.fade].join(' / '), color: color[1], price: 16 + speed, shop: true, made: true };
+}
+function learn(id) {
+  const own = id.split('~')[0], g = madeOf(own); if (!g) return undefined;
+  if (!Object.hasOwn(DISCS, own)) { Object.defineProperty(DISCS, own, { value: g, enumerable: false }); inPlastics(own, g); }
+  return Object.hasOwn(DISCS, id) ? DISCS[id] : undefined;
+}
+Object.setPrototypeOf(DISCS, new Proxy(Object.prototype, { get: (t, id) => typeof id === 'string' && id.startsWith('made.') ? learn(id) : Reflect.get(t, id) }));
 // The plastics a disc in the bag can be had in and you haven't: their ids.
 export const plasticsFor = (discs, id) => DISCS[id]?.of ? [] : ['soft', 'hard', 'glow'].filter(k => !discs.some(q => DISCS[q]?.of === id && DISCS[q].plastic === k)).map(k => `${id}~${k}${k === 'soft' ? 0 : ''}`);
 // A throw of the disc in hand: a soft one that has had enough of them becomes the next step of itself. Returns its new name then, or null.

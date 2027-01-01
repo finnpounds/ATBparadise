@@ -27,7 +27,7 @@ import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RA
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
 import { STANCE, STICK, backswing, createMates, holdClub, holdStick, putterMesh, puttAt } from './golfmate.js';
-import { turnOf, dyeOf, stampOf, giveStamp, STAMPS, STAMP_NAMES, inksOf, PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, cameraOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
+import { turnOf, dyeOf, stampOf, giveStamp, STAMPS, STAMP_NAMES, inksOf, PLASTICS, plasticsFor, threw, madeId, madeOf, MADE_COLORS, MADE_STAMPS, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, cameraOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS, LOCALS, LOCAL_IDS } from './birds.js';
 import { ahead, reaches, strikes, lies, basketBy, EACH, REACH as ARM } from './baskets.js';
 import { release, launch, step, stickPull, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
@@ -94,6 +94,8 @@ import { setupOf } from './boardparts.js';
 import { buildBoard } from './boardlook.js';
 import { buildPair } from './skiMesh.js';
 import { createDiscSign } from './discsign.js';
+import { createDiscBench } from './discbench.js';
+import { turnDial, fresh as freshDisc, pathNow, pathsAt, pathOf, PATHS, flightText } from './discbuild.js';
 import { makeDisc } from './discModel.js';
 import { PUTT, MARK, sight, powerOf, good, startAt } from './putting.js';
 import { riderScale, remarkOn, clipless } from './apparel.js';
@@ -4593,7 +4595,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   }
   const short = g => g.mold;         // what its players call it
   function bagSays(kind, id) {                       // { name, more } for the middle of the wheel
-    if (kind === 'disc') return id === 'warp' ? { name: 'Teleport', more: 'You go where it stops' } : { name: short(DISCS[id]), more: DISCS[id].kind };
+    if (kind === 'disc') return id === 'warp' ? { name: 'Teleport', more: 'You go where it stops' } : { name: short(DISCS[id]), more: DISCS[id].made ? DISCS[id].flight : DISCS[id].kind };
     const gearIs = GEAR.includes(kind) && gearRow(kind, id); if (gearIs) return { name: gearIs.name, more: !gearIs.go ? gearIs.why : kind === 'whistle' || kind === 'steed' ? gearIs.note : '' };
     const h = hotbar().find(q => q.id === kind), name = kind === 'sling' ? SLINGS[id].name : kind === 'rifle' ? RIFLES[id]?.name : kind === 'shotgun' ? SHOTGUNS[id]?.name : kind === 'rod' && LURES[id] ? LURES[id].name : id === FIRST_KEN ? 'Your first kendama' : KENS[id]?.name ?? SHELF[kind]?.[id]?.name;
     const n = HANDS.includes(kind) ? kinds(state, kind).find(([q]) => q === id)?.[1] ?? 0 : kind === 'rod' && LURES[id] ? state.fishing.lures[id] : 0, now = HANDS.includes(kind) && inOpen(kind);
@@ -6857,7 +6859,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       ...kindTiles(),
       ...mealTiles().map(o => ({ ...o, sub: 'Food' })),
     ], [
-      ...grouped(DISC_GROUPS, [...myDiscs()].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
+      ...grouped(DISC_GROUPS, [...myDiscs()].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${DISCS[id].made ? `, ${DISCS[id].flight}` : ''}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && (() => { const t = treeOf('disc'), q = nextIn(state, t); return { icon: '🌱', name: `Disc skills · ${litCount(state, t)}/${t.skills.length}`, note: q ? `Next: ${q.say}${soFar(state, q) ? ` · ${soFar(state, q)}` : ''}` : 'All of it, done', go: () => thingTree('disc') }; })(),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && unlocked(state, 'disc', 'warp') && !isOn(state, 'disc', 'warp') && { icon: '🌀', name: 'Teleport disc · off', note: 'Yours, and switched off. Its skill tree switches it on', go: () => thingTree('disc', 'warp') },
       thingTree && treeOpen(state, 'disc') && gear.discs.length && !unlocked(state, 'disc', 'warp') && { icon: '🔒', name: 'Teleport disc', note: `${leafLit(state, 'disc', 'throw') ? '' : 'First throw one 100 ft. '}Throw a disc 150 ft and it opens: then you are where it stops${price(state, treeOf('disc'), treeOf('disc').skills.find(q => q.id === 'warp')) ? '. Or buy it with caps' : ''}`, go: () => thingTree('disc', 'warp') },
@@ -6946,10 +6948,10 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const o = mode.options[mode.sel], k = (pad, key) => tap ? '' : aim.pad ? pad : key, tabs = shop.tabs?.length > 1, dear = o?.price > state.caps;
     return `<h3>${mode.title}<em>${state.caps} cap${state.caps === 1 ? '' : 's'}</em></h3>` + (shop.say ? `<p>${shop.say}</p>` : '')
       + (tabs ? `<nav>${shop.tabs.map((t, i) => `<button data-tab="${i}" class="${i === shop.at ? 'on' : ''}">${t}</button>`).join('')}</nav>` : '')
-      + `<div class="rows">${mode.options.map((o, i) => `<div class="row${i === mode.sel ? ' sel' : ''}${o.price > state.caps ? ' dear' : ''}" data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}><span>${o.label}${o.note ? `<small>${o.note}</small>` : ''}</span>${o.price ? `<em>${o.price}</em>` : ''}</div>`).join('')}</div>`
-      + `<div class="legend">${legend([{ k: k('✕', 'Space'), what: o?.price ? dear ? `${o.price - state.caps} more cap${o.price - state.caps === 1 ? '' : 's'} needed` : 'Buy' : 'Choose', main: true, off: dear, act: 'pick' }, tabs && !tap && { k: k('L1 R1', 'Q E'), what: 'Shelves' }, aim.pad && { k: 'R stick', what: 'Scroll' }, '|', { k: k('◯', 'Esc'), what: mode.back ?? 'Leave', act: 'back', go: true }])}</div>`;
+      + `<div class="rows">${mode.options.map((o, i) => `<div class="row${i === mode.sel ? ' sel' : ''}${o.price > state.caps ? ' dear' : ''}" data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}><span>${o.label}${o.note ? `<small>${o.note}</small>` : ''}</span>${o.turn ? `<span class="dial"><button type="button" tabindex="-1" data-step="${i}:-1">◀</button><em>${o.chip ? `<i style="background:${o.chip}"></i>` : ''}${o.value}</em><button type="button" tabindex="-1" data-step="${i}:1">▶</button></span>` : o.price ? `<em>${o.price}</em>` : ''}</div>`).join('')}</div>`
+      + `<div class="legend">${legend([o?.turn && !tap && { k: k('◀ ▶', 'A D'), what: 'Change', main: true }, shop.other && { k: k('△', '2'), what: shop.other, act: 'other' }, { k: k('✕', 'Space'), what: o?.turn ? 'Done' : o?.price ? dear ? `${o.price - state.caps} more cap${o.price - state.caps === 1 ? '' : 's'} needed` : 'Buy' : 'Choose', main: !o?.turn, off: dear, act: 'pick' }, tabs && !tap && { k: k('L1 R1', 'Q E'), what: 'Shelves' }, aim.pad && { k: 'R stick', what: 'Scroll' }, '|', { k: k('◯', 'Esc'), what: mode.back ?? 'Leave', act: 'back', go: true }])}</div>`;
   }
-  menuEl.addEventListener('pointerdown', e => { const row = e.target.closest?.('[data-i], [data-back], [data-tab], [data-do], [data-flip]'), d = row?.dataset; press = row ? { id: e.pointerId, x: e.clientX, y: e.clientY, pick: d.flip ? `flip${d.flip}` : d.do === 'other' ? 'other' : d.back != null || d.do === 'back' ? 'back' : d.tab != null ? `tab${d.tab}` : d.do ? mode?.sel : +d.i } : null; });
+  menuEl.addEventListener('pointerdown', e => { const row = e.target.closest?.('[data-step], [data-i], [data-back], [data-tab], [data-do], [data-flip]'), d = row?.dataset; press = row ? { id: e.pointerId, x: e.clientX, y: e.clientY, pick: d.step ? `step${d.step}` : d.flip ? `flip${d.flip}` : d.do === 'other' ? 'other' : d.back != null || d.do === 'back' ? 'back' : d.tab != null ? `tab${d.tab}` : d.do ? mode?.sel : +d.i } : null; });
   menuEl.addEventListener('pointerup', e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10 && mode?.kind === 'menu') tapped = press.pick; press = null; });
   // Up to three options: one button each (✕ △ □, or Space/1, 2, 3). More than three: a list, moved through with the
   // d-pad, the stick or W S, and the highlighted one picked with ✕ or Space.
@@ -6967,7 +6969,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   function openMenu(title, options, { sel = 0, back, up, talk: who = null, pins = null, shop = null, flip = null, other = null } = {}) {
     const foot = afoot, seat = mode?.kind === 'foot' ? mode.seat : null;
     getOff('menu', { options, wait: 0.25, sel, wasY: 0, wasX: 0, back, foot, seat, up, who, pins, shop, flip, other, wasTurn: null });
-    menuEl.classList.toggle('pins', !!pins); menuEl.classList.toggle('shop', !!shop); menuEl.classList.toggle('flip', !!flip);
+    menuEl.classList.toggle('pins', !!pins); menuEl.classList.toggle('shop', !!shop); menuEl.classList.remove('bench'); menuEl.classList.toggle('flip', !!flip);
     Object.assign(menuEl.style, who ? { left: '20px', top: 'auto', bottom: '20px', transform: 'none', maxHeight: '80vh', width: 'min(400px, 42vw)', boxSizing: 'border-box' } : { left: '50%', width: '', boxSizing: '', top: '50%', bottom: 'auto', transform: 'translate(-50%, -50%)', maxHeight: '82vh' });   // talking to someone: down the left, them on the right
     if (!foot) { me.visible = false; setRider(true); }   // still on the bike while choosing (on foot, still standing there)
     panel.style.display = 'none';
@@ -6982,6 +6984,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       if (!mode.seat) me.rotation.y = ease(me.rotation.y, 6) - 0.3 * Math.min(1, dt * 6);
       shoulderView(dt);
     }
+    if (mode.shop?.busy?.(dt)) { wasA = wasB = wasC = wasAct = true; tapped = null; if (!mode) return; mode.wait = Math.max(mode.wait, 0.1); return; }
     const shop = mode.shop, flip = mode.flip, list = !!mode.pins || !!shop || !!flip || mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
     const tap = fingers() && !aim.pad;   // on-screen controls: there is no 2 or 3, so the rows say Tap
     const alt = mode.options.findIndex(o => o.alt);
@@ -7017,6 +7020,12 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
         mode.wasX = x;
       } else if (y && y !== mode.wasY) mode.sel = (mode.sel - y + n) % n;
       mode.wasY = y;
+      // A row with a dial: sideways turns it, and goes on turning while it is held.
+      const step = typeof tap1 === 'string' && tap1.startsWith('step') ? tap1.slice(4).split(':').map(Number) : null; if (step) { mode.sel = step[0]; mode.options[step[0]].turn(step[1]); }
+      const on = mode.options[mode.sel], side = on?.turn && Math.abs(aim.x) > 0.5 ? Math.sign(aim.x) : 0;
+      if (side && (side !== mode.wasX || (mode.again -= dt) <= 0)) { mode.again = side !== mode.wasX ? 0.38 : 0.11; on.turn(side); }
+      if (on?.turn || mode.wasX) mode.wasX = side;
+      if (shop?.swap && (aim.b && !wasB || tap1 === 'other')) shop.swap();
       if (aim.a && !wasA) pick = mode.sel;
       if (hop) pick = alt;
     } else pick = aim.a && !wasA ? 0 : aim.b && !wasB ? 1 : aim.style && !wasC ? 2 : -1;
@@ -7024,6 +7033,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (typeof tap1 === 'number') pick = tap1;
     const o = mode.options[pick];
     if (!o) return;
+    if (o.stay) { o.stay(pick, typeof tap1 === 'number'); return; }       // done without leaving the card
     menuEl.style.display = 'none';
     const foot = mode.foot, seat = mode.seat;
     mode = null;
@@ -7322,12 +7332,45 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       return { label: g.name, note, price: g.price, go: () => { if (buy(g.price, g.name, give) && said) toast(said, 3); go(k, i); } };
     }) : [none], { shop: { tabs: all.map(x => x[0]), at: k, turn: go }, sel: Math.max(0, Math.min(sel, (all[k]?.[1].length ?? 1) - 1)), ...out() });
   }
-  function openDiscShop() {
+  function openDiscShop(sel = 0) {
+    openMenu(`${CLUB.disc.name} · ${state.caps} caps`, [
+      { label: 'The discs', note: 'Putters to drivers, and your own again in other plastics', go: () => openDiscWall() },
+      { label: 'Build your own disc', note: 'Pick how far it goes and how it flies, and they press it while you wait', go: () => openDiscBench() }], { sel, ...outside() });
+  }
+  // The bench (Finn, 2027-01-01: "a disk builder"; docs/golf.md, "Building a disc"): a dial a row on the shop's card, the flights drawn beside it (discbench.js). The design stays on it while the game is open.
+  const bench = createDiscBench(); let design = freshDisc(), benchHand = 1;
+  function openDiscBench() {
+    const arm = armOf(state), dial = (label, what, value, more = {}) => Object.defineProperties({ label, turn: by => { turnDial(design, what, by, arm); sound.tick?.(); }, stay: (i, tapped) => { mode.sel = tapped ? i : mode.options.length - 1; } },
+      { value: { get: value }, ...Object.fromEntries(Object.entries(more).map(([k, get]) => [k, { get }])) });
+    const far = () => { const [x, z] = pathOf(design, 0, arm).at(-1); return Math.hypot(x, z); }, owned = () => gear.discs.some(q => q.split('~')[0] === madeId(design)), made = () => madeOf(madeId(design));
+    const line = () => { const p = PATHS.find(q => q.id === pathNow(design, arm)), [l, r] = benchHand > 0 ? ['left', 'right'] : ['right', 'left']; return { right: `Finishes ${r}`, bend: `Turns ${r} and back`, straight: 'Straight', fade: `Fades ${l}`, hook: `Hooks ${l}` }[p.id]; };
+    const press = () => {
+      const id = madeId(design), g = DISCS[id];
+      if (owned()) { toast('You have that very disc already. Change something.', 3); return; }
+      if (state.caps < g.price) { toast(`${g.price} caps: you have ${state.caps}.`, 2.5); return; }
+      state.caps -= g.price; gear.discs.push(id); gear.disc = id; if (gear.warp) gear.warp = false; gear.hand = 'disc'; sound.thunk?.(); save();
+      bench.press(() => { sound.pickup?.(); toast(`Your own disc: ${g.mold}, ${g.flight}. It's the one in your hand now.`, 5); getOn(); });
+    };
+    bench.clear();
+    openMenu('Build a disc', [
+      dial('How far', 'reach', () => US.feet(far()), { note: () => `Thrown flat and full${arm ? ', with your arm' : ''}` }),
+      dial('Flight path', 'path', line, { note: () => Object.keys(pathsAt(design.speed, design.glide, arm)).length > 1 ? 'The numbers below follow' : 'Nobody here throws one this fast hard enough to turn it' }),
+      dial('Speed', 'speed', () => design.speed, { note: () => 'How fast it wants to be thrown' }),
+      dial('Glide', 'glide', () => design.glide, { note: () => 'How long it floats' }),
+      dial('Turn', 'turn', () => design.turn, { note: () => `Early on, drifts ${benchHand > 0 ? 'right' : 'left'}` }),
+      dial('Fade', 'fade', () => design.fade, { note: () => `At the end, hooks ${benchHand > 0 ? 'left' : 'right'}` }),
+      dial('Color', 'color', () => MADE_COLORS[design.color][0], { chip: () => `#${MADE_COLORS[design.color][1].toString(16).padStart(6, '0')}` }),
+      dial('Stamp', 'stamp', () => MADE_STAMPS[design.stamp][1]),
+      Object.defineProperties({ label: 'Press it', stay: press }, { price: { get: () => made().price }, note: { get: () => owned() ? 'You have this one' : `A ${made().kind}, ${flightText(design)}` } }),
+    ], { shop: { busy: dt => { bench.frame(dt, design, { arm, hand: benchHand }); return bench.busy(dt); }, get other() { return benchHand > 0 ? 'See it forehand' : 'See it backhand'; }, swap: () => { benchHand = -benchHand; } }, back: 'Back', up: () => openDiscShop(1) });
+    menuEl.classList.add('bench');
+  }
+  function openDiscWall() {
     // The discs you haven't got, then the ones you have in the other plastics.
     const again = () => gear.discs.flatMap(id => plasticsFor(gear.discs, id));
     openGoods(CLUB.disc.name, () => [...grouped(DISC_GROUPS, Object.keys(DISCS).filter(id => DISCS[id].price && !gear.discs.includes(id)).sort(bySpeed)), ...Object.values(PLASTICS).map(P => [`Yours again, in ${P.name}`, again().filter(id => PLASTICS[DISCS[id].plastic] === P).sort(bySpeed)]).filter(([, l]) => l.length)],
       id => { const g = DISCS[id]; return { g, note: g.plastic ? `${PLASTICS[g.plastic].note}. ${g.flight}` : `${g.kind[0].toUpperCase()}${g.kind.slice(1)}, ${g.flight}. ${flies(g, 1)}`, give: () => { gear.discs.push(id); gear.disc = id; }, said: `Bought: ${g.name}. It's the one in your hand now.` }; },
-      { label: 'You own every disc they sell', note: 'The rest lie lost in the rough and the woods', go: () => openDiscShop() }, outside);
+      { label: 'You own every disc they sell', note: 'The rest lie lost in the rough and the woods', go: () => openDiscShop() }, () => ({ back: 'Back', up: () => openDiscShop() }));
   }
   function openGunShop(sel = 0) {
     openMenu(`${CLUB.shop.name} · ${state.caps} caps`, [
