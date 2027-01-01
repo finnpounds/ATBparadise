@@ -6643,7 +6643,7 @@ const yearGrow = BARE ? await import('./year/growing.js') : null;           // a
 const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      // Story mode's own people teach in it
 school = SECOND && !BARE || HURRY ? null : createSchool({ bench: benchNearest, story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
-treeView = (school || HURRY) && createTreeView({ state, scene, renderer, camera, tree: school?.tree ?? (() => null), fresh: school?.fresh ?? (() => new THREE.Group()), still: pausedStill, day: () => daylight().day > 0.35,
+treeView = !(school || HURRY) ? null : createTreeView({ state, scene, renderer, camera, tree: school?.tree ?? (() => null), fresh: school?.fresh ?? (() => new THREE.Group()), still: pausedStill, day: () => daylight().day > 0.35,
   go: { learn: learnSkill, drop: q => { school?.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school?.eat, told: yearFolk, things: BARE, trees: !SECOND || BARE, save, bought: () => { sound.coin(); sound.surge(true); }, why: school?.why ?? (() => ''), where: school?.where ?? (() => null) } });
 window.school = school; window.treeView = treeView;
 // Decks, trucks, wheels and bearings for the boards (boardbench.js).
