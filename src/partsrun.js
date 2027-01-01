@@ -10,7 +10,7 @@ import { WORKSHOPS } from './world.js';
 import { clipless } from './apparel.js';
 import { charge, deptOf, NEW_FROM, WIDE_SHOPS } from './economy.js';
 import { SHARED, onBike, pile } from './garage.js';
-import { toFit, bare, bench, goesOn, clashes, put, source, complete, waiting, builds, asideOf, asideFor, WITHOUT } from './stand.js';
+import { toFit, bare, bench, goesOn, alike, clashes, put, source, complete, waiting, builds, asideOf, asideFor, WITHOUT } from './stand.js';
 import { gain, dupes } from './spares.js';
 import { cut } from './loot.js';
 import { wrongSize, wheelFor } from './sizes.js';
@@ -117,7 +117,7 @@ export function runFor(state, bike = waiting(state)) {
 // Whether a part for sale goes on it: '' or why not. A boxed groupset goes on if its parts do.
 const kept = { of: '', no: new Map() };
 export function misfit(at, slot, id) {
-  const of = JSON.stringify([at.build, at.off]), k = `${slot}|${id}`;
+  const of = JSON.stringify([at.build, at.off]), k = slot === 'drivetrain' ? id : alike(slot, id);
   if (kept.of !== of) { kept.of = of; kept.no = new Map(); }
   if (!kept.no.has(k)) kept.no.set(k, slot === 'drivetrain' ? boxed(at, id) ? '' : 'some of its parts don\'t go on it' : clashes(at, slot, id));
   return kept.no.get(k);

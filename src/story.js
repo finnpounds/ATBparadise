@@ -107,7 +107,7 @@ const TOWN_STORY = [
     done: s => Object.values(resolve(s.build)).some(p => p?.year >= 2005 && p.id !== 'none'),
     say: `Hal's lovely, but his shelf is older than both of us. Put one part on that bike made this century. Just one. I won't tell him.` },
   { id: 'book', who: 'Hal', goal: 'Build a bike from the build book', where: () => ({ x: GARAGE.x, z: GARAGE.z }), count: more('book', 1, BOOK.length), pay: 6,
-    say: `Saw what Dana put on you. Fine. Now build something with a bit of soul. The build book (I, then the Book tab) has kinds of bike worth building. Build any one of them. Your garage is a good place to think about it. So's anywhere.` },
+    say: `Saw what Dana put on you. Fine. Now build something with a bit of soul. The build book (in the Book, on the pause menu) has kinds of bike worth building. Build any one of them. Your garage is a good place to think about it. So's anywhere.` },
 
   { id: 'garage', who: 'Hal', chapter: 'A garage of your own', goal: 'Keep a bike in your garage', where: () => ({ x: GARAGE.x, z: GARAGE.z }),
     done: s => (s.garage?.length ?? 0) > 0, pay: 5,
@@ -380,7 +380,7 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
       s.caps += l.pay ?? 0;
       out.push({ kind: 'done', goal: l.goal, pay: l.pay ?? 0 });
       nextLesson(s);
-      if (lessonsDone(s)) out.push({ kind: 'say', who: '', chapter: 'First ride done', goal: 'That is all you need', text: 'Wheelies, spins and flips are under Learn tricks, in the notebook on the pause menu, whenever you feel like it.' + (s.roam ? ' Every island is open. The passport, on the pause menu, says what is on each and takes you there.' : '') });
+      if (lessonsDone(s)) out.push({ kind: 'say', who: '', chapter: 'First ride done', goal: 'That is all you need', text: 'Wheelies, spins and flips are under Learn tricks, in the Book on the pause menu, whenever you feel like it.' + (s.roam ? ' Every island is open. The passport, in the Book too, says what is on each and takes you there.' : '') });
       s.learnBase = { odo: s.odo ?? 0 };
       for (const k in ev) ev[k] = 0;        // the next lesson counts from here
     }

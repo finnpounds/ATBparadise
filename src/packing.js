@@ -155,7 +155,7 @@ export function fitting(state, p, key) {
   const list = packed(state, p), t = list.find(q => q.key === key);
   return placesOn(state, p).map(b => {
     const used = list.reduce((n, q) => n + (q.at === b.slot && q !== t ? q.size : 0), 0), short = t ? Math.max(0, t.size - (b.room - used)) : 0, ok = !!t && !short && holds(b, t);
-    return { ...b, used, ok, short, say: !t ? '' : !holds(b, t) ? 'Needs an open rack' : b.room < t.size ? 'Too small' : !short ? b.room - used === t.size ? 'Fits just right' : 'Fits' : used >= b.room ? 'Full' : `${short} space${short > 1 ? 's' : ''} short` };
+    return { ...b, used, ok, short, say: !t ? '' : !holds(b, t) ? 'Needs an open rack' : b.room < t.size ? 'Too small' : !short ? b.room - used === t.size ? 'Fits just right' : 'Fits' : used >= b.room || !strict(state) ? 'Full' : `${short} space${short > 1 ? 's' : ''} short` };
   });
 }
 // Keep a thing in a place from now on. Finds are chosen for as a group: the next one goes there too.
@@ -199,11 +199,12 @@ export function nightOut(state, p, list = packed(state, p)) {
 }
 export const placeName = at => NAMES[at] ?? at;
 
+// Up front counts in No Hurry only, where you choose what goes in which bag: elsewhere the bags are for looks (Finn, 2027-01-01, yes to it), and a full front bag steers as an empty one.
 // What it all weighs, and how much is up front: { kg, front, back (on the rider) }. Nothing, with unlimited inventory or in free build.
 export function weight(state, p) {
   if (unlimited(state) || state.free) return { kg: 0, front: 0, back: 0 };
   const list = packed(state, p).filter(t => t.at !== 'house'), sum = f => list.filter(f).reduce((n, t) => n + t.kg, 0);
-  return { kg: sum(() => true), front: sum(t => t.at === 'cargo') * (p.frame.bed ? 0.4 : 1) + sum(t => t.at === 'stembag'),   // a load bed is fixed to the frame, low, and doesn't turn with the bars
+  return { kg: sum(() => true), front: !strict(state) ? 0 : sum(t => t.at === 'cargo') * (p.frame.bed ? 0.4 : 1) + sum(t => t.at === 'stembag'),   // a load bed is fixed to the frame, low, and doesn't turn with the bars
     back: sum(t => t.at === 'back') };
 }
 // The ride with it all on: heavier to get going and up hills, and slower to steer with weight on the front.

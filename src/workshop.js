@@ -28,7 +28,7 @@ import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { fixed, orderBook } from './repairs.js';
 import { story, can as tooled, dealer, lean, tierOf, TIERS } from './loot.js';
 import * as OB from './ownbars.js';
-import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
+import { buildBike, bikeInSteps, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, setPost, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
 import { createBenchHand } from './benchhand.js';
 import { spotAt, apart, toward, SMALL } from './aroundbike.js';
@@ -68,7 +68,6 @@ import { COURSES, TABLES, scoresOf } from './venues.js';
 import { BACKROOMS, LOCALS } from './localbook.js';
 import { REGULARS } from './routinebook.js';
 import { LIKES } from './likes.js';
-import { pages as passportPages, total as passportTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { LEGENDS, HERE as LEGENDS_HERE, stage as legendStage, hungOnes } from './legends.js';
 import { legendRoom } from './legendMesh.js';
 import { COURSES as PAINT_COURSES, recKey } from './paintball.js';
@@ -333,12 +332,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const AREAS = [['round', 'Around the bike', []], ['now', 'This bike', []], ['fit', 'Bike fit', []], ...AISLES.map(([id, name, of]) => [id, name, [...of.filter(q => q !== 'drivetrain'), ...(EXTRA[id] ?? [])]]), ['rigs', 'Saved builds', []]];
   // Bike fit is next to This bike and not under Frames (Finn, 2026-12-23: "bike fit should be easier to find in the menu").
   const PAGED = ['garage', 'kit', 'book'];
+  // The Book's records (Finn, 2027-01-01, yes to "one Book, opened from pause"): no tab here any more. They are this screen with no bike tabs over it, opened from the Book on the pause menu (settings.js) and closed back to it.
   // Which headings share a page (Finn, 2027-01-01: "the whole thing could just be simpler"): the strip had 22 names on the Book, 15 on Rider and 8 in the garage. A heading named in none of these has a page to itself.
   const TOLD = SECOND || HURRY;      // a told story, Story mode or No Hurry: Explore's own story is not in its Book (its missions are on the pause menu)
   const SHARED = {
     garage: { Bikes: ['Your garage', 'Your builds', 'Test loop'], Duplicates: ['Duplicates'] },
     kit: { Outfits: ['Outfits', 'Newest'], You: ['The rider'], Head: ['Head', 'Eyes', 'Mouth'], Tops: ['Top', 'Over the top'], 'Legs and feet': ['Bottoms', 'Socks', 'Shoes for flat pedals', 'Shoes for clipless pedals'], 'Hands and bag': ['Hands', 'Wrist', 'Carried'] },
-    book: { [TOLD ? 'Challenges' : 'Story']: ['Story', 'Challenges', 'People who want bikes'], Today: ['Today', 'Ride journal'], Passport: ['Passport', 'Legends', 'Riders you know'], Bikes: ['Build book', 'Frame papers', 'Finds'], Riding: ['Trail times', 'Trail work', 'Tricks'],
+    book: { Today: ['Today', 'Ride journal'], Trophies: ['Trophies'], [TOLD ? 'Challenges' : 'Story']: ['Story', 'Challenges', 'People who want bikes'], Legends: ['Legends', 'Riders you know'], Bikes: ['Build book', 'Frame papers', 'Finds'], Riding: ['Trail times', 'Trail work', 'Tricks'],
       Games: ['Off the bike', 'Smoke tricks'], Birds: ['Birds', 'Birds of one island', 'Farther birds'], Plants: ['Field guide', 'Pressed'] },
   };
   const pageOf = (tab, name) => Object.entries(SHARED[tab] ?? {}).find(([, all]) => all.includes(name))?.[0] ?? name;
@@ -380,7 +380,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const page = (id, name, head, of = pageOf(id, head)) => needing ? back() : tab(id, name) ?? (pages[id] !== of ? [go('L2 R2', of), el.subs.querySelector(`[data-page="${of}"]`)] : null);      // and to a page of another
     const fitOn = () => slot === 'bike' && place && !needing && S.offOf(state).includes(place) ? [`${touch ? 'Tap the one you want' : `${key('✕')} on the one you want`}: <b>${a.out} to go</b>`] : board('now', 'This bike') ?? [`Now put them on: <b>${a.out} to go</b>. ${hit('Fit')}`, row('[data-fitgap]') ?? row('[data-gap]')];
     const step = a.done ? [`That’ll do. ${touch ? 'Close this' : `${key('◯')} out`}${a.id === 'air' ? ', and ride on it' : ''}`, el.bar.querySelector('.go')]
-      : a.id === 'air' ? board('fit', 'Bike fit') ?? [`${touch ? 'Slide it' : key('← →')} softer or firmer: <b>${a.clicks} of 3 clicks</b>`, row('[data-fit=psi]')]
+      : a.id === 'air' ? (needing || packing() || slot === 'book' ? board('fit', 'Bike fit') : slot !== 'bike' || area !== 'fit' || place ? [go('□', 'Bike fit'), el.bar.querySelector('[data-do=fit]')] : null) ?? [`${touch ? 'Slide it' : key('← →')} softer or firmer: <b>${a.clicks} of 3 clicks</b>`, row('[data-fit=psi]')]
       : a.id === 'oil' ? (needing ? back() : tab('carried', 'Pack')) ?? (packing() ? [go('□', touch ? 'List' : 'the list'), el.bar.querySelector('[data-do=packlist]')] : null) ?? [hit('Use'), row('[data-supply=uselube]')]
       : a.id === 'true' ? shop >= 0 ? (needing ? back() : tab('shop', 'Shop')) ?? (aisle !== 'counter' ? [go('L2 R2', 'Counter'), el.subs.querySelector('[data-aisle=counter]')] : [hit('True'), row('[data-service=true]')])
         : home && tooled(state, 'wheels') ? page('garage', 'Garage', 'Workbench') ?? [hit('True'), row('[data-home=true]')] : ['Any workshop can do it']
@@ -601,12 +601,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     now.yaw = view.yaw; now.tip = view.tip; now.zoom = view.zoom; now.off.copy(view.off);   // another thing altogether: no gliding from one to the other
   }
   const frameLone = () => { view.off.set(0, 0, 0); view.zoom = (look ? LONE_UP : LONE) / 4.36; };
-  function rebuild() {
+  // What the bike on screen is built from, now.
+  const plan3d = () => [running()?.build ?? shown(), { rider: seated(), who: { kit: state.kit, look: state.look } }];
+  // ready: the bike, where it has been built already (a few pieces a frame, `making`).
+  function rebuild(ready = null) {
+    making = null;
     if (peek?.alone) setLone(peek.slot, peek.id); else if (lone) setLone();
     ui.classList.toggle('alone', !!lone);
     if (bike) { scene.remove(bike); disposeBike(bike); }
     const run = running();
-    bike = buildBike(run?.build ?? shown(), { rider: sat = seated(), who: { kit: state.kit, look: state.look } });
+    sat = seated();
+    bike = ready ?? buildBike(...plan3d());
     const up = (home || run) && !sat;          // at home the bike hangs in the stand by its seat tube; the rider sits on it on the floor
     bike.position.y = up ? CLAMP.y : 0;
     stand.visible = !!up;
@@ -815,9 +820,31 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (d.part && !d.why && (d.in === 'paint' || REAL.includes(d.in)) && getBuild()[d.in] !== d.part) return { key: `part|${d.in}|${d.part}`, slot: d.in, id: d.part };
     if (!d.part || d.why) return loneOf(li);
   }
+  // making: the bike with the part on that the highlight rests on, built a few pieces a frame so that the list never stops for it: { to, steps }. Whatever redraws the bike, or moving on, drops it.
+  let making = null, tell = 0;   // tell: frames till the numbers of the bike just put up are worked out (they are ridden for), 0 for none owed
+  const MAKE_MS = 7;
+  function makeSome() {
+    if (tell && !--tell) showStats(shown());
+    if (play || look || fly) making = null;
+    if (!making) return false;
+    const until = performance.now() + MAKE_MS;
+    let s;
+    do s = making.steps.next(); while (!s.done && performance.now() < until);
+    if (s.done) putUp(making.to, s.value);
+    return true;
+  }
+  function putUp(to, ready) {
+    peek = to ? { ...to, rest: true } : null;
+    el.parts.querySelector('.peek')?.classList.remove('peek');
+    rebuild(ready);
+    showName();
+    showBar();
+    tell = 2;
+  }
   function preview() {
     clearTimeout(pausing);
     if (by === 'touch' && place) for (const q of freshIn(place)) delete freshOf(place, q.id).fresh;      // nothing to rest with: its list seen is enough
+    making = null;
     if (!rested || by === 'touch') return;
     pausing = setTimeout(() => {
       if (!open || play || look) return;
@@ -826,12 +853,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (seenIt) delete seenIt.fresh;            // seen: the ribbon is gone the next time the list is drawn
       const see = previewOf(rows()[focus]), to = standing() && !see?.alone ? undefined : see;   // in the stand nothing is tried on
       if (to?.key === peek?.key || peek && !peek.rest && (!to || peek.key === 'draft')) return;   // it is up already, or what you picked stays
+      if (to?.alone) return putUp(to);
+      const was = peek;                       // built as it will be with the part on, while the screen stays as it is
       peek = to ? { ...to, rest: true } : null;
-      el.parts.querySelector('.peek')?.classList.remove('peek');
-      rebuild();
-      showName();
-      showStats(shown());
-      showBar();
+      making = { to, steps: bikeInSteps(...plan3d()) };
+      peek = was;
     }, 250);
   }
 
@@ -846,12 +872,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${told}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
       + orderBook(state).map(o => li(o.name, o.done ? [o.on, o.page && `“${o.page}”`].filter(Boolean).join(' · ') : 'Still to do', o.done || null)).join(''))
-      + (() => {                              // the passport (locals.js): a row a page. Explore's and No Hurry's, as on the pause menu
-        if (SECOND) return '';
-        const T = passportTotal(state);
-        return head(`Passport · ${T.got}/${T.of} stamps`) + li('Talk to the locals on every island', `Each has three things to send you to, then a stamp. Do ${LOCAL_ACTS} different things on an island for its own stamp (${Math.min(LOCAL_ACTS, actsHere(state).length)} here so far). The pause menu opens the passport itself.`, null)
-          + passportPages(state).map(p => li(`${p.name} · ${p.got}/${p.stamps.length}`, p.stamps.map(q => (q.at ? '✓ ' : '') + q.name).join(' · '), p.full || null)).join('');
-      })()
       + (() => {                              // the legends (legends.js): the ones met anywhere, and what's said of this island's others
         const met = LEGENDS.filter(l => legendStage(state, l.id)), SAY = { seen: 'Seen: now get a photograph, off the bike with the camera', shot: 'Photographed: hang it at your garage', hung: 'Hung at home, in a gold frame' };
         return head(`Legends · ${hungOnes(state).length}/${LEGENDS.length} hung at home`)
@@ -1056,7 +1076,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if ((slot === 'shop' && shop < 0) || (slot === 'garage' && !garage)) slot = 'bike';
     // Fitting a part can reorder a list: the highlight stays on the part it was on.
     const held = drawnAt === spot() && rows()[focus]?.classList.contains('tile') ? rows()[focus].dataset : null;
-    el.slots.innerHTML = [['bike', 'Bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ['kit', 'Rider'], ['carried', 'Pack'], ['book', 'Book'], ...(tools() ? [['tools', 'Tools']] : [])].map(([id, label]) =>
+    el.slots.innerHTML = (slot === 'book' ? [['book', 'Trophies and records']] : [['bike', 'Bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ['kit', 'Rider'], ['carried', 'Pack'], ...(tools() ? [['tools', 'Tools']] : [])]).map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
     ui.dataset.tab = slot;
     ui.dataset.page = slot === 'bike' ? area : '';
@@ -1752,7 +1772,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const rigRows = () => {
       const mine = savedRigs(), all = { ...PRESETS, ...mine }, is = Object.keys(all).find(n => same(all[n], build));
       const rig = n => `<li class="tile ${n === is ? 'on' : ''}" data-rig="${esc(n)}">${pic('whole', wholePic(all[n]))}<b>${esc(n)}</b><small>${title(resolve(normalise(all[n], () => true)).frame)}</small></li>`;
-      return (standing() ? '' : item('data-saverig', is ? '' : 'Save', !is, is ? `Saved: ${esc(is)}` : 'Save this build', is ? 'Any change to it makes a new build to save.' : `As "${esc(rigName(build))}"`))
+      return (standing() ? '' : '<li class="lace" data-do="play"><b>Play build</b><small>The bike comes apart, then goes together a part at a time, to watch or to film</small><button data-do="play">Play</button></li>')
+        + (standing() ? '' : item('data-saverig', is ? '' : 'Save', !is, is ? `Saved: ${esc(is)}` : 'Save this build', is ? 'Any change to it makes a new build to save.' : `As "${esc(rigName(build))}"`))
         + (Object.keys(mine).length ? head('Yours') + Object.keys(mine).map(rig).join('') : '') + head('Ready-made') + Object.keys(PRESETS).filter(n => !(n in mine)).map(rig).join('');
     };
     // Wheelsets: the wheels on the bike kept whole, tyres on, and put back on later, anywhere (garage.js).
@@ -1957,8 +1978,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     say(`Bought ${list.length} part${list.length > 1 ? 's' : ''} for the ${run.bike.name}`, more ? `${more} more to get` : 'That is all of it. Home to put it together');
   }
   function walk(to, of) {                  // to another aisle of the shop, and to the first of one kind of part there
+    const was = peek || running();
     aisle = to; focus = 0; sub = -1; peek = null; needing = null;
-    rebuild();
+    if (was || running()) rebuild();         // else it is your own bike before and after
     refresh();
     if (rows()[0]?.dataset.for) { focus = 1; showFocus(false); }   // on the first part, past which bike it is for
     el.parts.scrollTop = 0;
@@ -1967,8 +1989,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   }
   function jumpSection(step) {
     if (!needing && slot === 'shop') { const to = aisles[aisles.findIndex(([id]) => id === aisle) + step]; if (to) walk(to[0]); return true; }
-    if (!needing && !guest && (slot === 'bike' || PAGED.includes(slot))) {      // round the strip, end to end
-      const all = slot !== 'bike' ? leaves : place ? placesIn(area) : AREAS.map(([id]) => id), at = all.indexOf(slot !== 'bike' ? pages[slot] : place || area);
+    if (!needing && !guest && (slot === 'bike' || PAGED.includes(slot))) {      // round the strip, end to end, past the bike itself: L2 and R2 zoom there, so it would be a dead end (Circle goes back to it)
+      const all = slot !== 'bike' ? leaves : place ? placesIn(area) : AREAS.map(([id]) => id).filter(id => id !== 'round'), at = all.indexOf(slot !== 'bike' ? pages[slot] : place || area);
       const to = all[(at + step + all.length) % all.length];
       if (slot !== 'bike') turnTo(to); else if (place) openPlace(to); else visit('bike', to);
       return true;
@@ -1989,6 +2011,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // or tapped as well. Written for a controller, the keys or a finger, whichever is in use.
   const KEY = { '✕': 'Enter', '△': 'T', '□': 'P', '◯': 'Esc', 'L1 R1': 'Q E', 'L2 R2': 'Z C', L3: 'O', R3: 'L', Touchpad: 'U' };
   let handWas = null;
+  const FEW = 4, fewTimes = () => (state.settings?.ringSeen ?? 0) <= FEW;      // the visits to the bike that say how the sticks move about it
   function showBar(row, many) { drawBar(row, many); showGuide(); }
   function drawBar(row = rows()[focus], many = choices(row)) {
     const pad = by === 'pad', touch = by === 'touch', k = q => touch ? '' : pad ? q : KEY[q] ?? q;
@@ -1999,12 +2022,15 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const part = !!lone;   // a part by itself: nothing to step to, and no bike to build
       const how = pad ? [['R stick', 'Look round'], ['L stick', 'Move'], ['L2 R2', 'Zoom'], ['L1 R1', 'Next part']]
         : touch ? [['Drag', 'Look round'], ['Pinch', 'Zoom'], ['Tap', 'Go to a part'], ['Two-fingers', 'Move']] : [['Drag', 'Look round'], ['Wheel', 'Zoom'], ['Click', 'Go to a part'], ['Right-drag', 'Move'], ['Q E', 'Next part']];
-      return void (el.bar.innerHTML = legend([...how.filter(([, what]) => !part || !/part/.test(what)).map(([q, what]) => ({ k: q, what })), '|', sip, own && !part && { k: k('△'), what: 'Next rig', act: 'rig' }, !part && { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
+      return void (el.bar.innerHTML = legend([...how.filter(([, what]) => !part || !/part/.test(what)).map(([q, what]) => ({ k: q, what })), '|', sip, own && !part && { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
     }
-    const out = { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() || news ? 'Ride on' : peek && !lone ? 'Ride yours' : slot === 'carried' && listing ? 'Back to the bags' : 'Ride it', act: 'ride', go: true };
+    const out = { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() || news ? 'Ride on' : peek && !lone ? 'Ride yours' : slot === 'carried' && listing ? 'Back to the bags' : slot === 'book' ? 'Back to the Book' : 'Ride it', act: 'ride', go: true };
     if (packing()) return pack.bar();
-    if (rounding()) return void (el.bar.innerHTML = legend([!touch && { k: k('✕'), what: news ? keepWord() : clipOn(rows()[focus]?.dataset.place) ? 'Put on' : 'Open', act: 'open', main: true }, ...(touch ? [['Tap', 'Pick a part, again to open'], ['Drag', 'Turn'], ['Pinch', 'Zoom']] : pad ? [['L stick', 'Move'], ['R stick', 'Turn'], ['L2 R2', 'Zoom'], ['D-pad', 'Part to part']] : [['Point', 'Pick a part'], ['Arrows', 'Part to part'], ['Drag', 'Turn'], ['Wheel', 'Zoom']]).map(([q, what]) => ({ k: q, what })),
-      '|', sip, { k: k('△'), what: 'List, fit, saved builds', act: 'list' }, { k: k('R3'), what: 'Whole bike', act: 'whole', wide: true }, { k: k('□'), what: 'Play build', act: 'play', wide: true }, { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length, wide: true }, out]));
+    // Few entries (Finn, 2027-01-01, yes to "five is about what anyone reads"): how to move about is said the first few times only, the tabs' and headings' buttons stand beside them already, and Undo is there when there is something to undo.
+    const undoing = { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length, wide: !undos.length }, fitting = !(slot === 'bike' && area === 'fit' && !place) && { k: k('□'), what: 'Bike fit', act: 'fit', wide: true };
+    if (rounding()) return void (el.bar.innerHTML = legend([!touch && { k: k('✕'), what: news ? keepWord() : clipOn(rows()[focus]?.dataset.place) ? 'Put on' : 'Open', act: 'open', main: true },
+      ...(!fewTimes() ? [] : touch ? [['Tap', 'Pick a part, again to open'], ['Drag', 'Turn'], ['Pinch', 'Zoom']] : pad ? [['L stick', 'Move'], ['R stick', 'Turn'], ['L2 R2', 'Zoom']] : [['Point', 'Pick a part'], ['Drag', 'Turn'], ['Wheel', 'Zoom']]).map(([q, what]) => ({ k: q, what })),
+      '|', sip, { k: k('△'), what: 'List', act: 'list' }, fitting, undos.length && undoing, out]));
     const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]');
     const button = row?.querySelector('button');
     let cross = '';
@@ -2025,10 +2051,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       !touch && cross && { k: k('✕'), what: cross, act: 'act', main: true, off: row?.classList.contains('locked') && !d.why && cross !== 'Pick it' && cross !== 'What it needs' },
       !touch && (slider || many.length > 1 && !untried(row)) && { k: !slider && stacked(many) ? '↑ ↓' : '← →', what: slider ? 'Adjust' : 'Choose', main: true },
       '|',
-      !touch && own && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: needing || guest ? 'Headings' : slot === 'shop' ? 'Aisles' : PAGED.includes(slot) ? 'Pages' : slot !== 'bike' ? 'Headings' : place ? 'Next part' : 'Part of the bike', wide: true },
       sip,
-      !pad && own && { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, !offBike() && { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, !offBike() && { k: k('□'), what: 'Play build', act: 'play' },
-      own && !offBike() && { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, guest ? { k: k('◯'), what: 'Back', act: 'ride', go: true } : !touch && (needing || slot === 'bike' && (place || area !== front())) ? { k: k('◯'), what: 'Back', act: 'up', go: true } : out,
+      !pad && own && { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, !offBike() && { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, guest ? { k: k('□'), what: 'Play build', act: 'play' } : !offBike() && slot !== 'kit' && fitting,
+      own && !offBike() && undos.length && undoing, guest ? { k: k('◯'), what: 'Back', act: 'ride', go: true } : !touch && (needing || slot === 'bike' && (place || area !== front())) ? { k: k('◯'), what: 'Back', act: 'up', go: true } : out,
     ]);
   }
   // How much there is to drink, smoke and eat, to the quarter: the Carried page is written again when it changes.
@@ -2038,11 +2063,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   function nextTab(step) {
     if (guest) return;
     const tabs = [...el.slots.querySelectorAll('[data-slot]')].map(b => b.dataset.slot);
+    if (tabs.length < 2) return;
     visit(tabs[(tabs.indexOf(slot) + step + tabs.length) % tabs.length]);
   }
   // The controller, once a frame: d-pad or left stick moves round the grid of tiles (left and right
   // also move a slider, or along a row of choices), L1 and R1 change tab, L2 and R2 jump between a
-  // tab's subcategories, Cross picks, Triangle tunes up, Square plays the build, R3 looks
+  // tab's subcategories, Cross picks, Triangle tunes up, Square is the bike fit, R3 looks
   // closer (steerLook; the next rig is Triangle there), the right stick turns the bike (sideways) or scrolls the list (up and down),
   // Circle closes. Free build is on the settings screen. The button bar spells it out.
   function steer(pad, dt) {
@@ -2060,7 +2086,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     press(n);
   }
   // The keys do all the buttons do (Finn, 2026-12-22: "really good control usability"): the arrows or W A S D move, Enter or Space
-  // picks, Q E change tab, Z C jump between headings, T tunes up, P plays the build, L looks closer, O is Owned only. main.js
+  // picks, Q E change tab, Z C jump between headings, T tunes up, P is the bike fit, L looks closer, O is Owned only. main.js
   // sends each press; true if it was one of these. U undoes and Esc closes there, as they do on every screen.
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'cross', NumpadEnter: 'cross', Space: 'cross',
     KeyQ: 'l1', KeyE: 'r1', KeyZ: 'l2', KeyC: 'r2', KeyT: 'triangle', KeyP: 'square', KeyL: 'r3', KeyO: 'l3' };
@@ -2100,8 +2126,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if ((n.l2 || n.r2) && !jumpSection(n.r2 ? 1 : -1)) nextTab(n.r2 ? 1 : -1);
     if (offBike()) return;
     if (n.r3) return setLook(true);
-    if (n.square) startPlay();
+    if (n.square && slot !== 'kit') toFit();
   }
+  // Square: the fit, and back (Finn, 2027-01-01; it was Play build, which is with Saved builds now). Somebody else's bike has no fit of yours: theirs is played.
+  function toFit() { if (guest) return startPlay(); visit('bike', slot === 'bike' && area === 'fit' && !place && !needing ? front() : 'fit'); }
 
   // What you have not found yet, shown or folded away: frames by a setting of their own, since they are the prizes.
   function unfound() {
@@ -2198,7 +2226,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (n.l1 || n.r1) return nextTab(n.r1 ? 1 : -1);
     if (n.triangle) return toList();
     if (n.r3) { roundCam = null; free = false; ptr = null; return wholeBike(); }
-    if (n.square) return startPlay();
+    if (n.square) return toFit();
     if (!spots?.length) return;
     if ((dx || dy) && seen.length) hop(toward(seen, lit, dx, dy, i => !SMALL.includes(spots[i].of)));
     else if (step) hop((lit + step + spots.length) % spots.length);
@@ -2415,7 +2443,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   function steerLook(pad, n, dt) {
     if (n.circle || n.r3) return setLook(false);
     if (n.undo) undo();
-    if (n.square && !lone) return startPlay();
     if (n.triangle && !lone) nextRig();
     const B = i => pad.pad?.buttons[i]?.value ?? 0;
     turn(-pad.lookX * 2.4 * dt, pad.lookY * 1.8 * dt);
@@ -3181,7 +3208,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       setHome(garage && atWorkshop < 0);
       slot = !tab || tab === 'round' || tab === 'shop' && shop < 0 || tab === 'garage' && !garage ? 'bike' : tab;   // on the bike, unless what you pressed says otherwise: never the tab of the last visit
       area = guest ? 'now' : front(); place = ''; back = null; near = false; spots = last = null; lit = 0; roundCam = null; free = false; ptr = null;
-      delete pages.garage;
+      delete pages.garage; if (slot === 'book') pages.book = 'Today';
       if (shop >= 0) {                       // a shop with parts for the bike in your stand opens on those
         forStand = true;
         const b = S.builds(state).find(q => wanted(runFor(state, q)).length);
@@ -3194,7 +3221,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       document.body.classList.add('in-workshop');
       needing = null;
       focus = 0;
-      if (rounding()) { focus = ROUND.indexOf('frame'); showFind(); }
+      if (rounding()) { focus = ROUND.indexOf('frame'); showFind(); if (fewTimes()) (state.settings ??= {}).ringSeen = (state.settings.ringSeen ?? 0) + 1; }
       rebuild();
       refresh();
       if (shop >= 0) el.parts.scrollTop = 0;   // a shop opens at the counter, not where the last one was left
@@ -3222,7 +3249,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     frame(dt, pad) {
       steer(pad, dt);
       if (!open) return;
-      if (drawSome().length) for (const img of ui.querySelectorAll('img[data-thumb]:not([src])')) { const src = picture(img.dataset.thumb); if (src) img.src = src; }
+      if (!makeSome() && drawSome().length) for (const img of ui.querySelectorAll('img[data-thumb]:not([src])')) { const src = picture(img.dataset.thumb); if (src) img.src = src; }
       if (fly?.leaving) {
         fly.t = Math.min(1, fly.t + dt / 0.28);
         flyAway(movers(fly.name), fly.name, fly.t * fly.t);
