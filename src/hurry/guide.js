@@ -74,11 +74,20 @@ export function needs(state) {
   }
   return out;
 }
-// What Bix or Hetty says when they have nothing else for you: something your bike could do with and who has it, a different one each time, and after those a shop you haven't been to. [who, words] or null.
+// What Bix or Hetty would say when they have nothing else for you: something your bike could do with and who has it, a different one each time, and after those a shop you haven't been to. [what, words] or null. Nothing is noted.
+function next(state, told, who) {
+  const n = needs(state).find(q => !told.includes(q.id)); if (n) return [n.id, WANTS.find(w => w.id === n.id)[who].replace('{shop}', WORKSHOPS[n.shop].name).replace('{n}', n.n)];
+  const q = shopsHere(state, { x: 0, z: 0 }).find(s => s.group === GROUPS[0] && !s.been && !told.includes(s.name)); return q ? [q.name, who === 'Bix' ? `Have you been to ${q.name}? ${cap(q.good)}!` : `${q.name} is worth a look. ${cap(q.good)}.`] : null;
+}
+const able = (state, who) => !!state.hurry && (who === 'Bix' || who === 'Hetty'), toldOn = (state, map) => state.hurry.tipped?.[map] ?? [];
+// Said: [who, words] or null, and not said again on this island.
 export function tip(state, map, who) {
-  const H = state.hurry; if (!H || who !== 'Bix' && who !== 'Hetty') return null;
-  const told = (H.tipped ??= {})[map] ??= [], n = needs(state).find(q => !told.includes(q.id));
-  if (n) { told.push(n.id); return [who, WANTS.find(w => w.id === n.id)[who].replace('{shop}', WORKSHOPS[n.shop].name).replace('{n}', n.n)]; }
-  const q = shopsHere(state, { x: 0, z: 0 }).find(s => s.group === GROUPS[0] && !s.been && !told.includes(s.name)); if (!q) return null;
-  told.push(q.name); return [who, who === 'Bix' ? `Have you been to ${q.name}? ${cap(q.good)}!` : `${q.name} is worth a look. ${cap(q.good)}.`];
+  const q = able(state, who) && next(state, toldOn(state, map), who); if (!q) return null;
+  ((state.hurry.tipped ??= {})[map] ??= []).push(q[0]); return [who, q[1]];
+}
+// Whether there is anything to say, for a button asked about every frame: worked out again only when your bike, what has been said or the shops you know have changed.
+let asked = '', any = false;
+export function hasTip(state, map, who) {
+  if (!able(state, who)) return false; const k = JSON.stringify([map, state.build, toldOn(state, map), state.known, Object.keys(state.hurry.been ?? {}).length]);
+  if (k !== asked) { asked = k; any = !!next(state, toldOn(state, map), who); } return any;
 }
