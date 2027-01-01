@@ -9768,7 +9768,7 @@ if (!process.env.MAP) {
   const A = await import('./src/aimhands.js'), { SLINGS } = await import('./src/gear.js'), said = [], far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
   const smooth = (name, at, T, most) => { let last = at(0), worst = 0; for (let t = 1 / 60; t <= T; t += 1 / 60) { const p = at(t); worst = Math.max(worst, far(p, last)); last = p; } if (!(worst < most)) said.push(`${name} jumps ${worst.toFixed(3)}`); };
   const kinds = [...new Set([...Object.values(SLINGS).map(g => g.type), 'revolver'])];
-  for (const kind of kinds) for (const does of ['drawn', 'load', 'work', 'pump']) for (const side of ['left', 'right']) {
+  for (const kind of kinds) for (const does of ['drawn', 'load', 'work', 'pump', 'slide']) for (const side of ['left', 'right']) {
     const at = t => A.aimGrip(kind, { [does]: t })[side];
     smooth(`the ${side} hand on a ${kind}, ${does}`, t => at(t).at, 1, 0.06);
     for (const t of [0, 0.5, 1]) { const arm = far(at(t).at, at(t).elbow); if (!(arm > 0.1 && arm < 0.8)) said.push(`the ${side} forearm on a ${kind}, ${does}, is ${arm.toFixed(2)} m`); }

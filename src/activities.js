@@ -63,7 +63,7 @@ import { middle } from './acro.js';
 import { CLUB, LONG_SHOTS, ENDS, POP_TIME } from './clubs.js';
 import { createClubGames, buildBow, buildArrow, aimArrow } from './clubgames.js';
 import { createPaintGame } from './paintgame.js';
-import { FIELDS, MODES as PAINT_MODES } from './paintball.js';
+import { FIELDS, MODES as PAINT_MODES, paintGun } from './paintball.js';
 import { ROSTER } from './riders.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve } from './catalogue.js';
@@ -75,6 +75,7 @@ import { SMOKE_TRICKS, createPicker, trickOf, tricksDone } from './smoketricks.j
 import { createWalker, stepWalker, gait, behind, drift as lookDrift } from './footwork.js';
 import { makeArmParts, worn, bend, SHOULDER, PAST } from './ownarm.js';
 import { gunShape } from './gunshapes.js';
+import { buildHeld, isLong, LOWERED } from './heldgun.js';
 import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimhands.js';
 import { PET, hand as petHand, spine } from './petting.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
@@ -1000,7 +1001,6 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   const makeTool = {
     disc: g => { const m = makeDisc('aviar'); m.position.z = 0.13; m.rotation.z = 0.12; g.add(m); g.userData.disc = m; },
     sling: g => { put(new THREE.CylinderGeometry(0.013, 0.015, 0.14, 7).rotateZ(Math.PI / 2), 0x6b4423, 0, 0, 0.03, g); for (const y of [-1, 1]) { const f = put(new THREE.CylinderGeometry(0.009, 0.01, 0.1, 6).rotateZ(Math.PI / 2), 0x6b4423, 0.11, y * 0.03, 0.03, g); f.rotation.z = -y * 0.5; } put(new THREE.BoxGeometry(0.004, 0.09, 0.02), 0xd6a45c, 0.155, 0, 0.03, g); },
-    gun: g => { put(new THREE.BoxGeometry(0.05, 0.035, 0.3), 0x6b4423, -0.01, 0, -0.12, g); put(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 8).rotateX(Math.PI / 2), 0x2b2d31, 0.015, 0, 0.32, g); put(new THREE.BoxGeometry(0.035, 0.03, 0.2), 0x6b4423, 0, 0, 0.14, g); },
     bow: g => { for (const e of [-1, 1]) { const l = put(new THREE.BoxGeometry(0.42, 0.03, 0.014), 0x7a4a24, e * 0.24, 0, 0.0, g); l.rotation.y = e * 0.3; } put(new THREE.BoxGeometry(0.14, 0.034, 0.03), 0x3b2a1c, 0, 0, 0.035, g); put(new THREE.BoxGeometry(0.88, 0.003, 0.003), 0xefe9da, 0, 0, -0.065, g); },
     cords: g => { for (const y of [-1, 1]) put(new THREE.CylinderGeometry(0.005, 0.005, 0.42, 5).rotateZ(Math.PI / 2), 0xb9925a, -0.2, y * 0.012, 0.03, g); put(new THREE.SphereGeometry(1, 8, 6).scale(0.06, 0.03, 0.03), 0x6b4423, -0.42, 0, 0.03, g); },
     axe: g => { put(new THREE.BoxGeometry(0.52, 0.022, 0.03), 0xb98a52, 0.12, 0, 0.035, g); put(new THREE.BoxGeometry(0.075, 0.024, 0.13), 0x8d949c, 0.35, 0, 0.07, g); },
@@ -1021,15 +1021,21 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     rod: g => { put(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 7).rotateX(Math.PI / 2), 0xb98a52, 0, 0, 0.02, g); put(new THREE.CylinderGeometry(0.003, 0.007, 1.5, 6).rotateX(Math.PI / 2), 0x3a4a3c, 0, 0, 0.88, g); put(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 10), 0x4b5563, -0.035, 0, 0.0, g); },
   };
   const toolShape = h => { const s = (h === 'camera' ? cameraOf(state) : glassOf(state)).shape; return s ? `${h}.${s}` : null; };
+  // A gun is carried as the one it is: a pistol by its grip, a long one by the middle (gunshapes.js).
+  const lookOf = id => paintGun(id)?.look ?? 'long', gunTool = id => `gun.${lookOf(id)}`;
+  function carryGun(look, g) {
+    const q = new THREE.Group(), hue = Object.values(SLINGS).find(o => o.toy && o.look === look)?.hue ?? 0x2a2b2e;
+    gunShape(q, look, hue); q.rotation.z = -Math.PI / 2; q.position.set(0, 0, ['pistol', 'revolver', 'dart', 'flare'].includes(look) ? 0.03 : -0.16); g.add(q);
+  }
   const handTool = () => {
     if (meDo.left || !handName() || meDo.throws || mode?.pitch) return null;
     const h = gear.hand;
-    return h === 'sling' ? (sling().whirl ? (quick.armed ? null : 'cords') : sling().type === 'sling' ? 'sling' : sling().type === 'bow' ? 'bow' : 'gun') : h === 'rifle' || h === 'shotgun' ? 'gun' : (h === 'camera' || h === 'glass') && toolShape(h) || (makeTool[h] ? h : null);
+    return h === 'sling' ? (sling().whirl ? (quick.armed ? null : 'cords') : sling().type === 'sling' ? 'sling' : sling().type === 'bow' ? 'bow' : gunTool(slingId())) : h === 'rifle' || h === 'shotgun' ? gunTool(inUse(longGuns(state, h === 'rifle' ? RIFLES : SHOTGUNS), locker(state)[h])) : (h === 'camera' || h === 'glass') && toolShape(h) || (makeTool[h] ? h : null);
   };
   function showTool(what, L) {
     tools.visible = !!what && me.visible;
     if (!what) return;
-    if (!toolOf[what]) { const g = toolOf[what] = new THREE.Group(); makeTool[what](g); tools.add(forFriends(g)); }
+    if (!toolOf[what]) { const g = toolOf[what] = new THREE.Group(); if (what.startsWith('gun.')) carryGun(what.slice(4), g); else makeTool[what](g); tools.add(forFriends(g)); }
     for (const [k, g] of Object.entries(toolOf)) g.visible = k === what;
     if (what === 'kendama') dress(toolOf.kendama.userData.ken, kenLook(state));
     if (what === 'disc') wearDisc(toolOf.disc.userData.disc);
@@ -2312,57 +2318,12 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   sightGroup.add(bands, pouch);
   sightGroup.visible = false;
   scene.add(forFriends(sightGroup)); forFriends(bands, { line: true }); forFriends(pouch);
-  // A BB gun in your hands instead, under the line of sight: a rifle (barrel, wooden stock, and a lever loop or a pump
-  // arm under it) or a pistol held out. Built when the shooting starts, for whatever is in hand.
+  // A gun in your hands instead, under the line of sight (heldgun.js). Built when the shooting starts, for whatever is in hand.
   const gunGroup = new THREE.Group();
   gunGroup.visible = false;
   scene.add(forFriends(gunGroup));
   let gunMoving = null;           // the lever or pump arm, which moves as it is worked
-  const gunMats = { steel: flat(0x2a2b2e), wood: flat(0x8a5a2b), gold: flat(0xb8893a), black: flat(0x161616) };
-  const gunBox = (w, h, d, mat, x, y, z, parent = gunGroup) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; };
-  function buildGun(g) {
-    gunGroup.clear(); gunMoving = null;
-    if (g.toy) {                                   // the toys and the flare gun are the same shapes as from outside, turned round to point away
-      const q = new THREE.Group(), long = g.grip || g.type === 'auto'; gunShape(q, g.look, g.hue); q.rotation.y = Math.PI; if (long) q.scale.set(0.5, 0.5, 1.25); q.position.set(long ? 0.045 : 0.01, long ? -0.115 : -0.12, long ? -0.46 : -0.64); gunGroup.add(forFriends(q)); return;
-    }
-    if (g.look === 'revolver') {                   // the back of the frame and hammer, the cylinder, a long barrel past it
-      gunBox(0.016, 0.018, 0.2, gunMats.steel, 0.01, -0.08, -0.82); gunBox(0.036, 0.036, 0.045, gunMats.steel, 0.01, -0.088, -0.69);
-      gunBox(0.022, 0.04, 0.03, gunMats.steel, 0.01, -0.088, -0.65); gunBox(0.008, 0.016, 0.01, gunMats.steel, 0.01, -0.062, -0.635);
-      gunBox(0.026, 0.08, 0.035, gunMats.wood, 0.01, -0.14, -0.635).rotation.x = -0.35; gunBox(0.004, 0.01, 0.006, gunMats.steel, 0.01, -0.066, -0.91);
-      return;
-    }
-    if (g.look === 'blowgun') { gunBox(0.02, 0.02, 1.5, gunMats.black, 0, -0.075, -0.95); gunBox(0.034, 0.034, 0.05, gunMats.wood, 0, -0.075, -0.22); return; }
-    if (g.look === 'crossbow') {                   // the rail and stock, the limbs across the front, a string back from their tips and the bolt
-      gunBox(0.03, 0.035, 0.6, gunMats.black, 0.02, -0.095, -0.5); gunBox(0.034, 0.07, 0.2, gunMats.black, 0.02, -0.12, -0.22);
-      for (const s of [-1, 1]) { gunBox(0.24, 0.022, 0.03, gunMats.steel, 0.02 + s * 0.12, -0.085, -0.76 + 0.03).rotation.y = -s * 0.28; gunBox(0.25, 0.003, 0.003, gunMats.wood, 0.02 + s * 0.12, -0.078, -0.63).rotation.y = s * 0.24; }
-      gunBox(0.006, 0.006, 0.42, gunMats.gold, 0.02, -0.074, -0.72); gunBox(0.022, 0.03, 0.12, gunMats.steel, 0.02, -0.045, -0.4);
-      return;
-    }
-    if (g.type === 'pistol') {                     // held out at arm's length, under the targets: the back of the slide and the grip
-      gunBox(0.026, 0.03, 0.17, gunMats.black, 0.01, -0.085, -0.72);
-      gunBox(0.024, 0.075, 0.035, gunMats.black, 0.01, -0.13, -0.66).rotation.x = -0.25;
-      gunBox(0.004, 0.008, 0.004, gunMats.black, 0.01, -0.067, -0.8);   // the front sight
-      return;
-    }
-    // A rifle, shouldered: the barrel and receiver low and to the right, the stock running off the bottom corner.
-    const X = 0.045, Y = -0.075;
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.62, 8), gunMats.steel);
-    barrel.rotation.x = Math.PI / 2; barrel.position.set(X, Y, -0.75); gunGroup.add(barrel);
-    gunBox(0.03, 0.045, 0.22, g.id === 'ryder' ? gunMats.gold : gunMats.steel, X, Y - 0.015, -0.42);   // the receiver
-    gunBox(0.034, 0.06, 0.22, gunMats.wood, X, Y - 0.05, -0.22).rotation.x = 0.2;                       // the stock, to the shoulder
-    if (g.look === 'tommy') { gunBox(0.022, 0.16, 0.04, gunMats.steel, X, Y - 0.11, -0.52); gunBox(0.03, 0.03, 0.2, gunMats.wood, X, Y - 0.018, -0.72); return; }   // its long straight magazine and the fore-end
-    gunBox(0.003, 0.012, 0.003, gunMats.steel, X, Y + 0.013, -1.04);                                    // the front sight
-    if (g.type === 'lever') {
-      const pivot = new THREE.Group(); pivot.position.set(X, Y - 0.04, -0.48); gunGroup.add(pivot);
-      gunBox(0.008, 0.008, 0.12, gunMats.steel, 0, -0.01, 0.06, pivot);
-      gunBox(0.008, 0.035, 0.008, gunMats.steel, 0, -0.025, 0.12, pivot);
-      gunMoving = forFriends(pivot);
-    } else {                                        // the pump arm under the barrel, swinging down and back
-      const pivot = new THREE.Group(); pivot.position.set(X, Y - 0.018, -1.0); gunGroup.add(pivot);
-      gunBox(0.03, 0.026, 0.3, gunMats.wood, 0, -0.01, 0.17, pivot);
-      gunMoving = forFriends(pivot);
-    }
-  }
+  const buildGun = g => { gunMoving = buildHeld(gunGroup, g); };
   const aimHands = makeAimHands(scene);           // your own two hands on it (aimhands.js)
   // A bow instead (clubgames.js), and the arrow it looses.
   const bowView = buildBow(), arrow = buildArrow();
@@ -2742,11 +2703,13 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     m.bob = (m.bob ?? 0) + ((m === quick && walker.speed > 0.3 ? 1 : 0) - (m.bob ?? 0)) * Math.min(1, dt * 7);
     const held = type === 'bow' ? bowView.group : isGun(g) ? gunGroup : sightGroup, [back, tip] = isGun(g) ? kick(m.shotT, type === 'blow' ? 0 : type === 'auto' ? 0.5 : 1) : [0, 0], [sx, sy] = sway(walker.step, m.bob);
     if (type === 'bow') bowView.set(camera, drawn, m.load > 0.6);
+    const hip = m === quick && isGun(g) && isLong(g) && type !== 'crossbow' ? 1 - soft(quick.ads) : 0;   // L2 brings it up under your eye
     if (gunMoving) gunMoving.rotation.x = type === 'lever' ? (m.cockT > 0 ? Math.sin(Math.PI * (1 - m.cockT / g.cock)) * 0.9 : 0)
       : m.armed ? Math.sin(Math.PI * ((m.draw / g.pump) % 1)) * 0.5 : 0;
     if (gunGroup.visible) { gunGroup.position.copy(camera.position); gunGroup.quaternion.copy(camera.quaternion); }
     held.rotateX(raise(m.up) + tip);
-    held.translateX(sx).translateY(sy).translateZ(back);
+    held.translateX(sx + LOWERED.x * hip).translateY(sy + LOWERED.y * hip).translateZ(back);
+    if (hip) held.rotateY(LOWERED.yaw * hip).rotateX(LOWERED.pitch * hip);
     // The bands from the prong tips to the pouch: drawn back to the cheek, below the line of sight; let go, they fly on past the fork.
     const slung = atRest(drawn), back0 = m.shotT < 0.4 && m.load < 1 || !m.load ? 0 : slung * m.load;
     const pz = -0.5 + 0.28 * back0 - flick(m.shotT), b = bandGeo.attributes.position.array, py = -0.05 - 0.05 * back0;
@@ -4564,7 +4527,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     if (kind === 'sling' && G2.type === 'sling' && !G2.whirl) {          // the forked stick and its band, whole
       put(new THREE.CylinderGeometry(0.012, 0.014, 0.13, 9), 0x6b4423, 0, -0.065, 0, g); for (const e of [-1, 1]) { put(new THREE.CylinderGeometry(0.009, 0.012, 0.1, 8), 0x6b4423, e * 0.026, 0.04, 0, g).rotation.z = -e * 0.55; const b = put(new THREE.BoxGeometry(0.075, 0.009, 0.003), G2.hue ?? 0xd8b46a, e * 0.027, 0.052, 0.012, g); b.rotation.z = e * 0.75; }
       put(new THREE.BoxGeometry(0.034, 0.02, 0.008), 0x4a3626, 0, 0.024, 0.02, g); g.rotation.x = -Math.PI / 2;
-    } else if (kind === 'sling' || G2) { if (G2 && isGun(G2)) { gunShape(g, G2.look, G2.hue); g.rotation.y = Math.PI / 2; } else { makeTool[G2.whirl ? 'cords' : G2.type === 'bow' ? 'bow' : 'sling'](g); g.rotation.set(Math.PI / 2, 0, Math.PI / 2); } }
+    } else if (kind === 'sling' || G2) { if (G2 && isGun(G2)) { gunShape(g, lookOf(id), G2.hue); g.rotation.y = Math.PI / 2; } else { makeTool[G2.whirl ? 'cords' : G2.type === 'bow' ? 'bow' : 'sling'](g); g.rotation.set(Math.PI / 2, 0, Math.PI / 2); } }
     else if (HANDS.includes(kind)) { const m = propMesh(); dressProp(m, kind, SHELF[kind][id] ? id : openAs(state, kind)?.id); g.add(m); if (kind === 'smoke') g.rotation.set(0.15, 1.1, 0); else g.rotation.set(-1.2, 0, 0.2); }
     else if (kind === 'kendama') { makeTool.kendama(g); dress(g.userData.ken, id === 'kendama' ? kenLook(state) : KENS[id] ?? kenLook({ gear: {} })); g.rotation.set(0, 0, Math.PI / 2); }
     else if (kind === 'rod' && LURES[id]) g.add(lureMesh(id));
