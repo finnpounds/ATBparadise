@@ -40,8 +40,8 @@ export const PLAIN = {
   cassette: 'The stack of gears on the back wheel. The bigger its biggest, the easier the hills.',
   chain: 'Joins the cranks to the back wheel. It should have the same number of speeds as the back gears.',
   frontMech: 'Moves the chain between the front gears. With one front gear you need none.',
-  rearMech: 'Moves the chain between the back gears. With one back gear you need none. The shape on its picture is on the shifters that click with it.',
-  shifters: 'The right-hand shifter: it works the back gears. If it clicks, it should have as many speeds as you have cogs. The shape on its picture should be the same as on your back derailleur: it is green when it is.',
+  rearMech: 'Moves the chain between the back gears. With one back gear you need none. The shape on its picture is on the shifters that click with it. A friction shifter, with the loop, works nearly any of them.',
+  shifters: 'The right-hand shifter: it works the back gears. If it clicks, it should have as many speeds as you have cogs. The shape on its picture should be the same as on your back derailleur: it is green when it is. The loop is friction: no clicks, and it goes with nearly any derailleur and any number of cogs.',
   frontShifter: 'The left-hand shifter: it works the front derailleur. One chainring in front? You don\'t need one.',
   ringBolts: 'The bolts that hold the front gears on. Only for looks.', crankCaps: 'The covers in the middle of the cranks. Only for looks.',
   brakeHousing: 'The outer sleeves the brake cables run in. Worn ones drag.', shiftHousing: 'The outer sleeves the gear cables run in. Worn ones shift slowly.', ferrules: 'The end caps on the cables. Only for looks.',
@@ -197,7 +197,7 @@ export function buyFor(state, slot, id, bike = waiting(state)) {
 export function standards({ build }) {
   const f = frameOn(partOf('frame', build.frame), build), wheel = wheelOf(f, build), name = w => w === '26' || w === '20' ? `${w}"` : w, mounts = mountsOf(f, build), rear = +build.cold?.[f.id] || f.rear;
   const steerer = f.steerer === 1 ? '1"' : '1⅛"', wheels = f.wheelF ? `${name(wheel)} behind and ${name(f.wheelF)} in front` : name(wheel);
-  const most = Math.floor(Math.min(room(f, wheel), f.takes?.[wheel] ?? Infinity, f.fatTyres ? Infinity : f.plus ? PLUS_MOST : 65));
+  const most = Math.floor(Math.min(room(f, wheel), (f.design && f.takes?.[wheel]) ?? Infinity, f.fatTyres ? Infinity : f.plus ? PLUS_MOST : 65));
   return {
     headset: `${steerer} ${f.threaded ? 'threaded' : 'threadless'}`,
     stem: f.threaded ? `${steerer} quill, or a threadless one on an adapter` : `${steerer} threadless`,

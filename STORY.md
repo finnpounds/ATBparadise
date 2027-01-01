@@ -278,8 +278,6 @@ Heard: Dana.
 > **Dana:** There.  
 > **Dana:** Old mountain bike. Twenty-six inch wheels, fat tires.  
 > **Dana:** Road, dirt, grass, it doesn’t mind. It just wants to go out.  
-> **You:** And it all fits together?  
-> **Dana:** You’d think they’d met.  
 > **Dana:** Now. How do you like to sit?  
 > **You:** I don’t mind.  
 > **Dana:** You will.  
@@ -297,9 +295,6 @@ Heard: Dana.
 > **You:** I don’t hear anything.  
 > **Dana:** That’s it. That’s the sound.  
 > **You:** It’s very sure of itself.  
-> **Dana:** Isn’t it lovely?  
-> **You:** Can I do it again?  
-> **Dana:** All the way to the lamps, if you like.  
 > **Dana:** There’s a headlamp in your bag. It gets dark early.  
 > **You:** What do I owe you?  
 > **Dana:** Come back and tell me how it went.  
@@ -335,7 +330,6 @@ Sets up: whether it was a six (homeward.saturday).
 > **Walt:** It is a hole in the table.  
 > **Dot:** You’re soaked. Sit down.  
 > **You:** Somebody just rode out of a puddle.  
-> **Dot:** Out of it?  
 > **You:** In a yellow jacket.  
 > **Dot:** Wren had a yellow jacket.  
 > **Dot:** Have my go. We’ve been stuck since Tuesday.  
@@ -416,8 +410,7 @@ Heard: Walt.
 
 Sets up: the welder; the storm drain in the square.
 
-> **Walt:** It’s been stuck since August.  
-> **Walt:** Wren rode over it, and it’s never moved since.  
+> **Walt:** Wren rode over it in August, and it’s never moved since.  
 > **You:** Does nobody fix anything here?  
 > **Walt:** I fixed my rod on Monday.  
 > ▸ *Not tonight, then*  
@@ -428,8 +421,7 @@ Sets up: the welder; the storm drain in the square.
 > ▸ *Give Walt half the orange*  
 > **Walt:** Oh, lovely.  
 > **Walt:** Rain. That’s the square under water, then.  
-> **You:** Does it always do that?  
-> **Walt:** Since Wren left. Nobody’s cleared the drain.  
+> **Walt:** Nobody’s cleared the drain since Wren left.  
 > **Walt:** Dot’s gone down in her boots. She could use a hand.
 
 ### 21. Rain `dusk.wet`
@@ -449,7 +441,6 @@ Heard: Dot.
 Sets up: mending a thing dries its puddle; you will be in that water yourself (april.street); the envelope (findwren.js), which gets a line an island.
 
 > **Dot:** The whole square’s flooded! The drain’s backed up.  
-> **Dot:** Come and look at it!  
 > **You:** Wait. There’s somebody riding in the water.  
 > ▸ *Stop by Dot*  
 > **Dot:** No rush, dear. I’ve got my boots on.  
@@ -557,7 +548,6 @@ Sets up: Wren was on the last train through.
 > **Hal:** That’s the Wrenchberg line. Red since August.  
 > **You:** Didn’t Wren fix it?  
 > **Hal:** She was on the last train through.  
-> **Hal:** Nothing comes or goes on it till it’s green.  
 > ▸ *Put a wrench on it*  
 > **You:** There’s a nest in it.  
 > **You:** It’s made of timetables.  
@@ -569,8 +559,6 @@ Sets up: Wren was on the last train through.
 > **Hal:** It’s on time.  
 > **Hal:** I’ve never had one of those.  
 > **Ines:** I’ve been on that train since August.  
-> **Hal:** That’s everything but the bridge.  
-> **You:** And the welder’s on Wrenchberg.  
 > **Hal:** Then that’s your train.  
 > ▸ *Fold it up*
 
@@ -736,8 +724,7 @@ Sets up: not everybody gets in; Edie walks you, all the way, to bed.
 > ▸ *Look in it*  
 > **You:** It’s summer in there.  
 > **Edie:** Have you lost something?  
-> **You:** There’s summer in that puddle.  
-> **Edie:** So there is. And I’ve got a wet foot.  
+> **Edie:** Oh! Summer. And I’ve got a wet foot.  
 > **Edie:** Wren used to go right in. Come on, I’ll walk you to the co-op house.
 
 ### 40. It snowed `wren.snow`
@@ -746,21 +733,18 @@ It has snowed. Edie wants the lifts fixed and you want a welder. A trade.
 
 Heard: Edie.
 
-Sets up: “We fixed the sleds.”
+Sets up: “I’ll fix it.”
 
 Written there: The gondola / All the other ones
 
 > **[ December ]**  
-> **Edie:** Good morning! Did you sleep?  
-> **You:** Like a log. It’s just like the one in Little Ringham.  
+> **Edie:** Good morning!  
 > **Edie:** There’s a co-op house on every island.  
 > **Edie:** A bed, a fire, and bikes. Stay as long as you like.  
 > **Edie:** Frank has some news.  
 > **Edie:** Give him time.  
 > **You:** I’m here to borrow a welder.  
 > **Edie:** Oh. We were hoping you’d fix the lifts.  
-> **You:** And nobody’s fixed them?  
-> **Edie:** We fixed the sleds.  
 > **Edie:** Get the gondola going, and we’ll find you that welder.  
 > **You:** I’ll fix it.
 
@@ -887,9 +871,7 @@ The whole town is on half a bridge with lanterns. Nell’s boat has been shut in
 
 Heard: Hal, Nell, Walt, Dot.
 
-> **Hal:** You’re back. Is that the welder?  
-> **You:** That’s the welder.  
-> **Hal:** I’d been telling people it was bigger.  
+> **Hal:** Is that the welder? I’d been telling people it was bigger.  
 > **Nell:** That’s my boat. I came in for bread in August.  
 > **Walt:** If you mend it, I’ll lose my spot.  
 > **Nell:** There’s a spot on the back of the boat.  
@@ -901,7 +883,7 @@ Heard: Hal, Nell, Walt, Dot.
 
 You weld the crack. The sparks do for fireworks.
 
-Heard: Pim, Everybody, Walt, Dot, Hal.
+Heard: Pim, Everybody, Walt, Dot.
 
 > **Pim:** Is it going to explode?  
 > **You:** No.  
@@ -913,8 +895,7 @@ Heard: Pim, Everybody, Walt, Dot, Hal.
 > **Pim:** You missed! *(if you miss)*  
 > **Walt:** That was the bit that worked. *(if you miss)*  
 > ▸ *Once more, for Pim*  
-> **Dot:** Best New Year’s we’ve had.  
-> **Hal:** Last year it was a candle.
+> **Dot:** Best New Year’s we’ve had.
 
 ### 52. From ten `bridge.midnight`
 
@@ -958,7 +939,7 @@ Pays off: the drawbridge (dusk.yours).
 
 Written there: To whoever mends this: / Keep reading. / Wren
 
-> **Hal:** Go on, then. You mended it. You go first.  
+> **Hal:** You mended it. You go first.  
 > ◎ The other side  
 > ▸ *Read the note*  
 > ▸ *Put it in the book*  
@@ -1062,8 +1043,7 @@ Sets up: one of the things Wren can do now (ball.close).
 > **Edie:** WHAT DID HE SAY?  
 > **You:** HE SAID WREN SKIED IT BACKWARD!  
 > **Edie:** HE TAUGHT HER THAT!  
-> **Frank:** She’ll want those back.  
-> **You:** I’ll bring them back.
+> **Frank:** She’ll want those back.
 
 ### 61. Follow Frank `slope.down`
 
@@ -1074,8 +1054,6 @@ Heard: Edie.
 Sets up: “Can we go again?” is the first thing you ask for that isn’t a tool.
 
 > ◎ Follow Frank down  
-> **Edie:** Have you done this before?  
-> **You:** No.  
 > **Edie:** Follow Frank.  
 > **Edie:** Did I say he was the champion?  
 > **Edie:** Three times!  
@@ -1399,9 +1377,7 @@ Written there: “She knew it was me,” / he said. / He looked very pleased / a
 > **Conductor:** That’s the last of the snow.  
 > **You:** When does the rain start?  
 > **Conductor:** Three weeks ago.  
-> **Conductor:** Off to the fair?  
-> **You:** What sort of fair?  
-> **Conductor:** Every sort. It’s in May.  
+> **Conductor:** Off to the fair? It’s in May.  
 > **Conductor:** High Flange. Mind the gap.  
 > ▸ *Get your bag*
 
@@ -1431,8 +1407,6 @@ Sets up: the ball; the fair; the train at ten past four.
 > **Wim:** It fell in November. I was sat here.  
 > **You:** Did Wren come here?  
 > **Wim:** Every May. She never missed one.  
-> **You:** It’s March.  
-> **Wim:** Then you’re early.  
 > **You:** When does it go back up?  
 > **Wim:** May. It takes a lot of us.  
 > **You:** I’ll help you fix it.  
@@ -1442,7 +1416,6 @@ Sets up: the ball; the fair; the train at ten past four.
 > **You:** When’s my train?  
 > **Mo:** TEN PAST FOUR!  
 > **Dee:** Hand it over.  
-> **You:** Hand what over?  
 > **Dee:** The hex key. It’s in your hand.  
 > ▸ *Hand over the hex key*  
 > **Dee:** You get it back at four.
@@ -1679,8 +1652,6 @@ Pays off: the jacket, the lamps, the “Evening!” of the first night.
 > **You:** That’s the night I came.  
 > **You:** Somebody rode out of here that night. I never found out who.  
 > **Hal:** Don’t let yourself see you. Wren made me promise. Twice.  
-> **Pim:** Can’t you tell yourself stuff?  
-> **You:** Nobody told me anything.  
 > **Hal:** If you find Wren, that’s for her.  
 > **You:** What is it?  
 > **Hal:** Goodbye. I never got to say it.  
@@ -1693,8 +1664,6 @@ Pays off: the jacket, the lamps, the “Evening!” of the first night.
 > **You:** Did you say you’d fix it?  
 > **Pim:** No.  
 > **You:** Then you’d only get wet.  
-> **Pim:** How do you get home?  
-> **You:** The way I went in. Before it dries up.  
 > **Pim:** It was RAINING that night.  
 > ▸ *Put the jacket on*
 
@@ -1867,7 +1836,6 @@ Pays off: the bad bearing and the bad link you noticed in March.
 > **Dee:** Hear that?  
 > **You:** No.  
 > **Dee:** Nor me.  
-> **Dee:** Roz says keep the bearing press.  
 > **Mo:** It was the link.  
 > **You:** Can you get down?  
 > **Mo:** I haven’t looked.  
@@ -2186,9 +2154,7 @@ Pays off: Bea (soup.ask); “Wren said that” (march.ring).
 > **Edie:** Who is it?  
 > **Wren:** Nobody. I thought I knew them.  
 > **You:** I can see through you.  
-> **Wren:** It does that when I’m close.  
 > **You:** That’s what happened to Bea.  
-> **Wren:** I know. Emil told me.  
 > **Wren:** She only looked once.  
 > **You:** There are two of you here. Next time it’s three.  
 > **You:** You’ll lose yourself in here, Wren.  
@@ -2366,15 +2332,11 @@ Sets up: the pump, for the water you take home.
 > ▸ *Take the plates out*  
 > ▸ *Slide the foot in*  
 > ▸ *Shout “Let go!”*  
-> **Casper:** Well, look at that.  
 > **Casper:** Supper’s at eight. I’ve got my plates back.  
-> **Casper:** Hang on to that winch.  
-> **Zelda:** Everybody ELSE does!  
 > **Olive:** No water, no coffee.  
 > **Olive:** No coffee, no town.  
 > ▸ *Loosen the top*  
 > **Olive:** You have to give it some first.  
-> **You:** Is that the last of it?  
 > **Olive:** That’s the last of it.  
 > ▸ *Pour it in*  
 > ▸ *Pump*  
@@ -2625,9 +2587,7 @@ Heard: Hal.
 
 > **Hal:** It was a bath on Monday.  
 > ▸ *Look in*  
-> **You:** That’s January.  
-> **Hal:** How much did you bring?  
-> **You:** Most of a lake.
+> **You:** That’s January.
 
 ### 153. Two buckets of lake `carry.finn`
 
@@ -2733,8 +2693,6 @@ Sets up: four winds; the vane.
 > **[ The Big Ring ]**  
 > **Augusta:** It isn’t pointing at anything.  
 > **Leopold:** It’s pointing at me.  
-> **You:** What does it usually do?  
-> **Augusta:** Goes round.  
 > **Leopold:** The vane stopped, so the wind stopped.  
 > **Augusta:** The wind stopped, so the vane stopped.  
 > **You:** When was this?  
@@ -2826,8 +2784,6 @@ Written there: W. / September 2 / Looking for rain / W. / September 9 / Sweater 
 > **Mo:** He’ll be back for supper.  
 > **Dot:** The wind lives behind there.  
 > **Dot:** You can hear it knocking.  
-> **You:** How long have you been sitting here?  
-> **Walt:** It’s a very good rock.  
 > **Dot:** That one’s Gerald.  
 > **You:** Straight at it. Don’t brake  
 > **You:** Aim for the tumbleweed  
@@ -2837,8 +2793,6 @@ Written there: W. / September 2 / Looking for rain / W. / September 9 / Sweater 
 > **Dot:** Bye, Gerald!  
 > **Casper:** No lake at home. So I borrowed a boat.  
 > **Zelda:** The sails weigh a TON!  
-> **You:** How many have you got to pull?  
-> **Zelda:** SIX! Seven with you!  
 > ▸ *Take the end of the rope*  
 > **Casper:** And… HEAVE!  
 > ▸ *Pull*  
@@ -2893,8 +2847,6 @@ Sets up: parachute under the seat.
 > **Linnet:** I can’t. I’m stuck.  
 > **You:** Is that all?  
 > **Linnet:** You fly it. I get airsick.  
-> **You:** You’re a pilot.  
-> **Linnet:** I look straight ahead.  
 > **Linnet:** Parachute’s under the seat.  
 > **You:** What for?  
 > **Linnet:** Getting home.
@@ -2994,8 +2946,6 @@ Heard: Dot, Pim, Walt, Hal.
 > **You:** Hal’s on the phone.  
 > ▸ *Pick it up*  
 > **Hal:** It’s raining on Lamp Lane.  
-> **You:** How deep is it?  
-> **Hal:** It’s up to the sign.  
 > **You:** Then she can get home.  
 > **Hal:** There’s one more train tonight.
 
@@ -3091,14 +3041,10 @@ Pays off: dusk.bike: “Wren had one just like it.”
 > “One line left on the list”  
 > **Emil:** Evening, Wren.  
 > **Wren:** Evening, Emil.  
-> **You:** THAT’S Emil?  
-> **Wren:** I said. All of it.  
 > ◎ Go home, to your old house on Spoke Street  
 > **You:** Come on. I’ll show you where I lived.  
 > **Wren:** I had one just like that.  
 > **You:** Not any more. I’ve changed a few things.  
-> **Wren:** Did it hurt?  
-> **You:** Only the first one.  
 > **You:** Dana said it always came back wet.  
 > **Wren:** Did yours?  
 > **You:** Every time.  
@@ -3274,7 +3220,6 @@ Pays off: “not yet”; it takes two.
 > **You:** No. That’s just us.  
 > **Wren:** Then we’re all home.  
 > **Hal:** That was the last way in.  
-> **Wren:** I was the last one out.  
 > **Pim:** I didn’t feel ANYTHING.  
 > **Pim:** Where do I splash?  
 > **Hal:** It’ll rain.
@@ -3332,8 +3277,6 @@ Pays off: “not yet”; “then you can go home”; goodbye (april.light).
 
 > **Hal:** That’s the list. This is yours.  
 > ▸ *It makes a good bookmark*  
-> **You:** Any day?  
-> **Hal:** That’s what it says.  
 > **Wren:** Does it go anywhere with a jungle?  
 > **Hal:** You’ll have to find out.  
 > **You:** There’s nothing left to fix.  
@@ -3406,7 +3349,7 @@ It is yours.
 > ◎ Turn the signs round  
 > **You:** Where’s Walt?  
 > **Dot:** Late. He follows the signs.  
-> **Dot:** The wind’s been at them. Straight in off The Big Ring.  
+> **Dot:** The wind’s been at them.  
 > **You:** That’s the way.  
 > **You:** That’s all of them.  
 > **You:** STATION  
@@ -3430,7 +3373,6 @@ It is yours.
 > **You:** He’s off again.  
 > **You:** Still got it.  
 > **You:** He dropped it!  
-> **Hal:** It’s been to sea.  
 > **Hal:** He left you a feather.  
 > **Hal:** I hold on to it now.  
 > **You:** A gull’s feather
@@ -3525,9 +3467,8 @@ It is yours.
 > ▸ *talk to Hobday*  
 > ◎ It’s been a minute  
 > ◎ Come back in exactly a minute  
-> **Hobday:** It’s Hal’s clock. It was four minutes slow. Now it’s in pieces.  
-> **You:** What do you need?  
-> **Hobday:** A minute. I’ve nothing here to count one with.  
+> **Hobday:** It’s Hal’s clock. It’s in pieces.  
+> **Hobday:** I need a minute, and I’ve nothing to count one with.  
 > **Hobday:** Ride off, and come back when it’s been one.  
 > **Hobday:** Starting... now.  
 > **Hobday:** 3 seconds. You’re in a hurry.  
@@ -3537,8 +3478,7 @@ It is yours.
 > **Hobday:** 3! That’s a minute, near enough.  
 > **Hobday:** Hear that? It’s going.  
 > **Hobday:** There was some spring left over. I made you these.  
-> **Hobday:** I wind it on Mondays.  
-> **Hobday:** I start looking forward to it on Wednesday.  
+> **Hobday:** I wind it on Mondays. I look forward to it.  
 > **You:** The old minute hand
 
 **Stop on Rae’s line** `rae`
@@ -3547,9 +3487,8 @@ It is yours.
 > ◎ Fast, and then stopped, with your front wheel on yellow  
 > ▸ *talk to Rae*  
 > ◎ Go fast, and stop on the yellow line  
-> **Rae:** A bike! Hold still.  
-> **You:** What are you doing?  
-> **Rae:** Giving you my brakes. There. Go fast, and stop on the yellow line.  
+> **Rae:** Hold still. I’m giving you my brakes.  
+> **Rae:** There. Go fast, and stop on the yellow line.  
 > **Rae:** You never came by the shed, so I came by yours.  
 > **Rae:** Hold still. There. Go fast, and stop on the yellow line.  
 > **Rae:** FASTER than that!  
@@ -3557,7 +3496,6 @@ It is yours.
 > **Rae:** Long! Squeeze like you mean it.  
 > **Rae:** Close enough. I’ll move the line.  
 > **Rae:** ON the line!  
-> **Rae:** Thirty years, and I still clap.  
 > **Rae:** I’m working on a slower one.  
 > **Rae:** For when there’s something to look at.  
 > **You:** Rae’s yellow brush
@@ -3570,8 +3508,7 @@ It is yours.
 > **You:** try to bend it  
 > ◎ Pull Al along · 3 of 40 ft  
 > **Al:** I make cranks. They don’t bend.  
-> **You:** They all bend.  
-> **Al:** Right. Mine’s going on your bike. You pedal, I’ll hold on to the back.  
+> **Al:** Mine’s going on your bike. You pedal, I’ll hold on.  
 > **Al:** Go on. BEND it.  
 > **Al:** I’ve brought you a crank. It doesn’t bend.  
 > **Al:** You pedal, I’ll hold on to the back. Go on. BEND it.  
@@ -3580,7 +3517,6 @@ It is yours.
 > **Al:** My HEELS!  
 > **Al:** I hadn’t even leaned yet. Again!  
 > **Al:** Look at that! Straight as a ruler.  
-> **You:** Are you all right?  
 > **Al:** These were new shoes. Keep the crank.  
 > **Al:** Is it still straight?  
 > **Al:** Mine too. I check at lunch.  
@@ -3601,13 +3537,10 @@ It is yours.
 > **Bertil:** That was pedaling.  
 > **You:** Shh. He’s listening.  
 > **Bertil:** Sand. The lake’s in everybody’s, this year.  
-> **Bertil:** I’ll just be a minute.  
 > **Bertil:** That’s one of mine. Go on, coast.  
 > **You:** It HUMS!  
-> **Bertil:** It does, doesn’t it.  
 > **Bertil:** No honey, mind. People do ask.  
 > **Bertil:** Another letter about honey.  
-> **Bertil:** They sound so hopeful.  
 > **You:** A jar that says NOT HONEY
 
 **Change gear for Osamu** `osamu`
@@ -3616,7 +3549,6 @@ It is yours.
 > ◎ Up and down outside, through your gears  
 > ▸ *talk to Osamu*  
 > ◎ Change gear near Osamu · 3 of undefined  
-> **You:** Can I help with anything?  
 > **Osamu:** I listen to gears. It’s my whole job.  
 > **Osamu:** Ride up and down, and change. I’d love to hear yours.  
 > **Osamu:** I took the train. I counted every joint in the track.  
@@ -3627,9 +3559,7 @@ It is yours.
 > **Osamu:** Oh.  
 > **Osamu:** That one’s sad.  
 > **Osamu:** One of yours is sad. I’ve given you mine.  
-> **Osamu:** I’ve listened to every tooth.  
 > **Osamu:** I took Sunday off, and listened to a river.  
-> **Osamu:** Very good gears.  
 > **You:** The sad tooth
 
 **A teacup on a parachute** `cup`
@@ -3642,7 +3572,6 @@ It is yours.
 > **You:** throw it higher  
 > **You:** A teacup. On a parachute.  
 > **You:** “Topcap, the town in the sky. If found, please throw back up.”  
-> **You:** All right.  
 > ◎ It’s coming back.  
 > ◎ It’s coming back again.  
 > **You:** Got it.  
@@ -3696,7 +3625,7 @@ It is yours.
 > ◎ Take the hats to Frank  
 > **You:** give Frank the hats  
 > **Frank:** Somebody’s had the hats off my snowmen.  
-> **Frank:** I’m not cross. They’re cold.  
+> **Frank:** They’re cold.  
 > **Frank:** Better.  
 > **Frank:** Snowed.  
 > **You:** A very small hat
@@ -3711,7 +3640,7 @@ It is yours.
 > ◎ Take the wood to Ferris  
 > **You:** put it on the fire  
 > **Ferris:** I can’t leave the fire. It sulks.  
-> **Ferris:** Could you bring me some birch? It likes birch.  
+> **Ferris:** Could you bring me some birch?  
 > **Ferris:** Listen to that. That’s it purring.  
 > **Ferris:** Made you something.  
 > **Ferris:** It’s asked after you.  
@@ -3755,11 +3684,8 @@ It is yours.
 > **You:** It’s still banging. Shut the door first.  
 > **You:** It’s summer out there. The puddle’s this way.  
 > **You:** Tell Wendell  
-> **You:** It’s lit.  
 > **You:** It’s been lit since summer.  
 > **Wendell:** That one? Never goes out.  
-> **You:** You said it went out in June.  
-> **Wendell:** Did I? Lovely lamp, that.  
 > **Wendell:** I steer by it. Everybody does.  
 > **You:** One burnt match
 
@@ -3782,7 +3708,6 @@ It is yours.
 > **You:** Steer, up to tuck in, down to dig your heels in  
 > **Bo:** You have to lean! *(if you lose)*  
 > **Bo:** You leaned.  
-> **Bo:** It’s only a tray, you know. Mine.  
 > **You:** A piece of sled rope
 
 **Knock off Junie’s cans** `cans`
@@ -3837,8 +3762,7 @@ It is yours.
 > **Tove:** He drank it that fast?  
 > **Otto:** Is there a cup under this cup?  
 > **Otto:** It’s a lovely cup.  
-> **Otto:** Most of it’s here.  
-> **Otto:** You’re wearing the rest.  
+> **Otto:** Most of it’s here. You’re wearing the rest.  
 > **Tove:** I found the lid. It was on the pot.  
 > **You:** Tove’s second best mug
 
@@ -3848,9 +3772,8 @@ It is yours.
 > ◎ Fast, and then stopped, with your front wheel on yellow  
 > ▸ *talk to Rae*  
 > ◎ Go fast, and stop on the yellow line  
-> **Rae:** A bike! Hold still.  
-> **You:** What are you doing?  
-> **Rae:** Giving you my brakes. There. Go fast, and stop on the yellow line.  
+> **Rae:** Hold still. I’m giving you my brakes.  
+> **Rae:** There. Go fast, and stop on the yellow line.  
 > **Rae:** You never came by the shed, so I came by yours.  
 > **Rae:** Hold still. There. Go fast, and stop on the yellow line.  
 > **Rae:** FASTER than that!  
@@ -3858,7 +3781,6 @@ It is yours.
 > **Rae:** Long! Squeeze like you mean it.  
 > **Rae:** Close enough. I’ll move the line.  
 > **Rae:** ON the line!  
-> **Rae:** Thirty years, and I still clap.  
 > **Rae:** I’m working on a slower one.  
 > **Rae:** For when there’s something to look at.  
 > **You:** Rae’s yellow brush
@@ -3928,8 +3850,7 @@ It is yours.
 > ◎ Find the lost discs · 3 of undefined  
 > ◎ Take them to Junie  
 > **Junie:** Where do lost discs go?  
-> **You:** I don’t know.  
-> **Junie:** Nobody does. That’s why there are so many.  
+> **Junie:** Nobody knows. That’s why there are so many.  
 > **You:** A blue one. It says TILDA on it.  
 > **Junie:** That’s Tilda’s! She lost it eleven years ago.  
 > **Junie:** She’s been looking on the wrong side of the path.  
@@ -3996,7 +3917,6 @@ It is yours.
 > **You:** Round it, and stay close.  
 > **You:** The other way! The ribbon’s coming off.  
 > **You:** The ribbon came off. Go round again.  
-> **Dot:** Oh, look at it.  
 > **Dot:** Now somebody has to undo it.  
 > **Dot:** I tried to undo it. I’m in it, somewhere.  
 > **You:** A red ribbon
@@ -4054,7 +3974,6 @@ It is yours.
 > ◎ Back to Edie  
 > **You:** Edie’s got more. Edie’s always got more. *(if you lose)*  
 > **Edie:** Five! Frank only ever got one.  
-> **Edie:** He was looking the other way.  
 > **Edie:** The birds have started a line.  
 > **You:** A slightly dusty roll
 
@@ -4066,8 +3985,7 @@ It is yours.
 > **You:** try to bend it  
 > ◎ Pull Al along · 3 of 40 ft  
 > **Al:** I make cranks. They don’t bend.  
-> **You:** They all bend.  
-> **Al:** Right. Mine’s going on your bike. You pedal, I’ll hold on to the back.  
+> **Al:** Mine’s going on your bike. You pedal, I’ll hold on.  
 > **Al:** Go on. BEND it.  
 > **Al:** I’ve brought you a crank. It doesn’t bend.  
 > **Al:** You pedal, I’ll hold on to the back. Go on. BEND it.  
@@ -4076,7 +3994,6 @@ It is yours.
 > **Al:** My HEELS!  
 > **Al:** I hadn’t even leaned yet. Again!  
 > **Al:** Look at that! Straight as a ruler.  
-> **You:** Are you all right?  
 > **Al:** These were new shoes. Keep the crank.  
 > **Al:** Is it still straight?  
 > **Al:** Mine too. I check at lunch.  
@@ -4090,8 +4007,7 @@ It is yours.
 > ◎ Find the small cloud  
 > **You:** Take the cloud over the tulips · 3 of 3  
 > **Hyacinth:** My tulips want a drink.  
-> **You:** It’s raining over there.  
-> **Hyacinth:** That’s a small one. It won’t come to me. I shout.  
+> **Hyacinth:** That cloud won’t come to me. I shout.  
 > **Hyacinth:** Nothing since April. My tulips want a drink.  
 > **You:** It’s coming with me.  
 > **You:** It keeps up if you don’t hurry  
@@ -4136,7 +4052,6 @@ It is yours.
 > **You:** A teapot. With tea in it.  
 > **You:** That’s a tuba.  
 > **You:** An oar. There’s a W cut in it.  
-> **Dorrit:** That’s five more than this morning!  
 > **You:** Whose is the oar?  
 > **Dorrit:** Somebody who kept saying she’d only the one day.  
 > **Dorrit:** I’ve opened a second room. It’s mostly tuba.  
@@ -4157,7 +4072,6 @@ It is yours.
 > **Bo:** Junie won! AGAIN! *(if you lose)*  
 > **Bo:** Do it again! *(if you lose)*  
 > **Bo:** 3 seconds! You won!  
-> **Bo:** Can we do it again tomorrow?  
 > **Bo:** Junie says best of a hundred.  
 > **You:** The top of a buoy
 
@@ -4168,8 +4082,8 @@ It is yours.
 > ▸ *talk to Lottie*  
 > ▸ *put the sail up*  
 > ◎ To the red flag  
-> **Lottie:** There’s ONE breeze left! It goes from here to that flag! So I put a sail on a bike!  
-> **Lottie:** I’ve been across four times! Take it! Take it!  
+> **Lottie:** There’s ONE breeze left! So I put a sail on a bike!  
+> **Lottie:** Take it! Take it!  
 > **You:** Point it at the flag.  
 > **You:** Out of the breeze. Back to the start.  
 > **You:** 3 miles an hour!  
@@ -4193,7 +4107,6 @@ It is yours.
 > **You:** The rowboat.  
 > **You:** The water tower!  
 > **Vesna:** The tower! Nobody gets the tower.  
-> **Vesna:** I’m never going back to an office.  
 > **Vesna:** The red house wrote back. They threw it down.  
 > **You:** A stamp with a fish on it
 
@@ -4220,8 +4133,7 @@ It is yours.
 > ◎ Ice, to Half Step Square  
 > ◎ Ice  
 > **Hob:** That’s January, that is.  
-> **You:** You kept it?  
-> **Hob:** In sawdust. I go in and visit it.  
+> **Hob:** I keep it in sawdust. I go in and visit it.  
 > **You:** My back’s wet.  
 > **You:** That was ice.  
 > **Olive:** Half a block. That’s how we do things here.  
@@ -4244,7 +4156,6 @@ It is yours.
 > **You:** Still asleep.  
 > **You:** Not a feather.  
 > **You:** Sweet dreams.  
-> **Ottoline:** All three?  
 > **Ottoline:** I come here every evening just to not wake them.  
 > **Ottoline:** One of them snores. I won’t say which.  
 > **You:** An owl’s feather
@@ -4265,8 +4176,6 @@ It is yours.
 > **You:** The rope’s come off.  
 > **You:** It floats!  
 > **Vern:** I’m going to sit in it.  
-> **You:** Where will you go?  
-> **Vern:** Oh, I shouldn’t think I’ll go anywhere.  
 > **Vern:** Fern’s bringing lunch down. And then supper.  
 > **You:** A bit of good rope
 
@@ -4277,11 +4186,9 @@ It is yours.
 > ▸ *talk to Zelda*  
 > ◎ Off the high side, into the Blue Hole  
 > **Zelda:** FORTY FEET! And then forty feet MORE, down!  
-> **You:** I’m going in.  
 > **Zelda:** Off the HIGH side!  
 > **You:** Zelda wants the HIGH side.  
 > **Zelda:** 3 feet! TEN out of ten!  
-> **Zelda:** I’m going again. I’m always going again.  
 > **Zelda:** Fourteen times today. My ears are full.  
 > **You:** A blue stone from the bottom
 
@@ -4300,13 +4207,10 @@ It is yours.
 > **Bertil:** That was pedaling.  
 > **You:** Shh. He’s listening.  
 > **Bertil:** Sand. The lake’s in everybody’s, this year.  
-> **Bertil:** I’ll just be a minute.  
 > **Bertil:** That’s one of mine. Go on, coast.  
 > **You:** It HUMS!  
-> **Bertil:** It does, doesn’t it.  
 > **Bertil:** No honey, mind. People do ask.  
 > **Bertil:** Another letter about honey.  
-> **Bertil:** They sound so hopeful.  
 > **You:** A jar that says NOT HONEY
 
 **Bread for upstairs** `basket`
@@ -4324,7 +4228,6 @@ It is yours.
 > **Horace:** Tie on, and ride that way.  
 > **You:** There’s somebody up there.  
 > **You:** The rope’s come off.  
-> **Horace:** What did they send?  
 > **You:** A sock. It’s soaking.  
 > **Horace:** That’s a tip.  
 > **Horace:** There’s a note in the sock. “More butter.”  
@@ -4338,14 +4241,12 @@ It is yours.
 > **You:** knock  
 > ◎ Tell them it’s gone · 3 of 4  
 > **Philo:** The storm’s gone, and nobody will come out.  
-> **Philo:** I’ve told them. They said, “What storm?”  
 > **You:** “We’re waiting for it to pass.” It’s passed. “Since when?”  
 > **You:** “Is it still blowing?” No. “How do you mean, no?”  
 > **You:** “No, thank you. We’ve got an umbrella.”  
 > **You:** “Gone? We’d only just got used to it.”  
 > **Philo:** That’s everybody!  
 > **You:** That’s four people.  
-> **Philo:** How many do you need?  
 > **Philo:** They’ve met the neighbors. They’d never met the neighbors.  
 > **You:** A postcard of Topcap, all gray
 
@@ -4377,8 +4278,6 @@ It is yours.
 > **You:** “That’s the one! Now where’s the other one?”  
 > **You:** “All six! What do we do with them?”  
 > **Cuthbert:** That’s the whole form!  
-> **You:** What happens now?  
-> **Cuthbert:** Somebody drops something.  
 > **Cuthbert:** Two spoons and a piano. Since lunch.  
 > **You:** A cloud in a jar
 
@@ -4396,7 +4295,6 @@ It is yours.
 > **Fenno:** No. What’s it looking AT?  
 > **You:** Oh. Hello.  
 > **You:** It’s another one. It’s looking back.  
-> **Fenno:** All summer?  
 > **Fenno:** Well. I’m not moving either of them.  
 > **Fenno:** I’ve put a bench in the middle. For whoever.  
 > **You:** A sunflower seed
@@ -4411,7 +4309,6 @@ It is yours.
 > **You:** I’ve got tires.  
 > **Ghislaine:** Knobby ones?  
 > **Ghislaine:** Get IN.  
-> **Ghislaine:** That’s the whole hill, in one go!  
 > **Ghislaine:** You’ll be purple till Christmas.  
 > **Ghislaine:** It’s asleep now. You have to whisper.  
 > **You:** A cork
@@ -4477,7 +4374,6 @@ It is yours.
 > **Sverre:** This.  
 > **Sverre:** Isn’t it good?  
 > **Sverre:** A bird sat on it. It held.  
-> **Sverre:** So I’ve started another.  
 > **You:** The eighth stone
 
 **Bring the cows home** `cows`
@@ -4512,7 +4408,6 @@ It is yours.
 > **Moira:** Try this one. It’s nearly flat.  
 > **Moira:** Lower. You want to whisper to it.  
 > **Moira:** 3!  
-> **Moira:** Now I’ve got to find another one.  
 > **Moira:** Oh, GOOD.  
 > **Moira:** This one’s flat on one side. I’m not telling the other side.  
 > **You:** A nearly flat stone
@@ -4552,10 +4447,7 @@ It is yours.
 > **You:** So close. *(if you miss)*  
 > **You:** The grass got that one. *(if you miss)*  
 > **Aki:** That’s all the luck there is, up to Christmas.  
-> **You:** Do you want one?  
-> **Aki:** Oh, I’ve got a hatful.  
 > **Aki:** There are forty thousand to go.  
-> **Aki:** I’ve brought sandwiches.  
 > **You:** The first leaf
 
 **Change gear for Osamu** `osamu`
@@ -4564,7 +4456,6 @@ It is yours.
 > ◎ Up and down outside, through your gears  
 > ▸ *talk to Osamu*  
 > ◎ Change gear near Osamu · 3 of undefined  
-> **You:** Can I help with anything?  
 > **Osamu:** I listen to gears. It’s my whole job.  
 > **Osamu:** Ride up and down, and change. I’d love to hear yours.  
 > **Osamu:** I took the train. I counted every joint in the track.  
@@ -4575,9 +4466,7 @@ It is yours.
 > **Osamu:** Oh.  
 > **Osamu:** That one’s sad.  
 > **Osamu:** One of yours is sad. I’ve given you mine.  
-> **Osamu:** I’ve listened to every tooth.  
 > **Osamu:** I took Sunday off, and listened to a river.  
-> **Osamu:** Very good gears.  
 > **You:** The sad tooth
 
 **Runaway umbrellas** `brollies`
@@ -4593,7 +4482,6 @@ It is yours.
 > **You:** So does this one.  
 > **You:** And this one.  
 > **You:** One more.  
-> **Prudence:** They’re all from Topcap. They always are.  
 > **You:** They lose a lot of umbrellas.  
 > **Prudence:** They will keep opening them.  
 > **Prudence:** I’ve put a brick on everything.  

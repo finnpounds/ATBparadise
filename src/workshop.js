@@ -1459,7 +1459,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const group = (n, name) => { const some = list.filter(q => q.n === n); return some.length ? (name ? head(`${name} · ${some.length}`) : '') + some.map(q => row(of, q.part, q.colours)).join('') : ''; };
       const lost = list.filter(q => q.n === 2).length;
       const feel = q => q.part.speeds === 0 && q.part.friction, onNow = list.filter(q => q.n === 0), kinds = of === 'shifters' && onNow.some(feel) && !onNow.every(feel)
-        ? [['That click into each gear', onNow.filter(q => !feel(q))], ['Friction: no clicks, you find it by feel', onNow.filter(feel)]].map(([name, some]) => head(`${name} · ${some.length}`) + some.map(q => row(of, q.part, q.colours)).join('')).join('') : group(0);
+        ? [['That click into each gear', onNow.filter(q => !feel(q))], ['Friction: nearly any derailleur, found by feel', onNow.filter(feel)]].map(([name, some]) => head(`${name} · ${some.length}`) + some.map(q => row(of, q.part, q.colours)).join('')).join('') : group(0);
       return colours + (kinds + group(3, 'On your other bikes') + group(1, 'Yours, but not for this bike') || none('Nothing here yet.')) + (hid ? '' : group(2, 'Not found yet')) + (state.free ? '' : unfoundRow(lost, hid))
         + (of === 'frame' ? none('Your other frames are in the pile at your garage, to build up in the stand.') : '');
     };

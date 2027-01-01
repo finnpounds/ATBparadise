@@ -99,7 +99,7 @@ export function steps(D, second = false) {
     yield* K.choose(E, arm, [{ at: bad.position, words: W.knock }], { near: 1.4, follow: 0.6 }); for (let i = 0; i < 3; i++) { sound.clank(); input.rumble(0.5, 0.4, 70); const z = bad.position.z; for (let t = 0; t < 0.16;) { t += yield; bad.position.z = z + 0.05 * ease(clamp(t / 0.16)); } yield* S.wait(0.22); }
     { const p = bad.position.clone(), g = w.y + w.step + r; for (let t = 0; t < 2.4;) { t += yield; const y = p.y - 4.9 * t * t, n = Math.sqrt((p.y - g) / 4.9), u = t - n; if (u > 0 && !p.hit) { p.hit = true; sound.tock(0.8); } bad.position.set(p.x + 0.3 * t, u < 0 ? y : g + Math.max(0, 1.6 * u - 4.9 * u * u), p.z + 0.35 * t); bad.rotation.x += 0.12; } S.drop(bad); }
     const good = orb(r, 0xe8eef0), from = E.p(0.16, -0.24, 0.6); good.position.copy(from); sound.pickup?.(); yield* S.press(W.press); for (let t = 0; t < 0.9;) { t += yield; const k = ease(clamp(t / 0.9)); good.position.lerpVectors(from, at, k); good.position.z += 0.16 * Math.sin(k * PI); arm.grip(good.position.clone().add(V(0.03, -0.1, 0.05)), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.05, 0.8); } hole.visible = false; sound.clank(); input.rumble(0.7, 0.4, 90); arm.hide(); yield* S.wait(0.4);
-    yield* S.press(W.spin); S.drop(good); S.drop(hole); sound.whoosh?.(); H.set('top', { whole: true, going: true }); yield* S.wait(1.8); dee.see(E.at); yield* talk(E, cast, W.hear); yield* S.wait(0.4); yield* talk(E, cast, W.keep);
+    yield* S.press(W.spin); S.drop(good); S.drop(hole); sound.whoosh?.(); H.set('top', { whole: true, going: true }); yield* S.wait(1.8); dee.see(E.at); yield* talk(E, cast, W.hear);
   }
   // The lift: its chain, come apart, with Mo halfway up it.
   function* lifted(mo) {

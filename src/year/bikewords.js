@@ -7,7 +7,6 @@ export const DANA = {
   off: ['Dana: There.', 'Dana: Old mountain bike. Twenty-six inch wheels, fat tires.', 'Dana: Road, dirt, grass, it doesn’t mind. It just wants to go out.'],
   // What it is, a part at a time, and the picture goes to each.
   parts: ['Dana: It’s an Amble, from Spindle Creek. They started in a red barn.', 'Dana: Tires from The Big Ring. They take longer over the name than the tire.', 'Dana: Saddle’s from Loch Ring. It hurts for four hundred miles, and then never again.'],
-  met: ['And it all fits together?', 'Dana: You’d think they’d met.'],
   sit: ['Dana: Now. How do you like to sit?', 'I don’t mind.', 'Dana: You will.'],
   bars: { 'nitto-b352-albatross': 'Dana: The Pelican. You sit up and see things.', 'nitto-b353-bosco': 'Dana: The Grove. Higher still. It’s an armchair.', 'nitto-randonneur': 'Dana: The Long Way. You get down low, for when there’s more road than day.', 'crust-towel-rack': 'Dana: The Coat Hanger. Low as well, but wide, so it steers in the dirt.' },
   keep: { bars: 'Those ones', rings: 'That one', lever: 'Those ones' }, sat: ['Dana: Good. You looked at them the longest.'],
@@ -18,8 +17,8 @@ export const DANA = {
   try: { friction: ['Dana: Push it till it goes quiet.'], index: ['Dana: Go on. Click it.'] },
   push: { friction: 'Push the lever till it goes quiet', index: 'Click through three gears' }, near: 'Dana: Hear it rattle? A bit more.',
   which: { friction: ['What gear is that?', 'Dana: It doesn’t know. You do.'], index: ['What gear is that?', 'Dana: The one after the last one.'] },
-  quiet: { friction: ['I don’t hear anything.', 'Dana: That’s it. That’s the sound.'], index: ['It’s very sure of itself.', 'Dana: Isn’t it lovely?'] },
-  more: ['Can I do it again?', 'Dana: All the way to the lamps, if you like.', 'Dana: There’s a headlamp in your bag. It gets dark early.'],
+  quiet: { friction: ['I don’t hear anything.', 'Dana: That’s it. That’s the sound.'], index: ['It’s very sure of itself.'] },
+  more: ['Dana: There’s a headlamp in your bag. It gets dark early.'],
   owe: ['What do I owe you?', 'Dana: Come back and tell me how it went.', 'Dana: Wren had one just like it. It always came back wet.'],
   // Afterwards, by the shop, on the evening that is yours and the day after.
   told: ['It’s very quiet.', 'Dana: ISN’T it?', 'Dana: Take a bell. Pim rides in the middle.'], fit: 'have the bell put on', rung: 'Dana: Go on. Ring it.', after: ['Dana: Go on, then. It doesn’t like standing about.'], take: 'tell Dana how it went', again: 'talk to Dana',
@@ -53,4 +52,4 @@ export const NOTICED = {
   pedals: 'Those are good pedals. Look at them.', cranks: 'Shiny.', brakes: 'New brakes? I’ll stand here, then.', shifters: 'It sounds different.', fork: 'Your front end’s new.', rack: 'You could carry a goat on that.', seatbag: 'What’s in the bag?', framebag: 'Is that where the sandwiches go?',
 };
 // Wren, on the last night, riding beside you (before.js): she had one just like it. n: how many things you have changed.
-export const HERS = { same: ['Wren: I had one just like that.', 'Dana said it always came back wet.', 'Wren: Did yours?', 'Every time.'], other: ['Wren: I had one just like that.', 'Not any more. I’ve changed a few things.', 'Wren: Did it hurt?', 'Only the first one.'] };
+export const HERS = { same: ['Wren: I had one just like that.', 'Dana said it always came back wet.', 'Wren: Did yours?', 'Every time.'], other: ['Wren: I had one just like that.', 'Not any more. I’ve changed a few things.'] };

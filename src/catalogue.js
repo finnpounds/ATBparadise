@@ -747,21 +747,21 @@ export const PARTS = {
   // plus big-cog-to-small-cog. shift: how crisp it is, 0 to 1.
   rearMech: [
     { id: 'none', brand: '', name: 'No rear derailleur', shift: 1 },
-    { id: 'shimano-xt-m730-rd', brand: 'Shimano', name: 'Deore XT M730 rear derailleur', year: 1986, pull: 'shimano', maxCog: 30, capacity: 40, cage: 'long', shift: 0.62, color: 0xc9cdd3 },
+    { id: 'shimano-xt-m730-rd', brand: 'Shimano', name: 'Deore XT M730 rear derailleur', year: 1986, pull: 'shimano', maxCog: 36, capacity: 44, long: true, cage: 'long', shift: 0.62, color: 0xc9cdd3 },
     { id: 'shimano-lx-m550-rd', brand: 'Shimano', name: 'Deore LX M550 rear derailleur', year: 1990, pull: 'shimano', maxCog: 28, capacity: 38, cage: 'long', shift: 0.72, color: 0xb9bdc4 },
     { id: 'shimano-dx-m650-rd', brand: 'Shimano', name: 'Deore DX M650 rear derailleur', year: 1990, pull: 'shimano', maxCog: 30, capacity: 40, cage: 'long', shift: 0.76, color: 0xc9cdd3 },
-    { id: 'shimano-xt-m735-rd', brand: 'Shimano', name: 'Deore XT M735 rear derailleur', year: 1991, pull: 'shimano', maxCog: 30, capacity: 43, cage: 'long', shift: 0.8, color: 0xc9cdd3 },
-    { id: 'shimano-xt-m737-rd', brand: 'Shimano', name: 'Deore XT M737 rear derailleur', year: 1994, pull: 'shimano', maxCog: 32, capacity: 38, cage: 'long', shift: 0.85, color: 0xaeb2b8 },
-    { id: 'shimano-xt-m739-rd', brand: 'Shimano', name: 'Deore XT M739 rear derailleur', year: 1996, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'long', shift: 0.87, color: 0xaeb2b8 },
+    { id: 'shimano-xt-m735-rd', brand: 'Shimano', name: 'Deore XT M735 rear derailleur', year: 1991, pull: 'shimano', maxCog: 36, capacity: 46, long: true, cage: 'long', shift: 0.8, color: 0xc9cdd3 },
+    { id: 'shimano-xt-m737-rd', brand: 'Shimano', name: 'Deore XT M737 rear derailleur', year: 1994, pull: 'shimano', maxCog: 38, capacity: 45, long: true, cage: 'long', shift: 0.85, color: 0xaeb2b8 },
+    { id: 'shimano-xt-m739-rd', brand: 'Shimano', name: 'Deore XT M739 rear derailleur', year: 1996, pull: 'shimano', maxCog: 40, capacity: 46, long: true, cage: 'long', shift: 0.87, color: 0xaeb2b8 },
     { id: 'shimano-xtr-m900-rd', brand: 'Shimano', name: 'XTR M900 rear derailleur', year: 1991, pull: 'shimano', maxCog: 32, capacity: 33, cage: 'medium', shift: 0.92, color: 0x8b8f97 },
     { id: 'shimano-xtr-m950-rd', brand: 'Shimano', name: 'XTR M950 rear derailleur', year: 1996, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'medium', shift: 0.95, color: 0x9a9ea6 },
-    { id: 'shimano-xtr-m952-rd', brand: 'Shimano', name: 'XTR M952 rear derailleur', year: 1999, pull: 'shimano', maxCog: 34, capacity: 45, cage: 'long', shift: 0.96, color: 0x9a9ea6 },
-    { id: 'shimano-xt-m750-rd', brand: 'Shimano', name: 'Deore XT M750 rear derailleur', year: 1999, pull: 'shimano', maxCog: 34, capacity: 45, cage: 'long', shift: 0.9, color: 0xaeb2b8 },
-    { id: 'shimano-xt-m772-rd', brand: 'Shimano', name: 'Deore XT M772 Shadow rear derailleur', year: 2008, pull: 'shimano', maxCog: 34, capacity: 45, cage: 'shadow', shift: 0.92, color: 0x8b8f97 },
+    { id: 'shimano-xtr-m952-rd', brand: 'Shimano', name: 'XTR M952 rear derailleur', year: 1999, pull: 'shimano', maxCog: 42, capacity: 47, long: true, cage: 'long', shift: 0.96, color: 0x9a9ea6 },
+    { id: 'shimano-xt-m750-rd', brand: 'Shimano', name: 'Deore XT M750 rear derailleur', year: 1999, pull: 'shimano', maxCog: 42, capacity: 47, long: true, cage: 'long', shift: 0.9, color: 0xaeb2b8 },
+    { id: 'shimano-xt-m772-rd', brand: 'Shimano', name: 'Deore XT M772 Shadow rear derailleur', year: 2008, pull: 'shimano', maxCog: 42, capacity: 47, long: true, cage: 'shadow', shift: 0.92, color: 0x8b8f97 },
     { id: 'shimano-stx-rc-rd', brand: 'Shimano', name: 'STX-RC rear derailleur', year: 1995, pull: 'shimano', maxCog: 30, capacity: 40, cage: 'long', shift: 0.7, color: 0x8b8f97 },
-    { id: 'suntour-xc-pro-rd', brand: 'SunTour', name: 'XC Pro rear derailleur', year: 1992, pull: 'suntour', maxCog: 30, capacity: 40, cage: 'long', shift: 0.78, color: 0x77797f },
+    { id: 'suntour-xc-pro-rd', brand: 'SunTour', name: 'XC Pro rear derailleur', year: 1992, pull: 'suntour', maxCog: 38, capacity: 45, long: true, cage: 'long', shift: 0.78, color: 0x77797f },
     { id: 'suntour-xc-comp-rd', brand: 'SunTour', name: 'XC Comp rear derailleur', year: 1990, pull: 'suntour', maxCog: 28, capacity: 38, cage: 'long', shift: 0.68, color: 0xb9bdc4 },
-    { id: 'sram-esp-9-rd', brand: 'SRAM', name: 'ESP 9.0 rear derailleur', year: 1997, pull: 'sram', maxCog: 34, capacity: 43, cage: 'long', shift: 0.82, color: 0x26262a },
+    { id: 'sram-esp-9-rd', brand: 'SRAM', name: 'ESP 9.0 rear derailleur', year: 1997, pull: 'sram', maxCog: 42, capacity: 47, long: true, cage: 'long', shift: 0.82, color: 0x26262a },
     { id: 'microshift-advent-x-rd', brand: 'microSHIFT', name: 'Advent X rear derailleur', year: 2020, pull: 'advent', maxCog: 48, capacity: 37, cage: 'long', shift: 0.9, color: 0x26262a },
     { id: 'shimano-cues-u6000-rd', brand: 'Shimano', name: 'CUES U6000 rear derailleur', year: 2023, pull: 'cues', maxCog: 50, capacity: 39, cage: 'long', shift: 0.93, color: 0x26262a },
     { id: 'shimano-deore-m6100-rd', brand: 'Shimano', name: 'Deore M6100 rear derailleur', year: 2020, pull: 'shimano12', maxCog: 51, capacity: 41, cage: 'shadow', shift: 0.94, color: 0x26262a },
@@ -778,8 +778,8 @@ export const PARTS = {
     // From The Radavist's pages (header, RADAVIST).
     { id: 'madrone-jab-rd', late: true, brand: 'Madrone', name: 'Jab rear derailleur', year: 2025, pull: 'shimano12', maxCog: 52, capacity: 42, cage: 'shadow', shift: 0.93, color: 0x8a8d93 },
     { id: 'paul-powerglide-rd', late: true, brand: 'Paul Component', name: 'Powerglide rear derailleur', year: 1995, pull: 'shimano', maxCog: 30, capacity: 38, cage: 'long', shift: 0.8, color: 0xc0282e },
-    { id: 'huret-duopar-rd', late: true, brand: 'Huret', name: 'Duopar titanium rear derailleur', year: 1978, pull: 'friction', maxCog: 36, capacity: 42, cage: 'long', shift: 0.68, color: 0xc9cdd3 },
-    { id: 'suntour-v-gt-rd', late: true, brand: 'SunTour', name: 'V-GT rear derailleur', year: 1974, pull: 'friction', maxCog: 34, capacity: 36, cage: 'long', shift: 0.64, color: 0xc4c8cf },
+    { id: 'huret-duopar-rd', late: true, brand: 'Huret', name: 'Duopar titanium rear derailleur', year: 1978, pull: 'friction', maxCog: 46, capacity: 47, long: true, cage: 'long', shift: 0.68, color: 0xc9cdd3 },
+    { id: 'suntour-v-gt-rd', late: true, brand: 'SunTour', name: 'V-GT rear derailleur', year: 1974, pull: 'friction', maxCog: 46, capacity: 46, long: true, cage: 'long', shift: 0.64, color: 0xc4c8cf },
     // Black Delrin plastic, which cracks: in Seven Owners it does (shift, maxCog and capacity from memory).
     { id: 'simplex-prestige-rd', late: true, brand: 'Simplex', name: 'Prestige rear derailleur', year: 1974, pull: 'friction', maxCog: 28, capacity: 28, cage: 'mid', shift: 0.42, color: 0x202023 },
   ],
@@ -841,7 +841,7 @@ export const PARTS = {
   ],
 
   // speeds: rear clicks (0 for friction only); front: front positions; pull must match the rear
-  // derailleur's; friction: can shift without clicks, so it works with anything (more slowly).
+  // derailleur's; friction: can shift without clicks, so it works with nearly anything (more slowly; FEEL below).
   // bar: 'flat' clamps to flat and swept bars, 'drop' to drop bars, 'any' plugs into a bar end or sits on the down tube.
   // Written down in pairs, as they are sold; each is two parts on the bike, a rear one here and a front one in frontShifter (below).
   shifters: [
@@ -1828,12 +1828,16 @@ export const lacingOf = build => ({
 // narrower and the tyre's beads are pinched together, wider and it sits flat and can roll off.
 // A fat bike's rim (40 mm and up inside) runs its own tyres, about one and a half to twice its width.
 export const tyreRange = inner => inner >= 40 ? [Math.round(inner * 1.4), Math.round(inner * 2)] : [Math.round(inner * 1.75), Math.round(inner * 3.5)];
+// A few mm either side of that goes on too, with a word about it (Finn, 2027-01-01, of five picky rules, this one and NEAR below among them: "soften all 5").
+export const GIVE = 3;
 // Past 65 mm a tyre needs a frame made for it: a fat bike's (fatTyres) takes any, a plus bike's (plus) up to PLUS_MOST.
 export const PLUS_MOST = 84;
 // What makes a part one for a wide bike, in the slots where it matters (the shops on Fat Tire Island stock only these there).
 export const WIDE_PART = { frame: p => p.wheel !== '20' && (p.plus || p.fatTyres) && p.mounts && p.mounts !== 'rim', tyres: p => Object.entries(p.fit).some(([size, [, w]]) => w > 65 && size !== '20'), rims: p => p.inner >= 38,
   hubs: p => p.width >= 135 && !!p.disc, brakes: p => p.type === 'disc', rotors: p => p.id !== 'none' };
-const tooFat = (frame, w, wheel) => w > 65 && !frame.fatTyres && !(frame.plus && w <= (frame.takes?.[wheel] ?? PLUS_MOST));
+const tooFat = (frame, w) => w > 65 && !frame.fatTyres && !(frame.plus && w <= PLUS_MOST);
+// The most a frame you drew takes: what you drew it for. Any other maker's number is only a word in gearing(): room() says what clears.
+const drawnFor = (frame, wheel) => (frame.design && frame.takes?.[wheel]) ?? Infinity;
 // The frame's rear spacing on this build: a workshop may have cold-set it (build.cold, by frame id).
 const rearOf = (frame, build) => +build?.cold?.[frame.id] || frame.rear;
 // What the framebuilder has done to a frame on this build (build.mods, by frame id): disc tabs brazed on (disc), the rim
@@ -1881,9 +1885,11 @@ const wheelName = w => w === '26' || w === '20' ? `${w}"` : w;
 // widths; cassettes need the right hub fitting; brake levers and shifters clamp to flat bars or drop
 // bars; and shift housing is not safe on brakes.
 // Whether any tyre in this wheel size goes on a rim this wide inside and still clears the frame (room() in geometry.js).
-const roomy = (frame, wheel, inner) => {
+const saysOf = (frame, wheel) => frame.takes?.[wheel] ?? Infinity;
+const neat = (frame, wheel, inner, w) => { const [lo, hi] = tyreRange(inner); return w >= lo && w <= hi && w <= saysOf(frame, wheel); };   // inside everybody's numbers, with no note to say
+const roomy = (frame, wheel, inner, give = GIVE) => {
   const [lo, hi] = tyreRange(inner), fits = room(frame, wheel);
-  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo && w <= hi && !tooFat(frame, w, wheel) && w <= (frame.takes?.[wheel] ?? Infinity) && w + 0.4 * (inner - 19) <= fits; });
+  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo - give && w <= hi + give && !tooFat(frame, w) && w <= (give ? drawnFor(frame, wheel) : saysOf(frame, wheel)) && w + 0.4 * (inner - 19) <= fits; });
 };
 // Whether a hub is as wide as the frame's dropouts, or near enough for a steel one.
 const spaced = (frame, rear, hub) => hub.width === rear || (frame.metal === 'steel' && Math.abs(hub.width - rear) <= 5);
@@ -1927,11 +1933,11 @@ export function why(slot, part, build) {
     if (frame.wheelF && !part.fit[frame.wheelF]) return `not made in ${wheelName(frame.wheelF)}, for the front wheel`;
     const w = Math.max(part.fit[wheel][1], part.fit[frame.wheelF]?.[1] ?? 0), inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     if (converted(frame, build) && w > mostOn650(frame)) return `too tall for ${frame.takes ? `the ${frame.name}` : 'a 26" frame'} on 650b wheels: it rubs the fork crown (up to ${mostOn650(frame)} mm fits)`;
-    if (tooFat(frame, w, wheel) && !(frame.plus && w <= PLUS_MOST)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, too wide for this frame${canDimple(frame) && w <= room(frame, wheel) ? ' (a framebuilder can dimple the chainstays)' : ''}`;
-    if (w > (frame.takes?.[wheel] ?? Infinity)) return `${part.fit[wheel][0]}: wider than ${frame.brand} says the ${frame.name} takes (up to ${frame.takes[wheel]} mm)`;
+    if (tooFat(frame, w)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, too wide for this frame${canDimple(frame) && w <= room(frame, wheel) ? ' (a framebuilder can dimple the chainstays)' : ''}`;
+    if (w > drawnFor(frame, wheel)) return `${part.fit[wheel][0]}: wider than you drew the ${frame.name} for (up to ${frame.takes[wheel]} mm)`;
     const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
     if (wide > fits) return `${Math.round(wide)} mm wide on this rim: it rubs the ${frame.name}'s fork crown or tubes (up to ${fits} mm fits)`;
-    return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
+    return w < lo - GIVE ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi + GIVE ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
   }
   if (slot === 'rotors') {
     if (!disc) return part.id === 'none' ? null : 'nothing to squeeze it: the brakes grip the rim';
@@ -2051,6 +2057,10 @@ export function normalise(build, has = () => true) {
       const hub = find('hubs', out.hubs);
       real = [...real.filter(p => holesOf(p, hub)), ...real.filter(p => !holesOf(p, hub))];
     }
+    if (slot === 'rims' || slot === 'tyres') {   // what goes on by itself goes well: the ones inside everybody's numbers first
+      const f = find('frame', out.frame), size = wheelOf(f, out), good = p => slot === 'rims' ? roomy(f, size, p.inner, 0) : neat(f, size, find('rims', out.rims).inner, p.fit[size]?.[1]);
+      real = [...real.filter(good), ...real.filter(p => !good(p))];
+    }
     if (slot === 'frontShifter') real.sort((a, b) => (b.pair === out.shifters) - (a.pair === out.shifters));   // the rear one's other half
     const ok = options(slot, out);
     out[slot] = (real.find(p => has(slot, p.id)) ?? real[0] ?? ok[0]).id;
@@ -2103,9 +2113,15 @@ const MIXES = { dynasys: ['dynasys11'], dynasys11: ['dynasys', 'shimano12'], shi
 export const samePull = (a, b) => a === b || !!MIXES[a]?.includes(b);
 // How many teeth past its rated biggest cog a derailleur still reaches, with the screw that holds it off the cogs turned in. 4 is a guess (Finn, 2027-01-01: "more comparability ... but not too much more"); it was 2.
 export const PAST = 4;
-const an = words => `${/^(8|11|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
+// And with a friction lever (Finn, 2027-01-01: "I more so want the friction shifters to have wider compatibility with derailleurs than their indexed click shift equivalents"). Hung that low, on a long B-screw or a hanger
+// extender, a derailleur is too far from the cogs to click well, but a hand can trim it. FEEL: teeth past its biggest cog. TRIM: teeth a big ring may be over or under what a front derailleur is shaped for, as a friction lever
+// moves the cage by as little as you like (sheldonbrown.com/front-derailers.html: mismatched ones can be fine with friction). Finn: 8 "is even a little much"; 6 is the coordinator's pick.
+export const FEEL = 6, TRIM = 6;
+// A clicking front shifter gets NEAR teeth of that. STEP: teeth between rings past what a front derailleur spans, where the small ring still shifts, only slower. Guesses (GIVE above says whose).
+export const NEAR = 2, STEP = 4;
+const an = words => `${/^(8|11|18|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
 export function gearing(p) {
-  const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes, hubs: hubs0 } = p, notes = [];
+  const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes, hubs: hubs0, tyres, rims } = p, notes = [];
   let rings = [...cranks.rings].sort((a, b) => a - b), cogs = [...cs.cogs].sort((a, b) => b - a);
   const n = cs.cogs.length, middle = list => list[Math.floor(list.length / 2)], tensioner = rd.kind === 'tensioner';
   let shift = n === 1 && rings.length > 1 ? fs.shift : rd.id === 'none' ? sh.shift : (rd.shift + sh.shift) / 2;   // one cog: only the front shifts
@@ -2119,7 +2135,8 @@ export function gearing(p) {
       notes.push(`${stays}: the chain stays on the ${rings[0]} ring`);
     } else {
       const top = rings[rings.length - 1], lost = [];
-      if (top < fd.top[0] || top > fd.top[1]) {
+      const trim = fs.index ? NEAR : TRIM, most = fs.index ? fs.front : 3;   // a friction lever has no positions to run out of: 2 rings or 3
+      if (top < fd.top[0] - trim || top > fd.top[1] + trim) {
         shift *= 0.9;
         notes.push(`The front derailleur is shaped for ${fd.top[0]}–${fd.top[1]} big rings, not ${top}: front shifts are rough`);
       }
@@ -2127,8 +2144,9 @@ export function gearing(p) {
         shift *= 0.85;
         notes.push(`A clicking ${fd.road ? 'mountain' : 'road'} front shifter pulls the wrong amount of cable for a ${fd.road ? 'road' : 'mountain'} front derailleur: the chain rubs (a friction one, a thumb, bar-end or down tube shifter, works)`);
       }
-      while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity || rings.length > fs.front)) lost.push(rings.shift());
-      if (lost.length) notes.push(rings.length === fs.front && cranks.rings.length > fs.front ? `The front shifter has ${fs.front} positions: the ${lost.join(' and ')} ring goes unused` : `The ${lost.join(' and ')} ring${lost.length > 1 ? 's are' : ' is'} out of the front derailleur's reach`);
+      while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity + STEP || rings.length > most)) lost.push(rings.shift());
+      if (lost.length) notes.push(rings.length === most && cranks.rings.length > most ? `The front shifter has ${fs.front} positions: the ${lost.join(' and ')} ring goes unused` : `The ${lost.join(' and ')} ring${lost.length > 1 ? 's are' : ' is'} out of the front derailleur's reach`);
+      if (rings[rings.length - 1] - rings[0] > fd.capacity) { shift *= 0.92; notes.push(`The ${rings[0]} ring is a long way down for this front derailleur: it gets there, only slower`); }
       if (tensioner && rings[rings.length - 1] - rings[0] > rd.capacity) {
         const out = rings.filter(r => rings[rings.length - 1] - r > rd.capacity);
         rings = rings.filter(r => !out.includes(r));
@@ -2155,24 +2173,24 @@ export function gearing(p) {
       cogs = [middle(cogs)];
       notes.push(rd.id === 'none' ? `No rear derailleur: one cog only, the ${cogs[0]}` : tensioner ? `A chain tensioner doesn't shift: one cog only, the ${cogs[0]}` : `No rear shifter: stuck on the ${cogs[0]} cog`);
     } else {
-      const far = cogs.filter(c => c > rd.maxCog + PAST);
+      const reach = rd.maxCog + (sh.friction ? FEEL : PAST), low = cogs[0] > rd.maxCog + PAST, far = cogs.filter(c => c > reach);
       if (far.length) {
-        cogs = cogs.filter(c => c <= rd.maxCog + PAST);
+        cogs = cogs.filter(c => c <= reach);
         notes.push(`The rear derailleur can't reach the ${far.join(' or ')} cog`);
       }
       if ((rings[rings.length - 1] - rings[0]) + (cogs[0] - cogs[cogs.length - 1]) > rd.capacity) notes.push('The chain hangs a little loose in the small ring with the smallest cogs. It rides fine');   // over its capacity: a quiet word, not one of goeson.js's BAD (Finn, 2027-01-01)
       if (!sh.speeds) {
         lever = sh.ratchet ? 'ratchet' : 'friction';
         shift *= 0.8;
-        notes.push('Friction shifting: works with anything, but you find each gear by feel');
-      } else if (!samePull(sh.pull, rd.pull) || sh.speeds !== n || (sh.pull === 'cues') !== (cs.spacing === 'linkglide')) {
+        notes.push('Friction shifting: goes with nearly any derailleur and cassette, but you find each gear by feel');
+      } else if (!samePull(sh.pull, rd.pull) || sh.speeds !== n || (sh.pull === 'cues') !== (cs.spacing === 'linkglide') || low && sh.friction) {
         const what = !samePull(sh.pull, rd.pull) ? `${An(PULL[sh.pull])} shifter pulls the wrong amount of cable for ${an(PULL[rd.pull])} derailleur`
-          : sh.speeds !== n ? `${An(`${sh.speeds}-speed`)} shifter on ${n} cogs` : cs.spacing ? 'CUES cogs stand farther apart than this shifter clicks' : 'A CUES shifter clicks for CUES cogs, which stand farther apart than these';
+          : sh.speeds !== n ? `${An(`${sh.speeds}-speed`)} shifter on ${n} cogs` : cs.spacing && sh.pull !== 'cues' ? 'CUES cogs stand farther apart than this shifter clicks' : low && sh.friction ? `The ${cogs[0]} cog hangs the derailleur too low to click well` : 'A CUES shifter clicks for CUES cogs, which stand farther apart than these';
         if (sh.friction) { shift *= 0.8; lever = sh.ratchet ? 'ratchet' : 'friction'; notes.push(`${what}: shifting in friction mode`); }
         else if (sh.pull === rd.pull && sh.pull === 'shimano' && sh.speeds + n === 15) {   // 7 and 8: about a quarter of a millimetre out a click
-          shift *= 0.7;
+          shift *= 0.9;
           if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
-          notes.push(`${what}: 7- and 8-speed clicks are nearly the same, so it works, but it drifts off toward the ends`);
+          notes.push(`${what}: 7- and 8-speed clicks are nearly the same, so it works, a little vague toward the ends`);
         } else {
           shift *= 0.45;
           if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
@@ -2208,6 +2226,9 @@ export function gearing(p) {
     if (stem.clamp > bars.clamp) notes.push(`A ${bars.clamp} mm bar in a ${stem.clamp} mm stem: it clamps with a shim`);
   }
   // a hub a little wider or narrower than the frame
+  const wheel = ['26', '650b', '700c', '20'].includes(tyres.size) ? tyres.size : frame.wheel, w = Math.round(tyres.width - 0.4 * (rims.inner - 19)), [lo, hi] = tyreRange(rims.inner), says = frame.takes?.[wheel];   // (its own width, before the rim spreads it)
+  if (w < lo || w > hi) notes.push(`A ${w} mm tire is a little ${w < lo ? 'narrow' : 'wide'} for ${an(`${rims.inner} mm rim`)}: it sits ${w < lo ? 'flat' : 'round'}, and rides fine`);
+  if (w > says && !frame.design) notes.push(`${w} mm is more than ${frame.brand} says the ${frame.name} takes (${says} mm): it clears, with less room for mud`);
   if (hubs.width !== frame.rear) notes.push(`The ${hubs.width} mm hub goes in with the ${frame.rear} mm frame's stays ${hubs.width > frame.rear ? 'sprung apart' : 'squeezed in'}: fine on steel, and a framebuilder can cold-set the frame to match`);
 
   let brake = brakes.hydraulic ? 1 : 1 - 0.2 * br_h.drag;   // a hydraulic brake runs in a sealed hose, not the cable
@@ -2250,8 +2271,8 @@ export function detail(slot, p, build) {
     rearMech: () => p.kind === 'tensioner' ? [p.year, p.capacity ? `one cog, and rings up to ${p.capacity} teeth apart` : 'one cog, one ring'] : [p.year, `up to ${p.maxCog} teeth`, PULL[p.pull]],
     cassette: () => p.cogs.length === 1 ? [p.year, p.kind === 'fixed' ? 'fixed' : p.kind === 'freewheel' ? 'freewheel' : 'single cog', `${p.cogs[0]} teeth`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`] : [p.year, `${p.cogs.length}-speed`, `${p.cogs[0]}–${p.cogs[p.cogs.length - 1]}`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`],
     chain: () => [p.year, p.speeds === 1 ? 'single speed' : p.speeds === 8 ? '5–8-speed' : `${p.speeds}-speed`],
-    shifters: () => [p.year, p.speeds ? `${p.speeds}-speed ${PULL[p.pull]}` : 'friction', p.speeds && p.friction ? 'friction mode' : null, WHERE[p.type] ?? p.type],
-    frontShifter: () => [p.year, p.index ? `clicks between ${p.front} rings` : 'friction, for 2 or 3 rings', WHERE[p.type] ?? p.type],
+    shifters: () => [p.year, p.speeds ? `${p.speeds}-speed ${PULL[p.pull]}` : 'friction: nearly any derailleur', p.speeds && p.friction ? 'or friction: nearly any derailleur' : null, WHERE[p.type] ?? p.type],
+    frontShifter: () => [p.year, p.index ? `clicks between ${p.front} rings` : 'friction: 2 or 3 rings, nearly any derailleur', WHERE[p.type] ?? p.type],
     brakes: () => [p.year, { v: 'V-brake', 'mini-v': 'mini V-brake', canti: 'cantilever', disc: p.hydraulic ? 'hydraulic disc' : 'cable disc' }[p.type],
       p.type === 'disc' && !p.hydraulic ? `${p.pull} pull` : null],
     rotors: () => [p.year, `${p.size} mm`, p.mount === 'centerlock' ? SPLINED : '6-bolt'],

@@ -42,7 +42,7 @@ export function settle(state) {
 
 // ---- Whether it works ----
 // What gearing() says that means it works badly, not only that it works differently.
-const BAD = /can't reach|goes? unused|out of the front derailleur's reach|between cogs|drifts off|nothing to shift here|front shifts are rough|rubs|too wide for|sits in its top gear|one cog only|stuck on the|stays on the|bottom out|spongy|comes off/;
+const BAD = /can't reach|goes? unused|out of the front derailleur's reach|between cogs|nothing to shift here|front shifts are rough|rubs|too wide for|sits in its top gear|one cog only|stuck on the|stays on the|bottom out|spongy|comes off/;
 const said = new WeakMap(), saidOf = build => { if (!said.has(build)) said.set(build, gearing(resolve(build))); return said.get(build); };
 export const grumbles = g => g.notes.filter(n => BAD.test(n));
 const short = n => n.replace(/ \([^()]*\)/g, '');
@@ -67,17 +67,20 @@ export function works(slot, p) {
 }
 
 // ---- What clicks with what ----
-// A shape for each amount of cable a clicking shifter pulls: the rear derailleur with the same shape moves one cog a click. Friction shifters go with all of them, so they have none, and
-// so has a derailleur from before clicks. Two shapes that mix (samePull in catalogue.js) fill in too. (The number of cogs must still match.) Drawn in a 20 × 20 box.
+// A shape for each amount of cable a clicking shifter pulls: the rear derailleur with the same shape moves one cog a click. A friction lever goes with all of them: its mark is ANY, a
+// loop with no end, and with one on your bike every derailleur's shape is filled in. A derailleur from before clicks has none. Two shapes that mix (samePull in catalogue.js) fill in too. (The number of cogs must still match.) Drawn in a 20 × 20 box.
 const SHAPE = {
   shimano: '<circle cx="10" cy="10" r="8"/>', suntour: '<path d="M10 1 19 18H1Z"/>', sram: '<path d="M2 2H18V18H2Z"/>', advent: '<path d="M10 0 20 10 10 20 0 10Z"/>',
   cues: '<path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6Z"/>', shimano12: '<path d="M10 0l2.9 6.6 7.1.7-5.4 4.7 1.6 7L10 15.3 3.8 19l1.6-7L0 7.3l7.1-.7Z"/>', dynasys: '<path d="M5 1.5H15L20 10 15 18.5H5L0 10Z"/>',
   dynasys11: '<path d="M10 19C-6 8 4-2 10 5 16-2 26 8 10 19Z"/>', road11: '<path d="M13 1A9 9 0 1 0 19 14 8 8 0 0 1 13 1Z"/>', nobbut12: '<path d="M12 0 3 11.5H9L7 20 17 8H11Z"/>', knurl12: '<path d="M10 0C16 8 17 10 17 13A7 7 0 0 1 3 13C3 10 4 8 10 0Z"/>',
 };
+const ANY = yes => { const loop = (ink, w) => `<path d="M10 10C7 4 0 3 0 10S7 16 10 10 20 3 20 10 13 16 10 10Z" style="fill:none;stroke:var(--${ink});stroke-width:${w}"/>`; return loop('lit', 7) + loop(yes ? 'yes' : 'ink', 3.4); };
+const free = p => !!p?.friction && !p.speeds;      // no clicks at all
 const clicks = (slot, p) => (slot === 'rearMech' || (slot === 'shifters' && p?.speeds)) && SHAPE[p?.pull] ? p.pull : '';
 // The mark for a part's picture, or ''. other: the part at the far end of the cable on your bike; the mark is filled in when the two go together.
 export function mark(slot, p, other) {
-  const k = clicks(slot, p); if (!k) return '';
+  const any = slot === 'shifters' ? free(p) : free(other), k = clicks(slot, p); if (!k && !any) return '';
+  if (any) { const rd = slot === 'shifters' ? other : p; if (slot !== 'shifters' && !rd?.pull) return ''; return `<svg class="clicks${slot === 'shifters' || !k ? ' any' : ''}${rd?.pull ? ' yes' : ''}" viewBox="${slot === 'shifters' || !k ? '-4 -2 28 24' : '-2 -2 24 24'}" aria-label="Friction: goes with nearly any derailleur">${slot === 'shifters' || !k ? ANY(!!rd?.pull) : SHAPE[k]}</svg>`; }
   const far = other && clicks(slot === 'shifters' ? 'rearMech' : 'shifters', other), yes = far && samePull(k, far);
   return `<svg class="clicks${yes ? ' yes' : ''}" viewBox="-2 -2 24 24" aria-label="${yes ? 'Clicks with yours' : 'Clicks with parts that have this shape'}">${SHAPE[k]}</svg>`;
 }
