@@ -9,7 +9,8 @@ const PI = Math.PI;
 export const rider = { who: YOU, bike: BIKE, mark: null };
 export const start = D => D.P.gate;
 
-export function steps(D) {
+// look: the third hole is looked into, not stepped in (Story mode, where you get in because it is yours to fix).
+export function steps(D, { look = false } = {}) {
   const { S, P, V, lerp, clamp, ease, height, b, off, sound, input } = D, Q = water(D), { set, hole, gail, says, lines, face, head, move, along } = Q, SLEEVE = { sleeve: 0xe3b52e, skin: 0xc98f68 };
   const speed = () => Math.hypot(b.vx, b.vz);
   // Emil by his hole; and who is in the other chair, on the side where there is somebody in it.
@@ -101,8 +102,8 @@ export function steps(D) {
   function* three() {
     set({ hour: 12 }); const p = P.three, way = D.spread(P.tothree.route), y = height(p.x, p.z), s = Math.sin(p.heading), c = Math.cos(p.heading), back = d => V(p.x - s * d, height(p.x - s * d, p.z - c * d), p.z - c * d); let H = hole(p);
     const bk = off({ ...p, face: p.heading }, -3.6, 1.3); Q.lean(bk, p.heading, 0.05); const e = back(2.7), E = D.eyes({ x: e.x, z: e.z, face: p.heading, h: 1.62, pitch: -0.3, turn: [1, 0.6], fov: 60 }); Q.eyes(E); S.dark = 1; yield* S.fade(0, 0.9); yield* S.wait(0.4);
-    yield* S.press('Step in'); E.still = true;
-    yield* move(E, { ...back(1.0), y: y + 1.52 }, V(p.x, y, p.z), 0.9); sound.footstep('water'); sound.dip(0, 1, 1); Q.drip(p.x - s * 0.5, p.z - c * 0.5, 1); E.at.y -= 0.1; yield* S.wait(1.7); yield* gail(0.3, 'Did you step in it?', 0.5, 'Everybody goes round. Ride in.', 0.4); yield* S.fade(1, 0.8);
+    if (look) { yield* S.press('Look in it'); E.still = true; yield* move(E, { ...back(1.5), y: y + 1.05 }, V(p.x, y, p.z), 1.3, 46); Q.drip(p.x, p.z, 0.4); yield* S.wait(1.3); yield* lines('I can’t see the bottom.', 0.7); yield* gail('One of yours.', 0.5); yield* S.fade(1, 0.8); }
+    else { yield* S.press('Step in'); E.still = true; yield* move(E, { ...back(1.0), y: y + 1.52 }, V(p.x, y, p.z), 0.9); sound.footstep('water'); sound.dip(0, 1, 1); Q.drip(p.x - s * 0.5, p.z - c * 0.5, 1); E.at.y -= 0.1; yield* S.wait(1.7); yield* gail(0.3, 'Did you step in it?', 0.5, 'Everybody goes round. Ride in.', 0.4); yield* S.fade(1, 0.8); }
     // Back up the trail a little, and down through the middle of it.
     let over = false, missed = false, tries = 0; const d = P.dee, dee = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }), sh = Q.held(dee, S.add(T.shovel()), 0.62); Q.on(dee, { there: true }); Q.on(sh, { there: true }); S.par(S.fade(0, 0.8));
     const past = () => (b.x - p.x) * s + (b.z - p.z) * c;   // how far beyond it

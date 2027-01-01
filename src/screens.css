@@ -232,6 +232,7 @@ body #choose button.small { color: var(--soft); font: 700 15px/1.2 var(--print);
 #pickwheel .tag { fill: none; stroke: var(--red); stroke-width: 11; }
 #pickwheel svg .rim { fill: rgba(36, 25, 18, .72); stroke: #cfd2d0; stroke-width: 7; } #pickwheel .spokes { stroke: #e4e6e4; stroke-width: 1.6; opacity: .9; }
 #pickwheel .slot { fill: var(--paper); opacity: .9; transition: fill .1s; } #pickwheel .slot.on { fill: var(--lit); opacity: 1; stroke: var(--red); stroke-width: 7; stroke-linejoin: round; }
+#pickwheel .slot.off { opacity: .55; } #pickwheel .thing.off { opacity: .35; }
 #pickwheel svg .hub { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
 #pickwheel .thing { position: absolute; width: var(--thing); height: var(--thing); transform: translate(-50%, -50%) scale(.86); transition: transform .14s; } #pickwheel .thing.on { transform: translate(-50%, -50%) scale(1.08); }
 #pickwheel img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px rgba(24, 15, 9, .35)); } #pickwheel i { font: normal 3.2em/1 sans-serif; display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; }

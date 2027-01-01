@@ -18,6 +18,7 @@ export const LOOKS = {
   downhill: { deck: DECK, r: 0.035, w: 0.052, hanger: 0.165, track: 0.11, feet: [0.25, -0.25] },
   cruiser: { deck: 0.104, r: 0.0325, w: 0.05, hanger: 0.15, track: 0.1, feet: [0.2, -0.22], tail: -0.32, flat: 0.29, kick: 0.33 },
   park: { deck: 0.09, r: 0.027, w: 0.032, hanger: 0.135, track: 0.085, feet: [0.17, -0.18], tail: -0.3, kick: 0.36 },
+  mountain: { deck: 0.17, r: 0.1, w: 0.05, hanger: 0.3, track: 0.19, feet: [0.28, -0.28] },      // 8 inch tyres, the deck slung between them (sizes by eye)
 };
 // The same with somebody's own parts on it (boardparts.js): the wheels' size and the deck's drop move the deck, a shorter deck brings the feet in. Kept on the board (b.look).
 export function lookOf(kind, setup) {
@@ -55,6 +56,12 @@ export function buildBoard(kind = 'downhill', setup = null) {
     const w = 0.115 * broad, n = 0.42 * long, t = L.size ? -base / 2 - 0.045 : -0.29; // 33 inches: a pointed nose, a kicktail behind the back truck
     flat(sh => { sh.moveTo(t, -w * 0.9); sh.lineTo(n * 0.45, -w); sh.quadraticCurveTo(n * 0.95, -w * 0.8, n, 0); sh.quadraticCurveTo(n * 0.95, w * 0.8, n * 0.45, w); sh.lineTo(t, w * 0.9); sh.closePath(); }, t, n);
     kick(t, 0.13, w * 0.9, 0.33);
+  } else if (kind === 'mountain') {
+    const w = 0.12, n = 0.37;             // a flat standing part, each end bent up to its truck, and a strap over each foot
+    flat(sh => { sh.moveTo(-n, -w * 0.8); sh.quadraticCurveTo(0, -w * 1.15, n, -w * 0.8); sh.lineTo(n, w * 0.8); sh.quadraticCurveTo(0, w * 1.15, -n, w * 0.8); sh.closePath(); }, -n, n);
+    kick(n, 0.17, w * 0.72, 0.42); kick(-n, 0.17, w * 0.72, 0.42);
+    const strap = new THREE.MeshLambertMaterial({ color: 0xd0783a });
+    for (const z of L.feet) { const s = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.011, 4, 10, Math.PI), strap); s.scale.set(0.8, 1.15, 3.2); s.rotation.y = Math.PI / 2; s.position.set(0.05, 0, z); g.add(s); }
   } else {
     const w = 0.105 * broad, n = 0.235;           // 32 inches: flat between the trucks' bolts, a nose and a tail the same
     flat(sh => { sh.moveTo(-n, -w); sh.lineTo(n, -w); sh.lineTo(n, w); sh.lineTo(-n, w); sh.closePath(); }, -n, n);
@@ -70,16 +77,16 @@ export function buildBoard(kind = 'downhill', setup = null) {
     plate.position.y = -0.01;
     const swing = new THREE.Group();
     hanger.position.y = -drop + 0.013; swing.add(hanger);
-    for (const side of [1, -1]) { const wh = new THREE.Mesh(wheelGeo, thane); wh.position.set(side * L.track, -drop, 0); wh.castShadow = true; wh.userData.side = side; swing.add(wh); }
+    for (const side of [1, -1]) { const wh = new THREE.Mesh(wheelGeo, thane); wh.position.set(side * L.track, -drop, 0); wh.castShadow = true; wh.userData.side = side; swing.add(wh); if (kind === 'mountain') { const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, L.w + 0.006, 8).rotateZ(Math.PI / 2), metal); wh.add(hub); } }
     t.add(plate, swing); g.add(t); trucks.push(swing);
   }
-  if (L.thane) thane.color.setHex(L.thane);
+  if (L.thane) thane.color.setHex(L.thane); else if (kind === 'mountain') thane.color.setHex(WHEEL_COLOR.mountain);      // (black rubber)
   // k 0 to 1: the wheels turned flat to the ground and shining, for a hoverboard (skating.js).
   const hover = k => { for (const t of trucks) for (const w of t.children) if (w.userData.side) w.rotation.z = w.userData.side * k * Math.PI / 2; thane.emissive.setHex(0x59d8ff).multiplyScalar(k); };
   g.userData = { trucks, thane, kind, look: L, hover };
   return g;
 }
-export const WHEEL_COLOR = { freeride: 0xf2e8d0, race: 0xe2553a, cruiser: 0xe9a23b, park: 0xf4f4f0 };       // cream, and a red: no maker's colours
+export const WHEEL_COLOR = { freeride: 0xf2e8d0, race: 0xe2553a, cruiser: 0xe9a23b, park: 0xf4f4f0, mountain: 0x26282b };       // cream, and a red: no maker's colours
 export const thaneOf = b => lookOn(b).thane ?? WHEEL_COLOR[b.wheels];
 
 // ---- The stances ----

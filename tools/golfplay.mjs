@@ -2,31 +2,8 @@
 // the best shot there is, and a player with shaky hands.
 import * as G from '../src/minigolf.js';
 
-const segd = (p, [a, b]) => { const eu = b[0] - a[0], ev = b[1] - a[1], l = eu * eu + ev * ev || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * eu + (p[1] - a[1]) * ev) / l)); return Math.hypot(p[0] - a[0] - eu * t, p[1] - a[1] - ev * t); };
-// Metres left to roll from each spot to the cup, round the rails and through the pipes, on a 7 cm grid. Water is only a way
-// on a hole with a kicker to jump it.
-export function togo(h) {
-  const C = 0.07, nu = Math.ceil((h.max[0] - h.min[0]) / C) + 1, nv = Math.ceil((h.max[1] - h.min[1]) / C) + 1, D = new Float64Array(nu * nv).fill(Infinity), open = new Uint8Array(nu * nv);
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-    const p = [h.min[0] + i * C, h.min[1] + j * C];
-    open[j * nu + i] = G.inside(h, ...p) && (h.kicks || G.surface(h, ...p) !== 'water')
-      && h.rails.every((r, q) => { const b = h.boxes[q]; return p[0] < b[0] || p[1] < b[1] || p[0] > b[2] || p[1] > b[3] || segd(p, r) > G.BALL_R + 0.02; })
-      && [...(h.tyres ?? []), ...(h.posts ?? [])].every(y => Math.hypot(p[0] - y.u, p[1] - y.v) > y.r + G.BALL_R) ? 1 : 0;
-  }
-  const cell = ([u, v]) => Math.round((v - h.min[1]) / C) * nu + Math.round((u - h.min[0]) / C);
-  const spread = from => {                    // rings outward in steps of a tenth of a cell
-    const Q = [], add = (k, d) => (Q[Math.round(d * 10 / C)] ??= []).push(k);
-    from.forEach(([k, d]) => { D[k] = d; add(k, d); });
-    for (let q = 0; q < Q.length; q++) for (const c of Q[q] ?? []) {
-      const d = D[c]; if (Math.round(d * 10 / C) < q) continue;
-      const i = c % nu, j = (c - i) / nu;
-      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const a = i + di, b = j + dj, k = b * nu + a; if ((!di && !dj) || a < 0 || b < 0 || a >= nu || b >= nv || !open[k]) continue; const e = d + C * Math.hypot(di, dj); if (e < D[k] - 1e-9) { D[k] = e; add(k, e); } }
-    }
-  };
-  spread([[cell(h.cup), 0]]);
-  for (let pass = 0; pass < 2; pass++) for (const p of h.pipes ?? []) { const m = cell([p.u, p.v]), e = D[cell(p.out)] + 0.5; if (e < D[m]) spread([[m, e]]); }
-  return ([u, v]) => { let best = Infinity; const i = Math.round((u - h.min[0]) / C), j = Math.round((v - h.min[1]) / C); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (j + b) * nu + i + a; if (D[k] < best) best = D[k]; } return best; };
-}
+import { togo, segd } from '../src/golfbrain.js';
+export { togo };
 
 // How good a shot's end is: strokes still to come, roughly. Water puts the ball back and costs one.
 const worth = (r, left, here) => r.ball.state === 'holed' ? 0 : r.ball.state === 'water' ? 2 + here : 1 + left([r.ball.u, r.ball.v]) / 8;
