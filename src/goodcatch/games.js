@@ -5,6 +5,7 @@
 //                                         G.who: who plays you, G.actor: them; G.yours: is it your go
 //
 // Nobody rolls dice for you or against you: what you drop, you dropped. What the others can and can't do is always the same, and can be found out.
+import { lenient } from './levels.js';
 import * as KD from '../kendama.js';
 import { at, frameOf, isDone, move, pressing, wayTo, wind } from '../circle.js';
 
@@ -20,6 +21,7 @@ export function nameOf(from, m) {
 
 export function createActor(k = Object.assign(KD.createKendama({ rand: () => 0.5 }), { state: 'ken_grip', y: KD.HANG.ken })) {
   const A = { k, x: 0, busy: false, said: [], play, step, take: () => A.said.splice(0) };
+  lenient(k, () => A.busy && !!act && !spoil && !!plan[0]?.m.tape);      // what you landed a little late they land as late
   let plan = [], act = null, spoil = false, rest = 0, owed = 0, gap = 0.3;
   // moves: what is to be landed, one after another, from `from` (they get there first, however it goes). missAt: which of them is dropped.
   function play(from, moves, missAt = -1, wait = 0.3) { plan = moves.map((m, i) => ({ m: moveOf(m), miss: i === missAt, own: true })); A.busy = true; A.from = from; act = null; rest = 0.35; gap = wait; }

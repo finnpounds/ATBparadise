@@ -14,6 +14,7 @@ import { readFor } from '../subtitles.js';
 import { createPark, pathX } from './park.js';
 import { createLens } from './lens.js';
 import { createClip } from './clip.js';
+import { createLevels, KINDS } from './levels.js';
 import { FRIENDS, DAYS, AFTER, AFTER2, AFTER3, AFTER4, createDay, newHold, holdSpin } from './day.js';
 
 const Q = new URLSearchParams(location.search), TEST = Q.has('test'), KEY = 'altbike.goodcatch' + (TEST ? '?test' : '');
@@ -44,6 +45,7 @@ css.textContent = `
   #gc-card > div { width: min(460px, 84vw); padding: 28px 30px 22px; border-radius: 22px; background: #fff8ea; color: #3a2a1c; box-shadow: 0 18px 60px #0006; }
   #gc-card h2 { margin: 0 0 4px; font-size: 32px; line-height: 1.1; } #gc-card p { margin: 0 0 16px; font-weight: 500; }
   #gc-card button { display: block; width: 100%; padding: 12px 16px; margin: 4px 0; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #gc-card .tricks { width: 100%; margin: 0 0 12px; border-collapse: collapse; font-size: 17px; } #gc-card .tricks td { padding: 7px 10px 7px 0; white-space: nowrap; } #gc-card .tricks td:nth-child(n+3) { text-align: right; padding-right: 0; padding-left: 10px; opacity: .7; font-size: 15px; } #gc-card .pips i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; border-radius: 50%; background: #3a2a1c22; } #gc-card .pips i.on { background: #d2482a; } #gc-card > div:has(.tricks) { width: min(560px, 88vw); }
   #gc-card button.on { background: #d2482a; color: #fff8ea; }
   #gc-touch { display: none; } .touching #gc-touch { display: block; }
   #gc-touch button { position: fixed; z-index: 6; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff8eacc; background: #3a2a1c55; color: #fff8ea; font: 700 13px system-ui; touch-action: none; }
@@ -55,7 +57,7 @@ css.textContent = `
   #gc-touch .ends { display: none; } .two #gc-touch .ends { display: block; }
   .touching #gc-say { bottom: 190px; font-size: 19px; }
   @media (max-aspect-ratio: 1) { #gc-say { left: 50%; width: 86vw; } }
-  @media (max-height: 500px) { #gc-do table { font-size: 15px; margin-top: 4px; } #gc-do ol { font-size: 14px; margin-top: 4px; } #gc-card.side { padding-right: 1.5vw; } #gc-card.side > div { width: 210px; padding: 16px 18px; } #gc-do { max-width: 34vw; font-size: 15px; } #gc-do b { font-size: 21px; } #gc-do i { font-size: 14px; } #gc-pop { left: 62%; top: 14%; font-size: 30px; }
+  @media (max-height: 500px) { #gc-card > div { padding: 12px 20px 10px; max-height: 94vh; overflow: auto; box-sizing: border-box; } #gc-card h2 { font-size: 22px; } #gc-card p { margin-bottom: 6px; font-size: 15px; } #gc-card button { padding: 7px 12px; margin: 1px 0; font-size: 16px; } #gc-card .tricks { font-size: 15px; margin-bottom: 6px; } #gc-card .tricks td { padding-top: 5px; padding-bottom: 5px; } #gc-do table { font-size: 15px; margin-top: 4px; } #gc-do ol { font-size: 14px; margin-top: 4px; } #gc-card.side { padding-right: 1.5vw; } #gc-card.side > div { width: 210px; padding: 16px 18px; } #gc-do { max-width: 34vw; font-size: 15px; } #gc-do b { font-size: 21px; } #gc-do i { font-size: 14px; } #gc-pop { left: 62%; top: 14%; font-size: 30px; }
     .touching #gc-say { bottom: 18px; left: 40%; width: 36vw; } }`;
 document.head.append(css);
 const el = id => { const d = document.createElement('div'); d.id = 'gc-' + id; d.className = id === 'card' ? '' : 'gc'; document.body.append(d); return d; };
@@ -148,7 +150,7 @@ function setStage(id, walked) {
 const rider = (() => { try { return JSON.parse(localStorage.getItem('altbike.rider') || 'null') ?? {}; } catch { return {}; } })();
 const mine = kenModel(0xc8281f, true); scene.add(mine.g); mine.g.traverse(o => { o.frustumCulled = false; });
 const { arm: sleeve, hand: palms } = worn({ kit: rider.kit, look: rider.look, now: rider.now }), arm = makeArmParts(scene, sleeve), fist = makeOwnHand(1, ...palms); scene.add(fist);
-const fresh = () => Object.assign(KD.createKendama(), { state: 'ken_grip', y: KD.HANG.ken });
+const levels = createLevels(kept.tricks), fresh = () => levels.watch(Object.assign(KD.createKendama(), { state: 'ken_grip', y: KD.HANG.ken })); kept.tricks = levels.saved;
 let tapes = recorder(), hold = newHold(), k = fresh(), S = kenPose(), h = KD.newHands();
 const you = { x: 0, z: 0, yaw: 0, pitch: -0.05, bob: 0, out: true, away: 0 };
 
@@ -253,16 +255,23 @@ function open(title, text, rows, side = false) {
   card = { rows, at: 0, el: rows.map(([label, go], i) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { shut(); go(); }; b.onpointerenter = () => { card.at = i; lit(); }; box.append(b); return b; }) };
   ui.card.replaceChildren(box); ui.card.hidden = false; lit();
 }
-const lit = () => card.el.forEach((b, i) => b.classList.toggle('on', i === card.at)), shut = () => { card = null; ui.card.hidden = true; idle = 0.25; };
+const lit = () => { card.el.forEach((b, i) => b.classList.toggle('on', i === card.at)); card.el[card.at]?.scrollIntoView({ block: 'nearest' }); }, shut = () => { card = null; ui.card.hidden = true; idle = 0.25; };
 const leave = () => { sessionStorage.removeItem('altbike.menu'); location.search = TEST ? '?test' : ''; };
 const NAMED = { 1: 'Day one', 2: 'Day two', 3: 'Day three', 4: 'Day four' }, OPENS = { 2: 'done', 3: 'two', 4: 'three' };
 // The next day first, if you have got that far; then this one again, and the others.
 const days = () => [...(kept[OPENS[day.n + 1]] ? [[NAMED[day.n + 1], () => begin(0, day.n + 1)]] : []), [`Start ${NAMED[day.n].toLowerCase()} again`, () => begin(0)], ...[1, 2, 3, 4].filter(n => n !== day.n && n !== day.n + 1 && (n === 1 || kept[OPENS[n]])).map(n => [`${NAMED[n]} again`, () => begin(0, n)])];
 const PLAYS = { film: 'filming a clip', follow: 'Follow', addon: 'Add On', ken: 'KEN', rematch: 'KEN again', free: 'freestyle', semi: 'KEN with Bex', final: 'KEN with Mako' };
+// How far each kind of trick has come: five pips, and how many of your last ones you landed.
+function tricks() {
+  keep(); open('Your tricks', 'Land a kind a lot and it gets easier to catch.', [['Back', pause]]);
+  const t = document.createElement('table'); t.className = 'tricks';
+  for (const r of levels.list()) { const tr = t.insertRow(); tr.insertCell().textContent = r.name; const pips = tr.insertCell(); pips.className = 'pips'; for (let i = 1; i <= r.most; i++) { const d = document.createElement('i'); if (i <= r.level) d.className = 'on'; pips.append(d); } tr.insertCell().textContent = r.rate === null ? '' : `${Math.round(r.rate * 100)}% landed`; tr.insertCell().textContent = r.landed && r.next ? `${r.next - r.landed} to go` : ''; }
+  ui.card.querySelector('p').after(t);
+}
 function pause() {
   open('Good Catch', day.now ? `${NAMED[day.n]}: ${day.now.title?.toLowerCase() ?? PLAYS[day.now.id]}` : `${NAMED[day.n]} is done. The sesh goes on.`, [['Keep going', () => {}],
     ...(day.now && day.at && !scenes && !leaving && !walk ? [['Skip this one', () => { day.skip(); kept.at = day.at; keep(); if (day.now) onward(); else landedIt(); }]] : []), ...days(),
-    [ui.fps.hidden ? 'Show frame times' : 'Hide frame times', () => { kept.fps = ui.fps.hidden; ui.fps.hidden = !ui.fps.hidden; keep(); }], ['Back to AltBike', leave]]);
+    ['Your tricks', tricks], [ui.fps.hidden ? 'Show frame times' : 'Hide frame times', () => { kept.fps = ui.fps.hidden; ui.fps.hidden = !ui.fps.hidden; keep(); }], ['Back to AltBike', leave]]);
 }
 function done() {
   const text = day.n === 4 ? 'You won the Friday jam.' : day.n === 3 ? 'KEN against Desta, out on the dock.' : day.n === 2 ? 'A 1.5 swap bird, out on the plank.' : `A triple jumping stick${kept.tries > 1 ? `, on try ${kept.tries}` : ', first try'}.`, stay = ['Stay and sesh', join], more = days();
@@ -289,6 +298,7 @@ function game(dt, aim) {
     else if (e.type === 'line') { pop(`${e.name}!`, 2, '#ffd166'); sound.go(); }
     else if (e.type === 'turn' || (e.type === 'miss' && !day.now?.hush)) { if (e.type === 'miss') pop(`Missed: ${e.why}`, 1.1); else buzz(0, 0.5, 35); }
   }
+  for (const u of levels.step(k, step, events)) { pop(`${KINDS[u.up]}, level ${u.level}`, 2.4, '#ffd166'); keep(); }
   let ended = null;
   const G = day.game, own = tapes.feel(step, input, events, k), foe = G?.who ? by(G.who) : null;
   if (stage === 'film' && G && !scenes) clip.take(step);
@@ -390,5 +400,5 @@ begin(kept.at ?? 0);
 if (!day.now) done();
 let last = 0;
 const loop = t => { requestAnimationFrame(loop); const dt = last ? (t - last) / 1000 : 1 / 60; last = t; frame(Math.min(0.05, Math.max(0.001, dt)), false); };
-if (TEST) window.goodCatch = { frame, VIEW, fit, mine, scene, clip, get stage() { return stage; }, get scenes() { return scenes; }, get walk() { return walk; }, get k() { return k; }, circle, friends, you, lens, park, camera, renderer, begin, get day() { return day; }, get card() { return card; }, get party() { return party; }, set sun(v) { sun = sunTo = v; }, get sun() { return sun; } };
+if (TEST) window.goodCatch = { frame, levels, VIEW, fit, mine, scene, clip, get stage() { return stage; }, get scenes() { return scenes; }, get walk() { return walk; }, get k() { return k; }, circle, friends, you, lens, park, camera, renderer, begin, get day() { return day; }, get card() { return card; }, get party() { return party; }, set sun(v) { sun = sunTo = v; }, get sun() { return sun; } };
 if (!Q.has('hold')) requestAnimationFrame(loop);

@@ -2400,6 +2400,19 @@ if (!process.env.MAP) {
       expect(out4.now?.id === 'free' && !out4.over, 'Good Catch: one trick over and over wins the freestyle');
       expect(told, 'Good Catch: somebody sets something nobody says how to do');
     }
+    {
+      // Levels (goodcatch/levels.js): the latest the stick can come and the trick is still caught, at level one and at the top; level one is the kendama as it is.
+      const V = await import('./src/goodcatch/levels.js'), { createActor } = await import('./src/goodcatch/games.js'), { recorder } = await import('./src/circle.js'), fine = 1 / 240;
+      const go = (level, btn, x, y, late, grip) => {
+        const k = K.createKendama({ rand: () => 0.5 }), rec = recorder(), T = level ? V.createLevels(Object.fromEntries(Object.keys(V.KINDS).map(id => [id, { n: V.UP[level - 1] }]))) : null; Object.assign(k, { state: `${grip}_grip`, y: K.HANG[grip] }); T?.watch(k);
+        for (let t = -0.5; t < 2; t += fine) { const f = { ...still, [btn]: t >= 0 && t < 0.05, ...(t > late && { x, y }) }, ev = k.step(fine, f), tape = rec.feel(fine, f, ev, k); T?.step(k, fine, ev); for (const e of ev) if (e.type === 'miss') return null; else if (e.type === 'land') return { name: e.name, tape: tape[0] }; }
+      };
+      const latest = (level, ...m) => { const want = go(level, m[0], m[1], m[2], 0.02, m[3]).name; let last = 0; for (let t = 0.02; t < 1; t += fine) if (go(level, m[0], m[1], m[2], t, m[3])?.name === want) last = t; return last; };
+      const rows = [['toss', -1, 0, 'ken'], ['toss', 0, -1, 'ken'], ['flip', 0, -1, 'ken'], ['toss', 0, -1, 'tama'], ['toss', 1, 0, 'tama']].map(m => { const top = latest(V.UP.length, ...m), a = createActor(); a.play(`${m[3]}_grip`, [go(V.UP.length, m[0], m[1], m[2], top, m[3]).tape]); let did = false; for (let i = 0; i < 600 && a.busy; i++) did ||= a.step(1 / 60).some(e => e.type === 'did'); return { bare: latest(0, ...m), one: latest(1, ...m), top, did }; });
+      console.log(`  Good Catch: seconds later the stick can come at the top level: ${rows.map(r => (r.top - r.one).toFixed(3)).join(', ')}`);
+      expect(rows.every(r => r.bare === r.one && r.top - r.one > 0.03 && r.top - r.one < 0.08), 'Good Catch: level one is not the kendama as it is, or the top level is not a little easier');
+      expect(rows.every(r => r.did), 'Good Catch: what you catch late somebody else drops when they do it after you');
+    }
     expect(held === 'Jumping stick, Double jumping stick, Triple jumping stick, missed', 'Good Catch: the flip button held does not give one, two, three turns and a miss');
   }
 }
