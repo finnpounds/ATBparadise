@@ -327,11 +327,19 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // The tree (Finn, 2026-12-22: "a few trees of the inventory that are super deep and a few that are really shallow ... more balance and just
   // intuitivity of navigating"). The Bike tab is an area of the bike, then a place on it, then what you have for that place: each area
   // (the strip; AREAS) is a board with a tile a place, showing what is on, and a place (open) lists its parts alone. AREAS go as the
-  // shop's aisles do. The long tabs in PAGED show one heading at a time, by the same strip.
+  // shop's aisles do. The long tabs in PAGED show one page at a time, by the same strip: a heading, or the few that share one (SHARED).
   const EXTRA = { frame: ['paint'], gears: ['shiftHousing'], brakes: ['brakeHousing'] };
   const AREAS = [['round', 'Around the bike', []], ['now', 'This bike', []], ['fit', 'Bike fit', []], ...AISLES.map(([id, name, of]) => [id, name, [...of.filter(q => q !== 'drivetrain'), ...(EXTRA[id] ?? [])]]), ['rigs', 'Saved builds', []]];
   // Bike fit is next to This bike and not under Frames (Finn, 2026-12-23: "bike fit should be easier to find in the menu").
   const PAGED = ['garage', 'kit', 'book'];
+  // Which headings share a page (Finn, 2027-01-01: "the whole thing could just be simpler"): the strip had 22 names on the Book, 15 on Rider and 8 in the garage. A heading named in none of these has a page to itself.
+  const SHARED = {
+    garage: { Bikes: ['Your garage', 'Your builds', 'Test loop'], 'Parts bin': ['Parts bin', 'Spares you could bin', 'Duplicates at home'] },
+    kit: { Outfits: ['Outfits', 'Newest'], You: ['The rider'], Head: ['Head', 'Eyes', 'Mouth'], Tops: ['Top', 'Over the top'], 'Legs and feet': ['Bottoms', 'Socks', 'Shoes for flat pedals', 'Shoes for clipless pedals'], 'Hands and bag': ['Hands', 'Wrist', 'Carried'] },
+    book: { Story: ['Story', 'Challenges', 'People who want bikes'], Today: ['Today', 'Ride journal'], Passport: ['Passport', 'Legends', 'Riders you know'], Bikes: ['Build book', 'Frame papers', 'Finds'], Riding: ['Trail times', 'Trail work', 'Tricks'],
+      Games: ['Off the bike', 'Smoke tricks'], Birds: ['Birds', 'Birds of one island', 'Farther birds'], Plants: ['Field guide', 'Pressed'] },
+  };
+  const pageOf = (tab, name) => Object.entries(SHARED[tab] ?? {}).find(([, all]) => all.includes(name))?.[0] ?? name;
   let toAir = false;      // the cursor goes to the tire pressure, as the fit opens in that lesson
   let area = 'now', place = '', back = null;   // place: the one opened, or '' on the area's board; back: { area, focus } to go back to from it
   let binning = '';                       // the area whose spares are open to bin, at home
@@ -342,6 +350,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   let needing = null;
   function openPage(page) { needing = { ...page, focus, from: needing }; focus = 0; sub = -1; peek = null; rebuild(); refresh(); el.parts.scrollTop = 0; }
   const keptHere = () => needing?.bike >= 0 ? state.garage?.[needing.bike] : null;   // the kept bike whose page is open: it is the one on screen
+  const offBike = () => !guest && !needing && ['carried', 'book'].includes(slot);      // pages that are not about the bike: no ride numbers, and no buttons for it
   const placesIn = id => AREAS.find(([q]) => q === id)[2], areaOf = of => AREAS.find(([, , all]) => all.includes(of))?.[0];
   const placeLabel = of => of === 'bars' ? 'Handlebar' : SLOTS[of];
   // Somebody else's bike (Finn, 2026-12-23: "should totally be an option to check out other peoples builds too"): this screen with their
@@ -365,7 +374,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const back = () => [touch ? 'Tap <b>Back</b>' : `${key('◯')} back`, el.subs.querySelector('[data-do=up]')];
     const tab = (id, name) => slot !== id && !needing ? [go('L1 R1', name), el.slots.querySelector(`[data-slot=${id}]`)] : null;                       // the way to a tab,
     const board = (id, name) => needing ? back() : rounding() ? [go('△', touch ? 'List' : 'the list'), el.bar.querySelector('[data-do=list]')] : tab('bike', 'Bike') ?? (place ? back() : area !== id ? [go('L2 R2', name), el.subs.querySelector(`[data-area=${id}]`)] : null);      // to a board of the Bike tab,
-    const page = (id, name, of) => needing ? back() : tab(id, name) ?? (pages[id] !== of ? [go('L2 R2', of), el.subs.querySelector(`[data-page="${of}"]`)] : null);      // and to a page of another
+    const page = (id, name, head, of = pageOf(id, head)) => needing ? back() : tab(id, name) ?? (pages[id] !== of ? [go('L2 R2', of), el.subs.querySelector(`[data-page="${of}"]`)] : null);      // and to a page of another
     const fitOn = () => slot === 'bike' && place && !needing && S.offOf(state).includes(place) ? [`${touch ? 'Tap the one you want' : `${key('✕')} on the one you want`}: <b>${a.out} to go</b>`] : board('now', 'This bike') ?? [`Now put them on: <b>${a.out} to go</b>. ${hit('Fit')}`, row('[data-fitgap]') ?? row('[data-gap]')];
     const step = a.done ? [`That’ll do. ${touch ? 'Close this' : `${key('◯')} out`}${a.id === 'air' ? ', and ride on it' : ''}`, el.bar.querySelector('.go')]
       : a.id === 'air' ? board('fit', 'Bike fit') ?? [`${touch ? 'Slide it' : key('← →')} softer or firmer: <b>${a.clicks} of 3 clicks</b>`, row('[data-fit=psi]')]
@@ -786,7 +795,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + li(`Cardboard boxes opened · ${state.dropsGot ?? 0}`, `Besides the boxes, ${DROPS} cardboard ones stand about the island at any time, with a part, a kit or a spare in each. Every ${US.feet(EVERY / DROPS)} you ride, one moves on to somewhere else with something else, so going back somewhere is always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
       + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in boxes, from the co-op\'s thrift rack and the bike shop. Wear them on the Rider tab.', (state.closet ?? []).length === CLOTHES.length)
       + head('Trail work')
-      + Object.entries(tally(state)).filter(([k, [, of]]) => k !== 'draw' || of).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended', draw: 'Drawbridges freed' }[k]} · ${done}/${of}`,
+      + Object.entries(tally(state)).filter(([k, [, of]]) => k !== 'draw' || of).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended', draw: 'Drawbridges freed', limb: 'Branches cut back' }[k]} · ${done}/${of}`,
         { deadfall: `Trees down across the trails. A ${TOOLS.saw.name} saws them out; ${JOBS.deadfall.pay} caps each`,
           mud: `Boggy holes in the singletrack. A ${TOOLS.mcleod.name} lays them with stone; ${JOBS.mud.pay} caps each`,
           dig: `Spots flagged for a jump. Dig a table with the ${TOOLS.mcleod.name}; ${JOBS.dig.pay} caps each`,
@@ -933,6 +942,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
     ui.dataset.tab = slot;
     ui.dataset.page = slot === 'bike' ? area : '';
+    ui.classList.toggle('offbike', offBike() || slot === 'kit' && !needing && !guest);      // clothes are looks only: no ride numbers there either
     ui.classList.toggle('placed', slot === 'bike' && !!place && !needing);
     showTab();
     // One row of the list. Parts not found yet are greyed out, and so are parts that can't go on this
@@ -1690,13 +1700,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // One heading of a long tab at a time: the rest leave the list, their names stay on the strip.
   let drawnAt = '';                       // the page the list was last drawn for (spot())
   function leaf() {
-    const all = [];
+    const all = [], order = Object.values(SHARED[slot] ?? {}).flat(), place = q => order.indexOf(q.head) < 0 ? 99 : order.indexOf(q.head);
+    let now = null;
     for (const li of [...el.parts.children]) {
-      if (!all.length || (li.classList.contains('head') && !li.classList.contains('sub'))) all.push({ name: li.textContent.replace(/ ·.*/, ''), of: [] });
-      all.at(-1).of.push(li);
+      if (!now || (li.classList.contains('head') && !li.classList.contains('sub'))) {
+        const head = li.textContent.replace(/ ·.*/, ''), name = pageOf(slot, head), page = all.find(q => q.name === name) ?? (all.push({ name, parts: [] }), all.at(-1));
+        page.parts.push(now = { head, of: [] });
+      }
+      now.of.push(li);
     }
     const at = Math.max(0, all.findIndex(q => q.name === pages[slot]));
-    all.forEach((q, i) => { if (i !== at) q.of.forEach(li => li.remove()); });
+    el.parts.replaceChildren(...(all[at]?.parts ?? []).sort((a, b) => place(a) - place(b)).flatMap(q => q.of));
     pages[slot] = all[at]?.name;
     leaves = all.map(q => q.name);
   }
@@ -1917,11 +1931,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       !touch && cross && { k: k('✕'), what: cross, act: 'act', main: true, off: row?.classList.contains('locked') && !d.why && cross !== 'Pick it' && cross !== 'What it needs' },
       !touch && (slider || many.length > 1 && !untried(row)) && { k: !slider && stacked(many) ? '↑ ↓' : '← →', what: slider ? 'Adjust' : 'Choose', main: true },
       '|',
-      !touch && own && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: needing || guest ? 'Headings' : slot === 'shop' ? 'Aisles' : slot !== 'bike' ? 'Headings' : place ? 'Next part' : 'Part of the bike', wide: true },
-      pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
+      !touch && own && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && !el.subs.hidden && { k: k('L2 R2'), what: needing || guest ? 'Headings' : slot === 'shop' ? 'Aisles' : PAGED.includes(slot) ? 'Pages' : slot !== 'bike' ? 'Headings' : place ? 'Next part' : 'Part of the bike', wide: true },
       sip,
-      !pad && own && { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, { k: k('□'), what: 'Play build', act: 'play' },
-      own && { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, guest ? { k: k('◯'), what: 'Back', act: 'ride', go: true } : !touch && (needing || slot === 'bike' && (place || area !== front())) ? { k: k('◯'), what: 'Back', act: 'up', go: true } : out,
+      !pad && own && { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, !offBike() && { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, !offBike() && { k: k('□'), what: 'Play build', act: 'play' },
+      own && !offBike() && { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, guest ? { k: k('◯'), what: 'Back', act: 'ride', go: true } : !touch && (needing || slot === 'bike' && (place || area !== front())) ? { k: k('◯'), what: 'Back', act: 'up', go: true } : out,
     ]);
   }
   // How much there is to drink, smoke and eat, to the quarter: the Carried page is written again when it changes.
@@ -1989,6 +2002,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (n.cross && row && !slider) (many.length > 1 && sub >= 0 && !untried(row) ? many[sub] : many.length === 1 && !Object.keys(row.dataset).length ? many[0] : row).click();   // a row with nothing of its own to press is its one button
     // L2 and R2 jump between a tab's subcategories (or change tab where it has none).
     if ((n.l2 || n.r2) && !jumpSection(n.r2 ? 1 : -1)) nextTab(n.r2 ? 1 : -1);
+    if (offBike()) return;
     if (n.r3) return setLook(true);
     if (n.square) startPlay();
   }
