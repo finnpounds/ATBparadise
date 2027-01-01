@@ -2404,32 +2404,35 @@ if (!process.env.MAP) {
   expect(!never.length && bails > tries * 0.3 && bails < tries * 0.75 && stuck < 60, `filming: riders never land ${never}, or miss too much or too little`);
   expect(pull.every(([id, t]) => V.VIDEO[id].af == null ? t > 5.9 : t > 0.05 && t < 3), 'filming: a camera does not come into focus, or does so by itself when it has to be done by hand');
   expect(clips.every(c => Math.abs(c.long - 5) < 0.15 && Math.abs(c.sped - 1) < 0.05 && Math.abs(c.turned - 1) < 0.05 && Math.abs(c.marked - 2) < 0.15), 'filming: a clip does not play back what was filmed, at the speed it happened');
-  // The kendama circle (circle.js): what they play can be played, they can get from anything to anything, the beat finds your own, their
-  // catches land on it however slow the frames, and what you land they land with you.
+  // The kendama circle (circle.js): what they play can be played, they can get from anything to anything, the beat finds your own, each of them
+  // keeps their own time (Finn, 2027-01-01) however slow the frames, one of them tries what you land, and doubles are two doing the same trick at the same moment.
   const X = await import('./src/circle.js'), { dice: rolls } = await import('./src/filming.js');
   const cannot = X.GROOVES.filter(o => o.moves.reduce((s, m) => { const [keys, way] = m.split(' '); return s && X.timed(s, { keys, way })?.to; }, o.from) !== o.from).map(o => o.id);
   const noWay = Object.keys(K.STATES).filter(a => Object.keys(K.STATES).some(b => !X.wayTo(a, b)));
   const jams = [[0.5, 60], [0.62, 60], [0.75, 60], [0.5, 25], [0.5, 144]].map(([gap, fps]) => {
     const C = X.createCircle({ rand: rolls(3) }), k = K.createKendama({ rand: rolls(9) }), off = [];
     for (let i = 0; i < 6; i++) C.add(i, 0.2 + 0.15 * i);
-    let next = 0, n = 0, way = 0, landed = 0, asked = 0, answers = 0, mine = [], slips = 0;
+    let next = 0, n = 0, way = 0, landed = 0, asked = 0, answers = 0, mine = [], slips = 0, down = 0, frames = 0, pairs = 0, apart = 0; const last = {};
     for (let t = 0; t < 60; t += 1 / fps) {
       const f = { x: 0, y: way };
       if (k.phase === 'rest' && t >= next) { const flip = ++n % 25 === 0; way = k.state === 'on_big' && !flip ? 1 : 0; Object.assign(f, { y: way, [flip ? 'flip' : 'toss']: true }); next = t + gap; }
       const ev = k.step(1 / fps, f);
       for (const e of ev) if (e.type === 'land') mine.push(t);
       C.you(1 / fps, f, ev, k);
-      for (const o of C.step(1 / fps)) if (o.answer) { answers++; landed += o.landed; asked += o.of; } else if (o.e?.type === 'miss') slips++; else if (o.e?.type === 'land' && t > 10) off.push(Math.abs(o.e.off));
+      const both = C.doubles?.going ? [C.doubles.a, C.doubles.b] : null;
+      for (const o of C.step(1 / fps)) if (o.copied) { answers++; asked++; landed += o.landed; } else if (o.doubles) pairs += o.landed; else if (o.e?.type === 'miss') slips++; else if (o.e?.type === 'land') { if (t > 10) off.push(Math.abs(o.e.off)); if (both?.includes(o.id)) { last[o.id] = t; if (o.id === both[1] || last[both[1]] === t) apart = Math.max(apart, Math.abs(last[both[0]] - last[both[1]])); } }
+      if (!C.doubles && t > 5) { frames++; if ([...C.members.values()].filter(J => J.knees() > 0.2).length >= 5) down++; }
     }
     off.sort((a, b) => a - b);
     const each = (mine.at(-1) - mine.at(-21)) / 20;
-    return { gap, fps, each, period: C.period, late: off[Math.floor(off.length * 0.95)], most: C.most, answers, share: landed / asked, slips };
+    return { gap, fps, each, period: C.period, late: off[Math.floor(off.length * 0.95)], most: C.most, answers, share: landed / asked, slips, down: down / frames, pairs, apart };
   });
-  console.log(`  kendama circle: ${X.GROOVES.length} things to play; ${jams.map(j => `your catches every ${j.each.toFixed(2)} s at ${j.fps} fps: a beat of ${j.period.toFixed(2)}, theirs within ${(j.late * 1000).toFixed(0)} ms, ${j.most} together, ${j.answers} answers ${(j.share * 100).toFixed(0)}% landed`).join('; ')}`);
+  console.log(`  kendama circle: ${X.GROOVES.length} things to play; ${jams.map(j => `your catches every ${j.each.toFixed(2)} s at ${j.fps} fps: a beat of ${j.period.toFixed(2)}, ${j.most} of yours in rhythm, theirs within ${(j.late * 1000).toFixed(0)} ms of their own, five of six down at once ${(j.down * 100).toFixed(0)}% of the time, ${j.answers} tried after you, ${j.pairs} doubles`).join('; ')}`);
   expect(!cannot.length && !noWay.length, `kendama circle: cannot play ${cannot}, or get on from ${noWay}`);
   expect(jams.every(j => Math.abs(j.each / j.period - 1) < 0.08 && j.late < 0.09 && j.most >= 12), 'kendama circle: the beat does not find yours, or they are off it');
-  // One jam is a dozen catches or so, and over 24 throws of the dice the slowest beat lands 80 to 84% of them, one jam in three under 75%: so all five are taken together.
-  expect(jams.every(j => j.answers >= 1 && j.share > 0.6 && j.slips < 15) && jams.reduce((s, j) => s + j.share, 0) / jams.length > 0.85, 'kendama circle: what you land is not answered, or they drop it too much');
+  expect(jams.every(j => j.answers >= 1 && j.slips < 15) && jams.reduce((s, j) => s + j.share, 0) / jams.length > 0.7, 'kendama circle: nobody tries what you land, or they drop it too much');
+  expect(jams.every(j => j.down < 0.2), 'kendama circle: they all bend their knees at once again');
+  expect(jams.reduce((s, j) => s + j.pairs, 0) >= 4 && jams.every(j => j.apart < 0.05), 'kendama circle: nobody lands doubles, or the two of them are not together');
   // Good Catch (goodcatch/day.js): both days can be landed from start to end, the first cup to the triple and the grips to the plank, and the flip button held is one, two or three turns, or nobody caught it.
   {
     const G = await import('./src/goodcatch/day.js'), dt = 1 / 60, day = G.createDay(), gk = K.createKendama({ rand: () => 0.5 }), hold = G.newHold();
