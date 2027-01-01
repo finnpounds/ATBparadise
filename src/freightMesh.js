@@ -8,7 +8,7 @@ import { placeOf, SPECIAL } from './freight.js';
 const UP = 0.35, OVER = 0.7, HELD = 0.35, HOLD_MAX = 20, NEAR_BIKE = 5;      // seconds to come up, to go over, in your hands by the bike, and at most away from it; metres
 // Whoever minds the three hobby counters, which had nobody outside: they stand by the door with no name. Built as you come near.
 const CLERKS = { store: { kit: { head: 'beanie', top: 'flannel-red', bottoms: 'jeans-rolled', shoes: 'work-boots' }, look: { skin: 2, hair: 'short', hairColor: 'grey', height: 170 } },
-  disc: { kit: { head: 'bucket', top: 'tee-rust', bottoms: 'baggies-navy', shoes: 'vans-checker' }, look: { skin: 4, hair: 'long', hairColor: 'brown', height: 181 } },
+  disc: { kit: { head: 'bucket', top: 'tee-rust', bottoms: 'baggies-navy', shoes: 'vans-old-skool' }, look: { skin: 4, hair: 'long', hairColor: 'brown', height: 181 } },
   club: { kit: { top: 'flannel-green', bottoms: 'jeans-rolled', shoes: 'work-boots' }, look: { skin: 1, hair: 'bun', hairColor: 'ginger', height: 165 } } };
 
 // d: { scene, bike, bikeMesh(), me() (you on foot, or null), at(key) (the place on the bike a parcel is packed in), keeper(shop) (their figure, or null), ground(x, z), sound, bump(), landed() }
