@@ -16,8 +16,8 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 
 | Who | Wants | Why | Where you see the why | Where they end |
 |---|---|---|---|---|
-| You | To fix everything and go | Once it all works, nobody needs you, so you leave first. You did the same at home | `day.morning`, `before.window` | Nothing left to fix, and Pim wants to know about next Saturday |
-| Wren | One more day of the best summer there was | The last pothole filled is the end of summer. “What if that was the good one?” And all of it is still there in the water | `ball.best`, `ball.aug1` | Home, on a day nobody has seen yet |
+| You | To fix everything and go | Once it all works, nobody needs you, so you leave first. You did the same at home. You can tell Wren what there is to come home for, and still not have time for it yourself | `day.morning`, `ball.close`, `july.boat`, `before.window` | Nothing left to fix, and Pim wants to know about next Saturday |
+| Wren | One more day of the best summer there was | The last pothole filled is the end of summer. “What if that was the best summer I’ll ever get?” And all of it is still there in the water | `ball.best`, `ball.aug1` | Home, on a day nobody has seen yet |
 | Hal, station | To have said goodbye | Wren left one night without a word: "She never left me one" | `bridge.over`, `april.light` | Wants the goodbye back, and goes away till Sunday |
 | Pim, 8 | You, on a Saturday | You fixed the bike. Wren said "when the list's done" too, and then was gone | `dusk.stand`, `march.ring` | Races you on a Saturday |
 | Dana | Somebody to ride the bike she saved, and to know how they like to sit | A bike just wants to go out, and nobody had asked for one | `dusk.platform`, `dusk.bike` | "I SAID you would" |
@@ -2106,7 +2106,7 @@ Pays off: what you learned here yourself in March.
 
 ### 123. August `ball.aug1`
 
-Wren, that August, with a shovel, at the last pothole on her list. Filled, that is the end of summer, and the next might not be as good. She looks in. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.
+Wren, that August, with a shovel, at the last pothole on her list. Filled, that is the end of summer, and it might be the best she ever gets. She looks in. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.
 
 Heard: Wren.
 
@@ -2117,7 +2117,8 @@ Pays off: why did she go in?
 > **[ August ]**  
 > **Wren:** The last one on the list.  
 > **Wren:** Then that’s summer.  
-> **Wren:** What if that was the good one?  
+> **Wren:** What if that was the best summer I’ll ever get?  
+> **Wren:** And it’s all uphill from here?  
 > ▸ *Look in*  
 > **Wren:** It’s snowing.  
 > **Wren:** It’s all still to come.  
@@ -2165,13 +2166,13 @@ Pays off: march.stands
 
 ### 127. Three of her `ball.close`
 
-Everything she can do now. Then one of the others comes close and she starts to go thin. She knows why: Emil told her about Bea. You ask what happens next, and she knows all of it. There is a summer she has never seen. She will come, when it rains.
+Everything she can do now. Then one of the others comes close and she starts to go thin. She knows why: Emil told her about Bea. You ask what happens next, and she knows all of it. There is a summer she has never seen, and what if it’s all uphill from here? You talk her round with what might be out there. What does it is Pim, who is getting fast. She promised Pim a Saturday, and has had fifty since: two lots of February to August, over again. She will come, when it rains.
 
 Heard: Wren, Edie.
 
-Sets up: it has to rain, a lot.
+Sets up: it has to rain, a lot; Pim, getting fast (july.boat; homeward.saturday).
 
-Pays off: Bea (soup.ask).
+Pays off: Bea (soup.ask); “Wren said that” (march.ring).
 
 > **Wren:** And that’s only the fair.  
 > ▸ *Give it back*  
@@ -2194,8 +2195,18 @@ Pays off: Bea (soup.ask).
 > **You:** And after that?  
 > **Wren:** I know all of it.  
 > **You:** There’s a summer out there you’ve never seen.  
-> **Wren:** Nor have you.  
-> **You:** So come and see it.  
+> **Wren:** What if it’s all uphill from here?  
+> **You:** What if there’s llama archery on the next island?  
+> **Wren:** I’ve never done that.  
+> **You:** There’s disc golf on every island I’ve been to.  
+> **You:** Do you ever get sick of the same courses?  
+> **Wren:** You only get your first ace on a course once.  
+> **Wren:** I haven’t had a first in a while.  
+> **You:** You should race Pim. Pim’s getting fast.  
+> **Wren:** How fast?  
+> **You:** Come and find out.  
+> **Wren:** I promised Pim a Saturday.  
+> **Wren:** I’ve had fifty since.  
 > **Wren:** Mine dried up behind me. Is my list done?  
 > **You:** All but one.  
 > **Wren:** Leave it open. That’s my way home.  
@@ -2261,14 +2272,18 @@ The fair is on, for as long as you like. Then the train.
 
 ### 132. Saturday `july.boat`
 
-Pim gives you a paper boat, for Saturday. The land outside goes brown.
+Pim is fast now and wants a race. You just want to get this over with. So Pim gives you a paper boat, for Saturday. The land outside goes brown.
 
 Heard: Pim, Conductor.
 
 Sets up: the Saturday you miss.
 
+Pays off: ball.close: what you told Wren to come home for.
+
 > **[ July ]**  
-> **Pim:** Saturday.  
+> **Pim:** I’m FAST now! Race me!  
+> **You:** When I’m back. Let me just get this over with.  
+> **Pim:** Saturday, then.  
 > ▸ *Take the boat*  
 > **You:** It hasn’t rained since April.  
 > **Conductor:** Ice?  
@@ -2635,7 +2650,7 @@ Written there: Not yet.
 
 ### 155. It was Saturday `carry.race`
 
-It was Saturday, and you missed it. You and Pim blow two paper boats across the puddle.
+It was Saturday, and you missed it. You and Pim blow two paper boats across the puddle. Pim has got faster without you.
 
 Heard: Pim.
 
@@ -2645,6 +2660,8 @@ Pays off: july.boat
 
 > **Pim:** It was Saturday.  
 > **You:** I know.  
+> **You:** Are you still fast?  
+> **Pim:** FASTER.  
 > ▸ *Blow*  
 > **Pim:** Again.
 
@@ -3298,7 +3315,7 @@ Pays off: “It isn’t finished” (before.window); the Saturday; the six; nine
 
 ### 186. Good any day `homeward.ticket`
 
-A ticket there and back, good any day. It makes a good bookmark. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.
+A ticket there and back, good any day. It makes a good bookmark. Wren asks about llamas. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.
 
 Heard: Hal, Wren.
 
@@ -3308,6 +3325,8 @@ Pays off: “then you can go home”; goodbye (april.light).
 > ▸ *It makes a good bookmark*  
 > **You:** Any day?  
 > **Hal:** That’s what it says.  
+> **Wren:** Does it go anywhere with llamas?  
+> **Hal:** Not yet.  
 > **You:** There’s nothing left to fix.  
 > **Hal:** No. Pim wants to know about next Saturday.  
 > **You:** Where are you going?  
