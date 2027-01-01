@@ -5,7 +5,7 @@
 // A place is a number (a workshop, as in WORKSHOPS) or 'store' (the corner store), 'disc' (the disc golf shop), 'club' (the slingshot and bow shop): every island has one of each.
 // A parcel in the save: { key, from, to, size, pay, slot, why, what, parts }. One from before 2027-01-01 has only { key, to, size, pay }, and is "a parcel".
 import { WORKSHOPS, STORE } from './world.js';
-import { BARE } from './maps.js';
+import { BARE, HURRY } from './maps.js';
 import { PARTS, TWIN } from './catalogue.js';
 import { CLUB } from './clubs.js';
 import { DISCS, SLINGS, sellsGear } from './gear.js';
@@ -98,9 +98,11 @@ function post(from, n) {
   return out;
 }
 const pick = (list, roll) => { let at = roll() * list.reduce((t, o) => t + o.w, 0); return list.find(o => (at -= o.w) <= 0) ?? list.at(-1); };
+// In No Hurry a parcel pays about what one of its own jobs does, 11 to 56 caps, or they would be worth ten times all the rest: there are 36 waiting at a time on Clearanceville (docs/no-hurry.md, "Money").
+const LEVEL = HURRY ? 0.4 : 1;
 function boxed(from, o, key, roll) {
   const from2 = [...o.pick], parts = []; while (from2.length && parts.length < 2) parts.push([o.slot, from2.splice(Math.floor(roll() * from2.length), 1)[0].id]);
-  return { key, from, to: o.to, size: o.size, metres: o.metres, slot: o.slot, why: o.why, what: o.what, parts, pay: quest((5 + o.metres / 90) * (0.7 + 0.3 * o.size)) };
+  return { key, from, to: o.to, size: o.size, metres: o.metres, slot: o.slot, why: o.why, what: o.what, parts, pay: quest((5 + o.metres / 90) * (0.7 + 0.3 * o.size) * LEVEL) };
 }
 // One for a rider to carry, of no account to you (couriers.js): between places near (x, z) if there are any.
 export function errand(roll, near = () => 0) {
