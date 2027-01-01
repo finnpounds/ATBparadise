@@ -3329,7 +3329,7 @@ Pays off: “then you can go home”; goodbye (april.light).
 > **You:** Any day?  
 > **Hal:** That’s what it says.  
 > **Wren:** Does it go anywhere with a jungle?  
-> **Hal:** Eventually.  
+> **Hal:** You’ll have to find out.  
 > **You:** There’s nothing left to fix.  
 > **Hal:** No. Pim wants to know about next Saturday.  
 > **You:** Where are you going?  
