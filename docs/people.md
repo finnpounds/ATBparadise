@@ -51,7 +51,7 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   Riding (`among`): both keep right when they meet, a slower one is passed on the clear side or followed, where trails cross whoever is there first
   goes first, bikes and people in the way are ridden round, and you are still given a wide berth. Group rides now ride on the right too (they were on
   the left, into everyone coming), and racers line up side by side (all five stood on one spot). Guesses not yet felt by Finn: 0.95 m to pass,
-  3 m to follow, how long they wait. Not covered: the messenger, the plow crews and friends' bikes online.
+  3 m to follow, how long they wait. Not covered: the plow crews and friends' bikes online.
 - Hangouts and the bar (Finn, 2026-12-20: "a little bar in the town, just small little third spaces that the NPCs chill in sometimes ... at
   nighttime ... a little dance party ... everyone leaves their bikes around and there's like lights ... people hanging out around a fire";
   "those little like chilling hubs can just work as like nodes that the little riders go between ... a few of them can just like be free
