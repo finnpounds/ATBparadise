@@ -74,6 +74,15 @@ const REVERSE = { up: 0.42, back: 0.35, last: 1.3, sink: 0.6, wait: 0.45, soon: 
 // coming in and dying away at `in` and `out` a second. Rolling, the way you go bends after it as fast as the front tyre can hold (`hold`), the back out by no more than `out most`, and steering takes up to `ease` of the brake off, so it carries round.
 // With no brake it drags (`drag`, m/s²), and stopped it balances `perch` s. The hop there is a small one on the front wheel (`hop`, the share of a whole one), turning faster (`flick`). Within `near` rad of a half turn it goes slower (`linger`), and let go there it settles on it: out the way you came. Every number is a guess.
 const ENDO = { from: 0.1, lever: 0.15, up: 0.42, most: 0.62, roll: 0.3, drag: 0.9, perch: 1.3, spin: 4.3, slow: 0.05, in: 9, out: 12, hold: 0.95, wide: 0.9, ease: 0.5, slowly: 1.5, hop: 0.58, flick: 5.6, near: 0.45, linger: 0.5, named: 1.05 };
+// The front brake pulled hard down a hill (Finn, 2027-01-01: "that hard stop situation. When you just hit it going down the hill, you should maybe like front skid a bit, but it should slow you down a lot. Maybe a lot more
+// than the rear"). On anything over 22% it used to throw the rider over the bars, seven tenths of the speed gone in one step. Now the front tyre locks and skids (b.plough, 0 to 1): past `pull` of the lever, on a slope of `steep` (rad)
+// or more, from `from` m/s down to `until`, where it bites again. It holds `drag` of the grip on a gentle hill and `more` on top on a steep one, where the weight is all on that wheel, and never over `most` of what the brake can do.
+// The stick pushed forward with the lever in is still asking for a stoppie, and gets one. Guesses.
+const PLOUGH = { pull: 0.85, steep: 0.13, full: 0.28, from: 3.5, until: 2.2, drag: 1, more: 0.3, most: 1.2, dip: 0.05 };
+// A skid 180 (Finn, the same message: "you should be able to like skid 180 if you're skidding going straight with holding R2 and then whip the stick around"). Skidding straight for `straight` s (the stick within `near`, the back
+// out less than `off` rad), then the stick thrown past `hard` within `soon` s: the back wheel comes all the way round (b.round, which way; b.roundAt, rad) and the bike rolls on fakie. Past `keep` rad it goes by itself; let go before that, it
+// swings back into the plain skid. Steered over more slowly, or not skidding straight first, it is the skid turn it always was. rest: s the stick, still held over from the whip, is no turn once round; rate: rad/s; drag: the share of the grip it costs, [always, sideways]. Guesses.
+const ROUND = { straight: 0.25, near: 0.3, off: 0.25, hard: 0.85, soon: 0.17, from: 2.6, rate: 6, keep: 0.38, rest: 0.6, drag: [0.24, 0.14], bend: 0.05 };
 const ROLLBACK = 1.4;   // m/s backwards, off the pedals, at which rolling back down something is riding fakie
 const HOP = 3.7;        // m/s upward from a bunny hop
 export const WHIP_AIR = 1;   // seconds in the air before a whip counts as a trick (Finn, 2026-12-23): a held hop on the flat is about 0.75, so it takes a jump
@@ -238,7 +247,8 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     rail: 0, railYaw: 0, railHeld: false, railOn: null, turning: 0,   // carried round a berm: how much, how fast it turns the bike, held up the bank, by which; and how fast the bike is turning (rad/s)
     poise: 0, hook: 0, hookSide: 0,   // in a skid, where the weight is (1 forward, -1 back); how far the tyres have bitten into this corner, and which way it goes
     wall: 0, wallT: 9, wallFrom: 0, wallTop: 0, wallWait: 0,   // on the wall beside a trail: how much, s since gentler ground, how high that was, the most above it, and s till another counts
-    around: '', aroundWay: 1, aroundAt: 0, aroundRate: 0, scuff: false, leverHeld: '', leverFor: 0, rev: 0, revFree: false, revDone: false,   // (rev: s in a reverse manual; the stick has been let go sideways since it began; it has sunk, and the stick has to come forward for another) swinging round out of fakie on the 'front' or 'rear' brake: which way, how far (rad), how fast; the front tyre sliding; the lever that did it, still held, and for how long
+    around: '', aroundWay: 1, aroundAt: 0, aroundRate: 0, scuff: 0, leverHeld: '', leverFor: 0, rev: 0, revFree: false, revDone: false,   // (rev: s in a reverse manual; the stick has been let go sideways since it began; it has sunk, and the stick has to come forward for another) swinging round out of fakie on the 'front' or 'rear' brake: which way, how far (rad), how fast; the tyre sliding, 1 the front, -1 the back in a skid 180; the lever that did it, still held, and for how long
+    plough: 0, shut: false, round: 0, roundAt: 0, roundRate: 0, roundFor: 0, roundSoon: 0, roundStick: 0, roundRest: 0,   // the front tyre skidding down a hill (see PLOUGH), and no pedalling till that lever is let go; a skid 180 (see ROUND): which way, how far (rad), how fast, how long the skid has been straight, s left to whip the stick in, the side the stick is still held over to since, and for how much longer that is no turn
     drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
     grind: null, past: null,   // sliding along a rail, a log, a ledge or a wall (grind.js); and the one just left
@@ -345,11 +355,44 @@ export function stepBike(b, input, dt, world) {
   if (F.play && !b.fakie && b.grounded && !b.tune.fixed && !input.walk && !b.looped && !(input.pedal > 0.1) && !(input.back > 0) && b.vx * Math.sin(b.heading) + b.vz * Math.cos(b.heading) < -ROLLBACK) {
     b.heading += Math.PI; b.fakie = true; b.flip = Math.PI; b.fakieRun = 0; b.pitch = -b.pitch; b.lean = -b.lean; b.camber = -(b.camber || 0); b.nose = b.noseRate = 0;
   }
-  b.scuff = false;
+  b.scuff = 0;
   if (b.leverHeld) {                                     // the lever that swung it round is still in the hand: not a grab at the brake till it has been let go
     const l = b.leverHeld; b.leverFor += dt;
     if (!(input[l] > 0.3)) b.leverHeld = ''; else input = { ...input, [l]: b.leverFor < SWING.hold ? 0 : Math.min(input[l], 0.5) };
   }
+  if (F.play && !b.fakie && !b.tune.fixed) {             // a skid 180
+    const sp = Math.hypot(b.vx, b.vz), st = input.steer || 0;
+    if (!b.round) {
+      if (!b.skid || !b.grounded || b.looped || b.endo || input.walk || b.rail > 0.3 || sp < ROUND.from) b.roundFor = b.roundSoon = 0;
+      else if (Math.abs(st) < ROUND.near && Math.abs(b.drift) < ROUND.off) { b.roundFor += dt; b.roundSoon = b.roundFor >= ROUND.straight ? ROUND.soon : 0; }
+      else if (b.roundSoon > 0) {
+        b.roundSoon -= dt;
+        if (Math.abs(st) > ROUND.hard) {                 // from here the heading is the way it slides, and the bike is drawn turned (b.flip), as in fakie
+          b.round = Math.sign(st); b.roundAt = -b.drift * b.round; b.roundRate = -(b.driftRate || 0) * b.round; b.heading = Math.atan2(b.vx, b.vz);
+          b.roundFor = b.roundSoon = b.drift = b.driftRate = b.landDrift = 0; b.skidWas = false;
+        }
+      } else b.roundFor = 0;
+    }
+    if (b.round && (b.looped || input.walk || sp < 0.5 || !b.grounded && b.hopped)) {   // hopped on the way round: a spin, begun already. Stopped or fallen: it points where it got to
+      b.heading -= b.round * b.roundAt; if (!b.grounded && b.hopped) { b.spun = Math.max(0, b.roundAt); b.spinWay = b.round; }
+      b.flip = 0; b.round = 0;
+    } else if (b.round) {
+      if (b.roundAt < ROUND.keep && st * b.round < -ROUND.hard) { b.round = -b.round; b.roundAt = -b.roundAt; b.roundRate = -b.roundRate; }   // whipped one way and then the other: the last one counts
+      const on = b.roundAt > ROUND.keep || st * b.round > 0.6 && (input.rear > 0.5 || input.skid), side = Math.abs(Math.sin(b.roundAt));
+      b.roundRate += ((on ? ROUND.rate * (0.6 + 0.4 * side) : -7 * b.roundAt) - b.roundRate) * Math.min(1, dt * 16);
+      b.roundAt += b.roundRate * dt;
+      b.heading -= b.round * ROUND.bend * b.roundRate * dt;
+      const k = b.grounded ? Math.max(0, 1 - (ROUND.drag[0] + ROUND.drag[1] * side) * Math.min(1, sp / 4) * world.SURFACES[world.surfaceAt(b.x, b.z)].grip * G * dt / sp) : 1;
+      b.vx = Math.sin(b.heading) * sp * k; b.vz = Math.cos(b.heading) * sp * k;
+      b.flip = -b.round * b.roundAt; b.scuff = b.grounded ? -1 : 0;
+      input = { ...input, pedal: 0, front: 0, rear: 0, brake: 0, skid: 0, lean: 0, wheelie: 0, back: 0, steer: 0 };
+      if (!on && Math.abs(b.roundAt) < 0.04) { b.round = 0; b.flip = 0; }
+      else if (b.roundAt > Math.PI - 0.06 && b.grounded) {
+        b.fakie = true; b.flip = Math.PI; b.fakieRun = -Math.hypot(b.vx, b.vz) * dt; b.fakieReady = false; b.spinWay = b.roundStick = b.round; b.roundRest = ROUND.rest; b.round = 0; b.leverHeld = 'rear'; b.leverFor = 0; if (!b.trick) b.trick = 'Skid 180!';
+      }
+    }
+  } else if (b.round) b.round = 0;
+  if (b.roundStick) { b.roundRest -= dt; if ((input.steer || 0) * b.roundStick > 0.5 && b.roundRest > 0 && !((input.lean ?? 0) > REVERSE.back)) input = { ...input, steer: 0 }; else b.roundStick = 0; }   // the stick still over from the whip is not a turn
   if (b.fakie && F.play && b.grounded && !b.around && !b.looped && !input.walk) {   // the reverse manual, and popping round out of it
     const sp = Math.hypot(b.vx, b.vz), st = input.steer || 0, back = (input.lean ?? 0) > REVERSE.back, was = b.rev;
     if (!back) b.revDone = false;
@@ -378,7 +421,7 @@ export function stepBike(b, input, dt, world) {
       b.heading -= b.aroundWay * S.bend * Math.max(0, b.aroundRate) * dt;
       const s0 = b.heading, k = Math.max(0, 1 - (S.drag[0] + S.drag[1] * side) * world.SURFACES[world.surfaceAt(b.x, b.z)].grip * G * dt / Math.max(sp, 0.5));
       b.vx = Math.sin(s0) * sp * k; b.vz = Math.cos(s0) * sp * k;
-      b.scuff = b.around === 'front' && b.aroundAt > 0.05;
+      b.scuff = b.around === 'front' && b.aroundAt > 0.05 ? 1 : 0;
       if (S.up) { b.wheelie = Math.max(b.wheelie, S.up * Math.min(1, b.aroundAt / 0.5) * Math.min(1, (Math.PI - b.aroundAt) / 0.5)); b.wheelieRate = 0; }
       if (b.aroundAt > Math.PI - 0.08) {
         const was = b.around; b.fakie = false; b.flip = 0; b.leverHeld = b.around === 'pop' ? '' : b.around; b.leverFor = 0; b.around = '';
@@ -400,7 +443,7 @@ export function stepBike(b, input, dt, world) {
       if (b.grounded) { b.fakieRun += sp * dt; if (b.fakieRun >= FAKIE && b.fakieRun - sp * dt < FAKIE && !b.trick) b.trick = 'Fakie!'; }
       input = { ...input, pedal: 0, lean: 0, wheelie: 0, steer: b.grounded ? st * 0.7 : st, front: Math.min(input.front || 0, 0.55), brake: Math.min(input.brake || 0, 0.55) };
     }
-  } else if (b.flip) b.flip -= Math.sign(b.flip) * Math.min(Math.abs(b.flip), 9 * dt);   // swinging round out of it
+  } else if (b.flip && !b.round) b.flip -= Math.sign(b.flip) * Math.min(Math.abs(b.flip), 9 * dt);   // swinging round out of it
   if (!b.fakie) b.fakieReady = false;
   b.fwdFor = (input.lean ?? 0) < -0.3 || input.over ? b.fwdFor + dt : 0;
   if (b.grounded) b.fwdFresh = b.fwdFor < FRESH;
@@ -478,7 +521,13 @@ export function stepBike(b, input, dt, world) {
   // locking, is worth six tenths of the front.
   const bite = x => x * (1.5 - 0.5 * x), frontBite = bite(Math.min(1, front));
   const braking = Math.min(1, frontBite + (b.skid || T.coaster ? 0 : 0.6 * bite(Math.min(1, rear)) * rearLoad));
-  b.frontEdge = b.grounded ? clamp((frontBite * brakeMax / (grip * G * weight) - 0.85) / 0.15, 0, 1) : 0;   // how near the front tyre's limit the lever is: only reported (main.js pulses the lever)
+  // The front tyre skidding, down a hill (PLOUGH). A lever that can't reach the tyre's limit (wet rims, a weak brake on rock) doesn't lock the wheel, and only brakes as hard as it can.
+  const locks = F.play && !b.fakie && b.grounded && !b.looped && !input.walk && front > PLOUGH.pull && b.pitch < -PLOUGH.steep && vf > (b.plough ? PLOUGH.until : PLOUGH.from) && !b.endo && !b.noseFwd && !(b.rail > 0.3) && frontBite * brakeMax > 0.6 * grip * G * weight;
+  b.plough = locks ? Math.min(1, b.plough + dt * 12) : 0;
+  if (locks) { b.scuff = 1; b.shut = true; } else if (front < 0.5) b.shut = false;
+  if (b.shut) input = { ...input, pedal: 0 };          // the stick is often still forward from pedalling as the lever goes in: nobody pedals against a locked front wheel
+  const frontSkid = locks ? b.plough * Math.max(0, Math.min(PLOUGH.most * brakeMax, (PLOUGH.drag + PLOUGH.more * clamp01((-b.pitch - PLOUGH.steep) / (PLOUGH.full - PLOUGH.steep))) * grip * G * weight) - frontBite * stopMax) : 0;   // m/s², over what the brake alone does
+  b.frontEdge = b.plough ? 1 : b.grounded ? clamp((frontBite * brakeMax / (grip * G * weight) - 0.85) / 0.15, 0, 1) : 0;   // how near the front tyre's limit the lever is: only reported (main.js pulses the lever)
   // What the coaster brake does, m/s²: about what a back hand brake would, and hardly less in the wet. All of it goes into one small hub: held down a long steep
   // hill it is hot in half a minute, worth half as much, and it takes a minute or two of riding to cool (guesses; the first downhill racers' really did smoke).
   const coast = T.coaster && b.grounded && !b.skid ? Math.min(COASTER * (1 - 0.05 * wet) * (1 - 0.55 * heat), 0.55 * grip * G * weight) * bite(Math.min(1, rear)) * rearLoad : 0;
@@ -658,8 +707,8 @@ export function stepBike(b, input, dt, world) {
     }
   }
   if (b.wheelie > 1.25) { b.wheelie = b.wheelieRate = 0; b.looped = 1.5; b.crash = 'looped out!'; b.vx *= 0.4; b.vz *= 0.4; vf *= 0.4; }
-  // Grabbing a fistful of front brake on a steep descent sends the rider over the bars.
-  if (front > 0.95 && b.pitch < -0.22 && vf > 5 && b.grounded && !b.looped) { b.looped = 1.5; b.crash = 'over the bars!'; b.vx *= 0.3; b.vz *= 0.3; vf *= 0.3; }
+  // Grabbing a fistful of front brake on a steep descent sends the maps' own rider over the bars. Whoever plays skids the front tyre instead (PLOUGH).
+  if (!F.play && front > 0.95 && b.pitch < -0.22 && vf > 5 && b.grounded && !b.looped) { b.looped = 1.5; b.crash = 'over the bars!'; b.vx *= 0.3; b.vz *= 0.3; vf *= 0.3; }
   // A stoppie (endo): hard on the front brake, the bike pitches up onto its front wheel once the
   // braking outweighs the rider's weight behind the front axle (about 0.6 g; less on a short bike, more
   // downhill). Leaning forward (the stick pushed past full pedal) tips it further. Held up after the bike
@@ -680,7 +729,8 @@ export function stepBike(b, input, dt, world) {
     const rolling = !holding && b.nose > 0.08 && lean < -0.3 && vf > 1.5 && (!F.play || b.noseFwd);
     b.noseRun = rolling ? b.noseRun + vf * dt : 0;
     if (rolling && b.noseRun >= NOSE && b.noseRun - vf * dt < NOSE) b.trick = 'Nose manual!';
-    const target = holding ? Math.min(F.play ? ENDO.most : 0.75, Math.max(caught ? ENDO.up : 0, Math.max(0, (decel - tip) / 6) + (vf < 0.5 ? b.nose * (1 - 0.8 * dt) : 0) + forward * 0.4))
+    const calm = b.plough || b.shut && !b.endo && !b.noseFwd && Math.abs(input.steer || 0) < 0.4;   // a front skid ends with both wheels down; the stick to a side or pushed forward brings the back up, for a nose pivot
+    const target = calm ? PLOUGH.dip : holding ? Math.min(F.play ? ENDO.most : 0.75, Math.max(caught ? ENDO.up : 0, Math.max(0, (decel - tip) / 6) + (vf < 0.5 ? b.nose * (1 - 0.8 * dt) : 0) + forward * 0.4))
       : balanced ? ENDO.roll : rolling ? F.play ? ENDO.roll * Math.min(1, -1.5 * lean) : 0.3 * Math.min(1, -lean) * Math.min(1, (vf - 1) / 2) : 0;
     b.noseRate += (40 * (target - b.nose) - 9 * b.noseRate) * dt;
     b.nose = Math.max(0, b.nose + b.noseRate * dt);
@@ -923,7 +973,8 @@ export function stepBike(b, input, dt, world) {
     b.heading += b.noseSpin * dt;
     if (v0 > 0.3 && b.grounded) {                      // rolling: the way it goes comes round after the bike
       const path = Math.atan2(b.vx, b.vz), most = ENDO.hold * grip * G * weight / v0 * dt;
-      out = clamp(Math.atan2(Math.sin(b.heading - path), Math.cos(b.heading - path)), -ENDO.wide, ENDO.wide);
+      const slid = Math.abs(Math.atan2(Math.sin(was - path), Math.cos(was - path))), wide = Math.max(ENDO.wide, slid - 4 * dt);   // already sliding further across than that as the wheel came up, it comes in over a moment (it snapped 35 degrees in one step)
+      out = clamp(Math.atan2(Math.sin(b.heading - path), Math.cos(b.heading - path)), -wide, wide);
       b.heading = path + out;
       const bent = path + clamp(out, -most, most);
       b.vx = Math.sin(bent) * v0; b.vz = Math.cos(bent) * v0; out = b.heading - bent;
@@ -1129,7 +1180,7 @@ export function stepBike(b, input, dt, world) {
       const [wx, wz] = b.wind || NO_WIND, airF = vf - (wx * fx + wz * fz), airL = -(-wx * fz + wz * fx);
       const air = AERO * T.aero * (1 + 0.25 * b.stand) * Math.hypot(airF, airL) * airF;   // m/s² back along the bike
       if (air < 0 && Math.abs(vf) > 0.3) vf -= air * dt;                                  // blown along
-      const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + pud * (0.3 + 0.04 * vf * vf) + F.chatter * b.chatter * Math.abs(vf) + Math.max(0, air) + braking * stopMax * (b.endo ? 1 - ENDO.ease * Math.min(1, Math.abs(input.steer || 0)) : 1) + (b.endo && braking < 0.1 ? ENDO.drag : 0) + coast
+      const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + pud * (0.3 + 0.04 * vf * vf) + F.chatter * b.chatter * Math.abs(vf) + Math.max(0, air) + braking * stopMax * (b.endo ? 1 - ENDO.ease * Math.min(1, Math.abs(input.steer || 0)) : 1) + (b.endo && braking < 0.1 ? ENDO.drag : 0) + coast + frontSkid
         + (b.skid ? (F.play ? skidDrag(b, drift, vf, hard) : skidBite(b, lean, drift, vf, hard)) * (b.bankKick ? clamp(0.35 + 0.5 * (b.skidFor - 0.5), 0.35, 0.6) : 1) * grip * G * weight * Math.max(0.75, Math.min(1.2, rearLoad)) : 0)   // a locked back wheel slides on the part of the weight it carries (about 0.4 g on dirt, less downhill): see skidBite
         + (drift !== null && !b.skid && !b.endo ? (b.bankKick && b.letGo ? 0.1 : 0.5) * grip * G * Math.abs(Math.sin(drift)) : 0)   // a crossed-up landing scrubs speed as it straightens
         // A fixed gear's legs: the rear brake input is the rider resisting the pedals (back-pressure, up to about a fifth of a g),

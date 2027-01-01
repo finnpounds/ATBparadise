@@ -3296,6 +3296,31 @@ console.log('\nHandling:');
     expect(round.turned > 75 && round.turned < 110 && round.got.includes('Stoppie turn!') && round.out > 5 && !round.down, 'a stoppie should go round a corner and ride out of it');
     expect(kmh(rider.b) > 14 && rear.b.nose < 0.1, 'pedalling away from a hard stop, or the back brake, should put the back wheel down');
   }
+  // The front brake down a hill, and the skid 180 (Finn, 2027-01-01: "when you just hit it going down the hill, you should maybe like front skid a bit, but it should slow you down a lot. Maybe a lot more than the rear", "you should be able to like
+  // skid 180 if you're skidding going straight with holding R2 and then whip the stick around"). All of L2 on anything over 22% used to be over the bars, seven tenths of the speed gone in one step.
+  {
+    const hillW = (g, s = 'dirt') => ({ ...flat(s), height: (x, z) => -g * z }), ride = (g, v, ask, secs = 6, s = 'dirt') => {
+      const w = hillW(g, s), b = createBike(0, 0, 0, w), q = { b, far: 0, scuff: 0, jolt: 0, turned: 0, most: 0, spin: 0, got: [], out: 0, nose: 0 }; b.vz = v; b.pitch = -Math.atan(g);
+      for (let i = 0; i < 60; i++) { stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w); const k = v / Math.hypot(b.vx, b.vz); b.vx *= k; b.vz *= k; }
+      for (let t = 0; t < secs; t += DT) {
+        const was = Math.hypot(b.vx, b.vz), f = b.heading + b.flip, x = b.x, z = b.z; if (was < 0.1 && g) break;
+        stepBike(b, { pedal: 0, brake: 0, front: 0, rear: 0, steer: 0, lean: 0, hop: 0, hopHeld: 0, ...ask(t, b) }, DT, w);
+        const r = b.heading + b.flip - f, d = Math.atan2(Math.sin(r), Math.cos(r)); q.turned += d; q.most = Math.max(q.most, Math.abs(q.turned)); q.spin = Math.max(q.spin, Math.abs(d));
+        q.far += Math.hypot(b.x - x, b.z - z); q.jolt = Math.max(q.jolt, was - Math.hypot(b.vx, b.vz)); if (b.scuff > 0) q.scuff += DT; if (b.looped) q.down = true; q.nose = Math.max(q.nose, b.nose);
+        if (b.trick) { q.got.push(b.trick); if (b.trick === 'Skid 180!') q.out = Math.hypot(b.vx, b.vz); b.trick = ''; }
+      }
+      return q;
+    };
+    const L2 = [0.2, 0.3].map(g => [ride(g, 9, () => ({ front: 1, pedal: 1, lean: -1 })), ride(g, 9, () => ({ rear: 1 }))]), up = ride(0.2, 9, t => ({ front: 1, lean: t > 0.2 ? -1 : 0 })), easy = ride(0.2, 9, () => ({ front: 0.6 }), 1), corner = ride(0, 9, t => ({ front: 0.9, steer: t > 0.2 ? 1 : 0 }), 1.3);
+    console.log(`    all of the front brake from 32 km/h down 20% and 30%, the stick still forward: ${L2.map(([f, r]) => `${f.far.toFixed(1)} m, the front tyre skidding ${f.scuff.toFixed(1)} s (back brake ${r.far.toFixed(0)} m)`).join('; ')}; the stick pushed forward after the lever, a stoppie ${(up.nose * 57.3).toFixed(0)}° up`);
+    expect(L2.every(([f, r]) => !f.down && f.scuff > 0.5 && f.far < 9 && r.far > f.far * 3 && f.jolt < 0.12) && up.nose > 0.3 && !up.down && !easy.scuff, 'the front brake hit hard down a hill should skid the front a bit and stop you far sooner than the back one, with no jolt and nobody over the bars');
+    expect(corner.spin < 0.15, 'braking hard in a corner should not snap the bike round as the back wheel comes up');
+    const whip = (ask, v = 7, s) => ride(0, v, t => ({ rear: 1, ...ask(t) }), 1.5, s), at = (from, secs = 9, size = 1, over = 0.05) => t => ({ steer: t > from && t < from + secs ? size * Math.min(1, (t - from) / over) : 0 });
+    const held = whip(at(0.4)), flick = whip(at(0.4, 0.25)), left = whip(at(0.4, 0.25, -1)), keys = whip(at(0.4, 0.5, 1, 0.25)), rock = whip(at(0.4, 0.25), 7, 'rock'), tap = whip(at(0.4, 0.1)), nudge = whip(at(0.4, 0.5, 0.6)), slow = whip(at(0.4, 9, 1, 0.5)), turn = whip(at(0));
+    console.log(`    skidding straight from 25 km/h and the stick whipped over: ${(flick.most * 57.3).toFixed(0)}° round and off backwards at ${(flick.out * 3.6).toFixed(0)} km/h (rock ${(rock.out * 3.6).toFixed(0)}); a tap of the stick swings out ${(tap.most * 57.3).toFixed(0)}° and back, a steady push or a skid turn is no 180 (${[nudge, slow, turn].flatMap(q => q.got).join() || 'none'})`);
+    expect([held, flick, left, keys, rock].every(q => q.got.includes('Skid 180!') && !q.down && q.out > 1.2 && q.spin < 0.22) && Math.abs(Math.abs(flick.turned) - Math.PI) < 0.3 && flick.turned < 0 && left.turned > 0, 'whipping the stick over in a straight skid should bring the bike all the way round, rolling on backwards');
+    expect([tap, nudge, slow, turn].every(q => !q.got.includes('Skid 180!') && !q.down) && Math.abs(tap.turned) < 0.15, 'a tap, a steady push or an ordinary skid turn should not set off a 180');
+  }
   // Turning on the spot with a brake held and the stick partly back, as a thumb gives it (Finn, 2027-01-01: "when you hold the rear brake and you're stopped and you turn, there's some glitchy behavior there"): the bike stepped back
   // against the locked wheel, that was taken for a skid 180 degrees crossed up, and it was flung round and away, to 381 mph. And a skid turned to a stop doesn't swing back the other way on the last of its speed.
   {
