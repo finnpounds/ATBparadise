@@ -4,7 +4,7 @@ import { PARTS, TWIN, coloursOf } from './catalogue.js';
 import { kept } from './resting.js';
 import { WORKSHOPS } from './world.js';
 import { MAKERS } from './makers.js';
-import { charge, dice, restock } from './economy.js';
+import { charge, dice, restock, had } from './economy.js';
 
 // Dottie's eleven colors.
 export const DYES = [['persimmon', 0xe8642c], ['butter', 0xf0c648], ['pickle', 0x7d9b3a], ['spruce', 0x2f6b4f], ['lake', 0x2f8fa3], ['ink', 0x2c4c8c], ['plum', 0x7a4a86], ['beet', 0xb03a62], ['rose', 0xe39aa0], ['toast', 0x9a6a44], ['plain', 0xc9cdd0]].map(([name, color]) => ({ name, color }));
@@ -64,7 +64,7 @@ export function seconds(shop, state) {
 // Every third delivery there is one in the bin with your name on it: they made one too many and thought of you. Free.
 export function tagged(shop, state) {
   const S = shedOf(shop), n = restock(state), key = `${n}-${shop}-tagged`; if (!S || (n + shop) % 3 || state.bought.includes(key)) return null;
-  const pool = parts(S.by).filter(([s, p]) => !(p.id in state.owned[s])), roll = dice(shop * 59 + n * 7121 + 3); if (!pool.length) return null;
+  const pool = parts(S.by).filter(([s, p]) => !had(state, s, p.id)), roll = dice(shop * 59 + n * 7121 + 3); if (!pool.length) return null;
   const [slot, p] = pool[Math.floor(roll() * pool.length)];
   return { key, slot, id: p.id, condition: 1, price: 0 };
 }
