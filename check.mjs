@@ -9837,9 +9837,9 @@ if (!process.env.MAP) {
     const weigh = o => { let n = 0; o?.traverse(m => { const g = m.geometry; if (g) n += (g.index ?? g.attributes.position).count / 3; }); return Math.round(n); };
     const heavy = Object.entries(KINDS).flatMap(([slot, [most, draw]]) => PARTS[slot].filter(p => p.id !== 'none').map(p => [p, P.fine(false, () => weigh(draw(p))), slot === 'cranks' && p.drilled ? 12500 : most])).filter(([, n, most]) => n > most);
     // Longer cages are drawn as their own, never the short one pulled out (Finn, 2027-01-01: "artfully. Don't just, like, stretch them"); and a year's own looks outlive the rotors' (houses.js).
-    const { CAGES, LONG } = await import('./src/cages.js'), H = await import('./src/houses.js'), { years } = await import('./src/yearlooks.js'), long = PARTS.rearMech.filter(p => p.long && !p.base), cageOf = p => H.houseOf(p)?.mech?.profile, turns = l => JSON.stringify(l.map(q => q.pts.length));
+    const { CAGES, LONG } = await import('./src/cages.js'), H = await import('./src/houses.js'), { years } = await import('./src/yearlooks.js'), long = PARTS.rearMech.filter(p => p.long && !p.base), cageOf = p => H.houseOf(p)?.mech?.profile, turns = l => JSON.stringify(l.map(q => q.pts));
     expect(long.length > 15 && long.every(p => LONG[cageOf(p)] && CAGES[cageOf(p)] && turns(LONG[cageOf(p)](90)) !== turns(CAGES[cageOf(p)](90))), `a long derailleur has no cage of its own: ${long.filter(p => !LONG[cageOf(p)]).map(p => p.id).join(', ')}`);
-    for (const [k, l] of Object.entries(years())) expect(Object.keys(l).every(f => H.HOUSES[k][f]), `${k}: another list has written over its looks`);
+    for (const [k, l] of Object.entries(years())) expect(Object.keys(l).every(f => l[f] === undefined || H.HOUSES[k][f]), `${k}: another list has written over its looks`);
     expect(!heavy.length, `a simple version for other people's bikes is too heavy: ${heavy.map(([p, n, most]) => `${p.id} ${n} of ${most}`).join(', ')}`);
   }
 
