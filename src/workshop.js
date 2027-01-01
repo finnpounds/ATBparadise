@@ -795,7 +795,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + li(`Cardboard boxes opened · ${state.dropsGot ?? 0}`, `Besides the boxes, ${DROPS} cardboard ones stand about the island at any time, with a part, a kit or a spare in each. Every ${US.feet(EVERY / DROPS)} you ride, one moves on to somewhere else with something else, so going back somewhere is always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
       + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in boxes, from the co-op\'s thrift rack and the bike shop. Wear them on the Rider tab.', (state.closet ?? []).length === CLOTHES.length)
       + head('Trail work')
-      + Object.entries(tally(state)).filter(([k, [, of]]) => k !== 'draw' || of).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended', draw: 'Drawbridges freed' }[k]} · ${done}/${of}`,
+      + Object.entries(tally(state)).filter(([k, [, of]]) => k !== 'draw' || of).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended', draw: 'Drawbridges freed', limb: 'Branches cut back' }[k]} · ${done}/${of}`,
         { deadfall: `Trees down across the trails. A ${TOOLS.saw.name} saws them out; ${JOBS.deadfall.pay} caps each`,
           mud: `Boggy holes in the singletrack. A ${TOOLS.mcleod.name} lays them with stone; ${JOBS.mud.pay} caps each`,
           dig: `Spots flagged for a jump. Dig a table with the ${TOOLS.mcleod.name}; ${JOBS.dig.pay} caps each`,
