@@ -5,6 +5,8 @@ import * as world from '../world.js';
 import * as L from './leg.js';
 import * as lapped from './lap.js';
 import { createPals } from './pals.js';
+import { createCrew } from './crewplay.js';
+import { CHIP } from './crew.js';
 import * as ready from './ready.js';
 import { withYou } from '../athome.js';
 import { createBoxes } from './box.js';
@@ -99,12 +101,13 @@ export function createHurry(d) {
   const lay = (o, x, z, a = 0, y = 0) => { o.position.set(x, ground(x, z) + y, z); o.rotation.order = 'YXZ'; o.rotation.y = a; return o; };
   const parked = (key, want, build, x, z, a, lean = 0.1) => prop(key, want, () => { const b = still(buildBike(build, { rider: false, lite: true }), true), g = new THREE.Group(); g.add(b); lay(g, x, z, a); const f = 0.53, tilt = -Math.atan2(ground(x + sin(a) * f, z + cos(a) * f) - ground(x - sin(a) * f, z - cos(a) * f), 2 * f); g.rotation.set(tilt, a, lean); return g; });
   const drop = key => { const o = props.get(key); if (o) { junk(o); props.delete(key); } };
-  const folk = new Map(); let pals = null;
+  const folk = new Map(); let pals = null, crew = null;
   let speaking = null, till = 0;
   const say = (who, words, s = 7) => { speaking = who; till = T + min(s, 1.6 + words.length * 0.055); d.say(who, words, s); };
   // Somebody standing, sitting (sit: seat height) or not there (at null).
   function stand(who, at, dt, more = {}) {
     const G = pals?.guest(); if (G?.who === who && !at?.guest) return folk.get(who) ?? null;      // beside you, with a hobby (pals.js)
+    if (crew?.has(who) && !at?.crew && !at?.guest) return folk.get(who) ?? null;      // off with you on some scheme (crewplay.js)
     let me = folk.get(who); const u = d.you(), far = at ? dist(at, u.x, u.z) : 1e9;
     if (far > 130) { if (me) { junk(me); folk.delete(who); } return null; }
     if (!me) { me = person(L.FOLK[who]); scene.add(me); folk.set(who, me); }
@@ -255,7 +258,7 @@ export function createHurry(d) {
       if (L.STEPS.indexOf(H.step) >= 3) for (const j of L.JOBS) if (J(j.id) !== 'done' && (J(j.id) !== 'on' || j.id === 'cat' || j.id === 'race' && !race) && by(j.at, 6)) add(j.who, J(j.id) === 'on' && j.id === 'race' ? 'race Mr. Purcell again' : `talk to ${j.who}`, `talks to ${j.who}`, () => ask(j));
       if (J('cake') === 'on' && by(L.jobFor('cake').to, 6)) add('Tobin', 'hand over the cake', 'hands over the cake', () => { const j = L.jobFor('cake'), i = 4 - H.cake; pay(j, j.pay[i], ['Tobin', j.done[i]]); });
     }
-    boxes.here(add, by); for (const q of L.DEAD) if (q.map === map && !H.dead[q.id] && by(q, 5)) add('An old bike', 'see what’s still good', 'sees what’s still good', () => { lookAt(q, 0.6, 3.4, 0.5); d.toast(q.say, 5); deadMenu(q); });
+    crew.here(add, by); boxes.here(add, by); for (const q of L.DEAD) if (q.map === map && !H.dead[q.id] && by(q, 5)) add('An old bike', 'see what’s still good', 'sees what’s still good', () => { lookAt(q, 0.6, 3.4, 0.5); d.toast(q.say, 5); deadMenu(q); });
     if (D && H.step === D.steps[0] && by(D.camp.start, 9)) add('Hetty', D.go ?? 'ride down', 'rides down', setOff);
     creek?.here(add, by); woods?.here(add, by); glen?.here(add, by); shed?.here(add, by); sea?.here(add, by);
     if (N) {
@@ -271,9 +274,9 @@ export function createHurry(d) {
   let soon = null;      // what the page begins with, once it has drawn what is about you
   function frame(dt) {
     if (!dt) return; T += dt; if (soon && T > 0.15) { const f = soon; soon = null; f(); } if (view?.first && hyp(bike.vx, bike.vz) > 1) view.until = 0; tick = dt; const u = d.you(), near = (p, r) => dist(p, u.x, u.z) < r, k = L.STEPS.indexOf(H.step);
-    if (home) homeNow(dt, u, near, k); if (D && (!home || k >= L.STEPS.indexOf('wake5'))) morning(dt, near, H.step === 'end' ? 2 : D.steps.indexOf(H.step)); if (N) evening(dt, near, k); creek?.frame(dt); woods?.frame(dt); glen?.frame(dt); shed?.frame(dt); sea?.frame(dt);
+    if (home) homeNow(dt, u, near, k); if (D && (!home || k >= L.STEPS.indexOf('wake5'))) morning(dt, near, H.step === 'end' ? 2 : D.steps.indexOf(H.step)); if (N) evening(dt, near, k); creek?.frame(dt); woods?.frame(dt); glen?.frame(dt); shed?.frame(dt); sea?.frame(dt); crew.frame(dt);
     boxes.frame(near); for (const q of L.DEAD) if (q.map === map) parked(q.id, H.dead[q.id] !== 'frame' && near(q, 110), q.build, q.x, q.z, q.a, 0.24);
-    if (down) downNow(dt); pals.frame(dt, u, !down && !race && !lap && !view && !d.menuUp() && !sea?.goal() && /^(town|done\d?|end)$/.test(H.step), d.game());
+    if (down) downNow(dt); pals.frame(dt, u, !down && !race && !lap && !view && !d.menuUp() && !crew.on() && !sea?.goal() && /^(town|done\d?|end)$/.test(H.step), d.game());
     if (L.HOUSE[map] && H.step === D.steps[2] && !H.house[map] && !view && near(world.GARAGE, 9)) { H.house[map] = 1; keep(); say(...L.HOUSE[map], 5); }
   }
   function homeNow(dt, u, near, k) {
@@ -283,7 +286,7 @@ export function createHurry(d) {
       L.PILE.forEach((o, i) => { if (H.picks.includes(i)) return; const h = item(o.s, o.id, true, 0.75); h.position.set([0, -0.9, 1.3, 0.2, 1.4, -0.25, 1][i], [0.45, 0.34, 0.5, 0.52, 0.42, 0.5, 0.45][i], [0, 0.2, 0, 0.15, -0.55, -0.1, 0.2][i]); if (o.s === 'tyres') h.rotation.z = 0.3; g.add(h); });
       return lay(g, P.x, P.z - 1.7, PI); });
     lapNow(dt, near); readyNow(dt);
-    if (k < 3 || k === 3 && !lap && near(L.HOME.pile, 135)) ['Bix', 'Hetty'].forEach((who, i) => { stand(who, L.HOME[who], dt); parked(`${who}h`, near(L.HOME.bikes[i], 130), L.loaded(who), ...L.HOME.bikes[i]); }); else for (const who of ['Bix', 'Hetty']) { drop(`${who}h`); if (lap) stand(who, null, dt); }
+    if (k < 3 || k === 3 && !lap && near(L.HOME.pile, 135)) ['Bix', 'Hetty'].forEach((who, i) => { stand(who, L.HOME[who], dt); parked(`${who}h`, near(L.HOME.bikes[i], 130) && !crew.has(who), L.loaded(who), ...L.HOME.bikes[i]); }); else for (const who of ['Bix', 'Hetty']) { drop(`${who}h`); if (lap) stand(who, null, dt); }
     for (const j of L.JOBS) {
       const there = k >= 3 && (J(j.id) !== 'done' || near(j.at, 60)) && !(j.id === 'race' && (race || H.raced)); stand(j.who, j.id === 'race' && (H.raced || race?.bus) ? { ...j.to, a: 0 } : there ? j.at : null, dt);
     }
@@ -323,7 +326,7 @@ export function createHurry(d) {
     if (D.mound) prop('mound', near(C, 420), () => lay(mound(C.x, C.z), C.x, C.z, 0)); woods?.leaving(D.camp.boat, at);
     if (at === 0) all.forEach((who, i) => { const [x, z] = C.stand[who], p = { x: C.x + x, z: C.z + z, a: -2 }; stand(who, p, dt); parked(`${who}m`, near(C, 130), H.lent === who ? H.mine : L.bikeOf(H, who).build, p.x - 1, p.z + 0.9, -1.4 + 0.2 * i); });
     else { for (const who of all) drop(`${who}m`); if (at === 1) for (const who of all) stand(who, null, dt); }
-    const town = at === 2 && !(N && atCamp(L.STEPS.indexOf(H.step))); all.forEach((who, i) => { if (who === 'Arvid' && map === 'driftless') return; const [x, z] = D.there[i]; if (town) stand(who, { x, z, a: PI }, dt); parked(`${who}t`, town && near(D.ends, 130), L.bikeOf(H, who).build, x + 1, z + 1, 1.3 + 0.3 * i); });
+    const town = at === 2 && !(N && atCamp(L.STEPS.indexOf(H.step))); all.forEach((who, i) => { if (who === 'Arvid' && map === 'driftless') return; const [x, z] = D.there[i]; if (town) stand(who, { x, z, a: PI }, dt); parked(`${who}t`, town && !crew.has(who) && near(D.ends, 130), L.bikeOf(H, who).build, x + 1, z + 1, 1.3 + 0.3 * i); });
   }
   // The fire's light on everything about it (sky.js), after the other fires there are.
   const glow = () => { if (props.has('fire')) alsoFire([CAMP.x, ground(CAMP.x, CAMP.z) + 0.7, CAMP.z, (0.3 + 2.3 * d.dark()) * (0.93 + 0.07 * sin(T * 13))]); };
@@ -348,16 +351,16 @@ export function createHurry(d) {
   const lends = { cast, d: { ...d, bike }, film, flip, H, map, scene, prop, lay, stand, parked, drop, say, look, lookAt, keep, pay, folk, act, junk, put, box, rod, cakeMesh, joined, ridden, poseOf, fair, item, escort, apart, busy: () => !!down, hold: s => { if (view) view.until = T + s; },
     camped: who => atCamp(L.STEPS.indexOf(H.step)) && L.friends(H).includes(who) ? seat(who) : null, seat: () => ({ sit: 1, seat: 0.46 }) };
   const boxes = createBoxes(lends);
-  pals = createPals(lends);
+  pals = createPals(lends); crew = createCrew({ ...lends, props, noteMesh });
   const creek = map === 'driftless' || map === 'strade' ? createCreek(lends) : null, woods = map === 'strade' || map === 'redwood' ? createWoods(lends) : null, glen = map === 'highland' ? createGlen(lends) : null, shed = home ? createShed(lends) : null, sea = map === 'redwood' || map === 'highland' ? createSea({ ...lends, noteMesh, arrived: end }) : null;
   // Where this page begins: at the pile, or over Spindle Creek in the morning.
   // (every time until a frame is picked, and not only on a new save: a visit that was cut short, or the page getting itself afresh, would lose the opening. Finn, 2026-12-31.)
-  if (home && H.step === 'frame') { d.putBike(-53, -121.4, 0); d.refit(); soon = () => film('open', () => { say('Bix', 'Pick a frame. Any of those.', 8); act(folk.get('Bix'), 'wave'); }); }
+  if (home && H.step === 'frame') { d.putBike(-53, -121.4, 0); d.refit(); soon = () => film('open', () => { if (H.lost && !H.chip) { H.chip = 1; d.earn(CHIP, 'From Bix and Hetty’s pockets'); d.save(); } say('Bix', 'Pick a frame. Any of those.', 8); act(folk.get('Bix'), 'wave'); }); }
   if (H.lent) d.refit();
   if (D && H.step === D.steps[1]) H.step = D.steps[0];
   if (D?.fly && H.step === D.steps[0]) { H.step = D.steps[1]; d.putBike(D.ends.x, D.ends.z, 0); soon = () => film('dawn', sea.arrive); }      // over the sea, on your way in
   let off = false;      // you have pedaled: until then, on these hilltop mornings, a hand on each lever
   if (D && H.step === D.steps[0]) { const s = D.camp.start; d.putBike(s.x, s.z, s.heading); soon = () => film('dawn', () => { if (D.mound || D.over) { view.until = T + (D.over ? 6 : 4); viewW = 1; } }); if (D.mound) { look({ x: s.x - 8, y: ground(s.x, s.z) + 1.5, z: s.z, ex: s.x + 6.5, ez: s.z + 0.6 }); view.until = T + 9; view.first = true; viewW = 1; } if (D.over) { look(D.over); view.until = T + 9; view.first = true; viewW = 1; } }      // out of the dark, until you ride
   sessionStorage.removeItem('altbike.hurry');
-  return { airy: () => cast.airy, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Bix and Hetty', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
+  return { airy: () => cast.airy, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, crew, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Bix and Hetty', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
 }
