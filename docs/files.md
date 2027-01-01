@@ -349,7 +349,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/harbor.js` | Last summer's fireworks in the water on the bridge at New Year, and Wren watching them, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
-| `src/year/slope.js` | Wrenchberg in January: Wendell's rope, all seven lifts, up and down on skis, the lanterns, Wren's glove. |
+| `src/year/slope.js` | Wrenchberg in January: Wendell's rope, all seven lifts, up and down on skis, the fire, the glove tree. |
+| `src/year/glove.js` | Wren's glove with her label on it, for whichever scene holds it. |
 | `src/year/sheet.js` | Your own page: a month more on it in December, at New Year's and in January; the night before the thaw, folded along the water and held to the lamp; and in your pockets. |
 | `src/year/sheetart.js` | What is drawn on that page, on a canvas: your months over the water, Wren's under it, and the back. |
 | `src/year/thaw.js` | Wrenchberg in February: rain in the night, the flooded town with last August in the water, Wren riding under you, her other glove. |

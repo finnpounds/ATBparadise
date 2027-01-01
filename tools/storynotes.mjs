@@ -27,7 +27,7 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 | Walt | His spot on the bridge | It is the one place where nothing moves | \`dusk.yours\`, \`bridge.deck\` | It was a six |
 | Nell | Her boat out | She came in for bread in August | \`bridge.deck\` | Out |
 | Edie | The lifts going | Frank was the champion, three times, and there is snow | \`slope.down\` | Hears him |
-| Frank | One more run | It is snowing | \`slope.fire\` | Says "Go" |
+| Frank | One more run | It is snowing | \`slope.fire\` | Snow, and nobody gets up |
 | Ferris | His fire back | Without it he has nothing to do and no idea what month it is | \`wren.fire\` | Brings the fire |
 | Dee | One more catch, and somebody to teach | It is the best day there is, and she has a spare | \`day.lift\`, \`march.cups\` | Ninety-one |
 | Mo | To see it go IN | It goes IN | \`march.throws\` | "I make it forty" |
@@ -101,7 +101,7 @@ export const NOTES = {
   'wren.rain': R('Rain, night, and one puddle with summer in it. Edie steps in it and gets a wet foot.', 'not everybody gets in; Edie walks you, all the way, to bed.'),
   'wren.snow': R('It has snowed. Edie wants the lifts fixed and you want a welder. A trade.', '“I’ll fix it.”', '', ['LIST3.rows']),
   'wren.out': R('Down to the lake, to a motor that hums.'),
-  'wren.hum': R('The puddle by the motor has no bottom for you, who said you’d fix it. It has for Edie. You open the motor and take out a gear with a cracked tooth.', 'the rule, seen before it is said (slope.glove).'),
+  'wren.hum': R('The puddle by the motor has no bottom for you, who said you’d fix it. It has for Edie. You open the motor and take out a gear with a cracked tooth.', 'the rule, seen before it is said aloud (slope.glove).'),
   'wren.carry': R('Up the river to the ironworks, with the gear.'),
   'wren.fire': R('Ferris’s fire has been out for months. You pump the bellows slowly till it wakes, and weld the tooth.', 'the welder.'),
   'wren.back': R('Back to the gondola.'),
@@ -121,15 +121,15 @@ export const NOTES = {
   'slope.lifts': R('Fourteen lifts, faster and faster, and then all of them at once.'),
   'slope.up': R('Up in a chair with Frank, on Wren’s skis. Frank taught Wren to ski backward.', 'one of the things Wren can do now (ball.close).'),
   'slope.down': R('Your first run, behind Frank.', '“Can we go again?” is the first thing you ask for that isn’t a tool.'),
-  'slope.fire': R('A fire at dusk, and one more run by lantern.'),
-  'slope.glove': R('A tree of lost gloves. Wren’s is wet, with July under it. You drop it in and it comes back with a label: “Who’s this??”', 'things go both ways; why you can’t follow it in.'),
+  'slope.fire': R('A fire at dusk. Your legs are done, Frank wants one more, and it starts to snow.'),
+  'slope.glove': R('A tree of lost gloves, and a branch of it Wren said she’d fix and never did. So the puddle under it is hers, with July in it. You give her glove back. She has two on already: it comes up again with a label, “Who’s this??”, and you keep it. You tie up the branch, and the puddle goes.', 'the rule about puddles, start to end; why you can’t follow her in.'),
   'slope.rest': R('To the telephone.'),
-  'slope.ring': R('Hal saw that glove in July. So it had already happened.', 'nothing you do in there changes anything: it already did.'),
+  'slope.ring': R('Wren told Hal about that glove in July. So it had already happened.', 'nothing you do in there changes anything: it already did.'),
   'slope.after': R('Free, till you go to bed in Edie’s cabin.'),
   'slope.sheet': R('You can’t sleep. You lay your months over Wren’s, fold the paper along the water and hold it to the lamp. Tomorrow is the night she left.', 'thaw.'),
   'thaw.rain': R('Rain in the night. The snow goes, and every lamp.'),
   'thaw.out': R('You ride on two inches of water, with last August’s street party lit up in it, and Wren riding where your reflection should be.'),
-  'thaw.two': R('Wren looks down. You hold up her glove, and she is wearing the other one. Somebody calls and she goes.', '', 'slope.glove'),
+  'thaw.two': R('Wren looks down. You hold up the glove you kept, and she is wearing the other one. Somebody calls and she goes.', '', 'slope.glove'),
   'thaw.lights': R('Only water, and northern lights in it. You ride from light to light.'),
   'thaw.dry': R('Morning. Everybody saw. It was the night she left: she had forgotten something.', 'what she forgot: one pothole (hole.look).'),
   'thaw.rest': R('To the telephone.'),
