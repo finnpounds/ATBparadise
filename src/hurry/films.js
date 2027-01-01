@@ -3,6 +3,9 @@
 import * as world from '../world.js';
 import { clear, seat, way } from '../scenes.js';
 import * as L from './leg.js';
+import { PLACES } from './shops.js';
+import { SPOTS, LOOKS } from '../trade.js';
+import { track } from '../rides.js';
 
 const { sin, cos, PI, min, max, hypot: hyp, atan2 } = Math, ground = (x, z) => world.height(x, z), smooth = t => { const k = max(0, min(1, t)); return k * k * (3 - 2 * k); };
 // 'Bix: “One.” Hetty: “Two.”' as [who, words] each.
@@ -54,6 +57,57 @@ export function films(C, H, map) {
     return { black: true, sun: D.sun ?? 9.5, shots: [
       { s: 6.4, from: back, to: over, look: town, near: 100, fov: 50, title: NAMES[map], far: true, frame(t, dt) { all(t, dt); C.airy = true; } },
       ...talk(S, D.hi, spots, 1.5, all, 2.2).map((q, i) => i ? q : { ...q, far: true }),
+    ], end: C.end };
+  };
+
+  // ---- Into each town, all of you together, and what they make of it ----
+  if (D && !home) {
+    const way = track({ x: D.way.at(-2)[0], z: D.way.at(-2)[1] }, { x: D.ends.x, z: D.ends.z }), by = (u, off = 0) => { const q = way.at(max(0, min(way.long - 2.5, u))), on = min(0, u); return { x: q.x + sin(q.a) * on + cos(q.a) * off, z: q.z + cos(q.a) * on - sin(q.a) * off, a: q.a }; };
+    out.town = S => {
+      const all = L.friends(H()).filter(w => w !== 'Arvid' || map !== 'driftless'), spots = Object.fromEntries(all.map((w, i) => [w, { x: D.there[i][0], z: D.there[i][1], a: PI }])), m = by(way.long - 14), look = [m.x, ground(m.x, m.z) + 1, m.z], from = seat(look, 6.5, 1.35, m.a + 0.7, 3), e = by(way.long - 8);
+      return { sun: D.sun ?? 10.5, shots: [
+        { s: 5.2, from, look: (b => [b.x, ground(b.x, b.z) + 1, b.z])(by(way.long - 20)), lookTo: [e.x, ground(e.x, e.z) + 1, e.z], near: 3, fov: 48, start: () => S.sound('bell', 620), frame(t, dt) { C.dt = dt; const u = way.long - 30 + 5.6 * t; all.forEach((w, i) => C.ride(w, L.bikeOf(H(), w).build, by(u - 3.4 * i + 2, i % 2 ? 0.9 : -0.9), 6.2)); const q = by(u - 2.6, 0); C.you(S, { x: q.x, z: q.z, heading: q.a, v: 6.2 }, true); } },
+        ...talk(S, D.talk, spots, 1.5, (t, dt) => { C.dt = dt; for (const w of all) C.away(w); for (const [w, p] of Object.entries(spots)) C.who(w, p); C.you(S, null); }, 2.2),
+      ], end: C.end };
+    };
+  }
+  // ---- While you were busy: who leaves purple parts on stumps? ----
+  const A = L.ASKED[map];
+  if (A) out.asked = S => {
+    const P = [...PLACES[map] ?? [], ...SPOTS[map] ?? []].find(p => p.keep?.name === A.who), K = P && LOOKS[P.look], s = P && sin(P.a), c = P && cos(P.a), v = P && K.D / 2 + 1.5, q = A.at ?? { x: P.x + c * K.at[0] + s * v, z: P.z - s * K.at[0] + c * v, a: P.a };
+    const off = (r, side) => ({ x: q.x + sin(q.a) * r + cos(q.a) * side, z: q.z + cos(q.a) * r - sin(q.a) * side, a: q.a + PI - atan2(side, r) * -1 }), spots = { [A.who]: q, Bix: off(3.1, 1.15), Hetty: off(3.1, -1.15) }, all = (t, dt) => { C.dt = dt; for (const [w, p] of Object.entries(spots)) C.who(w, p); C.you(S, null); };
+    const look = [q.x + sin(q.a) * 1.2, ground(q.x, q.z) + 1.25, q.z + cos(q.a) * 1.2], from = seat(look, 7.5, 1.9, q.a + 1.05, 3.4);
+    return { black: true, sun: 11, shots: [{ s: 2.8, from, to: from.map((n, i) => n + (look[i] - n) * 0.1), look, near: 3.4, fov: 56, far: true, title: 'Meanwhile', start() { C.keeper(A.who); }, frame: all }, ...talk(S, A.said, spots, 1.5, all, 2)], end: C.end };
+  };
+  // ---- Favors that come to something ----
+  const job = id => L.LATER.find(j => j.id === id && j.map === map);
+  if (job('arvid')) out.arvid = S => {       // Arvid, who hasn't ridden since fourth grade
+    const j = job('arvid'), way = track(j.stand, { x: -124, z: -560 }), at = u => { const q = way.at(u), w = 0.4 * sin(u * 0.9) * max(0, 1 - u / 30); return { x: q.x + cos(q.a) * w, z: q.z - sin(q.a) * w, a: q.a + w * 0.5 }; }, m = way.at(13), n = way.at(20), eye = (q, r, up, turn) => seat([q.x, ground(q.x, q.z) + 1.1, q.z], r, up, q.a + turn, 3), [one, two] = [j.done.split('! ').slice(0, 2).join('! ') + '!', j.done.split('! ').slice(2).join('! ')];
+    const ride = (u, v, dt) => { C.dt = dt; C.you(S, null); C.ride('Arvid', C.bikeOf('Arvid'), at(u), v); };
+    return { shots: [
+      { s: 4.6, from: eye(m, 6, 1.2, 0.5), look: [m.x, ground(m.x, m.z) + 1.1, m.z], near: 3, fov: 50, say: ['Arvid', one], frame(t, dt) { ride(1 + 2.5 * t, 2.5, dt); } },
+      { s: 4.8, from: eye(n, 5, 1.7, PI - 0.3), look: [n.x, ground(n.x, n.z) + 1.1, n.z], lookTo: (q => [q.x, ground(q.x, q.z) + 1.1, q.z])(way.at(38)), near: 3, fov: 50, say: ['Arvid', two], start: () => S.sound('bell', 620), frame(t, dt) { ride(17 + 4 * t, 4, dt); } },
+    ], end: C.end };
+  };
+  if (job('notes')) out.notes = S => {       // eight o'clock
+    const T = job('notes').table, y = ground(T.x, T.z), L1 = { x: T.x, z: T.z - 0.85, a: 0, sit: 1 }, F1 = { x: T.x, z: T.z + 0.85, a: PI, sit: 1 }, all = (t, dt) => { C.dt = dt; C.who('Lucio', L1); C.who('Fiamma', F1); C.you(S, null); }, look = [T.x, y + 0.95, T.z], from = seat(look, 6, 1.6, PI / 2, 1.6), one = (p, words, who, side) => ({ s: long(words), ...(f => ({ from: f.from, look: f.look }))(face({ ...p, a: p.a + side }, 1.05, 2, 0)), near: 1.2, fov: 38, say: [who, words], frame: all });
+    return { black: true, sun: 18.05, shots: [
+      { s: 3.6, from, to: from.map((v, i) => v + (look[i] - v) * 0.2), look, near: 1.6, fov: 48, title: 'Eight o’clock', start() { C.keeper('Lucio'); }, frame: all },
+      one(L1, 'I was here at six.', 'Lucio', 0.75), one(F1, 'I know. I can see you from the shop.', 'Fiamma', -0.75), one(L1, 'It isn’t a small cake.', 'Lucio', 0.75),
+    ], end: C.end };
+  };
+  if (job('lookout')) out.lookout = S => {   // pie, after four years
+    const t0 = job('lookout').there, p = { x: t0.x, z: t0.z, a: t0.a }, off = (r, side) => ({ x: p.x + sin(p.a) * r + cos(p.a) * side, z: p.z + cos(p.a) * r - sin(p.a) * side, a: p.a + PI + (side > 0 ? 0.35 : -0.35) }), spots = { Lettie: p, Bix: off(2.6, 1.3), Hetty: off(2.6, -1.3) }, all = (t, dt) => { C.dt = dt; for (const [w, q] of Object.entries(spots)) C.who(w, q); C.act('Lettie', 'offer'); C.pie(p); C.you(S, null); }, look = [p.x, ground(p.x, p.z) + 1.2, p.z];
+    return { black: true, sun: 11, shots: [
+      { s: 3.2, from: seat(look, 5.6, 1.5, p.a + 0.3, 1.8), look, near: 1.8, fov: 46, title: 'Ten minutes later', frame: all },
+      ...talk(S, 'Lettie: “I’ve thought about this pie for four years.” Bix: “Is it good?” Lettie: “It’s cherry. I was thinking about apple.” Hetty: “They have apple.” Lettie: “Then I’m having two.”', spots, 1.42, all, 2),
+    ], end: C.end };
+  };
+  if (job('una')) out.una = S => {           // off round the world
+    const j = job('una'), way = track(j.to, { x: L.DAWNS[map].way.at(-3)[0], z: L.DAWNS[map].way.at(-3)[1] }), q0 = way.at(3), m = way.at(1), look = [q0.x, ground(q0.x, q0.z) + 1.2, q0.z], from = seat(look, 6.5, 1.7, m.a + PI - 0.35, 3), e = way.at(44), st = way.at(0), P = { x: st.x, z: st.z, a: st.a };
+    return { shots: [
+      { s: 4.6, ...(f => ({ from: f.from, look: f.look }))(face(P, 1.35, 3.2, 0.35)), near: 2, fov: 42, say: ['Una', j.done], frame(t, dt) { C.dt = dt; C.you(S, null); C.ride('Una', C.bikeOf('Una'), P, 0); C.load('Una'); } },
+      { s: 6.6, from, look, lookTo: [e.x, ground(e.x, e.z) + 1.5, e.z], near: 3, fov: 44, title: 'Nineteen thousand miles', sub: 'to go', start: () => S.sound('bell', 620), frame(t, dt) { C.dt = dt; C.you(S, null); const v = min(6, 2 + t * 1.5); C.ride('Una', C.bikeOf('Una'), way.at(2 * t + (t < 2.7 ? 0.75 * t * t : 5.47 + 4 * (t - 2.7))), v); C.load('Una'); } },
     ], end: C.end };
   };
 

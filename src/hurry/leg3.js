@@ -11,7 +11,7 @@ export const FOLK3 = {
   Ilde: { kit: kit({ top: 'wool-sweater', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 3, hair: 'ponytail', hairColor: 'grey', height: 170 }) },
   Wynn: { kit: kit({ top: 'wool-sweater', bottoms: 'cords', head: 'straw-hat' }), look: look({ skin: 5, hairColor: 'grey', beard: 'full', height: 176 }) },
   Roscoe: { kit: kit({ top: 'thermal', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 4, hairColor: 'black', beard: 'full', height: 188 }) },
-  Lettie: { kit: kit({ top: 'flannel-green', bottoms: 'jorts-knee', shoes: 'work-boots' }), look: look({ skin: 2, hair: 'ponytail', hairColor: 'ginger', height: 167 }) },
+  Lettie: { kit: kit({ top: 'flannel-red', bottoms: 'jorts-knee', shoes: 'work-boots' }), look: look({ skin: 2, hair: 'ponytail', hairColor: 'brown', height: 167 }) },
 };
 
 // ---- Jobs: none can be failed ----
@@ -31,7 +31,7 @@ export const JOBS3 = [
     ask: 'Four years! I came up to look for smoke, and I can’t get down. It’s steep, and that’s got no brakes. What would you put on it?',
     on: 'And I pull this, and it stops? That’s all it was? ... You go first. No. Me. No. Together.', go: 'Oh no. Oh yes. Oh no!',
     lines: ['It stops! Look, it stops! I’m doing it again!', 'That tree was small when I went up.', 'I had a radio. It only got the one song.', 'Who’s watching for smoke? A squirrel. He’s got the binoculars.', 'Is this fast? It feels fast!', 'I know every one of these trees from the top. They look different from the side.', 'What’s that smell? Is that toast?', 'There’s more houses! Who said they could do that?'],
-    done: 'Four years. I’m going to have a pie. The key’s under the mat up there, if you ever want to sleep in the sky.', pay: quest(14) },
+    done: 'The key’s under the mat up there, if you ever want to sleep in the sky.', pay: quest(14) },
 ];
 
 // ---- Lettie's brakes: you choose, and then you both find out ----

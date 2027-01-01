@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import * as world from '../world.js';
 import * as L from './leg.js';
+import * as four from './leg4.js';
 import * as five from './leg5.js';
+import { PLACES } from './shops.js';
 import { buildBike, disposeBike, fuse } from '../bikeMesh.js';
 import { buildStand, CLAMP } from '../itemMesh.js';
 import { person, live, act } from '../peopleMesh.js';
@@ -13,15 +15,15 @@ const ORDER = [['frame', 'fork', 'headset'], ['rims', 'hubs', 'cassette'], ['tyr
 
 // k: what play.js lends its helpers. fly(g, e, t): the kite, e of the way up.
 export function createCast(k) {
-  const { d, H, scene, props, folk, logSeat, fly, ridden, poseOf, junk, cone } = k;
-  let made = new Map(), hid = new Set(), front = null, lifted = null;
+  const { d, H, scene, props, folk, logSeat, fly, ridden, poseOf, junk, cone, pie } = k, dressed = name => L.FOLK[name] ?? Object.values(PLACES).flat().find(p => p.keep.name === name)?.keep;
+  let made = new Map(), hid = new Set(), out = new Set(), front = null, lifted = null;
   const make = (key, f) => { let o = made.get(key); if (!o) { made.set(key, o = f()); scene.add(o.g); } o.g.visible = true; return o; };
   const hideOne = o => { if (o?.visible) { o.visible = false; hid.add(o); } };
   const hidden = keys => { for (const [key, o] of props) if (keys.some(q => key.startsWith(q))) hideOne(o); };
   const C = {
     dt: 0.016,
     who(name, p) {
-      hideOne(folk.get(name)); const { g } = make(`p${name}`, () => ({ g: person(name === 'you' ? d.who() : L.FOLK[name]) })), at = p.see;
+      hideOne(folk.get(name)); const { g } = make(`p${name}`, () => ({ g: person(name === 'you' ? d.who() : dressed(name)) })), at = p.see;
       live(g, C.dt, { x: p.x, y: p.y ?? ground(p.x, p.z), z: p.z, face: p.a ?? 0, look: at ? [at.x, ground(at.x, at.z) + 0.6, at.z] : null, ...(p.sit ? { sit: 1, seat: 0.46 } : {}) });
     },
     act(name, what) { const o = made.get(`p${name}`); if (o) act(o.g, what); },
@@ -33,7 +35,7 @@ export function createCast(k) {
     fire() { const f = props.get('fire')?.userData.lit, T = performance.now() / 1000; if (f) { f.scale.set(1 + 0.1 * sin(T * 11), 1 + 0.18 * sin(T * 9.1) + 0.1 * sin(T * 17), 1); f.rotation.y = T * 1.7; } },
     kids: () => L.firstBike(H.pile?.[0] ?? 'w-porch-light'),
     lift(u) { const g = props.get('gift'); if (!g) return; lifted ??= { g, y: g.position.y }; g.position.y = lifted.y + 0.75 * u; g.visible = u < 0.98; },
-    bikeOf: who => who === 'Tilly' ? five.tillys(H, L.firstBike).build : who === 'Lyle' ? five.LYLES : L.bikeOf(H, who).build,
+    bikeOf: who => who === 'Tilly' ? five.tillys(H, L.firstBike).build : who === 'Lyle' ? five.LYLES : who === 'Una' ? four.unas(H.hub) : L.bikeOf(H, who).build,
     // You on your bike: { x, z, heading, v, foot, drop: how far its nose is down, without a front wheel }, or out of the picture (null).
     you(S, q, pedal = false) { S.you(q ? { ...q, y: ground(q.x, q.z) - 0.17 * (q.drop ?? 0), pitch: -0.32 * (q.drop ?? 0), pedal } : { x: d.you().x, y: -300, z: d.you().z, heading: 0 }); },
     yours(S, q) { C.you(S, { ...q, v: 0, foot: 1 }); },
@@ -51,7 +53,10 @@ export function createCast(k) {
     },
     kite(e, t) { const g = props.get('kite'); if (g) fly(g, e, t); },
     cone(p) { const o = make('cone', () => ({ g: cone() })), s = sin(p.a), c = cos(p.a); o.g.position.set(p.x + s * 0.34 - c * 0.2, ground(p.x, p.z) + 1.1, p.z + c * 0.34 + s * 0.2); },
-    end() { C.airy = false;
+    pie(p) { const o = make('pie', () => ({ g: pie() })), s = sin(p.a), c = cos(p.a); o.g.position.set(p.x + s * 0.42, ground(p.x, p.z) + 1.02, p.z + c * 0.42); },
+    keeper(name) { out.add(name); d.keeper(name, true); },           // whoever keeps a shop, when they have come out of it
+    dress: null, load(name) { const o = made.get(`r${name}`); if (o && !o.g.getObjectByName('load')) C.dress?.(o.g); },
+    end() { C.airy = false; for (const w of out) d.keeper(w, false); out.clear();
       for (const o of made.values()) if (o.bike) { scene.remove(o.g); disposeBike(o.g); } else junk(o.g);
       made = new Map(); for (const o of hid) o.visible = true; hid.clear(); if (front) { front.visible = true; front = null; } if (lifted) { lifted.g.position.y = lifted.y; lifted.g.visible = true; lifted = null; }
     },

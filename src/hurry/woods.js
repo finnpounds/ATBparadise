@@ -129,7 +129,7 @@ export function createWoods(k) {
   }
   function together() {
     const j = job('lookout'), way = rides.track(j.stand, j.to); say(j.who, j.go, 4); drop('letties');
-    k.escort({ way, from: j.stand, to: j.to, list: [{ who: j.who, build: L.letties(H.brakes) }], lines: j.lines.map(q => [j.who, q]), end() { k.apart(); pay(j, j.pay, [j.who, j.done]); } }); off = true;
+    k.escort({ way, from: j.stand, to: j.to, list: [{ who: j.who, build: L.letties(H.brakes) }], lines: j.lines.map(q => [j.who, q]), end() { k.apart(); k.film('lookout', () => pay(j, j.pay, [j.who, j.done])); } }); off = true;
   }
   let off = false;
   function lookout(dt, j) {

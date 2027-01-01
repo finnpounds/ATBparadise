@@ -117,7 +117,7 @@ export function createGlen(k) {
   };
   // All of it on the rack, one on the other: the flat things first, whatever order you gave them in.
   const loaded = pack => { const g = new THREE.Group(); let y = 0; for (const id of ['cheese', 'chair', 'accordion', 'kettle', 'kettle2', 'gnome', 'lamp', 'umbrella']) if (pack.includes(id)) { const [h, draw] = LOAD[id], o = flat(draw); o.position.set(0.02 * sin(y * 20), y, 0); o.rotation.y = id === 'accordion' ? 0.2 : 0; g.add(o); y += id === 'chair' ? h + 0.02 : h; } return g; };
-  const dress = b => { const g = loaded(H.pack ?? []); g.position.set(0, 0.8, -0.56); g.name = 'load'; b.add(g); };
+  const dress = k.cast.dress = b => { const g = loaded(H.pack ?? []); g.position.set(0, 0.8, -0.56); g.name = 'load'; b.add(g); };
   function hubs() {
     const j = job('una'); if (H.hub || d.menuUp() || !near(j.at, 14)) return; lookAt(j.stand, 0.6, 3.2, 0.4);
     d.menu('Spin one, and listen', L.hubsFor().map(o => ({ label: `${H.spun === o.id ? 'That one: ' : 'Spin the '}${L.nameOf(o)}`, note: H.spun === o.id ? 'Put it on her bike' : o.id === 'onyx-vesper' ? 'It might be broken' : 'Give it a flick', go() {
@@ -132,7 +132,7 @@ export function createGlen(k) {
   let off = false;
   function away() {
     const j = job('una'), way = rides.track(j.stand, j.to); say(j.who, j.go, 4); drop('unas'); off = true;
-    k.escort({ way, from: j.stand, to: j.to, list: [{ who: j.who, build: L.unas(H.hub), dress }], lines: j.lines.map(q => [j.who, q]), end() { k.apart(); pay(j, j.pay, [j.who, j.done]); off = false; } });
+    k.escort({ way, from: j.stand, to: j.to, list: [{ who: j.who, build: L.unas(H.hub), dress }], lines: j.lines.map(q => [j.who, q]), end() { k.apart(); k.film('una', () => { H.gone = 1; pay(j, j.pay); off = false; }); } });
   }
   function una(dt, j) {
     const s = J('una'), gone = s === 'done', at = gone ? j.there : j.at; if (gone && !H.gone && !near(j.there, 80)) { H.gone = 1; d.save(); }      // round the world she goes, when you look away
