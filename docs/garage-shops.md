@@ -63,7 +63,7 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   as they were when you rode up. Racks and bags in the four newer places had no price (NaN), which also broke what a buyer paid for a racked
   bike: they now cost as cargo. Nothing placed moved. Prices not felt by Finn.
 - Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
-  stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
+  stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I opens parts anywhere, and the Shop tab is on them only here (screens.md, 2027-01-01).
 - Shops, people and story (Finn, 2026-12-18: "missions and story mode... challenges... a bike shop where you can buy newer parts and
   groupsets, a bike co-op with old parts... more NPC's... ones who want bikes... your own garage"). The town's workshop (`WORKSHOPS[0]`)
   is a co-op (`kind: 'coop'`): eight used parts from before 2000 (or undated), cheap. A bike shop (`kind: 'shop'`, appended after the
