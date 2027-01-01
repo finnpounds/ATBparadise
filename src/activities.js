@@ -7307,7 +7307,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       const id = madeId(design), g = DISCS[id];
       if (owned()) { toast('You have that very disc already. Change something.', 3); return; }
       if (state.caps < g.price) { toast(`${g.price} caps: you have ${state.caps}.`, 2.5); return; }
-      state.caps -= g.price; gear.discs.push(id); gear.disc = id; if (gear.warp) gear.warp = false; if (afoot) gear.hand = 'disc'; sound.thunk?.(); save();
+      state.caps -= g.price; gear.discs.push(id); gear.disc = id; if (gear.warp) gear.warp = false; gear.hand = 'disc'; sound.thunk?.(); save();
       bench.press(() => { sound.pickup?.(); toast(`Your own disc: ${g.mold}, ${g.flight}. It's the one in your hand now.`, 5); getOn(); });
     };
     bench.clear();
