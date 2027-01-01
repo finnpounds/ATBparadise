@@ -192,6 +192,7 @@ const BURST_FULL = 8, BURST_OUT = 12;   // m/s: all of the burst up to here, non
 const CARVE = 0.35;     // a push of the legs (stand) in a leaned-over turn drives the bike out of it: the share of the turn's g it gives, once a turn
 const PRELOAD = 1.1;    // a hop in the third of a second after pressing stand comes off squashed legs, this much faster
 const LATE = 0.13;      // s after riding off a lip that a hop still goes
+const BAR_UP = 0.15, BAR_MOST = 1.1;       // rad of wheelie: R1 is a barspin with the front wheel up at least this far, and the front goes back no further than the second while the hands are off
 const BAR_TIME = 0.42, TAIL_TIME = 0.56;   // s one barspin and one tailwhip take
 const SPIN_MORE = 0.6;  // past the first half turn a held spin winds up by this share: a 360 in about 1.1 s of air, a 180 as it was
 const BONK = 0.55, BONK_UP = 2.6;   // pushing off a trunk or a wall in the air: the share of the speed into it that comes back, and the m/s upward
@@ -236,7 +237,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     stall: '', stallT: 0, stallLean: 0, stallRate: 0, stallY: 0,   // perched on a log or rock with the brakes on: which stall (its name), for how long, and the balance
     fakie: false, flip: 0, fakieRun: 0, spun: 0,   // rolling backwards (heading is then the way it rolls, and the bike is drawn turned by flip); metres ridden so; how far it has spun this jump (rad)
     flipOver: 0, overRate: 0, flipDir: 0, flipLast: 0, flipAsk: 0, flipped: 0, snap: false,   // a flip: how far over the bike has turned (rad, + a backflip) and how fast; which way, 1 back, -1 front, 0 none; seconds it has been asked for; whole ones this jump
-    pose: '', poseWay: 1, twirl: '', twirlNext: '', twirlAt: 0, twirlWay: 1, bars: 0, tails: 0, combo: [], bonked: false, bonk: 0, spinDone: false,   // a no-hander and the like, held now; a barspin or tailwhip on its way (0 to 1) and how many this jump; what else was landed along with b.trick; pushed off a trunk; the spin has settled
+    pose: '', poseWay: 1, twirl: '', twirlNext: '', twirlAt: 0, twirlWay: 1, barFloor: 0, bars: 0, tails: 0, combo: [], bonked: false, bonk: 0, spinDone: false,   // a no-hander and the like, held now; a barspin or tailwhip on its way (0 to 1) and how many this jump; what else was landed along with b.trick; pushed off a trunk; the spin has settled
     footOff: 0, footOut: false,   // a foot off the pedal in the air: for how long, and whether it is out now
     airTip: 0, airArmed: false, fwdFor: 0, fwdFresh: true, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; how long it has been held forward (s), and whether that was only just before take-off (FRESH); metres rolled on the front wheel; how far the bike has pivoted on its back wheel
     endo: false, noseSpin: 0, noseTurned: 0, noseStill: 0, pivotFrom: null, noseArm: false, noseFwd: false, noseHop: false, noseHops: 0, pivotHeld: false,   // up on the front wheel with the back swinging (see ENDO): how fast (rad/s), how far it has turned so while rolling, how long it has balanced at a stop (s), the stick pushed forward with the lever in, to stay up, in a hop off the front wheel, how many, and the stick not let go since the back came down
@@ -519,8 +520,16 @@ export function stepBike(b, input, dt, world) {
   if (F.play && input.shift && !b.shut?.[input.shift > 0 ? 'bar' : 'tail'] && !b.grounded && (b.hopped || b.aloft > 0.25) && !b.looped) {
     const kind = input.shift > 0 ? 'bar' : 'tail', time = kind === 'bar' ? BAR_TIME : TAIL_TIME;
     if (b.twirl) b.twirlNext = kind;
-    else if (!(T.tow && kind === 'tail') && airFor(b, time, world)) { b.twirl = kind; b.twirlAt = 0; b.twirlWay = Math.sign(input.steer || 0) || 1; }
+    else if (!(T.tow && kind === 'tail') && airFor(b, time, world)) { b.twirl = kind; b.twirlAt = b.barFloor = 0; b.twirlWay = Math.sign(input.steer || 0) || 1; }
     if (b.twirl) input = { ...input, shift: 0 };
+  }
+  // In a wheelie or a manual too (Finn, 2027-01-01: "You should be able to bar spin by tapping R1 when you wheelie"): the front wheel is off the ground, so the bars are free to go round.
+  // The front never drops below where it was (barFloor) till they are back in the hands. Pressed again while they turn is one more. L1 is still a gear.
+  if (b.twirl && b.grounded && (b.wheelie < 0.05 || b.looped || input.walk)) { b.twirl = b.twirlNext = ''; b.twirlAt = b.bars = 0; }   // set down somewhere else, thrown off or stepped off
+  if (F.play && input.shift > 0 && (b.grounded || !b.hopped && b.aloft <= 0.25) && b.wheelie > BAR_UP && !b.shut?.bar && !b.fakie && !b.around && !b.stall && !b.looped && !input.walk) {
+    if (b.twirl) { if (!b.bars) b.twirlNext = 'bar'; }
+    else { b.twirl = 'bar'; b.twirlAt = 0; b.twirlWay = Math.sign(input.steer || 0) || 1; b.barFloor = Math.min(b.wheelie, 0.3); }
+    input = { ...input, shift: 0 };
   }
   if (input.shift || input.shiftFront) {
     b.auto = false;
@@ -624,6 +633,17 @@ export function stepBike(b, input, dt, world) {
     b.wheelie = Math.max(0, b.wheelie + b.wheelieRate * dt);
     if (b.wheelie === 0) b.wheelieRate = 0;
   } else if (!b.grounded) { b.wheelieRate = 0; b.wheelie = Math.max(0, b.wheelie - dt); }
+  if (b.twirl && b.barFloor && !b.hopped) {             // a barspin with the front up, also where a bump has the back wheel off the ground for a moment
+    const held = Math.max(b.barFloor, Math.min(BAR_MOST, b.wheelie));
+    if (held !== b.wheelie) { b.wheelie = held; b.wheelieRate = 0; }
+  }
+  if (b.twirl && b.grounded) {
+    b.twirlAt += dt / BAR_TIME;
+    if (b.twirlAt >= 1) {
+      b.bars++; b.twirlAt = 0; b.twirl = b.twirlNext; b.twirlNext = '';
+      if (!b.twirl) { if (b.trick) b.combo = [...b.combo, b.trick]; b.trick = b.bars > 1 ? 'Double barspin!' : 'Barspin!'; b.bars = 0; }
+    }
+  }
   if (b.wheelie > 1.25) { b.wheelie = b.wheelieRate = 0; b.looped = 1.5; b.crash = 'looped out!'; b.vx *= 0.4; b.vz *= 0.4; vf *= 0.4; }
   // Grabbing a fistful of front brake on a steep descent sends the rider over the bars.
   if (front > 0.95 && b.pitch < -0.22 && vf > 5 && b.grounded && !b.looped) { b.looped = 1.5; b.crash = 'over the bars!'; b.vx *= 0.3; b.vz *= 0.3; vf *= 0.3; }
@@ -1333,8 +1353,9 @@ export function stepBike(b, input, dt, world) {
     const won = [], did = n => { if (b.trick) won.push(b.trick); b.trick = n || ''; };   // everything done in this jump: they are all paid, the last of them as b.trick and the rest in b.combo
     did();
     if (b.bonked) did('Bonk!');
-    if (b.twirl && b.twirlAt > 0.8) { if (b.twirl === 'bar') b.bars = (b.bars || 0) + 1; else b.tails = (b.tails || 0) + 1; }   // as good as round
-    if (b.bars) did(b.bars > 1 ? 'Double barspin!' : 'Barspin!');
+    const on = b.twirl === 'bar' && b.barFloor && b.wheelie > 0.05 && !b.looped && !input.walk;   // begun in a wheelie and only bumped off the ground, or hopped: the bars go on round
+    if (!on && b.twirl && b.twirlAt > 0.8) { if (b.twirl === 'bar') b.bars = (b.bars || 0) + 1; else b.tails = (b.tails || 0) + 1; }   // as good as round
+    if (b.bars && !on) did(b.bars > 1 ? 'Double barspin!' : 'Barspin!');
     if (b.tails) did(b.tails > 1 ? 'Double tailwhip!' : 'Tailwhip!');
     if (!input.walk) for (const n of ['No-hander!', 'Superman!', 'Can-can!']) if (b.poses?.[n] > 0.25) did(n);
     did();
@@ -1370,7 +1391,8 @@ export function stepBike(b, input, dt, world) {
     b.trick = won.pop() || ''; b.combo = b.looped ? [] : won;
     if (b.looped) b.trick = '';
     else if (b.trick && F.play) b.reserve = Math.min(RESERVE * (b.lungs ?? 1), b.reserve + REST * (1 + won.length));
-    b.twirl = b.twirlNext = b.pose = ''; b.twirlAt = b.bars = b.tails = 0; b.poses = null; b.bonked = b.spinDone = false;
+    if (!on || b.looped) { b.twirl = b.twirlNext = ''; b.twirlAt = b.bars = 0; }
+    b.pose = ''; b.tails = 0; b.poses = null; b.bonked = b.spinDone = false;
     b.flipDir = b.overRate = b.flipAsk = b.flipped = 0; b.snap = false;
     b.table = 0; b.tableMost = 0; b.whipMost = 0; b.spun = 0; b.aloft = 0;
     // Landed on a log or a rock (a wheel, or the bike's middle) with both brakes on: a stall. Which wheel is on it names it;
