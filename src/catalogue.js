@@ -841,7 +841,7 @@ export const PARTS = {
   ],
 
   // speeds: rear clicks (0 for friction only); front: front positions; pull must match the rear
-  // derailleur's; friction: can shift without clicks, so it works with anything (more slowly).
+  // derailleur's; friction: can shift without clicks, so it works with nearly anything (more slowly; FEEL below).
   // bar: 'flat' clamps to flat and swept bars, 'drop' to drop bars, 'any' plugs into a bar end or sits on the down tube.
   // Written down in pairs, as they are sold; each is two parts on the bike, a rear one here and a front one in frontShifter (below).
   shifters: [
@@ -2103,6 +2103,10 @@ const MIXES = { dynasys: ['dynasys11'], dynasys11: ['dynasys', 'shimano12'], shi
 export const samePull = (a, b) => a === b || !!MIXES[a]?.includes(b);
 // How many teeth past its rated biggest cog a derailleur still reaches, with the screw that holds it off the cogs turned in. 4 is a guess (Finn, 2027-01-01: "more comparability ... but not too much more"); it was 2.
 export const PAST = 4;
+// And with a friction lever (Finn, 2027-01-01: "I more so want the friction shifters to have wider compatibility with derailleurs than their indexed click shift equivalents"). Hung that low, on a long B-screw or a hanger
+// extender, a derailleur is too far from the cogs to click well, but a hand can trim it. FEEL: teeth past its biggest cog. TRIM: teeth a big ring may be over or under what a front derailleur is shaped for, as a friction lever
+// moves the cage by as little as you like (sheldonbrown.com/front-derailers.html: mismatched ones can be fine with friction). Finn: 8 "is even a little much"; 6 is the coordinator's pick.
+export const FEEL = 6, TRIM = 6;
 const an = words => `${/^(8|11|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
 export function gearing(p) {
   const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes, hubs: hubs0 } = p, notes = [];
@@ -2119,7 +2123,8 @@ export function gearing(p) {
       notes.push(`${stays}: the chain stays on the ${rings[0]} ring`);
     } else {
       const top = rings[rings.length - 1], lost = [];
-      if (top < fd.top[0] || top > fd.top[1]) {
+      const trim = fs.index ? 0 : TRIM, most = fs.index ? fs.front : 3;   // a friction lever has no positions to run out of: 2 rings or 3
+      if (top < fd.top[0] - trim || top > fd.top[1] + trim) {
         shift *= 0.9;
         notes.push(`The front derailleur is shaped for ${fd.top[0]}–${fd.top[1]} big rings, not ${top}: front shifts are rough`);
       }
@@ -2127,8 +2132,8 @@ export function gearing(p) {
         shift *= 0.85;
         notes.push(`A clicking ${fd.road ? 'mountain' : 'road'} front shifter pulls the wrong amount of cable for a ${fd.road ? 'road' : 'mountain'} front derailleur: the chain rubs (a friction one, a thumb, bar-end or down tube shifter, works)`);
       }
-      while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity || rings.length > fs.front)) lost.push(rings.shift());
-      if (lost.length) notes.push(rings.length === fs.front && cranks.rings.length > fs.front ? `The front shifter has ${fs.front} positions: the ${lost.join(' and ')} ring goes unused` : `The ${lost.join(' and ')} ring${lost.length > 1 ? 's are' : ' is'} out of the front derailleur's reach`);
+      while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity || rings.length > most)) lost.push(rings.shift());
+      if (lost.length) notes.push(rings.length === most && cranks.rings.length > most ? `The front shifter has ${fs.front} positions: the ${lost.join(' and ')} ring goes unused` : `The ${lost.join(' and ')} ring${lost.length > 1 ? 's are' : ' is'} out of the front derailleur's reach`);
       if (tensioner && rings[rings.length - 1] - rings[0] > rd.capacity) {
         const out = rings.filter(r => rings[rings.length - 1] - r > rd.capacity);
         rings = rings.filter(r => !out.includes(r));
@@ -2155,19 +2160,19 @@ export function gearing(p) {
       cogs = [middle(cogs)];
       notes.push(rd.id === 'none' ? `No rear derailleur: one cog only, the ${cogs[0]}` : tensioner ? `A chain tensioner doesn't shift: one cog only, the ${cogs[0]}` : `No rear shifter: stuck on the ${cogs[0]} cog`);
     } else {
-      const far = cogs.filter(c => c > rd.maxCog + PAST);
+      const reach = rd.maxCog + (sh.friction ? FEEL : PAST), low = cogs[0] > rd.maxCog + PAST, far = cogs.filter(c => c > reach);
       if (far.length) {
-        cogs = cogs.filter(c => c <= rd.maxCog + PAST);
+        cogs = cogs.filter(c => c <= reach);
         notes.push(`The rear derailleur can't reach the ${far.join(' or ')} cog`);
       }
       if ((rings[rings.length - 1] - rings[0]) + (cogs[0] - cogs[cogs.length - 1]) > rd.capacity) notes.push('The chain hangs a little loose in the small ring with the smallest cogs. It rides fine');   // over its capacity: a quiet word, not one of goeson.js's BAD (Finn, 2027-01-01)
       if (!sh.speeds) {
         lever = sh.ratchet ? 'ratchet' : 'friction';
         shift *= 0.8;
-        notes.push('Friction shifting: works with anything, but you find each gear by feel');
-      } else if (!samePull(sh.pull, rd.pull) || sh.speeds !== n || (sh.pull === 'cues') !== (cs.spacing === 'linkglide')) {
+        notes.push('Friction shifting: goes with nearly any derailleur and cassette, but you find each gear by feel');
+      } else if (!samePull(sh.pull, rd.pull) || sh.speeds !== n || (sh.pull === 'cues') !== (cs.spacing === 'linkglide') || low && sh.friction) {
         const what = !samePull(sh.pull, rd.pull) ? `${An(PULL[sh.pull])} shifter pulls the wrong amount of cable for ${an(PULL[rd.pull])} derailleur`
-          : sh.speeds !== n ? `${An(`${sh.speeds}-speed`)} shifter on ${n} cogs` : cs.spacing ? 'CUES cogs stand farther apart than this shifter clicks' : 'A CUES shifter clicks for CUES cogs, which stand farther apart than these';
+          : sh.speeds !== n ? `${An(`${sh.speeds}-speed`)} shifter on ${n} cogs` : cs.spacing && sh.pull !== 'cues' ? 'CUES cogs stand farther apart than this shifter clicks' : low && sh.friction ? `The ${cogs[0]} cog hangs the derailleur too low to click well` : 'A CUES shifter clicks for CUES cogs, which stand farther apart than these';
         if (sh.friction) { shift *= 0.8; lever = sh.ratchet ? 'ratchet' : 'friction'; notes.push(`${what}: shifting in friction mode`); }
         else if (sh.pull === rd.pull && sh.pull === 'shimano' && sh.speeds + n === 15) {   // 7 and 8: about a quarter of a millimetre out a click
           shift *= 0.7;
@@ -2250,8 +2255,8 @@ export function detail(slot, p, build) {
     rearMech: () => p.kind === 'tensioner' ? [p.year, p.capacity ? `one cog, and rings up to ${p.capacity} teeth apart` : 'one cog, one ring'] : [p.year, `up to ${p.maxCog} teeth`, PULL[p.pull]],
     cassette: () => p.cogs.length === 1 ? [p.year, p.kind === 'fixed' ? 'fixed' : p.kind === 'freewheel' ? 'freewheel' : 'single cog', `${p.cogs[0]} teeth`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`] : [p.year, `${p.cogs.length}-speed`, `${p.cogs[0]}–${p.cogs[p.cogs.length - 1]}`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`],
     chain: () => [p.year, p.speeds === 1 ? 'single speed' : p.speeds === 8 ? '5–8-speed' : `${p.speeds}-speed`],
-    shifters: () => [p.year, p.speeds ? `${p.speeds}-speed ${PULL[p.pull]}` : 'friction', p.speeds && p.friction ? 'friction mode' : null, WHERE[p.type] ?? p.type],
-    frontShifter: () => [p.year, p.index ? `clicks between ${p.front} rings` : 'friction, for 2 or 3 rings', WHERE[p.type] ?? p.type],
+    shifters: () => [p.year, p.speeds ? `${p.speeds}-speed ${PULL[p.pull]}` : 'friction: nearly any derailleur', p.speeds && p.friction ? 'or friction: nearly any derailleur' : null, WHERE[p.type] ?? p.type],
+    frontShifter: () => [p.year, p.index ? `clicks between ${p.front} rings` : 'friction: 2 or 3 rings, nearly any derailleur', WHERE[p.type] ?? p.type],
     brakes: () => [p.year, { v: 'V-brake', 'mini-v': 'mini V-brake', canti: 'cantilever', disc: p.hydraulic ? 'hydraulic disc' : 'cable disc' }[p.type],
       p.type === 'disc' && !p.hydraulic ? `${p.pull} pull` : null],
     rotors: () => [p.year, `${p.size} mm`, p.mount === 'centerlock' ? SPLINED : '6-bolt'],
