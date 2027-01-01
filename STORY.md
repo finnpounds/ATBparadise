@@ -2988,7 +2988,7 @@ To the last train.
 
 ### 174. Does anybody mind? `last.under`
 
-The line goes under water four times, up into summer, spring, winter, last fall. Everybody else is gone. You stop at a lamp, and Wren gets on. You cross her off the envelope.
+The line goes under water twice, half a year each time: up into April, and into last October. Everybody else is gone. You stop at a lamp, and Wren gets on. You cross her off the envelope.
 
 Heard: Conductor, Pim, Wren.
 
@@ -3162,7 +3162,7 @@ Pays off: the summer she has never seen past (ball.close).
 
 ### 181. From the grass `homeward.grass`
 
-The first evening again, from the long grass. You put the lamps on. You ride out of the puddle. It is empty now, and it is the way home.
+The first evening again, from the long grass. You put the lamps on. You ride out of the puddle. It is empty now, and it is the way home: April is in it, and home is the one after.
 
 Heard: Wren, Somebody.
 
@@ -3183,14 +3183,14 @@ Pays off: dusk.lamps; the “Shh”.
 > **You:** Three.  
 > ▸ *Go to the puddle*  
 > **Wren:** It’s raining in there.  
-> **You:** It’s raining at home.  
+> **You:** That’s April. Home’s the one after.  
 > **Wren:** How do I get in?  
 > **You:** Get on the bike.  
 > ▸ *Get on*
 
 ### 182. Two on a bike `homeward.through`
 
-Home, two on a bike.
+Two on a bike, and two puddles: up into April, and in again, home.
 
 > ◎ Home
 
