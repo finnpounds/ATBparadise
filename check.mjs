@@ -10091,6 +10091,29 @@ if (!process.env.MAP) {
   console.log(`Joints: ${worn.length} tops, coats and trousers, every joint closed.`);
   expect(!bad.length, `joints left open: ${bad.slice(0, 6).join('; ')}`);
 }
+// Your own middle in first person on the bike (Finn, 2027-01-01: "legs need to extend down a little bit more in first person mode. It's still disembodied legs effect"): from the waist of
+// your shorts to under your eyes, its end never in the picture, whichever way you look and however far the front wheel is up. And out of the picture altogether on level ground.
+if (!process.env.MAP) {
+  await drawn();
+  const THREE = await import('three'), { buildBike, poseBike, seenByYou, disposeBike } = await import('./src/bikeMesh.js'), { PRESETS } = await import('./src/catalogue.js'), { FP } = await import('./src/riding.js');
+  const bad = [], cam = new THREE.PerspectiveCamera(FP.fov, 16 / 9, 0.05, 100), p = new THREE.Vector3(); let views = 0;
+  for (const height of [160, 178, 195]) {
+    const who = { kit: {}, look: { height } }, bike = buildBike(Object.values(PRESETS)[0], { who }); seenByYou(bike, true, who);
+    const { mesh } = bike.userData.middle, P = mesh.geometry.attributes.position, ring = 17, seen = from => { let n = 0; for (let i = from; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld).project(cam); if (Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1) n++; else if (Number.isNaN(p.x)) bad.push('not a number'); } return n; };
+    for (const [name, b] of Object.entries({ level: {}, standing: { stand: 1 }, wheelie: { wheelie: 0.5 }, 'high wheelie': { wheelie: 0.9 }, air: { grounded: false, pitch: 0.4 }, tailwhip: { grounded: false, pitch: 0.3, twirl: 'tail', twirlWay: 1, twirlAt: 0.4 }, flip: { grounded: false, flipOver: 2 }, fakie: { flip: Math.PI } })) for (const yaw of b.flipOver ? [0] : [0, 0.8, -1.6, 3.1]) {
+      bike.userData.looks = yaw;
+      const st = { x: 0, y: 0, z: 0, heading: 0.7, steer: 0, lean: 0, pitch: 0, wheelie: 0, nose: 0, crank: 0.6, stand: 0, vx: 0, vz: 0, vy: 0, grounded: true, cog: 0, ring: 0, table: 0, drift: 0, ...b }; for (let i = 0; i < 40; i++) poseBike(bike, st, false, 1 / 30);
+      bike.updateMatrixWorld(true); bike.userData.eye.getWorldPosition(cam.position); const a = 0.7 + yaw, d = Math.cos(FP.pitch);
+      cam.lookAt(cam.position.x + Math.sin(a) * d, cam.position.y + Math.sin(FP.pitch), cam.position.z + Math.cos(a) * d); if (b.flipOver) cam.rotateX(b.flipOver); cam.updateMatrixWorld(true); views++;
+      if (seen(P.count - ring)) bad.push(`${name}, looking ${yaw}: the end of your middle is in the picture`);
+      if (!yaw && (name === 'level' || name === 'standing') && seen(0)) bad.push(`${name}: your middle is in the way`);
+      if (!yaw && name === 'high wheelie' && !seen(0)) bad.push(`${name}: nothing above the legs`);
+    }
+    seenByYou(bike, false, who); if (bike.userData.middle || mesh.parent) bad.push('your middle stays on in third person'); disposeBike(bike);
+  }
+  console.log(`First person on the bike: your middle joins the legs in ${views} views, its end never seen.`);
+  expect(!bad.length, `first person on the bike: ${bad.slice(0, 6).join('; ')}`);
+}
 // People you meet (Finn, 2026-12-22: "solid animations"): a rider's last metres to a hangout, off the bike, back on and away, with no
 // jumps; and the figure they are drawn as poses with real numbers through every gesture. The same on every map.
 if (!process.env.MAP) {

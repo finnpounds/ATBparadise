@@ -70,6 +70,34 @@ export function makeArmParts(parent, { skin, cloth = null, sleeve = cloth ? 1 : 
   };
 }
 
+// Your own middle on the bike, in your shirt: from inside the waist of your shorts to a point under your eyes, which is never in the picture. Without it the legs
+// stopped at the saddle with nothing above them whenever the front wheel came up (Finn, 2027-01-01: "It's still disembodied legs effect").
+// [metres along it, half across, half through (178 cm tall)]: a hem turned in, hanging over the waist. The sizes are guesses by eye.
+const MIDDLE = [[0.064, 0.12, 0.085], [0.05, 0.144, 0.108], [0.09, 0.141, 0.106], [0.15, 0.136, 0.102], [0.25, 0.132, 0.098]], SIDES = 17;
+export function makeMiddle(parent, material) {
+  const rows = MIDDLE.length + 1, pos = new Float32Array(rows * SIDES * 3), g = new THREE.BufferGeometry(), idx = [];
+  for (let r = 0; r + 1 < rows; r++) for (let i = 0; i + 1 < SIDES; i++) { const a = r * SIDES + i, b = a + 1; idx.push(a, b, a + SIDES, b, b + SIDES, a + SIDES); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length), 3)); g.setIndex(idx);
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: rows * SIDES }, (_, n) => [n % SIDES / (SIDES - 1), Math.floor(n / SIDES) / rows]).flat(), 2));
+  const mesh = new THREE.Mesh(g, material); mesh.frustumCulled = false; mesh.receiveShadow = true; parent.add(mesh);
+  return {
+    mesh,
+    // waist: the middle of it; across: to the left; spine: up the back from there; to: the point under your eyes; k: your size.
+    lay(waist, across, spine, to, k) {
+      const long = U.copy(to).sub(waist).length() || 1; U.divideScalar(long); P.copy(waist);
+      for (let r = 0, was = 0; r < rows; r++) {
+        const [t, w, h] = MIDDLE[r] ?? [long / k, 0.12, 0.09], turn = Math.min(1, Math.max(0, (t - 0.05) / 0.16));
+        Y.copy(spine).lerp(U, turn).normalize(); P.addScaledVector(Y, (t - was) * k); was = t; if (r === rows - 1) P.copy(to);
+        X.copy(across).addScaledVector(Y, -across.dot(Y)).normalize(); Z.crossVectors(X, Y);
+        for (let i = 0, j = r * SIDES * 3; i < SIDES; i++, j += 3) { const a = i / (SIDES - 1) * 2 * Math.PI, x = Math.sin(a) * w * k, z = Math.cos(a) * h * k; pos[j] = P.x + X.x * x + Z.x * z; pos[j + 1] = P.y + X.y * x + Z.y * z; pos[j + 2] = P.z + X.z * x + Z.z * z; }
+      }
+      g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+      const N = g.attributes.normal; for (let r = 0; r < rows; r++) { const a = r * SIDES, b = a + SIDES - 1; X.fromBufferAttribute(N, a).add(Y.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, X.x, X.y, X.z); N.setXYZ(b, X.x, X.y, X.z); }   // no seam where it closes
+    },
+    dispose() { mesh.removeFromParent(); g.dispose(); },
+  };
+}
+
 const EASY = 0.47;                                        // as far as a hand goes from its shoulder before you lean after it: the elbow keeps a bend
 // The elbow between a shoulder and the heel of a hand, bent toward `pole`. Out of reach, the shoulder is moved nearer first (it comes back moved).
 const W = V(0, 0, 0);
@@ -82,7 +110,7 @@ export function bend(shoulder, heel, pole) {
 export function worn(state) {
   const kit = state.kit ?? {}, over = (kit.layer ?? 'on') === 'on' && CLOTH[kit.over]?.sleeve ? CLOTH[kit.over] : null, top = over ?? CLOTH[kit.top], glove = CLOTH[kit.hands], lam = color => new THREE.MeshLambertMaterial({ color });
   const skin = lam(SKIN[state.look?.skin ?? 2] ?? SKIN[2]), palm = glove?.color != null ? lam(glove.color) : skin, cloth = top?.sleeve ? clothMaterial(top) : null;
-  return { arm: { skin, cloth, sleeve: top?.sleeve ?? 0, coat: !!over, glove: palm === skin ? null : palm, trim: cloth && top.trim != null ? clothMaterial(top, true) : cloth ?? undefined }, hand: [palm, glove?.kind === 'fingerless' ? skin : palm], key: [kit.top, kit.over, kit.layer, kit.hands, state.look?.skin].join() };
+  return { arm: { skin, cloth, sleeve: top?.sleeve ?? 0, coat: !!over, glove: palm === skin ? null : palm, trim: cloth && top.trim != null ? clothMaterial(top, true) : cloth ?? undefined }, hand: [palm, glove?.kind === 'fingerless' ? skin : palm], body: cloth ?? (top?.color != null ? clothMaterial(top) : skin), key: [kit.top, kit.over, kit.layer, kit.hands, state.look?.skin].join() };
 }
 // A shoulder in the space of your own eyes (x right, y up, looking along -z) for that side: 1 the left.
 export const beside = (s, v) => v.set(-s * SHOULDER[0], SHOULDER[1], -SHOULDER[2]);
