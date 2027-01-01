@@ -3626,7 +3626,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(!state.owned.drivetrain && state.owned.rearMech['shimano-xtr-m950-rd'] === 0.4 && state.owned.chain['shimano-hg-chain'] === 0.55 && b.rearMech === 'shimano-xtr-m950-rd' && b.cassette === 'shimano-hg-8-11-30'
     && Object.keys(SLOTS).every(s => s === 'paint' || b[s] === 'none' || b[s] in state.owned[s]) && !why('cassette', PARTS.cassette.find(c => c.id === b.cassette), b), 'an old save does not carry over');
   expect(state.caps === 29 && !('kits' in state) && state.lube === 1, `an old save's tune-up kits should come back as caps, and Hal's first job have its oil: ${state.caps} caps, ${state.kits} kits, ${state.lube} oil`);
-  // A save from when shifters came as a pair: the front one comes with it, on the bike, on a kept one, spare and in the bin.
+  // A save from when shifters came as a pair: the front one comes with it, on the bike, on a kept one, spare and in the parts bin there was then, which is emptied into your parts.
   const G = await import('./src/garage.js'), pairs = structuredClone(state), kept = normalise({ ...STOCK, shifters: 'shimano-xt-m735-shifters' });
   for (const o of [pairs.owned, pairs.build, kept]) delete o.frontShifter;
   Object.assign(pairs, { off: undefined, dupes: [['shifters', 'shimano-xt-m735-shifters', 0.3]], bin: { shifters: { 'sram-esp-9-shifters': 0.6 } },
@@ -3634,7 +3634,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   globalThis.localStorage = { getItem: () => JSON.stringify(pairs), setItem() {}, removeItem() {} };
   const { state: now } = await import('./src/game.js?pairs');
   expect(now.build.frontShifter === `${now.build.shifters}-front` && now.owned.frontShifter[now.build.frontShifter] === now.owned.shifters[now.build.shifters] && G.whole(now.garage[0]) && now.garage[0].build.frontShifter === 'shimano-xt-m735-shifters-front'
-    && now.owned.frontShifter['shimano-xt-m735-shifters-front'] && now.bin.frontShifter?.['sram-esp-9-shifters-front'] === 0.6, 'an old save\'s shifters lose their front ones');
+    && now.owned.frontShifter['shimano-xt-m735-shifters-front'] && now.owned.frontShifter['sram-esp-9-shifters-front'] === 0.6 && now.owned.shifters['sram-esp-9-shifters'] === 0.6 && !Object.keys(now.bin).length, 'an old save\'s shifters lose their front ones, or its bin is not emptied');
 }
 
 // Recently acquired: each part taken in goes on the end of the list once, a groupset as its parts,
@@ -3945,42 +3945,45 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(lone > 0 && !no && !unowned.length && sameAsRig && back && JSON.stringify(st.owned) === kept && kept !== before && G.worth(st.garage[0]) > 0, `the garage does not keep bikes right ${no} ${unowned}`);
   G.swap(st, 0);
 
-  // The shed's parts bin: every spare goes in and comes back out as it was; the parts on the bike and shared hardware stay out.
+  // The parts bin there was at home (gone 2027-01-01): whatever an old save has in it is yours again on loading, each copy kept, in free build too.
   for (const s of ['frame', 'tyres', 'saddle']) { const other = PARTS[s].find(q => q.id !== st.build[s] && q.id !== 'none'); st.owned[s][other.id] = 0.6; }
-  const owned0 = JSON.stringify(st.owned), spareN = G.spares(st).length;
-  for (const [s, id] of G.spares(st)) G.toBin(st, s, id);
-  const binnedN = G.binned(st).length, onBike = Object.keys(SLOTS).every(s => s === 'paint' || st.build[s] === 'none' || st.build[s] in st.owned[s]);
-  const refused = G.toBin(st, 'frame', st.build.frame) || G.toBin(st, 'ringBolts', st.build.ringBolts);
-  for (const [s, id] of G.binned(st)) G.fromBin(st, s, id);
-  const sameBack = JSON.stringify(st.owned) === owned0 && !G.binned(st).length;
+  const { emptyBin } = await import('./src/spares.js'), spareN = G.spares(st).length, binFails = [];
+  for (const free of [false, true]) {
+    const old = structuredClone({ ...st, free, dupes: [], bin: {} }), all = s => [...Object.entries(s.owned).filter(([q]) => G.pile(q) === q).flatMap(([q, ids]) => Object.entries(ids).map(([id, c]) => `${q}|${id}|${c}`)), ...s.dupes.map(q => q.join('|'))].sort().join();
+    old.owned.shiftHousing = old.owned.brakeHousing; for (const q of BAGS) old.owned[q] = old.owned.cargo;
+    const was = all(old), moved = G.spares(old);
+    for (const [q, id, c] of moved) { (old.bin[q] ??= {})[id] = c; delete old.owned[q][id]; }
+    const n = emptyBin(old); if (n !== moved.length || all(old) !== was) binFails.push('a part lost or changed');
+    old.bin = { saddle: { [old.build.saddle]: 0.3 } }; const c = old.owned.saddle[old.build.saddle]; emptyBin(old);      // a second copy of one you have
+    if (old.owned.saddle[old.build.saddle] !== c || old.dupes.length !== 1 || old.dupes[0][2] !== 0.3 || emptyBin(old)) binFails.push('a second copy lost');
+  }
   const camp = await import('./src/camp.js'), night = { buzz: 3, steady: 2, lungs: 0.5 }, slept = camp.sleepHome(night);
   const SH = world.GARAGE.shed, wet = Object.entries(SH).filter(([k, p]) => Array.isArray(p) && world.surfaceAt(...p) === 'water').map(([k]) => k);
   for (let k = 0; k < 8; k++) { const q = SH.park(k); if (world.blocked(...q) || world.surfaceAt(...q) === 'water' || Math.abs(world.height(...q) - world.height(...SH.bench)) > 0.4) wet.push(`park ${k}`); }   // the row of kept bikes stands on clear, level ground
-  console.log(`Shed: ${spareN} spares into the parts bin (${binnedN} in it), the bike's own parts kept: ${onBike ? 'yes' : 'no'}; the frame on the bike refused: ${refused ? 'no' : 'yes'}; all back out as they were: ${sameBack ? 'yes' : 'no'}. A night at home: ${Math.round(slept.rest * 100)}% rested, ${night.rested} s of riding.${wet.length ? ` In the water: ${wet}` : ''}`);
-  expect(spareN > 0 && binnedN === spareN && onBike && !refused && sameBack && slept.rest === 1 && night.rested === camp.RESTED && !night.buzz && !wet.length, 'the shed\'s parts bin or bed is wrong');
+  console.log(`An old save's parts bin: ${spareN} spares out of it into your parts, ${binFails.length ? binFails.join('; ') : 'none lost'}. A night at home: ${Math.round(slept.rest * 100)}% rested, ${night.rested} s of riding.${wet.length ? ` In the water: ${wet}` : ''}`);
+  expect(spareN > 0 && !binFails.length && slept.rest === 1 && night.rested === camp.RESTED && !night.buzz && !wet.length, 'an old parts bin, or the bed at home, is wrong');
 
   // Duplicates and the frame pile (2026-12-20): a second copy of a part is kept, not sold on the spot; when yours goes onto a
-  // kept bike the duplicate takes its place; a frame from the pile is built up from spares, the bin, and where they run out
+  // kept bike the duplicate takes its place; a frame from the pile is built up from spares, and where they run out
   // the bike being kept, which is left with gaps; no copy of any part is lost or made on the way.
   {
     const D = await import('./src/spares.js');
     const s2 = { free: false, caps: 0, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])) };
     s2.owned.shiftHousing = s2.owned.brakeHousing = { ...s2.owned.brakeHousing, ...s2.owned.shiftHousing };
     const copies = () => { let n = 0; for (const s in s2.owned) if (!G.SHARED.includes(s) && s !== 'paint') n += Object.keys(s2.owned[s]).filter(id => id !== 'none').length;
-      for (const b of s2.garage) n += b.parts.length; for (const q of Object.values(s2.bin ?? {})) n += Object.keys(q).length; return n + (s2.dupes ?? []).length; };
+      for (const b of s2.garage) n += b.parts.length; return n + (s2.dupes ?? []).length; };
     const went = D.gain(s2, 'grips', STOCK.grips, 0.6), kept1 = s2.owned.grips[STOCK.grips] === 1 && s2.dupes.length === 1;
     const rig = normalise(PRESETS['Drop-bar tourer']);
     for (const s of Object.keys(SLOTS)) if (rig[s] !== 'none' && s !== 'saddle' && s !== 'paint') s2.owned[s][rig[s]] ??= 0.7;
-    G.toBin(s2, 'bars', rig.bars);
     const pile = G.framePile(s2), n0 = copies(), plan = G.buildPlan(s2, rig.frame), no = G.buildUp(s2, rig.frame), kept = s2.garage[0];
     const owned = Object.keys(SLOTS).filter(s => s !== 'paint' && s2.build[s] !== 'none' && !(s2.build[s] in s2.owned[s]));
     const gaps = kept ? G.missing(kept) : [], promoted = s2.owned.grips[STOCK.grips] === 0.6 && !s2.dupes.length, built = s2.build, n2 = copies();
     const lone = { free: false, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])) };
     const refused = G.buildPlan(lone, rig.frame).no && G.buildPlan({ ...lone, free: true }, STOCK.frame).no;
     console.log(`Duplicates and the frame pile: a second pair of grips is kept as a duplicate (${went}), and takes their place once they are on a kept bike: ${promoted ? 'yes' : 'no'}; pile ${pile.length} frame${pile.length === 1 ? '' : 's'}; the ${G.bikeName(built)} built up in the stand${no ? ` NOT: ${no}` : ''}`
-      + ` with ${plan.binned?.map(q => q[0]).join(', ') || 'nothing'} from the bin and ${plan.borrowed?.join(', ') || 'nothing'} off the kept bike (its gaps: ${gaps.join(', ') || 'none'}); copies of parts ${n0} before, ${n2} after.`);
+      + ` with ${plan.borrowed?.join(', ') || 'nothing'} off the kept bike (its gaps: ${gaps.join(', ') || 'none'}); copies of parts ${n0} before, ${n2} after.`);
     expect(went === 0.6 && kept1 && pile.length === 1 && !no && built.frame === rig.frame && built.bars === rig.bars && !owned.length && promoted && kept && n0 === n2
-      && plan.binned.some(q => q[0] === 'bars') && plan.borrowed.join() === gaps.join() && refused, `duplicates or the frame pile are wrong ${no} ${owned}`);
+      && plan.borrowed.join() === gaps.join() && refused, `duplicates or the frame pile are wrong ${no} ${owned}`);
     // Lights come off a bike left at home and go onto the one ridden out.
     const lampId = PARTS.light.find(q => q.id !== 'none').id, tailId = PARTS.tail.find(q => q.id !== 'none').id, n1 = copies();
     s2.owned.light[lampId] = 0.9; s2.owned.tail[tailId] = 0.8; s2.build = { ...s2.build, light: lampId, tail: tailId };
@@ -4019,8 +4022,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   }
 
   // Piece by piece (stand.js, 2026-12-21): a frame off the pile stands bare; every other place is filled one part at a time,
-  // nothing already on changing; left half built it waits and you ride the bike you came on; parts come off into My parts or
-  // the bin; never ridden unfinished; and every part is somewhere, once, all the way.
+  // nothing already on changing; left half built it waits and you ride the bike you came on; parts come off into My parts; never ridden unfinished; and every part is somewhere, once, all the way.
   {
     const S = await import('./src/stand.js');
     const mine = () => { const s = { free: false, off: [], build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCKED[q]]: 1 }])) };
@@ -4028,7 +4030,6 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const count = s => { const n = {}, add = (q, id) => { const k = `${G.pile(q)}|${id}`; n[k] = (n[k] ?? 0) + 1; };
       for (const q in s.owned) if (!G.SHARED.includes(q) && q !== 'paint' && G.pile(q) === q) for (const id in s.owned[q]) if (id !== 'none') add(q, id);
       for (const b of s.garage) for (const [q, id] of b.parts) add(q, id);
-      for (const q in s.bin ?? {}) for (const id in s.bin[q]) add(q, id);
       return JSON.stringify(Object.entries(n).sort()); };
     let built = 0, halves = 0, lent = 0, wrong = [];
     for (const [name, raw] of Object.entries(PRESETS)) {
@@ -4053,8 +4054,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       built++;
     }
     const s = mine(), n0 = count(s), early = (S.unfit(s, 'stem'), S.stops(s, 'grips', STOCK.grips)), gone = [...s.off];
-    G.toBin(s, 'stem', STOCK.stem);
-    const stuck = S.leave(s).no, fetched = !S.fit(s, 'stem', STOCK.stem) && !s.bin.stem?.[STOCK.stem], rest = !S.fitRest(s) && !s.off.length;
+    const stuck = S.leave(s).no, fetched = !S.fit(s, 'stem', STOCK.stem), rest = !S.fitRest(s) && !s.off.length;
     const frameStays = !S.unfit(s, 'frame').length;
     S.unfit(s, 'cranks'); S.heal(s);
     const healed = !s.off.length && G.onBike(s).every(([q, id]) => id in s.owned[q]);
@@ -4073,7 +4073,6 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const count = s => { const n = [], add = (q, id) => n.push(`${G.pile(q)}|${id}`);
       for (const q in s.owned) if (!G.SHARED.includes(q) && q !== 'paint' && G.pile(q) === q) for (const id in s.owned[q]) if (id !== 'none') add(q, id);
       for (const b of s.garage) for (const [q, id] of b.parts) add(q, id);
-      for (const q in s.bin) for (const id in s.bin[q]) add(q, id);
       for (const [q, id] of s.dupes) add(q, id);
       return n.sort().join(); };
     const test = (ok, what) => ok || wrong.push(what), frames = s => S.builds(s).map(b => b.build.frame).join();
@@ -4629,7 +4628,7 @@ if (OPEN.includes(MAP_ID)) {
     expect(bag && cat.treats === SN.TREATS.n && RIDER.includes('treats') && st.treats === 0, 'cat treats are not sold, not in the rider save, or left behind by unlimited inventory');
   }
   // Racks and bags (packing.js): five places at once, an old save's rear rack moved to the back, a bikepacking set's own frame bag;
-  // found parts ride along and weigh, little things go in the little bags, a chosen place is kept, and the pile is left at a workshop.
+  // found parts are seen riding along and weigh nothing, little things go in the little bags, a chosen place is kept, and the pile is left at a workshop.
   {
     const K = await import('./src/packing.js');
     const all = normalise({ ...STOCK, cargo: 'wald-137', rack: 'tubus-cargo', seatbag: 'jandd-mountain-wedge', framebag: 'revelate-tangle', stembag: 'swift-sidekick' });
@@ -4643,9 +4642,9 @@ if (OPEN.includes(MAP_ID)) {
     const heavy = K.weight(st, p), tune = K.laden(tuneFor(all), heavy), m0 = tuneFor(all).mass;
     K.packAt(st, 'tools', 'framebag'); const kept = K.packed(st, p).find(t => t.key === 'tools').at;
     const frameAt = K.packed(st, p).find(t => t.part?.slot === 'frame').at, n = K.dropOff(st);
-    console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg (mass ${m0.toFixed(3)} to ${tune.mass.toFixed(3)}), the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
-    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
-      'racks and bags do not go on together, or packing, the weight of found parts or dropping them off is wrong');
+    console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg, six beers and the tools make the mass ${m0.toFixed(3)} ${tune.mass.toFixed(3)}, the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
+    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg === light && light > 2 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
+      'racks and bags do not go on together, or packing, finds that should weigh nothing, or taking them off the racks is wrong');
     // On you or on the bike (the Carried tab): the camera swaps from a bag onto you and back, and with no bags it can't go on the bike.
     const camAt = () => K.packed(st, p).find(t => t.key === 'camera').at, was = camAt();
     K.packAt(st, 'camera', K.otherSide(st, p, 'camera')); const worn = camAt();
@@ -4703,31 +4702,8 @@ if (OPEN.includes(MAP_ID)) {
     expect(storm > KEEP.gravel && depth('gravel') < storm * 0.45 && depth(null) > lies * 0.85, 'the crews should have the fresh snow off in a minute');
     console.log(`    fresh snow on gravel ${storm.toFixed(2)} deep as it stops, ${depth('gravel').toFixed(2)} a minute on (untouched ${depth(null).toFixed(2)}); ${Object.entries(sent).map(([k, v]) => `the ${k} ${v}`).join('; ')}`);
   }
-  // Sending finds home (mail.js): a post office in town and ten boxes by the trails; a messenger called from a trail rides in
-  // over the paths, takes the load and rides off; a box charges its cap, and nothing is charged with nothing to send.
-  {
-    const M = await import('./src/mail.js'), K = await import('./src/packing.js');
-    const st = rider({ caps: 10, load: [], pack: {}, parcels: [] });
-    const P = world.POST, offPath = !!P && !world.blocked(P.x, P.z);
-    const boxes = world.MAILBOXES.length, near = !!P && M.mailAt(P.x, P.z)?.kind === 'post';
-    const nothing = M.post(st, 'box') === 0 && st.caps === 10;
-    K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'pedals', STOCK.pedals);
-    const posted = M.post(st, 'box'), paidBox = st.caps === 9 && !st.load.length;
-    K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'pedals', STOCK.pedals); K.carryHome(st, 'tyres', STOCK.tyres);
-    const seg = world.SEGMENTS[1] ?? world.SEGMENTS[0], cx = seg.pts[0], cz = seg.pts[1];
-    const m = M.call(st, cx, cz);
-    let t = 0, took = 0, came = 0, gone = false;
-    for (; m && t < 300; t += 0.1) {
-      const ev = m.tick(0.1, { x: cx, z: cz });
-      if (ev === 'here') came = t;
-      if (ev === 'took') took = m.took;
-      if (ev === 'gone') { gone = true; break; }
-      if (!Number.isFinite(m.x + m.z + m.y + m.heading)) break;
-    }
-    console.log(`  mail home: ${P ? P.name : 'NO post office'}${offPath ? '' : ' (BLOCKED)'}, ${boxes} mailboxes; nothing to send costs nothing ${nothing ? 'yes' : 'NO'}; a box sent ${posted} for 1 cap ${paidBox ? 'yes' : 'NO'}; the messenger rode ${m ? Math.round(m.total) : 0} m in ${came.toFixed(0)} s, took ${took}, ${gone ? 'rode off' : 'STAYED'} (${st.caps} caps left)`);
-    expect(P && offPath && near && boxes >= 6 * SNUG && nothing && posted === 2 && paidBox && m && came > 5 && came < 90 && took === 3 && gone && st.caps === 6 && !st.load.length,
-      'the post office, mailboxes or the messenger do not send found parts home, or charge wrong');
-  }
+  // The post office in town, whose door you can get to (parcels and errands start there), and the mailboxes by the trails (Linnet's job).
+  expect(world.POST && !world.blocked(world.POST.x, world.POST.z) && world.MAILBOXES.length >= 6 * SNUG, 'no way to the post office, or too few mailboxes');
   // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
   const R = createRiders(rand), me = { x: world.SPAWN.x, z: world.SPAWN.z, v: 0 };
   let wet = 0, steps = 0, broke = 0, bad = 0;

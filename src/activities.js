@@ -100,7 +100,6 @@ import { turnDial, fresh as freshDisc, pathNow, pathsAt, pathOf, PATHS, flightTe
 import { makeDisc } from './discModel.js';
 import { PUTT, MARK, sight, powerOf, good, startAt } from './putting.js';
 import { riderScale, remarkOn, clipless } from './apparel.js';
-import { loadWords } from './packing.js';
 import { MAKE as THINGS } from './caseThings.js';
 import { lureMesh } from './tackleMesh.js';
 import { LURES, freshFishing, pieceAt, tempOf, fits as fitsRod } from './fishing.js';
@@ -5928,11 +5927,10 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const crop = !pal?.place && !yours && !shed && !high && !mode.sink ? forage?.near(p.x, p.z, 1.7) : null;   // something to pick at your feet (foraging.js): it comes before the bike left by it
     const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
     const store = !pal && !shed && atStore(p.x, p.z, 3.2);
-    const post = !pal && !shed && !store && !near && mail?.at(p.x, p.z, 2.4);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
-    const by = kitty && !(pal || store || post || rope || crop || near || shed || tub || seatBy) ? kitty : null;      // one round your feet, with nothing else here
+    const by = kitty && !(pal || store || rope || crop || near || shed || tub || seatBy) ? kitty : null;      // one round your feet, with nothing else here
     const X = actKey(aim), USE = aim.pad ? 'R2' : fingers() ? 'Use' : 'F or a click', CAN = aim.pad ? 'R1' : fingers() ? 'Swap' : 'X';
     // Hanging the hammock: the tree in reach, its strap tied with ✕; the second tree has to be HANG apart from the first.
-    const chat = mateBy && !wanted && (mateBy.sure || !(pal || store || post || rope || near || shed || tub || seatBy)) ? mateBy.r : null;   // looking right at them, or nothing else here
+    const chat = mateBy && !wanted && (mateBy.sure || !(pal || store || rope || near || shed || tub || seatBy)) ? mateBy.r : null;   // looking right at them, or nothing else here
     const hang = mode.hang, tree = hang && treeInReach(p.x, p.z);
     if (hang?.a && Math.hypot(p.x - hang.a[0], p.z - hang.a[1]) > 40) { mode.hang = null; firstStrap.visible = false; toast('Straps put away: too far from the first tree.', 3); }
     const hangSay = !hang ? '' : tree && tree !== hang.a ? `${X} ties a strap round this tree${hang.a ? ` (${US.feet(Math.hypot(tree[0] - hang.a[0], tree[1] - hang.a[1]))} from the first)` : ''} · `
@@ -5964,7 +5962,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     mode.wasR3 = aim.r3;
     let nothing = true;                            // that ✕ would do here
     {                                              // the chip under the middle of the view: what ✕ does here, and what the hand does
-      let aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : yours ? yours.say : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
+      let aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : yours ? yours.say : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}`
         : rope ? 'Take the rope' : crop ? `Pick ${forage.words(crop)}` : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : by ? `Pet ${by.name}` : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Shoot the ${sling().name}` : TAKE_KEY[gear.hand] ? (have(gear.hand) ? `${gear.hand === 'smoke' ? 'Take a drag' : gear.hand === 'snack' ? 'Take a bite' : 'Take a sip'}, held for more` : '') : gear.hand === 'rifle' && myRifle() ? `Raise the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Raise the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
@@ -5987,13 +5985,13 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     else if (sitPress) bench ? sitOnBench(bench) : yours && /^Sit/.test(yours.say) ? yours.go() : sitHere();
     else if (act && !offered && speech.more(nothing)) speech.next();
     else if (act) {
-      if (versus?.hub && !offered && !chat && (pal || store || post || rope || shed || tub || seatBy)) dropHang();   // on to something else here
+      if (versus?.hub && !offered && !chat && (pal || store || rope || shed || tub || seatBy)) dropHang();   // on to something else here
       if (offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
       else if (tree && tree !== hang.a) tieStrap(tree);
       else if (chat) talkWith(chat);
       else if (yours) yours.go();
       else if (upTo) sitOnBench(bench);
-      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (crop) pickNow(crop); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy); else if (by) petNow(by.take()); else if (walker.speed > 3.5) horseUnder(false);
+      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (rope) takeRope(rope); else if (crop) pickNow(crop); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy); else if (by) petNow(by.take()); else if (walker.speed > 3.5) horseUnder(false);
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. ${aim.pad ? 'R1' : fingers() ? 'Swap' : 'X'} picks something to carry.`, 4); }
     else if (bagKey && !wasBag) { if (pal?.shop) { wasBag = true; return pal.shop(); } openBag(); }   // at a counter the bag's button is the shop's
@@ -6850,7 +6848,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
         : { icon: '🚲', here: true, name: 'Bring your bike in', note: 'Stood in the light in front of you, to look at and photograph', go: () => { mode.bag = false; bagShow(false); bikeIn(); } }),
       !mode.seat && hasWing(state) && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
-      phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: state.load?.length ? `Watch Wheels, order parts, or call a bike messenger to take ${loadWords(state)} home${heliCalls() ? ', or the helicopter to you' : ''}` : `${heliCalls() ? 'Watch Wheels, order parts, call the helicopter or a' : 'Watch Wheels, order parts, call a'} bike messenger`, go: () => { mode.wait = 0.3; phone(); } },
+      phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: heliCalls() ? 'Watch Wheels, order parts, call the helicopter' : 'Watch Wheels, order parts', go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
       takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).shape ? glassOf(state).name.toLowerCase() : glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
@@ -7844,12 +7842,11 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     // felt: only feeling out how far the button reaches (main.js pressAt, seven places a frame). A shore is no place, so no search for one.
     offers(felt = false) {
       if (mode || run || speed() > 6) return [];
-      const out = [], v = venueAt(bike), m = mail?.at(bike.x, bike.z), c = gunClub.at(bike);
+      const out = [], v = venueAt(bike), c = gunClub.at(bike);
       if (v?.afoot) { /* a light room's seat is for whoever is on foot: from the bike the button gets you off it */ }
       else if (v?.small) out.push({ label: v.label, go: v.go, direct: true, where: v.name });
       else if (v) out.push({ label: teeHere() ? 'disc golf' : golfTeeHere() ? 'mini golf' : c === 'disc' ? CLUB.disc.name : c === 'shop' ? CLUB.shop.name : v.table ? 'dominoes' : v.name.replace(/^The /, ''), go: v.go, card: true });
       if (atStore(bike.x, bike.z)) out.push({ label: SHOP.name, note: 'The corner store', go: () => openStore(), card: true });
-      if (m) out.push({ label: m.kind === 'post' ? m.name : 'mailbox', note: 'Mail your finds home', go: () => mail.open(m), card: true });
       const fish = felt ? null : fishHere(), oru = !felt && speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;
       if (fish) out.push({ label: 'go fishing', note: fish.note, where: `Off the bike: ${fish.where}`, go: () => startFishing(fish.spot) });
       for (const o of oru ? [oru, ...(oru.more ?? [])] : []) out.push({ label: o.label[0].toLowerCase() + o.label.slice(1), note: o.note, where: `Off the bike: ${o.where}`, go: o.go });
@@ -7864,7 +7861,6 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       if (of) return of;
       const S = fixed(state, 'shed') && world.GARAGE?.shed; if (S) for (const at of [S.bench, S.stand, S.crates, S.frames, S.couch, S.drum, S.cooler]) if (Math.hypot(x - at[0], z - at[1]) < 1.6) return { name: 'shed', say: `${at}` };
       if (tubBy(x, z)) return { name: 'tub', say: '' };
-      if (mail?.at(x, z, 2.4)) return { name: 'post', say: '' };
       const seat = benchBy(x, z); return seat ? { name: 'bench', say: `${seat.x},${seat.z}` } : holeAt(x, z) ? { name: 'rope', say: '' } : null;
     },
     // Hopping off, as words for the prompt ('' while rolling), as a card's row (always on Triangle or 2), and added to the

@@ -7,7 +7,7 @@
 // real part exists for every place still empty. A bike with an empty place can't be ridden: leave() sees to that. Between
 // visits home state.off is empty.
 import { SLOTS, PARTS, STOCK, BAGS, placeOf, normalise, why, resolve, gearing, title, reframed } from './catalogue.js';
-import { SHARED, REAL, LIGHTS, pile, onBike, putAway, lightsOff, missing, whole, swap, takeOff, bikeName, framePile, bin, fromBin } from './garage.js';
+import { SHARED, REAL, LIGHTS, pile, onBike, putAway, lightsOff, missing, whole, swap, takeOff, bikeName, framePile } from './garage.js';
 import { gain } from './spares.js';
 import { SIZED, wrongSize, misSized, wheelFor } from './sizes.js';
 
@@ -149,7 +149,7 @@ export function asideFor(state, s, id, frame) {
   const all = (state.aside ?? []).filter(a => going.includes(a) && pile(a[1]) === p && a[2] === id), own = all.findIndex(([f]) => f === frame);
   const others = (own < 0 ? all : all.slice(0, own)).filter(([f]) => f !== frame);
   if (!others.length) return '';
-  const copies = (id in state.owned[s] ? 1 : 0) + (state.dupes ?? []).filter(([t, u]) => t === p && u === id).length + Object.keys(bin(state)).filter(t => pile(t) === p && id in state.bin[t]).length
+  const copies = (id in state.owned[s] ? 1 : 0) + (state.dupes ?? []).filter(([t, u]) => t === p && u === id).length
     - onBike(state).filter(([t, u]) => pile(t) === p && u === id).length;
   return copies > others.length ? '' : bikeName(builds(state).find(b => b.build.frame === others[0][0])?.build ?? state.build);
 }
@@ -182,15 +182,13 @@ function clash(state, s, part) {
   return why(s, part, build) || 'doesn\'t go with the parts that are on';
 }
 
-// Where a part you could fit is: { from: 'mine' | 'bin' | 'bike', i, slot }, or null. In the garage the parts bin and the
+// Where a part you could fit is: { from: 'mine' | 'bike', i, slot }, or null. In the garage the
 // bikes kept there are in reach too (Finn, 2026-12-23: "make it easy to grab parts off other bikes"): whole ones first, then
 // other builds, and last the bike you came on, which gets its part back, or a spare, if you leave on it (2026-12-22: "put a
 // few parts on it and pause and still ride your same normal bike out of there").
 export function source(state, s, id) {
   const p = pile(s);
   if (id === 'none' || (id in state.owned[s] && !onBike(state).some(([t, u]) => t !== s && pile(t) === p && u === id))) return { from: 'mine' };
-  const b = Object.keys(bin(state)).find(t => pile(t) === p && id in state.bin[t]);
-  if (b) return { from: 'bin', slot: b };
   const last = bike => bike.rode ? 2 : whole(bike) ? 0 : 1;
   return (state.garage ?? []).map((bike, i) => ({ from: 'bike', i, slot: bike.parts.find(([t, u]) => t !== 'frame' && pile(t) === p && u === id)?.[0], n: last(bike) }))
     .filter(q => q.slot).sort((a, b) => a.n - b.n)[0] ?? null;
@@ -199,7 +197,6 @@ export function source(state, s, id) {
 export const came = state => (state.garage ?? []).find(b => b.rode);
 export function fetch(state, s, id) {
   const at = source(state, s, id);
-  if (at?.from === 'bin') fromBin(state, at.slot, id);
   if (at?.from === 'bike') takeOff(state, at.i, at.slot);
   return !!at;
 }
@@ -262,11 +259,11 @@ export function wheelsIn(state, i) {
   return '';
 }
 
-// Fill every empty place from My parts and the parts bin: the part that was there if you still have it, or else the best
+// Fill every empty place from My parts: the part that was there if you still have it, or else the best
 // kept ones that all go together. '' or why not.
 export function fitRest(state) {
-  const off = offOf(state), at = (s, id) => source(state, s, id), has = (s, id) => ['mine', 'bin'].includes(at(s, id)?.from) && !asideFor(state, s, id, state.build.frame) && !(SIZED.includes(s) && wrongSize(state, s, id, wheelFor(state.build)));
-  const shape = (s, id) => state.owned[s][id] ?? bin(state)[at(s, id)?.slot]?.[id] ?? 0;
+  const off = offOf(state), at = (s, id) => source(state, s, id), has = (s, id) => at(s, id)?.from === 'mine' && !asideFor(state, s, id, state.build.frame) && !(SIZED.includes(s) && wrongSize(state, s, id, wheelFor(state.build)));
+  const shape = (s, id) => state.owned[s][id] ?? 0;
   const allowed = (s, id) => SHARED.includes(s) ? id === 'none' || id in state.owned[s] : WITHOUT.includes(s) || !off.includes(s) || (s === 'brakes' && id === 'none' ? state.build.brakes === 'none' : has(s, id));
   const loose = looseOf(state), next = complete(state.build, loose, allowed, shape);
   if (!next) {
@@ -318,7 +315,6 @@ export function startBare(state, frame) {
   const at = bare(state, frame), full = standsUsed(state) >= stands(state);
   keep(state);
   if (full) delete state.garage.at(-1).stand;       // no stand to spare: the bare frame there goes back on the pile
-  if (!(frame in state.owned.frame)) fromBin(state, 'frame', frame);
   Object.assign(state, at);
   tidy(state);
   return '';
