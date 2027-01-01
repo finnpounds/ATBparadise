@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import * as KD from '../kendama.js';
 import { HAND, kenModel, dress, kenPose, kenEvent, poseKen, hangString, springTo, fromFeet } from '../kenMesh.js';
-import { GROOVES, createCircle, recorder } from '../circle.js';
+import { GROOVES, createCircle, knees, recorder } from '../circle.js';
+import { createFilmPhone, HOLD } from '../filmphone.js';
 import { layHand } from '../handheld.js';
 import { makeOwnHand } from '../riderMesh.js';
 import { makeArmParts, bend, worn, SHOULDER, PAST } from '../ownarm.js';
@@ -110,10 +111,10 @@ const written = s => capped(s.replace(/\{(\w+)\}/g, (_, id) => `[${NAMES[id][usi
 
 // ---- Your friends ----
 // Two things of theirs the circle hasn't got (circle.js): what you can't do yet. Only on this page.
-GROOVES.push({ id: 'bird flips', from: 'on_bird', moves: ['t R 2'], hard: 0.5 }, { id: 'lighthouse flips', from: 'lh_st', moves: ['f n 2'], hard: 0.7 });
-const PARK_PLAYS = [...GROOVES], TREE_PLAYS = [GROOVES[0], { id: 'on and off a bird', from: 'on_bird', moves: ['t n 1', 't R 2'], hard: 0.5 }, { id: 'bird flips', from: 'on_bird', moves: ['t R 2'], hard: 0.5 },
-  { id: 'lighthouse to stilt', from: 'lh_st', moves: ['t R 2', 't F 2'], hard: 0.6 }, { id: 'stilt and in', from: 'planed', moves: ['t R 2', 't B 1'], hard: 0.6 }];
-const DOCK_PLAYS = [GROOVES[1], ...GROOVES.filter(g => g.id === 'juggles'), { id: 'juggles to spike', from: 'spiked', moves: ['tgg B 4'], hard: 0.6 }];
+GROOVES.push({ id: 'bird flips', from: 'on_bird', moves: ['t R 2'], hard: 0.5, pace: 0.56 }, { id: 'lighthouse flips', from: 'lh_st', moves: ['f n 2'], hard: 0.7, pace: 0.6 });
+const PARK_PLAYS = [...GROOVES], TREE_PLAYS = [GROOVES[0], { id: 'on and off a bird', from: 'on_bird', moves: ['t n 1', 't R 2'], hard: 0.5, pace: 0.72 }, { id: 'bird flips', from: 'on_bird', moves: ['t R 2'], hard: 0.5, pace: 0.56 },
+  { id: 'lighthouse to stilt', from: 'lh_st', moves: ['t R 2', 't F 2'], hard: 0.6, pace: 0.66 }, { id: 'stilt and in', from: 'planed', moves: ['t R 2', 't B 1'], hard: 0.6, pace: 0.8 }];
+const DOCK_PLAYS = [GROOVES[1], ...GROOVES.filter(g => g.id === 'juggles'), { id: 'juggles to spike', from: 'spiked', moves: ['tgg B 4'], hard: 0.6, pace: 0.5 }];
 // Who is where, and where you stand: on the lawn, on the treehouse's deck (its own metres, treehouse.js), and with you out on the plank.
 const HOUSE = park.house, DOCK = park.dock, JAM = park.jam, BOX = park.box, PHONE = [1.95, 0.44, -0.42], STAGES = {
   one: { you: [0, 0], dario: [-1.55, 3.3], ione: [0.75, 4.1], percy: [2.35, 3.2] },
@@ -130,7 +131,7 @@ const HOUSE = park.house, DOCK = park.dock, JAM = park.jam, BOX = park.box, PHON
 };
 let stage = 'one', walk = null;
 const ground = (x, z) => STAGES[stage].up ? STAGES[stage].up.floor(x, z) : park.y(x, z);
-const circle = createCircle(), friends = Object.entries(FRIENDS).map(([id, f]) => {
+const circle = createCircle({ where: id => { const f = by(id); return [f.x, f.z]; } }), filmer = createFilmPhone(scene), friends = Object.entries(FRIENDS).map(([id, f]) => {
   const wear = outfit(f.look); Object.assign(wear.look, f.face);
   const me = person(wear), M = kenModel(f.tama);
   scene.add(me, M.g); me.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); M.g.traverse(o => { o.frustumCulled = false; });
@@ -384,7 +385,8 @@ function others(dt) {
     if (quiet(f)) { if (circle.members.has(f.id) && f.J.k.phase === 'rest') { circle.remove(f.id); f.look = 99; } }
     else if (!circle.members.has(f.id) && !f.act && f.J.k.phase === 'rest') { const was = f.J.k; f.J = circle.add(f.id, FRIENDS[f.id].skill); carry(was, f.J.k); f.look = 1; }
   }
-  for (const o of circle.step(dt)) { const f = by(o.id); if (f) { kenEvent(o.e, f.J.k, f.S); heard(o.e, f.J.k.state, 0.28 / (1 + 0.12 * Math.hypot(f.x - you.x, f.z - you.z))); } else if (o.answer && o.landed) { const all = o.landed === o.of && o.of > 1; if (all) { pop('All together!', 1.4, '#ffd166'); for (const g of here()) if (!g.calm) g.up = 0.9; } } }
+  for (const o of circle.step(dt)) { const f = by(o.id); if (f) { kenEvent(o.e, f.J.k, f.S); heard(o.e, f.J.k.state, 0.28 / (1 + 0.12 * Math.hypot(f.x - you.x, f.z - you.z))); } else if (o.copied && o.landed) by(o.who).up = 0.9; else if (o.doubles && o.landed) { pop('Doubles!', 1.4, '#ffd166'); for (const id of o.who) if (!by(id).calm) by(id).up = 0.9; } }
+  const D = circle.doubles; if (!D) filmer.hide();
   const eye = [you.x, ground(you.x, you.z) + 1.55, you.z], up = STAGES[stage].up, lip = up === HOUSE ? HOUSE.at(0, 2.3)[2] : -1e9;
   for (const f of here()) {
     const K1 = f.me.userData.life.k, g = f.act?.k ?? f.J.k, w = f.want; f.arms = (f.arms ?? 0) + ((party > 0.55 && party < 4.2 && !f.calm ? 1 : 0) - (f.arms ?? 0)) * Math.min(1, 9 * dt); f.look -= dt; f.up -= dt;
@@ -396,11 +398,15 @@ function others(dt) {
     if ((stage === 'three' || stage === 'jam') && !party) { const s0 = stage === 'jam' ? JAM.at(0.3, 1.45) : [0.3, 0, 2.75], [tx, tz] = f.act && f.act === G?.actor ? [s0[0], s0[2]] : [f.x, f.z], d = Math.hypot(tx - w.x, tz - w.z), s = Math.min(1, 1.3 * dt / Math.max(d, 1e-6)); w.x += (tx - w.x) * s; w.z += (tz - w.z) * s; }
     w.y = ground(w.x, w.z) + f.hop; w.face = Math.atan2(you.x - w.x, you.z - w.z) * 0.5 + f.face * 0.5;
     if (up) w.face = Math.atan2(you.x - w.x, you.z - w.z); else if (Math.abs(you.x) + Math.abs(you.z) < 0.3) w.face = f.face;
+    // Doubles: the two of them to whoever films it.
+    const films = D?.by === f.id, a = D && by(D.a).want, b = D && by(D.b).want; f.to = films ? [(a.x + b.x) / 2, (a.z + b.z) / 2] : D && (D.a === f.id || D.b === f.id) ? [by(D.by).want.x, by(D.by).want.z] : null;
+    const off = f.to ? Math.atan2(f.to[0] - w.x, f.to[1] - w.z) - w.face : 0; f.turn = (f.turn ?? 0) + (Math.atan2(Math.sin(off), Math.cos(off)) - (f.turn ?? 0)) * Math.min(1, 4 * dt); w.face += f.turn;
     const at = V(w.x, w.y, w.z), K = poseKen(g, f.S, at, w.face, dt, { hand: HAND.map((v, i) => (v + (i === 1 ? 0.52 : 0) * f.arms) * K1), x: f.act?.x ?? f.J.x }), M = f.M;
     M.ken.position.copy(K.kenAt); M.ken.quaternion.copy(K.kenQ); M.tama.position.copy(K.tamaAt); M.tama.quaternion.copy(K.tamaQ); hangString(M.string, M.rope, K.tie, K.tamaAt, dt, f.S, K);
     if (f.bare) { w.hands = [null, f.up > 0 ? [0.32, 1.25 * K1 + 0.5, 0.24] : null]; w.look = eye; w.squat = 0.02; w.talk = saying?.who === f.id; live(f.me, dt, w); continue; }
     w.hands = [fromFeet(K.fist, at, w.face, K1), f.up > 0 || f.arms > 0.05 ? [0.32, 1.3 + 0.52 * Math.max(f.arms, f.up > 0 ? 0.92 : 0), 0.24] : null]; w.look = f.look > 0 || saying?.who === f.id ? eye : K.tamaAt.toArray(); w.talk = saying?.who === f.id;
-    w.squat = hush ? 0.03 : 0.09 + 0.3 * Math.cos(2 * Math.PI * (circle.now + 0.2));
+    w.squat = f.act || !circle.members.has(f.id) ? Math.max(hush ? 0.03 : 0.08, knees(g) - (g.phase === 'rest' ? 0.1 : 0)) : f.J.knees();      // with their own trick
+    if (films) { w.hands[1] = HOLD; w.look = [f.to[0], w.y + 1.15, f.to[1]]; filmer.hold(at, w.face, K1, D.going); }
     live(f.me, dt, w);
   }
 }
