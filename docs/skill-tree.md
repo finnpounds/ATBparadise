@@ -157,3 +157,7 @@ An apple tree in your yard that teaches everything there is to do. Lessons on th
 - Little Ringham, New Year: **Nell's rail**, slid to a birthday candle that blows out. Wrenchberg, January: **a tin snowman** three barspins wind up; it dances and bows. High Flange, May: **Otto's pancake** by the jump below Topmount turns over when you flip. Little Ringham again, once January is there: **Dee** on First Air (steep enough that it works at any speed you brake; The Long Way Home was not), a J-turn or a half cab rolling back down the hill. High Flange again: **a sign on Skip Tooth**, "This wall is not a road", that loses its NOT when you ride the wall. The Big Ring, September: **Tunde** on Hut Road, from the bike to the paraglider without stopping. Places, words and the 60 m are Claude's.
 - To add one: a line in each of the three, and `node check.mjs` looks at the place, the words, the move and the step. Somebody the scene has elsewhere has no mission till the next free stretch. The moves themselves: docs/skids-walls.md.
 - Each was done by a bot with a made-up pad; not on a real controller, by touch or by ear.
+
+## In No Hurry (2027-01-01)
+
+Only the small trees, and only those you have found; no apple tree, no lessons: docs/no-hurry.md, "How it begins". With one tree, Skill tree opens straight on its page.

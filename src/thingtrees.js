@@ -174,7 +174,7 @@ export function lit(state, tree, id) {
 
 // ---- Which trees there are, and what is on. ----
 export { story };                                                      // (switches.js)
-export const isOpen = (state, t) => !story.told && (!story.shut || !!state.things?.open?.includes(t.id ?? t));      // t: a tree or its id
+export const isOpen = (state, t) => !story.told && (!story.shut && !story.small || story.small && (t.id ?? t) === 'bike' || !!state.things?.open?.includes(t.id ?? t));      // t: a tree or its id
 export const openTrees = state => TREES.filter(t => isOpen(state, t));
 // The story opens one, with a skill (and those under it) lit already if it likes. As often as you like: the second time changes nothing.
 export function openTree(state, id, skill = null) {
@@ -186,6 +186,15 @@ export function openTree(state, id, skill = null) {
   if (skill) give(skill);
   if (first || skill) for (const q of t.skills) { const key = `${id}.${q.id}`; if ((first || q.id === skill) && (!q.tell || T.given?.includes(key)) && lit(state, t, q.id) && !T.said.includes(key)) T.said.push(key); }     // the scene shows these itself
   return first;
+}
+// No Hurry (Finn, 2027-01-01: "the skill trees I guess like do exist, but they don't have to be quite as many ... It's just like little like Easter egg things"): the bike has its tree, and another is only there once you have done its thing
+// properly: two skills lit, or one that gives something. Gives those found just now; quiet for a save from when they were all there, which keeps every one it had anything in.
+export const FOUND = 2;
+export function findTrees(state) {
+  if (!story.small) return [];
+  const T = state.things ??= { said: [] }, quiet = !T.open && T.seen?.length > 1, open = T.open ??= [], out = [];
+  for (const t of TREES) if (t !== BIKE && !open.includes(t.id) && (T.given?.some(k => k.startsWith(`${t.id}.`)) || t.skills.some(q => q.gives && lit(state, t, q.id)) || litCount(state, t) >= FOUND)) { open.push(t.id); if (!quiet) out.push(t); }
+  return out;
 }
 // Unlocked, whatever else is going on.
 export const unlocked = (state, id, skill) => { const t = treeOf(id); return !!t && isOpen(state, t) && lit(state, t, skill); };
@@ -249,11 +258,12 @@ export function soFar(state, q) {
 // What has been lit since last asked: [{ tree, skill }]. The first time a save meets a tree, what it already holds is not said one by one: that
 // comes as { tree, had: [the skills] }, once.
 export function news(state) {
-  const T = state.things ??= { said: [] }, said = T.said, seen = T.seen ??= [], out = [];
+  const T = state.things ??= { said: [] }, said = T.said, found = findTrees(state), seen = T.seen ??= [], out = [];
   for (const t of openTrees(state)) {
     const now = t.skills.filter(q => !said.includes(`${t.id}.${q.id}`) && lit(state, t, q.id));
     said.push(...now.map(q => `${t.id}.${q.id}`));
-    if (seen.includes(t.id)) out.push(...now.filter(q => !q.own).map(skill => ({ tree: t, skill })));
+    if (found.includes(t)) { if (!seen.includes(t.id)) seen.push(t.id); out.push({ tree: t, had: t.skills.filter(q => lit(state, t, q.id)), found: true }); }
+    else if (seen.includes(t.id)) out.push(...now.filter(q => !q.own).map(skill => ({ tree: t, skill })));
     else { seen.push(t.id); if (now.length) out.push({ tree: t, had: now }); }
   }
   return out;
