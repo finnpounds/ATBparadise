@@ -123,7 +123,7 @@ export function had(state, slot, id) {
   const turn = restock(state);
   if (state.stocked?.turn !== turn) {
     const now = (state.bought ?? []).filter(k => k.startsWith(`${turn}-`)), fresh = (s, q) => now.some(k => k.endsWith(`-${s}-${q}`));   // bought since it came in, by a save from before this was noted
-    state.stocked = { turn, has: { ...Object.fromEntries(Object.entries(state.owned ?? {}).map(([s, q]) => [s, Object.keys(q ?? {}).filter(i => !fresh(s, i))])), closet: (state.closet ?? []).filter(i => !fresh('cloth', i)) } };
+    state.stocked = { turn, has: { ...Object.fromEntries(Object.entries(state.owned ?? {}).map(([s, q]) => [s, Object.keys(q ?? {}).filter(i => !fresh(s, i) && !(now.length && fresh(s, PARTS[s]?.find(p => p.id === i)?.base)))])), closet: (state.closet ?? []).filter(i => !fresh('cloth', i)) } };
   }
   return state.stocked.has[slot]?.includes(id) ?? false;
 }
