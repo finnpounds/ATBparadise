@@ -45,6 +45,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/strength.js` | The Rider strength settings: the dials (`DIALS`), what they come to (`strengthOf`), and what they do to the bike you ride, measured (`measure`). No rendering. |
 | `src/riding.js`, `src/ridehands.js` | Riding, one frame of it, the same in Explore and in every story (docs/riding.md, "One riding"): the step, its sounds and knocks, the camera; and what the keys, the controller and the glass ask of the bike. No rendering. |
 | `src/feel.js`, `src/feelcard.js` | The feel card: the dials for corners, berms and the speed camera, what they come to and the line that says them (no rendering); and the card itself, worked with the d-pad while riding. |
+| `src/wayout.js` | The sign that says how to put the kendama away, and how long ◯ is held for it. |
 | `src/kenfeel.js` | The same card for the kendama (feelcard.js draws both): its dials, how far each goes, and the line that says how they are set. No rendering. |
 | `src/tyrespring.js` | The bike as drawn, bouncing on its tyres: each wheel a spring that rolls over what is under it (`stepTyres`, called by riding.js after `stepBike`). Leaves `b.bob`, `b.nod`, `b.perch` for bikeMesh.js and the camera. Looks only, no rendering. |
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
