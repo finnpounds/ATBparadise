@@ -10,7 +10,7 @@ import { trainMesh } from '../trains.js';
 import { VIA, alongVia } from '../viaduct.js';
 import { HOBBY } from '../hobbyTowns.js';
 import { FOLK } from '../hobbyTown.js';
-import { MIRROR } from '../looks.js';
+import { BELOW } from '../looks.js';
 import { STATION } from '../venues.js';
 import { PATHS } from '../world.js';
 import { routeBetween } from '../riders.js';
@@ -27,6 +27,17 @@ const PI = Math.PI, MAY = 2.6, IRON = 0x3a4046, STEEL = 0xaab2b8;
 const DEES = normalise({ ...buildFor('antelope') });
 // The two puddles by the ball: the one it lies in (NOW), south of it; and the one its dent fills with the night it falls (DENT), west of it.
 export const NOW = { x: -40.4, z: -14.8, heading: PI, a: 2.3, b: 2.1 }, DENT = { x: -46.2, z: -20, heading: -PI / 2, a: 1.9, b: 1.6 };
+// Where the ball is in a puddle's picture, whatever it is doing above: on its spike (the month the puddle leads to is before it fell), or where it lies. The rest of the town is in the picture as it stands.
+export function ballBelow(D, up = true) {
+  const { cup } = HOBBY, B = window.hobbyTowns.meshes.cup.ball, at = B.position.clone(), turn = B.rotation.clone();
+  BELOW.turn = (on, pool) => {
+    if (!pool) return;
+    if (!on) { B.position.copy(at); B.rotation.copy(turn); }
+    else { at.copy(B.position); turn.copy(B.rotation); if (up) { B.position.set(cup.ball.x, cup.ball.y, cup.ball.z); B.rotation.set(0, 0, 0); } else { B.position.set(cup.lain.x, cup.y + cup.ball.r * 0.96, cup.lain.z); B.rotation.set(0.5, 0.4, 2.1); } }
+    B.updateMatrixWorld(true);
+  };
+  D.S.later(() => { BELOW.turn = null; });
+}
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 
@@ -34,7 +45,6 @@ export function steps(D, second = false) {
   const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face, read } = people(D, K, FOLK), SKIN = { sleeve: 0x2f56a8 }, H = window.hobbyTowns, { cup, top, chains } = HOBBY, M = H.meshes;
   // How the three towns stand; and all of it as it was when the step is over.
   const stand = (ball, wheel, lift, about = false) => { H.set('cup', { whole: ball, going: ball }); H.set('top', { whole: wheel, going: wheel }); H.set('chains', { whole: lift, going: lift }); H.folk(about); S.later(() => H.folk(true)); };
-  const low = o => { (o.g ?? o).traverse(m => m.layers.set(MIRROR)); return o; };
   const fill = (sky, ground, k) => S.add(new THREE.HemisphereLight(sky, ground, k));
   const held = (hour, sky = 'fair') => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(MAY); D.clock(hour); D.sky(sky, { wind: 4 }); state.weather.wet = 0; fill(0xfff1dc, 0x8a7a62, 0.45); };
   const HERE = { name: 'May', look: 0, sky: 'fair', wind: 4, hour: 15.4, wet: 0, air: [0.5, 0.62, 0.8, 0.92], leaf: null, flip: false, leads: 'there' };
@@ -52,11 +62,11 @@ export function steps(D, second = false) {
   function* axle() {
     held(9.8); stand(false, false, false); D.show('none'); state.weather.wet = 0; flags(); const q = square(), Q = water(D, { month: MAY, sides: sides() }); Q.set({ as: COAT, tools: false, hour: 9.8, month: MAY }); Q.hole(NOW); Q.mirrored(cup.at ? { x: cup.at[0], z: cup.at[1] } : NOW); D.show('none');
     // In the water it is still where it belongs.
-    BALL.traverse(m => m.layers.disable(MIRROR)); S.later(() => BALL.traverse(m => m.layers.enable(MIRROR))); { const ghost = BALL.clone(true); ghost.position.copy(UP); ghost.rotation.set(0, 0, 0); low(S.add(ghost)); }
+    ballBelow(D);
     const J = cup.folk.judge, wim = folk('Wim', J.x, J.z, J.a, { sit: 1, seat: 0.44, y: J.y }), e = q.at(0.4, 0), E0 = { x: e.x, z: e.z }, cast = { Wim: wim }; wim.y = J.y; const you = folk('You', e.x, e.z, q.yaw), mid = V(-40.4, cup.y + 2.4, -18); you.see(mid); wim.see(face(you));
     K.lean(q.v(-1.4, 0, -0.6), q.yaw + 0.5, 0.05); S.wide(true); S.dark = 1; S.title(W.title); S.par(S.fade(0, 1.2)); { const eye = V(-41.6, cup.y + 5.2, 5), to = V(-40.6, cup.y + 4.8, -20); S.par(S.shot([eye, to, 52], [eye.clone().lerp(to, 0.2), to, 50], 7)); } yield* S.wait(3.6); S.title(''); yield* S.wait(1.6); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
     const E = D.eyes({ ...E0, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 56 }); K.eyes(E, 0.6); wim.see(E.at); yield* S.fade(0, 0.4); yield* S.wait(0.5); yield* S.line(W.where[0]); yield* K.turn(E, face(wim), 0.8, 26); yield* talk(E, cast, W.where[1], { stay: true }); yield* K.turn(E, DOWN, 0.7, 56); yield* S.wait(0.5); yield* K.turn(E, face(wim), 0.7, 26); yield* talk(E, cast, W.ball[1], { stay: true }); yield* K.turn(E, UP, 0.9, 50); yield* S.wait(0.7);
-    const at = V(NOW.x, cup.y, NOW.z); yield* K.turn(E, at, 0.7, 54); yield* S.press(W.look); E.still = true; yield* Q.move(E, { x: NOW.x + 0.1, z: NOW.z + 2.6, y: cup.y + 1.15 }, V(NOW.x, cup.y - 0.4, NOW.z - 0.7), 1.3, 52); yield* S.wait(1); yield* S.line(W.there[0]); murmur('Wim', W.there[1]); yield* S.line(W.there[1]); yield* S.wait(0.5);
+    const at = V(NOW.x, cup.y, NOW.z); yield* K.turn(E, at, 0.7, 54); yield* S.press(W.look); E.still = true; yield* Q.move(E, { x: NOW.x + 0.1, z: NOW.z + 2.6, y: cup.y + 1.15 }, V(NOW.x, cup.y - 0.4, NOW.z + 0.5), 1.3, 52); yield* S.wait(1); yield* S.line(W.there[0]); murmur('Wim', W.there[1]); yield* S.line(W.there[1]); yield* S.wait(0.5);
     yield* Q.move(E, { ...E0, y: cup.y + 1.6 }, face(wim), 1, 26); E.still = false; E.fov = 54;
     const d0 = q.at(4.4, -1.6), m0 = q.at(5.4, -2.0), d1 = q.at(1.7, 1.9), m1 = q.at(2.6, 1.2), dee = folk('Dee', d0.x, d0.z, 0), mo = folk('Mo', m0.x, m0.z, 0); Object.assign(cast, { Dee: dee, Mo: mo }); S.par(mo.walk(m1.x, m1.z, 1.5)); S.par(dee.walk(d1.x, d1.z, 1.5)); yield* K.turn(E, V(d1.x, cup.y + 1.5, d1.z), 0.8); yield* S.wait(1.6); for (const F of [dee, mo]) { F.want.face = D.toward(F.want.x, F.want.z, e.x, e.z); F.see(E.at); } yield* talk(E, cast, W.more); yield* S.fade(1, 0.6);
   }
@@ -86,6 +96,7 @@ export function steps(D, second = false) {
   }
   // With what, though? The rope is on the next island (lake.js).
   function* asked() {
+    ballBelow(D);
     const w0 = state.weather.puddles ?? 0; let wet = true; S.par((function* () { while (wet) { state.weather.puddles = b.puddles = 1; b.puddleIce = false; yield; } state.weather.puddles = b.puddles = w0; })());
     const q = square(), e = q.at(0.4, 0), J = cup.folk.judge, wim = folk('Wim', J.x, J.z, J.a, { sit: 1, seat: 0.44, y: J.y }), d = q.at(1.7, 1.9), dee = folk('Dee', d.x, d.z, D.toward(d.x, d.z, e.x, e.z)), E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: 0.06, turn: [1.5, 0.8], fov: 56 }); wim.y = J.y; K.eyes(E, 0.6); fill(0xfff1dc, 0x8a7a62, 0.45);
     yield* S.fade(0, 0.4); yield* S.wait(0.3); const low = V(TOP.x + 5.2, cup.y + 4.6, TOP.z + 6); { const R = rope(0.05); R.lay(TOP, low, low.clone().add(V(0.1, -0.5, 0))); } yield* K.turn(E, low.clone().add(V(-1, 0.6, 0)), 0.7, 50); yield* S.wait(0.3); yield* talk(E, { Wim: wim, Dee: dee }, W.short, { stay: true }); yield* S.wait(0.4); yield* talk(E, { Wim: wim, Dee: dee }, W.rope, { stay: true }); const T0 = overhead(566, 11); S.par((function* () { for (;;) T0.step(yield); })()); sound.horn?.(0.6); yield* K.turn(E, V(26, 42, -40), 0.8, 40); wim.see(T0.train.position); murmur('Wim', W.train); yield* S.line(W.train); yield* S.wait(1.6); yield* S.fade(1, 0.4); wet = false; wim.leave(); dee.leave();
@@ -126,7 +137,7 @@ export function steps(D, second = false) {
   }
   const on = () => BALL.position.clone().add(V(0, cup.ball.r, 0));
   function* ball() {
-    held(15.2); stand(false, true, true); D.show('none'); flags(); hoist(); const Q = water(D, { month: MAY, sides: sides() }); Q.set({ as: COAT, tools: false, hour: 15.2, month: MAY }); D.show('none'); const Z = Q.hole(NOW); Q.mirrored(NOW); const q = square(), cast = pullers(q), e = q.at(0, -0.9), E = D.eyes({ x: e.x, z: e.z, face: PI, h: 1.6, pitch: 0.12, turn: [1.6, 0.8], fov: 58 }), arm = K.hand(SKIN), R = rope(0.009), others = ends(cast); K.eyes(E, 0.6); let lift = 0; const home = BALL.position.clone(); S.later(() => BALL.position.copy(home));
+    held(15.2); stand(false, true, true); D.show('none'); flags(); hoist(); const Q = water(D, { month: MAY, sides: sides() }); Q.set({ as: COAT, tools: false, hour: 15.2, month: MAY }); D.show('none'); const Z = Q.hole(NOW); Q.mirrored(NOW); ballBelow(D); const q = square(), cast = pullers(q), e = q.at(0, -0.9), E = D.eyes({ x: e.x, z: e.z, face: PI, h: 1.6, pitch: 0.12, turn: [1.6, 0.8], fov: 58 }), arm = K.hand(SKIN), R = rope(0.009), others = ends(cast); K.eyes(E, 0.6); let lift = 0; const home = BALL.position.clone(); S.later(() => BALL.position.copy(home));
     S.par((function* () { for (;;) { BALL.position.y = home.y + lift; R.lay(on(), TOP, E.p(0.16, -0.34, 0.7), E.p(0.3, -1.4, 0.5)); others(); yield; } })()); S.dark = 1; yield* S.fade(0, 0.8); yield* S.wait(0.5); yield* talk(E, cast, W.pull); yield* K.turn(E, DOWN, 0.6, 58);
     for (let n = 0; n < 3; n++) { yield* S.press(W.heave); const a = lift, z = [1, 0.78, 0.56, 0.4]; sound.creak?.(0.6); input.rumble(0.5, 0.3, 260); for (let t = 0; t < 0.7;) { t += yield; const k = ease(clamp(t / 0.7)); lift = a + 0.28 * k; Z.size(lerp(z[n], z[n + 1], k)); arm.grip(E.p(0.16, -0.3 - 0.12 * Math.sin(k * PI), 0.66), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.03, 0.9); } } arm.hide();
     cast.Mo.see(V(NOW.x, cup.y, NOW.z)); murmur('Mo', W.dry[0]); S.par(K.turn(E, V(NOW.x, cup.y, NOW.z), 0.6, 50)); yield* S.line(W.dry[0]); yield* S.line(W.dry[1]); { const a = lift; for (let t = 0; t < 0.3;) { t += yield; lift = a * (1 - clamp(t / 0.3) ** 2); } lift = 0; } sound.clank(); sound.dip?.(0, 2, 0); input.rumble(1, 0.8, 260); yield* S.wait(0.6); for (const F of Object.values(cast)) F.want.hands = undefined; yield* talk(E, cast, W.first); yield* S.fade(1, 0.6);
@@ -134,7 +145,7 @@ export function steps(D, second = false) {
 
   // ---- November. It comes down behind you, and what it leaves fills up with May. ----
   function* storm() {
-    stand(false, true, true); const pole = hoist(); const Q = water(D, { month: MAY, sides: sides() }); Q.set({ as: COAT, tools: false, hour: 15.4, month: MAY }); const hole = Q.hole(NOW); Q.mirrored(NOW); fill(0xd7dcf2, 0x6a6a72, 0.5); S.dark = 1; S.par(S.fade(0, 0.8));
+    stand(false, true, true); const pole = hoist(); const Q = water(D, { month: MAY, sides: sides() }); Q.set({ as: COAT, tools: false, hour: 15.4, month: MAY }); const hole = Q.hole(NOW); Q.mirrored(NOW); ballBelow(D); fill(0xd7dcf2, 0x6a6a72, 0.5); S.dark = 1; S.par(S.fade(0, 0.8));
     // They said they'd hold it, so there they are, holding it, till you are through. (Finn, 2026-12-30: "everyone seems to vanish in that scene. It kind of feels like you're in the book".)
     const cast = pullers(square()), others = ends(cast); let here = true, said = 0; for (const F of Object.values(cast)) F.want.look = undefined; S.par((function* () { while (here) { const dt = yield; others(); said += dt; for (const n of ['Dee', 'Mo']) cast[n].see([b.x, b.y + 1.5, b.z]); if (said > 1.2 && said < 1e3) { said = 1e3; S.say(W.held, 1.8); } } })());
     const gone = () => { if (!here) return; here = false; for (const F of Object.values(cast)) F.want.hands = undefined; others(); for (const F of Object.values(cast)) F.leave(); };
@@ -174,7 +185,7 @@ export function steps(D, second = false) {
 
   // ---- Home, by both of them, the way you came. ----
   function* home() {
-    fairday(); const Q = water(D, { month: MAY, sides: { ...sides(), here: { ...LAST, name: '', leads: 'nov' }, nov: { ...NOV, leads: 'now' }, now: { ...HERE, name: 'May', leads: 'nov' } } }); Q.set({ as: COAT, tools: false, hour: 13, month: MAY }); const D1 = Q.hole({ ...DENT, heading: PI / 2 }); Q.mirrored(DENT); music(0.04);
+    fairday(); const Q = water(D, { month: MAY, sides: { ...sides(), here: { ...LAST, name: '', leads: 'nov' }, nov: { ...NOV, leads: 'now' }, now: { ...HERE, name: 'May', leads: 'nov' } } }); Q.set({ as: COAT, tools: false, hour: 13, month: MAY }); const D1 = Q.hole({ ...DENT, heading: PI / 2 }); Q.mirrored(DENT); ballBelow(D, false); music(0.04);
     const way = D.spread([...WAY().reverse().slice(0, -2), [-41.4, -6], [-41.8, -10], [-43.4, -14.5], [-45, -17.6], [DENT.x, DENT.z], [-50, -21.4]]); let t = 0; S.dark = 1; S.par(S.fade(0, 0.7)); const back = Q.wash; Q.wash = (...a) => { back(...a); H.set('cup', { whole: false, going: false }); H.folk(false); };
     yield* Q.into({ way, H: D1, name: W.home, easy: 5, after: 0.05, during: dt => { t += dt; if (!D1.over) D1.size(Math.max(0.5, 1 - t / 90)); } }); Q.wash = back; D.hush(); yield* S.fade(1, 0.35); for (const F of Object.values(D.about ?? {})) if (!F.gone) F.leave?.();
     const D2 = Q.hole(NOW); Q.mirrored(NOW); let u = 0; S.par(S.fade(0, 0.5)); yield* Q.into({ way: D.spread([[-57, -22.6], [-52, -21.8], [-47.4, -20.4], [-44.6, -17], [-43.4, -14.4], [NOW.x, NOW.z + 0.6], [NOW.x + 2.4, NOW.z + 0.8]]), H: D2, name: W.november, easy: 5, after: 0.05, during: dt => { u += dt; if (!D2.over) D2.size(Math.max(0.42, 0.8 - u / 45)); } }); D.hush(); yield* S.fade(1, 0.7);
@@ -182,7 +193,7 @@ export function steps(D, second = false) {
 
   // ---- Ten past four. ----
   function* lift() {
-    held(16.05); stand(false, true, true); D.show('none'); flags(); hoist(); const Q = water(D, { month: MAY, sides: sides() }); Q.set({ as: COAT, tools: false, hour: 16.05, month: MAY }); D.show('none'); const Z = Q.hole(NOW); Z.size(0.45); Q.mirrored(NOW); const q = square(), cast = pullers(q), e = q.at(0, -0.9), E = D.eyes({ x: e.x, z: e.z, face: PI, h: 1.6, pitch: 0.05, turn: [1.6, 0.9], fov: 56 }), arm = K.hand(SKIN), R = rope(0.009), others = ends(cast); K.eyes(E, 0.6); let up = 0, thick = null, hand = () => E.p(0.16, -0.34, 0.7); const home = BALL.position.clone(), turned = BALL.rotation.clone(), crowds = crowd(6); void crowds; S.later(() => { BALL.rotation.copy(turned); });
+    held(16.05); stand(false, true, true); D.show('none'); flags(); hoist(); const Q = water(D, { month: MAY, sides: sides() }); Q.set({ as: COAT, tools: false, hour: 16.05, month: MAY }); D.show('none'); const Z = Q.hole(NOW); Z.size(0.45); Q.mirrored(NOW); ballBelow(D); const q = square(), cast = pullers(q), e = q.at(0, -0.9), E = D.eyes({ x: e.x, z: e.z, face: PI, h: 1.6, pitch: 0.05, turn: [1.6, 0.9], fov: 56 }), arm = K.hand(SKIN), R = rope(0.009), others = ends(cast); K.eyes(E, 0.6); let up = 0, thick = null, hand = () => E.p(0.16, -0.34, 0.7); const home = BALL.position.clone(), turned = BALL.rotation.clone(), crowds = crowd(6); void crowds; S.later(() => { BALL.rotation.copy(turned); });
     const T0 = overhead(440), train = T0.train; train.visible = false;
     S.par((function* () { for (;;) { const dt = yield; T0.step(dt); R.lay(on(), TOP, ...hand ? [hand()] : []); if (thick) thick.lay(on(), TOP, hand()); others(); } })()); S.dark = 1; yield* S.fade(0, 0.8); for (const n of ['Dee', 'Mo']) cast[n].see(E.at); yield* S.wait(0.4); yield* talk(E, cast, W.found); yield* S.wait(0.4); yield* talk(E, cast, W.now2); yield* K.turn(E, DOWN, 0.6, 58);
     for (let n = 0; n < 2; n++) { yield* S.press(W.heave); const a = up; sound.creak?.(0.7); input.rumble(0.5, 0.3, 260); for (let t = 0; t < 0.7;) { t += yield; const k = ease(clamp(t / 0.7)); up = a + 0.45 * k; BALL.position.y = home.y + up; Z.size(lerp(0.45 - n * 0.22, 0.23 - n * 0.23, k)); arm.grip(E.p(0.16, -0.3 - 0.12 * Math.sin(k * PI), 0.66), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.03, 0.9); } } arm.hide(); yield* talk(E, cast, W.stuck); T0.s = 425; T0.v = 6; train.visible = true; sound.horn?.(0.7); cast.Wim.see(train.position); yield* S.wait(0.5); yield* talk(E, cast, W.horn.slice(0, 1)); yield* K.turn(E, train.position.clone().add(V(0, -2, 0)), 0.8, 58); yield* S.wait(0.9); cast.Dee.see(E.at); yield* talk(E, cast, W.horn.slice(1)); yield* K.turn(E, V(-42, 31, -40), 0.6, 58);
