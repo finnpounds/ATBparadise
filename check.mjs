@@ -3665,7 +3665,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(sheds, 'a shed has a thin shelf, misses a specialty, or strays from its bent');
   }
   {   // Rims and tires come in the sizes a shop has (sizes.js): its own few, never none, and yours is the size you bought.
-    const Z = await import('./src/sizes.js'), S = await import('./src/stand.js'), { gain } = await import('./src/spares.js'), { staples } = await import('./src/partsrun.js'), { RIDER } = await import('./src/saves.js'), C = await import('./src/catalogue.js');
+    const Z = await import('./src/sizes.js'), E0 = await import('./src/economy.js'), S = await import('./src/stand.js'), { gain } = await import('./src/spares.js'), { staples } = await import('./src/partsrun.js'), { RIDER } = await import('./src/saves.js'), C = await import('./src/catalogue.js');
     let n = 0, few = 0, bad = []; const seen = new Map();
     WORKSHOPS.forEach((w, i) => { for (let r = 0; r < 6; r++) for (const o of shelf(i, { ...empty(), odo: r * 4000 + 1 }).filter(q => Z.SIZED.includes(q.slot))) {
       const all = Z.comesIn(o.slot, part(o)), has = Z.sizesAt(o, w.name); n++;
@@ -3675,7 +3675,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(!bad.length, `a rim or tire in no size, or one it isn't made in: ${bad.slice(0, 3).join(', ')}`);
     expect(!n || few && (seen.size < 8 || [...seen.values()].some(v => v.size > 1)), 'every shop has every size of every rim and tire');
     const town = WORKSHOPS.flatMap((w, i) => staples(i).filter(o => Z.SIZED.includes(o.slot)).map(o => [o.slot, Z.sizesAt(o, w.name)]));
-    if (town.length) for (const slot of Z.SIZED) expect(['26', '650b', '700c'].every(z => town.some(([t, l]) => t === slot && l.includes(z))), `town has no ${slot} always in, in one of the wheel sizes`);
+    if (town.length && !E0.WIDE_SHOPS) for (const slot of Z.SIZED) expect(['26', '650b', '700c'].every(z => town.some(([t, l]) => t === slot && l.includes(z))), `town has no ${slot} always in, in one of the wheel sizes`);   // (Fat Tire Island sells wide ones only, which aren't made in all three)
     const s = { ...empty(), build: C.normalise(STOCK), off: ['rims', 'tyres'], garage: [], dupes: [] }, mine = Z.wheelFor(s.build), other = mine === '26' ? '700c' : '26';
     const r = PARTS.rims.find(p => p.sizes.includes(mine) && p.sizes.includes(other) && !why('rims', p, s.build)), put = z => { Z.arrives(s, 'rims', r.id, z); gain(s, 'rims', r.id, 1); };
     put(other); const no = S.stops(s, 'rims', r.id); put(mine); const yes = S.stops(s, 'rims', r.id); s.sized[`rims|${r.id}`] = [other]; put(); const any = S.stops(s, 'rims', r.id);
