@@ -10,7 +10,7 @@ Every scene of Story mode in the order it is played, with every line. Finn, 2026
 
 ## The story in one page
 
-You take a job on Little Ringham because Wren, who had it, rode off one night in August. You mean to fix five islands' worth of things and go home. Wren also wrote a book about the job, and a puddle shows the same place half a year earlier. You fix the lamps, the lift, the signal, the drawbridge and fourteen ski lifts, and in puddles you keep seeing Wren, last summer, having a lovely time. What you mend dries up the puddle beside it, so by spring one way in is left: the last pothole on Wren's list, marked "not yet". You go in through it, find Wren before any of it happened, and then again at the fair, on the best day of the year, which Wren has now lived three times. Wren agrees to come home, but it takes a lot of rain and there has been none since April. So you stop fixing for a while, keep the last puddle alive with buckets, find out where the wind went and then the rain, and let it out. Wren gets on the last train. The two of you go back past your own first day, plant the book that brought you, and ride home through the last puddle. You fill it in together. Then there is a ticket home, good any day, and a loose board on the bridge.
+You take a job on Little Ringham because Wren, who had it, rode off one night in August. You mean to fix five islands' worth of things and go home. Wren also wrote a book, and all of it happened: Joan had the job on Homespoke, and was lost, and Wren went in and got her. In the book and out of it, a puddle shows the same place half a year earlier. You fix the lamps, the lift, the signal, the drawbridge and fourteen ski lifts, and in puddles you keep seeing Wren, last summer, having a lovely time. What you mend dries up the puddle beside it, so by spring one way in is left: the last pothole on Wren's list, marked "not yet". You go in through it, find Wren before any of it happened, and then again at the fair, on the best day of the year, which Wren has now lived three times. Wren agrees to come home, but it takes a lot of rain and there has been none since April. So you stop fixing for a while, keep the last puddle alive with buckets, find out where the wind went and then the rain, and let it out. Wren gets on the last train. The two of you go back past your own first day, plant the book that brought you, and ride home through the last puddle. You fill it in together. Then there is a ticket home, good any day, and a loose board on the bridge.
 
 ## Who is in it
 
@@ -56,9 +56,9 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 
 ### 1. The seat by the window `out.seat`
 
-Rain on the window. You read a letter that gives you the job, take out a book by Wren that was in the same envelope, open it and fall into it.
+Rain on the window. You read a letter that gives you the job, take out a book by Wren that was in the same envelope, open it and fall into it. In the front somebody has written “For whoever’s next.”
 
-Sets up: who put the book in the envelope; the two newspapers in the seat behind; “then you can go home”.
+Sets up: who wrote that, and who put the book in the envelope; the two newspapers in the seat behind; “then you can go home”.
 
 Written there: You start today, on / Little Ringham. / Wren had the job before / you. She left in August. / Fix what’s broken all / down the line. Then you / can go home.
 
@@ -2998,7 +2998,7 @@ To the last train.
 
 ### 174. Does anybody mind? `last.under`
 
-The line goes under water twice, half a year each time: up into April, and into last October. Everybody else is gone. You stop at a lamp, and Wren gets on. You cross her off the envelope.
+The line goes under water twice, half a year each time: up into April, and into last October. Everybody else is gone. You stop at a lamp, and Wren gets on. You cross her off the envelope. She has a copy of the book on her lap, and nobody mentions it.
 
 Heard: Conductor, Pim, Wren.
 
@@ -3030,7 +3030,7 @@ Pays off: ball.close: “when it rains”; “Find Wren?” (dusk.street).
 
 ### 175. The night before you came `before.line`
 
-Homespoke, a year ago, the night before you left. You are in there, packing. Somebody put the book in your envelope, and that is tonight. Joan is made up.
+Homespoke, a year ago, the night before you left. You are in there, packing. Somebody put the book in your envelope, and that is tonight. The book is true, all of it, and it was your own street.
 
 Heard: Wren.
 
@@ -3045,20 +3045,28 @@ Sets up: the book.
 > **You:** Somebody put your book in my envelope.  
 > **Wren:** I never did.  
 > **You:** No. That’s tonight.  
-> **You:** Is any of it true?  
-> **Wren:** The potholes. And what happened to Bea.  
+> **You:** Is it true, the book?  
+> **Wren:** All of it.  
 > **You:** And Joan?  
-> **Wren:** I made her up. I liked that they went and got her.
+> **Wren:** I went in and got her.  
+> **You:** I lived on that street.  
+> **Wren:** The first one was outside your window.  
+> **You:** I never noticed.  
+> **Wren:** Nobody does. They go round.
 
 ### 176. In no hurry `before.ride`
 
-You show Wren where you lived. She had a bike just like yours, and what you say depends on what you have changed. You can sit by the lake.
+You show Wren where you lived. She had a bike just like yours, and what you say depends on what you have changed. Emil from the book goes by on his evening walk. You can sit by the lake.
 
-Heard: Wren.
+Heard: Emil, Wren.
 
 Pays off: dusk.bike: “Wren had one just like it.”
 
 > “One line left on the list”  
+> **Emil:** Evening, Wren.  
+> **Wren:** Evening, Emil.  
+> **You:** THAT’S Emil?  
+> **Wren:** I said. All of it.  
 > ◎ Go home, to your old house on Spoke Street  
 > **You:** Come on. I’ll show you where I lived.  
 > **Wren:** I had one just like that.  
@@ -3078,11 +3086,13 @@ Pays off: dusk.bike: “Wren had one just like it.”
 
 ### 177. It’s only the cat `before.window`
 
-You watch yourself fold socks, and slip the book into the envelope when you aren’t looking. “Meow.”
+You watch yourself fold socks. Wren has a clean copy of the book. She writes “For whoever’s next.” in the front, and holds on to it a moment before she lets go. You slip it into the envelope when you aren’t looking. “Meow.”
 
 Heard: Wren.
 
-Pays off: out.seat: how the book got there.
+Sets up: the last page (homeward.saturday).
+
+Pays off: out.seat: how the book got there, and who wrote in the front of it.
 
 > **Wren:** You fold your socks?  
 > **You:** I did then.  
@@ -3105,7 +3115,7 @@ Pays off: out.seat: how the book got there.
 
 To the first train.
 
-Heard: Wren.
+Heard: Emil, Wren.
 
 > **You:** The first train’s yours. It’s tomorrow at noon, and Wren’s in no hurry.  
 > ◎ The first train  
@@ -3245,11 +3255,11 @@ Pays off: “not yet”; it takes two.
 
 ### 185. Saturday `homeward.saturday`
 
-Pim has grown, and you raise the saddle. Dana asks again how you like to sit, and this time you know: it goes by the bars on your bike. Then you race Pim to the harbor past everybody you have met, each with their own last line.
+Pim has grown, and you raise the saddle. Dana asks again how you like to sit, and this time you know: it goes by the bars on your bike. Then you race Pim to the harbor past everybody you have met, each with their own last line. Afterward, on the quay, Wren writes the last page in your copy of the book. Nobody says anything.
 
 Heard: Pim, Dana, Walt, Dot, Edie, Frank, Dee, Mo, Hal, Wren.
 
-Pays off: the Saturday; the six; ninety; Frank; dusk.bike: “I don’t mind.” “You will.”
+Pays off: “It isn’t finished” (before.window); the Saturday; the six; ninety; Frank; dusk.bike: “I don’t mind.” “You will.”
 
 > **[ Saturday ]**  
 > **Pim:** My knees keep hitting.  

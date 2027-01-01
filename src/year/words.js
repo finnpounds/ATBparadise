@@ -14,7 +14,7 @@ export const LETTER = {
   lines: ['You start today, on', `${TOWN}.`, '', 'Wren had the job before', 'you. She left in August.', '', 'Fix what’s broken all', 'down the line. Then you', 'can go home.'],
   then: ['Fix everything, go home. Shouldn’t take long.'],
 };
-export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', found: ['There was a book in the envelope, too.', 'It’s by Wren. It’s about this job.'], n: '1', name: 'Eight potholes',
+export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', front: 'For whoever’s next.', found: ['There was a book in the envelope, too.', 'It’s by Wren. It’s about this job.'], n: '1', name: 'Eight potholes',
   first: ['My first day on the road', 'crew it rained, and I was', 'late. Nobody had told me', 'where the shed was.'],
   last: ['“Was she in the chair?”', 'he said.', '', 'I said yes.'] };
 // What you draw on the book's last page, a piece at a time (rules.js).

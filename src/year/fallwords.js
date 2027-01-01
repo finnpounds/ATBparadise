@@ -47,7 +47,7 @@ export const LAST = {
 export const BEFORE = {
   title: 'Homespoke', month: 'October, last year',
   here: ['Wren: I know this one.', 'This was home. I haven’t left yet. I’m in there, packing.', 'Wren: What are you like?', 'Busy.'],
-  book: ['Somebody put your book in my envelope.', 'Wren: I never did.', 'No. That’s tonight.'], joan: ['Is any of it true?', 'Wren: The potholes. And what happened to Bea.', 'And Joan?', 'Wren: I made her up. I liked that they went and got her.'],
+  book: ['Somebody put your book in my envelope.', 'Wren: I never did.', 'No. That’s tonight.'], joan: ['Is it true, the book?', 'Wren: All of it.', 'And Joan?', 'Wren: I went in and got her.'], street: ['I lived on that street.', 'Wren: The first one was outside your window.', 'I never noticed.', 'Wren: Nobody does. They go round.'], emil: ['Emil: Evening, Wren.', 'Wren: Evening, Emil.', 'THAT’S Emil?', 'Wren: I said. All of it.'],
   goal: 'Go home, to your old house on Spoke Street', mine: 'Come on. I’ll show you where I lived.', note: 'You’re in there, a year ago, packing for Little Ringham', take: 'look in at your own window',
   lake: { take: 'sit by the lake with Wren', words: ['Wren: I only stayed for one more swim.', 'How many was that?', 'Wren: All of them.'], after: ['Wren: It’s a good lake.'] },
   peek: ['Wren: You fold your socks?', 'I did then.'], notyet: ['Wren: It isn’t finished.', 'It’s how I found you.'], give: 'Take the book', creep: 'Reach in while you’re not looking', put: 'Put it in the envelope', who: 'Hello?', heard: ['Hello? Is somebody there?'], cat: 'Meow',
