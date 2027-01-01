@@ -1,4 +1,4 @@
-// The small drawn sign in the corner while a disc is in your hand (Finn, 2026-12-29: "the disk could have a better little icon for how it flies and the power, etc. Be up in the corner of the screen"): the disc, leant
+// The small drawn sign in the corner while a disc is in your hand (Finn, 2026-12-29: "the disk could have a better little icon for how it flies and the power, etc. Be up in the corner of the screen"; the bottom left one, Finn, 2027-01-01): the disc, leant
 // the way you hold it, the ones either side of it in the bag, the line it flies seen from above, and round it the power as you wind up. No box. The line is throws.js's own, over flat ground with no wind.
 import { launch, step } from './throws.js';
 import { DISCS } from './gear.js';
@@ -65,18 +65,26 @@ export function drawPutt(c, W, H, g, s, { pull = null, bank = 0, need = 0.62 } =
   c.restore();
 }
 
+// Bottom left, over the line with the place and the caps. By touch that is where the stick is, so there it stays top right. Somebody talking keeps to the right of it.
+const CSS = `
+  #discsign { left: 16px; bottom: 44px; transform-origin: 0 100%; }
+  body:not(.touching):has(#discsign.up) #subtitle { left: 330px; right: 230px; }
+  @media (max-height: 480px) { #discsign { transform: scale(.75); } body:not(.touching):has(#discsign.up) #subtitle { left: 250px; right: 190px; } }
+  @media (max-width: 600px) and (orientation: portrait) { #discsign { transform: scale(.75); bottom: 190px; } body:not(.touching):has(#discsign.up) #subtitle { left: 10px; right: 10px; } }
+  body.touching #discsign { left: auto; bottom: auto; right: 22px; top: 18px; transform: none; text-align: right; }`;
 export function createDiscSign() {
   const W = 300, H = 236, root = document.createElement('div'), cv = document.createElement('canvas'), words = document.createElement('div'), S = Math.min(2, globalThis.devicePixelRatio || 1);
-  root.id = 'discsign'; Object.assign(root.style, { position: 'fixed', right: '22px', top: '18px', width: `${W}px`, pointerEvents: 'none', color: '#fdf3da', textAlign: 'right', textShadow: '0 1px 2px rgba(24,15,9,.95), 0 0 10px rgba(24,15,9,.75), 0 0 22px rgba(24,15,9,.45)', opacity: 0, transition: 'opacity .25s', zIndex: 5 });
+  root.id = 'discsign'; Object.assign(root.style, { position: 'fixed', width: `${W}px`, pointerEvents: 'none', color: '#fdf3da', textShadow: '0 1px 2px rgba(24,15,9,.95), 0 0 10px rgba(24,15,9,.75), 0 0 22px rgba(24,15,9,.45)', opacity: 0, transition: 'opacity .25s', zIndex: 5 });
   cv.width = W * S; cv.height = H * S; Object.assign(cv.style, { width: `${W}px`, height: `${H}px`, display: 'block', filter: 'drop-shadow(0 1px 2px rgba(24,15,9,.8))' });
   Object.assign(words.style, { font: '600 17px/1.25 var(--print)', marginTop: '-2px' }); root.append(cv, words); document.body.append(root);
+  const css = document.createElement('style'); css.textContent = CSS; document.head.append(css);
   let was = '', slide = 0, from = null, full = {}, now = {};
   const lineOf = (o, key, make) => o.key === key ? o.line : (Object.assign(o, { key, line: make() })).line;
   return {
-    root, hide() { root.style.opacity = 0; was = ''; },
+    root, hide() { root.style.opacity = 0; root.classList.remove('up'); was = ''; },
     // s: { id, before, after: the ones either side or null, hand, bank, pull: 0 to 1 or null, need: the power that gets there or null, goal: metres to the basket or null, lands: metres or null, warp, say, keys: the buttons that switch }
     show(dt, s) {
-      root.style.opacity = 1;
+      root.style.opacity = 1; root.classList.add('up');
       if (from !== s.key) { if (from) slide = 1; from = s.key; }
       slide *= Math.exp(-dt * 13); if (Math.abs(slide) < 0.01) slide = 0;
       const pull = s.pull == null ? null : Math.round(s.pull * 50) / 50, bank = Math.round(s.bank * 40) / 40, near = pull != null && s.need != null && Math.abs(s.pull - s.need) < 0.03;
