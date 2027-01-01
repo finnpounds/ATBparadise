@@ -99,7 +99,7 @@ Finn, 2026-12-31, 2:05 am ET: "what is wren's full arc? how does she stay in the
 - **You see those three nights as her** (`august.js`, words `AUGUST`): `ball.aug1` and `ball.aug2` between the three times she has the same day at the fair (which are now steps of their own: `best`, `second`, `third`), and `homeward.round` before the first evening. Each August there is one more of her about. "I know all of it" is why she goes round; "I don't KNOW! I've never had this one!" (`race.now`) is the same thing, glad.
 - Finn, 2026-12-31: "can't you check wren's lines?" At the fair she no longer tells you what you are about to play: asked why she went in, she says only "I only meant to look" (`FAIR` `why`), and the first August shows the rest. "I went in twice" stays, since it is why it takes a lot of rain, and "I know all of it" is said twice on purpose.
 - They are played on the island you are on, since a scene can't change maps: the first two on a gravel path on High Flange (`LANE` in best.js) made up like the lane at home, close in, at night.
-- **Goodbyes.** Hal's letter says goodbye because Hal never got to; you say you never do (`APRIL.never`), and nobody saw you off (`BEFORE.out`). At the end the ticket is there and back, Hal has one too, till Sunday, and the two of you say it (`HOME2.bye`).
+- **Goodbyes.** Hal's letter says goodbye because Hal never got to; you say you never do (`APRIL.never`), and nobody saw you off (`BEFORE.off`). At the end the ticket is there and back, Hal has one too, till Sunday, and the two of you say it (`HOME2.bye`).
 - **At each of the four winds is a yellow tag of Wren's**, dated in last September, read once that wind is back (`tagged` in winds.js; `WINDS.tags`, in the order you go, whichever that is). It is how you find out she didn't go back in.
 - Pim has outgrown the bike you mended (`race.knees`), and you raise the saddle about an inch.
 - On Little Ringham a porch has one chair, two bowls, a jar and an open umbrella (`porch` in kit.js). It is Bea's. Nobody says so, and nobody should.
@@ -114,3 +114,12 @@ Finn, 2026-12-31: "there should be better notes you take on "where is wren" and 
 - The list and the search pull against each other: every repair dries a way in to her, and you find that out in March ("I shut all the others").
 - It doesn't take the place of your page of months (sheet.js): that is when, this is where. Neither says February before the thaw.
 - A save from before it has the lines it ought to at its next free stretch, all at once.
+
+## Everybody's why (2026-12-31)
+
+Finn, 2026-12-31: "every character needs to have a why for their motivations, is that clear now?" It was for most. The whole list, with the scene each is seen in, is at the front of STORY.md (written in `HEAD`, tools/storynotes.mjs): a new person needs a row there, with a scene in the last column but one.
+- **You** had no why at all. Now: once it all works nobody needs you, so you go first (`MORNING.bag`); you left home the same way (`BEFORE.off`, "There was nothing left to fix."); and at the very end there is nothing left to fix, and Pim wants to know about next Saturday (`HOME2.none`). The loose board comes after that, not instead of it.
+- **Pim** asks about Saturday because Wren said "when the list's done" as well, and went (`march.ring`).
+- **Joan**, in the book, was putting the cones out in the snow, and sat down for a minute (`PLAIN.real`; Standing Water itself is as it was).
+- **Wren** is on The Big Ring that September looking for the rain that gets her home (the first of `WINDS.tags`).
+- Claude's words, not yet seen by Finn.

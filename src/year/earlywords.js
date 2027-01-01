@@ -13,7 +13,7 @@ export const MARCH = {
   mended: ['Wim: What did you mend?', 'Nothing.'], four: ['Four?', 'Wim: You kept looking at the ball.'], card: '4', back: ['Dee: Here. Your key.', 'I forgot you had it.'], train: ['Was that my train?', 'Mo: There’s always another.'],
   goal: 'Ring Hal from the station', at: 'use the phone', note: 'She isn’t here till May', say: 'Hal will want to know.',
   hello: ['Hal: Station.', 'She only comes in May.', 'Hal: Hold on. Somebody wants you.'],
-  pim: ['Pim: There aren’t any puddles at HOME!', 'Pim: You fix a thing, and the puddle by it dries up.', 'Pim: There’s ONE. It’s on your list.'], saturday: ['Pim: Are you ever here on a Saturday?', 'When the list’s done.', 'Pim: Okay.'], so: ['Hal: Come home. We’ll look.'],
+  pim: ['Pim: There aren’t any puddles at HOME!', 'Pim: You fix a thing, and the puddle by it dries up.', 'Pim: There’s ONE. It’s on your list.'], saturday: ['Pim: Are you ever here on a Saturday?', 'When the list’s done.', 'Pim: Wren said that.'], so: ['Hal: Come home. We’ll look.'],
   home: { goal: 'Take the train home', take: 'take the train', note: 'There’s one puddle left', say: 'One puddle left, and it’s on your list.' },
   come: { goal: 'Ride over to Big Cup', note: 'It’s the big wooden cup you can see from the platform', say: 'It’s quiet here.', doing: 'Hal sent you on here' },
   east: { goal: 'Meet Mo at Chains', note: 'East, in the woods. There’s no hurry' }, up: { goal: 'Meet Dee at Topmount', note: 'The Summit Chair goes all the way up, and takes bikes', say: 'Dee’s up at the top. There’s a chair.' }, day: 'A day off. The hex key is with Dee till four',

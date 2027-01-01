@@ -62,8 +62,9 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   Disc golf: three holes or the course, a throw at a time, everyone tees off (best on the last hole first), then farthest out; a throw is
   launched again on every screen and the thrower's own screen says where it lay; picked up at par + 4; 90 s a turn. Kendama is
   KEN (or KENDAMA), by the rules players use (Finn, 2026-12-28: "find rules online"; from Sol Kendamas' games page, From Your First Trick's 2021 and 2025 formats, Sweets and the Romania Open 2026): set a line of up to six moves and put it down,
-  the others must land the same moves in two tries, three on the last letter; whoever sets goes on setting until they miss; no line is set twice. Out of tries you may call a prove-it: whoever set it must land it again, or you keep your letter off.
-  Each has 0 to 3 of them, set as the game is asked for (one to begin with; kept in `state.settings.ken`). Where the sources differ this was chosen by Claude: a prove-it is called once out of tries, and on any letter.
+  the others must land the same moves in three tries; the set goes round, landed or not; no line is set twice. On your last letter, out of tries, you may call a prove-it: whoever set it must land it again, or you keep your letter off. With prove-its at none, the last letter has a fourth try.
+  Those are Finn's (2026-12-31: "ken is like horse in basketball, 3 tries, one prove-it or 4th try on your last letter. some people play 2 tries or no prove it"; "and you switch off sets even if someone makes it"). It was two tries, three on the last letter, prove-its on any letter, and the set kept until missed.
+  Each has 0 to 3 of them, set as the game is asked for (one to begin with; kept in `state.settings.ken`). 
   The others watch it live: the go's dice are seeded (`seeded(S.seed)`) and the stick and buttons
   go over every 0.1 s rounded the same at both ends, so their kendama does exactly what yours did (about 0.8 KB a second; check.mjs
   plays 24,000 frames both ways). So anything new in kendama.js that rolls dice must use its `rand`. Cans: 60 s, all at once at the same

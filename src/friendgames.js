@@ -5,16 +5,16 @@
 //
 // Disc golf: one group on one course, a throw at a time: honours on the tee, then whoever is farthest out.
 // Kendama: KEN, by the rules kendama players use (docs/kendama.md says whose they are). Whoever has the set gets one try to land a
-//   line and put it down, and keeps the set until they miss one. Everyone else has two tries to match it, three on their last
-//   letter. Out of tries it is a letter, or, with a prove-it left, a call: the setter has one go at their own line, and if they
-//   miss it no letter is given. Spell the word and you're out; the last one in wins. No line is set twice in a game.
+//   line and put it down; the set goes round, landed or not. Everyone else has three tries to match it. Out of tries it is a letter;
+//   on the last letter, with a prove-it left, a call: the setter has one go at their own line, and if they miss it no letter is
+//   given. In a game without prove-its the last letter has a fourth try. All of that is Finn's (2026-12-31). Spell the word and you're out; the last one in wins. No line is set twice in a game.
 // Cans: everyone at once at the same cans with the same slingshot or gun, a minute, most cans down wins. A can is whoever's
 //   stone the host hears of first; with all of them down they are stood back up.
 export const LOBBY = 45;                         // seconds friends have to say they're in
 export const IDLE = { disc: 90, dama: 60 };      // seconds a turn may take before it is passed over
 export const CHOOSE = 20;                        // seconds to call a prove-it before the letter is taken
 export const PROVES = [1, 0, 2, 3];              // prove-its each to pick from, the usual one first
-export const triesAt = (S, id) => S.letters[id] === S.word.length - 1 ? 3 : 2;
+export const onLast = (S, id) => S.letters[id] === S.word.length - 1, triesAt = (S, id) => onLast(S, id) && !S.proves ? 4 : 3;
 export const OVER_PAR = 4;                       // a hole is picked up at this many over par
 export const ROUND = 60, COUNT = 3, RESTAND = 1.2;   // cans: the round, the count in, and how long until they are stood back up
 export const SET_MAX = 6;                        // moves in a set at most
@@ -105,11 +105,12 @@ export function createReferee({ tell, name, riders, holes, wind = () => [0, 0], 
   const after = id => { const all = S.players.map(p => p.id), i = all.indexOf(id), up = alive(); return [...all.slice(i + 1), ...all.slice(0, i)].filter(p => up.includes(p)); };
   // step: what the player up is doing: 'set' (one try), 'try' (S.tries left), 'choose' (a prove-it, or the letter) or 'prove' (the setter's one go).
   const up = (id, step, tries) => { S.turn = id; S.step = step; S.tries = tries; };
-  const toSet = id => { S.setter = id; S.set = null; up(id, 'set', 1); };
+  let heir = null;                                 // whose set it is next, when whoever had it has gone in the middle of a line
+  const toSet = id => { S.setter = id; S.set = null; heir = null; up(id, 'set', 1); }, passSet = () => toSet(alive().includes(heir) ? heir : after(S.setter)[0]);
   function tried(did) {                            // the player at the head of the line is done with it
     S.todo.shift();
     if (alive().length < 2) return finish();
-    if (S.todo.length) up(S.todo[0], 'try', triesAt(S, S.todo[0])); else toSet(S.setter);
+    if (S.todo.length) up(S.todo[0], 'try', triesAt(S, S.todo[0])); else passSet();
     turn(did); send();
   }
   function letter(id, more) {
@@ -123,7 +124,7 @@ export function createReferee({ tell, name, riders, holes, wind = () => [0, 0], 
     else {
       S.tally[id].missed++;
       if (--S.tries > 0) turn({ id, what: 'again' });
-      else if (S.left[id] > 0) { up(id, 'choose', 0); turn({ id, what: 'spent' }); }
+      else if (S.left[id] > 0 && onLast(S, id)) { up(id, 'choose', 0); turn({ id, what: 'spent' }); }
       else return letter(id);
     }
     send();
@@ -143,10 +144,10 @@ export function createReferee({ tell, name, riders, holes, wind = () => [0, 0], 
       if (alive().length < 2) return finish();
       const asked = S.step === 'prove', line = S.todo[0];
       if (asked && isUp && line) S.left[line]++;                      // the one who should have proved it has gone: the call is given back
-      if (S.setter === id) S.setter = next;
+      if (S.setter === id) S.setter = heir = next;
       S.todo = S.todo.filter(p => p !== id && p !== S.setter);        // (whoever has the set now owes nothing on the line)
       if (isUp && !S.set) toSet(S.setter);
-      else if (S.set && (isUp || asked || line !== S.todo[0])) { if (S.todo.length) up(S.todo[0], 'try', triesAt(S, S.todo[0])); else toSet(S.setter); }
+      else if (S.set && (isUp || asked || line !== S.todo[0])) { if (S.todo.length) up(S.todo[0], 'try', triesAt(S, S.todo[0])); else passSet(); }
       else return send();
       turn({ id, what: 'left' });
     }
