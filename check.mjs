@@ -4724,12 +4724,12 @@ if (OPEN.includes(MAP_ID)) {
     const st = rider({ build: all, beers: 6, smokes: 0, beans: 0, lube: 0, load: [], pack: {}, parcels: [] });
     st.toolkit = { roll: true, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0 };
     const p = resolve(all), toolsAt = K.packed(st, p).find(t => t.key === 'tools').at, light = K.weight(st, p).kg;
-    K.carryHome(st, 'frame', 'gt-karakoram-92'); K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'cranks', STOCK.cranks);
+    K.carryHome(st, 'frame', PARTS.frame[0].id); K.carryHome(st, 'frame', 'gt-karakoram-92'); const frames = st.load.filter(f => f.slot === 'frame').map(f => f.id).join(); K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'cranks', STOCK.cranks);
     const heavy = K.weight(st, p), tune = K.laden(tuneFor(all), heavy), m0 = tuneFor(all).mass;
     K.packAt(st, 'tools', 'framebag'); const kept = K.packed(st, p).find(t => t.key === 'tools').at;
     const frameAt = K.packed(st, p).find(t => t.part?.slot === 'frame').at, n = K.dropOff(st);
     console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg, six beers and the tools make the mass ${m0.toFixed(3)} ${tune.mass.toFixed(3)}, the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
-    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg === light && light > 2 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
+    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg === light && light > 2 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && frames === 'gt-karakoram-92' && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, finds that should weigh nothing, or taking them off the racks is wrong');
     // The Pack tab (packview.js): whole spaces. What fits goes in, nothing is ever in a bag over its room, a thing put somewhere moves nothing
     // else, and only in No Hurry does what has no place wait at your house. Tried at random on every kind of bag.

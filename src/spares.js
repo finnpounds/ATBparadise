@@ -43,3 +43,6 @@ export function emptyBin(state) {
   state.bin = {};
   return n;
 }
+// Of the frames among the latest finds (state.load), only the last one found is strapped on (Finn, 2027-01-01, of frames carried on the bike: "now you just like shouldn't do that
+// because it's this whole like inventory thing. But maybe that was a good part of the game"; picked "Only the one you just found").
+export const oneFrame = load => { const last = load.findLastIndex(f => f.slot === 'frame'); return load.filter((f, i) => f.slot !== 'frame' || i === last); };
