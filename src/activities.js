@@ -52,7 +52,7 @@ import { music } from './music.js';
 import { KICKERS, MOST as KICKERS_MOST, SIGN, noKicker, digOne, kickerBy, fillIn, kickers, signBy, putSign, takeSign, clean as cleanSign } from './ownTrail.js';
 import { FUN, funOf, funBest } from './pockets.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
-import { yours as given, hasKendama, canPlay } from './yours.js';      // (sesh.js has a `yours` of its own: what you have to offer)
+import { yours as given, carriesWing, hasKendama, canPlay } from './yours.js';      // (sesh.js has a `yours` of its own: what you have to offer)
 import { kenModel, dress, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
@@ -4413,7 +4413,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   // slingshot or gun, or the kendama, picked in the bag. R2, a click, △ or F uses it where you stand (2026-12-20, Finn: "if you
   // have your disc, you know, you can walk around and then hit a button to shoot, and then it like brings up the throw meter"):
   // the kendama is played where you stand. Discs, slingshots, BB guns, bows, a drink and a smoke work as you walk (Quick hands, below).
-  const HAND = { para: () => 'Paraglider', disc: () => disc().name, sling: () => sling().name, kendama: () => 'Kendama', axe: () => 'Axe', camera: () => 'Camera', glass: () => 'Binoculars', rod: () => 'Fishing rod',
+  const HAND = { para: () => WINGS[wingOf(state)].name, disc: () => disc().name, sling: () => sling().name, kendama: () => 'Kendama', axe: () => 'Axe', camera: () => 'Camera', glass: () => 'Binoculars', rod: () => 'Fishing rod',
     phone: () => 'Phone', can: () => 'A can', beer: () => 'Beer', smoke: () => 'Smoke', snack: () => 'Snack', coffee: () => 'Coffee' };
   // Your own rifle or shotgun (gear.js locker): out where you stand, on steel plates and any cans you have put down, or on clays.
   const myRifle = () => RIFLES[inUse(longGuns(state, RIFLES), locker(state).rifle)], myShotgun = () => SHOTGUNS[inUse(longGuns(state, SHOTGUNS), locker(state).shotgun)];
@@ -5139,7 +5139,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     const { a, items } = aisles[k], mixed = a.groups.length > 1;
     openMenu(SHOP.name, items.map((o, i) => ({ label: o.name, note: `${mixed ? `${o.group}. ` : ''}${o.note}`, price: o.price, go: () => {
       if (state.caps < o.price) toast(`${o.price} caps: you have ${state.caps}.`, 2.5);
-      else { state.caps -= o.price; o.give(state); sound.pickup?.(); toast(`Bought: ${o.name}.`, 2); save(); }
+      else { state.caps -= o.price; o.give(state); sound.pickup?.(); const wing = o.group === 'In the air' && hasWing(state); if (wing) gear.hand = 'para'; toast(`Bought: ${o.name}.${wing ? ' It’s in your hands on foot: face down a slope and use it.' : ''}`, wing ? 5 : 2); save(); }
       openStore(k, i, true);
     } })), { shop: { tabs: aisles.map(x => x.a.name), at: k, turn: to => openStore(to, 0, true) }, sel: Math.min(sel, items.length - 1), back: 'Leave' });
   }
@@ -5274,6 +5274,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
   const got = { disc: () => myDiscs().length > 0, sling: () => owned().length > 0, rod: () => given(state, 'rods').length > 0 };
   const CAN_ITEM = { id: 'can', icon: '🥫', name: 'Cans' };
   function bareHands(out) {
+    if (hasWing(state) && carriesWing(state)) out.push({ id: 'para', icon: '🪂', name: WINGS[wingOf(state)].name, short: 'Glider' });
     if (got.disc()) out.push({ id: 'disc', icon: '🥏', name: disc().name, set: () => { gear.hand = 'disc'; } });
     if (got.sling()) out.push({ id: 'sling', icon: slingIcon(sling()), name: sling().name, set: () => { gear.hand = 'sling'; } });
     if (got.rod()) out.push({ id: 'rod', icon: '🎣', name: 'Fishing rod' });
@@ -6352,7 +6353,6 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       out.push({ icon: WINTER[id].icon, name: WINTER[id].name, note: no ? id === 'sled' ? 'It wants snow' : 'Nothing is frozen just now' : WINTER[id].note, go: !no && (() => startSmall(winterPlay[id])) });
     }
     if (hasWinter(state, 'shoes')) out.push({ icon: WINTER.shoes.icon, name: WINTER.shoes.name, note: p.shoesOff ? 'In the bag. Pick them to wear them when there is snow' : 'On your feet whenever there is snow. Pick them to leave them off', go: () => { p.shoesOff = !p.shoesOff; toast(p.shoesOff ? 'The snowshoes stay in the bag.' : 'The snowshoes go on when there is snow.', 2.5); save(); } });
-    if (wingsOf(state).length > 1) out.push({ icon: '🪂', name: WINGS[wingOf(state)].name, note: `The wing you carry. Pick it for the next one: ${WINGS[after(wingsOf(state), wingOf(state))].name.toLowerCase()}`, go: () => { p.wing = after(wingsOf(state), wingOf(state)); toast(`${WINGS[p.wing].name}: ${(WINGS[p.wing].note ?? 'the one you started with').toLowerCase()}.`, 3); save(); } });
     for (const id of tunesOf(state)) out.push({ icon: TUNES[id].icon, name: TUNES[id].name, note: `${sit}${TUNES[id].note}`, go: () => takeUp({ kind: 'play', what: id, i: 0, n: 0, stroke: 0, folk: [], view: [0.45, 0.16, 2.1, -0.1, 0.72, 0.1] }) });
     if (p.smores > 0) {
       const why = state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : coals() ? '' : 'It takes a fire that is going, or a twig stove';
@@ -6807,8 +6807,10 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     return [[
       !mode.seat && afoot && inRoom(me.position) && (inRoom(bike) ? { icon: '🚲', here: true, name: 'Put your bike out', note: 'By the door again', go: () => { mode.bag = false; bagShow(false); bikeOut(); } }
         : { icon: '🚲', here: true, name: 'Bring your bike in', note: 'Stood in the light in front of you, to look at and photograph', go: () => { mode.bag = false; bagShow(false); bikeIn(); } }),
-      !mode.seat && hasWing(state) && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
+      !mode.seat && hasWing(state) && { icon: '🪂', here: BARE && carriesWing(state), name: WINGS[wingOf(state)].name, note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
+      !mode.seat && hasWing(state) && wingsOf(state).length > 1 && (() => { const l = wingsOf(state), next = WINGS[l[(l.indexOf(wingOf(state)) + 1) % l.length]];
+        return { icon: '🔁', here: BARE, name: 'Change wings', note: `Next: ${next.name.toLowerCase()}. ${next.note ?? 'The ordinary one'}`, go: () => { state.pantry.wing = l[(l.indexOf(wingOf(state)) + 1) % l.length]; toast(`${next.name}: ${(next.note ?? 'the ordinary one').toLowerCase()}.`, 3); save(); } }; })(),
       phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: heliCalls() ? 'Watch Wheels, order parts, call the helicopter' : 'Watch Wheels, order parts', go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
       takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).shape ? glassOf(state).name.toLowerCase() : glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
