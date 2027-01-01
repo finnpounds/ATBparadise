@@ -20,15 +20,16 @@ export function pairFor(cs, rds, shs, out = () => true) {
   return best;
 }
 
+const named = sh => title(sh).replace(/, rear(?=,|$)/, '');   // the rear half of a pair, without saying so
 // What the parts screen says of a cassette on sale: '' if the bike shifts it already or there is nothing to shift. here: [slot, part] on sale in this shop; others: [{ at, has: [[slot, part]...] }] for the rest of the island.
 const of = (list, slot) => list.filter(([s]) => s === slot).map(([, p]) => p);
 export function matchSays(cs, bike, here, others) {
   if (cs.cogs.length < 2 || reaches(cs, bike.rearMech) && clicks(cs, bike.rearMech, bike.shifters)) return '';
   const pair = has => pairFor(cs, of(has, 'rearMech'), of(has, 'shifters')), good = q => q && clicks(cs, ...q), mine = pair(here);
-  if (good(mine)) return `Shifts with the ${title(mine[0])} and the ${title(mine[1])}, both here`;
+  if (good(mine)) return `Shifts with the ${title(mine[0])} and the ${named(mine[1])}, both here`;
   const there = others.find(q => good(pair(q.has)));
   if (there) return `${there.at} has the derailleur and shifter for it`;
   const all = pair([...here, ...others.flatMap(q => q.has)]), at = (slot, p) => here.some(q => q[1] === p) ? 'here' : `at ${others.find(q => q.has.some(([s, r]) => s === slot && r === p)).at}`;
   if (good(all)) return `The derailleur for it is ${at('rearMech', all[0])}, the shifter ${at('shifters', all[1])}`;
-  return mine ? `Shifts by feel with the ${title(mine[0])} and the ${title(mine[1])}, both here` : all ? `Shifts by feel: a derailleur ${at('rearMech', all[0])}, a friction shifter ${at('shifters', all[1])}` : 'Nobody here has a derailleur and shifter for it just now';
+  return mine ? `Shifts by feel with the ${title(mine[0])} and the ${named(mine[1])}, both here` : all ? `Shifts by feel: a derailleur ${at('rearMech', all[0])}, a friction shifter ${at('shifters', all[1])}` : 'Nobody here has a derailleur and shifter for it just now';
 }

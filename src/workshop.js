@@ -559,9 +559,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   let gearsOut = { of: '', all: [] };
   const matchNote = o => {
     if (o.slot !== 'cassette') return '';
-    const of = [restock(state), shop, state.bought.length, Object.keys(state.owned.rearMech).length, Object.keys(state.owned.shifters).length].join(), gears = l => l.filter(q => q && (q.slot === 'rearMech' || q.slot === 'shifters')).map(q => [q.slot, partOf(q.slot, q.id)]);
+    const of = [restock(state), shop, state.bought.length, Object.keys(state.owned.rearMech).length, Object.keys(state.owned.shifters).length].join(), gears = l => l.filter(q => q && (q.slot === 'rearMech' || q.slot === 'shifters')).map(q => [q.slot, PARTS[q.slot].find(p => p.id === q.id)]);
     if (gearsOut.of !== of) gearsOut = { of, here: gears(forSale()), all: WORKSHOPS.flatMap((W, i) => i === shop || W.hidden ? [] : [{ at: W.name, has: gears([...staples(i, state), ...shelf(i, state)]) }]) };
-    return matchSays(partOf('cassette', o.id), resolve(getBuild()), gearsOut.here, gearsOut.all);
+    return matchSays(PARTS.cassette.find(p => p.id === o.id), resolve(getBuild()), gearsOut.here, gearsOut.all);
   };
   const forSale = () => [...broughtIn(shop, state), ...madeHere(shop, state), ...seconds(shop, state), tagged(shop, state), ...shelf(shop, state), ...bins(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...forkRack(shop, state), ...dealt(shop, state), ...backRoom(shop, state), ...clipIns(shop, state).pedals, ...staples(shop, state), ...gotIn(state, shop)].filter(Boolean).map(inPlace);
   const shown = () => guest ? guest.build : peek ? tryOn() : getBuild();
