@@ -7940,7 +7940,7 @@ if (world.LIFTS.length) {
   const e = createEcho(made.canyon); let first = 0;
   if (e.ring(0, 100).length || e.ring(0, 370).length !== 2) bad.push('a bell comes back where it should not, or does not where it should');
   e.step(0, 0, 0, 0, 12, dt);
-  for (let day = 0; day < 120; day++) { e.step(0, 0, 0, day, 19, 1); let n = 0; for (let t = 0; t < 40; t++) n += e.step(0, 370, 0, day, 19, 1); if (n > 1) bad.push('it rings by itself twice in an evening'); if (n) { first++; if (e.ring(0, 370).length || e.ring(0, 370).length !== 2) bad.push('the ring it answered is answered again'); } for (let t = 0; t < 40; t++) if (e.step(0, 370, 0, day, 12, 1)) bad.push('it rings by itself in broad day'); }
+  for (let day = 0; day < 400; day++) { e.step(0, 0, 0, day, 19, 1); let n = 0; for (let t = 0; t < 40; t++) n += e.step(0, 370, 0, day, 19, 1); if (n > 1) bad.push('it rings by itself twice in an evening'); if (n) { first++; if (e.ring(0, 370).length || e.ring(0, 370).length !== 2) bad.push('the ring it answered is answered again'); } for (let t = 0; t < 40; t++) if (e.step(0, 370, 0, day, 12, 1)) bad.push('it rings by itself in broad day'); }
   if (first < 80 || first > 200) bad.push(`${first} evenings in 400 it rings first`);
   if (D) {
     layRailbike(world); const L = lineOf(D.line), [t0, t1] = D.trestle; let low2 = 9, steep = 0, bend = 1e9, high2 = 0;
