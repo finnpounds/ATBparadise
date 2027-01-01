@@ -47,4 +47,5 @@ The rider the maps are laid out with (`LAID_WITH`) rides as before to the last d
   Now a lever in (over 10%) means no stepping back, and `b.skid` is only ever forwards. The stick back with no brake backs up as before.
 - A skid turned to a stop brought the back in again just before it stopped, then the turn on the spot took it out the other way. The back now stays out where it got to (`hips`, under 7 mph), and the chest straightens over a moment (`u.aside`, bikeMesh.js).
 - The turn on the spot (`b.shuffle`) is still 1.5 rad/s, but comes in over about 0.1 s. At a crawl the bars stay where the hands have them: they used to jump to 77° as it began to roll. The rider takes little steps round, where a planted foot used to skate.
+- The same fling came of holding S (both brakes) as a wall stopped you: 7 m/s in, and away backwards at far more.
 - In first person the view turns with the bike at a stop (riding.js `chase`): it lagged 71° behind, now 6°. Third person is as it was.
