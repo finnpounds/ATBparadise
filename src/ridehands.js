@@ -1,7 +1,7 @@
 // What your hands and legs ask of the bike, read off the keys, the controller and the glass, for every bike a player rides: Explore's (main.js) and the stories'
 // (second/input.js). One place, so that a change to how the bike is steered or pedalled is the same in all of them (riding.js says why). What a button does besides
 // riding (menus, the action button, walking about) is not here. No rendering.
-import { cruisePedal } from './physics.js';
+import { barsFree, cruisePedal } from './physics.js';
 
 const APPLE = typeof navigator !== 'undefined' && /iPad|iPhone|Macintosh/.test(navigator.userAgent) && typeof document !== 'undefined' && 'ontouchend' in document;
 
@@ -68,7 +68,7 @@ export function createRideHands(settings) {
       }
       crossWas = cross;
       if (!cross || off) crossKept = cross;                     // still held from a job's last stroke or a card: not the pedals till it is let go
-      if (H.cruise && (bike.fakie || S.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy)) H.cruise = false;
+      if (H.cruise && (bike.fakie || S.easyPedal === false || front > 0.04 || rear > 0.04 || walk && !barsFree(bike) || busy)) H.cruise = false;
       // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
       // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
       // (Circle pressed, and held for as long as the stick stays up). Left and right still swing the camera; its tilt waits

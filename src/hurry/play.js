@@ -76,7 +76,7 @@ const junk = g => { g.removeFromParent(); g.traverse(o => { o.geometry?.dispose(
 export function createHurry(d) {
   const { state, scene, bike, map } = d, home = map === 'ridgegap', N = L.NIGHTS[map], D = L.DAWNS[map], first = L.begin(state), H = state.hurry, ground = (x, z) => world.height(x, z), dist = (p, x, z) => hyp((p.x ?? p[0]) - x, (p.z ?? p[1]) - z);
   state.settings.openTold = true; state.settings.daynight = true;
-  let view = null, viewW = 0, tick = 0, T = 0, roll = 0, cooked = false, race = null, down = null, asleep = false, fell = 0, wasUp = true, pass = 0, kite = 0, met = 0, cakeAt = null, catAt = 0;
+  let view = null, viewW = 0, tick = 0, T = 0, roll = 0, cooked = false, race = null, down = null, asleep = false, fell = 0, wasUp = true, pass = 0, kite = 0, flown = false, met = 0, cakeAt = null, catAt = 0;
   L.turn(H);           // a save from when this leg, or the last, was all there was
   if (H.lent) state.build = structuredClone(L.bikeOf(H, H.lent).build);       // what the save's check for parts you own did to a bike that isn't yours
   const fair = () => Object.assign(state.weather, { raining: false, kind: null, sky: 'fair', see: 0.7, next: max(state.weather.next ?? 0, 1200) });
@@ -118,7 +118,7 @@ export function createHurry(d) {
 
   // ---- Jobs ----
   const J = id => H.jobs[id], set = (id, v) => { H.jobs[id] = v; keep(); };
-  function pay(j, n, words) { set(j.id, 'done'); if (words) say(words[0], words[1], 8); setTimeout(() => d.earn(n, j.title), 900); if (!shows[j.id] && L.LATER.filter(q => q.map === map && J(q.id) === 'done').length > 1) setTimeout(asked, 7500); }
+  function pay(j, n, words) { if (!L.finish(H, j.id)) return; keep(); if (words) say(words[0], words[1], 8); setTimeout(() => d.earn(n, j.title), 900); if (!shows[j.id] && L.LATER.filter(q => q.map === map && J(q.id) === 'done').length > 1) setTimeout(asked, 7500); }
   // Once in each town, after the second favor that has no scene of its own, once you have slowed down, or at the latest when you sit down at the camp: Bix and Hetty have been asking about the purple parts.
   function asked(then) { const H0 = H.heard ??= {}; if (H0[map] || !shows.asked || !then && (down || race || !night(0) && !night(1))) return then?.(); if (!then && (d.menuUp() || Math.hypot(bike.vx, bike.vz) > 2.5)) return void setTimeout(asked, 2500); H0[map] = 1; keep(); film('asked', then); }
   function ask(j) {
@@ -132,7 +132,7 @@ export function createHurry(d) {
     const bx = j.at.x - 1.2, bz = j.at.z - 1.6; look({ x: bx - 0.55, y: ground(bx, bz) + 0.75, z: bz, ex: bx - 1.7, ez: bz + 3.5 });
     d.menu('Waldo, which one?', [...j.seats.map((q, i) => ({ label: L.nameOf('saddle', q.id), note: H.tried.includes(i) ? 'Asked' : 'Put him by it', go() { if (!H.tried.includes(i)) H.tried.push(i); catAt = i + 1; d.toast(q.say, 4); view && (view.until = T + 9); keep(); if (H.tried.length === 3) setTimeout(() => { catAt = 4; d.toast(j.box, 4); setTimeout(() => { say(j.who, j.done, 7); prize(j); }, 2600); }, 3200); else setTimeout(() => cat(j), 2600); } }))], { talk: {} });
   }
-  const prize = j => flip('Take a saddle', j.seats.map(q => ({ part: ['saddle', q.id], label: L.nameOf('saddle', q.id), note: 'On the bike now, or change it back at any shop', go() { look(); L.fit(state, 'saddle', q.id, 1); d.refit(); set('cat', 'done'); d.earn(j.pay, j.title); } })), { take: 'Take it', other: 'See it on your bike' });
+  const prize = j => flip('Take a saddle', j.seats.map(q => ({ part: ['saddle', q.id], label: L.nameOf('saddle', q.id), note: 'On the bike now, or change it back at any shop', go() { look(); L.fit(state, 'saddle', q.id, 1); d.refit(); pay(j, j.pay); } })), { take: 'Take it', other: 'See it on your bike' });
   function startRace(j) { if (race) return; say(j.who, j.off, 3); race = { j, way: rides.track(j.from, j.to), u: 0, v: 0, b: poseOf(), bus: false, g: null }; }
   const poseOf = () => ({ x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0, steer: 0, crank: 0, foot: 0, vx: 0, vz: 0 });
   // Somebody riding, at u along a way.
@@ -262,7 +262,7 @@ export function createHurry(d) {
     } else prop('cake', false);
     // The kite: flat on the grass until somebody is the wind.
     { const want = k >= 3 && near(K.at, 160), g = prop('kite', want, kiteMesh); if (g) { kite = max(0, kite - dt * 0.12); fly(g, min(1, kite) ** 0.5, T); }
-      if (J('kite') === 'on' && near(K.at, K.r)) { const v = hyp(bike.vx, bike.vz); if (v >= K.fast) { kite = 2.2; film('kite', () => { kite = 2.2; pay(K, K.pay, ['Odie', K.done]); }); } else if (v > 4 && T > pass) { pass = T + 8; kite = max(kite, 0.25); say('Odie', K.slow, 4); } } }
+      if (J('kite') === 'on' && !flown && near(K.at, K.r)) { const v = hyp(bike.vx, bike.vz); if (v >= K.fast) { flown = true; kite = 2.2; film('kite', () => { kite = 2.2; pay(K, K.pay, ['Odie', K.done]); }); } else if (v > 4 && T > pass) { pass = T + 8; kite = max(kite, 0.25); say('Odie', K.slow, 4); } } }
     // Waldo, three saddles and a box.
     { const g = prop('cat', k >= 3 && near(W.at, 100), () => { const g = new THREE.Group(), x = W.at.x, z = W.at.z; g.add(flat(b => { box(b, 2.5, 0.06, 0.4, 0xb98d55, 0, 0.46, 0); for (const s of [-1, 1]) box(b, 0.07, 0.44, 0.34, 0x8d6636, s * 1.05, 0.22, 0); for (const [w, h, dd, px, pz] of [[0.5, 0.26, 0.03, 0, 0.2], [0.5, 0.26, 0.03, 0, -0.2], [0.03, 0.26, 0.4, 0.25, 0], [0.03, 0.26, 0.4, -0.25, 0]]) box(b, w, h, dd, 0xc79a5e, px + 1.75, 0.14, pz + 0.3); }));
         W.seats.forEach((q, i) => { const h = item('saddle', q.id); h.position.set(-0.85 + i * 0.8, 0.49, 0); g.add(h); }); const c = catProp('tuxedo'); g.add(c.root); g.userData.c = c; return lay(g, x - 1.2, z - 1.6, 0.3); });
