@@ -27,4 +27,4 @@ Parcels from shop to shop: who sends what, picking one up, riders who run some. 
 
 ## Not judged by Finn yet
 
-Every word, weight, size, time and the pay (it goes by distance and size) is a guess. Not heard, not felt on a real controller, and a rider with a box was looked at on a bare page, not met on a trail.
+Every word, weight, size, time and the pay (it goes by distance and size; in No Hurry 0.4 of it, no-hurry.md) is a guess. Not heard, not felt on a real controller, and a rider with a box was looked at on a bare page, not met on a trail.
