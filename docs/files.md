@@ -763,8 +763,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/caving.js` | Draws that and rides it: the rock's one mesh, the daylight that seeps in, the lake, the gondola. Opened by `cave.html`, on localhost only. |
 | `tools/cavecheck.mjs` | Rides the cave top to bottom at three speeds without a browser: headroom, floor, walls, room for the camera. |
 | `src/goodcatch/treehouse.js` | The stall lord's treehouse: deck, hut, plank, bulbs, and where you may stand on it. |
-| `src/goodcatch/day.js` | Good Catch (docs/good-catch.md), all three days as rules only: who is there, the lessons and what counts as each, what is said, and the flip button held for more turns. check.mjs lands all three. |
-| `src/goodcatch/games.js` | Day three's games as rules only: filming a clip, Follow, Add On, KEN, and somebody else playing by the same rules as you. check.mjs plays each to its end. |
+| `src/goodcatch/day.js` | Good Catch (docs/good-catch.md), all five days as rules only: who is there, the lessons and what counts as each, what is said, and the flip button held for more turns. check.mjs lands all five. |
+| `src/goodcatch/levels.js` | Levels in six kinds of tricks, and how much easier each level is to catch: every number in a few lines at the top. |
+| `src/goodcatch/box.js` | Day five's box of twelve kendamas on a stump. |
+| `src/goodcatch/jam.js` | Day four's stage by the lake, with its flags and painted sheet, and the ferry. |
+| `src/goodcatch/games.js` | The games as rules only: filming a clip, Follow, Add On, KEN and who can't do what in it, the freestyle run, and somebody else playing by the same rules as you. check.mjs plays each to its end. |
 | `src/goodcatch/clip.js` | The phone that films you: your last tricks played back in it from the front, posting, comments. |
 | `src/goodcatch/dock.js` | The dock, its rowing boat, and where you may stand on it. |
 | `src/goodcatch/park.js` | Its park: grass, flowers, trees, lake, sky and the hours of the afternoon. |

@@ -18,8 +18,8 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 
 | Who | Wants | Why | Where you see the why | Where they end |
 |---|---|---|---|---|
-| You | To fix everything and go | Once it all works, nobody needs you, so you leave first. You did the same at home | \`day.morning\`, \`before.window\` | Nothing left to fix, and Pim wants to know about next Saturday |
-| Wren | One more day of the best summer there was | The last pothole filled is the end of summer. “What if that was the good one?” And all of it is still there in the water | \`ball.best\`, \`ball.aug1\` | Home, on a day nobody has seen yet |
+| You | To fix everything and go | Once it all works, nobody needs you, so you leave first. You did the same at home. You can tell Wren what there is to come home for, and still not have time for it yourself | \`day.morning\`, \`ball.close\`, \`july.boat\`, \`before.window\` | Nothing left to fix, and Pim wants to know about next Saturday |
+| Wren | One more day of the best summer there was | The last pothole filled is the end of summer. “What if that was the best summer I’ll ever get?” And all of it is still there in the water | \`ball.best\`, \`ball.aug1\` | Home, on a day nobody has seen yet |
 | Hal, station | To have said goodbye | Wren left one night without a word: "She never left me one" | \`bridge.over\`, \`april.light\` | Wants the goodbye back, and goes away till Sunday |
 | Pim, 8 | You, on a Saturday | You fixed the bike. Wren said "when the list's done" too, and then was gone | \`dusk.stand\`, \`march.ring\` | Races you on a Saturday |
 | Dana | Somebody to ride the bike she saved, and to know how they like to sit | A bike just wants to go out, and nobody had asked for one | \`dusk.platform\`, \`dusk.bike\` | "I SAID you would" |
@@ -182,16 +182,16 @@ export const NOTES = {
   'ball.storm': R('Last November, in the storm that brings the ball down behind you. In its dent is a second puddle, with the fair in it.'),
   'ball.before': R('Last May, and the whole fair going. You find Wren, with another Wren a little way off. You ask why she went in, and she only meant to look.', 'why did she go in? You are about to see (ball.aug1).', 'Hal’s letter.'),
   'ball.best': R('You are Wren, last summer: she takes the spike from Dee.', '', 'what you learned here yourself in March.'),
-  'ball.aug1': R('Wren, that August, with a shovel, at the last pothole on her list. Filled, that is the end of summer, and the next might not be as good. She looks in. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.', 'the shovel is where you found it (hole.look).', 'why did she go in?'),
+  'ball.aug1': R('Wren, that August, with a shovel, at the last pothole on her list. Filled, that is the end of summer, and it might be the best she ever gets. She looks in. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.', 'the shovel is where you found it (hole.look).', 'why did she go in?'),
   'ball.second': R('The same day at the fair, and there is one more of her about. A disc from Mo.'),
   'ball.aug2': R('August again. She watches herself ride in, and rides in again.'),
   'ball.third': R('The same day a third time, and three of her. The long road, stood up.', '', 'march.stands'),
-  'ball.close': R('Everything she can do now. Then one of the others comes close and she starts to go thin. She knows why: Emil told her about Bea. You ask what happens next, and she knows all of it. There is a summer she has never seen. She will come, when it rains.', 'it has to rain, a lot.', 'Bea (soup.ask).'),
+  'ball.close': R('Everything she can do now. Then one of the others comes close and she starts to go thin. She knows why: Emil told her about Bea. You ask what happens next, and she knows all of it. There is a summer she has never seen, and what if it’s all uphill from here? You talk her round with what might be out there. What does it is Pim, who is getting fast. She promised Pim a Saturday, and has had fifty since: two lots of February to August, over again. She will come, when it rains.', 'it has to rain, a lot; Pim, getting fast (july.boat; homeward.saturday).', 'Bea (soup.ask); “Wren said that” (march.ring).'),
   'ball.home': R('Home by both puddles before they dry.'),
   'ball.lift': R('They pull again. It sticks, and the 4:10 does the rest.', '', 'the train at ten past four.'),
   'ball.down': R('Everybody, down the long road by lantern.', '', 'march.stands'),
   'ball.after': R('The fair is on, for as long as you like. Then the train.'),
-  'july.boat': R('Pim gives you a paper boat, for Saturday. The land outside goes brown.', 'the Saturday you miss.'),
+  'july.boat': R('Pim is fast now and wants a race. You want to finish the job first, so you say Saturday, and Pim gives you a paper boat for it. The land outside goes brown.', 'the Saturday you miss.', 'ball.close: what you told Wren to come home for.'),
   'low.stilts': R('A fishing town thirteen feet up with nothing under it. The Fish goes round in what is left. The rain is all in one cloud.', 'the wind and the cloud.'),
   'low.jar': R('In a jar on the lake bed is a drawing from Wren: her on top of the lake, you at the bottom, a year apart.', '', 'she said she would be on Old Chainstay.'),
   'low.jobs': R('You put a foot on Casper’s leaning house and prime the pump.', 'the pump, for the water you take home.'),
@@ -214,7 +214,7 @@ export const NOTES = {
   'carry.plate': R('The puddle is a plate. January is in it.'),
   'carry.finn': R('Finn the horse carries two buckets up to Lamp Lane at a walk, and the whole road comes out with kettles.', '', 'nights.bucket'),
   'carry.pour': R('Everybody pours. Hal reads Wren’s letter: “Not yet.”', '', 'low.pool', ['CARRY.letter']),
-  'carry.race': R('It was Saturday, and you missed it. You and Pim blow two paper boats across the puddle.', 'the real race.', 'july.boat'),
+  'carry.race': R('You said Saturday, and you missed it. You and Pim blow two paper boats across the puddle. Pim has got faster without you.', 'the real race.', 'july.boat'),
   'carry.nail': R('Your bag is empty. You hang it up.', '', 'the packed bag.'),
   'carry.stop': R('Evening. Everybody you have met sits on the curb round a wet place in the road, looking up.'),
   'carry.after': R('To the island with the winds.'),
@@ -245,6 +245,6 @@ export const NOTES = {
   'homeward.two': R('Everybody who carried water is there. “You’re late.” Hal wants the goodbye back.', '', 'Hal’s letter.'),
   'homeward.pothole': R('You and Wren fill the last pothole, turn about. The water only shows who is standing there.', '', '“not yet”; it takes two.'),
   'homeward.saturday': R('Pim has grown, and you raise the saddle. Dana asks again how you like to sit, and this time you know: it goes by the bars on your bike. Then you race Pim to the harbor past everybody you have met, each with their own last line. Afterward, on the quay, Wren writes the last page in your copy of the book. Nobody says anything.', '', '“It isn’t finished” (before.window); the Saturday; the six; ninety; Frank; dusk.bike: “I don’t mind.” “You will.”'),
-  'homeward.ticket': R('A ticket there and back, good any day. It makes a good bookmark. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.', '', '“then you can go home”; goodbye (april.light).'),
+  'homeward.ticket': R('A ticket there and back, good any day. It makes a good bookmark. Wren asks about a jungle. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.', '', '“then you can go home”; goodbye (april.light).'),
   'homeward.after': R('It is yours.'),
 };
