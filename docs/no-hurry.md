@@ -41,6 +41,16 @@ Which shop has what, the prices, the names, the places and every line are Claude
 
 **Must hold:** without `?hurry` every shelf in the game is what it was (compared on Clearanceville, every shop, the first delivery). New shops go at the end of `PLACES`, because saves count workshops by position.
 
+## Money (2027-01-01)
+
+**Finn, 2027-01-01:** "you get money at kind of the correct rate at first"; then "I just immediately had $3,000 caps. After playing for a half hour or something, and I could just buy almost anything that I wanted." And before, 2026-12-31: jobs "plentiful and silly and simple", and a progression that isn't "way too slow".
+
+- **The fault:** Odie's kite is a job done by riding past, looked for on every frame, and the frames go on while its scene plays. Each asked for the scene again, so each paid: 25 caps a frame, 3,000 in two seconds at 60 a second. Now it asks once, and `finish` in `leg.js` lets any job pay once only.
+- **The other half:** parcels (deliveries.md) paid 28 to 140 caps, and 36 wait at a time on Clearanceville: 2,200 caps, new every 2.5 miles. In No Hurry they pay 0.4 of that (`LEVEL` in `freight.js`), 11 to 56, mostly about 24. In Explore they are as they were. One already taken keeps its pay.
+- **Where it is now, on Clearanceville:** you start with 15. The four jobs pay 20 to 40, 105 to 115 in all; the board's pay 15 to 45, 120 in all with what is lost. Half an hour of nothing but parcels, worked out and not ridden, is 270 to 420. On the shelves half the parts are 11 caps or less, an Heirloom is mostly about 47, a Unicorn about 125, up to 432.
+- **Must hold:** a job that is done by riding somewhere, and not by the button, must mark itself before it starts a scene.
+- **Guesses, not felt by Finn:** the 0.4.
+
 ## The first leg (2026-12-31)
 
 **Finn, 2026-12-31:** "make the jobs to get money plentiful and silly and simple. I want to move from island to island working on the bike and doing little quests. or like you go over a mountain pass that's on the far top of one map, sleep, and then the next map is over the pass and you ride downhill"; and earlier, of the stump, "yeah, like they do with breaks. I like the stump. I like the friends idea."
