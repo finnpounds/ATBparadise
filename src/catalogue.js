@@ -2154,7 +2154,7 @@ export function gearing(p) {
         cogs = cogs.filter(c => c <= rd.maxCog + 2);
         notes.push(`The rear derailleur can't reach the ${far.join(' or ')} cog`);
       }
-      if ((rings[rings.length - 1] - rings[0]) + (cogs[0] - cogs[cogs.length - 1]) > rd.capacity) notes.push('More slack than the derailleur can take up: the chain sags in the small ring and small cogs');
+      if ((rings[rings.length - 1] - rings[0]) + (cogs[0] - cogs[cogs.length - 1]) > rd.capacity) notes.push('The chain hangs a little loose in the small ring with the smallest cogs. It rides fine');   // over its capacity: a quiet word, not one of goeson.js's BAD (Finn, 2027-01-01)
       if (!sh.speeds) {
         lever = sh.ratchet ? 'ratchet' : 'friction';
         shift *= 0.8;

@@ -955,7 +955,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (const g of PARTS.drivetrain) {
     for (const [slot, id] of Object.entries(g.parts)) expect(PARTS[slot].some(p => p.id === id), `${title(g)} lists an unknown ${slot}: ${id}`);
     // The 1992 XTR group was sold past its rear derailleur's 33T capacity: the chain sags in small-small.
-    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')) && !n.startsWith('Fixed gear: no coasting') && !(/friction/.test(g.name) && n.startsWith('Friction shifting')));
+    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && /hangs a little loose/.test(n)) && !n.startsWith('Fixed gear: no coasting') && !(/friction/.test(g.name) && n.startsWith('Friction shifting')));
     expect(!notes.length, `${title(g)} doesn't work as a group: ${notes.join('; ')}`);
   }
   for (const name in PRESETS) {
@@ -1345,6 +1345,10 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(rim[1] - rim[0] > 2 * (dsc[1] - dsc[0]) && dsc[1] < rim[1], 'disc brakes should keep their bite in the wet and rim brakes lose it');
   const bent = tuneFor(disc, { true: 0.5 });
   expect(bent.rub === 0 && !bent.squeal, 'a wheel out of true should not rub a disc brake');
+  {   // More chain than the rear derailleur is rated for (Finn, 2027-01-01: "a little excessive, I think, for an error"): it goes on, keeps every gear and its shifting, and the shop has nothing against it.
+    const { doing } = await import('./src/goeson.js'), b = normalise({ ...STOCK, rearMech: 'shimano-xtr-m900-rd' }), g = gearing(resolve(b)), loose = g.notes.find(n => /hangs a little loose/.test(n)), was = gearing(resolve(STOCK));
+    expect(loose && b.rearMech === 'shimano-xtr-m900-rd' && !why('rearMech', part('rearMech', b.rearMech), STOCK) && g.rings.length * g.cogs.length === was.rings.length * was.cogs.length && !doing(STOCK, 'rearMech', b.rearMech, () => true).but, `a derailleur short of capacity is more than a quiet note: ${g.notes}`);
+  }
   const twoBy = gearing(resolve({ ...STOCK, ...unpack('shimano-xt-m8000-2x'), hubs: 'shimano-fh-m950' }));
   console.log(`  Deore XT M8000 2×11 on the stock bike: ${twoBy.rings.join('/')} × ${twoBy.cogs.length} cogs; on 3× thumb shifters: ${gearing(resolve({ ...STOCK, cranks: 'sugino-ox601d' })).rings.join('/')}`);
   expect(twoBy.rings.length === 2 && twoBy.cogs.length === 11 && !twoBy.notes.length, 'a 2x group does not shift both rings');
