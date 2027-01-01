@@ -127,7 +127,7 @@ export const NOTES = {
   'slope.ring': R('Hal saw that glove in July. So it had already happened.', 'nothing you do in there changes anything: it already did.'),
   'slope.after': R('Free, till you go to bed in Edie’s cabin.'),
   'slope.sheet': R('You can’t sleep. You lay your months over Wren’s, fold the paper along the water and hold it to the lamp. Tomorrow is the night she left.', 'thaw.'),
-  'thaw.rain': R('Rain in the night. The snow goes, and every lamp.'),
+  'thaw.rain': R('Rain in the night. The snow goes, the water it was comes up over the street, and every lamp goes out.'),
   'thaw.out': R('You ride on two inches of water, with last August’s street party lit up in it, and Wren riding where your reflection should be.'),
   'thaw.two': R('Wren looks down. You hold up her glove, and she is wearing the other one. Somebody calls and she goes.', '', 'slope.glove'),
   'thaw.lights': R('Only water, and northern lights in it. You ride from light to light.'),

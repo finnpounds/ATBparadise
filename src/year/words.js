@@ -241,7 +241,7 @@ export const SHEET = {
 };
 // ---- February (thaw.js). Nobody speaks till the water is only water again. ----
 export const THAW = {
-  title: 'February', hold: 'Hold up her glove', ride: 'Ride through the light in the water',
+  title: 'February', rain: ['It rained all night.', 'All the snow came down the mountain at once.'], hold: 'Hold up her glove', ride: 'Ride through the light in the water',
   seen: ['Edie: That was Wren.', 'You saw her?', 'Edie: We all did.'],
   left: ['Edie: That was the street party. The night she left.', 'Edie: She said she’d forgotten something.'],
   shop: ['The snow’s gone. It went under the door.', 'I waved at Wren for a good minute.', 'Fall off the boards and you can hop back on. Everybody has.'],
