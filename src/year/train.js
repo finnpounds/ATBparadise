@@ -64,9 +64,10 @@ export function theBook(BOOK_ = BOOK) {
   const cover = paper(w + 0.002, h + 0.006, { px: 640, bg: '#27505c', ink: '#efe6cf', basic: true }); cover.draw(BOOK.title.map((l, i) => [l, 70, 250 + i * 100, 82, { font: SERIF, weight: 700 }]).concat([[BOOK.by, 70, 440, 50, { font: SERIF }]]), x => { x.strokeStyle = '#efe6cf88'; x.lineWidth = 5; for (const r of [52, 98, 150]) { x.beginPath(); x.ellipse(320, 700, r * 1.5, r * 0.42, 0, 0, 7); x.stroke(); } });
   cover.position.set(-w / 2, 0, -t - 0.0045); cover.rotation.y = PI;
   const first = [[[BOOK.n, 355, 210, 60, { font: SERIF }], [BOOK.name, 220, 330, 70, { font: SERIF }], ...words(BOOK.first, 520)]], last = [[...words(BOOK.last, 330)]], blank = [[]];
-  const L = leaf(-1, blank), R = leaf(1, first), R2 = leaf(1, last), R3 = rulesPage(w - 0.002, h - 0.002); R3.position.set(w / 2, 0, 0.0008); R2.visible = R3.visible = false;
+  const L = leaf(-1, blank), lay = (signed, ended) => L.draw(ended || !BOOK.front || !signed ? [] : [[BOOK.front.slice(0, Math.ceil(BOOK.front.length * signed)), 70, 430, 70, { ink: '#4b5560' }]]); let signed = 1; lay(1); const R = leaf(1, first), R2 = leaf(1, last), R3 = rulesPage(w - 0.002, h - 0.002); R3.position.set(w / 2, 0, 0.0008); R2.visible = R3.visible = false;
   left.add(half(-1), cover, L); right.add(half(1), R, R2, R3); g.back = R3; g.add(left, right, solid([[B(0.006, h + 0.008, t * 2 + 0.006), 0x1f414b, 0, 0, -t - 0.004]]));
-  g.open = k => { left.rotation.y = lerp(PI, 0.16, k); right.rotation.y = lerp(0, -0.16, k); left.position.z = lerp(0.001, 0, k); g.children[2].visible = k < 0.5; }; g.end = on => { R.visible = !on; R2.visible = on; }; g.w = w; g.open(0); return g;
+  g.open = k => { left.rotation.y = lerp(PI, 0.16, k); right.rotation.y = lerp(0, -0.16, k); left.position.z = lerp(0.001, 0, k); g.children[2].visible = k < 0.5; }; g.end = on => { R.visible = !on; R2.visible = on; lay(signed, on); }; g.sign = k => lay(signed = k); g.left = L;      // (what Wren wrote in the front of it: how much of it is there yet, 0 to 1; before.js)
+  g.w = w; g.open(0); return g;
 }
 function letter() {
   const c = paper(0.17, 0.215, { px: 700, bg: '#f4efe0', ink: '#23272c', basic: true });

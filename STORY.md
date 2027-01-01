@@ -10,14 +10,14 @@ Every scene of Story mode in the order it is played, with every line. Finn, 2026
 
 ## The story in one page
 
-You take a job on Little Ringham because Wren, who had it, rode off one night in August. You mean to fix five islands' worth of things and go home. Wren also wrote a book about the job, and a puddle shows the same place half a year earlier. You fix the lamps, the lift, the signal, the drawbridge and fourteen ski lifts, and in puddles you keep seeing Wren, last summer, having a lovely time. What you mend dries up the puddle beside it, so by spring one way in is left: the last pothole on Wren's list, marked "not yet". You go in through it, find Wren before any of it happened, and then again at the fair, on the best day of the year, which Wren has now lived three times. Wren agrees to come home, but it takes a lot of rain and there has been none since April. So you stop fixing for a while, keep the last puddle alive with buckets, find out where the wind went and then the rain, and let it out. Wren gets on the last train. The two of you go back past your own first day, plant the book that brought you, and ride home through the last puddle. You fill it in together. Then there is a ticket home, good any day, and a loose board on the bridge.
+You take a job on Little Ringham because Wren, who had it, rode off one night in August. You mean to fix five islands' worth of things and go home. Wren also wrote a book, and all of it happened: Joan had the job on Homespoke, and was lost, and Wren went in and got her. In the book and out of it, a puddle shows the same place half a year earlier. You fix the lamps, the lift, the signal, the drawbridge and fourteen ski lifts, and in puddles you keep seeing Wren, last summer, having a lovely time. What you mend dries up the puddle beside it, so by spring one way in is left: the last pothole on Wren's list, marked "not yet". You go in through it, find Wren before any of it happened, and then again at the fair, on the best day of the year, which Wren has now lived three times. Wren agrees to come home, but it takes a lot of rain and there has been none since April. So you stop fixing for a while, keep the last puddle alive with buckets, find out where the wind went and then the rain, and let it out. Wren gets on the last train. The two of you go back past your own first day, plant the book that brought you, and ride home through the last puddle. You fill it in together. Then there is a ticket home, good any day, and a loose board on the bridge.
 
 ## Who is in it
 
 | Who | Wants | Why | Where you see the why | Where they end |
 |---|---|---|---|---|
-| You | To fix everything and go | Once it all works, nobody needs you, so you leave first. You did the same at home | `day.morning`, `before.window` | Nothing left to fix, and Pim wants to know about next Saturday |
-| Wren | One more day of the best summer there was | The last pothole filled is the end of summer, and all of it is still there in the water | `ball.best`, `ball.aug1` | Home, on a day nobody has seen yet |
+| You | To fix everything and go | Once it all works, nobody needs you, so you leave first. You did the same at home. You can tell Wren what there is to come home for, and still not have time for it yourself | `day.morning`, `ball.close`, `july.boat`, `before.window` | Nothing left to fix, and Pim wants to know about next Saturday |
+| Wren | One more day of the best summer there was | The last pothole filled is the end of summer. “What if that was the best summer I’ll ever get?” And all of it is still there in the water | `ball.best`, `ball.aug1` | Home, on a day nobody has seen yet |
 | Hal, station | To have said goodbye | Wren left one night without a word: "She never left me one" | `bridge.over`, `april.light` | Wants the goodbye back, and goes away till Sunday |
 | Pim, 8 | You, on a Saturday | You fixed the bike. Wren said "when the list's done" too, and then was gone | `dusk.stand`, `march.ring` | Races you on a Saturday |
 | Dana | Somebody to ride the bike she saved, and to know how they like to sit | A bike just wants to go out, and nobody had asked for one | `dusk.platform`, `dusk.bike` | "I SAID you would" |
@@ -36,7 +36,8 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 | Linnet | Her plane off the ground | She landed for lunch in May and the lake went | `low.jobs`, `sky.stuck` | Floating |
 | Philo | Somebody for the other handle | It takes two, and everybody else went in out of the rain | `sky.valve` | The sun |
 | Augusta and Leopold | To be right about the vane | The wind has stopped, and each of them knows why | `winds.still` | Rained on |
-| Emil, in the book | One more lunch with Bea | She was lost while they were out for the peas, and he never got the last one | `soup.ask` | Has it, and lets the puddle be filled |
+| Bea, in the book | Peas for the soup | It was December, and there they were in the puddle. “It’s only peas.” Nobody had told her the rule | `soup.ask` | Nowhere: there is only the Bea of that June |
+| Emil, in the book | One more lunch with Bea | They only went in for peas, and nobody had told them the rule. He came out on his own | `soup.ask` | Has it, and lets the puddle be filled |
 | Joan, in the book | To get everybody home | She digs the holes and lights them so people can find the way, and sat down in the snow putting the cones out | `real.found`, `flat.four` | Fetched home |
 | Gail, in the book | Joan back, then the road closed | It is her crew | `real.heat`, `flat.gravel` | All but one |
 
@@ -55,9 +56,9 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 
 ### 1. The seat by the window `out.seat`
 
-Rain on the window. You read a letter that gives you the job, take out a book by Wren that was in the same envelope, open it and fall into it.
+Rain on the window. You read a letter that gives you the job, take out a book by Wren that was in the same envelope, open it and fall into it. In the front somebody has written “For whoever’s next.”
 
-Sets up: who put the book in the envelope; the two newspapers in the seat behind; “then you can go home”.
+Sets up: who wrote that, and who put the book in the envelope; the two newspapers in the seat behind; “then you can go home”.
 
 Written there: You start today, on / Little Ringham. / Wren had the job before / you. She left in August. / Fix what’s broken all / down the line. Then you / can go home.
 
@@ -1262,7 +1263,7 @@ Written there: Emil was on his porch with / his umbrella up. He said it / was ab
 
 ### 77. Lunch `soup.ask`
 
-Emil tells you how he lost Bea: they went in together for the first peas, she looked at herself through her own window, and was gone. He wants one more lunch with her, and there is a last November to have it in.
+Emil tells you how he lost Bea: she wanted peas for the soup, it was December, and there were peas in the puddle. Neither of them knew the rule. She looked at herself through her own window, and was gone. Now he tells you: you can’t look at yourself in there. He wants one more lunch with her, and there is a last November to have it in.
 
 Heard: Emil, Bea.
 
@@ -1272,6 +1273,8 @@ Pays off: book.walt
 
 > **Emil:** We went in together, for the peas.  
 > **Emil:** I came out on my own.  
+> **Emil:** Nobody told us you can’t look at yourself in there.  
+> **Emil:** So I’m telling you.  
 > **Emil:** Last November I came in for lunch. She said I’d already had it.  
 > **You:** So who ate it?  
 > **Emil:** Me. Today.  
@@ -1282,7 +1285,10 @@ Pays off: book.walt
 > **Emil:** She knew it was me.  
 > **Emil:** Home the way we came. Before it dries up.  
 > **[ December ]**  
-> **Bea:** Look. The peas are up.  
+> **Bea:** I wanted peas for the soup.  
+> **Bea:** Look. They’re up, in there.  
+> **Emil:** Can you just go in?  
+> **Bea:** It’s only peas.  
 > **[ June ]**  
 > ▸ *Pick some peas*  
 > **Bea:** Who’s that in my kitchen?  
@@ -1292,6 +1298,8 @@ Pays off: book.walt
 > **[ May ]**  
 > **Emil:** We went in together, for the peas.  
 > **Emil:** I came out on my own.  
+> **Emil:** Nobody told us you can’t look at yourself in there.  
+> **Emil:** So I’m telling you.  
 > **Emil:** Last November I came in for lunch. She said I’d already had it.  
 > **You:** So who ate it?  
 > **Emil:** Me. Today.  
@@ -2098,7 +2106,7 @@ Pays off: what you learned here yourself in March.
 
 ### 123. August `ball.aug1`
 
-Wren, that August, with a shovel, at the last pothole on her list. She looks in to fill it. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.
+Wren, that August, with a shovel, at the last pothole on her list. Filled, that is the end of summer, and it might be the best she ever gets. She looks in. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.
 
 Heard: Wren.
 
@@ -2109,6 +2117,8 @@ Pays off: why did she go in?
 > **[ August ]**  
 > **Wren:** The last one on the list.  
 > **Wren:** Then that’s summer.  
+> **Wren:** What if that was the best summer I’ll ever get?  
+> **Wren:** And it’s all uphill from here?  
 > ▸ *Look in*  
 > **Wren:** It’s snowing.  
 > **Wren:** It’s all still to come.  
@@ -2156,13 +2166,13 @@ Pays off: march.stands
 
 ### 127. Three of her `ball.close`
 
-Everything she can do now. Then one of the others comes close and she starts to go thin. You ask what happens next, and she knows all of it. There is a summer she has never seen. She will come, when it rains.
+Everything she can do now. Then one of the others comes close and she starts to go thin. She knows why: Emil told her about Bea. You ask what happens next, and she knows all of it. There is a summer she has never seen, and what if it’s all uphill from here? You talk her round with what might be out there. What does it is Pim, who is getting fast. She promised Pim a Saturday, and has had fifty since: two lots of February to August, over again. She will come, when it rains.
 
 Heard: Wren, Edie.
 
-Sets up: it has to rain, a lot.
+Sets up: it has to rain, a lot; Pim, getting fast (july.boat; homeward.saturday).
 
-Pays off: Bea (soup.ask).
+Pays off: Bea (soup.ask); “Wren said that” (march.ring).
 
 > **Wren:** And that’s only the fair.  
 > ▸ *Give it back*  
@@ -2175,6 +2185,7 @@ Pays off: Bea (soup.ask).
 > **You:** I can see through you.  
 > **Wren:** It does that when I’m close.  
 > **You:** That’s what happened to Bea.  
+> **Wren:** I know. Emil told me.  
 > **Wren:** She only looked once.  
 > **You:** There are three of you here. Next time it’s four.  
 > **You:** You’ll lose yourself in here, Wren.  
@@ -2184,8 +2195,21 @@ Pays off: Bea (soup.ask).
 > **You:** And after that?  
 > **Wren:** I know all of it.  
 > **You:** There’s a summer out there you’ve never seen.  
-> **Wren:** Nor have you.  
-> **You:** So come and see it.  
+> **Wren:** What if it’s all uphill from here?  
+> **You:** Have you tried the new Fennimore hubs?  
+> **Wren:** What new hubs?  
+> **You:** They came out this spring.  
+> **You:** What if there’s airplane racing on the next island?  
+> **Wren:** I’ve never done that.  
+> **You:** There’s disc golf on every island I’ve been to.  
+> **You:** Do you ever get sick of the same courses?  
+> **Wren:** You only get your first ace on a course once.  
+> **Wren:** I haven’t had a first in a while.  
+> **You:** You should race Pim. Pim’s getting fast.  
+> **Wren:** How fast?  
+> **You:** Come and find out.  
+> **Wren:** I promised Pim a Saturday.  
+> **Wren:** I’ve had fifty since.  
 > **Wren:** Mine dried up behind me. Is my list done?  
 > **You:** All but one.  
 > **Wren:** Leave it open. That’s my way home.  
@@ -2251,14 +2275,18 @@ The fair is on, for as long as you like. Then the train.
 
 ### 132. Saturday `july.boat`
 
-Pim gives you a paper boat, for Saturday. The land outside goes brown.
+Pim is fast now and wants a race. You want to finish the job first, so you say Saturday, and Pim gives you a paper boat for it. The land outside goes brown.
 
 Heard: Pim, Conductor.
 
 Sets up: the Saturday you miss.
 
+Pays off: ball.close: what you told Wren to come home for.
+
 > **[ July ]**  
-> **Pim:** Saturday.  
+> **Pim:** I’m FAST now! Race me!  
+> **You:** Let me finish this job first. Saturday?  
+> **Pim:** SATURDAY!  
 > ▸ *Take the boat*  
 > **You:** It hasn’t rained since April.  
 > **Conductor:** Ice?  
@@ -2625,7 +2653,7 @@ Written there: Not yet.
 
 ### 155. It was Saturday `carry.race`
 
-It was Saturday, and you missed it. You and Pim blow two paper boats across the puddle.
+You said Saturday, and you missed it. You and Pim blow two paper boats across the puddle. Pim has got faster without you.
 
 Heard: Pim.
 
@@ -2633,8 +2661,10 @@ Sets up: the real race.
 
 Pays off: july.boat
 
-> **Pim:** It was Saturday.  
+> **Pim:** You said Saturday.  
 > **You:** I know.  
+> **You:** Are you still fast?  
+> **Pim:** FASTER.  
 > ▸ *Blow*  
 > **Pim:** Again.
 
@@ -2988,7 +3018,7 @@ To the last train.
 
 ### 174. Does anybody mind? `last.under`
 
-The line goes under water twice, half a year each time: up into April, and into last October. Everybody else is gone. You stop at a lamp, and Wren gets on. You cross her off the envelope.
+The line goes under water twice, half a year each time: up into April, and into last October. Everybody else is gone. You stop at a lamp, and Wren gets on. You cross her off the envelope. She has a copy of the book on her lap, and nobody mentions it.
 
 Heard: Conductor, Pim, Wren.
 
@@ -3020,7 +3050,7 @@ Pays off: ball.close: “when it rains”; “Find Wren?” (dusk.street).
 
 ### 175. The night before you came `before.line`
 
-Homespoke, a year ago, the night before you left. You are in there, packing. Somebody put the book in your envelope, and that is tonight. Joan is made up.
+Homespoke, a year ago, the night before you left. You are in there, packing. Somebody put the book in your envelope, and that is tonight. The book is true, all of it, and it was your own street.
 
 Heard: Wren.
 
@@ -3035,20 +3065,28 @@ Sets up: the book.
 > **You:** Somebody put your book in my envelope.  
 > **Wren:** I never did.  
 > **You:** No. That’s tonight.  
-> **You:** Is any of it true?  
-> **Wren:** The potholes. And what happened to Bea.  
+> **You:** Is it true, the book?  
+> **Wren:** All of it.  
 > **You:** And Joan?  
-> **Wren:** I made her up. I liked that they went and got her.
+> **Wren:** I went in and got her.  
+> **You:** I lived on that street.  
+> **Wren:** The first one was outside your window.  
+> **You:** I never noticed.  
+> **Wren:** Nobody does. They go round.
 
 ### 176. In no hurry `before.ride`
 
-You show Wren where you lived. She had a bike just like yours, and what you say depends on what you have changed. You can sit by the lake.
+You show Wren where you lived. She had a bike just like yours, and what you say depends on what you have changed. Emil from the book goes by on his evening walk. You can sit by the lake.
 
-Heard: Wren.
+Heard: Emil, Wren.
 
 Pays off: dusk.bike: “Wren had one just like it.”
 
 > “One line left on the list”  
+> **Emil:** Evening, Wren.  
+> **Wren:** Evening, Emil.  
+> **You:** THAT’S Emil?  
+> **Wren:** I said. All of it.  
 > ◎ Go home, to your old house on Spoke Street  
 > **You:** Come on. I’ll show you where I lived.  
 > **Wren:** I had one just like that.  
@@ -3068,11 +3106,13 @@ Pays off: dusk.bike: “Wren had one just like it.”
 
 ### 177. It’s only the cat `before.window`
 
-You watch yourself fold socks, and slip the book into the envelope when you aren’t looking. “Miaow.”
+You watch yourself fold socks. Wren has a clean copy of the book. She writes “For whoever’s next.” in the front, and holds on to it a moment before she lets go. You slip it into the envelope when you aren’t looking. “Meow.”
 
 Heard: Wren.
 
-Pays off: out.seat: how the book got there.
+Sets up: the last page (homeward.saturday).
+
+Pays off: out.seat: how the book got there, and who wrote in the front of it.
 
 > **Wren:** You fold your socks?  
 > **You:** I did then.  
@@ -3081,8 +3121,8 @@ Pays off: out.seat: how the book got there.
 > ▸ *Take the book*  
 > ▸ *Put it in the envelope*  
 > **You:** Hello? Is somebody there?  
-> ▸ *Miaow*  
-> **You:** Miaow.  
+> ▸ *Meow*  
+> **You:** Meow.  
 > **You:** It’s only the cat.  
 > **Wren:** You’ve got a cat?  
 > **You:** No. I looked for it for an hour.  
@@ -3095,7 +3135,7 @@ Pays off: out.seat: how the book got there.
 
 To the first train.
 
-Heard: Wren.
+Heard: Emil, Wren.
 
 > **You:** The first train’s yours. It’s tomorrow at noon, and Wren’s in no hurry.  
 > ◎ The first train  
@@ -3235,11 +3275,11 @@ Pays off: “not yet”; it takes two.
 
 ### 185. Saturday `homeward.saturday`
 
-Pim has grown, and you raise the saddle. Dana asks again how you like to sit, and this time you know: it goes by the bars on your bike. Then you race Pim to the harbor past everybody you have met, each with their own last line.
+Pim has grown, and you raise the saddle. Dana asks again how you like to sit, and this time you know: it goes by the bars on your bike. Then you race Pim to the harbor past everybody you have met, each with their own last line. Afterward, on the quay, Wren writes the last page in your copy of the book. Nobody says anything.
 
 Heard: Pim, Dana, Walt, Dot, Edie, Frank, Dee, Mo, Hal, Wren.
 
-Pays off: the Saturday; the six; ninety; Frank; dusk.bike: “I don’t mind.” “You will.”
+Pays off: “It isn’t finished” (before.window); the Saturday; the six; ninety; Frank; dusk.bike: “I don’t mind.” “You will.”
 
 > **[ Saturday ]**  
 > **Pim:** My knees keep hitting.  
@@ -3278,7 +3318,7 @@ Pays off: the Saturday; the six; ninety; Frank; dusk.bike: “I don’t mind.”
 
 ### 186. Good any day `homeward.ticket`
 
-A ticket there and back, good any day. It makes a good bookmark. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.
+A ticket there and back, good any day. It makes a good bookmark. Wren asks about a jungle. Hal is off to Wrenchberg till Sunday, and you say goodbye to each other. There is a loose board on the bridge, and the two of you go and look.
 
 Heard: Hal, Wren.
 
@@ -3288,6 +3328,8 @@ Pays off: “then you can go home”; goodbye (april.light).
 > ▸ *It makes a good bookmark*  
 > **You:** Any day?  
 > **Hal:** That’s what it says.  
+> **Wren:** Does it go anywhere with a jungle?  
+> **Hal:** Eventually.  
 > **You:** There’s nothing left to fix.  
 > **Hal:** No. Pim wants to know about next Saturday.  
 > **You:** Where are you going?  
