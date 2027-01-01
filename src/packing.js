@@ -22,6 +22,7 @@ import { yours, hasKendama } from './yours.js';
 import { hasSkis, onNow } from './skishop.js';
 import * as US from './units.js';
 import { nameIt } from './freight.js';
+import { oneFrame } from './spares.js';
 
 // Places, and what to call each. strap: what rides strapped to the bars of a bike with no bag at all, in No Hurry. house: not with you.
 export const PLACES = ['rack', 'cargo', 'seatbag', 'framebag', 'stembag', 'trailer', 'strap', 'pocket', 'back', 'house'];
@@ -219,7 +220,7 @@ export function laden(tune, w) {
 // A part found out on the trails: seen on the bike until you next stop somewhere. Not in free build.
 export function carryHome(state, slot, id) {
   if (state.free || slot === 'paint') return;
-  (state.load ??= []).push({ slot, id });
+  state.load = oneFrame([...state.load ?? [], { slot, id }]);
 }
 // The finds off the racks, at a workshop or home: returns how many there were.
 export function dropOff(state) {
