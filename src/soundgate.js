@@ -1,7 +1,7 @@
 // "Click to start", before a page's first scene (Finn, 2026-12-26: the press that turned the sound on skipped the opening cutscene). A browser keeps a
 // freshly loaded page silent until a click or a key (soundwake.js), so a scene that begins by itself begins silent. This asks for that press first and keeps
 // it to itself. Only where the sound really is held back: otherwise it is never seen. Called by main.js and second/boot.js before anything moves.
-import { TEST } from './maps.js';
+import { TEST, HURRY } from './maps.js';
 import { context, awake } from './soundwake.js';
 
 const PATIENCE = 600;   // ms: how long a browser that means to allow the sound may take over starting it
@@ -9,9 +9,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Looked at in small steps, for a page busy with the world gets the news late.
 async function wakes() { for (let t = 0; t < PATIENCE && !awake(); t += 50) await sleep(50); return awake(); }
 
-// volume 0: nothing to be heard, so nothing to ask. A test tab has no gate, or every test that plays a scene would wait at it; &gate gives it one.
+// volume 0: nothing to be heard, so nothing to ask. A test tab has no gate, or every test that plays a scene would wait at it; &gate gives it one. No Hurry has an address of its own, as a test tab has, but people play it: only a driven browser goes without there.
 export async function soundGate(volume = 1) {
-  if (!(volume > 0) || typeof AudioContext === 'undefined' || TEST && !new URLSearchParams(location.search).has('gate')) return;
+  if (!(volume > 0) || typeof AudioContext === 'undefined' || TEST && (!HURRY || navigator.webdriver) && !new URLSearchParams(location.search).has('gate')) return;
   context();
   if (await wakes()) return;
   const card = document.createElement('div'), big = document.createElement('b'), small = document.createElement('span');
