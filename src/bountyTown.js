@@ -38,7 +38,7 @@ export function createBountyTown({ scene, state, sound, menu, award, speak, toas
   }
   function onIt(b, c) {
     const back = () => open(b, Math.max(0, B.cards(state, b).filter(q => !q.done).findIndex(q => q.key === c.key)));
-    setTimeout(() => menu(c.job.title, [{ label: mine(c.key) ? 'You’re following this one' : 'Follow this one', note: c.on, go: () => { track(idOf(c.key), true); back(); } }, { label: 'Pin it back up', note: 'Somebody else might. You can take it again', go: () => { const q = B.open(state).find(t => t.key === c.key); B.drop(state, c.key); if (mine(c.key)) letGo(idOf(c.key), q?.at); redraw(b); save(); back(); } }], { up: back }));
+    setTimeout(() => menu(c.job.title, [...c.waits ? [] : [{ label: mine(c.key) ? 'You’re following this one' : 'Follow this one', note: c.on, go: () => { track(idOf(c.key), true); back(); } }], { label: 'Pin it back up', note: c.waits ? 'Somebody who is going there might' : 'Somebody else might. You can take it again', go: () => { const q = B.open(state).find(t => t.key === c.key); B.drop(state, c.key); if (mine(c.key)) letGo(idOf(c.key), q?.at); redraw(b); save(); back(); } }], { up: back }));
   }
   function trade(b, mine) {
     menu('Which spare will you give?', mine.slice(0, 14).map(q => { const p = PARTS[q.slot].find(t => t.id === q.id), g = GRADES[q.grade], h = GRADES[q.grade + 1];
@@ -76,6 +76,8 @@ export function createBountyTown({ scene, state, sound, menu, award, speak, toas
       }
       if (out.length) save();
     },
-    open, boards: B.boards, 
+    open, boards: B.boards,
+    // No Hurry, as it starts: the job you follow is let go if it has to wait for its island.
+    settle() { if (state.tracked?.startsWith('bounty:') && B.waiting(state, state.tracked.slice(7))) letGo(state.tracked, station && { x: station.x, z: station.z }); },
   };
 }

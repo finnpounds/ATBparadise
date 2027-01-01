@@ -367,6 +367,7 @@ export const AISLES = [
   { name: 'Cats and horses', groups: ['For the cats', 'For the horses'] },
   { name: 'Fishing', groups: ['Bait', 'Lures', 'Flies'], tackle: true },
   { name: 'Kendamas', groups: ['Kendamas'], tackle: true },
+  { name: 'Discs and slingshots', groups: ['Discs', 'Slingshots'], tackle: true },   // what has come over from the shops of those (freight.js): not there while there are none
   { name: 'Film and marbles', groups: ['Film', 'For the slingshot'] },
   { name: 'Round the fire', groups: ['For the evening', 'Stoves and pans', 'Lights for the camp'] },
   { name: 'Water, snow and air', groups: ['On the water', 'On the snow', 'In the air'] },

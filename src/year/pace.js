@@ -37,7 +37,7 @@ export const opensAt = key => AT[key] ?? 0;
 const best = (s, k) => s.records?.[k] ?? 0;
 export const FIRST_MOVES = [
   { id: 'man', name: 'Manual', say: 'Hold a wheelie for 20 ft', needs: ['ride'], got: s => [s.skills?.n?.manual ? 20 : Math.floor(best(s, 'wheelie') * FT + 0.5), 20], unit: 'ft', flick: 1, tell: 1, gives: 'The front wheel up, with no pedaling', how: (p, t) => `Rolling, ${p ? 'pull the stick back' : t ? 'hold Lean' : 'hold Z'}` },
-  { id: 'bar', name: 'Barspin', say: 'Get 0.6 seconds of air', needs: ['start'], got: s => [best(s, 'air') >= 0.6 ? 1 : 0, 1], flick: 1, tell: 1, gives: 'The bars go right round in the air', how: (p, t) => `Hop, then ${p ? 'R1' : t ? 'the harder gear' : 'E'}` },
+  { id: 'bar', name: 'Barspin', say: 'Get 0.6 seconds of air', needs: ['start'], got: s => [best(s, 'air') >= 0.6 ? 1 : 0, 1], flick: 1, tell: 1, gives: 'The bars go right round in the air, or in a wheelie', how: (p, t) => `Hop or hold a wheelie, then ${p ? 'R1' : t ? 'the harder gear' : 'E'}` },
   { id: 'tail', name: 'Tailwhip', say: 'Land a barspin', needs: ['bar'], got: s => [s.trickList?.barspin || s.trickList?.doublebar ? 1 : 0, 1], flick: 1, tell: 1, gives: 'The bike goes right round under you', how: (p, t) => `Hop, then ${p ? 'L1' : t ? 'the easier gear' : 'Q'}. Off a jump there’s more time` },
   { id: 'spin', name: 'Spins', say: 'Get 0.8 seconds of air', needs: ['bar'], got: s => [best(s, 'air') >= 0.8 ? 1 : 0, 1], flick: 1, tell: 1, gives: 'You and the bike go round in the air: a 180, and more off something big', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held, and ${p || t ? 'push the stick right over to one side' : 'hold A or D'}` },
 ];

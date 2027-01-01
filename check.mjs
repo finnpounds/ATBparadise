@@ -1518,7 +1518,8 @@ if (!process.env.MAP) {
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; the oil on a chain goes, and nothing wears.
 {
-  const { shelf, freeBin, jobs, rolled, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
+  const { jobs, routes, placeOf, aboard, arrived, broughtIn, hobbyShelf, roomFor, nameIt, givenWords, SPECIAL } = await import('./src/freight.js');
+  const { stocks, shelf, freeBin, rolled, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
   const save = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCKED[s]]: 1 }])), free: false, odo: 0, lubed: 0,
     parcels: [], bins: {}, bought: [], jobsDone: [], known: [0] });
   const state = save();
@@ -1529,8 +1530,23 @@ if (!process.env.MAP) {
     expect(sale.length >= 2 && sale.every(o => sells(i).includes(o.slot) && o.price > 0 && ALL[o.slot].some(q => q.id === o.id)), `${w.name} has a bad shelf`);
     expect(bin && ALL[bin.slot].some(q => q.id === bin.id), `${w.name} has no free bin`);
     for (let a = 0; a < 16; a++) for (const r of [6, 10, 14]) expect(surfaceAt(w.x + r * Math.sin(a * Math.PI / 8), w.z + r * Math.cos(a * Math.PI / 8)) !== 'water', `${w.name} is on the water's edge`);
-    expect(board.every(j => j.to !== i && WORKSHOPS[j.to] && j.pay > 0 && j.size >= 1 && j.size <= 3), `${w.name} has a bad job`);
+    expect(board.every(j => j.to !== i && placeOf(j.to) && j.pay > 0 && j.size >= 1 && j.size <= 3), `${w.name} has a bad job`);
   });
+  // Parcels (Finn, 2027-01-01): a shop sends another only what that one stocks, what a hobby shop sends the store is for sale there, what arrives is on the shelf, and a parcel out of an older save is still good.
+  {
+    const ids = [...WORKSHOPS.keys(), ...SPECIAL].filter(placeOf), bare = ids.filter(i => !routes(i).length).map(i => placeOf(i).name), s = { ...save(), gear: { discs: [], slings: [] } }; let sent = 0;
+    expect(!bare.length, `nothing to carry from ${bare.join(', ')}`);
+    for (const i of ids) for (const o of routes(i)) { sent++;
+      if (typeof o.to === 'number' && o.pick.length) expect(WORKSHOPS[o.to].kind !== 'maker' && o.pick.every(p => stocks(o.to, o.slot).includes(p)), `${placeOf(i).name} sends ${WORKSHOPS[o.to].name} ${o.what} it doesn't stock`); }
+    for (const i of ids) for (const j of jobs(i, s)) {
+      expect(roomFor({ parcels: [] }, j, 0) && j.what && givenWords(j, s).length < 130, `a parcel from ${placeOf(i).name} can't be taken`);
+      const q = aboard(s, j); s.parcels = []; arrived(s, q);
+      if (q.parts.length && typeof q.to === 'number') expect(q.parts.every(([, id]) => broughtIn(q.to, s).some(o => o.id === id && o.price > 0)), `${q.what} brought to ${placeOf(q.to).name} isn't on the shelf`);
+      if (q.parts.length && q.to === 'store') expect(q.parts.every(([, id]) => hobbyShelf(s).some(h => h[1] === id)), `${q.what} brought to the store isn't on the shelf`);
+    }
+    const old = { key: '3-0-1', to: 0, size: 2, pay: 9 }; arrived(s, old); expect(nameIt(old) === 'a parcel' && placeOf(old.to) === WORKSHOPS[0], 'a parcel from an older save should still be good');
+    console.log(`Parcels: ${sent} ways to send one between ${ids.length} places.`);
+  }
   // Lights (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights"): every
   // light is drawn with a lens and a beam, some workshop sells them, and five are lost in the woods on every map.
   {
@@ -1734,6 +1750,12 @@ console.log('\nRiding moves on flat pavement:');
   expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
 }
 
+// The way out of the kendama (wayout.js): mashing ◯ for a minute never leaves, nor three turns or a press begun before it was in your hand; held, it always does, whatever the kendama is doing.
+{ const { createHold } = await import('./src/wayout.js'), run = (on, hangs, s, h = createHold(), first = false) => { h(first, hangs, 0); let n = 0; for (let t = 1; t < s; t += 1 / 60) n += h(on(t - 1), hangs, t) === 1; return n; };
+  for (const hangs of [true, false]) {
+    for (const [d, u] of [[0.05, 0.07], [0.15, 0.1], [0.5, 0.2]]) expect(run(t => t % (d + u) < d, hangs, 60) === 0, `mashing circle at ${d} s puts the kendama away`);
+    expect(run(() => true, hangs, 9) === 1, 'circle held does not put the kendama away once'); expect(run(() => true, hangs, 9, createHold(), true) === 0, 'a circle held from before puts the kendama away'); }
+  expect(run(t => t < 0.85, false, 9) === 0, 'three turns put the kendama away'); }
 // The words while a hobby is played (whisper.js): one tip at a time, each told twice by itself and no more, gone in between, and back for
 // somebody who has stopped; the line at the top up when it has something new, then gone.
 {
@@ -3087,6 +3109,16 @@ console.log('\nHandling:');
       expect(settled.got.includes('180!') && !settled.down && !pedalled.b.fakie && kmh(pedalled.b) > 8, 'a spin held too long should settle at the half turn, and a push on the pedals ride out of fakie');
       expect(bonk.got.includes('Bonk!') && !bonk.down && slash.got.includes('Slash!') && !slash.down, 'pushing off a trunk in the air is a bonk, and a short kicked skid a slash');
       const { ready } = await import('./src/grind.js'), rail = { ...road, GRINDS: [ready({ kind: 'rail', solid: true, pts: [[0, 0.42, 3.6], [0, 0.42, 20]] })] }, onto = jump(rail, 7, t => ({ hop: t < DT, hopHeld: t < 0.7, shift: at(t, 0.05) ? 1 : 0 }), 4);
+      // With the front wheel up (Finn, 2027-01-01: "You should be able to bar spin by tapping R1 when you wheelie"): pedalled or a manual, on the flat or on lumps, the wheel stays up till the bars are round; on two wheels, L1, or not learned yet, it is still a gear.
+      const lumps = { ...road, height: (x, z) => 0.05 * Math.sin(z * 4) }, up = (w, ask, { shut = null, v = 5, lean = 1, pedal = 1, secs = 4 } = {}) => { const b = createBike(0, 0, 0, w); b.vz = v; b.shut = shut; let low = 9, geared = false, from = -1; const got = [];
+        for (let t = 0; t < secs; t += DT) { if (from < 0 && (b.wheelie > 0.3 || !lean && t > 0.5)) from = t; const q = from < 0 ? -1 : t - from, a = ask(q); stepBike(b, { pedal: q < 0 ? pedal : pedal * 0.4, brake: 0, steer: 0, lean: q < 0 ? lean : 0, ...a }, DT, w); if (b.twirl) low = Math.min(low, b.wheelie); geared ||= !b.auto; if (b.trick) { got.push(...b.combo, b.trick); b.trick = ''; b.combo = []; } }
+        return { got: got.join(' + '), low, geared, b }; }, R1 = q => ({ shift: at(q, 0) ? 1 : 0 });
+      const wheelied = up(road, R1), coasted = up(road, R1, { v: 8, pedal: 0 }), twice = up(road, q => ({ shift: at(q, 0) || at(q, 0.2) ? 1 : 0 })), rough = up(lumps, R1, { v: 7 }), braked = up(road, q => ({ ...R1(q), rear: q > 0 && q < 0.3 ? 1 : 0 })), hopOut = up(road, q => ({ ...R1(q), hop: at(q, 0.15), hopHeld: q > 0.15 })), pressed = up(road, q => ({ shift: q >= 0 && Math.round(q / DT) % 12 === 0 ? 1 : 0 }), { secs: 9 });
+      const level = up(road, R1, { lean: 0 }), easier = up(road, q => ({ shift: at(q, 0) ? -1 : 0 })), locked = up(road, R1, { shut: { bar: 1 } });
+      console.log(`    in a wheelie: ${wheelied.got || 'no barspin'}, the front no lower than ${(wheelied.low * 57.3).toFixed(0)}°; manual ${coasted.got || 'none'}; twice ${twice.got || 'none'}; on lumps ${rough.got || 'none'}; braked ${braked.got || 'none'}; hopped out of ${hopOut.got || 'none'}; pressed over and over ${pressed.got || 'none'}, then ${pressed.b.wheelie > 0.05 ? 'still up' : 'down'}`);
+      expect([wheelied, coasted, rough, braked, hopOut].every(o => o.got.split(' + ').filter(n => n === 'Barspin!').length === 1 && !o.b.twirl && !o.geared && o.low > 0.1), `R1 in a wheelie should be one barspin with the front wheel up, and no gear: ${[wheelied, coasted, rough, braked, hopOut].map(o => `${o.got} ${o.geared} ${o.low.toFixed(2)}`).join(' | ')}`);
+      expect(twice.got === 'Double barspin!' && pressed.b.wheelie < 0.05, 'R1 twice in a wheelie should be a double, and R1 over and over should not hold the front up for ever');
+      expect([level, easier, locked].every(o => !o.got.includes('arspin') && o.geared), `R1 on two wheels, L1 in a wheelie, and R1 before it is learned should be gears: ${[level, easier, locked].map(o => `${o.got} ${o.geared}`).join(' | ')}`);
       console.log(`    a barspin onto a rail: ${onto.got || 'nothing'}`);
       expect(/grind!/.test(onto.got) && onto.got.includes('Barspin!') && !onto.down, 'a barspin onto a rail should pay for both');
       expect(late.air > rolledOff.air + 0.2 && Math.abs(tooLate.air - rolledOff.air) < 0.05 && squashed.air > plain.air + 0.03, 'a hop just after a lip should still go, a late one not, and one out of squashed legs go higher');
@@ -11914,7 +11946,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   const T = layTopRoads(world); if (placed() !== had) bad.push('laying them moved something');
   // Ways that don't get along (tools/tangles.mjs; Finn, 2026-12-30: "a road or a trail overlapping another older one"): how many places each island has left, crossings and rough ground, all looked at. More than that is a new one: mend it in oneroad.js.
   { const { tangles, places } = await import('./tools/tangles.mjs'), l = places(tangles(world)), rough = t => t.kind === 'tips' || t.kind === 'steps', knots = l.filter(g => !g.all.every(rough)).length;
-    const [most, ground] = { bridges: [1, 4], driftless: [11, 4], dropout: [0, 0], fattire: [2, 0], fellsisland: [0, 8], fourwinds: [8, 10], harvard: [2, 0], highflange: [0, 1], highland: [9, 6], homespoke: [1, 0], paradise: [14, 0], redwood: [8, 5], ridgegap: [5, 3], strade: [9, 0], tutorial: [0, 0], volcano: [1, 1], wheelhouse: [4, 2] }[MAP_ID] ?? [Infinity, Infinity];
+    const [most, ground] = { bridges: [1, 4], driftless: [11, 4], dropout: [0, 0], fattire: [2, 0], fellsisland: [0, 8], fourwinds: [8, 10], harvard: [2, 0], highflange: [0, 1], highland: [9, 6], homespoke: [1, 0], paradise: [14, 0], redwood: [8, 5], ridgegap: [0, 2], strade: [9, 0], tutorial: [0, 0], volcano: [1, 1], wheelhouse: [4, 2] }[MAP_ID] ?? [Infinity, Infinity];
     console.log(`Tangles: ${knots} places where ways cross badly, ${l.length - knots} where one tips you off another`);
     if (knots > most || l.length - knots > ground) bad.push(`ways that don't get along (MAP=${MAP_ID} node tools/tangles.mjs): ${knots} crossings, ${most} looked at; ${l.length - knots} rough, ${ground} looked at: ${l.slice(0, 6).map(g => `${g.all[0].words} at ${g.x.toFixed(0)}, ${g.z.toFixed(0)}`).join('; ')}`); }
   const own = new Map(); for (const [p, a, b] of MOVED) own.has(p) ? own.get(p).push([a, b]) : own.set(p, [[a, b]]);
@@ -12347,7 +12379,13 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     const { bakery, bath, box } = OLD.sites, line = Array.from({ length: Math.floor(O.long() / 3) - 2 }, (_, i) => O.at(3 + i * 3).slice(0, 2)), R = world.PATHS.find(p => p.name === 'Fire Tower Road'), over = Array.from({ length: OLD.moved.n + 14 }, (_, i) => [R.pts[2 * (OLD.moved.i0 - 7 + i)], R.pts[2 * (OLD.moved.i0 - 7 + i) + 1]]);
     for (const [n, pts] of [['the old line', line], ['the old line, coming back', [...line].reverse()], ['Fire Tower Road over the viaduct', over], ['Fire Tower Road, coming back', [...over].reverse()]]) { const r = roll(pts, 3, 9); if (!r.done || r.off > 3.4 || r.up > 0.6) bad.push(`${n} can't be ridden: ${r.done ? '' : `stuck at ${r.at}, `}${r.off.toFixed(1)} m off it, ${r.up.toFixed(2)} m in the air${r.crashed ? ', crashed' : ''}`); }
     const [mx, mz] = O.at((1613.5 + 1650.5) / 2 - 0.4); { const { afloat } = await import('./src/boats.js'), seen = new Set(['0,0']), go = [[0, 0]]; world.feetAt(2.5); for (const [i, j] of go) for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (Math.abs(a) < 41 && Math.abs(b) < 41 && !seen.has(`${a},${b}`) && afloat(mx + a, mz + b)) { seen.add(`${a},${b}`); go.push([a, b]); } if (![-40, 40].every(d => go.some(q => q[0] === d))) bad.push('no way up the river under the viaduct in a boat'); } world.feetAt(null); if (height(mx, mz) - world.WATERS[0].y < 0 || height(mx, mz) < height(mx, mz, false) + 15) bad.push('the viaduct is not over it');
-    for (const p of world.PATHS) for (let i = 0; i < p.pts.length; i += 2) { const o = O.along(p.pts[i], p.pts[i + 1]); if (o.s > 1613 && o.s < 1651 && Math.abs(o.v) < 13 && Math.abs(o.v) + Math.min(p.half, 1.6) > 2.85) bad.push(`${p.name || 'a trail'} runs off the side of the viaduct`); }
+    // Bottom Road goes along the river under it (Finn, 2027-01-01: "so many ridiculous intersecting paths"): through one ford, dry the rest of the way, ridden both ways, at the foot of the piers and not up on top.
+    { const B = world.PATHS.find(p => p.name === 'Bottom Road'), pts = Array.from({ length: B.pts.length / 2 }, (_, i) => [B.pts[2 * i], B.pts[2 * i + 1]]), a = pts.findIndex(q => q[0] > 340), z = pts.findIndex(q => q[0] > 535), low = pts.slice(a, z), wet = low.filter(q => world.waterAt(...q) >= 0);
+      if (wet.some(q => q[0] > 386)) bad.push(`Bottom Road is under water at ${wet.find(q => q[0] > 386).map(Math.round)}`); if (!low.some(q => height(...q) - height(...q, false) > 15)) bad.push('Bottom Road does not go under the viaduct');
+      for (const [n, l] of [['Bottom Road under the viaduct', low], ['Bottom Road, coming back', [...low].reverse()]]) { const r = roll(l, 3, 8); if (!r.done || r.off > 4.5 || r.up > 0.6) bad.push(`${n} can't be ridden: ${r.done ? '' : `stuck at ${r.at}, `}${r.off.toFixed(1)} m off it, ${r.up.toFixed(2)} m in the air${r.crashed ? ', crashed' : ''}`); } }
+    // A card for a lost part, taken when the trail it names was still there: the part still lies somewhere you can stand.
+    { const { lieOf } = await import('./src/bounties.js'); for (const n of ['Beaver Fever', 'Spine Tickler', 'Flannel', 'Pancake Day', 'Empty Cellar', 'Hog Heaven']) { const q = lieOf(`trail:${n}`); if (!q || world.surfaceAt(q.x, q.z) === 'water' || world.blocked(q.x, q.z)) bad.push(`a part lost near ${n} can't be found`); } }
+    for (const p of world.PATHS) if (p.name !== 'Bottom Road') for (let i = 0; i < p.pts.length; i += 2) { const o = O.along(p.pts[i], p.pts[i + 1]); if (o.s > 1613 && o.s < 1651 && Math.abs(o.v) < 13 && Math.abs(o.v) + Math.min(p.half, 1.6) > 2.85) bad.push(`${p.name || 'a trail'} runs off the side of the viaduct`); }
     // A signal ahead is down before you reach it, at a crawl or flat out, and up again behind you.
     for (const v of [2, 5, 9, 15]) for (const dir of [1, -1]) for (const g of OLD.signals) { g.k = 0; g.fall = 0; g.bounce = 0; let ready = null; for (let s = g.s - dir * 160; (g.s - s) * dir > -60; s += dir * v * DT) { O.stepSignal(g, O.wantsClear(g, s, dir, v), DT); if (ready === null && (g.s - s) * dir <= 4) ready = g.k; } if (ready < 1) bad.push(`the signal at ${g.s | 0} m is not clear for ${v} m/s`); if (g.k > 0) bad.push(`the signal at ${g.s | 0} m stays down`); }
     const st = box.stair, up = walk([[-11, 4.2], [st.u - 2.4, 1.4], [-4, 1.4], [-4, -2.9], [-0.25, -3.3]].map(p => box.out(...p))); if (!up || Math.abs(up.y - box.y - box.up) > 0.05) bad.push('no way up to the porch of the signal box');
@@ -12432,13 +12470,14 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
 for (const [p, ...ends] of JOINTS) expect(ends.every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3)), `${p.name}: the last few metres of it join nothing`);
 { // No trail painted down the rock under a bridge of any kind, nor a tree on a cliff (boardwalks.js tidyLand; Finn, 2026-12-29: "the world was bent, and then certain old things stayed"); up on the deck it is still a trail.
   const { tidyLand } = await import('./src/boardwalks.js'), things = () => JSON.stringify([world.CAPS, world.STASHES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS]), had = things(), n = world.TREES.length, was = world.feetAt(null), bad = [], bare = (x, z) => world.height(x, z, false);
+  const OLD_LOW = MAP_ID === 'ridgegap' ? PATHS.find(p => p.name === 'Bottom Road') : null;      // the one road that does go under a viaduct: its tread there is its own
   // Along every way as it is ridden: [metres on a deck, metres of those with a tread painted below, the longest such stretch, metres that ride like grass or water].
   const look = () => { let on = 0, all = 0; const long = [], wrong = [];
     for (const p of PATHS) { let y = null, run = 0; for (let i = 0; i + 3 < p.pts.length; i += 2) { const [ax, az, bx, bz] = p.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(bx - ax, bz - az)) || 1; for (let k = 0; k < n; k++) {
       const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; if (!world.deckNear(x, z)) { y = null; run = 0; continue; }
       const g = bare(x, z); world.feetAt(i + k ? (y ?? g) + 0.4 : 1e4, x, z); y = height(x, z); if (y - g < 1.2) { run = 0; continue; }
       on++; world.feetAt(y, x, z); const up = surfaceAt(x, z); world.feetAt(-1e9); const low = surfaceAt(x, z); if (up === 'grass') wrong.push(`${p.name} rides like grass at ${x | 0}, ${z | 0}`);
-      if (['dirt', 'mud', 'gravel', 'road'].includes(low) && !world.untrod(x, z)) { all++; if (++run === 9) long.push(`${p.name} is painted ${(y - g).toFixed(0)} m under itself at ${x | 0}, ${z | 0}`); } else run = 0;
+      if (['dirt', 'mud', 'gravel', 'road'].includes(low) && !world.untrod(x, z) && !(OLD_LOW && p !== OLD_LOW && world.nearestPath(x, z, q => q === OLD_LOW)[0] < OLD_LOW.half + 1)) { all++; if (++run === 9) long.push(`${p.name} is painted ${(y - g).toFixed(0)} m under itself at ${x | 0}, ${z | 0}`); } else run = 0;
     } } } return { on, all, long, wrong }; };
   const a = look(); world.feetAt(null); tidyLand(); const b = look(); world.feetAt(null); expect(things() === had, 'tidying the land moved something');
   bad.push(...b.long, ...b.wrong.filter(w => !a.wrong.includes(w))); const top = { bridges: 1.35, wheelhouse: 1.35, highflange: 1.65, fourwinds: 1.65 }[MAP_ID], sheer = top ? world.TREES.filter(([x, z]) => Math.hypot(bare(x + 1, z) - bare(x - 1, z), bare(x, z + 1) - bare(x, z - 1)) / 2 > top).length : 0; if (sheer) bad.push(`${sheer} trees on sheer rock`);

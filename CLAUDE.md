@@ -70,7 +70,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [stations](docs/stations.md) | Railways. |
 | [light-rooms](docs/light-rooms.md) | Light rooms, vaults. |
 | [horses](docs/horses.md) | Riding them, where only they get up. |
-| [old-line](docs/old-line.md) | Old railway; things left. |
+| [old-line](docs/old-line.md) | Clearanceville's trails. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, morning cloud. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, market, rain bar, leaf piles, movie, Domino Street. |
@@ -79,7 +79,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [makers](docs/makers.md), [frames](docs/world-frames.md) | Bike makers. |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
-| [trade](docs/trade.md), [bounties](docs/bounties.md), [hurry](docs/no-hurry.md) | Shops, jobs. |
+| [trade](docs/trade.md), [bounties](docs/bounties.md), [hurry](docs/no-hurry.md), [parcels](docs/deliveries.md) | Shops, jobs. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
 | [awards-passport](docs/awards-passport.md) | What counts what you do, and pays. |
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, the first off-the-bike games. |
@@ -95,8 +95,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
 | [art](docs/art.md) | Sculptures. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
-| [wildlife](docs/wildlife.md) | Songbirds, birding, horses, cows, wildflowers. Legends: awards-passport.md; frogs, turtles: water.md. |
-| [speed](docs/speed.md) | Draw calls, triangles, what was measured, new props. |
+| [wildlife](docs/wildlife.md) | Birds, horses, cows, wildflowers. Legends: awards-passport.md; frogs, turtles: water.md. |
+| [speed](docs/speed.md) | Draw calls, triangles, new props. |
 | [sound](docs/sound.md) | How sounds are made, how loud. |
 | [music](docs/music.md) | Little tunes. |
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
