@@ -5,7 +5,7 @@ import { untold, reveal } from './boxes.js';
 import * as world from './world.js';
 import * as W from './weekend.js';
 import { HUBS, MEET } from './hangouts.js';
-import { PARTS, PRESETS, SLOTS, resolve, title, why } from './catalogue.js';
+import { PARTS, PRESETS, SLOTS, resolve, title, why, slotFor } from './catalogue.js';
 import { hang as hangPhoto, bikeName } from './garage.js';
 import { bond, having, profile, levelName } from './sesh.js';
 import { ways } from './riders.js';
@@ -94,7 +94,7 @@ export function createMeetups(d) {
     const left = W.stallOf(state, on.n, r, !r.at?.standI);
     if (!left.length) return d.toast(`${r.name}: “That's me cleaned out. Thanks!”`, 3);
     activities.menu(`${r.name}'s blanket · ${wantLine(r)}`, left.map(o => {
-      const no = why(o.slot, partOf(o), state.build), have = o.id in state.owned[o.slot], n = W.deals(state, on.n, r, o).length;
+      const no = why(slotFor(o.slot, o.id), partOf(o), state.build), have = o.id in state.owned[o.slot], n = W.deals(state, on.n, r, o).length;
       return { label: W.named(o), note: `${SLOTS[o.slot]} · ${shape(o.c)}${have ? ' · you have one' : ''}${o.slot === 'frame' ? '' : no ? " · won't go on this bike" : ' · goes on this bike'} · ${n ? `${n} swap${n > 1 ? 's' : ''} they'd take` : 'nothing you have comes near'}`, go: () => swaps(r, o) };
     }), { up: swapMenu, back: 'The other blankets' });
   }

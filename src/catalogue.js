@@ -1365,6 +1365,8 @@ for (const slot of BAGS) PARTS[slot] = PARTS.cargo;
 const PLACE = { porteur: 'cargo', basket: 'cargo', barroll: 'cargo', rear: 'rack', panniers: 'rack', seatpack: 'seatbag', saddlebag: 'seatbag',
   wedge: 'seatbag', bikepacking: 'seatbag', framebag: 'framebag', stembag: 'stembag', toptube: 'stembag' };
 export const placeOf = part => PLACE[part?.type] ?? null;
+// Lists of parts (shelves, finds, the mail, the swap meet) deal racks and bags as one slot, 'cargo'. Whether one goes on is asked of its own place on the bike: a stem bag asked about at the front is always "no".
+export const slotFor = (slot, id) => slot === 'cargo' ? placeOf(PARTS.cargo.find(p => p.id === id)) ?? slot : slot;
 // Room in every rack and bag on a resolved build (p from resolve()), or a pocket's worth with none.
 export const bagRoom = p => Math.max(1, BAGS.reduce((n, s) => n + (p[s] && p[s].id !== 'none' && placeOf(p[s]) === s ? p[s].carry : 0), p.frame.bed?.carry ?? 0));
 // Slots that are another slot's list and pile under a second name.

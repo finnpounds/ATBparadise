@@ -74,6 +74,9 @@ export function complete(build, loose, allowed = () => true, first = () => 0) {
   const out = normalise(b);
   return Object.keys(SLOTS).every(s => out[s] === b[s]) ? out : null;
 }
+// The build with one more part on it, the loose slots made to go with it, or null. A stem bag straps to any bar and nothing hangs on it, so it goes on whatever else on the bike doesn't go together (a
+// bike kept from before a rule changed).
+const withOne = (b, s, id, loose, allowed) => complete(b, loose, allowed) ?? (s === 'stembag' && !why(s, partOf(s, id), b) ? b : null);
 // Slots free to change: the empty ones, the small hardware, and levers or rotors that aren't there because the brakes had no use for them.
 const looseOf = state => new Set([...offOf(state), ...SHARED.filter(s => s !== 'headlamp'), ...['levers', 'rotors'].filter(s => state.build[s] === 'none')]);
 
@@ -91,15 +94,15 @@ function stopped(state, s, id) {
   const off = offOf(state), part = partOf(s, id);
   const on = id === 'none' ? null : hangsOn(s, id).find(h => off.includes(h));
   if (on) return `goes on the ${say(on)}: fit ${/s$/.test(on) && on !== 'chain' ? 'those' : 'that'} first`;
-  return complete({ ...state.build, [s]: id }, new Set([...looseOf(state)].filter(q => q !== s))) ? '' : clash(state, s, part);
+  return withOne({ ...state.build, [s]: id }, s, id, new Set([...looseOf(state)].filter(q => q !== s))) ? '' : clash(state, s, part);
 }
 // The same questions of a bike that isn't in the stand (a shop asks them of the one you left there, partsrun.js). at is
 // { build, off }, as state is. goesOn: whether a part goes with the ones on it, whatever has to go on first; clashes: why not;
 // put: the bike with it on.
-export const goesOn = (at, s, id) => !!complete({ ...at.build, [s]: id }, new Set([...looseOf(at)].filter(q => q !== s)));
+export const goesOn = (at, s, id) => !!withOne({ ...at.build, [s]: id }, s, id, new Set([...looseOf(at)].filter(q => q !== s)));
 export const clashes = (at, s, id) => goesOn(at, s, id) ? '' : clash(at, s, partOf(s, id)).replace(/ \([^()]* off first\)$/, '');
 export function put(at, s, id) {
-  const next = complete({ ...at.build, [s]: id }, new Set([...looseOf(at)].filter(q => q !== s)));
+  const next = withOne({ ...at.build, [s]: id }, s, id, new Set([...looseOf(at)].filter(q => q !== s)));
   if (!next) return null;
   const out = { build: at.build, off: at.off };
   settle(out, next, offOf(at).filter(q => q !== s));
@@ -224,7 +227,7 @@ export function fit(state, s, id) {
   if (no) return no;
   if (!source(state, s, id)) return 'not found yet';
   const has = (q, u) => u === 'none' || u in state.owned[q];
-  const loose = new Set([...looseOf(state)].filter(q => q !== s)), next = complete(s === 'frame' ? reframed(state.build, id) : { ...state.build, [s]: id }, loose, (q, u) => !SHARED.includes(q) || has(q, u));
+  const loose = new Set([...looseOf(state)].filter(q => q !== s)), next = withOne(s === 'frame' ? reframed(state.build, id) : { ...state.build, [s]: id }, s, id, loose, (q, u) => !SHARED.includes(q) || has(q, u));
   if (!next) return `needs ${s === 'cranks' ? 'crank caps' : s === 'stem' ? 'a stem adapter' : 'small hardware'} you haven't found`;
   fetch(state, s, id);
   settle(state, next, offOf(state).filter(q => q !== s));
