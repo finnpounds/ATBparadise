@@ -1,7 +1,7 @@
 // Moves to learn (Finn, 2026-12-23: "things in the tutorial to teach people about like double X to ride indefinitely and stuff like that.
 // Maybe some of the tricks"): a few handy controls and the first tricks, each with how it is done on what you are holding. All of it is
 // optional: they are missions on the mission book's Challenges tab (and Learn tricks on the pause menu), none opens by itself, and one is
-// off the list the moment you have done it, asked or not. A trick is known by the trick list (tricklist.js), which pays for its first time;
+// off the list the moment you have done it, asked or not. A trick is known by the trick list (tricklist.js), which keeps its first time;
 // a control by state.knows, written where it is used. No rendering; main.js shows the words and goes on to the next.
 export const GROUP = 'Tricks to learn';
 const by = (pad, touch, p, t, k) => touch ? t : pad ? p : k;

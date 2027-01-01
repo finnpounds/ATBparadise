@@ -148,7 +148,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/pitch.js`, `src/pitching.js` | Setting up camp by hand: what there is to put down (`PIECES`), how each goes up step by step (`LOOKS`), where it fits, what the save keeps, the seats (no rendering); then the buttons, the ghost, the strip of tiles and how each thing is drawn, one mesh a piece. docs/nights.md. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/moves.js` | Tricks to learn: ten optional moves (three controls, seven tricks), how each is done on what you hold, which are known already, and the tabletop a flip is learnt on. No rendering; main.js lists them as missions and goes on to the next. |
-| `src/tricklist.js` | The trick list (every trick the riding pays for, how each is done) and lines of tricks. No rendering; main.js's `trick()` feeds it, the Book tab shows it. |
+| `src/tricklist.js` | The trick list (every trick the riding counts, how each is done) and lines of tricks. No rendering; main.js's `trick()` feeds it, the Book tab shows it. |
 | `src/grind.js` | Grinding: the rules of sliding along a rail, log, ledge or wall (catching it, the slide, the ways off). No rendering; physics.js calls it, world.js asks it what is solid. |
 | `src/grindspots.js` | Where there is something to grind: bridge and quay hand rails and stone walls already there, and the rails, logs and ledges laid beside the trails (`layGrinds`, last of the lay calls). No rendering. |
 | `src/grindMesh.js` | Looks only: those rails, logs and ledges, one mesh each, and the sparks off steel. |

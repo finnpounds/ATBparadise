@@ -49,7 +49,7 @@ export function createNewFolk(from) {
   const { scene, state, sound, toast } = from, here = F.folkHere(), J = Object.fromEntries(here.map(p => [p.job.id, p])), say = (p, t, s = 6) => toast(`${p.name}: “${t}”`, s), is = id => !!J[id] && F.on(state, J[id]), K = id => F.kept(state, J[id].id);
   const near = (q, r) => { const u = from.you(); return hyp(q.x - u.x, q.z - u.z) < r; }, show = (o, want, make) => { if (o && !want) { junk(o); return null; } return o ?? (want ? make() : null); }, set = (o, x, y, z, a = 0) => { o.position.set(x, y, z); o.rotation.y = a; scene.add(o); return o; };
   let T = 0, glow = 0;
-  function done(id, words, note) { const p = J[id], pay = F.finish(state, p); from.pay(pay, note); say(p, words, 7); sound.coin(); from.changed(); from.save(); }
+  function done(id, words, note) { const p = J[id], pay = F.finish(state, p); from.pay(pay, note); say(p, words, 7); sound.caps(); from.changed(); from.save(); }
 
   // ---- The mail ----
   const flags = [], bags = []; let wasHeld = false, wait = 0, told = false;

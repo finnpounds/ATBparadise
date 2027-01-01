@@ -75,7 +75,7 @@ const fresh = () => ({
   cup: 0,          // what is left of a coffee to go, 0 to 1 (snacks.js)
   high: 0,         // seconds of riding left high (a joint or a bowl)
   fed: 0,          // seconds of riding left fed (a snack)
-  buzz: 0,         // seconds of riding left of the beer's buzz (tricks pay double)
+  buzz: 0,         // seconds of riding left of the beer's buzz (the aim wobbles)
   steady: 0,       // seconds of riding left of a cigarette's calm (a steadier aim)
   lungs: 0,        // share of the sprint reserve the cigarettes have taken, 0 to 0.5; it comes back while riding
   brewedAt: [],    // summits where coffee has been made, by index

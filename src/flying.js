@@ -314,7 +314,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     else dropped = { mesh: left, x: g.x, z: g.z, heading: g.heading, v: Math.hypot(g.gx ?? 0, g.gz ?? 0), t: 0, y0: left.position.y - world.height(g.x, g.z), nose: -left.rotation.x, bank: left.rotation.z };
     if (g.chute) {
       const J = L.chute ??= { n: 0, high: 0 }, drop = Math.round(g.top - g.y), once = !J.n;
-      J.n++; J.high = Math.max(J.high, drop); if (once) { state.caps += 3; sound.coin?.(); }
+      J.n++; J.high = Math.max(J.high, drop); if (once) { state.caps += 3; sound.caps?.(); }
       toast(`${wet ? 'Down in the water, and swam it all ashore' : roll > 1 ? 'Down on two wheels and rolling' : 'Down'}: ${US.feet(drop)} from the ${g.name}${once ? ' · +3 caps for a first jump' : ''}`, 5);
       landed(roll > 0 ? camYaw : null); return save();
     }
@@ -322,7 +322,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     L.n++; skill('glide'); L.far = Math.max(L.far, far); L.long = Math.max(L.long, secs);
     let pay = (first ? 3 : 0) + (spot ? 3 : 0);
     if (spot) L.spot++;
-    if (pay) { state.caps += pay; sound.coin?.(); }
+    if (pay) { state.caps += pay; sound.caps?.(); }
     toast(`${wet ? 'Ditched in the water and swam the lot ashore' : spot ? 'Landed by the helipad in town' : roll > 1 ? `Touched down at ${US.mph(roll)} mph and rode on` : 'Landed'}: ${US.far(far)} from the ${g.name}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} in the air, ${US.feet(g.top - g.y)} down${best && !first ? ', your longest glide' : ''}${pay ? ` · +${pay} caps` : ''}.`, 7);
     landed(roll > 0 ? camYaw : null); save();
   }
@@ -616,7 +616,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     putBike(g.x + rx * 3.2, g.z + rz * 3.2, g.heading);
     const far = Math.round(Math.hypot(g.x - g.from[0], g.z - g.from[1]));
     const L = log(); L.heli = (L.heli ?? 0) + 1; skill('heli');
-    if (L.heli === 1) { state.caps += 2; sound.coin?.(); }
+    if (L.heli === 1) { state.caps += 2; sound.caps?.(); }
     toast(`Set down ${US.far(far)} from where you took off${L.heli === 1 ? ' · +2 caps for a first flight' : ''}. It's parked here to fly again, or to send home.`, 7);
     landed(); save();
   }
