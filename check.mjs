@@ -1548,7 +1548,7 @@ if (!process.env.MAP) {
       }
       const rack = lightRack(i, fresh), worn = rack.filter(o => o.slot === 'headlamp');
       expect(w.kind === 'frames' ? !rack.length : rack.length >= 2 && rack.length <= 3 && worn.length, `${w.name} has no lights on its rack, or no headlamp`);   // the framebuilder sells none
-      const has = { ...fresh, owned: { ...fresh.owned, headlamp: { none: 1, 'petzl-tikka': 1 } } }; expect(w.kind === 'frames' || lightRack(i, has).some(o => o.slot === 'headlamp' && o.id !== 'petzl-tikka'), `${w.name} has no headlamp for somebody who has the simple one`);
+      const has = { ...fresh, stocked: null, owned: { ...fresh.owned, headlamp: { none: 1, 'petzl-tikka': 1 } } }; expect(w.kind === 'frames' || lightRack(i, has).some(o => o.slot === 'headlamp' && o.id !== 'petzl-tikka'), `${w.name} has no headlamp for somebody who has the simple one`);
     });
     WORKSHOPS.forEach((w, i) => {   // the bike shop's brake counter: two hydraulic disc brakes, each with levers of its own hose
       const rack = brakeRack(i, fresh), brakes = rack.filter(o => o.slot === 'brakes');
