@@ -215,7 +215,7 @@ should feel chill"; "big upgrades otherwise though"; "you should also be able to
   where the two disagree in sign. What pulls the board along the ground still uses the sharp one (the bowls need it to keep speed right). Measured on
   Fishmouth Road with a simple follower held near 25 mph: load 0.00 to 3.96 before, 0.64 to 1.67 after; sudden changes in the rate of turn down by
   two thirds. The stick's own curve and speed were measured again and left alone: no overshoot, 0.15 of the stick is 2 to 7 degrees a second.
-- **Glove down** (`hand` in `board.js`): the push button (✕, Space) while L2 is held past 0.3, or going faster than a push works (28 mph), over 9 mph.
+- **Glove down** (`hand` in `board.js`): the push button (✕, Space) while L2 is held past 0.3, or leaning at over 28 mph (until 2026-12-31 at any lean), over 9 mph.
   The hand goes down on the side you turn to. The stick then asks for `HAND` 0.25 more of the wheels' grip (never over 0.97 of it) and the slow rate of
   turn is a quarter faster: right over at 40 mph is 1.03 g against 0.71, a 105 ft bend against 150; at 55 mph 1.03 against 0.71; it does not slide by
   itself. A quarter of R2 from there is a 21 degree drift for 1.2 s that hooks up with the hand still down. The puck drags a little (0.04 g).
@@ -236,9 +236,11 @@ should feel chill"; "big upgrades otherwise though"; "you should also be able to
 
 Finn, 2026-12-29: "make it so you can push even harder in the game, up to a much higher speed. hands are okay" (the hands: the glove carve's).
 
-- A push gives 3.0 m/s (`push`, was 2.18) and works up to 28 mph on the downhill board (`pushTop` 12.5 m/s, was 7.6: 17 mph), 26 on the Cruiser, 24 on
+(Newer: docs/getting-about.md, 2026-12-31. A push is 3.4 m/s, it never quite stops working, and over 28 mph ✕ is the glove only while you lean.)
+
+- A push gave 3.0 m/s (`push`, was 2.18) and worked up to 28 mph on the downhill board (`pushTop` 12.5 m/s, was 7.6: 17 mph), 26 on the Cruiser, 24 on
   the park board. ✕ held from a stop on the flat: 14 mph in 2 s, 24 in 4, 27 in 6, 28 at most (it was 10, 16, 18 and 18). Each push is still 0.9 s.
-- The glove is still ✕ with L2 held, so there is no clash under 28 mph: no L2, ✕ pushes. Over 28 mph ✕ is the glove without L2 as well.
+- The glove is still ✕ with L2 held, so there is no clash under 28 mph: no L2, ✕ pushes.
 - **Guesses, unfelt:** both numbers. A strong skater pushes to the low 20s on the flat; 28 is the game's.
 
 ## The longboard: the right stick is your shoulders, and more turn (2026-12-31)
