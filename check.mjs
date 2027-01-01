@@ -9087,6 +9087,8 @@ if (world.TOWERS.length) {
     Y.rule.given = false; const all = keys(fresh()), KIT = 'rod discs slings camera video glass kendama';
     expect(all === KIT && ['disc', 'range', 'kendama', 'golf'].every(g => Y.canPlay(fresh(), g)), `Explore starts with something else: ${all}`);
     Y.rule.given = true; const S = fresh();
+    expect(!Y.carriesWing(fresh()) && Y.carriesWing({ ...fresh(), glides: { para: 1 } }), 'Story mode: a wing in your hands before you have one, or none once you have flown');
+    for (const o of (await import('./src/flight.js')).WING_STORE) { const s = fresh(); o.give(s); expect(Y.carriesWing(s), `Story mode: ${o.name}, bought, is nowhere to be found`); }
     expect(keys(S) === '' && !['disc', 'range', 'kendama'].some(g => Y.canPlay(S, g)) && Y.canPlay(S, 'golf'), `Story mode starts you with: ${keys(S)}`);
     const give = [['discs', s => s.gear.discs.push('buzzz')], ['rod', s => s.fishing.rods.push('featherlight')], ['slings', s => s.gear.slings.push('b52')], ['camera', s => G.camerasOf(s).push('epic')], ['video', s => videosOf(s).push(Object.keys(VID).find(id => id !== 'hi8'))], ['glass', s => G.glassesOf(s).push('monarch')], ['kendama', s => { s.gear.kens = ['x']; }]];
     for (const [key, hand] of give) { const s = fresh(); hand(s); expect(things(s).filter(t => t.key !== 'lube').map(t => t.key).join() === key, `given a ${key} in Story mode you carry: ${keys(s)}`); hand(S); }
