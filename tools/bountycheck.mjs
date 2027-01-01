@@ -52,6 +52,9 @@ export async function checkBoards(world, layed = false) {
     // All of them taken at one go: each is on, and no clock runs till its job is followed and you are away from the board.
     { const s = fresh(), far = { x: b.at[0] + 3000, z: b.at[1] }, all = B.cards(s, b); for (const q of all) B.take(s, b, q.job); const on = B.open(s); if (on.length !== all.length || B.cards(s, b).some(q => !q.on)) bad.push(`${b.name}: ${on.length} of ${all.length} jobs on, all taken`);
       for (const q of on.filter(q => q.step.clock && !q.away)) { const left = () => B.open(s).find(o => o.key === q.key).left; B.tick(s, far.x, far.z, 1); B.tick(s, ...b.at, 1, false, q.key); if (left() !== undefined) bad.push(`${q.key}: the clock runs before you set off`); B.tick(s, far.x, far.z, 1, false, q.key); if (!(left() > 0)) bad.push(`${q.key}: the clock never starts`); } }
+    // No Hurry, a job for another island isn't up, and one you have on waits and is kept.
+    for (const j of b.jobs.filter(j => !j.big && j.steps.some(t => t.map && t.map !== MAP_ID))) { const s = fresh(), up = () => B.cards(s, b).find(q => q.job.id === j.id); B.oneByOne(true); if (up()) bad.push(`${b.name}: ${j.title} is up before its island`); B.take(s, b, j); B.tick(s, 0, 0, 1);
+      if (B.open(s).length || B.missions(s, null).some(q => q.id === `bounty:${B.keyOf(b, j)}`) || !up()?.waits || !B.waiting(s, B.keyOf(b, j))) bad.push(`${b.name}: ${j.title} doesn’t wait for its island`); B.oneByOne(false); if (B.open(s).length !== 1) bad.push(`${b.name}: ${j.title} was lost waiting`); }
     const w = fresh(), c = B.cards(w, b); if (c.length !== 4) bad.push(`${b.name}: ${c.length} cards`); B.take(w, b, c.find(e => e.job.turn).job); w.odo = E.RESTOCK * 3; if (B.cards(w, b).filter(e => e.job.turn).length !== 1 || !B.open(JSON.parse(JSON.stringify(w)))[0]) bad.push(`${b.name}: a lost thing you were after is forgotten`);
   }
   world.feetAt(was);

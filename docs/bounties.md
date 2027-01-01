@@ -37,6 +37,13 @@ Finn, 2026-12-31: "make it so you can like accept them all. Just like click acce
 - No Hurry's own jobs are on the same tab of the book as these. A job taken is listed even before the first lessons are over.
 - Claude's calls, not yet felt by Finn: staying on the same paper and not moving on to the next; the clock's rule.
 
+## In No Hurry, only the island you are on
+
+Finn, 2026-12-31, sent from Clearanceville to Monte Cassetta: "there's a mission to go to Mount Caseta. I feel like it's not in the game."
+
+- You ride from island to island there, so a board doesn't pin up a job for another one (`beyond` in bounties.js).
+- One already taken waits: kept, its card says so, not in the mission book, and let go if it was followed. It is listed once you are on its island. So does one you left unfinished behind you. Everywhere else nothing changed.
+
 ## Not judged or felt by Finn yet
 
 The words, the pay (15 to 50 caps), how fragile things are, the time allowed (4.4 m/s as the crow flies and 30 s), whether medium should open at two.
