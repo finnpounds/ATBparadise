@@ -4,7 +4,7 @@ import { MAPS } from '../maps.js';
 export const SKY = {
   title: 'September',
   ask: ['Linnet: There’s a gap in that. Since yesterday.', 'That was me.', 'Linnet: It’s been raining in there since April.', 'Can we get in?'],
-  stuck: ['Linnet: I can’t. I’m stuck.', 'Is that all?'], dig: 'Dig out the wheel', free: ['Linnet: You fly it. I get airsick.', 'You’re a pilot.', 'Linnet: I look straight ahead.'], chute: ['Linnet: Parachute’s under the seat.', 'What for?', 'Linnet: Getting home.'],
+  stuck: ['Linnet: I can’t. I’m stuck.', 'Is that all?'], dig: 'Dig out the wheel', free: ['Linnet: You fly it. I get airsick.'], chute: ['Linnet: Parachute’s under the seat.', 'What for?', 'Linnet: Getting home.'],
   goal: 'Fly the seaplane up to Topcap', note: 'Straight ahead, up, and in through the gap in the cloud', take: 'fly Linnet’s plane', gate: 'In through the gap in the cloud', land: 'Land on Topcap', slow: 'There’s a runway. Slow down, and down.', back: 'Back by the seaplane. Try that again.',
   philo: ['Philo: You’re dry.', 'Everybody is.', 'Philo: Everybody who?'], since: ['It hasn’t rained down there since April.', 'Philo: It hasn’t stopped.'],
   valve: ['What does that do?', 'Philo: Lets it out. It takes two.', 'How many of you are there?', 'Philo: Everybody else went in. It’s raining.'], bar: 'Take the other end', push: 'Push',
