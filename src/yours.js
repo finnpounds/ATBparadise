@@ -17,5 +17,7 @@ export function yours(state, what, owned = false) {
   return got.length || !taught(state, LEARNED[what]) ? got : all;
 }
 export const hasKendama = state => !rule.given || !!state.gear?.kens?.length || taught(state, 'ken');
+// A paraglider is one of yours in Story mode once you have bought a wing, or flown: off a jump on the bike one opens there as it does in Explore (farcups.js hasWing).
+export const carriesWing = state => !rule.given || !!state.pantry?.wings?.length || (state.glides?.para ?? 0) > 0;
 // Whether you have what a game with somebody takes (riders.js VENUES): mini golf and coffee take nothing of yours.
 export const canPlay = (state, game) => game === 'disc' ? !!yours(state, 'discs').length : game === 'range' ? !!yours(state, 'slings').length : game === 'kendama' ? hasKendama(state) : true;
