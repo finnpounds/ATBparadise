@@ -37,6 +37,8 @@ export const LEAD_PAY = quest(2), STAMP_PAY = quest(10), LOCAL_ACTS = 8, LOCAL_P
 
 const { WORKSHOPS, SIGHTS, SUMMITS, PATHS, BUILDINGS, HALF, height, blocked, surfaceAt, nearestPath } = world;
 const V = p => ({ x: p[0], z: p[1] });
+// Trails Clearanceville no longer has (docs/old-line.md), each where its middle was: a card for a lost part, taken before, still says "near Flannel", and the part is there.
+const GONE = MAP_ID !== 'ridgegap' ? {} : { 'Beaver Fever': [-102, 456.4], 'Spine Tickler': [-436.3, -540.5], Flannel: [-573.6, 463.3], 'Pancake Day': [275.3, 63.6], 'Empty Cellar': [-106.1, -10], 'Hog Heaven': [-145.3, -522.9] };
 
 // What a ref in localbook.js names on this map: { x, z, r? (how near counts), name, shop? }, or null.
 // Where several share a name (a road's bridges), the nearest to `from`.
@@ -47,7 +49,7 @@ export function place(ref, from = { x: 0, z: 0 }) {
   if (kind === 'sight') { const s = by(SIGHTS, 'n') ?? by(ISLAND_FILLS[MAP_ID]?.sights ?? [], 'n'); return s ? { x: s.x, z: s.z, r: s.r + 3, name } : null; }
   if (kind === 'trail') {
     const p = PATHS.filter(q => q.name === name).sort((a, b) => b.pts.length - a.pts.length)[0];
-    return p ? { ...V(p.pts.slice((p.pts.length >> 2) * 2)), r: 14, name } : null;
+    return p ? { ...V(p.pts.slice((p.pts.length >> 2) * 2)), r: 14, name } : GONE[name] ? { ...V(GONE[name]), r: 14, name } : null;
   }
   if (kind === 'camp' || kind === 'summit' || kind === 'angler') { const q = { camp: CAMPSITES, summit: SUMMITS, angler: anglers() }[kind][+name]; return q ? { x: q.x, z: q.z, r: 12, name: q.name } : null; }
   if (kind === 'fire') { const h = by(HUBS); return h ? { x: h.x, z: h.z, r: 12, name } : null; }

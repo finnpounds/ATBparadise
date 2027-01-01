@@ -45,6 +45,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/strength.js` | The Rider strength settings: the dials (`DIALS`), what they come to (`strengthOf`), and what they do to the bike you ride, measured (`measure`). No rendering. |
 | `src/riding.js`, `src/ridehands.js` | Riding, one frame of it, the same in Explore and in every story (docs/riding.md, "One riding"): the step, its sounds and knocks, the camera; and what the keys, the controller and the glass ask of the bike. No rendering. |
 | `src/feel.js`, `src/feelcard.js` | The feel card: the dials for corners, berms and the speed camera, what they come to and the line that says them (no rendering); and the card itself, worked with the d-pad while riding. |
+| `src/wayout.js` | The sign that says how to put the kendama away, and how long ◯ is held for it. |
 | `src/kenfeel.js` | The same card for the kendama (feelcard.js draws both): its dials, how far each goes, and the line that says how they are set. No rendering. |
 | `src/tyrespring.js` | The bike as drawn, bouncing on its tyres: each wheel a spring that rolls over what is under it (`stepTyres`, called by riding.js after `stepBike`). Leaves `b.bob`, `b.nod`, `b.perch` for bikeMesh.js and the camera. Looks only, no rendering. |
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
@@ -212,6 +213,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/plateaus.js`, `src/plateauMesh.js` | High Flange's plateaus, lakes, pools, landing pads and their five roads: how the land is reshaped and the water poured, late, with no dice (no rendering); the stone arches, pads and strip marks as drawn (docs/plateaus.md) |
 | `src/toproads.js`, `src/toproadspots.js`, `src/toproadMesh.js` | The roads round Topmount on High Flange, over and under each other (docs/high-flange.md): how the land is graded to them, their decks, rails and piers (no rendering); their points, written by the tool; how they look |
 | `src/oneroad.js` | One road where there were two: the ways bent round what stood in them, and the stretches where a trail that lay half on a road joins it and leaves again; what moves takes its ground, mud, sprints and berm flags along (docs/trails.md). No rendering; laid by toproads.js |
+| `src/redrawn/ridgegap.js` | Clearanceville's roads and trails drawn again, as numbers, laid by oneroad.js (docs/old-line.md). No rendering. |
 | `src/damaspots.js`, `src/damaMesh.js` | The kendama spots of the story's six islands, put by hand and laid last (no rendering; docs/kendama.md); how they look, one draw call. |
 | `src/shotspots.js`, `src/shotMesh.js` | The shooting stands of the story's six islands, each a scene of its own, laid last (no rendering; docs/shooting.md); how they look, one draw call a stand. |
 | `src/beachspots.js`, `src/beachMesh.js` | The swimming beach by a rope swing on each of the story's six islands, laid last (no rendering; docs/water.md); how it looks, one draw call. |
