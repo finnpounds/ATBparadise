@@ -3378,7 +3378,7 @@ let hurry = null;                    // No Hurry (?hurry, hurry/play.js), made t
 let kenMode = null;                  // the start menu's Kendama (kenmode.js), made at the end of this file
 const kenCard = createFeelCard({ state, save: () => save(), pad: () => padSeen, of: KEN_CARD });      // and the kendama's, as you play
 const settings = createSettings({ bike, sound, triggers, feelCard, kenCard, actions: { kept,
-  map: () => bigmap.open(here()), parts: () => { if (!bag) return openParts(); looked('roll'); bag.open(); }, round: () => openParts('round'), canRound: () => !bag || atBench(), hasMissions: () => missions().length > 0, unstick, free: on => workshop.setFree(on),
+  map: () => bigmap.open(here()), parts: () => bag ? openRoll() : openParts(), round: () => openParts('round'), hasMissions: () => missions().length > 0, unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); }, ...(JUST_KEN && { ken: () => kenMode?.open() }),
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
@@ -3464,7 +3464,7 @@ function park(x, z) {
   updateTiles(x, z);
 }
 const workshop = createWorkshop(renderer, {
-  gear: () => myGear(),
+  gear: () => myGear(), tools: () => bag && openRoll,
   lesson: () => { skills.atStand(state); return skills.benchNow(state) ?? sideBench(state); },
   friends: { on: () => party.riding(), list: () => party.friendsBin.list(), put: (...a) => party.friendsBin.put(...a), take: k => party.friendsBin.take(k) },
   getBuild: () => state.build,
@@ -5659,7 +5659,7 @@ function readPad() {
   }
   if (bag?.isOpen()) {                               // Story mode's tool roll and pockets
     const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0, shut = hit(1) | hit(2) | hit(8) | hit(9) | hit(17); viewDone = true;
-    return { bag: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), triangle: hit(3), close: shut, scroll: curve(pad.axes[3] || 0) } };
+    return { bag: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), triangle: hit(3), bike: hit(4) | hit(5), close: shut, scroll: curve(pad.axes[3] || 0) } };
   }
   if (boardBench?.isOpen()) {                        // decks, trucks and wheels
     const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
@@ -5773,7 +5773,7 @@ const hud = document.getElementById('hud'), info = document.getElementById('info
 let toastUntil = 0;
 // Getting about the menus (howto.js). Not for somebody who has ridden Explore for ten miles: they know.
 const old = !SECOND && (state.odo ?? 0) > 16000, howto = createHowto({ state, using: () => padSeen ? 'pad' : touch.active ? 'touch' : 'keys', words: MENUS,
-  can: id => id === 'lamp' ? nightNow > 0.6 && lampTime() && !lampOn(state) : id === 'isles' ? !SECOND && !JUST_KEN && !inStory(state) && !learning(state) && mayLeave(state, MAP_ID) && (old || !!state.knows?.map) : !old && !JUST_KEN && (id === 'map' || !window.yearEvening) && (id === 'map' ? !learning(state) && Math.hypot((followed()?.target?.x ?? here().x) - here().x, (followed()?.target?.z ?? here().z) - here().z) > 60 : id === 'jobs' ? (BARE || !learning(state)) && missions().length > 2 : BARE && !!bag) });
+  can: id => id === 'lamp' ? nightNow > 0.6 && lampTime() && !lampOn(state) : id === 'isles' ? !SECOND && !JUST_KEN && !inStory(state) && !learning(state) && mayLeave(state, MAP_ID) && (old || !!state.knows?.map) : !old && !JUST_KEN && (id === 'map' || !window.yearEvening) && (id === 'map' ? !learning(state) && Math.hypot((followed()?.target?.x ?? here().x) - here().x, (followed()?.target?.z ?? here().z) - here().z) > 60 : id === 'jobs' ? (BARE || !learning(state)) && missions().length > 2 : id === 'bike' ? BARE && !activities.busy() : BARE && !!bag) });
 // The card that says what was just picked up: its full name, big, with what it is underneath.
 const foundEl = document.getElementById('found'), goalEl = document.getElementById('goal');
 goalEl.innerHTML = '<i class="arrow">➤</i><i class="star">★</i><b></b><span></span>';
@@ -6548,12 +6548,13 @@ function benchNearest(what = '') {
   const me = activities.standing(), p = me ? [me.x, me.z] : [];
   return { x: at.x, z: at.z, name: home ? coop() ? homeName() : 'your shed' : w.name, home, here: home ? nearGarage(8, ...p) : talkTo(...p) >= 0 };
 }
+function openRoll() { looked('roll'); bag.open(); }      // Story mode's tools and pockets: the bag's button, or the last tab of the parts screen
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
   if (hurry?.lent()) return toast(`This is ${hurry.lent()}’s bike. Yours is right in front of you.`, 4);
   const by = (q => q ? [q.x, q.z] : [])(activities.standing());
   if (workshop.isOpen()) return workshop.close();
-  if (bag && !tab && !atHome && !atBench()) { looked('roll'); return bag.open(); }   // Story mode: away from a bench, the parts button is the tool roll
+  looked('bike');
   // One place at a time: your garage, or the shop whose counter you are at (where the Square button says "shop"), or neither.
   const home = tab !== 'shop' && (atHome ?? nearGarage(8, ...by)), at = home ? -1 : talkTo(...by);      // on foot, from where you stand
   handParcels(at);
@@ -6651,7 +6652,7 @@ boardBench = window.boardBench = createBoardBench({ state, renderer, still: paus
 // Story mode's tool roll and pockets, in the parts screen's and the bag's place (year/bag.js).
 if (BARE) {
   const [{ createBag }, { rows }] = await Promise.all([import('./year/bag.js'), import('./year/pockets.js')]);
-  bag = window.yearBag = createBag({ state, still: pausedStill, sound, pad: () => padSeen, save, rows: () => rows({ state, tiles: activities.bagTiles, onFoot: () => activities.onFoot(), bike: () => openParts('bike') }) });
+  bag = window.yearBag = createBag({ state, still: pausedStill, sound, pad: () => padSeen, save, rows: () => rows({ state, tiles: activities.bagTiles, onFoot: () => activities.onFoot(), bike: () => openParts('bike') }), toBike: () => openParts('bike') });
 }
 addEventListener('keydown', e => {
   sound.start();
@@ -6695,7 +6696,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT' && !e.repeat && !offTheBars() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     ringBell();
   }
-  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) { if (atCounter() && !workshop.isOpen()) intoShop(); else openParts(); }
+  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) { if (atCounter() && !workshop.isOpen()) intoShop(); else if (bag && e.code === 'KeyI' && !workshop.isOpen()) openRoll(); else openParts(); }
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
   if (bigmap.isOpen() && !bigmap.wide() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
   if (bigmap.isOpen() && !bigmap.wide() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();

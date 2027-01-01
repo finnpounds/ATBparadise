@@ -100,7 +100,7 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // meetups: { race(), board() }: an alleycat against other riders, and what's on at the weekend (meetups.js).
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
-export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, reload = () => {}, sound, onJob, onAlleycat, meetups = null, friends = null, hand = null, gear: outside = () => [], lesson = () => null }) {   // hand: a sip or a drag while you build (main.js): { frame(dt, pad, at), press(), word(), look(), done() }
+export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, reload = () => {}, sound, onJob, onAlleycat, meetups = null, friends = null, hand = null, gear: outside = () => [], tools = () => null, lesson = () => null }) {   // hand: a sip or a drag while you build (main.js): { frame(dt, pad, at), press(), word(), look(), done() }
   useRenderer(renderer);   // the tiles' pictures are drawn by the game's renderer (thumbs.js)
   // Undo (Finn, 2026-12-20: "an option to like undo ... undo step"): each change to the bike, the garage, the wheel rack
   // keeps how things were just before, while the parts screen is open. Undo puts the bike, the garage,
@@ -392,6 +392,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   }
   const untaken = () => { const a = lesson(); return a?.id === 'apart' && a.n < 3; };      // in that lesson ✕ on a part is Take off, not Change
   function visit(tab, to = front(), of = '', at = 0) {
+    if (tab === 'tools') { api.close(); if (!open) tools()?.(); return; }      // Story mode's tool roll, a screen of its own (year/bag.js); not while the bike is in bits
     const page = needing;
     needing = null;
     if (tab !== 'carried' || slot !== 'carried') listing = false;
@@ -950,7 +951,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if ((slot === 'shop' && shop < 0) || (slot === 'garage' && !garage)) slot = 'bike';
     // Fitting a part can reorder a list: the highlight stays on the part it was on.
     const held = drawnAt === spot() && rows()[focus]?.classList.contains('tile') ? rows()[focus].dataset : null;
-    el.slots.innerHTML = [['bike', 'Bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ['kit', 'Rider'], ['carried', 'Pack'], ['book', 'Book']].map(([id, label]) =>
+    el.slots.innerHTML = [['bike', 'Bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ['kit', 'Rider'], ['carried', 'Pack'], ['book', 'Book'], ...(tools() ? [['tools', 'Tools']] : [])].map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
     ui.dataset.tab = slot;
     ui.dataset.page = slot === 'bike' ? area : '';
