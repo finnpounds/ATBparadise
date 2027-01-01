@@ -40,7 +40,7 @@ export const JULY_SIDE = {
 };
 // The three trains (heat.js).
 export const HEAT = {
-  title: 'July', pim: 'Pim: Saturday.', take: 'Take the boat', dry: ['It hasn’t rained since April.'],
+  title: 'July', pim: ['Pim: I’m FAST now! Race me!', 'When I’m back. Let me just get this over with.', 'Pim: Saturday, then.'], take: 'Take the boat', dry: ['It hasn’t rained since April.'],
   ice: ['Conductor: Ice?', 'That’s the best thing that’s ever happened to me.'], have: 'Take some ice', stop: `Conductor: ${MAPS.bridges?.name ?? 'Old Chainstay'}. Mind the gap.`, boat: 'Put the boat in your bag',
   night: ['Conductor: This is as fast as she goes. She slops.', 'That’s most of a lake back there.', 'Conductor: It’s been asking when we get in.'], home: `Conductor: ${MAPS.tutorial.name.replace(/ Island$/, '')}. Go easy.`,
 };
@@ -49,6 +49,6 @@ export const CARRY = {
   plate: ['Hal: It was a bath on Monday.'], look: 'Look in', there: ['That’s January.', 'Hal: How much did you bring?', 'Most of a lake.'],
   sign: ['LAMP LANE', 'not yet'], to: 'Take the water to Lamp Lane', on: 'Get on Finn', easy: 'He’ll walk it. Run, and it slops.', slops: 'Easy, Finn.',
   pour: 'Pour', where: ['Pim: Where’s it all GOING?', 'January.'], give: 'Give Hal the letter', letter: 'Not yet.',
-  late: ['Pim: It was Saturday.', 'I know.'], blow: 'Blow', again: ['Pim: Again.'], hang: 'Hang it up',
+  late: ['Pim: It was Saturday.', 'I know.'], blow: 'Blow', again: ['Pim: Again.'], fast: ['Are you still fast?', 'Pim: FASTER.'], hang: 'Hang it up',
   list: 'A pothole, Lamp Lane. Not yet', shop: ['I’ve got a kettle on. It’s not for tea.', 'No rain. I looked.'], book: 'A puddle dries up when nobody’s left who isn’t done with it',
 };
