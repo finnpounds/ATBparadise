@@ -3,7 +3,7 @@
 // controller's buttons don't count: when each scene made a context of its own, a scene begun with the controller was silent to its end (Finn, 2026-12-24).
 // So there is one, which stays allowed from scene to scene. A page loaded afresh has to be allowed again: with a controller in the hands and the
 // sound still held back, a line along the top asks for a key. If the browser stops the sound (sleep, another app), it is started again.
-let one = null, ran = false, line = null;
+let one = null, ran = false, line = null, mouth = null;
 
 export const awake = () => one?.state === 'running';
 export function context() {
@@ -15,6 +15,18 @@ export function context() {
     ran = awake();
   }
   return one;
+}
+// The way out to the speakers for all of it: the game, the longboard, the tunes, the shutter. LIFT is how much louder the whole game is than its parts are
+// set against each other (Finn, 2027-01-01: "sound is just generally a little quiet in the game overall"). The limiter after it holds the loudest moments under
+// full, so they cannot crackle; its own make-up gain (the Web Audio standard's, 0.6 of what it would take off a full-size sound) is taken back off.
+export const LIFT = 3.16;                                                 // 10 dB, about twice as loud to the ear
+const TOP = -6, RATIO = 20, MAKEUP = 10 ** (-TOP * (1 - 1 / RATIO) * 0.6 / 20);
+export function speakers() {
+  if (mouth) return mouth;
+  const ctx = context(), top = ctx.createDynamicsCompressor();
+  top.threshold.value = TOP; top.knee.value = 0; top.ratio.value = RATIO; top.attack.value = 0.001; top.release.value = 0.15;
+  mouth = ctx.createGain(); mouth.gain.value = LIFT / MAKEUP; mouth.connect(top).connect(ctx.destination);
+  return mouth;
 }
 // A volume that has to be asked for again and again, as a sound that goes on is, every frame it is wanted: `v` now, and if nothing asks for `last`
 // seconds it fades out by itself, on the audio clock. So whatever takes the game over (a scene, a menu, an error), nothing is left sounding.

@@ -20,7 +20,7 @@ import { fovFor, framed, lineClear, caption, newEntries, createReplay, GUIDE, GO
 import { hasKit, newStand, inPicture, standStep, FARTHEST, SHOTS } from './fieldkit.js';
 import { FILMS, filmLeft, loaded, nextFilm, wound, mixed } from './film.js';
 import * as US from './units.js';
-import { context } from './soundwake.js';
+import { context, speakers } from './soundwake.js';
 
 const WALL = 8;                       // camera pictures framed on the garage's front wall
 const WAIST = 1.05;                   // m: a camera you look down into
@@ -514,7 +514,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; x[i] = (Math.random() * 2 - 1) * (Math.exp(-t * 300) + (t > 0.07 ? Math.exp(-(t - 0.07) * 260) * 0.7 : 0)); }
       const src = ctx.createBufferSource(), g = ctx.createGain();
       g.gain.value = 0.25 * (state.settings.volume ?? 1) ** 2;
-      src.buffer = buf; src.connect(g).connect(ctx.destination); src.start();
+      src.buffer = buf; src.connect(g).connect(speakers()); src.start();
     } catch { /* no sound */ }
   }
   // tripod: it took this by itself, while you were out in front of it; from: a picture already made (the pinhole's), in place of what the camera sees.
