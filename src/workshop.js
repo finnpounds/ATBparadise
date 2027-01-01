@@ -378,8 +378,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       : a.id === 'oil' ? (needing ? back() : tab('carried', 'Carried')) ?? [hit('Use'), row('[data-supply=uselube]')]
       : a.id === 'true' ? shop >= 0 ? (needing ? back() : tab('shop', 'Shop')) ?? (aisle !== 'counter' ? [go('L2 R2', 'Counter'), el.subs.querySelector('[data-aisle=counter]')] : [hit('True'), row('[data-service=true]')])
         : home && tooled(state, 'wheels') ? page('garage', 'Garage', 'Workbench') ?? [hit('True'), row('[data-home=true]')] : ['Any workshop can do it']
-      : a.id === 'apart' ? a.n >= 3 ? fitOn() : !home ? ['Parts come off at your shed'] : slot === 'bike' && place && !needing ? [`Fit another one here, or ${back()[0]} to take one off: <b>${a.n} of 3</b>`, back()[1]] : board('now', 'This bike') ?? [`${hit('Take off')}: <b>${a.n} of 3</b>`, el.parts.querySelector('li.focus [data-off]') ?? el.parts.querySelector('[data-off]')]
-      : a.building ? fitOn() : !home ? ['A bike is built up at your shed']
+      : a.id === 'apart' ? a.n >= 3 ? fitOn() : !home ? ['Parts come off at home'] : slot === 'bike' && place && !needing ? [`Fit another one here, or ${back()[0]} to take one off: <b>${a.n} of 3</b>`, back()[1]] : board('now', 'This bike') ?? [`${hit('Take off')}: <b>${a.n} of 3</b>`, el.parts.querySelector('li.focus [data-off]') ?? el.parts.querySelector('[data-off]')]
+      : a.building ? fitOn() : !home ? ['A bike is built up at home']
       : a.begun ? page('garage', 'Garage', 'Your builds') ?? ['Carry on with the one you started', row('[data-kept]')]
       : needing?.frame ? row('[data-garage^=bare]') ? [hit('Put it in'), row('[data-garage^=bare]')] : back()
       : page('garage', 'Garage', 'Frame pile') ?? [a.pile ? 'Pick a frame' : 'No spare frame yet: find one, or buy one at a workshop', row('[data-needs]')];

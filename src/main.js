@@ -1664,7 +1664,8 @@ function* buildYard(i) {
 let shed = null;
 // The yard and the house behind it are the co-op house (Finn, 2026-12-30: "like the co-op house where you can stay or sleep. And there's all the bikes and the fire
 // and the chilling space on like all the islands"): one on every island, told and named the same everywhere, but in the long story and the told ones, where it is your own shed.
-const coop = () => BARE || !SECOND && !repairs.on(state), homeName = () => coop() ? 'the co-op house' : 'your garage';
+// (Not repairs.on: open Explore counts as on, with every order done, wherever an island has a chapter, and the house was "your shed" on those until 2027-01-01.)
+const coop = () => BARE || !SECOND && !LONG, homeName = () => coop() ? 'the co-op house' : 'your garage';
 const HOUSE_BIKES = 3, houseRow = kept => coop() ? Math.max(kept, HOUSE_BIKES) : kept;      // with few of your own in the row, the house's own bikes fill it up to this many
 let coopBoard = null;
 function coopSign() {
@@ -4475,7 +4476,7 @@ function leaveLoad(dt, x, z, v = 0) {
 // The house, introduced as you first come up to it, and once more on the next island you find it on (Finn, 2027-01-01: "your whole house thing isn't
 // explained, and like you just have that one in every map"). In Story mode Dot and Edie say it, in the long story Hal gives you the shed; the told stories have none.
 function meetHouse() {
-  const T = state.settings.told ??= {}, long = repairs.on(state);
+  const T = state.settings.told ??= {}, long = !coop();
   if (SECOND || !HURRY && learning(state) || T.house2 || !T.house && long && !repairs.fixed(state, 'shed') || T.house === MAP_ID) return;
   const bikes = state.garage?.length ? ' Your bikes came over on the early boat.' : '';
   if (long) found('Your shed', T.house ? `The Authority put one on every island. It only ever had the one plan.${bikes}` : 'A bed, a fire, and a stand to build bikes on. It’s yours.', 9);
