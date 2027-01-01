@@ -709,7 +709,7 @@ export const PARTS = {
     { id: 'shimano-110-74-46-36-24', brand: 'Shimano', name: 'Biopace chainrings, 110/74, 46/36/24', year: 1987, teeth: [46, 36, 24], bcd: 110, inner: 74, arms: 5, color: 0xb9bdc4 },
     { id: 'blackspire-94-58-44-32-22', brand: 'Blackspire', name: 'chainrings, 94/58, 44/32/22', year: 1998, teeth: [44, 32, 22], bcd: 94, inner: 58, arms: 5, color: 0x26262a },
     { id: 'shimano-104-64-42-32-24', brand: 'Shimano', name: 'chainrings, 104/64, 42/32/24', year: 2003, teeth: [42, 32, 24], bcd: 104, inner: 64, arms: 4, color: 0x55585e },
-    { id: 'white-industries-vbc-44-28', brand: 'White Industries', name: 'VBC chainrings, 44/28', year: 2014, teeth: [44, 28], bcd: 'vbc', arms: 5, color: 0xd8dbe0 },
+    { id: 'white-industries-vbc-44-28', brand: 'White Industries', name: 'VBC chainrings, 44/28', year: 2014, teeth: [44, 28], bcd: 'vbc', arms: 5, mount: 'whetstone', color: 0xd8dbe0 },
     { id: 'sugino-track-144-46', brand: 'Sugino', name: 'track chainring, 144 BCD, 46', teeth: [46], bcd: 144, arms: 5, color: 0xd8dbe0 },
     { id: 'sugino-mighty-competition-49', late: true, drilled: true, brand: 'Sugino', name: 'Mighty Competition drilled chainring, 144 BCD, 49', year: 1976, teeth: [49], bcd: 144, arms: 5, saves: 20, color: 0xd8dbe0 },
     { id: 'rino-drilled-52-42', late: true, drilled: true, brand: 'Rino', name: 'drilled chainrings, red, 144 BCD, 52/42', year: 1980, teeth: [52, 42], bcd: 144, arms: 5, saves: 35, color: 0xb3261e },
@@ -742,8 +742,8 @@ export const PARTS = {
     { id: 'simplex-prestige-fd', road: true, late: true, brand: 'Simplex', name: 'Prestige front derailleur', year: 1974, top: [46, 54], capacity: 14, color: 0x202023 },
   ],
 
-  // pull: which shifters index it (they must share a pull). maxCog: the biggest cog it reaches
-  // cleanly (two teeth more still works); capacity: the slack it can take up, big-ring-to-small-ring
+  // pull: which shifters index it (they must share a pull, or mix: samePull). maxCog: the biggest cog it reaches
+  // cleanly (PAST teeth more still works); capacity: the slack it can take up, big-ring-to-small-ring
   // plus big-cog-to-small-cog. shift: how crisp it is, 0 to 1.
   rearMech: [
     { id: 'none', brand: '', name: 'No rear derailleur', shift: 1 },
@@ -1947,8 +1947,10 @@ export function why(slot, part, build) {
   if (slot === 'rings' && part.id !== 'none') {   // a ring set goes on a spider with its bolt circle and its number of bolts
     const crank = on('cranks'), bc = n => n === 'vbc' ? BRANDS ? "Whetstone's two-ring spider" : "White Industries' VBC spider" : `a ${n} mm bolt circle`;
     const own = `the ${crank.brand} ${crank.name.replace(/,.*/, '')}`;
+    if (part.mount && part.mount === crank.spline) return null;   // it comes with a spider for its maker's own cranks
     if (crank.direct && !crank.spline || !crank.direct && !crank.bcd) return `${own} takes only its own direct-mount ring`;
     if (part.spline) return !crank.direct ? `a direct mount ring: ${own} has a spider, and takes one that bolts on` : part.spline !== crank.spline ? `made for a ${SPLINES[part.spline]} crank: ${own} has a ${SPLINES[crank.spline]} mount` : null;
+    if (crank.spline === 'whetstone' && crank.direct) return `a bolted ring: ${own} takes ${BRANDS ? 'Whetstone' : 'White Industries'}'s own, which come with a spider for it`;
     if (crank.direct) return `a bolted ring: ${own} takes a direct mount one (${SPLINES[crank.spline]})`;
     if (part.bcd !== crank.bcd) return `made for ${bc(part.bcd)}: the crankset has ${bc(crank.bcd)}`;
     if ((part.arms ?? 5) !== crank.arms) return `${part.arms ?? 5}-bolt: the crankset's spider has ${crank.arms} arms`;
@@ -2085,7 +2087,8 @@ export function resolve(build) {
   p.stem = { ...p.stem, rise: riseOf(p.stem, b.fit) };
   p.holes = holesOf(p.rims, p.hubs);
   // Swapped chainrings take the place of the crankset's own (drawn in their own colour).
-  if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, ringWeb: p.rings.web, nw: p.rings.nw, guard: false, swapped: true };
+  if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, ringWeb: p.rings.web, nw: p.rings.nw, guard: false, swapped: true,
+    ...p.rings.mount && p.rings.mount === p.cranks.spline ? { direct: false, bcd: p.rings.bcd, arms: p.rings.arms } : {} };   // on its own spider, which the crank had none of, or another
   const cogs = p.cassette.cogs;
   p.drivetrain = { rings: p.cranks.rings, cogs: [cogs[0], cogs[cogs.length - 1]], color: p.cranks.color, speeds: p.hubs.gears ? `${p.hubs.gears.length}-speed hub` : `${p.cranks.rings.length} × ${cogs.length}` };
   return p;
@@ -2094,6 +2097,12 @@ export function resolve(build) {
 // What the parts add up to: the chainrings (smallest first) and cogs (largest first) the rider can
 // actually use, how crisply it shifts (0 to 1), how much of the brakes' power gets through (0 to 1),
 // and a note for everything that fits but works badly. p is what resolve() returns.
+// Which clicks work which derailleurs: a shifter's own pull, and one generation over among Shimano's mountain 10, 11 and 12 speed, which riders mix without trouble (bikegremlin.com has 10 and 11
+// at nearly one ratio, 1.2 and 1.1, and both working in practice; 11 and 12 from riders' own reports on singletrackworld.com). The number of cogs must still be the shifter's.
+const MIXES = { dynasys: ['dynasys11'], dynasys11: ['dynasys', 'shimano12'], shimano12: ['dynasys11'] };
+export const samePull = (a, b) => a === b || !!MIXES[a]?.includes(b);
+// How many teeth past its rated biggest cog a derailleur still reaches, with the screw that holds it off the cogs turned in. 4 is a guess (Finn, 2027-01-01: "more comparability ... but not too much more"); it was 2.
+export const PAST = 4;
 const an = words => `${/^(8|11|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
 export function gearing(p) {
   const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes, hubs: hubs0 } = p, notes = [];
@@ -2146,18 +2155,18 @@ export function gearing(p) {
       cogs = [middle(cogs)];
       notes.push(rd.id === 'none' ? `No rear derailleur: one cog only, the ${cogs[0]}` : tensioner ? `A chain tensioner doesn't shift: one cog only, the ${cogs[0]}` : `No rear shifter: stuck on the ${cogs[0]} cog`);
     } else {
-      const far = cogs.filter(c => c > rd.maxCog + 2);
+      const far = cogs.filter(c => c > rd.maxCog + PAST);
       if (far.length) {
-        cogs = cogs.filter(c => c <= rd.maxCog + 2);
+        cogs = cogs.filter(c => c <= rd.maxCog + PAST);
         notes.push(`The rear derailleur can't reach the ${far.join(' or ')} cog`);
       }
-      if ((rings[rings.length - 1] - rings[0]) + (cogs[0] - cogs[cogs.length - 1]) > rd.capacity) notes.push('More slack than the derailleur can take up: the chain sags in the small ring and small cogs');
+      if ((rings[rings.length - 1] - rings[0]) + (cogs[0] - cogs[cogs.length - 1]) > rd.capacity) notes.push('The chain hangs a little loose in the small ring with the smallest cogs. It rides fine');   // over its capacity: a quiet word, not one of goeson.js's BAD (Finn, 2027-01-01)
       if (!sh.speeds) {
         lever = sh.ratchet ? 'ratchet' : 'friction';
         shift *= 0.8;
         notes.push('Friction shifting: works with anything, but you find each gear by feel');
-      } else if (sh.pull !== rd.pull || sh.speeds !== n || (sh.pull === 'cues') !== (cs.spacing === 'linkglide')) {
-        const what = sh.pull !== rd.pull ? `${An(PULL[sh.pull])} shifter pulls the wrong amount of cable for ${an(PULL[rd.pull])} derailleur`
+      } else if (!samePull(sh.pull, rd.pull) || sh.speeds !== n || (sh.pull === 'cues') !== (cs.spacing === 'linkglide')) {
+        const what = !samePull(sh.pull, rd.pull) ? `${An(PULL[sh.pull])} shifter pulls the wrong amount of cable for ${an(PULL[rd.pull])} derailleur`
           : sh.speeds !== n ? `${An(`${sh.speeds}-speed`)} shifter on ${n} cogs` : cs.spacing ? 'CUES cogs stand farther apart than this shifter clicks' : 'A CUES shifter clicks for CUES cogs, which stand farther apart than these';
         if (sh.friction) { shift *= 0.8; lever = sh.ratchet ? 'ratchet' : 'friction'; notes.push(`${what}: shifting in friction mode`); }
         else if (sh.pull === rd.pull && sh.pull === 'shimano' && sh.speeds + n === 15) {   // 7 and 8: about a quarter of a millimetre out a click
@@ -2167,7 +2176,7 @@ export function gearing(p) {
         } else {
           shift *= 0.45;
           if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
-          notes.push(`${what}: it clicks between cogs (match the ${sh.pull !== rd.pull ? 'make and generation' : sh.speeds !== n ? 'number of speeds' : 'cassette'}, or shift by friction)`);
+          notes.push(`${what}: it clicks between cogs (match the ${!samePull(sh.pull, rd.pull) ? 'make and generation' : sh.speeds !== n ? 'number of speeds' : 'cassette'}, or shift by friction)`);
         }
       }
     }
@@ -2265,7 +2274,7 @@ export function detail(slot, p, build) {
     light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
     headlamp: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, 'worn: shines where you look'],
     kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], US.ounces(p.weight)],
-    rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), ...p.spline ? ['direct mount', SPLINES[p.spline]] : [p.bcd === 'vbc' ? BRANDS ? 'Whetstone two-ring' : 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`], p.nw ? 'narrow-wide' : null],
+    rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), ...p.spline ? ['direct mount', SPLINES[p.spline]] : [p.bcd === 'vbc' ? BRANDS ? 'Whetstone two-ring' : 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`], p.mount ? `fits every ${BRANDS ? 'Whetstone' : 'White Industries'} crank` : null, p.nw ? 'narrow-wide' : null],
     tail: () => p.id === 'none' ? [] : [p.year, { post: 'on the seatpost', stay: 'on the seat stay', rack: 'on the rack (or the post)' }[p.mount], p.blink ? 'flashes' : 'steady'],
     bell: () => p.id === 'none' ? [] : [p.year, 'T or R3 rings it'],
     post: () => p.id === 'none' ? [] : [p.year, { dropper: `goes down ${Math.round((p.drop ?? 0) * 1000)} mm when you get off the saddle`, sprung: 'sprung', linkage: 'sprung, on a linkage' }[p.kind] ?? (p.perch ? 'gives a little' : null)],
