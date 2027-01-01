@@ -128,7 +128,12 @@ On the same words. `src/hurry/films.js` has them as data, in the shape `src/scen
 - **Once:** `open` (a wheel gets away from you on Main Street, and you need a bike), `built` (your bike put together a part at a time, then where you'll camp), `kite`, `race`, `last`.
 - **Each camp:** `camp`, sitting down as the sun goes. **After a night you left something:** `later`, the next day at the stump: a bike, boots, and your part goes up and away. Her face is never in the picture, and nobody says who it is before the end.
 - **Each morning:** `dawn`, the island's name over its town, then your friends.
+- **In the towns** (Finn, 2026-12-31, evening ET: "scene at every camp and morning is nice, maybe some in the towns? just to keep the story going"), three on each of the four islands after Clearanceville:
+  - `town`: you all ride in and stop, at the end of the ride down.
+  - `asked`: Bix and Hetty ask a shopkeeper who makes purple parts (`ASKED` in leg.js). Each answer is a step nearer him and has to agree with the last leg (leg5.js). It comes 7.5 s after your second favor there, once you have slowed down; a favor with a scene of its own doesn't bring it on. If that never happened, it comes as you sit down at the camp. Once an island: `H.heard`.
+  - A favor paying off: `arvid`, `notes` (eight o'clock that evening, and then it is your own time again), `lookout`, `una`. The pay comes after.
+- A shopkeeper who has come out of the shop for a scene is taken from behind the counter with `C.keeper(name)`, or there are two.
 - **A shot with `far: true`** is somewhere else on the map: it stays black until the land there is made (about 0.6 s of work here, 4 s at most), or the town is seen to pop up.
 - **`airy`** thins the mist for the shot with the name only. The fog at Tallstem and Loch Ring is meant and is there when you ride.
 - **Must hold:** `check.mjs` flies every camera on the five maps. Your own bike is hidden in `camp`, or there are two of you.
-- **Guesses, not seen by Finn:** all of it: the words, how long each is, whether one at every camp and every morning is too many. No sound was heard, only asked for.
+- **Guesses, not seen by Finn:** all of it: the words, how long each is, the town scenes below. No sound was heard, only asked for.
