@@ -10,7 +10,7 @@ export const SKY = {
   valve: ['What does that do?', 'Philo: Lets it out. It takes two.', 'How many of you are there?', 'Philo: Everybody else went in. It’s raining.'], bar: 'Take the other end', push: 'Push',
   stopped: ['Philo: What’s that?', 'That’s the sun.'], where: ['Philo: Where’s it all going?', 'Down.'], how: ['How do I get down?', 'Philo: Same way.'], jump: 'Jump',
   fall: 'It’s raining.', down: 'Down to the lake',
-  wet: ['Linnet: You got it on my plane.'], floats: ['Linnet: Oh!', 'Linnet: She’s FLOATING!'], luck: ['Any luck?', 'Casper: Any minute.'], under: ['She said she’d be here when it rained.', 'She’s right under that. A year down.'],
+  wet: ['Linnet: You got it on my plane.'], floats: ['Linnet: Oh!', 'Linnet: She’s FLOATING!'], luck: ['Any luck?', 'Casper: Any minute.'], under: ['She said she’d be here when it rained.'],
   say: 'Augusta said to tell it to come. It’s on its way.', on: { goal: `Take the train to ${MAPS.fourwinds?.name ?? 'The Big Ring'}`, take: 'take the train' }, later: 'The lake’s back. All of it',
   shop: ['It’s coming in at the windows. Isn’t it lovely?', 'I’ve sold every umbrella. I had one.'],
 };
