@@ -4887,6 +4887,8 @@ export function shapeLand(x0, z0, x1, z1, f) {
   }
   flowRaster.push(g);
 }
+// A river's edge filled for a road to run along it (oldline.js): the water inside the box where on(x, z) says so is gravel from now on. shapeLand gives it its height.
+export function fillBank(x0, z0, x1, z1, on) { const g = NAMES.indexOf('gravel'); for (let x = x0; x <= x1; x += 0.5) for (let z = z0; z <= z1; z += 0.5) if (inside(x, z) && grid[cell(x, z)] >= WATER0 && on(x, z)) { const c = cell(x, z); grid[c] = g; TOUCHED.add(c); } }
 // A trail that ran over a river on a dam of earth gets a bridge there instead, with the river open under it (oldline.js). br: { name, style, a, b, w, surface }, a and b on the trail. It is as the bridges over the
 // gaps are: `feetAt` says whether you are up on it or down below. `low(x, z, h, deck)` is the ground under it, deck the height of the road there.
 export function layOver(br, low) {
