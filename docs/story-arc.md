@@ -122,4 +122,6 @@ Finn, 2026-12-31: "every character needs to have a why for their motivations, is
 - **Pim** asks about Saturday because Wren said "when the list's done" as well, and went (`march.ring`).
 - **Joan**, in the book, was putting the cones out in the snow, and sat down for a minute (`PLAIN.real`; Standing Water itself is as it was).
 - **Wren** is on The Big Ring that September looking for the rain that gets her home (the first of `WINDS.tags`).
+- **Wren is scared of what comes next** (Finn, 2026-12-31: "Wren represents someone who like just wants to live in the past and have the same summer over and over again, and is sort of like scared of moving forward"). Said once, over the last pothole: "What if that was the good one?" (`AUGUST.last`). October answers it with "I've never had this one!"
+- **How Wren knows the rule** (the same message: "it's never, like, said how Wren figures that out"): "Emil told me." (`BEST.bea`). Bea's own why: story-water.md, "Emil and Bea".
 - Claude's words, not yet seen by Finn.

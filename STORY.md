@@ -17,7 +17,7 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 | Who | Wants | Why | Where you see the why | Where they end |
 |---|---|---|---|---|
 | You | To fix everything and go | Once it all works, nobody needs you, so you leave first. You did the same at home | `day.morning`, `before.window` | Nothing left to fix, and Pim wants to know about next Saturday |
-| Wren | One more day of the best summer there was | The last pothole filled is the end of summer, and all of it is still there in the water | `ball.best`, `ball.aug1` | Home, on a day nobody has seen yet |
+| Wren | One more day of the best summer there was | The last pothole filled is the end of summer. “What if that was the good one?” And all of it is still there in the water | `ball.best`, `ball.aug1` | Home, on a day nobody has seen yet |
 | Hal, station | To have said goodbye | Wren left one night without a word: "She never left me one" | `bridge.over`, `april.light` | Wants the goodbye back, and goes away till Sunday |
 | Pim, 8 | You, on a Saturday | You fixed the bike. Wren said "when the list's done" too, and then was gone | `dusk.stand`, `march.ring` | Races you on a Saturday |
 | Dana | Somebody to ride the bike she saved, and to know how they like to sit | A bike just wants to go out, and nobody had asked for one | `dusk.platform`, `dusk.bike` | "I SAID you would" |
@@ -36,7 +36,8 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 | Linnet | Her plane off the ground | She landed for lunch in May and the lake went | `low.jobs`, `sky.stuck` | Floating |
 | Philo | Somebody for the other handle | It takes two, and everybody else went in out of the rain | `sky.valve` | The sun |
 | Augusta and Leopold | To be right about the vane | The wind has stopped, and each of them knows why | `winds.still` | Rained on |
-| Emil, in the book | One more lunch with Bea | She was lost while they were out for the peas, and he never got the last one | `soup.ask` | Has it, and lets the puddle be filled |
+| Bea, in the book | Peas for the soup | It was December, and there they were in the puddle. “It’s only peas.” Nobody had told her the rule | `soup.ask` | Nowhere: there is only the Bea of that June |
+| Emil, in the book | One more lunch with Bea | They only went in for peas, and nobody had told them the rule. He came out on his own | `soup.ask` | Has it, and lets the puddle be filled |
 | Joan, in the book | To get everybody home | She digs the holes and lights them so people can find the way, and sat down in the snow putting the cones out | `real.found`, `flat.four` | Fetched home |
 | Gail, in the book | Joan back, then the road closed | It is her crew | `real.heat`, `flat.gravel` | All but one |
 
@@ -1262,7 +1263,7 @@ Written there: Emil was on his porch with / his umbrella up. He said it / was ab
 
 ### 77. Lunch `soup.ask`
 
-Emil tells you how he lost Bea: they went in together for the first peas, she looked at herself through her own window, and was gone. He wants one more lunch with her, and there is a last November to have it in.
+Emil tells you how he lost Bea: she wanted peas for the soup, it was December, and there were peas in the puddle. Neither of them knew the rule. She looked at herself through her own window, and was gone. Now he tells you: you can’t look at yourself in there. He wants one more lunch with her, and there is a last November to have it in.
 
 Heard: Emil, Bea.
 
@@ -1272,6 +1273,8 @@ Pays off: book.walt
 
 > **Emil:** We went in together, for the peas.  
 > **Emil:** I came out on my own.  
+> **Emil:** Nobody told us you can’t look at yourself in there.  
+> **Emil:** So I’m telling you.  
 > **Emil:** Last November I came in for lunch. She said I’d already had it.  
 > **You:** So who ate it?  
 > **Emil:** Me. Today.  
@@ -1282,7 +1285,10 @@ Pays off: book.walt
 > **Emil:** She knew it was me.  
 > **Emil:** Home the way we came. Before it dries up.  
 > **[ December ]**  
-> **Bea:** Look. The peas are up.  
+> **Bea:** I wanted peas for the soup.  
+> **Bea:** Look. They’re up, in there.  
+> **Emil:** Can you just go in?  
+> **Bea:** It’s only peas.  
 > **[ June ]**  
 > ▸ *Pick some peas*  
 > **Bea:** Who’s that in my kitchen?  
@@ -1292,6 +1298,8 @@ Pays off: book.walt
 > **[ May ]**  
 > **Emil:** We went in together, for the peas.  
 > **Emil:** I came out on my own.  
+> **Emil:** Nobody told us you can’t look at yourself in there.  
+> **Emil:** So I’m telling you.  
 > **Emil:** Last November I came in for lunch. She said I’d already had it.  
 > **You:** So who ate it?  
 > **Emil:** Me. Today.  
@@ -2098,7 +2106,7 @@ Pays off: what you learned here yourself in March.
 
 ### 123. August `ball.aug1`
 
-Wren, that August, with a shovel, at the last pothole on her list. She looks in to fill it. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.
+Wren, that August, with a shovel, at the last pothole on her list. Filled, that is the end of summer, and the next might not be as good. She looks in. It is snowing, and the whole summer is still to come. She puts the shovel down and rides in.
 
 Heard: Wren.
 
@@ -2109,6 +2117,7 @@ Pays off: why did she go in?
 > **[ August ]**  
 > **Wren:** The last one on the list.  
 > **Wren:** Then that’s summer.  
+> **Wren:** What if that was the good one?  
 > ▸ *Look in*  
 > **Wren:** It’s snowing.  
 > **Wren:** It’s all still to come.  
@@ -2156,7 +2165,7 @@ Pays off: march.stands
 
 ### 127. Three of her `ball.close`
 
-Everything she can do now. Then one of the others comes close and she starts to go thin. You ask what happens next, and she knows all of it. There is a summer she has never seen. She will come, when it rains.
+Everything she can do now. Then one of the others comes close and she starts to go thin. She knows why: Emil told her about Bea. You ask what happens next, and she knows all of it. There is a summer she has never seen. She will come, when it rains.
 
 Heard: Wren, Edie.
 
@@ -2175,6 +2184,7 @@ Pays off: Bea (soup.ask).
 > **You:** I can see through you.  
 > **Wren:** It does that when I’m close.  
 > **You:** That’s what happened to Bea.  
+> **Wren:** I know. Emil told me.  
 > **Wren:** She only looked once.  
 > **You:** There are three of you here. Next time it’s four.  
 > **You:** You’ll lose yourself in here, Wren.  
@@ -3068,7 +3078,7 @@ Pays off: dusk.bike: “Wren had one just like it.”
 
 ### 177. It’s only the cat `before.window`
 
-You watch yourself fold socks, and slip the book into the envelope when you aren’t looking. “Miaow.”
+You watch yourself fold socks, and slip the book into the envelope when you aren’t looking. “Meow.”
 
 Heard: Wren.
 
@@ -3081,8 +3091,8 @@ Pays off: out.seat: how the book got there.
 > ▸ *Take the book*  
 > ▸ *Put it in the envelope*  
 > **You:** Hello? Is somebody there?  
-> ▸ *Miaow*  
-> **You:** Miaow.  
+> ▸ *Meow*  
+> **You:** Meow.  
 > **You:** It’s only the cat.  
 > **Wren:** You’ve got a cat?  
 > **You:** No. I looked for it for an hour.  
