@@ -133,6 +133,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const setBuild = next => { if (!same(next, getBuild())) remember('build'); putBuild(next); };
   function undo() {
     if (guest) return;
+    dropFind();
     const step = undos.pop();
     if (!step) return say('Undo', 'Nothing to undo');
     const now = partsNow();
@@ -395,7 +396,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   function visit(tab, to = front(), of = '', at = 0) {
     if (tab === 'tools') { api.close(); if (!open) tools()?.(); return; }      // Story mode's tool roll, a screen of its own (year/bag.js); not while the bike is in bits
     const page = needing;
-    needing = null;
+    needing = null; dropFind();
     if (tab !== 'carried' || slot !== 'carried') listing = false;
     slot = tab; area = to; place = of; focus = at; sub = -1;
     if (rounding() && !at) focus = ROUND.indexOf('frame');      // the ring comes back to the frame, not to the first thing on the list
@@ -406,6 +407,63 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     refresh();
     el.parts.scrollTop = 0;
     if (at) rows()[focus]?.scrollIntoView({ block: 'nearest' });
+  }
+  // What you have just found, on the bike (Finn, 2027-01-01, of a review that said "a find should open on the bike": "do it all. these all sound like good
+  // changes"). The screen opens on the newest part that came since it was last open, tried on, its tag in place of that place's own. Cross keeps it, Circle
+  // rides on without it, and going to another part puts it down. New parts wear a ribbon until you have rested on them (fresh: game.js take).
+  // news: { of, part, stop (why it won't go on), shut (why not here) } or null.
+  let news = null;
+  const placed = (of, part) => (of === 'cargo' && placeOf(part)) || (of === 'brakeHousing' && part.kind === 'shift' && 'shiftHousing') || of;   // a rack or bag is shown in its own place on the bike, shift housing on the gears
+  const freshOf = (of, id) => !state.free && state.got.find(g => g.fresh && g.id === id && g.slot === (TWIN[of] ?? of));
+  const freshIn = of => state.free ? [] : state.got.filter(g => g.fresh && g.slot === (TWIN[of] ?? of) && g.id in state.owned[g.slot]).map(g => partAt(g.slot, g.id)).filter(q => q && placed(TWIN[of] ?? of, q) === of);
+  function stopsIt(of, q, b = getBuild()) {
+    const no = why(of, q, b) || (SIZED.includes(of) ? wrongSize(state, of, q.id, resolve(b).frame.wheel) : of === 'frame' && state.sized && misSized(state, swapFrame(b, q.id))?.join(': '));
+    if (no) return no;
+    const need = (of === 'frame' ? null : doing(b, of, q.id, owns)?.need) ?? needs(b, of, q.id, owns);
+    return need.length ? `needs ${need.map(s => SLOTS[s].toLowerCase()).join(' and ')} you haven't found` : '';
+  }
+  function showFind() {
+    const all = state.got.filter(g => g.fresh === 2), g = all.filter(q => q.id in state.owned[q.slot] && partAt(q.slot, q.id)).at(-1);
+    for (const q of all) q.fresh = 1;
+    if (!g || state.free || !rounding() || lesson()) return;
+    const part = partAt(g.slot, g.id), of = placed(g.slot, part);
+    if (!ROUND.includes(of) || getBuild()[of] === g.id) return;
+    const stop = stopsIt(of, part);
+    news = { of, part, stop, shut: !stop && WHEEL.includes(of) && shop < 0 && !ownWheels() ? 'A workshop builds it into your wheels' : '', fly: true };
+    if (!stop) peek = { key: 'find', slot: of, id: g.id };
+    focus = ROUND.indexOf(of);
+  }
+  function dropFind() {
+    if (!news) return;
+    const f = news; news = null;
+    if (freshOf(f.of, f.part.id)) delete freshOf(f.of, f.part.id).fresh;
+    unpeek();
+  }
+  function keepFind() {
+    const { of, part, stop, shut } = news;
+    if (stop || shut || WHEEL.includes(of)) {      // to its own list, on the part: what stops it, or the wheel builder's price, is there
+      news = null;
+      openPlace(of, part.id);
+      rested = true;
+      return preview();
+    }
+    news = null;
+    peek.rest = true;
+    change(of, build => of === 'frame' ? swapFrame(build, part.id) : withPart(build, of, part.id, owns));
+    sound.fitted?.(of, of === 'grips' && /tape/i.test(part.name ?? ''));
+  }
+  // What a build does better and worse than the bike as it is, in words: the two biggest of each. The numbers they come from are showStats's.
+  const GAIN = { Road: n => `${n} mph ~faster|slower~ on the road`, Dirt: n => `${n} mph ~faster|slower~ on dirt`, Mud: n => `${n} mph ~faster|slower~ in mud`, 'Loose sand': n => `${n} mph ~faster|slower~ in sand`, 'Deep snow': n => `${n} mph ~faster|slower~ in snow`,
+    'Dirt grip': () => 'Grips dirt ~better|less~', 'Steepest climb': () => 'Climbs ~steeper|less steeply~', Stop: () => 'Stops ~shorter|longer~', Comfort: () => '~More|Less~ comfortable', Shift: () => 'Shifts ~quicker|slower~', Gears: () => '~More|Fewer~ gears', Carries: () => 'Carries ~more|less~' };
+  function gains(build, is = getBuild()) {
+    const was = numbers(is), out = [[], []];
+    numbers(build).forEach(([k, n, , full, dp = 0], i) => {
+      const by = +n.toFixed(dp) - +was[i][1].toFixed(dp), say = GAIN[k.replace(/ from .*/, '')];
+      if (!by || !say) return;
+      const good = by > 0 !== full < 0;
+      out[good ? 0 : 1].push([Math.abs(by) / (Math.abs(full) || n || 1), say(Math.abs(by).toFixed(dp)).replace(/~(.*?)\|(.*?)~/, good ? '$1' : '$2')]);
+    });
+    return out.map(l => l.sort((a, b) => b[0] - a[0]).slice(0, 2).map(q => q[1]));
   }
   // From the bike to the list of everything on it, on the part the cursor was on.
   function toList() {
@@ -428,15 +486,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   }
   const swapFrame = (build, id) => reSized(state, withPart(build, 'frame', id, owns));   // onto another frame, with rims and tires of yours that are its size
   function clip(of, q) { change(of, build => withPart(build, of, q.id, owns)); sound.fitted?.(of); if (of === 'headlamp') state.lampOff = false; }
-  function openPlace(of) {
-    const q = clipOn(of);
+  function openPlace(of, id = '') {        // id: the part to open it on
+    if (!id && news?.of === of && rounding()) return keepFind();
+    const q = !id && clipOn(of);
     if (q) { clip(of, q); return say(of === 'headlamp' ? 'On your head' : 'On the bike', title(q)); }
     const from = rounding() && spots?.[lit];
     if (from) roundCam = { off: free || ptr ? null : view.off.clone(), zoom: view.zoom, tip: view.tip };
     if (slot !== 'bike' || !place) back = { area: slot === 'bike' ? area : areaOf(of), focus, aisle: slot === 'shop' ? aisle : '' };      // aisle: opened from the shop's page for your bike, and back to it
     visit('bike', areaOf(of), of);
     const list = rows(), tile = is => list.findIndex(li => li.classList.contains('tile') && is(li)), on = tile(li => li.classList.contains('on'));
-    focus = Math.max(0, on >= 0 && !S.offOf(state).includes(of) ? on : tile(li => !li.classList.contains('locked')));
+    const at = id ? list.findIndex(li => li.dataset.part === id) : -1;
+    focus = Math.max(0, at >= 0 ? at : on >= 0 && !S.offOf(state).includes(of) ? on : tile(li => !li.classList.contains('locked')));
     sub = -1;
     showFocus(false);
     list[focus]?.scrollIntoView({ block: 'nearest' });
@@ -757,10 +817,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   }
   function preview() {
     clearTimeout(pausing);
+    if (by === 'touch' && place) for (const q of freshIn(place)) delete freshOf(place, q.id).fresh;      // nothing to rest with: its list seen is enough
     if (!rested || by === 'touch') return;
     pausing = setTimeout(() => {
       if (!open || play || look) return;
       if (fly) return preview();              // a part is on its way to the bike: after it
+      const d = rows()[focus]?.dataset, seenIt = d?.part && freshOf(d.in, d.part);
+      if (seenIt) delete seenIt.fresh;            // seen: the ribbon is gone the next time the list is drawn
       const see = previewOf(rows()[focus]), to = standing() && !see?.alone ? undefined : see;   // in the stand nothing is tried on
       if (to?.key === peek?.key || peek && !peek.rest && (!to || peek.key === 'draft')) return;   // it is up already, or what you picked stays
       peek = to ? { ...to, rest: true } : null;
@@ -985,6 +1048,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (needing?.bike >= 0 && !keptHere() || needing?.loop >= 0 && !state.garage?.[needing.loop]) { needing = null; rebuild(); }   // undone from under it
     if (peek?.rest) { peek = null; rebuild(); }
     const build = getBuild(), p = resolve(build), gear = gearing(p);
+    for (const g of state.got) if (g.fresh && partAt(g.slot, g.id) && build[placed(g.slot, partAt(g.slot, g.id))] === g.id) delete g.fresh;   // on the bike: no longer news
     showName();
     el.where.textContent = needing ? where : slot === 'bike' ? place ? placeLabel(place) : AREAS.find(([id]) => id === area)[1] : { kit: 'Rider', carried: 'Carried', book: 'Book' }[slot] ?? where;
     el.purse.innerHTML = `<span class="caps">${state.caps} caps</span>`;
@@ -1022,7 +1086,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return `
       <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" data-spec="${esc([works(of, part), detail(of, part, build)].filter(Boolean).join(' · '))}"${!stop && but ? ` data-but="${esc(but)}"` : ''} data-notes="${esc(notes.filter((q, i) => q && ![1, 4, 5].includes(i)).join(' · '))}"${pp ? ` data-papers="${esc(paperLines(pp).slice(1).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
-        ${on ? `<em class="stamp">${of === 'headlamp' ? 'On your head' : 'On the bike'}</em>` : ''}
+        ${on ? `<em class="stamp">${of === 'headlamp' ? 'On your head' : 'On the bike'}</em>` : freshOf(of, part.id) ? '<em class="stamp">New</em>' : ''}
         <b>${title(part)}</b><small>${notes.filter(Boolean).join(' · ')}</small>
       </li>`;
     };
@@ -1446,7 +1510,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // Recently acquired: the last eight parts found, bought or taken from a free bin, newest first,
     // with how far back down the trail. Ones since sold are left out.
     const ago = at => { const far = (state.odo ?? 0) - at; return far < 160 ? 'just now' : `${US.miles(far)} miles ago`; };
-    const placed = (of, part) => (of === 'cargo' && placeOf(part)) || (of === 'brakeHousing' && part.kind === 'shift' && 'shiftHousing') || of;   // a rack or bag is shown in its own place on the bike, shift housing on the gears
     const recent = () => { const rows = state.got.filter(g => g.id in state.owned[g.slot]).slice(-8).reverse()
       .map(g => [g, PARTS[g.slot].find(q => q.id === g.id)]).filter(([, part]) => part).map(([g, part]) => row(placed(g.slot, part), part, `${placeLabel(placed(g.slot, part))} · ${ago(g.at)}`)).join('');
       return rows && head('Recently acquired') + rows; };
@@ -1499,10 +1562,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // A place on the bike as a tile: what is on it, and how many more of yours would go on. A press opens it.
     const placeTile = of => {
       const part = partOf(of, build[of]), off = away.has(of), on = !off && part && part.id !== 'none', c = state.free || of === 'paint' ? 1 : state.owned[of][build[of]] ?? 1;
-      const clips = !on && clipOn(of), others = new Set(partsFor(of).filter(q => q.id !== 'none' && q.id !== build[of] && reach(of, q.id)).filter(q => !standOf(of, q).stop).map(q => q.base ?? q.id));
+      const fresh = freshIn(of).filter(q => q.id !== build[of]), clips = !on && clipOn(of), others = new Set(partsFor(of).filter(q => q.id !== 'none' && q.id !== build[of] && reach(of, q.id)).filter(q => !standOf(of, q).stop).map(q => q.base ?? q.id));
       if (part) others.delete(part.base ?? part.id);
-      return `<li class="tile place ${on ? '' : 'empty'}" data-place="${of}" data-name="${esc(on ? title(part) : off ? 'Still to fit' : 'Nothing on')}" data-spec="${on ? esc(detail(of, part, build)) : ''}" data-more="${clips ? `Put on the ${esc(title(clips))}` : others.size ? `${others.size} more ${state.free ? '' : 'of yours '}fit${others.size > 1 ? '' : 's'}` : on ? 'The only one you have that fits' : 'See what goes here'}">${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, on ? part.id : (clips || PARTS[of].find(q => others.has(q.base ?? q.id)) || partsFor(of).find(q => q.id !== 'none') || { id: 'none' }).id, p.frame)}
-        ${others.size ? `<em class="more">+${others.size}</em>` : ''}
+      return `<li class="tile place ${on ? '' : 'empty'}" data-place="${of}" data-name="${esc(on ? title(part) : off ? 'Still to fit' : 'Nothing on')}" data-spec="${on ? esc(detail(of, part, build)) : ''}" data-more="${fresh.length && !clips ? `New: ${esc(title(fresh.at(-1)))}` : clips ? `Put on the ${esc(title(clips))}` : others.size ? `${others.size} more ${state.free ? '' : 'of yours '}fit${others.size > 1 ? '' : 's'}` : on ? 'The only one you have that fits' : 'See what goes here'}">${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, on ? part.id : (clips || PARTS[of].find(q => others.has(q.base ?? q.id)) || partsFor(of).find(q => q.id !== 'none') || { id: 'none' }).id, p.frame)}
+        ${fresh.length ? '<em class="stamp">New</em>' : ''}${others.size || fresh.length ? `<em class="more">${others.size ? `+${others.size}` : ''}</em>` : ''}
         <b>${placeLabel(of)}</b><small>${on ? title(part) : off ? 'Still to fit' : 'Nothing on'}</small></li>`;
     };
     const away = S.hidden(S.offOf(state));
@@ -1938,9 +2001,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         : touch ? [['Drag', 'Look round'], ['Pinch', 'Zoom'], ['Tap', 'Go to a part'], ['Two-fingers', 'Move']] : [['Drag', 'Look round'], ['Wheel', 'Zoom'], ['Click', 'Go to a part'], ['Right-drag', 'Move'], ['Q E', 'Next part']];
       return void (el.bar.innerHTML = legend([...how.filter(([, what]) => !part || !/part/.test(what)).map(([q, what]) => ({ k: q, what })), '|', sip, own && !part && { k: k('△'), what: 'Next rig', act: 'rig' }, !part && { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
     }
-    const out = { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() ? 'Ride on' : peek && !lone ? 'Ride yours' : slot === 'carried' && listing ? 'Back to the bags' : 'Ride it', act: 'ride', go: true };
+    const out = { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() || news ? 'Ride on' : peek && !lone ? 'Ride yours' : slot === 'carried' && listing ? 'Back to the bags' : 'Ride it', act: 'ride', go: true };
     if (packing()) return pack.bar();
-    if (rounding()) return void (el.bar.innerHTML = legend([!touch && { k: k('✕'), what: clipOn(rows()[focus]?.dataset.place) ? 'Put on' : 'Open', act: 'open', main: true }, ...(touch ? [['Tap', 'Pick a part, again to open'], ['Drag', 'Turn'], ['Pinch', 'Zoom']] : pad ? [['L stick', 'Move'], ['R stick', 'Turn'], ['L2 R2', 'Zoom'], ['D-pad', 'Part to part']] : [['Point', 'Pick a part'], ['Arrows', 'Part to part'], ['Drag', 'Turn'], ['Wheel', 'Zoom']]).map(([q, what]) => ({ k: q, what })),
+    if (rounding()) return void (el.bar.innerHTML = legend([!touch && { k: k('✕'), what: news ? keepWord() : clipOn(rows()[focus]?.dataset.place) ? 'Put on' : 'Open', act: 'open', main: true }, ...(touch ? [['Tap', 'Pick a part, again to open'], ['Drag', 'Turn'], ['Pinch', 'Zoom']] : pad ? [['L stick', 'Move'], ['R stick', 'Turn'], ['L2 R2', 'Zoom'], ['D-pad', 'Part to part']] : [['Point', 'Pick a part'], ['Arrows', 'Part to part'], ['Drag', 'Turn'], ['Wheel', 'Zoom']]).map(([q, what]) => ({ k: q, what })),
       '|', sip, { k: k('△'), what: 'List, fit, saved builds', act: 'list' }, { k: k('R3'), what: 'Whole bike', act: 'whole', wide: true }, { k: k('□'), what: 'Play build', act: 'play', wide: true }, { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length, wide: true }, out]));
     const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]');
     const button = row?.querySelector('button');
@@ -2110,7 +2173,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const boxes = of === 'paint' ? [] : (bike.userData.slots[of] ?? []).map(g => b3.clone().setFromObject(g)).filter(b => !b.isEmpty()), z = b => (b.min.z + b.max.z) / 2;
       if (['pedals', 'grips', 'levers'].includes(of)) boxes.length = Math.min(1, boxes.length);   // one of the two: between them is only the crank, or the stem
       if (of === 'frame') boxes.splice(0, boxes.length, ...boxes.length ? [boxes.reduce((a, b) => a.union(b))] : []);   // and its fork
-      if (!boxes.length) { if (of === 'paint' || of === 'headlamp' && !li.classList.contains('empty') || li.querySelector('.more')) add(of === 'cargo', null); return; }   // a headlamp is on your head, and nobody is on the bike: its dot is where you would be
+      if (!boxes.length) { if (of === 'paint' || of === 'headlamp' && !li.classList.contains('empty') || li.querySelector('.more') || news?.of === of) add(of === 'cargo', null); return; }   // a headlamp is on your head, and nobody is on the bike: its dot is where you would be
       const ends = [Math.min(...boxes.map(z)), Math.max(...boxes.map(z))], pair = ends[1] - ends[0] > 0.5, half = (ends[0] + ends[1]) / 2, all = list => list.reduce((a, b) => a.clone().union(b));
       if (!pair) add(z(all(boxes)) > 0.1, all(boxes));
       else if (/Housing$/.test(of)) add(true, all(boxes.filter(b => z(b) > half)));        // it runs the length of the bike: pointed at up front
@@ -2127,6 +2190,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (!spots?.[i]) return;
     if (i !== lit) sound.tick?.();
     lit = i; last = spots[i]; focus = last.row;
+    if (news && last.of !== news.of) dropFind();
     showFocus(false);
   }
   function pressRound(n) {
@@ -2203,6 +2267,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (bag) { const gs = bike.userData.slots[bag] ?? []; glow.of(gs, new Set(), `${bike.uuid}|pack|${bag}`); glow.draw(camera, beat += dt); }
     if (!on || fly) return;
     if (!spots || spotsOf !== bike) { spotsOf = bike; findSpots(); }
+    if (news?.fly && spots[lit]) { news.fly = false; settle(1); setZoom(HOP); }      // straight to it
     const v = new THREE.Vector3();
     seen = apart(spots.map(q => (v.copy(q.at).project(camera), { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight })), Math.min(innerWidth, innerHeight) < 500 ? 18 : 24);
     const w = innerWidth, h = innerHeight, cx = ptr?.x ?? w / 2, cy = ptr?.y ?? h / 2;
@@ -2221,7 +2286,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       d.style.transform = `translate(${seen[i].x.toFixed(1)}px, ${seen[i].y.toFixed(1)}px)`;
       d.style.opacity = i === lit || small || all && spots[i].empty && now.zoom >= FINE ? 0 : all ? 0.85 : Math.max(0, 0.95 - far / reachPx).toFixed(2);
     });
-    const says = `<em>${li.querySelector('b').innerHTML}</em><b>${li.dataset.name}</b>${specs(li.dataset.spec)}<small>${caps(by === 'touch' ? '' : by === 'pad' ? '✕' : ptr ? '' : 'Enter')}${li.dataset.more}</small>`;
+    const press = caps(by === 'touch' ? '' : by === 'pad' ? '✕' : ptr ? '' : 'Enter');
+    const says = news ? findSays(press) : `<em>${li.querySelector('b').innerHTML}</em><b>${li.dataset.name}</b>${specs(li.dataset.spec)}<small>${press}${li.dataset.more}</small>`;
     if (tag.dataset.says !== says) { tag.dataset.says = says; tag.innerHTML = says; tagSize = null; }
     tagSize ??= [tag.offsetWidth, tag.offsetHeight];
     eye.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
@@ -2241,6 +2307,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     glow.of(gs, others, `${bike.uuid}|${q.of}`);
     glow.draw(camera, beat += dt);
   }
+  function findSays(press) {
+    const { of, part, stop, shut } = news, [up, down] = news.gains ??= stop ? [[], []] : gains(shown()), line = (how, all) => all.length ? `<span class="specs ${how}">${all.map(q => `<i>${q}</i>`).join('')}</span>` : '';
+    return `<em class="new">New · just found</em><b>${title(part)}</b>${specs([placeLabel(of), ...detail(of, part, shown()).split(' · ').filter(q => q && q.length < 26).slice(0, 3)].join(' · '))}${stop ? line('down', [`Won’t go on: ${esc(stop)}`]) : line('up', up) + line('down', down) || line('', ['Rides the same'])}${shut ? line('', [shut]) : ''}<small>${press}${keepWord()}</small>`;
+  }
+  const keepWord = () => news.stop ? 'Have a look at it' : news.shut || WHEEL.includes(news.of) ? 'See your others' : 'Keep it on';
   // Up to a part, as its list opens beside it: near enough to see it change, with the bike round it.
   function closeUp(q) {
     if (!q) return near && wholeBike();
@@ -2468,6 +2539,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // Play build: the bike comes apart, then its parts arrive one at a time with the camera side-on,
   // on a clean screen so it can be recorded and shared.
   function startPlay() {
+    dropFind();
     if (lone) { unpeek(); showBar(); }
     if (standing() || running()) return say('Play build', keptHere() ? 'On the bike you ride: go back to the list first' : 'Once the bike is whole');
     change('frame', build => build);        // finish any swap that is mid-flight
@@ -3122,7 +3194,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       document.body.classList.add('in-workshop');
       needing = null;
       focus = 0;
-      if (rounding()) focus = ROUND.indexOf('frame');
+      if (rounding()) { focus = ROUND.indexOf('frame'); showFind(); }
       rebuild();
       refresh();
       if (shop >= 0) el.parts.scrollTop = 0;   // a shop opens at the counter, not where the last one was left
@@ -3131,6 +3203,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     checkOut(build, whose, still) { api.open(whose, -1, 'bike', false, still, { build: normalise(build), whose, at: '', fresh: 2 }); },
     close() {
       if (play) stopPlay();
+      dropFind();
       guest = peek = null;
       if (lone) setLone();
       if (fly?.next) setBuild(fly.next);   // don't lose a swap that was mid-flight

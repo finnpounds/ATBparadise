@@ -167,8 +167,9 @@ export function take(slot, id, condition, remember = true, how, size) {
   const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id }, extra = [];
   for (const [s, part] of Object.entries(parts)) if (part !== 'none') {
     arrives(state, s, part, size);
+    const fresh = part in (state.owned[s] ?? {}) ? state.got.find(g => g.slot === s && g.id === part)?.fresh : 2;   // one you hadn't got: 2 until the parts screen has shown you it, 1 until you have rested on it there
     gain(state, s, part, condition);       // a second copy goes to the duplicates (spares.js)
-    if (remember) state.got = [...state.got.filter(g => g.slot !== s || g.id !== part), { slot: s, id: part, at: state.odo ?? 0 }].slice(-30);
+    if (remember) state.got = [...state.got.filter(g => g.slot !== s || g.id !== part), { slot: s, id: part, at: state.odo ?? 0, ...(fresh && { fresh }) }].slice(-30);
     extra.push(...bringWith(state, s, part, condition));
   }
   return extra;

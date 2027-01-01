@@ -219,6 +219,8 @@
 #workshop .around em { display: block; font: 800 14px/1.2 var(--print); color: var(--no); }
 #workshop .around b { display: block; margin-top: 1px; font: 900 italic 29px/.98 var(--decal); text-transform: uppercase; }
 #workshop .around .specs { font-size: 14.5px; margin-top: 7px; }
+#workshop .around em.new { display: inline-block; margin: 0 0 5px -3px; padding: 4px 12px 4px 9px; background: var(--red); color: #fff; font: 900 italic 14px/1 var(--decal); letter-spacing: .02em; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+#workshop .around .specs.up { color: #2f6b34; } #workshop .around .specs.down { color: var(--no); }
 #workshop .around small { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 15px; font-weight: 800; }
 
 @media (max-width: 1099px) { #workshop dl { display: none; } #workshop .card { right: 20px; } }
@@ -260,7 +262,7 @@
   #workshop .chip strong { font-size: 18px; padding: 6px 12px; }
   #workshop .around .string { display: none; }
   #workshop .around button { left: 12px; top: auto; bottom: calc(var(--foot) + 10px); max-width: 34vw; padding: 8px 14px 9px 28px; }
-  #workshop .around b { font-size: 19px; } #workshop .around .specs { display: none; } #workshop .around small, #workshop .around em { font-size: 12.5px; margin-top: 3px; }
+  #workshop .around b { font-size: 19px; } #workshop .around .specs:not(.up, .down) { display: none; } #workshop .around small, #workshop .around em { font-size: 12.5px; margin-top: 3px; }
 }
 @media (prefers-reduced-motion: reduce) { #workshop aside, #workshop li.tile { animation: none !important; transition: none; } }
 
