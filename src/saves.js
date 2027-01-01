@@ -31,6 +31,7 @@ export const RIDER = ['build', 'hurry', 'owned', 'boxed', 'true', 'kits', 'free'
   'lampOff',   // the headlamp switched off by you (lamplight.js)
   'bounty', // the jobs off the towns' boards: on, done, boards read (bounties.js)
   'sized',  // the sizes your rims and tires are in (sizes.js)
+  'stocked',  // what you had when the shops' last restock came in (economy.js had)
   'made',   // what was made for you in a maker's shed (making.js)
   'along',  // where people have asked you along to, and you went (comealong.js)
   'regular',  // how often the collector has seen you (economy.js `visit`)
