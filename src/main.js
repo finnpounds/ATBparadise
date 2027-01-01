@@ -6544,7 +6544,7 @@ function freightFrame(dt) {
 }
 // The little map of where it goes, while the button offers one. Every frame, whatever is open: a menu over it puts it away.
 function freightMap() {
-  const me = activities.standing(), x = me?.x ?? bike.x, z = me?.z ?? bike.z, free = !speech && !bigmap.isOpen() && !settings.isOpen() && !workshop.isOpen() && !photo.busy() && (me ? activities.strolling() : atCounter());
+  const me = activities.standing(), x = me?.x ?? bike.x, z = me?.z ?? bike.z, free = !speech && !second?.S.saying && !document.body.classList.contains('watching') && !bigmap.isOpen() && !settings.isOpen() && !workshop.isOpen() && !photo.busy() && (me ? activities.strolling() : promptEl.classList.contains('show') && atCounter());
   freightCard.show(free && dealAt(x, z)?.job || null, x, z);
 }
 // What the shopkeeper says this time (shopkeep.js hello): a story's own people have lines of their own.
