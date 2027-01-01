@@ -6,7 +6,8 @@
 //   heard(i, dt)   after the bike is drawn: its sounds, the shifts (seen on the dial too, geardial.js), a landing. Returns the landing, if there was one: { hard, air }
 //   chase(dt)      the camera behind it, or from the rider's eyes, and the rumble of the ground
 // No rendering and no page: what it needs is handed in. settings(), feel() and rumble(pad, strong, weak, ms) are asked each time.
-import { stepBike } from './physics.js';
+import { stepBike, createBike } from './physics.js';
+import { fault } from './faults.js';
 import { tow } from './towing.js';
 import { stepTyres } from './tyrespring.js';
 import { strengthOf, withLegs } from './strength.js';
@@ -27,11 +28,24 @@ const smooth = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a
 // Guesses, not felt by Finn. Under 0.3 an iPad or iPhone leaves it out (ridehands.js).
 const SHIFT_FELT = { click: [0, 0.38, 35], friction: [0, 0.3, 28], front: [0.14, 0.38, 45] };
 
+// A bike whose numbers stopped being numbers stays so: every ride after it stands still or breaks, and so does the sound, until the page is loaded again. So it is mended where it was last all right,
+// standing, and what happened is kept (faults.js). `from`: where that was.
+const CORE = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'heading', 'lean', 'pitch', 'steer', 'ratio', 'reserve'];
+export const broken = b => !CORE.every(k => Number.isFinite(b[k]));
+export function mend(b, from, world) {
+  const was = CORE.filter(k => !Number.isFinite(b[k])), fresh = createBike(from.x, from.z, from.heading, world, b.tune);
+  const fix = (o, as) => { for (const k in o) { const v = o[k]; if (Number.isNaN(v)) o[k] = as?.[k] ?? 0; else if (v && typeof v === 'object' && k !== 'tune' && !v.isObject3D) fix(v, as?.[k]); } };
+  fix(b, fresh); for (const k of was) b[k] = fresh[k];
+  Object.assign(b, { x: from.x, z: from.z, heading: from.heading, y: world.height(from.x, from.z), vx: 0, vy: 0, vz: 0, grounded: true, grind: null });
+  return was;
+}
+
 export function createRiding({ bike, camera, world, sound, settings, feel, rumble, dial = null }) {
   let clock = 0, hopKept = -1, shifts = 0, missed = 0, landed = 0, wasDown = true, waits = [0, 0], off = false, boards = 0;
   let shelterAt = [Infinity, 0], shelterGoal = 1;
   let swing = 0, tilt = 0, slope = 0, rush = 0, slideBuzz = 0, edgeBuzz = 0;
   const room = isLand(world) ? createRoom(camera) : null;    // it keeps out of walls and from under decks (viewroom.js); a small set of a story's own has land of its own, and the plain camera
+  const good = { x: bike.x, z: bike.z, heading: bike.heading };   // where it was last all right
   const R = {
     yaw: 0,                                   // the way the chase camera looks
     kick: 0,                                  // a knock to the view, dying away
@@ -52,6 +66,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
     // drive: something else that moves the bike this frame, in place of the physics (the rail bike). Returns how it was before.
     step(i, dt, { pad = null, drive = null } = {}) {
       clock += dt;
+      if (broken(bike)) fault('bike', `mended before a ride: ${mend(bike, Number.isFinite(bike.x + bike.z + bike.heading) ? { x: bike.x, z: bike.z, heading: bike.heading } : good, world)}`);      // (set down somewhere: there)
       bike.feel = feel();                                 // how it corners, tuned on the feel card
       bike.strength = strengthOf(settings());             // the Rider strength settings: your own legs, nobody else's
       if (bike.legs) bike.strength = withLegs(bike.strength, bike.legs);   // and what the bike's small tree has earned them (bikemagic.js)
@@ -68,6 +83,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       if (drive) drive(); else stepBike(bike, i, dt, world);
       tow(bike, world, dt);                                // a trailer, dragged along behind
       stepTyres(bike, dt, world);                         // the bike as drawn, bouncing on its tyres (tyrespring.js)
+      if (broken(bike)) fault('bike', `mended as it rode: ${mend(bike, good, world)}`); else { good.x = bike.x; good.z = bike.z; good.heading = bike.heading; }
       if (bike.bonk) { sound.bonk(); rumble(pad, 0.6, 0.5, 110); hopKept = -1; bike.bonk = 0; }   // pushed off a trunk
       if (bike.hopping) hopKept = -1;                     // a hop just off a lip went: it isn't kept for the landing too
       if (!bike.pedalling) i.pedal = 0;                   // a locked rear wheel stops the legs: the animation and sound follow
