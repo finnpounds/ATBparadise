@@ -30,12 +30,12 @@ export function steps(D) {
   const STEER = { when: left => left < 40, start() { turned = 0; }, words: () => S.btn('stick', 'Steer'), done: (i, dt) => (turned += Math.abs(i.steer) > 0.2 ? dt : 0) > 0.7 };
   const BRAKE = { when: (left, v) => left < 26 && v > 2.5, words: () => S.btn('brakes', 'Brake'), done: (i, dt, v) => (i.front > 0.2 || i.rear > 0.2) && v < 3.5 || v < 1.4 };
   // Changing gear by hand turns the bike's own changing off (R3 or G puts it back), so it is put back as the ride ends: nobody who has just learned to pedal should be left in the wrong gear.
-  const GEAR = { when: (left, v) => left < 112 && v > 1, words: () => S.btn('down', 'An easier gear, for the hill'), done: () => !b.auto, most: 8 };
+  const GEAR = { when: (left, v) => v > 1, words: () => S.btn('down', 'An easier gear, for the hill'), done: () => !b.auto, most: 8 };
   const HOP = [0, 1].map(n => ({ when: () => Math.hypot(b.x - P.planks[n].x, b.z - P.planks[n].z) < 13, words: () => S.btn('hop', n ? 'And again' : 'Hop it'), done: () => !b.grounded || b.z < P.planks[n].z - 1.5, most: 12 }));
 
   // ---- Late, in the rain, and looking for a shed. ----
   function* road() {
-    set({ hour: 9.0, as: NOT_YET, tools: false }); S.dark = 1; S.par(S.fade(0, 0.9)); const teach = teaching(D, [PEDAL, STEER]);
+    set({ hour: 9.0, as: NOT_YET, tools: false }); Q.leanto(); S.dark = 1; S.par(S.fade(0, 0.9)); const teach = teaching(D, [PEDAL, STEER]);
     yield* teach.rideTo({ way: D.spread(P.road.route), name: 'The road crew’s shed', within: 5 }); D.hush(); yield* S.fade(1, 0.6); Q.quiet();
   }
 
@@ -57,8 +57,11 @@ export function steps(D) {
   // ---- Up to the third: the one climb there is, and two lots of planks somebody left. ----
   function* climb() {
     set({ hour: 11.5 }); const wood = P.planks.map((p, n) => { const g = S.add(boards(n)); g.position.copy(D.ground(p.x, p.z)); g.rotation.set(Math.atan2(height(p.x, p.z + 0.5) - height(p.x, p.z - 0.5), 1) * -1, 0, 0); return { ...p, over: false }; });
-    S.dark = 1; S.par(S.fade(0, 0.8)); const teach = teaching(D, [GEAR, ...HOP]), talk = Q.along([[0.08, 'Gail: Three’s at the top.']]);
-    yield* teach.rideTo({ way: D.spread(P.climb.route), name: 'The third pothole', within: 6, during: (dt, i, k) => { talk(k / 66); for (const w of wood) if (!w.over && b.z < w.z) { w.over = true; if (b.grounded && Math.abs(b.x - w.x) < 1.9) { sound.tock(0.9); input.rumble(0.5, 0.4, 90); b.vx *= 0.8; b.vz *= 0.8; } } } });
+    S.dark = 1; S.par(S.fade(0, 0.8)); const teach = teaching(D, HOP), talk = Q.along([[0.08, 'Gail: Three’s at the top.']]);
+    yield* teach.rideTo({ way: D.spread(P.climb.route), name: 'The hill', within: 8, stop: false, during: (dt, i, k) => { talk(k / 66); for (const w of wood) if (!w.over && b.z < w.z) { w.over = true; if (b.grounded && Math.abs(b.x - w.x) < 1.9) { sound.tock(0.9); input.rumble(0.5, 0.4, 90); b.vx *= 0.8; b.vz *= 0.8; } } } });
+    S.par(S.fade(1, 0.5)); for (let t = 0; t < 0.55;) { const dt = yield; t += dt; D.ride(dt); D.chase(dt); }
+    // And the last of it, steep, to the pothole.
+    hole(P.three); D.host.freshSky(); S.dark = 1; S.par(S.fade(0, 0.7)); yield* teaching(D, [GEAR]).rideTo({ way: D.spread(P.upto.route), name: 'The third pothole', within: 7 });
     b.auto = D.state.settings.auto !== false; D.hush(); yield* S.fade(1, 0.6); Q.quiet();
   }
 
@@ -66,7 +69,7 @@ export function steps(D) {
   function* meet() {
     set({ hour: 15.4, side: 'there' }); hole(P.three); Q.quiet(); const d = P.dee, e = off(d, 2.3, 0.15), E = D.eyes({ x: e.x, z: e.z, face: d.face + PI, h: 1.6, pitch: -0.05, turn: [1.6, 0.6], fov: 56 }); Q.eyes(E); Q.lean(off(d, 2.5, 1.9), d.face + 1.2, 0.05);
     const F = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }); Q.held(F, S.add(T.shovel()), 0.62); const pit = S.add(T.gravel(0.7, 0.3, 9)); pit.position.copy(off(d, 0.2, -1.6)); Q.face(F, E.at);
-    S.dark = 1; yield* S.fade(0, 0.8); yield* S.wait(0.7); yield* lines(MEET[0], 0.3, ...MEET.slice(1, 3), 0.7); F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* lines(MEET[3]); F.see(E.at); yield* lines(...MEET.slice(4), 0.5); yield* S.fade(1, 0.8); Q.quiet();
+    Q.level(E, F); S.dark = 1; yield* S.fade(0, 0.8); yield* S.wait(0.7); yield* lines(MEET[0], 0.3, ...MEET.slice(1, 3), 0.7); F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* lines(MEET[3]); F.see(E.at); yield* lines(...MEET.slice(4), 0.5); yield* S.fade(1, 0.8); Q.quiet();
   }
 
   // ---- On the other side, and the whole hill to ride home down. ----
