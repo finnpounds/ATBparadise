@@ -1769,6 +1769,22 @@ console.log('\nRiding moves on flat pavement:');
   expect(seen.slice(-3).join() === 'map,isles,roll' && seen.length === after && !seen.includes('jobs'), 'a line about a screen comes back once it has been opened, or never comes');
 }
 
+// Learning a thing by doing it (coach.js): one control at a time, each in the words of what you hold, up till it is done, never for something already known, and let be after a few goes.
+{
+  const { createCoach, coachSeeds, COACH, TIMES, firstRide, marked } = await import('./src/coach.js'), { LESSONS } = await import('./src/story.js'), { MOVES } = await import('./src/moves.js');
+  const still = { skate: 0, lean: 0, swing: 0, wedge: 0, tuck: 0, grounded: true }, doing = { go: { skate: 1 }, turn: { lean: 0.4 }, stop: { swing: 1.3 }, tuck: { tuck: 1 }, jump: { grounded: false, popped: true }, slide: { swing: 0.5 }, butter: { press: { over: false } } };
+  const ride = (knows, told, secs, good, quiet = true) => { const coach = createCoach({ knows: () => knows, told: () => told }), seen = []; let was = '', s = still, v = 0; for (let t = 0; t < secs; t += DT) { const c = coach(DT, 'ski', { s, v, pad: true, canSwap: true, swap: good && was === 'swap' }, quiet); if (c && !c.done && c.line.id !== was) seen.push(was = c.line.id); if (!c) was = ''; s = good && c && !c.done ? { ...still, ...doing[c.line.id] } : still; v = Math.min(9, v + DT); } return seen; };
+  const K = {}, T = {}, one = ride(K, T, 200, true), two = ride(K, T, 200, true), three = ride(K, T, 200, true), alone = {}, lazy = [1, 2, 3, 4, 5].map(() => ride({}, alone, 300, false)).flat(), loud = ride({}, {}, 60, true, false);
+  console.log(`  learning to ski: ${one.join(', ')}; then ${two.join(', ')}`);
+  expect([...one, ...two].join() === COACH.ski.map(l => l.id).filter(i => i !== 'slide').join() && one.length === 4 && !three.length && !loud.length, 'the ski lines do not come one at a time (a stop is a slide too, so that one is known by then), or come back once done, or come over somebody talking');
+  expect(Math.max(...COACH.ski.map(l => lazy.filter(i => i === l.id).length)) === TIMES, 'a line that is left alone keeps coming back');
+  for (const l of Object.values(COACH).flat()) expect(l.words.pad && Object.values(l.words).every(w => !w || w.length < 64) && !/Cross|Circle|Square|Triangle/.test(Object.values(l.words)), `a line of the coach is too long or names a button it should draw: ${l.id}`);
+  const before = { ski: { runs: 9 }, skate: {}, horse: { rides: 4 } }; coachSeeds(before); const new0 = {}; coachSeeds(new0);
+  expect(before.knows['ski.turn'] && !before.knows['ski.butter'] && before.knows['board.push'] && before.knows['horse.run'] && Object.keys(new0.knows).join() === 'coach', 'somebody who has skied for weeks is told how to turn, or a new rider is not');
+  const ev = { kept: 0, stops: 0 }; for (const u of ['pad', 'keys', 'touch']) for (const l of LESSONS) expect((u !== 'pad' && l.pad) || firstRide(l.id, ev, 0, u), `the first ride's ${l.id} says nothing to press on ${u}`);
+  for (const m of MOVES) expect(!/Cross|Circle|Square|Triangle/.test(marked(m.say(true, false, {}), 'pad')), `${m.id}: a button in the how-to is not drawn`);
+}
+
 // Off the bike: the disc golf course can be played in par or close to it by someone who picks the
 // best of a spread of throws each time, and a stone from the range's mat can knock down every can.
 {

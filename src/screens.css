@@ -14,8 +14,11 @@ body #howto .cap { margin-right: 5px; }
 body #prompt button { margin: 0 0 0 26px; padding: 0; background: none; color: inherit; text-shadow: inherit; }
 #howto { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); width: max-content; max-width: 88vw; box-sizing: border-box; text-align: center; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .4s; }
 #howto.up { opacity: 1; }
+body #howto.long { max-width: min(88vw, 760px); font-size: 18px; }
+#howto i { font-style: normal; color: var(--green, #a9d08a); margin-right: 4px; }
 body #howto.plainwords::first-line { font: inherit; text-transform: none; }
 body.touching #howto { bottom: auto; top: 104px; }
+@media (max-height: 480px) { body.touching #howto:not(.long) { top: 164px; max-width: 350px; } }   /* under a card, between the stick and the buttons */
 /* What there is to do where you stand on foot, and what is said low down on a lift, a boat, a train. */
 body #offchip, body .lowcue, body:not(.hobby) #offhelp { padding: 0 !important; background: none !important; color: var(--page) !important; font: 600 20px/1.35 var(--print) !important; text-shadow: var(--shade) !important; }
 body #swapsay { background: var(--paper) !important; color: var(--ink) !important; border-radius: 3px !important; font: 700 17px/1.2 var(--print) !important; }
