@@ -96,8 +96,8 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     },
     // A ride that ends in one: along the way and into H, where the way shown stops too. Ridden round, and it is ridden once more from a little way back; that time
     // passing it at all is in it, so nobody is sent back twice (Finn, 2026-12-26, at Emil's hole in the ice: "you get trapped in a loop"). easy: how wide of it still
-    // counts the first time, in meters. floor: the arrows lie no lower than this. after: how far on it rolls, in seconds, once through.
-    *into({ way, H, name, lesson = null, during = null, words = 'In it. Not round it.', after = 0.6, back = 34, set: put = true, change = null, easy = 0, floor = undefined, edge = undefined }) {
+    // counts the first time, in meters. floor: the arrows lie no lower than this. after: how far on it rolls, in seconds, once through. held(dt): what is carried, for while it does.
+    *into({ way, H, name, lesson = null, during = null, words = 'In it. Not round it.', after = 0.6, back = 34, set: put = true, change = null, easy = 0, floor = undefined, edge = undefined, held = null }) {
       let over = false, missed = false, first = true; const { x, z } = H.pd, N = way.length, n = way.reduce((q, a, i) => Math.hypot(a[0] - x, a[1] - z) < Math.hypot(way[q][0] - x, way[q][1] - z) ? i : q, 0), [px, pz] = way[Math.max(0, n - 3)], [qx, qz] = way[Math.min(N - 1, n + 1)], l = Math.hypot(qx - px, qz - pz), s = (qx - px) / l, c = (qz - pz) / l;
       const to = [...way.slice(0, n), [x, z]]; let k0 = 0; while (k0 < n && (n - k0) * 2 > back) k0++; H.kind = 0.6;
       for (;;) {
@@ -107,7 +107,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
         if (!over && !missed) { Q.go(H); over = true; }   // as near as the way goes
         if (over) break; first = false; yield* S.fade(1, 0.35); if (words) yield* Q.gail(words); H.was = false; H.kind = 3; S.par(S.fade(0, 0.5));
       }
-      for (let t = 0; t < after;) { const dt = yield; t += dt; D.ride(dt); D.chase(dt); }
+      for (let t = 0; t < after;) { const dt = yield; t += dt; D.ride(dt); D.chase(dt); held?.(dt); }
     },
     // A road down through one after another, each of them meant (chapter one's, holes.js and year/book.js; Finn, 2026-12-28: "if you go off the road on the downhill thing with the puddles, make it so you pop back on
     // the road", and of missing one: "it gets a little weird. make sure that's fixed"). They are taken in order, so the side you are on is always the one the story thinks: on the road, passing one is being in it; off the
@@ -136,8 +136,9 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     // Up out of a chair and a step clear of it: standing where they sat, their legs come through the seat.
     rise(F, d = 0.5) { if (!F.want.sit) return; F.want.sit = 0; F.want.x += Math.sin(F.want.face) * d; F.want.z += Math.cos(F.want.face) * d; },
     // Somebody on the rack behind you, their hands at your sides. lean: how they sit. Call what it gives once the bike has moved, each frame.
+    // glide: carried, not walking: without it the shoulders swing as at a run, and the arms flap between them and where the hands are (Finn, 2027-01-01, of Emil's right arm).
     aboard(F, { back = 0.6, seat = 0.84, hands = [[-0.17, 1.12, 0.4], [0.17, 1.12, 0.4]] } = {}) {
-      Object.assign(F.want, { sit: 1, seat, feet: [0.34, 0.2], hands }); const p = V(0, 0, 0), lay = () => { const g = D.m; if (!g) return; g.updateMatrixWorld(); g.localToWorld(p.set(0, 0, -back)); F.g.position.copy(p); F.g.quaternion.copy(g.quaternion); F.g.updateMatrixWorld(true); };
+      Object.assign(F.want, { sit: 1, seat, feet: [0.34, 0.2], hands, glide: true }); const p = V(0, 0, 0), lay = () => { const g = D.m; if (!g) return; g.updateMatrixWorld(); g.localToWorld(p.set(0, 0, -back)); F.g.position.copy(p); F.g.quaternion.copy(g.quaternion); F.g.updateMatrixWorld(true); };
       const was = F.tick; F.tick = () => { F.want.x = b.x; F.want.z = b.z; lay(); }; S.later(() => { F.tick = was; }); return lay;
     },
     // A light somewhere: a lantern (amber), or a day coming up out of a hole. at(v): where, each frame; k(): how bright.
