@@ -47,7 +47,7 @@ export function steps(D) {
 
   // ---- The last one. It is October in there, and nobody is in it. ----
   function* look() {
-    held(10.6); const Q = water(D, { month: APRIL1, sides: { here: { name: '', sky: 'fair', wind: 4, hour: 10.6, wet: 0, air: [0.5, 0.42, 0.24, 0.92], leaf: null }, there: { look: 4 } } }); Q.set({ as: COAT, tools: false }); D.show('none');
+    held(10.6); const Q = water(D, { month: APRIL1, sides: { here: { name: '', sky: 'fair', wind: 4, hour: 10.6, wet: 0, air: [0.5, 0.42, 0.24, 0.92], leaf: null }, there: { look: 1 } } }); Q.set({ as: COAT, tools: false }); D.show('none');
     const p = P.puddle, y = height(p.x, p.z), H = Q.hole(p), q = set(D, K, { x: p.x, z: p.z + 2.9 }, { exact: true, yaw: PI }), at = V(p.x, y, p.z), low = o => { o.traverse(m => m.layers.set(MIRROR)); return S.add(o); }; Q.mirrored(p); void H;
     { const h = q.v(0.35, 0, 4.75), g = low(gravel(0.75, 0.42)), s = low(shovel()); s.scale.setScalar(1.15); g.position.set(h.x, height(h.x, h.z), h.z); s.position.set(h.x, height(h.x, h.z) + 0.28, h.z); s.rotation.set(0.14, 0.5, 0.12); }
     const k = q.at(-1.5, 3.6), pim = folk('Pim', k.x, k.z, D.toward(k.x, k.z, p.x, p.z), { squat: 0.5 }), cast = { Pim: pim }, E = D.eyes({ x: q.x, z: q.z, face: PI, h: 1.6, pitch: -0.3, turn: [1.3, 0.7], fov: 54 }), arm = K.hand(SKIN); K.lean(q.v(2.2, 0, 0.3), 0.4, 0.05); K.eyes(E, 0.6); pim.see(at);

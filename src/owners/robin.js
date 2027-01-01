@@ -16,12 +16,12 @@ export const start = D => D.P.tree;
 
 export function steps(D) {
   const { S, P, V, lerp, ease, wrap, height, input, sound, b, clock, scene, world, drag, rand } = D, p = P.tree, PI = Math.PI, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
-  // The orchard, the bike leaned in it, and what she has made so far. month as host.month has it.
+  // The orchard, the bike leaned in it, and what she has made so far. month as host.month has it: counted from March.
   const set = (month, hour, { sky = 'fair', wind = 3, grown = 0, mud = 0, tape = false, last = 'J' } = {}) => {
     D.dress(BIKES.arlo, { who: RIDER, mark: g => blacked(g, last) }); D.host.month(month); clock(hour); D.sky(sky, { wind });
     const O = S.add(orchard({ year: 2015, month })), g = lean(); O.updateMatrixWorld(true);
     const n = S.add(nest()); n.position.copy(home()); n.grow(grown); n.mud(mud); n.tape(tape);
-    const r = dice(5), t = O.tree, fl = []; if (month > 3.3 && month < 4.7) for (const q of t.tips) for (let i = 0; i < 26; i++) { const f = V(q.x + (r() - 0.5) * 0.6, q.y + (r() - 0.4) * 0.42, q.z + (r() - 0.5) * 0.6); if (!under(f)) fl.push(f.add(t.position)); }
+    const r = dice(5), t = O.tree, fl = []; if (month > 1.3 && month < 2.7) for (const q of t.tips) for (let i = 0; i < 26; i++) { const f = V(q.x + (r() - 0.5) * 0.6, q.y + (r() - 0.4) * 0.42, q.z + (r() - 0.5) * 0.6); if (!under(f)) fl.push(f.add(t.position)); }
     if (fl.length) S.add(flowers(fl));
     D.near(false); b.x = p.x; b.z = p.z; return { O, g, n, tree: t };
   };
@@ -130,7 +130,7 @@ export function steps(D) {
 
   // ---- April, just after sunup. The bike has been there since somebody left it. ----
   function* tree() {
-    const { O, g, tree: t } = set(3.95, 6.7, { sky: 'high' }), c = card(g); S.dark = 1; S.wide(true); S.par(S.fade(0, 2)); S.title('April 2015');
+    const { O, g, tree: t } = set(1.95, 6.7, { sky: 'high' }), c = card(g); S.dark = 1; S.wide(true); S.par(S.fade(0, 2)); S.title('April 2015');
     const q = D.off(p, 0, 0, 0.6), a = V(0, 0, 0); chirp(14);
     yield* S.shot([D.off(p, -3.4, 9.5, 1.0), q.clone().add(V(0.8, 1.1, 0)), 40], [D.off(p, -0.8, 4.6, 0.9), q.clone().add(V(0.5, 0.35, 0)), 40], 6); S.title('');
     D.near(true); const cp = c.getWorldPosition(V(0, 0, 0)); yield* S.shot([D.off(p, 1.75, 1.0, 0.62), at(0, 0.72, 0.45), 40], [D.off(p, 0.55, 0.95, 0.72), at(0, 0.5, 0.6), 40], 4.5);
@@ -149,7 +149,7 @@ export function steps(D) {
 
   // ---- The meadow: last year's grass, three beakfuls on one long low pass. ----
   function* grass() {
-    set(3.95, 7.6); const places = [[-614, -17], [-596, -11], [-578, -15], [-562, -21], [-570, -31]], R = bird(), tufts = places.map(([x, z], i) => { const g = S.add(tuft(i)); g.position.copy(D.ground(x, z)); return g; }); let held = null, n = 0;
+    set(1.95, 7.6); const places = [[-614, -17], [-596, -11], [-578, -15], [-562, -21], [-570, -31]], R = bird(), tufts = places.map(([x, z], i) => { const g = S.add(tuft(i)); g.position.copy(D.ground(x, z)); return g; }); let held = null, n = 0;
     S.dark = 1; S.par(S.fade(0, 0.7));
     yield* fly(R, { from: D.ground(-627, -21, 1.4), yaw: 1.5, stops: places.map(([x, z], i) => ({ p: () => D.ground(x, z, 0.42), low: 0.24, r: 1, puff: 0xe0c98a, hit: () => { n++; held?.removeFromParent(); held = carry(R, straws(3 + n * 3)); tufts[i].bend = 1; } })), top: 7, v0: 6.2, soft: false, beak: true, during: dt => tufts.forEach((g, i) => { g.bend = lerp(g.bend ?? 0, 0, 1 - Math.exp(-dt * 1.5)); g.rotation.x = 0.05 * Math.sin(S.time * 2 + i) + 0.7 * g.bend; }) });
     yield* S.wait(0.25); yield* S.fade(1, 0.5); S.drop(R.root);
@@ -159,7 +159,7 @@ export function steps(D) {
 
   // ---- The trail: somebody goes by with a yellow end of tape loose from the bars. It would look good on her. ----
   function* tape() {
-    set(3.95, 9.2, { grown: 0.62, wind: 5 }); const way = []; for (let x = -709; x <= -519; x += 10) { const n = world.nearestPath(x, -37, q => (q.half ?? 1) >= 0.8)[1]; let z = -37, best = 99; if (n) for (let i = 0; i < n.pts.length; i += 2) { const d = Math.abs(n.pts[i] - x) + (Math.abs(n.pts[i + 1] + 37) > 20 ? 50 : 0); if (d < best) { best = d; z = n.pts[i + 1]; } } way.push([x, z]); }
+    set(1.95, 9.2, { grown: 0.62, wind: 5 }); const way = []; for (let x = -709; x <= -519; x += 10) { const n = world.nearestPath(x, -37, q => (q.half ?? 1) >= 0.8)[1]; let z = -37, best = 99; if (n) for (let i = 0; i < n.pts.length; i += 2) { const d = Math.abs(n.pts[i] - x) + (Math.abs(n.pts[i + 1] + 37) > 20 ? 50 : 0); if (d < best) { best = d; z = n.pts[i + 1]; } } way.push([x, z]); }
     const who = D.cyclist(RIDER, { ...BIKES.jo, paint: 'cream', seatbag: 'none' }), strip = ribbon(0.34), R = bird(); who.g.add(strip); strip.position.set(0.21, 0.93, 0.42); who.go(way, { v: 3.9, at: 26 }); who.v = 3.6; let mine = null, t = 0; const end = V(0, 0, 0);
     const tip = () => { who.g.updateMatrixWorld(true); return who.g.localToWorld(end.set(0.23, 1.0, 0.16)); };
     S.dark = 1; S.par(S.fade(0, 0.7)); S.par((function* () { while (true) { t += yield; strip.wave(t); mine?.wave(t, 1.3); } })());
@@ -171,7 +171,7 @@ export function steps(D) {
 
   // ---- The river: low over the water the whole way, for a beakful of the far bank. ----
   function* mud() {
-    set(3.98, 11, { grown: 0.92, tape: true, sky: 'fair' }); const R = bird(), line = [[-714, -80, 1.2], [-704, -93, 0.28], [-693, -94, 0.24], [-681, -94, 0.24], [-669, -94, 0.24], [-657, -93.5, 0.26]], bank = D.ground(-649.5, -89, 0.1); let wet = 0, spray = 0;
+    set(1.98, 11, { grown: 0.92, tape: true, sky: 'fair' }); const R = bird(), line = [[-714, -80, 1.2], [-704, -93, 0.28], [-693, -94, 0.24], [-681, -94, 0.24], [-669, -94, 0.24], [-657, -93.5, 0.26]], bank = D.ground(-649.5, -89, 0.1); let wet = 0, spray = 0;
     S.dark = 1; S.par(S.fade(0, 0.7));
     yield* fly(R, { from: D.ground(-716, -60, 4), yaw: 2.6, pitch: -0.2, v0: 7.4, keep: [-732, -628, -99, -40], top: 6, low: 0.16, soft: false, stops: [...line.map(([x, z, u]) => ({ p: () => above(x, z, u), r: 1.3, low: 0.14, puff: 0xdff1f5 })), { p: () => bank, r: 0.6, slow: true, low: 0.08, puff: 0x6a5238 }], during: (dt, F) => { const onW = world.surfaceAt(F.p.x, F.p.z) === 'water' && F.p.y - surf(F.p.x, F.p.z) < 0.42; if (onW && (spray -= dt) < 0) { spray = 0.1; ripple(F.p); wet++; if (wet % 5 === 0) sound.tone({ type: 'sine', freq: 900 + 500 * rand(), to: 400, len: 0.05, vol: 0.02 }); } } });
     yield* land(R, bank, 1.2, 0.5); S.par(S.shot([camP.clone(), bank.clone().add(V(0, 0.05, 0)), 44], [bank.clone().add(V(-0.5, 0.28, 0.6)), bank.clone().add(V(0, 0.06, 0)), 44], 1.6));
@@ -183,7 +183,7 @@ export function steps(D) {
   const EGGS = [[0, 0.02], [-0.0175, -0.011], [0.0175, -0.011]];
   // ---- A night in May: three eggs, and all the weather there is. Each gust, hold tight; between them, whichever egg has rolled is put back. ----
   function* storm() {
-    const { n: N, O } = set(4.35, 21.2, { sky: 'thunder', wind: 26, grown: 1, mud: 1, tape: true }), h = home(), R = bird(), eggs = EGGS.map(([x, z], i) => { const e = S.add(egg()); e.position.copy(h).add(V(x, -0.006, z)); e.rotation.set(1.2, i * 2.1, 0); return e; });
+    const { n: N, O } = set(2.35, 21.2, { sky: 'thunder', wind: 26, grown: 1, mud: 1, tape: true }), h = home(), R = bird(), eggs = EGGS.map(([x, z], i) => { const e = S.add(egg()); e.position.copy(h).add(V(x, -0.006, z)); e.rotation.set(1.2, i * 2.1, 0); return e; });
     // The dark is a real one: a little light of her own to see by.
     const glow = S.add(new THREE.PointLight(0xffe2b8, 0.55, 2.4, 1.6)); glow.position.copy(h).add(V(-0.35, 0.45, -0.5));
     const eye = h.clone().add(V(-0.42, 0.24, -0.6)), look = h.clone().add(V(0, 0.035, 0)); R.root.position.copy(h).add(V(0, 0.004, 0)); R.root.rotation.y = -2.1; let gust = 0, tight = 0, up = 0, dir = 1, shake = 0, roll = null, k = 0, warm = 0;
@@ -210,7 +210,7 @@ export function steps(D) {
 
   // ---- Three mouths. A worm at a time: listen for it, get hold, and pull. ----
   function* worms() {
-    const { n: N } = set(4.75, 8.4, { sky: 'fair', grown: 1, mud: 1, tape: true }), h = home(), kids = EGGS.map(([x, z], i) => { const c = S.add(chick(i)); c.position.copy(h).add(V(x * 1.35, -0.012, z * 1.35)); c.rotation.y = 3.6 + (i - 1) * 0.5; c.want = 0.4; c.up = 0; c.fed = 0; return c; });
+    const { n: N } = set(2.75, 8.4, { sky: 'fair', grown: 1, mud: 1, tape: true }), h = home(), kids = EGGS.map(([x, z], i) => { const c = S.add(chick(i)); c.position.copy(h).add(V(x * 1.35, -0.012, z * 1.35)); c.rotation.y = 3.6 + (i - 1) * 0.5; c.want = 0.4; c.up = 0; c.fed = 0; return c; });
     const alive = S.par((function* () { let t = 0; for (;;) { const dt = yield; t += dt; kids.forEach((c, i) => { c.up = lerp(c.up, c.want, 1 - Math.exp(-dt * 7)); c.pose({ up: c.up * (0.88 + 0.12 * Math.sin(t * 9 + i * 2)), open: c.up > 0.45 ? 0.85 + 0.15 * Math.sin(t * 13 + i) : 0.05, turn: 0.25 * Math.sin(t * 3 + i * 2), age: 0.25 + 0.25 * c.fed }); }); } })());
     const field = [[-633, -9.6], [-627.5, -10.4], [-635, -12.4]];
     for (let r = 0; r < 3; r++) {
@@ -245,7 +245,7 @@ export function steps(D) {
 
   // ---- June: out of the nest, one, two. Then the last one. ----
   function* fledge() {
-    set(5.35, 7.8, { grown: 0.9, mud: 1, tape: true, sky: 'fair' }); const h = home(), kids = [0, 1, 2].map(() => bird({ young: true })), M = bird(), rim = i => h.clone().add(V([-0.055, 0.01, 0.055][i], 0.036, [-0.02, -0.055, -0.01][i])), stand = at(0, -0.3, 0.952);
+    set(3.35, 7.8, { grown: 0.9, mud: 1, tape: true, sky: 'fair' }); const h = home(), kids = [0, 1, 2].map(() => bird({ young: true })), M = bird(), rim = i => h.clone().add(V([-0.055, 0.01, 0.055][i], 0.036, [-0.02, -0.055, -0.01][i])), stand = at(0, -0.3, 0.952);
     kids.forEach((k, i) => { k.root.scale.setScalar(0.84); k.root.position.copy(rim(i)); k.root.rotation.y = PI + [0.5, 0.1, -0.4][i]; sit(k); }); M.root.position.copy(stand); M.root.rotation.y = D.toward(stand.x, stand.z, h.x, h.z); const m = sit(M);
     const eye = D.off(p, 0.02, 1.45, 1.22), mid1 = at(0, 0.1, 0.9); D.near(true); S.look(eye, mid1, 44); S.dark = 1; S.par(S.fade(0, 0.9)); yield* S.wait(1.6);
     const call = function* () { S.hint(S.btn('go', '')); while (!input.press) yield; S.hint(); chirp(1); m.open = 0.8; S.par((function* () { yield* S.wait(0.8); m.open = 0; })()); yield* S.wait(0.7); };
@@ -269,7 +269,7 @@ export function steps(D) {
 
   // ---- All four, down the river and through the covered bridge. The third one is in front. ----
   function* river() {
-    set(5.4, 18.9, { grown: 0.85, mud: 1, tape: true, sky: 'high', wind: 2 }); const R = bird({ young: true }), pals = [bird(), bird({ young: true }), bird({ young: true })], trail = [], c = V(0, 0, 0); R.root.scale.setScalar(0.86); pals[1].root.scale.setScalar(0.86); pals[2].root.scale.setScalar(0.86);
+    set(3.4, 18.9, { grown: 0.85, mud: 1, tape: true, sky: 'high', wind: 2 }); const R = bird({ young: true }), pals = [bird(), bird({ young: true }), bird({ young: true })], trail = [], c = V(0, 0, 0); R.root.scale.setScalar(0.86); pals[1].root.scale.setScalar(0.86); pals[2].root.scale.setScalar(0.86);
     const way = P.flight, last = way[way.length - 1]; S.dark = 1; S.par(S.fade(0, 0.9)); let sang = 0;
     yield* fly(R, { from: D.ground(-636, -14, 2.4), yaw: 2.5, pitch: 0.1, v0: 8.4, top: 16, keep: [-744, -500, -205, 25], stops: way.map(([x, z, u, r]) => ({ p: () => above(x, z, u), r: r ?? 1.7, puff: 0xffe9b8 })), low: 0.3, during: (dt, F) => {
       trail.unshift([F.p.clone(), F.yaw, F.roll, F.pitch]); if (trail.length > 90) trail.pop();
@@ -281,14 +281,14 @@ export function steps(D) {
 
   // ---- An empty nest, and the years going over it. ----
   function* empty() {
-    const { O, n: N, g } = set(8.4, 16.5, { sky: 'fair', grown: 0.7, mud: 1, tape: true, last: 'foot', wind: 4 }), c = card(g), eye = D.off(p, -1.9, 3.4, 1.15), look = at(0, 0.18, 0.72);
-    const kinds = [['bare', 0.1], ['blossom', 4.2], ['leaf', 6], ['fall', 9.6]], sets = Object.fromEntries(kinds.map(([k, m]) => { const o = orchard({ year: 2015, month: m }); o.visible = k === 'fall'; S.add(o); return [k, o]; })); O.visible = false;
-    const old = orchard({ year: 2026, month: 9.6 }); old.visible = false; S.add(old); S.dark = 1; S.wide(true); S.look(eye, look, 40); S.par(S.fade(0, 1.4)); yield* S.wait(3);
+    const { O, n: N, g } = set(6.4, 16.5, { sky: 'fair', grown: 0.7, mud: 1, tape: true, last: 'foot', wind: 4 }), c = card(g), eye = D.off(p, -1.9, 3.4, 1.15), look = at(0, 0.18, 0.72);
+    const kinds = [['bare', 10.1], ['blossom', 2.2], ['leaf', 4], ['fall', 7.6]], sets = Object.fromEntries(kinds.map(([k, m]) => { const o = orchard({ year: 2015, month: m }); o.visible = k === 'fall'; S.add(o); return [k, o]; })); O.visible = false;
+    const old = orchard({ year: 2026, month: 7.6 }); old.visible = false; S.add(old); S.dark = 1; S.wide(true); S.look(eye, look, 40); S.par(S.fade(0, 1.4)); yield* S.wait(3);
     let last = 'fall'; const show = k => { if (k === last) return; for (const [n, o] of Object.entries(sets)) o.visible = n === k; last = k; };
     // The land is dressed again a few times a second: a month at a time is as fast as anybody can see.
-    let m = 8.4, was = 8.4, t = 0, due = 0; const years = 4.1;
-    for (let gone = 0; gone < years * 12 + 1.2;) { const dt = yield; t += dt; const v = 7 * clamp(t / 3.5) * clamp((years * 12 + 2.4 - gone) * 0.3); gone += v * dt; if ((due -= dt) < 0) { due = 0.12; was = m; m = (8.4 + gone) % 12; if (m < was) N.grow(Math.max(0.12, 0.6 - 0.12 * gone / 12)); D.host.month(m); show(m < 3.4 || m > 10.1 ? 'bare' : m < 4.7 ? 'blossom' : m < 8.6 ? 'leaf' : 'fall'); } S.look(eye.clone().add(V(0, 0.02 * Math.sin(t), 0)), look, 40 - 3 * clamp(gone / 48)); }
-    D.host.month(9.6); show('fall'); yield* S.fade(1, 0.5); for (const o of Object.values(sets)) o.visible = false; old.visible = true; N.grow(0.1); clock(12.6); D.sky('fair', { wind: 3 }); S.par(S.fade(0, 1)); D.near(true); const cp = c.getWorldPosition(V(0, 0, 0)), over = cp.clone().add(V(0, 0.13, 0)); S.title('October'); yield* S.shot([V(cp.x - 0.5, cp.y + 0.3, cp.z - 1.4), over, 40], [V(cp.x - 0.1, cp.y + 0.12, cp.z - 0.72), over, 40], 4.5); S.title('');
+    let m = 6.4, was = 6.4, t = 0, due = 0; const years = 4.1;
+    for (let gone = 0; gone < years * 12 + 1.2;) { const dt = yield; t += dt; const v = 7 * clamp(t / 3.5) * clamp((years * 12 + 2.4 - gone) * 0.3); gone += v * dt; if ((due -= dt) < 0) { due = 0.12; was = m; m = (6.4 + gone) % 12; if (m < was) N.grow(Math.max(0.12, 0.6 - 0.12 * gone / 12)); D.host.month(m); show(m < 1.4 || m > 8.1 ? 'bare' : m < 2.7 ? 'blossom' : m < 6.4 ? 'leaf' : 'fall'); } S.look(eye.clone().add(V(0, 0.02 * Math.sin(t), 0)), look, 40 - 3 * clamp(gone / 48)); }
+    D.host.month(7.6); show('fall'); yield* S.fade(1, 0.5); for (const o of Object.values(sets)) o.visible = false; old.visible = true; N.grow(0.1); clock(12.6); D.sky('fair', { wind: 3 }); S.par(S.fade(0, 1)); D.near(true); const cp = c.getWorldPosition(V(0, 0, 0)), over = cp.clone().add(V(0, 0.13, 0)); S.title('October'); yield* S.shot([V(cp.x - 0.5, cp.y + 0.3, cp.z - 1.4), over, 40], [V(cp.x - 0.1, cp.y + 0.12, cp.z - 0.72), over, 40], 4.5); S.title('');
     // Somebody's feet, in dry leaves. They stop.
     for (let i = 0; i < 7; i++) { sound.footstep('grass'); yield* S.wait(0.55); } yield* S.wait(0.9); yield* S.fade(1, 1.2); quiet();
   }

@@ -19,7 +19,7 @@ export const STRANGER = wear({ top: 'wool-jersey', bottoms: 'jeans-rolled', shoe
 // Her little brother's: a small one with a long seat and high bars.
 const KIDS = { ...BIKES.shop, frame: 'schwinn-crisscross-94', bars: 'nitto-b352-albatross', cargo: 'none' };
 
-const JUNE = 5.3, HOLD = 'J';
+const JUNE = 3.3, HOLD = 'J';
 export const rider = { who: JO, bike: BIKES.shop, mark: null };
 export const start = D => D.P.gate;
 

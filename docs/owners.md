@@ -123,6 +123,7 @@ The bike has stood against an apple tree since 2007 (`orchard.js`; its place is 
   her, forward dives and gains speed, back swoops up and spends it. A change to how the glider flies changes her too. What is hers besides: she holds her height hands off, goes on climbing slowly while the stick is back, and a press is a burst of wings.
   Left alone, or 7 s after the last light, she makes for the next by herself, and close to one she helps. She cannot crash and nothing can be failed. The numbers are guesses, not felt by Finn. `D.bird` is her, for tests.
 - The bike comes out of it with a foot scratched under the cranks (`foot` in `marks.js`). The nest stays, with a strand of the tape in it, and is there in 2026.
+- **Her months were two late until 2027-01-01** (so were chapters one and seven): they had been counted from January, and `host.month` counts from March. April 2015 was the end of June, the orchard in blossom with the woods in full leaf; October 2026 was December, bare with snow on it. Now the tree (`dressOf` in `orchard.js`) and the land go by the same count.
 - In the last step the month changes about eight times a second, not every frame: every frame is far too much for the land to be dressed again.
 
 ## Chapter seven: you, October 2026 (2026-12-25; all of it Claude's)

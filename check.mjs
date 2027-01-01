@@ -11701,6 +11701,13 @@ if (!process.env.MAP) { // The suitcase (docs/four-ten.md): every thing with a s
   if (bad.length) fail.push(`The suitcase: ${bad.slice(0, 6).join('; ')}`);
   console.log(`\nThe suitcase: ${C.THINGS.length} things, ${chapters} chapters to be had from it`);
 }
+if (!process.env.MAP) { // Months are counted from March (seasons.js). Three chapters of Seven Owners once counted from January and were two months late: a number that is called after a month has to be in it.
+  const fs = await import('node:fs'), { monthFor } = await import('./src/seasons.js'), dir = new URL('./src/', import.meta.url), M = ['MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB']; let n = 0;
+  for (const f of fs.readdirSync(dir, { recursive: true })) if (f.endsWith('.js')) for (const [all, m, at] of fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/\b(MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|JAN|FEB)(?:CH|IL|E|Y|UST|T|TEMBER|OBER|EMBER|UARY|RUARY)?\d* = (\d+(?:\.\d+)?)\b/g)) { n++; expect(M[Math.floor(+at) % 12] === m, `${f}: ${all}, and ${at} months from March is ${M[Math.floor(+at) % 12]}`); }
+  expect(n > 20, `only ${n} months by name were found in src/`);
+  expect(monthFor([3, 5.5], 4) === null && monthFor([3, 5.5], 8) === 5.5 && monthFor([3, 5.5], 10.5) === 3 && monthFor([3, 5.5], 0.5) === 3 && monthFor(undefined, 9) === null, 'a scene that can only be in some months is given the nearest of them');
+  console.log(`\n${n} months by name in the stories, each the month it says.`);
+}
 { // Seven Owners (docs/owners.md): its tables hold what its chapters have; its bikes are built of what they say; and on each island a chapter is on, its ways can be ridden.
   const { OWNERS, OWNERS_STEPS, OWNERS_WRITES } = await import('./src/owners/story.js'), { OWNERS_PLACES } = await import('./src/owners/places.js'), { NEW, BIKES } = await import('./src/owners/bike.js');
   const { OWNERS_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = []; let ways = 0, far = 0;

@@ -96,3 +96,6 @@ export function news(before, now, C = null) {
   if (before.leaves > 0.5 && now.leaves <= 0.5) return 'Most of the leaves are down.';
   return null;
 }
+// A scene of the repairs (moments.js) that can't be in every month says which it can (`months: [from, to]`, as state.year counts them, March 0): fireflies, or a boat where there would be ice. Played outside them, it is given the nearest
+// one that will do, and the calendar is where it was when it is over. null: the month it is will do.
+export const monthFor = (months, year) => { if (!months || year >= months[0] && year <= months[1]) return null; const off = m => { const d = Math.abs(m - year) % 12; return Math.min(d, 12 - d); }; return off(months[0]) < off(months[1]) ? months[0] : months[1]; };

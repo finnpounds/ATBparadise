@@ -9,7 +9,7 @@ export const rider = { who: YOU, bike: null, mark: null };
 export const start = D => D.P.gate;
 
 export function steps(D) {
-  const { S, V, lerp, clamp, ease, sound, height } = D, Q = rails(D, { month: 1.8, sky: 'clear', wind: 1 }), { lines, spot, lay, body } = Q;
+  const { S, V, lerp, clamp, ease, sound, height } = D, Q = rails(D, { month: 2.7, sky: 'clear', wind: 1 }), { lines, spot, lay, body } = Q;
   const lamps = (H, k = () => 1) => { H.plate.lamp(1); return Q.light(v => v.copy(H.at(1.0, 3.2)), () => 0.75 * k(), WHITE); };
 
   // ---- Quarter past eight, the other one. ----
