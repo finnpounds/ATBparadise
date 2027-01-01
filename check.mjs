@@ -955,7 +955,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (const g of PARTS.drivetrain) {
     for (const [slot, id] of Object.entries(g.parts)) expect(PARTS[slot].some(p => p.id === id), `${title(g)} lists an unknown ${slot}: ${id}`);
     // The 1992 XTR group was sold past its rear derailleur's 33T capacity: the chain sags in small-small.
-    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')) && !n.startsWith('Fixed gear: no coasting') && !(/friction/.test(g.name) && n.startsWith('Friction shifting')));
+    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && /hangs a little loose/.test(n)) && !n.startsWith('Fixed gear: no coasting') && !(/friction/.test(g.name) && n.startsWith('Friction shifting')));
     expect(!notes.length, `${title(g)} doesn't work as a group: ${notes.join('; ')}`);
   }
   for (const name in PRESETS) {
@@ -999,6 +999,14 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     expect(gears(lone).gears === 3 && gears({ ...lone, frontMech: 'shimano-deore-m6025-fd', cranks: 'shimano-deore-m6000-2x-cranks' }).gears === 2, `3x1 and 2x1 with a derailleur for the slack: ${gears(lone).gears}, ${gears(lone).notes}`);
     expect(gears({ ...lone, rearMech: 'surly-singleator' }).gears === 1 && gears({ ...lone, rearMech: 'paul-melvin' }).gears >= 2, 'a one-ring tensioner takes up a triple, or the Melvin none');
     expect(says({ ...eleven, shifters: 'shimano-deore-m6000-shifters' }, /10-speed|clicks between cogs/) && says({ ...eleven, rearMech: 'shimano-105-r7000-rd', shifters: 'shimano-xt-m8000-shifters' }, /./), 'the wrong clicks go unsaid');
+    // Cassettes and derailleurs a little freer (Finn, 2027-01-01: "more comparability ... but not too much more"): mountain clicks mix one generation over, and a cog 4 teeth past the limit is reached; 10 with 12, other makers and 6 teeth are not.
+    {
+      const { samePull, PAST } = await import('./src/catalogue.js'), bad = /between cogs|can't reach/, twelve = 'shimano-deore-m6100-rd', P = (s, id) => PARTS[s].find(p => p.id === id);
+      expect(!says({ ...eleven, rearMech: twelve }, bad) && !says({ ...eleven, rearMech: 'shimano-deore-m6000-rd' }, bad), '11-speed clicks should work a 10- or 12-speed mountain derailleur');
+      expect(!samePull('dynasys', 'shimano12') && !samePull('shimano12', 'knurl12') && !samePull('shimano', 'dynasys') && !samePull('road11', 'dynasys11') && samePull('sram', 'sram'), 'clicks that do not go together mix');
+      const reach = (rd, k) => gearing({ ...resolve(STOCK), rearMech: P('rearMech', rd), cassette: P('cassette', k) }).notes.some(n => /can't reach/.test(n));
+      expect(PAST === 4 && !reach('shimano-xt-m735-rd', 'shimano-hg-9-11-34') && reach('shimano-xt-m735-rd', 'manyhands-11-36'), 'a derailleur should reach 4 teeth past its limit and no more');
+    }
     expect(says({ shifters: 'shimano-xt-m737-shifters' }, /nearly the same/) && gears({ shifters: 'shimano-xt-m737-shifters' }).shift < gears({ shifters: 'shimano-xt-m735-shifters' }).shift, '8-speed clicks on 7 cogs should nearly work');
     expect(no('cassette', 'shimano-105-r7000-11-30', { hubs: 'shimano-fh-m950' }) && !no('cassette', 'shimano-105-r7000-11-32', { hubs: 'shimano-fh-m950' }) && !no('cassette', 'shimano-105-r7000-11-30', { hubs: 'shimano-fh-cx75' }), 'road 11-speed cassettes and the hubs they go on');
     expect(no('rearMech', 'shimano-lx-m550-rd', { frame: 'surly-steamroller' }) && normalise({ ...STOCK, frame: 'surly-steamroller' }).rearMech === 'none', 'a track frame took a rear derailleur');
@@ -1345,6 +1353,10 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(rim[1] - rim[0] > 2 * (dsc[1] - dsc[0]) && dsc[1] < rim[1], 'disc brakes should keep their bite in the wet and rim brakes lose it');
   const bent = tuneFor(disc, { true: 0.5 });
   expect(bent.rub === 0 && !bent.squeal, 'a wheel out of true should not rub a disc brake');
+  {   // More chain than the rear derailleur is rated for (Finn, 2027-01-01: "a little excessive, I think, for an error"): it goes on, keeps every gear and its shifting, and the shop has nothing against it.
+    const { doing } = await import('./src/goeson.js'), b = normalise({ ...STOCK, rearMech: 'shimano-xtr-m900-rd' }), g = gearing(resolve(b)), loose = g.notes.find(n => /hangs a little loose/.test(n)), was = gearing(resolve(STOCK));
+    expect(loose && b.rearMech === 'shimano-xtr-m900-rd' && !why('rearMech', part('rearMech', b.rearMech), STOCK) && g.rings.length * g.cogs.length === was.rings.length * was.cogs.length && !doing(STOCK, 'rearMech', b.rearMech, () => true).but, `a derailleur short of capacity is more than a quiet note: ${g.notes}`);
+  }
   const twoBy = gearing(resolve({ ...STOCK, ...unpack('shimano-xt-m8000-2x'), hubs: 'shimano-fh-m950' }));
   console.log(`  Deore XT M8000 2×11 on the stock bike: ${twoBy.rings.join('/')} × ${twoBy.cogs.length} cogs; on 3× thumb shifters: ${gearing(resolve({ ...STOCK, cranks: 'sugino-ox601d' })).rings.join('/')}`);
   expect(twoBy.rings.length === 2 && twoBy.cogs.length === 11 && !twoBy.notes.length, 'a 2x group does not shift both rings');
@@ -1359,8 +1371,13 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     const fits = (r, c) => !why('rings', part('rings', r), { ...STOCK, cranks: c }), pairs = [['kitamori-long-grass-32', 'shimano-deore-m6100-cranks', true], ['kitamori-long-grass-32', 'sram-gx-eagle-cranks', false], ['violet-moons-threebolt-34', 'sram-gx-eagle-cranks', true],
       ['violet-moons-threebolt-34', 'race-face-turbine-cinch', false], ['koronka-lace-timber-32', 'race-face-turbine-cinch', true], ['kitamori-long-grass-32', 'middleburn-rs7', false], ['kitamori-long-grass-104-36', 'middleburn-rs7', true], ['kitamori-long-grass-104-36', 'shimano-deore-m6100-cranks', false], ['kitamori-long-grass-32', 'hope-evo-cranks', false]];
     for (const [r, c, yes] of pairs) expect(fits(r, c) === yes, `${r} ${yes ? 'should go' : 'should not go'} on ${c}`);
-    let on = 0; for (const c of PARTS.cranks) for (const r of PARTS.rings) if (r.id !== 'none' && !why('rings', r, { ...STOCK, cranks: c.id })) { on++; expect(!!r.spline === !!c.direct && (!r.spline || r.spline === c.spline), `${title(r)} goes on ${title(c)}, which is the other kind`); }
+    let on = 0; for (const c of PARTS.cranks) for (const r of PARTS.rings) if (r.id !== 'none' && !why('rings', r, { ...STOCK, cranks: c.id })) { on++; expect(r.mount && r.mount === c.spline || !!r.spline === !!c.direct && (!r.spline || r.spline === c.spline), `${title(r)} goes on ${title(c)}, which is the other kind`); }
     const bare = resolve(normalise({ ...STOCK, cranks: 'shimano-deore-m6100-cranks', rings: 'kitamori-long-grass-34' })); expect(bare.cranks.rings.join() === '34', 'a swapped direct mount ring does not change the gearing');
+    // A maker's chainrings go on its own cranks (Finn, 2027-01-01: "The whetstone cranks should just be compatible with whetstone chain rings as well"): every Whetstone ring on every Whetstone crank, and for anybody else at least one on one.
+    const made = (slot, by) => PARTS[slot].filter(p => p.by === by), on1 = (r, c) => !why('rings', r, { ...STOCK, cranks: c.id });
+    for (const c of made('cranks', 'whetstone')) for (const r of made('rings', 'whetstone')) { expect(on1(r, c), `${title(r)} should go on ${title(c)}`); expect(resolve(normalise({ ...STOCK, cranks: c.id, rings: r.id })).cranks.rings.join() === r.teeth.join(), `${title(r)} does not stay on ${title(c)}`); }
+    expect(!fits('stridsland-nw-104-32', 'white-industries-mr30') && !fits('kitamori-long-grass-32', 'white-industries-mr30'), 'only Whetstone rings come with the spider for its cranks');
+    for (const by of new Set(PARTS.rings.map(r => r.by))) if (by && made('cranks', by).length) expect(made('cranks', by).some(c => made('rings', by).some(r => on1(r, c))), `none of the chainrings by ${by} goes on any of its own cranks`);
     console.log(`  ${on} pairs of crankset and chainring go together, the direct mount ones each on their own kind only`);
   }
   for (const r of PARTS.rings) if (r.id !== 'none' && !r.base) expect(PARTS.cranks.some(c => !why('rings', r, { ...STOCK, cranks: c.id })), `no crank takes the ${title(r)}`);
