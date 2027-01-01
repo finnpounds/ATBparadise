@@ -99,7 +99,7 @@ export const NOTES = {
   'nights.sunrise': R('Home through the pothole before the sun dries it.'),
   'arrive.old': R('Wet again. You write what you know on the last page. The train stops at Wrenchberg.', '', '', ['BOOK2.last']),
   'wren.rain': R('Rain, night, and one puddle with summer in it. Edie steps in it and gets a wet foot.', 'not everybody gets in; Edie walks you, all the way, to bed.'),
-  'wren.snow': R('It has snowed. Edie wants the lifts fixed and you want a welder. A trade.', '“We fixed the sleds.”', '', ['LIST3.rows']),
+  'wren.snow': R('It has snowed. Edie wants the lifts fixed and you want a welder. A trade.', '“I’ll fix it.”', '', ['LIST3.rows']),
   'wren.out': R('Down to the lake, to a motor that hums.'),
   'wren.hum': R('The puddle by the motor has no bottom for you, who said you’d fix it. It has for Edie. You open the motor and take out a gear with a cracked tooth.', 'the rule, seen before it is said (slope.glove).'),
   'wren.carry': R('Up the river to the ironworks, with the gear.'),
