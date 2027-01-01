@@ -158,6 +158,8 @@ export function turn(H) {
 }
 // The later legs' jobs, and where each wants you now.
 export const LATER = [...two.JOBS2, ...three.JOBS3, ...four.JOBS4], aim = (j, H) => (four.JOBS4.includes(j) ? four : three.JOBS3.includes(j) ? three : two).aim(j, H);
+// A job is done, and true the first time only: what it pays hangs on this (Finn, 2027-01-01, suddenly with 3,000 caps: the kite was asking on every frame of its own scene).
+export function finish(H, id) { if (H.jobs[id] === 'done') return false; H.jobs[id] = 'done'; return true; }
 export function borrow(state, who) { const H = state.hurry; H.mine = structuredClone(state.build); H.lent = who; state.build = structuredClone(bikeOf(H, who).build); }
 export function giveBack(state) { const H = state.hurry; if (!H.lent) return null; const who = H.lent; state.build = H.mine; H.mine = H.lent = null; return who; }
 export const nameOf = (s, id) => title(PARTS[s].find(p => p.id === id));

@@ -6,7 +6,7 @@ import { createReach, VIEWS, UNIT, BASE } from './reach.js';
 import { createGaps, groundMaterial, layersFor } from './groundlook.js';
 import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
-import { createBike, RESERVE, SQUARE } from './physics.js';
+import { barsFree, createBike, RESERVE, SQUARE } from './physics.js';
 import { createRiding, FP } from './riding.js';
 import { createGearDial, hint, HARDER, EASIER } from './geardial.js';
 import { createRideHands, createRumble } from './ridehands.js';
@@ -5718,12 +5718,13 @@ function readPad() {
   }
   // Triangle: going, a foot down at once. Stopped or slow, a tap is the action button and held (0.25 s) it walks the bike.
   // A tap never gives up a race: that stays on the d-pad. In a lift's station it is the lift, a sprint running or not.
-  const tri = B(3) > 0.5 && !mounted.up(), triNow = performance.now();
+  // With the front wheel up it is a barspin, at any speed, and none of these (barsFree, physics.js).
+  const tri = B(3) > 0.5 && !mounted.up(), triNow = performance.now(), spin = !activities.busy() && !gearLoose() && barsFree(bike);
   // Twice within 0.35 s while rolling (up to a jog's pace and a bit): off the bike and running, the first tap's foot already down.
-  if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && stepOff()) { triWas = tri; triAt = 0; return null; }
+  if (tri && !triWas && !spin && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && stepOff()) { triWas = tri; triAt = 0; return null; }
   // On a board or skis there is nothing to walk: tapped, △ gets you off, rolling too, and held it does with a lift beside you.
   if (tri && triWas && triOff && triNow - triAt > 250) { triOff = false; if (!busy && !settings.isOpen() && stepOff()) { triWas = tri; triAt = 0; return null; } }
-  if (tri && !triWas) { triOff = gearLoose(); triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && (Math.hypot(bike.vx, bike.vz) < 2.5 || triOff || rollingOffer()); }
+  if (tri && !triWas) { triOff = gearLoose(); triAt = spin ? 0 : triNow; triSlow = !spin && !busy && !settings.isOpen() && !bike.walking && (Math.hypot(bike.vx, bike.vz) < 2.5 || triOff || rollingOffer()); }
   if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || overSprint()) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
   if (nav.square && !busy && !settings.isOpen() && atCounter()) { nav.square = false; intoShop(); }   // Square at a counter: the shop
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
