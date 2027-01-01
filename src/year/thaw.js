@@ -12,6 +12,7 @@ import { phoneBox, outOf } from './phone.js';
 import { wear, SOMEBODY, BIKE } from '../water/kit.js';
 import { flood as sheet, only } from './flood.js';
 import { workGlove } from '../water/things.js';
+import { tagged } from './glove.js';
 import { BELOW, MIRROR } from '../looks.js';
 import { LIGHT, setFires } from '../sky.js';
 import { PLACES, SPOTS, SEATS, FIRE, put } from '../lastchair.js';
@@ -103,7 +104,7 @@ export function steps(D) {
   // ---- She looks down, and there you are. ----
   function* two() {
     const A = flood({ hour: 22, lit: 3.4, glow: 0xffd9a8, tint: [0.7, 0.68, 0.72] }), Q0 = A.Q; party(A); D.show('none'); const [x, z, yaw] = END, q = set(D, K, { x, z }, { exact: true, yaw }), w = q.at(0, 1.15), her = only(D.folk(SOMEBODY, w.x, w.z, q.yaw + PI)), k = q.at(0.9, 1.5), bike = D.cyclist(SOMEBODY, BIKE); her.y = LEVEL + 0.01; Object.assign(bike, { x: k.x, z: k.z, heading: q.yaw + 1.2, v: 0 }); only(bike); bike.g.visible = false;
- const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.5, pitch: -0.5, turn: [0.5, 0.35], fov: 54 }), arm = K.hand(SKIN), G = workGlove(WREN), at = V(w.x, LEVEL - 0.95, w.z), hers = only(S.add(workGlove(WREN, -1))), hv = V(0, 0, 0); K.eyes(E, 0.6); G.scale.setScalar(1.2); hers.scale.setScalar(1.9); S.add(G); G.visible = false;
+ const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.5, pitch: -0.5, turn: [0.5, 0.35], fov: 54 }), arm = K.hand(SKIN), G = tagged(), at = V(w.x, LEVEL - 0.95, w.z), hers = only(S.add(workGlove(WREN, -1))), hv = V(0, 0, 0); K.eyes(E, 0.6); G.scale.setScalar(1.2); hers.scale.setScalar(1.9); S.add(G); G.visible = false;
     S.par((function* () { for (;;) { yield; her.hand(1, hv); hers.position.copy(hv).y -= 0.05; hers.rotation.set(her.want.hands ? 0 : PI, her.want.face, 0); her.see(V(E.at.x, 2 * LEVEL - E.at.y, E.at.z)); } })());
     yield* S.fade(0, 0.8); E.still = true; yield* Q0.move(E, { ...q.at(0, 0.1), y: LEVEL + 1.05 }, at, 1.6, 46); yield* S.wait(1.6); her.do('wave'); yield* S.wait(1.4);
     // You hold up her glove. She has the other one on.
