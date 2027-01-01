@@ -68,7 +68,15 @@ const BOARD = { id: 'board', name: 'Board', icon: '🛹', color: '#3ba7c9', magi
   { id: 'grind', name: 'Ten grinds', say: 'Slide ten rails or ledges', needs: ['hover'], got: s => [deck(s, 'grinds'), 10], flick: 1, gives: 'Fall from anything and your board is under your feet, and the drop turns into speed', how: (p, t) => `On foot in the air, ${p ? '✕' : t ? 'Hop' : 'Space'} again` },
   { id: 'more', name: 'Forty tricks', say: 'Land 40 of them, all told', needs: ['hover'], got: s => [deck(s, 'tricks'), 40] },
   { id: 'faster', name: '35 mph', say: 'Reach 35 mph on a board', needs: ['hover'], got: s => [mph(deck(s, 'top')), 35], unit: 'mph' },
+  // How hard you push (Finn, 2026-12-31: "upgrades in the skill tree for like push strength"). What each is worth is LEGS, below; how many pushes, a guess.
+  { id: 'push1', name: 'Push harder', say: 'Push 50 times, on any board', needs: ['roll'], got: s => [deck(s, 'pushes'), 50], flick: 1, gives: 'A stronger push: up to speed sooner, and uphill easier', how: p => `Keep ${p ? '✕' : 'the push'} held` },
+  { id: 'push2', name: 'Strong legs', say: 'Push 200 times in all', needs: ['push1'], got: s => [deck(s, 'pushes'), 200], flick: 1, gives: 'Stronger again, and a little faster flat out' },
+  { id: 'push3', name: 'Push like a pro', say: 'Push 500 times in all', needs: ['push2'], got: s => [deck(s, 'pushes'), 500], flick: 1, gives: 'Half as hard again as you began: two pushes to 20 mph' },
   { id: 'boost', with: 'hover', name: 'It flies', say: 'Light the three under it', needs: ['grind', 'more', 'faster'], got: () => [1, 1], flick: 1, gives: 'Hovering, a held push goes on pushing, uphill too, with every color behind you', how: (p, t) => `Hold ${p ? '✕' : t ? 'Push' : 'Space'}` } ] };
+
+// What your legs are worth: [how hard a push is, how much faster it still helps], shares of what you began with, by the farthest step that is on. (Guesses.)
+const LEGS = { board: [null, [1.17, 1.03], [1.33, 1.06], [1.5, 1.1]], ski: [null, [1.25, 1.08], [1.5, 1.16]] };
+export const pushLegs = (s, id) => LEGS[id].findLast((l, n) => l && uses(s, id, `push${n}`)) ?? null;
 
 // The skis' (skiing.js, skiMagic.js). The tricks and the air are counted from 2026-12-28 on, so an old save begins those two at nothing.
 const slope = (s, k) => s.ski?.[k] ?? 0, named = s => Object.keys(s.ski?.best ?? {}).length;
@@ -81,6 +89,8 @@ const SKI = { id: 'ski', name: 'Skis', icon: '⛷️', color: '#6fb7e8', magic: 
   { id: 'faster', name: '45 mph', say: 'Reach 45 mph in a run', needs: ['snow'], got: s => [mph(slope(s, 'top')), 45], unit: 'mph' },
   { id: 'eight', name: 'Eight trails', say: 'Ski eight named trails, top to bottom', needs: ['snow'], got: s => [named(s), 8] },
   { id: 'tricks', name: 'Fifteen tricks', say: 'Land 15 spins, flips, grabs or butters', needs: ['snow'], got: s => [slope(s, 'tricks'), 15] },
+  { id: 'push1', name: 'Longer strides', say: 'Skate 100 strides on your skis', needs: ['run'], got: s => [slope(s, 'strides'), 100], flick: 1, gives: 'A stronger stride on the flat and uphill', how: (p, t) => `${p ? 'R2' : t ? 'The stick up' : 'W'} where it is flat` },
+  { id: 'push2', name: 'Skate like a racer', say: 'Skate 400 strides in all', needs: ['push1'], got: s => [slope(s, 'strides'), 400], flick: 1, gives: 'Stronger again, and faster flat out' },
   { id: 'float', name: 'Come down like snow', say: 'Light the three under it', needs: ['faster', 'eight', 'tricks'], got: () => [1, 1], flick: 1, gives: 'In the air, you float down as slowly as a flake', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held once you’re falling` } ] };
 
 // The kendama's (Finn, 2026-12-28: "for kendama no moshikame. more skills even. cool abilities"), off the goals the kendama already keeps. What it unlocks is

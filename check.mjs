@@ -1769,6 +1769,22 @@ console.log('\nRiding moves on flat pavement:');
   expect(seen.slice(-3).join() === 'map,isles,roll' && seen.length === after && !seen.includes('jobs'), 'a line about a screen comes back once it has been opened, or never comes');
 }
 
+// Learning a thing by doing it (coach.js): one control at a time, each in the words of what you hold, up till it is done, never for something already known, and let be after a few goes.
+{
+  const { createCoach, coachSeeds, COACH, TIMES, firstRide, marked } = await import('./src/coach.js'), { LESSONS } = await import('./src/story.js'), { MOVES } = await import('./src/moves.js');
+  const still = { skate: 0, lean: 0, swing: 0, wedge: 0, tuck: 0, grounded: true }, doing = { go: { skate: 1 }, turn: { lean: 0.4 }, stop: { swing: 1.3 }, tuck: { tuck: 1 }, jump: { grounded: false, popped: true }, slide: { swing: 0.5 }, butter: { press: { over: false } } };
+  const ride = (knows, told, secs, good, quiet = true) => { const coach = createCoach({ knows: () => knows, told: () => told }), seen = []; let was = '', s = still, v = 0; for (let t = 0; t < secs; t += DT) { const c = coach(DT, 'ski', { s, v, pad: true, canSwap: true, swap: good && was === 'swap' }, quiet); if (c && !c.done && c.line.id !== was) seen.push(was = c.line.id); if (!c) was = ''; s = good && c && !c.done ? { ...still, ...doing[c.line.id] } : still; v = Math.min(9, v + DT); } return seen; };
+  const K = {}, T = {}, one = ride(K, T, 200, true), two = ride(K, T, 200, true), three = ride(K, T, 200, true), alone = {}, lazy = [1, 2, 3, 4, 5].map(() => ride({}, alone, 300, false)).flat(), loud = ride({}, {}, 60, true, false);
+  console.log(`  learning to ski: ${one.join(', ')}; then ${two.join(', ')}`);
+  expect([...one, ...two].join() === COACH.ski.map(l => l.id).filter(i => i !== 'slide').join() && one.length === 4 && !three.length && !loud.length, 'the ski lines do not come one at a time (a stop is a slide too, so that one is known by then), or come back once done, or come over somebody talking');
+  expect(Math.max(...COACH.ski.map(l => lazy.filter(i => i === l.id).length)) === TIMES, 'a line that is left alone keeps coming back');
+  for (const l of Object.values(COACH).flat()) expect(l.words.pad && Object.values(l.words).every(w => !w || w.length < 64) && !/Cross|Circle|Square|Triangle/.test(Object.values(l.words)), `a line of the coach is too long or names a button it should draw: ${l.id}`);
+  const before = { ski: { runs: 9 }, skate: {}, horse: { rides: 4 } }; coachSeeds(before); const new0 = {}; coachSeeds(new0);
+  expect(before.knows['ski.turn'] && !before.knows['ski.butter'] && before.knows['board.push'] && before.knows['horse.run'] && Object.keys(new0.knows).join() === 'coach', 'somebody who has skied for weeks is told how to turn, or a new rider is not');
+  const ev = { kept: 0, stops: 0 }; for (const u of ['pad', 'keys', 'touch']) for (const l of LESSONS) expect((u !== 'pad' && l.pad) || firstRide(l.id, ev, 0, u), `the first ride's ${l.id} says nothing to press on ${u}`);
+  for (const m of MOVES) expect(!/Cross|Circle|Square|Triangle/.test(marked(m.say(true, false, {}), 'pad')), `${m.id}: a button in the how-to is not drawn`);
+}
+
 // Off the bike: the disc golf course can be played in par or close to it by someone who picks the
 // best of a spread of throws each time, and a stone from the range's mat can knock down every can.
 {
@@ -2010,16 +2026,35 @@ const golfPlot = (site, G) => {
     console.log(`  ${c.name}, the best shot each time: ${line.join(', ')}; ${total} against par ${c.par}`);
     console.log(`    ${shots} shots from the tees: ${(aces / shots * 100).toFixed(1)}% go in, ${(wet / shots * 100).toFixed(0)}% in the water, ${lost} off the felt; the longest a ball stood still before the next shot ${wait.toFixed(1)} s`);
     expect(lost === 0, `a mini golf ball got off the felt at ${c.name}`);
+    // Whoever you play here with (golfbrain.js) gets round, three times over, no wizard and no duffer.
+    { const { REGULARS, think, shaky, togo } = await import('./src/golfbrain.js'), who = REGULARS[c.id], stuck = []; let seed = 11, strokes = 0; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      c.holes.forEach((h, i) => { const left = togo(h); for (let k = 0; k < 3; k++) {
+        let lie = h.tee, n = 0, t = k * 3, done = false;
+        while (!done && n < 12) { n++; const mind = think(h, lie, t, left, who.skill, dice); let b; while (!(b = mind.step(1e3))); const q = shaky(b, who.skill, dice), { ball, t: at } = G.play(h, lie, q.yaw, q.power, t); done = ball.state === 'holed'; if (ball.state === 'water') n++; else lie = [ball.u, ball.v]; t = at + 2; }
+        if (!done) stuck.push(i + 1); strokes += n / 3;
+      } });
+      console.log(`    ${who.name} goes round in ${strokes.toFixed(1)} on average${stuck.length ? `; not in 12 strokes at ${stuck.join(', ')}` : ''}`);
+      expect(stuck.length < 2 && strokes < c.par * 1.45 && strokes > c.par * 0.6, `${who.name} at ${c.name} is hopeless, or never misses: ${strokes.toFixed(1)} on a par of ${c.par}, stuck at ${stuck.join(', ')}`); }
     expect(aces / shots < 0.1, `too many random mini golf shots go in at ${c.name}`);
   }
   if (!process.env.MAP) {
-    // A full meter leaves hard and the felt slows it (Finn, 2026-12-23: "harder shot and slower greens"): 24 m on flat felt in 6.7 s; the cup takes it at any speed.
+    // A full meter leaves hard (Finn, 2027-01-01: "a higher end on power"): 40 m on flat felt in 8.6 s. The cup is a hole (Finn: "actual hole"): a ball at a fair pace
+    // drops to its floor, one hit much too hard jumps it, and one over its edge can ride the rim out again.
     const flatH = { ...CLASSIC[0], hills: [], outline: [[-50, -50], [50, -50], [50, 50], [-50, 50]], cup: [99, 99] };
     const felt = o => G.prep({ ...flatH, ...o });
     const { ball: { v: full }, t: took } = G.play(felt({}), [0, 0], 0, 1);
-    const drop = s => { const h = felt({ cup: [0, 0.3] }), b = G.ballAt(h, [0, 0]); b.state = 'roll'; b.vv = s; for (let k = 0; k < 400 && b.state === 'roll'; k++) G.roll(b, h, 1 / 120); return b.state; };
-    console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt in ${took.toFixed(1)} s; over the cup at 1 m/s the ball is ${drop(1)}, flat out ${drop(G.MAX_SPEED)}`);
-    expect(full > 23 && full < 25 && took > 6.2 && took < 7.2 && drop(1) === 'holed' && drop(G.MAX_SPEED) === 'holed', 'the mini golf ball rolls too far or too short, or the cup lets one go over it');
+    const drop = (s, off = 0) => { const h = felt({ cup: [0, 0.3] }), b = G.ballAt(h, [off, 0]), ev = []; b.state = 'roll'; b.vv = s; for (let k = 0; k < 400 && b.v < 1.2 && G.moving(b); k++) ev.push(...G.roll(b, h, 1 / 120)); return { in: b.state === 'holed', ev }; };
+    const edges = Array.from({ length: 24 }, (_, k) => drop(0.4 + k * 0.1, 0.07));
+    console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt in ${took.toFixed(1)} s; over the cup it drops at 0.8, 1, 2 and 3 m/s (${[0.8, 1, 2, 3].filter(s => drop(s).in).length} of 4) and not flat out; over its edge it ${edges.filter(e => e.in).length ? 'falls in' : 'never falls in'} or lips out (${edges.filter(e => !e.in && e.ev.includes('lip')).length} of ${edges.length} speeds)`);
+    expect(full > 38 && full < 42 && took > 7.8 && took < 9.4, 'the mini golf ball rolls too far or too short');
+    expect([0.8, 1, 2, 3].every(s => drop(s).in && drop(s).ev.includes('cup')) && !drop(G.MAX_SPEED).in && edges.some(e => e.in) && edges.some(e => !e.in && e.ev.includes('lip')), 'the mini golf cup does not take a fair putt, takes one hit far too hard, or never lips one out');
+    // What moves a ball about (golfcourses.js, the big four): a turntable carries one round, a trampoline throws one up and over water, a cannon fires it.
+    const roll = (o, lie, yaw, p) => G.play(felt(o), lie, yaw, p, 0), calm = roll({}, [-0.5, 0], 0, 0.3).ball, spun = roll({ spins: [{ u: 0, v: 2, r: 1, w: 2.6 }] }, [-0.5, 0], 0, 0.3).ball;
+    const over = pads => roll({ water: [{ u0: -5, v0: 2.6, u1: 5, v1: 3.6 }], pads }, [0, 0], 0, 0.5).ball, shot = roll({ pipes: [{ u: 0, v: 2, r: 0.3, max: 12, out: [0, 4], yaw: 0, speed: 3, loft: 3, high: 0.4, time: 1, look: 'cannon' }], water: [{ u0: -5, v0: 3, u1: 5, v1: 5.4 }] }, [0, 0], 0, 0.4).ball;
+    expect(Math.hypot(spun.u - calm.u, spun.v - calm.v) > 0.3 && over([]).state === 'water' && over([{ u: 0, v: 2, r: 0.5, up: 3.4, push: 1 }]).state !== 'water' && shot.v > 5.4 && shot.state !== 'water', 'a turntable, a trampoline or the cannon does not do its work');
+    // Everybody there is to play a round with (golfmate.js): one at each course, no two of a name.
+    const { REGULARS } = await import('./src/golfbrain.js'), names = Object.values(REGULARS).map(r => r.name);
+    expect(Object.keys(GOLF_COURSES).every(id => REGULARS[id]) && new Set(names).size === names.length && Object.values(REGULARS).every(r => r.hi && r.win && r.lose && r.ball), 'a mini golf course has nobody to play with, or two regulars share a name');
   }
 }
 
@@ -3151,6 +3186,30 @@ console.log('\nHandling:');
   run(sb, { pedal: 0, brake: 0, steer: 0 }, 0.6, sw, () => { pivotTrick ||= sb.trick; });
   console.log(`  stoppie from 15 km/h, front brake and weight forward: back wheel up ${(noseTop * 57.3).toFixed(0)}°; steering pivots it ${(Math.abs(sb.heading - h0) * 57.3).toFixed(0)}° round the front wheel (${pivotTrick || 'no trick'})`);
   expect(noseTop > 0.15 && Math.abs(sb.heading - h0) > 1.4 && pivotTrick === 'nose-pivot' && !sb.looped, 'a stoppie should lift the back wheel and pivot on the front');
+  // Honed (Finn, 2027-01-01: "if you nose wheelie to a stop, you should be able to do that little nose pivot hop thing ... also turning around corners in a stoppie"), on dirt, as a controller gives it.
+  {
+    const w = flat('dirt'), nose = (from, ask, secs = 4) => {
+      const b = createBike(0, 0, 0, w), q = { b, got: [], top: 0, turned: 0, out: 0 }; b.vz = from;
+      for (let t = 0; t < secs; t += DT) {
+        const i = { pedal: 0, brake: 0, front: 0, rear: 0, steer: 0, lean: 0, hop: 0, hopHeld: 0, ...ask(t, b, q) }; stepBike(b, { ...i, pedal: Math.max(0, -i.lean), back: Math.max(0, i.lean) }, DT, w);
+        q.turned = Math.abs(b.heading) * 57.3; q.top = Math.max(q.top, b.y); if (b.looped) q.down = true;
+        q.got.push(...(b.combo ?? []), b.trick); b.trick = ''; b.combo = []; q.got = q.got.filter(Boolean);
+      }
+      return q;
+    };
+    const roll = nose(5.4, (t, b, q) => { if (t > 0.5 && Math.hypot(b.vx, b.vz) < 0.05) q.perched ??= b.nose; return t < 0.45 ? { front: 1, lean: t > 0.3 ? -1 : 0 } : { lean: q.perched ? 0 : -1 }; });
+    const half = nose(5.4, (t, b, q) => { if (Math.abs(b.heading) > 2.7) q.off ??= t; return q.off ? { front: t < q.off + 0.3 ? 1 : 0 } : { front: 1, steer: t > 1 ? 1 : 0 }; });
+    const loose = nose(5.4, (t, b, q) => { if (Math.abs(b.heading) > 2.8) q.off ??= t; return q.off ? {} : { front: t < 0.9 ? 1 : 0, steer: t > 0.9 ? 1 : 0 }; });
+    const hops = nose(5.4, (t, b, q) => { if (Math.abs(b.heading) > 2.8) q.off ??= t; return { front: q.off && t > q.off + 0.4 ? 0 : 1, steer: t > 1 && !q.off ? 1 : 0, hop: !q.off && [1.1, 1.6].some(s => Math.abs(t - s) < DT / 2) ? 1 : 0 }; });
+    const round = nose(6.3, (t, b, q) => { if (Math.abs(b.heading) > 1.3) q.off ??= t; if (q.off && !b.endo) q.out ||= kmh(b); return q.off ? { lean: -1 } : { front: t < 0.3 ? 1 : 0.35, steer: t > 0.3 ? 0.9 : 0 }; }, 2);
+    const rider = nose(6.3, t => ({ front: t < 0.5 ? 1 : 0, lean: -1 }), 1.6), rear = nose(5.4, t => ({ front: t < 0.5 ? 1 : 0.5, rear: t > 0.5 ? 0.6 : 0 }), 0.9);
+    console.log(`    a nose wheelie with the stick forward to a stop: back wheel still up ${((roll.perched ?? 0) * 57.3).toFixed(0)}°; flicked round and let go at 155° it sets down at ${half.turned.toFixed(0)}° (${half.got}), brake let go as it is flicked ${loose.turned.toFixed(0)}° (${loose.got}), hopped round ${hops.turned.toFixed(0)}° and ${(hops.top * 100).toFixed(0)} cm up (${hops.got})`);
+    console.log(`    a 90° corner in a stoppie from 23 km/h: ${round.turned.toFixed(0)}° (${round.got}), out at ${round.out.toFixed(0)} km/h ${round.b.z.toFixed(1)} m on from the brake; a rider who kept the stick forward through the braking is back to ${kmh(rider.b).toFixed(0)} km/h; the back brake sets the wheel down to ${(rear.b.nose * 57.3).toFixed(0)}°`);
+    expect(roll.perched > 0.2 && !roll.down, 'a nose wheelie should last to a stop');
+    expect([half, loose].every(q => Math.abs(q.turned - 180) < 12 && q.got.includes('nose-pivot') && !q.down) && Math.abs(hops.turned - 180) < 20 && hops.got.includes('Pivot hop!') && hops.top > 0.12 && hops.top < 0.35 && !hops.down, 'a flick at the top of a stoppie should swing the back round half a turn, hopping or not');
+    expect(round.turned > 75 && round.turned < 110 && round.got.includes('Stoppie turn!') && round.out > 5 && !round.down, 'a stoppie should go round a corner and ride out of it');
+    expect(kmh(rider.b) > 14 && rear.b.nose < 0.1, 'pedalling away from a hard stop, or the back brake, should put the back wheel down');
+  }
   // Stopped: a foot goes down and the bike stays put, whatever the brakes and the stick do (it used to back up and swing round
   // its back wheel with R2 held); stand held instead is a track stand, kept up by moving the stick against the tip.
   {
@@ -6691,7 +6750,7 @@ if (OPEN.includes(MAP_ID)) {
 {
   const { layGolf } = await import('./src/venues.js'), { golfKeep } = await import('./src/golfkeep.js'), { GOLF_COURSES } = await import('./src/golfcourses.js');
   const G = await import('./src/minigolf.js'), sites = layGolf(golfKeep()).slice(1);
-  expect(sites.length === Object.values(GOLF_COURSES).filter(c => c.at && c.map === MAP_ID).length, 'a small mini golf course has no plot');
+  expect(sites.length === Object.values(GOLF_COURSES).filter(c => c.at && !c.late && c.map === MAP_ID).length, 'a small mini golf course has no plot');
   for (const s of sites) {
     const { clear, lift } = golfPlot(s, G), [d, path] = world.nearestPath(s.x, s.z);
     expect(clear && lift < 1.5, `the mini golf course ${s.course.name} is not on clear, level ground`);
@@ -8213,6 +8272,19 @@ if (world.VIADUCT) {
   // ◯ on foot after a board or skis: tapped, held, once each, and nothing for a button already down.
   { const { createPress, HELD } = await import('./src/gearout.js'), run = (downs, live = () => true) => { const p = createPress(); return downs.flatMap(([down, secs], k) => Array.from({ length: Math.round(secs * 60) }, () => p(1 / 60, down, live(k)))).filter(Boolean).join(); };
     expect(run([[true, 1], [false, 0.1]]) === '' && run([[false, 0.1], [true, 0.1], [false, 0.1]]) === 'tap' && run([[false, 0.1], [true, HELD + 1], [false, 0.1]]) === 'hold' && run([[false, 0.1], [true, 0.1], [true, 1], [false, 0.1]], k => k !== 1) === '', 'the button that gets you back on a board or skis'); }
+  // The switch (hotswap.js): tapped it is the button it was, held it opens and letting go takes what is pointed at, ◯ backs out, time slows and comes all the way back, and the ride never sees the stick that points.
+  { const { createHotSwap, landing, boardStops, TAP, SLOW } = await import('./src/hotswap.js'), pad = (over = {}, axes = [0, 0, 0, 0]) => ({ id: 'x', axes, buttons: Array.from({ length: 17 }, (_, k) => ({ pressed: !!over[k], touched: !!over[k], value: +!!over[k] })) });
+    const run = (S, secs, i) => { const out = []; for (let t = 0; t < secs - 1e-6; t += 1 / 60) { const e = S.frame(1 / 60, { n: 6, live: true, x: null, y: null, ...i }); if (e) out.push(e); } return out.join(); };
+    let S = createHotSwap(); run(S, 0.02, { down: false }); expect(run(S, 0.1, { down: true }) === '' && S.pad(pad({ 15: 1 }), true).buttons[15].value === 0 && run(S, 0.02, { down: false }) === 'tap' && S.pad(pad(), true).buttons[15].value === 1 && S.pad(pad(), true).buttons[15].value === 0 && S.rate === 1, 'the switch tapped is not the button it was');
+    S = createHotSwap(); run(S, 0.02, { down: false }); const opened = run(S, TAP + 0.3, { down: true }), slow = S.rate, seen = S.pad(pad({ 15: 1, 1: 1 }, [0.5, 0, 1, 0]), true); run(S, 0.05, { down: true, x: 0, y: -1 }); const at = S.at;
+    expect(opened === 'open' && Math.abs(slow - SLOW) < 1e-9 && seen.axes.join() === '0.5,0,0,0' && !seen.buttons[1].value && at > 0 && run(S, 0.02, { down: false }) === 'take' && S.at === at, 'the switch held does not open, slow time and take what is pointed at');
+    expect(S.pad(pad({}, [0, 0, 1, 0]), true).axes[2] === 0 && S.pad(pad(), true).axes[2] === 0 && S.pad(pad({}, [0, 0, 1, 0]), true).axes[2] === 1 && (run(S, 0.5, { down: false }), S.rate === 1), 'the stick that pointed is the ride\'s before it is let go, or time stays slow');
+    S = createHotSwap(); run(S, 0.02, { down: false }); run(S, 0.5, { down: true }); expect(run(S, 0.02, { down: true, cancel: true }) === 'cancel' && !S.open && run(S, 1, { down: true }) === '' && run(S, 0.02, { down: false }) === '', 'backed out of, the switch does something');
+    S = createHotSwap(); expect(run(S, 1, { down: true, live: false }) === '' && run(S, 1, { down: true }) === '' && !S.open, 'the switch opens from a press begun where it could not');
+    S = createHotSwap(); run(S, 0.02, { down: false }); run(S, 0.5, { down: true }); expect(run(S, 0.02, { down: true, live: false }) === 'cancel' && (run(S, 0.5, { down: false, live: false }), S.rate === 1), 'time stays slow when a scene begins');
+    expect(Math.abs(landing({ x: 0, z: 0, vx: 10, vy: 0, vz: 0 }, 4.905).x - 10) < 1e-6 && boardStops('mountain', 'grass', 12) === '' && boardStops('mountain', 'water', 2) && boardStops('park', 'dirt', 3) === '' && boardStops('park', 'dirt', 12) && boardStops('park', 'grass', 1) && boardStops('park', 'water', 9, true) === '' && !boardStops('cruiser', 'road', 20), 'what a board can be switched to over');
+    const { pushLegs, flick, isOn } = await import('./src/thingtrees.js'), legs = [0, 50, 200, 500].map(pushes => { const s = { skate: { board: 'park', top: 9, pushes } }; for (const k of ['push1', 'push2', 'push3']) if (!isOn(s, 'board', k)) flick(s, 'board', k); return pushLegs(s, 'board'); });
+    expect(legs[0] === null && legs[1]?.[0] < legs[2]?.[0] && legs[2]?.[0] < legs[3]?.[0], `pushing does not make your legs stronger: ${JSON.stringify(legs)}`); }
   // On loan (Finn's own computer): both shown, yours or not, and nothing of it in the save; being given your own ends the loan. A held bag's row says in a word why it won't go on.
   { const { lent, keptOf, firstSkis, hasSkis } = await import('./src/skishop.js'), s = { caps: 3, ski: { runs: 2, told: 6, top: 9, best: {}, tins: { ole: 1 } }, skate: { board: 'park' } }, rows = gearOut({}, { ...at, lend: true, paved: false }, K, k => k); lent.add('ski').add('skate'); const k = keptOf(s);
     expect(rows.length === 4 && rows[0].can && !rows[0].why && rows.slice(1).every(o => !o.can && o.why) && !('skate' in k) && !hasSkis(k) && k.ski.tins.ole && k.caps === 3 && s.skate, 'skis and boards on loan');
@@ -9106,6 +9178,28 @@ if (!process.env.MAP) { // Choosing a disc and the sign (Finn, 2026-12-29: "Bett
     const { readdirSync, readFileSync } = await import('node:fs'); for (const f of readdirSync('src', { recursive: true })) if (f.endsWith('.js') && real.test(readFileSync(`src/${f}`, 'utf8'))) wrong.push(`src/${f} says a real disc's name`); }
   expect(!wrong.length, `choosing a disc: ${wrong.slice(0, 6).join('; ')}`);
   console.log(`Choosing a disc: ${row.length} discs in a row by speed, each with a picture, a flight and a few words for either hand.`);
+}
+
+if (!process.env.MAP) { // Building a disc (Finn, 2027-01-01: "there should be a disk builder"): every dial, every path at every distance, what the save keeps of one, and that it flies as it was drawn.
+  await drawn(); const B = await import('./src/discbuild.js'), G = await import('./src/gear.js'), M = await import('./src/discModel.js'), { launch, step } = await import('./src/throws.js'), wrong = [], listed = Object.keys(G.DISCS).join(), said = [];
+  const field = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e6 }, flown = id => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, G.DISCS[id]); while (!step(p, 1 / 60, field) && !p.landed); return [-p.x, p.z]; };
+  let d = B.fresh(), last = 0; while (d.speed > 2) B.turnDial(d, 'reach', -1);
+  for (const [S] of B.REACH) {                                // from the nearest to the farthest, each farther than the last, and every path it offers is the one it flies
+    const can = B.pathsAt(d.speed, d.glide), far = Math.hypot(...B.pathOf(d).at(-1).slice(0, 2)); if (d.speed !== S || far <= last) wrong.push(`speed ${d.speed} goes ${far.toFixed(0)} m`); last = far; said.push(`${Math.round(far * 3.281)} (${Object.keys(can).length})`);
+    for (const [id, n] of Object.entries(can)) { const e = { ...d, ...n }, g = G.DISCS[G.madeId(e)]; if (B.pathNow(e) !== id) wrong.push(`${id} at speed ${S} flies ${B.pathNow(e)}`); const a = flown(G.madeId(e)), b = B.pathOf(e).at(-1); if (!g || Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.01) wrong.push(`${g?.flight} does not fly as drawn`); }
+    for (let i = 0; i < 6; i++) B.turnDial(d, 'path', -1); const first = B.pathNow(d); let seen = new Set([first]); for (let i = 0; i < 6; i++) { B.turnDial(d, 'path', 1); seen.add(B.pathNow(d)); } if (seen.size !== Object.keys(can).length) wrong.push(`the path dial skips one at speed ${S}`);
+    const hy = B.pathOf(d, B.LEAN).at(-1)[0], an = B.pathOf(d, -B.LEAN).at(-1)[0], fh = B.pathOf(d, 0, 0, -1).at(-1)[0]; if (!(hy < an) || Math.abs(fh + B.pathOf(d).at(-1)[0]) > 0.01) wrong.push(`hyzer and anhyzer at speed ${S}: ${hy}, ${an}`);
+    B.turnDial(d, 'reach', 1);
+  }
+  const dice = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(7); d = B.fresh();   // any dial, any way, many times: always a disc there is
+  for (let i = 0; i < 1500; i++) { B.turnDial(d, ['speed', 'glide', 'turn', 'fade', 'color', 'stamp', 'reach', 'path'][Math.floor(dice() * 8)], dice() < 0.5 ? -1 : 1); const g = G.madeOf(G.madeId(d)); if (!g || g.flight !== B.flightText(d) || g.color !== G.MADE_COLORS[d.color][1]) { wrong.push(`the dials make no disc: ${JSON.stringify(d)}`); break; } }
+  const id = G.madeId(d), s = { gear: { discs: [id, `${id}~soft0`], disc: `${id}~soft0` } }; for (let i = 0; i < G.SOFT[0]; i++) G.threw(s);
+  if (s.gear.disc !== `${id}~soft1` || !G.DISCS[`${id}~glow`]?.glow || G.plasticsFor([id], id).length !== 3 || G.grouped(G.DISC_GROUPS, [id])[0]?.[1].length !== 1) wrong.push('a made disc does not come in the plastics, or is in no group');
+  for (const bad of ['made.99.5.10.20.1.0', 'made.13.7.0.0.0.0', 'made.7.5.13.20.1.0', 'made.7.5.10.20.99.0', 'made.7.5.10.20.1.99', 'made.', 'made.7.5.10.20.1.0~gold', 'nothing']) if (G.DISCS[bad]) wrong.push(`${bad} is taken for a disc`);
+  G.MADE_STAMPS.forEach((n, i) => { if (!M.pictured(G.madeId({ ...B.fresh(), stamp: i }))) wrong.push(`the stamp ${n[1]} has no picture`); });
+  if (Object.keys(G.DISCS).join() !== listed) wrong.push('a made disc shows in the list of discs');
+  expect(!wrong.length, `building a disc: ${wrong.slice(0, 6).join('; ')}`);
+  console.log(`Building a disc: thrown flat, ${said.join(', ')} ft (flight paths to pick from at each), ${G.MADE_COLORS.length} colors, ${G.MADE_STAMPS.length} stamps; each flies as drawn.`);
 }
 
 if (!process.env.MAP) { // A horse given a sugar cube (Finn, 2026-12-26: "then they're like your friend", "at least for a little bit"): it comes along beside the bike, stands when you do, and has had enough in the end.
@@ -12353,6 +12447,18 @@ for (const [p, ...ends] of JOINTS) expect(ends.every(e => PATHS.some(q => q !== 
 { // The branches over the trails, where the trails and everything else lie in the end (main.js lays them last too).
   const { layLimbs } = await import('./src/ownTrail.js'), l = layLimbs(), was = JSON.stringify(l);
   expect(l.every(b => !world.blocked(b.x, b.z) && surfaceAt(b.x, b.z) === 'dirt') && JSON.stringify(layLimbs()) === was, 'a branch hangs where nothing should, or somewhere else each time');
+}
+{ // The big mini golf courses (golfcourses.js, late), laid last of all as main.js lays them: on clear, level ground, off everything there is, and nothing moved for them.
+  const V = await import('./src/venues.js'), { GOLF_COURSES } = await import('./src/golfcourses.js'), G = await import('./src/minigolf.js'), { bigKeep } = await import('./src/golfkeep.js');
+  const things = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, world.TREES.length, world.ROCKS, world.LOGS, V.GOLF_SITES.map(s => [s.x, s.z, s.yaw])]), had = things(), n = V.GOLF_SITES.length, keep = bigKeep([], []);
+  V.layGolfLate(); const late = V.GOLF_SITES.splice(n); expect(things() === had, 'laying the big mini golf courses moved something'); V.GOLF_SITES.push(...late);
+  expect(late.length === Object.values(GOLF_COURSES).filter(c => c.late && c.map === MAP_ID).length, 'a big mini golf course has no plot');
+  for (const s of late) {
+    const { clear, lift } = golfPlot(s, G), sin = Math.sin(s.yaw), cos = Math.cos(s.yaw), on = (x, z, m) => { const a = (x - s.x) * cos - (z - s.z) * sin, b = (x - s.x) * sin + (z - s.z) * cos; return Math.hypot(Math.max(0, Math.abs(a) - s.width / 2), Math.max(0, -b, b - s.length)) < m; };
+    const hit = [...keep.filter(k => on(k[0], k[1], Math.min(k[2], 8))), ...world.TREES.filter(t => on(t[0], t[1], 2)), ...world.FLOORS.filter(f => on(f.x, f.z, f.r ?? Math.hypot(f.hw, f.hd))).map(f => [f.x, f.z]), ...world.STASHES.filter(q => on(q.x ?? q[0], q.z ?? q[1], 1)).map(q => [q.x ?? q[0], q.z ?? q[1]])];
+    console.log(`\nMini golf: ${s.course.name}, ${s.width.toFixed(0)} by ${s.length.toFixed(0)} m, decks up to ${lift.toFixed(2)} m above the ground, ${hit.length} things on it`);
+    expect(clear && lift < 1.5 && !hit.length, `${s.course.name} is not on clear, level ground: ${hit.slice(0, 4).map(h => h.slice(0, 2).map(v => v.toFixed?.(0))).join(' / ')}`);
+  }
 }
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }

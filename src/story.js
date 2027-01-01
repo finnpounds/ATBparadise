@@ -295,23 +295,22 @@ export const CHALLENGES = paid([
 // done, in the rider's save; saves from before 2026-12-23 have state.learn, a count along LESSONS_WERE): a rider
 // with more than 300 m on the odometer when this came in skips them, and the pause menu can skip them too.
 // ev is what main.js has seen since the lesson began: { stood (s), kept (s), pumps, hops, stops, off, on }. pad: only with a controller. say(pad) picks the buttons.
-// say(pad, touch): the words for a controller, for the on-screen buttons of a phone (touch.js), or for the keys.
+// say(): one line of why, on the card. What to press is at the foot of the picture until it is done (coach.js firstRide).  say(pad, touch), elsewhere: words for a controller, a phone's buttons or the keys.
 export const LESSONS = paid([
   { id: 'ride', goal: 'Ride 300 ft down the street', test: (s, ev, base) => (s.odo ?? 0) - base.odo >= 300 / US.FT,
-    say: (pad, touch) => (touch ? 'Push the stick at the bottom left up to pedal, and to the side to steer.'
-      : pad ? 'Cross (or the left stick pushed forward) pedals, the left stick steers.' : 'W pedals, A and D steer.') + ' The bike leans into a turn the way a real one does: ease it over.' },
-  { id: 'keep', pad: true, goal: 'Tap Cross twice and let go: keep rolling for 4 seconds', test: (s, ev) => ev.kept >= 4,
-    say: () => 'Two quick taps of Cross and the pedals keep turning by themselves, so there is nothing to hold down. Cross once more stops them, and so does touching a brake.' },
+    say: () => 'The bike leans into a turn the way a real one does: ease it over.' },
+  { id: 'keep', pad: true, goal: 'Keep rolling for 4 seconds with your hands off', test: (s, ev) => ev.kept >= 4,
+    say: () => 'Your legs can turn by themselves. The same button once more stops them, and so does a brake.' },
   { id: 'stand', goal: 'Ride standing up for 4 seconds', test: (s, ev) => ev.stood >= 4,
-    say: (pad, touch) => `Hold ${touch ? 'Pump' : pad ? 'Square' : 'Shift'} to stand on the pedals. Standing is the sprint: more power, but the legs bar over your speed empties fast. Sitting down saves them.` },
+    say: () => 'Standing is the sprint: more power, but the bar over your speed empties. Sitting down fills it.' },
   { id: 'pump', goal: 'Pump three times', test: (s, ev) => ev.pumps >= 3,
-    say: (pad, touch) => `Each tap of ${touch ? 'Pump' : pad ? 'Square' : 'Shift'} is one push of the legs into the bike. Tap it as you roll down into a dip and you gain speed for free; over a crest it costs you.` },
+    say: () => 'A quick push of the legs. Into a dip, it is speed for free.' },
   { id: 'hop', goal: 'Hop twice', test: (s, ev) => ev.hops >= 2,
-    say: (pad, touch) => `${touch ? 'Pump slid upward' : pad ? 'Circle' : 'Space'} hops: a tap for a small one, held for a big one. Hop over logs, roots and the smaller rocks.` },
+    say: () => 'A tap is a small hop, held is a big one. Over logs, roots and the smaller rocks.' },
   { id: 'stop', goal: 'Get up to 10 mph, then brake to a stop', test: (s, ev) => ev.stops >= 1,
-    say: (pad, touch) => `${touch ? 'Front and Rear are the brake levers: the higher your finger on one, the harder it pulls' : pad ? 'L2 is the front brake, R2 the rear' : 'S pulls both brakes; C is the front alone, X the rear'}. Pull the rear hard and it locks into a skid. Stopped, a foot goes down.` },
+    say: () => 'The rear one pulled hard locks into a skid.' },
   { id: 'off', goal: 'Hop off the bike, then get back on', test: (s, ev) => ev.off && ev.on, pay: 3,
-    say: (pad, touch) => `Stopped, ${touch ? 'Act' : pad ? 'a tap of Triangle' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. The same button does whatever is in front of you on foot, and ${touch ? 'Hop' : pad ? 'Cross' : 'Space'} jumps. Walk back to the bike and ${touch ? 'Act' : pad ? 'Triangle or Circle' : 'E or Enter'} gets you on.` },
+    say: () => 'On foot the same button does whatever is in front of you.' },
 ]);
 const LESSONS_WERE = ['ride', 'stand', 'pump', 'hop', 'stop', 'off'];
 let onPad = false;                          // a controller is in use, as tick() was last told

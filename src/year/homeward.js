@@ -39,7 +39,7 @@ export function steps(D) {
   // A lamp comes on: a note up from the one before (dusk.js).
   const NOTES = [392, 440, 494, 587, 659, 784], lampOn = n => { M.show.lamps = n; const f = NOTES[Math.min(NOTES.length, n) - 1]; sound.tone({ type: 'sine', freq: f, len: 1.5, vol: 0.07 }); sound.tone({ type: 'sine', freq: f * 2, len: 0.9, vol: 0.025, at: 0.02 }); sound.tock(0.4); };
 
-  // The third August, before that evening (august.js): the lamps were all lit then.
+  // That August night again, before that evening (august.js): the lamps were all lit then.
   const nights = august(D, { p, way: [[-116, 77], [-120, 84], [-123, 92], [-125, 101], [-125.4, 107]], town: () => town() });
 
   // ---- In the long grass, and the lamps come on one after another up the lane. ----
@@ -159,11 +159,11 @@ export function steps(D) {
     const book = S.add(theBook()), slip = S.add(card()); slip.scale.setScalar(0.62); let k = 0, open = 0, inn = 0, on = true; S.par((function* () { while (on) { const dt = yield; k = Math.min(1, k + dt / 0.5); book.position.copy(E.p(0, lerp(-0.5, -0.05, ease(k)), 0.38)); book.quaternion.copy(D.camera.quaternion); book.rotateX(-0.2); book.open(ease(clamp(open))); left.grip(book.localToWorld(V(-0.1, -0.09, 0)), E.p(-0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.7); slip.visible = inn < 1.05; const a = E.p(0.24, -0.2, 0.36), z = book.localToWorld(V(0.02, 0.05, 0.012)); slip.position.lerpVectors(a, z, ease(clamp(inn))); slip.quaternion.copy(book.quaternion); slip.rotateZ(PI / 2); if (inn < 1.05) arm.grip(slip.position.clone().add(V(0, -0.03, 0)), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.006, 0.7); else arm.hide(); } S.drop(book); S.drop(slip); arm.hide(); left.hide(); })());
     const ramp = function* (f, secs) { for (let u = 0; u < secs;) { u += yield; f(clamp(u / secs)); } }; yield* S.wait(0.4); sound.page(); yield* ramp(v => { open = v; }, 0.7); yield* ramp(v => { inn = v; }, 0.8); inn = 1.2; yield* S.wait(0.3); yield* ramp(v => { open = 1 - v; }, 0.5); sound.tock?.(0.6); yield* S.wait(1); on = false; yield;
     // And the list, with one more thing on it.
-    yield* S.wait(0.4); const list = listPaper(3, { ...LIST2, foot: '' , rows: [...LIST2.rows, W.extra] }); yield* read(E, arm, list, W.fold); yield* S.line(W.new_[0]); yield* talk(E, cast, W.new_.slice(1)); yield* S.wait(0.5); yield* talk(E, cast, W.bye); hal.do('wave'); yield* S.wait(0.9); yield* S.fade(1, 0.7);
+    yield* S.wait(0.4); const list = listPaper(3, { ...LIST2, foot: '' , rows: [...LIST2.rows, W.extra] }); yield* read(E, arm, list, W.fold); yield* S.line(W.new_[0]); yield* talk(E, cast, W.new_.slice(1)); yield* S.wait(0.4); yield* talk(E, cast, W.now2); yield* S.wait(0.5); yield* talk(E, cast, W.bye); hal.do('wave'); yield* S.wait(0.9); yield* S.fade(1, 0.7);
     // Over the bridge, the two of you.
     hal.leave(); wren.leave(); E.shut = true; S.wide(true); D.clock(17.1); D.host.freshSky?.(); D.sunset('rose'); const a = D.cyclist(COAT, state.build), c = D.cyclist(SOMEBODY, BIKE); a.go([[-104, 286.6], [-130, 286.7], [-160, 286.7], [-189, 286.6]], { v: 4 }); c.go([[-106, 285.2], [-131, 285.2], [-160, 285.2], [-189, 285.2]], { v: 4 }); a.v = c.v = 4; const eye = V(-99, height(-104, 286) + 1.9, 288.6), to = V(-124, height(-124, 286) + 1.6, 285.6); S.par(S.fade(0, 1)); S.par(S.shot([eye, to, 44], [eye.clone().add(V(1, 6, 1)), V(-140, height(-124, 286) + 2, 285.6), 46], 13)); yield* S.wait(5.5); S.title(W.end); yield* S.wait(4.6); S.title(''); yield* S.fade(1, 1.6); S.wide(false);
   }
 
   function* after() { island(D, { list: () => W.list, shop: W.shop, book: W.book }); town(); D.place(-124.5, 126, 0); yield* D.free(function* () { const R1 = along(D); void R1; yield* S.wait(1); S.say(W.say, 8); D.sky(null); for (;;) yield; }, { hour: 10, month: OCT }); }
-  return [{ id: 'round', run: nights.third }, { id: 'grass', run: grass }, { id: 'through', run: through }, { id: 'two', run: two }, { id: 'pothole', run: pothole }, { id: 'saturday', run: saturday }, { id: 'ticket', run: ticket }, { id: 'after', run: after }];
+  return [{ id: 'round', run: nights.second }, { id: 'grass', run: grass }, { id: 'through', run: through }, { id: 'two', run: two }, { id: 'pothole', run: pothole }, { id: 'saturday', run: saturday }, { id: 'ticket', run: ticket }, { id: 'after', run: after }];
 }

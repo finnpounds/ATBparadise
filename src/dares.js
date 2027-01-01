@@ -117,7 +117,7 @@ export const DARES = {
     ['The Coast Road Monster', 'W', 'No photos', 'pace', { kmh: 23 * MPH }, 'She got a blurry picture of you.'],
     ['The Loneliest Postbox', 'W', 'Last collection', 'trick', { tricks: ['skid'] }, 'Stopped on the stroke of half past four.'],
     ['The Driftwood Stag', 'W', 'Stag night', 'air', { m: 14 * FT }, 'He did not turn his head. He noticed.'],
-    ['The Games Field', 'W', 'Toss the caber', 'trick', { tricks: ['nosepivot', '180'] }, 'End over end, and down at twelve o’clock. Nearly.'],
+    ['The Games Field', 'W', 'Toss the caber', 'trick', { tricks: ['nosepivot', 'pivothop', '180'] }, 'End over end, and down at twelve o’clock. Nearly.'],
     ['The Bus Shelter', 'W', 'Beat the bus', 'pace', { kmh: 26 * MPH }, 'It is not Thursday, so it was close.'],
     ['Rubha Light', 'W', 'One flash', 'pace', { kmh: 20 * MPH }, 'Round again before it was.'],
     ['Dùn Ardmore', 'W', 'Two thousand years', 'trick', { tricks: ['manual', 'wheelie'] }, 'Nobody has done that here since the Picts.'],

@@ -35,10 +35,10 @@ export async function checkBoards(world, layed = false) {
     // Played through on its own island and wherever it sends you, as the game does it.
     if (map !== MAP_ID || j.steps.some(t => t.map)) continue;
     for (const rough of [false, true]) {
-      const s = fresh(); let [x, z] = b.at, paid = null; const k = B.take(s, b, j, x, z);
+      const s = fresh(); let [x, z] = b.at, paid = null; const k = B.take(s, b, j);
       for (let g = 0; g < 2000 && !paid; g++) {
-        const o = B.open(s)[0]; if (!o) break; if (o.step.kind === 'act') logDone(s, o.step.id, 1); else if (rough && g < 1200 && (o.left > 0 || o.whole > 0)) B.thump(s, 6); else ({ x, z } = o.at);
-        for (const e of B.tick(s, x, z, 0.25, true)) { if (e.kind === 'done') paid = e; if (e.kind === 'step') { x += 200; } }
+        const o = B.open(s)[0]; if (!o) break; if (o.step.kind === 'act') logDone(s, o.step.id, 1); else if (rough && o.step.clock && o.left === undefined) x += 10; else if (rough && g < 1200 && (o.left > 0 || o.whole > 0)) B.thump(s, 6); else ({ x, z } = o.at);
+        for (const e of B.tick(s, x, z, 0.25, true, k)) { if (e.kind === 'done') paid = e; if (e.kind === 'step') { x += 200; } }
       }
       const loses = j.steps.some(t => t.gentle || t.clock), full = j.pay * 5;
       if (!paid) say(`can’t be finished${rough ? ' once it is late or broken' : ''}`); else if (paid.pay !== (rough && loses ? Math.round(full / 2) : full)) say(`pays ${paid.pay} of ${full}`); if (paid && !s.bounty.done[k]) say('is not kept as done');
@@ -49,7 +49,10 @@ export async function checkBoards(world, layed = false) {
     const names = new Set(); for (let t = 0; t < 24; t++) { const s = fresh(); s.odo = t * E.RESTOCK; const l = B.lost(s, b); if (!l) { bad.push(`${b.name}: nothing lost, delivery ${t}`); continue; } names.add(l.keep[1]); const q = B.lieOf(l.steps[0].at); if (!q || blocked(q.x, q.z, 0) || world.surfaceAt(q.x, q.z) === 'water') bad.push(`${b.name}: ${l.title} lies in something (${l.steps[0].at})`); if (l.title.length > 46) bad.push(`${b.name}: ${l.title} is too long`); }
     if (names.size < 14) bad.push(`${b.name}: only ${names.size} different things lost in 24 deliveries`);
     const s = fresh(); s.dupes = [['bell', 'mirrycle-incredibell', 0.8], ['frame', PARTS.frame[2].id, 1]]; const q = B.spares(s); if (q.length !== 1) bad.push(`${b.name}: ${q.length} spares to trade of 1`); else { const [slot, id] = B.swap(s, b, q[0]); if (slot !== 'bell' || gradeOf(id) !== 1 || s.dupes.length !== 1 || !B.traded(s, b)) bad.push(`${b.name}: the trade gave ${id}`); s.odo = E.RESTOCK; if (B.traded(s, b)) bad.push(`${b.name}: no new trade with the next delivery`); }
-    const w = fresh(), c = B.cards(w, b); if (c.length !== 4) bad.push(`${b.name}: ${c.length} cards`); B.take(w, b, c.find(e => e.job.turn).job, ...b.at); w.odo = E.RESTOCK * 3; if (B.cards(w, b).filter(e => e.job.turn).length !== 1 || !B.open(JSON.parse(JSON.stringify(w)))[0]) bad.push(`${b.name}: a lost thing you were after is forgotten`);
+    // All of them taken at one go: each is on, and no clock runs till its job is followed and you are away from the board.
+    { const s = fresh(), far = { x: b.at[0] + 3000, z: b.at[1] }, all = B.cards(s, b); for (const q of all) B.take(s, b, q.job); const on = B.open(s); if (on.length !== all.length || B.cards(s, b).some(q => !q.on)) bad.push(`${b.name}: ${on.length} of ${all.length} jobs on, all taken`);
+      for (const q of on.filter(q => q.step.clock && !q.away)) { const left = () => B.open(s).find(o => o.key === q.key).left; B.tick(s, far.x, far.z, 1); B.tick(s, ...b.at, 1, false, q.key); if (left() !== undefined) bad.push(`${q.key}: the clock runs before you set off`); B.tick(s, far.x, far.z, 1, false, q.key); if (!(left() > 0)) bad.push(`${q.key}: the clock never starts`); } }
+    const w = fresh(), c = B.cards(w, b); if (c.length !== 4) bad.push(`${b.name}: ${c.length} cards`); B.take(w, b, c.find(e => e.job.turn).job); w.odo = E.RESTOCK * 3; if (B.cards(w, b).filter(e => e.job.turn).length !== 1 || !B.open(JSON.parse(JSON.stringify(w)))[0]) bad.push(`${b.name}: a lost thing you were after is forgotten`);
   }
   world.feetAt(was);
   return { bad: [...new Set(bad)], boards: here.length, jobs: n };
