@@ -125,7 +125,7 @@ export function createWoods(k) {
   // ---- Lettie, a bike with no brakes, and the way down ----
   function pick() {
     const j = job('lookout'); if (H.brakes || d.menuUp() || !near(j.at, 14)) return; lookAt({ x: j.stand.x, z: j.stand.z }, 0.6, 3, 0.4);
-    d.menu('Brakes for Lettie', L.brakesFor().map(o => ({ label: L.nameOf(o), note: o.say, go() { look(); H.brakes = o.id; d.sound.pickup?.(); drop('letties'); keep(); say(j.who, j.on, 7); } })), { talk: {} });
+    k.flip('Brakes for Lettie', L.brakesFor().map(o => ({ part: ['brakes', o.id], built: () => L.letties(o.id), label: L.nameOf(o), note: o.say, go() { look(); H.brakes = o.id; d.sound.pickup?.(); drop('letties'); keep(); say(j.who, j.on, 7); } })), { take: 'These', other: 'See them on her bike' });
   }
   function together() {
     const j = job('lookout'), way = rides.track(j.stand, j.to); say(j.who, j.go, 4); drop('letties');

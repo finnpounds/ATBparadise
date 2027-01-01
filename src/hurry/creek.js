@@ -97,7 +97,7 @@ export function createCreek(k) {
   const yard = up => { const j = job('arvid'), S = j.stand, a = S.a; look({ x: S.x + sin(a) * 0.45, y: ground(S.x, S.z) + up, z: S.z + cos(a) * 0.45, ex: S.x - cos(a) * 3 + sin(a) * 0.2, ez: S.z + sin(a) * 3 + cos(a) * 0.2 }); };
   function build() {
     const j = job('arvid'), q = L.BUILD[(H.arvid ??= []).length]; if (!q || d.menuUp() || !near(j.at, 14)) return; yard(0.62);
-    d.menu(q.title, L.choices(H.arvid).map(o => ({ label: o.label, note: '', go() { H.arvid.push(o.id); yard(0.62); d.sound.pickup?.(); d.sound.ting?.(480 + 90 * H.arvid.length, 0.1); drop('arvids'); keep(); say(j.who, q.say, 4); if (H.arvid.length < L.BUILD.length) setTimeout(build, 2300); else setTimeout(ride, 2600); } })), { talk: {} });
+    k.flip(q.title, L.choices(H.arvid).map(o => ({ ...(q.s === 'frame' ? { frame: o.id, built: () => L.arvids([o.id]) } : { part: [q.s, o.id], built: () => L.arvids([...H.arvid, o.id]) }), label: o.label, note: o.id === 'none' ? '' : 'What do you think, for Arvid?', go() { H.arvid.push(o.id); yard(0.62); d.sound.pickup?.(); d.sound.ting?.(480 + 90 * H.arvid.length, 0.1); drop('arvids'); keep(); say(j.who, q.say, 4); if (H.arvid.length < L.BUILD.length) setTimeout(build, 2300); else setTimeout(ride, 2600); } })), { take: 'That one', other: 'See it on his bike', swapped: q.s !== 'frame', from: q.s === 'frame' ? PI / 2 + 0.35 : 0.5 });
   }
   function ride() { if (off || J('arvid') === 'done') return; const j = job('arvid'), S = j.stand; drop('arvids'); off = { way: rides.track(S, { x: -124, z: -560 }), u: 0, v: 0, b: k.poseOf(), g: null }; look(); pay(j, j.pay, [j.who, j.done]); }
   function arvid(dt, j) {

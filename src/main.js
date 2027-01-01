@@ -651,8 +651,9 @@ function skyNow(dt, going) {
     skyFresh = false;
   }
   // The sea of cloud: its top a third to a bit over half of the way up the island, lower as it thins. Under the top the fog closes in.
-  const seaAmt = skyLook[4] * (1 - shower), seaTop = skyThings.seaTop ?? SEA.from + SEA.rise * (0.18 + 0.27 * seaAmt), lump = Math.min(12, SEA.rise * 0.1);
-  const cover = skyLook[0], under = seaAmt * smooth(seaTop + 3, seaTop - 14, camera.position.y), fogAmt = Math.max(skyLook[3] * (W => W.raining && W.kind === 'drizzle' ? 1 : 1 - 0.5 * shower)(state.weather), under), gloom = skyLook[8];   // under: down in the sea of cloud
+  const thin = hurry?.airy?.() ? 0.2 : 1;             // No Hurry's first look at an island sees it through its mist (hurry/films.js)
+  const seaAmt = Math.min(thin, skyLook[4]) * (1 - shower), seaTop = skyThings.seaTop ?? SEA.from + SEA.rise * (0.18 + 0.27 * seaAmt), lump = Math.min(12, SEA.rise * 0.1);
+  const cover = skyLook[0], under = seaAmt * smooth(seaTop + 3, seaTop - 14, camera.position.y), fogAmt = Math.max(Math.min(thin, skyLook[3]) * (W => W.raining && W.kind === 'drizzle' ? 1 : 1 - 0.5 * shower)(state.weather), under), gloom = skyLook[8];   // under: down in the sea of cloud
   scene.background.lerp(OVERCAST.clone().lerp(SKY_NIGHT, night * 0.9), cover * 0.85 * (1 - shower));
   scene.background.lerp(STORMY.clone().lerp(SKY_NIGHT, night * 0.9), 0.62 * gloom);
   scene.background.lerp(FOG_DAY.clone().lerp(SKY_NIGHT, night * 0.85), 0.85 * fogAmt);
@@ -4694,6 +4695,7 @@ const cutscene = createCutscene({ scene, camera, from: {
     if (v > 2.5) { bike.vx *= 2.5 / v; bike.vz *= 2.5 / v; }
   },
   view(x, y, z, dt) { skyNow(dt, 0); lightAt(x, y, z); },
+  land: () => updateTiles(sun.target.position.x, sun.target.position.z, 60),      // true while the land round the camera is still being made
 } });
 let sceneCrank = 0;
 window.cutscene = cutscene;
@@ -8141,7 +8143,7 @@ renderer.setAnimationLoop(now => {
     if (activities.game() === 'menu') benchPictures();
     mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
     photo.stand(dt, activities.walker()?.position ?? null);
-    if (!activities.film.render()) renderer.render(scene, hurry?.eye(camera) ?? school?.eye(camera) ?? camera);
+    if (!activities.film.render()) { renderer.render(scene, hurry?.eye(camera) ?? school?.eye(camera) ?? camera); hurry?.over(renderer, dt); }
     activities.cell.draw();
     return;
   }
@@ -8438,6 +8440,7 @@ renderer.setAnimationLoop(now => {
   mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
   photo.stand(dt);
   renderer.render(scene, hurry?.eye(camera) ?? school?.eye(camera) ?? camera);
+  hurry?.over(renderer, dt);
 });
 
 // ?steed: straight onto the flaming steed (horsetree.js), on a save of its own, to look at and ride. &map= picks the island, &night the dark.
@@ -8457,7 +8460,7 @@ if (HURRY) {
   skipLessons(state);
   hurry = window.hurry = (await import('./hurry/play.js')).createHurry({ state, scene, bike, sound, map: MAP_ID, you: () => here(), menu: (...a) => activities.menu(...a), menuUp: () => activities.game() === 'menu', say: (who, words, s) => answer(who, who, `“${words}”`, s, null, false, { spoken: true }),
     talk: words => say(lineOf('Bix', 'Bix', words, 9, { spoken: true })), card: (head, text) => speak('No Hurry', head, text, 14), toast: (...a) => toast(...a), earn: (...a) => earn(...a), take: (...a) => take(...a), changed: () => { missionsAt = -1; }, refit, save, putBike,
-    checkOut: (...a) => checkOut(...a), crash: () => !!crash, dark: () => nightNow, chooseMap, hour(h) { state.clock = h; skyFresh = true; } });
+    checkOut: (...a) => checkOut(...a), crash: () => !!crash, dark: () => nightNow, chooseMap, who, mesh: () => bikeMesh, films: more => cutscene.add(more), film: (id, then) => cutscene.play(id, then, true), pose: q => cutscene.pose(q), hour(h) { state.clock = h; skyFresh = true; } });
 }
 if (JUST_KEN && HOBBY.cup) {
   const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };

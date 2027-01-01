@@ -782,4 +782,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/glen.js` | Those five jobs on screen: the monster, the wet dog, the forks, the cow, Una. |
 | `src/hurry/leg5.js` | No Hurry's last leg: who, where, every word, the night on the pass, the ride home, the bike made of what you left. No drawing. |
 | `src/hurry/shed.js` | The end of it on screen, outside the store in Clearanceville. |
+| `src/hurry/shelf.js` | Picking a thing by looking at it, No Hurry only: the frame, part or bike big and turning over the darkened world. |
+| `src/hurry/films.js` | No Hurry's cutscenes as data: shots, words, where people stand. No drawing. |
+| `src/hurry/filmcast.js` | Who and what is in those cutscenes, put there and taken away again. |
 | `src/hurry/kit.js` | Clothes, a face and a whole bike from a few parts, for every leg. |

@@ -28,6 +28,11 @@ export const FRAMES = [
   { id: 'schwinn-high-sierra-86', say: 'Long, low, goes straight. Goes straight even when you don’t want it to.' },
   { id: 'w-porch-light', say: 'Easy to get on. My aunt had one. It might be that one.' },
   { id: 'univega-alpina-pro-90', say: 'The quick one. It’s been in the pile since before the pile.' },
+  { id: 'miyata-ridge-runner-87', say: 'It came in a crate of melons. Nobody asked for the melons, either.' },
+  { id: 'kona-lava-dome-92', say: 'Painted to look hot. It isn’t. I checked.' },
+  { id: 'gary-fisher-tassajara-95', say: 'You’ll lose it in long grass. We did, twice.' },
+  { id: 'specialized-rockhopper-91', say: 'The dog won’t let anybody take that one. The dog’s out.' },
+  { id: 'diamondback-apex-89', say: 'It was in a play. It was the horse.' },
 ];
 export const firstBike = frame => normalise({ ...reframed({ ...STOCK, ...PLAIN }, frame), frame });
 // The pile outside the shed: any three. Each is on the bike the moment you pick it.
