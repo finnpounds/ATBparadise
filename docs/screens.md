@@ -9,7 +9,7 @@ Objective line, cards, subtitles, minimap and full map, mission book, pause menu
   - *Explore's first ride* (`firstRide`): what to press is up the whole time, and the card over it is one line of why. "Hop off" is not offered till the last lesson, which is that.
   - *A trick from Learn tricks, a skill from the tree*: how it is done is up 13 s, and comes back whenever you stop.
   - *Double ✕* is offered once to whoever has held ✕ for six seconds and never done it, in Story mode too, where nothing taught it. On foot the first tip is that the right stick looks round.
-  It gives way to anybody speaking, a scene, a sprint and any screen, not to a card or a toast at the top; Hints off in the settings turns it off. Claude's words, order and times, not felt by Finn; tried with a simulated controller, keys and touch, not real ones.
+  It gives way to anybody speaking, a scene, a sprint and any screen, not to a card or a toast at the top (the first ride stays under speech too); Hints off in the settings turns it off. Claude's words, order and times, not felt by Finn; tried with a simulated controller, keys and touch, not real ones.
   Still as it was: games on foot with help of their own (kendama, discs, fishing), flying, canoes.
 - The way on the map (Finn, 2026-12-30: "Add like basic navigation system on the map. Just like on the roads and trails, that'll roughly get you there"). A line on the minimap and
   the full map, over the roads and trails, to your own waypoint (purple), or to the ★ when you have set none (gold); dashed where it leaves the trails; how far it is that way is under the full map. Gone

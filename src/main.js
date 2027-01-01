@@ -5812,9 +5812,9 @@ function coachNow(dt, pad, clear, free) {
   pedalled = kind === 'bike' && v > 2 && (g?.buttons[0]?.value ?? 0) > 0.5 && !pad?.cruise ? pedalled + dt : 0;
   const c = s && coachStep(dt, kind, { s, v: kind === 'motor' ? Math.hypot(s.vx, s.vz) : v, pad: padSeen, touch: !padSeen && touch.active, swap: swap.open, canSwap: (kind === 'ski' || kind === 'board') && !(BARE && touch.active) && swapLive(), look: g?.axes[2] ?? 0, easy: state.settings.easyPedal !== false && !first, held: pedalled, cruise: !!pad?.cruise }, free && state.settings.hints !== false);      // (a card or a toast is at the top: this goes on under it)
   if (c) return { text: c.line.words[using()] ?? c.line.words.keys, done: c.done };
-  if (!free) return null;
   const walking = foot && activities.onFoot() && !activities.playing();
-  if (first) { const text = onBike || walking ? firstRide(state.learnOn, learnEv, v, using(), { fast: !!learnWas.fast, cruise: !!pad?.cruise, onFoot: walking, far: Math.hypot(here().x - bike.x, here().z - bike.z) }) : ''; return text ? { text, must: true } : null; }
+  if (first && (free || speech && !covered() && !crash && !sprint)) { const text = onBike || walking ? firstRide(state.learnOn, learnEv, v, using(), { fast: !!learnWas.fast, cruise: !!pad?.cruise, onFoot: walking, far: Math.hypot(here().x - bike.x, here().z - bike.z) }) : ''; return text ? { text, must: true } : null; }      // (under somebody going by with a word, too: it has nowhere else to be)
+  if (first) return null;
   if (!onBike || !clear || speaking) return null;
   const on = skills.learning(state), move = state.tracked && moveOf(state.tracked), text = on?.step === 'try' ? on.skill.quiz ? '' : skills.howTo(on.skill, padSeen, touch.active, state) : move && !known(state, move) ? move.say(padSeen, touch.active, state) : '';
   const id = text && (on?.step === 'try' ? on.id : move.id); if (id !== howWas) { howWas = id; howUp = HOWTO.shown; howStill = 0; } if (!text) return null;
