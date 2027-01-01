@@ -1564,7 +1564,7 @@ if (!process.env.MAP) {
       }
       const rack = lightRack(i, fresh), worn = rack.filter(o => o.slot === 'headlamp');
       expect(w.kind === 'frames' ? !rack.length : rack.length >= 2 && rack.length <= 3 && worn.length, `${w.name} has no lights on its rack, or no headlamp`);   // the framebuilder sells none
-      const has = { ...fresh, owned: { ...fresh.owned, headlamp: { none: 1, 'petzl-tikka': 1 } } }; expect(w.kind === 'frames' || lightRack(i, has).some(o => o.slot === 'headlamp' && o.id !== 'petzl-tikka'), `${w.name} has no headlamp for somebody who has the simple one`);
+      const has = { ...fresh, stocked: null, owned: { ...fresh.owned, headlamp: { none: 1, 'petzl-tikka': 1 } } }; expect(w.kind === 'frames' || lightRack(i, has).some(o => o.slot === 'headlamp' && o.id !== 'petzl-tikka'), `${w.name} has no headlamp for somebody who has the simple one`);
     });
     WORKSHOPS.forEach((w, i) => {   // the bike shop's brake counter: two hydraulic disc brakes, each with levers of its own hose
       const rack = brakeRack(i, fresh), brakes = rack.filter(o => o.slot === 'brakes');
@@ -3773,6 +3773,24 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(no && !yes && !any && RIDER.includes('sized'), `a rim bought in ${other} goes on ${mine} wheels, or one that is the right size, or found, does not`);
     const worn = { ...s, off: [], sized: { [`rims|${s.build.rims}`]: [other] } }; Z.settleSizes(worn); expect(!Z.misSized(worn, worn.build), 'a rim on the bike you ride is the wrong size for it');
     console.log(`Sizes: ${n} rims and tires on shelves over six deliveries, ${few} of them not in every size.`);
+  }
+  {   // What you buy leaves its place on the shelf, and nothing new comes, and nothing else goes, till the next restock (Finn, 2026-12-31: "when you buy something, a new one appears. Is that a glitch?").
+    const E = await import('./src/economy.js'), { clipIns } = await import('./src/shopkeep.js'), bad = []; let n = 0;
+    const all = (i, s) => [...shelf(i, s), ...E.bins(i, s), ...groupsets(i, s), ...E.lightRack(i, s), ...E.brakeRack(i, s), ...E.forkRack(i, s), ...clipIns(i, s).pedals], keys = l => l.map(o => o.key);
+    WORKSHOPS.forEach((w, i) => {
+      const s = { ...empty(), closet: [], odo: 4001 }; let was = all(i, s);
+      for (let k = 0; k < 6 && was.length; k++) {
+        const o = was[(k * 7) % was.length]; s.bought.push(o.key); if (o.slot === 'drivetrain') continue; s.owned[o.slot][o.id] = 1; n++;
+        const now = all(i, JSON.parse(JSON.stringify(s))), left = was.filter(q => q.key !== o.key && !(q.slot === o.slot && q.id === o.id));
+        if (keys(now).filter(q => !q.includes('-drivetrain-')).join() !== keys(left).filter(q => !q.includes('-drivetrain-')).join()) bad.push(`${w.name}, ${o.id}`);
+        was = now;
+      }
+      const rack = E.rack(i, s); if (rack.length) { s.bought.push(rack[0].key); s.closet.push(rack[0].id); if (keys(E.rack(i, s)).join() !== keys(rack.slice(1)).join()) bad.push(`${w.name}, ${rack[0].id}`); }
+      const q = shelf(i, { ...s, odo: 8001 }); if (!w.kind && q.length < 7) bad.push(`${w.name} is not filled up again`);
+    });
+    expect(!bad.length, `a shelf changes when you buy from it: ${bad.slice(0, 3).join('; ')}`);
+    expect(['brakes', 'levers'].every(t => shelf(shopNo, { ...empty() }).filter(o => o.slot === t).length >= (E.WIDE_SHOPS ? 2 : 6)), 'the bike shop has hardly any brakes or levers');
+    console.log(`Buying ${n} parts one by one: every shelf keeps the rest as it was.`);
   }
   const framer = WORKSHOPS.length - 1, steel = shelf(framer, empty());
   console.log(`Framebuilder: ${WORKSHOPS[framer].name}, ${Math.round(Math.hypot(WORKSHOPS[framer].x - WORKSHOPS[0].x, WORKSHOPS[framer].z - WORKSHOPS[0].z))} m from the co-op, by ${world.trailAt(WORKSHOPS[framer].x, WORKSHOPS[framer].z) || 'an unnamed path'}; shelf: ${steel.map(o => `${o.id} ${o.price}c`).join(', ')}`);
@@ -12393,7 +12411,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   const A = await import('./src/airfield.js'), V = await import('./src/venues.js'), { HUBS } = await import('./src/hangouts.js'), { PATCHES } = await import('./src/forage.js'), { keepClear } = await import('./src/year/keepclear.js'), { MOORINGS } = await import('./src/planeland.js'), bad = [], was = world.feetAt(null);
   const things = () => [world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, HUBS, V.COURSES, V.TABLES], had = JSON.stringify(things()), T = A.layStrips(world);
   if (JSON.stringify(things()) !== had) bad.push('laying it moved something');
-  if (!T && MAP_ID !== 'bridges') bad.push('there is none');
+  if (!T && MAP_ID !== 'bridges' && !TINY) bad.push('there is none');      // Old Chainstay has Long Reach; the kendama island has no room for one
   if (T) {
     const s = Math.sin(T.a), c = Math.cos(T.a), at = (u, v) => [T.x + c * u + s * v, T.z - s * u + c * v], inside = (x, z) => Math.abs((x - T.x) * c - (z - T.z) * s) < 6.5 && Math.abs((x - T.x) * s + (z - T.z) * c) < 6;
     for (const o of [...things().flat(), ...PATCHES.flatMap(p => p.plants)].filter(Boolean)) { const x = o.x ?? o[0], z = o.z ?? o[1]; if (typeof x === 'number' && inside(x, z)) bad.push(`the hangar stands on ${o.n ?? o.name ?? o.spot ?? 'something'}`); }

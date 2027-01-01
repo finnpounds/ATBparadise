@@ -20,7 +20,7 @@ export const MORE = {
     floor: [['cargo', 12], ['frame', 4, p => p.chainstay >= 0.445], ['tyres', 7, p => wide(p, 42) && !(p.knob > 0.5)], ['light', 4, p => p.power === 'dynamo' || has(p, 'dynamo')], ['tail', 2, p => has(p, 'dynamo', 'toplight')], ['bell', 4],
       ['bars', 6, p => p.sweep >= 35 || p.type === 'drop'], ['saddle', 5, p => p.comfort >= 7], ['grips', 4, p => has(p, 'cork', 'ergon', 'tape', 'cloth', 'leather', 'slender')], ['pedals', 3, p => !has(p, 'spd', 'atac')],
       ['hubs', 3, p => !p.boost && (p.holes ?? []).includes(36)], ['rims', 2, p => (p.holes ?? []).includes(36)], ['spokes', 1], ['cranks', 3, p => (p.rings ?? p.teeth ?? []).length > 1], ['shifters', 3, p => has(p, 'thumb', 'bar end', 'barend', 'downtube', 'silver')],
-      ['cassette', 2], ['chain', 1], ['rearMech', 2], ['brakes', 3, p => !p.hydraulic], ['levers', 2], ['stem', 3], ['kickstand', 2], ['adapter', 1],
+      ['cassette', 2], ['chain', 1], ['rearMech', 2], ['brakes', 7, p => !p.hydraulic], ['levers', 7], ['stem', 3], ['kickstand', 2], ['adapter', 1],
       ['post', 4, p => ['sprung', 'linkage'].includes(p.kind)], ['fenders', 5], ['bottle', 4], ['pump', 3], ['trailer', 3]],
     bikes: { n: 3, mark: 0.95, fits: f => /clem|bridge-club|stargazer|piolet|appaloosa|romanceur|space-horse|omnium|boom-boat|xo1/.test(f.id) }, spools: () => [['jagwire', 4], ['braided', 1], ['yokozuna', 1]], coffee: true,
     hello: ['Where are you going? Good. How slowly?', 'Everything here leaks a little, except the bags.', 'You can carry less. Nobody ever has.', 'Kettle’s on. It’s always on, that’s the business.', 'A dynamo makes light out of going. I still think that’s a trick.'],
@@ -29,7 +29,7 @@ export const MORE = {
   // The newest there is, in boxes.
   race: {
     fits: (p, slot) => slot === 'cargo' || slot === 'kickstand' ? false : p.year >= YOUNG || (p.year == null && ['spokes', 'nipples', 'stem', 'tyres', 'rims', 'grips', 'chain'].includes(slot)), condition: () => 1, mark: 1.6, blurb: 'The newest groupsets there are, and nothing to put a lunch in',
-    floor: [['frame', 4], ['tyres', 6, p => p.year >= 2016 || has(p, 'gravel', 'race', 'speed')], ['rims', 3], ['hubs', 4], ['spokes', 2], ['cranks', 5], ['cassette', 5], ['chain', 3], ['rearMech', 5], ['frontMech', 1], ['shifters', 5], ['frontShifter', 1], ['brakes', 5, p => p.hydraulic], ['levers', 4, p => p.hose], ['rotors', 3],
+    floor: [['frame', 4], ['tyres', 6, p => p.year >= 2016 || has(p, 'gravel', 'race', 'speed')], ['rims', 3], ['hubs', 4], ['spokes', 2], ['cranks', 5], ['cassette', 5], ['chain', 3], ['rearMech', 5], ['frontMech', 1], ['shifters', 5], ['frontShifter', 1], ['brakes', 9, p => p.hydraulic], ['levers', 8, p => p.hose], ['rotors', 3],
       ['bars', 3], ['stem', 3], ['headset', 2], ['grips', 2], ['saddle', 2], ['pedals', 3], ['collar', 1], ['post', 3, p => p.kind === 'dropper'], ['bottle', 1]],
     bikes: { n: 3, mark: 1.1, fits: f => /space-horse|steamroller|krampus|log-lady|chunk/.test(f.id) }, boxes: 5, spools: () => [['gore', 2], ['nokon', 2], ['jagwire', 3]], clip: true,
     hello: ['This came out on Tuesday. The old one is dead to me.', 'I can save you nine grams. It will cost you.', 'Don’t touch that. All right, touch it.', 'Yes, it clicks. It’s meant to click like that.'],
@@ -38,7 +38,7 @@ export const MORE = {
   // One small room, everything in it older than the door. Some of it is not for sale until he has seen you a few times.
   collector: {
     fits: p => p.year < OLD || has(p, 'drillium', 'drilled'), condition: roll => 0.72 + roll() * 0.26, mark: 1.9, blurb: 'Old things in the boxes they came in. Some of them are not for sale to just anybody',
-    floor: [['frame', 5], ['rearMech', 5], ['frontMech', 3], ['cranks', 5], ['brakes', 4], ['levers', 4], ['shifters', 4], ['hubs', 4], ['pedals', 3], ['stem', 2], ['bars', 3], ['saddle', 3], ['tyres', 5], ['light', 1], ['tail', 1], ['bell', 1], ['headset', 1], ['post', 2], ['fenders', 1], ['bottle', 2], ['pump', 2]],
+    floor: [['frame', 5], ['rearMech', 5], ['frontMech', 3], ['cranks', 5], ['brakes', 8], ['levers', 8], ['shifters', 4], ['hubs', 4], ['pedals', 3], ['stem', 2], ['bars', 3], ['saddle', 3], ['tyres', 5], ['light', 1], ['tail', 1], ['bell', 1], ['headset', 1], ['post', 2], ['fenders', 1], ['bottle', 2], ['pump', 2]],
     bikes: { n: 2, mark: 1.2, fits: f => f.year < OLD }, spools: () => [['ends', 1], ['braided', 1]], shy: 0.4,
     hello: ['Mind the box. And that box.', 'New old stock. It’s been waiting for someone since 1988. Not necessarily you.', 'I don’t sell things. I agree to stop having them.', 'They only made them that year. Then somebody sued.'],
     looks: [[b => /drilled/.test(Object.values(b).join()), 'Somebody drilled those by hand. Lovely. Terrible idea.']],
