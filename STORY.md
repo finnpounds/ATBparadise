@@ -1305,8 +1305,11 @@ Pays off: book.walt
 
 Emil on the back, through the puddle by the Mill Pond.
 
+Heard: Emil.
+
 > ◎ The puddle by the Mill Pond  
-> ▸ *Hop, with the umbrella up*
+> ▸ *Hop, with the umbrella up*  
+> **Emil:** There she goes.
 
 ### 79. Something about Emil `soup.lake`
 
