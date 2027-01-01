@@ -118,7 +118,7 @@ const ORDERS = !R ? [] : [
     wall: `Lift, hill. Chain off.`, leaf: { where: () => top, label: `look in the lift’s hut` },
     page: `Chain off again. Rode up the slow way to put it back. Forgot why I'd come. Sunset. Remembered at dark. Came down with one glove.`,
     pamphlet: 'THE HILL IS SHRINKING', theory: `This hill used to be higher. I've a photograph. I've a memory of a photograph. Lifts take people up, people wear the top off. Boots, tyres, PICNICS. She's taking it down one sunset at a time.` },
-  { id: 'phone', name: 'The phone box', pay: 4, on: 'The bike messenger, and parcels on the notice board',
+  { id: 'phone', name: 'The phone box', pay: 4, on: 'Phone calls, and parcels on the notice board',
     say: `The phone box has no handset. ${HUT ? `Whoever's at ${HUT.name} was the last to ring anybody, ask there.` : 'Ask about.'} It'll be with a cat. It's usually with a cat.`,
     goal: (s, p) => p.got ? 'Fit the handset in the phone box' : p.asked ? `Get the handset back from ${THIEF?.name ?? 'the cat'}` : `Ask at ${HUT?.name ?? coop.name} about the handset`,
     where: (s, p) => p.got ? at(R.phone) : p.asked && THIEF ? { x: THIEF.x, z: THIEF.z } : keeper(HUT ?? coop),

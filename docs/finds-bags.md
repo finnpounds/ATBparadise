@@ -1,6 +1,6 @@
-# Finds, bags and mail
+# Finds and bags
 
-Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory.
+Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carry, one inventory, unlimited inventory.
 
 - **Boxes at the places you ride to** (Finn, 2026-12-27: "the stuff that's positioned just off of a trail. It interrupts your flow ... loot should be positioned in
   destinations that you go to in the game for any sort of reason, like endpoints, like not necessarily the journeys between them ... you open up little chests or there's
@@ -52,8 +52,8 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   (stem pouch, top tube bag). `normalise` moves a rack or bag named in the wrong slot to its own (old saves' rear racks as `cargo`).
   Parcels and the camp kit need room as before (`bagRoom`, the sum). Everything carried is packed (`packed` in packing.js): little
   things into the little bags or pockets, the rest into the bag with most room left, overflow into a backpack (never a limit); the
-  Cargo tab's Packing list moves a thing to the next place (`state.pack`). Parts found by the trail ride along (`state.load`) until you
-  stop at a workshop or home (`dropOff`); fitting one takes it off. It weighs: mass + felt kg/90, steering slowed 1.5% a felt kg up front, where `felt` is 8 x (1 - e^(-kg/16)), so 10 kg rides like 3.7 and no load like more than 8
+  Cargo tab's Packing list moves a thing to the next place (`state.pack`). Parts found by the trail show there (`state.load`) until you
+  stop at a workshop or home (`dropOff`); fitting one takes it off. They weigh nothing (2027-01-01, One inventory, below). What you carry weighs: mass + felt kg/90, steering slowed 1.5% a felt kg up front, where `felt` is 8 x (1 - e^(-kg/16)), so 10 kg rides like 3.7 and no load like more than 8
   (Finn, 2026-12-20, loaded: "a little too slow climbing up the gravel"; 40 kg up 10% gravel went from 15.5 to 20.3 km/h, unloaded 21.2); none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
   a bungee over the pile) and puts a backpack on the rider.
@@ -67,17 +67,15 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   disc, slingshot, camera or binoculars makes it the one you use (a lure for the other kind of rod picks a rod that throws it). Binoculars,
   the kendama and trail tools (saw, McLeod, axe) are now packed things with a weight (`things()`), and the camera counts before it has
   been taken out. Where a thing rides is still only its weight and look: nothing on the bike is out of reach on foot.
-- Mail home (Finn, 2026-12-20: "bring up a little cell phone and have a bike messenger come and pick up your stuff ... a post office in
-  every town where you can like mail your stuff back to your house. They should just be throughout the map also"; `src/mail.js`): the found
-  parts riding along (`state.load`) can go home three more ways, besides stopping at a workshop or the garage. The post office (`world.POST`,
-  a building searched for at the end of world.js, after everything else, on level ground near town; it got a cat) is free at its window;
-  ten blue boxes a map (`world.MAILBOXES`, own dice, looks only, never in the way) take them for 1 cap; and the Phone (a pause menu button and
-  a tile in the bag on foot) calls Jules of Spoke & Satchel Couriers, who rides in on a track bike over the paths from about 300 m
-  (`inbound` in riders.js), stops beside where you called, takes the lot for 3 caps once you're within 7 m, and rides off. Leave the spot by
-  200 m or keep them waiting two minutes and they go with no charge. The phone also points the way to the nearest box or the post office.
-  The parts are in My parts the whole time; only the weight goes.
-  No flag at the post office (Finn, 2026-12-30: "there don't need to be american flags on the shops"): its pole and stars and stripes are gone. Put no national flags on buildings.
-  On foot the phone is now in your hand, with Calls as one of its pages (2026-12-24, "The phone: Wheels and parts by post" in on-foot.md).
+- **One inventory** (Finn, 2027-01-01: "the whole parts bin, leave parts at your house, mail parts home thing just is not super functional. Like, you just kind of have the parts in your
+  inventory"). Every part you own is with you, always, in every mode. Gone: the parts bin at home, mailing parts home (the post office's window, the blue boxes, Jules the bike messenger, `mail.js`)
+  and the weight of parts found by the trail. Where an older entry here or elsewhere describes one of those, this wins.
+  - A part found still shows on the rack or in the basket (`state.load`, looks only, weighs nothing) until you stop at a shop or the house; then it goes from there without a word. It was yours from the moment you picked it up.
+  - **An old save loses nothing.** `emptyBin` (spares.js, run on every load from game.js) moves what was in `state.bin` into your parts; where you had that part already, the worse copy is a duplicate. Keep it, and keep `bin` in `RIDER`: a save may come back after months. check.mjs holds this.
+  - Kept: building piece by piece, several builds at once, wheelsets, kept bikes, and selling duplicates at any shop. A part on a kept bike is still on that bike.
+  - Kept as places: the post office in each town and the blue boxes (`world.POST`, `world.MAILBOXES`). They are scenery; nothing may move. Parts ordered on the phone still come by post (on-foot.md).
+  - No flag at the post office (Finn, 2026-12-30: "there don't need to be american flags on the shops"). Put no national flags on buildings.
+  - Claude's reading, not Finn's words: that finds stop weighing you down, and that the messenger goes altogether. Seen headless; not felt by Finn.
 - Unlimited inventory (Finn, 2026-12-19: "an unlimited inventory toggle in settings because, I mean, it is the best day ever after all"):
   a settings checkbox, off by default (`state.settings.unlimited`, `src/unlimited.js`). On, the bags hold anything (parcels and camp kit;
   `roomOf`) and beers, smokes, coffee beans, lube, the tool roll (and its tubes, patches, quick links, spokes, plugs) and

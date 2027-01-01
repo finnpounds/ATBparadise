@@ -27,7 +27,7 @@ export function sizesAt(o, shop, one = false) {
 }
 
 // ---- What you have ----
-const copies = (state, slot, id) => id in (state.owned[slot] ?? {}) || (state.dupes ?? []).some(([s, q]) => s === slot && q === id) || id in (state.bin?.[slot] ?? {})
+const copies = (state, slot, id) => id in (state.owned[slot] ?? {}) || (state.dupes ?? []).some(([s, q]) => s === slot && q === id)
   || [...(state.garage ?? []), ...(state.wheelsets ?? [])].some(b => b.parts.some(([s, q]) => s === slot && q === id));
 // A copy is about to come to you, in one size, or (none given) in whatever size you need. Called before it is counted as yours.
 export function arrives(state, slot, id, size) {

@@ -15,7 +15,7 @@ import { KIT_WORTH } from './economy.js';
 import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
 import { loadBars } from './ownbars.js';
-import { gain } from './spares.js';
+import { gain, emptyBin } from './spares.js';
 import { arrives } from './sizes.js';
 import { renamed } from './brands.js';
 import { bring as bringWith, settle } from './goeson.js';
@@ -97,7 +97,7 @@ const fresh = () => ({
   garage: [],      // bikes kept in your garage: { name, build, parts: [[slot, id, condition]] } (garage.js)
   wheelsets: [],  // wheels kept whole off the bike, tyres on: { name, parts, lacing, wheel, true, tubeless } (garage.js)
   off: [],        // places still empty on the bike in the stand at home, only while the parts screen is open there (stand.js)
-  bin: {},        // the parts bin in your shed: spares put out of the way, { slot: { id: condition } } (garage.js)
+  bin: {},        // the parts bin there was at home until 2027-01-01: emptied into your parts on loading (spares.js emptyBin)
   sold: {},        // bikes sold to people by the trails, by person id: { name, build }
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
   tracked: null,   // the mission picked on the map's Missions list (main.js missions()): its id; the HUD and the pin follow it
@@ -117,7 +117,7 @@ const fresh = () => ({
   closet: null,    // clothes owned, by id (apparel.js CLOTHES)
   look: null,      // the rider: { skin, hair, hairColor, beard, height in cm }
   dirt: 0,         // how muddy the clothes are, 0 to 1; a wash at a workshop cleans them
-  load: [],        // parts found out on the trails, riding on the bike until dropped at a workshop or home: { slot, id } (packing.js)
+  load: [],        // the latest finds, strapped on the bike for looks until you next stop at a workshop or home: { slot, id } (packing.js)
   page: null,      // today's page as it is gathered (daybook.js)
   daybook: [],     // the pages of days gone, oldest first (daybook.js)
   pack: {},        // where you want each thing carried, by its key: a bag's slot, 'pocket' or 'back' (packing.js)
@@ -167,7 +167,7 @@ export function take(slot, id, condition, remember = true, how, size) {
   const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id }, extra = [];
   for (const [s, part] of Object.entries(parts)) if (part !== 'none') {
     arrives(state, s, part, size);
-    gain(state, s, part, condition);       // a second copy goes home to the duplicates (spares.js)
+    gain(state, s, part, condition);       // a second copy goes to the duplicates (spares.js)
     if (remember) state.got = [...state.got.filter(g => g.slot !== s || g.id !== part), { slot: s, id: part, at: state.odo ?? 0 }].slice(-30);
     extra.push(...bringWith(state, s, part, condition));
   }
@@ -224,7 +224,8 @@ export function take(slot, id, condition, remember = true, how, size) {
   // Racks and bags are one pile for their five places on the bike (catalogue.js BAGS), joined the same way.
   state.owned.cargo = Object.assign({}, ...BAGS.map(s => state.owned[s] ?? {}));
   for (const s of BAGS) state.owned[s] = state.owned.cargo;
-  state.load ??= [];   // parts found out on the trails, riding on the bike until dropped at a workshop or home (packing.js)
+  emptyBin(state);     // (after the piles above are joined, so a copy of one you have is seen)
+  state.load ??= [];   // the latest finds, seen on the bike (packing.js)
   state.pack ??= {};   // which bag each thing you carry goes in, by your choice (packing.js)
   // Hubs and cassettes didn't have to match before. If the old group's cassette doesn't go on the
   // old hub, fit a hub that takes it: one you own if there is one, otherwise a worn one, given.

@@ -2982,7 +2982,7 @@ export const SIGHTS = (PLACES.sights || []).map(s => {
 // ---- Mail home (Finn, 2026-12-20: "a post office in every town where you can like mail your stuff back to your house. They
 // should just be throughout the map also"). A little post office at the edge of town, searched for as the corner store was
 // (and after it, the ruler and everything else, so nothing placed before moved), and blue collection boxes by the trails
-// out in the country. At either one, the found parts riding along are sent home (mail.js). ----
+// out in the country. (Found parts were sent home from either until 2027-01-01; now they are places other jobs start and end.) ----
 const POSTS = { fells: 'Sheepfold Post Office', paradise: 'Paradise Valley Post Office', ridgegap: 'Gap Post Office', bridges: 'Hartwell Post Office', fourwinds: 'Hollis Post Office', driftless: 'Norskedal Post Office', fellsisland: 'Fells Harbour Post Office', highland: 'Kilbrae Post Office', redwood: 'Tanbark Post Office' };
 export let POST = null;   // { name, x, z: where you stand at the counter window, door, face, box }
 (() => {

@@ -80,7 +80,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
 | [trade](docs/trade.md), [bounties](docs/bounties.md), [hurry](docs/no-hurry.md), [parcels](docs/deliveries.md) | Shops, jobs. |
-| [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
+| [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, unlimited inventory. |
 | [awards-passport](docs/awards-passport.md) | What counts what you do, and pays. |
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, the first off-the-bike games. |
 | [shooting](docs/shooting.md) | Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone holes and stands in the woods, gear. |

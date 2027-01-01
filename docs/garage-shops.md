@@ -82,17 +82,17 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   to 8): Keep them on the Wheels tab puts the bike's rims, spokes, hubs and tyres (with lacing, wheel size, trueness and tubeless setup)
   on the rack and builds the bike wheels from spares (at a workshop for `BUILD_PRICE`, free at home); Put on swaps a kept pair with the
   bike's anywhere; Take apart returns the parts. Undo (button, Ctrl/Cmd+Z or U, the touchpad or View held on a pad) steps back any
-  change to the bike, the garage, the rack or the bin made while the parts screen is open; a
+  change to the bike, the garage or the rack made while the parts screen is open; a
   part bought, sold or found since stops it (`undos` in workshop.js). This bike lists every part on the bike.
   The wear percentages went with the tune-ups (2026-12-29).
 - The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
   inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
   [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way
   chiller"). No limit on kept bikes or wheelsets (`ROOM`, `WHEELSETS` are Infinity). Frame pile (`framePile`, `buildPlan`, `buildUp` in
-  garage.js; top of the Garage tab): every owned frame not on the bike (binned ones too); Build it up keeps the bike you rode and makes
-  the frame up from spares and the parts bin, and where they run out from the bike just kept, which is left with gaps; `swap` likewise
+  garage.js; top of the Garage tab): every owned frame not on the bike; Build it up keeps the bike you rode and makes
+  the frame up from spares, and where they run out from the bike just kept, which is left with gaps; `swap` likewise
   takes a missing part off the bike going in. Duplicates (`src/spares.js`: `gain`, `lose`, `state.dupes`, rider save): a second copy of a
-  part is no longer turned into caps on the spot; the worse copy goes home, takes your copy's place when that goes onto a kept bike or
+  part is no longer turned into caps on the spot; the worse copy goes to Duplicates, takes your copy's place when that goes onto a kept bike or
   wheelset, and any workshop's Shop tab buys them (Sell, Sell all) at trade-in. Every place a part joins or leaves `state.owned` should
   use `gain`/`lose`. Lights (`LIGHTS`: light, tail) come off a bike left at home and go onto the one ridden out where it has none.
   Frames not found yet are hidden on the Frame tab unless `settings.hideFrames` is false (Settings › Hide frames not found yet, on by
@@ -114,13 +114,12 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   (piece by piece, below) and Built up (all on at once, as before). A walk-in garage on foot was looked at and left out: the shoulder camera sits 2-3 m back with nothing keeping it out
   of walls, the building is solid in `blocked`, and the stand screen is that room already.
 - Piece by piece (Finn, 2026-12-21: "it starts with the blank frame and you put everything in it piece by piece? I'd like it to be that way.
-  And have an option to like take parts off and put them in your parts bin or something"; `src/stand.js`, no rendering). Bare puts the empty
+  And have an option to like take parts off and put them in your parts bin or something"; `src/stand.js`, no rendering; the bin went on 2027-01-01, "One inventory" in finds-bags.md). Bare puts the empty
   frame in the stand and keeps the bike you came on, whole (`rode: true` on it). `state.off` (rider save) lists the empty places; `state.build`
   keeps stand-in parts there so every rule still reads a whole build, so anything that looks at `state.build` for what is really on the bike
   must ask `onBike` (garage.js) or skip while `state.off` has entries (`checkBook` in main.js does). This bike lists the empty places (Pick one
-  opens that part's tab; derailleurs and shifters can be gone without) and, under them, what is on, each with Take off (into My parts) and To the
-  bin. Order matters only where a part hangs on another (`HANGS`: bars on the stem, tyres on the rims): taking one off takes what hangs on it
-  off too, into My parts. Parts in My parts, in the bin and on kept bikes are all in reach at home. Small hardware (housing, ring bolts, caps, clamp, skewers,
+  opens that part's tab; derailleurs and shifters can be gone without) and, under them, what is on, each with Take off (into My parts). Order matters only where a part hangs on another (`HANGS`: bars on the stem, tyres on the rims): taking one off takes what hangs on it
+  off too, into My parts. Parts in My parts and on kept bikes are all in reach at home. Small hardware (housing, ring bolts, caps, clamp, skewers,
   nipples, ferrules) comes and goes with its part. Any whole bike can be taken apart the same way at home. Only a whole bike is ridden: leaving
   with one unfinished keeps it in the garage (the yard draws it as far as it has got) and puts you on the bike
   you came on (Finn, 2026-12-22: "put a few parts on it and pause and still ride your same normal bike out of there"). Its parts are in reach
@@ -136,12 +135,11 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
   Frame pile and Test loop are plain tiles, three across, with no buttons on them; picking one opens a page of its own (`openPage` in workshop.js: `{ bike }`, `{ frame }`, `{ loop }`): the bike itself on screen with its numbers against yours, then what can be done (Ride it, Carry on, Into the stand, Test loop, Take apart), then its parts.
   Circle, Esc or ‹ Back is back to the same tile. A new thing to do with a kept bike goes on `bikePage`. A kept bike's tile picture leaves out what is not on it. Seen headless; not felt by Finn.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
-  yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
+  yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates showing your newest duplicates, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on
-  your bikes (the Garage tab, now with a Workbench, free truing, lube, breakdown fixes and wheel builds at home, and the parts bin), sit on
+  your bikes (the Garage tab, now with a Workbench, free truing, lube, breakdown fixes and wheel builds at home), sit on
   the couch (camp's evening, `mode.home` in activities.js: a beer or free coffee, sleep in your own bed, always a full night, `sleepHome`
-  in camp.js), or off the bike. The parts bin (`state.bin`, rider save; `toBin`/`fromBin` in garage.js) takes spares out of My parts
-  until taken back out at home; their tiles say "in the parts bin at home". Walkable on foot (2026-12-19): walk up to the
+  in camp.js), or off the bike. There is no parts bin (2027-01-01). Walkable on foot (2026-12-19): walk up to the
   workbench, stand or crates and ✕/Space opens the Garage tab (`openShed`); to the couch, drum or cooler and it sits you down by the fire.
 - Sharing builds (2026-12-19: "Export your bike as a link or a picture card friends can load"; `src/share.js`): Share on the parts
   screen (by the rigs) copies a link, `…/ATBparadise/#bike=<code>` (the parts that differ from `STOCK`, the fit, lacing, wheel, frame
@@ -178,7 +176,12 @@ Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home
 
 Finn: "just like somehow make it clear that your house is your little house, or it's just a safe house, or like the co-op house where you can stay or sleep. And there's all the bikes and the fire and the chilling space on like all the islands". The yard was already on every map (`world.GARAGE`); it was called your shed, your garage and home by turns.
 
-- `coop()` in main.js: in Explore and Story mode it is **the co-op house**, on the map, on the card, on the parts screen, by the fire and on a board over the door. With the long story on, and in the told stories, it is still your shed. The place in the parts screen where your bikes are kept is still the Garage.
+- `coop()` in main.js: in Explore, No Hurry and Story mode it is **the co-op house**, on the map, on the card, on the parts screen, by the fire and on a board over the door. With the long story on, and in the told stories, it is still your shed. The place in the parts screen where your bikes are kept is still the Garage.
 - With fewer than three of your own in the row, the house's own bikes fill it up to three (`HOUSE_BIKES`; a guess). Looks only: nobody can take one out. They are solid to other riders like yours are (`houseRow`).
 - Where there is a porch (The Big Ring) the board stands on the edge of its roof. High Flange's was the only front with no door; it has one drawn now.
 - The legends' pictures hang 6 inches higher, over the board.
+- **It says what it is, once** (Finn, 2027-01-01: "your whole house thing isn't explained, and like you just have that one in every map. It's interesting"; `meetHouse` in main.js). The first time you come within 26 feet of it, a card: "A bed, a fire, and a stand to build bikes on. Riders put one on every island, so nobody has to ride home in the dark. Stay as long as you like."
+  On the second island: "There's one on every island. Same key, same couch.", and if you keep bikes, "Your bikes came over on the early boat." Never again after that (`settings.told.house`, `house2`).
+  - With the long story on it is your shed, once it is mended, and on the second island "The Authority put one on every island. It only ever had the one plan." Not in the told stories or Story mode, where Dot and Edie say it, nor during the first lessons.
+  - **Ask `coop()`, never `repairs.on`, which house it is.** Open Explore counts as `on` wherever an island has a chapter, so until 2027-01-01 the house was "your shed", with no board, on those islands in Explore and No Hurry, and the co-op house on the rest. Likely much of what was confusing.
+  - The words are Claude's, shown to Finn. Seen headless; not felt by Finn.

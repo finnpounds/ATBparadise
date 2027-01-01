@@ -5,9 +5,9 @@
 // what rides in the open racks and baskets, and the backpack.
 //
 // Five places on the bike take a rack or a bag (catalogue.js BAGS). Everything you carry is packed into one of them, into your
-// pockets (small things) or into a backpack (anything else: never a limit). Parts found out on the trails ride along too
-// (`state.load`) until you stop at a workshop or your garage, where they are left (they are in My parts the whole time, and fitting
-// one takes it off the pile). It all weighs something: the bike gets a little slower to get going and up hills, and weight up front
+// pockets (small things) or into a backpack (anything else: never a limit). The latest finds are seen on the bike too
+// (`state.load`) until you stop at a workshop or your garage. That is looks only, and they weigh nothing: every part you own is in My parts
+// wherever you are (Finn, 2027-01-01: "you just kind of have the parts in your inventory"). The rest weighs something: the bike gets a little slower to get going and up hills, and weight up front
 // slows the steering. Parcels and the camp kit still need room in the bags, as before (`room`).
 import { PARTS, BAGS, placeOf, bagRoom, title } from './catalogue.js';
 import { kitOf } from './breakdowns.js';
@@ -86,9 +86,9 @@ export function things(state) {
   if (tools.length) add({ key: 'trailtools', name: tools.map(([, n]) => n).join(', '), kind: 'small',
     size: state.tools.mcleod ? 1 : 0.5, kg: (state.tools.saw ? 0.3 : 0) + (state.tools.axe ? 0.9 : 0) + (state.tools.hammer ? 0.7 : 0) + (state.tools.wrench ? 0.6 : 0) + (state.tools.mcleod ? 2.3 : 0), big: !!state.tools.mcleod });
   (state.load ?? []).forEach((f, i) => {
-    if (f.slot === 'cloth') { const [size, kg] = clothSize(f.id); return add({ key: `find:${i}:cloth:${f.id}`, name: CLOTH[f.id]?.name ?? 'Clothes', kind: 'cloth', size, kg, part: f }); }
-    const [size, kg, big] = sizeOf(f.slot), part = PARTS[f.slot]?.find(q => q.id === f.id);
-    add({ key: `find:${i}:${f.slot}:${f.id}`, name: part ? title(part) : f.slot === 'drivetrain' ? 'A boxed groupset' : 'A part', kind: 'part', size, kg, big: !!big, part: f });
+    if (f.slot === 'cloth') { const [size] = clothSize(f.id); return add({ key: `find:${i}:cloth:${f.id}`, name: CLOTH[f.id]?.name ?? 'Clothes', kind: 'cloth', size, kg: 0, part: f }); }
+    const [size, , big] = sizeOf(f.slot), part = PARTS[f.slot]?.find(q => q.id === f.id);
+    add({ key: `find:${i}:${f.slot}:${f.id}`, name: part ? title(part) : f.slot === 'drivetrain' ? 'A boxed groupset' : 'A part', kind: 'part', size, kg: 0, big: !!big, part: f });
   });
   return out;
 }
@@ -177,18 +177,18 @@ export function laden(tune, w) {
   return tune;
 }
 
-// A part found out on the trails: it rides with you until dropped off. Not in free build.
+// A part found out on the trails: seen on the bike until you next stop somewhere. Not in free build.
 export function carryHome(state, slot, id) {
   if (state.free || slot === 'paint') return;
   (state.load ??= []).push({ slot, id });
 }
-// Leave everything found at a workshop or home: returns how many parts were left.
+// The finds off the racks, at a workshop or home: returns how many there were.
 export function dropOff(state) {
   const n = (state.load ?? []).length;
   state.load = [];
   return n;
 }
-// A part fitted to the bike is off the pile, and so is a shirt put on; a part no longer owned (sold, binned, stored on a garage bike) too.
+// A part fitted to the bike is off the pile, and so is a shirt put on; a part no longer owned (sold, stored on a garage bike) too.
 export function settle(state) {
   const before = (state.load ?? []).length;
   state.load = (state.load ?? []).filter(f => f.slot === 'cloth' ? state.closet?.includes(f.id) && !Object.values(state.kit ?? {}).includes(f.id) : f.slot === 'drivetrain' || (state.build[f.slot] !== f.id && f.id in (state.owned[f.slot] ?? {})));
