@@ -7243,6 +7243,7 @@ if (MAP_ID === 'homespoke') {
   const own = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && !measures.includes(f) && /\b(stepBike|stepTyres|cruisePedal)\b *[(}]|import .*\b(stepBike|stepTyres|cruisePedal)\b/.test(text(f).replace(/\/\/.*/g, '')));
   expect(!own.length, `${own.join(', ')} rides a bike by itself: go through riding.js, or it won't feel as Explore does`);
   expect(/host\.riding\.step\(/.test(text('second/outdoors.js')) && /riding: \{ step: yourRide,/.test(text('main.js')) && /= yourRide\(/.test(text('main.js')), "Explore and the stories no longer ride by the same step");
+  expect(/at = home \? -1 : talkTo\(/.test(text('main.js')) && !/nearWorkshop/.test(text('main.js').match(/function openParts[^]*?\n}/)[0]) && /slot = !tab \|\|/.test(text('workshop.js')), 'the parts screen has a Shop tab away from a counter, or opens on the tab of the last visit');
   // A hop asked for just before the wheels touch down goes as they do; asked for sooner, it is let go.
   const { createRiding } = await import('./src/riding.js'), { feelOf } = await import('./src/feel.js'), { createBike: made } = await import('./src/physics.js'), { SURFACES: grounds } = await import('./src/surfaces.js');
   const flat = { SURFACES: grounds, HALF: Infinity, height: () => 0, surfaceAt: () => 'dirt', blocked: () => null }, quiet = new Proxy({}, { get: () => () => {} });
@@ -12407,6 +12408,25 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     console.log(`\n${T.name}: ${T.houses.length} houses, ${T.folk.length} people, ${T.laps.map(l => l.name).join(', ')} ridden both ways`);
   }
   world.feetAt(was); if (bad.length) fail.push(`the town centers: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
+}
+// The small airstrips (airfield.js; Finn, 2027-01-01: "like hollis could have a little airstrip"): laid late, they move nothing; the strip, the way onto it and the lane are open from end to end, the hangar stands on nothing that was there and can be ridden into.
+{
+  const A = await import('./src/airfield.js'), V = await import('./src/venues.js'), { HUBS } = await import('./src/hangouts.js'), { PATCHES } = await import('./src/forage.js'), { keepClear } = await import('./src/year/keepclear.js'), { MOORINGS } = await import('./src/planeland.js'), bad = [], was = world.feetAt(null);
+  const things = () => [world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, HUBS, V.COURSES, V.TABLES], had = JSON.stringify(things()), T = A.layStrips(world);
+  if (JSON.stringify(things()) !== had) bad.push('laying it moved something');
+  if (!T && MAP_ID !== 'bridges') bad.push('there is none');
+  if (T) {
+    const s = Math.sin(T.a), c = Math.cos(T.a), at = (u, v) => [T.x + c * u + s * v, T.z - s * u + c * v], inside = (x, z) => Math.abs((x - T.x) * c - (z - T.z) * s) < 6.5 && Math.abs((x - T.x) * s + (z - T.z) * c) < 6;
+    for (const o of [...things().flat(), ...PATCHES.flatMap(p => p.plants)].filter(Boolean)) { const x = o.x ?? o[0], z = o.z ?? o[1]; if (typeof x === 'number' && inside(x, z)) bad.push(`the hangar stands on ${o.n ?? o.name ?? o.spot ?? 'something'}`); }
+    const open = (x, z, what) => { const y = height(x, z); if (world.blocked(x, z, 0, y)) bad.push(`${what} is blocked at ${x.toFixed(0)}, ${z.toFixed(0)}`); if (world.waterAt(x, z) >= 0) bad.push(`${what} is in the water at ${x.toFixed(0)}, ${z.toFixed(0)}`); };
+    for (let v = -3.5; v <= 9; v += 0.5) for (const u of [-2, 0, 2]) open(...at(u, v), 'the hangar');
+    for (const w of A.stripWays()) for (let i = 0; i + 3 < w.pts.length; i += 2) { const [ax, az, bx, bz] = w.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) open(ax + (bx - ax) * k / n, az + (bz - az) * k / n, w.half > 4 ? 'the strip' : 'the lane'); }
+    if (['tutorial', 'wheelhouse', 'highflange', 'fourwinds'].includes(MAP_ID)) for (const [x, z, r] of keepClear(MAP_ID)) if (Math.hypot(T.x - x, T.z - z) < r + 8) bad.push(`the hangar is in the story's way at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    for (const q of MOORINGS) if (inside(q.x, q.z)) bad.push(`the ${q.kind} is in the hangar's wall`);
+    console.log(`\n${T.name}: ${T.strip ? 'a strip' : 'no strip'}, its hangar and lane open`);
+  }
+  if (MOORINGS.length > (MAP_ID === 'highflange' ? 7 : MAP_ID === 'bridges' ? 6 : 4)) bad.push(`${MOORINGS.length} planes wait here, more than Finn wanted`);
+  world.feetAt(was); if (bad.length) fail.push(`the airstrip: ${[...new Set(bad)].slice(0, 8).join('; ')}`);
 }
 // And the planes keep out of all of that (Finn, 2026-12-30: "all like parked behind the buildings. There's one parked in the botanical garden"): none within 30 m of a house, 50 m of a garden, nor under a lift; and no garden beside a helipad.
 {

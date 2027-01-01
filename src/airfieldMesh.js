@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { Kit } from './publicMesh.js';
 import { RUNWAYS, height } from './world.js';
-import { FIELD, HANGAR } from './airfield.js';
+import { FIELD, HANGAR, STRIP, SHED } from './airfield.js';
+import { MAP_ID } from './maps.js';
 
 const TIN = 0xb4bcbd, TIN2 = 0x9fa8aa, GREEN = 0x4c6b52, CREAM = 0xf1e8d2, DARK = 0x3c4347, RED = 0xc8472f, SILVER = 0xc3c8c9, DULL = 0xa9afb0, YELLOW = 0xe9b83a, GLASS = 0x5f7f8c;
 const lie = (K, x, y, z, fn) => K.in(x, y, z, 0, fn, Math.PI / 2);                   // what is turned on the lathe, laid along z, its top toward +z
@@ -87,7 +88,7 @@ function paint() {
 }
 
 export function buildAirfield() {
-  if (!FIELD) return null;
+  if (!FIELD) return buildStrip();
   const group = new THREE.Group(), K = new Kit(7), y = (x, z) => height(x, z), add = m => { m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; };
   for (const p of FIELD.hangars) K.in(p.x, y(p.x, p.z), p.z, p.a, () => hangar(K, p));
   K.in(FIELD.tower.x, y(FIELD.tower.x, FIELD.tower.z), FIELD.tower.z, FIELD.tower.a, () => tower(K));
@@ -97,8 +98,48 @@ export function buildAirfield() {
   const built = add(K.finish()); built.traverse(o => { o.userData.far = true; });
   for (const m of paint()) { m.userData.far = true; m.receiveShadow = true; add(m); }
   let was = -1;
-  // The windsocks: striped, and swinging.
+  const socks = windsocks(group, FIELD.socks);
+  return { group, frame(t, dark, wind = 0.8) { if (Math.abs(dark - was) > 0.02) { was = dark; built.userData.night(dark); } socks(t, wind); } };
+}
+
+
+// The windsocks: striped, and swinging.
+function windsocks(group, at) {
   const S = new Kit(8); lie(S, 0, 0, 0, () => { for (let i = 0; i < 5; i++) S.lathe([[0.42 - i * 0.05, i * 0.62], [0.42 - (i + 1) * 0.05, (i + 1) * 0.62]], 8, i % 2 ? CREAM : 0xe8742c, 0, 0, 0, { snow: 0 }); });
-  const sockG = S.finish(), socks = FIELD.socks.map(([x, z], i) => { const m = i ? sockG.clone() : sockG; m.position.set(x, y(x, z) + 6.2, z); m.rotation.order = 'YXZ'; m.userData.far = true; group.add(m); return m; });
-  return { group, frame(t, dark, wind = 0.8) { if (Math.abs(dark - was) > 0.02) { was = dark; built.userData.night(dark); } socks.forEach((m, i) => m.rotation.set(0.12 + 0.1 * Math.sin(t * 2.1 + i), wind + 0.25 * Math.sin(t * 0.7 + i * 2) + 0.06 * Math.sin(t * 5 + i), 0)); } };
+  const sockG = S.finish(), socks = at.map(([x, z], i) => { const m = i ? sockG.clone() : sockG; m.position.set(x, height(x, z) + 6.2, z); m.rotation.order = 'YXZ'; m.userData.far = true; group.add(m); return m; });
+  return (t, wind) => socks.forEach((m, i) => m.rotation.set(0.12 + 0.1 * Math.sin(t * 2.1 + i), wind + 0.25 * Math.sin(t * 0.7 + i * 2) + 0.06 * Math.sin(t * 5 + i), 0));
+}
+
+// A small airstrip (airfield.js STRIP): a board hangar open to the strip under a low curved tin roof, a fuel pump and drums, a bench to sit and watch from, white stones down both sides of the strip and a board across each end. Its boards are the island's own color.
+const BOARDS = [0xa8442f, 0x3f6b57, 0x35566f, 0xc9b88c, 0x6f5138];
+function shed(K) {
+  const { w, d } = SHED, R = w / 2, wall = 3, col = BOARDS[MAP_ID === 'fourwinds' ? 0 : [...MAP_ID].reduce((n, c) => n + c.charCodeAt(0), 0) % BOARDS.length], foot = -1.1, N = 8, arch = Array.from({ length: N + 1 }, (_, i) => { const u = -1 + 2 * i / N; return [u * (R + 0.35), wall - 0.1 + (1 - u * u) * 1.7]; }), top = x => wall - 0.1 + (1 - (x / (R + 0.35)) ** 2) * 1.7;
+  for (const s of [-1, 1]) { K.box(s * R - 0.1, foot, -d / 2, s * R + 0.1, wall, d / 2, col); for (let z = -d / 2; z <= d / 2 + 0.01; z += d / 4) K.box(s * (R + 0.1) - 0.08, foot, z - 0.1, s * (R + 0.1) + 0.08, wall, z + 0.1, CREAM);
+    K.pane(`strip${s}`, [s * (R + 0.12), 1.8, 0, 1.3, 0.9], () => K.in(s * (R + 0.12), 1.35, 1.25, s * Math.PI / 2, () => K.face([[-0.65, 0, 0], [0.65, 0, 0], [0.65, 0.9, 0], [-0.65, 0.9, 0]], GLASS))); }
+  const gable = arch.map(([x]) => [Math.max(-R, Math.min(R, x)), top(Math.max(-R, Math.min(R, x))) - 0.05]).reverse();
+  K.slab([[-R, foot], [R, foot], ...gable], -d / 2 - 0.1, -d / 2 + 0.1, col);
+  for (let i = 0; i < N; i++) for (let j = 0; j < 5; j++) { const [x, y] = arch[i], [u, v] = arch[i + 1], z0 = -d / 2 - 0.5 + j * (d + 1.1) / 5, z1 = z0 + (d + 1.1) / 5;
+    K.face([[x, y, z1], [u, v, z1], [u, v, z0], [x, y, z0]], (i + j) % 3 ? TIN : TIN2); K.face([[u, v - 0.07, z1], [x, y - 0.07, z1], [x, y - 0.07, z0], [u, v - 0.07, z0]], 0x7f8789, { snow: 0 }); }
+  K.slab([[-R, 3.05], [R, 3.05], ...gable], d / 2 - 0.1, d / 2 + 0.1, col); K.box(-R, 2.95, d / 2 - 0.13, R, 3.12, d / 2 + 0.13, CREAM);      // over the doorway
+  for (const s of [-1, 1]) { K.box(s * (R + 1.05) - 1.05, 0, d / 2 + 0.14, s * (R + 1.05) + 1.05, 2.9, d / 2 + 0.24, CREAM); K.box(s * (R + 1.05) - 0.85, 0.25, d / 2 + 0.24, s * (R + 1.05) + 0.85, 2.7, d / 2 + 0.27, col); }      // its doors, slid right open
+  K.in(0, 3.72, d / 2 + 0.16, 0, () => K.sign(STRIP.name, 5.4, 0.72, { bg: 0xf1e8d2, fg: '#35463c' }));
+  // Inside: a bench with tools, a propeller on the wall, a ladder, drums.
+  K.box(-R + 0.3, 0, -d / 2 + 0.3, -R + 1.1, 0.9, 1.5, 0x8a6a45); for (let i = 0; i < 5; i++) K.box(-R + 0.4, 0.9, -d / 2 + 0.8 + i, -R + 0.8, 1.06 + (i % 3) * 0.12, -d / 2 + 1.3 + i, [RED, YELLOW, DARK][i % 3]);
+  K.rod([-1.5, 2.1, -d / 2 + 0.2], [1.5, 2.5, -d / 2 + 0.2], 0.09, 0x6b4a2c); K.ball(0.16, 0, 2.3, -d / 2 + 0.24, 0xc9a24a);
+  for (const x of [R - 1.5, R - 1]) K.rod([x, 0, -d / 2 + 1.1], [x, 2.7, -d / 2 + 0.3], 0.04, 0x8a6a45); for (let i = 1; i < 7; i++) K.rod([R - 1.5, i * 0.38, -d / 2 + 1.1 - i * 0.113], [R - 1, i * 0.38, -d / 2 + 1.1 - i * 0.113], 0.03, 0x8a6a45);
+  for (let i = 0; i < 3; i++) K.post(0.3, 0.88, [0x2f5d8a, RED, YELLOW][i], R - 0.6, 0, -1 + i * 0.75, 9);
+  K.lamp([1, 0.86, 0.6], () => K.box(-0.9, 4, -0.1, 0.9, 4.12, 0.1, 0xfff1cf));
+}
+function buildStrip() {
+  if (!STRIP) return null;
+  const group = new THREE.Group(), K = new Kit(7), y = (x, z) => height(x, z), low = Math.min(...[-5, 0, 5].map(u => y(STRIP.x + Math.cos(STRIP.a) * u, STRIP.z - Math.sin(STRIP.a) * u))), floor = (low + y(STRIP.x, STRIP.z)) / 2;
+  K.in(STRIP.x, floor, STRIP.z, STRIP.a, () => shed(K));
+  const [px, pz] = STRIP.pump; K.in(px, y(px, pz), pz, STRIP.a, () => { K.box(-0.5, -0.3, -0.35, 0.5, 0.1, 0.35, 0xa7a59c); K.box(-0.27, 0.1, -0.2, 0.27, 1.45, 0.2, RED); K.box(-0.2, 1.05, 0.2, 0.2, 1.35, 0.22, CREAM); K.ball(0.24, 0, 1.66, 0, CREAM); K.rod([0.3, 1.1, 0], [0.42, 0.4, 0.1], 0.03, DARK); });
+  const [sx, sz] = STRIP.sock; K.in(sx, y(sx, sz), sz, 0, () => K.post(0.06, 6.4, CREAM, 0, 0, 0, 6));
+  if (STRIP.strip) { const L = STRIP.strip[3], stone = (u, v) => { const [x, z] = STRIP.on(u, v); K.ball(0.34, x, y(x, z) + 0.08, z, 0xf2efe6); };
+    for (const e of [-1, 1]) for (let u = -8; u <= L + 1; u += 11.5) stone(u, e * 6.4);
+    for (const u of [-10, L + 2]) for (const v of [-2.4, 2.4]) { const [x, z] = STRIP.on(u, v); K.in(x, y(x, z), z, STRIP.strip[2], () => { K.box(-1.7, 0.02, -0.3, 1.7, 0.16, 0.3, 0xf2efe6); K.box(-0.5, 0.16, -0.3, 0.5, 0.18, 0.3, RED); }); } }      // either end
+  const built = K.finish(); built.userData.far = true; built.traverse(o => { o.userData.far = true; }); built.matrixAutoUpdate = false; built.updateMatrix(); group.add(built);
+  let was = -1; const socks = windsocks(group, [STRIP.sock]);
+  return { group, frame(t, dark, wind = 0.8) { if (Math.abs(dark - was) > 0.02) { was = dark; built.userData.night(dark); } socks(t, wind); } };
 }
