@@ -1828,12 +1828,16 @@ export const lacingOf = build => ({
 // narrower and the tyre's beads are pinched together, wider and it sits flat and can roll off.
 // A fat bike's rim (40 mm and up inside) runs its own tyres, about one and a half to twice its width.
 export const tyreRange = inner => inner >= 40 ? [Math.round(inner * 1.4), Math.round(inner * 2)] : [Math.round(inner * 1.75), Math.round(inner * 3.5)];
+// A few mm either side of that goes on too, with a word about it (Finn, 2027-01-01, of five picky rules, this one and NEAR below among them: "soften all 5").
+export const GIVE = 3;
 // Past 65 mm a tyre needs a frame made for it: a fat bike's (fatTyres) takes any, a plus bike's (plus) up to PLUS_MOST.
 export const PLUS_MOST = 84;
 // What makes a part one for a wide bike, in the slots where it matters (the shops on Fat Tire Island stock only these there).
 export const WIDE_PART = { frame: p => p.wheel !== '20' && (p.plus || p.fatTyres) && p.mounts && p.mounts !== 'rim', tyres: p => Object.entries(p.fit).some(([size, [, w]]) => w > 65 && size !== '20'), rims: p => p.inner >= 38,
   hubs: p => p.width >= 135 && !!p.disc, brakes: p => p.type === 'disc', rotors: p => p.id !== 'none' };
-const tooFat = (frame, w, wheel) => w > 65 && !frame.fatTyres && !(frame.plus && w <= (frame.takes?.[wheel] ?? PLUS_MOST));
+const tooFat = (frame, w) => w > 65 && !frame.fatTyres && !(frame.plus && w <= PLUS_MOST);
+// The most a frame you drew takes: what you drew it for. Any other maker's number is only a word in gearing(): room() says what clears.
+const drawnFor = (frame, wheel) => (frame.design && frame.takes?.[wheel]) ?? Infinity;
 // The frame's rear spacing on this build: a workshop may have cold-set it (build.cold, by frame id).
 const rearOf = (frame, build) => +build?.cold?.[frame.id] || frame.rear;
 // What the framebuilder has done to a frame on this build (build.mods, by frame id): disc tabs brazed on (disc), the rim
@@ -1881,9 +1885,11 @@ const wheelName = w => w === '26' || w === '20' ? `${w}"` : w;
 // widths; cassettes need the right hub fitting; brake levers and shifters clamp to flat bars or drop
 // bars; and shift housing is not safe on brakes.
 // Whether any tyre in this wheel size goes on a rim this wide inside and still clears the frame (room() in geometry.js).
-const roomy = (frame, wheel, inner) => {
+const saysOf = (frame, wheel) => frame.takes?.[wheel] ?? Infinity;
+const neat = (frame, wheel, inner, w) => { const [lo, hi] = tyreRange(inner); return w >= lo && w <= hi && w <= saysOf(frame, wheel); };   // inside everybody's numbers, with no note to say
+const roomy = (frame, wheel, inner, give = GIVE) => {
   const [lo, hi] = tyreRange(inner), fits = room(frame, wheel);
-  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo && w <= hi && !tooFat(frame, w, wheel) && w <= (frame.takes?.[wheel] ?? Infinity) && w + 0.4 * (inner - 19) <= fits; });
+  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo - give && w <= hi + give && !tooFat(frame, w) && w <= (give ? drawnFor(frame, wheel) : saysOf(frame, wheel)) && w + 0.4 * (inner - 19) <= fits; });
 };
 // Whether a hub is as wide as the frame's dropouts, or near enough for a steel one.
 const spaced = (frame, rear, hub) => hub.width === rear || (frame.metal === 'steel' && Math.abs(hub.width - rear) <= 5);
@@ -1927,11 +1933,11 @@ export function why(slot, part, build) {
     if (frame.wheelF && !part.fit[frame.wheelF]) return `not made in ${wheelName(frame.wheelF)}, for the front wheel`;
     const w = Math.max(part.fit[wheel][1], part.fit[frame.wheelF]?.[1] ?? 0), inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     if (converted(frame, build) && w > mostOn650(frame)) return `too tall for ${frame.takes ? `the ${frame.name}` : 'a 26" frame'} on 650b wheels: it rubs the fork crown (up to ${mostOn650(frame)} mm fits)`;
-    if (tooFat(frame, w, wheel) && !(frame.plus && w <= PLUS_MOST)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, too wide for this frame${canDimple(frame) && w <= room(frame, wheel) ? ' (a framebuilder can dimple the chainstays)' : ''}`;
-    if (w > (frame.takes?.[wheel] ?? Infinity)) return `${part.fit[wheel][0]}: wider than ${frame.brand} says the ${frame.name} takes (up to ${frame.takes[wheel]} mm)`;
+    if (tooFat(frame, w)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, too wide for this frame${canDimple(frame) && w <= room(frame, wheel) ? ' (a framebuilder can dimple the chainstays)' : ''}`;
+    if (w > drawnFor(frame, wheel)) return `${part.fit[wheel][0]}: wider than you drew the ${frame.name} for (up to ${frame.takes[wheel]} mm)`;
     const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
     if (wide > fits) return `${Math.round(wide)} mm wide on this rim: it rubs the ${frame.name}'s fork crown or tubes (up to ${fits} mm fits)`;
-    return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
+    return w < lo - GIVE ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi + GIVE ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
   }
   if (slot === 'rotors') {
     if (!disc) return part.id === 'none' ? null : 'nothing to squeeze it: the brakes grip the rim';
@@ -2051,6 +2057,10 @@ export function normalise(build, has = () => true) {
       const hub = find('hubs', out.hubs);
       real = [...real.filter(p => holesOf(p, hub)), ...real.filter(p => !holesOf(p, hub))];
     }
+    if (slot === 'rims' || slot === 'tyres') {   // what goes on by itself goes well: the ones inside everybody's numbers first
+      const f = find('frame', out.frame), size = wheelOf(f, out), good = p => slot === 'rims' ? roomy(f, size, p.inner, 0) : neat(f, size, find('rims', out.rims).inner, p.fit[size]?.[1]);
+      real = [...real.filter(good), ...real.filter(p => !good(p))];
+    }
     if (slot === 'frontShifter') real.sort((a, b) => (b.pair === out.shifters) - (a.pair === out.shifters));   // the rear one's other half
     const ok = options(slot, out);
     out[slot] = (real.find(p => has(slot, p.id)) ?? real[0] ?? ok[0]).id;
@@ -2107,9 +2117,11 @@ export const PAST = 4;
 // extender, a derailleur is too far from the cogs to click well, but a hand can trim it. FEEL: teeth past its biggest cog. TRIM: teeth a big ring may be over or under what a front derailleur is shaped for, as a friction lever
 // moves the cage by as little as you like (sheldonbrown.com/front-derailers.html: mismatched ones can be fine with friction). Finn: 8 "is even a little much"; 6 is the coordinator's pick.
 export const FEEL = 6, TRIM = 6;
-const an = words => `${/^(8|11|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
+// A clicking front shifter gets NEAR teeth of that. STEP: teeth between rings past what a front derailleur spans, where the small ring still shifts, only slower. Guesses (GIVE above says whose).
+export const NEAR = 2, STEP = 4;
+const an = words => `${/^(8|11|18|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
 export function gearing(p) {
-  const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes, hubs: hubs0 } = p, notes = [];
+  const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes, hubs: hubs0, tyres, rims } = p, notes = [];
   let rings = [...cranks.rings].sort((a, b) => a - b), cogs = [...cs.cogs].sort((a, b) => b - a);
   const n = cs.cogs.length, middle = list => list[Math.floor(list.length / 2)], tensioner = rd.kind === 'tensioner';
   let shift = n === 1 && rings.length > 1 ? fs.shift : rd.id === 'none' ? sh.shift : (rd.shift + sh.shift) / 2;   // one cog: only the front shifts
@@ -2123,7 +2135,7 @@ export function gearing(p) {
       notes.push(`${stays}: the chain stays on the ${rings[0]} ring`);
     } else {
       const top = rings[rings.length - 1], lost = [];
-      const trim = fs.index ? 0 : TRIM, most = fs.index ? fs.front : 3;   // a friction lever has no positions to run out of: 2 rings or 3
+      const trim = fs.index ? NEAR : TRIM, most = fs.index ? fs.front : 3;   // a friction lever has no positions to run out of: 2 rings or 3
       if (top < fd.top[0] - trim || top > fd.top[1] + trim) {
         shift *= 0.9;
         notes.push(`The front derailleur is shaped for ${fd.top[0]}–${fd.top[1]} big rings, not ${top}: front shifts are rough`);
@@ -2132,8 +2144,9 @@ export function gearing(p) {
         shift *= 0.85;
         notes.push(`A clicking ${fd.road ? 'mountain' : 'road'} front shifter pulls the wrong amount of cable for a ${fd.road ? 'road' : 'mountain'} front derailleur: the chain rubs (a friction one, a thumb, bar-end or down tube shifter, works)`);
       }
-      while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity || rings.length > most)) lost.push(rings.shift());
+      while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity + STEP || rings.length > most)) lost.push(rings.shift());
       if (lost.length) notes.push(rings.length === most && cranks.rings.length > most ? `The front shifter has ${fs.front} positions: the ${lost.join(' and ')} ring goes unused` : `The ${lost.join(' and ')} ring${lost.length > 1 ? 's are' : ' is'} out of the front derailleur's reach`);
+      if (rings[rings.length - 1] - rings[0] > fd.capacity) { shift *= 0.92; notes.push(`The ${rings[0]} ring is a long way down for this front derailleur: it gets there, only slower`); }
       if (tensioner && rings[rings.length - 1] - rings[0] > rd.capacity) {
         const out = rings.filter(r => rings[rings.length - 1] - r > rd.capacity);
         rings = rings.filter(r => !out.includes(r));
@@ -2175,9 +2188,9 @@ export function gearing(p) {
           : sh.speeds !== n ? `${An(`${sh.speeds}-speed`)} shifter on ${n} cogs` : cs.spacing && sh.pull !== 'cues' ? 'CUES cogs stand farther apart than this shifter clicks' : low && sh.friction ? `The ${cogs[0]} cog hangs the derailleur too low to click well` : 'A CUES shifter clicks for CUES cogs, which stand farther apart than these';
         if (sh.friction) { shift *= 0.8; lever = sh.ratchet ? 'ratchet' : 'friction'; notes.push(`${what}: shifting in friction mode`); }
         else if (sh.pull === rd.pull && sh.pull === 'shimano' && sh.speeds + n === 15) {   // 7 and 8: about a quarter of a millimetre out a click
-          shift *= 0.7;
+          shift *= 0.9;
           if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
-          notes.push(`${what}: 7- and 8-speed clicks are nearly the same, so it works, but it drifts off toward the ends`);
+          notes.push(`${what}: 7- and 8-speed clicks are nearly the same, so it works, a little vague toward the ends`);
         } else {
           shift *= 0.45;
           if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
@@ -2213,6 +2226,9 @@ export function gearing(p) {
     if (stem.clamp > bars.clamp) notes.push(`A ${bars.clamp} mm bar in a ${stem.clamp} mm stem: it clamps with a shim`);
   }
   // a hub a little wider or narrower than the frame
+  const wheel = ['26', '650b', '700c', '20'].includes(tyres.size) ? tyres.size : frame.wheel, w = Math.round(tyres.width - 0.4 * (rims.inner - 19)), [lo, hi] = tyreRange(rims.inner), says = frame.takes?.[wheel];   // (its own width, before the rim spreads it)
+  if (w < lo || w > hi) notes.push(`A ${w} mm tire is a little ${w < lo ? 'narrow' : 'wide'} for ${an(`${rims.inner} mm rim`)}: it sits ${w < lo ? 'flat' : 'round'}, and rides fine`);
+  if (w > says && !frame.design) notes.push(`${w} mm is more than ${frame.brand} says the ${frame.name} takes (${says} mm): it clears, with less room for mud`);
   if (hubs.width !== frame.rear) notes.push(`The ${hubs.width} mm hub goes in with the ${frame.rear} mm frame's stays ${hubs.width > frame.rear ? 'sprung apart' : 'squeezed in'}: fine on steel, and a framebuilder can cold-set the frame to match`);
 
   let brake = brakes.hydraulic ? 1 : 1 - 0.2 * br_h.drag;   // a hydraulic brake runs in a sealed hose, not the cable

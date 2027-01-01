@@ -42,7 +42,7 @@ export function settle(state) {
 
 // ---- Whether it works ----
 // What gearing() says that means it works badly, not only that it works differently.
-const BAD = /can't reach|goes? unused|out of the front derailleur's reach|between cogs|drifts off|nothing to shift here|front shifts are rough|rubs|too wide for|sits in its top gear|one cog only|stuck on the|stays on the|bottom out|spongy|comes off/;
+const BAD = /can't reach|goes? unused|out of the front derailleur's reach|between cogs|nothing to shift here|front shifts are rough|rubs|too wide for|sits in its top gear|one cog only|stuck on the|stays on the|bottom out|spongy|comes off/;
 const said = new WeakMap(), saidOf = build => { if (!said.has(build)) said.set(build, gearing(resolve(build))); return said.get(build); };
 export const grumbles = g => g.notes.filter(n => BAD.test(n));
 const short = n => n.replace(/ \([^()]*\)/g, '');
