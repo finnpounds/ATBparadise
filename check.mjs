@@ -3274,6 +3274,23 @@ console.log('\nHandling:');
     expect(round.turned > 75 && round.turned < 110 && round.got.includes('Stoppie turn!') && round.out > 5 && !round.down, 'a stoppie should go round a corner and ride out of it');
     expect(kmh(rider.b) > 14 && rear.b.nose < 0.1, 'pedalling away from a hard stop, or the back brake, should put the back wheel down');
   }
+  // Turning on the spot with a brake held and the stick partly back, as a thumb gives it (Finn, 2027-01-01: "when you hold the rear brake and you're stopped and you turn, there's some glitchy behavior there"): the bike stepped back
+  // against the locked wheel, that was taken for a skid 180 degrees crossed up, and it was flung round and away, to 381 mph. And a skid turned to a stop doesn't swing back the other way on the last of its speed.
+  {
+    const w = flat('dirt'), on = (v, ask, secs = 4) => {
+      const b = createBike(0, 0, 0, w), q = { b, fast: 0, turn: 0, back: 0, feet: 0 }; b.vz = v; let was = b.heading, foot;
+      for (let t = 0; t < secs; t += DT) {
+        stepBike(b, { pedal: 0, brake: 0, front: 0, rear: 0, steer: 0, lean: 0, ...ask(t) }, DT, w);
+        const r = Math.atan2(Math.sin(b.heading - was), Math.cos(b.heading - was)) / DT; was = b.heading;
+        q.fast = Math.max(q.fast, Math.hypot(b.vx, b.vz)); q.turn = Math.max(q.turn, Math.abs(r)); if (t > 0.1) q.back = Math.max(q.back, r); if (foot !== undefined && b.foot !== foot) q.feet++; foot = b.foot;
+      }
+      return q;
+    };
+    const turns = ['rear', 'front'].flatMap(k => [0, 0.3, 0.6, 1].map(back => on(0, () => ({ [k]: 1, steer: 1, back, lean: back })))), skid = on(4, () => ({ rear: 1, steer: 1 })), steps = on(0, () => ({ back: 1, lean: 1 }));
+    console.log(`    turning on the spot with a brake held, the stick level to right back: ${Math.max(...turns.map(q => q.turn)).toFixed(1)} rad/s at most, ${Math.max(...turns.map(q => q.fast)).toFixed(2)} m/s; a skid turned to a stop swings back at ${skid.back.toFixed(2)} rad/s; the stick back with no brake still backs it up at ${steps.fast.toFixed(1)} m/s`);
+    expect(turns.every(q => q.fast < 0.05 && q.turn < 1.6 && q.feet < 2 && Math.abs(q.b.heading) > 1), 'turning on the spot with a brake held should be steady, wherever the stick is');
+    expect(skid.back < 0.1 && steps.fast > 0.8, 'a skid should not swing back as it stops, and the stick back should back the bike up with no brake held');
+  }
   // Stopped: a foot goes down and the bike stays put, whatever the brakes and the stick do (it used to back up and swing round
   // its back wheel with R2 held); stand held instead is a track stand, kept up by moving the stick against the tip.
   {

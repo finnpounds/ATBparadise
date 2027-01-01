@@ -24,7 +24,7 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   it, rider still on. The back wheel meets it a wheelbase later (`b.rearDue`): a stand press or a hop then makes it light; seated, slow
   and tall, it hangs up and the pedals grind it over at a walk.
 - Stopping (Finn, 2026-12-19): stopped, a foot goes down (`b.foot`, the side the bike leant, bike tipped 7° that way, drawn planted
-  beside it) and the bike stays put on the flat; brakes held at a stop hold it still (only the stick back, or S, backs it up).
+  beside it) and the bike stays put on the flat; brakes held at a stop hold it still (the stick back, or S, backs it up with no lever in).
   Stand held while stopped is a track stand (`b.track`): the bike tips like an upside-down pendulum (slowed to about half a second)
   with a little wobble of its own, the stick throws the weight against it (tipping left, push right), past 17° the foot comes down;
   5 s pays a cap. The on-the-spot turn (stick, stopped) turns about the bike's middle, not round the back wheel (that swing scooted it).

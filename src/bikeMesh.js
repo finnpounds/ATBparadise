@@ -1793,12 +1793,14 @@ export function poseBike(bike, b, pedalling, dt) {
   const vf = b.vx * Math.sin(face) + b.vz * Math.cos(face);
   // Backing up, the rider slides off the saddle, puts both feet down and waddles: one full
   // left-right pair of steps every 0.7 m, the bike and body swaying with them.
-  u.waddle = (u.waddle || 0) + ((b.backing ? 1 : 0) - (u.waddle || 0)) * Math.min(1, dt * 8);
-  u.step = (u.step || 0) + Math.abs(vf) * dt / 0.7 * Math.PI * 2 * (b.backing ? 1 : 0);
+  // Turned round on the spot with the feet down (b.shuffle) it is the same little steps: a planted foot used to skate round with the bike.
+  const aboutK = b.foot && !b.backing ? Math.abs(b.shuffle || 0) : 0, steps = b.backing || aboutK > 0.25;
+  u.waddle = (u.waddle || 0) + ((steps ? 1 : 0) - (u.waddle || 0)) * Math.min(1, dt * 8);
+  u.step = (u.step || 0) + (b.backing ? Math.abs(vf) : steps ? aboutK * 0.45 : 0) * dt / 0.7 * Math.PI * 2;
   const sway = Math.sin(u.step) * u.waddle;
   // Stopped, one foot comes off its pedal onto the ground (b.foot: -1 left, 1 right; the bike's right is its -x side),
   // and the rider slides forward off the saddle onto the top tube, the bike leaning a little towards that foot.
-  u.footK = (u.footK || 0) + ((b.foot && !b.backing ? 1 : 0) - (u.footK || 0)) * Math.min(1, dt * 7);
+  u.footK = (u.footK || 0) + ((b.foot && !steps ? 1 : 0) - (u.footK || 0)) * Math.min(1, dt * 7);
   if (b.foot) u.footX = -b.foot;
   u.offK = (u.offK || 0) + ((b.footOut ? 1 : 0) - (u.offK || 0)) * Math.min(1, dt * 12);   // a foot kicked out in the air
   const rock = (pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0) + 0.035 * sway;
@@ -1849,8 +1851,10 @@ export function poseBike(bike, b, pedalling, dt) {
   const side = 0.05 * sway + 0.05 * (u.footX || 0) * u.footK;   // the waddle shifts the rider's weight from foot to foot
   if (u.body) {
     u.body.position.set(side, up, fwd);
+    const aside = b.drift || 0;                            // a skid that stops crossed up: the chest comes back in line over a moment, not in one frame
+    u.aside = Math.abs(aside) >= Math.abs(u.aside || 0) ? aside : u.aside + (aside - u.aside) * Math.min(1, dt * 9);
     // At a crawl a rider keeps the body upright and leans the bike under it; at speed body and bike lean together.
-    u.body.rotation.set(0, -b.steer * 0.5 - (b.drift || 0) * 0.6, -rock * 0.8 - b.lean * 0.6 * Math.max(0, 1 - Math.abs(vf) / 5, 0.5 * (1 - Math.abs(b.lean) / 0.35)));   // and in a gentle weave the bike moves under a quiet upper body   // in a skid the hips are thrown out and the chest faces the way the bike is going
+    u.body.rotation.set(0, -b.steer * 0.5 - u.aside * 0.6, -rock * 0.8 - b.lean * 0.6 * Math.max(0, 1 - Math.abs(vf) / 5, 0.5 * (1 - Math.abs(b.lean) / 0.35)));   // and in a gentle weave the bike moves under a quiet upper body   // in a skid the hips are thrown out and the chest faces the way the bike is going
     u.body.updateMatrix();
   }
   // Limbs join the body where it actually is: its turn and counter-roll swing the shoulders several cm
