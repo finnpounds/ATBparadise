@@ -67,6 +67,14 @@ Which shop has what, the prices, the names, the places and every line are Claude
 
 **Guesses:** every line and place, Bix at 21 mph in the sprint (you do that sitting down, so you have to stand), two skills for a tree. Ridden by a bot with a pretend controller, not by hand.
 
+**Friends show you (2027-01-01).** Finn: "what about tutorials for no hurry?", "and how does progression with learning tricks go?", and "yeah" to both of these. Rules and words in `show.js`, drawn by `pals.js`, no menu and no lesson to take.
+
+- **Tricks:** skid, wheelie, manual, 180, barspin, tailwhip, in that order. Bix or Hetty says "watch", does it, and the button is at the foot of the picture for 24 s, while they do it again every 6.5 s. A little of it counts (`did`), well short of what the trick list and the bike's tree want. One you have on the trick list is never shown; another twice at most (`hurry.shown`, `hurry.did`).
+- **When:** twice on each ride down (`AT`): whoever it is drops back to 26 ft ahead and a little to one side first. And while you ride about by yourself, the first after a minute and then every 2.5 minutes of riding: one of them comes up from behind, passes, shows you, and rides on. Not within 560 ft of where they stand in town or the camp.
+- **Hobbies:** the first time you pick up the kendama, a disc, the mini golf putter, a rod or the slingshot, one of them walks over and says the one thing that matters (`hurry.taught`), unless you have done it before. The buttons already come up one at a time in each (whisper.js). Skis, boards, horses and motor boats have the coach's line (coach.js), and nobody walks over.
+- **Must hold:** nothing waits for any of it. Whoever is beside you is not also standing in town (`guest` in `stand`).
+- **Guesses, not felt by Finn:** every line, time and distance. A bot rode a visit to its end and landed the manual; the rest were looked at as poses.
+
 **Which way it goes (Finn, 2027-01-01, a little later; wins over anything above or below that reads as plot):** "the best realization of the initial dream before too much story was introduced. Just like make the world fun and have the story gently guide you through it ... this one should just be chill and kind of about going around and upgrading your bike and being immersed in this fun world. So you should have some things that you can just like discover. For transport, maybe one night you and your crew camp on a lake and you like steal a seaplane and fly to some other island". So: no mystery, no backstories, no gates; what a road wants of a bike is a friend's tip.
 
 - **Taken out for it:** the stump at every camp and the violet parts on it, who was leaving them (Lyle), the scene with the older man at the end, and the `later` film. Finn had played the first camp: the part exchange "is ... just weak". An older save with `H.stump` or `H.gave` in it goes on; nothing reads them.

@@ -1,5 +1,5 @@
 // The kendama circle, drawn and run (Finn, 2026-12-24: "The kendama circle is really, really good"): while you play, whoever is about
-// comes over one at a time, stands in a ring with you and plays, all on one beat. The beat and what they play are in circle.js.
+// comes over one at a time, stands in a ring with you and plays, each in their own time. What they play and when is in circle.js.
 //
 //   circle.frame(dt, { at, facing, k, input, events })   your own game's frame (activities.js): who comes next, the beat, the sounds.
 //                                                        Returns { facing: the way to turn, or null; pop: words to show, or '' }
@@ -11,6 +11,7 @@
 // People come from the hangout you are at first, then whoever stands or rides by. Where there is a fire they stay in the ring round it.
 import * as THREE from 'three';
 import { createCircle } from './circle.js';
+import { createFilmPhone, HOLD } from './filmphone.js';
 import { HAND, kenModel, kenPose, kenEvent, poseKen, hangString, knock, fromFeet } from './kenMesh.js';
 import { dice } from './filming.js';
 import { act } from './peopleMesh.js';
@@ -22,11 +23,12 @@ const COMES = 16, CALLED = 40, BY = 2;             // m: who walks over, who pul
 const FIRST = 1.2, NEXT = [3.5, 6];                // seconds till somebody comes once you have it going, and from one to the next
 const TAMAS = [0x2f6fb0, 0xe0a526, 0x3f8f5a, 0xe5e1d6, 0x7a4fa3, 0xd9642c, 0x1f2937];
 const SAYS = {
-  join: ['Room for one more?', "Ha, hang on, I've got mine on me.", 'Oh, we are doing this.', 'Do not stop. I am coming in.', 'I heard that from over there.', 'Okay, okay. I have the beat.'],
-  call: ['Ooh. All of us, ready?', 'That one. Everybody.', 'We are having that.', 'Together, on the one.', 'Again, all of us!'],
-  all: ['Yes! All of us!', 'Did you hear that?', 'One big clack. Love that.', 'Ha! Every single one.'],
-  most: ['Nearly all of us!', 'So close. That still counts.', 'Ha, who was that?'],
-  locked: ['We are locked in.', 'Nobody blink.', 'I could do this all day.'],
+  join: ['Room for one more?', "Ha, hang on, I've got mine on me.", 'Oh, we are doing this.', 'Do not stop. I am coming in.', 'I heard that from over there.', 'Okay, okay. Make some room.'],
+  copy: ['Ooh. I want that one.', 'That one. Let me try that.', 'I am having that.', 'Hang on. Like this?'],
+  film: ['Doubles! Hold still, I am filming.', 'Okay, doubles. Rolling.', 'Get in close, you two. Doubles.'],
+  got: ['Got it! That is the clip.', 'One big clack. Love that.', 'Yes! Both of you!'],
+  again: ['So close. Keeping it anyway.', 'Ha, who was that?'],
+  locked: ['You are locked in.', 'Nobody blink.', 'I could do this all day.'],
   end: ['That was so good.', 'Same again tomorrow?', 'My wrist. Worth it.', 'Best part of my day, that.'],
 };
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -37,7 +39,7 @@ const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function createCircling({ scene, camera, sound, toast, talked, film, about }) {
   const seen = new Map();                          // people who stand about, seen this last moment: who -> when (stand)
   const models = [], off = [];                     // kendamas made; passers-by about to ride on: { r, at }
-  let G = null, step = 0;
+  let G = null, step = 0, phone = null;
   const now = () => performance.now() / 1000;
   const model = i => models.find(m => !m.of) ?? models[models.push(kenModel(TAMAS[i % TAMAS.length])) - 1];
 
@@ -115,14 +117,14 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
     return false;
   }
   function say(m, what) {
-    if (!m || (what !== 'call' && what !== 'all' && now() < (G?.hush ?? 0))) return;
+    if (!m || (!['film', 'got', 'again'].includes(what) && now() < (G?.hush ?? 0))) return;
     const text = pick(G?.game?.says[what] ?? SAYS[what]);
     if (G) G.hush = now() + 5;
     toast(`${m.name}: “${text}”`, 3); talked(m.name, `“${text}”`);
   }
   const gest = (m, g) => { if (m.r) m.r.gest = g; else act(m.who.me, g); };
   const playing = () => [...G.in.values()].filter(m => m.J);
-  function drop(m) { G?.in.delete(m.id); G?.C.remove(m.id); if (m.M) { m.M.of = null; m.M.g.visible = m.M.on = false; m.M = null; } }
+  function drop(m) { if (m.phone) { m.phone = false; phone.hide(); } G?.in.delete(m.id); G?.C.remove(m.id); if (m.M) { m.M.of = null; m.M.g.visible = m.M.on = false; m.M = null; } }
   function arrive(m) {
     m.here = true; m.t = 0;
     const seed = (m.r?.i ?? m.name.length * 7) + 11;
@@ -137,7 +139,7 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
   // ---- A frame of your game ----
   const hearing = p => Math.max(0, Math.min(1, 1.3 / Math.max(1, p.distanceTo(camera.position)) - 0.1)) * 0.8;
   function frame(dt, { at, facing, k, input, events = [], game = null }) {
-    G ??= { C: createCircle(), in: new Map(), at: at.clone(), ring: null, t: 0, wait: FIRST, own: 0, n: 0, top: 0, hush: 0, game };
+    G ??= { C: createCircle({ where: id => G.in.get(id)?.slot }), in: new Map(), at: at.clone(), ring: null, t: 0, wait: FIRST, own: 0, n: 0, top: 0, hush: 0, game };
     G.t += dt;
     if (!game) G.C.you(dt, input, events, k);
     const mine = game ? Math.max(0, game.own - G.own) : events.filter(e => e.type === 'land').length;
@@ -156,14 +158,12 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
         const s = knock(o.e, m.J.k), v = m.K ? hearing(m.K.H) : 0;
         if (s && v > 0.03) s.ken ? sound.ken(s.ken, s.pitch, v) : sound.tock(v);
         if (o.e.type === 'miss') { gest(m, 'laugh'); m.look = 1.5; }
-      } else if (o.call) { for (const m of playing()) m.look = 1.4; say(G.in.get(pick(o.who)), 'call'); pop = `Together: ${o.call}`; }
-      else if (o.answer && o.landed) {
-        const all = o.landed === o.of && o.of > 1;
-        for (const m of playing()) { m.up = 0.9; m.look = 1.4; }
-        say(pick(playing()), all || o.of === 1 ? 'all' : 'most');
-        if (all) { sound.go?.(); if (o.of > 2) sound.cheer?.(); pop = 'All together!'; }
+      } else if (o.copy) { const m = G.in.get(o.who); if (m) { m.look = 1.4; say(m, 'copy'); } }
+      else if (o.copied) { const m = G.in.get(o.who); if (m && o.landed) { m.up = 0.9; m.look = 1.4; } }
+      else if (o.doubles) { for (const id of [...o.who, o.by]) { const m = G.in.get(id); if (m && o.landed && id !== o.by) m.up = 0.9; } say(G.in.get(o.by), o.landed ? 'got' : 'again'); if (o.landed) { sound.go?.(); pop = 'Doubles!'; }
       } else if (o.together >= 16 && Math.log2(o.together) % 1 === 0) say(pick(playing()), 'locked');
     }
+    { const D = G.C.doubles; if (D !== G.pair) { G.pair = D; if (D) say(G.in.get(D.by), 'film'); } }
     return { facing: G.in.size ? G.ring.f : null, pop };
   }
 
@@ -173,14 +173,18 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
     const { M, J, S } = m, at = new THREE.Vector3(want.x, want.y, want.z);
     m.t += step; m.look -= step; m.up -= step;
     want.face = m.face; want.sesh = null; want.lift = 0; want.beat = null;
-    const K = m.K = poseKen(J.k, S, at, m.face, step, { hand: HAND.map(v => v * k), x: J.x });
+    const D = G.C.doubles, films = D?.by === m.id, pair = D && (D.a === m.id || D.b === m.id), spot = id => G.in.get(id).slot;
+    if (films) { const a = spot(D.a), b = spot(D.b); m.to = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; } else m.to = pair ? spot(D.by) : null;
+    m.by = (m.by ?? 0) + ((m.to ? turn(Math.atan2(m.to[0] - want.x, m.to[1] - want.z) - m.face) : 0) - (m.by ?? 0)) * Math.min(1, 4 * step);
+    want.face = m.face + m.by;
+    const K = m.K = poseKen(J.k, S, at, want.face, step, { hand: HAND.map(v => v * k), x: J.x });
     M.ken.position.copy(K.kenAt); M.ken.quaternion.copy(K.kenQ); M.tama.position.copy(K.tamaAt); M.tama.quaternion.copy(K.tamaQ);
     hangString(M.string, M.rope, K.tie, K.tamaAt, step, S, K);
     M.g.visible = M.on = true;
-    want.hands = [fromFeet(K.fist, at, m.face, k), m.up > 0 ? [0.3, 1.78, 0.2] : null];      // the other fist up when all of you land it
-    want.look = m.look > 0 ? [G.at.x, G.at.y + 1.6, G.at.z] : K.tamaAt.toArray();
-    // The knees go on the beat, lowest as it lands (peopleMesh.js eases a squat, so this leads it by a fifth of a beat and is let run over).
-    want.squat = 0.09 + 0.32 * Math.cos(2 * Math.PI * (G.C.now + 0.2));
+    want.hands = [fromFeet(K.fist, at, want.face, k), films ? HOLD : m.up > 0 ? [0.3, 1.78, 0.2] : null];      // the other fist up when they land it
+    if (films) { (phone ??= createFilmPhone(scene)).hold(at, want.face, k, D.going); m.phone = true; } else if (m.phone) { m.phone = false; phone.hide(); }
+    want.look = films ? [m.to[0], at.y + 1.15, m.to[1]] : m.look > 0 ? [G.at.x, G.at.y + 1.6, G.at.z] : K.tamaAt.toArray();
+    want.squat = J.knees();                        // with their own trick, nobody else's
     return want;
   }
   function dress(r, want, me) {

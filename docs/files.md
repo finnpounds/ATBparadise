@@ -104,7 +104,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/kenMesh.js` | How the kendama is held and moves, as drawn: the string's fall, and where the ken, the tama and the hand on it are for any state of the game (`poseKen`), how a wrist takes the ken from one pose to another (`turned`), what each catch sounds like (`knock`), for your own hands (activities.js) and anyone else's (filmgame.js, circling.js). |
 | `tools/kenways.mjs` | How every kendama trick is done, button by button (`HOW`), and a player that does it (`play`): check.mjs and the trick guide use the same. |
 | `tools/kenguide.mjs`, `tools/kenguide/` | The kendama trick guide: a page with every trick as a tree, played by the game's own rules and drawing. The tool puts it in a folder to publish; `tree.js` is the tricks. |
-| `src/circle.js`, `src/circling.js` | The kendama circle: people join in while you play, all on your beat. circle.js, no rendering: the beat, what each plays on it (`GROOVES`), the answer to what you land. circling.js brings people over, stands them in a ring and draws them. docs/kendama.md. |
+| `src/circle.js`, `src/circling.js` | The kendama circle: people join in while you play, each in their own time. circle.js, no rendering: what each plays (`GROOVES`), their knees, who tries what you land, doubles. circling.js brings people over, stands them in a ring and draws them. docs/kendama.md. |
+| `src/filmphone.js` | The phone somebody in the circle holds up to film doubles. |
 | `src/filming.js`, `src/filmgame.js` | Filming kendama. filming.js, no rendering: the video cameras and their lenses (`VIDEO`), focus and autofocus, a rider playing (`createPlayer`, on kendama.js), a clip and playing it back. filmgame.js draws and runs it: riders filming each other, you behind the camera, them filming you, the lens picture. |
 | `src/minigolf.js` | The mini golf ball, after Finn's Tiki Golf: how it rolls on the felt and what the features do to it (rails, tyres, posts, movers, gates, windmills, lifts, pipes, kickers, loops, belts, water, sand, turntables, trampolines, cannons), and how it drops in the cup or lips out. No rendering. |
 | `src/golfbrain.js` | How anybody who isn't you plays mini golf: how far is left to roll (`togo`), picking a shot a few milliseconds a frame (`think`), what their hands make of it (`shaky`), and who the regulars are (`REGULARS`). No rendering. |
@@ -804,6 +805,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/sea.js` | No Hurry's seaplane: the camp beside it, borrowing it, friends and bikes on its wings, through the cloud to Loch Ring. |
 | `src/hurry/snow.js` | Where the first snow lies in No Hurry, and when. |
 | `src/hurry/boxes.js` | Where No Hurry's boxes of parts stand and what is in them. No drawing. |
+| `src/hurry/show.js`, `src/hurry/pals.js` | No Hurry: Bix and Hetty show you a trick on the trail, or the basics of a hobby: the words and rules, and the drawing. docs/no-hurry.md |
 | `src/hurry/box.js` | Those boxes on screen: a little house on a post, take one, leave one. |
 | `src/hurry/shelf.js` | Picking a thing by looking at it, No Hurry only: the frame, part or bike big and turning over the darkened world. |
 | `src/hurry/films.js` | No Hurry's cutscenes as data: shots, words, where people stand. No drawing. |

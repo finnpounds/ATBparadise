@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as world from '../world.js';
 import * as L from './leg.js';
 import * as lapped from './lap.js';
+import { createPals } from './pals.js';
 import * as ready from './ready.js';
 import { withYou } from '../athome.js';
 import { createBoxes } from './box.js';
@@ -98,11 +99,12 @@ export function createHurry(d) {
   const lay = (o, x, z, a = 0, y = 0) => { o.position.set(x, ground(x, z) + y, z); o.rotation.order = 'YXZ'; o.rotation.y = a; return o; };
   const parked = (key, want, build, x, z, a, lean = 0.1) => prop(key, want, () => { const b = still(buildBike(build, { rider: false, lite: true }), true), g = new THREE.Group(); g.add(b); lay(g, x, z, a); const f = 0.53, tilt = -Math.atan2(ground(x + sin(a) * f, z + cos(a) * f) - ground(x - sin(a) * f, z - cos(a) * f), 2 * f); g.rotation.set(tilt, a, lean); return g; });
   const drop = key => { const o = props.get(key); if (o) { junk(o); props.delete(key); } };
-  const folk = new Map();
+  const folk = new Map(); let pals = null;
   let speaking = null, till = 0;
   const say = (who, words, s = 7) => { speaking = who; till = T + min(s, 1.6 + words.length * 0.055); d.say(who, words, s); };
   // Somebody standing, sitting (sit: seat height) or not there (at null).
   function stand(who, at, dt, more = {}) {
+    const G = pals?.guest(); if (G?.who === who && !at?.guest) return folk.get(who) ?? null;      // beside you, with a hobby (pals.js)
     let me = folk.get(who); const u = d.you(), far = at ? dist(at, u.x, u.z) : 1e9;
     if (far > 130) { if (me) { junk(me); folk.delete(who); } return null; }
     if (!me) { me = person(L.FOLK[who]); scene.add(me); folk.set(who, me); }
@@ -175,10 +177,10 @@ export function createHurry(d) {
   function startRace(j) { if (race) return; say(j.who, j.off, 3); race = { j, way: rides.track(j.from, j.to), u: 0, v: 0, b: poseOf(), bus: false, g: null }; }
   const poseOf = () => ({ x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0, steer: 0, crank: 0, foot: 0, vx: 0, vz: 0 });
   // Somebody riding, at u along a way.
-  function ridden(b, w, v, dt, g) {
-    const f = 0.55, s = sin(w.a), c = cos(w.a), up = ground(w.x + s * f, w.z + c * f), dn = ground(w.x - s * f, w.z - c * f), turn = Math.atan2(sin(w.a - b.heading), cos(w.a - b.heading));
+  function ridden(b, w, v, dt, g, trick = null) {      // trick: what a friend is showing you, laid over it (show.js pose)
+    const f = 0.55, s = sin(w.a), c = cos(w.a), up = ground(w.x + s * f, w.z + c * f), dn = ground(w.x - s * f, w.z - c * f), was = b.heading - (b.yaw ?? 0), turn = Math.atan2(sin(w.a - was), cos(w.a - was));
     Object.assign(b, { x: w.x, z: w.z, y: (up + dn) / 2, heading: w.a, pitch: Math.atan2(up - dn, 2 * f), lean: b.lean + (max(-0.35, min(0.35, turn / max(dt, 0.01) * v * 0.09)) - b.lean) * min(1, dt * 5), vx: s * v, vz: c * v, foot: v < 0.4 ? -1 : 0 });
-    const going = v > 0.4 && Math.atan2(up - dn, 2 * f) > -0.05; if (going) b.crank += dt * (3 + v * 0.7); poseBike(g, b, going, dt);
+    const going = v > 0.4 && Math.atan2(up - dn, 2 * f) > -0.05; if (going && trick?.crank !== 0 || trick?.crank) b.crank += dt * (3 + v * 0.7); const R = trick ?? {}; Object.assign(b, { wheelie: R.wheelie ?? 0, grounded: R.grounded ?? true, skid: !!R.skid, flip: R.flip ?? 0, twirl: R.twirl ?? '', twirlWay: 1, twirlAt: R.twirlAt ?? 0 }); b.y += R.lift ?? 0; b.heading += b.yaw = R.yaw ?? 0; poseBike(g, b, trick ? !!trick.crank : going, dt);
   }
   function raceNow(dt) {
     const R = race, j = R.j, u = d.you(); R.v = min(j.pace, R.v + dt * 2.5); if (!R.bus) R.u += R.v * dt;
@@ -216,21 +218,22 @@ export function createHurry(d) {
   // ---- The ride down ----
   const joined = pts => { const legs = pts.slice(1).map((p, i) => rides.track({ x: pts[i][0], z: pts[i][1] }, { x: p[0], z: p[1] })), long = legs.reduce((n, l) => n + l.long, 0); return { long, at(u) { for (const l of legs) { if (u <= l.long) return l.at(u); u -= l.long; } return legs.at(-1).at(1e9); } }; };
   // Company on the way: whoever is in list ({ who, build }) goes ahead by the paths, waits for you, and talks. end: when you are all there.
-  function escort({ way, list, from, to, lines, end }) {
-    down = { way, lines, to, end, said: 0, quiet: T + 6, all: list.map(({ who, build, dress }, i) => { const R = { kind: 'after', pace: 6.5, top: 13, gap: 9 + i * 9 }, k = { ride: R }, l = rides.begin(k, {}, 0, from, to); l.way = way; l.r.u = 4 + i * 9; l.r.off = true; Object.assign(l, way.at(l.r.u)); return { who, build, dress, l, b: poseOf(), g: null }; }) };
+  function escort({ way, list, from, to, lines, end, shows = false }) {
+    down = { way, lines, to, end, shows, said: 0, quiet: T + 6, all: list.map(({ who, build, dress }, i) => { const R = { kind: 'after', pace: 6.5, top: 13, gap: 9 + i * 9 }, k = { ride: R }, l = rides.begin(k, {}, 0, from, to); l.way = way; l.r.u = 4 + i * 9; l.r.off = true; Object.assign(l, way.at(l.r.u)); return { who, build, dress, l, b: poseOf(), g: null }; }) };
   }
-  const apart = () => { for (const f of down.all) if (f.g) { scene.remove(f.g); disposeBike(f.g); } down = null; };
+  const apart = () => { for (const f of down.all) if (f.g) { scene.remove(f.g); disposeBike(f.g); } down = null; pals.over(); };
   function setOff() {
     H.step = D.steps[1]; keep(); say('Bix', 'Go!', 3); const all = L.friends(H);
-    escort({ way: joined(D.way), from: { x: D.way[0][0], z: D.way[0][1] }, to: D.ends, end, lines: D.said.filter(q => !q[2] || q[2] === H.lent || q[2] === 'arvid' && all.includes('Arvid')), list: ['Hetty', 'Bix', 'Arvid'].filter(q => all.includes(q)).map(who => ({ who, build: H.lent === who ? H.mine : L.bikeOf(H, who).build })) });
+    escort({ shows: true, way: joined(D.way), from: { x: D.way[0][0], z: D.way[0][1] }, to: D.ends, end, lines: D.said.filter(q => !q[2] || q[2] === H.lent || q[2] === 'arvid' && all.includes('Arvid')), list: ['Hetty', 'Bix', 'Arvid'].filter(q => all.includes(q)).map(who => ({ who, build: H.lent === who ? H.mine : L.bikeOf(H, who).build })) });
   }
   function downNow(dt) {
     const at = { x: bike.x, z: bike.z, vx: bike.vx, vy: bike.vy, vz: bike.vz, grounded: bike.grounded, bike: true }, { lines, to } = down;
     let far = 0;
     for (const f of down.all) {
       f.g ??= (g => (f.dress?.(g), scene.add(g), g))(fuse(buildBike(f.build, { rider: true, who: L.FOLK[f.who], lite: true }), true));
-      rides.step(f.l, at, dt, []); ridden(f.b, f.l.way.at(f.l.r.u), f.l.v, dt, f.g); far = max(far, f.l.r.u / down.way.long); f.g.visible = dist(f.l, at.x, at.z) < 260;
+      rides.step(f.l, at, dt, []); const w = f.l.way.at(f.l.r.u), off = f.side ?? 0; ridden(f.b, off ? { x: w.x - cos(w.a) * off, z: w.z + sin(w.a) * off, a: w.a } : w, f.l.v, dt, f.g, pals.trick(f, dt)); far = max(far, f.l.r.u / down.way.long); f.g.visible = dist(f.l, at.x, at.z) < 260;
     }
+    if (down.shows && pals.ride(dt, down.all, far, at, T > down.quiet - 3)) down.quiet = max(down.quiet, T + 4);
     const n = min(lines.length, Math.floor(far * (lines.length + 0.5)) + 1);
     if (down.said < n && T > down.quiet && dist(down.all[0].l, at.x, at.z) < 60) { say(...lines[down.said++], 5); down.quiet = T + 9; }
     if (dist(to, at.x, at.z) < 16 && hyp(at.vx, at.vz) < 6) down.end();
@@ -270,7 +273,7 @@ export function createHurry(d) {
     if (!dt) return; T += dt; if (soon && T > 0.15) { const f = soon; soon = null; f(); } if (view?.first && hyp(bike.vx, bike.vz) > 1) view.until = 0; tick = dt; const u = d.you(), near = (p, r) => dist(p, u.x, u.z) < r, k = L.STEPS.indexOf(H.step);
     if (home) homeNow(dt, u, near, k); if (D && (!home || k >= L.STEPS.indexOf('wake5'))) morning(dt, near, H.step === 'end' ? 2 : D.steps.indexOf(H.step)); if (N) evening(dt, near, k); creek?.frame(dt); woods?.frame(dt); glen?.frame(dt); shed?.frame(dt); sea?.frame(dt);
     boxes.frame(near); for (const q of L.DEAD) if (q.map === map) parked(q.id, H.dead[q.id] !== 'frame' && near(q, 110), q.build, q.x, q.z, q.a, 0.24);
-    if (down) downNow(dt);
+    if (down) downNow(dt); pals.frame(dt, u, !down && !race && !lap && !view && !d.menuUp() && !sea?.goal() && /^(town|done\d?|end)$/.test(H.step), d.game());
     if (L.HOUSE[map] && H.step === D.steps[2] && !H.house[map] && !view && near(world.GARAGE, 9)) { H.house[map] = 1; keep(); say(...L.HOUSE[map], 5); }
   }
   function homeNow(dt, u, near, k) {
@@ -345,6 +348,7 @@ export function createHurry(d) {
   const lends = { cast, d: { ...d, bike }, film, flip, H, map, scene, prop, lay, stand, parked, drop, say, look, lookAt, keep, pay, folk, act, junk, put, box, rod, cakeMesh, joined, ridden, poseOf, fair, item, escort, apart, busy: () => !!down, hold: s => { if (view) view.until = T + s; },
     camped: who => atCamp(L.STEPS.indexOf(H.step)) && L.friends(H).includes(who) ? seat(who) : null, seat: () => ({ sit: 1, seat: 0.46 }) };
   const boxes = createBoxes(lends);
+  pals = createPals(lends);
   const creek = map === 'driftless' || map === 'strade' ? createCreek(lends) : null, woods = map === 'strade' || map === 'redwood' ? createWoods(lends) : null, glen = map === 'highland' ? createGlen(lends) : null, shed = home ? createShed(lends) : null, sea = map === 'redwood' || map === 'highland' ? createSea({ ...lends, noteMesh, arrived: end }) : null;
   // Where this page begins: at the pile, or over Spindle Creek in the morning.
   // (every time until a frame is picked, and not only on a new save: a visit that was cut short, or the page getting itself afresh, would lose the opening. Finn, 2026-12-31.)
@@ -355,5 +359,5 @@ export function createHurry(d) {
   let off = false;      // you have pedaled: until then, on these hilltop mornings, a hand on each lever
   if (D && H.step === D.steps[0]) { const s = D.camp.start; d.putBike(s.x, s.z, s.heading); soon = () => film('dawn', () => { if (D.mound || D.over) { view.until = T + (D.over ? 6 : 4); viewW = 1; } }); if (D.mound) { look({ x: s.x - 8, y: ground(s.x, s.z) + 1.5, z: s.z, ex: s.x + 6.5, ez: s.z + 0.6 }); view.until = T + 9; view.first = true; viewW = 1; } if (D.over) { look(D.over); view.until = T + 9; view.first = true; viewW = 1; } }      // out of the dark, until you ride
   sessionStorage.removeItem('altbike.hurry');
-  return { airy: () => cast.airy, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, how: using => lap && lapped.how(lap.s, hyp(bike.vx, bike.vz), using), creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Bix and Hetty', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
+  return { airy: () => cast.airy, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Bix and Hetty', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
 }
