@@ -11,6 +11,7 @@
 // (state.cig), and of the snack being eaten (state.bite) and the coffee being drunk (state.cup), each 0 to 1 left.
 // Names are real, as text only.
 
+import { withYou } from './athome.js';
 import { FUN_STORE } from './pockets.js';
 import { WATER_SNOW_STORE } from './winterKit.js';
 import { WING_STORE } from './flight.js';
@@ -478,7 +479,7 @@ export const meals = state => Object.entries(pantry(state).meal).filter(([, n]) 
 let larder = null;
 export const setLarder = l => { larder = l; };
 export function canCook(state, what, { fire = false } = {}) {
-  if (!state.stove && !BREWERS[what]?.sand && !(fire && SNACKS[what]?.fire)) return 'No camp stove: the corner store and the workshops with coffee sell one';
+  if (!(state.stove && withYou('coffee')) && !BREWERS[what]?.sand && !(fire && SNACKS[what]?.fire)) return state.stove ? 'Your stove is at your house: there was no room on the bike' : 'No camp stove: the corner store and the workshops with coffee sell one';
   if (what === 'stew') return state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : !state.pantry?.stewpot ? 'No stew pot: the corner store sells one' : potLuck(state, larder?.edible) ? '' : 'It takes two things from the bag: fish, camp food, or what you have picked';
   const R = SNACKS[what]?.needs ?? COFFEES[what]?.needs;
   if (R && COFFEES[what]) return state.cup > 0 ? `Finish the ${(COFFEES[state.now.coffee] ?? COFFEES.dunkin).name.toLowerCase()} first` : larder.takes(state, R) ? '' : `It takes ${larder.words(R)}`;

@@ -4725,13 +4725,34 @@ if (OPEN.includes(MAP_ID)) {
     console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg, six beers and the tools make the mass ${m0.toFixed(3)} ${tune.mass.toFixed(3)}, the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
     expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg === light && light > 2 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, finds that should weigh nothing, or taking them off the racks is wrong');
-    // On you or on the bike (the Carried tab): the camera swaps from a bag onto you and back, and with no bags it can't go on the bike.
-    const camAt = () => K.packed(st, p).find(t => t.key === 'camera').at, was = camAt();
-    K.packAt(st, 'camera', K.otherSide(st, p, 'camera')); const worn = camAt();
-    K.packAt(st, 'camera', K.otherSide(st, p, 'camera')); const back = camAt();
-    const bare = K.otherSide(st, resolve(STOCK), 'camera'), them = K.packed(st, p).filter(t => ['camera', 'glass', 'kendama'].includes(t.key)).length;
-    console.log(`  on you or the bike: camera in the ${K.placeName(was)}, then ${K.placeName(worn)}, then ${K.placeName(back)}; with no bags it goes ${bare === null ? 'nowhere else' : bare}; camera, binoculars and kendama ${them === 3 ? 'all have a place' : 'NOT all packed'}`);
-    expect(!K.onYou(was) && K.onYou(worn) && !K.onYou(back) && them === 3, 'the Carried tab cannot swap gear between you and the bike');
+    // The Pack tab (packview.js): whole spaces. What fits goes in, nothing is ever in a bag over its room, a thing put somewhere moves nothing
+    // else, and only in No Hurry does what has no place wait at your house. Tried at random on every kind of bag.
+    const { house, withYou } = await import('./src/athome.js'), CA = await import('./src/camp.js'), bad = [], kit = () => ({ ...st, pack: {}, parcels: [], beans: 2, stove: true, boats: { raft: true }, pantry: { meal: { ramen: 2 }, cooler: true }, camp: { shelter: 'tent', bag: true, chair: 'helinox', nights: 0, sites: [], wild: 0 }, owned: { ...st.owned, bottle: { ...st.owned?.bottle, 'goodenough-cage': 1 } } });
+    const big = normalise({ ...STOCK, cargo: 'wagtail-sausage-dog-brick', seatbag: 'burnttoast-burrito', framebag: 'drywash-wash-day', stembag: 'loonlake-nest', rack: 'none', bottle: 'none' }), bareBike = normalise({ ...STOCK, cargo: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none', trailer: 'none', bottle: 'none' });
+    const over = (s, p) => K.placesOn(s, p).find(b => K.packed(s, p).filter(t => t.at === b.slot).reduce((n, t) => n + t.size, 0) > b.room)?.slot, where = (s, p) => Object.fromEntries(K.packed(s, p).map(t => [t.key, t.at])), pick = (a, n) => a[(n * 2654435761 >>> 7) % a.length];
+    let puts = 0, offs = 0, rooms = 0, atHome = 0;
+    for (const on of [true, false]) { house.on = on;
+      for (const q of [...PARTS.cargo.filter(c => c.id !== 'none'), null]) { const b = q ? normalise({ ...bareBike, [C_place(q)]: q.id }) : bareBike, pp = resolve(b), s = { ...kit(), build: b }; K.stow(s, pp);
+        for (let n = 1; n <= 12; n++) {
+          const all = K.packed(s, pp).filter(t => t.size), on_ = all.filter(t => K.placesOn(s, pp).some(o => o.slot === t.at)), was = where(s, pp);
+          const may = all.map(t => [t, K.fitting(s, pp, t.key).find(f => f.ok && f.slot !== t.at)]).filter(q => q[1]);
+          if (n % 4 === 1 && on_.length) { const t = pick(on_, n + q?.id.length); K.put(s, pp, t.key, K.offAt(s, t)); offs++; if (K.placesOn(s, pp).some(o => o.slot === where(s, pp)[t.key])) bad.push(`${t.key} will not come off ${q?.id}`); }
+          else if (may.length && n % 4) { const [t, to] = pick(may, n); K.put(s, pp, t.key, to.slot); puts++; const now = where(s, pp), moved = Object.keys(was).find(k => k !== t.key && was[k] !== now[k]); if (now[t.key] !== to.slot) bad.push(`${t.name} put in the ${to.slot} of ${q?.id} is in the ${now[t.key]}`); if (moved) bad.push(`packing ${t.key} moved ${moved} on ${q?.id}`); }
+          else for (const t of all.filter(t => !on_.includes(t)).slice(0, 2)) { const m = K.makeRoom(s, pp, t.key, true); if (!m) continue; rooms++; if (!m.out.length) bad.push('room made by taking nothing out'); m.out.forEach((o, i) => K.put(s, pp, o.key, m.to[i])); K.put(s, pp, t.key, m.slot); if (where(s, pp)[t.key] !== m.slot) bad.push(`room made for ${t.key} on ${q?.id}, and it is not there`); }
+          const o = over(s, pp); if (o) bad.push(`${o} of ${q?.id} is over full`);
+          if (!on && Object.values(where(s, pp)).includes('house')) bad.push('something left at the house outside No Hurry');
+        }
+        K.packAll(s, true); if (over(s, pp)) bad.push(`${q?.id} over full after packing it all`); K.stow(s, pp); atHome += house.away.size;
+      } }
+    // A night out on a full set of bags has all four; a bare bike in No Hurry takes the bed on the bars, and cannot camp without the tent.
+    house.on = true; const s1 = { ...kit(), build: big }, s2 = { ...kit(), build: bareBike }; K.stow(s1, resolve(big)); const four = K.nightOut(s1, resolve(big)).filter(o => o.on).length, camps = C_say(s1);
+    K.stow(s2, resolve(bareBike)); const one = where(s2, resolve(bareBike)), held = C_say(s2), stove = withYou('coffee'); house.on = false; K.stow(s2, resolve(bareBike)); const free = C_say(s2), oldSave = { ...kit(), build: big, pack: { camp: 'cargo', tools: 'rack', camera: 'framebag' } }; oldSave.camp.left = true; K.stow(oldSave, resolve(big));
+    function C_say(s) { return CA.packed(s); }
+    function C_place(q) { return ['cargo', 'rack', 'seatbag', 'framebag', 'stembag'].find(slot => normalise({ ...bareBike, [slot]: q.id })[slot] === q.id); }
+    console.log(`  the Pack tab: ${puts} things put in bags, ${offs} taken out and ${rooms} times room made, on ${PARTS.cargo.length} bags and a bare bike; a full set of bags has ${four} of 4 for a night out; a bare bike in No Hurry has the bed in the ${K.placeName(one.bed)} and "${held}"`);
+    if (four !== 4 || camps || one.bed !== 'strap' || one.shelter !== 'house' || !held || stove || free || house.away.size || CA.packed(oldSave)) bad.push(`a night out: ${four} of 4, "${camps}", bare bike ${one.bed} ${one.shelter} "${held}", elsewhere "${free}", an old save "${CA.packed(oldSave)}"`);
+    if (puts < 100 || !rooms || !atHome) bad.push('too little was tried');
+    expect(!bad.length, `packing the bike: ${[...new Set(bad)].slice(0, 5).join('; ')}`);
   }
   // Winter crews (plows.js): roads salted, gravel plowed, nearly every trail groomed, so the stock bike gets around in deep winter; a few
   // are left deep for fat tyres. Fresh snow is off the crews' ways long before it packs down elsewhere, at once behind the machine.
@@ -4921,7 +4942,7 @@ if (OPEN.includes(MAP_ID)) {
   }
   const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
   const bags = P.cargo.filter(q => q.type === 'bikepacking');
-  expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
+  expect(C.packed(s) === '' && C.packed({ ...s, camp: { ...s.camp, shelter: null, bag: false } }) !== '' && bags.length > 0, 'you can camp with no kit, or not with it');      // what fits in which bag: the Pack tab's check, above
   expect(C.sleepy(22, true, 9) && C.sleepy(2, true, 3.6) && !C.sleepy(15, true, 9.6) && C.sleepy(15, false) && Math.abs(C.nightLength(22, 0.63) - 8.5) < 0.01 && Math.abs(C.nightLength(1, 0.63) - 5.5) < 0.01, 'bed time or the length of the night is wrong');
   const rest = (shelter, rain) => C.sleep({ ...s, camp: { ...s.camp, nights: 1, sites: [] } }, { shelter, fire: false, rain, site: null }).rest;
   const night = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] }), again = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] });
@@ -6142,7 +6163,7 @@ if (OPEN.includes(MAP_ID)) {
   const axe = st('tent', { tools: { hatchet: true } }); expect(C.coldNight(axe, { shelter: 'tent', fire: true, t: cold }).off <= C.coldNight(st('tent'), { shelter: 'tent', fire: true, t: cold }).off && C.burnOf(axe) > C.burnOf(st('tent')) && C.gathered(axe) === C.GATHER.wood + 1, 'a hatchet does nothing for a fire');
   expect(PI.stepsOf('hot').length === 7 && PI.bedOf(st('hot')) === 'hot' && PI.nameOf('bed', st('hot')) === 'Hot tent', 'the hot tent does not go up by hand');
   // The wheelbarrow takes the camp whatever the bags hold.
-  const small = st('hot'); expect(/room/.test(C.packed(small, 1)), 'a hot tent fits in a small bag'); small.pantry.pushing = true; expect(C.packed(small, 1) === '' && C.kitRoom(small) === 0 && C.woodMax(small) === 36 && !PK.things({ ...small, owned: {}, build: {} }).some(o => o.key === 'camp'), 'the wheelbarrow does not carry the camp');
+  const small = st('hot'); small.pantry.pushing = true; expect(C.packed(small) === '' && C.woodMax(small) === 36 && !PK.things({ ...small, owned: {}, build: {} }).some(o => ['shelter', 'bed'].includes(o.key)), 'the wheelbarrow does not carry the camp');
   // The copper pot wants hot sand, and no stove. The cooler: a cold drink lasts longer on a warm day only.
   const pot = { beans: 1, pantry: { copper: true } }; SN.setSand(() => 'cold'); expect(SN.canCook(pot, 'copper') === 'cold', 'the copper pot works anywhere'); SN.setSand(() => ''); expect(SN.cook(pot, 'copper') && pot.now.coffee === 'sandpot', 'the copper pot wants a stove');
   const iced = Object.keys(SN.COFFEES).find(k => SN.COFFEES[k].cup === 'iced'), drink = (cooler, warm) => { const s = { pantry: { cooler } }; SN.pantry(s); s.now = { coffee: iced }; s.cup = 1; SN.setWarm(() => warm); SN.sipCoffee(s, 100, 1); return s.boost; };

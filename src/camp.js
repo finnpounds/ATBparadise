@@ -10,6 +10,7 @@ import { slept } from './awards.js';
 import { nightHours, CLIMATE } from './climate.js';
 import { tempOf } from './fishing.js';
 import * as US from './units.js';
+import { withYou } from './athome.js';
 
 const { HALF, SPAWN, SNUG, many, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, surfaceAt, blocked, woodsAt } = world;
 
@@ -36,6 +37,7 @@ export const SLEEPING = {
 };
 export const bagId = state => { const b = camp(state).bag; return !b ? null : SLEEPING[b] ? b : 'three'; };
 export const bagOf = state => SLEEPING[bagId(state)] ?? null;
+export const bagHere = state => withYou('bed') ? bagOf(state) : null;      // with you: in No Hurry it may be at your house (athome.js)
 export const ownsBag = (state, id) => bagId(state) === id || !!camp(state).bags?.includes(id);
 // One bought, or another of yours packed in its place.
 export function takeBag(state, id) { const c = camp(state), had = bagId(state); c.bags = [...new Set([...(c.bags ?? []), ...(had ? [had] : []), id])]; c.bag = id; }
@@ -62,25 +64,19 @@ export const RESTED = 900;                          // seconds of riding the mor
 export const RESTED_POWER = 1.06;                   // ...with this much more power
 export const RAIN_CHANCE = 0.25;                    // a dry evening still rains in the night this often
 
-// The camp kit rides in the bags and takes their room, like a parcel, unless it has been left at a workshop (left: true)
-// to make room; any workshop hands it back.
-export const camp = state => state.camp ??= { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 };
-// How much of the bags the camp kit fills: all of it, or none if it is left at a workshop.
-export const kitSize = state => { const c = camp(state); return (SHELTERS[c.shelter]?.room ?? 0) + (bagOf(state)?.room ?? 0); };
-export const kitRoom = state => camp(state).left || pushing(state) ? 0 : kitSize(state);
-// A wheelbarrow (Finn, 2026-12-28, of the drawn page: "Silly to push, and it carries the whole camp"), pushed on foot: the camp kit rides in it, whatever your bags hold and wherever you left it, and three times the wood.
+// The shelter and the bed ride in the bags, each on its own (packing.js).
+export const camp = state => state.camp ??= { shelter: null, bag: false, nights: 0, sites: [], wild: 0 };
+// A wheelbarrow (Finn, 2026-12-28, of the drawn page: "Silly to push, and it carries the whole camp"), pushed on foot: the camp kit rides in it, whatever your bags hold, and three times the wood.
 export const BARROW = { name: 'Wheelbarrow', price: 18, wood: 36, note: 'Pushed on foot. The whole camp goes in it whatever your bags hold, and 36 armfuls of wood' };
 export const pushing = state => !!state.pantry?.pushing;
 export const woodMax = state => pushing(state) ? BARROW.wood : WOOD_MAX;
 export const hasKit = state => { const c = camp(state); return !!SHELTERS[c.shelter] && c.bag; };
-// Why the kit can't go with you with these bags and these parcels, or ''.
-export function packed(state, carry) {
+// Why the kit isn't with you, or ''. Only in No Hurry can one you have be away.
+export function packed(state) {
   if (!hasKit(state)) return camp(state).shelter ? 'You need a sleeping bag and pad too.' : 'You need a shelter (a tent, tarp or bivy) and a sleeping bag.';
   if (pushing(state)) return '';
-  if (camp(state).left) return 'Your camp kit is left at a workshop. Any workshop\'s Shop tab hands it back.';
-  const parcels = state.parcels.reduce((n, q) => n + q.size, 0), room = kitRoom(state);
-  if (room + parcels > carry) return `The camp kit takes ${room} of the bags' room and they hold ${carry}${parcels ? ` with ${parcels} taken by parcels` : ''}. Fit bikepacking bags or a rack.`;
-  return '';
+  const no = [!withYou('shelter') && SHELTERS[camp(state).shelter].name, !withYou('bed') && bagOf(state).name.toLowerCase()].filter(Boolean);
+  return no.length ? `No room on the bike for the ${no.join(' or the ')}: at your house. Pack it at a bike shop, or put on a bigger bag.` : '';
 }
 // How cold the night gets, °C: no thermometer is kept, so it goes by what the ponds are (climate.js), which every island has by month. It comes to 24 °F in a New England March, 62 in July, 41 in October and 13 in January.
 export function nightLow(t, C = CLIMATE) {
@@ -91,7 +87,7 @@ export function nightLow(t, C = CLIMATE) {
 // something under you each take the edge off. { low, warm: the coldest this is good for, off: what it costs }.
 export const COLD_MOST = 0.25;
 export function coldNight(state, { shelter, fire, t }) {
-  const low = nightLow(t), B = bagOf(state), walls = SHELTERS[shelter]?.warm ? SHELTERS[shelter].warm : shelter === 'tent' ? 3 : shelter === 'bivy' ? 2 : shelter === 'hammock' ? -2 : 0;
+  const low = nightLow(t), B = bagHere(state), walls = SHELTERS[shelter]?.warm ? SHELTERS[shelter].warm : shelter === 'tent' ? 3 : shelter === 'bivy' ? 2 : shelter === 'hammock' ? -2 : 0;
   if (shelter === 'bothy') return { low, warm: -40, off: 0, hot: false };
   const warm = (B?.good ?? 8) - (fire ? 4 + (state.tools?.hatchet ? HATCHET.warm : 0) : 0) - walls, hot = !!B?.hot && low > B.hot;
   return { low, warm, off: hot ? 0.08 : Math.min(COLD_MOST, Math.max(0, warm - low) * 0.018), hot };
@@ -106,7 +102,7 @@ export function sleep(state, { shelter, fire, rain, site, t = state.year }) {
   slept(shelter === 'bothy' ? 'the bothy' : site?.name ?? null);   // the day's awards close (awards.js), and its page (daybook.js)
   const s = shelterOf(shelter), c = camp(state);
   const cold = coldNight(state, { shelter, fire, t });
-  const rest = Math.min(1, (SHELTERS[shelter] || shelter === 'bothy' ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0)) - cold.off + (shelter === 'bothy' || rain && s.wet < 1 ? 0 : bagOf(state)?.plus ?? 0) + (cold.low < 0 ? SHELTERS[shelter]?.snug ?? 0 : 0);
+  const rest = Math.min(1, (SHELTERS[shelter] || shelter === 'bothy' ? s.rest : bagHere(state) ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0)) - cold.off + (shelter === 'bothy' || rain && s.wet < 1 ? 0 : bagHere(state)?.plus ?? 0) + (cold.low < 0 ? SHELTERS[shelter]?.snug ?? 0 : 0);
   const firstEver = c.nights === 0, firstHere = site && !c.sites.includes(site.key);
   c.nights++;
   if (site && firstHere) c.sites.push(site.key);
