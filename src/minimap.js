@@ -25,8 +25,8 @@ export function createMinimap() {
   for (let z = 0; z < map.height; z++) {
     for (let x = 0; x < map.width; x++) {
       const s = world.surfaceAt(x - world.HALF + 0.5, z - world.HALF + 0.5);
-      const w = world.waterAt(x - world.HALF + 0.5, z - world.HALF + 0.5);
-      under[z * map.width + x] = w >= 0 && (s === 'water' || s === 'ice') ? LAND + w : names.indexOf(s === 'grass' && world.capAt(x - world.HALF, z - world.HALF) > 0.5 ? 'cap' : s);   // each water by its number, to be painted as the season has it
+      const w = s === 'water' || s === 'ice' ? world.waterAt(x - world.HALF + 0.5, z - world.HALF + 0.5) : -1;
+      under[z * map.width + x] = w >= 0 ? LAND + w : names.indexOf(s === 'grass' && world.capAt(x - world.HALF, z - world.HALF) > 0.5 ? 'cap' : s);   // each water by its number, to be painted as the season has it
     }
   }
   const pixels = new Uint32Array(img.data.buffer), Q = map.width >> 2;

@@ -202,7 +202,7 @@ export function lightenOne(g, me, runs, near) {
   };
   me.onAfterShadow = (renderer, o, camera, shadowCamera, now) => { if (now === geo) { geo.index = null; geo.setDrawRange(0, Infinity); } };
   me.onBeforeRender = () => { inView.add(me); };
-  onDispose(geo, () => { geo.index = shade; for (const q of shapes.values()) q.geo?.dispose(); });
+  onDispose(geo, () => { geo.index = shade; for (const q of shapes.values()) q.free?.(); });
   const eye = new THREE.Object3D(), ball = new THREE.Sphere(), from = new THREE.Vector3();
   let steps = null, step = -1;
   eye.isLOD = eye.autoUpdate = true;
@@ -217,7 +217,10 @@ export function lightenOne(g, me, runs, near) {
     const cell = steps[step][1];
     let q = shapes.get(cell);
     if (!q) shapes.set(cell, q = { job: [], geo: null });
-    if (!q.geo && gather(q.job, runs, cell, true)) { q.geo = far(q.job, runs); q.job = null; }
+    if (!q.geo && gather(q.job, runs, cell, true)) {
+      q.geo = far(q.job, runs); q.job = null;
+      q.free = q.geo.dispose.bind(q.geo); q.geo.dispose = () => geo.dispose();   // a rider let go while drawn from far off (they nearly always are) has to let go of the near one and its bones too
+    }
     if (q.geo) me.geometry = q.geo;
   };
   rest = performance.now() + 400;

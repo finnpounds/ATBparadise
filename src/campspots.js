@@ -42,7 +42,7 @@ export function layCamps(world, told = false) {
       if (trod.some(([X, Z]) => Math.hypot(X - x, Z - z) < r + 0.5)) continue;
       if (H?.bikes?.filter(b => Math.hypot(b[0] - x, b[1] - z) < r + 0.7).length > 2) continue;
       if ([...spots, at2(0, hd + 0.7), at2(-hw - 0.6, 0), at2(hw + 0.6, 0), at2(0, -hd - 0.6)].some(p => world.blocked(...p, 0) && !world.TREES.some(t => Math.hypot(t[0] - p[0], t[1] - p[1]) < 1.6))) continue;      // a house, a fence, a rock
-      const trees = world.TREES.filter(t => Math.hypot(t[0] - x, t[1] - z) < r + 0.5).length; if (trees > 1) continue;                                                          // (one tree may go for it, not a stand of them)
+      const trees = world.TREES.reduce((n, t) => Math.abs(t[0] - x) < r + 0.5 && Math.hypot(t[0] - x, t[1] - z) < r + 0.5 ? n + 1 : n, 0); if (trees > 1) continue;                                                          // (one tree may go for it, not a stand of them)
       pick.push({ x, z, a, y: Math.max(...ys), foot: Math.min(...ys), score: fall * 2 + trees * 1.5 + (out - 4.4) * 0.25 + (looks === 'view' ? off * 0.5 : Math.abs(off - 2.1) * 0.35) });
     }
     const P = pick.sort((p, q) => p.score - q.score)[0]; if (!P) return;
