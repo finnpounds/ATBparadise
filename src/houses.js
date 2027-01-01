@@ -71,6 +71,8 @@ const inlay = (g, M, part, pts, t, plane, at) => cut(g, M(glow(part)), inward(pt
 
 // What each maker draws. ring(r0, r1): the windows in a chainring's web, between those radii, as closed shapes. star(g, …): the arms from the crank's boss out to the chainring, for a crank whose ring stays on it: x is the ring's outer face, r the ring's inner edge, from the arm's inner face. arm(g, …): a crank arm in its own frame, the axle at
 // the origin, the pedal's eye at y = crank, its outer face to +x; face: how far out that is at the eye; boss: at the axle, where that is farther. The rest are the same words as in partMesh.js.
+// The rotors' looks. Two of them are of sets that have a look already (the later Rainshadows): only the disc is added there, or their cranks and cages would go back to plain ones.
+const rotors = () => { const had = years(), all = discs(); for (const k in all) if (had[k]) all[k] = { ...had[k], disc: all[k].disc }; return all; };
 export const HOUSES = {
   air: {
     face: 0.0063,
@@ -239,7 +241,7 @@ export const HOUSES = {
     saddle(g, { M, onHide, wide }) { const m = M(0xe2e5ea); for (const s of [-1, 1]) for (let k = 0; k < 15; k++) { const z = -0.112 + k * 0.0165, x = s * Math.max(0.006, wide(z) * 0.86); ball(g, m, 0.0021, [x, onHide(x, z) + 0.0006, z], 7); } },
     post(g, { m, r, a, b }) { fluted(g, m, r, a, b, 11); const o = along(g, b.clone().sub(a), b); beads(o, m, 16, r + 0.0004, 0.0013, [0, -0.0035, 0], 'y'); },
   },
-  ...SETS, ...years(), ...small(), ...more(), ...old(), ...redone(old()), ...discs(), ...hands(), ...springs(), ...props(), ...lines(), ...cells(),                                                           // the groupsets', and the small makers'
+  ...SETS, ...years(), ...small(), ...more(), ...old(), ...redone(old()), ...rotors(), ...hands(), ...springs(), ...props(), ...lines(), ...cells(),                                                           // the groupsets', and the small makers'
 };
 // A part's own house, or, for a real one that has a made-up name (`by`), the one oldlooks.js gives it.
 export const houseOf = part => HOUSES[part?.house ?? (part?.by ? HOUSE_OF[part.base ?? part.looks ?? part.id] : null)];

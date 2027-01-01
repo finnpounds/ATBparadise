@@ -30,7 +30,7 @@ import { WEBS, boltHead } from './swaplooks.js';
 import { gripLook, touchGrip, saddleLook, touchSaddle } from './holds.js';
 import { PEDALS, LAMPS } from './trimshapes.js';
 import { leverSpec, bladeAt, perch, ownBlade, dimples, triggerSpec, drawTrigger } from './perches.js';
-import { CAGES } from './cages.js';
+import { CAGES, LONG } from './cages.js';
 import { PATTERNS } from './treads.js';
 import { rae, inkOn } from './raemark.js';
 import { windows, edgeOf, cutsOf, combOf, flakeOf } from './rotorlooks.js';
@@ -1115,7 +1115,7 @@ export function rearMech(part, M, { lower = cageTo(part), axleY = 0.065, out = n
   if (k.slab) wins.push([at(0.24, -rw * 0.5), at(0.34, -rw * 0.5), at(0.66, rw * 0.5), at(0.56, rw * 0.5)].reverse());                                      // one slanting slot
   if (part.drilled) wins.push(...[0.29, 0.38, 0.47, 0.56, 0.64].map(t => ringYZ(...at(t), rw * 0.42)));
   else if (k.slots) wins.push(strap([[...at(0.3), 0.0028], [...at(0.42), 0.0032]], 4), strap([[...at(0.52), 0.003], [...at(0.62), 0.003]], 4));
-  const cut2 = k.profile && !part.drilled && CAGES[k.profile](len * 1000).map(p => { const turn = q => q.map(([z, y]) => at(z / 1000 / len, y / 1000)); return { up: p.up, pts: turn(p.pts), holes: (p.holes ?? []).map(turn) }; });      // a cage outline of its own (cages.js)
+  const cut2 = k.profile && !part.drilled && (part.long && LONG[k.profile] || CAGES[k.profile])(len * 1000).map(p => { const turn = q => q.map(([z, y]) => at(z / 1000 / len, y / 1000)); return { up: p.up, pts: turn(p.pts), holes: (p.holes ?? []).map(turn) }; });      // a cage outline of its own (cages.js)
   if (cut2) for (const { pts, holes, up } of cut2) cast(g, up === 2 ? dark : cageM, pts, up ? -0.0094 - (up === 2 ? 0.0003 : 0) : -0.0088, up ? -0.0086 : -0.0062, 0.0006, holes);
   else if (k.form?.cage) k.form.cage(g, { M, part, m: cageM, at, L, a, ru, rw, rl }); else cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);      // form: a family that shapes these pieces itself (setlooks.js)
   cast(g, cageM, strap([[0.02, 0.001, 0.0105], [0.008, 0, 0.0085], [0, 0, 0.0058]]), -0.0089, -0.0062, 0.0007);

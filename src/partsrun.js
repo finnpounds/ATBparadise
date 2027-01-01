@@ -197,7 +197,7 @@ export function buyFor(state, slot, id, bike = waiting(state)) {
 export function standards({ build }) {
   const f = frameOn(partOf('frame', build.frame), build), wheel = wheelOf(f, build), name = w => w === '26' || w === '20' ? `${w}"` : w, mounts = mountsOf(f, build), rear = +build.cold?.[f.id] || f.rear;
   const steerer = f.steerer === 1 ? '1"' : '1⅛"', wheels = f.wheelF ? `${name(wheel)} behind and ${name(f.wheelF)} in front` : name(wheel);
-  const most = Math.floor(Math.min(room(f, wheel), f.takes?.[wheel] ?? Infinity, f.fatTyres ? Infinity : f.plus ? PLUS_MOST : 65));
+  const most = Math.floor(Math.min(room(f, wheel), (f.design && f.takes?.[wheel]) ?? Infinity, f.fatTyres ? Infinity : f.plus ? PLUS_MOST : 65));
   return {
     headset: `${steerer} ${f.threaded ? 'threaded' : 'threadless'}`,
     stem: f.threaded ? `${steerer} quill, or a threadless one on an adapter` : `${steerer} threadless`,
