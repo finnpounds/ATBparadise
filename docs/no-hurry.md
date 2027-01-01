@@ -51,6 +51,22 @@ Which shop has what, the prices, the names, the places and every line are Claude
 - **Must hold:** a job that is done by riding somewhere, and not by the button, must mark itself before it starts a scene.
 - **Guesses, not felt by Finn:** the 0.4.
 
+## How it begins (2027-01-01)
+
+**Finn, having played it:** "It's pretty awesome being in the world and having your bike and having those initial choices of bike parts"; "there should be a little cutscene where your friends are we're going bikepacking, come along, and you don't have a bike, but you agree, and you go get a bike ... and then you do chill little bike jobs and find things and whatever, and then you need to get a few items, some little sleeping setup and this and that. And then you go and you camp". And earlier the same night: "on par with the main story where there's like a tutorial, you know, maybe parts of the tutorial are skippable, and you know, the skill trees I guess like do exist, but they don't have to be quite as many. Hobbies ... It's just like little like Easter egg things."
+
+1. **Asked along** (`open` in films.js): you come down the street on foot, Bix and Hetty are packing, you say yes, and you haven't got a bike. Then the frame and the three parts, as before. Their bikes have bags on from the start (`loaded` in leg.js), never on the one you borrow.
+2. **Round the block** (`lap.js`, drawn in play.js; `hurry.lap`: 'ask', 'on', 'done'): offered after Hetty's list, and "Skip it" is one press. 0.32 mi, by the road and back by the gravel: pedal and steer, sprint Bix to the town sign, hop a hose, stop on a chalk line, change any one thing on the bike. The hint for each is at the foot of the picture until it is done (`coachNow` in main.js). Nothing in it can be failed: what you ride past is passed, and 230 ft from both of them it is over. Cut short by a reload, it is offered again. The chalk line is there again at the very end.
+3. **Getting ready** (`ready.js`; `hurry.ready`, what you have been told you have): a roof, a bed, and room on the bike for both, whichever kinds, from any bike shop's Camping shelf. It reads `camp(state)` and `packed()` in camp.js and keeps nothing of its own. What you bought is pitched at the first camp. Nothing is locked: without it Bix has half a tent.
+
+**Skill trees** (`story.small` in switches.js, `findTrees` in thingtrees.js): the bike's is there from the start. Another comes when you have lit two skills on it, or one that gives something, and a card says so once. The apple tree, its lessons and its eight teachers are not in No Hurry (`school` is null).
+
+**Must hold:** a save from before this has neither `lap` nor `ready`: it is never offered the ride, and never sent shopping. Such a save keeps every tree it has anything in, and nothing it has earned or switched on goes. `check.mjs` rides the block both well and badly, and checks the list and the trees.
+
+**Guesses:** every line and place, Bix at 21 mph in the sprint (you do that sitting down, so you have to stand), two skills for a tree. Ridden by a bot with a pretend controller, not by hand.
+
+**Which way it goes (Finn, 2027-01-01, a little later; wins over anything above or below that reads as plot):** "the best realization of the initial dream before too much story was introduced. Just like make the world fun and have the story gently guide you through it ... this one should just be chill and kind of about going around and upgrading your bike and being immersed in this fun world. So you should have some things that you can just like discover. For transport, maybe one night you and your crew camp on a lake and you like steal a seaplane and fly to some other island". So: no mystery, no backstories, no gates; what a road wants of a bike is a friend's tip.
+
 ## The first leg (2026-12-31)
 
 **Finn, 2026-12-31:** "make the jobs to get money plentiful and silly and simple. I want to move from island to island working on the bike and doing little quests. or like you go over a mountain pass that's on the far top of one map, sleep, and then the next map is over the pass and you ride downhill"; and earlier, of the stump, "yeah, like they do with breaks. I like the stump. I like the friends idea."

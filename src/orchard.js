@@ -32,7 +32,7 @@ export function drawHill(state, at) {
       <g transform="translate(0 66)"><rect x="${-w / 2}" y="-32" width="${w}" height="84" rx="4" fill="${on ? '#f4e9cd' : 'rgba(31,20,13,.9)'}"${on ? ' stroke="#c2412a" stroke-width="6"' : ''}/><text y="2" class="n" fill="${on ? '#2b1d14' : '#fdf3da'}">${esc(name)}</text><text y="35" class="s" fill="${on ? '#6b5641' : 'rgba(253,243,218,.72)'}">${esc(sub)}</text>${fresh ? `<circle class="new" cx="${w / 2 - 6}" cy="-28" r="13" fill="#f2c531"/>` : ''}</g></g>`;
   };
   const done = BOUGHS.flatMap(b => b.skills).filter(q => looks(state, q)).length;
-  const draw = { apple: () => one('apple', '🍎 The apple tree', `${done} of 64`, appleTree(state), 1060, false) };
+  const draw = story.small ? {} : { apple: () => one('apple', '🍎 The apple tree', `${done} of 64`, appleTree(state), 1060, false) };
   for (const t of all) draw[t.id] = () => { const h = high(t); return one(t.id, `${t.icon} ${t.name}`, story.ahead ? litCount(state, t) ? `${litCount(state, t)} so far` : 'Just come up' : `${litCount(state, t)} of ${t.skills.length}`, drawTree(state, t).replace('<svg ', `<svg x="${-500 * SMALL}" y="${-(h - 32) * SMALL}" width="${1000 * SMALL}" height="${h * SMALL}" `).replace(/viewBox="0 [\d.-]+ 1000 [\d.]+"/, `viewBox="0 0 1000 ${h}"`), WIDE, freshIn(state, t).length > 0); };
   // Where one will come, in Story mode: turned earth, and nothing said.
   const bare = story.ahead ? TREES.filter(t => !all.includes(t)).map(t => { const [x, y] = PLACE[t.id]; return `<ellipse cx="${x}" cy="${y + 4}" rx="96" ry="17" fill="#4a3a24" opacity=".6"/>`; }).join('') : '';
@@ -58,8 +58,8 @@ export function createOrchard({ state, into, enter, shut }) {
   const el = into.appendChild(document.createElement('div')); el.id = 'orchard'; el.hidden = true;
   el.innerHTML = '<svg preserveAspectRatio="xMidYMid slice"></svg><div class="card"></div><nav class="legend"></nav>';
   const [svg, card, foot] = el.children, cam = { x: 0, y: 0, s: 0.6 }, to = { x: 0, y: 0, s: 0.6 };
-  let at = 'apple', PLACE = placesOf(state), pad = false, last = 0, dive = null, drag = null, moved = 0;
-  const touch = () => document.body.classList.contains('touching'), ids = () => ['apple', ...openTrees(state).map(t => t.id)];
+  let at = story.small ? 'bike' : 'apple', PLACE = placesOf(state), pad = false, last = 0, dive = null, drag = null, moved = 0;
+  const touch = () => document.body.classList.contains('touching'), ids = () => [...story.small ? [] : ['apple'], ...openTrees(state).map(t => t.id)]      /* No Hurry has no apple tree */;
   // Near enough to see it well, and far enough to see who is next to it; with only a few trees there is less hill to show.
   const box = () => { const p = ids().map(id => PLACE[id]), xs = p.map(q => q[0]), ys = p.map(q => q[1]); return [Math.min(...xs) - 540, Math.max(...xs) + 540, Math.min(...ys) - 500, Math.max(...ys) + 460]; };
   const fit = () => { const [a, b, c, d] = box(); return Math.max(innerHeight < 480 ? 0.29 : innerWidth < 700 ? 0.36 : 0.46, Math.min(0.72, innerWidth / (b - a), innerHeight / (d - c))); };
@@ -84,7 +84,7 @@ export function createOrchard({ state, into, enter, shut }) {
   el.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-do]'), t = e.target.closest('[data-tree]'); if (b) return act(b.dataset.do); if (moved < 6 && t) go(t.dataset.tree); });
   return {
     isOpen: () => !el.hidden, at: () => at,
-    open(id = at) { at = ids().includes(id) ? id : 'apple'; PLACE = placesOf(state); dive = drag = null; moved = 0; el.hidden = false; into.classList.add('orchard'); to.s = fit(); look(); Object.assign(cam, to); last = performance.now(); draw(); frameIt(); },
+    open(id = at) { at = ids().includes(id) ? id : ids()[0]; PLACE = placesOf(state); dive = drag = null; moved = 0; el.hidden = false; into.classList.add('orchard'); to.s = fit(); look(); Object.assign(cam, to); last = performance.now(); draw(); frameIt(); },
     close() { el.hidden = true; into.classList.remove('orchard'); },
     frame(nav) {
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
