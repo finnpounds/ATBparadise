@@ -3304,11 +3304,11 @@ const jobs = createJobBook({ jobs: () => missions().map(m => jobEntry(m, { state
 window.jobs = jobs;
 let outOfIt = null;                    // you and your bike, out of the picture while the tree is looked at close up
 function treeAside(on) {
-  school.aside(on);
+  school?.aside(on);
   if (on) { outOfIt = [bikeMesh, activities.walker()].filter(m => m?.visible); outOfIt.forEach(m => { m.visible = false; }); } else { outOfIt?.forEach(m => { m.visible = true; }); outOfIt = null; }
 }
 function openTree(near = false) {
-  if (!school || workshop.isOpen() || bigmap.isOpen()) return;
+  if (!treeView || workshop.isOpen() || bigmap.isOpen()) return;
   treeView.open(near);
 }
 // Picked off the tree: its teacher heads there, and the star with them.
@@ -3329,11 +3329,12 @@ function skillsNow(dt) {
   missionsAt = -1;
 }
 // The small trees of the things you use (thingtrees.js): what has just been lit on one. What unlocks something gets a card.
-const whereTrees = () => `Pause, Skill tree, then ${padSeen ? '△' : touch.active ? 'Your things’ own trees' : 'T'}`;
+const whereTrees = () => TREES_HERE.small ? 'Pause, then Skill tree' : `Pause, Skill tree, then ${padSeen ? '△' : touch.active ? 'Your things’ own trees' : 'T'}`;
 function thingsNow() {
   const T = state.things ??= { said: [] };
   if (!T.fire) { T.fire = 1; if (T.said.includes('bike.light')) speak('Bike', '✦ Fire sprint', `Riding on light is gone, and this is yours in its place. The sprint, in flames: ${padSeen ? '□' : touch.active ? 'Pump' : 'Shift'} twice, and hold the second.`, 10); }      // 2026-12-29: the same place on the tree (thingtrees.js)
-  const out = SECOND && !BARE ? [] : thingNews(state), had = out.filter(o => o.had);
+  const out = SECOND && !BARE ? [] : thingNews(state), had = out.filter(o => o.had && !o.found);
+  for (const { tree, had: lit } of out.filter(o => o.found)) { const got = lit.filter(q => q.gives).map(q => q.name); speak('A find', `${tree.icon} ${tree.name}: there’s a skill tree for this`, `${got.length ? `You have ${got.join(' and ')} already. ` : ''}${whereTrees()}`, 9); sound.coin(); }
   // Trees this save had never met, with skills it had earned already: one card for all of them.
   if (had.length) { const got = had.flatMap(o => o.had.filter(q => q.gives).map(q => q.name)); speak('Your things have skill trees', had.map(o => `${o.tree.icon} ${o.tree.name} ${litCount(state, o.tree)}/${o.tree.skills.length}`).join(' · '), `${got.length ? `You’ve already unlocked ${got.join(', ').replace(/, ([^,]*)$/, ' and $1')}. ` : ''}${TREES_HERE.pick ? `Everything is off till you switch it on, and you can buy the rest with caps: ${whereTrees()}` : `${whereTrees()} shows them all`}`, 12); if (state.things) state.things.told = 1; }
   // A save from before, whose abilities were on by themselves (2026-12-28): told once that they are off now.
@@ -3381,7 +3382,7 @@ const settings = createSettings({ bike, sound, triggers, feelCard, kenCard, acti
   mainMenu: () => { party.leave(); save(); toMenu(); }, ...(JUST_KEN && { ken: () => kenMode?.open() }),
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
   bagName: () => bag ? 'Tools and pockets' : 'Bike and parts',
-  missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
+  missions: () => jobs.open(), tree: () => openTree(), hasTree: () => HURRY || !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast(`Lessons skipped. ${state.roam ? 'Every island is open: the passport, on the pause menu, goes to any of them.' : 'The story starts at the co-op.'} Learn tricks, in the notebook on the pause menu, has the rest whenever you like.`, 6); },
   tally: () => SECOND ? `${state.caps} caps · ${US.miles(state.odo ?? 0)} miles ridden` : `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} finds · ${US.miles(state.odo ?? 0)} miles ridden`
@@ -5785,13 +5786,14 @@ function coachNow(dt, pad, clear, free) {
   const kind = foot || lift || crash ? '' : skiing.on() ? 'ski' : skating.on() ? 'board' : horseback.on() ? ownWords ? '' : 'horse' : motoring.on() ? 'motor' : onBike ? 'bike' : '';
   const s = kind === 'ski' ? skiing.skier() : kind === 'board' ? skating.board() : kind === 'horse' ? horseback.horse() : kind === 'motor' ? motoring.boat() : bike, g = pad?.pad, first = !SECOND && learning(state);
   pedalled = kind === 'bike' && v > 2 && (g?.buttons[0]?.value ?? 0) > 0.5 && !pad?.cruise ? pedalled + dt : 0;
+  const shown = (free || speech && !covered() && !crash && !sprint) && kind === 'bike' && hurry?.how(using()); if (shown) return { ...shown, must: true };      // round the block with Bix and Hetty (hurry/lap.js)
   const c = s && coachStep(dt, kind, { s, v: kind === 'motor' ? Math.hypot(s.vx, s.vz) : v, pad: padSeen, touch: !padSeen && touch.active, swap: swap.open, canSwap: (kind === 'ski' || kind === 'board') && !(BARE && touch.active) && swapLive(), look: g?.axes[2] ?? 0, easy: state.settings.easyPedal !== false && !first, held: pedalled, cruise: !!pad?.cruise }, free && state.settings.hints !== false);      // (a card or a toast is at the top: this goes on under it)
   if (c) return { text: c.line.words[using()] ?? c.line.words.keys, done: c.done };
   const walking = foot && activities.onFoot() && !activities.playing();
   if (first && (free || speech && !covered() && !crash && !sprint)) { const text = onBike || walking ? firstRide(state.learnOn, learnEv, v, using(), { fast: !!learnWas.fast, cruise: !!pad?.cruise, onFoot: walking, far: Math.hypot(here().x - bike.x, here().z - bike.z) }) : ''; return text ? { text, must: true } : null; }      // (under somebody going by with a word, too: it has nowhere else to be)
   if (first) return null;
   if (!onBike || !clear || speaking) return null;
-  const on = skills.learning(state), move = state.tracked && moveOf(state.tracked), text = on?.step === 'try' ? on.skill.quiz ? '' : skills.howTo(on.skill, padSeen, touch.active, state) : move && !known(state, move) ? move.say(padSeen, touch.active, state) : '';
+  const on = school && skills.learning(state), move = state.tracked && moveOf(state.tracked), text = on?.step === 'try' ? on.skill.quiz ? '' : skills.howTo(on.skill, padSeen, touch.active, state) : move && !known(state, move) ? move.say(padSeen, touch.active, state) : '';
   const id = text && (on?.step === 'try' ? on.id : move.id); if (id !== howWas) { howWas = id; howUp = HOWTO.shown; howStill = 0; } if (!text) return null;
   howStill = v < 0.6 ? howStill + dt : 0; howUp -= dt;
   return howUp > 0 || howStill > HOWTO.still ? { text: marked(text, using()), long: true } : null;
@@ -6634,14 +6636,14 @@ const NEAR0 = camera.near, FOV0 = camera.fov;
 const offTheBars = () => horseback.on() || skiing.on() || skating.on() || motoring.on();   // no bell to ring: T is only the coffee
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
-// The skill tree (skills.js): the tree in the yard and its lessons (school.js), and the tree close up (treeview.js). Not in the told stories, but in Story mode it is.
+// The skill tree (skills.js): the tree in the yard and its lessons (school.js), and the tree close up (treeview.js). Not in the told stories, but in Story mode it is. No Hurry has only the small trees (thingtrees.js, findTrees).
 if (BARE) (await import('./year/pace.js')).reach(state, storySave().part, storySave().step);      // each ability opens at its place in the story
 const yearGrow = BARE ? await import('./year/growing.js') : null;           // and where there is still something to grow is on its maps
 const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      // Story mode's own people teach in it
-school = SECOND && !BARE ? null : createSchool({ bench: benchNearest, story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
+school = SECOND && !BARE || HURRY ? null : createSchool({ bench: benchNearest, story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
-treeView = school && createTreeView({ state, scene, renderer, camera, tree: school.tree, fresh: school.fresh, still: pausedStill, day: () => daylight().day > 0.35,
-  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, trees: !SECOND || BARE, save, bought: () => { sound.coin(); sound.surge(true); }, why: school.why, where: school.where } });
+treeView = (school || HURRY) && createTreeView({ state, scene, renderer, camera, tree: school?.tree ?? (() => null), fresh: school?.fresh ?? (() => new THREE.Group()), still: pausedStill, day: () => daylight().day > 0.35,
+  go: { learn: learnSkill, drop: q => { school?.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school?.eat, told: yearFolk, things: BARE, trees: !SECOND || BARE, save, bought: () => { sound.coin(); sound.surge(true); }, why: school?.why ?? (() => ''), where: school?.where ?? (() => null) } });
 window.school = school; window.treeView = treeView;
 // Decks, trucks, wheels and bearings for the boards (boardbench.js).
 boardBench = window.boardBench = createBoardBench({ state, renderer, still: pausedStill, sound, save, toast, shopAt: HOBBY.top ? `the wall of wheels in ${HOBBY.top.name}` : world.PARKS ? 'a shop counter' : 'the wall of wheels in Topmount, on High Flange', changed: kind => { if (skating.on() && skating.board().kind === kind) skating.refit(); } });

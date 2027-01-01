@@ -787,6 +787,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/shops.js` | No Hurry (docs/no-hurry.md, `?hurry` only): what each of its bike shops keeps, says and is called, and where the new ones stand. |
 | `src/hurry/leg.js` | No Hurry's first leg: who, where, every word, the first bike, the pile, the jobs, the steps, the rules. No drawing. |
 | `src/hurry/play.js` | The same on screen: the pile, your friends, the jobs, old bikes, the camp, the ride down, and what the button does there. |
+| `src/hurry/lap.js` | No Hurry's first ride, round the block: where each thing is learned, what is said, what to press. No drawing. |
+| `src/hurry/ready.js` | No Hurry's first mission: a roof, a bed and room on the bike, read off the camp kit. No drawing. |
 | `src/hurry/leg2.js` | No Hurry's second leg: who, where, every word, five jobs, the bike for Arvid, the tunnel, the ride over Monte Cassetta. No drawing. |
 | `src/hurry/creek.js` | Those five jobs on screen: the ducks, the cheese, the crows, Arvid's bike, the notes between two shops. |
 | `src/hurry/leg3.js` | No Hurry's third leg: who, where, every word, five jobs, Lettie's brakes, the night by the boat, the ride in to Tallstem, old bikes in the woods. No drawing. |
