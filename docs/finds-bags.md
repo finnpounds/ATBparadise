@@ -44,6 +44,19 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   last map pays 13 caps. `state.ruler` (rider save) lists the maps; the Book tab shows it once found; one crowd rider mentions it.
 - In world.js the finds are still first laid as they always were (50 scattered, then the chosen places, summits, spits of land, giant trees, each later kind after the last),
   because their order is their number and everything else was laid round them; the boxes take them up at the very end.
+- **Pack: see-through bags on the bike** (Finn, 2027-01-01: "creatively reimagine the bike packing inventory system. Like make a cool visual menu ... you have things that you carry on your bike. And like, you should be
+  able to equip them if they fit inside the certain like bags or racks"; picked from three drawn designs: "See-through bags on the bike"). The parts screen's Pack tab, where Carried was (`src/packview.js`; the slot is still
+  named `carried`). It wins over the two entries after it.
+  - **What you see.** Your bike, its bags drawn see-through with your gear in them (`src/tripgear.js`), a tag for each bag with its spaces and a line to it, a shelf of what is not on the bike, and a card with the four things a night out
+    takes: shelter, bed, stove, water (`nightOut`; a bottle on the frame is water). Pick a thing up and each bag says it fits, is full, or how many spaces short it is. ✕ picks up and puts in, △ packs it all, □ with a thing that
+    fits nowhere makes room for it (`makeRoom` says first what would come out), □ otherwise opens the plain list (food, hobbies, lube: what Carried was). With panniers, shelter and bed lie on the rack and the rest is inside the bags, out riding too (`onTop`).
+  - **Spaces.** A bag's `carry` is its whole spaces. Trip gear takes 1, a tent 2, a hot tent 3; pocket things and found parts take none. Bike parts are never packed: every one is always with you. The numbers are guesses.
+  - **The rules** (`src/packing.js`). `packed()` places what you chose (`state.pack`) first, then the night out, parcels, the rest. `put` freezes everything else where it is, so nothing moves but the thing you moved. `stow` is `packed` plus
+    tidying, called by main.js twice a second and by the screen. Changing bags lets what was waiting for room try again.
+  - **No Hurry alone is strict** (`strict`, `src/athome.js`). What has no space waits at your house, can be packed there or at any bike shop, and can't be used meanwhile: no tent, no camp (`packed` in camp.js), and the same for the stove, chair, raft, Oru, rod.
+    Tools, food and parcels go on your back instead. A bike with no bags has straps on the bars for one space. Explore and the stories have the same screen and the bottomless backpack, so nothing there can be refused. That split is Claude's pick.
+  - Gone: leaving the camp kit at home by hand (`camp.left`, read from no save now), `kitRoom`, `otherSide`, the Move buttons. An old save's choices for a place it no longer has are passed over.
+  - Tried headless only, with a pretend DualSense, keys, mouse and touch, on a phone both ways. Not felt by Finn.
 - Racks, bags and packing (Finn, 2026-12-20: "a rack in the front and the back at the same time, or like a front rack and a rear saddle
   bag ... it's kind of annoying ... to find 3 cranksets and then be like so weighed down ... managed by the basket ... you got a little
   heavier ... see it in the bike, like stack up ... pack things in little bags"): five cargo slots share one list and one owned pile
@@ -51,8 +64,7 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   `seatbag` (seat pack, saddlebag, wedge, a whole bikepacking set, which brings its own frame bag and bar roll), `framebag`, `stembag`
   (stem pouch, top tube bag). `normalise` moves a rack or bag named in the wrong slot to its own (old saves' rear racks as `cargo`).
   Parcels and the camp kit need room as before (`bagRoom`, the sum). Everything carried is packed (`packed` in packing.js): little
-  things into the little bags or pockets, the rest into the bag with most room left, overflow into a backpack (never a limit); the
-  Cargo tab's Packing list moves a thing to the next place (`state.pack`). Parts found by the trail show there (`state.load`) until you
+  things into the little bags or pockets, overflow into a backpack (how it is packed now: Pack, above). Parts found by the trail show there (`state.load`) until you
   stop at a workshop or home (`dropOff`); fitting one takes it off. They weigh nothing (2027-01-01, One inventory, below). What you carry weighs: mass + felt kg/90, steering slowed 1.5% a felt kg up front, where `felt` is 8 x (1 - e^(-kg/16)), so 10 kg rides like 3.7 and no load like more than 8
   (Finn, 2026-12-20, loaded: "a little too slow climbing up the gravel"; 40 kg up 10% gravel went from 15.5 to 20.3 km/h, unloaded 21.2); none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
@@ -62,8 +74,7 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   `packed()` carries, On you (pockets, backpack) and On the bike (each rack and bag, with its room), and lists under each thing what it holds (a plain list, Finn, 2026-12-21: "just go for like list format ... keep some emojis, keep some stats for the disks"; only two headings, each row saying which bag or pocket):
   (In Story mode only what you were given or bought there: `src/yours.js`, "What Story mode has you carrying", below.)
   every rod and every lure or fly with its count, every disc with its flight numbers, slingshots and BB guns, cameras, binoculars, the
-  kendama, trail tools, found parts. A thing's button (or Cross) swaps it between you and the bike (`otherSide` in packing.js: onto you a
-  pocket if it is small and there is room, else the backpack; onto the bike the bag with room, little bags first); picking a rod, lure,
+  kendama, trail tools, found parts. It is the plain list behind the Pack tab now (□), and nothing is swapped from it; picking a rod, lure,
   disc, slingshot, camera or binoculars makes it the one you use (a lure for the other kind of rod picks a rod that throws it). Binoculars,
   the kendama and trail tools (saw, McLeod, axe) are now packed things with a weight (`things()`), and the camera counts before it has
   been taken out. Where a thing rides is still only its weight and look: nothing on the bike is out of reach on foot.
@@ -71,6 +82,8 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   inventory"). Every part you own is with you, always, in every mode. Gone: the parts bin at home, mailing parts home (the post office's window, the blue boxes, Jules the bike messenger, `mail.js`)
   and the weight of parts found by the trail. Where an older entry here or elsewhere describes one of those, this wins.
   - A part found still shows on the rack or in the basket (`state.load`, looks only, weighs nothing) until you stop at a shop or the house; then it goes from there without a word. It was yours from the moment you picked it up.
+  - **Of frames, only the one you just found** is strapped on (Finn, 2027-01-01, of carrying frames: "now you just like shouldn't do that because it's this whole like inventory thing. But maybe that was a good part of the game that we cut";
+    then picked "Only the one you just found" on a card): on a rack, or across your backpack with none. Find another and it takes its place (`oneFrame` in spares.js, on finding one and on every load); fit it, or stop at a shop or the house, and no frame shows. Other parts still pile up as above.
   - **An old save loses nothing.** `emptyBin` (spares.js, run on every load from game.js) moves what was in `state.bin` into your parts; where you had that part already, the worse copy is a duplicate. Keep it, and keep `bin` in `RIDER`: a save may come back after months. check.mjs holds this.
   - Kept: building piece by piece, several builds at once, wheelsets, kept bikes, and selling duplicates at any shop. A part on a kept bike is still on that bike.
   - Kept as places: the post office in each town and the blue boxes (`world.POST`, `world.MAILBOXES`). They are scenery; nothing may move. Parts ordered on the phone still come by post (on-foot.md).

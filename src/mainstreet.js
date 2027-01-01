@@ -9,7 +9,7 @@ import { untold, reveal, best } from './boxes.js';
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { front, works } from './machines.js';
-import { PARTS, SLOTS, colourway, title, resolve, bagRoom, placeOf } from './catalogue.js';
+import { PARTS, SLOTS, colourway, title, placeOf } from './catalogue.js';
 import { kept } from './resting.js';
 import { price, dice, restock, had, gone, TRUE_PRICE, MAP_PRICE, BEANS_PRICE, BEANS_POTS, BEERS_IN } from './economy.js';
 import { TOOLS } from './trailwork.js';
@@ -18,8 +18,7 @@ import { KIT as FIELD_KIT, hasKit, giveKit } from './fieldkit.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { cut } from './loot.js';
 import { MILLS, MUGS, giveMug } from './roasts.js';
-import { SHELTERS, SLEEPING, CHAIRS, camp, kitSize, bagId, ownsBag, takeBag } from './camp.js';
-import { roomOf } from './unlimited.js';
+import { SHELTERS, SLEEPING, CHAIRS, camp, bagId, ownsBag, takeBag } from './camp.js';
 import { kitOf, ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, SEALANT_PRICE, VALVES_PRICE } from './breakdowns.js';
 import { CLOTHES, KIT, HAIR, HAIR_COLOR, BEARD } from './apparel.js';
 import { MATT, counter, says } from './bespoke.js';
@@ -62,11 +61,9 @@ const cloth = (state, sign, n, fits) => {
   }
   return out.filter(o => !state.closet?.includes(o.id));
 };
-// Camp kit rides on the bike if there is room for it, and waits at the workshops if not (as when a workshop sells it).
-const pack = s => { const c = camp(s), carry = roomOf(s, bagRoom(resolve(s.build))); c.left = kitSize(s) + s.parcels.reduce((n, q) => n + q.size, 0) > carry; };
 // Each sleeping bag but the one you have packed: to buy, or one of yours swapped in for nothing.
 const bags = s => Object.entries(SLEEPING).filter(([id]) => bagId(s) !== id).map(([id, b]) => ({ name: ownsBag(s, id) ? `${b.name}, yours` : b.name, note: ownsBag(s, id) ? 'Pack it in place of the one you have with you' : `${b.note} · takes ${b.room || 'no'} room`,
-  price: ownsBag(s, id) ? 0 : b.price, done: ownsBag(s, id) ? 'Packed: ' + b.name + '.' : '', give: t => { takeBag(t, id); pack(t); } }));
+  price: ownsBag(s, id) ? 0 : b.price, done: ownsBag(s, id) ? 'Packed: ' + b.name + '.' : '', give: t => takeBag(t, id) }));
 const looks = (state, key, list, word) => list.filter(([id]) => state.look[key] !== id).map(([id, name]) => ({ name: `${word}${name}`, note: 'Hop up, two minutes', price: CUT, give: s => { s.look = { ...s.look, [key]: id }; } }));
 
 export const SHOPS = {
@@ -105,7 +102,7 @@ export const SHOPS = {
   'Dynamo Electric': { say: 'Every lamp in the window is on', stock: s => [...parts('Dynamo Electric', s, ['light', 'headlamp', 'tail'], 9)] },
   'The Lantern Works': { say: 'All you need for a night out, and a chair to have it in', stock: s => {
     const c = camp(s);
-    return [...Object.entries(SHELTERS).filter(([id]) => c.shelter !== id).map(([id, q]) => ({ name: q.name, note: q.note, price: q.price, give: t => { camp(t).shelter = id; pack(t); } })),
+    return [...Object.entries(SHELTERS).filter(([id]) => c.shelter !== id).map(([id, q]) => ({ name: q.name, note: q.note, price: q.price, give: t => { camp(t).shelter = id; } })),
       ...bags(s),
       ...Object.entries(CHAIRS).filter(([id]) => c.chair !== id).map(([id, q]) => ({ name: q.name, note: q.note, price: q.price, give: t => { camp(t).chair = id; } })),
       ...(s.stove ? [] : [off('stove')]), { name: 'Bag of coffee beans', note: `${BEANS_POTS} pots on the camp stove`, price: BEANS_PRICE, give: t => { t.beans = (t.beans || 0) + BEANS_POTS; } },

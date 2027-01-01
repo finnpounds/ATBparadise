@@ -15,7 +15,7 @@ import { KIT_WORTH } from './economy.js';
 import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
 import { loadBars } from './ownbars.js';
-import { gain, emptyBin } from './spares.js';
+import { gain, emptyBin, oneFrame } from './spares.js';
 import { arrives } from './sizes.js';
 import { renamed } from './brands.js';
 import { bring as bringWith, settle } from './goeson.js';
@@ -62,7 +62,7 @@ const fresh = () => ({
   discBest: null,  // fewest throws for a full round of disc golf
   biathlonBest: null,   // fastest biathlon, seconds, penalties included
   stove: false,    // a camp stove, for coffee outside
-  camp: { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 },   // overnighters (camp.js): the shelter and bag, whether left at a workshop, nights out, campsites slept at
+  camp: { shelter: null, bag: false, nights: 0, sites: [], wild: 0 },   // overnighters (camp.js): the shelter and bag, nights out, campsites slept at
   rested: 0,       // seconds of riding left of a night's sleep (a little more power)
   gear: freshGear(),  // discs and slingshots (gear.js)
   fishing: freshFishing(),   // rods, lures and bait, and what has been caught (fishing.js)
@@ -225,7 +225,7 @@ export function take(slot, id, condition, remember = true, how, size) {
   state.owned.cargo = Object.assign({}, ...BAGS.map(s => state.owned[s] ?? {}));
   for (const s of BAGS) state.owned[s] = state.owned.cargo;
   emptyBin(state);     // (after the piles above are joined, so a copy of one you have is seen)
-  state.load ??= [];   // the latest finds, seen on the bike (packing.js)
+  state.load = oneFrame(state.load ?? []);   // the latest finds, seen on the bike (packing.js)
   state.pack ??= {};   // which bag each thing you carry goes in, by your choice (packing.js)
   // Hubs and cassettes didn't have to match before. If the old group's cassette doesn't go on the
   // old hub, fit a hub that takes it: one you own if there is one, otherwise a worn one, given.

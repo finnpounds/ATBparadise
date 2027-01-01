@@ -1532,6 +1532,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
 
   // The layer packed on the bike (apparel.js LAYER; Finn, 2026-12-22: "maybe you can have like a jacket on your bike or something, or like a
   // hoodie"): folded on the front rack or in the basket, else on the rear rack (packLoad), else rolled up and strapped to the bars.
+  if (!carriers.length) decks.strap = { parent: steer, at: clamp.clone().add(v(0, -0.13, 0.1)), w: 0.2, l: 0.01, walls: 0, narrow: true };   // no bag at all: one thing strapped to the bars (packing.js)
   const layer = who?.kit?.layer === 'bike' && CLOTH[who.kit.over] ? { slot: 'cloth', id: who.kit.over, at: decks.cargo ? 'cargo' : decks.rack ? 'rack' : 'bars' } : null;
   if (layer?.at === 'bars') rolledUp(steer, CLOTH[layer.id], clamp.clone().add(v(0, -0.05, typeOf('barroll') ? 0.21 : 0.1)));
 
@@ -1675,7 +1676,12 @@ export function thingMesh(t) {
     add(new THREE.BoxGeometry(0.21, 0.07, 0.14), 0x9b6a35, [0, 0.035, 0]);
     h = 0.12;
   } else if (t.kind === 'roll') { add(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 8), 0x1f1f22, [0, 0.035, 0], [0, 0, Math.PI / 2]); h = 0.07; }
-  else if (t.kind === 'camp') { add(new THREE.CylinderGeometry(0.07, 0.07, 0.32, 10), 0x3d6b3a, [0, 0.07, 0.05], [0, 0, Math.PI / 2]); add(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 10), 0xc4562c, [0, 0.08, -0.1], [0, 0, Math.PI / 2]); h = 0.16; }
+  else if (t.kind === 'shelter' || t.kind === 'bed') {         // rolled up, a strap round each end
+    const s = t.kind === 'shelter', r = 0.045 + 0.018 * Math.min(3, t.size), l = s ? 0.34 : 0.26;
+    add(new THREE.CylinderGeometry(r, r, l, 12), { hot: 0xe6dcc0, tarp: 0x5f7a4a, hammock: 0xc2412a, bivy: 0x56657a, winter: 0x8a2f3c, flannel: 0x7a4a2a, quilt: 0x5f8a7a }[t.look] ?? (s ? 0xd9852b : 0x35618e), [0, r, 0], [0, 0, Math.PI / 2]);
+    for (const x of [-1, 1]) add(new THREE.CylinderGeometry(r * 1.04, r * 1.04, 0.018, 12), 0x2b1d14, [x * l * 0.27, r, 0], [0, 0, Math.PI / 2]);
+    h = 2 * r;
+  } else if (t.kind === 'bottle') { add(new THREE.CylinderGeometry(0.036, 0.036, 0.18, 12), 0xf1ead6, [0, 0.036, 0], [0, 0, Math.PI / 2]); add(new THREE.CylinderGeometry(0.02, 0.026, 0.03, 10), 0x2b1d14, [0.105, 0.036, 0], [0, 0, Math.PI / 2]); h = 0.072; }
   else if (t.kind === 'parcel') {
     const k = Math.min(1.6, 0.7 + 0.3 * t.size);
     add(new THREE.BoxGeometry(0.22 * k, 0.12 * k, 0.18 * k), 0xb8925e, [0, 0.06 * k, 0]);
@@ -1747,7 +1753,7 @@ export function packLoad(bike, list) {
   const back = list.filter(t => t.at === 'back');
   if (back.length && u.body) {                                   // the backpack, sized by what is in it, with a frame strapped across
     const L = u.L, k = u.k ?? 1, hip = V(L.hip), neck = V(L.shoulder).setX(0), spine = neck.clone().sub(hip).normalize(), out = v(0, spine.z, -spine.y);
-    const fill = back.reduce((n, t) => n + t.size, 0), d = Math.min(0.2, 0.08 + 0.04 * fill) * k;
+    const fill = back.reduce((n, t) => n + (t.size || 0.4), 0), d = Math.min(0.2, 0.08 + 0.04 * fill) * k;
     const pack = new THREE.Group();
     pack.position.copy(hip).addScaledVector(spine, 0.3 * k).addScaledVector(out, 0.125 * k + d / 2);
     pack.quaternion.setFromUnitVectors(v(0, 1, 0), spine);
