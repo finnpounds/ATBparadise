@@ -3963,7 +3963,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
   // The parts bin there was at home (gone 2027-01-01): whatever an old save has in it is yours again on loading, each copy kept, in free build too.
   for (const s of ['frame', 'tyres', 'saddle']) { const other = PARTS[s].find(q => q.id !== st.build[s] && q.id !== 'none'); st.owned[s][other.id] = 0.6; }
-  const { emptyBin } = await import('./src/spares.js'), spareN = G.spares(st).length, binFails = [];
+  const { emptyBin } = await import('./src/spares.js'), { BAGS } = await import('./src/catalogue.js'), spareN = G.spares(st).length, binFails = [];
   for (const free of [false, true]) {
     const old = structuredClone({ ...st, free, dupes: [], bin: {} }), all = s => [...Object.entries(s.owned).filter(([q]) => G.pile(q) === q).flatMap(([q, ids]) => Object.entries(ids).map(([id, c]) => `${q}|${id}|${c}`)), ...s.dupes.map(q => q.join('|'))].sort().join();
     old.owned.shiftHousing = old.owned.brakeHousing; for (const q of BAGS) old.owned[q] = old.owned.cargo;
