@@ -5765,6 +5765,7 @@ if (OPEN.includes(MAP_ID)) {
   expect(off([0, 0], () => 0) < FLIES && off([0, -5], () => 0) < FLIES, 'the paraglider should not open on the flat');
   expect(calm <= 0.3 && into < calm, 'the paraglider should open on a hillside, and on a gentler one into the wind');
   expect(tryPara(0, 0, 12, 0, [0, 0], (x, z) => z < 1 ? 12 : 0, { up: -2, v: 5 }).t >= FLIES && tryPara(0, 0, 1.2, 0, [0, 0], () => 0, { up: 0, v: 5 }).t < FLIES, 'off a 12 m edge it should open, off a hop on the flat not');
+  expect(tryPara(0, 0, 6, 0, [0, 0], () => 0, { up: 0, v: 9 }).t >= FLIES && tryPara(0, 0, 2, 0, [0, 0], () => 0, { up: 2, v: 9 }).t < FLIES, 'the quick button (R3, U) should open it 20 ft up, where its words come, and not off an ordinary jump on the flat');
   expect(turn.bank > 0.4 && turn.heading < -0.4 && turn.x < 0, 'the paraglider with the stick right should turn right');
   expect(-soft.vy < 0.75 && -soft.vy < -free.vy - 0.3, 'the brakes should soften the landing');
   // Diving and swooping (Finn, 2026-12-23: "You should be able to dive and swoop back up"): a dive gathers real speed, pulling up gives most
