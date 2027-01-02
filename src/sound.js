@@ -20,7 +20,7 @@
 // If the recordings are missing the game falls back to made-up tyre noise and shift clicks.
 // Browsers only allow sound after a key press or click, so nothing happens until start() is called.
 import * as kit from './soundkit.js';
-import { context, awake, fed } from './soundwake.js';
+import { context, awake, fed, speakers } from './soundwake.js';
 import { TAKES, createRoller, pops } from './tyres.js';
 import { PROPS, make as makeProp } from './foley.js';
 import { createAir } from './airsound.js';
@@ -55,6 +55,8 @@ const GRIT = {
 const ROUGH = { road: 0.05, rock: 0.5, gravel: 0.8, dirt: 0.55, grass: 0.35, mud: 0.25, water: 0.2, sand: 0.2, wetsand: 0.15 };
 // All that comes off the ground (tyres, their crunches, skids, feet) against the rest of the bike (Finn, 2026-12-22: "mostly just the dirt sounds ... much quieter").
 const GROUND = 0.45;
+// All that goes on for as long as you ride (tyres, chain, hub, wind) against the rest: 2.5 dB back since the whole game was lifted 10 (soundwake.js LIFT), so it stays under things.
+const RIDE = 0.75;
 // What the volume setting comes to: squared, as ears hear it, so the low end of the slider is really quiet.
 export const loudness = v => v * v;
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -537,7 +539,7 @@ export function createSound() {
       const mellow = ctx.createBiquadFilter(); mellow.type = 'highshelf'; mellow.frequency.value = 2000; mellow.gain.value = -9;
       probe = ctx.createAnalyser();
       out.connect(mellow).connect(lowCut); world.connect(lowCut);
-      lowCut.connect(comp).connect(master).connect(probe).connect(ctx.destination);
+      lowCut.connect(comp).connect(master).connect(probe).connect(speakers());
       verb = ctx.createConvolver(); verb.buffer = impulse(1.1);
       const verbOut = ctx.createGain(); verbOut.gain.value = 0.5; verb.connect(verbOut).connect(lowCut);
       hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -594,7 +596,7 @@ export function createSound() {
       const [pitch, loud] = TYRE[b.surface] || TYRE.dirt, [take, rate, bright, vol] = ROLL[b.surface] || ROLL.dirt;
       const hub = tune.hub || { points: 18, pitch: 4200, loud: 1 };
       const turning = wheelGoes(b), coasting = !input.pedal && turning;
-      ridden = true; fed(ride.gain, 1, now, 0.015);
+      ridden = true; fed(ride.gain, RIDE, now, 0.015);
       const far = reach(now), ahead = now + far, soon = now + SOON;   // grains and clicks are scheduled this far ahead on the audio clock
       if (hullBed) hullBed.gain.gain.setTargetAtTime(0, now, 0.3);    // ashore: no water along a hull
       tyre.filter.frequency.setTargetAtTime(pitch, now, 0.1);

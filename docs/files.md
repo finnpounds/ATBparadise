@@ -217,6 +217,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/toproads.js`, `src/toproadspots.js`, `src/toproadMesh.js` | The roads round Topmount on High Flange, over and under each other (docs/high-flange.md): how the land is graded to them, their decks, rails and piers (no rendering); their points, written by the tool; how they look |
 | `src/oneroad.js` | One road where there were two: the ways bent round what stood in them, and the stretches where a trail that lay half on a road joins it and leaves again; what moves takes its ground, mud, sprints and berm flags along (docs/trails.md). No rendering; laid by toproads.js |
 | `src/redrawn/ridgegap.js` | Clearanceville's roads and trails drawn again, as numbers, laid by oneroad.js (docs/old-line.md). No rendering. |
+| `src/redrawn/driftless.js` | Spindle Creek's roads and trails drawn again, as numbers, laid last by oneroad.js (docs/trails.md, "No Hurry's islands drawn again"). No rendering. |
+| `src/redrawn/strade.js` | Monte Cassetta's roads and trails drawn again, as numbers, laid last by oneroad.js (docs/trails.md, "No Hurry's islands drawn again"). No rendering. |
+| `src/redrawn/redwood.js` | Tallstem's roads and trails drawn again, as numbers, laid last by oneroad.js (docs/trails.md, "No Hurry's islands drawn again"). No rendering. |
+| `src/redrawn/highland.js` | Loch Ring's roads and trails drawn again, as numbers, laid last by oneroad.js (docs/trails.md, "No Hurry's islands drawn again"). No rendering. |
 | `src/damaspots.js`, `src/damaMesh.js` | The kendama spots of the story's six islands, put by hand and laid last (no rendering; docs/kendama.md); how they look, one draw call. |
 | `src/shotspots.js`, `src/shotMesh.js` | The shooting stands of the story's six islands, each a scene of its own, laid last (no rendering; docs/shooting.md); how they look, one draw call a stand. |
 | `src/beachspots.js`, `src/beachMesh.js` | The swimming beach by a rope swing on each of the story's six islands, laid last (no rendering; docs/water.md); how it looks, one draw call. |
@@ -332,6 +336,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil; the post it is pinned to, and holding it up to read. |
 | `src/year/bones.js` | The dominoes table under the sixth lamp on Lamp Lane: sit down with Dot and Walt for as many games as you like, in any free stretch on Little Ringham. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
+| `src/year/boxes.js` | What lies about on Little Ringham in Story mode: no loose frames, nothing of the top two grades. No drawing. |
 | `src/year/snowjobs.js` | Five of Wrenchberg's side jobs in Story mode: the lamp that went out in June, the sled race, snowballs at cans, a fish with Otto, the cocoa. |
 | `src/year/roti.js` | Roti, the horse Finn's cat: on his back, down by his nose, petted. |
 | `src/year/finn.js` | Finn, the horse on Little Ringham's platform: his stable, the ride home, the whistle, and that he won't step in a puddle. |
@@ -351,7 +356,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/harbor.js` | Last summer's fireworks in the water on the bridge at New Year, and Wren watching them, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
-| `src/year/slope.js` | Wrenchberg in January: Wendell's rope, all seven lifts, up and down on skis, the lanterns, Wren's glove. |
+| `src/year/slope.js` | Wrenchberg in January: Wendell's rope, all seven lifts, up and down on skis, the fire, the glove tree. |
+| `src/year/glove.js` | Wren's glove with her label on it, for whichever scene holds it. |
 | `src/year/sheet.js` | Your own page: a month more on it in December, at New Year's and in January; the night before the thaw, folded along the water and held to the lamp; and in your pockets. |
 | `src/year/sheetart.js` | What is drawn on that page, on a canvas: your months over the water, Wren's under it, and the back. |
 | `src/year/thaw.js` | Wrenchberg in February: rain in the night, the flooded town with last August in the water, Wren riding under you, her other glove. |
@@ -792,6 +798,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/goodcatch/lens.js` | How it is photographed: glow, far things soft, tones; draws fewer pixels by itself when frames are slow. |
 | `src/goodcatch/main.js` | The page, `?catch`: controls, your hand, the friends, words, cards, sound, its own save. |
 | `src/hurry/shops.js` | No Hurry (docs/no-hurry.md, `?hurry` only): what each of its bike shops keeps, says and is called, and where the new ones stand. |
+| `src/hurry/guide.js` | What each shop in No Hurry is good for, which are here, what goes on your bike, and what Bix or Hetty would say of one. No drawing. |
+| `src/shopguide.js` | No Hurry's shops on screen, to look over from anywhere: the list, and every part one has out today. |
+| `src/onshelves.js` | Everything a shop has out today, in one list: the counter (workshop.js) and the shop guide read the same one. |
 | `src/hurry/leg.js` | No Hurry's first leg: who, where, every word, the first bike, the pile, the jobs, the steps, the rules. No drawing. |
 | `src/hurry/play.js` | The same on screen: the pile, your friends, the jobs, old bikes, the camp, the ride down, and what the button does there. |
 | `src/hurry/lap.js` | No Hurry's first ride, round the block: where each thing is learned, what is said, what to press. No drawing. |
@@ -808,7 +817,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/snow.js` | Where the first snow lies in No Hurry, and when. |
 | `src/hurry/boxes.js` | Where No Hurry's boxes of parts stand and what is in them. No drawing. |
 | `src/hurry/show.js`, `src/hurry/pals.js` | No Hurry: Bix and Hetty show you a trick on the trail, or the basics of a hobby: the words and rules, and the drawing. docs/no-hurry.md |
+| `src/hurry/crew.js`, `src/hurry/crewplay.js` | No Hurry: what Bix and Hetty have going in each town, and the bike you lost: the words, places and rules, and the drawing. docs/no-hurry.md |
 | `src/hurry/box.js` | Those boxes on screen: a little house on a post, take one, leave one. |
+| `src/hurry/loot.js` | What is in the game's own boxes in No Hurry: each island's parts, how many are the best, and what is changed for one that suits your bike. No drawing. |
 | `src/hurry/shelf.js` | Picking a thing by looking at it, No Hurry only: the frame, part or bike big and turning over the darkened world. |
 | `src/hurry/films.js` | No Hurry's cutscenes as data: shots, words, where people stand. No drawing. |
 | `src/hurry/filmcast.js` | Who and what is in those cutscenes, put there and taken away again. |

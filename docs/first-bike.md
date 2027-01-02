@@ -25,3 +25,9 @@ Finn, 2026-12-31: "and in the main story, make a little more emphasis on the bik
 - **Wren sees it** on the last night, riding beside you (`HERS`): what you say goes by whether you have changed more than one thing.
 - **Dana asks once more** before the Saturday race, right after Pim's saddle, and what you say goes by the bars that are on your bike by then (`SITS`).
 - Claude's: which pieces, all the words. Not seen or ridden by Finn.
+
+## Nothing better first (2027-01-01)
+
+Finn, to a review of the loot in the stories, chose "no loose frames or top grades on Little Ringham, so Dana's bike is the first that matters".
+- `src/year/boxes.js`, Story mode only: on Little Ringham a loose frame or fork in a box or a fresh drop is some plainer thing, and a part of the top two grades is a good one of its kind. The iced-out frame is out too; the other three iced-out things stay. Places and numbers are as they were. Explore and the other islands are untouched.
+- Claude's: what lies there instead. Not seen by Finn.

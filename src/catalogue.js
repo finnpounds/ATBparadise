@@ -1662,7 +1662,7 @@ export const baseOf = (slot, id) => PARTS[slot]?.find(q => q.id === id)?.base ??
 // old: only the colours a part had before more were added (late ones), so the stashes hold what they always held.
 export const colourway = (slot, id, k, old = false) => { const all = coloursOf(slot, PARTS[slot].find(q => q.id === id)).filter(q => !old || !q.late || q.id === id); return all[Math.abs(Math.floor(k)) % all.length].id; };
 
-export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
+export const SLOTS = { frame: 'Frame', tyres: 'Tires', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Rear shifter', frontShifter: 'Front shifter', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
   ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Front rack or bag', rack: 'Rear rack', seatbag: 'Under the saddle',
   framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint',
@@ -1917,7 +1917,7 @@ export function why(slot, part, build) {
   if (slot === 'rims') return frame.wheelF && !part.sizes.includes(frame.wheelF) ? `not made in ${wheelName(frame.wheelF)}, for the front wheel`
     : !part.sizes.includes(wheelOf(frame, build)) ? `not made in ${wheelName(wheelOf(frame, build))}`
     : part.fat && !frame.fatTyres ? 'a fat bike rim: the frame and fork have no room for it'
-    : !roomy(frame, wheelOf(frame, build), part.inner) ? `${part.inner} mm wide inside: every tyre it takes is too big for the ${frame.name} (up to ${room(frame, wheelOf(frame, build))} mm fits)`
+    : !roomy(frame, wheelOf(frame, build), part.inner) ? `${part.inner} mm wide inside: every tire it takes is too big for the ${frame.name} (up to ${room(frame, wheelOf(frame, build))} mm fits)`
     : part.track === false && !disc && on('brakes').id !== 'none' ? 'disc-only: no braking surface for rim brakes'
     : !PARTS.hubs.some(h => holesOf(part, h) && (!disc || h.disc) && spaced(frame, rearOf(frame, build), h)) ? `${part.holes.join(' or ')} holes: no hub ${rearOf(frame, build)} mm wide is drilled for it` : null;
   if (slot === 'hubs') {
@@ -1935,7 +1935,7 @@ export function why(slot, part, build) {
     if (frame.wheelF && !part.fit[frame.wheelF]) return `not made in ${wheelName(frame.wheelF)}, for the front wheel`;
     const w = Math.max(part.fit[wheel][1], part.fit[frame.wheelF]?.[1] ?? 0), inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     if (converted(frame, build) && w > mostOn650(frame)) return `too tall for ${frame.takes ? `the ${frame.name}` : 'a 26" frame'} on 650b wheels: it rubs the fork crown (up to ${mostOn650(frame)} mm fits)`;
-    if (tooFat(frame, w)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, too wide for this frame${canDimple(frame) && w <= room(frame, wheel) ? ' (a framebuilder can dimple the chainstays)' : ''}`;
+    if (tooFat(frame, w)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tire, too wide for this frame${canDimple(frame) && w <= room(frame, wheel) ? ' (a framebuilder can dimple the chainstays)' : ''}`;
     if (w > drawnFor(frame, wheel)) return `${part.fit[wheel][0]}: wider than you drew the ${frame.name} for (up to ${frame.takes[wheel]} mm)`;
     const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
     if (wide > fits) return `${Math.round(wide)} mm wide on this rim: it rubs the ${frame.name}'s fork crown or tubes (up to ${fits} mm fits)`;

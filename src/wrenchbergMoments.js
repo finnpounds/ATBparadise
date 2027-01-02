@@ -112,7 +112,7 @@ export const MOMENTS = {
   } },
 
   // The post: five letters, one stamp.
-  canal: { name: 'The Long Bridge', *run(D, K) {
+  canal: { name: 'The Long Bridge', months: [1.5, 8.5], *run(D, K) {
     const { S, V, sound } = D, br = DRAWS.find(d => d.id === 'canal')?.br, bank = br && Math.hypot(br.a[0] - D.b.x, br.a[1] - D.b.z) < Math.hypot(br.b[0] - D.b.x, br.b[1] - D.b.z) ? br.a : br?.b ?? [D.b.x, D.b.z], from = { x: bank[0], z: bank[1] }, p = clear(from.x, from.z, 4, 20) ?? D.b, q = set(D, K, p, { r0: 0, yaw: D.toward(p.x, p.z, br ? (br.a[0] + br.b[0]) / 2 : 0, br ? (br.a[1] + br.b[1]) / 2 : 0) });
     const tb = board(1.0, 0.6, 0.78), top = q.y + 0.791, st = stamper(), ink = pad(), POST = [[0xf6f1e2, '“Greta. It’s a recipe. You can smell it.”'], [0xe8d9b8, '“Ferris. That’s a bill. They’ve gone soft at the edges, bills do.”'], [0xcfe0ea, '“That’s from Anselm. To Anselm.”'], [0xf4dfe0, '“That one’s for the boat that went through. We’ll need another boat.”']], cards = [...POST, [0xe2b93b]].map(([c], i) => { const l = letter(c, [0xb8442f, 0x2f6f73, 0xb8442f, 0x3f7d4f, 0xf1ead8][i]); S.add(l.root); l.root.visible = false; return l; });
     const there = br && (bank === br.a ? br.b : br.a), on1 = m => { const l = Math.hypot(there[0] - bank[0], there[1] - bank[1]); return { x: bank[0] + (there[0] - bank[0]) * m / l, z: bank[1] + (there[1] - bank[1]) * m / l }; }, far = br ? on1(8) : q.at(0.4, 15), hugo = K.who('hugo', far.x, far.z, q.yaw + PI, { rest: 0 }), dir = br && [Math.sin(q.yaw), Math.cos(q.yaw)]; q.put(tb, 0, 0.78, 0.8); q.put(ink, -0.36, 0.791, 0.72); q.put(st, -0.36, 0.809, 0.72);
@@ -132,7 +132,7 @@ export const MOMENTS = {
   } },
 
   // The tug: she says something, and you say something back.
-  swing: { name: 'The South Bridge', *run(D, K) {
+  swing: { name: 'The South Bridge', months: [1.5, 8.5], *run(D, K) {
     const { S, V, sound, input, height } = D, br = DRAWS.find(d => d.id === 'swing')?.br, m = br ? [(br.a[0] + br.b[0]) / 2, (br.a[1] + br.b[1]) / 2] : [D.b.x + 20, D.b.z], p = clear(D.b.x, D.b.z, 1, 14) ?? D.b;
     // Where she lies: on the water, off to one side of the bridge, in sight of the bank.
     let lie = null; for (const s of [-1, 1]) for (const d of [16, 20, 24, 13]) { const x = m[0] + Math.cos(br?.heading ?? 0) * d * s, z = m[1] - Math.sin(br?.heading ?? 0) * d * s, ok = [0, 1, 2, 3, 4, 5].every(i => wet(x + Math.sin(i) * 4, z + Math.cos(i) * 4)); if (ok && (!lie || Math.hypot(x - p.x, z - p.z) < Math.hypot(lie[0] - p.x, lie[1] - p.z))) lie = [x, z, s]; } lie ??= [m[0], m[1], 1];
@@ -171,7 +171,7 @@ export const MOMENTS = {
   } },
 
   // The field after dark: a jar, and nothing to press.
-  farm: { name: 'High Gear Farm', *run(D, K) {
+  farm: { name: 'High Gear Farm', months: [3, 5.5], *run(D, K) {
     const { S, V, sound, input, height } = D, q = set(D, K, spotOf('farm', D) ?? D.b, { r0: 0, r1: 20 }); K.sun(19.5); D.sky('clear', { wind: 1 }); D.b.x = q.x; D.b.z = q.z; D.host.updateTiles(q.x, q.z);
     const log = board(2.3, 0.3, 0.4), sunny = q.who('sunny', 0.75, 0.05, 0, { sit: 1, seat: 0.42 }), jar = bigJar(), N = 46, fl = motes(N, 0xd6ff62, 0.17), F = Array.from({ length: N }, (_, i) => ({ a: (i * 2.4) % 6.283, r: 1.6 + 9 * ((i * 0.618) % 1), h: 0.35 + 1.7 * ((i * 0.37) % 1), s: 0.5 + ((i * 0.71) % 1), k: 0 })); q.put(log, 0.1, 0.4, 0); S.add(jar); S.add(fl.root); jar.visible = false; let t = 0, near = 0, jarAt = null, inside = 0, out1 = 0; const p = V(0, 0, 0);
     // They come and go; `near` is how sure of you they are, and the nearest few of them go in the jar.

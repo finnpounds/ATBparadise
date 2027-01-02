@@ -56,8 +56,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="ken">Kendama</button><button data-do="map">Map</button><button data-do="trickbook">Tricks</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="round">Swap parts on the bike</button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button class="apart" data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="newGame" class="over">Start No Hurry over</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
-    <div class="menu notes" hidden><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button><button data-do="pause">Back</button></div>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="ken">Kendama</button><button data-do="map">Map</button><button data-do="trickbook">Tricks</button><button data-do="missions">Missions</button><button data-do="parts">Bike and parts</button><button data-do="notes">Book</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button class="apart" data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick" class="walk">Back to the bike</button><button data-do="mainMenu">Main menu</button></div>
+    <div class="menu notes" hidden><button data-do="passport">Passport</button><button data-do="tree">Skill tree</button><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button><button data-do="records">Trophies and records</button><button data-do="pause">Back</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
   </div><div class="passport" hidden>
@@ -68,13 +68,14 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     <button data-do="goThere" hidden></button>
   </div><div class="full" hidden>
     <h2>Settings</h2>
+    <div class="do"><button data-do="unstick">Stuck? Back to a path</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <p class="pad"></p>
     <h3>Riding</h3>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling (Cross twice)
       <small>On the controller, tap Cross twice and the pedals keep turning, so there is nothing to hold down. Cross again, a brake or walking stops them. In the Oru it keeps you paddling the same way.</small></label>
     <label><input type="checkbox" data-opt="ragdoll"> Ragdoll crashes
-      <small>Hit a tree, a rock or a wall hard and square on, go over the bars or wash out, and the rider is thrown off and tumbles. A clipped tree or a big landing is ridden out. Space or Circle gets up.</small></label>
+      <small>Hit a tree, a rock or a wall hard and square on, loop out or wash out, and the rider is thrown off and tumbles. A clipped tree or a big landing is ridden out. Space or Circle gets up.</small></label>
     <label><input type="checkbox" data-opt="breakdowns"> Breakdowns
       <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
     <label>Bike comes to you <select data-opt="bikeCall">${Object.entries(CALLS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
@@ -213,14 +214,14 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     const old = actions.scenes.any();
     el.querySelector('[data-do="scenes"]').hidden = !old;
     el.querySelector('.scenesNote').textContent = old ? 'The cutscenes and story scenes you have seen. Nothing in one changes your story.' : 'Once you have seen a cutscene, or a scene of Second Best Day Ever, it can be watched again from here.';
-    el.querySelector('.over').hidden = !HURRY; el.querySelector('.do [data-do="newGame"]').hidden = SECOND;      // the story is started again from the main menu, under Tales
+    const over = el.querySelector('[data-do="newGame"]'); over.hidden = SECOND && !HURRY; if (HURRY) over.textContent = 'Start No Hurry over';      // the story is started again from the main menu, under Tales
     const map = fullEl.querySelector('[data-opt="map"]'); map.hidden = map.closest('label').hidden = SECOND || !!actions.ken;   // and so are the other islands
     const jump = opt('storyTravel'); jump.hidden = jump.closest('label').hidden = !BARE;
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
-    view = v; rows = all[v]; pauseEl.hidden = v !== 'pause' && v !== 'notes'; menuEl.hidden = v === 'notes'; notesEl.hidden = v !== 'notes'; pauseEl.querySelector('h2').textContent = v === 'notes' ? 'Notebook' : 'Paused'; fullEl.hidden = v !== 'full'; passEl.hidden = v !== 'passport';
+    view = v; rows = all[v]; pauseEl.hidden = v !== 'pause' && v !== 'notes'; menuEl.hidden = v === 'notes'; notesEl.hidden = v !== 'notes'; pauseEl.querySelector('h2').textContent = v === 'notes' ? 'Book' : 'Paused'; fullEl.hidden = v !== 'full'; passEl.hidden = v !== 'passport';
     if (v === 'passport') { leaf = Math.max(0, passport(state).findIndex(p => p.map === MAP_ID)); drawPage(); }
-    const skip = pauseEl.querySelector('[data-do="skip"]');
-    skip.hidden = !actions.learning?.();
+    fullEl.querySelector('[data-do="skip"]').hidden = !actions.learning?.();
+    pauseEl.querySelector('.walk').hidden = !actions.onFoot?.();      // on foot only: in the saddle, being stuck is at the top of the settings
     pauseEl.querySelector('[data-do="tree"]').hidden = !actions.hasTree?.();
     pauseEl.querySelector('[data-do="ken"]').hidden = !actions.ken;            // the kendama mode's card (kenmode.js): it has no quests and nothing to collect
     for (const b of ['missions', 'parts', 'notes', 'phone']) pauseEl.querySelector(`[data-do="${b}"]`).hidden = !!actions.ken;
@@ -229,8 +230,6 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     pauseEl.querySelector('[data-do="trickbook"]').hidden = !actions.hasTricks?.(); pauseEl.querySelector('[data-do="tricks"]').hidden = !!actions.hasTricks?.() || !actions.toLearn?.();      // the page of every trick (trickbook.js), where there is one
     const filled = isFull() || !canFull() && !iPhone();
     fullEl.querySelector('[data-do="fullscreen"]').hidden = filled; menuEl.querySelector('[data-do="fullscreen"]').hidden = filled || !document.body.classList.contains('touching');   // nothing to offer a page already filling the screen
-    pauseEl.querySelector('[data-do="round"]').hidden = !!actions.ken;
-    pauseEl.querySelector('[data-do="parts"]').textContent = actions.bagName?.() ?? 'Bike and parts';
     for (const t of el.querySelectorAll('.fulltip')) t.hidden = true;
     all.pause = shown(menuEl); all.notes = shown(notesEl);
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
@@ -359,13 +358,14 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
   const api = {
     isOpen: () => open,
     // v: 'pause' (the default, Esc or Options) or 'full' (the settings themselves).
-    open(v = 'pause') {
+    // at: the row to be on.
+    open(v = 'pause', at = '') {
       open = true; el.hidden = false;
       const foot = actions.onFoot?.();          // on foot, the last button takes you back to the bike instead
       for (const b of unstickBtns) b.textContent = foot ? 'Back to the bike' : 'Stuck? Back to a path';
       showView(v);
       if (v === 'full') legsShow();
-      focus = foot ? rows.findIndex(r => r.dataset.do === 'unstick') : 0;
+      focus = Math.max(0, rows.findIndex(r => r.dataset.do === (at || (foot && v === 'pause' ? 'unstick' : ''))));
       show();
     },
     view: () => view,
@@ -510,7 +510,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     if (what === 'passport') { showView('passport'); drawPage(); return show(); }
     if (what === 'pageBack' || what === 'pageOn') { leaf += what === 'pageOn' ? 1 : -1; drawPage(); return show(); }
     if (what === 'goThere') { const p = passport(state)[leaf]; if (canGo(p.map)) { save(); chooseMap(p.map); } return; }
-    if (what === 'pause') { if (view === 'passport') { showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === 'passport')); return show(); }
+    if (what === 'pause') { if (view === 'passport') { showView('notes'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === 'passport')); return show(); }
       const from = view === 'full' ? 'settings' : 'notes'; showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === from)); return show(); }
     if (what === 'notes') { showView('notes'); focus = 0; return show(); }
     if (what === 'settings') { showView('full'); focus = Math.max(0, rows.indexOf(leftAt)); legsShow(); show(); return void (focus && (rows[focus].closest('label') || rows[focus]).scrollIntoView({ block: 'center' })); }   // on the one you were last on
@@ -531,7 +531,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
       return;
     }
     if (what === 'unstick' && actions.onFoot?.()) what = 'bike';
-    api.close(); if (what !== 'close') actions[what]();
+    const book = view === 'notes';
+    api.close(); if (what !== 'close') actions[what](); if (book) actions.reading?.(what);      // a page of the Book: closed, it is the Book again
   };
   el.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => act(b.dataset.do)));
   // The pause menu and the settings from the keyboard too: ↑ ↓ move, Enter picks, ← → change, PageUp and PageDown jump between headings, Esc goes back.

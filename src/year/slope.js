@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { solid, B, C } from '../second/solid.js';
 import { set } from '../momentStage.js';
-import { lantern } from '../momentThings.js';
 import { campfire } from '../second/ch10.js';
 import { ask } from '../machines.js';
 import { LIFTS } from '../world.js';
@@ -15,13 +14,15 @@ import { give } from './tools.js';
 import { splice, TUCKS } from './splice.js';
 import { jot, sheet } from './sheet.js';
 import { runOf, downRun, skier } from './skiers.js';
-import { people, yours as island, PEOPLE, COAT, HAND, note, noted, bedtime } from './kit.js';
+import { people, yours as island, PEOPLE, COAT, note, noted, bedtime } from './kit.js';
 import { SLOPE, GLOVE, JULY, CALL, BED, SHEET } from './words.js';
 import { phoneBox, outOf } from './phone.js';
 import { june } from './wren.js';
-import { water } from '../water/kit.js';
-import { mitten } from '../water/things.js';
-import { paper } from '../owners/things.js';
+import { water, wear, SOMEBODY } from '../water/kit.js';
+import { workGlove } from '../water/things.js';
+import { BELOW } from '../looks.js';
+import { only } from './flood.js';
+import { tagged, WREN } from './glove.js';
 import { SPOTS, PLACES, put } from '../lastchair.js';
 
 const PI = Math.PI, IRON = 0x3a3f44, WOOD = 0x7a5232, JAN = 10.5;
@@ -30,6 +31,7 @@ const NUMBERS = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 
 export const DONE = SLOPE.list(NUMBERS[LIFTS.length - 1].toLowerCase());      // what the bag says of them after
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
+const JULY_WREN = { ...SOMEBODY, kit: wear({ head: 'bucket', top: 'tee-sky', bottoms: 'work-pants', shoes: 'boots' }, {}).kit };      // no jacket: it is July, and yellow gloves show on a blue shirt
 
 // The bread van: cream, a red stripe, and its back doors to you.
 const van = () => solid([[B(1.9, 1.75, 3.0), 0xefe4c8, 0, 1.3, 0.35], [B(1.94, 0.22, 3.02), 0xb4372f, 0, 1.15, 0.35], [B(1.8, 0.95, 0.95), 0xefe4c8, 0, 0.92, 2.25], [B(1.62, 0.6, 0.06), 0x33424c, 0, 1.78, 1.88, -0.12], [B(1.9, 0.14, 4.2), IRON, 0, 0.42, 0.6], [B(0.02, 1.45, 0.02), 0xb9a67c, 0, 1.32, -1.16], [B(0.05, 0.22, 0.05), IRON, 0.12, 1.2, -1.18], [B(0.05, 0.22, 0.05), IRON, -0.12, 1.2, -1.18], [B(1.94, 0.09, 3.1), 0xfafcff, 0, 2.21, 0.35],
@@ -38,7 +40,7 @@ const pair = () => solid([-1, 1].flatMap(s => [[B(0.085, 1.62, 0.018), 0xe3b52e,
 
 export function steps(D) {
   const { S, P, V, lerp, clamp, ease, sound, input, height } = D, K = handy(D), { talk, murmur, folk, listPaper, read, face } = people(D, K), SKIN = { sleeve: 0x2f56a8 };
-  const lift = name => LIFTS.find(l => l.name === name), run = runOf('East Run'), foot = spotOn(run, run.len - 3), FIRE = SPOTS.fire, BENCH = { x: (SPOTS.splice.x + SPOTS.wendell.x) / 2, z: (SPOTS.splice.z + SPOTS.wendell.z) / 2, yaw: SPOTS.splice.a }, WREN = 0xe3b52e;        // where the ski town has its fire and Wendell his shed, whose bench is between you
+  const lift = name => LIFTS.find(l => l.name === name), run = runOf('East Run'), foot = spotOn(run, run.len - 3), FIRE = SPOTS.fire, BENCH = { x: (SPOTS.splice.x + SPOTS.wendell.x) / 2, z: (SPOTS.splice.z + SPOTS.wendell.z) / 2, yaw: SPOTS.splice.a };        // where the ski town has its fire and Wendell his shed, whose bench is between you
   const stopped = () => { D.stopped = new Set(noted('lifts') ? [] : LIFTS.map(l => l.name).filter(n => n !== 'Lake Gondola')); ask(() => true); };
   const held = (hour, sky = 'fair') => { D.dress(D.state.build, { who: COAT, mark: null }); D.host.month(JAN); D.clock(hour); D.sky(sky, { wind: 3 }); stopped(); window.lastChair?.show(false); S.later(() => window.lastChair?.show(true)); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8a8a92, 0.35)); S.par((function* () { for (;;) { yield; D.host.lifts(); } })()); };
   const say = function* (w) { const m = /^(\w+): /.exec(w); if (m) murmur(m[1], w); yield* S.line(w); }, cut = function* () { yield* S.fade(1, 0.35); D.near(false); S.wide(true); };
@@ -127,47 +129,56 @@ export function steps(D) {
     }, { hour: 15.4, begin: () => D.host.skis() });
   }
 
-  // ---- Round the fire, after a good day of it; and one more, by lantern. (Until 2026-12-30 the whole island came down behind you, which nobody had a reason for: docs/story-arc.md.) ----
+  // ---- Round the fire, after a good day of it, till it snows. (The run down by lantern after it went on 2027-01-01: docs/story-arc.md.) ----
   function* fire() {
     held(17.1, 'fair'); D.sunset('rose'); D.show('none'); const q = set(D, K, FIRE, { exact: true, yaw: 1.98 }), F = window.lastChair ? null : campfire(), at = (a, b) => { const p = q.at(a, b); return [p.x, p.z]; }, cast = {}; let t = 0, glow = 1; if (F) q.put(F.root, 0, 0, 0); S.par((function* () { for (;;) { t += yield; F?.step(t); D.host.fire([q.x, q.y + 0.8, q.z, glow]); } })());
     for (const [n, a, b] of [['Ferris', 1.75, 0.7], ['Edie', -1.35, 0.9], ['Frank', -0.45, 2.25]]) { const p = at(a, b); cast[n] = folk(n, ...p, Math.atan2(q.x - p[0], q.z - p[1])); cast[n].see(q.v(0, 0.7, 0)); }
-    const lamp = lantern(); lamp.lit(0); { const e = q.v(-1.35, 0, 0.9), v = V(0, 0, 0); S.add(lamp.root); cast.Edie.want.hands = [null, [-0.2, 1.0, 0.34]]; S.par((function* () { while (lamp.root.parent) { cast.Edie.hand(1, v); lamp.root.position.copy(v).y -= 0.36; yield; } })()); void e; }
     S.wide(true); S.dark = 1; S.par(S.fade(0, 1)); { const eye = q.cam(3.4, 1.9, -4.6, q.v(0, 1.0, 0)); S.par(S.shot([eye, q.v(0, 1.4, 1), 50], [eye.clone().lerp(q.v(0, 1.2, 0), 0.14), q.v(0, 1.5, 1), 48], 6)); } yield* S.wait(4.2); yield* S.fade(1, 0.35);
-    S.wide(false); const p = q.at(0, -2.25), E = D.eyes({ x: p.x, z: p.z, face: q.yaw, h: 1.6, pitch: -0.06, turn: [1.3, 0.6], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); yield* S.fade(0, 0.5); yield* talk(E, cast, SLOPE.fire); yield* S.wait(0.5);
-    yield* talk(E, cast, SLOPE.legs); yield* K.turn(E, lamp.root.position, 0.6, 50); lamp.root.updateMatrixWorld(true);
-    yield* K.choose(E, arm, [{ at: lamp.root.position.clone().add(V(0, 0.12, 0)), words: SLOPE.light }], { near: 0.85, follow: 0.7 }); lamp.lit(1); sound.tone({ type: 'sine', freq: 784, len: 0.9, vol: 0.05 }); arm.hide(); yield* S.wait(1.1); yield* cut(); E.shut = true;
-    // Down the three of you go: from the side, then from the bottom.
-    D.clock(18.3); for (const n in cast) cast[n].g.visible = false; lamp.root.visible = false; const three = ['Frank', 'You', 'Edie'].map((n, i) => { const L = lantern(); L.lit(1); S.add(L.root); return { L, k: skier(D, run, PEOPLE[n], { phase: 0.35 * i, wide: 3 }), back: i * 4.2 }; }); let head = 96, going = true;
-    S.par((function* () { while (going) { const dt = yield; head += 6 * dt; for (const { L, k, back } of three) { k.to(clamp(head - back, 1, run.len), dt); const h = k.heading(); L.root.position.copy(k.at()).add(V(Math.cos(h) * 0.42, 0.72, -Math.sin(h) * 0.42)); } const o = spotOn(run, clamp(head - 6, 0, run.len)); D.b.x = o.x; D.b.z = o.z; } })());
-    const beside = S.par((function* () { for (;;) { yield; const o = spotOn(run, clamp(head + 7, 0, run.len)), u = spotOn(run, clamp(head - 7, 0, run.len)), x = o.x - o.uz * 6.5, z = o.z + o.ux * 6.5; S.look(V(x, height(x, z) + 1.5, z), V(u.x, height(u.x, u.z) + 1.0, u.z), 50); } })()); S.par(S.fade(0, 0.5)); yield* S.wait(6); yield* S.fade(1, 0.35); beside.gen.return();
-    head = run.len - 70; { const c = spotOn(run, run.len - 22), l = spotOn(run, run.len - 130), eye = V(c.x - c.uz * 2, height(c.x, c.z) + 4.6, c.z + c.ux * 2), to = V(l.x, height(l.x, l.z) + 1, l.z); S.par(S.fade(0, 0.5)); yield* S.shot([eye, to, 34], [eye.clone().add(V(0, -1.6, 0)), to, 43], 6.5); } yield* S.fade(1, 0.6); going = false; yield; for (const { L, k } of three) { L.root.visible = false; k.mesh.group.visible = false; }
-    // And it is snowing.
-    D.sky('snow', { wind: 2, ease: 4 }); D.place(FIRE.x, FIRE.z, 0); D.show('none'); for (const n in cast) cast[n].g.visible = true; lamp.root.visible = true; S.wide(false); const E2 = D.eyes({ x: p.x, z: p.z, face: q.yaw, h: 1.6, pitch: -0.06, turn: [1.3, 0.6], fov: 50 }); K.eyes(E2, 0.6); cast.Frank.see(q.v(0, 12, -6)); yield* S.fade(0, 0.7); yield* K.turn(E2, face(cast.Frank), 0.8); yield* S.wait(1.6); yield* talk(E2, cast, SLOPE.snow); yield* S.wait(1); yield* S.fade(1, 1.2);
+    S.wide(false); const p = q.at(0, -2.25), E = D.eyes({ x: p.x, z: p.z, face: q.yaw, h: 1.6, pitch: -0.06, turn: [1.3, 0.6], fov: 54 }); K.eyes(E, 0.6); yield* S.fade(0, 0.5); yield* talk(E, cast, SLOPE.fire); yield* S.wait(0.5);
+    yield* talk(E, cast, SLOPE.legs); D.sky('snow', { wind: 2, ease: 3 }); yield* S.wait(1.4); for (const n in cast) cast[n].see(q.v(0, 12, -6)); yield* S.wait(1.6);      // (nobody gets up)
+    yield* talk(E, cast, SLOPE.snow); yield* S.wait(1); yield* K.turn(E, q.v(0, 3.2, 6), 1.4); yield* S.wait(1); yield* S.fade(1, 1.2);
   }
 
-  // ---- In the morning: a glove tree, and one of them is wet. ----
+  // ---- In the morning: the glove tree, and a branch of it that Wren said she'd fix. So there is a puddle, and it is hers: her glove goes in, and nobody else does (docs/story-water.md, rule 2). She has both of hers on, in July. ----
+  // The branch, snapped and hanging by its bark; mend(k): up again, and the cord round it. ahead: how far the tree's own spot is from where q looks from.
+  function limb(q, ahead) {
+    const at = (a, up, b) => q.v(a, 0, b + ahead).setY(q.v(0, 0, 1.3 + ahead).y + up), BARK = 0x3a2a22, from = at(0.05, 1.42, 1.25), snap = at(0.34, 1.6, 0.98), to = at(0.86, 1.9, 0.5), low = at(0.72, 1.16, 0.62), UP = V(0, 1, 0), way = (a, b) => new THREE.Quaternion().setFromUnitVectors(UP, b.clone().sub(a).normalize()), long = snap.distanceTo(to);
+    const stub = S.add(solid([[C(0.034, 0.042, from.distanceTo(snap), 7), BARK, 0, from.distanceTo(snap) / 2, 0], [C(0.004, 0.03, 0.06, 5), 0xc9a06a, 0, from.distanceTo(snap) + 0.02, 0]])); stub.position.copy(from); stub.quaternion.copy(way(from, snap));
+    const arm = S.add(solid([[C(0.02, 0.034, long, 7), BARK, 0, long / 2, 0], [C(0.03, 0.006, 0.05, 5), 0xc9a06a, 0, -0.01, 0], [C(0.008, 0.014, 0.26, 6), BARK, 0.06, long * 0.66, 0, 0, 0, -0.7], [C(0.007, 0.012, 0.2, 6), BARK, -0.05, long * 0.82, 0, 0, 0, 0.8]])), hang = way(snap, low), held = way(snap, to); arm.position.copy(snap);
+    const cord = Array.from({ length: 7 }, (_, i) => { const m = S.add(solid([[new THREE.TorusGeometry(0.041, 0.009, 6, 14).rotateX(PI / 2), 0xd8452f, 0, 0, 0]])); m.quaternion.copy(held); m.position.copy(snap).addScaledVector(to.clone().sub(snap).normalize(), (i - 3) * 0.017); return m; });
+    const L = { snap, tip: V(0, 0, 0), mend(k) { arm.quaternion.slerpQuaternions(hang, held, ease(clamp(k / 0.45))); L.tip.set(0, long * 0.93, 0).applyQuaternion(arm.quaternion).add(snap); cord.forEach((m, i) => { m.visible = k > 0.5 + i * 0.07; }); } }; L.mend(0); return L;
+  }
   function* glove() {
     held(9.6, 'fair'); const Q = water(D, { month: JAN, sides: { here: { name: '', sky: 'fair', wind: 2, hour: 9.6, wet: 0.2, air: [0.3, 0.62, 1, 1], leaf: [0.16, 0.42, 0.08] }, there: { look: 5 } } }); Q.set({ as: COAT, tools: false }); D.show('none');
-    const g = SPOTS.gloves, a = g.a, q = set(D, K, { x: g.x - Math.sin(a) * 1.7, z: g.z - Math.cos(a) * 1.7 }, { exact: true, yaw: a }), p = { ...q.at(0, 1.6), heading: a + PI / 2, a: 0.95, b: 0.62, deep: 0.04 }, y = height(p.x, p.z), at = V(p.x, y, p.z); Q.dark(Q.hole(p)); Q.mirrored(p, 14); q.put(june(), 0.35, 0, 5.2);
-    const e = q.at(-1.45, 2.0), edie = folk('Edie', e.x, e.z, a + PI - 0.5), cast = { Edie: edie }, G = q.put(mitten(WREN), 0.25, 1.52, 2.05, PI), wet = V(G.position.x, 0, G.position.z); let hung = true; G.scale.setScalar(1.3); S.par((function* () { while (hung) { yield* S.wait(1.1); if (hung) { Q.drip(wet.x, wet.z, 0.25); sound.dip(0, 2, 0); } } })());
-    const you = folk('You', q.x, q.z, a); you.see(G.position); edie.see(G.position); S.wide(true); S.dark = 1; S.par(S.fade(0, 0.9)); const mid = q.v(0, 1.2, 1.3), eye = q.cam(3.6, 1.7, -2.6, mid); S.par(S.shot([eye, mid, 46], [eye.clone().lerp(mid, 0.16), mid, 44], 6)); yield* S.wait(3.6); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
-    const E = D.eyes({ x: q.x, z: q.z, face: a, h: 1.6, pitch: -0.06, turn: [1.0, 0.6], fov: 52 }), arm = K.hand(SKIN); K.eyes(E, 0.6); K.lean(q.v(1.7, 0, -0.9), a - 0.4, 0.05); edie.see(E.at); yield* S.fade(0, 0.4); yield* talk(E, cast, GLOVE.tree); yield* K.choose(E, arm, [{ at: G.position.clone().add(V(0, 0.1, 0)), words: GLOVE.take }], { near: 0.9, follow: 0.6 }); hung = false; yield* K.get(arm, E, G, { up: 0.05, r: 0.03, secs: 0.6, reach: 0.4, gone: false });
-    let up = true; const inHand = () => S.par((function* () { while (up) { G.position.copy(E.p(0.13, -0.2, 0.5)); G.quaternion.copy(D.camera.quaternion); G.rotateX(-0.3); arm.grip(E.p(0.13, -0.22, 0.5), E.p(0.42, -0.5, 0.02), E.u, 0.03, 0.6); yield; } })()); inHand(); yield* talk(E, cast, GLOVE.wrens); edie.see(at); yield* K.turn(E, at, 0.9, 50); yield* S.wait(1); yield* say(GLOVE.look[0]);
-    // In it goes. And a moment later, out of it again, with a label on.
-    const fly = function* (from, to, high, secs) { for (let k = 0; k < secs;) { k += yield; const n = clamp(k / secs, 0, 1); G.position.lerpVectors(from, to, n); G.position.y = lerp(from.y, to.y, n) + high * 4 * n * (1 - n); G.rotation.x += 0.1; } }, splash = k => { Q.drip(p.x, p.z, k); sound.dip(0, 1, 0.8); Q.sheet(V(p.x, y + 0.02, p.z), { x: 0, z: 0 }, 24, 1); };
-    yield* S.press(GLOVE.drop); up = false; arm.hide(); yield* fly(G.position.clone(), at, 0.16, 0.5); G.visible = false; splash(1); yield* S.wait(2.4); Q.drip(p.x + 0.2, p.z, 0.3); sound.dip(0, 2, 0); yield* S.wait(0.9); edie.see(E.at); yield* S.wait(0.7); edie.see(at); Q.drip(p.x - 0.2, p.z + 0.1, 0.4); sound.dip(0, 2, 0); yield* S.wait(0.7);
-    const label = (w, h) => { const c = paper(w, h, { px: 520, bg: '#ead9b0', ink: '#27505c', basic: true }); c.draw(GLOVE.tag.map((l, i) => [l, 90, 165 + i * 130, 112, { font: HAND, weight: 700 }]), (x, k) => { x.strokeStyle = '#8a6a3a'; x.lineWidth = 8; x.beginPath(); x.arc(k.width - 60, 60, 20, 0, 7); x.stroke(); }); c.material.side = THREE.DoubleSide; return c; }, tag = label(0.09, 0.062); tag.position.set(0.02, 0.03, 0.06); G.add(tag);
-    G.visible = true; splash(0.8); const by = q.v(0.05, 0, 0.86); by.y = height(by.x, by.z) + 0.05; yield* fly(at, by, 0.75, 0.75); G.rotation.set(-PI / 2, 0, a + PI); sound.footstep('snow'); yield* K.turn(E, by, 0.5); yield* K.choose(E, arm, [{ at: by.clone(), words: GLOVE.back }], { near: 0.9, follow: 0.6 }); yield* K.get(arm, E, G, { up: 0.02, r: 0.03, secs: 0.5, reach: 0.5, gone: false }); G.visible = false; yield* read(E, arm, label(0.2, 0.138), GLOVE.keep);
-    edie.see(E.at); yield* talk(E, cast, GLOVE.hand); yield* S.wait(0.6);
-    // Still summer in there, and no way in: what you had left in it has come back, so to you it is two inches of water (story-water.md, rule 2).
-    edie.see(at); yield* Q.move(E, { ...q.at(0.05, 0.55), y: y + 1.05 }, at, 1.1, 48); yield* S.press(GLOVE.reach); { const down = V(p.x, y - 0.02, p.z), v = V(0, 0, 0); let hit = 0; for (let t = 0; t < 3.1;) { t += yield; const k = ease(clamp(t < 2.2 ? t / 0.7 : (3.1 - t) / 0.8, 0, 1)); v.copy(E.p(0.2, -0.45, 0.35)).lerp(down, k); if (t > 0.7 && t < 2.2) v.x += 0.05 * Math.sin((t - 0.7) * 7); arm.grip(v, E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.03, 0.8); if (t > 0.62 && !hit) { hit = 1; splash(0.5); } if (t > 1.3 && hit < 2) { hit = 2; Q.drip(p.x, p.z, 0.3); sound.tock(0.35); input.rumble(0.2, 0.3, 60); } } arm.hide(); }
-    yield* talk(E, cast, GLOVE.only.slice(0, 1)); edie.see(E.at); yield* K.turn(E, face(edie), 0.8, 52); yield* talk(E, cast, GLOVE.only.slice(1)); yield* S.wait(0.8); yield* S.fade(1, 0.8);
+    const g = SPOTS.gloves, a = g.a, q = set(D, K, { x: g.x - Math.sin(a) * 1.7, z: g.z - Math.cos(a) * 1.7 }, { exact: true, yaw: a }), p = { ...q.at(0.1, 1.55), heading: a + PI / 2, a: 1.15, b: 0.74, deep: 0.04 }, y = height(p.x, p.z), at = V(p.x, y, p.z), H = Q.hole(p); Q.dark(H);
+    // July, in the water only: a tree, more light than there is up here, and Wren, looking in from her side.
+    const tree = q.put(june(), 1.5, 0, 6.4); tree.traverse(o => o.isMesh && o.material.color.setScalar(1.5)); const sun = S.add(new THREE.HemisphereLight(0xfff3d0, 0xb8c890, 0)), U = D.host.pools.water.uniforms; BELOW.turn = on => { sun.intensity = on ? 1.1 : 0; }; U.brim.value = 0.85; S.later(() => { BELOW.turn = null; U.brim.value = 0; });
+    const w = q.at(0.1, 2.52), her = only(D.folk(JULY_WREN, w.x, w.z, a + PI, { rest: 0 })), hers = [1, -1].map(s => only(S.add(workGlove(WREN, s)))), third = only(S.add(workGlove(WREN))), hv = V(0, 0, 0); third.visible = false; for (const o of [...hers, third]) o.traverse(m => m.isMesh && m.material.emissive?.set(0x4a3600)); let lit = true;
+    S.par((function* () { while (lit) { yield; hers.forEach((m, i) => { m.scale.setScalar(1.7); her.hand(i, hv); const up = her.want.hands?.[i]; m.position.copy(hv); m.position.y += up ? -0.05 : 0.05; m.rotation.set(up ? 0 : PI, her.want.face, 0); }); } })()); her.see(at);
+    const e = q.at(-1.5, 2.2), edie = folk('Edie', e.x, e.z, a + PI - 0.5), cast = { Edie: edie }, L = limb(q, 1.7); let G = S.add(workGlove(WREN)); G.position.copy(L.tip).y -= 0.02; G.rotation.set(PI, a, 0); G.scale.setScalar(1.15);
+    const you = folk('You', q.x, q.z, a); you.see(G.position); edie.see(G.position); S.wide(true); S.dark = 1; S.par(S.fade(0, 0.9)); const mid = q.v(0.1, 1.3, 1.7), eye = q.cam(3.2, 1.9, -2.2, mid); S.par(S.shot([eye, mid, 50], [eye.clone().lerp(mid, 0.16), mid, 48], 6)); yield* S.wait(3.4); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
+    const E = D.eyes({ x: q.x, z: q.z, face: a, h: 1.6, pitch: -0.06, turn: [1.0, 0.6], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); K.lean(q.v(1.7, 0, -0.9), a - 0.4, 0.05); edie.see(E.at); yield* S.fade(0, 0.4); yield* talk(E, cast, GLOVE.tree); yield* K.turn(E, G.position, 0.6); yield* K.choose(E, arm, [{ at: G.position.clone().add(V(0, -0.1, 0)), words: GLOVE.take }], { near: 0.9, follow: 0.6 }); yield* K.get(arm, E, G, { up: -0.05, r: 0.03, secs: 0.6, reach: 0.4, gone: false });
+    let up = true; S.par((function* () { while (up) { G.position.copy(E.p(0.25, -0.24, 0.52)); G.quaternion.copy(D.camera.quaternion); G.rotateX(-0.3); arm.grip(E.p(0.25, -0.26, 0.52), E.p(0.42, -0.5, 0.02), E.u, 0.03, 0.6); yield; } })()); yield* talk(E, cast, GLOVE.wrens); edie.see(at);
+    const down = { ...q.at(0.1, 0.25), y: y + 1.5 }; yield* Q.move(E, down, at, 1.1, 37); yield* S.wait(1.1); yield* say(GLOVE.look[0]); edie.see(L.snap); yield* K.turn(E, L.snap.clone().lerp(L.tip, 0.5), 0.7, 30); yield* talk(E, cast, GLOVE.why.slice(0, 1), { stay: true }); yield* K.turn(E, at, 0.8, 37); yield* say(GLOVE.why[1]);
+    // You give it back. She has two on already; so that is three.
+    const fly = function* (o, from, to, high, secs) { for (let k = 0; k < secs;) { k += yield; const n = clamp(k / secs, 0, 1); o.position.lerpVectors(from, to, n); o.position.y = lerp(from.y, to.y, n) + high * 4 * n * (1 - n); o.rotation.x += 0.1; } }, splash = k => { Q.drip(p.x, p.z, k); sound.dip(0, 1, 0.8); Q.sheet(V(p.x, y + 0.02, p.z), { x: 0, z: 0 }, 24, 1); };
+    yield* S.press(GLOVE.drop); up = false; arm.hide(); yield* fly(G, G.position.clone(), at, 0.16, 0.5); G.visible = false; splash(0.7); const mine = () => her.g.localToWorld(V(-0.02, 1.2, 0.46)); third.visible = true; third.scale.setScalar(1.7); her.want.hands = [[-0.13, 1.12, 0.4], [0.13, 1.12, 0.4]]; yield* fly(third, at, mine(), 0.3, 0.6); third.rotation.set(0, a + PI, 0); third.position.copy(mine());
+    her.see(mine()); yield* S.wait(1.3); her.want.hands = [[-0.27, 1.3, 0.38], [0.27, 1.3, 0.38]]; yield* S.wait(1.5); her.see(at); yield* S.wait(0.9); her.do('shrug'); yield* S.wait(1);      // (one, two, and whose is this)
+    her.want.hands = [[-0.1, 1.14, 0.38], [0.12, 1.16, 0.38]]; sound.page(); yield* S.wait(1); yield* fly(third, third.position.clone(), at, 0.25, 0.5); third.visible = false; her.want.hands = null;
+    S.drop(G); G = S.add(tagged()); G.scale.setScalar(1.15); splash(0.7); const by = q.v(0.0, 0, 0.76); by.y = height(by.x, by.z) + 0.05; S.par(K.turn(E, at.clone().lerp(by, 0.45), 0.6, 46)); yield* fly(G, at, by, 0.6, 0.7); G.rotation.set(-PI / 2, 0, a + PI); sound.footstep('snow'); yield* K.choose(E, arm, [{ at: by.clone(), words: GLOVE.back }], { near: 0.9, follow: 0.5 }); yield* K.get(arm, E, G, { up: 0.02, r: 0.03, secs: 0.5, reach: 0.5, gone: false }); 
+    // Held up, label and all, till you put it away in your coat. It is this one you hold up in February (thaw.js).
+    let k = 0, away = false; { const from = G.position.clone(); S.par((function* () { while (k < 1 || !away) { k = Math.min(1, k + (yield) * 2.4); const e = ease(k); G.position.copy(from).lerp(E.p(0.01, -0.1, 0.34), e); G.quaternion.slerp(D.camera.quaternion, e); arm.grip(G.position.clone().addScaledVector(E.u, -0.02), E.p(0.42, -0.5, 0.02), E.u, 0.03, 0.6); } const up1 = G.position.clone(); for (let t = 0; t < 0.45;) { t += yield; G.position.lerpVectors(up1, E.p(0.24, -0.62, 0.2), ease(clamp(t / 0.45))); arm.grip(G.position.clone().addScaledVector(E.u, -0.02), E.p(0.42, -0.7, 0.02), E.u, 0.03, 0.6); } G.visible = false; arm.hide(); })()); }
+    yield* S.wait(0.9); yield* S.press(GLOVE.keep); away = true; sound.tone({ noise: true, freq: 700, len: 0.3, vol: 0.05 }); yield* S.wait(0.6); yield* K.turn(E, at, 0.4, 42); for (const l of GLOVE.both) yield* say(l);
+    // And the branch, with the cord off Edie's kit. It is fixed, so the puddle goes, and July with it.
+    yield* Q.move(E, { ...q.at(1.1, 2.15), y: y + 1.62 }, L.snap, 1.1, 54); edie.see(L.snap); yield* K.choose(E, arm, [{ at: L.snap.clone(), words: GLOVE.tie }], { near: 0.85, follow: 0.6 });
+    for (let k = 0, n = 0; k < 1;) { k = Math.min(1, k + (yield) / 2.6); L.mend(k); const t = clamp((k - 0.45) / 0.5) * PI * 6, out = k < 0.45 ? L.tip.clone().lerp(L.snap, 0.55) : L.snap.clone().add(V(0.05 * Math.cos(t), 0.05 * Math.sin(t), 0)); arm.grip(out, E.p(0.42, -0.5, 0.02), V(0, 1, 0), 0.03, 0.7); if (Math.floor(t / (PI * 2)) > n) { n++; sound.tock(0.35); input.rumble(0.2, 0.3, 60); } } sound.tock(0.5); yield* S.wait(0.4); arm.hide();
+    yield* Q.move(E, down, at, 1, 46); yield* S.wait(0.6); sound.dip(0, 2, 0); for (let k = 0; k < 2.2;) { k += yield; H.size(1 - ease(clamp(k / 2.2))); } lit = false; her.leave(); yield* S.wait(0.5); edie.see(E.at); yield* talk(E, cast, GLOVE.gone); yield* S.wait(0.8); yield* S.fade(1, 0.8);
   }
 
   // The island yours, on wheels or on skis, as far as the telephone; and once Hal has heard, for as long as you like. Going to bed is what ends it: there is rain on the way (thaw.js).
   const jobs = () => [{ id: 'ring', group: 'Story', title: GLOVE.goal, note: GLOVE.note, at: P.phone }];
-  function* rest() { const g = SPOTS.gloves; D.place(g.x - Math.sin(g.a), g.z - Math.cos(g.a), g.a + PI / 2); { const x = g.x - Math.sin(g.a) * 0.1, z = g.z - Math.cos(g.a) * 0.1; water(D).hole({ x, z, heading: g.a + PI / 2, a: 0.95, b: 0.62, deep: 0.04 }); } yield* roam(function* () { D.goal(GLOVE.goal, P.phone); S.par((function* () { yield* S.wait(1); S.say(GLOVE.say, 5); })()); yield* D.taken(P.phone, GLOVE.at, 6); }, { hour: 10.5 }, jobs); yield* S.fade(1, 0.5); }
+  function* rest() { const g = SPOTS.gloves; D.place(g.x - Math.sin(g.a), g.z - Math.cos(g.a), g.a + PI / 2); limb(set(D, K, g, { exact: true, yaw: g.a }), 1.7).mend(1); yield* roam(function* () { D.goal(GLOVE.goal, P.phone); S.par((function* () { yield* S.wait(1); S.say(GLOVE.say, 5); })()); yield* D.taken(P.phone, GLOVE.at, 6); }, { hour: 10.5 }, jobs); yield* S.fade(1, 0.5); }
   function* ring() { held(15.8, 'fair'); D.sunset('rose'); const { E, ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(JULY.hello); yield* S.press(SHEET.add); const page = yield* jot(D, 3, 4); yield* S.wait(0.6); page.put(); yield* ear(JULY.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
-  function* after() { outOf(D); const [x, z] = put(PLACES.cabin2, 0, 3.4), bed = { x, z }; yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(BED.say, 6); })()); yield* bedtime(D, bed, BED, 4); }, { hour: 16, dusk: 18 }, () => [{ id: 'bed', group: 'Story', title: D.host.dark() > 0.4 ? BED.goal : BED.light, note: BED.note, at: bed }]); yield* S.fade(1, 0.8); }
+  function* after() { outOf(D); { const g = SPOTS.gloves; limb(set(D, K, g, { exact: true, yaw: g.a }), 1.7).mend(1); } const [x, z] = put(PLACES.cabin2, 0, 3.4), bed = { x, z }; yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(BED.say, 6); })()); yield* bedtime(D, bed, BED, 4); }, { hour: 16, dusk: 18 }, () => [{ id: 'bed', group: 'Story', title: D.host.dark() > 0.4 ? BED.goal : BED.light, note: BED.note, at: bed }]); yield* S.fade(1, 0.8); }
   return [{ id: 'van', run: arrive }, { id: 'rope', run: rope }, { id: 'lifts', run: lifts }, { id: 'up', run: up }, { id: 'down', run: down }, { id: 'fire', run: fire }, { id: 'glove', run: glove }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }, { id: 'sheet', run: () => sheet(D) }];
 }

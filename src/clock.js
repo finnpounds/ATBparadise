@@ -86,12 +86,12 @@ export function wakeYear(state) {
 export function monthSays(from, to, C = CLIMATE) {
   const was = seasonAt(from, C), now = seasonAt(to, C), life = lifeOf(to, C), day = t => { const s = sunTimes(t, C); return s.set - s.rise; }, out = [];
   if (was.snow < 0.3 && now.snow >= 0.3) out.push('Snow in the night. The crews have been out: any bike gets around on the roads and the groomed trails.');
-  else if (now.snow >= 0.3) out.push(now.snow < was.snow - 0.2 ? 'Bright and thawing: the snow is on its way out.' : 'Snow on the ground still. Wide tyres float in the deep stuff.');
+  else if (now.snow >= 0.3) out.push(now.snow < was.snow - 0.2 ? 'Bright and thawing: the snow is on its way out.' : 'Snow on the ground still. Wide tires float in the deep stuff.');
   if (!was.frozen && now.frozen) out.push('The ponds will bear a bike.');
   if (was.frozen && !now.frozen) out.push('The ice has gone out on the ponds.');
   if (now.snow > 0.05 && now.snow < 0.3 && now.snow > was.snow) out.push('A dusting of snow.');
   if (now.bloom > 0.5) out.push('The cherries are in blossom.');
-  if (now.mud >= 0.6) out.push('Mud season: the trails are soft, and knobby tyres help.');
+  if (now.mud >= 0.6) out.push('Mud season: the trails are soft, and knobby tires help.');
   if (was.leaves < 0.5 && now.leaves >= 0.5) out.push('The leaves are out.');
   if (life >= 3.1 && life <= 4.8 && lifeOf(from, C) < 3.1 && !C.life) out.push('Fireflies over the grass after dark.');
   if (Math.floor(to) === 5) out.push('Shooting stars tonight, if it stays clear.');

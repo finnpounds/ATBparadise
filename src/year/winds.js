@@ -17,7 +17,7 @@ import { horn, HORN, carp, CARP, weeds, ship, vane, rope } from './windthings.js
 import { WINDS as W } from './fallwords.js';
 import { loop } from './trips.js';
 
-const PI = Math.PI, SEPT = 6.5, WAYS = ['north', 'east', 'south', 'west'], FROM = { north: 0, east: PI / 2, south: PI, west: 1.5 * PI };
+const PI = Math.PI, SEPT = 6.5, OCT = 7.05, WAYS = ['north', 'east', 'south', 'west'], FROM = { north: 0, east: PI / 2, south: PI, west: 1.5 * PI };
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 // Where each is, and which way it is looked at (0 along +z, south). KEY is the sight “Keyhole Arch” of the map (fourwinds.js), and the way through it: when the land is redrawn, take both from there again.
@@ -29,9 +29,10 @@ const SKY = [['clear', 0], ['fair', 6], ['broken', 10], ['mackerel', 13], ['towe
 // The last four are a part of their own (wet.js), played once the rain has been let out (topcap.js).
 const WET = ['drop', 'rain', 'ebb', 'after'];
 export function steps(D, wet = false) {
+  const MONTH = wet ? OCT : SEPT;      // the rain comes on October 1: every water is half a year, and the last train that night comes up in April (falltrain.js)
   const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face, read } = people(D, K, { ...FOLK, ...WINDERS, Casper: LOCALS.Casper, Zelda: LOCALS.Zelda }), SKIN = { sleeve: 0x2f56a8 };
   const got = () => noted('winds') ?? [], has = k => got().includes(k), blow = (ease = false) => { const g = got(), [sky, mph] = SKY[g.length]; D.sky(sky, { wind: mph, from: g.length ? FROM[g.at(-1)] : 0, ease }); };
-  const held = (hour = 14, sky = null) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(SEPT); D.clock(hour); if (sky) D.sky(sky, { wind: 0 }); else blow(); state.weather.wet = 0; fill(0xfff1dc, 0x8a7a62, 0.35); };
+  const held = (hour = 14, sky = null) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(MONTH); D.clock(hour); if (sky) D.sky(sky, { wind: 0 }); else blow(); state.weather.wet = 0; fill(0xfff1dc, 0x8a7a62, 0.35); };
   const fill = (sky, ground, k) => S.add(new THREE.HemisphereLight(sky, ground, k)), wait = function* (secs, each) { for (let t = 0; t < secs;) { t += yield; each?.(Math.min(1, t / secs), t); } };
   const gust = (v = 0.06) => { sound.tone({ noise: true, freq: 300, to: 900, len: 1.6, vol: v }); sound.tone({ noise: true, freq: 700, to: 260, len: 2.6, vol: v * 0.8, at: 1.1 }); };
   // The vane, over everybody's heads: still, till there is something to turn it.
@@ -58,7 +59,7 @@ export function steps(D, wet = false) {
   // ---- The island, with whichever are still to do. ----
   const roam = function* (run, hour, words = W.list, sky = null) {
     const left = () => WAYS.filter(k => !has(k)), jobs = () => left().length ? left().map(k => ({ id: k, group: 'Story', title: W.goals[k], note: W.notes[k], at: WIND_SPOTS[k] })) : noted('vane') ? [] : [{ id: 'vane', group: 'Story', title: W.back.goal, note: W.back.note, at: TALK }];
-    island(D, { jobs, list: () => words, shop: got().length ? W.shopLater : W.shop, book: W.book, bridge: false }); blow(); yield* D.free(function* () { if (sky) D.sky(sky, { wind: 6 }); else blow(); spin(); yield* run(left); }, { hour, month: SEPT });
+    island(D, { jobs, list: () => words, shop: got().length ? W.shopLater : W.shop, book: W.book, bridge: false }); blow(); yield* D.free(function* () { if (sky) D.sky(sky, { wind: 6 }); else blow(); spin(); yield* run(left); }, { hour, month: MONTH });
   };
   // What is up and about once its wind is: the fish over the beach, the boat out in the bay, and Gerald and the rest, wherever you are.
   const loose = () => {
@@ -192,10 +193,10 @@ export function steps(D, wet = false) {
     yield* S.wait(0.8); sound.tone({ type: 'sine', freq: 880, to: 500, len: 0.12, vol: 0.09 }); yield* S.wait(0.7); yield* talk(G, cast, W.drop); for (let i = 0; i < 5; i++) { sound.tone({ type: 'sine', freq: 700 + 130 * (i % 3), to: 420, len: 0.09, vol: 0.05, at: i * 0.32 - i * i * 0.02 }); } yield* S.wait(1.4); yield* talk(G, cast, W.wait); yield* S.wait(0.3); yield* S.fade(1, 0.7);
   }
 
-  // The avenue under water, and March in it.
+  // The avenue under water, and April in it.
   const spring = () => {
-    D.show('none'); const A = flood(D, { bounds: AVENUE, level: STREET + 0.06, month: SEPT, hour: 17.9, sky: 'rain', air: [0.5, 0.74, 0.98, 0.95], lit: 3.2, sun: 2.2, tint: [1, 0.97, 0.9], far: 90 }); D.dress(state.build, { who: COAT, mark: null }); D.sunset('gold'); fill(0xd9d2ff, 0x8a6a52, 0.7); spin(); turning = 0.35;
-    // March, in there.
+    D.show('none'); const A = flood(D, { bounds: AVENUE, level: STREET + 0.06, month: MONTH, hour: 17.9, sky: 'rain', air: [0.5, 0.74, 0.98, 0.95], lit: 3.2, sun: 2.2, tint: [1, 0.97, 0.9], far: 90 }); D.dress(state.build, { who: COAT, mark: null }); D.sunset('gold'); fill(0xd9d2ff, 0x8a6a52, 0.7); spin(); turning = 0.35;
+    // April, in there.
     const PINK = [0xffb3cf, 0xffd3e2, 0xff9dc0, 0xffe6ee], tree = (x, z, k) => { const o = only(S.add(solid([[C(0.13, 0.2, 2.2, 8), 0x6f4a33, 0, 1.1, 0], ...[[1.15, 0, 3.1, 0], [0.9, -1, 2.7, -0.2], [0.95, 1, 2.75, 0.1], [0.85, -0.35, 3.9, -0.3], [0.7, 0.55, 3.7, -0.45]].map(([r, u, v, w], i) => [new THREE.IcosahedronGeometry(r, 1), PINK[i % 4], u, v, w])]))); o.position.set(x, STREET, z); o.scale.setScalar(k); o.rotation.y = x; }; for (let i = 0; i < 9; i++) for (const s of [-1, 1]) tree(-104 + i * 23 + s * 5, s * 7.6, 1.7 + 0.4 * ((i * 0.6) % 1));
     const kites = [[-70, 13, 0xe9b03a], [-20, 16, 0xd9543a], [35, 12, 0x3f7fd0]].map(([x, h, c]) => { const o = only(S.add(solid([[new THREE.OctahedronGeometry(0.8).scale(0.75, 1.1, 0.06), c, 0, 0, 0], ...[1, 2, 3, 4].map(i => [B(0.3, 0.12, 0.02), i % 2 ? 0xf0ece0 : c, 0.12 * Math.sin(i * 2), -0.9 - i * 0.42, 0, 0, 0, i])]))); o.scale.setScalar(1.8); o.position.set(x, STREET + h, 0); return o; }); S.par((function* () { for (let t = 0; ;) { t += yield; kites.forEach((o, i) => { o.position.z = 3 * Math.sin(t * 0.5 + i * 2); o.rotation.set(0.3, t * 0.4 + i, 0.3 * Math.sin(t * 1.9 + i)); }); } })()); return A;
   };

@@ -1,8 +1,8 @@
-// The words of the day the rain is let out (topcap.js): Old Chainstay's dry lake in September, the town in the sky, and the lake coming back. All of them are Claude's.
+// The words of the day the rain is let out (topcap.js): Old Chainstay's dry lake on October 1, the town in the sky, and the lake coming back. All of them are Claude's.
 import { MAPS } from '../maps.js';
 
 export const SKY = {
-  title: 'September',
+  title: 'October',
   ask: ['Linnet: There’s a gap in that. Since yesterday.', 'That was me.', 'Linnet: It’s been raining in there since April.', 'Can we get in?'],
   stuck: ['Linnet: I can’t. I’m stuck.', 'Is that all?'], dig: 'Dig out the wheel', free: ['Linnet: You fly it. I get airsick.'], chute: ['Linnet: Parachute’s under the seat.', 'What for?', 'Linnet: Getting home.'],
   goal: 'Fly the seaplane up to Topcap', note: 'Straight ahead, up, and in through the gap in the cloud', take: 'fly Linnet’s plane', gate: 'In through the gap in the cloud', land: 'Land on Topcap', slow: 'There’s a runway. Slow down, and down.', back: 'Back by the seaplane. Try that again.',

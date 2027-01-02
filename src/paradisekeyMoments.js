@@ -104,7 +104,7 @@ export const MOMENTS = {
   } },
 
   // A cattail for a baton, and four hundred of them watching it.
-  frogs: { name: 'The Quiet Marsh', *run(D, K) {
+  frogs: { name: 'The Quiet Marsh', months: [1, 6], *run(D, K) {
     const { S, V, sound, input, height, clamp } = D, q = set(D, K, { x: -612, z: -30 }, { r0: 0, r1: 22, room: 1, yaw: null, ok: (x, z) => !wet(x, z) }); K.sun(19.6); D.sky('clear', { wind: 1 });
     K.here.push('Gus'); const s = q.who('Silas', 1.2, 0.1, -0.2), lamp = lantern(); q.put(lamp.root, 0.62, 0, 0.75); lamp.lit(1); const L = q.v(0.4, 1.5, 1.3); let ft = 0; S.par((function* () { for (;;) { ft += yield; D.host.fire([L.x, L.y, L.z, 0.5 + 0.03 * Math.sin(ft * 9)]); } })());
     // Three desks of them: the low ones, the middle ones, the small ones, on logs and stones, all looking at you.

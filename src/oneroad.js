@@ -96,6 +96,8 @@ export const SHARED = SHARES[MAP_ID] ?? [];
 // second is a shared stretch. tools/tangles.mjs finds such places, check.mjs counts them; docs/trails.md, "Roads and trails that don't get along".
 // REDRAWN: an island whose ways were drawn again as one network, in a file of its own (redrawn/), each island loading only its own.
 const REDRAWN = MAP_ID === 'ridgegap' ? (await import('./redrawn/ridgegap.js')).default : [];
+// LAST: No Hurry's other four islands, drawn again over everything mended here before, so laid after it.
+const LAST = ['driftless', 'strade', 'redwood', 'highland'].includes(MAP_ID) ? (await import(`./redrawn/${MAP_ID}.js`)).default : [];
 const AGAINS = {
   wheelhouse: [
     ["Lantern Way", 11, 2.5, [-5, 481.5, -5.07, 484.26, -4.56, 486.96, -3.34, 489.42, -1.08, 490.89, 1.64, 491.2, 4.4, 491.3, 6.8, 492.39, 7.73, 494.97, 8.55, 497.6, 9.46, 500.21, 10.05, 502.9, 10.48, 505.62, 11.28, 508.26, 12.93, 510.45, 15.05, 512.21, 17.24, 513.88, 19.47, 515.52, 21.72, 517.11, 23.91, 518.78, 23.53, 521.32, 21.84, 523.49, 19.73, 525.27, 17.37, 526.69, 14.84, 527.79, 12.21, 528.64, 9.5, 529.15, 6.76, 529.45, 4.01, 529.71, 1.26, 529.89, -1.5, 530]],
@@ -283,7 +285,7 @@ export const AGAIN = AGAINS[MAP_ID] ?? [];
 
 export const MOVED = [];       // what was moved, for check.mjs: [the way, from which of its points, to which]
 let laid = false;
-export function layOneRoad(world) { if (!laid) { laid = true; layWays(world, [...BENT, ...REDRAWN], SHARED, ...AGAIN.map(m => typeof m[1] === 'number' ? [[m], []] : [[], [m]]).flat()); } }
+export function layOneRoad(world) { if (!laid) { laid = true; layWays(world, [...BENT, ...REDRAWN], SHARED, ...AGAIN.map(m => typeof m[1] === 'number' ? [[m], []] : [[], [m]]).flat(), LAST, []); } }
 // Each pair of lists in turn (ways bent, ways shared); then the ground is painted and shaped once for all of them.
 export function layWays(world, ...lists) {
   const was = world.feetAt(null), clear = [], moved = new Set(), put = (p, from, pts, half) => { world.moveRoad(p, from, pts); moved.add(p); MOVED.push([p, from, from + pts.length / 2 - 1]); for (let i = 0; i + 3 < pts.length; i += 2) clear.push([...pts.slice(i, i + 4), half]); };

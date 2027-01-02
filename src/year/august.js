@@ -10,7 +10,7 @@ import { water, SOMEBODY, BIKE, LEAF } from '../water/kit.js';
 import { gravel, shovel } from '../water/things.js';
 import { AUGUST as W } from './words.js';
 
-const PI = Math.PI, AUG = 5.7, SEPT = 7.3, HERS = { sleeve: 0xe3b52e, skin: 0xc99468 };
+const PI = Math.PI, AUG = 5.7, SEPT = 6.95, HERS = { sleeve: 0xe3b52e, skin: 0xc99468 };
 // p: the hole (places.js puddle); yaw: which way you look at it; way: the road into it, for whoever of her goes first; lamp: a street lamp put by it, where there is none.
 export function august(D, { p, yaw = PI, way, lamp = false, town = () => {} }) {
   const { S, V, clamp, lerp, height, sound, state } = D, K = handy(D), Y = height(p.x, p.z), at = V(p.x, Y, p.z), q0 = set(D, K, { x: p.x - Math.sin(yaw) * 2.9, z: p.z - Math.cos(yaw) * 2.9 }, { exact: true, yaw });

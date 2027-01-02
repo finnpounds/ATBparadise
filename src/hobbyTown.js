@@ -42,7 +42,7 @@ export function createHobbyTown(d) {
   const { scene, bike, state, sound } = d, bare = (x, z) => world.height(x, z, false), M = drawHobbyTowns(HOBBY, bare), { cup, top, chains } = HOBBY, S = (state.hobby ??= {});
   const on = { cup: { whole: true, going: true }, top: { whole: true, going: true }, chains: { whole: true, going: true } }, far = (x, z, e) => Math.hypot(x - e.x, z - e.z);
   const lent = new Set(); let present = true, talking = true, t = 0, lifted = 0, spin = 0, speed = 0.7, turned = 0, open = S.gate ? 1 : 0, last = {};
-  for (const T of Object.values(M)) { scene.add(T.group); T.group.updateMatrixWorld(true); T.group.traverse(o => { if (o.isMesh && d.mirror !== undefined) o.layers.enable(d.mirror); }); }
+  for (const T of Object.values(M)) { scene.add(T.group); T.group.updateMatrixWorld(true); if (d.mirror !== undefined) T.group.traverse(o => o.layers.enable(d.mirror)); }      // (the group as well: water is handed only what in the scene itself is on that layer, looks.js)
   const benches = [...cup.benches.map(b => ({ x: b.x, z: b.z, a: b.a, n: 'a bench in Big Cup' })), ...(chains ? [[584.6, -80.6, 2.3], [592.4, -86.6, -0.9]] : []).map(([x, z, a]) => ({ x, z, a, n: 'a bench under the bridges' }))]; for (const b of benches) d.activities.seat(b);
 
   // The three houses with something on a peg: a counter each, as on a main street (mainstreet.js). The kendama mode's island has the houses, and nothing to buy.

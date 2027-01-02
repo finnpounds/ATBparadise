@@ -103,18 +103,25 @@ export function films(C, H, map) {
 
   if (home) {
     const P = L.HOME, z0 = -121.2, y = ground(-53, z0), bix = P.Bix, het = P.Hetty, stood = (t, dt, watch) => { C.airy = false; C.dt = dt; for (const [n, q] of [['Bix', bix], ['Hetty', het]]) C.who(n, watch ? { ...q, a: atan2(watch.x - q.x, watch.z - q.z), see: watch } : q); };
-    // ---- The opening (Finn, 2027-01-01: "your friends are we're going bikepacking, come along, and you don't have a bike, but you agree, and you go get a bike") ----
-    // You come along the street on foot. They are packing. You say yes before you have thought about it.
+    // ---- The opening (Finn, 2027-01-01: "You just start off like on the plane and you're flying and ... your bike falls off the plane ... in like the second island you go to ... and you just keep flying ... and you just like get another bike and some supplies, and your friends give you some like coins") ----
+    // The three of you on the mail plane's lower wing, the bikes up on the top one. Yours has one strap. An hour later you are in town without it, and they turn out their pockets.
     out.open = S => {
-      const me = { x: -52.9, z: -118.4 }, by = { ...me, a: atan2(-53 - me.x, -115 - me.z) }, going = t => ({ x: -38 - 3 * t, z: -119.4, a: -PI / 2 }), all = (t, dt) => { stood(t, dt, me); C.you(S, null); C.who('you', by); }, f = (p, r, side) => (q => ({ from: q.from, look: q.look, to: q.from.map((v, i) => v + (q.look[i] - v) * 0.06) }))(face(p, 1.5, r, side));
-      const two = [(bix.x + het.x) / 2, y + 1.05, (bix.z + het.z) / 2], pile = [P.pile.x, y + 0.8, P.pile.z + 0.4], bikes = [P.bikes[0][0], y + 0.75, P.bikes[0][1]];
-      return { black: true, sun: 11, shots: [
-        { s: 5.6, far: true, from: [40, y + 46, -205], to: [33, y + 42, -194], look: [-70, y + 8, -100], lookTo: [-46, y + 3, -119], near: 20, fov: 50, title: 'No Hurry', sub: 'It’s mostly about bikes', start: () => S.sound('bell', 620), frame(t, dt) { stood(t, dt); C.airy = true; C.you(S, null); C.who('you', { x: -20 - 1.2 * t, z: -119.4, a: -PI / 2 }); } },
-        { s: 3.6, from: [bikes[0] - 2.6, y + 1.1, bikes[2] - 3.2], to: [bikes[0] - 1.9, y + 1.05, bikes[2] - 3.1], look: bikes, lookTo: [two[0], two[1], two[2]], near: 1.2, fov: 46, start() { S.sound('clank'); C.act('Hetty', 'nod'); }, frame(t, dt) { stood(t, dt); C.you(S, null); C.who('you', going(t)); } },
-        { s: 4.2, ...f({ ...bix, a: atan2(me.x - bix.x, me.z - bix.z) }, 2.4, -0.3), near: 0.9, fov: 38, say: ['Bix', 'We’re going bikepacking! Five islands! Come with us!'], frame: all },
-        { s: 2.2, ...f(by, 2.2, 0.35), near: 0.9, fov: 38, start() { all(0, 0.016); C.act('you', 'cheer'); S.sound('ting', 620, 0.06); }, frame: all },
-        { s: 3.2, ...f({ ...het, a: atan2(me.x - het.x, me.z - het.z) }, 2.3, 0.3), near: 0.9, fov: 38, say: ['Hetty', 'Have you got a bike?'], frame: all },
-        { s: 2, ...f(by, 2, 0.35), near: 0.9, fov: 36, start() { all(0, 0.016); C.act('you', 'shrug'); }, frame: all },
+      const A = { x: 560, z: -560, a: 0.35 }, V = 24, H0 = 130 + max(...[0, 120, 240, 360, 480].map(u => ground(A.x + sin(A.a) * u, A.z + cos(A.a) * u))), s = sin(A.a), c = cos(A.a), WHO = [['Bix', 1.35], ['Hetty', -1.35], ['you', -2.5]], MINE = [-2.1, 2.98, 0.05]; let T0 = 0, off = null;
+      const plane = t => { const u = V * (T0 + t); return { x: A.x + s * u, y: H0 + 0.7 * sin((T0 + t) * 0.8), z: A.z + c * u, a: A.a, roll: 0.035 * sin((T0 + t) * 0.6) }; }, out_ = (p, [x, y, z]) => [p.x + c * x + s * z, p.y + y, p.z - s * x + c * z];
+      // A shot that goes along with it. from, look: metres to its left, up and ahead (e: 0 to 1 through the shot).
+      const air = (len, from, look, more = {}) => { const q = { s: len, from: [0, H0, 0], look: [0, H0, 9], near: 30, ...more, start() { more.start?.(); }, frame(t, dt) { C.dt = dt; C.airy = true; C.you(S, null); const p = plane(t), e = t / len; C.plane(p, WHO, off ? null : MINE); q.from.splice(0, 3, ...out_(p, from(e))); q.look.splice(0, 3, ...out_(p, look(e))); more.each?.(t, p, q); if (t + dt >= len && !q.past) { q.past = 1; T0 += len; } } }; const p = out_(plane(0), from(0)), l = out_(plane(0), look(0)); q.from = p; q.look = l; return q; };
+      const Y = { x: -52.9, z: -118.4 }, by = { ...Y, a: atan2(-53 - Y.x, -115 - Y.z) }, town = (t, dt) => { C.airy = false; C.unplane(); stood(t, dt, Y); C.you(S, null); C.who('you', by); }, f = (p, r, side) => (q => ({ from: q.from, look: q.look, to: q.from.map((v, i) => v + (q.look[i] - v) * 0.06) }))(face(p, 1.5, r, side));
+      const one = (x, side) => [e => [x + side, 1.95, 3.1 - 0.25 * e], () => [x, 1.7, 0.3]];
+      return { black: true, sun: 11.2, shots: [
+        air(4.8, e => [13 - 4 * e, 5.5 - 1.5 * e, 17 - 3 * e], () => [0, 1.6, 0], { far: true, fov: 46, title: 'No Hurry', sub: 'It’s mostly about bikes', start: () => S.sound('whoosh') }),
+        air(3.8, ...one(1.35, 0.7), { fov: 42, say: ['Bix', 'Five islands! I told the chairlift I’d be back in a month!'] }),
+        air(3.2, ...one(-1.35, 0.5), { fov: 42, say: ['Hetty', 'Whose bike is that, with the one strap?'] }),
+        air(2.4, () => [-5.4, 3.9, 2.2], () => [-2.1, 3.3, 0], { fov: 44, start: () => S.sound('clank'), each(t, p) { if (t > 1.1 && !off) { off = { t: 0, p: out_(p, MINE) }; S.sound('ting', 620, 0.1); } if (off) { off.t = t - 1.1; C.falling(off.p[0] + s * V * 0.8 * off.t, off.p[1] - 3.2 * off.t ** 2, off.p[2] + c * V * 0.8 * off.t, A.a, off.t); } } }),
+        { s: 3.6, far: true, near: 30, fov: 52, from: [0, H0, 0], look: [0, H0 - 40, 5], say: ['Bix', 'Listen to that bell, though.'], start() { S.sound('whoosh'); S.sound('bell', 620); }, frame(t, dt) { C.dt = dt; C.airy = true; C.you(S, null); C.plane(plane(t), WHO, null); const u = V * T0 + 11 * t, x = A.x + s * u, z = A.z + c * u, y = H0 - 8 - 9 * t - 2.2 * t * t; C.falling(x, y, z, A.a, 1.3 + t); this.from.splice(0, 3, x - s * (2.6 + 0.7 * t) + c * 1.2, y + 2.4 + 1.1 * t, z - c * (2.6 + 0.7 * t) - s * 1.2); this.look.splice(0, 3, x, y - 1, z); if (t + dt >= 3.6 && !this.past) { this.past = 1; T0 += 3.6; } } },
+        air(3.4, () => [-1.9, 2.15, 4.4], () => [-1.9, 1.65, 0.3], { fov: 42, say: ['Hetty', 'That’s Spindle Creek down there. We’re going there anyway.'], start: () => { C.falling(0, -300, 0, 0, 0); C.act('you', 'shrug'); } }),
+        { s: 2.8, black: true, ...(q => ({ from: seat(q, 6.4, 1.5, PI + 0.25, 2), look: q }))([P.pile.x, y + 1.1, P.pile.z - 1]), near: 2, fov: 50, far: true, title: 'Clearanceville', sub: 'An hour later', start: () => S.sound('bell', 620), frame: town },
+        { s: 2.6, ...f({ ...bix, a: atan2(Y.x - bix.x, Y.z - bix.z) }, 2.4, -0.3), near: 0.9, fov: 38, say: ['Bix', 'We turned out our pockets.'], start: () => C.act('Bix', 'offer'), frame: town },
+        { s: 3.4, ...f({ ...het, a: atan2(Y.x - het.x, Y.z - het.z) }, 2.3, 0.3), near: 0.9, fov: 38, say: ['Hetty', 'That’s twenty caps, a button, and a pile of old frames.'], start: () => S.sound('pickup'), frame: town },
       ], end: C.end };
     };
     // ---- Your bike coming together, a part at a time ----

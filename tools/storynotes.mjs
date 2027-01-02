@@ -27,7 +27,7 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 | Walt | His spot on the bridge | It is the one place where nothing moves | \`dusk.yours\`, \`bridge.deck\` | It was a six |
 | Nell | Her boat out | She came in for bread in August | \`bridge.deck\` | Out |
 | Edie | The lifts going | Frank was the champion, three times, and there is snow | \`slope.down\` | Hears him |
-| Frank | One more run | It is snowing | \`slope.fire\` | Says "Go" |
+| Frank | One more run | It is snowing | \`slope.fire\` | Snow, and nobody gets up |
 | Ferris | His fire back | Without it he has nothing to do and no idea what month it is | \`wren.fire\` | Brings the fire |
 | Dee | One more catch, and somebody to teach | It is the best day there is, and she has a spare | \`day.lift\`, \`march.cups\` | Ninety-one |
 | Mo | To see it go IN | It goes IN | \`march.throws\` | "I make it forty" |
@@ -54,9 +54,9 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 `;
 export const PARTS = {
   out: 'October. The train to a new job.', book: 'Inside the book. You are Wren, in April, and it is October in the puddles.', in: 'Off the page and off the train.', dusk: 'Little Ringham, the first evening. October outside, April in the puddles.', day: 'Little Ringham, the next day.', over: 'November, and then all at once December.', nights: 'Inside the book. A night shift in October.', arrive: 'Off the page again.',
-  wren: 'Wrenchberg, December. June in the puddles.', bridge: 'Little Ringham, New Year’s Eve at five in the afternoon. July in the puddles.', slope: 'Wrenchberg, January.', thaw: 'Wrenchberg, February. August in the water.', aboard3: 'The train to High Flange.', soup: 'Inside the book. May outside, last November in the puddle.', mild: 'Off the page, and it is spring.', march: 'High Flange, March. A day off.', hole: 'Little Ringham, the end of March. One puddle left.',
+  wren: 'Wrenchberg, December. June in the puddles.', bridge: 'Little Ringham, New Year’s Eve at five in the afternoon. July in the puddles.', slope: 'Wrenchberg, January.', thaw: 'Wrenchberg, February. August in the water.', aboard3: 'The train to High Flange.', soup: 'Inside the book. May outside, last November in the puddle.', mild: 'Off the page, and it is spring.', march: 'High Flange, March. A day off.', hole: 'Little Ringham, April. One puddle left.',
   april: 'Little Ringham, April. Into October, and from there into the April before.', fair: 'High Flange, May, and nothing is happening.', aboard4: 'The train to Old Chainstay.', real: 'Inside the book. July outside, January in the pothole.', lake: 'Old Chainstay, May. The lake is full.', ball: 'High Flange, May: into November, then into last May, and home.', july: 'July. The train to a dry lake.', low: 'Old Chainstay, July. The lake is gone.', aboard5: 'The train home.', flat: 'Inside the book, its last chapter.', tank: 'The slow train home, with a lake on the back.', carry: 'Little Ringham, July. The last puddle is the size of a plate.', sept: 'September. The train to the island the weather comes from.',
-  winds: 'The Big Ring, September. No wind since April.', sky: 'Old Chainstay, September. All the rain there is, in one cloud.', wet: 'The Big Ring, and it rains.', last: 'The last train of the night.', before: 'Homespoke, a year ago, the night before you left.', first: 'The train of the first chapter, from the seat behind.', homeward: 'Little Ringham: last October, and then this one.',
+  winds: 'The Big Ring, September. No wind since April.', sky: 'Old Chainstay, October 1. All the rain there is, in one cloud.', wet: 'The Big Ring, the same day, and it rains.', last: 'The last train of the night.', before: 'Homespoke, a year ago, the night before you left.', first: 'The train of the first chapter, from the seat behind.', homeward: 'Little Ringham: last October, and then this one.',
 };
 const R = (doing, sets, pays, reads) => ({ do: doing, ...sets && { sets }, ...pays && { pays }, ...reads && { reads } });
 export const NOTES = {
@@ -101,7 +101,7 @@ export const NOTES = {
   'wren.rain': R('Rain, night, and one puddle with summer in it. Edie steps in it and gets a wet foot.', 'not everybody gets in; Edie walks you, all the way, to bed.'),
   'wren.snow': R('It has snowed. Edie wants the lifts fixed and you want a welder. A trade.', '“I’ll fix it.”', '', ['LIST3.rows']),
   'wren.out': R('Down to the lake, to a motor that hums.'),
-  'wren.hum': R('The puddle by the motor has no bottom for you, who said you’d fix it. It has for Edie. You open the motor and take out a gear with a cracked tooth.', 'the rule, seen before it is said (slope.glove).'),
+  'wren.hum': R('The puddle by the motor has no bottom for you, who said you’d fix it. It has for Edie. You open the motor and take out a gear with a cracked tooth.', 'the rule, seen before it is said aloud (slope.glove).'),
   'wren.carry': R('Up the river to the ironworks, with the gear.'),
   'wren.fire': R('Ferris’s fire has been out for months. You pump the bellows slowly till it wakes, and weld the tooth.', 'the welder.'),
   'wren.back': R('Back to the gondola.'),
@@ -121,15 +121,15 @@ export const NOTES = {
   'slope.lifts': R('Fourteen lifts, faster and faster, and then all of them at once.'),
   'slope.up': R('Up in a chair with Frank, on Wren’s skis. Frank taught Wren to ski backward.', 'one of the things Wren can do now (ball.close).'),
   'slope.down': R('Your first run, behind Frank.', '“Can we go again?” is the first thing you ask for that isn’t a tool.'),
-  'slope.fire': R('A fire at dusk, and one more run by lantern.'),
-  'slope.glove': R('A tree of lost gloves. Wren’s is wet, with July under it. You drop it in and it comes back with a label: “Who’s this??”', 'things go both ways; why you can’t follow it in.'),
+  'slope.fire': R('A fire at dusk. Your legs are done, Frank wants one more, and it starts to snow.'),
+  'slope.glove': R('A tree of lost gloves, and a branch of it Wren said she’d fix and never did. So the puddle under it is hers, with July in it. You give her glove back. She has two on already: it comes up again with a label, “Who’s this??”, and you keep it. You tie up the branch, and the puddle goes.', 'the rule about puddles, start to end; why you can’t follow her in.'),
   'slope.rest': R('To the telephone.'),
-  'slope.ring': R('Hal saw that glove in July. So it had already happened.', 'nothing you do in there changes anything: it already did.'),
+  'slope.ring': R('Wren told Hal about that glove in July. So it had already happened.', 'nothing you do in there changes anything: it already did.'),
   'slope.after': R('Free, till you go to bed in Edie’s cabin.'),
   'slope.sheet': R('You can’t sleep. You lay your months over Wren’s, fold the paper along the water and hold it to the lamp. Tomorrow is the night she left.', 'thaw.'),
-  'thaw.rain': R('Rain in the night. The snow goes, and every lamp.'),
+  'thaw.rain': R('Rain in the night. The snow goes, the water it was comes up over the street, and every lamp goes out.'),
   'thaw.out': R('You ride on two inches of water, with last August’s street party lit up in it, and Wren riding where your reflection should be.'),
-  'thaw.two': R('Wren looks down. You hold up her glove, and she is wearing the other one. Somebody calls and she goes.', '', 'slope.glove'),
+  'thaw.two': R('Wren looks down. You hold up the glove you kept, and she is wearing the other one. Somebody calls and she goes.', '', 'slope.glove'),
   'thaw.lights': R('Only water, and northern lights in it. You ride from light to light.'),
   'thaw.dry': R('Morning. Everybody saw. It was the night she left: she had forgotten something.', 'what she forgot: one pothole (hole.look).'),
   'thaw.rest': R('To the telephone.'),
@@ -148,7 +148,7 @@ export const NOTES = {
   'march.east': R('East, to Mo and the chains.'),
   'march.throws': R('Discs, at the chains.'),
   'march.up': R('Up to Topmount.'),
-  'march.sits': R('Down the first of the long road sitting on a longboard behind Dee.'),
+  'march.sits': R('A few seconds down the long road sitting on a longboard behind Dee. Then Dee gives you the board.'),
   'march.stands': R('Down it standing.', 'the long road, stood up, as Wren (ball.best) and with everybody (ball.down).'),
   'march.four': R('It is four already. You mended nothing, and forgot about the key. You have missed your train.', 'you are changing.'),
   'march.rest': R('To the telephone.'),
