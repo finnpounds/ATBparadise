@@ -31,7 +31,7 @@ export const LIGHT = {
   wlSea: { value: new THREE.Vector4(0, 12, 0, 0) },
   wlSeaCol: { value: new THREE.Color(1, 1, 1) },
   wlBow: { value: new THREE.Vector4(0, -1, 0, 0) },   // a rainbow: the point opposite the sun, and how strong
-  wlFire: { value: [0, 1, 2].map(() => new THREE.Vector4()) },   // up to three fires: where, and how bright (0: none, and none after it)
+  wlFire: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) },   // up to three fires: where, and how bright (0: none, and none after it)
   wlShady: { value: 1 },                             // how dark the ground under trees is: less by night and under a grey sky, or the woods go black
   wlDusk: { value: 0 },                              // how much of a sunrise's or sunset's colours are in the sky (wlHaze)
   wlSet: { value: new THREE.Vector4(40, 0.4, 0, 0) },   // a low sun: its height in degrees, and the evening's fire, hue and bank (evening.js)

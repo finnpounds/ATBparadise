@@ -34,7 +34,7 @@ export const WINDS = {
   dot: 'Dot: I’m KEEPING this one!', pim: 'Pim: It’s going in my BOOTS!', walt: 'Walt: I’ll never say a word against it.', phone: 'Hal’s on the phone.', ring: 'Pick it up',
   hal: ['Hal: It’s raining on Lamp Lane.', 'Then she can get home.'], tonight: ['Hal: There’s one more train tonight.'],
   ebb: [`Augusta: That’s our share. The wind’s taking it on to ${MAPS.tutorial.name}.`, 'And all this?', 'Augusta: Leopold. You’re on the drain.'], stepped: ['Leopold: I wondered why it was pulling.'],
-  shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'No wind, no rain. No rain, no Wren', end: 'There’s one more train tonight.', last: { goal: 'The last train', take: 'take the last train' },
+  shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'No wind, no rain. No rain, no Wren', end: 'She said when it rains.', last: { goal: 'The last train', take: 'take the last train' },
 };
 
 // The last train.
