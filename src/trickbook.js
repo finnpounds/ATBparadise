@@ -42,6 +42,9 @@ export function createTrickBook(d) {
   const [rowsEl, oneEl, footEl] = el.children, esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]), pic = m => new URL(`./trickpics/${m.pic}.webp`, import.meta.url).href;
   let r = 0, c = 0, hand = '', closed = 0, tip = null;
   let on = null, back = null, barWas = '';            // on: { p: the go (chapters.js), spot, t, miss, good } while you are at one; back: where you were before the first
+  // Every one of them in order, against the clock (Finn: "you can do it all at one point whenever you want"): it goes on by itself once you have done one, and puts you back for another go when you miss.
+  let run = null;      // { ms: the moves, i: which, t: s so far, wait: s till it goes on, whole: none passed over }
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, GO_ON = 1.3;
   const list = () => C.chapters(d.using(), d.can), now = () => { const l = list(); r = Math.min(r, l.length - 1); c = Math.min(c, l[r].moves.length - 1); return l[r].moves[c]; };
   const shut = m => m.tail && d.tow() ? 'Not with a trailer on.' : '';
   const where = m => m.at === 'open' ? 'Any level bit of trail.' : `${{ jump: 'A big jump', rail: 'A rail', log: 'A log' }[m.at]}. You’re put down just before it, rolling.`;
@@ -51,7 +54,7 @@ export function createTrickBook(d) {
     rowsEl.innerHTML = l.map((q, i) => `<div class="row"><div class="ch"><b>${q.n}. ${q.name}</b><span>${q.moves.filter(x => C.known(state, x)).length} of ${q.moves.length}</span>${tip?.ch === q.n ? `<em>${esc(tip.who)}</em>` : ''}</div>${q.moves.map((x, k) => `<button type="button" tabindex="-1" data-at="${i},${k}" class="mv${x === m ? ' sel' : ''}${C.known(state, x) ? ' done' : ''}${shut(x) ? ' no' : ''}"><img src="${pic(x)}" alt=""><span>${esc(x.name)}</span></button>`).join('')}</div>`).join('');
     oneEl.innerHTML = `<div class="over">${m.ch.n}. ${esc(m.ch.name)}: ${esc(m.ch.idea)}</div><h2>${esc(m.name)}</h2><img src="${pic(m)}" alt=""><div class="how">${capped(m.how[using])}</div><div class="why">${esc(m.why)}</div><div class="where">${esc(no || where(m))}${m.front && !d.front() ? ' Your bike has no front brake, so you get one on loan for this.' : ''}</div><button type="button" class="go" tabindex="-1" data-do="go" ${no ? 'disabled' : ''}>${C.known(state, m) ? 'Do it again' : 'Do it now'}</button>`;
     const K = (a, b) => using === 'touch' ? '' : using === 'pad' ? a : b;
-    footEl.innerHTML = legend([{ k: K('✕', 'Enter'), what: 'Do it now', act: 'go', main: true, off: !!no }, on && { k: K('□', 'X'), what: back ? 'Stop, and back to where you were' : 'Stop', act: 'over' }, '|', { k: K('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
+    footEl.innerHTML = legend([{ k: K('✕', 'Enter'), what: 'Do it now', act: 'go', main: true, off: !!no }, { k: K('△', 'R'), what: `Run them all${state.arcRun ? ` (best ${clock(state.arcRun)})` : ''}`, act: 'run', off: !!d.no() }, on && { k: K('□', 'X'), what: back ? 'Stop, and back to where you were' : 'Stop', act: 'over' }, '|', { k: K('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
     rowsEl.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
   }
   function move(dr, dc) { const l = list(); if (dr) r = (r + dr + l.length) % l.length; if (dc) { c += dc; if (c < 0) { r = (r - 1 + l.length) % l.length; c = l[r].moves.length - 1; } else if (c >= l[r].moves.length) { r = (r + 1) % l.length; c = 0; } } now(); show(); }
@@ -69,14 +72,20 @@ export function createTrickBook(d) {
     else d.roll(m.v);      // where you are will do: only the speed for it
     d.retune(); api.close(); drawBar();
   }
-  function over() { if (!on) return; on = null; d.retune(); document.body.classList.remove('trying'); if (back) { fade.classList.add('on'); d.back(back); requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.remove('on'))); } back = null; drawBar(); d.save(); }
-  const next = () => { const m = C.after(list(), state, on.p.m.id); if (m) start(m); };
-  const act = what => { if (what === 'close') api.close(); else if (what === 'go') start(now()); else if (!on) return; else if (what === 'again') start(on.p.m, true); else if (what === 'next') next(); else if (what === 'list') api.open(); else if (what === 'over') { api.close(); over(); } };
+  const runAll = () => { const no = d.no(); if (no) return d.say(no); run = { ms: list().flatMap(q => q.moves).filter(m => !shut(m)), i: -1, t: 0, wait: 0, whole: true }; onward(); };
+  // The next of the run there is a place for, or the end of it.
+  function onward() {
+    for (run.i++; run.i < run.ms.length; run.i++) { run.wait = 0; const was = on; start(run.ms[run.i]); if (on !== was) return; run.whole = false; }
+    const { t, whole } = run, best = whole && !(state.arcRun <= t); if (best) state.arcRun = t; run = null; over(); d.say(`${whole ? 'Every trick' : 'Through the list'}, in ${clock(t)}.${best ? ' Your best.' : whole ? ` Your best is ${clock(state.arcRun)}.` : ''}`);
+  }
+  function over() { run = null; if (!on) return; on = null; d.retune(); document.body.classList.remove('trying'); if (back) { fade.classList.add('on'); d.back(back); requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.remove('on'))); } back = null; drawBar(); d.save(); }
+  const next = () => { if (run) { if (!on.p.done) run.whole = false; return onward(); } const m = C.after(list(), state, on.p.m.id); if (m) start(m); };
+  const act = what => { if (what === 'close') api.close(); else if (what === 'go') { run = null; start(now()); } else if (what === 'run') runAll(); else if (!on) return; else if (what === 'again') start(on.p.m, true); else if (what === 'next') next(); else if (what === 'list') api.open(); else if (what === 'over') { api.close(); over(); } };
   function drawBar() {
     bar.hidden = !on; if (!on) return void (barWas = ''); const u = d.using(), m = on.p.m, k = q => u === 'touch' ? '' : `[${SLOT[q][u === 'pad' ? 0 : 1]}]`, all = list().flatMap(q => q.moves), n = all.filter(x => C.known(state, x)).length;
-    const to = C.after(list(), state, m.id), word = on.p.done ? n === all.length ? 'That’s every one' : `✓ ${m.name}` : on.miss ? `Nearly. ${m.name}` : m.name;
-    const html = `<b>${esc(word)}</b><small>${n} of ${all.length}</small>` + [['again', 'Again', on.miss && !on.p.done], ['next', to ? `Next: ${esc(to.name)}` : 'Next', on.p.done], ['list', 'All'], ['over', back ? 'Done, go back' : 'Done']].map(([q, w, lit]) => `<button type="button" tabindex="-1" data-do="${q}" class="${lit ? 'lit' : ''}">${capped(k(q))}${w}</button>`).join('');
-    if (html !== barWas) bar.innerHTML = barWas = html; bar.classList.toggle('done', on.p.done);
+    const to = run ? run.ms[run.i + 1] : C.after(list(), state, m.id), word = on.p.done ? n === all.length && !run ? 'That’s every one' : `✓ ${m.name}` : on.miss ? `Nearly. ${m.name}` : m.name;
+    const html = `<b>${esc(word)}</b><small></small>` + [['again', 'Again', on.miss && !on.p.done], ['next', to ? `Next: ${esc(to.name)}` : 'Next', on.p.done], ['list', 'All'], ['over', back ? 'Done, go back' : 'Done']].map(([q, w, lit]) => `<button type="button" tabindex="-1" data-do="${q}" class="${lit ? 'lit' : ''}">${capped(k(q))}${w}</button>`).join('');
+    if (html !== barWas) bar.innerHTML = barWas = html; const count = run ? `${run.i + 1} of ${run.ms.length} · ${clock(run.t)}` : `${n} of ${all.length}`, small = bar.querySelector('small'); if (small.textContent !== count) small.textContent = count; bar.classList.toggle('done', on.p.done);
   }
 
   const api = {
@@ -89,11 +98,11 @@ export function createTrickBook(d) {
     close() { if (!el.hidden) { el.hidden = true; closed = performance.now(); } },
     frame(nav) {
       if (d.using() !== hand) show(); if (!nav) return; if (nav.close) return api.close();
-      if (nav.up) move(-1, 0); if (nav.down) move(1, 0); if (nav.left) move(0, -1); if (nav.right) move(0, 1); if (nav.cross) act('go'); else if (nav.square) act('over');
+      if (nav.up) move(-1, 0); if (nav.down) move(1, 0); if (nav.left) move(0, -1); if (nav.right) move(0, 1); if (nav.cross) act('go'); else if (nav.square) act('over'); else if (nav.triangle) act('run');
     },
     key(e) {
       const k = e.code, to = { ArrowUp: [-1, 0], KeyW: [-1, 0], ArrowDown: [1, 0], KeyS: [1, 0], ArrowLeft: [0, -1], KeyA: [0, -1], ArrowRight: [0, 1], KeyD: [0, 1] }[k];
-      if (to) move(...to); else if (e.repeat) return; else if (k === 'Enter' || k === 'NumpadEnter' || k === 'Space') act('go'); else if (k === 'KeyX') act('over'); else if (k === 'Escape') api.close();
+      if (to) move(...to); else if (e.repeat) return; else if (k === 'Enter' || k === 'NumpadEnter' || k === 'Space') act('go'); else if (k === 'KeyX') act('over'); else if (k === 'KeyR') act('run'); else if (k === 'Escape') api.close();
     },
     // The keys while you are at one. True: it was one of these.
     press(code) { const what = { Digit1: 'again', Digit2: 'next', Digit3: 'list', Digit4: 'over' }[code]; if (!on || !what) return false; act(what); return true; },
@@ -102,6 +111,7 @@ export function createTrickBook(d) {
       if (!on) return; on.t += dt;
       if (C.step(on.p, m, dt)) { C.learnt(state, on.p.m); on.miss = false; d.good(); d.save(); }
       if (!on.p.done && !on.miss && on.t > 0.5 && (fell || C.missed(on.spot, m.x, m.z))) on.miss = true;
+      if (run) { run.t += dt; if ((on.p.done || on.miss) && !fell && m.grounded && (run.wait += dt) > GO_ON) { run.wait = 0; if (on.p.done) onward(); else start(on.p.m, true); if (!on) return; } }
       drawBar();
     },
     how: using => on ? { text: on.p.m.how[using] || on.p.m.how.keys || on.p.m.how.pad, done: on.p.done } : null,

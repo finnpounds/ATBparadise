@@ -3,25 +3,25 @@
 import { MOVE, CHAPTERS, known } from '../chapters.js';
 import { resolve } from '../catalogue.js';
 
-// In the order they come up. leg: not before that stage of the trip: a couple of new ones an island, each after the easier ones it is made of (chapters.js, where all of them can be done at any time). can(build): there is a use for it on that bike. did(m): you are doing it now, for `secs` in all. m is the bike as physics.js keeps it, with v in m/s.
+// In the order they come up. leg: not before that stage of the trip: all of them are out by the second island, Spindle Creek (Finn, 2027-01-01: "you should have it all down by spindle creek"), each after the easier ones it is made of (chapters.js, where all of them can be done at any time). can(build): there is a use for it on that bike. did(m): you are doing it now, for `secs` in all. m is the bike as physics.js keeps it, with v in m/s.
 // The hint at the foot of the picture is the chapters' own (MOVE). At your own pace: a little of it will do. What the trick list wants for the same trick is more.
 const hand = b => resolve(b).brakes.id !== 'none';
 export const SHOWS = [
   { id: 'skid', leg: 1, who: 'Bix', watch: 'Watch. This one’s just for fun.', did: m => m.skid && m.grounded && m.v > 2, secs: 0.4, good: 'You drew a line! I’m framing that.' },
   { id: 'wheelie', leg: 1, who: 'Hetty', watch: 'Sit back, and pedal the front wheel up.', did: m => m.grounded && !m.manual && m.wheelie > 0.3 && !m.twirl, secs: 0.8, good: 'There it is. Nobody forgets their first one.' },
   { id: 'manual', leg: 1, who: 'Bix', watch: 'Front wheel up, no pedaling. It’s lazy. It’s great.', did: m => m.manual && m.wheelie > 0.15 && !m.twirl, secs: 0.8, good: 'Look at you! Not even pedaling!' },
-  { id: 'bunny', leg: 2, who: 'Hetty', watch: 'Lean back, then hop. It’s a taller hop.', did: m => !m.grounded && m.hopTip > 0.23, secs: 0.02, good: 'You could clear a dog with that. Don’t.' },
-  { id: '180', leg: 2, who: 'Hetty', watch: 'Sometimes I like to see where I’ve been.', did: m => m.fakie && m.grounded, secs: 0.1, good: 'Backwards! It’s a whole other trail.' },
-  { id: 'stoppie', leg: 3, who: 'Bix', watch: 'Front brake. Gently. I said gently.', can: hand, did: m => m.grounded && m.nose > 0.1, secs: 0.35, good: 'Back wheel up! On purpose!' },
-  { id: 'barwheelie', leg: 4, who: 'Hetty', watch: 'Front wheel up, and then just throw the bars away.', did: m => m.twirl === 'bar' && m.grounded, secs: 0.1, good: 'Look, no hands. Look, hands.' },
-  { id: 'barspin', leg: 4, who: 'Bix', watch: 'Let go of the bars. They come back. Usually.', did: m => m.twirl === 'bar' && !m.grounded, secs: 0.1, good: 'They came back!' },
+  { id: 'bunny', leg: 1, who: 'Hetty', watch: 'Lean back, then hop. It’s a taller hop.', did: m => !m.grounded && m.hopTip > 0.23, secs: 0.02, good: 'You could clear a dog with that. Don’t.' },
+  { id: '180', leg: 1, who: 'Hetty', watch: 'Sometimes I like to see where I’ve been.', did: m => m.fakie && m.grounded, secs: 0.1, good: 'Backwards! It’s a whole other trail.' },
+  { id: 'stoppie', leg: 2, who: 'Bix', watch: 'Front brake. Gently. I said gently.', can: hand, did: m => m.grounded && m.nose > 0.1, secs: 0.35, good: 'Back wheel up! On purpose!' },
+  { id: 'barwheelie', leg: 2, who: 'Hetty', watch: 'Front wheel up, and then just throw the bars away.', did: m => m.twirl === 'bar' && m.grounded, secs: 0.1, good: 'Look, no hands. Look, hands.' },
+  { id: 'barspin', leg: 2, who: 'Bix', watch: 'Let go of the bars. They come back. Usually.', did: m => m.twirl === 'bar' && !m.grounded, secs: 0.1, good: 'They came back!' },
 ].map(q => ({ ...q, how: MOVE[q.id].how }));
-export const EVERY = 300, FIRST = 60, TRY = 24, AGAIN = 6.5, AT = [0.22, 0.62];      // s of riding between two when they come by, and before the first; s the hint is up; s till they do it once more; how far along a ride down
-export const HI = [['Bix', 'On your left!'], ['Hetty', 'Only me.']], BYE = ['Bix', 'See you at the house!'], WHERE = ['Hetty', 'They’re all in the pause menu, under Tricks. You can go and do any of them now.'];      // WHERE: once, after the first
+export const EVERY = 150, FIRST = 60, TRY = 24, AGAIN = 6.5, AT = [0.22, 0.62];      // s of riding between two when they come by, and before the first; s the hint is up; s till they do it once more; how far along a ride down
+export const HI = [['Bix', 'On your left!'], ['Hetty', 'Only me.']], BYE = ['Bix', 'See you at the house!'], WHERE = ['Hetty', 'They’re all in the pause menu, under Tricks. You can go and do any of them now.'], BIG = ['Bix', 'That’s all of mine. Flips want a big jump. Pause, Tricks, and it takes you to one.'];      // WHERE: once, after the first. BIG: once, when they have no more to show and you have some to learn
 // How far along the trip a step is, 1 to 5: the island you are on, or home at the end.
 export const legOf = (steps, step) => Math.min(5, 1 + steps.slice(0, steps.indexOf(step) + 1).filter(s => /^done/.test(s)).length);
-// The chapter they would do next, by then: the first not finished, and none beyond the trip's own pace. { ch, who } or null.
-export const chapter = (state, leg) => { const c = CHAPTERS.slice(0, [2, 3, 4, 6, 7][leg - 1]).find(q => q.moves.some(m => !known(state, m))); return c ? { ch: c.n, who: `${c.n % 2 ? 'Bix' : 'Hetty'} would do this one next` } : null; };
+// The chapter they would do next, by then: the first not finished, the first four on the first island, and all seven from Spindle Creek on. { ch, who } or null.
+export const chapter = (state, leg) => { const c = CHAPTERS.slice(0, leg < 2 ? 4 : 7).find(q => q.moves.some(m => !known(state, m))); return c ? { ch: c.n, who: `${c.n % 2 ? 'Bix' : 'Hetty'} would do this one next` } : null; };
 
 // Which is next: what you have never done and been shown least, twice at most. H.shown: { id: times }, H.did: { id: 1 }.
 export function next(H, state, who = null, leg = 5) {

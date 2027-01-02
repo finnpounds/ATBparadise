@@ -30,7 +30,7 @@ export function createPals(k) {
   // ---- Coming by, while you ride about: from behind you, past, a trick, and on ahead ----
   const clear = u => [L.HOME.pile, L.DAWNS[k.map]?.ends, L.NIGHTS[k.map]?.camp].every(p => !p || dist(p, u) > 170);
   function comeBy(u) {
-    const q = show.next(H, state, null, leg()); if (!q) return; const v = hyp(bike.vx, bike.vz), s = bike.vx / v, c = bike.vz / v;
+    const q = show.next(H, state, null, leg()); if (!q) { if (leg() > 1 && !H.toldBig && show.chapter(state, 5)) { H.toldBig = 1; keep(); say(...show.BIG, 6); } return; } const v = hyp(bike.vx, bike.vz), s = bike.vx / v, c = bike.vz / v;
     const way = rides.track({ x: u.x - s * 16, z: u.z - c * 16 }, { x: u.x + s * 260, z: u.z + c * 260 }, 330); if (way.long < 200) return;
     for (const a of [8, 16, 40]) { const p = way.at(a), f = (p.x - u.x) * s + (p.z - u.z) * c, r = (p.x - u.x) * c - (p.z - u.z) * s; if (abs(r) > 6 + max(0, f) * 0.5 || world.surfaceAt(p.x, p.z) === 'water') return; }      // a trail you are on, and going your way
     came = { who: q.who, id: q.id, q, way, u: 0, v: v + 2, t: 0, side: 1.5, b: poseOf(), g: null, e: null, gone: 0 }; rode = 0; say(...show.HI.find(h => h[0] === q.who), 3);

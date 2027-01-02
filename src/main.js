@@ -5700,7 +5700,7 @@ function readPad() {
   }
   if (trickBook?.isOpen() && !settings.isOpen()) {   // the Tricks page
     const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
-    return { trickbook: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), close: hit(1) | hit(9) } };
+    return { trickbook: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), triangle: hit(3), close: hit(1) | hit(9) } };
   }
   if ((jobs.isOpen() || shopGuide?.isOpen()) && !settings.isOpen()) {         // the mission book, and the shops'
     const sy = pad.axes[1] || 0;
