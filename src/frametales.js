@@ -66,7 +66,7 @@ export const TALES = {
   'rivendell-clem-smith-jr': ['Low in the middle, tall at the front, kind all over.', 'Walter Plum Senior is still riding his and will not hear about it.', 'You can get on it in a long coat. That was the whole meeting.'],
   'rivendell-appaloosa': ['Spots not included.', 'The stays are long because the builder sat down on a short one once.', 'It walks up to people. You will be asked about it.'],
   'rivendell-atlantis': ['The one they would keep if they could keep one.', 'It has been the same for so long that it has been out of fashion twice.', 'There is an island by that name. Nobody has come back to say it is not true.'],
-  'rivendell-atlantis-650b': ['The same as the old one, a wheel size up, and do not write in.', 'The newsletter explained the wheel size over four pages. The fifth was a recipe.', 'It is a little bluer. That is the water.'],
+  'rivendell-atlantis-650b': ['The same as the old one, a wheel size up. Please stop sending letters about it.', 'The newsletter explained the wheel size over four pages. The fifth was a recipe.', 'It is a little bluer. That is the water.'],
   'rivendell-sam-hillborne': ['Quick for them. That is still not quick.', 'Ned was the postman. He rode the first one and forgot to give it back.', 'The lugs have little thistles if you hold a lamp low.'],
   'rivendell-gus-boots-willsen': ['The top tube sags in the middle, like a good bed.', 'Otis tested it in rubber boots because it was that sort of month.', 'It is so long that it arrives twice.'],
   'rivendell-wolbis-slugstone': ['Two top tubes, one long back end, no rush at all.', 'It has two names because there were two builders and one bicycle.', 'It has been overtaken by a tortoise, which stopped to talk.'],
