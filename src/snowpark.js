@@ -29,10 +29,12 @@ export function rises(f, u, v) {
 
 // base: the skis' world so far (powder.js). runs(): pistes.js's. `laying` looks for it a little at a time, `lay` all at once.
 export function createPark(base, runs) {
-  const cells = new Map(), list = [], rails = [], parks = []; let grinds = null, laid = false;
+  const cells = new Map(), list = [], rails = [], parks = [], fields = []; let grinds = null, laid = false;
   function over(x, z, every) { const c = cells.get(key(x, z)); let h = 0; if (c) for (const f of c) { if (f.p.off && !every) continue; const dx = x - f.x, dz = z - f.z; h = Math.max(h, rises(f, dx * f.ux + dz * f.uz, dz * f.ux - dx * f.uz)); } return h; }
   const world = Object.create(base, { height: { value: (x, z, ...more) => base.height(x, z, ...more) + (laid ? over(x, z, true) : 0) }, GRINDS: { get: () => grinds ?? base.GRINDS } });
 
+  // Whether you are on moguls, or all but: 1 or 0.
+  const moguls = (x, z) => { for (const f of fields) { const dx = x - f.x, dz = z - f.z, u = dx * f.ux + dz * f.uz; if (!f.p.off && u > -f.up - 4 && u < f.deck && Math.abs(dz * f.ux - dx * f.uz) < f.w) return 1; } return 0; };
   function* laying() {
     if (laid) return; laid = true;
     const all = []; for (const p of runs()) all.push({ p, ...yield* plan(p) }); const count = Math.max(1, Math.round(all.length / 5));
@@ -41,7 +43,7 @@ export function createPark(base, runs) {
     for (const a of [first, ...all.filter(a => a !== first).sort((a, b) => b.jumps.length * 2 + b.rails.length - a.jumps.length * 2 - a.rails.length)]) if (a && parks.length < count && a.jumps.length * 2 + a.rails.length >= 5) {
       parks.push({ p: a.p, jumps: a.jumps.length, rails: a.rails.length, from: Math.min(...[...a.jumps, ...a.rails].map(f => f.s)) }); a.park = true;
     }
-    const field = yield* moguls(all);
+    const field = yield* bumps(all); if (field) fields.push(field);
     for (const a of all) {
       const mine = a.park ? [...a.jumps, ...a.rails] : []; if (field?.p === a.p) mine.push(field);
       for (const f of mine) { put(f); if (f.rail) rails.push(f.rail); }
@@ -103,7 +105,7 @@ export function createPark(base, runs) {
     return best;
   }
   // The one field of moguls: as long as it will go, where it is steepest, on a run that is not a park.
-  function* moguls(all) {
+  function* bumps(all) {
     let best = null, most = 0;
     for (const { p, park } of all) if (!park) for (const deck of [56, 42, 28]) { let found = false; for (let s = 24; s < p.len - deck - 20; s += 6) {
       yield; const q = spotOn(p, s), q2 = spotOn(p, s + deck), fall = (base.height(q.x, q.z) - base.height(q2.x, q2.z)) / deck; if (fall < 0.17) continue;
@@ -119,5 +121,5 @@ export function createPark(base, runs) {
       for (const k of [side, -side]) { const q = spotOn(p, s), room = k > 0 ? q.r : q.l; if (room < 5) continue; let f = null; for (let v = room - SIDE.w - 0.4; v > 3 && !f; v -= 0.8) f = fits(p, s, k * v, { ...SIDE, bank: k }, -k * 0.1); if (f) { put({ ...f, kind: 'side' }); last = s; side = -k; break; } }
     }
   }
-  return { lay() { for (const _ of laying()); }, laying, list, rails, parks, over, world, on: p => parks.find(a => a.p === p) };
+  return { lay() { for (const _ of laying()); }, laying, list, rails, parks, over, moguls, world, on: p => parks.find(a => a.p === p) };
 }

@@ -54,7 +54,7 @@ export function newSkier(x, z, heading, world) {
     pitch: 0, roll: 0,                          // the ground under the skis, along and across the way you go
     spun: 0, spin: 0, flipped: 0, flip: 0, grab: '', grabFor: 0, air: 0, height: 0,
     pair: null,                                 // the pair under you, skishop.js's, or null for the first
-    arc: 0, tipped: 0, said: 0, tips: 0, tails: 0, wash: 0, dart: 0, drawn: 0, lumps: 0, rough: 0,   // a carve by your weight: s on this edge, how hard the tips bite, how hard the tails hold, how far they have let go, and the spring into the next one
+    arc: 0, tipped: 0, said: 0, tips: 0, tails: 0, wash: 0, dart: 0, drawn: 0, lumps: 0,   // a carve by your weight: s on this edge, how hard the tips bite, how hard the tails hold, how far they have let go, and the spring into the next one
     shift: 0,                                   // rad the legs alone hold the skis round in the air, the body not coming along
     rail: null, combo: null, swap: 0, swapFrom: 0, down: 0, hard: 0, brakeSide: 1, snow: 1, deep: 0, groomed: true, surface: 'dirt', run: null, last: [], events: [] };
 }
@@ -136,6 +136,7 @@ function one(s, input, dt, world) {
   const lean = clamp(input.fore || 0, -1, 1), steer = rounded(clamp(input.steer || 0, -1, 1), lean), slide = clamp(input.slide || 0, -1, 1), brake = Math.max(clamp(input.brake || 0, 0, 1), Math.abs(slide)), hop = !!input.hop;
   const go = clamp(input.tuck || 0, 0, 1) * (1 - smooth(0.2, 0.5, lean) * smooth(0.2, 0.45, Math.abs(steer)) * smooth(3.5, 6, Math.hypot(s.vx, s.vz)));   // the stick forward is a skate and a tuck too: in a turn it is only your weight
   if (s.down > 0) return fallen(s, dt, world);
+  s.lumps += clamp((input.lumps || 0) - s.lumps, -4 * dt, 8 * dt);             // in a field of moguls (snowpark.js says: the ground can't, before the first one has thrown you)
   const K = s.pair ?? PLAIN;
   // The legs: held down by the button or by loading a hop, a little bent anyway, more in a turn and a tuck.
   const was = s.crouch, bent = input.legs || hop ? 1 : clamp(0.22 + 0.35 * s.tuck + 0.25 * Math.abs(s.lean) + 0.3 * s.hard, 0, 0.9);
@@ -149,7 +150,7 @@ function one(s, input, dt, world) {
   const popped = !hop && s.hopWas && !input.ease, pop = popped ? K.pop * mix(...SKI.pop, smooth(0, 1, s.load)) : 0;
   s.hopWas = hop; s.wound += ((hop && s.grounded ? steer * s.load : 0) - s.wound) * Math.min(1, 12 * dt);
   // Up on the nose or the tail: its own button, or the stick pulled straight back, as for a manual on the bike. Each press is a new one: not what a flip or a landing left held.
-  const pulled = s.grounded && !hop && brake < 0.3 && input.pitch > (s.press ? 0.35 : 0.7) && (s.press || s.deep < 0.4) && (s.press || Math.abs(steer) < 0.3 && Math.abs(s.lean) < 0.2 && s.lumps < 0.5);
+  const pulled = s.grounded && !hop && brake < 0.3 && input.pitch > (s.press ? 0.35 : 0.7) && (s.press || s.deep < 0.4) && s.lumps < 0.5 && (s.press || Math.abs(steer) < 0.3 && Math.abs(s.lean) < 0.2);
   s.drawn = pulled ? s.drawn + dt : 0;                                        // held there a moment: gone through with the stick from one turn to the next it is only weight on the tails
   const drawn = pulled && (s.press || s.drawn > 0.16) ? -1 : 0, end = Math.sign(input.press || 0) || drawn;
   if (!end && !(input.pitch > 0.35)) s.pressFree = true;
@@ -193,7 +194,7 @@ function one(s, input, dt, world) {
   // In a turn on firm snow it is where the skis hold (Finn, 2027-01-02: "press forward into your boots and then initiate the turn and it grips, and then you like kind of come back on your skis and it
   // like grips the tails, and then you like dip around to the next carved turn"). Forward as the turn starts, the tips bite and pull you round sooner; kept there once it is loaded, the tails let go and swing
   // out. Back on them as it finishes, the tails hold, the ski bends further, and it throws you into the next; back before the tips have bitten, they wander and the turn is late. In the middle: nothing of all this.
-  const late = smooth(0.35, 0.8, s.arc), f = smooth(0.2, 0.75, s.fore), h = smooth(0.2, 0.75, -s.fore), firmly = (1 - s.deep) * smooth(3.5, 7, v) * (1 - brake);
+  const late = smooth(0.35, 0.8, s.arc), f = smooth(0.2, 0.75, s.fore), h = smooth(0.2, 0.75, -s.fore), firmly = (1 - s.deep) * (1 - s.lumps) * smooth(3.5, 7, v) * (1 - brake);   // (over moguls the stick is the legs, below, and not the edges: forward in every hollow washed the tails out and cost more than the pump gave)
   s.arc = Math.abs(s.lean) > 0.14 && v > 3.5 ? s.arc + dt : Math.max(0, s.arc - 4 * dt);
   const bites = f * (1 - late) * firmly, holds = h * late * (0.5 + 0.5 * s.tipped) * smooth(0.15, 0.4, Math.abs(s.lean)) * firmly, goes = f * smooth(0.8, 1.4, s.arc) * smooth(0.45, 0.75, Math.abs(s.lean)) * firmly;
   if (s.said < 1 && s.tips > 0.6) { s.said = 1; say(s, 'bite', { hard: 0.5 }); } if (s.said < 2 && s.tails > 0.5) { s.said = 2; say(s, 'bite', { hard: s.wash > 0.3 ? 1 : 0.75 }); }      // felt and heard once each a turn
@@ -268,9 +269,8 @@ function one(s, input, dt, world) {
   } else s.skate += (0 - s.skate) * Math.min(1, 5 * dt);
   // Legs pushed long where the snow presses up at you (the bottom of a roll, the heavy part of a turn) are speed; pushed long over a crest they cost it.
   const far = Math.max(1.4, v * 0.12), bendUp = (world.height(s.x + f2x * far, s.z + f2z * far) - 2 * world.height(s.x, s.z) + world.height(s.x - f2x * far, s.z - f2z * far)) / (far * far);
-  s.rough += (Math.min(0.4, Math.abs(bendUp)) - s.rough) * Math.min(1, 1.5 * dt); s.lumps = smooth(0.045, 0.065, s.rough);   // one lump after another: moguls, and not the lip of a jump
   const press = clamp(bendUp * v * v + 0.35 * Math.abs(hold) * s.carve, -g, 1.6 * g);
-  const pump = v > 2 ? clamp(press * extend / Math.max(4, v) * 1.7, -3, 5) : 0;   // 1.7 G: more than legs would give, so that it is felt
+  const gain = press * extend / Math.max(4, v) * 1.7, pump = v > 2 ? clamp(gain < 0 ? gain * (1 - 0.8 * s.lumps) : gain, -3, 5) : 0;   // 1.7 G: more than legs would give, so that it is felt. Over moguls a beat too soon costs little: a tenth of a second early lost all there was to gain
   vf += (pf + push + pump) * dt;
   const slow = drag * dt; vf = Math.abs(vf) <= slow ? 0 : vf - Math.sign(vf) * slow;
   // Thrown across, the skis stop what is sideways to them too.

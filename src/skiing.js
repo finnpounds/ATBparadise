@@ -139,7 +139,7 @@ export function createSkiing({ scene, world: laid, bike, bikeMesh, state, sound,
       const wood = !here && !line && v0() > 1.5 && gladeAt(s.x, s.z); if (wood && wood.p.name !== onRun) { onRun = wood.p.name; if (wood.s < wood.p.len * 0.4) toast(`${onRun}: down through the woods, ${US.feet(wood.p.drop)}. Look at the gaps, not the trees.`, 5); }
       if (surface === 'water') s.snow = 0;
       if (can().float && !s.grounded && !s.rail && input.hop >= 0.9 && Math.abs(input.pitch || 0) < 0.4 && Math.abs(s.flipped) < 0.3 && s.vy < -FLAKE) { s.vy = -FLAKE; s.floats = true; } else s.floats = false;
-      s.wax = waxed(state); s.pair = onNow(state); const C = can(), up = input.hop > 0.5; s.sure = C.sure; s.strong = C.legs; s.bounces = C.bounce; s.upNow = !!C.up && s.down > 0 && up && !upWas; upWas = up; const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz); if (s.grounded) wearWax(state, v * dt);
+      s.wax = waxed(state); s.pair = onNow(state); const C = can(), up = input.hop > 0.5; s.sure = C.sure; s.strong = C.legs; s.bounces = C.bounce; s.upNow = !!C.up && s.down > 0 && up && !upWas; upWas = up; const events = stepSki(s, { ...input, lumps: park.moguls(s.x, s.z) }, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz); if (s.grounded) wearWax(state, v * dt);
       if (!run && v > 2 && !(s.down > 0)) { run = startRun(s); run.on = new Map(); still = 0; }
       if (run && here) {                                  // which run, and how much of it
         const n = here.p.name, o = run.on.get(n); if (o) { o[0] = Math.min(o[0], here.s); o[1] = Math.max(o[1], here.s); } else run.on.set(n, [here.s, here.s, here.p]);

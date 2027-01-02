@@ -388,7 +388,7 @@ export function createSkiRuns({ scene, world, land, pow, park, glades }) {
     for (let v = -m; v < m + 0.01; v += m / 9) vs.push(v);
     for (const u of us) for (const v of vs) {
       const x = f.x + f.ux * u - f.uz * v, z = f.z + f.uz * u + f.ux * v, h = rises(f, u, v), steep = Math.hypot(rises(f, u + 0.25, v) - rises(f, u - 0.25, v), rises(f, u, v + 0.25) - rises(f, u, v - 0.25)) * 2;
-      c.copy(white).lerp(f.row ? hollow : shadow, Math.min(1, f.row ? (1 - h / f.h) ** 1.3 : steep * 0.75)); const low = f.row && u > 0 && u < f.deck && Math.abs(v) < f.w ? 0.05 : 0;   // the hollows between moguls in shadow, or white on white nobody sees them if (blue && u > -0.41 && u < 0.01 && Math.abs(v) < f.w + 0.15) c.copy(dye);
+      c.copy(white).lerp(f.row ? hollow : shadow, Math.min(1, f.row ? (1 - h / f.h) ** 1.3 : steep * 0.75)); if (blue && u > -0.41 && u < 0.01 && Math.abs(v) < f.w + 0.15) c.copy(dye); const low = f.row && u > 0 && u < f.deck && Math.abs(v) < f.w ? 0.05 : 0;   // the hollows between moguls in shadow, or white on white nobody sees them
       pos.push(x, world.height(x, z, false) + (h + low > 0.03 ? h + 0.02 + low / 2 : -0.06), z); col.push(c.r, c.g, c.b); up.push(h + low);
     }
     const n = vs.length; for (let i = 1; i < us.length; i++) for (let j = 1; j < n; j++) { const a = (i - 1) * n + j - 1, b = a + 1, d = i * n + j - 1, e = d + 1; if (up[a] + up[b] + up[d] + up[e] > 0.03) idx.push(...[a, b, d, b, e, d].map(k => k + first)); }

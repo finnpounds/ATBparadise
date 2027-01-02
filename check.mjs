@@ -8825,10 +8825,13 @@ if (world.PARKS) {
     expect(poor.length <= park.list.length * 2 * 0.04, `the parks and side hits: ${poor.length} of ${park.list.length * 2}: ${poor.slice(0, 8).join('; ')}`);
     // Moguls: skied in short turns with the stick let alone you get down them on your feet; back over each top and forward into each hollow you leave the snow less and come out quicker.
     for (const f of park.list.filter(f => f.row)) {
-      const down = pumped => { const s = newSkier(f.x - f.ux * 3, f.z - f.uz * 3, Math.atan2(f.ux, f.uz), park.world), home = s.heading; s.vx = f.ux * 8; s.vz = f.uz * 8; s.still = false; s.snow = 1; let air = 0, falls = 0, u = 0, t = 0;
+      const once = (pumped, v0) => { const s = newSkier(f.x - f.ux * 3, f.z - f.uz * 3, Math.atan2(f.ux, f.uz), park.world), home = s.heading; s.vx = f.ux * v0; s.vz = f.uz * v0; s.still = false; s.snow = 1; let air = 0, falls = 0, u = 0, t = 0;
         for (; t < 20 && u < f.deck; t += DT) { const dx = s.x - f.x, dz = s.z - f.z, v = dz * f.ux - dx * f.uz, sp = speed(s); u = dx * f.ux + dz * f.uz; const aim = 1.1 * Math.sign(Math.cos(Math.PI * (u + 1.75) / 7)), turn = Math.atan2(aim - v, 3) * -1 + home - s.heading, fore = !pumped ? 0 : rises(f, u + sp * 0.1, v) > f.h / 2 ? -1 : 1;
-          for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(turn), Math.cos(turn)) * 1.6)), fore, pitch: -fore, brake: sp > 7 ? 0.35 : 0 }, DT, park.world)) if (e.kind === 'fall') falls++; if (!s.grounded) air += DT; }
-        return { v: speed(s), air, falls, u }; }, plain = down(false), pumped = down(true);
+          const to = Math.max(-1, Math.min(1, -Math.atan2(Math.sin(turn), Math.cos(turn)) * 1.6)), m = Math.max(1, Math.hypot(to, fore));      // a stick goes round in a circle; and no brake, or it takes back what the pump gives
+          for (const e of stepSki(s, { steer: to / m, fore: fore / m, pitch: -fore / m, lumps: park.moguls(s.x, s.z) }, DT, park.world)) if (e.kind === 'fall') falls++; if (!s.grounded) air += DT; }
+        return { v: speed(s), air, falls, u }; },
+        // From four speeds, 11 to 18 mph: where the last mogul throws you is luck, and one go says little. (Quicker, somebody who does nothing about them is thrown off the side into the trees.)
+        down = pumped => { const goes = [5, 6, 7, 8].map(v0 => once(pumped, v0)), mean = k => goes.reduce((a, g) => a + g[k], 0) / goes.length; return { v: mean('v'), air: mean('air'), falls: goes.reduce((a, g) => a + g.falls, 0), u: Math.min(...goes.map(g => g.u)) }; }, plain = down(false), pumped = down(true);
       expect(plain.u >= f.deck && !plain.falls && pumped.u >= f.deck && !pumped.falls && pumped.v > plain.v + 0.5 && pumped.air < plain.air + 0.05, `the moguls on ${f.p.name}: ${plain.v.toFixed(1)} m/s and ${plain.air.toFixed(1)} s off the snow, pumped ${pumped.v.toFixed(1)} and ${pumped.air.toFixed(1)}, ${plain.falls + pumped.falls} falls, got ${plain.u.toFixed(0)} and ${pumped.u.toFixed(0)} of ${f.deck} m`);
       console.log(`\nMoguls: ${(f.deck * 3.28).toFixed(0)} ft of them on ${f.p.name}; ${(plain.v * 2.237).toFixed(0)} mph at the foot and ${plain.air.toFixed(1)} s off the snow with the stick let alone, ${(pumped.v * 2.237).toFixed(0)} and ${pumped.air.toFixed(1)} pumped.`);
     }
