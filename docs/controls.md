@@ -261,6 +261,13 @@ Finn, 2026-12-29: "make it so you can push even harder in the game, up to a much
 - **Grip:** every wheel's `grip` is 4% up (freeride 1.34, cruiser 1.25, park 0.90, race 1.66); what they hold sliding is unchanged. **Thrown:** `STAYS` 0.44 (0.38) is how much of a sudden push you ride out stood up, so the harder hook-ups do not throw you; boardcheck's let-go slides at 47 mph on race wheels pass as before.
 - Guesses, unfelt: all three numbers; the step round at a standstill is a snap, not drawn as a move.
 
+## The longboard: a pendy (2027-01-02)
+- Finn: "for the longboarding, you should be able to do a pendy. So you should be able to slide like over 90 degrees and start sort of like sliding back the other way."
+- **Before:** a slide let go past square always went on round to a 180, so the only way back was to ease the shoulders home with R2 still held.
+- **Now** (`PENDY` 150 degrees, board.js): past square it goes on round only if the shoulders are still turned that way as R2 is let go (over 0.3 of the stick), or it is already past `PENDY`. Otherwise it swings back the way it went. So: R2 with the shoulders part over takes it past square; bring them back, or let everything go, and it comes back. Hold the shoulders through and it is the 180. A slide that went past 100 degrees and came back is named a heelside or toeside pendy on the card (`kind: 'pendy'`).
+- Measured on the flat at 30 mph, R2 at 0.8 and the shoulders 0.55 over for 0.8 s: the deck goes 120 degrees round and comes back, you are not thrown (nor at 45 mph), and it takes about two thirds of your speed. The stick thrown right over alone and let go is still the flick 180.
+- Unfelt, guesses: `PENDY`, the 0.3, how much speed it costs. The rider's body has no pose of its own past square.
+
 ## Side missions: a mark you can see, a button that always works (2026-12-30)
 
 Finn, playing Story mode: "menus in the story sometimes conflict with areas where you can access them. make markers for every side mission that exist in the world, so you can see them. so you can go up to them and always press a button to access them".
