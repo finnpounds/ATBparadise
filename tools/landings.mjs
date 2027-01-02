@@ -4,6 +4,7 @@
 //   node tools/landings.mjs <dir> [map ...]
 // It says for each landing how steep the ground round it was and is, and what would not let it be eased more. <dir>/drawn-<map>.json, if it is there, is [x, z] of anything else that must keep its ground.
 import fs from 'fs';
+import { SPOTS as CROSSINGS } from '../src/crossings.js';
 const [dir, ...some] = process.argv.slice(2), SRC = new URL('../src/', import.meta.url).pathname;
 const MAPS = ['homespoke', 'wheelhouse', 'highflange', 'bridges', 'fourwinds', 'ridgegap', 'highland'];   // the islands the stories are told on that have landings on steep hillsides (Finn, 2027-01-02: "just ones in the stories")
 const load = f => { try { return JSON.parse(fs.readFileSync(`${dir}/${f}`)); } catch { return null; } };
@@ -30,6 +31,7 @@ function solve(map) {
   }
   keeps.push(...storySpots(map, X.lifts), ...(load(`drawn-${map}.json`) ?? []).map(([x, z]) => [x, z, 1, 'drawn']));
   for (const l of X.lifts) if (l.look === 'rail') lines.push([...l.from, ...l.to, 3, 'rails ' + l.n]);
+  for (const c of CROSSINGS[map] ?? []) lines.push([...c.a, ...c.b, 2, 'bridge ' + c.name]);   // (a broken one is a trail once it is mended)
   const H = (g, x, z) => { const u = x - g.x0, v = z - g.z0, i = Math.min(119, Math.max(0, Math.floor(u))), j = Math.min(119, Math.max(0, Math.floor(v))), a = u - i, b = v - j, q = g.h, k = j * 121 + i; return (q[k] * (1 - a) + q[k + 1] * a) * (1 - b) + (q[k + 121] * (1 - a) + q[k + 122] * a) * b; };
   const surf = (g, x, z) => g.s[Math.min(120, Math.max(0, Math.round(z - g.z0))) * 121 + Math.min(120, Math.max(0, Math.round(x - g.x0)))];
   const seg = (x, z, [ax, az, bx, bz]) => { const ex = bx - ax, ez = bz - az, q = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(x - ax - ex * q, z - az - ez * q); };
