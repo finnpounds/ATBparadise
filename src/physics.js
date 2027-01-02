@@ -159,7 +159,7 @@ const SET = { much: 1.1, deep: 0.55, up: 0.35, high: 0.95, shift: 0.07, stand: 0
 // Bars first, then lean (Finn, 2027-01-02: "now we have that sort of, like, turn hold point that every frame kind of has. And up until that point ... you're tipping a little bit with the body, but it's mostly just like you're turning the bars, and then
 // you get to that point, and then you can like lean more into the turn"). at: the hold point, as tan of the lean a whole turn there would take, on the stock bike; less where the front pushes back harder (T.heft to the power of bend, and the weight on
 // it right now), so a long-trail bike starts leaning early and a low-trail one is steered with the bars for longer. Up to it the bike tips only `tip` of that (`fast` at 11 m/s), and the bars make up the rest of the turn; past it the lean comes in over a
-// moment (`in`, `out`: 1/s) and has caught up with the turn by `whole` times the hold point. show: rad the bars are drawn turned further, for each g they bring. The turn itself ends up the same. The feel card's dial is `bars`. Guesses.
+// moment (`in`, `out`: 1/s) and has caught up with the turn by `whole` times the hold point. hands: how fast the bars come round to it, 1/s. show: rad the bars are drawn turned further, for each g they bring. The turn itself ends up the same. The feel card's dial is `bars`. Guesses.
 const BARS = { at: 0.42, bend: 0.67, tip: 0.45, fast: 0.65, whole: 1.9, in: 7, out: 5, hands: 12, show: 0.16 };
 const DIG_TURN = 0.5, DIG_GRIP = 0.4;   // the shares each gains, fully committed (the bike tips no faster than it did: the bars bring the extra)
 // Berms (same message: "slam sideways on the stick and almost always kind of get around it ... the berm's a little sticky"): with the stick

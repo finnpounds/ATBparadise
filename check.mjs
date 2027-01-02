@@ -3079,8 +3079,9 @@ console.log('\nHandling:');
       console.log(`  skids from 29 km/h: ${grounds.map(([s, d]) => `${s} ${d.toFixed(1)} m`).join(', ')}; on dirt standing ${fore[0].toFixed(1)} m and ${foreK[1].toFixed(0)}° out, weight back ${aft[0].toFixed(1)} m and ${aftK[1].toFixed(0)}°`);
       expect(fore[0] > aft[0] * 1.8 && fore[0] < aft[0] * 2.7 && foreK[1] > aftK[1] + 15 && grounds[4][1] > grounds[2][1] * 1.2, 'a skid should differ by the ground, and by whether the weight is forward or back');
       const tight = steer => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.vz = 8; const r = []; for (let t = 0; t < 1.6; t += DT) { stepBike(b, { pedal: 0.5, brake: 0, steer }, DT, w); r.push(Math.hypot(b.vx, b.vz) / Math.max(1e-3, Math.abs(b.turning))); } return Math.min(...r); };
+      // (14.4, 8.9, 6.4 until the wheel pushed back as standard, 2027-01-02: each about 8% wider in the 1.6 s, the steps between them as even)
       const bends = [0.6, 0.8, 1].map(tight); console.log(`  at 29 km/h on dirt the stick 60, 80 and 100% over turns inside ${bends.map(r => r.toFixed(1)).join(', ')} m (17.4, 11.9, 7.4 before the tyres hooked up)`);
-      expect(bends[0] < 15.5 && bends[0] > bends[1] && bends[1] < 10 && bends[1] > 7 && bends[1] / bends[2] < 1.5, 'a corner should tighten evenly with the stick, not all at the end of it');
+      expect(bends[0] < 16.2 && bends[0] > bends[1] && bends[1] < 10 && bends[1] > 7 && bends[1] / bends[2] < 1.5, 'a corner should tighten evenly with the stick, not all at the end of it');
       const side = { ...flat('dirt'), height: (x, z) => { const k = Math.max(0, Math.min(1, (-x - 1) / 5)); return 3 * k * k * (3 - 2 * k); } };   // a wall 3 m high on the right
       const W = createBike(0, 0, 0, side); W.vz = 7; let top = 0, flew = 0, ride = '';
       for (let t = 0, turned = false; t < 4; t += DT) { const h = W.heading; if (h < -0.75) turned = true; stepBike(W, { pedal: 0.5, brake: 0, steer: !turned ? 0.8 : h < 0.05 && t < 3 ? -1 : 0 }, DT, side); top = Math.max(top, W.y); if (!W.grounded) flew += DT; if (W.trick) { ride = W.trick; W.trick = ''; } }
