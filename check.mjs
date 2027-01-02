@@ -12831,9 +12831,19 @@ if (!process.env.MAP) {
     const houses = n => Array.from({ length: n }, (_, i) => ({ x: i * 4, z: 0 }));
     if (streetAt(houses(3), 0, 0) !== 0 || streetAt(houses(9), 0, 0) !== 1) bad.push('a street is not where the houses are');
     {                         // the parts screen has no sound of its own (Finn, 2026-12-29: "the one that plays in the background, is bad")
-      const asked = [], ears = createEarshot({ world: { height: () => 0, BUILDINGS: [] }, sound: { place: n => asked.push(n) }, lifts: [], runs: () => false, trains: [], herds: [], docks: [], roarAt: () => 0, square: false, cafes: [], tubs: [] });
+      const asked = [], ears = createEarshot({ world: { height: () => 0, BUILDINGS: [] }, sound: { place: n => asked.push(n) }, lifts: [], runs: () => false, trains: [], herds: [], docks: [], roarAt: () => 0, tubs: [] });
       for (let i = 0; i < 90; i++) ears.frame(1 / 30, { x: 0, y: 2, z: 0, e: [1, 0, 0], bike: { x: 0, z: 0 }, day: 1, h: 12, rain: 0, ice: false, told: false, lift: false, train: false, shop: true, roof: 'roof', folk: 0, fires: [] });
       if (asked.length) bad.push(`the parts screen plays ${asked[0]}`);
+    }
+    {                         // a town by day: nothing that goes on (Finn, 2027-01-02: "pretty bad"), now and then somebody at work in the shop or a door, and silence between; at night, in a story or in the shop, none
+      const day = (o, secs = 1800) => { const on = [], once = [], at = { x: 0, y: 2, z: 0, e: [1, 0, 0], bike: { x: 0, z: 0 }, day: 1, h: 12, rain: 0, ice: false, told: false, lift: false, train: false, shop: false, roof: null, folk: 0, fires: [], ...o };
+        const ears = createEarshot({ world: { height: () => 0, BUILDINGS: houses(9), WORKSHOPS: [{ kind: 'coop', door: [6, 0] }] }, sound: { place: n => on.push(n), beast: (k, pan, d) => once.push([k, d]) }, lifts: [], runs: () => false, trains: [], herds: [], docks: [], roarAt: () => 0, tubs: [] });
+        for (let i = 0; i < secs * 10; i++) ears.frame(0.1, at); return { on, once }; };
+      const town = day({});
+      if (town.on.length) bad.push(`a street goes on playing ${town.on[0]}`);
+      if (town.once.length < 50 || town.once.length > 400) bad.push(`${town.once.length} small sounds in half an hour of town`);
+      for (const [k, d] of town.once) if (!ONCE[k] || d < 8) bad.push(`${k} is no sound, or is ${d} m off`);
+      for (const [n, o] of [['at night', { h: 23, day: 0 }], ['in a told story', { told: true }], ['on the parts screen', { shop: true }], ['in the rain', { rain: 1 }]]) if (day(o).once.length) bad.push(`a town is heard ${n}`);
     }
     console.log(bad.length ? `\nFAILED, the generated sounds:\n  ${bad.join('\n  ')}` : `\n${have.length} generated sounds, all there and all played`);
     failed ||= bad.length > 0;

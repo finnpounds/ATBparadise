@@ -679,7 +679,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/foley.js` | The small sounds of things as plain numbers: wood, stone, metal, water, cloth, the cat, the menus' mallet. sound.js's `prop` plays them. |
 | `tools/soundshots.mjs` | Measures every one-shot sound: peak, loudness, length, brightness. |
 | `src/recorded.js` | The generated sounds in `sounds/made/`: which there are and how loud (`ONCE`, `PLACES`, and `GROUNDS` for tyres rolling), fetched when first wanted, loops lapped so they join. sound.js plays them. |
-| `src/earshot.js` | What the places round you sound like: which of `PLACES` are heard and how much, animals calling, the train going by, ice settling. No rendering; main.js's `hearWorld` runs it. |
+| `src/earshot.js` | What the places round you sound like: which of `PLACES` are heard and how much, animals calling, somebody at work in a bike shop, the train going by, ice settling. No rendering; main.js's `hearWorld` runs it. |
 | `tools/make_made.py` | Makes `sounds/made/` from the folder of generated sounds: trims, levels, high-passes (`python3 -I tools/make_made.py FOLDER`). |
 | `src/tyres.js` | Tyres rolling, from recordings (`GROUNDS` in recorded.js, and `sounds/roll_*.mp3`) played in random overlapping pieces, never looped; and the real cracks cut out of them (`pops`). It plays the chain (`sounds/chain_*.mp3`) the same way. sound.js's `ROLL` says which recording, speed, brightness and loudness each surface gets. |
 | `src/freehub.js` | The wheel clicking round while you don't pedal: generated clicks (`sounds/hub_*.wav`) laid round each hub's own ratchet and mixed into short pieces, one audio node each; the clack as the pawls catch. Points, pitch and loudness come from the catalogue. |
