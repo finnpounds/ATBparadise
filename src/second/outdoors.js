@@ -59,7 +59,7 @@ export async function playWorld(host, guest = null) {
   const make = on => { const g = fine(true, () => buildBike(build, { rider: on, who })); mark?.(g); fuse(g); scene.add(g); return g; };
   let m, bare, seats;
   const made = () => { if (m) return; m = make(true); bare = make(false); seats = [m, bare].map(g => { let s = null; g.traverse(o => { if (o.userData.basket && !s) s = o; }); return s; }); };   // a guest's two bikes are made when first looked at: many a scene has none
-  const dress = parts => { m?.removeFromParent(); bare?.removeFromParent(); m = bare = undefined; build = normalise(parts); tune = tuneFor(build); b.tune = tune; if (!guest) made(); };
+  const dress = parts => { m?.removeFromParent(); bare?.removeFromParent(); m = bare = undefined; build = normalise(parts); tune = tuneFor(build); b.tune = tune; b.ring = Math.min(b.ring, tune.rings.length - 1); b.cog = Math.min(b.cog, tune.cogs.length - 1); if (!guest) made(); };      // (the gear you were in on your own bike may be one this one hasn't got)
   if (guest) b.tune = tune = host.riding.tune();      // your own bike in your own game, as worn and as loaded as it is
   if (!guest) dress(build);
   const D = { S, P, V, lerp, clamp, wrap, ease, world, height, input, sound, scene, camera, b, get m() { made(); return m; }, get bare() { made(); return bare; }, get build() { return build; }, state, clock, host, rand, act, HIS, get who() { return who; }, TOWN, CITY, get build1() { return build; }, cam, aim, near };

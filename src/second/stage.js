@@ -11,6 +11,7 @@ import { seen } from './save.js';
 import { title } from './story.js';
 import { pickScene } from './pick.js';
 import { openOptions } from './options.js';
+import { fault } from '../faults.js';
 
 const CSS = `
 #second{position:fixed;inset:0;z-index:60;pointer-events:none;font-family:inherit;color:#f7f1e3;text-align:center}
@@ -135,13 +136,13 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     // steps: [{ id, *run(S) }], from the one called `from`. Resolves when the last is over.
     play(steps, from, { each = () => {}, playing = () => false } = {}) {
       S.playing = playing;
-      const list = steps.slice(Math.max(0, steps.findIndex(s => s.id === from)));
+      const again = new Set(), list = steps.slice(Math.max(0, steps.findIndex(s => s.id === from)));
       const go = function* () {
         for (const s of list) {
           each(s.id);
           S.step = s.id;
-          // A step that breaks is left there, and the story goes on with the next one.
-          try {
+          // A step that breaks is played again from its start, once; broken twice, it is left there, and the story goes on with the next one.
+          for (let goes = 1; goes; goes--) try {
             const gen = s.run(S);
             gen.next();
             for (;;) {
@@ -149,7 +150,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
               if (skip) { skip = false; S.dark = 1; break; }
               if (gen.next(dt).done) break;
             }
-          } catch (e) { console.error(`${s.id}: ${e.stack}`); S.dark = 1; }
+          } catch (e) { fault(`scene ${s.id}`, e); S.dark = 1; if (!again.has(s.id)) { again.add(s.id); goes++; S.anyway?.(); S.clean(); each(s.id); } }
           S.anyway?.();                                    // skipped or broken, the frames are the story's again
           S.clean();
         }
