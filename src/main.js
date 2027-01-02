@@ -448,6 +448,8 @@ tidyLand(TROD);          // and no trail is left painted down the rock under a b
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 if (!SECOND || BARE) venues.layGolfLate();   // and last of all the big mini golf courses, on ground nothing else has wanted (golfcourses.js)
+const HANG = TEST && MAP_ID === 'fourwinds' && /[?&]rock\b/.test(location.search) ? await import('./hangingrock.js') : null;      // a trial, only at ?test&rock: a rock hung over Bald Knob's fire road, ridden on top and underneath (docs/stacked-land.md)
+HANG?.layRock();
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
@@ -1647,6 +1649,7 @@ if (world.BOARDWALKS.length) { const B = (await import('./boardwalkMesh.js')).bu
 const wetlands = !layWetlands() ? null : (await import('./wetlandsMesh.js')).buildWetlands({ world });
 const skytown = !laySky() ? null : (await import('./skytownMesh.js')).buildSkytown({ water: skyThings.water });   // Topcap's rock, its storm, gates and valve
 if (skytown) scene.add(skytown.group);
+if (HANG) scene.add((await import('./hangingrockMesh.js')).buildRock());
 const airfield = !FIELD && !(STRIP && (!SECOND || BARE)) ? null : (await import('./airfieldMesh.js')).buildAirfield();   // Long Reach's hangars, tower and old planes, and the runways' paint; or a small airstrip's
 if (airfield) scene.add(airfield.group);
 if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(wetlands.group); seasonals.push(wetlands.dress); wetlands.dress(look); }
@@ -8644,6 +8647,10 @@ renderer.setAnimationLoop(now => {
 });
 
 // ?steed: straight onto the flaming steed (horsetree.js), on a save of its own, to look at and ride. &map= picks the island, &night the dark.
+if (HANG) for (const [o, k] of [[riders, 'step'], [critters, 'frame'], [chickens, 'frame'], [livestock, 'frame'], [legends, 'frame'], [songbirds, 'frame'], [animals, 'frame']]) {      // everybody else lives on the land, wherever you are
+  const f = o[k].bind(o); o[k] = (...a) => { const was = world.feetAt(null); try { return f(...a); } finally { world.feetAt(was); } };
+}
+if (HANG) { const b = HANG.SPANS[0]; putBike(b.b[0] + b.s * 9, b.b[1] + b.c * 9, Math.atan2(-b.s, -b.c)); }
 if (/[?&]steed\b/.test(location.search) && !SECOND) {
   skipLessons(state); state.horse ??= { rides: 1, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} }; state.horse.steed = 1;
   const o = livestock.herds.find(h => h.kind === 'horse'); if (o) putBike(o.x + 6, o.z, 0);

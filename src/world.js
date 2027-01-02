@@ -221,7 +221,7 @@ for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
   }
 }
 
-export const woodsAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] === 0 && grid[cell(x, z)] === 0;   // under the trees
+export const woodsAt = (x, z) => !aloft(x, z) && inside(x, z) && keepClear[cell(x, z)] === 0 && grid[cell(x, z)] === 0;   // under the trees
 export const openAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] >= 2;   // meadow, park or garden rather than woods
 // In deep winter (seasons.js) the ponds freeze: the water is ice you can ride on, at the water's level.
 // The world is laid out with the water open; only the game, at run time, freezes it: all of it (true), or some, a flag for each of
@@ -236,9 +236,13 @@ const BELOW = 2.2;
 let feetX = null, feetZ = 0;                               // and where, when that is told: a floor high over everything (`over`: the railway on High Flange) is only there near whoever is up on it
 // The tops of the light rooms (lightroofs.js), there for whoever is up on one or coming up its bank, and for nobody else: TOPS knows their shapes, and `top` whose you are on or beside, or null.
 let TOPS = null, top = null;
+// Land hung in the air over other land (a trial: hangingrock.js, docs/stacked-land.md). Who is up on it is told by their height (`feet`), as on a bridge; with nothing said it isn't there, so nothing is ever laid out on it or round it.
+let STACK = null;
+export const setStack = s => { STACK = s; };
+const aloft = (x, z, y = feet) => STACK !== null && y !== null && STACK.over(x, z, y);
 export const setTops = t => { TOPS = t; };
 export const feetAt = (y, x, z) => { const was = feet; feet = y; if (x !== undefined) { feetX = x; feetZ = z; } if (TOPS) top = y === null || feetX === null ? null : TOPS.near(y, feetX, feetZ); return was; };
-export const waterAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? g - WATER0 : -1; };   // which of WATERS lies here, or -1
+export const waterAt = (x, z) => { if (aloft(x, z)) return -1; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? g - WATER0 : -1; };   // which of WATERS lies here, or -1
 // The gaps where a drawbridge is up (drawbridges.js): water, whatever is laid on the span; br.water says which of WATERS.
 let gaps = [];
 export const setGaps = list => { gaps = list; };
@@ -277,7 +281,7 @@ const lies = (x, z) => { for (const g of LIES) if (x > g.box[0] && x < g.box[2] 
 const onRoadDeck = (x, z) => ROADS !== null && feet !== null && roadDeck(x, z) !== null;   // up there nothing that grows, stands or lies on the land is in the way
 const onExactRoad = (x, z) => ROADS !== null && (onRoadDeck(x, z) || ROADS.paved(x, z));
 const roadDeck = (x, z) => ROADS ? ROADS.deck(x, z, feet, feetX, feetZ) : null;
-export const surfaceAt = (x, z) => { if (LIE && lies(x, z)) { const s = LIE.surface(x, z); if (s) return s; } if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; if (UNTROD.size && UNTROD.has(cell(x, z))) { const [y, was] = UNTROD.get(cell(x, z)); if (feet === null || feet > y - 1) return was; } return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g] === 'sand' && FLOOR_AT && onFloor(x, z)?.k === 'center' ? 'dirt' : NAMES[g]; };
+export const surfaceAt = (x, z) => { if (aloft(x, z)) return STACK.surface(x, z); if (LIE && lies(x, z)) { const s = LIE.surface(x, z); if (s) return s; } if (ROADS && roadDeck(x, z) !== null) return 'road'; if (top) { const s = TOPS.surface(top, x, z); if (s) return s; } const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; if (UNTROD.size && UNTROD.has(cell(x, z))) { const [y, was] = UNTROD.get(cell(x, z)); if (feet === null || feet > y - 1) return was; } return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g] === 'sand' && FLOOR_AT && onFloor(x, z)?.k === 'center' ? 'dirt' : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -348,6 +352,7 @@ export function nearestPath(x, z, only = () => true) {
 }
 // The name of the nearest named trail or road within `within` metres, or ''.
 export function trailAt(x, z, within = 12) {
+  if (aloft(x, z)) return STACK.name;
   const foot = ROADS?.name(x, z) || footNames && inside(x, z) && footNames.get(cell(x, z));
   if (foot) return foot;
   const [d, p] = nearestPath(x, z, p => p.name);
@@ -817,6 +822,7 @@ function bermShape(x, z, h, bank = false) {
 // The berm at a spot, for the bike to be carried round it (physics.js): { b, s: how far along its line, run: its length, d: how far toward its
 // outside, a: which way the line runs there }, or null. From 3.6 m inside the line to the back of the bank's shoulder.
 export function bermLine(x, z, keep = null) {
+  if (aloft(x, z)) return null;
   if (CROSSINGS.length && onBridge(x, z)?.bridge.high) return null;   // up on a bridge's deck, not on the berm beside its end
   if (onExactRoad(x, z)) return null;                                 // nor up on a road's, nor where a road is laid over it
   let found = null;
@@ -1212,6 +1218,7 @@ function floorOver(list, x, z, ground) {
 }
 // The floor at (x, z), or null.
 export function onFloor(x, z, margin = 0) {
+  if (aloft(x, z)) return null;
   for (const f of FLOOR_AT?.get(floorKey(x, z)) ?? NONE) if (offFloor(f, x, z) <= margin && !beneath(floorTop(f, x, z), f)) return f;
   return null;
 }
@@ -1225,6 +1232,7 @@ export const setSnowed = f => { SNOWED = f; };         // f(x, z, y): how deep i
 export const snowed = (x, z) => SNOWED ? SNOWED(x, z, unsnowed(x, z)) : 0;
 export function height(x, z, deck = true, berms = true) { const y = unsnowed(x, z, deck, berms); return deck && SNOWED ? y + SNOWED(x, z, y) : y; }
 export function unsnowed(x, z, deck = true, berms = true) {
+  if (aloft(x, z)) return STACK.height(x, z);
   if (deck && LIE && lies(x, z)) { const y = LIE.deck(x, z, feet); if (y !== null) return y; }
   if (deck && ROADS) { const y = roadDeck(x, z); if (y !== null) return y; }
   if (deck && top) { const y = TOPS.top(top, x, z); if (y !== null) return Math.max(y, height(x, z, false, berms)); }
@@ -1610,6 +1618,7 @@ const TYRE = 0.22;
 // boulders used to stop a bike up on the bridge. One that comes up through the deck still counts. Asked only of what is already touched.
 const below = (x, z, sx, sz, tall) => { if (!(tall < 9)) return false; const top = height(x, z); return top > height(x, z, false) + 0.01 && height(sx, sz, false) + tall <= top + 0.05; };
 export function bikeBlocked(x, z, up = 0, y, climbing = false) {
+  if (aloft(x, z, y)) return STACK.blocked(x, z, TRUNK_ROOM);
   if (onRoadDeck(x, z)) return ROADS.wall(x, z, y ?? feet, BIKE);
   const fallen = deadfallHit(x, z, up);
   if (fallen) return fallen;
@@ -1627,7 +1636,7 @@ export function bikeBlocked(x, z, up = 0, y, climbing = false) {
 const under = [0, 0];
 export function rockUnder(x, z) {
   under[0] = under[1] = 0;
-  if (onRoadDeck(x, z)) return under;
+  if (onRoadDeck(x, z) || aloft(x, z)) return under;
   for (const [sx, sz, radius, tall] of bumps.get(bucket(x, z)) || []) {
     const reach = radius + 0.25, d = Math.hypot(x - sx, z - sz);
     if (d < reach) { const lift = tall * 1.2 * (1 - (d / reach) ** 2); if (lift > under[1] && !below(x, z, sx, sz, tall)) { under[0] = tall; under[1] = lift; } }
@@ -1708,6 +1717,7 @@ function solidsAt(x, z) {
 }
 const BOXED = new Set();                                // buildings of our own that are boxes among SOLIDS now, not one block
 export function blocked(x, z, up = 0, y, body = BIKE) {
+  if (aloft(x, z, y)) return STACK.blocked(x, z, body);
   if (ROADS && (y ?? feet) !== null) { const rail = ROADS.wall(x, z, y ?? feet, body); if (rail) return rail; if (ROADS.deck(x, z, y ?? feet, null) !== null) return null; }   // up on one of Topmount's decks there is its rail and nothing else: what grows or stands is below
   const fallen = deadfallHit(x, z, up, body);   // first, so a tree touching the bike beside it can't let it squeeze through the trunk
   if (fallen) return fallen;
@@ -1789,6 +1799,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
 export const BODY = 0.28, STEP_UP = 0.45;             // how much room a person needs round their middle, and how high they step
 // What is in the way at (x, z) of feet at height y: [nx, nz, depth] or null, as blocked.
 export function walkBlocked(x, z, y, body = BODY) {
+  if (aloft(x, z, y)) return STACK.blocked(x, z, body);
   const up = y - height(x, z) + STEP_UP;
   let best = deadfallHit(x, z, up, body);
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
@@ -1814,6 +1825,7 @@ export function walkBlocked(x, z, y, body = BODY) {
 // The top of whatever is underfoot at (x, z) that feet at height y can stand on (no more than `reach` over them): the ground or a
 // deck, a rock or a log (round on top), a tree down, a skinny's boards.
 export function standOn(x, z, y, reach = STEP_UP) {
+  if (aloft(x, z, y)) return STACK.height(x, z);
   const low = height(x, z);
   let top = low;
   const over = (tall, k) => { if (k < 1) { const h = low + tall * Math.sqrt(1 - k * k); if (h > top && h <= y + reach) top = h; } };
@@ -2624,7 +2636,7 @@ export function lendPuddle(pd) {
 }
 // How deep a full puddle is at (x, z), as a share of its deepest (1 in the middle, easing to 0 at its edge).
 export function puddleAt(x, z) {
-  if (onRoadDeck(x, z)) return 0;
+  if (onRoadDeck(x, z) || aloft(x, z)) return 0;
   let most = 0;
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     for (const pd of puddleBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
