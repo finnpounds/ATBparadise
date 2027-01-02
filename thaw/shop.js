@@ -3,7 +3,7 @@ import { GUN, LEVELS } from './guns.js';
 import { KEEPERS } from './planet.js';
 import { kit } from './moves.js';
 import { extra, tally, buff } from './classes.js';
-import { QUALITY, lines, current } from './gear.js';
+import { QUALITY, lines, current, fate } from './gear.js';
 
 // Each thing has steps; a step is [price, what you get].
 const THINGS = [
@@ -20,7 +20,7 @@ const THINGS = [
   { id: 'licence', name: 'Form 40-B', at: 'quorum', steps: [[200, 'All guns hit 12% harder'], [420, '24% harder'], [700, '36% harder'], [1000, '48% harder']] },
 ];
 export const WHERE = { pim: ['Post office counter', null], office: ['Joint office counter', null], ossel: ['Ossel Armoury', 'guns'], vant: ['Vant Boatyard', 'vant'], quorum: ['Quorum Permits', 'quorum'], machine: ['Vending machine', 'gear'], trader: ['Sixpence’s rug', 'gear'] };
-const NOTE = { pim: 'Everything, at the full price. The three nations each sell their own trade a fifth cheaper.', office: 'Everything, at the full price. The three nations each sell their own trade a fifth cheaper.', ossel: 'Guns and scopes, a fifth cheaper here.', vant: 'Tank, hook, Manta, horse and spring, a fifth cheaper here.', quorum: 'Coat, magnet, tuner, horseshoe and licence, a fifth cheaper here.', machine: 'Found guns and shields. You wear one make of each gun, and one shield; the old one is paid for. New stock after every probe.', trader: 'Rare and better, a tenth off. Sixpence moves on after every probe.' };
+const NOTE = { pim: 'Everything, at the full price. The three nations each sell their own trade a fifth cheaper.', office: 'Everything, at the full price. The three nations each sell their own trade a fifth cheaper.', ossel: 'Guns and scopes, a fifth cheaper here.', vant: 'Tank, hook, Manta, horse and spring, a fifth cheaper here.', quorum: 'Coat, magnet, tuner, horseshoe and licence, a fifth cheaper here.', machine: 'Found guns and shields. You wear one make of each gun, and one shield; the others go in your bag. New stock after every probe.', trader: 'Rare and better, a tenth off. Sixpence moves on after every probe.' };
 export function createShop({ box, guns, wallet, sound, apply, loot }) {
   const has = Object.fromEntries(THINGS.map(t => [t.id, 0])); let open = null, was = {}, at = 0, stand = null;
   function put() {                                                  // what you own, made true
@@ -39,7 +39,7 @@ export function createShop({ box, guns, wallet, sound, apply, loot }) {
       for (const [tag, cls, text] of [['b', '', r.name], ['small', '', r.tag], ['span', '', r.what], ['em', '', r.full ? r.kind === 'gear' ? 'Yours' : 'All bought' : `${r.cost}`]]) { const q = document.createElement(tag); if (cls) q.className = cls; if (r.lines && tag === 'span') for (const [t, up] of r.lines) { const l = document.createElement('u'); l.className = up > 0 ? 'up' : up < 0 ? 'down' : ''; l.textContent = t; q.append(l); } else q.textContent = text; b.append(q); } b.addEventListener('click', () => buy(r)); b.addEventListener('focus', () => { at = i; }); return b;
     })); const again = [...list.children].find(b => b.dataset.key === keep); again?.focus({ preventScroll: true });
   }
-  function buy(r) { if (r.full || wallet.embers < r.cost) { sound.play('no'); return; } wallet.embers -= r.cost; if (r.kind === 'gear') { r.s.sold = true; loot.put(r.s.g); } else if (r.kind === 'gun') guns.state.level[r.n]++; else has[r.id]++; put(); sound.play('buy'); draw(); wallet.saved(); }
+  function buy(r) { if (r.full || wallet.embers < r.cost) { sound.play('no'); return; } const say = box.querySelector('#shopSay'); if (r.kind === 'gear' && fate(r.s.g) === 'full') { sound.play('no'); say.textContent = 'Your bag is full. Scrap something on the loot screen first.'; return; } wallet.embers -= r.cost; if (r.kind === 'gear') { r.s.sold = true; say.textContent = loot.put(r.s.g) === 'bag' ? `${r.name} is in your bag.` : `You are wearing ${r.name}.`; } else if (r.kind === 'gun') guns.state.level[r.n]++; else has[r.id]++; put(); sound.play('buy'); draw(); wallet.saved(); }
   put();
   return {
     get open() { return open; }, has, put, show(id, k) { open = id; stand = k; at = 0; box.classList.add('on'); draw(); box.querySelector('.good')?.focus({ preventScroll: true }); box.querySelector('.goods').scrollTop = 0; }, hide() { open = null; box.classList.remove('on'); document.activeElement?.blur?.(); },
