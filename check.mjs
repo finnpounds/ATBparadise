@@ -2540,10 +2540,10 @@ console.log('\nHandling:');
   const radius = kmh(tb) / 3.6 / yawMax;
   console.log(`  full steer at 25 km/h on pavement: the turn builds to 90% in ${t90.toFixed(2)} s, ${(tb.lean * 57.3).toFixed(0)}° of lean, a ${radius.toFixed(1)} m radius`);
   expect(t90 > 0.08 && t90 < 0.45 && radius > 5 && radius < 13, 'a full turn should build in about a third of a second');
-  // Flicking from a full right lean to a left one takes longer at speed: the spinning wheels hold the bike up.
-  const flick = kph => { const [f, fw] = at('road', kph); run(f, { pedal: 1, brake: 0, steer: 1 }, 0.6, fw); let t = 0; while (f.lean > -0.45 && t < 2) { stepBike(f, { pedal: 1, brake: 0, steer: -1 }, DT, fw); t += DT; } return t; };
+  // Flicking from a full right lean to a left one takes longer at speed: the spinning wheels hold the bike up. (By 7% or so; it was 12% until the front pushing back in turns helped it up, docs/turning.md.)
+  const flick = kph => { const [f, fw] = at('road', kph); run(f, { pedal: 1, brake: 0, steer: 1 }, 1.2, fw); let t = 0; while (f.lean > -0.45 && t < 2) { stepBike(f, { pedal: 1, brake: 0, steer: -1 }, DT, fw); t += DT; } return t; };
   console.log(`  flicking from full right lean to left: ${flick(10).toFixed(2)} s at 10 km/h, ${flick(40).toFixed(2)} s at 40 km/h`);
-  expect(flick(40) > flick(10) * 1.1 && flick(40) < 0.8, 'the bike should be slower to flick over at speed, but not sluggish');
+  expect(flick(40) > flick(10) * 1.05 && flick(40) < 0.8, 'the bike should be slower to flick over at speed, but not sluggish');
   // Progressive lean: the stick thrown from side to side five times a second rocks the bike only a little, and the
   // tipping builds and dies away (no jump in how fast it tips from one frame to the next).
   {
@@ -2724,7 +2724,7 @@ console.log('\nHandling:');
     // The feel card (feel.js): with every dial at 100% the ride is the very same, to the last digit; each corner dial does what it says; the maps' own rider hears nothing of it; a silly save is brought into range.
     {
       const { FEELS, PLAIN, feelOf, feelLine } = await import('./src/feel.js'), { AS_IT_FEELS, LAID_WITH } = await import('./src/physics.js');
-      const T = (await import('./src/tune.js')).tuneFor((await import('./src/catalogue.js')).STOCK), one = (id, v) => feelOf({ feel: { [id]: v } }), hundred = feelOf({ feel: Object.fromEntries(FEELS.map(f => [f[0], f[6] ?? 1])) });
+      const T = (await import('./src/tune.js')).tuneFor((await import('./src/catalogue.js')).STOCK), one = (id, v) => feelOf({ feel: { [id]: v } }), hundred = feelOf({ feel: Object.fromEntries(FEELS.map(f => [f[0], 1])) });
       const ride = (feel, rider) => {                    // up to 20 mph, then the stick right over for a second
         const w = flat('dirt'), b = createBike(0, 0, 0, w, T); if (feel) b.feel = feel; if (rider) b.strength = rider;
         let up = 0, leant = null; while (b.vz < 8.94 && up < 40) { stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, w); up += DT; }
@@ -2736,18 +2736,28 @@ console.log('\nHandling:');
       expect(ride(one('grip', 1.6), LAID_WITH).end === ride(null, LAID_WITH).end, 'the feel dials should not touch the rider the maps were laid out with');
       expect(e0.up > base.up * 1.4 && e2.up < base.up * 0.9 && g0.turned < base.turned * 0.75 && g2.turned > base.turned * 1.25 && t0.leant > base.leant * 1.4 && t2.leant < base.leant * 0.75, 'a corner dial on the feel card does not do what it says');
       expect(![e0, e2, g0, g2, t0, t2].some(r => r.crashed), 'a corner dial turned all the way crashes a plain turn');
-      // Push back in turns (Finn, 2027-01-01; docs/turning.md): off as it came; on, the last of the lean comes later and the first of it does not, the bike ends up as far over, and frames differ.
+      // Push back in turns (Finn, 2027-01-01; docs/turning.md): with it, the last of the lean comes later and the first of it does not, the bike ends up as far over, and frames differ.
       {
-        const { PARTS, STOCK } = await import('./src/catalogue.js'), { tuneFor } = await import('./src/tune.js'), push = one('set', 1);
+        const { PARTS, STOCK } = await import('./src/catalogue.js'), { tuneFor } = await import('./src/tune.js'), bare = (set, bars = 0) => feelOf({ feel: { set, bars } });
         const lay = feel => {     // rolling at 18 mph, the stick right over: [s to a third of the lean, s to nine tenths, the lean]
           const w = flat('dirt'), b = createBike(0, 0, 0, w, T), at = []; b.feel = feel; b.vz = 8;
           for (let i = 0; i < 108; i++) { stepBike(b, { pedal: 0, brake: 0, steer: 1 }, DT, w); at.push(Math.abs(b.lean)); }
           const s = q => at.findIndex(l => l >= q * at.at(-1)) * DT; return [s(0.3), s(0.9), at.at(-1), b.looped];
         };
-        const off = lay(PLAIN), on = lay(push), most = lay(one('set', 2)), tuned = PARTS.frame.map(f => tuneFor({ ...STOCK, frame: f.id })), ends = tuned.map(t => t.heft);
-        expect(PLAIN.set === 0 && Math.abs(on[0] - off[0]) < 0.04 && on[1] > off[1] + 0.1 && most[1] > on[1] && Math.abs(most[2] / off[2] - 1) < 0.08 && !most[3], 'push back in turns should slow only the last of the lean, and change little where it ends');
+        const off = lay(bare(0)), on = lay(bare(1)), most = lay(bare(2)), tuned = PARTS.frame.map(f => tuneFor({ ...STOCK, frame: f.id })), ends = tuned.map(t => t.heft);
+        expect(Math.abs(on[0] - off[0]) < 0.04 && on[1] > off[1] + 0.1 && most[1] > on[1] && Math.abs(most[2] / off[2] - 1) < 0.08 && !most[3], 'push back in turns should slow only the last of the lean, and change little where it ends');
         expect(Math.abs(T.heft - 1) < 1e-3 && ends.every(h => h >= 0.2 && h < 2) && Math.max(...ends) > 2 * Math.min(...ends), 'how hard the front pushes back should be 1 on the stock bike and differ from frame to frame');
         console.log(`  push back in turns, off, on, all the way up: nine tenths of the lean in ${[off, on, most].map(r => r[1].toFixed(2)).join(', ')} s, a third of it in ${[off, on, most].map(r => r[0].toFixed(2)).join(', ')}; frames push ${Math.min(...ends).toFixed(2)} to ${Math.max(...ends).toFixed(2)} of the stock one`);
+        // Bars before lean (Finn, 2027-01-02): up to the hold point a turn is mostly the bars and the bike tips less; past it, it leans right in; either way it goes round as far, and a weave is no wilder.
+        const go = (feel, steer, wag) => {
+          const w = flat('dirt'), b = createBike(0, 0, 0, w, T); b.feel = feel; b.vz = 8; let lo = 9, hi = -9, early = 0;
+          for (let i = 0; i < 120; i++) { stepBike(b, { pedal: 0, brake: 0, steer: wag && Math.floor(i / 9) % 2 ? -steer : steer }, DT, w); if (i === 17) early = Math.abs(b.heading); if (i > 50) { lo = Math.min(lo, b.heading); hi = Math.max(hi, b.heading); } }
+          return { lean: Math.abs(b.lean), turned: Math.abs(b.heading), early, swing: hi - lo, crashed: b.looped };
+        };
+        const gentle = [go(bare(1), 0.4), go(PLAIN, 0.4)], hard = [go(bare(1), 1), go(PLAIN, 1)], weave = [go(bare(1), 1, true), go(PLAIN, 1, true)];
+        expect(gentle[1].lean < gentle[0].lean * 0.75 && gentle[1].turned > gentle[0].turned * 0.95 && gentle[1].turned < gentle[0].turned * 1.25 && gentle[1].early > gentle[0].early, 'up to the hold point a turn should be mostly the bars, and as tight as it was');
+        expect(Math.abs(hard[1].lean / hard[0].lean - 1) < 0.05 && Math.abs(hard[1].turned / hard[0].turned - 1) < 0.05 && !hard[1].crashed && weave[1].swing < weave[0].swing * 1.3, 'past the hold point the bike should lean right in and turn as it did, and a weave should be no wilder');
+        console.log(`  bars before lean, without and with: a gentle turn leans ${gentle.map(r => (r.lean * 57.3).toFixed(0)).join(', ')} degrees and turns ${gentle.map(r => (r.turned * 57.3).toFixed(0)).join(', ')} in 2 s; the stick right over ${hard.map(r => (r.lean * 57.3).toFixed(0)).join(', ')} and ${hard.map(r => (r.turned * 57.3).toFixed(0)).join(', ')}; a fast weave swings ${weave.map(r => (r.swing * 57.3).toFixed(1)).join(', ')}`);
       }
       const wild = feelOf({ feel: { exit: 99, hold: -4, roam: 'x', near: NaN } });
       expect(wild.exit === 2 && wild.hold === 0.5 && wild.roam === 1 && wild.near === 1 && /Berm hold 120%/.test(feelLine({ feel: { hold: 1.2, tip: 1 } })) && !/Lean/.test(feelLine({ feel: { hold: 1.2, tip: 1 } })), 'feel dials out of range should be brought back, and the line should name only what was changed');
@@ -3073,11 +3083,12 @@ console.log('\nHandling:');
       console.log(`  skids from 29 km/h: ${grounds.map(([s, d]) => `${s} ${d.toFixed(1)} m`).join(', ')}; on dirt standing ${fore[0].toFixed(1)} m and ${foreK[1].toFixed(0)}° out, weight back ${aft[0].toFixed(1)} m and ${aftK[1].toFixed(0)}°`);
       expect(fore[0] > aft[0] * 1.8 && fore[0] < aft[0] * 2.7 && foreK[1] > aftK[1] + 15 && grounds[4][1] > grounds[2][1] * 1.2, 'a skid should differ by the ground, and by whether the weight is forward or back');
       const tight = steer => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.vz = 8; const r = []; for (let t = 0; t < 1.6; t += DT) { stepBike(b, { pedal: 0.5, brake: 0, steer }, DT, w); r.push(Math.hypot(b.vx, b.vz) / Math.max(1e-3, Math.abs(b.turning))); } return Math.min(...r); };
+      // (14.4, 8.9, 6.4 until the wheel pushed back as standard, 2027-01-02: each about 8% wider in the 1.6 s, the steps between them as even)
       const bends = [0.6, 0.8, 1].map(tight); console.log(`  at 29 km/h on dirt the stick 60, 80 and 100% over turns inside ${bends.map(r => r.toFixed(1)).join(', ')} m (17.4, 11.9, 7.4 before the tyres hooked up)`);
-      expect(bends[0] < 15.5 && bends[0] > bends[1] && bends[1] < 10 && bends[1] > 7 && bends[1] / bends[2] < 1.5, 'a corner should tighten evenly with the stick, not all at the end of it');
+      expect(bends[0] < 16.2 && bends[0] > bends[1] && bends[1] < 10 && bends[1] > 7 && bends[1] / bends[2] < 1.5, 'a corner should tighten evenly with the stick, not all at the end of it');
       const side = { ...flat('dirt'), height: (x, z) => { const k = Math.max(0, Math.min(1, (-x - 1) / 5)); return 3 * k * k * (3 - 2 * k); } };   // a wall 3 m high on the right
       const W = createBike(0, 0, 0, side); W.vz = 7; let top = 0, flew = 0, ride = '';
-      for (let t = 0, turned = false; t < 4; t += DT) { const h = W.heading; if (h < -0.75) turned = true; stepBike(W, { pedal: 0.5, brake: 0, steer: !turned ? 0.8 : h < -0.1 && t < 3 ? -1 : 0 }, DT, side); top = Math.max(top, W.y); if (!W.grounded) flew += DT; if (W.trick) { ride = W.trick; W.trick = ''; } }
+      for (let t = 0, turned = false; t < 4; t += DT) { const h = W.heading; if (h < -0.75) turned = true; stepBike(W, { pedal: 0.5, brake: 0, steer: !turned ? 0.8 : h < 0.05 && t < 3 ? -1 : 0 }, DT, side); top = Math.max(top, W.y); if (!W.grounded) flew += DT; if (W.trick) { ride = W.trick; W.trick = ''; } }
       console.log(`  the wall beside a trail at 25 km/h: ${top.toFixed(1)} m up it and back down, ${flew.toFixed(2)} s in the air, ${ride || 'no trick'}, rolling out at ${kmh(W).toFixed(0)} km/h`);
       expect(top > 1 && ride === 'Wall ride!' && !W.looped && kmh(W) > 20 && flew < 0.2, 'a steep side of a trail should be ridden up and back down');
     }

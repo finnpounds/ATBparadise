@@ -82,7 +82,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
       <small>On foot, away from the bike. Skate style: Circle (or B on the keys) puts you on it right where you stand, and you can walk as far as you like. Held: B, or L2 with nothing in hand that aims, held half a second does it. Walk back: you go back to it, and it waits within 500 ft.</small></label>
     <h3>Cornering, berms and the speed camera</h3>
     <button data-do="feel"></button>
-    <small>Ten sliders on a small card at the side while you ride, so you feel a change in the next corner. The d-pad works them.</small>
+    <small>Eleven sliders on a small card at the side while you ride, so you feel a change in the next corner. The d-pad works them.</small>
     <button data-do="feelCopy">Copy my settings as text</button>
     <button data-do="feelReset">Back to how it came</button>
     <small class="feelNow"></small>
