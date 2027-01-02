@@ -1158,9 +1158,11 @@ Sets up: thaw.
 
 ### 68. Rain in the night `thaw.rain`
 
-Rain in the night. The snow goes, and every lamp.
+Rain in the night. The snow goes, the water it was comes up over the street, and every lamp goes out.
 
-> **[ February ]**
+> **[ February ]**  
+> **You:** It rained all night.  
+> **You:** All the snow came down the mountain at once.
 
 ### 69. Wheel to wheel `thaw.out`
 
