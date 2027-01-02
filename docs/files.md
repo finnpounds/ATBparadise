@@ -269,6 +269,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/liftlooks.js` | What a lift with a `look` wears (Loch Ring's cask gondola, creel chair, tractor tow and hill railway): shapes, stations' paint, the railway's track, trestles and where its two cars are. |
 | `src/bus.js`, `src/busMesh.js` | Loch Ring's Thursday bus: its stops and how it drives in and out (no rendering), and the bus drawn and ridden, bike on the back, in the lifts' frame. |
 | `src/sheepdog.js`, `src/sheepdogMesh.js`, `tools/dogbot.mjs` | Loch Ring's sheepdog trials: the field, the sheep's minds and the rules; how it looks; and a computer dog that proves it can be done (`MAP=highland node tools/dogbot.mjs`). |
+| `src/landings.js`, `src/landspots.js` | The land eased round lift landings on the story islands, laid last of all; landspots.js is how much at each point, written by `tools/landings.mjs`: change the tool, never the file. |
+| `tools/landings.mjs`, `tools/landdump.js`, `tools/landcheck.mjs` | Works that out from a dump of the finished game (landdump.js, pasted in the console); what check.mjs asks of it. |
 | `src/liftlines.js` | Where each lift's cable goes (`cableY`) and `fitLifts()`, the last thing laid: a tower on every brow a chair would touch, none in a hollow the cable can span, trees in the chairs' way felled. No rendering. |
 | `src/railway.js`, `src/trains.js` | The Loop Line's railway. railway.js, no rendering: four lines straight out from Hollis Central (over the town's station) to each halt, a height profile found by a search (viaducts, cuttings, tunnels, never low across a trail), rack lines past 8%, piers, portals, the shuttles' timetable (`shuttle`), the legs of a ride (`legs`). trains.js draws the track and trains and runs a ride (main.js's `railFrame`). |
 | `src/profile.js` | The heights a railway takes over the land, found by a search; used by railway.js and stations.js. Knows no map. |
@@ -579,7 +581,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/skisound.js` | Edges, skids, soft snow, a rail, wind, landings and poles, all made from noise. |
 | `src/powder.js` | Deep snow to ski: the powder lines (`LINES` in skiruns.js), the pillows on them, and `world`, the land with that snow on it. |
 | `src/groom.js` | The snow the ski runs are filled with so that they roll, under the parks; there for everybody while snow lies |
-| `src/snowpark.js` | What is built of snow on the ski runs: the parks' jumps and rails, the side hits; there for everybody while snow lies |
+| `src/snowpark.js` | What is built of snow on the ski runs: the parks' jumps and rails, the side hits, the moguls; there for everybody while snow lies |
 | `src/glades.js` | Tree runs: where the woods beside the ski runs are thinned to ski through |
 | `src/pistes.js`, `src/skiruns.js` | The ski runs: skiruns.js is the list (written by `tools/skiruns.mjs`, never by hand), pistes.js measures them, marks them green, blue or black, and fells the trees on them (`cutRuns`). |
 | `src/skishape.js` | High Flange's own ski runs given rollers and steep pitches between what crosses them (`stretch` is one free piece). Called by `layPlateaus`, no rendering. |

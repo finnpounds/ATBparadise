@@ -1727,7 +1727,7 @@ Pays off: dusk.lamps
 > **Hal:** Was Wren in there?  
 > **You:** No. She’d already gone.  
 > **Hal:** Where was she, before August?  
-> **You:** At the fair. She’s never missed one.  
+> **You:** At the fair. In May.  
 > **Hal:** I’ll hang that up. She’ll want it dry.  
 > **Hal:** Hold on to the letter.
 
@@ -1986,7 +1986,7 @@ Pays off: mending a thing dries its puddle.
 > **You:** Put it down! If the ball goes up, it dries up!  
 > **You:** That’s my way to Wren.  
 > **Dee:** She’s in NOVEMBER?  
-> **You:** Further. Last May. She never missed a fair.  
+> **You:** Further. Last May.  
 > **Dee:** Go on, then. We’ll hold it.
 
 ### 120. The night it came down `ball.storm`
@@ -2002,7 +2002,7 @@ Heard: Dee, Roz.
 > **You:** It’s the ball.  
 > **You:** There’s a new one.  
 > **You:** A puddle in here goes back half a year more.  
-> **You:** That’s last May. That’s her fair.  
+> **You:** That’s last May.  
 > ◎ Into last May, to Wren
 
 ### 121. The whole fair `ball.before`
@@ -2961,7 +2961,7 @@ Heard: Augusta, Leopold.
 
 To the last train.
 
-> **You:** There’s one more train tonight.
+> **You:** She said when it rains.
 
 
 ## The last train

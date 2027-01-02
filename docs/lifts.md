@@ -2,6 +2,17 @@
 
 Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one.
 
+- Gentler landings (Finn, 2027-01-02, first of the best island's mock-up, where "you look like you get off some lifts and are just on a crazy hillside"; then "the gentler
+  landings are excellent. make sure this is true for everywhere", and, asked which of the live game's lifts, "just ones in the stories"). `src/landings.js` `layLandings()` is the last
+  thing laid (main.js after `layGolfLate`, check.mjs the same) and raises or cuts the land round 52 of the 147 landings on the story islands, on seven of them: Homespoke, Wrenchberg, High Flange, Old
+  Chainstay, The Big Ring, Clearanceville and Loch Ring. The level shelf a station stands on goes on about 12 m past the deck (tilting 10% at most), then a bank of 60% to the old hillside, 12 m of cut or fill at
+  most. Within 10 m of those decks, ground under 18% steep went from about half to about 70% of it.
+  How much at each point is in `src/landspots.js`, worked out by `tools/landings.mjs` from the finished game (`tools/landdump.js`); **run it again after an island with lifts is redrawn**.
+  - Nothing placed moves: it runs after everything is placed, and trails, roads, buildings, docks, sights, lift towers, a hill railway's track, water's edge and every spot a story's files name keep their ground. So about
+    half of them still have something steep beside a level way off: the road or trail there is cut into that hill. Left as they were, squeezed between a road and a cliff: Bidon Chair's foot, and the tops of Star Nut, Strait, Compression and Ostgrat.
+    Every landing already had a way to its trail of 2% or less in the median, 25% at worst.
+  - `tools/landcheck.mjs` (run last in check.mjs) fails if a trail, building or station's ground moved over 10 cm, a cable or what hangs on it comes too low, a deck tilts, or a landing has less level ground than before.
+  - Guesses: the 12 m, the 60%, the 18%. Everything drawn near them was compared with the game before in a browser, nothing left floating or buried. Not felt by Finn. Not done: islands no story is told on.
 - Lifts before sprints (Finn, 2026-12-22, at the Hollis Gondola's top: "keep getting Alm Road Sprint when I'm near the gondola. And I just want to do the
   gondola"). On four maps 19 sprints started in or by a lift's station, some on the deck itself. `world.sprintsOffLifts()` (main.js calls it after
   `fitLifts`; check.mjs too) moves such a start down its own trail to 16 m clear (`OFF_LIFT`) of every station and load line, its par worked out again (an

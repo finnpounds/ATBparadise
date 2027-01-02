@@ -346,6 +346,7 @@ import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
 import { buildPlateaus } from './plateauMesh.js';
 import { layPlateaus } from './plateaus.js';
+import { layLandings } from './landings.js';
 import { layStations } from './stations.js';
 import { layGrinds, layLogGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
@@ -450,6 +451,7 @@ layLimbs();              // and the branches that hang into the trails, where th
 relink();                // the trails are where they stay: where they meet is looked for again (riders.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 if (!SECOND || BARE) venues.layGolfLate();   // and last of all the big mini golf courses, on ground nothing else has wanted (golfcourses.js)
+layLandings(world);      // and the land round the lifts' landings is eased, with everything where it stands (landings.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
@@ -7312,9 +7314,9 @@ function skiFrame(dt, pad, now) {
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose, and ✕ or W pops off them.
   const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0), pressed = k => pad?.pad.buttons[k]?.pressed ? 1 : 0;
-  // The right stick is the feet while they are on the snow (J and L on the keys slide), and looks round and picks the grab when they are not; R2 slides by how far it is pulled, L2 tucks. As the boards have it (boarding.js).
-  const feet = skiing.feet(), low = pad?.pad.buttons[6]?.value ?? 0, squeeze = skiing.squeezed(pad?.pad.buttons[7]?.value ?? 0, i.steer), asks = skiing.asks(pad?.pad.axes[2] || 0, pad?.pad.axes[3] || 0, dt), look = feet ? 0 : 1;
-  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, low, brake: Math.max(i.brake, i.front, i.rear, squeeze.brake), slide: Math.max(-1, Math.min(1, (asks.slide || squeeze.slide) + held('KeyL') - held('KeyJ'))), flick: asks.flick, ease: asks.ease, back: down, nose: Math.max(held('KeyE'), pressed(5)), tail: Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: Math.max(+(i.hopHeld || i.hop), asks.hop), pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
+  // The right stick is the feet: on the snow it slides them (J and L on the keys), on a rail and in the air it points the tips, and with the legs button picks the grab. Stood still it looks round. R2 slides by how far it is pulled, L2 tucks. As the boards have it (boarding.js).
+  const feet = skiing.feet(), low = pad?.pad.buttons[6]?.value ?? 0, squeeze = skiing.squeezed(pad?.pad.buttons[7]?.value ?? 0, i.steer), asks = skiing.asks(pad?.pad.axes[2] || 0, pad?.pad.axes[3] || 0, dt), look = feet || skiing.air() ? 0 : 1, turned = held('KeyL') - held('KeyJ');
+  const got = skiing.frame(dt, { tips: asks.tips ?? (turned ? turned * Math.PI / 2 : null), steer: i.steer, tuck: i.pedal, low, brake: Math.max(i.brake, i.front, i.rear, squeeze.brake), slide: Math.max(-1, Math.min(1, (asks.slide || squeeze.slide) + turned)), flick: asks.flick, ease: asks.ease, back: down, nose: Math.max(held('KeyE'), pressed(5)), tail: Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: Math.max(+(i.hopHeld || i.hop), asks.hop), pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
   if (got.tricks.length) tricks(got.tricks);
   riding.kick = Math.max(riding.kick, got.kick);
   skiing.draw(dt, firstPerson());

@@ -1835,7 +1835,11 @@ console.log('\nRiding moves on flat pavement:');
   const ride = (knows, told, secs, good, quiet = true) => { const coach = createCoach({ knows: () => knows, told: () => told }), seen = []; let was = '', s = still, v = 0; for (let t = 0; t < secs; t += DT) { const c = coach(DT, 'ski', { s, v, pad: true, canSwap: true, swap: good && was === 'swap' }, quiet); if (c && !c.done && c.line.id !== was) seen.push(was = c.line.id); if (!c) was = ''; s = good && c && !c.done ? { ...still, ...doing[c.line.id] } : still; v = Math.min(9, v + DT); } return seen; };
   const K = {}, T = {}, one = ride(K, T, 200, true), two = ride(K, T, 200, true), three = ride(K, T, 200, true), alone = {}, lazy = [1, 2, 3, 4, 5].map(() => ride({}, alone, 300, false)).flat(), loud = ride({}, {}, 60, true, false);
   console.log(`  learning to ski: ${one.join(', ')}; then ${two.join(', ')}`);
-  expect([...one, ...two].join() === COACH.ski.map(l => l.id).filter(i => i !== 'slide').join() && one.length === 4 && !three.length && !loud.length, 'the ski lines do not come one at a time (a stop is a slide too, so that one is known by then), or come back once done, or come over somebody talking');
+  expect([...one, ...two].join() === COACH.ski.map(l => l.id).filter(i => !['slide', 'rail', 'weight'].includes(i)).join() && one.length === 4 && !three.length && !loud.length, 'the ski lines do not come one at a time (a stop is a slide too, so that one is known by then), or come back once done, or come over somebody talking');
+  // The two that wait for their moment: on a rail, and in a carve at speed.
+  { const rest = Object.fromEntries(COACH.ski.filter(l => !['rail', 'weight'].includes(l.id)).map(l => [`ski.${l.id}`, 1])), knows = { ...rest }, coach = createCoach({ knows: () => knows, told: () => ({}) }), said = [];
+    for (let t = 0; t < 90; t += DT) { const on = t > 20 && t < 50, now = said.at(-1), c = coach(DT, 'ski', { s: { ...still, carve: t > 60 ? 1 : 0, tails: now === 'weight' ? 1 : 0, rail: on ? { bits: now === 'rail' ? ['Front swap'] : [] } : null }, v: 9, pad: true }, true); if (c && !c.done && c.line.id !== now) said.push(c.line.id); }
+    expect(said.join() === 'rail,weight' && knows['ski.rail'] && knows['ski.weight'], `the rail and the weight are told out of their moment, or not at all: ${said.join()}`); }
   expect(Math.max(...COACH.ski.map(l => lazy.filter(i => i === l.id).length)) === TIMES, 'a line that is left alone keeps coming back');
   for (const l of Object.values(COACH).flat()) expect(l.words.pad && Object.values(l.words).every(w => !w || w.length < 64) && !/Cross|Circle|Square|Triangle/.test(Object.values(l.words)), `a line of the coach is too long or names a button it should draw: ${l.id}`);
   const before = { ski: { runs: 9 }, skate: {}, horse: { rides: 4 } }; coachSeeds(before); const new0 = {}; coachSeeds(new0);
@@ -8834,7 +8838,7 @@ if (world.PARKS) {
   { const w = hill((x, z) => -0.25 * z + (z > 40 && z < 46 ? 0.9 * ((z - 40) / 6) ** 2 : 0)), { ev } = go(w, 13, 5, (t, s) => ({ steer: s.z > 36 ? 0.8 : 0 })); expect(ev.some(e => e.kind === 'land') && !ev.some(e => e.kind === 'trick' || e.kind === 'fall'), `a bump met in mid-turn: ${ev.map(e => e.name ?? e.why ?? e.kind).join(', ')}`); }
   // What is built on the runs: laying it moves nothing and is not there till the snow is (setSnowed). Every jump and side hit throws you and lets you down on your feet, every rail is come onto from its ramp with no hop,
   // and the tree runs can be skied by somebody who looks for the gaps.
-  const { powder, spotOnLine } = await import('./src/powder.js'), { createPark } = await import('./src/snowpark.js'), { createGroom } = await import('./src/groom.js'), { glades, gladeAt } = await import('./src/glades.js'), t1 = performance.now(), pow = powder(world), powMs = performance.now() - t1;
+  const { powder, spotOnLine } = await import('./src/powder.js'), { createPark, rises } = await import('./src/snowpark.js'), { createGroom } = await import('./src/groom.js'), { glades, gladeAt } = await import('./src/glades.js'), t1 = performance.now(), pow = powder(world), powMs = performance.now() - t1;
   const t2 = performance.now(), groom = createGroom(pow.world, () => runs), park = createPark(groom.world, () => runs); groom.lay(); const groomMs = performance.now() - t2; park.lay(); const parkMs = performance.now() - t2; expect(all() === had && park.world.GRINDS.length === world.GRINDS.length + park.rails.length, 'the park moved something');
   // The groomer: snow only ever laid on, never on a road, and what is left to ski over rolls: how sharply the way down bends over a crest, before and after.
   const bends = [[], []]; let deepest = 0;
@@ -8842,12 +8846,24 @@ if (world.PARKS) {
   if (runs.length) { const [was, is] = bends.map(b => 1 / b.sort((x, y) => x - y)[Math.floor(b.length * 0.98)]); expect(deepest <= 3.01 && (is > was || was > 30), `the groomer made a run no rounder: ${was.toFixed(0)} m to ${is.toFixed(0)} m, ${deepest.toFixed(1)} m deep`); console.log(`\nThe groomer: the sharpest crests rounded from ${(was * 3.28).toFixed(0)} ft to ${(is * 3.28).toFixed(0)}, ${(deepest * 3.28).toFixed(1)} ft of snow at the most, in ${groomMs.toFixed(0)} ms.`); }
   if (runs.some(p => p.len > 250)) expect(park.parks.length > 0, `no park on an island with ${runs.length} runs`);
   { const poor = [], airs = [], slidOn = [];
-    for (const f of park.list) for (const v of f.rail ? [6, 10] : [8, 12]) {
+    for (const f of park.list.filter(f => !f.row)) for (const v of f.rail ? [6, 10] : [8, 12]) {
       const back = f.up + 2, s = newSkier(f.x - f.ux * back, f.z - f.uz * back, Math.atan2(f.ux, f.uz), park.world), what = `${(f.h * 3.28).toFixed(0)} ft ${f.kind} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}, ${v} m/s`; s.vx = f.ux * v; s.vz = f.uz * v; s.still = false; s.snow = 1; let air = 0, run = 0, bad = '';
       for (let t = 0; t < 4 && !bad; t += DT) { for (const e of stepSki(s, {}, DT, park.world)) { if (e.kind === 'land') air = Math.max(air, e.air); if (e.kind === 'fall' || e.kind === 'bump' && !air && !run) bad = e.why ?? e.kind; } if (s.rail) run = Math.max(run, s.rail.run); if (!s.rail && s.grounded && (air && t > 1.6 || run)) break; }
       if (f.rail) { slidOn.push(run / f.rail.len); if (bad || run < f.rail.len * 0.7) poor.push(`${f.rail.kind} ${what}: ${run.toFixed(1)} of ${f.rail.len.toFixed(1)} m ${bad}`); } else { airs.push(air); if (bad || air < (v > 10 ? 0.5 : 0.28)) poor.push(`${what}: ${air.toFixed(2)} s ${bad}`); }
     }
     expect(poor.length <= park.list.length * 2 * 0.04, `the parks and side hits: ${poor.length} of ${park.list.length * 2}: ${poor.slice(0, 8).join('; ')}`);
+    // Moguls: skied in short turns with the stick let alone you get down them on your feet; back over each top and forward into each hollow you leave the snow less and come out quicker.
+    for (const f of park.list.filter(f => f.row)) {
+      const once = (pumped, v0) => { const s = newSkier(f.x - f.ux * 3, f.z - f.uz * 3, Math.atan2(f.ux, f.uz), park.world), home = s.heading; s.vx = f.ux * v0; s.vz = f.uz * v0; s.still = false; s.snow = 1; let air = 0, falls = 0, u = 0, t = 0;
+        for (; t < 20 && u < f.deck; t += DT) { const dx = s.x - f.x, dz = s.z - f.z, v = dz * f.ux - dx * f.uz, sp = speed(s); u = dx * f.ux + dz * f.uz; const aim = 1.1 * Math.sign(Math.cos(Math.PI * (u + 1.75) / 7)), turn = Math.atan2(aim - v, 3) * -1 + home - s.heading, fore = !pumped ? 0 : rises(f, u + sp * 0.1, v) > f.h / 2 ? -1 : 1;
+          const to = Math.max(-1, Math.min(1, -Math.atan2(Math.sin(turn), Math.cos(turn)) * 1.6)), m = Math.max(1, Math.hypot(to, fore));      // a stick goes round in a circle; and no brake, or it takes back what the pump gives
+          for (const e of stepSki(s, { steer: to / m, fore: fore / m, pitch: -fore / m, lumps: park.moguls(s.x, s.z) }, DT, park.world)) if (e.kind === 'fall') falls++; if (!s.grounded) air += DT; }
+        return { v: speed(s), air, falls, u }; },
+        // From four speeds, 11 to 18 mph: where the last mogul throws you is luck, and one go says little. (Quicker, somebody who does nothing about them is thrown off the side into the trees.)
+        down = pumped => { const goes = [5, 6, 7, 8].map(v0 => once(pumped, v0)), mean = k => goes.reduce((a, g) => a + g[k], 0) / goes.length; return { v: mean('v'), air: mean('air'), falls: goes.reduce((a, g) => a + g.falls, 0), u: Math.min(...goes.map(g => g.u)) }; }, plain = down(false), pumped = down(true);
+      expect(plain.u >= f.deck && !plain.falls && pumped.u >= f.deck && !pumped.falls && pumped.v > plain.v + 0.5 && pumped.air < plain.air + 0.05, `the moguls on ${f.p.name}: ${plain.v.toFixed(1)} m/s and ${plain.air.toFixed(1)} s off the snow, pumped ${pumped.v.toFixed(1)} and ${pumped.air.toFixed(1)}, ${plain.falls + pumped.falls} falls, got ${plain.u.toFixed(0)} and ${pumped.u.toFixed(0)} of ${f.deck} m`);
+      console.log(`\nMoguls: ${(f.deck * 3.28).toFixed(0)} ft of them on ${f.p.name}; ${(plain.v * 2.237).toFixed(0)} mph at the foot and ${plain.air.toFixed(1)} s off the snow with the stick let alone, ${(pumped.v * 2.237).toFixed(0)} and ${pumped.air.toFixed(1)} pumped.`);
+    }
     const lost = [], woods = [];
     for (const p of glades()) {
       const a = spotOnLine(p, 3), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), park.world); let on = null, t = 0, hits = 0, falls = 0, knock = -9;
@@ -8913,6 +8929,18 @@ if (world.PARKS) {
     for (const p of parts) p.off = true; expect(spots.every((q, i) => world.height(...q) === were[i]), 'a run\'s snow is there when it has gone'); for (const p of parts) p.off = false; world.setSnowed(null); expect(spots.every((q, i) => world.height(...q) === were[i]), 'the snow did not go');
     console.log(`\nThe runs' snow for a bike: ${best.toFixed(1)} s in the air at most off its jumps, trails over them at most ${(bank * 100).toFixed(0)}% steeper than their own ground`);
   }
+  // Your weight in a carve (Finn, 2027-01-02): forward into a turn and back out of it comes round sooner and springs you further into the next; forward all the way through, the tails wash out; and the stick let alone asks nothing of it.
+  { const weave = fore => { const w = slope(0.3), s = newSkier(0, 0, 0, w); s.vz = 10; s.still = false; let side = 1, turns = 0, wash = 0, tips = 0, tails = 0, last = 0; for (let t = 0; t < 20; t += DT) { if (-s.heading * side > 0.9) { side = -side; turns++; last = t; } const k = (-s.heading * side + 0.9) / 1.8, f = fore(k); stepSki(s, { steer: side * 0.8, fore: f, pitch: -f, tuck: Math.max(0, f) }, DT, w); wash = Math.max(wash, s.wash); tips = Math.max(tips, s.tips); tails = Math.max(tails, s.tails); } return { turns, wash, tips, tails, time: last / turns }; };
+    const level = weave(() => 0), good = weave(k => 0.6 * Math.cos(Math.min(1, k) * Math.PI)), tipped = weave(() => 0.6);
+    expect(good.turns >= level.turns && good.time < level.time * 0.95 && good.tips > 0.6 && good.tails > 0.5 && good.wash < 0.35 && tipped.wash > 0.5 && !level.wash && !level.tips && !level.tails, `weight in a carve: ${level.time.toFixed(2)} s a turn level, ${good.time.toFixed(2)} with it, ${JSON.stringify([level, good, tipped])}`); }
+  // On a rail (Finn, 2027-01-02: "surface swaps and switch ups and 270 outs"): what the stick and ✕ do on one, by name, and nobody falls.
+  { const { ready } = await import('./src/grind.js'), g = ready({ kind: 'rail', laid: true, w: 0.05, h: 0.5, pts: [[0, -2.5, 20], [0, -5.8, 42]] }), w = { ...slope(0.15), GRINDS: [g] }, odd = [];
+    for (const [want, f] of [['Long slide', () => ({})], ['Front swap', t => ({ steer: t > 0.5 && t < 0.6 ? 1 : 0 })], ['Back swap', t => ({ steer: t > 0.5 && t < 0.6 ? -1 : 0 })], ['Switch-up', t => ({ push: t > 0.3 && t < 0.4, steer: t > 0.25 && t < 0.45 ? -1 : 0 })], ['Switch-up', t => ({ push: t > 0.3 && t < 0.4, steer: t > 0.25 && t < 0.55 ? 1 : 0 })], ['270 out', (t, z) => ({ steer: z > 38 ? -1 : 0 })], ['Pretzel 270 out', (t, z) => ({ steer: z > 38 ? 1 : 0 })], ['Front swap', t => ({ tips: t > 0.4 && t < 0.9 ? 1.57 : null })]]) {
+      const s = newSkier(0, 10, 0, w), k = newShoulders(); s.vz = 8; s.still = false; let on = -1; const ev = [];
+      for (let t = 0; t < 6; t += DT) { if (s.rail && on < 0) on = t; const i = on < 0 ? {} : f(t - on, s.z), b = shouldersOf(k, { push: i.push }, s, DT); ev.push(...stepSki(s, { steer: i.steer || 0, tips: i.tips ?? null, press: b.press, hop: Math.max(+(on < 0 && s.z > 12 && s.z < 18), b.hop) }, DT, w).map(e => ({ ...e }))); }
+      const said = ev.filter(e => e.kind === 'trick').map(e => e.name).join(', '); if (!said.endsWith(want) && !said.startsWith(want) || ev.some(e => e.kind === 'fall')) odd.push(`${want}: ${said || 'nothing'}`);
+    }
+    expect(!odd.length, `skis on a rail: ${odd.join('; ')}`); }
   // The rails that were laid, from both ends, hopped onto from the snow.
   const slid = [], poor = [];
   for (const g of world.GRINDS.filter(g => g.laid)) for (const way of [1, -1]) {
@@ -12853,6 +12881,10 @@ if (MAP_ID === 'bridges') {
     console.log(`\nMini golf: ${s.course.name}, ${s.width.toFixed(0)} by ${s.length.toFixed(0)} m, decks up to ${lift.toFixed(2)} m above the ground, ${hit.length} things on it`);
     expect(clear && lift < 1.5 && !hit.length, `${s.course.name} is not on clear, level ground: ${hit.slice(0, 4).map(h => h.slice(0, 2).map(v => v.toFixed?.(0))).join(' / ')}`);
   }
+}
+{ // The level ground round the lifts' landings (landings.js; tools/landcheck.mjs), after everything is placed, as main.js lays it.
+  const things = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, world.ROCKS, world.LOGS, world.TREES, world.LIFTS]), had = things(), r = (await import('./tools/landcheck.mjs')).checkLandings(world);
+  if (things() !== had) r.bad.push('easing the land moved something'); if (r.n) console.log(`\nLandings: ${r.n} eased, ${r.was}% of the ground round them level before and ${r.now}% now`); if (r.bad.length) fail.push(`the lifts' landings: ${r.bad.slice(0, 8).join('; ')}`);
 }
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }
