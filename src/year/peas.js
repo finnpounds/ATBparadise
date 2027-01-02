@@ -58,7 +58,7 @@ export function* seen(D, back) {
     const e = who(WALT, ...xz(5.2, 0.34), home + PI, { rest: 0, hands: [[-0.3, 1.16, 0.26], null] }), w = who(BEA, ...xz(5.2, -0.34), home + PI, { rest: 0 }), mid = g(0, 0); let up = true; holds = w;
     for (const [f, s2] of [[2.5, -0.9], [2.5, 0.35], [2.5, 1.6]]) { const o2 = S.add(peas()); all.push(o2); o2.position.copy(g(f, s2)); o2.rotation.y = home; o2.scale.setScalar(1.35); o2.traverse(m => m.layers.set(MIRROR)); }      // only in the water
     S.par((function* () { while (up) { e.hand(0, h); um.position.copy(h).y -= 0.06; um.rotation.set(0.06, e.want.face, 0.12); yield; } })()); e.see(mid); w.see(mid);
-    S.dark = 1; S.par(S.fade(0, 0.7)); S.title('December'); S.par(e.walk(...xz(1.75, 0.34), 0.95)); S.par(w.walk(...xz(1.75, -0.34), 0.95)); yield* S.shot([g(-3.5, 1.6, 1.9), g(1.2, 0, 0.75), 46], [g(-2.9, 1.3, 1.95), g(1.0, 0, 0.6), 44], 4.2); S.title('');
+    S.dark = 1; S.par(S.fade(0, 0.7)); S.title('Winter'); S.par(e.walk(...xz(1.75, 0.34), 0.95)); S.par(w.walk(...xz(1.75, -0.34), 0.95)); yield* S.shot([g(-3.5, 1.6, 1.9), g(1.2, 0, 0.75), 46], [g(-2.9, 1.3, 1.95), g(1.0, 0, 0.6), 44], 4.2); S.title('');
     S.par(S.shot([g(-2.9, 1.3, 1.95), g(1.0, 0, 0.6), 44], [g(-1.7, 0.7, 2.1), g(0.5, 0, 0.1), 42], 7.5)); const top = F => F.at().setY(F.at().y + 1.6); w.see(top(e)); e.see(top(w)); yield* S.line(W.up[0]); w.see(mid); e.see(mid); yield* S.line(W.up[1]); e.see(top(w)); yield* S.line(W.up[2]); w.see(top(e)); yield* S.line(W.up[3]); w.see(mid); yield* S.wait(0.3);
     S.par(e.walk(...xz(0.1, 0.3), 1.2)); S.par(w.walk(...xz(0.1, -0.3), 1.2)); yield* S.wait(1.1); sound.dip(0, 1, 0.9); sound.whoosh?.(); input.rumble(0.4, 0.7, 160); yield* S.fade(1, 0.35); up = false; for (const F of [e, w]) F.leave(); S.drop(um); um.visible = false;
   }
@@ -77,7 +77,7 @@ export function* seen(D, back) {
   // What the glass gives back: her in her coat, from outside (Finn, 2026-12-29: "She should see her reflection in the other scenes too. Because it's the window"), and the one inside, from inside.
   const theirs = who(BEA, ...step(-0.62, 0), p.face, { rest: 0 }), hers = who(HOME, ...step(0.72, 0), p.face + PI, { rest: 0 }), coat = thin(theirs, y0 + 1.385), cream = thin(hers); coat(0); cream(0);
   inn.see(pan); inn.g.visible = false; const e0 = at(5.0, 0.15), E = D.eyes({ x: e0.x, z: e0.z, face: D.toward(e0.x, e0.z, ...step(3.3, -1.35)), h: 1.66, pitch: -0.24, turn: [1.1, 0.6], fov: 56 }), arm = K.hand({ sleeve: 0x7a5230, skin: 0xe8bc98 }); K.eyes(E, 0.7); out.want.face = p.face + 0.4; out.see(E.at);
-  S.wide(false); S.title('June'); yield* S.fade(0, 0.8); yield* S.wait(0.9);
+  S.wide(false); S.title('Summer'); yield* S.fade(0, 0.8); yield* S.wait(0.9);
   const pod = put(solid([[B(0.03, 0.12, 0.03), 0x74a845, 0, 0.06, 0], [B(0.022, 0.1, 0.022), 0x5f9438, 0.014, 0.05, 0.02, 0, 0, 0.3]]), 4.25, -0.75, 0, 0.92); out.see(pod.position); yield* K.choose(E, arm, [{ words: W.pick, at: pod.position.clone().add(V(0, 0.08, 0)) }], { near: 0.92, follow: 0.7 }); S.title(''); yield* K.get(arm, E, pod, { up: 0.07, r: 0.012, secs: 0.5, reach: 0.4 }); sound.tone({ noise: true, freq: 1700, len: 0.05, vol: 0.05 });
   full.visible = true;
   // A lid goes on a pot, in there.

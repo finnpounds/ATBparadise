@@ -38,5 +38,11 @@ export const NEWS = [
   { id: 'parked', who: 'Ines', map: 'tutorial', in: ['carry'], say: ['Ines: Topcap’s been over Old Chainstay since April.', 'Ines: I’ve still got this letter.'] },
   { id: 'bill', who: 'Ines', map: 'tutorial', in: ['homeward'], say: ['Ines: I got that letter up to Topcap.', 'Ines: It was a bill.'] },
   { id: 'bath', who: 'Dee', map: 'tutorial', in: ['carry', 'homeward'], say: ['Dee: They gave the big fish a BATH?', 'Dee: I leave for one afternoon.'] },
+  // What has happened so far, said plainly by somebody who only saw it from outside (Finn, 2026-12-29: side quests should "explain the story a little more as it's getting complicated"). Each after the scene that shows it, never before.
+  { id: 'wren-skis', who: 'Tove', map: 'wheelhouse', in: ['slope'], if: c => !!c.noted('lifts'), say: ['Tove: Wren skied here every day last winter.', 'Tove: And then it was spring.'] },
+  { id: 'wren-twice', who: 'Dot', map: 'highflange', in: ['ball'], if: c => c.step === 'after', say: ['Dot: That yellow jacket was everywhere at last year’s fair.', 'Dot: Sometimes in two places.'] },
+  { id: 'wren-month', who: 'Ottoline', map: 'bridges', in: ['low'], if: c => c.step === 'after', say: ['Ottoline: Wren came for two days, last July.', 'Ottoline: She stayed a month.'] },
+  { id: 'wren-way', who: 'Hal', map: 'tutorial', in: ['carry'], say: ['Hal: That’s the last puddle there is.', 'Hal: If it goes, Wren can’t get home.'] },
+  { id: 'dry', who: 'Wilf', map: 'fourwinds', in: ['winds'], say: ['Wilf: First wind, then rain, then puddles.', 'Wilf: I do have a very dry cellar.'] },
   { id: 'kite', who: 'Pim', map: 'tutorial', in: ['homeward'], say: ['Pim: The paper fish is FLYING! I can see it from my ROOF!'] },
 ];

@@ -14,7 +14,7 @@ const arrow = (i, down) => { const s = down ? -1 : 1, y0 = Y[i] + 34, y1 = Y[i +
 // Somebody, standing at the edge of the water.
 const man = (x, y, coat, lead = LEAD) => [stroke([[x, y], [x + 14, y - 40], [x + 28, y]], lead, 6), stroke([[x + 14, y - 40], [x + 14, y - 84]], coat ?? lead, coat ? 20 : 7), stroke(Array.from({ length: 16 }, (_, i) => [x + 14 + 15 * Math.cos(i * 0.42), y - 108 + 15 * Math.sin(i * 0.42)]), lead, 6)];      // (your past self is fainter, and has no yellow jacket yet)
 const mid = (Y[0] + Y[1]) / 2 + 10, low = (Y[1] + Y[2]) / 2 + 10;
-// What is added, a piece at a time: chapters one and two; the glove, on Wrenchberg; chapters three and four (docs/story-islands.md, "The new shape"). Further back waits for chapter four: nobody has gone there or said a word of it before April.
+// What is added, a piece at a time: chapters one and two; the glove, on Wrenchberg; chapters three and four (docs/story-islands.md, "The new shape"). Further back waits for chapter four: nobody goes there before the fair.
 const ADDS = [
   [text(W.head, X, 110, 50, LEAD, 'center', 700), ...puddle(0), ...puddle(1), ...arrow(0, true), text(W.ride, 146, mid - 32, 36, IN, 'left')],
   [...W.left.map((l, i) => text(l, 146, mid + 8 + i * 38, 32, IN, 'left', 700)), ...arrow(0, false), ...[...W.home, ...W.dries].map((l, i) => text(l, 606, mid - 42 + i * 36, 31, HOME, 'right', 700))],

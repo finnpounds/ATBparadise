@@ -19,7 +19,7 @@ import { buildFor } from '../completes.js';
 import { water, SOMEBODY, BIKE } from '../water/kit.js';
 import { beside } from './dayoff.js';
 import { best } from './best.js';
-import { people, yours as island, three, board, note, noted, COAT, PEOPLE } from './kit.js';
+import { people, yours as island, three, board, note, noted, envelope, COAT, PEOPLE } from './kit.js';
 import { give } from './tools.js';
 import { FAIR as W, LEAVE4 } from './words.js';
 
@@ -161,7 +161,7 @@ export function steps(D, second = false) {
     shake = 1; sound.creak?.(1); S.par(S.shot([eye, a, 58], [eye.clone().add(V(0.6, 0, -0.6)), a, 54], 4)); yield* S.wait(0.8); yield* S.line(W.creak[0]); shake = 2.4; sound.creak?.(1); yield* S.line(W.creak[1]);
     shake = 0; const from = BALL.position.clone(), T = 1.35; S.par(S.shot([eye, a, 54], [eye, DOWN.clone().add(V(0, 0.6, 0)), 60], T)); for (let t = 0; t < T;) { t += yield; const k = clamp(t / T); BALL.position.set(lerp(from.x, DOWN.x, k), from.y + 1.2 * Math.sin(Math.min(1, k * 2.4) * PI) * (k < 0.42 ? 1 : 0) - (from.y - DOWN.y) * k * k, lerp(from.z, DOWN.z, k)); BALL.rotation.set(3 * k * k, 0.4 * k, 2.1 * k); BALL.updateMatrixWorld(true); }
     H.set('cup', { whole: false, going: false }); sound.clank(); sound.tone({ type: 'sine', freq: 62, to: 28, len: 0.9, vol: 0.3 }); sound.tone({ noise: true, freq: 300, len: 0.6, vol: 0.14 }); input.rumble(1, 1, 500); for (let t = 0; t < 0.7;) { t += yield; const k = 0.22 * (1 - t / 0.7); D.camera.position.y += k * Math.sin(t * 60) * 0.5; } yield* S.wait(0.5);
-    const dent = Q.hole(DENT); dent.size(0.05); Q.mirrored(DENT); const c = V(-50.2, cup.y + 2.4, -14.6), to = V(DENT.x, cup.y, DENT.z); S.par(S.shot([c, to, 50], [c.clone().lerp(to, 0.16), to, 48], 4.4)); sound.rain?.(1); for (let t = 0; t < 2.6;) { t += yield; dent.size(0.05 + 0.95 * ease(clamp(t / 2.6))); } yield* S.line(W.dent[0]); yield* S.line(W.dent[1]); yield* S.fade(1, 0.35); S.wide(false); you.leave();
+    const dent = Q.hole(DENT); dent.size(0.05); Q.mirrored(DENT); const c = V(-50.2, cup.y + 2.4, -14.6), to = V(DENT.x, cup.y, DENT.z); S.par(S.shot([c, to, 50], [c.clone().lerp(to, 0.16), to, 48], 4.4)); sound.rain?.(1); for (let t = 0; t < 2.6;) { t += yield; dent.size(0.05 + 0.95 * ease(clamp(t / 2.6))); } for (const l of W.dent) yield* S.line(l); yield* S.fade(1, 0.35); S.wide(false); you.leave();
     S.par(S.fade(0, 0.5)); yield* Q.into({ way: D.spread([[-37.6, 6], [-39, 0], [-41.6, -6.4], [-43.7, -12.6], [-45, -17], [DENT.x, DENT.z], [-50.8, -20.3], [-56, -23]]), H: dent, name: W.again, easy: 5, after: 0.05 }); D.hush(); yield* S.fade(1, 0.6);
   }
 
@@ -177,7 +177,7 @@ export function steps(D, second = false) {
     // On the station's forecourt, with the other one of her a little way off.
     const q = set(D, K, STATION, { exact: true, yaw: STATION.facing }), w = q.at(-0.6, 5.2), e = q.at(0.3, 3.2), F = D.folk(SOMEBODY, w.x, w.z, q.yaw + PI, { rest: 0 }), o = q.at(-5.2, 9.6), o2 = q.at(-6.5, 9.9), other = D.folk(SOMEBODY, o.x, o.z, q.yaw - PI / 2, { rest: 0 }), pal = folk('Edie', o2.x, o2.z, q.yaw + PI / 2), cast = { Wren: F, Edie: pal }; F.high = other.high = 0.99; other.see(face(pal)); pal.see(face(other)); other.want.talk = true;
     K.lean(q.v(1.8, 0, 4.4), q.yaw + 0.6, 0.05); const E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: -0.02, turn: [1.3, 0.6], fov: 52 }); K.eyes(E, 0.6); F.see(E.at); yield* S.fade(0, 0.5); yield* S.wait(0.5); yield* talk(E, cast, W.wren); F.see(face(other)); yield* K.turn(E, face(other), 0.8, 34); yield* S.wait(1.1); yield* S.line(W.two[0]); F.see(E.at); yield* K.turn(E, face(F), 0.7, 50); yield* talk(E, cast, W.two[1]); yield* S.wait(0.5);
-    yield* talk(E, cast, W.why); yield* S.wait(0.6); yield* talk(E, cast, W.letter); other.do?.('wave'); F.see(face(other)); yield* K.turn(E, face(other), 0.9, 30); murmur('Wren', W.stay[0]); yield* S.line(W.stay[0]); yield* S.wait(0.9); F.see(E.at); yield* K.turn(E, face(F), 0.8, 50); yield* talk(E, cast, W.stay[1]); yield* S.wait(0.6); yield* S.fade(1, 0.5);
+    yield* talk(E, cast, W.who); yield* S.wait(0.4); yield* talk(E, cast, W.why); yield* S.wait(0.6); yield* talk(E, cast, W.letter); { const { letter, hold } = envelope(D); yield* hold(E, K.hand(SKIN), letter(), W.give); } F.do('give'); sound.page(); yield* S.wait(0.8); yield* talk(E, cast, W.come); other.do?.('wave'); F.see(face(other)); yield* K.turn(E, face(other), 0.9, 30); murmur('Wren', W.stay[0]); yield* S.line(W.stay[0]); yield* S.wait(0.9); F.see(E.at); yield* K.turn(E, face(F), 0.8, 50); yield* talk(E, cast, W.stay[1]); yield* S.wait(0.6); yield* S.fade(1, 0.5);
   }
   // (Then her best day, and why it can't go on: best.js.)
   // The fair, from the square: a few bars of it, over and over, for as long as the step lasts.
