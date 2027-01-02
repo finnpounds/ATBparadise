@@ -5211,6 +5211,19 @@ if (OPEN.includes(MAP_ID)) {
     if (said.length < 3 || said.length > 30 || new Set(said).size !== said.length || G.tip(s, MAP_ID, 'Una') || G.hasTip(s, MAP_ID, 'Hetty')) bad.push(`${said.length} tips`);
     expect(!bad.length, `No Hurry's shop guide: ${bad.join('; ')}`);
   }
+  // What is in its boxes (hurry/loot.js), and in Story mode's on Little Ringham (year/boxes.js): the same places with real parts in them; the top two grades 1 in 8; nothing twice, nor on two islands; a part changed for one that suits has the same grade; and no frame nor anything of the top grades before Dana's bike.
+  {
+    const B = await import('./src/hurry/loot.js'), Y = await import('./src/year/boxes.js'), { gradeOf } = await import('./src/brands.js'), { suits } = await import('./src/drops.js'), L = await import('./src/hurry/leg.js'), bad = [], copy = () => structuredClone(world.STASHES), at = l => l.map(q => [q.x, q.z, q.condition, q.gear, q.kits, q.cloth, q.supply].join()).join('|'), real = q => PARTS[q.slot]?.some(p => p.id === q.id);
+    if (B.ISLES.includes(MAP_ID)) {
+      const l = copy(), had = at(l); B.deal(MAP_ID, l, MAP_ID === 'ridgegap' ? L.HOME.pile : L.DAWNS[MAP_ID].ends); const ps = l.filter(B.isPart), base = q => { const p = PARTS[q.slot].find(o => o.id === q.id); return p.base ?? p.id; }, top = ps.filter(q => gradeOf(q.id) > 2).length / ps.length;
+      if (at(l) !== had) bad.push('a find moved'); for (const q of ps) if (!real(q)) bad.push(`no such part: ${q.slot} ${q.id}`); else if (!q.id.startsWith('collab') && B.homeOf(PARTS[q.slot].find(p => p.id === base(q)), q.slot) !== MAP_ID) bad.push(`${q.id} belongs to another island`);
+      if (!bad.length) { if (top < 0.11 || top > 0.14) bad.push(`${(top * 100).toFixed(0)} in 100 are the top two grades`); if (new Set(ps.map(base)).size !== ps.length) bad.push('something is in two boxes'); }
+      const bike = L.firstBike(L.FRAMES[0].id), none = () => false, good = q => suits([bike], q.slot, q.id, none), pair = ps.filter(q => q.slot !== 'frame').slice(0, 40).map((q, i, a) => a.slice(i * 2, i * 2 + 2)).filter(q => q.length), got = pair.map(q => B.suited(q, [bike], none));
+      got.forEach((l, i) => l.forEach((q, k) => { if (gradeOf(q.id) !== gradeOf(pair[i][k].id) || !real(q)) bad.push(`${pair[i][k].id} became ${q.id}`); })); const some = got.filter(l => l.some(good)).length; if (some < got.length * 0.9) bad.push(`only ${some} boxes of ${got.length} have something for your bike`);
+    }
+    if (MAP_ID === 'tutorial') { const l = copy(), had = at(l); Y.calm(l); if (at(l) !== had) bad.push('a find moved on Little Ringham'); for (const q of l) if (q.slot && !q.gear && (!real(q) || q.slot === 'frame' || gradeOf(q.id) > Y.MOST)) bad.push(`${q.id} lies about on Little Ringham`); }
+    expect(!bad.length, `what is in the boxes of the stories: ${bad.slice(0, 6).join('; ')}`);
+  }
   // Its first leg (hurry/leg.js): every bike in it goes together, whichever frame and three things you pick; it can be begun, borrowed from and given back; and everybody stands on dry land you can get to.
   {
     const L = await import('./src/hurry/leg.js'), { CLOTHES } = await import('./src/apparel.js'), { why } = await import('./src/catalogue.js'), bad = [];
