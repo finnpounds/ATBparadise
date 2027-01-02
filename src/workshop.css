@@ -27,6 +27,7 @@
 #workshop .legend button.lit { color: #ffc95e; }
 #workshop .legend button.go { padding: 9px 20px 9px 14px; background: var(--red); color: #fff; font: 900 italic 18px/1 var(--decal); letter-spacing: .02em; text-transform: uppercase; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 #workshop .legend button.go:hover { background: #d64c33; }
+#workshop[data-tab=book] .tabs > span { visibility: hidden; }      /* the Book's records: no other tab to go to */
 #workshop .tabs { position: absolute; left: 0; right: 0; top: 0; height: var(--top); box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: #1f140d; z-index: 2; }
 #workshop nav { flex: 1; height: 100%; display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; }
 #workshop nav button { flex: none; height: 34px; border: 0; border-radius: 0; padding: 0 20px; color: var(--faint); font: 900 italic 21px/1 var(--decal); letter-spacing: .02em; text-transform: uppercase; }
@@ -98,6 +99,10 @@
 #workshop li.tile button { position: absolute; top: 6px; right: 6px; float: none; margin: 0; font-size: 12.5px; padding: 3px 8px; }
 #workshop li.tile button:not(.price) { background: var(--paper); }
 #workshop li.tile:not([data-complete], [data-spool]) button.price { top: 0; right: 0; padding: 4px 8px 5px; border: 0; border-radius: 0 4px 0 6px; }   /* a price tab in the corner */
+/* Held down to sell: the price, and its name on the bar, fill up in red over as long as it takes (SELL_HOLD in workshop.js). */
+#workshop li.holding button.price, #workshop.holding .legend [data-do=act] { background-image: linear-gradient(var(--red), var(--red)); background-repeat: no-repeat; animation: sellhold .55s linear both; }
+@keyframes sellhold { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
+#workshop li:is([data-sell], [data-selldupe]) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #workshop li.tile button + button { top: 38px; }   /* a second button under the first, not over it */
 #workshop li.tile button + button + button { top: 70px; }   /* and a third under that */
 #workshop li.tile:is([data-complete], [data-spool]) button { position: static; width: 100%; margin-top: 3px; }   /* two buttons (a complete bike, housing off the spool) stand under its words, clear of the picture */
@@ -177,7 +182,7 @@
 /* The ride numbers: a bar each, and what the part you are on would change. */
 #workshop dl { position: absolute; right: 24px; bottom: calc(var(--foot) + 22px); width: 212px; box-sizing: border-box; margin: 0; font-size: 14.5px; text-shadow: 0 1px 6px rgba(24, 15, 9, .7); }
 #workshop:is(.offbike, .alone) dl { display: none; }
-#workshop.alone:has(.card:not([hidden])) header { display: none; }   /* a part by itself: its card names it */
+#workshop:is(.alone:has(.card:not([hidden])), .unnamed:not(.round)) header { display: none; }   /* a part by itself: its card names it */
 #workshop dl div { position: relative; display: flex; align-items: baseline; gap: 6px; padding: 4px 0 7px; }
 #workshop dl div.ttl { padding: 0 0 3px; font: 900 italic 20px/1.1 var(--decal); text-transform: uppercase; }
 #workshop dl .ttl button { margin: 0 -8px 0 auto; padding: 3px 8px; border: 0; color: var(--faint); font: 600 14px/1 var(--print); text-transform: none; }
@@ -219,6 +224,8 @@
 #workshop .around em { display: block; font: 800 14px/1.2 var(--print); color: var(--no); }
 #workshop .around b { display: block; margin-top: 1px; font: 900 italic 29px/.98 var(--decal); text-transform: uppercase; }
 #workshop .around .specs { font-size: 14.5px; margin-top: 7px; }
+#workshop .around em.new { display: inline-block; margin: 0 0 5px -3px; padding: 4px 12px 4px 9px; background: var(--red); color: #fff; font: 900 italic 14px/1 var(--decal); letter-spacing: .02em; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+#workshop .around .specs.up { color: #2f6b34; } #workshop .around .specs.down { color: var(--no); }
 #workshop .around small { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 15px; font-weight: 800; }
 
 @media (max-width: 1099px) { #workshop dl { display: none; } #workshop .card { right: 20px; } }
@@ -260,7 +267,7 @@
   #workshop .chip strong { font-size: 18px; padding: 6px 12px; }
   #workshop .around .string { display: none; }
   #workshop .around button { left: 12px; top: auto; bottom: calc(var(--foot) + 10px); max-width: 34vw; padding: 8px 14px 9px 28px; }
-  #workshop .around b { font-size: 19px; } #workshop .around .specs { display: none; } #workshop .around small, #workshop .around em { font-size: 12.5px; margin-top: 3px; }
+  #workshop .around b { font-size: 19px; } #workshop .around .specs:not(.up, .down) { display: none; } #workshop .around small, #workshop .around em { font-size: 12.5px; margin-top: 3px; }
 }
 @media (prefers-reduced-motion: reduce) { #workshop aside, #workshop li.tile { animation: none !important; transition: none; } }
 

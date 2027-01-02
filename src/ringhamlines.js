@@ -65,7 +65,7 @@ export const LINES = {
     before: { signs: 'I’d race you, but nobody knows where the loop ends. I’ve been finishing wherever I’m tired.' },
     subject: ['Corners are about where you look. Snacks are about where you keep them. Jersey pocket, left.'],
     likes: [['Dee', 'Dee can catch that ball on that stick. I can’t even catch the bus. There isn’t a bus.'], [null, 'I had words with whoever I raced last. Then we had chips. It’s fine.']],
-    bike: [[['tyres'], 'New tyres! They’ll be fast for a week and then they’ll be yours.']],
+    bike: [[['tyres'], 'New tires! They’ll be fast for a week and then they’ll be yours.']],
   },
   Walt: {
     first: 'Walt. Don’t shake, I’ve been tying flies.',

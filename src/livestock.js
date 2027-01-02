@@ -269,14 +269,17 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
     steed: () => { const c = steeds.get('me'); return c && !c.gone ? c : null; }, flare: (at, n, v) => fire.ring(at, n, v), glow: (dark, now) => fire.glow(dark, now),
     befriend(c) { strays.delete(c); Object.assign(c, { pal: PAL, stray: true, f: null, munch: 2.4, state: 'look', still: 0 }); pals.add(c); }, isPal: c => pals.has(c), herds, pack, friend,
     // The catch (main.js horseUnder): the horse that comes. One that is your friend, else your steed (if it is yours to call), else the nearest there is on the island; null with none.
-    catcher(x, z, steed, own = false, idle = false) {      // idle: not one stood somewhere for you already (main.js spare)
-      const near = l => l.filter(c => !c.small && !c.ridden && !c.lost && !c.gone && !(idle && c.spare)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], pal = near([...pals].filter(c => !own || c.own)); if (pal) return pal;
+    catcher(x, z, steed, own = false, idle = null) {      // idle(c): only one that has nothing else to do (main.js spare), from the next field if the nearest has none
+      const near = l => l.filter(c => !c.small && !c.ridden && !c.lost && !c.gone && !(idle && !idle(c))).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], pal = near([...pals].filter(c => !own || c.own)); if (pal) return pal;
       if (own) return near(herds.filter(h => h.of && h.beasts).flatMap(h => h.beasts)) ?? null;
       if (steed) { const c = steedOf('me', x, z, 0); return c.ridden ? null : c; }
-      const at = h => h.kind === 'horse' && !h.of ? Math.hypot(h.x - x, h.z - z) : Infinity, h = herds.reduce((a, b) => at(b) < at(a) ? b : a, herds[0]); if (!h || at(h) === Infinity) return null;
-      if (!h.beasts) { wake(h); if (!h.shown) for (const c of h.beasts) c.g.visible = false; }
-      return near(h.beasts) ?? null;
+      const at = h => h.kind === 'horse' && !h.of ? Math.hypot(h.x - x, h.z - z) : Infinity, up = h => { if (!h.beasts) { wake(h); if (!h.shown) for (const c of h.beasts) c.g.visible = false; } return near(h.beasts) ?? null; };
+      if (idle) { for (const h of herds.filter(h => at(h) < Infinity).sort((a, b) => at(a) - at(b))) { const c = up(h); if (c) return c; } return null; }
+      const h = herds.reduce((a, b) => at(b) < at(a) ? b : a, herds[0]); if (!h || at(h) === Infinity) return null;
+      return up(h);
     },
+    // Is the one stood somewhere for you still there, or under somebody? Left 130 m behind it goes home (straying), and a horse mission may have it (lose).
+    waits: (c, who) => c.spare === who && (c.ridden || c.stray && !c.lost),
     // For horseback.js. The grown horse nearest (x, z) within reach of somebody standing there; one taken out to be ridden; and put down again where it was got off (home: or sent home).
     horseNear(x, z, y, reach = 3) {
       let best = null, far = reach; for (const h of herds) if (h.kind === 'horse' && h.beasts) for (const c of h.beasts) { if (c.small || c.ridden || c.gone || c.state === 'run') continue; const d = Math.hypot(c.x - x, c.z - z); if (d < far && (y === undefined || Math.abs(c.y - y) < 1.2)) { best = c; far = d; } }
@@ -293,7 +296,7 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
     nameOf, lose(hi, i, p) {
       const h = herds[hi]; if (!h.beasts) { wake(h); if (!h.shown) for (const c of h.beasts) c.g.visible = false; }
       const c = h.beasts[i]; if (c.ridden || pals.has(c)) return null;
-      c.lost = [p.x, p.z]; Object.assign(c, { x: p.x, z: p.z, y: world.height(p.x, p.z), yaw: p.yaw, state: 'look', t: 6, stray: true }); strays.add(c); return c;
+      c.lost = [p.x, p.z]; c.spare = false; Object.assign(c, { x: p.x, z: p.z, y: world.height(p.x, p.z), yaw: p.yaw, state: 'look', t: 6, stray: true }); strays.add(c); return c;
     },
     found(c) { c.lost = null; },
     horses: () => herds.flatMap(h => h.kind !== 'horse' || h.beasts?.[0].gone ? [] : h.beasts ? h.beasts.map(c => ({ x: c.x, z: c.z, name: c.name, away: Math.hypot(c.x - h.x, c.z - h.z) > 30, ridden: c.ridden, own: !!c.own })) : h.animals.map(([x, z], i) => ({ x, z, name: nameOf(h.hi, i) }))),

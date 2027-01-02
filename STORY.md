@@ -25,7 +25,7 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 | Walt | His spot on the bridge | It is the one place where nothing moves | `dusk.yours`, `bridge.deck` | It was a six |
 | Nell | Her boat out | She came in for bread in August | `bridge.deck` | Out |
 | Edie | The lifts going | Frank was the champion, three times, and there is snow | `slope.down` | Hears him |
-| Frank | One more run | It is snowing | `slope.fire` | Says "Go" |
+| Frank | One more run | It is snowing | `slope.fire` | Snow, and nobody gets up |
 | Ferris | His fire back | Without it he has nothing to do and no idea what month it is | `wren.fire` | Brings the fire |
 | Dee | One more catch, and somebody to teach | It is the best day there is, and she has a spare | `day.lift`, `march.cups` | Ninety-one |
 | Mo | To see it go IN | It goes IN | `march.throws` | "I make it forty" |
@@ -763,7 +763,7 @@ The puddle by the motor has no bottom for you, who said you’d fix it. It has f
 
 Heard: Edie.
 
-Sets up: the rule, seen before it is said (slope.glove).
+Sets up: the rule, seen before it is said aloud (slope.glove).
 
 > **Edie:** Hear that? It wants to go.  
 > ▸ *Go up to it*  
@@ -1064,7 +1064,7 @@ Sets up: “Can we go again?” is the first thing you ask for that isn’t a to
 
 ### 62. One more `slope.fire`
 
-A fire at dusk, and one more run by lantern.
+A fire at dusk. Your legs are done, Frank wants one more, and it starts to snow.
 
 Heard: Ferris, Edie, Frank.
 
@@ -1072,31 +1072,29 @@ Heard: Ferris, Edie, Frank.
 > **You:** My legs don’t work.  
 > **Edie:** That’s how you know it was a good one.  
 > **Frank:** One more?  
-> ▸ *Light the lantern*  
 > **Frank:** It’s snowing.
 
 ### 63. Lost gloves `slope.glove`
 
-A tree of lost gloves. Wren’s is wet, with July under it. You drop it in and it comes back with a label: “Who’s this??”
+A tree of lost gloves, and a branch of it Wren said she’d fix and never did. So the puddle under it is hers, with July in it. You give her glove back. She has two on already: it comes up again with a label, “Who’s this??”, and you keep it. You tie up the branch, and the puddle goes.
 
 Heard: Edie.
 
-Sets up: things go both ways; why you can’t follow it in.
+Sets up: the rule about puddles, start to end; why you can’t follow her in.
 
 > **Edie:** People hang up the gloves they find.  
 > ▸ *Take the yellow one*  
 > **Edie:** That was Wren’s.  
-> **You:** It’s wet. Everything else is frozen.  
-> **You:** It’s July in there.  
-> ▸ *Drop it in*  
-> ▸ *Fish it out*  
-> ▸ *Keep it*  
-> **Edie:** That’s Wren’s writing.  
-> ▸ *Reach in*  
-> **You:** There’s a bottom to it.  
-> **Edie:** Did you say you’d fix something here?  
-> **You:** I fixed it.  
-> **Edie:** Then it’s only a puddle.
+> **You:** There she is. In July.  
+> **Edie:** She said she’d fix this branch.  
+> **You:** So it’s her puddle. Only she can get in.  
+> ▸ *Give it back*  
+> ▸ *Pick it up*  
+> ▸ *Keep the glove*  
+> **You:** She hasn’t lost hers yet.  
+> **You:** I’ll hang on to it for her.  
+> ▸ *Tie up the branch*  
+> **Edie:** And there goes the puddle.
 
 ### 64. Between scenes `slope.rest`
 
@@ -1107,7 +1105,7 @@ To the telephone.
 
 ### 65. In July `slope.ring`
 
-Hal saw that glove in July. So it had already happened.
+Wren told Hal about that glove in July. So it had already happened.
 
 Heard: Hal.
 
@@ -1116,7 +1114,7 @@ Sets up: nothing you do in there changes anything: it already did.
 > **Hal:** Station.  
 > **You:** I dropped Wren’s glove in a puddle. She sent it back.  
 > **Hal:** That was YOU?  
-> **Hal:** She showed me that glove in July.  
+> **Hal:** She told me about that glove in July.  
 > ▸ *Write it down*  
 > **You:** So it had already happened.  
 > **Hal:** And she never knew who it was.  
@@ -1172,7 +1170,7 @@ You ride on two inches of water, with last August’s street party lit up in it,
 
 ### 70. The other glove `thaw.two`
 
-Wren looks down. You hold up her glove, and she is wearing the other one. Somebody calls and she goes.
+Wren looks down. You hold up the glove you kept, and she is wearing the other one. Somebody calls and she goes.
 
 Pays off: slope.glove
 
@@ -1305,8 +1303,11 @@ Pays off: book.walt
 
 Emil on the back, through the puddle by the Mill Pond.
 
+Heard: Emil.
+
 > ◎ The puddle by the Mill Pond  
-> ▸ *Hop, with the umbrella up*
+> ▸ *Hop, with the umbrella up*  
+> **Emil:** There she goes.
 
 ### 79. Something about Emil `soup.lake`
 
@@ -1467,7 +1468,7 @@ Up to Topmount.
 
 ### 89. Sit down `march.sits`
 
-Down the first of the long road sitting on a longboard behind Dee.
+A few seconds down the long road sitting on a longboard behind Dee. Then Dee gives you the board.
 
 Heard: Dee.
 
@@ -1475,10 +1476,12 @@ Heard: Dee.
 > **Dee:** No.  
 > **Dee:** Sit down.  
 > **You:** How do I stop?  
-> **Dee:** It gets flat.  
+> **Dee:** Feet down.  
 > **Dee:** That’s the grass.  
 > **Dee:** Now stand up.  
 > **You:** On this?  
+> **Dee:** The board’s yours. I’ve got six.  
+> ▸ *Take the board*  
 > **Dee:** Further down. It’s not so steep.
 
 ### 90. Stand up `march.stands`

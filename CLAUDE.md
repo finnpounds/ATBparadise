@@ -44,7 +44,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [riding](docs/riding.md), [skids](docs/skids-walls.md), [turning](docs/turning.md) | Handling, power, brakes, berms as ridden, rocks, logs, wind, carrying, strength. |
 | [tricks](docs/tricks.md) | Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes. |
 | [controls](docs/controls.md) | Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck. |
-| [screens](docs/screens.md) | Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units. |
+| [screens](docs/screens.md), [menus](docs/menus.md) | Objective line, cards, subtitles, maps, missions; pause, Book, selling, bag. First ride, parts. |
 | [archipelago](docs/archipelago.md) | The maps, names, how they join up, one bike on all. |
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
 | [other-islands](docs/other-islands.md) | [Wrenchberg's water](docs/wrenchberg-water.md). |

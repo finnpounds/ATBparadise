@@ -31,7 +31,7 @@ export const DARES = {
     ['The Jawbones', 'W', 'Down the hatch', 'pace', { kmh: 22 * MPH }, 'In one end and out the other.'],
     ['The Knob Windpump', 'W', 'Make the vanes turn', 'pace', { kmh: 22 * MPH }, 'They creaked round half a turn after you.'],
     ['Sea Lion Bench', 'W', 'Wake the sea lions', 'pace', { kmh: 22 * MPH }, 'One of them barked.'],
-    ['The Fire Road Pump', 'W', 'One tyre off the ground', 'trick', { tricks: ['manual', 'wheelie'] }, 'Half the tyres to pump.'],
+    ['The Fire Road Pump', 'W', 'One tire off the ground', 'trick', { tricks: ['manual', 'wheelie'] }, 'Half the tires to pump.'],
     ['Coyote Cairn', 'W', 'Coyote air', 'trick', { tricks: ['180', '360', 'halfcab'] }, 'He would have hung there a second and looked down.'],
     ['The Mill Wheel Anchor', 'W', 'Weigh anchor', 'trick', { tricks: ['manual', 'wheelie'] }, 'Anchors aweigh.'],
     ["The Wood's Piano", 'W', 'Grace note', 'pace', { kmh: 22 * MPH }, 'Middle C is still missing. Nobody could have heard it anyway.'],

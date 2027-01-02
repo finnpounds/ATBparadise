@@ -2,7 +2,7 @@
 // race set, louder the harder they are dragged), a slide glove's puck, a shoe dragged, a push, the hook-up, a fall. Made here from noise; the rolling and the scrub of
 // a slide are recordings Finn had ChatGPT make (recorded.js), over the noise, which stands in until they have loaded.
 // Kept gentle, as the bike's riding sounds are (Finn, 2026-12-22: a sound to have under your own music). Nothing has been heard by Finn: levels are measured only.
-import { context, fed } from './soundwake.js';
+import { context, fed, speakers } from './soundwake.js';
 import { ONCE, take, fetchTakes, createPlaces } from './recorded.js';
 
 export function createBoardSound() {
@@ -14,7 +14,7 @@ export function createBoardSound() {
     out = ac.createGain(); out.gain.value = 0.5;
     const squash = ac.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 4;
     meter = ac.createAnalyser(); meter.fftSize = 2048;
-    out.connect(squash); squash.connect(meter); meter.connect(ac.destination);
+    out.connect(squash); squash.connect(meter); meter.connect(speakers());
     noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
     const d = noise.getChannelData(0);
     let last = 0;

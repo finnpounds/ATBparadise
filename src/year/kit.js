@@ -111,7 +111,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
   window.yearMissions = () => D.apart ? D.sideJobs?.() ?? [] : [...jobs(), ...D.post ? [D.post] : [], ...findMission(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   // And where each of those stands in the world, for the marks over them (sidemarks.js) and the button there: also what nobody has told you of yet (`quiet`), which is on no list or map and shows only from close by.
-  const sides = () => [...D.apart ? [] : jobs().filter(m => m.group !== 'Story'), ...D.sideJobs?.() ?? [], ...D.apart ? [] : D.untold?.() ?? []].filter(m => m.at && !m.id.startsWith('grow:'));
+  const sides = () => [...D.apart ? [] : jobs().filter(m => m.group !== 'Story'), ...D.sideJobs?.() ?? [], ...D.apart ? [] : D.untold?.() ?? [], ...D.apart ? [] : window.mountGames?.ring?.side() ?? []].filter(m => m.at && !m.id.startsWith('grow:'));
   phoneThere(D);
   let at0 = -1, were = []; const cached = () => { const t = performance.now(); if (t - at0 > 120) { at0 = t; were = sides(); } return were; };
   window.yearSides = () => D.S.quiet ? cached() : []; D.sidesAt = cached; D.S.later(() => { D.sidesAt = null; });

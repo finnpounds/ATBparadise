@@ -213,17 +213,18 @@ export const SLOPE = {
   chair: ['Frank: Wren skied this one backward.'], what: ['Edie: WHAT DID HE SAY?', 'HE SAID WREN SKIED IT BACKWARD!', 'Edie: HE TAUGHT HER THAT!'], end: ['Frank: She’ll want those back.'],
   top: ['Edie: Follow Frank.'], way: ['Edie: Did I say he was the champion?', 'Edie: Three times!'], wait: 'Edie: He’ll wait. He’s had practice.',
   goal: 'Follow Frank down', bottom: ['Edie: Look at you! You’re covered in it!', 'Can we go again?'],
-  fire: ['Ferris: I brought the fire.'], legs: ['My legs don’t work.', 'Edie: That’s how you know it was a good one.', 'Frank: One more?'], light: 'Light the lantern', snow: ['Frank: It’s snowing.'],
+  fire: ['Ferris: I brought the fire.'], legs: ['My legs don’t work.', 'Edie: That’s how you know it was a good one.', 'Frank: One more?'], snow: ['Frank: It’s snowing.'],
   list: n => `All ${n} lifts, done`, book: 'So far: you only get in if you said you’d fix it, you come home the way you went, and what you’re holding comes with you', shop: ['Skis are by any of the lifts. Mind Frank’s wax.', 'There’s a road out over the lakes. We ran out of land.'],
 };
 export const GLOVE = {
-  tree: ['Edie: People hang up the gloves they find.'], take: 'Take the yellow one', wrens: ['Edie: That was Wren’s.', 'It’s wet. Everything else is frozen.'], look: ['It’s July in there.'], drop: 'Drop it in', back: 'Fish it out',
-  tag: ['Who’s', 'this??'], keep: 'Keep it', hand: ['Edie: That’s Wren’s writing.'], reach: 'Reach in', only: ['There’s a bottom to it.', 'Edie: Did you say you’d fix something here?', 'I fixed it.', 'Edie: Then it’s only a puddle.'],
+  tree: ['Edie: People hang up the gloves they find.'], take: 'Take the yellow one', wrens: ['Edie: That was Wren’s.'], look: ['There she is. In July.'],
+  why: ['Edie: She said she’d fix this branch.', 'So it’s her puddle. Only she can get in.'], drop: 'Give it back',
+  back: 'Pick it up', tag: ['Who’s', 'this??'], keep: 'Keep the glove', both: ['She hasn’t lost hers yet.', 'I’ll hang on to it for her.'], tie: 'Tie up the branch', gone: ['Edie: And there goes the puddle.'],
   goal: 'Ring Hal from the station', at: 'use the phone', note: 'Hal knew Wren. Tell him about the glove', say: 'Hal should hear about this. There’s a phone at the station.',
 };
 // ---- And Hal, by phone: what happened, what it means, what next. ----
 export const JULY = {
-  hello: ['Hal: Station.', 'I dropped Wren’s glove in a puddle. She sent it back.', 'Hal: That was YOU?', 'Hal: She showed me that glove in July.'],
+  hello: ['Hal: Station.', 'I dropped Wren’s glove in a puddle. She sent it back.', 'Hal: That was YOU?', 'Hal: She told me about that glove in July.'],
   so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: Go and see if she’s all right.'],
 };
 export const BED = { goal: 'Go to bed', at: 'go to bed', light: 'Go in by the fire', in: 'go in by the fire', say: 'The co-op house is a long way down. Edie lent me a cabin. It’s getting warm out.', note: 'The cabin by the fire is yours. It’s getting warm out' };

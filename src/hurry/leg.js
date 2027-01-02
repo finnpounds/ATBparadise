@@ -10,6 +10,7 @@ import * as three from './leg3.js';
 import * as four from './leg4.js';
 import * as five from './leg5.js';
 import * as ready from './ready.js';
+import * as crew from './crew.js';
 import { WORKSHOPS, GARAGE } from '../world.js';
 
 export const FOLK = {
@@ -19,7 +20,7 @@ export const FOLK = {
   Odie: { kit: kit({ top: 'tee-sky', bottoms: 'jorts-black' }), look: look({ skin: 5, hairColor: 'black', height: 174 }) },
   Lorna: { kit: kit({ top: 'tee-cream', bottoms: 'cords' }), look: look({ skin: 3, hair: 'bun', hairColor: 'brown', height: 168 }) },
   Wes: { kit: kit({ top: 'wool-sweater', bottoms: 'cords' }), look: look({ skin: 2, hairColor: 'brown', beard: 'full', height: 180 }) },
-  ...two.FOLK2, ...three.FOLK3, ...four.FOLK4, ...five.FOLK5,
+  ...two.FOLK2, ...three.FOLK3, ...four.FOLK4, ...five.FOLK5, ...crew.FOLK6,
   Tobin: { kit: kit({ top: 'wool-sweater', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 4, hairColor: 'black', height: 177 }) },
 };
 
@@ -135,10 +136,10 @@ const at = (H, s) => STEPS.indexOf(H.step) >= STEPS.indexOf(s);
 export const fresh = () => ({ step: 'frame', picks: [], jobs: {}, dead: {}, lent: null, mine: null });
 export function begin(state) {
   if (state.hurry) return false;
-  state.hurry = fresh(); state.build = firstBike(FRAMES[0].id);
+  state.hurry = { ...fresh(), lost: 'gone' }; state.build = firstBike(FRAMES[0].id);
   for (const o of Object.values(state.owned)) for (const id in o) delete o[id];      // emptied where they are: the housings share one pile, and the bags
   for (const s in state.owned) if (PARTS[s]?.some(p => p.id === state.build[s]) && state.build[s] !== 'none') state.owned[s][state.build[s]] = 0.6;
-  state.caps = 15; state.clock = 10; state.year = 6.6;           // a dry morning in September
+  state.caps = 0; state.clock = 10; state.year = 6.6;           // a dry morning in September
   return true;
 }
 export function pickFrame(state, id) {
@@ -164,16 +165,19 @@ export function finish(H, id) { if (H.jobs[id] === 'done') return false; H.jobs[
 export function borrow(state, who) { const H = state.hurry; H.mine = structuredClone(state.build); H.lent = who; state.build = structuredClone(bikeOf(H, who).build); }
 export function giveBack(state) { const H = state.hurry; if (!H.lent) return null; const who = H.lent; state.build = H.mine; H.mine = H.lent = null; return who; }
 export const nameOf = (s, id) => title(PARTS[s].find(p => p.id === id));
+// Where Bix and Hetty stand in a town.
+const townOf = map => map === 'ridgegap' ? HOME : Object.fromEntries(['Bix', 'Hetty'].map((w, i) => [w, { x: DAWNS[map]?.there[i][0], z: DAWNS[map]?.there[i][1] }]));
 // The line at the top: { goal, progress, target }.
 export function goal(state, map) {
   const H = state.hurry, at = p => ({ x: p.x, z: p.z }), g = (goal, target, progress = '') => ({ goal, progress, target });
-  const on = JOBS.find(j => H.jobs[j.id] === 'on'), on2 = LATER.find(j => j.map === map && H.jobs[j.id] === 'on');
+  const on = JOBS.find(j => H.jobs[j.id] === 'on'), on2 = LATER.find(j => j.map === map && H.jobs[j.id] === 'on'), c = crew.aim(H, map, townOf(map));
   if (map === 'ridgegap' && STEPS.indexOf(H.step) < STEPS.indexOf('wake5')) {
     if (H.step === 'frame') return g('Pick a frame out of the pile', at(HOME.pile));
     if (H.step === 'pile') return g('Pick three things off the pile', at(HOME.pile), ` (${H.picks.length}/${PICKS})`);
     if (H.step === 'plan') return g('Ask Hetty what the plan is', at(HOME.Hetty));
     if (on) return g(on.title, at(on.to ?? on.at));
     if (H.step === 'town' && H.lap === 'ask') return g('Round the block with Bix and Hetty', at(HOME.Hetty));
+    if (c) return g(c.goal, at(c), c.progress);
     if (H.step === 'town' && ready.goal(state)) { const r = ready.goal(state), W = WORKSHOPS.filter(w => w.kind).sort((a, b) => Math.hypot(a.x - HOME.pile.x, a.z - HOME.pile.z) - Math.hypot(b.x - HOME.pile.x, b.z - HOME.pile.z))[0]; return { ...g(r.goal, W && at(W), r.progress), note: r.note }; }
     if (H.step === 'town') return g('When you feel like it: camp at the fire tower', at(CAMP));
     if (H.step === 'camp') return g('Sit down at the fire', at(CAMP));
@@ -183,6 +187,7 @@ export function goal(state, map) {
   const D = DAWNS[map], N = NIGHTS[map]; if (H.step === 'done5' && map === 'ridgegap') { const a = five.aim(H); return g(a.goal, at(a), a.progress); } if (D && D.steps.slice(0, 2).includes(H.step)) return g(D.goal, D.ends);
   if (on2) { const a = aim(on2, H); return g(a.goal, at(a), a.progress); }
   if (HOUSE[map] && H.step === D.steps[2] && H.house && !H.house[map]) return { ...g('Look in at the co-op house', at(GARAGE)), note: 'A bed, a stand, and all your bikes. There’s one on every island.' };
+  if (c) return g(c.goal, at(c), c.progress);
   if (!N) return null;
   const n = N.steps.indexOf(H.step), C = N.camp;
   return n === 0 ? g(N.goal, at(C)) : n === 1 ? g('Sit down at the fire', at(C)) : n === 2 ? g('Go to sleep when you like', at(C)) : null;
@@ -192,5 +197,12 @@ export function missions(state, map) {
   if (g) out.push({ id: 'hurry', group: 'No Hurry', title: `${g.goal}${g.progress}`, note: g.note ?? '', at: g.target });
   if (map === 'ridgegap' && STEPS.indexOf(H.step) >= 3) for (const j of JOBS) if (H.jobs[j.id] !== 'done') { const on = H.jobs[j.id] === 'on'; if (!on || g?.goal !== j.title) out.push({ id: `hurry:${j.id}`, group: 'Jobs', title: on ? j.title : j.near, note: `${[j.pay].flat()[0]} caps`, at: on ? j.to ?? j.at : j.at }); }
   if (at(H, { driftless: 'done', redwood: 'done3', highland: 'done4' }[map] ?? 'plan')) for (const j of LATER) if (j.map === map && H.jobs[j.id] !== 'done') { const a = aim(j, H); if (g?.goal !== a.goal) out.push({ id: `hurry:${j.id}`, group: 'Jobs', title: a.goal, note: `${j.pay} caps`, at: { x: a.x, z: a.z } }); }
+  // What Bix and Hetty have going, and the way on, whatever the line at the top is about.
+  const s = crew.schemeOn(map), N = NIGHTS[map];
+  if (s && crew.here(H, map)) {
+    if (H.jobs[s.id] !== 'done') { const on = H.jobs[s.id] === 'on', a = on ? crew.aim({ ...H, lost: null }, map, townOf(map)) : { ...townOf(map)[s.who], goal: s.near }; if (g?.goal !== a.goal) out.push({ id: `hurry:${s.id}`, group: 'Jobs', title: a.goal, note: `With ${s.both ? 'both of them' : s.who} · ${s.pay} caps`, at: { x: a.x, z: a.z } }); }
+    if (H.lost === 'gone' && map === crew.LOST.map && g?.goal !== crew.LOST.goal) out.push({ id: 'hurry:lost', group: 'No Hurry', title: crew.LOST.goal, note: '', at: { x: crew.LOST.x, z: crew.LOST.z } });
+    if (N && g?.goal !== N.goal) out.push({ id: 'hurry:on', group: 'No Hurry', title: N.goal, note: 'The way on, whenever you like', at: { x: N.camp.x, z: N.camp.z } });
+  }
   return out;
 }

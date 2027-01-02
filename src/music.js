@@ -8,7 +8,7 @@
 //   music.notice(dt, look)       what goes on round you, asked once a second (`noticing`): a tune as something begins, never while it lasts
 //   music.volume()               the settings changed
 //   music.tape(side)             the tape player: these, one after another, until music.tape(null); taping(): is it going
-import { context, awake } from './soundwake.js';
+import { context, awake, speakers } from './soundwake.js';
 
 // who: whose it is, by the name over their words. rest: seconds of no tune at all before this one may start. again: seconds before it is heard a second time.
 const PERSON = { rest: 90, again: 1500 }, SKY = { rest: 240, again: 1200, long: true }, TURN = { rest: 60, again: 900, long: true }, RIDE = { rest: 60, again: 1500 }, MOMENT = { rest: 20, again: 600 }, ISLAND = { rest: 10, again: 86400 };
@@ -50,7 +50,7 @@ export function began(was, is) {
   return null;
 }
 
-const LOUD = 0.6;                 // at the usual settings a tune comes to about -45 dBFS: under the radio on a crate (-41), over the tyres (-55). Not heard by ear.
+const LOUD = 0.6;                 // at the usual settings a tune comes to about -35 dBFS: under the radio on a crate (-31), over the tyres (-47). Not heard by ear.
 const LATE = 3;                   // seconds: one that took longer than this to fetch has missed its moment (a long one has no moment to miss, or not so soon)
 export function createMusic() {
   let settings = {}, clear = () => true, on = null, ended = -Infinity, asking = false, was = null, since = 0;
@@ -76,7 +76,7 @@ export function createMusic() {
     stop(0.4);
     const ctx = context(), g = ctx.createGain(), hi = ctx.createBiquadFilter(), lo = ctx.createBiquadFilter(), ear = ctx.createStereoPanner?.();
     hi.type = 'highpass'; hi.frequency.value = 160; lo.type = 'lowpass'; lo.frequency.value = 6500; g.gain.value = tapeLevel();
-    hi.connect(lo).connect(g); if (ear) { ear.pan.value = -0.45; g.connect(ear).connect(ctx.destination); } else g.connect(ctx.destination);
+    hi.connect(lo).connect(g); if (ear) { ear.pan.value = -0.45; g.connect(ear).connect(speakers()); } else g.connect(speakers());
     tape = { side, n: 0, into: hi, g, src: null }; nextTune(tape);
     return true;
   }
@@ -88,7 +88,7 @@ export function createMusic() {
     try {
       const ctx = context(), got = await fetch(`sounds/music/${id}.mp3`); if (!got.ok) return false;
       const b = await ctx.decodeAudioData(await got.arrayBuffer()); if (now() - t > (CUES[id].long ? 30 : LATE) || !awake() || !clear()) return false;
-      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = level(); src.connect(g).connect(ctx.destination);
+      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = level(); src.connect(g).connect(speakers());
       const mine = on = { id, src, g, ctx }; last[id] = now(); src.onended = () => { g.disconnect(); if (on === mine) { on = null; ended = now(); } }; src.start();
       return true;
     } catch { return false; }                                   // no such file, or no way to it: then there is no tune

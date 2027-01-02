@@ -8,7 +8,7 @@ export const MARCH = {
   key: ['Dee: Hand it over.', 'Dee: The hex key. It’s in your hand.'], give: 'Hand over the hex key', rule: ['Dee: You get it back at four.'],
   link: ['That lift’s got a bad link in it.', 'Mo: That’s just how it goes.'], disc: ['Mo: Throw it at the chains.', 'What happens if it goes in?', 'Mo: It goes IN.'], throw: 'Throw it',
   miss: ['Mo: That’s a good tree. Everybody hits that one.', 'Mo: Closer’s allowed.', 'Mo: Again!'], in: ['Mo: You’re smiling.', 'I’m squinting.'],
-  ball: ['One of the balls in there is bad. Hear it?', 'Dee: No.', 'Dee: Sit down.'], lean: 'Lean', stop: ['How do I stop?', 'Dee: It gets flat.'], grass: 'Dee: That’s the grass.',
+  ball: ['One of the balls in there is bad. Hear it?', 'Dee: No.', 'Dee: Sit down.'], lean: 'Lean', stop: ['How do I stop?', 'Dee: Feet down.'], grass: 'Dee: That’s the grass.',
   late: ['Dee: Ten to four.', 'It can’t be.'],
   mended: ['Wim: What did you mend?', 'Nothing.'], four: ['Four?', 'Wim: You kept looking at the ball.'], card: '4', back: ['Dee: Here. Your key.', 'I forgot you had it.'], train: ['Was that my train?', 'Mo: There’s always another.'],
   goal: 'Ring Hal from the station', at: 'use the phone', note: 'She isn’t here till May', say: 'Hal will want to know.',
@@ -17,7 +17,7 @@ export const MARCH = {
   home: { goal: 'Take the train home', take: 'take the train', note: 'There’s one puddle left', say: 'One puddle left, and it’s on your list.' },
   come: { goal: 'Ride over to Big Cup', note: 'It’s the big wooden cup you can see from the platform', say: 'It’s quiet here.', doing: 'Hal sent you on here' },
   east: { goal: 'Meet Mo at Chains', note: 'East, in the woods. There’s no hurry' }, up: { goal: 'Meet Dee at Topmount', note: 'The Summit Chair goes all the way up, and takes bikes', say: 'Dee’s up at the top. There’s a chair.' }, day: 'A day off. The hex key is with Dee till four',
-  stand: ['Dee: Now stand up.', 'On this?', 'Dee: Further down. It’s not so steep.'],
+  stand: ['Dee: Now stand up.', 'On this?'], board: 'Take the board', further: ['Dee: Further down. It’s not so steep.'],
   doing: 'A day off, done. The ball wants a lot of people, in May', shop: ['No ball, no fair. Two months to go.', 'The ball came down in November. I thought it was the door.'], book: 'So far: you come home the way you went, never catch your own eye, and a puddle dries up once what’s by it is mended',
 };
 // May on Old Chainstay, with the lake full (lake.js): Casper's two lines are July's as well.
