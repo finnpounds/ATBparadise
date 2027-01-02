@@ -104,6 +104,7 @@ export function createParaglide({ scene, state, sound, sky }) {
     return { ok: r.t >= FLIES, heading: r.heading, wind };
   }
   return {
+    can: from => look(from).ok,                      // afresh, for a press: say()'s answer can be a third of a second old
     // The words under the view with it in hand, worked out three times a second.
     say(from) {
       const now = performance.now() / 1000;

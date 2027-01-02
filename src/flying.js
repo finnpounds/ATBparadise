@@ -700,7 +700,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     // Another way of flying (planes.js) goes through here, so whatever asks whether you are in the air knows it of that too.
     craft(c) { craft = c; },
     mount, sky, on: () => !!f || !!run || !!hf || !!craft?.on(), frame: (dt, input, now) => craft?.on() ? craft.frame(dt, input, now) : hf ? heliFrame(dt, input) : frame(dt, input, now), smokeAt: () => smokeAt, here: () => craft?.on() ? null : here() ?? craft?.here() ?? null, world(dt, now) { step(dt, now); craft?.world(dt, now); },
-    jump, gliding: () => !!f || !!run,
+    jump, gliding: () => !!f || !!run, falling: () => !!f?.fall,
     abandon() { if (f || run) finish(true); if (hf) heliAway(); craft?.abandon(); },
     action() { if (craft?.on()) craft.action(); else if (hf) heliOut(); },
     hide() { cue.style.display = 'none'; craft?.hide(); }, show() { if (f || run || hf) cue.style.display = 'block'; craft?.show(); },
