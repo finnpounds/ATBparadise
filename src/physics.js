@@ -590,6 +590,12 @@ export function stepBike(b, input, dt, world) {
   // (On a controller the front shifts are on the d-pad, under the thumb that pedals with the stick.)
   // Off the ground there is no gear to change: the bumpers turn the bike instead, the right one a barspin, the left one a tailwhip, where there is the air for it.
   // One not learned yet (b.shut) leaves the bumper what it is on the ground, a gear.
+  // Pressed in the very frame of the hop, the bumper waits for the wheels to leave: it is for the air, not a gear (2027-01-01).
+  if (F.play && input.shift && b.grounded && (hop || b.hopping && b.vy > 0)) { b.shiftWait = input.shift; b.shiftIn = 0.1; }
+  if (b.shiftWait) {
+    input = { ...input, shift: 0 }; b.shiftIn -= dt;
+    if (!b.grounded || b.shiftIn <= 0) { input.shift = b.shiftWait; b.shiftWait = 0; }
+  }
   if (F.play && input.shift && !b.shut?.[input.shift > 0 ? 'bar' : 'tail'] && !b.grounded && (b.hopped || b.aloft > 0.25) && !b.looped) {
     const kind = input.shift > 0 ? 'bar' : 'tail', time = kind === 'bar' ? BAR_TIME : TAIL_TIME;
     if (b.twirl) b.twirlNext = kind;
