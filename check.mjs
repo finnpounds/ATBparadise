@@ -8209,6 +8209,12 @@ if (world.CITY) {
     expect(here > MANY * 0.7 && !walls && pace > 0.8, `students at ${x}, ${z}: ${here} of ${MANY}, ${walls} times in a wall, ${pace.toFixed(2)} m/s`);
     S.step(1 / 60, you, 2, true); you.x = 900; you.z = 900; S.step(1 / 60, you, 12, true); expect(!S.all.some(s => s.placed), 'students out in the country');
   }
+  // At the city's edge, and just outside it, only as many as there is room for (Finn, 2027-01-02: "lots of npcs accumulating here on the edge of the harvard boundary").
+  for (const [x, z, most] of [[432, -366, 22], [466, -395, 6], [481, -257, 4], [-354, 439, 9], [300, 687, 9]]) {
+    const S = createStudents({ CITY: world.CITY, blocked: world.blocked, rand }), you = { x, z, vx: 0, vz: 0 }; let here = 0, thick = 0;
+    for (let i = 0; i < 1800; i++) { S.step(1 / 60, you, 12, true); if (i % 300) continue; const on = S.all.filter(s => s.placed); here = Math.max(here, on.length); for (const a of on) thick = Math.max(thick, on.filter(b => Math.hypot(a.x - b.x, a.z - b.z) < 10).length); }
+    expect(here <= most && thick <= 10, `students at the city's edge, ${x}, ${z}: ${here} of them, ${thick} within 10 m of each other`);
+  }
   console.log(`Students on foot: ${said.join(', ')} of ${MANY} round four places.`);
 }
 
