@@ -1,7 +1,7 @@
 // How you move: on foot, dashing, by jetpack, wingsuit, canopy and hook, in the skiff and on the Manta. No drawing. The horse has rules of its own (robots/lib/horse.js).
 // Every number is a guess to be put right by feel.
 import { CRAFT, aloft, createPlane, poseOf, stepPlane as fly } from '../robots/lib/plane.js';
-import { groundAt, floorAt, terrain, slopeAt, blocked, inside, cast, inWater, on, DRAFTS, START, clamp, wrap, onIce, dropAt, weight } from './planet.js';
+import { ICE, groundAt, floorAt, terrain, slopeAt, blocked, inside, cast, inWater, on, DRAFTS, START, clamp, wrap, onIce, dropAt, weight } from './planet.js';
 import { railNear, railAt } from './ways.js';
 import { SLIDE, SWIM, REED, reedNear, sag } from './lands.js';
 
@@ -96,6 +96,8 @@ function perch(p, w, dt) {
 function slide(p, w, dt) {
   const [sx, sz] = slopeAt(p.x, p.z), v = Math.hypot(p.vx, p.vz), ux = v > 1 ? p.vx / v : w.dx, uz = v > 1 ? p.vz / v : w.dz, on = w.m * (w.dx * ux + w.dz * uz), side = w.m * (w.dz * ux - w.dx * uz), push = v < SLIDE.cruise || on < 0 ? SLIDE.push * on : 0, turn = SLIDE.carve * side; if (!p.slide) { p.slide = true; say(p, 'ice'); }
   p.vx += (-sx * SLIDE.hill + ux * push - uz * turn - p.vx * SLIDE.drag) * dt; p.vz += (-sz * SLIDE.hill + uz * push + ux * turn - p.vz * SLIDE.drag) * dt; const n = Math.hypot(p.vx, p.vz); if (n > SLIDE.most) { p.vx *= SLIDE.most / n; p.vz *= SLIDE.most / n; }
+  // The sides hold you in, more the further up them you are.
+  { const at = p.iceAt = onIce(p.x, p.z), a = ICE.pts[Math.floor(at)], b = ICE.pts[Math.ceil(at)], f = at % 1, cx = a[0] + (b[0] - a[0]) * f - p.x, cz = a[2] + (b[2] - a[2]) * f - p.z, d = Math.hypot(cx, cz), k = Math.max(0, d - 3.5) * 17 * dt / (d || 1); p.vx += cx * k; p.vz += cz * k; const out = -(p.vx * cx + p.vz * cz) / (d || 1); if (d > 6.5 && out > 0) { const q = Math.min(1, 9 * (d - 6.5) * dt) * out / d, v0 = Math.hypot(p.vx, p.vz); p.vx += cx * q; p.vz += cz * q; const s = v0 / (Math.hypot(p.vx, p.vz) || 1); p.vx *= s; p.vz *= s; } }
   p.bank += (clamp(-side * 0.5, -0.5, 0.5) - p.bank) * Math.min(1, 6 * dt); if (n > 0.8) p.heading = wrap(p.heading + clamp(wrap((w.face ?? Math.atan2(p.vx, p.vz)) - p.heading), -10 * dt, 10 * dt)); p.sprint = false;
 }
 function dashing(p, dt) { p.dash -= dt; p.vx = p.dx * DASH.speed; p.vz = p.dz * DASH.speed; if (!p.grounded) p.vy *= Math.exp(-6 * dt); if (p.dash <= 0) { p.vx = p.dx * p.keep; p.vz = p.dz * p.keep; } }
@@ -175,8 +177,8 @@ function go(p, dt) {
   if (!p.swim && p.y < -0.9 && g < -1.1 && p.vy <= 0 && !p.hook) { const hard = -p.vy; Object.assign(p, { swim: true, grounded: false, air: null, jumps: 0, tuckT: 0, dash: 0, sprint: false, jet: false }); p.vy = Math.max(p.vy, -5); say(p, 'splash', { hard }); }
   if (p.swim) { if (g > -0.95) { p.swim = false; p.y = Math.max(p.y, g); } else return; }
   // Off the ice where it falls away faster than you do: up you go, as fast as it was taking you up.
-  const up = was && p.slide ? (g - p.y) / dt : 0; if (was && p.slide && (p.climb ?? 0) - up > 8 && Math.hypot(p.vx, p.vz) > 11) { p.grounded = false; p.off = 0; p.jumps = 0; p.vy = Math.max(0, p.climb) * 1.15 + (p.climb > 4 ? 5 : 0); p.y += p.vy * dt; if (p.climb > 4) { p.sprung = true; say(p, 'kick'); } return; } p.climb = was && p.slide ? (p.climb ?? 0) + (clamp(up, -40, 40) - (p.climb ?? 0)) * Math.min(1, 30 * dt) : 0;
-  if (was) { if (g < p.y - 0.35 - 1.3 * gone) { p.grounded = false; p.off = 0; p.jumps = 0; p.vy = 0; if (p.rides) { p.vx += p.rides.vx; p.vz += p.rides.vz; p.rides = null; } } else { p.y = g; p.vy = 0; p.rides = rides; } }
+  const up = was && p.slide ? (g - p.y) / dt : 0; const end = p.iceAt > ICE.pts.length - 9; if (was && p.slide && end && p.climb > 5 && p.climb - up > 8 && Math.hypot(p.vx, p.vz) > 11) { p.grounded = false; p.off = 0; p.jumps = 0; p.vy = Math.min(24, p.climb * 1.15 + 5); p.y += p.vy * dt; p.sprung = true; say(p, 'kick'); return; } p.climb = was && p.slide ? (p.climb ?? 0) + (clamp(up, -40, 40) - (p.climb ?? 0)) * Math.min(1, 30 * dt) : 0;
+  if (was) { if (g < p.y - 0.35 - 1.3 * gone - (p.slide && !end && g > p.y - 3 && onIce(p.x, p.z) !== null ? 3 : 0)) { p.grounded = false; p.off = 0; p.jumps = 0; p.vy = 0; if (p.rides) { p.vx += p.rides.vx; p.vz += p.rides.vz; p.rides = null; } } else { p.y = g; p.vy = 0; p.rides = rides; } }
   else if (p.y <= g && p.vy <= 0.5) {
     const hard = -p.vy, v = Math.hypot(p.vx, p.vz); p.y = g; p.rides = rides; Object.assign(p, { grounded: true, jumps: 0, off: 0, tuckT: 0, jet: false, land: clamp(hard / 18, 0, 1), vy: 0, bank: 0 }); if (p.air) { p.sprint = v > 10; const k = Math.min(1, 16 / (v || 1)); p.vx *= k; p.vz *= k; } p.air = p.hook = null; say(p, 'land', { hard });
   }

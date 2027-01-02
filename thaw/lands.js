@@ -3,7 +3,7 @@
 import { ICE, DROPS, REEDS, DOORS, HUSH, TREE, TOWNS, movers, terrain, blocked, clamp, nearer, smooth } from './planet.js';
 
 const TAU = Math.PI * 2;
-export const SLIDE = { hill: 25, push: 9, cruise: 15, carve: 24, drag: 0.07, most: 50 };
+export const SLIDE = { hill: 25, push: 9, cruise: 15, carve: 24, drag: 0.07, most: 38 };
 export const SWIM = { speed: 17, burst: 31, out: 1.18 };
 // bend: how far back it can be pulled, as a share of its height; secs: to pull it all the way; soft, hard: how fast it throws you
 export const REED = { reach: 2.6, bend: 0.42, secs: 0.75, soft: 21, hard: 47 };

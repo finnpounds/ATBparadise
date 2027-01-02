@@ -77,14 +77,14 @@ export const inWater = (x, z) => terrain(x, z) < -0.35;
 export const ICE = { w: 9, pts: [] };
 function iceNear(x, z) { let best = 1e9, at = 0, over = 0; const P = ICE.pts; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], ux = b[0] - a[0], uz = b[2] - a[2], q = ((x - a[0]) * ux + (z - a[2]) * uz) / (ux * ux + uz * uz), t = clamp(q, 0, 1), d = Math.hypot(x - a[0] - ux * t, z - a[2] - uz * t); if (d < best) { best = d; at = i + t; over = i === 0 && q < 0 ? -1 : i === P.length - 2 && q > 1 ? 1 : 0; } } return { d: best, at, over }; }
 {
-  const K = [[-92, -398], [-140, -420], [-190, -395], [-200, -345], [-150, -320], [-110, -290], [-150, -262], [-210, -275], [-262, -240], [-255, -190], [-300, -150]], at = i => K[clamp(i, 0, K.length - 1)], P = ICE.pts;
+  const K = [[-92, -398], [-140, -420], [-190, -395], [-200, -345], [-158, -318], [-108, -308], [-98, -264], [-146, -248], [-208, -266], [-262, -240], [-255, -190], [-300, -150]], at = i => K[clamp(i, 0, K.length - 1)], P = ICE.pts;
   for (let i = 0; i < K.length - 1; i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], n = Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 3.4); for (let k = 0; k < n; k++) { const t = k / n, q = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); P.push([q(0), 0, q(1)]); } } P.push([-300, 0, -150]);
   for (const p of P) p[1] = terrain(p[0], p[2]); for (let i = 1; i < P.length; i++) P[i][1] = Math.max(Math.min(P[i][1], P[i - 1][1] - 0.15), 7 + 26 * (1 - i / P.length)); for (let q = 0; q < 160; q++) for (let i = 1; i < P.length - 1; i++) P[i][1] += ((P[i - 1][1] + P[i + 1][1]) / 2 - P[i][1]) * 0.6;
   const n = P.length; P[0][1] = P[1][1] = P[2][1]; const foot = P[n - 8][1]; for (let i = n - 8; i < n; i++) P[i][1] = foot + 7.5 * ((i - n + 8) / 7) ** 1.7;
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = i * CELL - HALF, z = j * CELL - HALF; if (x < -320 || x > -64 || z < -446 || z > -124) continue; const q = iceNear(x, z), k = j * W + i; if (q.d > 24) continue; const a = Math.floor(q.at), y = mix(P[a][1], P[Math.min(n - 1, a + 1)][1], q.at - a), end = smooth(n - 1, n - 9, q.at); H[k] = q.over ? mix(y, H[k], q.over > 0 ? smooth(1, 8, q.d) : smooth(9, 20, q.d)) : mix(y + (1.5 + 4 * end) * Math.min(1, q.d / ICE.w) ** 2 * smooth(0, 5, q.at), H[k], smooth(10, 21, q.d)); }
 }
 // How far along the ice you are (in points of it), or null off it.
-export function onIce(x, z) { if (x < -312 || x > -72 || z < -438 || z > -138) return null; const q = iceNear(x, z); return q.d < ICE.w + 0.5 && !q.over ? q.at : null; }
+export function onIce(x, z) { if (x < -312 || x > -72 || z < -438 || z > -138) return null; const q = iceNear(x, z); return q.d < ICE.w + 0.5 && !q.over && q.at > 4 ? q.at : null; }
 
 // ---- What stands on it, and floats over it ---- isle: a floating island (its top a floor); cyl: upright, round; box: turned by `rot`. top: may be stood on.
 export const solids = [], grid = new Map(), BIN = 16;
@@ -134,7 +134,7 @@ export const horseWorld = { HALF: 1e6, GRINDS: [], feetAt(y) { feet = y; }, surf
 const isle = (x, z, y, r, more) => addSolid({ k: 'isle', x, z, r, y1: y, y0: y - r * 1.35 - 2, ...more }), box = (x, z, hw, hd, y0, y1, rot = 0, more) => addSolid({ k: 'box', x, z, hw, hd, y0, y1, rot, ...more }), cyl = (x, z, r, y0, y1, more) => addSolid({ k: 'cyl', x, z, r, y0, y1, ...more });
 export const isles = [];
 {
-  const put = (...a) => isles.push(isle(...a)), rnd = dice(19);
+  const put = (x, z, y, r, more) => isles.push(isle(x, z, y, r, isles.length < 17 ? { lotus: true, ...more } : more)), rnd = dice(19);
   for (let i = 0; i < 17; i++) { const a = 0.4 + i * 0.52, r = 62 + 8 * Math.sin(i * 1.7); put(Math.cos(a) * r, Math.sin(a) * r, 9 + i * 5.4, 4.6 + 1.6 * Math.sin(i * 2.3)); }          // the stair over the lake, up to the garden
   put(-66, -72, 104, 42, { big: true, name: 'garden' }); put(-128, -98, 116, 13); put(-28, -128, 112, 10); put(-74, -84, 124, 11);
   for (const [x, z, y, r] of [[96, 268, 14, 6], [108, 252, 19, 5], [124, 244, 25, 7], [138, 258, 32, 5], [128, 274, 39, 6], [108, 280, 47, 11]]) put(x, z, y, r);              // a first few by the camp
