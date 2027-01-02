@@ -63,9 +63,9 @@ The rider the maps are laid out with (`LAID_WITH`) rides as before to the last d
 ## Skid 180
 
 - Finn, the same message: "you should be able to like skid 180 if you're skidding going straight with holding R2 and then whip the stick around".
-- Skidding straight an eighth of a second or more, over 6 mph, then the stick thrown past about three quarters to a side (`ROUND`, `b.round`): the back wheel comes all the way round in about 0.7 s, swings some 10° past and settles, and you roll on fakie, 15 mph in and 9 out. Id `skid180`.
+- Skidding straight 0.22 s or more (sooner, it takes over the kicked-out skid of 2026-12-19, and check.mjs fails), over 6 mph, then the stick thrown past about three quarters to a side (`ROUND`, `b.round`): the back wheel comes all the way round in about 0.7 s, swings some 10° past and settles, and you roll on fakie, 15 mph in and 9 out. Id `skid180`.
 - Held about 0.2 s it goes by itself; a shorter tap swings out a little and back. Steered over slowly, part way, or together with the brake, it is the skid turn it was. Whipped one way then the other, the last counts.
 - R2 still held doesn't start the half cab (`leverHeld`); pulled again it does, so the two make a 360. The lever is no brake for 0.9 s and the stick still over is no turn for 1 s; held back as well, it is a reverse manual. Hopped on the way round it is a spin. Not on a fixed gear.
-- Finn, having ridden the first one: "the skid 180 needs some fine tuning" (what was off wasn't said). Measured with thumb movements through `ridehands.js`: it never started with the stick 90% over, nor whipped within 0.25 s of R2; it stopped dead; and with the stick
-  still held it veered on round at once, as the rule against that was cleared in the step it was set. All four are changed above.
+- Finn, having ridden the first one: "the skid 180 needs some fine tuning" (what was off wasn't said). Measured with thumb movements through `ridehands.js`: it never started with the stick 90% over; it stopped dead; and with the stick
+  still held it veered on round at once, as the rule against that was cleared in the step it was set. All three are changed above.
 - Both: every number is a guess, not felt by Finn, not tried on a real controller.

@@ -82,9 +82,9 @@ const PLOUGH = { pull: 0.85, steep: 0.13, full: 0.28, from: 3.5, until: 2.2, dra
 // A skid 180 (Finn, the same message: "you should be able to like skid 180 if you're skidding going straight with holding R2 and then whip the stick around"). Skidding straight for `straight` s (the stick within `near`, the back
 // out less than `off` rad), then the stick thrown past `hard` within `soon` s: the back wheel comes all the way round (b.round, which way; b.roundAt, rad) and the bike rolls on fakie. Past `keep` rad it goes by itself; let go before that, it
 // swings back into the plain skid. Steered over more slowly, or not skidding straight first, it is the skid turn it always was. rest: s the stick, still held over from the whip, is no turn once round; rate: rad/s; drag: the share of the grip it costs, [always, sideways]. Guesses.
-// Tuned the next night (Finn, having ridden it: "the skid 180 needs some fine tuning"): a thumb that stops short of the rim, or whips it soon after the brake, starts it too; it comes in softer over the last `ease` rad, swings a little past
+// Tuned the next night (Finn, having ridden it: "the skid 180 needs some fine tuning"): a thumb that stops short of the rim starts it too; it comes in softer over the last `ease` rad, swings a little past
 // and settles (`settle`: [spring, damping]), instead of stopping dead; it keeps more speed, and R2 still held from the skid is no brake for `free` s. Guesses still.
-const ROUND = { straight: 0.13, near: 0.3, off: 0.25, hard: 0.6, soon: 0.11, from: 2.6, rate: 6.4, keep: 0.38, ease: 0.9, settle: [90, 13], rest: 1, free: 0.9, drag: [0.14, 0.1], bend: 0.02 };
+const ROUND = { straight: 0.22, near: 0.3, off: 0.25, hard: 0.6, soon: 0.11, from: 2.6, rate: 6.4, keep: 0.38, ease: 0.9, settle: [90, 13], rest: 1, free: 0.9, drag: [0.14, 0.1], bend: 0.02 };
 const ROLLBACK = 1.4;   // m/s backwards, off the pedals, at which rolling back down something is riding fakie
 const HOP = 3.7;        // m/s upward from a bunny hop
 export const WHIP_AIR = 1;   // seconds in the air before a whip counts as a trick (Finn, 2026-12-23): a held hop on the flat is about 0.75, so it takes a jump
