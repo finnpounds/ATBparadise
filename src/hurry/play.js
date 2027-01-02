@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import * as world from '../world.js';
 import * as L from './leg.js';
 import * as lapped from './lap.js';
+import * as forks from './forks.js';
+import { readFor } from '../subtitles.js';
 import { createArriving } from './arriving.js';
 import { createDreaming } from './dreaming.js';
 import { createPals } from './pals.js';
@@ -239,19 +241,35 @@ export function createHurry(d) {
   function escort({ way, list, from, to, lines, end, shows = false }) {
     down = { way, lines, to, end, shows, said: 0, quiet: T + 6, all: list.map(({ who, build, dress }, i) => { const R = { kind: 'after', pace: 6.5, top: 13, gap: 9 + i * 9 }, k = { ride: R }, l = rides.begin(k, {}, 0, from, to); l.way = way; l.r.u = 4 + i * 9; l.r.off = true; Object.assign(l, way.at(l.r.u)); return { who, build, dress, l, b: poseOf(), g: null }; }) };
   }
-  const apart = () => { for (const f of down.all) if (f.g) { scene.remove(f.g); disposeBike(f.g); } down = null; pals.over(); };
+  const apart = () => { forks.now.goal = null; for (const f of down.all) if (f.g) { scene.remove(f.g); disposeBike(f.g); } down = null; pals.over(); };
   function setOff() {
     H.step = D.steps[1]; keep(); say('Hank', 'Go! Wait! No, go!', 3); const all = L.friends(H);
     escort({ shows: true, way: joined(D.way), from: { x: D.way[0][0], z: D.way[0][1] }, to: D.ends, end, lines: D.said.filter(q => !q[2] || q[2] === H.lent || q[2] === 'arvid' && all.includes('Arvid')), list: ['Pinion', 'Hank', 'Arvid'].filter(q => all.includes(q)).map(who => ({ who, build: H.lent === who ? H.mine : L.bikeOf(H, who).build })) });
+    const F = forks.FORKS[map]; if (F) { down.fork = { F, t: 3, n: 0, way: null, ...forks.forked(F, down.way, D.ends, rides.track) }; down.way = down.fork.main; for (const f of down.all) f.l.way = down.way; }
+  }
+  // The fork: they stop, Hank lists, Pinion picks, they both turn to you. Whichever way you ride, they come (forks.js). True while they wait.
+  function atFork(dt, at) {
+    const k = down.fork, { F } = k; if (k.way) { const t = T < k.until && forks.taken(k, at.x, at.z); if (t && t !== k.way) { k.way = t; down.way = k[t]; for (const f of down.all) { f.l.way = down.way; f.l.r.u = min(f.l.r.u, k.stop); } } const q = F[k.way]; if (!k.told && T > down.quiet - 5 && dist(q.at ? { x: q.at[0], z: q.at[1] } : world.SIGHTS.find(o => o.n === q.sight), at.x, at.z) < 45) { k.told = true; say(...q.words, 4); down.quiet = T + 8; } return false; }
+    const go = way => { k.way = way; k.until = T + 60; down.way = k[way]; forks.now.goal = null; for (const f of down.all) f.l.way = down.way; down.quiet = T + 5; return false; }, mine = forks.taken(k, at.x, at.z), p = k.main.at(k.stop), d = dist(p, at.x, at.z);
+    if (mine) { if (k.n === F.said.length && mine !== F.pick && !F.swap) say('Pinion', 'Also good.', 3); return go(mine); }
+    if (!k.n && d > 24) return down.all[0].l.r.u > k.stop - 30 && dist(D.ends, at.x, at.z) < dist(D.ends, p.x, p.z) - 90 ? go(F.pick) : false;      // (you went round it, over the grass)
+    k.t -= dt; forks.now.goal = F.goal;
+    if (k.n < F.said.length) { if (k.t <= 0) { const q = F.said[k.n++]; say(...q, 4); k.t = k.n < F.said.length ? readFor(q[1]) + 0.1 : F.shrug ? 2.6 : 25; } }
+    else if (k.t <= 0) { if (F.shrug && !k.shrugged) { k.shrugged = true; say('You', F.shrug, 3); k.t = 1.8; } else if (F.shrug) return go(F.pick); else { say('Pinion', 'No hurry.', 3); k.t = 60; } }
+    return true;
   }
   function downNow(dt) {
     const at = { x: bike.x, z: bike.z, vx: bike.vx, vy: bike.vy, vz: bike.vz, grounded: bike.grounded, bike: true }, { lines, to } = down;
-    let far = 0;
-    for (const f of down.all) {
+    let far = 0; const wait = down.fork && atFork(dt, at), held = down.fork && !down.fork.way;
+    down.all.forEach((f, i) => {
       f.g ??= (g => (f.dress?.(g), scene.add(g), g))(fuse(buildBike(f.build, { rider: true, who: L.FOLK[f.who], lite: true }), true));
-      rides.step(f.l, at, dt, []); const w = f.l.way.at(f.l.r.u), off = f.side ?? 0; ridden(f.b, off ? { x: w.x - cos(w.a) * off, z: w.z + sin(w.a) * off, a: w.a } : w, f.l.v, dt, f.g, pals.trick(f, dt)); far = max(far, f.l.r.u / down.way.long); f.g.visible = dist(f.l, at.x, at.z) < 260;
-    }
-    if (down.shows && pals.ride(dt, down.all, far, at, T > down.quiet - 3)) down.quiet = max(down.quiet, T + 4);
+      rides.step(f.l, at, dt, []); const stop = held ? max(0.5, down.fork.stop - 6 + i * 3) : 1e9, top = held && down.fork.stop < 30;      // (top: the ways part where you slept)
+      if (f.l.r.u >= stop) { f.l.r.u = stop; f.l.v = 0; }
+      if (down.fork?.way) { const r = f.l.r; let k = 1e9, me = r.u; for (let u = r.u; u < r.u + 90; u += 3) { const e = dist(down.way.at(u), at.x, at.z); if (e < k) { k = e; me = u; } } if (k < 14 && me > r.u + 5) { f.l.v = max(f.l.v, min(13, hyp(at.vx, at.vz) + 4)); r.u = min(down.way.long, r.u + f.l.v * dt); f.by = 1; } else f.by = max(0, (f.by ?? 0) - dt / 3); }      // you are ahead of them: they catch up, and come by on one side
+      const p = f.l.way.at(f.l.r.u), look = wait && f.l.v < 0.3 && down.fork.n > 1; f.turn = (f.turn ?? 0) + ((look ? 1 : 0) - (f.turn ?? 0)) * min(1, dt * 2.5); const b = Math.atan2(at.x - p.x, at.z - p.z) - p.a, w = f.turn > 0.01 ? { ...p, a: p.a + Math.atan2(sin(b), cos(b)) * f.turn * 0.7 } : p, off = (f.side ?? 0) || (top ? [2.4, -2.4, 4.6][i] : 0) || 1.6 * min(1, (f.by ?? 0) * 2); ridden(f.b, off ? { x: w.x - cos(w.a) * off, z: w.z + sin(w.a) * off, a: w.a } : w, f.l.v, dt, f.g, pals.trick(f, dt)); far = max(far, f.l.r.u / down.way.long); f.g.visible = dist(f.l, at.x, at.z) < 260;
+    });
+    if (wait) return;
+    if (down.shows && !held && pals.ride(dt, down.all, far, at, T > down.quiet - 3)) down.quiet = max(down.quiet, T + 4);
     const n = min(lines.length, Math.floor(far * (lines.length + 0.5)) + 1);
     if (down.said < n && T > down.quiet && dist(down.all[0].l, at.x, at.z) < 60) { say(...lines[down.said++], 5); down.quiet = T + 9; }
     if (dist(to, at.x, at.z) < 16 && hyp(at.vx, at.vz) < 6) down.end();
@@ -382,5 +400,5 @@ export function createHurry(d) {
   let off = false;      // you have pedaled: until then, on these hilltop mornings, a hand on each lever
   if (D && H.step === D.steps[0]) { const s = D.camp.start; d.putBike(s.x, s.z, s.heading); soon = () => film('dawn', () => { if (D.mound || D.over) { view.until = T + (D.over ? 6 : 4); viewW = 1; } }); if (D.mound) { look({ x: s.x - 8, y: ground(s.x, s.z) + 1.5, z: s.z, ex: s.x + 6.5, ez: s.z + 0.6 }); view.until = T + 9; view.first = true; viewW = 1; } if (D.over) { look(D.over); view.until = T + 9; view.first = true; viewW = 1; } }      // out of the dark, until you ride
   sessionStorage.removeItem('altbike.hurry');
-  return { still: () => !!view || dreaming.on() || H.step === 'frame' || H.step === 'pile', chapter: () => chapter(state, legOf(L.STEPS, H.step)), airy: () => cast.airy, dreaming: dreaming.top, as: dreaming.as, dream: dreaming, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : arriving?.how(hyp(bike.vx, bike.vz), using) ?? pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, crew, arriving, here, frame, glow, eye, goal: () => dreaming.on() ? { goal: '', progress: '', target: null } : race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Hank and Pinion', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), quiet, finds, lent: () => H.lent, H, state };
+  return { still: () => !!view || dreaming.on() || H.step === 'frame' || H.step === 'pile', chapter: () => chapter(state, legOf(L.STEPS, H.step)), airy: () => cast.airy, dreaming: dreaming.top, as: dreaming.as, dream: dreaming, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, ride: () => down, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : arriving?.how(hyp(bike.vx, bike.vz), using) ?? pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, crew, arriving, here, frame, glow, eye, goal: () => dreaming.on() ? { goal: '', progress: '', target: null } : race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Hank and Pinion', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), quiet, finds, lent: () => H.lent, H, state };
 }

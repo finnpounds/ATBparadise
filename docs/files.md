@@ -805,6 +805,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/leg.js` | No Hurry's first leg: who, where, every word, the first bike, the pile, the jobs, the steps, the rules. No drawing. |
 | `src/hurry/play.js` | The same on screen: the pile, your friends, the jobs, old bikes, the camp, the ride down, and what the button does there. |
 | `src/hurry/dreamroad.js`, `src/hurry/dreaming.js` | No Hurry: the road you dream about, a stretch each: its shape, words and rules, and the drawing and running of it. docs/no-hurry.md |
+| `src/hurry/forks.js` | No Hurry's forks: where the two ways part on each ride down, what is said, which one you took. No rendering; `play.js` rides it. |
 | `src/hurry/arrive.js`, `src/hurry/arriving.js` | How No Hurry begins: down off the stolen plane, and three on one bike into town: the places, words and rules, and the drawing. docs/no-hurry.md |
 | `src/hurry/lap.js` | No Hurry's first ride, round the block: where each thing is learned, what is said, what to press. No drawing. |
 | `src/hurry/ready.js` | No Hurry's first mission: a roof, a bed and room on the bike, read off the camp kit. No drawing. |

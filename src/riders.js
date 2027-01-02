@@ -56,11 +56,12 @@ CROWD.forEach((name, i) => ROSTER.push({      // Wren is the last Chief's name n
 
 // The junctions: path points within 2 m of a point on another path. key(path, point index) -> [[path, point index], ...]
 const key = (p, k) => p * 65536 + k;
-const LINKS = new Map();
-{
+const LINKS = new Map(), RIDDEN = PATHS.length;      // (the trails laid later, footpaths among them, are nobody's way)
+function link() {
+  LINKS.clear();
   const cells = new Map(), cell = (x, z) => `${Math.floor(x / 3)},${Math.floor(z / 3)}`;
-  PATHS.forEach((p, i) => { for (let k = 0; k < p.pts.length; k += 2) { const c = cell(p.pts[k], p.pts[k + 1]); (cells.get(c) ?? cells.set(c, []).get(c)).push([i, k]); } });
-  PATHS.forEach((p, i) => {
+  const all = PATHS.slice(0, RIDDEN); all.forEach((p, i) => { for (let k = 0; k < p.pts.length; k += 2) { const c = cell(p.pts[k], p.pts[k + 1]); (cells.get(c) ?? cells.set(c, []).get(c)).push([i, k]); } });
+  all.forEach((p, i) => {
     for (let k = 0; k < p.pts.length; k += 2) {
       const x = p.pts[k], z = p.pts[k + 1], cx = Math.floor(x / 3), cz = Math.floor(z / 3), out = [];
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [q, m] of cells.get(`${cx + a},${cz + b}`) ?? [])
@@ -69,7 +70,9 @@ const LINKS = new Map();
     }
   });
 }
+link();
 export const JUNCTIONS = LINKS.size;
+const MET = [...LINKS].flatMap(([n, to]) => to.map(([q]) => { const i = Math.floor(n / 65536), k = n % 65536; return [i, q, PATHS[i].pts[k], PATHS[i].pts[k + 1]]; })).filter(([i, q]) => i < q);      // which met which, and where, as the map has it
 
 // Places riders go to off the bike (Finn, 2026-12-19: "other riders in the map riding around, like doing these basic
 // activities ... you could like play with them in mini games and like join up"): the first disc golf course's tees, the
@@ -166,6 +169,12 @@ export function* onTheNetwork(x, z) {
 export const cutOff = r => !!BIGGEST && !BIGGEST.has(key(r.p, r.k));
 // The way to each venue: worked out at load for the games, and the first time anyone heads for a hub (hangouts.js).
 // All of it at once, or a bit at a time for somebody who has the time (finding: yield* it).
+// For check.mjs: how many junctions, the most ground between the two sides of one, and how much of it all is one network.
+export function widest() {
+  let gap = 0; for (const [n, to] of LINKS) for (const [q, m] of to) { const [a, b] = xz(n), [x, z] = xz(key(q, m)); gap = Math.max(gap, Math.hypot(a - x, b - z)); }
+  const seen = new Set(); let most = 0; for (const s of nodes) if (!seen.has(s)) { let c = 0; const next = [s]; seen.add(s); while (next.length) { c++; for (const [m] of around(next.pop())) if (!seen.has(m)) { seen.add(m); next.push(m); } } most = Math.max(most, c); }
+  return { n: LINKS.size, gap, whole: most / nodes.length };
+}
 // How far it is there from (x, z), m along the trails; Infinity if none go.
 export function wayLong(id, { x, z }) { const next = NEXT[id], to = VENUES[id]?.from; let [n] = nearestNode(x, z), long = 0; while (n !== to) { const m = next?.get(n); if (m == null) return Infinity; const a = xz(n), b = xz(m); long += Math.hypot(a[0] - b[0], a[1] - b[1]); n = m; } return long; }
 function routeTo(id) { const g = finding(id); for (;;) { const n = g.next(); if (n.done) return n.value; } }
@@ -196,6 +205,20 @@ for (const id of Object.keys(VENUES)) routeTo(id);
 export function* readyWay(id, at) { VENUES[id] ??= { name: 'hanging out', spots: [at], each: Infinity, hub: true }; if (!NEXT[id]) yield* finding(id); }
 // A stuck drawbridge has been freed: every way is worked out again, when next wanted, with the road over it.
 export function replan() { for (const id in NEXT) delete NEXT[id]; }
+// Once the trails lie where they are to lie (main.js): a trail that was opened out or went another way has its points in other places under the same numbers, so what met it is looked for again.
+// Till 2027-01-02 it was not, and on Clearanceville a rider turned from one trail on to another up to 600 ft away.
+export function relink() {
+  link();
+  const near = (i, x, z) => { const P = PATHS[i].pts; let best = 144, k = -1; for (let n = 0; n < P.length; n += 2) { const d = (P[n] - x) ** 2 + (P[n + 1] - z) ** 2; if (d < best) { best = d; k = n; } } return k; },
+    join = (i, k, q, m) => { const l = LINKS.get(key(i, k)) ?? []; if (!l.some(o => o[0] === q)) LINKS.set(key(i, k), [...l, [q, m]]); };
+  const done = new Set(); for (const [i, q, x, z] of MET) { const c = `${i},${q},${Math.round(x / 8)},${Math.round(z / 8)}`; if (done.has(c)) continue; done.add(c);      // opened out, two that met may have no points within 2 m of each other now: they meet still
+    const k = near(i, x, z); if (k < 0) continue; const m = near(q, PATHS[i].pts[k], PATHS[i].pts[k + 1]); if (m < 0) continue; join(i, k, q, m); join(q, m, i, k); }
+  for (let i = 0; i < RIDDEN; i++) { const P = PATHS[i].pts; for (const k of [0, P.length - 2]) {      // and a trail that stops a few yards short of another comes out on it
+    if ([-4, -2, 0, 2, 4].some(o => LINKS.has(key(i, k + o)))) continue;
+    let best = 81, to = null; for (let q = 0; q < RIDDEN; q++) if (q !== i) { const Q = PATHS[q].pts; for (let m = 0; m < Q.length; m += 2) { const d = (Q[m] - P[k]) ** 2 + (Q[m + 1] - P[k + 1]) ** 2; if (d < best) { best = d; to = [q, m]; } } }
+    if (to) { join(i, k, ...to); join(...to, i, k); } } }
+  BIGGEST = null; replan();
+}
 // The way over the paths from near (ax, az) to near (bx, bz): [[x, z, surface]...] from the path point nearest a to the one
 // nearest b, or null if either is more than `off` metres from a path or the paths don't join (quests.js: Kai's hill climb).
 export function routeBetween(ax, az, bx, bz, off = 80) {

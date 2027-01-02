@@ -59,6 +59,11 @@ const fail = [], JOINTS = [];
 const plain = s => s === 'grass' || s === 'rock';   // open ground, or bare slickrock
 const expect = (ok, what) => { if (!ok) fail.push(what); };
 
+// Where two trails meet is looked for again once they are opened out (riders.js relink, as main.js does): nobody goes from one on to another across the woods (Clearanceville's riders did, by up to 600 ft, till 2027-01-02), and no more of the trails are cut off than were.
+{ const { relink, widest } = await import('./src/riders.js'), was = widest(); relink(); const now = widest();
+  console.log(`Junctions: ${was.n}, the widest ${was.gap.toFixed(0)} m across; looked for again ${now.n}, ${now.gap.toFixed(0)} m, and ${now.whole.toFixed(2)} of the trails hang together (${was.whole.toFixed(2)})`);
+  expect(now.gap < 17 && now.whole > was.whole - 0.03, `trails that meet ${now.gap.toFixed(0)} m apart, ${now.whole.toFixed(2)} of them together (${was.whole.toFixed(2)})`); }
+
 // A small edge in the ground is rolled over, not launched off (lipOf in physics.js); a real lip still throws.
 for (const [h, v] of [[0.05, 30], [0.13, 30], [0.13, 45], [0.22, 45]]) {
   const w = { ...flat('road'), height: (x, z) => z > 10 ? h : 0 }, b = createBike(0, 5, 0, w);
@@ -5307,6 +5312,24 @@ if (OPEN.includes(MAP_ID)) {
     for (const B of [L.BIKES, two.BIKES2, three.BIKES3, four.BIKES4]) { const r = resolve(B.Hank.build); if (r.cranks.rings.length !== 3 || !r.shifters.friction || !/silver2/.test(r.frontShifter.id) || !B.Hank.build.bare) bad.push(`Hank’s ${r.bars.name} isn’t on a bare friction triple`); }
     for (const [n, o] of Object.entries(BARS)) { const b = hanks(n); for (const [s, id] of Object.entries(o)) if (b[s] !== id) bad.push(`${n}: ${s} is ${b[s]}`); }
     expect(!bad.length, `No Hurry's gears: ${bad.join('; ')}`);
+  }
+  // The fork on each long ride (hurry/forks.js; Finn, 2027-01-02): both ways part where they wait, get to the same end, can be ridden, and what is said on each is said where you pass.
+  { const K = await import('./src/hurry/forks.js'), L = await import('./src/hurry/leg.js'), { track } = await import('./src/rides.js'), F = K.FORKS[MAP_ID], D = L.DAWNS[MAP_ID], bad = [];
+    if (F) {
+      const legs = D.way.slice(1).map((p, i) => track({ x: D.way[i][0], z: D.way[i][1] }, { x: p[0], z: p[1] })), long = legs.reduce((n, l) => n + l.long, 0), f = K.forked(F, { long, at(u) { for (const l of legs) { if (u <= l.long) return l.at(u); u -= l.long; } return legs.at(-1).at(1e9); } }, D.ends, track);
+      for (const w of ['main', 'other']) {
+        const way = f[w], q = F[w], o = q.at ?? (s => s && [s.x, s.z])(world.SIGHTS.find(s => s.n === q.sight)); let took = null, said = 1e9, apart = 0;
+        for (let u = f.stop; u < way.long; u += 2) { const a = way.at(u), b = way.at(u + 2), c = way.at(u + 8); took ??= K.taken(f, a.x, a.z); if (Math.hypot(a.x - b.x, a.z - b.z) > 6) bad.push(`a gap in the ${w} way`); if (world.surfaceAt(a.x, a.z) === 'water') bad.push(`water on the ${w} way`);
+          if ((world.height(c.x, c.z) - world.height(a.x, a.z)) / 8 > 0.45) bad.push(`the ${w} way is a wall at ${Math.round(a.x)}, ${Math.round(a.z)}`); said = Math.min(said, o ? Math.hypot(a.x - o[0], a.z - o[1]) : 1e9); }
+        { const Q = []; let twice = 0; for (let u = f.stop; u < way.long; u += 4) Q.push(way.at(u)); Q.forEach((p, i) => { if (Q.slice(i + 8).some(q => Math.hypot(p.x - q.x, p.z - q.z) < 4)) twice += 4; }); if (twice > 24) bad.push(`${twice} m of the ${w} way is ridden twice`); }
+        if (took !== w) bad.push(`riding the ${w} way is taken for ${took}`); if (said > 40) bad.push(`nothing is said on the ${w} way`);
+        const e = way.at(1e9); if (Math.hypot(e.x - D.ends.x, e.z - D.ends.z) > 3) bad.push(`the ${w} way ends somewhere else`);
+      }
+      const { routeBetween } = await import('./src/riders.js'), e = [D.ends.x, D.ends.z]; for (const [a, b] of [[F.at, F.via], [F.via, e], [F.at, e]]) if (!routeBetween(...a, ...b, 30)) bad.push(`no trail from ${a} to ${b}`);
+      { const cut = K.sawn(F, world.DEADFALL, []); if (F.sawn && cut < 0) bad.push('the sawn tree is not there'); for (const w of ['main', 'other']) for (let u = f.stop; u < f[w].long; u += 2) { const a = f[w].at(u), i = world.DEADFALL.findIndex(t => Math.hypot(t.x - a.x, t.z - a.z) < 3); if (i >= 0 && i !== cut) bad.push(`a tree is down across the ${w} way at ${Math.round(a.x)}, ${Math.round(a.z)}`); } }
+      if (f.stop < 120 && !F.swap || f.other.long - f.stop > (f.main.long - f.stop) * 1.9) bad.push('it is too near the camp, or one way is far longer'); if (!F.shrug === (MAP_ID === 'driftless')) bad.push('you shrug at the first one only'); if (!F.swap === (MAP_ID === 'ridgegap')) bad.push('they swap at the last one only');
+    }
+    expect(!bad.length, `No Hurry's fork: ${[...new Set(bad)].slice(0, 6).join('; ')}`);
   }
   // The road in its dreams (hurry/dreamroad.js; Finn, 2027-01-02): it hangs clear of the land, is smooth enough to ride, holds you on and is gone again; each of the three dreams further along it than they had, with no gap nobody has dreamed, and everything in it is said in time to be read.
   if (['ridgegap', 'driftless', 'strade', 'redwood', 'highland'].includes(MAP_ID)) {

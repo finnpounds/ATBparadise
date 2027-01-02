@@ -12,6 +12,7 @@ import * as five from './leg5.js';
 import * as ready from './ready.js';
 import * as crew from './crew.js';
 import * as arrive from './arrive.js';
+import { now as fork } from './forks.js';
 import { WORKSHOPS, GARAGE } from '../world.js';
 
 // Your two friends. Finn, 2027-01-02: "Hank, who always second guesses everything and can never decide what to do, but has some good suggestions, and Pinion, who is always very simple but never lets a decision take too long". Until then they were Bix and Hetty.
@@ -191,7 +192,7 @@ export function goal(state, map) {
     if (H.step === 'fire') return g('Go to sleep when you like', at(CAMP));
     return null;
   }
-  const D = DAWNS[map], N = NIGHTS[map]; if (H.step === 'done5' && map === 'ridgegap') { const a = five.aim(H); return g(a.goal, at(a), a.progress); } if (D && D.steps.slice(0, 2).includes(H.step)) return g(D.goal, D.ends);
+  const D = DAWNS[map], N = NIGHTS[map]; if (H.step === 'done5' && map === 'ridgegap') { const a = five.aim(H); return g(a.goal, at(a), a.progress); } if (D && D.steps.slice(0, 2).includes(H.step)) return g(fork.goal ?? D.goal, D.ends);
   if (on2) { const a = aim(on2, H); return g(a.goal, at(a), a.progress); }
   if (HOUSE[map] && H.step === D.steps[2] && H.house && !H.house[map]) return { ...g('Look in at the co-op house', at(GARAGE)), note: 'A bed, a stand, and all your bikes. There’s one on every island.' };
   if (c) return g(c.goal, at(c), c.progress);

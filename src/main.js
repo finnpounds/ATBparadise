@@ -176,7 +176,7 @@ import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, lac
 import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
 import { yours, canPlay } from './yours.js';
-import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
+import { createRiders, replan, relink, VENUES, groupRoute, ROSTER } from './riders.js';
 import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
@@ -185,7 +185,7 @@ import * as bestRide from './bestride.js';
 import { clear } from './workorder.js';
 import { PICTURE, YOURS, SEAT, here as wrenHere } from './wren.js';
 import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
-import { applyTrailWork, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
+import { applyTrailWork, trailState, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
 import { createDares, asks } from './dares.js';
 import { tick as awardsTick, tally, did, summary as daySummary, today, STEPS as AWARD_STEPS } from './awards.js';
 import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
@@ -266,6 +266,7 @@ import { layCamps } from './campspots.js';
 import { MODERN, layModern, modernWays } from './modern.js';
 import { layTrade, TRADE } from './trade.js';
 import { MOWN as HURRY_MOWN } from './hurry/shops.js';
+import { FORKS, sawn } from './hurry/forks.js';
 import { snowOn, monthOn } from './hurry/snow.js';
 import { layBoards } from './bounties.js';
 import { layArt, ART } from './art.js';
@@ -446,6 +447,7 @@ const TROD = [...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...
 await stage(0.69, 'Sweeping up');
 tidyLand(TROD);          // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
+relink();                // the trails are where they stay: where they meet is looked for again (riders.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 if (!SECOND || BARE) venues.layGolfLate();   // and last of all the big mini golf courses, on ground nothing else has wanted (golfcourses.js)
 
@@ -919,6 +921,7 @@ const box = (w, h, d, color, x, y, z) => {
 // build at once, so tiles are made as the bike gets near and dropped behind it. Near tiles have 1 m
 // cells; far ones 4 m cells (a sixteenth of the triangles) and a skirt hanging 6 m down round the
 // edge, so where a coarse tile meets a fine one there is ground, not sky, in the crack.
+if (HURRY) sawn(FORKS[MAP_ID], world.DEADFALL, trailState(state).cleared);
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } }), nearGround = groundMaterial();

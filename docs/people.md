@@ -2,6 +2,10 @@
 
 Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the weekend, how people move.
 
+- **Where trails meet (2027-01-02).** riders.js found the junctions as it loaded, by point number, before the trails were opened out or drawn again, so the same numbers lay elsewhere: a rider turning from one trail on to another
+  could jump, up to 600 ft on Clearanceville and 270 ft on The Big Ring. `relink()` looks again once the land is finished (main.js, and check.mjs): points within 2 m, what met before and still passes within 12 m, and a trail that stops within 9 m of another comes out on it. Trails laid later stay nobody's way.
+  check.mjs says how far across the widest junction is (under 17 m) and how much of the trails is one network.
+
 - Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
   "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
   right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 200 km, more on gravel and
