@@ -334,7 +334,7 @@ export const MEET = ['Joan: That’s my jacket.', 'You’re Joan. You’re missi
 export const SEASONS = { December: 'Winter', January: 'Winter', February: 'Winter', March: 'Spring', April: 'Spring', May: 'Spring', June: 'Summer', July: 'Summer', August: 'Summer', September: 'Fall', October: 'Fall', November: 'Fall' };
 export const PLAIN = {
   book: {
-    ...SEASONS, 'Gail: You weren’t here in October.': 'Gail: You weren’t here in the fall.',
+    'Gail: You weren’t here in October.': 'Gail: You weren’t here in the fall.',
     'Gail: You found the shed.': 'Gail: It’s Gail, on the radio. You found the shed.',
     'Gail: She went out in January. Didn’t come in.': 'Gail: Joan had this job before you, Wren. She’s missing.',
     'I asked for these?': 'Eight potholes in the road.', 'Gail: Clerical.': ['Gail: They’ve piled up since Joan.', 'I’ll fill them in.', 'Gail: That’s what Joan said.'],
@@ -343,24 +343,21 @@ export const PLAIN = {
     'I can’t see the bottom.': 'There’s no bottom to this one.', 'Gail: One of yours.': ['Gail: You said you’d fix it. So you can get in.', 'Get IN?'],
   },
   nights: {
-    ...SEASONS,
     'Joan: These are yours.': 'Joan: Here’s your list.', 'I never asked for this.': null, 'Joan: It’s your writing.': null, 'I filled that one.': 'I filled that pothole in the spring.', 'Joan: Then somebody had better dig it.': 'Joan: Then we’d better dig it.',
     'Joan: Now water. Off the bridge.': 'Joan: Now it needs water. From the bridge.', 'That’s the one I filled.': null, 'Joan: Not till April.': null,
     'What’s that for?': 'What was that for?', 'Joan: Wet, the water takes you home.': 'Joan: Being late.', 'And dry?': 'How do I get home?', 'Joan: Further back.': 'Joan: The way you came. Go on, it’s drying up.', 'Home, before the sun dries you': 'Home, before the sun dries it up',
   },
   soup: {
-    ...SEASONS,
     'Emil: Last November I came in from the lake. She said, You’ve had your soup.': ['Emil: We went in together, for the peas.', 'Emil: I came out on my own.', 'Emil: Nobody told us you can’t look at yourself in there.', 'Emil: So I’m telling you.'], 'Emil: I hadn’t.': 'Emil: Last fall I came in for lunch. She said I’d already had it.', 'So who ate it?': 'So who ate it?', 'Emil: I think I did.': 'Emil: Me. Today.',
     'Emil: You keep the other me at the lake.': ['Emil: I want one more lunch.', 'Emil: You keep last fall’s me at the lake.', 'What if he sees you?', 'Emil: I’ve thought about it.'],
     'Emil: She knew all along.': 'Emil: She knew it was me.',
     'Emil: Once round. Before we dry.': 'Emil: Home the way we came. Before it dries up.',
   },
   real: {
-    ...SEASONS, 'Gail: It’s January over there.': 'Gail: It’s winter over there.', 'It’s July’s.': 'It’s been in the sun.', 'That’s July.': 'That’s summer.',
+    'Gail: It’s January over there.': 'Gail: It’s winter over there.', 'It’s July’s.': 'It’s been in the sun.', 'That’s July.': 'That’s summer.',
     'Gail: That’s when she went out.': 'Gail: That’s when she went missing.', 'Joan: You wanted one you could hear.': ['Joan: I came to put the cones out. Then I sat down for a minute.', 'Joan: You came in after me.'], 'I heard it.': null, 'Joan: On the nail. You needed it.': 'Joan: You’ve got it on.',
   },
   flat: {
-    ...SEASONS,
     'Gail: Road inspection Friday. Fill them.': 'Gail: Fill them in. All of them.', 'Joan: Everybody’s home. We can close them.': 'Joan: I’m home. They can go.',
     'Gail: That leaves two.': 'Gail: That leaves Emil’s.', 'Gail: That’s two and six. Seven?': 'Gail: That’s all but one.', 'Not yet.': ['Leave that one. Somebody might want it.', 'Gail: Then somebody had better water it.'], 'Gail: Copy.': null,
   },
