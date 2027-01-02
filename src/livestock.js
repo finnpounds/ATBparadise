@@ -5,6 +5,7 @@
 // for somebody who comes up slowly, is out of the herd while it is ridden, waits where you leave it, and is back in its field once you have gone.
 import * as THREE from '../vendor/three.module.js';
 import { bakeFlat } from './partMesh.js';
+import { some, wholly } from './bits.js';
 import { BREEDS, dice } from './herds.js';
 import { buildHorse, poseHorse, placeHorse, heat } from './horseMesh.js';
 import { STRIDE, gaitOf, newHorse, stepHorse } from './horse.js';
@@ -113,26 +114,29 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
   const nameOf = (hi, i) => NAMES[(hi * 5 + i) % NAMES.length], base = c => c.lost ?? c.home;      // where a horse goes back to: its field, or, lost (horsejobs.js), where it was seen
   const fire = createSteedFire(scene), steeds = new Map();      // the flaming steeds there are: yours ('me') and each friend's, by who has it
   const MAKE = { cow, sheep }, strays = new Set(), pals = new Set();
-  function wake(h) {
-    const breed = BREEDS[h.kind][h.breed];
-    h.beasts = h.animals.map(([x, z], i) => {
+  // The herd, one beast at a time (bits.js): a horse is 15 ms and more to make. Nobody is there till they all are.
+  function wake(h) { wholly(h.coming ?? comes(h)); h.coming = null; }
+  function* comes(h) {
+    const breed = BREEDS[h.kind][h.breed], all = [], made = ([x, z], i) => {
       const small = i > 1 && dice(h.hi * 50 + i, 5) < 0.25;                              // a calf or a foal now and then
       if (h.kind === 'horse') {
-        const seed = h.hi * 50 + i, a = buildHorse(h.breed, seed, small ? 0.6 : 0.96 + dice(seed, 6) * 0.08); scene.add(a.root);
+        const seed = h.hi * 50 + i, a = buildHorse(h.breed, seed, small ? 0.6 : 0.96 + dice(seed, 6) * 0.08);
         return { a, g: a.root, h, small, name: nameOf(h.hi, i), breed: h.name, top: 0.96 + 0.1 * dice(seed, 14), home: [x, z], x, z, y: world.height(x, z), yaw: dice(seed, 7) * 6.283, nod: 1, stride: dice(seed, 9), state: 'graze', t: dice(seed, 8) * 8, to: null, ph: i * 2.1 + h.hi };
       }
       const m = MAKE[h.kind](breed, (small ? 0.6 : 0.92 + dice(h.hi * 50 + i, 6) * 0.16), h.hi * 50 + i);
       m.g.rotation.order = 'YXZ';
-      scene.add(m.g);
       return { ...m, home: [x, z], x, z, yaw: dice(h.hi * 50 + i, 7) * 6.283, nod: 1, state: 'graze', t: dice(h.hi * 50 + i, 8) * 8, to: null, ph: i * 2.1 + h.hi };
-    });
+    };
+    for (const [i, at] of h.animals.entries()) { all.push(made(at, i)); yield; }
+    for (const c of all) scene.add(c.g);
+    h.beasts = all;
   }
   function frame(dt, now, who = bike) {
     const speed = Math.hypot(bike.vx || 0, bike.vz || 0);
     for (const h of herds) {
       const far = Math.hypot(h.x - who.x, h.z - who.z);
       if (far > 190) { if (h.beasts && h.shown) { for (const c of h.beasts) if (!c.ridden && !c.stray) c.g.visible = false; h.shown = false; } continue; }
-      if (!h.beasts) wake(h);
+      if (!h.beasts) { if (far < 60) wake(h); else if (some(h.coming ??= comes(h))) h.coming = null; else continue; }
       h.shown = true;
       for (const c of h.beasts) {
         if (c.ridden || c.stray) continue;

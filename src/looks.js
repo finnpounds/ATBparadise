@@ -5,6 +5,7 @@
 // it on a real GPU.
 import * as THREE from 'three';
 import { LIGHT } from './sky.js';
+import { some, wholly } from './bits.js';
 
 // Rocks: a dodecahedron (36 triangles, against the old icosahedron's 20) with each corner pushed in or out a little
 // and the underside flattened, so a rock is a lumpy boulder rather than a die. (Split icosahedra, 80 triangles,
@@ -79,7 +80,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = min.x + (i + 0.5) / n * (max.x - min.x), z = min.z + (j + 0.5) / n * (max.z - min.z); if (gap(w, x, z) === 0 && land(x, z) < w.sh.position.y) w.spots.push([x, z]); }
     return w.spots;
   };
-  const look0 = (w, eye) => {
+  const look0 = function* (w, eye) {
     const y0 = w.sh.position.y, y = eye.y + EYE, shore = w.pts.filter(([a, b]) => Math.hypot(a - eye.x, b - eye.z) < 400), step = Math.max(1, Math.floor(shore.length / 60));
     const posts = houses.filter(b => Math.hypot(b.x - eye.x, b.z - eye.z) < NEAR).map(b => [b.x - eye.x, b.z - eye.z, Math.min(b.w, b.d) * 0.45, land(b.x, b.z) + b.h * 0.6]);
     const clear = ([a, b]) => {
@@ -88,11 +89,16 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
       for (let s = HOP; s < d - 5; s += 5) if (land(eye.x + dx * s / d, eye.z + dz * s / d) > y + (y0 - y) * s / d + 0.5) return false;
       return true;
     };
-    w.from = [eye.x, eye.y, eye.z];
-    w.seen = [...shore.filter((p, i) => i % step === 0), ...spots(w)].filter(clear);
+    const all = [...shore.filter((p, i) => i % step === 0), ...spots(w)], found = [];
+    for (const [i, p] of all.entries()) { if (i % 8 === 0) yield; if (clear(p)) found.push(p); }
+    w.seen = found;
   };
   const seen = (w, eye, d) => {
-    if (!w.from || Math.hypot(eye.x - w.from[0], eye.y - w.from[1], eye.z - w.from[2]) > HOP) look0(w, eye);
+    // (Looking is some tens of ms, every HOP metres by any water, so it is done a little a frame, bits.js, and the last look holds till then. All at once when you turn up somewhere new.)
+    const off = w.from ? Math.hypot(eye.x - w.from[0], eye.y - w.from[1], eye.z - w.from[2]) : Infinity;
+    if (off > HOP * 5) { w.from = [eye.x, eye.y, eye.z]; w.looking = null; wholly(look0(w, eye)); }
+    else if (off > HOP && !w.looking) { w.from = [eye.x, eye.y, eye.z]; w.looking = look0(w, eye.clone()); }
+    if (w.looking && some(w.looking)) w.looking = null;
     let n = d > FEW ? 3 : 1;
     for (const [a, b] of w.seen) { drop.center.set(a, w.sh.position.y, b); if (frustum.intersectsSphere(drop) && --n <= 0) return true; }
     return d < HOP * 2;                       // by the water's edge its own corners may all be out of the view

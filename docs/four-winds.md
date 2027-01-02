@@ -285,3 +285,4 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   - Checked by `node tools/cavecheck.mjs`: ridden at 11, 16 and 20 mph with no wall hit and the camera clear. Every size, colour and slope is a guess.
   - For the island: a cave like this is a box of its own, made when you come near, and world.js needs asking with a height there. Nothing of that is written yet.
 - **Hollis Field** (Finn, 2027-01-01: "hollis could have a little airstrip with all that extra land around it"): a red hangar, a gravel strip and a windsock in the meadow north of town, where the trail from town comes out of the woods; docs/planes.md, "The airstrips".
+- 2027-01-02: the house at -40, 62 in Hollis is one floor, for the railway ran through its roof; Obergrat's hay cart stands on the green, out of the stream; a pier's foot goes down to the lowest ground under it (`footUnder`, world.js; High Flange's road piers too).

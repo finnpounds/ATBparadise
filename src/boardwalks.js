@@ -60,7 +60,16 @@ export function tidyLand(more = []) {   // more: other lines drawn as trodden gr
   }
   world.feetAt(null); if (under.length) world.untread(under, ground, OVER);
   const sheer = SHEER[MAP_ID]; if (sheer) world.dropTrees((x, z) => Math.hypot(bare(x + 1, z) - bare(x - 1, z), bare(x, z + 1) - bare(x, z - 1)) / 2 > sheer);
+  // Nor is a boulder left hanging off a cliff, or standing in a house that was built where it lay (Finn, 2027-01-02: "make sure it's not hanging off an edge or overlapping anything"), on any island.
+  const inside = (x, z) => world.BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 && Math.abs(b.z - z) < b.d / 2);
+  world.dropRocks((x, z, r, h) => hangs(x, z, r, h) || inside(x, z));
   world.feetAt(was);
+}
+// Whether a rock lies where no rock would stay: the ground at its edge falls away by more than it is deep, steeper than about 55 degrees (by eye, from pictures of the cliffs).
+export function hangs(x, z, r, h) {
+  const g = world.height(x, z, false), most = Math.max(1.4 * r, 0.9 * h + 0.25);
+  for (let i = 0; i < 8; i++) if (g - world.height(x + Math.cos(i * 0.7854) * r * 0.95, z + Math.sin(i * 0.7854) * r * 0.95, false) > most) return true;
+  return false;
 }
 // How high another line's boards are at a point on them, or null.
 function deckBeside(L, [x, z]) {

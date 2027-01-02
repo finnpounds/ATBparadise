@@ -6,6 +6,7 @@
 // dot of a big screen. Long thin things (spokes, cables) would vanish that way, so where nothing else is left along one, its
 // own triangles stay. Made as they are first wanted, a mesh or two a frame. Looks only.
 import * as THREE from 'three';
+import { wholly } from './bits.js';
 
 // The Bike detail setting (settings.js): for each, the shadow's cells, and how far off a bike is drawn by which cells, all in m.
 const DETAIL = {
@@ -38,9 +39,13 @@ function count() {
 
 // The coarser list for a mesh with no index (what bake() makes): corner numbers, three a triangle. Null if it would save little.
 // `pairs`: for each, the corner whose shading it keeps and then the corner it moves to.
-export function coarser(pos, cell, pairs = false) {
+// In steps (bits.js): a long one is some tens of ms, far too long for a frame.
+export const coarser = (pos, cell, pairs) => wholly(coarserSteps(pos, cell, pairs));
+const BIT = 3 * 1024, rested = i => i % BIT === BIT - 3;      // corners between rests
+function* coarserSteps(pos, cell, pairs = false) {
   const n = pos.length / 3, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < pos.length; i++) { const a = i % 3, v = pos[i]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; }
+  yield;
   const w = Math.floor((hi[0] - lo[0]) / cell) + 1, h = Math.floor((hi[1] - lo[1]) / cell) + 1;
   // Which cell each corner is in, the cells numbered as they come up, and the corner nearest the middle of each cell's own.
   const cells = new Map(), of = new Uint32Array(n), sum = [];
@@ -50,13 +55,16 @@ export function coarser(pos, cell, pairs = false) {
     let c = cells.get(key);
     if (c === undefined) { cells.set(key, c = cells.size); sum.push(0, 0, 0, 0); }
     of[i] = c; sum[c * 4] += x; sum[c * 4 + 1] += y; sum[c * 4 + 2] += z; sum[c * 4 + 3]++;
+    if (rested(i)) yield;
   }
+  yield;
   const count = cells.size, best = new Float32Array(count).fill(Infinity), corner = new Uint32Array(count);
   for (let i = 0; i < n; i++) {
     const c = of[i], k = sum[c * 4 + 3];
     const d = (pos[i * 3] - sum[c * 4] / k) ** 2 + (pos[i * 3 + 1] - sum[c * 4 + 1] / k) ** 2 + (pos[i * 3 + 2] - sum[c * 4 + 2] / k) ** 2;
     if (d < best[c]) { best[c] = d; corner[c] = i; }
   }
+  yield;
   // How far out a triangle was, along the way it faces now: of two skins that end up the same (a tan sidewall over the rubber), the outer one shows.
   const out = [], seen = new Map(), at = (i, k) => pos[i * 3 + k], height = (i, a, b, c) => {
     const ux = at(b, 0) - at(a, 0), uy = at(b, 1) - at(a, 1), uz = at(b, 2) - at(a, 2), vx = at(c, 0) - at(a, 0), vy = at(c, 1) - at(a, 1), vz = at(c, 2) - at(a, 2);
@@ -64,6 +72,7 @@ export function coarser(pos, cell, pairs = false) {
   };
   const sides = new Set(), side = (a, b) => a < b ? a * count + b : b * count + a;
   for (let i = 0; i < n; i += 3) {
+    if (rested(i)) yield;
     let a = of[i], b = of[i + 1], c = of[i + 2], first = 0;
     if (a === b || b === c || a === c) continue;
     if (b < a && b < c) { [a, b, c] = [b, c, a]; first = 1; } else if (c < a && c < b) { [a, b, c] = [c, a, b]; first = 2; }   // the same triangle twice is drawn once
@@ -77,6 +86,7 @@ export function coarser(pos, cell, pairs = false) {
     if (pairs) out.push(i + first, corner[a], i + (first + 1) % 3, corner[b], i + (first + 2) % 3, corner[c]);
     else out.push(corner[a], corner[b], corner[c]);
   }
+  yield;
   for (let i = 0; i < n; i += 3) {   // a triangle shrunk to a line, and nothing else along that line: it stays as it is
     const a = of[i], b = of[i + 1], c = of[i + 2];
     if (a !== b && b !== c && a !== c || a === b && b === c) continue;
@@ -90,25 +100,30 @@ let oneGo = false;                    // as many as are wanted: while the pictur
 export const inOneGo = on => { oneGo = on; };
 const room = () => { if (oneGo) return true; const t = performance.now(); if (t < rest) return false; if (t - since > 12) { since = t; spent = 0; } return spent < 2; };   // about 2 ms of making a frame
 const make = f => { const t = performance.now(), made = f(); spent += performance.now() - t; return made; };
+// The same for what is made in steps, as far as there is room this frame: { value } once it is all done, null till then.
+const bitOf = steps => { while (room()) { const s = make(() => steps.next()); if (s.done) return s; } return null; };
 const onDispose = (geo, first) => { const was = geo.dispose; geo.dispose = () => { first(); was.call(geo); }; };
 
 // The mesh by cells that size, as a shape of its own: corners moved to their cell's, colour and shading as they were.
-function farShape(geo, cell) {
-  const P = geo.attributes.position.array, list = coarser(P, cell, true);
+function* farShape(geo, cell) {
+  const P = geo.attributes.position.array, list = yield* coarserSteps(P, cell, true);
   if (!list) return null;
   const g = new THREE.BufferGeometry(), n = list.length / 2;
   for (const [name, a] of Object.entries(geo.attributes)) {
     const out = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const k = list[i * 2 + (name === 'position' ? 1 : 0)] * 3; for (let j = 0; j < 3; j++) out[i * 3 + j] = a.array[k + j]; }
     g.setAttribute(name, new THREE.BufferAttribute(out, 3));
+    yield;
   }
   return g;
 }
 
 function shadeBefore(renderer, o, camera, shadowCamera, geo) {
   const u = geo.userData;
-  if (u.shadeCell !== detail.shade && room()) {
-    const list = make(() => coarser(geo.attributes.position.array, detail.shade));
+  if (u.shadeCell !== detail.shade && u.shading?.cell !== detail.shade) u.shading = { cell: detail.shade, steps: coarserSteps(geo.attributes.position.array, detail.shade) };
+  const done = u.shadeCell !== detail.shade && bitOf(u.shading.steps);
+  if (done) {
+    const list = done.value; u.shading = null;
     if (u.shadeCell === undefined) onDispose(geo, () => { geo.index = u.shade; });   // three only frees a list the shape is holding
     u.shade = list && new THREE.BufferAttribute(new Uint32Array(list), 1);
     u.shadeCell = detail.shade;
@@ -144,9 +159,10 @@ export function lighten(g) {
       while (q.step + 1 < q.steps.length && d > q.steps[q.step + 1][0] + Math.min(1, q.steps[q.step + 1][0] * 0.04)) q.step++;   // a little farther out than back, so a bike on the line doesn't flicker
       while (q.step >= 0 && d < q.steps[q.step][0]) q.step--;
       const cell = q.step < 0 ? 0 : q.steps[q.step][1];
-      if (cell && !q.made.has(cell) && room()) {
-        const far = make(() => farShape(q.geo, cell));
-        q.made.set(cell, far);
+      const done = cell && !q.made.has(cell) && bitOf((q.making ??= {})[cell] ??= farShape(q.geo, cell));
+      if (done) {
+        const far = done.value;
+        q.made.set(cell, far); delete q.making[cell];
         if (far) {   // thrown away together
           if (!q.all) { q.all = []; bin(q, q.geo); }
           bin(q, far);
@@ -223,8 +239,12 @@ export function lightenOne(g, me, runs, near) {
   const geo = me.geometry, A = geo.attributes, P = A.position.array, shapes = new Map(), cast = runs.filter(r => r.cast), casting = cast.reduce((n, r) => n + r.count, 0);
   // Each run's own list of corners at that size, made as there is time for it; true once they are all there.
   const gather = (job, list, cell, pairs) => {
-    while (job.length < list.length && room()) { const r = list[job.length]; job.push(r.count < SMALL * 3 ? null : make(() => coarser(P.subarray(r.start * 3, (r.start + r.count) * 3), cell, pairs))); }
-    return job.length === list.length;
+    while (job.length < list.length) {
+      const r = list[job.length]; if (r.count < SMALL * 3) { job.push(null); continue; }
+      const s = bitOf(job.now ??= coarserSteps(P.subarray(r.start * 3, (r.start + r.count) * 3), cell, pairs)); if (!s) return false;
+      job.now = null; job.push(s.value);
+    }
+    return true;
   };
   const joined = (job, list, step) => {   // step 2: pairs, whose own corner stands for both where a run is as it was
     const out = new Uint32Array(list.reduce((n, r, i) => n + (job[i]?.length ?? r.count * step), 0));
@@ -232,12 +252,14 @@ export function lightenOne(g, me, runs, near) {
     list.forEach((r, i) => { if (job[i]) for (const c of job[i]) out[k++] = r.start + c; else for (let c = 0; c < r.count; c++) for (let j = 0; j < step; j++) out[k++] = r.start + c; });
     return out;
   };
-  const far = (job, list) => {
+  const far = function* (job, list) {
     const pairs = joined(job, list, 2), n = pairs.length / 2, out = new THREE.BufferGeometry();
+    yield;
     for (const [name, a] of Object.entries(A)) {
       const size = a.itemSize, from = a.array, to = new from.constructor(n * size), off = name === 'position' ? 1 : 0;
       for (let i = 0; i < n; i++) for (let j = 0, c = pairs[i * 2 + off] * size; j < size; j++) to[i * size + j] = from[c + j];
       out.setAttribute(name, new THREE.BufferAttribute(to, size));
+      yield;
     }
     return out;
   };
@@ -270,8 +292,9 @@ export function lightenOne(g, me, runs, near) {
     const cell = steps[step][1];
     let q = shapes.get(cell);
     if (!q) shapes.set(cell, q = { job: [], geo: null });
-    if (!q.geo && gather(q.job, runs, cell, true)) {
-      q.geo = far(q.job, runs); q.job = null;
+    const done = !q.geo && gather(q.job, runs, cell, true) && bitOf(q.steps ??= far(q.job, runs));
+    if (done) {
+      q.geo = done.value; q.job = q.steps = null;
       q.free = q.geo.dispose.bind(q.geo); q.geo.dispose = () => geo.dispose();   // a rider let go while drawn from far off (they nearly always are) has to let go of the near one and its bones too
     }
     if (q.geo) me.geometry = q.geo;

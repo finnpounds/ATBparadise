@@ -13,9 +13,10 @@ import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, clipless, CLOTH, setPost } from './apparel.js';
 import { seatpost as seatpostMesh, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer as trailerMesh } from './fitments.js';
 import { barTrim } from './holds.js';
-import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, cageTo, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, VEE_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
+import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, cageTo, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, VEE_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, bakeSteps, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
-import { oneMesh } from './onemesh.js';
+import { oneMeshSteps } from './onemesh.js';
+import { wholly } from './bits.js';
 import { lighten } from './coarse.js';
 import { FLIP_MIDDLE } from './physics.js';
 import { painted } from './brands.js';
@@ -1423,7 +1424,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
         if (run.past && ahead && Math.abs(p.x) < ahead.half && p.y < ahead.top && p.y > ahead.low) p.z = Math.min(p.z, ahead.z - run.r - 0.004);
       }
     };
-    const lay = () => {
+    const lay = function* () {
       const near = (a, b) => {                     // a quick test on the runs' boxes
         const A = new THREE.Box3().setFromPoints(a.pts).expandByScalar(a.r + b.r), B = new THREE.Box3().setFromPoints(b.pts);
         return A.intersectsBox(B);
@@ -1455,9 +1456,10 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
             p[i].addScaledVector(tmp.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).addScaledVector(p[i], -6), 1 / 8);
           if (it < 11) clear(run);
         }
+        yield;
       }
     };
-    lay();
+    yield* lay();
     runs.forEach(drawRun);
     housed = { bars: runs.filter(run => run.g.parent !== bike && !run.fork).map(({ g, of, r, pts }) => ({ g, of, r, pts })), runs: runs.filter(run => run.g.parent === bike).map(({ of, r, pts }) => ({ of, r, pts })), solid, low: lowStays.map(c => ({ r: 0.0075 * k, pts: c.getPoints(60) })),
       fork: runs.filter(run => run.fork).map(({ r, pts }) => ({ r, pts, leg: legs }))[0] };
@@ -1560,7 +1562,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
 
   // Merge each slot's meshes per material: a detailed bike in a few dozen draw calls. Pedals turn by themselves, and a kickstand's leg folds.
   [...pedals, ...kick, ...(hauls ? [hauls, ...hauls.userData.wheels.map(w => w.o)] : [])].forEach(p => { p.userData.keep = true; });
-  for (const list of Object.values(slots)) list.forEach(g => bake(g));
+  for (const list of Object.values(slots)) for (const g of list) yield* bakeSteps(g);
   // The iced-out frame and fork glisten; so do the grill, the Rolex and the diamond socks (riderMesh.js).
   yield;
   if (iced) [...slots.frame, ...(f.forkPart ? [] : slots.fork)].forEach(g => glitter(g, 2600, 0.045));
@@ -1603,11 +1605,11 @@ export function* fuseInSteps(bike, one = false) {
   movers.delete(bike);
   const was = new Map([...movers].map(o => [o, o.userData.keep]));
   for (const o of movers) o.userData.keep = true;
-  bake(bike, true);
-  for (const o of movers) if (!o.isMesh && o.children.length) { yield; o.userData.keep = false; bake(o, true); o.userData.keep = true; }
+  yield* bakeSteps(bike, true);
+  for (const o of movers) if (!o.isMesh && o.children.length) { yield; o.userData.keep = false; yield* bakeSteps(o, true); o.userData.keep = true; }
   yield;
   for (const [o, keep] of was) o.userData.keep = keep;
-  return one && oneMesh(bike, movers) || lighten(bike);
+  return one && (yield* oneMeshSteps(bike, movers)) || lighten(bike);
 }
 
 // The bars turned by `a`: about straight up, which is near enough on most bikes. A cargo bike's tall head tube would show it, so its bars
