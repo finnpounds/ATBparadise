@@ -63,6 +63,7 @@ export const TRICKS = [
   ['pivothop', 'Pivot hop', 'Stopped on the front wheel, hop with the stick to one side: round in little hops', 'Pivot hop'],
   ['stoppieturn', 'Stoppie turn', 'Rolling in a stoppie, ease the front brake to a light pull and steer: round the corner on the front wheel', 'Stoppie turn'],
   ['skid180', 'Skid 180', 'Skidding on the back brake, whip the stick half way round its rim, or flick it one way and across to the other: the back comes all the way round', 'Skid 180'],
+  ['nollie', 'Nollie', 'Rolling on the front wheel, in a stoppie or a nose manual, tap hop: off the front wheel, and the stick to one side spins it', 'Nollie'],
 ];
 
 // Which trick a card's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").
