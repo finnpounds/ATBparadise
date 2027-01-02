@@ -9,7 +9,9 @@ function among(list, yes) { const i = movers.indexOf(list[0]); if (yes && i < 0)
 
 // ---- The Kettle ---- warn: s of bubbling first; spout: how long a side one lasts; great: how long the middle one does, and how high it has you
 export const STEAM = { warn: 1.1, spout: 0.75, great: 2.6, up: 46, top: KETTLE.floor + 42, rest: 4 };
-{ let t = STEAM.warn; for (const v of VENTS) { v.at = t; t += (v.secs ?? STEAM.great) + 0.12; } STEAM.round = t + STEAM.rest; }
+// From (x, y, z) off vent v to the next: how fast up and along, and how long it takes. The 2.5 is what the air takes off you on the way.
+export function toNext(v, x, y, z) { const to = VENTS[v.n + 1], l = Math.hypot(to.x - x, to.z - z) || 1, dy = to.y - y, up = Math.sqrt(42 * (Math.max(dy, 0) + (to.great ? 11 : 5))), secs = up / 21 + Math.sqrt(2 * (up * up / 42 - dy) / 29), go = l / secs + 2.5 * secs; return { up, secs, vx: (to.x - x) / l * go, vz: (to.z - z) / l * go }; }
+{ let t = STEAM.warn; for (const v of VENTS) { if (!v.great) v.secs = toNext(v, v.x, v.y, v.z).secs; v.at = t; t += (v.secs ?? STEAM.great) + 0.12; } STEAM.round = t + STEAM.rest; }
 // How a vent is doing: under 0 it is bubbling (to -1), over 0 it is going off (1, falling off at the end).
 export function blowing(v, clock) { const t = ((clock - v.at) % STEAM.round + STEAM.round) % STEAM.round, l = v.great ? STEAM.great : STEAM.spout; return t < l ? Math.min(1, (l - t) * 4) : t > STEAM.round - STEAM.warn ? -(1 - (STEAM.round - t) / STEAM.warn) : 0; }
 
@@ -19,10 +21,12 @@ for (let i = 0; i < 18; i++) HERD.all.push({ back: (i * 0.618 % 1) * 30 - 15, si
 const lap = s => { const a = s / HERD.r, r = HERD.r + 9 * Math.sin(a * 3) * 0.6; return [HERD.x + Math.sin(a) * r, HERD.z + Math.cos(a) * r]; };
 function herd(dt, you, horse) {
   const H = HERD; let near = false; if (horse) { for (const q of H.all) if (Math.hypot(q.x - you.x, q.z - you.z) < H.near && Math.abs(q.y - you.y) < 6 && Math.cos(Math.atan2(you.vx, you.vz) - q.a) > 0.6 && Math.hypot(you.vx, you.vz) > 8) { near = true; break; } }
-  const was = H.with; H.with = near ? H.with + dt : Math.max(0, H.with - 2.5 * dt); H.v += clamp((near ? H.most : H.slow) - H.v, -3 * dt, (near && H.v < Math.hypot(you.vx, you.vz) ? 9 : H.gain) * dt); H.s += H.v * dt; if (horse) horse.keen = H.with > 0 ? Math.max(1, (H.v + 1) / (PACE.gallop * horse.top)) : undefined;
-  for (const q of H.all) { const u = H.s + q.back, [x, z] = lap(u), [x2, z2] = lap(u + 1), a = Math.atan2(x2 - x, z2 - z); q.x = x + Math.cos(a) * q.side; q.z = z - Math.sin(a) * q.side; q.y = Math.max(0, terrain(q.x, q.z)); q.a = a; q.ph = (q.ph + H.v / (5.2 + H.v * 0.06) * dt) % 1; }
+  const ahead = wrap(Math.atan2(you.x - H.x, you.z - H.z) - H.s / H.r) * H.r;                       // how far before the middle of them you are: they close up round you
+  const was = H.with; H.with = near ? H.with + dt : Math.max(0, H.with - 2.5 * dt); H.v += clamp((near ? H.most : H.slow) - H.v, -3 * dt, (near && H.v < Math.hypot(you.vx, you.vz) ? 9 : H.gain) * dt); H.s += H.v * dt; if (horse) horse.keen = H.with > 0 ? Math.max(1, (H.v + clamp(0.5 - 0.25 * ahead, -2, 3)) / (PACE.gallop * horse.top)) : undefined;
+  for (const q of H.all) { const u = H.s + q.back, [x, z] = lap(u), [x2, z2] = lap(u + 1), a = Math.atan2(x2 - x, z2 - z); q.x = x + Math.cos(a) * q.side; q.z = z - Math.sin(a) * q.side; { const dx = q.x - you.x, dz = q.z - you.z, d = Math.hypot(dx, dz); q.shy = (q.shy ?? 0) + ((near && d < 6 ? (6 - d) * (dx * Math.cos(a) - dz * Math.sin(a) < 0 ? -1 : 1) : 0) - (q.shy ?? 0)) * Math.min(1, 4 * dt); q.x += Math.cos(a) * q.shy; q.z -= Math.sin(a) * q.shy; } q.y = Math.max(0, terrain(q.x, q.z)); q.a = a; q.ph = (q.ph + H.v / (5.2 + H.v * 0.06) * dt) % 1; }
   return { joined: near && !was, full: H.v > H.most - 0.5 && was < 99 && near };
 }
+herd(0, { x: 0, y: 0, z: 0 }, null);
 
 // ---- The Sun Machine ---- two little worlds on each arm, and the arms go opposite ways about. They carry you as the whales do.
 export const ARMS = SUN.orbits.map(([r, y, size], i) => { const w = (i % 2 ? -1 : 1) * 4.3 / r, arm = { r, y, size, w, a: i * 1.3, worlds: [0, 1].map(k => ({ x: 0, z: 0, y1: y, y0: y - size * 0.85, r: size, vx: 0, vz: 0, k, arm: null })) }; for (const q of arm.worlds) q.arm = arm; return arm; });

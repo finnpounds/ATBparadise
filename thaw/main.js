@@ -12,7 +12,7 @@ import { createMirror } from './mirror.js';
 import { FLOWERS, windAt, railLook } from './ways.js';
 import { through, stepLands, reedLook, countryAt, WORDS, AMBLERS } from './lands.js';
 import { createWonders } from './wonders.js';
-import { stepPlaces, over, placeAt, bounce, PLACE_WORDS, STEAM, HERD, SUNLIT } from './places.js';
+import { stepPlaces, over, toNext, placeAt, bounce, PLACE_WORDS, STEAM, HERD, SUNLIT } from './places.js';
 import { createVistas } from './vistas.js';
 import { createAir } from './air.js';
 import { pullHorse, throwTo, newYou, stepYou, steep, newSkiff, stepSkiff, newPlane, stepPlane, mount, restPlane, hookSpot, kit } from './moves.js';
@@ -262,11 +262,11 @@ function places(dt) {
     else if (e.kind === 'popped') { sound.play('canopy', null, 0.7); fx.puff(e.c.x, e.c.y1, e.c.z, 18, 1.6, 0xfffaf4, 6); }
     else if (e.kind === 'sun') { big('Let there be', 'The Sun Machine is lit', 2.6); sound.play('win'); fx.ring(b.x, b.y + 1, b.z, 26, 0xffd36b, 1); fx.petals(b.x, b.y + 6, b.z, 40, 12); if (SUNLIT.n === 1) { wallet.embers += 100; note('You lit the sun', '+100 embers'); } }
   }
-  if (HERD.with && tick % 2 === 0 && HERD.v > 16) fx.trails.add({ x: b.x + rnd(-5, 5), y: b.y + rnd(0.3, 2.6), z: b.z + rnd(-5, 5), s: 0.01, s0: 0.03, sz: 2 + HERD.v * 0.12, t: 0, color: 0xffe3ec, quat: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(Math.sin(b.heading), 0, Math.cos(b.heading))) });
+  if (HERD.with && tick % 2 === 0 && HERD.v > 16) fx.trails.add({ x: b.x + Math.sin(b.heading) * 9 + rnd(-7, 7), y: b.y + rnd(0.2, 3.4), z: b.z + Math.cos(b.heading) * 9 + rnd(-7, 7), s: 0.004, s0: 0.014, sz: 2 + HERD.v * 0.12, t: 0, color: 0xffe3ec, quat: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(Math.sin(b.heading), 0, Math.cos(b.heading))) });
   for (const r of mobs.list) if (!r.site && !r.big && r.walks && !(r.ran > clockT)) { const v = over(r.x, r.y, r.z); if (v) { r.ran = clockT + 2; mobs.hit(r, 20, null); if (r.alive) { r.toss = true; r.leap = true; r.spin = rnd(-6, 6); r.y += 0.1; r.vy = 24; r.stun = 2; } } }
   const v = dead ? null : over(b.x, b.y, b.z); if (!v) return; safe = Math.max(safe, 0.3);
   if (v.great) { const up = clamp(b.vy + 130 * dt, 8, STEAM.up); if (!walks || foot && you.air) { b.y += 34 * dt; if (foot) you.lift = Math.max(you.lift, 20); } else thrownUp(up); if (tick % 3 === 0) fx.puff(b.x + rnd(-2, 2), b.y, b.z + rnd(-2, 2), 2, 0.9, 0xeafaff, 5); return; }
-  if (!walks || foot && (you.air || you.hook) || b.vy > 6 || clockT - (v.hit ?? -9) < 1) return; v.hit = clockT; b.vx = v.to[0] * v.to[2]; b.vz = v.to[1] * v.to[2]; thrownUp(v.up); if (foot) you.tuckT = 0.42; sound.play('boost'); controls.buzz(0.6, 140); fx.puff(b.x, b.y, b.z, 14, 0.8, 0xeafaff, 7); fx.ring(b.x, b.y + 0.3, b.z, 4, 0xbff4ff, 0.4);
+  if (!walks || foot && (you.air || you.hook) || b.vy > 6 || clockT - (v.hit ?? -9) < 1) return; v.hit = clockT; const q = toNext(v, b.x, b.y, b.z); b.vx = q.vx; b.vz = q.vz; thrownUp(q.up); if (foot) you.tuckT = 0.42; sound.play('boost'); controls.buzz(0.6, 140); fx.puff(b.x, b.y, b.z, 14, 0.8, 0xeafaff, 7); fx.ring(b.x, b.y + 0.3, b.z, 4, 0xbff4ff, 0.4);
 }
 // The hook, from your feet, from the wings or from the saddle.
 function cast() { const b = body(), s = aim.spot; if (b.hook || hookT) return; hookT = 0.25; if (s?.robot) yank(s.robot); else if (s) { b.hook = { x: s.x, y: s.y, z: s.z, t: 0, rail: mode === 'foot' && s.rail, reed: mode === 'foot' && s.reed }; if (mode === 'foot') { you.rail = you.lob = null; you.jet = false; } sound.play('hook'); sound.play('catch', null, 0.8); fx.glow(s.x, s.y, s.z, 0.8, 0xffe9a8, 0.25); controls.buzz(0.3, 60); } else sound.play('hook', null, 0.4); }
