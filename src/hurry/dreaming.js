@@ -7,21 +7,20 @@ import { buildBike, disposeBike, fuse } from '../bikeMesh.js';
 
 const { sin, cos, min, max, hypot: hyp, PI } = Math, rnd = i => { const q = sin(i * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };
 
-export function createDreaming({ d, H, scene, put, box, rod, flat, ridden, poseOf, junk, say }) {
-  const { bike, state } = d; let on = null;
-  const css = document.createElement('style'); css.textContent = 'body.dreaming :is(#hud, #info, #goal, #power, #shift, #legs, #dare, #trailsign, #minimap, #map, #howto) { opacity: 0 !important; }'; document.head.append(css);
-
-  // ---- What there is: a ribbon of land with the road on it, and the three things you learn it by ----
+// ---- What there is: a ribbon of land with the road on it, and the three things you learn it by ----
+// real: for the road where it is laid in the world (corner.js): { LAND, lie(x, z) how high the land is there, as the road's own numbers go }. Past LAND there is nothing under it.
+export function roadMesh({ put, box, rod, flat }, real = null) {
   function strip(P, out, bare = () => false, first = 8) {      // a cross-section carried along: road, verge, and the land falling away into the cloud
-    const S = [[-4.6, -26, 0x6f6a7c], [-5.6, -7, 0x7d7a86], [-4.4, -0.9, 0x8fa37c], [-R.HALF - 0.35, -0.04, 0xa9bd8c], [-R.HALF, 0, 0xe6d9bd], [R.HALF, 0, 0xe6d9bd], [R.HALF + 0.35, -0.04, 0xa9bd8c], [4.4, -0.9, 0x8fa37c], [5.6, -7, 0x7d7a86], [4.6, -26, 0x6f6a7c]], c = new THREE.Color();
-    const sunk = i => { const k = max(0, 1 - i * R.STEP / first, 1 - (P.length - 1 - i) * R.STEP / 8); return 24 * k * k; };      // both ends go down into the cloud
-    const v = (i, j) => { const [x, z, y0, a] = P[i], y = y0 - sunk(i), [s, h] = S[j], w = Math.abs(s) > 3 ? 1 + 0.45 * (rnd(i * 10 + j) - 0.3) : 1; return [x + cos(a) * s * w, y + h * (h < -1 ? 0.8 + 0.4 * rnd(i + j * 77) : 1), z - sin(a) * s * w]; };
+    const S = [[-4.6, -26, 0x6f6a7c], [-5.6, -7, 0x7d7a86], [-4.4, -0.9, 0x8fa37c], [-R.HALF - 0.35, -0.04, 0xa9bd8c], [-R.HALF, 0, 0xe6d9bd], [R.HALF, 0, 0xe6d9bd], [R.HALF + 0.35, -0.04, 0xa9bd8c], [4.4, -0.9, 0x8fa37c], [5.6, -7, 0x7d7a86], [4.6, -26, 0x6f6a7c]], THIN = [[-1.2, -1.1], [-2.5, -0.9], [-3.3, -0.4], ...S.slice(3, 7).map(q => q.slice(0, 2)), [3.3, -0.4], [2.5, -0.9], [1.2, -1.1]], c = new THREE.Color();
+    const sunk = i => { if (real) return 0; const k = max(0, 1 - i * R.STEP / first, 1 - (P.length - 1 - i) * R.STEP / 8); return 24 * k * k; };      // both ends go down into the cloud
+    const v = (i, j) => { const [x, z, y0, a] = P[i], y = y0 - sunk(i), [s, h] = real && i * R.STEP > real.LAND ? THIN[j] : S[j], w = Math.abs(s) > 3 ? 1 + 0.45 * (rnd(i * 10 + j) - 0.3) : 1; return [x + cos(a) * s * w, y + h * (h < -1 ? 0.8 + 0.4 * rnd(i + j * 77) : 1), z - sin(a) * s * w]; };
     for (let i = 0; i < P.length - 1; i++) { if (bare(i)) continue; for (let j = 0; j < S.length - 1; j++) {
       const A = v(i, j), B = v(i, j + 1), C = v(i + 1, j + 1), D = v(i + 1, j); c.setHex(S[j][1] < S[j + 1][1] ? S[j + 1][2] : S[j][2]); const k = 0.93 + 0.12 * rnd(i * 3 + j);
+      if (real && j === 0 && i * R.STEP > real.LAND) { const E = v(i, 9), F = v(i + 1, 9); for (const p of [E, D, A, E, F, D]) { out.pos.push(...p); out.col.push(0.36, 0.34, 0.4); } }
       for (const p of [A, C, B, A, D, C]) { out.pos.push(...p); out.col.push(c.r * k, c.g * k, c.b * k); } } }
   }
   function land() {
-    const g = new THREE.Group(), out = { pos: [], col: [] }, [b0, b1] = R.BRIDGE.map(u => u / R.STEP); strip(R.ROAD, out, i => i >= b0 && i < b1); strip(R.WRONG, out, undefined, 0.001);
+    const g = new THREE.Group(), out = { pos: [], col: [] }, [b0, b1] = R.BRIDGE.map(u => u / R.STEP); strip(R.ROAD, out, i => i >= b0 && i < b1); if (!real) strip(R.WRONG, out, undefined, 0.001);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3)); geo.computeVertexNormals();
     const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })); g.add(ground);
     g.add(flat(b => {
@@ -32,8 +31,9 @@ export function createDreaming({ d, H, scene, put, box, rod, flat, ridden, poseO
       for (const s of [-1, 1]) { const a = R.at(R.BRIDGE[0]), e = R.at(R.BRIDGE[1]), x = (a.x + e.x) / 2 + cos(a.a) * s * (R.HALF + 0.15), z = (a.z + e.z) / 2 - sin(a.a) * s * (R.HALF + 0.15), m = box(b, 0.1, 0.1, R.BRIDGE[1] - R.BRIDGE[0] + 0.6, 0xd8453a, x, (a.y + e.y) / 2 + 0.62, z); m.rotation.y = a.a;
         for (let u = R.BRIDGE[0]; u <= R.BRIDGE[1]; u += 4) { const p = R.at(u); box(b, 0.1, 0.72, 0.1, 0xd8453a, p.x + cos(p.a) * s * (R.HALF + 0.15), p.y + 0.28, p.z - sin(p.a) * s * (R.HALF + 0.15)); } }
       // small round trees, pale, and not the same on both sides
-      for (let i = 0; i < 46; i++) { const u = 8 + i * (R.LONG - 16) / 46 + 3 * rnd(i), s = rnd(i + 90) > 0.5 ? 1 : -1, p = R.at(u), r = 3.5 + 0.8 * rnd(i + 40); if (u > R.BRIDGE[0] - 5 && u < R.BRIDGE[1] + 5 || u > R.SPLIT - 6 && u < R.SPLIT + 26) continue;
-        const x = p.x + cos(p.a) * s * r, z = p.z - sin(p.a) * s * r, h = 1.4 + 1.5 * rnd(i + 7); rod(b, 0.05, 0.08, h, 0xe9e2da, x, p.y + h / 2 - 0.6, z); put(b, new THREE.IcosahedronGeometry(0.75 + 0.5 * rnd(i + 3), 0), [0xe7a9a0, 0xf0c48a, 0xc9a7c9, 0xa9c3a0][i % 4], x, p.y + h - 0.2, z); }
+      for (let i = 0; i < 46; i++) { const u = 8 + i * (R.LONG - 16) / 46 + 3 * rnd(i), s = rnd(i + 90) > 0.5 ? 1 : -1, p = R.at(u), out2 = real && u > real.LAND - 3, r = out2 ? 2.75 : 3.5 + 0.8 * rnd(i + 40); if (u > R.BRIDGE[0] - 5 && u < R.BRIDGE[1] + 5 || u > R.SPLIT - 6 && u < R.SPLIT + 26) continue;
+        const x = p.x + cos(p.a) * s * r, z = p.z - sin(p.a) * s * r, h = 1.4 + 1.5 * rnd(i + 7), y = real && !out2 ? max(p.y - 0.6, real.lie(x, z)) + 0.6 : p.y; rod(b, 0.05, 0.08, h, 0xe9e2da, x, y + h / 2 - 0.6, z); put(b, new THREE.IcosahedronGeometry(0.75 + 0.5 * rnd(i + 3), 0), [0xe7a9a0, 0xf0c48a, 0xc9a7c9, 0xa9c3a0][i % 4], x, y + h - 0.2, z); }
+      if (real) return;
       // and, far off past the end of it, where it must be going
       const e = R.at(R.LONG), f = (r, w) => [e.x + sin(e.a) * r + cos(e.a) * w, e.z + cos(e.a) * r - sin(e.a) * w];
       for (const [r, w, y, k] of [[250, 0, 6, 26], [300, -85, 30, 20], [330, 95, 18, 24], [235, -50, 44, 9], [245, 62, 50, 10], [390, 20, 58, 30], [430, -150, 10, 36], [410, 170, 40, 22]]) { const [x, z] = f(r, w); const top = e.y + y; put(b, new THREE.CylinderGeometry(k, k * 0.62, k * 0.45, 8), 0xbdb0c4, x, top - k * 0.3, z, 0, r); put(b, new THREE.CylinderGeometry(k * 0.6, k * 0.12, k * 0.7, 7), 0xaa9db6, x + k * 0.08, top - k * 0.85, z, 0, r); put(b, new THREE.CylinderGeometry(k * 0.98, k * 1.03, k * 0.1, 8), 0xb9cf9f, x, top - k * 0.04, z, 0, r);
@@ -42,6 +42,14 @@ export function createDreaming({ d, H, scene, put, box, rod, flat, ridden, poseO
     }));
     return g;
   }
+  return land();
+}
+
+export function createDreaming({ d, H, scene, put, box, rod, flat, ridden, poseOf, junk, say }) {
+  const { bike, state } = d; let on = null;
+  const css = document.createElement('style'); css.textContent = 'body.dreaming :is(#hud, #info, #goal, #power, #shift, #legs, #dare, #trailsign, #minimap, #map, #howto) { opacity: 0 !important; }'; document.head.append(css);
+
+  const land = () => roadMesh({ put, box, rod, flat });
   const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;z-index:97;background:#ece6f2;opacity:0;pointer-events:none;transition:opacity 1.1s'; 
 
   // n: which night. from: { x, z } where you lie asleep. then: what comes after it, with the picture gone white.

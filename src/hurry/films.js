@@ -12,7 +12,7 @@ const { sin, cos, PI, min, max, hypot: hyp, atan2 } = Math, ground = (x, z) => w
 // 'Hank: “One.” Pinion: “Two.”' as [who, words] each.
 export const lines = text => [...text.matchAll(/([A-Z][\w. ]*?): “([^”]*)”/g)].map(m => [m[1], m[2]]);
 const long = words => max(2.2, min(4.6, 1.5 + words.length * 0.055));
-export const NAMES = { ridgegap: 'Clearanceville', driftless: 'Spindle Creek', strade: 'Monte Cassetta', redwood: 'Tallstem', highland: 'Loch Ring' };
+export const NAMES = { ridgegap: 'Clearanceville', driftless: 'Spindle Creek', strade: 'Monte Cassetta', redwood: 'Tallstem', highland: 'Loch Ring', bridges: 'Old Chainstay' };
 // Where a camera can stand to see somebody's face: in front of them, a little to one side.
 function face(p, up, r = 2.3, side = 0.4) { const look = [p.x, ground(p.x, p.z) + up, p.z]; return { look, from: seat(look, r, up + 0.12, p.a + side, 0.9) }; }
 
@@ -40,7 +40,7 @@ export function films(C, H, map) {
 
   // ---- A morning: the island, and its name; then your friends by you ----
   if (D) out.dawn = S => {
-    const P = D.camp, s = P.start, e = D.ends, a = atan2(e.x - s.x, e.z - s.z), spots = Object.fromEntries(L.friends(H()).concat(P.stand.Ilde ? ['Ilde'] : []).filter(w => P.stand[w]).map(w => { const x = P.x + P.stand[w][0], z = P.z + P.stand[w][1]; return [w, { x, z, a: atan2(s.x - x, s.z - z) }]; }));
+    const P = D.camp, s = P.start, e = D.town ?? D.ends, a = atan2(e.x - s.x, e.z - s.z), spots = Object.fromEntries(L.friends(H()).concat(P.stand.Ilde ? ['Ilde'] : []).filter(w => P.stand[w]).map(w => { const x = P.x + P.stand[w][0], z = P.z + P.stand[w][1]; return [w, { x, z, a: atan2(s.x - x, s.z - z) }]; }));
     const all = (t, dt) => { C.dt = dt; C.airy = false; if (D.fly) C.you(S, null); else C.yours(S, { x: s.x, z: s.z, heading: s.heading });      // (by seaplane you are still in the air)
       for (const [n, p] of Object.entries(spots)) C.who(n, p); };
     // Over its town, from the side you will come in by.

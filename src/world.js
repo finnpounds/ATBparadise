@@ -268,7 +268,7 @@ export function pour({ name, y, p, over }) {
 }
 // The roads round Topmount (toproads.js): what they make of the land, and their decks, which like a railway's are there for whoever is up on one.
 let ROADS = null;
-export const setRoads = r => { const was = ROADS; ROADS = r; return was; };      // gives back what was there, for a road that is only there for a while (hurry/dreaming.js)
+export const roadsNow = () => ROADS, setRoads = r => { const was = ROADS; ROADS = r; return was; };      // gives back what was there, for a road that is only there for a while (hurry/dreaming.js)
 export const roadSunk = (x, z, cell) => (ROADS ? ROADS.sunk(x, z, cell) : 0) + (LIE && lies(x, z) ? LIE.sunk(x, z, cell) : 0);
 // Ground of an exact shape of its own, let into the finished land late (velodrome.js, laid by centers.js): { box: [x0, z0, x1, z1], at(x, z, h), deck(x, z, feet), surface(x, z), sunk(x, z, cell) }.
 let LIE = null; const LIES = [];                      // the last asked for, and all there are: an island may have several, their boxes apart

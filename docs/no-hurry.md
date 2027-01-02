@@ -125,14 +125,25 @@ Finn, the same night: "maybe you play short scenes in dreams, and there's someon
 - **What you learn it by:** left at the split rock, the little red bridge, don't brake on the last bend. Right at the rock is "Not that one" and back a little way. You can't ride off its edge.
 - **How:** it hangs 320 m over the camp through `setRoads` in world.js, the door Topmount's decks use, so physics.js rides it like any road; no No Hurry island has roads of that kind. The cloud under it is the game's own sea of cloud (`dreaming` in main.js, `skyNow`). Made when a night begins, thrown away after.
 - **The clues** (`ASKED` in leg.js): one in each town, which is how you go next, and is always wrong. "Is this it?" "No."
-- **Not built:** Old Chainstay as the last stop, the first corner there, riding it for real with each of you knowing your own stretch, the island, and leaving it. Finn said "that's perfect" to the three reasons: Hank decides something without second-guessing it, Pinion has stayed longer than anywhere before and is happy to go, and you want to find the next person who doesn't believe it and tell them. Until then the story ends as it did.
+- **Not built:** the island, and leaving it. Finn said "that's perfect" to the three reasons: Hank decides something without second-guessing it, Pinion has stayed longer than anywhere before and is happy to go, and you want to find the next person who doesn't believe it and tell them.
 - **Guesses:** all the words, the shape, how long each night is, the sunrise, her clothes. Ridden by a bot that steers down the middle, not by hand.
+
+### The corner you know (2027-01-02)
+
+`leg6.js`, `corner.js`. Finn: "maybe a stop in old chainstay before that", "yes" to riding the dream road for real, and of waking up there, "weak". After the last scene at home nobody is looking any more: Hank and Pinion take you on a train to Old Chainstay "for no reason" (`end` leads on, so older saves do too).
+
+- **The ride** is 1,050 yd, Hartwell to Fern Gully. Where the gully bends, fog comes down and the road is there, the dream's own shape (`laid` in dreamroad.js). Nobody asks; they come wherever you go.
+- **On it** each goes in front for the stretch they dreamed (`LEADS`): Pinion to the split rock, Hank over the little bridge, you round the bend. The land stops 222 yd along, at a sea cliff, and the road doesn't.
+- **The place** was searched for: of every trail on the island, the one where the road lies 1 to 9 ft above the land as far as the cliff, with no tree on it, and over open sea after.
+- **For now** the fog goes white at the end, a card says the island isn't finished, and you are back by the corner (`echelon`). Come back to it from 130 yd off and the road is there again: that is the way back Finn asked for.
+- **Must hold:** the roads an island has already stay (`under`). `check.mjs` rides it end to end.
+- **Guesses, not felt by Finn:** the words, the speed, the fog, who rides where. Ridden by a bot.
 
 ## The stolen plane (2027-01-02)
 
 **Finn, 2027-01-02:** "a little team that sets off to find this mythical land (last island) but people claim it doesn't exist (except a few) and you get little glimpses if it in your dreams ... you all quit your jobs and set off on this quest. you still start on the airplane, which you all stole. it crashes, and you're all totally fine because you paraglide off the plane. you land and make your way to the first town, where you get a bike and do odd jobs. you ride someone else's bike with your other friend on the bars or the back"; "the second you run out of ways to get there, you're there"; "what if you get clues from every town on how to get there"; and, of a longer plan, "I think the bikepacking story is getting too complicated".
 
-So keep it small: three friends, one clue a town, which is the way tried next, a short dream a night. **Built so far is only the beginning;** the clues, the dreams, Old Chainstay as the last stop and the island are not, and the trip still ends as it did.
+So keep it small: three friends, one clue a town, which is the way tried next, a short dream a night. **Built so far is only the beginning;** the island is not.
 
 `src/hurry/arrive.js` has the places, words and rules; `src/hurry/arriving.js` runs and draws it. `hurry.air`: 'down' (never kept), 'tow', 'in'.
 

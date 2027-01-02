@@ -7,5 +7,5 @@ export const snowOn = (map, step) => map === 'highland' || map === 'ridgegap' &&
 const MONTHS = [6.6, 6.9, 7.1, 7.2, 7.35, 7.5];
 export function monthOn(step = 'frame') {
   const [, what, n] = /^([a-z]+)(\d?)$/.exec(step) ?? [], leg = +(n || 1);
-  return MONTHS[what === 'end' ? 5 : /^(wake|down|done)$/.test(what) ? leg : /^(camp|fire)$/.test(what) ? leg - 1 : 0];
+  return MONTHS[/^(end|road|echelon)$/.test(what) || n === '6' ? 5 : /^(wake|down|done)$/.test(what) ? leg : /^(camp|fire)$/.test(what) ? leg - 1 : 0];
 }

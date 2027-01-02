@@ -19,6 +19,8 @@ import { createCreek } from './creek.js';
 import { createWoods } from './woods.js';
 import { createGlen } from './glen.js';
 import { createShed } from './shed.js';
+import { createCorner } from './corner.js';
+import { TRAIN } from './leg6.js';
 import { createSea } from './sea.js';
 import { createShelf } from './shelf.js';
 import { films } from './films.js';
@@ -235,6 +237,12 @@ export function createHurry(d) {
     setTimeout(() => { dreaming.begin(N.leg, CAMP, rest); el.style.opacity = 0; }, 3600);      // the same road every night, a little further (dreamroad.js)
   }
 
+  // ---- After it is over: a train, for no reason (leg6.js) ----
+  function board() {
+    if (asleep) return; asleep = true; const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:98;background:#f6e7c4;color:#7a5a3a;opacity:0;transition:opacity 1.5s;font:italic 500 22px Georgia,serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px'; el.textContent = TRAIN.sleep;
+    const [one, two] = TRAIN.talk; say(...one, 5); setTimeout(() => say(...two, 4), 1000 * readFor(one[1])); setTimeout(() => { document.body.append(el); requestAnimationFrame(() => { el.style.opacity = 1; }); }, 1000 * (readFor(one[1]) + 2)); setTimeout(() => { H.step = 'wake6'; state.clock = 9.6; fair(); d.save(); d.chooseMap('bridges'); }, 1000 * (readFor(one[1]) + 5.5));
+  }
+
   // ---- The ride down ----
   const joined = pts => { const legs = pts.slice(1).map((p, i) => rides.track({ x: pts[i][0], z: pts[i][1] }, { x: p[0], z: p[1] })), long = legs.reduce((n, l) => n + l.long, 0); return { long, at(u) { for (const l of legs) { if (u <= l.long) return l.at(u); u -= l.long; } return legs.at(-1).at(1e9); } }; };
   // Company on the way: whoever is in list ({ who, build }) goes ahead by the paths, waits for you, and talks. end: when you are all there.
@@ -272,9 +280,10 @@ export function createHurry(d) {
     if (down.shows && !held && pals.ride(dt, down.all, far, at, T > down.quiet - 3)) down.quiet = max(down.quiet, T + 4);
     const n = min(lines.length, Math.floor(far * (lines.length + 0.5)) + 1);
     if (down.said < n && T > down.quiet && dist(down.all[0].l, at.x, at.z) < 60) { say(...lines[down.said++], 5); down.quiet = T + 9; }
-    if (dist(to, at.x, at.z) < 16 && hyp(at.vx, at.vz) < 6) down.end();
+    if (dist(to, at.x, at.z) < 16 && (corner && down.end === end || hyp(at.vx, at.vz) < 6)) down.end();
   }
   function end() {
+    if (corner) { const { way, all } = down; forks.now.goal = null; down = null; pals.over(); H.step = D.steps[2]; keep(); return corner.begin(way, all); }      // nobody stops, and nobody asks (corner.js)
     if (down) apart(); H.step = D.steps[2]; const who = L.giveBack(state); if (who) d.refit(); L.turn(H); keep();
     const words = 'I’ll have her back now. You can visit.'; if (home) return d.talk(`${who ? `${who}: “${words}” ` : ''}${D.talk}`);
     film('town', () => { if (who) say(who, words, 5); setTimeout(() => d.card(...D.card), who ? 4500 : 600); });
@@ -294,6 +303,7 @@ export function createHurry(d) {
     }
     crew.here(add, by); boxes.here(add, by); for (const q of L.DEAD) if (q.map === map && !H.dead[q.id] && by(q, 5)) add('An old bike', 'see what’s still good', 'sees what’s still good', () => { lookAt(q, 0.6, 3.4, 0.5); d.toast(q.say, 5); deadMenu(q); });
     if (D && H.step === D.steps[0] && by(D.camp.start, 9)) add('Pinion', D.go ?? 'ride down', 'rides down', setOff);
+    if (home && H.step === 'end' && D.there.slice(0, 2).some(p => by(p, 7))) add('Hank and Pinion', TRAIN.label, 'goes somewhere with them', board);
     creek?.here(add, by); woods?.here(add, by); glen?.here(add, by); shed?.here(add, by); sea?.here(add, by);
     if (N) {
       if ((night(0) || night(1)) && by(CAMP, 7)) add('The fire', 'sit down with them', 'sits down', sitDown);
@@ -308,9 +318,9 @@ export function createHurry(d) {
   let soon = null;      // what the page begins with, once it has drawn what is about you
   function frame(dt) {
     if (!dt) return; T += dt; if (dreaming.on()) return dreaming.frame(dt); if (soon && T > 0.15) { const f = soon; soon = null; f(); } if (view?.first && hyp(bike.vx, bike.vz) > 1) view.until = 0; tick = dt; const u = d.you(), near = (p, r) => dist(p, u.x, u.z) < r, k = L.STEPS.indexOf(H.step);
-    if (home) homeNow(dt, u, near, k); if (D && (!home || k >= L.STEPS.indexOf('wake5'))) morning(dt, near, H.step === 'end' ? 2 : D.steps.indexOf(H.step)); if (N) evening(dt, near, k); creek?.frame(dt); woods?.frame(dt); glen?.frame(dt); shed?.frame(dt); sea?.frame(dt); crew.frame(dt);
+    if (home) homeNow(dt, u, near, k); if (D && (!home || k >= L.STEPS.indexOf('wake5'))) morning(dt, near, k >= L.STEPS.indexOf(home ? 'end' : 'echelon') ? 2 : D.steps.indexOf(H.step)); if (N) evening(dt, near, k); creek?.frame(dt); woods?.frame(dt); glen?.frame(dt); shed?.frame(dt); sea?.frame(dt); corner?.frame(dt); crew.frame(dt);
     boxes.frame(near); for (const q of L.DEAD) if (q.map === map) parked(q.id, H.dead[q.id] !== 'frame' && near(q, 110), q.build, q.x, q.z, q.a, 0.24);
-    if (down) downNow(dt); pals.frame(dt, u, !down && !race && !lap && !view && !d.menuUp() && !crew.on() && !sea?.goal() && /^(town|done\d?|end)$/.test(H.step), d.game());
+    if (down) downNow(dt); pals.frame(dt, u, !down && !race && !lap && !view && !d.menuUp() && !crew.on() && !sea?.goal() && /^(town|done\d?|end|echelon)$/.test(H.step), d.game());
     if (L.HOUSE[map] && H.step === D.steps[2] && !H.house[map] && !view && near(world.GARAGE, 9)) { H.house[map] = 1; keep(); say(...L.HOUSE[map], 5); }
   }
   function homeNow(dt, u, near, k) {
@@ -357,11 +367,11 @@ export function createHurry(d) {
   const beds = (C, key, want) => { C.tents.forEach(([x, z, a], i) => prop(`tent${key}${i}`, want, () => lay(tent([0xd98a3a, 0x3f7f86][i], [0xc0742a, 0x33686f][i]), C.x + x, C.z + z, a))); (C.beds ?? []).forEach(([x, z, a], i) => prop(`bed${key}${i}`, want, () => lay(bedroll([0xd98a3a, 0x3f7f86, 0x8d4a5e][i]), C.x + x, C.z + z, a))); };
   // The morning over the next island, and your friends in its town after the ride. at: 0 waking, 1 riding, 2 arrived.
   function morning(dt, near, at) {
-    const C = D.camp, all = L.friends(H); beds(C, 'd', near(C, 150));
+    const C = D.camp, all = L.friends(H), k0 = L.STEPS.indexOf(H.step); beds(C, 'd', near(C, 150));
     if (D.mound) prop('mound', near(C, 420), () => lay(mound(C.x, C.z), C.x, C.z, 0)); woods?.leaving(D.camp.boat, at);
     if (at === 0) all.forEach((who, i) => { const [x, z] = C.stand[who], p = { x: C.x + x, z: C.z + z, a: -2 }; stand(who, p, dt); parked(`${who}m`, near(C, 130), H.lent === who ? H.mine : L.bikeOf(H, who).build, p.x - 1, p.z + 0.9, -1.4 + 0.2 * i); });
     else { for (const who of all) drop(`${who}m`); if (at === 1) for (const who of all) stand(who, null, dt); }
-    const town = at === 2 && !(N && atCamp(L.STEPS.indexOf(H.step))); all.forEach((who, i) => { if (who === 'Arvid' && map === 'driftless') return; const [x, z] = D.there[i]; if (town) stand(who, { x, z, a: PI }, dt); parked(`${who}t`, town && !crew.has(who) && near(D.ends, 130), L.bikeOf(H, who).build, x + 1, z + 1, 1.3 + 0.3 * i); });
+    const town = at === 2 && H.step !== 'road' && !(home && H.step !== 'end' && k0 > L.STEPS.indexOf('end')) && !(N && atCamp(L.STEPS.indexOf(H.step))); all.forEach((who, i) => { if (who === 'Arvid' && map === 'driftless') return; const [x, z] = D.there[i]; if (town) stand(who, { x, z, a: PI }, dt); parked(`${who}t`, town && !crew.has(who) && near(D.there[0], 130), L.bikeOf(H, who).build, x + 1, z + 1, 1.3 + 0.3 * i); });
   }
   // The fire's light on everything about it (sky.js), after the other fires there are.
   const glow = () => { if (props.has('fire')) alsoFire([CAMP.x, ground(CAMP.x, CAMP.z) + 0.7, CAMP.z, (0.3 + 2.3 * d.dark()) * (0.93 + 0.07 * sin(T * 13))]); };
@@ -389,7 +399,7 @@ export function createHurry(d) {
   const dreaming = createDreaming({ ...lends, d: { ...d, bike }, flat });
   const boxes = createBoxes(lends);
   pals = createPals(lends); crew = createCrew({ ...lends, props, noteMesh });
-  const creek = map === 'driftless' || map === 'strade' ? createCreek(lends) : null, woods = map === 'strade' || map === 'redwood' ? createWoods(lends) : null, glen = map === 'highland' ? createGlen(lends) : null, shed = home ? createShed(lends) : null, sea = map === 'redwood' || map === 'highland' ? createSea({ ...lends, noteMesh, arrived: end }) : null;
+  const creek = map === 'driftless' || map === 'strade' ? createCreek(lends) : null, woods = map === 'strade' || map === 'redwood' ? createWoods(lends) : null, glen = map === 'highland' ? createGlen(lends) : null, shed = home ? createShed(lends) : null, sea = map === 'redwood' || map === 'highland' ? createSea({ ...lends, noteMesh, arrived: end }) : null, corner = map === 'bridges' ? createCorner({ ...lends, flat }) : null;
   // Where this page begins: at the pile, or over Spindle Creek in the morning.
   // (every time until a frame is picked, and not only on a new save: a visit that was cut short, or the page getting itself afresh, would lose the opening. Finn, 2026-12-31.)
   if (home && H.step === 'frame') { d.putBike(-53, -121.4, 0); d.refit(); soon = H.air === 'in' ? picked : arriving.begin; }
@@ -397,8 +407,9 @@ export function createHurry(d) {
   if (H.lent) d.refit();
   if (D && H.step === D.steps[1]) H.step = D.steps[0];
   if (D?.fly && H.step === D.steps[0]) { H.step = D.steps[1]; d.putBike(D.ends.x, D.ends.z, 0); soon = () => film('dawn', sea.arrive); }      // over the sea, on your way in
+  if (corner && H.step === 'road') { const q = D.ends; d.putBike(q.x, q.z, 0.5); soon = () => { const way = joined(D.way.slice(-2)); corner.begin(way, L.friends(H).slice(0, 2).map((who, i) => ({ who, b: poseOf(), l: { r: { u: way.long - 2 - 4 * i } }, g: (g => (scene.add(g), g))(fuse(buildBike(L.bikeOf(H, who).build, { rider: true, who: L.FOLK[who], lite: true }), true)) }))); }; }
   let off = false;      // you have pedaled: until then, on these hilltop mornings, a hand on each lever
   if (D && H.step === D.steps[0]) { const s = D.camp.start; d.putBike(s.x, s.z, s.heading); soon = () => film('dawn', () => { if (D.mound || D.over) { view.until = T + (D.over ? 6 : 4); viewW = 1; } }); if (D.mound) { look({ x: s.x - 8, y: ground(s.x, s.z) + 1.5, z: s.z, ex: s.x + 6.5, ez: s.z + 0.6 }); view.until = T + 9; view.first = true; viewW = 1; } if (D.over) { look(D.over); view.until = T + 9; view.first = true; viewW = 1; } }      // out of the dark, until you ride
   sessionStorage.removeItem('altbike.hurry');
-  return { still: () => !!view || dreaming.on() || H.step === 'frame' || H.step === 'pile', chapter: () => chapter(state, legOf(L.STEPS, H.step)), airy: () => cast.airy, dreaming: dreaming.top, as: dreaming.as, dream: dreaming, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, ride: () => down, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : arriving?.how(hyp(bike.vx, bike.vz), using) ?? pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, crew, arriving, here, frame, glow, eye, goal: () => dreaming.on() ? { goal: '', progress: '', target: null } : race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Hank and Pinion', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), quiet, finds, lent: () => H.lent, H, state };
+  return { still: () => !!view || dreaming.on() || H.step === 'frame' || H.step === 'pile', chapter: () => chapter(state, legOf(L.STEPS, H.step)), airy: () => cast.airy, dreaming: dreaming.top, as: dreaming.as, dream: dreaming, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, ride: () => down, corner, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : arriving?.how(hyp(bike.vx, bike.vz), using) ?? pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, crew, arriving, here, frame, glow, eye, goal: () => dreaming.on() || corner?.now()?.best > 15 ? { goal: '', progress: '', target: null } : race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Hank and Pinion', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), quiet, finds, lent: () => H.lent, H, state };
 }

@@ -9,6 +9,7 @@ import * as two from './leg2.js';
 import * as three from './leg3.js';
 import * as four from './leg4.js';
 import * as five from './leg5.js';
+import * as six from './leg6.js';
 import * as ready from './ready.js';
 import * as crew from './crew.js';
 import * as arrive from './arrive.js';
@@ -122,6 +123,7 @@ export const DAWNS = {
   redwood: { steps: ['wake3', 'down3', 'done3'], camp: three.MORNING3, way: three.DOWN3, ends: three.ENDS3, there: three.ARRIVED3, said: three.DOWN3_SAID, goal: 'Ride in under the big trees', go: 'ride in', hi: 'Ilde: “This is you. I’ve got fish to see.” Pinion: “I had the rock again. Same rock.” You: “Huh.” Hank: “Is this it?” Pinion: “It’s trees.”', talk: 'Hank: “It’s so quiet.” Pinion: “It was.” Hank: “Four bike shops! One’s in a tree!” Pinion: “No hurry.”', card: ['Tallstem', 'Four bike shops, one of them inside a tree, a tree that’s cold, a boat that’s lost, and a lookout who can’t get down. When you feel like it, there’s a lagoon up north, under the lighthouse.'] },
   highland: { steps: ['wake4', 'down4', 'done4'], camp: { ...four.ENDS4, start: { ...four.ENDS4, heading: 0 }, tents: [], stand: {} }, way: four.DOWN4, ends: four.ENDS4, there: four.ARRIVED4, fly: true, said: [], goal: 'Ride to Kilbrae', hi: '', talk: 'Hank: “Six bike shops, and one’s a boat! Is this it?” Pinion: “No. It’s going to rain.” Hank: “When?” Pinion: “No hurry.”', card: ['Loch Ring', 'Six bike shops, a wet dog, a monster who’s late, a cow with good hearing, a fork, and Una, who is nearly leaving. When you feel like it, camp up on the high pass.'] },
   ridgegap: { steps: ['wake5', 'down5', 'done5'], camp: five.MORNING5, way: five.DOWN5, ends: five.ENDS5, there: five.ARRIVED5, said: five.DOWN5_SAID, goal: 'Ride down off the ridge', over: { x: -53, y: 34, z: -118, ex: -204, ez: -481 }, hi: 'You: “There’s a bend. You don’t brake.” Hank: “You had it too?” You: “Oh my god. It’s real.” Hank: “It snowed! Is this it?” Pinion: “That’s our street.”', talk: 'Hank: “Who’s that? What’s she got?” Pinion: “That frame was in our pile.”' },
+  bridges: { steps: ['wake6', 'down6', 'road'], camp: six.MORNING6, way: six.DOWN6, ends: six.ENDS6, over: null, town: six.TOWN6, there: six.ARRIVED6, said: six.DOWN6_SAID, goal: 'Go for a ride', go: 'go for a ride', road: true, hi: 'Hank: “Is this it?” Pinion: “It’s Old Chainstay.” Hank: “I know. I just like asking.” You: “Where are we going?” Pinion: “For a ride.”', talk: '', card: [] },
 };
 // ---- In each town, while you are busy: Hank and Pinion ask somebody how to get to the island ----
 // Finn, 2027-01-02: "what if you get clues from every town on how to get there". One clue a town. It is the way you go next, and it is always wrong.
@@ -136,7 +138,7 @@ export const ASKED = {
 // ---- The co-op house: the first place to look in on a new island, and what one of them says there ----
 export const HOUSE = { driftless: ['Pinion', 'Your bikes all came over. Pick one.'], strade: ['Hank', 'I gave Pinion a second ring. Two by one! Or should it be three by one?'], redwood: ['Pinion', 'One ring again. Seven in the back. The big one’s for that hill.'], highland: ['Hank', 'Pinion’s got twelve gears and one lever. He just clicks! One way, easier. The other way, harder!'] };
 // ---- The save, and the rules ----
-export const STEPS = ['frame', 'pile', 'plan', 'town', 'camp', 'fire', 'wake', 'down', 'done', 'camp2', 'fire2', 'wake2', 'down2', 'done2', 'camp3', 'fire3', 'wake3', 'down3', 'done3', 'camp4', 'fire4', 'wake4', 'down4', 'done4', 'camp5', 'fire5', 'wake5', 'down5', 'done5', 'end'];      // 'done' is the stay at Spindle Creek: the first leg's saves stop there, and go on from it
+export const STEPS = ['frame', 'pile', 'plan', 'town', 'camp', 'fire', 'wake', 'down', 'done', 'camp2', 'fire2', 'wake2', 'down2', 'done2', 'camp3', 'fire3', 'wake3', 'down3', 'done3', 'camp4', 'fire4', 'wake4', 'down4', 'done4', 'camp5', 'fire5', 'wake5', 'down5', 'done5', 'end', 'wake6', 'down6', 'road', 'echelon'];      // 'done' is the stay at Spindle Creek: the first leg's saves stop there, and go on from it
 const at = (H, s) => STEPS.indexOf(H.step) >= STEPS.indexOf(s);
 export const fresh = () => ({ step: 'frame', picks: [], jobs: {}, dead: {}, lent: null, mine: null });
 export function begin(state) {
@@ -192,6 +194,7 @@ export function goal(state, map) {
     if (H.step === 'fire') return g('Go to sleep when you like', at(CAMP));
     return null;
   }
+  if (H.step === 'end' && map === 'ridgegap') return g(six.TRAIN.goal, { x: five.ARRIVED5[0][0], z: five.ARRIVED5[0][1] }); if (map === 'bridges' && H.step === 'road') return g(six.KNOWN, at(six.CORNER));
   const D = DAWNS[map], N = NIGHTS[map]; if (H.step === 'done5' && map === 'ridgegap') { const a = five.aim(H); return g(a.goal, at(a), a.progress); } if (D && D.steps.slice(0, 2).includes(H.step)) return g(fork.goal ?? D.goal, D.ends);
   if (on2) { const a = aim(on2, H); return g(a.goal, at(a), a.progress); }
   if (HOUSE[map] && H.step === D.steps[2] && H.house && !H.house[map]) return { ...g('Look in at the co-op house', at(GARAGE)), note: 'A bed, a stand, and all your bikes. There’s one on every island.' };

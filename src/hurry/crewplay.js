@@ -12,7 +12,7 @@ const { hypot: hyp, sin, cos, PI, max } = Math, FAR = 34, NEAR = 15, MATES = { H
 export function createCrew(k) {
   const { d, H, map, scene, prop, lay, stand, drop, say, look, lookAt, keep, pay, act, folk, put, box, rod, flip, noteMesh } = k, { state, bike } = d, S = C.schemeOn(map), ground = (x, z) => world.height(x, z);
   const flat = draw => { const g = new THREE.Group(); draw(g); return bakeFlat(g); }, dist = (p, q) => hyp(p.x - q.x, p.z - q.z), you = () => d.you(), near = (p, r) => dist(p, you()) < r;
-  const town = map === 'ridgegap' ? L.HOME : Object.fromEntries(['Hank', 'Pinion'].map((w, i) => [w, { x: L.DAWNS[map].there[i][0], z: L.DAWNS[map].there[i][1] }]));
+  const town = map === 'ridgegap' ? L.HOME : Object.fromEntries(['Hank', 'Pinion'].map((w, i) => [w, { x: L.DAWNS[map]?.there[i][0], z: L.DAWNS[map]?.there[i][1] }]));
   const on = () => !!S && H.jobs[S.id] === 'on' && C.here(H, map), mates = S ? S.both ? ['Hank', 'Pinion'] : [S.who] : [];
   let posted = null, busy = false, T = 0;      // posted: where they are standing, { x, z, a }, or null for in town
   const has = who => !!posted && mates.includes(who);
