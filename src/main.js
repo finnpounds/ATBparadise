@@ -2,6 +2,7 @@ import './unspeckle.js';
 import * as THREE from 'three';
 import * as world from './world.js';
 import { bikeDetail, CROWD } from './coarse.js';
+import { inSight, inSquares } from './shadows.js';
 import { createReach, VIEWS, UNIT, BASE } from './reach.js';
 import { createGaps, groundMaterial, layersFor } from './groundlook.js';
 import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
@@ -1488,7 +1489,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   });
   mirrored();
   nearTrees = createNearTrees(scene, sets);
-  scene.onBeforeRender = (r, s, cam) => { const by = cam.userData.gathers ? cam : camera; trees.frame(by); if (cam === by) nearTrees.frame(by); };   // as it is drawn, wherever the camera has been put
+  const shade = inSight(sun, world.height);
+  scene.onBeforeRender = (r, s, cam) => { shade(cam); const by = cam.userData.gathers ? cam : camera; trees.frame(by); if (cam === by) nearTrees.frame(by); };   // as it is drawn, wherever the camera has been put
   seasonals.push(function* (look) { yield* dress(look); nearTrees.refresh(); });
   farLand = createFarLand(scene, { sets, landTint, water: skyThings.water, ice: palette.ice.clone().lerp(SNOW, 0.12) });
   crags = createCrags(scene, world.CRAGS);
@@ -1613,6 +1615,7 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
     tops.add(box(0.12, 6, 0.12, 0xdddddd, w.x + 4, y + 3, w.z), box(1.1, 0.6, 0.05, 0xe8742c, w.x + 4.6, y + 5.6, w.z));
   }
   scene.add(bakeFlat(walls), bakeFlat(tops));
+  for (const g of [walls, tops]) for (const m of [...g.children]) if (m.isMesh) inSquares(m);            // a corner of the map at a time (shadows.js)
   walls.children.forEach(m => { m.receiveShadow = true; });
   for (const g of [walls, tops]) g.traverse(o => o.layers.enable(MIRROR));   // in a pond's reflection (looks.js)
   // A town at a time, so that one out of sight costs nothing: most maps have just the one, the whole of the map; The Big Ring has eight (towns.js).
