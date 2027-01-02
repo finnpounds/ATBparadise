@@ -43,6 +43,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/townMesh.js` | A town's street as drawn: shop fronts, signs, awnings and clock on buildings with a `front`, and pairs of street lamps (`places.lamps`) with lights strung between, lit from dusk. Looks only. |
 | `src/physics.js` | The bike: a point that follows the ground. Gears, brakes, wheelies, hops, skids, walking. No rendering. |
 | `src/strength.js` | The Rider strength settings: the dials (`DIALS`), what they come to (`strengthOf`), and what they do to the bike you ride, measured (`measure`). No rendering. |
+| `src/faults.js` | What went wrong in a scene or on the bike, the last eight kept in the browser under `altbike.faults`. |
 | `src/riding.js`, `src/ridehands.js` | Riding, one frame of it, the same in Explore and in every story (docs/riding.md, "One riding"): the step, its sounds and knocks, the camera; and what the keys, the controller and the glass ask of the bike. No rendering. |
 | `src/feel.js`, `src/feelcard.js` | The feel card: the dials for corners, berms and the speed camera, what they come to and the line that says them (no rendering); and the card itself, worked with the d-pad while riding. |
 | `src/wayout.js` | The sign that says how to put the kendama away, and how long ◯ is held for it. |
