@@ -3475,6 +3475,8 @@ export function ownSolids(b, x, z, a, list) {
 }
 export const solidsBy = (x, z, r) => SOLIDS.filter(o => Math.abs((x - o.x) * o.ux + (z - o.z) * o.uz) < o.hd + r && Math.abs((x - o.x) * o.uz - (z - o.z) * o.ux) < o.hw + r);   // the ones within r of a place (grindspots.js)
 export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) { SOLIDS.splice(i, 1); solidTiles = new Map(); solidsIn = 0; } }   // one taken away again (liftlines.js: a lift's tower)
+// The lowest ground under a pier's foot (`across` and `long` metres out from its middle, it faces ux, uz): on a slope the whole foot is to stand in it, not the middle alone.
+export const footUnder = (x, z, ux, uz, across, long) => Math.min(...[[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => height(x - uz * across * a + ux * long * b, z + ux * across * a + uz * long * b, false)));
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
 // Takes the trees standing where `where(x, z)` says out of TREES and out of the bike's collision buckets.
@@ -3487,6 +3489,17 @@ export function dropTrees(where) {
   }
   TREES.length = keep;
   for (const map of [buckets, rideBuckets]) for (const k of squares) { const list = map.get(k); if (list) map.set(k, list.filter(s => !(s[3] === Infinity && gone.has(`${s[0]},${s[1]}`)))); }
+  return gone.size;
+}
+
+// Rocks taken up the same way: out of ROCKS and out of what the bike and the walker run into or roll over (boardwalks.js tidyLand).
+export function dropRocks(where) {
+  const gone = new Set();
+  let keep = 0;
+  for (let i = 0; i < ROCKS.length; i++) { const r = ROCKS[i]; if (where(...r)) gone.add(`${r[0]},${r[1]}`); else ROCKS[keep++] = r; }
+  ROCKS.length = keep;
+  const rock = s => s[3] !== Infinity && gone.has(`${s[0]},${s[1]}`);
+  if (gone.size) for (const map of [buckets, rideBuckets, bumps]) for (const [k, list] of map) if (list.some(rock)) map.set(k, list.filter(s => !rock(s)));
   return gone.size;
 }
 

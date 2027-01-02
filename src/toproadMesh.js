@@ -75,10 +75,10 @@ export function buildTopRoads({ world }) {
         // A pier: a stem that widens to carry the slab.
         if (p.arm) {
           const [cx, , cz] = at(p.at, 0), y = P[p.at][2] - THICK - 0.2 - oy, l = Math.hypot(p.x - cx, p.z - cz), A = Math.atan2(cx - p.x, cz - p.z);
-          K.in(p.x - ox, 0, p.z - oz, A - Math.PI / 2, () => { if (!p.on) K.box(-0.5, p.g - 0.8 - oy, -0.5, 0.5, p.y - THICK + 0.6 - oy, 0.5, STONE, { skip: 'd' }); K.slab([[0, y - 1.5], [l - 0.6, y - 0.35], [l + 1.4, y - 0.35], [l + 1.4, y], [0, y]], -0.4, 0.4, STONE); });
+          K.in(p.x - ox, 0, p.z - oz, A - Math.PI / 2, () => { if (!p.on) K.box(-0.5, world.footUnder(p.x, p.z, 0, 1, 0.7, 0.7) - 0.8 - oy, -0.5, 0.5, p.y - THICK + 0.6 - oy, 0.5, STONE, { skip: 'd' }); K.slab([[0, y - 1.5], [l - 0.6, y - 0.35], [l + 1.4, y - 0.35], [l + 1.4, y], [0, y]], -0.4, 0.4, STONE); });
           continue;
         }
-        const top = p.y - THICK - 0.2 - oy, foot = p.g - 0.8 - oy, tall = top - foot, cap = Math.min(2.4, tall * 0.5);
+        const top = p.y - THICK - 0.2 - oy, foot = world.footUnder(p.x, p.z, p.ux, p.uz, p.wide * 1.05, PIER * 0.92) - 0.8 - oy, tall = top - foot, cap = Math.min(2.4, tall * 0.5);
         K.in(p.x - ox, 0, p.z - oz, Math.atan2(p.ux, p.uz), () => {
           const a = PIER * 0.8, W = p.wide, ring = (hw, hd, y) => [[-hw, y, hd], [hw, y, hd], [hw, y, -hd], [-hw, y, -hd]], rows = [ring(W * 1.05, a * 1.15, foot), ring(W * 0.8, a * 0.9, top - cap), ring(E - 0.7, a * 1.2, top)];
           for (let r = 0; r < 2; r++) for (let q = 0; q < 4; q++) K.face([rows[r][q], rows[r][(q + 1) % 4], rows[r + 1][(q + 1) % 4], rows[r + 1][q]], STONE);

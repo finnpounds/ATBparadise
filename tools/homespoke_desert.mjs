@@ -100,6 +100,8 @@ export const POOLS = [
 
 // Boulder piles as in Joshua Tree, [x, z, size], and the ridges of banded clay, [x, z, the way it runs, length, depth, height]: drawn by src/homeDesert.js.
 export const PILES = [[557, 398, 1.25], [566, 390, 0.7], [614, 385, 1.1], [559, 456, 0.9], [660, 455, 0.75], [635, 440, 1], [609, 338, 0.9], [511, 342, 0.8], [597, 470, 0.85], [604, 318, 0.75], [548, 346, 0.7], [507, 462, 0.75]];
+// Four of them hung out over the edge of a wash (Finn, 2027-01-02: "make sure it's not hanging off an edge"): by their place in PILES, where they are put down instead, back on level rock. PILES still says where no plant grows, so nothing planted moved.
+export const SET_BACK = { 2: [614, 379], 3: [554, 466], 6: [612, 326], 8: [584, 478] };
 export const RIDGES = [[668, 446, 0.35, 34, 12, 8.5], [516, 459, 0.05, 13, 8.5, 4.6], [526, 461, -0.1, 13, 9.5, 5.6], [537, 462, 0.12, 13, 9, 5], [578, 470, -0.35, 19, 9, 5.6], [679, 342, 0.1, 26, 9, 7]];
 export const SIGHTS = { 'The Keyhole': [644, 466], 'The Waiter': [622, 361], 'Old Gerald': [562, 484], 'The Bronze Pig': [500, 312], 'The Fireplace': [676, 306] };
 

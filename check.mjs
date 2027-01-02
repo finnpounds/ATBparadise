@@ -12742,7 +12742,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
 }
 for (const [p, ...ends] of JOINTS) expect(ends.every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3)), `${p.name}: the last few metres of it join nothing`);
 { // No trail painted down the rock under a bridge of any kind, nor a tree on a cliff (boardwalks.js tidyLand; Finn, 2026-12-29: "the world was bent, and then certain old things stayed"); up on the deck it is still a trail.
-  const { tidyLand } = await import('./src/boardwalks.js'), things = () => JSON.stringify([world.CAPS, world.STASHES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS]), had = things(), n = world.TREES.length, was = world.feetAt(null), bad = [], bare = (x, z) => world.height(x, z, false);
+  const { tidyLand, hangs } = await import('./src/boardwalks.js'), things = () => JSON.stringify([world.CAPS, world.STASHES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS]), had = things(), n = world.TREES.length, was = world.feetAt(null), bad = [], bare = (x, z) => world.height(x, z, false);
   const OLD_LOW = MAP_ID === 'ridgegap' ? PATHS.find(p => p.name === 'Bottom Road') : null;      // the one road that does go under a viaduct: its tread there is its own
   // Along every way as it is ridden: [metres on a deck, metres of those with a tread painted below, the longest such stretch, metres that ride like grass or water].
   const look = () => { let on = 0, all = 0; const long = [], wrong = [];
@@ -12752,7 +12752,11 @@ for (const [p, ...ends] of JOINTS) expect(ends.every(e => PATHS.some(q => q !== 
       on++; world.feetAt(y, x, z); const up = surfaceAt(x, z); world.feetAt(-1e9); const low = surfaceAt(x, z); if (up === 'grass') wrong.push(`${p.name} rides like grass at ${x | 0}, ${z | 0}`);
       if (['dirt', 'mud', 'gravel', 'road'].includes(low) && !world.untrod(x, z) && !(OLD_LOW && p !== OLD_LOW && world.nearestPath(x, z, q => q === OLD_LOW)[0] < OLD_LOW.half + 1)) { all++; if (++run === 9) long.push(`${p.name} is painted ${(y - g).toFixed(0)} m under itself at ${x | 0}, ${z | 0}`); } else run = 0;
     } } } return { on, all, long, wrong }; };
-  const a = look(); world.feetAt(null); tidyLand(); const b = look(); world.feetAt(null); expect(things() === had, 'tidying the land moved something');
+  const a = look(), stones = world.ROCKS.map(r => r); world.feetAt(null); tidyLand(); const b = look(); world.feetAt(null); expect(things() === had, 'tidying the land moved something');
+  { // Nor a boulder hanging off a cliff or standing in a house (Finn, 2027-01-02), in the drawing or to ride into; and only those went.
+    const left = world.ROCKS.filter(r => hangs(...r) || world.BUILDINGS.some(b => Math.abs(b.x - r[0]) < b.w / 2 && Math.abs(b.z - r[1]) < b.d / 2)), kept = new Set(world.ROCKS), went = stones.filter(r => !kept.has(r)), alone = r => !world.solidsBy(r[0], r[1], 1.5).length && ![...world.TREES, ...world.ROCKS].some(t => Math.hypot(t[0] - r[0], t[1] - r[1]) < r[2] + 3.5) && !world.BUILDINGS.some(b => Math.abs(b.x - r[0]) < b.w / 2 + 1 && Math.abs(b.z - r[1]) < b.d / 2 + 1), still = went.filter(r => r[3] > 0.5 && world.blocked(r[0], r[1]) && alone(r));
+    if (left.length) bad.push(`${left.length} boulders hang off a cliff or stand in a house`); if (still.length) bad.push(`${still.length} boulders taken up are still ridden into`); if (went.length > stones.length * 0.25) bad.push(`${went.length} of ${stones.length} rocks went`);
+    console.log(`Boulders: ${went.length} of ${stones.length} hung off a cliff or stood in a house, and are gone`); }
   bad.push(...b.long, ...b.wrong.filter(w => !a.wrong.includes(w))); const top = { bridges: 1.35, wheelhouse: 1.35, highflange: 1.65, fourwinds: 1.65 }[MAP_ID], sheer = top ? world.TREES.filter(([x, z]) => Math.hypot(bare(x + 1, z) - bare(x - 1, z), bare(x, z + 1) - bare(x, z - 1)) / 2 > top).length : 0; if (sheer) bad.push(`${sheer} trees on sheer rock`);
   world.feetAt(was); console.log(`\nTidied: ${n - world.TREES.length} trees off sheer rock; of ${b.on} m of deck, ${a.all} m had a tread painted below and ${b.all} m have`); if (bad.length) fail.push(`what the land left behind: ${bad.slice(0, 8).join('; ')}`);
 }
