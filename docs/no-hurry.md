@@ -114,6 +114,16 @@ Finn: "instead of bix and hetty have Hank, who always second guesses everything 
 - An older save's `lent`, `swap` and `asked` are renamed as it opens (`turn` in leg.js).
 - Hank was three other people. The rider in the crowd is Floyd now (the id stays `hank`, which saves hold), the driver in motoring.js is Hoyt, and the dominoes rival at Mill Flat is Burt.
 
+## The dream road (2027-01-02)
+Finn, the same night: "maybe you play short scenes in dreams, and there's someone in your dream from there who leads you around and you keep asking how to get there"; "what if you get clues from every town on how to get there"; that running out of ways and waking up there "is weak"; and "yes" to riding the road from the dreams as the way in.
+
+- **Every night**, between "Go to sleep" and the morning, you ride a road over the clouds on your own bike, behind somebody who won't say how to get there. The same road each time, a little further: 112, 192, 282, 372, 425 m (`NIGHTS` in dreamroad.js). On the fifth you are in front. "Wake up" is on the button all the way, and nothing in the save waits on it.
+- **What you learn it by:** left at the split rock, the little red bridge, don't brake on the last bend. Right at the rock is "Not that one" and back a little way. You can't ride off its edge.
+- **How:** it hangs 320 m over the camp through `setRoads` in world.js, the door Topmount's decks use, so physics.js rides it like any road; no No Hurry island has roads of that kind. The cloud under it is the game's own sea of cloud (`dreaming` in main.js, `skyNow`). Made when a night begins, thrown away after.
+- **The clues** (`ASKED` in leg.js): one in each town, which is how you go next, and is always wrong. "Is this it?" "No."
+- **Not built:** Old Chainstay as the last stop, the first corner there, riding it for real, the island. Until then the story ends as it did.
+- **Guesses:** all the words, the shape, how long each night is, the sunrise, her clothes. Ridden by a bot that steers down the middle, not by hand.
+
 ## The stolen plane (2027-01-02)
 
 **Finn, 2027-01-02:** "a little team that sets off to find this mythical land (last island) but people claim it doesn't exist (except a few) and you get little glimpses if it in your dreams ... you all quit your jobs and set off on this quest. you still start on the airplane, which you all stole. it crashes, and you're all totally fine because you paraglide off the plane. you land and make your way to the first town, where you get a bike and do odd jobs. you ride someone else's bike with your other friend on the bars or the back"; "the second you run out of ways to get there, you're there"; "what if you get clues from every town on how to get there"; and, of a longer plan, "I think the bikepacking story is getting too complicated".

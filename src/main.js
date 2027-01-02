@@ -683,7 +683,8 @@ function skyNow(dt, going) {
   }
   // The sea of cloud: its top a third to a bit over half of the way up the island, lower as it thins. Under the top the fog closes in.
   const thin = hurry?.airy?.() ? 0.2 : 1;             // No Hurry's first look at an island sees it through its mist (hurry/films.js)
-  const seaAmt = Math.min(thin, skyLook[4]) * (1 - shower), seaTop = skyThings.seaTop ?? SEA.from + SEA.rise * (0.18 + 0.27 * seaAmt), lump = Math.min(12, SEA.rise * 0.1);
+  const dreamt = hurry?.dreaming?.() ?? null;          // and its dream road is over the clouds, whatever the night is like (hurry/dreaming.js)
+  const seaAmt = dreamt !== null ? 1 : Math.min(thin, skyLook[4]) * (1 - shower), seaTop = dreamt ?? skyThings.seaTop ?? SEA.from + SEA.rise * (0.18 + 0.27 * seaAmt), lump = Math.min(12, SEA.rise * 0.1);
   const cover = skyLook[0], under = seaAmt * smooth(seaTop + 3, seaTop - 14, camera.position.y), fogAmt = Math.max(Math.min(thin, skyLook[3]) * (W => W.raining && W.kind === 'drizzle' ? 1 : 1 - 0.5 * shower)(state.weather), under), gloom = skyLook[8];   // under: down in the sea of cloud
   scene.background.lerp(OVERCAST.clone().lerp(SKY_NIGHT, night * 0.9), cover * 0.85 * (1 - shower));
   scene.background.lerp(STORMY.clone().lerp(SKY_NIGHT, night * 0.9), 0.62 * gloom);

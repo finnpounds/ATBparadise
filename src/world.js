@@ -268,7 +268,7 @@ export function pour({ name, y, p, over }) {
 }
 // The roads round Topmount (toproads.js): what they make of the land, and their decks, which like a railway's are there for whoever is up on one.
 let ROADS = null;
-export const setRoads = r => { ROADS = r; };
+export const setRoads = r => { const was = ROADS; ROADS = r; return was; };      // gives back what was there, for a road that is only there for a while (hurry/dreaming.js)
 export const roadSunk = (x, z, cell) => (ROADS ? ROADS.sunk(x, z, cell) : 0) + (LIE && lies(x, z) ? LIE.sunk(x, z, cell) : 0);
 // Ground of an exact shape of its own, let into the finished land late (velodrome.js, laid by centers.js): { box: [x0, z0, x1, z1], at(x, z, h), deck(x, z, feet), surface(x, z), sunk(x, z, cell) }.
 let LIE = null; const LIES = [];                      // the last asked for, and all there are: an island may have several, their boxes apart
@@ -1221,7 +1221,7 @@ export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1) || !!FL
 // berms: false gives it without them, null without them or the jumps (what a berm is graded on).
 // Snow heaped on it (skiing.js: the ski runs' own, their jumps and pillows, while snow lies) counts as a floor does: height is on top of it, height(x, z, false) the ground under it.
 let SNOWED = null;
-export const setSnowed = f => { SNOWED = f; };         // f(x, z, y): how deep it is over ground at y; null: none
+export const setSnowed = f => { const was = SNOWED; SNOWED = f; return was; };         // f(x, z, y): how deep it is over ground at y; null: none
 export const snowed = (x, z) => SNOWED ? SNOWED(x, z, unsnowed(x, z)) : 0;
 export function height(x, z, deck = true, berms = true) { const y = unsnowed(x, z, deck, berms); return deck && SNOWED ? y + SNOWED(x, z, y) : y; }
 export function unsnowed(x, z, deck = true, berms = true) {
