@@ -16,6 +16,7 @@ function ride(line, most) {
   }
   world.feetAt(null); return { done: i >= N, t, hits, off, apart, far, at: line[i].map(Math.round) };
 }
+world.DEADFALL.forEach((d, i) => world.clearDeadfall(i));   // the trees down across the trails are the game's own, to be sawn: not the draft's fault
 let good = 0, run = 0, hits = 0; const list = (MAP.ways ?? []).filter(w => !only || w.n.includes(only)), W0 = performance.now();
 for (const w of list) {
   const L = dense(w.p); if (L.length < 12) continue; const down = L[0][2] >= L.at(-1)[2], r = ride(down ? L : L.reverse(), 6), ok = r.done && r.apart < 4; run++; good += ok; hits += r.hits;
