@@ -62,7 +62,7 @@ export const TRICKS = [
   ['wingloop', 'Loop', 'Under the paraglider, high up, hold hop with the stick back: over the top of your own wing', 'Loop'],
   ['pivothop', 'Pivot hop', 'Stopped on the front wheel, hop with the stick to one side: round in little hops', 'Pivot hop'],
   ['stoppieturn', 'Stoppie turn', 'Rolling in a stoppie, ease the front brake to a light pull and steer: round the corner on the front wheel', 'Stoppie turn'],
-  ['skid180', 'Skid 180', 'Skidding straight on the back brake, whip the stick to one side: the back comes all the way round', 'Skid 180'],
+  ['skid180', 'Skid 180', 'Skidding on the back brake, whip the stick half way round its rim, or flick it one way and across to the other: the back comes all the way round', 'Skid 180'],
 ];
 
 // Which trick a card's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").

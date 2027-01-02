@@ -79,12 +79,13 @@ const ENDO = { from: 0.1, lever: 0.15, up: 0.42, most: 0.62, roll: 0.3, drag: 0.
 // or more, from `from` m/s down to `until`, where it bites again. It holds `drag` of the grip on a gentle hill and `more` on top on a steep one, where the weight is all on that wheel, and never over `most` of what the brake can do.
 // The stick pushed forward with the lever in is still asking for a stoppie, and gets one. Guesses.
 const PLOUGH = { pull: 0.85, steep: 0.13, full: 0.28, from: 3.5, until: 2.2, drag: 1, more: 0.3, most: 1.2, dip: 0.05 };
-// A skid 180 (Finn, the same message: "you should be able to like skid 180 if you're skidding going straight with holding R2 and then whip the stick around"). Skidding straight for `straight` s (the stick within `near`, the back
-// out less than `off` rad), then the stick thrown past `hard` within `soon` s: the back wheel comes all the way round (b.round, which way; b.roundAt, rad) and the bike rolls on fakie. Past `keep` rad it goes by itself; let go before that, it
-// swings back into the plain skid. Steered over more slowly, or not skidding straight first, it is the skid turn it always was. rest: s the stick, still held over from the whip, is no turn once round; rate: rad/s; drag: the share of the grip it costs, [always, sideways]. Guesses.
-// Tuned the next night (Finn, having ridden it: "the skid 180 needs some fine tuning"): a thumb that stops short of the rim starts it too; it comes in softer over the last `ease` rad, swings a little past
-// and settles (`settle`: [spring, damping]), instead of stopping dead; it keeps more speed, and R2 still held from the skid is no brake for `free` s. Guesses still.
-const ROUND = { straight: 0.22, near: 0.3, off: 0.25, hard: 0.6, soon: 0.11, from: 2.6, rate: 6.4, keep: 0.38, ease: 0.9, settle: [90, 13], rest: 1, free: 0.9, drag: [0.14, 0.1], bend: 0.02 };
+// A skid 180 (Finn, the same message: "you should be able to like skid 180 if you're skidding going straight with holding R2 and then whip the stick around"). The stick whipped while the back wheel is skidding (whipped(), below), and the back
+// wheel comes all the way round by itself (b.round, which way; b.roundAt, rad) and the bike rolls on fakie. At first it was the stick thrown hard to one side out of a straight skid, which is also how anybody starts a skid turn (Finn, 2027-01-02:
+// "it's hard to initiate, and I sometimes do it by accident"). Now it is a movement of its own. Either the stick goes round its rim: outside `rim`, `sweep` rad one way, less `drain` rad for every second it takes (`jump`: further than that in one step is not
+// round the rim), and the bike goes the way the thumb does. Or it goes over past `wind` one way, for under `held` s, and across the middle within `cross` s to past `side` on the other, which is how keys and the glass do it. A skid already `against` rad out the other
+// way is being caught, not whipped. It counts for `soon` s, if the wheel only locks then. from: m/s; rest: s the stick, still held over from the whip, is no turn once round; rate: rad/s; drag: the share of the grip it costs, [always, sideways];
+// it comes in softer over the last `ease` rad, swings a little past and settles (`settle`: [spring, damping]), and R2 still held from the skid is no brake for `free` s. Guesses.
+const ROUND = { rim: 0.5, sweep: 2, drain: 1.5, jump: 1.7, wind: 0.35, side: 0.6, held: 0.18, cross: 0.2, against: 0.4, soon: 0.15, from: 2, rate: 6.4, ease: 0.9, settle: [90, 13], rest: 1, free: 0.9, drag: [0.14, 0.1], bend: 0.02 };
 const ROLLBACK = 1.4;   // m/s backwards, off the pedals, at which rolling back down something is riding fakie
 const HOP = 3.7;        // m/s upward from a bunny hop
 export const WHIP_AIR = 1;   // seconds in the air before a whip counts as a trick (Finn, 2026-12-23): a held hop on the flat is about 0.75, so it takes a jump
@@ -250,7 +251,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     poise: 0, hook: 0, hookSide: 0,   // in a skid, where the weight is (1 forward, -1 back); how far the tyres have bitten into this corner, and which way it goes
     wall: 0, wallT: 9, wallFrom: 0, wallTop: 0, wallWait: 0,   // on the wall beside a trail: how much, s since gentler ground, how high that was, the most above it, and s till another counts
     around: '', aroundWay: 1, aroundAt: 0, aroundRate: 0, scuff: 0, leverHeld: '', leverFor: 0, rev: 0, revFree: false, revDone: false,   // (rev: s in a reverse manual; the stick has been let go sideways since it began; it has sunk, and the stick has to come forward for another) swinging round out of fakie on the 'front' or 'rear' brake: which way, how far (rad), how fast; the tyre sliding, 1 the front, -1 the back in a skid 180; the lever that did it, still held, and for how long
-    plough: 0, braced: false, round: 0, roundAt: 0, roundRate: 0, roundFor: 0, roundSoon: 0, roundStick: 0, roundRest: 0, roundOver: 0, roundOverRate: 0,   // the front tyre skidding down a hill (see PLOUGH), and no pedalling till that lever is let go; a skid 180 (see ROUND): which way, how far (rad), how fast, how long the skid has been straight, s left to whip the stick in, the side the stick is still held over to since, and for how much longer that is no turn; how far it has swung past, settling
+    plough: 0, braced: false, round: 0, roundAt: 0, roundRate: 0, roundWas: 0, roundSwept: 0, roundOn: false, roundMid: false, roundThrown: false, roundSide: 0, roundFor: 0, roundSince: 0, roundSoon: 0, roundWay: 0, roundStick: 0, roundRest: 0, roundOver: 0, roundOverRate: 0,   // the front tyre skidding down a hill (see PLOUGH), and no pedalling till that lever is let go; a skid 180 (see ROUND): which way, how far (rad), how fast, where the stick was and how far round its rim it has just come, the side it was last over on, for how long and how long ago, s a whip still counts for and its way, the side the stick is still held over to since, and for how much longer that is no turn; how far it has swung past, settling
     drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
     grind: null, past: null,   // sliding along a rail, a log, a ledge or a wall (grind.js); and the one just left
@@ -322,6 +323,22 @@ export function cruisePedal(b, dt, pace = CRUISE) {
 // middle headed within the middle three fifths of what it can touch); CLIP_KEEP the share of the speed a brush gives back. All guesses.
 export const CLIP_V = 3, SQUARE = 0.8;
 const CLIP_KEEP = 0.9;
+// The stick whipped: round its rim, or over to one side and straight across to the other. Gives the way, or 0. A plain push to the side is never one.
+function whipped(b, st, ln, dt) {
+  const on = Math.hypot(st, ln) > ROUND.rim, at = Math.atan2(st, -ln), d = on && b.roundOn ? Math.atan2(Math.sin(at - b.roundWas), Math.cos(at - b.roundWas)) : 0;
+  b.roundOn = on; b.roundWas = at; if (!on || Math.abs(d) > ROUND.jump) b.roundMid = true;
+  b.roundSwept = !on || Math.abs(d) > ROUND.jump ? 0 : d * b.roundSwept < 0 ? d : b.roundSwept + d;
+  b.roundSwept = Math.sign(b.roundSwept) * Math.max(0, Math.abs(b.roundSwept) - ROUND.drain * dt);
+  let way = Math.abs(b.roundSwept) > ROUND.sweep ? Math.sign(b.roundSwept) : 0;
+  const side = Math.abs(st) > ROUND.wind ? Math.sign(st) : 0;
+  if (!side) b.roundSince += dt;
+  else if (side === b.roundSide && b.roundSince < ROUND.cross) { b.roundFor += dt + b.roundSince; b.roundSince = 0; }
+  else { b.roundThrown = side === -b.roundSide && b.roundMid && b.roundSince < ROUND.cross && b.roundFor < ROUND.held; b.roundSide = side; b.roundFor = b.roundSince = 0; }
+  if (b.roundThrown && (Math.abs(st) > ROUND.side || b.roundFor > 0.12)) { b.roundThrown = false; if (Math.abs(st) > ROUND.side) way = side; }
+  if (side) b.roundMid = false;
+  return way;
+}
+
 export function stepBike(b, input, dt, world) {
   // A gear the bike hasn't got (another bike under you, with fewer) is its last one. Left alone, the gearing was not a number, and nor then was anything else about the bike, for good.
   b.ring = Math.max(0, Math.min(b.ring, b.tune.rings.length - 1)); b.cog = Math.max(0, Math.min(b.cog, b.tune.cogs.length - 1));
@@ -364,44 +381,42 @@ export function stepBike(b, input, dt, world) {
     const l = b.leverHeld; b.leverFor += dt;
     if (!(input[l] > 0.3)) b.leverHeld = ''; else input = { ...input, [l]: b.leverFor < SWING.hold ? 0 : Math.min(input[l], 0.5) };
   }
-  const thumb = input.steer || 0;                        // where the stick is, whatever becomes of it below
+  const thumb = input.steer || 0, back0 = (input.lean ?? 0) > REVERSE.back;                        // where the stick is, whatever becomes of it below
   if (F.play && !b.fakie && !b.tune.fixed) {             // a skid 180
     const sp = Math.hypot(b.vx, b.vz), st = input.steer || 0;
     if (!b.round) {
-      if (!b.skid || !b.grounded || b.looped || b.endo || input.walk || b.rail > 0.3 || sp < ROUND.from) b.roundFor = b.roundSoon = 0;
-      else if (Math.abs(st) < ROUND.near && Math.abs(b.drift) < ROUND.off) { b.roundFor += dt; b.roundSoon = b.roundFor >= ROUND.straight ? ROUND.soon : 0; }
-      else if (b.roundSoon > 0) {
-        b.roundSoon -= dt;
-        if (Math.abs(st) > ROUND.hard) {                 // from here the heading is the way it slides, and the bike is drawn turned (b.flip), as in fakie
-          b.round = Math.sign(st); b.roundAt = -b.drift * b.round; b.roundRate = -(b.driftRate || 0) * b.round; b.heading = Math.atan2(b.vx, b.vz);
-          b.roundFor = b.roundSoon = b.drift = b.driftRate = b.landDrift = 0; b.skidWas = false;
+      const ln = input.lean || 0, way = whipped(b, st, ln, dt);
+      if (way) { b.roundWay = way; b.roundSoon = ROUND.soon; } else b.roundSoon -= dt;
+      if (b.roundSoon > 0 && b.skid && b.grounded && !b.looped && !b.endo && !input.walk && !(b.rail > 0.3) && sp > ROUND.from) {
+        b.roundSoon = b.roundSwept = b.roundSide = 0;
+        if (-b.drift * b.roundWay > -ROUND.against) {    // the other way, it is a skid being caught. From here the heading is the way it slides, and the bike is drawn turned (b.flip), as in fakie
+          b.round = b.roundWay; b.roundAt = -b.drift * b.round; b.roundRate = -(b.driftRate || 0) * b.round; b.heading = Math.atan2(b.vx, b.vz);
+          b.drift = b.driftRate = b.landDrift = 0; b.skidWas = false;
         }
-      } else b.roundFor = 0;
+      }
     }
     if (b.round && (b.looped || input.walk || sp < 0.5 || !b.grounded && b.hopped)) {   // hopped on the way round: a spin, begun already. Stopped or fallen: it points where it got to
       b.heading -= b.round * b.roundAt; if (!b.grounded && b.hopped) { b.spun = Math.max(0, b.roundAt); b.spinWay = b.round; }
       b.flip = 0; b.round = 0;
     } else if (b.round) {
-      if (b.roundAt < ROUND.keep && st * b.round < -ROUND.hard) { b.round = -b.round; b.roundAt = -b.roundAt; b.roundRate = -b.roundRate; }   // whipped one way and then the other: the last one counts
-      const on = b.roundAt > ROUND.keep || st * b.round > 0.4 && (input.rear > 0.5 || input.skid), side = Math.abs(Math.sin(b.roundAt));
-      b.roundRate += ((on ? ROUND.rate * (0.6 + 0.4 * side) * (0.55 + 0.45 * clamp01((Math.PI - b.roundAt) / ROUND.ease)) : -7 * b.roundAt) - b.roundRate) * Math.min(1, dt * 16);
+      const side = Math.abs(Math.sin(b.roundAt));
+      b.roundRate += (ROUND.rate * (0.6 + 0.4 * side) * (0.55 + 0.45 * clamp01((Math.PI - b.roundAt) / ROUND.ease)) - b.roundRate) * Math.min(1, dt * 16);
       b.roundAt += b.roundRate * dt;
       b.heading -= b.round * ROUND.bend * b.roundRate * dt;
       const k = b.grounded ? Math.max(0, 1 - (ROUND.drag[0] + ROUND.drag[1] * side) * Math.min(1, sp / 4) * world.SURFACES[world.surfaceAt(b.x, b.z)].grip * G * dt / sp) : 1;
       b.vx = Math.sin(b.heading) * sp * k; b.vz = Math.cos(b.heading) * sp * k;
       b.flip = -b.round * b.roundAt; b.scuff = b.grounded ? -1 : 0;
       input = { ...input, pedal: 0, front: 0, rear: 0, brake: 0, skid: 0, lean: 0, wheelie: 0, back: 0, steer: 0 };
-      if (!on && Math.abs(b.roundAt) < 0.04) { b.round = 0; b.flip = 0; }
-      else if (b.roundAt > Math.PI && b.grounded) {
+      if (b.roundAt > Math.PI && b.grounded) {
         b.roundOver = -b.round * (b.roundAt - Math.PI); b.roundOverRate = -b.round * b.roundRate;
-        b.fakie = true; b.flip = Math.PI; b.fakieRun = -Math.hypot(b.vx, b.vz) * dt; b.fakieReady = false; b.spinWay = b.roundStick = b.round; b.roundRest = ROUND.rest; b.round = 0; b.leverHeld = 'rear'; b.leverFor = SWING.hold - ROUND.free; if (!b.trick) b.trick = 'Skid 180!';
+        b.fakie = true; b.flip = Math.PI; b.fakieRun = -Math.hypot(b.vx, b.vz) * dt; b.fakieReady = false; b.spinWay = b.round; b.roundStick = Math.sign(thumb); b.revDone = back0; b.roundRest = ROUND.rest; b.round = 0; b.leverHeld = 'rear'; b.leverFor = SWING.hold - ROUND.free; if (!b.trick) b.trick = 'Skid 180!';
       }
     }
   } else if (b.round) b.round = 0;
-  if (b.roundStick) { b.roundRest -= dt; if (thumb * b.roundStick > 0.4 && b.roundRest > 0 && !((input.lean ?? 0) > REVERSE.back)) input = { ...input, steer: 0 }; else b.roundStick = 0; }   // the stick still over from the whip is not a turn
+  if (b.roundStick) { b.roundRest -= dt; if (thumb * b.roundStick > 0.4 && b.roundRest > 0) input = { ...input, steer: 0 }; else b.roundStick = 0; }   // the stick still over from the whip is not a turn
   if (b.fakie && F.play && b.grounded && !b.around && !b.looped && !input.walk) {   // the reverse manual, and popping round out of it
     const sp = Math.hypot(b.vx, b.vz), st = input.steer || 0, back = (input.lean ?? 0) > REVERSE.back, was = b.rev;
-    if (!back) b.revDone = false;
+    if (!back0) b.revDone = false;
     if (b.rev || back && !b.revDone && sp > 2 && (b.fakieRun === 0 || (input.lean ?? 0) > 0.5 && Math.abs(st) < 0.35)) {
       if (!was) b.revFree = false;
       b.rev += dt; if (Math.abs(st) < 0.35) b.revFree = true;
