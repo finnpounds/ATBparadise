@@ -102,6 +102,7 @@ const houseMaterial = far => patched(new THREE.MeshLambertMaterial({ vertexColor
     float there = step(kd, 5.5) * step(0., f) * step(first + f * sh + y1 + .487, H) * step(1.7, W), dice = sqH(vec2(k + seed * 31., f + seed * 17.));
     float wide = sqIn(x, -hw - .13, hw + .13, au) * sqIn(y, y0 - .2, y1 + .22, av) * there, win = sqIn(x, -hw, hw, au) * sqIn(y, y0, y1, av) * there;
     float bars = max(sqIn(x, -.035, .035, au), sqIn(y, (y0 + y1) * .5 - .04, (y0 + y1) * .5 + .04, av)) * step(kd, 3.5);
+    if (kd > 3.5 && kd < 4.5) bars = max(sqIn(x, -.035, .035, au), sqIn(y, y0 + 2.06, y0 + 2.14, av));      // a big sheet of glass is parted at the height of a door, or it looks like one window on a floor half as high
     float sheen = .75 + .5 * sqH(vec2(k, f) + seed) + .35 * smoothstep(-.1, .1, (x / hw) + (y - y1) * .9 + .6);
     float lit = step(.52, dice) * smoothstep(.35, .7, sqNight);
     diffuseColor.rgb = mix(diffuseColor.rgb, trim, wide);
@@ -133,7 +134,7 @@ export const packed = hex => { C3.setHex(hex); const q = v => Math.min(255, Math
 // What a house is painted as: { kind, storey, shade, roof, front }.
 function manner(b, n) {
   const use = b.use ?? '', id = b.id, pick = l => l[Math.floor(hash(n * 3.7) * l.length)], shops = false;
-  const by = { '318-16': [2, 3.7, 0xe2ddcf], '318-24': [5, 7.5, 0xa5563f], '318-28': [1, 3.1, 0xe3c874], '266-18': [4, 3.8, 0xc9c1b0], '357-2': [4, 3.6, 0xbdb6a8], '357-3': [4, 3.6, 0xbdb6a8], '357-6': [4, 3.6, 0xbdb6a8], '333-2': [4, 4.6, 0xc4bfb3], '299-6': [4, 4.4, 0xc6c0b2], '266-20': [5, 8, 0xa4513c], '318-13': [5, 9, 0xa9553f], '319-19': [5, 9, 0xb9a184], '319-8': [5, 6, 0x9fa9a4], '357-1': [0, 3, 0xa4513c] }[id];
+  const by = { '318-16': [2, 3.7, 0xe2ddcf], '318-24': [5, 7.5, 0xa5563f], '318-28': [1, 3.1, 0xe3c874], '266-18': [4, 3.8, 0xc9c1b0], '357-2': [4, 3.6, 0xbdb6a8], '357-3': [4, 3.6, 0xbdb6a8], '357-6': [4, 3.6, 0xbdb6a8], '333-2': [4, 4.6, 0xc4bfb3], '299-6': [4, 4.4, 0xc6c0b2], '439-6': [5, 9, 0xa9644c], '266-20': [5, 8, 0xa4513c], '318-13': [5, 9, 0xa9553f], '319-19': [5, 9, 0xb9a184], '319-8': [5, 6, 0x9fa9a4], '357-1': [0, 3, 0xa4513c] }[id];
   if (by) return { kind: by[0], storey: by[1], shade: by[2] };
   const wall = b.wall ?? (/Residential/.test(use) && !shops ? 'clapboard' : 'brick');
   if (b.shop) return { kind: 3, storey: 3.5, shade: TOWN[(n * 5 + Math.floor(hash(n) * 3)) % TOWN.length] };
@@ -212,12 +213,12 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
   const own = BUILDINGS.filter(b => b.city).map(b => b.door);
   const doors = (to, sides, M, base, n) => {
     const spots = ([i, j, run, P]) => {                       // where on this side they would stand
-      const W = run.at(-1), bays = Math.max(1, Math.floor(W / (M.kind === 1 ? 2.9 : 2.7) + 0.003)), many = Math.max(1, Math.round(W / 20)), out = [];
+      const W = run.at(-1), bays = Math.max(1, Math.floor(W / ({ 1: 2.9, 4: 2.2, 5: 4.2 }[M.kind] ?? 2.7) + 0.003)), many = Math.max(1, Math.round(W / 20)), out = [];
       for (let d = 0; d < many; d++) {
         const u = (Math.floor(bays * (d + 0.5) / many) + 0.5) * W / bays; let k = i; while (k < j - 1 && run[k - i + 1] < u) k++;
         const a = P(k), c = P(k + 1), L = run[k - i + 1] - run[k - i] || 1, t = [(c[0] - a[0]) / L, (c[1] - a[1]) / L], v = u - run[k - i]; if (v < 0.8 || v > L - 0.8) continue;
         const x = a[0] + t[0] * v, z = a[1] + t[1] * v, nx = t[1], nz = -t[0], y = high(x + nx, z + nz);
-        if (base - y > 1.6 || [0.8, 1.8, 3].some(e => CITY.blocked(x + nx * e, z + nz * e, 0.5)) || own.some(o => Math.hypot(o[0] - x, o[1] - z) < 5)) continue;
+        if (base - y > 1.6 || [0.8, 1.8, 3].some(e => CITY.blocked(x + nx * e, z + nz * e, 0.5)) || own.some(o => Math.hypot(o[0] - x, o[1] - z) < 5) || M.kind === 4 && CITY.fronts.some(f => Math.hypot(f.a[0] + f.t[0] * f.w / 2 - x, f.a[1] + f.t[1] * f.w / 2 - z) < f.w / 2 + 1.2)) continue;
         out.push([x, z, nx, nz, y]);
       }
       return out;
@@ -271,7 +272,7 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
       }
       if (panes.length) spills.push(citySpill(panes, lo - 0.3));
     }
-    if (M.kind === 1 || M.kind === 2) doors(to, sides, M, base, n);
+    if ([1, 2, 4].includes(M.kind) || b.id === '439-6') doors(to, sides, M, base, n);
     const roof = [0, 0, 0, 0], slate = SLATE[Math.floor(hash(n * 5.3) * SLATE.length)];
     if (flat) { for (const t of triangles(rings)) to.tri(...t.map(([x, z]) => [x, top - (H > eave ? 0.6 : 0), z]), TAR, [0, 1, 0], roof, roof); if (H > eave) for (const q of rings) for (let i = 0, m = q.length; i < m; i += 2) { const x2 = q[(i + 2) % m], z2 = q[(i + 3) % m]; to.quad([q[i], top - 0.6, q[i + 1]], [x2, top - 0.6, z2], [x2, top, z2], [q[i], top, q[i + 1]], M.shade, null, roof, roof); } }
     else {                                                                       // slopes from the eaves in to a smaller ring, and level inside it
