@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { sendBones } from './bones.js';
 import { lightenOne } from './coarse.js';
+import { wholly } from './bits.js';
 
 const NOTHING = new THREE.BufferGeometry();
 const KNOBS = 9;        // m: tyre knobs are drawn from nearer than this
@@ -59,7 +60,8 @@ const plain = o => {
 
 const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), nm = new THREE.Matrix3();
 // bike: baked by fuse(). movers: everything in it that may be moved, stretched or hidden.
-export function oneMesh(bike, movers) {
+export const oneMesh = (bike, movers) => wholly(oneMeshSteps(bike, movers));
+export function* oneMeshSteps(bike, movers) {
   materials();
   bike.updateMatrixWorld(true);
   const things = [bike], number = new Map([[bike, 0]]), list = [];
@@ -79,7 +81,8 @@ export function oneMesh(bike, movers) {
   const runs = list.map(o => { const G = o.geometry, count = G.index ? G.index.count : G.attributes.position.count, run = { start: n, count, cast: o.castShadow }; n += count; return run; });
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), of = new Uint8Array(n * 4);
   const box = new THREE.Box3(), at = new THREE.Vector3();
-  list.forEach((o, j) => {
+  for (const [j, o] of list.entries()) {
+    yield;                                                      // (only here: rel and nm are everybody's)
     const G = o.geometry, bend = movers.has(o) && (o.userData.bend ?? o.userData.weld), P = bend ? bend.rest : G.attributes.position.array, N = bend ? bend.was : G.attributes.normal.array, C = o.material.vertexColors && G.attributes.color?.array, I = G.index?.array, c = o.material.color, s = shineOf(o.material), b = number.get(whose[j]);
     const flip = o.matrixWorld.determinant() < 0 !== bike.matrixWorld.determinant() < 0;
     const e = (bend ? rel.identity() : rel.copy(whose[j].matrixWorld).invert().multiply(o.matrixWorld)).elements, q = nm.getNormalMatrix(rel).elements;
@@ -93,7 +96,8 @@ export function oneMesh(bike, movers) {
     }
     if (!G.boundingBox) G.computeBoundingBox();
     box.union(G.boundingBox.clone().applyMatrix4(rel.copy(bike.matrixWorld).invert().multiply(o.matrixWorld)));
-  });
+  }
+  yield;
   for (const o of list) {
     o.geometry.dispose();
     if (movers.has(o) || o.children.length) { o.geometry = NOTHING; o.layers.mask = 0; o.castShadow = false; }   // still there to be moved, nothing to draw

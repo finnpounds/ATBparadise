@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 import { bogFrame, rim } from './bogland.js';
+import { some, wholly } from './bits.js';
 
 const TAU = Math.PI * 2, hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 const inside = (t, a, b) => t >= a && t < b;
@@ -32,10 +33,11 @@ function builder() {
       q.forEach(([u, v], i) => { const [m, n] = q[(i + 1) % 4]; this.quad(at(u, v, 1), at(m, n, 1), at(m, n, 0), at(u, v, 0), colour, i % 2 ? 0.8 : 0.92); });
       this.quad(...[3, 2, 1, 0].map(i => at(...q[i], 1)), colour, 1.08);
     },
-    mesh(material = flat) {
+    mesh(material) { return wholly(this.meshSteps(material)); },
+    *meshSteps(material = flat) {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.computeVertexNormals(); g.computeBoundingSphere();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); yield; g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); yield;
+      g.computeVertexNormals(); yield; g.computeBoundingSphere();
       const m = new THREE.Mesh(g, material); m.receiveShadow = true;
       return m;
     },
@@ -47,8 +49,8 @@ const drift = (u, v, p) => 0.5 + 0.27 * Math.sin(u * 0.55 + p + 1.3 * Math.sin(v
 const REDS = [C(0xb03a42), C(0xa33038), C(0x932a34), C(0xc05c5c), C(0x842832), C(0xc98a72)], DEEP = [C(0x8a2a34), C(0x7c2630)];   // ripe to pale: no two berries in a bog are one red
 const GREEN = [C(0x5a8a3e), C(0x66943f), C(0x4f7d3a)], WINE = [C(0x74363a), C(0x84433e), C(0x6a4038)], SNOW = C(0xe6ebf1), PEAT = C(0x3a2c24), GRASS = [C(0x6f8f42), C(0x769546)], STRAW = C(0xc0a868);
 
-// One bed as it is now: { g, raft }.
-function drawBed(B, now) {
+// One bed as it is now: { g, raft }. In steps (bits.js): one with its berries afloat is 40 ms and more.
+function* drawBed(B, now) {
   const F = bogFrame(B), is = stateOf(now), g = new THREE.Group(), hw = B.w / 2, hd = B.d / 2, top = F.level, b = builder(), wild = !!B.wild, seed = B.x * 0.31 + B.z * 0.17, a = B.a ?? 0;
   const red = Math.max(0, Math.min(1, (now.t - 6.2) / 1.3)) * (now.t < 12.6 ? 1 : 0) + (now.t < 1.4 ? 1 - now.t / 1.4 : 0);
   const p = (u, v, y) => { const [x, z] = F.at(u, v); return [x, y, z]; };
@@ -62,6 +64,7 @@ function drawBed(B, now) {
     const n = Math.max(6, Math.round(B.w / 0.9)), m = Math.max(4, Math.round(B.d / 0.9));
     const hump = (i, j) => { const edge = i === 0 || j === 0 || i === n || j === m, [u, v] = spot(i / n * 2 - 1, j / m * 2 - 1, wild ? 0.5 : 1.2), jog = edge ? 0 : 0.4; return p(u + (hash(i, j) - 0.5) * jog, v + (hash(j, i) - 0.5) * jog, top - 0.02 + (edge ? -0.04 : 0.06 + 0.16 * hash(i + 3, j * 1.7))); };
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      if (!j) yield;
       const [u, v] = spot((i + 0.5) / n * 2 - 1, (j + 0.5) / m * 2 - 1, 0.5);
       if (eye(u, v)) continue;
       const q = [hump(i, j), hump(i, j + 1), hump(i + 1, j + 1), hump(i + 1, j)], k = Math.floor(hash(i * 3.1, j) * 3), c = GREEN[k].clone().lerp(WINE[k], red * (wild ? 0.45 + 0.55 * drift(u, v, seed) : 1)).lerp(SNOW, 0.75 * now.snow), lit = 0.86 + 0.26 * hash(i, j * 2.3);
@@ -95,7 +98,8 @@ function drawBed(B, now) {
     const crates = p(hw - 1.2, -hd - 0.75, 0), yard = Math.max(world.height(crates[0], crates[2]), top + 0.3);
     if (inside(now.t, 6.4, 9.2)) for (const [i, u, lift] of [[0, 0, 0], [1, 0.62, 0], [2, 0.3, 0.32], [3, 1.24, 0]]) { const [x, z] = F.at(hw - 1.6 - u, -hd - 0.05); b.box([x, yard + lift, z], 0.56, 0.28, 0.4, a + 0.1 * (i - 1) + Math.PI / 2, WOOD); b.box([x, yard + lift + 0.28, z], 0.48, 0.03, 0.33, a + 0.1 * (i - 1) + Math.PI / 2, REDS[1]); }
   }
-  g.add(b.mesh());
+  yield;
+  g.add(yield* b.meshSteps());
   let raft = null;
   const level = wild && is !== 'ice' ? top + (flooded ? 0.1 : -0.04) : top + 0.2;   // a wild one's water stands among its vines, tussocks out of it
   if (flooded || wild) { const w = builder(); sheet(w, level, wild ? 0.2 : 0.4, C(0xffffff), 1); g.add(w.mesh(is === 'ice' ? ice : wet)); }
@@ -106,16 +110,16 @@ function drawBed(B, now) {
     const thick = wild ? (u, v) => { const t = Math.atan2(u / B.w, v / B.d); return Math.hypot(u, v) < Math.hypot(...rim(B, t, -0.7)) ? drift(u, v, seed) + 0.012 * u - 0.36 : 0; }
       : (u, v) => { const q = (u1 - u) / rx, half = (hd - 0.9) * Math.sqrt(Math.max(0, 1 - Math.max(0, q - 0.35) ** 2 / 0.4225)); return q >= 0 && q <= 1 && Math.abs(v) < half ? drift(u, v, seed) + 0.34 - 0.3 * q : 0; };
     const berry = (u, v, k, big = 1) => { const q = s * 0.62 * big, t = hash(u, v) * TAU, tip = p(u, v, y + q * 0.42 * (0.7 + 0.6 * hash(v, u))), c = REDS[Math.floor(hash(u * 3, v * 5) ** 1.3 * 6)], rims = [0, 1, 2, 3].map(i => p(u + Math.sin(t + i * 1.571) * q, v + Math.cos(t + i * 1.571) * q, y - 0.005)); rims.forEach((e, i) => up(r, e, rims[(i + 1) % 4], tip, c, (i % 2 ? 0.86 : 1.1) * k)); };
-    for (let u = u1; u > -hw + 0.6; u -= s) for (let v = -hd + 0.6; v < hd - 0.6; v += s) if (thick(u, v) > 0.45 * hash(u * 5, v * 7)) berry(u + (hash(u, v * 2) - 0.5) * 0.1, v + (hash(v, u * 2) - 0.5) * 0.1, 0.88 + 0.22 * hash(u * 7, v));
+    for (let u = u1; u > -hw + 0.6; u -= s, yield) for (let v = -hd + 0.6; v < hd - 0.6; v += s) if (thick(u, v) > 0.45 * hash(u * 5, v * 7)) berry(u + (hash(u, v * 2) - 0.5) * 0.1, v + (hash(v, u * 2) - 0.5) * 0.1, 0.88 + 0.22 * hash(u * 7, v));
     // Under them more berries, a few deep: where they lie thick, dark red shows between, not water.
     const D = 0.45;
-    for (let u = u1; u > -hw + 0.6; u -= D) for (let v = -hd + 0.6; v < hd - 0.6; v += D) { const q = [[u, v], [u, v + D], [u - D, v + D], [u - D, v]]; if (q.every(([m, n]) => thick(m, n) > 0.3)) { const [A, E, G, H] = q.map(([m, n]) => p(m, n, y + 0.002)); up(r, A, E, G, DEEP[0], 0.86 + 0.2 * hash(u, v)); up(r, A, G, H, DEEP[1], 0.86 + 0.2 * hash(v, u)); } }
+    for (let u = u1; u > -hw + 0.6; u -= D, yield) for (let v = -hd + 0.6; v < hd - 0.6; v += D) { const q = [[u, v], [u, v + D], [u - D, v + D], [u - D, v]]; if (q.every(([m, n]) => thick(m, n) > 0.3)) { const [A, E, G, H] = q.map(([m, n]) => p(m, n, y + 0.002)); up(r, A, E, G, DEEP[0], 0.86 + 0.2 * hash(u, v)); up(r, A, G, H, DEEP[1], 0.86 + 0.2 * hash(v, u)); } }
     for (let i = 0; i < 90; i++) { const [u, v] = spot(2 * hash(i, 1.7) - 1, 2 * hash(i, 9.1) - 1, 1); if (!(thick(u, v) > 0)) berry(u, v, 1, 0.8); }
     if (!wild) {
       const BOOM = C(0xd8a02c); let was = null;
       for (let i = 0; i <= 26; i++) { const t = -Math.PI / 2 + Math.PI * i / 26, q = 0.35 + 0.65 * Math.cos(t), at = [u1 - rx * q, Math.sin(t) * (hd - 0.85)]; if (was) { const mu = (at[0] + was[0]) / 2, mv = (at[1] + was[1]) / 2, L = Math.hypot(at[0] - was[0], at[1] - was[1]); r.box(p(mu, mv, y - 0.04), 0.16, 0.14, L * 0.94, a + Math.atan2(at[1] - was[1], at[0] - was[0]), i % 2 ? BOOM : C(0xcc9226)); } was = at; }
     }
-    raft = r.mesh(); g.add(raft);
+    raft = yield* r.meshSteps(); g.add(raft);
   }
   return { g, raft };
 }
@@ -124,19 +128,21 @@ function drawBed(B, now) {
 export function createBogs({ scene, look }) {
   const beds = world.BOGS.map(B => ({ B, key: '', drawn: null }));
   let due = 0, t = 0;
+  const away = e => { if (!e.drawn) return; scene.remove(e.drawn.g); e.drawn.g.traverse(o => o.geometry?.dispose()); e.drawn = null; };
   return {
     beds,
     tick(x, z, dt) {
       t += dt;
       for (const e of beds) if (e.drawn?.raft) e.drawn.raft.position.y = 0.012 * Math.sin(t * 1.3 + e.B.x);
+      // (What was there stays till the new one is ready.)
+      for (const e of beds) { const s = e.steps && some(e.steps); if (!s) continue; e.steps = null; away(e); e.drawn = s.value; scene.add(e.drawn.g); }
       if (!beds.length || (due -= dt) > 0) return;
       due = 0.7;
       for (const e of beds) {
         const far = Math.hypot(e.B.x - x, e.B.z - z), now = look().at(e.B.x, e.B.z), key = far < 260 ? `${Math.round(now.t * 6)}|${stateOf(now)}|${Math.round(now.snow * 4)}` : '';
         if (key === e.key) continue;
-        if (e.drawn) { scene.remove(e.drawn.g); e.drawn.g.traverse(o => o.geometry?.dispose()); e.drawn = null; }
         e.key = key;
-        if (key) { e.drawn = drawBed(e.B, now); scene.add(e.drawn.g); }
+        if (key) e.steps = drawBed(e.B, now); else { e.steps = null; away(e); }
       }
     },
   };

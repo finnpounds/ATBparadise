@@ -12,8 +12,8 @@ import { bikes } from './completes.js';
 import { person, live, act } from './peopleMesh.js';
 import { partModel, buildItem } from './itemMesh.js';
 import { barMesh } from './localMesh.js';
-import { still } from './partMesh.js';
-import { buildBike } from './bikeMesh.js';
+import { stillSteps } from './partMesh.js';
+import { bikeInSteps } from './bikeMesh.js';
 
 const NEAR = 75, FAR = 100, partOf = (slot, id) => PARTS[slot].find(p => p.id === id);
 // A part as it hangs on a peg: turned to face out, no bigger than its peg has room for and no smaller than can be seen from the door.
@@ -48,8 +48,8 @@ export function createTrading(d) {
     // The frames hang from the roof, in a row.
     const hang = (S.frames ?? []).length ? goods.filter(o => o.slot === 'frame') : [];
     for (const [i, o] of hang.entries()) { const at = S.frames[i]; if (!at) break; const m = buildItem('frame', partOf('frame', o.id)); if (m.children[0]) m.children[0].rotation.z = 0; m.position.set(at[0], at[2] ?? 2.35, at[1]); m.rotation.y = 0.5; walls.add(m); yield; }
-    still(walls, true);
-    for (const [i, o] of (S.bikes.length ? bikes(P.shop, state) : []).entries()) { const at = S.bikes[i]; if (!at) break; yield; const b = buildBike(o.build, { rider: false, lite: true }); b.rotation.z = 0.08; const s = new THREE.Group(); s.position.set(at[0], 0, at[1]); s.rotation.y = at[2]; s.add(b); still(s, true); g.add(s); }
+    yield* stillSteps(walls, true);
+    for (const [i, o] of (S.bikes.length ? bikes(P.shop, state) : []).entries()) { const at = S.bikes[i]; if (!at) break; yield; const b = yield* bikeInSteps(o.build, { rider: false, lite: true }); b.rotation.z = 0.08; const s = new THREE.Group(); s.position.set(at[0], 0, at[1]); s.rotation.y = at[2]; s.add(b); yield* stillSteps(s, true); g.add(s); }
     g.traverse(o => { if (o.isMesh) { o.castShadow = false; } });
     return g;
   }
