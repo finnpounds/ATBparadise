@@ -46,7 +46,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [controls](docs/controls.md) | Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck. |
 | [screens](docs/screens.md), [menus](docs/menus.md) | Objective line, cards, subtitles, maps, missions; pause, Book, selling, bag. First ride, parts. |
 | [archipelago](docs/archipelago.md) | The maps, names, how they join up, one bike on all. |
-| [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
+| [islands](docs/islands.md), [stacked](docs/stacked-land.md) | What a new map needs; Homespoke. |
 | [other-islands](docs/other-islands.md) | [Wrenchberg's water](docs/wrenchberg-water.md). |
 | [square-taper](docs/square-taper.md) | Harvard Square's island: its shapes, how it is drawn. |
 | [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, laying exact shapes. |
