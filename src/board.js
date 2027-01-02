@@ -117,7 +117,7 @@ const THROWN = 0.85;
 export function shoulders(st, stick, r2s) {
   if (Math.abs(stick) > THROWN && !r2s) st.thrown = true; else if (Math.abs(stick) < 0.15 || r2s) st.thrown = false;
   if (r2s) return { slide: r2s, round: stick, shoulder: 0 };
-  return st.thrown ? { slide: hips(stick), round: 0, shoulder: 0 } : { slide: 0, round: 0, shoulder: stick };
+  return st.thrown ? { slide: hips(stick), round: 0, shoulder: 0 } : { slide: 0, round: stick, shoulder: stick };      // (round with no slide: only read as R2 is let go, for whether a slide past square goes on round)
 }
 export const LOOSE = 32.4;       // m/s (72 mph: 24, times Finn's dial of 135%, 2026-12-27; it was 34 until Finn, 2026-12-26: "unstable at speed". A rider of his standing keeps the weight on the front truck, and what the shops say starts a wobble is weight too far back) where stood-up trucks begin to wobble; a full tuck is good for twice that (guess; 1.75 times until the hill was steepened). That is with a 46 degree rear truck: a lower one steers less for the same twitch of the deck, and the speed rises as the root of it (a guess at the size; the direction is what every downhill shop says of a split)
 
@@ -241,6 +241,9 @@ const HOOK = 1;                    // (a guess)
 const NOSE = 0.4, SETTLE = 0.35;
 const STAYS = 0.44;               // how much of a sudden push you ride out stood up (0.38 until the wheels' grip went up, 2026-12-31; a guess)
 const STAND = 9;                  // 1/s: how fast the last 5 mph of a held slide goes
+// A pendy (Finn, 2027-01-02: "you should be able to do a pendy. So you should be able to slide like over 90 degrees and start sort of like sliding back the
+// other way"): the shoulders take a slide past square, and brought back (or let go) before it is PENDY round, the board swings back the way it went.
+const PENDY = 150 * D;            // (a guess. Past square a slide let go used to go on round whatever you did)
 const BACK = 0.6;                 // how much of a slide's angle the shoulders turned back take off (guess)
 const WIND = 0.2, WOUND = 0.3, ALONE = 0.35;      // shoulders wound into a carve: how much more of the wheels' grip the stick asks for, how much faster the fastest turn, and what they turn you by themselves, as a share of the lean stick (guesses)
 const SCRUB = 0.45;
@@ -411,7 +414,7 @@ function sub(b, i, dt, hill, feel) {
   // nose, a carve out of it. (The skis do the same; Finn, 2026-12-27: "sliding control and grip/slip stuff being fun and intuitive is crucial".) Only
   // from a drift's angle: let go square across and steering does not save you from having to bring it back.
   else if (b.slideOn && b.out && Math.abs(i.lean) > 0.35 && Math.sign(i.lean) * (sw ? -1 : 1) === Math.sign(wrap(beta - b.base)) && Math.abs(wrap(beta - b.base)) > 8 * D && Math.abs(wrap(beta - b.base)) < BITE) { b.bite = b.h - (1 - NOSE) * wrap(beta - b.base); b.round = false; b.home = b.base; b.with = 0.7; b.events.push({ bite: true }); }
-  else if (b.slideOn && b.out) { b.round = Math.abs(wrap(beta - b.base)) > 90 * D || (b.most > 0.9 && less0(b, i) > 0.5); b.home = b.round ? wrap(b.base + Math.PI) : b.base; b.with = less0(b, i) > 0.5 && !b.round ? 0 : 0.4; }
+  else if (b.slideOn && b.out) { const past = wrap(beta - b.base); b.round = Math.abs(past) > 90 * D && ((i.round || 0) * Math.sign(past) > 0.3 || Math.abs(past) > PENDY) || (b.most > 0.9 && less0(b, i) > 0.5); b.home = b.round ? wrap(b.base + Math.PI) : b.base; b.with = less0(b, i) > 0.5 && !b.round ? 0 : 0.4; }
   b.slideOn = want;
   // Bringing it back is the half that takes learning. Ease the stick home and you are with the board all the way to where it hooks up; let it snap
   // home from far over and the board comes back by itself, with you a moment behind it (`with`, the seconds you are still driving it).
@@ -565,10 +568,10 @@ function sub(b, i, dt, hill, feel) {
   if (slipping && v > 2 && !b.skid) { b.skid = { v0: v, far: 0, t: 0, steep: 0, glove: 0, n: 0, calm: 0, sw0: sw, heel: heelside(b), x: b.x, z: b.z }; b.events.push({ loose: true }); }
   if (b.skid) {
     const S = b.skid;
-    S.t += dt; S.far += v * dt; S.steep = Math.max(S.steep, Math.abs(lead)); S.glove += b.glove; S.press = (S.press || 0) + b.press; S.n++;
+    S.t += dt; S.far += v * dt; S.steep = Math.max(S.steep, Math.abs(lead)); S.glove += b.glove; S.press = (S.press || 0) + b.press; S.n++; if (b.out) S.past = Math.max(S.past || 0, Math.abs(wrap(beta - b.base)));
     S.calm = slipping || b.out ? 0 : S.calm + dt; S.meant ||= b.out;
     if (S.calm > 0.16 || v < 1.2) {
-      const kind = sw !== S.sw0 ? '180' : S.t - S.calm < 1.3 && S.steep < 65 * D ? 'check' : 'slide';
+      const kind = sw !== S.sw0 ? '180' : S.past > 100 * D ? 'pendy' : S.t - S.calm < 1.3 && S.steep < 65 * D ? 'check' : 'slide';
       const done = { kind, feet: (S.far - S.calm * v) * 3.28084, shed: (S.v0 - v) * 2.236936, steep: S.steep / D, glove: S.glove / S.n > 0.5, blunt: Math.abs(S.press || 0) / S.n > 0.5 ? (S.press > 0 ? 'nose' : 'tail') : null   /* a press held through it (Finn, 2026-12-29: "you should also be able to bluntslide, like manual and slide at the same time"): one truck slides, the other end is up */, heel: S.heel, secs: S.t - S.calm, meant: !!S.meant };   // meant: the slide stick was in it (wheels also let go by themselves, on a wall or a bad landing)
       b.skid = null;
       if (done.secs > 0.12) { b.slides++; b.longest = Math.max(b.longest, done.feet); b.steepest = Math.max(b.steepest, done.steep); if (kind === '180') b.spins++; b.events.push({ hooked: done }); }
