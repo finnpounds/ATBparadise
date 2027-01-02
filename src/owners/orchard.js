@@ -58,10 +58,11 @@ export function flowers(places, seed = 3) {
   const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), places.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   places.forEach((at, i) => { e.set((r() - 0.5) * 1.8, r() * 6, (r() - 0.5) * 1.8); const s = 0.024 + 0.01 * r(); M.compose(at, q.setFromEuler(e), V(s, s, s)); m.setMatrixAt(i, M); }); m.castShadow = true; m.computeBoundingSphere(); return m;
 }
-export const dressOf = month => month < 0.4 || month > 10.4 ? 'bare' : month < 3.35 ? 'bare' : month < 3.7 ? 'bud' : month < 4.6 ? 'blossom' : month < 9 ? 'leaf' : 'fall';
+// What is on an apple tree. month as host.month has it: counted from March, so 2.6 is the middle of May and 7.6 of October.
+export const dressOf = month => month < 1.35 || month > 8.4 ? 'bare' : month < 1.7 ? 'bud' : month < 2.6 ? 'blossom' : month < 7 ? 'leaf' : 'fall';
 
 // year: how big they are. month: what is on them. The one tree is .tree; everything is placed.
-export function orchard({ year = 2015, month = 4.2, row = true } = {}) {
+export function orchard({ year = 2015, month = 2.2, row = true } = {}) {
   const p = OWNERS_PLACES.bridges.tree, g = new THREE.Group(), dress = dressOf(month), size = year < 2010 ? 0.42 : year < 2020 ? 0.86 : 1.08, s = Math.sin(p.face), c = Math.cos(p.face);
   const x = p.x + s * TRUNK.ahead - c * TRUNK.right, z = p.z + c * TRUNK.ahead + s * TRUNK.right, tree = apple({ size, seed: 11, dress, fine: true, crook: true });
   tree.position.set(x, height(x, z), z); g.add(tree); g.tree = tree;

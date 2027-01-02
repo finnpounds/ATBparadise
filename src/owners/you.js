@@ -22,7 +22,7 @@ const yours = (() => {
   let r = null; try { r = JSON.parse(localStorage.getItem(riderKey(TEST ? '' : slotTag(SLOT))) || 'null'); } catch { /* none, or damaged */ }
   return { who: { kit: { ...START, ...r?.kit }, look: { ...START_LOOK, ...r?.look } }, bike: normalise(r?.build ?? STOCK) };
 })();
-const GREEN = { ...NEW, paint: 'factory' }, ALL = [...ORDER], OCTOBER = 9.6;
+const GREEN = { ...NEW, paint: 'factory' }, ALL = [...ORDER], OCTOBER = 7.6;
 // As it goes on the stand: what Arlo left on it, a front wheel to match, and the green.
 const FOUND = normalise({ ...BIKES.arlo, paint: 'factory' });
 const built = () => geared(normalise({ ...(noted('built') ?? FOUND), frame: GREEN.frame, paint: 'factory' }));
@@ -258,7 +258,7 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
     const rimOf = e => { hood.position.copy(e.p(0, 0.02, 0.3)); hood.quaternion.copy(D.camera.quaternion); }, rim = up => { hood.position.copy(E.p(0, 0.02 + 0.5 * (1 - up), 0.3)); hood.quaternion.copy(D.camera.quaternion); }; yield* move(1.6, k => { E.yaw = y0 + D.wrap(f - y0) * k; E.pitch = lerp(E.pitch, -0.04, k); E.at.y = lerp(h0, my.y + 1.17, k); E.see(); rim(k); });
     const F = D.eyes({ x: my.x, z: my.z, face: f, h: 1.17, pitch: -0.02, turn: [0.9, 0.35], fov: 54 }); eyes(F, 0.5); S.par((function* () { while (!F.shut) { yield; if (!F.shut) rimOf(F); } })()); yield* S.wait(2.4);
     // In out of it, on a new green bike.
-    const inn = off(p, -15, -1.5), kid = D.cyclist(JO, BIKES.jo); { const end = off(p, 0.6, -1.7); kid.go([[inn.x, inn.z], [end.x, end.z]], { v: 4.2 }); kid.v = 4; } yield* S.until(() => kid.stopped, 9); yield* S.wait(0.5); yield* S.fade(1, 0.35); D.host.month(5.3); const young = corner('Jo, 16', 'June 1974');   // it is June out there now, and the kid is who she was (Finn: "no, make it clearer")
+    const inn = off(p, -15, -1.5), kid = D.cyclist(JO, BIKES.jo); { const end = off(p, 0.6, -1.7); kid.go([[inn.x, inn.z], [end.x, end.z]], { v: 4.2 }); kid.v = 4; } yield* S.until(() => kid.stopped, 9); yield* S.wait(0.5); yield* S.fade(1, 0.35); D.host.month(3.3); const young = corner('Jo, 16', 'June 1974');   // it is June out there now, and the kid is who she was (Finn: "no, make it clearer")
     kid.g.visible = false; const new1 = S.add(fine(true, () => buildBike(BIKES.jo, { rider: false }))); mark(new1, ['rail']); fuse(new1); new1.position.copy(hers); new1.rotation.order = 'YXZ'; new1.rotation.set(0, p.face, -0.12); const girl = D.folk(JO, stop.x, stop.z, D.toward(stop.x, stop.z, my.x, my.z), { rest: 2 }); girl.see(F.at); yield* S.fade(0, 0.5); yield* S.wait(3); young(); yield* S.wait(0.5);
     yield* S.press('“Plenty of dry in here.”'); yield* S.line('Plenty of dry in here.', 2); yield* S.wait(0.6); yield* S.line('I’m not stopping. I’m only waiting.', 2.3); yield* S.press('“That’s what I said.”'); yield* S.line('That’s what I said.', 1.8); yield* S.wait(2.4);
     girl.want.hands = [[0.12, 1.05, 0.34], null]; const half = S.add(new THREE.Group()), bread = sandwich().halves[0]; half.add(bread); bread.position.set(0, 0, 0); new THREE.Box3().setFromObject(bread).getCenter(bread.position).multiplyScalar(-1); const from = V(0, 0, 0); let given = false; S.par((function* () { while (!given) { girl.hand(0, from); from.y += 0.03; half.position.copy(from); half.rotation.y = girl.want.face; yield; } })()); yield* girl.walk(kidAt.x, kidAt.z, 1.35); yield* S.wait(0.5);

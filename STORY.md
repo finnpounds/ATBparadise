@@ -1562,7 +1562,7 @@ To the train.
 
 ## Not yet
 
-*Little Ringham, the end of March. One puddle left.*
+*Little Ringham, April. One puddle left.*
 
 ### 95. There’s one left `hole.home`
 
@@ -2833,7 +2833,7 @@ To the train.
 
 ## Where the rain went
 
-*Old Chainstay, September. All the rain there is, in one cloud.*
+*Old Chainstay, October 1. All the rain there is, in one cloud.*
 
 ### 164. Shut since April `sky.stuck`
 
@@ -2843,7 +2843,7 @@ Heard: Linnet.
 
 Sets up: parachute under the seat.
 
-> **[ September ]**  
+> **[ October ]**  
 > **Linnet:** There’s a gap in that. Since yesterday.  
 > **You:** That was me.  
 > **Linnet:** It’s been raining in there since April.  
@@ -2924,7 +2924,7 @@ To the train.
 
 ## The rain
 
-*The Big Ring, and it rains.*
+*The Big Ring, the same day, and it rains.*
 
 ### 170. A wet thing `wet.drop`
 
@@ -4387,7 +4387,7 @@ It is yours.
 > ▸ *talk to Burgi*  
 > ◎ Lead the cows along to the Alm  
 > **You:** Moo.  
-> **Burgi:** It’s September. They come home in their hats.  
+> **Burgi:** It’s fall. They come home in their hats.  
 > **You:** Do they know the way?  
 > **Burgi:** Of course. They like to be asked.  
 > **Burgi:** Lightning, Small, and Butter.  

@@ -264,6 +264,11 @@ mvPosition = modelViewMatrix * mvPosition;`);
 		vec3 wlC = gl_FragColor.rgb;
 		float wlSum = wlC.r + wlC.g + wlC.b + 0.002, wlGreen = smoothstep( 0.015, 0.14, ( wlC.g - 0.72 * wlC.r - 0.28 * wlC.b ) / wlSum ) * smoothstep( -0.06, 0.03, ( wlC.r - wlC.b ) / wlSum ),   // needles are a bluer green, and stay
 			 wlOwnHue = wlNoise( vWorldLight.xz * 0.16 ) * 0.75 + 0.25 * wlNoise( vWorldLight.xz * 0.9 );
+		#ifdef LEAFY
+			// Blossom is neither green nor there in October or November: it turns as the leaves do, and a good deal darker than petals are.
+			float wlPetal = wlOther < 1.5 || wlOther > 2.5 && wlOther < 4.5 ? smoothstep( 0.25, 0.29, wlC.b / wlSum ) * ( 1.0 - smoothstep( 0.01, 0.04, ( wlC.g - max( wlC.r, wlC.b ) ) / wlSum ) ) : 0.0;
+			wlGreen = max( wlGreen, wlPetal ); wlSum *= 1.0 - 0.45 * wlPetal;
+		#endif
 		float wlHigh = smoothstep( 0.6, 2.4, vWorldLight.y - cameraPosition.y + 2.4 );   // crowns turn further than the grass does
 		if ( wlOther < 1.5 ) {
 			vec3 wlTurned = wlSum * mix( vec3( 0.47, 0.37, 0.16 ), mix( vec3( 0.62, 0.42, 0.07 ), vec3( 0.66, 0.24, 0.08 ), smoothstep( 0.35, 0.75, wlOwnHue ) ), wlHigh );

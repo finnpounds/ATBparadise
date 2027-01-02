@@ -43,10 +43,14 @@ function create(d, T) {
     T, mesh: M, folk, all, hide(id, yes = true) { gone[yes ? 'add' : 'delete'](id); },
     marks: () => [{ x: T.mark[0], z: T.mark[1], color: T.color, icon: T.icon, kind: 'places', label: T.name }],
     here(x, z) { if (Math.hypot(x - T.mid[0], z - T.mid[1]) > T.r) return []; const out = []; for (const w of folk) { const q = Math.hypot(w.F.x - x, w.F.z - z); if (w.me?.visible && q < 3) out.push({ q, name: w.F.n, say: `talks to ${w.F.n}`, label: `talk to ${w.F.n}`, go: () => chat(w), ...(w.F.sign ? { shop: () => d.activities.openShop(w.F.sign) } : null) }); } return out.sort((a, b) => a.q - b.q); },
-    near: () => all.visible = Math.hypot(camera.position.x - T.mid[0], camera.position.z - T.mid[1]) < 520 + T.r,      // (as slackfolk.js)
+    // (as slackfolk.js.) Dressed here, and by the year, not the clock: a scene has no world(), and a story holds the hour and changes the month under it. Its flowers stood in the December snow.
+    near() {
+      if (!(all.visible = Math.hypot(camera.position.x - T.mid[0], camera.position.z - T.mid[1]) < 520 + T.r)) return false;
+      const sky = d.day(), L = d.look(...T.mid), snow = clamp(d.snowLies()), key = `${L.t} ${snow.toFixed(1)}`; M.look(1 - sky.day, sky.day); if (key !== shown) { shown = key; M.snow(snow); M.year?.(L); } return true;
+    },
     world(dt, now) {
       t += dt; if (!this.near()) return;
-      const sky = d.day(), h = state.clock ?? 12, key = `${Math.floor(h * 60)}`; M.look(1 - sky.day, sky.day); H?.frame(now ?? t); M.frame?.(dt, 0.25 + 0.75 * sky.day); if (key !== shown) { shown = key; M.snow(clamp(d.snowLies())); M.year?.(d.look(...T.mid)); }
+      const h = state.clock ?? 12, sky = d.day(); H?.frame(now ?? t); M.frame?.(dt, 0.25 + 0.75 * sky.day);
       const was = world.feetAt(null); people(dt, you(), !state.settings?.daynight || h > 6.5 && h < 22.5); world.feetAt(was);      // where there is a way under, they stay up on theirs
     },
   };
