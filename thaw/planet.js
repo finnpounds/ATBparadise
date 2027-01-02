@@ -73,6 +73,19 @@ export function terrain(x, z) {
 export const slopeAt = (x, z) => [(terrain(x + 1.5, z) - terrain(x - 1.5, z)) / 3, (terrain(x, z + 1.5) - terrain(x, z - 1.5)) / 3];
 export const inWater = (x, z) => terrain(x, z) < -0.35;
 
+// ---- The Long Drop ---- what the ice left when it went: a smooth trough from the top of the mountain down to the west wood, with a lip at the end to fly off. Cut out of the land, so that everything else knows it is there.
+export const ICE = { w: 9, pts: [] };
+function iceNear(x, z) { let best = 1e9, at = 0, over = 0; const P = ICE.pts; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], ux = b[0] - a[0], uz = b[2] - a[2], q = ((x - a[0]) * ux + (z - a[2]) * uz) / (ux * ux + uz * uz), t = clamp(q, 0, 1), d = Math.hypot(x - a[0] - ux * t, z - a[2] - uz * t); if (d < best) { best = d; at = i + t; over = i === 0 && q < 0 ? -1 : i === P.length - 2 && q > 1 ? 1 : 0; } } return { d: best, at, over }; }
+{
+  const K = [[-92, -398], [-140, -420], [-190, -395], [-200, -345], [-150, -320], [-110, -290], [-150, -262], [-210, -275], [-262, -240], [-255, -190], [-300, -150]], at = i => K[clamp(i, 0, K.length - 1)], P = ICE.pts;
+  for (let i = 0; i < K.length - 1; i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], n = Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 3.4); for (let k = 0; k < n; k++) { const t = k / n, q = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); P.push([q(0), 0, q(1)]); } } P.push([-300, 0, -150]);
+  for (const p of P) p[1] = terrain(p[0], p[2]); for (let i = 1; i < P.length; i++) P[i][1] = Math.max(Math.min(P[i][1], P[i - 1][1] - 0.15), 7 + 26 * (1 - i / P.length)); for (let q = 0; q < 160; q++) for (let i = 1; i < P.length - 1; i++) P[i][1] += ((P[i - 1][1] + P[i + 1][1]) / 2 - P[i][1]) * 0.6;
+  const n = P.length; P[0][1] = P[1][1] = P[2][1]; const foot = P[n - 8][1]; for (let i = n - 8; i < n; i++) P[i][1] = foot + 7.5 * ((i - n + 8) / 7) ** 1.7;
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = i * CELL - HALF, z = j * CELL - HALF; if (x < -320 || x > -64 || z < -446 || z > -124) continue; const q = iceNear(x, z), k = j * W + i; if (q.d > 24) continue; const a = Math.floor(q.at), y = mix(P[a][1], P[Math.min(n - 1, a + 1)][1], q.at - a), end = smooth(n - 1, n - 9, q.at); H[k] = q.over ? mix(y, H[k], q.over > 0 ? smooth(1, 8, q.d) : smooth(9, 20, q.d)) : mix(y + (1.5 + 4 * end) * Math.min(1, q.d / ICE.w) ** 2 * smooth(0, 5, q.at), H[k], smooth(10, 21, q.d)); }
+}
+// How far along the ice you are (in points of it), or null off it.
+export function onIce(x, z) { if (x < -312 || x > -72 || z < -438 || z > -138) return null; const q = iceNear(x, z); return q.d < ICE.w + 0.5 && !q.over ? q.at : null; }
+
 // ---- What stands on it, and floats over it ---- isle: a floating island (its top a floor); cyl: upright, round; box: turned by `rot`. top: may be stood on.
 export const solids = [], grid = new Map(), BIN = 16;
 export function addSolid(s) {
@@ -197,6 +210,25 @@ export const blackAt = (x, z) => { const k = cellAt(x, z); return k < 0 ? 0 : bl
 // How black a probe at `s` makes the place d metres off, `river` metres from the bank: all round it, and a long way down the water.
 export const taint = (s, x, z) => { const d = Math.hypot(x - s.x, z - s.z) + 9 * noise(x / 16, z / 16); return Math.max(smooth(s.r, s.r - 14, d), smooth(s.r * 3.1, s.r * 2, d) * smooth(4, -1, toRiver(x, z) + 2.5 * noise(x / 7, z / 7))); };
 
+// ---- Countries with rules of their own ---- (Finn, 2027-01-02: "more variety, the map's motifs and mechanics are a touch repetitive"). lands.js says what each does to you, wonders.js draws them.
+// The Hush: nothing weighs much there, the stones least of all. weight() is how much of your weight you keep.
+export const HUSH = { x: 300, z: -240, r: 96, stones: [] }, hushAt = (x, y, z) => smooth(HUSH.r, HUSH.r - 14, Math.hypot(x - HUSH.x, z - HUSH.z)) * smooth(165, 140, y), weight = (x, y, z) => 1 - 0.76 * hushAt(x, y, z);
+{ const rnd = dice(57), S = HUSH.stones, add = (x, z, y1, r, h, more) => { S.push({ x, z, y1, y0: y1 - h, r, h, turn: rnd() * TAU, ...more }); cyl(x, z, r * 0.93, y1 - h, y1); }; add(HUSH.x, HUSH.z, 96, 10, 54, { great: true });
+  for (let n = 0; n < 3000 && S.length < 30; n++) { const a = rnd() * TAU, d = 18 + 70 * rnd(), x = HUSH.x + Math.sin(a) * d, z = HUSH.z + Math.cos(a) * d, r = 2.6 + 4 * rnd() ** 1.5, h = 3 + 12 * rnd(), y1 = Math.max(terrain(x, z), 0) + h + 3 + 70 * rnd() ** 1.4; if (S.some(s => Math.hypot(s.x - x, s.z - z) < s.r + r + 3) || blocked(x, z, y1 - h - 3, y1 + 6, r + 2)) continue; add(x, z, y1, r, h); }
+  for (let n = 0; n < 900 && S.length < 62; n++) { const a = rnd() * TAU, d = 20 + 74 * rnd(), x = HUSH.x + Math.sin(a) * d, z = HUSH.z + Math.cos(a) * d, r = 1 + 1.3 * rnd(), y = terrain(x, z); if (y < 1 || blocked(x, z, y, y + 9, r + 1.5)) continue; add(x, z, y + 0.6 + 5 * rnd() ** 2, r, 7, { low: true }); } }
+// The Drops: balls of water that came up off the sea and have not come down. In one you swim, any way you like.
+export const DROPS = [[-112, 384, 17, 11], [-142, 402, 32, 8], [-118, 424, 48, 9.5], [-82, 436, 64, 8], [-52, 458, 80, 11], [-88, 484, 98, 9], [-130, 470, 116, 13], [-170, 446, 100, 8], [-196, 414, 80, 9], [-178, 378, 58, 8], [-214, 372, 40, 10], [-28, 420, 50, 7]].map(([x, z, y, r]) => ({ x, y, z, r }));
+export const dropAt = (x, y, z) => { if (z < 355 || z > 500 || x < -230 || x > -10) return null; for (const d of DROPS) if ((x - d.x) ** 2 + (y - d.y) ** 2 + (z - d.z) ** 2 < d.r * d.r) return d; return null; };
+// The Reeds: grass, but tall. Each bends under you, and straightens.
+export const REEDS = { x: -400, z: -190, r: 84, all: [] };
+{ const rnd = dice(91); for (let n = 0; n < 4000 && REEDS.all.length < 26; n++) { const a = rnd() * TAU, d = 80 * Math.sqrt(rnd()), x = REEDS.x + Math.sin(a) * d, z = REEDS.z + Math.cos(a) * d, y = terrain(x, z), h = 15 + 21 * rnd(); if (y < 1 || REEDS.all.some(s => Math.hypot(s.x - x, s.z - z) < 17) || blocked(x, z, y, y + h + 8, 4)) continue; REEDS.all.push({ x, z, y, h, top: y + h, bx: 0, bz: 0, vx: 0, vz: 0, n: REEDS.all.length }); cyl(x, z, 0.34, y - 1, y + h - 0.6, { top: false }); } }
+// The Doors: four of them by the camp, and where each comes out. a: the way it faces.
+export const DOORS = []; { const ice = ICE.pts[2], ice2 = ICE.pts[5], put = (name, tint, near, there, a) => { const mk = (x, z, a, home) => { const y = terrain(x, z), d = { x, y, z, a, name, tint, home }; for (const s of [-1, 1]) cyl(x + Math.cos(a) * s * 2.5, z - Math.sin(a) * s * 2.5, 0.38, y - 1, y + 5.6); DOORS.push(d); return d; }; const p = mk(...near, Math.atan2(START.x - near[0], START.z - near[1]), true), q = mk(...there, a, false); p.to = q; q.to = p; };
+  const flat = (x, z) => { let best = null, least = 1e9; for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const a = x + i * 2.5, b = z + j * 2.5, y = terrain(a, b), d = Math.hypot(...slopeAt(a, b)) * 20 + Math.hypot(i, j) * 0.5; if (y > 1.5 && d < least && !blocked(a, b, y + 0.3, y + 9, 5)) { least = d; best = [a, b]; } } return best ?? [x, z]; }, face = (p, q) => Math.atan2(q.x - p[0], q.z - p[1]);
+  const at = ice, h = flat(HUSH.x - 52, HUSH.z + 62), r = flat(REEDS.x + 58, REEDS.z + 36), d = flat(-96, 356);
+  put('The Long Drop', 0x8fd8f0, [79, 262], [at[0], at[2]], Math.atan2(ice2[0] - at[0], ice2[2] - at[2])); put('The Drops', 0x3fb6a8, [87, 266], d, face(d, DROPS[0])); put('The Hush', 0x9a7fe0, [94, 272], h, face(h, HUSH)); put('The Reeds', 0xe0b040, [99, 280], r, face(r, REEDS)); }
+const odd = (x, z, pad = 0) => Math.hypot(x - HUSH.x, z - HUSH.z) < HUSH.r - 8 + pad || Math.hypot(x - REEDS.x, z - REEDS.z) < REEDS.r - 6 + pad || x < -60 && z < -120 && iceNear(x, z).d < 15 || DOORS.some(d => Math.hypot(x - d.x, z - d.z) < 8);   // where the wood keeps out
+
 // ---- Trees, rocks, mushrooms ----
 export const trees = [], rocks = [], shrooms = [];
 export const clear = (x, z, y, r) => !blocked(x, z, y + 0.2, y + 5, r);
@@ -207,12 +239,12 @@ export const clear = (x, z, y, r) => !blocked(x, z, y + 0.2, y + 5, r);
   for (const [x, z, k] of [[-300, -140, 5], [-392, -20, 5.6], [-270, 40, 4.6], [150, 356, 4.4], [-120, 330, 4.8]]) { const y = terrain(x, z); if (y > 1) { put(x, z, y - 0.6, 'umbrella', k, 'great'); cyl(x, z, 2.4 * k, y + 7.4 * k, y + 8.6 * k); } }
   for (let n = 0; n < 16000 && trees.length < 1020; n++) {
     const x = (rnd() * 2 - 1) * 540, z = (rnd() * 2 - 1) * 540, y = terrain(x, z); if (y < 1.6 || y > 92) continue; const [sx, sz] = slopeAt(x, z); if (Math.hypot(sx, sz) > 0.6) continue;
-    const west = smooth(-150, -230, x) * smooth(150, 60, z), wood = noise(x / 46 + 7, z / 46 + 2) + 0.55 * west; if (wood < (rnd() < 0.1 ? -1 : 0.16) || !free(x, z, 5.4) || toPath(x, z) < 5) continue;
+    const west = smooth(-150, -230, x) * smooth(150, 60, z), wood = noise(x / 46 + 7, z / 46 + 2) + 0.55 * west; if (wood < (rnd() < 0.1 ? -1 : 0.16) || odd(x, z) || !free(x, z, 5.4) || toPath(x, z) < 5) continue;
     if (Math.hypot(x - START.x, z - START.z) < 24 || TOWNS.some(t => Math.hypot(x - t.x, z - t.z) < t.r + 3) || SITES.some(s => Math.hypot(x - s.x, z - s.z) < 34) || !clear(x, z, y, 3)) continue;
     const land = west > 0.4 ? 'bloom' : z < -190 || y > 40 ? 'cold' : x < -190 && z > 90 ? 'lagoon' : x > 190 ? 'east' : 'meadow';
     put(x, z, y, { bloom: ['round0', 'round1', 'oak'], cold: ['spruce0', 'spruce0', 'birch'], lagoon: ['umbrella', 'willow'], east: ['umbrella', 'clouds'], meadow: ['round0', 'oak', 'birch', 'round1'] }[land][Math.floor(rnd() * 9) % { bloom: 3, cold: 3, lagoon: 2, east: 2, meadow: 4 }[land]], 0.85 + 0.65 * rnd(), land);
   }
   for (const s of isles) if (s.r > 6) for (let n = 0, m = s.big ? 9 : s.r > 12 ? 3 : 1; n < m; n++) { const a = rnd() * TAU, r = s.r * (0.5 + 0.32 * rnd()), x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; if (clear(x, z, s.y1, 2) && !SITES.some(q => Math.hypot(q.x - x, q.z - z) < 14)) put(x, z, s.y1, rnd() < 0.5 ? 'round1' : 'birch', 0.55 + 0.4 * rnd(), rnd() < 0.5 ? 'bloom' : 'meadow'); }
-  for (let n = 0; n < 4000 && rocks.length < 210; n++) { const x = (rnd() * 2 - 1) * 530, z = (rnd() * 2 - 1) * 530, y = terrain(x, z), k = 0.5 + 2.6 * rnd() ** 2; if (y < -3 || !free(x, z, 3 + k) || toPath(x, z) < 5 || TOWNS.some(t => Math.hypot(x - t.x, z - t.z) < t.r) || !clear(x, z, y, k) || Math.hypot(x - START.x, z - START.z) < 14) continue; rocks.push({ x, z, y, k, turn: rnd() * TAU }); if (k > 0.8) cyl(x, z, k * 0.85, y - 1, y + k * 0.62); }
-  for (let n = 0; n < 4000 && shrooms.length < 34; n++) { const a = rnd() * TAU, d = 120 + 380 * rnd(), x = n < 6 ? [90, 44, 78, 20, 118, 62][n] : Math.cos(a) * d, z = n < 6 ? [278, 268, 246, 206, 232, 196][n] : Math.sin(a) * d, y = terrain(x, z), [sx, sz] = slopeAt(x, z); if (y < 1.4 || y > 70 || Math.hypot(sx, sz) > 0.3 || !clear(x, z, y, 2) || !free(x, z, 4) || shrooms.some(s => Math.hypot(s.x - x, s.z - z) < 16)) continue; shrooms.push({ x, y, z }); }
+  for (let n = 0; n < 4000 && rocks.length < 210; n++) { const x = (rnd() * 2 - 1) * 530, z = (rnd() * 2 - 1) * 530, y = terrain(x, z), k = 0.5 + 2.6 * rnd() ** 2; if (y < -3 || odd(x, z) || !free(x, z, 3 + k) || toPath(x, z) < 5 || TOWNS.some(t => Math.hypot(x - t.x, z - t.z) < t.r) || !clear(x, z, y, k) || Math.hypot(x - START.x, z - START.z) < 14) continue; rocks.push({ x, z, y, k, turn: rnd() * TAU }); if (k > 0.8) cyl(x, z, k * 0.85, y - 1, y + k * 0.62); }
+  for (let n = 0; n < 4000 && shrooms.length < 34; n++) { const a = rnd() * TAU, d = 120 + 380 * rnd(), x = n < 6 ? [90, 44, 78, 20, 118, 62][n] : Math.cos(a) * d, z = n < 6 ? [278, 268, 246, 206, 232, 196][n] : Math.sin(a) * d, y = terrain(x, z), [sx, sz] = slopeAt(x, z); if (y < 1.4 || y > 70 || odd(x, z) || Math.hypot(sx, sz) > 0.3 || !clear(x, z, y, 2) || !free(x, z, 4) || shrooms.some(s => Math.hypot(s.x - x, s.z - z) < 16)) continue; shrooms.push({ x, y, z }); }
 }

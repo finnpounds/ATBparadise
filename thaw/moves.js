@@ -1,8 +1,9 @@
 // How you move: on foot, dashing, by jetpack, wingsuit, canopy and hook, in the skiff and on the Manta. No drawing. The horse has rules of its own (robots/lib/horse.js).
 // Every number is a guess to be put right by feel.
 import { CRAFT, aloft, createPlane, poseOf, stepPlane as fly } from '../robots/lib/plane.js';
-import { groundAt, floorAt, terrain, slopeAt, blocked, inside, cast, inWater, on, DRAFTS, START, clamp, wrap } from './planet.js';
+import { groundAt, floorAt, terrain, slopeAt, blocked, inside, cast, inWater, on, DRAFTS, START, clamp, wrap, onIce, dropAt, weight } from './planet.js';
 import { railNear, railAt } from './ways.js';
+import { SLIDE, SWIM, REED, reedNear, sag } from './lands.js';
 
 export const RUN = { speed: 8.8, sprint: 12.5, up: 62, air: 26, jump: 10.4, second: 9.8, rise: 21, fall: 29, late: 0.12, early: 0.14, swim: 6 };
 // secs: of fuel; then how long to fill it: standing, and in the air. rest: s after the last puff before it starts to fill.
@@ -31,17 +32,17 @@ export const inDraft = (x, y, z) => DRAFTS.find(d => y > d.y - 1 && y < d.top &&
 // w: { dx, dz, m: the way to go over the ground and how hard; sx, sy: the stick itself (sy: on); jump, jumpNew, glideNew, dashNew, hook; face: the way to face while shooting, or null; look: [yaw, pitch] to fly toward, or null; ahead: [x, y, z] the way the view looks }
 export function stepYou(p, w, dt) {
   p.asked = w.jumpNew ? 0 : p.asked + dt; if (w.jumpNew && p.jumps >= 2 && !p.grounded) p.relit = true; if (w.glideNew) glide(p); if (w.dashNew) dash(p, w);
-  p.railT += dt; if (!p.rail) catchRail(p, w); if (p.rail && w.dashNew && p.fuel > DASH.cost) { p.fuel -= DASH.cost; p.dry = 0; p.rail.v = Math.min(GRIND.most, p.rail.v + GRIND.boost); say(p, 'dash'); }
+  p.railT += dt; p.reedT = (p.reedT ?? 9) + dt; if (!p.rail && !p.reed) { catchRail(p, w); if (!p.rail) catchReed(p); } if (p.rail && w.dashNew && p.fuel > DASH.cost) { p.fuel -= DASH.cost; p.dry = 0; p.rail.v = Math.min(GRIND.most, p.rail.v + GRIND.boost); say(p, 'dash'); }
   const n = Math.max(1, Math.ceil(dt / STEP - 1e-6)); for (let i = 0; i < n; i++) one(p, w, dt / n);
   p.tuckT = Math.max(0, p.tuckT - dt); p.land *= Math.exp(-8 * dt);
 }
 function dash(p, w) {
-  if (p.rail) return; if (p.lob) p.lob = null; if (p.dashT > 0 || p.air || p.hook || p.fuel < DASH.cost) return; p.fuel -= DASH.cost; p.dry = 0; p.dash = DASH.secs; p.dashT = DASH.rest; p.sprint = true;
+  if (p.rail || p.reed || p.drop) return; if (p.lob) p.lob = null; if (p.dashT > 0 || p.air || p.hook || p.fuel < DASH.cost) return; p.fuel -= DASH.cost; p.dry = 0; p.dash = DASH.secs; p.dashT = DASH.rest; p.sprint = true;
   if (w.m > 0.1) { p.dx = w.dx; p.dz = w.dz; } else { p.dx = Math.sin(p.heading); p.dz = Math.cos(p.heading); } p.keep = Math.max(RUN.sprint, Math.hypot(p.vx, p.vz)); if (!p.grounded) p.vy = Math.max(p.vy, 1.5); say(p, 'dash');
 }
 // The one glide button: out of a fall the wings, out of the wings the canopy, out of that a fall.
 function glide(p) {
-  if (p.grounded || p.swim) return; p.hook = p.lob = null; p.dash = 0; if (p.rail) leaveRail(p, 7);
+  if (p.grounded || p.swim) return; p.hook = p.lob = p.drop = null; p.dash = 0; if (p.rail) leaveRail(p, 7); if (p.reed) { letGo(p); p.vy = 8; }
   if (p.air === 'wing') { p.air = 'canopy'; p.s = clamp(p.s * 0.6, CANOPY.best, 18); p.dip = clamp(p.dip, -0.4, 0.3); say(p, 'canopy'); }
   else if (p.air === 'canopy') { p.air = null; say(p, 'fold'); }
   else { p.air = 'wing'; const v = Math.hypot(p.vx, p.vy, p.vz), h = Math.hypot(p.vx, p.vz); p.s = clamp(v, 16, WING.dive); p.lift = 0; p.bank = 0; if (h > 3) p.heading = Math.atan2(p.vx, p.vz); p.dip = clamp(Math.atan2(p.vy, Math.max(h, 8)), -0.9, 0.5); p.jet = false; say(p, 'wing'); }
@@ -49,7 +50,7 @@ function glide(p) {
 function one(p, w, dt) {
   if (!p.grounded) p.off += dt; const draft = inDraft(p.x, p.y, p.z); p.dashT = Math.max(0, p.dashT - dt);
   p.dry += dt; if (!p.jet && p.dry > JET.rest) p.fuel = Math.min(1, p.fuel + dt / (p.grounded || p.swim ? JET.ground : JET.air));                                             // it fills in the air too: on the wings, under the canopy, falling
-  if (p.hook) p.rail = p.lob = null; if (p.rail) return grind(p, w, dt); if (p.lob) return lobbed(p, w, dt);
+  if (p.hook) { p.rail = p.lob = p.drop = null; if (p.reed) letGo(p); } if (p.rail) return grind(p, w, dt); if (p.lob) return lobbed(p, w, dt); if (p.reed) return perch(p, w, dt); if (inDrop(p, w, dt)) return go(p, dt);
   if (p.dash > 0) dashing(p, dt); else if (p.hook) hooked(p, w, dt); else if (p.air) sail(p, w, dt, p.air === 'wing' ? WING : CANOPY, draft ? (p.air === 'wing' ? 14 : 10) : 0); else if (p.swim) swim(p, w, dt); else legs(p, w, dt, draft);
   go(p, dt);
 }
@@ -73,20 +74,44 @@ function lobbed(p, w, dt) {
   const l = p.lob, [x0, y0, z0] = lobAt(l.f, l.t); l.t = Math.min(1, l.t + dt / l.f.secs); const [x, y, z] = lobAt(l.f, l.t); p.vx = (x - x0) / dt; p.vy = (y - y0) / dt; p.vz = (z - z0) / dt; p.x = x; p.y = y; p.z = z; p.heading = Math.atan2(p.vx, p.vz);
   if (p.asked < RUN.early || l.t >= 1) { p.lob = null; const v = Math.hypot(p.vx, p.vz), k = l.t >= 1 ? Math.min(1, 7 / v) : Math.min(1, 40 / v); p.vx *= k; p.vz *= k; p.vy = clamp(p.vy, -14, 20); if (l.t < 1) { jump(p, Math.max(RUN.second, p.vy), 2); } }
 }
+// ---- The Drops ---- in a ball of water you swim the way you look, stick and all; jump and it spits you out, faster than you came.
+function inDrop(p, w, dt) {
+  const d = p.hook ? null : dropAt(p.x, p.y + 0.8, p.z), was = p.drop; p.spat = Math.max(0, (p.spat ?? 0) - dt); if (!d) { if (was) { p.drop = null; const k = SWIM.out; p.vx *= k; p.vz *= k; p.vy = p.vy * k + 3; Object.assign(p, { jumps: 1, off: 1, fuel: 1, asked: 9, grounded: false }); say(p, 'undrop'); } return false; } if (p.spat) return false;
+  if (!was) { Object.assign(p, { drop: d, air: null, jet: false, dash: 0, lob: null, rides: null, bank: 0, tuckT: 0 }); say(p, 'drop', { hard: Math.hypot(p.vx, p.vy, p.vz) }); } p.drop = d; p.grounded = false; p.fuel = 1;
+  const a = w.ahead, fl = Math.hypot(a[0], a[2]), on = w.m ? (w.dx * a[0] + w.dz * a[2]) / (fl || 1) : 0, v = SWIM.speed * w.m, k = 1 - Math.exp(-(w.m ? 3.4 : 2) * dt), side = on < 0 ? 1 : Math.sqrt(1 - on * on * (1 - fl * fl)); p.vx += (w.dx * v * side - p.vx) * k; p.vz += (w.dz * v * side - p.vz) * k; p.vy += (a[1] * on * v - p.vy) * k;
+  const s = Math.hypot(p.vx, p.vz); p.dip = Math.atan2(p.vy, Math.max(s, 2)); if (s > 1) p.heading = wrap(p.heading + clamp(wrap(Math.atan2(p.vx, p.vz) - p.heading), -8 * dt, 8 * dt)); p.stride += Math.hypot(s, p.vy) / 5 * dt;
+  if (p.asked < RUN.early) { const q = SWIM.burst; p.vx = a[0] * q; p.vz = a[2] * q; p.vy = a[1] * q + 6; p.spat = 0.45; p.asked = 9; p.tuckT = 0.42; } return true;
+}
+// ---- The reeds ---- come down on the top of one and it holds you. Hold jump and it bends back from where you look; let go and it straightens.
+function catchReed(p) { if (p.reedT < 0.6 || p.grounded || p.air || p.hook || p.lob || p.swim || p.vy > 5) return; const s = reedNear(p.x, p.y, p.z); if (s) holdOn(p, s); }
+function holdOn(p, s) { s.held = true; s.vx = p.vx * 0.5; s.vz = p.vz * 0.5; Object.assign(p, { reed: { s, pull: 0, armed: false }, hook: null, air: null, jet: false, dash: 0, jumps: 0, fuel: 1, vx: 0, vy: 0, vz: 0, rides: null, sprint: false, asked: 9 }); say(p, 'reed'); }
+function letGo(p) { const s = p.reed.s; s.held = false; s.vx = s.vz = 0; p.reed = null; p.reedT = 0; p.jumps = 1; p.off = 1; p.asked = 9; p.held = 0; }
+function perch(p, w, dt) {
+  const q = p.reed, s = q.s, a = w.ahead, fl = Math.hypot(a[0], a[2]) || 1, gx = a[0] / fl, gz = a[2] / fl; if (w.jumpNew) q.armed = true; if (q.armed && w.jump) q.pull = Math.min(1, q.pull + dt / REED.secs);
+  if (q.armed && !w.jump) { const v = REED.soft + (REED.hard - REED.soft) * q.pull, up = clamp(Math.asin(clamp(a[1], -1, 1)) + 0.5, 0.3, 1.35), k = Math.cos(up) * v; letGo(p); p.vx = gx * k; p.vz = gz * k; p.vy = Math.sin(up) * v; p.sprung = true; p.tuckT = 0.42; say(p, 'twang', { k: q.pull }); return; }
+  const far = s.h * REED.bend * q.pull, tx = -gx * far + w.dx * w.m * 1.6, tz = -gz * far + w.dz * w.m * 1.6; for (const [b, v, t] of [['bx', 'vx', tx], ['bz', 'vz', tz]]) { s[v] += ((t - s[b]) * 90 - s[v] * 9) * dt; s[b] += s[v] * dt; }
+  p.x = s.x + s.bx; p.z = s.z + s.bz; p.y = s.top - sag(s); p.grounded = false; p.vx = p.vy = p.vz = 0; p.heading = wrap(p.heading + clamp(wrap((w.face ?? Math.atan2(gx, gz)) - p.heading), -9 * dt, 9 * dt));
+}
+// ---- The Long Drop ---- on the ice your feet do nothing: the hill pulls, the stick leans you across it.
+function slide(p, w, dt) {
+  const [sx, sz] = slopeAt(p.x, p.z), v = Math.hypot(p.vx, p.vz), ux = v > 1 ? p.vx / v : w.dx, uz = v > 1 ? p.vz / v : w.dz, on = w.m * (w.dx * ux + w.dz * uz), side = w.m * (w.dz * ux - w.dx * uz), push = v < SLIDE.cruise || on < 0 ? SLIDE.push * on : 0, turn = SLIDE.carve * side; if (!p.slide) { p.slide = true; say(p, 'ice'); }
+  p.vx += (-sx * SLIDE.hill + ux * push - uz * turn - p.vx * SLIDE.drag) * dt; p.vz += (-sz * SLIDE.hill + uz * push + ux * turn - p.vz * SLIDE.drag) * dt; const n = Math.hypot(p.vx, p.vz); if (n > SLIDE.most) { p.vx *= SLIDE.most / n; p.vz *= SLIDE.most / n; }
+  p.bank += (clamp(-side * 0.5, -0.5, 0.5) - p.bank) * Math.min(1, 6 * dt); if (n > 0.8) p.heading = wrap(p.heading + clamp(wrap((w.face ?? Math.atan2(p.vx, p.vz)) - p.heading), -10 * dt, 10 * dt)); p.sprint = false;
+}
 function dashing(p, dt) { p.dash -= dt; p.vx = p.dx * DASH.speed; p.vz = p.dz * DASH.speed; if (!p.grounded) p.vy *= Math.exp(-6 * dt); if (p.dash <= 0) { p.vx = p.dx * p.keep; p.vz = p.dz * p.keep; } }
 function legs(p, w, dt, draft) {
-  if (w.m < 0.3) p.sprint = false; const top = (p.sprint ? RUN.sprint : RUN.speed) * kit.swift * w.m, tx = w.dx * top, tz = w.dz * top, ax = tx - p.vx, az = tz - p.vz, l = Math.hypot(ax, az), fast = Math.hypot(p.vx, p.vz) > RUN.sprint * 1.05 * kit.swift;
+  const ice = p.grounded && onIce(p.x, p.z) != null, G = weight(p.x, p.y, p.z); if (!ice) { if (p.slide && p.grounded) p.slide = false; } if (w.m < 0.3) p.sprint = false; const top = (p.sprint ? RUN.sprint : RUN.speed) * kit.swift * w.m, tx = w.dx * top, tz = w.dz * top, ax = tx - p.vx, az = tz - p.vz, l = Math.hypot(ax, az), fast = Math.hypot(p.vx, p.vz) > RUN.sprint * 1.05 * kit.swift;
   let most = (p.grounded ? RUN.up : w.m ? RUN.air : 5) * dt; if (!p.grounded && fast && tx * p.vx + tz * p.vz > 0) most *= 0.16;               // speed brought into the air is kept
-  if (l > 1e-6) { const k = Math.min(1, most / l); p.vx += ax * k; p.vz += az * k; }
-  if (w.face != null) p.heading = wrap(p.heading + clamp(wrap(w.face - p.heading), -16 * dt, 16 * dt)); else if (w.m > 0.05) p.heading = wrap(p.heading + clamp(wrap(Math.atan2(w.dx, w.dz) - p.heading), -12 * dt, 12 * dt));
-  const v = Math.hypot(p.vx, p.vz); if (p.grounded) { p.stride += v / strideOf(v) * dt; if (v > 0.5) { const a = Math.atan2(p.vx, p.vz) - p.heading; p.along = [Math.sin(a), Math.cos(a)]; } }
-  if (p.asked < RUN.early && (p.grounded || p.off < RUN.late && !p.jumps)) { const [sx, sz] = steep(p); jump(p, RUN.jump, 1); if (sx || sz) { p.vx = -sx * 8; p.vz = -sz * 8; } }                              // off a cliff face it kicks away from it
+  if (ice) slide(p, w, dt); else if (l > 1e-6) { const k = Math.min(1, most / l); p.vx += ax * k; p.vz += az * k; }
+  if (ice) ; else if (w.face != null) p.heading = wrap(p.heading + clamp(wrap(w.face - p.heading), -16 * dt, 16 * dt)); else if (w.m > 0.05) p.heading = wrap(p.heading + clamp(wrap(Math.atan2(w.dx, w.dz) - p.heading), -12 * dt, 12 * dt));
+  const v = Math.hypot(p.vx, p.vz); if (p.grounded && !ice) { p.stride += v / strideOf(v) * dt; if (v > 0.5) { const a = Math.atan2(p.vx, p.vz) - p.heading; p.along = [Math.sin(a), Math.cos(a)]; } }
+  if (p.asked < RUN.early && (p.grounded || p.off < RUN.late && !p.jumps)) { const [sx, sz] = ice ? [0, 0] : steep(p), up = ice ? Math.max(0, p.climb ?? 0) : 0; jump(p, RUN.jump + up, 1); if (sx || sz) { p.vx = -sx * 8; p.vz = -sz * 8; } }                              // off a cliff face it kicks away from it
   else if (p.asked < RUN.early && !p.grounded && p.jumps < 2) { jump(p, RUN.second, 2); p.tuckT = 0.42; const s = Math.max(v, w.m * RUN.speed); if (w.m > 0.2) { p.vx = w.dx * s; p.vz = w.dz * s; } }
   p.held = w.jump ? p.held + dt : 0; if (!w.jump) p.relit = false;
   const was = p.jet; p.jet = !p.grounded && w.jump && p.jumps >= 2 && p.fuel > (was ? 0 : 0.06) && (p.held > JET.wait || was || p.relit); if (p.jet && !was) say(p, 'jet');
-  if (p.jet) { p.fuel = Math.max(0, p.fuel - dt / (JET.secs * kit.tank)); p.dry = 0; p.vy = Math.min(Math.max(p.vy, JET.most), p.vy + (JET.push - RUN.rise) * dt); if (!p.fuel) say(p, 'empty'); }
-  else if (!p.grounded) { if (!w.jump && !p.sprung && p.jumps === 1 && p.vy > RUN.jump * 0.45) p.vy -= 40 * dt; p.vy -= (p.vy > 0 ? RUN.rise : RUN.fall) * dt; if (draft) p.vy += (6 - p.vy) * 3 * dt; p.vy = Math.max(p.vy, -48); }
-  if (p.grounded) { const [sx, sz] = steep(p); p.vx -= sx * 45 * dt; p.vz -= sz * 45 * dt; }
+  if (p.jet) { p.fuel = Math.max(0, p.fuel - dt / (JET.secs * kit.tank)); p.dry = 0; p.vy = Math.min(Math.max(p.vy, JET.most), p.vy + (JET.push - RUN.rise * G) * dt); if (!p.fuel) say(p, 'empty'); }
+  else if (!p.grounded) { if (!w.jump && !p.sprung && p.jumps === 1 && p.vy > RUN.jump * 0.45) p.vy -= 40 * G * dt; p.vy -= (p.vy > 0 ? RUN.rise : RUN.fall) * G * dt; if (draft) p.vy += (6 - p.vy) * 3 * dt; p.vy = Math.max(p.vy, -48 * (0.25 + 0.75 * G)); }
+  if (p.grounded && !ice) { const [sx, sz] = steep(p); p.vx -= sx * 45 * dt; p.vz -= sz * 45 * dt; }
 }
 function swim(p, w, dt) {                                        // at the top of the water; jump gets you clean out of it, with both jumps left
   const v = RUN.swim * w.m, k = 1 - Math.exp(-4 * dt); p.vx += (w.dx * v - p.vx) * k; p.vz += (w.dz * v - p.vz) * k; p.vy += ((-0.95 - p.y) * 30 - p.vy * 7) * dt; if (w.m > 0.05) p.heading = wrap(p.heading + clamp(wrap(Math.atan2(w.dx, w.dz) - p.heading), -6 * dt, 6 * dt)); p.stride += Math.hypot(p.vx, p.vz) / 3 * dt;
@@ -116,7 +141,7 @@ function hooked(p, w, dt) {
     p.hook = null; const f = w.ahead, fl = Math.hypot(f[0], f[2]) || 1, v = Math.hypot(p.vx, p.vz), k = Math.min(1, h.t / 0.35) * kit.fling, on = v > 1 ? (p.vx * f[0] + p.vz * f[2]) / fl / v : 1, go = Math.max(HOOK.least, v + HOOK.fling) * k, gx = f[0] / fl, gz = f[2] / fl, mixIn = on > -0.2 ? 0.7 : 0.25;
     const ux = v > 1 ? p.vx / v : gx, uz = v > 1 ? p.vz / v : gz, nx = ux * (1 - mixIn) + gx * mixIn, nz = uz * (1 - mixIn) + gz * mixIn, nl = Math.hypot(nx, nz) || 1; p.vx = nx / nl * Math.max(go, v); p.vz = nz / nl * Math.max(go, v); p.vy = Math.max(p.vy * 0.55, 0) + HOOK.up + (there ? 4.5 : 0); if (p.air) { const l = Math.hypot(p.vx, p.vz); p.s = Math.min(Math.hypot(l, p.vy), G.dive); p.dip = Math.atan2(p.vy, l); p.heading = Math.atan2(p.vx, p.vz); p.lift = 0; p.flung = 1.2; } p.jumps = 1; p.off = 1; if (!p.gait) p.fuel = Math.max(p.fuel, 0.5); say(p, 'loose', { there });
   };
-  if (p.asked < RUN.early) { p.air = null; loose(false); p.asked = 9; p.tuckT = 0.42; return; } if (!w.hook && h.t > 0.12) return loose(false); if (d < (p.air ? 7 : p.gait ? 4 : 3) || h.t > (p.air ? 4 : 3)) { if (h.rail && !p.air) { const q = railNear(h.x, h.y, h.z, 3); p.hook = null; if (q) { const [, , , tx, , tz] = railAt(q.r, q.s), v = p.vx * tx + p.vz * tz; p.rail = { r: q.r, s: q.s, dir: Math.abs(v) > 2 ? Math.sign(v) : Math.sign(w.ahead[0] * tx + w.ahead[2] * tz) || 1, v: clamp(Math.hypot(p.vx, p.vz), GRIND.slow, GRIND.most), t: 0 }; p.jumps = 0; say(p, 'rail'); return; } } return loose(true); }
+  if (p.asked < RUN.early) { p.air = null; loose(false); p.asked = 9; p.tuckT = 0.42; return; } if (!w.hook && h.t > 0.12) return loose(false); if (d < (p.air ? 7 : p.gait ? 4 : 3) || h.t > (p.air ? 4 : 3)) { if (h.reed && !p.air && !p.gait) return holdOn(p, h.reed); if (h.rail && !p.air) { const q = railNear(h.x, h.y, h.z, 3); p.hook = null; if (q) { const [, , , tx, , tz] = railAt(q.r, q.s), v = p.vx * tx + p.vz * tz; p.rail = { r: q.r, s: q.s, dir: Math.abs(v) > 2 ? Math.sign(v) : Math.sign(w.ahead[0] * tx + w.ahead[2] * tz) || 1, v: clamp(Math.hypot(p.vx, p.vz), GRIND.slow, GRIND.most), t: 0 }; p.jumps = 0; say(p, 'rail'); return; } } return loose(true); }
   p.vx += (dx / d * HOOK.pull + w.dx * w.m * 18) * dt; p.vy += (dy / d * HOOK.pull - 6) * dt; p.vz += (dz / d * HOOK.pull + w.dz * w.m * 18) * dt;
   const v = Math.hypot(p.vx, p.vy, p.vz); if (v > h.most) { const k = h.most / v; p.vx *= k; p.vy *= k; p.vz *= k; }
   const toward = (p.vx * dx + p.vy * dy + p.vz * dz) / d, k = Math.min(1, 3 * dt); p.vx += (dx / d * toward - p.vx) * k; p.vy += (dy / d * toward - p.vy) * k; p.vz += (dz / d * toward - p.vz) * k;    // the swing goes out of it
@@ -149,6 +174,8 @@ function go(p, dt) {
   const g = groundAt(p.x, p.z, p.y, was ? 0.5 : 0.35), rides = on.what;
   if (!p.swim && p.y < -0.9 && g < -1.1 && p.vy <= 0 && !p.hook) { const hard = -p.vy; Object.assign(p, { swim: true, grounded: false, air: null, jumps: 0, tuckT: 0, dash: 0, sprint: false, jet: false }); p.vy = Math.max(p.vy, -5); say(p, 'splash', { hard }); }
   if (p.swim) { if (g > -0.95) { p.swim = false; p.y = Math.max(p.y, g); } else return; }
+  // Off the ice where it falls away faster than you do: up you go, as fast as it was taking you up.
+  const up = was && p.slide ? (g - p.y) / dt : 0; if (was && p.slide && (p.climb ?? 0) - up > 8 && Math.hypot(p.vx, p.vz) > 11) { p.grounded = false; p.off = 0; p.jumps = 0; p.vy = Math.max(0, p.climb) * 1.15 + (p.climb > 4 ? 5 : 0); p.y += p.vy * dt; if (p.climb > 4) { p.sprung = true; say(p, 'kick'); } return; } p.climb = was && p.slide ? (p.climb ?? 0) + (clamp(up, -40, 40) - (p.climb ?? 0)) * Math.min(1, 30 * dt) : 0;
   if (was) { if (g < p.y - 0.35 - 1.3 * gone) { p.grounded = false; p.off = 0; p.jumps = 0; p.vy = 0; if (p.rides) { p.vx += p.rides.vx; p.vz += p.rides.vz; p.rides = null; } } else { p.y = g; p.vy = 0; p.rides = rides; } }
   else if (p.y <= g && p.vy <= 0.5) {
     const hard = -p.vy, v = Math.hypot(p.vx, p.vz); p.y = g; p.rides = rides; Object.assign(p, { grounded: true, jumps: 0, off: 0, tuckT: 0, jet: false, land: clamp(hard / 18, 0, 1), vy: 0, bank: 0 }); if (p.air) { p.sprint = v > 10; const k = Math.min(1, 16 / (v || 1)); p.vx *= k; p.vz *= k; } p.air = p.hook = null; say(p, 'land', { hard });
