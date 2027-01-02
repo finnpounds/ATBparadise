@@ -16,7 +16,7 @@ import { WORKSHOPS, GARAGE } from '../world.js';
 
 // Your two friends. Finn, 2027-01-02: "Hank, who always second guesses everything and can never decide what to do, but has some good suggestions, and Pinion, who is always very simple but never lets a decision take too long". Until then they were Bix and Hetty.
 export const FOLK = {
-  Hank: { kit: kit({ top: 'tie-dye', bottoms: 'jorts-knee', head: 'bandana' }), look: look({ skin: 4, hair: 'long', hairColor: 'black', beard: 'big', height: 186 }) },
+  Hank: { kit: kit({ top: 'flannel-green', bottoms: 'jorts-knee', head: 'bandana' }), look: look({ skin: 4, hair: 'long', hairColor: 'black', beard: 'big', height: 186 }) },
   Pinion: { kit: kit({ top: 'tee-mustard', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 1, hair: 'bun', hairColor: 'ginger', height: 160 }) },
   'Mr. Purcell': { kit: kit({ top: 'wool-sweater', bottoms: 'cords', head: 'mill-cap' }), look: look({ skin: 1, hairColor: 'grey', beard: 'full', height: 165 }) },
   Odie: { kit: kit({ top: 'tee-sky', bottoms: 'jorts-black' }), look: look({ skin: 5, hairColor: 'black', height: 174 }) },
