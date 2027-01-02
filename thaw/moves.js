@@ -22,7 +22,7 @@ CRAFT.manta = { name: 'The Manta', slow: 13, cruise: 36, fast: 62, dive: 84, hol
 const MANTA = { fast: CRAFT.manta.fast, dive: CRAFT.manta.dive, top: 195, sits: 0.55 };
 const BODY = 0.42, TALL = 1.6, STEP = 1 / 120, c01 = x => clamp(x, 0, 1);
 export const strideOf = v => 1 + 0.25 * v;                         // m: two steps, longer the faster you go
-export const kit = { tank: 1, reach: 1, fling: 1, plane: 1 };   // what the shops have made better
+export const kit = { tank: 1, reach: 1, fling: 1, plane: 1, swift: 1 };   // what the shops have made better
 
 export const newYou = () => ({ x: START.x, y: terrain(START.x, START.z), z: START.z, vx: 0, vy: 0, vz: 0, heading: START.yaw, grounded: true, jumps: 0, off: 0, asked: 9, held: 0, fuel: 1, dry: 9, jet: false, air: null, s: 0, dip: 0, lift: 0, bank: 0, hook: null, stride: 0, tuckT: 0, along: [0, 1], dash: 0, dashT: 0, dx: 0, dz: 1, sprint: false, swim: false, rail: null, railT: 9, lob: null, safe: [START.x, terrain(START.x, START.z), START.z], safeT: 0, land: 0, events: [] });
 const say = (p, kind, more) => p.events.push({ kind, ...more });
@@ -61,7 +61,7 @@ function catchRail(p, w) {
 }
 function leaveRail(p, up) { p.rail = null; p.railT = 0; p.grounded = false; p.jumps = 1; p.off = 1; p.vy = Math.max(p.vy, 0) * 0.6 + up; p.asked = 9; p.held = 0; }
 function grind(p, w, dt) {
-  const g = p.rail, [, , , tx, ty, tz] = railAt(g.r, g.s), flat = Math.hypot(tx, tz) || 1, on = w.m * (w.dx * tx + w.dz * tz) / flat * g.dir; g.t += dt; g.v += (-ty * g.dir * GRIND.hill + on * 8 + (g.v < GRIND.cruise ? GRIND.pull : 0) - Math.max(0, g.v - 32) * 0.55) * dt; g.v = clamp(g.v, GRIND.slow, GRIND.most); g.s += g.v * g.dir * dt;
+  const g = p.rail, [, , , tx, ty, tz] = railAt(g.r, g.s), flat = Math.hypot(tx, tz) || 1, on = w.m * (w.dx * tx + w.dz * tz) / flat * g.dir; g.t += dt; g.v += (-ty * g.dir * GRIND.hill + on * 8 + (g.v < GRIND.cruise ? GRIND.pull : 0) - Math.max(0, g.v - 32) * 0.55) * dt; g.v = clamp(g.v, GRIND.slow, GRIND.most); g.s += g.v * kit.swift * g.dir * dt;
   const over = g.s <= 0 || g.s >= g.r.len; g.s = clamp(g.s, 0, g.r.len); const [x, y, z, ux, uy, uz] = railAt(g.r, g.s), k = Math.min(1, 16 * dt), was = Math.atan2(p.vx, p.vz); p.x += (x - p.x) * k; p.z += (z - p.z) * k; p.y += (y + 0.12 - p.y) * k; if (g.t > 0.25) { p.x = x; p.y = y + 0.12; p.z = z; } p.vx = ux * g.dir * g.v; p.vy = uy * g.dir * g.v; p.vz = uz * g.dir * g.v;
   g.a = Math.atan2(p.vx, p.vz); p.bank += (clamp(wrap(g.a - was) / dt * 0.35, -0.6, 0.6) - p.bank) * Math.min(1, 5 * dt); p.dip = Math.asin(clamp(uy * g.dir, -1, 1)); p.heading = wrap(p.heading + clamp(wrap((w.face ?? g.a) - p.heading), -14 * dt, 14 * dt)); p.stride += g.v / 30 * dt;
   if (p.asked < RUN.early) { const s = w.m * (w.dx * uz - w.dz * ux) / (Math.hypot(ux, uz) || 1); leaveRail(p, GRIND.hop); p.vx += uz * s * GRIND.side; p.vz -= ux * s * GRIND.side; say(p, 'jump'); } else if (over) { leaveRail(p, 6.5); say(p, 'loose', { there: true }); }
@@ -75,7 +75,7 @@ function lobbed(p, w, dt) {
 }
 function dashing(p, dt) { p.dash -= dt; p.vx = p.dx * DASH.speed; p.vz = p.dz * DASH.speed; if (!p.grounded) p.vy *= Math.exp(-6 * dt); if (p.dash <= 0) { p.vx = p.dx * p.keep; p.vz = p.dz * p.keep; } }
 function legs(p, w, dt, draft) {
-  if (w.m < 0.3) p.sprint = false; const top = (p.sprint ? RUN.sprint : RUN.speed) * w.m, tx = w.dx * top, tz = w.dz * top, ax = tx - p.vx, az = tz - p.vz, l = Math.hypot(ax, az), fast = Math.hypot(p.vx, p.vz) > RUN.sprint * 1.05;
+  if (w.m < 0.3) p.sprint = false; const top = (p.sprint ? RUN.sprint : RUN.speed) * kit.swift * w.m, tx = w.dx * top, tz = w.dz * top, ax = tx - p.vx, az = tz - p.vz, l = Math.hypot(ax, az), fast = Math.hypot(p.vx, p.vz) > RUN.sprint * 1.05 * kit.swift;
   let most = (p.grounded ? RUN.up : w.m ? RUN.air : 5) * dt; if (!p.grounded && fast && tx * p.vx + tz * p.vz > 0) most *= 0.16;               // speed brought into the air is kept
   if (l > 1e-6) { const k = Math.min(1, most / l); p.vx += ax * k; p.vz += az * k; }
   if (w.face != null) p.heading = wrap(p.heading + clamp(wrap(w.face - p.heading), -16 * dt, 16 * dt)); else if (w.m > 0.05) p.heading = wrap(p.heading + clamp(wrap(Math.atan2(w.dx, w.dz) - p.heading), -12 * dt, 12 * dt));

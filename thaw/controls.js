@@ -2,8 +2,8 @@
 import { clamp } from './planet.js';
 // On the horse and in the skiff the buttons are Best Day Ever's. The controller's: 0 ✕, 1 ◯, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 9 options, 10 L3, 12 up, 13 down, 14 left, 15 right.
 const KEYS = { horse: ['KeyH'], plane: ['KeyG'], skiff: ['KeyJ'], next: ['KeyR', 'Tab'], talk: ['KeyE'], pause: ['KeyP', 'Escape'] }, SHIFT = ['ShiftLeft', 'ShiftRight'];
-for (let n = 1; n < 10; n++) KEYS[`g${n}`] = [`Digit${n}`];
-const PAD = { aim: [6], horse: [14], plane: [15], skiff: [12], prev: [13], talk: [2], pause: [9] };
+for (let n = 1; n < 10; n++) KEYS[`g${n}`] = [`Digit${n}`]; Object.assign(KEYS, { g10: ['Digit0'], g11: ['Minus'], g12: ['Equal'], ability: ['KeyV', 'KeyT'], skills: ['KeyK'] });
+const PAD = { aim: [6], horse: [14], plane: [15], skiff: [12], prev: [13], talk: [2], pause: [9], ability: [11], skills: [8, 17] };   // 11 R3, 17 the touchpad
 const ASKS = { foot: { jump: [['Space'], [0]], glide: [['KeyF', 'KeyC'], [1]], hook: [['KeyQ'], [4]], dash: [SHIFT, [2]], run: [[], [10]], next: [[], [3, 5]] },
   horse: { jump: [['Space'], [0]], glide: [['KeyQ'], [5]], run: [SHIFT, []], gallop: [[], [4, 10]], move: [['KeyF'], [2]], stomp: [['KeyC'], [1]], next: [[], [3]] },
   skiff: { jump: [['Space'], [0, 5]], glide: [[...SHIFT, 'KeyF'], [1, 4]], next: [[], [3]] },
@@ -27,7 +27,7 @@ export function createControls(canvas, ui) {
   c.read = dt => {
     let pad = null; try { pad = [...(navigator.getGamepads?.() ?? [])].find(p => p?.connected && p.mapping === 'standard'); } catch { /* not allowed in this frame */ } const b = i => !!pad && (pad.buttons[i]?.pressed || pad.buttons[i]?.value > 0.35), px = pad ? dead(pad.axes[0]) : 0, py = pad ? dead(pad.axes[1]) : 0, lx = pad ? dead(pad.axes[2]) : 0, ly = pad ? dead(pad.axes[3]) : 0;
     if (pad && (px || py || lx || ly || pad.buttons.some(q => q.pressed))) c.using = 'pad';
-    const kx = (down.KeyD || down.ArrowRight ? 1 : 0) - (down.KeyA || down.ArrowLeft ? 1 : 0), ky = (down.KeyS || down.ArrowDown ? 1 : 0) - (down.KeyW || down.ArrowUp ? 1 : 0); let x = kx + stick.x + px, y = ky + stick.y + py; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } c.x = x; c.y = -y; c.padUp = b(12); c.padDown = b(13); c.padYes = b(0); c.padNo = b(1); c.padL = b(4); c.padR = b(5);
+    const kx = (down.KeyD || down.ArrowRight ? 1 : 0) - (down.KeyA || down.ArrowLeft ? 1 : 0), ky = (down.KeyS || down.ArrowDown ? 1 : 0) - (down.KeyW || down.ArrowUp ? 1 : 0); let x = kx + stick.x + px, y = ky + stick.y + py; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } c.x = x; c.y = -y; c.padUp = b(12); c.padDown = b(13); c.padYes = b(0); c.padNo = b(1); c.padL = b(4); c.padR = b(5); c.padLeft = b(14); c.padRight = b(15); c.rx = lx; c.ry = ly; c.mx = mouseX; c.my = mouseY;
     const bend = v => Math.sign(v) * Math.abs(v) ** 1.6; c.lookX = mouseX * 0.0023 * c.sense * c.zoom + (c.soft ? bend(lx) * 2.7 : Math.sign(lx) * lx * lx * 3.4) * c.zoom * dt; c.lookY = mouseY * 0.0021 * c.sense * c.zoom + (c.soft ? bend(ly) * 1.7 : Math.sign(ly) * ly * ly * 2.3) * c.zoom * dt; c.looked = Math.abs(c.lookX) + Math.abs(c.lookY) > 0.0006 ? 0 : c.looked + dt; mouseX = mouseY = 0;
     const now = {}, asks = ASKS[c.mode]; for (const k of ALL) now[k] = [...(KEYS[k] ?? []), ...(asks[k]?.[0] ?? [])].some(q => down[q] || taps[q]) || !!touch[k] || !!taps[k] || [...(PAD[k] ?? []), ...(asks[k]?.[1] ?? [])].some(b); now.aim ||= mouseAim; now.fire = mouseFire || !!touch.fire || !!taps.fire || b(7); if (c.wheel) { now.next = true; was.next = false; c.back = c.wheel < 0; c.wheel = 0; } else c.back = false;
     for (const k in now) { c[k] = now[k]; c[k + 'New'] = now[k] && !was[k]; was[k] = now[k]; } for (const k in taps) taps[k] = false; c.fireNew = now.fire && !c.firing; c.firing = now.fire; return c;

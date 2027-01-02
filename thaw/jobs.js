@@ -10,17 +10,19 @@ export function createJobs({ mobs, blight, fx, sound, tell, pay }) {
   const live = () => sites.filter(q => q.probe), bounty = r => Math.round((220 + 90 * (r.level - 1)) * (r.boss ? 2.5 : 1) / 10) * 10;
   function put(q, level, more = {}) { q.probe = mobs.land(q.s, level, more); q.probe.pay = bounty(q.probe); if (more.quiet) blight.spread(q.s); return q.probe; }
   // ---- The guards ---- three knots of them stood round each probe, there before you are and not looking your way. Gone, they are gone, and then the probe makes a mini wave now and then, for as long as it stands: never a second while the first is about.
-  const GUARD = [['mite', 'mite', 'mite', 'popper', 'strider'], ['warden', 'mite', 'mite', 'drone'], ['drone', 'popper', 'mite', 'mite'], ['kite', 'kite'], ['brute']], WAVE = ['mite', 'mite', 'drone', 'mite', 'popper', 'mite', 'strider', 'mite', 'drone', 'popper', 'mite', 'warden'];
+  const GUARD = [['mite', 'mite', 'mite', 'popper', 'strider'], ['warden', 'mite', 'mite', 'drone'], ['drone', 'popper', 'mite', 'mite'], ['kite', 'kite'], ['brute']], LATER = [['tumbler', 'mite', 'mite', 'mender', 'strider'], ['parasol', 'strider', 'mite', 'mite', 'mite'], ['auditor', 'auger', 'mite', 'mite'], ['auger', 'auger', 'tumbler', 'mite'], ['auditor', 'warden', 'mender', 'mite', 'mite'], ['tumbler', 'tumbler', 'popper', 'popper']], WAVE = ['mite', 'mite', 'drone', 'mite', 'popper', 'mite', 'strider', 'mite', 'drone', 'popper', 'mite', 'warden', 'tumbler', 'mite', 'auger', 'mite', 'mender', 'mite', 'auditor', 'mite', 'parasol', 'strider', 'mite'];
+  // One knot in three is the old kinds; the others, one of each probe's own, so no two probes are guarded alike. One of them, from the second grade on, is a senior.
+  const posted = r => { const at = r.site.id.length + r.site.id.charCodeAt(0) + state.done; return GUARD.map((g, i) => (i === 1 || i === 2 ? LATER[(at + i * 2) % LATER.length] : g)).filter((g, i) => i < 3 || i === 3 && r.level > 1 || i === 4 && (r.level > 2 || r.boss)); };
   const away = (o, you) => Math.hypot(nearer(o.x, you.x) - you.x, nearer(o.z, you.z) - you.z);
   // Where a knot stands: as near the probe's own height as there is, that way round.
   function knot(r, n) { const R = Math.min(27, r.site.r * 0.6); let best = null; for (let i = 0; i < 5; i++) { const a = r.t0 + n * 2.09 + (i - 2) * 0.35, x = r.x + Math.sin(a) * R, z = r.z + Math.cos(a) * R, y = floorAt(x, z, r.y + 3, 1), off = Math.abs(y - r.y); if (!best || off < best.off - 1) best = { x, y, z, off }; } return best; }
   function station(r, d) {
-    r.t0 ??= rnd(0, 6.28); const thrown = d < 120, sets = r.left ?? GUARD.filter((g, i) => i < 3 || i === 3 && r.level > 1 || i === 4 && (r.level > 2 || r.boss)); r.post = []; r.left = null;
+    r.t0 ??= rnd(0, 6.28); const thrown = d < 120, sets = r.left ?? posted(r); r.post = []; r.left = null;
     sets.forEach((kinds, n) => { const c = knot(r, n); if (thrown) { for (const m of mobs.squad(r, kinds, { post: r, set: n })) { m.home = [c.x, m.walks ? c.y : c.y + 7, c.z]; r.post.push(m); } return; }
-      kinds.forEach((k, i) => { const a = i / kinds.length * 6.28, R = 2 + kinds.length * 0.6, x = c.x + Math.sin(a) * R, z = c.z + Math.cos(a) * R, up = { drone: 6, kite: 40 }[k] ?? 0, m = mobs.add(k, x, floorAt(x, z, c.y + 3, 1) + up, z, { step: a, post: r, set: n }); if (m) { m.home = [c.x, c.y + up, c.z]; r.post.push(m); } }); });
+      kinds.forEach((k, i) => { const a = i / kinds.length * 6.28, R = 2 + kinds.length * 0.6, x = c.x + Math.sin(a) * R, z = c.z + Math.cos(a) * R, up = { drone: 6, kite: 40, mender: 6 }[k] ?? 0, m = mobs.add(k, x, floorAt(x, z, c.y + 3, 1) + up, z, { step: a, post: r, set: n, senior: !r.seniorDone && n === 1 && i === 0 }); if (m) { m.home = [c.x, c.y + up, c.z]; r.post.push(m); } }); });
   }
   function guard(r, dt, you) {
-    if (r.state === 'shut') return; const d = away(r, you); if (d > 260) { if (r.post) { if (!r.clear) { r.left = GUARD.map(() => []); for (const m of r.post) if (m.alive) { r.left[m.set].push(m.kind); mobs.drop(m); } r.left = r.left.filter(g => g.length); } r.post = null; } return; }
+    if (r.state === 'shut') return; const d = away(r, you); if (d > 260) { if (r.post) { if (!r.clear) { r.seniorDone ||= !r.post.some(m => m.alive && m.senior); r.left = GUARD.map(() => []); for (const m of r.post) if (m.alive) { r.left[m.set].push(m.kind); mobs.drop(m); } r.left = r.left.filter(g => g.length); } r.post = null; } return; }
     if (!r.post && !r.clear) { if (d < 230) station(r, d); return; }
     if (!r.clear) { r.post = r.post.filter(m => m.alive); if (r.post.length) return; r.clear = true; r.rest = 12; tell.note('Guards cleared', 'Now the eye, before it makes more'); sound.play('ring'); return; }
     if (r.wave) { r.wave = r.wave.filter(m => m.alive); if (r.wave.length) return; r.wave = null; r.rest = rnd(16, 22); }
@@ -31,12 +33,12 @@ export function createJobs({ mobs, blight, fx, sound, tell, pay }) {
     const dn = dice(77), far = (x, z, L, d) => L.every(p => Math.hypot(p.x - x, p.z - z) > d); for (let n = 0; n < 6000 && packs.length < 6; n++) { const x = (dn() * 2 - 1) * 480, z = (dn() * 2 - 1) * 480, y = terrain(x, z), [sx, sz] = slopeAt(x, z); if (y < 1.4 || y > 70 || Math.hypot(sx, sz) > 0.35 || Math.hypot(x - START.x, z - START.z) < 90 || TOWNS.some(t => Math.hypot(x - t.x, z - t.z) < t.r + 34) || !far(x, z, SITES, 95) || !far(x, z, packs, 170)) continue; packs.push({ x, z, y, n: packs.length }); }
     for (const [x, z, y] of [[-280, 160, 70], [230, -40, 96]]) packs.push({ x, z, y, air: true, n: packs.length });
   }
-  const MIX = [['mite', 'mite', 'mite', 'mite', 'popper'], ['strider', 'strider', 'mite', 'mite', 'drone'], ['popper', 'popper', 'popper', 'mite'], ['warden', 'strider', 'mite', 'mite'], ['drone', 'drone', 'drone', 'mite'], ['brute', 'mite', 'mite', 'mite']];
+  const MIX = [['mite', 'mite', 'mite', 'mite', 'popper'], ['strider', 'strider', 'mite', 'mite', 'drone'], ['popper', 'popper', 'popper', 'mite'], ['warden', 'strider', 'mite', 'mite'], ['drone', 'drone', 'drone', 'mite'], ['brute', 'mite', 'mite', 'mite'], ['tumbler', 'tumbler', 'mite', 'mite'], ['auger', 'auger', 'auger'], ['parasol', 'strider', 'mite', 'mite', 'mender'], ['auditor', 'auditor', 'mite', 'mite']];
   function roam(dt, you) {
     for (const p of packs) {
       if (p.done) continue; const d = away(p, you); if (p.out) { p.out = p.out.filter(r => r.alive); if (!p.out.length) { p.out = null; p.done = true; } else if (d > 250) { for (const r of p.out) mobs.drop(r); p.out = null; } continue; }
-      if (d > 215 || d < 70) continue; const kinds = p.air ? ['kite', 'kite', 'kite'] : MIX[p.n % MIX.length]; p.out = [];
-      kinds.forEach((k, i) => { const a = i / kinds.length * 6.28, R = 3 + kinds.length * 0.7, x = p.x + Math.sin(a) * R, z = p.z + Math.cos(a) * R, r = mobs.add(k, x, p.air ? p.y + i * 3 : floorAt(x, z, p.y + 3, 1) + (k === 'drone' ? 6 : 0), z, { step: a }); if (r) { r.home = p.air ? [p.x, p.y + i * 4, p.z] : [p.x, r.y, p.z]; p.out.push(r); } });
+      if (d > 215 || d < 70) continue; const kinds = p.air ? ['kite', 'kite', 'kite'] : MIX[(p.n * 3 + state.done) % MIX.length]; p.out = [];
+      kinds.forEach((k, i) => { const a = i / kinds.length * 6.28, R = 3 + kinds.length * 0.7, x = p.x + Math.sin(a) * R, z = p.z + Math.cos(a) * R, r = mobs.add(k, x, p.air ? p.y + i * 3 : floorAt(x, z, p.y + 3, 1) + (k === 'drone' || k === 'mender' ? 6 : 0), z, { step: a, senior: !p.air && !i && p.n % 2 === 0 }); if (r) { r.home = p.air ? [p.x, p.y + i * 4, p.z] : [p.x, r.y, p.z]; p.out.push(r); } });
     }
     if (state.done > 0 && !mobs.count('tanker') && (state.tank = (state.tank ?? 20) - dt) < 0) { state.tank = 240; mobs.add('tanker', Math.sin(0.3) * 250, 78, Math.cos(0.3) * 210, { step: 0.3, way: 1, home: [0, 78, 0], heading: 1.87 }); }
   }

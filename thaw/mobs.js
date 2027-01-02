@@ -16,37 +16,46 @@ export const KIND = {
   brute: { hp: 720, r: 1.9, mid: 3, tall: 5, embers: 38, walks: true, big: true, sight: 62, most: 10 },
   kite: { hp: 72, r: 1.9, mid: 0, tall: 0.8, embers: 10, sight: 150, most: 30 },
   tanker: { hp: 1100, r: 3.8, mid: 0, tall: 3.4, embers: 70, big: true, sight: 90, most: 4 },
+  // Finn, 2027-01-01: "more enemy types". Each asks for something the others do not: break its line, go for it first, get inside, step aside, keep moving.
+  auditor: { hp: 74, r: 0.95, mid: 2.5, tall: 3.5, embers: 12, walks: true, sight: 130, most: 10 },
+  mender: { hp: 58, r: 1.0, mid: 0, tall: 0.9, embers: 10, sight: 70, most: 12 },
+  parasol: { hp: 120, r: 1.1, mid: 1.5, tall: 3.4, embers: 14, walks: true, sight: 60, most: 8 },
+  tumbler: { hp: 125, r: 1.35, mid: 1.3, tall: 2.6, embers: 9, walks: true, sight: 62, most: 16 },
+  auger: { hp: 88, r: 1.0, mid: 1.1, tall: 2.4, embers: 9, walks: true, sight: 56, most: 16 },
 };
 export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, felled }) {
-  const list = [], falling = [], draws = {}, dummy = new THREE.Object3D(), root = new THREE.Matrix4(), part = new THREE.Matrix4(), out = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), tint = new THREE.Color(); let clock = 0, gap = 0;
+  const list = [], falling = [], draws = {}, dummy = new THREE.Object3D(), root = new THREE.Matrix4(), part = new THREE.Matrix4(), out = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), tint = new THREE.Color(); const DOME = 7.5; let clock = 0, gap = 0, grade = 1;
   const TWICE = new Set(['leg', 'arm']);
-  for (const k in PARTS) { draws[k] = {}; for (const [name, g] of Object.entries(PARTS[k]())) { const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), KIND[k].most * (TWICE.has(name) ? 2 : 1)); m.setColorAt(0, tint.set(0xffffff)); m.frustumCulled = false; m.castShadow = true; m.count = 0; scene.add(m); draws[k][name] = m; } }
+  for (const k in PARTS) { draws[k] = {}; for (const [name, g] of Object.entries(PARTS[k]())) { const m = new THREE.InstancedMesh(g, name === 'dome' ? new THREE.MeshBasicMaterial({ color: 0x8fe8ff, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), KIND[k].most * (TWICE.has(name) ? 2 : 1)); m.setColorAt(0, tint.set(0xffffff)); m.frustumCulled = false; m.castShadow = name !== 'dome'; m.count = 0; scene.add(m); draws[k][name] = m; } }
   const middle = r => r.site ? [r.x, r.y + 16.8 * r.k, r.z] : [r.x, r.y + r.mid, r.z];
   const eyeOf = r => { const a = r.heading, f = 6 * r.k; return [r.x + Math.sin(a) * f, r.y + 16.6 * r.k, r.z + Math.cos(a) * f]; };
   function touches(r, x, y, z, more) {
     if (r.site) { const dy = (y - r.y - 17 * r.k) / 0.75, d = Math.hypot(x - r.x, dy, z - r.z); return d < 6.4 * r.k + more; }
-    const [mx, my, mz] = middle(r); return Math.hypot(x - mx, (y - my) * (r.kind === 'strider' || r.kind === 'brute' ? 0.7 : 1), z - mz) < r.r + more;
+    if (r.under) return false; const [mx, my, mz] = middle(r); return Math.hypot(x - mx, (y - my) * (r.kind === 'strider' || r.kind === 'brute' || r.kind === 'auditor' ? 0.7 : 1), z - mz) < r.r + more;
   }
   const count = k => list.reduce((n, r) => n + (r.kind === k), 0), moving = () => list.filter(r => !r.site);
   function add(kind, x, y, z, more) {
     const K = KIND[kind]; if (count(kind) >= K.most) return null;
     const r = { kind, x, y, z, vx: 0, vy: 0, vz: 0, heading: rnd(-3, 3), hp: K.hp, full: K.hp, was: K.hp, t: rnd(0, 9), wait: rnd(0.6, 2), flash: 0, stun: 0, toss: false, spin: 0, tip: 0, born: 0.35, alive: true, r: K.r, mid: K.mid, tall: K.tall, walks: !!K.walks, big: !!K.big, sight: K.sight, mad: false, turnTo: rnd(-3, 3), way: Math.random() < 0.5 ? 1 : -1, k: rnd(0.92, 1.12), home: [x, y, z], step: rnd(0, 6), shield: kind === 'warden', ...more };
-    list.push(r); return r;
+    if (r.senior) { r.k = 1.5; r.hp *= 3.4; r.r *= 1.35; r.mid *= 1.45; r.tall *= 1.45; } r.hp = r.full = r.was = Math.round(r.hp * grade); list.push(r); return r;
   }
   const gone = r => { r.alive = false; const i = list.indexOf(r); if (i >= 0) list.splice(i, 1); };
 
   // ---- Hurting them ---- away: the push, [x, y, z]; at: where it was hit; big: a blast, which no shield stops and which throws them about; sharp: goes through a shield
   // Returns { did, crit, dead, no }.
   const NO = { did: 0, no: true };
-  function hit(r, dmg, away, { big = false, sharp = false, at = null, quiet = false, how = 'shot' } = {}) {
-    if (!r.alive) return NO; if (r.state === 'shut') { sound.play('ding', r, 0.5); return NO; }
+  function hit(r, dmg, away, { big = false, sharp = false, at = null, quiet = false, how = 'shot', critMore = 1, head = false } = {}) {
+    if (!r.alive || r.under) return NO; if (r.state === 'shut') { sound.play('ding', r, 0.5); return NO; }
     if (r.shield && !r.stun && !big && !sharp && away && away[0] * Math.sin(r.heading) + away[2] * Math.cos(r.heading) < 0) { r.knock = 1; r.mad = true; sound.play('ding', r, 0.7); if (at) fx.glow(...at, 0.35, 0xbfefff, 0.1); r.block = (r.block ?? 160) - dmg; if (r.block <= 0) { r.shield = false; r.stun = 1; const [x, y, z] = middle(r); fx.scrap(x, y, z, 10, 8, [0xf6f3ec, 0x8fd8ea, 0xf2702b]); sound.play('clang', r); } return NO; }
-    let crit = false; if (at) { if (r.site) { const [ex, ey, ez] = eyeOf(r); crit = Math.hypot(at[0] - ex, at[1] - ey, at[2] - ez) < 2.9 * r.k; } else crit = r.stun > 0 || r.toss || sharp && at[1] > r.y + r.tall * 0.62; }
-    if (crit) dmg *= r.site || sharp ? 2 : 1.5; const did = Math.min(dmg, r.hp); r.hp -= dmg; r.flash = 1; r.hurtT = 0; r.mad = true; r.calm = 0;
+    // Under a parasol, and you are not: hardly anything gets through.
+    if (!r.site && r.kind !== 'parasol' && how !== 'burn') { const p = roof(r); if (p) { dmg *= 0.12; r.dull = true; sound.play('ding', r, 0.5); fx.ring(p.x, p.y + 1.2, p.z, DOME, 0x8fe8ff, 0.25); } }
+    let crit = false; if (at) { if (r.site) { const [ex, ey, ez] = eyeOf(r); crit = Math.hypot(at[0] - ex, at[1] - ey, at[2] - ez) < 2.9 * r.k; } else crit = r.stun > 0 || r.toss || (sharp || head) && at[1] > r.y + r.tall * 0.62; }
+    if (crit) dmg *= (r.site || sharp || head ? 2 : 1.5) * critMore; const did = Math.min(dmg, r.hp); r.hp -= dmg; r.flash = 1; r.hurtT = 0; r.mad = true; r.calm = 0;
     if (away && !r.site) { const m = r.big ? 0.12 : r.walks ? 0.55 : 0.9; r.vx += away[0] * m; r.vy += Math.max(0, away[1]) * m; r.vz += away[2] * m; if (big && !r.big && (r.walks || r.kind === 'drone')) { r.toss = true; r.spin = rnd(-9, 9); r.y += 0.1; r.stun = Math.max(r.stun, 0.25); } }
     if (!quiet) { const [x, y, z] = at ?? middle(r); bars.num(r, x, r.site ? y + 1 : r.y + r.tall, z, dmg, crit); }
     const over = r.hp <= 0; if (over) kill(r, how); return { did, crit, dead: over };
   }
+  const roof = r => list.find(p => p.kind === 'parasol' && !p.stun && Math.hypot(r.x - p.x, r.z - p.z) < DOME && Math.abs(r.y - p.y) < DOME && Math.hypot(near.x - p.x, near.y - p.y, near.z - p.z) > DOME + 0.5); let near = { x: 0, y: 0, z: 0 };
   // A blast: everything within R of it, and you.
   function blast(x, y, z, R, dmg, { mine = 0, power = 12, how = 'blast', skip = null } = {}, you) {
     let n = 0; for (const b of [...list]) { if (b === skip) continue; const [mx, my, mz] = middle(b), dx = mx - x, dy = my - y, dz = mz - z, l = Math.hypot(dx, dy, dz) || 1, near = Math.max(0, l - (b.site ? 6 * b.k : b.r)); if (near >= R) continue; const k = 1 - 0.55 * near / R; if (hit(b, dmg * k, [dx / l * power, 5 + power * 0.45, dz / l * power], { big: true, how }).did) n++; }
@@ -56,7 +65,7 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
   function kill(r, how = 'shot') {
     if (!r.alive) return; const [x, y, z] = middle(r); gone(r); if (r.site) { topple(r); dead(r, how); return; }
     if (how === 'hen') { fx.puff(x, y, z, 12, 0.6, 0xfff6e2, 4); fx.petals(x, y, z, 12, 5); fx.bolts(x, y, z, KIND[r.kind].embers); dead(r, how); return; }
-    const size = { mite: 0.6, popper: 1, drone: 0.8, strider: 1.1, warden: 1.2, brute: 2.6, kite: 1.4, tanker: 4 }[r.kind]; boom(x, y, z, size); fx.scrap(x, y, z, Math.round(8 + 9 * size), 6 + 3 * size); fx.bolts(x, y, z, KIND[r.kind].embers); sound.play(r.big ? 'bigboom' : r.kind === 'mite' ? 'pow' : 'boom', r); dead(r, how);
+    const size = { mite: 0.6, popper: 1, drone: 0.8, strider: 1.1, warden: 1.2, brute: 2.6, kite: 1.4, tanker: 4, auditor: 1, mender: 0.9, parasol: 1.4, tumbler: 1.2, auger: 1 }[r.kind] * (r.senior ? 1.7 : 1); boom(x, y, z, size); fx.scrap(x, y, z, Math.round(8 + 9 * size), 6 + 3 * size); fx.bolts(x, y, z, KIND[r.kind].embers * (r.senior ? 3 : 1)); sound.play(r.big || r.senior ? 'bigboom' : r.kind === 'mite' ? 'pow' : 'boom', r); dead(r, how);
     if (r.kind === 'popper' || r.kind === 'tanker') bursts.push({ x, y, z, t: 0.09, R: r.kind === 'tanker' ? 15 : 6.5, dmg: r.kind === 'tanker' ? 260 : 75 });
   }
   const bursts = [];                                               // blasts that go a moment later, so a string of them ripples
@@ -134,6 +143,36 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
     },
   };
 
+  Object.assign(DO, {
+    // Stands well off on its long legs and looks at you down a red line; then it fires once. Get something between you, or get there first.
+    auditor(r, dt, you, d, to) {
+      if (r.toss) return; if (!r.mad) return stroll(r, dt, 1.2); r.wait -= dt; turn(r, to, 3, dt); const ex = r.x + Math.sin(r.heading) * 1.1 * r.k, ey = r.y + 3.15 * r.k, ez = r.z + Math.cos(r.heading) * 1.1 * r.k;
+      if (r.look) { r.look -= dt; go(r, to, 0, dt, 9); const a = r.at, held = r.look < 0.28; if (!held) { const k = 1 - Math.exp(-7 * dt); a[0] += (you.x + you.vx * 0.12 - a[0]) * k; a[1] += (you.y + 1 - a[1]) * k; a[2] += (you.z + you.vz * 0.12 - a[2]) * k; } const dx = a[0] - ex, dy = a[1] - ey, dz = a[2] - ez, l = Math.hypot(dx, dy, dz) || 1, far = Math.min(l + 20, cast(ex, ey, ez, dx / l, dy / l, dz / l, l + 20, 1.2)); shots.line(ex, ey, ez, ex + dx / l * far, ey + dy / l * far, ez + dz / l * far, held ? 0.11 : 0.045, held ? 0xffe0c0 : 0xff3a2c); if (Math.random() < 20 * dt) fx.glow(ex, ey, ez, 0.7, 0xff3a2c, 0.12); if (r.look <= 0) { r.look = 0; r.kick = 1; shots.enemy({ x: ex, y: ey, z: ez, vx: dx / l * 190, vy: dy / l * 190, vz: dz / l * 190, dmg: 24 }); fx.glow(ex, ey, ez, 1.4, 0xffb27a, 0.12); sound.play('snipe', r, 0.8); } return; }
+      go(r, to + (d < 26 ? Math.PI : d > 75 ? 0 : 1.57 * r.way), d < 26 ? 6.5 : d > 75 ? 5 : 1.6, dt); if (r.wait < 0 && you.alive) { if (d < 130 && sees(r, you, 130) && slot(0.3)) { r.look = 1.55; r.wait = rnd(3.2, 4.6); r.at = [you.x, you.y + 1, you.z]; sound.play('charge', r, 0.9); } else r.wait = 0.4; }
+    },
+    // Keeps out of your way and mends the others. Nothing else it does.
+    mender(r, dt, you, d) {
+      if (r.toss) { r.vy -= 24 * dt; return; } if (!(r.pick = (r.pick ?? 0) - dt > 0 ? r.pick - dt : 0)) { r.pick = 0.6; let worst = 0.97, to = null; for (const o of list) if (o !== r && !o.site && o.kind !== 'mender' && Math.hypot(o.x - r.x, o.z - r.z) < 34) { const k = o.hp / o.full; if (k < worst) { worst = k; to = o; } } r.ward = to; }
+      if (r.ward && !r.ward.alive) r.ward = null; const w = r.ward, ax = r.x - you.x, az = r.z - you.z, l0 = Math.hypot(ax, az) || 1; let tx = r.home[0] + 6 * Math.sin(r.t * 0.5 + r.step), ty = r.home[1] + 1.5 * Math.sin(r.t), tz = r.home[2] + 6 * Math.cos(r.t * 0.5 + r.step); if (w) { tx = w.x + ax / l0 * 6; tz = w.z + az / l0 * 6; ty = w.y + w.tall + 3; } else if (r.mad && d < 24) { tx = r.x + ax / l0 * 12; tz = r.z + az / l0 * 12; ty = you.y + 8; } ty = Math.max(ty, floorAt(r.x, r.z, r.y, 0) + 3);
+      const dx = tx - r.x, dy = ty - r.y, dz = tz - r.z, l = Math.hypot(dx, dy, dz) || 1, v = Math.min(r.mad ? 13 : 4, l * 1.8), k = 1 - Math.exp(-3 * dt); r.vx += (dx / l * v - r.vx) * k; r.vy += (dy / l * v - r.vy) * k; r.vz += (dz / l * v - r.vz) * k; turn(r, w ? Math.atan2(w.x - r.x, w.z - r.z) : Math.atan2(r.vx, r.vz), 6, dt);
+      if (w && Math.hypot(w.x - r.x, w.y - r.y, w.z - r.z) < 14) { w.hp = Math.min(w.full, w.hp + (12 + w.full * 0.07) * (r.senior ? 2 : 1) * dt); const [x, y, z] = middle(w); shots.line(r.x, r.y - 0.2, r.z, x, y, z, 0.07 + 0.03 * Math.sin(r.t * 30), 0x8dff9a); if (Math.random() < 12 * dt) fx.glow(x + rnd(-0.6, 0.6), y + rnd(-0.6, 0.6), z + rnd(-0.6, 0.6), 0.4, 0x8dff9a, 0.25); }
+    },
+    // Walks with the others under its roof. Go in under it yourself, or scrap it: it is not covered by its own.
+    parasol(r, dt, you, d, to) { if (r.toss) return; r.open = Math.min(1, (r.open ?? 0) + dt * 2); if (!r.mad) return stroll(r, dt, 1.2); turn(r, to, 2, dt); go(r, r.heading, d > 15 ? 4.4 : d < 9 ? -3 : 0, dt); r.wait -= dt; if (d < 5 && r.wait < 0 && you.alive) { r.wait = 2.6; fx.ring(r.x, r.y + 0.6, r.z, 6, 0x8fe8ff, 0.35); sound.play('thump', r); hurt(10, Math.sin(to) * 18, 8, Math.cos(to) * 18); } },
+    // A wheel with a temper. It winds up, comes straight at where you were, and if it meets a wall it sits down and sees stars.
+    tumbler(r, dt, you, d, to) {
+      if (r.toss) return; if (!r.mad) return stroll(r, dt, 2.4); r.wait -= dt; if (r.wind) { r.wind -= dt; go(r, r.heading + Math.PI, 2, dt, 9); turn(r, to, 5, dt); r.roll = (r.roll ?? 0) + 30 * dt; if (Math.random() < 30 * dt) fx.puff(r.x, r.y, r.z, 1, 0.4, 0xd9cdb8, 3); if (r.wind <= 0) { r.wind = 0; r.rush = 1.5; r.hitYou = false; sound.play('boost', r); } return; }
+      if (r.rush) { r.rush -= dt; turn(r, to, 0.5, dt); const v0 = Math.hypot(r.vx, r.vz); go(r, r.heading, 27, dt, 6); if (Math.random() < 24 * dt) fx.puff(r.x, r.y, r.z, 1, 0.5, 0xd9cdb8, 2); if (!r.hitYou && you.alive && Math.hypot(you.x - r.x, you.z - r.z) < r.r + you.wide + 0.3 && Math.abs(you.y - r.y) < 2.2) { r.hitYou = true; hurt(17, Math.sin(r.heading) * 20, 9, Math.cos(r.heading) * 20); } if (r.rush < 1.1 && v0 < 9) { r.rush = 0; r.stun = 2.4; fx.scrap(r.x, r.y + 1.2, r.z, 8, 7); sound.play('clang', r, 1.3); fx.ring(r.x, r.y + 1.3, r.z, 2.4, 0xffe28a, 0.4, false); } if (r.rush <= 0) { r.rush = 0; r.wait = rnd(0.7, 1.4); } return; }
+      turn(r, to, 3, dt); go(r, to + (d < 16 ? 2.4 : 0.5) * r.way, 6.5, dt); if (r.wait < 0 && d < 38 && Math.abs(you.y - r.y) < 5 && you.alive) { r.wind = 0.75; r.wait = 1; sound.play('rev', r, 0.8); }
+    },
+    // Goes under the ground, where nothing can touch it, and comes up where you are standing. Watch the earth.
+    auger(r, dt, you, d, to) {
+      if (r.toss) return; if (!r.mad) return stroll(r, dt, 1.6); r.wait -= dt; const flat = Math.hypot(you.x - r.x, you.z - r.z), low = you.y - floorAt(you.x, you.z, you.y, 1) < 3 && terrain(r.x, r.z) > -0.3 && Math.abs(terrain(r.x, r.z) - r.y) < 1;
+      if (r.under) { r.dug = Math.min(1, r.dug + 4 * dt); if (r.up) { r.up -= dt; go(r, to, 0, dt, 12); if (Math.random() < 50 * dt) fx.puff(r.x + rnd(-1, 1), r.y, r.z + rnd(-1, 1), 1, 0.5, 0xa98a6a, 4); if (r.up <= 0) { r.up = 0; r.under = false; r.wait = 3.6; r.burst = 3; r.next = 0.7; fx.scrap(r.x, r.y + 0.4, r.z, 8, 9, [0x8a6a50, 0xa98a6a]); fx.puff(r.x, r.y, r.z, 12, 0.7, 0xa98a6a, 7); sound.play('slam', r); if (flat < 3 && Math.abs(you.y - r.y) < 2.4 && you.alive) hurt(15, Math.sin(to) * 9, 12, Math.cos(to) * 9); } return; } turn(r, to, 6, dt); go(r, r.heading, Math.min(13, flat * 2.4), dt, 5); if (Math.random() < 26 * dt) fx.puff(r.x, r.y, r.z, 1, 0.42, 0xa98a6a, 1.6); if (flat < 1.8 || r.wait < -6 || !low && flat < 14) { r.up = 0.55; fx.ring(r.x, r.y + 0.15, r.z, 3, 0xff5a3c, 0.55); sound.play('rev', r, 0.5); } return; }
+      r.dug = Math.max(0, (r.dug ?? 0) - 6 * dt); turn(r, to, 5, dt); go(r, to, 0, dt, 8); if (r.burst) { r.next -= dt; if (r.next < 0) { r.next = 0.28; r.burst--; for (const o of [-0.16, 0, 0.16]) shoot(r.x, r.y + 1.9, r.z, you, 34, { off: o, dmg: 6 }); r.kick = 1; sound.play('zap', r, 0.6); } } else if (r.wait < 0 && you.alive && low) { r.under = true; r.dug = 0; r.wait = 0; fx.puff(r.x, r.y, r.z, 8, 0.6, 0xa98a6a, 5); sound.play('thump', r, 0.6); } else if (r.wait < 0) { r.wait = 2; r.burst = 2; r.next = 0.3; }
+    },
+  });
+
   // ---- The probes themselves ----
   // They come down out of the sky, turn the water black, and sit there drinking. The eye is the soft part.
   const shells = new Map(), beam = { on: false };
@@ -179,14 +218,16 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
     if (r.state === 'leap' && r.toss && you.alive && Math.hypot(you.x - r.x, you.y + 0.8 - r.y, you.z - r.z) < 1.35 + you.wide * 0.5) { r.state = null; r.wait = 1; hurt(8, r.vx * 0.4, 3, r.vz * 0.4); r.vx *= -0.4; r.vz *= -0.4; r.vy = 4; }
   }
   function update(dt, you) {
-    clock += dt; gap = Math.max(0, gap - dt); henhouse(dt, you); collapse(dt, you);
+    near = you; clock += dt; gap = Math.max(0, gap - dt); henhouse(dt, you); collapse(dt, you);
     for (let i = bursts.length; i--;) { const b = bursts[i]; if ((b.t -= dt) > 0) continue; bursts.splice(i, 1); fx.ring(b.x, b.y, b.z, b.R, 0xffc46b, 0.35); blast(b.x, b.y, b.z, b.R, b.dmg); }
     for (const r of [...list]) {
       if (!r.alive) continue; const d = Math.hypot(you.x - r.x, you.y - r.y, you.z - r.z); r.d = d; r.flash = Math.max(0, r.flash - dt * 8); r.was += (Math.max(0, r.hp) - r.was) * Math.min(1, 4 * dt); r.hurtT = (r.hurtT ?? 9) + dt; r.kick = Math.max(0, (r.kick ?? 0) - 9 * dt);
       if (r.site) { probe(r, dt, you, d); continue; } if (r.end && (r.end -= dt) <= 0) { kill(r, 'end'); continue; }
       if (d > SLEEP && r.kind !== 'tanker') { if (r.from) gone(r); continue; } r.t += dt; r.born = Math.max(0, r.born - dt); r.stun = r.big ? 0 : Math.max(0, r.stun - dt);
       if (!r.mad && you.alive && d < r.sight && (d < r.sight * 0.4 || sees(r, you, r.sight))) { r.mad = true; sound.play('spot', r, 0.5); for (const o of list) if (o !== r && !o.site && !o.mad && o.kind !== 'tanker' && Math.hypot(o.x - r.x, o.z - r.z) < 26) o.mad = true; } else if (r.mad && !r.from && (d > r.sight * 1.9 || !you.alive)) { if ((r.calm = (r.calm ?? 0) + dt) > 3) { r.mad = false; r.calm = 0; } }
-      if (!r.stun || r.kind === 'kite') DO[r.kind](r, dt, you, d, Math.atan2(you.x - r.x, you.z - r.z)); if (!r.alive) continue; body(r, dt, you); if (!r.alive) continue; if (r.toss) r.tip += r.spin * dt; const v = Math.hypot(r.vx, r.vz); r.step += v * dt * (r.kind === 'mite' ? 1.6 : 1); if (r.y < -80) gone(r);
+      // Alight, frozen: what your guns leave on them.
+      if (r.burn > 0) { r.burn -= dt; r.burnN = (r.burnN ?? 0) - dt; if (Math.random() < 16 * dt) { const [x, y, z] = middle(r); fx.glow(x + rnd(-0.6, 0.6), y + rnd(-0.4, 0.9), z + rnd(-0.6, 0.6), rnd(0.3, 0.7), Math.random() < 0.5 ? 0xff7a3c : 0xffc46b, 0.3); } if (r.burnN <= 0) { r.burnN = 0.4; hit(r, r.burnBy * 0.8, null, { how: 'burn' }); if (!r.alive) continue; if (r.catches) for (const o of list) if (o !== r && !o.site && !(o.burn > 0) && Math.hypot(o.x - r.x, o.y - r.y, o.z - r.z) < 4.5) { o.burn = 2.4; o.burnBy = r.burnBy; } } } r.cold = Math.max(0, (r.cold ?? 0) - dt);
+      const h = r.cold > 0 ? dt * 0.45 : dt; if (!r.stun || r.kind === 'kite') DO[r.kind](r, h, you, d, Math.atan2(you.x - r.x, you.z - r.z)); if (!r.alive) continue; body(r, h, you); if (!r.alive) continue; if (r.toss) r.tip += r.spin * dt; const v = Math.hypot(r.vx, r.vz); r.step += v * dt * (r.kind === 'mite' ? 1.6 : 1); if (r.y < -80) gone(r);
     }
     const n = list.length; for (let i = 0; i < n; i++) { const a = list[i]; if (a.site || !a.walks || a.d > 90) continue; for (let j = i + 1; j < n; j++) { const b = list[j]; if (b.site || !b.walks) continue; const x = a.x - b.x, z = a.z - b.z, w = (a.r + b.r) * 0.85; if (Math.abs(x) > w || Math.abs(z) > w || Math.abs(a.y - b.y) > 2) continue; const l = Math.hypot(x, z); if (l < w && l > 0.01) { const p = (w - l) * 0.3, m = a.big ? 0 : b.big ? 2 : 1; a.x += x / l * p * m; a.z += z / l * p * m; b.x -= x / l * p * (2 - m); b.z -= z / l * p * (2 - m); } } }
   }
@@ -202,19 +243,24 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
     warden(r) { put('warden', 'body', 0, 0.05 * Math.abs(Math.sin(r.step * 1.4)), 0, 0, 0, 0.05 * Math.sin(r.step * 1.4)); if (r.shield) put('warden', 'shield', 0, 1.35, 1.05 - 0.2 * (r.knock ?? 0) + 0.7 * (r.swing ?? 0) - (r.wind ? 0.4 : 0)); },
     brute(r) { const p = r.step * 0.6, w = r.wind ? 1 - r.wind / 0.75 : 0, s = r.slam ? r.slam / 0.5 : 0; put('brute', 'body', 0, 0.1 * Math.abs(Math.sin(p)), 0, 0.25 * s - 0.2 * w); for (const k of [-1, 1]) { put('brute', 'arm', k * 2.15, 3.9, 0, -0.4 * k * Math.sin(p) * (1 - w) - 2.6 * w * (w < 1 ? 1 : 0) - 1.1 * s, 0, k * 0.18); put('brute', 'leg', k * 0.75, 1.7, 0, 0.45 * k * Math.sin(p)); } },
     kite(r) { put('kite', 'body', 0, 0, 0, -(r.dip ?? 0), 0, (r.bank ?? 0) * -1 + (r.stun ? r.t * 6 : 0)); },
+    auditor(r) { const p = r.step * 0.9, m = Math.min(1, Math.hypot(r.vx, r.vz) / 3); put('auditor', 'body', 0, 0.05 * Math.sin(r.t * 2), -0.22 * r.kick); for (const a of [0, 2.094, 4.189]) put('auditor', 'leg', Math.sin(a) * 0.2, 2.35, Math.cos(a) * 0.2, 0.2 * m * Math.sin(p + a), a, 0); },
+    mender(r) { put('mender', 'body', 0, 0.12 * Math.sin(r.t * 2.6)); put('mender', 'ring', 0, 0.12 * Math.sin(r.t * 2.6), 0, 0.5 * Math.sin(r.t * 1.3), r.t * 3, 0); },
+    parasol(r) { const o = r.stun ? 0.25 : r.open ?? 0; put('parasol', 'body', 0, 0.05 * Math.abs(Math.sin(r.step * 1.3))); put('parasol', 'top', 0, 2.6 + 0.5 * o, 0, 0, r.t * 0.8, 0); if (o > 0.6) put('parasol', 'dome', 0, 0, 0, 0, r.t * 0.15, 0); },
+    tumbler(r) { const a = r.step * 0.8 + (r.roll ?? 0); put('tumbler', 'wheel', 0, 1.3, 0, a); put('tumbler', 'body', 0, 1.3, 0, r.wind ? -0.35 : r.rush ? 0.3 : 0.04 * Math.sin(r.t * 5)); },
+    auger(r) { const m = r.burst ? 1 : 0.4; put('auger', 'body', 0, 0, 0, 0.08 * Math.sin(r.t * 3), r.under || r.dug ? r.t * 14 : 0, 0); put('auger', 'head', 0, 1.9, -0.15 * r.kick, 0.1 * m * Math.sin(r.t * 4)); },
     tanker(r) { put('tanker', 'body', 0, 0, 0, 0.03 * Math.sin(r.t * 0.7), 0, 0.05 * Math.sin(r.t * 0.5)); },
   };
   function draw(dt, eye) {
     for (const k in N) N[k] = 0; bars.begin();
     for (const r of list) {
       if (r.site) { const a = r.a; a.root.position.set(r.x, r.y, r.z); a.root.rotation.set(0, 0, 0); a.root.position.y -= 2.2 * r.legs; a.head.position.y = 17 + 0.35 * Math.sin(r.t * 0.9) - 2.5 * r.legs; a.head.rotation.y = r.heading; a.mat.emissiveIntensity = r.flash * 0.35; a.iris.material.color.set(r.charge || r.beam > 0 ? 0xff3a1c : r.flash > 0.4 ? 0xffe0b0 : 0xff8a3c); a.eye.scale.setScalar(1 + 0.12 * r.flash + (r.charge ? 0.1 * Math.sin(r.t * 40) : 0)); a.pipe.scale.x = a.pipe.scale.z = 1 + 0.07 * Math.sin(r.t * 5); a.root.visible = Math.hypot(r.x - eye.x, r.z - eye.z) < 900; continue; }
-      if (r.d > (r.big ? 480 : SLEEP)) continue; const s = (r.born ? 1 - r.born / 0.35 * 0.7 : 1) * r.k * (1 + 0.16 * r.flash); const f = r.flash; tint.setRGB(1 + 2.2 * f, 1 + 1.4 * f, 1 + 0.9 * f); if (r.fuse) tint.setRGB(1 + 1.6 * f, 1, 1);
-      e.set(r.walks && !r.stun && !r.toss ? 0 : r.toss ? r.tip * 0.6 : 0, r.heading, r.toss ? r.tip : r.stun && r.kind !== 'kite' ? 0.3 * Math.sin(r.t * 9) : 0, 'YXZ'); root.compose(p3.set(r.x, r.y + (r.toss && r.walks ? r.mid * 0.2 : 0), r.z), q.setFromEuler(e), s3.set(s * (1 + 0.1 * f), s * (1 - 0.1 * f), s)); LOOK[r.kind](r);
-      if (r.hp < r.full && r.d < (r.big ? 260 : 90) && r.hurtT < (r.big ? 30 : 6)) bars.bar(r.x, r.y + (r.kind === 'tanker' ? 5 : r.tall + 0.6), r.z, clamp(r.hp / r.full, 0, 1), clamp(r.was / r.full, 0, 1), r.big ? 4.2 : r.r * 1.5 + 0.5, r.big ? 0xff7a3c : 0xffb43c);
+      if (r.d > (r.big ? 480 : SLEEP)) continue; const s = (r.born ? 1 - r.born / 0.35 * 0.7 : 1) * r.k * (1 + 0.16 * r.flash); const f = r.flash; tint.setRGB(1 + 2.2 * f, 1 + 1.4 * f, 1 + 0.9 * f); if (r.fuse) tint.setRGB(1 + 1.6 * f, 1, 1); if (r.senior) tint.setRGB(1.5 + 1.5 * f, 1.02 + f, 0.5 + f); if (r.cold > 0) tint.setRGB(0.62 + f, 0.95 + f, 1.55 + f);
+      e.set(r.walks && !r.stun && !r.toss ? 0 : r.toss ? r.tip * 0.6 : 0, r.heading, r.toss ? r.tip : r.stun && r.kind !== 'kite' ? 0.3 * Math.sin(r.t * 9) : 0, 'YXZ'); root.compose(p3.set(r.x, r.y + (r.toss && r.walks ? r.mid * 0.2 : 0) - (r.dug ?? 0) * 2.7 * r.k, r.z), q.setFromEuler(e), s3.set(s * (1 + 0.1 * f), s * (1 - 0.1 * f), s)); LOOK[r.kind](r);
+      if (r.hp < r.full && r.d < (r.big ? 260 : 90) && r.hurtT < (r.big ? 30 : 6)) bars.bar(r.x, r.y + (r.kind === 'tanker' ? 5 : r.tall + 0.6), r.z, clamp(r.hp / r.full, 0, 1), clamp(r.was / r.full, 0, 1), r.big ? 4.2 : r.r * 1.5 + 0.5, r.senior ? 0xff5ad0 : r.big ? 0xff7a3c : 0xffb43c);
     }
     for (const k in draws) for (const name in draws[k]) { const m = draws[k][name]; m.count = N[k + name] ?? 0; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } } bars.end(dt);
   }
   // Where it is on the screen: the picture bends down with distance.
   const seenAt = (r, eye) => { const [x, y, z] = middle(r); return [x, y - drop(Math.hypot(x - eye.x, z - eye.z)), z]; };
-  return { list, middle, seenAt, eyeOf, touches, hit, blast, boom, kill, hen, hens, add, land, squad, moving, update, draw, drop: gone, count, falling, get clock() { return clock; } };
+  return { KIND, DOME, set grade(v) { grade = v; }, list, middle, seenAt, eyeOf, touches, hit, blast, boom, kill, hen, hens, add, land, squad, moving, update, draw, drop: gone, count, falling, get clock() { return clock; } };
 }
