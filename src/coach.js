@@ -19,6 +19,8 @@ export const COACH = {
     { id: 'jump', words: by('[◯] to jump', 'Hold [Space], then let go to jump', 'Hold [Jump], then let go to jump'), when: m => m.v > 4, done: m => !m.s.grounded && m.s.popped },
     { id: 'slide', words: by('A little of [R2] slides the skis', 'Tap [J] or [L] to slide the skis'), when: m => !m.touch && m.v > 6, done: m => m.s.grounded && !m.s.press && abs(m.s.swing) > 0.3, secs: 0.3 },
     { id: 'butter', words: by('Hold [L1] or [R1] to ride on the tails or the tips', 'Hold [Q] or [E] to ride on the tails or the tips', 'Hold [Tail] or [Nose] to ride on the tails or the tips'), when: m => m.v > 5, done: m => m.s.press && !m.s.press.over, secs: 0.6 },
+    { id: 'rail', words: by('On a rail, flick [L stick] to swap round', 'On a rail, tap [A] or [D] to swap round', 'On a rail, flick the stick to swap round'), when: m => !!m.s.rail, done: m => m.s.rail?.bits.some(b => /swap/.test(b)) },
+    { id: 'weight', words: by('[L stick] forward into a turn, back out of it', '', 'Stick forward into a turn, back out of it'), when: m => (m.pad || m.touch) && m.v > 7 && m.s.carve > 0.5, done: m => m.s.tails > 0.5 },
   ],
   board: [
     { id: 'push', words: by('[✕] to push', '[Space] to push', '[Push] to push'), when: m => m.v < 3, done: m => m.s.pushT > 0, secs: 0.3 },
