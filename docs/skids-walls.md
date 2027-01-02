@@ -62,10 +62,10 @@ The rider the maps are laid out with (`LAID_WITH`) rides as before to the last d
 
 ## Skid 180
 
-- Finn, the same message: "you should be able to like skid 180 if you're skidding going straight with holding R2 and then whip the stick around".
-- Skidding straight 0.22 s or more (sooner, it takes over the kicked-out skid of 2026-12-19, and check.mjs fails), over 6 mph, then the stick thrown past about three quarters to a side (`ROUND`, `b.round`): the back wheel comes all the way round in about 0.7 s, swings some 10° past and settles, and you roll on fakie, 15 mph in and 9 out. Id `skid180`.
-- Held about 0.2 s it goes by itself; a shorter tap swings out a little and back. Steered over slowly, part way, or together with the brake, it is the skid turn it was. Whipped one way then the other, the last counts.
-- R2 still held doesn't start the half cab (`leverHeld`); pulled again it does, so the two make a 360. The lever is no brake for 0.9 s and the stick still over is no turn for 1 s; held back as well, it is a reverse manual. Hopped on the way round it is a spin. Not on a fixed gear.
-- Finn, having ridden the first one: "the skid 180 needs some fine tuning" (what was off wasn't said). Measured with thumb movements through `ridehands.js`: it never started with the stick 90% over; it stopped dead; and with the stick
-  still held it veered on round at once, as the rule against that was cleared in the step it was set. All three are changed above.
-- Both: every number is a guess, not felt by Finn, not tried on a real controller.
+- Finn, the same message: "you should be able to like skid 180 if you're skidding going straight with holding R2 and then whip the stick around". Having ridden it: "the skid 180 needs some fine tuning", then, 2027-01-02: "the 180 skid feels bad. it's hard to initiate, and I sometimes do it by accident".
+- Both had one cause. It was the stick thrown hard to one side out of a straight skid, and that is also how a skid turn begins. Of 300 made-up thumb movements of each kind, sent through `ridehands.js`, a plain push to the side set it off 37% of the time and one that came round from the front 79%.
+- Now it has a movement of its own (`whipped()`, `ROUND` in physics.js): R2 skidding, and the stick taken about half way round its rim within half a second, from wherever it is; the bike goes the way the thumb does. Or flicked one way and straight across to the other, which is how keys (A tapped, then D held) and the glass do it, and the bike goes to the second side.
+  The same 300 each: 99 to 100% of the meant ones start it, none of the pushes, the turns from the front or the caught skids. A quick weave from side to side with R2 held does about 1 time in 20, being nearly the flick.
+- The skid needn't be straight or long any more; over 4.5 mph, and the whip may come up to 0.15 s before the wheel locks. Once started it goes by itself in about 0.7 s, swings some 10° past and settles, and you roll on fakie, 15 mph in and about 9 out. Id `skid180`.
+- R2 still held doesn't start the half cab (`leverHeld`); pulled again it does, so the two make a 360. The lever is no brake for 0.9 s and the stick still over is no turn for 1 s. The stick left at the back by the whip is no reverse manual: let go and pull back again for one. Hopped on the way round it is a spin. Not on a fixed gear.
+- Every number is a guess; the new movement is not yet felt by Finn, nor tried on a real controller.

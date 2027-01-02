@@ -22,7 +22,7 @@ export const CHAPTERS = [
   ] },
   { id: 'round', name: 'Turn around', idea: 'Hold the hop, and you go the way the stick points.', moves: [
     { id: '180', name: '180', at: 'open', v: 6.5, how: by('Hold [◯], [L stick] all the way to one side', 'Hold [Space], and [A] or [D]', 'Slide [Pump] up and hold, stick to one side'), why: 'You land rolling backward.', did: on('180'), tricks: ['180', '540'] },
-    { id: 'skid180', name: 'Skid 180', at: 'open', v: 8, how: by('Skid straight with [R2], then flick [L stick] to one side', 'Skid straight with [X], then tap [A] or [D]', 'Skid with [Rear], then flick the stick'), why: 'Turns you round at a dead end.', did: on('skid180'), tricks: ['skid180'] },
+    { id: 'skid180', name: 'Skid 180', at: 'open', v: 8, how: by('Skid with [R2] and whip [L stick] half way round its rim', 'Skid with [X] and tap [A], then hold [D]', 'Skid with [Rear] and flick the stick left, then right'), why: 'Turns you round at a dead end.', did: on('skid180'), tricks: ['skid180'] },
     { id: 'halfcab', name: 'Half cab', at: 'open', v: 6.5, how: by('A 180. Then [R2] and [L stick] to a side', 'A 180. Then [X] and [A] or [D]', 'A 180. Then [Rear], stick to a side'), why: 'Backward to forward, round the back wheel.', did: on('halfcab'), tricks: ['halfcab'] },
     { id: 'jturn', name: 'J-turn', at: 'open', v: 6.5, front: true, how: by('A 180. Then [L2] and [L stick] to a side', 'A 180. Then [C] and [A] or [D]', 'A 180. Then [Front], stick to a side'), why: 'Backward to forward, round the front.', did: on('jturn'), tricks: ['jturn'] },
   ] },
