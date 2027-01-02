@@ -86,6 +86,18 @@ function iceNear(x, z) { let best = 1e9, at = 0, over = 0; const P = ICE.pts; fo
 // How far along the ice you are (in points of it), or null off it.
 export function onIce(x, z) { if (x < -312 || x > -72 || z < -438 || z > -138) return null; const q = iceNear(x, z); return q.d < ICE.w + 0.5 && !q.over && q.at > 4 ? q.at : null; }
 
+// ---- The Kettle and the Salt ---- (Finn, 2027-01-02: "and more world variety still"). Cut out of the land here so that everything after knows; places.js says what they do, vistas.js draws them.
+// The Kettle: a hollow mountain of white stone in the south-east, hot water running down the outside of it. gap: the way in, on the level, toward the springs.
+export const KETTLE = { x: 405, z: 215, r: 86, rim: 42, high: 54, floor: 10, gap: Math.atan2(-170, 31) };
+// The Salt: a sea that dried flat off the south-east shore.
+export const SALT = { x: 322, z: 446, r: 100, y: 1.5 };
+export const kettleAt = (x, z) => smooth(KETTLE.r + 4, KETTLE.r - 12, Math.hypot(x - KETTLE.x, z - KETTLE.z)), saltAt = (x, z) => smooth(SALT.r + 4, SALT.r - 2, Math.hypot(x - SALT.x, z - SALT.z));
+for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+  const x = i * CELL - HALF, z = j * CELL - HALF, k = j * W + i, K = KETTLE, r = Math.hypot(x - K.x, z - K.z) + 3 * noise(x / 15, z / 15), s = Math.hypot(x - SALT.x, z - SALT.z); if (s < SALT.r + 16) H[k] = mix(SALT.y, H[k], smooth(SALT.r - 2, SALT.r + 16, s)); if (r > K.r + 2) continue;
+  const side = K.high * clamp((K.r - r) / (K.r - K.rim), 0, 1) ** 1.12, up = r > K.rim ? Math.max(H[k], H[k] * 0.4 + side) : mix(K.floor, Math.max(H[k], H[k] * 0.4 + K.high), smooth(K.rim - 13, K.rim, r)), off = Math.abs(wrap(Math.atan2(x - K.x, z - K.z) - K.gap)) * Math.max(r, 20), way = smooth(17, 8, off) * smooth(0, 20, r);
+  H[k] = mix(mix(H[k], up, smooth(6, 20, toRiver(x, z))), mix(K.floor, Math.max(H[k], 2), smooth(K.rim, K.r, r)), way);
+}
+
 // ---- What stands on it, and floats over it ---- isle: a floating island (its top a floor); cyl: upright, round; box: turned by `rot`. top: may be stood on.
 export const solids = [], grid = new Map(), BIN = 16;
 export function addSolid(s) {
@@ -222,12 +234,30 @@ export const dropAt = (x, y, z) => { if (z < 355 || z > 500 || x < -230 || x > -
 // The Reeds: grass, but tall. Each bends under you, and straightens.
 export const REEDS = { x: -400, z: -190, r: 84, all: [] };
 { const rnd = dice(91); for (let n = 0; n < 4000 && REEDS.all.length < 26; n++) { const a = rnd() * TAU, d = 80 * Math.sqrt(rnd()), x = REEDS.x + Math.sin(a) * d, z = REEDS.z + Math.cos(a) * d, y = terrain(x, z), h = 15 + 21 * rnd(); if (y < 1 || REEDS.all.some(s => Math.hypot(s.x - x, s.z - z) < 17) || blocked(x, z, y, y + h + 8, 4)) continue; REEDS.all.push({ x, z, y, h, top: y + h, bx: 0, bz: 0, vx: 0, vz: 0, n: REEDS.all.length }); cyl(x, z, 0.34, y - 1, y + h - 0.6, { top: false }); } }
-// The Doors: four of them by the camp, and where each comes out. a: the way it faces.
-export const DOORS = []; { const ice = ICE.pts[2], ice2 = ICE.pts[5], put = (name, tint, near, there, a) => { const mk = (x, z, a, home) => { const y = terrain(x, z), d = { x, y, z, a, name, tint, home }; for (const s of [-1, 1]) cyl(x + Math.cos(a) * s * 2.5, z - Math.sin(a) * s * 2.5, 0.38, y - 1, y + 5.6); DOORS.push(d); return d; }; const p = mk(...near, Math.atan2(START.x - near[0], START.z - near[1]), true), q = mk(...there, a, false); p.to = q; q.to = p; };
+// The Kettle's basins, one under another all down the outside, and its vents: six up the side and the great one in the middle. The side ones go off one after another, each in time for whoever the last one threw.
+export const BASINS = [], VENTS = []; {
+  const K = KETTLE, rnd = dice(77), ring = (a, r) => [K.x + Math.sin(a) * r, K.z + Math.cos(a) * r]; for (let i = 0; i < 6; i++) { const [x, z] = ring(K.gap + 0.55 + i * 0.36, 82 - i * 7.2); VENTS.push({ x, z, y: terrain(x, z), r: 2.6, n: i }); } VENTS.push({ x: K.x, z: K.z, y: K.floor, r: 7, n: 6, great: true });
+  for (const v of VENTS) { const to = VENTS[v.n + 1]; if (to) { const l = Math.hypot(to.x - v.x, to.z - v.z), dy = to.y - v.y; v.up = Math.sqrt(42 * (Math.max(dy, 0) + 5)); v.secs = v.up / 21 + Math.sqrt(2 * (v.up * v.up / 42 - dy) / 29); v.to = [(to.x - v.x) / l, (to.z - v.z) / l, l / v.secs + 2.5 * v.secs]; } }
+  for (let n = 0; n < 5000 && BASINS.length < 96; n++) { const a = rnd() * TAU, d = K.rim + 3 + 36 * rnd(), [x, z] = ring(a, d), r = 3 + 3.8 * rnd(), y = terrain(x, z); if (y < 2.5 || Math.abs(wrap(a - K.gap)) * d < 15 + r || VENTS.some((v, i) => { const q = VENTS[i + 1] ?? v; return [0, 0.25, 0.5, 0.75].some(t => Math.hypot(mix(v.x, q.x, q.great ? t / 2 : t) - x, mix(v.z, q.z, q.great ? t / 2 : t) - z) < r + 3); }) || BASINS.some(b => Math.hypot(b.x - x, b.z - z) < (b.r + r) * 0.86) || toRiver(x, z) < 12) continue; const b = { x, z, r, y: y + 0.4 + 0.66 * r, turn: rnd() * TAU }; BASINS.push(b); cyl(x, z, r, b.y - r - 5, b.y); } }
+// What stands on the Salt: ships from when it was a sea of ice and they went over it on runners, and salt raked up in heaps.
+export const SHIPS = [[0, -8, 0.5, 1.25], [-58, 46, 2.3, 0.9], [66, 30, -0.9, 1], [20, 62, 1.5, 0.8]].map(([x, z, rot, k]) => { const s = { x: SALT.x + x, z: SALT.z + z, y: SALT.y, rot, k }; box(s.x, s.z, 2.6 * k, 8 * k, s.y - 1, s.y + 3.6 * k, rot); cyl(s.x + Math.sin(rot) * -5.6 * k, s.z + Math.cos(rot) * -5.6 * k, 2.3 * k, s.y, s.y + 5.6 * k); return s; }), HEAPS = [];
+{ const rnd = dice(88); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = SALT.x - 30 + i * 8.5 + rnd(), z = SALT.z - 44 + j * 7.5 + rnd(), r = 1.9 + rnd(); HEAPS.push({ x, z, r, y: SALT.y }); cyl(x, z, r * 0.6, SALT.y - 1, SALT.y + r * 0.8); } }
+// The Sun Machine: in the years with no sun they built one, to remember how it went. In the sea to the north-west. orbits: how far out, how high, how big the two little worlds on it are. places.js turns it.
+export const SUN = { x: -490, z: -410, top: 82, deck: 8.5, orbits: [[21, 13, 4.6], [31, 21, 5.4], [43, 30, 6.4], [55, 39, 7.4], [43, 48, 6], [31, 57, 5.2], [22, 66, 4.6], [14, 74.5, 3.8]] };
+for (const [r, y] of [[30, 2], [21, 4.4], [12, 6.8]]) cyl(SUN.x, SUN.z, r, -18, y); cyl(SUN.x, SUN.z, 2.4, 0, SUN.top - 1); cyl(SUN.x, SUN.z, SUN.deck, SUN.top - 1.6, SUN.top);
+// The Upstairs: clouds you can stand on, for a little. All the letters nobody could deliver in the dark went up there, and there is a house for them.
+export const UPSTAIRS = { x: -465, z: 440, r: 125, y: 186, house: 19, clouds: [] }; {
+  const U = UPSTAIRS, rnd = dice(66), C = U.clouds, add = (x, z, y, r) => C.push({ x, z, home: y, y1: y, y0: y - 2.5, r, full: r, vx: 0, vz: 0, soft: true, sink: 0, v: 0, gone: 0, turn: rnd() * TAU }); cyl(U.x, U.z, U.house, U.y - 9, U.y); cyl(U.x - 8, U.z - 6, 3.6, U.y, U.y + 27); cyl(U.x - 8, U.z - 6, 5, U.y + 26, U.y + 27);
+  for (let i = 0; i < 15; i++) { const a = 0.6 + i * 0.5, r = 112 - i * 5.4; add(U.x + Math.sin(a) * r, U.z + Math.cos(a) * r, 128 + i * 4, 9 + 4 * rnd()); }
+  for (let n = 0; n < 2000 && C.length < 44; n++) { const a = rnd() * TAU, d = 34 + 88 * rnd(), x = U.x + Math.sin(a) * d, z = U.z + Math.cos(a) * d, r = 6 + 10 * rnd() ** 1.6, y = 140 + 62 * rnd(); if (C.some(c => Math.hypot(c.x - x, c.z - z) < c.r + r + (Math.abs(c.home - y) < 16 ? 3 : -4))) continue; add(x, z, y, r); } }
+DRAFTS.push({ x: -392, z: 372, r: 9, y: 0, top: 176 });
+// The Doors: eight of them by the camp, and where each comes out. a: the way it faces.
+export const DOORS = []; { const ice = ICE.pts[2], ice2 = ICE.pts[5], put = (name, tint, near, there, a, high) => { const mk = (x, z, a, home) => { const y = home ? terrain(x, z) : high ?? terrain(x, z), d = { x, y, z, a, name, tint, home }; for (const s of [-1, 1]) cyl(x + Math.cos(a) * s * 2.5, z - Math.sin(a) * s * 2.5, 0.38, y - 1, y + 5.6); DOORS.push(d); return d; }; const p = mk(...near, Math.atan2(START.x - near[0], START.z - near[1]), true), q = mk(...there, a, false); p.to = q; q.to = p; };
   const flat = (x, z) => { let best = null, least = 1e9; for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const a = x + i * 2.5, b = z + j * 2.5, y = terrain(a, b), d = Math.hypot(...slopeAt(a, b)) * 20 + Math.hypot(i, j) * 0.5; if (y > 1.5 && d < least && !blocked(a, b, y + 0.3, y + 9, 5)) { least = d; best = [a, b]; } } return best ?? [x, z]; }, face = (p, q) => Math.atan2(q.x - p[0], q.z - p[1]);
   const at = ice, h = flat(HUSH.x - 52, HUSH.z + 62), r = flat(REEDS.x + 58, REEDS.z + 36), d = flat(-96, 356);
-  put('The Long Drop', 0x8fd8f0, [79, 262], [at[0], at[2]], Math.atan2(ice2[0] - at[0], ice2[2] - at[2])); put('The Drops', 0x3fb6a8, [87, 266], d, face(d, DROPS[0])); put('The Hush', 0x9a7fe0, [94, 272], h, face(h, HUSH)); put('The Reeds', 0xe0b040, [99, 280], r, face(r, REEDS)); }
-const odd = (x, z, pad = 0) => Math.hypot(x - HUSH.x, z - HUSH.z) < HUSH.r - 8 + pad || Math.hypot(x - REEDS.x, z - REEDS.z) < REEDS.r - 6 + pad || x < -60 && z < -120 && iceNear(x, z).d < 15 || DOORS.some(d => Math.hypot(x - d.x, z - d.z) < 8);   // where the wood keeps out
+  put('The Long Drop', 0x8fd8f0, [79, 262], [at[0], at[2]], Math.atan2(ice2[0] - at[0], ice2[2] - at[2])); put('The Drops', 0x3fb6a8, [87, 266], d, face(d, DROPS[0])); put('The Hush', 0x9a7fe0, [94, 272], h, face(h, HUSH)); put('The Reeds', 0xe0b040, [99, 280], r, face(r, REEDS));
+  const K = KETTLE, k = [K.x + Math.sin(K.gap) * 62, K.z + Math.cos(K.gap) * 62], n = flat(SALT.x - 30, SALT.z - 82); put('The Kettle', 0xf08a5a, [102, 290], k, face(k, K)); put('The Salt', 0xf3a0b8, [99, 300], n, face(n, SALT)); put('The Sun Machine', 0xe8b83c, [92, 308], [SUN.x + 18, SUN.z + 18], Math.PI * 1.25, 2); put('The Upstairs', 0xdfe8ff, [82, 313], [UPSTAIRS.x + 11, UPSTAIRS.z + 9], Math.atan2(-19, -15), UPSTAIRS.y); }
+const odd = (x, z, pad = 0) => Math.hypot(x - HUSH.x, z - HUSH.z) < HUSH.r - 8 + pad || Math.hypot(x - REEDS.x, z - REEDS.z) < REEDS.r - 6 + pad || Math.hypot(x - KETTLE.x, z - KETTLE.z) < KETTLE.r + pad || Math.hypot(x - SALT.x, z - SALT.z) < SALT.r + 8 + pad || x < -60 && z < -120 && iceNear(x, z).d < 15 || DOORS.some(d => Math.hypot(x - d.x, z - d.z) < 8);   // where the wood keeps out
 
 // ---- Trees, rocks, mushrooms ----
 export const trees = [], rocks = [], shrooms = [];
