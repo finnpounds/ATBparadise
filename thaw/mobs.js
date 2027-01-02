@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { groundAt, floorAt, terrain, blocked, cast, addSolid, clamp, wrap, drop } from './planet.js';
 import { PARTS, harvester } from './mobshapes.js';
 import { PACK, PACK_KIND, createPack } from './pack.js';
+import { CREW, CREW_KIND, createCrew } from './crew.js';
 import { PIECES, PIECE, createProbes } from './probes.js';
 import { createHen } from './actors.js';
 
@@ -24,23 +25,23 @@ export const KIND = {
   parasol: { hp: 120, r: 1.1, mid: 1.5, tall: 3.4, embers: 14, walks: true, sight: 60, most: 8 },
   tumbler: { hp: 125, r: 1.35, mid: 1.3, tall: 2.6, embers: 9, walks: true, sight: 62, most: 16 },
   auger: { hp: 88, r: 1.0, mid: 1.1, tall: 2.4, embers: 9, walks: true, sight: 56, most: 16 },
-  ...PACK_KIND, ...PIECE,                                          // the rest of them, in pack.js, and the pieces of probes, in probes.js
+  ...PACK_KIND, ...CREW_KIND, ...PIECE,                            // the rest of them, in pack.js and crew.js, and the pieces of probes, in probes.js
 };
 export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, felled, pull, note, met }) {
   const list = [], falling = [], draws = {}, dummy = new THREE.Object3D(), root = new THREE.Matrix4(), part = new THREE.Matrix4(), out = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), tint = new THREE.Color(); const DOME = 7.5; let clock = 0, gap = 0, grade = 1;
-  const TWICE = new Set(['leg', 'arm']), SHAPES = { ...PARTS, ...PACK, ...PIECES };
-  for (const k in SHAPES) { draws[k] = {}; for (const [name, g] of Object.entries(SHAPES[k]())) { const m = new THREE.InstancedMesh(g, name === 'dome' ? new THREE.MeshBasicMaterial({ color: 0x8fe8ff, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), KIND[k].most * (TWICE.has(name) ? 2 : 1)); m.setColorAt(0, tint.set(0xffffff)); m.frustumCulled = false; m.castShadow = name !== 'dome'; m.count = 0; scene.add(m); draws[k][name] = m; } }
+  const TWICE = new Set(['leg', 'arm']), SHAPES = { ...PARTS, ...PACK, ...CREW, ...PIECES };
+  for (const k in SHAPES) { draws[k] = {}; for (const [name, g] of Object.entries(SHAPES[k]())) { const m = new THREE.InstancedMesh(g, name === 'dome' ? new THREE.MeshBasicMaterial({ color: 0x8fe8ff, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), KIND[k].many?.[name] ?? KIND[k].most * (TWICE.has(name) ? 2 : 1)); m.setColorAt(0, tint.set(0xffffff)); m.frustumCulled = false; m.castShadow = name !== 'dome'; m.count = 0; scene.add(m); draws[k][name] = m; } }
   const middle = r => r.site ? r.P.middle(r) : [r.x, r.y + r.mid, r.z];
   const eyeOf = r => r.P.eye(r);
   function touches(r, x, y, z, more) {
     if (r.site) { const m = r.P.middle(r), d = Math.hypot(x - m[0], (y - m[1]) / (r.P.squash ?? 1), z - m[2]); return d < r.r + more; }
-    if (r.under) return false; const [mx, my, mz] = middle(r); return Math.hypot(x - mx, (y - my) * (r.kind === 'strider' || r.kind === 'brute' || r.kind === 'auditor' ? 0.7 : 1), z - mz) < r.r + more;
+    if (r.under && !r.sly) return false; const [mx, my, mz] = middle(r); return Math.hypot(x - mx, (y - my) * (r.kind === 'strider' || r.kind === 'brute' || r.kind === 'auditor' ? 0.7 : 1), z - mz) < r.r + more;
   }
   const count = k => list.reduce((n, r) => n + (r.kind === k), 0), moving = () => list.filter(r => !r.site);
   function add(kind, x, y, z, more) {
     const K = KIND[kind]; if (count(kind) >= K.most) return null;
     const r = { kind, x, y, z, vx: 0, vy: 0, vz: 0, heading: rnd(-3, 3), hp: K.hp, full: K.hp, was: K.hp, t: rnd(0, 9), wait: rnd(0.6, 2), flash: 0, stun: 0, toss: false, spin: 0, tip: 0, born: 0.35, alive: true, r: K.r, mid: K.mid, tall: K.tall, walks: !!K.walks, big: !!K.big, sight: K.sight, mad: false, turnTo: rnd(-3, 3), way: Math.random() < 0.5 ? 1 : -1, k: rnd(0.92, 1.12), home: [x, y, z], step: rnd(0, 6), shield: kind === 'warden', ...more };
-    if (r.senior) { r.k = 1.5; r.hp *= 3.4; r.r *= 1.35; r.mid *= 1.45; r.tall *= 1.45; } r.hp = r.full = r.was = Math.round(r.hp * grade); list.push(r); pack.GREW[kind]?.(r); return r;
+    if (r.senior) { r.k = 1.5; r.hp *= 3.4; r.r *= 1.35; r.mid *= 1.45; r.tall *= 1.45; } r.hp = r.full = r.was = Math.round(r.hp * grade); list.push(r); (pack.GREW[kind] ?? crew.GREW[kind])?.(r); return r;
   }
   const gone = r => { r.alive = false; const i = list.indexOf(r); if (i >= 0) list.splice(i, 1); };
 
@@ -48,13 +49,13 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
   // Returns { did, crit, dead, no }.
   const NO = { did: 0, no: true };
   function hit(r, dmg, away, { big = false, sharp = false, at = null, quiet = false, how = 'shot', critMore = 1, head = false } = {}) {
-    if (!r.alive || r.under) return NO; if (r.state === 'shut') { sound.play('ding', r, 0.5); return NO; }
+    if (!r.alive || r.under && !r.sly) return NO; if (crew.STOP[r.kind]?.(r, dmg, away, { big, sharp })) return NO; if (r.state === 'shut') { sound.play('ding', r, 0.5); return NO; }
     if (r.site) { const k = r.P.armour?.(r) ?? 1; if (!k) { r.dinged = 1; r.mad = true; sound.play('ding', r, 0.6); if (at) fx.glow(...at, 0.7, 0x8fe8ff, 0.12); if (clock > (r.told ?? 0)) { r.told = clock + 7; note('Nothing gets through that', 'Break the pylons first'); } return NO; } dmg *= k; }
-    const hide = pack.HIDE[r.kind]?.(r, away, big) ?? 1; if (hide < 0.2) sound.play('ding', r, 0.7); dmg *= hide;
+    const hide = HIDE[r.kind]?.(r, away, big) ?? 1; if (hide < 0.2) sound.play('ding', r, 0.7); dmg *= hide;
     if (r.shield && !r.stun && !big && !sharp && away && away[0] * Math.sin(r.heading) + away[2] * Math.cos(r.heading) < 0) { r.knock = 1; r.mad = true; sound.play('ding', r, 0.7); if (at) fx.glow(...at, 0.35, 0xbfefff, 0.1); r.block = (r.block ?? 160) - dmg; if (r.block <= 0) { r.shield = false; r.stun = 1; const [x, y, z] = middle(r); fx.scrap(x, y, z, 10, 8, [0xf6f3ec, 0x8fd8ea, 0xf2702b]); sound.play('clang', r); } return NO; }
     // Under a parasol, and you are not: hardly anything gets through.
     if (!r.site && r.kind !== 'parasol' && how !== 'burn') { const p = roof(r); if (p) { dmg *= 0.12; r.dull = true; sound.play('ding', r, 0.5); fx.ring(p.x, p.y + 1.2, p.z, DOME, 0x8fe8ff, 0.25); } }
-    let crit = false; if (at) { if (r.site) { const [ex, ey, ez] = eyeOf(r); crit = Math.hypot(at[0] - ex, at[1] - ey, at[2] - ez) < 2.9 * r.k; } else if (r.kind === 'paver') crit = hide > 1; else crit = r.stun > 0 || r.toss || (sharp || head) && at[1] > r.y + r.tall * 0.62; }
+    let crit = false; if (at) { if (r.site) { const [ex, ey, ez] = eyeOf(r); crit = Math.hypot(at[0] - ex, at[1] - ey, at[2] - ez) < 2.9 * r.k; } else if (r.kind === 'paver') crit = hide > 1; else crit = hide > 1 || r.stun > 0 || r.toss || (sharp || head) && at[1] > r.y + r.tall * 0.62; }
     if (crit) dmg *= (r.site || sharp || head ? 2 : 1.5) * critMore; const did = Math.min(dmg, r.hp); r.hp -= dmg; r.flash = 1; r.hurtT = 0; r.mad = true; r.calm = 0;
     if (away && !r.site) { const m = r.big ? 0.12 : r.walks ? 0.55 : 0.9; r.vx += away[0] * m; r.vy += Math.max(0, away[1]) * m; r.vz += away[2] * m; if (big && !r.big && (r.walks || r.kind === 'drone')) { r.toss = true; r.spin = rnd(-9, 9); r.y += 0.1; r.stun = Math.max(r.stun, 0.25); } }
     if (!quiet) { const [x, y, z] = at ?? middle(r); bars.num(r, x, r.site ? y + 1 : r.y + r.tall, z, dmg, crit); }
@@ -68,9 +69,9 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
   }
   function boom(x, y, z, size = 1) { fx.glow(x, y, z, 2.4 * size, 0xffb45a, 0.3); fx.glow(x, y, z, 1.2 * size, 0xfff3d0, 0.14); fx.puff(x, y, z, Math.round(7 * size), 0.6 * size, 0xf1e6d6, 4 * size); fx.ring(x, y, z, 3.4 * size, 0xffd9a0, 0.35); }
   function kill(r, how = 'shot') {
-    if (!r.alive) return; const [x, y, z] = middle(r); gone(r); pack.GONE[r.kind]?.(r, how); if (r.of?.alive && how !== 'end') r.of.P.lost?.(r.of, r); if (r.site) { topple(r); dead(r, how); return; }
+    if (!r.alive) return; const [x, y, z] = middle(r); gone(r); (pack.GONE[r.kind] ?? crew.GONE[r.kind])?.(r, how); crew.fell(r, how); if (r.of?.alive && how !== 'end') r.of.P.lost?.(r.of, r); if (r.site) { topple(r); dead(r, how); return; }
     if (how === 'hen') { fx.puff(x, y, z, 12, 0.6, 0xfff6e2, 4); fx.petals(x, y, z, 12, 5); fx.bolts(x, y, z, KIND[r.kind].embers); dead(r, how); return; }
-    const size = ({ mite: 0.6, popper: 1, drone: 0.8, strider: 1.1, warden: 1.2, brute: 2.6, kite: 1.4, tanker: 4, auditor: 1, mender: 0.9, parasol: 1.4, tumbler: 1.2, auger: 1, hound: 0.8, nester: r.gen ? 0.9 : 1.4, purser: 1.5, sower: 1.3, bobber: 0.7, paver: 3, serpent: 0.9, drum: 2.6, pylon: 2, anchor: 2, knee: 1.8, pod: 2 }[r.kind] ?? 1) * (r.senior ? 1.7 : 1); boom(x, y, z, size); fx.scrap(x, y, z, Math.round(8 + 9 * size), 6 + 3 * size); fx.bolts(x, y, z, KIND[r.kind].embers * (r.senior ? 3 : 1)); sound.play(r.big || r.senior ? 'bigboom' : r.kind === 'mite' ? 'pow' : 'boom', r); dead(r, how);
+    const size = ({ mite: 0.6, popper: 1, drone: 0.8, strider: 1.1, warden: 1.2, brute: 2.6, kite: 1.4, tanker: 4, auditor: 1, mender: 0.9, parasol: 1.4, tumbler: 1.2, auger: 1, hound: 0.8, nester: r.gen ? 0.9 : 1.4, purser: 1.5, sower: 1.3, bobber: 0.7, paver: 3, serpent: 0.9, drum: 2.6, pylon: 2, anchor: 2, knee: 1.8, pod: 2 }[r.kind] ?? KIND[r.kind].size ?? 1) * (r.senior ? 1.7 : 1); boom(x, y, z, size); fx.scrap(x, y, z, Math.round(8 + 9 * size), 6 + 3 * size); fx.bolts(x, y, z, KIND[r.kind].embers * (r.senior ? 3 : 1)); sound.play(r.big || r.senior ? 'bigboom' : r.kind === 'mite' ? 'pow' : 'boom', r); dead(r, how);
     if (r.kind === 'popper' || r.kind === 'bobber' || r.kind === 'tanker') bursts.push({ x, y, z, t: 0.09, R: r.kind === 'tanker' ? 15 : 6.5, dmg: r.kind === 'tanker' ? 260 : 75 });
   }
   const bursts = [];                                               // blasts that go a moment later, so a string of them ripples
@@ -178,7 +179,7 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
     },
   });
 
-  const T = { scene, fx, sound, shots, hurt, pull, note, list, shoot, lob, turn, go, stroll, slot, sees, add, kill, boom, blast, middle, eyeOf, drop: gone, get clock() { return clock; }, fight: (...a) => fight(...a), touchdown: (...a) => touchdown(...a), trail: (...a) => trail(...a) }, pack = createPack(T), kinds = createProbes(T); Object.assign(DO, pack.DO); const AFLOAT = new Set(['kite', 'sower', 'bobber', 'serpent']);
+  const T = { scene, fx, sound, shots, hurt, pull, note, list, shoot, lob, turn, go, stroll, slot, sees, add, kill, boom, blast, middle, eyeOf, drop: gone, get clock() { return clock; }, fight: (...a) => fight(...a), touchdown: (...a) => touchdown(...a), trail: (...a) => trail(...a) }, pack = createPack(T), crew = createCrew(T), kinds = createProbes(T); Object.assign(DO, pack.DO, crew.DO); const HIDE = { ...pack.HIDE, ...crew.HIDE }, AFLOAT = new Set(['kite', 'sower', 'bobber', 'serpent', 'jouster', 'starling', 'totem']);   // these go on even when stunned
 
   // ---- The probes themselves ---- this one is the harvester; the other kinds are in probes.js and answer to the same names.
   // They come down out of the sky, turn the water black, and sit there drinking. The eye is the soft part.
@@ -231,7 +232,7 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
     if (r.state === 'leap' && r.toss && you.alive && Math.hypot(you.x - r.x, you.y + 0.8 - r.y, you.z - r.z) < 1.35 + you.wide * 0.5) { r.state = null; r.wait = 1; hurt(r.dmg ?? 8, r.vx * 0.4, 3, r.vz * 0.4); r.vx *= -0.4; r.vz *= -0.4; r.vy = 4; }
   }
   function update(dt, you) {
-    near = you; clock += dt; kinds.ripple(dt, you); gap = Math.max(0, gap - dt); henhouse(dt, you); collapse(dt, you);
+    near = you; clock += dt; kinds.ripple(dt, you); crew.step(dt, you); gap = Math.max(0, gap - dt); henhouse(dt, you); collapse(dt, you);
     for (let i = bursts.length; i--;) { const b = bursts[i]; if ((b.t -= dt) > 0) continue; bursts.splice(i, 1); fx.ring(b.x, b.y, b.z, b.R, 0xffc46b, 0.35); blast(b.x, b.y, b.z, b.R, b.dmg); }
     for (const r of [...list]) {
       if (!r.alive) continue; const d = Math.hypot(you.x - r.x, you.y - r.y, you.z - r.z); r.d = d; r.flash = Math.max(0, r.flash - dt * 8); r.was += (Math.max(0, r.hp) - r.was) * Math.min(1, 4 * dt); r.hurtT = (r.hurtT ?? 9) + dt; r.kick = Math.max(0, (r.kick ?? 0) - 9 * dt);
@@ -242,12 +243,12 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
       if (r.burn > 0) { r.burn -= dt; r.burnN = (r.burnN ?? 0) - dt; if (Math.random() < 16 * dt) { const [x, y, z] = middle(r); fx.glow(x + rnd(-0.6, 0.6), y + rnd(-0.4, 0.9), z + rnd(-0.6, 0.6), rnd(0.3, 0.7), Math.random() < 0.5 ? 0xff7a3c : 0xffc46b, 0.3); } if (r.burnN <= 0) { r.burnN = 0.4; hit(r, r.burnBy * 0.8, null, { how: 'burn' }); if (!r.alive) continue; if (r.catches) for (const o of list) if (o !== r && !o.site && !(o.burn > 0) && Math.hypot(o.x - r.x, o.y - r.y, o.z - r.z) < 4.5) { o.burn = 2.4; o.burnBy = r.burnBy; } } } r.cold = Math.max(0, (r.cold ?? 0) - dt);
       const h = r.cold > 0 ? dt * 0.45 : dt; if (!r.stun || AFLOAT.has(r.kind)) DO[r.kind](r, h, you, d, Math.atan2(you.x - r.x, you.z - r.z)); if (!r.alive) continue; body(r, h, you); if (!r.alive) continue; if (r.toss) r.tip += r.spin * dt; const v = Math.hypot(r.vx, r.vz); r.step += v * dt * (r.kind === 'mite' ? 1.6 : 1); if (r.y < -80) gone(r);
     }
-    const n = list.length; for (let i = 0; i < n; i++) { const a = list[i]; if (a.site || !a.walks || a.d > 90) continue; for (let j = i + 1; j < n; j++) { const b = list[j]; if (b.site || !b.walks) continue; const x = a.x - b.x, z = a.z - b.z, w = (a.r + b.r) * 0.85; if (Math.abs(x) > w || Math.abs(z) > w || Math.abs(a.y - b.y) > 2) continue; const l = Math.hypot(x, z); if (l < w && l > 0.01) { const p = (w - l) * 0.3, m = a.big ? 0 : b.big ? 2 : 1; a.x += x / l * p * m; a.z += z / l * p * m; b.x -= x / l * p * (2 - m); b.z -= z / l * p * (2 - m); } } }
+    const n = list.length; for (let i = 0; i < n; i++) { const a = list[i]; if (a.site || !a.walks || a.rides || a.d > 90) continue; for (let j = i + 1; j < n; j++) { const b = list[j]; if (b.site || !b.walks || b.rides) continue; const x = a.x - b.x, z = a.z - b.z, w = (a.r + b.r) * 0.85; if (Math.abs(x) > w || Math.abs(z) > w || Math.abs(a.y - b.y) > 2) continue; const l = Math.hypot(x, z); if (l < w && l > 0.01) { const p = (w - l) * 0.3, m = a.big ? 0 : b.big ? 2 : 1; a.x += x / l * p * m; a.z += z / l * p * m; b.x -= x / l * p * (2 - m); b.z -= z / l * p * (2 - m); } } }
   }
 
   // ---- As drawn ----
   let here = null; const N = {};
-  function put(kind, name, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { const m = draws[kind][name], key = kind + name, i = N[key] ?? 0; if (i >= m.instanceMatrix.count) return; N[key] = i + 1; part.compose(p3.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), s3.set(1, 1, 1)); m.setMatrixAt(i, out.multiplyMatrices(root, part)); m.setColorAt(i, tint); }
+  function put(kind, name, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, wide = 1, deep = 1) { const m = draws[kind][name], key = kind + name, i = N[key] ?? 0; if (i >= m.instanceMatrix.count) return; N[key] = i + 1; part.compose(p3.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), s3.set(wide, wide, deep)); m.setMatrixAt(i, out.multiplyMatrices(root, part)); m.setColorAt(i, tint); }
   const LOOK = {
     mite(r) { const a = 0.35 * Math.sin(r.step * 4), up = r.state === 'crouch' ? -0.12 : 0.03 * Math.abs(Math.sin(r.step * 4)); put('mite', 'body', 0, up); put('mite', 'legA', 0, 0, 0, 0, a, 0); put('mite', 'legB', 0, 0, 0, 0, -a, 0); },
     popper(r) { put('popper', 'body', 0, 0.62, 0, r.step * 1.6); },
@@ -263,7 +264,8 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
     auger(r) { const m = r.burst ? 1 : 0.4; put('auger', 'body', 0, 0, 0, 0.08 * Math.sin(r.t * 3), r.under || r.dug ? r.t * 14 : 0, 0); put('auger', 'head', 0, 1.9, -0.15 * r.kick, 0.1 * m * Math.sin(r.t * 4)); },
     tanker(r) { put('tanker', 'body', 0, 0, 0, 0.03 * Math.sin(r.t * 0.7), 0, 0.05 * Math.sin(r.t * 0.5)); },
   };
-  for (const k in pack.LOOK) LOOK[k] = r => pack.LOOK[k](r, put); for (const k in kinds.LOOK) LOOK[k] = r => kinds.LOOK[k](r, put);
+  const at = (x, y, z, heading, across = 1, high = across) => { tint.setRGB(1, 1, 1); root.compose(p3.set(x, y, z), q.setFromEuler(e.set(0, heading, 0, 'YXZ')), s3.set(across, high, across)); };
+  for (const k in crew.LOOK) LOOK[k] = r => crew.LOOK[k](r, put); for (const k in pack.LOOK) LOOK[k] = r => pack.LOOK[k](r, put); for (const k in kinds.LOOK) LOOK[k] = r => kinds.LOOK[k](r, put);
   function draw(dt, eye) {
     for (const k in N) N[k] = 0; bars.begin();
     for (const r of list) {
@@ -272,7 +274,7 @@ export function createMobs({ scene, fx, bars, sound, shots, hurt, dead, landed, 
       e.set(r.walks && !r.stun && !r.toss ? 0 : r.toss ? r.tip * 0.6 : 0, r.heading, r.toss ? r.tip : r.stun && r.kind !== 'kite' ? 0.3 * Math.sin(r.t * 9) : 0, 'YXZ'); root.compose(p3.set(r.x, r.y + (r.toss && r.walks ? r.mid * 0.2 : 0) - (r.dug ?? 0) * 2.7 * r.k, r.z), q.setFromEuler(e), s3.set(s * (1 + 0.1 * f), s * (1 - 0.1 * f), s)); LOOK[r.kind](r);
       if (r.of ? r.d < 130 && r.state !== 'shut' : r.hp < r.full && r.d < (r.big ? 260 : 90) && r.hurtT < (r.big ? 30 : 6)) bars.bar(r.x, r.y + (r.kind === 'tanker' ? 5 : r.tall + 0.6), r.z, clamp(r.hp / r.full, 0, 1), clamp(r.was / r.full, 0, 1), r.of ? 3.2 * r.k : r.big ? 4.2 : r.r * 1.5 + 0.5, r.senior ? 0xff5ad0 : r.big ? 0xff7a3c : 0xffb43c);
     }
-    for (const k in draws) for (const name in draws[k]) { const m = draws[k][name]; m.count = N[k + name] ?? 0; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } } bars.end(dt);
+    crew.scene(at, put); for (const k in draws) for (const name in draws[k]) { const m = draws[k][name]; m.count = N[k + name] ?? 0; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } } bars.end(dt);
   }
   // Where it is on the screen: the picture bends down with distance.
   const seenAt = (r, eye) => { const [x, y, z] = middle(r); return [x, y - drop(Math.hypot(x - eye.x, z - eye.z)), z]; };
