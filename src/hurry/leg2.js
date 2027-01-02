@@ -44,20 +44,20 @@ export const choices = picks => { const q = BUILD[picks.length]; if (!q) return 
 
 // ---- What your friends brought out for the second leg ----
 export const BIKES2 = {
-  Bix: { build: rig({ frame: 'w-festa', tyres: 'vittoria-terreno-dry-tan', bars: 'nitto-noodle', saddle: 'nonna-domenica-saddle', cargo: 'none' }),
-    say: 'It’s from 1958. It’s older than my dad and it’s faster than my dad.', lend: 'Hold it by the bottom. It likes to be told.', note: 'An old Italian racer with dropped bars' },
-  Hetty: { build: rig({ frame: 'w-paper-route', tyres: 'schwalbe-fat-frank', bars: 'swann-promenade-bar', saddle: 'brooks-b67', cargo: 'wald-137', bell: 'swann-lid-bell' }),
-    say: 'Somebody threw four hundred thousand newspapers off this.', lend: 'If you see a porch, it’ll want to turn.', note: 'A paper route bike. The basket has opinions' },
+  Hank: { build: rig({ frame: 'w-festa', tyres: 'vittoria-terreno-dry-tan', bars: 'nitto-noodle', saddle: 'nonna-domenica-saddle', cargo: 'none' }),
+    say: 'It’s from 1958. Should I be riding it? I’m riding it.', lend: 'Hold the top of the bars. No, the bottom.', note: 'An old Italian racer with dropped bars' },
+  Pinion: { build: rig({ frame: 'w-paper-route', tyres: 'schwalbe-fat-frank', bars: 'swann-promenade-bar', saddle: 'brooks-b67', cargo: 'wald-137', bell: 'swann-lid-bell' }),
+    say: 'It used to deliver papers.', lend: 'It turns at porches. Let it.', note: 'A paper route bike. The basket has opinions' },
 };
 export const ARVID = { say: 'You built it. You tell me.', lend: 'Nope. Well. Go on, then.', note: 'The one you built' };
 
 // ---- The night in Tunnel No. 3, and the morning over Monte Cassetta ----
-export const CAMP2 = { x: -219, z: 190.5, tents: [], beds: [[21, -2.9, 1.57], [24, -3, 1.5], [21.5, -7, 1.6]], seats: { Bix: [-1.9, 0.4], Hetty: [0.5, 1.9], Arvid: [1.9, 0.2] }, bikes: [[-4.4, -1.4, 1.3], [-7, -1, 1.7], [-9.6, -1.2, 1.2]] };
-export const MORNING2 = { x: 540, z: -672, a: -Math.PI / 2, start: { x: 545, z: -672, heading: -Math.PI / 2 }, tents: [], beds: [[9.5, -1.7, 1.57], [10.5, 1.7, 1.5]], stand: { Bix: [-6, -5], Hetty: [-7, 3.6], Arvid: [-3.2, 5.6] } };
+export const CAMP2 = { x: -219, z: 190.5, tents: [], beds: [[21, -2.9, 1.57], [24, -3, 1.5], [21.5, -7, 1.6]], seats: { Hank: [-1.9, 0.4], Pinion: [0.5, 1.9], Arvid: [1.9, 0.2] }, bikes: [[-4.4, -1.4, 1.3], [-7, -1, 1.7], [-9.6, -1.2, 1.2]] };
+export const MORNING2 = { x: 540, z: -672, a: -Math.PI / 2, start: { x: 545, z: -672, heading: -Math.PI / 2 }, tents: [], beds: [[9.5, -1.7, 1.57], [10.5, 1.7, 1.5]], stand: { Hank: [-6, -5], Pinion: [-7, 3.6], Arvid: [-3.2, 5.6] } };
 export const DOWN2 = [[531, -672], [136, -834], [-170, -238], [-84, -181]], ENDS2 = { x: -84, z: -181 }, ARRIVED2 = [[-78, -176.6], [-75.4, -177], [-72.6, -176.4]];
 export const DOWN2_SAID = [
-  ['Hetty', 'This isn’t the end we went in.'], ['Bix', 'It’s warm. Why’s it warm?'], ['Bix', 'The road’s white.'], ['Hetty', 'Everybody comes here to get dusty. They frame the shirt.'],
-  ['Arvid', 'I haven’t stopped smiling. My face hurts.', 'arvid'], ['Bix', 'Is that the sea?'], ['Hetty', 'That’s the town. On the hill. They’re always on the hill.'], ['Bix', 'So it’s down, and then it’s up.'], ['Hetty', 'That’s where the coffee is.'],
+  ['Pinion', 'This isn’t the end we went in.'], ['Hank', 'It’s warm. Why’s it warm?'], ['Hank', 'The road’s white.'], ['Pinion', 'Everybody comes here to get dusty. They frame the shirt.'],
+  ['Arvid', 'I haven’t stopped smiling. My face hurts.', 'arvid'], ['Hank', 'Is that the sea?'], ['Pinion', 'That’s the town. On the hill.'], ['Hank', 'So it’s down, and then it’s up. Or round?'], ['Pinion', 'Up. That’s where the coffee is.'],
 ];
 
 // Where a job wants you now, and how far along it is: { x, z, progress, goal }.

@@ -1,4 +1,4 @@
-// Draws show.js: Bix or Hetty on the trail with a trick, on the rides down and when they come by, and beside you the first time you pick up a hobby (No Hurry, ?hurry only).
+// Draws show.js: Hank or Pinion on the trail with a trick, on the rides down and when they come by, and beside you the first time you pick up a hobby (No Hurry, ?hurry only).
 import * as world from '../world.js';
 import * as rides from '../rides.js';
 import { fuse, buildBike, disposeBike } from '../bikeMesh.js';

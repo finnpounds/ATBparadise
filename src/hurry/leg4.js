@@ -50,21 +50,21 @@ export const forksFor = build => { const all = PARTS.fork.filter(p => p.id !== '
 
 // ---- What your friends brought out for the fourth leg ----
 export const BIKES4 = {
-  Bix: { build: rig({ frame: 'klein-attitude-91', tyres: 'panaracer-fire-xc', bars: 'answer-hyperlite', saddle: 'selle-san-marco-rolls', cargo: 'none' }),
-    say: 'It’s all the colors at once. I can’t look at it before breakfast.', lend: 'Look where you’re going. Don’t look at the paint.', note: 'Very fast, and very bright' },
-  Hetty: { build: rig({ frame: 'rivendell-wolbis-slugstone', tyres: 'schwalbe-fat-frank', bars: 'tsuru-moon-viewing-bar', saddle: 'brooks-b67', cargo: 'wald-137', bell: 'swann-lid-bell' }),
-    say: 'It’s so long it arrives twice.', lend: 'Start turning now, for later.', note: 'The longest bike either of you has seen' },
+  Hank: { build: rig({ frame: 'klein-attitude-91', tyres: 'panaracer-fire-xc', bars: 'answer-hyperlite', saddle: 'selle-san-marco-rolls', cargo: 'none' }),
+    say: 'I couldn’t pick a color, so I got all of them.', lend: 'Look where you’re going. Don’t look at the paint.', note: 'Very fast, and very bright' },
+  Pinion: { build: rig({ frame: 'rivendell-wolbis-slugstone', tyres: 'schwalbe-fat-frank', bars: 'tsuru-moon-viewing-bar', saddle: 'brooks-b67', cargo: 'wald-137', bell: 'swann-lid-bell' }),
+    say: 'It’s long.', lend: 'Start turning now.', note: 'The longest bike either of you has seen' },
 };
 
 // ---- The night by the lagoon on Tallstem, under the lighthouse, and the seaplane somebody has tied up there (sea.js) ----
-export const CAMP4 = { x: -620, z: -627, tents: [], seats: { Bix: [-1.9, 0.4], Hetty: [0.4, -1.9], Arvid: [-1.3, -1.7] }, bikes: [[-4.2, 1.4, 1.2], [-4.7, 3.6, 1.5], [-3.2, 5.4, 0.9]], beds: [[4.4, 2.6, 0.3], [6, 1.6, 0.5]] };
+export const CAMP4 = { x: -620, z: -627, tents: [], seats: { Hank: [-1.9, 0.4], Pinion: [0.4, -1.9], Arvid: [-1.3, -1.7] }, bikes: [[-4.2, 1.4, 1.2], [-4.7, 3.6, 1.5], [-3.2, 5.4, 0.9]], beds: [[4.4, 2.6, 0.3], [6, 1.6, 0.5]] };
 export const PLANE = { x: -616, z: -649, heading: 3.5 }, BANK = { x: -618.5, z: -640.5 }, OUT = { x: -600, z: -930 };
 export const NOTE = 'A note on the propeller: “Back Thursday. Please don’t.”', LEFT = 'borrowed it.|back Thursday.';
-export const OVER_TREES = [['Bix', 'We’re stealing a plane!'], ['Hetty', 'Borrowing.'], ['Bix', 'We’re borrowing a plane!'], ['Hetty', 'There’s the big trees. They’re still big.'], ['Bix', 'Go under the clouds! Go over the clouds!'], ['Hetty', 'Out to sea, when you’re ready. No hurry.']];
+export const OVER_TREES = [['Hank', 'Are we stealing a plane?'], ['Pinion', 'Borrowing.'], ['Hank', 'Is borrowing all right?'], ['Pinion', 'There’s the big trees. Still big.'], ['Hank', 'Go under the clouds! No, over! Under!'], ['Pinion', 'Out to sea, when you’re ready. No hurry.']];
 export const CLOUD = 'It’s a big cloud. It goes on for a while.';
 // Loch Ring: in from the sea at its far corner, over the hills and the loch, and down by Kilbrae's beach.
 export const SKY = { x: 820, z: -860, y: 165 }, WATER = { x: -480, z: 90, heading: 4.9 };
-export const FLY_SAID = [['Bix', 'Land!'], ['Hetty', 'Not yet.'], ['Bix', 'No, I mean there’s land.'], ['Arvid', 'That’s good grass. That’s wet, good grass.', 'arvid'], ['Bix', 'Has that lake got a monster?'], ['Hetty', 'It’s a loch. It’s on the mugs.'], ['Hetty', 'That’s Kilbrae, by the beach. Anywhere wet will do.']];
+export const FLY_SAID = [['Hank', 'Land!'], ['Pinion', 'Not yet.'], ['Hank', 'No, I mean there’s land.'], ['Arvid', 'That’s good grass. That’s wet, good grass.', 'arvid'], ['Hank', 'Has that lake got a monster?'], ['Pinion', 'It’s a loch. It’s on the mugs.'], ['Pinion', 'That’s Kilbrae, by the beach. Anywhere wet will do.']];
 export const DOWN4 = [[-70, -66], [-474, 56]], ENDS4 = { x: -474, z: 56 }, ARRIVED4 = [[-478, 61.5], [-474.4, 62], [-470.8, 61.5]];
 
 // ---- Two more bikes left in the woods ----

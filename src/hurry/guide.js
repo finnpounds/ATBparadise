@@ -1,5 +1,5 @@
 // No Hurry's shops, found out about without going to them (Finn, 2027-01-01: "maybe like just more like interface for like discovering shops and like knowing what the shops specialize in and looking at their part ... a little more guiding, but
-// like you're also free to just explore"): what each is good for in a few words, who has what for the bike you have, and what Bix or Hetty would say about it. Nothing here is a job, and nothing waits for it.
+// like you're also free to just explore"): what each is good for in a few words, who has what for the bike you have, and what Hank or Pinion would say about it. Nothing here is a job, and nothing waits for it.
 // Rules and words only, no page: ../shopguide.js draws it, main.js puts it on the map. Every word is Claude's. docs/no-hurry.md.
 import { WORKSHOPS } from '../world.js';
 import { PARTS, SLOTS, resolve, why } from '../catalogue.js';
@@ -57,12 +57,12 @@ export const shelfName = s => SHELF[s] ?? SLOTS[s] ?? s;
 // What your bike could do with, and what is said of it. want(part, bike): whether a part on a shelf would be that; the shop with most of them that go on your bike is the one they name.
 const width = p => Math.max(0, ...Object.values(p?.fit ?? {}).map(q => q[1]));
 const WANTS = [
-  { id: 'brakes', slots: ['brakes'], if: b => b.brakes.id === 'none', want: () => true, Bix: 'You stop with your feet! {shop} has brakes.', Hetty: 'You’ll want a brake before you want a hill. {shop}.' },
-  { id: 'gears', slots: ['cassette', 'rearMech'], any: true, if: b => b.cassette.cogs.length < 2, want: p => p.id !== 'none' && (p.cogs?.length ?? 2) > 1, Bix: 'One gear! Try {shop}. They have loads of gears.', Hetty: 'One gear is fine until it goes up. {shop} has more.' },
-  { id: 'tires', slots: ['tyres'], if: b => width(b.tyres) < 42, want: (p, b) => width(p) > width(b.tyres) + 3, Bix: 'Those tires are skinny! {shop} has {n} fatter ones that’ll fit.', Hetty: 'Your tires are thin for gravel. {shop} has {n} wider that go on.' },
-  { id: 'rack', slots: ['cargo', 'rack'], if: b => [b.rack, b.cargo].every(q => !q || q.id === 'none'), want: () => true, Bix: 'Where do your sandwiches go? {shop} has racks.', Hetty: 'You’ve nowhere to put anything. {shop} has racks and bags.' },
-  { id: 'light', slots: ['light'], if: b => !b.light || b.light.id === 'none', want: () => true, Bix: 'It gets dark! Every day! {shop} has lights.', Hetty: 'You’ve no light. {shop} has a few.' },
-  { id: 'saddle', slots: ['saddle'], if: b => (b.saddle.comfort ?? 9) < 6, want: (p, b) => (p.comfort ?? 0) > (b.saddle.comfort ?? 0) + 1, Bix: 'You keep standing up. Is it the saddle? {shop} has {n} softer.', Hetty: 'That saddle looks sore. {shop} has {n} kinder ones.' },
+  { id: 'brakes', slots: ['brakes'], if: b => b.brakes.id === 'none', want: () => true, Hank: 'You stop with your feet? I’d worry about that. {shop} has brakes.', Pinion: 'Get brakes. {shop}.' },
+  { id: 'gears', slots: ['cassette', 'rearMech'], any: true, if: b => b.cassette.cogs.length < 2, want: p => p.id !== 'none' && (p.cogs?.length ?? 2) > 1, Hank: 'One gear? I’d miss the others. {shop} has loads.', Pinion: 'Get more gears. {shop}.' },
+  { id: 'tires', slots: ['tyres'], if: b => width(b.tyres) < 42, want: (p, b) => width(p) > width(b.tyres) + 3, Hank: 'Are those tires wide enough? I’d go wider. {shop} has {n} that’ll fit.', Pinion: 'Fatter tires. {shop} has {n}.' },
+  { id: 'rack', slots: ['cargo', 'rack'], if: b => [b.rack, b.cargo].every(q => !q || q.id === 'none'), want: () => true, Hank: 'Where do your sandwiches go? On a rack? In a bag? {shop} has both.', Pinion: 'Get a rack. {shop}.' },
+  { id: 'light', slots: ['light'], if: b => !b.light || b.light.id === 'none', want: () => true, Hank: 'It gets dark. I checked. It’s every day. {shop} has lights.', Pinion: 'Get a light. {shop}.' },
+  { id: 'saddle', slots: ['saddle'], if: b => (b.saddle.comfort ?? 9) < 6, want: (p, b) => (p.comfort ?? 0) > (b.saddle.comfort ?? 0) + 1, Hank: 'You keep standing up. Is it the saddle? It might be the saddle. {shop} has {n} softer.', Pinion: 'Softer saddle. {shop} has {n}.' },
 ];
 // { id, shop, n } of each thing your bike could do with that some shop you know of here has.
 export function needs(state) {
@@ -74,12 +74,12 @@ export function needs(state) {
   }
   return out;
 }
-// What Bix or Hetty would say when they have nothing else for you: something your bike could do with and who has it, a different one each time, and after those a shop you haven't been to. [what, words] or null. Nothing is noted.
+// What Hank or Pinion would say when they have nothing else for you: something your bike could do with and who has it, a different one each time, and after those a shop you haven't been to. [what, words] or null. Nothing is noted.
 function next(state, told, who) {
   const n = needs(state).find(q => !told.includes(q.id)); if (n) return [n.id, WANTS.find(w => w.id === n.id)[who].replace('{shop}', WORKSHOPS[n.shop].name).replace('{n}', n.n)];
-  const q = shopsHere(state, { x: 0, z: 0 }).find(s => s.group === GROUPS[0] && !s.been && !told.includes(s.name)); return q ? [q.name, who === 'Bix' ? `Have you been to ${q.name}? ${cap(q.good)}!` : `${q.name} is worth a look. ${cap(q.good)}.`] : null;
+  const q = shopsHere(state, { x: 0, z: 0 }).find(s => s.group === GROUPS[0] && !s.been && !told.includes(s.name)); return q ? [q.name, who === 'Hank' ? `Have you been to ${q.name}? I keep going back and forth, but I’d go. ${cap(q.good)}.` : `Go to ${q.name}. ${cap(q.good)}.`] : null;
 }
-const able = (state, who) => !!state.hurry && (who === 'Bix' || who === 'Hetty'), toldOn = (state, map) => state.hurry.tipped?.[map] ?? [];
+const able = (state, who) => !!state.hurry && (who === 'Hank' || who === 'Pinion'), toldOn = (state, map) => state.hurry.tipped?.[map] ?? [];
 // Said: [who, words] or null, and not said again on this island.
 export function tip(state, map, who) {
   const q = able(state, who) && next(state, toldOn(state, map), who); if (!q) return null;

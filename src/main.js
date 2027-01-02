@@ -4134,7 +4134,7 @@ let gang = null;
 // What the riders do together: the weekend's crew dig, bike show and swap meet, the alleycat against them, a local's favourite trail (meetups.js).
 let trackedWas = null;
 const meetups = createMeetups({ scene, state, bike, riders, hangouts, activities, sound, take, carryHome, save, found: (...a) => found(...a),
-  toast: (...a) => toast(...a), speak: (...a) => speak(...a), mission: (...a) => mission(...a), earn: (...a) => earn(...a), hangWith: r => hangHere(r), theirBike: r => theirBike(r), learning: () => learning(state),
+  toast: (...a) => toast(...a), speak: (...a) => hurry?.arriving?.on() || speak(...a), mission: (...a) => mission(...a), earn: (...a) => earn(...a), hangWith: r => hangHere(r), theirBike: r => theirBike(r), learning: () => learning(state),
   busy: () => !!(sprint || alleycat || activities.racing()),
   park(x, z, heading) { park(x, z); bike.heading = heading; },
   track(id) {                                   // tracked while it's on; what you were following before comes back after
@@ -5828,7 +5828,7 @@ function coachNow(dt, pad, clear, free) {
   const s = kind === 'ski' ? skiing.skier() : kind === 'board' ? skating.board() : kind === 'horse' ? horseback.horse() : kind === 'motor' ? motoring.boat() : bike, g = pad?.pad, first = !SECOND && learning(state);
   pedalled = kind === 'bike' && v > 2 && (g?.buttons[0]?.value ?? 0) > 0.5 && !pad?.cruise ? pedalled + dt : 0;
   const trying = kind === 'bike' && !covered() && !crash && trickBook?.how(using()); if (trying) return { ...trying, must: true };
-  const shown = (free || speech && !covered() && !crash && !sprint) && kind === 'bike' && hurry?.how(using()); if (shown) return { ...shown, must: true };      // round the block with Bix and Hetty (hurry/lap.js)
+  const shown = (free || speech && !covered() && !crash && !sprint) && kind === 'bike' && hurry?.how(using()); if (shown) return { ...shown, must: true };      // round the block with Hank and Pinion (hurry/lap.js)
   const c = s && coachStep(dt, kind, { s, v: kind === 'motor' ? Math.hypot(s.vx, s.vz) : v, pad: padSeen, touch: !padSeen && touch.active, swap: swap.open, canSwap: (kind === 'ski' || kind === 'board') && !(BARE && touch.active) && swapLive(), look: g?.axes[2] ?? 0, easy: state.settings.easyPedal !== false && !first, held: pedalled, cruise: !!pad?.cruise }, free && state.settings.hints !== false);      // (a card or a toast is at the top: this goes on under it)
   if (c) return { text: c.line.words[using()] ?? c.line.words.keys, done: c.done };
   const walking = foot && activities.onFoot() && !activities.playing();
@@ -8659,8 +8659,8 @@ if (/[?&]ski\b/.test(location.search)) {
 if (HURRY) {
   skipLessons(state);
   hurry = window.hurry = (await import('./hurry/play.js')).createHurry({ state, scene, bike, sound, map: MAP_ID, you: () => here(), menu: (...a) => activities.menu(...a), menuUp: () => activities.game() === 'menu', game: () => activities.game(), say: (who, words, s) => answer(who, who, `“${words}”`, s, null, false, { spoken: true }),
-    talk: words => say(lineOf('Bix', 'Bix', words, 9, { spoken: true })), card: (head, text) => speak('No Hurry', head, text, 14), toast: (...a) => toast(...a), earn: (...a) => earn(...a), take: (...a) => take(...a), changed: () => { missionsAt = -1; }, refit, save, putBike,
-    planes, mount: () => activities.bring(), checkOut: (...a) => checkOut(...a), crash: () => !!crash, dark: () => nightNow, chooseMap, who, keeper: (name, out) => { for (const q of trading?.all ?? []) if (q.P.keep.name === name) q.P.out = out; }, mesh: () => bikeMesh, films: more => cutscene.add(more), film: (id, then) => cutscene.play(id, then, true), pose: q => cutscene.pose(q), hour(h) { state.clock = h; skyFresh = true; } });
+    talk: words => say(lineOf('Hank', 'Hank', words, 9, { spoken: true })), card: (head, text) => speak('No Hurry', head, text, 14), toast: (...a) => toast(...a), earn: (...a) => earn(...a), take: (...a) => take(...a), changed: () => { missionsAt = -1; }, refit, save, putBike,
+    planes, mount: () => activities.bring(), wing: (to, high) => activities.wingUp(to, null, high, true), gliding: () => activities.para(), filming: () => cutscene.on(), checkOut: (...a) => checkOut(...a), crash: () => !!crash, dark: () => nightNow, chooseMap, who, keeper: (name, out) => { for (const q of trading?.all ?? []) if (q.P.keep.name === name) q.P.out = out; }, mesh: () => bikeMesh, films: more => cutscene.add(more), film: (id, then) => cutscene.play(id, then, true), pose: q => cutscene.pose(q), hour(h) { state.clock = h; skyFresh = true; } });
   bountyTown?.settle();
 }
 if (JUST_KEN && HOBBY.cup) {
