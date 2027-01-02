@@ -10,7 +10,7 @@ export function createPets({ scene, fx, sound, guns, mobs }) {
   const end = p => { p.t = 0; p.o.visible = false; fx.puff(p.x, p.y + 1, p.z, 8, 0.5); fx.scrap(p.x, p.y + 1, p.z, 6, 5); };
   return {
     all, near: (x, y, z) => all.some(p => p.t > 0 && Math.hypot(p.x - x, p.y - y, p.z - z) < 9), stop() { for (const p of all) if (p.t > 0) end(p); },
-    place(u, yaw, secs) { for (let i = 0; i < (buff.two ? 2 : 1); i++) { const p = all[i]; if (p.t > 0) end(p); const a = yaw + (buff.two ? (i ? -0.7 : 0.7) : 0), x = u.x + Math.sin(a) * 3, z = u.z + Math.cos(a) * 3, free = !I.blocked(x, z, u.y + 0.5, u.y + 1.6, 0.5); Object.assign(p, { x: free ? x : u.x, z: free ? z : u.z, t: secs, wait: 0.35, boom: 1, yaw, mark: null }); p.y = I.floorAt(p.x, p.z, u.y + 1, 1); p.o.visible = true; fx.ring(p.x, p.y + 0.2, p.z, 3, 0xffe28a, 0.4); fx.puff(p.x, p.y, p.z, 8, 0.5, 0xfff3d8, 4); } sound.play('clang', null, 0.7); sound.play('mount'); },
+    place(u, yaw, secs) { for (let i = 0; i < (buff.two ? 2 : 1); i++) { const p = all[i]; if (p.t > 0) end(p); const a = yaw + (buff.two && i ? -0.6 : 0.6), x = u.x + Math.sin(a) * 3, z = u.z + Math.cos(a) * 3, free = !I.blocked(x, z, u.y + 0.5, u.y + 1.6, 0.5); Object.assign(p, { x: free ? x : u.x, z: free ? z : u.z, t: secs, wait: 0.35, boom: 1, yaw, mark: null }); p.y = I.floorAt(p.x, p.z, u.y + 1, 1); p.o.visible = true; fx.ring(p.x, p.y + 0.2, p.z, 3, 0xffe28a, 0.4); fx.puff(p.x, p.y, p.z, 8, 0.5, 0xfff3d8, 4); } sound.play('clang', null, 0.7); sound.play('mount'); },
     update(dt, slow) {
       for (const p of all) {
         if (p.t <= 0) continue; if ((p.t -= dt) <= 0) { end(p); continue; } const ex = p.x, ey = p.y + 1.25, ez = p.z; p.look -= dt;
