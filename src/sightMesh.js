@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { islandKinds } from './islandSights.js';
 import { RAIL_TALL } from './towers.js';
+import { BUILDINGS } from './world.js';
 
 const RED = 0xc8372d, INK = 0x26221f, STONE = 0x8d8d86, MOSS = 0x6f7f5c, SAND = 0xc46a3c, SAND2 = 0xa9532e, WOOD = 0x6b4a2f, OLD = 0x4a3b2c,
   WHITE = 0xf1eee6, BRONZE = 0x5c7a66, GRANITE = 0x9a958c, COPPER = 0x4f8f7a, WATER = 0x5aa6c8, GLASS = 0xffe9a0, RUST = 0x2b2b2e;
@@ -408,7 +409,7 @@ export function buildSights(SIGHTS, ground, towers = []) {
         for (let i = 0; i < n; i++) {
           const a = i / n * 6.283 + (dice() - 0.5) * 0.2, x = Math.cos(a) * R, z = Math.sin(a) * R, g = drop(x, z), h = i === 0 ? 3.6 : 1.4 + dice() * 1.6;
           const stone = [box(0.55 + dice() * 0.3, h + 0.4, 0.28 + dice() * 0.12), dice() > 0.5 ? 0x8f8c84 : 0x7c7a73, x, g + h / 2 - 0.2, z, [(dice() - 0.5) * 0.12, -a + Math.PI / 2, (dice() - 0.5) * 0.14]];
-          if (i !== s.less) add(...stone);                           // one the story has leaning is longwayMesh.js's to draw
+          if (i !== s.less && !BUILDINGS.some(b => Math.abs(s.x + x * ca + z * sa - b.x) < b.w / 2 + 0.6 && Math.abs(s.z + z * ca - x * sa - b.z) < b.d / 2 + 0.6)) add(...stone);   // nor one where a shed stands in the ring; one the story has leaning is longwayMesh.js's to draw
         }
         add(box(1.8, 0.5, 0.7), 0x7c7a73, 0, drop(0, 0) + 0.15, 0, [0, 0.4, 0]);                      // the fallen one in the middle
       },

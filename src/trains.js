@@ -50,8 +50,8 @@ export function lineBoxes(l, open = null) {
   }
   for (const p of l.piers) {
     if (open && (open.piers === false || open.gaps?.some(q => Math.abs((p.x - pts[0].x) * ux + (p.z - pts[0].z) * uz - q.s) < q.long / 2 + 1))) continue;
-    const tall = p.y - 1.3 - (p.g - 1);
-    out.push([2.4, tall, 1.5, STONE, p.x, p.g - 1 + tall / 2, p.z, h]);
+    const foot = world.footUnder(p.x, p.z, ux, uz, 1.2, 0.75) - 1, tall = p.y - 1.3 - foot;
+    out.push([2.4, tall, 1.5, STONE, p.x, foot + tall / 2, p.z, h]);
     out.push([3.6, 0.5, 1.9, 0x8a8378, p.x, p.y - 1.45, p.z, h]);                    // its cap under the deck
   }
   if (!open) for (const p of l.portals) {

@@ -37,7 +37,7 @@ const HOLLIS_WAS = clock => [
   [-18, -62, { face: N, porch: false, color: 0xf2efe6, front: { kind: 'church' } }],
   [-18, -75, { face: N, color: 0xf2efe6, front: { kind: 'tower' } }],
   [14, -12, { face: N, color: 0x3f6b4f, roof: 'low', front: { kind: 'kiosk', sign: 'Hollis News' } }],
-  [140, 22, { front: { house: true } }], [-135, 20, { front: { house: true } }], [35, 60, { front: { house: true } }], [-40, 62, { front: { house: true } }],
+  [140, 22, { front: { house: true } }], [-135, 20, { front: { house: true } }], [35, 60, { front: { house: true } }], [-40, 62, { h: 3.6, front: { house: true } }],
 ];
 // And the ones in the gaps between them: [x, z, w, d, h, colour, which way it looks, front].
 const flats = { kind: 'flats', house: true };
@@ -95,7 +95,7 @@ const TOWNSHIPS = [
     street: { paved: [[-438, -802.4, -405, -795.5, 'sett'], [-405, -803.4, -381, -800, 'sett']],
       lamps: [[-437, -796.2, -425.6, -796.2], [-416.4, -796.2, -405.8, -796.2]], tables: [[-435.4, -799.6, 0xd7263d], [-427, -799.6, 0xd7263d]], benches: [[-424.6, -801.4, 0], [-409, -800.6, 0], [-394.6, -801.2, 0]],
       tubs: [[-419.4, -801.6], [-404.4, -802.4], [-395.4, -802.6]], racks: [[-411.4, -796.6, 0], [-433, -796.4, 0]],
-      props: [['maypole', -421, -798], ['trough', -397, -801, 0], ['skis', -418.6, -795.9, 0], ['woodpile', -420.4, -807, Math.PI / 2], ['haycart', -463, -774, 0.5]] } },
+      props: [['maypole', -421, -798], ['trough', -397, -801, 0], ['skis', -418.6, -795.9, 0], ['woodpile', -420.4, -807, Math.PI / 2], ['haycart', -427, -785, 0.5]] } },
   { name: 'The Alm', tiles: SHAKE,
     was: [[67, -924, { ...cut, color: BUTTER, face: O, front: chalet('The Alm Hut', 0x35543a) }]],
     now: [[70, -936, 8, 9, 5.6, LIME, O, chalet('Snow Blind', 0x24435a)], [84, -922, 9, 8, 5.6, ROSE, N, chalet()], [84, -934, 9, 8, 5.4, LIME, N, chalet()]],
