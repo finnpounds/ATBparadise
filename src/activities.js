@@ -5555,10 +5555,18 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     return true;
   }
   // Opened off a jump on the bike (main.js doAction): false, with nothing done, when there is too little air under it.
+  const rideFrom = () => { const v = speed(); return { x: bike.x, y: bike.y, z: bike.z, heading: v > 1 ? Math.atan2(bike.vx, bike.vz) : bike.heading, air: true, v, vy: bike.vy }; };
+  // Would it open from here, now, off the ground on foot or riding? soft: asked every frame, for the words; else worked out afresh, for the press.
+  function paraCan(soft) {
+    if (run || !hasWing(state)) return false;
+    if (mode) { if (mode.kind !== 'foot' || !afoot || !walker.air || vault || mode.bag || mode.para || mode.seat || mode.swing || mode.play || mode.mount || mode.pitch) return false; } else if (bike.grounded || bike.grind) return false;
+    const from = mode ? paraFrom() : rideFrom();
+    return from.y - world.height(from.x, from.z) > (soft ? 6 : 2) && (soft ? paraglide.say(from).ok : paraglide.can(from));
+  }
   function paraRiding() {
     if (mode || run || bike.grounded || bike.grind || !hasWing(state)) return false;
-    const v = speed(), from = { x: bike.x, y: bike.y, z: bike.z, heading: v > 1 ? Math.atan2(bike.vx, bike.vz) : bike.heading, air: true, v, vy: bike.vy };
-    if (!paraglide.say(from).ok) return false;
+    const from = rideFrom();
+    if (!paraglide.can(from)) return false;
     footCam = from.heading; footPitch = 0;
     glideCam(0.5);
     toFoot(bike.x, bike.z, from.heading);
@@ -5659,6 +5667,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = true;
   }
   // A roll, a loop or a first big wingover (acro.js): on the trick list and in the line, as the bike's are, and pays no caps, as they don't. One after another without letting go counts up.
+  let wingSay = null;                                  // main.js: the quick button's words, till you know it
   let paraWatch = null;                                // skyplay.js: told of each trick and each landing
   function paraTrick(g) {
     if (g.low) { g.low = false; toast('Too low to go over. Get some height first.', 2.5); }
@@ -5937,7 +5946,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
       const fresh = handT > 0 && !noHints();          // what the thing in your hand does is said as you pick it up, and then goes
       const back = again && gearSaid > 0 && !noHints() && `${k(aim.pad ? '◯' : fingers() ? 'Off bike' : 'B')} Back on the ${gearWas.name}${fingers() ? '' : ', held for the bike'}`;
-      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} ${pal.shopSay ?? 'Shop'}`, useSay && (fresh || fingers()) && `${k(USE)} ${useSay}`, fresh && AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, back, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
+      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} ${pal.shopSay ?? 'Shop'}`, useSay && (fresh || fingers()) && `${k(USE)} ${useSay}`, fresh && AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, back, wingSay && paraCan(true) && wingSay(), anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
     }
     const discs = discSwitch(), aiming = gear.hand === 'sling' && quick.want && hasShots();   // R1 or X is the disc's switch while one is in hand, a gun's while it is aimed, else the next thing,
     if (tapR1) discs ? warpSwitch() : aiming ? shotSwitch() : swapHand();                          // at once, even in the moment after a throw
@@ -7646,7 +7655,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       if (mode) Object.assign(mode, { wasJump: true, wasUse: true, wasR2: true, wasR3: true, wasMouse: true, wasCall: true, wasLift: true, r1T: Infinity });
       quick.was = quick.wasWant = true;
     },
-    para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding, watchPara: w => { paraWatch = w; },   // the paraglider (paraFrame)
+    para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding, paraCan, paraFoot: () => mode?.kind === 'foot' && openPara(), watchPara: w => { paraWatch = w; }, sayWing: f => { wingSay = f; },   // the paraglider (paraFrame)
     setSmall: s => { small = s; }, playing: () => mode?.play?.name ?? null,   // smallPlay.js
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
     openShop: sign => { if (!sign) return openStore(); if (sign === 'discs') return openDiscShop(); if (sign === 'club') return openGunShop(); const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js); none is the corner store, 'discs' the disc shop, 'club' the slingshot and bow shop
