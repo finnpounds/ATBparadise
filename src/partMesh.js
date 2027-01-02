@@ -2391,8 +2391,7 @@ function molded(p, k, R, w, m) {
     o.updateMatrix();
     mesh.setMatrixAt(i++, o.matrix);
   }
-  mesh.castShadow = true;
-  return mesh;
+  return mesh;                                   // no shadow of their own: a knob is a tenth of one dot of it
 }
 export function tread(tyre, R, w, m, M = null) {
   if (PATTERNS[tyre.by]) return (tyre.knob ?? 0) < 0.2 && !FINE || !tyre.knob && !PATTERNS[tyre.by].file ? null : molded(PATTERNS[tyre.by], tyre.knob ?? 0, R, w, M ? M(paler(tyre.tread ?? RUBBER)) : m);
@@ -2427,7 +2426,6 @@ export function tread(tyre, R, w, m, M = null) {
     o.updateMatrix();
     mesh.setMatrixAt(i++, o.matrix);
   }
-  mesh.castShadow = true;
   return mesh;
 }
 

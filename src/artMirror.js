@@ -3,6 +3,7 @@
 // Farther off it shows a plain sky over a plain land in the colors of the moment. It shows the place as it is now, never another season: that is for puddles (docs/story-water.md).
 import * as THREE from 'three';
 import { MIRROR } from './looks.js';
+import { SHADE } from './shadows.js';
 
 const NEAR = 75, LET_GO = 100, SIDE = 64, LIFT = 1.5;      // m: when a piece's country is drawn, when it is dropped; pixels a side; how high over its foot it looks from
 const SIDES = [[[1, 0, 0], [0, -1, 0]], [[-1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, -1, 0]], [[0, 0, -1], [0, -1, 0]]];     // a cube's sides as WebGL has them: the way each looks, and its up
@@ -53,6 +54,7 @@ export function createMirrors(d) {
     frame(dt, list, at, when) {
       SKY.horizon.value.copy(scene.background); const S = d.sun(); SKY.sunAt.value.copy(S.dir); SKY.sunCol.value.copy(S.color); if (scene.fog?.isFog) SKY.fog.value.set(scene.fog.near, scene.fog.far); const on = d.on();
       let best = null, near = NEAR, drew = false; for (const q of list) { const l = q.far = Math.hypot(q.x - at.x, q.z - at.z); if (q.cube && (l > LET_GO || !on)) { q.cube.by = null; q.cube = null; q.mat.uniforms.round.value = none; q.mat.uniforms.ready.value = 0; } if (l < near) { near = l; best = q; } }
+      SHADE.all = !!on && near < NEAR;                          // a piece shows the land behind you, and its shadows
       for (const q of list) if (on && q.far < NEAR && !q.cube) {
         let c = cubes.find(c => !c.by); if (!c && cubes.length < 2) cubes.push(c = { target: new THREE.WebGLCubeRenderTarget(SIDE, { type, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }) }); if (!c && q === best) { c = cubes[0]; c.by.cube = null; c.by.mat.uniforms.ready.value = 0; c.by.mat.uniforms.round.value = none; } if (c) { c.by = q; q.cube = c; q.next = 0; q.whole = false; q.when = when; }
       }

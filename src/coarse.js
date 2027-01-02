@@ -163,6 +163,59 @@ export function lighten(g) {
   return g;
 }
 
+// Houses (Kit's, homeMesh.js) from a few hundred feet off (Finn, 2027-01-02: "yes", to plainer houses far away): the same shape without whatever is thinner than
+// three quarters of a dot of a screen 1440 dots high from there: the lip of a shingle, the side of a casing, the bar of a sash. A list of corners for each
+// distance, over the same corners, so the windows light up as they did. The boards of a wall always stay, or it would have gaps (`boards`, homeMesh.js).
+const HOUSE = [[95, 0.04], [170, 0.08], [300, 0.17], [560, 0.34]];      // from how far off, and how thin, in m
+export function lightenHouse(g) {
+  const list = [];
+  g.traverse(o => { const geo = o.isMesh && !o.isInstancedMesh && o.geometry; if (geo && geo.userData.boards && !geo.index && geo.attributes.position.count > 900) list.push({ o, geo, made: [], step: -1 }); });
+  if (!list.length) return g;
+  const eye = new THREE.Object3D(), ball = new THREE.Sphere(), from = new THREE.Vector3();
+  for (const q of list) onDispose(q.geo, () => { q.geo.index = null; q.made.forEach((a, i) => { if (a) q.geo.setAttribute('few' + i, a); }); });       // three frees what the shape is holding
+  eye.isLOD = eye.autoUpdate = true;
+  eye.update = camera => {
+    from.setFromMatrixPosition(camera.matrixWorld); const zoom = camera.projectionMatrix.elements[5] / 1.73;
+    for (const q of list) {
+      if (!q.geo.boundingSphere) q.geo.computeBoundingSphere();
+      const d = ball.copy(q.geo.boundingSphere).applyMatrix4(q.o.matrixWorld).distanceToPoint(from) / zoom;
+      while (q.step + 1 < HOUSE.length && d > HOUSE[q.step + 1][0] * 1.04) q.step++;
+      while (q.step >= 0 && d < HOUSE[q.step][0]) q.step--;
+      if (q.step < 0) { q.geo.index = null; continue; }
+      if (!q.made[q.step] && room()) q.made[q.step] = make(() => without(q.geo, HOUSE[q.step][1]));
+      if (q.made[q.step]) q.geo.index = q.made[q.step];
+    }
+  };
+  g.add(eye); g.children.unshift(g.children.pop());
+  return g;
+}
+// The corners of every triangle at least `thin` across its narrow way.
+function without(geo, thin) {
+  const P = geo.attributes.position.array, stays = geo.userData.boards, out = [];
+  for (let i = 0, t = 0; i < P.length; i += 9, t++) {
+    const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2];
+    if (stays[t] || Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) >= thin * Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(vx - ux, vy - uy, vz - uz))) out.push(t * 3, t * 3 + 1, t * 3 + 2);
+  }
+  return new THREE.BufferAttribute(P.length / 3 > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1);
+}
+
+// A person on foot (peopleMesh.js): their shadow alone, gathered bone by bone, for corners are kept in their bone's own space. The triangles over a joint stay as they are.
+const BODY = 0.045;                          // m: one dot of the shadow map
+export function lightenBody(me) {
+  const geo = me.geometry, full = geo.index; let shade;
+  me.onBeforeShadow = () => {
+    if (shade === undefined && room()) shade = make(() => {
+      const I = full.array, P = geo.attributes.position.array, B = geo.attributes.skinIndex.array, by = new Map(), out = [];
+      for (let i = 0; i < I.length; i += 3) { const b = B[I[i] * 4]; if (b !== B[I[i + 1] * 4] || b !== B[I[i + 2] * 4]) out.push(I[i], I[i + 1], I[i + 2]); else { if (!by.has(b)) by.set(b, []); by.get(b).push(I[i], I[i + 1], I[i + 2]); } }
+      for (const list of by.values()) { const pos = new Float32Array(list.length * 3); list.forEach((v, i) => { for (let k = 0; k < 3; k++) pos[i * 3 + k] = P[v * 3 + k]; }); const few = coarser(pos, BODY); for (const i of few ?? list.keys()) out.push(list[i]); }
+      onDispose(geo, () => geo.setAttribute('shade', shade));      // three frees what the shape is holding
+      return new THREE.BufferAttribute(new Uint16Array(out), 1);
+    });
+    if (shade) geo.index = shade;
+  };
+  me.onAfterShadow = () => { geo.index = full; };
+}
+
 // The same for a bike that is all one mesh (onemesh.js): `runs` are the pieces it was made from ({ start, count, cast }, corners), each gathered
 // by itself, a few a frame, and the whole drawn coarser once they are all done. near(d): called with how far off it is
 // in a crowd, and 0 out of one, for what else goes by that.

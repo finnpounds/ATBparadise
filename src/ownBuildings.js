@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { createSpill } from './spill.js';
 import { AMBER, spillOf, topOf as top } from './windowlight.js';
+import { lightenHouse } from './coarse.js';
 import { PLOTS, LAID, plotAt } from './homePlots.js';
 
 const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeSwamp.js', './homeYards.js', './homeCountry.js', './homeDesert.js', './smallPlacesMesh.js'];
@@ -66,6 +67,7 @@ export function buildOwn({ mirror }) {
     place(g, b.x, bare(b.x, b.z), b.z, yawOf(b.face)); g.userData.drape?.(bare);
     if (g.userData.water !== undefined) { const sea = world.WATERS.find(w => w.n === 'the Sound' || w.name === 'the Sound')?.y ?? Math.min(...world.WATERS.map(w => w.y)); g.userData.water = sea - 0.1 - bare(b.x, b.z); g.userData.open?.(0); }
     if (g.userData.windows?.length) g.userData.spill ??= spillOf(g, OWN[b.own].floors);
+    lightenHouse(g);
     const h = { n, b, g, kind: b.own, windows: g.userData.windows ?? [], held: false, key: '' };
     houses.set(n, h); byNumber[n] = h;
   });

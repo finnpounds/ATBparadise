@@ -13,6 +13,7 @@
 // dance, squat 0 to 1 down by a broken bike, rest how the arms hang (REST), off getting off a bike ({ x, z, heading, t } 0 to 1).
 import * as THREE from 'three';
 import { sendBones } from './bones.js';
+import { lightenBody } from './coarse.js';
 import { dressRider } from './riderMesh.js';
 import { makeHeld } from './handheld.js';
 import { riderScale } from './apparel.js';
@@ -150,7 +151,7 @@ export function person(who, { extra = null, rest = null } = {}) {
   me.bindMode = 'detached';
   me.bind(skeleton, new THREE.Matrix4());
   me.boundingSphere = new THREE.Sphere(V(0, 0.9 * k, 0), 1.35 * k);     // or three works it out from every corner, every bone
-  me.castShadow = true;
+  me.castShadow = true; lightenBody(me);
   geo.addEventListener('dispose', () => skeleton.dispose());
   // What the right hand holds.
   const held = makeHeld(me);
