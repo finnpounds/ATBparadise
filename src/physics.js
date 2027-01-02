@@ -74,6 +74,10 @@ const REVERSE = { up: 0.42, back: 0.35, last: 1.3, sink: 0.6, wait: 0.45, soon: 
 // coming in and dying away at `in` and `out` a second. Rolling, the way you go bends after it as fast as the front tyre can hold (`hold`), the back out by no more than `out most`, and steering takes up to `ease` of the brake off, so it carries round.
 // With no brake it drags (`drag`, m/s²), and stopped it balances `perch` s. The hop there is a small one on the front wheel (`hop`, the share of a whole one), turning faster (`flick`). Within `near` rad of a half turn it goes slower (`linger`), and let go there it settles on it: out the way you came. Every number is a guess.
 const ENDO = { from: 0.1, lever: 0.15, up: 0.42, most: 0.62, roll: 0.3, drag: 0.9, perch: 1.3, spin: 4.3, slow: 0.05, in: 9, out: 12, hold: 0.95, wide: 0.9, ease: 0.5, slowly: 1.5, hop: 0.58, flick: 5.6, near: 0.45, linger: 0.5, named: 1.05 };
+// A nollie (Finn, 2027-01-02: "you should be able to hit circle and jump out of a nose manual in a way that's like a nollie ... if you like sort of brake and you're almost doing a stoppie ... tap circle and jump and like spin out of that, because I think right now
+// it locks you straight"). Hopped off the front wheel while rolling (over `from` m/s; slower it is the pivot hop above), or with the front brake in past `brake`, or the back wheel `up` rad off the ground: a tap is the whole hop (`hop`, the share of a held one), and the stick past `stick` (0.8 if the back wheel was hardly up yet, so that a hop on the brakes in a corner stays one) spins
+// it at `rate` rad/s with nothing held. It carries on from where a stoppie turn had swung it. Guesses.
+const NOLLIE = { from: 1.6, brake: 0.5, up: 0.04, hop: 0.92, stick: 0.5, rate: 5.4, named: 0.1 };
 // The front brake pulled hard down a hill (Finn, 2027-01-01: "that hard stop situation. When you just hit it going down the hill, you should maybe like front skid a bit, but it should slow you down a lot. Maybe a lot more
 // than the rear"). On anything over 22% it used to throw the rider over the bars, seven tenths of the speed gone in one step. Now the front tyre locks and skids (b.plough, 0 to 1): past `pull` of the lever, on a slope of `steep` (rad)
 // or more, from `from` m/s down to `until`, where it bites again. It holds `drag` of the grip on a gentle hill and `more` on top on a steep one, where the weight is all on that wheel, and never over `most` of what the brake can do.
@@ -261,7 +265,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     pose: '', poseWay: 1, twirl: '', twirlNext: '', twirlAt: 0, twirlWay: 1, barFloor: 0, barKey: false, walkWas: false, bars: 0, tails: 0, combo: [], bonked: false, bonk: 0, spinDone: false,   // a no-hander and the like, held now; a barspin or tailwhip on its way (0 to 1) and how many this jump; what else was landed along with b.trick; pushed off a trunk; the spin has settled
     footOff: 0, footOut: false,   // a foot off the pedal in the air: for how long, and whether it is out now
     airTip: 0, airArmed: false, fwdFor: 0, fwdFresh: true, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; how long it has been held forward (s), and whether that was only just before take-off (FRESH); metres rolled on the front wheel; how far the bike has pivoted on its back wheel
-    endo: false, noseSpin: 0, noseTurned: 0, noseStill: 0, pivotFrom: null, noseArm: false, noseFwd: false, noseHop: false, noseHops: 0, pivotHeld: false,   // up on the front wheel with the back swinging (see ENDO): how fast (rad/s), how far it has turned so while rolling, how long it has balanced at a stop (s), the stick pushed forward with the lever in, to stay up, in a hop off the front wheel, how many, and the stick not let go since the back came down
+    endo: false, noseSpin: 0, noseTurned: 0, noseStill: 0, pivotFrom: null, noseArm: false, noseFwd: false, noseHop: false, noseHops: 0, nollie: 0, pivotHeld: false,   // up on the front wheel with the back swinging (see ENDO): how fast (rad/s), how far it has turned so while rolling, how long it has balanced at a stop (s), the stick pushed forward with the lever in, to stay up, in a hop off the front wheel, how many, and the stick not let go since the back came down
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
     table: 0, tableMost: 0, tableWay: 0, tableHeld: 0, tableFrom: '',   // tableWay: the side it is being laid over to, 0 for none; tableHeld: how long the stick has been kept hard to a side (+ right, - left); tableFrom: 'air' (Square pressed there) or 'done'
     whipMost: 0, aloft: 0, landDrift: 0,
@@ -596,10 +600,12 @@ export function stepBike(b, input, dt, world) {
   b.stored = Math.max(0, (b.stored || 0) - 3 * dt);
   const S = b.strength, power1 = POWER * S.power, push1 = PUSH * S.torque, surge1 = SURGE * S.sprint, spring = Math.sqrt(S.hop);   // this rider's (hop is a height, so the speed off the ground is its root)
   const late = F.play && !b.grounded && !b.hopped && b.aloft < LATE && b.vy > -1.5 && !b.stall;   // just off the lip: still in time
-  const noseHop = F.play && b.endo && b.grounded && input.hop && Math.hypot(b.vx, b.vz) < 2.2;
-  const hop = (noseHop ? ENDO.hop : 1) * (input.hop && (b.grounded || late) ? HOP * (T.tow ? 0.84 : 1) * spring * (F.play && b.pump > 0 ? PRELOAD : 1) * (1 + (0.04 + 0.12 * (T.give ?? 0)) * Math.min(1, b.stored)) : 0);
+  const noseHop = F.play && b.endo && b.grounded && input.hop && Math.hypot(b.vx, b.vz) < NOLLIE.from;
+  const nollie = F.play && input.hop && b.grounded && !noseHop && !b.fakie && !b.round && !b.looped && !input.walk && Math.hypot(b.vx, b.vz) >= NOLLIE.from && (b.nose > NOLLIE.up || front > NOLLIE.brake && rear < 0.3);
+  const hop = (noseHop ? ENDO.hop : nollie ? NOLLIE.hop : 1) * (input.hop && (b.grounded || late) ? HOP * (T.tow ? 0.84 : 1) * spring * (F.play && b.pump > 0 ? PRELOAD : 1) * (1 + (0.04 + 0.12 * (T.give ?? 0)) * Math.min(1, b.stored)) : 0);
   if (noseHop) { b.noseHop = true; b.noseHops++; b.vx *= 0.4; b.vz *= 0.4; }
-  if (b.hopping && !input.hopHeld && !b.grounded && b.vy > 0 && !b.noseHop) { b.vy *= 0.5; b.hopping = false; }
+  if (nollie) { b.nollie = b.nose > NOLLIE.named ? 2 : 1; b.fwdFresh = false; }   // 2: off the front wheel for all to see, and counted
+  if (b.hopping && !input.hopHeld && !b.grounded && b.vy > 0 && !b.noseHop && !b.nollie) { b.vy *= 0.5; b.hopping = false; }
   // A derailleur only moves the chain while it is moving. Click the shifter while coasting and the cable
   // is wound on but nothing happens; the shift comes with the next turn of the cranks, as on a real bike.
   // (On a controller the front shifts are on the d-pad, under the thumb that pedals with the stick.)
@@ -1301,10 +1307,11 @@ export function stepBike(b, input, dt, world) {
     // A spin: with the hop still held and the stick hard over, the bike keeps turning instead (a 180 in a held hop, a 360
     // off a real lip). Let go and it settles to whichever way is nearer, straight or backwards, for the landing.
     const vh = Math.hypot(b.vx, b.vz), st = b.flipDir || posing ? 0 : input.steer || 0;
-    let spinning = !b.noseHop && !!input.hopHeld && Math.abs(st) > 0.8 && !input.stand && !b.spinDone && !b.shut?.spin, rate = SPIN_RATE;
+    let spinning = !b.noseHop && (b.nollie ? Math.abs(st) > (b.nollie > 1 ? NOLLIE.stick : 0.8) : !!input.hopHeld && Math.abs(st) > 0.8) && !input.stand && !b.spinDone && !b.shut?.spin, rate = b.nollie ? NOLLIE.rate : SPIN_RATE;
+    if (spinning && b.nollie && !b.spun && vh > 1) b.spun = clamp(Math.atan2(Math.sin(b.heading - Math.atan2(b.vx, b.vz)), Math.cos(b.heading - Math.atan2(b.vx, b.vz))) * -Math.sign(st), 0, 1.2);
     if (spinning) {
       // Round to a half turn with no time for the next, the spin stops there by itself and is landed, instead of being carried on past it.
-      const halves = Math.floor((b.spun + SPIN_RATE * dt) / Math.PI);
+      const halves = Math.floor((b.spun + rate * dt) / Math.PI);
       if (F.play) rate *= 1 + SPIN_MORE * clamp(b.spun - Math.PI, 0, 1);
       if (F.play && halves > Math.floor(b.spun / Math.PI) && !airFor(b, (Math.PI - 0.45) / (SPIN_RATE * (1 + SPIN_MORE)), world)) { b.spinDone = true; spinning = false; }
       b.spun += rate * dt; b.spinWay = Math.sign(st);
@@ -1458,6 +1465,7 @@ export function stepBike(b, input, dt, world) {
     if (T.slack && b.impact > 2.5) b.dropped = 2;
     const won = [], did = n => { if (b.trick) won.push(b.trick); b.trick = n || ''; };   // everything done in this jump: they are all paid, the last of them as b.trick and the rest in b.combo
     did();
+    if (b.nollie > 1 && !b.looped) did('Nollie!');
     if (b.bonked) did('Bonk!');
     const on = b.twirl === 'bar' && b.barFloor && b.wheelie > 0.05 && !b.looped && !input.walk;   // begun in a wheelie and only bumped off the ground, or hopped: the bars go on round
     if (!on && b.twirl && b.twirlAt > 0.8) { if (b.twirl === 'bar') b.bars = (b.bars || 0) + 1; else b.tails = (b.tails || 0) + 1; }   // as good as round
@@ -1523,6 +1531,7 @@ export function stepBike(b, input, dt, world) {
     else if (!b.looped && b.airTip > 0.15) b.wheelie = Math.max(b.wheelie, b.airTip);
     else if (!b.looped && b.airTip < -0.15) { b.nose = -b.airTip; b.noseFwd = true; b.wheelie = b.wheelieRate = 0; }
     b.airTip = 0; b.airArmed = false; b.noseHop = false;
+    if (b.nollie) { b.nollie = 0; if (input.front > 0.3) { b.leverHeld = 'front'; b.leverFor = 0; } if (b.fakie) { b.roundStick = Math.sign(thumb); b.roundRest = ROUND.rest; } }   // the lever still in from the stoppie is not a grab, nor the stick still over a turn
     if (vh > 0.1) { const k = Math.max(0, along) / vh * (b.rimStrike ? 0.8 : b.impact > 5.5 ? 0.88 : 1); b.vx *= k; b.vz *= k; }   // a heavy landing scrubs speed too
   }
   // A bunny hop: with the front already coming up (a manual or wheelie, or the stick back) the pop is the pull-then-push
