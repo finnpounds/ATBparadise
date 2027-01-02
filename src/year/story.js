@@ -63,7 +63,7 @@ export const YEAR_STEPS = {
   mild: [['snow', 'The last of the snow']],
   march: [['come'], ['change', 'You’re looking at it'], ['cups', 'A spare hand'], ['east'], ['throws', 'It goes in'], ['up'], ['sits', 'Sit down'], ['stands', 'Stand up'], ['four', 'Four'], ['rest'], ['ring', 'No puddles'], ['after']],
   hole: [['home', 'There’s one left'], ['lane', 'That’s dry'], ['look', 'Not yet'], ['after']],
-  april: [['light', 'Your light’s gone'], ['in', 'The night you came'], ['behind', 'Don’t let yourself see you'], ['street', 'Further back'], ['wren', 'Nice jacket'], ['back', 'Before it dries up'], ['jacket', 'Who bought it?'], ['after']],
+  april: [['light', 'Your light’s gone'], ['in', 'The night you came'], ['behind', 'Don’t let yourself see you'], ['street'], ['wren'], ['back', 'Before it dries up'], ['jacket', 'That was you'], ['after']],
   fair: [['axle', 'No fair'], ['towns', 'Three towns']],
   aboard4: [['take4', 'One chapter']],
   real: [['heat', 'Ninety-six'], ['up', 'Snow, coming up'], ['cones', 'Her cones'], ['found', 'Sitting down for a minute'], ['ice', 'Over the ice'], ['july', 'Late']],
@@ -76,13 +76,13 @@ export const YEAR_STEPS = {
   tank: [['night', 'Go easy']],
   carry: [['plate', 'A dinner plate'], ['finn', 'Two buckets of lake'], ['pour', 'From a plate to a tray'], ['race', 'It was Saturday'], ['nail', 'The bag'], ['stop', 'The curb'], ['after']],
   sept: [['pin', 'Only us']],
-  winds: [['still', 'Not a breath'], ['four', 'Four winds'], ['tower', 'Which way it points'], ['out']],
+  winds: [['still', 'Not a breath'], ['four', 'Four winds'], ['round', 'Round it'], ['back'], ['tower', 'Which way it points'], ['out']],
   sky: [['stuck', 'Shut since April'], ['up'], ['valve', 'It takes two'], ['down'], ['full', 'Any minute'], ['after']],
   wet: [['drop', 'A wet thing'], ['rain', 'The rain'], ['ebb', 'Our share'], ['after']],
   last: [['under', 'Does anybody mind?']],
   before: [['line', 'The night before you came'], ['ride', 'In no hurry'], ['window', 'It’s only the cat'], ['after']],
   first: [['papers', 'Two newspapers']],
-  homeward: [['round', 'Round it'], ['grass', 'From the grass'], ['through', 'Two on a bike'], ['two', 'You’re late'], ['pothole', 'One pothole'], ['saturday', 'Saturday'], ['ticket', 'Good any day'], ['after']],
+  homeward: [['round'], ['grass', 'From the grass'], ['through', 'Two on a bike'], ['two', 'You’re late'], ['pothole', 'One pothole'], ['saturday', 'Saturday'], ['ticket', 'Good any day'], ['after']],
 };
 // And of what is beside it.
 export const TRIP_STEPS = {

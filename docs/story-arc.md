@@ -14,7 +14,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 
 **Not too little said, either** (Finn, 2026-12-28: "For show/tell balance the simplifications earlier on are good, but maybe now too heavy handed. it needs to not lose people.")
 - "Say it once, show the rest" (docs/story-mode.md) stands. What went back is what a new player could not have worked out, each by changing a line: whose the book is and that you are Wren while you read it (`BOOK.found`, `CHRIS.leak`); that Gail is a voice on a radio (`PLAIN.book`); that it is October out here and April in there, and that a thing left broken is what makes such a puddle (`STREET.dot`, which March then says outright); which line of the list says "not yet" and who said so (`MORNING.after`); why you think Wren is in a puddle, and what Hal wants from you (`ASK`: ring if you see any sign of her).
-- Wren and Joan (Finn playing, 2026-12-28: "Who is Joan, and why does it say Joan went missing? I thought Wren was the one who went missing."): Joan is missing in the book, Wren is missing for real, and in the book you are Wren. Said at the jacket, with both names in one line (`PLAIN.book`); when you meet Joan (`MEET`: "You're Joan. You're missing." "Not yet. It's only October.", which was chapter two's opening); on the train back (`CHRIS.leak`); on the page shown while each chapter loads, "Wren's book, chapter 1" (story.js); and by you to Hal, who draws the likeness (`ASK.think`). Never "she" for either of them the first time in a scene.
+- Wren and Joan (Finn playing, 2026-12-28: "Who is Joan, and why does it say Joan went missing? I thought Wren was the one who went missing."): Joan is missing in the book, Wren is missing for real, and in the book you are Wren. Said at the jacket, with both names in one line (`PLAIN.book`); when you meet Joan (`MEET`: "You're Joan. You're missing." "Not yet. It's only fall.", which was chapter two's opening); on the train back (`CHRIS.leak`); on the page shown while each chapter loads, "Wren's book, chapter 1" (story.js); and by you to Hal, who draws the likeness (`ASK.think`). Never "she" for either of them the first time in a scene.
 - The bike at your shed is Pim's, to mend (`TABLE.home`; Finn, 2026-12-28, took "Somebody's left you a bike" for a present).
 - Test for a line taken out: does the next scene still make sense to somebody who missed it?
 
@@ -29,7 +29,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - February: is she all right? Hal asks it in January (`JULY.so`), and you tell him in `THAW.hello`.
 - March: then why isn't she back? Asked at the end of February (`THAW.so`), answered at the pothole (`HOLE.where`): she came to fill it, looked in, and never filled it.
 - April: who rode out of the puddle on your first night? Asked as you look in (`APRIL.you`), answered by riding.
-- May: does she want to come home? Asked at the end of April (`APRIL.end`), answered by Wren (`FAIR.letter`, `FAIR.stay`).
+- May: does she want to come home? Answered by Wren (`FAIR.letter`, `FAIR.stay`).
 - The book's chapter seven no longer ends on March's "Not yet": Gail says the one that is left had better be watered, which is what July is about (`PLAIN.flat`).
 - Nothing was cut from the story or the book.
 
@@ -101,14 +101,25 @@ Finn, 2026-12-31, of the whole story: "definitely too many people". Shown who wo
 
 Finn, 2026-12-31, 2:05 am ET: "what is wren's full arc? how does she stay in the past ... does she keep going through the puddle over and over again in the fall? this is a little weak but it's on the right track. so you move on, and never enjoy anything, and the puddles lead you through a story where you learn to over time." Then "yes. do it" to what follows, and "Build all seven" on the audit's card.
 - **She can't let a day end; you never let one start.** There are two of her, not three (Finn, 2026-12-31: "two wrens sounds good", "three is crazy"). She rides into the last pothole in August, comes out in February, and has the summer again. That August her first self rides in and she goes round it, has the first fall she has had in a while, and in October you fetch her on the last train. It is all one line of time, and nothing you did changed anything.
-- **You see that night twice as her** (`august.js`, words `AUGUST`): `ball.aug1`, between the two times she has the same day at the fair (`best`; `second` and `third`), and `homeward.round` before the first evening. `ball.aug2` does nothing now; its id stays for saves. "I know all of it" is why she goes round; "I don't KNOW! I've never had this one!" (`race.now`) is the same thing, glad.
+- **You see that night twice as her** (`august.js`, words `AUGUST`): `ball.aug1`, between the two times she has the same day at the fair (`best`; `second` and `third`), and `winds.round`, as soon as the fourth tag has said she didn't go back in (before the first evening home till 2027-01-02). `ball.aug2` and `homeward.round` do nothing now; their ids stay for saves. "I know all of it" is why she goes round; "I don't KNOW! I've never had this one!" (`race.now`) is the same thing, glad.
 - Finn, 2026-12-31: "can't you check wren's lines?" At the fair she no longer tells you what you are about to play: asked why she went in, she says only "I only meant to look" (`FAIR` `why`), and the first August shows the rest. "I know all of it" is said twice on purpose.
-- They are played on the island you are on, since a scene can't change maps: the first on a gravel path on High Flange (`LANE` in best.js) made up like the lane at home, close in, at night.
+- They are played on the island you are on, since a scene can't change maps: the first on a gravel path on High Flange (`LANE` in best.js) made up like the lane at home, close in, at night; the second on The Big Ring's coast road (`LANE` in winds.js).
 - **Goodbyes.** Hal's letter says goodbye because Hal never got to; you say you never do (`APRIL.never`), and nobody saw you off (`BEFORE.off`). At the end the ticket is there and back, Hal has one too, till Sunday, and the two of you say it (`HOME2.bye`).
 - **At each of the four winds is a yellow tag of Wren's**, dated in last September, read once that wind is back (`tagged` in winds.js; `WINDS.tags`, in the order you go, whichever that is). It is how you find out she didn't go back in.
 - Pim has outgrown the bike you mended (`race.knees`), and you raise the saddle about an inch.
 - May opens on Wim up in the judge's chair over an empty ring (`FAIR.where`), so it isn't March's scene over again.
 - Claude's: all the words, the dates, where, how long. Not seen by Finn.
+
+## One puddle in April (2027-01-02)
+
+Finn, shown a literary audit of the plot ("the plot is a little too complex") and asked how much of the main story to simplify, picked "All four changes". This goes before anything older that differs. Words and staging are Claude's, not yet seen by Finn.
+- **Why Wren can't wait** (`BEST.wait`): "Did anybody see me, this year?" "No." "Then I didn't wait." It is the one reason for the rain, the wind and the last train, so keep it, and keep everybody saying nobody has seen Wren since August.
+- **April is one puddle deep.** You find out the yellow jacket was you, follow yourself, and go home. (On 2026-12-31 it was two, to the April before, where you met Wren and gave her the jacket.) So the fair is the first time you reach Wren ("Who are you?" "I've got your job."), the first time anybody goes two deep ("A puddle in here goes back half a year more", `FAIR.dent`), and where Wren gets Hal's letter. `april.street` and `april.wren` do nothing now; the ids stay for saves.
+- **The jacket is only ever Wren's.** On the ride home she takes the light you left by the puddle in April and leaves the jacket for it (`swap` in homeward.js); you find it the next morning (`april.light`), wear it into October, and Hal hangs it up (`APRIL.end`) till she is home ("Your jacket's dry, anyway."). Nobody has to ask who bought it. Wren is without it only from that stop to the end of `homeward.two`. The light in the water in April is the one on your bike, not the one you left.
+- **Wren goes round it on The Big Ring** (`winds.round`), after the fourth tag. A story that was past there when it moved still has it the night before home (`rounded`).
+- **The book only ever says a season** (`SEASONS` in words.js; `when.js`, `retold.js`), on the screen and in what is said, so that a month is always yours or Wren's. Standing Water, played as its own story, still has its months.
+- "We put a cup in the puddle every night" (`PIN.august`): how the last puddle gets from July to October.
+- A story left between April and the fair gives Wren a letter it has given her once already.
 
 ## Find Wren (2026-12-31)
 

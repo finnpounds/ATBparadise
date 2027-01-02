@@ -142,11 +142,10 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - The words are Claude's. Not felt on a controller, nor heard.
 
 **April: the night you came** (Finn, 2026-12-28, 12:03 am ET: "yes. keep going", told that meant spring and High Flange; not yet played by Finn)
-- March now ends by going home to bed (`hole.after`); a save left roaming there gets the pin and goes on by itself. `april.js`, seven scenes, no train.
-- `light`: the lantern you left by the last puddle is on the other side of it, and a yellow jacket lies there in its place: things cross. In the water is the evening the story began on, and you ride past. Hal gives you a letter for Wren, which is what gets you through (docs/story-water.md, rule 2).
+- March now ends by going home to bed (`hole.after`); a save left roaming there gets the pin and goes on by itself. `april.js`, no train.
+- `light`: the lantern you left by the last puddle is gone, and a yellow jacket lies in its place (Wren: story-arc.md). In the water is the evening the story began on, and you ride past. Hal gives you a letter for Wren, which is what gets you through (docs/story-water.md, rule 2).
 - `in`: you come out in front of yourself and say "Evening!". So the yellow jacket of `dusk.lamps` is you; the two scenes must go on agreeing on the hour, the way ridden and the words. `behind`: you follow yourself to the harbor, and stand still when you look round (`NEAR`, `FAR`, `STILL`, `LOOKS`: guesses). Seen, you go a little way back and try again; the fifth time you are let by.
-- `street`: the flooded green of the first evening (`street.js`, `cross`), this time through it. `wren`: April, last year. Wren by her tree with everything on it, Hal up a ladder beside her, and no jacket yet, so you give her hers. She says where she'd be if she were missing: High Flange. "Keep reading" is why the note at New Year says so.
-- `back`: home the same way, before you clear the drain and before the lane dries. `jacket`: Pim wants to know who bought it. Nobody knows; it goes round. Leave it so.
+- `back`: home the same way, before the lane dries. `jacket`: it was you, and Wren was gone by then; Hal hangs it up. (Till 2027-01-02 you went on to the April before and met Wren: story-arc.md, "One puddle in April".)
 - Nobody but you may be seen by you. The words are Claude's. Ridden by a bot from end to end; not felt on a controller, nor heard.
 
 **May and on** (High Flange, Old Chainstay): [story-islands.md](story-islands.md).
