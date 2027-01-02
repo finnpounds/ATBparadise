@@ -840,7 +840,7 @@ const house = (i, more) => ({ w: 9, d: 7, h: 4.5, color: HOUSE[i % HOUSE.length]
 const KINDS = {
   'Black Sands': [{ w: 12, d: 9, h: 4.5, color: 0x5f7f8a, roof: 'gable', table: 'Dusty', porch: 1 }, house(0), { w: 6, d: 5, h: 3.2, color: BOARD, roof: 'gable' }, house(4), { w: 8, d: 6, h: 3.5, color: 0xd9c27a }],
   'Elkhorn': [{ w: 12, d: 9, h: 5, color: WHITE, roof: 'gable', table: 'Rosa', porch: 1 }, { w: 16, d: 11, h: 7.5, color: 0x9a3a2a, roof: 'gable' }, house(2), { w: 5, d: 4, h: 3, color: BOARD, roof: 'gable' }],
-  'Mill Flat': [{ w: 11, d: 8, h: 4.5, color: SHAKE, roof: 'gable', table: 'Hank', porch: 1 }, { w: 20, d: 10, h: 6, color: 0x7a7468, roof: 'gable' }, house(3), house(6), { w: 6, d: 5, h: 3.2, color: BOARD, roof: 'gable' }],
+  'Mill Flat': [{ w: 11, d: 8, h: 4.5, color: SHAKE, roof: 'gable', table: 'Burt', porch: 1 }, { w: 20, d: 10, h: 6, color: 0x7a7468, roof: 'gable' }, house(3), house(6), { w: 6, d: 5, h: 3.2, color: BOARD, roof: 'gable' }],
   'Punta Niebla': [{ w: 11, d: 8, h: 4.5, color: WHITE, roof: 'gable', table: 'Lupe', porch: 1 }, { w: 7, d: 6, h: 4, color: WHITE, roof: 'gable' }, { w: 5, d: 4, h: 3, color: 0xb5533c, roof: 'gable' }],
 };
 const TABLES = [];

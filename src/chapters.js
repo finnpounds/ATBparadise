@@ -1,6 +1,6 @@
 // The trick chapters: every move there is to learn on a bike, in seven chapters, one new idea for the hands in each (Finn, 2027-01-01: "a longer arc to learning different tricks and moves, so learning all the
 // button combos becomes more natural"). None is locked, none waits for another: "something that you can just sort of speed run at any point if you want ... if you want to learn how to flip, it should be obvious that
-// you can just go there and do it ... you should be able to do it all on the first island" (the same night). The order is only what Bix and Hetty show you first (hurry/show.js).
+// you can just go there and do it ... you should be able to do it all on the first island" (the same night). The order is only what Hank and Pinion show you first (hurry/show.js).
 // Words, rules and places, no page: check.mjs does every one of them on every island. trickbook.js draws it. Which moves, their order and every word are Claude's.
 import { createBike, stepBike } from './physics.js';
 

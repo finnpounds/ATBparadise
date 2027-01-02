@@ -802,11 +802,15 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/goodcatch/lens.js` | How it is photographed: glow, far things soft, tones; draws fewer pixels by itself when frames are slow. |
 | `src/goodcatch/main.js` | The page, `?catch`: controls, your hand, the friends, words, cards, sound, its own save. |
 | `src/hurry/shops.js` | No Hurry (docs/no-hurry.md, `?hurry` only): what each of its bike shops keeps, says and is called, and where the new ones stand. |
-| `src/hurry/guide.js` | What each shop in No Hurry is good for, which are here, what goes on your bike, and what Bix or Hetty would say of one. No drawing. |
+| `src/hurry/guide.js` | What each shop in No Hurry is good for, which are here, what goes on your bike, and what Hank or Pinion would say of one. No drawing. |
 | `src/shopguide.js` | No Hurry's shops on screen, to look over from anywhere: the list, and every part one has out today. |
 | `src/onshelves.js` | Everything a shop has out today, in one list: the counter (workshop.js) and the shop guide read the same one. |
 | `src/hurry/leg.js` | No Hurry's first leg: who, where, every word, the first bike, the pile, the jobs, the steps, the rules. No drawing. |
 | `src/hurry/play.js` | The same on screen: the pile, your friends, the jobs, old bikes, the camp, the ride down, and what the button does there. |
+| `src/hurry/dreamroad.js`, `src/hurry/dreaming.js` | No Hurry: the road you dream about, a stretch each: its shape, words and rules, and the drawing and running of it. docs/no-hurry.md |
+| `src/hurry/forks.js` | No Hurry's forks: where the two ways part on each ride down, what is said, which one you took. No rendering; `play.js` rides it. |
+| `src/hurry/leg6.js`, `src/hurry/corner.js` | No Hurry's last ride: the train to Old Chainstay, the corner you know, the dream road laid in the world; the words and rules, and what draws and runs it |
+| `src/hurry/arrive.js`, `src/hurry/arriving.js` | How No Hurry begins: down off the stolen plane, and three on one bike into town: the places, words and rules, and the drawing. docs/no-hurry.md |
 | `src/hurry/lap.js` | No Hurry's first ride, round the block: where each thing is learned, what is said, what to press. No drawing. |
 | `src/hurry/ready.js` | No Hurry's first mission: a roof, a bed and room on the bike, read off the camp kit. No drawing. |
 | `src/hurry/leg2.js` | No Hurry's second leg: who, where, every word, five jobs, the bike for Arvid, the tunnel, the ride over Monte Cassetta. No drawing. |
@@ -820,8 +824,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/hurry/sea.js` | No Hurry's seaplane: the camp beside it, borrowing it, friends and bikes on its wings, through the cloud to Loch Ring. |
 | `src/hurry/snow.js` | Where the first snow lies in No Hurry, and when. |
 | `src/hurry/boxes.js` | Where No Hurry's boxes of parts stand and what is in them. No drawing. |
-| `src/hurry/show.js`, `src/hurry/pals.js` | No Hurry: Bix and Hetty show you a trick on the trail, or the basics of a hobby: the words and rules, and the drawing. docs/no-hurry.md |
-| `src/hurry/crew.js`, `src/hurry/crewplay.js` | No Hurry: what Bix and Hetty have going in each town, and the bike you lost: the words, places and rules, and the drawing. docs/no-hurry.md |
+| `src/hurry/show.js`, `src/hurry/pals.js` | No Hurry: Hank and Pinion show you a trick on the trail, or the basics of a hobby: the words and rules, and the drawing. docs/no-hurry.md |
+| `src/hurry/crew.js`, `src/hurry/crewplay.js` | No Hurry: what Hank and Pinion have going in each town, and the bike you lost: the words, places and rules, and the drawing. docs/no-hurry.md |
 | `src/hurry/box.js` | Those boxes on screen: a little house on a post, take one, leave one. |
 | `src/hurry/loot.js` | What is in the game's own boxes in No Hurry: each island's parts, how many are the best, and what is changed for one that suits your bike. No drawing. |
 | `src/hurry/shelf.js` | Picking a thing by looking at it, No Hurry only: the frame, part or bike big and turning over the darkened world. |

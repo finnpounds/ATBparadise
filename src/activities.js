@@ -5641,7 +5641,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       if (!aim.jump) s.armed = true;                // a jump still held from taking off is not asking for a roll
       paraTrick(g);
       const act = aim.act && !wasAct, call = aim.bike && !mode.wasCall;
-      if (act) paraBike(false); else if (call) paraBike(true);
+      if (act) paraBike(false); else if (call && !s.bare) paraBike(true);
       mode.wasCall = !!aim.bike;
       footCam += Math.atan2(Math.sin(g.heading - s.heading), Math.cos(g.heading - s.heading));   // the view turns with you, and comes back behind when you leave it be
       s.heading = g.heading;
@@ -5658,7 +5658,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
       me.visible = !s.bike;
       paraView(s, dt);
       const feet = touchy ? 'On foot' : aim.pad ? '△' : 'E', ride = touchy ? 'On bike' : aim.pad ? '◯' : 'B', told = (state.glides?.para ?? 0) < 4;
-      const words = `${s.words}\nLanding ${s.bike ? `on the bike · ${feet}: on foot` : `on your feet · ${ride}: on the bike`}${told ? `\n${touchy ? 'Stick' : aim.pad ? 'Left stick' : 'A D'} turns · ${touchy || aim.pad ? 'forward' : 'W'} dives · ${touchy || aim.pad ? 'back' : 'S'} swoops up, or brakes for a soft landing · circle under a ☁ to climb` : ''}${told || !state.trickList?.barrelroll ? `\nHold ${touchy ? 'Roll' : aim.pad ? '✕' : 'Space'} and ${touchy || aim.pad ? 'push the stick to a side' : 'A or D'}: barrel roll · ${touchy || aim.pad ? 'stick back' : 'S'}: loop` : ''}`;
+      const words = `${s.words}${s.bare ? '' : `\nLanding ${s.bike ? `on the bike · ${feet}: on foot` : `on your feet · ${ride}: on the bike`}`}${told ? `\n${touchy ? 'Stick' : aim.pad ? 'Left stick' : 'A D'} turns · ${touchy || aim.pad ? 'forward' : 'W'} dives · ${touchy || aim.pad ? 'back' : 'S'} swoops up, or brakes for a soft landing · circle under a ☁ to climb` : ''}${told || !state.trickList?.barrelroll ? `\nHold ${touchy ? 'Roll' : aim.pad ? '✕' : 'Space'} and ${touchy || aim.pad ? 'push the stick to a side' : 'A or D'}: barrel roll · ${touchy || aim.pad ? 'stick back' : 'S'}: loop` : ''}`;
       if (panel.textContent !== words) panel.textContent = words;
       Object.assign(panel.style, { display: 'block', ...(touchy ? {} : LOW) });   // along the bottom, clear of the wing
       if (g.landed) paraDown(s);
@@ -7673,7 +7673,7 @@ export function createActivities({ homeName = () => 'Your shed', ownTrail = () =
     hangs(how, tip = 0) { Object.assign(meDo, { rope: how, tuck: 0, tipAt: ROPE_HANDS, tip }); },      // both hands up on a line ('hold'), or null
     walks: () => mode?.kind === 'foot' && afoot && !mode.para && !mode.bag && !vault ? walker : null,      // what moves you walking about (footwork.js), for what throws you through the air (main.js, gripNow)
     // The paraglider open over you and warm air under it, from wherever you are, bike or no bike (a story hands it to you: year/keepers.js).
-    wingUp(to, at) { if (run || mode?.para || mode && (mode.kind !== 'foot' || mode.seat) || !hasWing(state)) return false; if (!mode) { glideCam(0.5); toFoot(bike.x, bike.z, to); afoot = true; } else if (at) { stand(at.x, at.z, to); walker = createWalker(at.x, me.position.y, at.z); } gear.hand = 'para'; footCam = to; footPitch = 0; me.position.y += 0.6; return openPara({ ...paraFrom(), heading: to, air: true, v: 12, vy: 15 }, true); },
+    wingUp(to, at, high = 0.6, bare = false) { if (run || mode?.para || mode && (mode.kind !== 'foot' || mode.seat) || !hasWing(state)) return false; if (!mode) { glideCam(0.5); toFoot(bike.x, bike.z, to); afoot = true; } else if (at) { stand(at.x, at.z, to); walker = createWalker(at.x, me.position.y, at.z); } gear.hand = 'para'; footCam = to; footPitch = 0; me.position.y += high; const up = openPara({ ...paraFrom(), heading: to, air: true, v: 12, vy: high > 5 ? 0 : 15 }, !bare); if (up) mode.para.bare = bare; return up; },
     warpedAt: () => warped, pace: () => mode?.para ? { v: mode.para.v ?? 12, y: me.position.y } : { v: walker.speed, y: me.position.y, vx: walker.vx, vy: walker.vy, vz: walker.vz, air: walker.air },      // for the line (flowline.js)
     rideAgain: () => getOn(),                       // called away to somewhere else on the bike (the next leg of a long race)
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y } : null,

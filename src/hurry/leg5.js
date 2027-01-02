@@ -8,12 +8,12 @@ export const FOLK5 = {
 };
 
 // ---- The pass, and the ridge over home ----
-export const CAMP5 = { x: 341, z: 449, tents: [], seats: { Bix: [-1.9, 0.4], Hetty: [0.4, -1.9], Arvid: [-1.3, -1.7], Una: [1.7, 0.9] }, bikes: [[-4.4, -1.2, 1.2], [-4.6, 1.2, 1.5], [-3.2, -3.8, 0.9]], beds: [[4.6, -2.4, 0.5], [5.6, -0.6, 0.8]] };
-export const MORNING5 = { x: -200, z: -490, start: { x: -205, z: -489, heading: 0.39 }, tents: [], beds: [[1.5, -4.6, 0.4], [3.4, -4.2, 0.7]], stand: { Bix: [-9.4, 2.4], Hetty: [-0.6, 3.6], Arvid: [2.4, 1.6] } };
+export const CAMP5 = { x: 341, z: 449, tents: [], seats: { Hank: [-1.9, 0.4], Pinion: [0.4, -1.9], Arvid: [-1.3, -1.7], Una: [1.7, 0.9] }, bikes: [[-4.4, -1.2, 1.2], [-4.6, 1.2, 1.5], [-3.2, -3.8, 0.9]], beds: [[4.6, -2.4, 0.5], [5.6, -0.6, 0.8]] };
+export const MORNING5 = { x: -200, z: -490, start: { x: -205, z: -489, heading: 0.39 }, tents: [], beds: [[1.5, -4.6, 0.4], [3.4, -4.2, 0.7]], stand: { Hank: [-9.4, 2.4], Pinion: [-0.6, 3.6], Arvid: [2.4, 1.6] } };
 export const DOWN5 = [[-205, -489], [-211.8, -277.7], [-66, -120]], ENDS5 = { x: -66, z: -120 }, ARRIVED5 = [[-70, -115.6], [-66.6, -115], [-73.4, -115.2]];
 export const DOWN5_SAID = [
-  ['Bix', 'First tracks!'], ['Hetty', 'First sliding, more like.'], ['Arvid', 'I’m not steering this. It’s just going.', 'arvid'], ['Bix', 'It’s smaller.'], ['Hetty', 'You’re higher up.'], ['Bix', 'How many parts have you changed?'], ['Hetty', 'All of them.'], ['Bix', 'So is it the same bike?'], ['Hetty', 'Don’t.'],
-  ['Arvid', 'Six shops? In one town?', 'arvid'], ['Bix', 'I can smell Wes’s shop. It’s leather and cat.'], ['Hetty', 'There’s somebody outside the store.'],
+  ['Hank', 'First tracks! Should we leave them nice?'], ['Pinion', 'First sliding.'], ['Arvid', 'I’m not steering this. It’s just going.', 'arvid'], ['Hank', 'It’s smaller.'], ['Pinion', 'You’re higher up.'], ['Hank', 'How many parts have you changed?'], ['Pinion', 'All of them.'], ['Hank', 'So is it the same bike?'], ['Pinion', 'Yes.'],
+  ['Arvid', 'Six shops? In one town?', 'arvid'], ['Hank', 'I can smell Wes’s shop. It’s leather and cat.'], ['Pinion', 'Somebody’s outside the store.'],
 ];
 
 // ---- Who is outside the store, where the pile was ----
@@ -27,10 +27,10 @@ export function tillys(H, first, pile) {
 export const SAID = {
   Tilly: 'You left all the good bits!',
   frame: 'That was under everything. I pulled it out by the leg.', other: ['This was just sitting there!', 'I like this bit best. I like all the bits best.', 'Who’d leave this?', 'It isn’t my size. It isn’t anybody’s size.'], saved: 'It doesn’t fit. I’m keeping it under my bed.',
-  reveal: [['Tilly', 'It goes really fast! I can’t stop it, though.'], ['Hetty', 'You’ve been round five islands. You must know how to stop.'], ['Bix', 'You’ve even done it on purpose.']],
+  reveal: [['Tilly', 'It goes really fast! I can’t stop it, though.'], ['Pinion', 'You’ve been round five islands. You know how to stop.'], ['Hank', 'You’ve even done it on purpose. Twice, I think.']],
   go: 'Get going, and stop right on the chalk. I’ll do what you do.', slow: 'You have to go faster than that, or it’s just standing!', past: 'That’s what I do!',
-  tries: [['I’m stopping! I’m stopping! I’m stoooop', ['Hetty', 'That was mostly stopping.']], ['I stopped!', ['Bix', 'You did! Just not here!']], ['DID YOU SEE THAT', ['Hetty', 'Nobody sweep that up.']]],
-  last: [['Tilly', 'Where are you going next?'], ['Bix', 'We just got back.'], ['Tilly', 'So where are you going next?'], ['Hetty', 'No hurry.']],
+  tries: [['I’m stopping! I’m stopping! I’m stoooop', ['Pinion', 'That was mostly stopping.']], ['I stopped!', ['Hank', 'You did! Just not here!']], ['DID YOU SEE THAT', ['Pinion', 'Nobody sweep that up.']]],
+  last: [['Tilly', 'Where are you going next?'], ['Hank', 'We just got back.'], ['Tilly', 'So where are you going next?'], ['Pinion', 'No hurry.']],
 };
 export const TRIES = 3;
 // Where the end of it wants you: { x, z, goal, progress }.

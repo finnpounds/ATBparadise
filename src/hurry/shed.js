@@ -48,7 +48,7 @@ export function createShed(k) {
       kid.x += G.dir * kid.v * dt; if (G.n === 2 && G.said) { drift = min(1, (kid.x - G.from) * G.dir / 3) * 0.9; kid.z = G.z - 0.7 * min(1, abs(kid.x - G.from) / 4) ** 2; }
       if (G.n === 0 && !leaves && dist(kid, PILE) < 1.8) { leaves = 1; d.sound.rustle?.(); }
       if (G.said && kid.v < 0.05 && !G.out) {
-        G.out = true; k.hold(3.6); if (G.n) say('Tilly', five.SAID.tries[G.n][0], 3); if (G.n === 2) { H.mark = [G.from, kid.x]; for (const q of ['Bix', 'Hetty', 'Arvid']) act(folk.get(q), 'cheer'); }
+        G.out = true; k.hold(3.6); if (G.n) say('Tilly', five.SAID.tries[G.n][0], 3); if (G.n === 2) { H.mark = [G.from, kid.x]; for (const q of ['Hank', 'Pinion', 'Arvid']) act(folk.get(q), 'cheer'); }
         setTimeout(() => { say(...five.SAID.tries[G.n][1], 5); if (G.n === 2) kid.a += G.dir * 0.8; kid.go = null; H.lesson = G.n + 1; top = 0; busy = false; keep(); if (H.lesson < five.TRIES) setTimeout(() => say('Tilly', G.n ? 'Again! Back the other way!' : 'Again! That way!', 4), 4200); else setTimeout(() => { if (H.step === 'done5' && !busy) finish(); }, 5200); }, 2600);
       }
     }
@@ -59,7 +59,7 @@ export function createShed(k) {
     const n = H.lesson, to = five.lineOf(n), v = pace(); if (busy || kid?.go || dist(bike, d.you()) > 0.8) return;
     if (v > 0.8) { top = max(top, v); return; } if (v > 0.35 || top < 1.5) return;
     const on = abs(bike.x - to.x) < S.near && abs(bike.z - to.z) < 7, by = abs(bike.x - to.x) < 24 && abs(bike.z - to.z) < 9;
-    if (on && top >= S.fast) { busy = true; act(folk.get('Hetty'), 'cheer'); setTimeout(() => goes(n), 700); } else if (by && T > hush) { hush = T + 6; say('Tilly', top < S.fast ? five.SAID.slow : five.SAID.past, 4); }
+    if (on && top >= S.fast) { busy = true; act(folk.get('Pinion'), 'cheer'); setTimeout(() => goes(n), 700); } else if (by && T > hush) { hush = T + 6; say('Tilly', top < S.fast ? five.SAID.slow : five.SAID.past, 4); }
     top = 0;
   }
 
