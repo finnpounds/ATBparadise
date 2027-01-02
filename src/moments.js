@@ -5,6 +5,7 @@
 // Nothing in the save waits on one: what was mended is mended before it starts, and it can be skipped. Whatever a scene does to the hour, the weather, the camera
 // or the bike is put back when it ends. An order with one here has it in place of its cutscene (scenes.js), which can still be watched again from the settings;
 // before it comes the mended thing itself, going again (running.js): an order added here needs a line there.
+import { monthFor } from './seasons.js';
 import * as THREE from 'three';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
@@ -48,10 +49,12 @@ export function createMoments(from) {
     const moment = kit.all[id], D = was.d = await kit.playWorld(host, { build: state.build, who: from.you(), name: moment.name });
     const K = helpers(D, kit.handy(D), from); K.leave = (x, z, heading) => { was.to = { x, z, heading }; };   // where the bike is when it is over, if not where it was: a scene that takes you somewhere
     try {
-      await D.play([{ id, *run(S) { yield* S.fade(1, 0.35); away(); D.hush(); yield* moment.run(D, K); if (S.dark < 1) yield* S.fade(1, 0.6); } }]);
+      await D.play([{ id, *run(S) { yield* S.fade(1, 0.35); away(); D.hush(); const m = monthFor(moment.months, state.year), turned = function* () { yield; yield* S.until(() => host.turned(), 8); };
+        if (m !== null) { host.sceneMonth(m); yield* turned(); }
+        yield* moment.run(D, K); if (S.dark < 1) yield* S.fade(1, 0.6); if (m !== null) { host.sceneMonth(null); yield* turned(); } } }]);
     } finally {
       from.hide(null); from.train?.(0); for (const k in from.show) from.show[k] = null;
-      host.clock(null); host.tide(null); host.sun(null); host.sunset(null); host.flakes(null); state.weather = was.weather; state.wind = was.wind; host.freshSky();
+      host.sceneMonth(null); host.clock(null); host.tide(null); host.sun(null); host.sunset(null); host.flakes(null); state.weather = was.weather; state.wind = was.wind; host.freshSky();
       D.end(); Object.assign(bike, was.bike, { vx: 0, vz: 0 }); host.put(true); mine.visible = true; if (me) me.visible = was.me;
       if (was.to && (!host.activities.standing() || host.activities.bring())) host.putBike(was.to.x, was.to.z, was.to.heading);   // no room for the bike: you are where you were
       camera.fov = was.fov; camera.updateProjectionMatrix(); host.updateTiles(bike.x, bike.z);

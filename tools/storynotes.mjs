@@ -54,9 +54,9 @@ You take a job on Little Ringham because Wren, who had it, rode off one night in
 `;
 export const PARTS = {
   out: 'October. The train to a new job.', book: 'Inside the book. You are Wren, in April, and it is October in the puddles.', in: 'Off the page and off the train.', dusk: 'Little Ringham, the first evening. October outside, April in the puddles.', day: 'Little Ringham, the next day.', over: 'November, and then all at once December.', nights: 'Inside the book. A night shift in October.', arrive: 'Off the page again.',
-  wren: 'Wrenchberg, December. June in the puddles.', bridge: 'Little Ringham, New Year’s Eve at five in the afternoon. July in the puddles.', slope: 'Wrenchberg, January.', thaw: 'Wrenchberg, February. August in the water.', aboard3: 'The train to High Flange.', soup: 'Inside the book. May outside, last November in the puddle.', mild: 'Off the page, and it is spring.', march: 'High Flange, March. A day off.', hole: 'Little Ringham, the end of March. One puddle left.',
+  wren: 'Wrenchberg, December. June in the puddles.', bridge: 'Little Ringham, New Year’s Eve at five in the afternoon. July in the puddles.', slope: 'Wrenchberg, January.', thaw: 'Wrenchberg, February. August in the water.', aboard3: 'The train to High Flange.', soup: 'Inside the book. May outside, last November in the puddle.', mild: 'Off the page, and it is spring.', march: 'High Flange, March. A day off.', hole: 'Little Ringham, April. One puddle left.',
   april: 'Little Ringham, April. Into October, and from there into the April before.', fair: 'High Flange, May, and nothing is happening.', aboard4: 'The train to Old Chainstay.', real: 'Inside the book. July outside, January in the pothole.', lake: 'Old Chainstay, May. The lake is full.', ball: 'High Flange, May: into November, then into last May, and home.', july: 'July. The train to a dry lake.', low: 'Old Chainstay, July. The lake is gone.', aboard5: 'The train home.', flat: 'Inside the book, its last chapter.', tank: 'The slow train home, with a lake on the back.', carry: 'Little Ringham, July. The last puddle is the size of a plate.', sept: 'September. The train to the island the weather comes from.',
-  winds: 'The Big Ring, September. No wind since April.', sky: 'Old Chainstay, September. All the rain there is, in one cloud.', wet: 'The Big Ring, and it rains.', last: 'The last train of the night.', before: 'Homespoke, a year ago, the night before you left.', first: 'The train of the first chapter, from the seat behind.', homeward: 'Little Ringham: last October, and then this one.',
+  winds: 'The Big Ring, September. No wind since April.', sky: 'Old Chainstay, October 1. All the rain there is, in one cloud.', wet: 'The Big Ring, the same day, and it rains.', last: 'The last train of the night.', before: 'Homespoke, a year ago, the night before you left.', first: 'The train of the first chapter, from the seat behind.', homeward: 'Little Ringham: last October, and then this one.',
 };
 const R = (doing, sets, pays, reads) => ({ do: doing, ...sets && { sets }, ...pays && { pays }, ...reads && { reads } });
 export const NOTES = {
@@ -127,7 +127,7 @@ export const NOTES = {
   'slope.ring': R('Wren told Hal about that glove in July. So it had already happened.', 'nothing you do in there changes anything: it already did.'),
   'slope.after': R('Free, till you go to bed in Edie’s cabin.'),
   'slope.sheet': R('You can’t sleep. You lay your months over Wren’s, fold the paper along the water and hold it to the lamp. Tomorrow is the night she left.', 'thaw.'),
-  'thaw.rain': R('Rain in the night. The snow goes, and every lamp.'),
+  'thaw.rain': R('Rain in the night. The snow goes, the water it was comes up over the street, and every lamp goes out.'),
   'thaw.out': R('You ride on two inches of water, with last August’s street party lit up in it, and Wren riding where your reflection should be.'),
   'thaw.two': R('Wren looks down. You hold up the glove you kept, and she is wearing the other one. Somebody calls and she goes.', '', 'slope.glove'),
   'thaw.lights': R('Only water, and northern lights in it. You ride from light to light.'),

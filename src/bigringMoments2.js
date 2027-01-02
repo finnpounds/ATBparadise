@@ -79,7 +79,7 @@ export const MOMENTS = {
   } },
 
   // Wave with your whole arm.
-  bay: { name: 'The Annie Lark', *run(D, K) {
+  bay: { name: 'The Annie Lark', months: [1.5, 8.5], *run(D, K) {
     const { S, V, sound, lerp } = D, q = set(D, K, { x: -1165, z: -303 }, { exact: true, yaw: 4.85, room: 0 }), wy = world.WATERS.find(w => (w.n ?? w.name) === 'The Bay')?.y ?? 39.74, ship = vessel('schooner', 0); S.add(ship); BOATS.hide(true); S.later(() => BOATS.hide(false)); K.sun(16.9); D.sky('fair', { wind: 4 });
     let z = -372, v = 0, on = true, t = 0; const X = -1189, aboard = [CROWD[0], CROWD[1], CROWD[2], CROWD[3], CROWD[4]].map((o, i) => { const f = D.folk(o, X, z, PI / 2, { rest: 0 }); f.g.visible = false; return { f, dz: [2.2, -1.4, 4.6, -3.6, 0.6][i], up: 0, i }; }), deck = 1.72; let here = 0;
     S.par((function* () { for (;;) { const dt = yield; t += dt; z += v * dt; ship.position.set(X, wy + 0.05 * Math.sin(t * 1.1), z); ship.rotation.z = 0.02 * Math.sin(t * 0.8); for (const a of aboard) { const f = a.f, show = a.i < here; a.up += ((show ? 1 : 0) - a.up) * Math.min(1, dt * 4); f.g.visible = a.up > 0.05; const x = X + 1.25; Object.assign(f.want, { x, z: z + a.dz, face: PI / 2, hands: [null, [0.36 + 0.16 * Math.sin(t * 7 + a.i), 1.72, 0.08]] }); f.y = ship.position.y + deck - 1.7 * (1 - a.up); f.g.userData.life.placed = false; } } })());
@@ -95,7 +95,7 @@ export const MOMENTS = {
   } },
 
   // It plays as fast as you wind.
-  ferry: { name: 'The Eleven O’Clock Ferry', *run(D, K) {
+  ferry: { name: 'The Eleven O’Clock Ferry', months: [1.5, 8.5], *run(D, K) {
     const { S, V, sound, input, lerp } = D, q = set(D, K, { x: -1049.5, z: 546 }, { exact: true, yaw: 4.45, room: 0 }), wy = world.WATERS.find(w => (w.n ?? w.name) === 'The Bay')?.y ?? 39.74, W = winch(), R = raft(), G = guitar(), C = crab(); K.sun(15.8); D.sky('fair', { wind: 1 }); let edge = 4; for (let b = 1; b < 40; b += 0.5) { const g = q.at(0, b); if (world.surfaceAt(g.x, g.z) === 'water') { edge = b; break; } }
     q.put(W.root, 0, 0, 1.0, PI); S.add(R); S.add(G); S.add(C); const wl = wy, far = edge + 44, near = edge + 3.6; let b = far, a = 0, sp = 0, t = 0, note = 0, home = false;
     const g0 = q.at(0, far), man = D.folk(CROWD[3], g0.x, g0.z, q.yaw + PI, { rest: 0, sit: 1, seat: 0.45, hands: [[-0.42, 1.12, 0.3], [0.06, 0.92, 0.28]] }); S.par((function* () { for (;;) { const dt = yield; t += dt; b = Math.max(near, b - sp * dt); a += sp * dt * 2.1; W.drum.rotation.x = a; const g = q.at(0, b), y = wl + 0.03 * Math.sin(t * 1.3); R.position.set(g.x, y, g.z); R.rotation.y = q.yaw + PI; const mg = q.at(0.25, b + 0.5); Object.assign(man.want, { x: mg.x, z: mg.z, face: q.yaw + PI }); man.g.position.x = mg.x; man.g.position.z = mg.z; man.y = y + 0.3; man.g.userData.life.placed = false; const gg = q.at(0.22, b + 0.2); G.position.set(gg.x, y + 0.3 + 0.95, gg.z); G.rotation.set(0, q.yaw + PI, -1.15, 'YXZ'); if (!home) { const cg = q.at(-0.9 + 0.5 * Math.sin(t * 0.4), b - 2.0); C.position.set(cg.x, y + 0.32, cg.z); C.rotation.y = q.yaw + PI; }

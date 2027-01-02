@@ -34,7 +34,7 @@ function dart(color = 0xf0ead4) { const g = new THREE.BufferGeometry(), p = [0, 
 
 export const MOMENTS = {
   // You bend your hum to theirs, and then they listen.
-  bees: { name: 'The Bellevue Bees', *run(D, K) {
+  bees: { name: 'The Bellevue Bees', months: [1.5, 7], *run(D, K) {
     const { S, V, sound, input, clamp } = D, H = seen('Bellevue Farm Hives'), q = set(D, K, { x: H.x + Math.sin(H.a) * 2.5, z: H.z + Math.cos(H.a) * 2.5 }, { exact: true, yaw: H.a + PI }); K.sun(17.2); D.sky('clear', { wind: 1 });
     K.here.push('Theo'); const w = q.who('Tobias', 0.75, 0.55, 0), you = q.you(-0.5, 0.75, 0, { sit: 1, seat: 0.47 }), hive = q.v(0, 1, 2.5), N = 120, G = bees(N), t0 = Array.from({ length: N }, (_, i) => i * 2.399); S.add(G.root); w.see(hive); you.see(hive);
     // The cloud: ragged while you are out of tune with it, a turning ring when you are not, a drawing when it has understood; `gold`, off home.

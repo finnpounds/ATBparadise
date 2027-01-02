@@ -154,10 +154,13 @@ export function createHalfStep(d) {
       for (const id of ['perrin', 'olive']) { const w = by(id); add(w, 3.3, w.n, `talks to ${w.n}`, `talk to ${w.n}`, () => chat(w), { shop: () => d.activities.openShop(w.sign) }); }
       return out.sort((a, b) => a.q - b.q);
     },
-    near: () => M.root.visible = far(...MID, camera.position) < 520,      // (as slackfolk.js)
+    near() {      // (as slackfolk.js, and dressed here, for the scenes)
+      if (!(M.root.visible = far(...MID, camera.position) < 520)) return false;
+      const sky = d.day(), h = state.clock ?? 12, snow = clamp(d.snowLies()), key = `${Math.floor(h * 60)} ${snow.toFixed(1)}`; M.look(1 - sky.day, sky.day); if (key !== shownAt) { shownAt = key; M.clock(h); M.snow(snow); } return true;
+    },
     world(dt) {
       t += dt; const away = far(...MID, camera.position), close = this.near(); if (!close) { for (const id of BUSKERS) stage[id].visible = false; return play(dt, away); }
-      const sky = d.day(), h = state.clock ?? 12, key = `${Math.floor(h * 60)}`; M.look(1 - sky.day, sky.day); if (key !== shownAt) { shownAt = key; M.clock(h); M.snow(clamp(d.snowLies())); }
+      const h = state.clock ?? 12;
       people(dt, you(), !state.settings?.daynight || h > 6.5 && h < 23); play(dt, away);
     },
     // For a story, and for tests.

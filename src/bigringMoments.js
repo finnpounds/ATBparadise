@@ -63,7 +63,7 @@ export const MOMENTS = {
   } },
 
   // In, shout, under, out, tea.
-  lake: { name: 'The Cold Water Club', *run(D, K) {
+  lake: { name: 'The Cold Water Club', months: [1.5, 8.5], *run(D, K) {
     const { S, V, sound, input, lerp } = D, wy = world.WATERS.find(w => (w.n ?? w.name) === 'Spiegelsee').y; let sx = -368; const sz = -1038; for (let x = -340; x > -400; x -= 0.5) if (wet(x, sz)) { sx = x; break; } const q = set(D, K, { x: sx + 1.6, z: sz }, { r0: 0, r1: 2, yaw: -PI / 2, room: 0.4 }); K.sun(8.2); D.sky('clear', { wind: 0 });
     const pri = q.who('priya', 1.0, -0.5, 0.2), one = q.at(1.9, -0.9), two = q.at(-1.2, -1.0), club = [D.folk(LUNCH[1], one.x, one.z, q.yaw, { rest: 0 }), D.folk(LUNCH[0], two.x, two.z, q.yaw, { rest: 0 })], lake = q.v(0, 0, 14).setY(wy + 0.4), all = [pri, ...club]; for (const f of all) f.see(lake);
     opening(D, q, q.cam(-2.6, 1.8, -4.6, q.v(0.3, 1, 0)), q.v(0.2, 0.9, 4), 52); yield* S.wait(1.5); yield* S.line('“In, shout, under, out, tea,” says Priya. “That’s the whole club.”', 3); yield* S.line('“Don’t put a toe in. If you put a toe in you’ll never do it.”', 2.8);
@@ -121,7 +121,7 @@ export const MOMENTS = {
   } },
 
   // Two leaves and a bud, three times.
-  tea: { name: 'Tea Is Waiting', *run(D, K) {
+  tea: { name: 'Tea Is Waiting', months: [1.5, 7.5], *run(D, K) {
     const { S, V, sound, input, height } = D, q = set(D, K, { x: 661, z: -670 }, { exact: true, yaw: 0.05 }); K.sun(10.2); D.sky('fair', { wind: 1 }); const rows = [1.35, 3.1, 4.9].map((b, i) => { const h = hedge({ len: 7, h: 0.92, d: 0.8, color: 0x3f6b34, seed: 3 + i }), g = h.root ?? h; return q.put(g, 0, 0, b); });
     const nor = q.who('noriko', 1.35, 0.35, 0, { rest: 1 }), bush = q.v(0, 0.95, 1.35); nor.see(q.v(1.0, 0.95, 1.35)); const bk = basket(); q.put(bk, -0.75, 0, 0.45); opening(D, q, q.cam(-2.3, 1.6, -3.6, q.v(0.5, 1, 1)), q.v(0.5, 1.1, 2), 50); yield* S.wait(1.4);
     yield* S.line('“Two leaves and a bud,” says Noriko. “That’s the whole job.”', 2.6); yield* S.line('“The rest is hedge. You’ll know it. It looks as if it’s just had an idea.”', 3.2);

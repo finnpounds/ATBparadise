@@ -424,7 +424,12 @@ if (!SECOND || BARE) layOldLine(world);   // and Clearanceville's old railway ge
 if (!SECOND || BARE) layLeft(world);   // and last, what people left: a bench, a boot, a doorway (leftThings.js)
 if (!SECOND || BARE) layCenters(world);   // and the new town centers, on what ground all of that left (centers.js); the told stories were written without them
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
+if (HURRY) boxes.fill(boxes.BOXES.filter(b => b.lock?.by !== 'local'));   // (nor, in No Hurry, those a local has the key of: nobody there keeps count of what you do for the locals)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
+const hurryLoot = HURRY ? await import('./hurry/loot.js') : null;
+if (hurryLoot) { const { HOME, DAWNS } = await import('./hurry/leg.js'); hurryLoot.deal(MAP_ID, world.STASHES, MAP_ID === 'ridgegap' ? HOME.pile : DAWNS[MAP_ID]?.ends ?? world.GARAGE); }   // each of No Hurry's islands has parts of its own
+const calmer = BARE && MAP_ID === 'tutorial' ? await import('./year/boxes.js') : null;
+calmer?.calm(world.STASHES);   // and on Story mode's first island there is no frame but the one Dana gives you
 layStrips(world, SECOND && !BARE);   // and the small airstrips out of town, where the planes wait (airfield.js)
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
 if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
@@ -848,8 +853,9 @@ world.setFrozen(frozenNow(look));   // with the look, so the ponds freeze as the
 // so none of them waits for the whole island's trees. The first thing in `seasonals` (the ground's colours) is done at once.
 const REDRAW = 3;
 // In the black of a story that has gone to another month, all of it as fast as it goes, the ground too (updateTiles): it is that month when the light comes up, which waits for turned().
-const inBlack = () => SECOND && window.second?.dark > 0.95;
-const turned = () => !redraw && Math.round(state.year * 4) / 4 === lookKey && ![...tiles].some(([key, t]) => t.look !== lookKey && offTile(...key.split(',').map(Number), bike.x, bike.z) < 150);
+const inBlack = () => (SECOND ? window.second : window.moments?.stage?.S)?.dark > 0.95;
+let sceneMonth = null;                  // the month a scene of the repairs is played in, whatever the calendar says (moments.js, `months`); never saved
+const turned = () => !redraw && Math.round((sceneMonth ?? state.year) * 4) / 4 === lookKey && ![...tiles].some(([key, t]) => t.look !== lookKey && offTile(...key.split(',').map(Number), bike.x, bike.z) < 150);
 let redraw = null, mapSeason = null, mapOld = false;   // the maps are painted once the night's change is done, not at every step of it
 function* redrawing(L) { for (const f of seasonals) { const more = f(L); if (more?.next) yield* more; yield; } }
 let crossed = false, monthFrom = null, monthNews = null;   // the time of year tonight's change began from; what the morning has to say of it
@@ -861,9 +867,9 @@ function seasonNow(dt) {
     else if (turned) { monthNews = [monthSays(from, state.year), endsSay(state.year)].filter(Boolean).join(' '); monthFrom = null; }
     else monthFrom = state.yearTo == null ? null : from;
   } else { state.yearTo = monthFrom = null; state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12; }
-  const at = activities.standing() ?? bike;
-  year = seasonHere(state.year, at.x, at.z); if (snowFalls !== null) year = { ...year, snowing: snowFalls };
-  const key = Math.round(state.year * 4) / 4;
+  const at = activities.standing() ?? bike, now = sceneMonth ?? state.year;
+  year = seasonHere(now, at.x, at.z); if (snowFalls !== null) year = { ...year, snowing: snowFalls };
+  const key = Math.round(now * 4) / 4;
   if (key !== lookKey) {
     let said = news(look, seasonAt(key, CLIMATE), CLIMATE);
     if (said?.startsWith('Snow is lying') && skiing.runs().length) said += ' And the lifts have skis out.';
@@ -878,7 +884,7 @@ function seasonNow(dt) {
     for (const t = performance.now(); redraw && performance.now() - t < most;) if (redraw.next().done) redraw = null;
   } else if (mapOld && state.yearTo == null) { mapOld = false; mapSeason?.(); }
   lookHere = ZONE ? seasonHere(lookKey, at.x, at.z) : look;
-  const by = snowYear === null ? 6 : Math.abs(state.year - snowYear); snowYear = state.year;
+  const by = snowYear === null ? 6 : Math.abs(now - snowYear); snowYear = now;
   skiing.standing(at, camera.position, dt, Math.min(by, 12 - by) > 0.3);      // the ski runs' snow and what is built of it; all of it at once where a story or the start of the game has put you in its month
 }
 let snowYear = null;
@@ -2090,7 +2096,7 @@ function showDrops() {
   dropSig = sig;
   state.drops = drops.prune(state.odo, state.drops ?? []);
   parcels = parcels.filter(p => p.taken && Math.hypot(p.x - at.x, p.z - at.z) <= 60);
-  dropsNow = drops.live(state.odo, state.drops).map(d => dressDrop(state, state.free ? d : drops.suited(d, [state.build, ...(state.garage ?? []).map(b => b.build)], owns))).map(d => ({ id: `drop:${d.key}`, no: d.k * 7 + d.g, style: 'parcel', x: d.x, z: d.z, a: d.a ?? 0, spot: `in a cardboard box ${d.spot}`, drop: d, tint: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') }));
+  dropsNow = drops.live(state.odo, state.drops).map(d => dressDrop(state, state.free ? d : drops.suited(d, [state.build, ...(state.garage ?? []).map(b => b.build)], owns))).map(d => calmer?.plain(d, d.k * 31 + d.g) ?? d).map(d => ({ id: `drop:${d.key}`, no: d.k * 7 + d.g, style: 'parcel', x: d.x, z: d.z, a: d.a ?? 0, spot: `in a cardboard box ${d.spot}`, drop: d, tint: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') }));
   boxMesh.show([...boxes.BOXES, ...dropsNow, ...parcels]);
   return dropsNow;
 }
@@ -6151,6 +6157,7 @@ function daresNow(dt) {
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
   if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); if (BARE) thingsNow(); kenMode?.tell(); awardT = 0; }      // the trees are Story mode's too, and the big one ?kendama's
+  if (HURRY && awardsReady) keysNow();      // (two strongboxes an island are still there: the bar's and the post office's)
   if (!awardsReady || SECOND || JUST_KEN || HURRY) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
@@ -6453,18 +6460,25 @@ function openBox(b) {
     if (!state.tried?.includes(b.id)) { (state.tried ??= []).push(b.id); save(); }
     return toast(`Locked. ${boxes.lockOf(b).say(state)}`, 6);
   }
-  const things = b.drop ? [b.drop] : boxes.left(state, b).map(s => b.lock ? dressDrop(state, s) : s);
+  let things = b.drop ? [b.drop] : boxes.left(state, b).map(s => b.lock ? dressDrop(state, s) : s);
   if (!things.length) return;
+  let show = [];                          // No Hurry: the parts new to you are not a card but the thing itself, big and turning, and on your bike if you like (hurry/play.js `finds`)
+  if (hurryLoot && hurry?.quiet()) {
+    if (!b.drop && !b.lock) things = hurryLoot.suited(things, [hurry.H.mine ?? state.build, ...(state.garage ?? []).map(q => q.build)], owns);
+    things = things.map(s => { if (s.slot !== 'levers') return s; const [slot, id] = wholeSet(s.slot, s.id); return { ...s, slot, id }; });
+    show = things.filter(s => hurryLoot.shown(s) && state.owned[s.slot]?.[s.id] === undefined);
+  }
   boxMesh.open(b, things); sound.creak(1); setTimeout(() => sound.pickup(), 380);  music.cue('found');
   if (b.drop) { b.taken = true; parcels.push(b); (state.drops ??= []).push(b.drop.key); state.dropsGot = (state.dropsGot ?? 0) + 1; }
   else if (b.lock) { (state.unlocked ??= []).push(b.id); state.caps += boxes.LOCK_CAPS; }
   else state.found.push(...b.holds.filter(i => !state.found.includes(i)));
   const cards = opened = [], was = state.caps;
-  for (const s of things) handOver(s, b.drop ? `${tuckedIn(state, b.drop)} · more turn up as you ride` : '');
+  for (const s of things) { const n = cards.length; handOver(s, b.drop ? `${tuckedIn(state, b.drop)} · more turn up as you ride` : ''); if (show.includes(s)) cards.length = n; }
   opened = null;
+  if (show.length) hurry.finds(`In the ${boxes.nameOf(b)}`, show.map(s => { const p = PARTS[s.slot].find(q => q.id === s.id); return { part: [s.slot, s.id], c: s.condition ?? 1, label: title(p), facts: [gradeName(s.id), SLOTS[s.slot], works(s.slot, p)].filter(Boolean).join(' · ') }; }));
   if (b.lock || state.caps > was) setTimeout(() => sound.caps(), 700);      // and the caps in it, after the lid and the find
   if (cards.length === 1) found(...cards[0]);
-  else {                                  // each with what it is and how good, and the caps for the lot
+  else if (cards.length) {                                  // each with what it is and how good, and the caps for the lot
     const brief = note => { const w = note.split(' · '), k = w.findIndex(q => q.endsWith('%')); return w.slice(0, k < 0 ? 1 : k + 1).filter(q => !/makes/.test(q)).join(', '); };
     const caps = state.caps - was + (b.lock ? boxes.LOCK_CAPS : 0), said = cards.map(([n, note]) => { const w = brief(note); return w && w.length < 60 ? `${n} (${w.toLowerCase().replace(/, (\d)/, ' $1')})` : n; });
     found(`${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][cards.length] ?? cards.length} things in the ${boxes.nameOf(b)}`, `${said.join(' · ')}${caps ? ` · +${caps} caps` : ''}`, 6 + cards.length * 2);
@@ -8091,7 +8105,7 @@ function lendStage() {
   // The shops' yards and your own are built by the game while it is yours, and would stand on in the scenes after it: Seven Owners has pictures of its own there.
   const yardsOut = out => { if (STORY_ID !== 'second') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
   return { put, trains, loop: { stops: () => LOOP.length ? loopStops(-1) : [], says: f => { loopNote = f; }, go: s => { if (!activities.standing() || activities.bring()) s.go(); } }, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
-    me: () => { if (asIf) return asIf; const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, aloft: () => BARE && flying.on() && bike.y - world.height(bike.x, bike.z) > 5, month: m => { state.year = m; state.settings.seasons = 'still'; }, turned, mow: (x, z, r) => meadow?.mow(x, z, r),
+    me: () => { if (asIf) return asIf; const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, aloft: () => BARE && flying.on() && bike.y - world.height(bike.x, bike.z) > 5, month: m => { state.year = m; state.settings.seasons = 'still'; }, turned, sceneMonth: m => { if (m !== sceneMonth) crossed = true; sceneMonth = m; }, mow: (x, z, r) => meadow?.mow(x, z, r),
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { { const h = storyHour.now(on); if (h !== sceneClock) { sceneClock = h; skyFresh = true; } } put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { for (let i = lines.length; i--;) if (lines[i].say.length) lines.splice(i, 1); hush(); endCrash(); if (liftRide.on()) liftRide.abandon(); if (BARE) setDown(); treeView?.close(); school?.away(); skiing.stop(); if (skating.on()) skating.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); goingAbout.away(); if (BARE) for (const g of localMade.values()) g.visible = false; } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there; what somebody about the island was saying goes too, since nothing here counts its seconds till the game is his again
     fall: kind => { shoved = kind; }, crashed: () => !!crash, onBoard: kind => { if (!activities.standing() || activities.bring()) boardOn(kind); }, warped: () => activities.warpedAt(), dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), yard: at => updateShed(at), clock: h => { storyHour.say(h); sceneClock = h; skyFresh = true; }, dusk: h => storyHour.dusk(h), hour: () => sceneClock ?? state.clock, tide: k => { sceneTide = k; }, lake: lakeTo, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },

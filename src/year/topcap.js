@@ -1,4 +1,4 @@
-// Story mode, September (docs/story-islands.md, "Where the rain went"): all the rain there has been since April is in the storm that goes round Topcap, over Old Chainstay's sea (skytown.js), and the four winds have opened its gates.
+// Story mode, October 1 (the day after the winds are back: docs/story-islands.md, "Where the rain went"): all the rain there has been since April is in the storm that goes round Topcap, over Old Chainstay's sea (skytown.js), and the four winds have opened its gates.
 // You fly up there in Linnet's seaplane, let it out with the one other person who is outdoors, and come down with it under a parachute; and the lake fills (lakebed.js). The words are in skywords.js.
 // The flying and the jump are the game's own (planes.js, flying.js), in a free stretch: nothing here moves a plane.
 import * as THREE from 'three';
@@ -13,7 +13,7 @@ import { LOCALS } from './locals.js';
 import { lakebed, LEVELS, PLANE, floorAt } from './lakebed.js';
 import { SKY as W } from './skywords.js';
 
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI, SEPT = 6.5, DEEP = 0.36;      // DEEP: how far the hull sits in the water (planes.js DRAFT)
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI, OCT = 7.05, DEEP = 0.36;      // DEEP: how far the hull sits in the water (planes.js DRAFT)
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 // The gate nearest the lake, and the end of the runway beyond it.
@@ -25,7 +25,7 @@ export function steps(D) {
   const wait = function* (secs, each) { for (let t = 0; t < secs;) { t += yield; each?.(Math.min(1, t / secs), t); } };
   // The dry lake as July left it, and its month. L: what is on its bed.
   let L = null;
-  const held = (h, sky = 'broken', level = LEVELS.gone) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(SEPT); D.clock(h); D.sky(sky, { wind: 8, cut: true }); state.weather.wet = 0; T.mesh.look(0, 1); T.lean(0, true); D.host.lake(level); T.dry(level > 0); holdGates(true); STORM.out = 1; S.later(() => { STORM.out = 1; }); L = level ? lakebed(D, { far: false, plane: false }) : null; L?.pool.size(0); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8f8260, 0.4)); };
+  const held = (h, sky = 'broken', level = LEVELS.gone) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(OCT); D.clock(h); D.sky(sky, { wind: 8, cut: true }); state.weather.wet = 0; T.mesh.look(0, 1); T.lean(0, true); D.host.lake(level); T.dry(level > 0); holdGates(true); STORM.out = 1; S.later(() => { STORM.out = 1; }); L = level ? lakebed(D, { far: false, plane: false }) : null; L?.pool.size(0); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8f8260, 0.4)); };
   const seaplane = (p, wheels) => { const m = planeMesh('sea', PAINT.sea); m.wheels?.(wheels); m.body.rotation.order = 'YXZ'; m.body.position.copy(p); m.body.rotation.y = OFF; return S.add(m.body); };
 
   // ---- By the plane on the dry lake, under the one cloud there is. ----
@@ -55,7 +55,7 @@ export function steps(D) {
         // Down somewhere else, with the plane gone home without you.
         lost = !flying.on() && !there(q) && Math.hypot(q.x - c.p.x, q.z - c.p.z) > 70 ? lost + dt : 0; if (lost > 3) { lost = 0; yield* S.fade(1, 0.5); planes.home(c); D.place(s.x, s.z, OFF); slow = false; S.say(W.back, 4); yield* S.fade(0, 0.5); }
       }
-    }, { hour: 11.4, month: SEPT }); D.goal(null);
+    }, { hour: 11.4, month: OCT }); D.goal(null);
   }
   let wet = false;
 
@@ -87,7 +87,7 @@ export function steps(D) {
     yield* D.free(function* () {
       D.goal(W.down, bed); let rain = false, on = 0;
       for (let t = 0; t < 150;) { const dt = yield; t += dt; if (!rain && t > 2.2) { rain = true; D.sky('rain', { wind: 8, ease: 2.5 }); S.say(W.fall, 3.5); } on = flying.on() ? 0 : on + dt; if (on > 1.6) break; }
-    }, { hour: 14.5, month: SEPT, begin: () => { if (!flying.jump({ ...at, name: 'Topcap', chute: true })) D.place(bed.x, bed.z, at.heading); } }); D.goal(null);
+    }, { hour: 14.5, month: OCT, begin: () => { if (!flying.jump({ ...at, name: 'Topcap', chute: true })) D.place(bed.x, bed.z, at.heading); } }); D.goal(null);
   }
 
   // ---- And the lake comes back: under the plane, and then right up to the boards. ----
@@ -104,7 +104,7 @@ export function steps(D) {
   // ---- As long as you like, and then after it. ----
   function* after() {
     const [x, z] = SLACK.at(0, -9); held(17.2, 'rain', 0); STORM.out = OUT; D.host.lake(0); D.full = true; D.show('ride'); D.place(x, z, 0); { const p = seaplane(V(bed.x, D.world.WATERS.find(w => w.name === 'Big Lake').y - DEEP, bed.z), 0), y = p.position.y; S.par((function* () { for (let t = 0; ;) { t += yield; p.position.y = y + 0.03 * Math.sin(t * 1.1); p.rotation.z = 0.012 * Math.sin(t * 0.8); } })()); }
-    island(D, { list: () => W.later, shop: W.shop, book: null, bridge: false }); yield* D.free(function* () { D.sky('rain', { wind: 6 }); S.par((function* () { yield* S.wait(1); S.say(W.say, 5); })()); yield* board(D, W.on); D.goal(null); }, { hour: 17.2, month: SEPT }); yield* S.fade(1, 0.8);
+    island(D, { list: () => W.later, shop: W.shop, book: null, bridge: false }); yield* D.free(function* () { D.sky('rain', { wind: 6 }); S.par((function* () { yield* S.wait(1); S.say(W.say, 5); })()); yield* board(D, W.on); D.goal(null); }, { hour: 17.2, month: OCT }); yield* S.fade(1, 0.8);
   }
   return [{ id: 'stuck', run: stuck }, { id: 'up', run: up }, { id: 'valve', run: valve }, { id: 'down', run: down }, { id: 'full', run: full }, { id: 'after', run: after }];
 }

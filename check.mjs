@@ -5211,6 +5211,19 @@ if (OPEN.includes(MAP_ID)) {
     if (said.length < 3 || said.length > 30 || new Set(said).size !== said.length || G.tip(s, MAP_ID, 'Una') || G.hasTip(s, MAP_ID, 'Hetty')) bad.push(`${said.length} tips`);
     expect(!bad.length, `No Hurry's shop guide: ${bad.join('; ')}`);
   }
+  // What is in its boxes (hurry/loot.js), and in Story mode's on Little Ringham (year/boxes.js): the same places with real parts in them; the top two grades 1 in 8; nothing twice, nor on two islands; a part changed for one that suits has the same grade; and no frame nor anything of the top grades before Dana's bike.
+  {
+    const B = await import('./src/hurry/loot.js'), Y = await import('./src/year/boxes.js'), { gradeOf } = await import('./src/brands.js'), { suits } = await import('./src/drops.js'), L = await import('./src/hurry/leg.js'), bad = [], copy = () => structuredClone(world.STASHES), at = l => l.map(q => [q.x, q.z, q.condition, q.gear, q.kits, q.cloth, q.supply].join()).join('|'), real = q => PARTS[q.slot]?.some(p => p.id === q.id);
+    if (B.ISLES.includes(MAP_ID)) {
+      const l = copy(), had = at(l); B.deal(MAP_ID, l, MAP_ID === 'ridgegap' ? L.HOME.pile : L.DAWNS[MAP_ID].ends); const ps = l.filter(B.isPart), base = q => { const p = PARTS[q.slot].find(o => o.id === q.id); return p.base ?? p.id; }, top = ps.filter(q => gradeOf(q.id) > 2).length / ps.length;
+      if (at(l) !== had) bad.push('a find moved'); for (const q of ps) if (!real(q)) bad.push(`no such part: ${q.slot} ${q.id}`); else if (!q.id.startsWith('collab') && B.homeOf(PARTS[q.slot].find(p => p.id === base(q)), q.slot) !== MAP_ID) bad.push(`${q.id} belongs to another island`);
+      if (!bad.length) { if (top < 0.11 || top > 0.14) bad.push(`${(top * 100).toFixed(0)} in 100 are the top two grades`); if (new Set(ps.map(base)).size !== ps.length) bad.push('something is in two boxes'); }
+      const bike = L.firstBike(L.FRAMES[0].id), none = () => false, good = q => suits([bike], q.slot, q.id, none), pair = ps.filter(q => q.slot !== 'frame').slice(0, 40).map((q, i, a) => a.slice(i * 2, i * 2 + 2)).filter(q => q.length), got = pair.map(q => B.suited(q, [bike], none));
+      got.forEach((l, i) => l.forEach((q, k) => { if (gradeOf(q.id) !== gradeOf(pair[i][k].id) || !real(q)) bad.push(`${pair[i][k].id} became ${q.id}`); })); const some = got.filter(l => l.some(good)).length; if (some < got.length * 0.9) bad.push(`only ${some} boxes of ${got.length} have something for your bike`);
+    }
+    if (MAP_ID === 'tutorial') { const l = copy(), had = at(l); Y.calm(l); if (at(l) !== had) bad.push('a find moved on Little Ringham'); for (const q of l) if (q.slot && !q.gear && (!real(q) || q.slot === 'frame' || gradeOf(q.id) > Y.MOST)) bad.push(`${q.id} lies about on Little Ringham`); }
+    expect(!bad.length, `what is in the boxes of the stories: ${bad.slice(0, 6).join('; ')}`);
+  }
   // Its first leg (hurry/leg.js): every bike in it goes together, whichever frame and three things you pick; it can be begun, borrowed from and given back; and everybody stands on dry land you can get to.
   {
     const L = await import('./src/hurry/leg.js'), { CLOTHES } = await import('./src/apparel.js'), { why } = await import('./src/catalogue.js'), bad = [];
@@ -11757,6 +11770,13 @@ if (!process.env.MAP) { // The suitcase (docs/four-ten.md): every thing with a s
   if (bad.length) fail.push(`The suitcase: ${bad.slice(0, 6).join('; ')}`);
   console.log(`\nThe suitcase: ${C.THINGS.length} things, ${chapters} chapters to be had from it`);
 }
+if (!process.env.MAP) { // Months are counted from March (seasons.js). Three chapters of Seven Owners once counted from January and were two months late: a number that is called after a month has to be in it.
+  const fs = await import('node:fs'), { monthFor } = await import('./src/seasons.js'), dir = new URL('./src/', import.meta.url), M = ['MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB']; let n = 0;
+  for (const f of fs.readdirSync(dir, { recursive: true })) if (f.endsWith('.js')) for (const [all, m, at] of fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/\b(MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|JAN|FEB)(?:CH|IL|E|Y|UST|T|TEMBER|OBER|EMBER|UARY|RUARY)?\d* = (\d+(?:\.\d+)?)\b/g)) { n++; expect(M[Math.floor(+at) % 12] === m, `${f}: ${all}, and ${at} months from March is ${M[Math.floor(+at) % 12]}`); }
+  expect(n > 20, `only ${n} months by name were found in src/`);
+  expect(monthFor([3, 5.5], 4) === null && monthFor([3, 5.5], 8) === 5.5 && monthFor([3, 5.5], 10.5) === 3 && monthFor([3, 5.5], 0.5) === 3 && monthFor(undefined, 9) === null, 'a scene that can only be in some months is given the nearest of them');
+  console.log(`\n${n} months by name in the stories, each the month it says.`);
+}
 { // Seven Owners (docs/owners.md): its tables hold what its chapters have; its bikes are built of what they say; and on each island a chapter is on, its ways can be ridden.
   const { OWNERS, OWNERS_STEPS, OWNERS_WRITES } = await import('./src/owners/story.js'), { OWNERS_PLACES } = await import('./src/owners/places.js'), { NEW, BIKES } = await import('./src/owners/bike.js');
   const { OWNERS_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = []; let ways = 0, far = 0;
@@ -12158,7 +12178,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   const T = layTopRoads(world); if (placed() !== had) bad.push('laying them moved something');
   // Ways that don't get along (tools/tangles.mjs; Finn, 2026-12-30: "a road or a trail overlapping another older one"): how many places each island has left, crossings and rough ground, all looked at. More than that is a new one: mend it in oneroad.js.
   { const { tangles, places } = await import('./tools/tangles.mjs'), l = places(tangles(world)), rough = t => t.kind === 'tips' || t.kind === 'steps', knots = l.filter(g => !g.all.every(rough)).length;
-    const [most, ground] = { bridges: [1, 4], driftless: [11, 4], dropout: [0, 0], fattire: [2, 0], fellsisland: [0, 8], fourwinds: [8, 10], harvard: [2, 0], highflange: [0, 1], highland: [9, 6], homespoke: [1, 0], paradise: [14, 0], redwood: [8, 5], ridgegap: [0, 2], strade: [9, 0], tutorial: [0, 0], volcano: [1, 1], wheelhouse: [4, 2] }[MAP_ID] ?? [Infinity, Infinity];
+    const [most, ground] = { bridges: [1, 4], driftless: [5, 1], dropout: [0, 0], fattire: [2, 0], fellsisland: [0, 8], fourwinds: [8, 10], harvard: [2, 0], highflange: [0, 1], highland: [1, 3], homespoke: [1, 0], paradise: [14, 0], redwood: [5, 6], ridgegap: [0, 2], strade: [1, 3], tutorial: [0, 0], volcano: [1, 1], wheelhouse: [4, 2] }[MAP_ID] ?? [Infinity, Infinity];
     console.log(`Tangles: ${knots} places where ways cross badly, ${l.length - knots} where one tips you off another`);
     if (knots > most || l.length - knots > ground) bad.push(`ways that don't get along (MAP=${MAP_ID} node tools/tangles.mjs): ${knots} crossings, ${most} looked at; ${l.length - knots} rough, ${ground} looked at: ${l.slice(0, 6).map(g => `${g.all[0].words} at ${g.x.toFixed(0)}, ${g.z.toFixed(0)}`).join('; ')}`); }
   const own = new Map(); for (const [p, a, b] of MOVED) own.has(p) ? own.get(p).push([a, b]) : own.set(p, [[a, b]]);

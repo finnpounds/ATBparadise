@@ -12,6 +12,7 @@ import { phoneBox, outOf } from './phone.js';
 import { wear, SOMEBODY, BIKE } from '../water/kit.js';
 import { flood as sheet, only } from './flood.js';
 import { workGlove } from '../water/things.js';
+import { tagged } from './glove.js';
 import { BELOW, MIRROR } from '../looks.js';
 import { LIGHT, setFires } from '../sky.js';
 import { PLACES, SPOTS, SEATS, FIRE, put } from '../lastchair.js';
@@ -27,7 +28,7 @@ const soft = () => { if (glowMap) return glowMap; const c = document.createEleme
 const PI = Math.PI, SNOWY = 10.9, BARE = 0.2, P = YEAR_PLACES.wheelhouse.thaw, LEVEL = P.level, WREN = 0xe3b52e;      // the months it looks like, before the rain and after; and how high the water stands: the town's ground is level to a hand (65.8 to 66.0)
 const BOUNDS = [6, 110, -468, -398], LIGHTS = P.lights;      // LIGHTS: where you start under the northern lights: open water ahead, and the whole sky
 // (Her way through the town, and why it ends where it does: places.js.)
-const ROUTE = P.route;
+const ROUTE = P.route, LAPS = [...ROUTE.slice(0, 13), ...ROUTE.slice(5)];      // (twice round the lamps in the middle of it: Finn, 2027-01-01, "it all just moves like pretty quickly")
 const END = [...ROUTE.at(-1), 0.95];      // where she stops and you look at each other, and which way you look: up the street, at the lights
 export const rider = { who: COAT, mark: null };
 export const start = D => ({ x: ROUTE[0][0], z: ROUTE[0][1], face: PI / 2 });
@@ -65,16 +66,18 @@ export function steps(D) {
   // ---- In the night: it rains, and the snow goes, and the lamps, and then you are out in it. ----
   function* rain() {
     D.dress(D.state.build, { who: COAT, mark: null }); D.show('none'); D.host.month(SNOWY); D.clock(18.1); D.sky('snow', { wind: 2 }); town()?.show(false); const lights = hang(); lights.light(1); S.later(() => { town()?.light(); town()?.fire(); town()?.show(true); }); const eye = V(32.5, LEVEL + 3.4, -442.8), to = V(62, LEVEL + 2, -424); D.place(40, -436, 0); D.show('none');
-    S.wide(true); S.dark = 1; S.title(THAW.title); S.par(S.fade(0, 1.4)); S.par(S.shot([eye, to, 46], [eye.clone().lerp(to, 0.07), to, 44], 13)); yield* S.wait(3); S.title(''); D.sky('rain', { wind: 3, ease: 1.5 }); yield* S.wait(1.6);
-    let n = 1; S.par((function* () { for (;;) { yield; town()?.light(n); lights.light(n); } })()); for (let t = 0; t < 4.6;) { t += yield; const k = clamp(t / 4.2); D.host.month(k < 0.96 ? lerp(SNOWY, 11.99, k) : BARE); n = t > 2.6 && !(t > 2.9 && t < 3.05) && !(t > 3.3 && t < 3.4) ? 0 : 1; } town()?.fire(false); sound.tone({ type: 'triangle', freq: 95, to: 50, len: 0.6, vol: 0.05 }); yield* S.wait(1.6); yield* S.fade(1, 1.4);
+    S.wide(true); S.dark = 1; S.title(THAW.title); S.par(S.fade(0, 1.4)); S.par(S.shot([eye, to, 46], [eye.clone().lerp(to, 0.07), to, 44], 17)); yield* S.wait(3); S.title(''); D.sky('rain', { wind: 3, ease: 1.5 }); S.say(THAW.rain[0], 3.4); yield* S.wait(2.4);
+    // (why there is a flood at all is said and seen here: the snow goes down, and the water it was comes up over the street)
+    const pool = S.add(new THREE.Mesh(new THREE.PlaneGeometry(BOUNDS[1] - BOUNDS[0], BOUNDS[3] - BOUNDS[2]).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0x33465c, transparent: true, opacity: 0.82 }))); pool.position.set((BOUNDS[0] + BOUNDS[1]) / 2, LEVEL - 0.5, (BOUNDS[2] + BOUNDS[3]) / 2);
+    let n = 1, told = false; S.par((function* () { for (;;) { yield; town()?.light(n); lights.light(n); } })()); for (let t = 0; t < 6.4;) { t += yield; const k = clamp(t / 5); pool.position.y = lerp(LEVEL - 0.34, LEVEL, ease(clamp((t - 2) / 4))); D.host.month(k < 0.96 ? lerp(SNOWY, 11.99, k) : BARE); n = t > 4.4 && !(t > 4.7 && t < 4.85) && !(t > 5.1 && t < 5.2) ? 0 : 1; if (t > 2.4 && !told) { told = true; S.say(THAW.rain[1], 3.4); } } town()?.fire(false); sound.tone({ type: 'triangle', freq: 95, to: 50, len: 0.6, vol: 0.05 }); yield* S.wait(1.6); yield* S.fade(1, 1.4);
   }
 
   // ---- Out on it. Nobody rides under you, and then somebody does. She leads; you keep to her. ----
   function* out() {
-    const A = flood({ hour: 21.6, sky: 'rain', lit: 4 }); party(A); const W = D.cyclist(SOMEBODY, BIKE), way = D.spread(ROUTE); only(W); W.g.visible = false; const [sx, sz] = ROUTE[0], face0 = Math.atan2(ROUTE[1][0] - sx, ROUTE[1][1] - sz);
+    const A = flood({ hour: 21.6, sky: 'rain', lit: 4 }); party(A); const W = D.cyclist(SOMEBODY, BIKE), way = D.spread(LAPS); only(W); W.g.visible = false; const [sx, sz] = ROUTE[0], face0 = Math.atan2(ROUTE[1][0] - sx, ROUTE[1][1] - sz);
     D.place(sx - 6, sz - 0.4, face0); D.show('none');
-    { const eye = V(33, LEVEL + 1.5, -444), to = V(62, LEVEL + 0.7, -425); S.wide(true); S.dark = 1; S.par(S.fade(0, 1.6)); S.par(S.shot([eye, to, 46], [eye.clone().lerp(to, 0.12), to, 44], 7)); yield* S.wait(5.6); yield* S.fade(1, 0.4); S.wide(false); }
-    D.show('ride'); S.par(S.fade(0, 0.8));
+    { const eye = V(33, LEVEL + 1.5, -444), to = V(62, LEVEL + 0.7, -425); S.wide(true); S.dark = 1; S.par(S.fade(0, 1.6)); S.par(S.shot([eye, to, 46], [eye.clone().lerp(to, 0.12), to, 44], 9)); yield* S.wait(7); yield* S.fade(1, 0.4); S.wide(false); }
+    D.show('ride'); D.buttons('ride'); S.par(S.fade(0, 0.8));
     // s: how far along her way she is; near: how much she is your reflection yet and no more.
     let t = 0, s = 0, v = 0, mode = 0, held = 0, lost = 0; const len = way.length - 1, step = Math.hypot(way[1][0] - way[0][0], way[1][1] - way[0][1]), on = q => { const i = clamp(Math.floor(q), 0, len - 1), k = clamp(q - i); return [lerp(way[i][0], way[i + 1][0], k), lerp(way[i][1], way[i + 1][1], k)]; };
     const nearest = (from = 0, to = len) => { let m = 1e9, at = 0; way.forEach(([x, z], i) => { if (i < from || i > to) return; const d = Math.hypot(x - b.x, z - b.z); if (d < m) { m = d; at = i; } }); return at; };
@@ -84,24 +87,24 @@ export function steps(D) {
       { const st = mine < 0.6 ? stood + dt : 0; if (st > 6 && stood <= 6) S.hint(S.btn('pedal', 'Ride on')); else if (!st && stood > 6) S.hint(); stood = st; }      // (nothing says where to: she does. But a rider who only sits there is told that it is theirs to ride.)
       if (mode === 0) { if (t > 3.5 && b.x > 27 || t > 14) { mode = 1; W.g.visible = true; W.x = b.x - Math.sin(b.heading) * 13; W.z = b.z - Math.cos(b.heading) * 13; W.heading = b.heading; W.v = mine + 3; sound.tone({ type: 'sine', freq: 392, len: 1.6, vol: 0.03 }); } continue; }
       if (mode === 1) {      // she catches up, and is where your reflection should be
-        const k = 1 - Math.exp(-dt * (0.7 + held * 2)); W.x = lerp(W.x + b.vx * dt, b.x, k); W.z = lerp(W.z + b.vz * dt, b.z, k); W.heading += D.wrap(b.heading - W.heading) * k; W.v = mine + Math.hypot(W.x - b.x, W.z - b.z) * 0.8; held = Math.min(2, held + (Math.hypot(W.x - b.x, W.z - b.z) < 1 ? dt : 0));
-        if (held >= 2 || t > 16) { mode = 2; s = nearest(0, len / 2) + 1; v = mine; }
+        const k = 1 - Math.exp(-dt * (0.7 + Math.min(2, held) * 2)); W.x = lerp(W.x + b.vx * dt, b.x, k); W.z = lerp(W.z + b.vz * dt, b.z, k); W.heading += D.wrap(b.heading - W.heading) * k; W.v = mine + Math.hypot(W.x - b.x, W.z - b.z) * 0.8; held = Math.min(6, held + (Math.hypot(W.x - b.x, W.z - b.z) < 1 ? dt : 0));
+        if (held >= 6 || t > 24) { mode = 2; s = nearest(0, len / 2) + 1; v = mine; }
       } else {               // and then she goes on, and waits when you are far behind
         const by = nearest(s - 35 / step, s + 12 / step), q = by + 7 / step, want = clamp(mine + (q - s) * step * 0.7, 0, 9) * (s - by > 14 / step ? 0 : 1);      // (only the stretch she is on: the way crosses itself)
          v += clamp(want - v, -6 * dt, 4 * dt); s = Math.min(len, s + v * dt / step); const [x, z] = on(s), k = 1 - Math.exp(-dt * 5); W.x = lerp(W.x, x, k); W.z = lerp(W.z, z, k); const [fx, fz] = on(Math.min(len, s + 2 / step)); if (Math.hypot(fx - W.x, fz - W.z) > 0.4) W.heading += D.wrap(Math.atan2(fx - W.x, fz - W.z) - W.heading) * (1 - Math.exp(-dt * 7)); W.v = v;
-        lost = Math.hypot(b.x - W.x, b.z - W.z) > 30 ? lost + dt : 0; if (lost > 12 || t > 150) break;      // (gone off some other way, or stopped to look: she finds you)
+        lost = Math.hypot(b.x - W.x, b.z - W.z) > 30 ? lost + dt : 0; if (lost > 12 || t > 180) break;      // (gone off some other way, or stopped to look: she finds you)
         if (s >= len - 0.5 && Math.hypot(b.x - W.x, b.z - W.z) < 7) break;
       }
       W.lay(dt, was, W.v > 1);
     }
     if (stood > 6) S.hint();
-    for (let q = 0; q < 2 && Math.hypot(b.vx, b.vz) > 0.3;) { const dt = yield; q += dt; D.ride(dt, { still: true }); b.puddleIce = false; D.chase(dt); } D.hush(); yield* S.fade(1, 0.5);
+    for (let q = 0; q < 2 && Math.hypot(b.vx, b.vz) > 0.3;) { const dt = yield; q += dt; D.ride(dt, { still: true }); b.puddleIce = false; D.chase(dt); } D.hush(); D.buttons(null); yield* S.fade(1, 0.5);
   }
 
   // ---- She looks down, and there you are. ----
   function* two() {
     const A = flood({ hour: 22, lit: 3.4, glow: 0xffd9a8, tint: [0.7, 0.68, 0.72] }), Q0 = A.Q; party(A); D.show('none'); const [x, z, yaw] = END, q = set(D, K, { x, z }, { exact: true, yaw }), w = q.at(0, 1.15), her = only(D.folk(SOMEBODY, w.x, w.z, q.yaw + PI)), k = q.at(0.9, 1.5), bike = D.cyclist(SOMEBODY, BIKE); her.y = LEVEL + 0.01; Object.assign(bike, { x: k.x, z: k.z, heading: q.yaw + 1.2, v: 0 }); only(bike); bike.g.visible = false;
- const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.5, pitch: -0.5, turn: [0.5, 0.35], fov: 54 }), arm = K.hand(SKIN), G = workGlove(WREN), at = V(w.x, LEVEL - 0.95, w.z), hers = only(S.add(workGlove(WREN, -1))), hv = V(0, 0, 0); K.eyes(E, 0.6); G.scale.setScalar(1.2); hers.scale.setScalar(1.9); S.add(G); G.visible = false;
+ const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.5, pitch: -0.5, turn: [0.5, 0.35], fov: 54 }), arm = K.hand(SKIN), G = tagged(), at = V(w.x, LEVEL - 0.95, w.z), hers = only(S.add(workGlove(WREN, -1))), hv = V(0, 0, 0); K.eyes(E, 0.6); G.scale.setScalar(1.2); hers.scale.setScalar(1.9); S.add(G); G.visible = false;
     S.par((function* () { for (;;) { yield; her.hand(1, hv); hers.position.copy(hv).y -= 0.05; hers.rotation.set(her.want.hands ? 0 : PI, her.want.face, 0); her.see(V(E.at.x, 2 * LEVEL - E.at.y, E.at.z)); } })());
     yield* S.fade(0, 0.8); E.still = true; yield* Q0.move(E, { ...q.at(0, 0.1), y: LEVEL + 1.05 }, at, 1.6, 46); yield* S.wait(1.6); her.do('wave'); yield* S.wait(1.4);
     // You hold up her glove. She has the other one on.
@@ -123,9 +126,9 @@ export function steps(D) {
     // The light in the water, and the ring that goes out from you when you are through it.
     const flat = (g, color) => { const m = S.add(new THREE.Mesh(g.rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color, map: soft(), transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); m.position.y = LEVEL + 0.03; m.renderOrder = 6; return m; };
     const pool = flat(new THREE.PlaneGeometry(9, 9), 0x6dffc0), heart = flat(new THREE.PlaneGeometry(3.4, 3.4), 0xd8ffee), ring = flat(new THREE.RingGeometry(0.93, 1, 64), 0x9dffd8); ring.material.map = null; ring.material.needsUpdate = true;
-    const put = (px, pz) => { for (const m of [pool, heart]) { m.position.x = px; m.position.z = pz; } }, shine = o => { pool.material.opacity = 0.5 * o; heart.material.opacity = 0.75 * o; }, NOTES = [392, 440, 523, 587, 659, 784];
-    let n = 0, went = 0, t = 0, off = 0, from = null, ringed = 9; const all = P.pools, over = () => off > 7 || t > 150;      // (seven seconds off the water is a goodbye)
-    D.show('ride'); D.mirrored(); S.par(S.fade(0, 0.9)); put(...all[0]); const aim = () => S.top(goalHtml(THAW.ride, n, all.length)); aim();
+    const put = (px, pz) => { for (const m of [pool, heart]) { m.position.x = px; m.position.z = pz; } }, shine = o => { pool.material.opacity = 0.5 * o; heart.material.opacity = 0.75 * o; }, NOTES = [392, 440, 523, 587, 659, 784, 880, 784, 1047, 1175];
+    let n = 0, went = 0, t = 0, off = 0, from = null, ringed = 9; const all = P.pools, over = () => off > 7 || t > 180;      // (seven seconds off the water is a goodbye)
+    D.show('ride'); D.buttons('ride'); D.mirrored(); S.par(S.fade(0, 0.9)); put(...all[0]); const aim = () => S.top(goalHtml(THAW.ride, n, all.length)); aim();
     while (n < all.length && !over()) {
       const dt = yield; t += dt; went += dt; ringed += dt; off = b.x < BOUNDS[0] || b.x > BOUNDS[1] || b.z < BOUNDS[2] || b.z > BOUNDS[3] ? off + dt : 0; D.ride(dt); b.puddleIce = false; D.chase(dt);
       const [px, pz] = all[n], q = from ? ease(clamp(went / 1.3)) : 1; if (from) put(lerp(from[0], px, q), lerp(from[1], pz, q));      // (it runs on ahead of you through the water to where the next one lies)
@@ -133,7 +136,7 @@ export function steps(D) {
       if (q < 1 || Math.hypot(b.x - px, b.z - pz) > 4) continue;
       sound.tone({ type: 'sine', freq: NOTES[n], len: 2.4, vol: 0.045 }); sound.tone({ type: 'sine', freq: NOTES[n] * 1.5, len: 2, vol: 0.02 }); input.rumble(0.15, 0.25, 120); ring.position.x = px; ring.position.z = pz; ringed = 0; flare = 1; from = [px, pz]; went = 0; n++; if (n < all.length) aim();
     }
-    S.top(); shine(0); for (let e = 0; e < (n < all.length ? 0.4 : 3.2);) { const dt = yield; e += dt; ringed += dt; D.ride(dt, { still: e > 1.6 }); b.puddleIce = false; D.chase(dt); ring.scale.setScalar(1 + 13 * ease(clamp(ringed / 2.6))); ring.material.opacity = 0.8 * (1 - clamp(ringed / 2.6)); } D.hush(); yield* S.fade(1, 0.6);
+    S.top(); shine(0); for (let e = 0; e < (n < all.length ? 0.4 : 6);) { const dt = yield; e += dt; ringed += dt; D.ride(dt, { still: e > 4.4 }); b.puddleIce = false; D.chase(dt); ring.scale.setScalar(1 + 13 * ease(clamp(ringed / 2.6))); ring.material.opacity = 0.8 * (1 - clamp(ringed / 2.6)); } D.hush(); D.buttons(null); yield* S.fade(1, 0.6);
     // And the rest of the night, from beside you, till the sun is up over the street.
     const [ex, ez, yaw] = END, q = set(D, K, { x: ex, z: ez }, { exact: true, yaw }); D.place(ex, ez, yaw); ring.visible = false; flare = 0; const eye = q.cam(1.7, 1.5, -5.4, q.v(0, 0, 6)), to = q.v(0.2, 0, 14).setY(LEVEL + 3.4); S.wide(true); D.near(false); S.par(S.shot([eye, to, 52], [eye.clone().add(V(0, 0.5, 0)), to, 50], 11)); S.par(S.fade(0, 0.7)); let eased = false;
     for (let e = 0; e < 10.6;) { e += yield; const w = ease(clamp((e - 1.4) / 7.6)); D.clock((23.2 + 8.2 * w) % 24); night = 1 - clamp((w - 0.35) / 0.4); if (w > 0.5 && !eased) { eased = true; D.sky('fair', { wind: 2, ease: true }); } } yield* S.fade(1, 0.5);
