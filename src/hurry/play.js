@@ -5,6 +5,7 @@ import * as world from '../world.js';
 import * as L from './leg.js';
 import * as lapped from './lap.js';
 import { createPals } from './pals.js';
+import { chapter, legOf } from './show.js';
 import * as ready from './ready.js';
 import { withYou } from '../athome.js';
 import { createBoxes } from './box.js';
@@ -359,5 +360,5 @@ export function createHurry(d) {
   let off = false;      // you have pedaled: until then, on these hilltop mornings, a hand on each lever
   if (D && H.step === D.steps[0]) { const s = D.camp.start; d.putBike(s.x, s.z, s.heading); soon = () => film('dawn', () => { if (D.mound || D.over) { view.until = T + (D.over ? 6 : 4); viewW = 1; } }); if (D.mound) { look({ x: s.x - 8, y: ground(s.x, s.z) + 1.5, z: s.z, ex: s.x + 6.5, ez: s.z + 0.6 }); view.until = T + 9; view.first = true; viewW = 1; } if (D.over) { look(D.over); view.until = T + 9; view.first = true; viewW = 1; } }      // out of the dark, until you ride
   sessionStorage.removeItem('altbike.hurry');
-  return { airy: () => cast.airy, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Bix and Hetty', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
+  return { still: () => !!view || H.step === 'frame' || H.step === 'pile', chapter: () => chapter(state, legOf(L.STEPS, H.step)), airy: () => cast.airy, over: (renderer, dt) => shelf.over(renderer, dt), holding: going => !(off ||= going) && !!D && H.step === D.steps[0], lap: () => lap, how: using => lap ? lapped.how(lap.s, hyp(bike.vx, bike.vz), using) : pals.how(using), pals, creek, rang() { creek?.rang(); woods?.rang(); }, woods, glen, shed, sea, here, frame, glow, eye, goal: () => race ? { goal: `Beat Mr. Purcell to the river`, progress: '', target: race.j.to } : lap ? { goal: 'Round the block with Bix and Hetty', progress: '', target: (p => ({ x: p.x, z: p.z }))(lap.ride.all[0].l) } : sea?.goal() ?? L.goal(state, map), missions: () => L.missions(state, map), lent: () => H.lent, H, state };
 }

@@ -56,7 +56,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="ken">Kendama</button><button data-do="map">Map</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="round">Swap parts on the bike</button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button class="apart" data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="newGame" class="over">Start No Hurry over</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="ken">Kendama</button><button data-do="map">Map</button><button data-do="trickbook">Tricks</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="round">Swap parts on the bike</button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button class="apart" data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="newGame" class="over">Start No Hurry over</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <div class="menu notes" hidden><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button><button data-do="pause">Back</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
@@ -226,7 +226,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard, kenCa
     for (const b of ['missions', 'parts', 'notes', 'phone']) pauseEl.querySelector(`[data-do="${b}"]`).hidden = !!actions.ken;
     pauseEl.querySelector('[data-do="missions"]').hidden ||= actions.hasMissions?.() === false;      // a row is there once there is something in it (Finn, 2026-12-29: "gradual, chill expansion")
     pauseEl.querySelector('[data-do="passport"]').hidden = SECOND || !!actions.ken;   // Explore's, like the other islands (Finn, 2026-12-25)
-    pauseEl.querySelector('[data-do="tricks"]').hidden = !actions.toLearn?.();
+    pauseEl.querySelector('[data-do="trickbook"]').hidden = !actions.hasTricks?.(); pauseEl.querySelector('[data-do="tricks"]').hidden = !!actions.hasTricks?.() || !actions.toLearn?.();      // the page of every trick (trickbook.js), where there is one
     const filled = isFull() || !canFull() && !iPhone();
     fullEl.querySelector('[data-do="fullscreen"]').hidden = filled; menuEl.querySelector('[data-do="fullscreen"]').hidden = filled || !document.body.classList.contains('touching');   // nothing to offer a page already filling the screen
     pauseEl.querySelector('[data-do="round"]').hidden = !!actions.ken;
