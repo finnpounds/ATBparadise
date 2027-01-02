@@ -2,7 +2,7 @@
 // glen.js draws and runs the jobs, play.js the night and the ride. Every name, line, place and number is Claude's.
 import { quest } from '../pay.js';
 import { PARTS, why, title } from '../catalogue.js';
-import { rig, kit, look } from './kit.js';
+import { rig, kit, look, pinions, hanks } from './kit.js';
 
 export const FOLK4 = {
   Murdo: { kit: kit({ top: 'wool-sweater', bottoms: 'work-pants', head: 'mill-cap', shoes: 'work-boots' }), look: look({ skin: 1, hairColor: 'grey', beard: 'full', height: 174 }) },
@@ -50,10 +50,10 @@ export const forksFor = build => { const all = PARTS.fork.filter(p => p.id !== '
 
 // ---- What your friends brought out for the fourth leg ----
 export const BIKES4 = {
-  Hank: { build: rig({ frame: 'klein-attitude-91', tyres: 'panaracer-fire-xc', bars: 'answer-hyperlite', saddle: 'selle-san-marco-rolls', cargo: 'none' }),
-    say: 'I couldn’t pick a color, so I got all of them.', lend: 'Look where you’re going. Don’t look at the paint.', note: 'Very fast, and very bright' },
-  Pinion: { build: rig({ frame: 'rivendell-wolbis-slugstone', tyres: 'schwalbe-fat-frank', bars: 'tsuru-moon-viewing-bar', saddle: 'brooks-b67', cargo: 'wald-137', bell: 'swann-lid-bell' }),
-    say: 'It’s long.', lend: 'Start turning now.', note: 'The longest bike either of you has seen' },
+  Hank: { build: hanks('big'),
+    say: 'These are so comfy. But what about the hills?', lend: 'Don’t bump the shifters. They’re nearly right.', note: 'Same bike. Bars like a front porch, and no tape yet' },
+  Pinion: { build: pinions('twelve'),
+    say: 'Twelve. Click, easier. Click, harder. That’s all I wanted.', lend: 'The steps are small. You’ll like it.', note: 'Same bike. One ring, twelve gears, one lever' },
 };
 
 // ---- The night by the lagoon on Tallstem, under the lighthouse, and the seaplane somebody has tied up there (sea.js) ----

@@ -33,7 +33,7 @@ export function films(C, H, map) {
       const far = N.dark ? seat(look, 7, 1.7, PI / 2, 2) : seat(look, 15, 5.5, out + 0.5, 3), nearer = N.dark ? seat(look, 4.6, 1.4, PI / 2, 2) : seat(look, 6.5, 2, out + 0.25, 2), ok = [0.25, 0.5, 0.75].every(k => clear(far.map((v, i) => v + (nearer[i] - v) * k), look, 2)); let was = 0;
       return { sun: 17.2, shots: [
         { s: 5.4, from: ok ? far : nearer, to: nearer, look, near: 2, fov: 52, start() { S.sound('pickup'); }, frame(t, dt) { all(t, dt); if (t - was > 0.2) { was = t; S.sun(17.2 + 2.6 * smooth(t / 5.2)); } } },
-        ...talk(S, N.sit, who, 0.98, all, 2), ...(who[N.host] && N.met ? talk(S, N.met, who, 0.98, all, 2) : []).slice(0, 2),
+        ...talk(S, N.sit, { ...who, You: who.you }, 0.98, all, 2), ...(who[N.host] && N.met ? talk(S, N.met, who, 0.98, all, 2) : []).slice(0, 2),
       ], end: C.end };
     };
   }
@@ -47,7 +47,7 @@ export function films(C, H, map) {
     const g = ground(e.x, e.z), up = (r, h) => { const q = [e.x - sin(a - 0.35) * r, 0, e.z - cos(a - 0.35) * r]; q[1] = max(g + h, ...[-20, 0, 20].map(k => ground(q[0] + sin(a) * k, q[2] + cos(a) * k) + 27)); return q; }, back = up(150, 48), over = up(105, 36), town = [e.x, g + 4, e.z];
     return { black: true, sun: D.sun ?? 9.5, shots: [
       { s: 6.4, from: back, to: over, look: town, near: 100, fov: 50, title: NAMES[map], far: true, frame(t, dt) { all(t, dt); C.airy = true; } },
-      ...talk(S, D.hi, spots, 1.5, all, 2.2).map((q, i) => i ? q : { ...q, far: true }),
+      ...talk(S, D.hi, { ...spots, You: { x: s.x, z: s.z, a: s.heading } }, 1.5, all, 2.2).map((q, i) => i ? q : { ...q, far: true }),
     ], end: C.end };
   };
 
@@ -108,15 +108,17 @@ export function films(C, H, map) {
     // Finn, 2027-01-02: "you still start on the airplane, which you all stole. it crashes, and you're all totally fine because you paraglide off the plane."
     // The three of you on the mail plane's lower wing, the bikes up on the top one, and nobody in its seat. Yours has one strap. Then out from under it, and the wing is yours to fly (arriving.js).
     out.open = S => {
-      const A = { x: 560, z: -560, a: 0.35 }, V = 24, H0 = 130 + max(...[0, 120, 240, 360, 480].map(u => ground(A.x + sin(A.a) * u, A.z + cos(A.a) * u))), s = sin(A.a), c = cos(A.a), WHO = [['Hank', 1.35], ['Pinion', -1.35], ['you', -2.5]], MINE = [-2.1, 2.98, 0.05]; let T0 = 0, off = null;
+      const A = { x: 560, z: -560, a: 0.35 }, V = 24, H0 = 130 + max(...[0, 120, 240, 360, 480, 600].map(u => ground(A.x + sin(A.a) * u, A.z + cos(A.a) * u))), s = sin(A.a), c = cos(A.a), WHO = [['Hank', 1.35], ['Pinion', -1.35], ['you', -2.5]], MINE = [-2.1, 2.98, 0.05]; let T0 = 0, off = null;
       const plane = t => { const u = V * (T0 + t); return { x: A.x + s * u, y: H0 + 0.7 * sin((T0 + t) * 0.8), z: A.z + c * u, a: A.a, roll: 0.035 * sin((T0 + t) * 0.6) }; }, out_ = (p, [x, y, z]) => [p.x + c * x + s * z, p.y + y, p.z - s * x + c * z];
       // A shot that goes along with it. from, look: metres to its left, up and ahead (e: 0 to 1 through the shot).
       const air = (len, from, look, more = {}) => { const q = { s: len, from: [0, H0, 0], look: [0, H0, 9], near: 30, ...more, start() { more.start?.(); }, frame(t, dt) { C.dt = dt; C.airy = true; C.you(S, null); const p = plane(t), e = t / len; C.plane(p, WHO, off ? null : MINE); q.from.splice(0, 3, ...out_(p, from(e))); q.look.splice(0, 3, ...out_(p, look(e))); more.each?.(t, p, q); if (t + dt >= len && !q.past) { q.past = 1; T0 += len; } } }; const p = out_(plane(0), from(0)), l = out_(plane(0), look(0)); q.from = p; q.look = l; return q; };
       const one = (x, side) => [e => [x + side, 1.95, 3.1 - 0.25 * e], () => [x, 1.7, 0.3]];
       return { black: true, sun: 11.2, shots: [
         air(4.6, e => [13 - 4 * e, 5.5 - 1.5 * e, 17 - 3 * e], () => [0, 1.6, 0], { far: true, fov: 46, title: 'No Hurry', sub: 'It’s mostly about bikes', start: () => S.sound('whoosh') }),
-        air(3.4, ...one(1.35, 0.7), { fov: 42, say: ['Hank', 'We quit our jobs! All three of us! Was that right?'] }),
-        air(3.4, ...one(-1.35, 0.5), { fov: 42, say: ['Pinion', 'We’re finding an island. Everybody says it isn’t there.'] }),
+        air(3.1, ...one(1.35, 0.7), { fov: 42, say: ['Hank', 'Have you heard about the Echelon, man?'] }),
+        air(3.1, ...one(-2.5, -0.7), { fov: 42, say: ['You', 'Every day for a month. It isn’t real.'] }),
+        air(3, ...one(-1.35, 0.5), { fov: 42, say: ['Pinion', 'It’s an island. We’re going.'] }),
+        air(3.4, ...one(1.35, 0.7), { fov: 42, say: ['Hank', 'We quit our jobs! You did too! Was that right?'] }),
         air(2.2, () => [-5.4, 3.9, 2.2], () => [-2.1, 3.3, 0], { fov: 44, start: () => S.sound('clank'), each(t, p) { if (t > 1.1 && !off) { off = { t: 0, p: out_(p, MINE) }; S.sound('ting', 620, 0.1); } if (off) { off.t = t - 1.1; C.falling(off.p[0] + s * V * 0.8 * off.t, off.p[1] - 3.2 * off.t ** 2, off.p[2] + c * V * 0.8 * off.t, A.a, off.t); } } }),
         { s: 3.2, far: true, near: 30, fov: 52, from: [0, H0, 0], look: [0, H0 - 40, 5], say: ['Pinion', 'That was your bike. Who’s flying?'], start() { S.sound('whoosh'); S.sound('bell', 620); }, frame(t, dt) { C.dt = dt; C.airy = true; C.you(S, null); C.plane(plane(t), WHO, null); const u = V * T0 + 11 * t, x = A.x + s * u, z = A.z + c * u, y = H0 - 8 - 9 * t - 2.2 * t * t; C.falling(x, y, z, A.a, 1.3 + t); this.from.splice(0, 3, x - s * (2.6 + 0.7 * t) + c * 1.2, y + 2.4 + 1.1 * t, z - c * (2.6 + 0.7 * t) - s * 1.2); this.look.splice(0, 3, x, y - 1, z); if (t + dt >= 3.2 && !this.past) { this.past = 1; T0 += 3.2; } } },
         air(3, e => [1.9 - 0.3 * e, 3.3, 4.2], () => [0, 1.9, 0.4], { fov: 46, say: ['Hank', 'I thought you were.'], start: () => C.falling(0, -300, 0, 0, 0) }),
@@ -129,7 +131,7 @@ export function films(C, H, map) {
     out.lend = S => {
       const Q = STOP, off = (l, f, turn = 0) => ({ x: Q.x + cos(Q.a) * l + sin(Q.a) * f, z: Q.z - sin(Q.a) * l + cos(Q.a) * f, a: Q.a + turn }), P = off(0, 2.2, PI), B = off(1.3, 2, PI / 2 + 0.2), spots = { [WHOSE]: P, Hank: off(1.5, -0.7, -0.15), Pinion: off(-1.4, -0.6, 0.2), you: off(0.1, -0.9) }, all = (t, dt) => { C.airy = false; C.dt = dt; C.unplane(); C.you(S, null); C.lent(B); for (const [n, p] of Object.entries(spots)) C.who(n, p); }, m = off(0.3, 0.8), look = [m.x, ground(m.x, m.z) + 1, m.z];
       return { black: true, sun: 11.4, shots: [{ s: 3, from: seat(look, 7, 1.8, Q.a + PI / 2, 2.4), look, near: 2.4, fov: 48, far: true, title: 'A bus stop', sub: 'Near Clearanceville', frame: all },
-        ...talk(S, 'Mr. Purcell: “No such island. I’ve looked.” Pinion: “Is that your bike?” Mr. Purcell: “Take it. I get the bus.” Hank: “One bike, three of us. Do we take turns?” Pinion: “No.”', spots, 1.5, all, 2.2)], end: C.end };
+        ...talk(S, 'Hank: “Have you heard about the Echelon?” Mr. Purcell: “No such place. I’ve looked.” You: “Thank you.” Pinion: “Is that your bike?” Mr. Purcell: “Take it. I get the bus.” Hank: “For all three of us?” Pinion: “Yes.”', { ...spots, You: spots.you }, 1.5, all, 2.2)], end: C.end };
     };
     // ---- In town, all three of you, and what is in their pockets ----
     out.pockets = S => {

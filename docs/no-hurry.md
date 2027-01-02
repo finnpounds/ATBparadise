@@ -110,18 +110,21 @@ Every word and the order of the page are Claude's. Seen headless with keys, a ma
 Finn: "instead of bix and hetty have Hank, who always second guesses everything and can never decide what to do, but has some good suggestions, and Pinion, who is always very simple but never lets a decision take too long".
 
 - **Hank** (was Bix) thinks out loud, both ways, and is often right: questions, "or", "no, wait". **Pinion** (was Hetty) ends it in a word or two: "Road." "Cow." "No." A line for either should sound wrong in the other's mouth.
-- Claude's choice which of the two became which, and that Hank is the lift technician. Looks and bikes stayed with each.
+- Claude's choice which of the two became which, and that Hank is the lift technician. Hank has a tie-dye, a red bandana and a big beard since the same night.
+- **The Echelon.** Finn, later that night: "a crew of absolute stoner hippie types who are like 'have you heard about the echelon man'", and you "doubt it the most ... but you're along for the ride". The island has that name now, and "You" says a line here and there: in the opening, at the first fire, in the mornings. They mean it, and they turn out to be right; never a joke on them.
+- **One bike each, all the way** (`kit.js`; Finn: "they both love drivetrains"). **Pinion's gears** change: one; two rings and one cog, which is Hank's idea; one ring and a 14–34 freewheel for the climbs; one ring and twelve, "clicking one way for easier, clicking the other for harder". A 3x1 is only said. **Hank's bars** change: cruisers, drops, wide drops, big swept-back ones, the same cruisers again, and no tape on any (`bare` on a build: drawn without grips). On the island he is to wrap them, and that is why he can go. His friction triple, 3x9, never changes. check.mjs puts every one of them together. Before this each had another bike on every island, and they swapped on the last.
+- **What each can fix:** Hank is slow careful adjusting (wheels, bearings), Pinion is the quick roadside kind (the flat is mended before Hank hears of it). Said on the rides down, never needed.
 - An older save's `lent`, `swap` and `asked` are renamed as it opens (`turn` in leg.js).
 - Hank was three other people. The rider in the crowd is Floyd now (the id stays `hank`, which saves hold), the driver in motoring.js is Hoyt, and the dominoes rival at Mill Flat is Burt.
 
 ## The dream road (2027-01-02)
 Finn, the same night: "maybe you play short scenes in dreams, and there's someone in your dream from there who leads you around and you keep asking how to get there"; "what if you get clues from every town on how to get there"; that running out of ways and waking up there "is weak"; and "yes" to riding the road from the dreams as the way in.
 
-- **Every night**, between "Go to sleep" and the morning, you ride a road over the clouds on your own bike, behind somebody who won't say how to get there. The same road each time, a little further: 112, 192, 282, 372, 425 m (`NIGHTS` in dreamroad.js). On the fifth you are in front. "Wake up" is on the button all the way, and nothing in the save waits on it.
+- **Every night**, between "Go to sleep" and the morning, one of the three rides a road over the clouds, behind somebody who won't say how to get there. Finn: "maybe each of you has, like, a dream. You play as each of them. And it happens to Hank and Pinion first". Pinion has nights one and three (the split rock), Hank two and four (the little bridge), you the fifth (the bend), each further along than before; nobody has the whole of it alone (`NIGHTS` in dreamroad.js). You are drawn as them on their bike (`asDrawn` in main.js), and it rides as your own does. In the morning whoever dreamed tells it, and by the last one: "Oh my god. It's real." "Wake up" is on the button all the way, and nothing in the save waits on it.
 - **What you learn it by:** left at the split rock, the little red bridge, don't brake on the last bend. Right at the rock is "Not that one" and back a little way. You can't ride off its edge.
 - **How:** it hangs 320 m over the camp through `setRoads` in world.js, the door Topmount's decks use, so physics.js rides it like any road; no No Hurry island has roads of that kind. The cloud under it is the game's own sea of cloud (`dreaming` in main.js, `skyNow`). Made when a night begins, thrown away after.
 - **The clues** (`ASKED` in leg.js): one in each town, which is how you go next, and is always wrong. "Is this it?" "No."
-- **Not built:** Old Chainstay as the last stop, the first corner there, riding it for real, the island. Until then the story ends as it did.
+- **Not built:** Old Chainstay as the last stop, the first corner there, riding it for real with each of you knowing your own stretch, the island, and leaving it. Finn said "that's perfect" to the three reasons: Hank decides something without second-guessing it, Pinion has stayed longer than anywhere before and is happy to go, and you want to find the next person who doesn't believe it and tell them. Until then the story ends as it did.
 - **Guesses:** all the words, the shape, how long each night is, the sunrise, her clothes. Ridden by a bot that steers down the middle, not by hand.
 
 ## The stolen plane (2027-01-02)
@@ -173,7 +176,7 @@ So keep it small: three friends, one clue a town, which is the way tried next, a
 Finn asked how it was coming ("progress on bike story?", 2026-12-31) and had said "okay nice, keep going with it all" of the shops and the route. `src/hurry/leg2.js` has who, where and the words, `src/hurry/creek.js` the jobs; the nights and mornings of every leg are tables in `leg.js` (`NIGHTS`, `DAWNS`, by map), which `play.js` runs alike. The step `done` is the stay at Spindle Creek, so a save from the first leg goes on by itself (`turn` starts each night clean).
 
 1. **Spindle Creek**, four jobs, none of which can be failed. Twelve ducks to herd back to the creek: they walk away from you, a little toward the water, and your bell brings them back over. Two wheels of cheese that roll 0.3 mi down Sugar Bush Trail: they wait for you at the top and stop at the bottom, and riding alongside catches one. Standing still for 18 s where the scarecrow was. A bike to build for Arvid: frame, tires, bars, saddle, basket, seen going together, and then he rides away on it.
-2. **Camp** at the west mouth of Tunnel No. 3. Hank and Pinion have brought other bikes (an old Italian racer, a paper route bike). Arvid is there on yours if you built it, lends it, and rides down with you.
+2. **Camp** at the west mouth of Tunnel No. 3. Hank has put drops on his bike, and given Pinion a second ring. Arvid is there on yours if you built it, lends it, and rides down with you.
 3. **Wake** at "the other end", a stone mouth in a bank high on Monte Cassetta (drawn by `play.js` at 540, -672, on that map only with `?hurry`), then a mile down the white road and up to the hill town.
 4. **Monte Cassetta**, one job: carry five messages between Lucio and Fiamma, who don't speak. They have supper in the alley afterwards.
 
@@ -212,7 +215,7 @@ On the same word from Finn. `src/hurry/leg4.js` has who, where and the words, `s
 
 On the same word from Finn. `src/hurry/leg5.js` has who, where and the words, `src/hurry/shed.js` the end. `done4` is the stay on Loch Ring, so a save from the fourth leg goes on.
 
-1. **Camp** on Loch Ring's high pass, 635 ft up. Hank and Pinion have swapped bikes with each other. Una is there if you got her off: a mile and a half round the world, stopped for lunch. There is snow on it.
+1. **Camp** on Loch Ring's high pass, 635 ft up. Hank has his first bars back on. Una is there if you got her off: a mile and a half round the world, stopped for lunch. There is snow on it.
 2. **Wake** at 10:48 by the top of the Hogback Double, over home, late enough that the mist is off the town. 0.74 mi down the ski trails to the street.
 3. **Outside the store**, where the pile was, a kid called Tilly has a bike made of what you left in it on the first morning: a frame, and the parts you didn't pick (`tillys`, from `H.pile` and `H.picks`). What doesn't fit she is saving.
 4. **Tilly can't stop.** You ride at 10 mph or more and stop on a chalk line, three times, up and down Main Street, and each time she tries it after you: into the leaves, then nowhere near, then right on it, sideways. It can't be failed. "Where are you going next?" "No hurry." The step is then `end`, and everything stays open.

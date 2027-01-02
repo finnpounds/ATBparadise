@@ -1560,6 +1560,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
 
   // Merge each slot's meshes per material: a detailed bike in a few dozen draw calls. Pedals turn by themselves, and a kickstand's leg folds.
   [...pedals, ...kick, ...(hauls ? [hauls, ...hauls.userData.wheels.map(w => w.o)] : [])].forEach(p => { p.userData.keep = true; });
+  if (build.bare) { slots.grips?.forEach(g => g.removeFromParent()); delete slots.grips; }
   for (const list of Object.values(slots)) list.forEach(g => bake(g));
   // The iced-out frame and fork glisten; so do the grill, the Rolex and the diamond socks (riderMesh.js).
   yield;

@@ -2033,6 +2033,7 @@ export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, bu
 export function normalise(build, has = () => true) {
   const out = { fit: fitOf(build), lacing: lacingOf(build) }, group = unpack(build?.drivetrain);
   if (build?.cold && Object.keys(build.cold).length) out.cold = { ...build.cold };
+  if (build?.bare) out.bare = true;            // handlebars nobody has wrapped yet (Hank's, hurry/kit.js); nothing in the shops does it
   const coat = coatOf(build);
   if (coat && JSON.stringify(coat) !== JSON.stringify(COAT)) out.coat = coat;
   if (build?.mods && Object.keys(build.mods).length) out.mods = Object.fromEntries(Object.entries(build.mods).map(([id, m]) => [id, { ...m }]));

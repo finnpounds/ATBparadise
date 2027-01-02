@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as world from '../world.js';
 import * as R from './dreamroad.js';
+import * as L from './leg.js';
 import { buildBike, disposeBike, fuse } from '../bikeMesh.js';
 
 const { sin, cos, min, max, hypot: hyp, PI } = Math, rnd = i => { const q = sin(i * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };
@@ -47,23 +48,23 @@ export function createDreaming({ d, H, scene, put, box, rod, flat, ridden, poseO
   function begin(n, from, then) {
     const N = R.NIGHTS[n], y0 = world.height(from.x, from.z, false) + R.UP, road = R.hang(from.x, from.z, y0), g = land(); g.position.set(from.x, y0, from.z); scene.add(g); document.body.append(veil); document.body.classList.add('dreaming');
     const was = { roads: world.setRoads(road), snow: world.setSnowed(null), hour: state.clock };
-    on = { N, n, road, g, then, was, t: 0, said: 0, u: N.lead ? 15 : 10 + R.AHEAD, v: 0, b: poseOf(), her: null, over: false, home: { x: from.x, z: from.z } };
-    if (H.lent) d.refit(); d.hour(5.9); seat(N.lead ? 18 : 10);
+    on = { N, n, road, g, then, was, t: 0, said: 0, u: N.from + (N.lead ? 15 : 10 + R.AHEAD), v: 0, b: poseOf(), her: null, over: false, home: { x: from.x, z: from.z } };
+    d.refit(); d.hour(5.9); seat(N.from + 10);
   }
   function seat(u) { const p = R.at(u), x = on.road.x0 + p.x, z = on.road.z0 + p.z; world.feetAt(on.road.y0 + p.y + 1, x, z); d.putBike(x, z, p.a); bike.y = world.height(x, z); }
   function wake() { if (!on || on.over) return; on.over = true; veil.style.opacity = 1; setTimeout(away, 1250); }
   function away() {
     const o = on; on = null; world.setRoads(o.was.roads); world.setSnowed(o.was.snow); scene.remove(o.g); junk(o.g); if (o.her) { scene.remove(o.her); disposeBike(o.her); }
-    world.feetAt(null); document.body.classList.remove('dreaming'); d.hour(o.was.hour); d.putBike(o.home.x, o.home.z, 0); o.then(); setTimeout(() => { veil.style.opacity = 0; }, 300);
+    world.feetAt(null); document.body.classList.remove('dreaming'); d.hour(o.was.hour); d.putBike(o.home.x, o.home.z, 0); d.refit(); o.then(); setTimeout(() => { veil.style.opacity = 0; }, 300);
   }
   function frame(dt) {
     const o = on, N = o.N; if (o.over) return; o.t += dt;
     const me = o.road.on(bike.x, bike.z), u = me.u, v = hyp(bike.vx, bike.vz), want = N.lead ? u - 1.2 : u + R.AHEAD, side = N.lead ? 1.25 : 0;      // the fifth night she is at your shoulder
     o.v += (max(0, min(12, (o.t < 1.2 ? 0 : v) + (want - o.u) * 0.7)) - o.v) * min(1, dt * 2.5); o.u = max(N.lead ? 0.1 : o.u, min(R.LONG, o.u + o.v * dt));
     o.her ??= (g => (scene.add(g), g))(fuse(buildBike(R.BIKE.build, { rider: true, who: R.HER, lite: true }), true)); const q = R.at(max(8, min(R.LONG - 8, o.u))); ridden(o.b, { x: o.road.x0 + q.x - cos(q.a) * side, z: o.road.z0 + q.z + sin(q.a) * side, a: q.a }, o.v, dt, o.her);
-    const next = N.said[o.said]; if (next && u >= next[0] && o.t > 1.6) { say(R.WHO, next[1], 4.5); if (o.said++) d.sound.ting?.(880, 0.05); }
+    const next = N.said[o.said]; if (next && u >= next[0] && o.t > 1.6) { say(next[2] ?? R.WHO, next[1], 4.5); if (o.said++ && !next[2]) d.sound.ting?.(880, 0.05); }
     if (o.road.wrong(bike.x, bike.z) > 20 && !o.lost) { o.lost = true; say(R.WHO, R.NOT, 3.5); veil.style.opacity = 1; setTimeout(() => { if (on !== o || o.over) return; seat(R.SPLIT - 22); if (!N.lead) o.u = R.SPLIT - 12; veil.style.opacity = 0; o.lost = false; }, 1200); }
     if (u >= N.far || o.t > R.LONGEST) wake();
   }
-  return { on: () => !!on, now: () => on, begin, frame, wake, top: () => on ? on.road.y0 - 15 : null };
+  return { on: () => !!on, now: () => on, begin, frame, wake, top: () => on ? on.road.y0 - 15 : null, as: () => on?.N.who ? { build: L.loaded(on.N.who), who: L.FOLK[on.N.who] } : null };      // as: whose dream it is, if it isn't yours; drawn as them, and ridden as your own bike rides
 }

@@ -1,5 +1,5 @@
 // The road you dream about in No Hurry (?hurry only; docs/no-hurry.md, "The dream road"). Finn, 2027-01-02: "maybe you play short scenes in dreams, and there's someone in your dream from there who leads you around and you
-// keep asking how to get there", and "yes" to the same road every night, a little further each time, ridden for real in the end, from memory. Rules only: dreaming.js draws it. It hangs over the camp you sleep at, above the
+// keep asking how to get there", and "yes" to riding it for real in the end, from memory; then "maybe each of you has, like, a dream. You play as each of them": Pinion first, then Hank, you last, each a different stretch of it. Rules only: dreaming.js draws it. It hangs over the camp you sleep at, above the
 // clouds, and is ridden by physics.js like any road, through the same door in world.js as the decks of Topmount's (setRoads).
 import { rig, kit, look } from './kit.js';
 
@@ -14,13 +14,13 @@ export const SPLIT = 60, BRIDGE = [162, 178], BEND = [332, 380];      // m along
 export const WRONG = lay([[30, -0.75, 0.005]], ...ROAD[SPLIT / STEP]);      // right at the rock: it stops in the cloud
 export const ROCK = (q => ({ x: q.x - 0.5 * cos(q.a) + 11 * sin(q.a), z: q.z + 0.5 * sin(q.a) + 11 * cos(q.a), y: q.y }))(at(SPLIT));
 
-// Each night: how far you get, and what she says and where, m along. The fifth you are in front.
+// Each night: whose dream it is (none: yours), from where to where, and what is said, m along: [m, words, who, if not her]. Nobody has the whole of it alone. In yours you are in front.
 export const NIGHTS = {
-  1: { far: 112, said: [[10, 'Oh. Hello.'], [36, 'Left at the rock.'], [74, 'How do you get here? I can’t tell you that.']] },
-  2: { far: 192, said: [[10, 'You again.'], [40, 'You remember.'], [118, 'It’s only a little bridge.'], [156, 'No. I still can’t tell you.']] },
-  3: { far: 282, said: [[10, 'You’re late.'], [110, 'It isn’t a secret.'], [225, 'It just doesn’t help to say it.']] },
-  4: { far: 372, said: [[10, 'You can keep up, now.'], [200, 'There’s a good bit coming.'], [318, 'Don’t brake on this one.']] },
-  5: { far: 425, lead: true, said: [[18, 'You go in front.'], [180, 'Go on.'], [384, 'You didn’t ask this time.']] },
+  1: { who: 'Pinion', from: 0, far: 130, said: [[10, 'Oh. Hello.'], [36, 'Left at the rock.'], [74, 'How do you get here?', 'Pinion'], [100, 'I can’t tell you that.']] },
+  2: { who: 'Hank', from: 124, far: 244, said: [[132, 'Hello. You’re not Pinion.'], [157, 'It’s only a little bridge.'], [184, 'Should I be here? I can go.', 'Hank'], [214, 'You’re all right. Stay.']] },
+  3: { who: 'Pinion', from: 0, far: 158, said: [[10, 'You again.'], [36, 'Left.', 'Pinion'], [76, 'So how do you get here?', 'Pinion'], [104, 'It isn’t a secret. It just doesn’t help to say it.']] },
+  4: { who: 'Hank', from: 134, far: 326, said: [[146, 'The little bridge! Is it the same one?', 'Hank'], [176, 'There’s only the one.'], [212, 'How do you get here? You don’t have to say.', 'Hank'], [248, 'Good.'], [284, 'There’s a bend coming. That one isn’t for you.']] },
+  5: { from: 284, far: 425, lead: true, said: [[294, 'You’re the one who doesn’t believe it.'], [324, 'Don’t brake on this one.'], [392, 'See?']] },
 };
 export const WHO = 'Somebody', NOT = 'Not that one.', AHEAD = 10, LONGEST = 110;      // m she keeps ahead of you; s after which you wake anyway
 export const HER = { kit: kit({ top: 'tee-cream', bottoms: 'overalls', shoes: 'arizona' }), look: look({ skin: 5, hair: 'long', hairColor: 'grey', height: 172 }) };

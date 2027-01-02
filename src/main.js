@@ -3427,7 +3427,7 @@ function refit() {
   dropSpare();
   scene.remove(bikeMesh);
   disposeBike(bikeMesh);
-  bikeMesh = fuse(buildBike(state.build, { rider: ridden, who: who() }));   // on foot in a shop, the bike stands with nobody on it
+  bikeMesh = fuse(buildBike(asDrawn().build, { rider: ridden, who: asDrawn().who }));   // on foot in a shop, the bike stands with nobody on it
   bikeKey = meshKey();
   scene.add(bikeMesh);
   settle(state);                                   // a found part now on the bike is off the pile
@@ -3453,9 +3453,10 @@ state.journal.unshift(ride);
 // park moves it, as if wheeled there.
 // Both meshes are kept, the bike with its rider and the bike alone, so getting off and on swaps one for the other with nothing to
 // build (it used to build a whole bike each time, a hitch just as you stepped off).
-const meshKey = () => JSON.stringify([state.build, who()]);
+const asDrawn = () => hurry?.as?.() ?? { build: state.build, who: who() };      // (No Hurry: in a friend's dream you are them, on their bike)
+const meshKey = () => (q => JSON.stringify([q.build, q.who]))(asDrawn());
 let ridden = true, spareMesh = null;   // whether the mesh shown has its rider; the other one, { key, mesh }, if it has been made
-function makeSpare() { spareMesh = { key: meshKey(), mesh: fuse(buildBike(state.build, { rider: !ridden, who: who() })) }; }
+function makeSpare() { spareMesh = { key: meshKey(), mesh: fuse(buildBike(asDrawn().build, { rider: !ridden, who: asDrawn().who })) }; }
 function dropSpare() { if (spareMesh) disposeBike(spareMesh.mesh); spareMesh = null; }
 function setRider(on) {
   endCrash();                                         // the rider thrown off is hidden on this mesh: never put it away like that
@@ -3471,7 +3472,7 @@ function setRider(on) {
     scene.add(bikeMesh);
   } else if (key !== bikeKey) {
     scene.remove(bikeMesh); disposeBike(bikeMesh);
-    bikeMesh = fuse(buildBike(state.build, { rider: on, who: who() })); bikeKey = key;
+    bikeMesh = fuse(buildBike(asDrawn().build, { rider: on, who: asDrawn().who })); bikeKey = key;
     scene.add(bikeMesh);
   }
   stackLoad(true);

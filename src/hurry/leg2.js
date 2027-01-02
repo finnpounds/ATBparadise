@@ -2,7 +2,7 @@
 // creek.js draws and runs the jobs, play.js the nights and the rides. Every name, line, place and number is Claude's; Finn has asked for "silly and simple" jobs and "side quests all over, some more developed than others" (2026-12-31).
 import { quest } from '../pay.js';
 import { PARTS, withPart, why, title } from '../catalogue.js';
-import { rig, kit, look } from './kit.js';
+import { rig, kit, look, pinions, hanks } from './kit.js';
 
 export const FOLK2 = {
   Gunhild: { kit: kit({ top: 'flannel-red', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 1, hair: 'bun', hairColor: 'grey', height: 158 }) },
@@ -44,10 +44,10 @@ export const choices = picks => { const q = BUILD[picks.length]; if (!q) return 
 
 // ---- What your friends brought out for the second leg ----
 export const BIKES2 = {
-  Hank: { build: rig({ frame: 'w-festa', tyres: 'vittoria-terreno-dry-tan', bars: 'nitto-noodle', saddle: 'nonna-domenica-saddle', cargo: 'none' }),
-    say: 'It’s from 1958. Should I be riding it? I’m riding it.', lend: 'Hold the top of the bars. No, the bottom.', note: 'An old Italian racer with dropped bars' },
-  Pinion: { build: rig({ frame: 'w-paper-route', tyres: 'schwalbe-fat-frank', bars: 'swann-promenade-bar', saddle: 'brooks-b67', cargo: 'wald-137', bell: 'swann-lid-bell' }),
-    say: 'It used to deliver papers.', lend: 'It turns at porches. Let it.', note: 'A paper route bike. The basket has opinions' },
+  Hank: { build: hanks('drops'),
+    say: 'Drops! Are the levers too low? They might be too low.', lend: 'The shifters are on the ends now. I’ve only moved them twice.', note: 'Same bike. Drop bars, and no tape yet' },
+  Pinion: { build: pinions('two'),
+    say: 'Hank gave me another ring. So that’s two gears.', lend: 'Little ring for up.', note: 'Same bike. Two rings, one cog, and another biscuit' },
 };
 export const ARVID = { say: 'You built it. You tell me.', lend: 'Nope. Well. Go on, then.', note: 'The one you built' };
 
@@ -56,7 +56,7 @@ export const CAMP2 = { x: -219, z: 190.5, tents: [], beds: [[21, -2.9, 1.57], [2
 export const MORNING2 = { x: 540, z: -672, a: -Math.PI / 2, start: { x: 545, z: -672, heading: -Math.PI / 2 }, tents: [], beds: [[9.5, -1.7, 1.57], [10.5, 1.7, 1.5]], stand: { Hank: [-6, -5], Pinion: [-7, 3.6], Arvid: [-3.2, 5.6] } };
 export const DOWN2 = [[531, -672], [136, -834], [-170, -238], [-84, -181]], ENDS2 = { x: -84, z: -181 }, ARRIVED2 = [[-78, -176.6], [-75.4, -177], [-72.6, -176.4]];
 export const DOWN2_SAID = [
-  ['Pinion', 'This isn’t the end we went in.'], ['Hank', 'It’s warm. Why’s it warm?'], ['Hank', 'The road’s white.'], ['Pinion', 'Everybody comes here to get dusty. They frame the shirt.'],
+  ['Pinion', 'This isn’t the end we went in.'], ['Pinion', 'Flat. Fixed it.'], ['Hank', 'When?'], ['Pinion', 'Back there.'], ['Pinion', 'Everybody comes here to get dusty. They frame the shirt.'],
   ['Arvid', 'I haven’t stopped smiling. My face hurts.', 'arvid'], ['Hank', 'Is that the sea?'], ['Pinion', 'That’s the town. On the hill.'], ['Hank', 'So it’s down, and then it’s up. Or round?'], ['Pinion', 'Up. That’s where the coffee is.'],
 ];
 

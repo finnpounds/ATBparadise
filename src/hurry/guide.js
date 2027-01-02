@@ -58,7 +58,7 @@ export const shelfName = s => SHELF[s] ?? SLOTS[s] ?? s;
 const width = p => Math.max(0, ...Object.values(p?.fit ?? {}).map(q => q[1]));
 const WANTS = [
   { id: 'brakes', slots: ['brakes'], if: b => b.brakes.id === 'none', want: () => true, Hank: 'You stop with your feet? I’d worry about that. {shop} has brakes.', Pinion: 'Get brakes. {shop}.' },
-  { id: 'gears', slots: ['cassette', 'rearMech'], any: true, if: b => b.cassette.cogs.length < 2, want: p => p.id !== 'none' && (p.cogs?.length ?? 2) > 1, Hank: 'One gear? I’d miss the others. {shop} has loads.', Pinion: 'Get more gears. {shop}.' },
+  { id: 'gears', slots: ['cassette', 'rearMech'], any: true, if: b => b.cassette.cogs.length < 2, want: p => p.id !== 'none' && (p.cogs?.length ?? 2) > 1, Hank: 'One gear? I’d miss the others. {shop} has loads.', Pinion: 'One’s plenty, till there’s a hill. {shop} has more.' },
   { id: 'tires', slots: ['tyres'], if: b => width(b.tyres) < 42, want: (p, b) => width(p) > width(b.tyres) + 3, Hank: 'Are those tires wide enough? I’d go wider. {shop} has {n} that’ll fit.', Pinion: 'Fatter tires. {shop} has {n}.' },
   { id: 'rack', slots: ['cargo', 'rack'], if: b => [b.rack, b.cargo].every(q => !q || q.id === 'none'), want: () => true, Hank: 'Where do your sandwiches go? On a rack? In a bag? {shop} has both.', Pinion: 'Get a rack. {shop}.' },
   { id: 'light', slots: ['light'], if: b => !b.light || b.light.id === 'none', want: () => true, Hank: 'It gets dark. I checked. It’s every day. {shop} has lights.', Pinion: 'Get a light. {shop}.' },
