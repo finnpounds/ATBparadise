@@ -1,5 +1,5 @@
 // The night a summer ends (docs/story-arc.md, "Wren's loop"): the last pothole on Wren's list, in August, with February in it. Played as Wren twice: at last May's fair (best.js), when she looks in
-// to fill it and rides in; and before the first evening home (homeward.js), the same night again, when there is another of her who does, and she goes round it and has a fall. (Three of her until 2026-12-31: Finn, "two wrens sounds good", "three is crazy".)
+// to fill it and rides in; and on The Big Ring, after the last of her tags (winds.js), the same night again, when there is another of her who does, and she goes round it and has a fall. (Three of her until 2026-12-31: Finn, "two wrens sounds good", "three is crazy".)
 // Nothing can be failed. The words are AUGUST in words.js.
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';

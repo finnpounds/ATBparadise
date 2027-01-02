@@ -24,6 +24,13 @@ const PI = Math.PI;
 // Your bag. It stands packed by every bed you sleep in till July (low.js unpack), and nobody remarks on it but Hal, once (docs/story-arc.md).
 export const bag = () => solid([[B(0.36, 0.27, 0.2), 0x7a6a44, 0, 0.135, 0], [B(0.32, 0.02, 0.16), 0x2d2a22, 0, 0.268, 0], [B(0.37, 0.2, 0.02), 0x8a7850, 0, 0.18, 0.105, 0.1], [B(0.3, 0.13, 0.045), 0x857349, 0, 0.09, 0.118], [B(0.04, 0.3, 0.012), 0x4a3a26, -0.1, 0.15, 0.125, 0.06], [B(0.04, 0.3, 0.012), 0x4a3a26, 0.1, 0.15, 0.125, 0.06], [new THREE.TorusGeometry(0.13, 0.012, 6, 18, PI), 0x4a3a26, 0, 0.27, -0.08]]);
 export const HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive';
+// Hal's letter to Wren, given you in April (april.js) and given to her at the fair (fair.js); and how it is held up till you press.
+export function envelope(D) {
+  const { S, V, ease } = D;
+  const hold = (E, arm, o, words, at = [0.05, -0.2, 0.42]) => (function* () { S.add(o); let k = 0, on = true; S.par((function* () { while (on) { k = Math.min(1, k + (yield) / 0.5); o.position.copy(E.p(at[0], D.lerp(-0.6, at[1], ease(k)), at[2])); o.quaternion.copy(D.camera.quaternion); o.rotateX(-0.35); arm.grip(E.p(at[0] + 0.07, D.lerp(-0.66, at[1] - 0.04, ease(k)), at[2]), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.01, 0.62); } })()); yield* S.press(words); on = false; arm.hide(); S.drop(o); })();
+  const letter = () => { const c = paper(0.15, 0.1, { px: 600, bg: '#f3ecd8', ink: '#24355e', basic: true }); c.draw([['Wren', 210, 225, 84, { font: HAND, weight: 700 }]]); c.material.side = THREE.DoubleSide; return c; };
+  return { letter, hold };
+}
 const ME = { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174 };
 // ---- Missing a little (Finn, 2026-12-28: "I like the little button prompt scenes, and I don't want them to ever be that annoying. you should probably be able to fail though, a little"; docs/story-arc.md) ----
 // Turned till it is tight, and let go while the bar is in the green: held past the end it slips back a bit and you go on from there. Once; the second time it is simply tight.

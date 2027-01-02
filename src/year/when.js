@@ -4,6 +4,7 @@
 import { MONTHS } from '../seasons.js';
 import { MAPS, MAP_ID, BARE, mapOfPart } from '../maps.js';
 import { load } from '../second/save.js';
+import { SEASONS } from './words.js';
 
 const HERS = 'Wren’s year', MINE = 'Your year', CAME = 7;      // CAME: October, as the game counts its months (0 is March)
 // Trains have no clock of their own: the month, and the time of day that is out of the window. (Not the last ones, which say it themselves: nor are they here, so nothing is said over them.)
@@ -17,7 +18,8 @@ const nth = name => (MONTHS.indexOf(name) - CAME + 12) % 12;      // months sinc
 export function whereWhen(part, now) {
   if (ITSELF.includes(part)) return null;
   if (TRAINS[part]) return ['On the train', ...TRAINS[part], MINE];
-  return [MAPS[part === 'about' ? MAP_ID : mapOfPart(part)].name, NAMED[part] ?? MONTHS[Math.floor(((now.month % 12) + 12) % 12)], timeOf(now.hour), BOOK_PARTS.includes(part) ? HERS : MINE];
+  const month = NAMED[part] ?? MONTHS[Math.floor(((now.month % 12) + 12) % 12)];      // (in the book, only the season)
+  return [MAPS[part === 'about' ? MAP_ID : mapOfPart(part)].name, BOOK_PARTS.includes(part) ? SEASONS[month] : month, timeOf(now.hour), BOOK_PARTS.includes(part) ? HERS : MINE];
 }
 // Whose year a month in a puddle is in, seen from a part of the story in month `now`: back from there, never more than a year. On the way home it is the other way: up into your own April, and your own October.
 export const whose = (part, name, now) => part !== 'homeward' && (BOOK_PARTS.includes(part) || nth(now) < (nth(now) - nth(name) + 12) % 12) ? HERS : MINE;
@@ -34,5 +36,6 @@ export function* arrive(S, part, now = () => null, clear = () => true) {
 // Under the month a puddle has taken you to (water/kit.js month()): what time it is in there, and whose year. Not where the words are the scene's own ("April, last year").
 export function through(o, words, hour, now) {
   if (!BARE || !MONTHS.includes(words)) return;
-  const s = document.createElement('div'), t = timeOf(hour); s.textContent = `${t[0].toUpperCase()}${t.slice(1)} · ${whose(load().part, words, MONTHS[Math.floor(((now % 12) + 12) % 12)])}`; s.style.cssText = 'font-size:.55em;font-weight:600'; o.append(s);
+  const { part } = load(); if (BOOK_PARTS.includes(part)) o.textContent = SEASONS[words];
+  const s = document.createElement('div'), t = timeOf(hour); s.textContent = `${t[0].toUpperCase()}${t.slice(1)} · ${whose(part, words, MONTHS[Math.floor(((now % 12) + 12) % 12)])}`; s.style.cssText = 'font-size:.55em;font-weight:600'; o.append(s);
 }

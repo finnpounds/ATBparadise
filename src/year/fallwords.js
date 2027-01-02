@@ -3,7 +3,7 @@ import { MAPS } from '../maps.js';
 
 // The train there, in a carriage with every window open.
 export const PIN = {
-  title: 'September', august: ['All of August, and not a drop.'], found: ['Conductor: Somebody left this. In March.'], take: 'Take it', stick: 'Stick it in the window',
+  title: 'September', august: ['All of August, and not a drop.', 'We put a cup in the puddle every night.'], found: ['Conductor: Somebody left this. In March.'], take: 'Take it', stick: 'Stick it in the window',
   works: ['It works!', 'Conductor: That’s only us.'], stop: `Conductor: ${MAPS.fourwinds?.name ?? 'The Big Ring'}. Hold on to nothing.`,
 };
 export const WINDS = {
@@ -67,7 +67,7 @@ export const FIRST = {
 export const HOME2 = {
   title: 'The first evening', dark: ['Wren: The lamps are out.', 'Wait.'], who: ['Wren: Who’s doing that?', 'Me.', 'Wren: Are you in a hurry?', 'I was.'], hello: 'Somebody: Evening!', shh: 'Shh.', coat: ['Wren: That’s my jacket.', 'That’s me as well.', 'Wren: How many of you are out tonight?', 'Three.'],
   go: 'Go to the puddle', rain: ['Wren: It’s raining in there.', 'That’s April. Home’s the one after.'], hold: ['Wren: Have you got room?', 'Get on the back.'], on: 'Get on', name: 'Home', now: 'October', half: 'April',
-  two: ['Pim: THERE’S TWO! THERE’S TWO OF THEM!'], hal: ['Hal: You’re late.', 'Wren: I stopped for a swim.'], letter: ['Hal: Did you get my letter?', 'Wren: It says goodbye.', 'Hal: I’d like it back.'], give: 'Hold the lantern up',
+  two: ['Pim: THERE’S TWO! THERE’S TWO OF THEM!'], light: ['Wren: We’ll want a light.', 'Wren: I’ll leave them something for it.'], hal: ['Hal: You’re late.', 'Wren: I stopped for a swim.', 'Hal: Your jacket’s dry, anyway.'], letter: ['Hal: Did you get my letter?', 'Wren: It says goodbye.', 'Hal: I’d like it back.'], give: 'Hold the lantern up',
   morning: 'The next morning', first: 'Wren: One pothole left. The first one.', fill: 'Fill the first pothole', last: ['It’s the last thing on your list.', 'Hal: It only takes one.', 'Wren: Two’s quicker.'], look: 'Look in', april: ['Pim: Is there another you in there?', 'No. That’s just us.', 'Wren: Then we’re all home.'], shut: ['Hal: That was the last way in.'], road: ['Pim: I didn’t feel ANYTHING.', 'Pim: Where do I splash?', 'Hal: It’ll rain.'],
   // Saturday: Pim asked in March. Everybody's line is something of theirs come round: the six (dusk.js), ninety catches (day.js), Frank, who says one word, and Hal's curtain (MORNING).
   race: { title: 'Saturday', knees: ['Pim: My knees keep hitting.', 'You’ve grown.', 'Pim: I haven’t.'], loose: 'Undo the bolt', up: 'Raise the saddle', tight: 'Do it up', grown: ['Pim: How much is that?', 'About an inch.', 'Pim: Since WHEN?', 'Since October.'], line: ['Pim: It’s SATURDAY. And the list’s DONE.', 'Walt: It WAS a six.', 'Dot: Don’t start. They’re racing.', 'Edie: Frank’s going to say it.'], go: ['Frank: Go.', 'Edie: WHAT DID HE SAY?'], name: 'Race Pim to the harbor', dee: 'Dee: NINETY-ONE!', mo: 'Mo: I make it forty.', hal: 'Hal: Come on! COME ON!',
