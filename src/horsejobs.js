@@ -42,6 +42,8 @@ export function createHorseJobs({ world, herds, courses, state, stock, done, tel
   };
   function finish(id, now) { const b = book(); if (b.done[id]) return; b.done[id] = 1; rest = now + 9000; const n = Object.keys(b.done).length, finder = n >= FINDER && !b.finder; if (finder) b.finder = 1; done(JOBS.find(j => j.id === id), n, finder); }
   return {
+    // Is this horse the one that is to be found lost? It is no spare (main.js): on High Flange it was taken off again from where it stood for the paintball.
+    wants: c => !had('lost') && !!lost && c.h.hi === lost.f.hi && c.h.beasts.indexOf(c) === 1,
     fields, finder: () => !!state.horse?.jobs?.finder,
     // The open ones: [{ id, group, title, note, at }]. on: you are riding a horse.
     missions(H, on) {

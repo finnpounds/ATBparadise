@@ -8907,6 +8907,7 @@ if (world.PARKS) {
     else {
       const spots = [lost, ...jobs.fields.flatMap(f => J.letterRound(world, f, f.hi) ?? [])].filter(Boolean);
       expect(['friend', 'lost', 'post', 'show'].every(id => ids.includes(id)) && ids.includes('shoe') === !!laid.length && spots.every(p => !world.blocked(p.x, p.z) && world.surfaceAt(p.x, p.z) === 'grass'), `horse missions here: ${ids.join(', ')}`);
+      { const B = { hi: lost.f.hi, beasts: [{}, {}, {}] }; for (const q of B.beasts) q.h = B; expect(B.beasts.map(jobs.wants).join() === 'false,true,false', 'the horse a mission is about to lose can be lent for the paintball'); }
       tick(lost); const out = Math.hypot(c.x - lost.f.x, c.z - lost.f.z); pals.add(c); tick(at); Object.assign(c, { x: lost.f.x + 5, z: lost.f.z }); tick(at);
       state.tracked = 'horse:post'; for (let i = 0; i < J.LETTERS; i++) tick({ ...jobs.box() }, true); const two = jobs.finder(), flips = !!state.horse.jobs.show.flip;
       state.horse.far = J.RIDE; tick(at, true);
@@ -9439,6 +9440,10 @@ if (!process.env.MAP) { // A horse given a sugar cube (Finn, 2026-12-26: "then t
     const s = L.whistle({ x: b.x, z: b.z, heading: 0 }), far0 = Math.hypot(s.x - b.x, s.z - b.z); run(8, 0); const near = Math.hypot(s.x - b.x, s.z - b.z), n = L.herds.length, again = L.whistle({ x: b.x, z: b.z, heading: 0 }), sent = L.pack(s, { flipWay: [0, 0], x: b.x, y: 0, z: b.z + 9, vy: 0, slip: 0.5, grounded: true }, { gait: 'gallop', stride: 0, speed: 9 });
     L.friend('pal', sent, 1 / 30); const his = L.herds.at(-1).beasts[0], there = his !== s && his.g.visible && his.ridden; L.friend('pal', null, 1 / 30); L.away(s); run(1, 0);
     expect(far0 > 25 && near < 9 && again === s && s.top === STEED.top && there && his.gone && L.herds.length === n + 1 && !L.steed() && !s.g.visible && sent[0] === -1, `the flaming steed whistled for ${far0.toFixed(0)} m off comes to ${near.toFixed(1)} m; a friend's is ${there ? 'there' : 'missing'}`); }
+  // One stood somewhere for you (horsering.js): it is there again after you were 130 m off; a mission may have it, and then it is no spare; the next field lends one when the nearest has none left.
+  { const q = { x: 0, z: 0, vx: 0, vz: 0 }, herd = (x, n) => ({ kind: 'horse', breed: 0, name: 'bay', x, z: 0, animals: [...Array(n).keys()].map(i => [x + 3 * i, 0]) }), M = createLivestock({ scene: new T.Scene(), world: flat, bike: q, herds: [herd(0, 2), herd(400, 2)] }), idle = c => !c.spare, lend = () => { const c = M.catcher(0, 20, false, false, idle); c.spare = 'ring'; M.put(c, 0, 20, 0); return c; };
+    const a = lend(), stood = M.waits(a, 'ring'); q.z = 200; M.frame(1 / 30, 0); const gone1 = !M.waits(a, 'ring'); a.spare = false; q.z = 0; const b1 = lend(), i = b1.h.beasts.indexOf(b1); M.lose(b1.h.hi, i, { x: 50, z: 50, yaw: 0 }); const lost = !M.waits(b1, 'ring') && !b1.spare, c1 = lend(), d1 = M.catcher(0, 20, false, false, c => idle(c) && !c.lost);
+    expect(stood && gone1 && lost && c1 !== b1 && M.waits(c1, 'ring') && d1?.h.x === 400, `a spare horse: ${[stood, gone1, lost, c1 !== b1, d1?.h.x]}`); }
   run(PAL, 0); expect(SUGAR.first > 0 && !L.isPal(c) && gone.length === 1, 'a sugar cube should be a friend for a while, not for good'); }
 // For checks that build what the game draws: three.js for node, and a canvas that draws nothing in place of the browser's.
 async function drawn() {
@@ -11950,7 +11955,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
       if (says([train, pal, ask], [at(2)]) !== 'ask') bad.push(`by a side mission the button gives ${says([train, pal, ask], [at(2)])}`); if (says([pal, train], [at(30)]) !== 'pal,train') bad.push('with no side mission there the button has changed');
       if (says([ask, o('ask', 2.1)], [at(2)]) !== 'ask') bad.push('the same thing twice on the button by a side mission'); if (says([ask, o('story', -2)], [at(2)], { x: -2, z: 0 }) !== 'ask,story') bad.push("the story's own next thing can't be reached by a side mission"); if (says([o('leave', 0), ask], [at(2)]) !== 'leave,ask') bad.push('what you hold up can’t be put away by a side mission');
       if (says([ask, o('other', -3.2)], [at(2), { title: 'B', at: { x: -3.2, z: 0 } }]) !== 'ask' || says([ask, o('other', -2.2)], [at(2), { title: 'B', at: { x: -2.2, z: 0 } }]) !== 'ask,other') bad.push('two side missions side by side: the nearer one is not first');
-      if (wide({ r: 3.4 }) < 5 || wide({ r: 2 }) !== 2) bad.push('how far off a side mission can be opened from');
+      if (says([train, o('play', 2, { r: 6 })], [at(2)]) !== 'play') bad.push('the train hides a game at its flag'); if (wide({ r: 3.4 }) < 5 || wide({ r: 2 }) !== 2) bad.push('how far off a side mission can be opened from');
     }
     { // A phone booth stands wherever the story sends you to ring from (year/phone.js): on grass beside the path and not in it, clear of trees, with room to walk up to it.
       const at = Object.values(await import('./src/year/places.js')).find(v => v?.wheelhouse)[MAP_ID]?.phone; if (['wheelhouse', 'highflange', 'bridges'].includes(MAP_ID) && !at) bad.push('no phone booth');

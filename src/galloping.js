@@ -9,7 +9,7 @@ import { createTips } from './whisper.js';
 const HUES = [0xff5a4f, 0xffb02e, 0x3fb6e8, 0x8bcf4a, 0xe86bb5], GOLD = 0xf7c531, AHEAD = 4, SEEN = 320;      // how many balloons are up at once; m it is there from
 const mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, exact = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
-export function createGalloping({ scene, world, id, state, mounted, sound, earn, save, burst, best, padded, touching, day, spare, speak, hush, rumble, horse }) {
+export function createGalloping({ scene, world, id, state, mounted, sound, earn, save, burst, best, padded, touching, day, spare, waits, speak, hush, rumble, horse }) {
   if (!GALLOPS[id]) return null;
   const C = layGallop(GALLOPS[id], world), start = C.marks[0], tips = createTips(state.settings.told ??= {});
   let M = null, there = null, armed = false, nag = null, called = false, shot = 9, down = 0, rest = 0, sayT = 0, clock = 0, done = false;      // done: over, and what you shot with not put away yet
@@ -62,6 +62,7 @@ export function createGalloping({ scene, world, id, state, mounted, sound, earn,
       if (!near) { if (there) { ready(false); there.g.visible = false; if (nag && d > SEEN + 60) { spare(0, 0, 0, false, 'gallop'); nag = null; } } return; }
       there ??= build(); there.g.visible = true;
       for (const b of there.hedges) b.visible = on && Math.hypot(b.position.x - here.x, b.position.z - here.z) < 220;       // somebody on a bike has no use for them
+      if (nag && !waits(nag, 'gallop')) nag = null;
       if (!on && !M && !nag && d < 60) nag = spare(...(p => [p.x, p.z, p.a])(C.at(1, -2.2)), true, 'gallop');
       if (!M) {
         ready(on && d < 45); const b = there.balls[0]; b.visible = rest <= 0; b.userData.mark = b.visible ? (b.userData.mark ?? { ...start, state: 'up' }) : null;
