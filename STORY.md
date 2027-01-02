@@ -3326,8 +3326,8 @@ It is yours.
 > **You:** That’s all five.  
 > Wren drew, April: Nobody about. Good.  
 > Wren drew, May: Walt waved. I waved back.  
-> Wren drew, June: I keep coming up here.  
-> Wren drew, July: Fixed nothing today.  
+> Wren drew, June: One pothole left on the list.  
+> Wren drew, July: Still one pothole left.  
 > Wren drew, August: I’d stay, if it stayed.
 
 **Race Pim to the pond** `race`
@@ -3407,7 +3407,7 @@ It is yours.
 > **Ines:** I wasn’t the only one on that train.  
 > **Ines:** This is August’s mail.  
 > **You:** “Come swimming Saturday.”  
-> **You:** “The boat is ready. Come before September.”  
+> **You:** “Is it true your fix-it person’s gone?”  
 > **You:** “Sorry I missed your birthday. Which one was it?”  
 > **You:** “To the fix-it person. My gate still squeaks.”  
 > **You:** There’s nowhere to post that one.  
@@ -3600,8 +3600,8 @@ It is yours.
 > Wren drew, December: Frank says it will snow.  
 > Wren drew, January: It snowed.  
 > Wren drew, January: Skied this backward.  
-> Wren drew, February: It’s melting.  
-> Wren drew, February: There’s summer in the puddles.
+> Wren drew, February: It was August this morning.  
+> Wren drew, February: It’s all still to come.
 
 **Take the rolls round** `bread`
 
@@ -3675,23 +3675,14 @@ It is yours.
 > ◎ Light the lamp on the hill  
 > **Wendell:** That lamp went out in June.  
 > **You:** Nobody lit it?  
-> **Wendell:** Everybody thought somebody had.  
+> **Wendell:** Everybody said they would.  
 > **You:** It’s rusted shut. And there’s a puddle.  
-> **You:** It’s summer in the puddle by it  
-> **You:** Summer. It only just went out.  
-> **You:** Shut its little door  
-> **You:** shut the little door  
+> **You:** Just a wet foot. I never said I’d fix that one.  
+> ▸ *work the little door open*  
 > **You:** light it  
-> ◎ Back through the puddle  
-> **You:** The puddle’s getting smaller.  
-> **You:** Winter again.  
-> **You:** That little door’s banging.  
-> **You:** The puddle’s behind me.  
-> **You:** It’s still banging. Shut the door first.  
-> **You:** It’s summer out there. The puddle’s this way.  
+> **You:** There goes the puddle.  
 > **You:** Tell Wendell  
-> **You:** It’s been lit since summer.  
-> **Wendell:** That one? Never goes out.  
+> **Wendell:** I was going to do that.  
 > **Wendell:** I steer by it. Everybody does.  
 > **You:** One burnt match
 
@@ -3819,8 +3810,8 @@ It is yours.
 > Wren drew, May: You can hear all three towns from here.  
 > Wren drew, May: Top of the long road. Don’t look down.  
 > Wren drew, May: I could live up here.  
-> Wren drew, May: Same fair. Same rain. Same me.  
-> Wren drew, May: Next year I’ll stay longer.
+> Wren drew, May: The fair again. I know who wins.  
+> Wren drew, May: Once more. Then home.
 
 **Put the posters up** `posters`
 
