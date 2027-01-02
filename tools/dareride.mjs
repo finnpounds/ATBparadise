@@ -38,8 +38,8 @@ export function trailsBy(world, x, z, r) {
 }
 
 // Flat out along a trail from `from` to `to` metres, easing off for bends it can't take: each step goes to see(b, m).
-// `cap`: no faster than this (m/s). Returns whether it got there on its wheels.
-export function flatOut(world, L, from, to, see, cap = Infinity) {
+// `cap`: no faster than this (m/s). `hands`: how hard it steers for its line. Returns whether it got there on its wheels.
+export function flatOut(world, L, from, to, see, cap = Infinity, hands = 3) {
   const dir = Math.sign(to - from), [x, z] = L.at(from), hd = L.hd(from) + (dir < 0 ? Math.PI : 0), b = createBike(x, z, hd, world);
   let m = from;
   const bend = q => Math.abs(wrap(L.hd(q + 5 * dir) - L.hd(q - 5 * dir))) / 10;   // 1/m
@@ -50,7 +50,7 @@ export function flatOut(world, L, from, to, see, cap = Infinity) {
     let fast = cap;
     for (let a = 0; a < v * 2 + 6; a += 3) { const k = bend(m + a * dir); fast = Math.min(fast, Math.sqrt(4.5 / Math.max(k, 0.004) + 2 * 3 * a)); }
     const [ax, az] = L.at(m), want = wrap(Math.atan2(ax - b.x, az - b.z) - b.heading);
-    stepBike(b, { pedal: v < fast ? 1 : 0, front: v > fast + 0.5 ? 0.5 : 0, rear: v > fast + 0.5 ? 0.3 : 0, steer: Math.max(-1, Math.min(1, -want * 3)) }, 1 / 60, world);
+    stepBike(b, { pedal: v < fast ? 1 : 0, front: v > fast + 0.5 ? 0.5 : 0, rear: v > fast + 0.5 ? 0.3 : 0, steer: Math.max(-1, Math.min(1, -want * hands)) }, 1 / 60, world);
     see(b, m);
     if (b.crash || b.crashed || Math.hypot(ax - b.x, az - b.z) > 25) return false;
   }
@@ -66,16 +66,16 @@ export function fastest(world, x, z, r) {
   }
   return [best, way];
 }
-// The farthest jump that takes off within r metres of a spot, ridden flat out: metres through the air.
+// The farthest jump that takes off within r metres of a spot, ridden flat out (never hopped, though a hop counts) with easy hands and with quicker ones, which take a lip in a bend straighter: metres through the air.
 export function longest(world, x, z, r) {
   let best = 0, way = '';
-  for (const [L, m] of trailsBy(world, x, z, r)) for (const dir of [1, -1]) {
+  for (const [L, m] of trailsBy(world, x, z, r)) for (const dir of [1, -1]) for (const hands of [3, 4.5]) {
     const from = Math.max(3, Math.min(L.length - 3, m - (120 + r) * dir)), to = Math.max(3, Math.min(L.length - 3, m + (r + 30) * dir));
     let off = null;
     flatOut(world, L, from, to, b => {
       if (!b.grounded) off ??= [b.x, b.z];
       else if (off) { const d = Math.hypot(b.x - off[0], b.z - off[1]); if (d > best && Math.hypot(off[0] - x, off[1] - z) < r) { best = d; way = L.p.name; } off = null; }
-    });
+    }, Infinity, hands);
   }
   return [best, way];
 }

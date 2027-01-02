@@ -891,7 +891,7 @@ export function stepBike(b, input, dt, world) {
   const leanWas = b.lean;
   let firm = 1;                                          // over 1: the front pushes back (SET); under 1: it helps the bike up
   let hold = 0, inBars = 0, tipped = want;                           // the hold point (BARS), and the lean the rider goes for (tan): all the turn needs, or less of it with the bars doing the rest
-  if ((K.set || K.bars) && b.grounded && !b.fakie && !b.skid && v > SET.from) {
+  if ((K.set || K.bars) && b.grounded && !b.fakie && !b.skid && v > SET.from && !(brisk > 1 && brisk > rail)) {   // (nor for the moment after a berm: it goes where it is steered, docs/riding.md)
     const nose = T.front ?? 0.42, now = clamp(nose + SET.high * (braking * stopMax / G - b.pitch) - SET.shift * lean + (b.stand ? SET.stand : 0), 0.1, 0.9);   // the share of the weight on the front wheel
     const over = Math.min(1.3, Math.abs(Math.tan(b.lean) / SET.deep) ** 1.5), push = K.set * SET.much * (T.heft ?? 1) * now / nose * weight * over * Math.sqrt(Math.max(0, 1 - Math.min(1, braking * stopMax / (grip * G * weight)) ** 2)) * Math.min(1, (v - SET.from) / (SET.full - SET.from)) * (1 - rail) * (1 - (b.wall || 0)) * Math.max(0, 1 - 4 * b.slide);   // (a tyre braking hard has little side force left to push with, and on a berm or a wall the bank turns the bike; a tyre already sliding has no push left to give)
     const part = inBars = K.bars * Math.min(1, (v - SET.from) / (SET.full - SET.from)) * (1 - rail) * (1 - (b.wall || 0)) * Math.max(0, 1 - 4 * b.slide), w = Math.abs(want), way = Math.sign(want);
