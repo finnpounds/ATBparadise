@@ -21,9 +21,9 @@ export function createFeelCard({ state, save, pad, of = RIDING }) {
     el.classList.toggle('plain', plain);
     rows.forEach((r, i) => {
       r.classList.toggle('on', i === at);
-      const id = r.dataset.row, came = FEELS[i]?.[6] ?? 1, v = plain ? came : d[id];
+      const id = r.dataset.row, v = plain ? 1 : d[id];
       if (id === 'compare') r.querySelector('b').textContent = plain ? '◂ How it came ▸' : '◂ My settings ▸';
-      else if (id !== 'away') { r.querySelector('input').value = v; r.querySelector('b').textContent = `${Math.round(v * 100)}%`; r.classList.toggle('set', v !== came); }
+      else if (id !== 'away') { r.querySelector('input').value = v; r.querySelector('b').textContent = `${Math.round(v * 100)}%`; r.classList.toggle('set', v !== 1); }
     });
     const id = rows[at].dataset.row;
     says.textContent = id === 'compare' ? 'Flip between your settings and how it came, to feel the difference.' : id === 'away' ? `Your settings stay on. ${words.back}` : FEELS.find(f => f[0] === id)[4];
