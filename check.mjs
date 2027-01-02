@@ -3296,6 +3296,25 @@ console.log('\nHandling:');
     expect(round.turned > 75 && round.turned < 110 && round.got.includes('Stoppie turn!') && round.out > 5 && !round.down, 'a stoppie should go round a corner and ride out of it');
     expect(kmh(rider.b) > 14 && rear.b.nose < 0.1, 'pedalling away from a hard stop, or the back brake, should put the back wheel down');
   }
+  // A nollie (Finn, 2027-01-02: "you should be able to just like tap circle and jump and like spin out of that, because I think right now it locks you straight"): a tap of hop rolling on the front wheel, and the stick spins it.
+  {
+    const nol = (v, ask, secs = 2.6, w = flat('dirt')) => {
+      const b = createBike(0, 0, 0, w), q = { b, got: [], top: 0, turned: 0, jolt: 0 }; b.vz = v; b.y = w.height(0, 0);
+      for (let t = 0; t < secs; t += DT) {
+        const f = b.heading + b.flip, i = { pedal: 0, brake: 0, front: 0, rear: 0, steer: 0, lean: 0, hop: 0, hopHeld: 0, ...ask(t) }; stepBike(b, { ...i, pedal: Math.max(0, -i.lean) }, DT, w);
+        const d = Math.atan2(Math.sin(b.heading + b.flip - f), Math.cos(b.heading + b.flip - f)); q.turned += d * 57.3; q.jolt = Math.max(q.jolt, Math.abs(d)); q.top = Math.max(q.top, b.y); if (b.looped) q.down = true;
+        q.got.push(...[...(b.combo ?? []), b.trick].filter(Boolean)); b.trick = ''; b.combo = [];
+      }
+      return q;
+    };
+    const hop = (t, at) => ({ hop: Math.abs(t - at) < DT / 2 ? 1 : 0, hopHeld: t >= at && t < at + 0.08 ? 1 : 0 }), stop = t => ({ front: t > 0.1 && t < 0.45 ? 1 : 0 }), at = 24 * DT, over = (t, a, s) => ({ steer: t > a && t < 1.3 ? s : 0 });
+    const plain = nol(6, t => ({ ...stop(t), ...hop(t, at) })), right = nol(6, t => ({ ...stop(t), ...hop(t, at), ...over(t, 0.38, 1) })), left = nol(6, t => ({ ...stop(t), ...hop(t, at), ...over(t, 0.5, -1) })), kept = nol(6, t => ({ front: t > 0.1 ? 1 : 0, ...hop(t, at), ...over(t, 0.38, 1) }));
+    const rolled = nol(6.5, t => ({ front: t > 0.1 && t < 0.4 ? 1 : 0, lean: t > 0.2 && t < 1.3 ? -1 : 0, ...hop(t, 42 * DT), ...over(t, 0.68, 1) })), plainHop = nol(6, t => ({ ...hop(t, at), ...over(t, 0.38, 1) })), turning = nol(6, t => ({ front: 0.4, ...hop(t, at), ...over(t, 0.2, 1) }), 1.2);
+    console.log(`    a tap of hop out of a stoppie at 9 mph: ${(plain.top * 100).toFixed(0)} cm up (${plain.got}), with the stick over ${right.turned.toFixed(0)}° and ${left.turned.toFixed(0)}° (${right.got}), out of a nose manual ${rolled.turned.toFixed(0)}°; the same tap with no brake ${(plainHop.top * 100).toFixed(0)} cm and ${plainHop.turned.toFixed(0)}°`);
+    expect([right, left, kept, rolled].every(q => q.got.includes('Nollie!') && q.got.includes('180!') && !q.down && Math.abs(Math.abs(q.turned) - 180) < 15 && q.jolt < 0.2) && right.turned < 0 && left.turned > 0, 'a tap of hop on the front wheel should spin round half a turn the way the stick goes, the brake let go or not');
+    expect(plain.got.join() === 'Nollie!' && Math.abs(plain.turned) < 3 && plain.top > 0.45 && !plain.down, 'a nollie with the stick in the middle should go straight up and down');
+    expect([plainHop, turning].every(q => !q.got.some(g => /180|Nollie/.test(g))) && plainHop.top < 0.4, 'a tapped hop with no stoppie, or light on the brake in a corner, should stay the small hop it was');
+  }
   // The front brake down a hill, and the skid 180 (Finn, 2027-01-01: "when you just hit it going down the hill, you should maybe like front skid a bit, but it should slow you down a lot. Maybe a lot more than the rear", "you should be able to like
   // skid 180 if you're skidding going straight with holding R2 and then whip the stick around"). All of L2 on anything over 22% used to be over the bars, seven tenths of the speed gone in one step.
   {
