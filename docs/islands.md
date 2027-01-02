@@ -88,3 +88,4 @@ What the story leaves shut, somebody has to open for a visitor (`!SECOND` in mai
   The garden's crops follow the season (four looks, each made the first time it is due), the hedge's top is dead level whatever the ground does, with a cup on it; `rustle()` is for the disc that goes in it.
   A gate stands where a wall crosses a trail, open unless `shut`; a stile fills a 1.8 m gap in a wall (`wall: 1`) or a rail (`kind: 'ladder'`). Both want near-level ground (0.1 m or so over 3 m), or check.mjs finds a step too high. Stone walls and split rails must have a gap for each trail: their boxes run from point to point.
   Claude's guesses: every look, colour and number. Seen headless in four seasons; not ridden or judged by Finn. Nothing sits on the seats yet: that is the story's to wire.
+- **Land over land** (2027-01-02): a trial, and what a whole island hung over another would need: [stacked-land.md](stacked-land.md).
