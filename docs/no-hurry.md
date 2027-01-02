@@ -207,3 +207,7 @@ On the same words. `src/hurry/films.js` has them as data, in the shape `src/scen
 - **`airy`** thins the mist for the shot with the name only, in the mornings and in the opening. The fog on the lost boat's job is meant and is there when you ride.
 - **Must hold:** `check.mjs` flies every camera on the five maps. Your own bike is hidden in `camp`, or there are two of you.
 - **Guesses, not seen by Finn:** all of it: the words, how long each is, the town scenes below. No sound was heard, only asked for.
+
+## Its islands (2027-01-01)
+
+- Finn: "full audit out on all the islands for that story and make sure they're all good and sorted". The roads and trails of Spindle Creek, Monte Cassetta, Tallstem and Loch Ring were drawn again so they stop lying over each other; every camp, shop, job and box of parts is where it was and can be reached. What changed: docs/trails.md, "No Hurry's islands drawn again"; Clearanceville: docs/old-line.md.
