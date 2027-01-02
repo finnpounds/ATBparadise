@@ -16,7 +16,8 @@ export function falls() {
   for (const A of W) for (const B of W) {
     if (A.y - B.y < DROP || A.b[0] > B.b[1] + GAP || B.b[0] > A.b[1] + GAP || A.b[2] > B.b[3] + GAP || B.b[2] > A.b[3] + GAP) continue;
     let near = GAP, q = null;
-    for (let i = 0; i < A.p.length; i += 2) for (let j = 0; j < B.p.length; j += 2) {
+    for (let i = 0; i < A.p.length; i += 2) if (A.p[i] > B.b[0] - GAP && A.p[i] < B.b[1] + GAP && A.p[i + 1] > B.b[2] - GAP && A.p[i + 1] < B.b[3] + GAP) for (let j = 0; j < B.p.length; j += 2) {
+      if (Math.abs(A.p[i] - B.p[j]) >= near) continue;
       const d = Math.hypot(A.p[i] - B.p[j], A.p[i + 1] - B.p[j + 1]);
       if (d < near) { near = d; q = [(A.p[i] + B.p[j]) / 2, (A.p[i + 1] + B.p[j + 1]) / 2]; }
     }

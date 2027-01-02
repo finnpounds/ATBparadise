@@ -37,9 +37,11 @@ function bankUp() {
   const lift = new Map(), wet = new Map(), H = world.HALF - 3;   // whole metres by a low bank: [x, z, how much it is raised]
   const keep = [...launches().flatMap(l => [[l.x, l.z, 2], [l.canoe[0], l.canoe[1], 2]]), ...holes().flatMap(h => [[h.x, h.z, 2.5], [...h.trunk, 1.5]]), ...world.BRIDGES.flatMap(b => [[...b.a, b.w / 2 + 3], [...b.b, b.w / 2 + 3]]),
     ...falls().map(f => [f.x, f.z, f.width / 2 + 1.5]), ...world.BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 1.5]), ...[...world.STASHES, ...(world.SIGHTS ?? []), ...world.WORKSHOPS].map(s => [s.x, s.z, 1.5])];
+  const SQ = 16, by = new Map();                         // them by the 16 m square they reach into
+  for (const o of keep) { const r = o[2] + 2.5; for (let i = Math.floor((o[0] - r) / SQ); i <= Math.floor((o[0] + r) / SQ); i++) for (let j = Math.floor((o[1] - r) / SQ); j <= Math.floor((o[1] + r) / SQ); j++) { const k = i * 65536 + j, l = by.get(k); if (l) l.push(o); else by.set(k, [o]); } }
   const free = (x, z) => {                               // 0 where the ground is to stay, 1 clear of it
     let k = 1;
-    for (const [a, b, r] of keep) { const d = Math.hypot(a - x, b - z) - r; if (d < 2.5) k = Math.min(k, ease(d / 2.5)); }
+    for (const [a, b, r] of by.get(Math.floor(x / SQ) * 65536 + Math.floor(z / SQ)) ?? []) { const d = Math.hypot(a - x, b - z) - r; if (d < 2.5) k = Math.min(k, ease(d / 2.5)); }
     const [d, path] = k ? world.nearestPath(x, z) : [];
     return path ? Math.min(k, ease((d - path.half - 0.5) / 2)) : k;
   };

@@ -204,7 +204,7 @@ export function layTowns({ clock = true } = {}) {
     for (const k in STREET) STREET[k].push(...t.street[k]);
   }
   for (const list of [world.PLANTS, world.BUSHES]) {          // no goldenrod up through the bricks or the shop floors
-    const keep = list.filter(p => !world.pavedAt(p[0], p[1]) && !laid.some(b => Math.abs(p[0] - b.x) < b.w / 2 + 0.6 && Math.abs(p[1] - b.z) < b.d / 2 + 0.6) && !STREET.props.some(q => Math.hypot(p[0] - q[1], p[1] - q[2]) < 1.6));
+    const keep = list.filter(p => !world.pavedAt(p[0], p[1]) && !laid.some(b => Math.abs(p[0] - b.x) < b.w / 2 + 0.6 && Math.abs(p[1] - b.z) < b.d / 2 + 0.6) && !STREET.props.some(q => Math.abs(p[0] - q[1]) < 1.6 && Math.hypot(p[0] - q[1], p[1] - q[2]) < 1.6));
     if (keep.length < list.length) { list.length = 0; for (const p of keep) list.push(p); }
   }
   if (HOLLIS_HERE) for (const [[x, z], hw] of [[MATT.table, 0.65], [MATT.rail, 0.8]]) world.addSolid(x, z, 0, 1, hw, 0.32);   // Matt's sewing table and his rail

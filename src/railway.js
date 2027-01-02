@@ -115,11 +115,11 @@ export function layRail(station, clear = false) {
   }
   if (clear) {
     // The trees under the open line and round the platforms go (in a tunnel the hill is over it).
-    const segs = RAIL.lines.flatMap(l => l.pts.slice(1).map((p, k) => [l.pts[k], p]).filter(([a, b]) => a.kind !== 'tun' || b.kind !== 'tun'));
-    const near = (x, z) => segs.some(([a, b]) => {
+    const lines = RAIL.lines.map(l => ({ l, segs: l.pts.slice(1).map((p, k) => [l.pts[k], p]).filter(([a, b]) => a.kind !== 'tun' || b.kind !== 'tun') }));
+    const near = (x, z) => lines.some(({ l, segs }) => Math.abs((x - hx) * l.uz - (z - hz) * l.ux) < 4.6 && segs.some(([a, b]) => {   // (each line is straight out from the hub: well off it, none of its pieces is near)
       const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
       return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < 4.5;
-    });
+    }));
     world.clearTrees((x, z) => Math.abs(x - hx) < 1600 && Math.abs(z - hz) < 1600 && near(x, z));
   }
   return RAIL;

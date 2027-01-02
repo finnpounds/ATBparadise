@@ -130,6 +130,7 @@ function decal(parent, text, a, b, r, t, out, color, cap = 0.6, edge = null, ser
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
+  geo.addEventListener('dispose', () => tex.dispose());      // the words go with the bike: every one built used to leave its own behind on the graphics card
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2 }));
   parent.add(mesh);
   return mesh;
@@ -151,7 +152,7 @@ export function seenByYou(bike, on, who) {
     l.arm.cut = on ? 1.01 : 0; l.elbow.visible = !on;
   }
 }
-// Its materials are left to go by themselves: they hold nothing on the graphics card but a share in their shaders, and with the last share given up the
+// Its materials are left to go by themselves: they hold nothing on the graphics card but a share in their shaders (a name's picture goes with its shape: decal), and with the last share given up the
 // shaders go too. The next bike, a moment later, then had all six compiled again: a freeze at every part you rested on in a shop (Finn, 2027-01-01: "the shops are really slow now").
 export function disposeBike(bike) {
   bike.traverse(o => { o.geometry?.dispose(); });
