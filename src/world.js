@@ -18,6 +18,7 @@ import { ease as easeLine, radii, crossing, graded, planed, lifted, spaced } fro
 import { RELAID, relay, follow, SPARED, SPANS, TOWERS_STAY, HIGHER, LEVELED } from './relaid.js';
 import { BRANDS, GRADES } from './makers.js';
 import { gradeOf } from './brands.js';
+import { createStack } from './plates.js';
 await stage(0.01, 'Fetching the map');
 const { default: MAP } = await import(MAPS[MAP_ID].file);
 await stage(0.025, 'Reading the land');
@@ -45,7 +46,7 @@ const DEM = (() => { const s = atob(MAP.height), bytes = new Uint8Array(s.length
 // The same ground with everything smaller than about 10 m ironed out. Roads and trails are laid on
 // a blend of the two (see ground), so a real ledge is a cliff in the woods but only a rise in a road.
 const SMOOTH = new Float32Array(DEM);
-const faces = !!MAP.crags;           // a map with rock faces cut into it: a cliff beside a road is left out, or it would tip the road up (or down) by metres
+const faces = !!MAP.crags || !!MAP.hung;           // a map with rock faces cut into it: a cliff beside a road is left out, or it would tip the road up (or down) by metres
 (() => {   // in a function of its own: this file waits at the top (await), and loops there are never compiled fast
 for (let pass = 0; pass < 2; pass++) {
   for (const [step, lines] of [[1, COLS], [COLS, 1]]) {        // a running average along rows, then along columns
@@ -77,7 +78,7 @@ for (let k = 0; k < DEM.length; k++) {
   const i = k % COLS, j = Math.floor(k / COLS);
   let sum = 0, n = 0;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-    if (i + di >= 0 && i + di < COLS && j + dj >= 0 && j + dj < COLS) { sum += DEM[k + dj * COLS + di]; n++; }
+    if (i + di >= 0 && i + di < COLS && j + dj >= 0 && j + dj < COLS && !(MAP.hung && Math.abs(DEM[k + dj * COLS + di] - DEM[k]) > 45)) { sum += DEM[k + dj * COLS + di]; n++; }
   }
   MID[k] = sum / n;
 }
@@ -128,6 +129,12 @@ function fill(poly, each) {
 // Water: the reservoirs and ponds. y is the water level; p is the shoreline.
 export const WATERS = MAP.water.map(w => ({ name: w.n, y: w.y * STEEPER, p: w.p, ...(w.tide && { tidal: true, high: w.y * STEEPER }) }));
 WATERS.forEach((w, i) => fill(w.p, c => { grid[c] = WATER0 + i; keepClear[c] = 1; }));
+if (MAP.hung) (() => {                            // an island that hangs over the sea is land here, and a little past its edge (where nothing grows); whoever is under it or off it finds the sea (plates.js)
+  for (const { p } of MAP.hung) {
+    fill(p, c => { grid[c] = keepClear[c] = 0; });
+    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const n = Math.ceil(Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1]) / 2) || 1; for (let k = 0; k < n; k++) { const x = p[j] + (p[i] - p[j]) * k / n, z = p[j + 1] + (p[i + 1] - p[j + 1]) * k / n; stamp(grid, x, z, 4, 0); stamp(keepClear, x, z, 4, 1); } }
+  }
+})();
 
 // Open ground: car parks are tarmac, parks and meadows have no trees, streets of houses only a few.
 for (const o of MAP.open) {
@@ -137,6 +144,9 @@ for (const o of MAP.open) {
     fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (value >= 0) grid[c] = value; } });
   }
 }
+
+// Nothing grows up through a bridge or a deck of a map in two layers (plates.js), or close beside one.
+if (MAP.decks) (() => { for (const d of MAP.decks) for (let i = 3; i < d.p.length; i += 3) { const [x, z, y, u, w, v] = d.p.slice(i - 3, i + 3), n = Math.ceil(Math.hypot(u - x, w - z)) || 1; for (let k = 0; k <= n; k++) { const t = k / n, a = x + (u - x) * t, b = z + (w - z) * t; if (inside(a, b) && y + (v - y) * t - ground(a, b) < 18 && grid[cell(a, b)] < WATER0) stamp(keepClear, a, b, d.half + 1.6, 1); } } })();
 
 // A real city in the middle (city.js; Square Taper's Harvard Square): all of it is paved while the map is laid out, so nothing is put on its lawns by dice;
 // openLawns() makes them grass again, once everything is placed.
@@ -239,10 +249,13 @@ let TOPS = null, top = null;
 // Land hung in the air over other land (a trial: hangingrock.js, docs/stacked-land.md). Who is up on it is told by their height (`feet`), as on a bridge; with nothing said it isn't there, so nothing is ever laid out on it or round it.
 let STACK = null;
 export const setStack = s => { STACK = s; };
-const aloft = (x, z, y = feet) => STACK !== null && y !== null && STACK.over(x, z, y);
+const aloft = (x, z, y = feet) => STACK !== null && y !== null && y > -1e8 && STACK.over(x, z, y);      // (-1e9: the ground tiles are being made, main.js workOn: the land itself)
+// A map with land in two layers of its own (plates.js).
+export const ALOFT = MAP.plates ? createStack(MAP, { land: (x, z) => { const was = feet; feet = null; const y = height(x, z, false); feet = was; return y; }, sea: { i: WATERS.length - 1, y: WATERS.at(-1).y } }) : null;
+if (ALOFT) setStack(ALOFT);
 export const setTops = t => { TOPS = t; };
 export const feetAt = (y, x, z) => { const was = feet; feet = y; if (x !== undefined) { feetX = x; feetZ = z; } if (TOPS) top = y === null || feetX === null ? null : TOPS.near(y, feetX, feetZ); return was; };
-export const waterAt = (x, z) => { if (aloft(x, z)) return -1; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? g - WATER0 : -1; };   // which of WATERS lies here, or -1
+export const waterAt = (x, z) => { if (aloft(x, z)) return STACK.water?.(x, z) ?? -1; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? g - WATER0 : -1; };   // which of WATERS lies here, or -1
 // The gaps where a drawbridge is up (drawbridges.js): water, whatever is laid on the span; br.water says which of WATERS.
 let gaps = [];
 export const setGaps = list => { gaps = list; };

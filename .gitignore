@@ -8,3 +8,4 @@ gpt-bike-sounds/
 # Clips of people riding, for tools/mocap: never published
 longboard-clips/
 __pycache__/
+src/echelon.js

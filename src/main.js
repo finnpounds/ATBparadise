@@ -238,6 +238,7 @@ import * as busLine from './bus.js';
 import { CARRIERS, carrierAt } from './carriers.js';
 import { layWetlands } from './wetlands.js';
 import { laySky, nearSky, float, SKY as SKYTOWN, turnBack } from './skytown.js';
+import { nearHung, cutLoose } from './plates.js';
 import { FIELD, STRIP, layStrips, stripWays } from './airfield.js';
 import * as dogTrials from './sheepdog.js';
 import { fitLifts, inTheWay } from './liftlines.js';
@@ -1070,6 +1071,7 @@ function* tileSteps(tx, tz, cell) {
     sum.fromArray(colors, i * 4).lerp(slick ? bioGround.setHex(0x9c5f48) : own ? bioGround.setHex(own.hex) : LEDGE, Math.min(slick ? 0.45 : 1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
   if (nearSky(tx, tz, tx + TILE, tz + TILE)) geo.setIndex(float(geo.index.array, pos.array));   // Topcap hangs in the air
+  if (world.ALOFT) { const by = nearHung(world.ALOFT.hung, tx, tz, tx + TILE, tz + TILE); if (by.length) { const seen = geo.userData.mirror; if (seen) seen.setIndex(cutLoose(seen.index.array, pos.array, by)); geo.setIndex(cutLoose(geo.index.array, pos.array, by)); } }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
@@ -1200,6 +1202,7 @@ function* nearSteps(tx, tz) {
   layers.onto(geo);
   plainer(geo, coarseIndex(n));   // for a pond's reflection
   if (nearSky(tx, tz, tx + TILE, tz + TILE)) geo.setIndex(float(geo.index.array, pos.array));
+  if (world.ALOFT) { const by = nearHung(world.ALOFT.hung, tx, tz, tx + TILE, tz + TILE); if (by.length) { const seen = geo.userData.mirror; if (seen) seen.setIndex(cutLoose(seen.index.array, pos.array, by)); geo.setIndex(cutLoose(geo.index.array, pos.array, by)); } }
   const tile = new THREE.Mesh(geo, nearGround);
   tile.receiveShadow = true;
   tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
@@ -1650,6 +1653,7 @@ const wetlands = !layWetlands() ? null : (await import('./wetlandsMesh.js')).bui
 const skytown = !laySky() ? null : (await import('./skytownMesh.js')).buildSkytown({ water: skyThings.water });   // Topcap's rock, its storm, gates and valve
 if (skytown) scene.add(skytown.group);
 if (HANG) scene.add((await import('./hangingrockMesh.js')).buildRock());
+const inAir = world.ALOFT && (await import('./platesMesh.js')).buildPlates(scene);       // a map in two layers: what hangs over the rest (the Echelon)
 const airfield = !FIELD && !(STRIP && (!SECOND || BARE)) ? null : (await import('./airfieldMesh.js')).buildAirfield();   // Long Reach's hangars, tower and old planes, and the runways' paint; or a small airstrip's
 if (airfield) scene.add(airfield.group);
 if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(wetlands.group); seasonals.push(wetlands.dress); wetlands.dress(look); }
@@ -8647,7 +8651,7 @@ renderer.setAnimationLoop(now => {
 });
 
 // ?steed: straight onto the flaming steed (horsetree.js), on a save of its own, to look at and ride. &map= picks the island, &night the dark.
-if (HANG) for (const [o, k] of [[riders, 'step'], [critters, 'frame'], [chickens, 'frame'], [livestock, 'frame'], [legends, 'frame'], [songbirds, 'frame'], [animals, 'frame']]) {      // everybody else lives on the land, wherever you are
+if (HANG || world.ALOFT) for (const [o, k] of [[riders, 'step'], [critters, 'frame'], [chickens, 'frame'], [livestock, 'frame'], [legends, 'frame'], [songbirds, 'frame'], [animals, 'frame']]) {      // everybody else lives on the land, wherever you are
   const f = o[k].bind(o); o[k] = (...a) => { const was = world.feetAt(null); try { return f(...a); } finally { world.feetAt(was); } };
 }
 if (HANG) { const b = HANG.SPANS[0]; putBike(b.b[0] + b.s * 9, b.b[1] + b.c * 9, Math.atan2(-b.s, -b.c)); }

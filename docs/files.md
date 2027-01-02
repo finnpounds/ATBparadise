@@ -91,6 +91,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/carriers.js`, `src/carrierMesh.js` | What carries you over water with your bike: rope rafts, ziplines, baskets, the steam launch (`places.carriers`). |
 | `src/skytown.js`, `src/skytownMesh.js` | Topcap, the town in the sky: the slab, the storm that goes round it, its four gates (`setGate`), the valve; docs/old-chainstay.md. |
 | `src/hangingrock.js`, `src/hangingrockMesh.js` | A trial, only at `?test&rock&map=fourwinds`: one rock hung over other land, ridden on top and underneath; docs/stacked-land.md. |
+| `src/plates.js`, `src/platesMesh.js` | Land in two layers: islands hung over the sea or over other islands, and the bridges between; rules, and drawing. docs/stacked-land.md, "Plates". |
+| `src/echelon.js`, `tools/build_echelon.mjs` | The Echelon as land to ride, made from the sketch it is designed in; not in git while that changes, and in no menu. |
+| `tools/aloftcheck.mjs` | Rides every way of a map in two layers on the game's physics, and stands on and under each island: `MAP=echelon node tools/aloftcheck.mjs`. |
 | `tools/rockcheck.mjs` | Rides it: over the top, underneath, through its hole (`MAP=fourwinds node tools/rockcheck.mjs`). |
 | `src/wetlands.js`, `src/wetlandsMesh.js` | What Wrenchberg's new water left standing: the drowned village, beaver dams, the swamp cabin. |
 | `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |

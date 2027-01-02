@@ -15,7 +15,9 @@ import { MAP_ID, SECOND } from './maps.js';
 import { LIGHT } from './sky.js';
 import { PLATEAUS } from './plateaus.js';
 import { SKY, float } from './skytown.js';
+import { within as inRing, offEdge } from './plates.js';
 
+const offHung = (h, x, z) => inRing(h.p, x, z) || offEdge(h.p, x, z) < 8;
 export const FAR = 8000;
 // far: the world camera's far end while far views are on, else 0. eye: where that camera is. Something past 150 m that would be drawn
 // under about two and a half dots across (SPECK, its radius over how far off it is, at the ordinary zoom) is left out: with the
@@ -155,6 +157,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     if (!floor && !inn[a] && !inn[b] && !inn[c] && !inn[d] && [a, b, c, d].every(v => pos[v * 3 + 1] < sea - 1)) continue;   // sea floor off the map
     (i + j) % 2 ? index.push(a, c, b, b, c, d) : index.push(a, c, d, a, d, b);
   }
+  if (world.ALOFT) { const up = new Int8Array(pos.length / 3).fill(-1), is = v => up[v] < 0 ? up[v] = world.ALOFT.hung.some(h => pos[v * 3 + 1] > sea + 1 && offHung(h, pos[v * 3], pos[v * 3 + 2])) ? 1 : 0 : up[v], kept = []; for (let i = 0; i < index.length; i += 3) if (!is(index[i]) && !is(index[i + 1]) && !is(index[i + 2])) kept.push(index[i], index[i + 1], index[i + 2]); index.length = 0; for (const i of kept) index.push(i); }      // what hangs has a far copy of its own (platesMesh.js)
   if (SKY) { const kept = float(index, pos); index.length = 0; for (const i of kept) index.push(i); }   // Topcap hangs in the air (skytown.js)
   const land = pos.length / 3;
 

@@ -34,6 +34,8 @@ export const MAPS = {
   highflange: { name: 'High Flange', file: './highflange.js', blurb: 'A round town with its lanes like spokes, under a railway on arches. One hill for the skis, the bike and the longboard, a gravel loop with nine holes of disc golf strung along it, and wherever something ends, something else begins.' },
   // The kendama mode's own island (docs/earth-turn.md): the menu's Kendama opens it (JUST_KEN below), and nothing else does.
   earthturn: { name: 'Earth Turn', alone: true, file: './earthturn.js', blurb: 'The kendama island, laid out like a kendama: Big Cup in the middle, the lighthouse ahead, the sunset to the left, a cliff of birds to the right and the spike behind you.' },
+  // The best island, as far as it is land to ride (docs/echelon.md): on a branch, opened by ?test&map=echelon and by nothing else.
+  echelon: { name: 'The Echelon', alone: true, file: './echelon.js', blurb: 'Four islands in the sea and forty hung over them.' },
 };
 export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired && !MAPS[id].alone);
 
