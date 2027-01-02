@@ -5720,7 +5720,7 @@ function readPad() {
     if (options && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
     if (footNow) screenButtons();                       // and Create and the touchpad open the parts and the map, as they do riding
     if (busyScreen()) return null;
-    if (activities.paraMount() && hit(11)) mounted.toggle(true);      // under the paraglider: something to shoot with, up or away (mounted.js)
+    if (hit(11)) activities.paraMount() ? mounted.toggle(true) : popWing();      // under the paraglider: something to shoot with, up or away (mounted.js)
     const o = hit(1), away = activities.game() === 'kendama' ? kenAway(B(1) > 0.5) : o;
     if (activities.game() === 'kendama' && hit(8)) kenCard.open(!kenCard.on());
     const tuning = kenCard.live(); if (tuning) kenCard.press({ up: repeat('feelUp', B(12) > 0.5), down: repeat('feelDown', B(13) > 0.5), left: repeat('feelLeft', B(14) > 0.5), right: repeat('feelRight', B(15) > 0.5) });
@@ -5735,6 +5735,7 @@ function readPad() {
   }
   screenButtons();
   const r3 = hit(11);
+  if (r3 && !busy && !settings.isOpen() && popWing()) { r3Since = 0; return null; }   // in the air with room under you: the wing
   const seat = busy || settings.isOpen() ? null : mountNow(), held3 = r3Since ? performance.now() - r3Since : 0, tap3 = held3 > 0 && B(11) <= 0.5;   // R3 on a mount: something to shoot with, up or away (mounted.js). On the bike, where a tap is the gears and the bell, held for it
   r3Since = seat?.kind === 'bike' && !mounted.up() && B(11) > 0.5 ? r3 ? performance.now() : r3Since : 0;
   if (mounted.up() && r3) mounted.lower();
@@ -6742,6 +6743,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyG' && !e.repeat) { const m = mountNow(); if (m && (m.kind !== 'bike' || bike.auto) && mounted.raise(false)) return; }
   }
   keys[e.code] = true;
+  if (e.code === 'KeyU' && !e.repeat && !covered() && popWing()) return;
   if (e.code === 'KeyG' && grip.air && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) { grip.mine = true; return; }      // off the ground, G is the line
   if (photo.busy()) { photo.key(e); if (e.code !== 'F12') e.preventDefault(); return; }
   if (e.code === 'KeyP' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // photos are taken on foot
@@ -7279,8 +7281,8 @@ function roundYou(dt, pad, now) {
   buildNear(bike.x, bike.z);
   watch.drop();
   gateWas.x = bike.x; gateWas.z = bike.z;
-  const offer = offerWords();
-  promptSays(offer ? `${pad ? 'Triangle' : touch.active ? 'Act' : 'Enter'}: ${offer}` : '');
+  const wing = wingWords(), offer = wing || offerWords();
+  promptSays(wing || (offer ? `${pad ? 'Triangle' : touch.active ? 'Act' : 'Enter'}: ${offer}` : ''));
   promptEl.classList.toggle('show', !!offer);
   moveChairs(now);
   return { marks, speed };
@@ -7447,6 +7449,7 @@ function doAction(all = false) {               // all: on a board or skis, every
   if (crash) { tap.hop = 1; return; }                 // thrown off: it gets you up, as hop does, and nothing else
   if (performance.now() - upAt < 600) { upAt = performance.now(); return; }   // still being tapped from getting up: you stay on the bike
   if (boxAstride() && !second?.offered(bike.x, bike.z)?.length) return boxHere().go();
+  if (popWing()) return;
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (cozy?.on()) return cozy.action();
   if (liftRide.on() || trains.on() || metro.on()) return;   // on a lift, a train or the metro there is nothing to press (Enter hurries a train: it is not a way off it)
@@ -7696,12 +7699,15 @@ function myGear() {
 // The switch (hotswap.js): what you ride, changed while you ride it, in nearly stopped time.
 const swap = window.hotswap = createHotSwap(), swapPics = new Map(), swapMouse = { x: null, y: null }; let swapWheel = null, swapList = [], swapDraws = false, swapWas = false;
 const swapRacing = () => !!sprint || !!alleycat || meetups.racing() || !!dares.run() || activities.racing() || !!trials?.run();
-const swapLive = window.hotswapLive = () => {
-  if (trickBook?.on()) return false;      // the d-pad is the tricks' just now
+const rideFree = () => {                 // riding something of your own, with nothing else going on
   if (covered() || activities.busy() || activities.dragging() || crash || cutscene.on() || moments?.on() || second?.holds || feelCard.live() || swapRacing() || caught || mounted.up()) return false;
   if (liftRide.on() || trains.on() || metro.on() || flying.on() || boating.on() || motoring.on() || horseback.on() || railbiking?.on() || cozy?.on() || homeDays?.on()) return false;
   const B = skating.on() && skating.board(), s = skiing.on() && skiing.skier();
   if (B ? B.fall || B.rail : s ? s.down > 0 || s.rail : bike.walking || bike.carry || bike.looped || bike.grind || bike.onStand || bike.crash) return false;
+  return true;
+};
+const swapLive = window.hotswapLive = () => {
+  if (trickBook?.on() || !rideFree()) return false;      // (at a trick the d-pad is the tricks')
   const mine = storyGear(); return !mine || mine.length > 0;
 };
 function swapRows() {
@@ -7726,6 +7732,21 @@ function swapTo(o) {
   firstFrame = false;                                 // the camera goes on from where it is
   sound.surge?.(true);
 }
+// One button in the air, whatever you are on (Finn, 2027-01-02: "a button you can press in the air to deploy parachute or glider or whatever quickly"): R3, U, or the action button. Falling from a plane or a balloon
+// it opens what is on your back; on the bike, a board, skis or your feet, the paraglider. False, with nothing done, when there is nothing to open or too little air, and then the button is what it always was. docs/flying.md.
+const wingFree = () => (!SECOND || BARE) && (activities.busy() ? !covered() && !crash && !cutscene.on() && !moments?.on() && !second?.holds && !swapRacing() && !mounted.up() : rideFree());
+function popWing() {
+  if (flying.falling()) { tap.hop = 1; return true; }
+  if (!wingFree() || !activities.paraCan()) return false;
+  const foot = activities.busy(); if (foot) activities.paraFoot(); else swapTo({ id: 'para' });
+  if (!activities.para()) return false;
+  const T = state.settings.told ??= {}; T.wing = (T.wing ?? 0) + 1;
+  return true;
+}
+// Said while you are well up (20 ft), till you have done it three times.
+const wingTold = () => (state.settings.told?.wing ?? 0) >= 3, wingKey = () => padSeen ? 'R3' : touch.active ? 'Act' : 'U';
+const wingWords = () => !wingTold() && wingFree() && !activities.busy() && activities.paraCan(true) ? `${wingKey()}: open the paraglider` : '';
+activities.sayWing(() => !wingTold() && wingFree() && `${capped(`[${wingKey()}]`)} Open the paraglider`);
 // A picture of each, drawn the first time the wheel is up.
 function swapPic(o) {
   const key = o.id === 'skate' ? `${o.kind} ${JSON.stringify(setupOf(state, o.kind))}` : o.id === 'bike' ? JSON.stringify(state.build) : o.id, src = swapPics.get(key);
@@ -8541,10 +8562,10 @@ renderer.setAnimationLoop(now => {
   // Stuck: in the water, or trying to go and going nowhere, for a few seconds. Say how to get out.
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' && !magic.skimming || (trying && !railed && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
-  const stuck = stuckFor > 3, offer = offerWords();
-  promptSays(offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
+  const stuck = stuckFor > 3, wing = wingWords(), offer = wing ? '' : offerWords();
+  promptSays(wing ? wing : offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '', !!offer && atCounter() && (dealAt() ?? true));
-  promptEl.classList.toggle('show', (!!offer && (!((speech || second?.S.saying) && sayOn(offersHere().list)) || atCounter())) || stuck);   // the button goes on with what is being said: its name is there
+  promptEl.classList.toggle('show', (!!offer && (!((speech || second?.S.saying) && sayOn(offersHere().list)) || atCounter())) || stuck || !!wing);   // the button goes on with what is being said: its name is there
   moveChairs(now);
 
 
