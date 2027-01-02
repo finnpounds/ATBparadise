@@ -10,7 +10,7 @@
 // metre too). Everything else here is a guess, to be put right by feel: marked G.
 import { FALLS, bounceOff } from './tumble.js';
 import { railUnder, railStep, railSide } from './railslide.js';
-import { side as railBeside } from './grind.js';
+import { side as railBeside, nearest, at as railAt } from './grind.js';
 
 const g = 9.81, clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -30,6 +30,7 @@ export const SKI = {
   legs: [1.9, 1.7],                             // what the legs swallow of a roll before it throws you: the ground bending away, in g, and by how much, m/s (G: at 1.25 and 0.9 every small roll threw you)
   load: 0.45,                                   // s to load it
   spin: 8.4, flip: 6.4,                         // rad/s in the air (G): a 360 fits in a full hop on the flat
+  across: [1.15, 1.99], turn: 10, railPop: 2.5, // on a rail: how far across the skis stand, with the tips a little down it (66 degrees) or, come round backwards, a little up it; how fast they are turned, rad/s; and the hop off its end, wound up (G)
   plane: [2.5, 10], plough: [0.15, 0.022],      // deep snow: the speeds between which skis come up and run on top of it, and what it costs down in it and up on it, in g (G)
   crouch: 0.45,                                 // m the legs give
 };
@@ -53,7 +54,9 @@ export function newSkier(x, z, heading, world) {
     pitch: 0, roll: 0,                          // the ground under the skis, along and across the way you go
     spun: 0, spin: 0, flipped: 0, flip: 0, grab: '', grabFor: 0, air: 0, height: 0,
     pair: null,                                 // the pair under you, skishop.js's, or null for the first
-    rail: null, down: 0, hard: 0, brakeSide: 1, snow: 1, deep: 0, groomed: true, surface: 'dirt', run: null, last: [], events: [] };
+    arc: 0, tipped: 0, said: 0, tips: 0, tails: 0, wash: 0, dart: 0, drawn: 0, lumps: 0,   // a carve by your weight: s on this edge, how hard the tips bite, how hard the tails hold, how far they have let go, and the spring into the next one
+    shift: 0,                                   // rad the legs alone hold the skis round in the air, the body not coming along
+    rail: null, combo: null, swap: 0, swapFrom: 0, down: 0, hard: 0, brakeSide: 1, snow: 1, deep: 0, groomed: true, surface: 'dirt', run: null, last: [], events: [] };
 }
 
 // What the snow is like under the skis. year: how deep the season lies (0 to 1); kept: how the crews look after it here (plows.js); lies: what is left of it.
@@ -68,6 +71,7 @@ export function snowUnder(s, { depth = 1, kept = null, lies = depth, powder = 0 
 // fore: your weight on the skis, 1 forward to -1 back (the stick)
 // press: 1 the nose, -1 the tail (held): up on it on the snow, over that way in the air · back 0 to 1: shuffle backwards, stood still
 // slide: -1 to 1, the skis thrown across that far, + with the tips to the right (the right stick; brake throws them to the side you steer) · low 0 to 1: down in a tuck, no skating
+// tips: where the right stick points the tips, rad from straight on, + to the right, or null: on a rail and in the air
 // ease: a hop let down again, not let go of. A hop between 0 and 1 is loaded no further than that.
 // Events since the last call, in s.events: { kind, ...}: pop, land, turn, trick, fall, bump, rail, off, stride, bite, press
 export function stepSki(s, input, dt, world) {
@@ -100,8 +104,9 @@ export function shouldersOf(k, b, s, dt) {
   if (k.fire) { k.fire = false; k.spent = any; }
   if (k.spent) return { ...out, press: 0 };                                    // popped with the button still down: it is nothing, not a flip, till let go of
   if (!s.grounded && !s.rail) { k.t = 0; return out; }                         // off the snow the buttons are flips, as ever
+  if (s.rail) out.stay = true;
   k.t = any ? k.t + dt : 0; out.legs = both ? 1 : 0;
-  if (any && pushed) { k.fire = true; out.hop = 1; s.load = Math.min(1, k.t / SKI.load); }      // a hop held for this one frame, as far loaded as the ski is bent
+  if ((any || s.rail) && pushed) { k.fire = true; out.hop = 1; s.load = Math.max(s.rail ? 0.45 : 0, Math.min(1, k.t / SKI.load)); }      // a hop held for this one frame, as far loaded as the ski is bent
   return out;
 }
 export function feetOf(f, x, y, on, dt) {
@@ -125,13 +130,19 @@ const slopeAt = (s, world, ux, uz) => {                                      // 
 };
 const say = (s, kind, more) => s.events.push({ kind, ...more });
 
+// A stick goes round in a circle: pushed to a corner it has only 0.7 each way. With weight asked for too, what it has to the side counts for all it can be there.
+const rounded = (x, y) => clamp(x * (1 + 0.42 * smooth(0.25, 0.65, Math.abs(y)) * smooth(0.2, 0.6, Math.abs(x))), -1, 1);
 function one(s, input, dt, world) {
-  const steer = clamp(input.steer || 0, -1, 1), slide = clamp(input.slide || 0, -1, 1), brake = Math.max(clamp(input.brake || 0, 0, 1), Math.abs(slide)), go = clamp(input.tuck || 0, 0, 1), hop = !!input.hop;
+  const lean = clamp(input.fore || 0, -1, 1), steer = rounded(clamp(input.steer || 0, -1, 1), lean), slide = clamp(input.slide || 0, -1, 1), brake = Math.max(clamp(input.brake || 0, 0, 1), Math.abs(slide)), hop = !!input.hop;
+  const go = clamp(input.tuck || 0, 0, 1) * (1 - smooth(0.2, 0.5, lean) * smooth(0.2, 0.45, Math.abs(steer)) * smooth(3.5, 6, Math.hypot(s.vx, s.vz)));   // the stick forward is a skate and a tuck too: in a turn it is only your weight
   if (s.down > 0) return fallen(s, dt, world);
+  s.lumps += clamp((input.lumps || 0) - s.lumps, -4 * dt, 8 * dt);             // in a field of moguls (snowpark.js says: the ground can't, before the first one has thrown you)
   const K = s.pair ?? PLAIN;
   // The legs: held down by the button or by loading a hop, a little bent anyway, more in a turn and a tuck.
   const was = s.crouch, bent = input.legs || hop ? 1 : clamp(0.22 + 0.35 * s.tuck + 0.25 * Math.abs(s.lean) + 0.3 * s.hard, 0, 0.9);
-  s.crouch += clamp(bent - s.crouch, -5.5 * dt, 4.5 * dt);
+  // The stick back and forward is in them too, and over moguls all the way: back folds them up under you over the top of one, forward stretches them down the far side into the hollow.
+  const weight = s.lumps > 0.5 ? lean : s.fore;
+  s.crouch += clamp(clamp(bent + (input.legs || hop || !s.grounded && s.lumps < 0.5 ? 0 : mix(0.38, 0.75, s.lumps) * Math.max(0, -weight) - mix(0.16, 0.3, s.lumps) * Math.max(0, weight)), 0, 1) - s.crouch, -mix(5.5, 7, s.lumps) * dt, mix(4.5, 7, s.lumps) * dt);
   s.hard *= Math.exp(-4 * dt);
   const extend = (was - s.crouch) * SKI.crouch / dt;                          // m/s the body is pushed up by
   const full = hop ? Math.min(1, +input.hop) : 1;
@@ -139,7 +150,9 @@ function one(s, input, dt, world) {
   const popped = !hop && s.hopWas && !input.ease, pop = popped ? K.pop * mix(...SKI.pop, smooth(0, 1, s.load)) : 0;
   s.hopWas = hop; s.wound += ((hop && s.grounded ? steer * s.load : 0) - s.wound) * Math.min(1, 12 * dt);
   // Up on the nose or the tail: its own button, or the stick pulled straight back, as for a manual on the bike. Each press is a new one: not what a flip or a landing left held.
-  const drawn = s.grounded && !hop && brake < 0.3 && input.pitch > (s.press ? 0.35 : 0.7) && (s.press || s.deep < 0.4) && (s.press || Math.abs(steer) < 0.3) ? -1 : 0, end = Math.sign(input.press || 0) || drawn;
+  const pulled = s.grounded && !hop && brake < 0.3 && input.pitch > (s.press ? 0.35 : 0.7) && (s.press || s.deep < 0.4) && s.lumps < 0.5 && (s.press || Math.abs(steer) < 0.3 && Math.abs(s.lean) < 0.2);
+  s.drawn = pulled ? s.drawn + dt : 0;                                        // held there a moment: gone through with the stick from one turn to the next it is only weight on the tails
+  const drawn = pulled && (s.press || s.drawn > 0.16) ? -1 : 0, end = Math.sign(input.press || 0) || drawn;
   if (!end && !(input.pitch > 0.35)) s.pressFree = true;
   if (s.rail) return sliding(s, input, dt, world, pop);
   if (!s.grounded) {
@@ -177,12 +190,22 @@ function one(s, input, dt, world) {
 
   // Your weight. In deep snow it is half of skiing: back on them the tips come up and they run on top sooner, over them they dig in, turn quicker and slow down. On firm snow
   // it only tightens a turn a little, or lets it out.
-  s.fore += (clamp(input.fore || 0, -1, 1) * smooth(2, 5, v) - s.fore) * Math.min(1, 7 * dt);
+  s.fore += (lean * smooth(2, 5, v) - s.fore) * Math.min(1, 9 * dt);
+  // In a turn on firm snow it is where the skis hold (Finn, 2027-01-02: "press forward into your boots and then initiate the turn and it grips, and then you like kind of come back on your skis and it
+  // like grips the tails, and then you like dip around to the next carved turn"). Forward as the turn starts, the tips bite and pull you round sooner; kept there once it is loaded, the tails let go and swing
+  // out. Back on them as it finishes, the tails hold, the ski bends further, and it throws you into the next; back before the tips have bitten, they wander and the turn is late. In the middle: nothing of all this.
+  const late = smooth(0.35, 0.8, s.arc), f = smooth(0.2, 0.75, s.fore), h = smooth(0.2, 0.75, -s.fore), firmly = (1 - s.deep) * (1 - s.lumps) * smooth(3.5, 7, v) * (1 - brake);   // (over moguls the stick is the legs, below, and not the edges: forward in every hollow washed the tails out and cost more than the pump gave)
+  s.arc = Math.abs(s.lean) > 0.14 && v > 3.5 ? s.arc + dt : Math.max(0, s.arc - 4 * dt);
+  const bites = f * (1 - late) * firmly, holds = h * late * (0.5 + 0.5 * s.tipped) * smooth(0.15, 0.4, Math.abs(s.lean)) * firmly, goes = f * smooth(0.8, 1.4, s.arc) * smooth(0.45, 0.75, Math.abs(s.lean)) * firmly;
+  if (s.said < 1 && s.tips > 0.6) { s.said = 1; say(s, 'bite', { hard: 0.5 }); } if (s.said < 2 && s.tails > 0.5) { s.said = 2; say(s, 'bite', { hard: s.wash > 0.3 ? 1 : 0.75 }); }      // felt and heard once each a turn
+  if (!s.arc) s.tipped = s.said = 0; s.tipped = Math.max(s.tipped, s.tips);
+  s.tips += (bites - s.tips) * Math.min(1, 12 * dt); s.tails += (holds - s.tails) * Math.min(1, (holds > s.tails ? 9 : 5) * dt); s.wash += (goes - s.wash) * Math.min(1, (goes > s.wash ? 4 : 9) * dt); s.dart *= 1 - Math.min(1, 4 * dt);
+  const loose = h * (1 - late) * firmly;
   s.float += (s.deep * smooth(...SKI.plane, v * K.float - 2.2 * s.fore) - s.float) * Math.min(1, 5 * dt);
 
   // Leaning in. The body falls into the turn and is caught by it: quick to start, and quickest from edge to edge, where the skis throw you across.
   const most = SKI.lean * mix(0.45, 1, smooth(2, 9, v)) * mix(1, 0.72, s.tuck) * (ice ? 0.6 : 1);
-  const want = steer * most, wn = (9.5 + 2.5 * s.flex) * mix(1, 0.8, s.deep) * (1 + 0.18 * s.fore), a = wn * wn * (want - s.lean) - 2 * 0.86 * wn * s.leanRate;
+  const want = steer * most, wn = (9.5 + 2.5 * s.flex + 3 * s.tips * (1 - s.deep) + 3.5 * s.dart) * mix(1, 0.8, s.deep) * (1 + 0.18 * s.fore), a = wn * wn * (want - s.lean) - 2 * 0.86 * wn * s.leanRate;
   const before = s.lean;
   s.leanRate += a * dt; s.lean += s.leanRate * dt;
 
@@ -191,10 +214,11 @@ function one(s, input, dt, world) {
   const hold = g * Math.tan(s.lean), vt = Math.max(v, 2.2);
   let yaw = hold / vt;
   const pivot = mix(3.1, 1.9, smooth(4, 14, v));
-  yaw = clamp(yaw * mix(1.2, 1, smooth(3, 7, v)), -pivot, pivot);
-  const edge = Math.abs(s.lean), bend = SKI.sidecut * K.cut * (1 - 0.14 * s.fore) * Math.cos(Math.min(1.2, edge)) * 0.8, asks = Math.abs(yaw) > 0.02 ? v / Math.abs(yaw) : 1e3;   // 0.8 G: skis bent into snow turn a little tighter than the plain sum
+  const pull = 1 + 0.24 * s.tips + 0.12 * s.tails + 0.3 * s.wash - 0.2 * loose;   // G
+  yaw = clamp(yaw * mix(1.2, 1, smooth(3, 7, v)) * pull, -pivot, pivot);
+  const edge = Math.abs(s.lean), bend = SKI.sidecut * K.cut * (1 - 0.14 * s.fore) / Math.max(1, pull) * Math.cos(Math.min(1.2, edge)) * 0.8, asks = Math.abs(yaw) > 0.02 ? v / Math.abs(yaw) : 1e3;   // 0.8 G: skis bent into snow turn a little tighter than the plain sum
   const smear = clamp(1 - asks / bend, 0, 1), thrown = brake * smooth(1.5, 4.5, v);
-  const clean = smooth(0.12, 0.35, edge) * (1 - smooth(0.05, 0.6, smear)) * (1 - thrown) * smooth(3, 7, v) * (1 - 0.6 * s.deep) * (ice ? 0.2 : 1);
+  const clean = smooth(0.12, 0.35, edge) * (1 - smooth(0.05, 0.6, smear)) * (1 - thrown) * smooth(3, 7, v) * (1 - 0.6 * s.deep) * (1 - 0.75 * s.wash) * (ice ? 0.2 : 1);
   s.carve += (clean - s.carve) * Math.min(1, 9 * dt);
   if (s.carve > 0.6 && !s.bit) { s.bit = true; if (v > 6) say(s, 'bite', { hard: Math.min(1, edge) * (1 - s.deep) }); } else if (s.carve < 0.3) s.bit = false;   // the edge takes hold
 
@@ -203,7 +227,7 @@ function one(s, input, dt, world) {
   else if (thrown < 0.05 || Math.abs(s.swing) < 0.25) s.brakeSide = Math.abs(steer) > 0.15 ? Math.sign(steer) : Math.abs(s.lean) > 0.08 ? Math.sign(s.lean) : s.brakeSide;   // the side you ask for, if you ask
   // How far across is yours: the trigger says, and the stick opens it out or, steered against, closes it up again.
   const against = slide ? 0 : Math.max(0, -steer * s.brakeSide), across2 = thrown ** 0.8 * (1.32 - 0.95 * against);
-  const swing = across2 * s.brakeSide + smear * 0.45 * Math.sign(s.lean) * (1 - thrown);
+  const swing = across2 * s.brakeSide + (smear * 0.45 + 0.62 * s.wash) * Math.sign(s.lean) * (1 - thrown);
   // Let go of with the left stick still that way, the edges take hold where the skis point and you go off that way, most of your speed with you; with the stick let go of too, they come back in line.
   if (thrown > 0.25) s.slid = Math.min(1, s.slid + 4 * dt);
   else if (s.slid && !(v > 3 && Math.abs(s.swing) > 0.12 && steer * s.swing > 0.05 && brake < 0.1)) s.slid = 0;
@@ -233,7 +257,7 @@ function one(s, input, dt, world) {
   drag += s.deep * g * (mix(SKI.plough[0], SKI.plough[1] / K.float, s.float / (s.deep || 1)) + 0.045 * Math.max(0, s.fore));   // soft snow: a plod, till there is speed enough to float
   drag += bare * g * 0.42 + (wetIn ? g * 0.6 : 0);                             // on bare ground, a salted road, or in the water
   drag += g * (thrown * SKI.brake * mix(0.4, 1, thrown) * Math.min(1, 1.03 * Math.abs(Math.sin(s.swing))) + s.wedge * 0.55) * (ice ? 0.35 : 1);
-  drag += g * (0.42 * smear * smooth(4, 10, v) + 0.085 * (hold / g) ** 2 * smooth(3, 8, v)) * (1 - thrown);   // G: smeared tails scrub speed, and the harder an edge is pressed the more snow it moves
+  drag += g * (0.42 * smear * smooth(4, 10, v) + 0.085 * (1 - 0.5 * s.tails) * (hold / g) ** 2 * smooth(3, 8, v) + 0.3 * s.wash) * (1 - thrown);   // G: smeared tails scrub speed, and the harder an edge is pressed the more snow it moves
   drag += mix(SKI.air, SKI.tucked, s.tuck) * v * v;
   let push = 0;
   if (go > 0.05 && v < top && !thrown) {                                 // skating, or with a hill in the way a herringbone: strides, each a push
@@ -246,17 +270,18 @@ function one(s, input, dt, world) {
   // Legs pushed long where the snow presses up at you (the bottom of a roll, the heavy part of a turn) are speed; pushed long over a crest they cost it.
   const far = Math.max(1.4, v * 0.12), bendUp = (world.height(s.x + f2x * far, s.z + f2z * far) - 2 * world.height(s.x, s.z) + world.height(s.x - f2x * far, s.z - f2z * far)) / (far * far);
   const press = clamp(bendUp * v * v + 0.35 * Math.abs(hold) * s.carve, -g, 1.6 * g);
-  const pump = v > 2 ? clamp(press * extend / Math.max(4, v) * 1.7, -3, 5) : 0;   // 1.7 G: more than legs would give, so that it is felt
+  const gain = press * extend / Math.max(4, v) * 1.7, pump = v > 2 ? clamp(gain < 0 ? gain * (1 - 0.8 * s.lumps) : gain, -3, 5) : 0;   // 1.7 G: more than legs would give, so that it is felt. Over moguls a beat too soon costs little: a tenth of a second early lost all there was to gain
   vf += (pf + push + pump) * dt;
   const slow = drag * dt; vf = Math.abs(vf) <= slow ? 0 : vf - Math.sign(vf) * slow;
   // Thrown across, the skis stop what is sideways to them too.
   if (thrown > 0.1) { const k = Math.max(0, 1 - drag * dt / Math.max(0.5, v)); vr *= k; }
 
   // A bent ski is a spring. It fills through a carved turn, and rolled over onto the other edge it lets go: a kick on, and up if you hop with it.
-  s.flex += ((s.carve * clamp(Math.abs(hold) / g / 1.1, 0, 1)) - s.flex) * Math.min(1, (s.carve > 0.3 ? 2.6 : 0.8) * dt);
+  s.flex += ((s.carve * clamp(Math.abs(hold) / g / 1.1 * (1 + 0.35 * s.tails), 0, 1)) - s.flex) * Math.min(1, (s.carve > 0.3 ? 2.6 + 2.5 * s.tails : 0.8) * dt);
   if (Math.sign(before) !== Math.sign(s.lean) && before && Math.abs(s.leanRate) > 1.1) {
     const kick = s.flex;
-    if (kick > 0.12) vf += 0.6 * kick * (1 - smooth(8, 22, v));
+    if (kick > 0.12) vf += 0.6 * kick * (1 + 2.2 * s.tails) * (1 - smooth(8, 22, v));
+    s.dart = kick * s.tails; s.arc = s.tipped = s.said = 0; s.wash *= 0.3;
     if (kick > 0.06) { say(s, 'turn', { kick }); if (s.run) s.run.turns++; }
     s.flex *= 0.35;
   }
@@ -370,7 +395,7 @@ function launch(s, pop, world, input, rise = null) {
   s.held = own || Math.abs(input.steer || 0) <= 0.25 ? 0 : Math.sign(input.steer);   // a bump met in the middle of a turn: the stick is still turning, not asking for a spin, till it is let go of
   s.fromPress = ''; s.press = null; s.pressFree = false; s.sink = s.sinkRate = s.soak = 0;
   if (P) { s.spun = round; s.spin = clamp(going * 1.15 + (pop ? (input.steer || 0) * 1.6 : 0), -SKI.spin, SKI.spin); s.held = 0; s.fromPress = P.end ? `${P.end > 0 ? 'Nose' : 'Tail'} butter` : ''; s.off0.back = P.from; }   // off a butter: round it goes
-  s.load = 0; s.flex = 0; s.leanRate = 0; s.still = false; s.y += 0.01; s.fromRail = false; s.popped = own > 0;
+  s.load = 0; s.flex = 0; s.leanRate = 0; s.still = false; s.y += 0.01; s.fromRail = false; s.shift = s.swap = 0; s.ahead = false; s.popped = own > 0;
   if (pop) say(s, 'pop', { hard: pop / SKI.pop[1] });
   if (s.run) track(s, v, 0);
 }
@@ -390,11 +415,16 @@ function flying(s, input, dt, world) {
   s.pressWas = asked;
   // Spinning: the stick. Let go of, or about to land, it comes round to a way that runs: forward or switch.
   const over = Math.abs(s.flipped) > 0.3 || Math.abs(s.flip) > 1;
+  // A rail to come down on: the skis are brought across it in time. The right stick points the tips, with the legs alone, whatever there is under you.
+  const rail = over ? null : railAhead(s, world), front = s.back ? Math.PI : 0, aim = input.tips != null && !input.legs && Math.abs(s.spin) < 3 ? wrap(input.tips - front - s.spun) : 0;
+  if (rail) left = rail.t; if (!!rail !== s.ahead) { s.ahead = !!rail; s.goal = null; }
+  s.shift += ((Math.abs(aim) < 1.65 ? clamp(aim, -1.45, 1.45) : 0) - s.shift) * Math.min(1, 13 * dt);
   if (s.held && (s.popped || steer * s.held < 0.2)) s.held = 0;
   if (Math.abs(steer) > 0.25 && left > 0.16 && !s.held) { s.goal = null; s.spin += clamp(steer * SKI.spin * (s.grab ? 1.1 : 1) - s.spin, -26 * dt, 26 * dt); }
   else {
-    s.goal ??= comesTo(s.spun, s.spin, left, s.fromPress ? 0.55 : 0);
-    const off = s.goal - s.spun, rate = clamp(off / Math.max(0.06, Math.min(left, 0.3)), -8.5, 8.5);
+    s.goal ??= rail && !(Math.abs(aim) > 0.5) ? comesAcross(s.spun, s.spin, left, Math.sign(steer) || (s.combo ? 0 : -1)) : comesTo(s.spun, s.spin, left, s.fromPress ? 0.55 : 0);
+    if (s.swap && rail && s.swap * (s.goal - s.swapFrom) < 2) s.goal += s.swap * Math.PI;   // popped up off a rail with the stick over: round to the other side at least, however short you were with it
+    s.swap = 0; const off = s.goal - s.spun, rate = clamp(off / Math.max(0.06, Math.min(left, 0.3)), -8.5, 8.5);
     s.spin += (rate - s.spin) * Math.min(1, 14 * dt);
   }
   s.spun += s.spin * dt;
@@ -415,8 +445,8 @@ function flying(s, input, dt, world) {
   s.swing += (0 - s.swing) * Math.min(1, 6 * dt);
   s.tuck += (0 - s.tuck) * Math.min(1, 3 * dt); s.skate = s.wedge = 0; s.carve = 0; s.skid = 0;
   // Before the ground, a rail.
-  const on = !over && s.air > 0.06 && railUnder(s, { steer, reach: 1.15, lift: 0.5 }, world);
-  if (on) return mount(s, on, input);
+  const on = !over && s.air > 0.06 && railUnder(s, { steer: Math.abs(s.spin) > 2 ? 0 : steer, reach: 1.15, lift: 0.5 }, world);
+  if (on && !(on.up > 0.08 && Math.abs(s.spin) > 2.5)) return mount(s, on, input, world);      // still turning, it is come down on no sooner than it has to be
   move(s, dt, world);
   if (s.down > 0) return;
   s.y += s.vy * dt; s.height = Math.max(s.height, s.y - s.from);
@@ -424,6 +454,23 @@ function flying(s, input, dt, world) {
   if (s.y <= ground) land(s, ground, world);
 }
 
+// The same for a rail: across it, tips to one side or the other. side: which, if it is straight on as yet and not turning.
+function comesAcross(spun, spin, left, side) {
+  const q = Math.PI / 2, dir = Math.sign(spin), k = spun / q;
+  if (Math.abs(spin) < 3) return Math.abs(k) < 0.3 ? (side || 1) * q : (2 * Math.round((k - 1) / 2) + 1) * q;
+  const n = Math.ceil(k * dir - 0.4); return dir * (n % 2 ? n : n + 1) * q;
+}
+// Whether the way you are falling comes down on a rail, and how soon.
+function railAhead(s, world) {
+  if (!world.GRINDS?.length) return null;
+  const v = Math.hypot(s.vx, s.vz); if (v < 1.5) return null;
+  for (let t = 0.02; t < 0.9; t += 0.07) {
+    const y = s.y + s.vy * t - g * t * t / 2; if (s.vy - g * t > 0.5) continue;
+    const q = nearest(world.GRINDS, s.x + s.vx * t, s.z + s.vz * t, 0.9); if (!q) continue;
+    const [, top, , ux, uz] = railAt(q.g, q.s); if (y < top + 0.25 && y > top - 0.5 && Math.abs(s.vx * ux + s.vz * uz) > 0.72 * v) return { g: q.g, t };
+  }
+  return null;
+}
 const near = (a, whole) => Math.abs(a - Math.round(a / whole) * whole);
 function land(s, ground, world) {
   const sp = Math.hypot(s.vx, s.vz);
@@ -438,7 +485,7 @@ function land(s, ground, world) {
   if (flipOff > 1.5 && Math.abs(s.flipped) > 0.6) { s.vx *= s.sure.over; s.vz *= s.sure.over; }      // Rubber bones (tumble.js)
   const was = s.back;
   if (turned % 2) s.back = !s.back;
-  s.swing = clamp(wrap(s.spun - turned * Math.PI), -1.2, 1.2);
+  s.swing = clamp(wrap(s.spun - turned * Math.PI) + s.shift, -1.2, 1.2); s.shift = 0;
   if (askew > 0.45) { const k = Math.max(0.55, Math.cos(askew)); s.vx *= k; s.vz *= k; }
   // Down the landing it keeps its speed; onto the flat, the legs take the knock and some of it.
   const keep = 1 - clamp((into - 3) / 26, 0, 0.3) / soft; s.vx *= keep; s.vz *= keep;
@@ -448,9 +495,9 @@ function land(s, ground, world) {
   if (flips) words.push(`${['', 'Double ', 'Triple '][Math.min(2, flips - 1)]}${s.flipped > 0 ? 'backflip' : 'front flip'}`);
   if (spins >= 180) words.push(`${spins}`);
   if (s.fromPress && (spins || flips)) { if (words[0] === 'Switch') words.splice(1, 0, s.fromPress.toLowerCase()); else words.unshift(s.fromPress); }
-  if (s.fromRail && spins) words.push('off the rail');
   if (s.grab) words.push(s.grab.toLowerCase());
-  if (words.length && !(words.length === 1 && words[0] === 'Switch')) {
+  if (s.combo) { slid(s, turned * Math.PI - s.combo.pre, [flips ? words.find(w => /flip/.test(w)) : '', s.grab.toLowerCase()].filter(Boolean)); }
+  else if (words.length && !(words.length === 1 && words[0] === 'Switch')) {
     const text = words.join(' '), caps = Math.max(1, Math.floor(spins / 360) + 3 * flips + (s.grab ? 1 : 0));
     say(s, 'trick', { caps, name: `${text[0].toUpperCase()}${text.slice(1)}!`, sketchy: askew > 0.45 }); if (s.run) s.run.tricks++;
   }
@@ -458,46 +505,70 @@ function land(s, ground, world) {
 }
 
 // ---- Rails ----
-// Skis go across a rail: come on turned, or straight, and they are swung across to the side you were spinning or steering, else to the left. On something wide
-// (a ledge, a wall, a box) you can stay straight by holding the legs down as you come on.
-function mount(s, on, input) {
-  const turned = wrap(s.spun), half = Math.round(s.spun / Math.PI), wide = on.g.w > 0.09;
-  const sideOf = Math.sign(s.spin) || Math.sign(input.steer || 0) || -1;
-  if (half % 2) s.back = !s.back;
-  const was = wrap(turned - half * Math.PI);
-  s.rail = Object.assign(on, { across: wide && input.legs && Math.abs(was) < 0.5 ? 0 : (Math.abs(was) > 0.35 ? Math.sign(was) : sideOf), turn: was, spunIn: Math.round(s.spun / Math.PI * 2) * 90, swaps: 0, out: 0, free: Math.abs(input.steer || 0) < 0.4, flick: 0 });
-  Object.assign(s, { grounded: false, spun: 0, spin: 0, flipped: 0, flip: 0, grab: '', grabFor: 0, load: 0, vy: 0, hopWas: !!input.hop });
+// Skis go across a rail. How they stand on it is `a`: rad from straight down it, + with the tips to the right, and never wrapped, so that which way round they came is kept. Come round frontwards
+// (past straight down it) the tips stand a little down the rail; come round backwards, a little up it, and you look over your shoulder (`blind`). On something wide with the legs button
+// held, or the tips pointed straight on, they stay straight: a 50-50.
+// Getting there: the left stick spins you, in the air and on it; the right stick points the tips. Finn, 2027-01-02: "scissor your feet depending on which direction you're facing ... surface
+// swaps and switch ups and 270 outs ... jump up and like angle your skis one direction".
+const HALF = Math.PI, standing = (a, side, blind) => { const to = side * SKI.across[blind ? 1 : 0]; return to + Math.round((a - to) / (2 * HALF)) * 2 * HALF; };
+const tipsOf = a => Math.abs(Math.sin(a)) < 0.35 ? 0 : Math.sign(Math.sin(a));
+function mount(s, on, input, world) {
+  const front = s.back ? HALF : 0, spun = s.spun + s.shift, a = spun + front, wide = on.g.w > 0.09, dir = Math.sign(spun) || 1, C = s.combo, again = C && C.g === on.g;
+  if (C && !again) slid(s, 0, []);
+  const side = tipsOf(a) || Math.sign(s.spin) * (Math.abs(s.spin) > 1) || Math.sign(input.steer || 0) || -1, straight = wide && !tipsOf(a) && (!!input.legs || input.tips != null && Math.abs(input.tips) < 0.35);
+  const blind = Math.abs(Math.cos(a)) > 0.25 && tipsOf(a) ? Math.cos(a) < 0 : Math.abs((dir > 0 ? Math.floor : Math.ceil)(a / HALF - dir * 0.02)) % 2 === 1;
+  const turns = Math.round(Math.abs(again ? spun - C.pre : 0) / HALF), on90 = Math.round(Math.abs(spun) / HALF * 2) * 90;
+  const bits = again ? C.bits : on90 >= 180 ? [`${on90} on`] : []; if (turns) { bits.push(turns > 1 ? `${turns * 180} switch-up` : 'switch-up'); say(s, 'swap', {}); }
+  s.rail = Object.assign(on, { a, goal: straight ? Math.round(a / HALF) * HALF : standing(a, side, blind), side, blind, straight, wide, bits, worth: (again ? C.worth : 0) + turns, before: again ? C.run : 0, way: again && !turns ? C.way : dir, out: 0, side0: 0, wind: 0, free: Math.abs(input.steer || 0) < 0.4, aimed: false });
+  Object.assign(s, { grounded: false, spun: 0, spin: 0, shift: 0, swing: a - front, flipped: 0, flip: 0, grab: '', grabFor: 0, load: 0, vy: 0, hopWas: !!input.hop, combo: null });
   say(s, 'rail', { kind2: on.g.kind });
 }
+// What was done on a rail, said once it is over and ridden away from: `rot` is how far round you came off it.
+function slid(s, rot, more) {
+  const C = s.combo; s.combo = null; if (!(C.run > 2)) return;
+  const feet = C.run * 3.28084, out = Math.round(Math.abs(rot) / HALF * 2) * 90, pretzel = out >= 270 && Math.sign(rot) !== C.way;
+  const words = [...C.bits, ...(C.bits.length || out >= 270 ? [] : [C.straight ? '50-50' : feet >= 50 ? 'long slide' : 'slide']), ...(out >= 270 ? [`${pretzel ? 'pretzel ' : ''}${out} out`] : []), ...more].join(', ');
+  say(s, 'trick', { caps: 1 + (feet >= 50 ? 1 : 0) + Math.min(4, C.worth + (out >= 270 ? out >= 450 ? 2 : 1 : 0) + (pretzel ? 1 : 0)), name: `${words[0].toUpperCase()}${words.slice(1)}!` }); if (s.run) s.run.tricks++;
+}
 function sliding(s, input, dt, world, pop) {
-  const r = s.rail, steer = input.steer || 0;
-  const end = railStep(s, r, dt, { brake: input.brake || 0 });
+  const r = s.rail, steer = input.steer || 0, hop = !!input.hop, held = Math.abs(steer) > 0.65, front = s.back ? HALF : 0;
+  const end = railStep(s, r, dt, { brake: input.brake || 0 }), soon = r.left / Math.max(1, r.v), last = soon < 0.5;
   s.heading = r.travel; s.pitch = Math.atan(r.rise); s.roll = 0;
-  // A flick of the stick to the other side swaps the feet round; held over, it steps off that way.
-  if (Math.abs(steer) < 0.4) { if (r.out > 0.02 && r.out < 0.15 && r.across) { r.across = -r.across; r.swaps++; say(s, 'swap', {}); } r.free = true; r.out = 0; }
-  const way = Math.abs(steer) > 0.65 && r.free ? railSide(r, steer) : null;
-  if (way) r.out += dt; 
-  const goal = r.across * 1.45 * (r.left / Math.max(1, r.v) < 0.16 ? 0.4 : 1);
-  r.turn += (goal - r.turn) * Math.min(1, 11 * dt);
-  s.swing = r.turn;                                                        // as thrown across on the snow
+  const swapped = (way, side, blind) => { r.side = side; r.blind = blind; r.straight = false; r.way = way; r.worth++; r.bits.push(blind ? 'back swap' : 'front swap'); say(s, 'swap', {}); };
+  // The left stick is the body. Flicked, it turns you half round that way on the rail: past straight down it, or backwards past straight up it. Held, it steps off that side; held as the rail runs out, or
+  // with a hop loaded, it winds you up to spin.
+  if (Math.abs(steer) < 0.4) {
+    if (r.out > 0.02 && r.out < 0.2) { const way = r.side0, was = r.straight ? -way : r.side, blind = !r.straight && way === was; swapped(way, -was, blind); let to = -was * SKI.across[blind ? 1 : 0]; to += Math.ceil(((r.a - to) * way + 0.3) / (2 * HALF)) * 2 * HALF * way; r.goal = to; r.aimed = false; }
+    r.free = true; r.out = 0;
+  }
+  const way = held && r.free && !last && !hop ? railSide(r, steer) : null;
+  if (way) { r.out += dt; r.side0 = Math.sign(steer); }
+  r.wind += ((last && held || hop && Math.abs(steer) > 0.4 ? Math.sign(steer) : way ? 0.4 * Math.sign(steer) : 0) - r.wind) * Math.min(1, 9 * dt);
+  // The right stick points the tips, as near straight down it as the thing is wide enough for; let go of, they stand across it again, to the side they were pointed.
+  if (input.tips != null && (r.aimed || Math.abs(r.goal - r.a) < 0.5)) {
+    let to = clamp(input.tips, -1.9, 1.9); const flat = r.wide && Math.abs(to) < 0.35; if (!flat && Math.abs(to) < 0.6) to = 0.6 * (r.straight ? Math.sign(to) || r.side : r.side);
+    if (flat) r.straight = true; else { const side = Math.sign(to); if (side !== r.side && !r.straight) swapped(side, side, false); r.side = side; r.straight = false; r.blind = Math.abs(to) > 1.6; }
+    r.goal = r.a + (flat ? 0 : to) - wrap(r.a); r.aimed = true;
+  } else if (r.aimed) { r.aimed = false; r.goal = r.straight ? Math.round(r.a / HALF) * HALF : standing(r.a, r.side, r.blind); }
+  const ahead = Math.round(r.goal / HALF) * HALF, goal = soon < 0.16 && !held && Math.abs(r.goal - r.a) < 0.6 ? ahead + (r.goal - ahead) * 0.4 : r.goal;      // leaving straight, they open toward the way they will run
+  r.a += clamp((goal - r.a) * 13, -SKI.turn, SKI.turn) * dt;
+  s.swing = r.a - front;                                                   // as thrown across on the snow
   s.lean += (0.1 * steer + 0.03 * Math.sin(r.t * 6) - s.lean) * Math.min(1, 8 * dt);
   s.carve = s.skid = s.tuck = s.skate = 0;
-  const off = (side, up) => {
-    const feet = r.run * 3.28084, words = [Math.abs(r.spunIn) >= 180 ? `${Math.abs(r.spunIn)} on` : '', r.swaps ? r.swaps > 1 ? `${r.swaps} swaps` : 'swap' : '', r.across ? feet >= 50 ? 'long slide' : 'slide' : '50-50'].filter(Boolean).join(', ');
-    if (r.run > 2) { say(s, 'trick', { caps: 1 + (feet >= 50 ? 1 : 0) + Math.min(2, r.swaps), name: `${words[0].toUpperCase()}${words.slice(1)}!` }); if (s.run) s.run.tricks++; }
+  // spin: which way you spring round as you go, 0 for not.
+  const off = (side, up, spin = 0) => {
+    const pre = wrap(r.a - front), vy = s.vy, load = s.load;
     say(s, 'off', {});
-    const vy = s.vy;
     s.rail = null; s.past = r.g; s.pastFor = 0.5;
     if (side) { s.vx += side[0] * 1.9; s.vz += side[1] * 1.9; }
-    const pre = r.turn;
     launch(s, up, world, input, vy);
-    s.spun = pre; s.fromRail = true; s.swing = 0;
-    if (!up) s.spin = -Math.sign(pre || 1) * 1;
+    s.combo = { g: r.g, run: r.before + r.run, bits: r.bits, worth: r.worth, way: r.way, straight: r.straight, pre };
+    s.spun = s.swapFrom = pre; s.swap = pop && spin; s.fromRail = true; s.swing = 0; s.popped = !!up; s.held = 0; s.spin = spin ? spin * mix(6, SKI.spin, load) : 0;
   };
-  if (pop) off(Math.abs(steer) > 0.5 ? railSide(r, steer) : null, pop);
-  else if (end === 'end') off(null, 0);
+  if (pop) off(null, pop, Math.abs(steer) > 0.25 ? Math.sign(steer) : 0);
+  else if (end === 'end') { if (Math.abs(steer) > 0.5) off(null, SKI.railPop, Math.sign(steer)); else off(null, 0); }
   else if (end === 'slow') off(railSide(r, 1) ?? railSide(r, -1), 0.6);
-  else if (r.out > 0.24) off(way ?? railSide(r, steer), 0.8);
+  else if (r.out > 0.4) off(way ?? railSide(r, steer), 0.8);
 }
 
 // ---- Getting about, and what gets in the way ----
@@ -532,7 +603,7 @@ function move(s, dt, world) {
 function fall(s, why, into = 0) {
   if (s.down > 0) return;
   const v = Math.hypot(s.vx, s.vz);
-  s.fellAt = v; s.down = 1.15 + Math.min(0.9, v * 0.05); s.downFor = s.down; s.why = why; s.grounded = true; s.rail = null;
+  s.fellAt = v; s.down = 1.15 + Math.min(0.9, v * 0.05); s.downFor = s.down; s.why = why; s.grounded = true; s.rail = s.combo = null; s.shift = 0;
   s.spun = s.flipped = s.spin = s.flip = 0; s.grab = ''; s.load = 0; s.flex = 0; s.carve = 0; s.leanRate = 0; s.tuck = s.skate = s.wedge = 0; s.press = null; s.butter = s.fore = s.float = s.sink = s.sinkRate = s.soak = 0;
   say(s, 'fall', { why, v, into });
 }
