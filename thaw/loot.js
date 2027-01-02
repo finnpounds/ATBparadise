@@ -4,7 +4,7 @@ import * as I from './planet.js';
 import { GUNS, createPerson } from './actors.js';
 import { painted as P, merged } from './scenery.js';
 import { SLAB, lamp, PALE, STONE, DARK, COOL, LAMP } from './concrete.js';
-import { QUALITY, ELEMENT, roll, rollQuality, score, worth, cost, current, wear } from './gear.js';
+import { QUALITY, ELEMENT, roll, rollQuality, score, worth, cost, current, wear, fate, bag } from './gear.js';
 import { buff, you as me } from './classes.js';
 
 const { TREE: T, nearer, START } = I, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), box = (w, h, d) => new THREE.BoxGeometry(w, h, d), tube = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), isle = n => I.isles.find(s => s.name === n), roof = (x, z, from = 300) => [x, I.floorAt(x, z, from, 1), z];
@@ -38,21 +38,21 @@ export function createLoot({ scene, fx, sound, tell, wallet, changed }) {
   move(0);
   // What is for sale: five things in a machine, four rarer ones on the rug. New ones every time a probe goes.
   function stock(k) { if (k.stock && k.at === me.level) return k.stock; k.at = me.level; const rug = k.id === 'trader'; return k.stock = Array.from({ length: rug ? 5 : 6 }, (_, i) => { const g = roll(me.level, rollQuality(buff.luck * (rug ? 2.2 : 1.1), rug ? 2 : i ? 0 : 1), i < (rug ? 1 : 2)); return { g, cost: Math.round(cost(g) * (rug ? 0.9 : 1) / 5) * 5, sold: false }; }); }
-  // Wears it; the one before is paid for.
-  function put(g) { const back = wear(g); if (back) { wallet.embers += back; } changed(); return back; }
+  // Wears it if that hand is empty or it is better, or else it goes in the bag. Says which; 'full' is neither.
+  function put(g) { const how = fate(g); if (how === 'bag') { g.fresh = true; bag.push(g); } else if (how !== 'full') wear(g); changed(); return how; }
   let at = null; const spin = { t: 0 };
   return {
     drops, chests: CHESTS, trader, from, drop, stock, put, stops: [...MACHINES, trader],
     renew(n) { for (const c of CHESTS) c.shut = true; for (const m of MACHINES) m.stock = null; move(n); },
     save: () => ({ open: CHESTS.filter(c => !c.shut).map(c => c.i) }), load(s, n) { for (const c of CHESTS) c.shut = !s?.open?.includes(c.i); move(n); },
     get at() { return at; },                                         // { drop } or { chest } or null: what the talk button would take
-    take() { if (!at) return false; if (at.chest) { open(at.chest); return true; } const d = at.drop, back = put(d.g); gone(d); at = null; sound.play('catch'); sound.play('level', null, 0.5); tell.note(d.g.name, back ? `On. The old one paid ${back} embers` : 'On', QUALITY[d.g.q].tint); return true; },
+    take() { if (!at) return false; if (at.chest) { open(at.chest); return true; } const d = at.drop, was = current(d.g), how = put(d.g); gone(d); at = null; sound.play('catch'); if (how === 'full') { wallet.embers += worth(d.g); sound.play('buy'); tell.note(d.g.name, `Scrapped, +${worth(d.g)} embers`); return true; } if (how !== 'bag') sound.play('level', null, 0.5); tell.note(d.g.name, how === 'bag' ? 'In the bag' : was ? 'On. The old one is in the bag' : 'On'); return true; },
     update(dt, u, eye, hands) {
       spin.t += dt; at = null; let best = 2.9; for (const d of [...drops]) {
         d.t += dt; if (!d.down) { d.vy -= 20 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; const g = I.floorAt(d.x, d.z, d.y + 0.4, 0.6); if (d.vy < 0 && d.y <= g + 0.1) { d.y = g + 0.1; d.down = true; } const b = I.blocked(d.x, d.z, d.y + 0.2, d.y + 0.8, 0.4); if (b) { d.x += b[0] * b[2]; d.z += b[1] * b[2]; } }
         if (d.t > 150) { gone(d); continue; } const x = nearer(d.x, eye.x), z = nearer(d.z, eye.z); d.o.visible = Math.hypot(x - eye.x, z - eye.z) < 130; d.o.position.set(x, d.y, z); d.o.turn.rotation.y = d.t * 1.6; d.o.turn.position.y = 0.85 + 0.1 * Math.sin(d.t * 2.4); const far = Math.hypot(nearer(d.x, u.x) - u.x, d.y - u.y, nearer(d.z, u.z) - u.z);
-        // Worse than what you wear, in every way: it goes straight to embers.
-        const was = current(d.g); if (hands && d.down && d.t > 0.8 && far < 2.2 && was && was.q >= d.g.q && score(was) >= score(d.g)) { fx.bolts(d.x, d.y + 0.5, d.z, Math.round(worth(d.g) / 2)); gone(d); continue; } if (hands && d.t > 0.5 && far < best) { best = far; at = { drop: d }; }
+        // Plain, and worse than what you wear: it goes straight to embers.
+        const was = current(d.g); if (hands && d.down && d.t > 0.8 && far < 2.2 && was && d.g.q === 0 && score(was) >= score(d.g)) { fx.bolts(d.x, d.y + 0.5, d.z, Math.round(worth(d.g) / 2)); gone(d); continue; } if (hands && d.t > 0.5 && far < best) { best = far; at = { drop: d }; }
       }
       for (const c of CHESTS) { const x = nearer(c.x, eye.x), z = nearer(c.z, eye.z), d = Math.hypot(x - eye.x, z - eye.z); c.o.visible = d < 260; if (!c.o.visible) continue; c.o.position.set(x, c.y, z); c.lid += ((c.shut ? 0 : 1) - c.lid) * Math.min(1, 7 * dt); c.o.lid.rotation.x = -1.9 * c.lid; if (c.shut && hands) { const f = Math.hypot(nearer(c.x, u.x) - u.x, c.y - u.y, nearer(c.z, u.z) - u.z); if (f < best) { best = f; at = { chest: c }; } } if (c.shut && Math.random() < 1.4 * dt && d < 90) fx.glow(x + rnd(-0.6, 0.6), c.y + rnd(0.6, 1.4), z + rnd(-0.6, 0.6), 0.16, 0xffd36b, 0.8); }
       const x = nearer(trader.x, eye.x), z = nearer(trader.z, eye.z), d = Math.hypot(x - eye.x, z - eye.z); person.root.visible = cart.visible = d < 240; if (d < 240) { const a = Math.atan2(u.x - x, u.z - z); person.root.position.set(x, trader.y, z); person.root.rotation.y = a; cart.position.set(x, trader.y, z); cart.rotation.y = a; if (d < 80) person.pose({ speed: 0, stride: 0, grounded: true, vy: 0, wave: d < 18 && d > 5 && spin.t % 6 < 1.8 }, dt); }
