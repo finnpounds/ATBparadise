@@ -12772,6 +12772,10 @@ for (const [p, ...ends] of JOINTS) expect(ends.every(e => PATHS.some(q => q !== 
     expect(clear && lift < 1.5 && !hit.length, `${s.course.name} is not on clear, level ground: ${hit.slice(0, 4).map(h => h.slice(0, 2).map(v => v.toFixed?.(0))).join(' / ')}`);
   }
 }
+{ // The level ground round the lifts' landings (landings.js; tools/landcheck.mjs), after everything is placed, as main.js lays it.
+  const things = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, world.ROCKS, world.LOGS, world.TREES, world.LIFTS]), had = things(), r = (await import('./tools/landcheck.mjs')).checkLandings(world);
+  if (things() !== had) r.bad.push('easing the land moved something'); if (r.n) console.log(`\nLandings: ${r.n} eased, ${r.was}% of the ground round them level before and ${r.now}% now`); if (r.bad.length) fail.push(`the lifts' landings: ${r.bad.slice(0, 8).join('; ')}`);
+}
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }
 }

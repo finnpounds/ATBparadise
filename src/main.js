@@ -345,6 +345,7 @@ import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
 import { buildPlateaus } from './plateauMesh.js';
 import { layPlateaus } from './plateaus.js';
+import { layLandings } from './landings.js';
 import { layStations } from './stations.js';
 import { layGrinds, layLogGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
@@ -448,6 +449,7 @@ tidyLand(TROD);          // and no trail is left painted down the rock under a b
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 if (!SECOND || BARE) venues.layGolfLate();   // and last of all the big mini golf courses, on ground nothing else has wanted (golfcourses.js)
+layLandings(world);      // and the land round the lifts' landings is eased, with everything where it stands (landings.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 

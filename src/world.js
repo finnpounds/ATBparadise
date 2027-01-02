@@ -1277,6 +1277,7 @@ export function unsnowed(x, z, deck = true, berms = true) {
   if (CITY) h += CITY.lie(x, z);
   if (PARKS) h = PARKS.at(x, z, h);
   if (BANKED && BANKED.has(tile(x, z))) h += bankLift(x, z);
+  if (LANDS) for (const p of LANDS.get(tile(x, z)) || NONE) h += landLift(p, x, z);
   if (ROADS) h = ROADS.ground(x, z, h);
   return LIE && lies(x, z) ? LIE.at(x, z, h) : h;
 }
@@ -1290,6 +1291,15 @@ export function raiseBanks(list) {                       // [[x, z, metres], ...
 function bankLift(x, z) {
   const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, at = (a, b) => BANKS.get(corner(a, b)) ?? 0;
   return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+}
+// The land eased round the lifts' landings (landings.js): patches { x0, z0, across, down, by: what is added at each point, `step` metres apart }. None until they are laid.
+let LANDS = null;
+export function easeLand(list, step) { LANDS = tiles(list.map(p => Object.assign([p.x0 + (p.across - 1) * step / 2, p.z0 + (p.down - 1) * step / 2], p, { step })), p => Math.max(p.across, p.down) * step / 2); }
+function landLift(p, x, z) {
+  const u = (x - p.x0) / p.step, v = (z - p.z0) / p.step, n = p.across;
+  if (u < 0 || v < 0 || u >= n - 1 || v >= p.down - 1) return 0;
+  const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * n + i, d = p.by;
+  return (d[k] * (1 - a) + d[k + 1] * a) * (1 - b) + (d[k + n] * (1 - a) + d[k + n + 1] * a) * b;
 }
 // The road up to a bridge's end comes in on the deck's own line, easing over from the land in RUN_IN metres, so no crease there
 // throws the bike as it goes on or off (Finn, 2026-12-22). settled: the decks' ends are where they stay (end of layFootbridges).
