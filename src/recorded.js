@@ -67,7 +67,7 @@ export function forBike(ctx, clicks, cogs) {      // this bike's shifter first, 
 const SOON = ['cap_get', 'ken_cup', 'ken_spike', 'ken_string', 'can', 'pour_coffee', 'cat_meow', 'dog', 'splash_big', 'zip', 'door'];
 // Going on: [how loud with all of it there, whether it draws back while you ride fast, as birds and brooks do].
 export const PLACES = {
-  lift_ride: [0.19], lift_station: [0.12, true], train_ride: [0.25], market_night: [0.19, true], room_bar: [0.15, true], room_cafe: [0.13, true], street_day: [0.12, true], street_square: [0.17, true],
+  lift_ride: [0.19], lift_station: [0.12, true], train_ride: [0.25], market_night: [0.19, true], room_bar: [0.15, true],
   dock: [0.14, true], fire_camp: [0.15, true], rain_roof: [0.13], rain_tent: [0.21], tub: [0.15, true], falls_near: [0.16, true], park_skate: [0.16, true], cat_purr: [0.24], board_roll: [0.17], reel: [0.09],
   skid_dirt: [0.17], skid_dirt_soft: [0.17], skid_dirt_hard: [0.17], skid_gravel: [0.17], skid_loam: [0.17], skid_mud: [0.17], skid_sand: [0.17], skid_rock: [0.14], skid_pavement: [0.14], skid_wet_pavement: [0.14], skid_wood: [0.15], skid_snow: [0.17],
   brake_rim: [0.1], brake_rim_hard: [0.1], brake_rim_wet: [0.1], brake_disc: [0.07], brake_disc_hard: [0.07], brake_disc_wet: [0.07], brake_coaster: [0.1],

@@ -11,7 +11,7 @@ from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.signal import butter, sosfilt, sosfiltfilt
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sounds', 'made')
-LOOPS = {'lift_ride', 'lift_station', 'train_ride', 'market_night', 'room_bar', 'room_cafe', 'street_day', 'street_square', 'dock', 'fire_camp',
+LOOPS = {'lift_ride', 'lift_station', 'train_ride', 'market_night', 'room_bar', 'dock', 'fire_camp',
          'rain_roof', 'rain_tent', 'tub', 'falls_near', 'park_skate', 'cat_purr', 'board_roll', 'reel',
          'skid_dirt', 'skid_dirt_soft', 'skid_dirt_hard', 'skid_gravel', 'skid_loam', 'skid_mud', 'skid_sand', 'skid_rock', 'skid_pavement', 'skid_wet_pavement', 'skid_wood', 'skid_snow',
          'brake_rim', 'brake_rim_hard', 'brake_rim_wet', 'brake_disc', 'brake_disc_hard', 'brake_disc_wet', 'brake_coaster'}
@@ -20,9 +20,9 @@ TYRES = {f'{k}_{v}' for k in ('dirt_packed', 'gravel_loose', 'pavement', 'pine_n
 LOOPS |= TYRES
 STEREO = {'train_pass', 'thunder_near', 'thunder_far'}          # once, but wide
 # Below this (Hz) is a boom on small speakers and nothing else; and the tops of the hissy ones.
-LOW = {'lift_ride': 80, 'train_ride': 70, 'train_pass': 60, 'street_square': 80, 'street_day': 70, 'tub': 70, 'cat_purr': 40, 'thunder_far': 35, 'thunder_near': 35, 'ice_groan': 40,
+LOW = {'lift_ride': 80, 'train_ride': 70, 'train_pass': 60, 'tub': 70, 'cat_purr': 40, 'thunder_far': 35, 'thunder_near': 35, 'ice_groan': 40,
        'land_soft': 45, 'land_mid': 45, 'land_big': 45, 'land_road': 45, 'land_wood': 45, 'land_snow': 45, 'chain_slap': 60, 'bike_lay': 60, 'wheel_true': 150, 'seatpost_slide': 110}
-TOP = {'reel': 4500, 'can': 9000, 'room_cafe': 8000, 'falls_near': 7000, 'pour_coffee': 9000, 'rain_tent': 9000, 'rain_roof': 8000,
+TOP = {'reel': 4500, 'can': 9000, 'falls_near': 7000, 'pour_coffee': 9000, 'rain_tent': 9000, 'rain_roof': 8000,
        'ratchet_pull': 4000, 'barrel_adjust': 5000, 'allen_turn': 6000, 'clip_in': 6000, 'clip_out': 5000, 'rear_wait_pull': 6000, 'rear_wait_release': 6000, 'front_wait_release': 6000, 'pedal_thread': 6000,
        'pedal_after_one': 7000, 'pedal_after_many': 7000, 'pedal_after_both': 7000, 'drop_old': 7000, 'drop_ramped': 7000, 'cassette_on': 7000, 'quick_link': 6000, 'chain_back_on': 6000}
 db = lambda v: 10 ** (v / 20)

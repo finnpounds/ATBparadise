@@ -6856,8 +6856,8 @@ function hearWorld(dt) {
 }
 const barFolk = () => ['bar', 'barfire', ...(partyNow ? ['party'] : []), ...(MEET.on ? [MEET.on] : [])].reduce((n, id) => { const h = HUBS.find(o => o.id === id); return n + (h ? hangouts.members(h).length : 0); }, 0);
 // What each place sounds like, and the animals and trains about (earshot.js).
-const earshot = createEarshot({ world, sound, lifts, runs: running, trains: trains.cars ?? [], herds: HERDS, docks: MARINAS.flatMap(M => [M.start, M.end]), roarAt, square: MAP_ID === 'harvard',
-  cafes: [[venues.CAFE.x, venues.CAFE.z], ...world.BUILDINGS.filter(b => /caf[eé]|coffee/i.test(b.sign ?? '') && b.door).map(b => b.door)], tubs: (world.SIGHTS || []).filter(s => s.k === 'tub').map(s => [s.x, s.z]) });
+const earshot = createEarshot({ world, sound, lifts, runs: running, trains: trains.cars ?? [], herds: HERDS, docks: MARINAS.flatMap(M => [M.start, M.end]), roarAt,
+  tubs: (world.SIGHTS || []).filter(s => s.k === 'tub').map(s => [s.x, s.z]) });
 window.earshot = earshot;
 // The town's outdoor movie and its tiny radio (townNights.js), once the game is running, on a map with a town of its own.
 let townNights = null;
