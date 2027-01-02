@@ -2,7 +2,7 @@
 // woods.js draws and runs the jobs, play.js the nights and the rides. Every name, line, place and number is Claude's.
 import { quest } from '../pay.js';
 import { PARTS, withPart, why, title } from '../catalogue.js';
-import { rig, kit, look } from './kit.js';
+import { rig, kit, look, pinions, hanks } from './kit.js';
 
 export const FOLK3 = {
   Guido: { kit: kit({ top: 'pocket-tee-navy', bottoms: 'work-pants', head: 'mill-cap', shoes: 'work-boots' }), look: look({ skin: 3, hairColor: 'grey', beard: 'moustache', height: 168 }) },
@@ -46,19 +46,19 @@ export const nameOf = o => title(PARTS.brakes.find(p => p.id === o.id));
 
 // ---- What your friends brought out for the third leg ----
 export const BIKES3 = {
-  Bix: { build: rig({ frame: 'salsa-mukluk', bars: 'answer-hyperlite', saddle: 'wtb-sst', cargo: 'none' }),
-    say: 'It rolls over anything. I rolled over a picnic. They waved.', lend: 'Let some air out. No, more. More.', note: 'Tires like a pair of sofas' },
-  Hetty: { build: rig({ frame: 'omnium-mini-max', saddle: 'brooks-b67', bell: 'crane-suzu-riten-gold' }),
-    say: 'Small wheel, big rack. I’ve had a dog on there. I’ve had Bix on there.', lend: 'It steers before you do. Be nice.', note: 'A small front wheel, and room for a dog' },
+  Hank: { build: hanks('wide'),
+    say: 'Wider drops! It was the width. Was it the width?', lend: 'I tipped them up a hair. Then I tipped them back a hair.', note: 'Same bike. Wide drop bars, and no tape yet' },
+  Pinion: { build: pinions('wide'),
+    say: 'One ring. Seven in the back. Six, and one for hills.', lend: 'The big one’s there if you want it.', note: 'Same bike. One ring, and a cog the size of a plate' },
 };
 
 // ---- The night by the boat, and the morning at the crab dock ----
-export const CAMP3 = { x: -188.5, z: 661.5, tents: [], seats: { Bix: [-1.9, 0.3], Hetty: [0.3, -1.9], Arvid: [-1.3, -1.6], Ilde: [1.8, -0.7] }, bikes: [[-4.4, -1.2, 1.2], [-4.8, 1, 1.5], [-3.4, -3.4, 0.9]] };
-export const MORNING3 = { x: 412, z: 833, start: { x: 412.5, z: 833, heading: -2.9 }, tents: [], stand: { Bix: [-3.6, -3.4], Hetty: [2.2, -5], Arvid: [-5.4, -1] }, boat: [[443, 836], [600, 822]] };
+export const CAMP3 = { x: -188.5, z: 661.5, tents: [], seats: { Hank: [-1.9, 0.3], Pinion: [0.3, -1.9], Arvid: [-1.3, -1.6], Ilde: [1.8, -0.7] }, bikes: [[-4.4, -1.2, 1.2], [-4.8, 1, 1.5], [-3.4, -3.4, 0.9]] };
+export const MORNING3 = { x: 412, z: 833, start: { x: 412.5, z: 833, heading: -2.9 }, tents: [], stand: { Hank: [-3.6, -3.4], Pinion: [2.2, -5], Arvid: [-5.4, -1] }, boat: [[443, 836], [600, 822]] };
 export const DOWN3 = [[411, 830], [414, 560], [345, 330], [290, 12]], ENDS3 = { x: 290, z: 12 }, ARRIVED3 = [[296, 15.6], [299.4, 14.8], [302.4, 15.8]];
 export const DOWN3_SAID = [
-  ['Bix', 'Is that a tree, or did somebody build it?'], ['Hetty', 'Tree.'], ['Bix', 'What about that one?'], ['Hetty', 'Also a tree.'], ['Arvid', 'You’d need a lot of tractor.', 'arvid'],
-  ['Hetty', 'There’s one you can ride through. Somebody cut a door in it.'], ['Bix', 'Why’s nobody talking loud?'], ['Hetty', 'You just did.'], ['Bix', 'There’s a shop inside a tree. I’m going to live in it.'],
+  ['Hank', 'Is that a tree, or did somebody build it?'], ['Pinion', 'Tree.'], ['Hank', 'Hear that? That’s a dry bearing. Or a bird.'], ['Pinion', 'Bird.'], ['Arvid', 'You’d need a lot of tractor.', 'arvid'],
+  ['Pinion', 'There’s one you can ride through. Somebody cut a door in it.'], ['Hank', 'Why’s nobody talking loud?'], ['Pinion', 'You just did.'], ['Hank', 'There’s a shop inside a tree. Could I live in it? I could live in it.'],
 ];
 
 // ---- Bikes left in the woods on the way to things, one thing off each (as leg.js DEAD) ----

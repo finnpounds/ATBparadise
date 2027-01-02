@@ -18,7 +18,7 @@ export function createSea(k) {
   const moor = q => { c ??= planes.park('sea', q, LIVERIES[0]); return c; };
 
   // ---- Who and what is on it: their bikes on the top wing, them on the bottom one ----
-  const SEATS = { Bix: 1.35, Hetty: -1.35, Arvid: 2.25 };      // m out along the lower wing; your bike is on the right of the hull
+  const SEATS = { Hank: 1.35, Pinion: -1.35, Arvid: 2.25 };      // m out along the lower wing; your bike is on the right of the hull
   function load(on) {
     if (!c?.m) return; if (!on) { if (crew) { crew.forEach(o => o.g.removeFromParent()); crew = null; } return; }
     crew ??= all().flatMap(who => {
@@ -31,7 +31,7 @@ export function createSea(k) {
   // ---- Tallstem: it is tied up by the camp. In the morning nobody is using it ----
   const bank = () => ashore(c.p.x, c.p.z, 20) ?? four.BANK;
   function borrow() {
-    if (crossing) return; told = true; say('Hetty', 'We’re leaving a note.', 4); keep(); T = 0; said = 0; quiet = 7; planes.start(c);
+    if (crossing) return; told = true; say('Pinion', 'We’re leaving a note.', 4); keep(); T = 0; said = 0; quiet = 7; planes.start(c);
   }
   function cross() {
     crossing = true; const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:98;background:linear-gradient(#dfe9ee,#f7f5ee);opacity:0;transition:opacity 1.5s;color:#55636b;font:italic 500 22px Georgia,serif;display:flex;align-items:center;justify-content:center'; el.innerHTML = `<span>${four.CLOUD}</span>`; document.body.append(el); requestAnimationFrame(() => { el.style.opacity = 1; });

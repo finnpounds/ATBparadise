@@ -177,7 +177,7 @@ import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, lac
 import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
 import { yours, canPlay } from './yours.js';
-import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
+import { createRiders, replan, relink, VENUES, groupRoute, ROSTER } from './riders.js';
 import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
@@ -186,7 +186,7 @@ import * as bestRide from './bestride.js';
 import { clear } from './workorder.js';
 import { PICTURE, YOURS, SEAT, here as wrenHere } from './wren.js';
 import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
-import { applyTrailWork, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
+import { applyTrailWork, trailState, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
 import { createDares, asks } from './dares.js';
 import { tick as awardsTick, tally, did, summary as daySummary, today, STEPS as AWARD_STEPS } from './awards.js';
 import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
@@ -267,6 +267,7 @@ import { layCamps } from './campspots.js';
 import { MODERN, layModern, modernWays } from './modern.js';
 import { layTrade, TRADE } from './trade.js';
 import { MOWN as HURRY_MOWN } from './hurry/shops.js';
+import { FORKS, sawn } from './hurry/forks.js';
 import { snowOn, monthOn } from './hurry/snow.js';
 import { layBoards } from './bounties.js';
 import { layArt, ART } from './art.js';
@@ -448,6 +449,7 @@ const TROD = [...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...
 await stage(0.69, 'Sweeping up');
 tidyLand(TROD);          // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
+relink();                // the trails are where they stay: where they meet is looked for again (riders.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 if (!SECOND || BARE) venues.layGolfLate();   // and last of all the big mini golf courses, on ground nothing else has wanted (golfcourses.js)
 layLandings(world);      // and the land round the lifts' landings is eased, with everything where it stands (landings.js)
@@ -686,7 +688,8 @@ function skyNow(dt, going) {
   }
   // The sea of cloud: its top a third to a bit over half of the way up the island, lower as it thins. Under the top the fog closes in.
   const thin = hurry?.airy?.() ? 0.2 : 1;             // No Hurry's first look at an island sees it through its mist (hurry/films.js)
-  const seaAmt = Math.min(thin, skyLook[4]) * (1 - shower), seaTop = skyThings.seaTop ?? SEA.from + SEA.rise * (0.18 + 0.27 * seaAmt), lump = Math.min(12, SEA.rise * 0.1);
+  const dreamt = hurry?.dreaming?.() ?? null;          // and its dream road is over the clouds, whatever the night is like (hurry/dreaming.js)
+  const seaAmt = dreamt !== null ? 1 : Math.min(thin, skyLook[4]) * (1 - shower), seaTop = dreamt ?? skyThings.seaTop ?? SEA.from + SEA.rise * (0.18 + 0.27 * seaAmt), lump = Math.min(12, SEA.rise * 0.1);
   const cover = skyLook[0], under = seaAmt * smooth(seaTop + 3, seaTop - 14, camera.position.y), fogAmt = Math.max(Math.min(thin, skyLook[3]) * (W => W.raining && W.kind === 'drizzle' ? 1 : 1 - 0.5 * shower)(state.weather), under), gloom = skyLook[8];   // under: down in the sea of cloud
   scene.background.lerp(OVERCAST.clone().lerp(SKY_NIGHT, night * 0.9), cover * 0.85 * (1 - shower));
   scene.background.lerp(STORMY.clone().lerp(SKY_NIGHT, night * 0.9), 0.62 * gloom);
@@ -921,6 +924,7 @@ const box = (w, h, d, color, x, y, z) => {
 // build at once, so tiles are made as the bike gets near and dropped behind it. Near tiles have 1 m
 // cells; far ones 4 m cells (a sixteenth of the triangles) and a skirt hanging 6 m down round the
 // edge, so where a coarse tile meets a fine one there is ground, not sky, in the crack.
+if (HURRY) sawn(FORKS[MAP_ID], world.DEADFALL, trailState(state).cleared);
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } }), nearGround = groundMaterial();
@@ -3430,7 +3434,7 @@ function refit() {
   dropSpare();
   scene.remove(bikeMesh);
   disposeBike(bikeMesh);
-  bikeMesh = fuse(buildBike(state.build, { rider: ridden, who: who() }));   // on foot in a shop, the bike stands with nobody on it
+  bikeMesh = fuse(buildBike(asDrawn().build, { rider: ridden, who: asDrawn().who }));   // on foot in a shop, the bike stands with nobody on it
   bikeKey = meshKey();
   scene.add(bikeMesh);
   settle(state);                                   // a found part now on the bike is off the pile
@@ -3456,9 +3460,10 @@ state.journal.unshift(ride);
 // park moves it, as if wheeled there.
 // Both meshes are kept, the bike with its rider and the bike alone, so getting off and on swaps one for the other with nothing to
 // build (it used to build a whole bike each time, a hitch just as you stepped off).
-const meshKey = () => JSON.stringify([state.build, who()]);
+const asDrawn = () => hurry?.as?.() ?? { build: state.build, who: who() };      // (No Hurry: in a friend's dream you are them, on their bike)
+const meshKey = () => (q => JSON.stringify([q.build, q.who]))(asDrawn());
 let ridden = true, spareMesh = null;   // whether the mesh shown has its rider; the other one, { key, mesh }, if it has been made
-function makeSpare() { spareMesh = { key: meshKey(), mesh: fuse(buildBike(state.build, { rider: !ridden, who: who() })) }; }
+function makeSpare() { spareMesh = { key: meshKey(), mesh: fuse(buildBike(asDrawn().build, { rider: !ridden, who: asDrawn().who })) }; }
 function dropSpare() { if (spareMesh) disposeBike(spareMesh.mesh); spareMesh = null; }
 function setRider(on) {
   endCrash();                                         // the rider thrown off is hidden on this mesh: never put it away like that
@@ -3474,7 +3479,7 @@ function setRider(on) {
     scene.add(bikeMesh);
   } else if (key !== bikeKey) {
     scene.remove(bikeMesh); disposeBike(bikeMesh);
-    bikeMesh = fuse(buildBike(state.build, { rider: on, who: who() })); bikeKey = key;
+    bikeMesh = fuse(buildBike(asDrawn().build, { rider: on, who: asDrawn().who })); bikeKey = key;
     scene.add(bikeMesh);
   }
   stackLoad(true);
@@ -4136,7 +4141,7 @@ let gang = null;
 // What the riders do together: the weekend's crew dig, bike show and swap meet, the alleycat against them, a local's favourite trail (meetups.js).
 let trackedWas = null;
 const meetups = createMeetups({ scene, state, bike, riders, hangouts, activities, sound, take, carryHome, save, found: (...a) => found(...a),
-  toast: (...a) => toast(...a), speak: (...a) => speak(...a), mission: (...a) => mission(...a), earn: (...a) => earn(...a), hangWith: r => hangHere(r), theirBike: r => theirBike(r), learning: () => learning(state),
+  toast: (...a) => toast(...a), speak: (...a) => hurry?.arriving?.on() || speak(...a), mission: (...a) => mission(...a), earn: (...a) => earn(...a), hangWith: r => hangHere(r), theirBike: r => theirBike(r), learning: () => learning(state),
   busy: () => !!(sprint || alleycat || activities.racing()),
   park(x, z, heading) { park(x, z); bike.heading = heading; },
   track(id) {                                   // tracked while it's on; what you were following before comes back after
@@ -5831,7 +5836,7 @@ function coachNow(dt, pad, clear, free) {
   const s = kind === 'ski' ? skiing.skier() : kind === 'board' ? skating.board() : kind === 'horse' ? horseback.horse() : kind === 'motor' ? motoring.boat() : bike, g = pad?.pad, first = !SECOND && learning(state);
   pedalled = kind === 'bike' && v > 2 && (g?.buttons[0]?.value ?? 0) > 0.5 && !pad?.cruise ? pedalled + dt : 0;
   const trying = kind === 'bike' && !covered() && !crash && trickBook?.how(using()); if (trying) return { ...trying, must: true };
-  const shown = (free || speech && !covered() && !crash && !sprint) && kind === 'bike' && hurry?.how(using()); if (shown) return { ...shown, must: true };      // round the block with Bix and Hetty (hurry/lap.js)
+  const shown = (free || speech && !covered() && !crash && !sprint) && kind === 'bike' && hurry?.how(using()); if (shown) return { ...shown, must: true };      // round the block with Hank and Pinion (hurry/lap.js)
   const c = s && coachStep(dt, kind, { s, v: kind === 'motor' ? Math.hypot(s.vx, s.vz) : v, pad: padSeen, touch: !padSeen && touch.active, swap: swap.open, canSwap: (kind === 'ski' || kind === 'board') && !(BARE && touch.active) && swapLive(), look: g?.axes[2] ?? 0, easy: state.settings.easyPedal !== false && !first, held: pedalled, cruise: !!pad?.cruise }, free && state.settings.hints !== false);      // (a card or a toast is at the top: this goes on under it)
   if (c) return { text: c.line.words[using()] ?? c.line.words.keys, done: c.done };
   const walking = foot && activities.onFoot() && !activities.playing();
@@ -8687,8 +8692,8 @@ if (/[?&]ski\b/.test(location.search)) {
 if (HURRY) {
   skipLessons(state);
   hurry = window.hurry = (await import('./hurry/play.js')).createHurry({ state, scene, bike, sound, map: MAP_ID, you: () => here(), menu: (...a) => activities.menu(...a), menuUp: () => activities.game() === 'menu', game: () => activities.game(), say: (who, words, s) => answer(who, who, `“${words}”`, s, null, false, { spoken: true }),
-    talk: words => say(lineOf('Bix', 'Bix', words, 9, { spoken: true })), card: (head, text) => speak('No Hurry', head, text, 14), toast: (...a) => toast(...a), earn: (...a) => earn(...a), take: (...a) => take(...a), changed: () => { missionsAt = -1; }, refit, save, putBike,
-    planes, mount: () => activities.bring(), checkOut: (...a) => checkOut(...a), crash: () => !!crash, dark: () => nightNow, chooseMap, who, keeper: (name, out) => { for (const q of trading?.all ?? []) if (q.P.keep.name === name) q.P.out = out; }, mesh: () => bikeMesh, films: more => cutscene.add(more), film: (id, then) => cutscene.play(id, then, true), pose: q => cutscene.pose(q), hour(h) { state.clock = h; skyFresh = true; } });
+    talk: words => say(lineOf('Hank', 'Hank', words, 9, { spoken: true })), card: (head, text) => speak('No Hurry', head, text, 14), toast: (...a) => toast(...a), earn: (...a) => earn(...a), take: (...a) => take(...a), changed: () => { missionsAt = -1; }, refit, save, putBike,
+    planes, mount: () => activities.bring(), wing: (to, high) => activities.wingUp(to, null, high, true), gliding: () => activities.para(), filming: () => cutscene.on(), checkOut: (...a) => checkOut(...a), crash: () => !!crash, dark: () => nightNow, chooseMap, who, keeper: (name, out) => { for (const q of trading?.all ?? []) if (q.P.keep.name === name) q.P.out = out; }, mesh: () => bikeMesh, films: more => cutscene.add(more), film: (id, then) => cutscene.play(id, then, true), pose: q => cutscene.pose(q), hour(h) { state.clock = h; skyFresh = true; } });
   bountyTown?.settle();
 }
 if (JUST_KEN && HOBBY.cup) {

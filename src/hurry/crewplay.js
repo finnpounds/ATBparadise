@@ -1,4 +1,4 @@
-// Draws crew.js (No Hurry, ?hurry only): what Bix and Hetty have going in each town, where the two of them stand while you are in on it, who turns up, and the bike you lost lying in the hay. Made by play.js, which lends its people, things and view.
+// Draws crew.js (No Hurry, ?hurry only): what Hank and Pinion have going in each town, where the two of them stand while you are in on it, who turns up, and the bike you lost lying in the hay. Made by play.js, which lends its people, things and view.
 import * as THREE from 'three';
 import * as world from '../world.js';
 import * as C from './crew.js';
@@ -8,12 +8,12 @@ import { bakeFlat, still } from '../partMesh.js';
 import { buildBike } from '../bikeMesh.js';
 import { REAL, swap } from '../garage.js';
 
-const { hypot: hyp, sin, cos, PI, max } = Math, FAR = 34, NEAR = 15, MATES = { Bix: [1.7, -0.3], Hetty: [-1.7, -0.2] };      // m: how far off you are when they move on to the next place; or how near the next one
+const { hypot: hyp, sin, cos, PI, max } = Math, FAR = 34, NEAR = 15, MATES = { Hank: [1.7, -0.3], Pinion: [-1.7, -0.2] };      // m: how far off you are when they move on to the next place; or how near the next one
 export function createCrew(k) {
   const { d, H, map, scene, prop, lay, stand, drop, say, look, lookAt, keep, pay, act, folk, put, box, rod, flip, noteMesh } = k, { state, bike } = d, S = C.schemeOn(map), ground = (x, z) => world.height(x, z);
   const flat = draw => { const g = new THREE.Group(); draw(g); return bakeFlat(g); }, dist = (p, q) => hyp(p.x - q.x, p.z - q.z), you = () => d.you(), near = (p, r) => dist(p, you()) < r;
-  const town = map === 'ridgegap' ? L.HOME : Object.fromEntries(['Bix', 'Hetty'].map((w, i) => [w, { x: L.DAWNS[map].there[i][0], z: L.DAWNS[map].there[i][1] }]));
-  const on = () => !!S && H.jobs[S.id] === 'on' && C.here(H, map), mates = S ? S.both ? ['Bix', 'Hetty'] : [S.who] : [];
+  const town = map === 'ridgegap' ? L.HOME : Object.fromEntries(['Hank', 'Pinion'].map((w, i) => [w, { x: L.DAWNS[map]?.there[i][0], z: L.DAWNS[map]?.there[i][1] }]));
+  const on = () => !!S && H.jobs[S.id] === 'on' && C.here(H, map), mates = S ? S.both ? ['Hank', 'Pinion'] : [S.who] : [];
   let posted = null, busy = false, T = 0;      // posted: where they are standing, { x, z, a }, or null for in town
   const has = who => !!posted && mates.includes(who);
   // One after another, each when the last has been read.
@@ -72,7 +72,7 @@ export function createCrew(k) {
   function found() {
     H.lost = 'found'; (state.garage ??= []).push({ name: P0.name, build: structuredClone(P0.build), parts: REAL.filter(s => P0.build[s] && P0.build[s] !== 'none').map(s => [s, P0.build[s], 0.85]) }); drop('hay'); keep();
     d.sound.bell?.(620); d.toast(P0.found, 6); look();
-    setTimeout(() => d.menu('Your bike', [{ label: 'Ride it', note: 'The one you’re on goes to the co-op house', go() { const i = state.garage.findIndex(b => b.name === P0.name), no = i < 0 ? '' : swap(state, i); if (no) return d.toast(no, 5); look(); d.refit(); keep(); say('Hetty', 'There she is! Hello, you.', 5); } }, { label: 'Send it to the house', note: 'It’ll be there on every island', go() { say('Bix', 'Two bikes! That’s how it starts.', 5); } }], { talk: {} }), 1500);
+    setTimeout(() => d.menu('Your bike', [{ label: 'Ride it', note: 'The one you’re on goes to the co-op house', go() { const i = state.garage.findIndex(b => b.name === P0.name), no = i < 0 ? '' : swap(state, i); if (no) return d.toast(no, 5); look(); d.refit(); keep(); say('Pinion', 'There it is. Hello, bike.', 5); } }, { label: 'Send it to the house', note: 'It’ll be there on every island', go() { say('Hank', 'Two bikes! Now you’ll have to choose every day. Sorry.', 5); } }], { talk: {} }), 1500);
   }
 
   function here(add, by) {
@@ -80,7 +80,7 @@ export function createCrew(k) {
     if (!S || !C.here(H, map)) return;
     if (on()) { const b = C.beatOf(S, H), p = C.spotOf(b); if (by(p, 6)) add(S.who, b.press, b.press, press); return; }
     if (H.jobs[S.id] !== 'done' && by(town[S.who], 5)) add(S.who, `see what ${S.who} is up to`, `talks to ${S.who}`, offer);
-    if (H.jobs[S.id] === 'done') for (const who of ['Bix', 'Hetty']) if (by(town[who], 5) && hasTip(state, map, who)) { add(who, `ask ${who} about the shops`, `asks ${who} about the shops`, () => shops(who)); break; }
+    if (H.jobs[S.id] === 'done') for (const who of ['Hank', 'Pinion']) if (by(town[who], 5) && hasTip(state, map, who)) { add(who, `ask ${who} about the shops`, `asks ${who} about the shops`, () => shops(who)); break; }
   }
   function frame(dt) {
     T += dt; prop('hay', lost() && near(P0, 190), inHay); if (!S) return;
