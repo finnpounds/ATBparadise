@@ -42,10 +42,9 @@ export function drain(D, q = set(D, null, DRAIN, { exact: true, yaw: DRAIN.face 
   return { leaves: [0, 1, 2].map(clump), adrift, mud };
 }
 
-// cross: ridden over by somebody who isn't stopping (april.js): in what, on what, and how the crossing goes, in place of Dot and the drain.
-export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN, who = PEOPLE.You, cross = null }) {
+export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN}) {
   const { S, V, lerp, clamp, ease, sound, input, b, height } = D; D.show('none');
-  const A = flood(D, { bounds: BOUNDS, level: LEVEL, month: OCT, hour: EVENING, sky: 'rain', air: AIR, lit: 3.1, sun: 1.5, tint: [1, 0.93, 0.88], far: 70, shore }); D.dress(bike, { who, mark: null }); D.sunset('rose'); D.host.mended.show.lamps = 8;
+  const A = flood(D, { bounds: BOUNDS, level: LEVEL, month: OCT, hour: EVENING, sky: 'rain', air: AIR, lit: 3.1, sun: 1.5, tint: [1, 0.93, 0.88], far: 70, shore }); D.dress(bike, { who: PEOPLE.You, mark: null }); D.sunset('rose'); D.host.mended.show.lamps = 8;
   const fill = new THREE.HemisphereLight(0xd9c2ff, 0x8a6a52, 0.7); S.add(fill); S.par((function* () { for (;;) { D.host.mended.frame(); yield; } })());
   // ---- April, in the water only: trees in blossom, people out on the street, and a kite. ----
   // The blossom is on the town's own trees, so that there is always the real one, in October, standing over it (Finn, 2026-12-28, of trees that were only in the water: "there's a few trees that don't have mirrors. The pink ones specifically").
@@ -59,7 +58,6 @@ export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN, who = PE
   // ---- The drain, and what is in it. Dot beside it, in boots. ----
   const q = set(D, K, DRAIN, { exact: true, yaw: DRAIN.face }), dot = folk('Dot', q.at(0.95, 1.5).x, q.at(0.95, 1.5).z, q.yaw + PI + 0.4), cast = { Dot: dot }, mud = q.at(0, 1.15), { leaves, adrift } = drain(D, q, LEVEL);
 
-  if (cross) { dot.leave(); return yield* cross(A); }
   // ---- What it is, and what is wrong with it; and there is somebody in it. Then it's yours to ride about on, and the drain is there whenever you like. ----
   // Finn, 2026-12-30: "have some text, like "the whole square flooded, the drain backed up" and then she says "come here and unclog it" or something to that end but you say wait, I see someone riding in the water" but you can go to help her unclog the drain whenever you want".
   D.place(START.x, START.z, START.face); { const eye = V(-117.5, LEVEL + 2.1, 162.2), to = V(-138, LEVEL + 0.5, 160); S.wide(true); S.dark = 1; S.par(S.fade(0, 1.2)); S.par((function* () { yield* S.wait(1.6); D.sky('broken', { wind: 1, ease: 1.5 }); })()); S.par(S.shot([eye, to, 46], [eye.clone().lerp(to, 0.2), to, 42], 6)); dot.see(V(START.x, LEVEL + 1.5, START.z)); yield* S.wait(1.4); yield* S.line(STREET.flooded[0]); dot.do('wave'); yield* S.line(STREET.flooded[1]);

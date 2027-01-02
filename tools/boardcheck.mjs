@@ -205,6 +205,14 @@ export function checkBoard(say = () => {}) {
       say(`From 30 mph on the downhill board: R2 held right in stops you in ${S.t.toFixed(1)} s and ${S.ft.toFixed(0)} ft (race wheels ${R.t.toFixed(1)} s, ${R.ft.toFixed(0)} ft); a flicked 180 keeps ${(Q.kept * 100).toFixed(0)}% of the speed${Q.sw ? '' : ' and does not come round'}`);
       want(!S.fell && !R.fell && !Q.fell && Q.sw && S.t < 2.6 && Q.kept > 0.72, `a held slide is not the brake (${S.t.toFixed(1)} s from 30 mph), or a flicked 180 costs too much (${(Q.kept * 100).toFixed(0)}% kept) or throws you`);
     }
+    // a pendy (Finn, 2027-01-02): past square on the shoulders, then back the way it went
+    {
+      const open = land(() => 0);
+      const pendy = (v, plan) => { const b = boardAt(open, 0, 0, 0, v, { board: 'downhill' }), st = {}; let peak = 0, fell = false, kind = null; for (let t = 0; t < 5; t += DT) { const [r2, rs] = plan(t); step(b, { ...NONE, ...shoulders(st, rs, trigger(st, r2, 0, b)) }, DT, open); if (b.out) peak = Math.max(peak, Math.abs(b.beta) / D); if (b.fall) fell = true; for (const e of b.events) if (e.hooked) kind = e.hooked.kind; } return { peak, fell, kind, sw: switched(b), kept: speed(b) / v }; };
+      const eased = pendy(13.4, t => t < 0.2 ? [0, 0] : t < 1.0 ? [0.8, 0.55] : t < 1.4 ? [0.8, 0] : [0, 0]), dropped = pendy(13.4, t => t < 0.2 ? [0, 0] : t < 1.0 ? [0.8, 0.55] : [0, 0]), on = pendy(13.4, t => t < 0.2 ? [0, 0] : t < 1.0 ? [0.8, 0.55] : t < 1.6 ? [0, 0.55] : [0, 0]), fast = pendy(20, t => t < 0.2 ? [0, 0] : t < 1.0 ? [0.8, 0.55] : t < 1.4 ? [0.8, 0] : [0, 0]);
+      say(`A pendy at 30 mph (R2 and the shoulders half over for 0.8 s): shoulders brought back, the deck goes ${eased.peak.toFixed(0)} degrees round and comes back, ${(eased.kept * 100).toFixed(0)}% of the speed kept (${eased.kind}); both let go at once, ${dropped.peak.toFixed(0)} and ${dropped.sw ? 'round' : 'back'}; shoulders held as R2 goes, ${on.sw ? 'on round to switch' : 'back'}; at 45 mph ${fast.peak.toFixed(0)} and ${fast.sw ? 'round' : 'back'}${fast.fell ? ', thrown' : ''}`);
+      want(!eased.fell && !dropped.fell && !on.fell && !fast.fell && eased.peak > 105 && eased.peak < 150 && !eased.sw && eased.kind === 'pendy' && !dropped.sw && on.sw && !fast.sw, `a pendy does not come back (${eased.peak.toFixed(0)} degrees, ${eased.kind}), or the shoulders held do not take it round, or it throws you`);
+    }
     // the frame the wheels grip in (2026-12-28): after a big slide on the race wheels it swung your way at up to 435 degrees a second for a frame or two
     {
       const open = land(() => 0), fastest = (wheels, lean) => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill', wheels }), st = {}; let chi = b.chi, pk = 0;

@@ -16,6 +16,7 @@ import { LOCALS } from './locals.js';
 import { horn, HORN, carp, CARP, weeds, ship, vane, rope } from './windthings.js';
 import { WINDS as W } from './fallwords.js';
 import { loop } from './trips.js';
+import { august } from './august.js';
 
 const PI = Math.PI, SEPT = 6.5, OCT = 7.05, WAYS = ['north', 'east', 'south', 'west'], FROM = { north: 0, east: PI / 2, south: PI, west: 1.5 * PI };
 export const rider = { who: COAT, mark: null };
@@ -78,8 +79,17 @@ export function steps(D, wet = false) {
         if (pick) { const k = pick; pick = null; if (!has(k)) { yield* D.aside(function* () { held(clamp(D.host.hour(), 14, 16.4)); yield* { north, east, south, west }[k](about[k], things[k]); yield* tagged(k); note('winds', [...got(), k]); offs[k](); yield* S.fade(1, 0.4); for (const F of about[k]) F.leave(); if (things[k].parent) S.drop(things[k]); }); D.goal(null); blow(4); S.say(W.came[k], 4); loose1(k); } }
         yield* S.wait(0.3);
       }
-      yield* S.wait(3); S.say(W.back.say, 5); D.goal(W.back.goal, TALK); yield* D.reach(TALK, 11); D.goal(null);
-    }, 11); yield* S.fade(1, 0.5);
+      yield* S.wait(4);
+    }, 11); yield* S.fade(1, 0.8);
+  }
+  // “She didn’t go back in!” And here is when she didn't: that August night a second time, as Wren (august.js). Lamp Lane isn't on this island, so it is a stretch of the coast road, in the dark. It was the night before home till 2027-01-02:
+  // `rounded` is for a story that was already past here then, which still has it there (homeward.js).
+  const LANE = { p: { x: -527.3, z: 72.8, heading: -0.2, a: 1.5, b: 1.15 }, yaw: -0.2, way: [[-532.7, 90], [-530.5, 84.4], [-528.6, 78.7]], lamp: true };
+  const nights = august(D, LANE);
+  function* round() { yield* nights.second(); note('rounded'); }
+  // And back to Augusta, from the last of the four.
+  function* back() {
+    const at = WIND_SPOTS[got().at(-1)] ?? D.P.gate; D.place(at.x, at.z, at.face); yield* roam(function* () { loose(); loop(D); yield* S.wait(1); S.say(W.back.say, 5); D.goal(W.back.goal, TALK); yield* D.reach(TALK, 11); D.goal(null); }, 15); yield* S.fade(1, 0.5);
   }
   const loose1 = k => { const was = noted('winds'); note('winds', [k]); loose(); note('winds', was); };      // (only what this one brings: the others are about already)
   // The two at each, beside you. At the keyhole the ground falls away on the left: Walt's rock is nearly ahead there and Dot a little up on the right, or you talk to the tops of their hats.
@@ -227,7 +237,7 @@ export function steps(D, wet = false) {
   }
   function* after() { D.place(-90, 2, PI / 2); note('vane'); boothAt(D, -96, STREET, 6.15); yield* roam(function* () { loose(); Object.assign(state.weather, { wet: 1, puddles: 1 }); yield* S.wait(1); S.say(W.end, 6); yield* board(D, W.last); D.goal(null); }, 18.2, W.list, 'broken'); yield* S.fade(1, 1); }
   // (what a step adds goes with it, so the vane is put up again for each)
-  const all = [{ id: 'still', run: still }, { id: 'four', run: four }, { id: 'tower', run: tower }, { id: 'out', run: out }, { id: 'drop', run: drop }, { id: 'rain', run: rain }, { id: 'ebb', run: ebb }, { id: 'after', run: after }].filter(q => WET.includes(q.id) === wet).map(q => ({ ...q, run: function* () { S.add(V0); yield* q.run(); } }));
+  const all = [{ id: 'still', run: still }, { id: 'four', run: four }, { id: 'round', run: round }, { id: 'back', run: back }, { id: 'tower', run: tower }, { id: 'out', run: out }, { id: 'drop', run: drop }, { id: 'rain', run: rain }, { id: 'ebb', run: ebb }, { id: 'after', run: after }].filter(q => WET.includes(q.id) === wet).map(q => ({ ...q, run: function* () { S.add(V0); yield* q.run(); } }));
   all.stand = () => { S.add(V0); if (noted('vane')) V0.top.rotation.y = OUT; else spin(); loose(); };      // (for a visit: about.js)
   return all;
 }

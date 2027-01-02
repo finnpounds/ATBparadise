@@ -34,7 +34,7 @@ Finn, 2026-12-27, 10:45 pm ET: "the wet/dry thing is a little weak and hard to k
 | You | the list, once you have taken it on, and each job after | |
 | Hal | a goodbye | Could, and doesn't |
 
-Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: they see, and get a wet foot. Give one of them something unfinished only if a scene is about it.
+Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: they see, and get a wet foot. Give one of them something unfinished only if a scene is about it. (The lamp on Wrenchberg's hill is everybody's: they all said they would. You didn't, so you can't get in.)
 
 **What a puddle does over a year**
 - It keeps pace: it shows half a year ago today, so what is in it moves on by a day each day. A door missed opens on a later day.

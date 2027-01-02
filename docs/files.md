@@ -363,7 +363,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/thaw.js` | Wrenchberg in February: rain in the night, the flooded town with last August in the water, Wren riding under you, her other glove. |
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |
-| `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and through the flooded green to Wren the April before. |
+| `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and home. |
 | `src/year/fair.js`, `ball.js` | High Flange in May: the wheel and the lift; then (the same file, asked for its second half) the ball, twice through the water, the fair open at the end. |
 | `src/year/march.js`, `earlywords.js` | High Flange in March: a day off, and its words. |
 | `src/year/dayoff.js` | What you do yourself that day: four tricks on Dee's kendama, and the longboard stood up; and both again for whoever was past them. |
@@ -395,7 +395,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/flat.js` | Chapter seven of the book as Story mode plays it (docs/story-islands.md). |
 | `src/year/carry.js` | Back on Little Ringham in July: the last puddle, and everybody with something that holds water (docs/story-islands.md). |
 | `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window, the last one, under the water, and the first one again (docs/story-islands.md). |
-| `src/year/august.js` | The night Wren's summer ends, played as her three times: in, in again, and round it (docs/story-arc.md, "Wren's loop"). |
+| `src/year/august.js` | The night Wren's summer ends, played as her twice: in (best.js), and round it (winds.js) (docs/story-arc.md, "Wren's loop"). |
 | `src/year/findwren.js` | "Find Wren?": your own notes on where she is, on the back of an envelope (docs/story-arc.md). |
 | `src/year/dana.js` | Your bike through Story mode's year: Dana's parcels, what people say of what you changed, how you like to sit (docs/first-bike.md). |
 | `src/year/homeward.js` | The last of Story mode: the first evening from the grass, home through the last puddle, and filling it in (docs/story-islands.md). |
