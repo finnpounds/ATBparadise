@@ -846,7 +846,7 @@ world.setFrozen(frozenNow(look));   // with the look, so the ponds freeze as the
 // so none of them waits for the whole island's trees. The first thing in `seasonals` (the ground's colours) is done at once.
 const REDRAW = 3;
 // In the black of a story that has gone to another month, all of it as fast as it goes, the ground too (updateTiles): it is that month when the light comes up, which waits for turned().
-const inBlack = () => (SECOND || sceneMonth !== null) && window.second?.dark > 0.95;
+const inBlack = () => (SECOND ? window.second : window.moments?.stage?.S)?.dark > 0.95;
 let sceneMonth = null;                  // the month a scene of the repairs is played in, whatever the calendar says (moments.js, `months`); never saved
 const turned = () => !redraw && Math.round((sceneMonth ?? state.year) * 4) / 4 === lookKey && ![...tiles].some(([key, t]) => t.look !== lookKey && offTile(...key.split(',').map(Number), bike.x, bike.z) < 150);
 let redraw = null, mapSeason = null, mapOld = false;   // the maps are painted once the night's change is done, not at every step of it
