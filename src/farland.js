@@ -20,7 +20,8 @@ export const FAR = 8000;
 // far: the world camera's far end while far views are on, else 0. eye: where that camera is. Something past 150 m that would be drawn
 // under about two and a half dots across (SPECK, its radius over how far off it is, at the ordinary zoom) is left out: with the
 // longer view (reach.js) there were hundreds of signposts and bottles nobody could see, each a draw call.
-export const CULL = { far: 0, reach: 448, eye: null };
+// scenic: how much of the scenic view is on (scenic.js): then what has a plain copy there stops at the reach by its middle (userData.home), where the copy starts.
+export const CULL = { far: 0, reach: 448, eye: null, scenic: 0 };
 export const LOW = 450;   // m: bushes, rocks and roots (userData.low) aren't drawn past this
 const SPECK = 0.0012, ball = new THREE.Sphere();
 {
@@ -37,7 +38,11 @@ const SPECK = 0.0012, ball = new THREE.Sphere();
   P.intersectsObject = function (o) {
     if (!this.back) return hits.call(this, o);
     if (!o.userData.far) {
-      if (!hits.call(this, o)) return false;
+      const home = CULL.scenic && CULL.eye && o.userData.home;
+      if (home) { if (Math.hypot(home[0] - CULL.eye.x, home[1] - CULL.eye.z) > CULL.reach) return false; this.planes[4].constant += this.back; }
+      const seen = hits.call(this, o);
+      if (home) this.planes[4].constant -= this.back;
+      if (!seen) return false;
       const own = o.boundingSphere ?? o.geometry.boundingSphere, m = o.matrixWorld.elements;   // three has just made sure there is one
       if (!CULL.eye || !own || Math.hypot(m[12] - CULL.eye.x, m[14] - CULL.eye.z) < 100 && own.center.lengthSq() < 2500) return true;
       ball.copy(own).applyMatrix4(o.matrixWorld);
@@ -179,15 +184,15 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   // Near the camera the mesh lies 22 m down, out of the way of the near tiles; it comes up to the land's height where they stop,
   // and the woods on it rise as the real trees shrink away (sky.js WL_TREE).
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  const leaf = { value: 1 };
+  const leaf = { value: 1 }, ways = { value: null }, wayHue = { value: [0x55565a, 0x9c917d, 0x8a6b4a].map(c => new THREE.Color(c)) };   // paved, gravel, dirt
   mat.onBeforeCompile = function (shader) {
-    Object.assign(shader.uniforms, LIGHT, { leafed: leaf });
+    Object.assign(shader.uniforms, LIGHT, { leafed: leaf, ways, wayHue });
     shader.vertexShader = 'attribute vec3 far;\nuniform float leafed;\nvarying vec3 wlWood;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 	float wlOff = distance( position.xz, cameraPosition.xz ) / wlFar.z;
-	transformed.y += far.x * leafed * smoothstep( 0.72, 0.95, wlOff ) - 22.0 * far.y * ( 1.0 - smoothstep( 0.85, 1.0, wlOff ) );
+	transformed.y += far.x * leafed * ( 1.0 - wlFar.w ) * smoothstep( 0.72, 0.95, wlOff ) - 22.0 * far.y * ( 1.0 - smoothstep( 0.85, 1.0, wlOff ) );
 	wlWood = vec3( position.xz, far.z );`);
     // The woods from afar are crowns, not a green hill: a round of light each, dark between them, no two the same green. Gone where a crown is under about a dot and a half across.
-    shader.fragmentShader = 'varying vec3 wlWood;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    shader.fragmentShader = 'varying vec3 wlWood;\nuniform sampler2D ways;\nuniform vec3 wayHue[ 3 ];\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 	if ( wlWood.z > 0.04 ) {
 		vec2 p = wlWood.xy / 6.5, c = floor( p ), f = p - c; float near = 9.0, own = 0.0;
 		for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ ) {
@@ -195,8 +200,29 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
 			if ( l < near ) { near = l; own = h.x; }
 		}
 		float seen = 1.0 - smoothstep( 0.25, 0.8, max( length( dFdx( p ) ), length( dFdy( p ) ) ) );
-		diffuseColor.rgb *= mix( 1.0, ( 1.16 - 0.5 * smoothstep( 0.0, 0.62, near ) ) * ( 0.8 + 0.4 * own ), seen * wlWood.z );
+		diffuseColor.rgb *= mix( 1.0, ( 1.16 - 0.5 * smoothstep( 0.0, 0.62, near ) ) * ( 0.8 + 0.4 * own ), seen * wlWood.z * ( 1.0 - wlFar.w ) );
+	}
+	// The scenic view has the trees themselves (scenic.js): the ground under them is their shade. And the roads and trails are on it.
+	if ( wlFar.w > 0.0 ) {
+		diffuseColor.rgb *= 1.0 - 0.5 * wlFar.w * wlWood.z;
+		vec2 at = wlWood.xy / ${(2 * H).toFixed(1)} + 0.5;
+		if ( at == clamp( at, 0.0, 1.0 ) ) {
+			vec3 on = texture2D( ways, at ).rgb * wlFar.w;
+			diffuseColor.rgb = mix( mix( mix( diffuseColor.rgb, wayHue[ 2 ], on.b ), wayHue[ 1 ], on.g ), wayHue[ 0 ], on.r );
+		}
 	}`);
+  };
+  // The roads and trails as the scenic view shows them, drawn once into a picture of the whole map: paved in its red, gravel in its green, dirt in its blue.
+  // ways: [{ kind: 0, 1 or 2, wide, pts: [x, z, ...] }]. Thin ones are drawn a little wider than they are, or from up there they'd be nothing.
+  const paint = list => {
+    const px = 2048, k = px / (2 * H), board = document.createElement('canvas'); board.width = board.height = px;
+    const g = board.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, px, px); g.lineCap = g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
+    for (const { kind, wide, pts } of list) {
+      g.strokeStyle = ['#f00', '#0f0', '#00f'][kind]; g.lineWidth = Math.max(2.4, wide) * k; g.beginPath();
+      for (let i = 0; i < pts.length; i += 2) g.lineTo((pts[i] + H) * k, (pts[i + 1] + H) * k);
+      g.stroke();
+    }
+    ways.value?.dispose(); ways.value = new THREE.CanvasTexture(board); ways.value.flipY = false; ways.value.anisotropy = 4;
   };
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 5;   // after the near land, before the sky, so hidden parts are never shaded
@@ -254,5 +280,5 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     C.needsUpdate = true;
   }
   // clear: 0 when the haze has closed in (then none of this is drawn) to 1 on a clear day.
-  return { mesh, ocean, sea, dress, level, show(clear) { mesh.visible = ocean.visible = clear > 0.02; } };
+  return { mesh, ocean, sea, dress, level, paint, show(clear) { mesh.visible = ocean.visible = clear > 0.02; } };
 }
