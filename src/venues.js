@@ -11,7 +11,7 @@ import { baseAt, inside } from './minigolf.js';
 import { SLINGS } from './gear.js';
 import { stage } from './loading.js';
 import * as US from './units.js';
-await stage(0.54, 'Pacing out the disc golf course');
+await stage(0.27, 'Pacing out the disc golf course');
 
 const { HALF, SPAWN, SNUG, many, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
 const plain = (x, z) => ['grass', 'rock'].includes(surfaceAt(x, z));     // not water, not a path
@@ -370,7 +370,7 @@ export const CATS = [];
   });
 })();
 
-await stage(0.67, 'Hanging targets in the woods');
+await stage(0.335, 'Hanging targets in the woods');
 // ---- Out in the woods (Finn, 2026-12-18: "a bunch of the little shooting courses in the woods, or ... an isolated
 // disc golf hole in the woods ... if you make the par, you get an item"): on every map, five lone disc golf holes and
 // five little shooting stands, each just off a trail, away from town, the other places to play and each other.

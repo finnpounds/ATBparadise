@@ -78,7 +78,8 @@ export function prep(h) {
   h.min = [Math.min(...o.map(p => p[0])), Math.min(...o.map(p => p[1]))];
   h.max = [Math.max(...o.map(p => p[0])), Math.max(...o.map(p => p[1]))];
   h.way ??= [h.tee, h.cup];
-  if (h.climb || h.troughs || h.berms) h.baked = bakeLane(h);
+  // Worked out when somebody first asks for its ground: every course there is, on all islands, is made ready as the page loads (golfcourses.js), and only the ones here are played.
+  if (h.climb || h.troughs || h.berms) { let baked = null; Object.defineProperty(h, 'baked', { enumerable: true, configurable: true, get: () => baked ??= bakeLane(h) }); }
   return h;
 }
 const ease = t => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, t)))) / 2;

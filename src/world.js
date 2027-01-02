@@ -18,9 +18,9 @@ import { ease as easeLine, radii, crossing, graded, planed, lifted, spaced } fro
 import { RELAID, relay, follow, SPARED, SPANS, TOWERS_STAY, HIGHER, LEVELED } from './relaid.js';
 import { BRANDS, GRADES } from './makers.js';
 import { gradeOf } from './brands.js';
-await stage(0.02, 'Fetching the map');
+await stage(0.01, 'Fetching the map');
 const { default: MAP } = await import(MAPS[MAP_ID].file);
-await stage(0.05, 'Reading the land');
+await stage(0.025, 'Reading the land');
 
 export const HALF = MAP.size / 2;   // the world spans -HALF..HALF metres; +x is east, +z is south
 export const CREDIT = MAP.credit;
@@ -244,9 +244,10 @@ let gaps = [];
 export const setGaps = list => { gaps = list; };
 const gapAt = (x, z) => gaps.find(br => { const s = Math.sin(br.heading), c = Math.cos(br.heading), dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c; return u > br.hole[0] && u < br.hole[1] && Math.abs(dx * c - dz * s) < br.w / 2 + 1; });
 // Land made anew once everything the dice placed stands (plateaus.js): the grid of heights within `box` [x0, z0, x1, z1] by at(x, z, h); what comes up out of the water is dry.
-const RISEN = new Set();
+const RISEN = new Set(), RESHAPED = [];                    // and every box made anew since the trails were benched (benchAgain)
 export const wasSea = (x, z) => RISEN.has(Math.round((z + HALF) / CELL) * COLS + Math.round((x + HALF) / CELL));
 export function reshape([x0, z0, x1, z1], at) {
+  RESHAPED.push([x0, z0, x1, z1]);
   const to = v => Math.max(0, Math.min(COLS - 1, Math.round((v + HALF) / CELL)));
   for (let j = to(z0); j <= to(z1); j++) for (let i = to(x0); i <= to(x1); i++) {
     const k = j * COLS + i, x = i * CELL - HALF, z = j * CELL - HALF, was = DEM[k] / 10 * STEEPER, h = at(x, z, was); if (Math.abs(h - was) < 0.05) continue;
@@ -641,7 +642,7 @@ function padded(pads, x, z, h) {
   }
   return h + (y / sum - h) * most;
 }
-await stage(0.12, 'Shaping lumps and hollows');
+await stage(0.06, 'Shaping lumps and hollows');
 // ---- Lumps and hollows: a little made-up roughness on top of the real ground ----
 // rough says how lumpy the ground is at each spot (2 m cells, 0 to 255): woods a lot, singletrack
 // some, fire roads a little; tarmac, water and building plots not at all. Blurred so it fades in.
@@ -992,7 +993,7 @@ function benchLine(p) {
   p.bench = { pts, F, y, tip, bank, on, gaps, along: p.along && Uint8Array.from(from, i => p.along[Math.floor(i)] && p.along[Math.ceil(i)] ? 1 : 0) };
 }
 function benchIndex() {
-  benchSegs.clear(); benchTiles.clear();
+  benchSegs.clear(); benchTiles.clear(); RESHAPED.length = 0;
   for (const p of PATHS) {
     if (!p.bench || p.bench.paint) continue;
     const { pts, F, bank, on, along } = p.bench, n = on.length;
@@ -1029,10 +1030,15 @@ export function benchAgain(ways) {
   if (!benched) return;
   const stood = standing();
   for (const b of BERMS) b.others = b.crossed = null;         // what a banked corner knew of the treads beside it
+  const kept = new Map(benchTiles), theirs = () => { for (const [k, segs] of benchSegs) for (let i = 0; i < segs.length; i += 2) if (ways.has(segs[i])) { kept.delete(k); break; } };
+  theirs();                                                   // the squares no moved way reaches, before or after, are as they were
+  for (const [x0, z0, x1, z1] of RESHAPED) for (const k of kept.keys()) { const x = (Math.floor(k / 4096) - 512) * BENCH_TILE, z = (k % 4096 - 512) * BENCH_TILE, out = 2 * CELL; if (x + BENCH_TILE > x0 - out && x < x1 + out && z + BENCH_TILE > z0 - out && z < z1 + out) kept.delete(k); }   // and no land made anew either
   for (const p of ways) if (p.bench) benchLine(p);
-  meetLevel(ways); benchIndex();
+  meetLevel(ways); benchIndex(); theirs();
+  for (const [k, g] of kept) benchTiles.set(k, g);
   const gone = stood.map(([x, z, r, y, too]) => [x, z, r, y - height(x, z, false), too]).filter(p => Math.abs(p[3]) > 0.1);
-  if (gone.length) { PINS.push(...gone); benchTiles.clear(); }
+  PINS.push(...gone);
+  for (const [x, z, r] of gone) for (let i = Math.floor((x - r - PIN_OUT) / BENCH_TILE) - 1; i <= Math.floor((x + r + PIN_OUT) / BENCH_TILE); i++) for (let j = Math.floor((z - r - PIN_OUT) / BENCH_TILE) - 1; j <= Math.floor((z + r + PIN_OUT) / BENCH_TILE); j++) benchTiles.delete(benchKey(i, j));
 }
 function meetLevel(only = null) {
 
@@ -1064,11 +1070,12 @@ function meetLevel(only = null) {
 }
 // Where a step, a stair or the end of a bridge stood before the ways beside it were moved, the ground keeps its height: [x, z, radius, how far it had gone, on a tread too].
 const PINS = [], PIN_OUT = 4;
-function pinned(x, z, tread) {
+function pinned(x, z, tread, pins) {        // pins: the ones that reach this square (pinsBy)
   let sum = 0, all = 0;
-  for (const [px, pz, r, up, too] of PINS) { const d = Math.hypot(x - px, z - pz); if (d < r + PIN_OUT) { const w = ease(Math.min(1, (r + PIN_OUT - d) / PIN_OUT)) * (too ? 1 : 1 - tread); sum += w * up; all += w; } }
+  for (const [px, pz, r, up, too] of pins) { const d = Math.hypot(x - px, z - pz); if (d < r + PIN_OUT) { const w = ease(Math.min(1, (r + PIN_OUT - d) / PIN_OUT)) * (too ? 1 : 1 - tread); sum += w * up; all += w; } }
   return all ? sum / Math.max(1, all) : 0;
 }
+const pinsBy = (ti, tj) => PINS.filter(([x, z, r]) => x + r + PIN_OUT >= ti * BENCH_TILE && x - r - PIN_OUT <= (ti + 1) * BENCH_TILE && z + r + PIN_OUT >= tj * BENCH_TILE && z - r - PIN_OUT <= (tj + 1) * BENCH_TILE);
 function standing() {                          // [x, z, radius, height now, on a tread too]
   const at = (x, z, r, too) => [x, z, r, height(x, z, false), too], out = FLOORS.filter(f => f.k === 'hike' || f.k === 'tee').map(f => at(f.x, f.z, f.r ?? f.hd, false));
   for (const b of BRIDGES) if (b.style === 'foot') for (const [p, q] of [[b.a, b.b], [b.b, b.a]]) out.push(at(p[0] + (p[0] - q[0]) / b.len * 1.5, p[1] + (p[1] - q[1]) / b.len * 1.5, 1.5, true));
@@ -1076,19 +1083,23 @@ function standing() {                          // [x, z, radius, height now, on 
 }
 // What benching adds to the ground at each corner of a 32 m square's 1 m grid, in millimetres; made when first asked for.
 function benchTile(k, ti, tj) {
-  const segs = benchSegs.get(k) ?? (PINS.length ? [] : null), M = BENCH_TILE + 1;
+  const pins = PINS.length ? pinsBy(ti, tj) : PINS, segs = benchSegs.get(k) ?? (pins.length ? [] : null), M = BENCH_TILE + 1;
   if (!segs) { benchTiles.set(k, null); return null; }
   const out = new Int16Array(M * M);
   let any = false;
-  for (let cj = 0; cj < M; cj++) for (let ci = 0; ci < M; ci++) {
+  const pieces = segs.length / 2, AX = new Float64Array(pieces), AZ = new Float64Array(pieces), DX = new Float64Array(pieces), DZ = new Float64Array(pieces), row = new Int32Array(pieces);
+  for (let s = 0; s < pieces; s++) { const P = segs[2 * s].bench.pts, i = segs[2 * s + 1]; AX[s] = P[2 * i]; AZ[s] = P[2 * i + 1]; DX[s] = P[2 * i + 2] - AX[s]; DZ[s] = P[2 * i + 3] - AZ[s]; }
+  for (let cj = 0; cj < M; cj++) { let inRow = 0; for (let s = 0; s < pieces; s++) if (!(Math.abs(tj * BENCH_TILE + cj - AZ[s]) > BENCH_REACH + Math.abs(DZ[s]))) row[inRow++] = s;   // the pieces that can reach this row
+  for (let ci = 0; ci < M; ci++) {
     const x = ti * BENCH_TILE + ci, z = tj * BENCH_TILE + cj;
     // Each time a trail comes nearest it counts once, at that spot. (All its pieces within reach used to count alike, each held at its end nearest
     // here: the ground lay flat round every joint and dropped between, a step every 15 to 25 ft on every trail, 2026-12-29.)
     let top = 0, sum = 0, sumY = 0, was = null, had = -9, dWas = Infinity, w1 = 0, d1 = 0, y1 = 0, falling = false;
     const count = () => { if (!falling || w1 <= 0) return; const share = w1 / (Math.max(0, d1) + 0.3) ** 2; top = Math.max(top, w1); sum += share; sumY += share * y1; };   // by nearness to the tread's edge: on a tread the ground is that tread's own
-    for (let s = 0; s < segs.length; s += 2) {
-      const B = segs[s].bench, i = segs[s + 1], ax = B.pts[2 * i], az = B.pts[2 * i + 1], dx = B.pts[2 * i + 2] - ax, dz = B.pts[2 * i + 3] - az;
-      if (Math.abs(x - ax) > BENCH_REACH + Math.abs(dx) || Math.abs(z - az) > BENCH_REACH + Math.abs(dz)) continue;
+    for (let q = 0; q < inRow; q++) {
+      const s = row[q], ax = AX[s], dx = DX[s];
+      if (Math.abs(x - ax) > BENCH_REACH + Math.abs(dx)) continue;
+      const B = segs[2 * s].bench, i = segs[2 * s + 1], az = AZ[s], dz = DZ[s];
       const L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
       const ox = x - ax - dx * t, oz = z - az - dz * t, d = Math.hypot(ox, oz);
       if (B !== was || i !== had + 1) { count(); dWas = Infinity; falling = false; }
@@ -1102,15 +1113,16 @@ function benchTile(k, ti, tj) {
       y1 = B.y[i] + (B.y[i + 1] - B.y[i]) * t + side * (B.tip[i] + (B.tip[i + 1] - B.tip[i]) * t);
     }
     count();
-    if (!top) { if (PINS.length) { const up = pinned(x, z, 0); if (up) { out[cj * M + ci] = Math.round(up * 1000); any = true; } } continue; }
+    if (!top) { if (pins.length) { const up = pinned(x, z, 0, pins); if (up) { out[cj * M + ci] = Math.round(up * 1000); any = true; } } continue; }
     for (const [ax, az, bx, bz, r] of benchKeep) {
+      if (x < Math.min(ax, bx) - r - 3 || x > Math.max(ax, bx) + r + 3 || z < Math.min(az, bz) - r - 3 || z > Math.max(az, bz) + r + 3) continue;
       const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
       top *= 1 - ease(Math.max(0, Math.min(1, (r + 3 - Math.hypot(x - ax - dx * t, z - az - dz * t)) / 3)));
     }
     if (!top) continue;
-    out[cj * M + ci] = Math.max(-32000, Math.min(32000, Math.round((top * (sumY / sum - ground(x, z) - lumps(x, z)) + pinned(x, z, top)) * 1000)));
+    out[cj * M + ci] = Math.max(-32000, Math.min(32000, Math.round((top * (sumY / sum - ground(x, z) - lumps(x, z)) + pinned(x, z, top, pins)) * 1000)));
     any = true;
-  }
+  } }
   benchTiles.set(k, any ? out : null);
   return any ? out : null;
 }
@@ -1388,7 +1400,7 @@ export function onSkinny(x, z, margin = 0) {
   return null;
 }
 
-await stage(0.135, 'Growing the trees');
+await stage(0.068, 'Growing the trees');
 // ---- Trees: the Fells is thick mixed woods wherever it isn't water, path, meadow or building ----
 // [x, z, size, kind]: kind 0 is a pine, 1 a broadleaf. Most are ordinary; a few are giants.
 export const TREES = [];
@@ -1681,6 +1693,19 @@ function housesAt(x, z) {
 // If (x, z) is inside a tree, rock, log or building, returns [nx, nz, depth]: the direction out and
 // how far. up is how high the bike is off the ground: anything lower than that is cleared.
 export const boxed = b => BOXED.has(b);
+// The solid boxes by the 32 m square they reach into, in the order they were laid: every asking used to go through all the island has.
+const SOLID_TILE = 32, solidKey = (i, j) => (i + 4096) * 8192 + j + 4096;
+let solidTiles = new Map(), solidsIn = 0;              // and how many of SOLIDS are in it so far
+function solidsAt(x, z) {
+  for (; solidsIn < SOLIDS.length; solidsIn++) {
+    const o = SOLIDS[solidsIn];
+    for (let i = Math.floor((o.x - o.r) / SOLID_TILE); i <= Math.floor((o.x + o.r) / SOLID_TILE); i++) for (let j = Math.floor((o.z - o.r) / SOLID_TILE); j <= Math.floor((o.z + o.r) / SOLID_TILE); j++) {
+      const k = solidKey(i, j), list = solidTiles.get(k);
+      if (list) list.push(o); else solidTiles.set(k, [o]);
+    }
+  }
+  return solidTiles.get(solidKey(Math.floor(x / SOLID_TILE), Math.floor(z / SOLID_TILE))) ?? NONE;
+}
 const BOXED = new Set();                                // buildings of our own that are boxes among SOLIDS now, not one block
 export function blocked(x, z, up = 0, y, body = BIKE) {
   if (ROADS && (y ?? feet) !== null) { const rail = ROADS.wall(x, z, y ?? feet, body); if (rail) return rail; if (ROADS.deck(x, z, y ?? feet, null) !== null) return null; }   // up on one of Topmount's decks there is its rail and nothing else: what grows or stands is below
@@ -1705,8 +1730,8 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
     if (px > 0 && pz > 0) return px < pz ? [Math.sign(dx) || 1, 0, px] : [0, Math.sign(dz) || 1, pz];
   }
   // A lift station's hut, roof posts and walls, and the lifts' towers (layLifts): boxes turned with their line.
-  for (let i = 0; i < SOLIDS.length; i++) {
-    const o = SOLIDS[i], dx = x - o.x, dz = z - o.z;
+  for (const o of solidsAt(x, z)) {
+    const dx = x - o.x, dz = z - o.z;
     if (past?.boxes?.has(o)) continue;
     if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity || y >= o.top || y < o.foot - BELOW) continue;
     const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + body - Math.abs(u), pv = o.hw + body - Math.abs(v);
@@ -1892,7 +1917,7 @@ for (const p of PATHS) if (p.surface !== 'road') {
   }
 }
 
-await stage(0.19, 'Timing the sprints');
+await stage(0.095, 'Timing the sprints');
 // ---- Sprints: timed runs along real named trails. pts is a point every 4 m or so; par is in seconds. ----
 // Par comes from the physics: a rider flat out on the plain bike, along the trail's own climbs, descents and
 // surfaces, braking only for bends too tight to take at speed; then a sixth more, for lines and gates.
@@ -1913,10 +1938,11 @@ export function parFor(pts) {
   const seek = z => { while (at > 0 && d[at] > z) at--; while (at < n - 2 && d[at + 1] < z) at++; return at; };
   const line = { SURFACES, HALF: Infinity, blocked: () => null, surfaceAt: (x, z) => sf[seek(z)],
     height: (x, z) => { if (z <= 0) return h[0]; if (z >= d[n - 1]) return h[n - 1]; const i = seek(z); return h[i] + (h[i + 1] - h[i]) * (z - d[i]) / (d[i + 1] - d[i] || 1); } };
+  const slow = fast.map((_, i) => Math.min(...fast.slice(i, i + 6)));   // the tightest of the next few bends
   const b = createBike(0, 0, 0, line), DT = 1 / 20;
   let t = 0;
   while (b.z < d[n - 1] && t < 900) {
-    const i = seek(b.z), ahead = Math.min(...fast.slice(i, i + 6)), over = b.vz > ahead;
+    const i = seek(b.z), ahead = slow[i], over = b.vz > ahead;
     stepBike(b, { pedal: over ? 0 : 1, front: over ? 0.7 : 0, steer: 0 }, DT, line);
     t += DT;
   }
@@ -2263,7 +2289,7 @@ export const LITTER = [];
   }
 })();
 
-await stage(0.28, 'Planting blueberries and ferns');
+await stage(0.14, 'Planting blueberries and ferns');
 // ---- Plants (2026-12-18, Finn: "research local shrubs and plants and add more detail to the landscape") ----
 // What grows under and between the trees, after the Fells' own surveys (DCR's Middlesex Fells Resource
 // Management Plan; the mixed-oak forest community description): lowbush blueberry and huckleberry mats with
@@ -2291,9 +2317,11 @@ export const PLANTS = [];
   };
   const isWater = (x, z) => inside(x, z) && grid[cell(x, z)] >= WATER0;
   const boxes = WATERS.map(w => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (let i = 0; i < w.p.length; i += 2) { a = Math.min(a, w.p[i]); b = Math.max(b, w.p[i]); c = Math.min(c, w.p[i + 1]); d = Math.max(d, w.p[i + 1]); } return [a - 10, b + 10, c - 10, d + 10]; });
+  const boxesBy = new Map();                                  // the boxes that reach into each 64 m square
   const waterNear = (x, z, r) => {
-    let by = false;
-    for (let i = 0; i < boxes.length && !by; i++) { const b = boxes[i]; by = x > b[0] && x < b[1] && z > b[2] && z < b[3]; }
+    const k = tile(x, z); let list = boxesBy.get(k), by = false;
+    if (!list) { const X = Math.floor(x / 64) * 64, Z = Math.floor(z / 64) * 64; boxesBy.set(k, list = boxes.filter(b => X < b[1] && X + 64 > b[0] && Z < b[3] && Z + 64 > b[2])); }
+    for (let i = 0; i < list.length && !by; i++) { const b = list[i]; by = x > b[0] && x < b[1] && z > b[2] && z < b[3]; }
     if (!by) return false;
     for (let a = 0; a < 8; a++) if (isWater(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) return true;
     return false;
@@ -2381,7 +2409,7 @@ export const PLANTS = [];
 })();
 
 
-await stage(0.4, 'Dropping trees across the trails');
+await stage(0.2, 'Dropping trees across the trails');
 // ---- Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall to saw out, mud holes to armour with
 // stone, and spots to dig a jump. Placed last, with their own dice, so nothing before them moves. What has been
 // done is kept in the save (trailwork.js) and put back with clearDeadfall, armourMud and digJump. None of it
@@ -2642,7 +2670,7 @@ export function poolAt(x, z) {
   }
 })();
 
-await stage(0.43, 'Lighting the framebuilder\'s torch');
+await stage(0.215, 'Lighting the framebuilder\'s torch');
 // ---- The framebuilder (Finn, 2026-12-19: "a metalworking shop that specifically does the frame bending ... adding disc
 // brake mount posts to old 90s mountain bikes"): a steel-clad shed at the edge of town, its door to the street. It cold-sets
 // steel rear ends, brazes disc tabs on, and moves brake posts up for 650b wheels (workshop.js). It is placed last, after
@@ -2769,7 +2797,7 @@ await (async () => {
   const top = SUMMITS[0];
   if (top && (at = ring(top.x, top.z, 4, 20, 3))) put(ICED[1], ...at, 'on the highest summit');
 
-  await stage(0.45, 'Hiding the bling');
+  await stage(0.225, 'Hiding the bling');
   // The grill: in the deepest woods, as far from any path as the map goes (but no more than 110 m; it has to be found).
   // nearestPath over every path point at every grid spot took half the load (2.5-8 s), so the path points go in 20 m
   // cells and only the cells near enough are looked at: the same distance to the same point, so the same spot.
@@ -3071,8 +3099,8 @@ export let BAR = null;   // { name, x, z: at the door, door, face, side, box, at
 // avoid: [[x, z, r]] the places to play (venues.js), kept r metres out of the building and its yard.
 export function findBar(avoid = []) {
   const { own: barOwn, w: W = 8, d: D = 5.5, ...barLook } = PLACES.barOwn ?? {}, YARD = 14, HALFW = 7.5, town = BUILDINGS.slice(0, 4), [cx, cz] = PLACES.barNear ?? [town.reduce((s, b) => s + b.x, 0) / town.length, town.reduce((s, b) => s + b.z, 0) / town.length];
-  const edge = (x, z) => {
-    let best = [Infinity, 0, 0];
+  const edge = (x, z, most = Infinity) => {             // most: nothing farther than this is looked for
+    let best = [most, 0, 0];
     for (const p of PATHS) {
       if (boxGap(p, x, z) - p.half >= best[0]) continue;
       const q = p.pts;
@@ -3117,7 +3145,7 @@ export function findBar(avoid = []) {
     lo = Infinity; hi = -Infinity;
     for (let v = -D - 1; v <= YARD; v += 1) for (let u = -HALFW; u <= HALFW; u += 1) {
       const [px, pz] = at(u, v);
-      if (!dry(px, pz) || edge(px, pz)[0] < 1 || !clear(px, pz) || !clearOf(px, pz)) return null;
+      if (!dry(px, pz) || edge(px, pz, 1)[0] < 1 || !clear(px, pz) || !clearOf(px, pz)) return null;
       if (BUILDINGS.some(b => Math.abs(b.x - px) < b.w / 2 + 3 && Math.abs(b.z - pz) < b.d / 2 + 3)) return null;
       const h = height(px, pz); lo = Math.min(lo, h); hi = Math.max(hi, h);
       if (hi - lo > 2) return null;
@@ -3446,7 +3474,7 @@ export function ownSolids(b, x, z, a, list) {
   for (const o of list) addSolid(x + o.x * c + o.z * s, z - o.x * s + o.z * c, s, c, o.w / 2, o.d / 2, o.low, o.top);
 }
 export const solidsBy = (x, z, r) => SOLIDS.filter(o => Math.abs((x - o.x) * o.ux + (z - o.z) * o.uz) < o.hd + r && Math.abs((x - o.x) * o.uz - (z - o.z) * o.ux) < o.hw + r);   // the ones within r of a place (grindspots.js)
-export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)
+export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) { SOLIDS.splice(i, 1); solidTiles = new Map(); solidsIn = 0; } }   // one taken away again (liftlines.js: a lift's tower)
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
 // Takes the trees standing where `where(x, z)` says out of TREES and out of the bike's collision buckets.
@@ -4011,9 +4039,14 @@ let footLaid = false;
 // trail): trees, bushes, plants, rocks, logs and roots, from the lists that are drawn and from the bike's collision squares.
 function clearLines(lines) {
   if (!lines.length) return;
-  const squares = new Set();                           // the collision squares within reach of a line: nothing else is looked at twice
-  for (const [ax, az, bx, bz, r] of lines) for (let x = Math.min(ax, bx) - r - 3; x <= Math.max(ax, bx) + r + 3 + BUCKET; x += BUCKET) for (let z = Math.min(az, bz) - r - 3; z <= Math.max(az, bz) + r + 3 + BUCKET; z += BUCKET) squares.add(bucket(x, z));
-  const near = (x, z, more = 0) => squares.has(bucket(x, z)) && lines.some(([ax, az, bx, bz, r]) => {
+  const squares = new Map();                           // the collision squares within reach of a line, and which lines: nothing else is looked at twice
+  const box = [Infinity, Infinity, -Infinity, -Infinity];   // round all of it: nearly every tree on the island is outside
+  for (const line of lines) {
+    const [ax, az, bx, bz, r] = line, x0 = Math.min(ax, bx) - r - 3, z0 = Math.min(az, bz) - r - 3, x1 = Math.max(ax, bx) + r + 3 + BUCKET, z1 = Math.max(az, bz) + r + 3 + BUCKET;
+    box[0] = Math.min(box[0], x0 - BUCKET); box[1] = Math.min(box[1], z0 - BUCKET); box[2] = Math.max(box[2], x1 + BUCKET); box[3] = Math.max(box[3], z1 + BUCKET);
+    for (let x = x0; x <= x1; x += BUCKET) for (let z = z0; z <= z1; z += BUCKET) { const k = bucket(x, z), by = squares.get(k); if (!by) squares.set(k, [line]); else if (by.at(-1) !== line) by.push(line); }
+  }
+  const near = (x, z, more = 0) => x > box[0] && x < box[2] && z > box[1] && z < box[3] && squares.has(bucket(x, z)) && (more > 3 ? lines : squares.get(bucket(x, z))).some(([ax, az, bx, bz, r]) => {
     const by = r + more;
     if (x < Math.min(ax, bx) - by || x > Math.max(ax, bx) + by || z < Math.min(az, bz) - by || z > Math.max(az, bz) + by) return false;
     const len = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / len, uz = (bz - az) / len, t = Math.max(0, Math.min(len, (x - ax) * ux + (z - az) * uz));
@@ -4023,8 +4056,8 @@ function clearLines(lines) {
   for (const list of [BUSHES, PLANTS, ROCKS, LOGS]) for (let i = list.length; i--;) if (near(list[i][0], list[i][1], list === ROCKS ? list[i][2] : 0)) list.splice(i, 1);
   for (let i = ROOTS.length; i--;) if (near((ROOTS[i][0] + ROOTS[i][2]) / 2, (ROOTS[i][1] + ROOTS[i][3]) / 2)) ROOTS.splice(i, 1);
   const out = s => s[3] !== Infinity && near(s[0], s[1], s[2]);
-  for (const map of [buckets, rideBuckets, bumps]) for (const k of squares) { const list = map.get(k); if (list && list.some(out)) map.set(k, list.filter(s => !out(s))); }
-  for (const k of squares) { const list = roots.get(k); if (list) roots.set(k, list.filter(q => !near((q[0] + q[2]) / 2, (q[1] + q[3]) / 2))); }
+  for (const map of [buckets, rideBuckets, bumps]) for (const k of squares.keys()) { const list = map.get(k); if (list && list.some(out)) map.set(k, list.filter(s => !out(s))); }
+  for (const k of squares.keys()) { const list = roots.get(k); if (list) roots.set(k, list.filter(q => !near((q[0] + q[2]) / 2, (q[1] + q[3]) / 2))); }
 }
 
 // Late trails (Finn, 2026-12-21, from the audit of Four Winds: the Kasumi Chair set you down 84 m up with only the gravel road to
@@ -4734,7 +4767,7 @@ export function addFills({ jumps = [], berms = [], skinnies = [], sprints = [], 
     SIGHTS.push(s);
   }
   // No bush in front of what there is to see: clear round it, and a strip toward the trail.
-  const hides = (x, z) => sights.some(s => { const dx = x - s.x, dz = z - s.z, f = dx * Math.sin(s.a) + dz * Math.cos(s.a), c = Math.abs(dx * Math.cos(s.a) - dz * Math.sin(s.a)); return Math.hypot(dx, dz) < 2.5 || (f > 0 && f < 6 && c < 1.8); });
+  const hides = (x, z) => sights.some(s => { const dx = x - s.x, dz = z - s.z; if (Math.abs(dx) > 7 || Math.abs(dz) > 7) return false; const f = dx * Math.sin(s.a) + dz * Math.cos(s.a), c = Math.abs(dx * Math.cos(s.a) - dz * Math.sin(s.a)); return Math.hypot(dx, dz) < 2.5 || (f > 0 && f < 6 && c < 1.8); });
   for (const list of [BUSHES, PLANTS]) for (let i = list.length; i--;) if (hides(list[i][0], list[i][1])) list.splice(i, 1);
 }
 // The jumps down The Big Ring's trails, spaced (Finn, 2026-12-29: "you just often are cooking down a trail and get air into the next jump"). Last thing of
@@ -4805,7 +4838,7 @@ export function carveRock(lines) {
     const beside = pts.map(([x, z]) => others.filter(p => boxGap(p, x, z) < 21 && lineGap(p, x, z) - p.half < 20));
     // (only the pieces of them that can count for ground within REACH of that point: all of a long road, asked at every metre, is slow)
     const parts = beside.map((list, i) => list.map(p => { const q = p.pts, segs = []; for (let k = 0; k < q.length - 2; k += 2) { const piece = { pts: [q[k], q[k + 1], q[k + 2], q[k + 3]] }; if (lineGap(piece, ...pts[i]) < p.half + 27) segs.push(piece); } return [segs, p.half]; }));
-    const room = (i, x, z) => { let g = 3; for (const [segs, h] of parts[i]) for (const q of segs) g = Math.min(g, lineGap(q, x, z) - h - 0.3); return ease(Math.max(0, g) / 3); };
+    const room = (i, x, z) => { let g = 3; for (const [segs, h] of parts[i]) for (const q of segs) { const [ax, az, bx, bz] = q.pts, far = 3.4 + h; if (x < Math.min(ax, bx) - far || x > Math.max(ax, bx) + far || z < Math.min(az, bz) - far || z > Math.max(az, bz) + far) continue; g = Math.min(g, lineGap(q, x, z) - h - 0.3); } return ease(Math.max(0, g) / 3); };
     // Its bends, each a berm on the outside; `up` is how high the rock stands outside each point, by side.
     const berms = [], up = [new Float32Array(n), new Float32Array(n)];
     for (let i = 0; i < n;) {

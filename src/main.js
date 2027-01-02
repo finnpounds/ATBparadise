@@ -353,18 +353,22 @@ import { wholeSet, works } from './goeson.js';
 layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
+await stage(0.37, 'Raking the trails');
 world.openTrails(trailKeep(), trailStill());   // every tread wider and the sharp corners opened out, held off everything there is (world.js, trailkeep.js)
 world.benchTrails(venues.rangeGround());   // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
 layPlateaus(world);       // High Flange's plateaus, lakes and pools come up, before the lift that stands on one (plateaus.js)
+await stage(0.42, 'Hanging the chairlifts');
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
 world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);   // and a level stand under each disc golf tee and basket, and each sight, left on a slope
+await stage(0.48, 'Laying the rails');
 layRail(STATION, true);   // and the Loop Line's railway, out from Hollis Central to each halt on viaducts and through tunnels (railway.js): solid piers, the trees under it gone
 const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));   // where the horses and cows graze, found before the motels and the clubs so they stay where they were
 layMotels(HERDS);         // an inn by every town and motels out along the roads (motels.js), clear of everything there is
 layClubs(HERDS);          // then the disc shop and the shooting club, clear of all of it (clubs.js)
 venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
+await stage(0.53, 'Opening up the views');
 openViews(golfKeep());    // and each summit's best view is opened: the trees in its way thinned and a bench set facing it (viewpoints.js)
 layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, clear of everything above (paintball.js)
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
@@ -384,6 +388,7 @@ world.sprintsOffLifts();  // and a sprint that started in a lift's station start
 layRailbike(world);      // the old quarry railway's way through the woods is cleared (railbike.js)
 layMetro();              // Wrenchberg's underground: its stations' ways down, and its lines (metro.js)
 layMachines();           // and what can be stopped and mended there, with the places to work at (machines.js)
+await stage(0.58, 'Filling in the towns');
 layTowns({ clock: !repairs.on(state) });   // The Big Ring's towns filled in: brick blocks, sidewalks, a square (towns.js)
 layMainStreet();         // the counters along its streets (mainstreet.js)
 world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
@@ -405,6 +410,7 @@ if (BARE && MAP_ID === 'wheelhouse') layMeadow(world);         // the meadow Bo 
 if (!SECOND || IN_STORY) layHorsePlaces(world);   // then the places only a horse gets up, beside the fields the horses graze in (horsecourse.js)
 if (!SECOND || IN_STORY) layHikes(world);   // and then the footpaths, stairs and boardwalks through the country between the trails (hikes.js)
 layBoxes();              // and last of all what there is to find goes into boxes at the places you ride to (boxspots.js)
+await stage(0.63, 'Paving the high roads');
 layTopRoads(world);      // the roads round Topmount, over and under each other (toproads.js): last of all, for they grade the ground they lie on
 layHobbyTowns(world);    // but for High Flange's three hobby towns, on ground all of that left empty, in every game there is (hobbyTowns.js)
 if (!SECOND || BARE) layHalfStep(world);   // and Old Chainstay's town square, on the empty ground by its station (halfstep.js); the told stories were written without it
@@ -435,6 +441,7 @@ layStations(world, STATION, SECOND && !BARE);   // and each island's railway goe
 if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
 layLogGrinds();          // and every log bridge can be ground along: the logs beside the trails, the timber bridges' rails (grindspots.js)
 const TROD = [...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...centerWays(), ...topWays(), ...modernWays(), ...gardenWays(), ...(!SECOND || BARE ? stripWays() : [])];   // the lines drawn as trodden that are no paths of the map's
+await stage(0.69, 'Sweeping up');
 tidyLand(TROD);          // and no trail is left painted down the rock under a bridge, nor a tree on a cliff (boardwalks.js)
 layLimbs();              // and the branches that hang into the trails, where the trails lie now (ownTrail.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
