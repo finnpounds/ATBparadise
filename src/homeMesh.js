@@ -61,7 +61,7 @@ export const MODES = { dark: null, lit: [1, 0.56, 0.2], green: [0.1, 1, 0.26], c
 
 export class Kit {
   constructor(seed = 1, flip = false) {
-    this.r = dice(seed); this.P = []; this.C = []; this.P2 = []; this.C2 = []; this.S = []; this.L = [];
+    this.r = dice(seed); this.P = []; this.C = []; this.P2 = []; this.C2 = []; this.S = []; this.L = []; this.boards = [];
     this.m = new THREE.Matrix4(); if (flip) this.m.makeScale(-1, 1, 1);
     this.flip = flip; this.sources = []; this.windows = []; this.marks = []; this.doors = [];
   }
@@ -123,6 +123,7 @@ export class Kit {
         const m = Math.max(1, Math.ceil((r0 - l0) / seg - 0.2)), base = typeof c === 'function' ? c(a) : c;           // a wall can change colour part way up
         for (let i = 0; i < m; i++) {
           const L = t => l0 + (r0 - l0) * t, U = t => l1 + (r1 - l1) * t, s = i / m, e = (i + 1) / m, q = rgb(base, (k === 0 ? low : 1) * (1 + (this.r() - 0.5) * 2 * mix));
+          this.boards.push(this.P.length / 9, this.P.length / 9 + 1);                // these stay however far off the house is (coarse.js)
           this.quad([L(s), a, lip], [L(e), a, lip], [U(e), b + tuck, 0.001], [U(s), b + tuck, 0.001], q);
           this.under(() => this.quad([L(s), a, 0], [L(e), a, 0], [L(e), a, lip], [L(s), a, lip], rgb(q, 0.62)));
         }
@@ -343,6 +344,7 @@ export class Kit {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('glow', new THREE.BufferAttribute(glow, 3, true));
+    geo.userData.boards = new Uint8Array(n / 3); for (const t of this.boards) geo.userData.boards[t] = 1;
     const mesh = new THREE.Mesh(geo, walls()), g = new THREE.Group(); mesh.castShadow = cast; mesh.receiveShadow = true; g.add(mesh); g.userData.doors = this.doors;
     mesh.onBeforeShadow = () => { geo.drawRange.count = solid; }; mesh.onAfterShadow = () => { geo.drawRange.count = Infinity; };
     if (this.windows.some(w => w.src[0]?.to > w.src[0]?.from)) {

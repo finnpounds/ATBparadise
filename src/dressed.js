@@ -11,6 +11,7 @@ import { MAP_ID, MAPS, SECOND, STORY_ID } from './maps.js';
 import { MOTELS } from './motels.js';
 import { CLUB } from './clubs.js';
 import { Kit, rgb, dice, IRON, bench } from './homeMesh.js';
+import { lightenHouse } from './coarse.js';
 import { PAINT, ROOFS, CURTAINS, THINGS, bush, bed, dormer, portico } from './townhouses.js';
 
 export const ISLANDS = new Set(['bridges', 'fellsisland', 'wheelhouse', 'fourwinds', 'paradise', 'ridgegap', 'tutorial', 'driftless', 'highland', 'redwood', 'volcano', 'fattire', 'strade']);
@@ -486,7 +487,7 @@ export function buildDressed({ height, mirror }) {
     const g = k.build(), yaw = Math.atan2(f[0], f[1]);
     g.position.set(b.x, y, b.z); g.rotation.y = yaw; g.updateMatrixWorld(true); g.traverse(q => q.layers.enable(mirror));
     if (k.board) names.push({ ...k.board, g });
-    all.push({ g, b, y, snow: -1, night: -1 }); group.add(g);
+    all.push({ g, b, y, snow: -1, night: -1 }); group.add(lightenHouse(g));
   }
   // Far off: a box and a roof each, as they always were, for whichever is not drawn whole.
   const plain = (geo, m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true }), all.length)) => { m.frustumCulled = false; m.count = 0; m.layers.enable(mirror); group.add(m); return m; };

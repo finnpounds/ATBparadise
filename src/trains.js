@@ -5,6 +5,7 @@
 // sped up (hold ✕ / Space to hurry it, ◯ / Esc to be there), the camera free to circle it as on a lift. The bike rides in the
 // luggage end; you are set down at the halt with it. main.js's `railFrame` while riding.
 import * as THREE from '../vendor/three.module.js';
+import { inSquares } from './shadows.js';
 import { RAIL, along, legs, shuttle, SPEED, PLATFORM, HOUSE, FOOT } from './railway.js';
 import * as world from './world.js';
 import { hollis, halt, hasLook, ribs } from './loopMesh.js';
@@ -144,7 +145,7 @@ export function trainMesh(rack, open = false) {
 export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, stopped = () => false, seat = () => {}, carry = () => {} }) {
   if (!RAIL.lines.length) return { on: () => false, frame() {}, start() {}, step() {}, stage() {}, abandon() {}, legs: () => [] };
   const meshes = [];
-  for (const l of RAIL.lines) { const m = new THREE.Mesh(boxes(lineBoxes(l)), mat); m.castShadow = m.receiveShadow = true; meshes.push(m); }
+  for (const l of RAIL.lines) { const m = new THREE.Mesh(boxes(lineBoxes(l)), mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; meshes.push(...inSquares(m)); }
   const houses = [hollis(world, RAIL.hub, RAIL.lines), ...RAIL.lines.filter(hasLook).map(l => halt(world, l, { along, PLATFORM }))]; meshes.push(...houses);
   for (const m of meshes) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
   const trains = RAIL.lines.map(l => { const t = trainMesh(l.rack); scene.add(t); return t; });
