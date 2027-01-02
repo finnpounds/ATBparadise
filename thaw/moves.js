@@ -109,18 +109,27 @@ function sail(p, w, dt, G, lift) {
   p.lift += (lift - p.lift) * Math.min(1, 2 * dt); const c = Math.cos(p.dip) * p.s; p.vx = Math.sin(p.heading) * c; p.vz = Math.cos(p.heading) * c; p.vy = Math.sin(p.dip) * p.s + p.lift;
   if (p.asked < RUN.early) { p.air = null; p.jumps = 1; jump(p, RUN.second, 2); p.tuckT = 0.42; }                                                                         // out of it with a flip, speed kept
 }
-// Reeled in to where it caught; let go, or get there, and it flings you on the way you are looking.
+// Reeled in to where it caught; let go, or get there, and it flings you on the way you are looking. Wings and canopy stay open through it (Finn, 2027-01-02: "stay in it so you can move around the map like that").
 function hooked(p, w, dt) {
-  const h = p.hook, dx = h.x - p.x, dy = h.y - p.y - 1, dz = h.z - p.z, d = Math.hypot(dx, dy, dz) || 1; h.t += dt;
+  const h = p.hook, dx = h.x - p.x, dy = h.y - p.y - 1, dz = h.z - p.z, d = Math.hypot(dx, dy, dz) || 1, G = p.air === 'wing' ? WING : p.air ? CANOPY : null; h.t += dt; h.most ??= Math.max(HOOK.most, G ? Math.hypot(p.vx, p.vy, p.vz) : 0);
   const loose = there => {
     p.hook = null; const f = w.ahead, fl = Math.hypot(f[0], f[2]) || 1, v = Math.hypot(p.vx, p.vz), k = Math.min(1, h.t / 0.35) * kit.fling, on = v > 1 ? (p.vx * f[0] + p.vz * f[2]) / fl / v : 1, go = Math.max(HOOK.least, v + HOOK.fling) * k, gx = f[0] / fl, gz = f[2] / fl, mixIn = on > -0.2 ? 0.7 : 0.25;
-    const ux = v > 1 ? p.vx / v : gx, uz = v > 1 ? p.vz / v : gz, nx = ux * (1 - mixIn) + gx * mixIn, nz = uz * (1 - mixIn) + gz * mixIn, nl = Math.hypot(nx, nz) || 1; p.vx = nx / nl * Math.max(go, v); p.vz = nz / nl * Math.max(go, v); p.vy = Math.max(p.vy * 0.55, 0) + HOOK.up + (there ? 4.5 : 0); p.jumps = 1; p.off = 1; p.fuel = Math.max(p.fuel, 0.5); say(p, 'loose', { there });
+    const ux = v > 1 ? p.vx / v : gx, uz = v > 1 ? p.vz / v : gz, nx = ux * (1 - mixIn) + gx * mixIn, nz = uz * (1 - mixIn) + gz * mixIn, nl = Math.hypot(nx, nz) || 1; p.vx = nx / nl * Math.max(go, v); p.vz = nz / nl * Math.max(go, v); p.vy = Math.max(p.vy * 0.55, 0) + HOOK.up + (there ? 4.5 : 0); if (p.air) { const l = Math.hypot(p.vx, p.vz); p.s = Math.min(Math.hypot(l, p.vy), G.dive); p.dip = Math.atan2(p.vy, l); p.heading = Math.atan2(p.vx, p.vz); p.lift = 0; p.flung = 1.2; } p.jumps = 1; p.off = 1; if (!p.gait) p.fuel = Math.max(p.fuel, 0.5); say(p, 'loose', { there });
   };
-  if (p.asked < RUN.early) { loose(false); p.asked = 9; p.tuckT = 0.42; return; } if (!w.hook && h.t > 0.12) return loose(false); if (d < 3 || h.t > 3) { if (h.rail) { const q = railNear(h.x, h.y, h.z, 3); p.hook = null; if (q) { const [, , , tx, , tz] = railAt(q.r, q.s), v = p.vx * tx + p.vz * tz; p.rail = { r: q.r, s: q.s, dir: Math.abs(v) > 2 ? Math.sign(v) : Math.sign(w.ahead[0] * tx + w.ahead[2] * tz) || 1, v: clamp(Math.hypot(p.vx, p.vz), GRIND.slow, GRIND.most), t: 0 }; p.jumps = 0; say(p, 'rail'); return; } } return loose(true); }
+  if (p.asked < RUN.early) { p.air = null; loose(false); p.asked = 9; p.tuckT = 0.42; return; } if (!w.hook && h.t > 0.12) return loose(false); if (d < (p.air ? 7 : p.gait ? 4 : 3) || h.t > (p.air ? 4 : 3)) { if (h.rail && !p.air) { const q = railNear(h.x, h.y, h.z, 3); p.hook = null; if (q) { const [, , , tx, , tz] = railAt(q.r, q.s), v = p.vx * tx + p.vz * tz; p.rail = { r: q.r, s: q.s, dir: Math.abs(v) > 2 ? Math.sign(v) : Math.sign(w.ahead[0] * tx + w.ahead[2] * tz) || 1, v: clamp(Math.hypot(p.vx, p.vz), GRIND.slow, GRIND.most), t: 0 }; p.jumps = 0; say(p, 'rail'); return; } } return loose(true); }
   p.vx += (dx / d * HOOK.pull + w.dx * w.m * 18) * dt; p.vy += (dy / d * HOOK.pull - 6) * dt; p.vz += (dz / d * HOOK.pull + w.dz * w.m * 18) * dt;
-  const v = Math.hypot(p.vx, p.vy, p.vz); if (v > HOOK.most) { const k = HOOK.most / v; p.vx *= k; p.vy *= k; p.vz *= k; }
+  const v = Math.hypot(p.vx, p.vy, p.vz); if (v > h.most) { const k = h.most / v; p.vx *= k; p.vy *= k; p.vz *= k; }
   const toward = (p.vx * dx + p.vy * dy + p.vz * dz) / d, k = Math.min(1, 3 * dt); p.vx += (dx / d * toward - p.vx) * k; p.vy += (dy / d * toward - p.vy) * k; p.vz += (dz / d * toward - p.vz) * k;    // the swing goes out of it
+  if (p.air) { p.bank -= p.bank * Math.min(1, 4 * dt); p.dip += (Math.atan2(p.vy, Math.hypot(p.vx, p.vz)) - p.dip) * Math.min(1, 8 * dt); }
   p.heading = wrap(p.heading + clamp(wrap(Math.atan2(dx, dz) - p.heading), -12 * dt, 12 * dt)); if (p.grounded || p.swim) { p.grounded = p.swim = false; p.y += 0.05; p.vy = Math.max(p.vy, 3); }
+}
+// The hook from the saddle: the horse comes too. Once it lets go, robots/lib/horse.js has it again, in the air with its flips to come.
+export function pullHorse(h, w, dt) {
+  h.events.length = 0; h.asked = w.jump && !h.held ? 0 : h.asked + dt; h.held = !!w.jump; const out = h.asked < RUN.early, x0 = h.x, z0 = h.z;
+  Object.assign(h, { wall: null, rail: null, railOff: 0, grounded: false, water: false, skim: false, stomp: false, glide: false, drift: false, rear: 0, flip: 0, flipT: 0, slip: 0, boost: 0 }); h.lean *= Math.exp(-7 * dt); hooked(h, w, dt); h.grounded = false;
+  h.x += h.vx * dt; h.z += h.vz * dt; h.y += h.vy * dt; pushOut(h, 0.6, h.y + 0.5, h.y + 1.7); wall(h, x0, z0, 0.7); if (h.vy > 0 && blocked(h.x, h.z, h.y + 1.7, h.y + 2.7, 0) && !blocked(h.x, h.z, h.y + 0.5, h.y + 1.5, 0)) h.vy = 0;
+  const g = Math.max(groundAt(h.x, h.z, h.y, 0.5), -0.3); if (h.y < g) { h.y = g; h.vy = Math.max(h.vy, 0); } h.speed = Math.hypot(h.vx, h.vz); h.gait = 'gallop'; h.stride += h.speed / 5.8 * 0.5 * dt;
+  if (!h.hook) { h.jumps = 1; h.hopped = true; h.off = 0.2; h.wasWall = null; if (out) h.held = false; }                          // jumped out of it: the flip follows at once
 }
 // Push something round out of what it is in. Returns how hard it was stopped.
 export function pushOut(p, body, y0, y1) {
@@ -135,7 +144,8 @@ function go(p, dt) {
   const x0 = p.x, z0 = p.z, was = p.grounded; if (was && p.rides) { p.x += p.rides.vx * dt; p.z += p.rides.vz * dt; p.y = p.rides.y1; } p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt;
   let hit = pushOut(p, BODY, p.y + 0.45, p.y + TALL); const gone = Math.hypot(p.x - x0, p.z - z0); hit = Math.max(hit, wall(p, x0, z0, was ? 0.05 + 1.35 * gone : 0.35));
   if (p.vy > 0 && blocked(p.x, p.z, p.y + 1.5, p.y + TALL + 0.1, 0) && !blocked(p.x, p.z, p.y + 0.45, p.y + 1.2, 0)) p.vy = 0;
-  if (p.air === 'wing' && hit > 14) { p.air = null; p.vy = 4; say(p, 'bonk', { hard: hit }); }
+  p.flung = Math.max(0, (p.flung ?? 0) - dt); if (p.air === 'wing' && hit > 14 && (p.hook || p.flung)) p.dip = Math.max(p.dip, 1.1);   // just off the hook: up the wall it caught on and over, not into it
+  else if (p.air === 'wing' && hit > 14) { p.air = null; p.vy = 4; say(p, 'bonk', { hard: hit }); }
   const g = groundAt(p.x, p.z, p.y, was ? 0.5 : 0.35), rides = on.what;
   if (!p.swim && p.y < -0.9 && g < -1.1 && p.vy <= 0 && !p.hook) { const hard = -p.vy; Object.assign(p, { swim: true, grounded: false, air: null, jumps: 0, tuckT: 0, dash: 0, sprint: false, jet: false }); p.vy = Math.max(p.vy, -5); say(p, 'splash', { hard }); }
   if (p.swim) { if (g > -0.95) { p.swim = false; p.y = Math.max(p.y, g); } else return; }
@@ -186,6 +196,6 @@ const still = { sx: 0, sy: 0, power: -1, side: 0, loose: false, swap: false, loo
 export function restPlane(s, dt) { if (s.on && s.v < 0.2) return; s.mode = 'hover'; stepPlane(s, still, dt); }     // nobody on it: down it comes, and waits
 // Where the hook would catch, looking along (dx, dy, dz) from the eye: something to pull on, or null.
 export function hookSpot(ex, ey, ez, dx, dy, dz, p) {
-  const R = HOOK.reach * kit.reach, near = Math.max(0, (p.x - ex) * dx + (p.y + 1.3 - ey) * dy + (p.z - ez) * dz) + 1.5, ox = ex + dx * near, oy = ey + dy * near, oz = ez + dz * near, d = cast(ox, oy, oz, dx, dy, dz, R, 0.8); if (d >= R) return null; const y = oy + dy * d;
+  const R = HOOK.reach * kit.reach * (p.air ? 1.5 : 1), near = Math.max(0, (p.x - ex) * dx + (p.y + 1.3 - ey) * dy + (p.z - ez) * dz) + 1.5, ox = ex + dx * near, oy = ey + dy * near, oz = ez + dz * near, d = cast(ox, oy, oz, dx, dy, dz, R, 0.8); if (d >= R) return null; const y = oy + dy * d;
   return y < 0.2 && inWater(ox + dx * d, oz + dz * d) ? null : { x: ox + dx * d, y, z: oz + dz * d, d };
 }

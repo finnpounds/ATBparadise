@@ -5,7 +5,7 @@ const KEYS = { horse: ['KeyH'], plane: ['KeyG'], skiff: ['KeyJ'], next: ['KeyR',
 for (let n = 1; n < 10; n++) KEYS[`g${n}`] = [`Digit${n}`]; Object.assign(KEYS, { g10: ['Digit0'], g11: ['Minus'], g12: ['Equal'], ability: ['KeyV', 'KeyT'], skills: ['KeyK'] });
 const PAD = { aim: [6], horse: [14], plane: [15], skiff: [12], prev: [13], talk: [2], pause: [9], ability: [11], skills: [8, 17] };   // 11 R3, 17 the touchpad
 const ASKS = { foot: { jump: [['Space'], [0]], glide: [['KeyF', 'KeyC'], [1]], hook: [['KeyQ'], [4]], dash: [SHIFT, [2]], run: [[], [10]], next: [[], [3, 5]] },
-  horse: { jump: [['Space'], [0]], glide: [['KeyQ'], [5]], run: [SHIFT, []], gallop: [[], [4, 10]], move: [['KeyF'], [2]], stomp: [['KeyC'], [1]], next: [[], [3]] },
+  horse: { jump: [['Space'], [0]], glide: [['KeyX'], [5]], hook: [['KeyQ'], [4]], run: [SHIFT, []], gallop: [[], [10]], move: [['KeyF'], [2]], stomp: [['KeyC'], [1]], next: [[], [3]] },
   skiff: { jump: [['Space'], [0, 5]], glide: [[...SHIFT, 'KeyF'], [1, 4]], next: [[], [3]] },
   // Best Day Ever's plane, but R2 has to shoot, so R1 and L1 are its engine (as they are there with something to shoot up), and swing its nose while the stick is free.
   plane: { jump: [['Space'], [5]], glide: [SHIFT, [4]], loose: [['KeyF'], [0]], swap: [['KeyX'], [1]], left: [['KeyQ'], []], right: [['KeyE'], []], next: [[], [3]] } };
