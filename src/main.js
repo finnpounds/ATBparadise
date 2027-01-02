@@ -70,7 +70,8 @@ import { awake } from './soundwake.js';
 import { owns, state, save, freeze, conditions, take, dayTurnedOn } from './game.js';
 import { start as cloudStart } from './cloud.js';
 import { toMenu } from './menu.js';
-import { landed as trickLanded, tick as lineTick } from './tricklist.js';
+import { landed as trickLanded, tick as lineTick, which as trickOf, TRICKS } from './tricklist.js';
+import { createTrickBook } from './trickbook.js';
 import { stockUp, roomOf } from './unlimited.js';
 import { createBoardBench } from './boardbench.js';
 import { rolled, LUBED_POWER, KIT_WORTH, knock, wearOff, COFFEE_LASTS, tradeIn } from './economy.js';
@@ -3011,6 +3012,7 @@ const sideMarks = BARE ? createSideMarks(scene, world) : null;      // over each
 // is to do for someone, listed on the full map's Missions tab: the story's next step, Pete's saddlebag, Mo's sprint, the people
 // who want a bike, riders broken down near by, and the challenges. Picking one tracks it (state.tracked): its place becomes the
 // waypoint, and the goal line and the gold pin follow it instead of the story. [{ id, group, title, note, at: { x, z } | null }]
+let trickBook = null;                // the Tricks page and a go at any one of them (trickbook.js), made below: in Explore and No Hurry
 let missionsAt = -1, missionsWere = []; const missionsSeen = {};
 const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.toLowerCase()}`;   // "an early '90s period piece"
 // The parcels you carry, each a mission to the shed it is for.
@@ -3225,7 +3227,7 @@ function pointTo(p) {
 
 // How the bike rides right now: its parts, how true its wheels are, oil on the chain, and a coffee if one is still working.
 function tuneNow() {
-  const tune = tuneFor(state.build, conditions());
+  const tune = tuneFor(trickBook?.lends() && resolve(state.build).brakes.id === 'none' ? { ...state.build, brakes: 'mafac-cantilever' } : state.build, conditions());      // a front brake on loan, for a trick that wants one
   tune.eff *= 1 + coffeeLift(state);
   if (state.lubed > 0) tune.eff *= LUBED_POWER;     // an oiled chain
   if (state.fed > 0) tune.eff *= FED_POWER;          // a snack (snacks.js)
@@ -3398,6 +3400,7 @@ function rideSkills(dt, v) {
 const kept = () => { if (SECOND) rememberSettings(state.settings); };   // what you set in a story is kept in your own save too
 const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: () => padSeen });   // tuning the feel as you ride
 sayAt(state.settings);
+const tryLanded = new Set(), tryBike = Object.create(bike);      // what was landed since it last looked, and the bike as it reads it
 let hurry = null;                    // No Hurry (?hurry, hurry/play.js), made there too
 let kenMode = null;                  // the start menu's Kendama (kenmode.js), made at the end of this file
 const kenCard = createFeelCard({ state, save: () => save(), pad: () => padSeen, of: KEN_CARD });      // and the kendama's, as you play
@@ -3408,9 +3411,9 @@ const settings = createSettings({ bike, sound, triggers, feelCard, kenCard, acti
   mainMenu: () => { party.leave(); save(); toMenu(); }, ...(JUST_KEN && { ken: () => kenMode?.open() }),
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
   records: () => workshop.open('The Book', -1, 'book', false, pausedStill()), reading: page => { reading = page; },
-  missions: () => jobs.open(), tree: () => openTree(), hasTree: () => HURRY || !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
+  missions: () => jobs.open(), tree: () => openTree(), hasTree: () => HURRY || !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), trickbook: () => trickBook.open(), hasTricks: () => !!trickBook && !learning(state) && !hurry?.still(), toLearn: () => toLearn(state, padSeen, touch.active).length,
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
-  learning: () => learning(state), skip: () => { skipLessons(state); save(); toast(`Lessons skipped. ${state.roam ? 'Every island is open: the passport, in the Book on the pause menu, goes to any of them.' : 'The story starts at the co-op.'} Learn tricks, in the Book on the pause menu, has the rest whenever you like.`, 6); },
+  learning: () => learning(state), skip: () => { skipLessons(state); save(); toast(`Lessons skipped. ${state.roam ? 'Every island is open: the passport, in the Book on the pause menu, goes to any of them.' : 'The story starts at the co-op.'} Tricks, on the pause menu, has the rest whenever you like.`, 6); },
   tally: () => SECOND ? `${state.caps} caps · ${US.miles(state.odo ?? 0)} miles ridden` : `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} finds · ${US.miles(state.odo ?? 0)} miles ridden`
     + (d => ` · Today ${d.n}/${d.all}${d.next ? ` (${d.next.name} at ${d.nextNeed})` : ' 💎'}${d.clifford === 'gone' ? '' : ' · Matt Clifford on'}`)(daySummary(state, awardCan())) } });
 window.sound = sound;
@@ -5695,6 +5698,10 @@ function readPad() {
     const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
     return { tree: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), triangle: hit(3), l1: hit(4), r1: hit(5), close: hit(1) | hit(9) } };
   }
+  if (trickBook?.isOpen() && !settings.isOpen()) {   // the Tricks page
+    const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
+    return { trickbook: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), triangle: hit(3), close: hit(1) | hit(9) } };
+  }
   if ((jobs.isOpen() || shopGuide?.isOpen()) && !settings.isOpen()) {         // the mission book, and the shops'
     const sy = pad.axes[1] || 0;
     return { book: { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), l1: hit(4), r1: hit(5), l2: hit(6), r2: hit(7), close: hit(1) | hit(9) | hit(11), scroll: curve(pad.axes[3] || 0) } };
@@ -5743,6 +5750,10 @@ function readPad() {
   if (feelCard.live() && !busy && !settings.isOpen()) {   // the feel card has the d-pad while it shows: no front gears, no action button
     feelCard.press({ up: repeat('feelUp', B(12) > 0.5), down: repeat('feelDown', B(13) > 0.5), left: repeat('feelLeft', B(14) > 0.5), right: repeat('feelRight', B(15) > 0.5) });
     up = down = left = right = false;
+  }
+  if (trickBook?.on() && !busy && !settings.isOpen()) {   // at a trick, the d-pad is for it: again, the next, all of them, done (trickbook.js)
+    const what = left ? 'again' : right ? 'next' : up ? 'list' : down ? 'over' : '';
+    nav.up = nav.down = nav.left = nav.right = up = down = left = right = false; if (what) { trickBook.act(what); return null; }
   }
   // Triangle: going, a foot down at once. Stopped or slow, a tap is the action button and held (0.25 s) it walks the bike.
   // A tap never gives up a race: that stays on the d-pad. In a lift's station it is the lift, a sprint running or not.
@@ -5813,6 +5824,7 @@ function coachNow(dt, pad, clear, free) {
   const kind = foot || lift || crash ? '' : skiing.on() ? 'ski' : skating.on() ? 'board' : horseback.on() ? ownWords ? '' : 'horse' : motoring.on() ? 'motor' : onBike ? 'bike' : '';
   const s = kind === 'ski' ? skiing.skier() : kind === 'board' ? skating.board() : kind === 'horse' ? horseback.horse() : kind === 'motor' ? motoring.boat() : bike, g = pad?.pad, first = !SECOND && learning(state);
   pedalled = kind === 'bike' && v > 2 && (g?.buttons[0]?.value ?? 0) > 0.5 && !pad?.cruise ? pedalled + dt : 0;
+  const trying = kind === 'bike' && !covered() && !crash && trickBook?.how(using()); if (trying) return { ...trying, must: true };
   const shown = (free || speech && !covered() && !crash && !sprint) && kind === 'bike' && hurry?.how(using()); if (shown) return { ...shown, must: true };      // round the block with Bix and Hetty (hurry/lap.js)
   const c = s && coachStep(dt, kind, { s, v: kind === 'motor' ? Math.hypot(s.vx, s.vz) : v, pad: padSeen, touch: !padSeen && touch.active, swap: swap.open, canSwap: (kind === 'ski' || kind === 'board') && !(BARE && touch.active) && swapLive(), look: g?.axes[2] ?? 0, easy: state.settings.easyPedal !== false && !first, held: pedalled, cruise: !!pad?.cruise }, free && state.settings.hints !== false);      // (a card or a toast is at the top: this goes on under it)
   if (c) return { text: c.line.words[using()] ?? c.line.words.keys, done: c.done };
@@ -5999,7 +6011,7 @@ function moreSaid(free) {
 // and the words kept over whatever else is down there: the prompt, the hotbar, a game's own line.
 let subLook = 0;
 let wasCovered = false;
-const covered = () => bag?.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || shopGuide?.isOpen() || dayPage.isOpen() || photo.busy();
+const covered = () => bag?.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || shopGuide?.isOpen() || dayPage.isOpen() || trickBook?.isOpen() || photo.busy();
 function subtitleFrame(now) {
   if (!speech) return;
   const behind = !!second?.S.talks; subEl.style.visibility = behind ? 'hidden' : '';      // a story's words are up in the same place: what somebody about the island says waits for them
@@ -6679,6 +6691,13 @@ function unstick() {
   stuckFor = 0;
   toast(`Back on ${world.trailAt(r.x, r.z, 30) || 'the nearest path'}.`);
 }
+if (!SECOND && !JUST_KEN) trickBook = window.trickBook = createTrickBook({ state, world, save: () => save(), using: () => padSeen ? 'pad' : touch.active ? 'touch' : 'keys', can: new Set(TRICKS.map(t => t[0])), here: () => { const h = here(); return { x: h.x, z: h.z, heading: h.heading }; },
+  no: () => hurry?.still() ? 'In a moment. First, this.' : activities.busy() && !activities.onFoot() ? 'Finish what you’re doing first.' : !unmounted() ? 'Get back on your bike first.' : '',
+  ride(spot, v) { if (activities.standing()) activities.rideAgain(); putBike(spot.x, spot.z, spot.heading); Object.assign(bike, { vx: Math.sin(spot.heading) * v, vz: Math.cos(spot.heading) * v, flip: 0, fakie: false, trick: '', combo: [], stall: '', grind: null }); stuckFor = 0; },
+  roll(v) { if (bike.grounded && Math.hypot(bike.vx, bike.vz) < v) Object.assign(bike, { vx: Math.sin(bike.heading) * v, vz: Math.cos(bike.heading) * v }); },
+  back(at) { if (activities.standing()) activities.rideAgain(); putBike(at.x, at.z, at.heading); }, walking: () => !!activities.standing() || bike.walking,
+  front: () => resolve(state.build).brakes.id !== 'none', tow: () => (state.build.trailer ?? 'none') !== 'none', tip: () => hurry?.chapter() ?? null, good: () => { sound.pickup(); rumble(padNow, 0.3, 0.5, 120); },
+  retune: () => { bike.tune = tuneNow(); }, say: words => toast(words, 4), opened: () => sound.tick?.() });
 const keySteer = hands.keySteer;
 let catRounds = null;    // the cat on its rounds (catwalk.js), on Homespoke
 let second = null;       // the story Second Best Day Ever, while it plays its day outside in this world (second/day.js)
@@ -6712,7 +6731,9 @@ addEventListener('keydown', e => {
   if (boardBench?.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return boardBench.key(e); }
   if (jobs.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return jobs.key(e); }
   if (shopGuide?.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return shopGuide.key(e); }
-  if (e.repeat && (shopGuide?.justClosed() || bag?.justClosed() || boardBench?.justClosed() || treeView?.justClosed() || dayPage.justClosed() || jobs.justClosed())) return;
+  if (trickBook?.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return trickBook.key(e); }
+  if (trickBook?.on() && !e.repeat && !covered() && !activities.busy() && trickBook.press(e.code)) return;
+  if (e.repeat && (trickBook?.justClosed() || shopGuide?.justClosed() || bag?.justClosed() || boardBench?.justClosed() || treeView?.justClosed() || dayPage.justClosed() || jobs.justClosed())) return;
   if (!workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {     // what is up on a mount has some of the keys (mounted.js); G brings it up, on the bike once the gears are automatic
     if (mounted.key(e, true)) return e.preventDefault();
     if (e.code === 'KeyG' && !e.repeat) { const m = mountNow(); if (m && (m.kind !== 'bike' || bike.auto) && mounted.raise(false)) return; }
@@ -6826,7 +6847,7 @@ function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
   const { h, day } = daylight(), off = activities.busy() || crash;
   sound.ambient(dt, { mix: mix({ ...heard, leaves: lookHere.leaves, rain: falling, snowing: year.snowing, frozen: lookHere.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
-    side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || boardBench?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || shopGuide?.isOpen() || photo.busy() });
+    side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || boardBench?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || shopGuide?.isOpen() || trickBook?.isOpen() || photo.busy() });
   const p = camera.position, own = secondFire ? [secondFire[0], secondFire[2]] : null, mine = activities.fireAt(), roof = workshop.isOpen() ? 'roof' : activities.under();
   earshot.frame(Math.min(dt, 0.2), { x: p.x, y: p.y, z: p.z, e: camera.matrixWorld.elements, bike, day, h, rain: year.snowing ? 0 : falling, ice: heard.ice && lookHere.frozen && !workshop.isOpen(), told: !!SECOND,
     lift: liftRide.on() && !theBus?.on() && !carriers?.on(), train: trains.on() || metro.on(), shop: workshop.isOpen(), roof, folk: world.BAR ? barFolk() : 0,
@@ -7572,7 +7593,8 @@ function catchNow(dt) {
 const grip = window.grip = { on: null, spot: null, air: false, squeeze: 0, mine: false, look: 0, mesh: createSlinglineMesh(scene) }, gripEye = new THREE.Vector3(), OPEN_HAND = { pressed: false, touched: false, value: 0 };
 function gripPad(pad) {
   const v = pad?.buttons[6]?.value ?? 0; grip.squeeze = v; grip.raw = pad;
-  if (!grip.mine && v > LINE.on && grip.air) grip.mine = true; else if (grip.mine && v < LINE.off && !held('KeyG')) grip.mine = false;
+  const both = grip.air && (pad?.buttons[7]?.value ?? 0) > 0.3 && gripBody()?.o === bike;      // both brakes in the air on the bike are a stall's (physics.js), not the line's
+  if (!grip.mine && v > LINE.on && grip.air && !both) grip.mine = true; else if (grip.mine && both && !grip.on) grip.mine = false; else if (grip.mine && v < LINE.off && !held('KeyG')) grip.mine = false;
   if (grip.back && !((pad?.buttons[3]?.value ?? 0) > 0.5)) grip.back = false;      // △ held to catch yourself is nothing else till it is let go
   return (grip.mine || grip.back) && pad ? { id: pad.id, mapping: pad.mapping, connected: true, index: pad.index, vibrationActuator: pad.vibrationActuator, axes: pad.axes, buttons: pad.buttons.map((b, i) => i === 6 && grip.mine || i === 3 && grip.back ? OPEN_HAND : b) } : pad;
 }
@@ -7672,6 +7694,7 @@ function myGear() {
 const swap = window.hotswap = createHotSwap(), swapPics = new Map(), swapMouse = { x: null, y: null }; let swapWheel = null, swapList = [], swapDraws = false, swapWas = false;
 const swapRacing = () => !!sprint || !!alleycat || meetups.racing() || !!dares.run() || activities.racing() || !!trials?.run();
 const swapLive = window.hotswapLive = () => {
+  if (trickBook?.on()) return false;      // the d-pad is the tricks' just now
   if (covered() || activities.busy() || activities.dragging() || crash || cutscene.on() || moments?.on() || second?.holds || feelCard.live() || swapRacing() || caught || mounted.up()) return false;
   if (liftRide.on() || trains.on() || metro.on() || flying.on() || boating.on() || motoring.on() || horseback.on() || railbiking?.on() || cozy?.on() || homeDays?.on()) return false;
   const B = skating.on() && skating.board(), s = skiing.on() && skiing.skier();
@@ -8173,6 +8196,7 @@ renderer.setAnimationLoop(now => {
   if (treeView?.isOpen()) return treeView.frame(pad?.tree ?? null, dt);
   if (boardBench?.isOpen()) return boardBench.frame(pad?.bench ?? null, dt);
   if (bag?.isOpen()) return bag.frame(pad?.bag ?? null, dt);
+  if (trickBook?.isOpen()) return trickBook.frame(pad?.trickbook ?? null);
   if (jobs.isOpen()) return jobs.frame(pad?.book ?? null, dt);
   if (shopGuide?.isOpen()) return shopGuide.frame(pad?.book ?? null, dt);
   if (dayPage.isOpen()) return dayPage.frame(pad?.page ?? null);   // the world waits while you read
@@ -8248,7 +8272,7 @@ renderer.setAnimationLoop(now => {
   window.winterPlay.world(bike.x, bike.z);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
-  skyplay.frame(dt); newfolk.frame(dt); hurry?.frame(dt);
+  skyplay.frame(dt); newfolk.frame(dt); if (!trickBook?.away()) hurry?.frame(dt);      // gone off to a trick: the story is where you left it
   cozy?.world(dt, now);
   gardens?.world(dt);
   if (HORSE_PLACES.length) horseback.world(dt, now, here());
@@ -8269,6 +8293,7 @@ renderer.setAnimationLoop(now => {
   if (nightNow > DARK) { if (lampOn(state)) looked('lamp'); else if (lampTime() && lampInBag(state)) save(); }      // the first dark: there is one in your bag
   { const free = !second?.teaching && (!second || !second.holds && !(+second.S?.el?.say?.style.opacity) && !(+second.S?.el?.hint?.style.opacity) && !document.getElementById('tonight')) && !covered() && !speech && !crash && !sprint && !alleycat,
       clear = free && (!second || BARE) && !foundEl.classList.contains('show') && !toastEl.classList.contains('show');
+    if (trickBook?.on()) { Object.assign(tryBike, { v: Math.hypot(bike.vx, bike.vz), cruise: !!pad?.cruise, landed: tryLanded }); trickBook.tick(dt, tryBike, !!crash || bike.looped); tryLanded.clear(); }
     howto.frame(dt, clear && (!activities.busy() || (BARE || nightNow > DARK) && activities.onFoot() && !activities.playing()), coachNow(dt, pad, clear, free)); }
   { const b = backHeld(); if (b && !backWas) saveMe(); backWas = b; }      // on the press, not as it is let go like the rest of what △ does
   if (crash) return crashFrame(dt, pad);
@@ -8431,6 +8456,7 @@ renderer.setAnimationLoop(now => {
     dares.jump(...takeoff, bike.x, bike.z);
     if (!magic.used) record(state, 'air', down.air);      // not with a second hop in it
   }
+  if (trickBook?.on()) for (const [, why] of done) { const t = trickOf(why); if (t) tryLanded.add(t[0]); }
   if (done.length) tricks(done);                      // all that was done in one jump, together
   if (bike.grounded || bike.grind) { takeoff[0] = bike.x; takeoff[1] = bike.z; }   // sliding along a rail is not air
 

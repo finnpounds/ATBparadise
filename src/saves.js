@@ -33,6 +33,8 @@ export const RIDER = ['build', 'hurry', 'owned', 'boxed', 'true', 'kits', 'free'
   'sized',  // the sizes your rims and tires are in (sizes.js)
   'stocked',  // what you had when the shops' last restock came in (economy.js had)
   'made',   // what was made for you in a maker's shed (making.js)
+  'arcRun', // your quickest run through all of them, s (trickbook.js)
+  'arc',    // the moves of the trick chapters you have done (chapters.js)
   'along',  // where people have asked you along to, and you went (comealong.js)
   'regular',  // how often the collector has seen you (economy.js `visit`)
   'knownWas',  // shops found, as numbers, from the day every island shared one list by mistake (ownShops)

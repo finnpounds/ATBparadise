@@ -9,12 +9,13 @@ const { hypot: hyp, sin, cos, abs, min, max, PI } = Math;
 export function createPals(k) {
   const { d, H, scene, say, stand, folk, junk, keep, ridden, poseOf } = k, { state, bike } = d;
   let on = null, guest = null, came = null, rode = show.EVERY - show.FIRST, tell = null, game = null, T = 0, down = null, next = 0;
-  const dist = (p, q) => hyp(p.x - q.x, p.z - q.z), m = () => ({ skid: bike.skid, grounded: bike.grounded, manual: bike.manual, wheelie: bike.wheelie, fakie: bike.fakie, twirl: bike.twirl, v: hyp(bike.vx, bike.vz) });
+  const dist = (p, q) => hyp(p.x - q.x, p.z - q.z), m = () => ({ skid: bike.skid, grounded: bike.grounded, manual: bike.manual, wheelie: bike.wheelie, fakie: bike.fakie, twirl: bike.twirl, nose: bike.nose, hopTip: bike.hopTip, v: hyp(bike.vx, bike.vz) });
+  const leg = () => show.legOf(L.STEPS, H.step);
   const start = (q, f) => { on = { s: show.begin(H, q), f }; say(q.who, q.watch, 5); keep(); };
   // One moment of whoever is showing you. f: { who, e }, e: s into the trick, kept by whoever draws them.
   function teach(dt) {
     if (!on) return; const got = show.step(on.s, H, m(), dt);
-    if (got === 'show') on.f.e = 0; if (got === 'done') { say(on.s.q.who, on.s.q.good, 4); keep(); } if (got === 'over') on = null;
+    if (got === 'show') on.f.e = 0; if (got === 'done') { say(on.s.q.who, on.s.q.good, 4); keep(); } if (got === 'over') { on = null; if (!H.toldTricks) { H.toldTricks = 1; keep(); say(...show.WHERE, 6); } }
   }
   // What a friend's trick does to them, over riding along (ridden in play.js calls it).
   function trick(f, dt) { if (f.e == null) return null; f.e += dt; const p = show.pose(f.id, f.e); if (!p) { f.e = null; return null; } return p; }
@@ -22,14 +23,14 @@ export function createPals(k) {
   // ---- On a ride down: two of them, where they ride ahead of you ----
   function ride(dt, all, far, at, quiet) {
     if (down !== all) { down = all; next = 0; on = null; } for (const f of all) { const R = f.l.R, mine = on?.f === f || f.due; R.was ??= R.gap; R.gap = mine ? 6 : R.was; if (mine && dist(f.l, at) > 8) f.l.v = min(f.l.v, max(3, hyp(bike.vx, bike.vz) - 1.2)); f.side = (f.side ?? 0) + ((mine ? 1.1 : 0) - (f.side ?? 0)) * min(1, dt); } teach(dt); if (on || next >= show.AT.length || far < show.AT[next] || !quiet || bike.walking) return !!on;
-    const q = show.next(H, state, all.map(f => f.who)), f = q && all.find(f => f.who === q.who); if (!q) { next++; return false; }
+    const q = show.next(H, state, all.map(f => f.who), leg()), f = q && all.find(f => f.who === q.who); if (!q) { next++; return false; }
     f.due = true; if (dist(f.l, at) > 10 || f.l.v < 3) return false; f.due = false; f.id = q.id; next++; start(q, f); return true;      // they drop back to you first, a little to one side
   }
 
   // ---- Coming by, while you ride about: from behind you, past, a trick, and on ahead ----
   const clear = u => [L.HOME.pile, L.DAWNS[k.map]?.ends, L.NIGHTS[k.map]?.camp].every(p => !p || dist(p, u) > 170);
   function comeBy(u) {
-    const q = show.next(H, state); if (!q) return; const v = hyp(bike.vx, bike.vz), s = bike.vx / v, c = bike.vz / v;
+    const q = show.next(H, state, null, leg()); if (!q) { if (leg() > 1 && !H.toldBig && show.chapter(state, 5)) { H.toldBig = 1; keep(); say(...show.BIG, 6); } return; } const v = hyp(bike.vx, bike.vz), s = bike.vx / v, c = bike.vz / v;
     const way = rides.track({ x: u.x - s * 16, z: u.z - c * 16 }, { x: u.x + s * 260, z: u.z + c * 260 }, 330); if (way.long < 200) return;
     for (const a of [8, 16, 40]) { const p = way.at(a), f = (p.x - u.x) * s + (p.z - u.z) * c, r = (p.x - u.x) * c - (p.z - u.z) * s; if (abs(r) > 6 + max(0, f) * 0.5 || world.surfaceAt(p.x, p.z) === 'water') return; }      // a trail you are on, and going your way
     came = { who: q.who, id: q.id, q, way, u: 0, v: v + 2, t: 0, side: 1.5, b: poseOf(), g: null, e: null, gone: 0 }; rode = 0; say(...show.HI.find(h => h[0] === q.who), 3);

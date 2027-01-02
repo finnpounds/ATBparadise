@@ -380,7 +380,7 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
       s.caps += l.pay ?? 0;
       out.push({ kind: 'done', goal: l.goal, pay: l.pay ?? 0 });
       nextLesson(s);
-      if (lessonsDone(s)) out.push({ kind: 'say', who: '', chapter: 'First ride done', goal: 'That is all you need', text: 'Wheelies, spins and flips are under Learn tricks, in the Book on the pause menu, whenever you feel like it.' + (s.roam ? ' Every island is open. The passport, in the Book too, says what is on each and takes you there.' : '') });
+      if (lessonsDone(s)) out.push({ kind: 'say', who: '', chapter: 'First ride done', goal: 'That is all you need', text: 'Wheelies, spins and flips are under Tricks, on the pause menu, whenever you feel like it.' + (s.roam ? ' Every island is open. The passport, in the Book too, says what is on each and takes you there.' : '') });
       s.learnBase = { odo: s.odo ?? 0 };
       for (const k in ev) ev[k] = 0;        // the next lesson counts from here
     }
