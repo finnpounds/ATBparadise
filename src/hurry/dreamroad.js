@@ -46,14 +46,17 @@ export function hang(x0, z0, y0) {
     wall(x, z, y) { if (y === null || y < low) return null; const q = near(x, z), deep = q.d - HALF; return deep > 0 && deep < 8 ? [q.nx, q.nz, deep] : null; } };
 }
 // The same road laid in the world for real (corner.js): its beginning at (x0, z0), y0 up, turned by turn, with land under it as far as LAND m along it and only air after that.
-export function laid(x0, z0, y0, turn, LAND, under = null) {      // under: the roads the island has already, which stay
-  const clear = (x, z) => { const q = on(x, z); return !q || q.d > HALF + 9; };
+export function laid(x0, z0, y0, turn, LAND, under = null, lie = null) {      // under: the roads the island has already, which stay. lie(x, z): how high the land is
+  let plain = false;  const clear = (x, z) => { const q = on(x, z); return !q || q.d > HALF + 9; };
   const c = cos(turn), s = sin(turn), xs = ROAD.map(p => p[0]), zs = ROAD.map(p => p[1]), box = [min(...xs) - 9, max(...xs) + 9, min(...zs) - 9, max(...zs) + 9]; let was = [NaN, NaN, null];
   const on = (x, z) => { if (was[0] === x && was[1] === z) return was[2]; const a = x - x0, b = z - z0, u = a * c - b * s, v = a * s + b * c, q = u < box[0] || u > box[1] || v < box[2] || v > box[3] ? null : off(ROAD, u, v); was = [x, z, q]; return q; };
   const at = (u, side = 0) => { const q = point(u), a = q.x + cos(q.a) * side, b = q.z - sin(q.a) * side; return { x: x0 + a * c + b * s, z: z0 - a * s + b * c, y: y0 + q.y, a: q.a + turn }; };
   const bank = d => d < HALF + 0.35 ? 0 : d < 4.4 ? -0.9 * (d - HALF - 0.35) / (4.05 - HALF) : -0.9 - 5 * (d - 4.4);      // the shape dreaming.js draws beside it
-  return { x0, z0, y0, at, on, under, sunk: (...a) => under?.sunk(...a) ?? 0, paved: (x, z) => { const q = on(x, z); return !!q && q.u > 1 && q.u < LAND && q.d < HALF + 0.3 || (under?.paved(x, z) ?? false); }, name: (...a) => under?.name?.(...a) ?? null,
-    ground(x, z, h) { if (under) h = under.ground(x, z, h); const q = on(x, z); return q && q.u < LAND && q.d < 6 && !(q.u > BRIDGE[0] && q.u < BRIDGE[1]) ? max(h, y0 + q.y + bank(q.d)) : h; },
+  return { x0, z0, y0, at, on, under, 
+    sunk(x, z, cell) {      // the land as it is drawn stays where it was, whenever a piece of it is drawn again: the road has a shape of its own
+      const was = under?.sunk(x, z, cell) ?? 0, q = on(x, z); if (!lie || !q || q.u >= LAND || q.d >= 6) return was; const up = lie(x, z); plain = true; const h = lie(x, z); plain = false; return was + up - h; },
+    paved: (x, z) => { const q = on(x, z); return !!q && q.u > 1 && q.u < LAND && q.d < HALF + 0.3 || (under?.paved(x, z) ?? false); }, name: (...a) => under?.name?.(...a) ?? null,
+    ground(x, z, h) { if (under) h = under.ground(x, z, h); const q = plain ? null : on(x, z); return q && q.u < LAND && q.d < 6 && !(q.u > BRIDGE[0] && q.u < BRIDGE[1]) ? max(h, y0 + q.y + bank(q.d)) : h; },
     deck(x, z, feet, ...a) { if (clear(x, z)) return under?.deck(x, z, feet, ...a) ?? null; if (feet === null) return null; const q = on(x, z), out = q.u > LAND; return q.u > 1 && q.d < HALF + (out ? 1.6 : 0.3) && feet > y0 + q.y - (out ? 6 : 1.6) ? y0 + q.y : null; },
     wall(x, z, y, body) { if (clear(x, z)) return under?.wall(x, z, y, body) ?? null; if (y === null) return null; const q = on(x, z), deep = q.d - HALF; return q.u > LAND && y > y0 + q.y - 6 && deep > 0 && deep < 8 ? [q.nx * c + q.nz * s, q.nz * c - q.nx * s, deep] : null; } };
 }

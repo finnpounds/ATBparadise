@@ -13,7 +13,7 @@ export function createCorner(k) {
   const css = document.createElement('style'); css.textContent = 'body.onroad #goal { opacity: 0 !important; }'; document.head.append(css);
   // mates: who was riding with you, as play.js had them, still standing at the end of way. None of them once it has been ridden: then it is only there.
   function begin(way = null, mates = []) {
-    const y0 = world.height(C.x, C.z, false), road = R.laid(C.x, C.z, y0, C.turn, S.LAND, world.roadsNow()), c = cos(C.turn), s = sin(C.turn); const g = roadMesh(k, { LAND: S.LAND, lie: (x, z) => world.height(C.x + x * c + z * s, C.z - x * s + z * c, false) - y0 });
+    const y0 = world.height(C.x, C.z, false), road = R.laid(C.x, C.z, y0, C.turn, S.LAND, world.roadsNow(), (x, z) => world.height(x, z, false)), c = cos(C.turn), s = sin(C.turn); const g = roadMesh(k, { LAND: S.LAND, lie: (x, z) => world.height(C.x + x * c + z * s, C.z - x * s + z * c, false) - y0 });
     world.setRoads(road); g.position.set(C.x, y0, C.z); g.rotation.y = C.turn; scene.add(g);
     const P = []; if (way) for (let u = max(0, way.long - 60); u <= way.long; u += 1) { const q = way.at(u); P.push([q.x, q.z]); }
     on = { road, g, P, t: 0, said: 0, over: false, best: 0, mates: mates.map((f, i) => ({ who: f.who, g: f.g, b: f.b, s: max(0, P.length - 1 - (way.long - f.l.r.u)), v: 0, gap: 7 + 4.5 * i, side: i % 2 ? 1 : -1 })) };
