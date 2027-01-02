@@ -2536,10 +2536,10 @@ console.log('\nHandling:');
   const radius = kmh(tb) / 3.6 / yawMax;
   console.log(`  full steer at 25 km/h on pavement: the turn builds to 90% in ${t90.toFixed(2)} s, ${(tb.lean * 57.3).toFixed(0)}° of lean, a ${radius.toFixed(1)} m radius`);
   expect(t90 > 0.08 && t90 < 0.45 && radius > 5 && radius < 13, 'a full turn should build in about a third of a second');
-  // Flicking from a full right lean to a left one takes longer at speed: the spinning wheels hold the bike up.
-  const flick = kph => { const [f, fw] = at('road', kph); run(f, { pedal: 1, brake: 0, steer: 1 }, 0.6, fw); let t = 0; while (f.lean > -0.45 && t < 2) { stepBike(f, { pedal: 1, brake: 0, steer: -1 }, DT, fw); t += DT; } return t; };
+  // Flicking from a full right lean to a left one takes longer at speed: the spinning wheels hold the bike up. (By 7% or so; it was 12% until the front pushing back in turns helped it up, docs/turning.md.)
+  const flick = kph => { const [f, fw] = at('road', kph); run(f, { pedal: 1, brake: 0, steer: 1 }, 1.2, fw); let t = 0; while (f.lean > -0.45 && t < 2) { stepBike(f, { pedal: 1, brake: 0, steer: -1 }, DT, fw); t += DT; } return t; };
   console.log(`  flicking from full right lean to left: ${flick(10).toFixed(2)} s at 10 km/h, ${flick(40).toFixed(2)} s at 40 km/h`);
-  expect(flick(40) > flick(10) * 1.1 && flick(40) < 0.8, 'the bike should be slower to flick over at speed, but not sluggish');
+  expect(flick(40) > flick(10) * 1.05 && flick(40) < 0.8, 'the bike should be slower to flick over at speed, but not sluggish');
   // Progressive lean: the stick thrown from side to side five times a second rocks the bike only a little, and the
   // tipping builds and dies away (no jump in how fast it tips from one frame to the next).
   {
@@ -3083,7 +3083,7 @@ console.log('\nHandling:');
       expect(bends[0] < 15.5 && bends[0] > bends[1] && bends[1] < 10 && bends[1] > 7 && bends[1] / bends[2] < 1.5, 'a corner should tighten evenly with the stick, not all at the end of it');
       const side = { ...flat('dirt'), height: (x, z) => { const k = Math.max(0, Math.min(1, (-x - 1) / 5)); return 3 * k * k * (3 - 2 * k); } };   // a wall 3 m high on the right
       const W = createBike(0, 0, 0, side); W.vz = 7; let top = 0, flew = 0, ride = '';
-      for (let t = 0, turned = false; t < 4; t += DT) { const h = W.heading; if (h < -0.75) turned = true; stepBike(W, { pedal: 0.5, brake: 0, steer: !turned ? 0.8 : h < -0.1 && t < 3 ? -1 : 0 }, DT, side); top = Math.max(top, W.y); if (!W.grounded) flew += DT; if (W.trick) { ride = W.trick; W.trick = ''; } }
+      for (let t = 0, turned = false; t < 4; t += DT) { const h = W.heading; if (h < -0.75) turned = true; stepBike(W, { pedal: 0.5, brake: 0, steer: !turned ? 0.8 : h < 0.05 && t < 3 ? -1 : 0 }, DT, side); top = Math.max(top, W.y); if (!W.grounded) flew += DT; if (W.trick) { ride = W.trick; W.trick = ''; } }
       console.log(`  the wall beside a trail at 25 km/h: ${top.toFixed(1)} m up it and back down, ${flew.toFixed(2)} s in the air, ${ride || 'no trick'}, rolling out at ${kmh(W).toFixed(0)} km/h`);
       expect(top > 1 && ride === 'Wall ride!' && !W.looped && kmh(W) > 20 && flew < 0.2, 'a steep side of a trail should be ridden up and back down');
     }

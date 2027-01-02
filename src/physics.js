@@ -160,7 +160,7 @@ const SET = { much: 1.1, deep: 0.55, up: 0.35, high: 0.95, shift: 0.07, stand: 0
 // you get to that point, and then you can like lean more into the turn"). at: the hold point, as tan of the lean a whole turn there would take, on the stock bike; less where the front pushes back harder (T.heft to the power of bend, and the weight on
 // it right now), so a long-trail bike starts leaning early and a low-trail one is steered with the bars for longer. Up to it the bike tips only `tip` of that (`fast` at 11 m/s), and the bars make up the rest of the turn; past it the lean comes in over a
 // moment (`in`, `out`: 1/s) and has caught up with the turn by `whole` times the hold point. show: rad the bars are drawn turned further, for each g they bring. The turn itself ends up the same. The feel card's dial is `bars`. Guesses.
-const BARS = { at: 0.42, bend: 0.67, tip: 0.45, fast: 0.65, whole: 1.9, in: 7, out: 5, show: 0.16 };
+const BARS = { at: 0.42, bend: 0.67, tip: 0.45, fast: 0.65, whole: 1.9, in: 7, out: 5, hands: 12, show: 0.16 };
 const DIG_TURN = 0.5, DIG_GRIP = 0.4;   // the shares each gains, fully committed (the bike tips no faster than it did: the bars bring the extra)
 // Berms (same message: "slam sideways on the stick and almost always kind of get around it ... the berm's a little sticky"): with the stick
 // into the turn on a berm, the bike is carried round its line, higher up the bank the faster it goes. How much of the steering
@@ -259,7 +259,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     rail: 0, railYaw: 0, railHeld: false, railOn: null, turning: 0,   // carried round a berm: how much, how fast it turns the bike, held up the bank, by which; and how fast the bike is turning (rad/s)
     poise: 0, hook: 0, hookSide: 0,   // in a skid, where the weight is (1 forward, -1 back); how far the tyres have bitten into this corner, and which way it goes
     wall: 0, wallT: 9, wallFrom: 0, wallTop: 0, wallWait: 0,   // on the wall beside a trail: how much, s since gentler ground, how high that was, the most above it, and s till another counts
-    leanIn: 0, leanWay: 0, barsG: 0,   // steering with the bars (see BARS): past the hold point, 0 to 1, which way, and how much of the turn they bring (g)
+    leanIn: 0, leanWay: 0, barsIn: 0, barsG: 0,   // steering with the bars (see BARS): past the hold point, 0 to 1, which way, and how much of the turn they bring (g)
     around: '', aroundWay: 1, aroundAt: 0, aroundRate: 0, scuff: 0, leverHeld: '', leverFor: 0, rev: 0, revFree: false, revDone: false,   // (rev: s in a reverse manual; the stick has been let go sideways since it began; it has sunk, and the stick has to come forward for another) swinging round out of fakie on the 'front' or 'rear' brake: which way, how far (rad), how fast; the tyre sliding, 1 the front, -1 the back in a skid 180; the lever that did it, still held, and for how long
     plough: 0, braced: false, round: 0, roundAt: 0, roundRate: 0, roundWas: 0, roundSwept: 0, roundOn: false, roundMid: false, roundThrown: false, roundSide: 0, roundFor: 0, roundSince: 0, roundSoon: 0, roundWay: 0, roundStick: 0, roundRest: 0, roundOver: 0, roundOverRate: 0,   // the front tyre skidding down a hill (see PLOUGH), and no pedalling till that lever is let go; a skid 180 (see ROUND): which way, how far (rad), how fast, where the stick was and how far round its rim it has just come, the side it was last over on, for how long and how long ago, s a whip still counts for and its way, the side the stick is still held over to since, and for how much longer that is no turn; how far it has swung past, settling
     drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
@@ -893,8 +893,8 @@ export function stepBike(b, input, dt, world) {
   let hold = 0, inBars = 0, tipped = want;                           // the hold point (BARS), and the lean the rider goes for (tan): all the turn needs, or less of it with the bars doing the rest
   if ((K.set || K.bars) && b.grounded && !b.fakie && !b.skid && v > SET.from) {
     const nose = T.front ?? 0.42, now = clamp(nose + SET.high * (braking * stopMax / G - b.pitch) - SET.shift * lean + (b.stand ? SET.stand : 0), 0.1, 0.9);   // the share of the weight on the front wheel
-    const over = Math.min(1.3, Math.abs(Math.tan(b.lean) / SET.deep) ** 1.5), push = K.set * SET.much * (T.heft ?? 1) * now / nose * weight * over * Math.min(1, (v - SET.from) / (SET.full - SET.from)) * (1 - rail) * Math.max(0, 1 - 4 * b.slide);   // (on a berm the bank turns the bike; a tyre already sliding has no push left to give)
-    const part = inBars = K.bars * Math.min(1, (v - SET.from) / (SET.full - SET.from)) * (1 - rail) * (1 - downhill) * Math.max(0, 1 - 4 * b.slide), w = Math.abs(want), way = Math.sign(want);
+    const over = Math.min(1.3, Math.abs(Math.tan(b.lean) / SET.deep) ** 1.5), push = K.set * SET.much * (T.heft ?? 1) * now / nose * weight * over * Math.sqrt(Math.max(0, 1 - Math.min(1, braking * stopMax / (grip * G * weight)) ** 2)) * Math.min(1, (v - SET.from) / (SET.full - SET.from)) * (1 - rail) * (1 - (b.wall || 0)) * Math.max(0, 1 - 4 * b.slide);   // (a tyre braking hard has little side force left to push with, and on a berm or a wall the bank turns the bike; a tyre already sliding has no push left to give)
+    const part = inBars = K.bars * Math.min(1, (v - SET.from) / (SET.full - SET.from)) * (1 - rail) * (1 - (b.wall || 0)) * Math.max(0, 1 - 4 * b.slide), w = Math.abs(want), way = Math.sign(want);
     hold = BARS.at / ((T.heft ?? 1) ** BARS.bend * clamp(now / nose, 0.6, 1.6));
     if (way && way !== b.leanWay) { b.leanWay = way; b.leanIn = 0; }
     const past = brisk > 1 ? 1 : clamp01((w - hold) / (0.25 * hold)); b.leanIn += (past - b.leanIn) * Math.min(1, dt * (past > b.leanIn ? BARS.in : BARS.out));
@@ -980,11 +980,14 @@ export function stepBike(b, input, dt, world) {
   // a slack, long, high-trail one waits for the lean and runs straight and calm.
   const barShare = Math.min(0.7, 0.5 * (T.quick || 1) ** 1.2);
   let leads = b.grounded && !walking ? (barShare + (0.9 - barShare) * commit) * (want - Math.tan(b.lean)) / Math.sqrt(Math.max(1, firm)) : 0;   // (the bars feel the push too, by less: it is the last of the lean that waits)
-  const toward = b.grounded && !walking && hold && want ? Math.sign(want) : 0;   // up to the hold point the bars bring all that the lean doesn't (BARS), and past it at least as much of the turn as that
-  if (toward) {
-    const w = Math.abs(want), l = toward * Math.tan(b.lean), upTo = Math.min(w, hold);
-    leads = toward * Math.max(toward * leads, inBars * (upTo - (l < 0 ? barShare : 1) * l), Math.min(w - Math.abs(tipped), hold));
+  // Up to the hold point the bars bring all that the lean doesn't (BARS), and past it at least as much of the turn as that, coming in as the hands bring them round (`hands`, 1/s), so a stick thrown side to side is no wilder than it was.
+  let more = 0;
+  if (hold && want && b.grounded && !walking) {
+    const toward = Math.sign(want), w = Math.abs(want), l = toward * Math.tan(b.lean), upTo = Math.min(w, hold);
+    more = toward * Math.max(0, inBars * (upTo - (l < 0 ? barShare : 1) * l) - toward * leads, Math.min(w - Math.abs(tipped), hold) - toward * leads);
   }
+  b.barsIn = hold ? b.barsIn + (more - b.barsIn) * Math.min(1, dt * BARS.hands) : 0;
+  leads += b.barsIn;
   // Shuffling round on the spot turns the bike about its middle, feet on the ground; only the rolling turn swings round the back wheel.
   if (Math.abs(input.steer || 0) < 0.3) b.pivotHeld = false;   // (the stick still over from a pivot doesn't go on turning the bike once its back wheel is down)
   const shuffleTo = b.track || b.endo || b.pivotHeld ? 0 : input.steer * 1.5 * Math.max(0, 1 - v);   // track standing, the stick balances instead
