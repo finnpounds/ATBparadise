@@ -12,7 +12,8 @@ import { createRiding, FP } from './riding.js';
 import { createGearDial, hint, HARDER, EASIER } from './geardial.js';
 import { createRideHands, createRumble } from './ridehands.js';
 import { buildBike, seenByYou, poseBike, disposeBike, buildRagdoll, poseRagdoll, holdOnBike, packLoad, fuse, bikeInSteps, fuseInSteps } from './bikeMesh.js';
-import { lamp, still, bakeFlat } from './partMesh.js';
+import { lamp, still, stillSteps, bakeFlat } from './partMesh.js';
+import { newFrame, some, wholly } from './bits.js';
 import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
@@ -164,7 +165,7 @@ import { createStoryHour, HOBBIES } from './storyhour.js';
 import { hoursIn, minutesTo, turnYear, wakeYear, monthSays } from './clock.js';
 import { ZONE, seasonHere, seasonsAt, frozenNow, endsSay } from './zones.js';
 import { CLIMATE, auroraAt, moonAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
-import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
+import { ways as keptWays, keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
 import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
 import { bikeName, missing } from './garage.js';
@@ -1221,7 +1222,7 @@ function workOn(steps, ms) {
   return s.done ? s.value : null;
 }
 
-// Makes every missing tile within 150 m at once (the bike needs ground under it) and works on one other for `TILE_MS` a frame,
+// Makes every missing tile within 60 m at once (the bike needs ground under it), and the fine one where you are or within 20 m, and works on one other for `TILE_MS` a frame,
 // the old one showing until it is ready: a fine tile at one go was the longest hitch there was while riding. Fine cells go out to
 // FINE, and FINE + 40 for a tile that has them already, so one on the line is not made back and forth; from the air that is
 // measured from the camera's height, so flying over a wood makes none of its ferns. Past MID the cells are coarser still.
@@ -1248,7 +1249,7 @@ function scanTiles(x, z, up, R) {
       const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : far < MID || (have === 4 && far < MID + 80) ? 4 : 10;
       if (old) for (const c of old.children) { c.visible = far < 175; thin(c, far); }   // the plants are small: past this the fog has them anyway
       if (!have) nearest = Math.min(nearest, off);
-      if (have !== cell || old.look !== lookKey) tileJobs.push({ key, tx, tz, cell, have, now: far < 150 && cell === 1 && have !== 1 || !have && off < 60, rank: have || off > out ? far : far - 1e5 });   // or drawn for another time of year
+      if (have !== cell || old.look !== lookKey) tileJobs.push({ key, tx, tz, cell, have, now: off < (have ? 20 : 60) && (!have || cell === 1 && have !== 1), soon: far < 160 && cell === 1 && have !== 1, rank: have || off > out ? far : far - 1e5 });   // or drawn for another time of year
     }
   }
   tileJobs.sort((a, b) => a.rank - b.rank);
@@ -1275,7 +1276,7 @@ function updateTiles(x, z, ms = 0) {
   let made = false;
   for (const j of tileJobs) if (j.now) made = build(j, Infinity) || made;
   // The one begun is finished first; then as many more as there is time for. A new place, with little round it yet, gets more.
-  const until = performance.now() + (ms || (inBlack() ? 50 : (groundTo < UNIT * BASE ? 3 : 1) * TILE_MS));
+  const until = performance.now() + (ms || (inBlack() ? 50 : (groundTo < UNIT * BASE || tileJobs.some(j => j.soon) ? 3 : 1) * TILE_MS));
   for (let rest = tileJobs.filter(j => !j.now), left; rest.length && (left = until - performance.now()) > 0;) {
     const j = rest.find(j => j.key === making?.key) ?? rest[0];
     if (!build(j, left)) break;
@@ -1661,20 +1662,21 @@ if (TOP.ways.length) {
 // A yard is built when the rider first comes near, since each bike is a few hundred pieces.
 const RIGS = Object.values(MAP_ID === 'fattire' ? WIDE : PRESETS), APRONS = [0x3f6b4f, 0x7a4b8a, 0x2f5d8a, 0x8a6a2f, 0x8a3b3b];
 const yards = world.WORKSHOPS.map(() => null);
-// Made over three frames (a bike, the other bike, the rest), so no frame carries all of it.
+// Made a little a frame (bits.js) from 160 m off; all at once if you turn up right beside it.
 function* buildYard(i) {
   const w = world.WORKSHOPS[i], along = Math.atan2(w.face[1], -w.face[0]), g = new THREE.Group();   // along: the heading that runs along the wall
   const put = (thing, [x, z], turn) => { thing.position.set(x, world.height(x, z), z); thing.rotation.y = turn; g.add(thing); return thing; };
   const sale = bikesFor(i, state).map(o => o.build);   // the complete bikes it has for sale now, where it sells them
-  const stand = put(buildStand(), w.stand, along), hung = buildBike(sale[0] ?? RIGS[i % RIGS.length], { rider: false, lite: true });
+  const stand = put(buildStand(), w.stand, along), hung = yield* bikeInSteps(sale[0] ?? RIGS[i % RIGS.length], { rider: false, lite: true });
   hung.position.y = CLAMP.y;
   stand.add(hung);
   yield;
-  const parked = put(buildBike(sale[1] ?? RIGS[(i + 3) % RIGS.length], { rider: false, lite: true }), w.parked, along);
+  const parked = put(yield* bikeInSteps(sale[1] ?? RIGS[(i + 3) % RIGS.length], { rider: false, lite: true }), w.parked, along);
   parked.rotation.order = 'YXZ';
   parked.rotation.z = -0.2;                             // leaning on the wall
   yield;
-  still(g, true);                                       // none of that moves again: one mesh a material (partMesh.js)
+  yield* stillSteps(g, true);                           // none of that moves again: one mesh a material (partMesh.js)
+  yield;
   const keeper = put(buildKeeper(APRONS[i % APRONS.length]), w.keeper, Math.atan2(w.face[0], w.face[1]));
   scene.add(g);
   const [x, z] = w.keeper;
@@ -1741,8 +1743,8 @@ function buildShed() {
   // building, leant on their stands, newest nearest (Finn, 2026-12-20: "they should all be like nicely sort of there, displayed").
   const stand = place(S.stand, along), bikes = (state.garage ?? []).slice(-SHOWN).reverse(), kept = bikes[0];
   stand.add(buildStand());
-  // Each bike is tens of milliseconds to make, so they are wheeled out one a frame after the yard is up (updateShed), newest first.
-  const todo = [], wheelOut = (q, parent, set) => todo.push(() => { const b = buildBike(q.build, { rider: false, lite: true }); for (const s of q.parts ? hidden(missing(q)) : []) for (const p of b.userData.slots[s] ?? []) p.removeFromParent(); still(b, true); set(b); b.updateMatrix(); if (!parent.parent) g.add(parent); parent.add(b); });   // (a spot left empty by the baking was taken out of the yard)
+  // Each bike is tens of milliseconds to make, so they are made a little a frame (bits.js) and wheeled out one by one after the yard is up (updateShed), newest first.
+  const todo = [], wheelOut = (q, parent, set) => todo.push(function* () { const b = yield* bikeInSteps(q.build, { rider: false, lite: true }); for (const s of q.parts ? hidden(missing(q)) : []) for (const p of b.userData.slots[s] ?? []) p.removeFromParent(); yield* stillSteps(b, true); set(b); b.updateMatrix(); if (!parent.parent) g.add(parent); parent.add(b); });   // (a spot left empty by the baking was taken out of the yard)
   if (kept) wheelOut(kept, stand, b => { b.position.y = CLAMP.y; });
   const row = bikes.slice(1); while (row.length < houseRow(0)) row.push({ build: RIGS[(OPEN.indexOf(MAP_ID) + 2 + row.length * 3) % RIGS.length], parts: null });
   row.forEach((q, k) => {
@@ -1815,7 +1817,7 @@ function updateShed(H = here()) {
   if (!shed && far < 160) shed = buildShed();
   legendPics();
   if (!shed) return;
-  shed.todo.shift()?.();
+  if (shed.todo.length) { shed.wheeling ??= shed.todo[0](); if (far < 30 ? (wholly(shed.wheeling), true) : some(shed.wheeling)) { shed.wheeling = null; shed.todo.shift(); } }
   const glow = Math.max(0, Math.min(1, (0.75 - daylight().day) / 0.4));
   shed.bulbs.color.setRGB(0.33 + 0.67 * glow, 0.31 + 0.55 * glow, 0.29 + 0.2 * glow);
   coopBoard?.color.setScalar(0.62 + 0.38 * daylight().day);
@@ -1826,21 +1828,21 @@ function updateShed(H = here()) {
 const talkTo = (x = bike.x, z = bike.z) => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - x, w.keeper[1] - z) < 4.5);
 // People by the trails (people.js), each beside a parked bike, built as the rider nears, as the yards are. Someone you
 // sold a bike to stands by that bike from then on.
-const folks = [], bikeOf = k => state.sold?.[PEOPLE[k].id]?.build ?? RIGS[(k + 2) % RIGS.length];   // what each of them rides
-function buildFolk(k) {
-  const p = PEOPLE[k], g = new THREE.Group();
-  if (folks[k]) { scene.remove(folks[k].g); folks[k].g.traverse(o => o.geometry?.dispose()); }
-  const me = person(p.look), who = { me, name: p.name, x: p.x, z: p.z, facing: p.facing, moved: !!p.moved };
+const folks = [], folkJobs = [], bikeOf = k => state.sold?.[PEOPLE[k].id]?.build ?? RIGS[(k + 2) % RIGS.length];   // what each of them rides
+function buildFolk(k) { folkJobs[k] = null; return folks[k] = wholly(folkSteps(k)); }
+function* folkSteps(k) {
+  const p = PEOPLE[k], g = new THREE.Group(), me = person(p.look), who = { me, name: p.name, x: p.x, z: p.z, facing: p.facing, moved: !!p.moved };
   g.add(me);
-  scene.add(g);
-  if (!p.bikeAt) return folks[k] = { g, who };            // came by train
-  const parked = buildBike(bikeOf(k), { rider: false, lite: true });
+  const up = () => { if (folks[k]) { scene.remove(folks[k].g); folks[k].g.traverse(o => o.geometry?.dispose()); } scene.add(g); return { g, who }; };
+  if (!p.bikeAt) return up();                             // came by train
+  yield;
+  const parked = yield* bikeInSteps(bikeOf(k), { rider: false, lite: true });
   parked.position.set(p.bikeAt[0], world.height(...p.bikeAt), p.bikeAt[1]);
   parked.rotation.order = 'YXZ';
   parked.rotation.set(0, p.along, -0.12);         // on its kickstand
-  still(parked, true);                                  // it stands there for good: a few meshes, not a hundred
+  yield* stillSteps(parked, true);                      // it stands there for good: a few meshes, not a hundred
   g.add(parked);
-  return folks[k] = { g, who };
+  return up();
 }
 // Anglers on the banks (fishing.js anglers; Finn, 2026-12-20: "NPCs tell you advice on like what lures to use by the
 // river"): someone with a rod, facing the water, who tells you what's biting and what to throw. Talked to as people are.
@@ -4005,13 +4007,12 @@ function stepRiders(dt) {
   if (world.VIADUCT || OLD.on) world.feetAt(was);
 }
 // Another rider's whole bike and body, drawn while you ride. In one go it held a frame up by 60 to 70 ms on an M3 (2026-12-26), so it is made
-// one at a time, for BUILD_MS a frame, and what stood for them till then stays up meanwhile. Within 50 ft of you it is made at once.
-const BUILD_MS = 3;
+// one at a time, for a few ms a frame (bits.js), and what stood for them till then stays up meanwhile. Within 50 ft of you it is made at once.
 let underway = null;                                      // { i, down, asked, steps }
 function* riderSteps(i, down) {
   const r = riders.riders[i], g = new THREE.Group(), bike = yield* bikeInSteps(PRESETS[r.rig], { rider: !down, who: someone(i + 1), lite: true });   // dressed from the same racks as you (apparel.js)
   yield;
-  const ride = down ? still(bike, true) : yield* fuseInSteps(bike, true);   // left standing, nothing on it moves
+  const ride = down ? yield* stillSteps(bike, true) : yield* fuseInSteps(bike, true);   // left standing, nothing on it moves
   ride.matrixAutoUpdate = true;
   g.add(ride);
   let me = null;
@@ -4027,9 +4028,8 @@ function makeRider(i, down, now, atOnce) {              // null until it is read
   if (underway && (underway.i !== i || underway.down !== down)) { if (!atOnce && now - underway.asked < 200) return; underway = null; }   // somebody else's, unless they have gone
   underway ??= { i, down, steps: riderSteps(i, down) };
   underway.asked = now;
-  const till = performance.now() + BUILD_MS;
-  let s; do s = underway.steps.next(); while (!s.done && (atOnce || performance.now() < till));
-  if (!s.done) return null;
+  const s = atOnce ? { value: wholly(underway.steps) } : some(underway.steps);
+  if (!s) return null;
   underway = null;
   return s.value;
 }
@@ -4805,7 +4805,7 @@ function buildNear(px, pz) {
     if (w.late) return;                                   // trading.js puts those up
     const far = Math.hypot(w.x - px, w.z - pz);
     if (far < 160) yards[i] ??= { job: buildYard(i) };
-    if (yards[i]?.job) { const step = yards[i].job.next(); if (step.done) yards[i] = step.value; }
+    if (yards[i]?.job) yards[i] = (far < 40 ? { value: wholly(yards[i].job) } : some(yards[i].job))?.value ?? yards[i];
     if (far < 160 && yards[i]?.who) { standing(yards[i].who, px, pz); if (second?.keeper !== undefined) yards[i].keeper.visible = second.keeper !== i; }      // (a story's own Dana may be stood there: year/firstbike.js)
   });
   // People by the trails turn to watch a bike come close. Pete's saddlebag is picked up by riding over it.
@@ -4817,7 +4817,7 @@ function buildNear(px, pz) {
   });
   PEOPLE.forEach((p, k) => {
     const far = Math.hypot(p.x - px, p.z - pz);
-    if (far < 160 && !folks[k]) buildFolk(k);
+    if (far < 160 && !folks[k]) { if (far < 40) buildFolk(k); else { const s = some(folkJobs[k] ??= folkSteps(k)); if (s) { folks[k] = s.value; folkJobs[k] = null; } } }
     if (far < 160 && folks[k]) standing(folks[k].who, px, pz);
   });
   buildLocal(px, pz);
@@ -8172,8 +8172,13 @@ renderer.setAnimationLoop(now => {
   { const c = !!covered(); if (c !== wasCovered) document.body.classList.toggle('covered', wasCovered = c); }      // a screen is up: what the ride and the story say waits under it (screens.css)
   { const up = activities.walker()?.position ?? bike; world.feetAt(up.y, up.x, up.z); }   // up on a bridge over a gap, or down in the gully under it
   sharpen();
-  bikeDetail(state.settings.bikeDetail);
-  if (drawn < 3 && ++drawn === 3) loaded();
+  newFrame(inBlack()); bikeDetail(state.settings.bikeDetail);
+  if (drawn < 3 && ++drawn === 3) {
+    // The shaders of all there is on the island, in view or not, begun while the loading screen is up: each met for the first time while riding held a frame up by 15 to 25 ms.
+    if (!SECOND || BARE) renderer.compile(scene, camera);
+    keptWays();                                             // (30 ms at the first turn of the wheels, else)
+    loaded();
+  }
   const real = Math.max(0.001, Math.min((now - last) / 1000, 0.05)), dt = Math.max(0.001, real * swapFrame(real));      // (the switch held: time nearly stands still)
   //   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   seeing.took(now - last);

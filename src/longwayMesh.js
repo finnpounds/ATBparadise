@@ -10,7 +10,8 @@ import { rideAt, rideLength, inLine, GAPS, SPACE } from './montecassetta.js';
 import { TREE } from './tallstem.js';
 import { pinchFlats } from './pinchflatsMesh.js';
 import { clearanceville } from './clearancevilleMesh.js';
-import { buildBike, poseBike, fuse } from './bikeMesh.js';
+import { bikeInSteps, poseBike, fuseInSteps } from './bikeMesh.js';
+import { some } from './bits.js';
 import { PRESETS } from './catalogue.js';
 import { START as ANYONE } from './apparel.js';
 import { LEANS, inRing } from './lochring.js';
@@ -235,6 +236,7 @@ function nonni({ scene, state }) {
       who: { kit: { head, top: shirt, bottoms: 'lycra' }, look: { skin: i % 3, hair: 'short', hairColor, beard, height: 164 + i * 3 % 13 } },
       pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0, steer: 0, lean: 0 } };
   });
+  function* whole(m) { return yield* fuseInSteps(yield* bikeInSteps(PRESETS[RIGS[m.place % 3]], { rider: true, who: dress(m), lite: true }), true); }
   const dress = m => { const { kit, look } = m.who; return { kit: { ...ANYONE, ...kit }, look }; };
   let was = null, started = false;
   return (t, eye) => {
@@ -257,7 +259,7 @@ function nonni({ scene, state }) {
       m.x = q.x; m.z = q.z; m.y = y;
       m.pitch += (Math.atan2(world.height(q.x + fx * 0.6, q.z + fz * 0.6) - world.height(q.x - fx * 0.6, q.z - fz * 0.6), 1.2) - m.pitch) * Math.min(1, started ? dt * 8 : 1);
       const d = Math.hypot(m.x - eye.x, m.z - eye.z);
-      if (!m.near && d < 55 && !built) { built = true; m.near = fuse(buildBike(PRESETS[RIGS[m.place % 3]], { rider: true, who: dress(m), lite: true }), true); scene.add(m.near); }
+      if (!m.near && d < 55 && !built) { built = true; const s = some(m.making ??= whole(m)); if (s) { m.near = s.value; m.making = null; scene.add(m.near); } }      // (a little a frame, the plain one till then)
       else if (m.near && d > 75) { scene.remove(m.near); m.near.traverse(o => o.geometry?.dispose()); m.near = null; }
       m.far.visible = !m.near && d < 240;
       if (m.far.visible) { m.far.position.set(m.x, y, m.z); m.far.rotation.set(-m.pitch, m.heading, 0); }

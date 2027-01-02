@@ -22,7 +22,8 @@
 // red pulleys; Cook Bros. round tubular arms on a separate star spider.
 import * as THREE from 'three';
 import { lighten } from './coarse.js';
-import { oneMesh } from './onemesh.js';
+import { oneMeshSteps } from './onemesh.js';
+import { wholly } from './bits.js';
 import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
@@ -341,9 +342,10 @@ const kindOf = m => (m.isMeshLambertMaterial || m.isMeshPhongMaterial) && !m.map
 // blend: materials that differ only in colour (kindOf) share a mesh too, the colours going onto its vertices. For things
 // whose colours are never changed again (a bike on show, a bike being ridden).
 const MX = new THREE.Matrix4(), NM = new THREE.Matrix3();
-export function bake(g, blend = false) {
+export const bake = (g, blend) => wholly(bakeSteps(g, blend));
+export function* bakeSteps(g, blend = false) {
   g.updateMatrixWorld(true);
-  const inv = g.matrixWorld.clone().invert(), groups = new Map();
+  const inv = g.matrixWorld.clone().invert(), groups = new Map(); let some = 0;
   g.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || o.userData.keep) return;
     let k = o.parent;
@@ -380,6 +382,7 @@ export function bake(g, blend = false) {
       }
       G.dispose();
       o.removeFromParent();
+      if ((some += I ? I.length : P.length / 3) > 6000) { some = 0; yield; }      // (between two pieces: MX and NM are everybody's)
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -400,10 +403,11 @@ export function bake(g, blend = false) {
 // A thing that will never move again (a bike in a workshop's stand, a kept bike at home): every mesh that shares a
 // material becomes one, moving parts and all, and no matrix is worked out again. Fewer objects for three to walk each frame.
 // one: a bike, or a few, as nearly one mesh whatever they are made of (onemesh.js).
-export function still(g, one = false) {
+export const still = (g, one) => wholly(stillSteps(g, one));
+export function* stillSteps(g, one = false) {
   g.traverse(o => { if (o.userData.keep) o.userData.keep = false; });
-  bake(g, true);
-  one &&= oneMesh(g, new Set());
+  yield* bakeSteps(g, true);
+  one &&= yield* oneMeshSteps(g, new Set());
   g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
   return one || lighten(g);
 }
