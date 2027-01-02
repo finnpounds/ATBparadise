@@ -3296,6 +3296,31 @@ console.log('\nHandling:');
     expect(round.turned > 75 && round.turned < 110 && round.got.includes('Stoppie turn!') && round.out > 5 && !round.down, 'a stoppie should go round a corner and ride out of it');
     expect(kmh(rider.b) > 14 && rear.b.nose < 0.1, 'pedalling away from a hard stop, or the back brake, should put the back wheel down');
   }
+  // The front brake down a hill, and the skid 180 (Finn, 2027-01-01: "when you just hit it going down the hill, you should maybe like front skid a bit, but it should slow you down a lot. Maybe a lot more than the rear", "you should be able to like
+  // skid 180 if you're skidding going straight with holding R2 and then whip the stick around"). All of L2 on anything over 22% used to be over the bars, seven tenths of the speed gone in one step.
+  {
+    const hillW = (g, s = 'dirt') => ({ ...flat(s), height: (x, z) => -g * z }), ride = (g, v, ask, secs = 6, s = 'dirt') => {
+      const w = hillW(g, s), b = createBike(0, 0, 0, w), q = { b, far: 0, scuff: 0, jolt: 0, turned: 0, most: 0, spin: 0, got: [], out: 0, nose: 0 }; b.vz = v; b.pitch = -Math.atan(g);
+      for (let i = 0; i < 60; i++) { stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w); const k = v / Math.hypot(b.vx, b.vz); b.vx *= k; b.vz *= k; }
+      for (let t = 0; t < secs; t += DT) {
+        const was = Math.hypot(b.vx, b.vz), f = b.heading + b.flip, x = b.x, z = b.z; if (was < 0.1 && g) break;
+        stepBike(b, { pedal: 0, brake: 0, front: 0, rear: 0, steer: 0, lean: 0, hop: 0, hopHeld: 0, ...ask(t, b) }, DT, w);
+        const r = b.heading + b.flip - f, d = Math.atan2(Math.sin(r), Math.cos(r)); q.turned += d; q.most = Math.max(q.most, Math.abs(q.turned)); q.spin = Math.max(q.spin, Math.abs(d));
+        q.far += Math.hypot(b.x - x, b.z - z); q.jolt = Math.max(q.jolt, was - Math.hypot(b.vx, b.vz)); if (b.scuff > 0) q.scuff += DT; if (b.looped) q.down = true; q.nose = Math.max(q.nose, b.nose);
+        if (b.trick) { q.got.push(b.trick); if (b.trick === 'Skid 180!') q.out = Math.hypot(b.vx, b.vz); b.trick = ''; }
+      }
+      return q;
+    };
+    const L2 = [0.2, 0.3].map(g => [ride(g, 9, () => ({ front: 1, pedal: 1, lean: -1 })), ride(g, 9, () => ({ rear: 1 }))]), up = ride(0.2, 9, t => ({ front: 1, lean: t > 0.2 ? -1 : 0 })), easy = ride(0.2, 9, () => ({ front: 0.6 }), 1), corner = ride(0, 9, t => ({ front: 0.9, steer: t > 0.2 ? 1 : 0 }), 1.3);
+    console.log(`    all of the front brake from 32 km/h down 20% and 30%, the stick still forward: ${L2.map(([f, r]) => `${f.far.toFixed(1)} m, the front tyre skidding ${f.scuff.toFixed(1)} s (back brake ${r.far.toFixed(0)} m)`).join('; ')}; the stick pushed forward after the lever, a stoppie ${(up.nose * 57.3).toFixed(0)}° up`);
+    expect(L2.every(([f, r]) => !f.down && f.scuff > 0.5 && f.far < 9 && r.far > f.far * 3 && f.jolt < 0.12) && up.nose > 0.3 && !up.down && !easy.scuff, 'the front brake hit hard down a hill should skid the front a bit and stop you far sooner than the back one, with no jolt and nobody over the bars');
+    expect(corner.spin < 0.15, 'braking hard in a corner should not snap the bike round as the back wheel comes up');
+    const whip = (ask, v = 7, s) => ride(0, v, t => ({ rear: 1, ...ask(t) }), 1.5, s), at = (from, secs = 9, size = 1, over = 0.05) => t => ({ steer: t > from && t < from + secs ? size * Math.min(1, (t - from) / over) : 0 });
+    const held = whip(at(0.4)), flick = whip(at(0.4, 0.25)), left = whip(at(0.4, 0.25, -1)), keys = whip(at(0.4, 0.5, 1, 0.25)), rock = whip(at(0.4, 0.25), 7, 'rock'), tap = whip(at(0.4, 0.1)), nudge = whip(at(0.4, 0.5, 0.6)), slow = whip(at(0.4, 9, 1, 0.5)), turn = whip(at(0));
+    console.log(`    skidding straight from 25 km/h and the stick whipped over: ${(flick.most * 57.3).toFixed(0)}° round and off backwards at ${(flick.out * 3.6).toFixed(0)} km/h (rock ${(rock.out * 3.6).toFixed(0)}); a tap of the stick swings out ${(tap.most * 57.3).toFixed(0)}° and back, a steady push or a skid turn is no 180 (${[nudge, slow, turn].flatMap(q => q.got).join() || 'none'})`);
+    expect([held, flick, left, keys, rock].every(q => q.got.includes('Skid 180!') && !q.down && q.out > 1.2 && q.spin < 0.22) && Math.abs(Math.abs(flick.turned) - Math.PI) < 0.3 && flick.turned < 0 && left.turned > 0, 'whipping the stick over in a straight skid should bring the bike all the way round, rolling on backwards');
+    expect([tap, nudge, slow, turn].every(q => !q.got.includes('Skid 180!') && !q.down) && Math.abs(tap.turned) < 0.15, 'a tap, a steady push or an ordinary skid turn should not set off a 180');
+  }
   // Turning on the spot with a brake held and the stick partly back, as a thumb gives it (Finn, 2027-01-01: "when you hold the rear brake and you're stopped and you turn, there's some glitchy behavior there"): the bike stepped back
   // against the locked wheel, that was taken for a skid 180 degrees crossed up, and it was flung round and away, to 381 mph. And a skid turned to a stop doesn't swing back the other way on the last of its speed.
   {
@@ -5172,6 +5197,20 @@ if (OPEN.includes(MAP_ID)) {
     if (world.WORKSHOPS.some(w => w.stock || STOCK[w.kind])) bad.push('one of them is in the game without ?hurry');
     expect(!bad.length, `No Hurry's shops: ${bad.join('; ')}`);
   }
+  // Finding out about them (hurry/guide.js): each of them has its few words and its line, by name on any island; what can be looked over is what the counter has, each thing once, and looking changes nothing; and what Bix and Hetty say of a shop is so, never twice, and comes to an end.
+  if (['ridgegap', 'driftless', 'strade', 'redwood', 'highland'].includes(MAP_ID)) {
+    const G = await import('./src/hurry/guide.js'), { STOCK, PLACES, KEEPS } = await import('./src/hurry/shops.js'), { onShelves } = await import('./src/onshelves.js'), L = await import('./src/hurry/leg.js'), bad = [];
+    for (const id in STOCK) if (!G.GOOD[id]) bad.push(`nothing says what ${id} is good for`);
+    for (const n of [...Object.keys(KEEPS), ...Object.values(PLACES).flat().map(P => P.name)]) if (!G.specialty(n)) bad.push(`${n} has no line`);
+    const s = { owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), settings: {}, weather: {}, parcels: [], caps: 0, known: world.WORKSHOPS.map((w, i) => i).filter(i => !world.WORKSHOPS[i].hidden), bought: [], garage: [], odo: 0, jobsDone: [], book: [] }; L.begin(s); L.pickFrame(s, L.FRAMES[0].id);
+    const all = G.shopsHere(s, { x: 0, z: 0 }); G.lookOver(0, s); const was = JSON.stringify(s);      // (the first shop asked after a delivery notes what you own: economy.js had)
+    if (all.some(q => !q.line || !q.good || /undefined/.test(q.line + q.good) || (q.at ? !q.name.includes(world.WORKSHOPS[q.shop].name) : q.name.includes(world.WORKSHOPS[q.shop].name)))) bad.push('a shop without words, or one that gives itself away');
+    for (const q of all) { const l = G.lookOver(q.shop, s), ids = new Set(l.map(o => `${o.slot}|${o.id}`)), out = new Set(onShelves(q.shop, s).filter(o => o.price > 0).map(o => `${o.slot}|${o.id}`)); if (ids.size !== l.length || ids.size !== out.size) bad.push(`${q.name} shows ${l.length} of ${out.size}`); }
+    if (JSON.stringify(s) !== was) bad.push('looking changes the save');
+    const said = []; for (let q; said.length < 60 && G.hasTip(s, MAP_ID, 'Bix') && (q = G.tip(s, MAP_ID, said.length % 2 ? 'Hetty' : 'Bix')); said.push(q[1])) if (!world.WORKSHOPS.some(w => q[1].includes(w.name)) || /[{}]|undefined/.test(q[1])) bad.push(`“${q[1]}”`);
+    if (said.length < 3 || said.length > 30 || new Set(said).size !== said.length || G.tip(s, MAP_ID, 'Una') || G.hasTip(s, MAP_ID, 'Hetty')) bad.push(`${said.length} tips`);
+    expect(!bad.length, `No Hurry's shop guide: ${bad.join('; ')}`);
+  }
   // Its first leg (hurry/leg.js): every bike in it goes together, whichever frame and three things you pick; it can be begun, borrowed from and given back; and everybody stands on dry land you can get to.
   {
     const L = await import('./src/hurry/leg.js'), { CLOTHES } = await import('./src/apparel.js'), { why } = await import('./src/catalogue.js'), bad = [];
@@ -5188,7 +5227,7 @@ if (OPEN.includes(MAP_ID)) {
     // The second leg (hurry/leg2.js): friends' bikes, every bike you could build for Arvid, the jobs' people, and the two maps' places.
     const two = await import('./src/hurry/leg2.js'); const three = await import('./src/hurry/leg3.js'), four = await import('./src/hurry/leg4.js'), five = await import('./src/hurry/leg5.js'); for (const [n, B] of [...Object.entries(two.BIKES2), ...Object.entries(three.BIKES3), ...Object.entries(four.BIKES4)]) whole(n, B.build); for (const o of four.HUBS) whole(`Una's ${o.id}`, four.unas(o.id)); if (four.hubsFor().length < 3) bad.push('few hubs for Una'); if (!four.forksFor(L.firstBike(L.FRAMES[0].id)).length) bad.push('no fork from Rory for the first bike'); for (const o of three.brakesFor()) whole(`Lettie's ${o.id}`, three.letties(o.id)); if (three.brakesFor().length < 3) bad.push('few brakes for Lettie');
     { let n = 0; const go = picks => { const c = two.choices(picks); if (picks.length === two.BUILD.length) { n++; whole(`Arvid's ${picks}`, two.arvids(picks)); return; } if (c.length < 2) bad.push(`one choice for Arvid after ${picks}`); for (const o of c) go([...picks, o.id]); }; go([]); if (n < 100) bad.push('few bikes for Arvid'); }
-    { const s = { owned: owned(), settings: {}, weather: {}, caps: 0 }; L.begin(s); const H = s.hurry; Object.assign(H, { step: 'done', stump: 1, gave: ['bell', 'x'], asked: 'mine' }); L.turn(H); L.turn(H); if (H.stump || H.gave || H.asked || !H.past?.[1]) bad.push('the second night does not start clean');
+    { const s = { owned: owned(), settings: {}, weather: {}, caps: 0 }; L.begin(s); const H = s.hurry; Object.assign(H, { step: 'done', stump: 1, gave: ['bell', 'x'], asked: 'mine' }); L.turn(H); L.turn(H); delete H.lost; H.jobs.forage = 'later'; if (H.stump || H.gave || H.asked || !H.past?.[1]) bad.push('the second night does not start clean');
       if (L.goal(s, 'driftless')?.target.x !== two.CAMP2.x) bad.push('a finished first leg has nowhere to go'); H.house = {}; if (!/house/.test(L.goal(s, 'driftless')?.goal)) bad.push('nobody says where your bikes are'); H.house.driftless = 1; if (L.goal(s, 'driftless')?.target.x !== two.CAMP2.x) bad.push('the house never lets you go on'); for (const j of L.LATER) { H.jobs = { [j.id]: 'on' }; if (!L.goal(s, j.map) || !L.missions(s, j.map).length) bad.push(`${j.id} has no goal`); } H.jobs = { arvid: 'done' }; H.arvid = two.BUILD.map(q => q.ids[0]); for (const step of ['wake2', 'wake3', 'wake4', 'wake5']) for (const who of L.friends(H)) { H.step = step; const mine = JSON.stringify(s.build); L.borrow(s, who); if (L.giveBack(s) !== who || JSON.stringify(s.build) !== mine) bad.push(`${who}'s bike does not go back`); } }
     // The end (hurry/leg5.js): Tilly's bike whatever you left, and the end of it has somewhere to go at each step.
     for (const f of L.FRAMES) for (const picks of [[0, 1, 2], [4, 5, 6], [1, 3, 5]]) { const T = five.tillys({ pile: L.FRAMES.map(q => q.id).filter(q => q !== f.id), picks }, L.firstBike, L.PILE); whole(`Tilly's without ${picks}`, T.build); if (T.list.length !== L.PILE.length - 2 || T.list.some(q => !q.label)) bad.push(`Tilly's list is short without ${picks}`); }
@@ -5196,12 +5235,22 @@ if (OPEN.includes(MAP_ID)) {
       const { over, ashore } = await import('./src/planeland.js'), p = MAP_ID === 'redwood' ? four.PLANE : four.WATER, q = ashore(p.x, p.z), runs = h => { for (let u = 0; u < 200; u += 4) if (over(p.x + Math.sin(h) * u, p.z + Math.cos(h) * u).kind !== 'water') return false; return true; };
       if (over(p.x, p.z).kind !== 'water' || !q || !runs(p.heading) || MAP_ID === 'highland' && Math.hypot(q.x - four.ENDS4.x, q.z - four.ENDS4.z) > 45) bad.push('the seaplane cannot be used where it is');
     }
-    { const s = { owned: owned(), settings: {}, weather: {}, caps: 0 }; L.begin(s); const H = s.hurry; for (const [step, lesson, x] of [['wake5', , five.ENDS5.x], ['done5', , five.SHED.Tilly.x], ['done5', 1, five.lineOf(1).x], ['done5', 3, five.SHED.Tilly.x]]) { H.step = step; H.lesson = lesson; if (L.goal(s, 'ridgegap')?.target.x !== x) bad.push(`the end does not say where to go at ${step} ${lesson}`); } H.step = 'end'; if (L.goal(s, 'ridgegap')) bad.push('the end does not end'); H.step = 'done4'; if (L.goal(s, 'highland')?.target.x !== five.CAMP5.x) bad.push('a finished fourth leg has nowhere to go'); }
+    { const s = { owned: owned(), settings: {}, weather: {}, caps: 0 }; L.begin(s); const H = s.hurry; for (const [step, lesson, x] of [['wake5', , five.ENDS5.x], ['done5', , five.SHED.Tilly.x], ['done5', 1, five.lineOf(1).x], ['done5', 3, five.SHED.Tilly.x]]) { H.step = step; H.lesson = lesson; if (L.goal(s, 'ridgegap')?.target.x !== x) bad.push(`the end does not say where to go at ${step} ${lesson}`); } H.step = 'end'; if (L.goal(s, 'ridgegap')) bad.push('the end does not end'); H.step = 'done4'; H.jobs.round = 'later'; if (L.goal(s, 'highland')?.target.x !== five.CAMP5.x) bad.push('a finished fourth leg has nowhere to go'); }
     const stood = { ridgegap: [L.HOME.pile, L.HOME.Bix, L.HOME.Hetty, L.CAMP, ...L.JOBS.flatMap(j => [j.at, j.to, j.from].filter(Boolean)), five.MORNING5, five.MORNING5.start, five.ENDS5, five.SHED.Tilly, five.SHED.bike, five.lineOf(0), five.lineOf(1), ...[...five.DOWN5, ...five.ARRIVED5].map(([x, z]) => ({ x, z }))], driftless: [L.MORNING, L.MORNING.start, L.ENDS, ...[...L.DOWN, ...L.ARRIVED].map(([x, z]) => ({ x, z })), two.CAMP2, ...two.JOBS2.filter(j => j.map === 'driftless').flatMap(j => [j.at, j.from, j.to, j.post, j.stand].filter(Boolean))],
       strade: [two.MORNING2, two.MORNING2.start, two.ENDS2, ...[...two.DOWN2, ...two.ARRIVED2].map(([x, z]) => ({ x, z })), ...two.JOBS2.filter(j => j.map === 'strade').flatMap(j => [j.at, j.table]), three.CAMP3, ...three.JOBS3.filter(j => j.map === 'strade').flatMap(j => [j.at, j.to, j.tarp].filter(Boolean))],
       redwood: [three.MORNING3, three.MORNING3.start, three.ENDS3, ...[...three.DOWN3, ...three.ARRIVED3].map(([x, z]) => ({ x, z })), ...three.JOBS3.filter(j => j.map === 'redwood').flatMap(j => [j.at, j.to, j.post, j.stand, j.there].filter(Boolean)), four.CAMP4],
       highland: [four.ENDS4, ...[...four.DOWN4, ...four.ARRIVED4].map(([x, z]) => ({ x, z })), ...four.JOBS4.flatMap(j => [j.at, j.to, j.stand, j.there, j.cow, j.mid, j.smith].filter(p => p?.x)), five.CAMP5] }[MAP_ID] ?? [];
     stood.push(...L.DEAD.filter(q => q.map === MAP_ID));
+    // What Bix and Hetty have going in each town (hurry/crew.js): one a town, every place and person of it somewhere you can stand, every choice with a right answer and real parts, each beat with somewhere to go, paid once; not now lets you on to the camp; and your own bike is in the hay, whole.
+    const crew = await import('./src/hurry/crew.js'), S = crew.schemeOn(MAP_ID); whole('the lost bike', crew.LOST.build); if (MAP_ID === crew.LOST.map) stood.push(crew.LOST);
+    if (S) {
+      const s = { owned: owned(), settings: {}, weather: {}, caps: 0 }; L.begin(s); const H = s.hurry; H.step = crew.STAY[MAP_ID]; H.house = { [MAP_ID]: 1 }; if (MAP_ID === crew.LOST.map && L.goal(s, MAP_ID).target.x !== crew.LOST.x) bad.push('nobody says where your bike came down'); H.lost = 'found';
+      if (L.goal(s, MAP_ID)?.goal !== S.near) bad.push(`${S.id} is never offered`); H.jobs[S.id] = 'later'; if (MAP_ID !== 'ridgegap' && L.goal(s, MAP_ID)?.target.x !== L.NIGHTS[MAP_ID].camp.x) bad.push('not now does not let you go on'); if (!L.missions(s, MAP_ID).some(m => m.title === S.near)) bad.push(`${S.id} is in no list once put off`); H.jobs[S.id] = 'on';
+      const spots = [...new Set(S.beats.map(b => JSON.stringify(crew.spotOf(b))))].map(q => JSON.parse(q)), people = Object.entries(S.cast ?? {}); stood.push(...spots, ...people.map(q => q[1]));
+      for (const p of [...spots, ...people.map(q => q[1])]) if (world.blocked(p.x, p.z)) bad.push(`${S.id}: something is at ${p.x}, ${p.z}`); for (const p of spots) for (const [u, v] of [[1.7, -0.3], ...S.both ? [[-1.7, -0.2]] : []]) { const a = Math.sin(p.a), c = Math.cos(p.a), x = p.x + c * u + a * v, z = p.z - a * u + c * v; if (world.blocked(x, z) || world.surfaceAt(x, z) === 'water') bad.push(`${S.id}: a friend stands in something at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+      for (const [i, b] of S.beats.entries()) { const g = L.goal(s, MAP_ID); if (g?.goal !== b.goal || !Number.isFinite(g.target.x)) bad.push(`${S.id} beat ${i + 1} has no goal`); if (b.pick && !b.pick.some(o => o.ok)) bad.push(`${S.id} beat ${i + 1} has no right answer`); for (const o of b.pick ?? []) if (o.part && !PARTS[o.part[0]].some(p => p.id === o.part[1])) bad.push(`${S.id}: no part ${o.part}`); for (const [w] of b.pick ? b.pick.map(o => o.say) : b.say) if (!L.FOLK[w]) bad.push(`${S.id}: who is ${w}`); if (crew.onward(S, H) !== (i === S.beats.length - 1)) bad.push(`${S.id} ends at ${i + 1}`); }
+      if (!L.finish(H, S.id) || L.finish(H, S.id) || L.goal(s, MAP_ID)?.goal === S.near) bad.push(`${S.id} does not end`);
+    }
     // The boxes of parts by the trails (hurry/boxes.js): on ground you can stop on, off everything else, with real parts in them.
     const { BOXES } = await import('./src/hurry/boxes.js'), here = BOXES.filter(b => b.map === MAP_ID), some = ['ridgegap', 'driftless', 'strade', 'redwood', 'highland'].includes(MAP_ID); if (some && here.length < 2) bad.push('no boxes of parts'); stood.push(...here);
     for (const b of here) { for (const [s, id] of b.in) if (!PARTS[s]?.some(q => q.id === id)) bad.push(`box ${b.id} has ${id}, which is no part`); if (world.blocked(b.x, b.z) || world.nearestPath(b.x, b.z)[0] > 8 || stood.some(q => q !== b && Math.hypot(q.x - b.x, q.z - b.z) < 40)) bad.push(`box ${b.id} is in the way of something`); }
@@ -5233,7 +5282,7 @@ if (OPEN.includes(MAP_ID)) {
     const land = (n, p) => { if (p && p.y === undefined && world.surfaceAt(p.x, p.z) === 'water') bad.push(`${n} is in the water`); }, C = new Proxy({ who: land, ride: (n, b, p) => land(n, p), you: (S, p) => land('you', p), assemble: () => 0 }, { get: (o, k) => o[k] ?? (() => 0) });
     const all = films(C, () => H, MAP_ID); if (Object.keys(all).length !== { ridgegap: 7, driftless: 5, strade: 5, redwood: 5, highland: 5 }[MAP_ID]) bad.push(`only ${Object.keys(all)}`);
     for (const [id, film] of Object.entries(all)) {
-      const def = film({ sound() {}, sun() {} }), sum = def.shots.reduce((a, q) => a + q.s, 0); long.push(`${id} ${sum.toFixed(0)}`); if (!(sum >= 5 && sum <= 22)) bad.push(`${id} is ${sum} s`); if (!def.end) bad.push(`${id} leaves its people standing there`);
+      const def = film({ sound() {}, sun() {} }), sum = def.shots.reduce((a, q) => a + q.s, 0); long.push(`${id} ${sum.toFixed(0)}`); if (!(sum >= 5 && sum <= (id === 'open' ? 32 : 22))) bad.push(`${id} is ${sum} s`); if (!def.end) bad.push(`${id} leaves its people standing there`);
       def.shots.forEach((q, n) => { q.start?.(); for (let t = 0; t <= q.s; t += 0.1) { q.frame?.(t, 0.1); const k = t / q.s, e = k * k * (3 - 2 * k), mix = (a, b = a) => a.map((v, i) => v + (b[i] - v) * e), at = mix(q.from, q.to), look = mix(q.look, q.lookTo), up = at[1] - world.height(at[0], at[2]), name = `${id} shot ${n + 1}`;
         if (![...at, ...look].every(Number.isFinite)) bad.push(`${name} looks nowhere`); else if (!(up > 0.35 && (up > 6 || !world.blocked(at[0], at[2])))) bad.push(`${name}: the camera is in something`); else if (Math.hypot(at[0] - look[0], at[2] - look[2]) < 18 && !clear(at, look, q.near)) bad.push(`${name}: something is in the way at ${t.toFixed(1)} s`); } });
     }
@@ -7425,11 +7474,13 @@ if (MAP_ID === 'homespoke') {
 {
   const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), made = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && /new (window\.)?AudioContext\b/.test(fs.readFileSync(new URL(f, src), 'utf8')));
   expect(made.join() === 'soundwake.js', `an audio context is made in ${made.join(', ')}: only soundwake.js makes one, use its context()`);
+  const out = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && /\.connect\(\w+\.destination\)/.test(fs.readFileSync(new URL(f, src), 'utf8')));
+  expect(out.join() === 'soundwake.js', `sound goes straight to the speakers in ${out.join(', ')}: send it through soundwake.js's speakers(), or it is 10 dB under everything else and past the limiter`);
   // A long sound has to be asked for every frame, or it fades by itself (Finn, 2026-12-24: a skid went on into a cutscene). tools/soundstop.mjs listens for it.
   const { fed } = await import('./src/soundwake.js'), told = [], wrote = fs.readFileSync(new URL('sound.js', src), 'utf8');
   fed({ cancelScheduledValues: t => told.push(['cancel', t]), setTargetAtTime: (v, t) => told.push([v, t]) }, 0.4, 10);
   expect(told.length === 3 && told[0][0] === 'cancel' && told[1].join() === '0.4,10' && told[2][0] === 0 && told[2][1] > 10.3 && told[2][1] < 11.5, 'a long sound does not fade by itself when nobody asks for it');
-  expect(/function bed\([^)]*to = ride\)/.test(wrote) && /fed\(ride\.gain, 1, now/.test(wrote), 'the sounds of riding do not go through the one volume that update() keeps open');
+  expect(/function bed\([^)]*to = ride\)/.test(wrote) && /fed\(ride\.gain, RIDE, now/.test(wrote), 'the sounds of riding do not go through the one volume that update() keeps open');
 }
 
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
@@ -8856,6 +8907,7 @@ if (world.PARKS) {
     else {
       const spots = [lost, ...jobs.fields.flatMap(f => J.letterRound(world, f, f.hi) ?? [])].filter(Boolean);
       expect(['friend', 'lost', 'post', 'show'].every(id => ids.includes(id)) && ids.includes('shoe') === !!laid.length && spots.every(p => !world.blocked(p.x, p.z) && world.surfaceAt(p.x, p.z) === 'grass'), `horse missions here: ${ids.join(', ')}`);
+      { const B = { hi: lost.f.hi, beasts: [{}, {}, {}] }; for (const q of B.beasts) q.h = B; expect(B.beasts.map(jobs.wants).join() === 'false,true,false', 'the horse a mission is about to lose can be lent for the paintball'); }
       tick(lost); const out = Math.hypot(c.x - lost.f.x, c.z - lost.f.z); pals.add(c); tick(at); Object.assign(c, { x: lost.f.x + 5, z: lost.f.z }); tick(at);
       state.tracked = 'horse:post'; for (let i = 0; i < J.LETTERS; i++) tick({ ...jobs.box() }, true); const two = jobs.finder(), flips = !!state.horse.jobs.show.flip;
       state.horse.far = J.RIDE; tick(at, true);
@@ -9388,6 +9440,10 @@ if (!process.env.MAP) { // A horse given a sugar cube (Finn, 2026-12-26: "then t
     const s = L.whistle({ x: b.x, z: b.z, heading: 0 }), far0 = Math.hypot(s.x - b.x, s.z - b.z); run(8, 0); const near = Math.hypot(s.x - b.x, s.z - b.z), n = L.herds.length, again = L.whistle({ x: b.x, z: b.z, heading: 0 }), sent = L.pack(s, { flipWay: [0, 0], x: b.x, y: 0, z: b.z + 9, vy: 0, slip: 0.5, grounded: true }, { gait: 'gallop', stride: 0, speed: 9 });
     L.friend('pal', sent, 1 / 30); const his = L.herds.at(-1).beasts[0], there = his !== s && his.g.visible && his.ridden; L.friend('pal', null, 1 / 30); L.away(s); run(1, 0);
     expect(far0 > 25 && near < 9 && again === s && s.top === STEED.top && there && his.gone && L.herds.length === n + 1 && !L.steed() && !s.g.visible && sent[0] === -1, `the flaming steed whistled for ${far0.toFixed(0)} m off comes to ${near.toFixed(1)} m; a friend's is ${there ? 'there' : 'missing'}`); }
+  // One stood somewhere for you (horsering.js): it is there again after you were 130 m off; a mission may have it, and then it is no spare; the next field lends one when the nearest has none left.
+  { const q = { x: 0, z: 0, vx: 0, vz: 0 }, herd = (x, n) => ({ kind: 'horse', breed: 0, name: 'bay', x, z: 0, animals: [...Array(n).keys()].map(i => [x + 3 * i, 0]) }), M = createLivestock({ scene: new T.Scene(), world: flat, bike: q, herds: [herd(0, 2), herd(400, 2)] }), idle = c => !c.spare, lend = () => { const c = M.catcher(0, 20, false, false, idle); c.spare = 'ring'; M.put(c, 0, 20, 0); return c; };
+    const a = lend(), stood = M.waits(a, 'ring'); q.z = 200; M.frame(1 / 30, 0); const gone1 = !M.waits(a, 'ring'); a.spare = false; q.z = 0; const b1 = lend(), i = b1.h.beasts.indexOf(b1); M.lose(b1.h.hi, i, { x: 50, z: 50, yaw: 0 }); const lost = !M.waits(b1, 'ring') && !b1.spare, c1 = lend(), d1 = M.catcher(0, 20, false, false, c => idle(c) && !c.lost);
+    expect(stood && gone1 && lost && c1 !== b1 && M.waits(c1, 'ring') && d1?.h.x === 400, `a spare horse: ${[stood, gone1, lost, c1 !== b1, d1?.h.x]}`); }
   run(PAL, 0); expect(SUGAR.first > 0 && !L.isPal(c) && gone.length === 1, 'a sugar cube should be a friend for a while, not for good'); }
 // For checks that build what the game draws: three.js for node, and a canvas that draws nothing in place of the browser's.
 async function drawn() {
@@ -11899,7 +11955,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
       if (says([train, pal, ask], [at(2)]) !== 'ask') bad.push(`by a side mission the button gives ${says([train, pal, ask], [at(2)])}`); if (says([pal, train], [at(30)]) !== 'pal,train') bad.push('with no side mission there the button has changed');
       if (says([ask, o('ask', 2.1)], [at(2)]) !== 'ask') bad.push('the same thing twice on the button by a side mission'); if (says([ask, o('story', -2)], [at(2)], { x: -2, z: 0 }) !== 'ask,story') bad.push("the story's own next thing can't be reached by a side mission"); if (says([o('leave', 0), ask], [at(2)]) !== 'leave,ask') bad.push('what you hold up can’t be put away by a side mission');
       if (says([ask, o('other', -3.2)], [at(2), { title: 'B', at: { x: -3.2, z: 0 } }]) !== 'ask' || says([ask, o('other', -2.2)], [at(2), { title: 'B', at: { x: -2.2, z: 0 } }]) !== 'ask,other') bad.push('two side missions side by side: the nearer one is not first');
-      if (wide({ r: 3.4 }) < 5 || wide({ r: 2 }) !== 2) bad.push('how far off a side mission can be opened from');
+      if (says([train, o('play', 2, { r: 6 })], [at(2)]) !== 'play') bad.push('the train hides a game at its flag'); if (wide({ r: 3.4 }) < 5 || wide({ r: 2 }) !== 2) bad.push('how far off a side mission can be opened from');
     }
     { // A phone booth stands wherever the story sends you to ring from (year/phone.js): on grass beside the path and not in it, clear of trees, with room to walk up to it.
       const at = Object.values(await import('./src/year/places.js')).find(v => v?.wheelhouse)[MAP_ID]?.phone; if (['wheelhouse', 'highflange', 'bridges'].includes(MAP_ID) && !at) bad.push('no phone booth');

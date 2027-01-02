@@ -23,7 +23,8 @@ export function createPackView(d) {
   const pic = look => { const key = `trip|${look}`; pictureOf(key, () => { const o = new THREE.Group(), g = gear(look); g.rotation.set(0, -0.876, 0.18, 'YXZ'); o.add(g); return o; }); const src = picture(key); return `<img data-thumb="${key}" alt=""${src ? ` src="${src}"` : ''}>`; };
   const sized = () => list.filter(t => t.size), off = () => sized().filter(t => t.at === 'back' || t.at === 'house'), thing = key => list.find(t => t.key === key);
   const canOff = t => offAt(d.state, t) === 'back' || d.home(), free = t => t.at !== 'house' || d.home();      // out on the trail nothing goes to the house or comes from it
-  const pips = (n, f = 0, more = 0, over = 0) => `<div class="pips">${Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'f' : i < f + more ? 'n' : ''}"></i>`).join('')}${'<i class="x"></i>'.repeat(over)}</div>`;
+  // Spaces are counted, and a night out is checked off, only where what doesn't fit stays at the house: No Hurry. Elsewhere your backpack takes the rest, and the bags are for looks (Finn, 2027-01-01).
+  const pips = (n, f = 0, more = 0, over = 0) => !strict(d.state) ? '' : `<div class="pips">${Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'f' : i < f + more ? 'n' : ''}"></i>`).join('')}${'<i class="x"></i>'.repeat(over)}</div>`;
 
   // ---- What is written ----
   function draw() {
@@ -42,9 +43,9 @@ export function createPackView(d) {
     const group = (name, all) => all.length ? `<b>${name}</b>${all.map(tile).join('')}` : '';
     const heldTile = t ? `<div class="thing ghost">${pic(t.look)}<span>In hand</span></div>` : '';
     box.innerHTML = `<svg><g></g></svg>
-      <div class="say0"><b>${t ? esc(t.name) : 'Pack the bike'}</b><span>${t ? `In hand · takes ${t.size} space${t.size > 1 ? 's' : ''}` : bags.length ? `${used} of ${room} spaces used` : 'No bags or racks on it yet'}</span></div>
+      <div class="say0"><b>${t ? esc(t.name) : 'Pack the bike'}</b><span>${t ? home ? `In hand · takes ${t.size} space${t.size > 1 ? 's' : ''}` : 'In hand' : !bags.length ? 'No bags or racks on it yet' : home ? `${used} of ${room} spaces used` : 'Your backpack takes what isn’t on the bike'}</span></div>
       <div class="col l">${side(!flipped)}</div><div class="col r">${side(flipped)}</div>
-      <div class="night ${missing ? '' : 'done'}"><b>${missing ? `A night out: ${ready} of 4` : 'Ready for a night out'}</b><div>${night.map(o => `<span class="${o.on ? 'on' : ''}" ${thing(o.key)?.size ? `data-item="${o.key}"` : ''}><i>${pic(thing(o.key)?.look === 'box' ? LOOK[o.key] : thing(o.key)?.look ?? LOOK[o.key])}</i>${o.name}</span>`).join('')}</div><p>${says}</p></div>
+      ${!home ? '' : `<div class="night ${missing ? '' : 'done'}"><b>${missing ? `A night out: ${ready} of 4` : 'Ready for a night out'}</b><div>${night.map(o => `<span class="${o.on ? 'on' : ''}" ${thing(o.key)?.size ? `data-item="${o.key}"` : ''}><i>${pic(thing(o.key)?.look === 'box' ? LOOK[o.key] : thing(o.key)?.look ?? LOOK[o.key])}</i>${o.name}</span>`).join('')}</div><p>${says}</p></div>`}
       <div class="shelf" ${t ? 'data-off="1"' : ''}><div class="row">${heldTile}${group(home ? 'On your back' : 'In your backpack', back)}${group('At your house', house)}${!away.length && !t ? `<b class="clear">${sized().length ? 'Everything is packed' : 'No trip gear yet'}</b>` : ''}</div>
         <p>${house.length && !d.home() ? 'What is at your house can be packed there, or at any bike shop. ' : ''}${pocket.length ? `In your pockets, no space taken: ${esc(pocket.join(', '))}.` : ''}${finds ? ` Riding along: ${finds}.` : ''}</p></div>
       ${t ? `<div class="inhand">${pic(t.look)}</div>` : ''}

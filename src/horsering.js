@@ -1,7 +1,7 @@
 // Horse paintball out in the open (Finn, 2026-12-29: "just like needs to be horse paintball built in against other NPCs who ride around"): four riders who play it for the fun of it, on open
 // ground by the horses (horsegrounds.js), whether you are there or not. You see them and their paint flying from the trail. Ride in on a horse, bring up what you shoot with, and you are in: a
 // new round starts that moment. First to five; then they trot together, the winner's horse goes up on its hind legs, and a few seconds later it is on again. Put it away or ride off and you are
-// out, and they play on. No menu, no count, no box. No horse? One of theirs stands spare at the edge. The rules are mountmatch.js's, how they think horsewits.js's.
+// out, and they play on. No menu, no count, no box. No horse? One of theirs stands spare at the edge, by a pink flag, and there the button does all of it: up on the horse, the paint gun out, and in (`offer`). The rules are mountmatch.js's, how they think horsewits.js's.
 import { createMountMatch } from './mountmatch.js';
 import { paintBits } from './mountpaint.js';
 import { mountGuns } from './mountaim.js';
@@ -11,14 +11,15 @@ import { makeBot } from './mountbots.js';
 import { beats } from './horseMesh.js';
 import { R, rideable } from './horsewits.js';
 import { createTips } from './whisper.js';
+import { shown } from './showing.js';
 
 const SEEN = 230, GONE = 280, IN = R + 8, OFF = R + 45, REST = 7, SAY = 4.5;      // m they are there from and till, that you join within, and that you have left at; s between rounds; s the score stays up. Guesses
 
-// ground: { x, z } or null. bots(n): as mountpaint.js's. day(): is there light to play by. spare(x, z, yaw, there): stands one of the island's horses there for you, or (there false) lets it go; the horse, or null.
-export function createHorseRing({ scene, world, state, ground, mounted, sound, hoof, toast, earn, save, burst, best, bots, padded, touching, day, spare, speak, hush, rumble }) {
+// ground: { x, z } or null. bots(n): as mountpaint.js's. day(): is there light to play by. spare(x, z, yaw, there): stands one of the island's horses there for you, or (there false) lets it go; the horse, or null. waits(c, who): is it still there. ride(c): you get up on it. flag(c, y): a pole with a pennant (mountgames.js).
+export function createHorseRing({ scene, world, state, ground, mounted, sound, hoof, toast, earn, save, burst, best, bots, padded, touching, day, spare, waits, ride, flag, speak, hush, rumble }) {
   if (!ground) return null;
   const P = paintBits({ scene, burst }), tips = createTips(state.settings.told ??= {}), c = { kind: 'horse', ring: true, id: 'ring', x: ground.x, z: ground.z, heading: 0, end: [ground.x, ground.z] };
-  let G = null, asked = null, sayT = 0, nag = null, idle = 0, shot = 9; const greeted = new Set();
+  let G = null, asked = null, sayT = 0, nag = null, idle = 0, shot = 9, pole = null, want = 0; const greeted = new Set();
   const line = document.createElement('div'), help = document.createElement('div');
   for (const [el, css] of [[line, 'top:26px'], [help, 'bottom:54px']]) { el.className = 'foot-ui plainwords'; el.dataset.ring = el === help ? 'tip' : 'line'; el.style.cssText = `position:fixed;left:50%;${css};transform:translateX(-50%);text-align:center;white-space:pre-line;opacity:0;transition:opacity .35s;pointer-events:none;z-index:6`; document.body.append(el); }
   const tell = (head, t = SAY) => { const M = G.M; line.textContent = `${head}\n${M.table().map(p => `${p.name} ${p.score}`).join(' · ')}`; line.style.opacity = 1; sayT = t; };
@@ -26,11 +27,18 @@ export function createHorseRing({ scene, world, state, ground, mounted, sound, h
   const post = (() => { let at = null, low = Infinity; for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283, x = c.x + (R + 5) * Math.sin(a), z = c.z + (R + 5) * Math.cos(a); if (!rideable(world, x, z)) continue; const d = world.nearestPath(x, z)[0]; if (d > 3 && d < low) { low = d; at = [x, z, a + Math.PI]; } } return at; })();
   const mine = () => ['marker', ...mountGuns(state)], pick = () => mine().includes(state.gear.paintMount) ? state.gear.paintMount : 'marker';
 
+  const door = post ? { x: post[0], z: post[1] } : { x: c.x, z: c.z };      // where the maps send you: the flag, not the middle of the field
+  const AT = 5;      // m round the spare horse that the button plays from. A guess
+  function raise() {
+    if (!post) return; if (!pole) { const [x, z, yaw] = post, s = Math.cos(yaw) * 2.4, c2 = -Math.sin(yaw) * 2.4, q = world.blocked(x + s, z + c2, 0, undefined, 0.3) ? -1 : 1, at = [x + s * q, z + c2 * q]; pole = flag({ kind: 'ring', flag: at, heading: yaw }, world.height(...at)); scene.add(shown(pole)); }
+    pole.visible = true;
+  }
   function begin() {
+    raise();
     const who = asked ?? bots(4), M = createMountMatch({ course: c, skill: skillFor(state), names: who.map(w => w.name) }); M.me.in = false; M.me.color = COLOURS[0]; M.players.forEach((p, i) => { p.color = COLOURS[i]; p.stride = 0; });
     G = { M, who, bots: [], off: 0, down: 0, far: 0, wait: 0, told: -1, ready: false };
   }
-  function end() { if (!G) return; if (!G.in && G.ready) ready(false); leave(false); for (const b of G.bots) b.remove(); P.clear(); G = null; asked = null; greeted.clear(); if (nag) { spare(0, 0, 0, false); nag = null; } }
+  function end() { if (!G) return; if (!G.in && G.ready) ready(false); leave(false); for (const b of G.bots) b.remove(); P.clear(); G = null; want = 0; if (pole) pole.visible = false; asked = null; greeted.clear(); if (nag) { spare(0, 0, 0, false); nag = null; } }
   // Riding up to it: the paint gun is what comes to hand, before you are in it.
   const ready = near => { if (G.ready === near) return; G.ready = near; if (near) arm(); else mounted.set(null); };
   function join() {
@@ -70,18 +78,27 @@ export function createHorseRing({ scene, world, state, ground, mounted, sound, h
   const words = () => [keyed('Hold [R2] to fire', 'Hold click to fire', 'Hold Fire'), keyed('Let go of [Left stick]: your horse keeps its line', 'Let go of A and D: your horse keeps its line', 'Let go of the stick: your horse keeps its line'), keyed('[L1] gallops', '[Shift] gallops', 'Gallop gallops'), keyed('[L2] in a turn drifts', '[Q] in a turn drifts', 'Steady in a turn drifts'), keyed('[△] changes what you shoot', '[2] changes what you shoot', 'Change changes what you shoot'), keyed('[R3] puts it away, and you are out of it', '[G] puts it away, and you are out of it', 'Lower puts it away, and you are out of it')].join(' · ').replace(/[[\]]/g, '');
 
   return {
+    // The button by the flag (main.js): from your feet or the bike, up on the spare horse and in; from a horse of your own, in. on: you are on a horse.
+    offer(x, z, on) {
+      if (!G || G.in || want > 0 || !post || Math.hypot(x - post[0], z - post[1]) > AT || mounted.up() || !on && (!nag || nag.ridden || Math.hypot(nag.x - post[0], nag.z - post[1]) > AT)) return null;
+      return { at: { x: post[0], z: post[1] }, name: 'Horse paintball', label: 'play horse paintball', say: 'plays horse paintball', note: on ? 'First to five hits' : `On ${nag.name}. First to five hits`, go() { want = 4; greeted.add('horse').add('foot'); if (!on) ride(nag); } };
+    },
+    // As one of Story mode's side missions, for the mark over it (sidemarks.js).
+    side: () => G && !G.in && post ? [{ id: 'horsepaint', group: 'Games', title: 'Horse paintball', at: { x: post[0], z: post[1] } }] : [],
     ground: c, on: () => !!G, in: () => !!G?.in, match: () => G?.M, end, post, by: (x, z) => Math.hypot(x - c.x, z - c.z) < R + 20,
     // Who will be there (routines: somebody you met who asked you along): a list as bots gives, up to four; the ones there now are sent off if you are not near enough to see it.
     expect(list, here) { if (G && Math.hypot(here.x - c.x, here.z - c.z) < SEEN) return false; end(); const more = bots(4).filter(b => !list.some(q => q.name === b.name)); asked = [...list, ...more].slice(0, 4); return true; },
     // On the minimap: where it is, from near by; and once you are in it, everybody else, in their colours.
-    dots: h => G?.in ? G.M.players.filter(p => !p.me).map(p => ({ x: p.x, z: p.z, color: '#' + p.color.toString(16).padStart(6, '0'), guide: true, kind: 'places' })) : Math.hypot(h.x - c.x, h.z - c.z) < 300 ? [{ x: c.x, z: c.z, color: '#ff4fa3', icon: '🐎', kind: 'places' }] : [],
-    mark: () => ({ x: c.x, z: c.z, color: '#ff4fa3', icon: '🐎', kind: 'places', label: 'Horse paintball: ride in with something to shoot up' }),
+    dots: h => G?.in ? G.M.players.filter(p => !p.me).map(p => ({ x: p.x, z: p.z, color: '#' + p.color.toString(16).padStart(6, '0'), guide: true, kind: 'places' })) : Math.hypot(h.x - c.x, h.z - c.z) < 300 ? [{ ...door, color: '#ff4fa3', icon: '🐎', kind: 'places' }] : [],
+    mark: () => ({ ...door, color: '#ff4fa3', icon: '🐎', kind: 'places', label: 'Horse paintball: a horse is ready at the pink flag' }),
     // m: what you are on (main.js mountNow) or null; at: your eyes on it; here: where you are however you go; free: nothing else going on; hold: a speed course has your hands (galloping.js): they play on, and what you hold is left alone.
     frame(dt, m, at, here, free, hold = false) {
       const d = Math.hypot(here.x - c.x, here.z - c.z); if ((sayT -= dt) <= 0) line.style.opacity = 0;
       if (!G) { if (free && d < SEEN && day()) begin(); return; } if (!free || d > GONE || !G.in && !day() && d > 120) return end();
       const M = G.M, horse = !!m && RIDES[m.kind] === 'horse';
       if (G.bots.length < 4 && (G.wait += dt) > 0.05) { G.wait = 0; const i = G.bots.length, p = M.players[i + 1]; G.bots.push(makeBot({ scene, world, kind: 'horse', i, who: G.who[i].who, colours: G.who[i].colours, color: p.color })); }      // one a frame or so, never four at once
+      if (want > 0) { want -= dt; if (G.in) want = 0; else if (horse && G.ready && !mounted.up()) mounted.raise(padded()); }      // the button was pressed: the gun comes out as soon as you are up
+      if (nag && !waits(nag, 'ring')) nag = null;      // gone home while you were away: another is stood there
       // In and out.
       if (!G.in) {
         M.me.near = d < R + 25; if (hold) G.ready = false; else ready(horse && d < R + 30); if (!hold && horse && mounted.up() && d < IN) join();

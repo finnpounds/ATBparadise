@@ -74,7 +74,8 @@ export function dayoff(D, K, ppl, lit = null) {
       // Off them, at the bottom.
       const c = Q.road.at(ROAD.end + 2, 0.6), g = Q.road.at(ROAD.end + 4.4, -0.5), F = folk('Dee', g.x, g.z, g.h + PI), E = D.eyes({ x: c.x, z: c.z, face: c.h, h: 1.6, pitch: 0, turn: [1.3, 0.6], fov: 50 }); K.eyes(E, 0.6); F.see(E.at); yield* S.fade(0, 0.4); murmur('Dee', W.again.slice(5)); S.say(W.again, 3);
       let pick = null; choose(W.ask, '', W.picks.map(p => [p, '']), '', { back: 1 }).then(i => { pick = i; input.done?.(); }); while (pick === null) yield; if (pick === 0) { yield* S.fade(1, 0.4); F.leave(); E.shut = true; continue; }
-      yourBoard(state, 'downhill'); note('stood'); if (late) { D.clock(late.hour); yield* talk(E, { Dee: F }, late.words); yield* S.wait(0.3); } yield* talk(E, { Dee: F }, W.yours); yield* S.fade(1, 0.6); E.shut = true; F.leave(); S.drop(chalk); break;
+      const given = state.skate?.mine?.includes('downhill'); yourBoard(state, 'downhill'); note('stood'); if (late) { D.clock(late.hour); yield* talk(E, { Dee: F }, late.words); yield* S.wait(0.3); } if (!given) yield* talk(E, { Dee: F }, W.yours);      // (Dee gives it you before the ride: sits, march.js. Not to whoever comes to it from missed())
+      yield* S.fade(1, 0.6); E.shut = true; F.leave(); S.drop(chalk); break;
     }
   }
 

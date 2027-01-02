@@ -87,10 +87,10 @@ export function dateName(t) {
 
 // What changed between two times of year that is worth a word on screen, or null.
 export function news(before, now, C = null) {
-  if (!before.frozen && now.frozen) return 'The ponds have frozen over: you can ride on the ice. Studded tyres bite into it; without them it is like glass.';
+  if (!before.frozen && now.frozen) return 'The ponds have frozen over: you can ride on the ice. Studded tires bite into it; without them it is like glass.';
   if (before.frozen && !now.frozen) return 'The ice has gone out on the ponds.';
-  if (before.snow < 0.3 && now.snow >= 0.3) return 'Snow is lying in the woods. The crews keep the roads salted, the gravel plowed and nearly every trail groomed, so any bike gets around. A few are left deep, like the woods: wide tyres float, narrow ones wallow. Bare rock is icy: studded tyres grip.';
-  if (before.mud < 0.6 && now.mud >= 0.6) return 'Mud season: the frost is coming out of the ground and the trails are soft. Knobby tyres help.';
+  if (before.snow < 0.3 && now.snow >= 0.3) return 'Snow is lying in the woods. The crews keep the roads salted, the gravel plowed and nearly every trail groomed, so any bike gets around. A few are left deep, like the woods: wide tires float, narrow ones wallow. Bare rock is icy: studded tires grip.';
+  if (before.mud < 0.6 && now.mud >= 0.6) return 'Mud season: the frost is coming out of the ground and the trails are soft. Knobby tires help.';
   if (before.leaves < 0.5 && now.leaves >= 0.5) return 'The leaves are out.';
   if (before.turn < 0.3 && now.turn >= 0.3) return C?.turning ?? 'The maples are starting to turn.';
   if (before.leaves > 0.5 && now.leaves <= 0.5) return 'Most of the leaves are down.';

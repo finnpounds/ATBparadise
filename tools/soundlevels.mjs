@@ -45,8 +45,8 @@ function weigh(x) {
 }
 // The tunes: as music.js plays them, beside the rest, at the usual Music setting.
 import { execFileSync } from 'child_process';
-function tunes() {
-  const dir = path.join(root, 'sounds/music'), loud = Number(fs.readFileSync(path.join(root, 'src/music.js'), 'utf8').match(/const LOUD = ([\d.]+)/)[1]) * 0.775 ** 2 * 0.25;
+async function tunes() {
+  const dir = path.join(root, 'sounds/music'), loud = Number(fs.readFileSync(path.join(root, 'src/music.js'), 'utf8').match(/const LOUD = ([\d.]+)/)[1]) * 0.775 ** 2 * 0.25 * (await from('soundwake.js')).LIFT;
   return fs.readdirSync(dir).filter(f => /\.(mp3|m4a|ogg)$/.test(f)).map(f => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', path.join(dir, f), '-t', '60', '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1e9 });
     const x = weigh(new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))); let e = 0; for (const v of x) e += v * v; return [f, db(e / x.length * loud ** 2)]; });
 }
@@ -67,5 +67,5 @@ async function measure(name, shots) {
 }
 const jobs = Object.entries(GROUPS).filter(([g]) => !only || only.includes(g)).flatMap(([g, l]) => { const out = []; for (let i = 0; i < l.length; i += 20) out.push([g, l.slice(i, i + 20)]); return out; }), done = {};
 await Promise.all([0, 1, 2].map(async () => { for (let j; (j = jobs.shift());) (done[j[0]] ??= []).push(...await measure(...j)); }));
-if (!only || only.includes('tunes')) try { done.tunes = tunes(); } catch (e) { console.log('no tunes:', e.message); }
+if (!only || only.includes('tunes')) try { done.tunes = await tunes(); } catch (e) { console.log('no tunes:', e.message); }
 for (const g in done) { console.log(`\n${g}`); for (const [n, v] of done[g].sort((a, b) => b[1] - a[1])) console.log(`  ${v.toFixed(1).padStart(6)}  ${n}`); }

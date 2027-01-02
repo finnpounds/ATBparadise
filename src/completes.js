@@ -18,11 +18,11 @@ import { WORLD_FRAMES } from './worldframes.js';
 
 const WIDE_BLURB = {
   'Beach 29+': 'Three-inch Knards on big wheels. Rolls the flats all day.',
-  'Dune 27.5+': 'Plus tyres and loop bars, with a bag in the frame.',
+  'Dune 27.5+': 'Plus tires and loop bars, with a bag in the frame.',
   'Winter Snowplow': 'Nates and a big front rack. The old hand on the glacier.',
   'Loop bar 29+': 'Long, steady and comfortable, whatever is underneath.',
   'Glacier Long Johns': 'Light and quick for a fat bike, on Dillingers.',
-  'Popsicle Van': 'The fattest tyres that fit. Floats on anything.',
+  'Popsicle Van': 'The fattest tires that fit. Floats on anything.',
 };
 // What three of them were called when their ids were made: an id stays, so what a shop sold you stays sold.
 const WIDE_WAS = { 'Winter Snowplow': 'snow-pugsley', 'Glacier Long Johns': 'glacier-mukluk', 'Popsicle Van': 'ice-cream-truck' };
@@ -57,7 +57,7 @@ export const COMPLETES = [
   { id: 'p23', name: 'Ritchey P-23, Paul\'s and King', full: true, blurb: 'Cook Bros cranks, Paul brakes, purple King hubs.',
     parts: { frame: 'ritchey-p23-91', tyres: 'ritchey-z-max', drivetrain: 'shimano-xt-m737', cranks: 'cook-bros-e-cranks', hubs: 'chris-king-classic', rims: 'ritchey-vantage-comp', spokes: 'wheelsmith-db14', brakes: 'paul-neo-retro', levers: 'paul-canti-lever', stem: 'ritchey-force', headset: 'chris-king-gripnut', grips: 'ritchey-true-grip', pedals: 'onza-ho', frontMech: 'shimano-xt-m735-fd', rearMech: 'shimano-xt-m735-rd' } },
   // New, 2005 on.
-  { id: 'bridgeclub', name: 'Bridge Club, ready to go', blurb: 'Discs, one ring, wide tyres. Ride it out of the door.',
+  { id: 'bridgeclub', name: 'Bridge Club, ready to go', blurb: 'Discs, one ring, wide tires. Ride it out of the door.',
     parts: { frame: 'surly-bridge-club', tyres: 'teravail-sparwood', bars: 'surly-truck-stop', drivetrain: 'microshift-advent-x', hubs: 'hope-pro-2-evo-silver', rims: 'velocity-cliffhanger', brakes: 'trp-spyre', rotors: 'shimano-sm-rt56-160', levers: 'paul-canti-lever', stem: 'salsa-guide', headset: 'cane-creek-40', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', grips: 'ergon-gp1' } },
   { id: 'steamroller', name: 'Steamroller fixed gear', blurb: 'One cog, no coasting, a front and rear brake for the sensible.',
     parts: { frame: 'surly-steamroller', tyres: 'continental-gatorskin', rims: 'velocity-deep-v', hubs: 'formula-flip-flop', cranks: 'surly-od-crankset', cassette: 'surly-track-cog-17', chain: 'izumi-standard-track', frontMech: 'none', rearMech: 'none', shifters: 'none', bars: 'salsa-cowchipper', stem: 'ritchey-4-axis', brakes: 'paul-mini-moto', levers: 'cane-creek-scr5', headset: 'cane-creek-40', saddle: 'brooks-c17', pedals: 'mks-sylvan-touring', grips: 'cork' } },
@@ -69,7 +69,7 @@ export const COMPLETES = [
     parts: { frame: 'rivendell-clem-smith-jr', tyres: 'teravail-rutland', rims: 'velocity-cliffhanger-silver', hubs: 'dt-swiss-350', drivetrain: 'microshift-advent-x', bars: 'nitto-b353-bosco', stem: 'velo-orange-quill-31', brakes: 'paul-motolite', levers: 'paul-love-lever', headset: 'velo-orange-grand-cru-threaded', saddle: 'brooks-b67', pedals: 'mks-lambda', cargo: 'wald-139', kickstand: 'ursus-jumbo', bell: 'crane-suzu-riten', grips: 'brooks-slender' } },
   { id: 'crosscheck', name: 'Cross-Check commuter', blurb: 'Rack, lights and swept bars, for every day of the year.',
     parts: { frame: 'surly-cross-check', tyres: 'schwalbe-smart-sam', rims: 'velocity-dyad', hubs: 'shimano-fh-m770', drivetrain: 'shimano-xt-m8000-2x', bars: 'nitto-b352-albatross', stem: 'velo-orange-threadless', brakes: 'tektro-cr720', levers: 'paul-canti-lever', headset: 'cane-creek-40', saddle: 'brooks-b17', pedals: 'mks-sylvan-touring', rack: 'tubus-cargo', light: 'lezyne-macro-drive-1100xl', tail: 'busch-muller-toplight', bell: 'spurcycle-bell', grips: 'ergon-gc1' } },
-  { id: 'stargazer', name: 'Stargazer, bags and all', blurb: 'Set up for a week away: bags on, wide bars, wide tyres.',
+  { id: 'stargazer', name: 'Stargazer, bags and all', blurb: 'Set up for a week away: bags on, wide bars, wide tires.',
     parts: { frame: 'tumbleweed-stargazer', tyres: 'teravail-sparwood', rims: 'velocity-cliffhanger', hubs: 'hope-pro-2-evo-silver', drivetrain: 'shimano-cues-u6000', bars: 'tumbleweed-persuader', stem: 'salsa-guide', brakes: 'paul-klamper', rotors: 'shimano-sm-rt56-160', levers: 'paul-love-lever', headset: 'cane-creek-40', saddle: 'brooks-c17', pedals: 'crank-brothers-stamp', seatbag: 'revelate-viscacha', cargo: 'revelate-sweetroll', framebag: 'revelate-tangle', stembag: 'revelate-feedbag', grips: 'ergon-gc1' } },
   { id: 'piolet', name: 'Piolet porteur', blurb: 'A flat rack up front for whatever you find, and room to steer it.',
     parts: { frame: 'velo-orange-piolet', tyres: 'surly-extraterrestrial', rims: 'velocity-cliffhanger-silver', hubs: 'hope-pro-2-evo-silver', drivetrain: 'microshift-advent-x', bars: 'velo-orange-crazy', stem: 'salsa-guide', brakes: 'avid-bb7-road', rotors: 'shimano-sm-rt56-160', levers: 'paul-canti-lever', headset: 'cane-creek-40', saddle: 'brooks-b17', pedals: 'mks-lambda', cargo: 'velo-orange-porteur', grips: 'velo-orange-cloth-green' } },
@@ -82,11 +82,11 @@ export const COMPLETES = [
     parts: { frame: 'omnium-cargo', tyres: 'schwalbe-big-ben-plus', rims: 'velocity-cliffhanger', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-cues-u6000', bars: 'surly-truck-stop', stem: 'salsa-guide', brakes: 'shimano-xt-m8120', levers: 'shimano-xt-m8100-levers', rotors: 'shimano-sm-rt86-180', headset: 'cane-creek-40', saddle: 'brooks-c17', pedals: 'mks-lambda', grips: 'ergon-gp1', kickstand: 'ursus-jumbo', bell: 'crane-karen' } },
   { id: 'omnium-mini-max', name: 'Omnium Mini-Max', blurb: 'The short one: most of the load, and it still goes up in a lift.',
     parts: { frame: 'omnium-mini-max', tyres: 'schwalbe-big-ben-plus', rims: 'velocity-cliffhanger', hubs: 'hope-pro-2-evo-silver', drivetrain: 'microshift-advent-x', bars: 'velo-orange-crazy', stem: 'salsa-guide', brakes: 'trp-spyre', levers: 'paul-canti-lever', rotors: 'shimano-sm-rt56-160', headset: 'cane-creek-40', saddle: 'brooks-b17', pedals: 'mks-sylvan-touring', grips: 'cork', kickstand: 'ursus-jumbo' } },
-  { id: 'boom-boat', name: 'Boom Boat mini velo', blurb: 'Twenty-inch wheels, tyres like a scooter\'s. Turns round in a hallway.',
+  { id: 'boom-boat', name: 'Boom Boat mini velo', blurb: 'Twenty-inch wheels, tires like a scooter\'s. Turns round in a hallway.',
     parts: { frame: 'stridsland-boom-boat', tyres: 'vee-crown-gem', rims: 'velocity-cliffhanger', hubs: 'dt-swiss-350-boost', drivetrain: 'microshift-advent-x', bars: 'surly-truck-stop', stem: 'salsa-guide', brakes: 'avid-bb7-road', levers: 'paul-canti-lever', rotors: 'shimano-sm-rt56-160', headset: 'cane-creek-40', saddle: 'brooks-c17', pedals: 'crank-brothers-stamp', grips: 'ergon-gp1' } },
   { id: 'neutrino', name: 'Neutrino mini velo', blurb: 'Big Apples, a basket and swept bars on 20-inch wheels. The best thing to park in a kitchen.',
     parts: { frame: 'velo-orange-neutrino', tyres: 'schwalbe-big-apple', rims: 'velocity-cliffhanger-silver', hubs: 'hope-pro-2-evo-silver', drivetrain: 'microshift-advent-x', bars: 'nitto-b352-albatross', stem: 'velo-orange-threadless', brakes: 'trp-spyre', levers: 'paul-canti-lever', rotors: 'shimano-sm-rt56-160', headset: 'cane-creek-40', saddle: 'brooks-b17', pedals: 'mks-lambda', grips: 'cork', cargo: 'wald-137' } },
-  { id: 'romanceur', name: 'Romanceür randonneur', full: true, blurb: 'Babyshoe Pass tyres, Paul brakes, White Industries cranks and hubs, a Berthoud saddle.',
+  { id: 'romanceur', name: 'Romanceür randonneur', full: true, blurb: 'Babyshoe Pass tires, Paul brakes, White Industries cranks and hubs, a Berthoud saddle.',
     parts: { frame: 'crust-romanceur', tyres: 'rene-herse-babyshoe-pass', rims: 'velocity-dyad', hubs: 'white-industries-mi5', drivetrain: 'shimano-grx-rx810-2x', cranks: 'white-industries-vbc-46-30', shifters: 'microshift-bs-r11-barend', spokes: 'sapim-race-black', bars: 'crust-towel-rack', stem: 'velo-orange-threadless-26', brakes: 'paul-neo-retro', levers: 'cane-creek-scr5', headset: 'chris-king-nothreadset', saddle: 'gilles-berthoud-aspin', pedals: 'mks-sylvan-touring', seatbag: 'carradice-camper', bell: 'spurcycle-bell', grips: 'newbaums-yellow' } },
   { id: 'appaloosa', name: 'Appaloosa, the works', full: true, blurb: 'Silver shifters, Albatross bars, Paul brakes, a leather saddle and racks at both ends. A bike to keep.',
     parts: { frame: 'rivendell-appaloosa', tyres: 'rene-herse-snoqualmie-pass', rims: 'velocity-dyad', hubs: 'white-industries-mi5', drivetrain: 'shimano-grx-rx810-2x', cranks: 'white-industries-vbc-46-30', shifters: 'rivendell-silver2-thumb', bars: 'nitto-b352-albatross', stem: 'velo-orange-quill-31', brakes: 'paul-neo-retro', levers: 'paul-canti-lever', headset: 'velo-orange-grand-cru-threaded', saddle: 'brooks-b17', pedals: 'mks-lambda', cargo: 'nitto-m18', rack: 'tubus-cargo', bell: 'crane-suzu-riten', collar: 'velo-orange-binder', ferrules: 'brass-ferrules', grips: 'cork' } },

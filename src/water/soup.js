@@ -27,16 +27,20 @@ export function steps(D, { skip = null, back = null } = {}) {
     yield* lines('So who ate it?', 1.2, 'Emil: I think I did.', 0.8); F.see(V(P.two.x, height(P.two.x, P.two.z), P.two.z)); yield* S.wait(1.2); F.see(E.at); yield* lines('Emil: You keep the other me at the lake.', 0.4); yield* S.press('Let him on'); yield* S.fade(1, 0.8);
   }
 
-  // ---- Through the town with a man and an umbrella. Off the ground, the umbrella takes some of the weight. ----
+  // ---- Through the town with a man and an umbrella. It carries a hop: up as far as you jumped, then down slowly under it. Nothing leaves the ground until you hop (Finn, 2027-01-01: "the jumping with the umbrella is a little
+  // weird": gusts used to throw the bike up by themselves); a gust pulls at the umbrella, and a hop while it does goes higher. ----
+  const SINK = 1.5, LIFT = 2, GUST = 5.6, BLOWS = 2.6;   // m/s it comes down at; m/s² it helps a hop on its way up, and in a gust; how long a gust blows, in seconds. Guesses, all four
   function* ride() {
-    set({ hour: 12.8, tools: false }); const way = D.spread(P.aboard.route), H = hole(P.pond), F = D.folk(WALT, b.x, b.z, 0), lay = Q.aboard(F, { hands: [[-0.2, 1.42, 0.16], [0.17, 1.12, 0.4]] }), u = under(F); let up = 0, floats = 0, told = 0, t = 0, gust = 0; const gusts = [0.3, 0.55, 0.74];
-    const talk = along([[0.42, 'Emil: She held it. I pedaled.']]);
-    const say = ['Emil: There she goes.']; S.dark = 1; S.par(S.fade(0, 0.9));
+    set({ hour: 12.8, tools: false }); const way = D.spread(P.aboard.route), H = hole(P.pond), F = D.folk(WALT, b.x, b.z, 0), arm = [-0.18, 1.3, 0.32], lay = Q.aboard(F, { hands: [arm, [0.17, 1.12, 0.4]] }), u = Q.on(S.add(T.umbrella()), { here: true, there: true, nov: true }), h = V(0, 0, 0); u.rotation.order = 'YXZ';
+    let up = 0, floats = 0, told = false, gust = 0, blow = 0, pull = 0, carried = false, fresh = false; const gusts = [0.3, 0.55, 0.74];
+    const talk = along([[0.42, 'Emil: She held it. I pedaled.']]); S.dark = 1; S.par(S.fade(0, 0.9));
+    // In his hand where the bike is now, not where it was a frame ago. Pulled at, his arm goes up with it, and it fills and tips back.
+    const held = dt => { fresh = true; pull += ((b.grounded ? 0.45 * Math.min(1, blow) : carried ? 1 : 0) - pull) * (1 - Math.exp(-dt * 7)); arm[1] = 1.3 + 0.13 * pull; lay(); F.hand(0, h); u.position.copy(h).y -= 0.06; u.rotation.set(0.05 - 0.16 * pull, b.heading, 0.06); u.scale.setScalar(1 + 0.12 * pull); }; held(0); S.par((function* () { for (;;) { const dt = yield; if (!fresh) held(dt); fresh = false; } })());
     yield* Q.into({ way, H, name: 'The puddle by the Mill Pond', lesson: { after: 5, words: () => S.btn('hop', 'Hop, with the umbrella up'), done: () => floats > 0 }, during: (dt, i, k) => {
-      t += dt; lay(); talk(k); const v = Math.hypot(b.vx, b.vz);
-      if (gust < gusts.length && k > gusts[gust] && b.grounded && v > 4) { gust++; b.grounded = false; b.y += 0.05; b.vy = 4.6; sound.whoosh?.(); input.rumble(0.2, 0.5, 200); }
-      if (!b.grounded) { up += dt; if (up > 0.12) b.vy += (b.vy < 0 ? 7.6 : 3.2) * dt; if (up > 0.55 && told === floats) { floats++; if (say[floats - 1]) S.say(say[floats - 1]); } } else { up = 0; told = floats; }
-      u.scale.setScalar(1 + 0.12 * Math.min(1, up * 3)); u.position.y += 0.04 * Math.min(1, up * 3); }, after: 1.6 });
+      talk(k); blow = Math.max(0, blow - dt);
+      if (gust < gusts.length && k > gusts[gust] && b.grounded) { gust++; blow = BLOWS; sound.whoosh?.(); input.rumble(0.15, 0.3, 200); }
+      if (!b.grounded) { up += dt; if (up > 0.08) { carried = true; if (b.vy > 0) b.vy += (blow > 0 ? GUST : LIFT) * dt; else if (b.vy < -SINK) b.vy += (-SINK - b.vy) * (1 - Math.exp(-dt * 12)) + 9.8 * dt; } if (up > 0.3 && !told) { told = true; if (!floats++) S.say('Emil: There she goes.'); } } else { up = 0; told = carried = false; }
+      held(dt); }, held, after: 1.6 });
     yield* S.fade(1, 0.8); Q.quiet();
   }
 

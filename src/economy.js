@@ -155,7 +155,7 @@ export const KINDS = {
 // A shop floor's departments, in the order the shelf is shown (the light rack and the brake counter are their own).
 export const DEPTS = [
   ['Frames', ['frame', 'fork']],
-  ['Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
+  ['Wheels and tires', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
   ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
   ['Brakes', ['brakes', 'levers', 'rotors', 'ferrules']],
   ['Cockpit', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell', 'tail']],

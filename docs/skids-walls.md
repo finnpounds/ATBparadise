@@ -49,3 +49,21 @@ The rider the maps are laid out with (`LAID_WITH`) rides as before to the last d
 - The turn on the spot (`b.shuffle`) is still 1.5 rad/s, but comes in over about 0.1 s. At a crawl the bars stay where the hands have them: they used to jump to 77° as it began to roll. The rider takes little steps round, where a planted foot used to skate.
 - The same fling came of holding S (both brakes) as a wall stopped you: 7 m/s in, and away backwards at far more.
 - In first person the view turns with the bike at a stop (riding.js `chase`): it lagged 71° behind, now 6°. Third person is as it was.
+
+## The front brake down a hill
+
+- Finn, 2027-01-01: "the front brake needs a little work, like that hard stop situation. When you just hit it going down the hill, you should maybe like front skid a bit, but it should slow you down a lot. Maybe a lot more than the rear."
+- The hard stop: all of L2 on anything over 22%, faster than 11 mph, was over the bars, 70% of the speed gone in one step. Nobody who plays goes over the bars from the brake now; only the maps' own rider (`LAID_WITH`) does.
+- Now past 85% of the lever, on a slope over 13%, from 8 mph up, the front tyre skids (`PLOUGH`, `b.plough`): its own mark, dirt, sound and buzz (`b.scuff` 1), both wheels down. It bites again at 5 mph and stops you with the wheels down.
+  From 20 mph on dirt: down 20% about 21 ft (back brake 99), down 30% about 23 ft (back brake 150 or more). Gentler hills, the flat and a part pull are as they were.
+- The stick is usually still forward from pedalling as L2 goes in: the pedals do nothing until the lever is let go (`b.braced`), or you would pedal against the locked wheel.
+- Stoppies: push the stick forward after L2 is in and the back wheel comes up as before; so does a part pull, or the stick to a side once stopped. Under 13% L2 alone still does it.
+- A hard braked turn to a stop snapped the bike 35° round in one step as the back wheel came up; it comes round over a moment (`slid` in the `ENDO` turning).
+
+## Skid 180
+
+- Finn, the same message: "you should be able to like skid 180 if you're skidding going straight with holding R2 and then whip the stick around".
+- Skidding straight a quarter of a second or more, over 6 mph, then the stick thrown hard to a side (`ROUND`, `b.round`): the back wheel comes all the way round in about 0.6 s and you roll on fakie, 15 mph in and 8 out. Id `skid180`.
+- Held about 0.2 s it goes by itself; a shorter tap swings out a little and back. Steered over slowly, part way, or together with the brake, it is the skid turn it was. Whipped one way then the other, the last counts.
+- R2 still held doesn't start the half cab (`leverHeld`); pulled again it does, so the two make a 360. The stick still over is no turn for 0.6 s; held back as well, it is a reverse manual. Hopped on the way round it is a spin. Not on a fixed gear.
+- Both: every number is a guess, not felt by Finn, not tried on a real controller.

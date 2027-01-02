@@ -1305,8 +1305,11 @@ Pays off: book.walt
 
 Emil on the back, through the puddle by the Mill Pond.
 
+Heard: Emil.
+
 > ◎ The puddle by the Mill Pond  
-> ▸ *Hop, with the umbrella up*
+> ▸ *Hop, with the umbrella up*  
+> **Emil:** There she goes.
 
 ### 79. Something about Emil `soup.lake`
 
@@ -1467,7 +1470,7 @@ Up to Topmount.
 
 ### 89. Sit down `march.sits`
 
-Down the first of the long road sitting on a longboard behind Dee.
+A few seconds down the long road sitting on a longboard behind Dee. Then Dee gives you the board.
 
 Heard: Dee.
 
@@ -1475,10 +1478,12 @@ Heard: Dee.
 > **Dee:** No.  
 > **Dee:** Sit down.  
 > **You:** How do I stop?  
-> **Dee:** It gets flat.  
+> **Dee:** Feet down.  
 > **Dee:** That’s the grass.  
 > **Dee:** Now stand up.  
 > **You:** On this?  
+> **Dee:** The board’s yours. I’ve got six.  
+> ▸ *Take the board*  
 > **Dee:** Further down. It’s not so steep.
 
 ### 90. Stand up `march.stands`

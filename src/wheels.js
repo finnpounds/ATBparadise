@@ -67,7 +67,7 @@ export const REELS = [
     comments: [['bun.voyage', 'zone 2 for him'], ['kom.hunter.88', 'he has a tailwind'], ['ounce.counter', 'power to weight is unreal']] },
   { id: 'tubeless', by: 'easy.one.step', say: 'tubeless in ONE easy step', T: 12, song: 'serious', likes: '77.7K', tags: ['shop'],
     words: [[0, 'step 1: pump'], [3, 'keep pumping'], [5.5, 'that’s the sound you want'], [7, 'done!'], [9.5, 'fully sealed']],
-    comments: [['inner.tube.irene', 'no comment'], ['wet.wipes.wes', 'what tyre pressure is your shirt'], ['easy.one.step', 'step 2 is a shower']] },
+    comments: [['inner.tube.irene', 'no comment'], ['wet.wipes.wes', 'what tire pressure is your shirt'], ['easy.one.step', 'step 2 is a shower']] },
   { id: 'weather', by: 'pete.does.the.weather', say: 'your local forecast', T: 12, song: 'plink', likes: '22.0K', tags: ['chill'],
     words: [[0, 'Good evening.'], [2, 'It’s dry everywhere.'], [4.5, 'Lovely, in fact.'], [7, 'Except for me.'], [9.5, 'Back to you.']],
     comments: [['mudguard.maud', 'told him about mudguards'], ['pete.does.the.weather', 'it’s been four days'], ['cloud.nine', 'sorry']] },
@@ -93,7 +93,7 @@ export const LOOKUP = { id: 'lookup', by: 'wheels', say: 'You’ve been scrollin
   words: [[0, 'hey.'], [2.5, 'there’s a sunset'], [5, 'like, right there'], [8, 'look up'], [11, 'we’ll still be here']],
   comments: [['wheels', 'go on']] };
 const PATTER = ['It’s a {slot}.', 'It changed how I {slot}.', 'Do you own a {slot}? Own another.', 'My doctor said no. Then she saw the {slot}.'];
-const THING = { frame: 'frame', tyres: 'set of tyres', bars: 'handlebar', saddle: 'saddle', pedals: 'pair of pedals', cranks: 'crankset', grips: 'pair of grips', stem: 'stem', rearMech: 'derailleur', brakes: 'pair of brakes', cargo: 'carrier', bell: 'bell', levers: 'pair of levers', rims: 'pair of rims', headset: 'headset' };
+const THING = { frame: 'frame', tyres: 'set of tires', bars: 'handlebar', saddle: 'saddle', pedals: 'pair of pedals', cranks: 'crankset', grips: 'pair of grips', stem: 'stem', rearMech: 'derailleur', brakes: 'pair of brakes', cargo: 'carrier', bell: 'bell', levers: 'pair of levers', rims: 'pair of rims', headset: 'headset' };
 export const thing = slot => THING[slot] ?? 'bike part';
 export const advert = (item, n = 0) => ({ id: 'ad', by: 'long.tail.parts', say: 'Paid for by Long Tail Parts. Sorry.', T: 11, song: 'hype', likes: '12', tags: [], item,
   words: [[0, 'TIRED of your old one?'], [2.6, PATTER[n % PATTER.length].replace('{slot}', thing(item.slot).replace(/^(set|pair) of /, ''))], [5.4, item.name], [8, `only ${item.price} caps`]],
@@ -111,7 +111,7 @@ export function rigWords(build) {
   add(p.bars.type === 'drop', 'drop bars out here. brave, or lost');
   add(has('bell'), 'it has a bell. it’s polite');
   add(has('rack'), 'a rack. for the other snacks');
-  said.push('I’ve walked round it four times', 'the tyres have seen things', 'I have no notes');
+  said.push('I’ve walked round it four times', 'the tires have seen things', 'I have no notes');
   return [[0, 'ok whose is THIS'], [2.6, `a ${title(p.frame)}`], [5.4, said[0]], [8, said[1]], [10.8, '11/10. would steal. (won’t.)']];
 }
 

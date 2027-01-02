@@ -48,7 +48,7 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   able to equip them if they fit inside the certain like bags or racks"; picked from three drawn designs: "See-through bags on the bike"). The parts screen's Pack tab, where Carried was (`src/packview.js`; the slot is still
   named `carried`). It wins over the two entries after it.
   - **What you see.** Your bike, its bags drawn see-through with your gear in them (`src/tripgear.js`), a tag for each bag with its spaces and a line to it, a shelf of what is not on the bike, and a card with the four things a night out
-    takes: shelter, bed, stove, water (`nightOut`; a bottle on the frame is water). Pick a thing up and each bag says it fits, is full, or how many spaces short it is. ✕ picks up and puts in, △ packs it all, □ with a thing that
+    takes: shelter, bed, stove, water (`nightOut`; a bottle on the frame is water). Pick a thing up and each bag says it fits, is full, or how many spaces short it is (counts only in No Hurry since 2027-01-01: menus.md). ✕ picks up and puts in, △ packs it all, □ with a thing that
     fits nowhere makes room for it (`makeRoom` says first what would come out), □ otherwise opens the plain list (food, hobbies, lube: what Carried was). With panniers, shelter and bed lie on the rack and the rest is inside the bags, out riding too (`onTop`).
   - **Spaces.** A bag's `carry` is its whole spaces. Trip gear takes 1, a tent 2, a hot tent 3; pocket things and found parts take none. Bike parts are never packed: every one is always with you. The numbers are guesses.
   - **The rules** (`src/packing.js`). `packed()` places what you chose (`state.pack`) first, then the night out, parcels, the rest. `put` freezes everything else where it is, so nothing moves but the thing you moved. `stow` is `packed` plus
@@ -65,7 +65,7 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   (stem pouch, top tube bag). `normalise` moves a rack or bag named in the wrong slot to its own (old saves' rear racks as `cargo`).
   Parcels and the camp kit need room as before (`bagRoom`, the sum). Everything carried is packed (`packed` in packing.js): little
   things into the little bags or pockets, overflow into a backpack (how it is packed now: Pack, above). Parts found by the trail show there (`state.load`) until you
-  stop at a workshop or home (`dropOff`); fitting one takes it off. They weigh nothing (2027-01-01, One inventory, below). What you carry weighs: mass + felt kg/90, steering slowed 1.5% a felt kg up front, where `felt` is 8 x (1 - e^(-kg/16)), so 10 kg rides like 3.7 and no load like more than 8
+  stop at a workshop or home (`dropOff`); fitting one takes it off. They weigh nothing (2027-01-01, One inventory, below). What you carry weighs: mass + felt kg/90, steering slowed 1.5% a felt kg up front (only in No Hurry since 2027-01-01, menus.md), where `felt` is 8 x (1 - e^(-kg/16)), so 10 kg rides like 3.7 and no load like more than 8
   (Finn, 2026-12-20, loaded: "a little too slow climbing up the gravel"; 40 kg up 10% gravel went from 15.5 to 20.3 km/h, unloaded 21.2); none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
   a bungee over the pile) and puts a backpack on the rider.

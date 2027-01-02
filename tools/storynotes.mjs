@@ -148,7 +148,7 @@ export const NOTES = {
   'march.east': R('East, to Mo and the chains.'),
   'march.throws': R('Discs, at the chains.'),
   'march.up': R('Up to Topmount.'),
-  'march.sits': R('Down the first of the long road sitting on a longboard behind Dee.'),
+  'march.sits': R('A few seconds down the long road sitting on a longboard behind Dee. Then Dee gives you the board.'),
   'march.stands': R('Down it standing.', 'the long road, stood up, as Wren (ball.best) and with everybody (ball.down).'),
   'march.four': R('It is four already. You mended nothing, and forgot about the key. You have missed your train.', 'you are changing.'),
   'march.rest': R('To the telephone.'),

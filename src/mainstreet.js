@@ -70,7 +70,7 @@ export const SHOPS = {
   'Loose Screw Depot': { say: 'Tools, and every small bolt there is', stock: s => [
     ...Object.entries(TOOLS).filter(([id]) => !s.tools?.[id]).map(([id, t]) => ({ name: t.name, note: t.note, price: t.price, give: q => { (q.tools ??= {})[id] = true; } })),
     ...parts('Loose Screw Depot', s, ['ringBolts', 'skewers', 'collar', 'ferrules', 'crankCaps', 'adapter'], 8)] },
-  'Tire Depot': { say: 'Tyres to the ceiling, and a truing stand', stock: s => [
+  'Tire Depot': { say: 'Tires to the ceiling, and a truing stand', stock: s => [
     ...((s.true ?? 1) < 0.995 ? [{ name: 'True my wheels', note: `They are ${Math.round(s.true * 100)}% true`, price: TRUE_PRICE, give: q => { q.true = 1; } }] : []),
     ...parts('Tire Depot', s, ['tyres'], 9), ...parts('Tire Depot', s, ['rims', 'spokes', 'nipples'], 5)] },
   'Bread Depot': { pours: true, say: 'Out of the oven at six, gone by ten, out again at eleven', stock: () => ['bun', 'croissant', 'baguette', 'donut', 'whoopie', 'slice'].map(id => eat(id)) },
@@ -91,8 +91,8 @@ export const SHOPS = {
   'The Patch Kit': { say: 'For the flat you will have on Thursday', stock: s => [
     ...(kitOf(s).roll ? [] : [{ name: 'Tool roll', note: 'What every trailside fix is done with', price: ROLL_PRICE, give: q => { kitOf(q).roll = true; } }]),
     kit(s, 'Tube', 'Ends any flat', TUBE_PRICE, 'tubes', 1), kit(s, `Patches, ${PATCHES_IN}`, 'A flat mended for next to nothing', PATCH_PRICE, 'patches', PATCHES_IN), kit(s, `Quick links, ${LINKS_IN}`, 'A snapped chain joined', LINK_PRICE, 'links', LINKS_IN),
-    kit(s, `Spare spokes, ${SPOKES_IN}`, 'For a broken one', SPOKE_PRICE, 'spokes', SPOKES_IN), kit(s, `Tubeless plugs, ${PLUGS_IN}`, 'Keeps a tubeless tyre tubeless', PLUG_PRICE, 'plugs', PLUGS_IN),
-    kit(s, 'Bottle of sealant', 'One tubeless setup, or a top-up', SEALANT_PRICE, 'sealant', 1), kit(s, 'Tubeless valves, a pair', 'With tubeless rims and tyres', VALVES_PRICE, 'valves', 1)] },
+    kit(s, `Spare spokes, ${SPOKES_IN}`, 'For a broken one', SPOKE_PRICE, 'spokes', SPOKES_IN), kit(s, `Tubeless plugs, ${PLUGS_IN}`, 'Keeps a tubeless tire tubeless', PLUG_PRICE, 'plugs', PLUGS_IN),
+    kit(s, 'Bottle of sealant', 'One tubeless setup, or a top-up', SEALANT_PRICE, 'sealant', 1), kit(s, 'Tubeless valves, a pair', 'With tubeless rims and tires', VALVES_PRICE, 'valves', 1)] },
   'Chainline Barber': { say: 'Two chairs, one clipper, many opinions', stock: s => [
     ...looks(s, 'hair', Object.entries(HAIR), ''), ...looks(s, 'beard', Object.entries(BEARD), ''), ...looks(s, 'hairColor', Object.keys(HAIR_COLOR).map(k => [k, k]), 'Hair dyed ')] },
   'Fern & Fender': { say: 'Racks, baskets, bags, and one large fern', stock: s => [...parts('Fern & Fender', s, ['cargo'], 7), ...parts('Fern & Fender', s, ['kickstand'], 2)] },

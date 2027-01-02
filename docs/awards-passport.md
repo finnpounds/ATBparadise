@@ -2,7 +2,7 @@
 
 What keeps count of what you do, and what it pays.
 
-- **The passport leads Explore** (Finn, 2026-12-28: "maybe the passport style thing could be good"; archipelago.md, "Explore, open"). It and the Skill tree are on the pause menu's first page. Each page has a line on the island and "Go to", which takes you there from anywhere; pages turn with L1 and R1 and are in the order of `BEST` (isles.js). Little Ringham's page has a second stamp, its own, for eight different things done there, like the other islands' (its page pays when full, so a book filled before has one more to get). Not judged by Finn.
+- **The passport leads Explore** (Finn, 2026-12-28: "maybe the passport style thing could be good"; archipelago.md, "Explore, open"). It and the Skill tree are the first rows of the Book, on the pause menu (menus.md). Each page has a line on the island and "Go to", which takes you there from anywhere; pages turn with L1 and R1 and are in the order of `BEST` (isles.js). Little Ringham's page has a second stamp, its own, for eight different things done there, like the other islands' (its page pays when full, so a book filled before has one more to get). Not judged by Finn.
 - Daily awards and trophies (Finn, 2026-12-21: "the Matt Clifford Award, where you don't drink or smoke for a whole day ... if you do every
   activity that's possible in the game in a day ... true best day ever ... steps for that. Also ... trophies for all the activities"; `src/awards.js`).
   A day is from waking to sleeping (a camp, the hammock, your own bed: `slept()` from camp.js) or two hours of play with no sleep, with day
@@ -35,7 +35,7 @@ What keeps count of what you do, and what it pays.
   something to do (`act`, counted by awards.js), or something hidden (a gnome, a television in the woods: the star stands 34 m short, "you're
   close" at 22 m, found within 4). Then back to them for their stamp. Talking to one tracks them (the star follows the lead). A lead with `back` opens that
   shop's back room (`backRoom` in economy.js: six parts of its one kind a restock, on its Shop tab, only for someone sent). Twelve locals show a collection on a board, real parts, looks only.
-  Pay: 2 caps a lead, 10 a stamp, 25 a page, 250 the book. Passport (pause menu, and counted on the Book tab): a page an island, a stamp for each local,
+  Pay: 2 caps a lead, 10 a stamp, 25 a page, 250 the book. Passport (in the Book, on the pause menu): a page an island, a stamp for each local,
   one for eight different things done on the island (`state.done`), and Starling's with the rail pass; 63 on 12 pages. `state.passport` is the rider's save; `state.areas` (not `state.locals`, which is whose trail you've followed), `backs`, `curios` the map's.
   Story: on Four Winds three of Hal's steps now ask for one, two and four stamps; every other island's story is its own page (`VISIT_STORY`: meet
   one, one stamp, two, all) instead of Hal's town story again. Story over, the objective line goes on to the nearest lead (`next`).
