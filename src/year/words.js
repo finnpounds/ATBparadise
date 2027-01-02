@@ -282,7 +282,7 @@ export const APRIL = {
   in: 'The night you came', hello: 'Evening!', me: 'That was me.',
   later: 'An hour later', behind: 'Don’t let yourself see you', how: 'That’s you, going to see the bridge. When the light swings round, stop.', stop: 'Stop!', seen: 'Hello?', again: ['Hello? Is somebody there?', 'I remember that. I thought it was a cat.'], rain: 'It rained, that night.',
   home: 'Home, before it dries up',
-  back: ['Pim: You’re WET!', 'It was me. In the yellow jacket.'], next: ['Hal: Was Wren in there?', 'No. She’d already gone.', 'Hal: Where was she, before August?', 'At the fair. She’s never missed one.'], end: ['Hal: I’ll hang that up. She’ll want it dry.', 'Hal: Hold on to the letter.'],
+  back: ['Pim: You’re WET!', 'It was me. In the yellow jacket.'], next: ['Hal: Was Wren in there?', 'No. She’d already gone.', 'Hal: Where was she, before August?', 'At the fair. In May.'], end: ['Hal: I’ll hang that up. She’ll want it dry.', 'Hal: Hold on to the letter.'],
   list: 'Every one of them but the last', shop: ['That jacket’s back on its hook. About time.', 'Half the town’s off up to the fair.'], book: 'So far: the same place, half a year back, and it was you in the yellow jacket',
 };
 export const LEAVE3 = { goal: `Take the train to ${MAPS.highflange?.name ?? 'High Flange'}`, take: 'take the train', say: `It’s nearly May. There’s a train to ${MAPS.highflange?.name ?? 'High Flange'}.` };
@@ -311,8 +311,8 @@ export const FAIR = {
   rope: [`Wim: The long one’s on ${MAPS.bridges?.name ?? 'Old Chainstay'}.`, 'What’s it doing there?', 'Wim: Swimming.', 'I’ll go and get it.'], train: 'Wim: There’s a train now.', fetch: { goal: `Fetch the long rope from ${MAPS.bridges?.name ?? 'Old Chainstay'}`, take: 'take the train' },
   heard: ['Dee: Listen to that.', 'That’s the one I heard.', 'Dee: It’s the brown one.'], knock: 'Knock it out', press: 'Push a new one in', spin: 'Give it a push', hear: ['Dee: Hear that?', 'No.', 'Dee: Nor me.'],
   lift: ['Mo: It was the link.', 'Can you get down?', 'Mo: I haven’t looked.'], chain: 'Pick up the chain', pin: 'Push the pin in', going: ['Mo: It’s going!', 'Mo: It’s going UP.'],
-  pull: ['Dee: Everybody got some rope?', 'Wim: Pull.'], heave: 'Pull', dry: ['Mo: The puddle’s going.', 'Put it down! If the ball goes up, it dries up!'], first: ['That’s my way to Wren.', 'Dee: She’s in NOVEMBER?', 'Further. Last May. She never missed a fair.', 'Dee: Go on, then. We’ll hold it.'],
-  into: 'Into last November', month: 'Last November', creak: ['What’s that noise?', 'It’s the ball.'], back: 'Get back from it', dent: ['There’s a new one.', 'A puddle in here goes back half a year more.', 'That’s last May. That’s her fair.'], again: 'Into last May, to Wren', last: 'Last May',
+  pull: ['Dee: Everybody got some rope?', 'Wim: Pull.'], heave: 'Pull', dry: ['Mo: The puddle’s going.', 'Put it down! If the ball goes up, it dries up!'], first: ['That’s my way to Wren.', 'Dee: She’s in NOVEMBER?', 'Further. Last May.', 'Dee: Go on, then. We’ll hold it.'],
+  into: 'Into last November', month: 'Last November', creak: ['What’s that noise?', 'It’s the ball.'], back: 'Get back from it', dent: ['There’s a new one.', 'A puddle in here goes back half a year more.', 'That’s last May.'], again: 'Into last May, to Wren', last: 'Last May',
   see: ['There she is.'], after: 'Go after Wren', bell: 'Wren!',
   wren: ['Wren: Quiet. I’m over there.'], two: ['That’s you?', 'Wren: The first time I was here. Don’t wave.'], who: ['Wren: Who are you?', 'I’ve got your job.', 'Wren: Oh, good.'], why: ['Why did you go in?', 'Wren: I only meant to look.'], letter: ['This is from Hal.', 'Wren: Is it a list?', 'No.'], give: 'Give Wren the letter', come: ['Hal wants you home.', 'Wren: I was going to. After the swimming.'], stay: ['Wren: Then there was this.', 'Wren: A list will keep. This won’t.'],
   home: 'Back to November, before it dries up', november: 'Round the ball, and home to May',

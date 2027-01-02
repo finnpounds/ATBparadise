@@ -579,7 +579,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/skisound.js` | Edges, skids, soft snow, a rail, wind, landings and poles, all made from noise. |
 | `src/powder.js` | Deep snow to ski: the powder lines (`LINES` in skiruns.js), the pillows on them, and `world`, the land with that snow on it. |
 | `src/groom.js` | The snow the ski runs are filled with so that they roll, under the parks; there for everybody while snow lies |
-| `src/snowpark.js` | What is built of snow on the ski runs: the parks' jumps and rails, the side hits; there for everybody while snow lies |
+| `src/snowpark.js` | What is built of snow on the ski runs: the parks' jumps and rails, the side hits, the moguls; there for everybody while snow lies |
 | `src/glades.js` | Tree runs: where the woods beside the ski runs are thinned to ski through |
 | `src/pistes.js`, `src/skiruns.js` | The ski runs: skiruns.js is the list (written by `tools/skiruns.mjs`, never by hand), pistes.js measures them, marks them green, blue or black, and fells the trees on them (`cutRuns`). |
 | `src/skishape.js` | High Flange's own ski runs given rollers and steep pitches between what crosses them (`stretch` is one free piece). Called by `layPlateaus`, no rendering. |

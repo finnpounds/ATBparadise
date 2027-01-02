@@ -121,6 +121,10 @@ Finn, shown a literary audit of the plot ("the plot is a little too complex") an
 - "We put a cup in the puddle every night" (`PIN.august`): how the last puddle gets from July to October.
 - A story left between April and the fair gives Wren a letter it has given her once already.
 
+**Polish after the plainer plot** (Finn, 2027-01-02: "keep working on polishing wren story"; no new plot). Every Wren scene was photographed and looked at.
+- Said too often, now cut: that Wren never misses the fair is said by Wim in March and on the envelope, and not at the fair again. "There's one more train tonight" is said once; the last train ends on "She said when it rains."
+- **The train cabins are their own colors.** The three fires every material looks for (`LIGHT.wlFire` in `sky.js`) started out burning at 0, 0, 0, because a new `Vector4` has a 1 for its last number. Until an island with lit fires put them out, they lit whatever stood near the middle of any scene: every cabin went orange and Wren's yellow jacket peach on the last train. They start out now; the cabins get a little more plain light in return (`season()` in `train.js`), most on the first train, where you sit far from the lamp. Finn has not seen it yet, and may have liked the orange.
+
 ## Find Wren (2026-12-31)
 
 Finn, 2026-12-31: "there should be better notes you take on "where is wren" and maybe one of your tasks when you get to the island is find wren? but that might not make sense with the plot? or maybe it does."
