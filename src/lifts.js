@@ -109,7 +109,7 @@ export function drawLift(scene, l, flat) {
     for (let k = 0; k <= 60; k++) pts.push(new THREE.Vector3(...at(Math.max(ts[0], Math.min(ts[ts.length - 1], k / 60)), side)));
     for (const t of l.towers) for (const o of t.station ? [-1, 0, 1] : [0]) pts.push(new THREE.Vector3(...at(Math.max(ts[0], Math.min(ts[ts.length - 1], t.t + o * level(l, t))), side)));   // each tower, and where it runs level through a station
     pts.sort((p, q) => (p.x - ax) * ux + (p.z - az) * uz - ((q.x - ax) * ux + (q.z - az) * uz));
-    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x333333 })));
+    const cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x333333 })); cable.userData.scenery = true; scene.add(cable);
   }
   // The chairs (a double, with a hook carrier for a bike behind its back rest), a gondola's red cabins with a bike rack on the
   // side, or a T-bar's bars wound up on their springs: one instanced mesh a lift.

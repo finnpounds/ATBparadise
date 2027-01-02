@@ -148,6 +148,7 @@ import { createSky, LIGHT } from './sky.js';
 import { createGlowcap } from './glowcapView.js';
 import { byCell, createGather } from './gather.js';
 import { createCrags } from './crags.js';
+import { createScenic, scenicHere, NEARER } from './scenic.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { createSeasonPools } from './seasonPools.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
@@ -470,7 +471,9 @@ scene.background = new THREE.Color(SKY);
 // camera, the trees and the ground all scale with it.
 const seeing = window.seeing = createReach(VIEWS[state.settings.view] ?? VIEWS.normal);
 let groundTo = Infinity;               // how far off the nearest ground not made yet is (updateTiles)
-const view = () => seeing.at(groundTo);
+let carried = () => false;   // whether something is carrying you: wings, a train, a lift (set once they are all made)
+let scenic = null;   // the scenic view while you fly or ride a train or a lift (scenic.js)
+const view = () => { const k = seeing.at(groundTo), on = scenic?.on ?? 0; return on ? k + (Math.min(k, NEARER) - k) * on : k; };
 scene.fog = new THREE.Fog(SKY, 90 * view(), 280 * view());
 const camera = tallView(new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view()));   // nothing past the fog gets drawn
 
@@ -698,10 +701,11 @@ function skyNow(dt, going) {
   // off and the sky went flat (waking at sunrise, or fog lifting in a game, after the far end had come in).
   // Far views (farland.js): on a clear day the haze is only the blue of distance and the whole island shows past the near land. Fog,
   // rain and deep night close in as they always did; closed right in, the camera's far end is what it was.
-  const reach = UNIT * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar, open = state.settings.farViews === false ? 0 : (1 - smooth(0.02, 0.35, fogAmt)) * (1 - smooth(0, 0.7, shower)) * (1 - smooth(0.1, 0.9, deep));
+  const reach = UNIT * view() * (1 - 0.4 * deep * (1 - (scenic?.on ?? 0))) * scene.fog.far / fogFar, open = state.settings.farViews === false ? 0 : (1 - smooth(0.02, 0.35, fogAmt)) * (1 - smooth(0, 0.7, shower)) * (1 - (1 - 0.85 * (scenic?.on ?? 0)) * smooth(0.1, 0.9, deep));
   const far = open > 0.02 ? HORIZON : reach;
   CULL.far = open > 0.02 ? HORIZON : 0; CULL.reach = reach; CULL.eye = camera.position;
   LIGHT.wlFar.value.set(open > 0.02 ? open : 0, 1 / ((1100 + 3400 * skyLook[5] ** 1.3) * (1 - 0.5 * cover)), reach, 0);   // some days hazy, some crisp to the horizon
+  scenic?.frame(dt, carried() && state.settings.farViews !== false && fogAmt < 0.35 && shower < 0.7, night);      // not with far views off, or when fog or rain has shut them out anyway
   LIGHT.wlSea.value.set(seaTop, lump, seaAmt > 0.01 ? 0.035 * seaAmt : 0);
   if (state.wind) LIGHT.wlWind.value.set(...blowing(state.wind), state.wind.speed, state.wind.t % 36000);
   farLand?.show(open);
@@ -938,6 +942,7 @@ function openness(x, z, leaves) {
   }
   return open;
 }
+const scenery = o => { o.userData.scenery = true; return o; };   // it stands where it is for good: the scenic view makes its plain copy of it (scenic.js)
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 const sum = new THREE.Color();
@@ -1499,6 +1504,10 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   farLand.mesh.layers.enable(MIRROR);   // mountains in a lake (looks.js)
   for (const _ of farLand.dress(look));
   seasonals.push(farLand.dress);
+  if (scenicHere) {
+    scenic = window.scenic = createScenic(scene, { sets, farLand, trail: () => world.PATHS.map(p => ({ kind: p.surface === 'road' ? 0 : p.surface === 'gravel' ? 1 : 2, wide: p.half * 2, pts: p.pts })), lamps: () => (TOWNS.length ? TOWNS.flatMap(t => t.street.lamps ?? []) : world.LAMPS ?? []).flatMap(l => [l.slice(0, 2), l.slice(2, 4)]) });
+    seasonals.push(scenic.dress);
+  }
   // Felling (Finn, 2026-12-21: "an axe where you could like get down a tree"): the standing tree's instances are scaled away (its
   // crown's base too, so the seasons keep it gone), and a copy of it, crown coloured as it was, goes over away from you, slowly
   // and then fast, and lies there until the next load. Out of the collision buckets too (world.fellTree). away: the way it falls.
@@ -1538,8 +1547,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
 const ourKinds = world.PIECES.length || world.BUILDINGS.some(b => b.own) ? await import('./ownBuildings.js').catch(e => (console.warn(e), null)) : null;
 const ourTown = ourKinds?.buildOwn({ mirror: MIRROR }) ?? null;
 const piles = PILES.length ? (await import('./piles.js')).buildPiles(PILES) : null;   // Redrock's boulders
-if (piles) scene.add(piles.group);
-if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; if (!SECOND) for (const h of ourTown.houses.values()) h.g.userData.open?.(1); }   // (its outposts start shut, for the second story to open one by one; for whoever only visits somebody is home)
+if (piles) scene.add(scenery(piles.group));
+if (ourTown) { for (const g of ourTown.groups) scene.add(scenery(g)); window.ownTown = ourTown; if (!SECOND) for (const h of ourTown.houses.values()) h.g.userData.open?.(1); }   // (its outposts start shut, for the second story to open one by one; for whoever only visits somebody is home)
 // The plain buildings of some islands are real houses, in the same boxes (dressed.js).
 const dressedAs = !['homespoke', 'harvard', 'fells'].includes(MAP_ID) ? await import('./dressed.js') : null;
 const houses = dressedAs?.buildDressed({ height: bareAt, mirror: MIRROR }) ?? null;
@@ -1615,12 +1624,12 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
     const y = world.height(w.x, w.z);
     tops.add(box(0.12, 6, 0.12, 0xdddddd, w.x + 4, y + 3, w.z), box(1.1, 0.6, 0.05, 0xe8742c, w.x + 4.6, y + 5.6, w.z));
   }
-  scene.add(bakeFlat(walls), bakeFlat(tops));
+  scene.add(scenery(bakeFlat(walls)), scenery(bakeFlat(tops)));
   for (const g of [walls, tops]) for (const m of [...g.children]) if (m.isMesh) inSquares(m);            // a corner of the map at a time (shadows.js)
   walls.children.forEach(m => { m.receiveShadow = true; });
   for (const g of [walls, tops]) g.traverse(o => o.layers.enable(MIRROR));   // in a pond's reflection (looks.js)
   // A town at a time, so that one out of sight costs nothing: most maps have just the one, the whole of the map; The Big Ring has eight (towns.js).
-  const mirrored = m => { m.traverse(o => o.layers.enable(MIRROR)); scene.add(m); };
+  const mirrored = m => { m.traverse(o => o.layers.enable(MIRROR)); scene.add(scenery(m)); };
   for (const t of TOWNS.length ? TOWNS : [null]) {
     const here = t ? { ...world, BUILDINGS: t.buildings, LAMPS: t.street.lamps, HARBOUR: t.street, QUAYS: t.street.sea == null ? [] : world.QUAYS, ...(t !== TOWNS[0] && { STORE: null, POST: null }) } : world;
     if (here.BUILDINGS.some(b => b.front)) { const town = buildTown({ ...here, height: bareAt, whole: dressedAs?.whole }); townLights.push(town); mirrored(town.mesh); }
@@ -2246,7 +2255,7 @@ for (const br of world.BRIDGES) {
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
     g.traverse(o => { if (o.isMesh && o.geometry.parameters.width * o.geometry.parameters.height * o.geometry.parameters.depth < 0.004) o.castShadow = false; });
-    scene.add(bakeFlat(g));
+    scene.add(scenery(bakeFlat(g)));
     continue;
   }
   if (br.style === 'boardwalk') {   // out over the shallows between the keys (Fat Tire Island): planks on beams, a white rope rail on posts, piles down to the sea bed
@@ -2262,7 +2271,7 @@ for (const br of world.BRIDGES) {
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
     g.traverse(o => { if (o.isMesh && o.geometry.parameters.width * o.geometry.parameters.height * o.geometry.parameters.depth < 0.03) o.castShadow = false; });
-    scene.add(bakeFlat(g));
+    scene.add(scenery(bakeFlat(g)));
     continue;
   }
   if (br.style === 'arch') {        // a stone arch (Strade Bianche's roads): a deck between low parapets, spandrel walls round one arch, abutments
@@ -2277,7 +2286,7 @@ for (const br of world.BRIDGES) {
     for (const z of [0.7, L - 0.7]) part(W + 1.2, 5, 1.6, 0x9e9076, 0, -2.6, z);
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
-    scene.add(bakeFlat(g));
+    scene.add(scenery(bakeFlat(g)));
     continue;
   }
   if (br.style === 'truss') {        // an iron pony truss (Driftless's town roads): a plank deck, a steel truss down each side, stone abutments
@@ -2296,7 +2305,7 @@ for (const br of world.BRIDGES) {
     for (const z of [0.9, L - 0.9]) part(W + 1.2, 4, 1.8, 0x8c8e89, 0, -2.3, z);
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
-    scene.add(bakeFlat(g));
+    scene.add(scenery(bakeFlat(g)));
     continue;
   }
   if (br.style === 'stone') {        // a Highland stone bridge (Highland Isle): one rubble arch, the deck between low parapets, abutments
@@ -2315,7 +2324,7 @@ for (const br of world.BRIDGES) {
     for (const z of [0.8, L - 0.8]) part(W + 1.4, rise + 2.5, 2, DARK, 0, -(rise + 2.5) / 2, z);   // abutments, down into the banks
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
-    scene.add(bakeFlat(g));
+    scene.add(scenery(bakeFlat(g)));
     continue;
   }
   if (br.style === 'span') {         // an open span (Four Winds' Headlands Bridge): a red deck and rails, two towers, the cables between
@@ -2348,14 +2357,14 @@ for (const br of world.BRIDGES) {
     for (const u of [0.9, L - 0.9]) part(W + 1.2, 6, 2.2, 0x8c8e89, 0, -3.6, u);
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
-    scene.add(g);
+    scene.add(scenery(g));
     continue;
   }
   if (br.own) continue;                                 // a street in itself (centersExtra.js)
   coveredBridge(g, br);
   g.position.set(br.a[0], br.ya, br.a[1]);
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
-  scene.add(g);
+  scene.add(scenery(g));
 }
 for (const g of scene.children.slice(beforeBridges)) g.traverse(o => o.layers.enable(MIRROR));   // bridges in the water under them (looks.js)
 // The train station (venues.js STATION): a timber platform, a shelter with a bench, a sign with the station's name, and
@@ -3859,6 +3868,7 @@ const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, worl
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
 windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? [], ...gapLine?.spills() ?? [], ...railStation ? [railStation.parts[0]] : []], [...townLights, ...harbour, motelLooks].flatMap(t => t.glints ?? []));
+carried = () => liftRide.on() || trains.on() || metro.on() || flying.on() || !!window.scenicAlways;   // (scenicAlways: from the console, to look at it from the ground)
 scene.add(windowLight.group, windowLight.small.group); window.windowLight = windowLight;
 const couriers = window.couriers = createCouriers({ riders, state, on: () => !SECOND && (HURRY || !learning(state)) && repairs.fixed(state, 'phone') });      // riders who run parcels from shop to shop
 const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)

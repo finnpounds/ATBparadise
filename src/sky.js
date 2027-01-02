@@ -22,7 +22,7 @@ export const LIGHT = {
   wlGlow: { value: new THREE.Color(0, 0, 0) },
   wlCloud: { value: new THREE.Vector4(0, 0, 0.6, 0) },
   // Far views (farland.js): how clear it is (0: the haze closes in as the fog says, 1: only the blue of distance), that blue's
-  // thickness per metre, and how far off the near land and its trees stop.
+  // thickness per metre, how far off the near land and its trees stop, and how much of the scenic view is on, 0 to 1 (scenic.js).
   wlFar: { value: new THREE.Vector4(0, 1 / 2600, 448, 0) },
   // The wind in the leaves: [x, z] the way it blows, its strength (m/s, over open ground), the wind's own clock (wind.js W.t).
   wlWind: { value: new THREE.Vector4(1, 0, 0, 0) },
@@ -121,7 +121,11 @@ vec3 wlRainbow( vec3 d ) {
 		wlLean *= wlBlow;
 		mvPosition.xz += wlWind.xy * wlLean * ( 0.6 + 0.5 * sin( wlWind.w * 1.5 + wlOwn ) ) + vec2( - wlWind.y, wlWind.x ) * wlLean * 0.35 * sin( wlWind.w * 2.3 + wlOwn * 1.3 );
 		#ifdef WL_TREE
-			float wlGone = wlFar.x * smoothstep( 0.8, 0.97, distance( wlAt, cameraPosition.xz ) / wlFar.z );
+			#ifdef WL_SCENIC
+				float wlGone = 1.0 - smoothstep( 0.2, 1.0, wlFar.w ) * smoothstep( 0.88, 0.92, distance( wlAt, cameraPosition.xz ) / wlFar.z );   // the far woods of the scenic view (scenic.js): there where the near ones stop
+			#else
+				float wlGone = wlFar.x * smoothstep( mix( 0.8, 0.9, wlFar.w ), mix( 0.97, 0.94, wlFar.w ), distance( wlAt, cameraPosition.xz ) / wlFar.z );
+			#endif
 			#ifdef WL_LOD
 				float wlOff = distance( wlAt, cameraPosition.xz ), wlSwap = WL_LOD * ( 0.85 + 0.15 * fract( wlOwn * 0.37 ) );
 				#ifdef WL_NEAR
@@ -140,7 +144,7 @@ vec3 wlRainbow( vec3 d ) {
 				#ifdef WL_NEAR
 					vColor.rgb *= mix( 1.0, mix( 0.42, 1.18, smoothstep( 3.0, 9.4, plain.y ) ), wlPlain );
 					wlSnowy.y = wlPlain;
-				#elif defined( WL_LOD ) && ! defined( WL_LOW )
+				#elif ( defined( WL_LOD ) || defined( WL_SCENIC ) ) && ! defined( WL_LOW )
 					vColor.rgb *= mix( 0.42, 1.18, smoothstep( 3.0, 9.4, position.y ) );   // a plain far crown is dark underneath, as the full ones near by are
 					wlSnowy.y = 1.0;
 				#endif

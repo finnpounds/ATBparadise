@@ -147,7 +147,7 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
   const meshes = [];
   for (const l of RAIL.lines) { const m = new THREE.Mesh(boxes(lineBoxes(l)), mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; meshes.push(...inSquares(m)); }
   const houses = [hollis(world, RAIL.hub, RAIL.lines), ...RAIL.lines.filter(hasLook).map(l => halt(world, l, { along, PLATFORM }))]; meshes.push(...houses);
-  for (const m of meshes) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
+  for (const m of meshes) { m.userData.scenery = true; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
   const trains = RAIL.lines.map(l => { const t = trainMesh(l.rack); scene.add(t); return t; });
   const ride = trainMesh(false, true); ride.visible = false; scene.add(ride);
   const rideRack = trainMesh(true, true); rideRack.visible = false; scene.add(rideRack);
