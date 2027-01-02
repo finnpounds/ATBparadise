@@ -4,7 +4,7 @@ import * as I from './planet.js';
 import { GUNS, createPerson } from './actors.js';
 import { painted as P, merged } from './scenery.js';
 import { SLAB, lamp, PALE, STONE, DARK, COOL, LAMP } from './concrete.js';
-import { QUALITY, ELEMENT, roll, rollQuality, score, worth, cost, current, wear, fate, bag } from './gear.js';
+import { QUALITY, ELEMENT, roll, rollQuality, score, worth, cost, current, wear, fate, bag, scrap, ROOM } from './gear.js';
 import { buff, you as me } from './classes.js';
 
 const { TREE: T, nearer, START } = I, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), box = (w, h, d) => new THREE.BoxGeometry(w, h, d), tube = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), isle = n => I.isles.find(s => s.name === n), roof = (x, z, from = 300) => [x, I.floorAt(x, z, from, 1), z];
@@ -40,13 +40,15 @@ export function createLoot({ scene, fx, sound, tell, wallet, changed }) {
   function stock(k) { if (k.stock && k.at === me.level) return k.stock; k.at = me.level; const rug = k.id === 'trader'; return k.stock = Array.from({ length: rug ? 5 : 6 }, (_, i) => { const g = roll(me.level, rollQuality(buff.luck * (rug ? 2.2 : 1.1), rug ? 2 : i ? 0 : 1), i < (rug ? 1 : 2)); return { g, cost: Math.round(cost(g) * (rug ? 0.9 : 1) / 5) * 5, sold: false }; }); }
   // Wears it if that hand is empty or it is better, or else it goes in the bag. Says which; 'full' is neither.
   function put(g) { const how = fate(g); if (how === 'bag') { g.fresh = true; bag.push(g); } else if (how !== 'full') wear(g); changed(); return how; }
+  // Picked up off the ground: into the bag, or on at once if you ask for that or have nothing there. With the bag full the old one is left lying where the new one was.
+  function grab(d, on) { const g = d.g, was = current(g), full = bag.length >= ROOM; if (!was || on) { if (was && full) { wear(g); scrap([was]); drop(d.x, d.y, d.z, was, 0.5); } else wear(g); changed(); return was ? full ? 'left' : 'swap' : 'wear'; } if (full) return 'full'; g.fresh = true; bag.push(g); changed(); return 'bag'; }
   let at = null; const spin = { t: 0 };
   return {
     drops, chests: CHESTS, trader, from, drop, stock, put, stops: [...MACHINES, trader],
     renew(n) { for (const c of CHESTS) c.shut = true; for (const m of MACHINES) m.stock = null; move(n); },
     save: () => ({ open: CHESTS.filter(c => !c.shut).map(c => c.i) }), load(s, n) { for (const c of CHESTS) c.shut = !s?.open?.includes(c.i); move(n); },
     get at() { return at; },                                         // { drop } or { chest } or null: what the talk button would take
-    take() { if (!at) return false; if (at.chest) { open(at.chest); return true; } const d = at.drop, was = current(d.g), how = put(d.g); gone(d); at = null; sound.play('catch'); if (how === 'full') { wallet.embers += worth(d.g); sound.play('buy'); tell.note(d.g.name, `Scrapped, +${worth(d.g)} embers`); return true; } if (how !== 'bag') sound.play('level', null, 0.5); tell.note(d.g.name, how === 'bag' ? 'In the bag' : was ? 'On. The old one is in the bag' : 'On'); return true; },
+    take(on = false) { if (!at) return false; if (at.chest) { open(at.chest); return true; } const d = at.drop; gone(d); const how = grab(d, on); at = null; sound.play('catch'); if (how === 'full') { wallet.embers += worth(d.g); sound.play('buy'); tell.note(d.g.name, `Scrapped, +${worth(d.g)} embers`); return true; } if (how !== 'bag') sound.play('level', null, 0.5); tell.note(d.g.name, { bag: 'In the bag', wear: 'On', swap: 'On. The old one is in the bag', left: 'On. The old one is on the ground' }[how]); return true; },
     update(dt, u, eye, hands) {
       spin.t += dt; at = null; let best = 2.9; for (const d of [...drops]) {
         d.t += dt; if (!d.down) { d.vy -= 20 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; const g = I.floorAt(d.x, d.z, d.y + 0.4, 0.6); if (d.vy < 0 && d.y <= g + 0.1) { d.y = g + 0.1; d.down = true; } const b = I.blocked(d.x, d.z, d.y + 0.2, d.y + 0.8, 0.4); if (b) { d.x += b[0] * b[2]; d.z += b[1] * b[2]; } }

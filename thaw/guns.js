@@ -1,4 +1,4 @@
-// Twelve guns on the rack (RACK, in the order you go through them), and three put away.
+// Fourteen guns on the rack (RACK, in the order you go through them), and three put away.
 // Finn, 2026-12-30: "Too many things that just like shoot a projectile. It's like a grenade or something": those are `gone`: nothing offers them, and what was spent on them is paid back (main.js).
 // All of them are yours from the start; the shops make them better, up to level 3.
 import { inside, floorAt, cast, clamp } from './planet.js';
@@ -24,9 +24,11 @@ export const GUN = [
   { id: 'magnums', name: 'Yes and No', what: 'Two magnums, one after the other. Aim for the head', gap: 0.2, dmg: 46, speed: 300, reach: 140, tint: 0xffb36b, sound: 'magnum', kick: 0.03, shake: 0.3, more: ['Heavier rounds, 35% harder', 'Rounds go through one robot and into the next'], cost: [200, 560] },
   { id: 'salt', name: 'Salt and Pepper', what: 'Two little machine pistols. Salt stings them still, Pepper burns', gap: 0.05, dmg: 8, speed: 150, reach: 62, tint: 0xff8f7a, sound: 'salt', kick: 0.0022, shake: 0.05, more: ['More of both, 40% oftener', 'Burning robots set light to their neighbours'], cost: [200, 560] },
   { id: 'notice', name: 'Short Notice', what: 'Bolt action. No charging: scope and fire at once and it hits far harder', gap: 0.95, dmg: 150, speed: 900, reach: 420, tint: 0xd8f08a, sound: 'bolted', kick: 0.085, shake: 0.6, more: ['The bolt works a third faster', 'Scrap one with a quickscope and the next round is in already'], cost: [200, 560] },
+  { id: 'sender', name: 'Return to Sender', what: 'One big homing rocket. It locks on to whoever you look at, and it does not give up', gap: 1.25, dmg: 95, speed: 62, reach: 190, tint: 0xff5a4a, sound: 'launch', kick: 0.075, shake: 0.7, more: ['A second rocket right behind the first', 'Each one breaks into six little ones that go and find the rest'], cost: [240, 640] },
+  { id: 'square', name: 'Fair and Square', what: 'Two laser blasters. Short bright bolts, one hand and then the other', gap: 0.09, dmg: 15, speed: 100, reach: 140, tint: 0xff4d6a, sound: 'blaster', kick: 0.006, shake: 0.08, more: ['Bolts glance off walls, ground and water and go on', 'Two bolts at a time'], cost: [200, 560] },
 ];
-export const RACK = [0, 1, 12, 13, 14, 2, 11, 9, 10, 5, 3, 8], PAIR = new Set([12, 13]), SCOPE = new Set([2, 8, 14]);
-const WISH = 9, CHANGE = 10, PING = 11, MAGNUM = 12, SALT = 13, NOTICE = 14, bullet = n => n < 2 || n >= WISH, quick = n => n === 0 || n === CHANGE || n === SALT;   // bullets: they hit one and are done; quick: guns that fire faster than frames come
+export const RACK = [0, 1, 12, 13, 14, 2, 11, 9, 10, 5, 3, 8, 15, 16], KEYCAPS = '1234567890-=[]', PAIR = new Set([12, 13, 16]), SCOPE = new Set([2, 8, 14]);
+const WISH = 9, CHANGE = 10, PING = 11, MAGNUM = 12, SALT = 13, NOTICE = 14, SENDER = 15, SQUARE = 16, bullet = n => n < 2 || n >= WISH && n !== SENDER, quick = n => n === 0 || n === CHANGE || n === SALT;   // bullets: they hit one and are done; quick: guns that fire faster than frames come
 export const LEVELS = 3;
 const rnd = (a, b) => a + Math.random() * (b - a), Z = new THREE.Vector3(0, 0, 1), d3 = new THREE.Vector3(), Q = Array.from({ length: 700 }, () => new THREE.Quaternion());
 export function createGuns({ fx, sound }) {
@@ -52,6 +54,14 @@ export function createGuns({ fx, sound }) {
   const flash = (from, dx, dy, dz, s, color) => { flashes.push({ from, dx, dy, dz, s, color, t: 0 }); fx.flash(from.x + dx, from.y + dy, from.z + dz, 0.7 + s); };
   // A blast of yours: each robot in it is told of.
   function blast(x, y, z, R, dmg, power = 12) { for (const b of [...mobs.list]) { const [mx, my, mz] = mobs.middle(b), dx = mx - x, dy = my - y, dz = mz - z, l = Math.hypot(dx, dy, dz) || 1, near = Math.max(0, l - (b.site ? b.girth : b.r)); if (near < R) strike(b, dmg * (1 - 0.5 * near / R), [dx / l * power, 5 + 0.5 * power, dz / l * power], { big: true, at: b.site ? null : undefined }); } }
+  // The big rocket gets there: all of its weight on the one it met, the blast on those round it, and at the third level six little ones out of the smoke.
+  function sent(s, hit) {
+    const { x, y, z } = s, v = s.going; bang(x, y, z, 2.3, 'bigboom'); fx.ring(x, y, z, 7, 0xffc27a, 0.35, false); fx.glow(x, y, z, 2.3, 0xff7a30, 0.22); fx.puff(x, y, z, 9, 1.1, 0x6a5c5a, 5);
+    if (hit) strike(hit, s.dmg, v.map((c, i) => c * 12 + (i === 1 ? 5 : 0)), { big: true, at: hit.site ? [x, y, z] : undefined }); blast(x, y, z, 6.5, s.dmg * 0.7, 15);
+    if (s.L > 2) { const near = mobs.list.filter(r => r.state !== 'shut').map(r => [r, Math.hypot(...mobs.middle(r).map((c, i) => c - [x, y, z][i]))]).filter(q => q[1] < 34).sort((a, b) => a[1] - b[1]).slice(0, 6).map(q => q[0]), at = { x: x - v[0] * 1.5, y: y - v[1] * 1.5 + 0.8, z: z - v[2] * 1.5 }; rockets.fire(at, { x: at.x - v[0] * 6, y: at.y + 7, z: at.z - v[2] * 6 }, { vx: 0, vy: 0, vz: 0 }, near, 6, 22); }
+  }
+  // Which way a bolt goes off what it met: whichever of its three ways was the one that ran into it is turned round.
+  function glance(s, x, y, z, h, wet) { if (wet) { s.vy = Math.abs(s.vy); } else { const a = inside(s.x, y, z), b = inside(x, s.y, z), c = inside(x, y, s.z); if (!a && !b && !c) { s.vx *= -1; s.vy *= -1; s.vz *= -1; } else { if (a) s.vx *= -1; if (b) s.vy *= -1; if (c) s.vz *= -1; } } s.x = x; s.y = Math.max(y, 0.05); s.z = z; }
   function first(x, y, z, pad) { for (const b of mobs.list) if (mobs.touches(b, x, y, z, pad)) return b; return null; }
   function bang(x, y, z, size, sound_ = 'boom') { mobs.boom(x, y, z, size); sound.play(sound_, { x, y, z }); }
   const gy = (x, y, z) => { const g = floorAt(x, z, y + 1, 1); return y - g < 4 ? g : y - 2; };
@@ -98,14 +108,14 @@ export function createGuns({ fx, sound }) {
   function henned(x, y, z, hit) { const L = level(7), wide = [0, 5.5, 8][L - 1], fuse = L > 2 ? 3.5 : 0; fx.ring(x, y, z, Math.max(1.5, wide), 0xfff1d6, 0.4); fx.petals(x, y, z, 14, 6); for (const b of [...mobs.list]) { const [mx, my, mz] = mobs.middle(b); if (b !== hit && Math.hypot(mx - x, my - y, mz - z) - b.r > wide) continue; if (b.site || b.big) strike(b, GUN[7].dmg * 1.5, null); else { const full = b.hp; mobs.hen(b, fuse); told(b, { did: full, dead: true }); } } }
 
   return {
-    GUN, charged, scoped: n => SCOPE.has(n), dual: (n = state.at) => PAIR.has(n) || state.both && n !== 3, strike, burst, inflict, closest, streak: (a, b, tint, w = 0.06) => streaks.push({ a, b, t: 0, w, tint }), state, level, rockets, held, mine, theirs, jars, seeds, LOCKS, line, blast,
-    link(m, h, t) { mobs = m; hurt = h; told = t; rockets.link(m, (b, dmg, away) => strike(b, dmg * (1 + 0.1 * (level(3) - 1)), away, { big: true })); },
+    GUN, charged, scoped: n => SCOPE.has(n), dual: (n = state.at) => PAIR.has(n) || state.both && n !== 3 && n !== SENDER, strike, burst, inflict, closest, streak: (a, b, tint, w = 0.06) => streaks.push({ a, b, t: 0, w, tint }), state, level, rockets, held, mine, theirs, jars, seeds, LOCKS, line, blast,
+    link(m, h, t) { mobs = m; hurt = h; told = t; rockets.link(m, (b, dmg, away) => strike(b, dmg * (1 + 0.1 * (level(3) - 1)), away, { big: true }), sent); },
     ready: n => (n === state.at && state.charge ? state.charge : clamp(1 - state.ready[n] / GUN[n].gap, 0, 1)), pick(n) { const m = (n + GUN.length) % GUN.length; if (m !== state.at) { state.at = m; state.charge = 0; return true; } return false; }, enemy(s) { s.t = 7; theirs.push(s); }, clear() { theirs.length = 0; },
     // The robots the rack holds: those well before you and in sight, the nearest to the ring first.
     hold(eye, fwd, mark, seen) {
-      const was = [...held]; held.length = 0; if (state.at !== 3) return held; const near = [];
-      for (const r of mobs.list) { if (r.state === 'shut') continue; const [x, y, z] = mobs.seenAt(r, eye), dx = x - eye.x, dy = y - eye.y, dz = z - eye.z, d = Math.hypot(dx, dy, dz); if (d > GUN[3].reach) continue; const a = Math.acos(clamp((dx * fwd.x + dy * fwd.y + dz * fwd.z) / d, -1, 1)) - r.r / d; if (a < 0.4) near.push({ r, a: r === mark ? -1 : a - (was.includes(r) ? 0.05 : 0) }); }
-      for (const { r } of near.sort((a, b) => a.a - b.a)) { if (held.length === LOCKS) break; if (seen(r)) held.push(r); } if (held.some(r => !was.includes(r))) sound.play('lock'); return held;
+      const was = [...held], one = state.at === SENDER; held.length = 0; if (state.at !== 3 && !one) return held; const near = [], far = GUN[state.at].reach;
+      for (const r of mobs.list) { if (r.state === 'shut') continue; const [x, y, z] = mobs.seenAt(r, eye), dx = x - eye.x, dy = y - eye.y, dz = z - eye.z, d = Math.hypot(dx, dy, dz); if (d > far) continue; const a = Math.acos(clamp((dx * fwd.x + dy * fwd.y + dz * fwd.z) / d, -1, 1)) - r.r / d; if (a < (one ? 0.3 : 0.4)) near.push({ r, a: r === mark ? -1 : a - (was.includes(r) ? 0.05 : 0) }); }
+      for (const { r } of near.sort((a, b) => a.a - b.a)) { if (held.length === (one ? 1 : LOCKS)) break; if (seen(r)) held.push(r); } if (held.some(r => !was.includes(r))) sound.play('lock'); return held;
     },
     // Each step: is the trigger down? aim: held up to the eye. from: the muzzle; to: the point aimed at; carry: what carries you; mark: the robot the ring is on. Returns what it did to you, if it went off.
     use(dt, down, { from, to, carry, mark, aim = false }) {
@@ -125,12 +135,14 @@ export function createGuns({ fx, sound }) {
       if (n === 5) { hum -= G.gap; if (hum <= 0) { hum = 0.09; sound.play('arc'); } argue(from, dx, dy, dz, mark, to); return went(); }
       if (n === PING) { state.cycle = 0; flash(from, dx, dy, dz, 1.1, G.tint); fx.puff(from.x + dx, from.y + dy, from.z + dz, 2, 0.25, 0xfff1dc, 2); sound.play('lever'); ping(from, dx, dy, dz, L); later.push({ t: 0.13, f: () => fx.scrap(from.x - dx * 0.6, from.y + 0.1, from.z - dz * 0.6, 1, 4, [0xf6c04a], 0.3) }); return went(); }
       if (n === WISH) { wish(from, mark, L); return went(); }
-      fx.glow(from.x, from.y, from.z, n === CHANGE || n === SALT ? 0.2 : n ? 0.6 : 0.42, G.tint, 0.07); flash(from, dx, dy, dz, [0.55, 1.5, 0, 1, 0.8, 0, 0.8, 0.8, 0, 0, 0.42, 0, 1.25, 0.42][n], G.tint); sound.play(G.sound, null, n ? 1 : 0.85 + 0.3 * state.spin);
+      fx.glow(from.x, from.y, from.z, n === CHANGE || n === SALT || n === SQUARE ? 0.2 : n ? 0.6 : 0.42, G.tint, 0.07); flash(from, dx, dy, dz, [0.55, 1.5, 0, 1, 0.8, 0, 0.8, 0.8, 0, 0, 0.42, 0, 1.25, 0.42, 0, 1.7, 0.5][n], G.tint); sound.play(G.sound, null, n ? 1 : 0.85 + 0.3 * state.spin);
       if (n === 0) { for (let i = 0; i < L; i++) { const w = 0.009 * state.tight, off = (i - (L - 1) / 2) * 0.022, [x, y, z] = spread(dx + dz * off, dy, dz - dx * off, w); shot(0, from, x, y, z, { mark, burst: L > 2 && state.n % 8 === 0 && i === 1 }); } if (state.n % 2) fx.scrap(from.x - dx * 0.4, from.y, from.z - dz * 0.4, 1, 3.5, [0xf6c04a], 0.3); }
       else if (n === 1) { pellets(from, dx, dy, dz, L); if (L > 2) later.push({ t: 0.13, f: () => { sound.play('door', null, 0.8); pellets(from, dx, dy, dz, L); } }); }
       else if (n === CHANGE) { for (let i = 0; i < (L > 1 ? 3 : 2); i++) shot(n, { x: from.x + dx * i * 1.3, y: from.y + dy * i * 1.3, z: from.z + dz * i * 1.3 }, ...spread(dx, dy, dz, 0.02 * state.tight), { skips: L > 2 ? 1 : 0 }); fx.scrap(from.x - dx * 0.3, from.y, from.z - dz * 0.3, 1, 4.5, [0xf6c04a, 0xffe28a], 0.3); }
       else if (n === MAGNUM) { shot(n, from, ...spread(dx, dy, dz, 0.005 * state.tight), { mark, through: L > 2 ? 2 : 0, dmg: G.dmg * (L > 1 ? 1.35 : 1) }); fx.puff(from.x + dx, from.y + dy, from.z + dz, 1, 0.2, 0xfff1dc, 2); }
       else if (n === SALT) { const pepper = state.side < 0; shot(n, from, ...spread(dx, dy, dz, 0.017 * state.tight), { mark, el: Math.random() < 0.34 ? (pepper ? 'burn' : 'salt') : 0, pepper }); fx.scrap(from.x - dx * 0.3, from.y, from.z - dz * 0.3, 1, 4.5, [0xf6c04a, 0xffe28a], 0.26); }
+      else if (n === SENDER) { const go = () => rockets.send(from, state.way, carry, held[0] ?? null, L, G.dmg); go(); fx.puff(from.x + dx * 0.6, from.y, from.z + dz * 0.6, 3, 0.3, 0xf4efe6, 4); if (L > 1) later.push({ t: 0.2, f: () => { sound.play('launch', null, 0.8); go(); } }); }
+      else if (n === SQUARE) { const two = L > 2 ? [-0.16, 0.16] : [0], [x, y, z] = spread(dx, dy, dz, 0.007 * state.tight), l = Math.hypot(dx, dz) || 1; for (const o of two) shot(n, { x: from.x + dz / l * o, y: from.y, z: from.z - dx / l * o }, x, y, z, { mark, skip: L > 1 ? 1 : 0 }); }
       else if (n === 3) rockets.fire(from, to, carry, [...held], [12, 18, 28][L - 1], G.dmg);
       else { const t = Math.min(d / G.speed, 1.6), up = (G.g ?? 0) * t / 2 / G.speed, l = Math.hypot(dx, dy + up, dz); shot(n, from, dx / l, (dy + up) / l, dz / l); }
       return went();
@@ -155,14 +167,16 @@ export function createGuns({ fx, sound }) {
           s.vy -= s.g * h; s.x += s.vx * h; s.y += s.vy * h; s.z += s.vz * h; let b = first(s.x, s.y, s.z, s.n === 1 ? 0.3 : 0.22); if (b && s.been?.has(b)) b = null; const wet = s.y < 0 && s.vy < 0, v = G.speed;
           if (b && bullet(s.n)) { const gone = Math.hypot(s.x - s.ox, s.z - s.oz), near = s.n === 1 ? clamp(1.25 - gone / 40, 0.4, 1.15) : s.n === CHANGE || s.n === SALT ? clamp(1.35 - gone / 45, 0.5, 1) : 1, push = s.n === 1 ? 4.6 * near : s.n === MAGNUM ? 7 : s.n === WISH ? 3.2 : s.n ? 0.9 : 1.9; strike(b, (s.dmg ?? G.dmg) * near, [s.vx / v * push, s.n === 1 ? 1.6 : 0.4, s.vz / v * push], { at: [s.x, s.y, s.z], head: s.n === MAGNUM, el: s.el === 'salt' ? 0 : s.el }); if (s.el === 'salt' && b.alive && !b.big && !b.site) b.stun = Math.max(b.stun, 0.3); if (s.el === 'burn' && b.alive && level(SALT) > 2) b.catches = true; fx.glow(s.x, s.y, s.z, 0.5, 0xfff0b0, 0.08); if (Math.random() < 0.4) fx.scrap(s.x, s.y, s.z, 1, 6); sparks(s.x, s.y, s.z, s.vx / v, s.vy / v, s.vz / v); if (s.through > 0) { s.through--; (s.been ??= new Set()).add(b); continue; } if (s.burst) { bang(s.x, s.y, s.z, 0.8, 'pow'); blast(s.x, s.y, s.z, 3.2, 26, 6); } done = true; if (s.n === WISH) { fx.glow(s.x, s.y, s.z, 1, G.tint, 0.12); fx.ring(s.x, s.y, s.z, 0.9, G.tint, 0.18, false); }
             if (s.skips && Math.random() < 0.6) { let best = 11, to = null; for (const o of mobs.list) if (o !== b && !o.site) { const d = Math.hypot(...mobs.middle(o).map((c, k) => c - [s.x, s.y, s.z][k])); if (d < best) { best = d; to = o; } } if (to) { const [mx, my, mz] = mobs.middle(to), q = [mx - s.x, my - s.y, mz - s.z].map(c => c / (best || 1)); shot(CHANGE, { x: s.x + q[0] * (b.r + 0.6), y: s.y + q[1] * (b.r + 0.6), z: s.z + q[2] * (b.r + 0.6) }, ...q); } } }
+          else if (!b && s.skip > 0) { if (wet || inside(s.x, s.y, s.z)) { s.skip--; glance(s, s.x - s.vx * h, s.y - s.vy * h, s.z - s.vz * h, h, wet); s.t = Math.max(s.t, 0.5); s.mark = null; fx.glow(s.x, s.y, s.z, 0.5, G.tint, 0.1); sparks(s.x, s.y, s.z, -s.vx / v, -s.vy / v, -s.vz / v); } }
           else if (b || wet || inside(s.x, s.y, s.z)) {
             const x = s.x - s.vx * h, y = s.y - s.vy * h, z = s.z - s.vz * h; done = true;
-            if (bullet(s.n)) { if (wet) fx.puff(x, 0.1, z, 1, 0.3, 0xe8f8ff, 2.5); else fx.puff(x, y, z, 1, 0.18, 0xe8dcc6, 1); fx.glow(x, y, z, 0.24, G.tint, 0.07); if (s.burst) { bang(x, y, z, 0.8, 'pow'); blast(x, y, z, 3.2, 26, 6); } }
+            if (bullet(s.n)) { if (wet) fx.puff(x, 0.1, z, 1, 0.3, 0xe8f8ff, 2.5); else fx.puff(x, y, z, 1, 0.18, 0xe8dcc6, 1); fx.glow(x, y, z, s.n === SQUARE ? 0.55 : 0.24, G.tint, s.n === SQUARE ? 0.12 : 0.07); if (s.n === SQUARE && !wet) sparks(x, y, z, s.vx / v, s.vy / v, s.vz / v); if (s.burst) { bang(x, y, z, 0.8, 'pow'); blast(x, y, z, 3.2, 26, 6); } }
             else if (s.n === 4) pine(x, Math.max(y, 0.2), z); else if (s.n === 7) henned(x, y, z, b);
             else if (s.n === 6) { jars.push({ x, y: gy(x, y, z) + 4.4, z, t: 0, life: 2.6 + 0.6 * level(6), r: 10.5 + 2 * level(6) }); sound.play('well', s); fx.ring(x, y, z, 7, 0x9f8bff, 0.5); }
           }
         }
         if (done) { mine.splice(i, 1); continue; } if (s.n === 0) looks(s.x, s.y, s.z, s.vx, s.vy, s.vz, 0.1, 2.6, s.burst ? 0xff7a3c : 0xffe08a); else if (s.n === 1) looks(s.x, s.y, s.z, s.vx, s.vy, s.vz, 0.09, 1.5, 0xffc27a); else if (s.n === CHANGE) looks(s.x, s.y, s.z, s.vx, s.vy, s.vz, 0.075, 1.9, 0xffb866);
+        else if (s.n === SQUARE) { const quat = Q[qi = (qi + 1) % Q.length].setFromUnitVectors(Z, d3.set(s.vx, s.vy, s.vz).normalize()); for (const [w, l, color] of [[0.2, 1.15, 0xff1238], [0.08, 1.02, 0xfff0ea]]) fx.beams.add({ x: s.x, y: s.y, z: s.z, s: w, sz: l, color, quat }); }   // a white line in a red one
         else if (s.n === MAGNUM) looks(s.x, s.y, s.z, s.vx, s.vy, s.vz, 0.14, 4.2, 0xffd9a0); else if (s.n === SALT) looks(s.x, s.y, s.z, s.vx, s.vy, s.vz, 0.07, 1.7, s.pepper ? 0xff7a4a : 0xf2fbff);
         else if (s.n === WISH) { looks(s.x, s.y, s.z, s.vx, s.vy, s.vz, 0.17, 1.1, 0xeafff2); for (let k = 0, q = [s.x, s.y, s.z]; k < s.trail.length; k++) { const o = s.trail[s.trail.length - 1 - k]; line(...o, ...q, 0.1 * (1 - k / 8), 0x5dffa2); q = o; } } else looks(s.x, s.y, s.z, s.vx, s.vy, s.vz, 0.5, 0.6, G.tint);
       }
@@ -182,6 +196,6 @@ export function createGuns({ fx, sound }) {
         if (done) { theirs.splice(i, 1); continue; } looks(s.x, s.y, s.z, s.vx, s.vy, s.vz, s.gob ? 1.1 : 0.42, s.gob ? 1.1 : 1.3, 0xff6a2c); looks(s.x, s.y, s.z, s.vx, s.vy, s.vz, s.gob ? 0.8 : 0.24, s.gob ? 1.15 : 1.36, 0xfff0c0);
       }
     },
-    drawn() { fx.shots.step(() => true); fx.shots.list.length = 0; },
+    drawn() { fx.shots.step(() => true); fx.shots.list.length = 0; fx.beams.step(() => true); fx.beams.list.length = 0; },
   };
 }

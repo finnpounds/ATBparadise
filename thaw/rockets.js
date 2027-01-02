@@ -9,7 +9,7 @@ const WAYS = ['screw', 'wide', 'over', 'snake', 'late'], MOST = 72;
 export const LOCKS = 8;                                            // robots it can hold at once
 
 export function createRockets({ fx, sound }) {
-  const list = [], queue = []; let robots = null, land = null, side = 1;
+  const list = [], queue = [], sent = []; let robots = null, land = null, arrive = null, side = 1;
   // Where s is, a part u of the way along.
   function at(s, u, out) {
     const v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u, p = s.p, e = s.end, env = Math.sin(Math.PI * u) * smooth(u / 0.18);
@@ -31,11 +31,32 @@ export function createRockets({ fx, sound }) {
     for (const b of [...robots.list]) { const near = robots.touches(b, x, y, z, 0.9) ? 1 : robots.touches(b, x, y, z, 2.4) ? 0.5 : 0; if (near) { const [mx, , mz] = robots.middle(b), l = Math.hypot(mx - x, mz - z) || 1; land(b, s.dmg * near, [(mx - x) / l * 4, 2.5, (mz - z) / l * 4]); } }
   }
   const nearest = (x, y, z, far) => { let best = far, to = null; for (const b of robots.list) { if (b.state === 'shut') continue; const [mx, my, mz] = robots.middle(b), d = Math.hypot(mx - x, my - y, mz - z); if (d < best) { best = d; to = b; } } return to; }, here = [0, 0, 0], there = [0, 0, 0];
+  const before = (s, far) => { let best = far, to = null; for (const b of robots.list) { if (b.state === 'shut') continue; const m = b.site ? robots.eyeOf(b) : robots.middle(b), d = Math.hypot(m[0] - s.x, m[1] - s.y, m[2] - s.z), a = ((m[0] - s.x) * s.going[0] + (m[1] - s.y) * s.going[1] + (m[2] - s.z) * s.going[2]) / (d || 1), k = d * (1.6 - a); if (a > 0.2 && k < best) { best = k; to = b; } } return to; };
+  function chase(dt) {
+    for (let i = sent.length; i--;) {
+      const s = sent[i]; s.t += dt; if (s.t < 0.14) s.going[1] -= 0.5 * dt; else { if (!s.lit) { s.lit = true; fx.glow(s.x, s.y, s.z, 1.1, 0xffb45a, 0.14); sound.play('rocket', s, 0.6); } s.v = Math.min(66, s.v + 130 * dt); }
+      if (s.to && !s.to.alive || !s.to && s.lit) s.to = before(s, 60);
+      if (s.to && s.lit) {
+        const m = s.to.site ? robots.eyeOf(s.to) : robots.middle(s.to), e = [m[0] - s.x, m[1] - s.y, m[2] - s.z], flat = Math.hypot(e[0], e[2]), l = Math.hypot(...e) || 1;
+        // Ground in the way: over it, not into it.
+        if (flat > 9) { const ahead = Math.min(flat - 4, 16), g = groundAt(s.x + s.going[0] * ahead, s.z + s.going[2] * ahead, s.y + 9); if (g !== NONE && g > s.y - 1.6) e[1] = Math.max(e[1], (g + 3 - s.y) * flat / ahead); }
+        const f = unit(e), a = Math.acos(clamp(f[0] * s.going[0] + f[1] * s.going[1] + f[2] * s.going[2], -1, 1)); if (a > 0.001) { const k = Math.min(1, (3.2 + 2.4 * s.t + 30 / l) * dt / a); s.going = unit(s.going.map((c, j) => c * (1 - k) + f[j] * k + (a > 3 ? 0.02 : 0))); } if (a > 1.2) s.v = Math.max(34, s.v - 190 * dt);   // it slows down to come about
+      }
+      const g = s.going = unit(s.going), steps = Math.max(1, Math.ceil(s.v * dt / 0.7)), h = s.v * dt / steps; let hit = null, done = s.t > 7;
+      for (let k = 0; k < steps && !done; k++) { s.x += g[0] * h; s.y += g[1] * h; s.z += g[2] * h; hit = robots.list.find(b => robots.touches(b, s.x, s.y, s.z, 0.45)) ?? null; done = !!hit || s.y < 0 || s.t > 0.06 && inside(s.x, s.y, s.z); }
+      if ((s.puff -= dt) <= 0 || done) { const [a, b, c] = s.tail, dx = s.x - a, dy = s.y - b, dz = s.z - c, l = Math.hypot(dx, dy, dz); s.puff = 0.03; if (l > 0.05 && s.lit) { fx.trails.add({ x: a + dx / 2, y: b + dy / 2, z: c + dz / 2, s: 0.01, s0: rnd(0.2, 0.27), sz: l * 1.1, quat: look(dx, dy, dz), t: 0, color: 0xffffff }); if (s.t > 0.3 && Math.random() < 0.5) fx.puff(a, b, c, 1, 0.34, 0xf4efe6, 0.8); } s.tail = [s.x, s.y, s.z]; }
+      if (done) { sent.splice(i, 1); arrive(s, hit); continue; }
+      const q = look(...g), put = (o, w, l, color) => fx.shots.add({ x: s.x + g[0] * o, y: s.y + g[1] * o, z: s.z + g[2] * o, s: w, sz: l, color, quat: q }); put(0, 0.46, 1.9, 0xfff1d6); put(0.72, 0.36, 0.85, 0xe8452f); put(-0.5, 0.56, 0.5, 0x44566b); if (s.lit) { put(-1.25, 0.5, rnd(1.5, 2.3), 0xff9a3c); put(-1.05, 0.3, rnd(0.9, 1.3), 0xfff3c0); }
+    }
+  }
   return {
-    list, link(r, hit) { robots = r; land = hit; },
+    list, sent, link(r, hit, got) { robots = r; land = hit; arrive = got; },
+    // The big one (Return to Sender). It is pushed out, drops a little, lights, and goes after its robot; the longer it has been at it, the harder it turns.
+    send(from, way, carry, to, L, dmg) { sent.push({ x: from.x, y: from.y, z: from.z, going: [...way], v: 24 + Math.max(0, carry.vx * way[0] + carry.vy * way[1] + carry.vz * way[2]), to, L, dmg, t: 0, tail: [from.x, from.y, from.z], puff: 0, lit: false }); },
     // from: the muzzle, which moves with you while they leave; to: the point aimed at; locks: the robots held
     fire(from, to, carry, locks, n, dmg) { for (let i = 0; i < n; i++) queue.push({ from, to: { x: to.x + rnd(-3, 3), y: to.y + rnd(-1, 1.5), z: to.z + rnd(-3, 3) }, carry, mark: locks.length ? locks[i % locks.length] : null, wait: i * 0.03, way: WAYS[(i + Math.floor(i / 5)) % WAYS.length], dmg }); },
     update(dt) {
+      chase(dt);
       for (let i = queue.length; i--;) {
         const q = queue[i]; if ((q.wait -= dt) > 0) continue; queue.splice(i, 1); if (list.length >= MOST) continue; side = -side;
         const { x, y, z } = q.from, f = unit([q.to.x - x, q.to.y - y, q.to.z - z]), r = unit(cross([0, 1, 0], f)), fan = rnd(0.15, 0.75) * side, up = rnd(0.3, 0.95), along = unit(f.map((c, j) => c + r[j] * fan + (j === 1 ? up : 0)));
