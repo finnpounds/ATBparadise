@@ -19,6 +19,9 @@ export const CHESS = [[20.5, 45.5, 0.4], [24.2, 47, 0.4], [27.9, 48.5, 0.4]];
 export const THINGS = { rack: [3.2, 1.7], bench: [1.9, 0.6], papers: [1.6, 0.5], hydrant: [0.4, 0.4], mail: [0.6, 0.6], bin: [0.6, 0.6] };
 // Shapes of the City's that are not drawn: a trailer, a roof, and what the City calls overhead walkways (one over the alley by the Coop, two at the art centre), which were boxes hung in the air (Finn, 2026-12-26: "There's a floating building in the square").
 export const LEFT_OUT = b => b.t === 'MOBILE' || b.t === 'OVHD-WALKWAY' || b.id === '999-964';
+// Heights put right by hand: the City measures a block of houses joined together as one, so the church of Bow Street and the parish house behind it had the height of its bell tower and stood as twelve floors
+// of brick rooms (Finn, 2027-01-02: "maybe some building scale issues?"). h: eaves, up: the roof over them, metres, both guesses; the tower is in squareLandmarks.js.
+const HEIGHTS = { '439-6': { h: 14, up: 6.5 }, '439-5': { h: 11.2, up: 3.6 } };
 // How high a house stands: the lowest and highest ground at its corners, the foot of its walls and the floor they are measured from.
 export function standing(b, high) {
   const r = cityRing(b.p); let lo = Infinity, hi = -Infinity;
@@ -49,6 +52,7 @@ export function createCity(C, ways = []) {               // ways: the map's name
   const put = (o, x0, z0, x1, z1) => { for (let i = Math.floor((x0 - 1) / TILE); i <= Math.floor((x1 + 1) / TILE); i++) for (let j = Math.floor((z0 - 1) / TILE); j <= Math.floor((z1 + 1) / TILE); j++) { const k = key(i, j); walls.has(k) ? walls.get(k).push(o) : walls.set(k, [o]); } };
   const houses = [];
   for (const b of C.buildings) {
+    if (HEIGHTS[b.id]) Object.assign(b, HEIGHTS[b.id]);   // (in C itself: squareMesh.js draws from it)
     if (LEFT_OUT(b)) continue;                    // up in the air: ridden under
     const rings = [cityRing(b.p), ...(b.holes ?? []).map(h => cityRing(h))], o = { b, rings, x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
     for (let i = 0; i < rings[0].length; i += 2) { o.x0 = Math.min(o.x0, rings[0][i]); o.x1 = Math.max(o.x1, rings[0][i]); o.z0 = Math.min(o.z0, rings[0][i + 1]); o.z1 = Math.max(o.z1, rings[0][i + 1]); }

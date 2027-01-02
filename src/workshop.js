@@ -320,9 +320,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
     <div class="guide" hidden></div>
-    <footer class="legend"></footer>`;
+    <footer class="legend"></footer>
+    <div class="shutter" hidden><div><b></b><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="45"/><path d="M5.0 0.0L38.5 14.1M4.6 1.9L30.2 27.7M3.5 3.5L17.3 37.2M1.9 4.6L1.8 41.0M0.0 5.0L-14.1 38.5M-1.9 4.6L-27.7 30.2M-3.5 3.5L-37.2 17.3M-4.6 1.9L-41.0 1.8M-5.0 0.0L-38.5 -14.1M-4.6 -1.9L-30.2 -27.7M-3.5 -3.5L-17.3 -37.2M-1.9 -4.6L-1.8 -41.0M-0.0 -5.0L14.1 -38.5M1.9 -4.6L27.7 -30.2M3.5 -3.5L37.2 -17.3M4.6 -1.9L41.0 -1.8"/><circle r="5"/></svg></div></div>`;
   const $ = q => ui.querySelector(q);
-  const el = { card: $('.card'), bar: $('.legend'), guide: $('.guide'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('.rigs input'), slots: $('nav'), parts: $('ul'),
+  const el = { card: $('.card'), bar: $('.legend'), guide: $('.guide'), shutter: $('.shutter'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('.rigs input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), where: $('.status b'), purse: $('.purse'), free: $('[data-free]'), mine: $('[data-mine]') };
 
   // The tree (Finn, 2026-12-22: "a few trees of the inventory that are super deep and a few that are really shallow ... more balance and just
@@ -1285,7 +1286,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       };
       const common = staples(shop, state), extra = gotIn(state, shop), always = new Set(common.map(o => `${o.slot}|${o.id}`));
       const stockNote = o => { const q = partOf(o.slot, o.id), tier = story(state) && o.slot !== 'drivetrain' && tierOf(o.slot, o.id, o.condition);
-        return [esc(matchNote(o)), tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.brought ? 'came in by bike' : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot !== 'drivetrain' && works(o.slot, q), { brakes: 'needs disc mounts, comes with its levers', frame: 'comes with a headset' }[comesWith(o.slot, o.id).some(([t]) => t === 'levers' || t === 'headset') ? o.slot : '']].filter(Boolean).join(' · '); };
+        return [esc(matchNote(o)), tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.brought ? 'came in by bike' : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', o.slot !== 'drivetrain' && works(o.slot, q), { brakes: 'needs disc mounts, comes with its levers', frame: 'comes with a headset' }[comesWith(o.slot, o.id).some(([t]) => t === 'levers' || t === 'headset') ? o.slot : '']].filter(Boolean).join(' · '); };
       // A part for sale. A rim or tire, once picked, has a button for each size they have here, the bike's own first.
       const goods = (o, button, note) => {
         const has = sizesHere(o), can = state.caps >= o.price, mine = has && wheelFor(run ? run.at.build : build), html = item(`data-buy="${o.key}"`, button, can, title(partOf(o.slot, o.id)), note, o.slot, o.id, null, run && has ? resolve(run.at.build).frame : undefined, has);
@@ -3270,6 +3271,39 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
 
   ui.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && packing()) pack.over(e); });
 
+  // A shop's shutter (Finn, 2027-01-01: "make a little animation that can play for opening shop, depending on how long it takes"). It is down for as long as the shop
+  // takes to get ready behind it and no longer, and by the time it rolls up the shop can be used. opening: null, or { steps } while your bike is built, then { drawn } once
+  // there is a picture behind it. Its wheel turns by CSS alone, so that it goes on while the page is busy.
+  let opening = null, lifting = 0;
+  const OPEN_MS = 24, LIFT_MS = 320;     // building a frame; the roll up (workshop.css .lift)
+  function shut(name) {
+    clearTimeout(lifting);
+    el.shutter.querySelector('b').textContent = name;
+    el.shutter.classList.remove('lift');
+    el.shutter.hidden = false;
+  }
+  function lift() {
+    el.shutter.classList.add('lift');
+    lifting = setTimeout(() => { el.shutter.hidden = true; }, LIFT_MS + 60);
+  }
+  // True while there is nothing yet to draw behind it.
+  function getReady(pad) {
+    if (pad?.nav?.circle) { api.close(); return true; }
+    if (opening.steps) {
+      const until = performance.now() + OPEN_MS;
+      let s;
+      do s = opening.steps.next(); while (!s.done && performance.now() < until);
+      if (!s.done) return true;
+      opening = { drawn: 0 };
+      rebuild(s.value);
+      refresh();
+      el.parts.scrollTop = 0;               // a shop opens at the counter, not where the last one was left
+      return true;
+    }
+    if (opening.drawn++) { opening = null; lift(); }   // the first picture makes the shaders ready: that is waited for too
+    return false;
+  }
+
   const benchHand = hand && createBenchHand(renderer);
   let beside = 0;                                  // how much of the right the numbers take
   const api = {
@@ -3309,9 +3343,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       needing = null;
       focus = 0;
       if (rounding()) { focus = ROUND.indexOf('frame'); showFind(); if (fewTimes()) (state.settings ??= {}).ringSeen = (state.settings.ringSeen ?? 0) + 1; }
+      if (shop >= 0) { shut(name); opening = { steps: bikeInSteps(...plan3d()) }; return; }   // got ready in frame(), behind its shutter
       rebuild();
       refresh();
-      if (shop >= 0) el.parts.scrollTop = 0;   // a shop opens at the counter, not where the last one was left
     },
     // Somebody else's bike, to look at: whose says whose ("Kai's bike").
     checkOut(build, whose, still) { api.open(whose, -1, 'bike', false, still, { build: normalise(build), whose, at: '', fresh: 2 }); },
@@ -3324,6 +3358,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       fly = null;
       if (open && !leaveStand()) return;     // only on a whole bike
       open = false;
+      opening = null; el.shutter.hidden = true;
       ui.hidden = true;
       hand?.done();
       document.body.classList.remove('in-workshop');
@@ -3331,10 +3366,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     back() { look && !play ? setLook(false) : up() || api.close(); },   // Esc and Options: from looking closer to the list, from a place to its board, else out
     toggle() { open ? api.close() : api.open(); },
     undo() { if (open && !play) undo(); },
-    key: e => open && key(e),
+    key: e => open && !opening && key(e),
     setFree(on) { el.free.checked = on; el.free.dispatchEvent(new Event('change')); },   // from the settings screen
     frame(dt, pad) {
-      steer(pad, dt);
+      if (opening && getReady(pad)) return;
+      if (!opening) steer(pad, dt);
       if (!open) return;
       if (!makeSome() && drawSome().length) for (const img of ui.querySelectorAll('img[data-thumb]:not([src])')) { const src = picture(img.dataset.thumb); if (src) img.src = src; }
       if (fly?.leaving) {
