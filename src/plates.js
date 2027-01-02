@@ -24,6 +24,8 @@ export function createStack({ plates = [], decks = [], hung = [] }, { land, sea 
   for (const h of hung) { const xs = h.p.filter((_, i) => !(i % 2)), zs = h.p.filter((_, i) => i % 2); put(HANG, Math.min(...xs) - LIP, Math.min(...zs) - LIP, Math.max(...xs) + LIP, Math.max(...zs) + LIP, h); }
   // The deck at (x, z) that somebody at height y is on: the highest that isn't more than STEP over them. `room`: as far again out from its sides.
   const deckAt = (x, z, y, room = 0) => { let best = null; for (const q of WAYS.get(key(x, z)) ?? none) { const dx = x - q.ax, dz = z - q.az, u = dx * q.s + dz * q.c, v = dx * q.c - dz * q.s, past = 0.4; if (u < (q.first ? 0 : -past) || u > q.L + (q.last ? 0 : past) || Math.abs(v) > q.d.half + room) continue; const h = q.ay + (q.by - q.ay) * Math.max(0, Math.min(1, u / q.L)); if (h - STEP <= y && (!best || h > best.y + 0.02 || h > best.y - 0.02 && Math.abs(v) < Math.abs(best.v))) best = { q, u, v, y: h }; } return best; };
+  // Whether another deck crosses `d` here at about its height: no rail stands across a crossing.
+  const crossed = (x, z, y, d) => (WAYS.get(key(x, z)) ?? none).some(q => { if (q.d === d) return false; const dx = x - q.ax, dz = z - q.az, u = dx * q.s + dz * q.c; return u >= -0.4 && u <= q.L + 0.4 && Math.abs(dx * q.c - dz * q.s) <= q.d.half && Math.abs(q.ay + (q.by - q.ay) * u / q.L - y) < 1; });
   // What is under somebody at (x, z) and height y, if not the map's own land: { y, s: its surface, n, wet } or null. The last answer is kept: world.js asks twice or more for each spot.
   const now = { x: NaN, z: 0, y: 0, at: null };
   const find = (x, z, y) => {
@@ -46,7 +48,7 @@ export function createStack({ plates = [], decks = [], hung = [] }, { land, sea 
       const on = now.at; if (!on || on.wet) return null;
       if (on.p) { const i = Math.floor(x / ROOM), j = Math.floor(z / ROOM); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const s of SOLID.get(a * 4096 + b) ?? none) { if (s.n !== on.n) continue; const dx = x - s.x, dz = z - s.z, r = s.r + body, d = Math.hypot(dx, dz); if (d < r && d > 0) return [dx / d, dz / d, r - d, true]; } return null; }
       const { q, v, u } = on.d, deep = q.d.rail ? Math.abs(v) + Math.min(body, 0.45) - q.d.half : 0;                        // its ropes or rails, but not at the ends
-      return deep > 0 && !(q.first && u < 1.5) && !(q.last && u > q.L - 1.5) ? [-q.c * Math.sign(v), q.s * Math.sign(v), deep] : null;
+      return deep > 0 && !(q.first && u < 1.5) && !(q.last && u > q.L - 1.5) && !crossed(x, z, on.y, q.d) ? [-q.c * Math.sign(v), q.s * Math.sign(v), deep] : null;
     },
   };
 }
